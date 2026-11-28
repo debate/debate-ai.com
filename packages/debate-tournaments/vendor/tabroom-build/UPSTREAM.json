@@ -6,11 +6,11 @@
     "patches/0001-debate-ai.patch"
   ],
   "overlays": [
-    "indexcards/api/helpers/logger.js",
     "indexcards/api/_shims/express.ts",
     "indexcards/api/config.ts",
+    "indexcards/api/data/database.ts",
     "indexcards/api/data/db.js",
-    "indexcards/api/data/database.ts"
+    "indexcards/api/helpers/logger.js"
   ],
   "files": 134
 }
