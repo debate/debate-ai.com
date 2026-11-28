@@ -1,5 +1,7 @@
 # Ideas for New Contributors
 
+> **Scheduled run 2026-11-28, sixth run** (branch `claude/gifted-babbage-1evfg6`): open PRs #2096, #2102 and #2103 cover word-count deletes and Settings' More saved work, so this run stayed out of their files. For "add tools into where needed in the ui", it fixed the tool sidebar listing Coach Workspace and News & Forums twice (a merge undid half of #2080), which was also the last test failing on `master` (see "List Coach Workspace and News & Forums once in the sidebar" under Account sync of tools below).
+
 > **Scheduled run 2026-11-28, fifth run** (branch `claude/gifted-babbage-bq06ep`, PR #2099): open PRs #2095–#2098 from this routine cover REASON docs saves, word-count deletes, judge-decision caps and Export all, so this run stayed out of their files. For "save flows … and debates in SQL and link to users" and "better tool UI", removing a saved round in Flow History → **Saved to account** can now remove its saved flows too, keeping any flow another saved round uses (see "Remove a saved round with its saved flows" under Account sync of tools below).
 
 > **Scheduled run 2026-11-28** (branch `claude/gifted-babbage-7a4bev`, PR #2098): open PRs #2095–#2097 from this routine cover REASON docs saves, word-count deletes and judge-decision caps, and #2082 fixes the 16 failing tests on `master`, so this run stayed out of their files. For "save … in SQL and link to users", Settings' **Export all as JSON** now includes the "More saved work" tables (briefings, flashcards, opponent personas and 7 more) that it used to leave out (see "Put "More saved work" in Export all" under Account sync of tools below).
@@ -330,8 +332,15 @@
   - [x] Docs: `features/app-ui.mdx` (Saved to your account), `dev-docs/database/app-schema.md`
   - [x] Verified 2026-11-28 (after `git submodule update --init`, `bun install`, each package's `scripts/sync-upstream.mjs`; no lint script is configured): `bun run typecheck` 32/32; `bun run build:web` 4/4; `bun run test` 20966 pass / 19 skipped, **2 fail in one file this change doesn't touch** (below); the 4 touched test files 79/79
   - [x] PR #2100
-  - [ ] Follow-up (pre-existing on `master`, not caused by this change): `packages/debate-videos/test/tool-nav-tree-sections.test.tsx` fails 2 tests ("is the two remaining sections, in order": expected 10 to be 12; "ends with Coach Workspace and News & Forums…": expected true to be false) since PR #2080 moved Coach Workspace and News into Research; the test's expectations need updating to the new sidebar
+  - [x] ~~Follow-up (pre-existing on `master`, not caused by this change): `packages/debate-videos/test/tool-nav-tree-sections.test.tsx` fails 2 tests ("is the two remaining sections, in order": expected 10 to be 12; "ends with Coach Workspace and News & Forums…": expected true to be false) since PR #2080 moved Coach Workspace and News into Research; the test's expectations need updating to the new sidebar~~ — the test was right and the sidebar was wrong; fixed 2026-11-28, see "List Coach Workspace and News & Forums once in the sidebar" below
   - Follow-ups: the two above still stand (restore `moreSavedWork`; list them in **Manage**)
+
+- [ ] **List Coach Workspace and News & Forums once in the sidebar** (In Progress 2026-11-28, branch `claude/gifted-babbage-1evfg6`; moves to Completed when its PR merges). Problem: `0378daf1` (#2080) moved the Coach Workspace and News & Forums rows from the sidebar's Debates section into Research, but merge `048f5b02` brought the Debates copies back, so the tool sidebar listed both tools twice and `tool-nav-tree-sections.test.tsx` failed 2 tests on `master`. Goal: each tool appears in exactly one sidebar section, as #2080 intended. Non-goals: changing the test's expectations; any other sidebar regrouping
+  - [x] Removed the duplicate rows from the Debates section of `packages/debate-videos/src/components/navigation/sidebar-nav/sidebar-tool-sections.ts`; header comment now says Research holds them
+  - [x] Vitest: the existing `tool-nav-tree-sections.test.tsx` already pins this ("Every link appears in exactly one section"; Research ends with Coach Workspace and News & Forums, which no other section lists) — both failing tests now pass, no test changed
+  - [x] Docs: `features/ai-coach.mdx` said Coach Workspace is in the sidebar's **Practice Debates** section; it now says **Research**
+  - [x] Verified 2026-11-28 (after `git submodule update --init`, `bun install`, each package's `scripts/sync-upstream.mjs`; no lint script is configured): `bun run typecheck` 32/32; `bun run test` 1573 files / 21290 tests pass, 19 skipped, **0 fail**; `bun run build:web` 4/4
+  - Follow-ups: none
 
 ---
 
