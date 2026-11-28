@@ -133,7 +133,7 @@ describe("ParliWhoDebatedWhom", () => {
     view = await mount(<ParliWhoDebatedWhom rankings={rankings} loadRounds={async () => rounds} />)
     await settle()
     const node = view.container.querySelector("svg g.cursor-pointer") as SVGGElement
-    await flush(() => node.dispatchEvent(new MouseEvent("click", { bubbles: true })))
+    await flush(() => void node.dispatchEvent(new MouseEvent("click", { bubbles: true })))
     const card = view.container.querySelector("div.absolute.left-2")!
     expect(card.textContent).toContain("points")
     expect(card.textContent).toContain("0–1")
