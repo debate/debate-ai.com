@@ -36,8 +36,14 @@ Locally the same schema runs on SQLite through libSQL.
   tables past the per-kind ceiling named in `moreSavedWorkTruncated`). Each "More
   saved work" row's **Export** link downloads one table in the same shape
   (`GET /api/settings/saved-data?export=sql&key=<key>`, `exportOwnSqlTool`; 400 for
-  a key not in `SAVED_SQL_TOOLS`). They are not yet in **Manage**, and **Restore
-  from export…** doesn't read them back.
+  a key not in `SAVED_SQL_TOOLS`). Their **Manage** list is read-only
+  (`GET /api/settings/saved-data/more/[key]`, `lib/saved-data/saved-sql-tool-items.ts`):
+  titles come from each row's JSON (`sqlToolItemTitle`, falling back to the label and
+  `client_id`), every row opens the tool's page, `?id=` downloads one row in the
+  `moreSavedWork` shape, and there is no DELETE because each tool re-pushes its local
+  copy. Known gaps: no per-row deep links (no tool reads a row id from the URL yet),
+  and a search scans only the newest 2,000 rows of the table. **Restore from export…**
+  doesn't read them back.
 
 See [Database setup](../setup/database.md) for how these tables
 get created.

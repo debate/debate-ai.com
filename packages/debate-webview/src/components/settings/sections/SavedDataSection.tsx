@@ -10,7 +10,9 @@
  * plus Delete for every kind the server marks `deletable`. "More saved work"
  * counts the rows tools keep in their own SQL tables (briefings, flashcard
  * decks, opponent personas…), each linked to the page that opens them, with
- * an **Export** link that downloads that table's rows as JSON.
+ * an **Export** link that downloads that table's rows as JSON, and a read-only
+ * **Manage** list of its rows (`/api/settings/saved-data/more/[key]`) with
+ * open / per-row export links; they are deleted in the tool that made them.
  *
  * @module components/settings/sections/SavedDataSection
  */
@@ -115,18 +117,36 @@ interface ManagedItem {
   href: string | null
 }
 
-/** Builds the Manage-list URL for one page; `q` filters by title on the server (`saved-data-items.ts`). */
-export function manageListUrl(kind: string, offset: number, query: string): string {
+/** Where the work kinds' Manage lists are served (`/api/settings/saved-data/[kind]`). */
+const ITEMS_BASE = "/api/settings/saved-data"
+
+/** Where the More saved work tables' Manage lists are served (`/api/settings/saved-data/more/[key]`). */
+export const MORE_SAVED_WORK_BASE = "/api/settings/saved-data/more"
+
+/**
+ * Builds the Manage-list URL for one page; `q` filters by title on the server
+ * (`saved-data-items.ts`, or `saved-sql-tool-items.ts` under {@link MORE_SAVED_WORK_BASE}).
+ */
+export function manageListUrl(kind: string, offset: number, query: string, base: string = ITEMS_BASE): string {
   const params = new URLSearchParams()
   if (offset > 0) params.set("offset", String(offset))
   const q = query.trim()
   if (q) params.set("q", q)
   const search = params.toString()
-  return `/api/settings/saved-data/${kind}${search ? `?${search}` : ""}`
+  return `${base}/${encodeURIComponent(kind)}${search ? `?${search}` : ""}`
 }
 
-/** Expandable per-item list for one kind, with title search, open links and a confirmed delete. */
-function ManageKind({ kind, label, onDeleted }: { kind: string; label: string; onDeleted: () => void }) {
+/** Hint shown under a More saved work Manage list, which has no Delete. */
+export function removeInToolHint(label: string): string {
+  return `To remove ${label.toLowerCase()}, open them in their tool — a delete here would come back from any device that still has them.`
+}
+
+/**
+ * Expandable per-item list for one kind, with title search, open links and a
+ * confirmed delete. `base` points it at the More saved work routes, whose
+ * lists are read-only; `removeHint` then replaces Delete.
+ */
+function ManageKind({ kind, label, onDeleted, base = ITEMS_BASE, removeHint }: { kind: string; label: string; onDeleted: () => void; base?: string; removeHint?: string }) {
   const [items, setItems] = useState<ManagedItem[] | null>(null)
   const [hasMore, setHasMore] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
@@ -141,7 +161,7 @@ function ManageKind({ kind, label, onDeleted }: { kind: string; label: string; o
 
   /** Fetches one page after `offset` rows; `hasMore` and `deletable` are absent from servers that predate them. */
   async function fetchPage(offset: number) {
-    const res = await fetch(manageListUrl(kind, offset, query))
+    const res = await fetch(manageListUrl(kind, offset, query, base))
     if (!res.ok) throw new Error(String(res.status))
     return (await res.json()) as ManagedPage
   }
@@ -162,8 +182,8 @@ function ManageKind({ kind, label, onDeleted }: { kind: string; label: string; o
     return () => {
       cancelled = true
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchPage only closes over `kind` and `query`
-  }, [kind, query, attempt])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchPage only closes over `kind`, `query` and `base`
+  }, [kind, query, attempt, base])
 
   async function loadMore() {
     if (!items) return
@@ -208,7 +228,7 @@ function ManageKind({ kind, label, onDeleted }: { kind: string; label: string; o
     if (typeof window !== "undefined" && !window.confirm(`Delete "${item.title}" from your account? This can't be undone.`)) return
     setActionError(null)
     try {
-      const res = await fetch(`/api/settings/saved-data/${kind}?id=${item.id}`, { method: "DELETE" })
+      const res = await fetch(`${base}/${encodeURIComponent(kind)}?id=${item.id}`, { method: "DELETE" })
       if (!res.ok) throw new Error(String(res.status))
       setItems((current) => current?.filter((i) => i.id !== item.id) ?? null)
       onDeleted()
@@ -274,7 +294,7 @@ function ManageKind({ kind, label, onDeleted }: { kind: string; label: string; o
           ) : (
             <span className="truncate">{item.title}</span>
           )}
-          <a href={`/api/settings/saved-data/${kind}?id=${item.id}`} download className="shrink-0 underline">
+          <a href={`${base}/${encodeURIComponent(kind)}?id=${item.id}`} download className="shrink-0 underline" aria-label={`Export ${item.title} as JSON`}>
             Export
           </a>
           {RENAMABLE_KINDS.has(kind) && (
@@ -295,7 +315,7 @@ function ManageKind({ kind, label, onDeleted }: { kind: string; label: string; o
         {actionError}
       </p>
     )}
-    {!deletable && REMOVE_ELSEWHERE_HINTS[kind] && <p className="mt-1 text-xs text-muted-foreground">{REMOVE_ELSEWHERE_HINTS[kind]}</p>}
+    {!deletable && (removeHint ?? REMOVE_ELSEWHERE_HINTS[kind]) && <p className="mt-1 text-xs text-muted-foreground">{removeHint ?? REMOVE_ELSEWHERE_HINTS[kind]}</p>}
     {hasMore && (
       <button type="button" className="mt-1 text-xs underline" disabled={loadingMore} onClick={() => void loadMore()}>
         {loadingMore ? "Loading…" : "Load more"}
@@ -315,6 +335,8 @@ export function SavedDataSection() {
   const signedIn = Boolean(user)
   const [state, setState] = useState<LoadState>({ status: "loading" })
   const [managing, setManaging] = useState<string | null>(null)
+  /** The More saved work table whose Manage list is open, kept apart from `managing` since keys could overlap. */
+  const [managingSql, setManagingSql] = useState<string | null>(null)
   /** Bumped after a restore so the counts (and any open Manage list) reload. */
   const [reloadKey, setReloadKey] = useState(0)
 
@@ -404,9 +426,21 @@ export function SavedDataSection() {
           </h5>
           <dl aria-label="More saved work" className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
             {state.summary.sqlTools?.map((tool) => (
-              <div key={tool.key} className="col-span-2 flex justify-between gap-2 sm:col-span-1">
+              <div key={tool.key} className="col-span-2 sm:col-span-1">
+              <div className="flex justify-between gap-2">
                 <SavedLabel label={tool.label} href={tool.href} />
                 <dd className="flex items-baseline gap-2">
+                  {tool.count > 0 && (
+                    <button
+                      type="button"
+                      className="text-xs underline"
+                      aria-expanded={managingSql === tool.key}
+                      aria-label={`${managingSql === tool.key ? "Hide" : "Manage"} saved ${tool.label.toLowerCase()}`}
+                      onClick={() => setManagingSql(managingSql === tool.key ? null : tool.key)}
+                    >
+                      {managingSql === tool.key ? "Hide" : "Manage"}
+                    </button>
+                  )}
                   <span className="font-medium tabular-nums">{tool.count}</span>
                   <a
                     href={`/api/settings/saved-data?export=sql&key=${encodeURIComponent(tool.key)}`}
@@ -418,6 +452,17 @@ export function SavedDataSection() {
                     Export
                   </a>
                 </dd>
+              </div>
+              {managingSql === tool.key && (
+                <ManageKind
+                  key={reloadKey}
+                  kind={tool.key}
+                  label={tool.label}
+                  base={MORE_SAVED_WORK_BASE}
+                  removeHint={removeInToolHint(tool.label)}
+                  onDeleted={() => {}}
+                />
+              )}
               </div>
             ))}
           </dl>
