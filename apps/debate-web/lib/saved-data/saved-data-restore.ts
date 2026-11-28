@@ -47,6 +47,16 @@
  *   record sync adopts records only the account holds on its next merge
  *   (page load, refocus after the TTL, or **Sync now**). Skips are reported
  *   one line per collection and reason, not per record.
+ * - "More saved work" (the `moreSavedWork` object of **Export all as JSON**
+ *   or of one row's **Export**) comes back for the tables in
+ *   {@link RESTORABLE_SQL_TOOLS} — quick cards, flashcard decks and
+ *   flashcards — under each record's own id, through the same validators and
+ *   size caps as `PUT /api/quick-cards/[cardId]`,
+ *   `PUT /api/learn-decks/[deckId]` and `PUT /api/learn-cards/[cardId]`, in
+ *   batches like tool data. Their stores adopt records only the account holds
+ *   on their next load. The other `SAVED_SQL_TOOLS` tables (briefings,
+ *   strategies, personas…) each have their own conflict rules and are
+ *   reported as one skipped line per table, left in the file.
  *
  * @module lib/saved-data/saved-data-restore
  */
@@ -61,14 +71,37 @@ import {
   MAX_SAVED_JUDGE_DECISION_BYTES,
   MAX_SAVED_WORD_COUNT_ROUND_BYTES,
 } from "@debate-ai/practice-rounds";
-import { isValidSpeechSendLogEntry, MAX_SAVED_SPEECH_SEND_LOG_BYTES } from "@debate-ai/editor/engine";
+import {
+  isValidLearnCardRecord,
+  isValidLearnDeckRecord,
+  isValidQuickCardRecord,
+  isValidSpeechSendLogEntry,
+  MAX_SAVED_LEARN_CARD_BYTES,
+  MAX_SAVED_LEARN_DECK_BYTES,
+  MAX_SAVED_QUICK_CARD_BYTES,
+  MAX_SAVED_SPEECH_SEND_LOG_BYTES,
+} from "@debate-ai/editor/engine";
 import { isValidDebateVsBotRecord, MAX_SAVED_PRACTICE_DEBATE_BYTES, resolveResultStatus } from "@debate-ai/practice-vs-ai/backend";
 import { normalizeFormat } from "@debate-ai/reason-docs/lib/debate-editor/format";
 import { findToolRecordCollection, isSyncableToolRecord, MAX_TOOL_RECORD_BYTES, toolRecordId } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import type { getDBFromContext } from "@/lib/database/context";
 import { chunkStatements } from "@/lib/database/query-budget";
 import { ensureDocumentColumns, fileStatColumns } from "@/lib/file-stats/columns";
-import { documents, practiceVsAiDebates, savedDrillSets, savedFlows, savedJudgeDecisions, savedRounds, savedSpeechSendLog, savedToolRecords, savedWordCountRounds } from "../database/schema";
+import {
+  documents,
+  practiceVsAiDebates,
+  savedDrillSets,
+  savedFlows,
+  savedJudgeDecisions,
+  savedLearnCards,
+  savedLearnDecks,
+  savedQuickCards,
+  savedRounds,
+  savedSpeechSendLog,
+  savedToolRecords,
+  savedWordCountRounds,
+} from "../database/schema";
+import { SAVED_SQL_TOOLS } from "./saved-data";
 import { ITEM_KINDS, type ItemKind } from "./saved-data-items";
 
 type AccountDB = Awaited<ReturnType<typeof getDBFromContext>>;
@@ -85,6 +118,16 @@ export const MAX_RESTORE_DOC_CHARS = 5_000_000;
 /** Most tool-data records one restore writes; matches what one bulk export carries. */
 export const MAX_RESTORE_TOOL_RECORDS = 5000;
 
+/** Most "More saved work" rows one restore file may carry, across every table. */
+export const MAX_RESTORE_SQL_TOOL_ROWS = 10_000;
+
+/** One table's rows read out of an export file's `moreSavedWork`, before validation. */
+export interface SqlToolGroup {
+  /** The `SAVED_SQL_TOOLS` key (`quickCards`, `learnDecks`, …), unchecked. */
+  key: string;
+  rows: unknown[];
+}
+
 /** One collection's records read out of an export file's `toolRecords`, before validation. */
 export interface ToolRecordGroup {
   collection: string;
@@ -98,7 +141,9 @@ export interface RestoreEntry {
   doc: Record<string, unknown>;
 }
 
-export type ParsedRestoreFile = { ok: true; entries: RestoreEntry[]; toolRecords: ToolRecordGroup[] } | { ok: false; error: string };
+export type ParsedRestoreFile =
+  | { ok: true; entries: RestoreEntry[]; toolRecords: ToolRecordGroup[]; moreSavedWork: SqlToolGroup[] }
+  | { ok: false; error: string };
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -111,7 +156,7 @@ const isKind = (value: unknown): value is ItemKind => typeof value === "string" 
  */
 export function parseRestoreFile(value: unknown): ParsedRestoreFile {
   if (!isRecord(value)) return { ok: false, error: "This isn't a Debate AI export file." };
-  if (isKind(value.kind)) return { ok: true, entries: [{ kind: value.kind, doc: value }], toolRecords: [] };
+  if (isKind(value.kind)) return { ok: true, entries: [{ kind: value.kind, doc: value }], toolRecords: [], moreSavedWork: [] };
   if (typeof value.exportedAt !== "string") return { ok: false, error: "This isn't a Debate AI export file." };
   const entries: RestoreEntry[] = [];
   for (const kind of ITEM_KINDS) {
@@ -128,16 +173,30 @@ export function parseRestoreFile(value: unknown): ParsedRestoreFile {
       if (records.length > 0) toolRecords.push({ collection, records });
     }
   }
+  const moreSavedWork: SqlToolGroup[] = [];
+  if (value.moreSavedWork !== undefined) {
+    if (!isRecord(value.moreSavedWork)) return { ok: false, error: 'The export\'s "moreSavedWork" list is malformed.' };
+    for (const [key, rows] of Object.entries(value.moreSavedWork)) {
+      if (!Array.isArray(rows)) return { ok: false, error: `The export's "moreSavedWork.${key}" list is malformed.` };
+      if (rows.length > 0) moreSavedWork.push({ key, rows });
+    }
+  }
   const toolRecordCount = toolRecords.reduce((sum, group) => sum + group.records.length, 0);
-  if (entries.length === 0 && toolRecordCount === 0) return { ok: false, error: "This export file has nothing to restore." };
+  const sqlToolRowCount = moreSavedWork.reduce((sum, group) => sum + group.rows.length, 0);
+  if (entries.length === 0 && toolRecordCount === 0 && sqlToolRowCount === 0) return { ok: false, error: "This export file has nothing to restore." };
   if (entries.length > MAX_RESTORE_ITEMS) return { ok: false, error: `This export has more than ${MAX_RESTORE_ITEMS} items; restore it in smaller files.` };
   if (toolRecordCount > MAX_RESTORE_TOOL_RECORDS) return { ok: false, error: `This export has more than ${MAX_RESTORE_TOOL_RECORDS} tool data records; restore it in smaller files.` };
-  return { ok: true, entries, toolRecords };
+  if (sqlToolRowCount > MAX_RESTORE_SQL_TOOL_ROWS) return { ok: false, error: `This export has more than ${MAX_RESTORE_SQL_TOOL_ROWS} saved work rows; restore it in smaller files.` };
+  return { ok: true, entries, toolRecords, moreSavedWork };
 }
 
 export interface RestoreSkip {
-  /** The work kind, or `"toolRecords"` for a line summarizing one tool's skipped records. */
-  kind: ItemKind | "toolRecords";
+  /**
+   * The work kind, `"toolRecords"` for a line summarizing one tool's skipped
+   * records, or `"moreSavedWork"` for one summarizing a "More saved work"
+   * table's skipped rows.
+   */
+  kind: ItemKind | "toolRecords" | "moreSavedWork";
   title: string;
   reason: string;
 }
@@ -147,6 +206,8 @@ export interface RestoreReport {
   restored: Record<ItemKind, number>;
   /** Tool-data records written, across every collection. */
   restoredToolRecords: number;
+  /** "More saved work" rows written, per `SAVED_SQL_TOOLS` key; only keys with at least one row. */
+  restoredMoreSavedWork: Record<string, number>;
   /** Items left alone, with why — already in the account, invalid, too large, unsupported. */
   skipped: RestoreSkip[];
 }
@@ -377,6 +438,141 @@ export async function restoreOwnToolRecords(
   return { restored: values.length, skipped };
 }
 
+/** A row a "More saved work" restore writes; every restorable table has these columns. */
+interface SqlToolRow {
+  userId: string;
+  clientId: string;
+  data: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/** How one "More saved work" table is restored: the checks its own `PUT` route runs, and its reads and writes. */
+interface RestorableSqlTool {
+  /** Plural noun for skip lines ("quick cards"). */
+  noun: string;
+  /** The record's own id, which is the row's `client_id`; null when the record isn't valid for this table. */
+  idOf: (record: unknown) => string | null;
+  maxBytes: number;
+  heldIds: (db: AccountDB, userId: string) => Promise<string[]>;
+  /** One `INSERT … ON CONFLICT DO NOTHING` statement, sent later in a `db.batch()`. */
+  insert: (db: AccountDB, row: SqlToolRow) => unknown;
+}
+
+/**
+ * The "More saved work" tables (`SAVED_SQL_TOOLS` keys) that **Restore from
+ * export…** writes back. All three are plain `(user_id, client_id)` record
+ * stores whose tool merges "the account can fill gaps" on load
+ * (`QuickCardsStore.mergeRemote`, the Learn store's account merge), so an
+ * insert-only restore can't fight a device. The rest are left out until each
+ * gets its own plan: briefings and strategies are keyed to matchups, outcome
+ * charts to rounds, personas carry a `shared` flag, coach materials keep
+ * versions, sprints a topic and best-card comments a day.
+ */
+export const RESTORABLE_SQL_TOOLS: Readonly<Record<string, RestorableSqlTool>> = {
+  quickCards: {
+    noun: "quick cards",
+    idOf: (record) => (isValidQuickCardRecord(record) ? record.id : null),
+    maxBytes: MAX_SAVED_QUICK_CARD_BYTES,
+    heldIds: async (db, userId) =>
+      (await db.select({ clientId: savedQuickCards.clientId }).from(savedQuickCards).where(eq(savedQuickCards.userId, userId))).map(
+        (row: { clientId: string }) => row.clientId,
+      ),
+    insert: (db, row) => db.insert(savedQuickCards).values(row).onConflictDoNothing(),
+  },
+  learnDecks: {
+    noun: "flashcard decks",
+    idOf: (record) => (isValidLearnDeckRecord(record) ? record.deckId : null),
+    maxBytes: MAX_SAVED_LEARN_DECK_BYTES,
+    heldIds: async (db, userId) =>
+      (await db.select({ clientId: savedLearnDecks.clientId }).from(savedLearnDecks).where(eq(savedLearnDecks.userId, userId))).map(
+        (row: { clientId: string }) => row.clientId,
+      ),
+    insert: (db, row) => db.insert(savedLearnDecks).values(row).onConflictDoNothing(),
+  },
+  learnCards: {
+    noun: "flashcards",
+    idOf: (record) => (isValidLearnCardRecord(record) ? record.id : null),
+    maxBytes: MAX_SAVED_LEARN_CARD_BYTES,
+    heldIds: async (db, userId) =>
+      (await db.select({ clientId: savedLearnCards.clientId }).from(savedLearnCards).where(eq(savedLearnCards.userId, userId))).map(
+        (row: { clientId: string }) => row.clientId,
+      ),
+    insert: (db, row) => db.insert(savedLearnCards).values(row).onConflictDoNothing(),
+  },
+};
+
+/** `"3 rows"` / `"1 row"`. */
+const rowCount = (n: number) => `${n} ${n === 1 ? "row" : "rows"}`;
+
+/**
+ * Adds back the "More saved work" rows the caller's account no longer holds,
+ * for the tables in {@link RESTORABLE_SQL_TOOLS}. Each exported row's `data`
+ * is the record its tool stored; it must pass that table's `PUT` validator
+ * and byte cap, and comes back under the record's own id with the export's
+ * `createdAt`. Insert-only: an id still in the account is skipped. A table
+ * Restore can't write yet, or a key no table has, is reported as one skipped
+ * line and left alone. One `SELECT` per table, inserts in `db.batch()`.
+ */
+export async function restoreOwnSqlTools(
+  db: AccountDB,
+  userId: string,
+  groups: readonly SqlToolGroup[],
+  now = new Date(),
+): Promise<{ restored: Record<string, number>; skipped: RestoreSkip[] }> {
+  const restored: Record<string, number> = {};
+  const skipped: RestoreSkip[] = [];
+  const skip = (title: string, n: number, why: string) => {
+    if (n > 0) skipped.push({ kind: "moreSavedWork", title: `${title} · ${rowCount(n)}`, reason: why });
+  };
+  const inserts: unknown[] = [];
+  for (const { key, rows } of groups) {
+    const known = SAVED_SQL_TOOLS.find((tool) => tool.key === key);
+    const tool = Object.hasOwn(RESTORABLE_SQL_TOOLS, key) ? RESTORABLE_SQL_TOOLS[key] : undefined;
+    if (!known) {
+      skip(key, rows.length, "This kind of saved work isn't in your account anymore.");
+      continue;
+    }
+    if (!tool) {
+      skip(known.label, rows.length, "Restore doesn't bring these back yet; they stay in the file.");
+      continue;
+    }
+    const held = new Set(await tool.heldIds(db, userId));
+    let invalid = 0;
+    let tooLarge = 0;
+    let already = 0;
+    let written = 0;
+    for (const row of rows) {
+      const record = isRecord(row) ? row.data : undefined;
+      const clientId = tool.idOf(record);
+      if (!clientId) {
+        invalid += 1;
+        continue;
+      }
+      const data = JSON.stringify(record);
+      if (data.length > tool.maxBytes) {
+        tooLarge += 1;
+        continue;
+      }
+      if (held.has(clientId)) {
+        already += 1;
+        continue;
+      }
+      // Held from here on, so a second copy in the same file counts as already restored.
+      held.add(clientId);
+      inserts.push(tool.insert(db, { userId, clientId, data, createdAt: createdAtOf(row as Record<string, unknown>, now), updatedAt: now }));
+      written += 1;
+    }
+    if (written > 0) restored[key] = written;
+    skip(known.label, already, "Already in your account.");
+    skip(known.label, invalid, `Not valid ${tool.noun}.`);
+    skip(known.label, tooLarge, "Too large to save to your account.");
+  }
+  // `onConflictDoNothing` keeps a row a device synced since the SELECTs above.
+  for (const batch of chunkStatements(inserts)) await db.batch(batch as Parameters<AccountDB["batch"]>[0]);
+  return { restored, skipped };
+}
+
 const FALLBACK_TITLES: Record<ItemKind, string> = {
   docs: "Untitled",
   flows: "Untitled flow",
@@ -390,7 +586,8 @@ const FALLBACK_TITLES: Record<ItemKind, string> = {
 
 /**
  * Writes each entry back as the caller's own row, one at a time, then the
- * file's tool data (`toolRecords`) in batches, and reports what was restored
+ * file's tool data (`toolRecords`) and "More saved work" (`moreSavedWork`)
+ * in batches, and reports what was restored
  * and what was skipped. Never updates or deletes a row.
  */
 export async function restoreOwnSavedData(
@@ -402,7 +599,8 @@ export async function restoreOwnSavedData(
     author = null,
     email = "",
     toolRecords = [],
-  }: { now?: Date; author?: string | null; email?: string; toolRecords?: readonly ToolRecordGroup[] } = {},
+    moreSavedWork = [],
+  }: { now?: Date; author?: string | null; email?: string; toolRecords?: readonly ToolRecordGroup[]; moreSavedWork?: readonly SqlToolGroup[] } = {},
 ): Promise<RestoreReport> {
   const restored: Record<ItemKind, number> = { docs: 0, flows: 0, rounds: 0, practiceRounds: 0, wordCountRounds: 0, drills: 0, judgeDecisions: 0, speeches: 0 };
   const skipped: RestoreSkip[] = [];
@@ -439,5 +637,11 @@ export async function restoreOwnSavedData(
     else skipped.push({ kind, title: titleOf(doc, FALLBACK_TITLES[kind]), reason: outcome.reason });
   }
   const tools = await restoreOwnToolRecords(db, userId, toolRecords, now);
-  return { restored, restoredToolRecords: tools.restored, skipped: [...skipped, ...tools.skipped] };
+  const sqlTools = await restoreOwnSqlTools(db, userId, moreSavedWork, now);
+  return {
+    restored,
+    restoredToolRecords: tools.restored,
+    restoredMoreSavedWork: sqlTools.restored,
+    skipped: [...skipped, ...tools.skipped, ...sqlTools.skipped],
+  };
 }
