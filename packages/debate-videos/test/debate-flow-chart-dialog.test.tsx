@@ -122,7 +122,8 @@ describe("DebateFlowChartDialog", () => {
     expect(readSpeechSummaries("vid1")["1NC"]).toBe("- outline of 1NC heading")
     expect(ai.shareVideoAiResult).toHaveBeenCalledWith("vid1", { kind: "summary", key: "1NC", data: "- outline of 1NC heading" })
     expect(ai.shareVideoAiResult).toHaveBeenCalledWith("vid1", { kind: "flowchart", key: "", data: CHART })
-    expect(window.localStorage.getItem("debate-ai:flow-chart:vid1")).toContain("Cap bad")
+    expect(window.localStorage.getItem("debate-videos:flow-charts")).toContain("Cap bad")
+    expect(window.localStorage.getItem("debate-ai:flow-chart:vid1")).toBeNull()
     expect(body().textContent).toContain("Bottom line: Neg wins.")
     expect(generateButton().textContent).toContain("Generate again")
     await mounted.unmount()
@@ -183,6 +184,27 @@ describe("DebateFlowChartDialog", () => {
     expect(body().querySelector('[data-testid="graph"]')).not.toBeNull()
     expect(ai.requestFlowChart).not.toHaveBeenCalled()
     await again.unmount()
+  })
+
+  it("shows a chart saved under the old per-video key, and moves it into the synced store", async () => {
+    window.localStorage.setItem(
+      "debate-ai:flow-chart:vid1",
+      JSON.stringify({ summary: "Old save.", nodes: [{ id: "a1", side: "aff", label: "Old arg", speech: "1AC" }], links: [] }),
+    )
+    const mounted = await mount(dialog())
+    expect(body().textContent).toContain("Bottom line: Old save.")
+    expect(window.localStorage.getItem("debate-ai:flow-chart:vid1")).toBeNull()
+    expect(window.localStorage.getItem("debate-videos:flow-charts")).toContain("Old arg")
+    await mounted.unmount()
+  })
+
+  it("shows a chart that arrives from the account while open", async () => {
+    const { saveFlowChart } = await import("../src/state/flowChartStore")
+    const mounted = await mount(dialog())
+    expect(body().querySelector('[data-testid="graph"]')).toBeNull()
+    await flush(() => saveFlowChart("vid1", { ...CHART, summary: "From my laptop." }))
+    expect(body().textContent).toContain("Bottom line: From my laptop.")
+    await mounted.unmount()
   })
 
   it("shows the shared chart when this browser has none of its own", async () => {

@@ -1,4 +1,32 @@
 {
-  "generatedAt": null,
-  "records": []
+  "generatedAt": "2026-11-29T09:27:09.238Z",
+  "records": [
+    {
+      "format": "college",
+      "year": 2026,
+      "tabroomId": 39306,
+      "rounds": 339,
+      "affWins": 169,
+      "elimRounds": 27,
+      "elimAffWins": 10
+    },
+    {
+      "format": "ld",
+      "year": 2026,
+      "tabroomId": 36156,
+      "rounds": 300,
+      "affWins": 139,
+      "elimRounds": 30,
+      "elimAffWins": 9
+    },
+    {
+      "format": "pf",
+      "year": 2026,
+      "tabroomId": 36156,
+      "rounds": 434,
+      "affWins": 219,
+      "elimRounds": 23,
+      "elimAffWins": 6
+    }
+  ]
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { isRefusedMove, saveRefusalMessage } from "../../../src/lib/reason-docs/save-refusal"
+import { goneDocumentIds, isGoneDocument, isRefusedMove, saveRefusalMessage } from "../../../src/lib/reason-docs/save-refusal"
 
 describe("save refusal", () => {
   it("treats a dropped parentId as a move to undo, null included", () => {
@@ -17,10 +17,7 @@ describe("save refusal", () => {
     )
   })
 
-  it("explains a missing or foreign file and any other refusal", () => {
-    expect(saveRefusalMessage({ id: 1, patch: { content: "x" }, status: 404 })).toBe(
-      "A change wasn't saved because the file no longer exists.",
-    )
+  it("explains a foreign file and any other refusal", () => {
     expect(saveRefusalMessage({ id: 1, patch: { title: "x" }, status: 403 })).toBe(
       "A change wasn't saved because the file isn't yours.",
     )
@@ -30,5 +27,38 @@ describe("save refusal", () => {
     expect(saveRefusalMessage({ id: 1, patch: { content: "x" }, status: 400 })).toBe(
       "A change wasn't saved because the server refused it.",
     )
+  })
+
+  it("treats a 404 as a gone file, even on a move", () => {
+    expect(isGoneDocument({ id: 1, patch: { content: "x" }, status: 404 })).toBe(true)
+    expect(isGoneDocument({ id: 1, patch: { parentId: 2 }, status: 404 })).toBe(true)
+    expect(isGoneDocument({ id: 1, patch: { parentId: 2 }, status: 400 })).toBe(false)
+    expect(isGoneDocument({ id: 1, patch: { title: "x" }, status: 403 })).toBe(false)
+  })
+
+  it("names a gone file when its title is known, and says the change is lost", () => {
+    expect(saveRefusalMessage({ id: 1, patch: { content: "x" }, status: 404 }, "  Case  ")).toBe(
+      "\u201cCase\u201d was deleted elsewhere, so it was removed from your files. Its last change wasn't saved.",
+    )
+    expect(saveRefusalMessage({ id: 1, patch: { parentId: 2 }, status: 404, error: "Document not found" })).toBe(
+      "A file was deleted elsewhere, so it was removed from your files. Its last change wasn't saved.",
+    )
+    expect(saveRefusalMessage({ id: 1, patch: { content: "x" }, status: 404 }, "   ")).toMatch(/^A file was deleted/)
+  })
+
+  it("lists a gone file and everything filed under it, once each", () => {
+    const docs = [
+      { id: 1, parentId: null },
+      { id: 2, parentId: 1 },
+      { id: 3, parentId: 2 },
+      { id: 4, parentId: null },
+      { id: 5, parentId: 1 },
+    ]
+    expect(goneDocumentIds(docs, 1)).toEqual([1, 2, 5, 3])
+    expect(goneDocumentIds(docs, 4)).toEqual([4])
+    // Not in the tree at all: just itself.
+    expect(goneDocumentIds(docs, 99)).toEqual([99])
+    // A cycle already in the data doesn't loop.
+    expect(goneDocumentIds([{ id: 1, parentId: 2 }, { id: 2, parentId: 1 }], 1)).toEqual([1, 2])
   })
 })

@@ -98,18 +98,23 @@ just started using.
 ### Removing a single saved flow
 
 `GET /api/rounds?usingFlow=<flowId>` answers the caller's saved-round
-summaries whose `flowIds` include that flow (`readSavedRoundFlowIds`), newest
-first; a round whose `data` can't be parsed is left out, and a non-integer id
-is a 400. `listSavedRoundsUsingFlow(flowId)` calls it (`null` on a 401,
+summaries whose `flowIds` include that flow, newest first; a non-integer id
+is a 400. The match runs in SQL (`roundListsFlow` in
+`app/api/rounds/route.ts`): `json_each` over `data.flowIds`, behind
+`json_valid` / `json_type` guards, so the route selects only the summary
+columns and never loads or parses a `data` blob. It reads `flowIds` the way
+`readSavedRoundFlowIds` does: text that isn't JSON or a `flowIds` that isn't
+an array lists no flows, and only integer ids match (`"2"`, `2.5` don't). `listSavedRoundsUsingFlow(flowId)` calls it (`null` on a 401,
 malformed items dropped). In `FlowHistoryDialog`, the flow's trash icon skips
 the check when the Rounds list is loaded and empty; otherwise it fetches the
 rounds and passes their labels to `savedFlowRemovalPrompt(label, labels)`,
 which names up to three. A failed check reads as `null` and shows the plain
 prompt, so it never blocks a removal.
 
-Known gaps: the check reads every saved round of the user and parses each
-`data` blob on every flow removal. The flow is still removed on OK; the
-rounds keep pointing at it and skip it when loaded elsewhere.
+Known gaps: the SQL still scans every saved round of the user (there is no
+index on the ids inside `data`). The flow is still removed on OK; the rounds
+keep pointing at it and skip it when loaded elsewhere, and pick it up again
+if the flow is saved again.
 
 ## Tests
 
