@@ -57,6 +57,8 @@ interface SavedSqlTool {
   label: string
   count: number
   href?: string | null
+  /** Restore from export… reads this table back; absent from servers that predate it. */
+  restorable?: boolean
 }
 
 interface SavedDataSummary {
@@ -411,7 +413,11 @@ export function SavedDataSection() {
                   <a
                     href={`/api/settings/saved-data?export=sql&key=${encodeURIComponent(tool.key)}`}
                     download
-                    title={`Download your ${tool.label.toLowerCase()} as JSON (a backup; Restore from export… doesn't read these back yet)`}
+                    title={
+                      tool.restorable
+                        ? `Download your ${tool.label.toLowerCase()} as JSON; Restore from export… reads it back`
+                        : `Download your ${tool.label.toLowerCase()} as JSON (a backup; Restore from export… doesn't read these back yet)`
+                    }
                     aria-label={`Export ${tool.label} as JSON`}
                     className="text-xs text-muted-foreground underline hover:text-foreground"
                   >
