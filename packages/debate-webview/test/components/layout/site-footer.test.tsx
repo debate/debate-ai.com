@@ -60,8 +60,9 @@ describe("SiteFooter", () => {
     }
   });
 
-  it("is a dark brand footer: wordmark, slogan and a pill call to action", () => {
-    expect(html).toMatch(/<footer[^>]*bg-neutral-950/);
+  it("is a theme-aware brand footer: wordmark, slogan and a pill call to action", () => {
+    expect(html).toMatch(/<footer[^>]*bg-background[^>]*text-muted-foreground/);
+    expect(html).not.toMatch(/neutral-\d|text-white|bg-white|white\/|blue-\d/);
     expect(html).toContain(`aria-label="Debate AI home"`);
     expect(html).toContain(`alt="Debate AI"`);
     expect(html).toContain(
@@ -73,7 +74,7 @@ describe("SiteFooter", () => {
   });
 
   it("groups links under uppercase bold headings and lists Terms and Privacy under Legal", () => {
-    expect(html).toMatch(/<h2 class="[^"]*font-bold uppercase[^"]*text-white">Legal<\/h2>/);
+    expect(html).toMatch(/<h2 class="[^"]*font-bold uppercase[^"]*text-foreground">Legal<\/h2>/);
     const legal = html.match(/<nav aria-label="Legal">[\s\S]*?<\/nav>/)?.[0] ?? "";
     expect(legal).toContain('href="/legal/terms">Terms</a>');
     expect(legal).toContain('href="/legal/privacy">Privacy</a>');
@@ -81,7 +82,7 @@ describe("SiteFooter", () => {
   });
 
   it("puts the copyright and the icon row together in the bottom bar", () => {
-    const barStart = html.indexOf("border-t border-white/10 pt-6");
+    const barStart = html.indexOf("border-t border-border pt-6");
     const bar = html.slice(html.lastIndexOf("<div", barStart));
     expect(bar).toContain("© 2026 Debate AI Institute");
     expect(bar).toContain(`<nav aria-label="Site">`);
