@@ -1,5 +1,7 @@
 # Ideas for New Contributors
 
+> **Scheduled run 2026-11-29** (branch `claude/gifted-babbage-knaw7y`): open PRs #2096, #2102, #2103, #2106 and #2107 from this routine cover word-count deletes, More saved work Manage/restore, the sidebar and Flow History, so this run stayed out of their files. For "save … debates in SQL and link to users" and "develop better tool UI", an expanded round in Practice vs AI's **Debate History** now has **Download**, which saves that one round as a Markdown file (see "Download a round from Debate History" under Account sync of tools below).
+
 > **Scheduled run 2026-11-28, fifth run** (branch `claude/gifted-babbage-bq06ep`, PR #2099): open PRs #2095–#2098 from this routine cover REASON docs saves, word-count deletes, judge-decision caps and Export all, so this run stayed out of their files. For "save flows … and debates in SQL and link to users" and "better tool UI", removing a saved round in Flow History → **Saved to account** can now remove its saved flows too, keeping any flow another saved round uses (see "Remove a saved round with its saved flows" under Account sync of tools below).
 
 > **Scheduled run 2026-11-28** (branch `claude/gifted-babbage-7a4bev`, PR #2098): open PRs #2095–#2097 from this routine cover REASON docs saves, word-count deletes and judge-decision caps, and #2082 fixes the 16 failing tests on `master`, so this run stayed out of their files. For "save … in SQL and link to users", Settings' **Export all as JSON** now includes the "More saved work" tables (briefings, flashcards, opponent personas and 7 more) that it used to leave out (see "Put "More saved work" in Export all" under Account sync of tools below).
@@ -332,6 +334,16 @@
   - [x] PR #2100
   - [ ] Follow-up (pre-existing on `master`, not caused by this change): `packages/debate-videos/test/tool-nav-tree-sections.test.tsx` fails 2 tests ("is the two remaining sections, in order": expected 10 to be 12; "ends with Coach Workspace and News & Forums…": expected true to be false) since PR #2080 moved Coach Workspace and News into Research; the test's expectations need updating to the new sidebar
   - Follow-ups: the two above still stand (restore `moreSavedWork`; list them in **Manage**)
+
+- [ ] **Download a round from Debate History** (In Progress 2026-11-29, branch `claude/gifted-babbage-knaw7y`). Problem: a signed-in Practice vs AI round is saved in `practice_vs_ai_debates` and Debate History shows it, but the only way to take one round out of the app was Settings' **Export all as JSON** (the whole account, as raw records). Goal: one click on an expanded round saves a readable file of that round. Non-goals: `.docx` / PDF; downloading every round at once; any route, schema or storage change
+  - [x] Acceptance: an expanded round shows **Download** (named "Download “topic” as a Markdown file"); the file has the topic, opponent (name, level, stance), the side the user argued, the result, the save time in UTC and the Judge feedback style; a judged outcome becomes a per-phase score table with totals, the reason for decision, per-phase reasons and the opponent analysis; any other outcome is quoted as stored; then the Coach debrief, the arguments chosen and the transcript grouped by phase; sections a round lacks are left out
+  - [x] Edge cases: Markdown in one-line fields is escaped and a leading `#` / `>` in multi-line text can't become a heading; blank transcript lines are skipped; blank topic / stance / opponent; filename `practice-round-<date>-<slug ≤ 60>.md`, falling back to the round id; a browser that can't make an object URL gets a `role="alert"` line pointing to Export all
+  - [x] Code: new `packages/debate-round-practice-ai/src/ui/history-export.ts` (`debateHistoryMarkdown`, `debateHistoryFilename`); `DebateHistory.tsx` gains the button, the alert and a "Downloaded …" status line (the hidden status line is now shared with Remove)
+  - [x] Vitest: new `history-export.test.ts` (11), `debate-history.test.tsx` (3 new: saves and announces, failure alert, collapsed rows don't offer it)
+  - [x] Docs: `features/rounds.mdx` (Practice vs AI list), `dev-docs/packages/debate-round-practice-ai.mdx` (new "Downloading a round" section with its Known gap)
+  - [x] Verified 2026-11-29 (after `git submodule update --init`, `bun install`; no lint script is configured): `bun run typecheck` 32/32; `bun run build:web` 4/4; `bun run test` 21296 pass / 25 skipped, **2 fail in `packages/debate-videos/test/tool-nav-tree-sections.test.tsx`**, pre-existing on `master` and fixed by open PR #2106; `packages/debate-round-practice-ai/test/` 373/373
+  - [ ] PR opened and merged (stays In Progress until it merges)
+  - Follow-ups: none new (`.docx` / PDF and "download all rounds" are recorded as a Known gap in the dev doc)
 
 ---
 
