@@ -68,13 +68,16 @@ describe("the Terms of Service page", () => {
       "4. Account Creation and Access",
       "5. Use of Our Services",
       "6. Prompts, Outputs, and Materials",
-      "7. Feedback",
-      "8. Disclaimer of Warranties and Limitations of Liability",
-      "9. Termination",
-      "10. How to Contact Us",
+      "7. School Names, Logos, and Trademarks",
+      "8. Feedback",
+      "9. Disclaimer of Warranties and Limitations of Liability",
+      "10. Termination",
+      "11. How to Contact Us",
     ]) {
       expect(html, heading).toContain(`<h2>${heading}</h2>`);
     }
+    const order = [...html.matchAll(/<h2>(\d+)\. /g)].map((match) => Number(match[1]));
+    expect(order).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     for (const heading of [
       "Information You Provide to Us",
       "Cookies and Other Tracking Technologies",
@@ -87,10 +90,11 @@ describe("the Terms of Service page", () => {
     expect(html).not.toContain("This document also describes how");
   });
 
-  it("adds the school trademarks section after the contact section", () => {
+  it("places the school trademarks section as section 7, between Prompts and Feedback", () => {
     const html = terms();
-    expect(html).toContain("11. School Names, Logos, and Trademarks");
-    expect(html.indexOf("11. School Names")).toBeGreaterThan(html.indexOf("10. How to Contact Us"));
+    expect(html).toContain('<section id="school-trademarks"><h2>7. School Names, Logos, and Trademarks</h2>');
+    expect(html.indexOf("7. School Names")).toBeGreaterThan(html.indexOf("6. Prompts, Outputs, and Materials"));
+    expect(html.indexOf("7. School Names")).toBeLessThan(html.indexOf("8. Feedback"));
     expect(html).toContain("displayed on Debate AI are the property of their respective owners");
     expect(html).toContain("Debate AI is an independent service and is not affiliated with");
     expect(html).not.toContain("[App Name]");
@@ -106,7 +110,9 @@ describe("the Terms of Service page", () => {
     expect(html).not.toContain("What we collect");
     expect(html).not.toContain("Your choices");
     expect(html).not.toContain("Under-13s may not use the Services");
-    expect(html).not.toContain("11. School Names");
+    expect(html).not.toContain("7. School Names");
+    expect(html.indexOf("School names and logos")).toBeGreaterThan(html.indexOf("Your account and what you submit"));
+    expect(html.indexOf("School names and logos")).toBeLessThan(html.indexOf("The Services come with no warranties"));
   });
 });
 
@@ -181,7 +187,7 @@ describe("splitting the shared document", () => {
       const shared = new Set(sharedBlocks(variant));
       const ownTitles = ["Debate AI Terms of Service", "Debate AI Privacy Policy", "Revised Date: 2026-11-05"];
       const school =
-        /^(11\. )?School [Nn]ames|^All school and university names|^Debate AI is an independent service/;
+        /^(7\. )?School [Nn]ames|^All school and university names|^Debate AI is an independent service/;
       for (const block of [...blocks(terms(variant)), ...blocks(privacy(variant))]) {
         expect(shared.has(block) || ownTitles.includes(block) || school.test(block), block).toBe(true);
       }

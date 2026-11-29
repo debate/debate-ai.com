@@ -4,6 +4,11 @@ import type { ReactNode } from "react"
 interface TermsTextProps {
     appName: string
     contactEmail: string
+    /**
+     * Debate AI's own school trademarks section, rendered where it is numbered
+     * 7 in the full text, and before "Limits" in the summary.
+     */
+    schoolTrademarks?: ReactNode
 }
 
 /**
@@ -11,7 +16,7 @@ interface TermsTextProps {
  * split out of its single combined page; only the section numbers (and the
  * cross-references that quote them) follow the split.
  */
-export function TermsFullText({ appName, contactEmail }: TermsTextProps): ReactNode {
+export function TermsFullText({ appName, contactEmail, schoolTrademarks }: TermsTextProps): ReactNode {
     return (
         <>
             <h2>1. Introduction</h2>
@@ -69,24 +74,26 @@ export function TermsFullText({ appName, contactEmail }: TermsTextProps): ReactN
             <p>You may be allowed to submit text or other materials to our Services for processing (we call these &quot;Prompts&quot;). Our Services may generate responses based on your Prompts (we call these &quot;Outputs&quot;). Prompts and Outputs collectively are &quot;Materials.&quot;</p>
             <p>You are responsible for all Prompts you submit to our Services. By submitting Prompts, you represent and warrant that you have all necessary rights and permissions.</p>
 
-            <h2>7. Feedback</h2>
+            {schoolTrademarks}
+
+            <h2>8. Feedback</h2>
             <p>If you provide Feedback to us, you agree that we may use the Feedback however we choose without any obligation or payment to you.</p>
 
-            <h2>8. Disclaimer of Warranties and Limitations of Liability</h2>
+            <h2>9. Disclaimer of Warranties and Limitations of Liability</h2>
             <p>The services are provided &quot;as is&quot; and &quot;as available&quot; without warranties of any kind. {appName} disclaims all warranties, express or implied.</p>
             <p>To the fullest extent permissible under applicable law, {appName} shall not be liable for any indirect, incidental, special, consequential, or punitive damages, or any loss of profits or revenues.</p>
 
-            <h2>9. Termination</h2>
+            <h2>10. Termination</h2>
             <p>We may suspend or terminate your access to the Services at any time if we believe that you have breached these Terms, or if we must do so to comply with law.</p>
 
-            <h2>10. How to Contact Us</h2>
+            <h2>11. How to Contact Us</h2>
             <p>Should you have any questions about our privacy practices, these Terms of Service, or this document, please email us at {contactEmail}</p>
         </>
     )
 }
 
 /** The plain-language rendering of the same sections. */
-export function TermsSummary({ appName, contactEmail }: TermsTextProps): ReactNode {
+export function TermsSummary({ appName, contactEmail, schoolTrademarks }: TermsTextProps): ReactNode {
     return (
         <>
             <p className="legal-terms-summary-note">
@@ -135,6 +142,8 @@ export function TermsSummary({ appName, contactEmail }: TermsTextProps): ReactNo
                 <li>Close your account any time by writing to {contactEmail}.</li>
                 <li>Feedback you send us, we may use without owing you anything for it.</li>
             </ul>
+
+            {schoolTrademarks}
 
             <h2>Limits</h2>
             <ul>

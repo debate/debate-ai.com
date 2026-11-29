@@ -283,13 +283,13 @@ merchandise with the mark, putting it in your own branding or ads, or
 implying a partnership is not covered and needs a license. This is a summary,
 not legal advice.
 
-The site's Terms of Service already has **section 11, "School Names,
+The site's Terms of Service already has **section 7, "School Names,
 Logos, and Trademarks"**
 (`packages/debate-webview/src/routes/legal/terms/school-trademarks.tsx`).
 It says the marks belong to their owners, are used only for identification,
 and imply no affiliation or endorsement. Anything that ships this package's
 data should also cover rankings and takedowns. Suggested text to append to
-section 11 (or to put in your own app's policy):
+section 7 (or to put in your own app's policy):
 
 > **Rankings data.** School rankings shown on {appName} are compiled from
 > third-party publications, including U.S. News & World Report's Best Colleges
