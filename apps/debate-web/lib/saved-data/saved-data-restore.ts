@@ -49,20 +49,30 @@
  *   one line per collection and reason, not per record.
  * - "More saved work" (the `moreSavedWork` object of **Export all as JSON**
  *   or of one row's **Export**) comes back for the tables in
- *   {@link RESTORABLE_SQL_TOOLS} — quick cards, flashcard decks and
- *   flashcards — under each record's own id, through the same validators and
- *   size caps as `PUT /api/quick-cards/[cardId]`,
- *   `PUT /api/learn-decks/[deckId]` and `PUT /api/learn-cards/[cardId]`, in
- *   batches like tool data. Their stores adopt records only the account holds
- *   on their next load. The other `SAVED_SQL_TOOLS` tables (briefings,
- *   strategies, personas…) each have their own conflict rules and are
- *   reported as one skipped line per table, left in the file.
+ *   {@link RESTORABLE_SQL_TOOLS} — briefings, quick cards, flashcard decks
+ *   and flashcards — under each record's own id, through the same validators
+ *   and size caps as `PUT /api/round-pairings/[pairingId]`,
+ *   `PUT /api/quick-cards/[cardId]`, `PUT /api/learn-decks/[deckId]` and
+ *   `PUT /api/learn-cards/[cardId]`, in batches like tool data. Their stores
+ *   adopt records only the account holds on their next load. The other
+ *   `SAVED_SQL_TOOLS` tables (strategies, personas…) each have their own
+ *   conflict rules and are reported as one skipped line per table, left in
+ *   the file.
  *
  * @module lib/saved-data/saved-data-restore
  */
 
 import { and, eq, or } from "drizzle-orm";
-import { deriveFlowLabel, deriveRoundLabel, isValidFlow, isValidRound, MAX_SAVED_FLOW_BYTES, MAX_SAVED_ROUND_BYTES } from "@debate-ai/round";
+import {
+  deriveFlowLabel,
+  deriveRoundLabel,
+  isValidFlow,
+  isValidRound,
+  isValidRoundPairingRecord,
+  MAX_SAVED_FLOW_BYTES,
+  MAX_SAVED_ROUND_BYTES,
+  MAX_SAVED_ROUND_PAIRING_BYTES,
+} from "@debate-ai/round";
 import {
   isValidDrillSetRecord,
   isValidJudgeDecisionRecord,
@@ -96,6 +106,7 @@ import {
   savedLearnCards,
   savedLearnDecks,
   savedQuickCards,
+  savedRoundPairings,
   savedRounds,
   savedSpeechSendLog,
   savedToolRecords,
@@ -461,15 +472,27 @@ interface RestorableSqlTool {
 
 /**
  * The "More saved work" tables (`SAVED_SQL_TOOLS` keys) that **Restore from
- * export…** writes back. All three are plain `(user_id, client_id)` record
+ * export…** writes back. All four are plain `(user_id, client_id)` record
  * stores whose tool merges "the account can fill gaps" on load
- * (`QuickCardsStore.mergeRemote`, the Learn store's account merge), so an
+ * (`useRoundPairings`' account merge adopts a pairing only the account holds,
+ * `QuickCardsStore.mergeRemote`, the Learn store's account merge), so an
  * insert-only restore can't fight a device. The rest are left out until each
- * gets its own plan: briefings and strategies are keyed to matchups, outcome
- * charts to rounds, personas carry a `shared` flag, coach materials keep
- * versions, sprints a topic and best-card comments a day.
+ * gets its own plan: strategies are keyed to matchups, outcome charts to
+ * rounds, personas carry a `shared` flag, coach materials keep versions,
+ * sprints a topic and best-card comments a day.
  */
 export const RESTORABLE_SQL_TOOLS: Readonly<Record<string, RestorableSqlTool>> = {
+  roundPairings: {
+    noun: "briefings",
+    // The pairing's `roundId` is its row's `client_id`, as `PUT /api/round-pairings/[pairingId]` requires.
+    idOf: (record) => (isValidRoundPairingRecord(record) ? record.roundId : null),
+    maxBytes: MAX_SAVED_ROUND_PAIRING_BYTES,
+    heldIds: async (db, userId) =>
+      (await db.select({ clientId: savedRoundPairings.clientId }).from(savedRoundPairings).where(eq(savedRoundPairings.userId, userId))).map(
+        (row: { clientId: string }) => row.clientId,
+      ),
+    insert: (db, row) => db.insert(savedRoundPairings).values(row).onConflictDoNothing(),
+  },
   quickCards: {
     noun: "quick cards",
     idOf: (record) => (isValidQuickCardRecord(record) ? record.id : null),
