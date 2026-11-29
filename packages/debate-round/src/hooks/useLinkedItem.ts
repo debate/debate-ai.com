@@ -1,7 +1,8 @@
 /**
  * @fileoverview `?<param>=<id>` deep-link handling for a list in this
  * package that Settings → Saved to your account links straight into (the
- * pairing schedule's `?pairing=`). Reads the id from the URL, reports whether
+ * pairing schedule's `?pairing=`, the Scout-to-Strategy
+ * history's `?strategy=`). Reads the id from the URL, reports whether
  * an item with that id is on this device, and scrolls the linked item into
  * view once — after it first renders, which can be after the account merge
  * adopts it.
@@ -30,7 +31,7 @@ export interface LinkedItem<T extends HTMLElement> {
 /**
  * Deep-link state for one list.
  *
- * @param param - The query param naming the item (`pairing`).
+ * @param param - The query param naming the item (`pairing`, `strategy`).
  * @param ids - The ids of the items the list currently shows, or `null` while they load.
  */
 export function useLinkedItem<T extends HTMLElement = HTMLElement>(
