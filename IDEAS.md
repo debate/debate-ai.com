@@ -1,6 +1,6 @@
 # Ideas for New Contributors
 
-> **Scheduled run 2026-11-29** (branch `claude/gifted-babbage-0kz44d`): open PRs #2096, #2102, #2103 and #2106–#2109 from this routine cover word-count deletes, Settings Manage / Restore, the videos sidebar, Flow History and Debate History, so this run stayed out of their files. PR #2099 merged, so its tracker item moved to Completed. For "save … docs in SQL and link to users", a REASON doc deleted on another device or tab now leaves the tree as soon as this tab's save of it answers 404, instead of staying until the next reload (see "Drop a doc deleted elsewhere from the tree" under Account sync of tools below).
+> **Scheduled run 2026-11-29** (branch `claude/gifted-babbage-0kz44d`, PR #2112): open PRs #2096, #2102, #2103 and #2106–#2109 from this routine cover word-count deletes, Settings Manage / Restore, the videos sidebar, Flow History and Debate History, so this run stayed out of their files. PR #2099 merged, so its tracker item moved to Completed. For "save … docs in SQL and link to users", a REASON doc deleted on another device or tab now leaves the tree as soon as this tab's save of it answers 404, instead of staying until the next reload (see "Drop a doc deleted elsewhere from the tree" under Account sync of tools below).
 
 > **Scheduled run 2026-11-28, fifth run** (branch `claude/gifted-babbage-bq06ep`, PR #2099): open PRs #2095–#2098 from this routine cover REASON docs saves, word-count deletes, judge-decision caps and Export all, so this run stayed out of their files. For "save flows … and debates in SQL and link to users" and "better tool UI", removing a saved round in Flow History → **Saved to account** can now remove its saved flows too, keeping any flow another saved round uses (see "Remove a saved round with its saved flows" under Account sync of tools below).
 
@@ -340,6 +340,9 @@
   - [x] `ReasonDocsProvider`: `onRejected` checks a 404 before a refused move. `dropGoneDocumentsRef` cancels the queued writes, `.cmir` encodes and live HTML of the gone ids and removes them from documents, open tabs, closed tabs and the active tab. No `DELETE` is sent, and the cache effect clears this device's copies
   - [x] Vitest: `save-refusal.test.ts` (3 new, 1 updated), `ReasonDocsProvider.test.tsx` (1 new: a renamed folder's 404 removes it and its two sub-files, closes their tabs, names it, no retry and no later PUT; fails on the old provider)
   - [x] Docs: `features/research.mdx` (REASON docs), `dev-docs/packages/debate-reason-docs.mdx` (Known gap narrowed)
+  - [x] Verified 2026-11-29 (after `git submodule update --init`, `bun install`, each package's `scripts/sync-upstream.mjs`; no lint script is configured): `bun run typecheck` 32/32; `bun run build:web` 4/4; `bun run test` 21292 pass / 19 skipped, **2 fail in `packages/debate-videos/test/tool-nav-tree-sections.test.tsx`**, the pre-existing failure recorded above that open PR #2106 fixes; `packages/debate-reason-docs/test` 480/480
+  - [x] PR #2112 opened. This item moves to Completed when it merges
+  - Follow-ups: none new. Detecting deletes of files this tab never saves, and offering the refused edit as a download, are recorded as Known gaps in the dev doc
 
 ---
 
