@@ -8,8 +8,10 @@
  * (`pageFlowChartSections`), and sent with the reader's instructions to
  * `/api/reason-ai` in one call (`requestPageFlowChart`). The sections are the
  * chart's columns, as speeches are on the watch page. The last chart for a
- * page and the reader's edited instructions are kept in this browser, so
- * reopening the modal shows the chart again without a model call.
+ * page is kept in `state/pageFlowChartStore.ts`, which syncs to a signed-in
+ * reader's account (`pageFlowCharts`), so reopening the modal — on this
+ * device or another — shows the chart again without a model call. The
+ * reader's edited instructions stay a draft in this browser.
  * @module components/watch/flow-chart/PageFlowChartDialog
  */
 
@@ -20,17 +22,19 @@ import { AlertTriangle, Loader2, RotateCcw, Sparkles } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../../../../ui/primitives/dialog"
 import { Button } from "../../../../ui/primitives/button"
 import { Textarea } from "../../../../ui/primitives/textarea"
-import { flowChartSpeechColumns, parseFlowChartResponse, type DebateFlowChart } from "../../../../lib/debate-flow-chart"
+import { flowChartSpeechColumns } from "../../../../lib/debate-flow-chart"
+import { serializeFlowChart } from "../../../../state/flowChartStore"
 import {
-  DEFAULT_PAGE_FLOW_CHART_INSTRUCTIONS,
-  pageFlowChartSections,
-  type PageFlowChartSection,
-} from "../../../../lib/page-flow-chart"
+  PAGE_FLOW_CHART_STORE_KEY,
+  readSavedPageFlowChart,
+  savePageFlowChart,
+  type SavedPageChart,
+} from "../../../../state/pageFlowChartStore"
+import { DEFAULT_PAGE_FLOW_CHART_INSTRUCTIONS, pageFlowChartSections } from "../../../../lib/page-flow-chart"
 import { requestPageFlowChart } from "../../../../lib/speech-ai-client"
 import { FlowChartView } from "./FlowChartView"
 
 const INSTRUCTIONS_KEY = "debate-ai:page-flow-chart:instructions"
-const CHART_KEY_PREFIX = "debate-ai:page-flow-chart:"
 
 function readStorage(key: string): string | null {
   try {
@@ -45,40 +49,15 @@ function writeStorage(key: string, value: string | null): void {
     if (value === null) window.localStorage.removeItem(key)
     else window.localStorage.setItem(key, value)
   } catch {
-    // Private mode or full storage: the chart just isn't remembered.
+    // Private mode or full storage: the prompt just isn't remembered.
   }
 }
 
-/** What this browser keeps for a page: the chart, and its sections' headings for the column titles. */
-interface SavedPageChart {
-  chart: DebateFlowChart
-  sections: Array<Pick<PageFlowChartSection, "label" | "heading">>
-}
-
-function readSavedChart(pageKey: string): SavedPageChart | null {
-  const saved = readStorage(CHART_KEY_PREFIX + pageKey)
-  if (!saved) return null
-  try {
-    const parsed = JSON.parse(saved) as { chart?: unknown; sections?: SavedPageChart["sections"] }
-    const chart = parseFlowChartResponse(JSON.stringify(parsed.chart ?? null))
-    return chart ? { chart, sections: Array.isArray(parsed.sections) ? parsed.sections : [] } : null
-  } catch {
-    return null
-  }
-}
-
-/** Saves the chart in the model's reply shape, so one parser reads both. */
-function saveChart(pageKey: string, { chart, sections }: SavedPageChart): void {
-  writeStorage(
-    CHART_KEY_PREFIX + pageKey,
-    JSON.stringify({
-      chart: {
-        summary: chart.summary,
-        nodes: chart.nodes.map(({ explanation, ...node }) => ({ ...node, text: explanation })),
-        links: chart.links.map(({ source, target, ...link }) => ({ from: source, to: target, ...link })),
-      },
-      sections,
-    }),
+/** Compares two saved charts by what they show, so an identical merge doesn't re-render the graph. */
+function sameSavedChart(a: SavedPageChart, b: SavedPageChart): boolean {
+  return (
+    serializeFlowChart(a.chart) === serializeFlowChart(b.chart) &&
+    JSON.stringify(a.sections) === JSON.stringify(b.sections)
   )
 }
 
@@ -106,8 +85,21 @@ export default function PageFlowChartDialog({ open, onOpenChange, pageKey, title
   }, [])
 
   useEffect(() => {
-    setSaved(readSavedChart(pageKey))
+    setSaved(readSavedPageFlowChart(pageKey))
     setError(null)
+  }, [pageKey])
+
+  // A chart saved on another device arrives with the account merge (or from
+  // another tab): show it when nothing is generating here.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== PAGE_FLOW_CHART_STORE_KEY || abortRef.current) return
+      const next = readSavedPageFlowChart(pageKey)
+      if (!next) return
+      setSaved((current) => (current && sameSavedChart(current, next) ? current : next))
+    }
+    window.addEventListener("storage", onStorage)
+    return () => window.removeEventListener("storage", onStorage)
   }, [pageKey])
 
   // Closing the modal or leaving the page stops a run in flight.
@@ -136,7 +128,7 @@ export default function PageFlowChartDialog({ open, onOpenChange, pageKey, title
         sections: sections.map(({ label, heading }) => ({ label, heading })),
       }
       setSaved(result)
-      saveChart(forPage, result)
+      savePageFlowChart(forPage, result)
     } catch (runError) {
       if (controller.signal.aborted) return
       setError(runError instanceof Error ? runError.message : "The flow chart failed.")

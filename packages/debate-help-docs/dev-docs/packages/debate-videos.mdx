@@ -108,10 +108,23 @@ reads `§2 Heading`, via the column's `title`), aff bubbles are the page's own c
 the views it raises or answers. The chart view (legend, focus chips, layout switch, graph, details)
 is `FlowChartView.tsx`, shared with the watch page's dialog.
 
-Known gaps: page charts are kept only in this browser (localStorage
-`debate-ai:page-flow-chart:<page url>`), never shared; a page past 48,000 characters is cut off at
-that point; there is no summarize-first step, so a very long page relies on the model reading the
-raw sections.
+Each page's last chart is kept in `src/state/pageFlowChartStore.ts`: one array under
+`debate-videos:page-flow-charts`, a `{ pageKey, chart, sections, savedAt }` record per page (the
+page's URL path is the id; `chart` is the model's reply shape, as in the video store, and
+`sections` the `§n` tags and headings that title the columns), newest first, capped at 30. It is
+the `pageFlowCharts` collection in `debate-search-evidence`'s `TOOL_RECORD_COLLECTIONS` (section
+Research, `/docs`), so a signed-in reader's chart is saved to their `saved_tool_records` rows and
+follows them to another device. The dialog listens for `storage` events on the key and shows a
+chart that arrives while it is open (not while a run is in flight). A chart under the old per-page
+key `debate-ai:page-flow-chart:<page url>` is moved into the store the first time that page's
+modal opens, and the old key removed; an unreadable one is just removed. The edited prompt
+(`debate-ai:page-flow-chart:instructions`) stays a per-browser draft. Tests:
+`test/page-flow-chart-store.test.ts`, `test/page-flow-chart-dialog.test.tsx`.
+
+Known gaps: page charts are never shared between readers; the store keeps 30 pages, so an older
+chart is dropped; `savedAt` comes from each device's clock; a page past 48,000 characters is cut
+off at that point; there is no summarize-first step, so a very long page relies on the model
+reading the raw sections.
 
 ## Package layout
 

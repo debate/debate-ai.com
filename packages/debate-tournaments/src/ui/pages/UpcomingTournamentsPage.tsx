@@ -11,6 +11,8 @@ import { Empty, Loaded, useApi, useTournaments, type LinkLike } from "../shared"
 import type { ActiveCircuit, OwnedTournament, UpcomingTournament } from "../client";
 import type { TournamentHrefs } from "../../routes";
 import { RecentResultsSection } from "./RecentResults";
+import { StatePicker } from "./StatePicker";
+import { UNKNOWN_STATE, normalizeUsState, stateCounts, stateKeyOf } from "../us-states";
 
 /**
  * Upcoming tournaments, as on Tournament Admin's front page (`/pages/invite/upcoming`):
@@ -22,7 +24,8 @@ import { RecentResultsSection } from "./RecentResults";
  *
  * Above the list, in upcoming mode, sits "Recent results": the tournaments
  * whose results finished in the last week, as expandable rows (see
- * `RecentResults`). The top bar filters by state and by circuit, and its Results button swaps
+ * `RecentResults`). The top bar filters by circuit, a collapsible state picker
+ * below it by one or more states (see `StatePicker`), and its Results button swaps
  * the list for past tournaments with published results (the last 60 days).
  * Upcoming rows carry their circuits, so that filter runs here; past rows do
  * not, so a circuit there is sent upstream by id (see `pastTournaments`).
@@ -36,7 +39,7 @@ export function UpcomingTournamentsPage() {
   const hosted = useApi("hosted", (signal) => client.myTournaments(signal));
   const [query, setQuery] = useState("");
   const [majorsOpen, setMajorsOpen] = useState(false);
-  const [state, setStateFilter] = useState("");
+  const [states, setStates] = useState<string[]>([]);
   const [circuit, setCircuit] = useState("");
   const [showResults, setShowResults] = useState(false);
   const circuits = useApi("circuits", (signal) => client.activeCircuits(signal).catch(() => [] as ActiveCircuit[]));
@@ -61,23 +64,20 @@ export function UpcomingTournamentsPage() {
         : client.recentResults({ circuit: activeCircuit, signal }).catch(() => [] as UpcomingTournament[]),
   );
   const recentRows = useMemo(
-    () => (recent.status === "ready" ? filterTournaments(recent.data.filter((t) => t.tournId !== DEMO_TOURN_ID), { query, state }) : []),
-    [recent, query, state],
+    () => (recent.status === "ready" ? filterTournaments(recent.data.filter((t) => t.tournId !== DEMO_TOURN_ID), { query, states }) : []),
+    [recent, query, states],
   );
   const rows = showResults ? past : upcoming;
   const circuitOptions = useMemo(
     () => circuitChoices(circuits.status === "ready" ? circuits.data : [], upcoming.status === "ready" ? upcoming.data : []),
     [circuits, upcoming],
   );
-  const stateOptions = useMemo(
-    () =>
-      stateChoices([
-        ...(upcoming.status === "ready" ? upcoming.data : []),
-        ...(past.status === "ready" ? past.data : []),
-        ...(recent.status === "ready" ? recent.data : []),
-      ]),
-    [upcoming, past, recent],
-  );
+  // The picker offers the states of the list being shown, as narrowed by the
+  // search and circuit, so each count says how many rows picking that state adds.
+  const stateOptions = useMemo(() => {
+    const listed = rows.status === "ready" ? rows.data.filter((t) => t.tournId !== DEMO_TOURN_ID) : [];
+    return stateCounts(filterTournaments(listed, { query, circuit: showResults ? "" : circuit }), states);
+  }, [rows, query, circuit, showResults, states]);
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-6">
@@ -112,20 +112,6 @@ export function UpcomingTournamentsPage() {
       </div>
       <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
         <div className="flex min-w-0 items-center gap-2">
-          <Select value={state || ALL} onValueChange={(v) => setStateFilter(v === ALL ? "" : v)}>
-            <SelectTrigger aria-label="Filter by state" className="w-[7.5rem] shrink-0">
-              <SelectValue>{state || "All states"}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>All states</SelectItem>
-              {stateOptions.length > 0 && <SelectSeparator />}
-              {stateOptions.map((s) => (
-                <SelectItem key={s} value={s}>
-                  {s}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
           <Select value={circuit || ALL} onValueChange={(v) => setCircuit(v === ALL ? "" : v)}>
             <SelectTrigger aria-label="Filter by circuit" className="w-[11rem] min-w-0 sm:w-[14rem]">
               <SelectValue>{circuitLabel(circuit, circuitOptions)}</SelectValue>
@@ -162,6 +148,7 @@ export function UpcomingTournamentsPage() {
           />
         </label>
       </div>
+      <StatePicker options={stateOptions} selected={states} onChange={setStates} />
       {showResults ? null : <RecentResultsSection tourns={recentRows} state={recent.status === "ready" ? "ready" : "loading"} onShowArchive={() => setShowResults(true)} />}
       {showResults ? (
         <h2 className="text-sm font-medium text-muted-foreground">Results · past tournaments, last 60 days</h2>
@@ -173,7 +160,7 @@ export function UpcomingTournamentsPage() {
           <UpcomingList
             tourns={tourns.filter((t) => t.tournId !== DEMO_TOURN_ID)}
             query={query}
-            state={state}
+            states={states}
             circuit={showResults ? "" : circuit}
             past={showResults}
             hrefs={hrefs}
@@ -273,26 +260,32 @@ export function circuitChoices(
     .map(({ abbr, name }) => ({ abbr, name }));
 }
 
-/** The state dropdown's choices: every state a listed tournament is in, alphabetical. */
-export function stateChoices(rows: Pick<UpcomingTournament, "state">[]): string[] {
-  const states = new Set<string>();
-  for (const t of rows) {
-    const s = t.state?.trim().toUpperCase();
-    if (s) states.add(s);
-  }
-  return [...states].sort();
-}
-
-/** Applies the top bar's search, state and circuit filters to a list of tournaments. */
-export function filterTournaments<T extends Pick<UpcomingTournament, "name" | "location" | "state" | "circuits" | "events" | "eventTypes">>(
+/**
+ * Applies the top bar's search, state and circuit filters to a list of
+ * tournaments. `states` is the picker's multi-selection (a tournament matches
+ * any of them; `UNKNOWN_STATE` selects rows whose state could not be placed);
+ * `state` is a single code or name, kept for callers that filter by one.
+ */
+export function filterTournaments<
+  T extends Pick<UpcomingTournament, "name" | "location" | "state" | "circuits" | "events" | "eventTypes"> & Partial<Pick<UpcomingTournament, "country">>,
+>(
   tourns: T[],
-  { query = "", state = "", circuit = "" }: { query?: string; state?: string; circuit?: string },
+  {
+    query = "",
+    state = "",
+    states = [],
+    circuit = "",
+  }: { query?: string; state?: string; states?: readonly string[]; circuit?: string },
 ): T[] {
   const q = query.trim().toLowerCase();
-  const st = state.trim().toUpperCase();
+  const wanted = new Set<string>();
+  for (const s of state ? [state, ...states] : states) {
+    const code = s.trim().toUpperCase() === UNKNOWN_STATE ? UNKNOWN_STATE : normalizeUsState(s);
+    if (code) wanted.add(code);
+  }
   const ci = circuit.trim().toUpperCase();
   return tourns.filter((t) => {
-    if (st && t.state?.trim().toUpperCase() !== st) return false;
+    if (wanted.size && !wanted.has(stateKeyOf(t))) return false;
     if (ci && !circuitsOf(t).some((c) => c.toUpperCase() === ci)) return false;
     if (!q) return true;
     return [t.name, t.location, t.state, t.circuits, t.events, t.eventTypes].some((f) => f?.toLowerCase().includes(q));
@@ -302,7 +295,7 @@ export function filterTournaments<T extends Pick<UpcomingTournament, "name" | "l
 function UpcomingList({
   tourns,
   query,
-  state,
+  states,
   circuit,
   past,
   hrefs,
@@ -310,16 +303,16 @@ function UpcomingList({
 }: {
   tourns: UpcomingTournament[];
   query: string;
-  state: string;
+  states: string[];
   circuit: string;
   past: boolean;
   hrefs: ReturnType<typeof useTournaments>["hrefs"];
   Link: ReturnType<typeof useTournaments>["Link"];
 }) {
-  const filtered = useMemo(() => filterTournaments(tourns, { query, state, circuit }), [tourns, query, state, circuit]);
+  const filtered = useMemo(() => filterTournaments(tourns, { query, states, circuit }), [tourns, query, states, circuit]);
 
   if (filtered.length === 0) {
-    const filteredBy = query || state || circuit;
+    const filteredBy = query || states.length > 0 || circuit;
     return (
       <Empty>
         No {past ? "past tournaments with results" : "upcoming tournaments"}

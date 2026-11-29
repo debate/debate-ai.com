@@ -57,12 +57,25 @@ recently-closed tabs. It sends no `DELETE`. The cache effect then drops this
 device's index entries and IndexedDB copies. `saveRefusalMessage(rejection,
 title)` names the file and says its last change wasn't saved.
 
+Reading a file can find it gone too. A row known only from the My Files index
+(`indexOnly`, no content) is read by `loadDocumentContentOrGone` from the
+IndexedDB copy, else `GET /api/doc/documents/[id]`. A 404 there (deleted
+elsewhere, or not this account's) runs the same `dropGoneDocumentsRef` on
+`goneDocumentIds` and sets `goneOnOpenMessage(title)`, which, unlike the save
+line, doesn't say a change was lost — nothing was edited. Any other failure
+(offline and never cached, a 5xx) keeps the file and `openDocument` sets
+`openFailedMessage(title)` instead of doing nothing. `loadDocumentContent`
+(downloads, copies to Topic Starters) gets `null` for a gone file. Tests: the
+"opening a file known only from the My Files index" block of
+`test/docs/ReasonDocsProvider.test.tsx` and `save-refusal.test.ts`.
+
 Known gaps: rows already orphaned before this check are not repaired. The
 refusal line lives in the sidebar, so a move refused from the File manager
 dialog is undone in the dialog but explained only once it is closed. A file
-deleted elsewhere only leaves the tree when this tab next saves it. A file
-you only read stays until the next reload. The edit the 404 refused is
-dropped with the tab rather than offered as a download.
+deleted elsewhere that this device already has content for (loaded in the
+tree, or copied to IndexedDB) still only leaves the tree when this tab next
+saves it or on the next reload; reading it sends no request. The edit the 404
+refused is dropped with the tab rather than offered as a download.
 
 ## Dependency graph
 

@@ -25,11 +25,18 @@ import {
   tournamentLabel,
   type HeadToHeadNetwork,
   type NetworkMeeting,
+  type NetworkNode,
   type HeadToHeadRound,
 } from "./headToHeadNetwork"
 import { HeadToHeadVideos } from "./HeadToHeadVideosSlot"
 import { loadHeadToHeadRounds } from "./loadHeadToHeadRounds"
 import { wheelZoomFactor, zoomAbout, type NetworkView } from "./networkZoom"
+import { colorByState, loadEntryState, type EntryState, type StateLookup } from "./networkStateColors"
+import { currentSeasonYear } from "../leaderboardUtils"
+import { HEAD_TO_HEAD_FORMAT_BY_DATASET, headToHeadSeasonYears } from "./headToHeadSeasons"
+import { HeadToHeadSeasonGraph } from "./HeadToHeadSeasonGraph"
+import { HeadToHeadSeasonSelect } from "./HeadToHeadSeasonSelect"
+import { headToHeadSeasonsWithData, type LoadHeadToHeadSeason } from "./loadHeadToHeadSeason"
 
 /** Video library style each rankings dataset covers (Policy / PF / LD / College). */
 const DATASET_VIDEO_STYLE: Partial<Record<RankingDatasetId, DebateStyle>> = {
@@ -48,6 +55,14 @@ const MIN_MATCHED_NODES = 12
 
 /** Top-ranked entries labelled without hovering. */
 const ALWAYS_LABELLED = 10
+
+/** What the nodes are colored by: rank band (the default) or the school's state. */
+export type NetworkColorMode = "rank" | "state"
+
+/** A node's fill. */
+type NodeColor = (node: NetworkNode) => string
+
+const rankColor: NodeColor = (node) => NETWORK_COLORS[node.category]
 
 /** What is hovered or pinned. */
 type Focus = { kind: "node"; index: number } | { kind: "link"; index: number }
@@ -140,12 +155,14 @@ function FocusCard({
   videoStyles = [],
   entryDetail = defaultEntryDetail,
   entryHref = teamHref,
+  nodeColor = rankColor,
 }: {
   network: HeadToHeadNetwork
   focus: Focus
   interactive?: boolean
   entryDetail?: EntryDetail
   entryHref?: EntryHref
+  nodeColor?: NodeColor
   /** Debate styles for the active rankings format (empty skips the videos slot). */
   videoStyles?: readonly DebateStyle[]
 }) {
@@ -177,7 +194,7 @@ function FocusCard({
           {shown.map((o) => (
             <li key={o.node.id}>
               <div className="flex items-center gap-1.5">
-                <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: NETWORK_COLORS[o.node.category] }} />
+                <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: nodeColor(o.node) }} />
                 <span className="tabular-nums text-muted-foreground">#{o.node.entry.rank}</span>
                 {interactive ? (
                   <RoundLink
@@ -245,7 +262,7 @@ function FocusCard({
     <>
       {sides.map(([n, wins]) => (
         <p key={n.id} className="flex items-center gap-1.5">
-          <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: NETWORK_COLORS[n.category] }} />
+          <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: nodeColor(n) }} />
           <span className="tabular-nums text-muted-foreground">#{n.entry.rank}</span>
           <span className="min-w-0 flex-1 truncate font-medium">{nodeLabel(n.entry)}</span>
           <span className="tabular-nums font-semibold">{wins}</span>
@@ -291,6 +308,10 @@ export function HeadToHeadNetworkChart({
   entryDetail = defaultEntryDetail,
   entryHref = teamHref,
   footnote = "From the ballots behind the season's ratings.",
+  controls,
+  entryState,
+  colorMode: controlledColorMode,
+  onColorModeChange,
   className = "",
 }: {
   network: HeadToHeadNetwork
@@ -304,6 +325,13 @@ export function HeadToHeadNetworkChart({
   entryHref?: EntryHref
   /** The line under the graph, before the pinned entry's "Open" link. */
   footnote?: ReactNode
+  /** Extra controls beside the title (the season select). */
+  controls?: ReactNode
+  /** Looks up an entry's state for "Color by: State" (default: its own `state`, else the bundled school info). */
+  entryState?: EntryState
+  /** "Color by" mode, when the parent keeps it (so it survives a season switch); else the chart keeps its own. */
+  colorMode?: NetworkColorMode
+  onColorModeChange?: (mode: NetworkColorMode) => void
   className?: string
 }) {
   const [hovered, setHovered] = useState<Focus | null>(null)
@@ -317,6 +345,34 @@ export function HeadToHeadNetworkChart({
   const pinch = useRef<number | null>(null)
   const drag = useRef<{ x: number; y: number; vx: number; vy: number; moved: boolean } | null>(null)
   const focus = hovered ?? pinned
+  const [ownColorMode, setOwnColorMode] = useState<NetworkColorMode>("rank")
+  const colorMode = controlledColorMode ?? ownColorMode
+  const setColorMode = onColorModeChange ?? setOwnColorMode
+  const [loadedState, setLoadedState] = useState<StateLookup | null>(null)
+  const stateOf = entryState ?? loadedState?.stateOf ?? null
+
+  useEffect(() => {
+    if (colorMode !== "state" || entryState || loadedState) return
+    let live = true
+    loadEntryState().then(
+      (lookup) => live && setLoadedState(lookup),
+      () => {},
+    )
+    return () => {
+      live = false
+    }
+  }, [colorMode, entryState, loadedState])
+
+  /** State colors of the nodes; `null` in rank mode or while the lookup loads. */
+  const stateColoring = useMemo(
+    () => (colorMode === "state" && stateOf ? colorByState(network.nodes.map((node) => stateOf(node.entry))) : null),
+    [colorMode, stateOf, network],
+  )
+  const nodeColor = useMemo<NodeColor>(() => {
+    if (!stateColoring) return rankColor
+    const byId = new Map(network.nodes.map((node, i) => [node.id, stateColoring.colors[i]]))
+    return (node) => byId.get(node.id) ?? rankColor(node)
+  }, [stateColoring, network])
 
   const r = useMemo(() => radii(network), [network])
   const visible = useMemo(
@@ -460,6 +516,23 @@ export function HeadToHeadNetworkChart({
         <h2 id="h2h-network-title" className="text-base font-semibold">
           Who debated whom
         </h2>
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+          {controls}
+          <div className="flex items-center gap-1 text-xs" role="group" aria-label="Color by">
+            <span className="text-muted-foreground">Color by</span>
+            {(["rank", "state"] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={colorMode === mode}
+                onClick={() => setColorMode(mode)}
+                className={`rounded border px-1.5 py-0.5 ${colorMode === mode ? "bg-muted font-medium" : "text-muted-foreground hover:bg-muted"}`}
+              >
+                {mode === "rank" ? "Rank" : "State"}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
       <div className="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Rank bands">
         {network.categories.map((category, c) =>
@@ -473,7 +546,9 @@ export function HeadToHeadNetworkChart({
                 hiddenCategories.has(c) ? "opacity-40" : ""
               }`}
             >
-              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: NETWORK_COLORS[c] }} aria-hidden />
+              {colorMode === "rank" && (
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: NETWORK_COLORS[c] }} aria-hidden />
+              )}
               {category.name}
               <span className="tabular-nums text-muted-foreground">{counts[c]}</span>
             </button>
@@ -496,6 +571,21 @@ export function HeadToHeadNetworkChart({
           </button>
         </span>
       </div>
+      {stateColoring && (
+        <ul className="mb-2 flex flex-wrap gap-x-2.5 gap-y-1 text-[11px]" aria-label="State colors" data-testid="h2h-state-legend">
+          {stateColoring.legend.map((item) => (
+            <li
+              key={item.state ?? "unknown"}
+              className="flex items-center gap-1"
+              title={item.state ? (loadedState?.names[item.state] ?? item.state) : "No state on record for these schools"}
+            >
+              <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: item.color }} aria-hidden />
+              {item.state ?? "Unknown"}
+              <span className="tabular-nums text-muted-foreground">{item.count}</span>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <div ref={wrapRef} className="relative rounded-md bg-muted/20" onMouseLeave={() => setHovered(null)}>
         <svg
@@ -528,7 +618,7 @@ export function HeadToHeadNetworkChart({
                   <g key={`${link.source}-${link.target}`}>
                     <path
                       d={curvePath(a.x, a.y, b.x, b.y)}
-                      stroke={NETWORK_COLORS[a.category]}
+                      stroke={nodeColor(a)}
                       strokeWidth={(on ? base + 2.5 : base) / view.k}
                       strokeOpacity={lit ? (on ? 0.9 : 0.04) : 0.3}
                       className="transition-[stroke-opacity] duration-150"
@@ -565,7 +655,7 @@ export function HeadToHeadNetworkChart({
                 >
                   <circle
                     r={(isFocus ? r[i] + 2 : r[i]) / Math.sqrt(view.k)}
-                    fill={NETWORK_COLORS[node.category]}
+                    fill={nodeColor(node)}
                     stroke="var(--background)"
                     strokeWidth={1.5 / view.k}
                   />
@@ -606,6 +696,7 @@ export function HeadToHeadNetworkChart({
               videoStyles={videoStyles}
               entryDetail={entryDetail}
               entryHref={entryHref}
+              nodeColor={nodeColor}
             />
           </div>
         )}
@@ -614,7 +705,7 @@ export function HeadToHeadNetworkChart({
             className="pointer-events-none absolute z-30 w-[250px] rounded-lg border bg-background/95 p-2.5 text-xs shadow-lg"
             style={tooltipStyle}
           >
-            <FocusCard network={network} focus={hovered} entryDetail={entryDetail} entryHref={entryHref} />
+            <FocusCard network={network} focus={hovered} entryDetail={entryDetail} entryHref={entryHref} nodeColor={nodeColor} />
           </div>
         )}
       </div>
@@ -645,24 +736,41 @@ export function useNarrowScreen(): boolean {
 }
 
 /**
- * The graph as a section of the rankings page: loads the format's rounds and
- * draws them over the page's entries, falling back to the bundled CSV
- * rankings when the page's (live Elo) names don't match the ballots.
+ * The graph as a section of the rankings page. The current season (the
+ * default) loads the format's rounds and draws them over the page's entries,
+ * falling back to the bundled CSV rankings when the page's (live Elo) names
+ * don't match the ballots; the season select swaps in one of the ten seasons
+ * before it from its synced file ({@link HeadToHeadSeasonGraph}).
  *
  * @param props.datasetId - The dataset the page shows.
  * @param props.entries - The page's ranked entries.
+ * @param props.currentSeason - The current season year (default {@link currentSeasonYear}).
  */
 export function HeadToHeadNetworkSection({
   datasetId,
   entries,
   formatLabel,
+  currentSeason,
+  loadSeason,
   className = "",
 }: {
   datasetId: RankingDatasetId
   entries: readonly RankingEntry[]
   formatLabel: string
+  currentSeason?: number
+  /** Replaces the bundled past-season loader (tests). */
+  loadSeason?: LoadHeadToHeadSeason
   className?: string
 }) {
+  const current = currentSeason ?? currentSeasonYear()
+  const format = HEAD_TO_HEAD_FORMAT_BY_DATASET[datasetId]
+  const [season, setSeason] = useState(current)
+  const [colorMode, setColorMode] = useState<NetworkColorMode>("rank")
+  const seasons = useMemo(() => headToHeadSeasonYears(current), [current])
+  const withData = useMemo(() => headToHeadSeasonsWithData(format), [format])
+  const controls = (
+    <HeadToHeadSeasonSelect value={season} seasons={seasons} current={current} withData={withData} onChange={setSeason} />
+  )
   const videoStyles = useMemo(() => {
     const style = DATASET_VIDEO_STYLE[datasetId]
     return style ? ([style] as DebateStyle[]) : []
@@ -698,6 +806,20 @@ export function HeadToHeadNetworkSection({
     return fromCsv.nodes.length > fromPage.nodes.length ? fromCsv : fromPage
   }, [state, datasetId, entries, narrow])
 
+  if (season !== current) {
+    return (
+      <HeadToHeadSeasonGraph
+        format={format}
+        season={season}
+        controls={controls}
+        videoStyles={videoStyles}
+        colorMode={colorMode}
+        onColorModeChange={setColorMode}
+        loadSeason={loadSeason}
+        className={className}
+      />
+    )
+  }
   if (!network || network.nodes.length < 2) return null
   return (
     <HeadToHeadNetworkChart
@@ -705,6 +827,9 @@ export function HeadToHeadNetworkSection({
       network={network}
       formatLabel={formatLabel}
       videoStyles={videoStyles}
+      controls={controls}
+      colorMode={colorMode}
+      onColorModeChange={setColorMode}
       className={className}
     />
   )

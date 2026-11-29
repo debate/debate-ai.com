@@ -15,6 +15,7 @@ import type {
   ConcedeRequestBody,
   ConcedeResponse,
   CreateDebateResponse,
+  DebateHistoryPage,
   DebateMessage,
   DebateRequestBody,
   DebateVsBotRecord,
@@ -27,7 +28,7 @@ import type {
 } from "../backend/types"
 import type { CaseBrief, PrepCard, PrepCaseDocument, PrepareCaseInput } from "../backend/case-prep"
 
-export type { DebateMessage, PhaseTiming, DebateVsBotRecord, RoundDebriefRecord, SaveDebriefResponse }
+export type { DebateHistoryPage, DebateMessage, PhaseTiming, DebateVsBotRecord, RoundDebriefRecord, SaveDebriefResponse }
 
 /** Where the vs-bot routes are mounted in the host app. */
 export const DEFAULT_VSBOT_BASE_URL = "/api/vsbot"
@@ -178,14 +179,30 @@ export async function saveRoundDebrief(
   return postJson<SaveDebriefResponse>("/debrief", body, options, "Failed to save the coach debrief")
 }
 
-/** The signed-in user's past debates, newest first, full transcript included. */
+/**
+ * The signed-in user's newest page of past debates (up to
+ * `DEBATE_HISTORY_PAGE_SIZE`), newest first, full transcript included. Use
+ * `listDebateHistoryPage` to reach older rounds.
+ */
 export async function listDebateHistory(options: VsBotClientOptions = {}): Promise<DebateVsBotRecord[]> {
-  const result = await getJson<{ debates: DebateVsBotRecord[] }>(
-    "/history",
-    options,
-    "Failed to load debate history",
-  )
-  return result.debates
+  return (await listDebateHistoryPage({}, options)).debates
+}
+
+/**
+ * One page of the signed-in user's past debates, newest first. Pass the
+ * previous page's `nextCursor` as `cursor` for the rounds older than it;
+ * `nextCursor` is absent on the last page.
+ */
+export async function listDebateHistoryPage(
+  page: { cursor?: string } = {},
+  options: VsBotClientOptions = {},
+): Promise<DebateHistoryPage> {
+  const query = page.cursor ? `?cursor=${encodeURIComponent(page.cursor)}` : ""
+  const result = await getJson<DebateHistoryPage>(`/history${query}`, options, "Failed to load debate history")
+  const debates = Array.isArray(result?.debates) ? result.debates : []
+  return typeof result?.nextCursor === "string" && result.nextCursor
+    ? { debates, nextCursor: result.nextCursor }
+    : { debates }
 }
 
 /**

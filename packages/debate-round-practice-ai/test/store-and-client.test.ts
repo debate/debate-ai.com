@@ -29,6 +29,7 @@ import {
   judgeDebate,
   deleteDebateFromHistory,
   listDebateHistory,
+  listDebateHistoryPage,
   saveRoundDebrief,
   sendDebateMessage,
 } from "../src/client";
@@ -54,6 +55,32 @@ describe("createInMemoryDebateStore", () => {
     const first = await store.createDebate(record());
     const second = await store.createDebate(record());
     expect(first).not.toBe(second);
+  });
+
+  it("pages a user's debates newest first by cursor, without skipping past a removed round", async () => {
+    const store = createInMemoryDebateStore();
+    const ids: string[] = [];
+    for (const createdAt of [100, 200, 300, 400, 500]) ids.push(await store.createDebate(record({ createdAt, topic: String(createdAt) })));
+    await store.createDebate(record({ email: "other@example.com", createdAt: 999 }));
+
+    const first = await store.listDebatePage!("debater@example.com", { limit: 2 });
+    expect(first.debates.map((d) => d.topic)).toEqual(["500", "400"]);
+    expect(first.nextCursor).toBeTruthy();
+
+    // The last round shown is removed before the next page is asked for.
+    await store.deleteDebate!(ids[3], "debater@example.com");
+    const second = await store.listDebatePage!("debater@example.com", { limit: 2, cursor: first.nextCursor });
+    expect(second.debates.map((d) => d.topic)).toEqual(["300", "200"]);
+
+    const last = await store.listDebatePage!("debater@example.com", { limit: 2, cursor: second.nextCursor });
+    expect(last).toEqual({ debates: [expect.objectContaining({ topic: "100" })] });
+  });
+
+  it("rejects a cursor it didn't issue", async () => {
+    const store = createInMemoryDebateStore();
+    await expect(store.listDebatePage!("debater@example.com", { limit: 2, cursor: "nope" })).rejects.toThrow(
+      "out of date",
+    );
   });
 
   it("deletes only its owner's debate", async () => {
@@ -532,6 +559,24 @@ describe("vs-bot browser client", () => {
     expect(initOf().method).toBe("GET");
     expect(initOf().credentials).toBe("include");
     expect(result).toEqual(debates);
+  });
+
+  it("asks for an older page with the escaped cursor and returns its nextCursor", async () => {
+    fetchMock.mockResolvedValue(ok({ debates: [], nextCursor: "next" }));
+    await expect(listDebateHistoryPage({ cursor: "17.5 &" }, { baseUrl: "/api/x" })).resolves.toEqual({
+      debates: [],
+      nextCursor: "next",
+    });
+    expect(urlOf()).toBe("/api/x/history?cursor=17.5%20%26");
+
+    fetchMock.mockResolvedValue(ok({ debates: [] }));
+    await expect(listDebateHistoryPage()).resolves.toEqual({ debates: [] });
+    expect(urlOf()).toBe(`${DEFAULT_VSBOT_BASE_URL}/history`);
+  });
+
+  it("treats a page without a list, or with an empty cursor, as the last empty page", async () => {
+    fetchMock.mockResolvedValue(ok({ nextCursor: "" }));
+    await expect(listDebateHistoryPage()).resolves.toEqual({ debates: [] });
   });
 
   it("removes a saved round with a DELETE request, escaping the id", async () => {

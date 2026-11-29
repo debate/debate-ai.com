@@ -314,6 +314,43 @@ describe("listDebates", () => {
     expect(debates.map((d) => d.topic)).toEqual(["newer", "older"])
   })
 
+  it("pages through a store that can page, 50 rounds at a time", async () => {
+    const { backend, store } = setup()
+    const base = { email: actor.email, botName: "Yoda", botLevel: "Legends", stance: "for", history: [], phaseTimings: [] }
+    for (let i = 0; i < 51; i++) await store.createDebate({ ...base, topic: `round ${i}`, createdAt: i })
+
+    const first = await backend.listDebates(actor)
+    const page = first.body as { debates: { topic: string }[]; nextCursor?: string }
+    expect(page.debates).toHaveLength(50)
+    expect(page.debates[0].topic).toBe("round 50")
+    expect(page.nextCursor).toEqual(expect.any(String))
+
+    const second = await backend.listDebates(actor, { cursor: ` ${page.nextCursor} ` })
+    expect(second).toEqual({ status: 200, body: { debates: [expect.objectContaining({ topic: "round 0" })] } })
+  })
+
+  it("answers 400 for a cursor the store can't read, and rethrows other failures", async () => {
+    const { backend } = setup()
+    const result = await backend.listDebates(actor, { cursor: "garbage" })
+    expect(result.status).toBe(400)
+    expect((result.body as { error: string }).error).toContain("Reload Debate History")
+
+    const failing = createPracticeVsAiBackend({
+      store: { ...createInMemoryDebateStore(), listDebatePage: async () => Promise.reject(new Error("D1 down")) },
+      model: null,
+    })
+    await expect(failing.listDebates(actor)).rejects.toThrow("D1 down")
+  })
+
+  it("treats a store without paging as one page: a cursor reaches nothing older", async () => {
+    const store = createInMemoryDebateStore()
+    const { listDebatePage: _paging, ...unpaged } = store
+    await store.createDebate({ email: actor.email, botName: "Yoda", botLevel: "", topic: "only", stance: "for", history: [], phaseTimings: [], createdAt: 1 })
+    const backend = createPracticeVsAiBackend({ store: unpaged, model: null })
+    expect((await backend.listDebates(actor)).body).toEqual({ debates: [expect.objectContaining({ topic: "only" })] })
+    expect(await backend.listDebates(actor, { cursor: "anything" })).toEqual({ status: 200, body: { debates: [] } })
+  })
+
   it("returns an empty list for a store without listDebates", async () => {
     const bareStore = {
       async createDebate() {

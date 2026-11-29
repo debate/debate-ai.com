@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderToString } from "react-dom/server";
 import { TournamentsApp } from "../src/ui";
 import { createTournamentsClient, pastDates } from "../src/ui/client";
-import { circuitChoices, circuitsOf, filterTournaments, stateChoices } from "../src/ui/pages/UpcomingTournamentsPage";
+import { circuitChoices, circuitsOf, filterTournaments } from "../src/ui/pages/UpcomingTournamentsPage";
 
 const row = (name: string, state: string | null, circuits: string | null) => ({
   name,
@@ -24,8 +24,12 @@ describe("tournament list filters", () => {
     expect(filterTournaments(rows, {})).toHaveLength(4);
   });
 
-  it("lists each state once, alphabetically", () => {
-    expect(stateChoices(rows)).toEqual(["CT", "IL"]);
+  it("filters by several states at once, and by the unknown bucket", () => {
+    expect(filterTournaments(rows, { states: ["CT", "IL"] }).map((t) => t.name)).toEqual(["Yale", "Glenbrooks", "Local"]);
+    expect(filterTournaments(rows, { states: ["connecticut"] }).map((t) => t.name)).toEqual(["Yale"]);
+    expect(filterTournaments(rows, { states: ["UNKNOWN"] }).map((t) => t.name)).toEqual(["Overseas"]);
+    expect(filterTournaments(rows, { states: ["IL", "UNKNOWN"], circuit: "TOC" }).map((t) => t.name)).toEqual(["Glenbrooks"]);
+    expect(filterTournaments(rows, { states: [] })).toHaveLength(4);
   });
 
   it("merges active circuits with circuits the upcoming list names", () => {
@@ -112,9 +116,8 @@ describe("past tournaments and circuits", () => {
 });
 
 describe("Tournaments top bar", () => {
-  it("server-renders the state and circuit dropdowns and the Results button", () => {
+  it("server-renders the state picker, the circuit dropdown and the Results button", () => {
     const html = renderToString(<TournamentsApp segments={[]} />);
-    expect(html).toContain('aria-label="Filter by state"');
     expect(html).toContain("All states");
     expect(html).toContain('aria-label="Filter by circuit"');
     expect(html).toContain("All circuits");
