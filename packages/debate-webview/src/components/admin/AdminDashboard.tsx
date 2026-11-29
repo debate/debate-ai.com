@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ComponentType } from "react";
-import { BookOpen, CreditCard, MessageSquareQuote, MessageSquareText, School, DatabaseBackup, Eraser, KeyRound, Mail, FileSearch, Film, FolderTree, Globe, ListVideo, RefreshCw, SlidersHorizontal, Sparkles, Upload, Users, Wand2 } from "lucide-react";
+import { BookOpen, CreditCard, FileSearch, Film, FolderTree, School, SlidersHorizontal, Users } from "lucide-react";
 import { cn } from "../../ui/lib/utils";
 import { Button } from "../../ui/primitives/button";
 import { Input } from "../../ui/primitives/input";
@@ -19,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../../ui/primitives/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../ui/primitives/tabs";
 import { REUSE_CHECK_LOG_RETENTION_DAYS, SourceArticlePanel } from "@debate-ai/research-evidence";
 import { isLikelyArticleUrl } from "../../lib/url-detection/article-url";
 import { useAdminUserCount } from "../../lib/admin/use-admin-user-count";
@@ -58,55 +59,115 @@ interface Overview { stats: { users: number; sessions: number; files: number; pu
 
 /**
  * The admin page. Admins (ADMIN_EMAIL / ADMIN_EMAILS) see everything;
- * moderators see only the content sections — the video library, video
- * reports, the round-video queue, Topic starters, the YouTube channel sync
- * (the round resync and the subscribed channels) and, under Users, school
+ * moderators see only the content sections — under Videos the video library,
+ * video reports, the round-video queue and the YouTube channel sync (the round
+ * resync and the subscribed channels), under Content Topic starters and
+ * Reference text, plus Schools with missing info and, under Users, school
  * claims — the only part of Users a moderator sees.
  */
-type AdminTabKey = "users" | "library" | "incomplete" | "queue" | "topic-starters" | "speech-ai" | "youtube" | "cards" | "imports" | "url-detection" | "backups" | "emails" | "buyers" | "deletion-requests" | "feedback" | "reference-text" | "school-directory" | "service-logins" | "environment";
+type AdminTabKey = "users" | "library" | "incomplete" | "queue" | "topic-starters" | "speech-ai" | "youtube" | "sources" | "imports" | "url-detection" | "backups" | "emails" | "buyers" | "deletion-requests" | "feedback" | "reference-text" | "school-directory" | "service-logins" | "environment";
+type AdminSectionKey = "videos" | "content" | "cards" | "customers" | "school-directory" | "settings" | "users";
 
 interface AdminTab {
   key: AdminTabKey;
   name: string;
   description: string;
-  icon: ComponentType<{ size?: number }>;
   /** Hidden from moderators, whose APIs would refuse these panels anyway. */
   adminOnly: boolean;
-  /** What moderators read instead, for a section they see only part of. */
+  /** What moderators read instead, for a tab they see only part of. */
   moderatorDescription?: string;
 }
 
+interface AdminSection {
+  key: AdminSectionKey;
+  name: string;
+  icon: ComponentType<{ size?: number }>;
+  /** One tab renders the panel directly; two or more get an internal tab bar. */
+  tabs: AdminTab[];
+}
+
 // Sidebar sections, in the order they appear — laid out like the settings
-// sidebar. The active one is mirrored into the URL hash (/admin#cards) so a
-// section can be linked to and survives a reload.
-const ADMIN_TABS: AdminTab[] = [
-  { key: "queue", name: "Round queue", description: "Queued debate rounds waiting to be published", icon: ListVideo, adminOnly: false },
-  { key: "library", name: "Video library", description: "Edit the published video library and review video reports", icon: Film, adminOnly: false },
-  { key: "incomplete", name: "Incomplete videos", description: "Videos missing details like the tournament, teams, winner or arguments, with auto-fill for one or all of them", icon: Wand2, adminOnly: false },
-  { key: "topic-starters", name: "Topic starters", description: "The public topic starter files, readers' edits and submissions waiting on approval, and the openCaselist sync", icon: FolderTree, adminOnly: false },
-  { key: "speech-ai", name: "Speech AI", description: "Hourly round flows (the newest round's last four speech summaries and flow chart, one round an hour), detect speeches on every round (newest first), pre-generate every round's watch page summaries and alternatives for its last three speeches, and split transcripts into speeches with a summary and an alternative for each", icon: Sparkles, adminOnly: true },
-  { key: "youtube", name: "YouTube sync", description: "Channel scans, view counts, video seeding and stacked playlists", icon: RefreshCw, adminOnly: false },
-  { key: "cards", name: "Debate cards", description: "Extract each card's original source text, extract source URLs from card citations, recheck them and the reuse-check log", icon: FileSearch, adminOnly: true },
-  { key: "url-detection", name: "URL Detection", description: "View URLs detected by the browser extension from pages users visit", icon: Globe, adminOnly: true },
-  { key: "imports", name: "Imports", description: "Debate card Parquet shards and openCaselist scraping, this season or earlier ones", icon: Upload, adminOnly: true },
-  { key: "emails", name: "Emails", description: "Previews of the welcome, invite and coach emails, and sending the welcome email to a list", icon: Mail, adminOnly: true },
-  { key: "service-logins", name: "Service logins", description: "The Tabroom and openCaselist accounts the site signs in as: saved encrypted, signed in again only when a session is rejected", icon: KeyRound, adminOnly: true },
-  { key: "environment", name: "Environment", description: "The Cloudflare Worker's environment variables and secrets: connect API tokens, edit with a reviewed diff, then rebuild from GitHub", icon: SlidersHorizontal, adminOnly: true },
-  { key: "backups", name: "Backups & exports", description: "Export tables like videos, teams and tournament records as CSV/JSON, and SQL dumps — download or store in R2", icon: DatabaseBackup, adminOnly: true },
-  { key: "buyers", name: "Buyers", description: "Users who bought a plan, topped up their wallet or bought files, with subscription status and totals", icon: CreditCard, adminOnly: true },
-  { key: "deletion-requests", name: "Deletion requests", description: "Data deletion requests filed from Settings → Privacy: work them, then mark each done or declined", icon: Eraser, adminOnly: true },
-  { key: "feedback", name: "Feedback", description: "Messages sent from the Feedback button in the Settings footer (one per sender an hour)", icon: MessageSquareText, adminOnly: true },
-  { key: "reference-text", name: "Reference text", description: "Card text readers suggested for journal References entries with a red X or an ellipsis, to approve, dismiss or delete", icon: MessageSquareQuote, adminOnly: false },
-  { key: "school-directory", name: "Schools with missing info", description: "Colleges and high schools of the last ten seasons whose pages are missing a name or logo, and names that look like one school on two pages", icon: School, adminOnly: false },
+// sidebar. Small, related panels share a section and switch with internal
+// tabs. The active tab is mirrored into the URL hash (/admin#cards or
+// /admin#videos/incomplete) so it can be linked to and survives a reload.
+const ADMIN_SECTIONS: AdminSection[] = [
+  {
+    key: "videos",
+    name: "Videos",
+    icon: Film,
+    tabs: [
+      { key: "queue", name: "Round queue", description: "Queued debate rounds waiting to be published", adminOnly: false },
+      { key: "library", name: "Video library", description: "Edit the published video library and review video reports", adminOnly: false },
+      { key: "incomplete", name: "Incomplete videos", description: "Videos missing details like the tournament, teams, winner or arguments, with auto-fill for one or all of them", adminOnly: false },
+      { key: "youtube", name: "YouTube sync", description: "Channel scans, view counts, video seeding and stacked playlists", adminOnly: false },
+    ],
+  },
+  {
+    key: "content",
+    name: "Content",
+    icon: FolderTree,
+    tabs: [
+      { key: "topic-starters", name: "Topic starters", description: "The public topic starter files, readers' edits and submissions waiting on approval, and the openCaselist sync", adminOnly: false },
+      { key: "speech-ai", name: "Speech AI", description: "Hourly round flows (the newest round's last four speech summaries and flow chart, one round an hour), detect speeches on every round (newest first), pre-generate every round's watch page summaries and alternatives for its last three speeches, and split transcripts into speeches with a summary and an alternative for each", adminOnly: true },
+      { key: "reference-text", name: "Reference text", description: "Card text readers suggested for journal References entries with a red X or an ellipsis, to approve, dismiss or delete", adminOnly: false },
+    ],
+  },
+  {
+    key: "cards",
+    name: "Debate cards",
+    icon: FileSearch,
+    tabs: [
+      { key: "sources", name: "Card sources", description: "Extract each card's original source text, extract source URLs from card citations, recheck them and the reuse-check log", adminOnly: true },
+      { key: "url-detection", name: "URL Detection", description: "View URLs detected by the browser extension from pages users visit", adminOnly: true },
+      { key: "imports", name: "Imports", description: "Debate card Parquet shards and openCaselist scraping, this season or earlier ones", adminOnly: true },
+    ],
+  },
+  {
+    key: "customers",
+    name: "Customers",
+    icon: CreditCard,
+    tabs: [
+      { key: "buyers", name: "Buyers", description: "Users who bought a plan, topped up their wallet or bought files, with subscription status and totals", adminOnly: true },
+      { key: "deletion-requests", name: "Deletion requests", description: "Data deletion requests filed from Settings → Privacy: work them, then mark each done or declined", adminOnly: true },
+      { key: "feedback", name: "Feedback", description: "Messages sent from the Feedback button in the Settings footer (one per sender an hour)", adminOnly: true },
+    ],
+  },
+  {
+    key: "school-directory",
+    name: "Schools with missing info",
+    icon: School,
+    tabs: [
+      { key: "school-directory", name: "Schools with missing info", description: "Colleges and high schools of the last ten seasons whose pages are missing a name or logo, and names that look like one school on two pages", adminOnly: false },
+    ],
+  },
+  {
+    key: "settings",
+    name: "Settings",
+    icon: SlidersHorizontal,
+    tabs: [
+      { key: "emails", name: "Emails", description: "Previews of the welcome, invite and coach emails, and sending the welcome email to a list", adminOnly: true },
+      { key: "service-logins", name: "Service logins", description: "The Tabroom and openCaselist accounts the site signs in as: saved encrypted, signed in again only when a session is rejected", adminOnly: true },
+      { key: "environment", name: "Environment", description: "The Cloudflare Worker's environment variables and secrets: connect API tokens, edit with a reviewed diff, then rebuild from GitHub", adminOnly: true },
+      { key: "backups", name: "Backups & exports", description: "Export tables like videos, teams and tournament records as CSV/JSON, and SQL dumps — download or store in R2", adminOnly: true },
+    ],
+  },
   {
     key: "users",
     name: "Users",
-    description: "Accounts, usage, the moderators who can edit content and school claims waiting on review",
-    moderatorDescription: "Coaches and administrators claiming a school's page, waiting on review",
     icon: Users,
-    adminOnly: false,
+    tabs: [
+      {
+        key: "users",
+        name: "Users",
+        description: "Accounts, usage, the moderators who can edit content and school claims waiting on review",
+        moderatorDescription: "Coaches and administrators claiming a school's page, waiting on review",
+        adminOnly: false,
+      },
+    ],
   },
 ];
+
+const ALL_ADMIN_TABS = ADMIN_SECTIONS.flatMap((section) => section.tabs);
 
 // School claims used to be its own section; its old links (/admin#schools,
 // /admin#school-claims) now open Users and scroll down to the claims card.
@@ -116,8 +177,31 @@ const LEGACY_TAB_HASHES: Record<string, { tab: AdminTabKey; anchor: string }> = 
   [SCHOOL_CLAIMS_ANCHOR]: { tab: "users", anchor: SCHOOL_CLAIMS_ANCHOR },
 };
 
-function isAdminTabKey(value: string): value is AdminTabKey {
-  return ADMIN_TABS.some((tab) => tab.key === value);
+function sectionOfTab(key: AdminTabKey): AdminSection {
+  return ADMIN_SECTIONS.find((section) => section.tabs.some((tab) => tab.key === key))!;
+}
+
+/**
+ * `#videos/incomplete` names a section and a tab. Every section and tab
+ * used to be its own sidebar entry, so the old single-key links keep working:
+ * `#incomplete` opens that tab inside Videos, `#cards` and the other section
+ * keys open the section's first tab.
+ */
+function parseAdminHash(hash: string): AdminTabKey | null {
+  const [first, second] = hash.split("/");
+  if (second) {
+    const section = ADMIN_SECTIONS.find((candidate) => candidate.key === first);
+    return section?.tabs.find((tab) => tab.key === second)?.key ?? null;
+  }
+  const tab = ALL_ADMIN_TABS.find((candidate) => candidate.key === first);
+  if (tab) return tab.key;
+  return ADMIN_SECTIONS.find((candidate) => candidate.key === first)?.tabs[0].key ?? null;
+}
+
+/** The hash a tab is linked by: single-tab sections stay a bare `#key`. */
+function adminTabHash(key: AdminTabKey): string {
+  const section = sectionOfTab(key);
+  return section.tabs.length === 1 ? section.key : `${section.key}/${key}`;
 }
 
 export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
@@ -167,8 +251,9 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
   useEffect(() => {
     const syncFromHash = () => {
       const hash = window.location.hash.slice(1);
-      if (isAdminTabKey(hash)) {
-        setActiveTab(hash);
+      const tab = parseAdminHash(hash);
+      if (tab) {
+        setActiveTab(tab);
         return;
       }
       const legacy = LEGACY_TAB_HASHES[hash];
@@ -184,8 +269,9 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
 
   useEffect(() => {
     const url = new URL(window.location.href);
-    if (url.hash === `#${activeTab}`) return;
-    url.hash = activeTab;
+    const hash = `#${adminTabHash(activeTab)}`;
+    if (url.hash === hash) return;
+    url.hash = hash;
     window.history.replaceState(null, "", url);
   }, [activeTab]);
 
@@ -354,8 +440,369 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
   }, [activeTab, loadUrlDetectionStats, loadUrlDetectionUrls]);
 
   const userCount = useAdminUserCount(isAdmin);
-  const visibleTabs = ADMIN_TABS.filter((tab) => isAdmin || !tab.adminOnly);
-  const currentTab = visibleTabs.find((tab) => tab.key === activeTab) ?? visibleTabs[0];
+  const visibleSections = ADMIN_SECTIONS.map((section) => ({
+    ...section,
+    tabs: section.tabs.filter((tab) => isAdmin || !tab.adminOnly),
+  })).filter((section) => section.tabs.length > 0);
+  const currentSection =
+    visibleSections.find((section) => section.tabs.some((tab) => tab.key === activeTab)) ?? visibleSections[0];
+  const currentTab = currentSection.tabs.find((tab) => tab.key === activeTab) ?? currentSection.tabs[0];
+
+  const renderTab = (key: AdminTabKey) => (
+    <>
+      {key === "users" && (
+        <>
+          {isAdmin && (
+            <>
+              <UsersTable />
+
+              <ModeratorsPanel />
+            </>
+          )}
+
+          <div id={SCHOOL_CLAIMS_ANCHOR} className="scroll-mt-6">
+            <SchoolClaimsPanel />
+          </div>
+        </>
+      )}
+
+      {key === "speech-ai" && (
+        <>
+          <RoundFlowPanel />
+          <DetectSpeechesBatchPanel />
+          <WatchAiPrecomputePanel />
+          <SpeechAnalysisPanel />
+        </>
+      )}
+
+      {key === "emails" && <EmailsPanel />}
+
+      {key === "buyers" && <BuyersPanel />}
+
+      {key === "school-directory" && <SchoolDirectoryPanel />}
+
+      {key === "deletion-requests" && <DeletionRequestsPanel />}
+      {key === "feedback" && <FeedbackPanel />}
+
+      {key === "reference-text" && <ReferenceSuggestionsPanel />}
+
+      {key === "library" && (
+        <>
+          <VideoLibraryTable />
+
+          <VideoReportsPanel />
+        </>
+      )}
+
+      {key === "incomplete" && <IncompleteVideosPanel />}
+
+      {key === "queue" && <RoundQueuePanel />}
+
+      {key === "youtube" && <YoutubeSyncPanel isAdmin={isAdmin} />}
+
+      {key === "sources" && (
+        <>
+          <CardSourceExtractionPanel />
+
+          <CardTextR2Panel />
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Extract debate card source URLs</CardTitle>
+              <CardDescription>
+                Runs the debate-card parser over the citation of every card in the library and
+                stores the source URL it finds in the <code>debate_cards.source_url</code> column,
+                refreshing the on-page reuse check at the same time. New imports fill the column
+                as they land; use this to backfill cards imported before it existed. Safe to
+                re-run — only cards whose URL changed are written.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
+              <div className="flex items-center gap-3">
+                <Button onClick={handleExtractUrls} disabled={isExtractingUrls} variant="outline">
+                  {isExtractingUrls ? "Extracting…" : "Extract URLs"}
+                </Button>
+             {urlExtractionProgress && (
+                   <span className="text-muted-foreground text-sm">
+                     Parsed {urlExtractionProgress.processed.toLocaleString()} cards —{" "}
+                     {urlExtractionProgress.withUrl.toLocaleString()} with a URL,{" "}
+                     {urlExtractionProgress.updated.toLocaleString()} updated
+                     {urlExtractionProgress.done ? " (done)" : "…"}
+                   </span>
+                 )}
+                 {urlExtractionProgress && urlExtractionProgress.demoUrls.length > 0 && (
+                   <div className="mt-2 flex flex-col gap-1">
+                     <span className="text-muted-foreground text-xs font-medium">Sample URLs found:</span>
+                     <div className="flex flex-wrap gap-2">
+                       {urlExtractionProgress.demoUrls.map((url, index) => (
+                         <a
+                           key={index}
+                           href={url}
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           className="text-xs text-muted-foreground hover:text-foreground hover:underline truncate max-w-full"
+                         >
+                           {url}
+                         </a>
+                       ))}
+                     </div>
+                   </div>
+                 )}
+              </div>
+              {urlExtractionError && <p className="text-destructive text-sm">{urlExtractionError}</p>}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Validate debate card URLs</CardTitle>
+              <CardDescription>
+                Rechecks the source URL stored on each card — the one extracted above — with an HTTP
+                HEAD request. Reports which URLs are still accessible (2xx), which return errors
+                (4xx/5xx), and which time out or fail. Cards with no stored URL are skipped, so run
+                the extraction first. Each card's result is saved, and the card search shows it as a
+                status icon on the card's source link. Processes cards in batches of 100; a full corpus
+                can take several minutes.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
+              <div className="flex items-center gap-3">
+                <Button onClick={handleValidateUrls} disabled={isValidatingUrls} variant="outline">
+                  {isValidatingUrls ? "Validating…" : "Validate URLs"}
+                </Button>
+                {urlValidationProgress && (
+                  <span className="text-muted-foreground text-sm">
+                    Checked {urlValidationProgress.checked.toLocaleString()} —{" "}
+                    {urlValidationProgress.valid.toLocaleString()} valid,{" "}
+                    {urlValidationProgress.invalid.toLocaleString()} invalid,{" "}
+                    {urlValidationProgress.errors.toLocaleString()} errors
+                    {urlValidationProgress.done ? " (done)" : "…"}
+                  </span>
+                )}
+              </div>
+              {urlValidationResult && <span className="text-muted-foreground text-sm">{urlValidationResult}</span>}
+              {urlValidationError && <p className="text-destructive text-sm">{urlValidationError}</p>}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Reuse-check log retention</CardTitle>
+              <CardDescription>
+                Purges reuse-check log rows older than {REUSE_CHECK_LOG_RETENTION_DAYS} days. Runs
+                automatically every week; use this to apply it right away instead of waiting for the
+                next run.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
+              <div className="flex items-center gap-3">
+                <Button onClick={handlePurgeReuseCheckLog} disabled={isPurgingReuseLog} variant="outline">
+                  {isPurgingReuseLog ? "Purging…" : "Purge old entries now"}
+                </Button>
+                {reuseLogPurgeResult && (
+                  <span className="text-muted-foreground text-sm">{reuseLogPurgeResult}</span>
+                )}
+              </div>
+              {reuseLogPurgeError && <p className="text-destructive text-sm">{reuseLogPurgeError}</p>}
+            </CardContent>
+          </Card>
+        </>
+      )}
+
+      {key === "url-detection" && (
+        <>
+          <Card>
+            <CardHeader>
+              <CardTitle>URL Detection Statistics</CardTitle>
+              <CardDescription>
+                Summary of URLs detected by the browser extension from pages users visit over the last{" "}
+                {urlDetectionPeriodDays} days.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <Select value={String(urlDetectionPeriodDays)} onValueChange={(v) => setUrlDetectionPeriodDays(Number(v))}>
+                  <SelectTrigger className="w-[160px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem key="7" value="7">Last 7 days</SelectItem>
+                    <SelectItem key="30" value="30">Last 30 days</SelectItem>
+                    <SelectItem key="90" value="90">Last 90 days</SelectItem>
+                    <SelectItem key="365" value="365">Last year</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button variant="outline" onClick={loadUrlDetectionStats} disabled={isLoadingUrlDetection}>
+                  {isLoadingUrlDetection ? "Loading…" : "Refresh stats"}
+                </Button>
+              </div>
+              {urlDetectionStats && (
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                  <div className="rounded-lg border p-4">
+                    <p className="text-3xl font-bold">{urlDetectionStats.totalUrls.toLocaleString()}</p>
+                    <p className="text-muted-foreground text-sm">Unique URLs</p>
+                  </div>
+                  <div className="rounded-lg border p-4">
+                    <p className="text-3xl font-bold">{urlDetectionStats.uniqueUsers.toLocaleString()}</p>
+                    <p className="text-muted-foreground text-sm">Unique Users</p>
+                  </div>
+                  <div className="rounded-lg border p-4">
+                    <p className="text-3xl font-bold">{urlDetectionStats.totalVisits.toLocaleString()}</p>
+                    <p className="text-muted-foreground text-sm">Total Visits</p>
+                  </div>
+                  <div className="rounded-lg border p-4">
+                    <p className="text-3xl font-bold">{urlDetectionStats.topUrls.length}</p>
+                    <p className="text-muted-foreground text-sm">Top URLs shown</p>
+                  </div>
+                </div>
+              )}
+              {urlDetectionStats?.topUrls.length && (
+                <div className="rounded-lg border p-4">
+                  <h4 className="font-medium mb-3">Most Visited URLs</h4>
+                  <ul className="space-y-2">
+                    {urlDetectionStats.topUrls.map((item, index) => (
+                      <li key={index} className="flex items-start gap-2 text-sm">
+                        <div className="flex min-w-0 flex-1 flex-col gap-1">
+                          <a href={item.url} target="_blank" rel="noopener noreferrer" className="truncate hover:underline">
+                            {item.title || item.url}
+                          </a>
+                          <span className="text-muted-foreground">
+                            {item.visitCount.toLocaleString()} visits • Last: {new Date(item.lastVisitedAt).toLocaleDateString()}
+                            {item.userEmail && <> • Checked by {item.userEmail}</>}
+                          </span>
+                        </div>
+                        {isLikelyArticleUrl(item.url) && (
+                          <Button variant="outline" size="sm" onClick={() => setReaderUrl(item.url)} title="Open in reader mode">
+                            <BookOpen /> Reader
+                          </Button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Detected URLs</CardTitle>
+              <CardDescription>
+                All URLs detected by the extension, paginated. Use search to filter by URL or title.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <Input
+                  placeholder="Search URL or title…"
+                  value={urlDetectionSearch}
+                  onChange={(e) => setUrlDetectionSearch(e.target.value)}
+                  className="w-[300px]"
+                />
+                <Input
+                  placeholder="Filter by user ID or email…"
+                  value={urlDetectionUserFilter}
+                  onChange={(e) => setUrlDetectionUserFilter(e.target.value)}
+                  className="w-[200px]"
+                />
+                <Button variant="outline" onClick={() => loadUrlDetectionUrls(0)} disabled={isLoadingUrlDetection}>
+                  {isLoadingUrlDetection ? "Loading…" : "Search"}
+                </Button>
+              </div>
+              {urlDetectionError && <p className="text-destructive text-sm">{urlDetectionError}</p>}
+              {isLoadingUrlDetection && urlDetectionUrls.length === 0 && (
+                <p className="text-muted-foreground text-sm">Loading…</p>
+              )}
+              {!isLoadingUrlDetection && urlDetectionUrls.length === 0 && (
+                <p className="text-muted-foreground text-sm">No URLs found.</p>
+              )}
+              {urlDetectionUrls.length > 0 && (
+                <div className="rounded-lg border overflow-hidden">
+                  <table className="w-full text-sm">
+                    <thead className="bg-muted">
+                      <tr>
+                        <th className="px-3 py-2 text-left">URL</th>
+                        <th className="px-3 py-2 text-left">Checked by</th>
+                        <th className="px-3 py-2 text-right">Visits</th>
+                        <th className="px-3 py-2 text-left">Last Visited</th>
+                        <th className="px-3 py-2 text-left">First Seen</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {urlDetectionUrls.map((item) => (
+                        <tr key={item.id} className="border-t hover:bg-accent">
+                          <td className="px-3 py-2">
+                            <div className="flex items-center gap-2">
+                              <a href={item.url} target="_blank" rel="noopener noreferrer" className="truncate block max-w-xs hover:underline">
+                                {item.title || item.url}
+                              </a>
+                              {isLikelyArticleUrl(item.url) && (
+                                <Button variant="ghost" size="icon-sm" onClick={() => setReaderUrl(item.url)} title="Open in reader mode" aria-label="Open in reader mode">
+                                  <BookOpen />
+                                </Button>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-3 py-2">
+                            <div className="flex flex-col">
+                              <span>{item.userEmail || item.userName || item.userId}</span>
+                              {item.userEmail && item.userName && (
+                                <span className="text-muted-foreground text-xs">{item.userName}</span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-3 py-2 text-right">{item.visitCount.toLocaleString()}</td>
+                          <td className="px-3 py-2">{new Date(item.lastVisitedAt).toLocaleString()}</td>
+                          <td className="px-3 py-2">{new Date(item.createdAt).toLocaleDateString()}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              {urlDetectionTotal > (urlDetectionPage + 1) * 50 && (
+                <div className="flex justify-center">
+                  <Button variant="outline" onClick={() => loadUrlDetectionUrls(urlDetectionPage + 1)} disabled={isLoadingUrlDetection}>
+                    Load more ({urlDetectionUrls.length} of {urlDetectionTotal.toLocaleString()})
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {readerUrl && (
+            <aside className="fixed inset-y-0 right-0 z-50 w-full border-l shadow-xl sm:w-[min(42rem,100vw)]">
+              <SourceArticlePanel key={readerUrl} url={readerUrl} onClose={() => setReaderUrl(null)} />
+            </aside>
+          )}
+        </>
+      )}
+
+      {key === "topic-starters" && <TopicStartersAdminPanel canUpload={isAdmin} />}
+
+      {key === "imports" && (
+        <>
+          <DebateCardParquetUpload />
+
+          <CaselistSyncPanel />
+
+          <CaselistTeamSyncPanel />
+        </>
+      )}
+
+      {key === "service-logins" && <ServiceLoginsPanel />}
+
+      {key === "environment" && <EnvironmentPanel />}
+
+      {key === "backups" && (
+        <>
+          <TableExportPanel />
+
+          <DbBackupPanel />
+        </>
+      )}
+    </>
+  );
 
   return (
     <main className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-6 px-4 py-10 lg:flex-row lg:gap-8">
@@ -370,35 +817,35 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
         </div>
         {/* Narrow screens get a dropdown, as the settings sidebar does. */}
         <div className="lg:hidden">
-          <Select value={currentTab.key} onValueChange={(value) => setActiveTab(value as AdminTabKey)}>
+          <Select value={currentSection.key} onValueChange={(value) => setActiveTab(visibleSections.find((section) => section.key === value)!.tabs[0].key)}>
             <SelectTrigger className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {visibleTabs.map((tab) => (
-                <SelectItem key={tab.key} value={tab.key}>
-                  {tab.name}
-                  {tab.key === "users" && userCount !== null ? ` (${userCount.toLocaleString()})` : ""}
+              {visibleSections.map((section) => (
+                <SelectItem key={section.key} value={section.key}>
+                  {section.name}
+                  {section.key === "users" && userCount !== null ? ` (${userCount.toLocaleString()})` : ""}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
         <nav className="hidden flex-col gap-1 lg:flex" aria-label="Admin sections">
-          {visibleTabs.map((tab) => (
+          {visibleSections.map((section) => (
             <button
-              key={tab.key}
+              key={section.key}
               type="button"
-              aria-current={tab.key === currentTab.key ? "page" : undefined}
+              aria-current={section.key === currentSection.key ? "page" : undefined}
               className={cn(
                 "flex w-full flex-row items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition duration-200 hover:bg-accent active:scale-95",
-                tab.key === currentTab.key ? "bg-accent text-foreground" : "text-muted-foreground",
+                section.key === currentSection.key ? "bg-accent text-foreground" : "text-muted-foreground",
               )}
-              onClick={() => setActiveTab(tab.key)}
+              onClick={() => setActiveTab(section.tabs[0].key)}
             >
-              <tab.icon size={17} />
-              <span>{tab.name}</span>
-              {tab.key === "users" && <UserCountBadge count={userCount} className="ml-auto" />}
+              <section.icon size={17} />
+              <span>{section.name}</span>
+              {section.key === "users" && <UserCountBadge count={userCount} className="ml-auto" />}
             </button>
           ))}
         </nav>
@@ -406,362 +853,32 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
 
       <section className="flex min-w-0 flex-1 flex-col gap-6">
         <div className="border-b pb-4">
-          <h2 className="text-lg font-medium">{currentTab.name}</h2>
+          <h2 className="text-lg font-medium">{currentSection.name}</h2>
           <p className="text-muted-foreground text-sm">
             {!isAdmin && currentTab.moderatorDescription ? currentTab.moderatorDescription : currentTab.description}
           </p>
         </div>
 
-        {currentTab.key === "users" && (
-          <>
-            {isAdmin && (
-              <>
-                <UsersTable />
-
-                <ModeratorsPanel />
-              </>
-            )}
-
-            <div id={SCHOOL_CLAIMS_ANCHOR} className="scroll-mt-6">
-              <SchoolClaimsPanel />
-            </div>
-          </>
-        )}
-
-        {currentTab.key === "speech-ai" && (
-          <>
-            <RoundFlowPanel />
-            <DetectSpeechesBatchPanel />
-            <WatchAiPrecomputePanel />
-            <SpeechAnalysisPanel />
-          </>
-        )}
-
-        {currentTab.key === "emails" && <EmailsPanel />}
-
-        {currentTab.key === "buyers" && <BuyersPanel />}
-
-        {currentTab.key === "school-directory" && <SchoolDirectoryPanel />}
-
-        {currentTab.key === "deletion-requests" && <DeletionRequestsPanel />}
-        {currentTab.key === "feedback" && <FeedbackPanel />}
-
-        {currentTab.key === "reference-text" && <ReferenceSuggestionsPanel />}
-
-        {currentTab.key === "library" && (
-          <>
-            <VideoLibraryTable />
-
-            <VideoReportsPanel />
-          </>
-        )}
-
-        {currentTab.key === "incomplete" && <IncompleteVideosPanel />}
-
-        {currentTab.key === "queue" && <RoundQueuePanel />}
-
-        {currentTab.key === "youtube" && <YoutubeSyncPanel isAdmin={isAdmin} />}
-
-        {currentTab.key === "cards" && (
-          <>
-            <CardSourceExtractionPanel />
-
-            <CardTextR2Panel />
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Extract debate card source URLs</CardTitle>
-                <CardDescription>
-                  Runs the debate-card parser over the citation of every card in the library and
-                  stores the source URL it finds in the <code>debate_cards.source_url</code> column,
-                  refreshing the on-page reuse check at the same time. New imports fill the column
-                  as they land; use this to backfill cards imported before it existed. Safe to
-                  re-run — only cards whose URL changed are written.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3">
-                <div className="flex items-center gap-3">
-                  <Button onClick={handleExtractUrls} disabled={isExtractingUrls} variant="outline">
-                    {isExtractingUrls ? "Extracting…" : "Extract URLs"}
-                  </Button>
-               {urlExtractionProgress && (
-                     <span className="text-muted-foreground text-sm">
-                       Parsed {urlExtractionProgress.processed.toLocaleString()} cards —{" "}
-                       {urlExtractionProgress.withUrl.toLocaleString()} with a URL,{" "}
-                       {urlExtractionProgress.updated.toLocaleString()} updated
-                       {urlExtractionProgress.done ? " (done)" : "…"}
-                     </span>
-                   )}
-                   {urlExtractionProgress && urlExtractionProgress.demoUrls.length > 0 && (
-                     <div className="mt-2 flex flex-col gap-1">
-                       <span className="text-muted-foreground text-xs font-medium">Sample URLs found:</span>
-                       <div className="flex flex-wrap gap-2">
-                         {urlExtractionProgress.demoUrls.map((url, index) => (
-                           <a
-                             key={index}
-                             href={url}
-                             target="_blank"
-                             rel="noopener noreferrer"
-                             className="text-xs text-muted-foreground hover:text-foreground hover:underline truncate max-w-full"
-                           >
-                             {url}
-                           </a>
-                         ))}
-                       </div>
-                     </div>
-                   )}
-                </div>
-                {urlExtractionError && <p className="text-destructive text-sm">{urlExtractionError}</p>}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Validate debate card URLs</CardTitle>
-                <CardDescription>
-                  Rechecks the source URL stored on each card — the one extracted above — with an HTTP
-                  HEAD request. Reports which URLs are still accessible (2xx), which return errors
-                  (4xx/5xx), and which time out or fail. Cards with no stored URL are skipped, so run
-                  the extraction first. Each card's result is saved, and the card search shows it as a
-                  status icon on the card's source link. Processes cards in batches of 100; a full corpus
-                  can take several minutes.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3">
-                <div className="flex items-center gap-3">
-                  <Button onClick={handleValidateUrls} disabled={isValidatingUrls} variant="outline">
-                    {isValidatingUrls ? "Validating…" : "Validate URLs"}
-                  </Button>
-                  {urlValidationProgress && (
-                    <span className="text-muted-foreground text-sm">
-                      Checked {urlValidationProgress.checked.toLocaleString()} —{" "}
-                      {urlValidationProgress.valid.toLocaleString()} valid,{" "}
-                      {urlValidationProgress.invalid.toLocaleString()} invalid,{" "}
-                      {urlValidationProgress.errors.toLocaleString()} errors
-                      {urlValidationProgress.done ? " (done)" : "…"}
-                    </span>
-                  )}
-                </div>
-                {urlValidationResult && <span className="text-muted-foreground text-sm">{urlValidationResult}</span>}
-                {urlValidationError && <p className="text-destructive text-sm">{urlValidationError}</p>}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Reuse-check log retention</CardTitle>
-                <CardDescription>
-                  Purges reuse-check log rows older than {REUSE_CHECK_LOG_RETENTION_DAYS} days. Runs
-                  automatically every week; use this to apply it right away instead of waiting for the
-                  next run.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3">
-                <div className="flex items-center gap-3">
-                  <Button onClick={handlePurgeReuseCheckLog} disabled={isPurgingReuseLog} variant="outline">
-                    {isPurgingReuseLog ? "Purging…" : "Purge old entries now"}
-                  </Button>
-                  {reuseLogPurgeResult && (
-                    <span className="text-muted-foreground text-sm">{reuseLogPurgeResult}</span>
-                  )}
-                </div>
-                {reuseLogPurgeError && <p className="text-destructive text-sm">{reuseLogPurgeError}</p>}
-              </CardContent>
-            </Card>
-          </>
-        )}
-
-        {currentTab.key === "url-detection" && (
-          <>
-            <Card>
-              <CardHeader>
-                <CardTitle>URL Detection Statistics</CardTitle>
-                <CardDescription>
-                  Summary of URLs detected by the browser extension from pages users visit over the last{" "}
-                  {urlDetectionPeriodDays} days.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-4">
-                <div className="flex flex-wrap items-center gap-3">
-                  <Select value={String(urlDetectionPeriodDays)} onValueChange={(v) => setUrlDetectionPeriodDays(Number(v))}>
-                    <SelectTrigger className="w-[160px]">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem key="7" value="7">Last 7 days</SelectItem>
-                      <SelectItem key="30" value="30">Last 30 days</SelectItem>
-                      <SelectItem key="90" value="90">Last 90 days</SelectItem>
-                      <SelectItem key="365" value="365">Last year</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Button variant="outline" onClick={loadUrlDetectionStats} disabled={isLoadingUrlDetection}>
-                    {isLoadingUrlDetection ? "Loading…" : "Refresh stats"}
-                  </Button>
-                </div>
-                {urlDetectionStats && (
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-                    <div className="rounded-lg border p-4">
-                      <p className="text-3xl font-bold">{urlDetectionStats.totalUrls.toLocaleString()}</p>
-                      <p className="text-muted-foreground text-sm">Unique URLs</p>
-                    </div>
-                    <div className="rounded-lg border p-4">
-                      <p className="text-3xl font-bold">{urlDetectionStats.uniqueUsers.toLocaleString()}</p>
-                      <p className="text-muted-foreground text-sm">Unique Users</p>
-                    </div>
-                    <div className="rounded-lg border p-4">
-                      <p className="text-3xl font-bold">{urlDetectionStats.totalVisits.toLocaleString()}</p>
-                      <p className="text-muted-foreground text-sm">Total Visits</p>
-                    </div>
-                    <div className="rounded-lg border p-4">
-                      <p className="text-3xl font-bold">{urlDetectionStats.topUrls.length}</p>
-                      <p className="text-muted-foreground text-sm">Top URLs shown</p>
-                    </div>
-                  </div>
-                )}
-                {urlDetectionStats?.topUrls.length && (
-                  <div className="rounded-lg border p-4">
-                    <h4 className="font-medium mb-3">Most Visited URLs</h4>
-                    <ul className="space-y-2">
-                      {urlDetectionStats.topUrls.map((item, index) => (
-                        <li key={index} className="flex items-start gap-2 text-sm">
-                          <div className="flex min-w-0 flex-1 flex-col gap-1">
-                            <a href={item.url} target="_blank" rel="noopener noreferrer" className="truncate hover:underline">
-                              {item.title || item.url}
-                            </a>
-                            <span className="text-muted-foreground">
-                              {item.visitCount.toLocaleString()} visits • Last: {new Date(item.lastVisitedAt).toLocaleDateString()}
-                              {item.userEmail && <> • Checked by {item.userEmail}</>}
-                            </span>
-                          </div>
-                          {isLikelyArticleUrl(item.url) && (
-                            <Button variant="outline" size="sm" onClick={() => setReaderUrl(item.url)} title="Open in reader mode">
-                              <BookOpen /> Reader
-                            </Button>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Detected URLs</CardTitle>
-                <CardDescription>
-                  All URLs detected by the extension, paginated. Use search to filter by URL or title.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-4">
-                <div className="flex flex-wrap items-center gap-3">
-                  <Input
-                    placeholder="Search URL or title…"
-                    value={urlDetectionSearch}
-                    onChange={(e) => setUrlDetectionSearch(e.target.value)}
-                    className="w-[300px]"
-                  />
-                  <Input
-                    placeholder="Filter by user ID or email…"
-                    value={urlDetectionUserFilter}
-                    onChange={(e) => setUrlDetectionUserFilter(e.target.value)}
-                    className="w-[200px]"
-                  />
-                  <Button variant="outline" onClick={() => loadUrlDetectionUrls(0)} disabled={isLoadingUrlDetection}>
-                    {isLoadingUrlDetection ? "Loading…" : "Search"}
-                  </Button>
-                </div>
-                {urlDetectionError && <p className="text-destructive text-sm">{urlDetectionError}</p>}
-                {isLoadingUrlDetection && urlDetectionUrls.length === 0 && (
-                  <p className="text-muted-foreground text-sm">Loading…</p>
-                )}
-                {!isLoadingUrlDetection && urlDetectionUrls.length === 0 && (
-                  <p className="text-muted-foreground text-sm">No URLs found.</p>
-                )}
-                {urlDetectionUrls.length > 0 && (
-                  <div className="rounded-lg border overflow-hidden">
-                    <table className="w-full text-sm">
-                      <thead className="bg-muted">
-                        <tr>
-                          <th className="px-3 py-2 text-left">URL</th>
-                          <th className="px-3 py-2 text-left">Checked by</th>
-                          <th className="px-3 py-2 text-right">Visits</th>
-                          <th className="px-3 py-2 text-left">Last Visited</th>
-                          <th className="px-3 py-2 text-left">First Seen</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {urlDetectionUrls.map((item) => (
-                          <tr key={item.id} className="border-t hover:bg-accent">
-                            <td className="px-3 py-2">
-                              <div className="flex items-center gap-2">
-                                <a href={item.url} target="_blank" rel="noopener noreferrer" className="truncate block max-w-xs hover:underline">
-                                  {item.title || item.url}
-                                </a>
-                                {isLikelyArticleUrl(item.url) && (
-                                  <Button variant="ghost" size="icon-sm" onClick={() => setReaderUrl(item.url)} title="Open in reader mode" aria-label="Open in reader mode">
-                                    <BookOpen />
-                                  </Button>
-                                )}
-                              </div>
-                            </td>
-                            <td className="px-3 py-2">
-                              <div className="flex flex-col">
-                                <span>{item.userEmail || item.userName || item.userId}</span>
-                                {item.userEmail && item.userName && (
-                                  <span className="text-muted-foreground text-xs">{item.userName}</span>
-                                )}
-                              </div>
-                            </td>
-                            <td className="px-3 py-2 text-right">{item.visitCount.toLocaleString()}</td>
-                            <td className="px-3 py-2">{new Date(item.lastVisitedAt).toLocaleString()}</td>
-                            <td className="px-3 py-2">{new Date(item.createdAt).toLocaleDateString()}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-                {urlDetectionTotal > (urlDetectionPage + 1) * 50 && (
-                  <div className="flex justify-center">
-                    <Button variant="outline" onClick={() => loadUrlDetectionUrls(urlDetectionPage + 1)} disabled={isLoadingUrlDetection}>
-                      Load more ({urlDetectionUrls.length} of {urlDetectionTotal.toLocaleString()})
-                    </Button>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {readerUrl && (
-              <aside className="fixed inset-y-0 right-0 z-50 w-full border-l shadow-xl sm:w-[min(42rem,100vw)]">
-                <SourceArticlePanel key={readerUrl} url={readerUrl} onClose={() => setReaderUrl(null)} />
-              </aside>
-            )}
-          </>
-        )}
-
-        {currentTab.key === "topic-starters" && <TopicStartersAdminPanel canUpload={isAdmin} />}
-
-        {currentTab.key === "imports" && (
-          <>
-            <DebateCardParquetUpload />
-
-            <CaselistSyncPanel />
-
-            <CaselistTeamSyncPanel />
-          </>
-        )}
-
-        {currentTab.key === "service-logins" && <ServiceLoginsPanel />}
-
-        {currentTab.key === "environment" && <EnvironmentPanel />}
-
-        {currentTab.key === "backups" && (
-          <>
-            <TableExportPanel />
-
-            <DbBackupPanel />
-          </>
+        {currentSection.tabs.length === 1 ? (
+          renderTab(currentTab.key)
+        ) : (
+          <Tabs
+            value={currentTab.key}
+            onValueChange={(value) => setActiveTab(value as AdminTabKey)}
+            activationMode="manual"
+            className="gap-6"
+          >
+            <TabsList aria-label={`${currentSection.name} tabs`} className="h-auto w-full flex-wrap justify-start sm:w-fit">
+              {currentSection.tabs.map((tab) => (
+                <TabsTrigger key={tab.key} value={tab.key} className="h-8 flex-none px-3">
+                  {tab.name}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            <TabsContent key={currentTab.key} value={currentTab.key} className="flex flex-col gap-6">
+              {renderTab(currentTab.key)}
+            </TabsContent>
+          </Tabs>
         )}
       </section>
     </main>
