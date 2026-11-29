@@ -46,6 +46,14 @@
  *   peeked or pinned. That is a choice for this page alone: it never touches
  *   the app-wide hidden/shown choice, and leaving the page restores it.
  *
+ * - **A rail can sit to its left.** With the `rail` prop (the icon rail,
+ *   `SidebarIconRail`) the column is the second of two: the rail keeps its own
+ *   fixed width at the window's left edge, and everything that was measured
+ *   from that edge (the hover-peek, the tab that shows a hidden column) is
+ *   measured from the rail's right edge instead. `rail={null}` keeps that
+ *   wrapper while showing no rail, so a page that switches between the two
+ *   does not remount what is beside the sidebar.
+ *
  * While a drag is in progress the library sets `pointer-events: none` on the
  * panels, so a same-origin frame in the content column cannot swallow the
  * pointer mid-drag.
@@ -61,6 +69,7 @@ import { playUISoundEffect } from "@debate-ai/timer"
 
 import { cn } from "../lib/utils"
 import { setSidebarCollapsed, toggleSidebarCollapsed, useSidebarCollapsed } from "./sidebar-collapse"
+import { SIDEBAR_RAIL_WIDTH } from "./sidebar-rail"
 import { useSidebarIconHover } from "./sidebar-icon-hover"
 import {
   pickPeekAnimation,
@@ -84,9 +93,13 @@ export const SIDEBAR_PEEK_EDGE_PX = 8
 /** How long a peeked sidebar lingers after the pointer leaves it. */
 export const SIDEBAR_PEEK_HIDE_DELAY_MS = 300
 
-/** Whether a pointer at `x` is close enough to the left edge to peek the hidden sidebar. */
-export function isNearSidebarEdge(x: number): boolean {
-  return x >= 0 && x <= SIDEBAR_PEEK_EDGE_PX
+/**
+ * Whether a pointer at `x` is close enough to the left edge to peek the
+ * hidden sidebar. `offset` is the width of whatever sits left of the column
+ * (the icon rail), whose right edge is where the column's edge is.
+ */
+export function isNearSidebarEdge(x: number, offset = 0): boolean {
+  return x >= offset && x <= offset + SIDEBAR_PEEK_EDGE_PX
 }
 
 /**
@@ -143,6 +156,12 @@ export interface ResizableSidebarLayoutProps {
    * until the page changes and is not remembered.
    */
   autoCollapse?: boolean
+  /**
+   * A narrow column drawn to the left of the sidebar, outside its resizable
+   * panels (the icon rail). `null` draws none but keeps the same wrapper;
+   * omit it to have no wrapper at all.
+   */
+  rail?: React.ReactNode
 }
 
 export function ResizableSidebarLayout({
@@ -154,7 +173,11 @@ export function ResizableSidebarLayout({
   contentClassName,
   appChrome,
   autoCollapse = false,
+  rail,
 }: ResizableSidebarLayoutProps) {
+  const railOffset = rail ? SIDEBAR_RAIL_WIDTH : 0
+  const railOffsetRef = useRef(railOffset)
+  railOffsetRef.current = railOffset
   const panelRef = usePanelRef()
   // Nothing is saved until the stored width has been applied: the panel
   // reports its default size on mount, which would otherwise overwrite it.
@@ -276,7 +299,7 @@ export function ResizableSidebarLayout({
     const onPointerMove = (event: PointerEvent) => {
       if (event.pointerType === "touch") return
       if (!open) {
-        if (isNearSidebarEdge(event.clientX)) show()
+        if (isNearSidebarEdge(event.clientX, railOffsetRef.current)) show()
         return
       }
       const right = asideRef.current?.getBoundingClientRect().right ?? 0
@@ -383,7 +406,7 @@ export function ResizableSidebarLayout({
     writeStoredWidth(size.inPixels)
   }, [])
 
-  return (
+  const group = (
     <Group
       orientation="horizontal"
       // The library's defaults are `height: 100%` and `overflow: hidden`,
@@ -395,6 +418,7 @@ export function ResizableSidebarLayout({
         // Below md: no sidebar, no handle — the content panel is then the only
         // flex item growing, so it takes the full width.
         "max-md:[&>[data-panel]:first-child]:hidden! max-md:[&>[data-separator]]:hidden!",
+        rail !== undefined && "min-w-0 flex-1",
         className,
       )}
     >
@@ -420,7 +444,10 @@ export function ResizableSidebarLayout({
             "hidden md:flex min-w-0 flex-col h-screen top-0 overflow-hidden data-[collapsed]:invisible",
             peek
               ? // Over the page, not beside it: the content column keeps its width.
-                "fixed left-0 z-50 border-r border-border bg-background/85 shadow-2xl backdrop-blur-md"
+                cn(
+                  "fixed z-50 border-r border-border bg-background/85 shadow-2xl backdrop-blur-md",
+                  rail ? "left-14" : "left-0",
+                )
               : "sticky w-full bg-background/40",
           )}
         >
@@ -470,12 +497,23 @@ export function ResizableSidebarLayout({
           onClick={() => setCollapsed(false)}
           aria-label="Show sidebar"
           title="Show sidebar (Ctrl+B)"
-          className="fixed left-0 top-1/2 z-40 hidden -translate-y-1/2 items-center justify-center rounded-r-md border border-l-0 border-border bg-background py-3 pl-1 pr-1.5 text-muted-foreground shadow-sm transition-colors hover:bg-accent hover:text-foreground md:flex"
+          className={cn(
+            "fixed top-1/2 z-40 hidden -translate-y-1/2 items-center justify-center rounded-r-md border border-l-0 border-border bg-background py-3 pl-1 pr-1.5 text-muted-foreground shadow-sm transition-colors hover:bg-accent hover:text-foreground md:flex",
+            rail ? "left-14" : "left-0",
+          )}
         >
           <PanelLeftOpen className="size-4" />
         </button>
       )}
     </Group>
+  )
+
+  if (rail === undefined) return group
+  return (
+    <div className="flex min-h-screen">
+      {rail}
+      {group}
+    </div>
   )
 }
 
