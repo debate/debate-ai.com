@@ -39,7 +39,6 @@ export const NAV: { label: string; href: string }[] = [
   { label: "Peer Review", href: "/docs/journal/peer-review" },
   { label: "Licensing", href: "/docs/journal/licensing" },
   { label: "Fees", href: "/docs/journal/fees" },
-  { label: "Editorial Board", href: "/docs/journal/editorial-board" },
 ]
 
 function Detail({ label, children }: { label: string; children: ReactNode }) {

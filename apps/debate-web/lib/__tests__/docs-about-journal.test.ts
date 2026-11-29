@@ -1,7 +1,7 @@
 /**
  * @fileoverview Pins the journal's "About Journal" section: the former "Call
- * for Papers" page is titled About Journal, links to its four policy pages
- * (Peer Review, Licensing, Fees, Editorial Board), keeps the call for papers
+ * for Papers" page is titled About Journal, links to its three policy pages
+ * (Peer Review, Licensing, Fees), keeps the call for papers
  * under its own heading, and the old call-for-papers addresses 308 to that
  * heading. Every page has a title and description, is in the sidebar order
  * (`meta.json`) and so in the docs sitemap, and every gap in the journal's
@@ -12,16 +12,9 @@
 import { readFileSync, readdirSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import { renderToStaticMarkup } from "react-dom/server"
-import { createElement } from "react"
 import { describe, expect, it } from "vitest"
 import { matchRedirect, requestContextFromRequest } from "vinext/config/config-matchers"
 import { NAV } from "../../../../packages/debate-help-docs/components/guides/journal-masthead"
-import {
-  BOARD_EMPTY_MESSAGE,
-  EditorialBoard,
-} from "../../../../packages/debate-help-docs/components/guides/editorial-board"
-import { EDITORIAL_BOARD } from "../../../../packages/debate-help-docs/lib/journal/editorial-board"
 import { docsSitemapEntries } from "@/lib/seo/sitemap"
 import nextConfig from "../../next.config.mjs"
 
@@ -34,7 +27,6 @@ const SUB_PAGES = [
   { slug: "peer-review", title: "Peer Review" },
   { slug: "licensing", title: "Licensing" },
   { slug: "fees", title: "Fees" },
-  { slug: "editorial-board", title: "Editorial Board" },
 ] as const
 
 type Redirect = Parameters<typeof matchRedirect>[1][number]
@@ -65,7 +57,7 @@ describe("About Journal page", () => {
     expect(page).toContain("support@debate-ai.com")
   })
 
-  it("links to all four policy pages", () => {
+  it("links to all three policy pages", () => {
     for (const { slug } of SUB_PAGES) expect(page).toContain(`href="/docs/journal/${slug}"`)
   })
 
@@ -105,17 +97,13 @@ describe("About Journal sub-pages", () => {
     const steps = [...read("peer-review.mdx").matchAll(/^\d\. \*\*([^*]+)\*\*/gm)].map((m) => m[1])
     expect(steps).toEqual(["Submission check.", "Editor screening.", "Review.", "Decision.", "Revision."])
   })
-
-  it("the Editorial Board page renders the data-driven component", () => {
-    expect(read("editorial-board.mdx")).toContain("<EditorialBoard />")
-  })
 })
 
 describe("sidebar order and sitemap", () => {
   const meta = JSON.parse(read("meta.json")) as { pages: string[] }
 
-  it("lists the About Journal page first, then the four pages as children", () => {
-    expect(meta.pages.slice(0, 5)).toEqual(["index", ...SUB_PAGES.map((p) => p.slug)])
+  it("lists the About Journal page first, then the three policy pages as children", () => {
+    expect(meta.pages.slice(0, 4)).toEqual(["index", ...SUB_PAGES.map((p) => p.slug)])
   })
 
   it("has an mdx file for every page the sidebar lists", () => {
@@ -134,7 +122,7 @@ describe("sidebar order and sitemap", () => {
 })
 
 describe("masthead navigation", () => {
-  it("links About Journal, the Call for Papers section and the four pages", () => {
+  it("links About Journal, the Call for Papers section and the three policy pages", () => {
     const byLabel = Object.fromEntries(NAV.map((item) => [item.label, item.href]))
     expect(byLabel["About Journal"]).toBe("/docs/journal")
     expect(byLabel["Call for Papers"]).toBe("#call-for-papers")
@@ -159,32 +147,5 @@ describe("old Call for Papers addresses", () => {
   it("keeps the #call-for-papers anchor on the page", () => {
     expect(read("index.mdx")).toMatch(/^## Call for Papers$/m)
     expect(NAV.find((item) => item.label === "Call for Papers")?.href).toBe("#call-for-papers")
-  })
-})
-
-describe("EditorialBoard", () => {
-  it("ships with no invented people", () => {
-    expect(EDITORIAL_BOARD).toEqual([])
-  })
-
-  it("shows the empty-state message when there are no members", () => {
-    const html = renderToStaticMarkup(createElement(EditorialBoard, { members: [] }))
-    expect(html).toContain(BOARD_EMPTY_MESSAGE)
-    expect(html).toContain('role="status"')
-    expect(html).not.toContain("<li")
-  })
-
-  it("renders name, role and affiliation from the data, as a labelled list", () => {
-    const html = renderToStaticMarkup(
-      createElement(EditorialBoard, {
-        members: [{ name: "Test Person", role: "Test Role", affiliation: "Test Org", url: "https://example.com/p" }],
-      }),
-    )
-    expect(html).toContain('aria-label="Editorial board members"')
-    expect(html).toContain("Test Person")
-    expect(html).toContain("Test Role")
-    expect(html).toContain("Test Org")
-    expect(html).toContain('href="https://example.com/p"')
-    expect(html).not.toContain(BOARD_EMPTY_MESSAGE)
   })
 })
