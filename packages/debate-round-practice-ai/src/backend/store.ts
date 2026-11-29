@@ -15,7 +15,25 @@
 import { computeGamificationAward } from "./gamification"
 import type { GamificationAward, GamificationProfile } from "./gamification"
 import { shouldReplaceDebrief } from "./record-validation"
-import type { DebateMessage, DebateResultStatus, DebateVsBotRecord, OutcomeDetails, RoundDebriefRecord } from "./types"
+import type {
+  DebateHistoryPage,
+  DebateMessage,
+  DebateResultStatus,
+  DebateVsBotRecord,
+  OutcomeDetails,
+  RoundDebriefRecord,
+} from "./types"
+
+/**
+ * Thrown by `DebateStore.listDebatePage` for a cursor it didn't issue (or
+ * can't read); `GET /vsbot/history` answers it with a 400.
+ */
+export class InvalidDebateCursorError extends Error {
+  constructor() {
+    super("This page of your debate history is out of date. Reload Debate History.")
+    this.name = "InvalidDebateCursorError"
+  }
+}
 
 /** A finished round, handed to the store so it can record history. */
 export interface DebateTranscriptInput {
@@ -48,6 +66,15 @@ export interface DebateStore {
    * gamification" test double) still satisfies the interface.
    */
   listDebates?(email: string): Promise<DebateVsBotRecord[]>
+  /**
+   * One page of the user's debates, newest first: at most `limit` rounds
+   * older than `cursor` (from the first round when it is absent), and a
+   * `nextCursor` when older rounds remain. The cursor is opaque and this
+   * store's own; one it can't read rejects with `InvalidDebateCursorError`.
+   * Optional: without it, `GET /vsbot/history` falls back to `listDebates`
+   * as a single page. Not part of the Go port.
+   */
+  listDebatePage?(email: string, page: { cursor?: string; limit: number }): Promise<DebateHistoryPage>
   /**
    * Remove one of the user's saved debates for good. Resolves `true` when a
    * debate was removed, `false` when the user has no debate with that id
@@ -133,6 +160,27 @@ export function createInMemoryDebateStore(): DebateStore {
       return [...debates.values()]
         .filter((debate) => debate.email === email)
         .sort((a, b) => b.createdAt - a.createdAt)
+    },
+    async listDebatePage(email, { cursor, limit }) {
+      // Newest first, ties broken by id, so a page boundary is always exact.
+      const newerFirst = (a: { createdAt: number; id: string }, b: { createdAt: number; id: string }) =>
+        b.createdAt - a.createdAt || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0)
+      const mine = [...debates.values()].filter((debate) => debate.email === email).sort(newerFirst)
+      let older = mine
+      if (cursor !== undefined) {
+        const split = cursor.indexOf("|")
+        const createdAt = Number(cursor.slice(0, split))
+        if (split < 1 || !Number.isFinite(createdAt)) throw new InvalidDebateCursorError()
+        const after = { createdAt, id: cursor.slice(split + 1) }
+        // Keyed on the last round shown, not its position, so removing a
+        // round between pages neither skips nor repeats one.
+        older = mine.filter((debate) => newerFirst(after, debate) < 0)
+      }
+      const page = older.slice(0, Math.max(0, limit))
+      const last = page[page.length - 1]
+      return older.length > page.length && last
+        ? { debates: page, nextCursor: `${last.createdAt}|${last.id}` }
+        : { debates: page }
     },
     async deleteDebate(id, email) {
       const debate = debates.get(id)
