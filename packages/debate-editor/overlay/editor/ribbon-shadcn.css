@@ -56,9 +56,13 @@
   gap: 0.125rem;
 }
 
+/* Both rows span the shared track; the shorter one spreads its slack between
+   its groups, so the two rows line up edge to edge even when a group is
+   hidden (the speech stack outside multi-doc, the undo / quick-card /
+   numbering settings) and one row ends up a few buttons lighter. */
 #ribbon.dec-ribbon .ribbon-row {
   height: 1.75rem;
-  justify-content: flex-start;
+  justify-content: space-between;
 }
 
 #ribbon.dec-ribbon .ribbon-right {

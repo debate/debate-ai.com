@@ -111,8 +111,8 @@ describe("two-row toolbar", () => {
   });
 
   it("stays balanced in single-doc mode, where the speech stack is hidden", () => {
-    // Four speech buttons drop out of row 1 (20 vs 23) but the rows still
-    // render the same width — see the width-balance note in ribbon-template.ts.
+    // Four speech buttons drop out of row 1 (20 vs 23); the rows still span
+    // the same width (`justify-content: space-between` in ribbon-shadcn.css).
     const [one, two] = rows();
     const speech = one!.querySelectorAll("#speech-stack button").length;
     expect(speech).toBe(4);
@@ -151,6 +151,17 @@ describe("two-row toolbar stylesheet", () => {
     expect(css).toMatch(/--ribbon-height:\s*4\.5rem/);
     expect(css).toMatch(/\.ribbon-rows\s*\{[^}]*grid-auto-rows:\s*1\.75rem/);
     expect(css).toMatch(/\.ribbon-rows\s*\{[^}]*grid-template-columns:\s*max-content/);
+  });
+
+  it("stretches both rows to the same width, spreading any slack between groups", () => {
+    expect(css).toMatch(/\.ribbon-row\s*\{[^}]*justify-content:\s*space-between/);
+  });
+
+  it("has no breakpoint that folds the rows back into one", () => {
+    for (const sheet of [css, containment]) {
+      expect(sheet).not.toMatch(/@media[^{]*\{[^@]*\.ribbon-rows?\b/);
+      expect(sheet).not.toMatch(/\.ribbon-rows\b[^{]*\{[^}]*(display:\s*(contents|flex|block)|grid-auto-flow:\s*column)/);
+    }
   });
 
   it("keeps narrow embeds scrolling the whole strip, rows together", () => {
