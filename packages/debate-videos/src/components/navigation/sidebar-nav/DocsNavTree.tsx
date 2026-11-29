@@ -1,6 +1,6 @@
 /**
- * @fileoverview The "Learning" section at the end of the sidebar tree: Rules &
- * Glossary and Overview Home first, then every help docs page, as an ordinary
+ * @fileoverview The "Learning" section at the end of the sidebar tree:
+ * Introduction, Overview Home and Rules & Glossary first, then every other help docs page, as an ordinary
  * section that scrolls with the rest of the column.
  * It starts expanded to the second level: the section is open and so are its
  * top-level folders (Blog, Features, Learn), while folders nested deeper start
@@ -109,10 +109,13 @@ export function DocsNavTree({ defaultExpanded = true }: { defaultExpanded?: bool
           title={link.title}
           icon={link.icon}
           isActive={matchesLearningLink(pathname, link)}
+          reloadDocument={isDocsRoute(link.href)}
         />
       ))}
       {tree ? (
-        tree.map((node, i) => <DocsTreeRow key={`${node.type}:${node.name}:${i}`} node={node} depth={1} />)
+        tree
+          .filter((node) => !(node.type === "page" && node.url === DOCS_HOME_URL))
+          .map((node, i) => <DocsTreeRow key={`${node.type}:${node.name}:${i}`} node={node} depth={1} />)
       ) : (
         <p className="px-2 py-1.5 text-xs text-muted-foreground">
           {failed ? "Couldn't load the docs." : "Loading…"}

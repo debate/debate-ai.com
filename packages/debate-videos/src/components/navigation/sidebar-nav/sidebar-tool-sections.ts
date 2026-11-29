@@ -18,6 +18,7 @@
 import {
   Award,
   BarChart3,
+  BookOpen,
   Clapperboard,
   ClipboardList,
   FileText,
@@ -56,6 +57,12 @@ export interface SidebarToolLink {
    * Forums, whose single threads still live under `/practice/forums`.
    */
   aliases?: readonly string[];
+  /**
+   * Match only the exact route (and its aliases), not the pages below it.
+   * For a row like Introduction (`/docs`), whose descendants are other docs
+   * pages with rows of their own.
+   */
+  exact?: boolean;
 }
 
 export interface SidebarToolSection {
@@ -178,19 +185,26 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
 ];
 
 /**
- * Pinned at the top of the sidebar's Learning section, above the docs tree's
- * Introduction page. Learning is that docs tree (`DocsNavTree`, and the
- * `/docs` portal that replaces it on `/docs`), not one of
+ * Pinned at the top of the sidebar's Learning section, above the rest of the
+ * docs tree: Introduction (the docs' landing page, `/docs`), then Overview
+ * Home, then Rules & Glossary. Learning is that docs tree (`DocsNavTree`, and
+ * the `/docs` portal that replaces it on `/docs`), not one of
  * {@link SIDEBAR_TOOL_SECTIONS}, so these rows live here only as the list
- * those two trees render first.
+ * those two trees render first. Both trees leave the docs tree's own
+ * `/docs` page out, so Introduction is listed once.
+ *
+ * Introduction matches `/docs` exactly: the pages below it have their own
+ * rows. It is the help site rather than a tool-sidebar route, so
+ * `sidebar-routes` and the footer leave it out.
  *
  * Rules & Glossary is Formats & Rules and the Glossary of Terms on one
  * tabbed page. The old `/practice/glossary` address redirects to its
  * Glossary tab, so that prefix stays with the row.
  */
 export const LEARNING_LINKS: readonly SidebarToolLink[] = [
-  { href: "/practice/rules", title: "Rules & Glossary", icon: Scale, aliases: ["/practice/glossary"] },
+  { href: "/docs", title: "Introduction", icon: BookOpen, exact: true },
   { href: "/practice/features", title: "Overview Home", icon: Sparkles },
+  { href: "/practice/rules", title: "Rules & Glossary", icon: Scale, aliases: ["/practice/glossary"] },
 ];
 
 /** True when `pathname` is one of `link`'s destinations, or a page under it. */
@@ -200,6 +214,6 @@ export function matchesLearningLink(
 ): boolean {
   if (!pathname) return false;
   return [link.href, ...(link.aliases ?? [])].some(
-    (href) => pathname === href || pathname.startsWith(`${href}/`),
+    (href) => pathname === href || (!link.exact && pathname.startsWith(`${href}/`)),
   );
 }

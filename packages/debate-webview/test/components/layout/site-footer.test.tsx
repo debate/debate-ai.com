@@ -50,6 +50,7 @@ describe("SiteFooter", () => {
     expect(html).not.toContain(`href="/practice/features"`);
     expect(html).not.toContain("Overview Home");
     expect(html).not.toContain("Rules &amp; Glossary");
+    expect(html).not.toContain("Introduction");
     expect(html).not.toContain(`aria-label="Learning"`);
   });
 

@@ -68,8 +68,8 @@ const REFERENCE_HREFS = new Set(VIDEO_REFERENCE_LINKS.map((link) => link.href))
 /**
  * One submenu per sidebar section, in tree order: Videos, then the
  * tool sections, then Learning. Learning's docs pages are loaded at
- * runtime, so this submenu carries only the two links pinned above
- * Introduction.
+ * runtime, so this submenu carries only the three pinned links:
+ * Introduction, Overview Home and Rules & Glossary.
  */
 export const SIDEBAR_MENU_SECTIONS: DockMenuSection[] = [
   {

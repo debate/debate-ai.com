@@ -38,9 +38,9 @@ describe("SIDEBAR_MENU_SECTIONS", () => {
     ])
   })
 
-  it("lists Rules & Glossary and Overview Home under Learning, above nothing else in that submenu", () => {
+  it("lists Introduction, Overview Home and Rules & Glossary under Learning, in that order", () => {
     const learning = SIDEBAR_MENU_SECTIONS.find((section) => section.id === "learning")!
-    expect(learning.links.map((link) => link.href)).toEqual(["/practice/rules", "/practice/features"])
+    expect(learning.links.map((link) => link.href)).toEqual(["/docs", "/practice/features", "/practice/rules"])
     const debates = SIDEBAR_MENU_SECTIONS.find((section) => section.id === "coaching")!
     expect(debates.links.map((link) => link.href)).not.toContain("/practice/rules")
     expect(debates.links.map((link) => link.href)).not.toContain("/practice/features")
