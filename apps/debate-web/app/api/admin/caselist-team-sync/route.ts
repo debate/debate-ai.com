@@ -6,7 +6,9 @@
  * - `POST { action: "pages", dataset, school, team }` or
  *   `POST { action: "pages", url }` → finds the team in every season of its
  *   format, saves its pages, rounds and cites, and answers
- *   `{ pages, pendingFiles }`.
+ *   `{ pages, pendingFiles }`. `maxSeasons` (a positive integer) limits how
+ *   many seasons are searched; the ranked scrape sends `1` so only the
+ *   current season is reconstructed.
  * - `POST { action: "file", path }` → downloads one open-source file and
  *   stores it (R2 for the HTML and bytes, D1 for the metadata). The panel
  *   paces these calls under openCaselist's ten-downloads-a-minute limit; a
@@ -25,6 +27,7 @@ import { openCaselistClient } from "@/lib/caselist/team-caselist"
 import {
   type CaselistFileBucket,
   listSyncedPages,
+  MAX_SYNC_SEASONS,
   syncTeamFile,
   syncTeamPages,
   type TeamSyncQuery,
@@ -97,8 +100,13 @@ export async function POST(request: NextRequest) {
     if (!query) {
       return NextResponse.json({ error: "Give an openCaselist page URL, or a format, school and team." }, { status: 400 })
     }
+    const requested = body.maxSeasons
+    const maxSeasons =
+      typeof requested === "number" && Number.isInteger(requested) && requested >= 1 && requested <= MAX_SYNC_SEASONS
+        ? requested
+        : undefined
     try {
-      return NextResponse.json(await syncTeamPages(db, client, query, access.actor))
+      return NextResponse.json(await syncTeamPages(db, client, query, access.actor, maxSeasons ? { maxSeasons } : {}))
     } catch (error) {
       return upstreamError(error)
     }
