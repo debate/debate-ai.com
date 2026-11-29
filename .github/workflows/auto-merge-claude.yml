@@ -16,12 +16,13 @@ on:
   workflow_dispatch:
     inputs:
       pr_number:
-        description: "Claude PR number to process; leave blank to run repository maintenance"
+        description: "Claude or Cursor agent PR number to process; leave blank to run repository maintenance"
         required: false
         default: ""
         type: string
 
 permissions:
+  actions: write
   contents: write
   pull-requests: write
   checks: read
@@ -60,7 +61,11 @@ jobs:
         (
           github.event.pull_request.user.login == 'claude[bot]' ||
           github.event.pull_request.user.login == 'anthropic-claude[bot]' ||
-          github.event.pull_request.user.login == 'vtempest'
+          github.event.pull_request.user.login == 'vtempest' ||
+          (
+            github.event.pull_request.user.login == 'cursor[bot]' &&
+            startsWith(github.event.pull_request.head.ref, 'cursor/')
+          )
         )
       )
 
@@ -117,11 +122,21 @@ jobs:
             exit 1
           }
 
-          case "$author" in
-            "claude[bot]"|"anthropic-claude[bot]"|"vtempest")
+          # gh reports bots as "app/<name>"; events report "<name>[bot]".
+          actor="${author#app/}"
+          actor="${actor%\[bot\]}"
+
+          case "$actor" in
+            "claude"|"anthropic-claude"|"vtempest")
+              ;;
+            "cursor")
+              [[ "$head_ref" == cursor/* ]] || {
+                echo "::error::Cursor PR #$PR_NUMBER head '$head_ref' is not under cursor/."
+                exit 1
+              }
               ;;
             *)
-              echo "::error::PR author '$author' is not an allowed Claude actor."
+              echo "::error::PR author '$author' is not an allowed agent actor."
               exit 1
               ;;
           esac
@@ -339,7 +354,7 @@ jobs:
           set -euo pipefail
 
           gh pr review "$PR_NUMBER" --approve \
-            --body "Automatically approved eligible Claude PR after checks." \
+            --body "Automatically approved eligible agent PR after checks." \
             || echo "Approval was not accepted or was not required."
 
       - name: Merge PR
@@ -390,7 +405,46 @@ jobs:
 
           echo "base_branch=$base_branch" >> "$GITHUB_OUTPUT"
 
-      - name: Merge eligible existing pull requests
+      - name: Process open Claude and Cursor agent pull requests
+        env:
+          BASE_BRANCH: ${{ steps.repository.outputs.base_branch }}
+          AGENT_PR_FILTER: >-
+            .[]
+            | select(.isDraft == false and .isCrossRepository == false)
+            | (.author.login // "" | sub("^app/"; "") | sub("\\[bot\\]$"; "")) as $actor
+            | select(
+                ($actor | IN("claude", "anthropic-claude", "vtempest")) or
+                ($actor == "cursor" and (.headRefName | startswith("cursor/")))
+              )
+            | .number
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Same allow-list as the per-PR path, including PRs that are
+          # BEHIND, DIRTY, UNSTABLE or BLOCKED. Each PR is dispatched to this
+          # workflow so it gets the base merged in, checks awaited, approval
+          # and a squash merge.
+          while read -r pr_number; do
+            [[ -n "$pr_number" ]] || continue
+
+            echo "Dispatching PR #${pr_number}"
+
+            gh workflow run auto-merge-claude.yml \
+              --repo "$GH_REPO" \
+              --ref "$BASE_BRANCH" \
+              -f "pr_number=${pr_number}" \
+              || echo "Could not dispatch PR #${pr_number}."
+          done < <(
+            gh pr list \
+              --repo "$GH_REPO" \
+              --state open \
+              --limit 1000 \
+              --json number,isDraft,isCrossRepository,author,headRefName |
+              jq -r "$AGENT_PR_FILTER"
+          )
+
+      - name: Merge eligible other pull requests
         shell: bash
         run: |
           set -euo pipefail
@@ -399,7 +453,7 @@ jobs:
             --repo "$GH_REPO" \
             --state open \
             --limit 1000 \
-            --json number,isDraft,headRefOid,mergeStateStatus,reviewDecision,statusCheckRollup)"
+            --json number,isDraft,isCrossRepository,author,headRefName,headRefOid,mergeStateStatus,reviewDecision,statusCheckRollup)"
 
           while IFS=$'\t' read -r pr_number head_sha; do
             [[ -n "$pr_number" ]] || continue
@@ -408,7 +462,7 @@ jobs:
 
             gh pr merge "$pr_number" \
               --repo "$GH_REPO" \
-              --merge \
+              --squash \
               --delete-branch \
               --auto \
               --match-head-commit "$head_sha" \
@@ -416,7 +470,16 @@ jobs:
           done < <(
             jq -r '
               .[]
-              | select(.isDraft == false)
+              | select(.isDraft == false and .isCrossRepository == false)
+              | select(
+                  (.author.login // "" | sub("^app/"; "") | sub("\\[bot\\]$"; ""))
+                  as $actor
+                  | (
+                      ($actor | IN("claude", "anthropic-claude", "vtempest")) or
+                      ($actor == "cursor" and (.headRefName | startswith("cursor/")))
+                    )
+                  | not
+                )
               | select(.mergeStateStatus == "CLEAN")
               | select(
                   (.reviewDecision // "") == "APPROVED" or
