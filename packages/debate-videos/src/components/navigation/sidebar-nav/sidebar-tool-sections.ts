@@ -1,7 +1,7 @@
 /**
  * @fileoverview The Research / Debates tool sections rendered
- * in the videos sidebar underneath the "Videos" node. The Prep Workspace sits
- * under Research; Debates (formerly Coaching, and the former Inference
+ * in the videos sidebar underneath the "Videos" node. The Prep Workspace, the
+ * Coach Workspace and News & Forums sit under Research; Debates (formerly Coaching, and the former Inference
  * section's rankings, statistics and prediction markets) has one "Practice
  * debates" row for the Practice debates page, which merged Online Challenges,
  * Practice Drills and Practice Partners into one tabbed page at
@@ -166,6 +166,8 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
         icon: Award,
         aliases: ["/practice/challenges", "/practice/drills", "/practice/partners", "/practice/versus-ai"],
       },
+      // Coach Workspace and News & Forums moved to Research (#2080); a merge
+      // once brought their rows back here too, listing each twice.
       // Team and school standings, then debate-wide data and prediction
       // markets (the former Inference section).
       { href: "/rank", title: "Team & School Rank", icon: Medal },
