@@ -105,10 +105,27 @@ describe("SiteFooter", () => {
   it("puts the copyright and the icon row together in the bottom bar", () => {
     const barStart = html.indexOf("border-t border-border pt-4");
     const bar = html.slice(html.lastIndexOf("<div", barStart));
-    expect(bar).toContain("© 2026 Debate AI Institute");
-    expect(bar).toContain(`<nav aria-label="Site">`);
-    expect(bar).toContain("flex-col");
-    expect(bar).toContain("sm:flex-row");
+    expect(bar).not.toContain(`<nav aria-label="Site">`);
+  });
+
+  it("follows the copyright with Terms, Privacy, then Help and Support (Docs, Email)", () => {
+    const barStart = html.indexOf("border-t border-border pt-6");
+    const bar = html.slice(html.lastIndexOf("<div", barStart));
+    const at = (needle: string) => bar.indexOf(needle);
+    const order = [
+      "© 2026 Debate AI Institute",
+      'href="/legal/terms"',
+      'href="/legal/privacy"',
+      "Help and Support",
+      'href="/docs"',
+      'href="mailto:support@debate-ai.com"',
+    ].map(at);
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect([...order].sort((p, q) => p - q)).toEqual(order);
+
+    const email = bar.match(/<a [^>]*href="mailto:support@debate-ai.com"[^>]*>Email<\/a>/)?.[0] ?? "";
+    expect(email).not.toContain("_blank");
+    expect(bar.match(/<nav aria-label="Legal">[\s\S]*?<\/nav>/)?.[0]).toContain(">Terms<");
   });
 
   it("shows the Site links and YouTube as a single row of labelled icon buttons", () => {
