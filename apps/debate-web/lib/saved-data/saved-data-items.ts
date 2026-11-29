@@ -576,7 +576,7 @@ export async function exportOwnToolCollection(
  */
 export type SqlToolExportRow = Record<string, unknown>;
 
-function sqlToolExportRow(row: Record<string, unknown>): SqlToolExportRow {
+export function sqlToolExportRow(row: Record<string, unknown>): SqlToolExportRow {
   const out: SqlToolExportRow = {};
   for (const [key, value] of Object.entries(row)) {
     if (key === "userId") continue;
