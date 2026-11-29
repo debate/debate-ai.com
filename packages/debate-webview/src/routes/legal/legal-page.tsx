@@ -1,32 +1,27 @@
 "use client"
 
-import { useState } from "react"
-import {
-    FullLegalTerms,
-    LegalSummary,
-    legalTermsStyles,
-    type LegalVariant,
-} from "legal-terms-privacy-policy/react"
-import { SchoolTrademarksSection } from "./school-trademarks"
+import { useState, type ReactNode } from "react"
+import { legalTermsStyles, type LegalVariant } from "legal-terms-privacy-policy/react"
 
 /**
- * The shared Terms of Service and Privacy Policy, plus Debate AI's own
- * sections. Mirrors `LegalTermsPrivacyPolicy` from the shared package (same
- * classes, same full/summary switch) but composes it from the package's
- * exported parts, because that component has no way to add a section.
+ * The chrome both legal pages share: the "Back to Home" link, the switch
+ * between the full legal text and the plain-language summary, the title and
+ * the revised date. Mirrors the page `LegalTermsPrivacyPolicy` renders in the
+ * shared package (same classes, same switch); each page supplies its own title
+ * and its own text for the two variants.
  */
-export function LegalDocument({
-    appName,
-    contactEmail,
+export function LegalPage({
+    title,
     lastRevisedDate,
     homeUrl,
     defaultVariant = "full",
+    renderText,
 }: {
-    appName: string
-    contactEmail: string
+    title: string
     lastRevisedDate: string
     homeUrl?: string
     defaultVariant?: LegalVariant
+    renderText: (variant: LegalVariant) => ReactNode
 }) {
     const [variant, setVariant] = useState<LegalVariant>(defaultVariant)
     const showingSummary = variant === "summary"
@@ -53,17 +48,12 @@ export function LegalDocument({
                 </button>
             </div>
 
-            <h1>{appName} Terms of Service and Privacy Policy</h1>
+            <h1>{title}</h1>
             <p>
                 <strong>Revised Date: {lastRevisedDate}</strong>
             </p>
 
-            {showingSummary ? (
-                <LegalSummary appName={appName} contactEmail={contactEmail} />
-            ) : (
-                <FullLegalTerms appName={appName} contactEmail={contactEmail} />
-            )}
-            <SchoolTrademarksSection appName={appName} variant={variant} />
+            {renderText(variant)}
         </main>
     )
 }

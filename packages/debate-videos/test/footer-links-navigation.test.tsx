@@ -29,9 +29,18 @@ describe("the sidebar footer", () => {
     expect(FOOTER_LINKS.map((link) => link.url)).toContain("/legal/privacy");
   });
 
+  it("links the Terms of Service and the Privacy Policy separately", () => {
+    const legal = FOOTER_LINKS.filter((link) => link.url.startsWith("/legal"));
+    expect(legal.map((link) => [link.text, link.url])).toEqual([
+      ["Terms", "/legal/terms"],
+      ["Privacy", "/legal/privacy"],
+    ]);
+  });
+
   it("follows an app route through the router, with no absolute URL", () => {
     expect(markup).toMatch(/<a href="\/legal\/privacy"[^>]*data-router-link="true"/);
     expect(markup).not.toContain('href="http://localhost/legal/privacy"');
+    expect(markup).toMatch(/<a href="\/legal\/terms"[^>]*data-router-link="true"/);
   });
 
   it("keeps a full page load for the statically exported docs site", () => {

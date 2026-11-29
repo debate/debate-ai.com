@@ -381,4 +381,97 @@ describe("DebateHistory download", () => {
     mounted = await mount(<DebateHistory onBack={() => {}} />);
     expect(buttonNamed(mounted, "Download")).toBeUndefined();
   });
+
+  describe("every round shown", () => {
+    const downloadAll = (m: Mounted) =>
+      m.container.querySelector('[data-testid="debate-history-download-all"]') as HTMLButtonElement | null;
+    const search = (m: Mounted) =>
+      m.container.querySelector('input[type="search"]') as HTMLInputElement;
+
+    function captureDownloads() {
+      const blobs: Blob[] = [];
+      URL.createObjectURL = vi.fn((blob: Blob) => {
+        blobs.push(blob);
+        return "blob:rounds";
+      }) as typeof URL.createObjectURL;
+      URL.revokeObjectURL = vi.fn();
+      const names: string[] = [];
+      vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+        names.push(this.download);
+      });
+      return { blobs, names };
+    }
+
+    it("saves every listed round as one file without expanding any", async () => {
+      const { blobs, names } = captureDownloads();
+      vi.spyOn(Date, "now").mockReturnValue(Date.UTC(2026, 10, 29, 12));
+      client.listDebateHistory.mockResolvedValue([record("1", "Tariffs"), record("2", "Nukes")]);
+      mounted = await mount(<DebateHistory onBack={() => {}} />);
+
+      const button = downloadAll(mounted);
+      expect(button?.textContent).toBe("Download 2 rounds");
+      expect(button?.getAttribute("aria-label")).toBe("Download 2 rounds as one Markdown file");
+      await act(async () => button!.click());
+
+      expect(names).toEqual(["practice-rounds-2026-11-29.md"]);
+      const text = await blobs[0].text();
+      expect(text).toContain("# Practice vs AI rounds");
+      expect(text).toContain("## Tariffs");
+      expect(text).toContain("## Nukes");
+      expect(mounted.container.querySelector('[data-testid="debate-history-removed"]')?.textContent).toBe(
+        "Downloaded 2 rounds.",
+      );
+    });
+
+    it("follows the search: only the matching rounds are saved, and the file says so", async () => {
+      const { blobs } = captureDownloads();
+      client.listDebateHistory.mockResolvedValue([record("1", "Tariffs"), record("2", "Nukes")]);
+      mounted = await mount(<DebateHistory onBack={() => {}} />);
+      const input = search(mounted);
+      await act(async () => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+        setter.call(input, "nukes");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+
+      const button = downloadAll(mounted);
+      expect(button?.textContent).toBe("Download 1 round");
+      expect(button?.getAttribute("aria-label")).toBe("Download the 1 round shown as one Markdown file");
+      await act(async () => button!.click());
+      const text = await blobs[0].text();
+      expect(text).toContain("## Nukes");
+      expect(text).not.toContain("Tariffs");
+      expect(text).toContain("- **Rounds:** 1 of 2 rounds");
+      expect(text).toContain("Search: “nukes”");
+    });
+
+    it("is disabled when no round matches", async () => {
+      client.listDebateHistory.mockResolvedValue([record("1", "Tariffs")]);
+      mounted = await mount(<DebateHistory onBack={() => {}} />);
+      const input = search(mounted);
+      await act(async () => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+        setter.call(input, "zzz");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      expect(downloadAll(mounted)?.disabled).toBe(true);
+      expect(downloadAll(mounted)?.textContent).toBe("Download 0 rounds");
+    });
+
+    it("says so when the browser can't save the file", async () => {
+      URL.createObjectURL = vi.fn(() => {
+        throw new Error("blocked");
+      }) as typeof URL.createObjectURL;
+      client.listDebateHistory.mockResolvedValue([record("1", "Tariffs")]);
+      mounted = await mount(<DebateHistory onBack={() => {}} />);
+      await act(async () => downloadAll(mounted!)!.click());
+      expect(mounted.container.querySelector('[role="alert"]')?.textContent).toContain("couldn't save the file");
+    });
+
+    it("is not offered before any round is saved", async () => {
+      client.listDebateHistory.mockResolvedValue([]);
+      mounted = await mount(<DebateHistory onBack={() => {}} />);
+      expect(downloadAll(mounted)).toBeNull();
+    });
+  });
 });
