@@ -6,8 +6,8 @@ import { SchoolTrademarksSection } from "./school-trademarks"
 import { TermsFullText, TermsSummary } from "./terms-text"
 
 /**
- * The Terms of Service: the terms half of the shared document, plus Debate
- * AI's own school names, logos and trademarks section after it.
+ * The Terms of Service: the terms half of the shared document, with Debate
+ * AI's own school names, logos and trademarks section slotted in as section 7.
  */
 export function TermsDocument({
     appName,
@@ -28,16 +28,24 @@ export function TermsDocument({
             lastRevisedDate={lastRevisedDate}
             homeUrl={homeUrl}
             defaultVariant={defaultVariant}
-            renderText={(variant) => (
-                <>
-                    {variant === "summary" ? (
-                        <TermsSummary appName={appName} contactEmail={contactEmail} />
-                    ) : (
-                        <TermsFullText appName={appName} contactEmail={contactEmail} />
-                    )}
+            renderText={(variant) => {
+                const schoolTrademarks = (
                     <SchoolTrademarksSection appName={appName} variant={variant} />
-                </>
-            )}
+                )
+                return variant === "summary" ? (
+                    <TermsSummary
+                        appName={appName}
+                        contactEmail={contactEmail}
+                        schoolTrademarks={schoolTrademarks}
+                    />
+                ) : (
+                    <TermsFullText
+                        appName={appName}
+                        contactEmail={contactEmail}
+                        schoolTrademarks={schoolTrademarks}
+                    />
+                )
+            }}
         />
     )
 }
