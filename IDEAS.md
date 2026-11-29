@@ -354,7 +354,7 @@
   - [x] Docs: `dev-docs/packages/debate-round.mdx` (Removing a single saved flow; Known gap narrowed to the unindexed scan). No user-facing change, so `features/flow.mdx` is unchanged
   - [x] Verified 2026-11-29 (after `git submodule update --init`, `bun install`, each package's `scripts/sync-upstream.mjs`; no lint script is configured): `bun run typecheck` 32/32; `bun run build:web` 4/4; `bunx vitest run` on the route test 6/6; `bun run test` 21356 pass / 19 skipped, **1 file fails that this change doesn't touch** (below)
   - [x] PR #2119 opened — moves to Completed when it merges
-  - [ ] Follow-up (pre-existing on `master`, not caused by this change): `packages/debate-videos/test/lectures-grid-header-actions.test.tsx` fails to load: its `vi.mock("@debate-ai/rankings")` has no `RATING_TOOLTIP_SUMMARY`, which `leaderboardUtils.ts` reads since PR #2086 (`160d2cfe3`, "Document how team ratings are computed"). The mock needs that export (or `importOriginal`)
+  - [x] ~~Follow-up (pre-existing on `master`, not caused by this change): `packages/debate-videos/test/lectures-grid-header-actions.test.tsx` fails to load: its `vi.mock("@debate-ai/rankings")` has no `RATING_TOOLTIP_SUMMARY`, which `leaderboardUtils.ts` reads since PR #2086 (`160d2cfe3`, "Document how team ratings are computed")~~ — fixed in this PR (CI's Vitest job was red on it): the mock gains `RATING_TOOLTIP_SUMMARY` and `RATING_METHOD_DOCS_HREF`; the file passes 3/3 and `packages/debate-videos/test` 161 files / 1928 tests
   - Follow-ups: none new from this change (an index on the flow ids inside `data` would need a schema change and is recorded as a Known gap)
 
 ---
