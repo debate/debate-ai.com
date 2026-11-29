@@ -9,10 +9,11 @@
  * under a nav tree. It is not the right shape for the bottom of a full-width
  * page: on the homepage there is no sidebar to hang it from, and the page ends
  * at the catalog with nothing after it. This is that footer: a brand block
- * (wordmark, slogan and call to action) beside the sidebar's apps and tool
- * sections, each a column holding every item the sidebar lists under it, plus
- * a Legal column. Below a divider, the copyright sits beside one row of icon
- * buttons for the site and community links.
+ * (wordmark, slogan, one row of icon buttons for the site and community
+ * links, and the call to action) beside the sidebar's apps and tool sections,
+ * each a column holding every item the sidebar lists under it, plus a Learning
+ * column (the docs entry points). Below a divider, the copyright is followed by
+ * Terms, Privacy and a Help and Support group (Docs, Email).
  *
  * Its colors are theme tokens (`background`, `foreground`, `muted-foreground`,
  * `border`, `primary`, `accent`), the same ones the page and sidebar use, so it
@@ -97,25 +98,36 @@ const SITE_ICON_LINKS: FooterSectionLink[] = [
 ];
 
 /**
- * Introduction (`/docs`), Overview Home (`/practice/features`) and Rules &
- * Glossary (`/practice/rules`) stay in the sidebar, the docs tree, and the
- * dock's Learning menu. The footer is the one surface that does not list them
- * (it links `/docs` as "Docs" already).
+ * The Learning column: the sidebar's Learning rows (`LEARNING_LINKS`:
+ * Introduction, Overview Home, Rules & Glossary) followed by the two docs
+ * sections the docs tree opens with. The help site renders without the app
+ * shell, so every `/docs` row is a real page load. Debate Basics has no landing
+ * page of its own, so it opens the section's first page, "The Case for Debate".
  */
-const FOOTER_EXCLUDED_LEARNING_HREFS = new Set(["/docs", "/practice/rules", "/practice/features"]);
+const FOOTER_LEARNING_LINKS: FooterSectionLink[] = [
+  ...LEARNING_LINKS.map((link) => ({
+    href: link.href,
+    label: link.title,
+    icon: link.icon,
+    hardNavigate: link.href.startsWith("/docs"),
+  })),
+  { href: "/docs/debate-basics/start-debate-squad", label: "Debate Basics", hardNavigate: true },
+  { href: "/docs/features", label: "Features", hardNavigate: true },
+];
 
-const FOOTER_LEARNING_LINKS: FooterSectionLink[] = LEARNING_LINKS.filter(
-  (link) => !FOOTER_EXCLUDED_LEARNING_HREFS.has(link.href),
-).map((link) => ({
-  href: link.href,
-  label: link.title,
-  icon: link.icon,
-}));
-
-/** Terms of Service and Privacy Policy are separate pages. */
+/** Terms of Service and Privacy Policy are separate pages; they sit in the bottom bar after the copyright. */
 const LEGAL_LINKS: FooterSectionLink[] = [
   { href: "/legal/terms", label: "Terms" },
   { href: "/legal/privacy", label: "Privacy" },
+];
+
+/** Where support questions go; the bottom bar's Help and Support group ends with it. */
+const SUPPORT_EMAIL = "support@debate-ai.com";
+
+/** Help and Support: the docs, then email. Follows Terms and Privacy in the bottom bar. */
+const HELP_LINKS: FooterSectionLink[] = [
+  { href: "/docs", label: "Docs", hardNavigate: true },
+  { href: `mailto:${SUPPORT_EMAIL}`, label: "Email" },
 ];
 
 /** The call to action under the slogan: a full round against an AI opponent. */
@@ -124,8 +136,7 @@ const CTA = { href: "/practice/versus-ai", label: "Start a debate vs AI" };
 /**
  * The footer's link columns, laid out the way the sidebar is: the apps, then
  * each of the nav tree's sections with every tool it holds (same titles and
- * order as `NavMain`), then Legal. Learning is included only when it still has
- * a row after the two exclusions above, so an empty column is not printed.
+ * order as `NavMain`), then Learning.
  */
 const SECTIONS: { title: string; links: FooterSectionLink[] }[] = [
   { title: "Apps", links: APPS_LINKS },
@@ -136,10 +147,7 @@ const SECTIONS: { title: string; links: FooterSectionLink[] }[] = [
       label: tool.title,
     })),
   })),
-  ...(FOOTER_LEARNING_LINKS.length > 0
-    ? [{ title: "Learning", links: FOOTER_LEARNING_LINKS }]
-    : []),
-  { title: "Legal", links: LEGAL_LINKS },
+  { title: "Learning", links: FOOTER_LEARNING_LINKS },
 ];
 
 /**
@@ -155,6 +163,7 @@ function FooterRow({
   iconOnly,
 }: FooterSectionLink & { iconOnly?: boolean }) {
   const isExternal = href.startsWith("http");
+  const isMailto = href.startsWith("mailto:");
   const className = iconOnly
     ? "inline-flex size-9 items-center justify-center rounded-full bg-muted text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
     : "inline-block rounded-sm py-1 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
@@ -166,7 +175,7 @@ function FooterRow({
     label
   );
 
-  if (isExternal || hardNavigate) {
+  if (isExternal || isMailto || hardNavigate) {
     return (
       <a
         href={href}
@@ -212,6 +221,17 @@ export function SiteFooter() {
               If AI is humanity&apos;s last invention, then the debate on collective
               consciousness is the final frontier.
             </p>
+            <div className="mt-5">
+              <nav aria-label="Site">
+                <ul className="flex flex-wrap gap-2">
+                  {SITE_ICON_LINKS.map((link) => (
+                    <li key={`${link.href}:${link.label}`}>
+                      <FooterRow {...link} iconOnly />
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            </div>
             <Link
               href={CTA.href}
               prefetch={false}
@@ -240,15 +260,25 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-center gap-4 border-t border-border pt-6 sm:flex-row sm:justify-between">
-          <p className="text-center text-xs text-muted-foreground sm:text-left">
+        <div className="mt-12 flex flex-col gap-x-6 gap-y-1 border-t border-border pt-6 sm:flex-row sm:flex-wrap sm:items-center">
+          <p className="text-xs text-muted-foreground">
             © 2026 Debate AI Institute. All rights reserved.
           </p>
-          <nav aria-label="Site">
-            <ul className="flex flex-wrap justify-center gap-2">
-              {SITE_ICON_LINKS.map((link) => (
-                <li key={`${link.href}:${link.label}`}>
-                  <FooterRow {...link} iconOnly />
+          <nav aria-label="Legal">
+            <ul className="flex flex-wrap gap-x-4">
+              {LEGAL_LINKS.map((link) => (
+                <li key={link.href}>
+                  <FooterRow {...link} />
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <nav aria-label="Help and Support" className="flex flex-wrap items-center gap-x-4">
+            <span className="text-sm font-medium text-foreground">Help and Support</span>
+            <ul className="flex flex-wrap gap-x-4">
+              {HELP_LINKS.map((link) => (
+                <li key={link.href}>
+                  <FooterRow {...link} />
                 </li>
               ))}
             </ul>
