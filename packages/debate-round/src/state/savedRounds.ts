@@ -167,9 +167,12 @@ export function planSavedRoundFlowRemoval(
 
 /** What `DELETE /api/rounds/[clientId]?withFlows=1` answers (a plain delete answers `{ success: true }` only). */
 export type DeleteSavedRoundResult = {
-  /** Saved flows removed with the round (only ids that were in the account). */
+  /**
+   * The round's saved flows no longer in the account after the delete
+   * (removed with the round, or by another tab first; only ids that were saved).
+   */
   removedFlowIds: number[];
-  /** The round's saved flows left in place because another saved round uses them. */
+  /** The round's saved flows still in the account because another saved round uses them. */
   keptFlowIds: number[];
   /** The round's own row couldn't be read, so none of its flows were touched. */
   flowsUnreadable: boolean;

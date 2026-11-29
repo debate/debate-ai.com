@@ -68,7 +68,7 @@ import {
 const TEAM_RANKINGS_HREF = "/rank";
 const TEAM_RANKINGS_PROFILE_PREFIXES = ["/@", "/teams", "/schools"];
 
-function isToolActive(tool: SidebarToolLink, pathname: string | null): boolean {
+export function isToolActive(tool: SidebarToolLink, pathname: string | null): boolean {
   if (pathname == null) return false;
   const { href } = tool;
   if (pathname === href) return true;

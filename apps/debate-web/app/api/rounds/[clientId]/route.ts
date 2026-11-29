@@ -38,7 +38,10 @@ import {
  *   D1), so a failure leaves every row in place, and each flow delete
  *   re-checks in SQL that no other saved round of the user points at the
  *   flow (`notUsedByAnotherRound`), so a round saved from another tab
- *   between the read and the delete keeps its flows.
+ *   between the read and the delete keeps its flows. The same batch reads
+ *   back which of the round's saved flows are left, so `removedFlowIds` /
+ *   `keptFlowIds` describe the account after the delete — a flow another
+ *   tab removed in between is reported as removed, not kept.
  */
 
 /** Flow ids per `IN (…)` query, well under D1's bound-parameter limit. */
@@ -221,7 +224,9 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ c
 
   // One batch (a transaction on D1): the flows and the round go together or
   // not at all. Each flow delete re-checks that no other saved round uses
-  // the flow, and `returning` says which ones actually went.
+  // the flow. The batch ends by reading which of the round's saved flows
+  // are still in the account, so a flow another tab removed between the
+  // read and the batch reads as gone rather than kept.
   const flowDeletes = chunk(plannedRemovals, FLOW_ID_CHUNK).map((ids) =>
     db
       .delete(savedFlows)
@@ -231,14 +236,23 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ c
           inArray(savedFlows.clientId, ids),
           notUsedByAnotherRound(userId, clientId),
         ),
-      )
-      .returning({ clientId: savedFlows.clientId }),
+      ),
   )
-  let removed: Set<number>
+  const remainingReads = chunk([...saved], FLOW_ID_CHUNK).map((ids) =>
+    db
+      .select({ clientId: savedFlows.clientId })
+      .from(savedFlows)
+      .where(and(eq(savedFlows.userId, userId), inArray(savedFlows.clientId, ids))),
+  )
+  let remaining: Set<number>
   try {
-    const results = (await db.batch([...flowDeletes, db.delete(savedRounds).where(ownRound)])) as unknown[]
-    removed = new Set(
-      (results.slice(0, flowDeletes.length) as { clientId: number }[][]).flat().map((row) => row.clientId),
+    const results = (await db.batch([
+      db.delete(savedRounds).where(ownRound),
+      ...flowDeletes,
+      ...remainingReads,
+    ])) as unknown[]
+    remaining = new Set(
+      (results.slice(1 + flowDeletes.length) as { clientId: number }[][]).flat().map((row) => row.clientId),
     )
   } catch {
     return NextResponse.json(
@@ -247,10 +261,12 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ c
     )
   }
 
-  const removedFlowIds = plannedRemovals.filter((id) => removed.has(id))
-  // Saved flows that stay: another round already used them, or one saved
-  // since the read started using them.
-  const keptFlowIds = [...plan.kept, ...plan.remove].filter((id) => saved.has(id) && !removed.has(id))
+  // Report by what is left in the account: a flow is removed when it is gone
+  // (this delete took it, or another tab did first) and kept when it stays
+  // (another round used it already, or one saved since the read uses it).
+  const roundOrder = [...plan.remove, ...plan.kept].filter((id) => saved.has(id))
+  const removedFlowIds = roundOrder.filter((id) => !remaining.has(id))
+  const keptFlowIds = roundOrder.filter((id) => remaining.has(id))
 
   const result: DeleteSavedRoundResult = { removedFlowIds, keptFlowIds, flowsUnreadable }
   return NextResponse.json({ success: true, ...result })
