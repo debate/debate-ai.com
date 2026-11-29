@@ -314,10 +314,15 @@ export function LectureCategoryGridGallery({
 
   if (!cards) return null;
 
-  const pillListClass = cn(
-    "grid gap-1.5",
-    layout === "list" ? "grid-cols-1" : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4",
-  );
+  const pillListClass = (title: string) =>
+    cn(
+      "grid",
+      layout === "list"
+        ? "grid-cols-1 gap-1.5"
+        : title === FORMATS_SECTION_TITLE
+          ? FORMATS_PILL_LIST_CLASS
+          : "grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4",
+    );
 
   return (
     <div className="w-full flex flex-col gap-4">
@@ -328,9 +333,10 @@ export function LectureCategoryGridGallery({
             <h2 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {section.title}
             </h2>
-            <ul className={pillListClass}>
+            <ul className={pillListClass(section.title)}>
               {section.items.map((item) => (
                 <GalleryPill
+                  compact={layout !== "list" && section.title === FORMATS_SECTION_TITLE}
                   key={item.id}
                   icon={item.icon}
                   title={item.title}
@@ -347,6 +353,12 @@ export function LectureCategoryGridGallery({
   );
 }
 
+/**
+ * The Formats pills sit three to a row at every width, so six of them make
+ * two rows; `grid-cols-3` columns are equal and `min-w-0` pills truncate.
+ */
+const FORMATS_PILL_LIST_CLASS = "grid-cols-3 gap-1";
+
 /** A compact pill linking to one category or collection in the bottom lists. */
 function GalleryPill({
   icon,
@@ -354,7 +366,11 @@ function GalleryPill({
   videoCount,
   isSelected,
   href,
-}: Pick<GridItemProps, "icon" | "title" | "videoCount" | "isSelected" | "href">) {
+  compact = false,
+}: Pick<GridItemProps, "icon" | "title" | "videoCount" | "isSelected" | "href"> & {
+  /** Tighter padding and gaps, for the three-column Formats pills. */
+  compact?: boolean;
+}) {
   return (
     <li className="min-w-0 list-none">
       <Link
@@ -363,15 +379,23 @@ function GalleryPill({
         prefetch={false}
         aria-current={isSelected ? "page" : undefined}
         className={cn(
-          "flex h-full min-w-0 items-center gap-1.5 rounded-full border-[0.75px] border-border bg-background px-2 py-1 shadow-sm transition-colors hover:border-primary/50 hover:bg-accent focus-visible:bg-accent",
+          "flex h-full min-w-0 items-center rounded-full border-[0.75px] border-border bg-background shadow-sm transition-colors hover:border-primary/50 hover:bg-accent focus-visible:bg-accent",
+          compact ? "gap-1 px-1.5 py-0.5" : "gap-1.5 px-2 py-1",
           isSelected && "border-primary bg-primary/10 hover:bg-primary/15",
         )}
       >
-        <span className="shrink-0 text-muted-foreground">{icon}</span>
+        <span className={cn("shrink-0 text-muted-foreground", compact && "[&>svg]:h-3.5 [&>svg]:w-3.5")}>
+          {icon}
+        </span>
         <span className="min-w-0 flex-1 truncate text-xs font-medium leading-tight text-foreground">
           {title}
         </span>
-        <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
+        <span
+          className={cn(
+            "shrink-0 rounded-full bg-muted text-xs font-medium text-muted-foreground",
+            compact ? "px-1 py-px text-[11px] leading-tight" : "px-1.5 py-0.5",
+          )}
+        >
           {videoCount}
         </span>
       </Link>

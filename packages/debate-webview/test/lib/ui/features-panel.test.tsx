@@ -21,6 +21,11 @@ describe("FeaturesPanel", () => {
     expect(html).not.toContain("Popular cards this week");
   });
 
+  it("hides the videos label visually but keeps it for screen readers", () => {
+    expect(html).toContain('aria-label="Latest videos"');
+    expect(html).toMatch(/<h2 class="sr-only">\s*Latest videos\s*<\/h2>/);
+  });
+
   it("renders only the first category's features on load", () => {
     const [first, ...rest] = buildFeatureSections(APP_FEATURES);
     expect(html).toContain(`data-testid="features-tabpanel-${first.category}"`);
@@ -284,7 +289,8 @@ describe("LatestOutlinesStrip", () => {
       <LatestOutlinesStrip files={[base, { ...base, id: 2, topicName: null, formatLabel: "LD", topicCode: "lda27", href: "/lda27/x" }]} now={now} />,
     );
     expect(html).toContain('data-testid="latest-outlines"');
-    expect(html).toContain("Latest outline files");
+    expect(html).toContain('aria-label="Latest outline files"');
+    expect(html).toMatch(/<h2 class="sr-only">\s*Latest outline files\s*<\/h2>/);
     expect(html).toContain('href="/vcx27/aff/warming-1ac"');
     expect(html).toContain('title="Warming 1AC (Health)"');
     expect(html).toContain("12 cards · 3 days ago");

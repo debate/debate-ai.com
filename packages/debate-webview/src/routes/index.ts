@@ -93,6 +93,7 @@ export const PAGE_ROUTES: AppRoute[] = [
   { pattern: "/lectures", load: () => import("./videos/page") },
   { pattern: "/lectures/[category]", load: () => import("./videos/[category]/page") },
   { pattern: "/legal/privacy", load: () => import("./legal/privacy/page") },
+  { pattern: "/legal/terms", load: () => import("./legal/terms/page") },
   { pattern: "/login", load: () => import("./login/page") },
   { pattern: "/login/two-factor", load: () => import("./login/two-factor/page") },
   { pattern: "/news", load: () => import("./news/page") },
