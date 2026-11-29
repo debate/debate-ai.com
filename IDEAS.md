@@ -446,7 +446,8 @@
   - [x] Code: the route's `db.batch` ends with chunked owner-scoped reads (50 ids each) of the round's saved flows, and both lists are built from them (`returning` dropped); `DeleteSavedRoundResult` field docs updated
   - [x] Vitest: `rounds-delete-with-flows-route.test.ts` (2 new — a flow removed by another tab mid-delete reads as removed; a shared flow removed mid-delete isn't reported as kept; both fail on the old route; 15/15 pass)
   - [x] Docs: `features/flow.mdx` (Flow Cloud Save), `dev-docs/packages/debate-round.mdx` (Removing a saved round with its flows; Known gap resolved)
-  - [ ] Verification and PR
+  - [x] Verified 2026-11-29 (after `git submodule update --init`, `bun install`, each package's `scripts/sync-upstream.mjs`; no lint script is configured): `bun run typecheck` 32/32; `bun run test` 1582 files / 21491 tests pass (5 files / 19 skipped); `bun run build:web` 4/4; the route test 15/15
+  - [x] PR opened — moves to Completed when it merges
   - Follow-ups: none
 
 ---
