@@ -9,7 +9,7 @@
  * under a nav tree. It is not the right shape for the bottom of a full-width
  * page: on the homepage there is no sidebar to hang it from, and the page ends
  * at the catalog with nothing after it. This is that footer: a brand block
- * (wordmark, slogan and call to action) beside the sidebar's apps and tool
+ * (wordmark and slogan) beside the sidebar's apps and tool
  * sections, each a column holding every item the sidebar lists under it, plus
  * a Legal column. Below a divider, the copyright sits beside one row of icon
  * buttons for the site and community links.
@@ -36,7 +36,7 @@
  */
 
 import Link from "next/link";
-import { ArrowRight, BookOpen, FileText } from "lucide-react";
+import { BookOpen, FileText } from "lucide-react";
 import { SiYoutube } from "@icons-pack/react-simple-icons";
 
 import {
@@ -81,18 +81,19 @@ const toLinks = (links: FooterLink[]): FooterSectionLink[] =>
     hardNavigate: link.hardNavigate,
   }));
 
-/** Debate AI's YouTube channel, shown beside the site links as an icon. */
-const YOUTUBE_URL = "https://www.youtube.com/@debate-ai";
+/** The channel shown beside the site links as an icon. */
+const YOUTUBE_URL = "https://www.youtube.com/@agents_dev_vids";
 
 /**
- * The Site column's icon row: `FOOTER_LINKS` in their own order, Docs drawn as
- * a document, then YouTube. YouTube is footer-only, so it is added here rather
- * than to `FOOTER_LINKS`, which the sidebar footer and the dock menu share.
+ * The Site column's icon row: `FOOTER_LINKS` in their own order, minus Terms
+ * and Privacy (they live in the Legal column), Docs drawn as a document, then
+ * YouTube. YouTube is footer-only, so it is added here rather than to
+ * `FOOTER_LINKS`, which the sidebar footer and the dock menu share.
  */
 const SITE_ICON_LINKS: FooterSectionLink[] = [
-  ...toLinks(FOOTER_LINKS).map((link) =>
-    link.label === "Docs" ? { ...link, icon: FileText } : link,
-  ),
+  ...toLinks(FOOTER_LINKS)
+    .filter((link) => link.label !== "Terms" && link.label !== "Privacy")
+    .map((link) => (link.label === "Docs" ? { ...link, icon: FileText } : link)),
   { href: YOUTUBE_URL, label: "YouTube", icon: SiYoutube },
 ];
 
@@ -117,9 +118,6 @@ const LEGAL_LINKS: FooterSectionLink[] = [
   { href: "/legal/terms", label: "Terms" },
   { href: "/legal/privacy", label: "Privacy" },
 ];
-
-/** The call to action under the slogan: a full round against an AI opponent. */
-const CTA = { href: "/practice/versus-ai", label: "Start a debate vs AI" };
 
 /**
  * The footer's link columns, laid out the way the sidebar is: the apps, then
@@ -212,14 +210,6 @@ export function SiteFooter() {
               If AI is humanity&apos;s last invention, then the debate on collective
               consciousness is the final frontier.
             </p>
-            <Link
-              href={CTA.href}
-              prefetch={false}
-              className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
-            >
-              {CTA.label}
-              <ArrowRight aria-hidden="true" className="size-4" />
-            </Link>
           </div>
 
           <div className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-3 lg:grid-cols-none lg:grid-flow-col lg:gap-x-12">

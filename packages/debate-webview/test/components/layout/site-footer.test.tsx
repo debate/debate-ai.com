@@ -60,7 +60,7 @@ describe("SiteFooter", () => {
     }
   });
 
-  it("is a theme-aware brand footer: wordmark, slogan and a pill call to action", () => {
+  it("is a theme-aware brand footer: wordmark and slogan", () => {
     expect(html).toMatch(/<footer[^>]*bg-background[^>]*text-muted-foreground/);
     expect(html).not.toMatch(/neutral-\d|text-white|bg-white|white\/|blue-\d/);
     expect(html).toContain(`aria-label="Debate AI home"`);
@@ -68,9 +68,7 @@ describe("SiteFooter", () => {
     expect(html).toContain(
       "If AI is humanity&#x27;s last invention, then the debate on collective consciousness is the final frontier.",
     );
-    expect(html).toMatch(
-      /<a[^>]*rounded-full[^>]*href="\/practice\/versus-ai">Start a debate vs AI<svg/,
-    );
+    expect(html).not.toContain("Start a debate vs AI");
   });
 
   it("groups links under uppercase bold headings and lists Terms and Privacy under Legal", () => {
@@ -78,7 +76,7 @@ describe("SiteFooter", () => {
     const legal = html.match(/<nav aria-label="Legal">[\s\S]*?<\/nav>/)?.[0] ?? "";
     expect(legal).toContain('href="/legal/terms">Terms</a>');
     expect(legal).toContain('href="/legal/privacy">Privacy</a>');
-    expect(html.match(/<a[^>]*(aria-label|title)="Terms"[^>]*>/g)?.every((a) => !a.includes("/legal/privacy"))).toBe(true);
+    expect(html).not.toContain(`aria-label="Terms" title="Terms"`);
   });
 
   it("puts the copyright and the icon row together in the bottom bar", () => {
@@ -93,15 +91,15 @@ describe("SiteFooter", () => {
   it("shows the Site links and YouTube as a single row of labelled icon buttons", () => {
     const site = html.match(/<nav aria-label="Site">[\s\S]*?<\/nav>/)?.[0] ?? "";
     expect(site).toContain("<svg");
-    for (const name of ["Docs", "Github", "Support", "Terms", "Privacy", "Reddit", "YouTube"]) {
+    for (const name of ["Docs", "Github", "Support", "Reddit", "YouTube"]) {
       expect(site).toContain(`aria-label="${name}" title="${name}"`);
       // Icons only: the name is not printed as visible text.
       expect(site).not.toContain(`<span>${name}</span>`);
     }
-    expect(site.match(/<li>|<li /g)).toHaveLength(7);
-    expect(site).toContain('href="https://www.youtube.com/@debate-ai"');
-    expect(site.match(/<a[^>]*aria-label="Terms"[^>]*>/)?.[0]).toContain('href="/legal/terms"');
-    expect(site.match(/<a[^>]*aria-label="Privacy"[^>]*>/)?.[0]).toContain('href="/legal/privacy"');
+    expect(site).not.toContain(`aria-label="Terms"`);
+    expect(site).not.toContain(`aria-label="Privacy"`);
+    expect(site.match(/<li>|<li /g)).toHaveLength(5);
+    expect(site).toContain('href="https://www.youtube.com/@agents_dev_vids"');
   });
 
   it("follows in-app routes in place, so the sidebar and player survive the hop", () => {
