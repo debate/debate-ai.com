@@ -93,8 +93,23 @@ Rounds heading, cleared when the dialog reopens.
 
 Known gaps: the reads and deletes are separate statements, not one
 transaction, so a round saved from another tab mid-delete may lose a flow it
-just started using. Removing a single saved flow still never checks which
-saved rounds use it.
+just started using.
+
+### Removing a single saved flow
+
+`GET /api/rounds?usingFlow=<flowId>` answers the caller's saved-round
+summaries whose `flowIds` include that flow (`readSavedRoundFlowIds`), newest
+first; a round whose `data` can't be parsed is left out, and a non-integer id
+is a 400. `listSavedRoundsUsingFlow(flowId)` calls it (`null` on a 401,
+malformed items dropped). In `FlowHistoryDialog`, the flow's trash icon skips
+the check when the Rounds list is loaded and empty; otherwise it fetches the
+rounds and passes their labels to `savedFlowRemovalPrompt(label, labels)`,
+which names up to three. A failed check reads as `null` and shows the plain
+prompt, so it never blocks a removal.
+
+Known gaps: the check reads every saved round of the user and parses each
+`data` blob on every flow removal. The flow is still removed on OK; the
+rounds keep pointing at it and skip it when loaded elsewhere.
 
 ## Tests
 
