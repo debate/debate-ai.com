@@ -96,11 +96,12 @@ const SITE_ICON_LINKS: FooterSectionLink[] = [
 ];
 
 /**
- * Rules & Glossary (`/practice/rules`) and Overview Home (`/practice/features`)
- * stay in the sidebar, the docs tree, and the dock's Learning menu. The footer
- * is the one surface that does not list them.
+ * Introduction (`/docs`), Overview Home (`/practice/features`) and Rules &
+ * Glossary (`/practice/rules`) stay in the sidebar, the docs tree, and the
+ * dock's Learning menu. The footer is the one surface that does not list them
+ * (it links `/docs` as "Docs" already).
  */
-const FOOTER_EXCLUDED_LEARNING_HREFS = new Set(["/practice/rules", "/practice/features"]);
+const FOOTER_EXCLUDED_LEARNING_HREFS = new Set(["/docs", "/practice/rules", "/practice/features"]);
 
 const FOOTER_LEARNING_LINKS: FooterSectionLink[] = LEARNING_LINKS.filter(
   (link) => !FOOTER_EXCLUDED_LEARNING_HREFS.has(link.href),

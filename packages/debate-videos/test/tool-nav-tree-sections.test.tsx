@@ -166,19 +166,31 @@ describe("Team & School Rank", () => {
 });
 
 describe("Learning links", () => {
-  it("pins Rules & Glossary then Overview Home, outside the tool sections", async () => {
+  it("pins Introduction, Overview Home, then Rules & Glossary, outside the tool sections", async () => {
     const { SIDEBAR_TOOL_SECTIONS, LEARNING_LINKS } = await import(
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );
-    expect(LEARNING_LINKS.map((link) => link.href)).toEqual(["/practice/rules", "/practice/features"]);
-    expect(LEARNING_LINKS[0]).toMatchObject({
+    expect(LEARNING_LINKS.map((link) => link.href)).toEqual(["/docs", "/practice/features", "/practice/rules"]);
+    expect(LEARNING_LINKS[0]).toMatchObject({ title: "Introduction", exact: true });
+    expect(LEARNING_LINKS[1]?.title).toBe("Overview Home");
+    expect(LEARNING_LINKS[2]).toMatchObject({
       title: "Rules & Glossary",
       aliases: ["/practice/glossary"],
     });
-    expect(LEARNING_LINKS[1]?.title).toBe("Overview Home");
     const toolHrefs = SIDEBAR_TOOL_SECTIONS.flatMap((section) => section.tools.map((tool) => tool.href));
     expect(toolHrefs).not.toContain("/practice/rules");
     expect(toolHrefs).not.toContain("/practice/features");
+    expect(toolHrefs).not.toContain("/docs");
+  });
+
+  it("matches Introduction on /docs only, not the docs pages below it", async () => {
+    const { LEARNING_LINKS, matchesLearningLink } = await import(
+      "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
+    );
+    const intro = LEARNING_LINKS[0]!;
+    expect(matchesLearningLink("/docs", intro)).toBe(true);
+    expect(matchesLearningLink("/docs/features", intro)).toBe(false);
+    expect(matchesLearningLink("/practice/rules/glossary", LEARNING_LINKS[2]!)).toBe(true);
   });
 });
 

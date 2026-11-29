@@ -258,6 +258,12 @@ const nextConfig = {
       // November 2026: the Research Journal moved from /docs/papers to /docs/journal.
       { source: "/docs/papers", destination: "/docs/journal", permanent: true },
       { source: "/docs/papers/:path*", destination: "/docs/journal/:path*", permanent: true },
+      // November 2026: the journal's "Call for Papers" page became "About Journal".
+      // The page keeps /docs/journal and its "Call for Papers" section; a
+      // call-for-papers address lands on that section (the fragment survives
+      // the 308 in the browser).
+      { source: "/docs/call-for-papers", destination: "/docs/journal#call-for-papers", permanent: true },
+      { source: "/docs/journal/call-for-papers", destination: "/docs/journal#call-for-papers", permanent: true },
       // November 2026: the three papers moved out of /docs/learn (and the
       // short-lived /docs/publications) into /docs/journal.
       ...[

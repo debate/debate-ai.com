@@ -55,10 +55,12 @@ vi.mock("../src/ui/layout/sidebar-peek-animations", async (importOriginal) => ({
 import {
   ResizableSidebarLayout,
   SIDEBAR_DEFAULT_WIDTH,
+  isNearSidebarEdge,
   SIDEBAR_PEEK_HIDE_DELAY_MS,
   SIDEBAR_WIDTH_KEY,
 } from "../src/ui/layout/ResizableSidebarLayout";
 import { SIDEBAR_COLLAPSED_KEY } from "../src/ui/layout/sidebar-collapse";
+import { SIDEBAR_RAIL_WIDTH } from "../src/ui/layout/sidebar-rail";
 
 let mounted: Mounted | undefined;
 
@@ -494,5 +496,64 @@ describe("ResizableSidebarLayout autoCollapse", () => {
     );
     expect(aside(container).hasAttribute("data-collapsed")).toBe(false);
     expect(showTab(container)).toBeNull();
+  });
+});
+
+describe("ResizableSidebarLayout rail", () => {
+  it("draws no wrapper and no rail unless one is passed", async () => {
+    const container = await render();
+    expect(container.querySelector("[data-testid=rail]")).toBeNull();
+    expect(container.firstElementChild?.getAttribute("data-testid")).toBe("group");
+  });
+
+  it("puts the rail to the left of the sidebar column", async () => {
+    const container = await render({ rail: <nav data-testid="rail">rail</nav> });
+    const wrapper = container.firstElementChild!;
+    expect(wrapper.firstElementChild?.getAttribute("data-testid")).toBe("rail");
+    expect(wrapper.lastElementChild?.getAttribute("data-testid")).toBe("group");
+    expect(wrapper.lastElementChild?.className).toContain("flex-1");
+  });
+
+  it("keeps the wrapper, and so the page, when the rail goes away and comes back", async () => {
+    const container = await render({ rail: <nav data-testid="rail">rail</nav> });
+    const page = container.querySelector("main")!;
+    const withRail = (rail: React.ReactNode) => (
+      <ResizableSidebarLayout sidebar={<nav>tree</nav>} rail={rail}>
+        <main>page</main>
+      </ResizableSidebarLayout>
+    );
+    await mounted!.rerender(withRail(null));
+    expect(container.querySelector("[data-testid=rail]")).toBeNull();
+    expect(container.querySelector("main")).toBe(page);
+    await mounted!.rerender(withRail(<nav data-testid="rail">rail</nav>));
+    expect(container.querySelector("main")).toBe(page);
+  });
+
+  it("shows the tab for a hidden column beside the rail, not over it", async () => {
+    localStorage.setItem(SIDEBAR_COLLAPSED_KEY, "1");
+    const container = await render({ rail: <nav>rail</nav> });
+    expect(showTab(container)!.className).toContain("left-14");
+    expect(showTab(container)!.className).not.toContain("left-0");
+  });
+
+  it("peeks a hidden column from the rail's right edge, and lays it beside the rail", async () => {
+    localStorage.setItem(SIDEBAR_COLLAPSED_KEY, "1");
+    const container = await render({ rail: <nav>rail</nav> });
+
+    await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: 2 })));
+    expect(aside(container).hasAttribute("data-peek")).toBe(false);
+
+    await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: SIDEBAR_RAIL_WIDTH + 2 })));
+    expect(aside(container).hasAttribute("data-peek")).toBe(true);
+    expect(aside(container).className).toContain("left-14");
+  });
+});
+
+describe("isNearSidebarEdge", () => {
+  it("measures from the offset", () => {
+    expect(isNearSidebarEdge(4)).toBe(true);
+    expect(isNearSidebarEdge(60)).toBe(false);
+    expect(isNearSidebarEdge(60, SIDEBAR_RAIL_WIDTH)).toBe(true);
+    expect(isNearSidebarEdge(4, SIDEBAR_RAIL_WIDTH)).toBe(false);
   });
 });

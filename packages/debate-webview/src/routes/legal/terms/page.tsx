@@ -9,8 +9,8 @@ import { TermsDocument } from "./terms-document"
  * Privacy Policy is its own page, at `/legal/privacy`.
  *
  * Opens on the full legal text, with a switch to the plain-language summary.
- * Debate AI's school names, logos and trademarks section follows the shared
- * text.
+ * Debate AI's school names, logos and trademarks section is slotted into the
+ * shared text as section 7.
  */
 export default function TermsPage() {
     return (
