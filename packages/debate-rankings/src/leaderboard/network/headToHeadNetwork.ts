@@ -19,8 +19,8 @@ import type { RankingEntry } from "../../types"
 export interface HeadToHeadRound {
   aff: string
   neg: string
-  /** Key of the entry that won the round. */
-  winner: string
+  /** Key of the entry that won the round; `null` when the result is not public (Parli's Tabroom rounds). */
+  winner: string | null
   /** Tournament folder slug the round came from. */
   tournament: string
   /** Whether the round was an elimination round. */
@@ -29,6 +29,12 @@ export interface HeadToHeadRound {
   roundId?: string
   /** Round name for display, e.g. "Round 3", "Octas". */
   roundLabel?: string
+  /** Tournament name as written, shown instead of the prettified slug. */
+  tournamentName?: string
+  /** Link to the round's pairing, when {@link tabroomRoundUrl} of `roundId` alone is not enough. */
+  url?: string
+  /** The winner was inferred (from who advanced), not read from a ballot. */
+  inferred?: boolean
 }
 
 /** Tabroom's public pairing page for a round (works without the tournament id). */
@@ -228,6 +234,8 @@ export interface NetworkLink {
   sourceWins: number
   /** Rounds the target won. */
   targetWins: number
+  /** Rounds with no known winner; counted in `rounds` but in neither side's wins. */
+  unknown: number
   /** Elimination rounds between them. */
   elims: number
   /** Each round they debated, in tournament order. */
@@ -239,9 +247,13 @@ export interface NetworkMeeting {
   tournament: string
   roundId?: string
   roundLabel?: string
+  tournamentName?: string
+  url?: string
   elim: boolean
-  /** Whether the link's source won. */
-  sourceWon: boolean
+  /** Whether the link's source won; `null` when the result is unknown. */
+  sourceWon: boolean | null
+  /** The result was inferred, not read from a ballot. */
+  inferred?: boolean
 }
 
 export interface HeadToHeadNetwork {
@@ -263,6 +275,8 @@ export interface BuildNetworkOptions {
   height?: number
   /** Force-layout steps. */
   iterations?: number
+  /** Id of an entry, matching the rounds' `aff`/`neg`/`winner` (default {@link entryKey} of school and name). */
+  keyOf?: (entry: RankingEntry) => string
 }
 
 /**
@@ -282,9 +296,10 @@ export function buildHeadToHeadNetwork(
     height = 380,
     iterations = 300,
   } = options
+  const keyOf = options.keyOf ?? ((entry: RankingEntry) => entryKey(entry.school, entry.name, singles))
   const top = [...entries].sort((a, b) => a.rank - b.rank).slice(0, limit)
   const index = new Map<string, number>()
-  top.forEach((entry, i) => index.set(entryKey(entry.school, entry.name, singles), i))
+  top.forEach((entry, i) => index.set(keyOf(entry), i))
 
   const pairs = new Map<string, NetworkLink>()
   for (const round of rounds) {
@@ -295,20 +310,25 @@ export function buildHeadToHeadNetwork(
     const key = `${source}:${target}`
     let link = pairs.get(key)
     if (!link) {
-      link = { source, target, rounds: 0, sourceWins: 0, targetWins: 0, elims: 0, meetings: [] }
+      link = { source, target, rounds: 0, sourceWins: 0, targetWins: 0, unknown: 0, elims: 0, meetings: [] }
       pairs.set(key, link)
     }
     link.rounds++
     if (round.elim) link.elims++
-    const sourceWon = index.get(round.winner) === source
-    if (sourceWon) link.sourceWins++
+    const winner = round.winner === null ? undefined : index.get(round.winner)
+    const sourceWon = winner === undefined ? null : winner === source
+    if (sourceWon === null) link.unknown++
+    else if (sourceWon) link.sourceWins++
     else link.targetWins++
     link.meetings.push({
       tournament: round.tournament,
       roundId: round.roundId,
       roundLabel: round.roundLabel,
+      ...(round.tournamentName ? { tournamentName: round.tournamentName } : {}),
+      ...(round.url ? { url: round.url } : {}),
       elim: round.elim,
       sourceWon,
+      ...(round.inferred ? { inferred: true } : {}),
     })
   }
 
@@ -322,7 +342,7 @@ export function buildHeadToHeadNetwork(
     const entry = top[old]
     const category = categories.findIndex((c) => entry.rank <= c.maxRank)
     return {
-      id: entryKey(entry.school, entry.name, singles),
+      id: keyOf(entry),
       entry,
       category: category === -1 ? categories.length - 1 : category,
       neighbors: [],
@@ -452,9 +472,11 @@ export interface NetworkOpponent {
   node: NetworkNode
   wins: number
   losses: number
+  /** Rounds with no known result. */
+  unknown: number
   rounds: number
-  /** The rounds, from the asking node's side (`won` is its result). */
-  meetings: (Omit<NetworkMeeting, "sourceWon"> & { won: boolean })[]
+  /** The rounds, from the asking node's side (`won` is its result; `null` when unknown). */
+  meetings: (Omit<NetworkMeeting, "sourceWon"> & { won: boolean | null })[]
 }
 
 /** A node's opponents in the graph with its record against each, best-ranked first. */
@@ -466,6 +488,7 @@ export function nodeOpponents(network: HeadToHeadNetwork, index: number): Networ
         node: network.nodes[link.target],
         wins: link.sourceWins,
         losses: link.targetWins,
+        unknown: link.unknown,
         rounds: link.rounds,
         meetings: link.meetings.map(({ sourceWon, ...m }) => ({ ...m, won: sourceWon })),
       })
@@ -474,8 +497,9 @@ export function nodeOpponents(network: HeadToHeadNetwork, index: number): Networ
         node: network.nodes[link.source],
         wins: link.targetWins,
         losses: link.sourceWins,
+        unknown: link.unknown,
         rounds: link.rounds,
-        meetings: link.meetings.map(({ sourceWon, ...m }) => ({ ...m, won: !sourceWon })),
+        meetings: link.meetings.map(({ sourceWon, ...m }) => ({ ...m, won: sourceWon === null ? null : !sourceWon })),
       })
     }
   }

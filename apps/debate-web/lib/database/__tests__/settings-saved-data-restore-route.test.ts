@@ -53,7 +53,7 @@ describe("POST /api/settings/saved-data", () => {
   it("restores a single-item export into the caller's account and reports it", async () => {
     const res = await post(JSON.stringify({ kind: "flows", id: 7, title: "1AC", data: flow }));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ restored: { docs: 0, flows: 1, rounds: 0, practiceRounds: 0, wordCountRounds: 0, drills: 0, judgeDecisions: 0, speeches: 0 }, restoredToolRecords: 0, skipped: [] });
+    expect(await res.json()).toEqual({ restored: { docs: 0, flows: 1, rounds: 0, practiceRounds: 0, wordCountRounds: 0, drills: 0, judgeDecisions: 0, speeches: 0 }, restoredToolRecords: 0, restoredMoreSavedWork: {}, skipped: [] });
     const rows = await db.select().from(schema.savedFlows);
     expect(rows).toMatchObject([{ userId: "user-1", clientId: 7 }]);
   });
@@ -61,5 +61,13 @@ describe("POST /api/settings/saved-data", () => {
   it("stamps restored documents with the caller's name as author", async () => {
     await post(JSON.stringify({ exportedAt: "2026-11-11", docs: [{ id: 99, title: "Blocks", content: "<p>b</p>" }] }));
     expect(await db.select().from(schema.documents)).toMatchObject([{ userId: "user-1", title: "Blocks", author: "Ada" }]);
+  });
+
+  it("restores a More saved work file's flashcards into the caller's account", async () => {
+    const file = { exportedAt: "2026-11-28", moreSavedWork: { learnCards: [{ id: 1, data: { id: "c1", type: "qa", front: "Q?", back: "A." } }] }, moreSavedWorkTruncated: [] };
+    const res = await post(JSON.stringify(file));
+    expect(res.status).toBe(200);
+    expect((await res.json()).restoredMoreSavedWork).toEqual({ learnCards: 1 });
+    expect(await db.select().from(schema.savedLearnCards)).toMatchObject([{ userId: "user-1", clientId: "c1" }]);
   });
 });
