@@ -109,6 +109,24 @@ describe("head-to-head network", () => {
     expect(again.nodes.map((n) => [n.x, n.y])).toEqual(network.nodes.map((n) => [n.x, n.y]))
   })
 
+  it("keeps rounds without a known winner as unknown, out of every record", () => {
+    const entries = [entry(1, "Emory", "Gallagher & Young"), entry(2, "Michigan", "Esmailzadeh & Shah")]
+    const [a, b] = entries.map((e) => entryKey(e.school, e.name))
+    const rounds = [
+      { aff: a, neg: b, winner: null, tournament: "t", elim: false, tournamentName: "Cal Invitational", url: "https://example.test/r1" },
+      { aff: b, neg: a, winner: a, tournament: "t", elim: true, inferred: true },
+      { aff: a, neg: b, winner: null, tournament: "t", elim: false },
+    ]
+    const network = buildHeadToHeadNetwork(entries, rounds, { width: 400, height: 300, iterations: 20 })
+    expect(network.links).toMatchObject([{ rounds: 3, sourceWins: 1, targetWins: 0, unknown: 2, elims: 1 }])
+    expect(network.links[0].meetings.map((m) => m.sourceWon)).toEqual([null, true, null])
+    expect(network.links[0].meetings[0]).toMatchObject({ tournamentName: "Cal Invitational", url: "https://example.test/r1" })
+    expect(network.links[0].meetings[1]).toMatchObject({ inferred: true })
+    const [opponent] = nodeOpponents(network, 1)
+    expect(opponent).toMatchObject({ wins: 0, losses: 1, unknown: 2, rounds: 3 })
+    expect(opponent.meetings.map((m) => m.won)).toEqual([null, false, null])
+  })
+
   it("builds a connected picture from this season's college ballots", async () => {
     const [rounds, dataset] = await Promise.all([loadHeadToHeadRounds("cpd"), loadRankingDataset("cpd")])
     if (!rounds.length) return // submodule not checked out
