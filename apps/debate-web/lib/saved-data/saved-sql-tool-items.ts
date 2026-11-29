@@ -105,6 +105,19 @@ export function sqlToolItemTitle(key: string, rawData: string, meta: SqlToolRowM
   return clip(meta.clientId ? `${singular} ${meta.clientId}` : singular);
 }
 
+/**
+ * Where one row of the {@link SAVED_SQL_TOOLS} table `key` opens. A briefing
+ * (`roundPairings`, whose `client_id` is the pairing's `roundId`) links to that
+ * pairing: `/practice/prep?section=briefings&pairing=<roundId>`, mirroring
+ * `buildRoundPairingOpenHref` in `@debate-ai/round` (`state/savedRoundPairings.ts`);
+ * the pairing schedule outlines and scrolls to it. Every other table, and a
+ * blank id, opens the tool's page (`toolHref`).
+ */
+export function sqlToolItemHref(key: string, toolHref: string, clientId: string | null | undefined): string {
+  if (key === "roundPairings" && clientId) return `/practice/prep?section=briefings&pairing=${encodeURIComponent(clientId)}`;
+  return toolHref;
+}
+
 type SelectedRow = SqlToolRowMeta & { id: number; data: string; updatedAt: Date | null };
 
 /** Columns read for the list: the row id, its JSON and the extra columns a title may use. */
@@ -119,7 +132,8 @@ function listColumns(tool: SqlTool) {
  * One newest-first page of the caller's rows of the {@link SAVED_SQL_TOOLS}
  * table `key` (titles only, never content), in the same shape as the work
  * kinds' Manage list: `{ items, hasMore, deletable: false }`. Each item opens
- * the tool's page (none of these tools has a per-row deep link yet). A
+ * where {@link sqlToolItemHref} says: a briefing opens its own pairing, the
+ * other tables open the tool's page (they have no per-row deep link yet). A
  * non-blank `query` keeps only rows whose title contains it; titles are read
  * from JSON, so a search scans the newest {@link SQL_TOOL_SEARCH_SCAN_MAX}
  * rows. Returns `null` for a key that isn't in `SAVED_SQL_TOOLS`. Another
@@ -141,7 +155,7 @@ export async function listOwnSqlToolItemsPage(db: AccountDB, userId: string, key
       id: Number(row.id),
       title: sqlToolItemTitle(key, String(row.data ?? ""), row),
       updatedAt: (row.updatedAt instanceof Date ? row.updatedAt : new Date(0)).toISOString(),
-      href: tool.href,
+      href: sqlToolItemHref(key, tool.href, row.clientId),
     }))
     .filter((item) => !q || item.title.toLowerCase().includes(q));
   const window = q ? items.slice(offset, offset + limit + 1) : items;

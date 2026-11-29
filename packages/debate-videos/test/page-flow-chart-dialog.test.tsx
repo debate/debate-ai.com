@@ -86,6 +86,56 @@ describe("PageFlowChartDialog", () => {
     expect(document.body.textContent).toContain("The alt solves.")
     const chip = [...document.querySelectorAll("button")].find((b) => b.textContent === "§2")
     expect(chip?.getAttribute("title")).toContain("§2 The link")
-    expect(window.localStorage.getItem("debate-ai:page-flow-chart:/docs/cap")).toContain("Cap causes war")
+    expect(window.localStorage.getItem("debate-videos:page-flow-charts")).toContain("Cap causes war")
+    expect(window.localStorage.getItem("debate-ai:page-flow-chart:/docs/cap")).toBeNull()
+  })
+
+  it("reopens a chart saved under the old per-page key and moves it into the synced store", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({})))
+    window.localStorage.setItem(
+      "debate-ai:page-flow-chart:/docs/cap",
+      JSON.stringify({ chart: REPLY, sections: [{ label: "§2", heading: "The link" }] }),
+    )
+    renderDialog()
+    await flush()
+
+    expect(document.body.textContent).toContain("The alt solves.")
+    expect(document.body.textContent).toContain("Generate again")
+    expect(window.localStorage.getItem("debate-ai:page-flow-chart:/docs/cap")).toBeNull()
+    expect(window.localStorage.getItem("debate-videos:page-flow-charts")).toContain("Cap causes war")
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it("shows a chart that arrives from the account merge while the modal is open", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({})))
+    renderDialog()
+    await flush()
+    expect(document.body.textContent).not.toContain("The alt solves.")
+
+    const value = JSON.stringify([
+      { pageKey: "/docs/other", chart: JSON.stringify({ ...REPLY, summary: "Other page." }), sections: [], savedAt: 2 },
+      { pageKey: "/docs/cap", chart: JSON.stringify(REPLY), sections: [{ label: "§2", heading: "The link" }], savedAt: 1 },
+    ])
+    window.localStorage.setItem("debate-videos:page-flow-charts", value)
+    await act(async () => {
+      window.dispatchEvent(new StorageEvent("storage", { key: "debate-videos:page-flow-charts", newValue: value }))
+    })
+    await flush()
+
+    expect(document.body.textContent).toContain("The alt solves.")
+    expect(document.body.textContent).not.toContain("Other page.")
+    const chip = [...document.querySelectorAll("button")].find((b) => b.textContent === "§2")
+    expect(chip?.getAttribute("title")).toContain("§2 The link")
   })
 })
+
+function renderDialog() {
+  const container = document.createElement("div")
+  document.body.appendChild(container)
+  root = createRoot(container)
+  act(() =>
+    root!.render(
+      <PageFlowChartDialog open onOpenChange={() => {}} pageKey="/docs/cap" title="Cap K" markdownUrl="/docs/cap.mdx" />,
+    ),
+  )
+}
