@@ -7,10 +7,38 @@ import { MAX_SAVED_PRACTICE_DEBATE_BYTES } from "@debate-ai/practice-vs-ai/backe
 import { describe, expect, it } from "vitest";
 import * as schema from "../../database/schema";
 import { applySchema } from "../../database/__tests__/schema-sql";
-import { documents, practiceVsAiDebates, savedDrillSets, savedFlows, savedJudgeDecisions, savedRounds, savedSpeechSendLog, savedToolRecords, savedWordCountRounds, user } from "../../database/schema";
+import {
+  documents,
+  practiceVsAiDebates,
+  savedDrillSets,
+  savedFlows,
+  savedJudgeDecisions,
+  savedLearnCards,
+  savedLearnDecks,
+  savedQuickCards,
+  savedRoundPairings,
+  savedRounds,
+  savedStrategyRecommendations,
+  savedSpeechSendLog,
+  savedToolRecords,
+  savedWordCountRounds,
+  user,
+} from "../../database/schema";
+import { MAX_SAVED_QUICK_CARD_BYTES } from "@debate-ai/editor/engine";
+import { MAX_SAVED_ROUND_PAIRING_BYTES } from "@debate-ai/round";
 import { MAX_TOOL_RECORD_BYTES } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
-import { exportAllOwnSavedData, exportOwnSavedItem, listOwnSavedItems, wordCountRoundTitle } from "../saved-data-items";
-import { MAX_RESTORE_ITEMS, MAX_RESTORE_TOOL_RECORDS, parseRestoreFile, restoreOwnSavedData, restoreOwnToolRecords } from "../saved-data-restore";
+import { exportAllOwnSavedData, exportOwnSavedItem, exportOwnSqlTool, listOwnSavedItems, wordCountRoundTitle } from "../saved-data-items";
+import { SAVED_SQL_TOOLS } from "../saved-data";
+import {
+  MAX_RESTORE_ITEMS,
+  MAX_RESTORE_SQL_TOOL_ROWS,
+  MAX_RESTORE_TOOL_RECORDS,
+  parseRestoreFile,
+  RESTORABLE_SQL_TOOLS,
+  restoreOwnSavedData,
+  restoreOwnSqlTools,
+  restoreOwnToolRecords,
+} from "../saved-data-restore";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -111,7 +139,7 @@ describe("restoreOwnSavedData", () => {
       ],
       { now: NOW },
     );
-    expect(report).toEqual({ restored: { docs: 0, flows: 1, rounds: 1, practiceRounds: 0, wordCountRounds: 0, drills: 0, judgeDecisions: 0, speeches: 0 }, restoredToolRecords: 0, skipped: [] });
+    expect(report).toEqual({ restored: { docs: 0, flows: 1, rounds: 1, practiceRounds: 0, wordCountRounds: 0, drills: 0, judgeDecisions: 0, speeches: 0 }, restoredToolRecords: 0, restoredMoreSavedWork: {}, skipped: [] });
     const [savedFlow] = await db.select().from(savedFlows);
     expect(savedFlow).toMatchObject({ userId: "a", clientId: 7, label: "Tariffs 1AC", createdAt: new Date("2025-01-02T00:00:00Z"), updatedAt: NOW });
     expect(JSON.parse(savedFlow.data)).toEqual(flow(7, "Tariffs 1AC"));
@@ -167,7 +195,7 @@ describe("restoreOwnSavedData", () => {
       ],
       { now: NOW, email: "a@example.com" },
     );
-    expect(report).toEqual({ restored: { docs: 0, flows: 0, rounds: 0, practiceRounds: 2, wordCountRounds: 0, drills: 0, judgeDecisions: 0, speeches: 0 }, restoredToolRecords: 0, skipped: [] });
+    expect(report).toEqual({ restored: { docs: 0, flows: 0, rounds: 0, practiceRounds: 2, wordCountRounds: 0, drills: 0, judgeDecisions: 0, speeches: 0 }, restoredToolRecords: 0, restoredMoreSavedWork: {}, skipped: [] });
     const rows = await db.select().from(practiceVsAiDebates);
     const conceded = rows.find((r) => r.topic === "Tariffs do more harm than good")!;
     expect(conceded).toMatchObject({ userId: "a", email: "a@example.com", botName: "Rookie Rick", outcome: "User conceded", result: "loss" });
@@ -282,7 +310,7 @@ describe("restoreOwnSavedData", () => {
     });
     if (!parsed.ok) throw new Error(parsed.error);
     const report = await restoreOwnSavedData(db, "a", parsed.entries, { now: NOW });
-    expect(report).toEqual({ restored: { docs: 0, flows: 0, rounds: 0, practiceRounds: 0, wordCountRounds: 1, drills: 1, judgeDecisions: 0, speeches: 0 }, restoredToolRecords: 0, skipped: [] });
+    expect(report).toEqual({ restored: { docs: 0, flows: 0, rounds: 0, practiceRounds: 0, wordCountRounds: 1, drills: 1, judgeDecisions: 0, speeches: 0 }, restoredToolRecords: 0, restoredMoreSavedWork: {}, skipped: [] });
     const [wc] = await db.select().from(savedWordCountRounds);
     expect(wc).toMatchObject({ userId: "a", clientId: "round-1", createdAt: new Date("2025-03-04T00:00:00Z"), updatedAt: NOW });
     expect(JSON.parse(wc.data)).toEqual(wordCountRound("round-1"));
@@ -466,7 +494,7 @@ describe("restoreOwnSavedData", () => {
     const parsed = parseRestoreFile(JSON.parse(archive.body));
     if (!parsed.ok) throw new Error(parsed.error);
     const report = await restoreOwnSavedData(db, "a", parsed.entries, { now: NOW });
-    expect(report).toEqual({ restored: { docs: 1, flows: 1, rounds: 1, practiceRounds: 1, wordCountRounds: 1, drills: 1, judgeDecisions: 1, speeches: 1 }, restoredToolRecords: 0, skipped: [] });
+    expect(report).toEqual({ restored: { docs: 1, flows: 1, rounds: 1, practiceRounds: 1, wordCountRounds: 1, drills: 1, judgeDecisions: 1, speeches: 1 }, restoredToolRecords: 0, restoredMoreSavedWork: {}, skipped: [] });
     expect((await listOwnSavedItems(db, "a", "docs")).map((d) => d.title)).toEqual(["Blocks"]);
     expect((await listOwnSavedItems(db, "a", "practiceRounds")).map((d) => d.title)).toEqual(["Tariffs do more harm than good"]);
     expect((await listOwnSavedItems(db, "a", "wordCountRounds")).map((d) => d.title)).toEqual([wordCountRoundTitle(JSON.stringify(wordCountRound("round-1")))]);
@@ -486,7 +514,7 @@ describe("tool data in an export file", () => {
 
   it("reads the archive's toolRecords per collection, and a file holding only tool data", () => {
     const parsed = parseRestoreFile({ exportedAt: "x", flows: [], toolRecords: { pinnedDebates: [pin("r1"), pin("r2")], flowKeymap: [] } });
-    expect(parsed).toEqual({ ok: true, entries: [], toolRecords: [{ collection: "pinnedDebates", records: [pin("r1"), pin("r2")] }] });
+    expect(parsed).toEqual({ ok: true, entries: [], toolRecords: [{ collection: "pinnedDebates", records: [pin("r1"), pin("r2")] }], moreSavedWork: [] });
     expect(parseRestoreFile({ kind: "flows", id: 3, data: flow(3) })).toMatchObject({ ok: true, toolRecords: [] });
   });
 
@@ -571,5 +599,201 @@ describe("tool data in an export file", () => {
     const again = await restoreOwnSavedData(db, "a", parsed.entries, { now: NOW, toolRecords: parsed.toolRecords });
     expect(again.restoredToolRecords).toBe(0);
     expect(again.skipped.map((s) => s.title).sort()).toEqual(["Flow Editor Shortcuts · 1 record", "Pinned Debates · 1 record"]);
+  });
+});
+
+describe("More saved work in an export file", () => {
+  const quickCard = (id: string, over: Record<string, unknown> = {}) => ({
+    id,
+    name: `Card ${id}`,
+    tags: ["econ"],
+    nameLower: `card ${id}`,
+    tagsLower: ["econ"],
+    textLower: "tariffs raise prices",
+    sourceName: "Smith 24",
+    createdAt: 1,
+    updatedAt: 2,
+    ...over,
+  });
+  const deck = (deckId: string) => ({ deckId, name: "Econ", cardIds: ["c1"], createdAt: "2026-01-01T00:00:00.000Z" });
+  const learnCard = (id: string) => ({ id, type: "qa", front: "Q?", back: "A." });
+  const pairing = (roundId: string, over: Record<string, unknown> = {}) => ({
+    roundId,
+    tournamentName: "Glenbrooks",
+    division: "Varsity PF",
+    roundLabel: "Round 3",
+    side: "aff",
+    opponentLabel: "Lex AB",
+    updatedAt: 5,
+    ...over,
+  });
+  const exported = (data: unknown, createdAt = "2025-03-04T05:06:07.000Z") => ({ id: 1, clientId: "ignored", data, createdAt, updatedAt: createdAt });
+
+  it("restores exactly the tables Settings marks restorable", () => {
+    // Settings' Export tooltip reads `restorable`, so the two lists must agree.
+    expect(Object.keys(RESTORABLE_SQL_TOOLS).sort()).toEqual(SAVED_SQL_TOOLS.filter((tool) => tool.restorable).map((tool) => tool.key).sort());
+  });
+
+  it("reads moreSavedWork per table, alone or beside other kinds, dropping empty tables", () => {
+    const parsed = parseRestoreFile({ exportedAt: "x", moreSavedWork: { quickCards: [exported(quickCard("q1"))], roundPairings: [] } });
+    expect(parsed).toEqual({ ok: true, entries: [], toolRecords: [], moreSavedWork: [{ key: "quickCards", rows: [exported(quickCard("q1"))] }] });
+    expect(parseRestoreFile({ kind: "flows", id: 3, data: flow(3) })).toMatchObject({ ok: true, moreSavedWork: [] });
+  });
+
+  it("rejects malformed, empty or oversized moreSavedWork", () => {
+    expect(parseRestoreFile({ exportedAt: "x", moreSavedWork: [] })).toMatchObject({ ok: false, error: expect.stringContaining("moreSavedWork") });
+    expect(parseRestoreFile({ exportedAt: "x", moreSavedWork: { quickCards: "nope" } })).toMatchObject({ ok: false, error: expect.stringContaining("moreSavedWork.quickCards") });
+    expect(parseRestoreFile({ exportedAt: "x", moreSavedWork: { quickCards: [] } })).toMatchObject({ ok: false, error: expect.stringContaining("nothing") });
+    const many = Array.from({ length: MAX_RESTORE_SQL_TOOL_ROWS + 1 }, () => ({}));
+    expect(parseRestoreFile({ exportedAt: "x", moreSavedWork: { quickCards: many } })).toMatchObject({ ok: false, error: expect.stringContaining("smaller") });
+  });
+
+  it("brings back quick cards, flashcard decks and flashcards under their own ids, for the caller only", async () => {
+    const db = await freshDb();
+    const report = await restoreOwnSavedData(db, "a", [], {
+      now: NOW,
+      moreSavedWork: [
+        { key: "quickCards", rows: [exported(quickCard("q1"))] },
+        { key: "learnDecks", rows: [exported(deck("d1")), exported(deck("d2"))] },
+        { key: "learnCards", rows: [exported(learnCard("c1"))] },
+      ],
+    });
+    expect(report.restoredMoreSavedWork).toEqual({ quickCards: 1, learnDecks: 2, learnCards: 1 });
+    expect(report.skipped).toEqual([]);
+    const [card] = await db.select().from(savedQuickCards);
+    expect([card.userId, card.clientId]).toEqual(["a", "q1"]);
+    expect(JSON.parse(card.data)).toEqual(quickCard("q1"));
+    // The export's createdAt is kept; updatedAt is the restore.
+    expect(card.createdAt).toEqual(new Date("2025-03-04T05:06:07.000Z"));
+    expect(card.updatedAt).toEqual(NOW);
+    expect((await db.select().from(savedLearnDecks)).map((r) => [r.userId, r.clientId])).toEqual([
+      ["a", "d1"],
+      ["a", "d2"],
+    ]);
+    expect((await db.select().from(savedLearnCards)).map((r) => [r.userId, r.clientId])).toEqual([["a", "c1"]]);
+  });
+
+  it("never overwrites a row still in the account, and sums skips into one line per table and reason", async () => {
+    const db = await freshDb();
+    await db.insert(savedQuickCards).values({ userId: "a", clientId: "q1", data: JSON.stringify(quickCard("q1", { name: "Kept" })) });
+    // Another user's card with the same id isn't the caller's.
+    await db.insert(savedQuickCards).values({ userId: "b", clientId: "q2", data: "{}" });
+    const huge = quickCard("big", { textLower: "x".repeat(MAX_SAVED_QUICK_CARD_BYTES) });
+    const { restored, skipped } = await restoreOwnSqlTools(
+      db,
+      "a",
+      [
+        { key: "quickCards", rows: [exported(quickCard("q1")), exported(quickCard("q2")), exported(quickCard("q2")), exported({ id: "q3" }), "junk", exported(quickCard("")), exported(huge)] },
+        { key: "strategyRecommendations", rows: [exported({ id: "s1" })] },
+        { key: "retiredTable", rows: [{}, {}] },
+      ],
+      NOW,
+    );
+    expect(restored).toEqual({ quickCards: 1 });
+    expect(skipped).toEqual([
+      { kind: "moreSavedWork", title: "Quick cards · 2 rows", reason: "Already in your account." },
+      { kind: "moreSavedWork", title: "Quick cards · 3 rows", reason: "Not valid quick cards." },
+      { kind: "moreSavedWork", title: "Quick cards · 1 row", reason: "Too large to save to your account." },
+      { kind: "moreSavedWork", title: "Strategies · 1 row", reason: "Restore doesn't bring these back yet; they stay in the file." },
+      { kind: "moreSavedWork", title: "retiredTable · 2 rows", reason: "This kind of saved work isn't in your account anymore." },
+    ]);
+    const mine = await db.select().from(savedQuickCards).where(eq(savedQuickCards.userId, "a"));
+    expect(mine.map((r) => r.clientId).sort()).toEqual(["q1", "q2"]);
+    expect(JSON.parse(mine.find((r) => r.clientId === "q1")!.data).name).toBe("Kept");
+    expect(await db.select().from(savedStrategyRecommendations)).toEqual([]);
+  });
+
+  it("brings back briefings under their roundId, never overwriting one still in the account", async () => {
+    const db = await freshDb();
+    await db.insert(savedRoundPairings).values({ userId: "a", clientId: "r1", data: JSON.stringify(pairing("r1", { room: "Kept" })) });
+    // Another user's pairing with the same id isn't the caller's.
+    await db.insert(savedRoundPairings).values({ userId: "b", clientId: "r2", data: "{}" });
+    const huge = pairing("big", { room: "x".repeat(MAX_SAVED_ROUND_PAIRING_BYTES) });
+    const { restored, skipped } = await restoreOwnSqlTools(
+      db,
+      "a",
+      [
+        {
+          key: "roundPairings",
+          rows: [
+            exported(pairing("r1")),
+            exported(pairing("r2")),
+            exported(pairing("r3", { side: "both" })),
+            exported({ roundId: "r4" }),
+            exported(pairing(" ")),
+            exported(huge),
+          ],
+        },
+      ],
+      NOW,
+    );
+    expect(restored).toEqual({ roundPairings: 1 });
+    expect(skipped).toEqual([
+      { kind: "moreSavedWork", title: "Briefings · 1 row", reason: "Already in your account." },
+      { kind: "moreSavedWork", title: "Briefings · 3 rows", reason: "Not valid briefings." },
+      { kind: "moreSavedWork", title: "Briefings · 1 row", reason: "Too large to save to your account." },
+    ]);
+    const mine = await db.select().from(savedRoundPairings).where(eq(savedRoundPairings.userId, "a"));
+    expect(mine.map((r) => r.clientId).sort()).toEqual(["r1", "r2"]);
+    expect(JSON.parse(mine.find((r) => r.clientId === "r1")!.data).room).toBe("Kept");
+    const back = mine.find((r) => r.clientId === "r2")!;
+    expect(JSON.parse(back.data)).toEqual(pairing("r2"));
+    expect(back.createdAt).toEqual(new Date("2025-03-04T05:06:07.000Z"));
+    expect(back.updatedAt).toEqual(NOW);
+  });
+
+  it("round-trips a briefing through the table's own Export", async () => {
+    const db = await freshDb();
+    await db.insert(savedRoundPairings).values({ userId: "a", clientId: "r1", data: JSON.stringify(pairing("r1")) });
+    const file = parseRestoreFile(JSON.parse((await exportOwnSqlTool(db, "a", "roundPairings", NOW))!.body));
+    if (!file.ok) throw new Error(file.error);
+    await db.delete(savedRoundPairings);
+    const first = await restoreOwnSavedData(db, "a", file.entries, { now: NOW, moreSavedWork: file.moreSavedWork });
+    expect(first.restoredMoreSavedWork).toEqual({ roundPairings: 1 });
+    expect(JSON.parse((await db.select().from(savedRoundPairings))[0].data)).toEqual(pairing("r1"));
+    const again = await restoreOwnSavedData(db, "a", file.entries, { now: NOW, moreSavedWork: file.moreSavedWork });
+    expect(again.restoredMoreSavedWork).toEqual({});
+    expect(again.skipped).toEqual([{ kind: "moreSavedWork", title: "Briefings · 1 row", reason: "Already in your account." }]);
+  });
+
+  it("doesn't treat an inherited key such as toString as a restorable table", async () => {
+    const db = await freshDb();
+    const { restored, skipped } = await restoreOwnSqlTools(db, "a", [{ key: "toString", rows: [{}] }], NOW);
+    expect(restored).toEqual({});
+    expect(skipped).toEqual([{ kind: "moreSavedWork", title: "toString · 1 row", reason: "This kind of saved work isn't in your account anymore." }]);
+  });
+
+  it("writes hundreds of rows in batches", async () => {
+    const db = await freshDb();
+    const rows = Array.from({ length: 250 }, (_, i) => exported(learnCard(`c${i}`)));
+    const { restored } = await restoreOwnSqlTools(db, "a", [{ key: "learnCards", rows }], NOW);
+    expect(restored).toEqual({ learnCards: 250 });
+    expect(await db.select().from(savedLearnCards)).toHaveLength(250);
+  });
+
+  it("round-trips Export all and one row's Export: deleted cards come back, and a second restore adds nothing", async () => {
+    const db = await freshDb();
+    await db.insert(savedQuickCards).values({ userId: "a", clientId: "q1", data: JSON.stringify(quickCard("q1")) });
+    await db.insert(savedLearnCards).values({ userId: "a", clientId: "c1", data: JSON.stringify(learnCard("c1")) });
+    const archive = JSON.parse((await exportAllOwnSavedData(db, "a")).body);
+    const single = JSON.parse((await exportOwnSqlTool(db, "a", "learnCards", NOW))!.body);
+    await db.delete(savedQuickCards);
+    await db.delete(savedLearnCards);
+
+    const parsed = parseRestoreFile(archive);
+    if (!parsed.ok) throw new Error(parsed.error);
+    const first = await restoreOwnSavedData(db, "a", parsed.entries, { now: NOW, toolRecords: parsed.toolRecords, moreSavedWork: parsed.moreSavedWork });
+    expect(first.restoredMoreSavedWork).toEqual({ quickCards: 1, learnCards: 1 });
+    expect(JSON.parse((await db.select().from(savedQuickCards))[0].data)).toEqual(quickCard("q1"));
+
+    const again = await restoreOwnSavedData(db, "a", parsed.entries, { now: NOW, toolRecords: parsed.toolRecords, moreSavedWork: parsed.moreSavedWork });
+    expect(again.restoredMoreSavedWork).toEqual({});
+    expect(again.skipped.map((s) => s.title).sort()).toEqual(["Flashcards · 1 row", "Quick cards · 1 row"]);
+
+    await db.delete(savedLearnCards);
+    const one = parseRestoreFile(single);
+    if (!one.ok) throw new Error(one.error);
+    const report = await restoreOwnSavedData(db, "a", one.entries, { now: NOW, moreSavedWork: one.moreSavedWork });
+    expect(report.restoredMoreSavedWork).toEqual({ learnCards: 1 });
   });
 });

@@ -36,8 +36,13 @@ Locally the same schema runs on SQLite through libSQL.
   tables past the per-kind ceiling named in `moreSavedWorkTruncated`). Each "More
   saved work" row's **Export** link downloads one table in the same shape
   (`GET /api/settings/saved-data?export=sql&key=<key>`, `exportOwnSqlTool`; 400 for
-  a key not in `SAVED_SQL_TOOLS`). They are not yet in **Manage**, and **Restore
-  from export…** doesn't read them back.
+  a key not in `SAVED_SQL_TOOLS`). They are not yet in **Manage**. **Restore from
+  export…** reads back the tables marked `restorable` (`RESTORABLE_SQL_TOOLS` in
+  `lib/saved-data/saved-data-restore.ts`: briefings, quick cards, flashcard decks,
+  flashcards), insert-only under each record's own id (a briefing's `roundId`) after
+  that table's `PUT` validator and byte cap. Known gap: the other six tables are
+  reported as skipped, one line per table, since each has extra columns or conflict
+  rules (matchup, round, `shared`, versions, topic, day) that need their own restore.
 
 See [Database setup](../setup/database.md) for how these tables
 get created.
