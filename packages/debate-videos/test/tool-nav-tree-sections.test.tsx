@@ -50,7 +50,7 @@ describe("ToolNavTree sectionIds", () => {
     const html = render({ sectionIds: [RESEARCH_SECTION_ID] });
 
     expect(html).toContain("Research");
-    expect(html).not.toContain("Practice debates");
+    expect(html).not.toContain("Practice versus AI");
     expect(html).not.toContain("Inference");
     expect(html).not.toMatch(/<h1[^>]*>Practice<\/h1>/);
   });
@@ -107,7 +107,7 @@ describe("ToolNavTree sectionIds", () => {
   it("still renders every section when no sections are named", () => {
     const html = render({});
 
-    expect(html).toContain("Practice debates");
+    expect(html).toContain("Practice versus AI");
     expect(html).toContain("Research");
     expect(html).not.toContain("Inference");
   });
@@ -128,7 +128,7 @@ describe("ToolNavTree sectionIds", () => {
     const html = render({ sectionIds: [RESEARCH_SECTION_ID, "no-such-section"] });
 
     expect(html).toContain("Research");
-    expect(html).not.toContain("Practice debates");
+    expect(html).not.toContain("Practice versus AI");
   });
 });
 
@@ -211,7 +211,7 @@ describe("the Research section", () => {
 });
 
 describe("the Debates section", () => {
-  it("is the renamed Coaching section (titled Debates), with the merged Practice debates row after Tournaments", async () => {
+  it("is the renamed Coaching section (titled Debates), with the merged Practice versus AI row after Tournaments", async () => {
     const { SIDEBAR_TOOL_SECTIONS, PRACTICE_DEBATES_SECTION_ID } = await import(
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );
@@ -220,7 +220,7 @@ describe("the Debates section", () => {
     expect(section?.tools[0]?.href).toBe("/tournament");
     expect(section?.tools[1]).toMatchObject({
       href: "/practice/debates",
-      title: "Practice debates",
+      title: "Practice versus AI",
       aliases: ["/practice/challenges", "/practice/drills", "/practice/partners", "/practice/versus-ai"],
     });
     // The tools no longer have rows of their own anywhere.

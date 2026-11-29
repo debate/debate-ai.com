@@ -111,13 +111,9 @@ const FOOTER_LEARNING_LINKS: FooterSectionLink[] = LEARNING_LINKS.filter(
   icon: link.icon,
 }));
 
-/**
- * Terms of Service and Privacy Policy are one combined document at
- * `/legal/privacy` (see `routes/legal/privacy/legal-document.tsx`), so both
- * rows point at it.
- */
+/** Terms of Service and Privacy Policy are separate pages. */
 const LEGAL_LINKS: FooterSectionLink[] = [
-  { href: "/legal/privacy", label: "Terms" },
+  { href: "/legal/terms", label: "Terms" },
   { href: "/legal/privacy", label: "Privacy" },
 ];
 

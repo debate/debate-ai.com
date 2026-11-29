@@ -339,10 +339,10 @@ describe("a round's short /<topic code>/… address", () => {
 describe("Debates section", () => {
   const debates = SIDEBAR_TOOL_SECTIONS.find((section) => section.id === "coaching");
 
-  it("has one Practice debates row, with Practice vs AI folded into it", () => {
+  it("has one Practice versus AI row, with Practice vs AI folded into it", () => {
     const hrefs = SIDEBAR_TOOL_SECTIONS.flatMap((section) => section.tools.map((tool) => tool.href));
     const row = debates?.tools.find((tool) => tool.href === "/practice/debates");
-    expect(row?.title).toBe("Practice debates");
+    expect(row?.title).toBe("Practice versus AI");
     expect(row?.aliases).toContain("/practice/versus-ai");
     expect(hrefs).not.toContain("/practice/versus-ai");
     expect(matchesToolSidebarHref("/practice/versus-ai")).toBe(true);
