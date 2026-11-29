@@ -98,9 +98,8 @@ list, and `describeSavedRoundRemoval(label, outcome, choice)` (choice
 `"none"` / `"kept"` / `"removed"`) fills a `role="status"` line under the
 Rounds heading, cleared when the dialog reopens.
 
-Known gaps: the reads and deletes are separate statements, not one
-transaction, so a round saved from another tab mid-delete may lose a flow it
-just started using.
+Known gaps: a flow that another tab removes between the read and the batch
+is reported as kept rather than removed.
 
 ### Removing a single saved flow
 
