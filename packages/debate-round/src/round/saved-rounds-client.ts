@@ -46,6 +46,32 @@ export async function listSavedRounds(endpoint = "/api/rounds"): Promise<SavedRo
   return (await res.json()) as SavedRoundSummary[];
 }
 
+/**
+ * Lists the current user's saved rounds whose `flowIds` include `flowId`
+ * (`GET /api/rounds?usingFlow=`), newest first, so removing that saved flow
+ * can say which saved rounds would lose it. Resolves to `null` when signed
+ * out (a `401`); throws on any other failure.
+ */
+export async function listSavedRoundsUsingFlow(
+  flowId: number,
+  endpoint = "/api/rounds",
+): Promise<SavedRoundSummary[] | null> {
+  const res = await fetch(`${endpoint}?usingFlow=${encodeURIComponent(String(flowId))}`);
+  if (res.status === 401) return null;
+  if (!res.ok) {
+    throw new Error(await readErrorMessage(res, "Failed to check which saved rounds use this flow."));
+  }
+  const payload: unknown = await res.json();
+  if (!Array.isArray(payload)) return [];
+  return payload.filter(
+    (item): item is SavedRoundSummary =>
+      typeof item === "object" &&
+      item !== null &&
+      Number.isInteger((item as SavedRoundSummary).clientId) &&
+      typeof (item as SavedRoundSummary).label === "string",
+  );
+}
+
 /** Fetches the full saved `Round` for a given `clientId`. Returns `null` when signed out or not found. */
 export async function fetchSavedRound(clientId: number, endpoint = "/api/rounds"): Promise<Round | null> {
   const res = await fetch(`${endpoint}/${clientId}`);
