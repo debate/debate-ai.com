@@ -7,14 +7,22 @@
  * helpers turn one `DebateVsBotRecord` into a readable Markdown document
  * (topic, sides, result, judge's scores and reasons, Coach debrief, the
  * arguments chosen and the full transcript) for the **Download** button on
- * an expanded round. Nothing is fetched or stored.
+ * an expanded round, and the rounds the list shows into one file for
+ * **Download N rounds** above the list. Nothing is fetched or stored.
  *
  * @module ui/history-export
  */
 
 import { DEFAULT_COACH_PERSONA_ID, resolveCoachPersona } from "@debate-ai/speech-writer"
 import { parseJudgment, type DebateVsBotRecord, type JudgmentData, type RoundArgument } from "../backend"
-import { debateHistoryResult, type DebateHistoryResult } from "./history-filter"
+import {
+  DEBATE_HISTORY_RESULT_OPTIONS,
+  debateHistoryRecordLabel,
+  debateHistoryResult,
+  tallyDebateHistory,
+  type DebateHistoryFilter,
+  type DebateHistoryResult,
+} from "./history-filter"
 
 /** The result as the exported file states it. */
 const RESULT_LABELS: Record<DebateHistoryResult, string> = {
@@ -194,4 +202,82 @@ export function debateHistoryFilename(debate: Pick<DebateVsBotRecord, "id" | "to
     : null
   const idPart = String(debate.id ?? "").replace(/[^a-zA-Z0-9-]+/g, "").slice(0, 24) || "round"
   return ["practice-round", date, slug || idPart].filter(Boolean).join("-") + ".md"
+}
+
+/**
+ * Pushes every heading of a round's document one level down (`#` → `##`), so
+ * the rounds nest under the collection's title. Only real headings move:
+ * `inline` and `block` escape a leading `#` in anything the user or the model
+ * wrote, so a line that starts with `#` here was put there by
+ * `debateHistoryMarkdown`.
+ */
+function demoteHeadings(markdown: string): string {
+  return markdown.replace(/^(#{1,5}) /gm, "#$1 ")
+}
+
+/** "Search: “tariffs” · Result: Won" for a filtered download; null with no filter on. */
+function filterLine({ query = "", result = "all" }: DebateHistoryFilter): string | null {
+  const parts: string[] = []
+  const words = query.replace(/\s+/g, " ").trim()
+  if (words) parts.push(`Search: “${inline(words)}”`)
+  if (result !== "all") {
+    const label = DEBATE_HISTORY_RESULT_OPTIONS.find((option) => option.value === result)?.label ?? result
+    parts.push(`Result: ${inline(label)}`)
+  }
+  return parts.length > 0 ? parts.join(" · ") : null
+}
+
+export interface DebateHistoryCollectionOptions {
+  /** The search and result filter the list was narrowed by, stated at the top of the file. */
+  filter?: DebateHistoryFilter
+  /** How many rounds the account holds, for the "3 of 12 rounds" line. Defaults to `debates.length`. */
+  total?: number
+  /** When the file was made, in ms (tests pin it). Defaults to now. */
+  now?: number
+}
+
+/**
+ * Several saved rounds as one Markdown document: a title, how many rounds
+ * (and of how many, when filtered), the record over them, the filter used and
+ * when it was made, then a contents list and each round as
+ * `debateHistoryMarkdown` writes it, one heading level down and separated by
+ * rules. Rounds keep the order given (the list's newest first).
+ */
+export function debateHistoryCollectionMarkdown(
+  debates: readonly DebateVsBotRecord[],
+  { filter = {}, total = debates.length, now = Date.now() }: DebateHistoryCollectionOptions = {},
+): string {
+  const count = debates.length
+  const noun = (n: number) => (n === 1 ? "round" : "rounds")
+  const countLine = count === total ? `${count} ${noun(count)}` : `${count} of ${Math.max(total, count)} ${noun(total)}`
+  const lines: string[] = ["# Practice vs AI rounds", ""]
+  lines.push(`- **Rounds:** ${countLine}`)
+  const record = debateHistoryRecordLabel(tallyDebateHistory(debates))
+  if (record) lines.push(`- **${record.replace(/^Record: /, "Record:** ")}`)
+  const filtered = filterLine(filter)
+  if (filtered) lines.push(`- **Filtered by:** ${filtered}`)
+  lines.push(`- **Downloaded:** ${formatSavedAt(Math.floor(now / 1000))}`, "")
+
+  if (count === 0) {
+    lines.push("No rounds to download.", "")
+    return `${lines.join("\n").trimEnd()}\n`
+  }
+
+  lines.push("## Contents", "")
+  debates.forEach((debate, index) => {
+    const result = RESULT_LABELS[debateHistoryResult(debate.outcome)]
+    lines.push(`${index + 1}. ${inline(debate.topic) || "Untitled round"} — vs ${inline(debate.botName) || "Opponent"} · ${result}`)
+  })
+  lines.push("")
+
+  for (const debate of debates) {
+    lines.push("---", "", demoteHeadings(debateHistoryMarkdown(debate)).trimEnd(), "")
+  }
+  return `${lines.join("\n").trimEnd()}\n`
+}
+
+/** The collection's file name: `practice-rounds-<date>.md`, dated when it was made (UTC). */
+export function debateHistoryCollectionFilename(now: number = Date.now()): string {
+  const date = Number.isFinite(now) && now > 0 ? new Date(now).toISOString().slice(0, 10) : null
+  return ["practice-rounds", date].filter(Boolean).join("-") + ".md"
 }
