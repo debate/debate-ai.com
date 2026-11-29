@@ -236,8 +236,8 @@ export function outlineFileMeta(file: LatestOutlineFile, now: number = Date.now(
  */
 export function LatestOutlinesStrip({ files, now }: { files: readonly LatestOutlineFile[]; now?: number }) {
   return (
-    <section className="mb-10 w-full" aria-label="Latest outline files" data-testid="latest-outlines">
-      <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+    <section className="mb-6 w-full" aria-label="Latest outline files" data-testid="latest-outlines">
+      <h2 className="sr-only">
         Latest outline files
       </h2>
       <Marquee durationSeconds={48}>
@@ -355,7 +355,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
         <div className="mx-auto max-w-4xl text-center">
           <Reveal>
             <section className="mb-6 w-full" aria-label="Latest videos">
-              <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <h2 className="sr-only">
                 Latest videos
               </h2>
               <Marquee durationSeconds={44}>
@@ -391,6 +391,12 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
               </Marquee>
             </section>
           </Reveal>
+
+          {latestOutlines.length > 0 ? (
+            <Reveal>
+              <LatestOutlinesStrip files={latestOutlines} />
+            </Reveal>
+          ) : null}
 
           <Reveal>
             {/* The README's banner, which doubles as the tour video's poster. */}
@@ -512,12 +518,6 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
               ))}
             </div>
           </Reveal>
-
-          {latestOutlines.length > 0 ? (
-            <Reveal delay={420}>
-              <LatestOutlinesStrip files={latestOutlines} />
-            </Reveal>
-          ) : null}
 
         </div>
       </section>

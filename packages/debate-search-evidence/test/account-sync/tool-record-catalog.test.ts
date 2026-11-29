@@ -112,6 +112,7 @@ const EXPECTED_ID_FIELDS: Record<string, string> = {
   debateVideoReports: "id",
   debateVideoWatchHistory: "videoId",
   speechOutcomeRuns: "id",
+  videoFlowCharts: "videoId",
   videoWatchPreferences: "id",
 };
 
@@ -393,6 +394,18 @@ describe("the synced collection catalog", () => {
       storageKey: "debate-videos:speech-outcomes",
       idField: "id",
       href: "/videos",
+    });
+  });
+
+  it("syncs the watch page's flow charts, one record per video", () => {
+    // `@debate-ai/videos/src/state/flowChartStore.ts` moved each chart out of
+    // its own `debate-ai:flow-chart:<videoId>` key into one array, so a chart
+    // made with edited instructions follows the user to another device.
+    expect(findToolRecordCollection("videoFlowCharts")).toMatchObject({
+      storageKey: "debate-videos:flow-charts",
+      idField: "videoId",
+      href: "/videos",
+      section: "Videos",
     });
   });
 

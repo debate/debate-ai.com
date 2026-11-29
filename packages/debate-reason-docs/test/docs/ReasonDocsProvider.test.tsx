@@ -335,6 +335,36 @@ describe("ReasonDocsProvider", () => {
     expect(ctx.saveRefusal).toBeNull();
   });
 
+  it("takes a file deleted elsewhere out of the tree and its tabs when its save answers 404", async () => {
+    const { calls } = await mountLoaded([
+      { method: "PUT", match: "/api/doc/documents/2", status: 404, respond: { error: "Document not found" } },
+    ]);
+    act(() => ctx.openDocument(3));
+    act(() => ctx.openDocument(1));
+    act(() => ctx.openDocument(2));
+    act(() => ctx.updateTitle(2, "Renamed folder"));
+    act(() => ctx.updateTitle(3, "Renamed child"));
+
+    pagehide();
+    await flush();
+    // The folder and everything filed under it leave the tree; the rest stays.
+    expect(ctx.documents.map((d) => d.id).sort()).toEqual([1, 5]);
+    expect(ctx.openTabs).toEqual([1]);
+    expect(ctx.activeId).toBeNull();
+    expect(ctx.saveRefusal).toBe(
+      "\u201cRenamed folder\u201d was deleted elsewhere, so it was removed from your files. Its last change wasn't saved.",
+    );
+    expect(ctx.unsaved).toBe(false);
+    expect(ctx.saveFailed).toBe(false);
+    // Not retried, and nothing is sent for the gone files afterwards.
+    expect(calls.filter((c) => c.method === "PUT" && c.url === "/api/doc/documents/2")).toHaveLength(1);
+    expect(calls.some((c) => c.method === "DELETE")).toBe(false);
+    const before = calls.length;
+    pagehide();
+    await flush();
+    expect(calls.slice(before).filter((c) => c.method === "PUT")).toEqual([]);
+  });
+
   it("puts a refused second move back to the folder the first one saved", async () => {
     let n = 0;
     await mountLoaded([

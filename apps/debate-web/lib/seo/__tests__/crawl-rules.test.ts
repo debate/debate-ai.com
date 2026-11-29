@@ -55,6 +55,7 @@ describe("DISALLOWED_PATHS", () => {
       "/videos",
       "/lectures",
       "/docs",
+      "/legal/terms",
       "/legal/privacy",
     ]) {
       expect(isDisallowed(path), `expected ${path} to stay crawlable`).toBe(false);
