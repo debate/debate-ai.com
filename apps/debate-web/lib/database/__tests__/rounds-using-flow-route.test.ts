@@ -1,7 +1,8 @@
 /**
  * @fileoverview `GET /api/rounds?usingFlow=<id>` against a real in-memory
  * SQLite database: only the caller's saved rounds whose `flowIds` include
- * the flow, newest first, skipping rows whose `data` can't be parsed. The
+ * the flow, newest first, skipping rows whose `data` can't be parsed and
+ * matching only integer ids, all in SQL (the route never selects `data`). The
  * plain list is unchanged.
  */
 
@@ -70,6 +71,35 @@ describe("GET /api/rounds?usingFlow=", () => {
       { clientId: 11, label: "R11", updatedAt: "2026-01-01T00:02:00.000Z" },
     ]);
     expect(await (await get("?usingFlow=99")).json()).toEqual([]);
+  });
+
+  it("matches only integer ids in a flowIds array, as readSavedRoundFlowIds reads them", async () => {
+    await addRound("u1", 10, JSON.stringify({ id: 10, flowIds: ["7", 7.5, true, null] }), 1);
+    await addRound("u1", 11, JSON.stringify({ id: 11, flowIds: { a: 7 } }), 2);
+    await addRound("u1", 12, JSON.stringify({ id: 12 }), 3);
+    await addRound("u1", 13, JSON.stringify([7]), 4);
+    await addRound("u1", 14, JSON.stringify({ id: 14, flowIds: [7, 7, 8] }), 5);
+    await addRound("u1", 15, "", 6);
+    await addRound("u1", 16, JSON.stringify({ id: 16, flowIds: [-7, 70, 0] }), 7);
+    // A repeated id still lists the round once.
+    expect(((await (await get("?usingFlow=7")).json()) as { clientId: number }[]).map((r) => r.clientId)).toEqual([
+      14,
+    ]);
+    expect(((await (await get("?usingFlow=-7")).json()) as { clientId: number }[]).map((r) => r.clientId)).toEqual([
+      16,
+    ]);
+    expect(((await (await get("?usingFlow=0")).json()) as { clientId: number }[]).map((r) => r.clientId)).toEqual([
+      16,
+    ]);
+  });
+
+  it("matches in SQL without reading any round's data", async () => {
+    await addRound("u1", 10, [3], 1);
+    const select = vi.spyOn(db, "select");
+    await get("?usingFlow=3");
+    expect(select).toHaveBeenCalledTimes(1);
+    expect(Object.keys(select.mock.calls[0][0] ?? {}).sort()).toEqual(["clientId", "label", "updatedAt"]);
+    select.mockRestore();
   });
 
   it("rejects a non-integer flow id with 400 and answers 401 when signed out", async () => {
