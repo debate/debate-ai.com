@@ -26,7 +26,10 @@
  *
  * An expanded round can be downloaded as a Markdown file (**Download**,
  * `history-export.ts`): the result, the judge's scores and reasons, the
- * Coach debrief, the arguments chosen and the full transcript.
+ * Coach debrief, the arguments chosen and the full transcript. **Download N
+ * rounds** beside the count line saves every round the list shows — after
+ * the search and result filter — as one Markdown file, with a contents list
+ * and the filter it was narrowed by.
  *
  * An expanded round can be removed from the account (**Remove from
  * account** → confirm → `DELETE /api/vsbot/history`). A failed removal says
@@ -45,7 +48,12 @@ import { RoundPlanView } from "./RoundPlanView"
 import { FallacyFrequencySummary } from "@debate-ai/speech-writer/src/ui/FallacyFrequencySummary"
 import { deleteDebateFromHistory, listDebateHistory } from "../client"
 import { practiceDebateUserSpeeches } from "./history-fallacy-speeches"
-import { debateHistoryFilename, debateHistoryMarkdown } from "./history-export"
+import {
+  debateHistoryCollectionFilename,
+  debateHistoryCollectionMarkdown,
+  debateHistoryFilename,
+  debateHistoryMarkdown,
+} from "./history-export"
 import {
   DEBATE_HISTORY_RESULT_OPTIONS,
   debateHistoryCountLabel,
@@ -80,6 +88,11 @@ function resultBadge(outcome: string | undefined): { label: string; className: s
   return RESULT_BADGES[debateHistoryResult(outcome)]
 }
 
+/** "1 round" / "3 rounds", for the download-all button and its notice. */
+function debateHistoryRoundsLabel(count: number): string {
+  return `${count} ${count === 1 ? "round" : "rounds"}`
+}
+
 function formatDate(createdAt: number): string {
   return new Date(createdAt * 1000).toLocaleString(undefined, {
     dateStyle: "medium",
@@ -87,20 +100,23 @@ function formatDate(createdAt: number): string {
   })
 }
 
+/** Shown when the browser can't save a download. */
+const DOWNLOAD_FAILED = "This browser couldn't save the file. Try another browser, or use Settings → Export all."
+
 /**
- * Saves one round as a Markdown file through a temporary object URL. Returns
+ * Saves Markdown text as a file through a temporary object URL. Returns
  * false when the browser can't make one (no `Blob` / `URL.createObjectURL`).
  */
-function downloadRound(debate: DebateVsBotRecord): boolean {
+function saveMarkdownFile(markdown: string, filename: string): boolean {
   if (typeof Blob === "undefined" || typeof URL === "undefined" || typeof URL.createObjectURL !== "function") {
     return false
   }
   try {
-    const blob = new Blob([debateHistoryMarkdown(debate)], { type: "text/markdown;charset=utf-8" })
+    const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" })
     const url = URL.createObjectURL(blob)
     const link = document.createElement("a")
     link.href = url
-    link.download = debateHistoryFilename(debate)
+    link.download = filename
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
@@ -151,16 +167,31 @@ export function DebateHistory({ apiBaseUrl, onBack, initialExpandedId = null }: 
   const [removeErrors, setRemoveErrors] = useState<Record<string, string>>({})
   const [statusNotice, setStatusNotice] = useState("")
   const [downloadErrors, setDownloadErrors] = useState<Record<string, string>>({})
+  const [downloadAllError, setDownloadAllError] = useState<string | null>(null)
 
   function handleDownload(debate: DebateVsBotRecord) {
-    if (downloadRound(debate)) {
+    if (saveMarkdownFile(debateHistoryMarkdown(debate), debateHistoryFilename(debate))) {
       setDownloadErrors(({ [debate.id]: _dropped, ...rest }) => rest)
       setStatusNotice(`Downloaded “${debate.topic}”.`)
     } else {
-      setDownloadErrors((current) => ({
-        ...current,
-        [debate.id]: "This browser couldn't save the file. Try another browser, or use Settings → Export all.",
-      }))
+      setDownloadErrors((current) => ({ ...current, [debate.id]: DOWNLOAD_FAILED }))
+    }
+  }
+
+  /** Saves every round the list shows (after the filters) as one file. */
+  function handleDownloadShown() {
+    if (shown.length === 0) return
+    const now = Date.now()
+    const markdown = debateHistoryCollectionMarkdown(shown, {
+      filter: { query, result: resultFilter },
+      total: debates?.length ?? shown.length,
+      now,
+    })
+    if (saveMarkdownFile(markdown, debateHistoryCollectionFilename(now))) {
+      setDownloadAllError(null)
+      setStatusNotice(`Downloaded ${debateHistoryRoundsLabel(shown.length)}.`)
+    } else {
+      setDownloadAllError(DOWNLOAD_FAILED)
     }
   }
 
@@ -252,10 +283,28 @@ export function DebateHistory({ apiBaseUrl, onBack, initialExpandedId = null }: 
               </Button>
             )}
           </div>
-          <p className="text-xs text-muted-foreground" role="status" aria-live="polite" data-testid="debate-history-count">
-            {debateHistoryCountLabel(shown.length, debates.length)}
-            {recordLabel ? ` · ${recordLabel}` : ""}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-muted-foreground" role="status" aria-live="polite" data-testid="debate-history-count">
+              {debateHistoryCountLabel(shown.length, debates.length)}
+              {recordLabel ? ` · ${recordLabel}` : ""}
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={shown.length === 0}
+              data-testid="debate-history-download-all"
+              aria-label={`Download ${filtering ? "the " : ""}${debateHistoryRoundsLabel(shown.length)}${filtering ? " shown" : ""} as one Markdown file`}
+              title="Save the rounds listed below — results, judge's reasons, debriefs and transcripts — as one .md file"
+              onClick={handleDownloadShown}
+            >
+              Download {debateHistoryRoundsLabel(shown.length)}
+            </Button>
+          </div>
+          {downloadAllError && (
+            <p role="alert" className="text-sm text-red-500">
+              {downloadAllError}
+            </p>
+          )}
         </div>
       )}
 
