@@ -338,8 +338,8 @@
   - [x] Flow deletes (`returning`) and the round delete run in one `db.batch`; `removedFlowIds` comes from what was actually deleted, flows the check spared move to `keptFlowIds`; a failed batch answers 500 "Nothing was removed. Try again."
   - [x] Vitest: `rounds-delete-with-flows-route.test.ts` (3 new: a round saved after the read keeps its flow; the SQL check ignores unreadable rounds, non-integer / non-array ids and other users; a blocked round delete leaves every row — the first and third fail on the old route)
   - [x] Docs: `features/flow.mdx` (Flow Cloud Save), `dev-docs/packages/debate-round.mdx` (Removing a saved round with its flows; Known gap narrowed)
-  - [ ] Verified (typecheck / test / build:web)
-  - [ ] PR opened
+  - [x] Verified 2026-11-29 (after `git submodule update --init`, `bun install`, each package's `scripts/sync-upstream.mjs`; no lint script is configured): `bun run typecheck` 32/32; `bun run build:web` passes; `bunx vitest run` on the route test 13/13; `bun run test` 21291 pass / 19 skipped, **2 fail in `debate-videos/test/tool-nav-tree-sections.test.tsx`**, pre-existing on `master` and fixed by open PR #2106
+  - [ ] PR opened — moves to Completed when it merges
   - Follow-ups: none new (a flow removed by another tab mid-delete being reported as kept is recorded as a Known gap)
 
 ---
