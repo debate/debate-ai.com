@@ -198,6 +198,19 @@ describe("the Research section", () => {
   });
 });
 
+describe("Coach Workspace", () => {
+  it("is a Research link, and is not listed under Debates", async () => {
+    const { SIDEBAR_TOOL_SECTIONS, RESEARCH_SECTION_ID, PRACTICE_DEBATES_SECTION_ID } = await import(
+      "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
+    );
+    const research = SIDEBAR_TOOL_SECTIONS.find((entry) => entry.id === RESEARCH_SECTION_ID);
+    const debates = SIDEBAR_TOOL_SECTIONS.find((entry) => entry.id === PRACTICE_DEBATES_SECTION_ID);
+    expect(research?.tools.map((tool) => tool.href)).toContain("/coaching");
+    expect(debates?.tools.map((tool) => tool.href)).not.toContain("/coaching");
+    expect(debates?.tools.some((tool) => tool.title === "Coach Workspace")).toBe(false);
+  });
+});
+
 describe("the Debates section", () => {
   it("is the renamed Coaching section (titled Debates), with the merged Practice debates row after Tournaments", async () => {
     const { SIDEBAR_TOOL_SECTIONS, PRACTICE_DEBATES_SECTION_ID } = await import(

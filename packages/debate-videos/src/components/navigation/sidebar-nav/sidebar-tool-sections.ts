@@ -166,9 +166,6 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
         icon: Award,
         aliases: ["/practice/challenges", "/practice/drills", "/practice/partners", "/practice/versus-ai"],
       },
-      // Coach Workspace, AI Coach Mode, Coaching Programs, Team Calendar, Coach
-      // Materials and the Laptop-less Debating guide, one tab each.
-      { href: "/coaching", title: "Coach Workspace", icon: Presentation },
       // The community's news feed and forums, one tabbed page. Forum threads
       // keep their `/practice/forums/<id>` addresses, so that prefix is this
       // row's too.
