@@ -13,7 +13,7 @@ import { renderHook, type RenderedHook } from "./helpers/render-hook";
 
 const client = vi.hoisted(() => ({
   listSavedJudgeDecisions: vi.fn<() => Promise<JudgeDecisionRecord[] | null>>(),
-  saveJudgeDecisionToAccount: vi.fn<(record: JudgeDecisionRecord) => Promise<void>>(),
+  saveJudgeDecisionToAccount: vi.fn<(record: JudgeDecisionRecord) => Promise<{ trimmedIds: string[] }>>(),
   deleteSavedJudgeDecisionFromAccount: vi.fn<(id: string) => Promise<void>>(),
 }));
 const listOverride = vi.hoisted(() => ({ current: null as null | (() => Promise<JudgeDecisionRecord[] | null>) }));
@@ -41,7 +41,7 @@ beforeEach(async () => {
   localStorage.clear();
   vi.clearAllMocks();
   listOverride.current = null;
-  client.saveJudgeDecisionToAccount.mockResolvedValue(undefined);
+  client.saveJudgeDecisionToAccount.mockResolvedValue({ trimmedIds: [] });
   client.deleteSavedJudgeDecisionFromAccount.mockResolvedValue(undefined);
   // The merge promise and "signed in" flag are module-level; a fresh module
   // per test keeps one test's merge from leaking into the next.
@@ -198,6 +198,46 @@ describe("useJudgeDecisions signed in", () => {
     await flush(() => result.current.deleteRoundHistory("round-1"));
     expect(state.listJudgeDecisions()).toHaveLength(0);
     expect(client.deleteSavedJudgeDecisionFromAccount.mock.calls.map(([id]) => id).sort()).toEqual([...ids].sort());
+  });
+
+  it("drops the decisions the account trimmed on an append, and doesn't delete them again", async () => {
+    // This device has 3 decisions for round-1; the account had more from an
+    // older client, so saving the new one trims the two oldest it holds.
+    for (let i = 0; i < 3; i++) state.adoptJudgeDecision({ ...INPUT, id: `local-${i}`, generatedAt: i });
+    client.listSavedJudgeDecisions.mockResolvedValue([0, 1, 2].map((i) => ({ ...INPUT, id: `local-${i}`, generatedAt: i })));
+    client.saveJudgeDecisionToAccount.mockResolvedValue({ trimmedIds: ["local-0", "local-1", "not-on-this-device"] });
+    const result = await render();
+
+    await flush(() => result.current.appendDecision({ ...INPUT, generatedAt: 5000 }));
+    expect(state.getJudgeDecision("local-0")).toBeUndefined();
+    expect(state.getJudgeDecision("local-1")).toBeUndefined();
+    expect(state.getJudgeDecision("local-2")).toBeDefined();
+    expect(result.current.groups?.[0]?.decisions).toHaveLength(2);
+    expect(client.deleteSavedJudgeDecisionFromAccount).not.toHaveBeenCalled();
+  });
+
+  it("drops a decision the account trimmed as soon as it was saved", async () => {
+    client.listSavedJudgeDecisions.mockResolvedValue([]);
+    const result = await render();
+    client.saveJudgeDecisionToAccount.mockImplementation(async (record) => ({ trimmedIds: [record.id] }));
+
+    await flush(() => result.current.appendDecision(INPUT));
+    expect(state.listJudgeDecisions()).toEqual([]);
+    expect(result.current.groups).toEqual([]);
+  });
+
+  it("applies the account's trim to a local-only decision pushed by the merge, in every mounted panel", async () => {
+    const local = state.appendJudgeDecision(INPUT).record;
+    client.listSavedJudgeDecisions.mockResolvedValue([]);
+    client.saveJudgeDecisionToAccount.mockResolvedValue({ trimmedIds: [local.id] });
+
+    const result = await render();
+    const second = await renderHook(() => hookModule.useJudgeDecisions());
+    await flush(async () => {});
+    expect(state.getJudgeDecision(local.id)).toBeUndefined();
+    expect(result.current.groups).toEqual([]);
+    expect(second.result.current.groups).toEqual([]);
+    await second.unmount();
   });
 
   it("never lets a failing push break the local write", async () => {
