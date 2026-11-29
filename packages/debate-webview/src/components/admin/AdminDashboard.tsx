@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ComponentType } from "react";
-import { BookOpen, CreditCard, FileSearch, Film, FolderTree, School, SlidersHorizontal, Users } from "lucide-react";
+import { BookOpen, CreditCard, FileSearch, FileSliders, Film, FolderTree, School, SlidersHorizontal, Users } from "lucide-react";
 import { cn } from "../../ui/lib/utils";
 import { Button } from "../../ui/primitives/button";
 import { Input } from "../../ui/primitives/input";
@@ -32,6 +32,7 @@ import { CaselistSyncPanel } from "./data/CaselistSyncPanel";
 import { CaselistTeamSyncPanel } from "./data/CaselistTeamSyncPanel";
 import { DbBackupPanel } from "./data/DbBackupPanel";
 import { ServiceLoginsPanel } from "./data/ServiceLoginsPanel";
+import { SiteConfigPanel } from "./config/SiteConfigPanel";
 import { EnvironmentPanel } from "./env/EnvironmentPanel";
 import { TableExportPanel } from "./data/TableExportPanel";
 import { BuyersPanel } from "./users/BuyersPanel";
@@ -67,8 +68,8 @@ interface Overview { stats: { users: number; sessions: number; files: number; pu
  * Reference text, plus Schools with missing info and, under Users, school
  * claims — the only part of Users a moderator sees.
  */
-type AdminTabKey = "users" | "library" | "incomplete" | "queue" | "topic-starters" | "speech-ai" | "youtube" | "sources" | "imports" | "url-detection" | "backups" | "emails" | "buyers" | "deletion-requests" | "feedback" | "reference-text" | "school-directory" | "service-logins" | "environment";
-type AdminSectionKey = "videos" | "content" | "cards" | "customers" | "school-directory" | "settings" | "users";
+type AdminTabKey = "users" | "library" | "incomplete" | "queue" | "topic-starters" | "speech-ai" | "youtube" | "sources" | "imports" | "url-detection" | "backups" | "emails" | "buyers" | "deletion-requests" | "feedback" | "reference-text" | "school-directory" | "service-logins" | "environment" | "site" | "stripe" | "api-limits" | "rate-limits";
+type AdminSectionKey = "videos" | "content" | "cards" | "customers" | "school-directory" | "settings" | "config" | "users";
 
 interface AdminTab {
   key: AdminTabKey;
@@ -168,6 +169,18 @@ const ADMIN_SECTIONS: AdminSection[] = [
       { key: "service-logins", name: "Service logins", description: "The Tabroom and openCaselist accounts the site signs in as: saved encrypted, signed in again only when a session is rejected", adminOnly: true },
       { key: "environment", name: "Environment", description: "The Cloudflare Worker's environment variables and secrets: connect API tokens, edit with a reviewed diff, then rebuild from GitHub", adminOnly: true },
       { key: "backups", name: "Backups & exports", description: "Export tables like videos, teams and tournament records as CSV/JSON, and SQL dumps — download or store in R2", adminOnly: true },
+    ],
+  },
+  {
+    key: "config",
+    name: "Config",
+    group: "site",
+    icon: FileSliders,
+    tabs: [
+      { key: "site", name: "Site", description: "Read-only: the site name, domain and support email, with the file or environment variable each comes from", adminOnly: true },
+      { key: "stripe", name: "Stripe", description: "Read-only: the Stripe Payment Links for each plan and wallet top-up, and whether the webhook keys are set", adminOnly: true },
+      { key: "api-limits", name: "API limits", description: "Read-only: what each plan may use per day, and the other per-account caps", adminOnly: true },
+      { key: "rate-limits", name: "Rate limits", description: "Read-only: how often one sender may submit feedback or reference suggestions, and the busy-database retry delay", adminOnly: true },
     ],
   },
   {
@@ -501,6 +514,11 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
           <SpeechAnalysisPanel />
         </>
       )}
+
+      {key === "site" && <SiteConfigPanel part="site" />}
+      {key === "stripe" && <SiteConfigPanel part="stripe" />}
+      {key === "api-limits" && <SiteConfigPanel part="api-limits" />}
+      {key === "rate-limits" && <SiteConfigPanel part="rate-limits" />}
 
       {key === "emails" && <EmailsPanel />}
 
