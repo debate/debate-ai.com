@@ -4,6 +4,8 @@
  * stay). `?withFlows=1` also removes the round's saved flows, except those
  * another of the user's saved rounds points at, never touches another
  * user's rows, and keeps every flow when the round itself can't be read.
+ * The flow and round deletes are one batch: a failure removes nothing, and a
+ * round saved between the read and the delete keeps the flows it uses.
  */
 
 import { createClient } from "@libsql/client";
@@ -17,6 +19,7 @@ import { savedFlows, savedRounds, user } from "@/lib/database/schema";
 import { applySchema } from "@/lib/database/__tests__/schema-sql";
 
 let db: ReturnType<typeof drizzle<typeof schema>>;
+let client: ReturnType<typeof createClient>;
 const session = vi.hoisted(() => ({ userId: null as string | null }));
 
 vi.mock("@/lib/database/context", () => ({
@@ -63,7 +66,7 @@ async function roundExists(userId: string, clientId: number) {
 }
 
 beforeEach(async () => {
-  const client = createClient({ url: ":memory:" });
+  client = createClient({ url: ":memory:" });
   await applySchema(client);
   db = drizzle(client, { schema });
   await db.insert(user).values([
@@ -148,6 +151,53 @@ describe("DELETE /api/rounds/[clientId]", () => {
     const res = await del(10, "?withFlows=1");
     expect((await res.json()).removedFlowIds).toHaveLength(120);
     expect(await flowIds("u1")).toEqual([]);
+  });
+
+  it("keeps a flow that a round saved after the read starts using", async () => {
+    await addRound("u1", 10, [1, 2]);
+    await addFlows("u1", [1, 2]);
+    // Another tab saves round 11 (using flow 2) after the route has read the
+    // rounds but before its delete batch runs.
+    const realBatch = db.batch.bind(db);
+    const spy = vi.spyOn(db, "batch").mockImplementationOnce(async (queries) => {
+      await addRound("u1", 11, [2]);
+      return realBatch(queries);
+    });
+    const res = await del(10, "?withFlows=1");
+    spy.mockRestore();
+    expect(await res.json()).toEqual({ success: true, removedFlowIds: [1], keptFlowIds: [2], flowsUnreadable: false });
+    expect(await flowIds("u1")).toEqual([2]);
+    expect(await roundExists("u1", 10)).toBe(false);
+  });
+
+  it("the in-query check ignores rounds it can't read, non-integer ids and other users", async () => {
+    await addRound("u1", 10, [1, 2, 3, 4]);
+    await addFlows("u1", [1, 2, 3, 4]);
+    const realBatch = db.batch.bind(db);
+    const spy = vi.spyOn(db, "batch").mockImplementationOnce(async (queries) => {
+      await addRound("u1", 11, "not json");
+      await addRound("u1", 12, JSON.stringify({ id: 12, flowIds: ["1", 2.5] }));
+      await addRound("u1", 13, JSON.stringify({ id: 13, flowIds: { a: 3 } }));
+      await addRound("u2", 14, [4]);
+      return realBatch(queries);
+    });
+    const res = await del(10, "?withFlows=1");
+    spy.mockRestore();
+    expect((await res.json()).removedFlowIds).toEqual([1, 2, 3, 4]);
+    expect(await flowIds("u1")).toEqual([]);
+  });
+
+  it("removes nothing when the round's delete fails", async () => {
+    await addRound("u1", 10, [1, 2]);
+    await addFlows("u1", [1, 2]);
+    await client.execute(
+      "CREATE TRIGGER block_round_delete BEFORE DELETE ON saved_rounds BEGIN SELECT RAISE(ABORT, 'blocked'); END",
+    );
+    const res = await del(10, "?withFlows=1");
+    expect(res.status).toBe(500);
+    expect((await res.json()).error).toMatch(/Nothing was removed/);
+    expect(await roundExists("u1", 10)).toBe(true);
+    expect(await flowIds("u1")).toEqual([1, 2]);
   });
 
   it("answers an empty result for a round that isn't saved", async () => {

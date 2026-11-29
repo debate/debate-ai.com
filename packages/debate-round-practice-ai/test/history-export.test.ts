@@ -1,7 +1,12 @@
 /** @fileoverview Debate History's Download: one saved round as Markdown. */
 import { describe, expect, it } from "vitest";
 import type { DebateVsBotRecord } from "../src/backend";
-import { debateHistoryFilename, debateHistoryMarkdown } from "../src/ui/history-export";
+import {
+  debateHistoryCollectionFilename,
+  debateHistoryCollectionMarkdown,
+  debateHistoryFilename,
+  debateHistoryMarkdown,
+} from "../src/ui/history-export";
 
 const base = (overrides: Partial<DebateVsBotRecord> = {}): DebateVsBotRecord => ({
   id: "abc123",
@@ -154,5 +159,75 @@ describe("debateHistoryFilename", () => {
   it("falls back to the id when the topic has no letters, and drops a bad date", () => {
     expect(debateHistoryFilename({ id: "r/9 ?", topic: "???", createdAt: 0 })).toBe("practice-round-r9.md");
     expect(debateHistoryFilename({ id: "", topic: "", createdAt: Number.NaN })).toBe("practice-round-round.md");
+  });
+});
+
+describe("debateHistoryCollectionMarkdown", () => {
+  const NOW = Date.UTC(2026, 10, 29, 15, 4); // 2026-11-29 15:04 UTC
+  const rounds = [
+    base({ id: "a", topic: "Tariffs", outcome: judged, history: [{ sender: "User", text: "# not a heading", phase: "Opening" }] }),
+    base({ id: "b", topic: "Nukes", botName: "Hume", outcome: "User conceded" }),
+  ];
+
+  it("titles the file, counts the rounds, states the record and when it was made", () => {
+    const md = debateHistoryCollectionMarkdown(rounds, { now: NOW });
+    expect(md.startsWith("# Practice vs AI rounds\n")).toBe(true);
+    expect(md).toContain("- **Rounds:** 2 rounds");
+    expect(md).toContain("- **Record:** 1–0 · 1 conceded");
+    expect(md).toContain("- **Downloaded:** 2026-11-29 15:04 UTC");
+    expect(md).not.toContain("Filtered by");
+    expect(md.endsWith("\n")).toBe(true);
+  });
+
+  it("lists the rounds in the order given, then each round one heading level down", () => {
+    const md = debateHistoryCollectionMarkdown(rounds, { now: NOW });
+    expect(md).toContain("## Contents\n\n1. Tariffs — vs Kant · Won\n2. Nukes — vs Hume · Conceded");
+    expect(md).toContain("---\n\n## Tariffs\n");
+    expect(md).toContain("### Judge's decision");
+    expect(md).toContain("#### Reason for decision");
+    expect(md).toContain("---\n\n## Nukes\n");
+    expect(md.indexOf("## Tariffs")).toBeLessThan(md.indexOf("## Nukes"));
+    // No round's own top-level heading survives undemoted.
+    expect(md.match(/^# /gm)).toHaveLength(1);
+  });
+
+  it("never turns text the user wrote into a heading", () => {
+    const md = debateHistoryCollectionMarkdown(rounds, { now: NOW });
+    expect(md).toContain("**You:** \\# not a heading");
+    expect(md).not.toMatch(/^#+ not a heading/m);
+  });
+
+  it("says how the list was filtered and how many rounds the account holds", () => {
+    const md = debateHistoryCollectionMarkdown(rounds.slice(0, 1), {
+      filter: { query: "  tariffs   kant ", result: "won" },
+      total: 12,
+      now: NOW,
+    });
+    expect(md).toContain("- **Rounds:** 1 of 12 rounds");
+    expect(md).toContain("- **Filtered by:** Search: “tariffs kant” · Result: Won");
+    expect(md).toContain("- **Record:** 1–0");
+  });
+
+  it("escapes Markdown in the search and leaves out the record when nothing finished", () => {
+    const md = debateHistoryCollectionMarkdown([base({ outcome: "" })], { filter: { query: "*x* | y" }, now: NOW });
+    expect(md).toContain("Search: “\\*x\\* \\| y”");
+    expect(md).not.toContain("Record");
+  });
+
+  it("writes a short file when there is nothing to download", () => {
+    const md = debateHistoryCollectionMarkdown([], { now: NOW });
+    expect(md).toContain("- **Rounds:** 0 rounds");
+    expect(md).toContain("No rounds to download.");
+    expect(md).not.toContain("## Contents");
+  });
+});
+
+describe("debateHistoryCollectionFilename", () => {
+  it("is dated when it was made, in UTC", () => {
+    expect(debateHistoryCollectionFilename(Date.UTC(2026, 10, 29, 23, 59))).toBe("practice-rounds-2026-11-29.md");
+  });
+
+  it("drops the date it can't read", () => {
+    expect(debateHistoryCollectionFilename(Number.NaN)).toBe("practice-rounds.md");
   });
 });

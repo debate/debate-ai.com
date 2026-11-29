@@ -35,20 +35,11 @@ import { LiveWaveform } from "./live-waveform"
 import { clearSpokenTranscript } from "./spoken-words-store"
 import { SpeechCaptionsTicker } from "./SpeechCaptionsTicker"
 import { RECORD_VIDEO_EVENT, readRecordVideo, writeRecordVideo } from "./media-store"
+import { useCaptionsOn } from "./captions-preference"
 import { RoundRecordingDialog } from "./RoundRecordingDialog"
 import type { SpeechDocLoader } from "./SpeechDocPlaybackDialog"
 import type { SpeechStartItem } from "./round-recording"
 
-const CAPTIONS_STORAGE_KEY = "debate-recording-captions"
-
-/** Whether captions were left on — remembered across speeches, like playback speed. */
-function readCaptionsOn(): boolean {
-    try {
-        return localStorage.getItem(CAPTIONS_STORAGE_KEY) === "1"
-    } catch {
-        return false
-    }
-}
 
 interface StoredRecording {
     key: string
@@ -155,12 +146,9 @@ function PlayerRow({
     hideInlineMenu?: boolean
 }) {
     const player = useAudioPlayer()
-    const [captionsOn, setCaptionsOn] = useState(readCaptionsOn)
-    const toggleCaptions = () => {
-        const next = !captionsOn
-        setCaptionsOn(next)
-        try { localStorage.setItem(CAPTIONS_STORAGE_KEY, next ? "1" : "0") } catch { /* ignore */ }
-    }
+    // Synced to the account (`recorderCaptions`), and follows another tab or device.
+    const [captionsOn, setCaptionsOn] = useCaptionsOn()
+    const toggleCaptions = () => setCaptionsOn(!captionsOn)
 
     return (
         <div className="flex flex-col gap-1">
