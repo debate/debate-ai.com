@@ -491,7 +491,8 @@ export interface SavedDataArchive {
    * `toolRecords` holds each synced tool's records exactly as the tool stored them.
    * `moreSavedWork` holds the rows of each `SAVED_SQL_TOOLS` table (`{ roundPairings: [...], quickCards: [...], ... }`,
    * see {@link exportOwnSqlTools}), and `moreSavedWorkTruncated` names the tables that hit the per-kind ceiling.
-   * **Restore from export…** doesn't read `moreSavedWork` back yet; it is a backup.
+   * **Restore from export…** reads back the `moreSavedWork` tables in `RESTORABLE_SQL_TOOLS`
+   * (quick cards, flashcard decks, flashcards); for the rest it is a backup.
    */
   body: string;
 }
@@ -641,8 +642,9 @@ export async function exportOwnSqlTools(
  * (`{ exportedAt, moreSavedWork: { <key>: [...] }, moreSavedWorkTruncated }`)
  * with only that table, owner-scoped and oldest first. Returns `null` for a
  * key that is not in `SAVED_SQL_TOOLS`. A table with no rows still gets a
- * file, with an empty list. **Restore from export…** does not read
- * `moreSavedWork` back yet (Known gap in `dev-docs/database/app-schema.md`).
+ * file, with an empty list. **Restore from export…** reads it back for the
+ * tables in `RESTORABLE_SQL_TOOLS` and reports the others as skipped (Known
+ * gap in `dev-docs/database/app-schema.md`).
  */
 export async function exportOwnSqlTool(
   db: AccountDB,

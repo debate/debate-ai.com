@@ -17,12 +17,13 @@ import { MAX_RESTORE_FILE_CHARS, parseRestoreFile, restoreOwnSavedData } from "@
  *     ?export=sql&key=<key> — downloads one "More saved work" table
  *     (`SAVED_SQL_TOOLS`: briefings, flashcard decks…), only the caller's rows,
  *     in the shape of Export all's `moreSavedWork`. 400 for an unknown key.
- *     Restore does not read these rows back yet.
+ *     Restore reads back the quick cards, flashcard decks and flashcards in it.
  * POST — restores documents, flows, rounds, practice debates vs AI, word-count
- *     rounds, drill sets, judge decisions, sent speeches and tool data from an
+ *     rounds, drill sets, judge decisions, sent speeches, tool data and the
+ *     restorable "More saved work" tables (`RESTORABLE_SQL_TOOLS`) from an
  *     export file (the body is the file's JSON, single item or "Export all").
  *     Only adds rows; items still in the account are skipped. Answers
- *     `{ restored, restoredToolRecords, skipped }`.
+ *     `{ restored, restoredToolRecords, restoredMoreSavedWork, skipped }`.
  */
 export async function GET(req: NextRequest) {
   const userId = await getUserId()
@@ -72,5 +73,12 @@ export async function POST(req: NextRequest) {
   const parsed = parseRestoreFile(value)
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 })
   const db = await getDBFromContext()
-  return NextResponse.json(await restoreOwnSavedData(db, userId, parsed.entries, { author: session?.user?.name || null, email: session?.user?.email || "", toolRecords: parsed.toolRecords }))
+  return NextResponse.json(
+    await restoreOwnSavedData(db, userId, parsed.entries, {
+      author: session?.user?.name || null,
+      email: session?.user?.email || "",
+      toolRecords: parsed.toolRecords,
+      moreSavedWork: parsed.moreSavedWork,
+    }),
+  )
 }

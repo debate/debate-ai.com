@@ -84,9 +84,22 @@ function sameFocus(a: Focus | null, b: Focus | null): boolean {
 }
 
 /** "Kentucky RR Round 3", or the tournament alone when the round has no name. */
-function meetingLabel(meeting: Pick<NetworkMeeting, "tournament" | "roundLabel">): string {
-  return [tournamentLabel(meeting.tournament), meeting.roundLabel].filter(Boolean).join(" ")
+function meetingLabel(meeting: Pick<NetworkMeeting, "tournament" | "tournamentName" | "roundLabel">): string {
+  return [meeting.tournamentName ?? tournamentLabel(meeting.tournament), meeting.roundLabel].filter(Boolean).join(" ")
 }
+
+/** "W", "L", or "?" for a round whose result Tabroom does not publish; "*" marks one inferred from advancement. */
+function resultMark(won: boolean | null, inferred?: boolean): string {
+  return `${won === null ? "?" : won ? "W" : "L"}${inferred ? "*" : ""}`
+}
+
+/** The entry's second line in its card: its rating by default (Parli: its points). */
+type EntryDetail = (entry: RankingEntry) => string
+
+const defaultEntryDetail: EntryDetail = (entry) => `rating ${formatSiteRating(entry.adjustedRating)}`
+
+/** An entry's own page, or `null` when it has none. */
+type EntryHref = (entry: RankingEntry) => string | null
 
 /** A link to a round's Tabroom pairing, or plain text when its id is unknown. */
 function RoundLink({
@@ -95,15 +108,16 @@ function RoundLink({
   title,
   children,
 }: {
-  meeting: Pick<NetworkMeeting, "roundId" | "tournament" | "roundLabel">
+  meeting: Pick<NetworkMeeting, "roundId" | "url" | "tournament" | "tournamentName" | "roundLabel">
   className?: string
   title?: string
   children: ReactNode
 }) {
-  if (!meeting.roundId) return <span className={className} title={title}>{children}</span>
+  const href = meeting.url ?? (meeting.roundId ? tabroomRoundUrl(meeting.roundId) : null)
+  if (!href) return <span className={className} title={title}>{children}</span>
   return (
     <a
-      href={tabroomRoundUrl(meeting.roundId)}
+      href={href}
       target="_blank"
       rel="noopener noreferrer"
       className={`${className ?? ""} hover:underline`}
@@ -124,10 +138,14 @@ function FocusCard({
   focus,
   interactive = false,
   videoStyles = [],
+  entryDetail = defaultEntryDetail,
+  entryHref = teamHref,
 }: {
   network: HeadToHeadNetwork
   focus: Focus
   interactive?: boolean
+  entryDetail?: EntryDetail
+  entryHref?: EntryHref
   /** Debate styles for the active rankings format (empty skips the videos slot). */
   videoStyles?: readonly DebateStyle[]
 }) {
@@ -135,13 +153,14 @@ function FocusCard({
     const node = network.nodes[focus.index]
     const opponents = nodeOpponents(network, focus.index)
     const shown = interactive ? opponents : opponents.slice(0, 10)
-    const competitors = teamSearchNames(node.entry)
+    const competitors = videoStyles.length > 0 ? teamSearchNames(node.entry) : []
+    const href = interactive ? entryHref(node.entry) : null
     return (
       <>
         <p className="font-semibold">
           <span className="tabular-nums text-muted-foreground">#{node.entry.rank}</span>{" "}
-          {interactive ? (
-            <Link href={teamHref(node.entry)} className="hover:underline">
+          {href ? (
+            <Link href={href} className="hover:underline">
               {node.entry.school}
             </Link>
           ) : (
@@ -149,7 +168,7 @@ function FocusCard({
           )}
         </p>
         <p className="mb-1.5 text-muted-foreground">
-          {node.entry.name} · rating {formatSiteRating(node.entry.adjustedRating)}
+          {node.entry.name} · {entryDetail(node.entry)}
         </p>
         <p className="mb-1 font-medium">
           Met {opponents.length} of the top {network.nodes.length} in {node.rounds} round{node.rounds === 1 ? "" : "s"}
@@ -178,6 +197,11 @@ function FocusCard({
                 >
                   {o.wins}–{o.losses}
                 </span>
+                {o.unknown > 0 && (
+                  <span className="text-[10px] text-muted-foreground" title="Tabroom does not publish these rounds' results without a login">
+                    +{o.unknown} unknown
+                  </span>
+                )}
               </div>
               {interactive && o.meetings.length > 1 && (
                 <div className="mb-0.5 ml-3.5 flex flex-wrap gap-1">
@@ -185,9 +209,15 @@ function FocusCard({
                     <RoundLink
                       key={k}
                       meeting={m}
-                      className={`rounded border px-1 text-[10px] leading-4 ${m.won ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400"}`}
+                      className={`rounded border px-1 text-[10px] leading-4 ${
+                        m.won === null
+                          ? "text-muted-foreground"
+                          : m.won
+                            ? "text-green-700 dark:text-green-400"
+                            : "text-red-700 dark:text-red-400"
+                      }`}
                     >
-                      {meetingLabel(m)} {m.won ? "W" : "L"}
+                      {meetingLabel(m)} {resultMark(m.won, m.inferred)}
                     </RoundLink>
                   ))}
                 </div>
@@ -209,8 +239,8 @@ function FocusCard({
     [network.nodes[link.source], link.sourceWins],
     [network.nodes[link.target], link.targetWins],
   ]
-  const groupA = teamSearchNames(sides[0][0].entry)
-  const groupB = teamSearchNames(sides[1][0].entry)
+  const groupA = videoStyles.length > 0 ? teamSearchNames(sides[0][0].entry) : []
+  const groupB = videoStyles.length > 0 ? teamSearchNames(sides[1][0].entry) : []
   return (
     <>
       {sides.map(([n, wins]) => (
@@ -231,10 +261,18 @@ function FocusCard({
             ) : (
               meetingLabel(m)
             )}
-            : {nodeLabel((m.sourceWon ? sides[0] : sides[1])[0].entry)} won
+            :{" "}
+            {m.sourceWon === null
+              ? "result unknown"
+              : `${nodeLabel((m.sourceWon ? sides[0] : sides[1])[0].entry)} won${m.inferred ? "*" : ""}`}
           </li>
         ))}
       </ul>
+      {link.unknown > 0 && (
+        <p className="mt-1 text-muted-foreground">
+          {link.unknown} of {link.rounds} round{link.rounds === 1 ? "" : "s"} without a public result
+        </p>
+      )}
       {interactive && videoStyles.length > 0 && (
         <HeadToHeadVideos
           competitors={[...groupA, ...groupB]}
@@ -250,6 +288,9 @@ export function HeadToHeadNetworkChart({
   network,
   formatLabel,
   videoStyles = [],
+  entryDetail = defaultEntryDetail,
+  entryHref = teamHref,
+  footnote = "From the ballots behind the season's ratings.",
   className = "",
 }: {
   network: HeadToHeadNetwork
@@ -257,6 +298,12 @@ export function HeadToHeadNetworkChart({
   formatLabel: string
   /** Debate styles used to find library videos for pinned cards. */
   videoStyles?: readonly DebateStyle[]
+  /** What the card says after an entry's name (default its rating; Parli: its points). */
+  entryDetail?: EntryDetail
+  /** An entry's own page, or `null` for none (default its team profile; Parli teams have none yet). */
+  entryHref?: EntryHref
+  /** The line under the graph, before the pinned entry's "Open" link. */
+  footnote?: ReactNode
   className?: string
 }) {
   const [hovered, setHovered] = useState<Focus | null>(null)
@@ -397,6 +444,7 @@ export function HeadToHeadNetworkChart({
 
   if (!network.nodes.length) return null
 
+  const pinnedHref = pinned?.kind === "node" ? entryHref(network.nodes[pinned.index].entry) : null
   const width = wrapRef.current?.clientWidth ?? 640
   const tooltipStyle = pointer
     ? {
@@ -551,7 +599,14 @@ export function HeadToHeadNetworkChart({
             >
               <X className="h-3.5 w-3.5" />
             </button>
-            <FocusCard network={network} focus={pinned} interactive videoStyles={videoStyles} />
+            <FocusCard
+              network={network}
+              focus={pinned}
+              interactive
+              videoStyles={videoStyles}
+              entryDetail={entryDetail}
+              entryHref={entryHref}
+            />
           </div>
         )}
         {hovered && !sameFocus(hovered, pinned) && (
@@ -559,14 +614,14 @@ export function HeadToHeadNetworkChart({
             className="pointer-events-none absolute z-30 w-[250px] rounded-lg border bg-background/95 p-2.5 text-xs shadow-lg"
             style={tooltipStyle}
           >
-            <FocusCard network={network} focus={hovered} />
+            <FocusCard network={network} focus={hovered} entryDetail={entryDetail} entryHref={entryHref} />
           </div>
         )}
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
-        From the ballots behind the season&apos;s ratings.{" "}
-        {pinned?.kind === "node" && (
-          <Link href={teamHref(network.nodes[pinned.index].entry)} className="underline">
+        {footnote}{" "}
+        {pinnedHref && pinned?.kind === "node" && (
+          <Link href={pinnedHref} className="underline">
             Open {nodeLabel(network.nodes[pinned.index].entry)}
           </Link>
         )}
@@ -576,7 +631,7 @@ export function HeadToHeadNetworkChart({
 }
 
 /** Whether the viewport is phone-width (under 640px); `false` on the server. */
-function useNarrowScreen(): boolean {
+export function useNarrowScreen(): boolean {
   const [narrow, setNarrow] = useState(false)
   useEffect(() => {
     const query = window.matchMedia?.("(max-width: 639px)")

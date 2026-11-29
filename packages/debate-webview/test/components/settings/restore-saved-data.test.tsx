@@ -61,6 +61,15 @@ describe("describeRestored", () => {
     expect(describeRestored({ wordCountRounds: 1, drills: 2 })).toBe("Restored 1 word-count round and 2 drill sets.")
     expect(describeRestored({ flows: 1, wordCountRounds: 2, drills: 1 })).toBe("Restored 1 flow, 2 word-count rounds and 1 drill set.")
   })
+
+  it("names restored More saved work before tool data, with a generic noun for an unknown table", () => {
+    expect(describeRestored({ flows: 1 }, 2, { quickCards: 3, learnDecks: 1, learnCards: 0 })).toBe(
+      "Restored 1 flow, 3 quick cards, 1 flashcard deck and 2 tool data records.",
+    )
+    expect(describeRestored({}, 0, { learnCards: 1 })).toBe("Restored 1 flashcard.")
+    expect(describeRestored({}, 0, { somethingNew: 2 })).toBe("Restored 2 saved work items.")
+    expect(describeRestored({}, 0, { quickCards: 0 })).toBe("Nothing new to restore.")
+  })
 })
 
 describe("RestoreSavedData", () => {
@@ -107,6 +116,33 @@ describe("RestoreSavedData", () => {
     expect(host.querySelector('[aria-label="Skipped items"]')?.textContent).toContain("Pinned Debates · 1 record — Already in your account.")
     expect(onRestored).toHaveBeenCalledTimes(1)
     expect(resync).toHaveBeenCalledTimes(1)
+  })
+
+  it("reports restored quick cards and flashcards, reloads the counts and says where they show up", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          restored: { flows: 0 },
+          restoredMoreSavedWork: { quickCards: 2, learnCards: "9", learnDecks: -1 },
+          skipped: [{ kind: "moreSavedWork", title: "Briefings · 4 rows", reason: "Restore doesn't bring these back yet; they stay in the file." }],
+        }),
+      }),
+    )
+    const resync = vi.fn()
+    publishToolSyncSnapshot({ enabled: true, reconciled: true, results: [], resync })
+    const onRestored = vi.fn()
+    const host = await render(<RestoreSavedData onRestored={onRestored} />)
+    await pick(host, '{"exportedAt":"x","moreSavedWork":{}}')
+    const status = host.querySelector('[role="status"]')?.textContent ?? ""
+    // Malformed counts from the server are ignored rather than printed.
+    expect(status).toContain("Restored 2 quick cards.")
+    expect(status).toContain("show up in the Reason Editor")
+    expect(status).not.toContain("syncing to this device now")
+    expect(host.querySelector('[aria-label="Skipped items"]')?.textContent).toContain("Briefings · 4 rows — Restore doesn't bring these back yet")
+    expect(onRestored).toHaveBeenCalledTimes(1)
+    expect(resync).not.toHaveBeenCalled()
   })
 
   it("does not start a sync when no tool data was restored", async () => {
