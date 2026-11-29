@@ -38,11 +38,11 @@ Locally the same schema runs on SQLite through libSQL.
   (`GET /api/settings/saved-data?export=sql&key=<key>`, `exportOwnSqlTool`; 400 for
   a key not in `SAVED_SQL_TOOLS`). They are not yet in **Manage**. **Restore from
   export…** reads back the tables marked `restorable` (`RESTORABLE_SQL_TOOLS` in
-  `lib/saved-data/saved-data-restore.ts`: quick cards, flashcard decks, flashcards),
-  insert-only under each record's own id after that table's `PUT` validator and byte
-  cap. Known gap: the other seven tables are reported as skipped, one line per table,
-  since each has extra columns or conflict rules (matchup, round, `shared`, versions,
-  topic, day) that need their own restore.
+  `lib/saved-data/saved-data-restore.ts`: briefings, quick cards, flashcard decks,
+  flashcards), insert-only under each record's own id (a briefing's `roundId`) after
+  that table's `PUT` validator and byte cap. Known gap: the other six tables are
+  reported as skipped, one line per table, since each has extra columns or conflict
+  rules (matchup, round, `shared`, versions, topic, day) that need their own restore.
 
 See [Database setup](../setup/database.md) for how these tables
 get created.

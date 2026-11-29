@@ -42,11 +42,41 @@ export async function listSavedJudgeDecisions(
   return (await res.json()) as JudgeDecisionRecord[];
 }
 
-/** Saves (upserts, keyed by `record.id`) a judge decision to the current user's account. Throws on failure, `401` included. */
+/** What a successful save answers. */
+export interface SaveJudgeDecisionResult {
+  /**
+   * Ids the account deleted to keep the decision's round at
+   * `MAX_JUDGE_DECISIONS_PER_ROUND` (oldest first). It can hold the saved
+   * decision's own id when that decision is older than the round's 20 newest.
+   * Empty when nothing was trimmed, or when an older server doesn't send it.
+   */
+  trimmedIds: string[];
+}
+
+/**
+ * Reads `trimmedIds` from a save's response body: the non-blank string items
+ * of an array, first copy of each. Anything else (no body, an older server's
+ * `{ success: true }`, a malformed list) reads as nothing trimmed.
+ */
+export function readTrimmedJudgeDecisionIds(payload: unknown): string[] {
+  const value = (payload as { trimmedIds?: unknown } | null)?.trimmedIds;
+  if (!Array.isArray(value)) return [];
+  const ids: string[] = [];
+  for (const item of value) {
+    if (typeof item === "string" && item.trim() && !ids.includes(item)) ids.push(item);
+  }
+  return ids;
+}
+
+/**
+ * Saves (upserts, keyed by `record.id`) a judge decision to the current
+ * user's account and answers which of the round's decisions the account
+ * trimmed to stay under the per-round cap. Throws on failure, `401` included.
+ */
 export async function saveJudgeDecisionToAccount(
   record: JudgeDecisionRecord,
   endpoint = "/api/judge-decisions",
-): Promise<void> {
+): Promise<SaveJudgeDecisionResult> {
   const res = await fetch(`${endpoint}/${encodeURIComponent(record.id)}`, {
     method: "PUT",
     headers: { "content-type": "application/json" },
@@ -55,6 +85,13 @@ export async function saveJudgeDecisionToAccount(
   if (!res.ok) {
     throw new Error(await readErrorMessage(res, "Failed to sync this judge decision to your account."));
   }
+  let payload: unknown = null;
+  try {
+    payload = await res.json();
+  } catch {
+    // The save went through; an unreadable body just means nothing to trim here.
+  }
+  return { trimmedIds: readTrimmedJudgeDecisionIds(payload) };
 }
 
 /** Deletes a synced judge decision from the current user's account. Throws on failure, `401` included. */
