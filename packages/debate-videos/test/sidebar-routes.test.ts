@@ -134,7 +134,7 @@ describe("the features catalog", () => {
     expect(hasEmbeddedDock("/practice/features")).toBe(true);
   });
 
-  it("keeps Rules & Glossary a sidebar route, including the old glossary address", () => {
+  it("keeps Formats & Rules and the Glossary sidebar routes", () => {
     expect(TOOL_SIDEBAR_HREFS.has("/practice/rules")).toBe(true);
     expect(TOOL_SIDEBAR_HREFS.has("/practice/glossary")).toBe(true);
     expect(isGenericToolSidebarRoute("/practice/rules")).toBe(true);

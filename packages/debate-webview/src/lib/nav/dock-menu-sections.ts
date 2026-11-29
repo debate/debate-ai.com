@@ -30,7 +30,7 @@ import { BookOpen, Clapperboard, type LucideIcon } from "lucide-react"
 // data (no React, no image assets), which is what lets the Vitest project for
 // `lib/` load them in a Node environment.
 import {
-  LEARNING_LINKS,
+  ALL_LEARNING_LINKS,
   SIDEBAR_TOOL_SECTIONS,
 } from "@debate-ai/videos/src/components/navigation/sidebar-nav/sidebar-tool-sections"
 import {
@@ -68,8 +68,9 @@ const REFERENCE_HREFS = new Set(VIDEO_REFERENCE_LINKS.map((link) => link.href))
 /**
  * One submenu per sidebar section, in tree order: Videos, then the
  * tool sections, then Learning. Learning's docs pages are loaded at
- * runtime, so this submenu carries only the three pinned links:
- * Introduction, Overview Home and Rules & Glossary.
+ * runtime, so this submenu carries only the pinned links (Introduction and
+ * Overview Home) and the two reference pages, Formats & Rules and Glossary,
+ * which the docs tree lists under Argument Overviews.
  */
 export const SIDEBAR_MENU_SECTIONS: DockMenuSection[] = [
   {
@@ -90,7 +91,7 @@ export const SIDEBAR_MENU_SECTIONS: DockMenuSection[] = [
     id: "learning",
     title: "Learning",
     icon: BookOpen,
-    links: LEARNING_LINKS.map(({ href, title, icon }) => ({ href, title, icon })),
+    links: ALL_LEARNING_LINKS.map(({ href, title, icon }) => ({ href, title, icon })),
   },
 ]
 

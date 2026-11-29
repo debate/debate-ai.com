@@ -325,6 +325,8 @@ export { QuickLinksGrid } from "./components/navigation/category-gallery/QuickLi
 export {
   SIDEBAR_TOOL_SECTIONS,
   LEARNING_LINKS,
+  REFERENCE_DOC_LINKS,
+  ALL_LEARNING_LINKS,
   APP_DOCK_LINKS,
   RESEARCH_SECTION_ID,
   TOOLS_ROOT_HREF,

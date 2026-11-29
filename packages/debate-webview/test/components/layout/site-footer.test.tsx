@@ -47,10 +47,11 @@ describe("SiteFooter", () => {
     }
   });
 
-  it("omits Rules & Glossary and Overview Home, and prints no empty Learning column", () => {
+  it("omits Formats & Rules, the Glossary and Overview Home, and prints no empty Learning column", () => {
     expect(html).not.toContain(`href="/practice/rules"`);
     expect(html).not.toContain(`href="/practice/features"`);
     expect(html).not.toContain("Overview Home");
+    expect(html).not.toContain(`href="/practice/glossary"`);
     expect(html).not.toContain("Rules &amp; Glossary");
     expect(html).not.toContain("Introduction");
     expect(html).not.toContain(`aria-label="Learning"`);
