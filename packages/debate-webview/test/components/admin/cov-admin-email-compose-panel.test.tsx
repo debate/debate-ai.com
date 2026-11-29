@@ -4,6 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 
 import { EmailComposePanel } from "../../../src/components/admin/users/EmailComposePanel";
 import { bodyText, button, change, cleanup, clickAsync, flush, installDomShims, jsonResponse, mockFetch, mount } from "../../helpers/dom";
+import type { FetchCall } from "../../helpers/dom";
 
 const T1 = { id: "t1", name: "News", subject: "Big news", body: "Hello" };
 const T2 = { id: "t2", name: "Promo", subject: "Sale", body: "Buy" };
@@ -270,7 +271,7 @@ describe("EmailComposePanel sending", () => {
       {
         match: "/campaign",
         method: "POST",
-        respond: (call) => {
+        respond: (call: FetchCall) => {
           const { offset } = call.body as { offset: number };
           offsets.push(offset);
           if (offset === 0) return new Promise<Response>((resolve) => (release = resolve));
