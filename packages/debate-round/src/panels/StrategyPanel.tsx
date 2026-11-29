@@ -47,12 +47,19 @@
  * case, so a team can see at a glance which specific tags each case shares
  * with the opponent instead of only each case's total overlap score.
  *
+ * A `?strategy=<id>` deep link (the link Settings → More saved work →
+ * **Manage** puts on each saved strategy, `saved_strategy_recommendations`,
+ * whose `client_id` is the recommendation's `id`) names one recommendation:
+ * it is outlined, marked `aria-current` and scrolled into view once, also
+ * when it only arrives with the account merge; an id that isn't on this
+ * device shows a note instead.
+ *
  * @module panels/StrategyPanel
  */
 
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Badge } from "../ui/primitives/badge"
 import { Button } from "../ui/primitives/button"
 import { Input } from "../ui/primitives/input"
@@ -72,6 +79,8 @@ import type { DebateSide } from "@debate-ai/rankings/src/sync/opponent-team-prof
 import { useStrategyRecommendations } from "../hooks/useStrategyRecommendations"
 import type { StrategyRecommendationRecord } from "../state/strategyRecommendations"
 import { appendPrepNoteToPreRoundBriefing, listPreRoundBriefings } from "../state/preRoundBriefings"
+import { useLinkedItem } from "../hooks/useLinkedItem"
+import { STRATEGY_RECOMMENDATION_LINK_PARAM } from "../state/savedStrategyRecommendations"
 
 type StrategyDraft = {
   matchupId: string
@@ -128,6 +137,11 @@ function parseCaseOptions(raw: string): CaseOption[] {
 export function StrategyPanel() {
   const { groups, synced, appendRecommendation, deleteRecommendation, deleteMatchupHistory, setAiCaseChoice } =
     useStrategyRecommendations()
+  const recommendationIds = useMemo(
+    () => groups?.flatMap((group) => group.recommendations.map((record) => record.id)) ?? null,
+    [groups],
+  )
+  const linkedRecommendation = useLinkedItem<HTMLDivElement>(STRATEGY_RECOMMENDATION_LINK_PARAM, recommendationIds)
   const [draft, setDraft] = useState<StrategyDraft>(EMPTY_DRAFT)
   const [error, setError] = useState<string | null>(null)
   const [caseChoiceLoadingId, setCaseChoiceLoadingId] = useState<string | null>(null)
@@ -295,6 +309,15 @@ export function StrategyPanel() {
         <Button onClick={handleSubmit}>Build recommendation</Button>
       </div>
 
+      {linkedRecommendation.missing && (
+        <p
+          role="status"
+          className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+        >
+          The linked strategy isn't on this device. It may still be syncing from your account, or it was removed.
+        </p>
+      )}
+
       {groups === null ? (
         <div className="p-6 text-sm text-muted-foreground">Loading strategy recommendations…</div>
       ) : groups.length === 0 ? (
@@ -315,8 +338,15 @@ export function StrategyPanel() {
 
               {group.recommendations.map((record) => {
                 const { recommendation } = record
+                const isLinked = record.id === linkedRecommendation.linkedId
                 return (
-                  <div key={record.id} className="rounded-lg border border-border p-4">
+                  <div
+                    key={record.id}
+                    ref={isLinked ? linkedRecommendation.ref : undefined}
+                    data-linked={isLinked || undefined}
+                    aria-current={isLinked ? "true" : undefined}
+                    className={`rounded-lg border p-4 ${isLinked ? "border-primary ring-2 ring-primary/30" : "border-border"}`}
+                  >
                     <div className="mb-3 flex items-center justify-between gap-2">
                       <span className="text-xs text-muted-foreground">
                         {new Date(record.generatedAt).toLocaleString()}

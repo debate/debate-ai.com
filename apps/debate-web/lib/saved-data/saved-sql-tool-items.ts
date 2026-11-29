@@ -110,11 +110,17 @@ export function sqlToolItemTitle(key: string, rawData: string, meta: SqlToolRowM
  * (`roundPairings`, whose `client_id` is the pairing's `roundId`) links to that
  * pairing: `/practice/prep?section=briefings&pairing=<roundId>`, mirroring
  * `buildRoundPairingOpenHref` in `@debate-ai/round` (`state/savedRoundPairings.ts`);
- * the pairing schedule outlines and scrolls to it. Every other table, and a
- * blank id, opens the tool's page (`toolHref`).
+ * the pairing schedule outlines and scrolls to it. A strategy
+ * (`strategyRecommendations`, whose `client_id` is the recommendation's `id`)
+ * links to `/practice/prep?section=strategy&strategy=<id>`, mirroring
+ * `buildStrategyRecommendationOpenHref` in `@debate-ai/round`
+ * (`state/savedStrategyRecommendations.ts`). Every other table, and a blank
+ * id, opens the tool's page (`toolHref`).
  */
 export function sqlToolItemHref(key: string, toolHref: string, clientId: string | null | undefined): string {
-  if (key === "roundPairings" && clientId) return `/practice/prep?section=briefings&pairing=${encodeURIComponent(clientId)}`;
+  if (!clientId) return toolHref;
+  if (key === "roundPairings") return `/practice/prep?section=briefings&pairing=${encodeURIComponent(clientId)}`;
+  if (key === "strategyRecommendations") return `/practice/prep?section=strategy&strategy=${encodeURIComponent(clientId)}`;
   return toolHref;
 }
 
@@ -132,8 +138,8 @@ function listColumns(tool: SqlTool) {
  * One newest-first page of the caller's rows of the {@link SAVED_SQL_TOOLS}
  * table `key` (titles only, never content), in the same shape as the work
  * kinds' Manage list: `{ items, hasMore, deletable: false }`. Each item opens
- * where {@link sqlToolItemHref} says: a briefing opens its own pairing, the
- * other tables open the tool's page (they have no per-row deep link yet). A
+ * where {@link sqlToolItemHref} says: a briefing opens its own pairing and a
+ * strategy its own recommendation; the other tables open the tool's page (they have no per-row deep link yet). A
  * non-blank `query` keeps only rows whose title contains it; titles are read
  * from JSON, so a search scans the newest {@link SQL_TOOL_SEARCH_SCAN_MAX}
  * rows. Returns `null` for a key that isn't in `SAVED_SQL_TOOLS`. Another

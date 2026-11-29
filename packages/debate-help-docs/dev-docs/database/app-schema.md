@@ -42,8 +42,11 @@ titles from each row's JSON, search, one-row export by `?id=`; no delete, since
 the tools push their local copies back). A row's link comes from
 `sqlToolItemHref`: a briefing (`roundPairings`) opens
 `/practice/prep?section=briefings&pairing=<client_id>` (mirrors
-`buildRoundPairingOpenHref` in `@debate-ai/round`); the other tables open the
-tool's page. Known gap: those nine tables have no per-row deep link yet. **Restore from
+`buildRoundPairingOpenHref` in `@debate-ai/round`), and a strategy
+(`strategyRecommendations`) opens
+`/practice/prep?section=strategy&strategy=<client_id>` (mirrors
+`buildStrategyRecommendationOpenHref`); the other tables open the
+tool's page. Known gap: those eight tables have no per-row deep link yet. **Restore from
   export…** reads back the tables marked `restorable` (`RESTORABLE_SQL_TOOLS` in
   `lib/saved-data/saved-data-restore.ts`: briefings, strategies, outcome charts,
   quick cards, flashcard decks, flashcards), insert-only under each record's own id
