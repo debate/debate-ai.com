@@ -1,0 +1,190 @@
+/** @vitest-environment jsdom */
+import { act } from "react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  session: { user: null as null | { name?: string } },
+  search: new URLSearchParams(),
+  sampleChange: null as null | (() => void),
+}));
+
+vi.mock("next/link", () => ({
+  default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+vi.mock("next/navigation", () => ({ useSearchParams: () => mocks.search }));
+vi.mock("../../../src/lib/hooks/useSession", () => ({ useSession: () => mocks.session }));
+vi.mock("../../../src/components/hubs/SampleDataBar", () => ({
+  SampleDataBar: ({ onChange }: { onChange: () => void }) => {
+    mocks.sampleChange = onChange;
+    return <div data-testid="sample-bar" />;
+  },
+}));
+vi.mock("../../../src/components/research/FavoriteReferencesPanel", async () =>
+  (await import("../../helpers/cov-app-panel-stubs")).stubModule(["FavoriteReferencesPanel"]),
+);
+vi.mock("../../../src/components/research/identity/TaskInboxWithIdentity", async () =>
+  (await import("../../helpers/cov-app-panel-stubs")).stubModule(["TaskInboxWithIdentity"]),
+);
+vi.mock("../../../src/components/research/identity/ContributionLeaderboardWithIdentity", async () =>
+  (await import("../../helpers/cov-app-panel-stubs")).stubModule(["ContributionLeaderboardWithIdentity"]),
+);
+vi.mock("../../../src/components/research/identity/ContributionsFeedWithIdentity", async () =>
+  (await import("../../helpers/cov-app-panel-stubs")).stubModule(["ContributionsFeedWithIdentity"]),
+);
+vi.mock("../../../src/components/research/identity/ProgressUnlocksWithIdentity", async () =>
+  (await import("../../helpers/cov-app-panel-stubs")).stubModule(["ProgressUnlocksWithIdentity"]),
+);
+vi.mock("../../../src/components/research/identity/ResearchProgressWithIdentity", async () =>
+  (await import("../../helpers/cov-app-panel-stubs")).stubModule(["ResearchProgressWithIdentity"]),
+);
+vi.mock("../../../src/components/research/identity/DailyQuestsWithIdentity", async () =>
+  (await import("../../helpers/cov-app-panel-stubs")).stubModule(["DailyQuestsWithIdentity"]),
+);
+vi.mock("../../../src/components/research/identity/ReviewQueueWithIdentity", async () =>
+  (await import("../../helpers/cov-app-panel-stubs")).stubModule(["ReviewQueueWithIdentity"]),
+);
+vi.mock("../../../src/components/research/identity/SprintNotesWithIdentity", async () =>
+  (await import("../../helpers/cov-app-panel-stubs")).stubModule(["SprintNotesWithIdentity"]),
+);
+vi.mock("../../../src/components/research/identity/BrainstormBoardWithIdentity", async () =>
+  (await import("../../helpers/cov-app-panel-stubs")).stubModule(["BrainstormBoardWithIdentity"]),
+);
+vi.mock("../../../src/components/research/identity/GroupChallengesWithIdentity", async () =>
+  (await import("../../helpers/cov-app-panel-stubs")).stubModule(["GroupChallengesWithIdentity"]),
+);
+vi.mock("../../../src/components/research/identity/PrepRoomWithIdentity", async () =>
+  (await import("../../helpers/cov-app-panel-stubs")).stubModule(["PrepRoomWithIdentity"]),
+);
+vi.mock("../../../src/components/research/identity/DailyBestCardWithIdentity", async () =>
+  (await import("../../helpers/cov-app-panel-stubs")).stubModule(["DailyBestCardWithIdentity"]),
+);
+vi.mock("@debate-ai/research-evidence", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@debate-ai/research-evidence")>()),
+  ...(await import("../../helpers/cov-app-panel-stubs")).stubModule([
+    "ArgumentLibraryPanel",
+    "CardScoringPanel",
+    "EvidenceLibraryPanel",
+    "RevisionIncentivesPanel",
+    "TopicCoverageDashboardPanel",
+  ]),
+}));
+vi.mock("@debate-ai/community", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@debate-ai/community")>()),
+  ...(await import("../../helpers/cov-app-panel-stubs")).stubModule(["ContributorAwardsPanel", "DebaterLevelPanel", "QuestStreaksPanel"]),
+}));
+vi.mock("@debate-ai/team-collaboration", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@debate-ai/team-collaboration")>()),
+  ...(await import("../../helpers/cov-app-panel-stubs")).stubModule(["TopicSprintPanel"]),
+}));
+
+import { RESEARCH_SECTIONS, ResearchHub } from "../../../src/components/research/ResearchHub";
+import { allByText, change, click, cleanup, installDomShims, mount } from "../../helpers/dom";
+
+const stubs = () => [...document.querySelectorAll("[data-stub]")].map((el) => el.getAttribute("data-stub"));
+const tab = (label: string) => allByText(label, "[role=tab]")[0];
+const identityInputs = () => [...document.querySelectorAll<HTMLInputElement>("section[aria-label='Workspace identity'] input")];
+
+beforeAll(() => installDomShims());
+beforeEach(() => {
+  localStorage.clear();
+  window.history.replaceState({}, "", "/research");
+  mocks.session = { user: null };
+  mocks.search = new URLSearchParams();
+});
+afterEach(() => cleanup());
+
+describe("ResearchHub", () => {
+  it("opens on the first tab with its panels and the sample bar", () => {
+    mount(<ResearchHub />);
+    expect(stubs()).toEqual(["TopicCoverageDashboardPanel"]);
+    expect(document.querySelector("[data-testid=sample-bar]")).toBeTruthy();
+    expect(document.querySelectorAll("[role=tab]")).toHaveLength(RESEARCH_SECTIONS.length);
+  });
+
+  it("opens on the section named by the page, then follows ?section= in the URL", () => {
+    const view = mount(<ResearchHub initialSection="scoring" />);
+    expect(stubs()).toEqual(["CardScoringPanel"]);
+    mocks.search = new URLSearchParams({ section: "level" });
+    view.rerender(<ResearchHub initialSection="scoring" />);
+    expect(stubs()).toEqual(["DebaterLevelPanel"]);
+  });
+
+  it("restores the last open tab from storage when the URL names none", () => {
+    localStorage.setItem("researchHubSection", "routing");
+    mount(<ResearchHub />);
+    expect(stubs()).toEqual(["TaskInboxWithIdentity"]);
+  });
+
+  it("switching tabs swaps the panels and remembers the choice in storage and the URL", () => {
+    mount(<ResearchHub />);
+    click(tab("Sprint"));
+    expect(stubs()).toEqual(["PrepRoomWithIdentity", "TopicSprintPanel", "SprintNotesWithIdentity", "BrainstormBoardWithIdentity"]);
+    expect(localStorage.getItem("researchHubSection")).toBe("sprint");
+    expect(window.location.search).toBe("?section=sprint");
+    click(tab("Rewards"));
+    expect(stubs()).toEqual(["ContributorAwardsPanel", "ContributionsFeedWithIdentity", "DailyBestCardWithIdentity", "RevisionIncentivesPanel"]);
+  });
+
+  it("mounts every tab's panels in its own anchors", () => {
+    mount(<ResearchHub />);
+    for (const section of RESEARCH_SECTIONS) {
+      click(tab(section.label));
+      const anchors = [...document.querySelectorAll("[data-stub]")].map((el) => el.parentElement!.id);
+      expect(anchors).toEqual(section.panels.map((p) => p.anchor));
+    }
+  });
+
+  it("describes the active tab in its intro", () => {
+    mount(<ResearchHub />);
+    expect(document.body.textContent).toContain(RESEARCH_SECTIONS[0].description);
+    click(tab("Review"));
+    expect(document.body.textContent).toContain(RESEARCH_SECTIONS.find((s) => s.id === "review")!.description);
+  });
+
+  it("passes the typed topic and the contributor id to the sprint panel", () => {
+    mount(<ResearchHub initialSection="sprint" />);
+    const [id, topic] = identityInputs();
+    change(id, "ada");
+    change(topic, "  Healthcare ");
+    const props = JSON.parse(document.querySelector("[data-stub=TopicSprintPanel]")!.getAttribute("data-props")!);
+    expect(props).toEqual({ topic: "Healthcare", authorId: "ada" });
+    expect(localStorage.getItem("researchHubContributorId")).toBe("ada");
+  });
+
+  it("defaults the topic to 'Untagged' and shows it as the placeholder", () => {
+    mount(<ResearchHub />);
+    expect(identityInputs()[1].placeholder).toBe("Untagged");
+  });
+
+  it("uses the first tagged case area as the default topic", () => {
+    localStorage.setItem("evidenceLibraryEntries", JSON.stringify([{ argBlock: "z", caseArea: "Zed" }, { argBlock: "a", caseArea: "Alpha" }]));
+    mount(<ResearchHub />);
+    expect(identityInputs()[1].placeholder).toBe("Alpha");
+  });
+
+  it("prefills the contributor id from the signed-in account and says so", () => {
+    mocks.session = { user: { name: "Ada Lovelace" } };
+    mount(<ResearchHub />);
+    expect(identityInputs()[0].value).toBe("Ada Lovelace");
+    expect(document.body.textContent).toContain("Prefilled from your signed-in account");
+  });
+
+  it("restores a saved contributor id", () => {
+    localStorage.setItem("researchHubContributorId", "grace");
+    mount(<ResearchHub />);
+    expect(identityInputs()[0].value).toBe("grace");
+    expect(document.body.textContent).toContain("Every panel below attributes submissions");
+  });
+
+  it("remounts the panels after the sample data changes", () => {
+    mount(<ResearchHub />);
+    const before = document.querySelector("[data-stub]");
+    act(() => mocks.sampleChange!());
+    expect(document.querySelector("[data-stub]")).not.toBe(before);
+    expect(stubs()).toEqual(["TopicCoverageDashboardPanel"]);
+  });
+});
