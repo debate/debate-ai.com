@@ -57,8 +57,12 @@ describe("championshipSideBias", () => {
     expect(championshipSideBias("college", 2026, dataset)).toBeNull();
   });
 
-  it("is null against the bundled (not yet synced) file", () => {
-    expect(championshipSideBias("pf", 2026)).toBeNull();
+  it("reads the bundled file: 2026 is synced for PF, LD and college, but not HS policy or older seasons", () => {
+    expect(championshipSideBias("pf", 2026)).toMatchObject({ rounds: 434, affWins: 219, elimRounds: 23, elimAffWins: 6 });
+    expect(championshipSideBias("ld", 2026)?.tabroomId).toBe(36156);
+    expect(championshipSideBias("college", 2026)?.tabroomId).toBe(39306);
+    expect(championshipSideBias("policy", 2026)).toBeNull();
+    expect(championshipSideBias("pf", 2025)).toBeNull();
   });
 });
 
