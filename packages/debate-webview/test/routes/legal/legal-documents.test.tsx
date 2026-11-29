@@ -39,6 +39,16 @@ function blocks(html: string): string[] {
   return out;
 }
 
+/**
+ * Text the shared document carries that Debate AI deliberately leaves out, so
+ * the drift check below does not demand it back.
+ */
+const OMITTED_ON_PURPOSE = new Set([
+  "Feedback",
+  "If you provide Feedback to us, you agree that we may use the Feedback however we choose without any obligation or payment to you.",
+  "Feedback you send us, we may use without owing you anything for it.",
+]);
+
 const sharedBlocks = (variant: Variant) =>
   blocks(
     renderToStaticMarkup(
@@ -53,7 +63,7 @@ const sharedBlocks = (variant: Variant) =>
 describe("the Terms of Service page", () => {
   it("has its own title, heading and revised date", () => {
     const html = terms();
-    expect(html).toContain("<h1>Debate AI Terms of Service</h1>");
+    expect(html).toContain("<h1>Debate AI Terms of Service &amp; AI Ethical Use Policy</h1>");
     expect(html).not.toContain("Privacy Policy</h1>");
     expect(html).toContain("Revised Date: 2026-11-05");
     expect(html).toContain('href="/" class="legal-terms-back"');
@@ -69,15 +79,14 @@ describe("the Terms of Service page", () => {
       "5. Use of Our Services",
       "6. Prompts, Outputs, and Materials",
       "7. School Names, Logos, and Trademarks",
-      "8. Feedback",
-      "9. Disclaimer of Warranties and Limitations of Liability",
-      "10. Termination",
-      "11. How to Contact Us",
+      "8. Disclaimer of Warranties and Limitations of Liability",
+      "9. Termination",
+      "10. How to Contact Us",
     ]) {
       expect(html, heading).toContain(`<h2>${heading}</h2>`);
     }
     const order = [...html.matchAll(/<h2>(\d+)\. /g)].map((match) => Number(match[1]));
-    expect(order).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(order).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     for (const heading of [
       "Information You Provide to Us",
       "Cookies and Other Tracking Technologies",
@@ -90,11 +99,17 @@ describe("the Terms of Service page", () => {
     expect(html).not.toContain("This document also describes how");
   });
 
-  it("places the school trademarks section as section 7, between Prompts and Feedback", () => {
+  it("has no Feedback clause", () => {
+    for (const variant of ["full", "summary"] as const) {
+      expect(terms(variant)).not.toMatch(/Feedback/);
+    }
+  });
+
+  it("places the school trademarks section as section 7, between Prompts and Disclaimer of Warranties", () => {
     const html = terms();
     expect(html).toContain('<section id="school-trademarks"><h2>7. School Names, Logos, and Trademarks</h2>');
     expect(html.indexOf("7. School Names")).toBeGreaterThan(html.indexOf("6. Prompts, Outputs, and Materials"));
-    expect(html.indexOf("7. School Names")).toBeLessThan(html.indexOf("8. Feedback"));
+    expect(html.indexOf("7. School Names")).toBeLessThan(html.indexOf("8. Disclaimer of Warranties"));
     expect(html).toContain("displayed on Debate AI are the property of their respective owners");
     expect(html).toContain("Debate AI is an independent service and is not affiliated with");
     expect(html).not.toContain("[App Name]");
@@ -178,14 +193,14 @@ describe("splitting the shared document", () => {
   for (const variant of ["full", "summary"] as const) {
     it(`keeps every ${variant} block of the shared text, word for word, on a page`, () => {
       const onPages = new Set([...blocks(terms(variant)), ...blocks(privacy(variant))]);
-      for (const block of sharedBlocks(variant)) {
+      for (const block of sharedBlocks(variant).filter((b) => !OMITTED_ON_PURPOSE.has(b))) {
         expect(onPages.has(block), `missing from both pages: ${block.slice(0, 80)}`).toBe(true);
       }
     });
 
     it(`adds no ${variant} block of its own besides the titles and the school section`, () => {
       const shared = new Set(sharedBlocks(variant));
-      const ownTitles = ["Debate AI Terms of Service", "Debate AI Privacy Policy", "Revised Date: 2026-11-05"];
+      const ownTitles = ["Debate AI Terms of Service &amp; AI Ethical Use Policy", "Debate AI Privacy Policy", "Revised Date: 2026-11-05"];
       const school =
         /^(7\. )?School [Nn]ames|^All school and university names|^Debate AI is an independent service/;
       for (const block of [...blocks(terms(variant)), ...blocks(privacy(variant))]) {
