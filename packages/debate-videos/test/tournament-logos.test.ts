@@ -15,7 +15,7 @@ import {
 /** Every college/HS wordmark (school-rank) and tournament-organization png (debate-icons). */
 const SCHOOL_PNGS = [
   ...["colleges", "high-schools"].flatMap((folder) =>
-    readdirSync(fileURLToPath(new URL(`../../school-rank/wordmarks/${folder}`, import.meta.url))),
+    readdirSync(fileURLToPath(new URL(`../../school-rank/${folder}`, import.meta.url))),
   ),
   ...readdirSync(fileURLToPath(new URL(`../../debate-icons/organizations`, import.meta.url))),
 ]
