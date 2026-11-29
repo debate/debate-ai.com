@@ -1,0 +1,138 @@
+/** @fileoverview Settings → More saved work → Manage: per-row titles, owner-scoped pages and one-row export, against in-memory SQLite. */
+import { createClient } from "@libsql/client";
+import { drizzle } from "drizzle-orm/libsql";
+import { describe, expect, it } from "vitest";
+import * as schema from "../../database/schema";
+import { applySchema } from "../../database/__tests__/schema-sql";
+import { savedDailyBestCardComments, savedLearnCards, savedLearnDecks, savedQuickCards, savedRoundPairings, savedSprintSessions, user } from "../../database/schema";
+import { SAVED_SQL_TOOLS } from "../saved-data";
+import { SQL_TOOL_TITLE_MAX, exportOwnSqlToolItem, findSqlTool, listOwnSqlToolItemsPage, sqlToolItemTitle } from "../saved-sql-tool-items";
+
+async function freshDb() {
+  const client = createClient({ url: ":memory:" });
+  await applySchema(client);
+  const db = drizzle(client, { schema });
+  const row = (id: string) => ({ id, name: id, email: `${id}@example.com`, createdAt: new Date("2024-09-01"), updatedAt: new Date("2024-09-01") });
+  await db.insert(user).values([row("a"), row("b")]);
+  return db;
+}
+
+const NOW = new Date("2026-11-28T12:00:00.000Z");
+
+describe("sqlToolItemTitle", () => {
+  it("reads the name each tool shows from its stored record", () => {
+    const cases: Array<[string, unknown, Record<string, string>, string]> = [
+      ["roundPairings", { tournamentName: "Glenbrooks", roundLabel: "Round 3", opponentLabel: "Lex AB" }, {}, "Glenbrooks · Round 3 · vs Lex AB"],
+      ["strategyRecommendations", { recommendation: { recommendedCase: { name: "Econ DA" } } }, { matchupId: "m-1" }, "Run Econ DA · m-1"],
+      ["counselPanelAssessments", { result: {} }, { roundId: "12" }, "Outcome chart · Round 12"],
+      ["customOpponentPersonas", { name: "Coach Amy's K bot" }, {}, "Coach Amy's K bot"],
+      ["coachMaterials", { title: "Aff blocks", topic: "Tariffs" }, {}, "Aff blocks"],
+      ["sprintSessions", { title: "Neg prep" }, { topic: "Tariffs" }, "Neg prep · Tariffs"],
+      ["quickCards", { name: "Heg good" }, {}, "Heg good"],
+      ["learnDecks", { name: "Econ terms" }, {}, "Econ terms"],
+      ["learnCards", { front: "<p>What is <b>fiat</b>?</p>" }, {}, "What is fiat ?"],
+      ["dailyBestCardComments", { text: "Great  warrant." }, { dayKey: "2026-11-27" }, "2026-11-27 · Great warrant."],
+    ];
+    for (const [key, data, meta, title] of cases) expect(sqlToolItemTitle(key, JSON.stringify(data), { clientId: "c1", ...meta })).toBe(title);
+  });
+
+  it("falls back to the singular label and the row's own id for blank or malformed data", () => {
+    expect(sqlToolItemTitle("quickCards", "not json", { clientId: "q-12" })).toBe("Quick card q-12");
+    expect(sqlToolItemTitle("strategyRecommendations", "{}", { clientId: "s1" })).toBe("Strategy s1");
+    expect(sqlToolItemTitle("roundPairings", "[]", { clientId: "" })).toBe("Briefing");
+    expect(sqlToolItemTitle("learnCards", JSON.stringify({ front: "  " }), { clientId: "f1" })).toBe("Flashcard f1");
+  });
+
+  it("clips long titles", () => {
+    const title = sqlToolItemTitle("quickCards", JSON.stringify({ name: "x".repeat(300) }), { clientId: "q" });
+    expect(title).toHaveLength(SQL_TOOL_TITLE_MAX);
+    expect(title.endsWith("…")).toBe(true);
+  });
+
+  it("titles every More saved work table", () => {
+    for (const tool of SAVED_SQL_TOOLS) expect(findSqlTool(tool.key)).toBe(tool);
+    expect(findSqlTool("docs")).toBeUndefined();
+  });
+});
+
+describe("listOwnSqlToolItemsPage", () => {
+  it("returns null for a key that isn't a More saved work table", async () => {
+    const db = await freshDb();
+    for (const key of ["", "docs", "pinnedDebates", "learnReviewLog"]) expect(await listOwnSqlToolItemsPage(db, "a", key)).toBeNull();
+  });
+
+  it("lists only the caller's rows, newest first, read-only and linked to the tool", async () => {
+    const db = await freshDb();
+    await db.insert(savedLearnDecks).values([
+      { userId: "a", clientId: "d1", data: JSON.stringify({ name: "Old deck" }), updatedAt: new Date("2025-01-01") },
+      { userId: "a", clientId: "d2", data: JSON.stringify({ name: "New deck" }), updatedAt: new Date("2025-02-01") },
+      { userId: "b", clientId: "d9", data: JSON.stringify({ name: "Theirs" }) },
+    ]);
+    const page = await listOwnSqlToolItemsPage(db, "a", "learnDecks");
+    expect(page).toMatchObject({ hasMore: false, deletable: false });
+    expect(page!.items.map((i) => [i.title, i.href, i.updatedAt])).toEqual([
+      ["New deck", "/reason-editor", "2025-02-01T00:00:00.000Z"],
+      ["Old deck", "/reason-editor", "2025-01-01T00:00:00.000Z"],
+    ]);
+    expect(JSON.stringify(page)).not.toContain("Theirs");
+  });
+
+  it("uses the table's extra columns for titles", async () => {
+    const db = await freshDb();
+    await db.insert(savedSprintSessions).values({ userId: "a", clientId: "s1", topic: "Tariffs", data: JSON.stringify({ title: "Neg prep" }) });
+    await db.insert(savedDailyBestCardComments).values({ userId: "a", clientId: "c1", dayKey: "2026-11-27", data: JSON.stringify({ text: "Nice" }) });
+    expect((await listOwnSqlToolItemsPage(db, "a", "sprintSessions"))!.items[0].title).toBe("Neg prep · Tariffs");
+    expect((await listOwnSqlToolItemsPage(db, "a", "dailyBestCardComments"))!.items[0].title).toBe("2026-11-27 · Nice");
+  });
+
+  it("pages with offset and says whether more follow", async () => {
+    const db = await freshDb();
+    await db.insert(savedQuickCards).values([1, 2, 3, 4, 5].map((n) => ({ userId: "a", clientId: `q${n}`, data: JSON.stringify({ name: `Card ${n}` }), updatedAt: new Date(2025, 0, n) })));
+    const first = await listOwnSqlToolItemsPage(db, "a", "quickCards", 2, 0);
+    expect(first!.items.map((i) => i.title)).toEqual(["Card 5", "Card 4"]);
+    expect(first!.hasMore).toBe(true);
+    const last = await listOwnSqlToolItemsPage(db, "a", "quickCards", 2, 4);
+    expect(last!.items.map((i) => i.title)).toEqual(["Card 1"]);
+    expect(last!.hasMore).toBe(false);
+  });
+
+  it("searches titles case-insensitively, paging the matches", async () => {
+    const db = await freshDb();
+    await db.insert(savedLearnCards).values([
+      { userId: "a", clientId: "f1", data: JSON.stringify({ front: "What is FIAT?" }), updatedAt: new Date(2025, 0, 1) },
+      { userId: "a", clientId: "f2", data: JSON.stringify({ front: "Define topicality" }), updatedAt: new Date(2025, 0, 2) },
+      { userId: "a", clientId: "f3", data: JSON.stringify({ front: "Fiat abuse" }), updatedAt: new Date(2025, 0, 3) },
+      { userId: "b", clientId: "f9", data: JSON.stringify({ front: "fiat theirs" }) },
+    ]);
+    const page = await listOwnSqlToolItemsPage(db, "a", "learnCards", 1, 0, " fiat ");
+    expect(page!.items.map((i) => i.title)).toEqual(["Fiat abuse"]);
+    expect(page!.hasMore).toBe(true);
+    const next = await listOwnSqlToolItemsPage(db, "a", "learnCards", 1, 1, "fiat");
+    expect(next!.items.map((i) => i.title)).toEqual(["What is FIAT?"]);
+    expect(next!.hasMore).toBe(false);
+    expect((await listOwnSqlToolItemsPage(db, "a", "learnCards", 25, 0, "nothing"))!.items).toEqual([]);
+  });
+});
+
+describe("exportOwnSqlToolItem", () => {
+  it("downloads one of the caller's rows in the moreSavedWork shape", async () => {
+    const db = await freshDb();
+    const [mine] = await db.insert(savedRoundPairings).values({ userId: "a", clientId: "r1", data: JSON.stringify({ tournamentName: "TOC" }) }).returning({ id: savedRoundPairings.id });
+    const file = await exportOwnSqlToolItem(db, "a", "roundPairings", mine.id, NOW);
+    expect(file!.filename).toBe(`moreSavedWork-roundpairings-${mine.id}.json`);
+    const body = JSON.parse(file!.body);
+    expect(body.exportedAt).toBe(NOW.toISOString());
+    expect(body.moreSavedWorkTruncated).toEqual([]);
+    expect(Object.keys(body.moreSavedWork)).toEqual(["roundPairings"]);
+    expect(body.moreSavedWork.roundPairings).toMatchObject([{ id: mine.id, clientId: "r1", data: { tournamentName: "TOC" } }]);
+    expect(body.moreSavedWork.roundPairings[0]).not.toHaveProperty("userId");
+  });
+
+  it("returns null for another user's row, a missing row or an unknown key", async () => {
+    const db = await freshDb();
+    const [theirs] = await db.insert(savedRoundPairings).values({ userId: "b", clientId: "r9", data: "{}" }).returning({ id: savedRoundPairings.id });
+    expect(await exportOwnSqlToolItem(db, "a", "roundPairings", theirs.id)).toBeNull();
+    expect(await exportOwnSqlToolItem(db, "a", "roundPairings", 9999)).toBeNull();
+    expect(await exportOwnSqlToolItem(db, "a", "docs", theirs.id)).toBeNull();
+  });
+});
