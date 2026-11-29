@@ -58,6 +58,18 @@ describe("SiteFooter", () => {
     }
   });
 
+  it("shows the Site links and YouTube as a single row of labelled icon buttons", () => {
+    const site = html.match(/<nav aria-label="Site">[\s\S]*?<\/nav>/)?.[0] ?? "";
+    expect(site).toContain("<svg");
+    for (const name of ["Docs", "Github", "Support", "Privacy", "Reddit", "YouTube"]) {
+      expect(site).toContain(`aria-label="${name}" title="${name}"`);
+      // Icons only: the name is not printed as visible text.
+      expect(site).not.toContain(`<span>${name}</span>`);
+    }
+    expect(site.match(/<li>|<li /g)).toHaveLength(6);
+    expect(site).toContain('href="https://www.youtube.com/@debate-ai"');
+  });
+
   it("follows in-app routes in place, so the sidebar and player survive the hop", () => {
     // An absolute `origin + url` href is what tore the whole app down before.
     expect(html).toContain('href="/videos"');

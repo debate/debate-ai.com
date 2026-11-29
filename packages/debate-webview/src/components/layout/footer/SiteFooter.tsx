@@ -30,7 +30,8 @@
  */
 
 import Link from "next/link";
-import { BookOpen } from "lucide-react";
+import { BookOpen, FileText } from "lucide-react";
+import { SiYoutube } from "@icons-pack/react-simple-icons";
 
 import {
   APP_DOCK_LINKS,
@@ -74,6 +75,21 @@ const toLinks = (links: FooterLink[]): FooterSectionLink[] =>
     hardNavigate: link.hardNavigate,
   }));
 
+/** Debate AI's YouTube channel, shown beside the site links as an icon. */
+const YOUTUBE_URL = "https://www.youtube.com/@debate-ai";
+
+/**
+ * The Site column's icon row: `FOOTER_LINKS` in their own order, Docs drawn as
+ * a document, then YouTube. YouTube is footer-only, so it is added here rather
+ * than to `FOOTER_LINKS`, which the sidebar footer and the dock menu share.
+ */
+const SITE_ICON_LINKS: FooterSectionLink[] = [
+  ...toLinks(FOOTER_LINKS).map((link) =>
+    link.label === "Docs" ? { ...link, icon: FileText } : link,
+  ),
+  { href: YOUTUBE_URL, label: "YouTube", icon: SiYoutube },
+];
+
 /**
  * Rules & Glossary (`/practice/rules`) and Overview Home (`/practice/features`)
  * stay in the sidebar, the docs tree, and the dock's Learning menu. The footer
@@ -95,7 +111,12 @@ const FOOTER_LEARNING_LINKS: FooterSectionLink[] = LEARNING_LINKS.filter(
  * order as `NavMain`), then the site links. Learning is included only when it
  * still has a row after the two exclusions above, so an empty column is not printed.
  */
-const SECTIONS: { title: string; links: FooterSectionLink[] }[] = [
+const SECTIONS: {
+  title: string;
+  links: FooterSectionLink[];
+  /** Renders the links as a row of icon buttons instead of a text list. */
+  iconOnly?: boolean;
+}[] = [
   { title: "Apps", links: APPS_LINKS },
   ...SIDEBAR_TOOL_SECTIONS.map((section) => ({
     title: section.title,
@@ -108,16 +129,30 @@ const SECTIONS: { title: string; links: FooterSectionLink[] }[] = [
   ...(FOOTER_LEARNING_LINKS.length > 0
     ? [{ title: "Learning", links: FOOTER_LEARNING_LINKS }]
     : []),
-  { title: "Site", links: toLinks(FOOTER_LINKS) },
+  { title: "Site", links: SITE_ICON_LINKS, iconOnly: true },
 ];
 
-/** A single row, rendering as a router link, an in-place page load or a new tab. */
-function FooterRow({ href, label, icon: Icon, hardNavigate }: FooterSectionLink) {
+/**
+ * A single row, rendering as a router link, an in-place page load or a new tab.
+ * With `iconOnly` it is a round white-on-dark-blue icon button whose name lives
+ * in `aria-label` and `title`.
+ */
+function FooterRow({
+  href,
+  label,
+  icon: Icon,
+  hardNavigate,
+  iconOnly,
+}: FooterSectionLink & { iconOnly?: boolean }) {
   const isExternal = href.startsWith("http");
-  const className =
-    "group flex items-start gap-2 rounded-md py-1 text-sm text-muted-foreground transition-colors hover:text-foreground motion-reduce:transition-none";
+  const className = iconOnly
+    ? "inline-flex size-9 items-center justify-center rounded-full bg-blue-900 text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 motion-reduce:transition-none"
+    : "group flex items-start gap-2 rounded-md py-1 text-sm text-muted-foreground transition-colors hover:text-foreground motion-reduce:transition-none";
+  const a11y = iconOnly ? { "aria-label": label, title: label } : {};
 
-  const contents = (
+  const contents = iconOnly ? (
+    Icon ? <Icon aria-hidden="true" className="size-4 shrink-0" /> : null
+  ) : (
     <>
       {Icon ? <Icon className="mt-0.5 size-4 shrink-0 opacity-70 transition-opacity group-hover:opacity-100" /> : null}
       <span>{label}</span>
@@ -131,6 +166,7 @@ function FooterRow({ href, label, icon: Icon, hardNavigate }: FooterSectionLink)
         target={isExternal ? "_blank" : "_self"}
         rel={isExternal ? "noopener noreferrer" : undefined}
         className={className}
+        {...a11y}
       >
         {contents}
       </a>
@@ -138,7 +174,7 @@ function FooterRow({ href, label, icon: Icon, hardNavigate }: FooterSectionLink)
   }
 
   return (
-    <Link href={href} prefetch={false} className={className}>
+    <Link href={href} prefetch={false} className={className} {...a11y}>
       {contents}
     </Link>
   );
@@ -173,10 +209,10 @@ export function SiteFooter() {
               <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-foreground">
                 {section.title}
               </h2>
-              <ul className="flex flex-col">
+              <ul className={section.iconOnly ? "flex flex-wrap gap-2" : "flex flex-col"}>
                 {section.links.map((link) => (
                   <li key={`${section.title}:${link.href}:${link.label}`}>
-                    <FooterRow {...link} />
+                    <FooterRow {...link} iconOnly={section.iconOnly} />
                   </li>
                 ))}
               </ul>
