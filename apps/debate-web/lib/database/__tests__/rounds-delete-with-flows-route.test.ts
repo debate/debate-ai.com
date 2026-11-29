@@ -5,7 +5,8 @@
  * another of the user's saved rounds points at, never touches another
  * user's rows, and keeps every flow when the round itself can't be read.
  * The flow and round deletes are one batch: a failure removes nothing, and a
- * round saved between the read and the delete keeps the flows it uses.
+ * round saved between the read and the delete keeps the flows it uses, and
+ * a flow another tab removed in between is reported as removed, not kept.
  */
 
 import { createClient } from "@libsql/client";
@@ -168,6 +169,35 @@ describe("DELETE /api/rounds/[clientId]", () => {
     expect(await res.json()).toEqual({ success: true, removedFlowIds: [1], keptFlowIds: [2], flowsUnreadable: false });
     expect(await flowIds("u1")).toEqual([2]);
     expect(await roundExists("u1", 10)).toBe(false);
+  });
+
+  it("reports a flow another tab removed after the read as removed, not kept", async () => {
+    await addRound("u1", 10, [1, 2]);
+    await addFlows("u1", [1, 2]);
+    const realBatch = db.batch.bind(db);
+    const spy = vi.spyOn(db, "batch").mockImplementationOnce(async (queries) => {
+      await db.delete(savedFlows).where(and(eq(savedFlows.userId, "u1"), eq(savedFlows.clientId, 2)));
+      return realBatch(queries);
+    });
+    const res = await del(10, "?withFlows=1");
+    spy.mockRestore();
+    expect(await res.json()).toEqual({ success: true, removedFlowIds: [1, 2], keptFlowIds: [], flowsUnreadable: false });
+    expect(await flowIds("u1")).toEqual([]);
+  });
+
+  it("doesn't report a shared flow another tab removed after the read as kept", async () => {
+    await addRound("u1", 10, [1, 2]);
+    await addRound("u1", 11, [2]);
+    await addFlows("u1", [1, 2]);
+    const realBatch = db.batch.bind(db);
+    const spy = vi.spyOn(db, "batch").mockImplementationOnce(async (queries) => {
+      await db.delete(savedFlows).where(and(eq(savedFlows.userId, "u1"), eq(savedFlows.clientId, 2)));
+      return realBatch(queries);
+    });
+    const res = await del(10, "?withFlows=1");
+    spy.mockRestore();
+    expect(await res.json()).toEqual({ success: true, removedFlowIds: [1, 2], keptFlowIds: [], flowsUnreadable: false });
+    expect(await roundExists("u1", 11)).toBe(true);
   });
 
   it("the in-query check ignores rounds it can't read, non-integer ids and other users", async () => {

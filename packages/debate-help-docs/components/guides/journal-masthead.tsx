@@ -29,13 +29,17 @@ export const JOURNAL = {
 } as const
 
 /** The section links under the title block; anchors are headings on the page. */
-const NAV: { label: string; href: string }[] = [
-  { label: "Home", href: "/docs/journal" },
+export const NAV: { label: string; href: string }[] = [
+  { label: "About Journal", href: "/docs/journal" },
   { label: "Issue Contents", href: "#issue-contents" },
   { label: "Contributor Notes", href: "#contributor-notes" },
   { label: "Site Format", href: "#site-format" },
   { label: "Submissions", href: "#submissions" },
   { label: "Call for Papers", href: "#call-for-papers" },
+  { label: "Peer Review", href: "/docs/journal/peer-review" },
+  { label: "Licensing", href: "/docs/journal/licensing" },
+  { label: "Fees", href: "/docs/journal/fees" },
+  { label: "Editorial Board", href: "/docs/journal/editorial-board" },
 ]
 
 function Detail({ label, children }: { label: string; children: ReactNode }) {

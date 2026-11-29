@@ -94,6 +94,19 @@ export {
   pickIconHoverEffect,
   useSidebarIconHover,
 } from "./ui/layout/sidebar-icon-hover";
+export { SidebarIconRail, type SidebarIconRailProps } from "./components/navigation/sidebar-nav/SidebarIconRail"
+export {
+  getSidebarRailSections,
+  railSectionForPath,
+  type SidebarRailLink,
+  type SidebarRailSection,
+} from "./components/navigation/sidebar-nav/sidebar-rail-sections"
+export {
+  SIDEBAR_RAIL_WIDTH,
+  readSidebarRailExpanded,
+  setSidebarRailExpanded,
+  useSidebarRailExpanded,
+} from "./ui/layout/sidebar-rail"
 export { LibrarySidebarTree } from "./components/navigation/sidebar-nav/LibrarySidebarTree";
 export { LecturesPage } from "./panels/LecturesPage";
 export { ProfileVideos } from "./panels/ProfileVideos";

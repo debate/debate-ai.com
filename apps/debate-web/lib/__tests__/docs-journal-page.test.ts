@@ -75,7 +75,7 @@ describe("Site format section", () => {
 
   it("is linked from the contributor notes and the submissions section", () => {
     const contributor = page.slice(page.indexOf("## Contributor notes"), start)
-    const submissions = page.slice(page.indexOf("## Submissions"), page.indexOf("## Call for papers"))
+    const submissions = page.slice(page.indexOf("## Submissions"), page.indexOf("## Call for Papers"))
     expect(contributor).toContain("(#site-format)")
     expect(submissions).toContain("(#site-format)")
   })
