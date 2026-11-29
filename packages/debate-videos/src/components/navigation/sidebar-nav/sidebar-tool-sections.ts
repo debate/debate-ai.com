@@ -166,10 +166,6 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
         icon: Award,
         aliases: ["/practice/challenges", "/practice/drills", "/practice/partners", "/practice/versus-ai"],
       },
-      // The community's news feed and forums, one tabbed page. Forum threads
-      // keep their `/practice/forums/<id>` addresses, so that prefix is this
-      // row's too.
-      { href: "/news", title: "News & Forums", icon: Rss, aliases: ["/practice/forums"] },
       // Team and school standings, then debate-wide data and prediction
       // markets (the former Inference section).
       { href: "/rank", title: "Team & School Rank", icon: Medal },
