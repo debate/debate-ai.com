@@ -1,6 +1,7 @@
 "use client"
 
 import { usePathname } from "next/navigation"
+import { ChevronsLeft } from "lucide-react"
 import { LibrarySidebarTree } from "@debate-ai/videos"
 
 import { ChromeErrorBoundary } from "../../../lib/ui/layout/chrome-error-boundary"
@@ -39,15 +40,33 @@ export const DOCS_SIDEBAR_SLOT_ID = "app-sidebar-docs-slot"
  *   every docs page instead (`DocsNavTree`); Settings is a button beside the
  *   hide-sidebar button (`SidebarSettingsButton`).
  */
-export function AppSidebar() {
+export function AppSidebar({
+  docsPanels: allowDocsPanels = true,
+  onCollapseToRail,
+}: {
+  /** False swaps the docs panels for the tree, as the editor's expanded rail does. */
+  docsPanels?: boolean
+  /** Present to show the button that collapses the column back into the icon rail. */
+  onCollapseToRail?: () => void
+} = {}) {
   const pathname = usePathname()
-  const docsPanels = showsReasonDocsPanels(pathname)
+  const docsPanels = allowDocsPanels && showsReasonDocsPanels(pathname)
 
   return (
     <>
       <ChromeErrorBoundary label="CategoryDock">
         <CategoryDock embedded />
       </ChromeErrorBoundary>
+      {onCollapseToRail && (
+        <button
+          type="button"
+          onClick={onCollapseToRail}
+          className="flex shrink-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        >
+          <ChevronsLeft className="size-4 shrink-0" aria-hidden="true" />
+          Collapse to icons
+        </button>
+      )}
       {docsPanels && (
         <ChromeErrorBoundary label="ReasonDocsSidebarPanels">
           <ReasonDocsSidebarPanels className="min-h-0 flex-1" fill />
