@@ -263,7 +263,11 @@ function Slot({
   );
 }
 
-/** A matchup's entries; hovering (or tapping) shows its judges, decision and ballots. */
+/**
+ * A matchup's entries. Hovering or tapping the card shows its judges, decision
+ * and ballots. Clicking a team's name opens that team's card instead; clicking
+ * the card opens the team page.
+ */
 function MatchupCard({ matchup, column, ctx }: { matchup: BracketMatchup; column: BracketColumn; ctx: BracketContext }) {
   const [open, setOpen] = useState(false);
   // Clicking inside the card (a judge's name opens their paradigm) keeps it
