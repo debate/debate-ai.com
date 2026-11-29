@@ -97,6 +97,12 @@ export interface TreeItemProps {
   /** De-emphasizes leaf items (used for the Glossary/Rankings links). */
   muted?: boolean;
   /**
+   * Renders the title and count at regular weight. The Videos entries use it so
+   * only section headings carry weight; the active row is marked by color and
+   * its ring/background instead.
+   */
+  plain?: boolean;
+  /**
    * Navigates with a full page load (a plain `<a>`) instead of the client
    * router — for `/docs`, which renders outside the app's own layout.
    */
@@ -115,6 +121,7 @@ export function TreeItem({
   expanded,
   onToggleExpand,
   muted,
+  plain,
   reloadDocument,
   children,
 }: TreeItemProps) {
@@ -176,7 +183,7 @@ export function TreeItem({
         className={cn(
           "min-w-0 flex-1 truncate",
           level === 1 && "text-sm font-semibold text-foreground",
-          level === 2 && "text-sm font-medium text-foreground",
+          level === 2 && cn("text-sm text-foreground", !plain && "font-medium"),
           level === 3 && (muted ? "text-xs text-muted-foreground" : "text-sm text-foreground"),
           isActive && "text-primary",
         )}
@@ -184,7 +191,9 @@ export function TreeItem({
         {title}
       </Heading>
       {count != null && count > 0 && (
-        <span className="shrink-0 text-xs font-medium text-muted-foreground">{formatCount(count)}</span>
+        <span className={cn("shrink-0 text-xs text-muted-foreground", !plain && "font-medium")}>
+          {formatCount(count)}
+        </span>
       )}
     </>
   );
