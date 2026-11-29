@@ -132,7 +132,7 @@ export async function notifyAdminsOfDeletionRequest(
         type: "data_deletion_request",
         title: "Data deletion request",
         body: `A user asked to delete ${what}.${request.details ? ` Notes: ${request.details.slice(0, 300)}` : ""}`,
-        link: "/admin#deletion-requests",
+        link: "/admin#customers/deletion-requests",
         createdAt: new Date(),
       })),
     );

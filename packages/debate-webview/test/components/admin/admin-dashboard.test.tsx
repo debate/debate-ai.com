@@ -62,8 +62,47 @@ afterEach(() => {
 });
 
 const nav = () => document.querySelector<HTMLElement>("nav[aria-label='Admin sections']")!;
+const SECTION_OF_TAB: Record<string, string> = {
+  "Round queue": "Videos",
+  "Video library": "Videos",
+  "Incomplete videos": "Videos",
+  "YouTube sync": "Videos",
+  "Topic starters": "Content",
+  "Speech AI": "Videos",
+  "Reference text": "Content",
+  "Card sources": "Debate cards",
+  "URL Detection": "Debate cards",
+  Imports: "Debate cards",
+  Buyers: "Customers",
+  "Deletion requests": "Customers",
+  Feedback: "Customers",
+  Emails: "Settings",
+  "Service logins": "Settings",
+  Environment: "Settings",
+  "Backups & exports": "Settings",
+};
+const sectionNames = () => [...nav().querySelectorAll("button")].map((b) => b.textContent);
+const groups = () =>
+  [...nav().querySelectorAll<HTMLElement>("[role='group']")].map((group) => ({
+    name: document.getElementById(group.getAttribute("aria-labelledby")!)!.textContent,
+    sections: [...group.querySelectorAll("button")].map((b) => b.textContent),
+  }));
+const tabList = () => document.querySelector<HTMLElement>("[role='tablist']");
+const tabNames = () => [...(tabList()?.querySelectorAll("[role='tab']") ?? [])].map((t) => t.textContent);
+const tab = (name: string) =>
+  [...document.querySelectorAll<HTMLElement>("[role='tab']")].find((t) => t.textContent === name)!;
+/** Radix tabs select on mouse down (a bare `.click()` does not). */
+const selectTab = async (name: string) => {
+  act(() => {
+    tab(name).dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0 }));
+  });
+  await flush();
+};
 const openTab = async (name: string) => {
-  await clickAsync(button(name, nav()));
+  const section = SECTION_OF_TAB[name];
+  if (!section) return clickAsync(button(name, nav()));
+  if (button(section, nav()).getAttribute("aria-current") !== "page") await clickAsync(button(section, nav()));
+  await selectTab(name);
 };
 
 function queueVideo(id: string, overrides: Record<string, unknown> = {}) {
@@ -96,19 +135,25 @@ function adminRoutes(extra: Route[] = []) {
 }
 
 describe("AdminDashboard", () => {
-  it("opens on the Round queue, lists Users last and mirrors the tab into the hash", async () => {
+  it("opens on the Round queue, groups the sections under three headings and mirrors the tab into the hash", async () => {
     adminRoutes();
     mount(<AdminDashboard />);
     await flush();
     expect(bodyText()).toContain("Accounts, videos, the debate card library and imports");
-    expect(window.location.hash).toBe("#queue");
-    expect(button("Round queue", nav()).getAttribute("aria-current")).toBe("page");
-    const names = [...nav().querySelectorAll("button")].map((b) => b.textContent);
-    expect(names[0]).toBe("Round queue");
-    expect(names[names.length - 1]).toBe("Users");
+    expect(window.location.hash).toBe("#videos/queue");
+    expect(button("Videos", nav()).getAttribute("aria-current")).toBe("page");
+    expect(tab("Round queue").getAttribute("aria-selected")).toBe("true");
+    expect(sectionNames()).toEqual(["Debate cards", "Content", "Schools with missing info", "Users", "Customers", "Settings", "Videos"]);
+    expect(groups()).toEqual([
+      { name: "Debate specifics", sections: ["Debate cards", "Content", "Schools with missing info"] },
+      { name: "General site admin", sections: ["Users", "Customers", "Settings"] },
+      { name: "Video", sections: ["Videos"] },
+    ]);
 
     await openTab("Backups & exports");
-    expect(window.location.hash).toBe("#backups");
+    expect(button("Settings", nav()).getAttribute("aria-current")).toBe("page");
+    expect(tabNames()).toEqual(["Emails", "Service logins", "Environment", "Backups & exports"]);
+    expect(window.location.hash).toBe("#settings/backups");
     expect(bodyText()).toContain("SQL backup");
     expect(bodyText()).toContain("Export tables");
     expect(bodyText()).toContain("videos");
@@ -157,6 +202,7 @@ describe("AdminDashboard", () => {
       window.dispatchEvent(new HashChangeEvent("hashchange"));
     });
     await flush();
+    expect(window.location.hash).toBe("#cards/imports");
     expect(bodyText()).toContain("Scrape openCaselist speech docs");
     // The openCaselist sync lives in the Topic starters section.
     expect(bodyText()).not.toContain("Sync Topic Starters from openCaselist");
@@ -310,8 +356,13 @@ describe("AdminDashboard", () => {
     mount(<AdminDashboard isAdmin={false} />);
     await flush();
     expect(bodyText()).toContain("Moderation");
-    const names = [...nav().querySelectorAll("button")].map((b) => b.textContent);
-    expect(names).toEqual(["Round queue", "Video library", "Incomplete videos", "Topic starters", "YouTube sync", "Reference text", "Schools with missing info", "Users"]);
+    expect(sectionNames()).toEqual(["Content", "Schools with missing info", "Users", "Videos"]);
+    expect(groups().map((group) => group.name)).toEqual(["Debate specifics", "General site admin", "Video"]);
+    await clickAsync(button("Videos", nav()));
+    expect(tabNames()).toEqual(["Round queue", "Video library", "Incomplete videos", "YouTube sync"]);
+    await clickAsync(button("Content", nav()));
+    expect(tabNames()).toEqual(["Topic starters", "Reference text"]);
+    await clickAsync(button("Videos", nav()));
     expect(calls.some((c) => c.url.includes("/resync"))).toBe(false);
     expect(bodyText()).toContain("Queued rounds waiting to be published");
 
@@ -330,8 +381,7 @@ describe("AdminDashboard", () => {
     await flush();
     expect(window.location.hash).toBe("#users");
     expect(button("Users", nav()).getAttribute("aria-current")).toBe("page");
-    const names = [...nav().querySelectorAll("button")].map((b) => b.textContent);
-    expect(names).not.toContain("School claims");
+    expect(sectionNames()).not.toContain("School claims");
     const section = document.querySelector("section")!;
     const claims = document.getElementById("school-claims")!;
     expect(claims.textContent).toContain("School claims");
@@ -686,5 +736,133 @@ describe("AdminDashboard", () => {
     await openTab("URL Detection");
     expect(bodyText()).toContain("Request failed: 503");
     expect(bodyText()).toContain("No URLs found.");
+  });
+});
+
+describe("AdminDashboard merged sections", () => {
+  const LEGACY_HASHES: Array<[string, string, string]> = [
+    ["queue", "#videos/queue", "Round queue"],
+    ["library", "#videos/library", "Video library"],
+    ["incomplete", "#videos/incomplete", "Incomplete videos"],
+    ["youtube", "#videos/youtube", "YouTube sync"],
+    ["topic-starters", "#content/topic-starters", "Topic starters"],
+    ["speech-ai", "#videos/speech-ai", "Speech AI"],
+    ["reference-text", "#content/reference-text", "Reference text"],
+    ["cards", "#cards/sources", "Card sources"],
+    ["url-detection", "#cards/url-detection", "URL Detection"],
+    ["imports", "#cards/imports", "Imports"],
+    ["buyers", "#customers/buyers", "Buyers"],
+    ["deletion-requests", "#customers/deletion-requests", "Deletion requests"],
+    ["feedback", "#customers/feedback", "Feedback"],
+    ["emails", "#settings/emails", "Emails"],
+    ["service-logins", "#settings/service-logins", "Service logins"],
+    ["environment", "#settings/environment", "Environment"],
+    ["backups", "#settings/backups", "Backups & exports"],
+  ];
+
+  it.each(LEGACY_HASHES)("redirects the old #%s link to %s with that tab selected", async (legacy, canonical, tabName) => {
+    adminRoutes();
+    window.history.replaceState(null, "", `/admin#${legacy}`);
+    mount(<AdminDashboard />);
+    await flush();
+    expect(window.location.hash).toBe(canonical);
+    expect(tab(tabName).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("keeps the single-tab sections on a bare hash and opens a section on its first tab", async () => {
+    adminRoutes();
+    window.history.replaceState(null, "", "/admin#school-directory");
+    mount(<AdminDashboard />);
+    await flush();
+    expect(window.location.hash).toBe("#school-directory");
+    expect(tabList()).toBeNull();
+    cleanup();
+
+    window.history.replaceState(null, "", "/admin#settings");
+    mount(<AdminDashboard />);
+    await flush();
+    expect(window.location.hash).toBe("#settings/emails");
+    expect(tab("Emails").getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("falls back to the first tab when the hash names a tab outside the section", async () => {
+    adminRoutes();
+    window.history.replaceState(null, "", "/admin#videos/buyers");
+    mount(<AdminDashboard />);
+    await flush();
+    expect(window.location.hash).toBe("#videos/queue");
+  });
+
+  it("keeps the selected tab in the URL and follows later hash changes", async () => {
+    adminRoutes();
+    mount(<AdminDashboard />);
+    await flush();
+    await selectTab("Incomplete videos");
+    expect(window.location.hash).toBe("#videos/incomplete");
+
+    await clickAsync(button("Customers", nav()));
+    expect(window.location.hash).toBe("#customers/buyers");
+    await selectTab("Feedback");
+    expect(window.location.hash).toBe("#customers/feedback");
+
+    window.history.replaceState(null, "", "/admin#videos/youtube");
+    act(() => {
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    await flush();
+    expect(button("Videos", nav()).getAttribute("aria-current")).toBe("page");
+    expect(tab("YouTube sync").getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("lets keyboard users move between tabs and activate one", async () => {
+    adminRoutes();
+    mount(<AdminDashboard />);
+    await flush();
+    expect(tabList()!.getAttribute("aria-label")).toBe("Videos tabs");
+
+    act(() => tab("Round queue").focus());
+    act(() => {
+      tab("Round queue").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+    });
+    await flush();
+    expect(document.activeElement).toBe(tab("Video library"));
+    expect(window.location.hash).toBe("#videos/queue");
+
+    act(() => {
+      tab("Video library").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    });
+    await flush();
+    expect(window.location.hash).toBe("#videos/library");
+    expect(tab("Video library").getAttribute("aria-selected")).toBe("true");
+    expect(document.querySelector("[role='tabpanel']")).not.toBeNull();
+
+    act(() => {
+      tab("Video library").dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true, cancelable: true }));
+    });
+    await flush();
+    expect(document.activeElement).toBe(tab("Speech AI"));
+  });
+
+  it("shows the Settings tabs and only the open tab's panel", async () => {
+    adminRoutes();
+    mount(<AdminDashboard />);
+    await flush();
+    await openTab("Backups & exports");
+    expect(bodyText()).toContain("SQL backup");
+    expect(bodyText()).not.toContain("Service logins the site signs in as");
+    await selectTab("Emails");
+    expect(bodyText()).not.toContain("SQL backup");
+  });
+
+  it("hides admin-only tabs and sections from moderators, including by hash", async () => {
+    adminRoutes();
+    window.history.replaceState(null, "", "/admin#settings/backups");
+    mount(<AdminDashboard isAdmin={false} />);
+    await flush();
+    expect(sectionNames()).not.toContain("Settings");
+    expect(sectionNames()).not.toContain("Customers");
+    expect(sectionNames()).not.toContain("Debate cards");
+    expect(bodyText()).not.toContain("SQL backup");
+    expect(button("Videos", nav()).getAttribute("aria-current")).toBe("page");
   });
 });

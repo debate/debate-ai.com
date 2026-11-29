@@ -243,22 +243,22 @@ describe("the sidebar's heading structure", () => {
     expect(html).not.toContain("1400");
   });
 
-  it("lists Team & School Rank under Debates and the reference rows under Learning", () => {
+  it("lists Team & School Rank under Debates and the pinned rows under Learning", () => {
     const html = renderSidebar();
     const inference = html.indexOf(">Debates<");
     const rank = html.indexOf("Team &amp; School Rank");
     const statistics = html.indexOf("Topics &amp; Statistics");
     const learning = html.indexOf(">Learning<");
-    const rules = html.indexOf("Rules &amp; Glossary");
+    const intro = html.indexOf("Introduction");
     const features = html.indexOf("Overview Home");
     expect(inference).toBeGreaterThan(-1);
     expect(rank).toBeGreaterThan(inference);
     expect(statistics).toBeGreaterThan(rank);
     expect(learning).toBeGreaterThan(statistics);
-    expect(rules).toBeGreaterThan(learning);
-    expect(features).toBeGreaterThan(rules);
+    expect(intro).toBeGreaterThan(learning);
+    expect(features).toBeGreaterThan(intro);
+    expect(html).not.toContain("Rules &amp; Glossary");
     expect(html).toContain('href="/rank"');
-    expect(html).toContain('href="/practice/rules"');
     expect(html).toContain('href="/practice/features"');
   });
 });

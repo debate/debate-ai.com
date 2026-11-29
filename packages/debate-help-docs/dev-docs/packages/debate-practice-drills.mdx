@@ -54,6 +54,30 @@ ids are typed freely, so they could name another account's rounds), so a delete 
 when the session ends is forgotten. There are no tombstones, so a second device that still has the round locally
 pushes it back up on its own merge.
 
+## Outcome chart deep links
+
+Settings → More saved work → **Outcome charts** → **Manage** links each saved
+counsel-panel assessment (`saved_counsel_panel_assessments`) to
+`/coaching/outcomes?outcomeRound=<roundId>` — `OUTCOME_CHARTS_PAGE_HREF`,
+`OUTCOME_ROUND_LINK_PARAM` and `buildOutcomeChartOpenHref` in
+`src/state/savedCounselPanelAssessments.ts`, mirrored by `sqlToolItemHref` in
+`apps/debate-web/lib/saved-data/saved-sql-tool-items.ts`. The link names the
+round, not the assessment: the D1 row's `client_id` is the assessment's own
+id, so the Manage list reads the `round_id` column (`sqlToolItemLinkId`).
+`VulnerabilityChartsPanel` passes its rounds to `hooks/useLinkedItem.ts`,
+then outlines the linked round's card (`data-linked`, `aria-current`) and
+scrolls it into view once. A round with no vulnerability report on this
+device shows a `role="status"` note. The param isn't `round`, because the
+word-count rounds' links already use that for a different id.
+
+Known gaps:
+
+- The link lands on the round's card, not on that particular assessment in
+  its history; older assessments stay behind **Show past assessments**.
+- The chart itself is the `vulnerabilityReports` tool record, separate from
+  the assessment. A round whose assessment is in the account but whose chart
+  never reached this device shows the note, not the assessment.
+
 ## Dependency graph
 
 Every file in the package, grouped by folder, with an arrow for each local import. Built from the

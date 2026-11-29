@@ -1,9 +1,9 @@
 /**
  * @file inline-toc.ts
  * @description Groups a page's heading list (Fumadocs `toc`) into the
- * in-page table of contents shown at the top of Debate Basics pages.
+ * in-page table of contents shown at the top of Argument Overviews pages.
  *
- * Only the top two heading levels on the page are kept: on the long Debate Basics
+ * Only the top two heading levels on the page are kept: on the long Argument Overviews
  * pages those are the topic groups (`##`) and the sections under them
  * (`###`). Anything deeper stays in the side TOC.
  */
