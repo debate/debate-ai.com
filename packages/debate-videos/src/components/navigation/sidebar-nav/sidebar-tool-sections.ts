@@ -3,7 +3,7 @@
  * in the videos sidebar underneath the "Videos" node. The Prep Workspace, the
  * Coach Workspace and News & Forums sit under Research; Debates (formerly Coaching, and the former Inference
  * section's rankings, statistics and prediction markets) has one "Practice
- * debates" row for the Practice debates page, which merged Online Challenges,
+ * versus AI" row for the Practice debates page, which merged Online Challenges,
  * Practice Drills and Practice Partners into one tabbed page at
  * `/practice/debates`; Practice vs AI (`/practice/versus-ai`) is an alias of
  * that row and is linked from the page's header. Mirrors the entries of
@@ -162,7 +162,7 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
       // debates page's header link, and lights this row up.
       {
         href: "/practice/debates",
-        title: "Practice debates",
+        title: "Practice versus AI",
         icon: Award,
         aliases: ["/practice/challenges", "/practice/drills", "/practice/partners", "/practice/versus-ai"],
       },

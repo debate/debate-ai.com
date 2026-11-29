@@ -90,7 +90,7 @@ describe("VideoSidebarTree", () => {
   it("renders Lucide section headings as inline SVG, never as an image", () => {
     const html = renderSidebar();
     // The Debates / Research headings carry Lucide icons.
-    expect(html).toContain("Practice debates");
+    expect(html).toContain("Practice versus AI");
     expect(html).toContain("Research");
     expect(html).not.toContain("Inference");
     expect(html).toContain("lucide");
