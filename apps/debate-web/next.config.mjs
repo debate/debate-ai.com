@@ -161,7 +161,6 @@ const nextConfig = {
         "/practice/challenges": "/practice/debates",
         "/practice/drills": "/practice/debates?section=drills",
         "/practice/forums": "/news?section=forums",
-        "/practice/glossary": "/practice/rules?section=glossary",
         "/practice/judges": "/practice/prep?section=judges",
         "/practice/level": "/research?section=level",
         "/practice/opponents": "/practice/prep?section=opponents",
@@ -185,6 +184,14 @@ const nextConfig = {
         "/research/cards/prep-room": "/research?section=sprint",
         "/research/cards/reviews": "/research?section=review",
       }).map(([source, destination]) => ({ source, destination, permanent: true })),
+      // The Glossary was a tab of Formats & Rules (`?section=glossary`) before
+      // it became its own page.
+      {
+        source: "/practice/rules",
+        has: [{ type: "query", key: "section", value: "glossary" }],
+        destination: "/practice/glossary",
+        permanent: true,
+      },
       {
         source: "/teams/:handle",
         destination: "/@:handle",

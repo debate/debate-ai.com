@@ -13,7 +13,7 @@
 
 import {
   APP_DOCK_LINKS,
-  LEARNING_LINKS,
+  ALL_LEARNING_LINKS,
   SIDEBAR_TOOL_SECTIONS,
   TOOLS_ROOT_HREF,
 } from "./sidebar-tool-sections";
@@ -87,7 +87,7 @@ export const TOOL_SIDEBAR_HREFS: ReadonlySet<string> = new Set<string>([
     ...section.tools.flatMap((tool) => [tool.href, ...(tool.aliases ?? [])]),
   ]),
   // Introduction (`/docs`) is the help site, which has its own layout.
-  ...LEARNING_LINKS.filter((link) => !link.exact).flatMap((link) => [link.href, ...(link.aliases ?? [])]),
+  ...ALL_LEARNING_LINKS.filter((link) => !link.exact).flatMap((link) => [link.href, ...(link.aliases ?? [])]),
 ]);
 
 /**
@@ -125,7 +125,7 @@ export const OWN_SIDEBAR_DOCK_HREFS: readonly string[] = ["/doc", "/research/doc
  * its own full sidebar, dock included: the round archive under `/videos`,
  * the lecture library under `/lectures`, and the two reference views the
  * Debates category lists — the rankings and the statistics. (The glossary
- * used to be a third; it is a tab of `/practice/rules` now.)
+ * used to be a third; it is its own page, `/practice/glossary`, now.)
  */
 export const VIDEO_LIBRARY_HREFS: readonly string[] = [
   "/videos",

@@ -209,7 +209,6 @@ const DEVICE_LOCAL = new Set([
   "practiceDebatesSection",
   "prepWorkspaceSection",
   "researchHubSection",
-  "rulesAndGlossarySection",
   "sidebar-icon-animations",
   // Who is using this browser, and per-browser one-time flags.
   "firstLoginWelcomeSynced",
