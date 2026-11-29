@@ -76,17 +76,22 @@ describe("DocsNavTree", () => {
     return mounted;
   }
 
-  it("pins Rules & Glossary and Overview Home above Introduction", async () => {
+  it("pins Introduction, Overview Home, then Rules & Glossary above the rest of the tree", async () => {
     view = await loaded();
     const text = view.container.textContent ?? "";
-    const rules = text.indexOf("Rules & Glossary");
-    const features = text.indexOf("Overview Home");
     const intro = text.indexOf("Introduction");
-    expect(rules).toBeGreaterThanOrEqual(0);
-    expect(features).toBeGreaterThan(rules);
-    expect(intro).toBeGreaterThan(features);
+    const features = text.indexOf("Overview Home");
+    const rules = text.indexOf("Rules & Glossary");
+    const docsFeatures = text.indexOf("Features");
+    expect(intro).toBeGreaterThanOrEqual(0);
+    expect(features).toBeGreaterThan(intro);
+    expect(rules).toBeGreaterThan(features);
+    expect(docsFeatures).toBeGreaterThan(rules);
+    expect(text.split("Introduction")).toHaveLength(2);
     expect(view.container.querySelector('a[href="/practice/rules"]')).not.toBeNull();
     expect(view.container.querySelector('a[href="/practice/features"]')).not.toBeNull();
+    const introLink = view.container.querySelector('a[href="/docs"]:not([aria-expanded])');
+    expect(introLink?.hasAttribute("data-client-link")).toBe(false);
   });
 
   it("starts open and fetches the tree", async () => {
