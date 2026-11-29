@@ -4,12 +4,13 @@ import { drizzle } from "drizzle-orm/libsql";
 import { describe, expect, it } from "vitest";
 import * as schema from "../../database/schema";
 import { applySchema } from "../../database/__tests__/schema-sql";
-import { savedCoachMaterials, savedDailyBestCardComments, savedLearnCards, savedLearnDecks, savedQuickCards, savedRoundPairings, savedSprintSessions, savedStrategyRecommendations, user } from "../../database/schema";
+import { savedCoachMaterials, savedCounselPanelAssessments, savedDailyBestCardComments, savedLearnCards, savedLearnDecks, savedQuickCards, savedRoundPairings, savedSprintSessions, savedStrategyRecommendations, user } from "../../database/schema";
 import { SAVED_SQL_TOOLS } from "../saved-data";
-import { SQL_TOOL_TITLE_MAX, exportOwnSqlToolItem, findSqlTool, listOwnSqlToolItemsPage, sqlToolItemHref, sqlToolItemTitle } from "../saved-sql-tool-items";
+import { SQL_TOOL_TITLE_MAX, exportOwnSqlToolItem, findSqlTool, listOwnSqlToolItemsPage, sqlToolItemHref, sqlToolItemLinkId, sqlToolItemTitle } from "../saved-sql-tool-items";
 import { buildRoundPairingOpenHref } from "@debate-ai/round/src/state/savedRoundPairings";
 import { buildStrategyRecommendationOpenHref } from "@debate-ai/round/src/state/savedStrategyRecommendations";
 import { buildCoachMaterialOpenHref } from "@debate-ai/speech-writer/src/state/savedCoachMaterials";
+import { buildOutcomeChartOpenHref } from "@debate-ai/practice-rounds/src/state/savedCounselPanelAssessments";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -77,13 +78,27 @@ describe("sqlToolItemHref", () => {
     expect(sqlToolItemHref("coachMaterials", tool.href, "m-1")).toBe("/coaching?section=materials&material=m-1");
   });
 
+  it("links an outcome chart to its round, like the outcome charts page's buildOutcomeChartOpenHref", () => {
+    const tool = findSqlTool("counselPanelAssessments")!;
+    for (const id of ["7", "Quarters & Semis", "r/1?x=#"]) expect(sqlToolItemHref("counselPanelAssessments", tool.href, id)).toBe(buildOutcomeChartOpenHref(id));
+    expect(sqlToolItemHref("counselPanelAssessments", tool.href, "7")).toBe("/coaching/outcomes?outcomeRound=7");
+  });
+
+  it("links an outcome chart by its round id and every other table by its client id", () => {
+    expect(sqlToolItemLinkId("counselPanelAssessments", { clientId: "a-1", roundId: " 7 " })).toBe("7");
+    expect(sqlToolItemLinkId("counselPanelAssessments", { clientId: "a-1", roundId: "  " })).toBeNull();
+    expect(sqlToolItemLinkId("counselPanelAssessments", { clientId: "a-1" })).toBeNull();
+    expect(sqlToolItemLinkId("coachMaterials", { clientId: "m-1", roundId: "7" })).toBe("m-1");
+  });
+
   it("opens the tool's page for a blank id and for tables with no per-row link", () => {
     expect(sqlToolItemHref("roundPairings", "/practice/prep?section=briefings", "")).toBe("/practice/prep?section=briefings");
     expect(sqlToolItemHref("roundPairings", "/practice/prep?section=briefings", null)).toBe("/practice/prep?section=briefings");
     expect(sqlToolItemHref("strategyRecommendations", "/practice/prep?section=strategy", "")).toBe("/practice/prep?section=strategy");
     expect(sqlToolItemHref("strategyRecommendations", "/practice/prep?section=strategy", undefined)).toBe("/practice/prep?section=strategy");
     expect(sqlToolItemHref("coachMaterials", "/coaching?section=materials", null)).toBe("/coaching?section=materials");
-    const linked = new Set(["roundPairings", "strategyRecommendations", "coachMaterials"]);
+    expect(sqlToolItemHref("counselPanelAssessments", "/coaching/outcomes", null)).toBe("/coaching/outcomes");
+    const linked = new Set(["roundPairings", "strategyRecommendations", "coachMaterials", "counselPanelAssessments"]);
     for (const tool of SAVED_SQL_TOOLS.filter((t) => !linked.has(t.key))) expect(sqlToolItemHref(tool.key, tool.href, "c1")).toBe(tool.href);
   });
 });
@@ -125,6 +140,19 @@ describe("listOwnSqlToolItemsPage", () => {
     expect(page!.items.map((i) => [i.title, i.href])).toEqual([
       ["Camp file", "/coaching?section=materials&material=camp%20doc%202"],
       ["Topicality lecture", "/coaching?section=materials&material=m-1"],
+    ]);
+  });
+
+  it("links each outcome chart row to its round, not to the assessment's own id", async () => {
+    const db = await freshDb();
+    await db.insert(savedCounselPanelAssessments).values([
+      { userId: "a", clientId: "assess-2", roundId: "Quarters 1", data: JSON.stringify({ roundId: "Quarters 1" }), updatedAt: new Date("2025-02-01") },
+      { userId: "a", clientId: "assess-1", roundId: "7", data: JSON.stringify({ roundId: "7" }), updatedAt: new Date("2025-01-01") },
+    ]);
+    const page = await listOwnSqlToolItemsPage(db, "a", "counselPanelAssessments");
+    expect(page!.items.map((i) => [i.title, i.href])).toEqual([
+      ["Outcome chart · Round Quarters 1", "/coaching/outcomes?outcomeRound=Quarters%201"],
+      ["Outcome chart · Round 7", "/coaching/outcomes?outcomeRound=7"],
     ]);
   });
 
