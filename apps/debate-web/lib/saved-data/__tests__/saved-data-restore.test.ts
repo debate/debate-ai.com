@@ -17,6 +17,8 @@ import {
   savedLearnDecks,
   savedQuickCards,
   savedRoundPairings,
+  savedCounselPanelAssessments,
+  savedCustomOpponentPersonas,
   savedRounds,
   savedStrategyRecommendations,
   savedSpeechSendLog,
@@ -684,7 +686,7 @@ describe("More saved work in an export file", () => {
       "a",
       [
         { key: "quickCards", rows: [exported(quickCard("q1")), exported(quickCard("q2")), exported(quickCard("q2")), exported({ id: "q3" }), "junk", exported(quickCard("")), exported(huge)] },
-        { key: "strategyRecommendations", rows: [exported({ id: "s1" })] },
+        { key: "customOpponentPersonas", rows: [exported({ id: "p1" })] },
         { key: "retiredTable", rows: [{}, {}] },
       ],
       NOW,
@@ -694,13 +696,96 @@ describe("More saved work in an export file", () => {
       { kind: "moreSavedWork", title: "Quick cards · 2 rows", reason: "Already in your account." },
       { kind: "moreSavedWork", title: "Quick cards · 3 rows", reason: "Not valid quick cards." },
       { kind: "moreSavedWork", title: "Quick cards · 1 row", reason: "Too large to save to your account." },
-      { kind: "moreSavedWork", title: "Strategies · 1 row", reason: "Restore doesn't bring these back yet; they stay in the file." },
+      { kind: "moreSavedWork", title: "Opponent personas · 1 row", reason: "Restore doesn't bring these back yet; they stay in the file." },
       { kind: "moreSavedWork", title: "retiredTable · 2 rows", reason: "This kind of saved work isn't in your account anymore." },
     ]);
     const mine = await db.select().from(savedQuickCards).where(eq(savedQuickCards.userId, "a"));
     expect(mine.map((r) => r.clientId).sort()).toEqual(["q1", "q2"]);
     expect(JSON.parse(mine.find((r) => r.clientId === "q1")!.data).name).toBe("Kept");
-    expect(await db.select().from(savedStrategyRecommendations)).toEqual([]);
+    expect(await db.select().from(savedCustomOpponentPersonas)).toEqual([]);
+  });
+
+  const strategy = (id: string, over: Record<string, unknown> = {}) => ({
+    id,
+    matchupId: "m-7",
+    recommendation: { recommendedCase: null, caseRankings: [], judgeAdaptationNotes: ["Slow down"], riskLevel: "low", riskFactors: [] },
+    generatedAt: 1_762_000_000_000,
+    ...over,
+  });
+  const outcomeChart = (id: string, over: Record<string, unknown> = {}) => ({
+    id,
+    roundId: "12",
+    result: {
+      argumentAssessments: [{ rowIndex: 0, counselRole: "Policy Counsel", likelyResponsePath: "Turn", clashEstimate: "High" }],
+      overallClashSummary: "Close round.",
+    },
+    generatedAt: 1_762_000_000_000,
+    ...over,
+  });
+
+  it("brings back strategies and outcome charts under their own ids, filling matchup_id and round_id from the record", async () => {
+    const db = await freshDb();
+    await db.insert(savedStrategyRecommendations).values({ userId: "a", clientId: "s1", matchupId: "m-kept", data: JSON.stringify(strategy("s1", { matchupId: "m-kept" })) });
+    // Another user's rows with the same ids aren't the caller's.
+    await db.insert(savedStrategyRecommendations).values({ userId: "b", clientId: "s2", matchupId: "m-b", data: "{}" });
+    await db.insert(savedCounselPanelAssessments).values({ userId: "b", clientId: "o1", roundId: "9", data: "{}" });
+    const { restored, skipped } = await restoreOwnSqlTools(
+      db,
+      "a",
+      [
+        {
+          key: "strategyRecommendations",
+          rows: [
+            exported(strategy("s1")),
+            exported(strategy("s2")),
+            exported(strategy("s3", { matchupId: " " })),
+            exported(strategy("s4", { generatedAt: "today" })),
+            exported(strategy("big", { recommendation: { ...strategy("x").recommendation, riskFactors: ["x".repeat(200_000)] } })),
+          ],
+        },
+        { key: "counselPanelAssessments", rows: [exported(outcomeChart("o1")), exported(outcomeChart("o2", { result: { argumentAssessments: [], overallClashSummary: "" } }))] },
+      ],
+      NOW,
+    );
+    expect(restored).toEqual({ strategyRecommendations: 1, counselPanelAssessments: 1 });
+    expect(skipped).toEqual([
+      { kind: "moreSavedWork", title: "Strategies · 1 row", reason: "Already in your account." },
+      { kind: "moreSavedWork", title: "Strategies · 2 rows", reason: "Not valid strategies." },
+      { kind: "moreSavedWork", title: "Strategies · 1 row", reason: "Too large to save to your account." },
+      { kind: "moreSavedWork", title: "Outcome charts · 1 row", reason: "Not valid outcome charts." },
+    ]);
+    const strategies = await db.select().from(savedStrategyRecommendations).where(eq(savedStrategyRecommendations.userId, "a"));
+    expect(strategies.map((r) => [r.clientId, r.matchupId]).sort()).toEqual([
+      ["s1", "m-kept"],
+      ["s2", "m-7"],
+    ]);
+    const back = strategies.find((r) => r.clientId === "s2")!;
+    expect(JSON.parse(back.data)).toEqual(strategy("s2"));
+    expect(back.createdAt).toEqual(new Date("2025-03-04T05:06:07.000Z"));
+    expect(back.updatedAt).toEqual(NOW);
+    const charts = await db.select().from(savedCounselPanelAssessments).where(eq(savedCounselPanelAssessments.userId, "a"));
+    expect(charts.map((r) => [r.clientId, r.roundId])).toEqual([["o1", "12"]]);
+    expect(JSON.parse(charts[0].data)).toEqual(outcomeChart("o1"));
+  });
+
+  it("round-trips strategies and outcome charts through Export all: deleted rows come back once", async () => {
+    const db = await freshDb();
+    await db.insert(savedStrategyRecommendations).values({ userId: "a", clientId: "s1", matchupId: "m-7", data: JSON.stringify(strategy("s1")) });
+    await db.insert(savedCounselPanelAssessments).values({ userId: "a", clientId: "o1", roundId: "12", data: JSON.stringify(outcomeChart("o1")) });
+    const file = parseRestoreFile(JSON.parse((await exportAllOwnSavedData(db, "a")).body));
+    if (!file.ok) throw new Error(file.error);
+    await db.delete(savedStrategyRecommendations);
+    await db.delete(savedCounselPanelAssessments);
+    const first = await restoreOwnSavedData(db, "a", file.entries, { now: NOW, moreSavedWork: file.moreSavedWork });
+    expect(first.restoredMoreSavedWork).toEqual({ strategyRecommendations: 1, counselPanelAssessments: 1 });
+    expect((await db.select().from(savedStrategyRecommendations)).map((r) => [r.userId, r.clientId, r.matchupId])).toEqual([["a", "s1", "m-7"]]);
+    expect((await db.select().from(savedCounselPanelAssessments)).map((r) => [r.userId, r.clientId, r.roundId])).toEqual([["a", "o1", "12"]]);
+    const again = await restoreOwnSavedData(db, "a", file.entries, { now: NOW, moreSavedWork: file.moreSavedWork });
+    expect(again.restoredMoreSavedWork).toEqual({});
+    expect(again.skipped).toEqual([
+      { kind: "moreSavedWork", title: "Strategies · 1 row", reason: "Already in your account." },
+      { kind: "moreSavedWork", title: "Outcome charts · 1 row", reason: "Already in your account." },
+    ]);
   });
 
   it("brings back briefings under their roundId, never overwriting one still in the account", async () => {

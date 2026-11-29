@@ -492,7 +492,7 @@ export interface SavedDataArchive {
    * `moreSavedWork` holds the rows of each `SAVED_SQL_TOOLS` table (`{ roundPairings: [...], quickCards: [...], ... }`,
    * see {@link exportOwnSqlTools}), and `moreSavedWorkTruncated` names the tables that hit the per-kind ceiling.
    * **Restore from export…** reads back the `moreSavedWork` tables in `RESTORABLE_SQL_TOOLS`
-   * (quick cards, flashcard decks, flashcards); for the rest it is a backup.
+   * (briefings, strategies, outcome charts, quick cards, flashcard decks, flashcards); for the rest it is a backup.
    */
   body: string;
 }
