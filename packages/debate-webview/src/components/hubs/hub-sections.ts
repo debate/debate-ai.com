@@ -38,8 +38,20 @@ export interface HubSection<Id extends string = string> {
   description: string
   /** Panels rendered in this section, in display order. */
   panels: HubPanelLink[]
+  /**
+   * Label of the group this tab sits under (the Prep Dashboard's Research /
+   * Team / Progress & Rewards / Prep groups); a hub that doesn't group its
+   * tabs leaves it out.
+   */
+  group?: string
   /** Docs guide covering this section. */
   guide?: DocsGuide
+  /**
+   * The label of the tab group this section belongs to (e.g. "Research",
+   * "Team Collaboration"), set by the Prep Dashboard's and Research Workspace's
+   * tab lists. Optional: hubs without groups leave it out.
+   */
+  group?: string
 }
 
 /**

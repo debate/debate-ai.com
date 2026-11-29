@@ -6,7 +6,8 @@ import * as schema from "../../database/schema";
 import { applySchema } from "../../database/__tests__/schema-sql";
 import { savedDailyBestCardComments, savedLearnCards, savedLearnDecks, savedQuickCards, savedRoundPairings, savedSprintSessions, user } from "../../database/schema";
 import { SAVED_SQL_TOOLS } from "../saved-data";
-import { SQL_TOOL_TITLE_MAX, exportOwnSqlToolItem, findSqlTool, listOwnSqlToolItemsPage, sqlToolItemTitle } from "../saved-sql-tool-items";
+import { SQL_TOOL_TITLE_MAX, exportOwnSqlToolItem, findSqlTool, listOwnSqlToolItemsPage, sqlToolItemHref, sqlToolItemTitle } from "../saved-sql-tool-items";
+import { buildRoundPairingOpenHref } from "@debate-ai/round/src/state/savedRoundPairings";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -55,7 +56,34 @@ describe("sqlToolItemTitle", () => {
   });
 });
 
+describe("sqlToolItemHref", () => {
+  it("links a briefing to its own pairing, like the pairing schedule's buildRoundPairingOpenHref", () => {
+    const tool = findSqlTool("roundPairings")!;
+    for (const id of ["3", "Quarters & Semis", "r/1?x=#"]) expect(sqlToolItemHref("roundPairings", tool.href, id)).toBe(buildRoundPairingOpenHref(id));
+    expect(sqlToolItemHref("roundPairings", tool.href, "3")).toBe("/practice/prep?section=briefings&pairing=3");
+  });
+
+  it("opens the tool's page for a blank id and for tables with no per-row link", () => {
+    expect(sqlToolItemHref("roundPairings", "/practice/prep?section=briefings", "")).toBe("/practice/prep?section=briefings");
+    expect(sqlToolItemHref("roundPairings", "/practice/prep?section=briefings", null)).toBe("/practice/prep?section=briefings");
+    for (const tool of SAVED_SQL_TOOLS.filter((t) => t.key !== "roundPairings")) expect(sqlToolItemHref(tool.key, tool.href, "c1")).toBe(tool.href);
+  });
+});
+
 describe("listOwnSqlToolItemsPage", () => {
+  it("links each briefing row to its pairing", async () => {
+    const db = await freshDb();
+    await db.insert(savedRoundPairings).values([
+      { userId: "a", clientId: "Round 2", data: JSON.stringify({ tournamentName: "TOC", roundLabel: "Round 2" }), updatedAt: new Date("2025-02-01") },
+      { userId: "a", clientId: "1", data: JSON.stringify({ tournamentName: "Blake", roundLabel: "Round 1" }), updatedAt: new Date("2025-01-01") },
+    ]);
+    const page = await listOwnSqlToolItemsPage(db, "a", "roundPairings");
+    expect(page!.items.map((i) => [i.title, i.href])).toEqual([
+      ["TOC · Round 2", "/practice/prep?section=briefings&pairing=Round%202"],
+      ["Blake · Round 1", "/practice/prep?section=briefings&pairing=1"],
+    ]);
+  });
+
   it("returns null for a key that isn't a More saved work table", async () => {
     const db = await freshDb();
     for (const key of ["", "docs", "pinnedDebates", "learnReviewLog"]) expect(await listOwnSqlToolItemsPage(db, "a", key)).toBeNull();
