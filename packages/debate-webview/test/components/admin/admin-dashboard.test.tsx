@@ -80,6 +80,10 @@ const SECTION_OF_TAB: Record<string, string> = {
   "Service logins": "Settings",
   Environment: "Settings",
   "Backups & exports": "Settings",
+  Site: "Config",
+  Stripe: "Config",
+  "API limits": "Config",
+  "Rate limits": "Config",
 };
 const sectionNames = () => [...nav().querySelectorAll("button")].map((b) => b.textContent);
 const groups = () =>
@@ -143,10 +147,10 @@ describe("AdminDashboard", () => {
     expect(window.location.hash).toBe("#videos/queue");
     expect(button("Videos", nav()).getAttribute("aria-current")).toBe("page");
     expect(tab("Round queue").getAttribute("aria-selected")).toBe("true");
-    expect(sectionNames()).toEqual(["Debate cards", "Content", "Schools with missing info", "Users", "Customers", "Settings", "Videos"]);
+    expect(sectionNames()).toEqual(["Debate cards", "Content", "Schools with missing info", "Users", "Customers", "Settings", "Config", "Videos"]);
     expect(groups()).toEqual([
       { name: "Debate specifics", sections: ["Debate cards", "Content", "Schools with missing info"] },
-      { name: "General site admin", sections: ["Users", "Customers", "Settings"] },
+      { name: "General site admin", sections: ["Users", "Customers", "Settings", "Config"] },
       { name: "Video", sections: ["Videos"] },
     ]);
 
@@ -758,6 +762,9 @@ describe("AdminDashboard merged sections", () => {
     ["service-logins", "#settings/service-logins", "Service logins"],
     ["environment", "#settings/environment", "Environment"],
     ["backups", "#settings/backups", "Backups & exports"],
+    ["stripe", "#config/stripe", "Stripe"],
+    ["api-limits", "#config/api-limits", "API limits"],
+    ["rate-limits", "#config/rate-limits", "Rate limits"],
   ];
 
   it.each(LEGACY_HASHES)("redirects the old #%s link to %s with that tab selected", async (legacy, canonical, tabName) => {
@@ -861,8 +868,117 @@ describe("AdminDashboard merged sections", () => {
     await flush();
     expect(sectionNames()).not.toContain("Settings");
     expect(sectionNames()).not.toContain("Customers");
+    expect(sectionNames()).not.toContain("Config");
     expect(sectionNames()).not.toContain("Debate cards");
     expect(bodyText()).not.toContain("SQL backup");
     expect(button("Videos", nav()).getAttribute("aria-current")).toBe("page");
+  });
+});
+
+describe("AdminDashboard config section", () => {
+  const siteConfig = {
+    readOnly: true,
+    parts: [
+      {
+        key: "site",
+        description: "The site name and domain.",
+        groups: [
+          {
+            title: "Identity",
+            items: [
+              { label: "Site name", value: "Debate AI", source: "packages/debate-webview/src/lib/config/site.ts · APP_NAME", origin: "code" },
+              {
+                label: "Base URL override",
+                value: "not set",
+                source: "environment variable NEXT_PUBLIC_APP_URL (or NEXT_PUBLIC_BASE_URL)",
+                origin: "env",
+                note: "Build-time.",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        key: "stripe",
+        description: "Stripe Payment Links.",
+        groups: [
+          {
+            title: "Plans",
+            items: [
+              {
+                label: "Pro VIP · Payment Link",
+                value: "https://buy.stripe.com/abc",
+                source: "packages/debate-webview/src/lib/stripe/plans.ts · PLANS[pro-vip].paymentLink",
+                origin: "code",
+              },
+            ],
+          },
+        ],
+      },
+      { key: "api-limits", description: "Plan limits.", groups: [{ title: "Free", items: [{ label: "AI requests", value: "10 / day", source: "limits.ts · TIER_LIMITS[free]", origin: "code" }] }] },
+      { key: "rate-limits", description: "Rate limits.", groups: [] },
+    ],
+  };
+  const configRoute = (extra: Partial<Route> = {}): Route => ({ method: "GET", match: "/api/admin/site-config", respond: siteConfig, ...extra });
+
+  it("sits under General site admin with Site, Stripe, API limits and Rate limits tabs", async () => {
+    adminRoutes([configRoute()]);
+    window.history.replaceState(null, "", "/admin#config");
+    mount(<AdminDashboard />);
+    await flush();
+    expect(groups().find((group) => group.name === "General site admin")!.sections).toContain("Config");
+    expect(window.location.hash).toBe("#config/site");
+    expect(tabNames()).toEqual(["Site", "Stripe", "API limits", "Rate limits"]);
+  });
+
+  it("shows each value with where it comes from, and offers nothing to edit", async () => {
+    const { calls } = adminRoutes([configRoute()]);
+    window.history.replaceState(null, "", "/admin#config/site");
+    mount(<AdminDashboard />);
+    await flush();
+    const text = bodyText();
+    expect(text).toContain("Site name");
+    expect(text).toContain("Debate AI");
+    expect(text).toContain("Source: packages/debate-webview/src/lib/config/site.ts · APP_NAME");
+    expect(text).toContain("Source: environment variable NEXT_PUBLIC_APP_URL (or NEXT_PUBLIC_BASE_URL)");
+    expect(text).toContain("In code");
+    expect(text).toContain("Environment");
+    expect(text).toContain("Read-only");
+    const panel = document.getElementById("config-site")!;
+    expect(panel.querySelectorAll("input, textarea, select, button")).toHaveLength(0);
+    expect(calls.filter((call) => call.url.includes("/api/admin/site-config")).map((call) => call.method)).toEqual(["GET"]);
+  });
+
+  it("opens the Stripe tab from its hash and switches tabs", async () => {
+    adminRoutes([configRoute()]);
+    window.history.replaceState(null, "", "/admin#config/stripe");
+    mount(<AdminDashboard />);
+    await flush();
+    expect(tab("Stripe").getAttribute("aria-selected")).toBe("true");
+    expect(bodyText()).toContain("https://buy.stripe.com/abc");
+    expect(bodyText()).not.toContain("Site name");
+
+    await selectTab("API limits");
+    expect(window.location.hash).toBe("#config/api-limits");
+    expect(bodyText()).toContain("10 / day");
+    expect(bodyText()).not.toContain("https://buy.stripe.com/abc");
+  });
+
+  it("reports a load failure", async () => {
+    adminRoutes([configRoute({ respond: { error: "Forbidden" }, status: 403 })]);
+    window.history.replaceState(null, "", "/admin#config/site");
+    mount(<AdminDashboard />);
+    await flush();
+    expect(bodyText()).toContain("Forbidden");
+  });
+
+  it("hides Config from moderators, even by hash", async () => {
+    const { calls } = adminRoutes([configRoute()]);
+    window.history.replaceState(null, "", "/admin#config/stripe");
+    mount(<AdminDashboard isAdmin={false} />);
+    await flush();
+    expect(sectionNames()).not.toContain("Config");
+    expect(bodyText()).not.toContain("https://buy.stripe.com/abc");
+    expect(calls.some((call) => call.url.includes("/api/admin/site-config"))).toBe(false);
   });
 });
