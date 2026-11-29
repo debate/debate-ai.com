@@ -10,6 +10,11 @@
  * only. When the season has no usable rounds the graph is left out and the
  * sheets card (or its empty state) shows alone, under the "Who debated whom"
  * title.
+ *
+ * The graph's season select offers the ten seasons before the current one
+ * too; those (and a shown season the snapshot has no rounds for) come from
+ * the synced history files (`HeadToHeadSeasonGraph`). The record sheets stay
+ * on the page's season.
  * @module @debate-ai/rankings/leaderboard/network/ParliWhoDebatedWhom
  */
 
@@ -18,7 +23,12 @@
 import { useEffect, useMemo, useState } from "react"
 import type { NpdlRankingRow, NpdlSeasonRankings } from "../../sync/sync-npdl-rankings"
 import type { ParliRoundsSeason } from "../../sync/parli-tabroom-rounds"
-import { HeadToHeadNetworkChart, useNarrowScreen } from "./HeadToHeadNetworkChart"
+import { HeadToHeadNetworkChart, useNarrowScreen, type NetworkColorMode } from "./HeadToHeadNetworkChart"
+import { HeadToHeadSeasonGraph } from "./HeadToHeadSeasonGraph"
+import { HeadToHeadSeasonSelect } from "./HeadToHeadSeasonSelect"
+import { headToHeadSeasonYear, headToHeadSeasonYears } from "./headToHeadSeasons"
+import { currentSeasonYear } from "../leaderboardUtils"
+import { headToHeadSeasonsWithData, type LoadHeadToHeadSeason } from "./loadHeadToHeadSeason"
 import { loadParliRounds } from "./loadParliRounds"
 import { ParliRecordSheets } from "./ParliRecordSheets"
 import { buildParliNetwork } from "./parliHeadToHead"
@@ -52,15 +62,35 @@ export interface ParliWhoDebatedWhomProps {
   teamHref?: (row: NpdlRankingRow) => string | null
   /** Replaces the lazy snapshot loader (tests). */
   loadRounds?: LoadRounds
+  /** Replaces the past-season loader (tests). */
+  loadSeason?: LoadHeadToHeadSeason
+  /** The current season year (default {@link currentSeasonYear}). */
+  currentSeason?: number
   className?: string
 }
 
 /** The graph card, then the record sheets. */
-export function ParliWhoDebatedWhom({ rankings, teamHref, loadRounds = loadParliRounds, className = "" }: ParliWhoDebatedWhomProps) {
+export function ParliWhoDebatedWhom({
+  rankings,
+  teamHref,
+  loadRounds = loadParliRounds,
+  loadSeason,
+  currentSeason,
+  className = "",
+}: ParliWhoDebatedWhomProps) {
   const load = useMemo(() => once(loadRounds), [loadRounds])
   const season = rankings?.season ?? null
   const [data, setData] = useState<{ season: string; rounds: ParliRoundsSeason | null } | null>(null)
   const narrow = useNarrowScreen()
+  const current = currentSeason ?? currentSeasonYear()
+  const seasons = useMemo(() => headToHeadSeasonYears(current), [current])
+  const withData = useMemo(() => headToHeadSeasonsWithData("parli"), [])
+  const shownYear = season ? headToHeadSeasonYear(season) : null
+  /** The season picked in the graph's select; `null` follows the page's season. */
+  const [picked, setPicked] = useState<number | null>(null)
+  const [colorMode, setColorMode] = useState<NetworkColorMode>("rank")
+  useEffect(() => setPicked(null), [season])
+  const graphYear = picked ?? shownYear
 
   useEffect(() => {
     if (!season) return
@@ -82,12 +112,47 @@ export function ParliWhoDebatedWhom({ rankings, teamHref, loadRounds = loadParli
     return built.network.nodes.length >= MIN_NODES ? built : null
   }, [rankings, data, narrow])
 
+  const snapshotLoaded = !!rankings && !!data && data.season === rankings.season
+  /**
+   * The page's season with snapshot rounds draws from the snapshot; a picked
+   * season, or the page's when only the synced history has its rounds, reads
+   * the history. The page's season with neither leaves the graph out.
+   */
+  const fromSnapshot = graphYear !== null && graphYear === shownYear && !!graph
+  const fromHistory =
+    graphYear !== null &&
+    !fromSnapshot &&
+    (picked !== null ? picked !== shownYear || snapshotLoaded : snapshotLoaded && withData.has(graphYear))
+  const controls =
+    graphYear !== null ? (
+      <HeadToHeadSeasonSelect
+        value={graphYear}
+        seasons={seasons.includes(graphYear) ? seasons : [graphYear, ...seasons]}
+        current={current}
+        withData={withData}
+        onChange={setPicked}
+      />
+    ) : null
+
   return (
     <>
-      {rankings && graph && (
+      {fromHistory && graphYear !== null && (
+        <HeadToHeadSeasonGraph
+          format="parli"
+          season={graphYear}
+          controls={controls}
+          colorMode={colorMode}
+          onColorModeChange={setColorMode}
+          loadSeason={loadSeason}
+        />
+      )}
+      {rankings && graph && fromSnapshot && (
         <HeadToHeadNetworkChart
           key={`${rankings.season}-${graph.network.width}`}
           network={graph.network}
+          controls={controls}
+          colorMode={colorMode}
+          onColorModeChange={setColorMode}
           formatLabel="Parli"
           entryDetail={(entry) => `${entry.adjustedRating} points`}
           entryHref={() => null}
@@ -102,7 +167,12 @@ export function ParliWhoDebatedWhom({ rankings, teamHref, loadRounds = loadParli
           }
         />
       )}
-      <ParliRecordSheets rankings={rankings} teamHref={teamHref} loadRounds={load} title={graph ? "Record sheets" : undefined} />
+      <ParliRecordSheets
+        rankings={rankings}
+        teamHref={teamHref}
+        loadRounds={load}
+        title={fromSnapshot || fromHistory ? "Record sheets" : undefined}
+      />
     </>
   )
 }

@@ -49,13 +49,14 @@
  *   one line per collection and reason, not per record.
  * - "More saved work" (the `moreSavedWork` object of **Export all as JSON**
  *   or of one row's **Export**) comes back for the tables in
- *   {@link RESTORABLE_SQL_TOOLS} — briefings, quick cards, flashcard decks
- *   and flashcards — under each record's own id, through the same validators
- *   and size caps as `PUT /api/round-pairings/[pairingId]`,
- *   `PUT /api/quick-cards/[cardId]`, `PUT /api/learn-decks/[deckId]` and
- *   `PUT /api/learn-cards/[cardId]`, in batches like tool data. Their stores
+ *   {@link RESTORABLE_SQL_TOOLS} — briefings, quick cards, flashcard decks,
+ *   flashcards, strategies and outcome charts — under each record's own id,
+ *   through the same validators and size caps as their `PUT` routes
+ *   (`/api/round-pairings`, `/api/quick-cards`, `/api/learn-decks`,
+ *   `/api/learn-cards`, `/api/strategy-recommendations`,
+ *   `/api/counsel-panel-assessments`), in batches like tool data. Their stores
  *   adopt records only the account holds on their next load. The other
- *   `SAVED_SQL_TOOLS` tables (strategies, personas…) each have their own
+ *   `SAVED_SQL_TOOLS` tables (personas, coach materials…) each have their own
  *   conflict rules and are reported as one skipped line per table, left in
  *   the file.
  *
@@ -69,14 +70,18 @@ import {
   isValidFlow,
   isValidRound,
   isValidRoundPairingRecord,
+  isValidStrategyRecommendationRecord,
   MAX_SAVED_FLOW_BYTES,
   MAX_SAVED_ROUND_BYTES,
   MAX_SAVED_ROUND_PAIRING_BYTES,
+  MAX_SAVED_STRATEGY_RECOMMENDATION_BYTES,
 } from "@debate-ai/round";
 import {
+  isValidCounselPanelAssessmentRecord,
   isValidDrillSetRecord,
   isValidJudgeDecisionRecord,
   isValidWordCountRoundRecord,
+  MAX_SAVED_COUNSEL_PANEL_ASSESSMENT_BYTES,
   MAX_SAVED_DRILL_SET_BYTES,
   MAX_SAVED_JUDGE_DECISION_BYTES,
   MAX_SAVED_WORD_COUNT_ROUND_BYTES,
@@ -99,6 +104,7 @@ import { chunkStatements } from "@/lib/database/query-budget";
 import { ensureDocumentColumns, fileStatColumns } from "@/lib/file-stats/columns";
 import {
   documents,
+  savedCounselPanelAssessments,
   practiceVsAiDebates,
   savedDrillSets,
   savedFlows,
@@ -109,6 +115,7 @@ import {
   savedRoundPairings,
   savedRounds,
   savedSpeechSendLog,
+  savedStrategyRecommendations,
   savedToolRecords,
   savedWordCountRounds,
 } from "../database/schema";
@@ -466,20 +473,28 @@ interface RestorableSqlTool {
   idOf: (record: unknown) => string | null;
   maxBytes: number;
   heldIds: (db: AccountDB, userId: string) => Promise<string[]>;
-  /** One `INSERT … ON CONFLICT DO NOTHING` statement, sent later in a `db.batch()`. */
-  insert: (db: AccountDB, row: SqlToolRow) => unknown;
+  /**
+   * One `INSERT … ON CONFLICT DO NOTHING` statement, sent later in a
+   * `db.batch()`. `record` is the validated record, for a table whose `PUT`
+   * route also copies a field into its own column (a strategy's `matchupId`,
+   * an outcome chart's `roundId`).
+   */
+  insert: (db: AccountDB, row: SqlToolRow, record: Record<string, unknown>) => unknown;
 }
 
 /**
  * The "More saved work" tables (`SAVED_SQL_TOOLS` keys) that **Restore from
- * export…** writes back. All four are plain `(user_id, client_id)` record
- * stores whose tool merges "the account can fill gaps" on load
+ * export…** writes back. All six are `(user_id, client_id)` record stores
+ * whose tool merges "the account can fill gaps" on load
  * (`useRoundPairings`' account merge adopts a pairing only the account holds,
- * `QuickCardsStore.mergeRemote`, the Learn store's account merge), so an
- * insert-only restore can't fight a device. The rest are left out until each
- * gets its own plan: strategies are keyed to matchups, outcome charts to
- * rounds, personas carry a `shared` flag, coach materials keep versions,
- * sprints a topic and best-card comments a day.
+ * `QuickCardsStore.mergeRemote`, the Learn store's account merge, and
+ * `useStrategyRecommendations` / `useCounselPanelAssessments`, which adopt a
+ * record whose id the device lacks), so an insert-only restore can't fight a
+ * device. Strategies and outcome charts also copy one field of the record
+ * into a column (`matchup_id`, `round_id`), as their `PUT` routes do. The
+ * rest are left out until each gets its own plan: personas carry a `shared`
+ * flag (restoring it would republish a persona), coach materials keep
+ * versions, sprints a topic and best-card comments a day.
  */
 export const RESTORABLE_SQL_TOOLS: Readonly<Record<string, RestorableSqlTool>> = {
   roundPairings: {
@@ -522,6 +537,44 @@ export const RESTORABLE_SQL_TOOLS: Readonly<Record<string, RestorableSqlTool>> =
         (row: { clientId: string }) => row.clientId,
       ),
     insert: (db, row) => db.insert(savedLearnCards).values(row).onConflictDoNothing(),
+  },
+  strategyRecommendations: {
+    noun: "strategies",
+    // Keyed by the recommendation's own `id`, as `PUT /api/strategy-recommendations/[recommendationId]` requires.
+    idOf: (record) => (isValidStrategyRecommendationRecord(record) ? record.id : null),
+    maxBytes: MAX_SAVED_STRATEGY_RECOMMENDATION_BYTES,
+    heldIds: async (db, userId) =>
+      (
+        await db
+          .select({ clientId: savedStrategyRecommendations.clientId })
+          .from(savedStrategyRecommendations)
+          .where(eq(savedStrategyRecommendations.userId, userId))
+      ).map((row: { clientId: string }) => row.clientId),
+    // The route fills `matchup_id` from the record; so does the restore.
+    insert: (db, row, record) =>
+      db
+        .insert(savedStrategyRecommendations)
+        .values({ ...row, matchupId: String(record.matchupId) })
+        .onConflictDoNothing(),
+  },
+  counselPanelAssessments: {
+    noun: "outcome charts",
+    // Keyed by the assessment's own `id`, as `PUT /api/counsel-panel-assessments/[assessmentId]` requires.
+    idOf: (record) => (isValidCounselPanelAssessmentRecord(record) ? record.id : null),
+    maxBytes: MAX_SAVED_COUNSEL_PANEL_ASSESSMENT_BYTES,
+    heldIds: async (db, userId) =>
+      (
+        await db
+          .select({ clientId: savedCounselPanelAssessments.clientId })
+          .from(savedCounselPanelAssessments)
+          .where(eq(savedCounselPanelAssessments.userId, userId))
+      ).map((row: { clientId: string }) => row.clientId),
+    // The route fills `round_id` from the record; so does the restore.
+    insert: (db, row, record) =>
+      db
+        .insert(savedCounselPanelAssessments)
+        .values({ ...row, roundId: String(record.roundId) })
+        .onConflictDoNothing(),
   },
 };
 
@@ -583,7 +636,9 @@ export async function restoreOwnSqlTools(
       }
       // Held from here on, so a second copy in the same file counts as already restored.
       held.add(clientId);
-      inserts.push(tool.insert(db, { userId, clientId, data, createdAt: createdAtOf(row as Record<string, unknown>, now), updatedAt: now }));
+      inserts.push(
+        tool.insert(db, { userId, clientId, data, createdAt: createdAtOf(row as Record<string, unknown>, now), updatedAt: now }, record as Record<string, unknown>),
+      );
       written += 1;
     }
     if (written > 0) restored[key] = written;

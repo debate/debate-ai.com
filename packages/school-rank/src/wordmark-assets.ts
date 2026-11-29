@@ -2,8 +2,8 @@
  * @fileoverview The wordmark pngs themselves. Kept out of the main entry so
  * data and search code never import images: use
  * `@debate-ai/school-rank/wordmarks` where a bundler can load pngs.
- * Paths match {@link WORDMARK_ROWS} under `wordmarks/colleges` and
- * `wordmarks/high-schools`.
+ * Paths match {@link WORDMARK_ROWS} under `colleges` and
+ * `high-schools`.
  * @module wordmark-assets
  */
 

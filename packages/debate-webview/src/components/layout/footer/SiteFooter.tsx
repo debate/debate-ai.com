@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * @fileoverview The standard site footer: a dark, multi-column marketing
+ * @fileoverview The standard site footer: a multi-column marketing
  * footer for the pages that are marketing surfaces rather than app chrome.
  *
  * The sidebar already carries a link row of its own (`ToolSidebarFooter`, the
@@ -14,8 +14,9 @@
  * a Legal column. Below a divider, the copyright sits beside one row of icon
  * buttons for the site and community links.
  *
- * The footer is always dark, in the light theme as well, so its colors are
- * fixed utility colors rather than theme tokens.
+ * Its colors are theme tokens (`background`, `foreground`, `muted-foreground`,
+ * `border`, `primary`, `accent`), the same ones the page and sidebar use, so it
+ * follows the light, dark and custom (e.g. cream) themes.
  *
  * Every section is derived from the link data the rest of the chrome already
  * renders rather than restated, so the footer cannot drift from the app:
@@ -143,7 +144,7 @@ const SECTIONS: { title: string; links: FooterSectionLink[] }[] = [
 
 /**
  * A single link, rendering as a router link, an in-place page load or a new tab.
- * With `iconOnly` it is a round white-on-dark-blue icon button whose name lives
+ * With `iconOnly` it is a round themed icon button whose name lives
  * in `aria-label` and `title`.
  */
 function FooterRow({
@@ -155,8 +156,8 @@ function FooterRow({
 }: FooterSectionLink & { iconOnly?: boolean }) {
   const isExternal = href.startsWith("http");
   const className = iconOnly
-    ? "inline-flex size-9 items-center justify-center rounded-full bg-blue-900 text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none"
-    : "inline-block rounded-sm py-1 text-sm text-neutral-400 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none";
+    ? "inline-flex size-9 items-center justify-center rounded-full bg-muted text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
+    : "inline-block rounded-sm py-1 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
   const a11y = iconOnly ? { "aria-label": label, title: label } : {};
 
   const contents = iconOnly ? (
@@ -193,7 +194,7 @@ function FooterRow({
  */
 export function SiteFooter() {
   return (
-    <footer className="border-t border-white/10 bg-neutral-950 text-neutral-400">
+    <footer className="border-t border-border bg-background text-muted-foreground">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <div className="flex flex-col gap-12 lg:flex-row lg:justify-between lg:gap-16">
           <div className="max-w-sm shrink-0">
@@ -207,14 +208,14 @@ export function SiteFooter() {
                 className="h-auto w-full max-w-[220px]"
               />
             </a>
-            <p className="mt-5 text-sm leading-relaxed text-neutral-400">
+            <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
               If AI is humanity&apos;s last invention, then the debate on collective
               consciousness is the final frontier.
             </p>
             <Link
               href={CTA.href}
               prefetch={false}
-              className="mt-6 inline-flex items-center gap-2 rounded-full bg-neutral-100 px-5 py-2.5 text-sm font-medium text-neutral-950 transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none"
+              className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
             >
               {CTA.label}
               <ArrowRight aria-hidden="true" className="size-4" />
@@ -224,7 +225,7 @@ export function SiteFooter() {
           <div className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-3 lg:grid-cols-none lg:grid-flow-col lg:gap-x-12">
             {SECTIONS.map((section) => (
               <nav key={section.title} aria-label={section.title}>
-                <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-white">
+                <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-foreground">
                   {section.title}
                 </h2>
                 <ul className="flex flex-col">
@@ -239,8 +240,8 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-center gap-4 border-t border-white/10 pt-6 sm:flex-row sm:justify-between">
-          <p className="text-center text-xs text-neutral-500 sm:text-left">
+        <div className="mt-12 flex flex-col items-center gap-4 border-t border-border pt-6 sm:flex-row sm:justify-between">
+          <p className="text-center text-xs text-muted-foreground sm:text-left">
             © 2026 Debate AI Institute. All rights reserved.
           </p>
           <nav aria-label="Site">

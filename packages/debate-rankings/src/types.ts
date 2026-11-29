@@ -47,6 +47,8 @@ export interface RankingEntry extends SideWinRates {
   originalRating?: number;
   /** "Hash" — stable SHA-256 id of the entry across tournaments (Elo-source entries: a hash of the team code). */
   hash: string;
+  /** Two-letter US state of the entry's school, when its source records one (Tabroom's entry list, the NPDL region). */
+  state?: string;
   /** Elo source only: the team's initials code, e.g. `"BM"`. */
   teamCode?: string;
   /** Elo source only: the debaters' full names. */

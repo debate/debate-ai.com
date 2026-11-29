@@ -31,6 +31,10 @@
  * the search and result filter — as one Markdown file, with a contents list
  * and the filter it was narrowed by.
  *
+ * The list loads 50 rounds at a time (`listDebateHistoryPage`); while the
+ * account holds older ones, **Load older rounds** under the list adds the
+ * next page, and the count line says "loaded".
+ *
  * An expanded round can be removed from the account (**Remove from
  * account** → confirm → `DELETE /api/vsbot/history`). A failed removal says
  * why under the round and keeps it listed; points already earned stay.
@@ -41,12 +45,12 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import type { DebateVsBotRecord } from "../backend"
+import { DEBATE_HISTORY_PAGE_SIZE, type DebateVsBotRecord } from "../backend/types"
 import { DEFAULT_COACH_PERSONA_ID, resolveCoachPersona } from "@debate-ai/speech-writer"
 import { Button } from "@debate-ai/speech-writer/src/ui/primitives/button"
 import { RoundPlanView } from "./RoundPlanView"
 import { FallacyFrequencySummary } from "@debate-ai/speech-writer/src/ui/FallacyFrequencySummary"
-import { deleteDebateFromHistory, listDebateHistory } from "../client"
+import { deleteDebateFromHistory, listDebateHistoryPage } from "../client"
 import { practiceDebateUserSpeeches } from "./history-fallacy-speeches"
 import {
   debateHistoryCollectionFilename,
@@ -86,6 +90,19 @@ const RESULT_BADGES: Record<DebateHistoryResult, { label: string; className: str
 /** A short, colored label for a round's outcome. Empty outcome means "still in progress". */
 function resultBadge(outcome: string | undefined): { label: string; className: string } {
   return RESULT_BADGES[debateHistoryResult(outcome)]
+}
+
+/**
+ * The loaded rounds with an older page added after them, skipping any round
+ * already listed, so a page that overlaps the last one never shows a round
+ * twice.
+ */
+export function appendOlderDebates(
+  current: readonly DebateVsBotRecord[],
+  older: readonly DebateVsBotRecord[],
+): DebateVsBotRecord[] {
+  const seen = new Set(current.map((debate) => debate.id))
+  return [...current, ...older.filter((debate) => !seen.has(debate.id))]
 }
 
 /** "1 round" / "3 rounds", for the download-all button and its notice. */
@@ -168,6 +185,32 @@ export function DebateHistory({ apiBaseUrl, onBack, initialExpandedId = null }: 
   const [statusNotice, setStatusNotice] = useState("")
   const [downloadErrors, setDownloadErrors] = useState<Record<string, string>>({})
   const [downloadAllError, setDownloadAllError] = useState<string | null>(null)
+  // Set while the account holds rounds older than the ones loaded.
+  const [nextCursor, setNextCursor] = useState<string | null>(null)
+  const [loadingOlder, setLoadingOlder] = useState(false)
+  const [olderError, setOlderError] = useState<string | null>(null)
+
+  async function loadOlder() {
+    if (!nextCursor || loadingOlder) return
+    setLoadingOlder(true)
+    setOlderError(null)
+    try {
+      const page = await listDebateHistoryPage({ cursor: nextCursor }, { baseUrl: apiBaseUrl })
+      setDebates((current) => appendOlderDebates(current ?? [], page.debates))
+      setNextCursor(page.nextCursor ?? null)
+      setStatusNotice(
+        page.debates.length > 0
+          ? `Loaded ${debateHistoryRoundsLabel(page.debates.length)} more.`
+          : "No older rounds in your account.",
+      )
+    } catch (err) {
+      setOlderError(
+        err instanceof Error && err.message ? err.message : "Couldn't load older rounds. Try again.",
+      )
+    } finally {
+      setLoadingOlder(false)
+    }
+  }
 
   function handleDownload(debate: DebateVsBotRecord) {
     if (saveMarkdownFile(debateHistoryMarkdown(debate), debateHistoryFilename(debate))) {
@@ -215,9 +258,11 @@ export function DebateHistory({ apiBaseUrl, onBack, initialExpandedId = null }: 
 
   useEffect(() => {
     let cancelled = false
-    listDebateHistory({ baseUrl: apiBaseUrl })
-      .then((result) => {
-        if (!cancelled) setDebates(result)
+    listDebateHistoryPage({}, { baseUrl: apiBaseUrl })
+      .then((page) => {
+        if (cancelled) return
+        setDebates(page.debates)
+        setNextCursor(page.nextCursor ?? null)
       })
       .catch((err) => {
         if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load debate history")
@@ -241,7 +286,7 @@ export function DebateHistory({ apiBaseUrl, onBack, initialExpandedId = null }: 
         {statusNotice}
       </p>
       {!error && debates === null && <p className="text-sm text-muted-foreground">Loading your past debates…</p>}
-      {!error && debates !== null && debates.length === 0 && (
+      {!error && debates !== null && debates.length === 0 && !nextCursor && (
         <p className="text-sm text-muted-foreground">
           No debates yet — finish a round against an AI opponent to see it here.
         </p>
@@ -286,6 +331,7 @@ export function DebateHistory({ apiBaseUrl, onBack, initialExpandedId = null }: 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-muted-foreground" role="status" aria-live="polite" data-testid="debate-history-count">
               {debateHistoryCountLabel(shown.length, debates.length)}
+              {nextCursor ? " loaded" : ""}
               {recordLabel ? ` · ${recordLabel}` : ""}
             </p>
             <Button
@@ -443,6 +489,30 @@ export function DebateHistory({ apiBaseUrl, onBack, initialExpandedId = null }: 
           )
         })}
       </div>
+
+      {!error && debates !== null && nextCursor && (
+        <div className="mt-4 flex flex-col items-center gap-2" data-testid="debate-history-load-older">
+          <p className="text-xs text-muted-foreground">
+            Your account has older rounds. Search, the result filter, the record and Download cover the rounds
+            loaded so far.
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={loadingOlder}
+            aria-busy={loadingOlder}
+            aria-label={`Load up to ${DEBATE_HISTORY_PAGE_SIZE} older rounds`}
+            onClick={() => void loadOlder()}
+          >
+            {loadingOlder ? "Loading older rounds…" : "Load older rounds"}
+          </Button>
+          {olderError && (
+            <p role="alert" className="text-sm text-red-500">
+              {olderError}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   )
 }
