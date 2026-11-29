@@ -4,9 +4,9 @@ import type { LegalVariant } from "legal-terms-privacy-policy/react"
  * Debate AI's own clause on school and university names, logos and other
  * marks, shown on team, school, rankings and round pages. The shared
  * `legal-terms-privacy-policy` document has no slot for site-specific clauses,
- * so this section is appended after it: numbered 19 to follow the shared
- * document's last section (18) in the full text, and as a short paragraph in
- * the plain-language summary.
+ * so this section is appended after it: numbered 11 to follow the Terms'
+ * last section (10) in the full text, and as a short paragraph in the
+ * plain-language summary.
  */
 export function SchoolTrademarksSection({
     appName,
@@ -30,7 +30,7 @@ export function SchoolTrademarksSection({
 
     return (
         <section id="school-trademarks">
-            <h2>19. School Names, Logos, and Trademarks</h2>
+            <h2>11. School Names, Logos, and Trademarks</h2>
             <p>
                 All school and university names, logos, wordmarks, seals, and other trademarks
                 displayed on {appName} are the property of their respective owners. These marks
