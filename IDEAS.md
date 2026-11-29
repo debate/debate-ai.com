@@ -1,6 +1,6 @@
 # Ideas for New Contributors
 
-> **Scheduled run 2026-11-28, sixth run** (branch `claude/gifted-babbage-1evfg6`, PR #2106): open PRs #2096, #2102 and #2103 cover word-count deletes and Settings' More saved work, so this run stayed out of their files. For "add tools into where needed in the ui", it fixed the tool sidebar listing Coach Workspace and News & Forums twice (a merge undid half of #2080), which was also the last test failing on `master` (see "List Coach Workspace and News & Forums once in the sidebar" under Account sync of tools below).
+> **Scheduled run 2026-11-29** (branch `claude/gifted-babbage-wpyo6m`, PR #2107): open PRs #2096, #2102, #2103 and #2106 from this routine cover word-count deletes, Settings' More saved work (Manage, Restore) and the sidebar, so this run stayed out of their files. For "save flows … and debates in SQL and link to users" and "better tool UI", removing a single saved flow in Flow History → **Saved to account** now names the saved rounds that use it, closing a Known gap of PR #2099 (see "Say which saved rounds use a flow before removing it" under Account sync of tools below).
 
 > **Scheduled run 2026-11-28, fifth run** (branch `claude/gifted-babbage-bq06ep`, PR #2099): open PRs #2095–#2098 from this routine cover REASON docs saves, word-count deletes, judge-decision caps and Export all, so this run stayed out of their files. For "save flows … and debates in SQL and link to users" and "better tool UI", removing a saved round in Flow History → **Saved to account** can now remove its saved flows too, keeping any flow another saved round uses (see "Remove a saved round with its saved flows" under Account sync of tools below).
 
@@ -335,12 +335,16 @@
   - [x] ~~Follow-up (pre-existing on `master`, not caused by this change): `packages/debate-videos/test/tool-nav-tree-sections.test.tsx` fails 2 tests ("is the two remaining sections, in order": expected 10 to be 12; "ends with Coach Workspace and News & Forums…": expected true to be false) since PR #2080 moved Coach Workspace and News into Research; the test's expectations need updating to the new sidebar~~ — the test was right and the sidebar was wrong; fixed 2026-11-28, see "List Coach Workspace and News & Forums once in the sidebar" below
   - Follow-ups: the two above still stand (restore `moreSavedWork`; list them in **Manage**)
 
-- [ ] **List Coach Workspace and News & Forums once in the sidebar** (In Progress 2026-11-28, branch `claude/gifted-babbage-1evfg6`, PR #2106; moves to Completed when it merges). Problem: `0378daf1` (#2080) moved the Coach Workspace and News & Forums rows from the sidebar's Debates section into Research, but merge `048f5b02` brought the Debates copies back, so the tool sidebar listed both tools twice and `tool-nav-tree-sections.test.tsx` failed 2 tests on `master`. Goal: each tool appears in exactly one sidebar section, as #2080 intended. Non-goals: changing the test's expectations; any other sidebar regrouping
-  - [x] Removed the duplicate rows from the Debates section of `packages/debate-videos/src/components/navigation/sidebar-nav/sidebar-tool-sections.ts`; header comment now says Research holds them
-  - [x] Vitest: the existing `tool-nav-tree-sections.test.tsx` already pins this ("Every link appears in exactly one section"; Research ends with Coach Workspace and News & Forums, which no other section lists) — both failing tests now pass, no test changed
-  - [x] Docs: `features/ai-coach.mdx` said Coach Workspace is in the sidebar's **Practice Debates** section; it now says **Research**
-  - [x] Verified 2026-11-28 (after `git submodule update --init`, `bun install`, each package's `scripts/sync-upstream.mjs`; no lint script is configured): `bun run typecheck` 32/32; `bun run test` 1573 files / 21290 tests pass, 19 skipped, **0 fail**; `bun run build:web` 4/4
-  - Follow-ups: none
+- [ ] **Say which saved rounds use a flow before removing it** (In Progress 2026-11-29, branch `claude/gifted-babbage-wpyo6m`, PR #2107, feature commit `890269e7c`). Problem: in Flow History → **Saved to account**, removing a single saved flow never checked which saved rounds point at it (a Known gap in `dev-docs/packages/debate-round.mdx` left by PR #2099), so a round could silently lose a flow on other devices. Goal: the remove prompt names the saved rounds that use the flow. Non-goals: blocking the removal; editing those rounds' `flowIds`; a schema change; the Rounds / History tabs
+  - [x] `GET /api/rounds?usingFlow=<id>`: owner-scoped summaries of saved rounds whose `flowIds` include the flow, newest first; skips unparseable rows; 400 for a non-integer id; the plain list is unchanged
+  - [x] `listSavedRoundsUsingFlow(flowId)` in `round/saved-rounds-client.ts` (`null` on 401, malformed items dropped, throws otherwise)
+  - [x] `savedFlowRemovalPrompt(label, roundLabels)` in `state/savedSummaryFilter.ts`: plain prompt for none / `null`; names up to three rounds, then "and N more"
+  - [x] `FlowHistoryDialog`: skips the check when the Rounds list is loaded and empty; a failed check shows the plain prompt
+  - [x] Vitest: new `rounds-using-flow-route.test.ts` (4, in-memory SQLite), `saved-rounds-client.test.ts` (3 new), `savedSummaryFilter.test.ts` (3 new), `FlowHistoryDialog.test.tsx` (2 new)
+  - [x] Docs: `features/flow.mdx` (Flow Cloud Save), `dev-docs/packages/debate-round.mdx` (new "Removing a single saved flow" section with Known gaps; the old gap removed)
+  - [x] Verified 2026-11-29 (after `git submodule update --init`, `bun install`, each package's `scripts/sync-upstream.mjs`; no lint script is configured): `bun run typecheck` 32/32; `bun run build:web` passes; `bun run test` 21299 pass / 19 skipped, **3 fail in files this change doesn't touch**: the 2 `tool-nav-tree-sections.test.tsx` failures already on `master` (fixed by open PR #2106) and `docs-voice-reader.test.tsx` (1), which passes 17/17 when run alone (load-sensitive)
+  - [x] PR #2107 opened — moves to Completed when it merges
+  - Follow-ups: none new (the per-removal read of every saved round is recorded as a Known gap in the dev doc)
 
 ---
 
