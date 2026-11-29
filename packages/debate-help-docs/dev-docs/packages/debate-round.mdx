@@ -126,6 +126,27 @@ index on the ids inside `data`). The flow is still removed on OK; the rounds
 keep pointing at it and skip it when loaded elsewhere, and pick it up again
 if the flow is saved again.
 
+## Pairing schedule deep links
+
+`PreRoundBriefingsPanel`'s pairing schedule (`hooks/useRoundPairings.ts`,
+synced to `saved_round_pairings` with the pairing's `roundId` as `client_id`)
+reads a `?pairing=<roundId>` param (`ROUND_PAIRING_LINK_PARAM`,
+`buildRoundPairingOpenHref` in `state/savedRoundPairings.ts`). Settings → More
+saved work → Briefings → **Manage** links each row there
+(`sqlToolItemHref` in the app's `lib/saved-data/saved-sql-tool-items.ts`
+builds the same URL). `hooks/useLinkedItem.ts` — a copy of the practice
+package's hook — trims the id, outlines the matching row (`aria-current`,
+`data-linked`) and scrolls it into view once, also when the row only arrives
+with the account merge; an id with no row shows a `role="status"` note. The
+Prep tab sync (`useHubSection`) only rewrites the URL when the user changes
+tab, so the param survives the first render. Tests:
+`test/PreRoundBriefingsPanel.deep-link.test.tsx`.
+
+Known gaps: the note shows before the account merge settles, so a pairing
+that is still syncing reads as missing until it arrives (the note says it may
+still be syncing). The briefing cards themselves (`preRoundBriefings`,
+synced as a tool-record collection) have no per-card link.
+
 ## Tests
 
 ```bash

@@ -56,12 +56,17 @@
  * room/opponent-label fields from it, so a pairing only has to be typed
  * once.
  *
+ * A `?pairing=` query param (`buildRoundPairingOpenHref`, the link Settings →
+ * More saved work → **Manage** puts on each saved pairing) names one pairing
+ * by its `roundId`: that row is outlined, marked `aria-current` and scrolled
+ * into view, and an id that isn't on this device gets a note instead.
+ *
  * @module panels/PreRoundBriefingsPanel
  */
 
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Badge } from "../ui/primitives/badge"
 import { Button } from "../ui/primitives/button"
 import { Input } from "../ui/primitives/input"
@@ -102,6 +107,8 @@ import type { OwnRoundHistoryRecord } from "../state/ownRoundHistory"
 import { buildRoundPairingRecordFromDraft } from "../state/roundPairings"
 import type { RoundPairingRecord } from "../state/roundPairings"
 import { useRoundPairings } from "../hooks/useRoundPairings"
+import { useLinkedItem } from "../hooks/useLinkedItem"
+import { ROUND_PAIRING_LINK_PARAM } from "../state/savedRoundPairings"
 import { buildFlowOpenHref } from "../flow/strategy-sync-notes"
 import { countFlowWordsForSide } from "../flow/flow-word-count"
 import { suggestFlowsForRound } from "../flow/suggest-flow-for-round"
@@ -218,6 +225,8 @@ export function PreRoundBriefingsPanel() {
   const { pairings, synced: pairingsSynced, savePairing, deletePairing } = useRoundPairings()
   const [pairingDraft, setPairingDraft] = useState<PairingDraft>(EMPTY_PAIRING_DRAFT)
   const [pairingError, setPairingError] = useState<string | null>(null)
+  const pairingIds = useMemo(() => pairings?.map((pairing) => pairing.roundId) ?? null, [pairings])
+  const linkedPairing = useLinkedItem<HTMLLIElement>(ROUND_PAIRING_LINK_PARAM, pairingIds)
 
   useEffect(() => {
     setBriefings(buildPreRoundBriefingsPanelView())
@@ -626,14 +635,30 @@ export function PreRoundBriefingsPanel() {
           Save pairing
         </Button>
 
+        {linkedPairing.missing && (
+          <p
+            role="status"
+            className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+          >
+            The linked pairing isn't on this device. It may still be syncing from your account, or it was removed.
+          </p>
+        )}
+
         {pairings === null ? null : pairings.length === 0 ? (
           <p className="pt-1 text-sm text-muted-foreground">No pairings logged yet.</p>
         ) : (
           <ul className="space-y-1.5 pt-1">
-            {pairings.map((pairing) => (
+            {pairings.map((pairing) => {
+              const isLinked = pairing.roundId === linkedPairing.linkedId
+              return (
               <li
                 key={pairing.roundId}
-                className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground"
+                ref={isLinked ? linkedPairing.ref : undefined}
+                data-linked={isLinked || undefined}
+                aria-current={isLinked ? "true" : undefined}
+                className={`flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground ${
+                  isLinked ? "rounded-md border border-primary p-2 ring-2 ring-primary/30" : ""
+                }`}
               >
                 <span>
                   Round {pairing.roundId} — {pairing.tournamentName}, {pairing.division},{" "}
@@ -651,7 +676,8 @@ export function PreRoundBriefingsPanel() {
                   </Button>
                 </div>
               </li>
-            ))}
+              )
+            })}
           </ul>
         )}
       </PanelSection>

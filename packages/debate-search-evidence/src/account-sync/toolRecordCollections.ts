@@ -922,6 +922,19 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     codec: { decode: decodeWatchPreferences, encode: encodeWatchPreferences },
     merge: mergeWatchPreferences,
   },
+  {
+    key: "pageFlowCharts",
+    storageKey: "debate-videos:page-flow-charts",
+    idField: "pageKey",
+    // The docs toolbar's Flow chart modal's last chart per docs page
+    // (`@debate-ai/videos/src/state/pageFlowChartStore.ts`):
+    // `{ pageKey, chart, sections, savedAt }`, the 30 most recently saved.
+    // Each chart used to sit under its own `debate-ai:page-flow-chart:<url>`
+    // key and never left the browser that paid for it.
+    label: "Docs Page Flow Charts",
+    href: "/docs",
+    section: "Research",
+  },
 ];
 
 const BY_KEY = new Map(TOOL_RECORD_COLLECTIONS.map((collection) => [collection.key, collection]));

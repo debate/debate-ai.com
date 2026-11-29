@@ -349,7 +349,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
         <style>{`[data-da-reveal="hidden"]{opacity:1;transform:none}`}</style>
       </noscript>
 
-      <section className="relative overflow-hidden px-4 pt-14 pb-10 sm:px-6 sm:pt-20 lg:px-8">
+      <section className="relative overflow-hidden px-4 pt-2 pb-10 sm:px-6 lg:px-8">
         <AuroraBackdrop />
 
         <div className="mx-auto max-w-4xl text-center">
