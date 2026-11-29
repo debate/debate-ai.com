@@ -39,7 +39,7 @@ describe("sidebarSectionForPath", () => {
   });
 
   it("resolves a dock destination to the tool section that lists it", () => {
-    // `/practice/debates` is a dock button and the Debates section's "Practice debates"
+    // `/practice/debates` is a dock button and the Debates section's "Practice versus AI"
     // row (which also covers `/practice/versus-ai`); `/research/cards` is the dock's
     // Shared button and Research's "Card Search". With the Apps node gone, the
     // section holding the link wins outright.

@@ -74,9 +74,9 @@ describe("SiteFooter", () => {
   it("groups links under uppercase bold headings and lists Terms and Privacy under Legal", () => {
     expect(html).toMatch(/<h2 class="[^"]*font-bold uppercase[^"]*text-white">Legal<\/h2>/);
     const legal = html.match(/<nav aria-label="Legal">[\s\S]*?<\/nav>/)?.[0] ?? "";
-    expect(legal).toContain(">Terms</a>");
-    expect(legal).toContain(">Privacy</a>");
-    expect(legal).toContain('href="/legal/privacy"');
+    expect(legal).toContain('href="/legal/terms">Terms</a>');
+    expect(legal).toContain('href="/legal/privacy">Privacy</a>');
+    expect(html.match(/<a[^>]*(aria-label|title)="Terms"[^>]*>/g)?.every((a) => !a.includes("/legal/privacy"))).toBe(true);
   });
 
   it("puts the copyright and the icon row together in the bottom bar", () => {
@@ -98,6 +98,8 @@ describe("SiteFooter", () => {
     }
     expect(site.match(/<li>|<li /g)).toHaveLength(7);
     expect(site).toContain('href="https://www.youtube.com/@debate-ai"');
+    expect(site.match(/<a[^>]*aria-label="Terms"[^>]*>/)?.[0]).toContain('href="/legal/terms"');
+    expect(site.match(/<a[^>]*aria-label="Privacy"[^>]*>/)?.[0]).toContain('href="/legal/privacy"');
   });
 
   it("follows in-app routes in place, so the sidebar and player survive the hop", () => {
