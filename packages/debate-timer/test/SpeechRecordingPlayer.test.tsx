@@ -119,14 +119,14 @@ describe("SpeechRecordingPlayer", () => {
     await click(toggle())
     expect(toggle().getAttribute("aria-pressed")).toBe("true")
     expect(toggle().title).toBe("Hide captions")
-    expect(localStorage.getItem("debate-recording-captions")).toBe("1")
+    expect(JSON.parse(localStorage.getItem("debate-recording-captions")!)).toMatchObject({ on: true })
 
     await view.unmount()
     view = await mount(<SpeechRecordingPlayer speechName="1AC" />)
     expect(toggle().getAttribute("aria-pressed")).toBe("true")
 
     await click(toggle())
-    expect(localStorage.getItem("debate-recording-captions")).toBe("0")
+    expect(JSON.parse(localStorage.getItem("debate-recording-captions")!)).toMatchObject({ on: false })
   })
 
   it("follows a captions choice made in another tab or adopted from the account", async () => {
@@ -141,6 +141,12 @@ describe("SpeechRecordingPlayer", () => {
       window.dispatchEvent(new StorageEvent("storage", { key: "debate-recording-captions", newValue }))
     }
     await flush(() => arrive("1"))
+    expect(toggle().getAttribute("aria-pressed")).toBe("true")
+
+    // The timed form a newer device writes (and a merge adopts) reads the same way.
+    await flush(() => arrive('{"on":false,"chosenAt":5}'))
+    expect(toggle().getAttribute("aria-pressed")).toBe("false")
+    await flush(() => arrive('{"on":true,"chosenAt":6}'))
     expect(toggle().getAttribute("aria-pressed")).toBe("true")
 
     // Another key changing leaves the toggle alone.
