@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest"
 
-import { goneDocumentIds, isGoneDocument, isRefusedMove, saveRefusalMessage } from "../../../src/lib/reason-docs/save-refusal"
+import {
+  goneDocumentIds,
+  goneOnOpenMessage,
+  isGoneDocument,
+  isRefusedMove,
+  openFailedMessage,
+  saveRefusalMessage,
+} from "../../../src/lib/reason-docs/save-refusal"
 
 describe("save refusal", () => {
   it("treats a dropped parentId as a move to undo, null included", () => {
@@ -60,5 +67,16 @@ describe("save refusal", () => {
     expect(goneDocumentIds(docs, 99)).toEqual([99])
     // A cycle already in the data doesn't loop.
     expect(goneDocumentIds([{ id: 1, parentId: 2 }, { id: 2, parentId: 1 }], 1)).toEqual([1, 2])
+  })
+
+  it("names a file that was gone when opened, without claiming a change was lost", () => {
+    expect(goneOnOpenMessage("  My case ")).toBe("\u201cMy case\u201d was deleted elsewhere, so it was removed from your files.")
+    expect(goneOnOpenMessage("")).toBe("That file was deleted elsewhere, so it was removed from your files.")
+    expect(goneOnOpenMessage()).not.toMatch(/wasn't saved/)
+  })
+
+  it("says a file that couldn't be read can be tried again", () => {
+    expect(openFailedMessage("Brief")).toBe("\u201cBrief\u201d couldn't be opened. Check your connection and try again.")
+    expect(openFailedMessage("   ")).toBe("That file couldn't be opened. Check your connection and try again.")
   })
 })

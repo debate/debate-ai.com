@@ -34,7 +34,14 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { DocumentSaveQueue, type SaveQueueState } from "../lib/reason-docs/save-queue"
-import { goneDocumentIds, isGoneDocument, isRefusedMove, saveRefusalMessage } from "../lib/reason-docs/save-refusal"
+import {
+  goneDocumentIds,
+  goneOnOpenMessage,
+  isGoneDocument,
+  isRefusedMove,
+  openFailedMessage,
+  saveRefusalMessage,
+} from "../lib/reason-docs/save-refusal"
 import {
   canReopenTab as canReopen,
   closeAllTabs as closeAll,
@@ -582,12 +589,22 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
    * loaded row replaces the index-only one. `null` when the content can't be
    * had (offline and never cached, or deleted elsewhere).
    */
-  const loadDocumentContent = useCallback(async (doc: ReasonDocument): Promise<ReasonDocument | null> => {
+  const loadDocumentContentOrGone = useCallback(async (doc: ReasonDocument): Promise<ReasonDocument | "gone" | null> => {
     if (!isIndexOnlyDocument(doc) || doc.isFolder) return doc
     let full = await getCachedDocument(doc.id)
     if (!full) {
       try {
         const res = await fetch(`/api/doc/documents/${doc.id}`)
+        if (res.status === 404) {
+          // Deleted on another device or tab (or never this account's): take
+          // it and anything filed under it out of the tree now, not on the
+          // next reload, and say so. Nothing was edited, so nothing is lost.
+          const known = documentsRef.current
+          const title = known.find((d) => d.id === doc.id)?.title ?? doc.title
+          dropGoneDocumentsRef.current(goneDocumentIds(known, doc.id))
+          setSaveRefusal(goneOnOpenMessage(title))
+          return "gone"
+        }
         if (res.ok) {
           const row = (await res.json()) as ReasonDocument
           if (row?.id === doc.id) {
@@ -606,6 +623,14 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
     return loadedRow
   }, [])
 
+  const loadDocumentContent = useCallback(
+    async (doc: ReasonDocument): Promise<ReasonDocument | null> => {
+      const loaded = await loadDocumentContentOrGone(doc)
+      return loaded === "gone" ? null : loaded
+    },
+    [loadDocumentContentOrGone],
+  )
+
   const showDocument = useCallback((id: number) => {
     setOpenTabs((prev) => (prev.includes(id) ? prev : [...prev, id]))
     setActiveTab(id)
@@ -617,11 +642,14 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
     (id: number) => {
       const doc = documentsRef.current.find((d) => d.id === id)
       if (!doc || !isIndexOnlyDocument(doc) || doc.isFolder) return showDocument(id)
-      void loadDocumentContent(doc).then((loadedRow) => {
+      void loadDocumentContentOrGone(doc).then((loadedRow) => {
+        if (loadedRow === "gone") return
         if (loadedRow) showDocument(id)
+        // Offline and never cached here: say so instead of doing nothing.
+        else setSaveRefusal(openFailedMessage(doc.title))
       })
     },
-    [showDocument, loadDocumentContent],
+    [showDocument, loadDocumentContentOrGone],
   )
 
   // Keep the My Files index (localStorage) and content copy (IndexedDB) in
