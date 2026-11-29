@@ -83,7 +83,7 @@ describe("loadOwnSavedData", () => {
 
     const summary = await loadOwnSavedData(db, "a");
     expect(summary.sqlTools).toEqual([
-      { key: "roundPairings", label: "Briefings", count: 2, href: "/practice/prep?section=briefings", restorable: false },
+      { key: "roundPairings", label: "Briefings", count: 2, href: "/practice/prep?section=briefings", restorable: true },
       { key: "learnDecks", label: "Flashcard decks", count: 2, href: "/reason-editor", restorable: true },
       { key: "quickCards", label: "Quick cards", count: 1, href: "/reason-editor", restorable: true },
     ]);

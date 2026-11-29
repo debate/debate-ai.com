@@ -95,7 +95,16 @@ deleted. An older client that never trims therefore can't grow a round past 20 i
 Tests: `test/savedJudgeDecisions.test.ts` (`judgeDecisionIdsOverCap`) and the app's
 `lib/database/__tests__/judge-decisions-round-cap-route.test.ts` (in-memory SQLite).
 
+`saveJudgeDecisionToAccount` answers `{ trimmedIds }` (`readTrimmedJudgeDecisionIds`: string
+ids only; an older server's body reads as nothing trimmed). `useJudgeDecisions` deletes those ids
+from local storage after every successful save (an append, or a local-only decision pushed by the
+merge) and re-renders every mounted panel through a module-level listener set (other tabs refresh from
+the `storage` event as for any local write); the account
+already deleted them, so nothing is sent back. The device's history then matches the account
+without waiting for the next merge, and a trimmed decision isn't pushed up again. Tests:
+`test/judge-decisions-client.test.ts` and `test/useJudgeDecisions.test.tsx` ("drops the decisions
+the account trimmed…").
+
 Known gaps: the route trims only the round it just saved, so a round an older client grew
 past 20 stays over in the account until its next save (the next merge on a current client
-still trims it locally and deletes the extras). `useJudgeDecisions` ignores the response's
-`trimmedIds`; the device drops the same decisions on its next merge.
+still trims it locally and deletes the extras).

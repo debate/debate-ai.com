@@ -880,6 +880,18 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     section: "Videos",
   },
   {
+    key: "videoFlowCharts",
+    storageKey: "debate-videos:flow-charts",
+    idField: "videoId",
+    // The watch page's Flow chart modal's last chart per video
+    // (`@debate-ai/videos/src/state/flowChartStore.ts`): `{ videoId, chart, savedAt }`,
+    // the 30 most recently saved. A chart made with edited instructions is
+    // never offered to the shared store, so this is the only copy of it.
+    label: "Video Flow Charts",
+    href: "/videos",
+    section: "Videos",
+  },
+  {
     key: "videoWatchPreferences",
     storageKey: "debate-videos:watch-preferences",
     idField: "id",
