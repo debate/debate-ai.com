@@ -366,6 +366,25 @@
   - [x] PR #2118 opened — moves to Completed when it merges
   - Follow-ups: none new (the remaining six tables stay in the existing Known gap)
 
+- [ ] **Drop the judge decisions the account trimmed from this device too** (In Progress 2026-11-29, branch `claude/gifted-babbage-htsrh1`, PR #2116, feature commit `f27b01bf9`). Problem: `PUT /api/judge-decisions/[decisionId]` answers `trimmedIds` — the round's decisions it deleted to stay at 20 — but `useJudgeDecisions` ignored them, so the device kept showing decisions the user's `saved_judge_decisions` rows no longer had until the next page load's merge, and a trimmed local decision could be pushed back up (a Known gap in `dev-docs/packages/debate-practice-drills.mdx`). Goal: after any successful save, those ids leave local storage and every mounted panel at once. Non-goals: a schema change; the route's behaviour (still trims only the round it saved); sweeping rounds not being saved; telling the user which decisions went
+  - [x] `round/judge-decisions-client.ts`: `saveJudgeDecisionToAccount` answers `{ trimmedIds }`; new `readTrimmedJudgeDecisionIds` (string ids only, deduped; an older server's or unreadable body reads as `[]`)
+  - [x] `hooks/useJudgeDecisions.ts`: `pushDecision` (append + merge pushes) applies `trimmedIds` via `dropAccountTrimmedLocally`, which re-renders every mounted hook through a module-level listener set and never re-deletes from the account
+  - [x] Vitest: `judge-decisions-client.test.ts` (4 new), `useJudgeDecisions.test.tsx` (3 new; all 3 fail on the old hook)
+  - [x] Docs: `features/rounds.mdx` (AI judge), `dev-docs/packages/debate-practice-drills.mdx` (gap replaced by the behaviour)
+  - [x] Verified 2026-11-29 (after `git submodule update --init`, `bun install`, each package's `scripts/sync-upstream.mjs`; no lint script is configured): `bun run typecheck` 32/32; `bun run build:web` 4/4; focused Vitest 45/45 (both judge-decision test files + `JudgeDecisionPanel*`); `bun run test` 21361 pass / 19 skipped, **1 file fails that this change doesn't touch**: `packages/debate-videos/test/lectures-grid-header-actions.test.tsx` (its `@debate-ai/rankings` mock lacks `RATING_TOOLTIP_SUMMARY`; fails the same with this change stashed)
+  - [x] PR #2116 opened — moves to Completed when it merges
+  - Follow-ups: the `lectures-grid-header-actions.test.tsx` mock fix (pre-existing on `master`, outside this scope)
+
+- [ ] **Keep a round's flow chart with the account** (In Progress 2026-11-29, branch `claude/gifted-babbage-3wkjbc`, PR #2115, feature commit `91a1b48dd`). Problem: the watch page's **Flow chart** modal kept the viewer's last chart per video under its own `debate-ai:flow-chart:<videoId>` key, and a chart made with an edited prompt is never offered to the shared store, so it stayed only in the browser that paid the model for it — a Known gap in `dev-docs/packages/debate-videos.mdx`. Goal: a signed-in viewer's own chart follows them to another device. Non-goals: a new table or migration (it rides the generic `saved_tool_records` sync); syncing the edited prompt (a per-browser draft); the docs toolbar's page flow chart; listing charts in Settings' merged library (`cloudLibrary`)
+  - [x] `src/state/flowChartStore.ts` (`debate-videos`): one array under `debate-videos:flow-charts` of `{ videoId, chart, savedAt }`, newest first, one per video, capped at 30 (`MAX_SAVED_FLOW_CHARTS`); malformed / duplicate records skipped; a chart under the old per-video key is moved in on first read and the old key removed
+  - [x] `videoFlowCharts` in `TOOL_RECORD_COLLECTIONS` (`debate-search-evidence`; id field `videoId`, section Videos), so the auto-sync watcher pushes it and the merge brings it back on other devices
+  - [x] `DebateFlowChartDialog`: reads and saves through the store; shows a chart that arrives from the account (a `storage` event on the key) while open, never mid-run
+  - [x] Vitest: new `packages/debate-videos/test/flow-chart-store.test.ts` (8), `debate-flow-chart-dialog.test.tsx` (2 new, 1 updated), `tool-record-catalog.test.ts` (1 new + id-field table)
+  - [x] Docs: `features/videos.mdx` (Flow chart), `dev-docs/packages/debate-videos.mdx` (store described; the old gap replaced)
+  - [x] Verified 2026-11-29 (after `git submodule update --init`, `bun install`, each package's `scripts/sync-upstream.mjs`; no lint script is configured): `bun run typecheck` 32/32; `bun run build:web` 4/4; `bun run test` 21365 pass / 19 skipped, **1 file fails that this change doesn't touch**: `packages/debate-videos/test/lectures-grid-header-actions.test.tsx` (`No "RATING_TOOLTIP_SUMMARY" export is defined on the "@debate-ai/rankings" mock`), which fails the same way on `master` and which open PR #2113 fixes; the 3 touched test files 47/47
+  - [x] PR #2115 opened — moves to Completed when it merges
+  - Follow-ups: none new (the 30-video cap and device clocks are recorded as Known gaps in the dev doc)
+
 ---
 
 ## Contribution Guidelines
