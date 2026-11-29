@@ -113,3 +113,6 @@ bun.lockb
 # the signed-in browser profile holds session cookies — never commit it.
 .patreon-browser-profile/
 patreon-downloads/
+
+# Raw Tabroom responses cached by `bun run sync-h2h-history`
+packages/debate-rankings/.cache/
