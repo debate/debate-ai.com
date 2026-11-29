@@ -157,9 +157,20 @@ describe("the round list's columns", () => {
     ]);
   });
 
-  it("keeps the Date column wide enough for a group row's full date", () => {
-    // Group rows print "Sep 30, 2026", which the library's 64px badge column
-    // would clip. A round table widens Date to 88px instead.
+  it("prints no date on the season and tournament group rows", () => {
+    const html = renderList([identifiableRound]);
+    const rows = [...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map(([, row]) => row);
+    const groupRows = rows.filter((row) => row.includes('aria-expanded="'));
+    expect(groupRows).toHaveLength(2);
+    for (const row of groupRows) {
+      expect(row).not.toMatch(/[A-Z][a-z]{2} \d{1,2}, \d{4}/);
+      expect(row).not.toContain("video-date-badge");
+    }
+    const videoRow = rows.find((row) => row.includes("Team Aff")) as string;
+    expect(videoRow).toContain('data-testid="video-date-badge"');
+  });
+
+  it("keeps the round table's Date column width", () => {
     const html = renderList([identifiableRound]);
     const headerRow = html.slice(html.indexOf("<thead"), html.indexOf("</thead>"));
     const widths = [...headerRow.matchAll(/--col-width:\s*(\d+)px/g)].map((match) => match[1]);
