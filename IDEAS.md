@@ -354,8 +354,8 @@
   - [x] `recorder/captions-preference.ts` (`debate-timer`): `parseCaptionsOn` / `readCaptionsOn` / `writeCaptionsOn` and `useCaptionsOn()`, which follows `storage` events on the key; `SpeechRecordingPlayer` uses it instead of its private helpers
   - [x] Vitest: new `recorder-captions-codec.test.ts` (catalog entry, decode/encode, merge, localStorage round trip), new `captions-preference.test.ts`, `SpeechRecordingPlayer.test.tsx` (1 new: follows another tab / the account merge), `tool-record-catalog.test.ts` id-field table
   - [x] Docs: `features/rounds.mdx` (Round Sidebar Speeches & Captions), `dev-docs/packages/debate-timer.mdx` (new "Recorder captions toggle" section with Known gaps)
-  - [ ] Verified (see PR)
-  - [ ] PR opened — moves to Completed when it merges
+  - [x] Verified 2026-11-29 (after `git submodule update --init`, `bun install`, each package's `scripts/sync-upstream.mjs`; no lint script is configured): `bun run typecheck` 32/32; `bun run build:web` 4/4; `bun run test` 21387 pass / 19 skipped, **1 file fails that this change doesn't touch**: `packages/debate-videos/test/lectures-grid-header-actions.test.tsx` (`No "RATING_TOOLTIP_SUMMARY" export is defined on the "@debate-ai/rankings" mock`), already failing on `master` and fixed by open PRs #2113 / #2115; the touched test files 471/471 in the focused run
+  - [x] PR opened — moves to Completed when it merges
   - Follow-ups: none new (no "chosen at" time on a conflict is recorded as a Known gap in the dev doc)
 
 ---
