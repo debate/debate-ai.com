@@ -70,7 +70,7 @@ import { SchoolRankingsTable } from "./SchoolRankingsTable"
 import { NdtAllSeasonsSection } from "./profile/NdtAllSeasonsDialog"
 import { HsEliteSchoolsSection, NdtEliteSchoolsSection } from "./profile/NdtEliteSchoolsChart"
 import { HeadToHeadNetworkSection } from "./network/HeadToHeadNetworkChart"
-import { ParliRecordSheets } from "./network/ParliRecordSheets"
+import { ParliWhoDebatedWhom } from "./network/ParliWhoDebatedWhom"
 import { LeaderboardChampionBanner } from "./LeaderboardChampionBanner"
 import { RankingsTable } from "./RankingsTable"
 import { legendaryCount } from "./rowTier"
@@ -463,7 +463,7 @@ return (
                 </div>
                 {view === "teams" && (
                   <div className="min-w-0 lg:w-7/12" data-testid="rankings-split-right">
-                    <ParliRecordSheets rankings={parliRankings} />
+                    <ParliWhoDebatedWhom rankings={parliRankings} />
                   </div>
                 )}
               </div>

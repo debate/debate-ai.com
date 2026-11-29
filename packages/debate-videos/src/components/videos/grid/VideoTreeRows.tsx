@@ -16,7 +16,7 @@
 import { useState } from "react"
 import { CalendarRange, ChevronRight, Medal, Tag, Trophy, Tv } from "lucide-react"
 import { cn } from "../../../ui/lib/utils"
-import { DEBATE_STYLE_LABELS, formatVideoDate, TOC_TOURNAMENT_IMAGE } from "../card/videoCardUtils"
+import { DEBATE_STYLE_LABELS, TOC_TOURNAMENT_IMAGE } from "../card/videoCardUtils"
 import { getTournamentBadge, getTournamentLogo } from "../card/tournamentLogos"
 import { TournamentNameBadge } from "../card/TournamentNameBadge"
 import { ViewCount } from "@debate-ai/rankings/src/view-count"
@@ -291,9 +291,7 @@ function GroupRows({
             table still has exactly as many cells as there are headers. */}
         {context.isRoundMode && <td colSpan={2} />}
 
-        <td className="py-2 pl-3 pr-0 align-middle text-xs text-muted-foreground whitespace-nowrap">
-          {group.latestDate ? formatVideoDate(group.latestDate, "full", "—") : "—"}
-        </td>
+        <td className="py-2 pl-3 pr-0 align-middle" />
         <td className="py-2 pl-1.5 pr-3 align-middle text-xs text-muted-foreground tabular-nums whitespace-nowrap">
           <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium tabular-nums">
             <ViewCount views={group.viewCount} />
