@@ -135,7 +135,7 @@ const DEFAULT_COLUMN_WIDTHS: Record<ColumnKey, number> = {
   watched: 120,
 }
 
-/** A round table's tournament rows print a full date ("Nov 26, 2026"), which needs more than the badge does. */
+/** A round table's Date column is a touch wider than the library's badge column. */
 const ROUND_DATE_COLUMN_WIDTH = 88
 
 /** Widest the tree column gets on a phone, so the next column shows beside it. */
