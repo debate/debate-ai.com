@@ -87,9 +87,28 @@ fetched or stored. The pure helpers live in `ui/history-export.ts`:
 `DebateHistory` saves the file through a temporary object URL and announces
 "Downloaded …" in the hidden status line. When the browser can't make one
 (no `Blob` / `URL.createObjectURL`, or it throws) a `role="alert"` line under
-the round says so and points to Settings → Export all. Known gap: the file is
-Markdown only; there is no `.docx` or PDF, and no "download all rounds" (Export
-all covers every round as JSON).
+the round says so and points to Settings → Export all.
+
+**Download N rounds**, beside the count line, saves the rounds the list shows
+— `filterDebateHistory`'s result, so the search and result filter apply — as
+one file. It is disabled at zero matches and its label says "the … shown"
+while a filter is on.
+
+- `debateHistoryCollectionMarkdown(records, { filter, total, now })` writes a
+  title, "N rounds" (or "N of M rounds" when filtered), the record over these
+  rounds (`debateHistoryRecordLabel`), the filter used (search words collapsed
+  and escaped, the result filter's label), the time it was made in UTC, a
+  numbered contents list, then each round from `debateHistoryMarkdown` behind
+  a `---` rule with every heading pushed one level down. Only real headings
+  move: user and model text never starts a line with an unescaped `#`.
+- `debateHistoryCollectionFilename(now)` is `practice-rounds-<YYYY-MM-DD>.md`
+  (UTC).
+
+It reuses the same object-URL save and failure alert (under the count line),
+and announces "Downloaded N rounds." Known gap: the files are Markdown only;
+there is no `.docx` or PDF. The list is whatever `GET /vsbot/history` returned
+(the D1 store's 50 newest rounds, `store.ts`), so an older round isn't in the file —
+Export all covers every round as JSON.
 
 ## Removing a round
 

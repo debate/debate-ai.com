@@ -131,11 +131,34 @@ describe("lecture category sections", () => {
     expect(sectionOf(html, "Strategy")).not.toContain("round_analysis");
   });
 
-  it("lists each section's items as compact pills in a 2 to 4 column grid", () => {
+  it("lists the other sections' items as compact pills in a 2 to 4 column grid", () => {
     const html = renderToStaticMarkup(createElement(LectureCategoryGridGallery, { categories }));
-    expect(html).toContain("grid-cols-2 sm:grid-cols-3 lg:grid-cols-4");
+    for (const title of ["General", "Strategy", "Topics &amp; ideas", "More"]) {
+      expect(sectionOf(html, title)).toContain("grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4");
+    }
     expect(html).toContain("rounded-full");
     expect(html).not.toContain("minmax(9.5rem,12rem)");
+  });
+
+  it("lays the Formats pills out in three equal columns with tight padding", () => {
+    const html = renderToStaticMarkup(
+      createElement(LectureCategoryGridGallery, { categories, formatCounts: { parli: 15 } }),
+    );
+    const formats = sectionOf(html, "Formats");
+    expect(formats).toContain('<ul class="grid grid-cols-3 gap-1"');
+    expect(formats).not.toContain("sm:grid-cols-3");
+    expect(formats).not.toContain("lg:grid-cols-4");
+    expect(formats).toContain("gap-1 px-1.5 py-0.5");
+    expect(formats).not.toContain("px-2 py-1");
+    expect(formats).toContain("truncate");
+    expect(formats.match(/<li/g)).toHaveLength(formats.match(/rounded-full border-\[0\.75px\]/g)!.length);
+  });
+
+  it("stacks the Formats pills in one column in the list layout", () => {
+    const html = renderToStaticMarkup(
+      createElement(LectureCategoryGridGallery, { categories, layout: "list" }),
+    );
+    expect(sectionOf(html, "Formats")).toContain('<ul class="grid grid-cols-1 gap-1.5"');
   });
 
   it("draws the top badges as just a small logo, label and count, with no padding", () => {

@@ -129,6 +129,31 @@ describe("SpeechRecordingPlayer", () => {
     expect(localStorage.getItem("debate-recording-captions")).toBe("0")
   })
 
+  it("follows a captions choice made in another tab or adopted from the account", async () => {
+    saveRecording({ durationSeconds: 60 })
+    view = await mount(<SpeechRecordingPlayer speechName="1AC" />)
+    const toggle = () => view!.container.querySelector<HTMLButtonElement>("button[title$='captions']")!
+    expect(toggle().getAttribute("aria-pressed")).toBe("false")
+
+    const arrive = (newValue: string | null) => {
+      if (newValue === null) localStorage.removeItem("debate-recording-captions")
+      else localStorage.setItem("debate-recording-captions", newValue)
+      window.dispatchEvent(new StorageEvent("storage", { key: "debate-recording-captions", newValue }))
+    }
+    await flush(() => arrive("1"))
+    expect(toggle().getAttribute("aria-pressed")).toBe("true")
+
+    // Another key changing leaves the toggle alone.
+    await flush(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: "other", newValue: "0" }))
+    })
+    expect(toggle().getAttribute("aria-pressed")).toBe("true")
+
+    // An empty account merge writes `null`: back to the default, off.
+    await flush(() => arrive("null"))
+    expect(toggle().getAttribute("aria-pressed")).toBe("false")
+  })
+
   it("deletes the recording and its transcript once the user confirms", async () => {
     saveRecording({ durationSeconds: 60 })
     appendSpokenSegment("1AC", "some words", { start: 0, end: 2 })

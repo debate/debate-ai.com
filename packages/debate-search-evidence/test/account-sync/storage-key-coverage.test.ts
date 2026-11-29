@@ -159,7 +159,6 @@ const DEVICE_LOCAL = new Set([
   "debate-ai:speech-judge-draft",
   "debate-ai:my-files:file-index",
   "debate-ai:topic-starters:file-index",
-  "debate-recording-captions",
   "debate-videos:outcome-lens",
   "debate-videos:outcome-panel",
   "debate:account-save-baselines",

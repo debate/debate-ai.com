@@ -58,6 +58,11 @@ describe("staticSitemapEntries", () => {
     expect(new Set(paths).size).toBe(paths.length);
   });
 
+  it("lists the Terms of Service and the Privacy Policy as two pages", () => {
+    expect(paths).toContain("/legal/terms");
+    expect(paths).toContain("/legal/privacy");
+  });
+
   it("carries every public video-library category the sidebar links to", () => {
     for (const link of SIDEBAR_VIDEO_LINKS) {
       if (link.href === "/videos/favorites" || link.href === "/videos/history") continue;

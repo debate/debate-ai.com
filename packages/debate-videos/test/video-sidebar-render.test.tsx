@@ -90,7 +90,7 @@ describe("VideoSidebarTree", () => {
   it("renders Lucide section headings as inline SVG, never as an image", () => {
     const html = renderSidebar();
     // The Debates / Research headings carry Lucide icons.
-    expect(html).toContain("Practice debates");
+    expect(html).toContain("Practice versus AI");
     expect(html).toContain("Research");
     expect(html).not.toContain("Inference");
     expect(html).toContain("lucide");
@@ -114,6 +114,18 @@ describe("VideoSidebarTree", () => {
     expect(html).toMatch(/<svg[^>]*text-muted-foreground[^>]*>(?:(?!<\/svg>).)*<\/svg><h2[^>]*>My Favorites/s);
     expect(html).toMatch(/<svg[^>]*text-muted-foreground[^>]*>(?:(?!<\/svg>).)*<\/svg><h2[^>]*>Strategy Lectures/s);
     expect(html).not.toMatch(/<svg[^>]*text-lime-600/);
+  });
+
+  it("renders the Videos entries at regular weight, active or not", () => {
+    for (const html of [renderSidebar(), renderSidebar({ activeId: "rounds" })]) {
+      for (const title of ["Debate Rounds", "Strategy Lectures", "My Favorites", "Watch History"]) {
+        const match = html.match(new RegExp(`<h2 class="([^"]*)">${title}`));
+        expect(match, title).not.toBeNull();
+        expect(match![1]).not.toMatch(/font-(bold|semibold|medium)/);
+      }
+    }
+    // The Videos heading itself keeps its weight.
+    expect(renderSidebar()).toMatch(/<h1 class="[^"]*font-semibold[^"]*">Videos/);
   });
 
   it("does not select Strategy Lectures while Debate Rounds is active", () => {
