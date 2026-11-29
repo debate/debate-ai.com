@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { and, eq, inArray } from "drizzle-orm"
+import { and, eq, inArray, sql } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedFlows, savedRounds } from "@/lib/database/schema"
 import { getUserId } from "@/lib/auth/session"
@@ -33,7 +33,12 @@ import {
  *   (`planSavedRoundFlowRemoval`), and answers a `DeleteSavedRoundResult`.
  *   A round whose own `data` can't be read is removed with none of its
  *   flows (`flowsUnreadable: true`); another round that can't be read is
- *   treated as using no flows, since it can't be opened anyway.
+ *   treated as using no flows, since it can't be opened anyway. The flow
+ *   deletes and the round delete run as one `db.batch` (a transaction on
+ *   D1), so a failure leaves every row in place, and each flow delete
+ *   re-checks in SQL that no other saved round of the user points at the
+ *   flow (`notUsedByAnotherRound`), so a round saved from another tab
+ *   between the read and the delete keeps its flows.
  */
 
 /** Flow ids per `IN (…)` query, well under D1's bound-parameter limit. */
@@ -43,6 +48,29 @@ function chunk<T>(items: readonly T[], size: number): T[][] {
   const out: T[][] = []
   for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size))
   return out
+}
+
+/**
+ * True for a `saved_flows` row that none of the user's other saved rounds
+ * lists in its `flowIds` — the SQL twin of `planSavedRoundFlowRemoval`, run
+ * inside the delete itself. A round whose `data` isn't valid JSON, or whose
+ * `flowIds` isn't an array, counts as using no flows (as in the plan);
+ * only integer ids match (as `readSavedRoundFlowIds` reads them). The
+ * nested `CASE` keeps `json_type` / `json_each` off text that isn't JSON.
+ */
+function notUsedByAnotherRound(userId: string, clientId: number) {
+  return sql`not exists (
+    select 1 from saved_rounds as other_round, json_each(
+      case when json_valid(other_round.data)
+        then case when json_type(other_round.data, '$.flowIds') = 'array'
+          then json_extract(other_round.data, '$.flowIds') else '[]' end
+        else '[]' end
+    ) as used_flow
+    where other_round.user_id = ${userId}
+      and other_round.client_id <> ${clientId}
+      and used_flow.type = 'integer'
+      and used_flow.value = ${savedFlows.clientId}
+  )`
 }
 
 function parseClientId(raw: string): number | null {
@@ -189,15 +217,40 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ c
       .where(and(eq(savedFlows.userId, userId), inArray(savedFlows.clientId, ids)))
     for (const row of rows) saved.add(row.clientId)
   }
-  const removedFlowIds = plan.remove.filter((id) => saved.has(id))
-  const keptFlowIds = plan.kept.filter((id) => saved.has(id))
+  const plannedRemovals = plan.remove.filter((id) => saved.has(id))
 
-  // Flows first: if the round's delete then fails, loading the round skips
-  // flows that are gone, so nothing is left half-broken.
-  for (const ids of chunk(removedFlowIds, FLOW_ID_CHUNK)) {
-    await db.delete(savedFlows).where(and(eq(savedFlows.userId, userId), inArray(savedFlows.clientId, ids)))
+  // One batch (a transaction on D1): the flows and the round go together or
+  // not at all. Each flow delete re-checks that no other saved round uses
+  // the flow, and `returning` says which ones actually went.
+  const flowDeletes = chunk(plannedRemovals, FLOW_ID_CHUNK).map((ids) =>
+    db
+      .delete(savedFlows)
+      .where(
+        and(
+          eq(savedFlows.userId, userId),
+          inArray(savedFlows.clientId, ids),
+          notUsedByAnotherRound(userId, clientId),
+        ),
+      )
+      .returning({ clientId: savedFlows.clientId }),
+  )
+  let removed: Set<number>
+  try {
+    const results = (await db.batch([...flowDeletes, db.delete(savedRounds).where(ownRound)])) as unknown[]
+    removed = new Set(
+      (results.slice(0, flowDeletes.length) as { clientId: number }[][]).flat().map((row) => row.clientId),
+    )
+  } catch {
+    return NextResponse.json(
+      { error: "Couldn't remove this saved round. Nothing was removed. Try again." },
+      { status: 500 },
+    )
   }
-  await db.delete(savedRounds).where(ownRound)
+
+  const removedFlowIds = plannedRemovals.filter((id) => removed.has(id))
+  // Saved flows that stay: another round already used them, or one saved
+  // since the read started using them.
+  const keptFlowIds = [...plan.kept, ...plan.remove].filter((id) => saved.has(id) && !removed.has(id))
 
   const result: DeleteSavedRoundResult = { removedFlowIds, keptFlowIds, flowsUnreadable }
   return NextResponse.json({ success: true, ...result })
