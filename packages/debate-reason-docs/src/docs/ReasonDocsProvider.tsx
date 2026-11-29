@@ -34,7 +34,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { DocumentSaveQueue, type SaveQueueState } from "../lib/reason-docs/save-queue"
-import { isRefusedMove, saveRefusalMessage } from "../lib/reason-docs/save-refusal"
+import { goneDocumentIds, isGoneDocument, isRefusedMove, saveRefusalMessage } from "../lib/reason-docs/save-refusal"
 import {
   canReopenTab as canReopen,
   closeAllTabs as closeAll,
@@ -352,6 +352,9 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
   // server refuses (400) can be put back where it really is instead of
   // staying in the wrong folder until the next reload.
   const confirmedParentRef = useRef(new Map<number, number | null>())
+  // Set below, once the refs it clears exist; the queue's `onRejected` calls
+  // it for a file the server says is gone.
+  const dropGoneDocumentsRef = useRef<(ids: readonly number[]) => void>(() => {})
   const saveQueueRef = useRef<DocumentSaveQueue | null>(null)
   if (!saveQueueRef.current) {
     saveQueueRef.current = new DocumentSaveQueue({
@@ -360,6 +363,17 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
         if ("parentId" in patch) confirmedParentRef.current.set(id, patch.parentId ?? null)
       },
       onRejected: (rejection) => {
+        if (isGoneDocument(rejection)) {
+          // Deleted on another device or tab: take it (and anything filed
+          // under it) out of the tree and its tabs now, not on the next
+          // reload. The cache effect then drops this device's copies.
+          const known = documentsRef.current
+          const title = known.find((d) => d.id === rejection.id)?.title
+          const gone = goneDocumentIds(known, rejection.id)
+          dropGoneDocumentsRef.current(gone)
+          setSaveRefusal(saveRefusalMessage(rejection, title))
+          return
+        }
         if (isRefusedMove(rejection) && confirmedParentRef.current.has(rejection.id)) {
           const parentId = confirmedParentRef.current.get(rejection.id) ?? null
           setDocuments((prev) => prev.map((d) => (d.id === rejection.id ? { ...d, parentId } : d)))
@@ -971,6 +985,26 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
       return { ok: false, error: `The organizer could not be reached (${error instanceof Error ? error.message : String(error)}).` }
     }
   }, [])
+
+  // A file the server no longer has (404 on a save): forget its queued
+  // writes and live copies, take it out of the tree, close its tabs. No
+  // DELETE — the row is already gone.
+  dropGoneDocumentsRef.current = (ids: readonly number[]) => {
+    const gone = new Set(ids)
+    for (const docId of ids) {
+      saveQueue.cancel(docId)
+      const timer = encodeTimersRef.current.get(docId)
+      if (timer) clearTimeout(timer)
+      encodeTimersRef.current.delete(docId)
+      pendingCmirRef.current.delete(docId)
+      openHtmlRef.current.delete(docId)
+      confirmedParentRef.current.delete(docId)
+    }
+    setDocuments((prev) => prev.filter((d) => !gone.has(d.id)))
+    setOpenTabs((prev) => prev.filter((tabId) => !gone.has(tabId)))
+    setClosedTabs((prev) => prev.filter((tabId) => !gone.has(tabId)))
+    setActiveTab((prev) => (prev != null && gone.has(prev) ? null : prev))
+  }
 
   const deleteDocument = useCallback(
     async (id: number) => {
