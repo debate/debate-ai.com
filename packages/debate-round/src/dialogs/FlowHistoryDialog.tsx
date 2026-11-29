@@ -31,13 +31,20 @@ import {
 } from "../state/flowAccountStatus"
 import { deleteSavedFlow, fetchSavedFlow, listSavedFlows, saveFlowToAccount } from "../round/saved-flows-client"
 import type { SavedFlowSummary } from "../state/savedFlows"
-import { deleteSavedRound, fetchSavedRound, listSavedRounds, saveRoundToAccount } from "../round/saved-rounds-client"
+import {
+  deleteSavedRound,
+  fetchSavedRound,
+  listSavedRounds,
+  listSavedRoundsUsingFlow,
+  saveRoundToAccount,
+} from "../round/saved-rounds-client"
 import { deriveRoundLabel, readSavedRoundFlowIds, type SavedRoundSummary } from "../state/savedRounds"
 import {
   filterSavedSummaries,
   SAVED_SUMMARY_SORT_OPTIONS,
   describeSavedLoadFailure,
   describeSavedRoundRemoval,
+  savedFlowRemovalPrompt,
   savedRoundFlowsPrompt,
   savedSummaryCountLabel,
   sortSavedSummaries,
@@ -381,9 +388,17 @@ export function FlowHistoryDialog({ open, onOpenChange, onEditRound, onCreateRou
     }
   }
 
-  /** Removes a saved flow from the account. Leaves the local flow untouched — this only deletes the cloud copy. */
+  /**
+   * Removes a saved flow from the account. Leaves the local flow untouched —
+   * this only deletes the cloud copy. When the account has saved rounds, the
+   * prompt first names the ones that use this flow (`?usingFlow=`), since
+   * they'd open without it elsewhere; if that check fails the plain prompt
+   * is shown, so a removal is never blocked by it.
+   */
   const handleRemoveCloudFlow = async (clientId: number, label: string) => {
-    if (!confirm(`Remove "${label}" from your account? The copy in this browser is not affected.`)) return
+    const noSavedRounds = cloudRoundList.kind === "loaded" && cloudRoundList.rounds.length === 0
+    const usedBy = noSavedRounds ? [] : await listSavedRoundsUsingFlow(clientId).catch(() => null)
+    if (!confirm(savedFlowRemovalPrompt(label, usedBy ? usedBy.map((r) => r.label) : null))) return
     setCloudActions((prev) => ({ ...prev, [clientId]: "removing" }))
     try {
       await deleteSavedFlow(clientId)

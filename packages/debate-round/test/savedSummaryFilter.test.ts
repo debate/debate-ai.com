@@ -4,6 +4,7 @@ import {
   describeSavedLoadFailure,
   describeSavedRoundRemoval,
   filterSavedSummaries,
+  savedFlowRemovalPrompt,
   savedRoundFlowsPrompt,
   SAVED_SUMMARY_SORT_OPTIONS,
   savedSummaryCountLabel,
@@ -189,5 +190,27 @@ describe("describeSavedRoundRemoval", () => {
     expect(describeSavedRoundRemoval("Octas", outcome([], [], true), "removed")).toBe(
       'Removed "Octas" from your account. Its saved flows were kept because the round couldn\'t be read.',
     );
+  });
+});
+
+describe("savedFlowRemovalPrompt", () => {
+  const plain = 'Remove "1AC" from your account? The copy in this browser is not affected.';
+
+  it("is the plain prompt when no saved round uses the flow, or the check failed", () => {
+    expect(savedFlowRemovalPrompt("1AC", [])).toBe(plain);
+    expect(savedFlowRemovalPrompt("1AC", null)).toBe(plain);
+  });
+
+  it("names one round in the singular", () => {
+    expect(savedFlowRemovalPrompt("1AC", ["TOC Finals"])).toBe(
+      `${plain}\n\n1 saved round uses this flow: "TOC Finals". That round opens without it on other devices until you save the flow again.`,
+    );
+  });
+
+  it("names up to three rounds, then says how many more, and labels blank ones", () => {
+    const prompt = savedFlowRemovalPrompt("1AC", ["A", "  ", "C", "D", "E"]);
+    expect(prompt).toContain('5 saved rounds use this flow: "A", "Untitled round", "C" and 2 more.');
+    expect(prompt).toContain("Those rounds open without it");
+    expect(savedFlowRemovalPrompt("1AC", ["A", "B"])).toContain('2 saved rounds use this flow: "A", "B".');
   });
 });

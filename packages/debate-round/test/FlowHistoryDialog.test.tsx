@@ -24,6 +24,7 @@ const flowsClient = vi.hoisted(() => ({
 }))
 const roundsClient = vi.hoisted(() => ({
   listSavedRounds: vi.fn(),
+  listSavedRoundsUsingFlow: vi.fn(),
   fetchSavedRound: vi.fn(),
   saveRoundToAccount: vi.fn(),
   deleteSavedRound: vi.fn(),
@@ -603,6 +604,43 @@ describe("FlowHistoryDialog — Saved to account tab", () => {
     expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining('Remove "Keep me" from your account?'))
     expect(flowsClient.deleteSavedFlow).not.toHaveBeenCalled()
     expect(bodyText()).toContain("Keep me")
+  })
+
+  it("names the saved rounds that use a cloud flow before removing it", async () => {
+    const confirmSpy = vi.fn(() => true)
+    vi.stubGlobal("confirm", confirmSpy)
+    flowsClient.listSavedFlows.mockResolvedValue([{ clientId: 7, label: "1AC", updatedAt: ISO }])
+    roundsClient.listSavedRounds.mockResolvedValue([{ clientId: 20, label: "TOC Finals", updatedAt: ISO }])
+    roundsClient.listSavedRoundsUsingFlow.mockResolvedValue([{ clientId: 20, label: "TOC Finals", updatedAt: ISO }])
+    await renderDialog()
+    await click(buttonByText("Saved to account"))
+    await click(byTitle("Remove from your account"))
+    expect(roundsClient.listSavedRoundsUsingFlow).toHaveBeenCalledWith(7)
+    expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining('1 saved round uses this flow: "TOC Finals".'))
+    expect(flowsClient.deleteSavedFlow).toHaveBeenCalledWith(7)
+  })
+
+  it("falls back to the plain prompt when the rounds check fails, and skips it with no saved rounds", async () => {
+    const confirmSpy = vi.fn(() => false)
+    vi.stubGlobal("confirm", confirmSpy)
+    flowsClient.listSavedFlows.mockResolvedValue([{ clientId: 7, label: "1AC", updatedAt: ISO }])
+    roundsClient.listSavedRounds.mockResolvedValue([{ clientId: 20, label: "TOC Finals", updatedAt: ISO }])
+    roundsClient.listSavedRoundsUsingFlow.mockRejectedValue(new Error("offline"))
+    await renderDialog()
+    await click(buttonByText("Saved to account"))
+    await click(byTitle("Remove from your account"))
+    expect(confirmSpy).toHaveBeenLastCalledWith(
+      'Remove "1AC" from your account? The copy in this browser is not affected.',
+    )
+    expect(flowsClient.deleteSavedFlow).not.toHaveBeenCalled()
+
+    cleanup()
+    roundsClient.listSavedRounds.mockResolvedValue([])
+    roundsClient.listSavedRoundsUsingFlow.mockClear()
+    await renderDialog()
+    await click(buttonByText("Saved to account"))
+    await click(byTitle("Remove from your account"))
+    expect(roundsClient.listSavedRoundsUsingFlow).not.toHaveBeenCalled()
   })
 
   it("names each saved item in its load and remove buttons", async () => {
