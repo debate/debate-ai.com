@@ -21,6 +21,12 @@ describe("FeaturesPanel", () => {
     expect(html).not.toContain("Popular cards this week");
   });
 
+  it("keeps the hero's top padding minimal so the videos marquee sits near the top", () => {
+    const hero = html.match(/<section class="([^"]*overflow-hidden[^"]*)"/)?.[1] ?? "";
+    expect(hero).toContain("pt-2");
+    expect(hero).not.toMatch(/(^|\s)(sm:|lg:)?pt-(14|20)(\s|$)/);
+  });
+
   it("hides the videos label visually but keeps it for screen readers", () => {
     expect(html).toContain('aria-label="Latest videos"');
     expect(html).toMatch(/<h2 class="sr-only">\s*Latest videos\s*<\/h2>/);

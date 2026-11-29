@@ -19,7 +19,7 @@
  * and a second copy would just be a redundant write.
  */
 
-import { and, desc, eq } from "drizzle-orm"
+import { and, desc, eq, lt, or } from "drizzle-orm"
 import type {
   DebateMessage,
   DebateStore,
@@ -30,6 +30,8 @@ import {
   advanceDailyStreak,
   computeGamificationAward,
   currentDisplayStreak,
+  DEBATE_HISTORY_PAGE_SIZE,
+  InvalidDebateCursorError,
   isValidJudgeFeedbackStyle,
   isValidRoundDebrief,
   isValidSavedRoundPlan,
@@ -84,6 +86,23 @@ function rowToRecord(row: {
     ...(isValidSavedRoundPlan(parsed.plan) ? { plan: parsed.plan } : {}),
     createdAt: parsed.createdAt ?? Math.floor(row.createdAt.getTime() / 1000),
   }
+}
+
+/**
+ * Debate History's page cursor: the last round shown, as
+ * `<created_at in ms>.<id>`. Opaque to the client; only this store reads it.
+ */
+export function formatDebateCursor(row: { id: number; createdAt: Date }): string {
+  return `${row.createdAt.getTime()}.${row.id}`
+}
+
+/** The round a cursor names, or `null` for one this store didn't issue. */
+export function parseDebateCursor(cursor: string): { createdAtMs: number; id: number } | null {
+  const match = /^(\d{1,16})\.(\d{1,16})$/.exec(cursor)
+  if (!match) return null
+  const createdAtMs = Number(match[1])
+  const id = Number(match[2])
+  return Number.isSafeInteger(createdAtMs) && Number.isSafeInteger(id) ? { createdAtMs, id } : null
 }
 
 const SELECTED = {
@@ -152,8 +171,42 @@ export function createPracticeVsAiStore(userId: string): DebateStore {
         .from(practiceVsAiDebates)
         .where(eq(practiceVsAiDebates.userId, userId))
         .orderBy(desc(practiceVsAiDebates.createdAt), desc(practiceVsAiDebates.id))
-        .limit(50)
+        .limit(DEBATE_HISTORY_PAGE_SIZE)
       return rows.map(rowToRecord)
+    },
+
+    async listDebatePage(_email, { cursor, limit }) {
+      // Keyset paging on (created_at, id), the list's own order: the cursor
+      // names the last round shown, so a round removed between pages
+      // neither skips nor repeats one, and it never needs an OFFSET scan.
+      const mine = eq(practiceVsAiDebates.userId, userId)
+      let where = mine
+      if (cursor !== undefined) {
+        const after = parseDebateCursor(cursor)
+        if (!after) throw new InvalidDebateCursorError()
+        const at = new Date(after.createdAtMs)
+        where = and(
+          mine,
+          or(
+            lt(practiceVsAiDebates.createdAt, at),
+            and(eq(practiceVsAiDebates.createdAt, at), lt(practiceVsAiDebates.id, after.id)),
+          ),
+        )!
+      }
+      const pageSize = Math.max(0, Math.floor(limit))
+      const db = await getDBFromContext()
+      // One extra row says whether an older page exists without a COUNT.
+      const rows = await db
+        .select(SELECTED)
+        .from(practiceVsAiDebates)
+        .where(where)
+        .orderBy(desc(practiceVsAiDebates.createdAt), desc(practiceVsAiDebates.id))
+        .limit(pageSize + 1)
+      const page = rows.slice(0, pageSize)
+      const last = page[page.length - 1]
+      return rows.length > pageSize && last
+        ? { debates: page.map(rowToRecord), nextCursor: formatDebateCursor(last) }
+        : { debates: page.map(rowToRecord) }
     },
 
     async deleteDebate(id) {
