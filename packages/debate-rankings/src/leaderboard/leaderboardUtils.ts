@@ -5,7 +5,10 @@
  * @module leaderboard/leaderboardUtils
  */
 
-import { RATING_METHOD_DOCS_HREF, RATING_TOOLTIP_SUMMARY, normalizeSchool } from "../index";
+import { normalizeSchool } from "../index";
+// From the module itself, not `../index`: tests that mock the package root
+// would otherwise have to restate these constants.
+import { RATING_METHOD_DOCS_HREF, RATING_TOOLTIP_SUMMARY } from "../rating-method";
 import { balancedSchoolScore } from "./schoolScore";
 import { TEAM_RANK_CHANGE_TOOLTIP } from "./rankChange";
 import type { RankingDataset, RankingDatasetId, RankingEntry } from "../index";
