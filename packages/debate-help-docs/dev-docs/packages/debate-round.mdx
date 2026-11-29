@@ -71,14 +71,21 @@ A plain `DELETE /api/rounds/[clientId]` touches only `saved_rounds`. With
 `?withFlows=1` the route reads every one of the user's saved rounds, takes the
 target's flow ids (`readSavedRoundFlowIds` — integer `flowIds` only, so a row
 that fails `isValidRound` still counts), and `planSavedRoundFlowRemoval` splits
-them into `remove` and `kept` (another saved round of the same user points at
-them). It deletes the `remove` flows that are in `saved_flows` (owner-scoped,
-50 ids per `IN (…)`), then the round, and answers a `DeleteSavedRoundResult`:
-`removedFlowIds`, `keptFlowIds` (both only ids that were saved) and
+them into `remove` and `kept` (another saved round of the same user points
+at them). It then runs one `db.batch` — a transaction on D1 — that deletes
+the `remove` flows that are in `saved_flows` (owner-scoped, 50 ids per
+`IN (…)`) and then the round. Each flow delete also carries a `NOT EXISTS`
+over the user's other saved rounds' `flowIds` (`json_each`; text that isn't
+JSON, a non-array `flowIds` and non-integer ids count as no flows, as in the
+plan), so a round saved from another tab after the read keeps its flows;
+`returning` says which flows actually went. The answer is a
+`DeleteSavedRoundResult`: `removedFlowIds`, `keptFlowIds` (both only ids
+that were saved; a flow the in-query check spared is kept) and
 `flowsUnreadable` (the round's own `data` couldn't be parsed, so no flow was
-touched). Another round whose `data` can't be parsed counts as using no flows,
-since it can't be opened anyway. Flows go first: if the round's delete then
-fails, the round is still listed and loading it skips the flows that are gone.
+touched). Another round whose `data` can't be parsed counts as using no
+flows, since it can't be opened anyway. If the batch fails, nothing is
+removed and the route answers a described 500, which the dialog shows as
+its removal error.
 
 `deleteSavedRound(clientId, endpoint?, { withFlows })` sends the flag and
 normalizes the answer (malformed ids dropped; a bodiless or older-server
@@ -91,9 +98,8 @@ list, and `describeSavedRoundRemoval(label, outcome, choice)` (choice
 `"none"` / `"kept"` / `"removed"`) fills a `role="status"` line under the
 Rounds heading, cleared when the dialog reopens.
 
-Known gaps: the reads and deletes are separate statements, not one
-transaction, so a round saved from another tab mid-delete may lose a flow it
-just started using.
+Known gaps: a flow that another tab removes between the read and the batch
+is reported as kept rather than removed.
 
 ### Removing a single saved flow
 

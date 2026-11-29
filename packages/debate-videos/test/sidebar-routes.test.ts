@@ -66,6 +66,7 @@ describe("matchesToolSidebarHref", () => {
     expect(matchesToolSidebarHref("/teams/greenhill-ab")).toBe(true);
     expect(matchesToolSidebarHref("/schools/greenhill")).toBe(true);
     expect(matchesToolSidebarHref("/legal/privacy")).toBe(true);
+    expect(matchesToolSidebarHref("/legal/terms")).toBe(true);
   });
 
   it("matches a team's @handle profile page", () => {
@@ -162,11 +163,13 @@ describe("team and school profile pages", () => {
   });
 });
 
-describe("the terms of service page", () => {
-  it("is a sidebar route, so it opens inside the app rather than as a bare page", () => {
+describe("the terms of service and privacy policy pages", () => {
+  it("are sidebar routes, so they open inside the app rather than as bare pages", () => {
     expect(TOOL_SIDEBAR_HREFS.has("/legal")).toBe(true);
-    expect(isGenericToolSidebarRoute("/legal/privacy")).toBe(true);
-    expect(hasEmbeddedDock("/legal/privacy")).toBe(true);
+    for (const route of ["/legal/terms", "/legal/privacy"]) {
+      expect(isGenericToolSidebarRoute(route)).toBe(true);
+      expect(hasEmbeddedDock(route)).toBe(true);
+    }
   });
 });
 

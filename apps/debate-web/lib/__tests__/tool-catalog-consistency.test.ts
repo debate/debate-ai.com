@@ -172,6 +172,7 @@ const ROUTES_WITHOUT_A_CATALOG_ENTRY = new Set([
   "/practice/drills",
   "/practice/partners",
   "/legal/privacy",
+  "/legal/terms",
   "/login",
   "/login/two-factor",
   "/practice/rules",

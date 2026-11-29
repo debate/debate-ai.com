@@ -18,6 +18,7 @@ import {
   hsNdcaPoints,
   NDT_POINTS_MULTIPLIERS,
   ndtEraMultiplier,
+  ndtMomentum,
   rowRanks,
 } from "../src/leaderboard/profile/ndtAllSeasons";
 import {
@@ -73,6 +74,7 @@ const sample = [
 
 // Every season counts the same: Markoff 2012 title 30; 2013 quarters 8, Copeland 12 × 1.5, bid 4, top speaker 10,
 // plus Doubles 3 and an unlisted 8th speaker 3.
+const round = (value: number) => Math.round(value * 100) / 100;
 const georgetownTotal = 30 + 8 + 18 + 4 + 10 + 3 + 3;
 
 describe("buildNdtAllSeasons", () => {
@@ -136,6 +138,53 @@ describe("buildNdtAllSeasons", () => {
     // 1999 title 30 × 0.6 = 18, 2000 Finals 18 in full; Copeland 12 × 1.5 × 0.6; 1996 TOC title 10 × 0.5 × 0.6.
     expect(old.parts).toMatchObject({ elims: 36, copeland: 10.8, highSchool: 3 });
     expect(old.total).toBe(36 + 10.8 + 3);
+  });
+
+  it("gives each school a momentum of 1-, 3- and 10-season average points, scored like its total", () => {
+    const georgetown = table.schools.find((row) => row.school.startsWith("Georgetown"))!;
+    // Seasons in the table: 2012, 2013, 2016, 2017. Georgetown had 30 in 2012 and the rest in 2013, so its latest 3 are 2013 and two zeros.
+    expect(georgetown.momentum).toEqual({
+      last1: 0,
+      last3: round((georgetownTotal - 30) / 3),
+      last10: round(georgetownTotal / 4),
+      through: 2017,
+      partial: false,
+      seasons: 4,
+    });
+    const harvard = table.schools.find((row) => row.school.startsWith("Harvard"))!;
+    // Harvard: 2016 title 30, 2017 Finals 18; only 2 seasons, so the 3- and 10-season windows span just those.
+    expect(harvard.momentum).toMatchObject({ last1: 18, last3: 24, last10: 24, seasons: 2 });
+    expect(table.teams.concat(table.strictTeams, table.debaters).every((row) => row.momentum === undefined)).toBe(true);
+  });
+
+  it("counts the live season in momentum, flagged partial, and applies the 0.6× era factor", () => {
+    const live = buildNdtAllSeasons(sample, [], [], {
+      year: 2018,
+      entries: [{ rank: 1, school: "Georgetown", name: "Arsht & Markoff" }],
+    });
+    const georgetown = live.schools.find((row) => row.school.startsWith("Georgetown"))!;
+    // Latest season 2018: Georgetown has 5 live points; 2017 and 2016 are zero seasons for it.
+    expect(georgetown.momentum).toMatchObject({ last1: 5, last3: round(5 / 3), through: 2018, partial: true });
+    const harvard = live.schools.find((row) => row.school.startsWith("Harvard"))!;
+    expect(harvard.momentum).toMatchObject({ last1: 0, last3: 16, partial: true });
+    const old = buildNdtAllSeasons([
+      school("Old College", { championships: [{ year: 1999, team: "Ann Old & Bea Old" }] }),
+      school("New College", { championships: [{ year: 2000, team: "Cy New & Di New" }] }),
+    ]);
+    // 1999 title 30 × 0.6 = 18 is Old's only season; seasons are 1999 and 2000.
+    expect(old.schools.find((row) => row.school === "Old College")!.momentum).toMatchObject({ last1: 0, last3: 9, last10: 9 });
+    expect(old.schools.find((row) => row.school === "New College")!.momentum).toMatchObject({ last1: 30, last3: 30, last10: 30, seasons: 1 });
+  });
+
+  it("averages momentum over the seasons in the table, skipping years with no results at all", () => {
+    const points = new Map([
+      [2010, 10],
+      [2012, 20],
+      [2014, 30],
+    ]);
+    // 2011 and 2013 are other schools' seasons, so they count as zeros; 2015 is a gap nobody played.
+    expect(ndtMomentum(points, [2010, 2011, 2012, 2013, 2014])).toMatchObject({ last1: 30, last3: 16.67, last10: 12, through: 2014, seasons: 5 });
+    expect(ndtMomentum(new Map(), [2010])).toMatchObject({ last1: 0, last3: 0, last10: 0 });
   });
 
   it("keys a pair the same whichever order the names come in", () => {
@@ -498,6 +547,12 @@ describe("NdtAllSeasonsButton", () => {
     // School rows carry the school's logo beside the name; the name stays the link text.
     const georgetown = [...dialog.querySelectorAll("a")].find((a) => a.textContent === "Georgetown University")!;
     expect(georgetown.querySelector("img, svg")).not.toBeNull();
+    // Each school row ends with its momentum stat, with a tooltip defining it.
+    const momentum = dialog.querySelector<HTMLElement>("[data-momentum]")!;
+    expect(momentum.textContent).toContain("Momentum");
+    expect(momentum.textContent).toContain("(1·3·10 yr)");
+    expect(momentum.title).toContain("average points per season");
+    expect(momentum.parentElement?.lastElementChild).toBe(momentum);
     const never = [...dialog.querySelectorAll("a")].find((a) => a.textContent === "Never Broke College");
     expect(never?.querySelector("img, svg") ?? null).toBeNull();
   });

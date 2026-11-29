@@ -116,6 +116,18 @@ describe("VideoSidebarTree", () => {
     expect(html).not.toMatch(/<svg[^>]*text-lime-600/);
   });
 
+  it("renders the Videos entries at regular weight, active or not", () => {
+    for (const html of [renderSidebar(), renderSidebar({ activeId: "rounds" })]) {
+      for (const title of ["Debate Rounds", "Strategy Lectures", "My Favorites", "Watch History"]) {
+        const match = html.match(new RegExp(`<h2 class="([^"]*)">${title}`));
+        expect(match, title).not.toBeNull();
+        expect(match![1]).not.toMatch(/font-(bold|semibold|medium)/);
+      }
+    }
+    // The Videos heading itself keeps its weight.
+    expect(renderSidebar()).toMatch(/<h1 class="[^"]*font-semibold[^"]*">Videos/);
+  });
+
   it("does not select Strategy Lectures while Debate Rounds is active", () => {
     const html = renderSidebar({ activeId: "rounds" });
     expect(html).toMatch(/<h2 class="[^"]*text-primary[^"]*">Debate Rounds/);
