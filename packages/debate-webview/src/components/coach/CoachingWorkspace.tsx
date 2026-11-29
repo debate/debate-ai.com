@@ -35,7 +35,7 @@ import { useSearchParams } from "next/navigation"
 import { Bot, CalendarCheck, CalendarDays, FolderOpen, Presentation, Smartphone, Trophy, Users } from "lucide-react"
 import { CoachingSessionsPanel, RoundToolsCrossLinks } from "@debate-ai/practice-rounds"
 import { CoachingProgramsPanel, TeamCalendarPanel } from "@debate-ai/team-collaboration"
-import { CoachMaterialsPanel } from "@debate-ai/speech-writer"
+import { COACH_MATERIAL_LINK_PARAM, CoachMaterialsPanel } from "@debate-ai/speech-writer"
 import { TournamentsApp } from "@debate-ai/tournaments/ui"
 import { panel, type HubSection } from "../hubs/hub-sections"
 import { HubSectionIntro, HubSectionNav, HubSectionPanel, useHubSection } from "../hubs/HubSectionNav"
@@ -169,7 +169,9 @@ export function CoachingWorkspace({ initialSection }: CoachingWorkspaceProps) {
           </>
         ) : null}
         {section === "calendar" ? <TeamCalendarPanel /> : null}
-        {section === "materials" ? <CoachMaterialsPanel /> : null}
+        {section === "materials" ? (
+          <CoachMaterialsPanel linkedMaterialId={params?.get(COACH_MATERIAL_LINK_PARAM)} />
+        ) : null}
         {section === "laptopless" ? <MobileSetupPage embedded /> : null}
         {section === "institute" ? <DebateInstitutePanel /> : null}
       </HubSectionPanel>
