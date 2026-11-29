@@ -139,25 +139,51 @@ export function entryKey(school: string, name: string, singles = false): string 
 /** Upstream's `_is_elimination_round` terms (plus "octa", for files named `octas`): a round file named with one is an elim. */
 const ELIM_FILE = /(runoff|double|triple|quad|octo|octa|quarter|semi|final)/i
 
-/**
- * Reads one tournament folder into decided rounds. Byes, unknown codes and
- * rounds without a decision are skipped, as upstream's `run_round` does.
- *
- * @param singles - LD: entries are single debaters.
- */
-export function parseTournamentRounds(tournament: TournamentCsvs, singles: boolean): HeadToHeadRound[] {
-  const [header, ...rows] = parseCsv(tournament.entries)
+/** One row of a tournament's `entries.csv`. */
+export interface TournamentEntryRow {
+  institution: string
+  entry: string
+  /** Tabroom entry code, e.g. `"Acton-Boxborough DN"`. */
+  code: string
+  /** `"MA"`, `"TX/US"`, or `""`. */
+  location: string
+}
+
+/** The rows of an `entries.csv` that have an institution, entry and code. */
+export function parseTournamentEntries(entriesCsv: string): TournamentEntryRow[] {
+  const [header, ...rows] = parseCsv(entriesCsv)
   if (!header) return []
   const col = (name: string) => header.findIndex((cell) => cell.trim() === name)
   const inst = col("Institution")
   const entry = col("Entry")
   const code = col("Code")
+  const location = col("Location")
   if (inst < 0 || entry < 0 || code < 0) return []
-  const codes = new Map<string, string>()
+  const out: TournamentEntryRow[] = []
   for (const row of rows) {
     const c = row[code]?.trim()
-    if (c && row[inst] && row[entry]) codes.set(c, entryKey(row[inst], row[entry], singles))
+    if (!c || !row[inst] || !row[entry]) continue
+    out.push({ institution: row[inst], entry: row[entry], code: c, location: location < 0 ? "" : (row[location] ?? "").trim() })
   }
+  return out
+}
+
+/**
+ * Reads one tournament folder into decided rounds. Byes, unknown codes and
+ * rounds without a decision are skipped, as upstream's `run_round` does.
+ *
+ * @param singles - LD: entries are single debaters.
+ * @param keyOf - The id a round names each entry by (default {@link entryKey} of institution and entry).
+ */
+export function parseTournamentRounds(
+  tournament: TournamentCsvs,
+  singles: boolean,
+  keyOf: (row: TournamentEntryRow) => string = (row) => entryKey(row.institution, row.entry, singles),
+): HeadToHeadRound[] {
+  const entryRows = parseTournamentEntries(tournament.entries)
+  if (!entryRows.length) return []
+  const codes = new Map<string, string>()
+  for (const row of entryRows) codes.set(row.code, keyOf(row))
 
   const rounds: HeadToHeadRound[] = []
   // Tabroom ids rise through a tournament, so sorting by name puts rounds in order.

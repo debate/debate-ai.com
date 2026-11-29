@@ -1,0 +1,306 @@
+{
+  "college": {
+    "2017": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2018": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2019": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2020": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2021": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2022": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2023": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2024": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2025": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2026": {
+      "pairings": 1523,
+      "teams": 93,
+      "tournaments": 28,
+      "results": "mixed"
+    }
+  },
+  "ld": {
+    "2017": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2018": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2019": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2020": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2021": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2022": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2023": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2024": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2025": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2026": {
+      "pairings": 1822,
+      "teams": 100,
+      "tournaments": 45,
+      "results": "mixed"
+    }
+  },
+  "parli": {
+    "2018": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2019": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2020": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2021": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2022": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2023": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2024": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2025": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2026": {
+      "pairings": 181,
+      "teams": 63,
+      "tournaments": 14,
+      "results": "public"
+    }
+  },
+  "pf": {
+    "2017": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2018": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2019": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2020": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2021": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2022": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2023": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2024": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2025": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2026": {
+      "pairings": 878,
+      "teams": 99,
+      "tournaments": 41,
+      "results": "mixed"
+    }
+  },
+  "policy": {
+    "2017": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2018": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2019": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2020": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2021": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2022": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2023": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2024": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2025": {
+      "pairings": 0,
+      "teams": 0,
+      "tournaments": 0,
+      "results": "public"
+    },
+    "2026": {
+      "pairings": 8,
+      "teams": 10,
+      "tournaments": 2,
+      "results": "public"
+    }
+  }
+}

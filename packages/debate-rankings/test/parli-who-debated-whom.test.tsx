@@ -15,6 +15,7 @@ vi.mock("next/link", () => ({
 import { ParliWhoDebatedWhom } from "../src/leaderboard/network/ParliWhoDebatedWhom"
 import { buildParliNetwork } from "../src/leaderboard/network/parliHeadToHead"
 import { nodeOpponents } from "../src/leaderboard/network/headToHeadNetwork"
+import { RESULT, SeasonFileBuilder, type HeadToHeadSeasonFile } from "../src/leaderboard/network/headToHeadSeasons"
 import type { ParliRoundsSeason } from "../src/sync/parli-tabroom-rounds"
 import type { NpdlSeasonRankings } from "../src/sync/sync-npdl-rankings"
 import { flush, mount, type Mounted } from "./helpers/mount"
@@ -159,6 +160,44 @@ describe("ParliWhoDebatedWhom", () => {
     await settle()
     expect(view.container.querySelector("svg[role=img]")).toBeNull()
     expect(view.container.querySelector('[data-testid="h2h-network-empty"]')?.textContent).toContain("No Tabroom rounds")
+  })
+
+  it("offers the ten seasons before, drawing a picked one from the synced history and keeping the sheets", async () => {
+    const loadSeason = vi.fn(async (_format: string, season: number): Promise<HeadToHeadSeasonFile | null> => {
+      if (season !== 2025) return null
+      const b = new SeasonFileBuilder()
+      b.team("a", ["Dalton", "Gordon & Langdon", 1, 86.7, "NY"])
+      b.team("b", ["Nueva", "Patel & Ramanathan", 2, 80, "CA"])
+      b.pairing(["33000", "Cal Parli 2024"], { label: "Finals", elim: true, roundId: "8001" }, "a", "b", RESULT.affInferred)
+      return b.build({ format: "parli", season, fetchedAt: "", results: "public", rankedBy: "NPDL points", sources: [], coverage: { tournaments: 1, synced: 1, loginRequired: 0, empty: 0, pairingsRead: 1 } })
+    })
+    view = await mount(<ParliWhoDebatedWhom rankings={rankings} loadRounds={async () => rounds} loadSeason={loadSeason as never} currentSeason={2027} />)
+    await settle()
+    const select = view.container.querySelector('[data-testid="h2h-season-select"]') as HTMLSelectElement
+    expect(select.value).toBe("2027")
+    expect([...select.options].map((o) => o.value)).toEqual(["2027", "2026", "2025", "2024", "2023", "2022", "2021", "2020", "2019", "2018", "2017"])
+    await flush(() => {
+      select.value = "2025"
+      select.dispatchEvent(new Event("change", { bubbles: true }))
+    })
+    await settle()
+    expect(loadSeason).toHaveBeenCalledWith("parli", 2025)
+    expect(view.container.querySelector("svg[role=img]")?.getAttribute("aria-label")).toBe("Network of 2 Parli entries and 1 head-to-head pairings")
+    expect(view.container.querySelector('[data-testid="h2h-season-note"]')?.textContent).toContain("ranked by NPDL points")
+    // The record sheets stay on the page's season.
+    expect(view.container.querySelectorAll('[data-testid="parli-sheet"]')).toHaveLength(2)
+    const pick = async (value: string) => {
+      const s = view!.container.querySelector('[data-testid="h2h-season-select"]') as HTMLSelectElement
+      await flush(() => {
+        s.value = value
+        s.dispatchEvent(new Event("change", { bubbles: true }))
+      })
+      await settle()
+    }
+    await pick("2018")
+    expect(view.container.querySelector('[data-testid="h2h-network-empty"]')?.textContent).toBe("No head-to-head rounds have been synced for Parli 2017-18 yet.")
+    await pick("2027")
+    expect(view.container.querySelector('[data-testid="parli-graph-note"]')).not.toBeNull()
   })
 
   it("loads each season's rounds once for the graph and the sheets", async () => {
