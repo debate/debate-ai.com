@@ -63,7 +63,7 @@ export const SAVED_SQL_TOOLS: ReadonlyArray<{
   /** **Restore from export…** writes this table back (`RESTORABLE_SQL_TOOLS` in `saved-data-restore.ts`). */
   restorable?: true;
 }> = [
-  { key: "roundPairings", label: "Briefings", href: "/practice/prep?section=briefings", table: savedRoundPairings, userId: savedRoundPairings.userId },
+  { key: "roundPairings", label: "Briefings", href: "/practice/prep?section=briefings", table: savedRoundPairings, userId: savedRoundPairings.userId, restorable: true },
   { key: "strategyRecommendations", label: "Strategies", href: "/practice/prep?section=strategy", table: savedStrategyRecommendations, userId: savedStrategyRecommendations.userId },
   { key: "counselPanelAssessments", label: "Outcome charts", href: "/coaching/outcomes", table: savedCounselPanelAssessments, userId: savedCounselPanelAssessments.userId },
   { key: "customOpponentPersonas", label: "Opponent personas", href: "/practice", table: savedCustomOpponentPersonas, userId: savedCustomOpponentPersonas.userId },
