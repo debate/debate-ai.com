@@ -352,9 +352,10 @@
   - [x] `roundListsFlow(flowId)` in `apps/debate-web/app/api/rounds/route.ts`: `EXISTS` over `json_each(data.flowIds)` behind `json_valid` / `json_type` guards, `type = 'integer'`; the `?usingFlow=` branch selects `clientId`, `label`, `updatedAt` only; the plain list is unchanged
   - [x] Vitest: `rounds-using-flow-route.test.ts` (2 new: string / real / boolean / null ids, non-array and missing `flowIds`, a top-level array, empty text, repeated, negative and zero ids; one `select` of the three summary columns — fails on the old route)
   - [x] Docs: `dev-docs/packages/debate-round.mdx` (Removing a single saved flow; Known gap narrowed to the unindexed scan). No user-facing change, so `features/flow.mdx` is unchanged
-  - [ ] Verification: `bun run typecheck`, `bun run build:web`, `bun run test`
-  - [ ] PR opened — moves to Completed when it merges
-  - Follow-ups: none new (an index on the flow ids inside `data` would need a schema change and is recorded as a Known gap)
+  - [x] Verified 2026-11-29 (after `git submodule update --init`, `bun install`, each package's `scripts/sync-upstream.mjs`; no lint script is configured): `bun run typecheck` 32/32; `bun run build:web` 4/4; `bunx vitest run` on the route test 6/6; `bun run test` 21356 pass / 19 skipped, **1 file fails that this change doesn't touch** (below)
+  - [x] PR opened — moves to Completed when it merges
+  - [ ] Follow-up (pre-existing on `master`, not caused by this change): `packages/debate-videos/test/lectures-grid-header-actions.test.tsx` fails to load: its `vi.mock("@debate-ai/rankings")` has no `RATING_TOOLTIP_SUMMARY`, which `leaderboardUtils.ts` reads since PR #2086 (`160d2cfe3`, "Document how team ratings are computed"). The mock needs that export (or `importOriginal`)
+  - Follow-ups: none new from this change (an index on the flow ids inside `data` would need a schema change and is recorded as a Known gap)
 
 ---
 
