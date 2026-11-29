@@ -26,6 +26,7 @@ describe("SiteFooter", () => {
     for (const section of SIDEBAR_TOOL_SECTIONS) {
       expect(html).toContain(`aria-label="${escaped(section.title)}"`);
     }
+    expect(html).toContain(`aria-label="Legal"`);
     expect(html).toContain(`aria-label="Site"`);
     // Debate-community links share the Site section, not a column of their own.
     expect(html).not.toContain(`aria-label="Debate"`);
@@ -42,13 +43,61 @@ describe("SiteFooter", () => {
         expect(html).toContain(escaped(tool.title));
       }
     }
-    expect(html).toContain(`href="/practice/features"`);
+  });
+
+  it("omits Rules & Glossary and Overview Home, and prints no empty Learning column", () => {
+    expect(html).not.toContain(`href="/practice/rules"`);
+    expect(html).not.toContain(`href="/practice/features"`);
+    expect(html).not.toContain("Overview Home");
+    expect(html).not.toContain("Rules &amp; Glossary");
+    expect(html).not.toContain(`aria-label="Learning"`);
   });
 
   it("reaches every external/legal footer link the dock menu does", () => {
     for (const link of FOOTER_LINKS) {
       expect(html).toContain(`href="${link.url}"`);
     }
+  });
+
+  it("is a dark brand footer: wordmark, slogan and a pill call to action", () => {
+    expect(html).toMatch(/<footer[^>]*bg-neutral-950/);
+    expect(html).toContain(`aria-label="Debate AI home"`);
+    expect(html).toContain(`alt="Debate AI"`);
+    expect(html).toContain(
+      "If AI is humanity&#x27;s last invention, then the debate on collective consciousness is the final frontier.",
+    );
+    expect(html).toMatch(
+      /<a[^>]*rounded-full[^>]*href="\/practice\/versus-ai">Start a debate vs AI<svg/,
+    );
+  });
+
+  it("groups links under uppercase bold headings and lists Terms and Privacy under Legal", () => {
+    expect(html).toMatch(/<h2 class="[^"]*font-bold uppercase[^"]*text-white">Legal<\/h2>/);
+    const legal = html.match(/<nav aria-label="Legal">[\s\S]*?<\/nav>/)?.[0] ?? "";
+    expect(legal).toContain(">Terms</a>");
+    expect(legal).toContain(">Privacy</a>");
+    expect(legal).toContain('href="/legal/privacy"');
+  });
+
+  it("puts the copyright and the icon row together in the bottom bar", () => {
+    const barStart = html.indexOf("border-t border-white/10 pt-6");
+    const bar = html.slice(html.lastIndexOf("<div", barStart));
+    expect(bar).toContain("© 2026 Debate AI Institute");
+    expect(bar).toContain(`<nav aria-label="Site">`);
+    expect(bar).toContain("flex-col");
+    expect(bar).toContain("sm:flex-row");
+  });
+
+  it("shows the Site links and YouTube as a single row of labelled icon buttons", () => {
+    const site = html.match(/<nav aria-label="Site">[\s\S]*?<\/nav>/)?.[0] ?? "";
+    expect(site).toContain("<svg");
+    for (const name of ["Docs", "Github", "Support", "Privacy", "Reddit", "YouTube"]) {
+      expect(site).toContain(`aria-label="${name}" title="${name}"`);
+      // Icons only: the name is not printed as visible text.
+      expect(site).not.toContain(`<span>${name}</span>`);
+    }
+    expect(site.match(/<li>|<li /g)).toHaveLength(6);
+    expect(site).toContain('href="https://www.youtube.com/@debate-ai"');
   });
 
   it("follows in-app routes in place, so the sidebar and player survive the hop", () => {

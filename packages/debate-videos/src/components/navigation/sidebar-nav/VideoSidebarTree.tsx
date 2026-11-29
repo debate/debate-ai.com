@@ -104,6 +104,7 @@ export function VideoSidebarTree({
       >
         <TreeItem
           level={2}
+          plain
           href={VIDEO_ROUNDS_LINK.href}
           title={VIDEO_ROUNDS_LINK.title}
           icon={VIDEO_ROUNDS_LINK.glyph}
@@ -114,6 +115,7 @@ export function VideoSidebarTree({
 
         <TreeItem
           level={2}
+          plain
           href={VIDEO_STRATEGY_LECTURES_LINK.href}
           title={VIDEO_STRATEGY_LECTURES_LINK.title}
           icon={VIDEO_STRATEGY_LECTURES_LINK.glyph}
@@ -123,6 +125,7 @@ export function VideoSidebarTree({
 
         <TreeItem
           level={2}
+          plain
           href={VIDEO_GOAT_LINK.href}
           title={VIDEO_GOAT_LINK.title}
           icon={VIDEO_GOAT_LINK.glyph}
@@ -132,6 +135,7 @@ export function VideoSidebarTree({
 
         <TreeItem
           level={2}
+          plain
           href={SIDEBAR_VIDEO_LINKS_BY_ID.favorites.href}
           title={SIDEBAR_VIDEO_LINKS_BY_ID.favorites.title}
           count={counts?.favorites}
@@ -141,6 +145,7 @@ export function VideoSidebarTree({
 
         <TreeItem
           level={2}
+          plain
           href={SIDEBAR_VIDEO_LINKS_BY_ID.history.href}
           title={SIDEBAR_VIDEO_LINKS_BY_ID.history.title}
           count={counts?.history}
