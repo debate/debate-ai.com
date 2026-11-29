@@ -161,6 +161,7 @@ function FooterRow({
   iconOnly,
 }: FooterSectionLink & { iconOnly?: boolean }) {
   const isExternal = href.startsWith("http");
+  const isMailto = href.startsWith("mailto:");
   const className = iconOnly
     ? "inline-flex size-9 items-center justify-center rounded-full bg-muted text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
     : "inline-block rounded-sm py-1 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
