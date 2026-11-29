@@ -21,6 +21,26 @@
 import { COUNSEL_ROLES } from "../flow/response-outcome-ai";
 import type { CounselPanelAssessmentRecord } from "./counselPanelAssessments";
 
+/** The AI Response-Outcome Charts page, where each round's counsel-panel history renders. */
+export const OUTCOME_CHARTS_PAGE_HREF = "/coaching/outcomes";
+
+/**
+ * Query param naming one round (its `roundId`) whose outcome chart
+ * `VulnerabilityChartsPanel` outlines and scrolls to. Not `round`, which other
+ * pages' deep links (word-count rounds) already use for a different id.
+ */
+export const OUTCOME_ROUND_LINK_PARAM = "outcomeRound";
+
+/**
+ * Deep link to one round's outcome chart and counsel-panel history:
+ * `/coaching/outcomes?outcomeRound=<roundId>`. The account keeps each
+ * assessment's `roundId` in its own column, so Settings → More saved work →
+ * **Outcome charts** → **Manage** can link a row straight to its round.
+ */
+export function buildOutcomeChartOpenHref(roundId: string): string {
+  return `${OUTCOME_CHARTS_PAGE_HREF}?${OUTCOME_ROUND_LINK_PARAM}=${encodeURIComponent(roundId)}`;
+}
+
 /** Hard cap on a single assessment's JSON size — generous for even a long summary, well short of D1's row-size limits. */
 export const MAX_SAVED_COUNSEL_PANEL_ASSESSMENT_BYTES = 200_000;
 
