@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   deleteSavedJudgeDecisionFromAccount,
   listSavedJudgeDecisions,
+  readTrimmedJudgeDecisionIds,
   saveJudgeDecisionToAccount,
 } from "../src/round/judge-decisions-client";
 import type { JudgeDecisionRecord } from "../src/state/judgeDecisions";
@@ -70,6 +71,34 @@ describe("saveJudgeDecisionToAccount", () => {
     expect(JSON.parse((init as RequestInit).body as string)).toEqual({ record: RECORD });
   });
 
+  it("answers the ids the account trimmed", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ decisionId: RECORD.id, updatedAt: "x", trimmedIds: ["a", "b"] }),
+    })) as unknown as typeof fetch;
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(saveJudgeDecisionToAccount(RECORD)).resolves.toEqual({ trimmedIds: ["a", "b"] });
+  });
+
+  it("answers nothing trimmed for an older server's body or an unreadable one", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ success: true }) })));
+    await expect(saveJudgeDecisionToAccount(RECORD)).resolves.toEqual({ trimmedIds: [] });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => {
+          throw new SyntaxError("Unexpected end of JSON input");
+        },
+      })),
+    );
+    await expect(saveJudgeDecisionToAccount(RECORD)).resolves.toEqual({ trimmedIds: [] });
+  });
+
   it("throws the server's error message on failure", async () => {
     const fetchMock = vi.fn(async () => ({
       ok: false,
@@ -103,5 +132,18 @@ describe("deleteSavedJudgeDecisionFromAccount", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(deleteSavedJudgeDecisionFromAccount("decision-1")).rejects.toThrow("Delete failed.");
+  });
+});
+
+describe("readTrimmedJudgeDecisionIds", () => {
+  it("keeps the non-blank string ids, first copy of each", () => {
+    expect(readTrimmedJudgeDecisionIds({ trimmedIds: ["a", 1, "", "  ", null, "a", "b"] })).toEqual(["a", "b"]);
+  });
+
+  it("reads anything that isn't an id list as nothing trimmed", () => {
+    expect(readTrimmedJudgeDecisionIds(null)).toEqual([]);
+    expect(readTrimmedJudgeDecisionIds("x")).toEqual([]);
+    expect(readTrimmedJudgeDecisionIds({ trimmedIds: "a" })).toEqual([]);
+    expect(readTrimmedJudgeDecisionIds({})).toEqual([]);
   });
 });
