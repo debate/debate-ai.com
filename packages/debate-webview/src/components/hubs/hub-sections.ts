@@ -40,6 +40,12 @@ export interface HubSection<Id extends string = string> {
   panels: HubPanelLink[]
   /** Docs guide covering this section. */
   guide?: DocsGuide
+  /**
+   * The label of the tab group this section belongs to (e.g. "Research",
+   * "Team Collaboration"), set by the Prep Dashboard's and Research Workspace's
+   * tab lists. Optional: hubs without groups leave it out.
+   */
+  group?: string
 }
 
 /**
