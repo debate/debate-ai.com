@@ -3,6 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { VariablesSection } from "../../../src/components/admin/env/VariablesSection";
 import { bodyText, button, change, cleanup, clickAsync, flush, installDomShims, jsonResponse, mockFetch, mount, submit, toggle } from "../../helpers/dom";
+import type { FetchCall } from "../../helpers/dom";
 
 const VARS = {
   script: "d-ebate-app",
@@ -237,7 +238,7 @@ describe("VariablesSection review and apply", () => {
 
   it("applies without a rebuild, clears staging, reloads and tells the parent", async () => {
     const { calls, onApplied, onRebuild } = await stageSiteName([
-      { match: "/api/admin/env/apply", method: "POST", respond: (call) => ((call.body as any).dryRun ? { plan: plan() } : { applied: 1, rebuild: null }) },
+      { match: "/api/admin/env/apply", method: "POST", respond: (call: FetchCall) => ((call.body as any).dryRun ? { plan: plan() } : { applied: 1, rebuild: null }) },
     ]);
     await clickAsync(button("Review changes"));
     await clickAsync(button("Apply"));
@@ -254,7 +255,7 @@ describe("VariablesSection review and apply", () => {
   it("reports when nothing changed", async () => {
     const applied = 0;
     await stageSiteName([
-      { match: "/api/admin/env/apply", method: "POST", respond: (call) => ((call.body as any).dryRun ? { plan: plan() } : { applied, rebuild: null }) },
+      { match: "/api/admin/env/apply", method: "POST", respond: (call: FetchCall) => ((call.body as any).dryRun ? { plan: plan() } : { applied, rebuild: null }) },
     ]);
     await clickAsync(button("Review changes"));
     await clickAsync(button("Apply"));
@@ -265,7 +266,7 @@ describe("VariablesSection review and apply", () => {
   it("applies and rebuilds, handing the run to the parent; Apply and rebuild needs a GitHub token", async () => {
     const run = { run: { id: 1, status: "queued", conclusion: null, url: "u", createdAt: "x", sha: null }, error: null };
     const { calls, onRebuild } = await stageSiteName([
-      { match: "/api/admin/env/apply", method: "POST", respond: (call) => ((call.body as any).dryRun ? { plan: plan({ needsRebuild: ["NEXT_PUBLIC_A", "NEXT_PUBLIC_B"] }) } : { applied: 2, rebuild: run }) },
+      { match: "/api/admin/env/apply", method: "POST", respond: (call: FetchCall) => ((call.body as any).dryRun ? { plan: plan({ needsRebuild: ["NEXT_PUBLIC_A", "NEXT_PUBLIC_B"] }) } : { applied: 2, rebuild: run }) },
     ]);
     await clickAsync(button("Review changes"));
     expect(bodyText()).toContain("NEXT_PUBLIC_A, NEXT_PUBLIC_B are inlined into the browser bundle");
@@ -288,7 +289,7 @@ describe("VariablesSection review and apply", () => {
 
   it("shows an apply failure and keeps the plan open", async () => {
     await stageSiteName([
-      { match: "/api/admin/env/apply", method: "POST", respond: (call) => ((call.body as any).dryRun ? jsonResponse({ plan: plan() }) : jsonResponse({ error: "Cloudflare 500" }, 500)) },
+      { match: "/api/admin/env/apply", method: "POST", respond: (call: FetchCall) => ((call.body as any).dryRun ? jsonResponse({ plan: plan() }) : jsonResponse({ error: "Cloudflare 500" }, 500)) },
     ]);
     await clickAsync(button("Review changes"));
     await clickAsync(button("Apply"));
@@ -334,7 +335,7 @@ describe("VariablesSection review and apply", () => {
       entries: [entry({ name: "ADMIN_EMAIL", protected: true, warnings: ["Changing this locks you out"] }), entry({ name: "SITE_NAME", protected: false, action: "unchanged" })],
     });
     const { calls } = await render(VARS, [
-      { match: "/api/admin/env/apply", method: "POST", respond: (call) => ((call.body as any).dryRun ? { plan: protectedPlan } : { applied: 1, rebuild: null }) },
+      { match: "/api/admin/env/apply", method: "POST", respond: (call: FetchCall) => ((call.body as any).dryRun ? { plan: protectedPlan } : { applied: 1, rebuild: null }) },
     ]);
     await clickAsync(labelled("Edit ADMIN_EMAIL"));
     change(labelled("New value for ADMIN_EMAIL"), "x@y.z");

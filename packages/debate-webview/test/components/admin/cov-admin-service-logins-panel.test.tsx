@@ -15,6 +15,7 @@ import {
   mount,
   submit,
 } from "../../helpers/dom";
+import type { FetchCall } from "../../helpers/dom";
 
 const ENDPOINT = "/api/admin/service-logins";
 
@@ -196,7 +197,7 @@ describe("ServiceLoginsPanel actions", () => {
       {
         method: "POST",
         match: ENDPOINT,
-        respond: (call) => {
+        respond: (call: FetchCall) => {
           posts.push(call.body);
           return { status: status({ configured: true, connected: true, username: "me@x.test" }) };
         },

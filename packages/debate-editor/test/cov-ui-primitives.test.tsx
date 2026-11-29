@@ -139,7 +139,7 @@ describe("Kbd", () => {
     expect(group.className).toContain("grp");
     const caps = [...group.querySelectorAll("kbd")];
     expect(caps.map((k) => k.textContent)).toEqual(["Ctrl", "B"]);
-    expect(caps[1].className).toContain("k");
+    expect(caps[1]!.className).toContain("k");
   });
 });
 
@@ -165,14 +165,14 @@ describe("Menubar", () => {
     expect(document.querySelector("[role=menubar]")?.getAttribute("aria-label")).toBe("Editor commands");
     const items = [...document.querySelectorAll("[role=menu] [role=menuitem]")];
     expect(items.map((i) => i.textContent)).toEqual(["SaveCtrl+S", "Locked"]);
-    expect(items[0].className).toContain("pl-8");
-    expect(items[1].hasAttribute("data-disabled")).toBe(true);
+    expect(items[0]!.className).toContain("pl-8");
+    expect(items[1]!.hasAttribute("data-disabled")).toBe(true);
     expect(document.querySelector("[role=separator]")).not.toBeNull();
     expect(document.body.textContent).toContain("Section");
     expect(document.querySelector("[role=menubar] button")?.textContent).toBe("File");
     expect(document.querySelector("[role=menubar] button")?.getAttribute("aria-expanded")).toBe("true");
 
-    click(items[0]);
+    click(items[0]!);
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
 });
@@ -223,7 +223,7 @@ describe("DropdownMenu", () => {
     expect(onSelect).toHaveBeenCalledTimes(1);
     click(document.querySelector("[role=menuitemcheckbox]")!);
     expect(onChecked).toHaveBeenCalledWith(false);
-    click(radios[1]);
+    click(radios[1]!);
     expect(onValue).toHaveBeenCalledWith("b");
   });
 });
