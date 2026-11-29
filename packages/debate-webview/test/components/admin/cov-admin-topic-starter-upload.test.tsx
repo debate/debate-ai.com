@@ -22,6 +22,7 @@ import {
   mockFetch,
   mount,
 } from "../../helpers/dom";
+import type { FetchCall } from "../../helpers/dom";
 
 const SYNC = "/api/admin/topic-starters/sync";
 const LIST = "/api/admin/topic-starters";
@@ -164,7 +165,7 @@ describe("TopicStarterUpload job tracking", () => {
     const sequence = [job({ status: "processing", found: 3, imported: 1 }), job({ status: "processing", found: 1, imported: 0 }), job({ status: "succeeded", found: 3, imported: 3, finishedAt: "2026-11-12T00:00:05.000Z" })];
     const { calls } = mockFetch([
       { method: "POST", match: SYNC, respond: { job: job() } },
-      { method: "GET", match: `${SYNC}?jobId=`, respond: (call) => (polls.push(call.url), { job: sequence.shift() }) },
+      { method: "GET", match: `${SYNC}?jobId=`, respond: (call: FetchCall) => (polls.push(call.url), { job: sequence.shift() }) },
       { method: "GET", match: LIST, respond: { items: [] } },
     ]);
     mount(<TopicStarterUpload onImported={onImported} />);

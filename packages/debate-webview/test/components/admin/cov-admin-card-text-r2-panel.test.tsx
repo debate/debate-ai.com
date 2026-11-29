@@ -4,6 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { CardTextR2Panel } from "../../../src/components/admin/data/CardTextR2Panel";
 import { bodyText, button, cleanup, clickAsync, flush, installDomShims, jsonResponse, mockFetch, mount } from "../../helpers/dom";
+import type { FetchCall } from "../../helpers/dom";
 
 const API = "/api/admin/debate-cards/move-text";
 
@@ -32,7 +33,7 @@ describe("CardTextR2Panel", () => {
       ],
       "caselist-docs": [{ moved: 7, charsFreed: 2 * 1024 * 1024 * 1024, nextAfterId: 9, done: true }],
     };
-    mockFetch([{ method: "POST", match: API, respond: (call) => (bodies.push(call.body), queue[(call.body as any).kind].shift()) }]);
+    mockFetch([{ method: "POST", match: API, respond: (call: FetchCall) => (bodies.push(call.body), queue[(call.body as any).kind].shift()) }]);
     mount(<CardTextR2Panel />);
     await clickAsync(button("Move card search text to R2"));
     await flush();

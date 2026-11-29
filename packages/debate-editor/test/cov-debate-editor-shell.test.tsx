@@ -74,7 +74,7 @@ describe("DebateEditor", () => {
     expect(document.querySelector(".dec-cardmirror-embed")?.className).toContain("mine");
     expect(document.querySelector("[data-testid=menubar]")).not.toBeNull();
 
-    const claimed = singleton.claim.mock.calls[0][0] as { onChange: (html: string) => void };
+    const claimed = singleton.claim.mock.calls[0]![0] as { onChange: (html: string) => void };
     claimed.onChange("<p>edited</p>");
     expect(onChange).toHaveBeenCalledWith("<p>edited</p>");
   });
@@ -82,12 +82,12 @@ describe("DebateEditor", () => {
   it("falls back to the title, then 'default', for the claim key", async () => {
     mount(<DebateEditor title="My doc" />);
     await flush();
-    expect(singleton.claim.mock.calls[0][0]).toMatchObject({ key: "My doc" });
+    expect(singleton.claim.mock.calls[0]![0]).toMatchObject({ key: "My doc" });
     cleanup();
     singleton.claim.mockClear();
     mount(<DebateEditor />);
     await flush();
-    expect(singleton.claim.mock.calls[0][0]).toMatchObject({ key: "default" });
+    expect(singleton.claim.mock.calls[0]![0]).toMatchObject({ key: "default" });
   });
 
   it("omits the menu bar when showToolbar is false", async () => {
@@ -341,7 +341,7 @@ describe("DebateEditorSettingsSection", () => {
     expect(view.container.textContent).not.toContain("Loading…");
     expect(view.container.firstElementChild?.className).toBe("sec");
     expect(view.container.querySelector("[data-setting-key]")).not.toBeNull();
-    const keys = onRowsRendered.mock.calls[0][0] as string[];
+    const keys = onRowsRendered.mock.calls[0]![0] as string[];
     expect(keys.length).toBeGreaterThan(0);
     expect(new Set(keys).size).toBe(keys.length);
     for (const key of keys) expect(view.container.querySelector(`[data-setting-key="${key}"]`)).not.toBeNull();
@@ -359,7 +359,7 @@ describe("DebateEditorSettingsSection", () => {
     view.rerender(<DebateEditorSettingsSection category={other.id} onRowsRendered={onRowsRendered} />);
     await waitFor(() => onRowsRendered.mock.calls.length === 2);
     expect(onRowsRendered).toHaveBeenCalledTimes(2);
-    expect(onRowsRendered.mock.calls[1][0]).not.toEqual(onRowsRendered.mock.calls[0][0]);
+    expect(onRowsRendered.mock.calls[1]![0]).not.toEqual(onRowsRendered.mock.calls[0]![0]);
   });
 
   it("works without an onRowsRendered callback", async () => {

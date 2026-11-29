@@ -16,6 +16,7 @@ import {
   mount,
   submit,
 } from "../../helpers/dom";
+import type { FetchCall } from "../../helpers/dom";
 
 const API = "/api/admin/caselist-team-sync";
 
@@ -136,7 +137,7 @@ describe("CaselistTeamSyncPanel", () => {
       {
         method: "POST",
         match: API,
-        respond: (call) => {
+        respond: (call: FetchCall) => {
           bodies.push(call.body);
           const body = call.body as any;
           if (body.action === "pages") {
@@ -171,7 +172,7 @@ describe("CaselistTeamSyncPanel", () => {
     const bodies: any[] = [];
     mockFetch([
       { method: "GET", match: API, respond: { configured: true, pages: [] } },
-      { method: "POST", match: API, respond: (call) => (bodies.push(call.body), { pages: [teamPage()], pendingFiles: [] }) },
+      { method: "POST", match: API, respond: (call: FetchCall) => (bodies.push(call.body), { pages: [teamPage()], pendingFiles: [] }) },
     ]);
     mount(<CaselistTeamSyncPanel />);
     await flush();
@@ -240,7 +241,7 @@ describe("CaselistTeamSyncPanel", () => {
       {
         method: "POST",
         match: API,
-        respond: (call) => {
+        respond: (call: FetchCall) => {
           const body = call.body as any;
           if (body.action === "pages") return { pages: [teamPage()], pendingFiles: ["x/y/bad.docx", "good.docx", "x/worse.docx"] };
           if (body.path.endsWith("bad.docx")) return jsonResponse({ error: "Not an open-source file" }, 422);
@@ -270,7 +271,7 @@ describe("CaselistTeamSyncPanel", () => {
       {
         method: "POST",
         match: API,
-        respond: (call) => {
+        respond: (call: FetchCall) => {
           const body = call.body as any;
           if (body.action === "pages") return { pages: [teamPage()], pendingFiles: ["slow.docx"] };
           paths.push(body.path);
@@ -300,7 +301,7 @@ describe("CaselistTeamSyncPanel", () => {
       {
         method: "POST",
         match: API,
-        respond: (call) =>
+        respond: (call: FetchCall) =>
           (call.body as any).action === "pages"
             ? { pages: [teamPage()], pendingFiles: ["slow.docx"] }
             : jsonResponse({ error: "rate limited" }, 429),
@@ -374,7 +375,7 @@ describe("CaselistTeamSyncPanel", () => {
       {
         method: "POST",
         match: API,
-        respond: (call) => {
+        respond: (call: FetchCall) => {
           bodies.push(call.body);
           list = [teamPage({ storedFiles: 4 })];
           return { pages: list, pendingFiles: [] };

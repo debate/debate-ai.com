@@ -16,6 +16,7 @@ import {
   selectOption,
   toggle,
 } from "../../helpers/dom";
+import type { FetchCall } from "../../helpers/dom";
 
 const CURSOR_KEY = "admin:card-sources-cursor";
 const API = "/api/admin/debate-cards/extract-sources";
@@ -159,7 +160,7 @@ describe("CardSourceExtractionPanel run", () => {
       {
         method: "POST",
         match: API,
-        respond: (call) => {
+        respond: (call: FetchCall) => {
           posts.push(call.body);
           return pages.shift();
         },
@@ -195,7 +196,7 @@ describe("CardSourceExtractionPanel run", () => {
       {
         method: "POST",
         match: API,
-        respond: (call) => {
+        respond: (call: FetchCall) => {
           posts.push(call.body);
           return page({ done: posts.length >= 2, nextAfterId: 77 });
         },
@@ -256,7 +257,7 @@ describe("CardSourceExtractionPanel run", () => {
     const posts: any[] = [];
     mockFetch([
       { method: "GET", match: API, respond: STATS },
-      { method: "POST", match: API, respond: (call) => (posts.push(call.body), page({ done: true })) },
+      { method: "POST", match: API, respond: (call: FetchCall) => (posts.push(call.body), page({ done: true })) },
     ]);
     mount(<CardSourceExtractionPanel />);
     await flush();

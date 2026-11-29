@@ -62,7 +62,7 @@ describe("BuildSection", () => {
         { name: "NEXT_PUBLIC_B", ok: false, error: "403" },
       ],
       error: null,
-    } as RebuildResult;
+    } as unknown as RebuildResult;
     mockFetch([]);
     mount(<BuildSection canRebuild result={result} onResult={vi.fn()} />);
     expect(bodyText()).toContain("NEXT_PUBLIC_A: GitHub Actions variable updated for the build.");
