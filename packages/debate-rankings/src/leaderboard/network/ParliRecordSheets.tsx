@@ -193,6 +193,11 @@ export interface ParliRecordSheetsProps {
   teamHref?: (row: NpdlRankingRow) => string | null
   /** Replaces the lazy snapshot loader (tests). */
   loadRounds?: (season: string) => Promise<ParliRoundsSeason | null>
+  /**
+   * Card title. The default is the "Who debated whom" heading; the graph above
+   * (`ParliWhoDebatedWhom`) owns that heading and gives the sheets their own.
+   */
+  title?: string
   className?: string
 }
 
@@ -202,6 +207,7 @@ export function ParliRecordSheets({
   limit = PARLI_SHEET_LIMIT,
   teamHref,
   loadRounds = loadParliRounds,
+  title,
   className = "",
 }: ParliRecordSheetsProps) {
   const season = rankings?.season ?? null
@@ -240,12 +246,13 @@ export function ParliRecordSheets({
   }
 
   if (rankings === undefined || (rankings && (data === null || (data !== "error" && data.season !== rankings.season)))) {
-    return <HeadToHeadNetworkEmpty className={className} message="Loading Tabroom rounds…" />
+    return <HeadToHeadNetworkEmpty className={className} message="Loading Tabroom rounds…" title={title} />
   }
   if (!rankings || !result || result.sheets.length === 0) {
     return (
       <HeadToHeadNetworkEmpty
         className={className}
+        title={title}
         message={
           rankings
             ? `No Tabroom rounds for the top Parli teams in ${rankings.season} yet. The league publishes points per team, not the ballots or pairings behind them; record sheets appear here once its Tabroom tournaments are synced.`
@@ -255,17 +262,18 @@ export function ParliRecordSheets({
     )
   }
 
+  const headingId = title ? "parli-sheets-title" : "h2h-network-title"
   const openTeam = (row: NpdlRankingRow) => {
     const id = parliTeamId(row)
     if (result.sheets.some((s) => parliTeamId(s.team) === id)) setOpen(id, true)
   }
 
   return (
-    <section aria-labelledby="h2h-network-title" className={cn("mb-4 rounded-lg border p-3 sm:p-4", className)} data-testid="parli-record-sheets">
+    <section aria-labelledby={headingId} className={cn("mb-4 rounded-lg border p-3 sm:p-4", className)} data-testid="parli-record-sheets">
       <div className="mb-1 flex items-center gap-2">
         <Network className="h-4 w-4 text-violet-500" aria-hidden />
-        <h2 id="h2h-network-title" className="text-base font-semibold">
-          Who debated whom
+        <h2 id={headingId} className="text-base font-semibold">
+          {title ?? "Who debated whom"}
         </h2>
       </div>
       <p className="mb-3 text-xs text-muted-foreground" data-testid="parli-sheets-note">

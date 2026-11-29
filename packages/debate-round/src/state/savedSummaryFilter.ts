@@ -123,6 +123,27 @@ export function savedRoundFlowsPrompt(label: string, count: number): string {
   return `Also remove ${these} from your account?\n\nOK removes "${label}" with ${these}. Cancel removes only the round. A flow another saved round uses is always kept.`;
 }
 
+/** How many round labels `savedFlowRemovalPrompt` names before "and N more". */
+const MAX_NAMED_ROUNDS = 3;
+
+/**
+ * The confirm prompt when removing a single saved flow from the account.
+ * `roundLabels` are the saved rounds that use it (`GET /api/rounds?usingFlow=`):
+ * with none (or when they couldn't be checked, `null`) it is the plain prompt;
+ * otherwise it names up to three of them and says they'll open without
+ * this flow. Labels are trimmed; blank ones read as "Untitled round".
+ */
+export function savedFlowRemovalPrompt(label: string, roundLabels: readonly string[] | null): string {
+  const plain = `Remove "${label}" from your account? The copy in this browser is not affected.`;
+  if (!roundLabels || roundLabels.length === 0) return plain;
+  const names = roundLabels.slice(0, MAX_NAMED_ROUNDS).map((name) => `"${name.trim() || "Untitled round"}"`);
+  const more = roundLabels.length - names.length;
+  const list = more > 0 ? `${names.join(", ")} and ${more} more` : names.join(", ");
+  const rounds = roundLabels.length === 1 ? "1 saved round uses" : `${roundLabels.length} saved rounds use`;
+  const them = roundLabels.length === 1 ? "That round opens" : "Those rounds open";
+  return `${plain}\n\n${rounds} this flow: ${list}. ${them} without it on other devices until you save the flow again.`;
+}
+
 /** The round removal result the notice reads (`DeleteSavedRoundResult`, minus what it doesn't need). */
 export type SavedRoundRemovalOutcome = {
   removedFlowIds: readonly number[];
