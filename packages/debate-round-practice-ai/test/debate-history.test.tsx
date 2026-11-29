@@ -322,3 +322,63 @@ describe("DebateHistory remove from account", () => {
     expect(topics(mounted)).toEqual([]);
   });
 });
+
+describe("DebateHistory download", () => {
+  const buttonNamed = (m: Mounted, text: string) =>
+    [...m.container.querySelectorAll("button")].find((b) => b.textContent === text) as HTMLButtonElement | undefined;
+  const originalCreate = URL.createObjectURL;
+  const originalRevoke = URL.revokeObjectURL;
+
+  afterEach(() => {
+    URL.createObjectURL = originalCreate;
+    URL.revokeObjectURL = originalRevoke;
+    vi.restoreAllMocks();
+  });
+
+  it("saves the expanded round as a Markdown file and announces it", async () => {
+    const blobs: Blob[] = [];
+    URL.createObjectURL = vi.fn((blob: Blob) => {
+      blobs.push(blob);
+      return "blob:round";
+    }) as typeof URL.createObjectURL;
+    URL.revokeObjectURL = vi.fn();
+    const downloads: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      downloads.push(`${this.download} ${this.href}`);
+    });
+    client.listDebateHistory.mockResolvedValue([record("1", "Tariffs")]);
+    mounted = await mount(<DebateHistory onBack={() => {}} initialExpandedId="1" />);
+
+    const download = buttonNamed(mounted, "Download");
+    expect(download?.getAttribute("aria-label")).toBe("Download “Tariffs” as a Markdown file");
+    await act(async () => download!.click());
+
+    expect(downloads).toEqual(["practice-round-2023-11-14-tariffs.md blob:round"]);
+    expect(blobs).toHaveLength(1);
+    expect(blobs[0].type).toContain("text/markdown");
+    const text = await blobs[0].text();
+    expect(text).toContain("# Tariffs");
+    expect(text).toContain("**Bot:** opening for Tariffs");
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:round");
+    expect(mounted.container.querySelector('[data-testid="debate-history-removed"]')?.textContent).toBe(
+      "Downloaded “Tariffs”.",
+    );
+    expect(mounted.container.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it("says so when the browser can't save the file", async () => {
+    URL.createObjectURL = vi.fn(() => {
+      throw new Error("blocked");
+    }) as typeof URL.createObjectURL;
+    client.listDebateHistory.mockResolvedValue([record("1", "Tariffs")]);
+    mounted = await mount(<DebateHistory onBack={() => {}} initialExpandedId="1" />);
+    await act(async () => buttonNamed(mounted!, "Download")!.click());
+    expect(mounted.container.querySelector('[role="alert"]')?.textContent).toContain("couldn't save the file");
+  });
+
+  it("is only offered on an expanded round", async () => {
+    client.listDebateHistory.mockResolvedValue([record("1", "Tariffs")]);
+    mounted = await mount(<DebateHistory onBack={() => {}} />);
+    expect(buttonNamed(mounted, "Download")).toBeUndefined();
+  });
+});

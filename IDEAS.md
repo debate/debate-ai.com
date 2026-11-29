@@ -385,6 +385,17 @@
   - [x] PR #2115 opened — moves to Completed when it merges
   - Follow-ups: none new (the 30-video cap and device clocks are recorded as Known gaps in the dev doc)
 
+- [ ] **Download a round from Debate History** (In Progress 2026-11-29, branch `claude/gifted-babbage-knaw7y`, PR #2108, feature commit `2a940cded`). Problem: a signed-in Practice vs AI round is saved in `practice_vs_ai_debates` and Debate History shows it, but the only way to take one round out of the app was Settings' **Export all as JSON** (the whole account, as raw records). Goal: one click on an expanded round saves a readable file of that round. Non-goals: `.docx` / PDF; downloading every round at once; any route, schema or storage change
+  - [x] Acceptance: an expanded round shows **Download** (named "Download “topic” as a Markdown file"); the file has the topic, opponent (name, level, stance), the side the user argued, the result, the save time in UTC and the Judge feedback style; a judged outcome becomes a per-phase score table with totals, the reason for decision, per-phase reasons and the opponent analysis; any other outcome is quoted as stored; then the Coach debrief, the arguments chosen and the transcript grouped by phase; sections a round lacks are left out
+  - [x] Edge cases: Markdown in one-line fields is escaped and a leading `#` / `>` in multi-line text can't become a heading; blank transcript lines are skipped; blank topic / stance / opponent; filename `practice-round-<date>-<slug ≤ 60>.md`, falling back to the round id; a browser that can't make an object URL gets a `role="alert"` line pointing to Export all
+  - [x] Code: new `packages/debate-round-practice-ai/src/ui/history-export.ts` (`debateHistoryMarkdown`, `debateHistoryFilename`); `DebateHistory.tsx` gains the button, the alert and a "Downloaded …" status line (the hidden status line is now shared with Remove)
+  - [x] Vitest: new `history-export.test.ts` (11), `debate-history.test.tsx` (3 new: saves and announces, failure alert, collapsed rows don't offer it)
+  - [x] Docs: `features/rounds.mdx` (Practice vs AI list), `dev-docs/packages/debate-round-practice-ai.mdx` (new "Downloading a round" section with its Known gap)
+  - [x] Verified 2026-11-29 (after `git submodule update --init`, `bun install`; no lint script is configured): `bun run typecheck` 32/32; `bun run build:web` 4/4; `bun run test` 21296 pass / 25 skipped, **2 fail in `packages/debate-videos/test/tool-nav-tree-sections.test.tsx`**, pre-existing on `master` and fixed by open PR #2106; `packages/debate-round-practice-ai/test/` 373/373
+  - [x] PR #2108 opened
+  - [ ] PR #2108 merged (stays In Progress until then)
+  - Follow-ups: none new (`.docx` / PDF and "download all rounds" are recorded as a Known gap in the dev doc)
+
 ---
 
 ## Contribution Guidelines
