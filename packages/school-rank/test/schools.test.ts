@@ -11,7 +11,8 @@ import {
   wordmarkCoverage,
 } from "../src/index"
 
-const wordmarksDir = path.resolve(import.meta.dirname, "../wordmarks")
+/** The package root: the pngs sit in its `colleges/` and `high-schools/` folders. */
+const packageDir = path.resolve(import.meta.dirname, "..")
 
 describe("school data", () => {
   it("gives every school a unique id", () => {
@@ -67,9 +68,9 @@ describe("wordmarks", () => {
     }
   })
 
-  it("maps every college and high school png in this package's wordmarks/", () => {
+  it("maps every college and high school png in this package's colleges/ and high-schools/", () => {
     const files = ["colleges", "high-schools"].flatMap((dir) =>
-      readdirSync(path.join(wordmarksDir, dir))
+      readdirSync(path.join(packageDir, dir))
         .filter((f) => f.endsWith(".png"))
         .map((f) => `${dir}/${f}`),
     )

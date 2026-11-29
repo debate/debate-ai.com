@@ -12,7 +12,7 @@ import { getSchoolLogo, SCHOOL_LOGO_MAP } from "../src/leaderboard/lib/schoolLog
 
 /** College/HS wordmarks live in `@debate-ai/school-rank/wordmarks`; orgs stay in debate-icons. */
 const SCHOOL_PNGS = ["colleges", "high-schools"].flatMap((folder) =>
-  readdirSync(fileURLToPath(new URL(`../../school-rank/wordmarks/${folder}`, import.meta.url)))
+  readdirSync(fileURLToPath(new URL(`../../school-rank/${folder}`, import.meta.url)))
     .filter((file) => file.endsWith(".png"))
     .map((file) => file.replace(/\.png$/, "")),
 );
@@ -147,7 +147,7 @@ describe("@debate-ai/icons/schools", () => {
 
   it.each([
     ...["colleges", "high-schools"].flatMap((folder) =>
-      readdirSync(fileURLToPath(new URL(`../../school-rank/wordmarks/${folder}`, import.meta.url)))
+      readdirSync(fileURLToPath(new URL(`../../school-rank/${folder}`, import.meta.url)))
         .filter((file) => file.endsWith(".png"))
         .map((file) => [folder, file.replace(/\.png$/, "")]),
     ),
