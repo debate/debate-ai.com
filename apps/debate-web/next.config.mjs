@@ -143,6 +143,14 @@ const nextConfig = {
   // `/schools/<slug>` address 308s to it.
   async redirects() {
     return [
+      // The Terms of Service and the Privacy Policy used to be one page at
+      // `/legal/privacy`; they are now `/legal/terms` and `/legal/privacy`.
+      // `/legal` itself has no page (the sidebar names it as the prefix), and
+      // `/terms` and `/privacy` are the short addresses people type; both
+      // words are reserved usernames, so neither shadows a profile.
+      { source: "/legal", destination: "/legal/terms", permanent: true },
+      { source: "/terms", destination: "/legal/terms", permanent: true },
+      { source: "/privacy", destination: "/legal/privacy", permanent: true },
       // Pages that were folded into a tab of another page. Each used to be its
       // own `app/**/page.tsx` that only called `permanentRedirect`; they are
       // public addresses (sidebar links, bookmarks, saved tool records), so
