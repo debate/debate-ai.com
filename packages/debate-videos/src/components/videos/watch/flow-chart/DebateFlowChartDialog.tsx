@@ -11,8 +11,10 @@
  * first, then the site's `openrouter/free` key, via write-language) and the
  * reply is drawn: aff bubbles blue, neg red, related arguments linked.
  *
- * The last chart and the viewer's edited instructions are kept in this
- * browser, so reopening the modal shows the chart again without a model call.
+ * The last chart per video is kept in `state/flowChartStore.ts`, which syncs
+ * to a signed-in viewer's account (`videoFlowCharts`), so reopening the modal
+ * — on this device or another — shows the chart again without a model call.
+ * The edited instructions are a per-browser draft.
  * A video with no chart in this browser shows the shared one (the admin
  * hourly round flow job saves one per round), and a chart made with the
  * default instructions is offered to the shared store first-come.
@@ -34,17 +36,21 @@ import {
   flowChartOutlines,
   flowChartSpeechColumns,
   isFlowChartSpeech,
-  parseFlowChartResponse,
   speechesToSummarize,
   type DebateFlowChart,
 } from "../../../../lib/debate-flow-chart"
 import { requestFlowChart, requestSpeechSummary } from "../../../../lib/speech-ai-client"
 import { readSpeechSummaries, writeSpeechSummary } from "../../../../state/speechAiCache"
 import { shareVideoAiResult, useSharedVideoAi } from "../../../../state/sharedVideoAi"
+import {
+  FLOW_CHART_STORE_KEY,
+  readSavedFlowChart,
+  saveFlowChart,
+  serializeFlowChart,
+} from "../../../../state/flowChartStore"
 import { FlowChartView } from "./FlowChartView"
 
 const INSTRUCTIONS_KEY = "debate-ai:flow-chart:instructions"
-const CHART_KEY_PREFIX = "debate-ai:flow-chart:"
 
 function readStorage(key: string): string | null {
   try {
@@ -61,24 +67,6 @@ function writeStorage(key: string, value: string | null): void {
   } catch {
     // Private mode or full storage: the chart just isn't remembered.
   }
-}
-
-/** The chart this browser last made for a video, if any. */
-function readSavedChart(videoId: string): DebateFlowChart | null {
-  const saved = readStorage(CHART_KEY_PREFIX + videoId)
-  return saved ? parseFlowChartResponse(saved) : null
-}
-
-/** Saves a chart in the same JSON shape the model replies with, so one parser reads both. */
-function saveChart(videoId: string, chart: DebateFlowChart): void {
-  writeStorage(
-    CHART_KEY_PREFIX + videoId,
-    JSON.stringify({
-      summary: chart.summary,
-      nodes: chart.nodes.map(({ explanation, ...node }) => ({ ...node, text: explanation })),
-      links: chart.links.map(({ source, target, ...link }) => ({ from: source, to: target, ...link })),
-    }),
-  )
 }
 
 type Progress =
@@ -118,9 +106,24 @@ export default function DebateFlowChartDialog({
   }, [])
 
   useEffect(() => {
-    setChart(readSavedChart(videoId))
+    setChart(readSavedFlowChart(videoId))
     setError(null)
     setWarning(null)
+  }, [videoId])
+
+  // A chart saved on another device arrives with the account merge (or from
+  // another tab): show it when nothing is generating here.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== FLOW_CHART_STORE_KEY || abortRef.current) return
+      const saved = readSavedFlowChart(videoId)
+      if (!saved) return
+      setChart((current) =>
+        current && serializeFlowChart(current) === serializeFlowChart(saved) ? current : saved,
+      )
+    }
+    window.addEventListener("storage", onStorage)
+    return () => window.removeEventListener("storage", onStorage)
   }, [videoId])
 
   // No chart of this browser's own: show the shared one once it loads.
@@ -204,7 +207,7 @@ export default function DebateFlowChartDialog({
       )
       if (controller.signal.aborted) return
       setChart(result)
-      saveChart(forVideo, result)
+      saveFlowChart(forVideo, result)
       if (instructions.trim() === DEFAULT_FLOW_CHART_INSTRUCTIONS) {
         void shareVideoAiResult(forVideo, { kind: "flowchart", key: "", data: result })
       }
