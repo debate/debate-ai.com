@@ -78,8 +78,19 @@ no captions is retried after 7 days, and `video_round_flow_state` holds the admi
 The `/admin#speech-ai` card (`RoundFlowPanel` in `debate-videos-admin`) shows progress, the next
 round, recent runs, and runs the next round on demand.
 
-Known gaps: a chart made with edited instructions stays only in this browser (localStorage
-`debate-ai:flow-chart:<videoId>`); the free plan's 2,048-token cap on the shared key can cut a
+The modal's own last chart per video lives in `src/state/flowChartStore.ts`: one array under
+`debate-videos:flow-charts` of `{ videoId, chart, savedAt }` (`chart` in the model's reply shape,
+read by `parseFlowChartResponse`), newest first, capped at 30 videos (`MAX_SAVED_FLOW_CHARTS`).
+It is the `videoFlowCharts` collection in `debate-search-evidence`'s `TOOL_RECORD_COLLECTIONS`
+(`saved_tool_records`, id field `videoId`), so a signed-in viewer's chart — including one made
+with edited instructions, which is never shared — follows them to another device; the modal
+listens for `storage` events on the key and shows a chart that arrives while it is open (not
+while a run is in flight). A chart under the old per-video key `debate-ai:flow-chart:<videoId>`
+is moved into the store the first time that video's modal opens, and the old key removed.
+Tests: `test/flow-chart-store.test.ts`, `test/debate-flow-chart-dialog.test.tsx`.
+
+Known gaps: the store keeps 30 videos, so an older chart is dropped (the shared chart still
+shows for a default-prompt round); `savedAt` comes from each device's clock; the free plan's 2,048-token cap on the shared key can cut a
 long round's chart short (the parser keeps what arrived); the hourly job does one round per run,
 so a big backlog takes days.
 

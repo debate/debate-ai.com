@@ -57,7 +57,8 @@
     "build-ndt-history": "bun run src/sync/ndt-school-history-cli.ts",
     "sync-npdl": "bun run src/sync/npdl-rankings-cli.ts",
     "sync-parli-rounds": "bun run src/sync/parli-tabroom-rounds-cli.ts",
-    "sync-side-bias": "bun run src/sync/championship-side-bias-cli.ts"
+    "sync-side-bias": "bun run src/sync/championship-side-bias-cli.ts",
+    "import-side-bias": "bun run src/sync/championship-side-bias-csv-cli.ts"
   },
   "dependencies": {
     "@debate-ai/icons": "workspace:*",

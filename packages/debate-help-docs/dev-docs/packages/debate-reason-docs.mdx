@@ -47,11 +47,22 @@ The sidebar shows it under My Personal Documents. Tests:
 `test/lib/reason-docs/save-queue-refusal.test.ts`, `save-refusal.test.ts`,
 `test/docs/ReasonDocsProvider.test.tsx` and `sidebar-panels.test.tsx`.
 
+A 404 means the row is gone — deleted on another device or in another tab.
+`isGoneDocument` (in `save-refusal.ts`) is checked before `isRefusedMove`,
+since a gone file has no folder to go back to. The provider's
+`dropGoneDocumentsRef` then takes the file and everything filed under it
+(`goneDocumentIds`, cycle-safe) out of the tree, cancels their queued writes,
+pending `.cmir` encodes and live HTML, and closes their open and
+recently-closed tabs. It sends no `DELETE`. The cache effect then drops this
+device's index entries and IndexedDB copies. `saveRefusalMessage(rejection,
+title)` names the file and says its last change wasn't saved.
+
 Known gaps: rows already orphaned before this check are not repaired. The
 refusal line lives in the sidebar, so a move refused from the File manager
-dialog is undone in the dialog but explained only once it is closed. A 404 on
-a file deleted on another device doesn't remove it from the tree until the
-next reload.
+dialog is undone in the dialog but explained only once it is closed. A file
+deleted elsewhere only leaves the tree when this tab next saves it. A file
+you only read stays until the next reload. The edit the 404 refused is
+dropped with the tab rather than offered as a download.
 
 ## Dependency graph
 

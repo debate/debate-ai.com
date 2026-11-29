@@ -18,12 +18,14 @@ import {
   savedQuickCards,
   savedRoundPairings,
   savedRounds,
+  savedStrategyRecommendations,
   savedSpeechSendLog,
   savedToolRecords,
   savedWordCountRounds,
   user,
 } from "../../database/schema";
 import { MAX_SAVED_QUICK_CARD_BYTES } from "@debate-ai/editor/engine";
+import { MAX_SAVED_ROUND_PAIRING_BYTES } from "@debate-ai/round";
 import { MAX_TOOL_RECORD_BYTES } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import { exportAllOwnSavedData, exportOwnSavedItem, exportOwnSqlTool, listOwnSavedItems, wordCountRoundTitle } from "../saved-data-items";
 import { SAVED_SQL_TOOLS } from "../saved-data";
@@ -615,6 +617,16 @@ describe("More saved work in an export file", () => {
   });
   const deck = (deckId: string) => ({ deckId, name: "Econ", cardIds: ["c1"], createdAt: "2026-01-01T00:00:00.000Z" });
   const learnCard = (id: string) => ({ id, type: "qa", front: "Q?", back: "A." });
+  const pairing = (roundId: string, over: Record<string, unknown> = {}) => ({
+    roundId,
+    tournamentName: "Glenbrooks",
+    division: "Varsity PF",
+    roundLabel: "Round 3",
+    side: "aff",
+    opponentLabel: "Lex AB",
+    updatedAt: 5,
+    ...over,
+  });
   const exported = (data: unknown, createdAt = "2025-03-04T05:06:07.000Z") => ({ id: 1, clientId: "ignored", data, createdAt, updatedAt: createdAt });
 
   it("restores exactly the tables Settings marks restorable", () => {
@@ -672,7 +684,7 @@ describe("More saved work in an export file", () => {
       "a",
       [
         { key: "quickCards", rows: [exported(quickCard("q1")), exported(quickCard("q2")), exported(quickCard("q2")), exported({ id: "q3" }), "junk", exported(quickCard("")), exported(huge)] },
-        { key: "roundPairings", rows: [exported({ id: "p1" })] },
+        { key: "strategyRecommendations", rows: [exported({ id: "s1" })] },
         { key: "retiredTable", rows: [{}, {}] },
       ],
       NOW,
@@ -682,13 +694,66 @@ describe("More saved work in an export file", () => {
       { kind: "moreSavedWork", title: "Quick cards · 2 rows", reason: "Already in your account." },
       { kind: "moreSavedWork", title: "Quick cards · 3 rows", reason: "Not valid quick cards." },
       { kind: "moreSavedWork", title: "Quick cards · 1 row", reason: "Too large to save to your account." },
-      { kind: "moreSavedWork", title: "Briefings · 1 row", reason: "Restore doesn't bring these back yet; they stay in the file." },
+      { kind: "moreSavedWork", title: "Strategies · 1 row", reason: "Restore doesn't bring these back yet; they stay in the file." },
       { kind: "moreSavedWork", title: "retiredTable · 2 rows", reason: "This kind of saved work isn't in your account anymore." },
     ]);
     const mine = await db.select().from(savedQuickCards).where(eq(savedQuickCards.userId, "a"));
     expect(mine.map((r) => r.clientId).sort()).toEqual(["q1", "q2"]);
     expect(JSON.parse(mine.find((r) => r.clientId === "q1")!.data).name).toBe("Kept");
-    expect(await db.select().from(savedRoundPairings)).toEqual([]);
+    expect(await db.select().from(savedStrategyRecommendations)).toEqual([]);
+  });
+
+  it("brings back briefings under their roundId, never overwriting one still in the account", async () => {
+    const db = await freshDb();
+    await db.insert(savedRoundPairings).values({ userId: "a", clientId: "r1", data: JSON.stringify(pairing("r1", { room: "Kept" })) });
+    // Another user's pairing with the same id isn't the caller's.
+    await db.insert(savedRoundPairings).values({ userId: "b", clientId: "r2", data: "{}" });
+    const huge = pairing("big", { room: "x".repeat(MAX_SAVED_ROUND_PAIRING_BYTES) });
+    const { restored, skipped } = await restoreOwnSqlTools(
+      db,
+      "a",
+      [
+        {
+          key: "roundPairings",
+          rows: [
+            exported(pairing("r1")),
+            exported(pairing("r2")),
+            exported(pairing("r3", { side: "both" })),
+            exported({ roundId: "r4" }),
+            exported(pairing(" ")),
+            exported(huge),
+          ],
+        },
+      ],
+      NOW,
+    );
+    expect(restored).toEqual({ roundPairings: 1 });
+    expect(skipped).toEqual([
+      { kind: "moreSavedWork", title: "Briefings · 1 row", reason: "Already in your account." },
+      { kind: "moreSavedWork", title: "Briefings · 3 rows", reason: "Not valid briefings." },
+      { kind: "moreSavedWork", title: "Briefings · 1 row", reason: "Too large to save to your account." },
+    ]);
+    const mine = await db.select().from(savedRoundPairings).where(eq(savedRoundPairings.userId, "a"));
+    expect(mine.map((r) => r.clientId).sort()).toEqual(["r1", "r2"]);
+    expect(JSON.parse(mine.find((r) => r.clientId === "r1")!.data).room).toBe("Kept");
+    const back = mine.find((r) => r.clientId === "r2")!;
+    expect(JSON.parse(back.data)).toEqual(pairing("r2"));
+    expect(back.createdAt).toEqual(new Date("2025-03-04T05:06:07.000Z"));
+    expect(back.updatedAt).toEqual(NOW);
+  });
+
+  it("round-trips a briefing through the table's own Export", async () => {
+    const db = await freshDb();
+    await db.insert(savedRoundPairings).values({ userId: "a", clientId: "r1", data: JSON.stringify(pairing("r1")) });
+    const file = parseRestoreFile(JSON.parse((await exportOwnSqlTool(db, "a", "roundPairings", NOW))!.body));
+    if (!file.ok) throw new Error(file.error);
+    await db.delete(savedRoundPairings);
+    const first = await restoreOwnSavedData(db, "a", file.entries, { now: NOW, moreSavedWork: file.moreSavedWork });
+    expect(first.restoredMoreSavedWork).toEqual({ roundPairings: 1 });
+    expect(JSON.parse((await db.select().from(savedRoundPairings))[0].data)).toEqual(pairing("r1"));
+    const again = await restoreOwnSavedData(db, "a", file.entries, { now: NOW, moreSavedWork: file.moreSavedWork });
+    expect(again.restoredMoreSavedWork).toEqual({});
+    expect(again.skipped).toEqual([{ kind: "moreSavedWork", title: "Briefings · 1 row", reason: "Already in your account." }]);
   });
 
   it("doesn't treat an inherited key such as toString as a restorable table", async () => {
