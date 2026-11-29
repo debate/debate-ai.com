@@ -12,6 +12,7 @@ import {
   sendYouTubeCommand,
   useCategoryDockState,
   useSidebarCollapsed,
+  useSidebarRailExpanded,
   type CategoryType,
 } from "@debate-ai/videos"
 import {
@@ -40,6 +41,7 @@ import { accountLabel } from "../../lib/nav/account-label"
 import { useIsFramedDocument } from "../../lib/layout/use-framed-document"
 import { MobileSidebarDrawer } from "./MobileSidebarDrawer"
 import { mobileSidebarKind, OPEN_OWN_SIDEBAR_EVENT } from "../../lib/mobile-sidebar"
+import { isEditorPathname } from "@debate-ai/reason-docs/lib/reason-docs/route-selection"
 import { settingsHrefForPath } from "@debate-ai/qwksearch/lib/settings-paths"
 import { openGlobalCommandPalette } from "./command-palette/GlobalCommandPalette"
 import { toggleDockHidden, useDockHidden } from "../../lib/nav/dock-hidden"
@@ -590,6 +592,7 @@ export function CategoryDock({ embedded = false }: { embedded?: boolean } = {}) 
   const [loginOpen, setLoginOpen] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const sidebarCollapsed = useSidebarCollapsed()
+  const railExpanded = useSidebarRailExpanded()
   const { isAuthenticated } = useSession()
   const dockHidden = useDockHidden()
   // Called for their app-wide side effects, not for anything this component
@@ -738,10 +741,20 @@ export function CategoryDock({ embedded = false }: { embedded?: boolean } = {}) 
   const suppressDesktopDock =
     hostsOwnSidebarDock(activePath) || (!sidebarCollapsed && hasEmbeddedDock(activePath))
 
+  const showsIconRail = isEditorPathname(activePath) && !railExpanded
+
   return (
     <>
       {/* Desktop: top-left corner */}
-      <div data-app-chrome className={cn("fixed top-0 left-2 z-50", suppressDesktopDock ? "hidden" : "hidden md:block")}>
+      <div
+        data-app-chrome
+        className={cn(
+          "fixed top-0 z-50",
+          // Beside the icon rail, not over it, while the editor's sidebar is hidden.
+          showsIconRail ? "left-16" : "left-2",
+          suppressDesktopDock ? "hidden" : "hidden md:block",
+        )}
+      >
         <CollapsibleDock hidden={dockHidden} edge="top">
           <DockInstance
             dockClassName="h-[52px] shrink-0 !mt-0 !mx-0"

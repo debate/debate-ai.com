@@ -77,10 +77,13 @@ the `remove` flows that are in `saved_flows` (owner-scoped, 50 ids per
 `IN (…)`) and then the round. Each flow delete also carries a `NOT EXISTS`
 over the user's other saved rounds' `flowIds` (`json_each`; text that isn't
 JSON, a non-array `flowIds` and non-integer ids count as no flows, as in the
-plan), so a round saved from another tab after the read keeps its flows;
-`returning` says which flows actually went. The answer is a
-`DeleteSavedRoundResult`: `removedFlowIds`, `keptFlowIds` (both only ids
-that were saved; a flow the in-query check spared is kept) and
+plan), so a round saved from another tab after the read keeps its flows.
+The batch ends with a read of which of the round's saved flows are still in
+`saved_flows`, and the answer is built from that. The answer is a
+`DeleteSavedRoundResult`: `removedFlowIds` (saved at the read, gone after
+the batch — this delete took them, or another tab did first), `keptFlowIds`
+(still in the account: another round uses them, or the in-query check
+spared them) and
 `flowsUnreadable` (the round's own `data` couldn't be parsed, so no flow was
 touched). Another round whose `data` can't be parsed counts as using no
 flows, since it can't be opened anyway. If the batch fails, nothing is
@@ -98,8 +101,9 @@ list, and `describeSavedRoundRemoval(label, outcome, choice)` (choice
 `"none"` / `"kept"` / `"removed"`) fills a `role="status"` line under the
 Rounds heading, cleared when the dialog reopens.
 
-Known gaps: a flow that another tab removes between the read and the batch
-is reported as kept rather than removed.
+A flow that another tab removes between the read and the batch is
+reported as removed (it is gone from the account), not kept; it used to be
+reported as kept.
 
 ### Removing a single saved flow
 

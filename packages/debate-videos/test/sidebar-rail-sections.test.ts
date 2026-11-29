@@ -1,0 +1,100 @@
+/**
+ * @fileoverview The icon rail's sections are the expanded sidebar's own
+ * sections: derived from the same link data, in the same order, with the same
+ * labels, so the two cannot drift.
+ */
+
+import { describe, expect, it } from "vitest";
+
+import {
+  LEARNING_SECTION_ID,
+  RAIL_DOCS_HOME_HREF,
+  getSidebarRailSections,
+  railSectionForPath,
+} from "../src/components/navigation/sidebar-nav/sidebar-rail-sections";
+import {
+  LEARNING_LINKS,
+  SIDEBAR_TOOL_SECTIONS,
+} from "../src/components/navigation/sidebar-nav/sidebar-tool-sections";
+import {
+  SIDEBAR_VIDEO_LINKS_BY_ID,
+  VIDEO_GOAT_LINK,
+  VIDEO_ROUNDS_LINK,
+  VIDEO_STRATEGY_LECTURES_LINK,
+} from "../src/components/navigation/sidebar-nav/sidebar-video-links";
+
+describe("getSidebarRailSections", () => {
+  const sections = getSidebarRailSections();
+
+  it("is Videos, then every tool section in its own order, then Learning", () => {
+    expect(sections.map((section) => section.id)).toEqual([
+      "videos",
+      ...SIDEBAR_TOOL_SECTIONS.map((section) => section.id),
+      LEARNING_SECTION_ID,
+    ]);
+  });
+
+  it("gives every section a title, an icon and at least one link", () => {
+    for (const section of sections) {
+      expect(section.title).toBeTruthy();
+      expect(section.icon).toBeTruthy();
+      expect(section.links.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("lists each tool section's links exactly as the tree does", () => {
+    for (const toolSection of SIDEBAR_TOOL_SECTIONS) {
+      const section = sections.find((candidate) => candidate.id === toolSection.id)!;
+      expect(section.title).toBe(toolSection.title);
+      expect(section.icon).toBe(toolSection.icon);
+      expect(section.links).toEqual(toolSection.tools);
+    }
+  });
+
+  it("lists the rows under the tree's Videos node", () => {
+    const videos = sections.find((section) => section.id === "videos")!;
+    expect(videos.links.map((link) => [link.title, link.href])).toEqual(
+      [
+        VIDEO_ROUNDS_LINK,
+        VIDEO_STRATEGY_LECTURES_LINK,
+        VIDEO_GOAT_LINK,
+        SIDEBAR_VIDEO_LINKS_BY_ID.favorites,
+        SIDEBAR_VIDEO_LINKS_BY_ID.history,
+      ].map((link) => [link.title, link.href]),
+    );
+  });
+
+  it("lists Learning's pinned links and the docs home, opened with a page load", () => {
+    const learning = sections.find((section) => section.id === LEARNING_SECTION_ID)!;
+    expect(learning.links.slice(0, LEARNING_LINKS.length).map((link) => link.href)).toEqual(
+      LEARNING_LINKS.map((link) => link.href),
+    );
+    const docs = learning.links.at(-1)!;
+    expect(docs.href).toBe(RAIL_DOCS_HOME_HREF);
+    expect(docs.reloadDocument).toBe(true);
+  });
+});
+
+describe("railSectionForPath", () => {
+  it("follows the tree's own matching", () => {
+    expect(railSectionForPath("/videos/rounds")).toBe("videos");
+    expect(railSectionForPath("/lectures")).toBe("videos");
+    const holdingTournaments = SIDEBAR_TOOL_SECTIONS.find((section) =>
+      section.tools.some((tool) => tool.href === "/tournament"),
+    )!;
+    expect(railSectionForPath("/tournament")).toBe(holdingTournaments.id);
+  });
+
+  it("puts the docs and the pinned learning pages in Learning", () => {
+    expect(railSectionForPath("/docs")).toBe(LEARNING_SECTION_ID);
+    expect(railSectionForPath("/docs/features/timers")).toBe(LEARNING_SECTION_ID);
+    expect(railSectionForPath("/practice/rules")).toBe(LEARNING_SECTION_ID);
+    expect(railSectionForPath("/practice/glossary")).toBe(LEARNING_SECTION_ID);
+  });
+
+  it("is in no section on the editor, including a topic starter's /docs address", () => {
+    expect(railSectionForPath("/reason-editor")).toBeNull();
+    expect(railSectionForPath("/docs/vcx27/neg/cp")).toBeNull();
+    expect(railSectionForPath(null)).toBeNull();
+  });
+});
