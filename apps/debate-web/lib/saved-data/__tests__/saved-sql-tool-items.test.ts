@@ -4,11 +4,12 @@ import { drizzle } from "drizzle-orm/libsql";
 import { describe, expect, it } from "vitest";
 import * as schema from "../../database/schema";
 import { applySchema } from "../../database/__tests__/schema-sql";
-import { savedDailyBestCardComments, savedLearnCards, savedLearnDecks, savedQuickCards, savedRoundPairings, savedSprintSessions, savedStrategyRecommendations, user } from "../../database/schema";
+import { savedCoachMaterials, savedDailyBestCardComments, savedLearnCards, savedLearnDecks, savedQuickCards, savedRoundPairings, savedSprintSessions, savedStrategyRecommendations, user } from "../../database/schema";
 import { SAVED_SQL_TOOLS } from "../saved-data";
 import { SQL_TOOL_TITLE_MAX, exportOwnSqlToolItem, findSqlTool, listOwnSqlToolItemsPage, sqlToolItemHref, sqlToolItemTitle } from "../saved-sql-tool-items";
 import { buildRoundPairingOpenHref } from "@debate-ai/round/src/state/savedRoundPairings";
 import { buildStrategyRecommendationOpenHref } from "@debate-ai/round/src/state/savedStrategyRecommendations";
+import { buildCoachMaterialOpenHref } from "@debate-ai/speech-writer/src/state/savedCoachMaterials";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -70,12 +71,19 @@ describe("sqlToolItemHref", () => {
     expect(sqlToolItemHref("strategyRecommendations", tool.href, "rec-1")).toBe("/practice/prep?section=strategy&strategy=rec-1");
   });
 
+  it("links a coach material to its own material, like the Coaching page's buildCoachMaterialOpenHref", () => {
+    const tool = findSqlTool("coachMaterials")!;
+    for (const id of ["lecture_transcript-1", "id with spaces & symbols", "m/1?x=#"]) expect(sqlToolItemHref("coachMaterials", tool.href, id)).toBe(buildCoachMaterialOpenHref(id));
+    expect(sqlToolItemHref("coachMaterials", tool.href, "m-1")).toBe("/coaching?section=materials&material=m-1");
+  });
+
   it("opens the tool's page for a blank id and for tables with no per-row link", () => {
     expect(sqlToolItemHref("roundPairings", "/practice/prep?section=briefings", "")).toBe("/practice/prep?section=briefings");
     expect(sqlToolItemHref("roundPairings", "/practice/prep?section=briefings", null)).toBe("/practice/prep?section=briefings");
     expect(sqlToolItemHref("strategyRecommendations", "/practice/prep?section=strategy", "")).toBe("/practice/prep?section=strategy");
     expect(sqlToolItemHref("strategyRecommendations", "/practice/prep?section=strategy", undefined)).toBe("/practice/prep?section=strategy");
-    const linked = new Set(["roundPairings", "strategyRecommendations"]);
+    expect(sqlToolItemHref("coachMaterials", "/coaching?section=materials", null)).toBe("/coaching?section=materials");
+    const linked = new Set(["roundPairings", "strategyRecommendations", "coachMaterials"]);
     for (const tool of SAVED_SQL_TOOLS.filter((t) => !linked.has(t.key))) expect(sqlToolItemHref(tool.key, tool.href, "c1")).toBe(tool.href);
   });
 });
@@ -104,6 +112,19 @@ describe("listOwnSqlToolItemsPage", () => {
     expect(page!.items.map((i) => [i.title, i.href])).toEqual([
       ["Run Critique · round-4", "/practice/prep?section=strategy&strategy=rec%202"],
       ["Strategy rec-1", "/practice/prep?section=strategy&strategy=rec-1"],
+    ]);
+  });
+
+  it("links each coach material row to its material", async () => {
+    const db = await freshDb();
+    await db.insert(savedCoachMaterials).values([
+      { userId: "a", clientId: "camp doc 2", data: JSON.stringify({ title: "Camp file" }), updatedAt: new Date("2025-02-01") },
+      { userId: "a", clientId: "m-1", data: JSON.stringify({ title: "Topicality lecture" }), updatedAt: new Date("2025-01-01") },
+    ]);
+    const page = await listOwnSqlToolItemsPage(db, "a", "coachMaterials");
+    expect(page!.items.map((i) => [i.title, i.href])).toEqual([
+      ["Camp file", "/coaching?section=materials&material=camp%20doc%202"],
+      ["Topicality lecture", "/coaching?section=materials&material=m-1"],
     ]);
   });
 

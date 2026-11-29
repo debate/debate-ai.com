@@ -77,6 +77,14 @@
  * status shows as a badge in the main grouped list too, with a rejection's
  * reviewer note shown alongside it.
  *
+ * A `linkedMaterialId` (the Coaching page passes the `?material=<id>` deep
+ * link Settings → More saved work → **Manage** puts on each saved coach
+ * material, `saved_coach_materials`, whose `client_id` is the material's `id`)
+ * names one material: it is outlined, marked `aria-current` and scrolled into
+ * view once, also when it only arrives with the account merge. An id that
+ * isn't on this device, or a material the search/tag filter hides, shows a
+ * note instead. The prop keeps this package free of `next/navigation`.
+ *
  * @module panels/CoachMaterialsPanel
  */
 
@@ -179,6 +187,16 @@ const STATUS_BADGE_VARIANT: Record<CoachMaterialStatus, "secondary" | "outline" 
   rejected: "destructive",
 }
 
+/** Props for {@link CoachMaterialsPanel}. */
+export interface CoachMaterialsPanelProps {
+  /**
+   * The material a deep link names (`?material=<id>`, read by the page that
+   * mounts the panel); it is outlined and scrolled into view. Blank or
+   * missing changes nothing.
+   */
+  linkedMaterialId?: string | null
+}
+
 /**
  * Renders the Coach Materials panel: an upload form, every persisted
  * material grouped by kind with a delete action, and an "ask the coach"
@@ -187,9 +205,12 @@ const STATUS_BADGE_VARIANT: Record<CoachMaterialStatus, "secondary" | "outline" 
  * Reads localStorage on mount only (client-side), so it renders a loading
  * state during SSR/hydration rather than throwing.
  */
-export function CoachMaterialsPanel() {
+export function CoachMaterialsPanel({ linkedMaterialId }: CoachMaterialsPanelProps = {}) {
   const [library, setLibrary] = useState<CoachMaterialLibrary | null>(null)
   const [totalUnfiltered, setTotalUnfiltered] = useState(0)
+  const [allMaterialIds, setAllMaterialIds] = useState<string[] | null>(null)
+  const linkedRef = useRef<HTMLDivElement | null>(null)
+  const scrolledTo = useRef<string | null>(null)
   const [allTags, setAllTags] = useState<string[]>([])
   const [filterQuery, setFilterQuery] = useState("")
   const [filterTag, setFilterTag] = useState("")
@@ -218,9 +239,16 @@ export function CoachMaterialsPanel() {
   })
   const { synced, ready: syncReady, saveMaterial, deleteMaterial, reviewMaterial } = useCoachMaterialsSync()
 
+  /** Re-reads the unfiltered library: its size and every material's id. */
+  const readUnfiltered = () => {
+    const all = buildCoachMaterialLibraryFromStore()
+    setTotalUnfiltered(all.totalMaterials)
+    setAllMaterialIds(all.groups.flatMap((group) => group.materials.map((material) => material.id)))
+  }
+
   useEffect(() => {
     setAllTags(listCoachMaterialTagsFromStore())
-    setTotalUnfiltered(buildCoachMaterialLibraryFromStore().totalMaterials)
+    readUnfiltered()
     setHistory(listCoachConversationTurns())
     setPendingMaterials(listPendingCoachMaterialsFromStore())
     setPersonaId(getCoachPersonaPreference("team-coach"))
@@ -261,9 +289,25 @@ export function CoachMaterialsPanel() {
       }),
     )
     setAllTags(listCoachMaterialTagsFromStore())
-    setTotalUnfiltered(buildCoachMaterialLibraryFromStore().totalMaterials)
+    readUnfiltered()
     setPendingMaterials(listPendingCoachMaterialsFromStore())
   }
+
+  const linkedId = linkedMaterialId?.trim() || null
+  const linkedOnDevice = linkedId !== null && allMaterialIds !== null && allMaterialIds.includes(linkedId)
+  const linkedShown =
+    linkedOnDevice &&
+    (library?.groups.some((group) => group.materials.some((material) => material.id === linkedId)) ?? false)
+
+  // Scrolls the linked material into view once — after it first renders,
+  // which can be after the account merge adopts it.
+  useEffect(() => {
+    if (!linkedShown || !linkedId || scrolledTo.current === linkedId) return
+    const node = linkedRef.current
+    if (!node) return
+    scrolledTo.current = linkedId
+    node.scrollIntoView?.({ block: "center" })
+  }, [linkedShown, linkedId])
 
   // Refreshes the rendered view once the mount-time cross-device merge
   // settles, in case it adopted materials or versions this browser didn't
@@ -662,6 +706,23 @@ export function CoachMaterialsPanel() {
         </div>
       )}
 
+      {linkedId !== null && allMaterialIds !== null && !linkedOnDevice && (
+        <p
+          role="status"
+          className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+        >
+          The linked material isn't on this device. It may still be syncing from your account, or it was removed.
+        </p>
+      )}
+      {linkedOnDevice && !linkedShown && (
+        <p
+          role="status"
+          className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+        >
+          The linked material is hidden by the search or tag filter. Clear the filters to see it.
+        </p>
+      )}
+
       {library.totalMaterials === 0 ? (
         totalUnfiltered === 0 ? (
           <EmptyState title="No coach materials uploaded yet." message="Add one above to see it here." />
@@ -675,7 +736,13 @@ export function CoachMaterialsPanel() {
               <h2 className="text-sm font-medium text-foreground">{KIND_LABELS[group.kind]}</h2>
               <div className="space-y-2">
                 {group.materials.map((material) => (
-                  <div key={material.id} className="rounded-md border border-border px-3 py-2">
+                  <div
+                    key={material.id}
+                    ref={material.id === linkedId ? linkedRef : undefined}
+                    data-linked={material.id === linkedId || undefined}
+                    aria-current={material.id === linkedId ? "true" : undefined}
+                    className={`rounded-md border px-3 py-2 ${material.id === linkedId ? "border-primary ring-2 ring-primary/30" : "border-border"}`}
+                  >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">

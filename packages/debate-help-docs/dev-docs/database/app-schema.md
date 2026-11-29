@@ -45,8 +45,11 @@ the tools push their local copies back). A row's link comes from
 `buildRoundPairingOpenHref` in `@debate-ai/round`), and a strategy
 (`strategyRecommendations`) opens
 `/practice/prep?section=strategy&strategy=<client_id>` (mirrors
-`buildStrategyRecommendationOpenHref`); the other tables open the
-tool's page. Known gap: those eight tables have no per-row deep link yet. **Restore from
+`buildStrategyRecommendationOpenHref`), and a coach material
+(`coachMaterials`) opens `/coaching?section=materials&material=<client_id>`
+(mirrors `buildCoachMaterialOpenHref` in `@debate-ai/speech-writer`); the
+other tables open the tool's page. Known gap: those seven tables have no
+per-row deep link yet. **Restore from
   export…** reads back the tables marked `restorable` (`RESTORABLE_SQL_TOOLS` in
   `lib/saved-data/saved-data-restore.ts`: briefings, strategies, outcome charts,
   quick cards, flashcard decks, flashcards), insert-only under each record's own id
