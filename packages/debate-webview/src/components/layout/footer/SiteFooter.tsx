@@ -75,9 +75,25 @@ const toLinks = (links: FooterLink[]): FooterSectionLink[] =>
   }));
 
 /**
+ * Rules & Glossary (`/practice/rules`) and Overview Home (`/practice/features`)
+ * stay in the sidebar, the docs tree, and the dock's Learning menu. The footer
+ * is the one surface that does not list them.
+ */
+const FOOTER_EXCLUDED_LEARNING_HREFS = new Set(["/practice/rules", "/practice/features"]);
+
+const FOOTER_LEARNING_LINKS: FooterSectionLink[] = LEARNING_LINKS.filter(
+  (link) => !FOOTER_EXCLUDED_LEARNING_HREFS.has(link.href),
+).map((link) => ({
+  href: link.href,
+  label: link.title,
+  icon: link.icon,
+}));
+
+/**
  * The footer's columns, laid out the way the sidebar is: the apps, then each
  * of the nav tree's sections with every tool it holds (same titles, icons and
- * order as `NavMain`), then the site links.
+ * order as `NavMain`), then the site links. Learning is included only when it
+ * still has a row after the two exclusions above, so an empty column is not printed.
  */
 const SECTIONS: { title: string; links: FooterSectionLink[] }[] = [
   { title: "Apps", links: APPS_LINKS },
@@ -89,14 +105,9 @@ const SECTIONS: { title: string; links: FooterSectionLink[] }[] = [
       icon: tool.icon,
     })),
   })),
-  {
-    title: "Learning",
-    links: LEARNING_LINKS.map((link) => ({
-      href: link.href,
-      label: link.title,
-      icon: link.icon,
-    })),
-  },
+  ...(FOOTER_LEARNING_LINKS.length > 0
+    ? [{ title: "Learning", links: FOOTER_LEARNING_LINKS }]
+    : []),
   { title: "Site", links: toLinks(FOOTER_LINKS) },
 ];
 

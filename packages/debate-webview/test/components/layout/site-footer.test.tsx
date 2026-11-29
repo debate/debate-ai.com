@@ -42,7 +42,14 @@ describe("SiteFooter", () => {
         expect(html).toContain(escaped(tool.title));
       }
     }
-    expect(html).toContain(`href="/practice/features"`);
+  });
+
+  it("omits Rules & Glossary and Overview Home, and prints no empty Learning column", () => {
+    expect(html).not.toContain(`href="/practice/rules"`);
+    expect(html).not.toContain(`href="/practice/features"`);
+    expect(html).not.toContain("Overview Home");
+    expect(html).not.toContain("Rules &amp; Glossary");
+    expect(html).not.toContain(`aria-label="Learning"`);
   });
 
   it("reaches every external/legal footer link the dock menu does", () => {
