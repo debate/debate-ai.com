@@ -101,26 +101,58 @@ function modeRows(table: NdtAllSeasonsTable, mode: NdtRankingMode): NdtPointsRow
 
 const years = (row: Pick<NdtPointsRow, "firstYear" | "lastYear">) => (row.firstYear === row.lastYear ? `${row.firstYear}` : `${row.firstYear}–${row.lastYear}`)
 
+const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`
+
+/** A row's points by part, with compact counts; each stat's `title` spells it out. */
 function Breakdown({ row }: { row: NdtPointsRow }) {
   const c = row.counts
-  const detail: Record<string, string> = {
-    elims: `${c.elims} elim${c.elims === 1 ? "" : "s"}${c.titles ? `, ${c.titles} title${c.titles === 1 ? "" : "s"}` : ""}`,
-    copeland: `${c.copeland}×`,
-    bids: `${c.bids}×`,
-    speakers: `${c.speakerAwards} award${c.speakerAwards === 1 ? "" : "s"}`,
-    season: row.team && row.seasonRank ? `ranked #${row.seasonRank}` : `${c.ranked} ranked team${c.ranked === 1 ? "" : "s"}`,
-    partners: `${row.sidePartnerships?.length ?? 0} side team${row.sidePartnerships?.length === 1 ? "" : "s"}`,
-    highSchool: `${row.highSchool?.length ?? 0} TOC/NDCA result${row.highSchool?.length === 1 ? "" : "s"}`,
+  const sides = row.sidePartnerships?.length ?? 0
+  const hs = row.highSchool?.length ?? 0
+  const detail: Record<string, { short: string; long: string }> = {
+    elims: {
+      short: `${c.elims}${c.titles ? ` · ${plural(c.titles, "title")}` : ""}`,
+      long: `${plural(c.elims, "NDT elim")}${c.titles ? `, ${plural(c.titles, "title")}` : ""}`,
+    },
+    copeland: { short: `${c.copeland}×`, long: `${plural(c.copeland, "Copeland Award")}` },
+    bids: { short: `${c.bids}×`, long: `${plural(c.bids, "first-round bid")}` },
+    speakers: { short: `${c.speakerAwards}`, long: plural(c.speakerAwards, "speaker award") },
+    season:
+      row.team && row.seasonRank
+        ? { short: `#${row.seasonRank}`, long: `ranked #${row.seasonRank} this season` }
+        : { short: plural(c.ranked, "team"), long: `${plural(c.ranked, "ranked team")} this season` },
+    partners: { short: `${sides}`, long: plural(sides, "side team") },
+    highSchool: { short: `${hs}`, long: plural(hs, "TOC/NDCA result") },
   }
   return (
     <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-      {NDT_POINTS_PARTS.filter(({ key }) => row.parts[key] > 0).map(({ key, short }) => (
-        <span key={key}>
-          {short} <span className="tabular-nums text-foreground">{row.parts[key]}</span>{" "}
-          <span className="text-muted-foreground/80">({detail[key]})</span>
+      {NDT_POINTS_PARTS.filter(({ key }) => row.parts[key] > 0).map(({ key, label, brief }) => (
+        <span key={key} title={`${label}: ${row.parts[key]} pts, ${detail[key].long}`}>
+          {brief} <span className="tabular-nums text-foreground">{row.parts[key]}</span>{" "}
+          <span className="text-muted-foreground/80">({detail[key].short})</span>
         </span>
       ))}
+      {row.momentum && <MomentumStat momentum={row.momentum} />}
     </div>
+  )
+}
+
+/** The school's 1-, 3- and 10-season average points, with what it means as a tooltip. */
+function MomentumStat({ momentum }: { momentum: NonNullable<NdtPointsRow["momentum"]> }) {
+  const latest = seasonLabel(momentum.through)
+  const title =
+    `Momentum: average points per season over the latest 1, 3 and 10 seasons (through ${latest}` +
+    `${momentum.partial ? ", so far" : ""}), scored like the total. ` +
+    `Seasons without points count 0, and a window never reaches before the school's first points` +
+    `${momentum.seasons < 10 ? ` (only ${momentum.seasons} so far)` : ""}.` +
+    `${momentum.partial ? ` ${latest} counts only its live rankings points so far.` : ""}`
+  return (
+    <span title={title} data-momentum>
+      Momentum{" "}
+      <span className="tabular-nums text-foreground">
+        {momentum.last1} · {momentum.last3} · {momentum.last10}
+      </span>{" "}
+      <span className="text-muted-foreground/80">(1·3·10 yr)</span>
+    </span>
   )
 }
 
@@ -321,6 +353,11 @@ export function NdtAllSeasonsScoring() {
           finalists and the 2015–2018 finalists and semifinalists); NDCA speaker 2nd–5th {hs(HS_NDCA_SPEAKER_POINTS[0].points)},
           6th–10th {hs(HS_NDCA_SPEAKER_POINTS[1].points)}, 11th–15th {hs(HS_NDCA_SPEAKER_POINTS[2].points)}. Debaters
           are matched by full name or a known spelling variant, and each result names the high school partner.
+        </li>
+        <li>
+          Momentum (schools): average points per season over the latest 1, 3 and 10 seasons, scored like the total.
+          Seasons a school sat out count 0, a window never reaches before its first points, and the season under way
+          counts only its live rankings points so far.
         </li>
       </ul>
       <p className="mt-2">
