@@ -28,6 +28,9 @@ vi.mock("@debate-ai/rankings", () => ({
   RANKING_DATASETS: [],
   loadRankingDataset: async () => null,
   normalizeSchool: (name: string) => name,
+  // Read at import time by `leaderboardUtils.ts` (via the package index).
+  RATING_TOOLTIP_SUMMARY: "",
+  RATING_METHOD_DOCS_HREF: "",
 }));
 
 const { LecturesVideoGridView } = await import("../src/panels/LecturesVideoGridView");
