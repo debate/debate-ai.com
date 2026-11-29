@@ -29,7 +29,7 @@ wordmark, because mail clients need an absolute image URL.
 
 Every template exports sample `PreviewProps`. `renderEmailPreview(id)`
 renders a template with them, and the admin panel's **Emails** section
-(`/admin#emails`) shows the HTML and plain-text parts and can send a test to
+(`/admin#settings/emails`) shows the HTML and plain-text parts and can send a test to
 the signed-in admin.
 
 Admin-written emails (the saved templates in the Emails section's **Compose and

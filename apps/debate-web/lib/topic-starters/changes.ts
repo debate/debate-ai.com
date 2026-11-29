@@ -499,7 +499,7 @@ async function notifyTopicStarterModerators(
         type: "topic_starter_change",
         title: message.title,
         body: message.body,
-        link: "/admin#topic-starters",
+        link: "/admin#content/topic-starters",
         createdAt,
       })),
     );
