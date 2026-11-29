@@ -37,6 +37,8 @@ export function parliGraphEntry(row: NpdlRankingRow): RankingEntry {
     negWinRate: null,
     affElimWinRate: null,
     negElimWinRate: null,
+    // The region is a state code, sometimes numbered ("CA1"); the state lookup drops one that is not a state.
+    ...(row.region ? { state: row.region.slice(0, 2).toUpperCase() } : {}),
   }
 }
 

@@ -16,6 +16,25 @@
 
 import type { RoundPairingRecord } from "./roundPairings";
 
+/** The Prep Workspace tab that lists the pairing schedule (`PreRoundBriefingsPanel`). */
+export const ROUND_PAIRINGS_PAGE_HREF = "/practice/prep?section=briefings";
+
+/**
+ * Query param naming one pairing by its `roundId` in a deep link. The panel
+ * reads it wherever it is mounted (the Prep Workspace, the Coach hub).
+ */
+export const ROUND_PAIRING_LINK_PARAM = "pairing";
+
+/**
+ * Deep link to one saved pairing: `/practice/prep?section=briefings&pairing=<roundId>`.
+ * The account stores the `roundId` as `client_id`, so Settings → More saved
+ * work → **Manage** can link a row straight to it; the pairing schedule
+ * outlines and scrolls to that pairing.
+ */
+export function buildRoundPairingOpenHref(roundId: string): string {
+  return `${ROUND_PAIRINGS_PAGE_HREF}&${ROUND_PAIRING_LINK_PARAM}=${encodeURIComponent(roundId)}`;
+}
+
 /** Hard cap on a single pairing's JSON size — generous for every field maxed out, well short of D1's row-size limits. */
 export const MAX_SAVED_ROUND_PAIRING_BYTES = 20_000;
 

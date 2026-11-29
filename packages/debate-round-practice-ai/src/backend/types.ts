@@ -141,6 +141,19 @@ export interface SaveDebriefRequestBody {
   writtenAt?: number;
 }
 
+/** How many rounds one page of `GET /vsbot/history` holds. */
+export const DEBATE_HISTORY_PAGE_SIZE = 50;
+
+/**
+ * GET /vsbot/history response: one page of the caller's rounds, newest
+ * first. `nextCursor` is set when older rounds remain; pass it back as
+ * `?cursor=` for the next page. It is opaque — each store encodes its own.
+ */
+export interface DebateHistoryPage {
+  debates: DebateVsBotRecord[];
+  nextCursor?: string;
+}
+
 /** DELETE /vsbot/history response. */
 export interface DeleteDebateResponse {
   /**

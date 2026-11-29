@@ -26,12 +26,14 @@ import { sanitizeRoundPlan, savedRoundPlan } from "./round-plan"
 import type { GamificationAward } from "./gamification"
 import type { ModelClient } from "./model-client"
 import { generateBotResponse, judgeDebate, resolveResultStatus } from "./service"
-import type { DebateStore } from "./store"
+import { InvalidDebateCursorError, type DebateStore } from "./store"
+import { DEBATE_HISTORY_PAGE_SIZE } from "./types"
 import type {
   ConcedeRequestBody,
   ConcedeResponse,
   CreateDebateResponse,
   DebateActor,
+  DebateHistoryPage,
   DebateMessage,
   DebateMessageResponse,
   DebateRequestBody,
@@ -344,14 +346,36 @@ export function createPracticeVsAiBackend(options: PracticeVsAiBackendOptions) {
   }
 
   /**
-   * List the caller's past debates, newest first. Not a Go-ported route —
+   * List the caller's past debates, newest first, one page of
+   * `DEBATE_HISTORY_PAGE_SIZE` at a time (`?cursor=` from the last page's
+   * `nextCursor`; a cursor the store can't read answers 400). Not a Go-ported route —
    * added alongside `DebateStore.listDebates` so a host can offer a debate
    * history view over rounds that were already being persisted in full.
    * Returns an empty list rather than an error when the store doesn't
    * implement `listDebates`, the same "optional hook, harmless absence"
    * treatment `recordCompletedRound` gives the gamification hooks.
    */
-  async function listDebates(actor: DebateActor): Promise<HandlerResult<{ debates: DebateVsBotRecord[] }>> {
+  async function listDebates(
+    actor: DebateActor,
+    options: { cursor?: unknown } = {},
+  ): Promise<HandlerResult<DebateHistoryPage>> {
+    const cursor = typeof options.cursor === "string" && options.cursor.trim() ? options.cursor.trim() : undefined
+    // Paged when the store can page (debate-ai.com's D1 store); otherwise
+    // the store's whole list is one page, and there is nothing older.
+    if (store.listDebatePage) {
+      try {
+        const page = await store.listDebatePage(actor.email, { cursor, limit: DEBATE_HISTORY_PAGE_SIZE })
+        return { status: 200, body: page.nextCursor ? page : { debates: page.debates } }
+      } catch (error) {
+        // Matched by name too, in case the host's store was bundled with
+        // its own copy of this package.
+        if (error instanceof InvalidDebateCursorError || (error instanceof Error && error.name === "InvalidDebateCursorError")) {
+          return { status: 400, body: { error: error.message } }
+        }
+        throw error
+      }
+    }
+    if (cursor) return { status: 200, body: { debates: [] } }
     const debates = (await store.listDebates?.(actor.email)) ?? []
     return { status: 200, body: { debates } }
   }
