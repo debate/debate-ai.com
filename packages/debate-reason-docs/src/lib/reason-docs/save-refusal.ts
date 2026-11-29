@@ -63,6 +63,23 @@ export function saveRefusalMessage(rejection: SaveRejection, title?: string): st
   return reason ? `A change wasn't saved: ${withStop(reason)}` : "A change wasn't saved because the server refused it."
 }
 
+/** The line for a file that answered 404 when this tab went to read it (it
+ *  was only in the My Files index): deleted elsewhere, so it left the tree.
+ *  Nothing was edited, so unlike {@link saveRefusalMessage} no change is lost. */
+export function goneOnOpenMessage(title?: string): string {
+  return `${quoted(title, "That file")} was deleted elsewhere, so it was removed from your files.`
+}
+
+/** The line for a file whose content couldn't be had at all (offline and
+ *  never copied to this device, or the server failed) — it stays in the tree. */
+export function openFailedMessage(title?: string): string {
+  return `${quoted(title, "That file")} couldn't be opened. Check your connection and try again.`
+}
+
+function quoted(title: string | undefined, fallback: string): string {
+  return title?.trim() ? `\u201c${title.trim()}\u201d` : fallback
+}
+
 function withStop(text: string): string {
   return /[.!?]$/.test(text) ? text : `${text}.`
 }
