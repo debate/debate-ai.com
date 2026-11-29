@@ -208,7 +208,13 @@ export {
 } from "./state/coachMaterialVersions";
 export type { CoachMaterialVersion } from "./state/coachMaterialVersions";
 
-export { isValidCoachMaterialRecord, MAX_SAVED_COACH_MATERIAL_BYTES } from "./state/savedCoachMaterials";
+export {
+  isValidCoachMaterialRecord,
+  MAX_SAVED_COACH_MATERIAL_BYTES,
+  COACH_MATERIALS_PAGE_HREF,
+  COACH_MATERIAL_LINK_PARAM,
+  buildCoachMaterialOpenHref,
+} from "./state/savedCoachMaterials";
 export {
   isValidCoachMaterialVersionRecord,
   MAX_SAVED_COACH_MATERIAL_VERSION_BYTES,
@@ -234,7 +240,7 @@ export {
   listCoachConversationTurns,
 } from "./state/coachConversation";
 
-export { CoachMaterialsPanel } from "./panels/CoachMaterialsPanel";
+export { CoachMaterialsPanel, type CoachMaterialsPanelProps } from "./panels/CoachMaterialsPanel";
 
 export { findFlawsPrompt } from "./prompts/quote-to-find-flaws";
 export { judgeDecisionPrompt } from "./prompts/judge-decision-options";

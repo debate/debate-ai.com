@@ -25,6 +25,26 @@ outline entries.
 Also exports `JudgeProfilesPanel`, `JudgeParadigmPickerPanel`, `OpponentPersonaPickerPanel`,
 and `CoachMaterialsPanel`.
 
+## Coach material deep links
+
+`CoachMaterialsPanel` takes a `linkedMaterialId` prop. The Coaching page
+(`CoachingWorkspace` in `@debate-ai/webview`) reads `?material=<id>`
+(`COACH_MATERIAL_LINK_PARAM`) and passes it, so this package never imports
+`next/navigation`. `buildCoachMaterialOpenHref` in
+`state/savedCoachMaterials.ts` builds
+`/coaching?section=materials&material=<id>`; the account stores the material's
+`id` as `client_id` in `saved_coach_materials`, so Settings → More saved work →
+Coach materials → **Manage** links each row there. The linked material is
+outlined (`aria-current`, `data-linked`) and scrolled into view once, also
+when it only arrives with the account merge. An id with no material shows a
+`role="status"` note, and so does a material the search or tag filter hides.
+Tests: `test/CoachMaterialsPanel.deep-link.test.tsx`.
+
+Known gaps: the "not on this device" note shows before the account merge
+settles. The Coach Workspace hub (`CoachHub`, `/coaching`) mounts the same
+panel without the prop, so a link only works on the Materials tab. A material
+waiting for review is outlined in the main list, not in **Pending review**.
+
 ## Package layout
 
 Logic lives under `src/`, grouped by role; tests live under `test/`.
