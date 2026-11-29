@@ -9,10 +9,11 @@
  * under a nav tree. It is not the right shape for the bottom of a full-width
  * page: on the homepage there is no sidebar to hang it from, and the page ends
  * at the catalog with nothing after it. This is that footer: a brand block
- * (wordmark, slogan and call to action) beside the sidebar's apps and tool
+ * (wordmark and slogan) beside the sidebar's apps and tool
  * sections, each a column holding every item the sidebar lists under it, plus
- * a Legal column. Below a divider, the copyright sits beside one row of icon
- * buttons for the site and community links.
+ * a Help and Support column (docs and email). Below a divider, the copyright
+ * and the Terms and Privacy links sit beside one row of icon buttons for the
+ * site and community links.
  *
  * Its colors are theme tokens (`background`, `foreground`, `muted-foreground`,
  * `border`, `primary`, `accent`), the same ones the page and sidebar use, so it
@@ -36,7 +37,7 @@
  */
 
 import Link from "next/link";
-import { ArrowRight, BookOpen, FileText } from "lucide-react";
+import { BookOpen, FileText, Mail } from "lucide-react";
 import { SiYoutube } from "@icons-pack/react-simple-icons";
 
 import {
@@ -48,7 +49,7 @@ import {
 } from "@debate-ai/videos";
 
 import { DebateAiLogo } from "@debate-ai/icons/brand";
-import { APP_LOGO_HEIGHT, APP_LOGO_WIDTH, APP_NAME } from "../../../lib/config/site";
+import { APP_EMAIL, APP_LOGO_HEIGHT, APP_LOGO_WIDTH, APP_NAME } from "../../../lib/config/site";
 
 interface FooterSectionLink {
   /** In-app path, or an absolute URL for an outside site. */
@@ -84,15 +85,18 @@ const toLinks = (links: FooterLink[]): FooterSectionLink[] =>
 /** Debate AI's YouTube channel, shown beside the site links as an icon. */
 const YOUTUBE_URL = "https://www.youtube.com/@debate-ai";
 
+/** Terms and Privacy print as text beside the copyright, not as icons. */
+const LEGAL_HREFS = new Set(["/legal/terms", "/legal/privacy"]);
+
 /**
- * The Site column's icon row: `FOOTER_LINKS` in their own order, Docs drawn as
- * a document, then YouTube. YouTube is footer-only, so it is added here rather
+ * The bottom bar's icon row: `FOOTER_LINKS` in their own order (minus the two
+ * legal pages, which have their own text links), Docs drawn as a document, then YouTube. YouTube is footer-only, so it is added here rather
  * than to `FOOTER_LINKS`, which the sidebar footer and the dock menu share.
  */
 const SITE_ICON_LINKS: FooterSectionLink[] = [
-  ...toLinks(FOOTER_LINKS).map((link) =>
-    link.label === "Docs" ? { ...link, icon: FileText } : link,
-  ),
+  ...toLinks(FOOTER_LINKS)
+    .filter((link) => !LEGAL_HREFS.has(link.href))
+    .map((link) => (link.label === "Docs" ? { ...link, icon: FileText } : link)),
   { href: YOUTUBE_URL, label: "YouTube", icon: SiYoutube },
 ];
 
@@ -111,19 +115,22 @@ const FOOTER_LEARNING_LINKS: FooterSectionLink[] = LEARNING_LINKS.filter(
   icon: link.icon,
 }));
 
-/** Terms of Service and Privacy Policy are separate pages. */
+/** Terms of Service and Privacy Policy are separate pages, printed after the copyright. */
 const LEGAL_LINKS: FooterSectionLink[] = [
   { href: "/legal/terms", label: "Terms" },
   { href: "/legal/privacy", label: "Privacy" },
 ];
 
-/** The call to action under the slogan: a full round against an AI opponent. */
-const CTA = { href: "/practice/versus-ai", label: "Start a debate vs AI" };
+/** The docs site and the support inbox. `/docs` needs a real page load (no app shell). */
+const HELP_LINKS: FooterSectionLink[] = [
+  { href: "/docs", label: "Docs", icon: FileText, hardNavigate: true },
+  { href: `mailto:${APP_EMAIL}`, label: "Email", icon: Mail },
+];
 
 /**
  * The footer's link columns, laid out the way the sidebar is: the apps, then
  * each of the nav tree's sections with every tool it holds (same titles and
- * order as `NavMain`), then Legal. Learning is included only when it still has
+ * order as `NavMain`), then Help and Support. Learning is included only when it still has
  * a row after the two exclusions above, so an empty column is not printed.
  */
 const SECTIONS: { title: string; links: FooterSectionLink[] }[] = [
@@ -138,7 +145,7 @@ const SECTIONS: { title: string; links: FooterSectionLink[] }[] = [
   ...(FOOTER_LEARNING_LINKS.length > 0
     ? [{ title: "Learning", links: FOOTER_LEARNING_LINKS }]
     : []),
-  { title: "Legal", links: LEGAL_LINKS },
+  { title: "Help and Support", links: HELP_LINKS },
 ];
 
 /**
@@ -165,7 +172,7 @@ function FooterRow({
     label
   );
 
-  if (isExternal || hardNavigate) {
+  if (isExternal || hardNavigate || href.startsWith("mailto:")) {
     return (
       <a
         href={href}
@@ -194,8 +201,8 @@ function FooterRow({
 export function SiteFooter() {
   return (
     <footer className="border-t border-border bg-background text-muted-foreground">
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <div className="flex flex-col gap-12 lg:flex-row lg:justify-between lg:gap-16">
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+        <div className="flex flex-col gap-8 lg:flex-row lg:justify-between lg:gap-12">
           <div className="max-w-sm shrink-0">
             <a href="/" aria-label={`${APP_NAME} home`} className="inline-block">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -207,21 +214,13 @@ export function SiteFooter() {
                 className="h-auto w-full max-w-[220px]"
               />
             </a>
-            <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
               If AI is humanity&apos;s last invention, then the debate on collective
               consciousness is the final frontier.
             </p>
-            <Link
-              href={CTA.href}
-              prefetch={false}
-              className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
-            >
-              {CTA.label}
-              <ArrowRight aria-hidden="true" className="size-4" />
-            </Link>
           </div>
 
-          <div className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-3 lg:grid-cols-none lg:grid-flow-col lg:gap-x-12">
+          <div className="grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-3 lg:grid-cols-none lg:grid-flow-col lg:gap-x-12">
             {SECTIONS.map((section) => (
               <nav key={section.title} aria-label={section.title}>
                 <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-foreground">
@@ -239,10 +238,21 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-center gap-4 border-t border-border pt-6 sm:flex-row sm:justify-between">
-          <p className="text-center text-xs text-muted-foreground sm:text-left">
-            © 2026 Debate AI Institute. All rights reserved.
-          </p>
+        <div className="mt-6 flex flex-col items-center gap-4 border-t border-border pt-4 sm:flex-row sm:justify-between">
+          <div className="flex flex-col items-center gap-x-4 gap-y-1 sm:flex-row">
+            <p className="text-center text-xs text-muted-foreground sm:text-left">
+              © 2026 Debate AI Institute. All rights reserved.
+            </p>
+            <nav aria-label="Legal">
+              <ul className="flex gap-4">
+                {LEGAL_LINKS.map((link) => (
+                  <li key={link.href}>
+                    <FooterRow {...link} />
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </div>
           <nav aria-label="Site">
             <ul className="flex flex-wrap justify-center gap-2">
               {SITE_ICON_LINKS.map((link) => (
