@@ -40,7 +40,7 @@ const plain = (value: unknown): string => text(text(value).replace(/<[^>]*>/g, "
 const joined = (...parts: string[]): string => parts.filter(Boolean).join(" · ");
 
 /** Extra columns some tables keep beside `data`, which a title may use. */
-interface SqlToolRowMeta {
+export interface SqlToolRowMeta {
   clientId: string;
   topic?: string | null;
   roundId?: string | null;
@@ -118,15 +118,31 @@ export function sqlToolItemTitle(key: string, rawData: string, meta: SqlToolRowM
  * (`coachMaterials`, whose `client_id` is the material's `id`) links to
  * `/coaching?section=materials&material=<id>`, mirroring
  * `buildCoachMaterialOpenHref` in `@debate-ai/speech-writer`
- * (`state/savedCoachMaterials.ts`). Every other table, and a blank id, opens
- * the tool's page (`toolHref`).
+ * (`state/savedCoachMaterials.ts`). An outcome chart
+ * (`counselPanelAssessments`) links by the row's `round_id` column — pass it
+ * as the id, see {@link sqlToolItemLinkId} — to
+ * `/coaching/outcomes?outcomeRound=<roundId>`, mirroring
+ * `buildOutcomeChartOpenHref` in `@debate-ai/practice-rounds`
+ * (`state/savedCounselPanelAssessments.ts`). Every other table, and a blank
+ * id, opens the tool's page (`toolHref`).
  */
 export function sqlToolItemHref(key: string, toolHref: string, clientId: string | null | undefined): string {
   if (!clientId) return toolHref;
   if (key === "roundPairings") return `/practice/prep?section=briefings&pairing=${encodeURIComponent(clientId)}`;
   if (key === "strategyRecommendations") return `/practice/prep?section=strategy&strategy=${encodeURIComponent(clientId)}`;
   if (key === "coachMaterials") return `/coaching?section=materials&material=${encodeURIComponent(clientId)}`;
+  if (key === "counselPanelAssessments") return `/coaching/outcomes?outcomeRound=${encodeURIComponent(clientId)}`;
   return toolHref;
+}
+
+/**
+ * The id {@link sqlToolItemHref} links a row by: its `round_id` for an outcome
+ * chart (`counselPanelAssessments`, whose `client_id` is the assessment's own
+ * id while the page is organised by round), its `client_id` otherwise.
+ */
+export function sqlToolItemLinkId(key: string, meta: SqlToolRowMeta): string | null {
+  if (key === "counselPanelAssessments") return meta.roundId?.trim() || null;
+  return meta.clientId;
 }
 
 type SelectedRow = SqlToolRowMeta & { id: number; data: string; updatedAt: Date | null };
@@ -144,7 +160,8 @@ function listColumns(tool: SqlTool) {
  * table `key` (titles only, never content), in the same shape as the work
  * kinds' Manage list: `{ items, hasMore, deletable: false }`. Each item opens
  * where {@link sqlToolItemHref} says: a briefing opens its own pairing, a
- * strategy its own recommendation and a coach material its own material; the other tables open the tool's page (they have no per-row deep link yet). A
+ * strategy its own recommendation, a coach material its own material and an
+ * outcome chart its own round; the other tables open the tool's page (they have no per-row deep link yet). A
  * non-blank `query` keeps only rows whose title contains it; titles are read
  * from JSON, so a search scans the newest {@link SQL_TOOL_SEARCH_SCAN_MAX}
  * rows. Returns `null` for a key that isn't in `SAVED_SQL_TOOLS`. Another
@@ -166,7 +183,7 @@ export async function listOwnSqlToolItemsPage(db: AccountDB, userId: string, key
       id: Number(row.id),
       title: sqlToolItemTitle(key, String(row.data ?? ""), row),
       updatedAt: (row.updatedAt instanceof Date ? row.updatedAt : new Date(0)).toISOString(),
-      href: sqlToolItemHref(key, tool.href, row.clientId),
+      href: sqlToolItemHref(key, tool.href, sqlToolItemLinkId(key, row)),
     }))
     .filter((item) => !q || item.title.toLowerCase().includes(q));
   const window = q ? items.slice(offset, offset + limit + 1) : items;
