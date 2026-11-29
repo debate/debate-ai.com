@@ -70,6 +70,33 @@ Known gaps:
 - The video watch page's own playback speed (`debate-videos`) is separate and
   doesn't use this key.
 
+## Recorder captions toggle
+
+Whether the recorded speech's captions ticker is on lives in
+`src/recorder/captions-preference.ts`: `localStorage` key
+`debate-recording-captions`, `"1"` for on and `"0"` for off. Anything else —
+nothing stored, garbage, blocked storage, or the `null` an empty account
+merge writes — reads as off. `SpeechRecordingPlayer` uses the
+`useCaptionsOn()` hook, which listens for `storage` events on the key, so a
+choice made in another tab, or adopted from the account by a merge, applies
+to an open player without a reload.
+
+The key is the `recorderCaptions` collection in `debate-search-evidence`'s
+`TOOL_RECORD_COLLECTIONS` (section Practice), so a signed-in user's choice
+syncs to their `saved_tool_records` rows. `account-sync/recorder-captions-codec.ts`
+wraps the value as one `{ id: "captions", on }` record and writes it back as
+`1` / `0`; a stored value that is neither is never pushed. It was listed as
+device-local in `storage-key-coverage.test.ts` before; recording webcam or
+screen (`debate-recording-video`, `debate-recording-screen`) still is, since
+those depend on the device's hardware.
+
+Known gaps:
+
+- The merge has no "chosen at" time, so on a conflict the account's choice
+  wins over this device's even if this device toggled more recently (the
+  playback speed carries `chosenAt` for this; the toggle is pushed as soon as
+  it changes, so the window is a device that toggled while signed out).
+
 ## Tests
 
 ```bash

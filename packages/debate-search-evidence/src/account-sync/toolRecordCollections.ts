@@ -57,6 +57,7 @@ import { decodeFlowKeymap, encodeFlowKeymap } from "./flow-keymap-codec";
 import { decodeDebaterLevel, encodeDebaterLevel, mergeDebaterLevel } from "./debater-level-codec";
 import { decodeSoundEffectLevel, encodeSoundEffectLevel } from "./sound-effect-level-codec";
 import { decodePlaybackSpeed, encodePlaybackSpeed, preferPlaybackSpeed } from "./playback-speed-codec";
+import { decodeRecorderCaptions, encodeRecorderCaptions } from "./recorder-captions-codec";
 import { decodeWatchPreferences, encodeWatchPreferences, mergeWatchPreferences } from "./watch-preferences-codec";
 
 /**
@@ -254,6 +255,19 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     section: "Practice",
     codec: { decode: decodePlaybackSpeed, encode: encodePlaybackSpeed },
     prefer: preferPlaybackSpeed,
+  },
+  {
+    key: "recorderCaptions",
+    storageKey: "debate-recording-captions",
+    idField: "id",
+    // Whether the speech recorder shows its captions ticker (`@debate-ai/timer`'s
+    // `recorder/captions-preference.ts`): `"1"` or `"0"`, synced as a single
+    // `captions` record, so captions stay on (or off) on every device. An open
+    // player follows the merge's synthetic `storage` event without a reload.
+    label: "Speech Recorder Captions",
+    href: "/debate",
+    section: "Practice",
+    codec: { decode: decodeRecorderCaptions, encode: encodeRecorderCaptions },
   },
   {
     key: "debaterLevel",

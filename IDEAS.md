@@ -1,5 +1,7 @@
 # Ideas for New Contributors
 
+> **Scheduled run 2026-11-29, third run** (branch `claude/gifted-babbage-igl1dv`): open PRs #2096, #2102, #2108, #2109, #2112, #2113, #2115 and #2116 from this routine cover word-count deletes, Settings' More saved work, Debate History export, saved-round deletes, REASON docs saves, the sidebar, video flow charts and judge-decision trims, so this run stayed out of their files. For "create user settings and link user db SQL" and "add tools into where needed in the ui", the speech recorder's **Show captions** toggle now syncs to the account as the `recorderCaptions` tool-record collection and follows another tab or device live (see "Keep the recorder's captions toggle with the account" under Account sync of tools below).
+
 > **Scheduled run 2026-11-29** (branch `claude/gifted-babbage-wpyo6m`, PR #2107): open PRs #2096, #2102, #2103 and #2106 from this routine cover word-count deletes, Settings' More saved work (Manage, Restore) and the sidebar, so this run stayed out of their files. For "save flows … and debates in SQL and link to users" and "better tool UI", removing a single saved flow in Flow History → **Saved to account** now names the saved rounds that use it, closing a Known gap of PR #2099 (see "Say which saved rounds use a flow before removing it" under Account sync of tools below).
 
 > **Scheduled run 2026-11-28, fifth run** (branch `claude/gifted-babbage-bq06ep`, PR #2099): open PRs #2095–#2098 from this routine cover REASON docs saves, word-count deletes, judge-decision caps and Export all, so this run stayed out of their files. For "save flows … and debates in SQL and link to users" and "better tool UI", removing a saved round in Flow History → **Saved to account** can now remove its saved flows too, keeping any flow another saved round uses (see "Remove a saved round with its saved flows" under Account sync of tools below).
@@ -345,6 +347,16 @@
   - [x] Verified 2026-11-29 (after `git submodule update --init`, `bun install`, each package's `scripts/sync-upstream.mjs`; no lint script is configured): `bun run typecheck` 32/32; `bun run build:web` passes; `bun run test` 21299 pass / 19 skipped, **3 fail in files this change doesn't touch**: the 2 `tool-nav-tree-sections.test.tsx` failures already on `master` (fixed by open PR #2106) and `docs-voice-reader.test.tsx` (1), which passes 17/17 when run alone (load-sensitive)
   - [x] PR #2107 opened — moves to Completed when it merges
   - Follow-ups: none new (the per-removal read of every saved round is recorded as a Known gap in the dev doc)
+
+- [ ] **Keep the recorder's captions toggle with the account** (In Progress 2026-11-29, branch `claude/gifted-babbage-igl1dv`). Problem: the speech recorder's **Show captions** toggle (`debate-recording-captions`) was declared device-local in `storage-key-coverage.test.ts` with no reason given, although it is a viewing preference like the recorder playback speed, which already syncs; a signed-in user turning captions on saw them off on every other device, and an open player in another tab never followed the change. Goal: the choice follows a signed-in user to every device and applies to an open player live. Non-goals: a new table or migration (it rides `saved_tool_records`); syncing the webcam / screen recording toggles (hardware-dependent, still device-local); a "chosen at" time on the record (Known gap)
+  - [x] `account-sync/recorder-captions-codec.ts` (`debate-search-evidence`): `"1"` / `"0"` ⇄ one `{ id: "captions", on }` record; anything else is no records; an empty merge writes `null` (read as off)
+  - [x] `recorderCaptions` in `TOOL_RECORD_COLLECTIONS` (section Practice, href `/debate`); removed from `DEVICE_LOCAL` in the storage-key guard
+  - [x] `recorder/captions-preference.ts` (`debate-timer`): `parseCaptionsOn` / `readCaptionsOn` / `writeCaptionsOn` and `useCaptionsOn()`, which follows `storage` events on the key; `SpeechRecordingPlayer` uses it instead of its private helpers
+  - [x] Vitest: new `recorder-captions-codec.test.ts` (catalog entry, decode/encode, merge, localStorage round trip), new `captions-preference.test.ts`, `SpeechRecordingPlayer.test.tsx` (1 new: follows another tab / the account merge), `tool-record-catalog.test.ts` id-field table
+  - [x] Docs: `features/rounds.mdx` (Round Sidebar Speeches & Captions), `dev-docs/packages/debate-timer.mdx` (new "Recorder captions toggle" section with Known gaps)
+  - [ ] Verified (see PR)
+  - [ ] PR opened — moves to Completed when it merges
+  - Follow-ups: none new (no "chosen at" time on a conflict is recorded as a Known gap in the dev doc)
 
 ---
 
