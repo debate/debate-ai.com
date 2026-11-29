@@ -36,7 +36,14 @@ Locally the same schema runs on SQLite through libSQL.
   tables past the per-kind ceiling named in `moreSavedWorkTruncated`). Each "More
   saved work" row's **Export** link downloads one table in the same shape
   (`GET /api/settings/saved-data?export=sql&key=<key>`, `exportOwnSqlTool`; 400 for
-  a key not in `SAVED_SQL_TOOLS`). They are not yet in **Manage**. **Restore from
+  a key not in `SAVED_SQL_TOOLS`). Each also has a read-only **Manage** list
+(`GET /api/settings/saved-data/more/[key]`, `lib/saved-data/saved-sql-tool-items.ts`:
+titles from each row's JSON, search, one-row export by `?id=`; no delete, since
+the tools push their local copies back). A row's link comes from
+`sqlToolItemHref`: a briefing (`roundPairings`) opens
+`/practice/prep?section=briefings&pairing=<client_id>` (mirrors
+`buildRoundPairingOpenHref` in `@debate-ai/round`); the other tables open the
+tool's page. Known gap: those nine tables have no per-row deep link yet. **Restore from
   export…** reads back the tables marked `restorable` (`RESTORABLE_SQL_TOOLS` in
   `lib/saved-data/saved-data-restore.ts`: briefings, quick cards, flashcard decks,
   flashcards), insert-only under each record's own id (a briefing's `roundId`) after
