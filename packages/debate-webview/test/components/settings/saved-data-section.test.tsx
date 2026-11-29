@@ -140,7 +140,7 @@ describe("SavedDataSection", () => {
           items: [{ key: "docs", label: "Documents", count: 0 }],
           sqlTools: [
             { key: "roundPairings", label: "Briefings", count: 2, href: "/practice/prep?section=briefings" },
-            { key: "learnDecks", label: "Flashcard decks", count: 1, href: "/reason-editor" },
+            { key: "learnDecks", label: "Flashcard decks", count: 1, href: "/reason-editor", restorable: true },
           ],
         }),
       }),
@@ -152,6 +152,8 @@ describe("SavedDataSection", () => {
       ["Export", "/api/settings/saved-data?export=sql&key=learnDecks", "Export Flashcard decks as JSON", true],
     ])
     expect(links[0].getAttribute("title")).toContain("doesn't read these back yet")
+    // A table Restore writes back says so instead.
+    expect(links[1].getAttribute("title")).toBe("Download your flashcard decks as JSON; Restore from export… reads it back")
   })
 
   it("omits More saved work when the server sends none or predates it", async () => {

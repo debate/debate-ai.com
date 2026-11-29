@@ -5,7 +5,10 @@
  * your account. Picks a JSON file made by **Export** or **Export all as
  * JSON**, posts it to `POST /api/settings/saved-data`, and reports what came
  * back (documents, flows, rounds, practice debates vs AI, word-count rounds,
- * drill sets, judge decisions, sent speeches) and what was skipped (items still in the account, invalid ones).
+ * drill sets, judge decisions, sent speeches, tool data, and the quick cards,
+ * flashcard decks and flashcards of "More saved work") and what was skipped
+ * (items still in the account, invalid ones, More saved work Restore can't
+ * bring back yet).
  * The server only ever adds rows.
  *
  * @module components/settings/sections/RestoreSavedData
@@ -20,7 +23,9 @@ interface RestoreReport {
   restored: Partial<Record<Kind, number>>
   /** Tool-data records written (opponent profiles, pinned debates, shortcuts…), across every tool. */
   restoredToolRecords?: number
-  skipped: Array<{ kind: Kind | "toolRecords"; title: string; reason: string }>
+  /** "More saved work" rows written, per table key (`quickCards`, `learnDecks`, `learnCards`). */
+  restoredMoreSavedWork?: Record<string, number>
+  skipped: Array<{ kind: Kind | "toolRecords" | "moreSavedWork"; title: string; reason: string }>
 }
 
 type RestoreState =
@@ -40,18 +45,42 @@ const NOUNS: Record<Kind, [string, string]> = {
   speeches: ["sent speech", "sent speeches"],
 }
 
-/** "Restored 2 flows, 1 document and 5 tool data records." — or the nothing-restored line. */
-export function describeRestored(restored: RestoreReport["restored"], restoredToolRecords = 0): string {
+/** Nouns for the "More saved work" tables Restore writes back; any other key reads as "saved work item". */
+const MORE_SAVED_WORK_NOUNS: Record<string, [string, string]> = {
+  quickCards: ["quick card", "quick cards"],
+  learnDecks: ["flashcard deck", "flashcard decks"],
+  learnCards: ["flashcard", "flashcards"],
+}
+
+/** "Restored 2 flows, 1 document, 3 quick cards and 5 tool data records." — or the nothing-restored line. */
+export function describeRestored(
+  restored: RestoreReport["restored"],
+  restoredToolRecords = 0,
+  restoredMoreSavedWork: Record<string, number> = {},
+): string {
   const parts = (Object.keys(NOUNS) as Kind[])
     .filter((kind) => (restored[kind] ?? 0) > 0)
     .map((kind) => {
       const n = restored[kind] ?? 0
       return `${n} ${NOUNS[kind][n === 1 ? 0 : 1]}`
     })
+  for (const [key, n] of Object.entries(restoredMoreSavedWork)) {
+    if (!(n > 0)) continue
+    const nouns = MORE_SAVED_WORK_NOUNS[key] ?? ["saved work item", "saved work items"]
+    parts.push(`${n} ${nouns[n === 1 ? 0 : 1]}`)
+  }
   if (restoredToolRecords > 0) parts.push(`${restoredToolRecords} tool data ${restoredToolRecords === 1 ? "record" : "records"}`)
   if (parts.length === 0) return "Nothing new to restore."
   const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`
   return `Restored ${list}.`
+}
+
+/** The route's per-table counts, keeping only whole positive numbers; anything else reads as nothing restored. */
+function countsOf(value: unknown): Record<string, number> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {}
+  const out: Record<string, number> = {}
+  for (const [key, n] of Object.entries(value)) if (typeof n === "number" && Number.isInteger(n) && n > 0) out[key] = n
+  return out
 }
 
 export function RestoreSavedData({ onRestored }: { onRestored: () => void }) {
@@ -72,8 +101,14 @@ export function RestoreSavedData({ onRestored }: { onRestored: () => void }) {
         return
       }
       const restoredToolRecords = typeof body.restoredToolRecords === "number" ? body.restoredToolRecords : 0
-      setState({ status: "done", report: { restored: body.restored, restoredToolRecords, skipped: body.skipped ?? [] } })
-      if (restoredToolRecords > 0 || Object.values(body.restored).some((n) => (n ?? 0) > 0)) onRestored()
+      const restoredMoreSavedWork = countsOf(body.restoredMoreSavedWork)
+      setState({ status: "done", report: { restored: body.restored, restoredToolRecords, restoredMoreSavedWork, skipped: body.skipped ?? [] } })
+      if (
+        restoredToolRecords > 0 ||
+        Object.values(restoredMoreSavedWork).some((n) => n > 0) ||
+        Object.values(body.restored).some((n) => (n ?? 0) > 0)
+      )
+        onRestored()
       // The tool-record merge adopts records only the account holds, so run
       // it now rather than waiting for the next page load or the 10-minute TTL.
       if (restoredToolRecords > 0) getToolSyncSnapshot().resync()
@@ -107,9 +142,12 @@ export function RestoreSavedData({ onRestored }: { onRestored: () => void }) {
       )}
       {state.status === "done" && (
         <div role="status" className="mt-1 text-muted-foreground">
-          <p>{describeRestored(state.report.restored, state.report.restoredToolRecords)}</p>
+          <p>{describeRestored(state.report.restored, state.report.restoredToolRecords, state.report.restoredMoreSavedWork)}</p>
           {(state.report.restoredToolRecords ?? 0) > 0 && (
             <p>Restored tool data is syncing to this device now. On your other devices it shows up the next time they sync.</p>
+          )}
+          {Object.values(state.report.restoredMoreSavedWork ?? {}).some((n) => n > 0) && (
+            <p>Restored quick cards and flashcards show up in the Reason Editor the next time it opens on each device.</p>
           )}
           {state.report.skipped.length > 0 && (
             <details className="mt-1">
