@@ -56,11 +56,11 @@ describe("LecturesSidebarShell", () => {
 
   it("renders the nav tree, so the next hop is one click away", () => {
     const html = render("rankings");
-    // A video destination, a tool destination, and the two reference rows
-    // themselves — i.e. the whole tree, not a stub.
+    // A video destination, a tool destination, a Learning row and the
+    // statistics row — i.e. the whole tree, not a stub.
     expect(html).toContain('href="/lectures"');
     expect(html).toContain('href="/coaching"');
-    expect(html).toContain('href="/practice/rules"');
+    expect(html).toContain('href="/practice/features"');
     expect(html).toContain('href="/practice/statistics"');
   });
 

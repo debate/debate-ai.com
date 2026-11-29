@@ -7,7 +7,7 @@
  * `sidebar-video-links` the tree's "Videos" node renders, every tool section
  * is {@link SIDEBAR_TOOL_SECTIONS} itself (so a section added, renamed or
  * reordered there shows up in the rail with no change here), and Learning is
- * {@link LEARNING_LINKS} plus the link to the docs home, whose page tree the
+ * {@link ALL_LEARNING_LINKS} plus the link to the docs home, whose page tree the
  * expanded sidebar fetches (`DocsNavTree`) and the flyout does not.
  *
  * @module components/sidebar-nav/sidebar-rail-sections
@@ -17,7 +17,7 @@ import { BookOpen, Clapperboard, type LucideIcon } from "lucide-react";
 import { isTopicStarterDocsPath } from "./sidebar-routes";
 import { VIDEOS_SECTION_ID, sidebarSectionForPath } from "./sidebar-active-section";
 import {
-  LEARNING_LINKS,
+  ALL_LEARNING_LINKS,
   SIDEBAR_TOOL_SECTIONS,
   matchesLearningLink,
   type SidebarToolLink,
@@ -84,7 +84,7 @@ export function getSidebarRailSections(): SidebarRailSection[] {
       title: "Learning",
       icon: BookOpen,
       links: [
-        ...LEARNING_LINKS,
+        ...ALL_LEARNING_LINKS,
         { href: RAIL_DOCS_HOME_HREF, title: "Documentation", icon: BookOpen, reloadDocument: true },
       ],
     },
@@ -103,7 +103,7 @@ export function railSectionForPath(pathname: string | null | undefined): string 
   const learning =
     pathname === RAIL_DOCS_HOME_HREF ||
     pathname.startsWith(`${RAIL_DOCS_HOME_HREF}/`) ||
-    LEARNING_LINKS.some((link) => matchesLearningLink(pathname, link));
+    ALL_LEARNING_LINKS.some((link) => matchesLearningLink(pathname, link));
   if (learning) return LEARNING_SECTION_ID;
   return sidebarSectionForPath(pathname);
 }

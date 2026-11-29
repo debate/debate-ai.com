@@ -188,7 +188,7 @@ export default async function Page(props: {
           </ToolbarItem>
         </HeaderToolbar>
 
-        {/* Debate Basics pages are long: list their sections up front, in the body. */}
+        {/* Argument Overviews pages are long: list their sections up front, in the body. */}
         {hasInlineToc(page.slugs) && <InlinePageToc toc={toc} />}
 
         {/* The Zoom level button scales just this, not the header or sidebar. */}
