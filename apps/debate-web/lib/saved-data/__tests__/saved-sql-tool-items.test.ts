@@ -4,10 +4,11 @@ import { drizzle } from "drizzle-orm/libsql";
 import { describe, expect, it } from "vitest";
 import * as schema from "../../database/schema";
 import { applySchema } from "../../database/__tests__/schema-sql";
-import { savedDailyBestCardComments, savedLearnCards, savedLearnDecks, savedQuickCards, savedRoundPairings, savedSprintSessions, user } from "../../database/schema";
+import { savedDailyBestCardComments, savedLearnCards, savedLearnDecks, savedQuickCards, savedRoundPairings, savedSprintSessions, savedStrategyRecommendations, user } from "../../database/schema";
 import { SAVED_SQL_TOOLS } from "../saved-data";
 import { SQL_TOOL_TITLE_MAX, exportOwnSqlToolItem, findSqlTool, listOwnSqlToolItemsPage, sqlToolItemHref, sqlToolItemTitle } from "../saved-sql-tool-items";
 import { buildRoundPairingOpenHref } from "@debate-ai/round/src/state/savedRoundPairings";
+import { buildStrategyRecommendationOpenHref } from "@debate-ai/round/src/state/savedStrategyRecommendations";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -63,10 +64,19 @@ describe("sqlToolItemHref", () => {
     expect(sqlToolItemHref("roundPairings", tool.href, "3")).toBe("/practice/prep?section=briefings&pairing=3");
   });
 
+  it("links a strategy to its own recommendation, like the strategy panel's buildStrategyRecommendationOpenHref", () => {
+    const tool = findSqlTool("strategyRecommendations")!;
+    for (const id of ["rec-1", "id with spaces & symbols", "r/1?x=#"]) expect(sqlToolItemHref("strategyRecommendations", tool.href, id)).toBe(buildStrategyRecommendationOpenHref(id));
+    expect(sqlToolItemHref("strategyRecommendations", tool.href, "rec-1")).toBe("/practice/prep?section=strategy&strategy=rec-1");
+  });
+
   it("opens the tool's page for a blank id and for tables with no per-row link", () => {
     expect(sqlToolItemHref("roundPairings", "/practice/prep?section=briefings", "")).toBe("/practice/prep?section=briefings");
     expect(sqlToolItemHref("roundPairings", "/practice/prep?section=briefings", null)).toBe("/practice/prep?section=briefings");
-    for (const tool of SAVED_SQL_TOOLS.filter((t) => t.key !== "roundPairings")) expect(sqlToolItemHref(tool.key, tool.href, "c1")).toBe(tool.href);
+    expect(sqlToolItemHref("strategyRecommendations", "/practice/prep?section=strategy", "")).toBe("/practice/prep?section=strategy");
+    expect(sqlToolItemHref("strategyRecommendations", "/practice/prep?section=strategy", undefined)).toBe("/practice/prep?section=strategy");
+    const linked = new Set(["roundPairings", "strategyRecommendations"]);
+    for (const tool of SAVED_SQL_TOOLS.filter((t) => !linked.has(t.key))) expect(sqlToolItemHref(tool.key, tool.href, "c1")).toBe(tool.href);
   });
 });
 
@@ -81,6 +91,19 @@ describe("listOwnSqlToolItemsPage", () => {
     expect(page!.items.map((i) => [i.title, i.href])).toEqual([
       ["TOC · Round 2", "/practice/prep?section=briefings&pairing=Round%202"],
       ["Blake · Round 1", "/practice/prep?section=briefings&pairing=1"],
+    ]);
+  });
+
+  it("links each strategy row to its recommendation", async () => {
+    const db = await freshDb();
+    await db.insert(savedStrategyRecommendations).values([
+      { userId: "a", clientId: "rec 2", matchupId: "round-4", data: JSON.stringify({ recommendation: { recommendedCase: { name: "Critique" } } }), updatedAt: new Date("2025-02-01") },
+      { userId: "a", clientId: "rec-1", matchupId: "round-3", data: JSON.stringify({ recommendation: { recommendedCase: null } }), updatedAt: new Date("2025-01-01") },
+    ]);
+    const page = await listOwnSqlToolItemsPage(db, "a", "strategyRecommendations");
+    expect(page!.items.map((i) => [i.title, i.href])).toEqual([
+      ["Run Critique · round-4", "/practice/prep?section=strategy&strategy=rec%202"],
+      ["Strategy rec-1", "/practice/prep?section=strategy&strategy=rec-1"],
     ]);
   });
 
