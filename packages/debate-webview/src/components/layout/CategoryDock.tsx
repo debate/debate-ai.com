@@ -12,7 +12,6 @@ import {
   sendYouTubeCommand,
   useCategoryDockState,
   useSidebarCollapsed,
-  useSidebarRailExpanded,
   type CategoryType,
 } from "@debate-ai/videos"
 import {
@@ -33,7 +32,7 @@ import { useSignOut } from "../../lib/auth/use-sign-out"
 import { useSession } from "../../lib/hooks/useSession"
 import { useAdminUserCount } from "../../lib/admin/use-admin-user-count"
 import { UserCountBadge } from "../admin/UserCountBadge"
-import { hasEmbeddedDock, hostsOwnSidebarDock } from "../../lib/sidebar-routes"
+import { suppressesFloatingDesktopDock } from "../../lib/nav/floating-dock"
 import { SIDEBAR_MENU_SECTIONS, SITE_LINKS } from "../../lib/nav/dock-menu-sections"
 import { NAV_ITEMS } from "../../lib/nav/dock-nav-items"
 import { dockIdlePrefetchTargets, scheduleDockIdlePrefetch } from "../../lib/nav/dock-idle-prefetch"
@@ -41,7 +40,6 @@ import { accountLabel } from "../../lib/nav/account-label"
 import { useIsFramedDocument } from "../../lib/layout/use-framed-document"
 import { MobileSidebarDrawer } from "./MobileSidebarDrawer"
 import { mobileSidebarKind, OPEN_OWN_SIDEBAR_EVENT } from "../../lib/mobile-sidebar"
-import { isEditorPathname } from "@debate-ai/reason-docs/lib/reason-docs/route-selection"
 import { settingsHrefForPath } from "@debate-ai/qwksearch/lib/settings-paths"
 import { openGlobalCommandPalette } from "./command-palette/GlobalCommandPalette"
 import { toggleDockHidden, useDockHidden } from "../../lib/nav/dock-hidden"
@@ -592,7 +590,6 @@ export function CategoryDock({ embedded = false }: { embedded?: boolean } = {}) 
   const [loginOpen, setLoginOpen] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const sidebarCollapsed = useSidebarCollapsed()
-  const railExpanded = useSidebarRailExpanded()
   const { isAuthenticated } = useSession()
   const dockHidden = useDockHidden()
   // Called for their app-wide side effects, not for anything this component
@@ -738,22 +735,15 @@ export function CategoryDock({ embedded = false }: { embedded?: boolean } = {}) 
   // /research/docs) render an embedded dock inside their sidebar (md+), so the
   // fixed top-left floating dock stays hidden rather than showing twice —
   // unless the reader hid the app sidebar, which takes its dock with it.
-  const suppressDesktopDock =
-    hostsOwnSidebarDock(activePath) || (!sidebarCollapsed && hasEmbeddedDock(activePath))
-
-  const showsIconRail = isEditorPathname(activePath) && !railExpanded
+  // Debate Editor never shows it: its sidebar column carries the embedded dock.
+  const suppressDesktopDock = suppressesFloatingDesktopDock(activePath, sidebarCollapsed)
 
   return (
     <>
       {/* Desktop: top-left corner */}
       <div
         data-app-chrome
-        className={cn(
-          "fixed top-0 z-50",
-          // Beside the icon rail, not over it, while the editor's sidebar is hidden.
-          showsIconRail ? "left-16" : "left-2",
-          suppressDesktopDock ? "hidden" : "hidden md:block",
-        )}
+        className={cn("fixed top-0 left-2 z-50", suppressDesktopDock ? "hidden" : "hidden md:block")}
       >
         <CollapsibleDock hidden={dockHidden} edge="top">
           <DockInstance
