@@ -1,5 +1,7 @@
 # Ideas for New Contributors
 
+> **Scheduled run 2026-11-29** (branch `claude/gifted-babbage-a9kbtc`, PR #2109): open PRs #2096, #2102, #2103, #2107 and #2108 from this routine cover word-count deletes, Manage, Restore, single-flow removal and Debate History downloads, so this run stayed out of their files. #2099 has merged (tracker corrected). For "save flows … and debates in SQL and link to users", removing a saved round with its flows is now one transaction that re-checks in SQL which flows other rounds use (see "Remove a saved round and its flows in one transaction" under Account sync of tools below).
+
 > **Scheduled run 2026-11-28, fifth run** (branch `claude/gifted-babbage-bq06ep`, PR #2099): open PRs #2095–#2098 from this routine cover REASON docs saves, word-count deletes, judge-decision caps and Export all, so this run stayed out of their files. For "save flows … and debates in SQL and link to users" and "better tool UI", removing a saved round in Flow History → **Saved to account** can now remove its saved flows too, keeping any flow another saved round uses (see "Remove a saved round with its saved flows" under Account sync of tools below).
 
 > **Scheduled run 2026-11-28** (branch `claude/gifted-babbage-7a4bev`, PR #2098): open PRs #2095–#2097 from this routine cover REASON docs saves, word-count deletes and judge-decision caps, and #2082 fixes the 16 failing tests on `master`, so this run stayed out of their files. For "save … in SQL and link to users", Settings' **Export all as JSON** now includes the "More saved work" tables (briefings, flashcards, opponent personas and 7 more) that it used to leave out (see "Put "More saved work" in Export all" under Account sync of tools below).
@@ -339,7 +341,7 @@
   - [x] Vitest: `rounds-delete-with-flows-route.test.ts` (3 new: a round saved after the read keeps its flow; the SQL check ignores unreadable rounds, non-integer / non-array ids and other users; a blocked round delete leaves every row — the first and third fail on the old route)
   - [x] Docs: `features/flow.mdx` (Flow Cloud Save), `dev-docs/packages/debate-round.mdx` (Removing a saved round with its flows; Known gap narrowed)
   - [x] Verified 2026-11-29 (after `git submodule update --init`, `bun install`, each package's `scripts/sync-upstream.mjs`; no lint script is configured): `bun run typecheck` 32/32; `bun run build:web` passes; `bunx vitest run` on the route test 13/13; `bun run test` 21291 pass / 19 skipped, **2 fail in `debate-videos/test/tool-nav-tree-sections.test.tsx`**, pre-existing on `master` and fixed by open PR #2106
-  - [ ] PR opened — moves to Completed when it merges
+  - [x] PR #2109 opened — moves to Completed when it merges
   - Follow-ups: none new (a flow removed by another tab mid-delete being reported as kept is recorded as a Known gap)
 
 ---
