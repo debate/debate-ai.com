@@ -46,9 +46,10 @@ import { isVideoRoundPath } from "../../../lib/video-topic-path";
  * live at `@<team>` handles (`/@harker-lin-lee`); both spellings are covered —
  * see {@link isTeamProfilePath}.
  *
- * `/legal` is the Terms of Service and Privacy Policy page (`/legal/privacy`
- * today), and `/about` the About page. Same reasoning: a page reachable from the footer on every other
- * route otherwise loses the nav the moment you open it.
+ * `/legal` covers the Terms of Service (`/legal/terms`) and Privacy Policy
+ * (`/legal/privacy`) pages, and `/about` the About page. Same reasoning: a
+ * page reachable from the footer on every other route otherwise loses the nav
+ * the moment you open it.
  *
  * `/reason-editor` is Debate Editor. It used to reach this set as a
  * Research row ("Reason Editor"), but the editor is a top-level workspace
