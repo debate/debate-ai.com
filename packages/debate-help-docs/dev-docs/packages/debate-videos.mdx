@@ -75,7 +75,7 @@ newest upload first: Detect speeches if the round is untimed, the last four team
 summaries, then the chart, with the site's shared key. Each attempt is recorded in
 `video_round_flow_runs` (one row per video, created on first use); a round that failed or had
 no captions is retried after 7 days, and `video_round_flow_state` holds the admin's pause switch.
-The `/admin#content/speech-ai` card (`RoundFlowPanel` in `debate-videos-admin`) shows progress, the next
+The `/admin#videos/speech-ai` card (`RoundFlowPanel` in `debate-videos-admin`) shows progress, the next
 round, recent runs, and runs the next round on demand.
 
 The modal's own last chart per video lives in `src/state/flowChartStore.ts`: one array under

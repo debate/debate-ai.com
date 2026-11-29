@@ -15,7 +15,9 @@ import {
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "../../ui/primitives/select";
@@ -78,43 +80,32 @@ interface AdminTab {
   moderatorDescription?: string;
 }
 
+type AdminGroupKey = "debate" | "site" | "video";
+
+const ADMIN_GROUPS: Array<{ key: AdminGroupKey; name: string }> = [
+  { key: "debate", name: "Debate specifics" },
+  { key: "site", name: "General site admin" },
+  { key: "video", name: "Video" },
+];
+
 interface AdminSection {
   key: AdminSectionKey;
   name: string;
+  group: AdminGroupKey;
   icon: ComponentType<{ size?: number }>;
   /** One tab renders the panel directly; two or more get an internal tab bar. */
   tabs: AdminTab[];
 }
 
-// Sidebar sections, in the order they appear — laid out like the settings
-// sidebar. Small, related panels share a section and switch with internal
+// Sidebar sections, in the order they appear under their group heading —
+// laid out like the settings sidebar. Small, related panels share a section and switch with internal
 // tabs. The active tab is mirrored into the URL hash (/admin#cards or
 // /admin#videos/incomplete) so it can be linked to and survives a reload.
 const ADMIN_SECTIONS: AdminSection[] = [
   {
-    key: "videos",
-    name: "Videos",
-    icon: Film,
-    tabs: [
-      { key: "queue", name: "Round queue", description: "Queued debate rounds waiting to be published", adminOnly: false },
-      { key: "library", name: "Video library", description: "Edit the published video library and review video reports", adminOnly: false },
-      { key: "incomplete", name: "Incomplete videos", description: "Videos missing details like the tournament, teams, winner or arguments, with auto-fill for one or all of them", adminOnly: false },
-      { key: "youtube", name: "YouTube sync", description: "Channel scans, view counts, video seeding and stacked playlists", adminOnly: false },
-    ],
-  },
-  {
-    key: "content",
-    name: "Content",
-    icon: FolderTree,
-    tabs: [
-      { key: "topic-starters", name: "Topic starters", description: "The public topic starter files, readers' edits and submissions waiting on approval, and the openCaselist sync", adminOnly: false },
-      { key: "speech-ai", name: "Speech AI", description: "Hourly round flows (the newest round's last four speech summaries and flow chart, one round an hour), detect speeches on every round (newest first), pre-generate every round's watch page summaries and alternatives for its last three speeches, and split transcripts into speeches with a summary and an alternative for each", adminOnly: true },
-      { key: "reference-text", name: "Reference text", description: "Card text readers suggested for journal References entries with a red X or an ellipsis, to approve, dismiss or delete", adminOnly: false },
-    ],
-  },
-  {
     key: "cards",
     name: "Debate cards",
+    group: "debate",
     icon: FileSearch,
     tabs: [
       { key: "sources", name: "Card sources", description: "Extract each card's original source text, extract source URLs from card citations, recheck them and the reuse-check log", adminOnly: true },
@@ -123,37 +114,28 @@ const ADMIN_SECTIONS: AdminSection[] = [
     ],
   },
   {
-    key: "customers",
-    name: "Customers",
-    icon: CreditCard,
+    key: "content",
+    name: "Content",
+    group: "debate",
+    icon: FolderTree,
     tabs: [
-      { key: "buyers", name: "Buyers", description: "Users who bought a plan, topped up their wallet or bought files, with subscription status and totals", adminOnly: true },
-      { key: "deletion-requests", name: "Deletion requests", description: "Data deletion requests filed from Settings → Privacy: work them, then mark each done or declined", adminOnly: true },
-      { key: "feedback", name: "Feedback", description: "Messages sent from the Feedback button in the Settings footer (one per sender an hour)", adminOnly: true },
+      { key: "topic-starters", name: "Topic starters", description: "The public topic starter files, readers' edits and submissions waiting on approval, and the openCaselist sync", adminOnly: false },
+      { key: "reference-text", name: "Reference text", description: "Card text readers suggested for journal References entries with a red X or an ellipsis, to approve, dismiss or delete", adminOnly: false },
     ],
   },
   {
     key: "school-directory",
     name: "Schools with missing info",
+    group: "debate",
     icon: School,
     tabs: [
       { key: "school-directory", name: "Schools with missing info", description: "Colleges and high schools of the last ten seasons whose pages are missing a name or logo, and names that look like one school on two pages", adminOnly: false },
     ],
   },
   {
-    key: "settings",
-    name: "Settings",
-    icon: SlidersHorizontal,
-    tabs: [
-      { key: "emails", name: "Emails", description: "Previews of the welcome, invite and coach emails, and sending the welcome email to a list", adminOnly: true },
-      { key: "service-logins", name: "Service logins", description: "The Tabroom and openCaselist accounts the site signs in as: saved encrypted, signed in again only when a session is rejected", adminOnly: true },
-      { key: "environment", name: "Environment", description: "The Cloudflare Worker's environment variables and secrets: connect API tokens, edit with a reviewed diff, then rebuild from GitHub", adminOnly: true },
-      { key: "backups", name: "Backups & exports", description: "Export tables like videos, teams and tournament records as CSV/JSON, and SQL dumps — download or store in R2", adminOnly: true },
-    ],
-  },
-  {
     key: "users",
     name: "Users",
+    group: "site",
     icon: Users,
     tabs: [
       {
@@ -165,7 +147,46 @@ const ADMIN_SECTIONS: AdminSection[] = [
       },
     ],
   },
+  {
+    key: "customers",
+    name: "Customers",
+    group: "site",
+    icon: CreditCard,
+    tabs: [
+      { key: "buyers", name: "Buyers", description: "Users who bought a plan, topped up their wallet or bought files, with subscription status and totals", adminOnly: true },
+      { key: "deletion-requests", name: "Deletion requests", description: "Data deletion requests filed from Settings → Privacy: work them, then mark each done or declined", adminOnly: true },
+      { key: "feedback", name: "Feedback", description: "Messages sent from the Feedback button in the Settings footer (one per sender an hour)", adminOnly: true },
+    ],
+  },
+  {
+    key: "settings",
+    name: "Settings",
+    group: "site",
+    icon: SlidersHorizontal,
+    tabs: [
+      { key: "emails", name: "Emails", description: "Previews of the welcome, invite and coach emails, and sending the welcome email to a list", adminOnly: true },
+      { key: "service-logins", name: "Service logins", description: "The Tabroom and openCaselist accounts the site signs in as: saved encrypted, signed in again only when a session is rejected", adminOnly: true },
+      { key: "environment", name: "Environment", description: "The Cloudflare Worker's environment variables and secrets: connect API tokens, edit with a reviewed diff, then rebuild from GitHub", adminOnly: true },
+      { key: "backups", name: "Backups & exports", description: "Export tables like videos, teams and tournament records as CSV/JSON, and SQL dumps — download or store in R2", adminOnly: true },
+    ],
+  },
+  {
+    key: "videos",
+    name: "Videos",
+    group: "video",
+    icon: Film,
+    tabs: [
+      { key: "queue", name: "Round queue", description: "Queued debate rounds waiting to be published", adminOnly: false },
+      { key: "library", name: "Video library", description: "Edit the published video library and review video reports", adminOnly: false },
+      { key: "incomplete", name: "Incomplete videos", description: "Videos missing details like the tournament, teams, winner or arguments, with auto-fill for one or all of them", adminOnly: false },
+      { key: "youtube", name: "YouTube sync", description: "Channel scans, view counts, video seeding and stacked playlists", adminOnly: false },
+      { key: "speech-ai", name: "Speech AI", description: "Hourly round flows (the newest round's last four speech summaries and flow chart, one round an hour), detect speeches on every round (newest first), pre-generate every round's watch page summaries and alternatives for its last three speeches, and split transcripts into speeches with a summary and an alternative for each", adminOnly: true },
+    ],
+  },
 ];
+
+/** What /admin opens on: the round-video queue, which every moderator can see. */
+const DEFAULT_TAB: AdminTabKey = "queue";
 
 const ALL_ADMIN_TABS = ADMIN_SECTIONS.flatMap((section) => section.tabs);
 
@@ -215,7 +236,7 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
   const [isExtractingUrls, setIsExtractingUrls] = useState(false);
   const [urlExtractionError, setUrlExtractionError] = useState<string | null>(null);
   const [urlExtractionProgress, setUrlExtractionProgress] = useState<{ processed: number; withUrl: number; updated: number; demoUrls: string[]; done: boolean } | null>(null);
-  const [activeTab, setActiveTab] = useState<AdminTabKey>("queue");
+  const [activeTab, setActiveTab] = useState<AdminTabKey>(DEFAULT_TAB);
   const [isLoadingUrlDetection, setIsLoadingUrlDetection] = useState(false);
   const [urlDetectionStats, setUrlDetectionStats] = useState<{
     totalUrls: number;
@@ -444,8 +465,14 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
     ...section,
     tabs: section.tabs.filter((tab) => isAdmin || !tab.adminOnly),
   })).filter((section) => section.tabs.length > 0);
+  const visibleGroups = ADMIN_GROUPS.map((group) => ({
+    ...group,
+    sections: visibleSections.filter((section) => section.group === group.key),
+  })).filter((group) => group.sections.length > 0);
   const currentSection =
-    visibleSections.find((section) => section.tabs.some((tab) => tab.key === activeTab)) ?? visibleSections[0];
+    visibleSections.find((section) => section.tabs.some((tab) => tab.key === activeTab)) ??
+    visibleSections.find((section) => section.tabs.some((tab) => tab.key === DEFAULT_TAB)) ??
+    visibleSections[0];
   const currentTab = currentSection.tabs.find((tab) => tab.key === activeTab) ?? currentSection.tabs[0];
 
   const renderTab = (key: AdminTabKey) => (
@@ -822,31 +849,43 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {visibleSections.map((section) => (
-                <SelectItem key={section.key} value={section.key}>
-                  {section.name}
-                  {section.key === "users" && userCount !== null ? ` (${userCount.toLocaleString()})` : ""}
-                </SelectItem>
+              {visibleGroups.map((group) => (
+                <SelectGroup key={group.key}>
+                  <SelectLabel>{group.name}</SelectLabel>
+                  {group.sections.map((section) => (
+                    <SelectItem key={section.key} value={section.key}>
+                      {section.name}
+                      {section.key === "users" && userCount !== null ? ` (${userCount.toLocaleString()})` : ""}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
               ))}
             </SelectContent>
           </Select>
         </div>
-        <nav className="hidden flex-col gap-1 lg:flex" aria-label="Admin sections">
-          {visibleSections.map((section) => (
-            <button
-              key={section.key}
-              type="button"
-              aria-current={section.key === currentSection.key ? "page" : undefined}
-              className={cn(
-                "flex w-full flex-row items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition duration-200 hover:bg-accent active:scale-95",
-                section.key === currentSection.key ? "bg-accent text-foreground" : "text-muted-foreground",
-              )}
-              onClick={() => setActiveTab(section.tabs[0].key)}
-            >
-              <section.icon size={17} />
-              <span>{section.name}</span>
-              {section.key === "users" && <UserCountBadge count={userCount} className="ml-auto" />}
-            </button>
+        <nav className="hidden flex-col gap-4 lg:flex" aria-label="Admin sections">
+          {visibleGroups.map((group) => (
+            <div key={group.key} role="group" aria-labelledby={`admin-group-${group.key}`} className="flex flex-col gap-1">
+              <div id={`admin-group-${group.key}`} className="text-muted-foreground px-2 text-xs font-medium uppercase tracking-wide">
+                {group.name}
+              </div>
+              {group.sections.map((section) => (
+                <button
+                  key={section.key}
+                  type="button"
+                  aria-current={section.key === currentSection.key ? "page" : undefined}
+                  className={cn(
+                    "flex w-full flex-row items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition duration-200 hover:bg-accent active:scale-95",
+                    section.key === currentSection.key ? "bg-accent text-foreground" : "text-muted-foreground",
+                  )}
+                  onClick={() => setActiveTab(section.tabs[0].key)}
+                >
+                  <section.icon size={17} />
+                  <span>{section.name}</span>
+                  {section.key === "users" && <UserCountBadge count={userCount} className="ml-auto" />}
+                </button>
+              ))}
+            </div>
           ))}
         </nav>
       </aside>

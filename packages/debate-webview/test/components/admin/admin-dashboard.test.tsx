@@ -68,7 +68,7 @@ const SECTION_OF_TAB: Record<string, string> = {
   "Incomplete videos": "Videos",
   "YouTube sync": "Videos",
   "Topic starters": "Content",
-  "Speech AI": "Content",
+  "Speech AI": "Videos",
   "Reference text": "Content",
   "Card sources": "Debate cards",
   "URL Detection": "Debate cards",
@@ -82,6 +82,11 @@ const SECTION_OF_TAB: Record<string, string> = {
   "Backups & exports": "Settings",
 };
 const sectionNames = () => [...nav().querySelectorAll("button")].map((b) => b.textContent);
+const groups = () =>
+  [...nav().querySelectorAll<HTMLElement>("[role='group']")].map((group) => ({
+    name: document.getElementById(group.getAttribute("aria-labelledby")!)!.textContent,
+    sections: [...group.querySelectorAll("button")].map((b) => b.textContent),
+  }));
 const tabList = () => document.querySelector<HTMLElement>("[role='tablist']");
 const tabNames = () => [...(tabList()?.querySelectorAll("[role='tab']") ?? [])].map((t) => t.textContent);
 const tab = (name: string) =>
@@ -130,7 +135,7 @@ function adminRoutes(extra: Route[] = []) {
 }
 
 describe("AdminDashboard", () => {
-  it("opens on the Round queue, lists Users last and mirrors the tab into the hash", async () => {
+  it("opens on the Round queue, groups the sections under three headings and mirrors the tab into the hash", async () => {
     adminRoutes();
     mount(<AdminDashboard />);
     await flush();
@@ -138,7 +143,12 @@ describe("AdminDashboard", () => {
     expect(window.location.hash).toBe("#videos/queue");
     expect(button("Videos", nav()).getAttribute("aria-current")).toBe("page");
     expect(tab("Round queue").getAttribute("aria-selected")).toBe("true");
-    expect(sectionNames()).toEqual(["Videos", "Content", "Debate cards", "Customers", "Schools with missing info", "Settings", "Users"]);
+    expect(sectionNames()).toEqual(["Debate cards", "Content", "Schools with missing info", "Users", "Customers", "Settings", "Videos"]);
+    expect(groups()).toEqual([
+      { name: "Debate specifics", sections: ["Debate cards", "Content", "Schools with missing info"] },
+      { name: "General site admin", sections: ["Users", "Customers", "Settings"] },
+      { name: "Video", sections: ["Videos"] },
+    ]);
 
     await openTab("Backups & exports");
     expect(button("Settings", nav()).getAttribute("aria-current")).toBe("page");
@@ -346,7 +356,9 @@ describe("AdminDashboard", () => {
     mount(<AdminDashboard isAdmin={false} />);
     await flush();
     expect(bodyText()).toContain("Moderation");
-    expect(sectionNames()).toEqual(["Videos", "Content", "Schools with missing info", "Users"]);
+    expect(sectionNames()).toEqual(["Content", "Schools with missing info", "Users", "Videos"]);
+    expect(groups().map((group) => group.name)).toEqual(["Debate specifics", "General site admin", "Video"]);
+    await clickAsync(button("Videos", nav()));
     expect(tabNames()).toEqual(["Round queue", "Video library", "Incomplete videos", "YouTube sync"]);
     await clickAsync(button("Content", nav()));
     expect(tabNames()).toEqual(["Topic starters", "Reference text"]);
@@ -734,7 +746,7 @@ describe("AdminDashboard merged sections", () => {
     ["incomplete", "#videos/incomplete", "Incomplete videos"],
     ["youtube", "#videos/youtube", "YouTube sync"],
     ["topic-starters", "#content/topic-starters", "Topic starters"],
-    ["speech-ai", "#content/speech-ai", "Speech AI"],
+    ["speech-ai", "#videos/speech-ai", "Speech AI"],
     ["reference-text", "#content/reference-text", "Reference text"],
     ["cards", "#cards/sources", "Card sources"],
     ["url-detection", "#cards/url-detection", "URL Detection"],
@@ -828,7 +840,7 @@ describe("AdminDashboard merged sections", () => {
       tab("Video library").dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true, cancelable: true }));
     });
     await flush();
-    expect(document.activeElement).toBe(tab("YouTube sync"));
+    expect(document.activeElement).toBe(tab("Speech AI"));
   });
 
   it("shows the Settings tabs and only the open tab's panel", async () => {
