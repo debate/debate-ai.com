@@ -14,6 +14,7 @@ import { buildOutcomeChartOpenHref } from "@debate-ai/practice-rounds/src/state/
 import { buildDailyBestCardCommentOpenHref } from "@debate-ai/community/src/state/dailyBestCardComments";
 import { buildOpponentPersonaOpenHref } from "@debate-ai/practice-rounds/src/state/customOpponentPersonaLibrary";
 import { buildSprintSessionOpenHref } from "@debate-ai/team-collaboration/src/state/sprintSessions";
+import { buildQuickCardOpenHref } from "@debate-ai/editor/quick-card-link";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -110,6 +111,14 @@ describe("sqlToolItemHref", () => {
     expect(sqlToolItemLinkId("sprintSessions", { clientId: "s-1", topic: "Tariffs" })).toBe("s-1");
   });
 
+  it("links a quick card to its own card, like the editor's buildQuickCardOpenHref", () => {
+    const tool = findSqlTool("quickCards")!;
+    for (const id of ["qc-1700000000000", "my card & co", "q/1?x=#"]) expect(sqlToolItemHref("quickCards", tool.href, id)).toBe(buildQuickCardOpenHref(id));
+    expect(sqlToolItemHref("quickCards", tool.href, "qc-1")).toBe("/reason-editor?quickCard=qc-1");
+    expect(sqlToolItemHref("quickCards", tool.href, "")).toBe(tool.href);
+    expect(sqlToolItemLinkId("quickCards", { clientId: "qc-1" })).toBe("qc-1");
+  });
+
   it("links an outcome chart by its round id and every other table by its client id", () => {
     expect(sqlToolItemLinkId("counselPanelAssessments", { clientId: "a-1", roundId: " 7 " })).toBe("7");
     expect(sqlToolItemLinkId("counselPanelAssessments", { clientId: "a-1", roundId: "  " })).toBeNull();
@@ -125,7 +134,7 @@ describe("sqlToolItemHref", () => {
     expect(sqlToolItemHref("coachMaterials", "/coaching?section=materials", null)).toBe("/coaching?section=materials");
     expect(sqlToolItemHref("counselPanelAssessments", "/coaching/outcomes", null)).toBe("/coaching/outcomes");
     expect(sqlToolItemHref("dailyBestCardComments", "/research/cards/best-card", "")).toBe("/research/cards/best-card");
-    const linked = new Set(["roundPairings", "strategyRecommendations", "coachMaterials", "counselPanelAssessments", "dailyBestCardComments", "customOpponentPersonas", "sprintSessions"]);
+    const linked = new Set(["roundPairings", "strategyRecommendations", "coachMaterials", "counselPanelAssessments", "dailyBestCardComments", "customOpponentPersonas", "sprintSessions", "quickCards"]);
     for (const tool of SAVED_SQL_TOOLS.filter((t) => !linked.has(t.key))) expect(sqlToolItemHref(tool.key, tool.href, "c1")).toBe(tool.href);
   });
 });
@@ -195,6 +204,20 @@ describe("listOwnSqlToolItemsPage", () => {
     expect(page!.items.map((i) => [i.title, i.href])).toEqual([
       ["Neg prep · Tariffs", "/research?section=sprint&sprintSession=session%202"],
       ["Aff blocks · AI", "/research?section=sprint&sprintSession=session-1"],
+    ]);
+  });
+
+  it("links each quick card row to its card and never lists another user's", async () => {
+    const db = await freshDb();
+    await db.insert(savedQuickCards).values([
+      { userId: "a", clientId: "qc 2", data: JSON.stringify({ name: "Econ impact" }), updatedAt: new Date("2025-02-01") },
+      { userId: "a", clientId: "qc-1", data: JSON.stringify({ name: "Heg good" }), updatedAt: new Date("2025-01-01") },
+      { userId: "b", clientId: "qc-9", data: JSON.stringify({ name: "Not mine" }), updatedAt: new Date("2025-03-01") },
+    ]);
+    const page = await listOwnSqlToolItemsPage(db, "a", "quickCards");
+    expect(page!.items.map((i) => [i.title, i.href])).toEqual([
+      ["Econ impact", "/reason-editor?quickCard=qc%202"],
+      ["Heg good", "/reason-editor?quickCard=qc-1"],
     ]);
   });
 

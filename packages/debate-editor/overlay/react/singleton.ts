@@ -173,6 +173,13 @@ async function boot(): Promise<void> {
   installAccountSyncCollab(settingsModule.settings);
   await waitForView(engineModule.getActiveView);
   installUnloadFlush();
+  // Settings → More saved work → Quick cards → Manage links a row to
+  // `?quickCard=<id>`: open that card in the Quick Cards overlay.
+  void import('../editor/quick-card-link-open.js')
+    .then(({ openQuickCardFromLocation }) => openQuickCardFromLocation())
+    .catch(() => {
+      // Best-effort — the editor itself is already up.
+    });
 }
 
 /** Ensure the singleton is created and booted; safe to call

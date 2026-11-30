@@ -275,6 +275,17 @@ const nextConfig = {
         destination: `/journal/synergy-slayer-critiques/${to}`,
         permanent: true,
       })),
+      // November 2026: the journal's Peer Review, Licensing, Fees and Editorial
+      // Board pages became sections of the one /journal page. Each old address
+      // (under /journal, the former /docs/journal, and the older /docs/papers
+      // and /docs/publications) lands on its section.
+      ...["peer-review", "licensing", "fees", "editorial-board"].flatMap((section) =>
+        ["/journal", "/docs/journal", "/docs/papers", "/docs/publications"].map((base) => ({
+          source: `${base}/${section}`,
+          destination: `/journal#${section}`,
+          permanent: true,
+        })),
+      ),
       // November 2026: the Research Journal moved from /docs/papers to /docs/journal,
       // and then out of /docs to /journal.
       { source: "/docs/papers", destination: "/journal", permanent: true },
