@@ -3,7 +3,7 @@ import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import type { getDBFromContext } from "@/lib/database/context";
 import { findToolRecordCollection } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import { SAVED_SQL_TOOLS } from "./saved-data";
-import { documents, practiceVsAiDebates, savedDrillSets, savedFlows, savedJudgeDecisions, savedRounds, savedSpeechSendLog, savedToolRecords, savedWordCountRounds } from "../database/schema";
+import { documents, practiceVsAiDebates, savedCoachMaterialVersions, savedDrillSets, savedFlows, savedJudgeDecisions, savedRounds, savedSpeechSendLog, savedToolRecords, savedWordCountRounds } from "../database/schema";
 
 type AccountDB = Awaited<ReturnType<typeof getDBFromContext>>;
 
@@ -491,8 +491,9 @@ export interface SavedDataArchive {
    * `toolRecords` holds each synced tool's records exactly as the tool stored them.
    * `moreSavedWork` holds the rows of each `SAVED_SQL_TOOLS` table (`{ roundPairings: [...], quickCards: [...], ... }`,
    * see {@link exportOwnSqlTools}), and `moreSavedWorkTruncated` names the tables that hit the per-kind ceiling.
+   * Each coach material row also carries its earlier versions (`versions`, see {@link attachCoachMaterialVersions}).
    * **Restore from export…** reads back the `moreSavedWork` tables in `RESTORABLE_SQL_TOOLS`
-   * (briefings, strategies, outcome charts, quick cards, flashcard decks, flashcards); for the rest it is a backup.
+   * (every table, coach materials with their versions); a key it doesn't know is reported as skipped.
    */
   body: string;
 }
@@ -587,6 +588,48 @@ export function sqlToolExportRow(row: Record<string, unknown>): SqlToolExportRow
 }
 
 /**
+ * Gives each exported coach material (a `coachMaterials` row of
+ * {@link exportOwnSqlTools}) its earlier versions: `versions` holds the
+ * records the Coaching page synced to `saved_coach_material_versions` for that
+ * material (`material_id` = the row's `clientId`), parsed, oldest first. A
+ * material with none gets an empty list. Versions are read by row id in
+ * pages, owner-scoped; another user's versions, and versions of a material
+ * that isn't in `rows`, are never exported. **Restore from export…** writes
+ * them back with their material.
+ */
+export async function attachCoachMaterialVersions(db: AccountDB, userId: string, rows: SqlToolExportRow[]): Promise<SqlToolExportRow[]> {
+  if (rows.length === 0) return rows;
+  const wanted = new Set(rows.map((row) => String(row.clientId)));
+  const only = wanted.size === 1 ? [...wanted][0] : undefined;
+  const byMaterial = new Map<string, unknown[]>();
+  let afterId = 0;
+  for (;;) {
+    const page: Array<{ id: number; materialId: string; data: string }> = await db
+      .select({ id: savedCoachMaterialVersions.id, materialId: savedCoachMaterialVersions.materialId, data: savedCoachMaterialVersions.data })
+      .from(savedCoachMaterialVersions)
+      .where(
+        and(
+          eq(savedCoachMaterialVersions.userId, userId),
+          gt(savedCoachMaterialVersions.id, afterId),
+          only === undefined ? undefined : eq(savedCoachMaterialVersions.materialId, only),
+        ),
+      )
+      .orderBy(asc(savedCoachMaterialVersions.id))
+      .limit(TOOL_RECORD_EXPORT_PAGE_SIZE);
+    for (const version of page) {
+      afterId = version.id;
+      if (wanted.has(version.materialId)) {
+        const list = byMaterial.get(version.materialId) ?? [];
+        list.push(parseData(version.data));
+        byMaterial.set(version.materialId, list);
+      }
+    }
+    if (page.length < TOOL_RECORD_EXPORT_PAGE_SIZE) break;
+  }
+  return rows.map((row) => ({ ...row, versions: byMaterial.get(String(row.clientId)) ?? [] }));
+}
+
+/**
  * The caller's rows from every {@link SAVED_SQL_TOOLS} table (the "More saved
  * work" counted in Settings: briefings, strategies, outcome charts, opponent
  * personas, coach materials, topic sprints, quick cards, flashcard decks,
@@ -629,7 +672,7 @@ export async function exportOwnSqlTools(
       }
       if (more || page.length < limit) break;
     }
-    moreSavedWork[tool.key] = rows;
+    moreSavedWork[tool.key] = tool.key === "coachMaterials" ? await attachCoachMaterialVersions(db, userId, rows) : rows;
     if (more) truncated.push(tool.key);
   }
   return { moreSavedWork, truncated };
@@ -642,9 +685,9 @@ export async function exportOwnSqlTools(
  * (`{ exportedAt, moreSavedWork: { <key>: [...] }, moreSavedWorkTruncated }`)
  * with only that table, owner-scoped and oldest first. Returns `null` for a
  * key that is not in `SAVED_SQL_TOOLS`. A table with no rows still gets a
- * file, with an empty list. **Restore from export…** reads it back for the
- * tables in `RESTORABLE_SQL_TOOLS` and reports the others as skipped (Known
- * gap in `dev-docs/database/app-schema.md`).
+ * file, with an empty list. Coach materials carry their earlier versions
+ * ({@link attachCoachMaterialVersions}). **Restore from export…** reads it
+ * back for the tables in `RESTORABLE_SQL_TOOLS` (all of them today).
  */
 export async function exportOwnSqlTool(
   db: AccountDB,
