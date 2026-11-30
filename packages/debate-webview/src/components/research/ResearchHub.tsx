@@ -9,9 +9,9 @@
  * - **Research** — working the evidence (`ResearchPanels.tsx`): coverage,
  *   library, evidence, review, scoring.
  * - **Round Prep** — getting ready for a round (`PrepPanels.tsx`): Pre-Round
- *   Briefings, Scout-to-Strategy, Opponent Team Profiles, Judge Profiles, Prep
- *   Notes and Debater Stats. These were the Prep Workspace (`/practice/prep`);
- *   it and its five old standalone routes redirect to the matching tab.
+ *   Briefings, Scout-to-Strategy, Opponent Team Profiles and Judge Profiles.
+ *   These were the Prep Workspace (`/practice/prep`); it and its old
+ *   standalone routes redirect to the matching tab.
  * - **Team Collaboration** and **Progress & Rewards** — working the evidence
  *   with the squad and tracking the squad's contributions.
  *
