@@ -1,6 +1,7 @@
 /**
  * @fileoverview The Research / Debates tool sections rendered
- * in the videos sidebar underneath the "Videos" node. The Prep Workspace, the
+ * in the videos sidebar underneath the "Videos" node. Research Agents, the
+ * Research Workspace (which also holds the former Prep Workspace's tabs), the
  * Coach Workspace and News & Forums sit under Research; Debates (formerly Coaching, and the former Inference
  * section's rankings, statistics and prediction markets) has one "Practice
  * versus AI" row for the Practice debates page, which merged Online Challenges,
@@ -19,8 +20,8 @@ import {
   Award,
   BarChart3,
   BookOpen,
+  Bot,
   Clapperboard,
-  ClipboardList,
   FileText,
   GraduationCap,
   Library,
@@ -131,14 +132,32 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
     href: "/research",
     icon: Library,
     tools: [
+      // The quick-search research agents (research chat and the document
+      // editor), opened inside this sidebar rather than taking over the
+      // screen like the `/research/docs` dock destination does.
+      { href: "/research/agents", title: "Research Agents", icon: Bot },
       // Team Research's tabs (Topic Coverage, Prep Room, Review Queue, Task
-      // Inbox, Contributions, Brainstorm, Debater Level) merged into this
-      // page; `/research/team` and `/practice/level` redirect to its tabs.
-      { href: "/research", title: "Research Workspace", icon: Search, aliases: ["/research/team", "/practice/level"] },
+      // Inbox, Contributions, Brainstorm, Debater Level) and the former Prep
+      // Workspace's (Pre-Round Briefings, Scout-to-Strategy, Opponent Team
+      // Profiles, Judge Profiles, Prep Notes, Debater Stats) are tabs of this
+      // page; `/research/team`, `/practice/level`, `/practice/prep` and the
+      // five old prep routes redirect to them.
+      {
+        href: "/research",
+        title: "Research Workspace",
+        icon: Search,
+        aliases: [
+          "/research/team",
+          "/practice/level",
+          "/practice/prep",
+          "/practice/briefings",
+          "/practice/strategy",
+          "/practice/opponents",
+          "/practice/judges",
+          "/practice/prep-notes",
+        ],
+      },
       { href: "/research/cards", title: "Card Search", icon: Search },
-      // Pre-Round Briefings, Scout-to-Strategy, Opponent Team Profiles, Judge
-      // Profiles, Prep Notes and Debater Stats, one tab each.
-      { href: "/practice/prep", title: "Prep Workspace", icon: ClipboardList },
       // Coach Workspace, AI Coach Mode, Coaching Programs, Team Calendar, Coach
       // Materials and the Laptop-less Debating guide, one tab each.
       { href: "/coaching", title: "Coach Workspace", icon: Presentation },

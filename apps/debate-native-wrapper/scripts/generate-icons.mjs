@@ -11,6 +11,7 @@
 // separate icon step.
 
 import { existsSync, readFileSync, statSync } from "node:fs";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -55,22 +56,54 @@ export function iconsUpToDate(rootDir, profile, profilePath) {
   return statSync(marker).mtimeMs >= statSync(iconSource).mtimeMs;
 }
 
-export function generateIcons(rootDir, profile, profilePath, { spawn = spawnSync } = {}) {
+// Resolves how to run the Tauri CLI. The locally installed @tauri-apps/cli is
+// run directly with this Node binary: spawning "npx" without a shell fails on
+// Windows (the executable is npx.cmd), which made `configure` exit 1 on the
+// windows-latest runners before the icon command ever started. When the CLI
+// is not installed, fall back to npx, through a shell on Windows.
+export function tauriCliCommand({ platform = process.platform, resolve } = {}) {
+  const require = createRequire(import.meta.url);
+  try {
+    const pkgPath = (resolve ?? require.resolve)("@tauri-apps/cli/package.json");
+    const bin = JSON.parse(readFileSync(pkgPath, "utf8")).bin;
+    const rel = typeof bin === "string" ? bin : bin?.tauri;
+    if (rel) {
+      return { command: process.execPath, args: [path.resolve(path.dirname(pkgPath), rel)], shell: false };
+    }
+  } catch {
+    // Not installed locally; use npx below.
+  }
+  if (platform === "win32") {
+    return { command: "npx.cmd", args: ["--yes", "@tauri-apps/cli@2"], shell: true };
+  }
+  return { command: "npx", args: ["--yes", "@tauri-apps/cli@2"], shell: false };
+}
+
+function quoteForShell(arg) {
+  return /[\s"&|<>^()]/.test(arg) ? `"${arg.replaceAll('"', '\\"')}"` : arg;
+}
+
+export function generateIcons(rootDir, profile, profilePath, { spawn = spawnSync, cli = tauriCliCommand() } = {}) {
   const iconSource = iconSourcePath(profile, profilePath);
   const outDir = iconsOutDir(rootDir);
 
   console.log(`[native-wrapper] generating icons from ${path.relative(rootDir, iconSource)} -> src-tauri/icons/`);
 
-  const result = spawn("npx", ["--yes", "@tauri-apps/cli@2", "icon", iconSource, "-o", outDir], {
+  const args = [...cli.args, "icon", iconSource, "-o", outDir];
+  const result = spawn(cli.command, cli.shell ? args.map(quoteForShell) : args, {
     cwd: rootDir,
     stdio: "inherit",
+    shell: cli.shell,
   });
 
-  if (result.status !== 0) {
+  if (result.error || result.status !== 0) {
+    if (result.error) {
+      console.error(`[native-wrapper] could not run the Tauri CLI (${cli.command}): ${result.error.message}`);
+    }
     console.error(
       "[native-wrapper] icon generation failed. Make sure iconSource points at a square PNG " +
-        "(1024x1024 recommended) and that the Rust toolchain is installed (the Tauri CLI's icon " +
-        "command shells out to it).",
+        "(1024x1024 recommended), that dependencies are installed (`bun install`), and that the " +
+        "Rust toolchain is installed (the Tauri CLI's icon command shells out to it).",
     );
     process.exit(result.status ?? 1);
   }

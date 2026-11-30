@@ -1,4 +1,4 @@
-# Contributing to Debate-AI
+1# Contributing to Debate-AI
 
 Thanks for your interest in contributing! We welcome bug reports, documentation improvements, feature ideas, and pull requests.
 

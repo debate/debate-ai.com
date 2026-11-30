@@ -157,16 +157,16 @@ const nextConfig = {
       // they stay live as 308s here instead of as empty routes.
       ...Object.entries({
         "/practice": "/practice/versus-ai",
-        "/practice/briefings": "/practice/prep?section=briefings",
+        "/practice/briefings": "/research?section=briefings",
         "/practice/challenges": "/practice/debates",
         "/practice/drills": "/practice/debates?section=drills",
         "/practice/forums": "/news?section=forums",
-        "/practice/judges": "/practice/prep?section=judges",
+        "/practice/judges": "/research?section=judges",
         "/practice/level": "/research?section=level",
-        "/practice/opponents": "/practice/prep?section=opponents",
+        "/practice/opponents": "/research?section=opponents",
         "/practice/partners": "/practice/debates?section=partners",
-        "/practice/prep-notes": "/practice/prep?section=notes",
-        "/practice/strategy": "/practice/prep?section=strategy",
+        "/practice/prep-notes": "/research?section=notes",
+        "/practice/strategy": "/research?section=strategy",
         "/coaching/ai-coach": "/coaching?section=ai-coach",
         "/coaching/calendar": "/coaching?section=calendar",
         "/coaching/laptopless": "/coaching?section=laptopless",
@@ -184,6 +184,19 @@ const nextConfig = {
         "/research/cards/prep-room": "/research?section=sprint",
         "/research/cards/reviews": "/research?section=review",
       }).map(([source, destination]) => ({ source, destination, permanent: true })),
+      // The Prep Workspace (`/practice/prep`) merged into the Research
+      // Workspace: its tabs are the "Round Prep" group at `/research`, under
+      // the same `?section=` ids, and the query string (e.g. a saved briefing's
+      // `&pairing=`) is carried over. Its Practice Drills and Practice
+      // Partners tabs were moved to Practice Debates before that, and those
+      // two links still go there.
+      ...["drills", "partners"].map((section) => ({
+        source: "/practice/prep",
+        has: [{ type: "query", key: "section", value: section }],
+        destination: `/practice/debates?section=${section}`,
+        permanent: true,
+      })),
+      { source: "/practice/prep", destination: "/research", permanent: true },
       // The Glossary was a tab of Formats & Rules (`?section=glossary`) before
       // it became its own page.
       {
@@ -473,7 +486,6 @@ const nextConfig = {
           "word-count-rounds",
           "round-recording",
           "online-challenges",
-          "prep-workspace",
           "rebuttal-playlists",
           "round-timer",
           "youtube-speech-start",
@@ -490,6 +502,7 @@ const nextConfig = {
           "coaching",
         ],
         "research-evidence": [
+          "prep-workspace",
           "argument-tree-outline",
           "card-library-import",
           "cardmirror-embed-persistence",
