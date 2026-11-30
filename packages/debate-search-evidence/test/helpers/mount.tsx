@@ -9,6 +9,8 @@
 import { act, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
 export interface Mounted {
   /** The container the component was rendered into. */
   container: HTMLElement;
@@ -73,5 +75,19 @@ export async function type(
   await flush(() => {
     setter?.call(input, value);
     input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+/** The first button whose trimmed text equals `text`, searched within `scope`. */
+export function buttonByText(text: string, scope: ParentNode = document): HTMLButtonElement | undefined {
+  return Array.from(scope.querySelectorAll("button")).find((b) => b.textContent?.trim() === text);
+}
+
+/** Picks `value` in a native `<select>` (see `select-mock.tsx`) and fires `change`. */
+export async function choose(select: HTMLSelectElement, value: string): Promise<void> {
+  const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set;
+  await flush(() => {
+    setter?.call(select, value);
+    select.dispatchEvent(new Event("change", { bubbles: true }));
   });
 }
