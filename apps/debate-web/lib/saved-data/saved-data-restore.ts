@@ -50,16 +50,17 @@
  * - "More saved work" (the `moreSavedWork` object of **Export all as JSON**
  *   or of one row's **Export**) comes back for the tables in
  *   {@link RESTORABLE_SQL_TOOLS} — briefings, quick cards, flashcard decks,
- *   flashcards, strategies, outcome charts, topic sprints and best-card
- *   comments — under each record's own id, through the same validators and
- *   size caps as their `PUT` routes (`/api/round-pairings`,
+ *   flashcards, strategies, outcome charts, topic sprints, best-card
+ *   comments and opponent personas — under each record's own id, through the
+ *   same validators and size caps as their `PUT` routes (`/api/round-pairings`,
  *   `/api/quick-cards`, `/api/learn-decks`, `/api/learn-cards`,
  *   `/api/strategy-recommendations`, `/api/counsel-panel-assessments`,
- *   `/api/sprint-sessions`, `/api/daily-best-card-comments`), in batches like
- *   tool data. Their stores adopt records only the account holds on their next
- *   load. The other `SAVED_SQL_TOOLS` tables (opponent personas, coach
- *   materials) each have their own conflict rules and are reported as one
- *   skipped line per table, left in the file.
+ *   `/api/sprint-sessions`, `/api/daily-best-card-comments`,
+ *   `/api/custom-opponent-personas`), in batches like tool data. Their stores
+ *   adopt records only the account holds on their next load. A persona always
+ *   comes back private (`shared: false`), so a restore never republishes one
+ *   to the team list. Coach materials keep versions and are reported as one
+ *   skipped line, left in the file.
  *
  * @module lib/saved-data/saved-data-restore
  */
@@ -102,12 +103,14 @@ import { isValidDailyBestCardComment, MAX_SAVED_DAILY_BEST_CARD_COMMENT_BYTES } 
 import { normalizeFormat } from "@debate-ai/reason-docs/lib/debate-editor/format";
 import { findToolRecordCollection, isSyncableToolRecord, MAX_TOOL_RECORD_BYTES, toolRecordId } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import { isValidSprintSession, MAX_SAVED_SPRINT_SESSION_BYTES } from "@debate-ai/team-collaboration";
+import { isValidSavedCustomOpponentPersona, MAX_SAVED_CUSTOM_OPPONENT_PERSONA_BYTES } from "@debate-ai/speech-writer";
 import type { getDBFromContext } from "@/lib/database/context";
 import { chunkStatements } from "@/lib/database/query-budget";
 import { ensureDocumentColumns, fileStatColumns } from "@/lib/file-stats/columns";
 import {
   documents,
   savedCounselPanelAssessments,
+  savedCustomOpponentPersonas,
   savedDailyBestCardComments,
   practiceVsAiDebates,
   savedDrillSets,
@@ -477,6 +480,12 @@ interface RestorableSqlTool {
   /** The record's own id, which is the row's `client_id`; null when the record isn't valid for this table. */
   idOf: (record: unknown) => string | null;
   maxBytes: number;
+  /**
+   * The record as it is saved, for a table that must not take every field
+   * back as exported (a persona's `shared` flag). Runs after `idOf`, before
+   * the byte cap. Absent means the record is saved as it is.
+   */
+  prepare?: (record: Record<string, unknown>) => Record<string, unknown>;
   heldIds: (db: AccountDB, userId: string) => Promise<string[]>;
   /**
    * One `INSERT … ON CONFLICT DO NOTHING` statement, sent later in a
@@ -499,9 +508,12 @@ interface RestorableSqlTool {
  * comment is never edited once saved), so an insert-only restore can't fight
  * a device. Strategies, outcome charts, topic sprints and best-card comments
  * also copy one field of the record into a column (`matchup_id`, `round_id`,
- * `topic`, `day_key`), as their `PUT` routes do. The rest are left out until
- * each gets its own plan: personas carry a `shared` flag (restoring it would
- * republish a persona) and coach materials keep versions.
+ * `topic`, `day_key`), as their `PUT` routes do. Opponent personas
+ * (`useCustomOpponentPersonaLibrary` adopts an entry only the account holds)
+ * come back private: `prepare` clears the record's `shared` flag and the
+ * `shared` column is written false, since restoring it would republish a
+ * persona to every user's "shared by your team" list. Coach materials are left
+ * out until they get their own plan: they keep versions.
  */
 export const RESTORABLE_SQL_TOOLS: Readonly<Record<string, RestorableSqlTool>> = {
   roundPairings: {
@@ -618,6 +630,23 @@ export const RESTORABLE_SQL_TOOLS: Readonly<Record<string, RestorableSqlTool>> =
         .values({ ...row, dayKey: String(record.dayKey) })
         .onConflictDoNothing(),
   },
+  customOpponentPersonas: {
+    noun: "opponent personas",
+    // Keyed by the entry's own `id`, as `PUT /api/custom-opponent-personas/[id]` requires.
+    idOf: (record) => (isValidSavedCustomOpponentPersona(record) ? record.id : null),
+    maxBytes: MAX_SAVED_CUSTOM_OPPONENT_PERSONA_BYTES,
+    // Never republish: a restored persona is private until its owner shares it again.
+    prepare: (record) => ({ ...record, shared: false }),
+    heldIds: async (db, userId) =>
+      (
+        await db
+          .select({ clientId: savedCustomOpponentPersonas.clientId })
+          .from(savedCustomOpponentPersonas)
+          .where(eq(savedCustomOpponentPersonas.userId, userId))
+      ).map((row: { clientId: string }) => row.clientId),
+    // The route copies `shared` into its own column; a restore always writes it false.
+    insert: (db, row) => db.insert(savedCustomOpponentPersonas).values({ ...row, shared: false }).onConflictDoNothing(),
+  },
 };
 
 /** `"3 rows"` / `"1 row"`. */
@@ -667,7 +696,8 @@ export async function restoreOwnSqlTools(
         invalid += 1;
         continue;
       }
-      const data = JSON.stringify(record);
+      const saved = tool.prepare ? tool.prepare(record as Record<string, unknown>) : (record as Record<string, unknown>);
+      const data = JSON.stringify(saved);
       if (data.length > tool.maxBytes) {
         tooLarge += 1;
         continue;
@@ -679,7 +709,7 @@ export async function restoreOwnSqlTools(
       // Held from here on, so a second copy in the same file counts as already restored.
       held.add(clientId);
       inserts.push(
-        tool.insert(db, { userId, clientId, data, createdAt: createdAtOf(row as Record<string, unknown>, now), updatedAt: now }, record as Record<string, unknown>),
+        tool.insert(db, { userId, clientId, data, createdAt: createdAtOf(row as Record<string, unknown>, now), updatedAt: now }, saved),
       );
       written += 1;
     }
