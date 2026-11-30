@@ -108,11 +108,11 @@ export function sqlToolItemTitle(key: string, rawData: string, meta: SqlToolRowM
 /**
  * Where one row of the {@link SAVED_SQL_TOOLS} table `key` opens. A briefing
  * (`roundPairings`, whose `client_id` is the pairing's `roundId`) links to that
- * pairing: `/practice/prep?section=briefings&pairing=<roundId>`, mirroring
+ * pairing: `/research?section=briefings&pairing=<roundId>`, mirroring
  * `buildRoundPairingOpenHref` in `@debate-ai/round` (`state/savedRoundPairings.ts`);
  * the pairing schedule outlines and scrolls to it. A strategy
  * (`strategyRecommendations`, whose `client_id` is the recommendation's `id`)
- * links to `/practice/prep?section=strategy&strategy=<id>`, mirroring
+ * links to `/research?section=strategy&strategy=<id>`, mirroring
  * `buildStrategyRecommendationOpenHref` in `@debate-ai/round`
  * (`state/savedStrategyRecommendations.ts`). A coach material
  * (`coachMaterials`, whose `client_id` is the material's `id`) links to
@@ -136,8 +136,8 @@ export function sqlToolItemTitle(key: string, rawData: string, meta: SqlToolRowM
  */
 export function sqlToolItemHref(key: string, toolHref: string, clientId: string | null | undefined): string {
   if (!clientId) return toolHref;
-  if (key === "roundPairings") return `/practice/prep?section=briefings&pairing=${encodeURIComponent(clientId)}`;
-  if (key === "strategyRecommendations") return `/practice/prep?section=strategy&strategy=${encodeURIComponent(clientId)}`;
+  if (key === "roundPairings") return `/research?section=briefings&pairing=${encodeURIComponent(clientId)}`;
+  if (key === "strategyRecommendations") return `/research?section=strategy&strategy=${encodeURIComponent(clientId)}`;
   if (key === "coachMaterials") return `/coaching?section=materials&material=${encodeURIComponent(clientId)}`;
   if (key === "counselPanelAssessments") return `/coaching/outcomes?outcomeRound=${encodeURIComponent(clientId)}`;
   if (key === "dailyBestCardComments") return `/research/cards/best-card?comment=${encodeURIComponent(clientId)}`;

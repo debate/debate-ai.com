@@ -63,8 +63,8 @@ export const SAVED_SQL_TOOLS: ReadonlyArray<{
   /** **Restore from export…** writes this table back (`RESTORABLE_SQL_TOOLS` in `saved-data-restore.ts`). */
   restorable?: true;
 }> = [
-  { key: "roundPairings", label: "Briefings", href: "/practice/prep?section=briefings", table: savedRoundPairings, userId: savedRoundPairings.userId, restorable: true },
-  { key: "strategyRecommendations", label: "Strategies", href: "/practice/prep?section=strategy", table: savedStrategyRecommendations, userId: savedStrategyRecommendations.userId, restorable: true },
+  { key: "roundPairings", label: "Briefings", href: "/research?section=briefings", table: savedRoundPairings, userId: savedRoundPairings.userId, restorable: true },
+  { key: "strategyRecommendations", label: "Strategies", href: "/research?section=strategy", table: savedStrategyRecommendations, userId: savedStrategyRecommendations.userId, restorable: true },
   { key: "counselPanelAssessments", label: "Outcome charts", href: "/coaching/outcomes", table: savedCounselPanelAssessments, userId: savedCounselPanelAssessments.userId, restorable: true },
   { key: "customOpponentPersonas", label: "Opponent personas", href: "/practice", table: savedCustomOpponentPersonas, userId: savedCustomOpponentPersonas.userId },
   { key: "coachMaterials", label: "Coach materials", href: "/coaching?section=materials", table: savedCoachMaterials, userId: savedCoachMaterials.userId },
