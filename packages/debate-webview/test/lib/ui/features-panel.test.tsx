@@ -84,8 +84,14 @@ describe("FeaturesPanel", () => {
 
   it("shows the root README's banner, badges and workspace screenshots", () => {
     expect(html).toContain(`src="${README_BANNER}"`);
+    const docsBadgeSrc = "https://img.shields.io/badge/Docs-blue?logo=ReadTheDocs&logoColor=white";
     for (const badge of README_BADGE_ROWS.flat()) {
-      expect(html).toContain(`src="${badge.src.replace(/&/g, "&amp;")}"`);
+      const src = `src="${badge.src.replace(/&/g, "&amp;")}"`;
+      if (badge.src === docsBadgeSrc) {
+        expect(html).not.toContain(src);
+      } else {
+        expect(html).toContain(src);
+      }
     }
     for (const workspace of README_SHOWCASE) {
       expect(html).toContain(`src="${workspace.image}"`);
@@ -261,6 +267,37 @@ describe("FeaturesPanel hero layout", () => {
       expect(html.indexOf(`data-testid="${id}"`)).toBeGreaterThan(strip);
     }
     expect(html).toMatch(/class="[^"]*items-center[^"]*"[^>]*data-testid="hero-badges"/);
+  });
+
+  it("drops only the Docs shield from the homepage badge row", () => {
+    const docsBadgeSrc = "https://img.shields.io/badge/Docs-blue?logo=ReadTheDocs&logoColor=white";
+    const row = html.slice(html.indexOf('data-testid="readme-badges"'));
+    const [, ...remaining] = README_BADGE_ROWS;
+    const expected = remaining.map((badges) => badges.filter((badge) => badge.src !== docsBadgeSrc));
+
+    expect(row).not.toContain("badge/Docs-blue");
+    expect(row).not.toContain('href="https://debate-ai.com/docs"');
+    expect(row).toContain("badge/API-blue");
+    expect(row).toContain('href="https://debate-ai.com/api"');
+
+    let cursor = 0;
+    for (const badge of expected.flat()) {
+      const at = row.indexOf(badge.src.replace(/&/g, "&amp;"), cursor);
+      expect(at).toBeGreaterThanOrEqual(cursor);
+      cursor = at + 1;
+    }
+
+    const social = expected[0].map((badge) => badge.alt);
+    expect(social).toEqual([
+      "Reddit Forum",
+      "Tournaments",
+      "Website",
+      "Ask DeepWiki",
+      "API",
+      "YouTube",
+      "Production uptime",
+      "Lines of code",
+    ]);
   });
 });
 

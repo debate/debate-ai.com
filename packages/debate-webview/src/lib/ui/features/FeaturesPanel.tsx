@@ -158,6 +158,19 @@ function ReadmeBadgeRow({ row }: { row: readonly ReadmeBadge[] }) {
 /** The README's first badge row is its DOI badges; they sit with the app downloads. */
 const [DOI_BADGE_ROW, ...REMAINING_BADGE_ROWS] = README_BADGE_ROWS;
 
+/**
+ * Blue Docs shield in the README's social row (DeepWiki, then Docs, then API).
+ * The homepage badge row leaves this one out. Docs stay linked from the site
+ * footer, and the API shield stays in this row.
+ */
+const HOMEPAGE_DOCS_BADGE_SRC =
+  "https://img.shields.io/badge/Docs-blue?logo=ReadTheDocs&logoColor=white";
+
+/** README badge rows for the homepage, with the Docs shield removed. */
+const HOMEPAGE_BADGE_ROWS = REMAINING_BADGE_ROWS.map((row) =>
+  row.filter((badge) => badge.src !== HOMEPAGE_DOCS_BADGE_SRC),
+);
+
 function DocumentsFolder() {
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card">
@@ -630,9 +643,9 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
                 <DownloadAppButton platform="android" appId="com.debate.ai" />
               </div>
         <Reveal delay={340}>
-            {/* The root README's badge block, row for row. */}
+            {/* README badge rows, without the Docs shield. */}
             <div className="flex flex-col items-center gap-2" data-testid="readme-badges">
-              {REMAINING_BADGE_ROWS.map((row, rowIndex) => (
+              {HOMEPAGE_BADGE_ROWS.map((row, rowIndex) => (
                 <ReadmeBadgeRow key={rowIndex} row={row} />
               ))}
             </div>
