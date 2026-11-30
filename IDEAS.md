@@ -76,7 +76,7 @@ Worked through one at a time; ticked when done on master. The daily school preco
   - [x] Docs (`features/app-ui.mdx`, `dev-docs/setup/app-schema.md`). Verified: saved-data + Settings suites 395/395, `apps/debate-web` and `debate-webview` typecheck clean, `bun run build` 5/5. The full `bun run test` has the same 35 unrelated failures as master (docs routes, native wrapper, school logos, sidebar, rebuttal playlists)
   - [x] PR opened ([#2251](https://github.com/debate/debate-ai.com/pull/2251)) and merged
   - Follow-up: a page that opens `saved_tournament_results` — taken by open PR [#2252](https://github.com/debate/debate-ai.com/pull/2252)
-- **In Progress** (2026-11-30, branch `claude/gifted-babbage-t2mrha`) — slice: **Export all carries your account settings; Restore fills in the ones the account lacks**
+- **In Progress** (2026-11-30, branch `claude/gifted-babbage-t2mrha`, PR [#2254](https://github.com/debate/debate-ai.com/pull/2254)) — slice: **Export all carries your account settings; Restore fills in the ones the account lacks**
   - Goal: **Export all as JSON** held every saved item but none of the `user_settings` preferences, so restoring into a fresh account left theme, editor / flow editor settings, presets and the rest at their defaults
   - Non-goals: settings in a single item's or table's export; restoring history (`recent_tools`, `news_*`), earned progress (`quest_streak_sync`, `practice_vs_ai_*`), the brainstorm timer, or consent / onboarding choices (`recording_privacy`, `push_notifications_enabled`, `welcome_dismissed_at`); overwriting a setting the account has
   - [x] Export: `settings` object in Export all (`exportOwnSettings`, `lib/saved-data/saved-data-settings.ts`), only columns with a value, in `GET /api/settings`' shape
@@ -85,7 +85,7 @@ Worked through one at a time; ticked when done on master. The daily school preco
   - [x] Vitest: `saved-data-settings.test.ts` (export shape and exclusions, fill-only, validation, map key merge, owner scoping, idempotence, Export all → Restore round trip), `restore-saved-data.test.tsx`
   - [x] Docs: `features/app-ui.mdx`, `dev-docs/setup/app-schema.md`
   - [x] Verified: saved-data + restore route suites 172/172, Settings restore UI 19/19, `debate-webview` typecheck clean, `apps/debate-web` typecheck clean outside `debate-help-docs`' ungenerated `.source`, `bun run build` 5/5. Full `bun run test`: the 16 failing files also fail on `master` (docs routes, native wrapper, school / tournament logos, sidebar, rebuttal playlists, storage-key coverage, footer, README badges, `school-rank`)
-  - [x] PR opened (see the branch's PR)
+  - [x] PR opened ([#2254](https://github.com/debate/debate-ai.com/pull/2254))
   - [ ] Review and merge (moves to Completed once merged)
   - Follow-ups (not started): settings in a single-table export; a Settings → General "Export settings only" link
 
