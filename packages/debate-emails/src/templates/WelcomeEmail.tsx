@@ -3,8 +3,6 @@ import { FeatureList } from "../components/FeatureList";
 import { APP_NAME, siteUrl } from "../site";
 
 export interface WelcomeEmailProps {
-  /** The new account's display name. */
-  name?: string;
   baseUrl?: string;
 }
 
@@ -17,15 +15,14 @@ export function welcomeSubject(_props: WelcomeEmailProps = {}): string {
  * dialog (packages/debate-webview FirstLoginWelcomeDialog) so the email and
  * the app point new users at the same places.
  */
-export function WelcomeEmail({ name, baseUrl }: WelcomeEmailProps) {
+export function WelcomeEmail({ baseUrl }: WelcomeEmailProps) {
   const url = (path: string) => siteUrl(baseUrl, path);
-  const firstName = name?.trim().split(/\s+/)[0];
   return (
     <EmailLayout
       preview={`Research, flow and practice in one place. Here's where to start.`}
       baseUrl={baseUrl}
     >
-      <EmailHeading>{firstName ? `Welcome, ${firstName}!` : `Welcome to ${APP_NAME}!`}</EmailHeading>
+      <EmailHeading>Welcome!</EmailHeading>
       <EmailText>
         {APP_NAME} is one place for competitive debaters in Policy, LD and Public Forum to
         research evidence, cut cards, flow rounds and practice. Here's where most people start:
@@ -64,4 +61,4 @@ export function WelcomeEmail({ name, baseUrl }: WelcomeEmailProps) {
   );
 }
 
-WelcomeEmail.PreviewProps = { name: "Jordan Lee" } satisfies WelcomeEmailProps;
+WelcomeEmail.PreviewProps = {} satisfies WelcomeEmailProps;
