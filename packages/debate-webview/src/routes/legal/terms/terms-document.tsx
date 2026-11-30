@@ -24,7 +24,7 @@ export function TermsDocument({
 }) {
     return (
         <LegalPage
-            title={`${appName} Terms of Service`}
+            title={`${appName} Terms of Service & AI Ethical Use Policy`}
             lastRevisedDate={lastRevisedDate}
             homeUrl={homeUrl}
             defaultVariant={defaultVariant}
