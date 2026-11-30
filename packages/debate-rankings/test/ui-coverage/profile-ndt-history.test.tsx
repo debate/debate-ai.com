@@ -36,7 +36,7 @@ const school = (name: string, extra: Partial<NdtSchoolHistory> = {}): NdtSchoolH
 
 const RICH = school("Macalester College", {
   elims: [
-    { year: 2022, team: "Ann Lee & Bo Chan", round: "Champion", record: "8-0", seed: "1" },
+    { year: 2022, team: "Ann Lee & Bo Chan", round: "Champion", record: "8-0", seed: 1 },
     { year: 2021, team: "Cy Dee & Di Eng", round: "Octas" },
     { year: 2019, team: "Ed Fox & Flo Gil", round: "Finals" },
   ],

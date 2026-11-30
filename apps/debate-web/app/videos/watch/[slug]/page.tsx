@@ -15,11 +15,14 @@ import { getVideoBySlug } from "@/lib/videos/video-repository"
  * `/videos/<season>/<event>/<matchup>` otherwise — which is where the page
  * itself lives; see `app/videos/_watch/video-route-page.tsx`.
  *
- * A slug naming a video the library no longer holds still 404s here.
+ * A slug naming a video the library no longer holds still 404s here. The
+ * one query parameter carried across is `redo`, a drill's id (see
+ * `packages/debate-videos/src/components/videos/watch/WatchRebuttalRedo.tsx`).
  */
 
 interface PageProps {
   params: Promise<{ slug: string }>
+  searchParams?: Promise<{ redo?: string | string[] }>
 }
 
 /** Resolves the video this slug names, or `null`. */
@@ -40,10 +43,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 }
 
-export default async function LegacyWatchVideoPage({ params }: PageProps) {
+export default async function LegacyWatchVideoPage({ params, searchParams }: PageProps) {
   const { slug } = await params
   const video = await videoForSlug(slug)
   if (!video) notFound()
 
-  permanentRedirect(videoRouteHref(video))
+  // A "Your drills" card links here with `?redo=<drillId>`; the redo panel
+  // on the canonical page reads it, so it has to survive the redirect.
+  const redo = (await searchParams)?.redo
+  const drillId = Array.isArray(redo) ? redo[0] : redo
+  const href = videoRouteHref(video)
+  permanentRedirect(drillId ? `${href}${href.includes("?") ? "&" : "?"}redo=${encodeURIComponent(drillId)}` : href)
 }

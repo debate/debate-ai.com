@@ -135,7 +135,10 @@ export function sqlToolItemTitle(key: string, rawData: string, meta: SqlToolRowM
  * (`sprintSessions`, whose `client_id` is the scheduled session's `id`) links
  * to `/research?section=sprint&sprintSession=<id>`, mirroring
  * `buildSprintSessionOpenHref` in `@debate-ai/team-collaboration`
- * (`state/sprintSessions.ts`). Every other table, and a blank
+ * (`state/sprintSessions.ts`). A quick card (`quickCards`, whose `client_id`
+ * is the card's own `id`) links to `/reason-editor?quickCard=<id>`, mirroring
+ * `buildQuickCardOpenHref` in `@debate-ai/editor/quick-card-link`; the editor
+ * opens its Quick Cards overlay on that card. Every other table, and a blank
  * id, opens the tool's page (`toolHref`).
  */
 export function sqlToolItemHref(key: string, toolHref: string, clientId: string | null | undefined): string {
@@ -147,6 +150,7 @@ export function sqlToolItemHref(key: string, toolHref: string, clientId: string 
   if (key === "dailyBestCardComments") return `/research/cards/best-card?comment=${encodeURIComponent(clientId)}`;
   if (key === "customOpponentPersonas") return `/practice/versus-ai?personaEntry=${encodeURIComponent(clientId)}#round-simulator`;
   if (key === "sprintSessions") return `/research?section=sprint&sprintSession=${encodeURIComponent(clientId)}`;
+  if (key === "quickCards") return `/reason-editor?quickCard=${encodeURIComponent(clientId)}`;
   return toolHref;
 }
 
@@ -177,8 +181,8 @@ function listColumns(tool: SqlTool) {
  * where {@link sqlToolItemHref} says: a briefing opens its own pairing, a
  * strategy its own recommendation, a coach material its own material, an
  * outcome chart its own round, a best-card comment its own comment, an
- * opponent persona its own library entry and a topic sprint its own scheduled
- * session; the other tables open the tool's
+ * opponent persona its own library entry, a topic sprint its own scheduled
+ * session and a quick card its own card; the other tables open the tool's
  * page (they have no per-row deep link yet). A
  * non-blank `query` keeps only rows whose title contains it; titles are read
  * from JSON, so a search scans the newest {@link SQL_TOOL_SEARCH_SCAN_MAX}

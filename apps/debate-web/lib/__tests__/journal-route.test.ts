@@ -54,10 +54,6 @@ describe("/docs/journal redirects to /journal", () => {
 
   it("308s every journal page, keeping its path", () => {
     for (const page of [
-      "peer-review",
-      "licensing",
-      "fees",
-      "editorial-board",
       "synergy-slayer-critiques",
       "synergy-slayer-critiques/references",
       "synergy-slayer-intrinsicness/index",
@@ -67,10 +63,22 @@ describe("/docs/journal redirects to /journal", () => {
     }
   })
 
+  it("308s the four former journal pages to their sections on /journal", () => {
+    for (const section of ["peer-review", "licensing", "fees", "editorial-board"]) {
+      for (const base of ["/journal", "/docs/journal", "/docs/papers", "/docs/publications"]) {
+        expect(redirectFor(`${base}/${section}`), `${base}/${section}`).toEqual({
+          status: 308,
+          destination: `/journal#${section}`,
+        })
+      }
+    }
+  })
+
   it("lands every older journal address on /journal in a single hop", () => {
     const old = [
       "/docs/papers",
       "/docs/papers/peer-review",
+      "/docs/journal/editorial-board",
       "/docs/publications",
       "/docs/call-for-papers",
       "/docs/journal/call-for-papers",
@@ -91,7 +99,7 @@ describe("/docs/journal redirects to /journal", () => {
   })
 
   it("serves /journal and its pages without a redirect", () => {
-    for (const path of ["/journal", "/journal/peer-review", "/journal/synergy-slayer-critiques/references"]) {
+    for (const path of ["/journal", "/journal/synergy-slayer-critiques/references"]) {
       expect(redirectFor(path), path).toBeNull()
     }
   })
@@ -141,13 +149,13 @@ describe("/journal route", () => {
 
   it("recognises journal paths", () => {
     expect(isJournalPath("/journal")).toBe(true)
-    expect(isJournalPath("/journal/fees")).toBe(true)
+    expect(isJournalPath("/journal/synergy-slayer-critiques")).toBe(true)
     expect(isJournalPath("/journalism")).toBe(false)
     expect(isJournalPath("/docs/journal")).toBe(false)
   })
 
   it("renders in the docs' app chrome, like /docs", () => {
-    for (const path of ["/journal", "/journal/peer-review"]) {
+    for (const path of ["/journal", "/journal/synergy-slayer-critiques"]) {
       expect(isDocsPath(path), path).toBe(true)
       expect(isDocsRoute(path), path).toBe(true)
     }
@@ -163,12 +171,12 @@ describe("/journal route", () => {
   it("is canonical at https://d.ebate.app/journal", () => {
     expect(canonicalUrlFor("https://debate-ai.com/journal?utm_source=x")).toBe("https://d.ebate.app/journal")
     expect(canonicalUrlFor("https://d.ebate.app/journal/")).toBe("https://d.ebate.app/journal")
-    expect(canonicalUrlFor("https://d.ebate.app/journal/fees")).toBe("https://d.ebate.app/journal/fees")
+    expect(canonicalUrlFor("https://d.ebate.app/journal/synergy-slayer-critiques")).toBe("https://d.ebate.app/journal/synergy-slayer-critiques")
   })
 
   it("is listed in the sitemap at /journal", () => {
-    const paths = docsSitemapEntries(["/docs", "/journal", "/journal/fees"]).map((entry) => new URL(entry.url).pathname)
-    expect(paths).toEqual(["/docs", "/journal", "/journal/fees"])
+    const paths = docsSitemapEntries(["/docs", "/journal", "/journal/synergy-slayer-critiques"]).map((entry) => new URL(entry.url).pathname)
+    expect(paths).toEqual(["/docs", "/journal", "/journal/synergy-slayer-critiques"])
   })
 })
 
