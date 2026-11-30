@@ -40,7 +40,7 @@ export interface PageBacklinks {
 export type BacklinkMap = Map<string, PageBacklinks[]>;
 
 const PAGE_FILE = /\.mdx?$/;
-const MAX_LABEL = 36;
+const MAX_LABEL = 48;
 
 /** The `title:` of a page's frontmatter, and the source without the frontmatter. */
 export function splitFrontmatter(source: string): { title?: string; body: string } {

@@ -12,6 +12,8 @@ import { buildCitationIndex, parseReferences } from "../lib/mdx/citation-cards"
 import { backlinkLabel, buildBacklinks, orderedPageFiles, splitFrontmatter } from "../lib/mdx/citation-backlinks"
 import { citationAnchorId, collectCitations, linkCitations, type HastNode } from "../lib/mdx/citation-links"
 import { BACKLINKS_COMPONENT, rehypeCitationCards, type CitationCollection } from "../lib/mdx/rehype-citation-cards"
+import { CitationCard } from "../components/guides/citation-card"
+import { TooltipProvider } from "../components/ui/tooltip"
 import { ReferenceBacklinks, parseBacklinkPages } from "../components/guides/reference-backlinks"
 
 const REFERENCES = `---
@@ -200,6 +202,20 @@ describe("rehypeCitationCards with back-links", () => {
     const { dir, collection } = paper(files, "synergy-slayer-brand-new")
     const refs = processed(dir, collection, "references.mdx")
     expect(find(refs, (n) => n.name === BACKLINKS_COMPONENT)).toHaveLength(2)
+  })
+})
+
+describe("CitationCard anchor", () => {
+  it("puts the citation's anchor id on its link", () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        TooltipProvider,
+        null,
+        createElement(CitationCard, { id: "cite-dean-1994-2", href: "/j/p/references#ref-dean-1994", number: "1", citation: "Dean" }, "Dean (1994)"),
+      ),
+    )
+    expect(html).toContain('id="cite-dean-1994-2"')
+    expect(html).toContain('href="/j/p/references#ref-dean-1994"')
   })
 })
 
