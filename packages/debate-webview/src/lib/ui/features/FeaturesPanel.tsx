@@ -198,8 +198,20 @@ function FeatureVideo() {
   const [play, setPlay] = useState(false);
 
   return (
-    <div className="relative mx-auto w-full max-w-3xl overflow-hidden rounded-2xl border border-border bg-card">
-      <img src={README_BANNER} alt="Debate AI" className="block w-full" />
+    // 16:9 whatever the poster's own shape: the README banner is ~2.6:1, so the
+    // frame is fixed here and the poster is letterboxed over a blurred copy of
+    // itself rather than cropped or stretched.
+    <div
+      className="relative mx-auto aspect-video w-full max-w-2xl overflow-hidden rounded-2xl border border-border bg-card shadow-sm"
+      data-testid="hero-video-frame"
+    >
+      <img
+        src={README_BANNER}
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 size-full scale-110 object-cover opacity-60 blur-2xl"
+      />
+      <img src={README_BANNER} alt="Debate AI" className="absolute inset-0 size-full object-contain" />
       {play ? (
         <iframe
           src={`https://www.youtube-nocookie.com/embed/${README_VIDEO.id}?rel=0`}
@@ -434,8 +446,8 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
             </Reveal>
           ) : null}
 
-          <div className="grid items-start gap-10 lg:grid-cols-2 lg:gap-12" data-testid="hero-layout">
-          <div className="order-2 text-center lg:order-1 lg:text-left" data-testid="hero-copy">
+          <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-12" data-testid="hero-layout">
+          <div className="order-2 min-w-0 text-center lg:order-1 lg:text-left" data-testid="hero-copy">
           <Reveal>
             <Pill className="mb-5">
               <LayoutGrid className="size-3.5" />
@@ -521,7 +533,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
 
           </div>
 
-          <div className="order-1 lg:order-2" data-testid="hero-video">
+          <div className="order-1 w-full min-w-0 lg:order-2 lg:self-center" data-testid="hero-video">
             <Reveal>
               {/* The README's banner, which doubles as the tour video's poster. */}
               <FeatureVideo />

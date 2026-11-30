@@ -240,8 +240,16 @@ describe("FeaturesPanel hero layout", () => {
     expect(copy).toBeGreaterThan(-1);
     expect(copy).toBeLessThan(html.indexOf("Dream is destiny."));
     expect(html).toMatch(/class="[^"]*order-2[^"]*lg:order-1[^"]*"[^>]*data-testid="hero-copy"/);
-    expect(html).toMatch(/class="order-1 lg:order-2"[^>]*data-testid="hero-video"/);
+    expect(html).toMatch(/class="order-1[^"]*lg:order-2[^"]*"[^>]*data-testid="hero-video"/);
     expect(html).toMatch(/class="[^"]*items-start[^"]*"[^>]*data-testid="hero-layout"/);
+  });
+
+  it("keeps the video in a 16:9, column-wide frame with a capped width and the poster uncropped", () => {
+    expect(html).toMatch(/class="order-1[^"]*w-full[^"]*lg:order-2[^"]*lg:self-center[^"]*"[^>]*data-testid="hero-video"/);
+    expect(html).toMatch(/class="[^"]*aspect-video[^"]*w-full[^"]*max-w-2xl[^"]*"[^>]*data-testid="hero-video-frame"/);
+    const frame = html.slice(html.indexOf('data-testid="hero-video-frame"'), html.indexOf("Play video:"));
+    expect(frame).toMatch(/<img[^>]*alt="Debate AI"[^>]*object-contain/);
+    expect(frame).not.toMatch(/<img[^>]*alt="Debate AI"[^>]*object-cover/);
   });
 
   it("centres the store and README badges on the page below both columns", () => {
