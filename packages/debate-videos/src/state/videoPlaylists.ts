@@ -1,6 +1,6 @@
 /**
  * @fileoverview The video library's playlists: Favorites, the user's own
- * named playlists, and the read-only pre-made "Greatest …" playlists.
+ * named playlists, and the read-only pre-made playlists.
  *
  * **Storage.** Nothing here invents a new persistence layer:
  *
@@ -326,26 +326,60 @@ export function resolvePlaylistSelection(
   return { kind: "favorites", id: FAVORITES_PLAYLIST_ID, name: FAVORITES_PLAYLIST_NAME };
 }
 
+/** The library filters that make up a pre-made playlist's query. */
+export interface PlaylistQuery {
+  /** Keep only Greatest of All-Time top picks. */
+  topPicksOnly?: true;
+  /** Keep only one division's rounds. */
+  style?: DebateStyle;
+  /** Keep only one lecture category. */
+  categoryKey?: string;
+  /** Restrict to lectures. */
+  source?: "lecture";
+  /** Fixes the order, whatever the page's sort. */
+  sort?: "Views";
+}
+
 /** What the video feed needs to list a playlist. */
 export interface PlaylistFeed {
   /** An id allow-list, or `null` when the playlist is a query instead. */
   ids: string[] | null;
-  /** The top-pick query for a pre-made playlist, or `null` for an id list. */
-  query: { topPicksOnly: true; style: DebateStyle } | null;
+  /** The query for a pre-made playlist, or `null` for an id list. */
+  query: PlaylistQuery | null;
+  /** The most videos the playlist lists, or `null` for no cap. */
+  limit: number | null;
 }
 
 /**
  * Turns the selected playlist into feed filters.
  *
+ * Playlists with a cap (the "Top 10" and "300" ones) are ordered by view count
+ * so that the first `limit` videos are the right ones.
+ *
  * @param selection - The playlist being shown.
  * @param favoriteIds - The current favourites (Favorites' members).
  */
 export function resolvePlaylistFeed(selection: PlaylistSelection, favoriteIds: Iterable<string>): PlaylistFeed {
-  if (selection.kind === "favorites") return { ids: [...favoriteIds], query: null };
-  if (selection.kind === "user") return { ids: [...selection.playlist.videoIds], query: null };
-  const curated = selection.premade.videoIds;
-  if (curated) return { ids: [...curated], query: null };
-  return { ids: null, query: { topPicksOnly: true, style: selection.premade.style } };
+  if (selection.kind === "favorites") return { ids: [...favoriteIds], query: null, limit: null };
+  if (selection.kind === "user") return { ids: [...selection.playlist.videoIds], query: null, limit: null };
+  const { premade } = selection;
+  const limit = premade.limit ?? null;
+  if (premade.videoIds) {
+    return { ids: limit ? premade.videoIds.slice(0, limit) : [...premade.videoIds], query: null, limit };
+  }
+  const query: PlaylistQuery = {};
+  if (premade.kind === "division") {
+    query.topPicksOnly = true;
+    query.style = premade.style;
+  } else if (premade.kind === "lecture-category") {
+    query.source = "lecture";
+    query.categoryKey = premade.categoryKey;
+    query.sort = "Views";
+  } else {
+    query.topPicksOnly = true;
+    query.sort = "Views";
+  }
+  return { ids: null, query, limit };
 }
 
 /** The stored selection, or Favorites when nothing valid is stored. */

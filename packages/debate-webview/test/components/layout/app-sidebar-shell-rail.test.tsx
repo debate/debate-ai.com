@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-const nav = vi.hoisted(() => ({ pathname: "/reason-editor" }))
+const nav = vi.hoisted(() => ({ pathname: "/reason-editor", hidden: false }))
 const sidebar = vi.hoisted(() => ({ props: {} as Record<string, unknown> }))
 
 vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname }))
@@ -28,24 +28,34 @@ vi.mock("@debate-ai/videos", async () => {
     isGenericToolSidebarRoute,
     ownsItsLayout,
     setSidebarCollapsed: vi.fn(),
+    useSidebarCollapsed: () => nav.hidden,
     ResizableSidebarLayout: ({
       rail: railNode,
       sidebar: sidebarNode,
+      footer,
+      collapsedFooter,
       children,
     }: {
       rail?: ReactNode
       sidebar: ReactNode
+      footer?: ReactNode
+      collapsedFooter?: ReactNode
       children: ReactNode
     }) => (
       <div data-testid="layout" data-rail={railNode === undefined ? "undefined" : railNode === null ? "null" : "node"}>
         {railNode}
-        <aside>{sidebarNode}</aside>
+        <aside>
+          {sidebarNode}
+          <div data-testid="footer-slot">{footer}</div>
+        </aside>
+        {collapsedFooter != null && <div data-testid="collapsed-footer-slot">{collapsedFooter}</div>}
         <main>{children}</main>
       </div>
     ),
-    SidebarIconRail: ({ onExpand }: { onExpand?: () => void }) => (
+    SidebarIconRail: ({ onExpand, footer }: { onExpand?: () => void; footer?: ReactNode }) => (
       <nav data-testid="rail">
         <button type="button" aria-label="Expand sidebar" onClick={onExpand} />
+        {footer != null && <div data-testid="rail-footer">{footer}</div>}
       </nav>
     ),
   }
@@ -58,7 +68,9 @@ vi.mock("../../../src/components/layout/app-sidebar/app-sidebar", () => ({
   },
 }))
 vi.mock("../../../src/components/layout/app-sidebar/sidebar-account", () => ({
-  SidebarAccount: () => <div data-testid="account" />,
+  SidebarAccount: ({ compact }: { compact?: boolean }) => (
+    <div data-testid={compact ? "account-compact" : "account"} />
+  ),
 }))
 
 const { AppSidebarShell } = await import("../../../src/components/layout/AppSidebarShell")
@@ -83,6 +95,7 @@ const expand = () => container.querySelector<HTMLButtonElement>('button[aria-lab
 
 beforeEach(() => {
   nav.pathname = "/reason-editor"
+  nav.hidden = false
   sidebar.props = {}
   setSidebarRailExpanded(false)
   container = document.createElement("div")
@@ -147,4 +160,42 @@ describe("AppSidebarShell off the editor", () => {
       expect(sidebar.props.docsPanels).toBe(true)
     },
   )
+})
+
+describe("AppSidebarShell keeps the account row on screen", () => {
+  const account = () => container.querySelector('[data-testid="footer-slot"] [data-testid="account"]')
+
+  it.each(["/reason-editor", "/settings", "/settings/research", "/coaching"])(
+    "pins the full account row under the wide column on %s",
+    async (path) => {
+      nav.pathname = path
+      await render()
+      expect(account()).not.toBeNull()
+    },
+  )
+
+  it("lets the editor's rail carry the compact row while the wide column is hidden", async () => {
+    nav.hidden = true
+    await render()
+    expect(container.querySelector('[data-testid="rail-footer"] [data-testid="account-compact"]')).not.toBeNull()
+  })
+
+  it("leaves the rail without a second account row while the wide column is shown", async () => {
+    await render()
+    expect(container.querySelector('[data-testid="rail-footer"]')).toBeNull()
+    expect(account()).not.toBeNull()
+  })
+
+  it("hands a page with its own sidebar the compact row for the strip beside it", async () => {
+    nav.pathname = "/debate"
+    await render()
+    expect(container.querySelector('[data-testid="collapsed-footer-slot"] [data-testid="account-compact"]')).not.toBeNull()
+    expect(account()).not.toBeNull()
+  })
+
+  it("gives no strip to a page that has the wide column", async () => {
+    nav.pathname = "/settings"
+    await render()
+    expect(container.querySelector('[data-testid="collapsed-footer-slot"]')).toBeNull()
+  })
 })

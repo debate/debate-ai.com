@@ -65,6 +65,12 @@ import { isVideoRoundPath } from "../../../lib/video-topic-path";
  * (shown only to admins and moderators). It rendered bare — no dock, no
  * sidebar, and a page that scrolled differently from everything else — so it
  * gets the generic sidebar like the other destinations.
+ *
+ * `/settings` is the settings page. It is edge to edge with a settings
+ * navigation of its own, and used to render with no app sidebar at all, which
+ * took the account menu (user, Settings, hide-sidebar button) pinned at the
+ * foot of that sidebar off the screen the moment Settings was opened. It gets
+ * the generic sidebar so the account row stays where it is on every other view.
  */
 export const EXTRA_SIDEBAR_HREFS: readonly string[] = [
   "/",
@@ -75,6 +81,7 @@ export const EXTRA_SIDEBAR_HREFS: readonly string[] = [
   "/about",
   "/reason-editor",
   "/admin",
+  "/settings",
 ];
 
 /** Every destination the tool sidebar links to, deduplicated. */

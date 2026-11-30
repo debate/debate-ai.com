@@ -8,7 +8,8 @@
  * it and `VideoTreeRows` draws it. Lectures skip the tree: each row already
  * names its channel and category on its second tier, so grouping by them
  * only added clicks between the reader and the videos. A group row opens and closes on click, and the
- * `L1 … Ln` control in the first header moves every group at once — `L1`
+ * `L1 … Ln` control (see `CollapseLevelControl`, hosted in the search toolbar
+ * and fed back in through `collapseDepth`) moves every group at once — `L1`
  * leaves only the seasons standing, the top level shows every video.
  *
  * What is left of the flat table is still here: the columns are
@@ -51,8 +52,6 @@ export { cleanTournamentName } from "./video-tree"
 interface VideoListRowsProps {
   videos: VideoType[]
   videoContainerRef: React.RefObject<HTMLDivElement | null>
-  favorites: Set<string>
-  onToggleFavorite: (videoId: string) => void
   onHideVideo: (videoId: string) => void
   onUnhideVideo: (videoId: string) => void
   hiddenVideos: Set<string>
@@ -64,8 +63,27 @@ interface VideoListRowsProps {
   /** Draws the thumbnail strip at the head of each video row. */
   showThumbnails?: boolean
   /** Tree level the table opens at; the deepest level (every video shown)
-   *  when omitted. */
+   *  when omitted. Ignored once `collapseDepth` is given. */
   defaultCollapseDepth?: number
+  /**
+   * Controlled tree level, driven by the `- Ln +` control the host draws
+   * outside the table (`null` = as deep as the tree goes). Omit to keep the
+   * level fixed at `defaultCollapseDepth`.
+   */
+  collapseDepth?: number | null
+  /**
+   * Told how many levels the tree has (`1` for a flat list) so the host can
+   * size its level control, and `null` on unmount.
+   */
+  onMaxCollapseDepthChange?: (maxDepth: number | null) => void
+  /**
+   * Pins the column header to the top of the window, this many px down — the
+   * height of the sticky toolbar above, so the two stack instead of overlap.
+   * Omit to leave the header scrolling with the table. It only pins while the
+   * table fits its container: a table scrolling sideways is its own scroll
+   * container, which a sticky header cannot escape.
+   */
+  stickyHeaderTop?: number
   /**
    * Which layout to draw: `"round"` for the season → tournament tree,
    * `"lecture"` for flat rows. Omit to infer it from the videos, which a
@@ -185,54 +203,9 @@ const TABLE_BORDER_WIDTH = 2
 /** Rough height of one table row, for a group body that has never been measured. */
 const ESTIMATED_LIST_ROW_HEIGHT = 44
 
-/** The `- Ln +` stepper that opens and closes every group at once. */
-function CollapseLevelControl({
-  level,
-  maxLevel,
-  onChange,
-}: {
-  level: number
-  maxLevel: number
-  onChange: (level: number) => void
-}) {
-  return (
-    <span className="ml-auto inline-flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-      <button
-        type="button"
-        aria-label="Collapse one level"
-        disabled={level <= 1}
-        onClick={() => onChange(Math.max(1, level - 1))}
-        className={cn(
-          "flex h-5 w-5 items-center justify-center rounded border border-border text-xs leading-none",
-          level <= 1 ? "cursor-not-allowed opacity-40" : "hover:border-primary hover:text-primary",
-        )}
-      >
-        −
-      </button>
-      <span className="w-6 text-center text-[11px] font-semibold tabular-nums text-primary">
-        L{level}
-      </span>
-      <button
-        type="button"
-        aria-label="Expand one level"
-        disabled={level >= maxLevel}
-        onClick={() => onChange(Math.min(maxLevel, level + 1))}
-        className={cn(
-          "flex h-5 w-5 items-center justify-center rounded border border-border text-xs leading-none",
-          level >= maxLevel ? "cursor-not-allowed opacity-40" : "hover:border-primary hover:text-primary",
-        )}
-      >
-        +
-      </button>
-    </span>
-  )
-}
-
 export function VideoListRows({
   videos,
   videoContainerRef,
-  favorites,
-  onToggleFavorite,
   onHideVideo,
   onUnhideVideo,
   hiddenVideos,
@@ -241,6 +214,9 @@ export function VideoListRows({
   stacksEnabled = true,
   showThumbnails = true,
   defaultCollapseDepth,
+  collapseDepth: controlledCollapseDepth,
+  onMaxCollapseDepthChange,
+  stickyHeaderTop,
   layout,
   grouped = true,
   defaultSort,
@@ -344,21 +320,26 @@ export function VideoListRows({
 
   // `null` means "however deep the tree goes", so a page that loads more
   // videos — and so grows a level — stays open rather than closing itself.
-  const [collapseDepth, setCollapseDepth] = useState<number | null>(defaultCollapseDepth ?? null)
+  const [initialCollapseDepth] = useState<number | null>(defaultCollapseDepth ?? null)
+  const collapseDepth = controlledCollapseDepth !== undefined ? controlledCollapseDepth : initialCollapseDepth
   const maxCollapseDepth = useMemo(() => videoTreeDepth(tree), [tree])
+  const onMaxCollapseDepthChangeRef = useRef(onMaxCollapseDepthChange)
+  onMaxCollapseDepthChangeRef.current = onMaxCollapseDepthChange
+  useEffect(() => {
+    onMaxCollapseDepthChangeRef.current?.(maxCollapseDepth)
+  }, [maxCollapseDepth])
+  useEffect(() => () => onMaxCollapseDepthChangeRef.current?.(null), [])
   const effectiveCollapseDepth = Math.min(collapseDepth ?? maxCollapseDepth, maxCollapseDepth)
 
   const context: VideoTreeRowContext = {
     isRoundMode,
     showWatched,
     showThumbnails,
-    favorites,
     hiddenVideos,
     topPicks,
     stackSelection,
     onStackSelect: (slotKey, index) =>
       setStackSelection((current) => ({ ...current, [slotKey]: index })),
-    onToggleFavorite,
     onHideVideo,
     onUnhideVideo,
     onSearch,
@@ -397,6 +378,13 @@ export function VideoListRows({
     [twoColumns, sortedTree, effectiveCollapseDepth],
   )
 
+  // The header can only pin to the window when no ancestor is a scroll
+  // container. A table wider than its box needs `overflow-x-auto`, which is
+  // one, so it pins only while it fits (`overflow-clip` rounds the corners
+  // without becoming a scroller).
+  const tableFits = containerWidth >= tableWidth + TABLE_BORDER_WIDTH
+  const pinHeader = stickyHeaderTop !== undefined && tableFits
+
   const renderTable = (nodes: VideoTreeNode[]) => (
     <table
       // Every column shows at every width; on a phone the wrapper scrolls
@@ -416,9 +404,16 @@ export function VideoListRows({
           {columns.map((column) => (
             <th
               key={column.key}
-              style={{ "--col-width": `${widths[column.key]}px` } as React.CSSProperties}
+              style={
+                {
+                  "--col-width": `${widths[column.key]}px`,
+                  ...(pinHeader ? { top: stickyHeaderTop } : null),
+                } as React.CSSProperties
+              }
               className={cn(
-                "relative py-2 select-none sm:w-[var(--col-width)] sm:min-w-[var(--col-width)]",
+                // Opaque when pinned, so rows scrolling underneath don't show through.
+                pinHeader ? "sticky z-20 bg-muted" : "relative",
+                "py-2 select-none sm:w-[var(--col-width)] sm:min-w-[var(--col-width)]",
                 // Date and Views share a narrow edge so the count sits next
                 // to the date instead of across a wide gap.
                 column.key === "date" ? "pl-2 pr-1" : column.key === "views" ? "pl-1 pr-2" : "px-3",
@@ -445,13 +440,6 @@ export function VideoListRows({
                   </button>
                 ) : (
                   column.label
-                )}
-                {column.key === "tree" && maxCollapseDepth > 1 && (
-                  <CollapseLevelControl
-                    level={effectiveCollapseDepth}
-                    maxLevel={maxCollapseDepth}
-                    onChange={setCollapseDepth}
-                  />
                 )}
               </span>
               <ColumnResizeHandle onResizeStart={(clientX) => startResize(column.key, clientX)} />
@@ -501,7 +489,11 @@ export function VideoListRows({
           {tableColumns.map((nodes, column) => (
             <div
               key={column}
-              className={cn("overflow-x-auto rounded-md border border-border", twoColumns ? "shrink-0" : "w-full")}
+              className={cn(
+                "rounded-md border border-border",
+                pinHeader ? "overflow-clip" : "overflow-x-auto",
+                twoColumns ? "shrink-0" : "w-full",
+              )}
             >
               {renderTable(nodes)}
             </div>

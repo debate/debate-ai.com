@@ -7,9 +7,9 @@
 
 import { useState } from "react"
 import {
-  Star,
   Calendar,
   Eye,
+  ListChecks,
   ListPlus,
   ListVideo,
   EyeOff,
@@ -29,7 +29,7 @@ import { HideConfirmDialog } from "./VideoCardDialogs"
 import { WatchPageLink } from "../watch/WatchPageLink"
 import { WatchProgressBadge } from "./WatchProgressBadge"
 import { FormatBadge } from "../grid/FormatBadge"
-import { AddToPlaylistButton } from "../playlists/AddToPlaylistButton"
+import { AddToPlaylistButton, addToPlaylistLabel } from "../playlists/AddToPlaylistButton"
 import { demoStyleOfTuple } from "../../../data/demo-style"
 import { VideoDuration } from "./VideoDuration"
 import { useWatchHistoryEntry } from "../../../hooks/useWatchHistory"
@@ -74,10 +74,6 @@ interface VideoCardActionsProps {
   description?: string
   /** Resolved year topic text; shown in the "T" topic tooltip button. */
   yearTopic?: string
-  /** Whether this video is bookmarked as a favourite. */
-  isFavorite: boolean
-  /** Callback invoked with `videoId` to toggle the favourite state. */
-  onToggleFavorite: (videoId: string) => void
   /** Whether this video is already in the play queue. */
   isInQueue: boolean
   /**
@@ -114,7 +110,7 @@ interface VideoCardActionsProps {
 /**
  * Renders the bottom metadata and action row of a video card.
  *
- * Actions (left to right): external YouTube link, favourite toggle, add-to-queue,
+ * Actions (left to right): external YouTube link, add-to-playlist (Favorites included), add-to-queue,
  * topic tooltip button (when a year topic is available), hide/unhide toggle,
  * date+channel badge, view count, and judge decision (when present, behind
  * a "Reveal decision" button until revealed).
@@ -134,8 +130,6 @@ export function VideoCardActions({
   viewCount,
   description,
   yearTopic,
-  isFavorite,
-  onToggleFavorite,
   isInQueue,
   addToQueue,
   videoMeta,
@@ -180,40 +174,11 @@ export function VideoCardActions({
               has been played, so the marker is on every card in the grid */}
           <WatchProgressBadge entry={watched} size={14} plain showUnwatched />
 
-          {/* Favourite toggle */}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onToggleFavorite(videoId)
-                }}
-                className={`p-0.5 rounded transition-colors ${
-                  isFavorite
-                    ? "text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-                aria-label={
-                  isFavorite ? "Remove from My Favorites" : "Star to add to My Favorites"
-                }
-              >
-                <Star
-                  className={`w-4 h-4 ${isFavorite ? "fill-current" : ""}`}
-                />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>
-              <p>
-                {isFavorite ? "Remove from My Favorites" : "Star to add to My Favorites"}
-              </p>
-            </TooltipContent>
-          </Tooltip>
-
           {/* Choose which playlists hold the video */}
           <AddToPlaylistButton
             videoId={videoId}
             videoTitle={title}
-            renderTrigger={(open) => (
+            renderTrigger={(open, { inPlaylist }) => (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <button
@@ -222,14 +187,18 @@ export function VideoCardActions({
                       e.stopPropagation()
                       open()
                     }}
-                    className="p-0.5 rounded text-muted-foreground hover:text-foreground transition-colors"
-                    aria-label="Add to playlist"
+                    className={`p-0.5 rounded transition-colors ${
+                      inPlaylist
+                        ? "text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                    aria-label={addToPlaylistLabel(inPlaylist)}
                   >
-                    <ListPlus className="w-4 h-4" />
+                    {inPlaylist ? <ListChecks className="w-4 h-4" /> : <ListPlus className="w-4 h-4" />}
                   </button>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <p>Add to playlist</p>
+                  <p>{addToPlaylistLabel(inPlaylist)}</p>
                 </TooltipContent>
               </Tooltip>
             )}

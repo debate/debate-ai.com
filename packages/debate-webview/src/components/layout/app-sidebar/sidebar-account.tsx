@@ -11,8 +11,26 @@ import { SidebarSettingsButton } from "./sidebar-settings-button"
  * row (with the site links submenu) is the same on both. A Settings button
  * ends the row (`SidebarSettingsButton`), so it sits right beside the
  * layout's hide-sidebar button on every view.
+ *
+ * `compact` is the same row stacked into a narrow column (the icon rail, or the
+ * slim strip beside a page that draws its own sidebar) for the times the wide
+ * column that carries the full row is hidden: the avatar menu and Settings,
+ * beside whatever button the host draws to bring the column back.
  */
-export function SidebarAccount() {
+export function SidebarAccount({ compact = false }: { compact?: boolean } = {}) {
+  if (compact) {
+    return (
+      <div data-sidebar-account-compact className="flex w-full flex-col items-center gap-1">
+        <ChromeErrorBoundary label="NavUser">
+          <NavUser compact />
+        </ChromeErrorBoundary>
+        <ChromeErrorBoundary label="SidebarSettingsButton">
+          <SidebarSettingsButton className="h-10 w-10" />
+        </ChromeErrorBoundary>
+      </div>
+    )
+  }
+
   return (
     <div className="flex min-w-0 items-center gap-1">
       <div className="min-w-0 flex-1">

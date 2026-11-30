@@ -8,7 +8,7 @@
 
 "use client"
 
-import React, { useMemo, useRef, useState } from "react"
+import React, { useEffect, useMemo, useRef, useState } from "react"
 import { useParams, usePathname } from "next/navigation"
 import { isRoundCollection, isRoundsListing, librarySlug } from "./lectureRouteConfig"
 import type { CategoryType, TopicType, VideoFacets, VideoSuggestions } from "../types/videos"
@@ -21,6 +21,7 @@ import { SubmitToLibraryButton } from "../components/videos/search/SubmitToLibra
 import { getSearchPhrases } from "../components/videos/search/searchPhrases"
 import { VideoGrid } from "../components/videos/grid/VideoGrid"
 import { VideoListRows } from "../components/videos/grid/VideoListRows"
+import { CollapseLevelControl } from "../components/videos/grid/CollapseLevelControl"
 import {
   LectureCategoryGridGallery,
   GridItem,
@@ -136,8 +137,6 @@ interface LecturesVideoGridViewProps {
   onToggleFavoritesOnly: () => void
   /** Toggles whether related videos are stacked onto one card/row. */
   onToggleStackedPlaylists: () => void
-  /** Toggles the favorite state of a single video. */
-  onToggleFavorite: (id: string) => void
   /** The playlist manager, drawn at the top of My Playlists. */
   playlistManagerSlot?: React.ReactNode
   /** What My Playlists says when the selected playlist is empty (default: the Favorites hint). */
@@ -213,7 +212,6 @@ export function LecturesVideoGridView({
   onToggleThumbnails,
   onViewModeChange,
   onToggleFavoritesOnly,
-  onToggleFavorite,
   onHideVideo,
   onUnhideVideo,
   selectedStyle,
@@ -366,34 +364,6 @@ export function LecturesVideoGridView({
     [currentCategory, selectedStyle, selectedCategory],
   )
 
-  // One row: the season dropdown and sort/layout buttons sit to the right of
-  // the search input.
-  const searchBarNode = (
-    <VideoSearchBar
-      searchTerm={searchTerm}
-      sortOrder={sortOrder}
-      isSearchFocused={isSearchFocused}
-      showThumbnails={showThumbnails}
-      viewMode={viewMode}
-      onViewModeChange={onViewModeChange}
-      showFavoritesOnly={showFavoritesOnly}
-      stackedPlaylists={stackedPlaylists}
-      selectedYear={selectedYear}
-      onYearChange={onYearChange}
-      facets={facets}
-      onSearchChange={onSearchChange}
-      onSearchFocus={onSearchFocus}
-      onSearchBlur={onSearchBlur}
-      onClearSearch={onClearSearch}
-      onSortChange={onSortChange}
-      onToggleThumbnails={onToggleThumbnails}
-      onToggleFavoritesOnly={onToggleFavoritesOnly}
-      totalVideos={totalVideos}
-      suggestedPhrases={searchPhrases}
-    />
-  )
-
-
   /** Favorite round videos, for the separate tables on the favorites page. */
   const favoriteRounds = useMemo(
     () => currentVideos.filter((v) => typeof v[6] === "number"),
@@ -430,6 +400,83 @@ export function LecturesVideoGridView({
   }, [])
   const widestRows = Math.max(0, ...Object.values(rowWidths))
   const chipsMaxWidth = viewMode === "list" && widestRows > 0 ? widestRows : undefined
+
+  // The round tree's `- Ln +` level stepper sits in the toolbar, after the
+  // season dropdown, instead of in the table header: the toolbar is the one
+  // piece of chrome that stays pinned while the grid scrolls. The tables
+  // (there are two on the favorites page) report how deep their trees go and
+  // follow the one level chosen here.
+  const [collapseDepth, setCollapseDepth] = useState<number | null>(null)
+  const [treeDepths, setTreeDepths] = useState<Record<string, number>>({})
+  const reportTreeDepth = useMemo(() => {
+    const make = (key: string) => (depth: number | null) =>
+      setTreeDepths((current) => {
+        if (depth === null) {
+          if (!(key in current)) return current
+          const { [key]: _removed, ...rest } = current
+          return rest
+        }
+        return current[key] === depth ? current : { ...current, [key]: depth }
+      })
+    return { main: make("main"), lectures: make("lectures"), rounds: make("rounds") }
+  }, [])
+  const maxTreeDepth = Math.max(0, ...Object.values(treeDepths))
+  const levelControl =
+    maxTreeDepth > 1 ? (
+      <CollapseLevelControl
+        level={Math.min(collapseDepth ?? maxTreeDepth, maxTreeDepth)}
+        maxLevel={maxTreeDepth}
+        onChange={setCollapseDepth}
+      />
+    ) : undefined
+
+  // The grid's column header pins directly under the toolbar, so it needs the
+  // toolbar's height; the toolbar wraps onto more rows as the window narrows.
+  const toolbarRef = useRef<HTMLDivElement>(null)
+  const [toolbarHeight, setToolbarHeight] = useState(0)
+  useEffect(() => {
+    const element = toolbarRef.current
+    if (!element) return
+    const measure = () => setToolbarHeight(element.offsetHeight)
+    measure()
+    if (typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+  const listPinning = {
+    collapseDepth,
+    stickyHeaderTop: toolbarHeight,
+  }
+
+  // One row: the season dropdown and sort/layout buttons sit to the right of
+  // the search input.
+  const searchBarNode = (
+    <VideoSearchBar
+      searchTerm={searchTerm}
+      sortOrder={sortOrder}
+      isSearchFocused={isSearchFocused}
+      showThumbnails={showThumbnails}
+      viewMode={viewMode}
+      onViewModeChange={onViewModeChange}
+      showFavoritesOnly={showFavoritesOnly}
+      stackedPlaylists={stackedPlaylists}
+      selectedYear={selectedYear}
+      onYearChange={onYearChange}
+      facets={facets}
+      onSearchChange={onSearchChange}
+      onSearchFocus={onSearchFocus}
+      onSearchBlur={onSearchBlur}
+      onClearSearch={onClearSearch}
+      onSortChange={onSortChange}
+      onToggleThumbnails={onToggleThumbnails}
+      onToggleFavoritesOnly={onToggleFavoritesOnly}
+      totalVideos={totalVideos}
+      suggestedPhrases={searchPhrases}
+      afterSeasonElement={levelControl}
+    />
+  )
+
 
   return (
     // Persistent left sidebar (md+): app dock, video categories, lecture
@@ -566,20 +613,23 @@ export function LecturesVideoGridView({
             underneath. Scrolled down, the search row pins to the top of the
             window as a compact, blurred bar. */}
         <div ref={controlsSentinelRef} aria-hidden="true" />
-        {/* Only the search row sticks; the suggestion chips stay in the page
-            and scroll away underneath it. Keeping them out of the bar means
-            going compact only ever adds height (the padding), never removes
-            it, so a page barely taller than the window can't shrink, scroll
-            back up and flip the bar open and shut in a loop. */}
+        {/* Only the toolbar sticks (search, season, level stepper, count);
+            the suggestion chips stay in the page and scroll away underneath
+            it. Scrolled down it only changes its look (blur, border, shadow)
+            and keeps its height, so the grid header pinned right under it
+            never has to move when the bar turns compact, and a page barely
+            taller than the window can't flip it open and shut in a loop. */}
         <div
+          ref={toolbarRef}
           data-compact={compactControls || undefined}
           className={cn(
             "sticky top-0 z-30 -mx-3 sm:-mx-6 px-3 sm:px-6",
             "flex w-full flex-wrap items-center gap-2 border-b",
-            "transition-[padding,background-color,border-color,box-shadow] duration-300 ease-out motion-reduce:transition-none",
+            "transition-[background-color,border-color,box-shadow] duration-300 ease-out motion-reduce:transition-none",
+            "py-2",
             compactControls
-              ? "py-2 border-border/60 bg-background/85 shadow-sm backdrop-blur-lg supports-[backdrop-filter]:bg-background/70"
-              : "py-0 border-transparent bg-transparent",
+              ? "border-border/60 bg-background/85 shadow-sm backdrop-blur-lg supports-[backdrop-filter]:bg-background/70"
+              : "border-transparent bg-transparent",
           )}
         >
           <div className="w-full max-w-2xl">{searchBarNode}</div>
@@ -630,15 +680,15 @@ export function LecturesVideoGridView({
             ) : showFavoritesOnly && favorites.size === 0 ? (
               <>
                 <p className="text-muted-foreground">
-                  Star videos to add them to Favorites.
+                  Add videos to Favorites.
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Click the star on any video and it will show up here.
+                  Use the add to playlist button on any video and tick Favorites, and it will show up here.
                 </p>
               </>
             ) : showFavoritesOnly ? (
               <p className="text-muted-foreground">
-                None of your starred videos are in the library right now.
+                None of your favorite videos are in the library right now.
               </p>
             ) : (
               <p className="text-muted-foreground">
@@ -659,10 +709,10 @@ export function LecturesVideoGridView({
                       <VideoListRows
                         videos={favoriteLectures}
                         onRowsWidthChange={reportRowsWidth.lectures}
+                {...listPinning}
+                onMaxCollapseDepthChange={reportTreeDepth.lectures}
                         layout="lecture"
                         videoContainerRef={videoContainerRef}
-                        favorites={favorites}
-                        onToggleFavorite={onToggleFavorite}
                         onHideVideo={onHideVideo}
                         onUnhideVideo={onUnhideVideo}
                         hiddenVideos={hiddenVideos}
@@ -678,8 +728,6 @@ export function LecturesVideoGridView({
                         showThumbnails={showThumbnails}
                         topics={topics}
                         videoContainerRef={videoContainerRef}
-                        favorites={favorites}
-                        onToggleFavorite={onToggleFavorite}
                         onBadgeClick={onSearchChange}
                         onHideVideo={onHideVideo}
                         onUnhideVideo={onUnhideVideo}
@@ -702,11 +750,11 @@ export function LecturesVideoGridView({
                       <VideoListRows
                         videos={favoriteRounds}
                         onRowsWidthChange={reportRowsWidth.rounds}
+                {...listPinning}
+                onMaxCollapseDepthChange={reportTreeDepth.rounds}
                         layout="round"
                         topics={topics}
                         videoContainerRef={videoContainerRef}
-                        favorites={favorites}
-                        onToggleFavorite={onToggleFavorite}
                         onHideVideo={onHideVideo}
                         onUnhideVideo={onUnhideVideo}
                         hiddenVideos={hiddenVideos}
@@ -722,8 +770,6 @@ export function LecturesVideoGridView({
                         showThumbnails={showThumbnails}
                         topics={topics}
                         videoContainerRef={videoContainerRef}
-                        favorites={favorites}
-                        onToggleFavorite={onToggleFavorite}
                         onBadgeClick={onSearchChange}
                         onHideVideo={onHideVideo}
                         onUnhideVideo={onUnhideVideo}
@@ -742,6 +788,8 @@ export function LecturesVideoGridView({
               <VideoListRows
                 videos={currentVideos}
                 onRowsWidthChange={reportRowsWidth.main}
+                {...listPinning}
+                onMaxCollapseDepthChange={reportTreeDepth.main}
                 layout={
                   listsLectures
                     ? "lecture"
@@ -759,8 +807,6 @@ export function LecturesVideoGridView({
                 topics={topics}
                 defaultSort={isHistory ? { column: "watched", direction: "desc" } : undefined}
                 videoContainerRef={videoContainerRef}
-                favorites={favorites}
-                onToggleFavorite={onToggleFavorite}
                 onHideVideo={onHideVideo}
                 onUnhideVideo={onUnhideVideo}
                 hiddenVideos={hiddenVideos}
@@ -776,8 +822,6 @@ export function LecturesVideoGridView({
                 showThumbnails={showThumbnails}
                 topics={topics}
                 videoContainerRef={videoContainerRef}
-                favorites={favorites}
-                onToggleFavorite={onToggleFavorite}
                 onBadgeClick={onSearchChange}
                 onHideVideo={onHideVideo}
                 onUnhideVideo={onUnhideVideo}

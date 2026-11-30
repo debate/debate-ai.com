@@ -72,12 +72,21 @@ levels after the known ones) and builds `recentForm`: the newest
 `RECENT_FORM_WINDOW` (5) finished rounds by `createdAt` against the up-to-5
 before them, "up" / "down" when the win rate moves by at least
 `RECENT_FORM_THRESHOLD` (10 points), and `null` until each window has two
-finished rounds. `recentFormLabel` writes the sentence. The panel hides until
-a shown round has finished.
+finished rounds. `recentFormLabel` writes the sentence.
+
+The **Argument length** table comes from `speechLengthByPhase`: per transcript
+`phase` (blank → `UNLABELLED_PHASE`, in first-seen order), the average
+`countSpeechWords` of `User` lines beside every other sender except `Judge`
+(the opponent may be stored as "Bot" or by persona name). In-progress rounds
+count, blank or malformed lines are skipped, and a phase the user never spoke
+in is left out. The panel hides until a shown round has finished or holds a
+user speech.
 
 Known gaps: the stats cover only the rounds loaded so far (like the record and
 search), only Practice vs AI rounds (not drills, judge decisions or live
-rounds), and there is no per-topic or over-time chart yet.
+rounds), and there is no per-topic or over-time chart yet. Argument length is a
+plain word count per transcript line: it doesn't split one speech sent as
+several messages, and it says nothing about how many arguments a speech made.
 
 ## Downloading a round
 
