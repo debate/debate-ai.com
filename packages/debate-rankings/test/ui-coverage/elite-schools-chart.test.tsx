@@ -62,7 +62,7 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }));
-vi.mock("../../src/leaderboard/lib/school-art-settings", () => ({ useSchoolLogo: () => undefined }));
+vi.mock("../../src/leaderboard/lib/school-art-settings", () => ({ useSchoolLogo: () => undefined, useShowSchoolLogos: () => false }));
 vi.mock("../../src/leaderboard/profile/ndtHistory", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../src/leaderboard/profile/ndtHistory")>()),
   useNdtHistory: () => m.history,
