@@ -21,7 +21,7 @@ const groups = [
   {
     heading: "Practice",
     tools: [
-      { href: "/practice/prep", label: "Prep" },
+      { href: "/research", label: "Prep" },
       { href: "/word-count", label: "Word Count" },
       { href: "/rank", label: "Rankings" },
     ],
@@ -35,7 +35,7 @@ describe("buildToolStorageOverview", () => {
   it("lists SQL and synced tools, drops derived and unknown ones and empty groups", () => {
     const overview = buildToolStorageOverview(groups, synced)
     expect(overview.map((g) => g.heading)).toEqual(["Practice", "Research"])
-    expect(overview[0].rows.map((r) => r.href)).toEqual(["/practice/prep", "/word-count"])
+    expect(overview[0].rows.map((r) => r.href)).toEqual(["/research", "/word-count"])
     expect(overview[0].rows[1]).toMatchObject({
       status: { kind: "account" },
       where: "Saved to your account: word-count rounds.",
@@ -86,7 +86,7 @@ describe("buildToolStorageOverview", () => {
     const signedOut = { ...synced, enabled: false, reconciled: false }
     const [practice] = buildToolStorageOverview(groups, signedOut)
     expect(practice.rows[0]).toMatchObject({
-      href: "/practice/prep",
+      href: "/research",
       status: { kind: "local" },
       where: "Kept on this device until you sign in, then saved to your account.",
     })

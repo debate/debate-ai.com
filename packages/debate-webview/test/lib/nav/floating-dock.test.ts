@@ -20,14 +20,14 @@ describe("suppressesFloatingDesktopDock", () => {
     expect(suppressesFloatingDesktopDock(path, true)).toBe(true)
   })
 
-  it.each(["/coaching", "/practice/prep", "/videos", "/research/cards"])(
+  it.each(["/coaching", "/research", "/videos", "/research/cards"])(
     "hides it on %s while the sidebar (and its dock) is shown, as before",
     (path) => {
       expect(suppressesFloatingDesktopDock(path, false)).toBe(true)
     },
   )
 
-  it.each(["/coaching", "/practice/prep", "/videos"])("floats it on %s once the sidebar is hidden", (path) => {
+  it.each(["/coaching", "/research", "/videos"])("floats it on %s once the sidebar is hidden", (path) => {
     expect(suppressesFloatingDesktopDock(path, true)).toBe(false)
   })
 

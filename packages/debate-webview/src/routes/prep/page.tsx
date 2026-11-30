@@ -1,23 +1,10 @@
-import { Suspense } from "react"
-import { PrepWorkspace, type PrepWorkspaceSectionId } from "../../components/practice/PrepWorkspace"
-import { ToolPage, ToolPageHeader } from "../../components/tools/ToolPageHeader"
+import { ResearchWorkspacePage } from "../research/page"
 
 /**
- * `/practice/prep` — the Prep Workspace. Outside Next the five old prep-tool
- * routes it replaced mount this too, each opening on its own tab (the Next app
- * redirects them to `?section=` instead).
+ * Old `/practice/prep` address — the Prep Workspace merged into the Research
+ * Workspace, whose `?section=` tab ids include the prep tabs, so this is the
+ * Research Workspace itself (outside Next; the Next app redirects).
  */
-export function PrepWorkspacePage({ initialSection }: { initialSection?: PrepWorkspaceSectionId }) {
-  return (
-    <ToolPage>
-      <ToolPageHeader href="/practice/prep" backHref="/debate" backLabel="round workspace" guide="training-tools" />
-      <Suspense>
-        <PrepWorkspace initialSection={initialSection} />
-      </Suspense>
-    </ToolPage>
-  )
-}
-
 export default function PrepPage() {
-  return <PrepWorkspacePage />
+  return <ResearchWorkspacePage />
 }

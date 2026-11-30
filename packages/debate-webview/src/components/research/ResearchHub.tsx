@@ -1,41 +1,27 @@
 "use client"
 
 /**
- * @fileoverview Research hub — one tabbed app surface over every
- * crowdsourcing panel `debate-research-evidence`, `debate-community`, and
- * `debate-team-collaboration` ship.
+ * @fileoverview Research Workspace — one tabbed app surface over every
+ * crowdsourcing panel and every pre-round prep panel, at `/research`.
  *
- * Each panel already reads (and writes) its own localStorage store, so this
- * is purely navigation: it groups the panels that describe the same stage of
- * a squad's research cycle and renders one group at a time. The individual
- * `/research/cards/*` routes still mount the same panels one at a time; this is the
- * view for working across them.
+ * Tabs are split into labelled groups so a long strip reads as a few sets:
  *
- * Team Research (`/research/team`) used to be a second tabbed page beside
- * this one, with its own Topic Coverage, Prep Room, Review Queue, Task Inbox,
- * Contributions, Brainstorm and Debater Level tabs — the same panels this hub
- * already mounts. The two tab strips are now one: Debater Level is a tab
- * here, and `/research/team` plus the old `/research/cards/*` routes it
- * replaced redirect to the matching tab (`research-section-ids.ts`). Its
- * Practice Partners tab moved to the Prep Workspace (`/practice/prep`).
+ * - **Research** — working the evidence (`ResearchPanels.tsx`): coverage,
+ *   library, evidence, review, scoring.
+ * - **Round Prep** — getting ready for a round (`PrepPanels.tsx`): Pre-Round
+ *   Briefings, Scout-to-Strategy, Opponent Team Profiles, Judge Profiles, Prep
+ *   Notes and Debater Stats. These were the Prep Workspace (`/practice/prep`);
+ *   it and its five old standalone routes redirect to the matching tab.
+ * - **Team Collaboration** and **Progress & Rewards** — working the evidence
+ *   with the squad and tracking the squad's contributions.
  *
- * Navigation chrome (the sticky tab strip, the per-section intro card with
- * a chip per panel and an "open as its own page" link, `?section=` URL
- * sync) comes from `components/hubs/HubSectionNav.tsx`; this file owns the
- * section list ({@link RESEARCH_SECTIONS}) and the workspace identity
- * fields.
+ * Each panel already reads (and writes) its own localStorage store, so this is
+ * purely navigation: the tab strip, the sample-data bar and identity card that
+ * wrap the research tabs, and `?section=` URL sync
+ * (`components/hubs/HubSectionNav.tsx`).
  *
- * {@link TopicSprintPanel} used to be the one exception — it renders the
- * full `buildTopicSprint` composition rather than a single store, so this
- * hub used to hand-derive its inputs from the evidence library. The panel
- * now reads that composition itself from real persisted state
- * (`state/topicSprints.ts`'s `readPersistedTopicSprintInputs`), so this hub
- * only needs to give it a topic.
- *
- * The {@link SampleDataBar} on top fills the evidence library, tracked
- * arguments and contributions stores with sample data built from real corpus
- * cards (kept out of the account sync); the panels are remounted after a
- * load or clear so each one re-reads its store.
+ * Team Research (`/research/team`) and the old `/research/cards/*` routes also
+ * redirect to a tab here (`research-section-ids.ts`).
  */
 
 import { useEffect, useMemo, useState } from "react"
@@ -83,160 +69,34 @@ import type { TrackedArgument } from "@debate-ai/research-evidence/src/lib/topic
 import type { EvidenceLibraryEntry } from "@debate-ai/research-evidence/src/lib/shared-evidence-library"
 import { listEvidenceLibraryEntries } from "@debate-ai/research-evidence/src/state/evidenceLibraryEntries"
 import type { ResearchSectionId } from "./research-section-ids"
-import { useStoreSnapshot } from "../../ui/panels/use-store-snapshot"
-import { Input } from "../../ui/primitives/input"
-import { LabeledField } from "../../ui/panels/panel-shell"
-import { panel, type HubSection } from "../hubs/hub-sections"
-import { SampleDataBar } from "../hubs/SampleDataBar"
-import {
-  HubPanelAnchor,
-  HubSectionIntro,
-  HubSectionNav,
-  HubSectionPanel,
-  useHubSection,
-} from "../hubs/HubSectionNav"
-
-/** localStorage key holding whoever is using this browser. */
-const CONTRIBUTOR_KEY = "researchHubContributorId"
+import type { PrepSectionId } from "./prep-section-ids"
+import type { HubSection } from "../hubs/hub-sections"
+import { HubSectionIntro, HubSectionNav, HubSectionPanel, useHubSection } from "../hubs/HubSectionNav"
 
 /** localStorage key remembering the last open section. */
 const SECTION_KEY = "researchHubSection"
 
-/** The research cycle, one tab per stage — see the Research collaboration guide. */
-export const RESEARCH_SECTIONS: readonly HubSection<ResearchSectionId>[] = [
-  {
-    id: "coverage",
-    label: "Coverage",
-    icon: PieChart,
-    description: "Start here: which arguments are well-covered, thin, or missing, so the squad knows where to work.",
-    guide: "research-collaboration",
-    panels: [panel("Topic Coverage Dashboard")],
-  },
-  {
-    id: "library",
-    label: "Library",
-    icon: FolderTree,
-    description: "Browse shared research by topic folder, case area, and tag-based collection, and the reference sources you starred in the docs.",
-    guide: "research-collaboration",
-    panels: [panel("Argument Library", "/research/cards/argument-library"), panel("Favorite References")],
-  },
-  {
-    id: "evidence",
-    label: "Evidence",
-    icon: Library,
-    description: "Search every shared cut card and reusable analytic block by keyword, citation, or argument.",
-    guide: "research-collaboration",
-    panels: [panel("Evidence Library", "/research/cards/library")],
-  },
-  {
-    id: "sprint",
-    label: "Sprint",
-    icon: Presentation,
-    description: "Work a topic together: the prep room, the sprint composition, live prep notes, and the brainstorm board.",
-    guide: "research-collaboration",
-    panels: [
-      panel("Collaboration Prep Room"),
-      panel("Topic Sprint"),
-      panel("Team Collaboration Mode", "/research/cards/collaboration"),
-      panel("Team Brainstorm Assist"),
-    ],
-  },
-  {
-    id: "routing",
-    label: "Routing",
-    icon: Inbox,
-    description: "Research tasks routed to contributors by skill level, grouped by topic, with peer verification.",
-    guide: "research-collaboration",
-    panels: [panel("Task Inbox")],
-  },
-  {
-    id: "progress",
-    label: "Progress",
-    icon: Award,
-    description: "Each contributor's history, task completion rate, and unlock tier.",
-    guide: "research-collaboration",
-    panels: [panel("Progress", "/research/cards/progress")],
-  },
-  {
-    id: "research-progress",
-    label: "Research Progress",
-    icon: TrendingUp,
-    description: "Each contributor's contribution history and per-topic task completion.",
-    guide: "research-collaboration",
-    panels: [panel("Research Progress", "/coaching/progress")],
-  },
-  {
-    id: "quests",
-    label: "Quests",
-    icon: CheckSquare,
-    description: "Daily team goals, quest streaks, and squad challenges that keep the sprint moving.",
-    guide: "research-collaboration",
-    panels: [
-      panel("Daily Quests", "/research/cards/quests"),
-      panel("Quest Streaks", "/research/cards/streaks"),
-      panel("Group Challenges", "/research/cards/group-challenges"),
-    ],
-  },
-  {
-    id: "rewards",
-    label: "Rewards",
-    icon: Trophy,
-    description: "Recognition for the work: the leaderboard, awards, the contributions feed, and revision rewards.",
-    guide: "research-collaboration",
-    panels: [
-      panel("Contributor Awards", "/research/cards/awards"),
-      panel("Contributions Feed"),
-      panel("Daily Best Card", "/research/cards/best-card"),
-      panel("Revision Incentives", "/research/cards/revisions"),
-    ],
-  },
-  {
-    id: "leaderboard",
-    label: "Leaderboard",
-    icon: Trophy,
-    description: "Rank contributors by helpfulness score, tier, badges, and quest streak.",
-    guide: "research-collaboration",
-    panels: [panel("Leaderboard", "/coaching/leaderboard")],
-  },
-  {
-    id: "review",
-    label: "Review",
-    icon: MessageSquareText,
-    description: "Move submitted cards through peer review: comment, request changes, approve, publish.",
-    guide: "research-collaboration",
-    panels: [panel("Review Queue")],
-  },
-  {
-    id: "scoring",
-    label: "Scoring",
-    icon: Gauge,
-    description: "Score cards for relevance, clarity, uniqueness, evidence quality, and usability.",
-    guide: "research-collaboration",
-    panels: [panel("LLM Card Scoring", "/research/cards/scoring")],
-  },
-  {
-    id: "level",
-    label: "Debater Level",
-    icon: Star,
-    description: "Level up like a video game: earn XP for cutting cards, redoing rebuttals, and practice rounds.",
-    guide: "research-collaboration",
-    panels: [panel("Debater Level")],
-  },
-]
+/** Every tab of the workspace: its `?section=` URL value. */
+export type ResearchWorkspaceSectionId = ResearchSectionId | PrepSectionId
 
-/** Anchor ids by panel label, for wrapping each mounted panel. */
-const ANCHORS = Object.fromEntries(
-  RESEARCH_SECTIONS.flatMap((section) => section.panels.map((item) => [item.label, item.anchor])),
-) as Record<string, string>
+/**
+ * The workspace's tabs, in strip order. Round Prep sits right after the
+ * evidence tabs it draws on, ahead of the team tabs.
+ */
+export const RESEARCH_WORKSPACE_SECTIONS: readonly HubSection<ResearchWorkspaceSectionId>[] = [
+  ...RESEARCH_SECTIONS.filter((section) => section.group === RESEARCH_SECTIONS[0].group),
+  ...PREP_SECTIONS,
+  ...RESEARCH_SECTIONS.filter((section) => section.group !== RESEARCH_SECTIONS[0].group),
+]
 
 /** Props for {@link ResearchHub}. */
 export interface ResearchHubProps {
   /** Tab to open when the URL names none (an old route's tab, outside Next). */
-  initialSection?: ResearchSectionId
+  initialSection?: ResearchWorkspaceSectionId
 }
 
 /**
- * Tabbed hub over every research/crowdsourcing panel.
+ * Tabbed hub over the research and round-prep panels.
  *
  * @param props - See {@link ResearchHubProps}.
  * @returns The research hub element.
@@ -293,42 +153,17 @@ export function ResearchHub({ initialSection }: ResearchHubProps = {}) {
 
   return (
     <div className="flex flex-col gap-4">
-      <SampleDataBar
-        workspace="research"
-        onChange={() => {
-          setSampleVersion((v) => v + 1)
-          refreshEntries()
-        }}
+      <HubSectionNav
+        sections={RESEARCH_WORKSPACE_SECTIONS}
+        active={active.id}
+        onChange={setSection}
+        label="Research sections"
+        showPanelCounts={false}
+        sticky={false}
+        grouped
       />
-      <HubSectionNav sections={RESEARCH_SECTIONS} active={section} onChange={setSection} label="Research sections" rows={2} />
-
-      <section
-        aria-label="Workspace identity"
-        className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground shadow-sm sm:flex-row sm:items-start"
-      >
-        <span
-          aria-hidden="true"
-          className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-muted-foreground sm:flex"
-        >
-          <UserRound className="h-5 w-5" />
-        </span>
-        <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
-          <LabeledField
-            label="Your contributor id"
-            hint={
-              hasSetContributorId
-                ? "Every panel below attributes submissions, tasks, and quests to this id."
-                : "Prefilled from your signed-in account, if any — edit it to use a different id."
-            }
-          >
-            <Input value={contributorId} onChange={(e) => updateContributorId(e.target.value)} />
-          </LabeledField>
-          <LabeledField label="Topic" hint="Scopes the Sprint section's composition; defaults to the first tagged case area.">
-            <Input value={topic} placeholder={activeTopic} onChange={(e) => setTopic(e.target.value)} />
-          </LabeledField>
-        </div>
-      </section>
-
+      {researchSection ? <ResearchSampleBar state={research} /> : null}
+      {researchSection ? <ResearchIdentityCard state={research} /> : null}
       <HubSectionIntro section={active} />
 
       <HubSectionPanel key={sampleVersion} id={section}>

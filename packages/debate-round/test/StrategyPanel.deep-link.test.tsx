@@ -76,10 +76,10 @@ afterEach(() => cleanup())
 
 describe("buildStrategyRecommendationOpenHref", () => {
   it("links to the strategy tab with the recommendation's id", () => {
-    expect(STRATEGY_RECOMMENDATIONS_PAGE_HREF).toBe("/practice/prep?section=strategy")
+    expect(STRATEGY_RECOMMENDATIONS_PAGE_HREF).toBe("/research?section=strategy")
     expect(STRATEGY_RECOMMENDATION_LINK_PARAM).toBe("strategy")
-    expect(buildStrategyRecommendationOpenHref("rec-1")).toBe("/practice/prep?section=strategy&strategy=rec-1")
-    expect(buildStrategyRecommendationOpenHref("a b&c")).toBe("/practice/prep?section=strategy&strategy=a%20b%26c")
+    expect(buildStrategyRecommendationOpenHref("rec-1")).toBe("/research?section=strategy&strategy=rec-1")
+    expect(buildStrategyRecommendationOpenHref("a b&c")).toBe("/research?section=strategy&strategy=a%20b%26c")
   })
 })
 

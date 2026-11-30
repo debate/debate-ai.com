@@ -15,7 +15,7 @@ vi.mock("next/link", () => ({
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
 
 import { HubSectionNav, splitIntoRows } from "../../../src/components/hubs/HubSectionNav";
-import { RESEARCH_SECTIONS } from "../../../src/components/research/ResearchHub";
+import { RESEARCH_SECTIONS } from "../../../src/components/research/ResearchPanels";
 
 let root: Root | null = null;
 let container: HTMLElement | null = null;
@@ -75,7 +75,7 @@ describe("HubSectionNav rows", () => {
     expect(rows.every((row) => row.className.includes("flex-wrap"))).toBe(true);
     expect(el.querySelector('[role="tablist"]')?.className).not.toContain("overflow-x-auto");
     expect(labels(el)).toEqual(RESEARCH_SECTIONS.map((s) => `${s.label}${s.panels.length}`));
-    expect(labels(rows[0])[6]).toBe("Research Progress1");
+    expect(labels(rows[0])[6]).toBe("Routing1");
     expect(labels(rows[1])[0]).toBe("Quests3");
   });
 
@@ -105,5 +105,22 @@ describe("HubSectionNav rows", () => {
       RESEARCH_SECTIONS[12].id,
       RESEARCH_SECTIONS[0].id,
     ]);
+  });
+});
+
+describe("HubSectionNav grouped", () => {
+  it("renders one labelled group per section group, in order", async () => {
+    container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+    await act(async () =>
+      root!.render(
+        <HubSectionNav sections={RESEARCH_SECTIONS} active="coverage" onChange={() => {}} label="Research sections" grouped />,
+      ),
+    );
+    const groups = Array.from(container.querySelectorAll("[data-tab-group]"));
+    expect(groups.map((g) => g.getAttribute("data-tab-group"))).toEqual([...new Set(RESEARCH_SECTIONS.map((s) => s.group))]);
+    expect(groups.flatMap((g) => labels(g))).toEqual(RESEARCH_SECTIONS.map((s) => `${s.label}${s.panels.length}`));
+    expect(container.querySelectorAll('[role="tab"]')).toHaveLength(RESEARCH_SECTIONS.length);
   });
 });

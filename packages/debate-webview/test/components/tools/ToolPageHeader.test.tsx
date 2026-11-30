@@ -6,11 +6,11 @@ import { ALL_TOOLS } from "../../../src/routes/tools/tool-groups";
 
 describe("ToolPageHeader", () => {
   it("renders a collapsed 'What this tool does' disclosure from the catalog's highlights", () => {
-    const prep = ALL_TOOLS.find((tool) => tool.href === "/practice/prep")!;
+    const prep = ALL_TOOLS.find((tool) => tool.href === "/research")!;
     expect(prep.highlights && prep.highlights.length > 0).toBe(true);
 
     const html = renderToStaticMarkup(
-      <ToolPageHeader href="/practice/prep" backHref="/debate" backLabel="round workspace" />,
+      <ToolPageHeader href="/research" backHref="/debate" backLabel="round workspace" />,
     );
 
     expect(html).toContain("What this tool does");

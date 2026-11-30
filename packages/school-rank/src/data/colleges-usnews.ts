@@ -155,6 +155,7 @@ export const COLLEGE_ROWS: readonly CollegeRow[] = [
  * Universities West) rather than National Universities.
  */
 export const COLLEGES_OUTSIDE_TOP_100: readonly CollegeRow[] = [
+  [null, "California State University, Fullerton", "CA", "public", ["CSU Fullerton", "Cal State Fullerton", "CSUF"]],
   [null, "California State University, Long Beach", "CA", "public", ["CSU Long Beach", "Long Beach State", "CSULB"]],
   [null, "George Mason University", "VA", "public", ["George Mason", "GMU"]],
   [null, "University of Houston", "TX", "public", ["Houston", "UH"]],
@@ -169,5 +170,6 @@ export const COLLEGES_OUTSIDE_TOP_100: readonly CollegeRow[] = [
   [null, "University of Redlands", "CA", "private", ["Redlands"]],
   [null, "Towson University", "MD", "public", ["Towson"]],
   [null, "University of Texas at Dallas", "TX", "public", ["UT Dallas", "UTD"]],
+  [null, "University of West Georgia", "GA", "public", ["West Georgia", "UWG"]],
   [null, "Western Kentucky University", "KY", "public", ["Western Kentucky", "WKU"]],
 ]

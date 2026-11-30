@@ -133,9 +133,9 @@ export const COACH_SECTIONS: readonly HubSection<SectionId>[] = [
     description: "Get ready for the next round: briefings, prep notes handed off to teammates, and annotations on recorded rounds.",
     guide: "training-tools",
     panels: [
-      panel("Pre-Round Briefings", "/practice/prep?section=briefings"),
-      panel("Prep Notes", "/practice/prep?section=notes"),
-      panel("Debater Stats", "/practice/prep?section=stats"),
+      panel("Pre-Round Briefings", "/research?section=briefings"),
+      panel("Prep Notes", "/research?section=notes"),
+      panel("Debater Stats", "/research?section=stats"),
       panel("Flow Annotations", "/annotations"),
     ],
   },
@@ -146,9 +146,9 @@ export const COACH_SECTIONS: readonly HubSection<SectionId>[] = [
     description: "What you know about the other side: opponent profiles, judge profiles, and the case ranking they imply.",
     guide: "training-tools",
     panels: [
-      panel("Opponent Team Profiles", "/practice/prep?section=opponents"),
-      panel("Judge Profiles", "/practice/prep?section=judges"),
-      panel("Scout-to-Strategy", "/practice/prep?section=strategy"),
+      panel("Opponent Team Profiles", "/research?section=opponents"),
+      panel("Judge Profiles", "/research?section=judges"),
+      panel("Scout-to-Strategy", "/research?section=strategy"),
     ],
   },
   {

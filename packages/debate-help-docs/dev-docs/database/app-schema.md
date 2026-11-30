@@ -41,10 +41,10 @@ Locally the same schema runs on SQLite through libSQL.
 titles from each row's JSON, search, one-row export by `?id=`; no delete, since
 the tools push their local copies back). A row's link comes from
 `sqlToolItemHref`: a briefing (`roundPairings`) opens
-`/practice/prep?section=briefings&pairing=<client_id>` (mirrors
+`/research?section=briefings&pairing=<client_id>` (mirrors
 `buildRoundPairingOpenHref` in `@debate-ai/round`), and a strategy
 (`strategyRecommendations`) opens
-`/practice/prep?section=strategy&strategy=<client_id>` (mirrors
+`/research?section=strategy&strategy=<client_id>` (mirrors
 `buildStrategyRecommendationOpenHref`), and a coach material
 (`coachMaterials`) opens `/coaching?section=materials&material=<client_id>`
 (mirrors `buildCoachMaterialOpenHref` in `@debate-ai/speech-writer`), and an
