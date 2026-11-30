@@ -3,6 +3,7 @@ import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import type { getDBFromContext } from "@/lib/database/context";
 import { findToolRecordCollection } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import { SAVED_SQL_TOOLS } from "./saved-data";
+import { exportOwnSettings } from "./saved-data-settings";
 import { documents, practiceVsAiDebates, savedCoachMaterialVersions, savedDrillSets, savedFlows, savedJudgeDecisions, savedRounds, savedSpeechSendLog, savedToolRecords, savedWordCountRounds } from "../database/schema";
 
 type AccountDB = Awaited<ReturnType<typeof getDBFromContext>>;
@@ -494,6 +495,7 @@ export interface SavedDataArchive {
    * Each coach material row also carries its earlier versions (`versions`, see {@link attachCoachMaterialVersions}).
    * **Restore from export…** reads back the `moreSavedWork` tables in `RESTORABLE_SQL_TOOLS`
    * (every table, coach materials with their versions); a key it doesn't know is reported as skipped.
+   * `settings` holds the caller's saved account settings (`exportOwnSettings`); Restore fills in only the ones the account lacks.
    */
   body: string;
 }
@@ -702,7 +704,7 @@ export async function exportOwnSqlTool(
   return { filename: `moreSavedWork-${slug(key)}-${now.toISOString().slice(0, 10)}.json`, body: JSON.stringify(file, null, 2) };
 }
 
-/** Every row of every kind of the caller's work, with full content, plus their synced tool data and "More saved work" tables, as one downloadable JSON archive (read a page at a time, up to `maxPerKind` rows per kind and per table). */
+/** Every row of every kind of the caller's work, with full content, plus their synced tool data, "More saved work" tables and account settings, as one downloadable JSON archive (read a page at a time, up to `maxPerKind` rows per kind and per table). */
 export async function exportAllOwnSavedData(db: AccountDB, userId: string, now = new Date(), maxPerKind = EXPORT_MAX_ITEMS): Promise<SavedDataArchive> {
   const archive: Record<string, unknown> = { exportedAt: now.toISOString() };
   const truncated: ItemKind[] = [];
@@ -725,5 +727,6 @@ export async function exportAllOwnSavedData(db: AccountDB, userId: string, now =
   const sqlTools = await exportOwnSqlTools(db, userId, maxPerKind);
   archive.moreSavedWork = sqlTools.moreSavedWork;
   archive.moreSavedWorkTruncated = sqlTools.truncated;
+  archive.settings = await exportOwnSettings(db, userId);
   return { filename: `debate-ai-saved-data-${now.toISOString().slice(0, 10)}.json`, body: JSON.stringify(archive, null, 2) };
 }

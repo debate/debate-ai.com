@@ -149,7 +149,7 @@ describe("restoreOwnSavedData", () => {
       ],
       { now: NOW },
     );
-    expect(report).toEqual({ restored: { docs: 0, flows: 1, rounds: 1, practiceRounds: 0, wordCountRounds: 0, drills: 0, judgeDecisions: 0, speeches: 0 }, restoredToolRecords: 0, restoredMoreSavedWork: {}, skipped: [] });
+    expect(report).toEqual({ restored: { docs: 0, flows: 1, rounds: 1, practiceRounds: 0, wordCountRounds: 0, drills: 0, judgeDecisions: 0, speeches: 0 }, restoredToolRecords: 0, restoredMoreSavedWork: {}, restoredSettings: [], skipped: [] });
     const [savedFlow] = await db.select().from(savedFlows);
     expect(savedFlow).toMatchObject({ userId: "a", clientId: 7, label: "Tariffs 1AC", createdAt: new Date("2025-01-02T00:00:00Z"), updatedAt: NOW });
     expect(JSON.parse(savedFlow.data)).toEqual(flow(7, "Tariffs 1AC"));
@@ -205,7 +205,7 @@ describe("restoreOwnSavedData", () => {
       ],
       { now: NOW, email: "a@example.com" },
     );
-    expect(report).toEqual({ restored: { docs: 0, flows: 0, rounds: 0, practiceRounds: 2, wordCountRounds: 0, drills: 0, judgeDecisions: 0, speeches: 0 }, restoredToolRecords: 0, restoredMoreSavedWork: {}, skipped: [] });
+    expect(report).toEqual({ restored: { docs: 0, flows: 0, rounds: 0, practiceRounds: 2, wordCountRounds: 0, drills: 0, judgeDecisions: 0, speeches: 0 }, restoredToolRecords: 0, restoredMoreSavedWork: {}, restoredSettings: [], skipped: [] });
     const rows = await db.select().from(practiceVsAiDebates);
     const conceded = rows.find((r) => r.topic === "Tariffs do more harm than good")!;
     expect(conceded).toMatchObject({ userId: "a", email: "a@example.com", botName: "Rookie Rick", outcome: "User conceded", result: "loss" });
@@ -320,7 +320,7 @@ describe("restoreOwnSavedData", () => {
     });
     if (!parsed.ok) throw new Error(parsed.error);
     const report = await restoreOwnSavedData(db, "a", parsed.entries, { now: NOW });
-    expect(report).toEqual({ restored: { docs: 0, flows: 0, rounds: 0, practiceRounds: 0, wordCountRounds: 1, drills: 1, judgeDecisions: 0, speeches: 0 }, restoredToolRecords: 0, restoredMoreSavedWork: {}, skipped: [] });
+    expect(report).toEqual({ restored: { docs: 0, flows: 0, rounds: 0, practiceRounds: 0, wordCountRounds: 1, drills: 1, judgeDecisions: 0, speeches: 0 }, restoredToolRecords: 0, restoredMoreSavedWork: {}, restoredSettings: [], skipped: [] });
     const [wc] = await db.select().from(savedWordCountRounds);
     expect(wc).toMatchObject({ userId: "a", clientId: "round-1", createdAt: new Date("2025-03-04T00:00:00Z"), updatedAt: NOW });
     expect(JSON.parse(wc.data)).toEqual(wordCountRound("round-1"));
@@ -504,7 +504,7 @@ describe("restoreOwnSavedData", () => {
     const parsed = parseRestoreFile(JSON.parse(archive.body));
     if (!parsed.ok) throw new Error(parsed.error);
     const report = await restoreOwnSavedData(db, "a", parsed.entries, { now: NOW });
-    expect(report).toEqual({ restored: { docs: 1, flows: 1, rounds: 1, practiceRounds: 1, wordCountRounds: 1, drills: 1, judgeDecisions: 1, speeches: 1 }, restoredToolRecords: 0, restoredMoreSavedWork: {}, skipped: [] });
+    expect(report).toEqual({ restored: { docs: 1, flows: 1, rounds: 1, practiceRounds: 1, wordCountRounds: 1, drills: 1, judgeDecisions: 1, speeches: 1 }, restoredToolRecords: 0, restoredMoreSavedWork: {}, restoredSettings: [], skipped: [] });
     expect((await listOwnSavedItems(db, "a", "docs")).map((d) => d.title)).toEqual(["Blocks"]);
     expect((await listOwnSavedItems(db, "a", "practiceRounds")).map((d) => d.title)).toEqual(["Tariffs do more harm than good"]);
     expect((await listOwnSavedItems(db, "a", "wordCountRounds")).map((d) => d.title)).toEqual([wordCountRoundTitle(JSON.stringify(wordCountRound("round-1")))]);
@@ -524,7 +524,7 @@ describe("tool data in an export file", () => {
 
   it("reads the archive's toolRecords per collection, and a file holding only tool data", () => {
     const parsed = parseRestoreFile({ exportedAt: "x", flows: [], toolRecords: { pinnedDebates: [pin("r1"), pin("r2")], flowKeymap: [] } });
-    expect(parsed).toEqual({ ok: true, entries: [], toolRecords: [{ collection: "pinnedDebates", records: [pin("r1"), pin("r2")] }], moreSavedWork: [] });
+    expect(parsed).toEqual({ ok: true, entries: [], toolRecords: [{ collection: "pinnedDebates", records: [pin("r1"), pin("r2")] }], moreSavedWork: [], settings: null });
     expect(parseRestoreFile({ kind: "flows", id: 3, data: flow(3) })).toMatchObject({ ok: true, toolRecords: [] });
   });
 
@@ -646,7 +646,7 @@ describe("More saved work in an export file", () => {
 
   it("reads moreSavedWork per table, alone or beside other kinds, dropping empty tables", () => {
     const parsed = parseRestoreFile({ exportedAt: "x", moreSavedWork: { quickCards: [exported(quickCard("q1"))], roundPairings: [] } });
-    expect(parsed).toEqual({ ok: true, entries: [], toolRecords: [], moreSavedWork: [{ key: "quickCards", rows: [exported(quickCard("q1"))] }] });
+    expect(parsed).toEqual({ ok: true, entries: [], toolRecords: [], moreSavedWork: [{ key: "quickCards", rows: [exported(quickCard("q1"))] }], settings: null });
     expect(parseRestoreFile({ kind: "flows", id: 3, data: flow(3) })).toMatchObject({ ok: true, moreSavedWork: [] });
   });
 
