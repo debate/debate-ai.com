@@ -27,8 +27,6 @@ function render(videos: VideoType[], topPicks?: Set<string>): string {
     createElement(VideoListRows, {
       videos,
       videoContainerRef: { current: null },
-      favorites: new Set<string>(),
-      onToggleFavorite: () => {},
       onHideVideo: () => {},
       onUnhideVideo: () => {},
       hiddenVideos: new Set<string>(),

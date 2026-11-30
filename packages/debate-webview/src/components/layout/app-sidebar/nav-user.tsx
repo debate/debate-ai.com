@@ -39,6 +39,10 @@ import { AccountSwitcherSubmenu, useDeviceAccounts } from "./account-switcher"
 const ROW =
   "flex h-12 w-full min-w-0 items-center gap-2 rounded-md px-2 text-left text-sm outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none"
 
+/** The same row squeezed to its avatar, for the icon rail and the slim strip. */
+const COMPACT_ROW =
+  "flex size-10 shrink-0 items-center justify-center rounded-md outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none"
+
 const ITEM = "cursor-pointer gap-2 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground"
 
 const MODES = [
@@ -61,7 +65,7 @@ function ThemeSubmenu() {
         <Palette />
         Theme
       </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className="max-h-[min(28rem,var(--radix-dropdown-menu-content-available-height))] w-56 overflow-y-auto rounded-lg">
+      <DropdownMenuSubContent className="z-[70] max-h-[min(28rem,var(--radix-dropdown-menu-content-available-height))] w-56 overflow-y-auto rounded-lg">
         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Mode</DropdownMenuLabel>
         {MODES.map(({ value, label, Icon }) => (
           <DropdownMenuItem
@@ -174,7 +178,7 @@ function NotificationsSubmenu({ feed }: { feed: UseAccountNotificationsResult })
         Notifications
         <UnreadBadge count={feed.unreadCount} className="ml-auto" />
       </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className="max-h-[min(28rem,var(--radix-dropdown-menu-content-available-height))] w-72 overflow-y-auto rounded-lg">
+      <DropdownMenuSubContent className="z-[70] max-h-[min(28rem,var(--radix-dropdown-menu-content-available-height))] w-72 overflow-y-auto rounded-lg">
         {unread.length === 0 ? (
           <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
             You&apos;re all caught up.
@@ -238,7 +242,7 @@ function SiteLinksSubmenu() {
         <Globe />
         Site links
       </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className="w-48 rounded-lg">
+      <DropdownMenuSubContent className="z-[70] w-48 rounded-lg">
         <SiteLinkItems />
       </DropdownMenuSubContent>
     </DropdownMenuSub>
@@ -264,9 +268,11 @@ function UserAvatar({ image, name }: { image?: string | null; name: string }) {
  * handler the dock's Settings menu uses, which signs out every account on the
  * browser). Signed out, the row itself is the sign-in
  * button and opens the sign-in dialog in place, so the current page survives,
- * with the site links in a small menu beside it.
+ * with the site links in a small menu beside it. `compact` shows just the
+ * avatar (or the sign-in icon) as the trigger, for the places that are too
+ * narrow for the row; the menu it opens is the same.
  */
-export function NavUser() {
+export function NavUser({ compact = false }: { compact?: boolean } = {}) {
   const isMobile = useIsMobile()
   const { user, isAuthenticated, isLoading } = useSession()
   const signOut = useSignOut()
@@ -281,6 +287,13 @@ export function NavUser() {
   const notifications = useAccountNotifications(isAuthenticated, { toastOnArrival: false })
 
   if (isLoading) {
+    if (compact) {
+      return (
+        <button type="button" className={COMPACT_ROW} disabled aria-label="Checking session">
+          <div className="size-8 shrink-0 rounded-lg bg-accent" />
+        </button>
+      )
+    }
     return (
       <button type="button" className={ROW} disabled>
         <div className="size-8 shrink-0 rounded-lg bg-accent" />
@@ -290,6 +303,24 @@ export function NavUser() {
   }
 
   if (!isAuthenticated || !user) {
+    if (compact) {
+      return (
+        <>
+          <button
+            type="button"
+            className={COMPACT_ROW}
+            aria-label="Sign in"
+            title="Sign in"
+            onClick={() => setLoginOpen(true)}
+          >
+            <div className="flex size-8 items-center justify-center rounded-lg border">
+              <LogIn className="size-4" />
+            </div>
+          </button>
+          <LoginDialog open={loginOpen} onOpenChange={setLoginOpen} />
+        </>
+      )
+    }
     return (
       <div className="flex items-center gap-1">
         <button type="button" className={ROW} onClick={() => setLoginOpen(true)}>
@@ -309,7 +340,7 @@ export function NavUser() {
               <Globe className="size-4" />
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent className="w-48 rounded-lg" side={isMobile ? "bottom" : "right"} align="end">
+          <DropdownMenuContent className="z-[70] w-48 rounded-lg" side={isMobile ? "bottom" : "right"} align="end">
             <SiteLinkItems />
           </DropdownMenuContent>
         </DropdownMenu>
@@ -324,7 +355,12 @@ export function NavUser() {
     <>
     <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
       <DropdownMenuTrigger asChild>
-        <button type="button" className={cn(ROW, "data-[state=open]:bg-accent")}>
+        <button
+          type="button"
+          className={cn(compact ? COMPACT_ROW : ROW, "data-[state=open]:bg-accent")}
+          aria-label={compact ? `Account menu, ${name}` : undefined}
+          title={compact ? name : undefined}
+        >
           <span className="relative shrink-0">
             <UserAvatar image={user.image} name={name} />
             <UnreadBadge
@@ -332,15 +368,15 @@ export function NavUser() {
               className="absolute -right-1.5 -top-1.5 ring-2 ring-background"
             />
           </span>
-          <span className="min-w-0 flex-1 truncate text-left text-sm font-medium">{name}</span>
+          {!compact && <span className="min-w-0 flex-1 truncate text-left text-sm font-medium">{name}</span>}
           {notifications.unreadCount > 0 ? (
             <span className="sr-only">{`${notifications.unreadCount} unread notifications`}</span>
           ) : null}
-          <ChevronsUpDown className="ml-auto size-4 text-muted-foreground" />
+          {!compact && <ChevronsUpDown className="ml-auto size-4 text-muted-foreground" />}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+        className={cn("z-[70] min-w-56 rounded-lg", compact ? "w-64" : "w-(--radix-dropdown-menu-trigger-width)")}
         side={isMobile ? "bottom" : "right"}
         align="end"
         sideOffset={4}

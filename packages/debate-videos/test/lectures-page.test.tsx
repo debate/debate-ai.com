@@ -12,6 +12,7 @@ import type { ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { VideoType } from "../src/types/videos"
 import type { VideoFeedFilters } from "../src/hooks/useVideoFeed"
+import { FAVORITES_PLAYLIST_ID, setVideoInPlaylist } from "../src/state/videoPlaylists"
 
 const nav = vi.hoisted(() => ({
   params: {} as Record<string, string | string[] | undefined>,
@@ -373,7 +374,7 @@ describe("LecturesPage filters", () => {
 describe("LecturesPage favourites, hidden videos and history", () => {
   it("narrows the feed to starred videos, whatever other filters say", async () => {
     const page = await renderPage()
-    await flush(() => captured.grid?.onToggleFavorite("fav1"))
+    await flush(() => void setVideoInPlaylist(FAVORITES_PLAYLIST_ID, "fav1", true))
     await flush(() => captured.grid?.onToggleFavoritesOnly())
     expect(captured.grid?.showFavoritesOnly).toBe(true)
     expect(captured.grid?.quickLinkCounts.favorites).toBe(1)

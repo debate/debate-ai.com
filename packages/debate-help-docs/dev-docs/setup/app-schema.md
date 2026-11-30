@@ -68,7 +68,20 @@ flashcard deck (`learnDecks`) opens `/reason-editor?flashcardDeck=<client_id>`
 `@debate-ai/editor/flashcard-deck-link`), and a flashcard (`learnCards`) opens
 `/reason-editor?flashcard=<client_id>` (mirrors `buildFlashcardOpenHref` in
 `@debate-ai/editor/flashcard-link`). Every table has a per-row link; a row with
-a blank id opens the tool's page. **Restore from
+a blank id opens the tool's page. Each "Tool data" row (one `saved_tool_records`
+collection) gets the same read-only **Manage** list
+(`GET /api/settings/saved-data/tools/[collection]`,
+`lib/saved-data/saved-tool-record-items.ts`): titles are the first non-blank of
+`TOOL_RECORD_TITLE_FIELDS` (`title`, `name`, `label`, `topic`…) in the record's
+JSON, falling back to `<tool label> · <client_id>`; search scans the newest
+`SQL_TOOL_SEARCH_SCAN_MAX` records; `?id=` downloads one record as
+`{ exportedAt, toolRecords: { <collection>: [record] }, toolRecordsTruncated: false }`,
+which Restore reads back. A collection not in `TOOL_RECORD_COLLECTIONS`, or
+`debateVideoWatchHistory` (`UNLISTED_TOOL_COLLECTIONS`, history), is a 404. No
+delete: each tool's localStorage copy would push the record back. Known gaps:
+every record links to its tool's page, not to the record itself (no tool-record
+collection has a per-record deep link yet), and a collection whose records have
+none of the title fields lists them by id. **Restore from
   export…** reads back the tables marked `restorable` (`RESTORABLE_SQL_TOOLS` in
   `lib/saved-data/saved-data-restore.ts`: briefings, strategies, outcome charts,
   topic sprints, best-card comments, quick cards, flashcard decks, flashcards,
@@ -96,6 +109,24 @@ a blank id opens the tool's page. **Restore from
   wasn't restored (invalid or too large) are never written on their own. The
   report counts them as `restoredMoreSavedWork.coachMaterialVersions`.
   `useCoachMaterialsSync` adopts a material or version only the account holds.
+- **Account settings in Export all:** the archive's `settings` object holds the
+  caller's saved `user_settings` preferences (`PORTABLE_SETTINGS` in
+  `lib/saved-data/saved-data-settings.ts`: debate style, font size, color theme,
+  light/dark mode, app font, favorite tools, editor and flow editor settings,
+  flow auto-save, word-limit and Outline filter presets, Argument Library
+  collections, research goal, qualification points table and cutoff, My Team
+  profile, my ranked teams), in the shape `GET /api/settings` returns, columns
+  with no value left out. Restore fills in only what the account lacks: a value
+  setting goes through its `PUT /api/settings` validator and is written as
+  `coalesce(column, restored)`; the `editorPreferences` / `flowEditorSettings`
+  maps gain only missing keys. The report names them in `restoredSettings`;
+  skips come back as `kind: "settings"`. Never exported or restored:
+  `recent_tools`, `news_read`, `news_liked` (history), `quest_streak_sync` and
+  `practice_vs_ai_*` (earned progress), `brainstorm_session_timer`, and
+  `welcome_dismissed_at`, `recording_privacy`, `push_notifications_enabled`
+  (consent and onboarding). Known gaps: settings are only in **Export all**,
+  not in a single item's or table's export; a map merge isn't atomic with a
+  concurrent `PUT /api/settings` from another device.
 
 See [Database setup](../setup/database.md) for how these tables
 get created.

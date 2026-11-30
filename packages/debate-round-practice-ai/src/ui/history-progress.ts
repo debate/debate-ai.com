@@ -164,3 +164,67 @@ export function recentFormLabel(form: RecentForm | null): string | null {
       return `${recent}, steady with ${before}.`
   }
 }
+
+/** Phase name used for transcript lines that didn't store one. */
+export const UNLABELLED_PHASE = "Other speeches"
+
+/** Average speech length in one phase, yours beside the opponent's. */
+export interface PhaseSpeechLength {
+  /** The phase label as saved, e.g. "Opening Statements". */
+  phase: string
+  /** Your speeches in this phase across the rounds shown. */
+  yourSpeeches: number
+  /** Your average words per speech, rounded; 0 when you gave none. */
+  yourAverageWords: number
+  /** The opponent's speeches in this phase. */
+  opponentSpeeches: number
+  /** The opponent's average words per speech, rounded; 0 when it gave none. */
+  opponentAverageWords: number
+}
+
+/** Words in one speech: whitespace-separated tokens holding a letter or digit. */
+export function countSpeechWords(text: string): number {
+  if (typeof text !== "string") return 0
+  let words = 0
+  for (const token of text.split(/\s+/)) if (/[\p{L}\p{N}]/u.test(token)) words++
+  return words
+}
+
+type SpeechLengthInput = Pick<DebateVsBotRecord, "history">
+
+/**
+ * Argument length per speech: average words per speech in each phase, for
+ * you (`User` lines) and the opponent (every other line except the judge's),
+ * across the rounds shown. Rounds still in progress count too — their
+ * speeches were given. Phases keep the order they first appear in a
+ * transcript, so "Opening Statements" comes before "Closing Statements";
+ * blank or non-string lines and malformed transcripts are skipped. Phases
+ * where you gave no speech are left out, since the comparison is about you.
+ */
+export function speechLengthByPhase(debates: readonly SpeechLengthInput[]): PhaseSpeechLength[] {
+  const phases = new Map<string, { you: number[]; opponent: number[] }>()
+  for (const debate of debates) {
+    if (!Array.isArray(debate?.history)) continue
+    for (const message of debate.history) {
+      if (!message || typeof message.text !== "string") continue
+      const sender = typeof message.sender === "string" ? message.sender : ""
+      if (sender === "Judge") continue
+      const words = countSpeechWords(message.text)
+      if (words === 0) continue
+      const phase = (typeof message.phase === "string" && message.phase.trim()) || UNLABELLED_PHASE
+      const row = phases.get(phase) ?? { you: [], opponent: [] }
+      ;(sender === "User" ? row.you : row.opponent).push(words)
+      phases.set(phase, row)
+    }
+  }
+  const average = (values: number[]) => (values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : 0)
+  return [...phases.entries()]
+    .filter(([, row]) => row.you.length > 0)
+    .map(([phase, row]) => ({
+      phase,
+      yourSpeeches: row.you.length,
+      yourAverageWords: average(row.you),
+      opponentSpeeches: row.opponent.length,
+      opponentAverageWords: average(row.opponent),
+    }))
+}

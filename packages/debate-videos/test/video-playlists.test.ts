@@ -1,7 +1,7 @@
 /**
  * @fileoverview Pins the playlist logic behind My Playlists: the 50-playlist
  * limit, naming rules, Favorites being a protected default that keeps every
- * existing favourite, the read-only pre-made "Greatest" lists, and what each
+ * existing favourite, the read-only pre-made lists, and what each
  * selection asks the video feed for.
  */
 
@@ -13,6 +13,7 @@ import {
   MAX_VIDEOS_PER_PLAYLIST,
   PLAYLIST_LIMIT_MESSAGE,
   VIDEO_PLAYLISTS_KEY,
+  VIDEO_SELECTED_PLAYLIST_KEY,
   createVideoPlaylist,
   deleteVideoPlaylist,
   isAtPlaylistLimit,
@@ -33,10 +34,14 @@ import {
   toggleVideoFavorite,
 } from "../src/state/videoLibrary";
 import {
+  GREATEST_OF_ALL_TIME_ID,
+  GREATEST_OF_ALL_TIME_LIMIT,
   PREMADE_PLAYLISTS,
+  TOP_LECTURE_CATEGORIES,
   buildPremadePlaylists,
   findPremadePlaylist,
 } from "../src/data/premade-playlists";
+import { KNOWN_LECTURE_CATEGORY_KEYS, normalizeCategoryKey } from "../src/data/video-rows";
 import { DEBATE_STYLE_LABELS } from "../src/types/videos";
 import { resetSignInPrompts, subscribeToSignInPrompts } from "@debate-ai/research-evidence/src/account-sync/sign-in-prompt";
 import { setToolRecordSyncEnabled } from "@debate-ai/research-evidence/src/account-sync/tool-record-mirror";
@@ -210,6 +215,7 @@ describe("Favorites as the default playlist", () => {
     expect(resolvePlaylistFeed(resolvePlaylistSelection(FAVORITES_PLAYLIST_ID, []), ids)).toEqual({
       ids: ["abc", "def"],
       query: null,
+      limit: null,
     });
     expect(listUserPlaylists()).toEqual([]);
   });
@@ -295,25 +301,52 @@ describe("normalizing stored playlists", () => {
 });
 
 describe("pre-made playlists", () => {
-  it("has a Greatest playlist per division, named from the library's own labels", () => {
-    const names = PREMADE_PLAYLISTS.map((playlist) => playlist.name);
-    expect(names).toEqual(
-      expect.arrayContaining(["Greatest PF", "Greatest Policy", "Greatest LD", "Greatest College", "Greatest Worlds"]),
-    );
-    for (const playlist of PREMADE_PLAYLISTS) {
-      expect(playlist.name).toBe(`Greatest ${DEBATE_STYLE_LABELS[playlist.style]}`);
+  const names = () => PREMADE_PLAYLISTS.map((playlist) => playlist.name);
+
+  it("has a Greatest playlist for PF, LD, Policy and College only, named from the library's own labels", () => {
+    const divisions = PREMADE_PLAYLISTS.filter((playlist) => playlist.kind === "division");
+    expect(divisions.map((playlist) => playlist.name)).toEqual([
+      "Greatest PF",
+      "Greatest LD",
+      "Greatest Policy",
+      "Greatest College",
+    ]);
+    for (const playlist of divisions) {
+      expect(playlist.name).toBe(`Greatest ${DEBATE_STYLE_LABELS[playlist.style!]}`);
     }
   });
 
-  it("leaves out the catch-all Misc division", () => {
-    expect(PREMADE_PLAYLISTS.map((playlist) => playlist.division)).not.toContain(DEBATE_STYLE_LABELS[7]);
+  it("no longer offers Worlds, Atlantic, Parliamentary, Congress or Misc", () => {
+    for (const removed of ["Worlds", "Atlantic", "Parliamentary", "Congress", "Misc"]) {
+      expect(names()).not.toContain(`Greatest ${removed}`);
+    }
+    for (const id of ["greatest-worlds", "greatest-atlantic", "greatest-parliamentary", "greatest-congress"]) {
+      expect(findPremadePlaylist(id)).toBeUndefined();
+    }
+  });
+
+  it("lists the division playlists, then five Top 10 lecture playlists, then Greatest of All Time 300 last", () => {
+    expect(names()).toEqual([
+      "Greatest PF",
+      "Greatest LD",
+      "Greatest Policy",
+      "Greatest College",
+      "Top 10 NSDA Speech Lectures",
+      "Top 10 Novice & Introductory Lectures",
+      "Top 10 Negative Strategy Lectures",
+      "Top 10 Documentaries & Culture Lectures",
+      "Top 10 Topic Lectures",
+      "Greatest of All Time 300",
+    ]);
+    expect(PREMADE_PLAYLISTS[PREMADE_PLAYLISTS.length - 1]!.id).toBe(GREATEST_OF_ALL_TIME_ID);
   });
 
   it("has unique, stable, url-safe ids", () => {
     const ids = PREMADE_PLAYLISTS.map((playlist) => playlist.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toContain("greatest-pf");
-    for (const id of ids) expect(id).toMatch(/^greatest-[a-z0-9-]+$/);
+    expect(ids).toContain("top-10-negative-strategy-lectures");
+    for (const id of ids) expect(id).toMatch(/^[a-z0-9-]+$/);
   });
 
   it("is found by id, and not by anything else", () => {
@@ -322,13 +355,25 @@ describe("pre-made playlists", () => {
     expect(findPremadePlaylist(null)).toBeUndefined();
   });
 
-  it("is read-only: videos cannot be added to it", () => {
-    expect(setVideoInPlaylist("greatest-pf", "vid1", true, AT)).toMatchObject({ ok: false });
+  it("is read-only: videos cannot be added to any of them", () => {
+    for (const playlist of PREMADE_PLAYLISTS) {
+      expect(setVideoInPlaylist(playlist.id, "vid1", true, AT)).toMatchObject({ ok: false });
+    }
     expect(listUserPlaylists()).toEqual([]);
+  });
+
+  it("reserves every pre-made name, so a user playlist can't collide with one", () => {
+    for (const name of names()) {
+      expect(validatePlaylistName(name.toUpperCase(), [])).toMatchObject({ ok: false });
+    }
   });
 
   it("selects as a pre-made playlist", () => {
     expect(resolvePlaylistSelection("greatest-pf", [])).toMatchObject({ kind: "premade", name: "Greatest PF" });
+    expect(resolvePlaylistSelection(GREATEST_OF_ALL_TIME_ID, [])).toMatchObject({
+      kind: "premade",
+      name: "Greatest of All Time 300",
+    });
   });
 
   it("asks the feed for that division's top picks", () => {
@@ -336,6 +381,7 @@ describe("pre-made playlists", () => {
     expect(resolvePlaylistFeed(resolvePlaylistSelection("greatest-pf", []), ["fav"])).toEqual({
       ids: null,
       query: { topPicksOnly: true, style: pf.style },
+      limit: null,
     });
   });
 
@@ -343,8 +389,91 @@ describe("pre-made playlists", () => {
     const [curated] = buildPremadePlaylists({ "greatest-pf": ["a", "b"] });
     expect(curated).toMatchObject({ id: "greatest-pf", videoIds: ["a", "b"] });
     const selection = { kind: "premade" as const, id: curated!.id, name: curated!.name, premade: curated! };
-    expect(resolvePlaylistFeed(selection, [])).toEqual({ ids: ["a", "b"], query: null });
+    expect(resolvePlaylistFeed(selection, [])).toEqual({ ids: ["a", "b"], query: null, limit: null });
   });
+});
+
+describe("Top 10 lecture-category playlists", () => {
+  const lecturePlaylists = () => PREMADE_PLAYLISTS.filter((playlist) => playlist.kind === "lecture-category");
+
+  it("covers the five most viewed lecture categories", () => {
+    expect(TOP_LECTURE_CATEGORIES.map((category) => category.label)).toEqual([
+      "NSDA Speech",
+      "Novice & Introductory",
+      "Negative Strategy",
+      "Documentaries & Culture",
+      "Topic Lectures",
+    ]);
+    expect(lecturePlaylists()).toHaveLength(5);
+  });
+
+  it("points at categories the library knows, by the slug the lecture pages use", () => {
+    for (const { label, key } of TOP_LECTURE_CATEGORIES) {
+      expect(normalizeCategoryKey(label)).toBe(key);
+      expect(KNOWN_LECTURE_CATEGORY_KEYS).toContain(key);
+    }
+  });
+
+  it("lists each category's 10 most viewed lectures, ordered by views", () => {
+    for (const playlist of lecturePlaylists()) {
+      const feed = resolvePlaylistFeed(resolvePlaylistSelection(playlist.id, []), ["fav"]);
+      expect(feed).toEqual({
+        ids: null,
+        query: { source: "lecture", categoryKey: playlist.categoryKey, sort: "Views" },
+        limit: 10,
+      });
+    }
+  });
+
+  it("is not counted against the 50-playlist limit", () => {
+    for (let n = 0; n < MAX_USER_PLAYLISTS; n += 1) create(`Mine ${n}`);
+    expect(isAtPlaylistLimit()).toBe(true);
+    expect(listUserPlaylists()).toHaveLength(MAX_USER_PLAYLISTS);
+    expect(create("One too many")).toMatchObject({ ok: false, error: PLAYLIST_LIMIT_MESSAGE });
+  });
+
+  it("caps a curated list at 10 as well", () => {
+    const ids = Array.from({ length: 12 }, (_, n) => `v${n}`);
+    const playlist = buildPremadePlaylists({ "top-10-topic-lectures": ids }).find(
+      (entry) => entry.name === "Top 10 Topic Lectures",
+    )!;
+    const feed = resolvePlaylistFeed({ kind: "premade", id: playlist.id, name: playlist.name, premade: playlist }, []);
+    expect(feed.ids).toEqual(ids.slice(0, 10));
+  });
+});
+
+describe("Greatest of All Time 300", () => {
+  it("is the last pre-made playlist and lists every top pick by views, up to 300", () => {
+    const playlist = PREMADE_PLAYLISTS[PREMADE_PLAYLISTS.length - 1]!;
+    expect(playlist).toMatchObject({ id: GREATEST_OF_ALL_TIME_ID, name: "Greatest of All Time 300", kind: "all-time" });
+    expect(GREATEST_OF_ALL_TIME_LIMIT).toBe(300);
+    expect(resolvePlaylistFeed(resolvePlaylistSelection(GREATEST_OF_ALL_TIME_ID, []), ["fav"])).toEqual({
+      ids: null,
+      query: { topPicksOnly: true, sort: "Views" },
+      limit: 300,
+    });
+  });
+
+  it("caps a curated list at 300", () => {
+    const ids = Array.from({ length: 320 }, (_, n) => `v${n}`);
+    const [, , , , , , , , , playlist] = buildPremadePlaylists({ [GREATEST_OF_ALL_TIME_ID]: ids });
+    const feed = resolvePlaylistFeed({ kind: "premade", id: playlist!.id, name: playlist!.name, premade: playlist! }, []);
+    expect(feed.ids).toHaveLength(300);
+    expect(feed.ids?.[0]).toBe("v0");
+  });
+});
+
+describe("a stored selection of a removed pre-made playlist", () => {
+  it.each(["greatest-worlds", "greatest-atlantic", "greatest-parliamentary", "greatest-congress"])(
+    "falls back to Favorites for %s",
+    (id) => {
+      expect(resolvePlaylistSelection(id, [])).toMatchObject({ kind: "favorites", id: FAVORITES_PLAYLIST_ID });
+      localStorage.setItem(VIDEO_SELECTED_PLAYLIST_KEY, id);
+      const selection = resolvePlaylistSelection(readSelectedPlaylistId(), listUserPlaylists());
+      expect(selection).toMatchObject({ kind: "favorites", name: "Favorites" });
+      expect(resolvePlaylistFeed(selection, ["fav"])).toEqual({ ids: ["fav"], query: null, limit: null });
+    },
+  );
 });
 
 describe("what each selection feeds the library", () => {
@@ -353,6 +482,6 @@ describe("what each selection feeds the library", () => {
     setVideoInPlaylist("pl_0", "vid1", true, AT);
     const selection = resolvePlaylistSelection("pl_0", listUserPlaylists());
     expect(selection).toMatchObject({ kind: "user", name: "Mine" });
-    expect(resolvePlaylistFeed(selection, ["fav"])).toEqual({ ids: ["vid1"], query: null });
+    expect(resolvePlaylistFeed(selection, ["fav"])).toEqual({ ids: ["vid1"], query: null, limit: null });
   });
 });

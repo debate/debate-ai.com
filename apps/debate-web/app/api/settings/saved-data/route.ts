@@ -23,9 +23,11 @@ import { MAX_RESTORE_FILE_CHARS, parseRestoreFile, restoreOwnSavedData } from "@
  * POST — restores documents, flows, rounds, practice debates vs AI, word-count
  *     rounds, drill sets, judge decisions, sent speeches, tool data and the
  *     restorable "More saved work" tables (`RESTORABLE_SQL_TOOLS`) from an
- *     export file (the body is the file's JSON, single item or "Export all").
- *     Only adds rows; items still in the account are skipped. Answers
- *     `{ restored, restoredToolRecords, restoredMoreSavedWork, skipped }`.
+ *     export file (the body is the file's JSON, single item or "Export all"),
+ *     and fills in the account settings ("Export all"'s `settings`) the
+ *     account has no value for. Only adds; items and settings still in the
+ *     account are skipped. Answers
+ *     `{ restored, restoredToolRecords, restoredMoreSavedWork, restoredSettings, skipped }`.
  */
 export async function GET(req: NextRequest) {
   const userId = await getUserId()
@@ -81,6 +83,7 @@ export async function POST(req: NextRequest) {
       email: session?.user?.email || "",
       toolRecords: parsed.toolRecords,
       moreSavedWork: parsed.moreSavedWork,
+      settings: parsed.settings,
     }),
   )
 }

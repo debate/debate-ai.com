@@ -76,7 +76,6 @@ function render(overrides: Record<string, unknown>): string {
     onToggleThumbnails: noop,
     onViewModeChange: noop,
     onToggleFavoritesOnly: noop,
-    onToggleFavorite: noop,
     onHideVideo: noop,
     onUnhideVideo: noop,
     onStyleChange: noop,

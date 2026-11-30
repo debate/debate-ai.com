@@ -36,9 +36,16 @@ interface PlaylistsSnapshot {
   userPlaylists: VideoPlaylist[];
   favoriteIds: string[];
   selectedId: string;
+  /** Every video in Favorites or a user playlist, for the cheap "in any playlist" check. */
+  memberIds: ReadonlySet<string>;
 }
 
-const EMPTY_SNAPSHOT: PlaylistsSnapshot = { userPlaylists: [], favoriteIds: [], selectedId: "favorites" };
+const EMPTY_SNAPSHOT: PlaylistsSnapshot = {
+  userPlaylists: [],
+  favoriteIds: [],
+  selectedId: "favorites",
+  memberIds: new Set(),
+};
 
 const WATCHED_KEYS = new Set<string | null>([
   null,
@@ -64,10 +71,13 @@ function rawSignature(): string {
 function getSnapshot(): PlaylistsSnapshot {
   const signature = rawSignature();
   if (cached && cached.signature === signature) return cached.snapshot;
+  const userPlaylists = listUserPlaylists();
+  const favoriteIds = listVideoFavorites().map((favorite) => favorite.videoId);
   const snapshot: PlaylistsSnapshot = {
-    userPlaylists: listUserPlaylists(),
-    favoriteIds: listVideoFavorites().map((favorite) => favorite.videoId),
+    userPlaylists,
+    favoriteIds,
     selectedId: readSelectedPlaylistId(),
+    memberIds: new Set([...favoriteIds, ...userPlaylists.flatMap((playlist) => playlist.videoIds)]),
   };
   cached = { signature, snapshot };
   return snapshot;
@@ -128,5 +138,21 @@ export function useVideoPlaylists(): VideoPlaylistsApi {
       setMembership: setVideoInPlaylist,
     }),
     [snapshot],
+  );
+}
+
+/**
+ * Whether a video is in any playlist, Favorites included. Drives the filled
+ * state of the "add to playlist" buttons; every button shares the one snapshot,
+ * so a card costs a set lookup rather than a storage read.
+ *
+ * @param videoId - The video to look for.
+ * @returns `true` when Favorites or a user playlist holds it.
+ */
+export function useIsVideoInAnyPlaylist(videoId: string): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => getSnapshot().memberIds.has(videoId),
+    () => false,
   );
 }

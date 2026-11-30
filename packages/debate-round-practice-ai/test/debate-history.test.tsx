@@ -579,6 +579,25 @@ describe("DebateHistory progress panel", () => {
     expect(mounted.container.querySelector('[data-testid="debate-history-progress-form"]')).toBeNull();
   });
 
+  it("shows argument length per phase, yours beside the opponent's", async () => {
+    client.listDebateHistory.mockResolvedValue([
+      {
+        ...record("1", "Tariffs"),
+        history: [
+          { sender: "User", text: "one two three four", phase: "Opening Statements" },
+          { sender: "Bot", text: "one two", phase: "Opening Statements" },
+          { sender: "User", text: "one two", phase: "Closing Statements" },
+        ],
+      },
+    ]);
+    mounted = await mount(<DebateHistory onBack={() => {}} />);
+    // No round has finished, but the speeches still show.
+    expect(panel(mounted)?.textContent).not.toContain("finished");
+    const table = mounted.container.querySelector('[data-testid="debate-history-progress-lengths"]');
+    const rows = [...(table?.querySelectorAll("tbody tr") ?? [])].map((row) => row.textContent);
+    expect(rows).toEqual(["Opening Statements4 words (1 speech)2 words", "Closing Statements2 words (1 speech)—"]);
+  });
+
   it("is hidden while no round has finished", async () => {
     client.listDebateHistory.mockResolvedValue([record("1", "Tariffs")]);
     mounted = await mount(<DebateHistory onBack={() => {}} />);
