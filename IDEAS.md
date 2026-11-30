@@ -68,12 +68,13 @@ Worked through one at a time; ticked when done on master. The daily school preco
 - **In Progress** (2026-11-30, branch `claude/gifted-babbage-yccdoz`) — slice: **Restore from export brings back coach materials with their versions** (the follow-up left by #2249)
   - Goal: a coach material exported from Settings (Export all, the table's Export, or one row's Export) comes back on Restore together with its earlier versions, so a deleted material isn't lost and its version history isn't either
   - Non-goals: restoring `saved_tournament_results`; changing how the Coaching page merges materials; overwriting anything still in the account
-  - [ ] Export: every `coachMaterials` row in `moreSavedWork` carries `versions` (its `saved_coach_material_versions` records, oldest first), owner-scoped
-  - [ ] Restore: `coachMaterials` joins `RESTORABLE_SQL_TOOLS` (insert-only under the material's id, `isValidCoachMaterialRecord` + `MAX_SAVED_COACH_MATERIAL_BYTES`, like `PUT /api/coach-materials/[materialId]`)
-  - [ ] Restore: a material's versions come back under their own ids (`isValidCoachMaterialVersionRecord`, `MAX_SAVED_COACH_MATERIAL_VERSION_BYTES`, `material_id` must be that material's), insert-only, also filling gaps for a material still in the account; at most `MAX_VERSIONS_PER_MATERIAL` per material; skips reported one line per reason
-  - [ ] Settings: the table is marked restorable, the report names coach materials / earlier versions and says where they show up
-  - [ ] Vitest: export carries versions, restore, never-overwrite / invalid / oversized / foreign-version skips, Export → delete → Restore round trip
-  - [ ] Docs (`features/app-ui.mdx`, `dev-docs/setup/app-schema.md`), typecheck, tests, build, PR
+  - [x] Export: every `coachMaterials` row in `moreSavedWork` carries `versions` (its `saved_coach_material_versions` records, oldest first), owner-scoped
+  - [x] Restore: `coachMaterials` joins `RESTORABLE_SQL_TOOLS` (insert-only under the material's id, `isValidCoachMaterialRecord` + `MAX_SAVED_COACH_MATERIAL_BYTES`, like `PUT /api/coach-materials/[materialId]`)
+  - [x] Restore: a material's versions come back under their own ids (`isValidCoachMaterialVersionRecord`, `MAX_SAVED_COACH_MATERIAL_VERSION_BYTES`, `material_id` must be that material's), insert-only, also filling gaps for a material still in the account; at most `MAX_VERSIONS_PER_MATERIAL` per material; skips reported one line per reason
+  - [x] Settings: the table is marked restorable, the report names coach materials / earlier versions and says where they show up
+  - [x] Vitest: export carries versions, restore, never-overwrite / invalid / oversized / foreign-version skips, Export → delete → Restore round trip
+  - [x] Docs (`features/app-ui.mdx`, `dev-docs/setup/app-schema.md`). Verified: saved-data + Settings suites 395/395, `apps/debate-web` and `debate-webview` typecheck clean, `bun run build` 5/5. The full `bun run test` has the same 35 unrelated failures as master (docs routes, native wrapper, school logos, sidebar, rebuttal playlists)
+  - [ ] PR opened; review and merge (moves to Completed once merged)
   - Follow-ups (not started): a page that opens `saved_tournament_results` (the standings sync hook `useStandingsAccountSync` it names no longer exists)
 
 ### \. **Debate Coaching AI Persona**
