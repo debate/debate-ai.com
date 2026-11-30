@@ -93,6 +93,45 @@ const CRITIQUES_SECTION_MOVED = {
   "20-duel-critique": "16-duel-critique",
 };
 
+// December 2026: the journal's two Synergy Slayer papers became four. The
+// critical theory sections of the Critiques paper (8–15) are their own paper
+// now, and so is the Non-Intrinsic paper's part on activism; journal pages
+// that moved map to their new paper and page.
+const JOURNAL_PAGES_MOVED = {
+  "synergy-slayer-critiques/08-rejecting-the-system": "synergy-slayer-critical-theory/02-rejecting-the-system",
+  "synergy-slayer-critiques/09-capitalism-is-not-a-totality": "synergy-slayer-critical-theory/03-capitalism-is-not-a-totality",
+  "synergy-slayer-critiques/10-security-discourse": "synergy-slayer-critical-theory/04-security-discourse",
+  "synergy-slayer-critiques/11-heidegger-calculative-thinking": "synergy-slayer-critical-theory/05-heidegger-calculative-thinking",
+  "synergy-slayer-critiques/12-biopolitics": "synergy-slayer-critical-theory/06-biopolitics",
+  "synergy-slayer-critiques/13-discursive-sound-bite-sophistry": "synergy-slayer-critical-theory/07-discursive-sound-bite-sophistry",
+  "synergy-slayer-critiques/14-nietzsche": "synergy-slayer-critical-theory/08-nietzsche",
+  "synergy-slayer-critiques/15-settler-colonialism": "synergy-slayer-critical-theory/09-settler-colonialism",
+  "synergy-slayer-intrinsicness/activism-forecloses-persuasion": "synergy-slayer-diversity-activism/activism-forecloses-persuasion",
+  "synergy-slayer-intrinsicness/outline": "synergy-slayer-intrinsicness",
+};
+
+/** The /journal address of a Synergy Slayer of Critiques section slug, wherever that section lives now. */
+function critiquesSectionUrl(section) {
+  const page = `synergy-slayer-critiques/${CRITIQUES_SECTION_MOVED[section] ?? section}`;
+  return `/journal/${JOURNAL_PAGES_MOVED[page] ?? page}`;
+}
+
+// Every older home of a paper whose pages moved, so each old address lands in one hop.
+const JOURNAL_PAPER_HOMES = {
+  "synergy-slayer-critiques": [
+    "/journal",
+    "/docs/journal",
+    "/docs/learn/critiques",
+    "/docs/publications",
+  ],
+  "synergy-slayer-intrinsicness": [
+    "/journal",
+    "/docs/journal",
+    "/docs/learn/counterplans",
+    "/docs/publications",
+  ],
+};
+
 const nextConfig = {
   htmlLimitedBots: new RegExp(HTML_LIMITED_BOTS, "i"),
   typescript: {
@@ -267,12 +306,12 @@ const nextConfig = {
         "19-duel-critique": "20-duel-critique",
       }).map(([from, to]) => ({
         source: `/docs/learn/critiques/synergy-slayer-critiques/${from}`,
-        destination: `/journal/synergy-slayer-critiques/${CRITIQUES_SECTION_MOVED[to] ?? to}`,
+        destination: critiquesSectionUrl(to),
         permanent: true,
       })),
-      ...Object.entries(CRITIQUES_SECTION_MOVED).map(([from, to]) => ({
+      ...Object.keys(CRITIQUES_SECTION_MOVED).map((from) => ({
         source: `/docs/journal/synergy-slayer-critiques/${from}`,
-        destination: `/journal/synergy-slayer-critiques/${to}`,
+        destination: critiquesSectionUrl(from),
         permanent: true,
       })),
       // November 2026: the journal's Peer Review, Licensing, Fees and Editorial
@@ -286,6 +325,14 @@ const nextConfig = {
           permanent: true,
         })),
       ),
+      ...Object.entries(JOURNAL_PAGES_MOVED).flatMap(([from, to]) => {
+        const [paper, page] = from.split("/");
+        return JOURNAL_PAPER_HOMES[paper].map((home) => ({
+          source: `${home}/${paper}/${page}`,
+          destination: `/journal/${to}`,
+          permanent: true,
+        }));
+      }),
       // November 2026: the Research Journal moved from /docs/papers to /docs/journal,
       // and then out of /docs to /journal.
       { source: "/docs/papers", destination: "/journal", permanent: true },

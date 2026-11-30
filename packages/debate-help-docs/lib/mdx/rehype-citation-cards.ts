@@ -37,7 +37,9 @@ import {
 import { referenceQuoteStatus } from '../reference-quote-status';
 import {
   COLLECTIVE_CONSCIOUSNESS_DIR,
+  SYNERGY_SLAYER_CRITICAL_THEORY_DIR,
   SYNERGY_SLAYER_DIR,
+  SYNERGY_SLAYER_DIVERSITY_DIR,
   SYNERGY_SLAYER_INTRINSICNESS_DIR,
 } from './remark-debate-highlight';
 
@@ -54,8 +56,18 @@ export const SYNERGY_SLAYER_CITATIONS: CitationCollection = {
   references: 'references.mdx',
 };
 
+export const SYNERGY_SLAYER_CRITICAL_THEORY_CITATIONS: CitationCollection = {
+  dir: SYNERGY_SLAYER_CRITICAL_THEORY_DIR,
+  references: 'references.mdx',
+};
+
 export const SYNERGY_SLAYER_INTRINSICNESS_CITATIONS: CitationCollection = {
   dir: SYNERGY_SLAYER_INTRINSICNESS_DIR,
+  references: 'references.mdx',
+};
+
+export const SYNERGY_SLAYER_DIVERSITY_CITATIONS: CitationCollection = {
+  dir: SYNERGY_SLAYER_DIVERSITY_DIR,
   references: 'references.mdx',
 };
 
@@ -240,7 +252,9 @@ function resolveCollection(
 export function rehypeCitationCards(options: { collections?: CitationCollection[] } = {}) {
   const collections = options.collections ?? [
     SYNERGY_SLAYER_CITATIONS,
+    SYNERGY_SLAYER_CRITICAL_THEORY_CITATIONS,
     SYNERGY_SLAYER_INTRINSICNESS_CITATIONS,
+    SYNERGY_SLAYER_DIVERSITY_CITATIONS,
     COLLECTIVE_CONSCIOUSNESS_CITATIONS,
   ];
   return (tree: HastNode, file?: { path?: string; history?: string[] }) => {
