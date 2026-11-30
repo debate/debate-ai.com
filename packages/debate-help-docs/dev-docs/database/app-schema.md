@@ -60,9 +60,11 @@ opponent persona (`customOpponentPersonas`) opens
 `buildOpponentPersonaOpenHref` in `@debate-ai/practice-rounds`), and a topic
 sprint session (`sprintSessions`) opens
 `/research?section=sprint&sprintSession=<client_id>` (mirrors
-`buildSprintSessionOpenHref` in `@debate-ai/team-collaboration`); the other
-tables open the tool's page. Known gap: those three tables (quick cards,
-flashcard decks, flashcards) have no per-row deep link yet. **Restore from
+`buildSprintSessionOpenHref` in `@debate-ai/team-collaboration`), and a quick
+card (`quickCards`) opens `/reason-editor?quickCard=<client_id>` (mirrors
+`buildQuickCardOpenHref` in `@debate-ai/editor/quick-card-link`); the other
+tables open the tool's page. Known gap: those two tables (flashcard decks,
+flashcards) have no per-row deep link yet. **Restore from
   export…** reads back the tables marked `restorable` (`RESTORABLE_SQL_TOOLS` in
   `lib/saved-data/saved-data-restore.ts`: briefings, strategies, outcome charts,
   quick cards, flashcard decks, flashcards), insert-only under each record's own id
