@@ -52,8 +52,12 @@ outcome chart (`counselPanelAssessments`) opens
 `/coaching/outcomes?outcomeRound=<round_id>` — by the row's `round_id`
 column, not its `client_id` (the assessment's own id), via
 `sqlToolItemLinkId` (mirrors `buildOutcomeChartOpenHref` in
-`@debate-ai/practice-rounds`); the other tables open the tool's page. Known
-gap: those six tables have no per-row deep link yet. **Restore from
+`@debate-ai/practice-rounds`), and an opponent persona
+(`customOpponentPersonas`) opens
+`/practice/versus-ai?personaEntry=<client_id>#round-simulator` (mirrors
+`buildOpponentPersonaOpenHref` in `@debate-ai/practice-rounds`); the other
+tables open the tool's page. Known gap: those five tables have no per-row deep
+link yet. **Restore from
   export…** reads back the tables marked `restorable` (`RESTORABLE_SQL_TOOLS` in
   `lib/saved-data/saved-data-restore.ts`: briefings, strategies, outcome charts,
   quick cards, flashcard decks, flashcards), insert-only under each record's own id
