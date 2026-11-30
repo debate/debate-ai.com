@@ -37,6 +37,7 @@ export {
   type TeamLabelProps,
   type TeamSide,
 } from "./team-label/TeamLabel";
+export { LegendStatusBadge, LEGEND_STATUS_CLASS, legendStatusTitle } from "./LegendStatusBadge";
 export { MatchupSimulator, type MatchupSimulatorProps } from "./profile/MatchupSimulator";
 export { MyRankedTeamsSettings } from "./profile/MyRankedTeamsSettings";
 export {

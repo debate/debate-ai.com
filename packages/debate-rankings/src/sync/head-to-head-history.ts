@@ -60,7 +60,7 @@ import {
   type PairingResult,
   type SeasonCoverage,
 } from "../leaderboard/network/headToHeadSeasons"
-import type { matchEntryCodes, parliTeamId } from "../leaderboard/network/parliRecordSheets"
+import type { matchEntryCodes, parliTeamId } from "../leaderboard/network/parliEntryCodes"
 import { debatersKey, schoolSimilarity } from "./sync-toc-bids-sheet"
 import type { NpdlRankingRow } from "./sync-npdl-rankings"
 import {
@@ -591,13 +591,13 @@ export async function extinctionSeasonRanking(client: TabroomClient, format: Hea
   return extinctionEntries(combineDebateData(ext, extinctionSeasonCode(season), data, null)).map(offsetEntryRatings)
 }
 
-/** The record sheets' code matching, passed in (see the CLI for why it is not imported here). */
+/** The Parli entry-code matching, passed in (see the CLI for why it is not imported here). */
 export interface ParliCodeMatching {
   matchEntryCodes: typeof matchEntryCodes
   parliTeamId: typeof parliTeamId
 }
 
-/** A matcher over the NPDL's season points table (codes matched as the record sheets do). */
+/** A matcher over the NPDL's season points table (codes matched as the Parli graph does). */
 export function npdlMatcher(rows: readonly NpdlRankingRow[], { matchEntryCodes, parliTeamId }: ParliCodeMatching): TeamMatcher {
   const ranked = [...rows].sort((a, b) => a.rank - b.rank)
   const teamOf = new Map<NpdlRankingRow, RankedTeam>(

@@ -9,8 +9,15 @@
  *   `{ pages, pendingFiles }`. `maxSeasons` (a positive integer) limits how
  *   many seasons are searched; the ranked scrape sends `1` so only the
  *   current season is reconstructed.
- * - `POST { action: "opponents-plan", pageIds }` → `{ roundIds }`: the rounds
- *   on those pages whose opponent's speech docs are not saved yet.
+ * - `POST { action: "opponent-coverage" }` → `{ caselists }`: every synced
+ *   caselist with its page and round counts. With `caselist` (a slug) it
+ *   re-runs the pairing over that caselist and answers its coverage: rounds
+ *   paired with their other side, rounds that are not, and examples. Needs no
+ *   openCaselist session.
+ * - `POST { action: "opponents-plan", pageIds }` or
+ *   `POST { action: "opponents-plan", caselist }` → `{ roundIds }`: the rounds
+ *   on those pages (or in that caselist) whose opponent's speech docs are not
+ *   saved yet.
  * - `POST { action: "opponents", roundIds, dataset? }` → finds each round's
  *   opponent on openCaselist (school fuzzy-matched against the caselist's
  *   schools and the rankings' `dataset`), saves their page, and answers
@@ -29,6 +36,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { CaselistApiError } from "@debate-ai/research-evidence/src/caselist/caselist-api"
 import { authorizeCardImport } from "@/lib/admin/debate-card-import"
+import { caselistOpponentCoverage, listCoverageCaselists, planCaselistOpponentSync } from "@/lib/caselist/opponent-coverage"
 import { MAX_OPPONENT_BATCH, planOpponentSync, syncOpponentRounds } from "@/lib/caselist/opponent-sync"
 import { rankedSchoolNames } from "@/lib/caselist/ranked-scrape-queue"
 import { openCaselistClient } from "@/lib/caselist/team-caselist"
@@ -74,9 +82,6 @@ export async function POST(request: NextRequest) {
   const access = await authorizeCardImport(request)
   if (!access.allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
 
-  const client = await openCaselistClient()
-  if (!client) return NextResponse.json({ error: NOT_CONFIGURED }, { status: 503 })
-
   let body: Record<string, unknown> = {}
   try {
     body = (await request.json()) as Record<string, unknown>
@@ -85,6 +90,20 @@ export async function POST(request: NextRequest) {
   }
   const text = (key: string) => (typeof body[key] === "string" ? (body[key] as string).trim() : "")
   const db = await getDBFromContext()
+
+  if (body.action === "opponent-coverage") {
+    if (!text("caselist")) return NextResponse.json({ caselists: await listCoverageCaselists(db) })
+    const coverage = await caselistOpponentCoverage(db, text("caselist"))
+    return coverage
+      ? NextResponse.json({ coverage })
+      : NextResponse.json({ error: "No synced pages for that caselist." }, { status: 404 })
+  }
+  if (body.action === "opponents-plan" && text("caselist")) {
+    return NextResponse.json({ roundIds: await planCaselistOpponentSync(db, text("caselist")) })
+  }
+
+  const client = await openCaselistClient()
+  if (!client) return NextResponse.json({ error: NOT_CONFIGURED }, { status: 503 })
 
   if (body.action === "file") {
     const bucket = getCardTextBucket() as unknown as CaselistFileBucket | null
@@ -137,5 +156,5 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  return NextResponse.json({ error: 'action must be "pages", "opponents-plan", "opponents" or "file"' }, { status: 400 })
+  return NextResponse.json({ error: 'action must be "pages", "opponent-coverage", "opponents-plan", "opponents" or "file"' }, { status: 400 })
 }

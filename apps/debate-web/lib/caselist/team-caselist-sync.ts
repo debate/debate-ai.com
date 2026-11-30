@@ -756,7 +756,9 @@ export async function readStoredTeamCaselist(
           shaped.file && row.documentId !== null
             ? { ...shaped, file: { ...shaped.file, stored: true, textUrl: openSourceTextUrl(shaped.file.path) } }
             : shaped
-        return pair ? { ...own, opponentRound: shapeOpponentRound(pair, openSourceTextUrl, isOpenSourcePath) } : own
+        return pair
+          ? { ...own, opponentStatus: "paired" as const, opponentRound: shapeOpponentRound(pair, openSourceTextUrl, isOpenSourcePath) }
+          : { ...own, opponentStatus: row.opponent?.trim() ? ("missing" as const) : ("none" as const) }
       }),
       cites: newestFirst(cites.filter((cite) => cite.pageId === page.id))
         .filter((cite) => cite.cites.trim() || cite.title)

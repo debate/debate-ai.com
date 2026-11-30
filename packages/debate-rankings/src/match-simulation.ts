@@ -9,7 +9,7 @@
  * @module @debate-ai/rankings/match-simulation
  */
 
-import { RATING_DIVISOR, RATING_OFFSET } from "./rating-offset";
+import { eloFromSiteRating } from "./rating-offset";
 import type { RankingEntry } from "./upstream";
 
 /** Glicko-2's conversion factor between the Glicko and Glicko-2 scales (400 / ln 10). */
@@ -20,7 +20,7 @@ export type SimulationEntry = Pick<RankingEntry, "rating" | "deviation">;
 
 /** Raw Glicko-2 rating (1500 baseline) behind a rating the site shows. */
 export function upstreamRating(displayRating: number): number {
-  return displayRating * RATING_DIVISOR + RATING_OFFSET;
+  return eloFromSiteRating(displayRating);
 }
 
 /** Glicko-2's `g(φ)`: how much an opponent's uncertainty flattens the expected score. */
