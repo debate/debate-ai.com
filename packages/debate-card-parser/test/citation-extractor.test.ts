@@ -160,3 +160,65 @@ describe("FORMAT_PROFILES", () => {
     expect(matches("1. First argument")).toBe(true);
   });
 });
+
+describe("extractCiteInfo with malformed bolding", () => {
+  it("recovers the author from the text before a lone bolded quote mark", () => {
+    expect(extractCiteInfo("Jane Smith '23, Brookings", "'")).toMatchObject({
+      author: "Smith",
+      year: 2023,
+    });
+    expect(extractCiteInfo("Smith ' (Jane Smith, Brookings)", "'")).toMatchObject(
+      { author: "Smith", year: null },
+    );
+  });
+
+  it("uses the surrounding text when only a year marker was bolded", () => {
+    expect(extractCiteInfo("Smith '23 (Jane Smith)", "'2")).toMatchObject({
+      author: "Smith",
+      year: 2023,
+    });
+  });
+
+  it("reads a year written with an apostrophe after the author", () => {
+    expect(extractCiteInfo("Smith, '98, Foreign Policy", "Smith")).toMatchObject(
+      { author: "Smith", year: 1998 },
+    );
+  });
+
+  it("reads a four-digit year that follows a comma", () => {
+    expect(extractCiteInfo("Smith, 2019, Foreign Policy", "Smith")).toMatchObject(
+      { author: "Smith", year: 2019 },
+    );
+  });
+
+  it("marks an undated source ND, in either spelling", () => {
+    for (const cite of ["Jane Smith ND", "Jane Smith No Date"]) {
+      expect(extractCiteInfo(cite, "Jane Smith")).toMatchObject({
+        author: "Smith",
+        year: "ND",
+      });
+    }
+  });
+
+  it("infers a year from a small early number when nothing else dates the cite", () => {
+    expect(extractCiteInfo("Foo bar baz 12 words", "x").year).toBe(2012);
+    expect(extractCiteInfo("Smith 5 Foreign Policy", "Smith")).toMatchObject({
+      author: "Smith",
+      year: 2005,
+    });
+    expect(extractCiteInfo("Alexander Hamilton 85 essays", "Alexander Hamilton")).toMatchObject({
+      author: "Hamilton",
+      year: 1985,
+    });
+  });
+
+  it("strips job titles from the bolded name", () => {
+    expect(
+      extractCiteInfo("Smith 1999 Director of Policy", "Smith, Director"),
+    ).toMatchObject({ author: "Smith", year: 1999 });
+  });
+
+  it("returns no author for an empty cite", () => {
+    expect(extractCiteInfo("", "x")).toMatchObject({ author: null, year: null });
+  });
+});
