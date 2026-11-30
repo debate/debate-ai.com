@@ -1,6 +1,6 @@
 /**
  * @fileoverview Pins the Debate Argument Intelligence Journal landing page
- * (`packages/debate-help-docs/content/docs/journal/index.mdx`): the journal's
+ * (`packages/debate-help-docs/content/journal/index.mdx`): the journal's
  * name and "Research Journal" subtitle, the short "Debate AI Journal" sidebar
  * label, the retired names staying out of the landing page and masthead, and
  * the Site format section with its citation rules.
@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest"
 import { JOURNAL } from "../../../../packages/debate-help-docs/components/guides/journal-masthead"
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..")
-const JOURNAL_DIR = join(REPO_ROOT, "packages/debate-help-docs/content/docs/journal")
+const JOURNAL_DIR = join(REPO_ROOT, "packages/debate-help-docs/content/journal")
 const read = (name: string) => readFileSync(join(JOURNAL_DIR, name), "utf8")
 
 const NAME = "Debate Argument Intelligence Journal"

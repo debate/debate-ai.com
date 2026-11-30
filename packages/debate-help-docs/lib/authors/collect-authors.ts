@@ -10,10 +10,22 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { extractAuthorsDataset, type CollectionSource } from './extract-authors';
+import { collectionPath, extractAuthorsDataset, type CollectionSource } from './extract-authors';
 import type { AuthorsDataset } from './types';
 
-const DOCS_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'content', 'docs');
+const CONTENT_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'content');
+
+/** A content folder to read, and the path its folders are filed under (`dir`) in the dataset. */
+export interface ContentRoot {
+  root: string;
+  prefix: string;
+}
+
+/** The docs, and the journal, whose folders are named `journal/…` as they were when it lived in the docs. */
+const CONTENT_ROOTS: ContentRoot[] = [
+  { root: join(CONTENT_ROOT, 'docs'), prefix: '' },
+  { root: join(CONTENT_ROOT, 'journal'), prefix: 'journal' },
+];
 const REFERENCES_FILE = 'references.mdx';
 
 function frontmatterTitle(source: string, fallback: string): string {
@@ -55,13 +67,18 @@ function pageOrder(folder: string): string[] {
 
 /** The URL path of a docs page: `index` stands for its folder. */
 function pagePath(dir: string, name: string): string {
-  return name === 'index' ? `/docs/${dir}` : `/docs/${dir}/${name}`;
+  return name === 'index' ? collectionPath(dir) : `${collectionPath(dir)}/${name}`;
 }
 
-/** Every folder with a References page, read from `content/docs`. */
-export function collectCollections(root = DOCS_ROOT): CollectionSource[] {
+/** Every folder with a References page, read from `content/docs` and `content/journal`. */
+export function collectCollections(roots: ContentRoot[] = CONTENT_ROOTS): CollectionSource[] {
+  return roots.flatMap(({ root, prefix }) => collectionsIn(root, prefix));
+}
+
+function collectionsIn(root: string, prefix: string): CollectionSource[] {
   return findReferenceFolders(root).map((folder) => {
-    const dir = relative(root, folder).split('\\').join('/');
+    const relativeDir = relative(root, folder).split('\\').join('/');
+    const dir = prefix ? `${prefix}/${relativeDir}` : relativeDir;
     const source = (name: string) => {
       const file = ['.mdx', '.md'].map((ext) => join(folder, `${name}${ext}`)).find((candidate) => existsSync(candidate));
       return file ? readFileSync(file, 'utf8') : '';
@@ -81,6 +98,6 @@ export function collectCollections(root = DOCS_ROOT): CollectionSource[] {
 }
 
 /** The authors dataset of the docs on disk. */
-export function buildAuthorsDataset(root = DOCS_ROOT): AuthorsDataset {
-  return extractAuthorsDataset(collectCollections(root));
+export function buildAuthorsDataset(roots: ContentRoot[] = CONTENT_ROOTS): AuthorsDataset {
+  return extractAuthorsDataset(collectCollections(roots));
 }
