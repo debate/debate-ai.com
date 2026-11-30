@@ -51,16 +51,18 @@
  *   or of one row's **Export**) comes back for the tables in
  *   {@link RESTORABLE_SQL_TOOLS} — briefings, quick cards, flashcard decks,
  *   flashcards, strategies, outcome charts, topic sprints, best-card
- *   comments and opponent personas — under each record's own id, through the
- *   same validators and size caps as their `PUT` routes (`/api/round-pairings`,
- *   `/api/quick-cards`, `/api/learn-decks`, `/api/learn-cards`,
- *   `/api/strategy-recommendations`, `/api/counsel-panel-assessments`,
- *   `/api/sprint-sessions`, `/api/daily-best-card-comments`,
- *   `/api/custom-opponent-personas`), in batches like tool data. Their stores
- *   adopt records only the account holds on their next load. A persona always
- *   comes back private (`shared: false`), so a restore never republishes one
- *   to the team list. Coach materials keep versions and are reported as one
- *   skipped line, left in the file.
+ *   comments, opponent personas and coach materials — under each record's own
+ *   id, through the same validators and size caps as their `PUT` routes
+ *   (`/api/round-pairings`, `/api/quick-cards`, `/api/learn-decks`,
+ *   `/api/learn-cards`, `/api/strategy-recommendations`,
+ *   `/api/counsel-panel-assessments`, `/api/sprint-sessions`,
+ *   `/api/daily-best-card-comments`, `/api/custom-opponent-personas`,
+ *   `/api/coach-materials`), in batches like tool data. Their stores adopt
+ *   records only the account holds on their next load. A persona always comes
+ *   back private (`shared: false`), so a restore never republishes one to the
+ *   team list. A coach material's earlier versions (its export row's
+ *   `versions`) come back with it, through `PUT /api/coach-material-versions`'
+ *   checks, and also fill gaps under a material still in the account.
  *
  * @module lib/saved-data/saved-data-restore
  */
@@ -103,12 +105,23 @@ import { isValidDailyBestCardComment, MAX_SAVED_DAILY_BEST_CARD_COMMENT_BYTES } 
 import { normalizeFormat } from "@debate-ai/reason-docs/lib/debate-editor/format";
 import { findToolRecordCollection, isSyncableToolRecord, MAX_TOOL_RECORD_BYTES, toolRecordId } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import { isValidSprintSession, MAX_SAVED_SPRINT_SESSION_BYTES } from "@debate-ai/team-collaboration";
-import { isValidSavedCustomOpponentPersona, MAX_SAVED_CUSTOM_OPPONENT_PERSONA_BYTES } from "@debate-ai/speech-writer";
+import {
+  isValidCoachMaterialRecord,
+  isValidCoachMaterialVersionRecord,
+  isValidSavedCustomOpponentPersona,
+  MAX_SAVED_COACH_MATERIAL_BYTES,
+  MAX_SAVED_COACH_MATERIAL_VERSION_BYTES,
+  MAX_SAVED_CUSTOM_OPPONENT_PERSONA_BYTES,
+  MAX_VERSIONS_PER_MATERIAL,
+  type CoachMaterialVersion,
+} from "@debate-ai/speech-writer";
 import type { getDBFromContext } from "@/lib/database/context";
 import { chunkStatements } from "@/lib/database/query-budget";
 import { ensureDocumentColumns, fileStatColumns } from "@/lib/file-stats/columns";
 import {
   documents,
+  savedCoachMaterials,
+  savedCoachMaterialVersions,
   savedCounselPanelAssessments,
   savedCustomOpponentPersonas,
   savedDailyBestCardComments,
@@ -232,7 +245,11 @@ export interface RestoreReport {
   restored: Record<ItemKind, number>;
   /** Tool-data records written, across every collection. */
   restoredToolRecords: number;
-  /** "More saved work" rows written, per `SAVED_SQL_TOOLS` key; only keys with at least one row. */
+  /**
+   * "More saved work" rows written, per `SAVED_SQL_TOOLS` key, plus
+   * `coachMaterialVersions` for coach materials' earlier versions; only keys
+   * with at least one row.
+   */
   restoredMoreSavedWork: Record<string, number>;
   /** Items left alone, with why — already in the account, invalid, too large, unsupported. */
   skipped: RestoreSkip[];
@@ -498,7 +515,7 @@ interface RestorableSqlTool {
 
 /**
  * The "More saved work" tables (`SAVED_SQL_TOOLS` keys) that **Restore from
- * export…** writes back. All eight are `(user_id, client_id)` record stores
+ * export…** writes back. All of them are `(user_id, client_id)` record stores
  * whose tool merges "the account can fill gaps" on load
  * (`useRoundPairings`' account merge adopts a pairing only the account holds,
  * `QuickCardsStore.mergeRemote`, the Learn store's account merge,
@@ -512,8 +529,10 @@ interface RestorableSqlTool {
  * (`useCustomOpponentPersonaLibrary` adopts an entry only the account holds)
  * come back private: `prepare` clears the record's `shared` flag and the
  * `shared` column is written false, since restoring it would republish a
- * persona to every user's "shared by your team" list. Coach materials are left
- * out until they get their own plan: they keep versions.
+ * persona to every user's "shared by your team" list. Coach materials
+ * (`useCoachMaterialsSync` adopts a material, and a version, only the account
+ * holds) come back with their earlier versions: see
+ * {@link restoreCoachMaterialVersions}.
  */
 export const RESTORABLE_SQL_TOOLS: Readonly<Record<string, RestorableSqlTool>> = {
   roundPairings: {
@@ -647,7 +666,108 @@ export const RESTORABLE_SQL_TOOLS: Readonly<Record<string, RestorableSqlTool>> =
     // The route copies `shared` into its own column; a restore always writes it false.
     insert: (db, row) => db.insert(savedCustomOpponentPersonas).values({ ...row, shared: false }).onConflictDoNothing(),
   },
+  coachMaterials: {
+    noun: "coach materials",
+    // Keyed by the material's own `id`, as `PUT /api/coach-materials/[materialId]` requires.
+    idOf: (record) => (isValidCoachMaterialRecord(record) ? record.id : null),
+    maxBytes: MAX_SAVED_COACH_MATERIAL_BYTES,
+    heldIds: async (db, userId) =>
+      (await db.select({ clientId: savedCoachMaterials.clientId }).from(savedCoachMaterials).where(eq(savedCoachMaterials.userId, userId))).map(
+        (row: { clientId: string }) => row.clientId,
+      ),
+    insert: (db, row) => db.insert(savedCoachMaterials).values(row).onConflictDoNothing(),
+  },
 };
+
+/** Key and label of coach materials' earlier versions in a restore report. */
+export const COACH_MATERIAL_VERSIONS_KEY = "coachMaterialVersions";
+const COACH_MATERIAL_VERSIONS_LABEL = "Coach material versions";
+
+/** One exported coach material whose earlier versions may come back: it is in the account, or is being restored. */
+interface VersionedMaterial {
+  materialId: string;
+  /** The export row's `versions`, unchecked. */
+  versions: unknown;
+}
+
+/**
+ * Builds the inserts for coach materials' earlier versions (each export row's
+ * `versions`, see `attachCoachMaterialVersions`). A version must pass
+ * `isValidCoachMaterialVersionRecord`, belong to the material it was exported
+ * with (`materialId`), and fit `MAX_SAVED_COACH_MATERIAL_VERSION_BYTES`, as
+ * `PUT /api/coach-material-versions/[versionId]` requires; it comes back under
+ * its own id with `material_id` set. Only the newest
+ * `MAX_VERSIONS_PER_MATERIAL` per material (by `replacedAt`) are considered,
+ * the number the Coaching page keeps. Insert-only: a version id the caller
+ * already has is skipped. `orphaned` counts versions whose material was not
+ * restored (invalid or too large), which are never written on their own.
+ */
+export async function restoreCoachMaterialVersions(
+  db: AccountDB,
+  userId: string,
+  materials: readonly VersionedMaterial[],
+  orphaned: number,
+  now: Date,
+): Promise<{ inserts: unknown[]; written: number; skipped: RestoreSkip[] }> {
+  const skipped: RestoreSkip[] = [];
+  const skip = (n: number, why: string) => {
+    if (n > 0) skipped.push({ kind: "moreSavedWork", title: `${COACH_MATERIAL_VERSIONS_LABEL} · ${rowCount(n)}`, reason: why });
+  };
+  const inserts: unknown[] = [];
+  const hasVersions = materials.some((material) => Array.isArray(material.versions) && material.versions.length > 0);
+  const held = new Set<string>(
+    hasVersions
+      ? (
+          await db
+            .select({ clientId: savedCoachMaterialVersions.clientId })
+            .from(savedCoachMaterialVersions)
+            .where(eq(savedCoachMaterialVersions.userId, userId))
+        ).map((row: { clientId: string }) => row.clientId)
+      : [],
+  );
+  let invalid = 0;
+  let tooLarge = 0;
+  let already = 0;
+  let overCap = 0;
+  let written = 0;
+  for (const { materialId, versions } of materials) {
+    if (!Array.isArray(versions)) continue;
+    const valid: Array<{ version: CoachMaterialVersion; data: string }> = [];
+    for (const version of versions) {
+      if (!isValidCoachMaterialVersionRecord(version) || version.materialId !== materialId) {
+        invalid += 1;
+        continue;
+      }
+      const data = JSON.stringify(version);
+      if (data.length > MAX_SAVED_COACH_MATERIAL_VERSION_BYTES) {
+        tooLarge += 1;
+        continue;
+      }
+      valid.push({ version, data });
+    }
+    valid.sort((a, b) => b.version.replacedAt - a.version.replacedAt);
+    overCap += Math.max(0, valid.length - MAX_VERSIONS_PER_MATERIAL);
+    for (const { version, data } of valid.slice(0, MAX_VERSIONS_PER_MATERIAL)) {
+      if (held.has(version.id)) {
+        already += 1;
+        continue;
+      }
+      held.add(version.id);
+      const at = new Date(version.replacedAt);
+      const createdAt = Number.isFinite(at.getTime()) && at.getTime() > 0 ? at : now;
+      inserts.push(
+        db.insert(savedCoachMaterialVersions).values({ userId, clientId: version.id, materialId, data, createdAt, updatedAt: now }).onConflictDoNothing(),
+      );
+      written += 1;
+    }
+  }
+  skip(already, "Already in your account.");
+  skip(invalid, "Not valid coach material versions.");
+  skip(tooLarge, "Too large to save to your account.");
+  skip(overCap, `Older than the ${MAX_VERSIONS_PER_MATERIAL} versions a coach material keeps.`);
+  skip(orphaned, "Their coach material wasn't restored.");
+  return { inserts, written, skipped };
+}
 
 /** `"3 rows"` / `"1 row"`. */
 const rowCount = (n: number) => `${n} ${n === 1 ? "row" : "rows"}`;
@@ -657,9 +777,11 @@ const rowCount = (n: number) => `${n} ${n === 1 ? "row" : "rows"}`;
  * for the tables in {@link RESTORABLE_SQL_TOOLS}. Each exported row's `data`
  * is the record its tool stored; it must pass that table's `PUT` validator
  * and byte cap, and comes back under the record's own id with the export's
- * `createdAt`. Insert-only: an id still in the account is skipped. A table
- * Restore can't write yet, or a key no table has, is reported as one skipped
- * line and left alone. One `SELECT` per table, inserts in `db.batch()`.
+ * `createdAt`. Insert-only: an id still in the account is skipped. A coach
+ * material brings its earlier versions with it
+ * ({@link restoreCoachMaterialVersions}). A table Restore can't write, or a
+ * key no table has, is reported as one skipped line and left alone. One
+ * `SELECT` per table, inserts in `db.batch()`.
  */
 export async function restoreOwnSqlTools(
   db: AccountDB,
@@ -685,6 +807,15 @@ export async function restoreOwnSqlTools(
       continue;
     }
     const held = new Set(await tool.heldIds(db, userId));
+    const versioned = key === "coachMaterials";
+    // Coach materials in the account after this restore, and versions left behind with a material that wasn't.
+    const materials: VersionedMaterial[] = [];
+    let orphaned = 0;
+    const versionsOf = (row: unknown) => (isRecord(row) ? row.versions : undefined);
+    const orphan = (row: unknown) => {
+      const versions = versionsOf(row);
+      if (versioned && Array.isArray(versions)) orphaned += versions.length;
+    };
     let invalid = 0;
     let tooLarge = 0;
     let already = 0;
@@ -694,14 +825,17 @@ export async function restoreOwnSqlTools(
       const clientId = tool.idOf(record);
       if (!clientId) {
         invalid += 1;
+        orphan(row);
         continue;
       }
       const saved = tool.prepare ? tool.prepare(record as Record<string, unknown>) : (record as Record<string, unknown>);
       const data = JSON.stringify(saved);
       if (data.length > tool.maxBytes) {
         tooLarge += 1;
+        orphan(row);
         continue;
       }
+      if (versioned) materials.push({ materialId: clientId, versions: versionsOf(row) });
       if (held.has(clientId)) {
         already += 1;
         continue;
@@ -717,6 +851,12 @@ export async function restoreOwnSqlTools(
     skip(known.label, already, "Already in your account.");
     skip(known.label, invalid, `Not valid ${tool.noun}.`);
     skip(known.label, tooLarge, "Too large to save to your account.");
+    if (versioned) {
+      const versions = await restoreCoachMaterialVersions(db, userId, materials, orphaned, now);
+      inserts.push(...versions.inserts);
+      if (versions.written > 0) restored[COACH_MATERIAL_VERSIONS_KEY] = versions.written;
+      skipped.push(...versions.skipped);
+    }
   }
   // `onConflictDoNothing` keeps a row a device synced since the SELECTs above.
   for (const batch of chunkStatements(inserts)) await db.batch(batch as Parameters<AccountDB["batch"]>[0]);

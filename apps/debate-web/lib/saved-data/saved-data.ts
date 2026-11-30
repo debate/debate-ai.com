@@ -50,7 +50,8 @@ export const SAVED_DATA_KINDS: ReadonlyArray<{ key: UsageKey; label: string; hre
  *
  * Left out on purpose: `saved_learn_review_log` (review history, not work —
  * like watch history), `saved_coach_material_versions` (earlier versions of
- * the coach materials counted here) and `saved_tournament_results` (no page
+ * the coach materials counted here, exported and restored with their
+ * material) and `saved_tournament_results` (no page
  * opens them yet). `saved-data.test.ts` checks every `href` against the
  * app's route table.
  */
@@ -67,7 +68,7 @@ export const SAVED_SQL_TOOLS: ReadonlyArray<{
   { key: "strategyRecommendations", label: "Strategies", href: "/research?section=strategy", table: savedStrategyRecommendations, userId: savedStrategyRecommendations.userId, restorable: true },
   { key: "counselPanelAssessments", label: "Outcome charts", href: "/coaching/outcomes", table: savedCounselPanelAssessments, userId: savedCounselPanelAssessments.userId, restorable: true },
   { key: "customOpponentPersonas", label: "Opponent personas", href: "/practice", table: savedCustomOpponentPersonas, userId: savedCustomOpponentPersonas.userId, restorable: true },
-  { key: "coachMaterials", label: "Coach materials", href: "/coaching?section=materials", table: savedCoachMaterials, userId: savedCoachMaterials.userId },
+  { key: "coachMaterials", label: "Coach materials", href: "/coaching?section=materials", table: savedCoachMaterials, userId: savedCoachMaterials.userId, restorable: true },
   { key: "sprintSessions", label: "Topic sprints", href: "/research", table: savedSprintSessions, userId: savedSprintSessions.userId, restorable: true },
   { key: "quickCards", label: "Quick cards", href: "/reason-editor", table: savedQuickCards, userId: savedQuickCards.userId, restorable: true },
   { key: "learnDecks", label: "Flashcard decks", href: "/reason-editor", table: savedLearnDecks, userId: savedLearnDecks.userId, restorable: true },

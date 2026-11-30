@@ -19,6 +19,7 @@ import {
   savedRoundPairings,
   savedCounselPanelAssessments,
   savedCoachMaterials,
+  savedCoachMaterialVersions,
   savedCustomOpponentPersonas,
   savedDailyBestCardComments,
   savedRounds,
@@ -33,9 +34,10 @@ import { MAX_SAVED_QUICK_CARD_BYTES } from "@debate-ai/editor/engine";
 import { MAX_SAVED_ROUND_PAIRING_BYTES } from "@debate-ai/round";
 import { MAX_SAVED_DAILY_BEST_CARD_COMMENT_BYTES } from "@debate-ai/community";
 import { MAX_SAVED_SPRINT_SESSION_BYTES } from "@debate-ai/team-collaboration";
-import { MAX_SAVED_CUSTOM_OPPONENT_PERSONA_BYTES } from "@debate-ai/speech-writer";
+import { MAX_SAVED_COACH_MATERIAL_BYTES, MAX_SAVED_CUSTOM_OPPONENT_PERSONA_BYTES, MAX_VERSIONS_PER_MATERIAL } from "@debate-ai/speech-writer";
 import { MAX_TOOL_RECORD_BYTES } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import { exportAllOwnSavedData, exportOwnSavedItem, exportOwnSqlTool, listOwnSavedItems, wordCountRoundTitle } from "../saved-data-items";
+import { exportOwnSqlToolItem } from "../saved-sql-tool-items";
 import { SAVED_SQL_TOOLS } from "../saved-data";
 import {
   MAX_RESTORE_ITEMS,
@@ -692,7 +694,6 @@ describe("More saved work in an export file", () => {
       "a",
       [
         { key: "quickCards", rows: [exported(quickCard("q1")), exported(quickCard("q2")), exported(quickCard("q2")), exported({ id: "q3" }), "junk", exported(quickCard("")), exported(huge)] },
-        { key: "coachMaterials", rows: [exported({ id: "m1" })] },
         { key: "retiredTable", rows: [{}, {}] },
       ],
       NOW,
@@ -702,13 +703,166 @@ describe("More saved work in an export file", () => {
       { kind: "moreSavedWork", title: "Quick cards · 2 rows", reason: "Already in your account." },
       { kind: "moreSavedWork", title: "Quick cards · 3 rows", reason: "Not valid quick cards." },
       { kind: "moreSavedWork", title: "Quick cards · 1 row", reason: "Too large to save to your account." },
-      { kind: "moreSavedWork", title: "Coach materials · 1 row", reason: "Restore doesn't bring these back yet; they stay in the file." },
       { kind: "moreSavedWork", title: "retiredTable · 2 rows", reason: "This kind of saved work isn't in your account anymore." },
     ]);
     const mine = await db.select().from(savedQuickCards).where(eq(savedQuickCards.userId, "a"));
     expect(mine.map((r) => r.clientId).sort()).toEqual(["q1", "q2"]);
     expect(JSON.parse(mine.find((r) => r.clientId === "q1")!.data).name).toBe("Kept");
-    expect(await db.select().from(savedCoachMaterials)).toEqual([]);
+  });
+
+  const material = (id: string, over: Record<string, unknown> = {}) => ({
+    id,
+    kind: "lecture_transcript",
+    title: `Lecture ${id}`,
+    topic: "Tariffs",
+    tags: ["econ"],
+    text: "Tariffs raise consumer prices.",
+    ...over,
+  });
+  const version = (id: string, materialId: string, replacedAt: number, over: Record<string, unknown> = {}) => ({
+    id,
+    materialId,
+    kind: "lecture_transcript",
+    title: `Old ${id}`,
+    tags: [],
+    text: "An earlier draft.",
+    replacedAt,
+    ...over,
+  });
+  const exportedMaterial = (data: unknown, versions: unknown[] = []) => ({ ...exported(data), versions });
+  const materialRow = (userId: string, id: string, over: Record<string, unknown> = {}) => ({ userId, clientId: id, data: JSON.stringify(material(id, over)) });
+  const versionRow = (userId: string, id: string, materialId: string, replacedAt = 1) => ({
+    userId,
+    clientId: id,
+    materialId,
+    data: JSON.stringify(version(id, materialId, replacedAt)),
+  });
+
+  it("exports each coach material with its own earlier versions, oldest first, and never another user's", async () => {
+    const db = await freshDb();
+    await db.insert(savedCoachMaterials).values([materialRow("a", "m1"), materialRow("a", "m2"), materialRow("b", "m3")]);
+    await db.insert(savedCoachMaterialVersions).values([
+      versionRow("a", "v1", "m1", 10),
+      versionRow("a", "v2", "m1", 20),
+      versionRow("b", "v3", "m1", 30),
+      versionRow("a", "v4", "gone", 40),
+    ]);
+    const table = JSON.parse((await exportOwnSqlTool(db, "a", "coachMaterials", NOW))!.body);
+    expect(table.moreSavedWork.coachMaterials.map((row: { clientId: string; versions: Array<{ id: string }> }) => [row.clientId, row.versions.map((v) => v.id)])).toEqual([
+      ["m1", ["v1", "v2"]],
+      ["m2", []],
+    ]);
+    expect(table.moreSavedWork.coachMaterials[0].versions[0]).toEqual(version("v1", "m1", 10));
+    const all = JSON.parse((await exportAllOwnSavedData(db, "a", NOW)).body);
+    expect(all.moreSavedWork.coachMaterials[0].versions.map((v: { id: string }) => v.id)).toEqual(["v1", "v2"]);
+    // Other tables don't grow a versions field.
+    expect(Object.keys(all.moreSavedWork.quickCards)).toEqual([]);
+    const [m1] = await db.select().from(savedCoachMaterials).where(eq(savedCoachMaterials.clientId, "m1"));
+    const one = JSON.parse((await exportOwnSqlToolItem(db, "a", "coachMaterials", m1.id, NOW))!.body);
+    expect(one.moreSavedWork.coachMaterials[0].versions.map((v: { id: string }) => v.id)).toEqual(["v1", "v2"]);
+  });
+
+  it("brings back coach materials with their earlier versions, under their own ids", async () => {
+    const db = await freshDb();
+    const { restored, skipped } = await restoreOwnSqlTools(
+      db,
+      "a",
+      [{ key: "coachMaterials", rows: [exportedMaterial(material("m1"), [version("v1", "m1", 1_762_000_000_000), version("v2", "m1", 1_762_000_100_000)]), exportedMaterial(material("m2"))] }],
+      NOW,
+    );
+    expect(restored).toEqual({ coachMaterials: 2, coachMaterialVersions: 2 });
+    expect(skipped).toEqual([]);
+    const materials = await db.select().from(savedCoachMaterials).orderBy(savedCoachMaterials.clientId);
+    expect(materials.map((r) => [r.userId, r.clientId])).toEqual([
+      ["a", "m1"],
+      ["a", "m2"],
+    ]);
+    expect(JSON.parse(materials[0].data)).toEqual(material("m1"));
+    expect(materials[0].createdAt).toEqual(new Date("2025-03-04T05:06:07.000Z"));
+    const versions = await db.select().from(savedCoachMaterialVersions).orderBy(savedCoachMaterialVersions.clientId);
+    expect(versions.map((r) => [r.userId, r.clientId, r.materialId])).toEqual([
+      ["a", "v1", "m1"],
+      ["a", "v2", "m1"],
+    ]);
+    expect(JSON.parse(versions[0].data)).toEqual(version("v1", "m1", 1_762_000_000_000));
+    // A version's createdAt is when it was replaced (whole seconds in D1); updatedAt is the restore.
+    expect(versions[0].createdAt).toEqual(new Date(1_762_000_000_000));
+    expect(versions[0].updatedAt).toEqual(NOW);
+  });
+
+  it("never overwrites a material or version still in the account, fills a kept material's missing versions, and skips bad ones with a reason", async () => {
+    const db = await freshDb();
+    await db.insert(savedCoachMaterials).values(materialRow("a", "m1", { title: "Kept" }));
+    await db.insert(savedCoachMaterialVersions).values(versionRow("a", "v1", "m1"));
+    // Another user's material and version with the same ids aren't the caller's.
+    await db.insert(savedCoachMaterials).values(materialRow("b", "m2"));
+    await db.insert(savedCoachMaterialVersions).values(versionRow("b", "v9", "m2"));
+    const huge = material("big", { text: "x".repeat(MAX_SAVED_COACH_MATERIAL_BYTES) });
+    const many = Array.from({ length: MAX_VERSIONS_PER_MATERIAL + 2 }, (_, i) => version(`n${i}`, "m3", 1000 + i));
+    const { restored, skipped } = await restoreOwnSqlTools(
+      db,
+      "a",
+      [
+        {
+          key: "coachMaterials",
+          rows: [
+            // Kept material: v1 is already there, v2 fills a gap, v3 belongs to another material, "junk" isn't a version.
+            exportedMaterial(material("m1"), [version("v1", "m1", 1), version("v2", "m1", 2), version("v3", "other", 3), "junk"]),
+            exportedMaterial(material("m2"), [version("v9", "m2", 1)]),
+            exportedMaterial(material("m3"), many),
+            exportedMaterial(material("bad", { title: " " }), [version("v5", "bad", 1)]),
+            exportedMaterial(huge, [version("v6", "big", 1), version("v7", "big", 2)]),
+          ],
+        },
+      ],
+      NOW,
+    );
+    expect(restored).toEqual({ coachMaterials: 2, coachMaterialVersions: 1 + 1 + MAX_VERSIONS_PER_MATERIAL });
+    expect(skipped).toEqual([
+      { kind: "moreSavedWork", title: "Coach materials · 1 row", reason: "Already in your account." },
+      { kind: "moreSavedWork", title: "Coach materials · 1 row", reason: "Not valid coach materials." },
+      { kind: "moreSavedWork", title: "Coach materials · 1 row", reason: "Too large to save to your account." },
+      { kind: "moreSavedWork", title: "Coach material versions · 1 row", reason: "Already in your account." },
+      { kind: "moreSavedWork", title: "Coach material versions · 2 rows", reason: "Not valid coach material versions." },
+      { kind: "moreSavedWork", title: "Coach material versions · 2 rows", reason: `Older than the ${MAX_VERSIONS_PER_MATERIAL} versions a coach material keeps.` },
+      { kind: "moreSavedWork", title: "Coach material versions · 3 rows", reason: "Their coach material wasn't restored." },
+    ]);
+    const mine = await db.select().from(savedCoachMaterials).where(eq(savedCoachMaterials.userId, "a"));
+    expect(mine.map((r) => r.clientId).sort()).toEqual(["m1", "m2", "m3"]);
+    expect(JSON.parse(mine.find((r) => r.clientId === "m1")!.data).title).toBe("Kept");
+    const myVersions = await db.select().from(savedCoachMaterialVersions).where(eq(savedCoachMaterialVersions.userId, "a"));
+    const ids = myVersions.map((r) => r.clientId);
+    expect(ids).toEqual(expect.arrayContaining(["v1", "v2", "v9"]));
+    // The newest versions are kept; the two oldest of m3 are dropped.
+    expect(ids).not.toEqual(expect.arrayContaining(["n0"]));
+    expect(ids).not.toContain("n1");
+    expect(ids).toContain(`n${MAX_VERSIONS_PER_MATERIAL + 1}`);
+    expect(ids).not.toContain("v3");
+    expect(ids).not.toContain("v5");
+    expect(ids).not.toContain("v6");
+    expect(myVersions.find((r) => r.clientId === "v9")!.materialId).toBe("m2");
+  });
+
+  it("round-trips a coach material through one row's Export: a deleted one comes back once, with its versions", async () => {
+    const db = await freshDb();
+    await db.insert(savedCoachMaterials).values(materialRow("a", "m1"));
+    await db.insert(savedCoachMaterialVersions).values([versionRow("a", "v1", "m1", 1_000), versionRow("a", "v2", "m1", 2_000)]);
+    const [row] = await db.select().from(savedCoachMaterials);
+    const file = parseRestoreFile(JSON.parse((await exportOwnSqlToolItem(db, "a", "coachMaterials", row.id, NOW))!.body));
+    if (!file.ok) throw new Error(file.error);
+    // Deleting a material deletes its versions too, as DELETE /api/coach-materials/[materialId] does.
+    await db.delete(savedCoachMaterials);
+    await db.delete(savedCoachMaterialVersions);
+    const first = await restoreOwnSavedData(db, "a", file.entries, { now: NOW, moreSavedWork: file.moreSavedWork });
+    expect(first.restoredMoreSavedWork).toEqual({ coachMaterials: 1, coachMaterialVersions: 2 });
+    expect(JSON.parse((await db.select().from(savedCoachMaterials))[0].data)).toEqual(material("m1"));
+    expect((await db.select().from(savedCoachMaterialVersions)).map((r) => r.clientId).sort()).toEqual(["v1", "v2"]);
+    const again = await restoreOwnSavedData(db, "a", file.entries, { now: NOW, moreSavedWork: file.moreSavedWork });
+    expect(again.restoredMoreSavedWork).toEqual({});
+    expect(again.skipped).toEqual([
+      { kind: "moreSavedWork", title: "Coach materials · 1 row", reason: "Already in your account." },
+      { kind: "moreSavedWork", title: "Coach material versions · 2 rows", reason: "Already in your account." },
+    ]);
   });
 
   const persona = (id: string, over: Record<string, unknown> = {}) => ({

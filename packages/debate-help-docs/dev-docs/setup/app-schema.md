@@ -72,7 +72,7 @@ a blank id opens the tool's page. **Restore from
   export…** reads back the tables marked `restorable` (`RESTORABLE_SQL_TOOLS` in
   `lib/saved-data/saved-data-restore.ts`: briefings, strategies, outcome charts,
   topic sprints, best-card comments, quick cards, flashcard decks, flashcards,
-  opponent personas),
+  opponent personas, coach materials),
   insert-only under each record's own id (a briefing's `roundId`, a strategy's,
   outcome chart's, sprint session's or comment's `id`) after that table's `PUT`
   validator and byte cap. Strategies, outcome charts, topic sprints and best-card
@@ -83,9 +83,19 @@ a blank id opens the tool's page. **Restore from
   device. Opponent personas come back private: the table's `prepare` step sets
   the record's `shared` to false and the `shared` column is written false, so a
   restore never republishes a persona to `GET /api/custom-opponent-personas/shared`;
-  `useCustomOpponentPersonaLibrary` adopts an entry only the account holds. Known
-  gap: coach materials are reported as skipped, one line, since they keep
-  versions (`saved_coach_material_versions`).
+  `useCustomOpponentPersonaLibrary` adopts an entry only the account holds. Coach
+  materials travel with their versions: every exported `coachMaterials` row
+  carries `versions` (its `saved_coach_material_versions` records, oldest first;
+  `attachCoachMaterialVersions` in `lib/saved-data/saved-data-items.ts`), and
+  `restoreCoachMaterialVersions` writes them back under each version's own id
+  with `material_id` set, after `isValidCoachMaterialVersionRecord`, the
+  version's `materialId` matching its material, and
+  `MAX_SAVED_COACH_MATERIAL_VERSION_BYTES`. Only the newest
+  `MAX_VERSIONS_PER_MATERIAL` per material are considered; versions also fill
+  gaps under a material still in the account, and versions of a material that
+  wasn't restored (invalid or too large) are never written on their own. The
+  report counts them as `restoredMoreSavedWork.coachMaterialVersions`.
+  `useCoachMaterialsSync` adopts a material or version only the account holds.
 
 See [Database setup](../setup/database.md) for how these tables
 get created.
@@ -714,7 +724,9 @@ _Drizzle export `savedCoachMaterials`, `schema.ts:911`._
 
 ### saved_coach_material_versions
 
-Append-only version history of coach materials.
+Append-only version history of coach materials. Exported and restored with
+their material (each `coachMaterials` export row's `versions`), not as a table
+of their own.
 
 _Drizzle export `savedCoachMaterialVersions`, `schema.ts:944`._
 

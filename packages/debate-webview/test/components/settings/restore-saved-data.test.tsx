@@ -167,6 +167,22 @@ describe("RestoreSavedData", () => {
     expect(other.textContent).not.toContain("come back private")
   })
 
+  it("names restored coach materials and their earlier versions, and points to Coaching rather than the Reason Editor", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ restored: { flows: 0 }, restoredMoreSavedWork: { coachMaterials: 1, coachMaterialVersions: 3 }, skipped: [] }),
+      }),
+    )
+    const host = await render(<RestoreSavedData onRestored={vi.fn()} />)
+    await pick(host, '{"exportedAt":"x","moreSavedWork":{}}')
+    const status = host.querySelector('[role="status"]')?.textContent ?? ""
+    expect(status).toContain("Restored 1 coach material and 3 earlier coach material versions.")
+    expect(status).toContain("show up in Coaching → Materials")
+    expect(status).not.toContain("Reason Editor")
+  })
+
   it("does not start a sync when no tool data was restored", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ restored: { flows: 1 }, skipped: [] }) }))
     const resync = vi.fn()

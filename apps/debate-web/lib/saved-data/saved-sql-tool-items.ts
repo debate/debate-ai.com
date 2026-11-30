@@ -14,7 +14,7 @@ import { and, desc, eq, getTableColumns } from "drizzle-orm";
 import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import type { getDBFromContext } from "@/lib/database/context";
 import { SAVED_SQL_TOOLS } from "./saved-data";
-import { MAX_ITEMS, sqlToolExportRow, type SavedItemExport, type SavedItemsPage } from "./saved-data-items";
+import { attachCoachMaterialVersions, MAX_ITEMS, sqlToolExportRow, type SavedItemExport, type SavedItemsPage } from "./saved-data-items";
 
 type AccountDB = Awaited<ReturnType<typeof getDBFromContext>>;
 type SqlTool = (typeof SAVED_SQL_TOOLS)[number];
@@ -225,7 +225,8 @@ export async function listOwnSqlToolItemsPage(db: AccountDB, userId: string, key
  * One of the caller's rows of the {@link SAVED_SQL_TOOLS} table `key` as a
  * download, in the shape of **Export all**'s `moreSavedWork`
  * (`{ exportedAt, moreSavedWork: { <key>: [row] }, moreSavedWorkTruncated: [] }`),
- * so it lines up with the table's own **Export** file. `null` when the key is
+ * so it lines up with the table's own **Export** file; a coach material comes
+ * with its earlier versions. `null` when the key is
  * unknown or the row doesn't exist or isn't theirs.
  */
 export async function exportOwnSqlToolItem(db: AccountDB, userId: string, key: string, id: number, now = new Date()): Promise<SavedItemExport | null> {
@@ -238,6 +239,7 @@ export async function exportOwnSqlToolItem(db: AccountDB, userId: string, key: s
     .where(and(eq(tool.userId, userId), eq(columns.id, id)))
     .limit(1)) as Array<Record<string, unknown>>;
   if (!row) return null;
-  const file = { exportedAt: now.toISOString(), moreSavedWork: { [key]: [sqlToolExportRow(row)] }, moreSavedWorkTruncated: [] };
+  const exported = key === "coachMaterials" ? await attachCoachMaterialVersions(db, userId, [sqlToolExportRow(row)]) : [sqlToolExportRow(row)];
+  const file = { exportedAt: now.toISOString(), moreSavedWork: { [key]: exported }, moreSavedWorkTruncated: [] };
   return { filename: `moreSavedWork-${key.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${id}.json`, body: JSON.stringify(file, null, 2) };
 }

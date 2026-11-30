@@ -52,7 +52,12 @@ const MORE_SAVED_WORK_NOUNS: Record<string, [string, string]> = {
   learnDecks: ["flashcard deck", "flashcard decks"],
   learnCards: ["flashcard", "flashcards"],
   customOpponentPersonas: ["opponent persona", "opponent personas"],
+  coachMaterials: ["coach material", "coach materials"],
+  coachMaterialVersions: ["earlier coach material version", "earlier coach material versions"],
 }
+
+/** Tables whose restored rows show up in the Reason Editor. */
+const REASON_EDITOR_KEYS = ["quickCards", "learnDecks", "learnCards"]
 
 /** "Restored 2 flows, 1 document, 3 quick cards and 5 tool data records." — or the nothing-restored line. */
 export function describeRestored(
@@ -148,8 +153,11 @@ export function RestoreSavedData({ onRestored }: { onRestored: () => void }) {
           {(state.report.restoredToolRecords ?? 0) > 0 && (
             <p>Restored tool data is syncing to this device now. On your other devices it shows up the next time they sync.</p>
           )}
-          {Object.values(state.report.restoredMoreSavedWork ?? {}).some((n) => n > 0) && (
+          {REASON_EDITOR_KEYS.some((key) => (state.report.restoredMoreSavedWork?.[key] ?? 0) > 0) && (
             <p>Restored quick cards and flashcards show up in the Reason Editor the next time it opens on each device.</p>
+          )}
+          {((state.report.restoredMoreSavedWork?.coachMaterials ?? 0) > 0 || (state.report.restoredMoreSavedWork?.coachMaterialVersions ?? 0) > 0) && (
+            <p>Restored coach materials and their earlier versions show up in Coaching → Materials the next time it opens on each device.</p>
           )}
           {(state.report.restoredMoreSavedWork?.customOpponentPersonas ?? 0) > 0 && (
             <p>Restored opponent personas come back private. To share one with your team again, share it from the persona library.</p>
