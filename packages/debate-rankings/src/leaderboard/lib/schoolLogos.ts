@@ -11,6 +11,7 @@ import type { StaticImageData } from "next/image";
 
 import {
   IconSchoolBellarmine,
+  IconSchoolBerkeley,
   IconSchoolBlake,
   IconSchoolBronx,
   IconSchoolCaddoMagnet,
@@ -19,7 +20,10 @@ import {
   IconSchoolCollegePrep,
   IconSchoolCoppell,
   IconSchoolBaylor,
+  IconSchoolCsuFullterton,
   IconSchoolCsuLongBeach,
+  IconSchoolDamien,
+  IconSchoolFairmont,
   IconSchoolDartmouth,
   IconSchoolEmory,
   IconSchoolGeorgeMason,
@@ -29,6 +33,7 @@ import {
   IconSchoolGlenbrookSouth,
   IconSchoolGreenhill,
   IconSchoolHarker,
+  IconSchoolHarrison,
   IconSchoolHarvard,
   IconSchoolHarvardWestlake,
   IconSchoolHouston,
@@ -70,6 +75,7 @@ import {
   IconSchoolUcBerkeley,
   IconSchoolWakeForest,
   IconSchoolWalterPayton,
+  IconSchoolWestGeorgia,
   IconSchoolWesternKentucky,
   IconSchoolWestminster,
   IconSchoolWestwood,
@@ -99,6 +105,8 @@ const logoSrc = (img: unknown): SchoolLogo =>
  */
 export const SCHOOL_LOGO_MAP: Record<string, SchoolLogo> = {
   "bellarmine": logoSrc(IconSchoolBellarmine),
+  // Berkeley High School (CA); plain "berkeley" stays UC Berkeley (see the aliases).
+  "berkeley-high": logoSrc(IconSchoolBerkeley),
   "blake": logoSrc(IconSchoolBlake),
   "bronx": logoSrc(IconSchoolBronx),
   "caddo-magnet": logoSrc(IconSchoolCaddoMagnet),
@@ -107,7 +115,10 @@ export const SCHOOL_LOGO_MAP: Record<string, SchoolLogo> = {
   "college-prep": logoSrc(IconSchoolCollegePrep),
   "coppell": logoSrc(IconSchoolCoppell),
   "baylor": logoSrc(IconSchoolBaylor),
+  "csu-fullterton": logoSrc(IconSchoolCsuFullterton),
   "csu-long-beach": logoSrc(IconSchoolCsuLongBeach),
+  "damien": logoSrc(IconSchoolDamien),
+  "fairmont": logoSrc(IconSchoolFairmont),
   "dartmouth": logoSrc(IconSchoolDartmouth),
   "emory": logoSrc(IconSchoolEmory),
   "george-mason": logoSrc(IconSchoolGeorgeMason),
@@ -117,6 +128,7 @@ export const SCHOOL_LOGO_MAP: Record<string, SchoolLogo> = {
   "glenbrook-south": logoSrc(IconSchoolGlenbrookSouth),
   "greenhill": logoSrc(IconSchoolGreenhill),
   "harker": logoSrc(IconSchoolHarker),
+  "harrison": logoSrc(IconSchoolHarrison),
   "harvard": logoSrc(IconSchoolHarvard),
   "harvard-westlake": logoSrc(IconSchoolHarvardWestlake),
   "houston": logoSrc(IconSchoolHouston),
@@ -158,6 +170,7 @@ export const SCHOOL_LOGO_MAP: Record<string, SchoolLogo> = {
   "uc-berkeley": logoSrc(IconSchoolUcBerkeley),
   "wake-forest": logoSrc(IconSchoolWakeForest),
   "walter-payton": logoSrc(IconSchoolWalterPayton),
+  "west-georgia": logoSrc(IconSchoolWestGeorgia),
   "western-kentucky": logoSrc(IconSchoolWesternKentucky),
   "westminster": logoSrc(IconSchoolWestminster),
   "westwood": logoSrc(IconSchoolWestwood),
@@ -180,6 +193,9 @@ const SCHOOL_LOGO_ALIASES: Record<string, string> = {
   "bellarmine-college-preparatory": "bellarmine",
   "bellarmine-prep": "bellarmine",
   bcp: "bellarmine",
+  // Berkeley High School (CA)
+  "berkeley-high-school": "berkeley-high",
+  "berkeley-hs": "berkeley-high",
   // Blake
   "blake-school": "blake",
   // Bronx Science
@@ -200,6 +216,16 @@ const SCHOOL_LOGO_ALIASES: Record<string, string> = {
   // College Prep
   "college-preparatory": "college-prep",
   "college-preparatory-school": "college-prep",
+  // CSU Fullerton (the logo's file name is csu-fullterton)
+  "csu-fullerton": "csu-fullterton",
+  "cal-state-fullerton": "csu-fullterton",
+  "california-state-fullerton": "csu-fullterton",
+  "california-state-university-fullerton": "csu-fullterton",
+  csuf: "csu-fullterton",
+  // Fairmont Preparatory Academy (Anaheim, CA)
+  "fairmont-prep": "fairmont",
+  "fairmont-preparatory": "fairmont",
+  "fairmont-preparatory-academy": "fairmont",
   // CSU Long Beach
   "cal-state-long-beach": "csu-long-beach",
   "california-state-long-beach": "csu-long-beach",
@@ -307,6 +333,8 @@ const SCHOOL_LOGO_ALIASES: Record<string, string> = {
   "cal-berkeley": "uc-berkeley",
   "california-berkeley": "uc-berkeley",
   ucb: "uc-berkeley",
+  // West Georgia
+  uwg: "west-georgia",
   // Wake Forest
   wake: "wake-forest",
   wfu: "wake-forest",
