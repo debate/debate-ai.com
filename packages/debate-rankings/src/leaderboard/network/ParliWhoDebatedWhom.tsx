@@ -1,27 +1,25 @@
 /**
  * @fileoverview The Parli tab's "Who debated whom" column: the same network
  * graph the other four formats draw (`HeadToHeadNetworkChart`), fed from the
- * synced Tabroom pairings, with the per-team record sheets kept below it.
+ * synced Tabroom pairings.
  *
  * The graph shows the top teams as nodes and each pair that met as a link.
  * Tabroom hides round results behind a login, so only elimination rounds have
  * a result (inferred from advancement, marked *); every other round is drawn
  * as a link with an unknown result, and W-L counts come from known results
  * only. When the season has no usable rounds the graph is left out and the
- * sheets card (or its empty state) shows alone, under the "Who debated whom"
- * title.
+ * card's empty state shows under the "Who debated whom" title.
  *
  * The graph's season select offers the ten seasons before the current one
  * too; those (and a shown season the snapshot has no rounds for) come from
- * the synced history files (`HeadToHeadSeasonGraph`). The record sheets stay
- * on the page's season.
+ * the synced history files (`HeadToHeadSeasonGraph`).
  * @module @debate-ai/rankings/leaderboard/network/ParliWhoDebatedWhom
  */
 
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import type { NpdlRankingRow, NpdlSeasonRankings } from "../../sync/sync-npdl-rankings"
+import type { NpdlSeasonRankings } from "../../sync/sync-npdl-rankings"
 import type { ParliRoundsSeason } from "../../sync/parli-tabroom-rounds"
 import { HeadToHeadNetworkChart, useNarrowScreen, type NetworkColorMode } from "./HeadToHeadNetworkChart"
 import { HeadToHeadSeasonGraph } from "./HeadToHeadSeasonGraph"
@@ -29,8 +27,8 @@ import { HeadToHeadSeasonSelect } from "./HeadToHeadSeasonSelect"
 import { headToHeadSeasonYear, headToHeadSeasonYears } from "./headToHeadSeasons"
 import { currentSeasonYear } from "../leaderboardUtils"
 import { headToHeadSeasonsWithData, type LoadHeadToHeadSeason } from "./loadHeadToHeadSeason"
+import { HeadToHeadNetworkEmpty } from "./HeadToHeadNetworkEmpty"
 import { loadParliRounds } from "./loadParliRounds"
-import { ParliRecordSheets } from "./ParliRecordSheets"
 import { buildParliNetwork } from "./parliHeadToHead"
 
 type LoadRounds = (season: string) => Promise<ParliRoundsSeason | null>
@@ -41,7 +39,7 @@ const PARLI_GRAPH_LIMIT = 50
 /** Fewest teams that make a graph worth drawing. */
 const MIN_NODES = 2
 
-/** Caches one load per season so the graph and the sheets read the snapshot once. */
+/** Caches one load per season so a season's snapshot is read once. */
 function once(load: LoadRounds): LoadRounds {
   const cache = new Map<string, Promise<ParliRoundsSeason | null>>()
   return (season) => {
@@ -58,8 +56,6 @@ function once(load: LoadRounds): LoadRounds {
 export interface ParliWhoDebatedWhomProps {
   /** The season's rankings: `undefined` while loading, `null` when unavailable. */
   rankings: NpdlSeasonRankings | null | undefined
-  /** A team's own page, when it has one (Parli teams have none yet). */
-  teamHref?: (row: NpdlRankingRow) => string | null
   /** Replaces the lazy snapshot loader (tests). */
   loadRounds?: LoadRounds
   /** Replaces the past-season loader (tests). */
@@ -69,10 +65,9 @@ export interface ParliWhoDebatedWhomProps {
   className?: string
 }
 
-/** The graph card, then the record sheets. */
+/** The graph card, or its empty state. */
 export function ParliWhoDebatedWhom({
   rankings,
-  teamHref,
   loadRounds = loadParliRounds,
   loadSeason,
   currentSeason,
@@ -167,12 +162,17 @@ export function ParliWhoDebatedWhom({
           }
         />
       )}
-      <ParliRecordSheets
-        rankings={rankings}
-        teamHref={teamHref}
-        loadRounds={load}
-        title={fromSnapshot || fromHistory ? "Record sheets" : undefined}
-      />
+      {!fromSnapshot && !fromHistory && (
+        <HeadToHeadNetworkEmpty
+          message={
+            rankings === undefined || (rankings && !snapshotLoaded)
+              ? "Loading Tabroom rounds…"
+              : rankings
+                ? `No Tabroom rounds for the top Parli teams in ${rankings.season} yet. The league publishes points per team, not the ballots or pairings behind them; the graph appears here once its Tabroom tournaments are synced.`
+                : undefined
+          }
+        />
+      )}
     </>
   )
 }

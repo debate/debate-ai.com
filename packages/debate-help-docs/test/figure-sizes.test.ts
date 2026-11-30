@@ -7,7 +7,9 @@ const read = (rel: string) => readFileSync(join(root, rel), "utf8")
 
 const COVER_PAGES = [
   "content/journal/synergy-slayer-critiques/index.mdx",
+  "content/journal/synergy-slayer-critical-theory/index.mdx",
   "content/journal/synergy-slayer-intrinsicness/index.mdx",
+  "content/journal/synergy-slayer-diversity-activism/index.mdx",
   "content/journal/debate-ai-collective-consciousness/index.mdx",
 ]
 

@@ -181,6 +181,9 @@ const OTHER_SECTION_TITLE = "More";
 const typedCategoryDescriptions = categoryDescriptions as Record<string, string>;
 
 // Map category labels to icons
+// A string in some bundlers, a StaticImageData in Next.
+const imageSrc = (image: string | { src: string }) => (typeof image === "string" ? image : image.src);
+
 const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   "Affirmative Strategy": <Lightbulb className="h-4 w-4" />,
   "Negative Strategy": <Shield className="h-4 w-4" />,
@@ -208,7 +211,7 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   "NSDA Speech": <Mic className="h-4 w-4" />,
   "Open Public": (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={IconOpenPublic} alt="" className="h-4 w-4 object-contain" loading="lazy" />
+    <img src={imageSrc(IconOpenPublic)} alt="" className="h-4 w-4 object-contain" loading="lazy" />
   ),
   "Miscellaneous": <Archive className="h-4 w-4" />,
 };

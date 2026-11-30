@@ -1,0 +1,65 @@
+/**
+ * @fileoverview The one LEGEND STATUS badge component: same wording on both tiers,
+ * gold or silver styling, nothing below 8.0.
+ */
+
+import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createElement } from "react";
+import { LEGEND_STATUS_CLASS, LegendStatusBadge, legendStatusTitle } from "../src/leaderboard/LegendStatusBadge";
+import { RatingDigits } from "../src/leaderboard/RatingDigits";
+
+const badge = (rating: number | null | undefined, className?: string) =>
+  renderToStaticMarkup(createElement(LegendStatusBadge, { rating, className }));
+
+describe("LegendStatusBadge", () => {
+  it("renders nothing below 8.0, for NaN and for missing ratings", () => {
+    expect(badge(79)).toBe("");
+    expect(badge(0)).toBe("");
+    expect(badge(Number.NaN)).toBe("");
+    expect(badge(undefined)).toBe("");
+    expect(badge(null)).toBe("");
+  });
+
+  it("says LEGEND STATUS on a silver background from 8.0 through 9.9", () => {
+    for (const rating of [80, 89, 90, 99, 99.6]) {
+      const html = badge(rating);
+      expect(html).toContain("LEGEND STATUS");
+      expect(html).toContain('data-legend-status="silver"');
+      expect(html).toContain("bg-slate-300");
+      expect(html).not.toContain("bg-amber-400");
+    }
+  });
+
+  it("says LEGEND STATUS on a gold background at 10.0", () => {
+    const html = badge(100);
+    expect(html).toContain("LEGEND STATUS");
+    expect(html).toContain('data-legend-status="gold"');
+    expect(html).toContain("bg-amber-400");
+    expect(html).not.toContain("bg-slate-300");
+    expect(html).toContain('aria-label="Legend status (gold), rating 10.0"');
+  });
+
+  it("labels the tier and the rating it came from", () => {
+    expect(legendStatusTitle("silver", 99.6)).toBe("Legend status (silver), rating 9.9");
+    expect(badge(84)).toContain('aria-label="Legend status (silver), rating 8.4"');
+    expect(badge(84)).toContain('data-rating="8.4"');
+  });
+
+  it("uses a dark-on-light pair in both themes and takes extra classes", () => {
+    for (const classes of Object.values(LEGEND_STATUS_CLASS)) {
+      expect(classes).toMatch(/text-(amber-950|slate-900)/);
+      expect(classes).toContain("dark:bg-");
+      expect(classes).toContain("dark:text-");
+    }
+    expect(badge(95, "mt-2")).toContain("mt-2");
+  });
+
+  it("matches the digits printed beside it, 10.0 only for the cap", () => {
+    const digits = (value: number) => renderToStaticMarkup(createElement(RatingDigits, { value }));
+    expect(digits(100)).toContain('aria-label="10.0"');
+    expect(digits(99.6)).toContain('aria-label="9.9"');
+    expect(badge(99.6)).toContain('data-legend-status="silver"');
+    expect(badge(100)).toContain('data-legend-status="gold"');
+  });
+});

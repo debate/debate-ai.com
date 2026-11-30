@@ -1,12 +1,18 @@
 /**
  * @fileoverview Shifts the Bradley-Terry ratings `debate-rankings-sync-data` computes onto
  * the scale this site shows. The upstream CSVs report ratings on the Elo scale
- * (1500 = field average); the site subtracts {@link RATING_OFFSET}, divides
- * by {@link RATING_DIVISOR}, and clamps the result to
- * [{@link RATING_MIN}, {@link RATING_MAX}]. On the current CSVs that puts the
- * strongest teams in each event at or near the 99 cap and the weakest near 0. The
- * shift and scale preserve order; the clamp only ties the few teams past
- * either end (and simulations treat a clamped team as sitting at the bound).
+ * (1500 = field average). The site subtracts {@link RATING_OFFSET} and maps the
+ * result through a two-piece line to [{@link RATING_MIN}, {@link RATING_MAX}]
+ * (0–100, printed as 0.0–10.0):
+ *
+ * - up to {@link RATING_KNEE} (90, shown 9.0) every {@link RATING_DIVISOR} Elo
+ *   points is one rating point, exactly as before;
+ * - above the knee the climb is {@link RATING_TOP_DIVISOR} Elo points per rating
+ *   point, so the 10 at the top takes twice the Elo above the knee that the old
+ *   9.9 cap took (see {@link RATING_TOP_HARDNESS}).
+ *
+ * The shift and scale preserve order; the clamp only ties teams past either
+ * end (and simulations treat a clamped team as sitting at the bound).
  * @module @debate-ai/rankings/rating-offset
  */
 
@@ -17,39 +23,85 @@ import type { FieldStatistics, RankingDataset, RankingDatasetId, RankingEntry } 
 export const RATING_OFFSET = 1000;
 
 /**
- * What every offset rating is then divided by before it reaches the UI: 8.2
- * shrunk so every rating reads 20% higher (8.2 / 1.2 ≈ 6.83). More of the top
- * teams now reach {@link RATING_MAX}, so the best of each list reads 9.9.
+ * Elo points per rating point below {@link RATING_KNEE}: 8.2 shrunk so every
+ * rating reads 20% higher (8.2 / 1.2 ≈ 6.83).
  */
 export const RATING_DIVISOR = 8.2 / 1.2;
 
 /** Lowest rating the UI shows; anything weaker is floored here. */
 export const RATING_MIN = 0;
 
-/** Highest rating the UI shows; anything stronger is capped here. */
-export const RATING_MAX = 99;
+/** Highest rating the UI shows (printed `10.0`); anything stronger is capped here. */
+export const RATING_MAX = 100;
+
+/** The old cap: before the rescale the best teams were clamped to 99 (9.9). */
+export const LEGACY_RATING_MAX = 99;
+
+/** Where the scale bends: 90 (shown 9.0). Ratings below it are unchanged by the rescale. */
+export const RATING_KNEE = 90;
+
+/**
+ * How much harder the top is than it was: reaching {@link RATING_MAX} takes this
+ * many times the Elo above {@link RATING_KNEE} that reaching
+ * {@link LEGACY_RATING_MAX} did.
+ */
+export const RATING_TOP_HARDNESS = 2;
+
+/**
+ * Elo points per rating point above {@link RATING_KNEE}: the old climb from the
+ * knee to 99 took `9 × RATING_DIVISOR` Elo, the new climb to 100 takes
+ * {@link RATING_TOP_HARDNESS} times that over 10 points, so 12.3.
+ */
+export const RATING_TOP_DIVISOR =
+  (RATING_TOP_HARDNESS * (LEGACY_RATING_MAX - RATING_KNEE) * RATING_DIVISOR) / (RATING_MAX - RATING_KNEE);
+
+/** Elo-scale rating (1500 = field average) at the knee: 1615. */
+export const RATING_KNEE_ELO = RATING_OFFSET + RATING_KNEE * RATING_DIVISOR;
 
 /**
  * What a site rating is divided by when it is printed, so the 0–{@link RATING_MAX}
- * scale reads 0.0–9.9 (a 96 shows as `9.6`). Display only: stored ratings,
+ * scale reads 0.0–10.0 (a 96 shows as `9.6`). Display only: stored ratings,
  * sorting, tiers and simulations all stay on the 0–{@link RATING_MAX} scale.
  */
 export const RATING_DISPLAY_DIVISOR = 10;
 
-/** A site rating as shown to users: divided by {@link RATING_DISPLAY_DIVISOR}, one decimal (`96` → `"9.6"`). */
+/** The highest one-decimal value a rating short of the cap can print: 9.9. */
+export const RATING_DISPLAY_BELOW_MAX = (RATING_MAX - 1) / RATING_DISPLAY_DIVISOR;
+
+/**
+ * A site rating as shown to users: divided by {@link RATING_DISPLAY_DIVISOR},
+ * one decimal (`96` → `"9.6"`), floored at 0.0. Only a rating at the cap
+ * ({@link RATING_MAX}) prints `10.0`; anything under it that would round up to
+ * 10.0 (`99.6` → 9.96) prints `9.9`, so 10.0 always means a team that really
+ * reached the top.
+ */
 export function formatSiteRating(rating: number): string {
-  return (rating / RATING_DISPLAY_DIVISOR).toFixed(1);
+  if (rating >= RATING_MAX) return (RATING_MAX / RATING_DISPLAY_DIVISOR).toFixed(1);
+  const shown = Math.min(RATING_DISPLAY_BELOW_MAX, Math.max(0, rating / RATING_DISPLAY_DIVISOR));
+  return Number(shown.toFixed(1)).toFixed(1);
+}
+
+/** The site-scale rating of an Elo-scale rating before the 0–100 clamp. */
+export function siteRatingUnclamped(rating: number): number {
+  if (rating <= RATING_KNEE_ELO) return (rating - RATING_OFFSET) / RATING_DIVISOR;
+  return RATING_KNEE + (rating - RATING_KNEE_ELO) / RATING_TOP_DIVISOR;
 }
 
 /** An upstream rating on the site's scale: shifted, scaled, then clamped. */
 export function toSiteRating(rating: number): number {
-  return Math.min(RATING_MAX, Math.max(RATING_MIN, (rating - RATING_OFFSET) / RATING_DIVISOR));
+  return Math.min(RATING_MAX, Math.max(RATING_MIN, siteRatingUnclamped(rating)));
+}
+
+/** Inverse of {@link siteRatingUnclamped}: the Elo-scale rating behind a site rating. */
+export function eloFromSiteRating(site: number): number {
+  if (site <= RATING_KNEE) return site * RATING_DIVISOR + RATING_OFFSET;
+  return RATING_KNEE_ELO + (site - RATING_KNEE) * RATING_TOP_DIVISOR;
 }
 
 /** `entry` with its rating and adjusted rating moved onto the site's scale ({@link toSiteRating}). */
 export function offsetEntryRatings(entry: RankingEntry): RankingEntry {
-  /** The pre-clamp site-scale rating, so teams clamped to the cap (9.9) still rank by their true Elo. */
-  const originalRating = (entry.rating - RATING_OFFSET) / RATING_DIVISOR;
+  /** The pre-clamp site-scale rating, so teams clamped to the cap (10.0) still rank by their true Elo. */
+  const originalRating = siteRatingUnclamped(entry.rating);
   return {
     ...entry,
     originalRating,
@@ -60,7 +112,8 @@ export function offsetEntryRatings(entry: RankingEntry): RankingEntry {
 
 /**
  * `field` with its aff rating advantage scaled by {@link RATING_DIVISOR}. It is
- * a difference between two ratings, so the offset cancels out.
+ * a difference between two ratings, so the offset cancels out; it is expressed
+ * in rating points below {@link RATING_KNEE}, where almost every match is played.
  */
 export function offsetFieldStatistics(field: FieldStatistics): FieldStatistics {
   return {

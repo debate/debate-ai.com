@@ -31,6 +31,13 @@ describe("Research Workspace renders without ReferenceErrors", () => {
     expect(document.querySelectorAll("[role=tab]")).toHaveLength(RESEARCH_WORKSPACE_SECTIONS.length);
   });
 
+  it.each(["notes", "stats"])("renders the first tab when storage remembers the removed '%s' tab", (id) => {
+    localStorage.setItem("researchHubSection", id);
+    expect(() => mount(<ResearchHub />)).not.toThrow();
+    const selected = document.querySelector("[role=tab][aria-selected=true]");
+    expect(selected?.textContent).toContain(RESEARCH_WORKSPACE_SECTIONS[0].label);
+  });
+
   it.each(RESEARCH_WORKSPACE_SECTIONS.map((s) => [s.id, s.label] as const))("renders the %s tab (%s)", (id, label) => {
     expect(() => mount(<ResearchHub initialSection={id} />)).not.toThrow();
     const selected = document.querySelector("[role=tab][aria-selected=true]");

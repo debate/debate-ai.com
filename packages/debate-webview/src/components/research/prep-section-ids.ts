@@ -9,4 +9,4 @@
  */
 
 /** One Round Prep tab per prep tool. Also the `?section=` URL values. */
-export type PrepSectionId = "briefings" | "strategy" | "opponents" | "judges" | "notes" | "stats"
+export type PrepSectionId = "briefings" | "strategy" | "opponents" | "judges"
