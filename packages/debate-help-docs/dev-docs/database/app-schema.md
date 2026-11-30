@@ -57,9 +57,12 @@ column, not its `client_id` (the assessment's own id), via
 (mirrors `buildDailyBestCardCommentOpenHref` in `@debate-ai/community`), and an
 opponent persona (`customOpponentPersonas`) opens
 `/practice/versus-ai?personaEntry=<client_id>#round-simulator` (mirrors
-`buildOpponentPersonaOpenHref` in `@debate-ai/practice-rounds`); the other
-tables open the tool's page. Known gap: those four tables (topic sprints, quick
-cards, flashcard decks, flashcards) have no per-row deep link yet. **Restore from
+`buildOpponentPersonaOpenHref` in `@debate-ai/practice-rounds`), and a topic
+sprint session (`sprintSessions`) opens
+`/research?section=sprint&sprintSession=<client_id>` (mirrors
+`buildSprintSessionOpenHref` in `@debate-ai/team-collaboration`); the other
+tables open the tool's page. Known gap: those three tables (quick cards,
+flashcard decks, flashcards) have no per-row deep link yet. **Restore from
   export…** reads back the tables marked `restorable` (`RESTORABLE_SQL_TOOLS` in
   `lib/saved-data/saved-data-restore.ts`: briefings, strategies, outcome charts,
   quick cards, flashcard decks, flashcards), insert-only under each record's own id

@@ -24,8 +24,50 @@
  * redirect to a tab here (`research-section-ids.ts`).
  */
 
-import { ResearchIdentityCard, ResearchSampleBar, ResearchSectionPanels, RESEARCH_SECTIONS, isResearchSectionId, useResearchWorkspace } from "./ResearchPanels"
-import { PREP_SECTIONS, PrepSectionPanels, isPrepSectionId } from "./PrepPanels"
+import { useEffect, useMemo, useState } from "react"
+import { useSearchParams } from "next/navigation"
+import {
+  Award,
+  CheckSquare,
+  FolderTree,
+  Gauge,
+  Inbox,
+  Library,
+  MessageSquareText,
+  PieChart,
+  Presentation,
+  Star,
+  Trophy,
+  TrendingUp,
+  UserRound,
+} from "lucide-react"
+import {
+  ArgumentLibraryPanel,
+  CardScoringPanel,
+  EvidenceLibraryPanel,
+  RevisionIncentivesPanel,
+  TopicCoverageDashboardPanel,
+  deriveContributorIdFromSessionIdentity,
+} from "@debate-ai/research-evidence"
+import { ContributorAwardsPanel, DebaterLevelPanel, QuestStreaksPanel } from "@debate-ai/community"
+import { SPRINT_SESSION_LINK_PARAM, TopicSprintPanel } from "@debate-ai/team-collaboration"
+import { useSession } from "../../lib/hooks/useSession"
+import { FavoriteReferencesPanel } from "./FavoriteReferencesPanel"
+import { TaskInboxWithIdentity } from "./identity/TaskInboxWithIdentity"
+import { ContributionLeaderboardWithIdentity } from "./identity/ContributionLeaderboardWithIdentity"
+import { ContributionsFeedWithIdentity } from "./identity/ContributionsFeedWithIdentity"
+import { ProgressUnlocksWithIdentity } from "./identity/ProgressUnlocksWithIdentity"
+import { ResearchProgressWithIdentity } from "./identity/ResearchProgressWithIdentity"
+import { DailyQuestsWithIdentity } from "./identity/DailyQuestsWithIdentity"
+import { ReviewQueueWithIdentity } from "./identity/ReviewQueueWithIdentity"
+import { SprintNotesWithIdentity } from "./identity/SprintNotesWithIdentity"
+import { BrainstormBoardWithIdentity } from "./identity/BrainstormBoardWithIdentity"
+import { GroupChallengesWithIdentity } from "./identity/GroupChallengesWithIdentity"
+import { PrepRoomWithIdentity } from "./identity/PrepRoomWithIdentity"
+import { DailyBestCardWithIdentity } from "./identity/DailyBestCardWithIdentity"
+import type { TrackedArgument } from "@debate-ai/research-evidence/src/lib/topic-coverage"
+import type { EvidenceLibraryEntry } from "@debate-ai/research-evidence/src/lib/shared-evidence-library"
+import { listEvidenceLibraryEntries } from "@debate-ai/research-evidence/src/state/evidenceLibraryEntries"
 import type { ResearchSectionId } from "./research-section-ids"
 import type { PrepSectionId } from "./prep-section-ids"
 import type { HubSection } from "../hubs/hub-sections"
@@ -60,11 +102,54 @@ export interface ResearchHubProps {
  * @returns The research hub element.
  */
 export function ResearchHub({ initialSection }: ResearchHubProps = {}) {
-  const [section, setSection] = useHubSection(RESEARCH_WORKSPACE_SECTIONS, SECTION_KEY, initialSection)
-  const research = useResearchWorkspace()
-  const active = RESEARCH_WORKSPACE_SECTIONS.find((entry) => entry.id === section) ?? RESEARCH_WORKSPACE_SECTIONS[0]
-  const researchSection = isResearchSectionId(active.id) ? active.id : null
-  const prepSection = isPrepSectionId(active.id) ? active.id : null
+  const [section, setSection] = useHubSection(RESEARCH_SECTIONS, SECTION_KEY, initialSection)
+  const [contributorId, setContributorId] = useState("me")
+  const [hasSetContributorId, setHasSetContributorId] = useState(false)
+  const [topic, setTopic] = useState("")
+  const [sampleVersion, setSampleVersion] = useState(0)
+  const { user } = useSession()
+  // `?sprintSession=<id>` (Settings → More saved work → Topic sprints → Manage)
+  // lands the Topic Sprint panel on that scheduled session, switching the topic.
+  const linkedSprintSessionId = useSearchParams()?.get(SPRINT_SESSION_LINK_PARAM) ?? null
+
+  useEffect(() => {
+    const saved = typeof localStorage === "undefined" ? null : localStorage.getItem(CONTRIBUTOR_KEY)
+    if (saved) {
+      setContributorId(saved)
+      setHasSetContributorId(true)
+    }
+  }, [])
+
+  // Prefills from the real signed-in session (see TaskInboxWithIdentity.tsx
+  // for the pattern this mirrors) — never overwrites a saved/typed value.
+  useEffect(() => {
+    if (hasSetContributorId) return
+    const signedInContributorId = deriveContributorIdFromSessionIdentity(user)
+    if (signedInContributorId) setContributorId(signedInContributorId)
+  }, [user, hasSetContributorId])
+
+  const updateContributorId = (value: string) => {
+    setContributorId(value)
+    setHasSetContributorId(true)
+    if (typeof localStorage !== "undefined") localStorage.setItem(CONTRIBUTOR_KEY, value)
+  }
+
+  const { data: entries, refresh: refreshEntries } = useStoreSnapshot<EvidenceLibraryEntry[]>(listEvidenceLibraryEntries, [])
+
+  // Only used to guess a sensible default topic below — the evidence
+  // library's own argBlock/caseArea tagging, not a card corpus for scoring.
+  const trackedArguments = useMemo<TrackedArgument[]>(() => {
+    const seen = new Map<string, TrackedArgument>()
+    for (const entry of entries) {
+      if (!seen.has(entry.argBlock)) {
+        seen.set(entry.argBlock, { argBlock: entry.argBlock, category: entry.caseArea })
+      }
+    }
+    return Array.from(seen.values()).sort((a, b) => a.argBlock.localeCompare(b.argBlock))
+  }, [entries])
+
+  const activeTopic = topic.trim() || trackedArguments[0]?.category || "Untagged"
+  const active = RESEARCH_SECTIONS.find((entry) => entry.id === section) ?? RESEARCH_SECTIONS[0]
 
   return (
     <div className="flex flex-col gap-4">
@@ -80,9 +165,127 @@ export function ResearchHub({ initialSection }: ResearchHubProps = {}) {
       {researchSection ? <ResearchSampleBar state={research} /> : null}
       {researchSection ? <ResearchIdentityCard state={research} /> : null}
       <HubSectionIntro section={active} />
-      <HubSectionPanel key={researchSection ? research.sampleVersion : "prep"} id={active.id}>
-        {researchSection ? <ResearchSectionPanels section={researchSection} state={research} /> : null}
-        {prepSection ? <PrepSectionPanels section={prepSection} /> : null}
+
+      <HubSectionPanel key={sampleVersion} id={section}>
+        {section === "coverage" ? (
+          <HubPanelAnchor anchor={ANCHORS["Topic Coverage Dashboard"]}>
+            <TopicCoverageDashboardPanel />
+          </HubPanelAnchor>
+        ) : null}
+
+        {section === "library" ? (
+          <>
+            <HubPanelAnchor anchor={ANCHORS["Argument Library"]}>
+              <ArgumentLibraryPanel />
+            </HubPanelAnchor>
+            <HubPanelAnchor anchor={ANCHORS["Favorite References"]}>
+              <FavoriteReferencesPanel />
+            </HubPanelAnchor>
+          </>
+        ) : null}
+
+        {section === "evidence" ? (
+          <HubPanelAnchor anchor={ANCHORS["Evidence Library"]}>
+            <EvidenceLibraryPanel />
+          </HubPanelAnchor>
+        ) : null}
+
+        {section === "sprint" ? (
+          <>
+            <HubPanelAnchor anchor={ANCHORS["Collaboration Prep Room"]}>
+              <PrepRoomWithIdentity />
+            </HubPanelAnchor>
+            <HubPanelAnchor anchor={ANCHORS["Topic Sprint"]}>
+              <TopicSprintPanel
+                topic={activeTopic}
+                authorId={contributorId}
+                linkedSessionId={linkedSprintSessionId}
+                onShowTopic={setTopic}
+              />
+            </HubPanelAnchor>
+            <HubPanelAnchor anchor={ANCHORS["Team Collaboration Mode"]}>
+              <SprintNotesWithIdentity />
+            </HubPanelAnchor>
+            <HubPanelAnchor anchor={ANCHORS["Team Brainstorm Assist"]}>
+              <BrainstormBoardWithIdentity />
+            </HubPanelAnchor>
+          </>
+        ) : null}
+
+        {section === "routing" ? (
+          <HubPanelAnchor anchor={ANCHORS["Task Inbox"]}>
+            <TaskInboxWithIdentity />
+          </HubPanelAnchor>
+        ) : null}
+
+        {section === "progress" ? (
+          <>
+            <HubPanelAnchor anchor={ANCHORS["Progress"]}>
+              <ProgressUnlocksWithIdentity />
+            </HubPanelAnchor>
+          </>
+        ) : null}
+
+        {section === "research-progress" ? (
+          <HubPanelAnchor anchor={ANCHORS["Research Progress"]}>
+            <ResearchProgressWithIdentity />
+          </HubPanelAnchor>
+        ) : null}
+
+        {section === "quests" ? (
+          <>
+            <HubPanelAnchor anchor={ANCHORS["Daily Quests"]}>
+              <DailyQuestsWithIdentity />
+            </HubPanelAnchor>
+            <HubPanelAnchor anchor={ANCHORS["Quest Streaks"]}>
+              <QuestStreaksPanel />
+            </HubPanelAnchor>
+            <HubPanelAnchor anchor={ANCHORS["Group Challenges"]}>
+              <GroupChallengesWithIdentity />
+            </HubPanelAnchor>
+          </>
+        ) : null}
+
+        {section === "rewards" ? (
+          <>
+            <HubPanelAnchor anchor={ANCHORS["Contributor Awards"]}>
+              <ContributorAwardsPanel />
+            </HubPanelAnchor>
+            <HubPanelAnchor anchor={ANCHORS["Contributions Feed"]}>
+              <ContributionsFeedWithIdentity />
+            </HubPanelAnchor>
+            <HubPanelAnchor anchor={ANCHORS["Daily Best Card"]}>
+              <DailyBestCardWithIdentity />
+            </HubPanelAnchor>
+            <HubPanelAnchor anchor={ANCHORS["Revision Incentives"]}>
+              <RevisionIncentivesPanel />
+            </HubPanelAnchor>
+          </>
+        ) : null}
+
+        {section === "leaderboard" ? (
+          <HubPanelAnchor anchor={ANCHORS["Leaderboard"]}>
+            <ContributionLeaderboardWithIdentity />
+          </HubPanelAnchor>
+        ) : null}
+
+        {section === "review" ? (
+          <HubPanelAnchor anchor={ANCHORS["Review Queue"]}>
+            <ReviewQueueWithIdentity />
+          </HubPanelAnchor>
+        ) : null}
+
+        {section === "scoring" ? (
+          <HubPanelAnchor anchor={ANCHORS["LLM Card Scoring"]}>
+            <CardScoringPanel />
+          </HubPanelAnchor>
+        ) : null}
+
+        {section === "level" ? (
+          <HubPanelAnchor anchor={ANCHORS["Debater Level"]}>
+            <DebaterLevelPanel />
+          </HubPanelAnchor>
+        ) : null}
       </HubSectionPanel>
     </div>
   )
