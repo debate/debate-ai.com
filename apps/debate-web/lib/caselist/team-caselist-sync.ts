@@ -54,6 +54,7 @@ import {
   type CaselistTeamRoundRow,
 } from "@/lib/database/schema"
 import { caselistDocKey } from "@/lib/search/card-text-store"
+import { findPairedRounds, shapeOpponentRound } from "./opponent-match"
 import {
   DATASET_CASELIST_FORMAT,
   isOpenSourcePath,
@@ -373,7 +374,7 @@ export function teamFileDocumentId(path: string): number {
 }
 
 /** Saves one found page with its rounds and cites, replacing an earlier sync of it. */
-async function savePage(
+export async function savePage(
   db: Database,
   client: CaselistClient,
   page: FoundTeamPage,
@@ -731,6 +732,7 @@ export async function readStoredTeamCaselist(
   const ids = pages.map((page) => page.id)
   const rounds = (await db.select().from(caselistTeamRounds).where(inArray(caselistTeamRounds.pageId, ids))) as CaselistTeamRoundRow[]
   const cites = (await db.select().from(caselistTeamCites).where(inArray(caselistTeamCites.pageId, ids))) as CaselistTeamCiteRow[]
+  const paired = await findPairedRounds(db, pages, rounds).catch(() => new Map())
 
   const seasons: TeamCaselistSeason[] = pages.map((page) => {
     const pageRounds = newestFirst(rounds.filter((round) => round.pageId === page.id))
@@ -749,9 +751,12 @@ export async function readStoredTeamCaselist(
       syncedAt: page.syncedAt,
       rounds: pageRounds.map((row) => {
         const shaped = shapeRound(roundFromRow(row), page.event)
-        return shaped.file && row.documentId !== null
-          ? { ...shaped, file: { ...shaped.file, stored: true, textUrl: openSourceTextUrl(shaped.file.path) } }
-          : shaped
+        const pair = paired.get(row.roundId)
+        const own =
+          shaped.file && row.documentId !== null
+            ? { ...shaped, file: { ...shaped.file, stored: true, textUrl: openSourceTextUrl(shaped.file.path) } }
+            : shaped
+        return pair ? { ...own, opponentRound: shapeOpponentRound(pair, openSourceTextUrl, isOpenSourcePath) } : own
       }),
       cites: newestFirst(cites.filter((cite) => cite.pageId === page.id))
         .filter((cite) => cite.cites.trim() || cite.title)

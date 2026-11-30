@@ -69,6 +69,21 @@ export interface TeamCaselistRound {
   report: string | null
   video: string | null
   file: TeamCaselistFile | null
+  /** The other team's side of this round, when their page is synced too. */
+  opponentRound?: TeamCaselistOpponentRound | null
+}
+
+/** The opponent's side of a round: who they are and the speech docs they disclosed. */
+export interface TeamCaselistOpponentRound {
+  roundId: number
+  school: string
+  team: string
+  debaters: string[]
+  side: string
+  sideLabel: string
+  report: string | null
+  pageUrl: string
+  file: TeamCaselistFile | null
 }
 
 export interface TeamCaselistCite {
