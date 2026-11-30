@@ -147,9 +147,9 @@ describe("AdminDashboard", () => {
     expect(window.location.hash).toBe("#videos/queue");
     expect(button("Videos", nav()).getAttribute("aria-current")).toBe("page");
     expect(tab("Round queue").getAttribute("aria-selected")).toBe("true");
-    expect(sectionNames()).toEqual(["Debate cards", "Content", "Schools with missing info", "Users", "Customers", "Settings", "Config", "Videos"]);
+    expect(sectionNames()).toEqual(["Debate cards", "Content", "Users", "Customers", "Settings", "Config", "Videos"]);
     expect(groups()).toEqual([
-      { name: "Debate specifics", sections: ["Debate cards", "Content", "Schools with missing info"] },
+      { name: "Debate specifics", sections: ["Debate cards", "Content"] },
       { name: "General site admin", sections: ["Users", "Customers", "Settings", "Config"] },
       { name: "Video", sections: ["Videos"] },
     ]);
@@ -360,7 +360,7 @@ describe("AdminDashboard", () => {
     mount(<AdminDashboard isAdmin={false} />);
     await flush();
     expect(bodyText()).toContain("Moderation");
-    expect(sectionNames()).toEqual(["Content", "Schools with missing info", "Users", "Videos"]);
+    expect(sectionNames()).toEqual(["Content", "Users", "Videos"]);
     expect(groups().map((group) => group.name)).toEqual(["Debate specifics", "General site admin", "Video"]);
     await clickAsync(button("Videos", nav()));
     expect(tabNames()).toEqual(["Round queue", "Video library", "Incomplete videos", "YouTube sync"]);
@@ -778,10 +778,10 @@ describe("AdminDashboard merged sections", () => {
 
   it("keeps the single-tab sections on a bare hash and opens a section on its first tab", async () => {
     adminRoutes();
-    window.history.replaceState(null, "", "/admin#school-directory");
+    window.history.replaceState(null, "", "/admin#users");
     mount(<AdminDashboard />);
     await flush();
-    expect(window.location.hash).toBe("#school-directory");
+    expect(window.location.hash).toBe("#users");
     expect(tabList()).toBeNull();
     cleanup();
 
