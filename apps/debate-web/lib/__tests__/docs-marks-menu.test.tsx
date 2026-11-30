@@ -249,7 +249,7 @@ describe("Minimize unread", () => {
     expect(restore).toBeTruthy()
     expect(inner(shrink)).toMatch(/^\.synergy-slayer-doc :is\(p, li/)
     expect(inner(restore)).toBe(
-      ".synergy-slayer-doc :is(p, li) :is(u, mark, strong.reader-emphasis):not(.debate-u--no-underline, .citation-card *)",
+      ".synergy-slayer-doc :is(p, li) :is(u, mark, strong.reader-emphasis):not(.debate-u--no-underline, .debate-elided, .citation-card *)",
     )
     expect(rules.some((rule) => rule.body.includes("--debate-read-size: 0.9rem"))).toBe(true)
     // Not 0.7rem-style card shrinking, and not px: 8pt is the Verbatim convention.
