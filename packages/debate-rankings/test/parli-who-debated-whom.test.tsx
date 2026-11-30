@@ -2,7 +2,7 @@
 /**
  * @fileoverview The Parli tab's "Who debated whom" graph: the shared network
  * chart fed from the synced Tabroom pairings, with unknown results kept
- * unknown and the record sheets left below it.
+ * unknown.
  */
 
 import { createElement } from "react"
@@ -116,18 +116,17 @@ describe("buildParliNetwork", () => {
 })
 
 describe("ParliWhoDebatedWhom", () => {
-  it("draws the graph above the record sheets", async () => {
+  it("draws the graph and no record sheets", async () => {
     view = await mount(<ParliWhoDebatedWhom rankings={rankings} loadRounds={async () => rounds} />)
     await settle()
     const root = view.container
     expect(root.querySelector("#h2h-network-title")?.textContent).toBe("Who debated whom")
     expect(root.querySelector("svg[role=img]")?.getAttribute("aria-label")).toBe("Network of 2 Parli entries and 1 head-to-head pairings")
     expect(root.querySelector('[data-testid="parli-graph-note"]')?.textContent).toContain("only 1 of them have a known result")
-    expect(root.querySelector("#parli-sheets-title")?.textContent).toBe("Record sheets")
-    const sections = [...root.querySelectorAll("section")]
-    expect(sections[0].querySelector("svg[role=img]")).not.toBeNull()
-    expect(sections[1].getAttribute("data-testid")).toBe("parli-record-sheets")
-    expect(root.querySelectorAll('[data-testid="parli-sheet"]')).toHaveLength(2)
+    expect(root.querySelector("#parli-sheets-title")).toBeNull()
+    expect(root.textContent).not.toContain("Record sheets")
+    expect(root.querySelector('[data-testid="parli-record-sheets"]')).toBeNull()
+    expect(root.querySelectorAll("section")).toHaveLength(1)
   })
 
   it("shows unknown results as unknown on a pinned node", async () => {
@@ -145,12 +144,13 @@ describe("ParliWhoDebatedWhom", () => {
     expect(card.querySelector("a[href*='tourn_id=39001&round_id=7003']")).not.toBeNull()
   })
 
-  it("falls back to the sheets alone under the original title when no pair met", async () => {
+  it("shows the empty state under the original title when no pair met", async () => {
     view = await mount(<ParliWhoDebatedWhom rankings={{ ...rankings, teams: rankings.teams.slice(1) }} loadRounds={async () => rounds} />)
     await settle()
     expect(view.container.querySelector("svg[role=img]")).toBeNull()
     expect(view.container.querySelector("#h2h-network-title")?.textContent).toBe("Who debated whom")
     expect(view.container.querySelector("#parli-sheets-title")).toBeNull()
+    expect(view.container.querySelector('[data-testid="h2h-network-empty"]')?.textContent).toContain("No Tabroom rounds")
   })
 
   it("shows the empty state, with no graph, while loading and when the season has no rounds", async () => {
@@ -162,7 +162,7 @@ describe("ParliWhoDebatedWhom", () => {
     expect(view.container.querySelector('[data-testid="h2h-network-empty"]')?.textContent).toContain("No Tabroom rounds")
   })
 
-  it("offers the ten seasons before, drawing a picked one from the synced history and keeping the sheets", async () => {
+  it("offers the ten seasons before, drawing a picked one from the synced history", async () => {
     const loadSeason = vi.fn(async (_format: string, season: number): Promise<HeadToHeadSeasonFile | null> => {
       if (season !== 2025) return null
       const b = new SeasonFileBuilder()
@@ -184,8 +184,7 @@ describe("ParliWhoDebatedWhom", () => {
     expect(loadSeason).toHaveBeenCalledWith("parli", 2025)
     expect(view.container.querySelector("svg[role=img]")?.getAttribute("aria-label")).toBe("Network of 2 Parli entries and 1 head-to-head pairings")
     expect(view.container.querySelector('[data-testid="h2h-season-note"]')?.textContent).toContain("ranked by NPDL points")
-    // The record sheets stay on the page's season.
-    expect(view.container.querySelectorAll('[data-testid="parli-sheet"]')).toHaveLength(2)
+    expect(view.container.querySelector('[data-testid="parli-record-sheets"]')).toBeNull()
     const pick = async (value: string) => {
       const s = view!.container.querySelector('[data-testid="h2h-season-select"]') as HTMLSelectElement
       await flush(() => {
@@ -200,7 +199,7 @@ describe("ParliWhoDebatedWhom", () => {
     expect(view.container.querySelector('[data-testid="parli-graph-note"]')).not.toBeNull()
   })
 
-  it("loads each season's rounds once for the graph and the sheets", async () => {
+  it("loads each season's rounds once", async () => {
     const loadRounds = vi.fn(async () => rounds)
     view = await mount(<ParliWhoDebatedWhom rankings={rankings} loadRounds={loadRounds} />)
     await settle()

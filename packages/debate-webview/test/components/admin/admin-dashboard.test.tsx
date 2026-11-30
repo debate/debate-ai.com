@@ -76,7 +76,7 @@ const SECTION_OF_TAB: Record<string, string> = {
   Buyers: "Customers",
   "Deletion requests": "Customers",
   Feedback: "Customers",
-  "Service logins": "Settings",
+  "Service logins": "Debate cards",
   Environment: "Settings",
   "Backups & exports": "Settings",
   Site: "Config",
@@ -146,16 +146,16 @@ describe("AdminDashboard", () => {
     expect(window.location.hash).toBe("#videos/queue");
     expect(button("Videos", nav()).getAttribute("aria-current")).toBe("page");
     expect(tab("Round queue").getAttribute("aria-selected")).toBe("true");
-    expect(sectionNames()).toEqual(["Debate cards", "Content", "Schools with missing info", "Users", "Customers", "Emails", "Settings", "Config", "Videos"]);
+    expect(sectionNames()).toEqual(["Debate cards", "Content", "Users", "Customers", "Emails", "Settings", "Config", "Videos"]);
     expect(groups()).toEqual([
-      { name: "Debate specifics", sections: ["Debate cards", "Content", "Schools with missing info"] },
+      { name: "Debate specifics", sections: ["Debate cards", "Content"] },
       { name: "General site admin", sections: ["Users", "Customers", "Emails", "Settings", "Config"] },
       { name: "Video", sections: ["Videos"] },
     ]);
 
     await openTab("Backups & exports");
     expect(button("Settings", nav()).getAttribute("aria-current")).toBe("page");
-    expect(tabNames()).toEqual(["Service logins", "Environment", "Backups & exports"]);
+    expect(tabNames()).toEqual(["Environment", "Backups & exports"]);
     expect(window.location.hash).toBe("#settings/backups");
     expect(bodyText()).toContain("SQL backup");
     expect(bodyText()).toContain("Export tables");
@@ -761,7 +761,8 @@ describe("AdminDashboard merged sections", () => {
     ["buyers", "#customers/buyers", "Buyers"],
     ["deletion-requests", "#customers/deletion-requests", "Deletion requests"],
     ["feedback", "#customers/feedback", "Feedback"],
-    ["service-logins", "#settings/service-logins", "Service logins"],
+    ["service-logins", "#cards/service-logins", "Service logins"],
+    ["settings/service-logins", "#cards/service-logins", "Service logins"],
     ["environment", "#settings/environment", "Environment"],
     ["backups", "#settings/backups", "Backups & exports"],
     ["stripe", "#config/stripe", "Stripe"],
@@ -790,8 +791,8 @@ describe("AdminDashboard merged sections", () => {
     window.history.replaceState(null, "", "/admin#settings");
     mount(<AdminDashboard />);
     await flush();
-    expect(window.location.hash).toBe("#settings/service-logins");
-    expect(tab("Service logins").getAttribute("aria-selected")).toBe("true");
+    expect(window.location.hash).toBe("#settings/environment");
+    expect(tab("Environment").getAttribute("aria-selected")).toBe("true");
     cleanup();
 
     window.history.replaceState(null, "", "/admin#emails");
@@ -867,8 +868,8 @@ describe("AdminDashboard merged sections", () => {
     await flush();
     await openTab("Backups & exports");
     expect(bodyText()).toContain("SQL backup");
-    expect(bodyText()).not.toContain("Service logins the site signs in as");
-    await selectTab("Service logins");
+    expect(bodyText()).not.toContain("Cloudflare Worker's environment variables");
+    await selectTab("Environment");
     expect(bodyText()).not.toContain("SQL backup");
   });
 

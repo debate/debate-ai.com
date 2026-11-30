@@ -27,6 +27,7 @@
     "./settings-section": "./src/react/DebateEditorSettingsSection.tsx",
     "./collab-bridge": "./src/react/collab-bridge.ts",
     "./quick-card-link": "./src/editor/quick-card-link.ts",
+    "./flashcard-deck-link": "./src/editor/flashcard-deck-link.ts",
     "./kokoro": "./src/editor/kokoro-browser-tts.ts",
     "./read-voice": "./src/editor/card-tts-client.ts",
     "./kokoro-cache-key": "./src/editor/kokoro-audio-key.ts",

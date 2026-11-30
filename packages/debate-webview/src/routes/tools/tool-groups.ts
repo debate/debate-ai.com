@@ -70,7 +70,7 @@ export const TOOL_GROUPS: { heading: string; tools: Tool[] }[] = [
         description: "Work a topic with your squad end to end, and get ready for a round, on one page of labelled tab groups: Research, Round Prep, Team Collaboration and Progress & Rewards.",
         highlights: [
           "Topic coverage dashboard, evidence library search, and peer review",
-          "Round Prep tabs: Pre-Round Briefings, Scout-to-Strategy, Opponent Team Profiles, Judge Profiles, Prep Notes and Debater Stats",
+          "Round Prep tabs: Pre-Round Briefings, Scout-to-Strategy, Opponent Team Profiles and Judge Profiles",
           "Briefings and the case-choice ranking read straight from the saved opponent and judge profiles",
           "Prep room, task routing, quests, and Debater Level (XP for cutting cards and practice rounds)",
         ],

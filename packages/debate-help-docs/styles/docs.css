@@ -469,6 +469,35 @@ html:not([data-debate-summary-tags="off"]) .synergy-slayer-doc [data-summary-end
   text-decoration-style: solid;
 }
 
+/* A citation reached from a References entry's "Cited in" line
+   (components/guides/reference-backlinks.tsx) is highlighted while targeted. */
+.prose a.citation-link:target {
+  border-radius: 0.2rem;
+  background-color: color-mix(in oklab, var(--color-fd-primary) 25%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-fd-primary) 25%, transparent);
+  scroll-margin-top: 6rem;
+}
+
+.prose .reference-backlinks {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--color-fd-muted-foreground);
+}
+
+.prose .reference-backlinks a {
+  font-weight: 500;
+  color: var(--color-fd-primary);
+  text-decoration: none;
+}
+
+.prose .reference-backlinks a:hover {
+  text-decoration: underline;
+}
+
+.prose .reference-backlinks-label {
+  font-weight: 600;
+}
+
 /* The References side panel (components/guides/references-panel.tsx) flashes
    the citation it jumps to, and shows the paragraph that introduces a card. */
 .prose a.citation-link.citation-link-flash {

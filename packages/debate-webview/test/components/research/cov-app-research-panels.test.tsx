@@ -115,6 +115,7 @@ const state = (over: Partial<ResearchWorkspaceState> = {}): ResearchWorkspaceSta
   topic: "",
   setTopic: vi.fn(),
   activeTopic: "Untagged",
+  linkedSprintSessionId: null,
   sampleVersion: 0,
   handleSampleChange: vi.fn(),
   ...over,

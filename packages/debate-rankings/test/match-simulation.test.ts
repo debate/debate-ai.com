@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  RATING_DIVISOR,
-  RATING_OFFSET,
+  siteRatingUnclamped,
   majorityProbability,
   simulateMatchup,
   simulateRounds,
@@ -10,11 +9,13 @@ import {
 } from "../src/index";
 
 /** Site-scale rating for an upstream (1500-baseline) Glicko-2 rating. */
-const site = (raw: number) => (raw - RATING_OFFSET) / RATING_DIVISOR;
+const site = (raw: number) => siteRatingUnclamped(raw);
 
 describe("match simulation", () => {
   it("undoes the site's rating offset", () => {
     expect(upstreamRating(site(1832.5))).toBeCloseTo(1832.5);
+    expect(upstreamRating(site(1500))).toBeCloseTo(1500);
+    expect(upstreamRating(site(1615))).toBeCloseTo(1615);
   });
 
   it("gives evenly rated entries a coin flip", () => {

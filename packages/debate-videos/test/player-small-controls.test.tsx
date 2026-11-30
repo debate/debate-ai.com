@@ -96,7 +96,7 @@ describe("SlowSpreadButton", () => {
 
   it("reads any non-1 rate as slowed, so one click restores normal speed", async () => {
     useVideoPlayerStore.setState({ playbackRate: 1.5 });
-    const { container } = await mount(createElement(SlowSpreadButton, { size: "md" }));
+    const { container } = await mount(<SlowSpreadButton size="md" />);
     expect(container.querySelector("button")!.getAttribute("aria-label")).toBe("Normal speed");
     await click(container.querySelector("button")!);
     expect(useVideoPlayerStore.getState().playbackRate).toBe(1);
