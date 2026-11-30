@@ -54,14 +54,14 @@ describe('favoriteReferenceId', () => {
 
 describe('toFavoriteReference', () => {
   it('keeps what is known, leaves empty fields out, and only keeps a docs page', () => {
-    const favorite = toFavoriteReference(BOOK, '/docs/journal/x/references', 1234);
+    const favorite = toFavoriteReference(BOOK, '/journal/x/references', 1234);
     expect(favorite).toEqual({
       id: favoriteReferenceId({ citation: BOOK.citation }),
       citation: BOOK.citation,
       title: BOOK.title,
       authors: 'Afary & Anderson',
       year: '2005',
-      page: '/docs/journal/x/references',
+      page: '/journal/x/references',
       savedAt: 1234,
     });
     expect(toFavoriteReference(HARPERS, '/elsewhere', 1).page).toBeUndefined();

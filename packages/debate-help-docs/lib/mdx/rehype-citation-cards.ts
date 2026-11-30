@@ -23,7 +23,7 @@
  */
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { DOCS_BASE_PATH } from '../fumadocs/base-path';
+import { contentFolderUrl } from '../fumadocs/base-path';
 import {
   buildCitationIndex,
   citeAuthors,
@@ -107,7 +107,7 @@ function loadReferences(file: string): LoadedReferences | undefined {
 /** The URL of a References page, from the content-relative folder. */
 export function referencesUrl(collection: CitationCollection): string {
   const page = collection.references.replace(/\.mdx?$/, '').replace(/(^|\/)index$/, '');
-  return `${DOCS_BASE_PATH}/${collection.dir}${page}`.replace(/\/+$/, '');
+  return `${contentFolderUrl(collection.dir)}${page ? `/${page}` : ''}`.replace(/\/+$/, '');
 }
 
 /** The `<CitationCard>` element for one matched citation. */

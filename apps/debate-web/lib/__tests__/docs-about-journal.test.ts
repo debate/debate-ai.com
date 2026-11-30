@@ -19,7 +19,7 @@ import { docsSitemapEntries } from "@/lib/seo/sitemap"
 import nextConfig from "../../next.config.mjs"
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..")
-const JOURNAL_DIR = join(REPO_ROOT, "packages/debate-help-docs/content/docs/journal")
+const JOURNAL_DIR = join(REPO_ROOT, "packages/debate-help-docs/content/journal")
 const read = (name: string) => readFileSync(join(JOURNAL_DIR, name), "utf8")
 const frontmatter = (mdx: string, key: string) => mdx.match(new RegExp(`^${key}: (.+)$`, "m"))?.[1]
 
@@ -57,8 +57,8 @@ describe("About Journal page", () => {
     expect(page).toContain("support@debate-ai.com")
   })
 
-  it("links to all three policy pages", () => {
-    for (const { slug } of SUB_PAGES) expect(page).toContain(`href="/docs/journal/${slug}"`)
+  it("links to all four policy pages", () => {
+    for (const { slug } of SUB_PAGES) expect(page).toContain(`href="/journal/${slug}"`)
   })
 
   it("keeps the call for papers under its own heading, with its deadline, topics and submission link", () => {
@@ -83,7 +83,7 @@ describe("About Journal sub-pages", () => {
 
     it(`${slug} links back to the journal and flags what is to be confirmed`, () => {
       const mdx = read(`${slug}.mdx`)
-      expect(mdx).toContain("](/docs/journal)")
+      expect(mdx).toContain("](/journal)")
       expect(mdx).toMatch(/\*\*To be confirmed:\*\*/)
     })
   }
@@ -114,19 +114,19 @@ describe("sidebar order and sitemap", () => {
   })
 
   it("puts every journal page in the docs sitemap", () => {
-    const urls = meta.pages.map((page) => (page === "index" ? "/docs/journal" : `/docs/journal/${page}`))
+    const urls = meta.pages.map((page) => (page === "index" ? "/journal" : `/journal/${page}`))
     const sitemapped = docsSitemapEntries(urls).map((entry) => new URL(entry.url).pathname)
-    for (const { slug } of SUB_PAGES) expect(sitemapped).toContain(`/docs/journal/${slug}`)
-    expect(sitemapped).toContain("/docs/journal")
+    for (const { slug } of SUB_PAGES) expect(sitemapped).toContain(`/journal/${slug}`)
+    expect(sitemapped).toContain("/journal")
   })
 })
 
 describe("masthead navigation", () => {
   it("links About Journal, the Call for Papers section and the three policy pages", () => {
     const byLabel = Object.fromEntries(NAV.map((item) => [item.label, item.href]))
-    expect(byLabel["About Journal"]).toBe("/docs/journal")
+    expect(byLabel["About Journal"]).toBe("/journal")
     expect(byLabel["Call for Papers"]).toBe("#call-for-papers")
-    for (const { slug, title } of SUB_PAGES) expect(byLabel[title]).toBe(`/docs/journal/${slug}`)
+    for (const { slug, title } of SUB_PAGES) expect(byLabel[title]).toBe(`/journal/${slug}`)
     expect(byLabel["Home"]).toBeUndefined()
   })
 })
@@ -134,12 +134,12 @@ describe("masthead navigation", () => {
 describe("old Call for Papers addresses", () => {
   it("308 to the Call for Papers section of About Journal", () => {
     for (const path of ["/docs/call-for-papers", "/docs/journal/call-for-papers"]) {
-      expect(redirectFor(path), path).toEqual({ status: 308, destination: "/docs/journal#call-for-papers" })
+      expect(redirectFor(path), path).toEqual({ status: 308, destination: "/journal#call-for-papers" })
     }
   })
 
-  it("serves /docs/journal and its new pages directly", () => {
-    for (const path of ["/docs/journal", ...SUB_PAGES.map((p) => `/docs/journal/${p.slug}`)]) {
+  it("serves /journal and its pages directly", () => {
+    for (const path of ["/journal", ...SUB_PAGES.map((p) => `/journal/${p.slug}`)]) {
       expect(redirectFor(path), path).toBeNull()
     }
   })

@@ -1,7 +1,7 @@
 /**
  * @file journal-masthead.tsx
  * @description The masthead at the top of the Debate Argument Intelligence Journal page
- * (`content/docs/journal/index.mdx`), laid out like an academic journal's home
+ * (`content/journal/index.mdx`), laid out like an academic journal's home
  * page: a typeset cover, the journal's title block (publisher, ISSN,
  * format, coverage, indexing) and a row of section links.
  *
@@ -30,15 +30,16 @@ export const JOURNAL = {
 
 /** The section links under the title block; anchors are headings on the page. */
 export const NAV: { label: string; href: string }[] = [
-  { label: "About Journal", href: "/docs/journal" },
+  { label: "About Journal", href: "/journal" },
   { label: "Issue Contents", href: "#issue-contents" },
   { label: "Contributor Notes", href: "#contributor-notes" },
   { label: "Site Format", href: "#site-format" },
   { label: "Submissions", href: "#submissions" },
   { label: "Call for Papers", href: "#call-for-papers" },
-  { label: "Peer Review", href: "/docs/journal/peer-review" },
-  { label: "Licensing", href: "/docs/journal/licensing" },
-  { label: "Fees", href: "/docs/journal/fees" },
+  { label: "Peer Review", href: "/journal/peer-review" },
+  { label: "Licensing", href: "/journal/licensing" },
+  { label: "Fees", href: "/journal/fees" },
+  { label: "Editorial Board", href: "/journal/editorial-board" },
 ]
 
 function Detail({ label, children }: { label: string; children: ReactNode }) {
