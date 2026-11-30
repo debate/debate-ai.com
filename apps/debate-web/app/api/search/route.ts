@@ -64,8 +64,10 @@ import {
   readSearchScope,
   sortSearchResults,
 } from "@/lib/search/debate-card-search";
+import { CITE_NOCASE_INDEX, cardSortIndexes } from "@/lib/search/card-search-indexes";
 import {
   SORT_INDEX_SCAN_MIN_MATCHES,
+  buildAuthorFtsMatch,
   buildFtsMatch,
   cardFtsState,
   countCardFtsMatches,
@@ -207,13 +209,23 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ results: rows.map(mapRoundVideoToSearchResult), total: rows.length });
     }
 
-    const explicitOrder = buildCardSearchOrderBy(sortBy);
+    // Only order by indexes that exist: without them the sort runs over the
+    // whole corpus and keeps D1 busy long after this request gave up on it.
+    const indexes = await cardSortIndexes(db);
+    const explicitOrder = buildCardSearchOrderBy(sortBy, indexes);
 
     // A term goes through the full-text index when it can: BM25 relevance
-    // unless an explicit sort (most read) was chosen.
+    // unless an explicit sort (most read) was chosen. With no term, an author
+    // filter goes through it too when the `cite` index it would read is
+    // missing — otherwise a rare name scans every card looking for matches.
     const columns = term ? ftsColumnsForScope(scope) : null;
-    const match =
-      columns === null ? "" : buildFtsMatch(term, { operator: readFtsOperator(searchParams), prefixLastWord: true, columns });
+    const authorMatch =
+      !term && filterInput.author.trim() && !indexes.has(CITE_NOCASE_INDEX) ? buildAuthorFtsMatch(filterInput.author) : "";
+    const match = term
+      ? columns === null
+        ? ""
+        : buildFtsMatch(term, { operator: readFtsOperator(searchParams), prefixLastWord: true, columns })
+      : authorMatch;
     // The body index has a single column, so it only serves all-text searches.
     const bodyMatch =
       match && columns === undefined

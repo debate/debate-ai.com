@@ -106,19 +106,28 @@ const SITE_ICON_LINKS: FooterSectionLink[] = [
 ];
 
 /**
- * Learning, the footer's last column: the docs tree's pinned rows
- * (Introduction at `/docs`, Overview Home) and then its top-level folders,
- * Debate Resources, Features and Topics. A docs folder has no page of its own,
- * so each of those three links to the page the folder opens with. `/docs`
- * needs a real page load, because the help site renders without the app shell.
+ * Learning, the footer's last column: Introduction at `/docs`, then the Debate
+ * AI Journal. The sidebar still calls that row "Overview Home" and sends it to
+ * `/practice/features`; the footer prints one link, "Debate AI Journal", at
+ * `/journal`. After those come the docs tree's top-level folders, Debate
+ * Resources, Features and Topics. A docs folder has no page of its own, so
+ * each of those three links to the page the folder opens with. `/docs` and
+ * `/journal` need a real page load, because that site renders without the
+ * app shell.
  */
+const JOURNAL_HREF = "/journal";
+
 const LEARNING_FOOTER_LINKS: FooterSectionLink[] = [
-  ...LEARNING_LINKS.map((link) => ({
-    href: link.href,
-    label: link.title,
-    icon: link.icon,
-    hardNavigate: link.href === "/docs",
-  })),
+  ...LEARNING_LINKS.map((link) => {
+    const journal = link.href === "/practice/features" && link.title === "Overview Home";
+    const href = journal ? JOURNAL_HREF : link.href;
+    return {
+      href,
+      label: journal ? "Debate AI Journal" : link.title,
+      icon: link.icon,
+      hardNavigate: href === "/docs" || href === JOURNAL_HREF,
+    };
+  }),
   { href: "/docs/debate-basics/debate-resource-links", label: "Debate Resources" },
   { href: "/docs/features/app-ui", label: "Features" },
   { href: "/docs/topics/policy-topics", label: "Topics" },
@@ -135,6 +144,12 @@ const LEGAL_LINKS: FooterSectionLink[] = [
   { href: "/docs", label: "Docs", hardNavigate: true },
   { href: `mailto:${APP_EMAIL}`, label: "Support" },
 ];
+
+/**
+ * Resting type for the copyright line and the legal link row under it.
+ * One small size, one muted color, one regular weight.
+ */
+const FINE_PRINT_CLASS = "text-xs font-normal text-muted-foreground";
 
 /**
  * The footer's link columns, laid out the way the sidebar is: the apps, then
@@ -164,12 +179,12 @@ function FooterRow({
   icon: Icon,
   hardNavigate,
   iconOnly,
-}: FooterSectionLink & { iconOnly?: boolean }) {
+  finePrint,
+}: FooterSectionLink & { iconOnly?: boolean; finePrint?: boolean }) {
   const isExternal = href.startsWith("http");
-  const isMailto = href.startsWith("mailto:");
   const className = iconOnly
     ? "inline-flex size-9 items-center justify-center rounded-full bg-muted text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
-    : "inline-block rounded-sm py-1 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
+    : `inline-block rounded-sm py-1 ${finePrint ? FINE_PRINT_CLASS : "text-sm text-muted-foreground"} transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none`;
   const a11y = iconOnly ? { "aria-label": label, title: label } : {};
 
   const contents = iconOnly ? (
@@ -233,13 +248,13 @@ export function SiteFooter() {
                 ))}
               </ul>
             </nav>
-            <div className="mt-4 flex flex-col gap-y-1 text-xs text-muted-foreground">
-              <p>© 2026 Debate AI Institute. All rights reserved.</p>
+            <div className="mt-4 flex flex-col gap-y-1">
+              <p className={FINE_PRINT_CLASS}>© 2026 Debate AI Institute. All rights reserved.</p>
               <nav aria-label="Legal">
                 <ul className="flex flex-wrap gap-x-4 gap-y-1">
                   {LEGAL_LINKS.map((link) => (
                     <li key={link.href}>
-                      <FooterRow {...link} />
+                      <FooterRow {...link} finePrint />
                     </li>
                   ))}
                 </ul>

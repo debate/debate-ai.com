@@ -191,6 +191,21 @@ export function buildFtsMatch(query: string, options: FtsMatchOptions = {}): str
 }
 
 /**
+ * Cards whose `cite` starts with `author`, as an FTS expression: the
+ * full-text index's answer to the author filter when the `cite COLLATE
+ * NOCASE` index it normally reads does not exist. `^` anchors the phrase at
+ * the column's first token and `*` lets the last word be unfinished, so
+ * "Jon" finds "Jones 19" the way the range condition does.
+ *
+ * @returns The expression, or "" when `author` has no word characters.
+ */
+export function buildAuthorFtsMatch(author: string): string {
+  const words = author.match(WORD);
+  if (!words) return "";
+  return `{cite} : ^ ${ftsLiteral(words.join(" "))}*`;
+}
+
+/**
  * The index columns a search scope maps to.
  *
  * @returns `undefined` for every column, or `null` when the scope needs a
