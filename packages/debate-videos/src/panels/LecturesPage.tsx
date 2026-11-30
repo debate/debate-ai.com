@@ -25,6 +25,7 @@ import { MAX_VIDEO_PAGE_SIZE } from "../data/video-query"
 import type { CategoryType, DebateStyle } from "../types/videos"
 import { LeaderboardPanel } from "@debate-ai/rankings/src/leaderboard/RankingsLeaderboardPanel"
 import { HeadToHeadVideos } from "./HeadToHeadVideos"
+import { HeadToHeadVideosProvider } from "@debate-ai/rankings/src/leaderboard/network/HeadToHeadVideosSlot"
 import { LeaderboardFilterBar } from "@debate-ai/rankings/src/leaderboard/LeaderboardFilterBar"
 import type { Division, LeaderboardView } from "@debate-ai/rankings/src/leaderboard/leaderboardUtils"
 import { VALID_DIVISIONS, VALID_LEADERBOARD_VIEWS, currentSeasonYear, seasonYears } from "@debate-ai/rankings/src/leaderboard/leaderboardUtils"
@@ -502,7 +503,7 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
                 </div>
               }
             />
-            <HeadToHeadVideos>
+            <HeadToHeadVideosProvider component={HeadToHeadVideos}>
               <LeaderboardPanel
                 controlledDivision={leaderboardDivision}
                 controlledView={leaderboardView}
@@ -512,7 +513,7 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
                 onControlledYearChange={setLeaderboardYear}
                 history={meta?.history}
               />
-            </HeadToHeadVideos>
+            </HeadToHeadVideosProvider>
           </div>
         </div>
       </LecturesSidebarShell>
