@@ -1,0 +1,93 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { SchoolPageData } from "../../src/schools/school-claims";
+import { flush, mount, renderHook, type Mounted } from "../helpers/mount";
+
+const api = vi.hoisted(() => ({ fetchSchoolPage: vi.fn() }));
+vi.mock("../../src/schools/school-claims", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/schools/school-claims")>()),
+  ...api,
+}));
+
+const { SchoolOwnerPanel, useSchoolPageData } = await import("../../src/schools/ui/SchoolOwnerPanel");
+
+const page = (over: Partial<SchoolPageData> = {}): SchoolPageData => ({
+  slug: "nueva",
+  name: "Nueva School",
+  logo: null,
+  owners: [],
+  members: [],
+  canManage: false,
+  ...over,
+});
+
+let view: Mounted | null = null;
+afterEach(async () => {
+  await view?.unmount();
+  view = null;
+});
+beforeEach(() => {
+  api.fetchSchoolPage.mockReset();
+});
+
+describe("SchoolOwnerPanel", () => {
+  it("renders nothing until the data loads", async () => {
+    view = await mount(<SchoolOwnerPanel data={null} />);
+    expect(view.container.innerHTML).toBe("");
+  });
+
+  it("invites visitors to claim an unclaimed school", async () => {
+    view = await mount(<SchoolOwnerPanel data={page()} />);
+    const link = view.container.querySelector("a") as HTMLAnchorElement;
+    expect(link.getAttribute("href")).toBe("/settings?category=my-school");
+    expect(view.container.textContent).toContain("Coach here? Claim this school.");
+  });
+
+  it.each([
+    ["has a logo", { logo: "data:image/png;base64,AAAA" }],
+    ["has an owner", { owners: [{ name: "Pat", role: "coach" as const }] }],
+    ["has roster members", { members: [{ id: "1", kind: "team" as const, name: "AW" }] }],
+    ["can be managed by the viewer", { canManage: true }],
+  ])("shows nothing once the school %s", async (_label, over) => {
+    view = await mount(<SchoolOwnerPanel data={page(over as Partial<SchoolPageData>)} />);
+    expect(view.container.innerHTML).toBe("");
+  });
+});
+
+describe("useSchoolPageData", () => {
+  it("loads the page and reloads, clearing stale data, when the slug changes", async () => {
+    api.fetchSchoolPage.mockImplementation(async (slug: string) => page({ slug }));
+    const seen: (string | undefined)[] = [];
+    function Harness({ slug }: { slug: string }) {
+      const [data] = useSchoolPageData(slug);
+      seen.push(data?.slug);
+      return <span>{data?.slug ?? "none"}</span>;
+    }
+    view = await mount(<Harness slug="nueva" />);
+    await flush();
+    expect(view.container.textContent).toBe("nueva");
+    await view.rerender(<Harness slug="carlmont" />);
+    await flush();
+    expect(api.fetchSchoolPage).toHaveBeenLastCalledWith("carlmont");
+    expect(view.container.textContent).toBe("carlmont");
+    // The previous school's data is cleared while the next one loads.
+    expect(seen).toContain(undefined);
+    expect(seen.indexOf("carlmont")).toBeGreaterThan(seen.lastIndexOf(undefined));
+  });
+
+  it("ignores a response that arrives after unmount and swallows failures", async () => {
+    let resolve!: (v: SchoolPageData) => void;
+    api.fetchSchoolPage.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+    const hook = await renderHook(() => useSchoolPageData("nueva")[0]);
+    await hook.unmount();
+    resolve(page());
+    await flush();
+    expect(hook.result.current).toBeNull();
+
+    api.fetchSchoolPage.mockRejectedValueOnce(new Error("404"));
+    const failing = await renderHook(() => useSchoolPageData("missing")[0]);
+    await flush();
+    expect(failing.result.current).toBeNull();
+    await failing.unmount();
+  });
+});
