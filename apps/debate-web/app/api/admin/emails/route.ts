@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
   if (id === null) {
     return NextResponse.json({
       templates: EMAIL_TEMPLATES.map(({ id, name, description, sentFrom }) => ({ id, name, description, sentFrom })),
-      canSend: Boolean(await resolveResendKey(await getDBFromContext().catch(() => null))),
+      canSend: Boolean(resolveResendKey()),
     });
   }
   if (!isEmailTemplateId(id)) {
@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Provide a known email template." }, { status: 400 });
   }
 
-  const resendKey = (await resolveResendKey(await getDBFromContext().catch(() => null)))?.key;
+  const resendKey = resolveResendKey()?.key;
   if (!resendKey) {
     return NextResponse.json({ error: "RESEND_API_KEY is not set, so no email can be sent." }, { status: 503 });
   }

@@ -264,9 +264,6 @@ const NOT_LOCAL_STORAGE = new Set([
   // in packages/debate-videos/src/data/open-public.ts, the `/lectures/open_public` URLs), not stores.
   "open_public",
   "open_super_debates",
-  // Admin Emails Resend API key: the `email_settings` row key in D1 (apps/debate-web/lib/emails/settings.ts).
-  // A secret stored encrypted server-side and never sent to the browser, so it can never sync or sit in any storage.
-  "resend_api_key",
 ]);
 
 /**
