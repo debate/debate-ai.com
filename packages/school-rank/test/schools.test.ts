@@ -89,7 +89,7 @@ describe("wordmarks", () => {
     const pub = wordmarkCoverage("public-high-school")
     expect(pub.ranking).toBe("Niche")
     expect(pub.schools).toBe(100)
-    expect(pub.withWordmark).toBe(8)
+    expect(pub.withWordmark).toBe(9)
     expect(pub.names).toContain("Bronx High School of Science")
 
     const priv = wordmarkCoverage("private-high-school")
