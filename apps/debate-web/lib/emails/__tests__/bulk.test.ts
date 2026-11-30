@@ -5,9 +5,6 @@ import {
   batchSizeFor,
   chunk,
   isEmailProvider,
-  isValidResendKey,
-  keyTail,
-  maskApiKey,
   tallyResults,
 } from "../bulk";
 
@@ -50,33 +47,5 @@ describe("providers", () => {
         { email: "d@x.com", status: "sent" },
       ]),
     ).toEqual({ sent: 2, failed: 1, skipped: 1 });
-  });
-});
-
-describe("Resend key masking", () => {
-  const key = "re_AbCdEfGh1234567890wxyz";
-
-  it("shows only the last four characters", () => {
-    expect(keyTail(key)).toBe("wxyz");
-    const masked = maskApiKey(key);
-    expect(masked).toBe("re_••••••••wxyz");
-    expect(masked).not.toContain("AbCdEfGh");
-  });
-
-  it("trims before taking the tail", () => {
-    expect(keyTail(`  ${key}\n`)).toBe("wxyz");
-  });
-
-  it("reveals nothing of a key too short to hide behind its tail", () => {
-    expect(keyTail("re_abc")).toBe("");
-    expect(maskApiKey("short")).toBe("••••••••");
-  });
-
-  it("accepts Resend-shaped keys only", () => {
-    expect(isValidResendKey(key)).toBe(true);
-    expect(isValidResendKey("sk-123456789012")).toBe(false);
-    expect(isValidResendKey("re_ has space 1234")).toBe(false);
-    expect(isValidResendKey("re_short")).toBe(false);
-    expect(isValidResendKey("")).toBe(false);
   });
 });

@@ -1,9 +1,8 @@
 /**
- * @fileoverview The admin Emails section's saved lists, templates, Resend key
- * and bulk send routes, against a real SQLite database with rendering and
- * Resend stubbed: lists are validated and deduplicated, the key is stored
- * encrypted and never returned, and a send goes out in batches, skips
- * unsubscribed addresses and carries each recipient's unsubscribe link.
+ * @fileoverview The admin Emails section's saved lists, templates and
+ * bulk send routes, against a real SQLite database with rendering and Resend
+ * stubbed: lists are validated and deduplicated, a send goes out in batches,
+ * skips unsubscribed addresses and carries each recipient's unsubscribe link.
  */
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
@@ -46,7 +45,6 @@ const cloudflare = vi.hoisted(() => ({ context: undefined as undefined | { env: 
 
 const lists = await import("@/app/api/admin/emails/lists/route");
 const templates = await import("@/app/api/admin/emails/templates/route");
-const keyRoute = await import("@/app/api/admin/emails/resend-key/route");
 const campaign = await import("@/app/api/admin/emails/campaign/route");
 const { resetEmailTables } = await import("@/lib/emails/tables");
 const { unsubscribeEmail } = await import("@/lib/emails/unsubscribe");
@@ -129,55 +127,12 @@ describe("saved templates", () => {
 });
 
 describe("Resend key", () => {
-  const KEY = "re_SECRETKEYvalue1234567890abcd";
-
-  it("stores it encrypted, reports only its last four characters, and never returns it", async () => {
-    const saved = await send(keyRoute.POST, "resend-key", { key: KEY });
-    const body = await saved.text();
-    expect(saved.status).toBe(200);
-    expect(body).not.toContain(KEY);
-    expect(body).not.toContain("SECRETKEY");
-    expect(JSON.parse(body).status).toMatchObject({ saved: true, endsIn: "abcd", source: "saved", unreadable: false });
-
-    const status = await (await get(keyRoute.GET, "resend-key")).text();
-    expect(status).not.toContain("SECRETKEY");
-
-    const [row] = (await db.all(sql`SELECT value_enc, hint FROM email_settings`)) as Array<{ value_enc: string; hint: string }>;
-    expect(row.value_enc.startsWith("v1.")).toBe(true);
-    expect(row.value_enc).not.toContain("SECRETKEY");
-    expect(row.hint).toBe("abcd");
-
-    expect((await resolveResendKey(db))?.key).toBe(KEY);
-  });
-
-  it("replaces and removes the key, falling back to the env secret", async () => {
-    env.RESEND_API_KEY = "re_fromenvvalue9999";
-    expect((await resolveResendKey(db))).toEqual({ key: "re_fromenvvalue9999", source: "env" });
-    expect((await (await get(keyRoute.GET, "resend-key")).json()).status).toMatchObject({ saved: false, envFallback: true, source: "env" });
-
-    await send(keyRoute.POST, "resend-key", { key: KEY });
-    await send(keyRoute.POST, "resend-key", { key: "re_replacement000000wxyz" });
-    expect((await resolveResendKey(db))).toEqual({ key: "re_replacement000000wxyz", source: "saved" });
-
-    const removed = await (await send(keyRoute.DELETE, "resend-key", undefined, "DELETE")).json();
-    expect(removed.status).toMatchObject({ saved: false, endsIn: "", source: "env" });
-    expect((await resolveResendKey(db))?.source).toBe("env");
-  });
-
-  it("treats a key it cannot decrypt as absent", async () => {
-    await send(keyRoute.POST, "resend-key", { key: KEY });
-    env.BETTER_AUTH_SECRET = "a-different-secret";
-    const status = (await (await get(keyRoute.GET, "resend-key")).json()).status;
-    expect(status).toMatchObject({ saved: false, unreadable: true, endsIn: "" });
-    expect(await resolveResendKey(db)).toBeNull();
-  });
-
-  it("rejects values that are not Resend keys and non-admins", async () => {
-    expect((await send(keyRoute.POST, "resend-key", { key: "sk-nope" })).status).toBe(400);
-    expect((await send(keyRoute.POST, "resend-key", {})).status).toBe(400);
-    isAdmin = false;
-    expect((await send(keyRoute.POST, "resend-key", { key: KEY })).status).toBe(403);
-    expect((await get(keyRoute.GET, "resend-key")).status).toBe(403);
+  it("comes from the RESEND_API_KEY secret, falling back to AUTH_RESEND_KEY", () => {
+    expect(resolveResendKey()).toBeNull();
+    env.AUTH_RESEND_KEY = "re_fromauthkey9999";
+    expect(resolveResendKey()).toEqual({ key: "re_fromauthkey9999", source: "env" });
+    env.RESEND_API_KEY = " re_fromenvvalue9999 ";
+    expect(resolveResendKey()).toEqual({ key: "re_fromenvvalue9999", source: "env" });
   });
 });
 
@@ -192,7 +147,7 @@ describe("bulk send", () => {
   it("reports which providers are ready", async () => {
     let data = await (await get(campaign.GET, "campaign")).json();
     expect(data.providers).toMatchObject({ resend: { ready: false, batchSize: 100 }, cloudflare: { ready: false } });
-    await send(keyRoute.POST, "resend-key", { key: "re_abcdefghijkl1234" });
+    env.RESEND_API_KEY = "re_abcdefghijkl1234";
     cloudflare.context = { env: { EMAIL: { send: async () => undefined } } };
     data = await (await get(campaign.GET, "campaign")).json();
     expect(data.providers.resend.ready).toBe(true);
@@ -206,8 +161,8 @@ describe("bulk send", () => {
     expect(resend.batches).toHaveLength(0);
   });
 
-  it("sends the saved list through Resend one 100-address batch at a time with the saved key", async () => {
-    await send(keyRoute.POST, "resend-key", { key: "re_savedkey1234567890" });
+  it("sends the saved list through Resend one 100-address batch at a time with the env key", async () => {
+    env.RESEND_API_KEY = "re_savedkey1234567890";
     const { list, template, emails } = await setup(230);
 
     const first = await (await send(campaign.POST, "campaign", { templateId: template.id, listId: list.id, provider: "resend" })).json();

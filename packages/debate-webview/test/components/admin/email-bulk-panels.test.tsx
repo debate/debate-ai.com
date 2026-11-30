@@ -3,7 +3,6 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 
 import { EmailComposePanel } from "../../../src/components/admin/users/EmailComposePanel";
 import { EmailListsPanel } from "../../../src/components/admin/users/EmailListsPanel";
-import { EmailSettingsPanel } from "../../../src/components/admin/users/EmailSettingsPanel";
 import { bodyText, button, change, cleanup, clickAsync, flush, installDomShims, mockFetch, mount } from "../../helpers/dom";
 
 beforeAll(() => installDomShims());
@@ -13,41 +12,6 @@ beforeEach(() => {
 });
 
 const field = (label: string) => document.querySelector(`[aria-label='${label}']`) as HTMLInputElement & HTMLTextAreaElement & HTMLSelectElement;
-
-describe("EmailSettingsPanel", () => {
-  const status = (over: object = {}) => ({ saved: false, endsIn: "", unreadable: false, envFallback: false, source: null, ...over });
-
-  it("shows only a masked status once a key is saved, and offers replace and remove", async () => {
-    const { calls } = mockFetch([
-      { match: "/resend-key", method: "POST", respond: { status: status({ saved: true, endsIn: "wxyz", source: "saved" }) } },
-      { match: "/resend-key", method: "DELETE", respond: { status: status() } },
-      { match: "/resend-key", respond: { status: status() } },
-    ]);
-    mount(<EmailSettingsPanel />);
-    await flush();
-    expect(bodyText()).toContain("Not set");
-    expect(field("Resend API key").type).toBe("password");
-
-    change(field("Resend API key"), "re_theSecretValue1234wxyz");
-    await clickAsync(button("Save key"));
-    expect(calls.find((c) => c.method === "POST")?.body).toEqual({ key: "re_theSecretValue1234wxyz" });
-    expect(bodyText()).toContain("Saved, ends in wxyz");
-    expect(bodyText()).not.toContain("theSecretValue");
-    expect(field("Resend API key").value).toBe("");
-    expect(button("Replace key")).toBeTruthy();
-
-    await clickAsync(button("Remove key"));
-    expect(calls.some((c) => c.method === "DELETE")).toBe(true);
-    expect(bodyText()).toContain("Not set");
-  });
-
-  it("says when sends fall back to the env secret", async () => {
-    mockFetch([{ match: "/resend-key", respond: { status: status({ envFallback: true, source: "env" }) } }]);
-    mount(<EmailSettingsPanel />);
-    await flush();
-    expect(bodyText()).toContain("Using env secret");
-  });
-});
 
 describe("EmailListsPanel", () => {
   it("counts, flags and saves a list, then reloads it for editing", async () => {

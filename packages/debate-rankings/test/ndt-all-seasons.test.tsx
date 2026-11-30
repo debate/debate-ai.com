@@ -592,7 +592,7 @@ describe("high school partner links", () => {
     expect(highSchoolPairHref("The Bronx High School of Science", ["Zack Elias", "Andrew Markoff"])).toBe(
       "/@the-bronx-high-school-of-science-elias-markoff",
     );
-    expect(highSchoolPairHref("St. Mark's School of Texas (TX)", ["Alex Miles", "Rishi Batra"])).toBe("/@st-mark-s-school-of-texas-tx-miles-batra");
+    expect(highSchoolPairHref("St. Mark's School of Texas (TX)", ["Alex Miles", "Rishi Batra"])).toBe("/@st-marks-miles-batra");
     expect(highSchoolPairHref("Lexington High School (MA)", ["Arjun Vellayappan", "Tyler Engler"])).toBe(
       "/@lexington-high-school-ma-vellayappan-engler",
     );
@@ -614,6 +614,6 @@ describe("high school partner links", () => {
     expect(markoff.getAttribute("href")).toBe("/@the-bronx-high-school-of-science-elias-markoff");
     expect(markoff.closest("li")?.textContent).toContain("NDCA champion: Andrew Markoff with Zack Elias");
     const miles = [...root.querySelectorAll("a")].find((a) => a.textContent === "Alex Miles with Rishi Batra");
-    expect(miles?.getAttribute("href")).toBe("/@st-mark-s-school-of-texas-tx-miles-batra");
+    expect(miles?.getAttribute("href")).toBe("/@st-marks-miles-batra");
   });
 });

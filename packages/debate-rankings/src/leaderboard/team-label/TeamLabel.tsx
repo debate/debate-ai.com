@@ -188,9 +188,10 @@ export function TeamLabel({
 const HOVER_CARD_DELAY_MS = 350
 
 /**
- * Wraps a team label so hovering or focusing it opens a card with the team's
- * key stats ({@link TeamStatsCardBody}). Nothing is loaded until the card
- * first opens; the card's code and the all-time tables arrive then.
+ * Wraps a team label so hovering, focusing, or clicking it opens a card with
+ * the team's key stats ({@link TeamStatsCardBody}). Clicking the card opens
+ * the team page. Nothing is loaded until the card first opens; the card's
+ * code and the all-time tables arrive then.
  */
 export function TeamHoverCard({
   query,
@@ -215,7 +216,25 @@ export function TeamHoverCard({
           if (next) setOpened(true)
         }}
       >
-        <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
+        <TooltipPrimitive.Trigger
+          asChild
+          onClick={(event) => {
+            // A click on the name shows the card. It must not also activate a
+            // parent control, such as a bracket matchup that opens on click.
+            event.stopPropagation()
+            setOpen(true)
+            setOpened(true)
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" && event.key !== " ") return
+            event.preventDefault()
+            event.stopPropagation()
+            setOpen(true)
+            setOpened(true)
+          }}
+        >
+          {children}
+        </TooltipPrimitive.Trigger>
         <TooltipPrimitive.Portal>
           <TooltipPrimitive.Content
             side="top"

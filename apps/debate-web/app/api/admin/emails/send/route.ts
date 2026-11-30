@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
   }
 
   const db = await getDBFromContext().catch(() => null);
-  const resendKey = (await resolveResendKey(db))?.key;
+  const resendKey = resolveResendKey()?.key;
   if (!resendKey) {
     return NextResponse.json({ error: "RESEND_API_KEY is not set, so no email can be sent." }, { status: 503 });
   }
