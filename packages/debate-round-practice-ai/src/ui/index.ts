@@ -9,6 +9,19 @@ export { BotSelection, type BotSelectionProps, type StartedDebate } from "./BotS
 export { DebateRoom, type DebateRoomProps } from "./DebateRoom"
 export { DebateHistory, type DebateHistoryProps } from "./DebateHistory"
 export { practiceDebateUserSpeeches } from "./history-fallacy-speeches"
+export { DebateHistoryProgress, type DebateHistoryProgressProps } from "./DebateHistoryProgress"
+export {
+  debateHistoryProgress,
+  formatWinRate,
+  recentFormLabel,
+  PRACTICE_LEVEL_ORDER,
+  RECENT_FORM_WINDOW,
+  RECENT_FORM_THRESHOLD,
+  type DebateHistoryProgress as DebateHistoryProgressStats,
+  type LevelProgress,
+  type RecentForm,
+  type RecentFormTrend,
+} from "./history-progress"
 export {
   JudgmentPopup,
   DEFAULT_COACH_SKILLS,

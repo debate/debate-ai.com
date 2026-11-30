@@ -49,6 +49,7 @@ import { DEBATE_HISTORY_PAGE_SIZE, type DebateVsBotRecord } from "../backend/typ
 import { DEFAULT_COACH_PERSONA_ID, resolveCoachPersona } from "@debate-ai/speech-writer"
 import { Button } from "@debate-ai/speech-writer/src/ui/primitives/button"
 import { RoundPlanView } from "./RoundPlanView"
+import { DebateHistoryProgress } from "./DebateHistoryProgress"
 import { FallacyFrequencySummary } from "@debate-ai/speech-writer/src/ui/FallacyFrequencySummary"
 import { deleteDebateFromHistory, listDebateHistoryPage } from "../client"
 import { practiceDebateUserSpeeches } from "./history-fallacy-speeches"
@@ -359,6 +360,8 @@ export function DebateHistory({ apiBaseUrl, onBack, initialExpandedId = null }: 
           No rounds match these filters.
         </p>
       )}
+
+      {!error && debates !== null && shown.length > 0 && <DebateHistoryProgress debates={shown} filtered={filtering} />}
 
       {!error && debates !== null && shown.length > 0 && (
         <section

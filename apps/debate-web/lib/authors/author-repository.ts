@@ -13,7 +13,7 @@
  */
 import { and, asc, count, desc, eq, like, ne, or, sql, type SQL } from "drizzle-orm";
 import type { AuthorRecord, AuthorsDataset, CitationRecord } from "@debate-ai/help-docs/lib/authors/types";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCloudflareContext, getDBFromContext } from "@/lib/database/context";
 import { authors, citationAuthors, citations } from "@/lib/database/schema";
 import {
   compareCards,
@@ -31,11 +31,63 @@ import {
 } from "./author-queries";
 import { ensureAuthorTables } from "./ensure-tables";
 
+/**
+ * Where the build publishes the snapshot among the static assets (`ROOT_ASSETS`
+ * in vite.config.ts). The 2.4 MB JSON used to be compiled into a Worker module,
+ * and Cloudflare counts every module against the 64 MiB upload cap, so the
+ * production Worker reads it through the `ASSETS` binding instead.
+ */
+export const AUTHORS_SNAPSHOT_ASSET_PATH = "/_data/authors-snapshot.json";
+
+const EMPTY_DATASET: AuthorsDataset = {
+  version: 1,
+  collections: [],
+  stats: {
+    authors: 0,
+    persons: 0,
+    institutions: 0,
+    citations: 0,
+    unauthoredCitations: 0,
+    citationsWithQuotes: 0,
+    etAlCitations: 0,
+    mergedVariants: 0,
+  },
+  warnings: [],
+  authors: [],
+  citations: [],
+};
+
+interface AssetsFetcher {
+  fetch(request: Request): Promise<Response>;
+}
+
+async function fetchSnapshotAsset(): Promise<AuthorsDataset> {
+  const assets = getCloudflareContext()?.env?.ASSETS as AssetsFetcher | undefined;
+  if (!assets) throw new Error("no ASSETS binding in this context");
+  const response = await assets.fetch(new Request(new URL(AUTHORS_SNAPSHOT_ASSET_PATH, "https://assets.invalid")));
+  if (!response.ok) throw new Error(`${AUTHORS_SNAPSHOT_ASSET_PATH} answered ${response.status}`);
+  return (await response.json()) as AuthorsDataset;
+}
+
 let snapshot: Promise<AuthorsDataset> | undefined;
 
-/** The committed snapshot, loaded once per isolate and only when a read needs it. */
+/**
+ * The committed snapshot, loaded once per isolate and only when a read needs it.
+ * Production builds fetch it from the static assets (the `import.meta.env.PROD`
+ * branch drops the JSON import from the bundle); dev and tests import the file.
+ * A snapshot that cannot be loaded reads as an empty index rather than an error,
+ * and the next read tries again.
+ */
 export function loadAuthorsSnapshot(): Promise<AuthorsDataset> {
-  snapshot ??= import("./authors-snapshot.json").then((module) => (module.default ?? module) as unknown as AuthorsDataset);
+  snapshot ??= (
+    import.meta.env.PROD
+      ? fetchSnapshotAsset()
+      : import("./authors-snapshot.json").then((module) => (module.default ?? module) as unknown as AuthorsDataset)
+  ).catch((error) => {
+    console.error("authors: could not load the JSON snapshot", error);
+    snapshot = undefined;
+    return EMPTY_DATASET;
+  });
   return snapshot;
 }
 

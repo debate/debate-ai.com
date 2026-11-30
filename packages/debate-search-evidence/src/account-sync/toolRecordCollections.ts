@@ -156,6 +156,20 @@ export interface ToolRecordCollection {
    * coming back is the bigger harm (pins).
    */
   propagateRemoteDeletes?: boolean;
+  /**
+   * The most records one account may hold in this collection. Enforced by the
+   * `/api/tool-records` routes (a 409 for a write that would exceed it), so a
+   * limit the tool's own UI states — a playlist cap — can't be got around by
+   * calling the API. Absent for every collection without a stated limit.
+   */
+  maxRecords?: number;
+  /**
+   * Server-side check of one record's shape for a collection whose records
+   * the route can say more about than "has an id". Returns a message for an
+   * invalid record, or `null`. Absent for most collections, whose stores are
+   * free-form.
+   */
+  validate?: (record: Record<string, unknown>) => string | null;
 }
 
 /**
@@ -167,6 +181,23 @@ export const MAX_TOOL_RECORD_BYTES = 200_000;
 
 /** Cap on how many records one collection syncs in a single bulk push. */
 export const MAX_TOOL_RECORDS_PER_PUSH = 500;
+
+/** Mirrors `MAX_USER_PLAYLISTS` in `@debate-ai/videos`'s `videoPlaylists.ts`. */
+export const VIDEO_PLAYLIST_MAX_RECORDS = 50;
+const VIDEO_PLAYLIST_MAX_NAME_LENGTH = 60;
+const VIDEO_PLAYLIST_MAX_VIDEOS = 2000;
+
+/** Shape check for a synced video playlist: a short name and a bounded id list. */
+function validateVideoPlaylistRecord(record: Record<string, unknown>): string | null {
+  const { name, videoIds } = record;
+  if (typeof name !== "string" || name.trim().length === 0 || name.length > VIDEO_PLAYLIST_MAX_NAME_LENGTH) {
+    return `A playlist name must be 1 to ${VIDEO_PLAYLIST_MAX_NAME_LENGTH} characters.`;
+  }
+  if (!Array.isArray(videoIds) || videoIds.length > VIDEO_PLAYLIST_MAX_VIDEOS || videoIds.some((id) => typeof id !== "string")) {
+    return `A playlist's "videoIds" must be a list of at most ${VIDEO_PLAYLIST_MAX_VIDEOS} video ids.`;
+  }
+  return null;
+}
 
 /**
  * Every synced collection, grouped by the sidebar section its tool sits in.
@@ -853,6 +884,23 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
   },
   // — Videos —
   {
+    key: "debateVideoPlaylists",
+    storageKey: "debateVideoPlaylists",
+    idField: "id",
+    // The user's own playlists on My Playlists
+    // (`@debate-ai/videos/src/state/videoPlaylists.ts`): `{ id, name, videoIds,
+    // createdAt, updatedAt }`. Favorites keeps its own collection above and
+    // the pre-made "Greatest …" playlists are not stored at all. The limits
+    // below mirror `MAX_USER_PLAYLISTS`, `MAX_PLAYLIST_NAME_LENGTH` and
+    // `MAX_VIDEOS_PER_PLAYLIST` in that module, which this low-level package
+    // can't import.
+    label: "Video Playlists",
+    href: "/videos",
+    section: "Videos",
+    maxRecords: VIDEO_PLAYLIST_MAX_RECORDS,
+    validate: validateVideoPlaylistRecord,
+  },
+  {
     key: "debateVideosFavorites",
     storageKey: "debateVideosFavorites",
     idField: "videoId",
@@ -1152,4 +1200,19 @@ export function toolRecordsMissingRemotely(
     missing.push(record);
   }
   return missing;
+}
+
+/**
+ * Why `record` can't be stored in `collection`, or `null` when it can: the
+ * collection's own {@link ToolRecordCollection.validate} check, for the routes
+ * to answer 400 with.
+ *
+ * @param collection - The collection the record is being synced under.
+ * @param record - A record that already passed {@link isSyncableToolRecord}.
+ */
+export function toolRecordProblem(
+  collection: ToolRecordCollection,
+  record: Record<string, unknown>,
+): string | null {
+  return collection.validate ? collection.validate(record) : null;
 }

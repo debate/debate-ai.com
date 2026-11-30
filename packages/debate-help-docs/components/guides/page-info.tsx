@@ -3,8 +3,8 @@
  * @file page-info.tsx
  * @description The "Info" button at the end of every docs page's toolbar. It
  * opens a small panel of stats about the page: words, reading time,
- * sections, paragraphs, sentences, links, figures, citations, readability (the Flesch
- * Reading Ease score out of 100 and its label) and, where known, when it was
+ * sections, paragraphs, sentences, links, figures, citations, difficulty (100 minus the Flesch
+ * Reading Ease score, out of 100, and its label) and, where known, when it was
  * last updated, each with an icon. The counts and score are worked out on the server
  * (`lib/fumadocs/page-stats.ts`, `lib/fumadocs/readability.ts`) from the page's
  * processed Markdown, so the button costs no work in the browser.
@@ -31,6 +31,7 @@ import {
 } from "lucide-react"
 import { cn } from "../../lib/utils"
 import type { PageStats } from "../../lib/fumadocs/page-stats"
+import { difficultyBand } from "../../lib/fumadocs/readability"
 import { buttonVariants } from "../ui/button"
 
 export interface PageInfoButtonProps {
@@ -51,7 +52,7 @@ export function pageInfoRows({ stats, lastUpdated, showHighlights }: PageInfoBut
     ["Words", number.format(stats.words)],
     ["Reading time", stats.readingMinutes < 1 ? "under a minute" : `${stats.readingMinutes} min`],
     ["Characters", number.format(stats.characters)],
-    ["Readability", stats.readability.score == null ? DASH : `${stats.readability.score}% ${stats.readability.band}`],
+    ["Difficulty", stats.readability.difficulty == null ? DASH : `${stats.readability.difficulty}% ${difficultyBand(stats.readability.difficulty)}`],
   ]
   const optional: [string, number][] = [
     ["Sections", stats.sections],
@@ -79,7 +80,7 @@ const ROW_ICONS: Record<string, LucideIcon> = {
   Words: Type,
   "Reading time": Clock,
   Characters: CaseSensitive,
-  Readability: BookOpen,
+  Difficulty: BookOpen,
   Sections: Layers,
   Headings: Heading,
   Paragraphs: Pilcrow,

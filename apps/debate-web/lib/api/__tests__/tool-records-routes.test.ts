@@ -156,4 +156,59 @@ describe("/api/tool-records", () => {
       expect(left.map((r) => r.clientId)).toEqual(["r2"]);
     });
   });
+  describe("video playlists (a collection with a record cap)", () => {
+    const PLAYLISTS = "debateVideoPlaylists";
+    const playlist = (n: number, extra: Record<string, unknown> = {}) => ({
+      id: `p${n}`,
+      name: `Playlist ${n}`,
+      videoIds: ["v1"],
+      createdAt: 1,
+      updatedAt: 1,
+      ...extra,
+    });
+    const fifty = Array.from({ length: 50 }, (_, i) => playlist(i));
+
+    it("rejects a playlist without a sensible name or a list of video ids", async () => {
+      for (const bad of [
+        playlist(1, { name: "   " }),
+        playlist(1, { name: "x".repeat(61) }),
+        playlist(1, { name: 7 }),
+        playlist(1, { videoIds: "v1" }),
+        playlist(1, { videoIds: [1] }),
+      ]) {
+        expect((await collection("PUT", PLAYLISTS, { records: [bad] })).status).toBe(400);
+        expect((await record("PUT", PLAYLISTS, "p1", { record: bad })).status).toBe(400);
+      }
+      expect(await rows()).toEqual([]);
+    });
+
+    it("holds 50 playlists and refuses a 51st by bulk push", async () => {
+      expect((await collection("PUT", PLAYLISTS, { records: fifty })).status).toBe(200);
+      const over = await collection("PUT", PLAYLISTS, { records: [playlist(50)] });
+      expect(over.status).toBe(409);
+      expect((await over.json()).error).toMatch(/at most 50/);
+      expect(await rows("alex")).toHaveLength(50);
+    });
+
+    it("counts what the account already holds towards a bulk push, but not updates to it", async () => {
+      await collection("PUT", PLAYLISTS, { records: fifty.slice(0, 30) });
+      expect((await collection("PUT", PLAYLISTS, { records: fifty.slice(10, 50) })).status).toBe(200);
+      expect((await collection("PUT", PLAYLISTS, { records: [playlist(99)] })).status).toBe(409);
+      expect((await collection("PUT", PLAYLISTS, { records: [playlist(5, { name: "Renamed" })] })).status).toBe(200);
+    });
+
+    it("refuses a 51st playlist by single write but still updates an existing one", async () => {
+      await collection("PUT", PLAYLISTS, { records: fifty });
+      expect((await record("PUT", PLAYLISTS, "p50", { record: playlist(50) })).status).toBe(409);
+      expect((await record("PUT", PLAYLISTS, "p3", { record: playlist(3, { name: "Renamed" }) })).status).toBe(200);
+      await record("DELETE", PLAYLISTS, "p3");
+      expect((await record("PUT", PLAYLISTS, "p50", { record: playlist(50) })).status).toBe(200);
+    });
+
+    it("keeps the cap per account", async () => {
+      await collection("PUT", PLAYLISTS, { records: fifty });
+      signedInAs = "sam";
+      expect((await collection("PUT", PLAYLISTS, { records: [playlist(0)] })).status).toBe(200);
+    });
+  });
 });

@@ -60,6 +60,8 @@ import { SpeechStartsDialog, type SpeechDetectionControl } from "@debate-ai/time
 import { ViewCount } from "@debate-ai/rankings/src/view-count"
 
 import { WatchToolbar } from "../../components/videos/watch/WatchToolbar"
+import { PlayerIconButton } from "../../components/videos/player/PlayerIconButton"
+import { AddToPlaylistButton } from "../../components/videos/playlists/AddToPlaylistButton"
 import { VideoDateBadge } from "../../components/videos/card/VideoDateBadge"
 import { seasonYearForDate } from "../../data/video-rows"
 import { WatchSidePanel, type WatchSideTab } from "../../components/videos/watch/WatchSidePanel"
@@ -1260,6 +1262,15 @@ export function VideoWatchPage({
                  isTranscriptOpen={isTranscriptOpen}
                  hasTranscript={hasSidePanel}
                  isFavorite={viewState.favorites.has(videoId)}
+                 playlistControl={
+                   <AddToPlaylistButton
+                     videoId={videoId}
+                     videoTitle={title}
+                     renderTrigger={(open) => (
+                       <PlayerIconButton size="md" icon={ListPlus} label="Add to playlist" onClick={open} />
+                     )}
+                   />
+                 }
                  isInQueue={isInQueue}
                  isLinkCopied={isLinkCopied}
                  canCopyLink={canCopyLink}
