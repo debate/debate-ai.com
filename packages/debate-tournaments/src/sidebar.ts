@@ -127,7 +127,8 @@ export function parseTabroomSidebar(html: string): TournamentSidebar {
         sidebar.tz = tz?.[1] ?? null;
       }
     } else if (aTag !== undefined) {
-      const href = resolveHref(attr(aTag, "href") ?? "");
+      const rawHref = attr(aTag, "href");
+      const href = rawHref ? resolveHref(rawHref) : null;
       const label = textOf(aBody ?? "");
       if (!href || !label) continue;
       if (/\/past\.mhtml/.test(href)) {
