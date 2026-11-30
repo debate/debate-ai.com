@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 import {
   countSyllables,
+  difficultyBand,
+  difficultyOf,
   MIN_WORDS,
   readability,
   readabilityBand,
@@ -54,6 +56,8 @@ describe("readability", () => {
     const easy = readability("The cat sat on the mat. The dog ran to the park. We like to play. It is a sunny day.")
     expect(easy.score).toBeGreaterThan(90)
     expect(easy.band).toBe("Very easy")
+    expect(easy.difficulty).toBe(100 - easy.score!)
+    expect(easy.difficulty).toBeLessThan(10)
   })
 
   it("clamps the headline score to 0-100", () => {
@@ -63,6 +67,7 @@ describe("readability", () => {
     expect(dense.fleschReadingEase!).toBeLessThan(0)
     expect(dense.score).toBe(0)
     expect(dense.band).toBe("Very difficult")
+    expect(dense.difficulty).toBe(100)
   })
 
   it("returns nulls, never NaN, for empty or very short text", () => {
@@ -72,6 +77,7 @@ describe("readability", () => {
       expect(short.score).toBeNull()
       expect(short.band).toBeNull()
       expect(short.fleschReadingEase).toBeNull()
+      expect(short.difficulty).toBeNull()
     }
   })
 
@@ -100,6 +106,49 @@ describe("readabilityBand", () => {
     [0, "Very difficult"],
   ])("%i is %s", (score, band) => {
     expect(readabilityBand(score)).toBe(band)
+  })
+})
+
+describe("difficulty", () => {
+  it("is 100 minus the readability score, clamped to 0-100", () => {
+    expect(difficultyOf(28)).toBe(72)
+    expect(difficultyOf(0)).toBe(100)
+    expect(difficultyOf(100)).toBe(0)
+    expect(difficultyOf(-20)).toBe(100)
+    expect(difficultyOf(130)).toBe(0)
+    expect(difficultyOf(27.6)).toBe(72)
+  })
+
+  it.each([
+    [0, "Very easy"],
+    [10, "Very easy"],
+    [11, "Easy"],
+    [20, "Easy"],
+    [21, "Fairly easy"],
+    [30, "Fairly easy"],
+    [31, "Standard"],
+    [40, "Standard"],
+    [41, "Fairly difficult"],
+    [50, "Fairly difficult"],
+    [51, "Difficult"],
+    [70, "Difficult"],
+    [71, "Very difficult"],
+    [72, "Very difficult"],
+    [100, "Very difficult"],
+  ])("%i%% difficulty is %s", (difficulty, band) => {
+    expect(difficultyBand(difficulty)).toBe(band)
+  })
+
+  it("always labels a score and its reverse with the same band", () => {
+    for (let score = 0; score <= 100; score++) {
+      expect(difficultyBand(difficultyOf(score))).toBe(readabilityBand(score))
+    }
+  })
+
+  it("reads 28% readability as 72% difficulty, Very difficult", () => {
+    expect(readabilityBand(28)).toBe("Very difficult")
+    expect(difficultyOf(28)).toBe(72)
+    expect(difficultyBand(72)).toBe("Very difficult")
   })
 })
 

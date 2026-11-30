@@ -3,6 +3,9 @@
  * @description Readability score for a docs page's Doc Metrics panel
  * (`components/guides/page-info.tsx`): the Flesch Reading Ease formula used by
  * the Python `textstat` library, clamped to 0-100 and labelled with its band.
+ * The panel shows the reverse, a "Difficulty" percentage (100 minus the
+ * readability score) with the same band label, so a low readability score and a
+ * high difficulty percentage both read "Very difficult".
  *
  * Pure TypeScript with no dependencies, no network and no Node APIs, so it
  * runs unchanged on Cloudflare Workers (where the page's stats are computed)
@@ -24,6 +27,8 @@ export interface Readability {
   score: number | null;
   /** The band `score` falls in (see {@link readabilityBand}). */
   band: ReadabilityBand | null;
+  /** Reading difficulty, 0-100: 100 minus `score`, or null for too little text. */
+  difficulty: number | null;
 }
 
 export type ReadabilityBand =
@@ -82,6 +87,16 @@ export function readabilityBand(score: number): ReadabilityBand {
   return 'Very difficult';
 }
 
+/** The difficulty percentage (0-100) for a readability score: its reverse, 100 minus the score. */
+export function difficultyOf(score: number): number {
+  return 100 - Math.round(Math.min(100, Math.max(0, score)));
+}
+
+/** The label for a difficulty percentage (0-100); the same band as the matching readability score, so it is never inverted. */
+export function difficultyBand(difficulty: number): ReadabilityBand {
+  return readabilityBand(100 - Math.round(Math.min(100, Math.max(0, difficulty))));
+}
+
 /**
  * Readability of some prose.
  *
@@ -96,10 +111,10 @@ export function readability(text: string): Readability {
   for (const word of words) syllables += countSyllables(word);
   const base = { words: words.length, sentences: sentences.length, syllables };
   if (words.length < MIN_WORDS || sentences.length === 0) {
-    return { ...base, fleschReadingEase: null, score: null, band: null };
+    return { ...base, fleschReadingEase: null, score: null, band: null, difficulty: null };
   }
 
   const fleschReadingEase = round(206.835 - 1.015 * (words.length / sentences.length) - 84.6 * (syllables / words.length));
   const score = Math.round(Math.min(100, Math.max(0, fleschReadingEase)));
-  return { ...base, fleschReadingEase, score, band: readabilityBand(score) };
+  return { ...base, fleschReadingEase, score, band: readabilityBand(score), difficulty: difficultyOf(score) };
 }
