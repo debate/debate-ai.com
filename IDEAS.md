@@ -69,6 +69,13 @@ Worked through one at a time; ticked when done on master. The daily school preco
 ### \. **Analytics Dashboard for Debaters**
 
 - Personal stats: win rate, fallacy frequency, argument length, topic expertise, improvement trends
+- **In Progress** (started 2026-11-30, branch `claude/gifted-babbage-wh29jl`) — first slice: **Your progress** in Practice vs AI → Debate History, from the rounds already saved to the account in SQL (`practice_vs_ai_debates`)
+  - [x] Win rate over the rounds shown, and per opponent level (Easy → Legends) — `packages/debate-round-practice-ai/src/ui/history-progress.ts`
+  - [x] Recent form: last 5 finished rounds vs the 5 before (up / down / steady)
+  - [x] Follows Debate History's search and result filter (search a topic = topic expertise)
+  - [x] Vitest coverage (`test/history-progress.test.ts`, `test/debate-history.test.tsx`); docs in `features/rounds.mdx` and `dev-docs/packages/debate-round-practice-ai.mdx`
+  - [ ] PR opened and merged (fallacy frequency was already in Debate History)
+  - Follow-ups (not started): argument length per speech; a win-rate-over-time chart; stats across drills, judge decisions and live rounds on one page; stats over every saved round, not only the loaded pages
 
 1. ability to challenge legends - and speculators bet
 2. random pair webcam debate matching on mutual pref topics
