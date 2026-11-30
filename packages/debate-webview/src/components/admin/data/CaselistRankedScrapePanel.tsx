@@ -12,12 +12,33 @@ interface ScrapeTeam {
   rank: number;
 }
 
+/** What the hourly cron last did (lib/caselist/hourly-ranked-scrape.ts). */
+interface HourlyRun {
+  startedAt: number;
+  finishedAt: number;
+  teamsProcessed: number;
+  docsStored: number;
+  stopReason: string;
+}
+
+/** The hourly cron's schedule and status, as the queue endpoint answers it. */
+interface HourlyStatus {
+  teamsPerRun: number;
+  paused: boolean;
+  running: boolean;
+  lastRun: HourlyRun | null;
+  inFlight: { school: string; team: string } | null;
+  /** Ranked teams the cron has yet to scrape, the one it is finishing included. */
+  remaining: number;
+}
+
 interface ScrapeQueue {
   configured: boolean;
   season: number;
   remaining: number;
   skipped: number;
   teams: ScrapeTeam[];
+  hourly?: HourlyStatus;
 }
 
 interface LogLine {
@@ -41,6 +62,14 @@ const FORMAT_LABEL: Record<string, string> = {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** "Hourly: 100 teams per run, last run Nov 30, 1:45 AM (2 teams, 71 docs), 4,810 left". */
+function describeHourly(hourly: HourlyStatus): string {
+  const last = hourly.lastRun
+    ? `last run ${new Date(hourly.lastRun.finishedAt * 1000).toLocaleString()} (${hourly.lastRun.teamsProcessed} teams, ${hourly.lastRun.docsStored} docs)`
+    : "no run yet";
+  return `Hourly: ${hourly.teamsPerRun} teams per run, ${last}, ${hourly.remaining.toLocaleString()} left`;
+}
+
 const fileName = (path: string) => path.split("/").pop() ?? path;
 
 /**
@@ -57,6 +86,7 @@ export function CaselistRankedScrapePanel() {
   const [index, setIndex] = useState(0);
   const [current, setCurrent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pausing, setPausing] = useState(false);
   const [log, setLog] = useState<LogLine[]>([]);
   const stopRef = useRef(false);
 
@@ -142,6 +172,24 @@ export function CaselistRankedScrapePanel() {
     }
   };
 
+  const setPaused = async (paused: boolean) => {
+    setPausing(true);
+    try {
+      const response = await fetch(QUEUE_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paused }),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      await loadQueue();
+    } catch (err) {
+      setError(`Could not ${paused ? "pause" : "resume"} the hourly scrape: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setPausing(false);
+    }
+  };
+
+  const hourly = queue?.hourly;
   const remaining = queue?.remaining ?? 0;
   const season = queue ? `${queue.season}–${String(queue.season + 1).slice(2)}` : null;
 
@@ -153,7 +201,8 @@ export function CaselistRankedScrapePanel() {
           Reconstructs every ranked team&apos;s rounds from openCaselist and stores the open-source .docx files.
           The current season comes first, and within it the highest-ranked teams across HS Policy, HS LD, HS PF and
           College Policy. Downloads stay under openCaselist&apos;s ten-a-minute limit. Teams already saved for this
-          season are skipped, so a stopped run resumes at the next team.
+          season are skipped, so a stopped run resumes at the next team. The same scrape, opponents&apos; speech docs
+          included, also runs every hour on the server; pause it here.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -163,7 +212,7 @@ export function CaselistRankedScrapePanel() {
           </p>
         )}
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" onClick={() => void run()} disabled={busy || !queue?.configured || remaining === 0}>
+          <Button type="button" onClick={() => void run()} disabled={busy || !queue?.configured || remaining === 0 || Boolean(hourly?.running)}>
             {busy ? "Scraping…" : "Start scrape"}
           </Button>
           {busy && (
@@ -184,6 +233,19 @@ export function CaselistRankedScrapePanel() {
             </p>
           )}
         </div>
+        {hourly && (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <p className="text-muted-foreground">
+              {describeHourly(hourly)}
+              {hourly.inFlight ? `; finishing ${hourly.inFlight.school} ${hourly.inFlight.team}` : ""}
+              {hourly.running ? "; running now" : ""}
+              {hourly.paused ? "; paused" : ""}
+            </p>
+            <Button type="button" size="sm" variant="outline" disabled={pausing} onClick={() => void setPaused(!hourly.paused)}>
+              {hourly.paused ? "Resume hourly" : "Pause hourly"}
+            </Button>
+          </div>
+        )}
         {current && (
           <p className="text-sm" aria-live="polite">
             {index + 1} / {remaining}: {current}
