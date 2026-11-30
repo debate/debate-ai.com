@@ -1,6 +1,6 @@
 /**
  * @fileoverview Parli round pairings from Tabroom, for the "Who debated whom"
- * record sheets on the Parli rankings tab.
+ * graph on the Parli rankings tab.
  *
  * The NPDL publishes points per team and nothing behind them, but the league's
  * sanctioned tournaments run on Tabroom (circuit 179), so the rounds are read

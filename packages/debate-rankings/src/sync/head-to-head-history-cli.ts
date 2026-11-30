@@ -39,6 +39,7 @@ import {
   type HeadToHeadSeasonIndex,
 } from "../leaderboard/network/headToHeadSeasons"
 import type { TournamentCsvs } from "../leaderboard/network/headToHeadNetwork"
+import { matchEntryCodes, parliTeamId } from "../leaderboard/network/parliEntryCodes"
 import { currentSeasonYear } from "../leaderboard/leaderboardUtils"
 import {
   buildSeasonFile,
@@ -130,10 +131,7 @@ function upstreamSeason(season: number, format: HeadToHeadFormat): TournamentCsv
   return [...folders.values()].filter((f) => f.entries)
 }
 
-// Bun 1.4 fails to resolve `./parliRecordSheets` beside `ParliRecordSheets.tsx` (same name, other case and
-// extension) without the extension, which `tsc` does not allow in a static import.
-const parliRecordSheetsPath = "../leaderboard/network/parliRecordSheets.ts"
-const parliCodes = (await import(parliRecordSheetsPath)) as ParliCodeMatching
+const parliCodes: ParliCodeMatching = { matchEntryCodes, parliTeamId }
 
 /** The season's ranking, or `null` when its source has none. */
 async function seasonMatcher(format: HeadToHeadFormat, season: number): Promise<TeamMatcher | null> {

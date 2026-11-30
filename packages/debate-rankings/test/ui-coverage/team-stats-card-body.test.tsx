@@ -75,6 +75,25 @@ describe("TeamStatsCardBody", () => {
     expect(view.container.querySelector("a[data-team-page-link]")).toBeNull();
   });
 
+  it("shows LEGEND STATUS for a current ranking at 8.0 or up, gold at the 10.0 cap, none for past seasons", async () => {
+    const base = { school: "Northwestern", name: "Lee & Kim", rank: 1, matches: 12 };
+    view = await mount(<TeamStatsCardBody query={{ label: "NW LK", ranking: { ...base, adjustedRating: 100 } }} />);
+    await settle();
+    expect(view.container.querySelector('[data-legend-status="gold"]')?.textContent).toBe("LEGEND STATUS");
+    await view.unmount();
+    view = await mount(<TeamStatsCardBody query={{ label: "NW LK", ranking: { ...base, adjustedRating: 80 } }} />);
+    await settle();
+    expect(view.container.querySelector('[data-legend-status="silver"]')).not.toBeNull();
+    await view.unmount();
+    view = await mount(<TeamStatsCardBody query={{ label: "NW LK", ranking: { ...base, adjustedRating: 79 } }} />);
+    await settle();
+    expect(view.container.querySelector("[data-legend-status]")).toBeNull();
+    await view.unmount();
+    view = await mount(<TeamStatsCardBody query={{ label: "NW LK", ranking: { ...base, adjustedRating: 100, season: 2024 } }} />);
+    await settle();
+    expect(view.container.querySelector("[data-legend-status]")).toBeNull();
+  });
+
   it("shows a loading note while the all-time tables are pending", async () => {
     m.loadRanks.mockReturnValue(new Promise(() => {}));
     view = await mount(<TeamStatsCardBody query={{ label: "Harker LL" }} />);

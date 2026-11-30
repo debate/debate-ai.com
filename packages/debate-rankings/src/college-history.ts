@@ -116,7 +116,7 @@ export function collegeSeasonDetails(year: string | number): CollegeSeasonDetail
  */
 export const COLLEGE_RATING_DISPLAY_DIVISOR = 5;
 
-/** Highest college history rating shown, matching the site's 9.9 cap. */
+/** Highest college history rating shown. This TrueSkill table has its own 9.9 cap, separate from the team ratings' 10.0 (it never earns LEGEND STATUS). */
 export const COLLEGE_RATING_DISPLAY_MAX = 9.9;
 
 /** A debatedata rating as shown: divided by {@link COLLEGE_RATING_DISPLAY_DIVISOR}, capped at 9.9, one decimal (`43.84` → `"8.8"`). */
