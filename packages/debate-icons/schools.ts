@@ -9,6 +9,7 @@
 // Colleges (owned by @debate-ai/school-rank)
 export { default as IconSchoolBaylor } from "../school-rank/colleges/baylor.png";
 export { default as IconSchoolCsuLongBeach } from "../school-rank/colleges/csu-long-beach.png";
+export { default as IconSchoolCsuFullterton } from "../school-rank/colleges/csu-fullterton.png";
 export { default as IconSchoolDartmouth } from "../school-rank/colleges/dartmouth.png";
 export { default as IconSchoolEmory } from "../school-rank/colleges/emory.png";
 export { default as IconSchoolGeorgeMason } from "../school-rank/colleges/george-mason.png";
@@ -35,21 +36,26 @@ export { default as IconSchoolTowson } from "../school-rank/colleges/towson.png"
 export { default as IconSchoolUcBerkeley } from "../school-rank/colleges/uc-berkeley.png";
 export { default as IconSchoolUtDallas } from "../school-rank/colleges/ut-dallas.png";
 export { default as IconSchoolWakeForest } from "../school-rank/colleges/wake-forest.png";
+export { default as IconSchoolWestGeorgia } from "../school-rank/colleges/west-georgia.png";
 export { default as IconSchoolWesternKentucky } from "../school-rank/colleges/western-kentucky.png";
 export { default as IconSchoolYale } from "../school-rank/colleges/yale.png";
 
 // High schools (owned by @debate-ai/school-rank)
 export { default as IconSchoolBellarmine } from "../school-rank/high-schools/bellarmine.png";
+export { default as IconSchoolBerkeley } from "../school-rank/high-schools/berkeley.png";
 export { default as IconSchoolBlake } from "../school-rank/high-schools/blake.png";
 export { default as IconSchoolBronx } from "../school-rank/high-schools/bronx.png";
 export { default as IconSchoolCaddoMagnet } from "../school-rank/high-schools/caddo-magnet.png";
 export { default as IconSchoolCarrolltonSchoolOfTheSacredHeart } from "../school-rank/high-schools/carrollton-school-of-the-sacred-heart.png";
 export { default as IconSchoolCollegePrep } from "../school-rank/high-schools/college-prep.png";
 export { default as IconSchoolCoppell } from "../school-rank/high-schools/coppell.png";
+export { default as IconSchoolDamien } from "../school-rank/high-schools/damien.png";
+export { default as IconSchoolFairmont } from "../school-rank/high-schools/fairmont.png";
 export { default as IconSchoolGlenbrookNorth } from "../school-rank/high-schools/glenbrook-north.png";
 export { default as IconSchoolGlenbrookSouth } from "../school-rank/high-schools/glenbrook-south.png";
 export { default as IconSchoolGreenhill } from "../school-rank/high-schools/greenhill.png";
 export { default as IconSchoolHarker } from "../school-rank/high-schools/harker.png";
+export { default as IconSchoolHarrison } from "../school-rank/high-schools/harrison.png";
 export { default as IconSchoolHarvardWestlake } from "../school-rank/high-schools/harvard-westlake.png";
 export { default as IconSchoolKinkaid } from "../school-rank/high-schools/kinkaid.png";
 export { default as IconSchoolLexington } from "../school-rank/high-schools/lexington.png";
