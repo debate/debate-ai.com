@@ -53,8 +53,9 @@ describe("deliverBatch", () => {
     expect(results.map((result) => result.status)).toEqual(["sent", "sent"]);
     expect(sent).toHaveLength(2);
     for (const message of sent) {
-      expect(message.html).not.toContain(UNSUBSCRIBE_URL_PLACEHOLDER);
       expect(message.html).toContain("https://d.ebate.app/unsubscribe?t=");
+      expect(message.html).not.toContain(`${UNSUBSCRIBE_URL_PLACEHOLDER}"`);
+      expect(message.html).not.toContain(`${UNSUBSCRIBE_URL_PLACEHOLDER}<`);
       expect(message.text).toContain("https://d.ebate.app/unsubscribe?t=");
       expect(message.headers["List-Unsubscribe"]).toMatch(/^<https:\/\/d\.ebate\.app\/unsubscribe\?t=/);
     }

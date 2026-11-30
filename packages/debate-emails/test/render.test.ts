@@ -16,9 +16,11 @@ describe("email templates", () => {
     expect(email.subject.length).toBeGreaterThan(0);
     expect(email.html).toMatch(/^<!DOCTYPE html/i);
     expect(email.html).toContain('src="https://staging.example.com/logo.png"');
-    expect(email.html).not.toContain("d.ebate.app");
     expect(email.html).toContain("Unsubscribe");
-    expect(email.html).toContain("https://debate-ai.invalid/unsubscribe");
+    expect(email.html).toContain("https://d.ebate.app/unsubscribe");
+    // Content links follow the sender's origin. The unsubscribe href is the
+    // canonical opt-out page, swapped for a tokenized URL at send time.
+    expect(email.html.replaceAll("https://d.ebate.app/unsubscribe", "")).not.toContain("d.ebate.app");
     expect(email.text.length).toBeGreaterThan(50);
     expect(email.text).not.toContain("<");
   });
@@ -26,6 +28,17 @@ describe("email templates", () => {
   it("falls back to the canonical host", async () => {
     const email = await renderEmailPreview("welcome");
     expect(email.html).toContain("https://d.ebate.app/logo.png");
+  });
+
+  it("greets a new account with Welcome! and no name", async () => {
+    const email = await renderEmail("welcome", {});
+    expect(email.html).toContain("Welcome!");
+    expect(email.text).toContain("Welcome!");
+    expect(email.html).not.toContain("Welcome,");
+    expect(email.text).not.toContain("Welcome,");
+    expect(email.html).not.toContain("Jordan");
+    expect(email.text).not.toContain("Jordan");
+    expect(email.text).toContain("is one place for competitive debaters");
   });
 
   it("fills a round invite from its props and escapes them", async () => {
@@ -76,7 +89,7 @@ describe("custom (admin-written) emails", () => {
     expect(email.html).toContain("Big news");
     expect(email.html).toContain('href="https://staging.example.com/docs"');
     expect(email.html).toContain('href="https://example.com/x"');
-    expect(email.html).toContain("https://debate-ai.invalid/unsubscribe");
+    expect(email.html).toContain("https://d.ebate.app/unsubscribe");
     expect(email.text).toContain("Big news");
   });
 
