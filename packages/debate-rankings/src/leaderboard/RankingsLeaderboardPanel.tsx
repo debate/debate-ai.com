@@ -79,6 +79,7 @@ import { legendaryCount } from "./rowTier"
 import { RankingsFieldSummary } from "./RankingsFieldSummary"
 import { LeaderboardFilterBar, PARLI_TAB } from "./LeaderboardFilterBar"
 import { ParliAllTimeRankings } from "./ParliAllTimeRankings"
+import { ParliEliteSchoolsSection } from "./profile/ParliEliteSchoolsChart"
 import { ParliRankingsSection } from "./ParliRankingsSection"
 import { CollegeHistoryTable } from "./CollegeHistoryTable"
 import { ALL_TIME_SEASON, AllTimeRankingsView } from "./AllTimeRankingsView"
@@ -454,6 +455,8 @@ return (
             {parli && allTime && showInternalFilters ? (
               <ParliAllTimeRankings view={view} />
             ) : parli && showInternalFilters ? (
+              <>
+              {view === "schools" && <ParliEliteSchoolsSection className="mb-4" />}
               <div className="flex flex-col gap-4 lg:flex-row lg:items-start" data-testid="rankings-split">
                 <div className="min-w-0 flex-1" data-testid="rankings-split-left">
                   <ParliRankingsSection
@@ -469,6 +472,7 @@ return (
                   </div>
                 )}
               </div>
+              </>
             ) : allTime && showInternalFilters ? (
               <AllTimeRankingsView division={division} view={view} />
             ) : (

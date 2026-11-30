@@ -8,7 +8,7 @@ import { describe, it, expect } from "vitest";
 import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import * as schoolIcons from "@debate-ai/icons/schools";
-import { getSchoolLogo, SCHOOL_LOGO_MAP } from "../src/leaderboard/lib/schoolLogos";
+import { getHighSchoolWordmark, getSchoolLogo, HIGH_SCHOOL_LOGO_KEYS, SCHOOL_LOGO_MAP } from "../src/leaderboard/lib/schoolLogos";
 
 /** College/HS wordmarks live in `@debate-ai/school-rank/wordmarks`; orgs stay in debate-icons. */
 const SCHOOL_PNGS = ["colleges", "high-schools"].flatMap((folder) =>
@@ -18,6 +18,28 @@ const SCHOOL_PNGS = ["colleges", "high-schools"].flatMap((folder) =>
 );
 
 describe("getSchoolLogo", () => {
+  it("lists exactly the high school pngs as high school wordmark keys", () => {
+    const highSchoolPngs = readdirSync(fileURLToPath(new URL("../../school-rank/high-schools", import.meta.url)))
+      .filter((file) => file.endsWith(".png"))
+      .map((file) => file.replace(/\.png$/, ""));
+    expect(highSchoolPngs.length).toBe(HIGH_SCHOOL_LOGO_KEYS.size);
+    for (const key of HIGH_SCHOOL_LOGO_KEYS) expect(SCHOOL_LOGO_MAP[key], key).toBeTruthy();
+    for (const png of highSchoolPngs) expect(getHighSchoolWordmark(png.replace(/-/g, " ")), png).toBeTruthy();
+  });
+
+  it("gives a bare league school name its high school wordmark, never a college's", () => {
+    expect(getHighSchoolWordmark("Nueva")).toBe(getSchoolLogo("Nueva"));
+    expect(getHighSchoolWordmark("Stuyvesant")).toBe(getSchoolLogo("Stuyvesant High School"));
+    expect(getHighSchoolWordmark("Stuyvesant")).toBeTruthy();
+    expect(getHighSchoolWordmark("Berkeley")).toBe(getSchoolLogo("Berkeley High School"));
+    expect(getHighSchoolWordmark("Berkeley")).not.toBe(getSchoolLogo("Berkeley"));
+    expect(getHighSchoolWordmark("Berkeley Prep")).toBeNull();
+    for (const college of ["Redlands", "Liberty", "Kansas", "Georgia", "Menlo-Atherton", ""]) {
+      expect(getHighSchoolWordmark(college), college).toBeNull();
+    }
+    expect(getHighSchoolWordmark(null)).toBeNull();
+  });
+
   it("doesn't give Berkeley Preparatory School Cal's logo", () => {
     expect(getSchoolLogo("Berkeley Preparatory School")).toBeNull();
     expect(getSchoolLogo("Berkeley Prep")).toBeNull();
