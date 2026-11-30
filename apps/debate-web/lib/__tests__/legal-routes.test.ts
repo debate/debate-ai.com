@@ -54,8 +54,8 @@ describe("the two legal pages", () => {
   it("each have their own title and description", async () => {
     const terms = (await import("../../app/legal/terms/page")).metadata
     const privacy = (await import("../../app/legal/privacy/page")).metadata
-    expect(terms.title).toBe("Debate AI Terms of Service")
-    expect(terms.description).toBe("Terms of Service for Debate AI")
+    expect(terms.title).toBe("Debate AI Terms of Service & AI Ethical Use Policy")
+    expect(terms.description).toBe("Terms of Service & AI Ethical Use Policy for Debate AI")
     expect(privacy.title).toBe("Debate AI Privacy Policy")
     expect(privacy.description).toBe("Privacy Policy for Debate AI")
   })
