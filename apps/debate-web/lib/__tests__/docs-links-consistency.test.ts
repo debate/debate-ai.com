@@ -29,6 +29,8 @@ import { describe, expect, it } from "vitest"
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..")
 const REPO_ROOT = resolve(APP_ROOT, "..", "..")
 const DOCS_ROOT = join(REPO_ROOT, "packages", "debate-help-docs", "content", "docs")
+/** The Debate AI Journal's pages, served at `/journal` rather than under `/docs`. */
+const JOURNAL_ROOT = join(REPO_ROOT, "packages", "debate-help-docs", "content", "journal")
 
 /** Every `.mdx`/`.md` file under `dir`, found by walking the directory tree. */
 function findDocFiles(dir: string): string[] {
@@ -69,13 +71,16 @@ function isDocPageLink(target: string): boolean {
   // `.md`/`.mdx` links are always doc-page links, even without a prefix.
   if (ext === ".md" || ext === ".mdx") return true
   // Extension-less links: only check those with a doc-site prefix.
-  if (ext === "" && (withoutAnchor.startsWith("/docs/") || target.startsWith("./") || target.startsWith("../"))) return true
+  if (ext === "" && (withoutAnchor.startsWith("/docs/") || withoutAnchor.startsWith("/journal/") || target.startsWith("./") || target.startsWith("../"))) return true
   return false
 }
 
 /** Resolves `target` (already known to satisfy {@link isDocPageLink}) to an absolute path. */
 function resolveDocLink(fromFile: string, target: string): string {
   const withoutAnchor = target.split("#")[0]
+  if (withoutAnchor.startsWith("/journal/")) {
+    return join(JOURNAL_ROOT, withoutAnchor.slice("/journal/".length))
+  }
   if (withoutAnchor.startsWith("/docs/")) {
     return join(DOCS_ROOT, withoutAnchor.slice("/docs/".length))
   }
@@ -87,7 +92,7 @@ function pageExists(path: string): boolean {
   return existsSync(path) || existsSync(`${path}.mdx`) || existsSync(`${path}.md`)
 }
 
-const DOC_FILES = findDocFiles(DOCS_ROOT)
+const DOC_FILES = [...findDocFiles(DOCS_ROOT), ...findDocFiles(JOURNAL_ROOT)]
 
 describe("docs internal link consistency", () => {
   it("finds a sane number of doc pages, as a canary for the walker itself", () => {
@@ -97,7 +102,7 @@ describe("docs internal link consistency", () => {
     expect(DOC_FILES.length).toBeGreaterThan(50)
   })
 
-  it("resolves every relative/`/docs/`-rooted link to a doc page that actually exists (including bare relative links)", () => {
+  it("resolves every relative/`/docs/`- or `/journal/`-rooted link to a doc page that actually exists (including bare relative links)", () => {
     const broken: string[] = []
     for (const file of DOC_FILES) {
       const text = readFileSync(file, "utf-8")

@@ -39,9 +39,11 @@ setter, so this package stays free of `next/navigation`. The panel:
   `useSprintSessionsSync`'s new `loaded` flag says the merge has finished — and,
   without `onShowTopic`, one naming the session's topic.
 
-Known gap: the Prep Workspace's mount of the research tabs
-(`ResearchSectionPanels` in `debate-webview`) doesn't read the param, so a link
-there lands on the panel's top.
+`ResearchHub` is the panel's only mount. The Prep Workspace that also mounted
+the research tabs (through `ResearchSectionPanels`) merged into `/research`,
+and `/practice/prep` permanently redirects there with its query string, so an
+old `/practice/prep?section=sprint&sprintSession=<id>` link lands on the
+session too (`apps/debate-web/next.config.mjs`).
 
 ## Package layout
 

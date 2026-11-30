@@ -54,6 +54,17 @@ export interface CollectionSource {
 /** URL prefix of the docs (`lib/fumadocs/base-path.ts`). */
 const DOCS_PATH = '/docs';
 
+/** Content folder of the Debate AI Journal, served at `/journal` instead of under the docs. */
+const JOURNAL_DIR = 'journal';
+
+/**
+ * The URL path of a content folder: the journal's folders answer at
+ * `/journal/…`, every other folder under `/docs`.
+ */
+export function collectionPath(dir: string): string {
+  return dir === JOURNAL_DIR || dir.startsWith(`${JOURNAL_DIR}/`) ? `/${dir}` : `${DOCS_PATH}/${dir}`;
+}
+
 const BYLINE = /^(.*?)\.\s+(?:[[(]\d{4}[\])]\s+)?(\d{4}[a-z]?(?=\.)|n\.d\.)/;
 
 const INLINE_TAGS = new Set(['em', 'i', 'strong', 'b']);
@@ -411,7 +422,7 @@ export function extractAuthorsDataset(collections: CollectionSource[]): AuthorsD
       id,
       collection: collection.dir,
       collectionTitle: collection.title,
-      pagePath: `${DOCS_PATH}/${collection.dir}/references`,
+      pagePath: `${collectionPath(collection.dir)}/references`,
       anchor: entry.id,
       entryNumber: entry.number,
       chicago,
