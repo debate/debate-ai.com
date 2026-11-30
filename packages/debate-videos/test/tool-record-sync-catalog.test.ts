@@ -75,8 +75,8 @@ describe("synced tool collections", () => {
     for (const href of [
       // The Practice Round Simulator's records: its page merged into Practice vs AI.
       "/practice/versus-ai",
-      // Briefings, opponent and judge profiles and prep notes: one Prep Workspace page.
-      "/practice/prep",
+      // Briefings, opponent and judge profiles and prep notes: now tabs of the Research Workspace page.
+      "/research",
       "/practice/judge-decision",
       "/summaries",
       "/outline",

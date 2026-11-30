@@ -79,6 +79,8 @@ export interface UseSprintSessionsSyncResult {
   sessions: SprintSession[];
   /** Whether this browser is signed in and syncing sessions to the account. */
   synced: boolean;
+  /** True once the local read and the one-time account merge (or its failure, signed out) have finished — so a missing linked session can be told apart from one still arriving. */
+  loaded: boolean;
   scheduleSession: (session: SprintSession) => void;
   cancelSession: (id: string) => void;
   /** Re-reads the local store — for cross-tab `storage`-event refreshes, where another tab already wrote the change. */
@@ -93,12 +95,14 @@ export interface UseSprintSessionsSyncResult {
 export function useSprintSessionsSync(): UseSprintSessionsSyncResult {
   const [sessions, setSessions] = useState<SprintSession[]>([]);
   const [synced, setSynced] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     setSessions(listSprintSessions());
     ensureRemoteMerged().then((changed) => {
       setSynced(remoteAvailable);
       if (changed) setSessions(listSprintSessions());
+      setLoaded(true);
     });
   }, []);
 
@@ -128,5 +132,5 @@ export function useSprintSessionsSync(): UseSprintSessionsSyncResult {
     setSessions(listSprintSessions());
   }, []);
 
-  return { sessions, synced, scheduleSession, cancelSession, refreshSessions };
+  return { sessions, synced, loaded, scheduleSession, cancelSession, refreshSessions };
 }

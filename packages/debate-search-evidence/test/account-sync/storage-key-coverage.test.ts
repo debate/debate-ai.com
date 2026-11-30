@@ -207,7 +207,6 @@ const DEVICE_LOCAL = new Set([
   "debate-videos:mini-player-on-top",
   "newsAndForumsSection",
   "practiceDebatesSection",
-  "prepWorkspaceSection",
   "researchHubSection",
   "sidebar-icon-animations",
   // Who is using this browser, and per-browser one-time flags.
