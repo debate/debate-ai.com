@@ -35,6 +35,20 @@ export const PARTNER_WAIT_SECONDS = PARTNER_WAIT_DAYS * 24 * 60 * 60;
 export const MIN_REBUTTAL_LENGTH = 80;
 /** Longest rebuttal accepted, in characters (about 1,200 words). */
 export const MAX_REBUTTAL_LENGTH = 7000;
+/**
+ * Shortest recording that counts as a redone rebuttal, in seconds. A recorded
+ * redo is delivered on the round's video page (`@debate-ai/videos`), where the
+ * student records the whole speech.
+ */
+export const MIN_RECORDED_REDO_SECONDS = 60;
+/** Longest recording length accepted from the page, in seconds (a speech is never longer than this). */
+export const MAX_RECORDED_REDO_SECONDS = 20 * 60;
+/**
+ * Starts the stored rebuttal of a side that redid it by recording the speech
+ * on the video page. What follows it (if anything) is the transcript the
+ * browser's speech recognition caught while recording.
+ */
+export const RECORDED_REDO_MARKER = "[Recorded redo]";
 /** How many times each side may ask the AI coach for help on one drill. */
 export const MAX_COACH_USES = 3;
 /** Most drills against the AI one student may start in a day; each costs a few model calls. */
@@ -94,6 +108,8 @@ export interface RebuttalDrillSeat {
   person: ChallengePerson | null;
   /** Whether this side's rebuttal is in. */
   submitted: boolean;
+  /** Whether it was turned in as a recorded speech (see {@link RECORDED_REDO_MARKER}) rather than as written text. */
+  recorded: boolean;
   /**
    * The rebuttal text: always the viewer's own; the partner's only once the
    * drill is judged (so neither side can copy the other's answers).
@@ -111,6 +127,8 @@ export interface RebuttalDrill {
   format: ChallengeFormat;
   /** The video's title, which stands in for the resolution. */
   topic: string;
+  /** The speech the viewer redoes: "2NR", "2AR", "Final Focus (…)". */
+  speech: string;
   status: RebuttalDrillStatus;
   vsAi: boolean;
   viewerSide: ChallengeSide;
@@ -159,8 +177,15 @@ export type RebuttalDrillAction = "submit" | "coach" | "cancel" | "use_ai";
 /** The body of `PATCH /api/rebuttal-drills/[id]`. */
 export interface RebuttalDrillUpdate {
   action: RebuttalDrillAction;
-  /** The rebuttal, for `submit`; the draft to get help on, for `coach`. */
+  /**
+   * The rebuttal, for `submit`; the draft to get help on, for `coach`. With
+   * `recorded`, optional: the transcript of the recording, for the judge.
+   */
   text?: string;
+  /** For `submit`: the rebuttal was recorded as a speech on the video page, not written. */
+  recorded?: boolean;
+  /** For a recorded `submit`: how long the recording runs, in seconds. */
+  recordingSeconds?: number;
 }
 
 /** What `PATCH … { action: "coach" }` returns alongside the drill. */
