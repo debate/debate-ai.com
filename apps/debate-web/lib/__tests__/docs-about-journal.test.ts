@@ -176,6 +176,11 @@ describe("old Call for Papers addresses", () => {
         })
       }
     }
+    expect(redirectFor("/docs/journal/editorial-board")).toEqual({ status: 308, destination: "/docs/journal" })
+  })
+
+  it("serves /docs/journal directly", () => {
+    expect(redirectFor("/docs/journal")).toBeNull()
   })
 
   it("keeps the anchors the redirects and masthead point at", () => {
