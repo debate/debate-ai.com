@@ -157,7 +157,7 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
           "/practice/prep-notes",
         ],
       },
-      { href: "/research/cards", title: "Card Search", icon: Search },
+      { href: "/research/cards", title: "Shared Cites", icon: Search },
       // Coach Workspace, AI Coach Mode, Coaching Programs, Team Calendar, Coach
       // Materials and the Laptop-less Debating guide, one tab each.
       { href: "/coaching", title: "Coach Workspace", icon: Presentation },

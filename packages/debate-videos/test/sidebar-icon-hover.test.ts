@@ -48,7 +48,7 @@ describe("sidebar icon hover", () => {
 
   it("finds the icon of the row under the pointer, inside the sidebar only", () => {
     const root = document.createElement("aside");
-    root.innerHTML = '<a href="/x"><svg></svg><span>Card Search</span></a><div><span>no row</span></div>';
+    root.innerHTML = '<a href="/x"><svg></svg><span>Shared Cites</span></a><div><span>no row</span></div>';
     document.body.append(root);
     const label = root.querySelector("span")!;
     expect(sidebarIconFor(label, root)?.icon).toBe(root.querySelector("svg"));
@@ -80,7 +80,7 @@ describe("sidebar icon animation setting", () => {
   it("never picks an icon inside the app dock, even when the dock sits in the sidebar", () => {
     const root = document.createElement("aside");
     root.innerHTML =
-      '<div data-no-icon-hover><a href="/videos"><svg></svg></a></div><a href="/x"><svg></svg><span>Card Search</span></a>';
+      '<div data-no-icon-hover><a href="/videos"><svg></svg></a></div><a href="/x"><svg></svg><span>Shared Cites</span></a>';
     document.body.append(root);
     expect(sidebarIconFor(root.querySelector("[data-no-icon-hover] svg"), root)).toBeNull();
     expect(sidebarIconFor(root.querySelector("span"), root)).not.toBeNull();
