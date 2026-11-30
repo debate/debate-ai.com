@@ -232,7 +232,7 @@ describe("LeaderboardPanel", () => {
       }
       expect(root.textContent).toContain("National Parliamentary Debate League rankings, 2024-25");
       expect(root.textContent).toContain("Ada & Bo");
-      // No Tabroom rounds are synced for this season, so the card says so instead of drawing record sheets.
+      // No Tabroom rounds are synced for this season, so the card says so instead of drawing the graph.
       for (let i = 0; i < 50 && root.querySelector('[data-testid="h2h-network-empty"]')?.textContent?.includes("Loading"); i++) {
         await flush(() => new Promise((resolve) => setTimeout(resolve, 10)));
       }
