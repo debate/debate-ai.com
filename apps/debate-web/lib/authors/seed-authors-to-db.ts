@@ -34,6 +34,8 @@ export interface AuthorSeedResult {
 export async function seedAuthorsIntoDb(db: any): Promise<AuthorSeedResult> {
   const startedAt = Date.now();
   const dataset = await loadAuthorsSnapshot();
+  // An unloadable snapshot reads as empty; seeding that would wipe the tables.
+  if (dataset.authors.length === 0) throw new Error("The authors snapshot could not be loaded, so the tables were left as they were.");
   const statements = buildAuthorSeedStatements(dataset);
   await ensureAuthorTables(db);
   await db.batch(statements.map((statement) => db.run(sql.raw(statement))));
