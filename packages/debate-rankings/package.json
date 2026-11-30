@@ -62,6 +62,7 @@
     "sync-h2h-history": "bun run src/sync/head-to-head-history-cli.ts"
   },
   "dependencies": {
+    "@debate-ai/card-parser": "workspace:*",
     "@debate-ai/icons": "workspace:*",
     "@radix-ui/react-scroll-area": "1.4.0",
     "@radix-ui/react-select": "^2.4.1",

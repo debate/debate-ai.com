@@ -3,7 +3,9 @@
  * team's openCaselist page, modelled on openCaselist's own team page — a
  * rounds table (tournament, round, side, opponent, judge, round report and
  * the open-source `.docx`) and the wiki "Cites" list (argument titles that
- * expand to their cite text), both filterable by side.
+ * expand to their cite text, parsed into cards with a "Recut" button that
+ * rebuilds each abbreviated quote from its original source), both filterable
+ * by side.
  *
  * Data comes from `/api/caselist-team` (the host resolves the ranked team to
  * its caselist page). When the server has no openCaselist session, or no
@@ -31,7 +33,7 @@ import { ChevronDown, ChevronRight, Copy, Download, ExternalLink, FileText } fro
 import { Badge } from "../ui/primitives/badge"
 import { Button } from "../ui/primitives/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/primitives/tabs"
-import { CaselistMarkdown } from "./CaselistMarkdown"
+import { CitedArgumentBody, useRecutStore } from "./CaselistCiteCards"
 import { ProfileCaselistDocuments } from "./ProfileCaselistDocuments"
 import { CaselistSyncButton } from "./CaselistSyncButton"
 
@@ -584,10 +586,11 @@ function RoundsTable({ rounds, school, team }: { rounds: CaselistTeamRound[]; sc
   )
 }
 
-/** The wiki cites: titles that expand to their cite text, newest first. */
+/** The wiki cites: titles that expand to their parsed cite cards (with Recut), newest first. */
 function CitesList({ cites }: { cites: CaselistTeamCite[] }) {
   const [open, setOpen] = useState<Set<number>>(new Set())
   const [copied, setCopied] = useState<number | null>(null)
+  const recuts = useRecutStore()
   const allOpen = cites.length > 0 && cites.every((cite) => open.has(cite.id))
   const toggle = (id: number) =>
     setOpen((prev) => {
@@ -654,7 +657,7 @@ function CitesList({ cites }: { cites: CaselistTeamCite[] }) {
               {isOpen && (
                 <div className="ml-6 mt-2 rounded border bg-muted/30 p-3">
                   {cite.cites.trim() ? (
-                    <CaselistMarkdown text={cite.cites} />
+                    <CitedArgumentBody argumentId={cite.id} text={cite.cites} store={recuts} />
                   ) : (
                     <p className="text-sm text-muted-foreground">No cite text.</p>
                   )}

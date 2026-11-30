@@ -120,7 +120,7 @@ export const APP_FEATURES: FeatureEntry[] = [
   },
   {
     id: "card-search",
-    title: "Card Search",
+    title: "Shared Cites",
     description:
       "Full-text search across tagged, annotated evidence cards, with highlight, underline, and plain reading modes",
     href: "/research/cards",

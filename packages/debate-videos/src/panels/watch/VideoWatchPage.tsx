@@ -67,6 +67,7 @@ import type { LinkedVideo } from "../../components/videos/watch/WatchAnalysisPan
 import { VideoListRows } from "../../components/videos/grid/VideoListRows"
 import { WatchQueuePanel } from "../../components/videos/watch/WatchQueuePanel"
 import { WatchSearchBox } from "../../components/videos/watch/WatchSearchBox"
+import { WatchRebuttalRedo } from "../../components/videos/watch/WatchRebuttalRedo"
 import { WatchStackPlaylist } from "../../components/videos/watch/WatchStackPlaylist"
 import { WatchTeamStats } from "../../components/videos/watch/WatchTeamStats"
 import { WatchRankingsPrediction } from "../../components/videos/watch/WatchRankingsPrediction"
@@ -1377,6 +1378,15 @@ export function VideoWatchPage({
                 />
               </>
             )}
+
+            {/* A "Your drills" card's rebuttal redo (`?redo=<drillId>`); nothing otherwise. */}
+            <WatchRebuttalRedo
+              videoId={videoId}
+              videoTitle={title}
+              speeches={speeches}
+              round={roundContext}
+              roundTranscript={roundTranscript}
+            />
 
             {/* The speeches, wide under the player: a set height, so every
                 tab scrolls inside it instead of stretching the page. */}
