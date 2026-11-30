@@ -174,7 +174,7 @@ describe("PastTeamProfileView", () => {
 
   it("leaves the address alone when the team has no single slug or is already there", async () => {
     window.history.replaceState(null, "", "/@harvard-hw");
-    await view({ ...team(), slug: null });
+    await view({ ...team(), slug: null as unknown as string });
     expect(window.location.pathname).toBe("/@harvard-hw");
     window.history.replaceState(null, "", "/@harvard-halpern-weil");
     const spy = vi.spyOn(window.history, "replaceState");

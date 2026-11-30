@@ -77,7 +77,7 @@ describe("parseTournamentRounds edge cases", () => {
       "Kansas BT,Emory GY,Neg",
     ].join("\n")
     const rounds = parse([{ file: "Tabroom-100001.csv", text }])
-    expect(rounds.map((r) => [r.aff.split("|")[0], r.neg.split("|")[0], r.winner.split("|")[0]])).toEqual([
+    expect(rounds.map((r) => [r.aff.split("|")[0], r.neg.split("|")[0], r.winner!.split("|")[0]])).toEqual([
       ["emory", "kansas", "emory"],
       ["kansas", "emory", "emory"],
     ])

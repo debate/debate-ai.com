@@ -18,9 +18,12 @@ import { otherSide } from "../debate-challenges/types";
 import {
   AI_PARTNER_ID,
   MAX_COACH_USES,
+  MAX_RECORDED_REDO_SECONDS,
   MAX_REBUTTAL_LENGTH,
+  MIN_RECORDED_REDO_SECONDS,
   MIN_REBUTTAL_LENGTH,
   PARTNER_WAIT_SECONDS,
+  RECORDED_REDO_MARKER,
   type DrillSide,
   type RebuttalDrillAction,
   type RebuttalDrillStatus,
@@ -92,6 +95,41 @@ export function rebuttalError(text: unknown): string | null {
     return `A rebuttal can be at most ${MAX_REBUTTAL_LENGTH.toLocaleString("en-US")} characters.`;
   }
   return null;
+}
+
+/** A recorded redo, as the video page turns it in. */
+export interface RecordedRedo {
+  /** How long the recording runs, in seconds. */
+  seconds: unknown;
+}
+
+/** Why a recording would be refused, or `null` when it counts as a redone rebuttal. */
+export function recordedRedoError(seconds: unknown, transcript?: unknown): string | null {
+  if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds < MIN_RECORDED_REDO_SECONDS) {
+    return `Record at least ${MIN_RECORDED_REDO_SECONDS} seconds of your redo — then turn it in.`;
+  }
+  if (seconds > MAX_RECORDED_REDO_SECONDS) return "That recording is too long to be one speech.";
+  if (transcript !== undefined && typeof transcript !== "string") return "The transcript must be text.";
+  if (typeof transcript === "string" && transcript.trim().length > MAX_REBUTTAL_LENGTH) {
+    return `A transcript can be at most ${MAX_REBUTTAL_LENGTH.toLocaleString("en-US")} characters.`;
+  }
+  return null;
+}
+
+/** The text stored for a recorded redo: the marker, then the transcript when there is one. */
+export function recordedRebuttalText(transcript?: string): string {
+  const body = transcript?.trim() ?? "";
+  return body ? `${RECORDED_REDO_MARKER}\n${body}` : RECORDED_REDO_MARKER;
+}
+
+/** Whether a stored rebuttal was turned in as a recording. */
+export function isRecordedRebuttal(text: string): boolean {
+  return text.startsWith(RECORDED_REDO_MARKER);
+}
+
+/** A stored rebuttal without the recorded-redo marker ("" for a recording nobody transcribed). */
+export function rebuttalBody(text: string): string {
+  return isRecordedRebuttal(text) ? text.slice(RECORDED_REDO_MARKER.length).trim() : text;
 }
 
 /** A fresh drill: waiting for a partner, or paired with the AI straight away. */
@@ -172,7 +210,9 @@ function audience(state: DrillState, actorId: string): string[] {
 /**
  * Applies one move by one debater.
  *
- * - `submit` — turns in the actor's rebuttal (once). The second one in sends the drill to the judge.
+ * - `submit` — turns in the actor's rebuttal (once): written text, or a speech recorded on the round's video page
+ *   (`recording`; the recording counts as the redo, with its transcript, if any, as the text the judge reads).
+ *   The second one in sends the drill to the judge.
  * - `coach` — spends one of the side's {@link MAX_COACH_USES} coach requests on a draft (the route asks the model).
  * - `use_ai` — the starter stops waiting and takes the AI as their partner.
  * - `cancel` — the starter withdraws a drill nobody has joined. Their rebuttal, if any, is dropped with it.
@@ -183,6 +223,7 @@ export function applyDrillMove(
   action: RebuttalDrillAction,
   nowSeconds: number,
   text?: string,
+  recording?: RecordedRedo,
 ): DrillMoveResult {
   const side = drillSideOf(state, actorId);
   if (!side) return forbidden("You are not in this drill.");
@@ -191,9 +232,17 @@ export function applyDrillMove(
     case "submit": {
       if (!open(state)) return conflict("This drill is over.");
       if (seatText(state, side)) return conflict("You already turned in your rebuttal.");
-      const error = rebuttalError(text);
-      if (error) return { ok: false, status: 400, error };
-      const next = withRebuttal(state, side, text!);
+      let stored: string;
+      if (recording) {
+        const recordingError = recordedRedoError(recording.seconds, text);
+        if (recordingError) return { ok: false, status: 400, error: recordingError };
+        stored = recordedRebuttalText(text);
+      } else {
+        const error = rebuttalError(text);
+        if (error) return { ok: false, status: 400, error };
+        stored = text!;
+      }
+      const next = withRebuttal(state, side, stored);
       return { ok: true, next, notify: next.status === "judging" ? audience(state, actorId) : [] };
     }
 
@@ -228,7 +277,11 @@ export function applyDrillMove(
   }
 }
 
-/** The moves `viewerId` may make right now, in {@link DRILL_ACTIONS} order (text-taking moves checked with a placeholder). */
+/**
+ * The moves `viewerId` may make right now, in {@link DRILL_ACTIONS} order
+ * (text-taking moves checked with a placeholder). `submit` here covers both
+ * written and recorded turn-ins: a recorded one is always open when a written one is.
+ */
 export function availableDrillMoves(state: DrillState, viewerId: string, nowSeconds: number): RebuttalDrillAction[] {
   const placeholder = "x".repeat(MIN_REBUTTAL_LENGTH);
   return DRILL_ACTIONS.filter((action) => applyDrillMove(state, viewerId, action, nowSeconds, placeholder).ok);

@@ -76,8 +76,8 @@ describe("entryOrder", () => {
   it("puts aff first, neg second and everyone else by speaker order", () => {
     expect(entryOrder({ side: 1, speakerorder: 5 })).toBe(1);
     expect(entryOrder({ side: "Neg", speakerorder: 5 })).toBe(2);
-    expect(entryOrder({ side: null, speakerorder: 4 })).toBe(4);
-    expect(entryOrder({ side: null })).toBe(0);
+    expect(entryOrder({ side: null as unknown as undefined, speakerorder: 4 })).toBe(4);
+    expect(entryOrder({ side: null as unknown as undefined })).toBe(0);
   });
 });
 

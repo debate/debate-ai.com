@@ -34,7 +34,7 @@ vi.mock("@/lib/debate-challenges/ai", async (importOriginal) => {
 });
 
 const { GET, POST } = await import("@/app/api/rebuttal-drills/route");
-const { PATCH } = await import("@/app/api/rebuttal-drills/[drillId]/route");
+const { GET: GET_ONE, PATCH } = await import("@/app/api/rebuttal-drills/[drillId]/route");
 
 const REBUTTAL =
   "Extend our first contention: they dropped the link turn, so it's offense for us. Weigh it on probability — their impact needs four steps.";
@@ -57,6 +57,11 @@ const act = (userId: string, id: string, body: unknown) =>
     PATCH(new Request(`https://d.ebate.app/api/rebuttal-drills/${id}`, { method: "PATCH", body: JSON.stringify(body) }) as never, {
       params: Promise.resolve({ drillId: id }),
     }),
+  );
+
+const one = (userId: string | null, id: string) =>
+  as<Record<string, any>>(userId, () =>
+    GET_ONE(new Request(`https://d.ebate.app/api/rebuttal-drills/${id}`) as never, { params: Promise.resolve({ drillId: id }) }),
   );
 
 describe("/api/rebuttal-drills", () => {
@@ -131,6 +136,44 @@ describe("/api/rebuttal-drills", () => {
 
     const done = await act("alice", id, { action: "submit", text: REBUTTAL });
     expect(done.body.drill).toMatchObject({ status: "complete", winnerSide: "aff" });
+  });
+
+  it("reads one drill for its video page, only for its own debaters", async () => {
+    const sent = await start("alice", { ...VIDEO, side: "neg", partner: "ai" });
+    const id = sent.body.drill.id as string;
+    expect((await one(null, id)).status).toBe(401);
+    expect((await one("bob", id)).status).toBe(404);
+    expect((await one("alice", "no/such")).status).toBe(400);
+    const read = await one("alice", id);
+    expect(read.status).toBe(200);
+    expect(read.body.drill).toMatchObject({ id, videoId: VIDEO.videoId, viewerSide: "neg", speech: "Final Focus (second speaking team)", neg: { submitted: false, recorded: false } });
+  });
+
+  it("counts a recording as the redo: it needs a minute, then goes to the judge like a written one", async () => {
+    judgeWinner = "neg";
+    const sent = await start("alice", { ...VIDEO, side: "neg", partner: "ai" });
+    const id = sent.body.drill.id as string;
+
+    const tooShort = await act("alice", id, { action: "submit", recorded: true, recordingSeconds: 20, text: "short" });
+    expect(tooShort.status).toBe(400);
+    expect(tooShort.body.error).toContain("at least 60 seconds");
+    expect((await act("alice", id, { action: "submit", recorded: true })).status).toBe(400);
+    expect((await act("alice", id, { action: "coach", recorded: true, recordingSeconds: 300 })).status).toBe(400);
+    expect((await one("alice", id)).body.drill.neg.submitted).toBe(false);
+
+    const done = await act("alice", id, { action: "submit", recorded: true, recordingSeconds: 290, text: REBUTTAL });
+    expect(done.status).toBe(200);
+    expect(done.body.drill).toMatchObject({ status: "complete", winnerSide: "neg", neg: { submitted: true, recorded: true, text: REBUTTAL } });
+    expect((await act("alice", id, { action: "submit", recorded: true, recordingSeconds: 290 })).status).toBe(409);
+  });
+
+  it("keeps a recorded redo waiting for a student partner, with no transcript needed", async () => {
+    const sent = await start("alice", { ...VIDEO, side: "aff", partner: "partner" });
+    const id = sent.body.drill.id as string;
+    const turnedIn = await act("alice", id, { action: "submit", recorded: true, recordingSeconds: 300 });
+    expect(turnedIn.body.drill).toMatchObject({ status: "waiting", aff: { submitted: true, recorded: true } });
+    const seen = await one("alice", id);
+    expect(seen.body.drill.aff).toMatchObject({ submitted: true, recorded: true });
   });
 
   it("switches a waiting drill to the AI, and retries a model that was down", async () => {
