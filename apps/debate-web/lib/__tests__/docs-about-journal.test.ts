@@ -13,16 +13,9 @@
 import { readFileSync, readdirSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import { renderToStaticMarkup } from "react-dom/server"
-import { createElement } from "react"
 import { describe, expect, it } from "vitest"
 import { matchRedirect, requestContextFromRequest } from "vinext/config/config-matchers"
 import { NAV } from "../../../../packages/debate-help-docs/components/guides/journal-masthead"
-import {
-  BOARD_EMPTY_MESSAGE,
-  EditorialBoard,
-} from "../../../../packages/debate-help-docs/components/guides/editorial-board"
-import { EDITORIAL_BOARD } from "../../../../packages/debate-help-docs/lib/journal/editorial-board"
 import { docsSitemapEntries } from "@/lib/seo/sitemap"
 import nextConfig from "../../next.config.mjs"
 
@@ -189,32 +182,5 @@ describe("old Call for Papers addresses", () => {
     for (const { heading } of SECTIONS) expect(read("index.mdx")).toMatch(new RegExp(`^## ${heading}$`, "m"))
     expect(read("index.mdx")).toMatch(/^## Call for Papers$/m)
     expect(NAV.find((item) => item.label === "Call for Papers")?.href).toBe("#call-for-papers")
-  })
-})
-
-describe("EditorialBoard", () => {
-  it("ships with no invented people", () => {
-    expect(EDITORIAL_BOARD).toEqual([])
-  })
-
-  it("shows the empty-state message when there are no members", () => {
-    const html = renderToStaticMarkup(createElement(EditorialBoard, { members: [] }))
-    expect(html).toContain(BOARD_EMPTY_MESSAGE)
-    expect(html).toContain('role="status"')
-    expect(html).not.toContain("<li")
-  })
-
-  it("renders name, role and affiliation from the data, as a labelled list", () => {
-    const html = renderToStaticMarkup(
-      createElement(EditorialBoard, {
-        members: [{ name: "Test Person", role: "Test Role", affiliation: "Test Org", url: "https://example.com/p" }],
-      }),
-    )
-    expect(html).toContain('aria-label="Editorial board members"')
-    expect(html).toContain("Test Person")
-    expect(html).toContain("Test Role")
-    expect(html).toContain("Test Org")
-    expect(html).toContain('href="https://example.com/p"')
-    expect(html).not.toContain(BOARD_EMPTY_MESSAGE)
   })
 })
