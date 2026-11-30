@@ -20,12 +20,32 @@ import {
   type NpdlAllTimeTeam,
 } from "../sync/npdl-all-time"
 import { cn } from "./ui/lib/utils"
+import { getHighSchoolWordmark } from "./lib/schoolLogos"
+import { useShowSchoolLogos } from "./lib/school-art-settings"
 
 const TITLE_ID = "parli-all-time-title"
 
 /** `"2018-2025"` / `"2023"` from season end years. */
 function span(first: number, last: number): string {
   return first === last ? String(last) : `${first}-${last}`
+}
+
+/**
+ * A school's wordmark logo in place of its name, or the plain text name for a
+ * school with no wordmark (or while Settings → Preferences has school logos
+ * off). The name stays in the page as screen-reader text beside the wordmark.
+ */
+export function ParliSchoolName({ school }: { school: string }) {
+  const showLogos = useShowSchoolLogos()
+  const wordmark = showLogos ? getHighSchoolWordmark(school) : null
+  if (!wordmark || typeof wordmark === "function") return <span className="min-w-0 flex-1 truncate font-medium">{school}</span>
+  const src = typeof wordmark === "string" ? wordmark : wordmark.src
+  return (
+    <span className="flex min-w-0 flex-1 items-center">
+      <img src={src} alt="" aria-hidden className="h-6 w-auto max-w-[10rem] shrink object-contain object-left" />
+      <span className="sr-only">{school}</span>
+    </span>
+  )
 }
 
 /** The lists for one view; exported for tests. */
@@ -71,7 +91,7 @@ export function ParliAllTimeList({
               ? schools.map((row) => (
                   <li key={row.school} className="flex items-center gap-3 px-1.5 py-1.5">
                     <span className="w-9 shrink-0 text-right font-semibold tabular-nums text-muted-foreground">{row.rank}</span>
-                    <span className="min-w-0 flex-1 truncate font-medium">{row.school}</span>
+                    <ParliSchoolName school={row.school} />
                     {row.firstPlaces > 0 && (
                       <span className="shrink-0 text-xs text-muted-foreground">
                         {row.firstPlaces} #1 season{row.firstPlaces === 1 ? "" : "s"}
