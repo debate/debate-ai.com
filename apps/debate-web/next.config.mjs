@@ -267,25 +267,37 @@ const nextConfig = {
         "19-duel-critique": "20-duel-critique",
       }).map(([from, to]) => ({
         source: `/docs/learn/critiques/synergy-slayer-critiques/${from}`,
-        destination: `/docs/journal/synergy-slayer-critiques/${CRITIQUES_SECTION_MOVED[to] ?? to}`,
+        destination: `/journal/synergy-slayer-critiques/${CRITIQUES_SECTION_MOVED[to] ?? to}`,
         permanent: true,
       })),
       ...Object.entries(CRITIQUES_SECTION_MOVED).map(([from, to]) => ({
         source: `/docs/journal/synergy-slayer-critiques/${from}`,
-        destination: `/docs/journal/synergy-slayer-critiques/${to}`,
+        destination: `/journal/synergy-slayer-critiques/${to}`,
         permanent: true,
       })),
-      // November 2026: the Research Journal moved from /docs/papers to /docs/journal.
-      { source: "/docs/papers", destination: "/docs/journal", permanent: true },
-      { source: "/docs/papers/:path*", destination: "/docs/journal/:path*", permanent: true },
+      // November 2026: the journal's Peer Review, Licensing, Fees and Editorial
+      // Board pages became sections of the one /journal page. Each old address
+      // (under /journal, the former /docs/journal, and the older /docs/papers
+      // and /docs/publications) lands on its section.
+      ...["peer-review", "licensing", "fees", "editorial-board"].flatMap((section) =>
+        ["/journal", "/docs/journal", "/docs/papers", "/docs/publications"].map((base) => ({
+          source: `${base}/${section}`,
+          destination: `/journal#${section}`,
+          permanent: true,
+        })),
+      ),
+      // November 2026: the Research Journal moved from /docs/papers to /docs/journal,
+      // and then out of /docs to /journal.
+      { source: "/docs/papers", destination: "/journal", permanent: true },
+      { source: "/docs/papers/:path*", destination: "/journal/:path*", permanent: true },
       // November 2026: the journal's "Call for Papers" page became "About Journal".
-      // The page keeps /docs/journal and its "Call for Papers" section; a
+      // The page keeps its address (/journal) and its "Call for Papers" section; a
       // call-for-papers address lands on that section (the fragment survives
       // the 308 in the browser).
-      { source: "/docs/call-for-papers", destination: "/docs/journal#call-for-papers", permanent: true },
-      { source: "/docs/journal/call-for-papers", destination: "/docs/journal#call-for-papers", permanent: true },
+      { source: "/docs/call-for-papers", destination: "/journal#call-for-papers", permanent: true },
+      { source: "/docs/journal/call-for-papers", destination: "/journal#call-for-papers", permanent: true },
       // November 2026: the three papers moved out of /docs/learn (and the
-      // short-lived /docs/publications) into /docs/journal.
+      // short-lived /docs/publications) into the journal (now /journal).
       ...[
         ["learn/critiques/synergy-slayer-critiques", "synergy-slayer-critiques"],
         ["learn/counterplans/synergy-slayer-intrinsicness", "synergy-slayer-intrinsicness"],
@@ -295,10 +307,10 @@ const nextConfig = {
         ["publications/debate-ai-collective-consciousness", "debate-ai-collective-consciousness"],
       ].map(([from, to]) => ({
         source: `/docs/${from}/:path*`,
-        destination: `/docs/journal/${to}/:path*`,
+        destination: `/journal/${to}/:path*`,
         permanent: true,
       })),
-      // November 2026: the three papers moved out of Learn into /docs/journal
+      // November 2026: the three papers moved out of Learn into the journal
       // (briefly /docs/publications).
       ...[
         ["learn/critiques/synergy-slayer-critiques", "synergy-slayer-critiques"],
@@ -306,12 +318,16 @@ const nextConfig = {
         ["learn/resources/debate-ai-collective-consciousness", "debate-ai-collective-consciousness"],
         ["publications", ""],
       ].flatMap(([from, to]) => {
-        const dest = to ? `/docs/journal/${to}` : "/docs/journal";
+        const dest = to ? `/journal/${to}` : "/journal";
         return [
           { source: `/docs/${from}`, destination: dest, permanent: true },
           { source: `/docs/${from}/:path*`, destination: `${dest}/:path*`, permanent: true },
         ];
       }),
+      // November 2026: the Journal left /docs. Last among the journal rules, so
+      // each of the specific addresses above lands on /journal in one hop.
+      { source: "/docs/journal", destination: "/journal", permanent: true },
+      { source: "/docs/journal/:path*", destination: "/journal/:path*", permanent: true },
       // November 2026: the small Critiques, Framework, Theory, Disadvantages and
       // Counterplans pages were split into per-section pages under /docs/debate-basics/;
       // each old section page 308s to its section anchor on the page that holds it now.

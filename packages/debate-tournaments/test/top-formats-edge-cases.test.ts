@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { pickResultSets, topFormatEvents, topFormatLabel, topFormatOf, TOP_FORMATS } from "../src/ui/top-formats";
 
-type Set = { id: number; tag?: string | null; label?: string | null; createdAt?: string | null };
-const set = (id: number, tag: string | null, label: string | null, createdAt: string | null = null) => ({ id, tag, label, createdAt }) as unknown as Set;
+const set = (id: number, tag: string | null, label: string | null, createdAt: string | null = null) => ({ id, tag, label, createdAt });
 
 describe("topFormatOf", () => {
   it.each([
@@ -31,7 +30,7 @@ describe("topFormatOf", () => {
 });
 
 describe("topFormatEvents", () => {
-  const event = (name: string, abbr: string, sets: Set[]) => ({ id: 1, name, abbr, ResultSets: sets }) as never;
+  const event = (name: string, abbr: string, sets: Array<ReturnType<typeof set>>) => ({ id: 1, name, abbr, ResultSets: sets }) as never;
 
   it("keeps only top-format events with published sets, in format then name order", () => {
     const rows = topFormatEvents({

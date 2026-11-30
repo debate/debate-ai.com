@@ -18,7 +18,9 @@ function pagePatterns(dir: string): string[] {
       // the same: its posts are `debate-help-docs` content, rendered the same way.
       // `authors` indexes the authors cited in those docs' References, read
       // from D1 on the server with no client API, so it is web-only too.
-      if (name === "api" || name === "docs" || name === "blog" || name === "authors" || name.startsWith("_")) continue
+      // `journal` is the Debate AI Journal, `debate-help-docs` content rendered
+      // like the docs.
+      if (name === "api" || name === "docs" || name === "journal" || name === "blog" || name === "authors" || name.startsWith("_")) continue
       out.push(...pagePatterns(path))
     } else if (name === "page.tsx") {
       const rel = relative(APP_DIR, dir).split(sep).join("/")

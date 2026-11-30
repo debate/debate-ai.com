@@ -28,6 +28,7 @@ import {
   aiRebuttalPrompt,
   coachPrompt,
   drillJudgePrompt,
+  lastRebuttalName,
   parseDrillJudgeReply,
   type DrillPromptRound,
 } from "@debate-ai/practice-rounds/src/rebuttal-playlists/prompts";
@@ -36,9 +37,11 @@ import {
   applyAiRebuttal,
   applyDrillDecision,
   availableDrillMoves,
+  isRecordedRebuttal,
   isVsAi,
   joinDrill,
   pickPartnerDrill,
+  rebuttalBody,
   seatCoachUses,
   seatHolder,
   seatText,
@@ -303,7 +306,8 @@ export function toDrillView(
       side,
       person: holder === null ? null : holder === AI_PARTNER_ID ? AI_PERSON : (people.get(holder) ?? UNKNOWN_PERSON),
       submitted: text !== "",
-      text: text && (side === viewerSide || judged) ? text : null,
+      recorded: isRecordedRebuttal(text),
+      text: rebuttalBody(text) && (side === viewerSide || judged) ? rebuttalBody(text) : null,
       coachLeft: Math.max(0, MAX_COACH_USES - seatCoachUses(state, side)),
     };
   };
@@ -313,6 +317,7 @@ export function toDrillView(
     videoId: row.videoId,
     format: fmt(row),
     topic: row.topic,
+    speech: lastRebuttalName(fmt(row), viewerSide),
     status: state.status,
     vsAi: isVsAi(state),
     viewerSide,

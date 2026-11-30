@@ -70,7 +70,7 @@ describe("referenceQuoteStatus", () => {
   })
 
   it("classifies every entry of the shipped References pages", () => {
-    const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../packages/debate-help-docs/content/docs/journal")
+    const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../packages/debate-help-docs/content/journal")
     const tally: Record<string, number> = {}
     for (const dir of readdirSync(root)) {
       let source: string
@@ -97,7 +97,7 @@ describe("rehypeCitationCards on a References page", () => {
   const root = mkdtempSync(join(tmpdir(), "reference-status-"))
   afterAll(() => rmSync(root, { recursive: true, force: true }))
 
-  const dir = join(root, "content/docs/journal/synergy-slayer-critiques")
+  const dir = join(root, "content/journal/synergy-slayer-critiques")
   mkdirSync(dir, { recursive: true })
   const file = join(dir, "references.mdx")
   writeFileSync(
@@ -140,7 +140,7 @@ describe("rehypeCitationCards on a References page", () => {
     const icons = summaries.map((summary) => summary.children![summary.children!.length - 1]!)
     for (const icon of icons) expect(icon.name).toBe(QUOTE_STATUS_COMPONENT)
     expect(icons.map((icon) => attr(icon, "status"))).toEqual(["underlined", "missing"])
-    expect(attr(icons[1]!, "href")).toBe("/docs/journal/synergy-slayer-critiques/references#ref-roe-2021")
+    expect(attr(icons[1]!, "href")).toBe("/journal/synergy-slayer-critiques/references#ref-roe-2021")
     expect(attr(icons[1]!, "title")).toBe("Roe, Rick. 2021. Lost Book.")
 
     const plain = items[2]!.children![items[2]!.children!.length - 1]!
@@ -151,15 +151,15 @@ describe("rehypeCitationCards on a References page", () => {
 
 describe("splitReferenceHref", () => {
   it("reads a docs page and its entry anchor", () => {
-    expect(splitReferenceHref("/docs/journal/x/references#ref-doe-2020")).toEqual({
-      page: "/docs/journal/x/references",
+    expect(splitReferenceHref("/journal/x/references#ref-doe-2020")).toEqual({
+      page: "/journal/x/references",
       refId: "ref-doe-2020",
     })
   })
 
   it("refuses anything that is not a docs reference link", () => {
     for (const href of [
-      "/docs/journal/x/references",
+      "/journal/x/references",
       "https://evil.example/docs/x#ref-a-1",
       "/docs/x/references#intro",
       "/other/x#ref-a-1",
@@ -172,19 +172,19 @@ describe("splitReferenceHref", () => {
 
 describe("parseReferenceSuggestion", () => {
   const TEXT = "Change comes from power, and power comes from organized people acting together over time."
-  const valid = { page: "/docs/journal/x/references", refId: "ref-doe-2020", text: TEXT }
+  const valid = { page: "/journal/x/references", refId: "ref-doe-2020", text: TEXT }
 
   it("accepts and cleans a suggestion", () => {
     const parsed = parseReferenceSuggestion({
       ...valid,
-      page: "/docs/journal/x/references/",
+      page: "/journal/x/references/",
       text: `  ${TEXT}\r\n\u0000\u200B  `,
       title: "Doe, Jane.   2020.",
     })
     expect(parsed).toEqual({
       ok: true,
       value: {
-        page: "/docs/journal/x/references",
+        page: "/journal/x/references",
         refId: "ref-doe-2020",
         title: "Doe, Jane. 2020.",
         text: TEXT,
