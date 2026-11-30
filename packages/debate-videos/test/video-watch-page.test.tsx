@@ -404,3 +404,36 @@ describe("VideoWatchPage reveal decision", () => {
     unmount();
   });
 });
+
+describe("VideoWatchPage title", () => {
+  it("does not repeat the title under the player, leaving only a screen-reader heading", () => {
+    const titled = [
+      VIDEO_ID,
+      "2018 Barkley Forum HS Policy Final: Greenhill #5 Eckert & Grimsley vs MBA BJ",
+      "2018-02-04",
+      "Barkley Forum",
+      1234,
+      "A debate round.\nSecond description line.",
+      1,
+      "2018 Barkley Forum",
+    ] as unknown as VideoType
+    mount(createElement(VideoWatchPage, { video: titled }))
+
+    const stage = container.querySelector("iframe")!.parentElement!.parentElement as HTMLElement
+    const headings = [...stage.querySelectorAll("h1")]
+    expect(headings).toHaveLength(1)
+    expect(headings[0].className).toContain("sr-only")
+
+    const visibleTitle = [...stage.querySelectorAll("*")].filter(
+      (el) =>
+        el.children.length === 0 &&
+        !el.className.toString().includes("sr-only") &&
+        el.tagName !== "IFRAME" &&
+        el.textContent?.trim() === headings[0].textContent?.trim(),
+    )
+    expect(headings[0].textContent).toBeTruthy()
+    expect(visibleTitle).toHaveLength(0)
+
+    unmount()
+  })
+})
