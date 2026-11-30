@@ -134,8 +134,8 @@ export const COACH_SECTIONS: readonly HubSection<SectionId>[] = [
     guide: "training-tools",
     panels: [
       panel("Pre-Round Briefings", "/research?section=briefings"),
-      panel("Prep Notes", "/research?section=notes"),
-      panel("Debater Stats", "/research?section=stats"),
+      panel("Prep Notes"),
+      panel("Debater Stats"),
       panel("Flow Annotations", "/annotations"),
     ],
   },
