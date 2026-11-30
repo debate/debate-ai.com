@@ -43,6 +43,8 @@ const EXEMPT_PREFIXES = [
   // The help docs are public reading. They were once static assets the gate
   // never saw; they are app routes now, and stay ungated.
   "/docs/",
+  // The Debate AI Journal is the docs' own pages, served at /journal.
+  "/journal/",
   "/_next/",
   "/_vinext/",
   "/__vinext/",
@@ -59,6 +61,7 @@ const EXEMPT_PREFIXES = [
 /** Exact paths the gate never touches. */
 const EXEMPT_PATHS = new Set([
   "/docs",
+  "/journal",
   "/favicon.ico",
   "/favicon.svg",
   "/apple-touch-icon.png",
