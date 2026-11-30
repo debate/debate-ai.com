@@ -28,9 +28,9 @@
  */
 import { NextRequest, NextResponse } from "next/server"
 import { CaselistApiError } from "@debate-ai/research-evidence/src/caselist/caselist-api"
-import { loadRankingDataset, type RankingDatasetId } from "@debate-ai/rankings"
 import { authorizeCardImport } from "@/lib/admin/debate-card-import"
-import { planOpponentSync, syncOpponentRounds } from "@/lib/caselist/opponent-sync"
+import { MAX_OPPONENT_BATCH, planOpponentSync, syncOpponentRounds } from "@/lib/caselist/opponent-sync"
+import { rankedSchoolNames } from "@/lib/caselist/ranked-scrape-queue"
 import { openCaselistClient } from "@/lib/caselist/team-caselist"
 import {
   type CaselistFileBucket,
@@ -45,19 +45,6 @@ import { getCardTextBucket } from "@/lib/search/card-text-store"
 
 const NOT_CONFIGURED =
   "openCaselist is not configured: save an openCaselist login under Admin → Service logins, or set the OPENCASELIST_API_KEY secret to your Tabroom login as username:password (or a caselist_token cookie)."
-
-/** Rounds one request resolves at most: each costs a few openCaselist requests. */
-const MAX_OPPONENT_BATCH = 4
-
-/** The schools in a rankings dataset, to match the wiki's spelling of an opponent's school by. */
-async function rankedSchoolNames(dataset: string): Promise<string[]> {
-  try {
-    const loaded = await loadRankingDataset(dataset as RankingDatasetId)
-    return [...new Set(loaded.entries.map((entry) => entry.school))]
-  } catch {
-    return []
-  }
-}
 
 function upstreamError(error: unknown) {
   if (error instanceof CaselistApiError) {

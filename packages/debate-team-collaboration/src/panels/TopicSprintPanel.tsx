@@ -13,6 +13,15 @@
  * "Every other localStorage-backed panel in this repo still has no
  * cross-tab live-update mechanism" Known gap noted in `shared-flow-sync.md`,
  * for this panel.
+ *
+ * An optional `linkedSessionId` (the page's `?sprintSession=<id>`, see
+ * `buildSprintSessionOpenHref` in `state/sprintSessions.ts`) lands on one
+ * scheduled session: when it belongs to another topic the panel asks the host
+ * to switch (`onShowTopic`, once per id), a past session opens the past list,
+ * and the row is outlined, marked `aria-current` and scrolled into view once —
+ * also when it only arrives with the account merge. An id not on this device
+ * gets a `role="status"` note. The id is a plain prop so this package stays
+ * free of `next/navigation`.
  */
 
 "use client";
@@ -145,6 +154,10 @@ export interface TopicSprintPanelProps {
   now?: number;
   /** Extra classes for the panel. */
   className?: string;
+  /** A scheduled session to land on (`?sprintSession=<id>`); blank or missing lands nowhere. */
+  linkedSessionId?: string | null;
+  /** Switches the host's topic, so a linked session scheduled under another topic can be shown. */
+  onShowTopic?: (topic: string) => void;
 }
 
 /**
@@ -164,11 +177,14 @@ export function TopicSprintPanel({
   authorId = "me",
   now = Date.now(),
   className,
+  linkedSessionId,
+  onShowTopic,
 }: TopicSprintPanelProps) {
   const { data: persistedNotes, refresh } = useStoreSnapshot<SprintNote[]>(listSprintNotes, []);
   const {
     sessions: persistedSessions,
     synced: sessionsSynced,
+    loaded: sessionsLoaded,
     scheduleSession,
     cancelSession,
     refreshSessions,
@@ -302,6 +318,46 @@ export function TopicSprintPanel({
     () => getPastSprintSessions(sessionsForTopic, todayKey),
     [sessionsForTopic, todayKey],
   );
+
+  const linkedId = linkedSessionId?.trim() || null;
+  const linkedSession = linkedId ? persistedSessions.find((session) => session.id === linkedId) : undefined;
+  const linkedOtherTopic = linkedSession !== undefined && linkedSession.topic !== topic;
+  const linkedIsPast = linkedSession !== undefined && linkedSession.scheduledDayKey < todayKey;
+  const linkedMissing = linkedId !== null && sessionsLoaded && linkedSession === undefined;
+  const linkedRowRef = useRef<HTMLDivElement | null>(null);
+  const topicSwitchedFor = useRef<string | null>(null);
+  const pastOpenedFor = useRef<string | null>(null);
+  const scrolledTo = useRef<string | null>(null);
+
+  // Switch to the linked session's topic once per id, so typing another topic
+  // afterwards isn't undone.
+  useEffect(() => {
+    if (!linkedSession || !linkedOtherTopic || !onShowTopic || topicSwitchedFor.current === linkedSession.id) return;
+    topicSwitchedFor.current = linkedSession.id;
+    onShowTopic(linkedSession.topic);
+  }, [linkedSession, linkedOtherTopic, onShowTopic]);
+
+  // Open the past sessions once per id; the user can still hide them again.
+  useEffect(() => {
+    if (!linkedSession || linkedOtherTopic || !linkedIsPast || pastOpenedFor.current === linkedSession.id) return;
+    pastOpenedFor.current = linkedSession.id;
+    setShowPastSessions(true);
+  }, [linkedSession, linkedOtherTopic, linkedIsPast]);
+
+  const linkedShown = linkedSession !== undefined && !linkedOtherTopic && (!linkedIsPast || showPastSessions);
+  useEffect(() => {
+    if (!linkedShown || !linkedId || scrolledTo.current === linkedId) return;
+    const node = linkedRowRef.current;
+    if (!node) return;
+    scrolledTo.current = linkedId;
+    node.scrollIntoView?.({ block: "center" });
+  }, [linkedShown, linkedId]);
+
+  /** Outline, `aria-current` and the scroll ref for the linked session's row. */
+  const linkedRowProps = (id: string) =>
+    id === linkedId
+      ? { ref: linkedRowRef, "aria-current": "true" as const, className: "rounded-lg ring-2 ring-primary" }
+      : {};
 
   const addSession = () => {
     if (!sessionTitle.trim() || !sessionDayKey) return;
@@ -622,23 +678,33 @@ export function TopicSprintPanel({
           sessionsSynced ? "Synced to your account." : "Sign in to sync sessions across your devices."
         }
       >
+        {linkedMissing ? (
+          <p role="status" className="border-border text-muted-foreground rounded-md border border-dashed p-3 text-sm">
+            That session isn't on this device. It may have been cancelled, or not synced yet.
+          </p>
+        ) : linkedOtherTopic && !onShowTopic ? (
+          <p role="status" className="border-border text-muted-foreground rounded-md border border-dashed p-3 text-sm">
+            That session is scheduled under the topic “{linkedSession?.topic}”. Switch to that topic to see it.
+          </p>
+        ) : null}
         {upcomingSessions.length === 0 ? (
           <EmptyState title="No upcoming sessions" message="Schedule the next one below." />
         ) : (
           <div className="flex flex-col gap-2">
             {upcomingSessions.map((session) => (
-              <PanelRow
-                key={session.id}
-                title={session.title}
-                subtitle={formatSprintSessionDay(session.scheduledDayKey)}
-                trailing={
-                  session.scheduledDayKey === todayKey ? <Pill tone="info">Today</Pill> : undefined
-                }
-              >
-                <Button variant="ghost" size="sm" onClick={() => removeSession(session.id)}>
-                  Cancel
-                </Button>
-              </PanelRow>
+              <div key={session.id} data-sprint-session-id={session.id} {...linkedRowProps(session.id)}>
+                <PanelRow
+                  title={session.title}
+                  subtitle={formatSprintSessionDay(session.scheduledDayKey)}
+                  trailing={
+                    session.scheduledDayKey === todayKey ? <Pill tone="info">Today</Pill> : undefined
+                  }
+                >
+                  <Button variant="ghost" size="sm" onClick={() => removeSession(session.id)}>
+                    Cancel
+                  </Button>
+                </PanelRow>
+              </div>
             ))}
           </div>
         )}
@@ -663,15 +729,16 @@ export function TopicSprintPanel({
             {showPastSessions ? (
               <div className="flex flex-col gap-2">
                 {pastSessions.map((session) => (
-                  <PanelRow
-                    key={session.id}
-                    title={session.title}
-                    subtitle={formatSprintSessionDay(session.scheduledDayKey)}
-                  >
-                    <Button variant="ghost" size="sm" onClick={() => removeSession(session.id)}>
-                      Remove
-                    </Button>
-                  </PanelRow>
+                  <div key={session.id} data-sprint-session-id={session.id} {...linkedRowProps(session.id)}>
+                    <PanelRow
+                      title={session.title}
+                      subtitle={formatSprintSessionDay(session.scheduledDayKey)}
+                    >
+                      <Button variant="ghost" size="sm" onClick={() => removeSession(session.id)}>
+                        Remove
+                      </Button>
+                    </PanelRow>
+                  </div>
                 ))}
               </div>
             ) : null}
