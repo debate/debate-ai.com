@@ -30,6 +30,7 @@ import { CardSourceExtractionPanel } from "./data/CardSourceExtractionPanel";
 import { CardTextR2Panel } from "./data/CardTextR2Panel";
 import { CaselistRankedScrapePanel } from "./data/CaselistRankedScrapePanel";
 import { CaselistSyncPanel } from "./data/CaselistSyncPanel";
+import { CaselistOpponentCoveragePanel } from "./data/CaselistOpponentCoveragePanel";
 import { CaselistTeamSyncPanel } from "./data/CaselistTeamSyncPanel";
 import { DbBackupPanel } from "./data/DbBackupPanel";
 import { ServiceLoginsPanel } from "./data/ServiceLoginsPanel";
@@ -833,6 +834,8 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
           <CaselistTeamSyncPanel />
 
           <CaselistRankedScrapePanel />
+
+          <CaselistOpponentCoveragePanel />
         </>
       )}
 
