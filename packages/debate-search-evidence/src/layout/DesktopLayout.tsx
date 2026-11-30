@@ -21,6 +21,17 @@ import { AiAnalysisSidebar } from "../components/card-viewer/AiAnalysisSidebar"
 import type { SearchResult } from "../types"
 import type { SetSearchTermOptions } from "../hooks/useSearchState"
 
+/**
+ * Panel sizes as percentages of the group, with floors that keep each pane
+ * readable. Strings on purpose: react-resizable-panels v4 treats a bare number
+ * as pixels, which once opened the page with 20px panes.
+ */
+export const DESKTOP_PANEL_SIZES = {
+  results: { defaultSize: "25%", minSize: "15%", maxSize: "50%" },
+  card: { defaultSize: "50%", collapsedDefaultSize: "75%", minSize: "25%", maxSize: "80%" },
+  ai: { defaultSize: "25%", minSize: "15%", maxSize: "50%" },
+} as const
+
 /** Props for the {@link DesktopLayout} component. */
 interface DesktopLayoutProps {
   /** Current search term. */
@@ -97,7 +108,7 @@ export function DesktopLayout(props: DesktopLayoutProps) {
     <div className="flex-1 min-h-0 hidden md:block overflow-hidden">
       <ResizablePanelGroup orientation="horizontal" className="h-full">
         {/* Left panel: search sidebar */}
-        <ResizablePanel defaultSize={20} minSize={10} maxSize={50}>
+        <ResizablePanel {...DESKTOP_PANEL_SIZES.results}>
           <ResearchSearchSidebar
             searchTerm={searchTerm}
             setSearchTerm={setSearchTerm}
@@ -117,7 +128,15 @@ export function DesktopLayout(props: DesktopLayoutProps) {
         <ResizableHandle withHandle />
 
         {/* Center panel: card content viewer */}
-        <ResizablePanel maxSize={80} minSize={20} defaultSize={isAiAnalysisSidebarCollapsed ? 80 : 50}>
+        <ResizablePanel
+          minSize={DESKTOP_PANEL_SIZES.card.minSize}
+          maxSize={DESKTOP_PANEL_SIZES.card.maxSize}
+          defaultSize={
+            isAiAnalysisSidebarCollapsed
+              ? DESKTOP_PANEL_SIZES.card.collapsedDefaultSize
+              : DESKTOP_PANEL_SIZES.card.defaultSize
+          }
+        >
           <CardContentViewer
             selectedResult={selectedResult}
             viewMode={viewMode}
@@ -130,7 +149,7 @@ export function DesktopLayout(props: DesktopLayoutProps) {
         {!isAiAnalysisSidebarCollapsed && (
           <>
             <ResizableHandle withHandle />
-            <ResizablePanel defaultSize={20} minSize={10} maxSize={50}>
+            <ResizablePanel {...DESKTOP_PANEL_SIZES.ai}>
               <AiAnalysisSidebar
                 selectedResult={selectedResult}
                 customPrompt={customPrompt}
