@@ -84,7 +84,9 @@ import {
   canPaintMyFilesIndex,
   clearStoredMyFilesIndex,
   isIndexOnlyDocument,
+  fetchMyFilesIndex,
   type MyFilesIndex,
+  type MyFilesIndexFetch,
   myFilesOwnerOf,
   mergeMyFilesIndex,
   readStoredMyFilesIndex,
@@ -448,19 +450,23 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
    * are not downloaded again; the few that changed elsewhere are fetched by
    * id. With no index (offline, an error) or nothing cached yet, the full
    * list is fetched as before. A failed request keeps the local copy rather
-   * than emptying the tree.
+   * than emptying the tree — and when the server said it was busy, the full
+   * list (every file's content, a far heavier read) is not asked for on top
+   * while this device has files to show.
    */
   const syncMyFiles = async (
     cachedDocs: readonly ReasonDocument[],
     // Already in flight when the load started it before reading IndexedDB.
-    indexRequest: Promise<MyFilesIndex | null> = refreshMyFilesIndex({ storage: null }),
+    indexRequest: Promise<MyFilesIndexFetch> = fetchMyFilesIndex({ storage: null }),
   ) => {
     const gen = myFilesGenRef.current
     const current = () => gen === myFilesGenRef.current
     // Stored here rather than by the refresh, so an answer for an account
     // signed out meanwhile is never written down as the new one's.
-    const fetchedIndex = await indexRequest
+    const fetched = await indexRequest
     if (!current()) return
+    if (fetched.status === "busy" && (cachedDocs.length > 0 || (readStoredMyFilesIndex()?.items.length ?? 0) > 0)) return
+    const fetchedIndex = fetched.index
     const index = fetchedIndex && withOwner(fetchedIndex, ownerRef.current ?? sessionOwnerRef.current)
     if (index) writeStoredMyFilesIndex(index)
     if (index) {
@@ -523,7 +529,7 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
     // Ask the server for its index straight away — not after IndexedDB (or
     // the Topic Starters catalogue, which can be tens of MB) has been read —
     // so the check for updates overlaps the local reads.
-    const indexRequest = refreshMyFilesIndex({ storage: null })
+    const indexRequest = fetchMyFilesIndex({ storage: null })
 
     // Your files and the Topic Starters load side by side: neither waits for
     // the other's local read or network answer.

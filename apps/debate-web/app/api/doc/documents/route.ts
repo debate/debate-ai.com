@@ -4,6 +4,7 @@ import { getDBFromContext } from "@/lib/database/context"
 import { documents } from "@/lib/database/schema"
 import { getSession, getUserIdOrUnavailable } from "@/lib/auth/session"
 import { withRouteErrors } from "@/lib/api/route-errors"
+import { withD1Retry } from "@/lib/database/d1-retry"
 import { normalizeFormat } from "@debate-ai/reason-docs/lib/debate-editor/format"
 import { ensureDocumentColumns, fileStatColumns } from "@/lib/file-stats/columns"
 import { checkDocumentParent, parseDocumentPatch } from "@debate-ai/reason-docs/lib/reason-docs/doc-parent"
@@ -30,11 +31,17 @@ export const GET = withRouteErrors("GET /api/doc/documents", async (_req: NextRe
   const userId = await getUserIdOrUnavailable()
   await ensureDocumentColumns(db)
 
-  const rows = await db
-    .select()
-    .from(documents)
-    .where(userId ? eq(documents.userId, userId) : isNull(documents.userId))
-    .orderBy(desc(documents.updatedAt))
+  // Every row's content, so a slow D1 would otherwise hold this for as long
+  // as the read takes; past the budget it answers `503 busy` instead.
+  const rows = await withD1Retry(
+    () =>
+      db
+        .select()
+        .from(documents)
+        .where(userId ? eq(documents.userId, userId) : isNull(documents.userId))
+        .orderBy(desc(documents.updatedAt)),
+    { label: "my files list", attempts: 2, timeoutMs: 10_000, deadlineMs: 12_000 },
+  )
 
   return NextResponse.json(rows)
 })

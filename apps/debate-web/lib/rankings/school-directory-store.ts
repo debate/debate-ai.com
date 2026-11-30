@@ -37,6 +37,7 @@ import {
 } from "@debate-ai/rankings/src/schools/school-directory";
 import type { getDBFromContext } from "@/lib/database/context";
 import { buildSchoolSeasonNames } from "./school-season-store";
+import { createMissingSchemaObjects, ensureSchemaOnce } from "@/lib/database/schema-guard";
 
 type Database = Awaited<ReturnType<typeof getDBFromContext>>;
 
@@ -61,17 +62,10 @@ export const SCHOOL_NAME_BACKFILL_BUDGET = 6;
 /** A day: the directory is rebuilt when older. */
 const MAX_AGE_SECONDS = 24 * 60 * 60;
 
-let tableReady: Promise<void> | null = null;
-
 function ensureTable(db: Database): Promise<void> {
-  tableReady ??= Promise.resolve(db.run(sql.raw(CREATE_SQL))).then(
-    () => undefined,
-    (error) => {
-      tableReady = null;
-      throw error;
-    },
-  );
-  return tableReady;
+  return ensureSchemaOnce("school-directory-table", async () => {
+    await createMissingSchemaObjects(db, [CREATE_SQL]);
+  });
 }
 
 /** Where the directory's names come from; swapped out in tests. */

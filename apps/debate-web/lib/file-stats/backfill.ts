@@ -19,7 +19,7 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { getDBFromContext } from "@/lib/database/context";
 import { documents, topicStarterItems } from "@/lib/database/schema";
-import { ensureTopicStarterColumns } from "@/lib/topic-starters/changes";
+import { ensureTopicStarterColumns, migrateLegacyTopicCodes } from "@/lib/topic-starters/changes";
 import { ensureDocumentColumns, fileStatColumns } from "./columns";
 
 type Database = Awaited<ReturnType<typeof getDBFromContext>>;
@@ -105,6 +105,7 @@ async function fillDocumentAuthors(db: Database): Promise<number> {
  */
 export async function backfillFileStats(db: Database, { budgetMs = 20_000 }: { budgetMs?: number } = {}): Promise<FileStatsBackfillResult> {
   await ensureTopicStarterColumns(db);
+  await migrateLegacyTopicCodes(db);
   await ensureDocumentColumns(db);
   const deadline = Date.now() + budgetMs;
   const topicUpdated = await backfillTable(db, topicStarterItems, deadline);

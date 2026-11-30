@@ -19,6 +19,7 @@ import {
 import type { getDBFromContext } from "@/lib/database/context";
 import { ensureTableColumns } from "@/lib/database/ensure-columns";
 import { dataDeletionRequests, notifications, user, userSettings } from "@/lib/database/schema";
+import { createMissingSchemaObjects, ensureSchemaOnce } from "@/lib/database/schema-guard";
 
 type Database = Awaited<ReturnType<typeof getDBFromContext>>;
 
@@ -32,17 +33,10 @@ const CREATE_TABLE_SQL = `CREATE TABLE IF NOT EXISTS "data_deletion_requests" (
   "created_at" integer DEFAULT (unixepoch()) NOT NULL
 )`;
 
-let tableReady: Promise<void> | null = null;
-
 function ensureTable(db: Database): Promise<void> {
-  tableReady ??= Promise.resolve(db.run(sql.raw(CREATE_TABLE_SQL))).then(
-    () => undefined,
-    (error) => {
-      tableReady = null;
-      throw error;
-    },
-  );
-  return tableReady;
+  return ensureSchemaOnce("data-deletion-requests-table", async () => {
+    await createMissingSchemaObjects(db, [CREATE_TABLE_SQL]);
+  });
 }
 
 /** A stored request, as the settings tab lists it. */
