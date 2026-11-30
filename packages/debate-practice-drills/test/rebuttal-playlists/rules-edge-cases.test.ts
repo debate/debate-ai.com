@@ -265,13 +265,14 @@ describe("playlist lookups", () => {
 });
 
 describe("progress edge cases", () => {
-  const seat = (side: "aff" | "neg", submitted: boolean) => ({ side, person: null, submitted, text: null, coachLeft: 3 });
+  const seat = (side: "aff" | "neg", submitted: boolean) => ({ side, person: null, submitted, recorded: false, text: null, coachLeft: 3 });
   const drill = (extra: Partial<RebuttalDrill>): RebuttalDrill => ({
     id: "d",
     playlistId: "p",
     videoId: "v1",
     format: "policy",
     topic: "t",
+    speech: "2AR",
     status: "writing",
     vsAi: true,
     viewerSide: "aff",
