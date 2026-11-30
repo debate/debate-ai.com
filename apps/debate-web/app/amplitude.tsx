@@ -28,11 +28,14 @@ export function Amplitude() {
   const { user, isLoading } = useSession()
 
   useEffect(() => {
-    const key = resolveAmplitudeKey(process.env.NEXT_PUBLIC_AMPLITUDE_API_KEY, window.location.hostname)
+    const buildKey = process.env.NEXT_PUBLIC_AMPLITUDE_API_KEY
+    const key = resolveAmplitudeKey(buildKey)
     if (!key) {
-      // Expected in local dev and preview builds; production falls back to
-      // the public project key (@debate-ai/webview/lib/analytics/amplitude/key.ts)
-      console.info("[amplitude] NEXT_PUBLIC_AMPLITUDE_API_KEY is not set — no events will be sent")
+      if (buildKey?.trim()) {
+        console.warn("[amplitude] NEXT_PUBLIC_AMPLITUDE_API_KEY is not a 32-character project API key — analytics disabled")
+      } else if (process.env.NODE_ENV !== "production") {
+        console.info("[amplitude] NEXT_PUBLIC_AMPLITUDE_API_KEY is not set — no events will be sent")
+      }
       return
     }
     let cancelled = false

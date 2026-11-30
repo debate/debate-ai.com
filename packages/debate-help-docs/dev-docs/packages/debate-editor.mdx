@@ -72,9 +72,38 @@ once; an id this device doesn't hold posts an info notice instead. Either way
 it drops `?flashcardDeck=` and keeps every other parameter.
 
 Known gaps: as for quick cards, only a page where the editor boots acts on the
-link, and a deck that arrives after the merge isn't picked up. Flashcards
-(`saved_learn_cards`) have no per-row link yet: their list lives in
-`learn-manage-ui.ts`, an upstream file, so that link needs a patch hook.
+link, and a deck that arrives after the merge isn't picked up.
+
+## Flashcard deep links
+
+Settings → More saved work → **Flashcards** → **Manage** links each
+`saved_learn_cards` row to `/reason-editor?flashcard=<id>` (the row's
+`client_id`, which is the card's own `id`). `FLASHCARDS_PAGE_HREF`,
+`FLASHCARD_LINK_PARAM`, `buildFlashcardOpenHref`, `readLinkedFlashcardId` and
+`searchWithoutFlashcardLink` live in `overlay/editor/flashcard-link.ts`
+(public subpath `@debate-ai/editor/flashcard-link`, no imports);
+`sqlToolItemHref` in `apps/debate-ai.com` mirrors it and a test checks they
+agree.
+
+`boot()` also calls `openFlashcardFromLocation`
+(`overlay/editor/flashcard-link-open.ts`). It waits on
+`learnCardsSync.ready()` — resolved when the first `init()` finishes its
+merge; like the deck sync, a second `init()` now returns the first one's
+promise — for at most `FLASHCARD_READY_TIMEOUT_MS` (15 s), then calls
+`openLearnManageAt(cardId)`. That is the one patch hook this link needs, in
+the upstream `learn-manage-ui.ts`: `openLearnManage()` (still argument-free,
+wired to click listeners) and `openLearnManageAt` share a `showLearnManage`
+body, `openLearnManageAt` replaces an overlay already open, and the linked
+card's row is outlined inline, marked `aria-current` and scrolled into view
+once the overlay is on the page. An id this device doesn't hold posts an info
+notice ("Flashcard not found") instead. Either way it drops `?flashcard=` and
+keeps every other parameter.
+
+Known gaps: as for quick cards and decks, only a page where the editor boots
+acts on the link, and a card that arrives after the merge isn't picked up.
+The Flashcards filter starts empty and suspended cards are shown, so the
+linked card is always in the list when the overlay opens; typing a filter that
+hides it is the user's choice.
 
 ## Tests
 

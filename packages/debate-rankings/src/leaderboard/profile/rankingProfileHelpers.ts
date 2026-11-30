@@ -356,7 +356,7 @@ export function summarizeSchool(entries: ProfileEntry[]): SchoolSummary {
 }
 
 /** Video library style (1 Policy, 2 PF, 3 LD, 4 College) each rankings dataset covers. */
-const DATASET_VIDEO_STYLE: Record<string, DebateStyle> = {
+export const DATASET_VIDEO_STYLE: Record<string, DebateStyle> = {
   hscx: 1,
   hspf: 2,
   hsld: 3,

@@ -197,6 +197,20 @@ async function matchInCache(request: Request): Promise<Response | undefined> {
   return cache.match(request);
 }
 
+/**
+ * This build's cached copy of the page a navigation asks for: the exact URL,
+ * else the same path under another query string (`/research/cards?q=…` falls
+ * back to `/research/cards`). Only an HTML response counts, so a cached RSC
+ * payload (`?_rsc=`) can never be handed to the browser as a page.
+ */
+async function matchPageInCache(request: Request): Promise<Response | undefined> {
+  const cache = await caches.open(CACHE_NAME);
+  const exact = await cache.match(request);
+  if (exact) return exact;
+  const samePath = await cache.matchAll(request, { ignoreSearch: true, ignoreVary: true });
+  return samePath.find((response) => response.headers.get("content-type")?.includes("text/html"));
+}
+
 // Cache.put rejects for non-GET requests and can throw on opaque/odd
 // responses; it's fire-and-forget by design (the response is already on its
 // way back to the page), so failures here must never surface as unhandled
@@ -298,6 +312,12 @@ async function onFetch(event: FetchEvent): Promise<Response> {
       const networkResponse = await fetch(event.request);
       if (networkResponse.ok) {
         await putInCache(event.request, networkResponse.clone());
+      } else if (networkResponse.status >= 500 && event.request.mode === "navigate") {
+        // The origin is up but failing (a Worker error, or D1 shedding load
+        // while the page renders): a copy of this page from this build beats
+        // an error page. Never the app shell — that is a different route.
+        const cachedPage = await matchPageInCache(event.request);
+        if (cachedPage) return cachedPage;
       }
       return networkResponse;
     } catch (error) {
@@ -306,7 +326,9 @@ async function onFetch(event: FetchEvent): Promise<Response> {
       if (event.request.signal?.aborted) return Response.error();
       const retried = await retryNavigation(event.request);
       if (retried) return retried;
-      const cachedResponse = await matchInCache(event.request);
+      const cachedResponse = isNavigationRequest(event.request)
+        ? await matchPageInCache(event.request)
+        : await matchInCache(event.request);
       if (cachedResponse) return cachedResponse;
       // Last resort: serve app shell for navigation requests
       if (isNavigationRequest(event.request)) {
