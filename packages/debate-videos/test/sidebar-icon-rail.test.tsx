@@ -71,6 +71,27 @@ afterEach(async () => {
   view = null;
 });
 
+describe("SidebarIconRail footer", () => {
+  it("draws no footer by default", async () => {
+    const container = await render();
+    expect(container.querySelector("[data-sidebar-rail-footer]")).toBeNull();
+  });
+
+  it("pins the footer at the very foot of the rail, below the expand button", async () => {
+    const container = await render({ onExpand: () => {}, footer: <span data-testid="foot">account</span> });
+    const rail = container.querySelector("nav[data-sidebar-rail]")!;
+    const footer = container.querySelector("[data-sidebar-rail-footer]")!;
+    expect(rail.lastElementChild).toBe(footer);
+    expect(footer.contains(container.querySelector('[data-testid="foot"]'))).toBe(true);
+    expect(footer.previousElementSibling).toBe(button(container, "Expand sidebar"));
+  });
+
+  it("pushes the footer to the bottom itself when there is no expand button", async () => {
+    const container = await render({ footer: <span>account</span> });
+    expect(container.querySelector("[data-sidebar-rail-footer]")!.className).toContain("mt-auto");
+  });
+});
+
 describe("SidebarIconRail", () => {
   it("draws one aria-labelled icon button per top-level section", async () => {
     const container = await render();

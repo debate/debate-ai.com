@@ -53,6 +53,11 @@
  *   measured from the rail's right edge instead. `rail={null}` keeps that
  *   wrapper while showing no rail, so a page that switches between the two
  *   does not remount what is beside the sidebar.
+ * - **A hidden column keeps its foot.** With `collapsedFooter` (and no `rail`)
+ *   a slim strip stays at the window's left edge while the column is hidden,
+ *   holding that footer — the app's compact account menu — so the user menu
+ *   does not go away with the column. Like the rail it keeps its own width and
+ *   everything measured from the left edge is measured from its right edge.
  *
  * While a drag is in progress the library sets `pointer-events: none` on the
  * panels, so a same-origin frame in the content column cannot swallow the
@@ -162,6 +167,13 @@ export interface ResizableSidebarLayoutProps {
    * omit it to have no wrapper at all.
    */
   rail?: React.ReactNode
+  /**
+   * What a slim strip at the left edge holds while the column is hidden, above
+   * its own "Show sidebar" button, so the column's footer (the account menu)
+   * is not lost with it. Ignored when
+   * there is a `rail`, which carries its own footer.
+   */
+  collapsedFooter?: React.ReactNode
 }
 
 export function ResizableSidebarLayout({
@@ -174,10 +186,9 @@ export function ResizableSidebarLayout({
   appChrome,
   autoCollapse = false,
   rail,
+  collapsedFooter,
 }: ResizableSidebarLayoutProps) {
-  const railOffset = rail ? SIDEBAR_RAIL_WIDTH : 0
-  const railOffsetRef = useRef(railOffset)
-  railOffsetRef.current = railOffset
+  const hasStrip = rail === undefined && collapsedFooter != null
   const panelRef = usePanelRef()
   // Nothing is saved until the stored width has been applied: the panel
   // reports its default size on mount, which would otherwise overwrite it.
@@ -206,6 +217,10 @@ export function ResizableSidebarLayout({
   const [shownHere, setShownHere] = useState(false)
   useEffect(() => setShownHere(false), [autoCollapse])
   const collapsed = autoCollapse ? !shownHere : storedCollapsed
+  const stripShown = hasStrip && collapsed
+  const railOffset = rail || stripShown ? SIDEBAR_RAIL_WIDTH : 0
+  const railOffsetRef = useRef(railOffset)
+  railOffsetRef.current = railOffset
   const setCollapsed = useCallback(
     (next: boolean) => (autoCollapse ? setShownHere(!next) : setSidebarCollapsed(next)),
     [autoCollapse],
@@ -418,7 +433,7 @@ export function ResizableSidebarLayout({
         // Below md: no sidebar, no handle — the content panel is then the only
         // flex item growing, so it takes the full width.
         "max-md:[&>[data-panel]:first-child]:hidden! max-md:[&>[data-separator]]:hidden!",
-        rail !== undefined && "min-w-0 flex-1",
+        (rail !== undefined || hasStrip) && "min-w-0 flex-1",
         className,
       )}
     >
@@ -446,7 +461,7 @@ export function ResizableSidebarLayout({
               ? // Over the page, not beside it: the content column keeps its width.
                 cn(
                   "fixed z-50 border-r border-border bg-background/85 shadow-2xl backdrop-blur-md",
-                  rail ? "left-14" : "left-0",
+                  rail || stripShown ? "left-14" : "left-0",
                 )
               : "sticky w-full bg-background/40",
           )}
@@ -490,7 +505,7 @@ export function ResizableSidebarLayout({
       </Panel>
       {/* No tab on an `autoCollapse` page: it would sit over the page's own
           sidebar. The left edge still peeks the column there. */}
-      {collapsed && !peek && !autoCollapse && (
+      {collapsed && !peek && !autoCollapse && !stripShown && (
         <button
           type="button"
           data-app-chrome={appChrome || undefined}
@@ -508,10 +523,29 @@ export function ResizableSidebarLayout({
     </Group>
   )
 
-  if (rail === undefined) return group
+  if (rail === undefined && !hasStrip) return group
   return (
     <div className="flex min-h-screen">
       {rail}
+      {stripShown && (
+        <nav
+          aria-label="Account"
+          data-app-chrome={appChrome || undefined}
+          data-sidebar-footer-strip
+          className="sticky top-0 z-40 hidden h-screen w-14 shrink-0 flex-col items-center justify-end self-start gap-1 border-r border-border bg-muted/40 py-2 md:flex"
+        >
+          {collapsedFooter}
+          <button
+            type="button"
+            onClick={() => setCollapsed(false)}
+            aria-label="Show sidebar"
+            title="Show sidebar (Ctrl+B)"
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          >
+            <PanelLeftOpen className="size-4" />
+          </button>
+        </nav>
+      )}
       {group}
     </div>
   )
