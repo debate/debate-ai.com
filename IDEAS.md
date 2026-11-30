@@ -65,7 +65,7 @@ Worked through one at a time; ticked when done on master. The daily school preco
 - **Completed** (2026-11-30, PR [#2249](https://github.com/debate/debate-ai.com/pull/2249), merged in `fc7ccc9d`) — slice: **Restore from export brings back opponent personas**
   - [x] `customOpponentPersonas` joins `RESTORABLE_SQL_TOOLS`, insert-only, always restored private (`shared: false`)
   - [x] Settings marks the table restorable; docs in `features/app-ui.mdx` and `dev-docs/setup/app-schema.md`; Vitest in `saved-data-restore.test.ts`
-- **In Progress** (2026-11-30, branch `claude/gifted-babbage-yccdoz`) — slice: **Restore from export brings back coach materials with their versions** (the follow-up left by #2249)
+- **In Progress** (2026-11-30, branch `claude/gifted-babbage-yccdoz`, PR [#2251](https://github.com/debate/debate-ai.com/pull/2251)) — slice: **Restore from export brings back coach materials with their versions** (the follow-up left by #2249)
   - Goal: a coach material exported from Settings (Export all, the table's Export, or one row's Export) comes back on Restore together with its earlier versions, so a deleted material isn't lost and its version history isn't either
   - Non-goals: restoring `saved_tournament_results`; changing how the Coaching page merges materials; overwriting anything still in the account
   - [x] Export: every `coachMaterials` row in `moreSavedWork` carries `versions` (its `saved_coach_material_versions` records, oldest first), owner-scoped
@@ -74,7 +74,8 @@ Worked through one at a time; ticked when done on master. The daily school preco
   - [x] Settings: the table is marked restorable, the report names coach materials / earlier versions and says where they show up
   - [x] Vitest: export carries versions, restore, never-overwrite / invalid / oversized / foreign-version skips, Export → delete → Restore round trip
   - [x] Docs (`features/app-ui.mdx`, `dev-docs/setup/app-schema.md`). Verified: saved-data + Settings suites 395/395, `apps/debate-web` and `debate-webview` typecheck clean, `bun run build` 5/5. The full `bun run test` has the same 35 unrelated failures as master (docs routes, native wrapper, school logos, sidebar, rebuttal playlists)
-  - [ ] PR opened; review and merge (moves to Completed once merged)
+  - [x] PR opened ([#2251](https://github.com/debate/debate-ai.com/pull/2251))
+  - [ ] Review and merge (moves to Completed once merged)
   - Follow-ups (not started): a page that opens `saved_tournament_results` (the standings sync hook `useStandingsAccountSync` it names no longer exists)
 
 ### \. **Debate Coaching AI Persona**
