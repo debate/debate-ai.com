@@ -15,6 +15,7 @@ Entry: `src/react/index.tsx` — consumed as source, no build step. Tests in
 | `debate-editor/collab-bridge` | Collaborative editing bridge |
 | `debate-editor/quick-card-link` | `?quickCard=<id>` deep-link helpers (no imports; the app's Settings → Manage builds its links with the same shape) |
 | `debate-editor/flashcard-deck-link` | `?flashcardDeck=<id>` deep-link helpers, same shape, for the Decks overlay |
+| `debate-editor/flashcard-link` | `?flashcard=<id>` deep-link helpers, same shape, for the Flashcards manage overlay |
 | `debate-editor/styles.css` | Styles |
 
 Never reach past these into `src/`.

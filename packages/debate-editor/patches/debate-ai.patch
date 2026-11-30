@@ -1577,7 +1577,7 @@ index 927a931..43dece7 100644
    await openRecoverySidebar(entries, {
      onSave: async (entry) => {
 diff --git a/src/editor/learn-manage-ui.ts b/src/editor/learn-manage-ui.ts
-index 8085c45..cadea99 100644
+index 8085c45..62e2bae 100644
 --- a/src/editor/learn-manage-ui.ts
 +++ b/src/editor/learn-manage-ui.ts
 @@ -11,8 +11,11 @@
@@ -1592,7 +1592,32 @@ index 8085c45..cadea99 100644
  import { isDue } from './learn-scheduler.js';
  import type { CardState } from './learn-scheduler.js';
  import type { CardDef, ExportedCard } from './learn-store.js';
-@@ -154,6 +157,10 @@ export function openLearnManage(): void {
+@@ -134,6 +137,24 @@ function parseImportedAnchor(raw: unknown): AnchorDescriptor | null {
+ }
+ 
+ export function openLearnManage(): void {
++  showLearnManage(null);
++}
++
++/** Closes the open manage overlay, if any (set while one is open). */
++let closeOpenManage: (() => void) | null = null;
++
++/**
++ * Opens the manage overlay on one card — a `?flashcard=<id>` link from
++ * Settings → Manage (`flashcard-link-open.ts`). The card's row is outlined,
++ * marked `aria-current` and scrolled into view; an overlay already open is
++ * replaced so the card is shown.
++ */
++export function openLearnManageAt(cardId: string): void {
++  closeOpenManage?.();
++  showLearnManage(cardId);
++}
++
++function showLearnManage(linkedCardId: string | null): void {
+   if (openOverlay) return; // already open — single instance
+ 
+   const overlay = document.createElement('div');
+@@ -154,6 +175,10 @@ export function openLearnManage(): void {
    title.textContent = 'Flashcards';
    const count = document.createElement('span');
    count.className = 'pmd-learn-manage-count';
@@ -1603,7 +1628,7 @@ index 8085c45..cadea99 100644
    const newCard = document.createElement('button');
    newCard.type = 'button';
    newCard.className = 'pmd-learn-manage-new';
-@@ -190,13 +197,25 @@ export function openLearnManage(): void {
+@@ -190,13 +215,25 @@ export function openLearnManage(): void {
    reviewAll.addEventListener('click', () =>
      openLearnSession({ kind: 'all' }, { title: 'Review — all', onShowInContext: cleanup }),
    );
@@ -1630,7 +1655,17 @@ index 8085c45..cadea99 100644
  
    const toolbar = document.createElement('div');
    toolbar.className = 'pmd-learn-manage-toolbar';
-@@ -258,6 +277,7 @@ export function openLearnManage(): void {
+@@ -247,7 +284,9 @@ export function openLearnManage(): void {
+     popOverlay(overlayToken);
+     overlay.remove();
+     openOverlay = null;
++    closeOpenManage = null;
+   }
++  closeOpenManage = cleanup;
+ 
+   // ── List body ───────────────────────────────────────────────────────
+   function renderList(): void {
+@@ -258,6 +297,7 @@ export function openLearnManage(): void {
      const docs = new Map(learnStore.listDocs().map((d) => [d.docId, d]));
  
      count.textContent = cards.length === 1 ? '1 card' : `${cards.length} cards`;
@@ -1638,6 +1673,29 @@ index 8085c45..cadea99 100644
  
      // Group cardIds by docId; track which cards are anchored anywhere and
      // how many files each is shared across.
+@@ -373,6 +413,14 @@ export function openLearnManage(): void {
+   function cardRow(card: CardDef, today: string, shared: boolean, canLink: boolean): HTMLElement {
+     const row = document.createElement('div');
+     row.className = 'pmd-learn-manage-card';
++    if (card.id === linkedCardId) {
++      // Outlined inline, like the linked deck in learn-deck-manage-ui.ts.
++      row.classList.add('pmd-learn-manage-card-linked');
++      row.setAttribute('aria-current', 'true');
++      row.style.outline = '2px solid var(--pmd-c-accent)';
++      row.style.outlineOffset = '1px';
++      row.style.background = 'var(--pmd-c-accent-soft)';
++    }
+ 
+     const typeBadge = document.createElement('span');
+     typeBadge.className = 'pmd-learn-manage-type';
+@@ -476,6 +524,7 @@ export function openLearnManage(): void {
+   renderList();
+   document.body.appendChild(overlay);
+   filterInput.focus();
++  listEl.querySelector<HTMLElement>('.pmd-learn-manage-card-linked')?.scrollIntoView?.({ block: 'nearest' });
+ }
+ 
+ /** Link an unanchored card to a file the user picks. Reads the file's
 diff --git a/src/editor/learn-store.ts b/src/editor/learn-store.ts
 index b0d47e7..dbc7c2a 100644
 --- a/src/editor/learn-store.ts
