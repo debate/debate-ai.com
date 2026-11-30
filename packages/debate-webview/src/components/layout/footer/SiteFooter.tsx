@@ -10,11 +10,11 @@
  * page: on the homepage there is no sidebar to hang it from, and the page ends
  * at the catalog with nothing after it. This is that footer: a brand block
  * (wordmark and slogan) beside the sidebar's apps and tool
- * sections, each a column holding every item the sidebar lists under it, plus
- * a Help and Support column (docs and email). The brand block also carries,
- * under the slogan, one row of icon buttons for the site and community links
- * and then the copyright with the Terms and Privacy links, so the column
- * fills the space beside the taller link columns. There is no bottom bar.
+ * sections, each a column holding every item the sidebar lists under it, then
+ * a last Learning column for the docs. The brand block also carries, under the slogan, one row of icon
+ * buttons for the site and community links and then the copyright with a row
+ * of text links: Terms, Privacy, Docs and Support. The column fills the space
+ * beside the taller link columns. There is no bottom bar.
  *
  * Its colors are theme tokens (`background`, `foreground`, `muted-foreground`,
  * `border`, `primary`, `accent`), the same ones the page and sidebar use, so it
@@ -38,7 +38,7 @@
  */
 
 import Link from "next/link";
-import { BookOpen, FileText, Mail } from "lucide-react";
+import { BookOpen, FileText } from "lucide-react";
 import { SiYoutube } from "@icons-pack/react-simple-icons";
 
 import {
@@ -102,39 +102,42 @@ const SITE_ICON_LINKS: FooterSectionLink[] = [
 ];
 
 /**
- * Introduction (`/docs`) and Overview Home (`/practice/features`) stay in the
- * sidebar, the docs tree, and the dock's Learning menu. The footer is the one
- * surface that does not list them (it links `/docs` as "Docs" already).
+ * Learning, the footer's last column: the docs tree's pinned rows
+ * (Introduction at `/docs`, Overview Home) and then its top-level folders,
+ * Debate Resources, Features and Topics. A docs folder has no page of its own,
+ * so each of those three links to the page the folder opens with. `/docs`
+ * needs a real page load, because the help site renders without the app shell.
  */
-const FOOTER_EXCLUDED_LEARNING_HREFS = new Set(["/docs", "/practice/features"]);
+const LEARNING_FOOTER_LINKS: FooterSectionLink[] = [
+  ...LEARNING_LINKS.map((link) => ({
+    href: link.href,
+    label: link.title,
+    icon: link.icon,
+    hardNavigate: link.href === "/docs",
+  })),
+  { href: "/docs/debate-basics/debate-resource-links", label: "Debate Resources" },
+  { href: "/docs/features/app-ui", label: "Features" },
+  { href: "/docs/topics/policy-topics", label: "Topics" },
+];
 
-const FOOTER_LEARNING_LINKS: FooterSectionLink[] = LEARNING_LINKS.filter(
-  (link) => !FOOTER_EXCLUDED_LEARNING_HREFS.has(link.href),
-).map((link) => ({
-  href: link.href,
-  label: link.title,
-  icon: link.icon,
-}));
-
-/** Terms of Service and Privacy Policy are separate pages, printed after the copyright. */
+/**
+ * The text links printed after the copyright: Terms of Service and Privacy
+ * Policy, then the docs site and the support inbox. `/docs` needs a real page
+ * load (no app shell).
+ */
 const LEGAL_LINKS: FooterSectionLink[] = [
   { href: "/legal/terms", label: "Terms" },
   { href: "/legal/privacy", label: "Privacy" },
-];
-
-/** The docs site and the support inbox. `/docs` needs a real page load (no app shell). */
-const HELP_LINKS: FooterSectionLink[] = [
-  { href: "/docs", label: "Docs", icon: FileText, hardNavigate: true },
-  { href: `mailto:${APP_EMAIL}`, label: "Email", icon: Mail },
+  { href: "/docs", label: "Docs", hardNavigate: true },
+  { href: `mailto:${APP_EMAIL}`, label: "Support" },
 ];
 
 /**
  * The footer's link columns, laid out the way the sidebar is: the apps, then
  * each of the nav tree's sections with every tool it holds (same titles and
- * order as `NavMain`), then Help and Support. Learning is included only when it still has
- * a row after the two exclusions above, so an empty column is not printed.
+ * order as `NavMain`), then Learning, which heads its column with a link to `/docs`.
  */
-const SECTIONS: { title: string; links: FooterSectionLink[] }[] = [
+const SECTIONS: { title: string; href?: string; links: FooterSectionLink[] }[] = [
   { title: "Apps", links: APPS_LINKS },
   ...SIDEBAR_TOOL_SECTIONS.map((section) => ({
     title: section.title,
@@ -143,10 +146,7 @@ const SECTIONS: { title: string; links: FooterSectionLink[] }[] = [
       label: tool.title,
     })),
   })),
-  ...(FOOTER_LEARNING_LINKS.length > 0
-    ? [{ title: "Learning", links: FOOTER_LEARNING_LINKS }]
-    : []),
-  { title: "Help and Support", links: HELP_LINKS },
+  { title: "Learning", href: "/docs", links: LEARNING_FOOTER_LINKS },
 ];
 
 /**
@@ -232,7 +232,7 @@ export function SiteFooter() {
             <div className="mt-4 flex flex-col gap-y-1 text-xs text-muted-foreground">
               <p>© 2026 Debate AI Institute. All rights reserved.</p>
               <nav aria-label="Legal">
-                <ul className="flex gap-4">
+                <ul className="flex flex-wrap gap-x-4 gap-y-1">
                   {LEGAL_LINKS.map((link) => (
                     <li key={link.href}>
                       <FooterRow {...link} />
@@ -243,11 +243,20 @@ export function SiteFooter() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-3 lg:grid-cols-none lg:grid-flow-col lg:gap-x-12">
+          <div className="grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-4 lg:grid-cols-none lg:grid-flow-col lg:gap-x-12">
             {SECTIONS.map((section) => (
               <nav key={section.title} aria-label={section.title}>
                 <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-foreground">
-                  {section.title}
+                  {section.href ? (
+                    <a
+                      href={section.href}
+                      className="rounded-sm transition-colors hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
+                    >
+                      {section.title}
+                    </a>
+                  ) : (
+                    section.title
+                  )}
                 </h2>
                 <ul className="flex flex-col">
                   {section.links.map((link) => (
