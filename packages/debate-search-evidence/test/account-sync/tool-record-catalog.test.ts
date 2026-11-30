@@ -64,6 +64,7 @@ const EXPECTED_ID_FIELDS: Record<string, string> = {
   coachPersonaPreferences: "id",
   soundEffectLevel: "id",
   recorderPlaybackSpeed: "id",
+  recorderCaptions: "id",
   flowEdits: "id",
   aiVersusRounds: "roundId",
   vulnerabilityReports: "roundId",
@@ -76,6 +77,7 @@ const EXPECTED_ID_FIELDS: Record<string, string> = {
   peerReviews: "cardId",
   contributions: "id",
   trackedArguments: "id",
+  docsFavoriteReferences: "id",
   revisionHistory: "id",
   reuseCheckHistory: "id",
   topicCoverageSnapshots: "id",
@@ -110,7 +112,9 @@ const EXPECTED_ID_FIELDS: Record<string, string> = {
   debateVideoReports: "id",
   debateVideoWatchHistory: "videoId",
   speechOutcomeRuns: "id",
+  videoFlowCharts: "videoId",
   videoWatchPreferences: "id",
+  pageFlowCharts: "pageKey",
 };
 
 describe("the synced collection catalog", () => {
@@ -207,7 +211,7 @@ describe("the synced collection catalog", () => {
     expect(findToolRecordCollection("prepNoteNotifications")).toMatchObject({
       storageKey: "prepNoteNotifications",
       idField: "id",
-      href: "/practice/prep",
+      href: "/research",
     });
     expect(findToolRecordCollection("questTeams")).toMatchObject({
       storageKey: "questTeams",
@@ -391,6 +395,30 @@ describe("the synced collection catalog", () => {
       storageKey: "debate-videos:speech-outcomes",
       idField: "id",
       href: "/videos",
+    });
+  });
+
+  it("syncs the watch page's flow charts, one record per video", () => {
+    // `@debate-ai/videos/src/state/flowChartStore.ts` moved each chart out of
+    // its own `debate-ai:flow-chart:<videoId>` key into one array, so a chart
+    // made with edited instructions follows the user to another device.
+    expect(findToolRecordCollection("videoFlowCharts")).toMatchObject({
+      storageKey: "debate-videos:flow-charts",
+      idField: "videoId",
+      href: "/videos",
+      section: "Videos",
+    });
+  });
+
+  it("syncs the docs pages' flow charts, one record per page", () => {
+    // `@debate-ai/videos/src/state/pageFlowChartStore.ts` moved each chart out
+    // of its own `debate-ai:page-flow-chart:<url>` key into one array keyed by
+    // the page's URL path, so a reader's chart follows them to another device.
+    expect(findToolRecordCollection("pageFlowCharts")).toMatchObject({
+      storageKey: "debate-videos:page-flow-charts",
+      idField: "pageKey",
+      href: "/docs",
+      section: "Research",
     });
   });
 

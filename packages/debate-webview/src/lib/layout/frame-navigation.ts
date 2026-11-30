@@ -33,18 +33,25 @@ export function opensElsewhere(event: {
 }
 
 /**
- * Whether `pathname` is the help docs site at /docs, which `AppShell` renders
- * with only the site sidebar around it.
+ * Whether `pathname` is the help docs site at /docs, or the Debate AI Journal
+ * at /journal (the same Fumadocs site, mounted at its own URL), which
+ * `AppShell` renders with only the site sidebar around it.
  *
- * A Topic Starter's `/docs/<topic code>/...` address is not: it is the
- * Debate Editor (`lib/reason-docs/topic-doc-paths`), an app page, so it
- * gets the app shell and a link to it from the help docs is a full page load.
+ * A Topic Starter's old `/docs/<topic code>/...` address is not: it 308s to
+ * `/<topic code>/...`, the Debate Editor (`lib/reason-docs/topic-doc-paths`),
+ * an app page, so it gets the app shell and a link to it from the help docs
+ * is a full page load.
  *
  * @param pathname - The current path, as `usePathname` reports it.
  */
 export function isDocsPath(pathname: string | null | undefined): boolean {
   if (isTopicDocsPath(pathname)) return false
-  return pathname === "/docs" || !!pathname?.startsWith("/docs/")
+  return (
+    pathname === "/docs" ||
+    !!pathname?.startsWith("/docs/") ||
+    pathname === "/journal" ||
+    !!pathname?.startsWith("/journal/")
+  )
 }
 
 /** Whether a path is the mini player window's page, which renders without the app's chrome. */

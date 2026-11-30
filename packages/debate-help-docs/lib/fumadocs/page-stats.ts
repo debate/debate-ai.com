@@ -4,6 +4,8 @@
  * words, reading time, sections, links, figures and so on, worked out on the
  * server from the page's processed Markdown and its table of contents.
  */
+import { countSentences } from '../sentences';
+import { readability, type Readability } from './readability';
 
 /** Words a minute for the reading-time estimate (adult silent reading). */
 export const WORDS_PER_MINUTE = 238;
@@ -13,6 +15,8 @@ export interface PageStats {
   characters: number;
   readingMinutes: number;
   paragraphs: number;
+  /** Sentences of running prose, found with the `extract-webpage` sentence splitter (`lib/sentences.ts`). */
+  sentences: number;
   /** Top-level sections (`##` headings). */
   sections: number;
   /** Every heading in the table of contents. */
@@ -25,6 +29,8 @@ export interface PageStats {
   citations: number;
   /** `==highlighted==` passages (the Synergy Slayer papers' underlining). */
   highlights: number;
+  /** Readability score for the page's prose (`lib/fumadocs/readability.ts`). */
+  readability: Readability;
 }
 
 const WORD = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu;
@@ -52,6 +58,106 @@ function proseOf(markdown: string): string {
 }
 
 /**
+ * The page's running prose for the readability scores: no frontmatter, code,
+ * headings, tables, links' URLs, citations or highlight marks. Each paragraph
+ * ends up on its own line so a paragraph break also ends a sentence.
+ */
+export function readableProse(markdown: string): string {
+  return markdown
+    .replace(FENCE, '\n\n')
+    .replace(/^---\n[\s\S]*?\n---\n/, '\n\n')
+    .replace(/^\s*(import|export)\s.*$/gm, '')
+    .replace(/^\s{0,3}#{1,6}\s.*$/gm, '\n')
+    .replace(/^\s*\|.*$/gm, '')
+    .replace(/^\s*[-*+]\s+|^\s*\d+[.)]\s+|^\s*>\s?/gm, '')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[\^[^\]]+\]:?/g, '')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\{[^{}]*\}/g, ' ')
+    .replace(AUTHOR_DATE, ' ')
+    .replace(/\(\s*\)/g, '')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/==|[*_~]/g, '')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/ *\n */g, '\n');
+}
+
+const LIST_MARKER = /^[ \t]*(?:[-*+]|\d+[.)])[ \t]+/;
+const HTML_PARAGRAPH = /<p\b[^>]*>([\s\S]*?)<\/p>/gi;
+const NOT_PROSE = /^(#|\||import\s|export\s|!\[|---)/;
+
+/** Raw `<p>` elements in a unit of Markdown that hold words (an em-dash or a figure of stats alone is not one). */
+function htmlParagraphs(unit: string): number {
+  let count = 0;
+  for (const match of unit.matchAll(HTML_PARAGRAPH)) if (/\p{L}/u.test(match[1]!.replace(/<[^>]+>/g, ''))) count++;
+  return count;
+}
+
+/**
+ * The paragraphs of a page's Markdown (code removed): each blank-line-separated
+ * block of prose, and each item of a list, since list items often follow one
+ * another with no blank line between them (a References list is one block of
+ * hundreds of items). Raw HTML blocks, and list items written as HTML cards,
+ * count the `<p>` elements in them that hold words, and a block that opens
+ * with a tag and has no `<p>` (a component, a card grid) counts none. A list
+ * item with words and no `<p>` counts as one.
+ */
+export function countParagraphs(markdown: string): number {
+  let count = 0;
+  const unit = (text: string, opensWithTag: boolean) => {
+    if (!HAS_WORD.test(text.replace(/<[^>]+>/g, ' '))) return;
+    if (/<p\b/i.test(text)) count += htmlParagraphs(text);
+    else if (!opensWithTag) count += 1;
+  };
+  for (const raw of markdown.split(/\r?\n[ \t]*\r?\n/)) {
+    const block = raw.trim();
+    if (!block || NOT_PROSE.test(block)) continue;
+    if (!LIST_MARKER.test(block)) {
+      unit(block, /^<\/?[A-Za-z]/.test(block));
+      continue;
+    }
+    let item: string[] = [];
+    const flush = () => {
+      if (item.length > 0) {
+        const text = item.join('\n').replace(LIST_MARKER, '');
+        unit(text, false);
+      }
+      item = [];
+    };
+    for (const line of block.split(/\r?\n/)) {
+      if (LIST_MARKER.test(line)) flush();
+      item.push(line);
+    }
+    flush();
+  }
+  return count;
+}
+
+const sentenceCache = new Map<string, number>();
+
+/**
+ * Sentences in a page's Markdown: its prose (no headings, tables, code or
+ * `<summary>` lines), a line at a time, each run through the sentence
+ * splitter. The count for a page is kept, as splitting a long page is slow
+ * and its Markdown only changes with a deploy.
+ */
+export function sentenceCount(markdown: string): number {
+  const cached = sentenceCache.get(markdown);
+  if (cached !== undefined) return cached;
+  const prose = readableProse(
+    markdown
+      .replace(/<summary\b[\s\S]*?<\/summary>/gi, '\n')
+      .replace(/<\/(?:p|li|div|details|ul|ol|td|th|tr|blockquote|figcaption)>|<br\s*\/?>/gi, '\n'),
+  );
+  let count = 0;
+  for (const line of prose.split('\n')) if (HAS_WORD.test(line)) count += countSentences(line);
+  if (sentenceCache.size >= 50) sentenceCache.clear();
+  sentenceCache.set(markdown, count);
+  return count;
+}
+
+/**
  * Stats for one page.
  *
  * @param markdown - The page's processed Markdown (`page.data.getText('processed')`).
@@ -61,16 +167,14 @@ export function pageStats(markdown: string, toc: ReadonlyArray<{ depth: number }
   const prose = proseOf(markdown);
   const words = prose.match(WORD)?.length ?? 0;
   const withoutCode = markdown.replace(FENCE, '');
-  const paragraphs = withoutCode
-    .split(/\n\s*\n/)
-    .map((block) => block.trim())
-    .filter((block) => block && !/^(#|\||import\s|export\s|<\/?[A-Za-z]|!\[|---)/.test(block) && HAS_WORD.test(block)).length;
+  const paragraphs = countParagraphs(withoutCode);
 
   return {
     words,
     characters: prose.replace(/\s+/g, ' ').trim().length,
     readingMinutes: words === 0 ? 0 : Math.max(1, Math.round(words / WORDS_PER_MINUTE)),
     paragraphs,
+    sentences: sentenceCount(markdown),
     sections: toc.filter((item) => item.depth === 2).length,
     headings: toc.length,
     links: withoutCode.match(/(?<!!)\[[^\]]+\]\([^)]+\)/g)?.length ?? 0,
@@ -80,5 +184,6 @@ export function pageStats(markdown: string, toc: ReadonlyArray<{ depth: number }
     citations:
       (withoutCode.match(AUTHOR_DATE)?.length ?? 0) + (withoutCode.match(/\[\^[^\]]+\](?!:)/g)?.length ?? 0),
     highlights: withoutCode.match(/==(?=\S)[\s\S]*?\S==/g)?.length ?? 0,
+    readability: readability(readableProse(markdown)),
   };
 }

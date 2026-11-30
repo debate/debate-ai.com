@@ -17,7 +17,8 @@ vi.mock("../../database/context", () => ({
   getDBFromContext: () => getDBFromContext(),
 }))
 
-const { createPracticeVsAiStore } = await import("../store")
+const { createPracticeVsAiStore, formatDebateCursor, parseDebateCursor } = await import("../store")
+const { InvalidDebateCursorError } = await import("@debate-ai/practice-vs-ai")
 
 /** A fresh in-memory database with just the columns this store touches. */
 async function freshDb() {
@@ -58,6 +59,7 @@ async function freshDb() {
       my_ranked_teams TEXT,
       welcome_dismissed_at INTEGER,
       recording_privacy TEXT,
+      push_notifications_enabled INTEGER,
       created_at INTEGER NOT NULL DEFAULT (unixepoch()),
       updated_at INTEGER NOT NULL DEFAULT (unixepoch())
     )
@@ -291,6 +293,80 @@ describe("createPracticeVsAiStore listDebates", () => {
   it("returns an empty list when the user has no debates", async () => {
     const store = createPracticeVsAiStore("user-1")
     expect(await store.listDebates!("debater@example.com")).toEqual([])
+  })
+})
+
+describe("createPracticeVsAiStore listDebatePage", () => {
+  let db: Awaited<ReturnType<typeof freshDb>>
+
+  beforeEach(async () => {
+    db = await freshDb()
+    getDBFromContext.mockResolvedValue(db)
+  })
+
+  async function insert(userId: string, topic: string, createdAt: number) {
+    const [row] = await db
+      .insert(practiceVsAiDebates)
+      .values({
+        userId,
+        email: "debater@example.com",
+        botName: "Yoda",
+        topic,
+        outcome: "",
+        result: "pending",
+        data: JSON.stringify({ topic, history: [], phaseTimings: [], createdAt }),
+        createdAt: new Date(createdAt * 1000),
+      })
+      .returning({ id: practiceVsAiDebates.id })
+    return row.id
+  }
+
+  it("pages newest first on (created_at, id), breaking same-second ties by id", async () => {
+    await insert("user-1", "a", 100)
+    await insert("user-1", "b", 200)
+    await insert("user-1", "c", 200)
+    await insert("user-1", "d", 300)
+    await insert("user-2", "not mine", 250)
+    const store = createPracticeVsAiStore("user-1")
+
+    const first = await store.listDebatePage!("debater@example.com", { limit: 2 })
+    expect(first.debates.map((d) => d.topic)).toEqual(["d", "c"])
+    expect(first.nextCursor).toMatch(/^200000\.\d+$/)
+
+    const second = await store.listDebatePage!("debater@example.com", { limit: 2, cursor: first.nextCursor })
+    expect(second.debates.map((d) => d.topic)).toEqual(["b", "a"])
+    expect(second.nextCursor).toBeUndefined()
+  })
+
+  it("keeps its place when the last round shown is removed before the next page", async () => {
+    await insert("user-1", "a", 100)
+    const middle = await insert("user-1", "b", 200)
+    await insert("user-1", "c", 300)
+    const store = createPracticeVsAiStore("user-1")
+
+    const first = await store.listDebatePage!("debater@example.com", { limit: 2 })
+    expect(first.debates.map((d) => d.topic)).toEqual(["c", "b"])
+    await store.deleteDebate!(String(middle), "debater@example.com")
+    const second = await store.listDebatePage!("debater@example.com", { limit: 2, cursor: first.nextCursor })
+    expect(second).toEqual({ debates: [expect.objectContaining({ topic: "a" })] })
+  })
+
+  it("rejects a cursor it didn't issue", async () => {
+    const store = createPracticeVsAiStore("user-1")
+    for (const cursor of ["", "abc", "1.2.3", "-1.2", "99999999999999999.1"]) {
+      await expect(store.listDebatePage!("debater@example.com", { limit: 2, cursor })).rejects.toBeInstanceOf(
+        InvalidDebateCursorError,
+      )
+    }
+  })
+})
+
+describe("debate history cursors", () => {
+  it("round-trips a row's created_at and id", () => {
+    const cursor = formatDebateCursor({ id: 42, createdAt: new Date(1_700_000_000_000) })
+    expect(cursor).toBe("1700000000000.42")
+    expect(parseDebateCursor(cursor)).toEqual({ createdAtMs: 1_700_000_000_000, id: 42 })
+    expect(parseDebateCursor("1700000000000")).toBeNull()
   })
 })
 

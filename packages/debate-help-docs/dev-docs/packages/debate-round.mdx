@@ -45,8 +45,7 @@ helpers in `state/savedSummaryFilter.ts` decide what it shows: `filterSavedSumma
 (newest, oldest, name — natural, case-insensitive, ties by `clientId`) and
 `savedSummaryCountLabel` (`"3"`, or `"2 of 5"` while searching). Remove asks with
 `confirm()` before calling `DELETE`, and a failed delete sets the row's status to
-`"remove-error"`, which shows a `role="alert"` line. Deleting a saved round never
-deletes its saved flows (the route only touches `saved_rounds`). The sort choice is
+`"remove-error"`, which shows a `role="alert"` line. The sort choice is
 remembered in `state/savedListSortPreferences.ts` (`getSavedListSort` /
 `saveSavedListSort`, surface `"flow-history-saved"`): a JSON array under the
 `savedListSortPreferences` key, one `{ id, sort, updatedAt }` record per list surface,
@@ -65,6 +64,104 @@ remove it" comes through as is), anything else a generic "try again". The line i
 `role="alert"` under the row and is cleared when the dialog reopens. Loading a saved
 round fetches its missing flows with `.catch(() => null)`, so a flow that fails to load
 is skipped like one that was never saved instead of failing the whole round.
+
+### Removing a saved round with its flows
+
+A plain `DELETE /api/rounds/[clientId]` touches only `saved_rounds`. With
+`?withFlows=1` the route reads every one of the user's saved rounds, takes the
+target's flow ids (`readSavedRoundFlowIds` — integer `flowIds` only, so a row
+that fails `isValidRound` still counts), and `planSavedRoundFlowRemoval` splits
+them into `remove` and `kept` (another saved round of the same user points
+at them). It then runs one `db.batch` — a transaction on D1 — that deletes
+the `remove` flows that are in `saved_flows` (owner-scoped, 50 ids per
+`IN (…)`) and then the round. Each flow delete also carries a `NOT EXISTS`
+over the user's other saved rounds' `flowIds` (`json_each`; text that isn't
+JSON, a non-array `flowIds` and non-integer ids count as no flows, as in the
+plan), so a round saved from another tab after the read keeps its flows.
+The batch ends with a read of which of the round's saved flows are still in
+`saved_flows`, and the answer is built from that. The answer is a
+`DeleteSavedRoundResult`: `removedFlowIds` (saved at the read, gone after
+the batch — this delete took them, or another tab did first), `keptFlowIds`
+(still in the account: another round uses them, or the in-query check
+spared them) and
+`flowsUnreadable` (the round's own `data` couldn't be parsed, so no flow was
+touched). Another round whose `data` can't be parsed counts as using no
+flows, since it can't be opened anyway. If the batch fails, nothing is
+removed and the route answers a described 500, which the dialog shows as
+its removal error.
+
+`deleteSavedRound(clientId, endpoint?, { withFlows })` sends the flag and
+normalizes the answer (malformed ids dropped; a bodiless or older-server
+answer reads as an empty result). In `FlowHistoryDialog`, after the first
+`confirm()`, the dialog fetches the saved round only when the Flows list has
+items, counts its flows that are in that list, and asks
+`savedRoundFlowsPrompt(label, count)` when there is at least one. A round
+that can't be fetched is removed on its own. Removed flows leave the Flows
+list, and `describeSavedRoundRemoval(label, outcome, choice)` (choice
+`"none"` / `"kept"` / `"removed"`) fills a `role="status"` line under the
+Rounds heading, cleared when the dialog reopens.
+
+A flow that another tab removes between the read and the batch is
+reported as removed (it is gone from the account), not kept; it used to be
+reported as kept.
+
+### Removing a single saved flow
+
+`GET /api/rounds?usingFlow=<flowId>` answers the caller's saved-round
+summaries whose `flowIds` include that flow, newest first; a non-integer id
+is a 400. The match runs in SQL (`roundListsFlow` in
+`app/api/rounds/route.ts`): `json_each` over `data.flowIds`, behind
+`json_valid` / `json_type` guards, so the route selects only the summary
+columns and never loads or parses a `data` blob. It reads `flowIds` the way
+`readSavedRoundFlowIds` does: text that isn't JSON or a `flowIds` that isn't
+an array lists no flows, and only integer ids match (`"2"`, `2.5` don't). `listSavedRoundsUsingFlow(flowId)` calls it (`null` on a 401,
+malformed items dropped). In `FlowHistoryDialog`, the flow's trash icon skips
+the check when the Rounds list is loaded and empty; otherwise it fetches the
+rounds and passes their labels to `savedFlowRemovalPrompt(label, labels)`,
+which names up to three. A failed check reads as `null` and shows the plain
+prompt, so it never blocks a removal.
+
+Known gaps: the SQL still scans every saved round of the user (there is no
+index on the ids inside `data`). The flow is still removed on OK; the rounds
+keep pointing at it and skip it when loaded elsewhere, and pick it up again
+if the flow is saved again.
+
+## Pairing schedule deep links
+
+`PreRoundBriefingsPanel`'s pairing schedule (`hooks/useRoundPairings.ts`,
+synced to `saved_round_pairings` with the pairing's `roundId` as `client_id`)
+reads a `?pairing=<roundId>` param (`ROUND_PAIRING_LINK_PARAM`,
+`buildRoundPairingOpenHref` in `state/savedRoundPairings.ts`). Settings → More
+saved work → Briefings → **Manage** links each row there
+(`sqlToolItemHref` in the app's `lib/saved-data/saved-sql-tool-items.ts`
+builds the same URL). `hooks/useLinkedItem.ts` — a copy of the practice
+package's hook — trims the id, outlines the matching row (`aria-current`,
+`data-linked`) and scrolls it into view once, also when the row only arrives
+with the account merge; an id with no row shows a `role="status"` note. The
+Prep tab sync (`useHubSection`) only rewrites the URL when the user changes
+tab, so the param survives the first render. Tests:
+`test/PreRoundBriefingsPanel.deep-link.test.tsx`.
+
+Known gaps: the note shows before the account merge settles, so a pairing
+that is still syncing reads as missing until it arrives (the note says it may
+still be syncing). The briefing cards themselves (`preRoundBriefings`,
+synced as a tool-record collection) have no per-card link.
+
+## Strategy history deep links
+
+`StrategyPanel`'s recommendation history (`hooks/useStrategyRecommendations.ts`,
+synced to `saved_strategy_recommendations` with the recommendation's `id` as
+`client_id`) reads a `?strategy=<id>` param the same way
+(`STRATEGY_RECOMMENDATION_LINK_PARAM`, `buildStrategyRecommendationOpenHref` in
+`state/savedStrategyRecommendations.ts`, `hooks/useLinkedItem.ts`). Settings →
+More saved work → Strategies → **Manage** links each row there. The linked
+card is outlined (`aria-current`, `data-linked`) and scrolled into view once;
+an id with no card shows a `role="status"` note. Tests:
+`test/StrategyPanel.deep-link.test.tsx`.
+
+Known gaps: as with pairings, the note shows before the account merge
+settles. A link names one recommendation, not a matchup, so there is no
+"open this matchup's history" link.
 
 ## Tests
 

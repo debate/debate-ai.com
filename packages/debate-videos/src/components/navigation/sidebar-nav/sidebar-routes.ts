@@ -13,9 +13,11 @@
 
 import {
   APP_DOCK_LINKS,
+  ALL_LEARNING_LINKS,
   SIDEBAR_TOOL_SECTIONS,
   TOOLS_ROOT_HREF,
 } from "./sidebar-tool-sections";
+import { isVideoRoundPath } from "../../../lib/video-topic-path";
 
 /**
  * Routes that get the sidebar without being one of the tree's own links.
@@ -44,9 +46,10 @@ import {
  * live at `@<team>` handles (`/@harker-lin-lee`); both spellings are covered —
  * see {@link isTeamProfilePath}.
  *
- * `/legal` is the Terms of Service and Privacy Policy page (`/legal/privacy`
- * today), and `/about` the About page. Same reasoning: a page reachable from the footer on every other
- * route otherwise loses the nav the moment you open it.
+ * `/legal` covers the Terms of Service (`/legal/terms`) and Privacy Policy
+ * (`/legal/privacy`) pages, and `/about` the About page. Same reasoning: a
+ * page reachable from the footer on every other route otherwise loses the nav
+ * the moment you open it.
  *
  * `/reason-editor` is Debate Editor. It used to reach this set as a
  * Research row ("Reason Editor"), but the editor is a top-level workspace
@@ -83,6 +86,8 @@ export const TOOL_SIDEBAR_HREFS: ReadonlySet<string> = new Set<string>([
     section.href,
     ...section.tools.flatMap((tool) => [tool.href, ...(tool.aliases ?? [])]),
   ]),
+  // Introduction (`/docs`) is the help site, which has its own layout.
+  ...ALL_LEARNING_LINKS.filter((link) => !link.exact).flatMap((link) => [link.href, ...(link.aliases ?? [])]),
 ]);
 
 /**
@@ -119,8 +124,8 @@ export const OWN_SIDEBAR_DOCK_HREFS: readonly string[] = ["/doc", "/research/doc
  * Routes that render the video library page (`LecturesPage`), which draws
  * its own full sidebar, dock included: the round archive under `/videos`,
  * the lecture library under `/lectures`, and the two reference views the
- * Inference category lists — the rankings and the statistics. (The glossary
- * used to be a third; it is a tab of `/practice/rules` now.)
+ * Debates category lists — the rankings and the statistics. (The glossary
+ * used to be a third; it is its own page, `/practice/glossary`, now.)
  */
 export const VIDEO_LIBRARY_HREFS: readonly string[] = [
   "/videos",
@@ -129,10 +134,14 @@ export const VIDEO_LIBRARY_HREFS: readonly string[] = [
   "/practice/statistics",
 ];
 
-/** True on any {@link VIDEO_LIBRARY_HREFS} route or a page below one. */
+/**
+ * True on any {@link VIDEO_LIBRARY_HREFS} route or a page below one, and on a
+ * round's short `/<topic code>/<tournament>/<round>/<teams>` address, which is
+ * the same watch page as its `/videos/…` one.
+ */
 export function isVideoLibraryPath(pathname: string | null | undefined): boolean {
   if (!pathname) return false;
-  return VIDEO_LIBRARY_HREFS.some((href) => isAtOrUnder(pathname, href));
+  return VIDEO_LIBRARY_HREFS.some((href) => isAtOrUnder(pathname, href)) || isVideoRoundPath(pathname);
 }
 
 /** True when `pathname` is `href` or a page below it. */
@@ -193,17 +202,19 @@ export function matchesToolSidebarHref(pathname: string): boolean {
 }
 
 /**
- * A Topic Starter's `/docs/<topic code>/...` address (`/docs/vcx27/neg/cp/x`)
- * — Debate Editor, served at the same page as `/reason-editor`, so it
- * gets the same generic sidebar. Only a first segment shaped like a topic code
- * counts; the rest of `/docs` is the help docs. Mirrors `TOPIC_CODE_SOURCE` in
- * `@debate-ai/webview`'s `lib/reason-docs/topic-doc-paths` (which depends on this
- * package, not the other way round); a test there keeps the two agreeing.
+ * A Topic Starter's `/<topic code>/...` address (`/vcx27/neg/cp/x`, and the
+ * old `/docs/vcx27/...` it 308s from) — Debate Editor, served at the same page
+ * as `/reason-editor`, so it gets the same generic sidebar. Only a first
+ * segment shaped like a topic code counts, and not a round's short address
+ * under one (`/vcx27/shirley/octofinals/kansas-ss-harvard-ab`, see
+ * `isVideoRoundPath`); the rest of `/docs` is the help docs. Mirrors `TOPIC_CODE_SOURCE` in `@debate-ai/reason-docs`'
+ * `lib/reason-docs/topic-doc-paths` (which depends on this package, not the
+ * other way round); a test there keeps the two agreeing.
  */
-const TOPIC_STARTER_DOCS_PATH = /^\/docs\/(?:vcx19\d{2}|ld[a-z]19\d{2}|(?:vcx|ndt|bq)\d{2}|(?:ld|pf)[a-z]\d{2}|(?:ld|pf)\d{2}[a-z])(?:\/|$)/;
+const TOPIC_STARTER_DOCS_PATH = /^(?:\/docs)?\/(?:vcx19\d{2}|ld[a-z]19\d{2}|(?:vcx|ndt|bq)\d{2}|(?:ld|pf)[a-z]\d{2}|(?:ld|pf)\d{2}[a-z])(?:\/|$)/;
 
 export function isTopicStarterDocsPath(pathname: string): boolean {
-  return TOPIC_STARTER_DOCS_PATH.test(pathname);
+  return TOPIC_STARTER_DOCS_PATH.test(pathname) && !isVideoRoundPath(pathname);
 }
 
 /**

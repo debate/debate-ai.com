@@ -75,11 +75,22 @@ newest upload first: Detect speeches if the round is untimed, the last four team
 summaries, then the chart, with the site's shared key. Each attempt is recorded in
 `video_round_flow_runs` (one row per video, created on first use); a round that failed or had
 no captions is retried after 7 days, and `video_round_flow_state` holds the admin's pause switch.
-The `/admin#speech-ai` card (`RoundFlowPanel` in `debate-videos-admin`) shows progress, the next
+The `/admin#videos/speech-ai` card (`RoundFlowPanel` in `debate-videos-admin`) shows progress, the next
 round, recent runs, and runs the next round on demand.
 
-Known gaps: a chart made with edited instructions stays only in this browser (localStorage
-`debate-ai:flow-chart:<videoId>`); the free plan's 2,048-token cap on the shared key can cut a
+The modal's own last chart per video lives in `src/state/flowChartStore.ts`: one array under
+`debate-videos:flow-charts` of `{ videoId, chart, savedAt }` (`chart` in the model's reply shape,
+read by `parseFlowChartResponse`), newest first, capped at 30 videos (`MAX_SAVED_FLOW_CHARTS`).
+It is the `videoFlowCharts` collection in `debate-search-evidence`'s `TOOL_RECORD_COLLECTIONS`
+(`saved_tool_records`, id field `videoId`), so a signed-in viewer's chart — including one made
+with edited instructions, which is never shared — follows them to another device; the modal
+listens for `storage` events on the key and shows a chart that arrives while it is open (not
+while a run is in flight). A chart under the old per-video key `debate-ai:flow-chart:<videoId>`
+is moved into the store the first time that video's modal opens, and the old key removed.
+Tests: `test/flow-chart-store.test.ts`, `test/debate-flow-chart-dialog.test.tsx`.
+
+Known gaps: the store keeps 30 videos, so an older chart is dropped (the shared chart still
+shows for a default-prompt round); `savedAt` comes from each device's clock; the free plan's 2,048-token cap on the shared key can cut a
 long round's chart short (the parser keeps what arrived); the hourly job does one round per run,
 so a big backlog takes days.
 
@@ -97,10 +108,23 @@ reads `§2 Heading`, via the column's `title`), aff bubbles are the page's own c
 the views it raises or answers. The chart view (legend, focus chips, layout switch, graph, details)
 is `FlowChartView.tsx`, shared with the watch page's dialog.
 
-Known gaps: page charts are kept only in this browser (localStorage
-`debate-ai:page-flow-chart:<page url>`), never shared; a page past 48,000 characters is cut off at
-that point; there is no summarize-first step, so a very long page relies on the model reading the
-raw sections.
+Each page's last chart is kept in `src/state/pageFlowChartStore.ts`: one array under
+`debate-videos:page-flow-charts`, a `{ pageKey, chart, sections, savedAt }` record per page (the
+page's URL path is the id; `chart` is the model's reply shape, as in the video store, and
+`sections` the `§n` tags and headings that title the columns), newest first, capped at 30. It is
+the `pageFlowCharts` collection in `debate-search-evidence`'s `TOOL_RECORD_COLLECTIONS` (section
+Research, `/docs`), so a signed-in reader's chart is saved to their `saved_tool_records` rows and
+follows them to another device. The dialog listens for `storage` events on the key and shows a
+chart that arrives while it is open (not while a run is in flight). A chart under the old per-page
+key `debate-ai:page-flow-chart:<page url>` is moved into the store the first time that page's
+modal opens, and the old key removed; an unreadable one is just removed. The edited prompt
+(`debate-ai:page-flow-chart:instructions`) stays a per-browser draft. Tests:
+`test/page-flow-chart-store.test.ts`, `test/page-flow-chart-dialog.test.tsx`.
+
+Known gaps: page charts are never shared between readers; the store keeps 30 pages, so an older
+chart is dropped; `savedAt` comes from each device's clock; a page past 48,000 characters is cut
+off at that point; there is no summarize-first step, so a very long page relies on the model
+reading the raw sections.
 
 ## Package layout
 

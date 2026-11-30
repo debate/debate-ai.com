@@ -61,6 +61,89 @@ counts every saved round; the "Fallacy hints across your speeches" summary
 follows the filtered rounds. Filtering is client-side over the one response,
 and the search and filter aren't remembered across visits.
 
+## Downloading a round
+
+An expanded round in Debate History has **Download**. It builds the file in
+the browser from the row `GET /vsbot/history` already returned; nothing is
+fetched or stored. The pure helpers live in `ui/history-export.ts`:
+
+- `debateHistoryMarkdown(record)` writes the topic, opponent (name, level,
+  stance), the side the user argued (the opposite of the bot's `stance`), the
+  result (`debateHistoryResult`, same as the badge), the save time in UTC (so
+  the same round gives the same text on every device) and the Judge feedback
+  style. A judged `outcome` (`parseJudgment`) becomes a score table per phase
+  with totals, the reason for decision, each side's per-phase reasons and the
+  opponent analysis; any other outcome (a concede, an older free-text verdict)
+  is quoted as stored. Then the Coach debrief (naming a non-standard coach),
+  the arguments chosen (`plan`) and the transcript, grouped under each
+  `phase` with "You" / the opponent's name as speaker. Blank lines are
+  skipped; sections a round lacks are left out. One-line fields are
+  Markdown-escaped and multi-line text keeps its line breaks with a leading
+  `#` / `>` escaped.
+- `debateHistoryFilename(record)` is
+  `practice-round-<YYYY-MM-DD>-<topic slug ≤ 60>.md`, falling back to the
+  round id when the topic has no letters or digits.
+
+`DebateHistory` saves the file through a temporary object URL and announces
+"Downloaded …" in the hidden status line. When the browser can't make one
+(no `Blob` / `URL.createObjectURL`, or it throws) a `role="alert"` line under
+the round says so and points to Settings → Export all.
+
+**Download N rounds**, beside the count line, saves the rounds the list shows
+— `filterDebateHistory`'s result, so the search and result filter apply — as
+one file. It is disabled at zero matches and its label says "the … shown"
+while a filter is on.
+
+- `debateHistoryCollectionMarkdown(records, { filter, total, now })` writes a
+  title, "N rounds" (or "N of M rounds" when filtered), the record over these
+  rounds (`debateHistoryRecordLabel`), the filter used (search words collapsed
+  and escaped, the result filter's label), the time it was made in UTC, a
+  numbered contents list, then each round from `debateHistoryMarkdown` behind
+  a `---` rule with every heading pushed one level down. Only real headings
+  move: user and model text never starts a line with an unescaped `#`.
+- `debateHistoryCollectionFilename(now)` is `practice-rounds-<YYYY-MM-DD>.md`
+  (UTC).
+
+It reuses the same object-URL save and failure alert (under the count line),
+and announces "Downloaded N rounds." Known gap: the files are Markdown only;
+there is no `.docx` or PDF. The file holds the rounds loaded so far (see
+"Paging Debate History" below), so a round on a page not yet loaded isn't in
+it — Export all covers every round as JSON.
+
+## Paging Debate History
+
+`GET /vsbot/history` answers one page, `{ debates, nextCursor? }`, of
+`DEBATE_HISTORY_PAGE_SIZE` (50) rounds, newest first. `nextCursor` is set
+while older rounds remain; `?cursor=<nextCursor>` asks for the next page.
+
+- `DebateStore.listDebatePage(email, { cursor, limit })` is optional. The
+  handler (`listDebates(actor, { cursor })`) uses it when present; otherwise
+  `listDebates` is the only page and any cursor answers an empty list.
+- The cursor is opaque and each store's own. The D1 store
+  (`apps/debate-web/lib/practice-vs-ai/store.ts`) writes
+  `<created_at ms>.<id>` (`formatDebateCursor` / `parseDebateCursor`) and
+  reads `created_at < c OR (created_at = c AND id < i)` in the list's own
+  order, served by `idx_practice_vs_ai_debates_user_created`. It reads
+  `limit + 1` rows to know whether an older page exists, with no `COUNT`
+  and no `OFFSET`. The in-memory store uses `<createdAt>|<id>`.
+- Because the cursor names the last round shown, not a position, removing a
+  round between pages neither skips nor repeats one.
+- A cursor the store can't read throws `InvalidDebateCursorError`, which the
+  handler answers with 400 ("…out of date. Reload Debate History.").
+- `listDebateHistoryPage({ cursor })` is the client; `listDebateHistory()`
+  still returns the first page's list.
+- In the UI, **Load older rounds** under the list (`data-testid=
+  "debate-history-load-older"`) appends the next page
+  (`appendOlderDebates`, which skips an id already listed), announces
+  "Loaded N rounds more.", and shows a failure under the button, which stays
+  enabled. While older rounds remain, the count line ends in "loaded", and
+  "No debates yet" isn't shown even if every loaded round was removed.
+
+Known gaps: search, the result filter, the record and **Download N rounds**
+cover only the rounds loaded so far; there is no server-side search. A
+`?debate=` deep link to a round older than the first page doesn't expand it
+until that page is loaded.
+
 ## Removing a round
 
 An expanded round in Debate History has **Remove from account**. It asks for

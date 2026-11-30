@@ -280,6 +280,12 @@ Comprehensive detection of organizational authors including:
 - `invalid_year`, `invalid_url_format`
 - `empty_content`, `no_highlighted_text`
 
+## Caselist cites and recut
+
+`parseCaselistCites(markdown)` (`src/extractors/caselist-cites.ts`) reads an openCaselist "cited argument" blob — heading, tag, numbered points and `Farquhar 17 [Sebastian Farquhar, …, 2017, Source, https://… //Lunde …quote…` cites — into structured cites: authors, short and full year, qualifications, source, de-escaped URL, cutter and the quote as ordered text segments with its `AND` / `...` elisions. It never throws.
+
+`recutQuote(sourceText, cite.quote.parts)` (`src/extractors/quote-recut.ts`) locates those segments in the original article text (exact, then fuzzy) and fills the elisions between them from the source; nothing outside the source's own words is ever added. Use `htmlToPlainText` to turn extracted article HTML into that source text. Import these by path (`@debate-ai/card-parser/src/extractors/caselist-cites`) in browser code to keep the docx pipeline out of the bundle.
+
 ## Package layout
 
 Logic lives under `src/`, grouped by role; tests live under `test/`.

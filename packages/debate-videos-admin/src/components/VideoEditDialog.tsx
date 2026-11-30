@@ -4,9 +4,12 @@ import { useEffect, useState } from "react";
 import { parseYouTubeVideoId } from "@debate-ai/videos";
 import { LECTURE_CATEGORIES } from "@debate-ai/videos/src/data/lecture-classifier";
 import { canonicalCategoryLabel } from "@debate-ai/videos/src/data/video-rows";
+import { guessDemoStyle, isDemoCategory } from "@debate-ai/videos/src/data/demo-style";
+import { DEBATE_STYLE_LABELS, DEBATE_STYLE_ORDER } from "@debate-ai/videos/src/types/videos";
 import { JudgeVotes } from "@debate-ai/videos/src/components/videos/watch/JudgeVotes";
 import { VideoContentEditor } from "./VideoContentDialog";
 import { parseJudgePanel, roundKey, type CollegeResultsLookup } from "../lib/college-results";
+import { HS_STYLES } from "../lib/hs-results";
 import type { TabroomResultsLookup } from "../lib/tabroom-results";
 import { Button } from "../ui/primitives/button";
 import { Input } from "../ui/primitives/input";
@@ -37,6 +40,11 @@ export interface LibraryVideo {
   viewCount: number;
   description: string;
   style: number | null;
+  /**
+   * The debate format of a "Demo Debates" lecture, which gives its watch page
+   * the round experience; `null` guesses it from the title.
+   */
+  demoStyle?: number | null;
   category: string | null;
   categoryKey: string | null;
   tournament: string | null;
@@ -72,6 +80,9 @@ const EDIT_STYLE_OPTIONS = [
   { value: "7", label: "Misc" },
 ];
 
+/** Select value for a demo whose format is left to the title's guess. */
+const AUTO_DEMO_STYLE = "auto";
+
 /** Select value for "no lecture category" — Radix Select can't hold `""`. */
 const NO_CATEGORY = "none";
 
@@ -84,6 +95,12 @@ function categoryOptions(current: string): string[] {
   const options: string[] = [...LECTURE_CATEGORIES];
   if (current && !options.includes(current)) options.push(current);
   return options;
+}
+
+/** The demo-format picker's "no pick" option, naming what the title currently guesses. */
+function autoDemoStyleLabel(title: string): string {
+  const guess = guessDemoStyle(title);
+  return guess === null ? "Guess from title (none found)" : `Guess from title (${DEBATE_STYLE_LABELS[guess]})`;
 }
 
 const WINNER_OPTIONS = [
@@ -99,6 +116,8 @@ export interface EditForm {
   publishedAt: string;
   viewCount: string;
   style: string;
+  /** A demo debate's format: a style number, or {@link AUTO_DEMO_STYLE}. */
+  demoStyle: string;
   category: string;
   tournament: string;
   roundLevel: string;
@@ -126,6 +145,7 @@ export function toForm(video: LibraryVideo): EditForm {
     publishedAt: video.publishedAt ?? "",
     viewCount: String(video.viewCount ?? 0),
     style: video.style === null || video.style === undefined ? "none" : String(video.style),
+    demoStyle: video.demoStyle == null ? AUTO_DEMO_STYLE : String(video.demoStyle),
     category: video.category ? canonicalCategoryLabel(video.category) : "",
     tournament: video.tournament ?? "",
     roundLevel: video.roundLevel ?? "",
@@ -196,6 +216,7 @@ function toPatch(form: EditForm) {
     publishedAt: form.publishedAt.trim(),
     viewCount: Number(form.viewCount) || 0,
     style: form.style === "none" ? null : Number(form.style),
+    demoStyle: form.demoStyle === AUTO_DEMO_STYLE ? null : Number(form.demoStyle),
     category: form.category.trim() || null,
     categoryKey: categoryKeyFor(form.category),
     tournament: form.tournament.trim() || null,
@@ -220,6 +241,7 @@ const SUGGESTABLE_FIELDS = [
   "publishedAt",
   "description",
   "style",
+  "demoStyle",
   "category",
   "tournament",
   "roundLevel",
@@ -259,6 +281,7 @@ export function emptyLibraryVideo(): LibraryVideo {
     viewCount: 0,
     description: "",
     style: null,
+    demoStyle: null,
     category: null,
     categoryKey: null,
     tournament: null,
@@ -334,6 +357,9 @@ export const COLLEGE_STYLE = "4";
 
 /** High-school debate styles looked up on Tabroom (Policy, PF, LD, Parliamentary). */
 export const TABROOM_STYLES = new Set(["1", "2", "3", "8"]);
+
+/** Policy / PF / LD — the styles behind `/api/videos/hs-results`. */
+const HS_LOOKUP_STYLES = new Set<string>(HS_STYLES);
 
 /** A results lookup from College Debate Results or Tabroom — same shape either way. */
 export type RoundResultsLookup = CollegeResultsLookup | TabroomResultsLookup;
@@ -537,11 +563,12 @@ export function VideoEditDialog({
 
   const isCollegeLookup = form?.style === COLLEGE_STYLE;
   const isTabroomLookup = !!form && TABROOM_STYLES.has(form.style);
+  const isHsLookup = !!form && HS_LOOKUP_STYLES.has(form.style);
   const canLookupResults = isCollegeLookup || isTabroomLookup;
 
   /**
-   * College → College Debate Results; Policy / PF / LD / Parliamentary →
-   * Tabroom. Same dialog UX either way.
+   * College → College Debate Results; Policy / PF / LD → `/api/videos/hs-results`;
+   * Parliamentary → `/api/videos/tabroom-results`. Same dialog UX either way.
    */
   const handleLookup = async () => {
     if (!form || !canLookupResults) return;
@@ -561,7 +588,11 @@ export function VideoEditDialog({
         publishedAt: form.publishedAt,
       });
       if (isTabroomLookup) params.set("style", form.style);
-      const endpoint = isCollegeLookup ? "/api/videos/college-results" : "/api/videos/tabroom-results";
+      const endpoint = isCollegeLookup
+        ? "/api/videos/college-results"
+        : isHsLookup
+          ? "/api/videos/hs-results"
+          : "/api/videos/tabroom-results";
       const res = await fetch(`${endpoint}?${params}`);
       const body = await res.json();
       if (!res.ok) throw new Error(body?.error || "Lookup failed");
@@ -791,7 +822,7 @@ export function VideoEditDialog({
                 {lookup && (
                   <div
                     className="flex flex-col gap-1.5 text-sm"
-                    data-testid={isCollegeLookup ? "college-results" : "tabroom-results"}
+                    data-testid={isCollegeLookup ? "college-results" : isHsLookup ? "hs-results" : "tabroom-results"}
                   >
                     <p className={lookup.status === "verified" ? "font-medium" : "text-muted-foreground"}>
                       {lookup.message}
@@ -887,6 +918,31 @@ export function VideoEditDialog({
                   </SelectContent>
                 </Select>
               </div>
+              {isDemoCategory(form.category) && form.style === "none" && (
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="video-demo-style">Demo format</Label>
+                  <Select
+                    value={form.demoStyle}
+                    onValueChange={(value) =>
+                      setForm((current) => (current ? { ...current, demoStyle: value } : current))
+                    }
+                  >
+                    <SelectTrigger id="video-demo-style">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={AUTO_DEMO_STYLE}>
+                        {autoDemoStyleLabel(form.title)}
+                      </SelectItem>
+                      {DEBATE_STYLE_ORDER.map((style) => (
+                        <SelectItem key={style} value={String(style)}>
+                          {DEBATE_STYLE_LABELS[style]} demo
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="video-category">Lecture category</Label>
                 <Select

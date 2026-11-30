@@ -1,8 +1,8 @@
 /**
- * @fileoverview The high school "Top 10" per event (Policy, Lincoln-Douglas,
- * Public Forum): the ten programs with the most program-strength points in
- * that event over the last {@link HS_ELITE_RANK_SEASONS} seasons (the last
- * decade), ordered by those points so #1 is the decade's leader
+ * @fileoverview The high school "Top 20" per event (Policy, Lincoln-Douglas,
+ * Public Forum): the twenty programs with the most program-strength points in
+ * that event over the last {@link HS_ELITE_RANK_SEASONS} seasons (twenty years),
+ * ordered by those points so #1 leads that window
  * ({@link schoolStrengthTable}: TOC finishes back to 1972 and NDCA, Cal and
  * Glenbrooks finishes, plus top-100
  * entries and TOC qualifiers from 2015-16 on), and where each ranked among
@@ -31,19 +31,20 @@ import {
   type SchoolSeason,
   type SchoolSeasonEvent,
   type SchoolSeasonPoints,
+  type SchoolStrengthEventRanks,
   type SchoolStrengthRank,
 } from "./school-seasons";
 import { bundledHsProgramRecords } from "./sync/hs-program-records";
 import { tocSchoolMatcher, type TocSchoolRecord } from "./sync/toc-champions";
 
 /** How many top programs each event's chart follows. */
-export const HS_ELITE_COUNT = 10;
+export const HS_ELITE_COUNT = 20;
 
 /** How many seasons back the chart goes at most, the latest included: the last twenty years. */
 export const HS_ELITE_SEASONS = 20;
 
-/** Seasons, the latest included, whose points pick and order the top programs: the last decade. */
-export const HS_ELITE_RANK_SEASONS = 10;
+/** Seasons, the latest included, whose points pick and order the top programs: the last twenty years. */
+export const HS_ELITE_RANK_SEASONS = 20;
 
 /** Seasons in each season's trailing points window: a four-year high school career. */
 export const HS_ELITE_WINDOW = 4;
@@ -112,7 +113,7 @@ function recordsByKey(
 }
 
 /**
- * The table's top programs by points over the decade ending `lastYear`, #1
+ * The table's top programs by points over the ranking window ending `lastYear`, #1
  * first; equal points fall back to all-time points, then the key.
  */
 function topByDecade(
@@ -133,7 +134,7 @@ function topByDecade(
 }
 
 /**
- * The event's top programs by points over the last decade up to `lastYear`:
+ * The event's top programs by points over the ranking window up to `lastYear`:
  * the keys the server then loads ranked entries for.
  */
 export function hsEliteKeys(
@@ -176,7 +177,7 @@ export function hsEliteAccomplishments(
 }
 
 /**
- * Builds one event's Top 10 chart.
+ * Builds one event's Top 20 chart.
  *
  * @param rows - Ranked-entry points per school, season and event (as the server sums them).
  * @param event - The event to chart.
@@ -254,11 +255,43 @@ export function buildHsEliteSchools(
   return { firstYear, lastYear, rankFromYear, schools };
 }
 
+/** {@link hsProgramStrength}'s table and every program's ranks. */
+export interface HsProgramStrength {
+  /** Program points per school key and season ({@link schoolStrengthTable}). */
+  table: Map<string, Map<number, number>>;
+  /** Each program that scored by `lastYear`, by key; `toc:<name>` for a TOC-only program. */
+  ranks: Map<string, SchoolStrengthEventRanks>;
+}
+
 /**
- * The event's top programs of all time up to `lastYear`, by the same
- * program points school pages rank on ({@link schoolStrengthTable}: TOC
- * finishes back to 1972, plus top-100 entries and TOC qualifiers from 2015-16
- * on), #1 first.
+ * Every high school program's rank in one event by the greatest-of-all-time
+ * program points: TOC finishes back to 1972 and NDCA, Cal and Glenbrooks
+ * finishes ({@link bundledHsProgramRecords}), plus each season's best
+ * top-100 entries and TOC qualifiers from 2015-16 on, with programs that
+ * never had a ranked entry ranked too. All time runs through `lastYear`; the
+ * decade is the same points from `decadeFrom` through `lastYear`. The
+ * all-time Schools list and each school page's "Program strength by season"
+ * ranks both come from here, so a school's page shows its rank, points and
+ * field on the list.
+ */
+export function hsProgramStrength(
+  rows: readonly SchoolSeasonPoints[],
+  event: SchoolSeasonEvent,
+  lastYear: number,
+  { decadeFrom, records = bundledHsProgramRecords() }: { decadeFrom?: number; records?: TocSchoolRecord[] } = {},
+): HsProgramStrength {
+  const table = schoolStrengthTable(rows, records, event);
+  const allTime = rankAllSchoolStrengths(table, -Infinity, lastYear);
+  const decade = decadeFrom === undefined ? null : rankAllSchoolStrengths(table, decadeFrom, lastYear);
+  const ranks = new Map<string, SchoolStrengthEventRanks>();
+  for (const [key, rank] of allTime) ranks.set(key, { allTime: rank, decade: decade?.get(key) ?? null });
+  return { table, ranks };
+}
+
+/**
+ * The event's top programs of all time up to `lastYear`, by
+ * {@link hsProgramStrength} (the same rank and points as each school page),
+ * #1 first.
  */
 export function buildHsAllTimeSchools(
   rows: readonly SchoolSeasonPoints[],
@@ -266,9 +299,10 @@ export function buildHsAllTimeSchools(
   lastYear: number,
   { count = HS_ALL_TIME_SCHOOLS, records = bundledHsProgramRecords() }: { count?: number; records?: TocSchoolRecord[] } = {},
 ): HsAllTimeSchool[] {
-  const table = schoolStrengthTable(rows, records, event);
+  const { table, ranks } = hsProgramStrength(rows, event, lastYear, { records });
   const byKey = recordsByKey(table, records);
-  return [...rankAllSchoolStrengths(table, -Infinity, lastYear)]
+  return [...ranks]
+    .map(([key, own]) => [key, own.allTime!] as const)
     .sort((a, b) => a[1].rank - b[1].rank || a[0].localeCompare(b[0]))
     .slice(0, count)
     .map(([key, rank]) => {
@@ -287,12 +321,21 @@ export function buildHsAllTimeSchools(
 
 const loads = new Map<SchoolSeasonEvent, Promise<SchoolEliteResponse>>();
 
+/**
+ * The URL of one event's chart. The count and seasons ride along as query
+ * parameters (the route ignores them) so browser and CDN copies cached from
+ * when the chart followed fewer schools or seasons are never served again.
+ */
+export function schoolEliteUrl(event: SchoolSeasonEvent): string {
+  return `${SCHOOL_ELITE_PATH}?event=${encodeURIComponent(event)}&top=${HS_ELITE_COUNT}&years=${HS_ELITE_RANK_SEASONS}`;
+}
+
 /** One event's chart from {@link SCHOOL_ELITE_PATH}, loaded once per page. */
 export function fetchSchoolElite(event: SchoolSeasonEvent): Promise<SchoolEliteResponse> {
   let pending = loads.get(event);
   if (!pending) {
-    pending = fetch(`${SCHOOL_ELITE_PATH}?event=${encodeURIComponent(event)}`).then(async (res) => {
-      if (!res.ok) throw new Error(`School Top 10 failed: ${res.status}`);
+    pending = fetch(schoolEliteUrl(event)).then(async (res) => {
+      if (!res.ok) throw new Error(`School Top 20 failed: ${res.status}`);
       return (await res.json()) as SchoolEliteResponse;
     });
     loads.set(event, pending);

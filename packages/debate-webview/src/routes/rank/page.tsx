@@ -1,5 +1,5 @@
 import { Suspense } from "react"
-import { LeaderboardPanel } from "@debate-ai/rankings/leaderboard"
+import { HeadToHeadVideosProvider, LeaderboardPanel } from "@debate-ai/rankings/leaderboard"
 import { HeadToHeadVideos } from "@debate-ai/videos"
 import { ToolPage, ToolPageHeader } from "../../components/tools/ToolPageHeader"
 
@@ -15,10 +15,9 @@ export default function RankPage() {
         highlights={[]}
       />
       <Suspense>
-        {/* Round videos for the "Who debated whom" graph's pinned cards. */}
-        <HeadToHeadVideos>
+        <HeadToHeadVideosProvider component={HeadToHeadVideos}>
           <LeaderboardPanel />
-        </HeadToHeadVideos>
+        </HeadToHeadVideosProvider>
       </Suspense>
     </ToolPage>
   )

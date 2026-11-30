@@ -4,8 +4,13 @@ import { isRound } from "../src/sync/youtube/parsers/video-classifier";
 import {
   classifyLecture,
   classifyRoundCollection,
+  forcedLectureCategory,
+  isCongressDebateLecture,
   isNsdaChannel,
+  isSuperDebateVideo,
   lectureCategoryForChannel,
+  LECTURE_CATEGORIES,
+  ruleLectureCategory,
 } from "@debate-ai/videos/src/data/lecture-classifier";
 
 describe("isRound", () => {
@@ -146,5 +151,106 @@ describe("NSDA Speech shelf", () => {
     expect(isNsdaChannel("Indiana Speech and Debate")).toBe(false);
     expect(isNsdaChannel("")).toBe(false);
     expect(lectureCategoryForChannel(null)).toBeNull();
+  });
+});
+
+describe("Open Super Debates shelf", () => {
+  it("is one of the categories a person can pick", () => {
+    expect(LECTURE_CATEGORIES).toContain("Open Super Debates");
+  });
+
+  it("files the queued Super Debate lectures under it, whatever their keywords", () => {
+    expect(classifyLecture("Chicago Super Debate Night 1 Recap", "", "SuperDebate")).toBe("Open Super Debates");
+    expect(
+      classifyLecture("Will AI Eliminate More Jobs Than It Creates? Martin Ford vs. Pedro Domingos", "research on jobs", "SuperDebate"),
+    ).toBe("Open Super Debates");
+    expect(classifyLecture("Welcome to our live show!", "", "SuperDebate")).toBe("Open Super Debates");
+  });
+
+  it("matches the channel in any spelling", () => {
+    for (const channel of ["Super Debate", "SuperDebate", "Super Debater", "@SuperDebate", "SUPER DEBATERS", "super-debate"]) {
+      expect(classifyLecture("Welcome to our live show!", "", channel)).toBe("Open Super Debates");
+      expect(isSuperDebateVideo("Welcome", channel)).toBe(true);
+    }
+  });
+
+  it("matches a title containing Super Debate in any case, on any channel", () => {
+    expect(classifyLecture("Intro to the SUPER DEBATE format", "", "Victory Briefs")).toBe("Open Super Debates");
+    expect(classifyLecture("highlights from super debate 3", "")).toBe("Open Super Debates");
+    expect(classifyLecture("Super Debater finals", "", null)).toBe("Open Super Debates");
+  });
+
+  it("wins over the NSDA channel and the other collections", () => {
+    expect(classifyLecture("Super Debate: Congress edition", "", "National Speech & Debate Association")).toBe(
+      "Open Super Debates",
+    );
+    expect(classifyRoundCollection("Super Debate Night: ACC Debate Tournament Final")).toBe("Open Super Debates");
+    expect(classifyRoundCollection("TOC Finals: A vs B", "SuperDebate")).toBe("Open Super Debates");
+  });
+
+  it("only reads the title and channel, not the description or similar words", () => {
+    expect(classifyLecture("Intro to Policy Debate", "from the super debate series", "Victory Briefs")).toBe(
+      "Novice & Introductory",
+    );
+    expect(isSuperDebateVideo("Super duper debate", "Superb Debaters Club")).toBe(false);
+    expect(forcedLectureCategory("Intro to Policy Debate", "Victory Briefs")).toBeNull();
+    expect(lectureCategoryForChannel("SuperDebate")).toBe("Open Super Debates");
+  });
+});
+
+describe("Congress shelf", () => {
+  it("files Congressional Debate lectures under Congress", () => {
+    const titles = [
+      "Congressional Debate Basics: How to Give an Authorship Speech",
+      "Student Congress: presiding officer tips",
+      "How to write Congress legislation",
+      "Congress bills and docket strategy",
+      "NSDA Congress prelims explained",
+      "Precedence and recency in Congressional Debate",
+    ];
+    for (const title of titles) {
+      expect(isCongressDebateLecture(title, "")).toBe(true);
+      expect(classifyLecture(title, "", "Victory Briefs")).toBe("Congress");
+      expect(ruleLectureCategory(title, "", "Victory Briefs")).toBe("Congress");
+    }
+  });
+
+  it("reads the description and the channel", () => {
+    expect(
+      isCongressDebateLecture(
+        "Lecture 4",
+        "In Congressional Debate the presiding officer calls on speakers by precedence and recency.",
+      ),
+    ).toBe(true);
+    expect(isCongressDebateLecture("Weekly session", "", "Student Congress Network")).toBe(true);
+  });
+
+  it("does not file the US Congress as a topic", () => {
+    const titles = [
+      "Congress passes the new infrastructure bill",
+      "Should Congress ban TikTok? Topic analysis",
+      "Congress and the war powers resolution: aff ground",
+      "Politics DA: will the bill pass Congress?",
+    ];
+    for (const title of titles) {
+      expect(isCongressDebateLecture(title, "")).toBe(false);
+      expect(ruleLectureCategory(title, "", "Victory Briefs")).toBeNull();
+    }
+    expect(classifyLecture("Should Congress ban TikTok? Topic analysis", "", "Victory Briefs")).toBe("Topic Lectures");
+  });
+
+  it("keeps Super Debates and the NSDA channel on their own shelves", () => {
+    expect(ruleLectureCategory("Super Debate: Congress edition", "", "SuperDebate")).toBe("Open Super Debates");
+    expect(ruleLectureCategory("Congressional Debate Basics", "", "National Speech & Debate Association")).toBe(
+      "NSDA Speech",
+    );
+  });
+});
+
+describe("Miscellaneous shelf", () => {
+  it("is a category a person can pick, and the classifier's fallback", () => {
+    expect(LECTURE_CATEGORIES).toContain("Miscellaneous");
+    expect(classifyLecture("Random upload", "")).toBe("Miscellaneous");
+    expect(ruleLectureCategory("Random upload", "")).toBeNull();
   });
 });

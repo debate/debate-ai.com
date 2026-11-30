@@ -4,8 +4,10 @@ import { getSession } from "@/lib/auth/session"
 import { createPracticeVsAiStore } from "@/lib/practice-vs-ai/store"
 
 /**
- * GET /api/vsbot/history — the signed-in user's past Practice vs AI debates,
- * newest first, full transcript included (a round's history is small enough
+ * GET /api/vsbot/history[?cursor=] — the signed-in user's past Practice vs AI
+ * debates, newest first, 50 per page (`{ debates, nextCursor? }`; pass
+ * `nextCursor` back as `?cursor=` for older rounds, 400 for a cursor the
+ * store can't read), full transcript included (a round's history is small enough
  * that a second "get one" route to defer it isn't worth the extra request).
  *
  * Not a Go-ported route — added so a returning user can browse rounds that
@@ -16,7 +18,7 @@ import { createPracticeVsAiStore } from "@/lib/practice-vs-ai/store"
  * `packages/debate-round-practice-ai/test/handlers.test.ts` against the
  * in-memory store.
  */
-export async function GET() {
+export async function GET(request: Request) {
   const session = await getSession()
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in to view your debate history." }, { status: 401 })
@@ -24,7 +26,7 @@ export async function GET() {
 
   const actor: DebateActor = { userId: session.user.id, email: session.user.email ?? "" }
   const backend = createPracticeVsAiBackend({ store: createPracticeVsAiStore(session.user.id), model: null })
-  const result = await backend.listDebates(actor)
+  const result = await backend.listDebates(actor, { cursor: new URL(request.url).searchParams.get("cursor") })
   return NextResponse.json(result.body, { status: result.status })
 }
 

@@ -54,16 +54,24 @@ export const SAVED_DATA_KINDS: ReadonlyArray<{ key: UsageKey; label: string; hre
  * opens them yet). `saved-data.test.ts` checks every `href` against the
  * app's route table.
  */
-export const SAVED_SQL_TOOLS: ReadonlyArray<{ key: string; label: string; href: string; table: SQLiteTable; userId: AnySQLiteColumn }> = [
-  { key: "roundPairings", label: "Briefings", href: "/practice/prep?section=briefings", table: savedRoundPairings, userId: savedRoundPairings.userId },
-  { key: "strategyRecommendations", label: "Strategies", href: "/practice/prep?section=strategy", table: savedStrategyRecommendations, userId: savedStrategyRecommendations.userId },
-  { key: "counselPanelAssessments", label: "Outcome charts", href: "/coaching/outcomes", table: savedCounselPanelAssessments, userId: savedCounselPanelAssessments.userId },
+export const SAVED_SQL_TOOLS: ReadonlyArray<{
+  key: string;
+  label: string;
+  href: string;
+  table: SQLiteTable;
+  userId: AnySQLiteColumn;
+  /** **Restore from export…** writes this table back (`RESTORABLE_SQL_TOOLS` in `saved-data-restore.ts`). */
+  restorable?: true;
+}> = [
+  { key: "roundPairings", label: "Briefings", href: "/research?section=briefings", table: savedRoundPairings, userId: savedRoundPairings.userId, restorable: true },
+  { key: "strategyRecommendations", label: "Strategies", href: "/research?section=strategy", table: savedStrategyRecommendations, userId: savedStrategyRecommendations.userId, restorable: true },
+  { key: "counselPanelAssessments", label: "Outcome charts", href: "/coaching/outcomes", table: savedCounselPanelAssessments, userId: savedCounselPanelAssessments.userId, restorable: true },
   { key: "customOpponentPersonas", label: "Opponent personas", href: "/practice", table: savedCustomOpponentPersonas, userId: savedCustomOpponentPersonas.userId },
   { key: "coachMaterials", label: "Coach materials", href: "/coaching?section=materials", table: savedCoachMaterials, userId: savedCoachMaterials.userId },
   { key: "sprintSessions", label: "Topic sprints", href: "/research", table: savedSprintSessions, userId: savedSprintSessions.userId },
-  { key: "quickCards", label: "Quick cards", href: "/reason-editor", table: savedQuickCards, userId: savedQuickCards.userId },
-  { key: "learnDecks", label: "Flashcard decks", href: "/reason-editor", table: savedLearnDecks, userId: savedLearnDecks.userId },
-  { key: "learnCards", label: "Flashcards", href: "/reason-editor", table: savedLearnCards, userId: savedLearnCards.userId },
+  { key: "quickCards", label: "Quick cards", href: "/reason-editor", table: savedQuickCards, userId: savedQuickCards.userId, restorable: true },
+  { key: "learnDecks", label: "Flashcard decks", href: "/reason-editor", table: savedLearnDecks, userId: savedLearnDecks.userId, restorable: true },
+  { key: "learnCards", label: "Flashcards", href: "/reason-editor", table: savedLearnCards, userId: savedLearnCards.userId, restorable: true },
   { key: "dailyBestCardComments", label: "Best-card comments", href: "/research/cards/best-card", table: savedDailyBestCardComments, userId: savedDailyBestCardComments.userId },
 ];
 
@@ -74,6 +82,8 @@ export interface SavedSqlTool {
   count: number;
   /** The page that opens this kind of saved work. */
   href: string;
+  /** Whether **Restore from export…** reads this table back from an export file. */
+  restorable: boolean;
 }
 
 export interface SavedDataItem {
@@ -142,7 +152,7 @@ async function loadOwnSqlTools(db: AccountDB, userId: string): Promise<SavedSqlT
       return Number(row?.value ?? 0);
     }),
   );
-  return SAVED_SQL_TOOLS.map(({ key, label, href }, i) => ({ key, label, href, count: counts[i] }))
+  return SAVED_SQL_TOOLS.map(({ key, label, href, restorable }, i) => ({ key, label, href, restorable: restorable === true, count: counts[i] }))
     .filter((tool) => tool.count > 0)
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 }

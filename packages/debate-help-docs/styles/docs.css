@@ -115,6 +115,13 @@
   }
 }
 
+/* Figures and images in docs pages: 800px wide at most. The Figure 1 cover
+   image of each journal paper is sized to 200px inline, which wins over this. */
+.prose img {
+  max-width: min(100%, 800px);
+  height: auto;
+}
+
 /* Typography for MDX content */
 .prose a {
   color: var(--color-fd-primary);
@@ -189,6 +196,20 @@
   background-color: var(--debate-hl-bg);
   color: var(--color-fd-foreground);
   padding: 0 1px;
+}
+
+/*
+ * Text recovered from the source where the card had a [...] (.github/scripts/
+ * recover-reference-elisions.mjs). It is context, not read text: shown in a
+ * different tint from the author highlight, with a dashed underline, at the
+ * unread size, and left out of the read-aloud text.
+ */
+.prose .debate-card mark.debate-elided {
+  background-color: color-mix(in oklab, var(--color-fd-foreground) 9%, transparent);
+  border-bottom: 1px dashed var(--color-fd-muted-foreground);
+  font-size: 0.75rem;
+  color: var(--color-fd-muted-foreground);
+  cursor: help;
 }
 
 .prose .debate-card .stats {
@@ -283,6 +304,7 @@ html[data-debate-highlights="off"] .synergy-slayer-doc :is(mark.debate-hl, mark.
 }
 
 .prose mark.debate-hl.debate-hl--no-underline,
+.synergy-slayer-doc u.debate-u--no-underline,
 html[data-debate-underlines="off"] .synergy-slayer-doc :is(mark.debate-hl, u.reader-underline):not(.debate-card *) {
   text-decoration: none;
 }
@@ -291,7 +313,8 @@ html[data-debate-underlines="off"] .synergy-slayer-doc :is(mark.debate-hl, u.rea
 html[data-debate-auto-highlight="on"] .synergy-slayer-doc ::selection,
 html[data-debate-auto-underline="on"] .synergy-slayer-doc ::selection,
 html[data-debate-auto-short-highlight="on"] .synergy-slayer-doc ::selection,
-html[data-debate-auto-emphasis="on"] .synergy-slayer-doc ::selection {
+html[data-debate-auto-emphasis="on"] .synergy-slayer-doc ::selection,
+html[data-debate-auto-summary-tag="on"] .synergy-slayer-doc ::selection {
   background-color: var(--debate-reader-hl-bg);
 }
 
@@ -303,6 +326,49 @@ html[data-debate-auto-emphasis="on"] .synergy-slayer-doc ::selection {
   outline: 2px solid var(--color-fd-primary);
   outline-offset: 4px;
   border-radius: 4px;
+}
+
+/*
+ * The marker that follows the word Voice is saying
+ * (components/guides/voice-read-ball.ts): a grab.js loading spinner
+ * (components/guides/voice-read-spinner.tsx) that sits under the active word
+ * and glides to the next. It draws in the theme's primary colour.
+ */
+[data-voice-ball] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 40;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  color: var(--color-fd-primary);
+}
+[data-voice-ball] .voice-spinner {
+  position: absolute;
+  left: -9px;
+  top: 2px;
+  display: block;
+  width: 18px;
+  height: 18px;
+  line-height: 0;
+  color: inherit;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--color-fd-primary) 45%, transparent));
+}
+[data-voice-ball="hidden"] {
+  display: none;
+}
+[data-voice-ball="moving"] {
+  transition: transform 150ms cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-voice-ball="moving"] {
+    transition: none;
+  }
+  [data-voice-ball] .voice-spinner,
+  [data-voice-ball] .voice-spinner * {
+    animation: none !important;
+  }
 }
 
 /*
@@ -336,8 +402,8 @@ html[data-debate-short-highlights="off"] .synergy-slayer-doc mark.reader-highlig
   font-weight: 700;
   background-color: var(--debate-reader-hl-bg);
   color: var(--color-fd-foreground);
-  border: 1.5px solid var(--color-fd-primary);
-  border-radius: 3px;
+  border: 3px solid var(--color-fd-primary);
+  border-radius: 4px;
   padding: 0 2px;
   text-decoration: underline;
   text-decoration-thickness: 1.5px;
@@ -353,6 +419,34 @@ html[data-debate-emphasis="off"] .synergy-slayer-doc strong.reader-emphasis {
   border-color: transparent;
   padding: 0;
   text-decoration: none;
+}
+
+/*
+ * Summary tags (components/guides/summary-tag.tsx, `@debate-ai/reading-mode/summary-tags`):
+ * highlights carrying `data-summary-tag` get a dotted underline and are
+ * clickable; the last highlight of each tag (`data-summary-end`) ends in a
+ * small "Tag" badge. The summary is the highlight's `title`. "Summary tags" in
+ * the Marks menu switches it off.
+ */
+html:not([data-debate-summary-tags="off"]) .synergy-slayer-doc [data-summary-tag] {
+  cursor: pointer;
+  box-shadow: 0 2px 0 -1px var(--color-fd-primary);
+}
+
+html:not([data-debate-summary-tags="off"]) .synergy-slayer-doc [data-summary-end]::after {
+  content: "Tag";
+  display: inline-block;
+  margin-left: 3px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--color-fd-primary);
+  color: var(--color-fd-primary-foreground);
+  font-size: 0.6em;
+  font-weight: 600;
+  line-height: 1.5;
+  vertical-align: super;
+  text-decoration: none;
+  user-select: none;
 }
 
 /*
@@ -375,6 +469,35 @@ html[data-debate-emphasis="off"] .synergy-slayer-doc strong.reader-emphasis {
   text-decoration-style: solid;
 }
 
+/* A citation reached from a References entry's "Cited in" line
+   (components/guides/reference-backlinks.tsx) is highlighted while targeted. */
+.prose a.citation-link:target {
+  border-radius: 0.2rem;
+  background-color: color-mix(in oklab, var(--color-fd-primary) 25%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-fd-primary) 25%, transparent);
+  scroll-margin-top: 6rem;
+}
+
+.prose .reference-backlinks {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--color-fd-muted-foreground);
+}
+
+.prose .reference-backlinks a {
+  font-weight: 500;
+  color: var(--color-fd-primary);
+  text-decoration: none;
+}
+
+.prose .reference-backlinks a:hover {
+  text-decoration: underline;
+}
+
+.prose .reference-backlinks-label {
+  font-weight: 600;
+}
+
 /* The References side panel (components/guides/references-panel.tsx) flashes
    the citation it jumps to, and shows the paragraph that introduces a card. */
 .prose a.citation-link.citation-link-flash {
@@ -394,12 +517,38 @@ html[data-debate-emphasis="off"] .synergy-slayer-doc strong.reader-emphasis {
   }
 }
 
-.citation-card .references-panel-intro {
-  margin: 0 0 0.6rem;
-  padding-left: 0.6rem;
-  border-left: 2px solid var(--color-fd-border);
-  color: var(--color-fd-muted-foreground);
-  font-style: italic;
+/*
+ * A docked References panel (references-panel.tsx, references-panel-dock.ts)
+ * is a fixed column at the right edge. While it is open, `<html>` carries
+ * `data-references-docked` and `--references-panel-width`: the page gives the
+ * panel that much of the window (the docs scroll inside a box as wide as
+ * <body>, so padding on <body> narrows everything in it and the content
+ * reflows), and the "On this page" outline is hidden and its column closed,
+ * so it takes no space. Both come back when the panel closes. Windows too
+ * narrow to dock (< 1024px) never get the attribute: the panel is a drawer.
+ */
+html[data-references-docked] body {
+  padding-right: var(--references-panel-width, 21rem);
+}
+
+html[data-references-docked] #nd-toc {
+  display: none;
+}
+
+html[data-references-docked] #nd-notebook-layout {
+  --fd-toc-width: 0px !important;
+}
+
+/* Reading mode's full-screen reader is fixed to the window, so it makes room too. */
+html[data-references-docked] [role="dialog"][aria-label^="Reading mode"] {
+  right: var(--references-panel-width, 21rem);
+}
+
+/* While the panel's handle is dragged, the text under the pointer is not selected. */
+html[data-references-resizing],
+html[data-references-resizing] * {
+  cursor: col-resize !important;
+  user-select: none !important;
 }
 
 .citation-tooltip svg {
@@ -534,4 +683,126 @@ html[data-debate-emphasis="off"] .synergy-slayer-doc strong.reader-emphasis {
 .docs-header-toolbar [data-toolbar-item] > div > button > span[role="progressbar"] {
   position: absolute;
   max-width: none;
+}
+
+/*
+ * While an auto mode is on, the pointer over the page's content is that
+ * mode's animated cursor: the pen of styles/cursors/auto-highlight.ani for
+ * auto highlight and auto short highlight, the pencil of
+ * styles/cursors/auto-underline.ani for auto underline (the pencil wins when
+ * both are on). Browsers can't play an .ani, so each frame is inlined here as
+ * a 32x32 .cur data URI (hotspot 0,0, the tip). The Marks menu sets
+ * `data-debate-auto-cursor` (pen | pencil) and steps `data-debate-auto-frame`
+ * through the frames at the file's own rates; with reduced motion it rests on
+ * frame 0. Buttons and links keep their own pointer. Frames that repeat in
+ * the .ani share one rule.
+ */
+html[data-debate-auto-cursor="pen"][data-debate-auto-frame="0"] .synergy-slayer-doc {
+  cursor: url("data:image/x-icon;base64,AAACAAEAICAAAAAAAADoAgAAFgAAACgAAAAgAAAAQAAAAAEABAAAAAAAgAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAACAAAAAgIAAgAAAAIAAgACAgAAAwMDAAICAgAAAAP8AAP8AAAD//wD/AAAA/wD/AP//AAD///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8AAAAAAAAAAAAAAAAAAAAAAPAAAAAAAAAAAAAAAAAA8A8AAAAAAAAAAAAAAAAADwDwAAAAAAAAAAAAAAAAAPAAAAAAAAAAAAAAAAAAAAAA8AAAAAAAAAAAAAAAAEDwDwAAAAAAAAAAAAAAAAzODwAAAAAAAAAAAAAAAABE7+AAAAAAAAAAAAAAAAAOTvzEAAAAAAAAAAAAAAAAzO/sQAAAAAAAAAAAAAAABM7+xAAAAAAAAAAAAAAAAOTPzEAAAAAAAAAAAAAAAA7u/sQAAAAAAAAAAAAAAABMz+zgAAAAAAAAAAAAAAAEzv7EAAAAAAAAAAAAAAAATO/kQAAAAAAAAAAAAAAADM7+RAAAAAAAAAAAAAAAAMzv7EAAAAAAAAAAAAAAAATO/sQAAAAAAAAAAAAAAADM7+xAAAAAAAAAAAAAAAAEzv7MAAAAAAAAAAAAAAAA7O/sQAAAAAAAAAAAAAAABM7+xAAAAAAAAAAAAAAAAEzv7EAAAAAAAAAAAAAAAA7O/uQAAAAAAAAAAAAAAADE70RAAAAAAAAAAAAAAAAEzv7EAAAAAAAAAAAAAAAADO/sQAAAAAAAAAAAAAAAAA7+zAAAAAAAAAAAAAAAAAAM7EAAAAAAAAAAAAAAAAAAD////7////8f///+D////B////g////wf///4P///4H///8D///+B////Af///gP///wH///4D///8B///+A////Af///gP///wH///4D///8B///+A////Af///gP///wH///4D///8B///+A////Af///wP///8H////D////w==") 0 0, text;
+}
+
+html[data-debate-auto-cursor="pen"][data-debate-auto-frame="1"] .synergy-slayer-doc {
+  cursor: url("data:image/x-icon;base64,AAACAAEAICAAAAAAAADoAgAAFgAAACgAAAAgAAAAQAAAAAEABAAAAAAAgAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAACAAAAAgIAAgAAAAIAAgACAgAAAwMDAAICAgAAAAP8AAP8AAAD//wD/AAAA/wD/AP//AAD///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8AAAAAAAAAAAAAAAAAAAAAAPAAAAAAAAAAAAAAAAAA8A8AAAAAAAAAAAAAAAAADwDwAAAAAAAAAAAAAAAAAPAAAAAAAAAAAAAAAAAAAAAA8AAAAAAAAAAAAAAAAEDwDwAAAAAAAAAAAAAAAAzMDwAAAAAAAAAAAAAAAABOz+AAAAAAAAAAAAAAAAAE7vTkAAAAAAAAAAAAAAAAzk9MQAAAAAAAAAAAAAAABM70xAAAAAAAAAAAAAAAAORPzEAAAAAAAAAAAAAAAA7s9MQAAAAAAAAAAAAAAADE78zgAAAAAAAAAAAAAAAEzvTkAAAAAAAAAAAAAAAATu9OQAAAAAAAAAAAAAAADE70RAAAAAAAAAAAAAAAAMTv5EAAAAAAAAAAAAAAAATO/EQAAAAAAAAAAAAAAADMT8RAAAAAAAAAAAAAAAAExP5MAAAAAAAAAAAAAAAA7u/OQAAAAAAAAAAAAAAABOz05AAAAAAAAAAAAAAAAEzPTkAAAAAAAAAAAAAAAA7u9OQAAAAAAAAAAAAAAADEz05AAAAAAAAAAAAAAAAEzvTEAAAAAAAAAAAAAAAADO9MQAAAAAAAAAAAAAAAAA78zAAAAAAAAAAAAAAAAAAM5EAAAAAAAAAAAAAAAAAAD////7////8f///+D////B////g////wf///4P///4H///8D///+B////Af///gP///wH///4D///8B///+A////Af///gP///wH///4D///8B///+A////Af///gP///wH///4D///8B///+A////Af///wP///8H////D////w==") 0 0, text;
+}
+
+html[data-debate-auto-cursor="pen"][data-debate-auto-frame="2"] .synergy-slayer-doc {
+  cursor: url("data:image/x-icon;base64,AAACAAEAICAAAAAAAADoAgAAFgAAACgAAAAgAAAAQAAAAAEABAAAAAAAgAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAACAAAAAgIAAgAAAAIAAgACAgAAAwMDAAICAgAAAAP8AAP8AAAD//wD/AAAA/wD/AP//AAD///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8AAAAAAAAAAAAAAAAAAAAAAPAAAAAAAAAAAAAAAAAA8A8AAAAAAAAAAAAAAAAADwDwAAAAAAAAAAAAAAAAAPAAAAAAAAAAAAAAAAAAAAAA8AAAAAAAAAAAAAAAAEDwDwAAAAAAAAAAAAAAAATODwAAAAAAAAAAAAAAAABOT+AAAAAAAAAAAAAAAAAEzvREAAAAAAAAAAAAAAAATu/OwAAAAAAAAAAAAAAABOT8RAAAAAAAAAAAAAAAAO7vRMAAAAAAAAAAAAAAAATO/swAAAAAAAAAAAAAAABM7+xAAAAAAAAAAAAAAAAETv7MAAAAAAAAAAAAAAAARO/kQAAAAAAAAAAAAAAADM7+5AAAAAAAAAAAAAAAAEzvTkAAAAAAAAAAAAAAAATO/sQAAAAAAAAAAAAAAABMT+RAAAAAAAAAAAAAAAAETP7EAAAAAAAAAAAAAAAATO/sQAAAAAAAAAAAAAAABOz+zAAAAAAAAAAAAAAAAO7P5EAAAAAAAAAAAAAAAATO9EQAAAAAAAAAAAAAAABE707AAAAAAAAAAAAAAAAEzv7EAAAAAAAAAAAAAAAADM/sQAAAAAAAAAAAAAAAAA70xAAAAAAAAAAAAAAAAAAM7OAAAAAAAAAAAAAAAAAAD////7////8f///+D////B////g////wf///4P///4H///8D///+B////Af///gP///wH///4D///8B///+A////Af///gP///wH///4D///8B///+A////Af///gP///wH///4D///8B///+A////Af///wP///8H////D////w==") 0 0, text;
+}
+
+html[data-debate-auto-cursor="pen"][data-debate-auto-frame="3"] .synergy-slayer-doc {
+  cursor: url("data:image/x-icon;base64,AAACAAEAICAAAAAAAADoAgAAFgAAACgAAAAgAAAAQAAAAAEABAAAAAAAgAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAACAAAAAgIAAgAAAAIAAgACAgAAAwMDAAICAgAAAAP8AAP8AAAD//wD/AAAA/wD/AP//AAD///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8AAAAAAAAAAAAAAAAAAAAAAPAAAAAAAAAAAAAAAAAA8A8AAAAAAAAAAAAAAAAADwDwAAAAAAAAAAAAAAAAAPAAAAAAAAAAAAAAAAAAAAAA8AAAAAAAAAAAAAAAAEDwDwAAAAAAAAAAAAAAAATODwAAAAAAAAAAAAAAAABM7+AAAAAAAAAAAAAAAAAE7PzEAAAAAAAAAAAAAAAATs/uwAAAAAAAAAAAAAAABOT+RAAAAAAAAAAAAAAAAE7v5EAAAAAAAAAAAAAAAAzk/sQAAAAAAAAAAAAAAABOT0xAAAAAAAAAAAAAAAAEzv7EAAAAAAAAAAAAAAAATO/kwAAAAAAAAAAAAAAABM7+zAAAAAAAAAAAAAAAAEzv5EAAAAAAAAAAAAAAAATO/kwAAAAAAAAAAAAAAABM70xAAAAAAAAAAAAAAAAO7P7EAAAAAAAAAAAAAAAATk/sQAAAAAAAAAAAAAAABOT+xAAAAAAAAAAAAAAAAO5P7EAAAAAAAAAAAAAAAATk/kQAAAAAAAAAAAAAAABOz8RAAAAAAAAAAAAAAAAE7PxEAAAAAAAAAAAAAAAADM/kQAAAAAAAAAAAAAAAAA70RAAAAAAAAAAAAAAAAAAMzEAAAAAAAAAAAAAAAAAAD////7////8f///+D////B////g////wf///4P///4H///8D///+B////Af///gP///wH///4D///8B///+A////Af///gP///wH///4D///8B///+A////Af///gP///wH///4D///8B///+A////Af///wP///8H////D////w==") 0 0, text;
+}
+
+html[data-debate-auto-cursor="pencil"][data-debate-auto-frame="0"] .synergy-slayer-doc,
+html[data-debate-auto-cursor="pencil"][data-debate-auto-frame="6"] .synergy-slayer-doc {
+  cursor: url("data:image/x-icon;base64,AAACAAEAICAAAAAAAAD/AQAAFgAAAIlQTkcNChoKAAAADUlIRFIAAAAgAAAAIAgGAAAAc3p69AAAAcZJREFUeNrV1q1T80AQwOFfbhCREYgIRETFSWREholARCAqIyqQlfcnICsQkcgKRAUCGYGIQCAQEYgTEZGVJ15R0Zm8otAJpJTwcWHYmROZ28w+s3v5cKKTqAnDkNnlzOEXwolOogYgDEOSAw1APLsdDOOsxZo4ihuA+XkIQF1pVnVOslhZhxwAXEQewUgC4Idj3MMSf/xAjtvYRoiXlteVxj0MMFWJNzpmubwgUR556jbWAW/DVCX+WQKeZx3hrMV6e5GnbpOMYelmm3GcJVAlYAx5ZqyciVeANoLAA8+DUW4V0RlBslg5+S1QGzBmU3yUWxvHzjMwJEK8tzEUQuzbHAIhPkqwjRB9kmwiRN9EWwjxmWQbCPHZG34aIb7Str2IMaipaqwC9iKeoy9CfOcR6iBuJKqYkk5SpJS9EOK7L5I2QhVT4tMYAK11L0Tna/jVUFPVSCm3xdNJCsDiegFAdpU5VgHtuUsp8Y98iruCdJJSPpZorXciBD8Y7QLFXfFqHNlTCc8/v9Y68N44MqXgeg51vVn3hWMV0B5H9s9AHEMU70RYAwCblgcB2wUwnw/TgQ4COu0fBvCCgE7x4QA234R/HvAfubw/huft8AoAAAAASUVORK5CYII=") 0 0, text;
+}
+
+html[data-debate-auto-cursor="pencil"][data-debate-auto-frame="1"] .synergy-slayer-doc,
+html[data-debate-auto-cursor="pencil"][data-debate-auto-frame="5"] .synergy-slayer-doc {
+  cursor: url("data:image/x-icon;base64,AAACAAEAICAAAAAAAAAAAgAAFgAAAIlQTkcNChoKAAAADUlIRFIAAAAgAAAAIAgGAAAAc3p69AAAAcdJREFUeNrt1iFzo0AUwPE/OxVIRAWiAhGBjDiBYDorKhAVkYiKSuR+hMqIE8jKiAhERSUy4sSJCkQFAoGMXFERkZk9wYVJmzRt2ixn7s0gmH3M/njvzYITX8YmiiKmP6cO/yCc+DI2AFEUkZzVAMjp42AYZy3WyFgagNltBEDb1KzakqRYWYecAdzFHsEoBMCPJrjnFf7kNyWusY0Qm5K3TY17HqCbCm80Zrm8I1EeZeoa64C3oZsK/zoBz7OOcNZi3d+UqWuSCSzdvGvHdQJNAlpT5trKTLwCbCMIPPA8GJVWETstSIqVUz4CrQatu81HpbV27J2BIRHivYWhEOLQ4hAI8VGCbYT4TJJNhPhsoi2EOCbZBkIc+8CpEeIrZTuImIDKlPnyUXxM7D22H0LUIutz8vvcsQbYQbQatchIb1KqpwqAuq4PIsR3D5LtdqhFhryS/cbjH2PgcEu+XYFNqEyZMAz7zdOblGJe9NV4rxInA2y/aRiG+Bd+90/h+xTzgvy5awm/Fo41wL5q9HOgFMxn0Lbd9RdiBfC27/mLBikhljsIa4A+YmkIAvoLYDazX4G9CHhV/uEAG8RQQ2j9W/AfcMr4A20IOCREpMXJAAAAAElFTkSuQmCC") 0 0, text;
+}
+
+html[data-debate-auto-cursor="pencil"][data-debate-auto-frame="2"] .synergy-slayer-doc,
+html[data-debate-auto-cursor="pencil"][data-debate-auto-frame="4"] .synergy-slayer-doc {
+  cursor: url("data:image/x-icon;base64,AAACAAEAICAAAAAAAAAhAgAAFgAAAIlQTkcNChoKAAAADUlIRFIAAAAgAAAAIAgGAAAAc3p69AAAAehJREFUeNrt1q1zo0AcxvHvMhVIREUkIgJ5EsF0VlQgKiIREZWR/AmVESdWVkZUICsRJxARJ04gKlYgECeQiBMRmeEEDZdXmlDIzc3czzGI/fDsszsI786rXNdl/nUu+AsjvDuvAnBdF/9GAyDnr1fDiLWxRnqyAlg8ugDkmWaVx/jRanDIDcCTZ2GPHQBG7gTzNmU0+U6MWQ2NMDaR55nGvLUpsxRr/IWieMIPLeLArAYH7E+ZpYwefLCswRFibaybhzgwK38Chanq7XjwIfOhLIlVOUgndgDbCGwLLAvG8Q4C6BVyAPgIAfSaxlFAKwJ63ZKTgJMI6LUXrYCjCDjoxWcQHwIOIJwuaBfI2YANAqDtlFyKuAhw7lG9BGF02Tc/Won4FcjL+mhmfo3ocHMaXcvTiphAOAurQQGtiPc5B9GpA62dyEvCZEYwDUh/pGhd/+SoZyV6T+BYEmEyQ95LALTWOI7TmkYvCWxHvllQa00wDZp3mzT2kzDocdSzElrr5suLoiB6iRqQekvh/fdvEMD+XiffEuS9JHqJUGEIUoJt7yB6B2wn4TgOxc8C9auEZQLTxxqwhei1A6d6od7SPwvbdv1isYBlIgYHNOPJqlk8z2GZiKskcICAZvHrA4a6iP4D/mnAb8AENtMyc4UYAAAAAElFTkSuQmCC") 0 0, text;
+}
+
+html[data-debate-auto-cursor="pencil"][data-debate-auto-frame="3"] .synergy-slayer-doc {
+  cursor: url("data:image/x-icon;base64,AAACAAEAICAAAAAAAAAHAgAAFgAAAIlQTkcNChoKAAAADUlIRFIAAAAgAAAAIAgGAAAAc3p69AAAAc5JREFUeNrt1iFwo0AYhuGXzIlK5MqICuTJFUxnRcWKikhExUnkysrKiApkZUQE4kRlxAlE5QnEiRUI5ElERURnOMHAQVMyydHlTP8ZTJIZHr5/PyZeeBXWUkrWD2uP/zBeeBXWAFJK9BcLgFo/zYbxXhevqFDVAJtvEoCysOzLHQA63TvFLADuQ7+7uZArAqnRxgdgF13UzhMAyO5WdSA1AP7lV6oiR4j7BpFUzpJYvPdhVeSIGw2+D76PNr6zJLoE2rj1Cn5fJM06bppEKDRUlZMkBoA+gmXz9ABc7pwhDgAHEHoYB5BRQL8Bg0TeIKZW9ShgdC09xNSWnAQ4ioBJKzkZMIqY2JKzAC5acjbgAAGTGvJPgJNakpeYLAYgeUy8s17Fp45O955O997uCSirphWF/ns2gCAIMLGpnQD6kAHie4DJYqLbCGvtUcSkFYydDZPFqGuFEKL7Lt2m767jQwEAJjZ1EAQAWGtR14rsR0Z0G5H/zLHWDhAfDmgR7f5bhBCCdJuS/MqbHz1nnjPA2yTaNBJjYLuBsmyu58xzBugn0U7yUoFSEKoO4hQwmFDVLJd0F8BmMyOgj4B5VjCKmOMQTvpX/An4BMw5fwBHeiXgXtbweAAAAABJRU5ErkJggg==") 0 0, text;
+}
+
+html[data-debate-auto-cursor="pencil"][data-debate-auto-frame="7"] .synergy-slayer-doc,
+html[data-debate-auto-cursor="pencil"][data-debate-auto-frame="11"] .synergy-slayer-doc {
+  cursor: url("data:image/x-icon;base64,AAACAAEAICAAAAAAAAATAgAAFgAAAIlQTkcNChoKAAAADUlIRFIAAAAgAAAAIAgGAAAAc3p69AAAAdpJREFUeNrF1aGTm0AUx/Hv7kQgEScQFYiIlZUI5gZRgTgRiYg4GcmfcDKiAll54gSi4iTiBOJEZUTFCgSiArmiIiIzVNCkJJdLSZOlz2Qyu8z75PeWjQhvwzYIApafl4L/UCK8DVuAIAiIJxqAaPk8GkZs5IYojFqAx/sAgLrSrOuCOF9bh0wAHkIXf6oA8IIZzs0Kb/aNAqe1jZDbyOtK49z4mGqFO/1I0zwQpy5F4rTWAYdlqhXeXQyuax0hNnKz+1IkThvPoHGybhx3MVQxGEORGStnYg/QR+C74LowLawi3owgzteieAZqA8Z0zaeFtXEcPQNjIuR7C2Mh5KnFMRDybxtsI+SQTTYRcuhGWwh5zmYbCHnuA9dGyH+J7SRiBukiba0CTiJ+11CEvOQVeoP4qkjLBck8QSk1CCEvvUj6iLRcEH2KANBaD0JMrnGdxvlapG7aKqVofjSULyXJPNlBzvo7vqS2v1YphffB20Hyp5zsSyasjKBf/SblS7kbx6lRXDWBfhJKqb0RZN9X3eJrKa5+Bo6V1prsp4EogroG3+8+x0gAgDBq8f2u8fwenh47QF3vpSBtJcBrKXoN/yRwMAJ7CRwmcaT5OIAt4kjz8QA2r+JL6xfoWj8+y7di3AAAAABJRU5ErkJggg==") 0 0, text;
+}
+
+html[data-debate-auto-cursor="pencil"][data-debate-auto-frame="8"] .synergy-slayer-doc,
+html[data-debate-auto-cursor="pencil"][data-debate-auto-frame="10"] .synergy-slayer-doc {
+  cursor: url("data:image/x-icon;base64,AAACAAEAICAAAAAAAAA8AgAAFgAAAIlQTkcNChoKAAAADUlIRFIAAAAgAAAAIAgGAAAAc3p69AAAAgNJREFUeNrVliFv20AYhp+LDAwNAgINDAwHDazKYMCgINCKCgoGAv0TCgMGDAsHCqxpoCDAYMCgYCoKPFUGhoYGAwHWbiCrmyZN6iS+VPukD1jW6Z573/c+W/gXvvI8j9nXmeADSvgXvgLwPI/QkAAEs/uzwYhm0BD4gQL4du0BUBaSZZkRpkvtIAbAjW9hOy4AI2+MOVwwGv8iw1S6IQbPkpeFxBza1MUCy/lEVd0QxhZZZCrtAJtVFwtGlyFYlnYI0Qya9iGLTBWOoTKTlR2XIRQh1DVZUmvJxCuAdQhsCywLnEwrxJYFYboU2T1Q1lDXq82dTJsdWwp0UQKvElpD+J4SvarQDJq9PZ8YqvluqOZxqJonRzV/CtU8DtV8Yqj31nbpnRbstQN6C+WAD65OAFt56PNWHOJXm4fnLDw5J+fh4AXzyUYgT4ToFMKtSk3V16Q8KoQ7J+UY4mmstAPsHFL/6hCIo6/hFsQPlzifEl1FuK7bGeKkObAOEedTgs8BAFLKzhDHhXCj4mmsXNdtN4+uolVW71IAkttEaJ2EyW0ipJTtyauqIr1LWzvOMorXT5n/zF/Zsc+KXizYZ0cSx/DlevXyIRdv/pb3XVJKkt81BCsVsG0oy/MoAIAfKGybtsvypTdU0PM5fshFu2Gev0C8YYEeBdaVWIc6mwX/0x/RXzDV3MtQDHH6AAAAAElFTkSuQmCC") 0 0, text;
+}
+
+html[data-debate-auto-cursor="pencil"][data-debate-auto-frame="9"] .synergy-slayer-doc {
+  cursor: url("data:image/x-icon;base64,AAACAAEAICAAAAAAAABeAgAAFgAAAIlQTkcNChoKAAAADUlIRFIAAAAgAAAAIAgGAAAAc3p69AAAAiVJREFUeNrFlyuP21AQhb8bBQQaBBgUGARcWGhgrQwKDAoCrShgYaB/wsKAAsOFCwqsqiAgwCDggoBqVWBQYK0MDAMNCgKs3oJssnltHk1uOtIgW5rP55wZycK787Trugy/DAX/oYR352kA13UJmjkA/nB0MxhRN2p8z9cAT/cuAGWRMy9TgmRuHKQJ8OBZOB0JgO12abUz7O4PUlraNERjKXlZ5LTaDlWRYXU+Mps9EEQWadjSxgG2qyoy7M8BWBZBZHETAH84ElkSYc8jAGbjFDopWIZVqBv1Ro97TV1/a+r6ua3rl46u/xS6fm7rca+pt9+9RjdOony1woQSOwBBMhfpCCgrqCrzh+A9aVZWLG146Rix4uDDcW8rCwYgRN2oD0uUtDSOBZa12IoigKoijaurXMqjIdzIQxGsVvNaoTwKsBPKK0Mct2CpRNjSQRf22YE7E8YUOEWJS1RoXGOVL7HiLIC9KpgO4VGIZSC7EA0ifRMLNiCWWXitcyH+OQMriKqC75JIDQj7IVLKsyAuCmGQzAVlRaQG+J98API8Pwvi5DvwXkWDSEspV8PDfri44F8TAOLHWBgFWPddSon9wUZNFGE/JPuZkef5QYir3IH1AWqiNuyIf2XmD9F6SSlRE4XbtonbFjgOvP53GAWIH2OR5/niq39XMFXQvzcfwp3yfI3jsOqyfOupEsYtYKrEaqBSbxB7hptRYF2JdaibWXBm/QVvoc7/eZnnSAAAAABJRU5ErkJggg==") 0 0, text;
+}
+
+/* The toolbar's Zoom level button scales the page content only (lib/docs-zoom.ts). */
+[data-docs-zoom] {
+  zoom: var(--debate-docs-zoom, 1);
+}
+
+/*
+ * Minimize unread (Marks menu, components/guides/highlight-toggle.tsx):
+ * data-debate-minimize-unread="on" on <html> renders the body text inside
+ * .synergy-slayer-doc that is not marked at 8pt, so only what the reader
+ * marked (or the page authored) is full size. "Size 8" is 8pt, the Verbatim
+ * minimize convention, not the card's own 0.7rem shrink (about 8.4pt), which
+ * is a muted default and not tied to marks. 8pt is absolute, and the Zoom
+ * level button's `zoom` scales it with the rest of the page.
+ *
+ * Keyed off the mark elements themselves, so marks the reader adds (auto
+ * modes, AI) or brings back with Undo / Redo take effect with no script:
+ * <u> (authored or reader underline), <mark> (authored `debate-hl`, reader
+ * long and short highlight) and strong.reader-emphasis go back to
+ * --debate-read-size, the size body text has when not minimized (1rem, the
+ * card's own 0.9rem inside .debate-card, 0.75rem in its .stats). An underline
+ * the reader took off an authored <u> (debate-u--no-underline) is unmarked.
+ * Marks stay "marked" while their Show switch is off, since they are still in
+ * the text.
+ *
+ * Only body text shrinks: paragraphs, and list items other than reference
+ * entries (marks in headings are left alone too). Headings, <summary> citation lines, a card's summary and
+ * qualification lines (what its <hr> or first paragraph sets apart), its
+ * .stats line, code, tables and the citation hover cards keep their size.
+ */
+html[data-debate-minimize-unread="on"] .synergy-slayer-doc {
+  --debate-read-size: 1rem;
+}
+
+html[data-debate-minimize-unread="on"] .synergy-slayer-doc .debate-card {
+  --debate-read-size: 0.9rem;
+}
+
+html[data-debate-minimize-unread="on"] .synergy-slayer-doc .debate-card .stats {
+  --debate-read-size: 0.75rem;
+}
+
+html[data-debate-minimize-unread="on"]
+  .synergy-slayer-doc
+  :is(p, li:not(:has(details)):not(ol:has(> li > details) > li)):not(
+    summary *,
+    .citation-card *,
+    .debate-card .stats,
+    .debate-card .stats *,
+    .debate-card:has(hr) > p:nth-child(-n + 2),
+    .debate-card:not(:has(hr)) > p:first-child
+  ) {
+  font-size: 8pt;
+}
+
+html[data-debate-minimize-unread="on"]
+  .synergy-slayer-doc
+  :is(p, li)
+  :is(u, mark, strong.reader-emphasis):not(.debate-u--no-underline, .debate-elided, .citation-card *) {
+  font-size: var(--debate-read-size);
 }

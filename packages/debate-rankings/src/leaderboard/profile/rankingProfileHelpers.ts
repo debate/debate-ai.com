@@ -53,9 +53,35 @@ export function profileSlug(text: string): string {
  * roster's surnames whole, so Iowa AP is `iowa-anderson-mcelligott-parfenoff`.
  */
 export function teamHandle(entry: Pick<RankingEntry, "school" | "name">): string {
+  return teamHandleFor(teamHandleSchool(entry.school), entry);
+}
+
+/**
+ * The school part of a team handle: the school's hand-picked short handle
+ * (`SCHOOL_HANDLE_OVERRIDES`) when it has one, so St. Mark's School of Texas
+ * teams live at `st-marks-gulakov-miles` rather than
+ * `st-mark-s-school-of-texas-tx-gulakov-miles`; otherwise the plain slug of
+ * the school name as the rankings spell it.
+ */
+export function teamHandleSchool(school: string): string {
+  const slug = profileSlug(school);
+  return SCHOOL_HANDLE_OVERRIDES[slug] ?? slug;
+}
+
+/** `school` plus the team's debaters' last names: the roster's when it has one, else each name's last word. */
+function teamHandleFor(school: string, entry: Pick<RankingEntry, "school" | "name">): string {
   const roster = findTeamRoster({ school: entry.school, name: entry.name });
-  if (roster) return profileSlug(`${entry.school} ${roster.lastNames.join(" ")}`);
-  return lastWordHandle(entry);
+  const names = roster ? roster.lastNames : entryLastNames(entry.name);
+  return profileSlug(`${school} ${names.join(" ")}`);
+}
+
+/**
+ * The handle a team had before a school's short handle was used for it
+ * (`st-mark-s-school-of-texas-tx-gulakov-miles`). Still resolves, and the page
+ * swaps it for {@link teamHandle} in the address bar.
+ */
+function legacyTeamHandle(entry: Pick<RankingEntry, "school" | "name">): string {
+  return teamHandleFor(profileSlug(entry.school), entry);
 }
 
 /** School plus each debater's last word (`iowa-mcelligott-parfenoff`): the rule before rosters. */
@@ -203,7 +229,7 @@ function collect(
 
 /**
  * Every row whose {@link teamHandle} — or, for older links, whose
- * initials handle ({@link teamInitialsHandle}) or school-plus-name
+ * full-school-name handle, initials handle ({@link teamInitialsHandle}) or school-plus-name
  * {@link teamSlug} — is `slug`.
  * Usually one; more when the same school and name are ranked
  * in several divisions, or two teams share a handle.
@@ -215,6 +241,7 @@ export function findTeamEntries(datasets: RankingDataset[], slug: string): Profi
     datasets,
     (entry) =>
       teamHandle(entry) === target ||
+      legacyTeamHandle(entry) === target ||
       lastWordHandle(entry) === target ||
       teamSlug(entry) === target ||
       teamInitialsHandle(entry) === target,

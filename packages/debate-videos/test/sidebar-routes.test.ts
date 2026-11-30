@@ -17,6 +17,8 @@ import {
   hostsOwnSidebarDock,
   hasEmbeddedDock,
   isGenericToolSidebarRoute,
+  isTopicStarterDocsPath,
+  isVideoLibraryPath,
 } from "../src/components/navigation/sidebar-nav/sidebar-routes";
 
 describe("APP_DOCK_LINKS", () => {
@@ -64,6 +66,7 @@ describe("matchesToolSidebarHref", () => {
     expect(matchesToolSidebarHref("/teams/greenhill-ab")).toBe(true);
     expect(matchesToolSidebarHref("/schools/greenhill")).toBe(true);
     expect(matchesToolSidebarHref("/legal/privacy")).toBe(true);
+    expect(matchesToolSidebarHref("/legal/terms")).toBe(true);
   });
 
   it("matches a team's @handle profile page", () => {
@@ -131,6 +134,14 @@ describe("the features catalog", () => {
     expect(hasEmbeddedDock("/practice/features")).toBe(true);
   });
 
+  it("keeps Formats & Rules and the Glossary sidebar routes", () => {
+    expect(TOOL_SIDEBAR_HREFS.has("/practice/rules")).toBe(true);
+    expect(TOOL_SIDEBAR_HREFS.has("/practice/glossary")).toBe(true);
+    expect(isGenericToolSidebarRoute("/practice/rules")).toBe(true);
+    expect(isGenericToolSidebarRoute("/practice/glossary")).toBe(true);
+    expect(hasEmbeddedDock("/practice/rules")).toBe(true);
+  });
+
   it("is the homepage too, so the site's front door is not its one bare page", () => {
     // `app/page.tsx` re-exports this same page, so `/` renders the catalog.
     expect(isGenericToolSidebarRoute("/")).toBe(true);
@@ -152,11 +163,13 @@ describe("team and school profile pages", () => {
   });
 });
 
-describe("the terms of service page", () => {
-  it("is a sidebar route, so it opens inside the app rather than as a bare page", () => {
+describe("the terms of service and privacy policy pages", () => {
+  it("are sidebar routes, so they open inside the app rather than as bare pages", () => {
     expect(TOOL_SIDEBAR_HREFS.has("/legal")).toBe(true);
-    expect(isGenericToolSidebarRoute("/legal/privacy")).toBe(true);
-    expect(hasEmbeddedDock("/legal/privacy")).toBe(true);
+    for (const route of ["/legal/terms", "/legal/privacy"]) {
+      expect(isGenericToolSidebarRoute(route)).toBe(true);
+      expect(hasEmbeddedDock(route)).toBe(true);
+    }
   });
 });
 
@@ -179,10 +192,10 @@ describe("News & Forums", () => {
     expect(hasEmbeddedDock("/news")).toBe(true);
   });
 
-  it("is one row in the Coaching section, with the forums folded into it", () => {
+  it("is one row in the Research section, with the forums folded into it", () => {
     const tools = SIDEBAR_TOOL_SECTIONS.flatMap((section) => section.tools);
-    const coaching = SIDEBAR_TOOL_SECTIONS.find((section) => section.id === "coaching");
-    const row = coaching?.tools.find((tool) => tool.href === "/news");
+    const research = SIDEBAR_TOOL_SECTIONS.find((section) => section.id === "research");
+    const row = research?.tools.find((tool) => tool.href === "/news");
 
     expect(row?.title).toBe("News & Forums");
     expect(row?.aliases).toContain("/practice/forums");
@@ -303,5 +316,83 @@ describe("the REASON docs workspace", () => {
       expect(isGenericToolSidebarRoute(path)).toBe(false);
     }
     expect(ownsItsLayout("/research/cards")).toBe(false);
+  });
+});
+
+describe("Research Agents and the Research Workspace", () => {
+  const research = SIDEBAR_TOOL_SECTIONS.find((section) => section.id === "research");
+
+  it("lists Research Agents directly above Research Workspace, and no Prep Workspace", () => {
+    const hrefs = research?.tools.map((tool) => tool.href) ?? [];
+    expect(hrefs.indexOf("/research/agents")).toBeGreaterThanOrEqual(0);
+    expect(hrefs.indexOf("/research")).toBe(hrefs.indexOf("/research/agents") + 1);
+    expect(research?.tools.map((tool) => tool.title)).not.toContain("Prep Workspace");
+    expect(hrefs).not.toContain("/practice/prep");
+  });
+
+  it("keeps the old prep addresses under the Research Workspace row", () => {
+    const row = research?.tools.find((tool) => tool.href === "/research");
+    for (const alias of ["/practice/prep", "/practice/briefings", "/practice/strategy", "/practice/opponents", "/practice/judges"]) {
+      expect(row?.aliases, alias).toContain(alias);
+    }
+    expect(row?.aliases).not.toContain("/practice/prep-notes");
+  });
+
+  it("files the old Prep Notes address under Coach Workspace, where its panel lives", () => {
+    const tools = SIDEBAR_TOOL_SECTIONS.flatMap((section) => section.tools);
+    expect(tools.find((tool) => tool.href === "/coaching")?.aliases).toContain("/practice/prep-notes");
+  });
+
+  it("opens the agents inside the main sidebar layout, not the docs workspace's own", () => {
+    expect(matchesToolSidebarHref("/research/agents")).toBe(true);
+    expect(isGenericToolSidebarRoute("/research/agents")).toBe(true);
+    expect(ownsItsLayout("/research/agents")).toBe(false);
+    expect(hostsOwnSidebarDock("/research/agents")).toBe(false);
+  });
+});
+
+describe("a round's short /<topic code>/… address", () => {
+  const round = "/cpd27/shirley/octofinals/kansas-ss-harvard-ab/1nc/llm";
+
+  it("is a video library page, with the library's sidebar", () => {
+    expect(isVideoLibraryPath(round)).toBe(true);
+    expect(isVideoLibraryPath("/vcx27/shirley/octofinals/kansas-ss-harvard-ab")).toBe(true);
+    expect(isGenericToolSidebarRoute(round)).toBe(false);
+  });
+
+  it("is not a Topic Starter, though the code is shared with them", () => {
+    expect(isTopicStarterDocsPath("/vcx27/shirley/octofinals/kansas-ss-harvard-ab")).toBe(false);
+    expect(isTopicStarterDocsPath("/vcx27/aff/aff-k/k-aff-answers")).toBe(true);
+    expect(isVideoLibraryPath("/vcx27/aff/aff-k/k-aff-answers")).toBe(false);
+    expect(isVideoLibraryPath("/vcx27")).toBe(false);
+  });
+});
+
+describe("Debates section", () => {
+  const debates = SIDEBAR_TOOL_SECTIONS.find((section) => section.id === "coaching");
+
+  it("has one Practice versus AI row, with Practice vs AI folded into it", () => {
+    const hrefs = SIDEBAR_TOOL_SECTIONS.flatMap((section) => section.tools.map((tool) => tool.href));
+    const row = debates?.tools.find((tool) => tool.href === "/practice/debates");
+    expect(row?.title).toBe("Practice versus AI");
+    expect(row?.aliases).toContain("/practice/versus-ai");
+    expect(hrefs).not.toContain("/practice/versus-ai");
+    expect(matchesToolSidebarHref("/practice/versus-ai")).toBe(true);
+  });
+
+  it("carries the former Inference links, and no Inference section remains", () => {
+    expect(debates?.tools.map((tool) => [tool.title, tool.href])).toEqual(
+      expect.arrayContaining([
+        ["Team & School Rank", "/rank"],
+        ["Topics & Statistics", "/practice/statistics"],
+        ["Prediction Markets", "/practice/predictions"],
+      ]),
+    );
+    expect(SIDEBAR_TOOL_SECTIONS.map((section) => section.id)).not.toContain("insights");
+  });
+
+  it("points the phone dock's practice entry at Practice debates", () => {
+    expect(APP_DOCK_LINKS.find((link) => link.href === "/practice/debates")?.title).toBe("Practice debates");
+    expect(APP_DOCK_LINKS.map((link) => link.href)).not.toContain("/practice/versus-ai");
   });
 });

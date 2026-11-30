@@ -3,6 +3,8 @@
  * in-memory SQLite database (correlated subqueries can't be seen through a
  * mocked drizzle handle).
  */
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { describe, expect, it } from "vitest";
@@ -83,9 +85,9 @@ describe("loadOwnSavedData", () => {
 
     const summary = await loadOwnSavedData(db, "a");
     expect(summary.sqlTools).toEqual([
-      { key: "roundPairings", label: "Briefings", count: 2, href: "/practice/prep?section=briefings" },
-      { key: "learnDecks", label: "Flashcard decks", count: 2, href: "/reason-editor" },
-      { key: "quickCards", label: "Quick cards", count: 1, href: "/reason-editor" },
+      { key: "roundPairings", label: "Briefings", count: 2, href: "/research?section=briefings", restorable: true },
+      { key: "learnDecks", label: "Flashcard decks", count: 2, href: "/reason-editor", restorable: true },
+      { key: "quickCards", label: "Quick cards", count: 1, href: "/reason-editor", restorable: true },
     ]);
     expect(summary.total).toBe(5);
 
@@ -107,8 +109,22 @@ describe("loadOwnSavedData", () => {
   });
 });
 
+/**
+ * Pages the Next app router serves itself rather than through `APP_ROUTES`,
+ * each with the `page.tsx` that serves it — the help docs at `/docs`, where
+ * the toolbar's Flow chart keeps the `pageFlowCharts` collection.
+ */
+const APP_DIR_PAGES: ReadonlyArray<{ pattern: string; file: string }> = [
+  { pattern: "/docs", file: "docs/(pages)/[[...slug]]/page.tsx" },
+];
+
 describe("saved-data open links", () => {
-  const routes = new Set(APP_ROUTES.map((route) => route.pattern));
+  const routes = new Set([...APP_ROUTES.map((route) => route.pattern), ...APP_DIR_PAGES.map((page) => page.pattern)]);
+
+  it("only counts an app-router page whose page file exists", () => {
+    const appDir = join(import.meta.dirname, "..", "..", "..", "app");
+    for (const page of APP_DIR_PAGES) expect(existsSync(join(appDir, page.file)), `${page.pattern} → app/${page.file}`).toBe(true);
+  });
   const path = (href: string) => href.split("?")[0];
 
   it("points every saved kind at a page the app actually serves", () => {

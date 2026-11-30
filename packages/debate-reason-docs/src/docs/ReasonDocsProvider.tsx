@@ -35,6 +35,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { DocumentSaveQueue, type SaveQueueState } from "../lib/reason-docs/save-queue"
 import {
+  goneDocumentIds,
+  goneOnOpenMessage,
+  isGoneDocument,
+  isRefusedMove,
+  openFailedMessage,
+  saveRefusalMessage,
+} from "../lib/reason-docs/save-refusal"
+import {
   canReopenTab as canReopen,
   closeAllTabs as closeAll,
   closeOtherTabs as closeOthers,
@@ -192,6 +200,14 @@ export interface ReasonDocsContextValue {
   unsaved: boolean
   /** True when the last write for some document failed and is being retried. */
   saveFailed: boolean
+  /**
+   * Why the server last refused a save for good (a move into a folder that
+   * isn't yours, a file that no longer exists…), or null. A refused move has
+   * already been undone on screen; this says why.
+   */
+  saveRefusal: string | null
+  /** Clears `saveRefusal`. */
+  dismissSaveRefusal: () => void
   /** True while an upload is being converted and stored. */
   importing: boolean
   /** Fetches documents and topic starters once, on first request. */
@@ -338,9 +354,40 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
   // One queue for the whole app: per-document debounces, merged patches,
   // retry on failure, and a flush when the page goes away. See
   // `lib/reason-docs/save-queue.ts` for why each of those is load-bearing.
+  const [saveRefusal, setSaveRefusal] = useState<string | null>(null)
+  // Each moved file's folder as the server last confirmed it, so a move the
+  // server refuses (400) can be put back where it really is instead of
+  // staying in the wrong folder until the next reload.
+  const confirmedParentRef = useRef(new Map<number, number | null>())
+  // Set below, once the refs it clears exist; the queue's `onRejected` calls
+  // it for a file the server says is gone.
+  const dropGoneDocumentsRef = useRef<(ids: readonly number[]) => void>(() => {})
   const saveQueueRef = useRef<DocumentSaveQueue | null>(null)
   if (!saveQueueRef.current) {
-    saveQueueRef.current = new DocumentSaveQueue({ onStateChange: setSaveState })
+    saveQueueRef.current = new DocumentSaveQueue({
+      onStateChange: setSaveState,
+      onSaved: (id, patch) => {
+        if ("parentId" in patch) confirmedParentRef.current.set(id, patch.parentId ?? null)
+      },
+      onRejected: (rejection) => {
+        if (isGoneDocument(rejection)) {
+          // Deleted on another device or tab: take it (and anything filed
+          // under it) out of the tree and its tabs now, not on the next
+          // reload. The cache effect then drops this device's copies.
+          const known = documentsRef.current
+          const title = known.find((d) => d.id === rejection.id)?.title
+          const gone = goneDocumentIds(known, rejection.id)
+          dropGoneDocumentsRef.current(gone)
+          setSaveRefusal(saveRefusalMessage(rejection, title))
+          return
+        }
+        if (isRefusedMove(rejection) && confirmedParentRef.current.has(rejection.id)) {
+          const parentId = confirmedParentRef.current.get(rejection.id) ?? null
+          setDocuments((prev) => prev.map((d) => (d.id === rejection.id ? { ...d, parentId } : d)))
+        }
+        setSaveRefusal(saveRefusalMessage(rejection))
+      },
+    })
   }
   const saveQueue = saveQueueRef.current
   // Guards the lazy fetch: `loaded` only flips once the request resolves, so
@@ -542,12 +589,22 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
    * loaded row replaces the index-only one. `null` when the content can't be
    * had (offline and never cached, or deleted elsewhere).
    */
-  const loadDocumentContent = useCallback(async (doc: ReasonDocument): Promise<ReasonDocument | null> => {
+  const loadDocumentContentOrGone = useCallback(async (doc: ReasonDocument): Promise<ReasonDocument | "gone" | null> => {
     if (!isIndexOnlyDocument(doc) || doc.isFolder) return doc
     let full = await getCachedDocument(doc.id)
     if (!full) {
       try {
         const res = await fetch(`/api/doc/documents/${doc.id}`)
+        if (res.status === 404) {
+          // Deleted on another device or tab (or never this account's): take
+          // it and anything filed under it out of the tree now, not on the
+          // next reload, and say so. Nothing was edited, so nothing is lost.
+          const known = documentsRef.current
+          const title = known.find((d) => d.id === doc.id)?.title ?? doc.title
+          dropGoneDocumentsRef.current(goneDocumentIds(known, doc.id))
+          setSaveRefusal(goneOnOpenMessage(title))
+          return "gone"
+        }
         if (res.ok) {
           const row = (await res.json()) as ReasonDocument
           if (row?.id === doc.id) {
@@ -566,6 +623,14 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
     return loadedRow
   }, [])
 
+  const loadDocumentContent = useCallback(
+    async (doc: ReasonDocument): Promise<ReasonDocument | null> => {
+      const loaded = await loadDocumentContentOrGone(doc)
+      return loaded === "gone" ? null : loaded
+    },
+    [loadDocumentContentOrGone],
+  )
+
   const showDocument = useCallback((id: number) => {
     setOpenTabs((prev) => (prev.includes(id) ? prev : [...prev, id]))
     setActiveTab(id)
@@ -577,11 +642,14 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
     (id: number) => {
       const doc = documentsRef.current.find((d) => d.id === id)
       if (!doc || !isIndexOnlyDocument(doc) || doc.isFolder) return showDocument(id)
-      void loadDocumentContent(doc).then((loadedRow) => {
+      void loadDocumentContentOrGone(doc).then((loadedRow) => {
+        if (loadedRow === "gone") return
         if (loadedRow) showDocument(id)
+        // Offline and never cached here: say so instead of doing nothing.
+        else setSaveRefusal(openFailedMessage(doc.title))
       })
     },
-    [showDocument, loadDocumentContent],
+    [showDocument, loadDocumentContentOrGone],
   )
 
   // Keep the My Files index (localStorage) and content copy (IndexedDB) in
@@ -946,6 +1014,26 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  // A file the server no longer has (404 on a save): forget its queued
+  // writes and live copies, take it out of the tree, close its tabs. No
+  // DELETE — the row is already gone.
+  dropGoneDocumentsRef.current = (ids: readonly number[]) => {
+    const gone = new Set(ids)
+    for (const docId of ids) {
+      saveQueue.cancel(docId)
+      const timer = encodeTimersRef.current.get(docId)
+      if (timer) clearTimeout(timer)
+      encodeTimersRef.current.delete(docId)
+      pendingCmirRef.current.delete(docId)
+      openHtmlRef.current.delete(docId)
+      confirmedParentRef.current.delete(docId)
+    }
+    setDocuments((prev) => prev.filter((d) => !gone.has(d.id)))
+    setOpenTabs((prev) => prev.filter((tabId) => !gone.has(tabId)))
+    setClosedTabs((prev) => prev.filter((tabId) => !gone.has(tabId)))
+    setActiveTab((prev) => (prev != null && gone.has(prev) ? null : prev))
+  }
+
   const deleteDocument = useCallback(
     async (id: number) => {
       // Folders cascade: this app has no FK-enforced cascade delete, so
@@ -981,7 +1069,14 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
 
   const moveDocument = useCallback(
     async (id: number, parentId: number | null) => {
-      setDocuments((prev) => prev.map((d) => (d.id === id ? { ...d, parentId } : d)))
+      setDocuments((prev) => {
+        const moved = prev.find((d) => d.id === id)
+        // The first move since load starts from the folder the server sent.
+        if (moved && !confirmedParentRef.current.has(id)) {
+          confirmedParentRef.current.set(id, moved.parentId ?? null)
+        }
+        return prev.map((d) => (d.id === id ? { ...d, parentId } : d))
+      })
       // Through the same queue as title/content edits: a re-parent now gets
       // retry-with-backoff and a `pagehide`/tab-hide flush instead of a
       // fire-and-forget PUT that silently drops on a network blip.
@@ -1334,6 +1429,8 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
     }
   }, [suspendedTabs, saveDocument])
 
+  const dismissSaveRefusal = useCallback(() => setSaveRefusal(null), [])
+
   const value = useMemo<ReasonDocsContextValue>(
     () => ({
       documents,
@@ -1349,6 +1446,8 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
       saving: saveState.saving,
       unsaved: saveState.pendingIds.length > 0,
       saveFailed: saveState.failedIds.length > 0,
+      saveRefusal,
+      dismissSaveRefusal,
       importing,
       ensureLoaded,
       openDocument,
@@ -1395,6 +1494,8 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
       filesLoading,
       loaded,
       saveState,
+      saveRefusal,
+      dismissSaveRefusal,
       importing,
       ensureLoaded,
       openDocument,

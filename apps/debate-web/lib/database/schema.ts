@@ -602,6 +602,11 @@ export const userSettings = sqliteTable("user_settings", {
   // back by `@debate-ai/webview/lib/privacy/recording-release`, through
   // `/api/settings/privacy`. Null means the defaults: nothing published.
   recordingPrivacy: text("recording_privacy"),
+  // Settings → Notifications: whether the account opted into OS/browser push
+  // (Tauri notification plugin in the native wrapper, Notification API on
+  // web). 1 = enabled, 0 = declined/off, null = never asked. Email opt-out
+  // is keyed by address in `email_unsubscribes`, not here.
+  pushNotificationsEnabled: integer("push_notifications_enabled"),
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()
     .default(sql`(unixepoch())`),
@@ -611,6 +616,20 @@ export const userSettings = sqliteTable("user_settings", {
 });
 
 export type UserSettingsRow = typeof userSettings.$inferSelect;
+
+// Addresses that opted out of every Debate AI email (footer Unsubscribe /
+// Settings → Notifications). Keyed by normalized email so a link in the mail
+// works without a session. Created on first use by `lib/emails/unsubscribe.ts`.
+export const emailUnsubscribes = sqliteTable("email_unsubscribes", {
+  email: text("email").primaryKey(),
+  unsubscribedAt: integer("unsubscribed_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+  /** How they opted out: `"link"` (footer token) or `"settings"`. */
+  source: text("source").notNull().default("link"),
+});
+
+export type EmailUnsubscribeRow = typeof emailUnsubscribes.$inferSelect;
 
 // Settings → Privacy's "request deletion" form: a signed-in user asks for all
 // of their data, or the parts they name, to be deleted, with a free-text box
@@ -1477,6 +1496,12 @@ export const videos = sqliteTable(
     style: integer("style"),
     category: text("category"),
     categoryKey: text("category_key"),
+    // The debate format (a `style` value) of a "Demo Debates" lecture, which
+    // is what gives its watch page the round experience. Set by an admin;
+    // null means "guess it from the title" (`resolveDemoStyle` in
+    // `@debate-ai/videos/src/data/demo-style.ts`). Always null for rounds,
+    // which carry `style`. Added to existing databases by `ensureTableColumns`.
+    demoStyle: integer("demo_style"),
     tournament: text("tournament"),
     roundLevel: text("round_level"),
     affTeam: text("aff_team"),
@@ -1729,6 +1754,49 @@ export const videoIssues = sqliteTable(
 
 export type VideoIssueRow = typeof videoIssues.$inferSelect;
 export type VideoIssueInsert = typeof videoIssues.$inferInsert;
+
+// Full card text suggested by readers for a References entry whose quote is
+// missing or only ellipses (the red X / ellipsis icon on the journal
+// References pages, packages/debate-help-docs). Anyone may submit, signed in
+// or not, so the sender is known only by a salted hash of their address (for
+// rate limiting) and, when signed in, `user_id`. An entry is identified by its
+// docs page path and its `ref-…` anchor id. Reviewed in the admin panel's
+// Reference text tab: `pending` → `approved` or `dismissed`.
+export const referenceTextSuggestions = sqliteTable(
+  "reference_text_suggestions",
+  {
+    id: text("id").primaryKey(),
+    /** Docs page the entry is on, e.g. `/journal/synergy-slayer-critiques/references`. */
+    page: text("page").notNull(),
+    /** The entry's anchor id on that page, e.g. `ref-ackerman-2020`. */
+    refId: text("ref_id").notNull(),
+    /** The entry's bibliography line as plain text, as the sender saw it. */
+    title: text("title").notNull().default(""),
+    text: text("text").notNull(),
+    /** No longer written or read (the dialog dropped its note field); kept so rows already stored survive. */
+    note: text("note").notNull().default(""),
+    /** No longer written or read (the dialog dropped its name field); kept so rows already stored survive. */
+    name: text("name").notNull().default(""),
+    /** `pending`, `approved` or `dismissed`. */
+    status: text("status").notNull().default("pending"),
+    userId: text("user_id"),
+    /** Salted SHA-256 of the sender's address; never the address itself. */
+    ipHash: text("ip_hash"),
+    userAgent: text("user_agent"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    resolvedBy: text("resolved_by"),
+    resolvedAt: integer("resolved_at", { mode: "timestamp" }),
+  },
+  (table) => ({
+    refIdx: index("idx_reference_text_suggestions_ref").on(table.page, table.refId, table.status),
+    statusIdx: index("idx_reference_text_suggestions_status").on(table.status, table.createdAt),
+    ipIdx: index("idx_reference_text_suggestions_ip").on(table.ipHash, table.createdAt),
+  }),
+);
+
+export type ReferenceTextSuggestionRow = typeof referenceTextSuggestions.$inferSelect;
 
 // Account-linked in-app notifications — backs the Create New Round dialog's
 // "invite a registered user" flow (an invitee with a matching `user` row
@@ -2037,6 +2105,53 @@ export const userPresence = sqliteTable("user_presence", {
     .notNull()
     .default(sql`(unixepoch())`),
 });
+
+// Personal contact groups ("teams"): a named set of the owner's contacts the
+// share dialog can pick in one click. Only the owner ever sees a group. A
+// member row is a plain pointer at a user id — whether that user is still an
+// unblocked contact is checked when the group is written and again when the
+// share is sent (`/api/card-shares`), so removing or blocking a contact never
+// needs to reach into groups.
+export const contactGroups = sqliteTable(
+  "contact_groups",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (table) => ({
+    ownerNameIdx: uniqueIndex("idx_contact_groups_owner_name").on(table.ownerId, table.name),
+  }),
+);
+
+export type ContactGroupRow = typeof contactGroups.$inferSelect;
+
+export const contactGroupMembers = sqliteTable(
+  "contact_group_members",
+  {
+    groupId: integer("group_id")
+      .notNull()
+      .references(() => contactGroups.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.groupId, table.userId] }),
+    userIdx: index("idx_contact_group_members_user").on(table.userId),
+  }),
+);
 
 export type UserPresenceRow = typeof userPresence.$inferSelect;
 
@@ -3882,5 +3997,89 @@ export const collabRelayMessages = sqliteTable(
   (table) => ({
     msgIdx: uniqueIndex("idx_collab_relay_messages_msg").on(table.msgId),
     recipientIdx: index("idx_collab_relay_messages_recipient").on(table.recipient, table.id),
+  }),
+);
+
+/** Everyone credited in a byline on a References page card: a person or an
+ *  organization. Built from the docs by `.github/scripts/sync-authors.ts`
+ *  (`lib/authors/`), so the rows are a projection of the MDX, not user data.
+ *  `slug` is the `/authors/<slug>` URL segment. */
+export const authors = sqliteTable(
+  "authors",
+  {
+    id: text("id").primaryKey(),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    sortName: text("sort_name").notNull(),
+    /** Lowercase ASCII `given family`, for LIKE searches. */
+    normalizedName: text("normalized_name").notNull(),
+    kind: text("kind").notNull().default("person"),
+    qualifications: text("qualifications").notNull().default(""),
+    /** JSON array of other spellings that were merged into this author. */
+    aliases: text("aliases").notNull().default("[]"),
+    cardCount: integer("card_count").notNull().default(0),
+    quoteCount: integer("quote_count").notNull().default(0),
+    firstYear: integer("first_year"),
+    lastYear: integer("last_year"),
+  },
+  (table) => ({
+    slugIdx: uniqueIndex("idx_authors_slug").on(table.slug),
+    rankIdx: index("idx_authors_rank").on(table.cardCount, table.quoteCount),
+    nameIdx: index("idx_authors_normalized_name").on(table.normalizedName),
+  }),
+);
+
+/** One evidence card (a References page entry) with its Chicago citation and
+ *  quoted text. `id` is `<collection>#<anchor>`. */
+export const citations = sqliteTable(
+  "citations",
+  {
+    id: text("id").primaryKey(),
+    collection: text("collection").notNull(),
+    collectionTitle: text("collection_title").notNull(),
+    pagePath: text("page_path").notNull(),
+    anchor: text("anchor").notNull(),
+    entryNumber: integer("entry_number").notNull(),
+    chicago: text("chicago").notNull(),
+    chicagoText: text("chicago_text").notNull(),
+    year: text("year").notNull().default(""),
+    yearNumber: integer("year_number"),
+    title: text("title").notNull().default(""),
+    container: text("container").notNull().default(""),
+    sourceKind: text("source_kind").notNull().default("other"),
+    url: text("url").notNull().default(""),
+    summary: text("summary").notNull().default(""),
+    qualification: text("qualification").notNull().default(""),
+    quoteHtml: text("quote_html").notNull().default(""),
+    quoteText: text("quote_text").notNull().default(""),
+    quoteWordCount: integer("quote_word_count").notNull().default(0),
+    quoteStatus: text("quote_status").notNull().default("missing"),
+    etAl: integer("et_al").notNull().default(0),
+    /** JSON array of `{ path, title }`: the pages that cite this card in running text. */
+    citedIn: text("cited_in").notNull().default("[]"),
+  },
+  (table) => ({
+    collectionIdx: index("idx_citations_collection").on(table.collection, table.entryNumber),
+  }),
+);
+
+/** Which authors a card credits, in byline order. */
+export const citationAuthors = sqliteTable(
+  "citation_authors",
+  {
+    citationId: text("citation_id")
+      .notNull()
+      .references(() => citations.id, { onDelete: "cascade" }),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => authors.id, { onDelete: "cascade" }),
+    position: integer("position").notNull().default(0),
+    role: text("role").notNull().default("author"),
+    /** This author's qualification on this card; empty when the card gives none for them. */
+    qualification: text("qualification").notNull().default(""),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.citationId, table.authorId] }),
+    authorIdx: index("idx_citation_authors_author").on(table.authorId, table.citationId),
   }),
 );

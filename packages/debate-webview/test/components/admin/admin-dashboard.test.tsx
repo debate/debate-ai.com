@@ -3,6 +3,7 @@ import { act } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdminDashboard } from "../../../src/components/admin/AdminDashboard";
+import { resetAdminUserCountCache } from "../../../src/lib/admin/use-admin-user-count";
 import {
   bodyText,
   button,
@@ -50,6 +51,7 @@ beforeAll(() => {
   } as unknown as typeof IntersectionObserver;
 });
 beforeEach(() => {
+  resetAdminUserCountCache();
   observers = [];
   window.history.replaceState(null, "", "/admin");
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -60,8 +62,50 @@ afterEach(() => {
 });
 
 const nav = () => document.querySelector<HTMLElement>("nav[aria-label='Admin sections']")!;
+const SECTION_OF_TAB: Record<string, string> = {
+  "Round queue": "Videos",
+  "Video library": "Videos",
+  "Incomplete videos": "Videos",
+  "YouTube sync": "Videos",
+  "Topic starters": "Content",
+  "Speech AI": "Videos",
+  "Reference text": "Content",
+  "Card sources": "Debate cards",
+  "URL Detection": "Debate cards",
+  Imports: "Debate cards",
+  Buyers: "Customers",
+  "Deletion requests": "Customers",
+  Feedback: "Customers",
+  "Service logins": "Debate cards",
+  Environment: "Settings",
+  "Backups & exports": "Settings",
+  Site: "Config",
+  Stripe: "Config",
+  "API limits": "Config",
+  "Rate limits": "Config",
+};
+const sectionNames = () => [...nav().querySelectorAll("button")].map((b) => b.textContent);
+const groups = () =>
+  [...nav().querySelectorAll<HTMLElement>("[role='group']")].map((group) => ({
+    name: document.getElementById(group.getAttribute("aria-labelledby")!)!.textContent,
+    sections: [...group.querySelectorAll("button")].map((b) => b.textContent),
+  }));
+const tabList = () => document.querySelector<HTMLElement>("[role='tablist']");
+const tabNames = () => [...(tabList()?.querySelectorAll("[role='tab']") ?? [])].map((t) => t.textContent);
+const tab = (name: string) =>
+  [...document.querySelectorAll<HTMLElement>("[role='tab']")].find((t) => t.textContent === name)!;
+/** Radix tabs select on mouse down (a bare `.click()` does not). */
+const selectTab = async (name: string) => {
+  act(() => {
+    tab(name).dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0 }));
+  });
+  await flush();
+};
 const openTab = async (name: string) => {
-  await clickAsync(button(name, nav()));
+  const section = SECTION_OF_TAB[name];
+  if (!section) return clickAsync(button(name, nav()));
+  if (button(section, nav()).getAttribute("aria-current") !== "page") await clickAsync(button(section, nav()));
+  await selectTab(name);
 };
 
 function queueVideo(id: string, overrides: Record<string, unknown> = {}) {
@@ -94,23 +138,59 @@ function adminRoutes(extra: Route[] = []) {
 }
 
 describe("AdminDashboard", () => {
-  it("opens on the Round queue, lists Users last and mirrors the tab into the hash", async () => {
+  it("opens on the Round queue, groups the sections under three headings and mirrors the tab into the hash", async () => {
     adminRoutes();
     mount(<AdminDashboard />);
     await flush();
     expect(bodyText()).toContain("Accounts, videos, the debate card library and imports");
-    expect(window.location.hash).toBe("#queue");
-    expect(button("Round queue", nav()).getAttribute("aria-current")).toBe("page");
-    const names = [...nav().querySelectorAll("button")].map((b) => b.textContent);
-    expect(names[0]).toBe("Round queue");
-    expect(names[names.length - 1]).toBe("Users");
+    expect(window.location.hash).toBe("#videos/queue");
+    expect(button("Videos", nav()).getAttribute("aria-current")).toBe("page");
+    expect(tab("Round queue").getAttribute("aria-selected")).toBe("true");
+    expect(sectionNames()).toEqual(["Debate cards", "Content", "Users", "Customers", "Emails", "Settings", "Config", "Videos"]);
+    expect(groups()).toEqual([
+      { name: "Debate specifics", sections: ["Debate cards", "Content"] },
+      { name: "General site admin", sections: ["Users", "Customers", "Emails", "Settings", "Config"] },
+      { name: "Video", sections: ["Videos"] },
+    ]);
 
     await openTab("Backups & exports");
-    expect(window.location.hash).toBe("#backups");
+    expect(button("Settings", nav()).getAttribute("aria-current")).toBe("page");
+    expect(tabNames()).toEqual(["Environment", "Backups & exports"]);
+    expect(window.location.hash).toBe("#settings/backups");
     expect(bodyText()).toContain("SQL backup");
     expect(bodyText()).toContain("Export tables");
     expect(bodyText()).toContain("videos");
     expect(bodyText()).toContain("1,234 rows");
+  });
+
+  it("shows the total user count beside Users in the nav, for admins only", async () => {
+    const overview: Route = {
+      method: "GET",
+      match: "/api/admin/overview",
+      respond: { stats: { users: 1249, sessions: 3, files: 4, publishedVideos: 5, stagedVideos: 6 }, recentUsers: [] },
+    };
+    const { calls } = adminRoutes([overview]);
+    mount(<AdminDashboard />);
+    await flush();
+    expect(button("Users", nav()).textContent).toBe("Users1,249");
+    expect(nav().querySelectorAll("[data-testid='user-count-badge']")).toHaveLength(1);
+    expect(calls.filter((c) => c.url.includes("/api/admin/overview"))).toHaveLength(1);
+    cleanup();
+
+    resetAdminUserCountCache();
+    const moderator = adminRoutes([overview]);
+    mount(<AdminDashboard isAdmin={false} />);
+    await flush();
+    expect(button("Users", nav()).textContent).toBe("Users");
+    expect(moderator.calls.some((c) => c.url.includes("/api/admin/overview"))).toBe(false);
+  });
+
+  it("leaves the Users entry without a badge when the count request fails", async () => {
+    adminRoutes([{ method: "GET", match: "/api/admin/overview", respond: { error: "boom" }, status: 500 }]);
+    mount(<AdminDashboard />);
+    await flush();
+    expect(button("Users", nav()).textContent).toBe("Users");
+    expect(document.querySelector("[data-testid='user-count-badge']")).toBeNull();
   });
 
   it("follows the URL hash, including later hash changes", async () => {
@@ -125,6 +205,7 @@ describe("AdminDashboard", () => {
       window.dispatchEvent(new HashChangeEvent("hashchange"));
     });
     await flush();
+    expect(window.location.hash).toBe("#cards/imports");
     expect(bodyText()).toContain("Scrape openCaselist speech docs");
     // The openCaselist sync lives in the Topic starters section.
     expect(bodyText()).not.toContain("Sync Topic Starters from openCaselist");
@@ -278,8 +359,13 @@ describe("AdminDashboard", () => {
     mount(<AdminDashboard isAdmin={false} />);
     await flush();
     expect(bodyText()).toContain("Moderation");
-    const names = [...nav().querySelectorAll("button")].map((b) => b.textContent);
-    expect(names).toEqual(["Round queue", "Video library", "Incomplete videos", "Topic starters", "YouTube sync", "Schools with missing info", "Users"]);
+    expect(sectionNames()).toEqual(["Content", "Users", "Videos"]);
+    expect(groups().map((group) => group.name)).toEqual(["Debate specifics", "General site admin", "Video"]);
+    await clickAsync(button("Videos", nav()));
+    expect(tabNames()).toEqual(["Round queue", "Video library", "Incomplete videos", "YouTube sync"]);
+    await clickAsync(button("Content", nav()));
+    expect(tabNames()).toEqual(["Topic starters", "Reference text"]);
+    await clickAsync(button("Videos", nav()));
     expect(calls.some((c) => c.url.includes("/resync"))).toBe(false);
     expect(bodyText()).toContain("Queued rounds waiting to be published");
 
@@ -298,12 +384,13 @@ describe("AdminDashboard", () => {
     await flush();
     expect(window.location.hash).toBe("#users");
     expect(button("Users", nav()).getAttribute("aria-current")).toBe("page");
-    const names = [...nav().querySelectorAll("button")].map((b) => b.textContent);
-    expect(names).not.toContain("School claims");
+    expect(sectionNames()).not.toContain("School claims");
     const section = document.querySelector("section")!;
     const claims = document.getElementById("school-claims")!;
     expect(claims.textContent).toContain("School claims");
     expect(section.lastElementChild).toBe(claims);
+    expect(bodyText()).toContain("Monthly users");
+    expect(section.textContent!.indexOf("Monthly users")).toBeLessThan(section.textContent!.indexOf("School claims"));
   });
 
   it("shows moderators only the school claims under Users", async () => {
@@ -315,6 +402,8 @@ describe("AdminDashboard", () => {
     expect(document.getElementById("school-claims")).not.toBeNull();
     expect(calls.some((c) => c.url.includes("/api/admin/users"))).toBe(false);
     expect(calls.some((c) => c.url.includes("/api/admin/moderators"))).toBe(false);
+    expect(bodyText()).not.toContain("Monthly users");
+    expect(calls.some((c) => c.url.includes("/api/admin/amplitude"))).toBe(false);
   });
 
   it("gives moderators the YouTube channel sync but not the other YouTube jobs", async () => {
@@ -654,5 +743,255 @@ describe("AdminDashboard", () => {
     await openTab("URL Detection");
     expect(bodyText()).toContain("Request failed: 503");
     expect(bodyText()).toContain("No URLs found.");
+  });
+});
+
+describe("AdminDashboard merged sections", () => {
+  const LEGACY_HASHES: Array<[string, string, string]> = [
+    ["queue", "#videos/queue", "Round queue"],
+    ["library", "#videos/library", "Video library"],
+    ["incomplete", "#videos/incomplete", "Incomplete videos"],
+    ["youtube", "#videos/youtube", "YouTube sync"],
+    ["topic-starters", "#content/topic-starters", "Topic starters"],
+    ["speech-ai", "#videos/speech-ai", "Speech AI"],
+    ["reference-text", "#content/reference-text", "Reference text"],
+    ["cards", "#cards/sources", "Card sources"],
+    ["url-detection", "#cards/url-detection", "URL Detection"],
+    ["imports", "#cards/imports", "Imports"],
+    ["buyers", "#customers/buyers", "Buyers"],
+    ["deletion-requests", "#customers/deletion-requests", "Deletion requests"],
+    ["feedback", "#customers/feedback", "Feedback"],
+    ["service-logins", "#cards/service-logins", "Service logins"],
+    ["settings/service-logins", "#cards/service-logins", "Service logins"],
+    ["environment", "#settings/environment", "Environment"],
+    ["backups", "#settings/backups", "Backups & exports"],
+    ["stripe", "#config/stripe", "Stripe"],
+    ["api-limits", "#config/api-limits", "API limits"],
+    ["rate-limits", "#config/rate-limits", "Rate limits"],
+  ];
+
+  it.each(LEGACY_HASHES)("redirects the old #%s link to %s with that tab selected", async (legacy, canonical, tabName) => {
+    adminRoutes();
+    window.history.replaceState(null, "", `/admin#${legacy}`);
+    mount(<AdminDashboard />);
+    await flush();
+    expect(window.location.hash).toBe(canonical);
+    expect(tab(tabName).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("keeps the single-tab sections on a bare hash and opens a section on its first tab", async () => {
+    adminRoutes();
+    window.history.replaceState(null, "", "/admin#users");
+    mount(<AdminDashboard />);
+    await flush();
+    expect(window.location.hash).toBe("#users");
+    expect(tabList()).toBeNull();
+    cleanup();
+
+    window.history.replaceState(null, "", "/admin#settings");
+    mount(<AdminDashboard />);
+    await flush();
+    expect(window.location.hash).toBe("#settings/environment");
+    expect(tab("Environment").getAttribute("aria-selected")).toBe("true");
+    cleanup();
+
+    window.history.replaceState(null, "", "/admin#emails");
+    mount(<AdminDashboard />);
+    await flush();
+    expect(window.location.hash).toBe("#emails");
+    expect(button("Emails", nav()).getAttribute("aria-current")).toBe("page");
+    expect(tab("Previews").getAttribute("aria-selected")).toBe("true");
+    expect(tabNames()).toEqual(["Previews", "Lists", "Compose and send"]);
+  });
+
+  it("falls back to the first tab when the hash names a tab outside the section", async () => {
+    adminRoutes();
+    window.history.replaceState(null, "", "/admin#videos/buyers");
+    mount(<AdminDashboard />);
+    await flush();
+    expect(window.location.hash).toBe("#videos/queue");
+  });
+
+  it("keeps the selected tab in the URL and follows later hash changes", async () => {
+    adminRoutes();
+    mount(<AdminDashboard />);
+    await flush();
+    await selectTab("Incomplete videos");
+    expect(window.location.hash).toBe("#videos/incomplete");
+
+    await clickAsync(button("Customers", nav()));
+    expect(window.location.hash).toBe("#customers/buyers");
+    await selectTab("Feedback");
+    expect(window.location.hash).toBe("#customers/feedback");
+
+    window.history.replaceState(null, "", "/admin#videos/youtube");
+    act(() => {
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    await flush();
+    expect(button("Videos", nav()).getAttribute("aria-current")).toBe("page");
+    expect(tab("YouTube sync").getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("lets keyboard users move between tabs and activate one", async () => {
+    adminRoutes();
+    mount(<AdminDashboard />);
+    await flush();
+    expect(tabList()!.getAttribute("aria-label")).toBe("Videos tabs");
+
+    act(() => tab("Round queue").focus());
+    act(() => {
+      tab("Round queue").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+    });
+    await flush();
+    expect(document.activeElement).toBe(tab("Video library"));
+    expect(window.location.hash).toBe("#videos/queue");
+
+    act(() => {
+      tab("Video library").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    });
+    await flush();
+    expect(window.location.hash).toBe("#videos/library");
+    expect(tab("Video library").getAttribute("aria-selected")).toBe("true");
+    expect(document.querySelector("[role='tabpanel']")).not.toBeNull();
+
+    act(() => {
+      tab("Video library").dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true, cancelable: true }));
+    });
+    await flush();
+    expect(document.activeElement).toBe(tab("Speech AI"));
+  });
+
+  it("shows the Settings tabs and only the open tab's panel", async () => {
+    adminRoutes();
+    mount(<AdminDashboard />);
+    await flush();
+    await openTab("Backups & exports");
+    expect(bodyText()).toContain("SQL backup");
+    expect(bodyText()).not.toContain("Cloudflare Worker's environment variables");
+    await selectTab("Environment");
+    expect(bodyText()).not.toContain("SQL backup");
+  });
+
+  it("hides admin-only tabs and sections from moderators, including by hash", async () => {
+    adminRoutes();
+    window.history.replaceState(null, "", "/admin#settings/backups");
+    mount(<AdminDashboard isAdmin={false} />);
+    await flush();
+    expect(sectionNames()).not.toContain("Settings");
+    expect(sectionNames()).not.toContain("Emails");
+    expect(sectionNames()).not.toContain("Customers");
+    expect(sectionNames()).not.toContain("Config");
+    expect(sectionNames()).not.toContain("Debate cards");
+    expect(bodyText()).not.toContain("SQL backup");
+    expect(button("Videos", nav()).getAttribute("aria-current")).toBe("page");
+  });
+});
+
+describe("AdminDashboard config section", () => {
+  const siteConfig = {
+    readOnly: true,
+    parts: [
+      {
+        key: "site",
+        description: "The site name and domain.",
+        groups: [
+          {
+            title: "Identity",
+            items: [
+              { label: "Site name", value: "Debate AI", source: "packages/debate-webview/src/lib/config/site.ts · APP_NAME", origin: "code" },
+              {
+                label: "Base URL override",
+                value: "not set",
+                source: "environment variable NEXT_PUBLIC_APP_URL (or NEXT_PUBLIC_BASE_URL)",
+                origin: "env",
+                note: "Build-time.",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        key: "stripe",
+        description: "Stripe Payment Links.",
+        groups: [
+          {
+            title: "Plans",
+            items: [
+              {
+                label: "Pro VIP · Payment Link",
+                value: "https://buy.stripe.com/abc",
+                source: "packages/debate-webview/src/lib/stripe/plans.ts · PLANS[pro-vip].paymentLink",
+                origin: "code",
+              },
+            ],
+          },
+        ],
+      },
+      { key: "api-limits", description: "Plan limits.", groups: [{ title: "Free", items: [{ label: "AI requests", value: "10 / day", source: "limits.ts · TIER_LIMITS[free]", origin: "code" }] }] },
+      { key: "rate-limits", description: "Rate limits.", groups: [] },
+    ],
+  };
+  const configRoute = (extra: Partial<Route> = {}): Route => ({ method: "GET", match: "/api/admin/site-config", respond: siteConfig, ...extra });
+
+  it("sits under General site admin with Site, Stripe, API limits and Rate limits tabs", async () => {
+    adminRoutes([configRoute()]);
+    window.history.replaceState(null, "", "/admin#config");
+    mount(<AdminDashboard />);
+    await flush();
+    expect(groups().find((group) => group.name === "General site admin")!.sections).toContain("Config");
+    expect(window.location.hash).toBe("#config/site");
+    expect(tabNames()).toEqual(["Site", "Stripe", "API limits", "Rate limits"]);
+  });
+
+  it("shows each value with where it comes from, and offers nothing to edit", async () => {
+    const { calls } = adminRoutes([configRoute()]);
+    window.history.replaceState(null, "", "/admin#config/site");
+    mount(<AdminDashboard />);
+    await flush();
+    const text = bodyText();
+    expect(text).toContain("Site name");
+    expect(text).toContain("Debate AI");
+    expect(text).toContain("Source: packages/debate-webview/src/lib/config/site.ts · APP_NAME");
+    expect(text).toContain("Source: environment variable NEXT_PUBLIC_APP_URL (or NEXT_PUBLIC_BASE_URL)");
+    expect(text).toContain("In code");
+    expect(text).toContain("Environment");
+    expect(text).toContain("Read-only");
+    const panel = document.getElementById("config-site")!;
+    expect(panel.querySelectorAll("input, textarea, select, button")).toHaveLength(0);
+    expect(calls.filter((call) => call.url.includes("/api/admin/site-config")).map((call) => call.method)).toEqual(["GET"]);
+  });
+
+  it("opens the Stripe tab from its hash and switches tabs", async () => {
+    adminRoutes([configRoute()]);
+    window.history.replaceState(null, "", "/admin#config/stripe");
+    mount(<AdminDashboard />);
+    await flush();
+    expect(tab("Stripe").getAttribute("aria-selected")).toBe("true");
+    expect(bodyText()).toContain("https://buy.stripe.com/abc");
+    expect(bodyText()).not.toContain("Site name");
+
+    await selectTab("API limits");
+    expect(window.location.hash).toBe("#config/api-limits");
+    expect(bodyText()).toContain("10 / day");
+    expect(bodyText()).not.toContain("https://buy.stripe.com/abc");
+  });
+
+  it("reports a load failure", async () => {
+    adminRoutes([configRoute({ respond: { error: "Forbidden" }, status: 403 })]);
+    window.history.replaceState(null, "", "/admin#config/site");
+    mount(<AdminDashboard />);
+    await flush();
+    expect(bodyText()).toContain("Forbidden");
+  });
+
+  it("hides Config from moderators, even by hash", async () => {
+    const { calls } = adminRoutes([configRoute()]);
+    window.history.replaceState(null, "", "/admin#config/stripe");
+    mount(<AdminDashboard isAdmin={false} />);
+    await flush();
+    expect(sectionNames()).not.toContain("Config");
+    expect(bodyText()).not.toContain("https://buy.stripe.com/abc");
+    expect(calls.some((call) => call.url.includes("/api/admin/site-config"))).toBe(false);
   });
 });

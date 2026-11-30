@@ -38,8 +38,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("next/link", () => ({
-  default: ({ href, children, className }: { href: string; children?: ReactNode; className?: string }) =>
-    createElement("a", { href, className }, children),
+  default: ({ href, children, className, title }: { href: string; children?: ReactNode; className?: string; title?: string }) =>
+    createElement("a", { href, className, title }, children),
 }));
 
 vi.mock("next/image", () => ({
@@ -59,6 +59,8 @@ const { VideoWatchPage } = await import("../src/panels/watch/VideoWatchPage")
 const { useVideoPlayerStore, videoPlayerIframeRef } = await import("../src/state/videoPlayerStore")
 const { saveVideoTimestamp } = await import("../src/state/videoPlayerPersistence")
 const { videoWatchHref } = await import("../src/lib/video-slug")
+const { resetRevealedDecisions } = await import("../src/hooks/useDecisionReveal")
+const { resetRoundDecisions } = await import("../src/hooks/useRoundDecision")
 import type { VideoType } from "../src/types/videos"
 
 const VIDEO_ID = "OXdffJy8HIs"
@@ -266,5 +268,172 @@ describe("VideoWatchPage fullscreen", () => {
 
     unmount()
     Reflect.deleteProperty(HTMLElement.prototype, "requestFullscreen")
+  })
+})
+
+describe("VideoWatchPage round badge", () => {
+  const roundVideo = (level: string) =>
+    [VIDEO_ID, "Round", "2022-03-25", "NDT", 1234, "A debate round.", 1, "Harvard", level] as unknown as VideoType
+
+  it("stacks the bracket size over the round name, directly under the tournament", () => {
+    mount(createElement(VideoWatchPage, { video: roundVideo("Quarters") }))
+    const top = [...container.querySelectorAll("span")].find((el) => el.textContent === "Top 8")
+    expect(top).toBeTruthy()
+    expect(top!.nextElementSibling?.textContent).toBe("Quarters")
+    const column = top!.closest("div.flex-col")!
+    expect(column.className).toContain("gap-0")
+    expect(column.firstElementChild?.tagName).toBe("BUTTON")
+    expect(column.children).toHaveLength(2)
+    unmount()
+  })
+
+  it("keeps a final on a single row", () => {
+    mount(createElement(VideoWatchPage, { video: roundVideo("Finals") }))
+    const spans = [...container.querySelectorAll("span")]
+    expect(spans.some((el) => el.textContent === "Final")).toBe(true)
+    expect(spans.some((el) => /^Top \d+$/.test(el.textContent ?? ""))).toBe(false)
+    unmount()
+  })
+});
+
+describe("VideoWatchPage reveal decision", () => {
+  const SPOILER_TEAM = "Kentucky AB";
+  const round = (affWin: boolean | null, decision: string | null) =>
+    [VIDEO_ID, "Round", "2022-03-25", "NDT", 1234, "A debate round.", 1, "Harvard", "Finals", "Harker LL", SPOILER_TEAM, affWin, decision] as unknown as VideoType;
+  const lecture = [VIDEO_ID, "Lecture", "2022-03-25", "NDT", 1234, "A lecture.", "Kritiks"] as unknown as VideoType;
+
+  let decisionRequests: string[];
+  function stubDecision(body: unknown) {
+    decisionRequests = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL | Request) => {
+        const url = String(input);
+        if (url.startsWith("/api/videos/decision")) {
+          decisionRequests.push(url);
+          return new Response(JSON.stringify(body), { status: 200 });
+        }
+        throw new Error("offline");
+      }),
+    );
+  }
+  const scales = () => container.querySelector<HTMLButtonElement>('[aria-label="Reveal decision"]');
+  const click = async (el: HTMLElement) => {
+    await act(async () => {
+      el.click();
+    });
+  };
+
+  beforeEach(() => {
+    resetRevealedDecisions();
+    resetRoundDecisions();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("offers the scales button on a round with no stored decision, and asks nothing until it is clicked", async () => {
+    stubDecision({ status: "unknown", source: null, affWin: null, decision: null, judges: [], url: null });
+    mount(createElement(VideoWatchPage, { video: round(null, null) }));
+    expect(scales()).not.toBeNull();
+    expect(container.querySelector('[data-testid="watch-decision"]')).toBeNull();
+    expect(decisionRequests).toEqual([]);
+    unmount();
+  });
+
+  it("shows ? when no result can be found", async () => {
+    stubDecision({ status: "unknown", source: null, affWin: null, decision: null, judges: [], url: null });
+    mount(createElement(VideoWatchPage, { video: round(null, null) }));
+    await click(scales()!);
+    expect(decisionRequests).toEqual([`/api/videos/decision?id=${VIDEO_ID}`]);
+    expect(container.querySelector('[data-testid="decision-unknown"]')?.textContent).toContain("?");
+    expect(container.querySelector('[data-testid="decision-summary"]')).toBeNull();
+    unmount();
+  });
+
+  it("shows a looked-up decision with each judge's vote, and rings the winner", async () => {
+    stubDecision({
+      status: "known",
+      source: "tabroom",
+      affWin: false,
+      decision: "2-1",
+      judges: [
+        { name: "Ann Lee", side: "neg", squirreled: false },
+        { name: "Bo Kim", side: "neg", squirreled: false },
+        { name: "Cy Diaz", side: "aff", squirreled: true },
+      ],
+      url: "https://www.tabroom.com/index/tourn/results/round_results.mhtml?tourn_id=1&round_id=2",
+    });
+    mount(createElement(VideoWatchPage, { video: round(null, null) }));
+    await click(scales()!);
+    const text = container.querySelector('[data-testid="watch-decision"]')?.textContent ?? "";
+    expect(text).toContain(`${SPOILER_TEAM} (Neg)`);
+    expect(text).toContain("2-1");
+    const names = (side: string) =>
+      [...container.querySelectorAll(`[data-testid="decision-judges-${side}"] li`)].map((li) => li.textContent);
+    expect(names("neg")).toEqual(["Ann Lee", "Bo Kim"]);
+    expect(names("aff")).toEqual(["Cy Diaz*"]);
+    expect(container.querySelector('a[href*="tabroom.com"]')?.textContent).toContain("Tabroom");
+    const negBadge = container.querySelector<HTMLElement>(`a[title^="Negative: ${SPOILER_TEAM}"]`);
+    expect(negBadge?.className).toContain("border-amber-400");
+    unmount();
+  });
+
+  it("uses the stored decision right away and the server only for the judges", async () => {
+    stubDecision({
+      status: "known",
+      source: "stored",
+      affWin: true,
+      decision: "3-0 Aff",
+      judges: [{ name: "Ann Lee", side: "aff", squirreled: false }],
+      url: null,
+    });
+    mount(createElement(VideoWatchPage, { video: round(true, "3-0 Aff") }));
+    expect(container.textContent).not.toContain("3-0");
+    await click(scales()!);
+    expect(container.querySelector('[data-testid="decision-summary"]')?.textContent).toBe("Harker LL (Aff)  3-0");
+    expect(container.querySelector('[data-testid="decision-judges"]')?.textContent).toContain("Ann Lee");
+    expect(container.querySelector('[data-testid="decision-judges-aff"]')?.textContent).toContain("Ann Lee");
+    unmount();
+  });
+
+  it("is not offered on a lecture", () => {
+    stubDecision({});
+    mount(createElement(VideoWatchPage, { video: lecture }));
+    expect(scales()).toBeNull();
+    unmount();
+  });
+});
+
+describe("VideoWatchPage title", () => {
+  it("does not repeat the title under the player, leaving only a screen-reader heading", () => {
+    const titled = [
+      VIDEO_ID,
+      "2018 Barkley Forum HS Policy Final: Greenhill #5 Eckert & Grimsley vs MBA BJ",
+      "2018-02-04",
+      "Barkley Forum",
+      1234,
+      "A debate round.\nSecond description line.",
+      1,
+      "2018 Barkley Forum",
+    ] as unknown as VideoType
+    mount(createElement(VideoWatchPage, { video: titled }))
+
+    const stage = container.querySelector("iframe")!.parentElement!.parentElement as HTMLElement
+    const headings = [...stage.querySelectorAll("h1")]
+    expect(headings).toHaveLength(1)
+    expect(headings[0].className).toContain("sr-only")
+
+    const visibleTitle = [...stage.querySelectorAll("*")].filter(
+      (el) =>
+        el.children.length === 0 &&
+        !el.className.toString().includes("sr-only") &&
+        el.tagName !== "IFRAME" &&
+        el.textContent?.trim() === headings[0].textContent?.trim(),
+    )
+    expect(headings[0].textContent).toBeTruthy()
+    expect(visibleTitle).toHaveLength(0)
+
+    unmount()
   })
 })

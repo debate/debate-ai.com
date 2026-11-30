@@ -25,7 +25,10 @@ icon: Search
 - [Learn Review Log Cloud Sync](#learn-review-log-cloud-sync)
 - [On-Page Card Reuse Search](#on-page-card-reuse-search)
 - [Research collaboration](#research-collaboration)
+- [Round Prep tabs](#prep-workspace)
+- [Research Agents](#research-agents)
 - [Browser Extension: Reading Mode and Search](#browser-extension-reading-and-search)
+- [TR Search: annotated research workflow](#tr-search)
 - [Card hover actions in the editor](#card-hover-actions)
 - [Debate Editor remembers your zoom](#debate-editor-zoom)
 - [File Market](#file-market)
@@ -99,9 +102,21 @@ you've loaded==.
 - `.cmir` documents (Topic Starters, uploads) open in read mode.
 - ==A file can only be moved into one of your own folders==, never into
   itself or one of its own sub-folders. A move into a folder that was deleted
-  on another device isn't saved, so the file can't vanish from **My Files**;
-  the header says **Couldn't save** and the file stays where it was on the
-  server.
+  on another device isn't saved, so the file can't vanish from **My Files**:
+  ==the file goes straight back to the folder it was in==, and a line under
+  your files says why (dismiss it with **×**). A title or text edit made at
+  the same time is still saved. A refused save isn't retried, so the header
+  doesn't stay on **Couldn't save**.
+- ==A file deleted on another device or in another tab leaves My Files the
+  next time this tab tries to save it==: it (and anything filed under it)
+  comes out of the tree and its tab closes, and the line under your files
+  names it and says its last change wasn't saved. Copy anything you need from
+  it before you delete it elsewhere.
+- ==Opening a file that was deleted elsewhere removes it too==, when this
+  device never kept a copy of it: it (and anything filed under it) leaves
+  **My Files** and the line under your files says it was deleted elsewhere.
+  Nothing was lost, since you hadn't changed it here. If a file can't be
+  opened because you're offline, it stays and the line says to try again.
 
 ## CARDS: Crowdsourced Annotated Research [#cards]
 
@@ -120,7 +135,7 @@ you've loaded==.
 ==Search summaries, cites, highlighted and full text over millions of research quotes==, scout what teams and schools read, and sort by how often a card was read in speeches.
 
 - **Quotes, Outlines and Debates** buttons switch between cards, uploaded documents and round videos. With no search term, the most recently popular cards show first.
-- **Search tips:** cards whose tag matches rank first. Use `"double quotes"` for an exact phrase; press **Tab** or **→** to accept the greyed-out completion.
+- **Search tips:** cards whose tag matches rank first. Use `"double quotes"` for an exact phrase; press **Tab** or **→** to accept the greyed-out completion. Type at least two letters of an author's last name in the **Author** filter, next to **Name**, to complete it from the last names in the card library and narrow the results to cards whose first author has that last name.
 - **Source links:** each card shows whether its source link still works. **Full article** pulls the source's full text beside the card, where you can highlight passages and copy them with the citation to cut a new card.
 - **On a phone**, tap a quote for its card, AI summary and full page tabs.
 
@@ -201,6 +216,10 @@ contributor id (from your account) and a topic at the top scope everything.
 **Load sample data** fills it with a demo from real cards, kept only in this
 browser.
 
+The tabs sit in four labelled groups: **Research**, **Round Prep**, **Team
+Collaboration** and **Progress & Rewards**. The Round Prep group is covered
+[below](#prep-workspace).
+
 | Section | Tools |
 | --- | --- |
 | 1. Coverage | [Topic Coverage Dashboard](#topic-coverage-dashboard): what's missing |
@@ -215,6 +234,31 @@ browser.
 
 The open section is in the address (e.g. `/research?section=sprint`), and the
 header's **Chrome extension** button links to the browser extension.
+
+## Round Prep tabs [#prep-workspace]
+
+==The pre-round tools sit in the **Round Prep** group of the [Research
+Workspace](#research-collaboration)==, one tab each. They used to be a separate
+Prep Workspace page; `/practice/prep` and the old per-tool links now open the
+matching tab here.
+
+| Tab | What it does |
+| --- | --- |
+| [Pre-Round Briefings](/docs/features/tournaments-debaters#pre-round-briefings) | Opponent scouting, judge tendencies, head-to-head record and prep notes for each round. |
+| [Scout-to-Strategy](/docs/features/ai-coach#scout-to-strategy) | Ranks your case options against the opponent and judge. |
+| [Opponent Team Profiles](/docs/features/tournaments-debaters#opponent-team-profiles) | Records and the arguments each scouted team runs. |
+| [Judge Profiles](/docs/features/tournaments-debaters#judge-profiles) | Side bias, speaker points, speed and theory tolerance. |
+
+The open tab is in the address (e.g. `/research?section=briefings`), so you can
+bookmark or share it.
+
+## Research Agents [#research-agents]
+
+==**Research Agents** opens the quick-search research agents== (research chat
+and the document editor) ==inside the app, with the main sidebar still on
+screen==. It sits directly above **Research Workspace** in the sidebar's
+**Research** section, at `/research/agents`. For the full-screen version with
+its own sidebar, use **Research** in the app dock (`/research/docs`).
 
 ## Browser Extension: Reading Mode and Search [#browser-extension-reading-and-search]
 
@@ -237,11 +281,52 @@ needed: **Questions** (AI questions about the page), **References** (every
 cited source in a side panel), full-screen **Reading mode**, **Export** (PDF,
 Word, Markdown, Google Doc) and **Ask AI**.
 
+Each source in the **References** panel has a row of three icon buttons:
+**Reading mode** opens the source article itself in reading mode (read from
+its link, or found by quick search when it has only a citation), **Copy**
+copies the citation and its link, and the star **adds it to your favorites**.
+Favorites are listed in the Research Workspace under **Library**, **Favorite
+References**. They are saved in this browser and, when you are signed in, to
+your account.
+
 Every docs page's toolbar starts with a **Search** button and ends with
 **Flow chart**: ==edit the prompt, press Generate, and AI draws the page's
 arguments as a mind map==, the same chart the video watch page draws for a
 round. Each section of the page is a column, the page's own claims are blue
-and the views it answers are red.
+and the views it answers are red. The last chart of each page is saved in this
+browser and, when you are signed in, to your account, so it opens again on
+another device without running the AI again (the 30 most recent pages are
+kept).
+
+## TR Search: annotated research workflow [#tr-search]
+
+==A nine-step way to go from a research question to an annotated outline==,
+where every point keeps its citation and every mark has a reason behind it.
+
+1. **Define your search words.** List the keywords, phrases, and synonyms that
+   relate to your question or topic.
+2. **Search the documents.** Run those terms across your documents (Ctrl/Cmd+F,
+   a PDF search, or a library database). Then shortlist the documents that
+   match.
+3. **Find the relevant paragraphs.** Skim around each hit. Keep only the
+   paragraphs that bear on your question, and skip stray keyword matches.
+4. **Underline the key claims.** Mark the thesis, main arguments, and key
+   terms.
+5. **Highlight the evidence.** Use a different color or mark for data, quotes,
+   and examples. Keep a short legend so the markings stay consistent.
+6. **Add a margin note.** Write one line saying why you marked the passage and
+   what it means in your own words. Highlighting alone isn't full annotation.
+   Source: [smekenseducation](https://www.smekenseducation.com/marks-codes-abbreviationsannota/).
+7. **Cite the source.** Record the author, title, date, and page or paragraph
+   number right away, so you can trace each mark back to its source.
+8. **Put it into an outline.** Group your annotated points under headings that
+   follow your argument or topic, and keep the citation attached to each point.
+9. **Compare with the collective mind.** Check your outline against what others
+   have noted, such as your team's shared notes or the wider literature. Mark
+   where you agree, disagree, or have gaps. Then revise your outline.
+
+Keep the finished cards in the [Shared Evidence Library](#evidence-library), and
+share the outline with your squad in the [Research Workspace](#research-collaboration).
 
 ## Card hover actions in the editor [#card-hover-actions]
 
@@ -253,7 +338,9 @@ and the views it answers are red.
   text. **View → Read whole document aloud** reads every card in order.
 
 Set voices and speeds in **Settings → Sound & speech → Read aloud voice &
-speed** (or the gear under Read aloud). ==The default Kokoro voices run in
+speed** (or the gear under Read aloud). ==The tag, the author & year, and the
+highlighted text each get their own voice and speed==; the author & year follows
+the tag until you change it. ==The default Kokoro voices run in
 your browser== after a one-time download of about 90 MB, with no daily limit;
 Cloudflare voices run on the server when signed in, and your browser's own
 voice is the fallback, so Read aloud always works.

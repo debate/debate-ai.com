@@ -3,7 +3,7 @@
  * @description Dynamic documentation page component that renders MDX content,
  * mounted by the web app at `app/docs/(pages)/[[...slug]]/page.tsx`.
  */
-import { pageMarkdownUrl, source } from '../lib/fumadocs/source';
+import { JOURNAL_DIR, pageMarkdownUrl, source } from '../lib/fumadocs/source';
 import { DocsBody, DocsPage } from 'fumadocs-ui/page';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { getMDXComponents } from '../mdx-components';
@@ -23,16 +23,29 @@ import { isSynergySlayerPage, SYNERGY_SLAYER_CLASS } from '../lib/mdx/remark-deb
 import { docsConfig } from '../lib/fumadocs/customize-docs';
 import { getGithubLastEdit } from 'fumadocs-core/content/github';
 import { DocsPageHeader } from '../components/fumadocs/layout/docs-page-header';
-import { LastRevised } from '../components/fumadocs/layout/last-revised';
 import { getPageBreadcrumbs } from '../lib/fumadocs/page-breadcrumbs';
 import { InlinePageToc } from '../components/fumadocs/layout/inline-page-toc';
 import { hasInlineToc } from '../lib/fumadocs/inline-toc';
 import { HeaderToolbar, ToolbarItem } from '../components/fumadocs/layout/header-toolbar';
 import { PageNavigationMenu } from '../components/fumadocs/layout/page-navigation-menu';
+import { DocsZoomButton } from '../components/guides/zoom-button';
 import { PageInfoButton } from '../components/guides/page-info';
+import { SentenceSelect } from '../components/guides/sentence-select';
 import { pageStats } from '../lib/fumadocs/page-stats';
 import { PageFlowChartButton } from '@debate-ai/videos/page-flow-chart';
 import { buttonVariants } from '../components/ui/button';
+import { JOURNAL_BASE_PATH } from '../lib/fumadocs/base-path';
+
+/** Repo path of a page's source file, from its path in the docs source. */
+function contentPath(path: string): string {
+  return `packages/debate-help-docs/content/${path.startsWith(`${JOURNAL_DIR}/`) ? '' : 'docs/'}${path}`;
+}
+
+/** The GitHub URL of a page's source file, for the Ask AI menu. */
+function githubSourceUrl(path: string): string | undefined {
+  if (!docsConfig.github) return undefined;
+  return `${docsConfig.github}/tree/master/${contentPath(path)}`;
+}
 
 /** Lookups already made by this Worker isolate, keyed by content path. */
 const lastEditCache = new Map<string, Promise<Date | undefined>>();
@@ -56,7 +69,7 @@ function lastEditFor(path: string): Promise<Date | undefined> {
     pending = getGithubLastEdit({
       owner: 'debate',
       repo: 'debate-ai.com',
-      path: `packages/debate-help-docs/content/docs/${path}`,
+      path: contentPath(path),
       token: `Bearer ${token}`,
     }).then(
       (date) => date ?? undefined,
@@ -83,10 +96,29 @@ function movedFeaturePage(slug: string[] | undefined) {
   return matches.length === 1 ? matches[0] : undefined;
 }
 
+/** Whether a docs slug names the journal, which is served at /journal, not /docs. */
+function isJournalSlug(slug: string[] | undefined): boolean {
+  return slug?.[0] === JOURNAL_DIR;
+}
+
+/** Where a `/docs/journal/…` address now lives: the same page under /journal. */
+function journalUrl(slug: string[]): string {
+  return [JOURNAL_BASE_PATH, ...slug.slice(1)].join('/');
+}
+
 export default async function Page(props: {
   params: Promise<{ slug?: string[] }>;
 }) {
   const params = await props.params;
+  // The journal moved out of /docs; next.config.mjs 308s these, and this is the
+  // same answer should a request ever reach the docs route.
+  if (params.slug && isJournalSlug(params.slug)) permanentRedirect(journalUrl(params.slug));
+  return <DocsPageView slug={params.slug} />;
+}
+
+/** The docs page at `slug`, whichever route (/docs or /journal) mounts it. */
+export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
+  const params = { slug };
   const page = source.getPage(params.slug);
 
   if (!page) {
@@ -103,8 +135,8 @@ export default async function Page(props: {
   // Card underlining and highlights, and their toggle, are Synergy Slayer only.
   const synergySlayer = isSynergySlayerPage(page.path);
   // The Synergy-style papers (Synergy Slayer, Synergy Slayer of Critiques,
-  // Collective Consciousness) read as finished papers: no "Last revised" line.
-  const lastRevised = synergySlayer
+  // Collective Consciousness) read as finished papers: no last-edit date.
+  const lastEdited = synergySlayer
     ? undefined
     : ((loaded as { lastModified?: Date }).lastModified ?? (await lastEditFor(page.path)));
   // Reading mode shows every page of the paper (this page's folder) at once.
@@ -112,12 +144,12 @@ export default async function Page(props: {
   const readingTitle = synergySlayer ? (sectionTitle(page.path) ?? data.title) : '';
   // The Info button's counts, from the processed Markdown (no work in the browser).
   const stats = pageStats(await page.data.getText('processed'), toc);
-  const edited = (loaded as { lastModified?: Date | string }).lastModified ?? lastRevised;
+  const edited = (loaded as { lastModified?: Date | string }).lastModified ?? lastEdited;
   const lastUpdated = edited ? new Date(edited).toISOString() : undefined;
   const breadcrumbs = getPageBreadcrumbs(source.pageTree, page.url);
 
-  // Fumadocs' own header stays off: ours (breadcrumbs with hover dropdowns,
-  // then the title) replaces it, and a body `#` heading that repeats the
+  // Fumadocs' own header stays off: ours (the title; the breadcrumbs are
+  // hidden, the Navigation button has them) replaces it, and a body `#` heading that repeats the
   // title is dropped at compile time (lib/mdx/remark-drop-title-heading.ts).
   return (
     <DocsPage
@@ -146,7 +178,7 @@ export default async function Page(props: {
               title={data.title}
               providers={DOCS_AI_PROVIDERS}
               icon={<Sparkles className="size-3.5" aria-hidden />}
-              githubUrl={docsConfig.githubDocs ? `${docsConfig.githubDocs}/${page.path}` : undefined}
+              githubUrl={githubSourceUrl(page.path)}
             />
           </ToolbarItem>
           {synergySlayer && (
@@ -171,6 +203,9 @@ export default async function Page(props: {
               </ToolbarItem>
             </>
           )}
+          <ToolbarItem label="Zoom level">
+            <DocsZoomButton />
+          </ToolbarItem>
           <ToolbarItem label="Info">
             <PageInfoButton stats={stats} lastUpdated={lastUpdated} showHighlights={synergySlayer} />
           </ToolbarItem>
@@ -185,18 +220,21 @@ export default async function Page(props: {
           </ToolbarItem>
         </HeaderToolbar>
 
-        {/* Debate Basics pages are long: list their sections up front, in the body. */}
+        {/* Argument Overviews pages are long: list their sections up front, in the body. */}
         {hasInlineToc(page.slugs) && <InlinePageToc toc={toc} />}
 
-        {synergySlayer ? (
-          <div className={SYNERGY_SLAYER_CLASS}>
+        {/* The Zoom level button scales just this, not the header or sidebar. */}
+        <div data-docs-zoom="">
+          {/* Double-clicking a word selects its sentence (the build wraps each one: lib/mdx/rehype-sentences.ts). */}
+          <SentenceSelect />
+          {synergySlayer ? (
+            <div className={SYNERGY_SLAYER_CLASS}>
+              <MDX components={getMDXComponents()} />
+            </div>
+          ) : (
             <MDX components={getMDXComponents()} />
-          </div>
-        ) : (
-          <MDX components={getMDXComponents()} />
-        )}
-        {/* At the end of every page, after the content (none on the papers). */}
-        <LastRevised date={lastRevised} />
+          )}
+        </div>
         {synergySlayer && <PageSuggestedQuestions key={page.url} />}
       </DocsBody>
     </DocsPage>
@@ -204,7 +242,7 @@ export default async function Page(props: {
 }
 
 export async function generateStaticParams() {
-  return source.generateParams();
+  return source.generateParams().filter(({ slug }) => !isJournalSlug(slug));
 }
 
 /** Metadata for a /docs URL with no page; the page itself answers 404. */
@@ -217,7 +255,12 @@ export async function generateMetadata(props: {
   params: Promise<{ slug?: string[] }>;
 }) {
   const params = await props.params;
-  const page = source.getPage(params.slug) ?? movedFeaturePage(params.slug);
+  return docsPageMetadata(params.slug);
+}
+
+/** Metadata for the docs page at `slug`, whichever route mounts it. */
+export function docsPageMetadata(slug: string[] | undefined) {
+  const page = source.getPage(slug) ?? movedFeaturePage(slug);
   // A miss is a 404, not a fault: the page component calls notFound() and
   // serves it. Throwing here as well would record every stray /docs URL as
   // an error span (NEXT_NOT_FOUND) in Workers observability.

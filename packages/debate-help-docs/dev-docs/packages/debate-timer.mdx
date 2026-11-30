@@ -70,6 +70,47 @@ Known gaps:
 - The video watch page's own playback speed (`debate-videos`) is separate and
   doesn't use this key.
 
+## Recorder captions toggle
+
+Whether the recorded speech's captions ticker is on lives in
+`src/recorder/captions-preference.ts`: `localStorage` key
+`debate-recording-captions`, stored as `{"on":true,"chosenAt":<Unix ms>}`
+(`serializeCaptionsOn`). Values written before `chosenAt` existed are `"1"`
+for on and `"0"` for off, and `parseCaptionsOn` reads both: `"1"` or an
+object whose `on` is `true` is on. Anything else — nothing stored, garbage,
+blocked storage, or the `null` an empty account merge writes — reads as off.
+`SpeechRecordingPlayer` uses the `useCaptionsOn()` hook, which listens for
+`storage` events on the key, so a choice made in another tab, or adopted
+from the account by a merge, applies to an open player without a reload.
+
+The key is the `recorderCaptions` collection in `debate-search-evidence`'s
+`TOOL_RECORD_COLLECTIONS` (section Practice), so a signed-in user's choice
+syncs to their `saved_tool_records` rows. `account-sync/recorder-captions-codec.ts`
+wraps the value as one `{ id: "captions", on, chosenAt? }` record. A record
+with a time is written back as the object, one without as `1` / `0`; a
+`chosenAt` that isn't a positive whole number of milliseconds is dropped,
+and a stored value that is neither on nor off is never pushed. It was listed
+as device-local in `storage-key-coverage.test.ts` before; recording webcam or
+screen (`debate-recording-video`, `debate-recording-screen`) still is, since
+those depend on the device's hardware.
+
+When both sides hold a choice, the collection's `prefer` hook
+(`preferRecorderCaptions`, the same rule as `preferPlaybackSpeed`) settles
+it: this device's choice wins only when its `chosenAt` is later than the
+account's, or the account's copy has no time (stored before `chosenAt`
+existed). A tie, or a local copy with no time, keeps the account's. When
+this device wins, the merge pushes its choice up.
+
+Known gaps:
+
+- ~~The merge has no "chosen at" time, so on a conflict the account's choice
+  wins over this device's even if this device toggled more recently.~~ Fixed:
+  the record carries `chosenAt` and the newer choice wins.
+- `chosenAt` comes from each device's clock, so a device whose clock runs well
+  ahead can beat a choice made later on another device.
+- A tab still running a build from before `chosenAt` reads the new
+  `{ on, chosenAt }` value as off until it reloads.
+
 ## Tests
 
 ```bash

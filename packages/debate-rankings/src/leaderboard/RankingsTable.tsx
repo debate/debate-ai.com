@@ -7,6 +7,7 @@
 "use client"
 
 import { teamDisplayParts, type RankingEntry } from "../index"
+import { LegendStatusBadge } from "./LegendStatusBadge"
 import { RatingDigits } from "./RatingDigits"
 import Link from "next/link"
 import { ChevronDown, ChevronUp, Info } from "lucide-react"
@@ -22,7 +23,7 @@ import {
 import { cn } from "./ui/lib/utils"
 import { ColumnResizeHandle } from "./grid/ColumnResizeHandle"
 import { useResizableColumns } from "./grid/useResizableColumns"
-import { COLUMN_TOOLTIPS, DIVISION_SHORT_LABELS, schoolRankOf } from "./leaderboardUtils"
+import { COLUMN_TOOLTIPS, COLUMN_TOOLTIP_LINKS, DIVISION_SHORT_LABELS, schoolRankOf } from "./leaderboardUtils"
 import type { Division, SortKey, SortState } from "./leaderboardTypes"
 import { schoolHref, teamHref } from "./profile/rankingProfileHelpers"
 import { TeamLabel } from "./team-label/TeamLabel"
@@ -176,7 +177,12 @@ const COLUMNS: Column[] = [
     key: "adjustedRating",
     label: "Rating",
     numeric: true,
-    render: (e) => <RatingDigits value={e.adjustedRating} />,
+    render: (e) => (
+      <span className="inline-flex flex-col items-end gap-0.5">
+        <RatingDigits value={e.adjustedRating} />
+        <LegendStatusBadge rating={e.adjustedRating} />
+      </span>
+    ),
   },
   {
     key: "bids",
@@ -195,7 +201,7 @@ const DEFAULT_COLUMN_WIDTHS: Record<ColumnKey, number> = {
   rank: 60,
   rankChange: 70,
   school: 360,
-  adjustedRating: 90,
+  adjustedRating: 130,
   bids: 70,
   affWinRate: 100,
   negWinRate: 100,
@@ -252,6 +258,7 @@ export function RankingsTable({ entries, legendary, schoolRanks, division, sort,
           <TableRow>
             {columns.map((col) => {
               const tip = col.key === "rankChange" && rankChangeTooltip ? rankChangeTooltip : COLUMN_TOOLTIPS[col.key]
+              const tipLink = COLUMN_TOOLTIP_LINKS[col.key]
               const active = sort?.key === col.key
               return (
                 <TableHead
@@ -282,7 +289,17 @@ export function RankingsTable({ entries, legendary, schoolRanks, division, sort,
                         <TooltipTrigger asChild>
                           <Info className="h-3 w-3 cursor-help opacity-60" aria-label={`About ${col.key === "rank" ? "rank" : col.key === "rankChange" ? "rank change" : col.label}`} />
                         </TooltipTrigger>
-                        <TooltipContent className="max-w-xs text-xs font-normal">{tip}</TooltipContent>
+                        <TooltipContent className="max-w-xs text-xs font-normal">
+                          {tip}
+                          {tipLink && (
+                            <>
+                              {" "}
+                              <Link href={tipLink.href} className="font-medium underline underline-offset-2">
+                                {tipLink.label}
+                              </Link>
+                            </>
+                          )}
+                        </TooltipContent>
                       </Tooltip>
                     )}
                   </span>

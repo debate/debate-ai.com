@@ -28,7 +28,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useState, type ComponentType } from "react";
+import { useEffect, useMemo, useState, type ComponentType, type MouseEvent as ReactMouseEvent } from "react";
 import {
   Dumbbell,
   ExternalLink,
@@ -46,6 +46,14 @@ import {
 } from "lucide-react";
 
 import { DownloadAppButton } from "react-app-store-buttons";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "../../../ui/primitives/dialog";
 
 import { Input } from "../../../ui/primitives/input";
 import { cn } from "../../../ui/lib/utils";
@@ -66,12 +74,14 @@ import {
   type FeatureCategory,
   type FeatureEntry,
 } from "../../feature-catalog";
-import { README_BADGE_ROWS, README_BANNER, README_SHOWCASE, README_VIDEO } from "./readme-media";
+import { README_BADGE_ROWS, README_BANNER, README_SHOWCASE, README_VIDEO, type ReadmeBadge } from "./readme-media";
 import {
+  IOS_SIDELOAD_GUIDE_URL,
   DESKTOP_DOWNLOADS,
   DESKTOP_RELEASE_URL,
   DESKTOP_VERSION,
   EXTENSION_DOWNLOAD_FEATURES,
+  type DesktopPlatform,
 } from "./desktop-downloads";
 import { LATEST_VIDEOS, type RecentVideo } from "./recent-media";
 import type { LatestOutlineFile } from "@debate-ai/reason-docs/lib/topic-starters/latest-files";
@@ -112,6 +122,42 @@ const DOCUMENTS_DRIVE_FOLDER_URL = `https://drive.google.com/drive/folders/${DOC
  * The Documents tab's folder embed: Drive's own folder viewer, preloaded in
  * place, with a link out to the folder on Drive.
  */
+/** One row of the README's badges, each linked where the README links it. */
+function ReadmeBadgeRow({ row }: { row: readonly ReadmeBadge[] }) {
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-1.5">
+      {row.map((badge) => {
+        const image = (
+          <img
+            src={badge.src}
+            alt={badge.alt}
+            loading="lazy"
+            decoding="async"
+            className="block w-auto"
+            style={{ height: badge.height ?? 20 }}
+          />
+        );
+        return badge.href ? (
+          <a
+            key={badge.src}
+            href={badge.href}
+            target="_blank"
+            rel="noreferrer"
+            className="transition-opacity hover:opacity-80"
+          >
+            {image}
+          </a>
+        ) : (
+          <span key={badge.src}>{image}</span>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The README's first badge row is its DOI badges; they sit with the app downloads. */
+const [DOI_BADGE_ROW, ...REMAINING_BADGE_ROWS] = README_BADGE_ROWS;
+
 function DocumentsFolder() {
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card">
@@ -162,8 +208,20 @@ function FeatureVideo() {
   const [play, setPlay] = useState(false);
 
   return (
-    <div className="relative mx-auto mb-8 w-full max-w-3xl overflow-hidden rounded-2xl border border-border bg-card">
-      <img src={README_BANNER} alt="Debate AI" className="block w-full" />
+    // 16:9 whatever the poster's own shape: the README banner is ~2.6:1, so the
+    // frame is fixed here and the poster is letterboxed over a blurred copy of
+    // itself rather than cropped or stretched.
+    <div
+      className="relative mx-auto aspect-video w-full max-w-2xl overflow-hidden rounded-2xl border border-border bg-card shadow-sm"
+      data-testid="hero-video-frame"
+    >
+      <img
+        src={README_BANNER}
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 size-full scale-110 object-cover opacity-60 blur-2xl"
+      />
+      <img src={README_BANNER} alt="Debate AI" className="absolute inset-0 size-full object-contain" />
       {play ? (
         <iframe
           src={`https://www.youtube-nocookie.com/embed/${README_VIDEO.id}?rel=0`}
@@ -207,6 +265,91 @@ function FeatureVideo() {
   );
 }
 
+/**
+ * One platform's installer badge with its format links underneath.
+ *
+ * Every cell is a plain link to the installer, so it downloads without JS. The
+ * iOS cell adds a click handler on top: the build is an unsigned `.ipa` that has
+ * to be sideloaded, so the same click that lets the download start also opens
+ * the sideload guide in a new tab and a dialog with the steps. The guide is
+ * opened synchronously inside the handler (a later `window.open` would be a
+ * popup-blocker target), and the default action is left alone so the browser
+ * still follows the `href` to fetch the file.
+ */
+function DesktopDownloadCell({ platform }: { platform: DesktopPlatform }) {
+  const [primary] = platform.installers;
+  const [guideOpen, setGuideOpen] = useState(false);
+  const isIos = platform.id === "ios";
+
+  const onIosClick = (event: ReactMouseEvent<HTMLElement>) => {
+    if (!(event.target as HTMLElement).closest("a")) return;
+    window.open(IOS_SIDELOAD_GUIDE_URL, "_blank", "noopener,noreferrer");
+    setGuideOpen(true);
+  };
+
+  return (
+    <>
+      <div
+        className="flex min-w-0 flex-col items-center gap-1"
+        data-testid={`desktop-download-${platform.id}`}
+        onClick={isIos ? onIosClick : undefined}
+      >
+        <DownloadAppButton
+          platform={platform.id}
+          href={primary.href}
+          newTab={false}
+          alt={`Download for ${platform.name} (${primary.label})`}
+        />
+        <span className="flex flex-wrap justify-center gap-x-2 text-xs text-muted-foreground">
+          {platform.installers.map((installer) => (
+            <a key={installer.label} href={installer.href} className="hover:text-foreground hover:underline">
+              {installer.label}
+            </a>
+          ))}
+        </span>
+      </div>
+      {isIos ? (
+        <Dialog open={guideOpen} onOpenChange={setGuideOpen}>
+          <DialogContent data-testid="ios-sideload-dialog">
+            <DialogHeader>
+              <DialogTitle>Sideload Debate AI on iPhone/iPad</DialogTitle>
+              <DialogDescription>
+                Your download of the Debate AI .ipa has started. The build is unsigned, so it is installed by sideloading
+                rather than from the App Store.
+              </DialogDescription>
+            </DialogHeader>
+            <ol className="list-decimal space-y-1.5 pl-5 text-sm text-muted-foreground">
+              <li>Wait for the .ipa to finish downloading, then save it to Files or your computer.</li>
+              <li>Install a sideloading tool (AltStore, Sideloadly or similar) and sign in with your Apple ID.</li>
+              <li>Open the .ipa with the tool and install it on your iPhone or iPad.</li>
+              <li>Trust the developer under Settings, General, VPN &amp; Device Management, then open Debate AI.</li>
+            </ol>
+            <DialogFooter className="gap-2 sm:justify-start">
+              <a
+                href={IOS_SIDELOAD_GUIDE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90"
+                data-testid="ios-sideload-guide-link"
+              >
+                Open sideload guide
+                <ExternalLink className="size-3.5" aria-hidden="true" />
+              </a>
+              <a
+                href={primary.href}
+                className="inline-flex items-center rounded-md border border-border px-3 py-1.5 text-sm font-medium text-foreground hover:bg-accent"
+                data-testid="ios-download-again-link"
+              >
+                Download .ipa again
+              </a>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      ) : null}
+    </>
+  );
+}
+
 /** Props for {@link FeaturesPanel}. */
 export interface FeaturesPanelProps {
   /** Catalog to render; defaults to every feature in the app. */
@@ -236,8 +379,8 @@ export function outlineFileMeta(file: LatestOutlineFile, now: number = Date.now(
  */
 export function LatestOutlinesStrip({ files, now }: { files: readonly LatestOutlineFile[]; now?: number }) {
   return (
-    <section className="mb-10 w-full" aria-label="Latest outline files" data-testid="latest-outlines">
-      <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+    <section className="mb-6 w-full" aria-label="Latest outline files" data-testid="latest-outlines">
+      <h2 className="sr-only">
         Latest outline files
       </h2>
       <Marquee durationSeconds={48}>
@@ -349,13 +492,13 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
         <style>{`[data-da-reveal="hidden"]{opacity:1;transform:none}`}</style>
       </noscript>
 
-      <section className="relative overflow-hidden px-4 pt-14 pb-10 sm:px-6 sm:pt-20 lg:px-8">
+      <section className="relative overflow-hidden px-4 pt-2 pb-10 sm:px-6 lg:px-8">
         <AuroraBackdrop />
 
-        <div className="mx-auto max-w-4xl text-center">
+        <div className="mx-auto max-w-6xl">
           <Reveal>
             <section className="mb-6 w-full" aria-label="Latest videos">
-              <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <h2 className="sr-only">
                 Latest videos
               </h2>
               <Marquee durationSeconds={44}>
@@ -392,22 +535,25 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
             </section>
           </Reveal>
 
-          <Reveal>
-            {/* The README's banner, which doubles as the tour video's poster. */}
-            <FeatureVideo />
-          </Reveal>
+          {latestOutlines.length > 0 ? (
+            <Reveal>
+              <LatestOutlinesStrip files={latestOutlines} />
+            </Reveal>
+          ) : null}
 
+          <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12" data-testid="hero-layout">
+          <div className="order-2 min-w-0 text-center lg:order-1 lg:text-left" data-testid="hero-copy">
           <Reveal>
             <Pill className="mb-5">
               <LayoutGrid className="size-3.5" />
-              3500 videos - PF, LD and Policy
+              6000+ videos - PF, LD, Policy, etc
             </Pill>
           </Reveal>
 
           <Reveal delay={80}>
             <h1 className="text-4xl leading-[1.08] font-bold tracking-tight text-balance text-foreground sm:text-5xl">
  
-              <span className="da-shimmer-text">Dream is destiny.</span>
+              <span className="da-shimmer-text">Debate is destiny.</span>
           
           
 
@@ -421,10 +567,10 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
           <Reveal delay={400}>
             <div
               id="downloads"
-              className="mt-8 flex flex-col items-center gap-3 scroll-mt-20"
+              className="mt-8 flex w-full flex-col items-center gap-3 scroll-mt-20 lg:items-start"
               data-testid="downloads"
             >
-              {/* The Chrome extension first, in its own box with what only it does. */}
+              {/* The Chrome extension, in its own box with what only it does. */}
               <div
                 className="flex w-full max-w-xl flex-col items-center gap-3 rounded-xl border border-border bg-card/60 p-4 text-left"
                 data-testid="extension-download"
@@ -441,83 +587,57 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
                   ))}
                 </ul>
               </div>
+            </div>
+          </Reveal>
+
+          </div>
+
+          <div
+            className="order-1 flex w-full min-w-0 flex-col gap-6 lg:order-2 lg:self-center"
+            data-testid="hero-media"
+          >
+            <div className="w-full min-w-0" data-testid="hero-video">
+              <Reveal>
+                {/* The README's banner, which doubles as the tour video's poster. */}
+                <FeatureVideo />
+              </Reveal>
+            </div>
+
+            {/* Under the video: the native app installers in one row of equal cells, then
+                the DOI badges. Desktop badges come from the same library as the store
+                badges, pointed at the direct installers rather than the stores the macOS
+                and Windows artwork names. */}
+            <Reveal delay={120}>
+              <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-4" data-testid="native-downloads">
+                <div
+                  className="grid w-full grid-cols-2 items-start justify-items-center gap-4 sm:grid-cols-4 sm:gap-3"
+                  data-testid="desktop-downloads"
+                >
+                  {DESKTOP_DOWNLOADS.map((platform) => (
+                    <DesktopDownloadCell key={platform.id} platform={platform} />
+                  ))}
+                </div>
+                <div className="flex w-full justify-center" data-testid="doi-badges">
+                  <ReadmeBadgeRow row={DOI_BADGE_ROW} />
+                </div>
+              </div>
+            </Reveal>
+          </div>
+          </div>
+
+          <div className="mt-12 flex flex-col items-center gap-6" data-testid="hero-badges">
               <div className="flex flex-wrap items-center justify-center gap-3" data-testid="app-downloads">
                 <DownloadAppButton platform="android" appId="com.debate.ai" />
               </div>
-              {/* Desktop badges from the same library as the store badges above,
-                  pointed at the direct installers rather than the stores the
-                  macOS and Windows artwork names. */}
-              <div className="flex flex-wrap items-start justify-center gap-3" data-testid="desktop-downloads">
-                {DESKTOP_DOWNLOADS.map((platform) => {
-                  const [primary] = platform.installers;
-                  return (
-                    <div
-                      key={platform.id}
-                      className="flex flex-col items-center gap-1"
-                      data-testid={`desktop-download-${platform.id}`}
-                    >
-                      <DownloadAppButton
-                        platform={platform.id}
-                        href={primary.href}
-                        newTab={false}
-                        alt={`Download for ${platform.name} (${primary.label})`}
-                      />
-                      <span className="flex gap-2 text-xs text-muted-foreground">
-                        {platform.installers.map((installer) => (
-                          <a key={installer.label} href={installer.href} className="hover:text-foreground hover:underline">
-                            {installer.label}
-                          </a>
-                        ))}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-             
-            </div>
-          </Reveal>
-
-
         <Reveal delay={340}>
             {/* The root README's badge block, row for row. */}
-            <div className="mt-8 flex flex-col items-center gap-2" data-testid="readme-badges">
-              {README_BADGE_ROWS.map((row, rowIndex) => (
-                <div key={rowIndex} className="flex flex-wrap items-center justify-center gap-1.5">
-                  {row.map((badge) => {
-                    const image = (
-                      <img
-                        src={badge.src}
-                        alt={badge.alt}
-                        loading="lazy"
-                        decoding="async"
-                        className="block w-auto"
-                        style={{ height: badge.height ?? 20 }}
-                      />
-                    );
-                    return badge.href ? (
-                      <a
-                        key={badge.src}
-                        href={badge.href}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="transition-opacity hover:opacity-80"
-                      >
-                        {image}
-                      </a>
-                    ) : (
-                      <span key={badge.src}>{image}</span>
-                    );
-                  })}
-                </div>
+            <div className="flex flex-col items-center gap-2" data-testid="readme-badges">
+              {REMAINING_BADGE_ROWS.map((row, rowIndex) => (
+                <ReadmeBadgeRow key={rowIndex} row={row} />
               ))}
             </div>
           </Reveal>
-
-          {latestOutlines.length > 0 ? (
-            <Reveal delay={420}>
-              <LatestOutlinesStrip files={latestOutlines} />
-            </Reveal>
-          ) : null}
+          </div>
 
         </div>
       </section>

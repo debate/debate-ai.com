@@ -27,6 +27,13 @@
  * already-trimmed decision (its account delete failed) is trimmed again and
  * re-deleted from the account instead of being adopted back for good.
  *
+ * Every successful account save answers the ids the account trimmed to keep
+ * that round at the cap (`trimmedIds`, which can include the saved decision
+ * itself when an older client already filled the round with newer ones).
+ * Those are dropped from this device too (`dropAccountTrimmedLocally`) and
+ * every mounted panel re-renders, so the history shown matches the account
+ * and the next merge doesn't push a trimmed decision back up.
+ *
  * Also live-updates across browser tabs: a `storage`-event listener (see
  * `state/live-update.ts#isJudgeDecisionPanelLiveUpdateStorageEvent`)
  * refreshes the rendered decision history when another tab requests,
@@ -62,6 +69,36 @@ import {
 // in" flag, rather than each firing its own GET on mount.
 let remoteAvailable = false;
 let remoteMergePromise: Promise<boolean> | null = null;
+/** Each mounted hook's re-render, called when an account save trims decisions this device still had. */
+const refreshListeners = new Set<() => void>();
+
+/**
+ * Removes from local storage the decisions the account trimmed on a save,
+ * then re-renders every mounted panel. Ids this device doesn't hold are
+ * ignored; the account already deleted them, so nothing is sent back.
+ */
+function dropAccountTrimmedLocally(trimmedIds: readonly string[]): void {
+  if (trimmedIds.length === 0) return;
+  const localIds = new Set(listJudgeDecisions().map((record) => record.id));
+  let changed = false;
+  for (const id of trimmedIds) {
+    if (!localIds.has(id)) continue;
+    deleteJudgeDecision(id);
+    changed = true;
+  }
+  if (changed) for (const refresh of refreshListeners) refresh();
+}
+
+/** Saves one decision to the account, best-effort, then applies the account's trim locally. */
+function pushDecision(record: JudgeDecisionRecord): void {
+  saveJudgeDecisionToAccount(record)
+    .then(({ trimmedIds }) => dropAccountTrimmedLocally(trimmedIds))
+    .catch(() => {
+      // Best-effort: the decision stays saved locally, matching
+      // useWordCountRounds's "local apply is never blocked by a sync
+      // failure" convention; a later merge pushes it again.
+    });
+}
 
 /** Merges the account's synced decisions into local storage once per page load. Resolves to whether local storage changed. */
 function ensureRemoteMerged(): Promise<boolean> {
@@ -97,10 +134,8 @@ function ensureRemoteMerged(): Promise<boolean> {
 
         for (const local of localRecords) {
           if (!remoteIds.has(local.id) && !trimmed.has(local.id)) {
-            saveJudgeDecisionToAccount(local).catch(() => {
-              // Best-effort — this decision stays local-only until a later
-              // successful sync (e.g. the next append/mount).
-            });
+            // Stays local-only if this fails, until a later successful sync.
+            pushDecision(local);
           }
         }
         return changed;
@@ -131,6 +166,14 @@ export function useJudgeDecisions(): UseJudgeDecisionsResult {
   const [synced, setSynced] = useState(false);
 
   useEffect(() => {
+    const refresh = () => setGroups(buildJudgeDecisionsPanelView());
+    refreshListeners.add(refresh);
+    return () => {
+      refreshListeners.delete(refresh);
+    };
+  }, []);
+
+  useEffect(() => {
     setGroups(buildJudgeDecisionsPanelView());
     ensureRemoteMerged().then((changed) => {
       setSynced(remoteAvailable);
@@ -155,11 +198,7 @@ export function useJudgeDecisions(): UseJudgeDecisionsResult {
     const { record, trimmedIds } = appendJudgeDecision(input);
     setGroups(buildJudgeDecisionsPanelView());
     if (remoteAvailable) {
-      saveJudgeDecisionToAccount(record).catch(() => {
-        // Best-effort — the decision is already saved locally above, matching
-        // useWordCountRounds's "local apply is never blocked by a sync
-        // failure" convention.
-      });
+      pushDecision(record);
       for (const id of trimmedIds) {
         deleteSavedJudgeDecisionFromAccount(id).catch(() => {
           // Best-effort, same as deleteRoundHistory below — the id is

@@ -109,7 +109,7 @@ describe("SavedDataSection", () => {
           total: 3,
           items: [{ key: "docs", label: "Documents", count: 0 }],
           sqlTools: [
-            { key: "roundPairings", label: "Briefings", count: 2, href: "/practice/prep?section=briefings" },
+            { key: "roundPairings", label: "Briefings", count: 2, href: "/research?section=briefings" },
             { key: "quickCards", label: "Quick cards", count: 1, href: "/reason-editor" },
           ],
         }),
@@ -118,16 +118,43 @@ describe("SavedDataSection", () => {
     const host = await mount()
     const list = host.querySelector('dl[aria-label="More saved work"]')
     expect(list).not.toBeNull()
-    const rows = [...list!.querySelectorAll("div")].map((row) => [
+    const rows = [...list!.querySelectorAll(":scope > div")].map((row) => [
       row.querySelector("dt a")?.getAttribute("href"),
       row.querySelector("dt")?.textContent,
-      row.querySelector("dd")?.textContent,
+      row.querySelector("dd span")?.textContent,
     ])
     expect(rows).toEqual([
-      ["/practice/prep?section=briefings", "Briefings", "2"],
+      ["/research?section=briefings", "Briefings", "2"],
       ["/reason-editor", "Quick cards", "1"],
     ])
-    expect(list!.querySelector("button")).toBeNull()
+    // Each row has a Manage toggle, and nothing else that acts on the rows.
+    expect([...list!.querySelectorAll("button")].map((btn) => btn.textContent)).toEqual(["Manage", "Manage"])
+  })
+
+  it("gives each More saved work row an Export link for that table only", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          total: 3,
+          items: [{ key: "docs", label: "Documents", count: 0 }],
+          sqlTools: [
+            { key: "roundPairings", label: "Briefings", count: 2, href: "/research?section=briefings" },
+            { key: "learnDecks", label: "Flashcard decks", count: 1, href: "/reason-editor", restorable: true },
+          ],
+        }),
+      }),
+    )
+    const host = await mount()
+    const links = [...host.querySelectorAll('dl[aria-label="More saved work"] dd a')]
+    expect(links.map((a) => [a.textContent, a.getAttribute("href"), a.getAttribute("aria-label"), a.hasAttribute("download")])).toEqual([
+      ["Export", "/api/settings/saved-data?export=sql&key=roundPairings", "Export Briefings as JSON", true],
+      ["Export", "/api/settings/saved-data?export=sql&key=learnDecks", "Export Flashcard decks as JSON", true],
+    ])
+    expect(links[0].getAttribute("title")).toContain("doesn't read these back yet")
+    // A table Restore writes back says so instead.
+    expect(links[1].getAttribute("title")).toBe("Download your flashcard decks as JSON; Restore from export… reads it back")
   })
 
   it("omits More saved work when the server sends none or predates it", async () => {
@@ -352,3 +379,63 @@ describe("SavedDataSection manage", () => {
   })
 })
 
+
+describe("SavedDataSection More saved work manage", () => {
+  const summary = {
+    total: 2,
+    items: [{ key: "docs", label: "Documents", count: 0 }],
+    sqlTools: [{ key: "learnDecks", label: "Flashcard decks", count: 2, href: "/reason-editor" }],
+  }
+
+  it("lists a table's rows read-only from the More saved work route, with open and per-row export links", async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === "/api/settings/saved-data/more/learnDecks") {
+        return {
+          ok: true,
+          json: async () => ({ items: [{ id: 5, title: "Econ terms", updatedAt: "2024-01-01T00:00:00.000Z", href: "/reason-editor" }], hasMore: false, deletable: false }),
+        }
+      }
+      return { ok: true, json: async () => summary }
+    })
+    vi.stubGlobal("fetch", fetchMock)
+    const host = await mount()
+    const manage = [...host.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Manage saved flashcard decks")!
+    expect(manage.getAttribute("aria-expanded")).toBe("false")
+    await act(async () => manage.click())
+    expect(fetchMock).toHaveBeenCalledWith("/api/settings/saved-data/more/learnDecks")
+    expect(manage.textContent).toBe("Hide")
+    expect([...host.querySelectorAll("a")].find((a) => a.textContent === "Econ terms")!.getAttribute("href")).toBe("/reason-editor")
+    const exportLink = host.querySelector('a[aria-label="Export Econ terms as JSON"]')!
+    expect(exportLink.getAttribute("href")).toBe("/api/settings/saved-data/more/learnDecks?id=5")
+    expect(exportLink.hasAttribute("download")).toBe(true)
+    expect([...host.querySelectorAll("button")].some((b) => b.textContent === "Delete")).toBe(false)
+    expect(host.textContent).toContain("To remove flashcard decks, open them in their tool")
+    await act(async () => manage.click())
+    expect(host.textContent).not.toContain("Econ terms")
+  })
+
+  it("searches the table's rows on the server", async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.startsWith("/api/settings/saved-data/more/learnDecks")) return { ok: true, json: async () => ({ items: [], hasMore: false, deletable: false }) }
+      return { ok: true, json: async () => summary }
+    })
+    vi.stubGlobal("fetch", fetchMock)
+    const host = await mount()
+    await act(async () => [...host.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Manage saved flashcard decks")!.click())
+    const input = host.querySelector<HTMLInputElement>('input[aria-label="Search saved flashcard decks by title"]')!
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!
+      setter.call(input, "econ")
+      input.dispatchEvent(new Event("input", { bubbles: true }))
+    })
+    await act(async () => input.form!.requestSubmit())
+    expect(fetchMock).toHaveBeenCalledWith("/api/settings/saved-data/more/learnDecks?q=econ")
+    expect(host.textContent).toContain('No saved flashcard decks match "econ"')
+  })
+
+  it("builds More saved work list URLs under their own base", async () => {
+    const { manageListUrl, MORE_SAVED_WORK_BASE } = await import("../../../src/components/settings/sections/SavedDataSection")
+    expect(manageListUrl("quickCards", 25, " heg ", MORE_SAVED_WORK_BASE)).toBe("/api/settings/saved-data/more/quickCards?offset=25&q=heg")
+    expect(manageListUrl("flows", 0, "")).toBe("/api/settings/saved-data/flows")
+  })
+})

@@ -169,15 +169,6 @@ export interface SchoolDirectoryResponse {
   school: SchoolDirectoryEntry | null
 }
 
-/** The admin report (`/api/admin/school-directory`). */
-export interface SchoolDirectoryReport {
-  builtAt: string | null
-  total: number
-  counts: Record<SchoolDirectoryLevel, number>
-  missing: SchoolDirectoryEntry[]
-  similar: SimilarSchoolGroup[]
-}
-
 /** One school's directory row for a page handle, or null (also on a network error). */
 export async function fetchSchoolDirectoryEntry(handle: string, signal?: AbortSignal): Promise<SchoolDirectoryEntry | null> {
   try {
@@ -187,12 +178,4 @@ export async function fetchSchoolDirectoryEntry(handle: string, signal?: AbortSi
   } catch {
     return null
   }
-}
-
-/** The admin report; `rebuild` rebuilds the directory first. */
-export async function fetchSchoolDirectoryReport(rebuild = false): Promise<SchoolDirectoryReport> {
-  const res = await fetch("/api/admin/school-directory", { method: rebuild ? "POST" : "GET" })
-  const body = (await res.json().catch(() => ({}))) as Partial<SchoolDirectoryReport> & { error?: string }
-  if (!res.ok) throw new Error(body.error ?? `Request failed (${res.status})`)
-  return body as SchoolDirectoryReport
 }

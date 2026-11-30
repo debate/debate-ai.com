@@ -1,0 +1,149 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { StatePicker, stateSummary, toggleState } from "../src/ui/pages/StatePicker";
+import { UpcomingTournamentsPage } from "../src/ui/pages/UpcomingTournamentsPage";
+import { UNKNOWN_STATE, normalizeUsState, stateCounts, stateKeyOf, unplacedRows, usStateOf } from "../src/ui/us-states";
+import { clientWith, click, contextValue, render, settle, text, type, unmountAll } from "./helpers/dom";
+
+afterEach(unmountAll);
+
+describe("placing tournaments in a US state", () => {
+  it("reads postal codes and full names in any case", () => {
+    expect(normalizeUsState("tx")).toBe("TX");
+    expect(normalizeUsState(" New  York ")).toBe("NY");
+    expect(normalizeUsState("Washington DC")).toBe("DC");
+    expect(normalizeUsState("ON")).toBeNull();
+    expect(normalizeUsState("")).toBeNull();
+    expect(normalizeUsState(null)).toBeNull();
+  });
+
+  it("falls back to the end of the location, and never places a non-US country", () => {
+    expect(usStateOf({ state: "IL", location: null })).toBe("IL");
+    expect(usStateOf({ state: null, location: "Austin, TX" })).toBe("TX");
+    expect(usStateOf({ state: null, location: "Austin" })).toBeNull();
+    expect(usStateOf({ state: "", location: "Queens", country: "US" })).toBe("NY");
+    expect(usStateOf({ state: "", location: "Online", country: "US" })).toBeNull();
+    expect(usStateOf({ state: "WA", country: "CA" })).toBeNull();
+    expect(usStateOf({ state: "WA", country: "US" })).toBe("WA");
+    expect(stateKeyOf({ state: null, location: null })).toBe(UNKNOWN_STATE);
+  });
+
+  it("counts states by name with the unknown bucket last, keeping selected empty ones", () => {
+    const rows = [{ state: "TX" }, { state: "AL" }, { state: "tx" }, { state: null }, { state: "ON" }];
+    expect(stateCounts(rows).map((c) => [c.code, c.name, c.count])).toEqual([
+      ["AL", "Alabama", 1],
+      ["TX", "Texas", 2],
+      [UNKNOWN_STATE, "Other / unknown", 2],
+    ]);
+    expect(stateCounts(rows, ["NY"]).find((c) => c.code === "NY")).toMatchObject({ count: 0, name: "New York" });
+    expect(unplacedRows(rows)).toHaveLength(2);
+  });
+});
+
+describe("selection helpers", () => {
+  it("toggles a state in and out and summarises the selection", () => {
+    expect(toggleState([], "TX")).toEqual(["TX"]);
+    expect(toggleState(["TX", "NY"], "TX")).toEqual(["NY"]);
+    expect(stateSummary([])).toBe("All states");
+    expect(stateSummary(["NY"])).toBe("New York");
+    expect(stateSummary(["NY", "TX", "CA"])).toBe("3 states");
+  });
+});
+
+const options = stateCounts([{ state: "TX" }, { state: "TX" }, { state: "NY" }, { state: null }]);
+
+describe("StatePicker accessibility", () => {
+  it("is collapsed to one toggle that reports expanded state", async () => {
+    const el = await render(<StatePicker options={options} selected={[]} onChange={() => {}} />, null);
+    const toggle = el.querySelector("button[aria-expanded]") as HTMLButtonElement;
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(el.querySelectorAll("button[aria-pressed]")).toHaveLength(0);
+    await click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(el.querySelector(`#${CSS.escape(toggle.getAttribute("aria-controls")!)}`)).not.toBeNull();
+  });
+
+  it("renders each state as a real button with aria-pressed, a hidden icon and the name as text", async () => {
+    const el = await render(<StatePicker options={options} selected={["TX"]} onChange={() => {}} defaultOpen />, null);
+    const buttons = [...el.querySelectorAll("button[aria-pressed]")] as HTMLButtonElement[];
+    expect(buttons.map((b) => b.tagName)).toEqual(["BUTTON", "BUTTON", "BUTTON"]);
+    expect(buttons.map((b) => text(b.querySelector(".sr-only")))).toEqual(["New York, 1 tournament", "Texas, 2 tournaments", "Other / unknown, 1 tournament"]);
+    expect(buttons.map((b) => b.getAttribute("aria-pressed"))).toEqual(["false", "true", "false"]);
+    for (const b of buttons) {
+      expect(b.type).toBe("button");
+      expect(b.querySelector("[aria-hidden]")).not.toBeNull();
+      expect(b.querySelector(".sr-only")?.hasAttribute("aria-hidden")).toBe(false);
+    }
+    expect(el.querySelector('[role="group"]')?.getAttribute("aria-label")).toBe("Filter by state");
+  });
+
+  it("selects several states and clears them with the reset button", async () => {
+    const onChange = vi.fn();
+    const el = await render(<StatePicker options={options} selected={["NY"]} onChange={onChange} defaultOpen />, null);
+    const tx = [...el.querySelectorAll("button[aria-pressed]")].find((b) => text(b).includes("Texas"));
+    await click(tx!);
+    expect(onChange).toHaveBeenLastCalledWith(["NY", "TX"]);
+    const clear = [...el.querySelectorAll("button")].find((b) => text(b).includes("Clear states"));
+    await click(clear!);
+    expect(onChange).toHaveBeenLastCalledWith([]);
+  });
+
+  it("offers no reset when nothing is selected and leaves buttons keyboard-focusable", async () => {
+    const el = await render(<StatePicker options={options} selected={[]} onChange={() => {}} defaultOpen />, null);
+    expect([...el.querySelectorAll("button")].some((b) => text(b).includes("Clear states"))).toBe(false);
+    for (const b of el.querySelectorAll("button")) expect((b as HTMLButtonElement).tabIndex).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("state picker on the Tournaments list", () => {
+  const row = (id: number, name: string, state: string | null, city: string | null = null) => ({
+    id: String(id),
+    tournId: id,
+    webname: null,
+    name,
+    location: city,
+    state,
+    country: null,
+    start: "2027-01-10T00:00:00Z",
+    end: "2027-01-11T00:00:00Z",
+    fullDates: "Jan 10, 2027",
+  });
+  const upcoming = [row(1, "Alamo Classic", "TX"), row(2, "Empire Open", "NY"), row(3, "Lone Star Swing", null, "Dallas, TX"), row(4, "Mystery Meet", null)];
+
+  const page = () =>
+    render(
+      <UpcomingTournamentsPage />,
+      contextValue({
+        client: clientWith((path) => (path.includes("/pages/invite/upcoming") ? upcoming : path.endsWith("/host/tourns") ? { tournaments: [] } : [])),
+      }),
+    );
+
+  const names = (el: HTMLElement) => [...el.querySelectorAll("li a p.font-medium")].map((n) => n.firstChild?.textContent?.trim());
+  const openPicker = (el: HTMLElement) => click([...el.querySelectorAll("button[aria-expanded]")].find((b) => text(b).startsWith("States"))!);
+  const press = async (el: HTMLElement, label: string) => click([...el.querySelectorAll("button[aria-pressed]")].find((b) => text(b.querySelector(".sr-only")).startsWith(label))!);
+
+  it("filters the list by one or several states and resets", async () => {
+    const el = await page();
+    await settle();
+    expect(names(el)).toEqual(["Alamo Classic", "Empire Open", "Lone Star Swing", "Mystery Meet"]);
+    await openPicker(el);
+    await press(el, "Texas");
+    expect(names(el)).toEqual(["Alamo Classic", "Lone Star Swing"]);
+    await press(el, "New York");
+    expect(names(el)).toEqual(["Alamo Classic", "Empire Open", "Lone Star Swing"]);
+    await press(el, "Other / unknown");
+    expect(names(el)).toHaveLength(4);
+    await click([...el.querySelectorAll("button")].find((b) => text(b).includes("Clear states"))!);
+    expect(el.querySelectorAll("button[aria-pressed='true']")).toHaveLength(0);
+    expect(names(el)).toHaveLength(4);
+  });
+
+  it("narrows the picker's counts to the search", async () => {
+    const el = await page();
+    await settle();
+    await openPicker(el);
+    await type(el.querySelector('input[aria-label="Search tournaments"]'), "alamo");
+    const labels = [...el.querySelectorAll("button[aria-pressed] .sr-only")].map(text);
+    expect(labels).toEqual(["Texas, 1 tournament"]);
+  });
+});

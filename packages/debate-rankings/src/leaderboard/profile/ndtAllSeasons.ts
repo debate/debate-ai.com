@@ -57,14 +57,14 @@ import {
 export type NdtPointsPart = "elims" | "copeland" | "bids" | "speakers" | "season" | "partners" | "highSchool"
 
 /** Parts in the order the table lists them, with their labels. */
-export const NDT_POINTS_PARTS: { key: NdtPointsPart; label: string; short: string }[] = [
-  { key: "elims", label: "NDT elims", short: "Elims" },
-  { key: "copeland", label: "Copeland Award", short: "Copeland" },
-  { key: "bids", label: "First-round bids", short: "Bids" },
-  { key: "speakers", label: "Speaker awards", short: "Speakers" },
-  { key: "season", label: "This season's rankings (so far)", short: "This season" },
-  { key: "partners", label: "Points with other partners", short: "Other partners" },
-  { key: "highSchool", label: "High school TOC & NDCA (policy)", short: "High school" },
+export const NDT_POINTS_PARTS: { key: NdtPointsPart; label: string; short: string; brief: string }[] = [
+  { key: "elims", label: "NDT elims", short: "Elims", brief: "Elims" },
+  { key: "copeland", label: "Copeland Award", short: "Copeland", brief: "Copeland" },
+  { key: "bids", label: "First-round bids", short: "Bids", brief: "Bids" },
+  { key: "speakers", label: "Speaker awards", short: "Speakers", brief: "Speakers" },
+  { key: "season", label: "This season's rankings (so far)", short: "This season", brief: "Live" },
+  { key: "partners", label: "Points with other partners", short: "Other partners", brief: "Partners" },
+  { key: "highSchool", label: "High school TOC & NDCA (policy)", short: "High school", brief: "HS" },
 ]
 
 /**
@@ -107,6 +107,28 @@ export interface NdtPointsCounts {
   ranked: number
 }
 
+/** Seasons averaged for each {@link NdtMomentum} window. */
+export const NDT_MOMENTUM_WINDOWS = [1, 3, 10] as const
+
+/**
+ * A school's recent form: its average points per season over its last 1, 3 and
+ * 10 seasons (see {@link ndtMomentum}).
+ */
+export interface NdtMomentum {
+  /** Average over the latest season alone. */
+  last1: number
+  /** Average over the latest 3 seasons. */
+  last3: number
+  /** Average over the latest 10 seasons. */
+  last10: number
+  /** The latest season in the table (the year its NDT is, or will be, held). */
+  through: number
+  /** Whether that latest season is the one under way, counted only through the live rankings. */
+  partial: boolean
+  /** Seasons since the school first scored, up to 10: how many seasons the 10-season average actually spans. */
+  seasons: number
+}
+
 /** One ranked row: a team or a school. */
 export interface NdtPointsRow {
   /** Stable id: the school for a school row, school plus last names for a team. */
@@ -134,12 +156,8 @@ export interface NdtPointsRow {
    * oldest first, adding the `highSchool` part. Empty when none match.
    */
   highSchool?: NdtHighSchoolResult[]
-  /**
-   * A debater who never scored at the NDT, ranked only on their high school
-   * TOC and NDCA policy record (`debaters` table only); `school` is then their
-   * most recent high school.
-   */
-  highSchoolOnly?: true
+  /** A school row's {@link NdtMomentum}; teams and debaters have none. */
+  momentum?: NdtMomentum
 }
 
 /** The high school national championships a college debater's results come from. */
@@ -364,9 +382,12 @@ export function buildNdtAllSeasons(
   currentSeason?: NdtCurrentSeason | null,
 ): NdtAllSeasonsTable {
   const seasonBySchool = currentSeasonBySchool(history, currentSeason)
+  const currentSeasonCounted = seasonBySchool.size > 0
   const scored = [...history, ...[...seasonBySchool.keys()].filter((name) => !history.some((s) => s.school === name)).map(rankingsOnlySchool)]
   const teams = new Map<string, NdtPointsRow>()
   const schools: NdtPointsRow[] = []
+  /** Each school's points by season, the same weighted points that add up to its total. */
+  const schoolSeasons = new Map<NdtPointsRow, Map<number, number>>()
   /** Each debater's own speaker awards, by `school|slug`, for the debater ranking. */
   const speakerByDebater = new Map<string, { points: number; count: number; years: number[] }>()
 
@@ -381,6 +402,8 @@ export function buildNdtAllSeasons(
       firstYear: Infinity,
       lastYear: -Infinity,
     }
+    const seasonPoints = new Map<number, number>()
+    schoolSeasons.set(schoolRow, seasonPoints)
     /** Team keys per year, with each debater's slug, for crediting speaker awards. */
     const rosters = new Map<number, Map<string, string[]>>()
 
@@ -413,6 +436,7 @@ export function buildNdtAllSeasons(
         const weighted = points * NDT_POINTS_MULTIPLIERS[part] * ndtEraMultiplier(year)
         row.parts[part] += weighted
         row.total += weighted
+        if (row === schoolRow) seasonPoints.set(year, (seasonPoints.get(year) ?? 0) + weighted)
         row.firstYear = Math.min(row.firstYear, year)
         row.lastYear = Math.max(row.lastYear, year)
       }
@@ -462,6 +486,13 @@ export function buildNdtAllSeasons(
     }
 
     if (schoolRow.total > 0) schools.push(schoolRow)
+  }
+
+  const seasons = [...new Set([...schoolSeasons.values()].flatMap((points) => [...points].filter(([, value]) => value > 0).map(([year]) => year)))].sort(
+    (a, b) => a - b,
+  )
+  for (const row of schools) {
+    row.momentum = ndtMomentum(schoolSeasons.get(row)!, seasons, currentSeasonCounted ? currentSeason!.year : null)
   }
 
   const finish = (rows: NdtPointsRow[]) => {
@@ -576,33 +607,47 @@ export function buildNdtAllSeasons(
     return row
   })
 
-  // Debaters who never scored at the NDT, on their high school record alone.
-  const collegeSlugs = new Set([...byDebater.keys()].map((id) => id.slice(id.indexOf("|") + 1)))
-  const highSchoolOnlyRows = highSchoolDebaterNames(tocResults, ndcaResults)
-    .filter((name) => !collegeSlugs.has(profileSlug(name)))
-    .map((name): NdtPointsRow => {
-      const highSchool = highSchoolOf(name)
-      const parts = { ...emptyParts(), highSchool: highSchool.reduce((sum, result) => sum + result.points, 0) }
-      const latest = highSchool.at(-1)!
-      return {
-        key: `hs|${profileSlug(name)}`,
-        school: latest.school,
-        team: name,
-        total: parts.highSchool,
-        parts,
-        counts: emptyCounts(),
-        firstYear: highSchool[0].year,
-        lastYear: latest.year,
-        highSchool,
-        highSchoolOnly: true,
-      }
-    })
-
   return {
     teams: finish(withSides),
     strictTeams: teamRows,
-    debaters: finish([...debaterRows, ...highSchoolOnlyRows].filter((row) => row.total > 0)),
+    debaters: finish(debaterRows.filter((row) => row.total > 0)),
     schools: finish(schools),
+  }
+}
+
+/**
+ * A school's momentum: its average points per season over the latest 1, 3 and
+ * 10 seasons, scored like its total (so seasons before 2000 count 0.6×).
+ *
+ * - A season is one in which some school has points, so a year with no results
+ *   in the data (an NDT not yet loaded) is skipped, not counted as a zero for
+ *   everyone. A season the school sat out in counts as 0, so a school that
+ *   has faded shows it.
+ * - A window reaches back no further than the school's first scoring season: a
+ *   school with 2 seasons has the same 3- and 10-season average, over its 2
+ *   (never padded with zeros for years before it existed).
+ * - The season under way counts as the latest season at the points it has so
+ *   far (live rankings, no projection), flagged by `partial`.
+ *
+ * @param points - The school's points by season year.
+ * @param seasons - Every season in the table, oldest first.
+ * @param underway - The season year under way and counted through the live rankings, or `null`.
+ */
+export function ndtMomentum(points: ReadonlyMap<number, number>, seasons: readonly number[], underway: number | null = null): NdtMomentum {
+  const first = seasons.find((year) => (points.get(year) ?? 0) > 0) ?? Infinity
+  const active = seasons.filter((year) => year >= first)
+  const through = seasons.at(-1) ?? NaN
+  const average = (count: number) => {
+    const window = active.slice(-count)
+    return window.length ? round2(window.reduce((sum, year) => sum + (points.get(year) ?? 0), 0) / window.length) : 0
+  }
+  return {
+    last1: average(1),
+    last3: average(3),
+    last10: average(10),
+    through,
+    partial: underway !== null && through === underway,
+    seasons: Math.min(active.length, 10),
   }
 }
 

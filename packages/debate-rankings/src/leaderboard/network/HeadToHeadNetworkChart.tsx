@@ -14,9 +14,10 @@ import Link from "next/link"
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
 import { Minus, Network, Play, Plus, RotateCcw, X } from "lucide-react"
 import { formatSiteRating, loadCsvRankingDataset } from "../../rating-offset"
+import { teamSearchNames } from "../../team-lookup"
 import type { RankingDatasetId, RankingEntry } from "../../types"
-import type { VideoDebateStyle } from "../../topics/debate-topics"
-import { DATASET_VIDEO_STYLE, teamHref } from "../profile/rankingProfileHelpers"
+import type { VideoDebateStyle as DebateStyle } from "../../topics/debate-topics"
+import { teamHref } from "../profile/rankingProfileHelpers"
 import {
   buildHeadToHeadNetwork,
   nodeOpponents,
@@ -24,10 +25,27 @@ import {
   tournamentLabel,
   type HeadToHeadNetwork,
   type NetworkMeeting,
+  type NetworkNode,
   type HeadToHeadRound,
 } from "./headToHeadNetwork"
+import { HeadToHeadVideos } from "./HeadToHeadVideosSlot"
 import { loadHeadToHeadRounds } from "./loadHeadToHeadRounds"
-import { useHeadToHeadVideos, type HeadToHeadVideo } from "./HeadToHeadVideosSlot"
+import { wheelZoomFactor, zoomAbout, type NetworkView } from "./networkZoom"
+import { colorByState, loadEntryState, type EntryState, type StateLookup } from "./networkStateColors"
+import { currentSeasonYear } from "../leaderboardUtils"
+import { HEAD_TO_HEAD_FORMAT_BY_DATASET, headToHeadSeasonYears } from "./headToHeadSeasons"
+import { HeadToHeadSeasonGraph } from "./HeadToHeadSeasonGraph"
+import { HeadToHeadSeasonSelect } from "./HeadToHeadSeasonSelect"
+import { headToHeadSeasonsWithData, type LoadHeadToHeadSeason } from "./loadHeadToHeadSeason"
+
+/** Video library style each rankings dataset covers (Policy / PF / LD / College). */
+const DATASET_VIDEO_STYLE: Partial<Record<RankingDatasetId, DebateStyle>> = {
+  hscx: 1,
+  hspf: 2,
+  hsld: 3,
+  hsld_sepoct: 3,
+  cpd: 4,
+}
 
 /** One color per rank band, best band first. */
 export const NETWORK_COLORS = ["#7c3aed", "#2563eb", "#0891b2", "#16a34a", "#ca8a04"]
@@ -37,6 +55,14 @@ const MIN_MATCHED_NODES = 12
 
 /** Top-ranked entries labelled without hovering. */
 const ALWAYS_LABELLED = 10
+
+/** What the nodes are colored by: rank band (the default) or the school's state. */
+export type NetworkColorMode = "rank" | "state"
+
+/** A node's fill. */
+type NodeColor = (node: NetworkNode) => string
+
+const rankColor: NodeColor = (node) => NETWORK_COLORS[node.category]
 
 /** What is hovered or pinned. */
 type Focus = { kind: "node"; index: number } | { kind: "link"; index: number }
@@ -73,9 +99,22 @@ function sameFocus(a: Focus | null, b: Focus | null): boolean {
 }
 
 /** "Kentucky RR Round 3", or the tournament alone when the round has no name. */
-function meetingLabel(meeting: Pick<NetworkMeeting, "tournament" | "roundLabel">): string {
-  return [tournamentLabel(meeting.tournament), meeting.roundLabel].filter(Boolean).join(" ")
+function meetingLabel(meeting: Pick<NetworkMeeting, "tournament" | "tournamentName" | "roundLabel">): string {
+  return [meeting.tournamentName ?? tournamentLabel(meeting.tournament), meeting.roundLabel].filter(Boolean).join(" ")
 }
+
+/** "W", "L", or "?" for a round whose result Tabroom does not publish; "*" marks one inferred from advancement. */
+function resultMark(won: boolean | null, inferred?: boolean): string {
+  return `${won === null ? "?" : won ? "W" : "L"}${inferred ? "*" : ""}`
+}
+
+/** The entry's second line in its card: its rating by default (Parli: its points). */
+type EntryDetail = (entry: RankingEntry) => string
+
+const defaultEntryDetail: EntryDetail = (entry) => `rating ${formatSiteRating(entry.adjustedRating)}`
+
+/** An entry's own page, or `null` when it has none. */
+type EntryHref = (entry: RankingEntry) => string | null
 
 /** A link to a round's Tabroom pairing, or plain text when its id is unknown. */
 function RoundLink({
@@ -84,15 +123,16 @@ function RoundLink({
   title,
   children,
 }: {
-  meeting: Pick<NetworkMeeting, "roundId" | "tournament" | "roundLabel">
+  meeting: Pick<NetworkMeeting, "roundId" | "url" | "tournament" | "tournamentName" | "roundLabel">
   className?: string
   title?: string
   children: ReactNode
 }) {
-  if (!meeting.roundId) return <span className={className} title={title}>{children}</span>
+  const href = meeting.url ?? (meeting.roundId ? tabroomRoundUrl(meeting.roundId) : null)
+  if (!href) return <span className={className} title={title}>{children}</span>
   return (
     <a
-      href={tabroomRoundUrl(meeting.roundId)}
+      href={href}
       target="_blank"
       rel="noopener noreferrer"
       className={`${className ?? ""} hover:underline`}
@@ -131,47 +171,38 @@ function VideoLinks({ videos, className = "" }: { videos: readonly HeadToHeadVid
 
 /**
  * What a hovered or clicked entry or link shows. `interactive` (the pinned
- * corner card) lists every opponent with links to the rounds; the hover card
- * shows the first ten. The pinned card also links each pairing's round videos
- * when the host found any (see `HeadToHeadVideosProvider`).
+ * corner card) lists every opponent with links to the rounds and matching
+ * library videos; the hover card shows the first ten opponents only.
  */
 function FocusCard({
   network,
   focus,
   interactive = false,
-  videoStyle,
+  videoStyles = [],
+  entryDetail = defaultEntryDetail,
+  entryHref = teamHref,
+  nodeColor = rankColor,
 }: {
   network: HeadToHeadNetwork
   focus: Focus
   interactive?: boolean
-  videoStyle?: VideoDebateStyle | null
+  entryDetail?: EntryDetail
+  entryHref?: EntryHref
+  nodeColor?: NodeColor
+  /** Debate styles for the active rankings format (empty skips the videos slot). */
+  videoStyles?: readonly DebateStyle[]
 }) {
-  const opponents = useMemo(
-    () => (focus.kind === "node" ? nodeOpponents(network, focus.index) : []),
-    [network, focus],
-  )
-  // A node asks for its rounds against every opponent; a link for that one pairing.
-  const videoTeam =
-    focus.kind === "node" ? network.nodes[focus.index].entry : network.nodes[network.links[focus.index].source].entry
-  const videoOpponents = useMemo(
-    () =>
-      focus.kind === "node"
-        ? opponents.map((o) => o.node.entry)
-        : [network.nodes[network.links[focus.index].target].entry],
-    [network, focus, opponents],
-  )
-  const videos = useHeadToHeadVideos(videoTeam, videoOpponents, interactive ? videoStyle : null)
-
   if (focus.kind === "node") {
     const node = network.nodes[focus.index]
     const shown = interactive ? opponents : opponents.slice(0, 10)
-    const found = videos ? videos.reduce((n, list) => n + list.length, 0) : 0
+    const competitors = videoStyles.length > 0 ? teamSearchNames(node.entry) : []
+    const href = interactive ? entryHref(node.entry) : null
     return (
       <>
         <p className="font-semibold">
           <span className="tabular-nums text-muted-foreground">#{node.entry.rank}</span>{" "}
-          {interactive ? (
-            <Link href={teamHref(node.entry)} className="hover:underline">
+          {href ? (
+            <Link href={href} className="hover:underline">
               {node.entry.school}
             </Link>
           ) : (
@@ -179,7 +210,7 @@ function FocusCard({
           )}
         </p>
         <p className="mb-1.5 text-muted-foreground">
-          {node.entry.name} · rating {formatSiteRating(node.entry.adjustedRating)}
+          {node.entry.name} · {entryDetail(node.entry)}
         </p>
         <p className="mb-1 font-medium">
           Met {opponents.length} of the top {network.nodes.length} in {node.rounds} round{node.rounds === 1 ? "" : "s"}
@@ -194,7 +225,7 @@ function FocusCard({
           {shown.map((o, k) => (
             <li key={o.node.id}>
               <div className="flex items-center gap-1.5">
-                <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: NETWORK_COLORS[o.node.category] }} />
+                <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: nodeColor(o.node) }} />
                 <span className="tabular-nums text-muted-foreground">#{o.node.entry.rank}</span>
                 {interactive ? (
                   <RoundLink
@@ -214,6 +245,11 @@ function FocusCard({
                 >
                   {o.wins}–{o.losses}
                 </span>
+                {o.unknown > 0 && (
+                  <span className="text-[10px] text-muted-foreground" title="Tabroom does not publish these rounds' results without a login">
+                    +{o.unknown} unknown
+                  </span>
+                )}
               </div>
               {interactive && o.meetings.length > 1 && (
                 <div className="mb-0.5 ml-3.5 flex flex-wrap gap-1">
@@ -221,9 +257,15 @@ function FocusCard({
                     <RoundLink
                       key={k}
                       meeting={m}
-                      className={`rounded border px-1 text-[10px] leading-4 ${m.won ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400"}`}
+                      className={`rounded border px-1 text-[10px] leading-4 ${
+                        m.won === null
+                          ? "text-muted-foreground"
+                          : m.won
+                            ? "text-green-700 dark:text-green-400"
+                            : "text-red-700 dark:text-red-400"
+                      }`}
                     >
-                      {meetingLabel(m)} {m.won ? "W" : "L"}
+                      {meetingLabel(m)} {resultMark(m.won, m.inferred)}
                     </RoundLink>
                   ))}
                 </div>
@@ -235,6 +277,9 @@ function FocusCard({
             <li className="text-muted-foreground">+{opponents.length - shown.length} more · click to see all</li>
           )}
         </ul>
+        {interactive && videoStyles.length > 0 && (
+          <HeadToHeadVideos competitors={competitors} styles={videoStyles} />
+        )}
       </>
     )
   }
@@ -243,11 +288,13 @@ function FocusCard({
     [network.nodes[link.source], link.sourceWins],
     [network.nodes[link.target], link.targetWins],
   ]
+  const groupA = videoStyles.length > 0 ? teamSearchNames(sides[0][0].entry) : []
+  const groupB = videoStyles.length > 0 ? teamSearchNames(sides[1][0].entry) : []
   return (
     <>
       {sides.map(([n, wins]) => (
         <p key={n.id} className="flex items-center gap-1.5">
-          <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: NETWORK_COLORS[n.category] }} />
+          <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: nodeColor(n) }} />
           <span className="tabular-nums text-muted-foreground">#{n.entry.rank}</span>
           <span className="min-w-0 flex-1 truncate font-medium">{nodeLabel(n.entry)}</span>
           <span className="tabular-nums font-semibold">{wins}</span>
@@ -263,16 +310,25 @@ function FocusCard({
             ) : (
               meetingLabel(m)
             )}
-            : {nodeLabel((m.sourceWon ? sides[0] : sides[1])[0].entry)} won
+            :{" "}
+            {m.sourceWon === null
+              ? "result unknown"
+              : `${nodeLabel((m.sourceWon ? sides[0] : sides[1])[0].entry)} won${m.inferred ? "*" : ""}`}
           </li>
         ))}
       </ul>
-      {interactive && videos?.[0]?.length ? (
-        <>
-          <p className="mb-1 mt-1.5 font-medium">Videos</p>
-          <VideoLinks videos={videos[0]} />
-        </>
-      ) : null}
+      {link.unknown > 0 && (
+        <p className="mt-1 text-muted-foreground">
+          {link.unknown} of {link.rounds} round{link.rounds === 1 ? "" : "s"} without a public result
+        </p>
+      )}
+      {interactive && videoStyles.length > 0 && (
+        <HeadToHeadVideos
+          competitors={[...groupA, ...groupB]}
+          styles={videoStyles}
+          requireGroups={[groupA, groupB]}
+        />
+      )}
     </>
   )
 }
@@ -280,24 +336,75 @@ function FocusCard({
 export function HeadToHeadNetworkChart({
   network,
   formatLabel,
-  videoStyle = null,
+  videoStyles = [],
+  entryDetail = defaultEntryDetail,
+  entryHref = teamHref,
+  footnote = "From the ballots behind the season's ratings.",
+  controls,
+  entryState,
+  colorMode: controlledColorMode,
+  onColorModeChange,
   className = "",
 }: {
   network: HeadToHeadNetwork
   /** Format name for the copy, e.g. "Policy". */
   formatLabel: string
-  /** Video library style of the format, for the pinned card's round videos; `null` shows none. */
-  videoStyle?: VideoDebateStyle | null
+  /** Debate styles used to find library videos for pinned cards. */
+  videoStyles?: readonly DebateStyle[]
+  /** What the card says after an entry's name (default its rating; Parli: its points). */
+  entryDetail?: EntryDetail
+  /** An entry's own page, or `null` for none (default its team profile; Parli teams have none yet). */
+  entryHref?: EntryHref
+  /** The line under the graph, before the pinned entry's "Open" link. */
+  footnote?: ReactNode
+  /** Extra controls beside the title (the season select). */
+  controls?: ReactNode
+  /** Looks up an entry's state for "Color by: State" (default: its own `state`, else the bundled school info). */
+  entryState?: EntryState
+  /** "Color by" mode, when the parent keeps it (so it survives a season switch); else the chart keeps its own. */
+  colorMode?: NetworkColorMode
+  onColorModeChange?: (mode: NetworkColorMode) => void
   className?: string
 }) {
   const [hovered, setHovered] = useState<Focus | null>(null)
   const [pinned, setPinned] = useState<Focus | null>(null)
   const [hiddenCategories, setHiddenCategories] = useState<Set<number>>(() => new Set())
-  const [view, setView] = useState({ x: 0, y: 0, k: 1 })
+  const [view, setView] = useState<NetworkView>({ x: 0, y: 0, k: 1 })
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
+  const svgRef = useRef<SVGSVGElement>(null)
+  const touches = useRef(new Map<number, { x: number; y: number }>())
+  const pinch = useRef<number | null>(null)
   const drag = useRef<{ x: number; y: number; vx: number; vy: number; moved: boolean } | null>(null)
   const focus = hovered ?? pinned
+  const [ownColorMode, setOwnColorMode] = useState<NetworkColorMode>("rank")
+  const colorMode = controlledColorMode ?? ownColorMode
+  const setColorMode = onColorModeChange ?? setOwnColorMode
+  const [loadedState, setLoadedState] = useState<StateLookup | null>(null)
+  const stateOf = entryState ?? loadedState?.stateOf ?? null
+
+  useEffect(() => {
+    if (colorMode !== "state" || entryState || loadedState) return
+    let live = true
+    loadEntryState().then(
+      (lookup) => live && setLoadedState(lookup),
+      () => {},
+    )
+    return () => {
+      live = false
+    }
+  }, [colorMode, entryState, loadedState])
+
+  /** State colors of the nodes; `null` in rank mode or while the lookup loads. */
+  const stateColoring = useMemo(
+    () => (colorMode === "state" && stateOf ? colorByState(network.nodes.map((node) => stateOf(node.entry))) : null),
+    [colorMode, stateOf, network],
+  )
+  const nodeColor = useMemo<NodeColor>(() => {
+    if (!stateColoring) return rankColor
+    const byId = new Map(network.nodes.map((node, i) => [node.id, stateColoring.colors[i]]))
+    return (node) => byId.get(node.id) ?? rankColor(node)
+  }, [stateColoring, network])
 
   const r = useMemo(() => radii(network), [network])
   const visible = useMemo(
@@ -349,21 +456,59 @@ export function HeadToHeadNetworkChart({
       return next
     })
 
-  const zoom = (factor: number) =>
-    setView((v) => {
-      const k = Math.min(4, Math.max(0.6, v.k * factor))
-      // Zoom about the center of the box.
-      const cx = network.width / 2
-      const cy = network.height / 2
-      return { k, x: cx - ((cx - v.x) * k) / v.k, y: cy - ((cy - v.y) * k) / v.k }
-    })
+  const zoom = (factor: number) => setView((v) => zoomAbout(v, factor, network.width / 2, network.height / 2))
+
+  /** A client-space point in the graph's own (viewBox) coordinates. */
+  const toGraph = (clientX: number, clientY: number) => {
+    const rect = svgRef.current?.getBoundingClientRect()
+    if (!rect || !rect.width) return { x: network.width / 2, y: network.height / 2 }
+    const scale = network.width / rect.width
+    return { x: (clientX - rect.left) * scale, y: (clientY - rect.top) * scale }
+  }
+
+  // React attaches wheel listeners as passive, which cannot stop the page from scrolling.
+  useEffect(() => {
+    const svg = svgRef.current
+    if (!svg) return
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault()
+      const rect = svg.getBoundingClientRect()
+      const scale = rect.width ? network.width / rect.width : 1
+      const x = (event.clientX - rect.left) * scale
+      const y = (event.clientY - rect.top) * scale
+      setView((v) => zoomAbout(v, wheelZoomFactor(event), x, y))
+    }
+    svg.addEventListener("wheel", onWheel, { passive: false })
+    return () => svg.removeEventListener("wheel", onWheel)
+  }, [network.width, network.nodes.length])
 
   const onPointerDown = (event: ReactPointerEvent<SVGSVGElement>) => {
+    if (event.pointerType === "touch") {
+      touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+      if (touches.current.size === 2) {
+        const [a, b] = [...touches.current.values()]
+        pinch.current = Math.hypot(a.x - b.x, a.y - b.y)
+        drag.current = null
+        return
+      }
+    }
     drag.current = { x: event.clientX, y: event.clientY, vx: view.x, vy: view.y, moved: false }
   }
   const onPointerMove = (event: ReactPointerEvent<SVGSVGElement>) => {
     const rect = wrapRef.current?.getBoundingClientRect()
     if (rect) setPointer({ x: event.clientX - rect.left, y: event.clientY - rect.top })
+    if (touches.current.has(event.pointerId)) {
+      touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+      if (touches.current.size === 2 && pinch.current) {
+        const [a, b] = [...touches.current.values()]
+        const distance = Math.hypot(a.x - b.x, a.y - b.y)
+        const mid = toGraph((a.x + b.x) / 2, (a.y + b.y) / 2)
+        const factor = distance / pinch.current
+        pinch.current = distance
+        setView((v) => zoomAbout(v, factor, mid.x, mid.y))
+        return
+      }
+    }
     const d = drag.current
     if (!d || !rect) return
     const scale = network.width / rect.width
@@ -374,7 +519,9 @@ export function HeadToHeadNetworkChart({
     ;(event.currentTarget as SVGSVGElement).setPointerCapture?.(event.pointerId)
     setView((v) => ({ ...v, x: d.vx + dx, y: d.vy + dy }))
   }
-  const onPointerUp = () => {
+  const onPointerUp = (event: ReactPointerEvent<SVGSVGElement>) => {
+    touches.current.delete(event.pointerId)
+    if (touches.current.size < 2) pinch.current = null
     drag.current = null
   }
   /** A click pins its card in the corner until another entry or link is clicked (or it is closed). */
@@ -385,6 +532,7 @@ export function HeadToHeadNetworkChart({
 
   if (!network.nodes.length) return null
 
+  const pinnedHref = pinned?.kind === "node" ? entryHref(network.nodes[pinned.index].entry) : null
   const width = wrapRef.current?.clientWidth ?? 640
   const tooltipStyle = pointer
     ? {
@@ -395,19 +543,29 @@ export function HeadToHeadNetworkChart({
 
   return (
     <section aria-labelledby="h2h-network-title" className={`mb-4 rounded-lg border p-3 sm:p-4 ${className}`}>
-      <div className="mb-1 flex items-center gap-2">
+      <div className="mb-3 flex items-center gap-2">
         <Network className="h-4 w-4 text-violet-500" aria-hidden />
         <h2 id="h2h-network-title" className="text-base font-semibold">
           Who debated whom
         </h2>
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+          {controls}
+          <div className="flex items-center gap-1 text-xs" role="group" aria-label="Color by">
+            <span className="text-muted-foreground">Color by</span>
+            {(["rank", "state"] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={colorMode === mode}
+                onClick={() => setColorMode(mode)}
+                className={`rounded border px-1.5 py-0.5 ${colorMode === mode ? "bg-muted font-medium" : "text-muted-foreground hover:bg-muted"}`}
+              >
+                {mode === "rank" ? "Rank" : "State"}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
-      <p className="mb-3 text-xs text-muted-foreground">
-        This season&apos;s top {network.nodes.length} {formatLabel} entries, linked by every round two of them
-        debated each other; thicker links are more meetings and bigger dots higher ratings. Hover or tap an entry to
-        see who it met and its record against each, or a link for that pairing; click to keep the card open, follow an
-        opponent to the round on Tabroom and watch the rounds that have a video. Drag to pan.
-      </p>
-
       <div className="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Rank bands">
         {network.categories.map((category, c) =>
           counts[c] ? (
@@ -420,7 +578,9 @@ export function HeadToHeadNetworkChart({
                 hiddenCategories.has(c) ? "opacity-40" : ""
               }`}
             >
-              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: NETWORK_COLORS[c] }} aria-hidden />
+              {colorMode === "rank" && (
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: NETWORK_COLORS[c] }} aria-hidden />
+              )}
               {category.name}
               <span className="tabular-nums text-muted-foreground">{counts[c]}</span>
             </button>
@@ -443,9 +603,25 @@ export function HeadToHeadNetworkChart({
           </button>
         </span>
       </div>
+      {stateColoring && (
+        <ul className="mb-2 flex flex-wrap gap-x-2.5 gap-y-1 text-[11px]" aria-label="State colors" data-testid="h2h-state-legend">
+          {stateColoring.legend.map((item) => (
+            <li
+              key={item.state ?? "unknown"}
+              className="flex items-center gap-1"
+              title={item.state ? (loadedState?.names[item.state] ?? item.state) : "No state on record for these schools"}
+            >
+              <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: item.color }} aria-hidden />
+              {item.state ?? "Unknown"}
+              <span className="tabular-nums text-muted-foreground">{item.count}</span>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <div ref={wrapRef} className="relative rounded-md bg-muted/20" onMouseLeave={() => setHovered(null)}>
         <svg
+          ref={svgRef}
           viewBox={`0 0 ${network.width} ${network.height}`}
           className="block h-auto w-full touch-none select-none"
           role="img"
@@ -453,7 +629,10 @@ export function HeadToHeadNetworkChart({
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
-          onPointerLeave={() => {
+          onPointerCancel={onPointerUp}
+          onPointerLeave={(event) => {
+            touches.current.delete(event.pointerId)
+            pinch.current = null
             drag.current = null
             setPointer(null)
           }}
@@ -471,7 +650,7 @@ export function HeadToHeadNetworkChart({
                   <g key={`${link.source}-${link.target}`}>
                     <path
                       d={curvePath(a.x, a.y, b.x, b.y)}
-                      stroke={NETWORK_COLORS[a.category]}
+                      stroke={nodeColor(a)}
                       strokeWidth={(on ? base + 2.5 : base) / view.k}
                       strokeOpacity={lit ? (on ? 0.9 : 0.04) : 0.3}
                       className="transition-[stroke-opacity] duration-150"
@@ -508,7 +687,7 @@ export function HeadToHeadNetworkChart({
                 >
                   <circle
                     r={(isFocus ? r[i] + 2 : r[i]) / Math.sqrt(view.k)}
-                    fill={NETWORK_COLORS[node.category]}
+                    fill={nodeColor(node)}
                     stroke="var(--background)"
                     strokeWidth={1.5 / view.k}
                   />
@@ -542,7 +721,15 @@ export function HeadToHeadNetworkChart({
             >
               <X className="h-3.5 w-3.5" />
             </button>
-            <FocusCard network={network} focus={pinned} interactive videoStyle={videoStyle} />
+            <FocusCard
+              network={network}
+              focus={pinned}
+              interactive
+              videoStyles={videoStyles}
+              entryDetail={entryDetail}
+              entryHref={entryHref}
+              nodeColor={nodeColor}
+            />
           </div>
         )}
         {hovered && !sameFocus(hovered, pinned) && (
@@ -550,14 +737,14 @@ export function HeadToHeadNetworkChart({
             className="pointer-events-none absolute z-30 w-[250px] rounded-lg border bg-background/95 p-2.5 text-xs shadow-lg"
             style={tooltipStyle}
           >
-            <FocusCard network={network} focus={hovered} />
+            <FocusCard network={network} focus={hovered} entryDetail={entryDetail} entryHref={entryHref} nodeColor={nodeColor} />
           </div>
         )}
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
-        From the ballots behind the season&apos;s ratings.{" "}
-        {pinned?.kind === "node" && (
-          <Link href={teamHref(network.nodes[pinned.index].entry)} className="underline">
+        {footnote}{" "}
+        {pinnedHref && pinned?.kind === "node" && (
+          <Link href={pinnedHref} className="underline">
             Open {nodeLabel(network.nodes[pinned.index].entry)}
           </Link>
         )}
@@ -567,7 +754,7 @@ export function HeadToHeadNetworkChart({
 }
 
 /** Whether the viewport is phone-width (under 640px); `false` on the server. */
-function useNarrowScreen(): boolean {
+export function useNarrowScreen(): boolean {
   const [narrow, setNarrow] = useState(false)
   useEffect(() => {
     const query = window.matchMedia?.("(max-width: 639px)")
@@ -581,24 +768,45 @@ function useNarrowScreen(): boolean {
 }
 
 /**
- * The graph as a section of the rankings page: loads the format's rounds and
- * draws them over the page's entries, falling back to the bundled CSV
- * rankings when the page's (live Elo) names don't match the ballots.
+ * The graph as a section of the rankings page. The current season (the
+ * default) loads the format's rounds and draws them over the page's entries,
+ * falling back to the bundled CSV rankings when the page's (live Elo) names
+ * don't match the ballots; the season select swaps in one of the ten seasons
+ * before it from its synced file ({@link HeadToHeadSeasonGraph}).
  *
  * @param props.datasetId - The dataset the page shows.
  * @param props.entries - The page's ranked entries.
+ * @param props.currentSeason - The current season year (default {@link currentSeasonYear}).
  */
 export function HeadToHeadNetworkSection({
   datasetId,
   entries,
   formatLabel,
+  currentSeason,
+  loadSeason,
   className = "",
 }: {
   datasetId: RankingDatasetId
   entries: readonly RankingEntry[]
   formatLabel: string
+  currentSeason?: number
+  /** Replaces the bundled past-season loader (tests). */
+  loadSeason?: LoadHeadToHeadSeason
   className?: string
 }) {
+  const current = currentSeason ?? currentSeasonYear()
+  const format = HEAD_TO_HEAD_FORMAT_BY_DATASET[datasetId]
+  const [season, setSeason] = useState(current)
+  const [colorMode, setColorMode] = useState<NetworkColorMode>("rank")
+  const seasons = useMemo(() => headToHeadSeasonYears(current), [current])
+  const withData = useMemo(() => headToHeadSeasonsWithData(format), [format])
+  const controls = (
+    <HeadToHeadSeasonSelect value={season} seasons={seasons} current={current} withData={withData} onChange={setSeason} />
+  )
+  const videoStyles = useMemo(() => {
+    const style = DATASET_VIDEO_STYLE[datasetId]
+    return style ? ([style] as DebateStyle[]) : []
+  }, [datasetId])
   const [state, setState] = useState<{ id: RankingDatasetId; rounds: HeadToHeadRound[]; csv: RankingEntry[] | null }>()
   useEffect(() => {
     let live = true
@@ -630,13 +838,30 @@ export function HeadToHeadNetworkSection({
     return fromCsv.nodes.length > fromPage.nodes.length ? fromCsv : fromPage
   }, [state, datasetId, entries, narrow])
 
+  if (season !== current) {
+    return (
+      <HeadToHeadSeasonGraph
+        format={format}
+        season={season}
+        controls={controls}
+        videoStyles={videoStyles}
+        colorMode={colorMode}
+        onColorModeChange={setColorMode}
+        loadSeason={loadSeason}
+        className={className}
+      />
+    )
+  }
   if (!network || network.nodes.length < 2) return null
   return (
     <HeadToHeadNetworkChart
       key={`${datasetId}-${network.width}`}
       network={network}
       formatLabel={formatLabel}
-      videoStyle={DATASET_VIDEO_STYLE[datasetId] ?? null}
+      videoStyles={videoStyles}
+      controls={controls}
+      colorMode={colorMode}
+      onColorModeChange={setColorMode}
       className={className}
     />
   )

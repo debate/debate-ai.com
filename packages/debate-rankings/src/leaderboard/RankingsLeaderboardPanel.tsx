@@ -18,12 +18,14 @@
 "use client"
 
 import { useState, useMemo } from "react"
+import Link from "next/link"
 import { useSearchParams, useRouter, usePathname } from "next/navigation"
 import { Search } from "lucide-react"
 import {
   getRankingDatasetInfo,
   hasCollegeHistory,
   hasExtinctionSeason,
+  RATING_METHOD_DOCS_HREF,
   type RankingDataset,
 } from "../index"
 import { TooltipProvider } from "./ui/primitives/tooltip"
@@ -60,23 +62,31 @@ import { rankBaselineTooltip } from "./rankBaseline"
 import { buildRankChanges, buildTeamRankChanges, schoolRankChangeKey, teamRankChangeKey } from "./rankChange"
 import { useTocBids } from "./hooks/useTocBids"
 import { matchTocBids, rankedTeamKey, type TocBidTeam } from "../sync/sync-toc-bids-sheet"
-import { NPDL_SEASON_YEARS, npdlSeasonEndYear, npdlSeasonForYear } from "../sync/sync-npdl-rankings"
+import {
+  NPDL_SEASON_YEARS,
+  npdlSeasonEndYear,
+  npdlSeasonForYear,
+  type NpdlSeasonRankings,
+} from "../sync/sync-npdl-rankings"
 import { SchoolRankingsTable } from "./SchoolRankingsTable"
 import { NdtAllSeasonsSection } from "./profile/NdtAllSeasonsDialog"
 import { HsEliteSchoolsSection, NdtEliteSchoolsSection } from "./profile/NdtEliteSchoolsChart"
 import { HeadToHeadNetworkSection } from "./network/HeadToHeadNetworkChart"
+import { ParliWhoDebatedWhom } from "./network/ParliWhoDebatedWhom"
 import { LeaderboardChampionBanner } from "./LeaderboardChampionBanner"
 import { RankingsTable } from "./RankingsTable"
 import { legendaryCount } from "./rowTier"
 import { RankingsFieldSummary } from "./RankingsFieldSummary"
 import { LeaderboardFilterBar, PARLI_TAB } from "./LeaderboardFilterBar"
+import { ParliAllTimeRankings } from "./ParliAllTimeRankings"
+import { ParliEliteSchoolsSection } from "./profile/ParliEliteSchoolsChart"
 import { ParliRankingsSection } from "./ParliRankingsSection"
 import { CollegeHistoryTable } from "./CollegeHistoryTable"
 import { ALL_TIME_SEASON, AllTimeRankingsView } from "./AllTimeRankingsView"
 import type { SchoolSeasonEvent } from "../school-seasons"
 import { rankingsFormatFromPath, rankingsHref } from "./rankingsUrl"
 
-/** The high school event each school-scope tab draws its Top 10 for. */
+/** The high school event each school-scope tab draws its Top 20 for. */
 const HS_ELITE_EVENTS: Record<Exclude<Division, "NDT">, SchoolSeasonEvent> = {
   VCX: "Policy",
   VLD: "Lincoln-Douglas",
@@ -194,12 +204,13 @@ export function LeaderboardPanel({
   const [parli, setParli] = useState(() => urlFormat === PARLI_TAB)
   /** The NPDL season the Parli section last showed (`"2025-26"`), so the season select can name it. */
   const [parliShown, setParliShown] = useState<string | null>(null)
-  /** Opens the Parli tab and writes `/rank/PARLI`, keeping `?by=`. The league has no all-time list. */
+  /** The Parli table's rankings, which the "Who debated whom" graph beside it is built for. */
+  const [parliRankings, setParliRankings] = useState<NpdlSeasonRankings | null | undefined>(undefined)
+  /** Opens the Parli tab and writes `/rank/PARLI`, keeping `?by=` and an "All time" season. */
   const selectParli = () => {
     setParli(true)
-    setAllTime(false)
     const params = new URLSearchParams(searchParams.toString())
-    params.delete("season")
+    if (!allTime) params.delete("season")
     replaceUrl(PARLI_TAB, params)
   }
 
@@ -414,6 +425,9 @@ export function LeaderboardPanel({
       ? (yearData[divConfig.championKey] as string)
       : undefined
 
+  /** Every ranked division puts its topic and side bias beside the "Who debated whom" graph instead of stacking them. */
+  const networkSplit = !isSchools && isCurrentYear && !!datasetId && !loading && !error && !!dataset
+
   // ---------------------------------------------------------------------------
   // Render
   // ---------------------------------------------------------------------------
@@ -426,7 +440,7 @@ return (
           <LeaderboardFilterBar
             division={division}
             view={view}
-            year={parli ? parliYear : allTime ? ALL_TIME_SEASON : year}
+            year={allTime ? ALL_TIME_SEASON : parli ? parliYear : year}
             years={parli ? NPDL_SEASON_YEARS : years}
             onChangeDivision={changeDivision}
             onChangeView={changeView}
@@ -438,14 +452,33 @@ return (
 
         <div className="flex-1 overflow-y-auto p-4">
           <div className="max-w-[1600px] mx-auto">
-            {parli && showInternalFilters ? (
-              <ParliRankingsSection season={parliSeason} view={view} onSeasonShown={setParliShown} />
+            {parli && allTime && showInternalFilters ? (
+              <ParliAllTimeRankings view={view} />
+            ) : parli && showInternalFilters ? (
+              <>
+              {view === "schools" && <ParliEliteSchoolsSection className="mb-4" />}
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-start" data-testid="rankings-split">
+                <div className="min-w-0 flex-1" data-testid="rankings-split-left">
+                  <ParliRankingsSection
+                    season={parliSeason}
+                    view={view}
+                    onSeasonShown={setParliShown}
+                    onRankingsChange={setParliRankings}
+                  />
+                </div>
+                {view === "teams" && (
+                  <div className="min-w-0 lg:w-7/12" data-testid="rankings-split-right">
+                    <ParliWhoDebatedWhom rankings={parliRankings} />
+                  </div>
+                )}
+              </div>
+              </>
             ) : allTime && showInternalFilters ? (
               <AllTimeRankingsView division={division} view={view} />
             ) : (
             <>
             {/* Champion / topic banner */}
-            {!championsLoading && !isSchools && (
+            {!championsLoading && !isSchools && !networkSplit && (
               <LeaderboardChampionBanner
                 division={division}
                 year={year}
@@ -560,14 +593,44 @@ return (
               </div>
             ) : (
               <>
-                <RankingsFieldSummary dataset={dataset} />
-                {isCurrentYear && datasetId && (
-                  <HeadToHeadNetworkSection datasetId={datasetId} entries={dataset.entries} formatLabel={divConfig.label} />
+                {networkSplit && datasetId ? (
+                  <div className="flex flex-col gap-4 lg:flex-row lg:items-start" data-testid="rankings-split">
+                    <div className="min-w-0 flex-1" data-testid="rankings-split-left">
+                      {!championsLoading && (
+                        <LeaderboardChampionBanner
+                          compact
+                          division={division}
+                          year={year}
+                          topic={topic}
+                          topicName={topicName}
+                          champion={champion}
+                        />
+                      )}
+                      <RankingsFieldSummary dataset={dataset} seasonYear={seasonYear} />
+                    </div>
+                    <div className="min-w-0 empty:hidden lg:w-7/12" data-testid="rankings-split-right">
+                      <HeadToHeadNetworkSection
+                        datasetId={datasetId}
+                        entries={dataset.entries}
+                        formatLabel={divConfig.label}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <RankingsFieldSummary dataset={dataset} seasonYear={seasonYear} />
+                    {isCurrentYear && datasetId && (
+                      <HeadToHeadNetworkSection datasetId={datasetId} entries={dataset.entries} formatLabel={divConfig.label} />
+                    )}
+                  </>
                 )}
                 {dataset.source === "extinction" && (
                   <p className="mb-3 text-xs text-muted-foreground">
                     Elo ratings{division !== "NDT" ? " and TOC bids" : ""} compiled from Tabroom round results and openCaselist
-                    {isCurrentYear && dataset.field ? "; aff/neg win rates from this season's ballots" : ""}.
+                    {isCurrentYear && dataset.field ? "; aff/neg win rates from this season's ballots" : ""}.{" "}
+                    <Link href={RATING_METHOD_DOCS_HREF} className="font-medium underline underline-offset-2">
+                      How the rating is computed
+                    </Link>
                   </p>
                 )}
                 <div className="relative mb-3 max-w-sm">

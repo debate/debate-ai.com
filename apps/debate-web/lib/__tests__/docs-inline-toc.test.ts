@@ -1,5 +1,5 @@
 /**
- * Debate Basics pages show a table of contents inside the page body (under the
+ * Argument Overviews pages show a table of contents inside the page body (under the
  * header), built from the page's own heading list.
  */
 import { readFileSync } from "node:fs"
@@ -47,7 +47,7 @@ describe("groupInlineToc", () => {
 })
 
 describe("hasInlineToc", () => {
-  it("is on for Debate Basics pages only", () => {
+  it("is on for Argument Overviews pages only", () => {
     expect(hasInlineToc(["debate-basics", "critiques"])).toBe(true)
     expect(hasInlineToc(["debate-basics", "counterplans", "consult-cp"])).toBe(true)
     expect(hasInlineToc(["features", "flow"])).toBe(false)

@@ -14,7 +14,8 @@
  */
 
 import { entryLastNames, type SchoolSeason, type SchoolSeasonEvent } from "../../index"
-import { profileSlug } from "./rankingProfileHelpers"
+import type { NationalsRow } from "./nationalsHistory"
+import { profileSlug, SCHOOL_HANDLE_OVERRIDES, teamHandleSchool } from "./rankingProfileHelpers"
 
 /** Most trailing words a handle's names can take: two debaters, each possibly hyphenated. */
 const MAX_NAME_WORDS = 4
@@ -35,7 +36,12 @@ export function pastHighSchoolSchoolKeys(slug: string): string[] {
   const keys: string[] = []
   for (const drop of [2, 1, 3, MAX_NAME_WORDS]) {
     if (words.length - drop < 1) continue
-    keys.push(words.slice(0, words.length - drop).join("-"))
+    const key = words.slice(0, words.length - drop).join("-")
+    keys.push(key)
+    // A school with a short handle (`st-marks`) is keyed by the names it had before.
+    for (const [source, handle] of Object.entries(SCHOOL_HANDLE_OVERRIDES)) {
+      if (handle === key && !keys.includes(source)) keys.push(source)
+    }
   }
   return keys
 }
@@ -58,13 +64,25 @@ export interface PastHighSchoolTeam {
   schoolKey: string
   /** The debaters, as the most recent season spells them. */
   name: string
-  /** Every listed season, newest first. */
+  /** Every listed season, newest first (empty for a team known only from nationals). */
   seasons: PastHighSchoolTeamSeason[]
+  /** The team's TOC, NDCA, Barkley, Cal and Glenbrooks finishes, newest first. */
+  nationals?: NationalsRow[]
 }
 
-/** The handle a school-seasons team gets: school key plus last names, as `teamHandle` builds it. */
+/** The handle a school-seasons team gets: school key (or its short handle) plus last names, as `teamHandle` builds it. */
 export function pastHighSchoolTeamHandle(schoolKey: string, name: string): string {
+  return profileSlug(`${teamHandleSchool(schoolKey)} ${entryLastNames(name).join(" ")}`)
+}
+
+/** The older handle built from the school key as is, which still resolves. */
+export function legacyPastHighSchoolTeamHandle(schoolKey: string, name: string): string {
   return profileSlug(`${schoolKey} ${entryLastNames(name).join(" ")}`)
+}
+
+/** Whether `target` is either handle of the team. */
+export function isPastHighSchoolTeamHandle(schoolKey: string, name: string, target: string): boolean {
+  return pastHighSchoolTeamHandle(schoolKey, name) === target || legacyPastHighSchoolTeamHandle(schoolKey, name) === target
 }
 
 /**
@@ -89,7 +107,7 @@ export function findPastHighSchoolTeam(
   const found: PastHighSchoolTeamSeason[] = []
   for (const season of seasons) {
     for (const team of season.teams) {
-      if (pastHighSchoolTeamHandle(schoolKey, team.name) !== target) continue
+      if (!isPastHighSchoolTeamHandle(schoolKey, team.name, target)) continue
       found.push({
         year: season.year,
         event: season.event,

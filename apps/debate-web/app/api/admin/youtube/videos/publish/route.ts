@@ -5,7 +5,12 @@ import { getDBFromContext } from "@/lib/database/context";
 import { ensureRoundVideosTable } from "@/lib/youtube/round-videos-table";
 import { videos, youtubeRoundVideos } from "@/lib/database/schema";
 import { normalizeCategoryKey, publishedMsForDate, seasonYearForDate, stripTournamentYear } from "@debate-ai/videos/src/data/video-rows";
-import { classifyRoundCollection, isLectureCategory, lectureCategoryForChannel } from "@debate-ai/videos/src/data/lecture-classifier";
+import {
+  classifyRoundCollection,
+  isLectureCategory,
+  MISCELLANEOUS_CATEGORY,
+  ruleLectureCategory,
+} from "@debate-ai/videos/src/data/lecture-classifier";
 import { parseQueuedRoundArgs } from "@debate-ai/videos-admin/src/sync/youtube/parsers/round-arguments";
 import { recomputeVideoStacks } from "@/lib/videos/recompute-video-stacks";
 
@@ -23,8 +28,8 @@ export async function POST() {
   for (const round of queued) {
     const isLecture = round.style == null;
     const category = isLecture
-      ? (lectureCategoryForChannel(round.channel) ?? (isLectureCategory(round.category) ? round.category : null))
-      : classifyRoundCollection(round.title);
+      ? (ruleLectureCategory(round.title, round.description, round.channel) ?? (isLectureCategory(round.category) ? round.category : MISCELLANEOUS_CATEGORY))
+      : classifyRoundCollection(round.title, round.channel);
     const values = {
       videoId: round.id,
       source: (isLecture ? "lecture" : "round") as "lecture" | "round",

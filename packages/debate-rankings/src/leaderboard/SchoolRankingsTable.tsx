@@ -25,8 +25,10 @@ import { findNdtSchoolHistory, schoolHref } from "./profile/rankingProfileHelper
 import { useNdtHistory } from "./profile/ndtHistory"
 import { summarizeNdtHistory, type SchoolNdtSummary } from "./schoolRankingsSnapshot"
 import { SchoolLogo } from "./SchoolLogo"
+import { SchoolStateCode, splitSchoolState } from "./SchoolStateCode"
 import { useSchoolLogo } from "./lib/school-art-settings"
 import { LegendaryBadge, ROW_TIER_CLASS, rowTier, type RowTier } from "./rowTier"
+import { LegendStatusBadge } from "./LegendStatusBadge"
 import { RatingDigits } from "./RatingDigits"
 import { TeamLabel } from "./team-label/TeamLabel"
 import { teamDisplayParts } from "../index"
@@ -51,12 +53,17 @@ interface Column {
   ) => React.ReactNode
 }
 
-/** The school column: its logo in place of the name, or the name while logos are off or missing. */
-function SchoolCell({ school }: { school: string }) {
+/**
+ * The school column: its logo in place of the name, or the name while logos
+ * are off or missing, then its state as a bare code ("TX").
+ */
+export function SchoolCell({ school }: { school: string }) {
   const logo = useSchoolLogo(school)
+  const { name, state } = splitSchoolState(school)
   return (
     <Link href={schoolHref(school)} className="font-medium text-foreground hover:underline underline-offset-4 flex items-center gap-1.5">
-      {logo ? <SchoolLogo school={school} className="h-4 w-auto" /> : school}
+      {logo ? <SchoolLogo school={school} className="h-4 w-auto" /> : name}
+      <SchoolStateCode state={state} />
     </Link>
   )
 }
@@ -94,7 +101,12 @@ const COLUMNS: Column[] = [
     numeric: true,
     width: 120,
     tooltip: "Highest adjusted rating (Rating − 2 × Deviation) among the school's ranked entries.",
-    render: (r) => <RatingDigits value={r.bestRating} />,
+    render: (r) => (
+      <span className="inline-flex flex-col items-end gap-0.5">
+        <RatingDigits value={r.bestRating} />
+        <LegendStatusBadge rating={r.bestRating} />
+      </span>
+    ),
   },
   {
     key: "bestEntry",
@@ -113,7 +125,7 @@ const COLUMNS: Column[] = [
     numeric: true,
     width: 120,
     tooltip:
-      "1.1 × (0.7 × average of the top 3 entries + 0.3 × (½ Avg Rating + ½ depth)), where depth grows with team count and reaches 10 at 15 teams. Schools under 4 teams are diluted (×0.80 for 1 team up to ×1.00 for 4); capped at 10.9. Schools rank on it.",
+      "1.1 × (0.7 × average of the top 3 entries + 0.3 × (½ Avg Rating + ½ depth)), where depth grows with team count and reaches 10 at 15 teams. Schools under 4 teams are diluted (×0.80 for 1 team up to ×1.00 for 4); capped at 10.0. Schools rank on it.",
     render: (r) => <RatingDigits value={r.balancedScore} />,
   },
   { key: "teams", label: "Teams", numeric: true, width: 90, render: (r) => r.teams },

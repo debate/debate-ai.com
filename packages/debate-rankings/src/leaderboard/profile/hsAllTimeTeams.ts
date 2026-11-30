@@ -2,36 +2,45 @@
  * @fileoverview The greatest high school teams of all time in Policy,
  * Lincoln-Douglas and Public Forum, the high school counterpart of the
  * college "Greatest of All Time" list, scored with that list's weights so
- * college counts for more than high school. A team scores its national
- * championship finishes at the three high school championships, weighted
+ * high school finishes and college careers are balanced. A team scores its
+ * national championship finishes at the high school championships, weighted
  * alike at the college list's high school points ({@link HS_ALL_TIME_POINTS},
- * a TOC title is 10 to an NDT title's 30) times its high school multiplier
- * (`NDT_POINTS_MULTIPLIERS.highSchool`, 0.5) and era multiplier (before
- * 2000, 0.6): every Tournament of Champions result on record (1972 on),
- * every NDCA championship result (2006 on) and the Barkley Forum's Silver
- * Key champions and top speakers (2018, 2021 on), and the Cal Invitational
- * at UC Berkeley's LD and PF finals and top speakers (2017–2019, 2022,
- * 2024), and the Glenbrooks' Policy, LD and PF finals, named semifinalists
- * and top speakers (1980 on). On top of that, each
- * debater who went on to debate in college adds their own all-seasons NDT
- * points in full ({@link HS_ALL_TIME_COLLEGE_SHARE}), high school credit left
- * out so it isn't counted twice.
+ * a TOC title is 10 to an NDT title's 30) times {@link HS_ALL_TIME_MULTIPLIER}
+ * and the era multiplier (before 2000, 0.6): every
+ * Tournament of Champions result on record (1972 on), every NDCA championship
+ * result (2006 on) and the Barkley Forum's Silver Key champions and top
+ * speakers (2018, 2021 on), and the Cal Invitational at UC Berkeley's LD and
+ * PF finals and top speakers (2017–2019, 2022, 2024), and the Glenbrooks'
+ * Policy, LD and PF finals, named semifinalists and top speakers (1980 on).
+ * On top of that, each debater who went on to debate in college adds a share
+ * ({@link HS_ALL_TIME_COLLEGE_SHARE}) of their own all-seasons NDT points,
+ * high school credit left out so it isn't counted twice, plus one college
+ * point just for participating ({@link HS_ALL_TIME_PARTICIPATION_POINTS}):
+ * a debater with an NDT record, or one College Debate Results lists
+ * (`sync/college-participants`) under a matching name who first debated after
+ * their last high school nationals, counts once, at the same share, with or
+ * without NDT points.
  *
  * A "team" is a pair in Policy and Public Forum and one debater in
  * Lincoln-Douglas, at one school, across every year it debated. Sources
  * spell the same debater differently ("Sanjena Anshu Sathian" at the TOC,
- * "Anshu Sathian" at the NDCA), so a debater matches on surname plus given
- * names where one spelling's are a subset of the other's
- * ({@link sameHsDebater}); schools match on {@link tocSchoolKey}. A top
- * speaker award goes to the pair that speaker debated in that year at that
- * school (the LD debater themself); a Policy or PF speaker whose pair has no
- * recorded finish that year isn't credited, since the partner is unknown.
- * Rows the source names only by surname or team code (`partialNames`) can't
- * be told apart from other teams, so they don't count here (they still show
- * on the school's nationals list).
+ * "Anshu Sathian" at the NDCA; "Desphande"/"Deshpande"; "Rishee"/"Rishi"), so
+ * a debater matches on surname plus given names where one spelling's are a
+ * subset of the other's ({@link sameHsDebater}), after {@link NDCA_NAME_ALIASES};
+ * partner order does not matter. Schools match on {@link tocSchoolKey}. A
+ * top speaker award goes to the pair that speaker debated in that year at
+ * that school (the LD debater themself); a Policy or PF speaker whose pair
+ * has no recorded finish that year isn't credited, since the partner is
+ * unknown. When one debater appears on more than two partnerships, only the
+ * top two by score stay as rows; later partnerships' finishes and points are
+ * folded into those two with a footnote (e.g. “2005 Glenbrooks Champion —
+ * with Josh McLaurin”). Rows the source names only by surname or team code
+ * (`partialNames`) can't be told apart from other teams, so they don't count
+ * here (they still show on the school's nationals list).
  * @module leaderboard/profile/hsAllTimeTeams
  */
 
+import type { CollegeParticipant } from "../../sync/college-participants"
 import { BARKLEY_RESULTS, type BarkleyResult } from "../../sync/barkley-champions"
 import { CAL_RESULTS, type CalResult } from "../../sync/berkeley-champions"
 import { GLENBROOKS_RESULTS, type GlenbrooksResult } from "../../sync/glenbrooks-champions"
@@ -39,7 +48,6 @@ import { NDCA_HISTORY, NDCA_NAME_ALIASES, ndcaEvent, type NdcaResult } from "../
 import {
   HS_NDCA_FINISH_POINTS,
   HS_TOC_POINTS,
-  NDT_POINTS_MULTIPLIERS,
   ndtEraMultiplier,
   type NdtAllSeasonsTable,
 } from "./ndtAllSeasons"
@@ -54,8 +62,33 @@ export const HS_ALL_TIME_EVENTS: readonly HsAllTimeEvent[] = ["Policy", "Lincoln
 /** The national championships a team's finishes come from. */
 export type HsAllTimeTournament = "TOC" | "NDCA" | "Barkley" | "Cal" | "Glenbrooks"
 
-/** What each debater's college NDT points are multiplied by when added to their high school team: in full, as the college list counts them. */
-export const HS_ALL_TIME_COLLEGE_SHARE = 1
+/**
+ * What each debater's college NDT points are multiplied by when added to their
+ * high school team. Well under full value, so strong high school careers are
+ * not buried under a single large college score.
+ */
+export const HS_ALL_TIME_COLLEGE_SHARE = 0.35
+
+/**
+ * College points a debater gets just for debating in college, in the same
+ * unit as NDT points (so it counts at {@link HS_ALL_TIME_COLLEGE_SHARE}), added
+ * once on top of any NDT points.
+ */
+export const HS_ALL_TIME_PARTICIPATION_POINTS = 1
+
+/**
+ * How many years after a high school debater's last nationals the first
+ * college season in College Debate Results may end and still be them, so a
+ * same-named debater from another generation isn't credited.
+ */
+export const HS_COLLEGE_MAX_GAP_YEARS = 3
+
+/**
+ * The longest a college record may run (first season to last, in years) and
+ * still be a student's: a record spanning decades is a coach or judge who
+ * shares the name.
+ */
+export const HS_COLLEGE_MAX_CAREER_YEARS = 6
 
 /**
  * Base points per national finish, TOC, NDCA, Barkley Forum, Cal and Glenbrooks alike: the
@@ -75,8 +108,15 @@ export const HS_ALL_TIME_POINTS: Record<string, number> = {
   "Top speaker": HS_TOC_POINTS["Top speaker"],
 }
 
-/** What a high school finish's base points are multiplied by: the college list's high school multiplier. */
-export const HS_ALL_TIME_MULTIPLIER = NDT_POINTS_MULTIPLIERS.highSchool
+/**
+ * What a high school finish's base points are multiplied by. Above the college
+ * list's 0.5× highSchool share, so national championship careers weigh more
+ * against college padding.
+ */
+export const HS_ALL_TIME_MULTIPLIER = 1.5
+
+/** How many partnerships one debater may keep as separate rows; further ones fold into these. */
+export const HS_ALL_TIME_MAX_PARTNERSHIPS = 2
 
 /** A finish's points: base × {@link HS_ALL_TIME_MULTIPLIER} × the era multiplier. */
 export function hsAllTimeFinishPoints(place: string, year: number): number {
@@ -97,14 +137,27 @@ export interface HsAllTimeCollege {
   debater: string
   /** Their NDT school, e.g. `"Northwestern University (IL)"`. */
   school: string
-  /** Their own all-seasons NDT points, high school credit left out. */
+  /** Their own all-seasons NDT points, high school credit left out; 0 for a debater only College Debate Results lists. */
   collegePoints: number
-  /** What it adds to the team: {@link collegePoints} times {@link HS_ALL_TIME_COLLEGE_SHARE}. */
+  /** The participation point ({@link HS_ALL_TIME_PARTICIPATION_POINTS}); every listed college debater has it. */
+  participationPoints: number
+  /** Where the participation comes from: an NDT record, or College Debate Results alone. */
+  participation: "ndt" | "results"
+  /** What it adds to the team: ({@link collegePoints} + {@link participationPoints}) times {@link HS_ALL_TIME_COLLEGE_SHARE}. */
   credit: number
 }
 
 /** A debater's college NDT points by name, or `null` for one who didn't debate at the NDT. */
 export type HsCollegeLookup = (debater: string) => { school: string; points: number } | null
+
+/** The years a high school team debated, to tell its debaters from same-named college debaters. */
+export interface HsDebaterYears {
+  firstYear: number
+  lastYear: number
+}
+
+/** The college debater College Debate Results lists under a high school debater's name, or `null`. */
+export type HsParticipationLookup = (debater: string, years: HsDebaterYears) => CollegeParticipant | null
 
 /** One team in an event's all-time list. */
 export interface HsAllTimeTeam {
@@ -132,14 +185,26 @@ export interface HsAllTimeTeam {
   finishes: HsAllTimeFinish[]
   /** Debaters with a college record, best first. */
   college: HsAllTimeCollege[]
+  /**
+   * Finishes folded in from a later partnership of a shared debater, e.g.
+   * `"2005 Glenbrooks Champion — with Josh McLaurin"`.
+   */
+  notes: string[]
 }
 
 type Source = { tournament: HsAllTimeTournament; event: string; year: number; place: string; school: string; competitors: string; partialNames?: boolean }
 
-const splitNames = (competitors: string) =>
+/** Canonical spelling for a high school name (Desphande → Deshpande, Rishee → Rishi). */
+export function canonicalHsDebater(name: string): string {
+  const trimmed = name.trim()
+  return NDCA_NAME_ALIASES[trimmed] ?? trimmed
+}
+
+/** The debaters a source's competitors string names, spellings canonicalized. */
+export const splitNames = (competitors: string) =>
   competitors
     .split(/\s*(?:&|\/|,| and )\s*/i)
-    .map((name) => name.trim())
+    .map((name) => canonicalHsDebater(name.trim()))
     .filter(Boolean)
 
 const nameKey = (name: string) => name.toLowerCase().replace(/[^a-z]/g, "")
@@ -152,14 +217,17 @@ const givenNames = (name: string) => name.trim().split(/\s+/).slice(0, -1).map(n
  * Whether two spellings name the same debater: the same surname, and one
  * spelling's given names all appear in the other's, so a source that drops
  * a first or middle name still matches (`"Anshu Sathian"` and
- * `"Sanjena Anshu Sathian"`). Both need a given name, so a bare surname
- * never matches, and different first names (siblings at one school) stay
- * apart. Callers only compare debaters at the same school in the same event.
+ * `"Sanjena Anshu Sathian"`). Names go through {@link canonicalHsDebater}
+ * first. Both need a given name, so a bare surname never matches, and
+ * different first names (siblings at one school) stay apart. Callers only
+ * compare debaters at the same school in the same event.
  */
 export function sameHsDebater(a: string, b: string): boolean {
-  if (nameKey(lastWord(a)) !== nameKey(lastWord(b))) return false
-  if (nameKey(a) === nameKey(b)) return true
-  const [x, y] = [givenNames(a), givenNames(b)]
+  const left = canonicalHsDebater(a)
+  const right = canonicalHsDebater(b)
+  if (nameKey(lastWord(left)) !== nameKey(lastWord(right))) return false
+  if (nameKey(left) === nameKey(right)) return true
+  const [x, y] = [givenNames(left), givenNames(right)]
   if (!x.length || !y.length) return false
   const [short, long] = x.length <= y.length ? [x, y] : [y, x]
   return short.every((word) => long.includes(word))
@@ -193,7 +261,6 @@ const round2 = (n: number) => Math.round(n * 100) / 100
 export function collegeLookupFromNdt(table: Pick<NdtAllSeasonsTable, "debaters">): HsCollegeLookup {
   const bySlug = new Map<string, { school: string; points: number }>()
   for (const row of table.debaters) {
-    if (row.highSchoolOnly) continue
     const points = round2(row.total - (row.parts.highSchool ?? 0))
     if (points <= 0) continue
     const slug = profileSlug(row.team)
@@ -201,6 +268,35 @@ export function collegeLookupFromNdt(table: Pick<NdtAllSeasonsTable, "debaters">
     if (!seen || seen.points < points) bySlug.set(slug, { school: row.school, points })
   }
   return (debater) => bySlug.get(profileSlug(NDCA_NAME_ALIASES[debater] ?? debater)) ?? null
+}
+
+/**
+ * A lookup of the college debaters College Debate Results lists, by name. A
+ * name matches on {@link sameHsDebater} (same surname, given names that
+ * agree) and counts only when the college debater's first season ended after
+ * the high school debater's last nationals and within
+ * {@link HS_COLLEGE_MAX_GAP_YEARS} of it, their record spans at most
+ * {@link HS_COLLEGE_MAX_CAREER_YEARS} years, and exactly one such college debater
+ * has the name; two same-named candidates are left uncredited, since they
+ * can't be told apart.
+ */
+export function participationLookupFromResults(participants: readonly CollegeParticipant[]): HsParticipationLookup {
+  const bySurname = new Map<string, CollegeParticipant[]>()
+  for (const participant of participants) {
+    const key = nameKey(lastWord(canonicalHsDebater(participant.name)))
+    bySurname.set(key, [...(bySurname.get(key) ?? []), participant])
+  }
+  return (debater, { lastYear }) => {
+    const name = canonicalHsDebater(debater)
+    const matches = (bySurname.get(nameKey(lastWord(name))) ?? []).filter(
+      (p) =>
+        sameHsDebater(name, p.name) &&
+        p.firstYear > lastYear &&
+        p.firstYear <= lastYear + HS_COLLEGE_MAX_GAP_YEARS &&
+        p.lastYear - p.firstYear <= HS_COLLEGE_MAX_CAREER_YEARS,
+    )
+    return matches.length === 1 ? matches[0] : null
+  }
 }
 
 /** Inputs to {@link buildHsAllTimeTeams}; each defaults to the bundled history, college to none. */
@@ -211,6 +307,8 @@ export interface HsAllTimeSources {
   cal?: readonly CalResult[]
   glenbrooks?: readonly GlenbrooksResult[]
   college?: HsCollegeLookup | null
+  /** The college debaters College Debate Results lists; each gets {@link HS_ALL_TIME_PARTICIPATION_POINTS}. */
+  participation?: HsParticipationLookup | null
 }
 
 interface Building {
@@ -231,7 +329,7 @@ interface Building {
  * @param input - The results to score and the college lookup ({@link HsAllTimeSources}).
  */
 export function buildHsAllTimeTeams(input: HsAllTimeSources = {}): Record<HsAllTimeEvent, HsAllTimeTeam[]> {
-  const { toc = TOC_HISTORY, ndca = NDCA_HISTORY, barkley = BARKLEY_RESULTS, cal = CAL_RESULTS, glenbrooks = GLENBROOKS_RESULTS, college = null } = input
+  const { toc = TOC_HISTORY, ndca = NDCA_HISTORY, barkley = BARKLEY_RESULTS, cal = CAL_RESULTS, glenbrooks = GLENBROOKS_RESULTS, college = null, participation = null } = input
   const events = new Set<string>(HS_ALL_TIME_EVENTS)
   const rows = sources(toc, ndca, barkley, cal, glenbrooks).filter(
     (r) => events.has(r.event) && !r.partialNames && HS_ALL_TIME_POINTS[r.place] !== undefined,
@@ -326,20 +424,31 @@ export function buildHsAllTimeTeams(input: HsAllTimeSources = {}): Record<HsAllT
   >
   for (const team of [...teams.values()].flat()) {
     const finishes = [...team.finishes].sort((a, b) => a.year - b.year)
-    const years = finishes.map((f) => f.year)
+    const finishYears = finishes.map((f) => f.year)
+    const years = { firstYear: Math.min(...finishYears), lastYear: Math.max(...finishYears) }
     const nationals = round2(finishes.reduce((sum, f) => sum + f.points, 0))
-    const collegeRecords: HsAllTimeCollege[] = college
-      ? team.names
-          .map((debater, i) => {
-            // Any spelling the sources used; the NDT may know only one.
-            const record = [debater, ...team.spellings[i]].map(college).find((found) => found) ?? null
-            return record
-              ? { debater, school: record.school, collegePoints: record.points, credit: round2(record.points * HS_ALL_TIME_COLLEGE_SHARE) }
-              : null
-          })
-          .filter((record): record is HsAllTimeCollege => record !== null)
-          .sort((a, b) => b.credit - a.credit)
-      : []
+    const collegeRecords: HsAllTimeCollege[] =
+      college || participation
+        ? team.names
+            .map((debater, i): HsAllTimeCollege | null => {
+              // Any spelling the sources used; the college sources may know only one.
+              const spellings = [debater, ...team.spellings[i]]
+              const ndt = college ? (spellings.map(college).find(Boolean) ?? null) : null
+              const listed = ndt || !participation ? null : (spellings.map((name) => participation(name, years)).find(Boolean) ?? null)
+              if (!ndt && !listed) return null
+              const collegePoints = ndt?.points ?? 0
+              return {
+                debater,
+                school: ndt?.school ?? listed?.school ?? "",
+                collegePoints,
+                participationPoints: HS_ALL_TIME_PARTICIPATION_POINTS,
+                participation: ndt ? "ndt" : "results",
+                credit: round2((collegePoints + HS_ALL_TIME_PARTICIPATION_POINTS) * HS_ALL_TIME_COLLEGE_SHARE),
+              }
+            })
+            .filter((record): record is HsAllTimeCollege => record !== null)
+            .sort((a, b) => b.credit - a.credit)
+        : []
     const collegeCredit = round2(collegeRecords.reduce((sum, r) => sum + r.credit, 0))
     out[team.event].push({
       rank: 0,
@@ -349,23 +458,100 @@ export function buildHsAllTimeTeams(input: HsAllTimeSources = {}): Record<HsAllT
       sourceSchool: team.sourceSchool,
       debaters: team.names.join(" & "),
       lastNames: team.names.map(lastWord).join(" & "),
-      firstYear: Math.min(...years),
-      lastYear: Math.max(...years),
+      firstYear: years.firstYear,
+      lastYear: years.lastYear,
       total: round2(nationals + collegeCredit),
       nationals,
       collegeCredit,
       titles: finishes.filter((f) => f.place === "Champion" || f.place === "Co-champion").length,
       finishes,
       college: collegeRecords,
+      notes: [],
     })
   }
-  for (const list of Object.values(out)) {
+  for (const event of HS_ALL_TIME_EVENTS) {
+    out[event] = foldExtraPartnerships(out[event])
+    const list = out[event]
     list.sort((a, b) => b.total - a.total || b.titles - a.titles || b.lastYear - a.lastYear)
     list.forEach((team, i) => {
       team.rank = i > 0 && list[i - 1].total === team.total ? list[i - 1].rank : i + 1
     })
   }
   return out
+}
+
+/**
+ * Keeps at most {@link HS_ALL_TIME_MAX_PARTNERSHIPS} rows per debater; later
+ * partnerships' high school points split across the kept rows with a footnote
+ * naming the alt partner. College credit is left alone (already on each row).
+ */
+export function foldExtraPartnerships(teams: HsAllTimeTeam[]): HsAllTimeTeam[] {
+  if (teams.length <= HS_ALL_TIME_MAX_PARTNERSHIPS) return teams
+  const namesOf = (team: HsAllTimeTeam) =>
+    team.debaters
+      .split(" & ")
+      .map((name) => name.trim())
+      .filter(Boolean)
+  const working = teams.map((team) => ({
+    ...team,
+    finishes: [...team.finishes],
+    college: [...team.college],
+    notes: [...team.notes],
+  }))
+  const drop = new Set<number>()
+
+  for (;;) {
+    let liveIndexes: number[] | null = null
+    for (let i = 0; i < working.length; i++) {
+      if (drop.has(i)) continue
+      for (const name of namesOf(working[i])) {
+        const matches: number[] = []
+        for (let j = 0; j < working.length; j++) {
+          if (drop.has(j)) continue
+          if (working[j].schoolKey !== working[i].schoolKey) continue
+          if (namesOf(working[j]).some((other) => sameHsDebater(other, name))) matches.push(j)
+        }
+        if (matches.length > HS_ALL_TIME_MAX_PARTNERSHIPS) {
+          liveIndexes = matches
+          break
+        }
+      }
+      if (liveIndexes) break
+    }
+    if (!liveIndexes) break
+
+    liveIndexes.sort(
+      (a, b) =>
+        working[b].total - working[a].total ||
+        working[b].titles - working[a].titles ||
+        working[b].lastYear - working[a].lastYear,
+    )
+    const keep = liveIndexes.slice(0, HS_ALL_TIME_MAX_PARTNERSHIPS)
+    for (const extraIndex of liveIndexes.slice(HS_ALL_TIME_MAX_PARTNERSHIPS)) {
+      const extra = working[extraIndex]
+      const extraNames = namesOf(extra)
+      const shared = extraNames.find((name) =>
+        keep.some((i) => namesOf(working[i]).some((other) => sameHsDebater(other, name))),
+      )
+      const altPartner =
+        extraNames.find((name) => !shared || !sameHsDebater(name, shared)) ?? extraNames[0] ?? "alt partner"
+      const foldPoints = round2(extra.nationals / keep.length)
+      for (const keepIndex of keep) {
+        const row = working[keepIndex]
+        row.nationals = round2(row.nationals + foldPoints)
+        row.total = round2(row.nationals + row.collegeCredit)
+        for (const finish of extra.finishes) {
+          const note = `${finish.year} ${finish.tournament} ${finish.place} — with ${altPartner}`
+          if (!row.notes.includes(note)) row.notes.push(note)
+        }
+      }
+      drop.add(extraIndex)
+    }
+  }
+
+  return working
+    .filter((_, i) => !drop.has(i))
+    .map((team) => ({ ...team, notes: [...team.notes].sort() }))
 }
 
 let cached: Record<HsAllTimeEvent, HsAllTimeTeam[]> | null = null
@@ -379,13 +565,20 @@ export function hsAllTimeTeams(): Record<HsAllTimeEvent, HsAllTimeTeam[]> {
 let loading: Promise<Record<HsAllTimeEvent, HsAllTimeTeam[]>> | null = null
 
 /**
- * {@link buildHsAllTimeTeams} with every debater's college record, once the
- * bundled NDT history has loaded (shared with the college all-seasons table).
+ * {@link buildHsAllTimeTeams} with every debater's college record (NDT points
+ * and College Debate Results participation), once the bundled NDT history has
+ * loaded (shared with the college all-seasons table).
  */
 export function loadHsAllTimeTeams(): Promise<Record<HsAllTimeEvent, HsAllTimeTeam[]>> {
   loading ??= import("./ndtAllTimeRanks")
     .then(({ loadNdtAllSeasonsTable }) => loadNdtAllSeasonsTable())
-    .then(({ table }) => buildHsAllTimeTeams({ college: collegeLookupFromNdt(table) }))
+    .then(async ({ table }) => {
+      const results = await import("../../../data/college-results-participants.json")
+      return buildHsAllTimeTeams({
+        college: collegeLookupFromNdt(table),
+        participation: participationLookupFromResults(results.default as CollegeParticipant[]),
+      })
+    })
     .catch((error) => {
       loading = null
       throw error

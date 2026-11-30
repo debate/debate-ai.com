@@ -121,10 +121,9 @@ const STATIC_APP_ROUTES = findAppPageRoutes(APP_DIR, "").filter((route) => !rout
  * News & Forums, so it lands on the Forums tab of `/news`. Single threads
  * still live under it.
  *
- * `/practice/rules` is here for that reason: it is a reference
- * page in the sidebar tree (Rules & Glossary: the formats-and-rules guide and
- * the glossary of terms) — reading material, not a tool. `/practice/glossary`
- * only redirects now, to its Glossary tab.
+ * `/practice/rules` and `/practice/glossary` are here for that reason: they
+ * are reference pages in the sidebar tree (Formats & Rules and the Glossary,
+ * both under Argument Overviews) — reading material, not tools.
  *
  * `/research/topics` is the one route that no longer renders a page of its
  * own: the Topics Explorer's research-area explorer is now the first section
@@ -133,9 +132,11 @@ const STATIC_APP_ROUTES = findAppPageRoutes(APP_DIR, "").filter((route) => !rout
  * Practice vs AI, so it only redirects to `/practice/versus-ai`. So are
  * `/practice/briefings`, `/practice/strategy`, `/practice/opponents`,
  * `/practice/judges` and `/practice/prep-notes`: those five were merged into
- * the Prep Workspace, and each redirects to its tab of `/practice/prep`.
- * (`/practice/partners` and `/practice/drills` were tabs there too.) Those
- * two and `/practice/challenges` are tabs of Practice Debates
+ * the Prep Workspace, which then merged into the Research Workspace, and
+ * each redirects to its tab of `/research` (except `/practice/prep-notes`,
+ * whose tab was removed: it redirects to the Coach Workspace's Prep stage);
+ * `/practice/prep` itself only redirects there too. (`/practice/partners` and `/practice/drills` were
+ * tabs of the Prep Workspace as well.) Those two and `/practice/challenges` are tabs of Practice Debates
  * (`/practice/debates`) now, and each redirects to its tab.
  * Likewise `/research/cards/coverage`, `/research/cards/prep-room`,
  * `/research/cards/reviews`, `/research/cards/inbox`,
@@ -172,6 +173,7 @@ const ROUTES_WITHOUT_A_CATALOG_ENTRY = new Set([
   "/practice/drills",
   "/practice/partners",
   "/legal/privacy",
+  "/legal/terms",
   "/login",
   "/login/two-factor",
   "/practice/rules",
@@ -179,6 +181,8 @@ const ROUTES_WITHOUT_A_CATALOG_ENTRY = new Set([
   "/settings/editor-panel",
   "/settings/preferences",
   "/settings/research",
+  // Email footer unsubscribe (token link); not a tool/nav destination.
+  "/unsubscribe",
   "/research/topics",
   "/practice",
   "/practice/briefings",
@@ -210,6 +214,8 @@ const ROUTES_WITHOUT_A_CATALOG_ENTRY = new Set([
   "/practice/statistics",
   // The blog: a content page, not a tool.
   "/blog",
+  // Authors cited in the help docs' References: a content index, not a tool.
+  "/authors",
 ])
 
 describe("tool catalog route coverage", () => {

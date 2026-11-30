@@ -25,26 +25,32 @@
     "coverage": "vitest run --coverage --config apps/debate-web/vitest.config.ts"
   },
   "devDependencies": {
-    "@vinext/cloudflare": "^1.4.0",
-    "@vitest/coverage-v8": "^5.1.1",
+    "@vinext/cloudflare": "^1.5.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.0.1",
     "turbo": "^2.11.13",
     "vinext": "1.4.6",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.1"
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@cloudflare/vite-plugin": "^1.70.0",
+    "@cloudflare/vite-plugin": "^1.70.2",
     "docx-preview": "^0.4.1",
     "grab-url": "^3.0.10",
     "htmlparser2": "^12.0.0",
     "jszip": "^3.10.2",
     "linkedom": "0.18.15",
-    "react-reason-editor-sidebar": "^0.1.338"
+    "react-reason-editor-sidebar": "^0.1.352"
   },
   "overrides": {
     "@ricky0123/vad-web": "^0.0.31",
     "@ai-sdk/provider": "^4.0.39",
+    "@ai-sdk/openai": "4.0.123",
+    "@ai-sdk/anthropic": "4.0.108",
+    "@ai-sdk/provider-utils": "5.0.83",
+    "@ai-sdk/amazon-bedrock": "5.0.147",
+    "ai": "7.0.181",
+    "@amplitude/session-replay-browser": "1.54.1",
     "balanced-match": "^4.0.4",
     "mdast-util-to-markdown": "2.2.3",
     "@posthog/core": "1.69.1",

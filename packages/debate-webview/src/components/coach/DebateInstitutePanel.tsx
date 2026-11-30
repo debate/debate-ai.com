@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, type ChangeEvent } from "react"
-import { Calendar, Video, Users, BookOpen, Trophy, Plus, Settings, Play, MessageSquare, CheckSquare, Clock, ArrowRight } from "lucide-react"
+import { Calendar, Video, Users, BookOpen, Trophy, Plus, Settings, Play, MessageSquare, CheckSquare, Clock, ArrowRight, Database, Trash2 } from "lucide-react"
 import { Button } from "../../ui/primitives/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../../ui/primitives/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../ui/primitives/tabs"
@@ -95,6 +95,21 @@ const mockTournaments: Tournament[] = [
   { id: "2", name: "Institute Mini-Tournament #2", format: "LD (5 rounds)", date: "2026-01-24", squads: ["Team Alpha", "Team Bravo"], status: "upcoming" },
   { id: "3", name: "Camp Championship", format: "Policy (6 rounds + elims)", date: "2026-01-31", squads: ["Team Alpha", "Team Bravo", "Team Charlie"], status: "upcoming" },
 ]
+
+const MOCK_ID_PREFIX = "mock-"
+const withMockIds = <T extends { id: string }>(kind: string, items: T[]): T[] =>
+  items.map((item) => ({ ...item, id: `${MOCK_ID_PREFIX}${kind}-${item.id}` }))
+const isMockRecord = (item: { id: string }) => item.id.startsWith(MOCK_ID_PREFIX)
+
+function EmptyState({ icon: Icon, title, description }: { icon: typeof Users; title: string; description: string }) {
+  return (
+    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed py-10 text-center" data-testid="institute-empty-state">
+      <Icon className="h-8 w-8 text-muted-foreground/60" />
+      <p className="mt-3 font-medium">{title}</p>
+      <p className="mt-1 max-w-sm text-sm text-muted-foreground">{description}</p>
+    </div>
+  )
+}
 
 function SquadCard({ squad, onClick }: { squad: Squad; onClick: () => void }) {
   return (
@@ -279,7 +294,7 @@ function CreateSquadDialog({ onCreate }: { onCreate: (name: string) => void }) {
   )
 }
 
-function CreateLessonDialog({ onCreate }: { onCreate: (lesson: Partial<VideoLesson>) => void }) {
+function CreateLessonDialog({ onCreate, squadNames }: { onCreate: (lesson: Partial<VideoLesson>) => void; squadNames: string[] }) {
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
   const [duration, setDuration] = useState("45 min")
@@ -329,9 +344,9 @@ function CreateLessonDialog({ onCreate }: { onCreate: (lesson: Partial<VideoLess
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="">All squads</SelectItem>
-                <SelectItem value="Team Alpha">Team Alpha</SelectItem>
-                <SelectItem value="Team Bravo">Team Bravo</SelectItem>
-                <SelectItem value="Team Charlie">Team Charlie</SelectItem>
+                {squadNames.map((name) => (
+                  <SelectItem key={name} value={name}>{name}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -345,7 +360,7 @@ function CreateLessonDialog({ onCreate }: { onCreate: (lesson: Partial<VideoLess
   )
 }
 
-function CreateAssignmentDialog({ onCreate }: { onCreate: (assignment: Partial<ResearchAssignment>) => void }) {
+function CreateAssignmentDialog({ onCreate, squadNames }: { onCreate: (assignment: Partial<ResearchAssignment>) => void; squadNames: string[] }) {
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
   const [dueDate, setDueDate] = useState("")
@@ -388,13 +403,14 @@ function CreateAssignmentDialog({ onCreate }: { onCreate: (assignment: Partial<R
                   <SelectValue placeholder="Select squad" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Team Alpha">Team Alpha</SelectItem>
-                  <SelectItem value="Team Bravo">Team Bravo</SelectItem>
-                  <SelectItem value="Team Charlie">Team Charlie</SelectItem>
+                  {squadNames.map((name) => (
+                    <SelectItem key={name} value={name}>{name}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
           </div>
+          {squadNames.length === 0 && <p className="text-sm text-muted-foreground">Create a squad first to assign this work.</p>}
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
             <Button onClick={() => { onCreate({ title, description, dueDate, squad, status: "pending", assignedTo: [] }); setOpen(false); setTitle(""); setDescription(""); setDueDate(""); setSquad(""); }} disabled={!title.trim() || !squad}>Add Assignment</Button>
@@ -405,7 +421,7 @@ function CreateAssignmentDialog({ onCreate }: { onCreate: (assignment: Partial<R
   )
 }
 
-function CreateSessionDialog({ onCreate }: { onCreate: (session: Partial<LiveSession>) => void }) {
+function CreateSessionDialog({ onCreate, squadNames }: { onCreate: (session: Partial<LiveSession>) => void; squadNames: string[] }) {
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
   const [scheduledAt, setScheduledAt] = useState("")
@@ -458,9 +474,9 @@ function CreateSessionDialog({ onCreate }: { onCreate: (session: Partial<LiveSes
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="All">All Squads</SelectItem>
-                  <SelectItem value="Team Alpha">Team Alpha</SelectItem>
-                  <SelectItem value="Team Bravo">Team Bravo</SelectItem>
-                  <SelectItem value="Team Charlie">Team Charlie</SelectItem>
+                  {squadNames.map((name) => (
+                    <SelectItem key={name} value={name}>{name}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -483,7 +499,7 @@ function CreateSessionDialog({ onCreate }: { onCreate: (session: Partial<LiveSes
   )
 }
 
-function CreateTournamentDialog({ onCreate }: { onCreate: (tournament: Partial<Tournament>) => void }) {
+function CreateTournamentDialog({ onCreate, squadNames }: { onCreate: (tournament: Partial<Tournament>) => void; squadNames: string[] }) {
   const [name, setName] = useState("")
   const [format, setFormat] = useState("Policy (4 rounds)")
   const [date, setDate] = useState("")
@@ -528,7 +544,7 @@ function CreateTournamentDialog({ onCreate }: { onCreate: (tournament: Partial<T
           <div className="space-y-2">
             <Label>Participating Squads</Label>
             <div className="flex flex-wrap gap-2">
-              {["Team Alpha", "Team Bravo", "Team Charlie"].map((squad) => (
+              {squadNames.map((squad) => (
                 <Button
                   key={squad}
                   variant={squads.includes(squad) ? "default" : "outline"}
@@ -538,6 +554,7 @@ function CreateTournamentDialog({ onCreate }: { onCreate: (tournament: Partial<T
                   {squad}
                 </Button>
               ))}
+              {squadNames.length === 0 && <p className="text-sm text-muted-foreground">Create a squad first to enter it in a tournament.</p>}
             </div>
           </div>
           <div className="flex justify-end gap-2">
@@ -552,11 +569,31 @@ function CreateTournamentDialog({ onCreate }: { onCreate: (tournament: Partial<T
 
 export function DebateInstitutePanel() {
   const [activeTab, setActiveTab] = useState("overview")
-  const [squads, setSquads] = useState<Squad[]>(mockSquads)
-  const [lessons, setLessons] = useState<VideoLesson[]>(mockLessons)
-  const [assignments, setAssignments] = useState<ResearchAssignment[]>(mockAssignments)
-  const [sessions, setSessions] = useState<LiveSession[]>(mockSessions)
-  const [tournaments, setTournaments] = useState<Tournament[]>(mockTournaments)
+  const [squads, setSquads] = useState<Squad[]>([])
+  const [lessons, setLessons] = useState<VideoLesson[]>([])
+  const [assignments, setAssignments] = useState<ResearchAssignment[]>([])
+  const [sessions, setSessions] = useState<LiveSession[]>([])
+  const [tournaments, setTournaments] = useState<Tournament[]>([])
+
+  const hasMockData = [squads, lessons, assignments, sessions, tournaments].some((records) => records.some(isMockRecord))
+  const squadNames = [...new Set(squads.map((squad) => squad.name))]
+
+  const handleLoadMockData = () => {
+    if (hasMockData) return
+    setSquads((current) => [...current, ...withMockIds("squad", mockSquads)])
+    setLessons((current) => [...current, ...withMockIds("lesson", mockLessons)])
+    setAssignments((current) => [...current, ...withMockIds("assignment", mockAssignments)])
+    setSessions((current) => [...current, ...withMockIds("session", mockSessions)])
+    setTournaments((current) => [...current, ...withMockIds("tournament", mockTournaments)])
+  }
+
+  const handleClearMockData = () => {
+    setSquads((current) => current.filter((r) => !isMockRecord(r)))
+    setLessons((current) => current.filter((r) => !isMockRecord(r)))
+    setAssignments((current) => current.filter((r) => !isMockRecord(r)))
+    setSessions((current) => current.filter((r) => !isMockRecord(r)))
+    setTournaments((current) => current.filter((r) => !isMockRecord(r)))
+  }
 
   const handleCreateSquad = (name: string) => {
     const newSquad: Squad = {
@@ -634,6 +671,11 @@ export function DebateInstitutePanel() {
           <p className="text-muted-foreground">Run your own debate camp: videos, live sessions, squads, assignments, and tournaments.</p>
         </div>
         <div className="flex items-center gap-2">
+          {hasMockData ? (
+            <Button variant="outline" size="sm" onClick={handleClearMockData}><Trash2 className="h-3.5 w-3.5 mr-1" /> Clear mock data</Button>
+          ) : (
+            <Button size="sm" onClick={handleLoadMockData}><Database className="h-3.5 w-3.5 mr-1" /> Load mock data</Button>
+          )}
           <Button variant="outline" size="sm"><Settings className="h-3.5 w-3.5 mr-1" /> Institute Settings</Button>
         </div>
       </div>
@@ -767,20 +809,27 @@ export function DebateInstitutePanel() {
             <h3 className="text-lg font-semibold">Squads</h3>
             <CreateSquadDialog onCreate={handleCreateSquad} />
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {squads.map((squad) => (
-              <SquadCard key={squad.id} squad={squad} onClick={() => {}} />
-            ))}
-          </div>
+          {squads.length === 0 ? (
+            <EmptyState icon={Users} title="No squads yet" description="Create a squad to start grouping students, or load mock data to explore the institute." />
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {squads.map((squad) => (
+                <SquadCard key={squad.id} squad={squad} onClick={() => {}} />
+              ))}
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="lessons" className="space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-semibold">Video Lessons</h3>
-            <CreateLessonDialog onCreate={handleCreateLesson} />
+            <CreateLessonDialog onCreate={handleCreateLesson} squadNames={squadNames} />
           </div>
+          {lessons.length === 0 && (
+            <EmptyState icon={BookOpen} title="No video lessons yet" description="Add daily instruction videos for your camp, or load mock data to explore the institute." />
+          )}
           <div className="space-y-3">
-            {lessons
+            {[...lessons]
               .sort((a, b) => a.day - b.day)
               .map((lesson) => (
                 <LessonCard key={lesson.id} lesson={lesson} />
@@ -791,8 +840,11 @@ export function DebateInstitutePanel() {
         <TabsContent value="assignments" className="space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-semibold">Research Assignments</h3>
-            <CreateAssignmentDialog onCreate={handleCreateAssignment} />
+            <CreateAssignmentDialog onCreate={handleCreateAssignment} squadNames={squadNames} />
           </div>
+          {assignments.length === 0 && (
+            <EmptyState icon={CheckSquare} title="No research assignments yet" description="Add research tasks for your squads, or load mock data to explore the institute." />
+          )}
           <div className="space-y-3">
             {assignments.map((assignment) => (
               <AssignmentCard key={assignment.id} assignment={assignment} />
@@ -803,10 +855,13 @@ export function DebateInstitutePanel() {
         <TabsContent value="sessions" className="space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-semibold">Live Sessions</h3>
-            <CreateSessionDialog onCreate={handleCreateSession} />
+            <CreateSessionDialog onCreate={handleCreateSession} squadNames={squadNames} />
           </div>
+          {sessions.length === 0 && (
+            <EmptyState icon={Video} title="No live sessions scheduled" description="Schedule a live video chat for a squad or the whole camp, or load mock data to explore the institute." />
+          )}
           <div className="space-y-3">
-            {sessions
+            {[...sessions]
               .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime())
               .map((session) => (
                 <SessionCard key={session.id} session={session} />
@@ -817,8 +872,11 @@ export function DebateInstitutePanel() {
         <TabsContent value="tournaments" className="space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-semibold">Tournaments</h3>
-            <CreateTournamentDialog onCreate={handleCreateTournament} />
+            <CreateTournamentDialog onCreate={handleCreateTournament} squadNames={squadNames} />
           </div>
+          {tournaments.length === 0 && (
+            <EmptyState icon={Trophy} title="No tournaments yet" description="Create a custom tournament for your squads, or load mock data to explore the institute." />
+          )}
           <div className="space-y-3">
             {tournaments.map((tournament) => (
               <TournamentCard key={tournament.id} tournament={tournament} />

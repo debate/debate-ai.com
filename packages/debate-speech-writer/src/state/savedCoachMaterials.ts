@@ -18,6 +18,27 @@
 
 import { COACH_MATERIAL_STATUSES, COACH_MATERIAL_KIND_ORDER, type CoachMaterial } from "../coach/team-coach-materials";
 
+/** Where the Coach Materials panel lives: the Coaching page's Materials tab. */
+export const COACH_MATERIALS_PAGE_HREF = "/coaching?section=materials";
+
+/**
+ * Query param naming one saved material by its `id` in a deep link. The
+ * Coaching page reads it and hands it to `CoachMaterialsPanel` as
+ * `linkedMaterialId` (this package doesn't read the URL itself).
+ */
+export const COACH_MATERIAL_LINK_PARAM = "material";
+
+/**
+ * Deep link to one saved material:
+ * `/coaching?section=materials&material=<id>`. The account stores the
+ * material's `id` as `client_id`, so Settings → More saved work → **Manage**
+ * can link a row straight to it; the panel outlines and scrolls to that
+ * material.
+ */
+export function buildCoachMaterialOpenHref(id: string): string {
+  return `${COACH_MATERIALS_PAGE_HREF}&${COACH_MATERIAL_LINK_PARAM}=${encodeURIComponent(id)}`;
+}
+
 /**
  * Hard cap on a single material's JSON size — generous for a full lecture
  * transcript or camp document, well short of D1's row-size limits.

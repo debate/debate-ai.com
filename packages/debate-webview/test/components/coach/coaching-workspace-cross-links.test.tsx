@@ -21,7 +21,12 @@ vi.mock("@debate-ai/team-collaboration", () => ({
   CoachingProgramsPanel: () => <div data-testid="programs" />,
   TeamCalendarPanel: () => <div data-testid="calendar" />,
 }))
-vi.mock("@debate-ai/speech-writer", () => ({ CoachMaterialsPanel: () => <div data-testid="materials" /> }))
+vi.mock("@debate-ai/speech-writer", () => ({
+  COACH_MATERIAL_LINK_PARAM: "material",
+  CoachMaterialsPanel: ({ linkedMaterialId }: { linkedMaterialId?: string | null }) => (
+    <div data-testid="materials" data-linked={linkedMaterialId ?? ""} />
+  ),
+}))
 vi.mock("@debate-ai/tournaments/ui", () => ({ TournamentsApp: () => null }))
 vi.mock("../../../src/routes/coaching-programs/CoachingProgramRosterAnalyticsWithDrills", () => ({
   CoachingProgramRosterAnalyticsWithDrills: () => null,
@@ -84,5 +89,17 @@ describe("CoachingWorkspace — Other round tools", () => {
     const el = mount("")
     expect(el.querySelector('[data-testid="coach-hub"]')).not.toBeNull()
     expect(el.querySelector('[data-testid="cross-links"]')).toBeNull()
+  })
+})
+
+describe("CoachingWorkspace — Materials deep link", () => {
+  it("hands the ?material= id to the Coach Materials panel", () => {
+    const el = mount("section=materials&material=m%201")
+    expect(el.querySelector('[data-testid="materials"]')?.getAttribute("data-linked")).toBe("m 1")
+  })
+
+  it("passes no id when the URL names none", () => {
+    const el = mount("section=materials")
+    expect(el.querySelector('[data-testid="materials"]')?.getAttribute("data-linked")).toBe("")
   })
 })

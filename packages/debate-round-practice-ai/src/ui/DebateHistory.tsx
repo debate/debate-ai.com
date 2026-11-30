@@ -24,6 +24,17 @@
  * record line (`history-filter.ts`) narrow the list once it grows; the
  * fallacy summary follows the same narrowed rounds.
  *
+ * An expanded round can be downloaded as a Markdown file (**Download**,
+ * `history-export.ts`): the result, the judge's scores and reasons, the
+ * Coach debrief, the arguments chosen and the full transcript. **Download N
+ * rounds** beside the count line saves every round the list shows — after
+ * the search and result filter — as one Markdown file, with a contents list
+ * and the filter it was narrowed by.
+ *
+ * The list loads 50 rounds at a time (`listDebateHistoryPage`); while the
+ * account holds older ones, **Load older rounds** under the list adds the
+ * next page, and the count line says "loaded".
+ *
  * An expanded round can be removed from the account (**Remove from
  * account** → confirm → `DELETE /api/vsbot/history`). A failed removal says
  * why under the round and keeps it listed; points already earned stay.
@@ -34,13 +45,19 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import type { DebateVsBotRecord } from "../backend"
+import { DEBATE_HISTORY_PAGE_SIZE, type DebateVsBotRecord } from "../backend/types"
 import { DEFAULT_COACH_PERSONA_ID, resolveCoachPersona } from "@debate-ai/speech-writer"
 import { Button } from "@debate-ai/speech-writer/src/ui/primitives/button"
 import { RoundPlanView } from "./RoundPlanView"
 import { FallacyFrequencySummary } from "@debate-ai/speech-writer/src/ui/FallacyFrequencySummary"
-import { deleteDebateFromHistory, listDebateHistory } from "../client"
+import { deleteDebateFromHistory, listDebateHistoryPage } from "../client"
 import { practiceDebateUserSpeeches } from "./history-fallacy-speeches"
+import {
+  debateHistoryCollectionFilename,
+  debateHistoryCollectionMarkdown,
+  debateHistoryFilename,
+  debateHistoryMarkdown,
+} from "./history-export"
 import {
   DEBATE_HISTORY_RESULT_OPTIONS,
   debateHistoryCountLabel,
@@ -75,11 +92,56 @@ function resultBadge(outcome: string | undefined): { label: string; className: s
   return RESULT_BADGES[debateHistoryResult(outcome)]
 }
 
+/**
+ * The loaded rounds with an older page added after them, skipping any round
+ * already listed, so a page that overlaps the last one never shows a round
+ * twice.
+ */
+export function appendOlderDebates(
+  current: readonly DebateVsBotRecord[],
+  older: readonly DebateVsBotRecord[],
+): DebateVsBotRecord[] {
+  const seen = new Set(current.map((debate) => debate.id))
+  return [...current, ...older.filter((debate) => !seen.has(debate.id))]
+}
+
+/** "1 round" / "3 rounds", for the download-all button and its notice. */
+function debateHistoryRoundsLabel(count: number): string {
+  return `${count} ${count === 1 ? "round" : "rounds"}`
+}
+
 function formatDate(createdAt: number): string {
   return new Date(createdAt * 1000).toLocaleString(undefined, {
     dateStyle: "medium",
     timeStyle: "short",
   })
+}
+
+/** Shown when the browser can't save a download. */
+const DOWNLOAD_FAILED = "This browser couldn't save the file. Try another browser, or use Settings → Export all."
+
+/**
+ * Saves Markdown text as a file through a temporary object URL. Returns
+ * false when the browser can't make one (no `Blob` / `URL.createObjectURL`).
+ */
+function saveMarkdownFile(markdown: string, filename: string): boolean {
+  if (typeof Blob === "undefined" || typeof URL === "undefined" || typeof URL.createObjectURL !== "function") {
+    return false
+  }
+  try {
+    const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = filename
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+    return true
+  } catch {
+    return false
+  }
 }
 
 /** The Coach debrief the scorecard kept with a round. */
@@ -120,7 +182,61 @@ export function DebateHistory({ apiBaseUrl, onBack, initialExpandedId = null }: 
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
   const [removingId, setRemovingId] = useState<string | null>(null)
   const [removeErrors, setRemoveErrors] = useState<Record<string, string>>({})
-  const [removedNotice, setRemovedNotice] = useState("")
+  const [statusNotice, setStatusNotice] = useState("")
+  const [downloadErrors, setDownloadErrors] = useState<Record<string, string>>({})
+  const [downloadAllError, setDownloadAllError] = useState<string | null>(null)
+  // Set while the account holds rounds older than the ones loaded.
+  const [nextCursor, setNextCursor] = useState<string | null>(null)
+  const [loadingOlder, setLoadingOlder] = useState(false)
+  const [olderError, setOlderError] = useState<string | null>(null)
+
+  async function loadOlder() {
+    if (!nextCursor || loadingOlder) return
+    setLoadingOlder(true)
+    setOlderError(null)
+    try {
+      const page = await listDebateHistoryPage({ cursor: nextCursor }, { baseUrl: apiBaseUrl })
+      setDebates((current) => appendOlderDebates(current ?? [], page.debates))
+      setNextCursor(page.nextCursor ?? null)
+      setStatusNotice(
+        page.debates.length > 0
+          ? `Loaded ${debateHistoryRoundsLabel(page.debates.length)} more.`
+          : "No older rounds in your account.",
+      )
+    } catch (err) {
+      setOlderError(
+        err instanceof Error && err.message ? err.message : "Couldn't load older rounds. Try again.",
+      )
+    } finally {
+      setLoadingOlder(false)
+    }
+  }
+
+  function handleDownload(debate: DebateVsBotRecord) {
+    if (saveMarkdownFile(debateHistoryMarkdown(debate), debateHistoryFilename(debate))) {
+      setDownloadErrors(({ [debate.id]: _dropped, ...rest }) => rest)
+      setStatusNotice(`Downloaded “${debate.topic}”.`)
+    } else {
+      setDownloadErrors((current) => ({ ...current, [debate.id]: DOWNLOAD_FAILED }))
+    }
+  }
+
+  /** Saves every round the list shows (after the filters) as one file. */
+  function handleDownloadShown() {
+    if (shown.length === 0) return
+    const now = Date.now()
+    const markdown = debateHistoryCollectionMarkdown(shown, {
+      filter: { query, result: resultFilter },
+      total: debates?.length ?? shown.length,
+      now,
+    })
+    if (saveMarkdownFile(markdown, debateHistoryCollectionFilename(now))) {
+      setDownloadAllError(null)
+      setStatusNotice(`Downloaded ${debateHistoryRoundsLabel(shown.length)}.`)
+    } else {
+      setDownloadAllError(DOWNLOAD_FAILED)
+    }
+  }
 
   async function removeDebate(debate: DebateVsBotRecord) {
     setRemovingId(debate.id)
@@ -130,7 +246,7 @@ export function DebateHistory({ apiBaseUrl, onBack, initialExpandedId = null }: 
       setDebates((current) => (current ?? []).filter((item) => item.id !== debate.id))
       setExpandedId((current) => (current === debate.id ? null : current))
       setConfirmingId(null)
-      setRemovedNotice(`Removed “${debate.topic}” from your account.`)
+      setStatusNotice(`Removed “${debate.topic}” from your account.`)
     } catch (err) {
       const message = err instanceof Error && err.message ? err.message : "Couldn't remove this round. Try again."
       setRemoveErrors((current) => ({ ...current, [debate.id]: message }))
@@ -142,9 +258,11 @@ export function DebateHistory({ apiBaseUrl, onBack, initialExpandedId = null }: 
 
   useEffect(() => {
     let cancelled = false
-    listDebateHistory({ baseUrl: apiBaseUrl })
-      .then((result) => {
-        if (!cancelled) setDebates(result)
+    listDebateHistoryPage({}, { baseUrl: apiBaseUrl })
+      .then((page) => {
+        if (cancelled) return
+        setDebates(page.debates)
+        setNextCursor(page.nextCursor ?? null)
       })
       .catch((err) => {
         if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load debate history")
@@ -165,10 +283,10 @@ export function DebateHistory({ apiBaseUrl, onBack, initialExpandedId = null }: 
 
       {error && <p className="text-sm text-red-500">{error}</p>}
       <p className="sr-only" role="status" aria-live="polite" data-testid="debate-history-removed">
-        {removedNotice}
+        {statusNotice}
       </p>
       {!error && debates === null && <p className="text-sm text-muted-foreground">Loading your past debates…</p>}
-      {!error && debates !== null && debates.length === 0 && (
+      {!error && debates !== null && debates.length === 0 && !nextCursor && (
         <p className="text-sm text-muted-foreground">
           No debates yet — finish a round against an AI opponent to see it here.
         </p>
@@ -210,10 +328,29 @@ export function DebateHistory({ apiBaseUrl, onBack, initialExpandedId = null }: 
               </Button>
             )}
           </div>
-          <p className="text-xs text-muted-foreground" role="status" aria-live="polite" data-testid="debate-history-count">
-            {debateHistoryCountLabel(shown.length, debates.length)}
-            {recordLabel ? ` · ${recordLabel}` : ""}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-muted-foreground" role="status" aria-live="polite" data-testid="debate-history-count">
+              {debateHistoryCountLabel(shown.length, debates.length)}
+              {nextCursor ? " loaded" : ""}
+              {recordLabel ? ` · ${recordLabel}` : ""}
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={shown.length === 0}
+              data-testid="debate-history-download-all"
+              aria-label={`Download ${filtering ? "the " : ""}${debateHistoryRoundsLabel(shown.length)}${filtering ? " shown" : ""} as one Markdown file`}
+              title="Save the rounds listed below — results, judge's reasons, debriefs and transcripts — as one .md file"
+              onClick={handleDownloadShown}
+            >
+              Download {debateHistoryRoundsLabel(shown.length)}
+            </Button>
+          </div>
+          {downloadAllError && (
+            <p role="alert" className="text-sm text-red-500">
+              {downloadAllError}
+            </p>
+          )}
         </div>
       )}
 
@@ -316,14 +453,30 @@ export function DebateHistory({ apiBaseUrl, onBack, initialExpandedId = null }: 
                       </Button>
                     </>
                   ) : (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      aria-label={`Remove “${debate.topic}” from your account`}
-                      onClick={() => setConfirmingId(debate.id)}
-                    >
-                      Remove from account
-                    </Button>
+                    <>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={`Download “${debate.topic}” as a Markdown file`}
+                        title="Save this round's result, judge's reasons, debrief and transcript as a .md file"
+                        onClick={() => handleDownload(debate)}
+                      >
+                        Download
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={`Remove “${debate.topic}” from your account`}
+                        onClick={() => setConfirmingId(debate.id)}
+                      >
+                        Remove from account
+                      </Button>
+                    </>
+                  )}
+                  {downloadErrors[debate.id] && (
+                    <p role="alert" className="w-full text-sm text-red-500">
+                      {downloadErrors[debate.id]}
+                    </p>
                   )}
                   {removeErrors[debate.id] && (
                     <p role="alert" className="w-full text-sm text-red-500">
@@ -336,6 +489,30 @@ export function DebateHistory({ apiBaseUrl, onBack, initialExpandedId = null }: 
           )
         })}
       </div>
+
+      {!error && debates !== null && nextCursor && (
+        <div className="mt-4 flex flex-col items-center gap-2" data-testid="debate-history-load-older">
+          <p className="text-xs text-muted-foreground">
+            Your account has older rounds. Search, the result filter, the record and Download cover the rounds
+            loaded so far.
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={loadingOlder}
+            aria-busy={loadingOlder}
+            aria-label={`Load up to ${DEBATE_HISTORY_PAGE_SIZE} older rounds`}
+            onClick={() => void loadOlder()}
+          >
+            {loadingOlder ? "Loading older rounds…" : "Load older rounds"}
+          </Button>
+          {olderError && (
+            <p role="alert" className="text-sm text-red-500">
+              {olderError}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   )
 }

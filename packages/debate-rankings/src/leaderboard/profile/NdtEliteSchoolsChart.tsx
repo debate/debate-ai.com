@@ -1,15 +1,16 @@
 /**
- * @fileoverview The "Top 10" bump chart at the top of the Schools rankings
- * page: the ten schools with the most NDT points over the last decade,
- * ordered by those points (#1 is the decade's leader), one line each,
- * plotting where the school ranked among every NDT school season by season
- * over the last twenty years ({@link buildEliteSchools}). Hovering a
- * line (or its legend chip) fades the other nine; hovering a season's point
- * shows what the school did at that NDT. Clicking a chip pins that school.
+ * @fileoverview The bump chart at the top of the Schools rankings page.
+ * College Policy keeps a Top 10 of the last decade ({@link buildEliteSchools});
+ * high school events use a Top 20 over the last twenty years
+ * (`buildHsEliteSchools`). One line per school, ordered by those points
+ * (#1 leads the ranking window), plotting where the school ranked among
+ * every program season by season. Hovering a line (or its legend chip)
+ * fades the others; hovering a season's point shows what the school did
+ * that year. Clicking a chip pins that school.
  *
  * The chart itself ({@link EliteSchoolsBumpChart}) takes any
  * {@link EliteSchoolsChart} plus its wording, so the high school event tabs
- * draw their own Top 10 (`HsEliteSchoolsChart`) with it.
+ * draw their own Top 20 (`HsEliteSchoolsSection`) with it.
  * @module leaderboard/profile/NdtEliteSchoolsChart
  */
 
@@ -20,11 +21,12 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Trophy } from "lucide-react"
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts"
 import type { NdtSchoolHistory } from "../../sync/ndt-school-history"
-import { fetchSchoolElite, HS_ELITE_RANK_SEASONS, HS_ELITE_WINDOW } from "../../school-elite"
+import { fetchSchoolElite, HS_ELITE_COUNT, HS_ELITE_RANK_SEASONS, HS_ELITE_WINDOW } from "../../school-elite"
 import { schoolSeasonKey, type SchoolSeasonEvent } from "../../school-seasons"
 import { ChartContainer, type ChartConfig } from "../ui/charts/chart"
 import { useSchoolLogo } from "../lib/school-art-settings"
 import { useNdtHistory } from "./ndtHistory"
+import { EliteSchoolsBarChart, HighSchoolMark } from "./EliteSchoolsBarChart"
 import { schoolHref } from "./rankingProfileHelpers"
 import { ndtSchoolDisplayName } from "./ndtAllSeasons"
 import {
@@ -40,8 +42,47 @@ import {
   type EliteSeason,
 } from "./ndtEliteSchools"
 
-/** One distinct color per line, readable on light and dark backgrounds. */
-export const ELITE_COLORS = ["#7c3aed", "#ea580c", "#dc2626", "#16a34a", "#2563eb", "#ca8a04", "#0891b2", "#db2777", "#65a30d", "#0f766e"]
+/**
+ * One distinct color per line, up to the high school Top 20, each readable on
+ * light and dark backgrounds. The first ten are hues apart; the second ten are
+ * darker shades of other hues and also draw dashed ({@link eliteDash}), so no
+ * two lines rely on color alone.
+ */
+export const ELITE_COLORS = [
+  "#7c3aed",
+  "#ea580c",
+  "#dc2626",
+  "#16a34a",
+  "#2563eb",
+  "#ca8a04",
+  "#0891b2",
+  "#db2777",
+  "#65a30d",
+  "#0f766e",
+  "#4b5563",
+  "#92400e",
+  "#1e40af",
+  "#c026d3",
+  "#047857",
+  "#b45309",
+  "#0369a1",
+  "#4d7c0f",
+  "#9f1239",
+  "#5b21b6",
+]
+
+/** Line dash for the school at `index`: solid for the first ten, dashed for the rest. */
+export function eliteDash(index: number): string | undefined {
+  return index % ELITE_COLORS.length >= 10 ? "6 3" : undefined
+}
+
+/** A line's swatch: a filled dot for solid lines, a ring for dashed ones. */
+function swatchStyle(index: number, color: string) {
+  return eliteDash(index) ? { border: `2px solid ${color}` } : { background: color }
+}
+
+/** Where the y-axis starts counting rank rows individually: every rank up to the Top 20 is labelled. */
+const FULL_TICKS_FROM = 11
 
 const KIND_ICON: Record<EliteAccomplishment["kind"], string> = {
   title: "🏆",
@@ -52,7 +93,7 @@ const KIND_ICON: Record<EliteAccomplishment["kind"], string> = {
   entry: "•",
 }
 
-/** The words around one Top 10 chart. */
+/** The words around one elite bump chart. */
 export interface EliteChartCopy {
   /** Id for the heading the section is labelled by. */
   id: string
@@ -68,6 +109,8 @@ export interface EliteChartCopy {
   empty: string
   /** What a filled point marks, e.g. `"NDT titles"`. */
   titles: string
+  /** High school charts mark each school with its wordmark and bare state code, and add ranked bars. */
+  highSchool?: boolean
   name: (school: EliteSchool) => string
   href: (school: EliteSchool) => string
 }
@@ -108,18 +151,20 @@ function SeasonTooltip({
   school,
   season,
   color,
+  index,
   copy,
 }: {
   school: EliteSchool
   season: EliteSeason
   color: string
+  index: number
   copy: EliteChartCopy
 }) {
   const name = copy.name(school)
   return (
     <div className="w-64 rounded-md border bg-popover p-2.5 text-xs text-popover-foreground shadow-lg">
       <div className="mb-1 flex items-center gap-1.5 font-semibold">
-        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color }} aria-hidden />
+        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={swatchStyle(index, color)} aria-hidden />
         <span className="truncate">{name}</span>
         <span className="ml-auto shrink-0 tabular-nums text-muted-foreground">{season.year}</span>
       </div>
@@ -190,7 +235,7 @@ export function NdtEliteSchoolsChart({ history, className = "" }: { history: Ndt
 }
 
 /**
- * A Top 10 bump chart: one line per school, its rank season by season.
+ * An elite bump chart: one line per school, its rank season by season.
  *
  * @param props.chart - The schools and their seasons.
  * @param props.copy - The chart's wording, names and links.
@@ -225,14 +270,17 @@ export function EliteSchoolsBumpChart({
   const config = useMemo(
     () =>
       Object.fromEntries(
-        chart.schools.map((school, s) => [`s${s}`, { label: copy.name(school), color: ELITE_COLORS[s] }]),
+        chart.schools.map((school, s) => [`s${s}`, { label: copy.name(school), color: ELITE_COLORS[s % ELITE_COLORS.length] }]),
       ) satisfies ChartConfig,
     [chart, copy],
   )
 
   if (!chart.schools.length) return null
 
-  const ticks = [1, 5, 10, 15, 20, ELITE_RANK_FLOOR]
+  const many = chart.schools.length >= FULL_TICKS_FROM
+  const ticks = many
+    ? [...Array.from({ length: chart.schools.length }, (_, i) => i + 1), ELITE_RANK_FLOOR]
+    : [1, 5, 10, 15, 20, ELITE_RANK_FLOOR]
   const pointSchool = point ? chart.schools[point.index] : null
   const pointSeason = pointSchool?.seasons.find((season) => season.year === point!.year)
 
@@ -246,7 +294,7 @@ export function EliteSchoolsBumpChart({
       </div>
       <p className="mb-3 text-xs text-muted-foreground">{copy.intro}</p>
 
-      <div className="mb-2 flex flex-wrap gap-1.5" role="group" aria-label="Top 10 schools">
+      <div className="mb-2 flex flex-wrap gap-1.5" role="group" aria-label={`Top ${chart.schools.length} schools`}>
         {chart.schools.map((school, s) => {
           const active = focus === s
           const name = copy.name(school)
@@ -266,9 +314,13 @@ export function EliteSchoolsBumpChart({
                 focus !== null && !active ? "opacity-40" : ""
               } ${pinned === s ? "bg-muted font-medium" : ""}`}
             >
-              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: ELITE_COLORS[s] }} aria-hidden />
+              <span
+                className="h-2.5 w-2.5 shrink-0 rounded-full"
+                style={swatchStyle(s, ELITE_COLORS[s % ELITE_COLORS.length]!)}
+                aria-hidden
+              />
               <span className="tabular-nums text-muted-foreground">{school.decadeRank}</span>
-              <EliteChipMark name={name} />
+              {copy.highSchool ? <HighSchoolMark school={name} /> : <EliteChipMark name={name} />}
             </button>
           )
         })}
@@ -286,7 +338,9 @@ export function EliteSchoolsBumpChart({
           if (!(event.target as Element).classList?.contains("cursor-pointer")) setPoint(null)
         }}
       >
-        <ChartContainer config={config} className="aspect-auto h-[320px] w-full sm:h-[380px] [&_*:focus:not(:focus-visible)]:outline-none">
+        <ChartContainer config={config} className={`aspect-auto w-full [&_*:focus:not(:focus-visible)]:outline-none ${
+            many ? "h-[460px] sm:h-[520px]" : "h-[320px] sm:h-[380px]"
+          }`}>
           <LineChart data={data} margin={{ top: 10, right: 12, left: 0, bottom: 5 }}>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
             <XAxis dataKey="year" tick={{ fontSize: 10 }} tickLine={false} minTickGap={20} />
@@ -303,14 +357,16 @@ export function EliteSchoolsBumpChart({
             />
             {chart.schools.map((school, s) => {
               const dim = focus !== null && focus !== s
+              const color = ELITE_COLORS[s % ELITE_COLORS.length]!
               return (
                 <Line
                   key={school.school}
                   dataKey={`s${s}`}
                   name={copy.name(school)}
                   type="monotone"
-                  stroke={ELITE_COLORS[s]}
+                  stroke={color}
                   strokeWidth={focus === s ? 3 : 1.75}
+                  strokeDasharray={eliteDash(s)}
                   strokeOpacity={dim ? 0.12 : 1}
                   isAnimationActive={false}
                   activeDot={false}
@@ -327,8 +383,8 @@ export function EliteSchoolsBumpChart({
                             cx={cx}
                             cy={cy}
                             r={isPoint ? 5 : title ? 3.5 : 2.5}
-                            fill={title ? ELITE_COLORS[s] : "var(--background)"}
-                            stroke={ELITE_COLORS[s]}
+                            fill={title ? color : "var(--background)"}
+                            stroke={color}
                             strokeWidth={1.5}
                             opacity={dim ? 0.15 : 1}
                           />
@@ -357,7 +413,13 @@ export function EliteSchoolsBumpChart({
             className="pointer-events-none absolute z-10"
             style={tooltipPosition(point, wrapRef.current?.clientWidth ?? 600)}
           >
-            <SeasonTooltip school={pointSchool} season={pointSeason} color={ELITE_COLORS[point.index]} copy={copy} />
+            <SeasonTooltip
+              school={pointSchool}
+              season={pointSeason}
+              color={ELITE_COLORS[point.index % ELITE_COLORS.length]!}
+              index={point.index}
+              copy={copy}
+            />
           </div>
         )}
       </div>
@@ -396,13 +458,13 @@ const HS_EVENT_NAMES: Record<SchoolSeasonEvent, string> = {
 function hsCopy(event: SchoolSeasonEvent, chart: EliteSchoolsChart): EliteChartCopy {
   const label = HS_EVENT_NAMES[event]
   return {
-    id: `hs-top-10-${schoolSeasonKey(event)}-title`,
-    title: `Top 10: the top high school ${label} programs of the last decade`,
+    id: `hs-top-${HS_ELITE_COUNT}-${schoolSeasonKey(event)}-title`,
+    title: `Top ${HS_ELITE_COUNT}: the top high school ${label} programs of the last ${HS_ELITE_RANK_SEASONS} years`,
     intro: (
       <>
-        The ten high schools with the most {label} program points over the last {HS_ELITE_RANK_SEASONS} seasons (
-        {decadeSpan(chart, HS_ELITE_RANK_SEASONS)}), numbered by those points, charted from {chart.firstYear}: each
-        season shows where the school ranked among every {label} program by its points over the last{" "}
+        The {HS_ELITE_COUNT} high schools with the most {label} program points over the last {HS_ELITE_RANK_SEASONS}{" "}
+        seasons ({decadeSpan(chart, HS_ELITE_RANK_SEASONS)}), numbered by those points, charted from {chart.firstYear}:
+        each season shows where the school ranked among every {label} program by its points over the last{" "}
         {HS_ELITE_WINDOW} seasons — Tournament of Champions finishes (champion 30, runner-up 18, top speaker 10), plus
         each season&apos;s two best top-100 entries and TOC qualifiers from 2015-16 on. Hover a line to follow one
         school, or a point for what it did that year.
@@ -413,13 +475,14 @@ function hsCopy(event: SchoolSeasonEvent, chart: EliteSchoolsChart): EliteChartC
     window: HS_ELITE_WINDOW,
     empty: `No TOC finishes or top-100 ${label} entries this season.`,
     titles: `TOC ${label} titles`,
+    highSchool: true,
     name: (school) => school.school,
     href: (school) => (school.handle ? `/@${school.handle}` : schoolHref(school.school)),
   }
 }
 
 /**
- * One high school event's Top 10, as a section of the Schools rankings
+ * One high school event's Top 20, as a section of the Schools rankings
  * page. Loads the chart from the server ({@link fetchSchoolElite}).
  *
  * @param props.event - Policy, Lincoln-Douglas or Public Forum.
@@ -442,9 +505,14 @@ export function HsEliteSchoolsSection({ event, className = "" }: { event: School
   if (!chart || !copy) {
     return (
       <p className={`rounded-lg border px-4 py-6 text-center text-sm text-muted-foreground ${className}`}>
-        Loading the top 10 chart...
+        Loading the top {HS_ELITE_COUNT} chart...
       </p>
     )
   }
-  return <EliteSchoolsBumpChart key={event} chart={chart} copy={copy} className={className} />
+  return (
+    <div className={`space-y-4 ${className}`}>
+      <EliteSchoolsBumpChart key={event} chart={chart} copy={copy} />
+      <EliteSchoolsBarChart chart={chart} copy={copy} />
+    </div>
+  )
 }

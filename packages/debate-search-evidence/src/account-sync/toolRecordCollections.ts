@@ -57,6 +57,7 @@ import { decodeFlowKeymap, encodeFlowKeymap } from "./flow-keymap-codec";
 import { decodeDebaterLevel, encodeDebaterLevel, mergeDebaterLevel } from "./debater-level-codec";
 import { decodeSoundEffectLevel, encodeSoundEffectLevel } from "./sound-effect-level-codec";
 import { decodePlaybackSpeed, encodePlaybackSpeed, preferPlaybackSpeed } from "./playback-speed-codec";
+import { decodeRecorderCaptions, encodeRecorderCaptions, preferRecorderCaptions } from "./recorder-captions-codec";
 import { decodeWatchPreferences, encodeWatchPreferences, mergeWatchPreferences } from "./watch-preferences-codec";
 
 /**
@@ -256,6 +257,22 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     prefer: preferPlaybackSpeed,
   },
   {
+    key: "recorderCaptions",
+    storageKey: "debate-recording-captions",
+    idField: "id",
+    // Whether the speech recorder shows its captions ticker (`@debate-ai/timer`'s
+    // `recorder/captions-preference.ts`): `{ on, chosenAt }` (or a legacy
+    // `"1"` / `"0"`), synced as a single `captions` record, so captions stay on
+    // (or off) on every device. The record carries when it was chosen, and the
+    // newer choice wins a merge. An open player follows the merge's synthetic
+    // `storage` event without a reload.
+    label: "Speech Recorder Captions",
+    href: "/debate",
+    section: "Practice",
+    codec: { decode: decodeRecorderCaptions, encode: encodeRecorderCaptions },
+    prefer: preferRecorderCaptions,
+  },
+  {
     key: "debaterLevel",
     storageKey: "debaterLevel",
     idField: "id",
@@ -281,7 +298,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "preRoundBriefings",
     idField: "roundId",
     label: "Pre-Round Briefings",
-    href: "/practice/prep",
+    href: "/research",
     section: "Practice",
   },
   {
@@ -289,7 +306,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "opponentTeamProfiles",
     idField: "teamId",
     label: "Opponent Team Profiles",
-    href: "/practice/prep",
+    href: "/research",
     section: "Scouting and judging",
   },
   {
@@ -297,7 +314,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "opponentRoundRecords",
     idField: "id",
     label: "Opponent round records",
-    href: "/practice/prep",
+    href: "/research",
     section: "Scouting and judging",
   },
   {
@@ -305,7 +322,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "judgeProfiles",
     idField: "judgeId",
     label: "Judge Profiles",
-    href: "/practice/prep",
+    href: "/research",
     section: "Scouting and judging",
   },
   {
@@ -313,7 +330,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "judgeRoundRecords",
     idField: "id",
     label: "Judge round records",
-    href: "/practice/prep",
+    href: "/research",
     section: "Scouting and judging",
   },
   {
@@ -362,7 +379,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "prepNotes",
     idField: "id",
     label: "Prep Notes",
-    href: "/practice/prep",
+    href: "/research",
     section: "Flowing and writing",
   },
   {
@@ -610,6 +627,18 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     section: "Research",
   },
   {
+    key: "docsFavoriteReferences",
+    storageKey: "docsFavoriteReferences",
+    idField: "id",
+    // Sources starred from the docs' References panel
+    // (`@debate-ai/reading-mode/favorites`, the star beside each card's Reading
+    // mode button), one record per source. The Research Workspace's Library tab
+    // lists them as "Favorite References".
+    label: "Favorite References",
+    href: "/research",
+    section: "Research",
+  },
+  {
     key: "revisionHistory",
     storageKey: "revisionHistory",
     idField: "id",
@@ -647,7 +676,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "prepNoteReplies",
     idField: "id",
     label: "Prep Note Replies",
-    href: "/practice/prep",
+    href: "/research",
     section: "Flowing and writing",
   },
   {
@@ -655,7 +684,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "prepNoteNotifications",
     idField: "id",
     label: "Prep Note Notifications",
-    href: "/practice/prep",
+    href: "/research",
     section: "Flowing and writing",
   },
   {
@@ -868,6 +897,18 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     section: "Videos",
   },
   {
+    key: "videoFlowCharts",
+    storageKey: "debate-videos:flow-charts",
+    idField: "videoId",
+    // The watch page's Flow chart modal's last chart per video
+    // (`@debate-ai/videos/src/state/flowChartStore.ts`): `{ videoId, chart, savedAt }`,
+    // the 30 most recently saved. A chart made with edited instructions is
+    // never offered to the shared store, so this is the only copy of it.
+    label: "Video Flow Charts",
+    href: "/videos",
+    section: "Videos",
+  },
+  {
     key: "videoWatchPreferences",
     storageKey: "debate-videos:watch-preferences",
     idField: "id",
@@ -880,6 +921,19 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     section: "Videos",
     codec: { decode: decodeWatchPreferences, encode: encodeWatchPreferences },
     merge: mergeWatchPreferences,
+  },
+  {
+    key: "pageFlowCharts",
+    storageKey: "debate-videos:page-flow-charts",
+    idField: "pageKey",
+    // The docs toolbar's Flow chart modal's last chart per docs page
+    // (`@debate-ai/videos/src/state/pageFlowChartStore.ts`):
+    // `{ pageKey, chart, sections, savedAt }`, the 30 most recently saved.
+    // Each chart used to sit under its own `debate-ai:page-flow-chart:<url>`
+    // key and never left the browser that paid for it.
+    label: "Docs Page Flow Charts",
+    href: "/docs",
+    section: "Research",
   },
 ];
 

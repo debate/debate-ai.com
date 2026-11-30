@@ -159,7 +159,6 @@ const DEVICE_LOCAL = new Set([
   "debate-ai:speech-judge-draft",
   "debate-ai:my-files:file-index",
   "debate-ai:topic-starters:file-index",
-  "debate-recording-captions",
   "debate-videos:outcome-lens",
   "debate-videos:outcome-panel",
   "debate:account-save-baselines",
@@ -184,6 +183,8 @@ const DEVICE_LOCAL = new Set([
   "visitorLocation:v1",
   // Sync bookkeeping: the ids the account held at this browser's last merge, per account (`synced-id-baseline.ts`).
   "toolRecordSyncedIds",
+  // Word-count rounds deleted here that the account hasn't confirmed removing yet (`pendingWordCountDeletes.ts`).
+  "wordCountRounds:pendingAccountDeletes",
   // Unsent setup drafts for a practice debate vs AI: restored on this device only.
   "botSelectionState",
   "practiceSetupWizard",
@@ -206,9 +207,7 @@ const DEVICE_LOCAL = new Set([
   "debate-videos:mini-player-on-top",
   "newsAndForumsSection",
   "practiceDebatesSection",
-  "prepWorkspaceSection",
   "researchHubSection",
-  "rulesAndGlossarySection",
   "sidebar-icon-animations",
   // Who is using this browser, and per-browser one-time flags.
   "firstLoginWelcomeSynced",
@@ -258,6 +257,12 @@ const NOT_LOCAL_STORAGE = new Set([
   // sessionStorage: per-tab flags that must not outlive the tab.
   "debate-ai:stale-build-reload",
   "toolRecordSyncHydratedAt",
+  // Demo Debates category slug (`DEMO_CATEGORY_KEY`, the `/videos/demo_debates` URL and the `category` query value), not a store.
+  "demo_debates",
+  // Open Public view and Open Super Debates category slugs (`OPEN_PUBLIC_CATEGORY_KEY`, `SUPER_DEBATE_CATEGORY_KEY`
+  // in packages/debate-videos/src/data/open-public.ts, the `/lectures/open_public` URLs), not stores.
+  "open_public",
+  "open_super_debates",
 ]);
 
 /**

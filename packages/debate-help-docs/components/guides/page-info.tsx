@@ -3,13 +3,32 @@
  * @file page-info.tsx
  * @description The "Info" button at the end of every docs page's toolbar. It
  * opens a small panel of stats about the page: words, reading time,
- * sections, paragraphs, links, figures, citations and, where known, when it
- * was last updated. The counts are worked out on the server
- * (`lib/fumadocs/page-stats.ts`) from the page's processed Markdown, so the
- * button costs no work in the browser.
+ * sections, paragraphs, sentences, links, figures, citations, readability (the Flesch
+ * Reading Ease score out of 100 and its label) and, where known, when it was
+ * last updated, each with an icon. The counts and score are worked out on the server
+ * (`lib/fumadocs/page-stats.ts`, `lib/fumadocs/readability.ts`) from the page's
+ * processed Markdown, so the button costs no work in the browser.
  */
 import { useEffect, useRef, useState } from "react"
-import { Info } from "lucide-react"
+import {
+  AlignLeft,
+  BookOpen,
+  CaseSensitive,
+  Clock,
+  Code,
+  Heading,
+  History,
+  Highlighter,
+  Image,
+  Info,
+  Layers,
+  Link,
+  Pilcrow,
+  Quote,
+  Table,
+  Type,
+  type LucideIcon,
+} from "lucide-react"
 import { cn } from "../../lib/utils"
 import type { PageStats } from "../../lib/fumadocs/page-stats"
 import { buttonVariants } from "../ui/button"
@@ -24,17 +43,21 @@ export interface PageInfoButtonProps {
 
 const number = new Intl.NumberFormat("en-US")
 
+const DASH = "\u2014"
+
 /** The rows the panel shows, skipping counts that are zero (except words and reading time). */
 export function pageInfoRows({ stats, lastUpdated, showHighlights }: PageInfoButtonProps): [string, string][] {
   const rows: [string, string][] = [
     ["Words", number.format(stats.words)],
     ["Reading time", stats.readingMinutes < 1 ? "under a minute" : `${stats.readingMinutes} min`],
     ["Characters", number.format(stats.characters)],
+    ["Readability", stats.readability.score == null ? DASH : `${stats.readability.score}% ${stats.readability.band}`],
   ]
   const optional: [string, number][] = [
     ["Sections", stats.sections],
     ["Headings", stats.headings],
     ["Paragraphs", stats.paragraphs],
+    ["Sentences", stats.sentences],
     ["Links", stats.links],
     ["Figures", stats.images],
     ["Tables", stats.tables],
@@ -50,6 +73,48 @@ export function pageInfoRows({ stats, lastUpdated, showHighlights }: PageInfoBut
     }
   }
   return rows
+}
+
+const ROW_ICONS: Record<string, LucideIcon> = {
+  Words: Type,
+  "Reading time": Clock,
+  Characters: CaseSensitive,
+  Readability: BookOpen,
+  Sections: Layers,
+  Headings: Heading,
+  Paragraphs: Pilcrow,
+  Sentences: AlignLeft,
+  Links: Link,
+  Figures: Image,
+  Tables: Table,
+  "Code blocks": Code,
+  Citations: Quote,
+  Highlights: Highlighter,
+  "Last updated": History,
+}
+
+/** The stats panel's contents (the popover body of {@link PageInfoButton}). */
+export function PageInfoPanel(props: PageInfoButtonProps) {
+  const rows = pageInfoRows(props)
+  return (
+    <>
+      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-fd-muted-foreground">Doc Metrics</p>
+      <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
+        {rows.map(([label, value]) => {
+          const Icon = ROW_ICONS[label]
+          return (
+            <div key={label} className="contents">
+              <dt className="flex items-center gap-2 text-fd-muted-foreground">
+                {Icon && <Icon aria-hidden="true" className="size-3.5 shrink-0" />}
+                {label}
+              </dt>
+              <dd className="text-right font-medium tabular-nums">{value}</dd>
+            </div>
+          )
+        })}
+      </dl>
+    </>
+  )
 }
 
 /** The toolbar's Info button and its stats panel. */
@@ -73,7 +138,6 @@ export function PageInfoButton(props: PageInfoButtonProps) {
     }
   }, [open])
 
-  const rows = pageInfoRows(props)
   return (
     <div ref={wrapperRef} className="relative">
       <button
@@ -84,24 +148,16 @@ export function PageInfoButton(props: PageInfoButtonProps) {
         className={cn(buttonVariants({ size: "sm", className: "gap-2 [&_svg]:size-3.5 [&_svg]:text-fd-muted-foreground" }))}
         onClick={() => setOpen((value) => !value)}
       >
-        <Info />
-        Info
+        <Info aria-hidden="true" />
+        <span>Info</span>
       </button>
       {open && (
         <div
           role="dialog"
-          aria-label="Page stats"
-          className="absolute right-0 top-full z-50 mt-1 w-60 rounded-lg border bg-fd-popover p-3 text-sm text-fd-popover-foreground shadow-lg"
+          aria-label="Doc Metrics"
+          className="absolute right-0 top-full z-50 mt-1 w-72 rounded-lg border bg-fd-popover p-3 text-sm text-fd-popover-foreground shadow-lg"
         >
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-fd-muted-foreground">Page stats</p>
-          <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
-            {rows.map(([label, value]) => (
-              <div key={label} className="contents">
-                <dt className="text-fd-muted-foreground">{label}</dt>
-                <dd className="text-right font-medium tabular-nums">{value}</dd>
-              </div>
-            ))}
-          </dl>
+          <PageInfoPanel {...props} />
         </div>
       )}
     </div>

@@ -94,11 +94,23 @@ export {
   pickIconHoverEffect,
   useSidebarIconHover,
 } from "./ui/layout/sidebar-icon-hover";
+export { SidebarIconRail, type SidebarIconRailProps } from "./components/navigation/sidebar-nav/SidebarIconRail"
+export {
+  getSidebarRailSections,
+  railSectionForPath,
+  type SidebarRailLink,
+  type SidebarRailSection,
+} from "./components/navigation/sidebar-nav/sidebar-rail-sections"
+export {
+  SIDEBAR_RAIL_WIDTH,
+  readSidebarRailExpanded,
+  setSidebarRailExpanded,
+  useSidebarRailExpanded,
+} from "./ui/layout/sidebar-rail"
 export { LibrarySidebarTree } from "./components/navigation/sidebar-nav/LibrarySidebarTree";
 export { LecturesPage } from "./panels/LecturesPage";
 export { ProfileVideos } from "./panels/ProfileVideos";
-export { HeadToHeadVideos } from "./panels/HeadToHeadVideos";
-export { findHeadToHeadVideos, opponentVideos } from "./lib/head-to-head-videos";
+export { HeadToHeadVideos, videoMatchesGroups } from "./panels/HeadToHeadVideos";
 export { useFollowingNews, type FollowingNews } from "./hooks/useFollowingNews";
 export type { FollowNewsItem } from "./lib/follows/follow-feed";
 export { VideoWatchPage, type VideoWatchPageProps } from "./panels/watch/VideoWatchPage";
@@ -139,6 +151,7 @@ export {
   shortRoundSegment,
   teamsSegment,
   untitledVideoRouteHref,
+  videoLibraryRouteHref,
   videoRouteHref,
   videoRouteParts,
   videoRouteSegments,
@@ -147,6 +160,26 @@ export {
   type VideoRouteSegments,
   type TitleRound,
 } from "./lib/video-route";
+export {
+  MAX_ROUND_SEGMENTS,
+  MIN_ROUND_SEGMENTS,
+  TOPIC_FORMAT_STYLE,
+  TOPIC_STARTER_ROOTS,
+  VIDEO_TOPIC_CODE_SOURCE,
+  isVideoRoundPath,
+  isVideoTopicCode,
+  parseVideoRoundPath,
+  parseVideoTopicCode,
+  type ParsedVideoTopicCode,
+  type VideoRoundPath,
+  type VideoTopicFormat,
+} from "./lib/video-topic-path";
+export {
+  FIRST_TOPIC_CODE_SEASON,
+  LAST_TOPIC_CODE_SEASON,
+  seasonalTopicLetter,
+  videoTopicCode,
+} from "./lib/video-topic-code";
 export {
   DEFAULT_SPEECH_VIEW,
   SPEECH_PARAM,
@@ -291,6 +324,9 @@ export { sidebarSectionForPath } from "./components/navigation/sidebar-nav/sideb
 export { QuickLinksGrid } from "./components/navigation/category-gallery/QuickLinksGrid";
 export {
   SIDEBAR_TOOL_SECTIONS,
+  LEARNING_LINKS,
+  REFERENCE_DOC_LINKS,
+  ALL_LEARNING_LINKS,
   APP_DOCK_LINKS,
   RESEARCH_SECTION_ID,
   TOOLS_ROOT_HREF,
@@ -300,9 +336,9 @@ export {
 export {
   SIDEBAR_VIDEO_LINKS,
   SIDEBAR_VIDEO_LINKS_BY_ID,
-  VIDEO_ALL_LINK,
-  VIDEO_COLLEGE_LINK,
-  VIDEO_FORMAT_LINKS,
+  VIDEO_ROUNDS_LINK,
+  VIDEO_STRATEGY_LECTURES_LINK,
+  VIDEO_GOAT_LINK,
   VIDEO_LIBRARY_LINKS,
   VIDEO_ALL_VIDEOS_FILTER_LINKS,
   VIDEO_COLLEGE_FILTER_LINKS,

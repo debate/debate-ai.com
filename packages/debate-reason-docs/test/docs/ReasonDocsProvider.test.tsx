@@ -12,7 +12,7 @@ import { DebateEditorImportError } from "../../src/lib/debate-editor/import-file
 import { registerStoredCmir, type StoredCmir } from "../../src/lib/debate-editor/lazy-stored-cmir";
 import type { ReasonDocument } from "../../src/docs/types";
 import type { TopicStarterItem } from "../../src/docs/topic-starters/TopicStarterTree";
-import { cleanup, flush, mockFetch, mount, type FetchCall, type Route } from "../helpers/dom";
+import { cleanup, flush, jsonResponse, mockFetch, mount, type FetchCall, type Route } from "../helpers/dom";
 import { configureMyFilesCache, type CachedDocument, type MyFilesBackend } from "../../src/lib/my-files/local-cache";
 import { ReasonSessionProvider, type ReasonSession } from "../../src/session";
 
@@ -316,6 +316,69 @@ describe("ReasonDocsProvider", () => {
     expect(ctx.unsaved).toBe(false);
   });
 
+  it("puts a move the server refuses back, says why, and does not retry it", async () => {
+    const { calls } = await mountLoaded([
+      { method: "PUT", match: "/api/doc/documents/3", status: 400, respond: { error: "That folder no longer exists." } },
+    ]);
+    await act(async () => ctx.moveDocument(3, 99));
+    expect(ctx.documents.find((d) => d.id === 3)!.parentId).toBe(99);
+
+    pagehide();
+    await flush();
+    expect(ctx.documents.find((d) => d.id === 3)!.parentId).toBe(2);
+    expect(ctx.saveRefusal).toBe("That move wasn't saved: That folder no longer exists. The file is back where it was.");
+    expect(ctx.unsaved).toBe(false);
+    expect(ctx.saveFailed).toBe(false);
+    expect(calls.filter((c) => c.method === "PUT" && c.url === "/api/doc/documents/3")).toHaveLength(1);
+
+    act(() => ctx.dismissSaveRefusal());
+    expect(ctx.saveRefusal).toBeNull();
+  });
+
+  it("takes a file deleted elsewhere out of the tree and its tabs when its save answers 404", async () => {
+    const { calls } = await mountLoaded([
+      { method: "PUT", match: "/api/doc/documents/2", status: 404, respond: { error: "Document not found" } },
+    ]);
+    act(() => ctx.openDocument(3));
+    act(() => ctx.openDocument(1));
+    act(() => ctx.openDocument(2));
+    act(() => ctx.updateTitle(2, "Renamed folder"));
+    act(() => ctx.updateTitle(3, "Renamed child"));
+
+    pagehide();
+    await flush();
+    // The folder and everything filed under it leave the tree; the rest stays.
+    expect(ctx.documents.map((d) => d.id).sort()).toEqual([1, 5]);
+    expect(ctx.openTabs).toEqual([1]);
+    expect(ctx.activeId).toBeNull();
+    expect(ctx.saveRefusal).toBe(
+      "\u201cRenamed folder\u201d was deleted elsewhere, so it was removed from your files. Its last change wasn't saved.",
+    );
+    expect(ctx.unsaved).toBe(false);
+    expect(ctx.saveFailed).toBe(false);
+    // Not retried, and nothing is sent for the gone files afterwards.
+    expect(calls.filter((c) => c.method === "PUT" && c.url === "/api/doc/documents/2")).toHaveLength(1);
+    expect(calls.some((c) => c.method === "DELETE")).toBe(false);
+    const before = calls.length;
+    pagehide();
+    await flush();
+    expect(calls.slice(before).filter((c) => c.method === "PUT")).toEqual([]);
+  });
+
+  it("puts a refused second move back to the folder the first one saved", async () => {
+    let n = 0;
+    await mountLoaded([
+      { method: "PUT", match: "/api/doc/documents/3", respond: () => (++n === 1 ? { ok: true } : jsonResponse({ error: "No." }, 400)) },
+    ]);
+    await act(async () => ctx.moveDocument(3, null));
+    pagehide();
+    await flush();
+    await act(async () => ctx.moveDocument(3, 4));
+    pagehide();
+    await flush();
+    expect(ctx.documents.find((d) => d.id === 3)!.parentId).toBeNull();
+  });
+
   it("re-encodes a .cmir edit synchronously when the page goes away", async () => {
     const { calls } = await mountLoaded();
     act(() => ctx.updateContent(5, "<p>first</p>"));
@@ -585,6 +648,75 @@ describe("ReasonDocsProvider", () => {
     expect(ctx.documents.find((d) => d.id === 61)).toMatchObject({ content: "<p>mine</p>" });
     pagehide();
     expect(calls.some((c) => c.method === "PUT")).toBe(false);
+  });
+
+  describe("opening a file known only from the My Files index", () => {
+    const index = {
+      version: 2,
+      generatedAt: "2026-11-03T06:00:00.000Z",
+      count: 4,
+      items: [
+        { id: 70, title: "Gone folder", parentId: null, isFolder: true, updatedAt: 0 },
+        { id: 71, title: "Gone case", parentId: 70, isFolder: false, format: "html", updatedAt: 0 },
+        { id: 72, title: "Filed under it", parentId: 71, isFolder: false, format: "html", updatedAt: 0 },
+        { id: 73, title: "Kept", parentId: null, isFolder: false, format: "html", updatedAt: 0 },
+      ],
+    };
+
+    function mountIndexed(file71: Route["respond"], status?: number) {
+      localStorage.setItem("debate-ai:my-files:file-index", JSON.stringify(index));
+      const fetchMock = mockFetch([
+        { method: "GET", match: "/api/doc/documents/71", status, respond: file71 },
+        { method: "GET", match: "/api/doc/documents", respond: () => Promise.reject(new Error("offline")) },
+        { method: "GET", match: "/api/topic-starters", respond: { items: [] } },
+        { method: "PUT", match: "/api/doc/documents/", respond: { ok: true } },
+        { method: "DELETE", match: "/api/doc/documents/", respond: { ok: true } },
+      ]);
+      mount(
+        <ReasonDocsProvider>
+          <Probe />
+        </ReasonDocsProvider>,
+      );
+      act(() => ctx.ensureLoaded());
+      return fetchMock;
+    }
+
+    it("takes a file deleted elsewhere out of the tree when reading it answers 404", async () => {
+      const { calls } = mountIndexed({ error: "Document not found" }, 404);
+      await flush();
+      expect(ctx.documents.map((d) => d.id)).toEqual([70, 71, 72, 73]);
+
+      act(() => ctx.openDocument(71));
+      await flush();
+      // The file and what is filed under it leave; its folder and the rest stay.
+      expect(ctx.documents.map((d) => d.id)).toEqual([70, 73]);
+      expect(ctx.openTabs).toEqual([]);
+      expect(ctx.activeId).toBeNull();
+      expect(ctx.saveRefusal).toBe("\u201cGone case\u201d was deleted elsewhere, so it was removed from your files.");
+      // The row is already gone: nothing is deleted or saved for it.
+      expect(calls.some((c) => c.method === "DELETE")).toBe(false);
+      pagehide();
+      expect(calls.some((c) => c.method === "PUT")).toBe(false);
+    });
+
+    it("keeps a file it couldn't read and says why instead of doing nothing", async () => {
+      mountIndexed(() => Promise.reject(new Error("offline")));
+      await flush();
+      act(() => ctx.openDocument(71));
+      await flush();
+      expect(ctx.documents.map((d) => d.id)).toEqual([70, 71, 72, 73]);
+      expect(ctx.activeId).toBeNull();
+      expect(ctx.saveRefusal).toBe("\u201cGone case\u201d couldn't be opened. Check your connection and try again.");
+    });
+
+    it("does not treat a server error as a deleted file", async () => {
+      mountIndexed({ error: "boom" }, 500);
+      await flush();
+      act(() => ctx.openDocument(71));
+      await flush();
+      expect(ctx.documents.map((d) => d.id)).toEqual([70, 71, 72, 73]);
+      expect(ctx.saveRefusal).toMatch(/couldn't be opened/);
+    });
   });
 
   describe("checking My Files for updates", () => {

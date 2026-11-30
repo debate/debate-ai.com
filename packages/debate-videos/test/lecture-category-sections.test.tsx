@@ -10,11 +10,25 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 
 vi.mock("next/link", () => ({
-  default: ({ href, children }: { href: string; children?: unknown }) => createElement("a", { href }, children as never),
+  default: ({
+    href,
+    children,
+    className,
+    "aria-current": ariaCurrent,
+  }: {
+    href: string;
+    children?: unknown;
+    className?: string;
+    "aria-current"?: string;
+  }) => createElement("a", { href, className, "aria-current": ariaCurrent }, children as never),
 }));
 
 const { LectureCategoryGridGallery } = await import(
   "../src/components/navigation/category-gallery/LectureCategoryGridGallery"
+);
+
+const { formatBadgeIdForStyle } = await import(
+  "../src/components/navigation/category-gallery/FormatBadgeCards"
 );
 
 const categories = [
@@ -22,11 +36,12 @@ const categories = [
   { key: "novice___introductory", label: "Novice & Introductory", count: 716, maxViews: 1 },
   { key: "topic_lectures", label: "Topic Lectures", count: 312, maxViews: 1 },
   { key: "wsd", label: "WSD", count: 32, maxViews: 1 },
+  { key: "nsda_speech", label: "NSDA Speech", count: 40, maxViews: 1 },
   { key: "brand_new", label: "Brand New", count: 3, maxViews: 1 },
 ];
 
 function sectionOf(html: string, title: string): string {
-  const start = html.indexOf(`<section aria-label="${title}">`);
+  const start = html.indexOf(`<section aria-label="${title}"`);
   expect(start).toBeGreaterThan(-1);
   return html.slice(start, html.indexOf("</section>", start));
 }
@@ -34,14 +49,210 @@ function sectionOf(html: string, title: string): string {
 describe("lecture category sections", () => {
   it("files each category under its heading, unknown ones under More", () => {
     const html = renderToStaticMarkup(createElement(LectureCategoryGridGallery, { categories }));
-    expect(html).toContain('href="/lectures"');
-    expect(sectionOf(html, "Getting started")).toContain("Novice &amp; Introductory");
+    expect(sectionOf(html, "General")).toContain("Novice &amp; Introductory");
     expect(sectionOf(html, "Strategy")).toContain("Negative Strategy");
     expect(sectionOf(html, "Topics &amp; ideas")).toContain("Topic Lectures");
     expect(sectionOf(html, "Formats")).toContain('href="/lectures/wsd"');
+    expect(sectionOf(html, "Topics &amp; ideas")).toContain('href="/lectures/nsda_speech"');
+    expect(sectionOf(html, "Formats")).not.toContain("NSDA Speech");
     expect(sectionOf(html, "More")).toContain("Brand New");
-    // The total stays the sum of every category.
-    expect(html).toContain(">1138<");
+  });
+
+  it("shows only the Formats section on the rounds scope", () => {
+    const html = renderToStaticMarkup(createElement(LectureCategoryGridGallery, { categories, scope: "rounds" }));
+    expect(sectionOf(html, "Formats")).toContain('href="/lectures/wsd"');
+    for (const title of ["General", "Strategy", "Topics &amp; ideas", "More"]) {
+      expect(html).not.toContain(`<section aria-label="${title}"`);
+    }
+  });
+
+  it("leaves the Formats section and the format badges off the lectures scope", () => {
+    const html = renderToStaticMarkup(
+      createElement(LectureCategoryGridGallery, { categories, scope: "lectures", formatCounts: { college: 4 } }),
+    );
+    expect(html).not.toContain('<section aria-label="Formats"');
+    expect(html).not.toContain('href="/videos/college"');
+    expect(html).not.toContain('href="/lectures/wsd"');
+    expect(sectionOf(html, "Strategy")).toContain("Negative Strategy");
+  });
+
+  it("has no All Lectures card", () => {
+    const html = renderToStaticMarkup(createElement(LectureCategoryGridGallery, { categories }));
+    expect(html).not.toContain("All Lectures");
+    expect(html).not.toContain('href="/lectures"');
+  });
+
+  it("leads with the four main category badges", () => {
+    const html = renderToStaticMarkup(
+      createElement(LectureCategoryGridGallery, { categories, formatCounts: { college: 1400, parli: 15 } }),
+    );
+    const hrefs = ["/videos/college", "/videos/policy", "/videos/pf", "/videos/ld"].map((href) =>
+      html.indexOf(`href="${href}"`),
+    );
+    expect(hrefs.every((index) => index > -1)).toBe(true);
+    expect([...hrefs].sort((a, b) => a - b)).toEqual(hrefs);
+    expect(hrefs[3]).toBeLessThan(html.indexOf('<section aria-label="General"'));
+    expect(html.slice(0, html.indexOf('<section aria-label="General"'))).not.toContain("/videos/parli");
+    expect(html).not.toContain("w-[350px]");
+    expect(html).toContain("College Policy");
+    expect(html).toContain("Individual");
+    expect(html).toContain("Forum");
+    expect(html).toContain(">1400<");
+  });
+
+  it("lists Parli under Formats with its count", () => {
+    const html = renderToStaticMarkup(
+      createElement(LectureCategoryGridGallery, { categories, formatCounts: { parli: 15 } }),
+    );
+    const formats = sectionOf(html, "Formats");
+    expect(formats).toContain('href="/videos/parli"');
+    expect(formats).toContain(">15<");
+  });
+
+  it("files Public Forum as Forum Lectures under Topics & ideas", () => {
+    const html = renderToStaticMarkup(
+      createElement(LectureCategoryGridGallery, {
+        categories: [...categories, { key: "public_forum", label: "Public Forum", count: 40, maxViews: 1 }],
+      }),
+    );
+    expect(sectionOf(html, "Topics &amp; ideas")).toContain('href="/lectures/public_forum"');
+    expect(sectionOf(html, "Topics &amp; ideas")).toContain("Forum Lectures");
+    expect(sectionOf(html, "Formats")).not.toContain("public_forum");
+    expect(html).not.toContain(">Public Forum<");
+  });
+
+  it("files Round Analysis under Topics & ideas, not Strategy", () => {
+    const html = renderToStaticMarkup(
+      createElement(LectureCategoryGridGallery, {
+        categories: [...categories, { key: "round_analysis", label: "Round Analysis", count: 17, maxViews: 1 }],
+      }),
+    );
+    expect(sectionOf(html, "Topics &amp; ideas")).toContain('href="/lectures/round_analysis"');
+    expect(sectionOf(html, "Strategy")).not.toContain("round_analysis");
+  });
+
+  it("lists the other sections' items as compact pills in a 2 to 4 column grid", () => {
+    const html = renderToStaticMarkup(createElement(LectureCategoryGridGallery, { categories }));
+    for (const title of ["General", "Strategy", "Topics &amp; ideas", "More"]) {
+      expect(sectionOf(html, title)).toContain("grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4");
+    }
+    expect(html).toContain("rounded-full");
+    expect(html).not.toContain("minmax(9.5rem,12rem)");
+  });
+
+  it("lays the Formats pills out in three equal columns with tight padding", () => {
+    const html = renderToStaticMarkup(
+      createElement(LectureCategoryGridGallery, { categories, formatCounts: { parli: 15 } }),
+    );
+    const formats = sectionOf(html, "Formats");
+    expect(formats).toContain('<ul class="grid grid-cols-3 gap-1"');
+    expect(formats).not.toContain("sm:grid-cols-3");
+    expect(formats).not.toContain("lg:grid-cols-4");
+    expect(formats).toContain("gap-1 px-1.5 py-0.5");
+    expect(formats).not.toContain("px-2 py-1");
+    expect(formats).toContain("truncate");
+    expect(formats.match(/<li/g)).toHaveLength(formats.match(/rounded-full border-\[0\.75px\]/g)!.length);
+  });
+
+  it("stacks the Formats pills in one column in the list layout", () => {
+    const html = renderToStaticMarkup(
+      createElement(LectureCategoryGridGallery, { categories, layout: "list" }),
+    );
+    expect(sectionOf(html, "Formats")).toContain('<ul class="grid grid-cols-1 gap-1.5"');
+  });
+
+  it("draws the top badges as just a small logo, label and count, with no padding", () => {
+    const html = renderToStaticMarkup(createElement(LectureCategoryGridGallery, { categories }));
+    const badges = html.slice(0, html.indexOf('<section aria-label="General"'));
+    expect(badges.match(/h-24 w-24/g)).toHaveLength(4);
+    expect(html).not.toContain("h-40 w-40");
+    expect(badges).not.toMatch(/class="[^"]*\bp-\d/);
+  });
+
+  it("draws only the four format cards on the formats scope, the active one selected", () => {
+    const html = renderToStaticMarkup(
+      createElement(LectureCategoryGridGallery, {
+        categories,
+        scope: "formats",
+        activeFormatId: "ld",
+        formatCounts: { ld: 321 },
+      }),
+    );
+    for (const href of ["/videos/college", "/videos/policy", "/videos/pf", "/videos/ld"]) {
+      expect(html).toContain(`href="${href}"`);
+    }
+    expect(html).not.toContain("<section");
+    expect(html).toContain(">321<");
+    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(html.indexOf('aria-current="page"')).toBeGreaterThan(html.indexOf('href="/videos/pf"'));
+    expect(html.indexOf('aria-current="page"')).toBeLessThan(html.indexOf(">321<"));
+  });
+
+  it("draws the format cards without any category facets, none selected by default", () => {
+    const html = renderToStaticMarkup(createElement(LectureCategoryGridGallery, { scope: "formats" }));
+    expect(html.match(/<li/g)).toHaveLength(4);
+    expect(html).not.toContain("aria-current");
+  });
+
+  it("maps a debate style to its division card", () => {
+    expect(formatBadgeIdForStyle(1)).toBe("policy");
+    expect(formatBadgeIdForStyle(2)).toBe("pf");
+    expect(formatBadgeIdForStyle(3)).toBe("ld");
+    expect(formatBadgeIdForStyle(4)).toBe("college");
+    expect(formatBadgeIdForStyle(8)).toBeUndefined();
+    expect(formatBadgeIdForStyle("")).toBeUndefined();
+  });
+
+  it("lists no Open Super Debates card anywhere", () => {
+    const html = renderToStaticMarkup(
+      createElement(LectureCategoryGridGallery, {
+        categories: [...categories, { key: "open_super_debates", label: "Open Super Debates", count: 3, maxViews: 1 }],
+      }),
+    );
+    expect(html).not.toContain("Open Super Debates");
+    expect(html).not.toContain("/lectures/open_super_debates");
+  });
+
+  it("shows Open Public in Formats after Demo Debates, linked by its slug", () => {
+    const html = renderToStaticMarkup(
+      createElement(LectureCategoryGridGallery, {
+        categories: [
+          ...categories,
+          { key: "demo_debates", label: "Demo Debates", count: 78, maxViews: 1 },
+          { key: "open_public", label: "Open Public", count: 5, maxViews: 1 },
+        ],
+      }),
+    );
+    const formats = sectionOf(html, "Formats");
+    expect(formats).toContain("Open Public");
+    expect(formats).toContain('href="/lectures/open_public"');
+    expect(formats.indexOf("Open Public")).toBeGreaterThan(formats.indexOf("Demo Debates"));
+    expect(sectionOf(html, "More")).not.toContain("Open Public");
+  });
+
+  it("draws Open Public with its Super Debate badge instead of a lucide glyph", () => {
+    const html = renderToStaticMarkup(
+      createElement(LectureCategoryGridGallery, {
+        categories: [{ key: "open_public", label: "Open Public", count: 5, maxViews: 1 }],
+      }),
+    );
+    const pill = html.slice(html.indexOf('href="/lectures/open_public"'), html.indexOf("</a>", html.indexOf('href="/lectures/open_public"')));
+    expect(pill).toMatch(/<img[^>]*icon-open-public[^>]*class="h-4 w-4 object-contain"/);
+    expect(pill).not.toContain("<svg");
+  });
+
+  it("lists Miscellaneous in General, after the other General categories", () => {
+    const html = renderToStaticMarkup(
+      createElement(LectureCategoryGridGallery, {
+        categories: [...categories, { key: "miscellaneous", label: "Miscellaneous", count: 7, maxViews: 1 }],
+      }),
+    );
+    const general = sectionOf(html, "General");
+    expect(general).toContain('href="/lectures/miscellaneous"');
+    expect(general).toContain(">7<");
+    expect(general.indexOf("/lectures/miscellaneous")).toBeGreaterThan(general.indexOf("/lectures/novice___introductory"));
+    expect(html).not.toContain('<section aria-label="Miscellaneous"');
+    expect(sectionOf(html, "More")).not.toContain("Miscellaneous");
   });
 
   it("adds the collection links to Formats", () => {

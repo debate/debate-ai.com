@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import {
   ICON_HOVER_COLORS,
@@ -10,6 +10,8 @@ import {
   pickIconHoverColor,
   pickIconHoverDuration,
   pickIconHoverEffect,
+  playRandomIconAnimation,
+  setSidebarIconAnimations,
   sidebarIconFor,
 } from "../src/ui/layout/sidebar-icon-hover";
 
@@ -46,7 +48,7 @@ describe("sidebar icon hover", () => {
 
   it("finds the icon of the row under the pointer, inside the sidebar only", () => {
     const root = document.createElement("aside");
-    root.innerHTML = '<a href="/x"><svg></svg><span>Card Search</span></a><div><span>no row</span></div>';
+    root.innerHTML = '<a href="/x"><svg></svg><span>Shared Cites</span></a><div><span>no row</span></div>';
     document.body.append(root);
     const label = root.querySelector("span")!;
     expect(sidebarIconFor(label, root)?.icon).toBe(root.querySelector("svg"));
@@ -78,9 +80,38 @@ describe("sidebar icon animation setting", () => {
   it("never picks an icon inside the app dock, even when the dock sits in the sidebar", () => {
     const root = document.createElement("aside");
     root.innerHTML =
-      '<div data-no-icon-hover><a href="/videos"><svg></svg></a></div><a href="/x"><svg></svg><span>Card Search</span></a>';
+      '<div data-no-icon-hover><a href="/videos"><svg></svg></a></div><a href="/x"><svg></svg><span>Shared Cites</span></a>';
     document.body.append(root);
     expect(sidebarIconFor(root.querySelector("[data-no-icon-hover] svg"), root)).toBeNull();
     expect(sidebarIconFor(root.querySelector("span"), root)).not.toBeNull();
+  });
+
+  describe("playRandomIconAnimation", () => {
+    const icon = () => {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.style.color = "red";
+      document.body.append(svg);
+      return svg;
+    };
+    afterEach(() => setSidebarIconAnimations(true));
+
+    it("tints the icon, plays an icon at most once per 3s unless forced, and keeps its own color", () => {
+      const svg = icon();
+      playRandomIconAnimation(svg);
+      const tint = svg.style.color;
+      expect(tint).not.toBe("red");
+      svg.style.color = "red";
+      playRandomIconAnimation(svg);
+      expect(svg.style.color).toBe("red");
+      playRandomIconAnimation(svg, { force: true });
+      expect(svg.style.color).not.toBe("red");
+    });
+
+    it("does nothing when the reader turned the animation off", () => {
+      setSidebarIconAnimations(false);
+      const svg = icon();
+      playRandomIconAnimation(svg, { force: true });
+      expect(svg.style.color).toBe("red");
+    });
   });
 });

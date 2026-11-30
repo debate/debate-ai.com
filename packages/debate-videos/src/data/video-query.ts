@@ -16,7 +16,15 @@ import type {
   VideoSuggestions,
 } from "../types/videos";
 import type { VideoRow } from "./video-rows";
-import { LEGACY_SEASON, normalizeCategoryKey } from "./video-rows";
+import { DEMO_CATEGORY_KEY } from "./demo-style";
+import { MISCELLANEOUS_CATEGORY } from "./lecture-classifier";
+import {
+  isOpenPublicKey,
+  isOpenPublicRow,
+  OPEN_PUBLIC_CATEGORY_KEY,
+  OPEN_PUBLIC_CATEGORY_LABEL,
+} from "./open-public";
+import { isUnsortedLecture, LEGACY_SEASON, MISCELLANEOUS_CATEGORY_KEY, normalizeCategoryKey } from "./video-rows";
 
 export type {
   VideoSortOrder,
@@ -138,6 +146,17 @@ export function parseSeasonFilter(year?: string | null): number | null {
 export const STYLE_FOR_CATEGORY_KEY: Readonly<Record<string, number>> = { wsd: 5, acc: 6, parli: 8, congress: 9 };
 
 /**
+ * The format a row is filtered and counted under. A round has its own; a demo
+ * debate has one too, but only inside the demo category, where the style
+ * dropdown picks between PF demos, Policy demos and so on. Elsewhere a demo is
+ * a lecture and a style filter does not reach it.
+ */
+function styleWithin(row: VideoRow, categoryKey: string | null): number | null {
+  if (row.style !== null) return row.style;
+  return categoryKey === DEMO_CATEGORY_KEY ? (row.demoStyle ?? null) : null;
+}
+
+/**
  * Applies every filter in {@link VideoQueryParams} except pagination.
  *
  * @param rows - Candidate rows.
@@ -151,6 +170,7 @@ export function filterVideoRows(rows: VideoRow[], params: VideoQueryParams): Vid
   // mapped onto the shelf it was folded into.
   const categoryKey = params.categoryKey ? normalizeCategoryKey(params.categoryKey) : null;
   const categoryStyle = categoryKey ? STYLE_FOR_CATEGORY_KEY[categoryKey] : undefined;
+  const openPublic = isOpenPublicKey(categoryKey);
   // An empty allow-list matches nothing (an empty history or favourites list),
   // exactly as the API answers it; only `null` means "no id filter".
   const idSet = params.ids ? new Set(params.ids) : null;
@@ -165,14 +185,23 @@ export function filterVideoRows(rows: VideoRow[], params: VideoQueryParams): Vid
     if (params.source && params.source !== "all" && row.source !== params.source) return false;
     if (params.lecturesOnly && row.style !== null) return false;
     if (params.topPicksOnly && !row.isTopPick) return false;
-    if (categoryKey && row.categoryKey !== categoryKey && (categoryStyle === undefined || row.style !== categoryStyle)) {
+    if (
+      categoryKey &&
+      row.categoryKey !== categoryKey &&
+      (categoryStyle === undefined || row.style !== categoryStyle) &&
+      !(openPublic && isOpenPublicRow(row)) &&
+      !(categoryKey === MISCELLANEOUS_CATEGORY_KEY && isUnsortedLecture(row))
+    ) {
       return false;
     }
-    if (params.style != null && row.style !== params.style) return false;
+    if (params.style != null && styleWithin(row, categoryKey) !== params.style) return false;
     if (season !== null && row.seasonYear !== season) return false;
     if (idSet && !idSet.has(row.videoId)) return false;
     if (excludeSet && excludeSet.has(row.videoId)) return false;
-    if (styles && (row.style === null || !styles.has(row.style))) return false;
+    if (styles) {
+      const style = styleWithin(row, categoryKey);
+      if (style === null || !styles.has(style)) return false;
+    }
     if (phrases.length && !competitorMatches(row, phrases)) return false;
     if (tokens.length && !tokens.every((token) => row.searchText.includes(token))) return false;
     if (
@@ -262,7 +291,9 @@ export function computeVideoFacets(rows: VideoRow[], params: VideoQueryParams): 
   const yearCounts: Record<string, number> = {};
   const styleCounts: Record<number, number> = {};
 
-  const forYears = params.style != null ? base.filter((r) => r.style === params.style) : base;
+  const categoryKey = params.categoryKey ? normalizeCategoryKey(params.categoryKey) : null;
+  const forYears =
+    params.style != null ? base.filter((r) => styleWithin(r, categoryKey) === params.style) : base;
   for (const row of forYears) {
     const key = row.seasonYear === LEGACY_SEASON ? "legacy" : String(row.seasonYear);
     yearCounts[key] = (yearCounts[key] ?? 0) + 1;
@@ -271,8 +302,9 @@ export function computeVideoFacets(rows: VideoRow[], params: VideoQueryParams): 
   const season = parseSeasonFilter(params.year);
   const forStyles = season !== null ? base.filter((r) => r.seasonYear === season) : base;
   for (const row of forStyles) {
-    if (row.style == null) continue;
-    styleCounts[row.style] = (styleCounts[row.style] ?? 0) + 1;
+    const style = styleWithin(row, categoryKey);
+    if (style === null) continue;
+    styleCounts[style] = (styleCounts[style] ?? 0) + 1;
   }
 
   return { yearCounts, styleCounts };
@@ -290,27 +322,42 @@ export const HIDDEN_LECTURE_CATEGORIES = new Set(["Awards"]);
 export function computeLectureCategories(rows: VideoRow[]): LectureCategoryFacet[] {
   const byLabel = new Map<string, LectureCategoryFacet>();
 
+  const openPublic: LectureCategoryFacet = {
+    key: OPEN_PUBLIC_CATEGORY_KEY,
+    label: OPEN_PUBLIC_CATEGORY_LABEL,
+    count: 0,
+    maxViews: 0,
+  };
+
   for (const row of rows) {
+    // Open Public is a view over two other categories, so a row counts toward
+    // its own card and this one.
+    if (isOpenPublicRow(row)) {
+      openPublic.count += 1;
+      openPublic.maxViews = Math.max(openPublic.maxViews, row.viewCount);
+    }
     // A round normally has no category; one filed under a collection too (an
     // ACC tournament round) counts toward that collection's card, matching
     // what `/videos/<category>` lists.
-    if (!row.category || !row.categoryKey) continue;
-    if (HIDDEN_LECTURE_CATEGORIES.has(row.category)) continue;
-    const existing = byLabel.get(row.category);
+    // A lecture with no category, or an unknown one, is counted under
+    // Miscellaneous instead of being left out (see `isUnsortedLecture`).
+    const unsorted = isUnsortedLecture(row);
+    const label = unsorted ? MISCELLANEOUS_CATEGORY : row.category;
+    const key = unsorted ? MISCELLANEOUS_CATEGORY_KEY : row.categoryKey;
+    if (!label || !key) continue;
+    if (HIDDEN_LECTURE_CATEGORIES.has(label)) continue;
+    const existing = byLabel.get(label);
     if (existing) {
       existing.count += 1;
       existing.maxViews = Math.max(existing.maxViews, row.viewCount);
     } else {
-      byLabel.set(row.category, {
-        key: row.categoryKey,
-        label: row.category,
-        count: 1,
-        maxViews: row.viewCount,
-      });
+      byLabel.set(label, { key, label, count: 1, maxViews: row.viewCount });
     }
   }
 
-  return [...byLabel.values()].sort((a, b) => b.maxViews - a.maxViews);
+  const facets = [...byLabel.values()];
+  if (openPublic.count > 0) facets.push(openPublic);
+  return facets.sort((a, b) => b.maxViews - a.maxViews);
 }
 
 export type { VideoSuggestionKind, VideoSuggestion, VideoSuggestions } from "../types/videos";

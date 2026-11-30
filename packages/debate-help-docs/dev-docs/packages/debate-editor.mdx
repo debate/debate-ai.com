@@ -23,6 +23,59 @@ debate-editor/
 └── test/             # Vitest suites for editor data-model helpers
 ```
 
+## Quick card deep links
+
+Settings → More saved work → **Quick cards** → **Manage** links each
+`saved_quick_cards` row to `/reason-editor?quickCard=<id>` (the row's
+`client_id`, which is the card's own `id`). `QUICK_CARDS_PAGE_HREF`,
+`QUICK_CARD_LINK_PARAM`, `buildQuickCardOpenHref`, `readLinkedQuickCardId`
+and `searchWithoutQuickCardLink` live in `overlay/editor/quick-card-link.ts`
+(public subpath `@debate-ai/editor/quick-card-link`, no imports, so the app
+reads it without the engine); `sqlToolItemHref` in `apps/debate-ai.com`
+mirrors it and a test checks they agree.
+
+The React shell's `boot()` (`overlay/react/singleton.ts`) calls
+`openQuickCardFromLocation` (`overlay/editor/quick-card-link-open.ts`)
+once the view is up. It waits on `quickCardsStore.ready()` — the first
+`init()`'s promise, so a card that only arrives with the account merge is
+still found — then opens `quickCardsManageUI` with that card selected and
+scrolls its row into view, or posts an info notice for an id this device's
+library doesn't hold. Either way it drops `?quickCard=` (keeping `?doc=` and
+every other parameter) so a reload doesn't reopen the window.
+
+Known gaps: the link only acts where the editor boots, so a page that never
+mounts it ignores the parameter; a card that arrives in a later merge (another
+tab's change after load) isn't picked up — the link has already said "not
+found".
+
+## Flashcard deck deep links
+
+Settings → More saved work → **Flashcard decks** → **Manage** links each
+`saved_learn_decks` row to `/reason-editor?flashcardDeck=<id>` (the row's
+`client_id`, which is the deck's `deckId`). `FLASHCARD_DECKS_PAGE_HREF`,
+`FLASHCARD_DECK_LINK_PARAM`, `buildFlashcardDeckOpenHref`,
+`readLinkedFlashcardDeckId` and `searchWithoutFlashcardDeckLink` live in
+`overlay/editor/flashcard-deck-link.ts` (public subpath
+`@debate-ai/editor/flashcard-deck-link`, no imports); `sqlToolItemHref` in
+`apps/debate-ai.com` mirrors it and a test checks they agree.
+
+`boot()` also calls `openFlashcardDeckFromLocation`
+(`overlay/editor/flashcard-deck-link-open.ts`). It waits on
+`learnDecksSync.ready()` — resolved when the first `init()` (started by the
+engine once the Learn store loads) finishes its merge, so a deck adopted from
+the account is found; a second `init()` now returns the first one's promise —
+for at most `FLASHCARD_DECK_READY_TIMEOUT_MS` (15 s), then calls
+`openDeckManageAt(deckId)`. That opens the Decks overlay
+(`learn-deck-manage-ui.ts`, replacing one already open) with the deck's row
+outlined, marked `aria-current`, its cards expanded and scrolled into view
+once; an id this device doesn't hold posts an info notice instead. Either way
+it drops `?flashcardDeck=` and keeps every other parameter.
+
+Known gaps: as for quick cards, only a page where the editor boots acts on the
+link, and a deck that arrives after the merge isn't picked up. Flashcards
+(`saved_learn_cards`) have no per-row link yet: their list lives in
+`learn-manage-ui.ts`, an upstream file, so that link needs a patch hook.
+
 ## Tests
 
 ```bash

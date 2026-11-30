@@ -14,6 +14,17 @@ name: Native Wrapper and Browser Extension Release
 # also best-effort: both repackage the Linux .deb from build-desktop
 # (apps/debate-native-wrapper/docs/FLATPAK.md and docs/SNAP.md).
 #
+# The MSIX is best-effort too. Tauri does not bundle MSIX, so build-msix
+# converts the x64 .msi from build-desktop with the MSIX Packaging Tool CLI
+# (elevated, on a Windows runner) using the identity in
+# apps/debate-native-wrapper/store.json. Two outputs:
+#   - an unsigned package, submitted to the Microsoft Store by publish-store
+#     (msstore CLI; tag pushes, or manual runs with publish_store ticked);
+#   - a copy signed with PFX_BASE64, attached to the release and wrapped in a
+#     NuGet package pushed to GitHub Packages (nuget.pkg.github.com) by
+#     publish-msix-package, since GitHub Packages has no MSIX registry.
+# See apps/debate-native-wrapper/docs/APP_STORES.md.
+#
 # Updater .sig files are not published: tauri-action uploads one per bundle,
 # and the normalize step deletes them all before the release goes public
 # (the updater reads its signatures inline from latest.json).
@@ -33,6 +44,10 @@ on:
         description: "Create and publish the native-wrapper-v<version> release (uncheck for a build-only test with no release upload)"
         type: boolean
         default: true
+      publish_store:
+        description: "Also submit the MSIX to the Microsoft Store (needs the Partner Center secrets; tag pushes always submit)"
+        type: boolean
+        default: false
 
 concurrency:
   group: native-wrapper-release-${{ github.ref }}
@@ -308,6 +323,15 @@ jobs:
         with:
           name: native-wrapper-linux-deb
           path: apps/debate-native-wrapper/src-tauri/target/release/bundle/deb/*.deb
+          if-no-files-found: error
+
+      # build-msix converts this .msi (docs/APP_STORES.md).
+      - name: Keep the x64 .msi for the MSIX build
+        if: matrix.os == 'windows-latest' && matrix.args == ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-wrapper-windows-msi
+          path: apps/debate-native-wrapper/src-tauri/target/release/bundle/msi/*.msi
           if-no-files-found: error
 
   build-android:
@@ -780,6 +804,307 @@ jobs:
           snap: ${{ steps.package.outputs.path }}
           release: ${{ steps.package.outputs.channel }}
 
+  # Converts the x64 .msi to MSIX with the MSIX Packaging Tool CLI, which needs
+  # an elevated shell. GitHub-hosted runners may not support the tool; set the
+  # repository variable MSIX_RUNNER_LABELS to a JSON runs-on value for a
+  # self-hosted Windows runner (run as administrator, with the tool and the
+  # Windows SDK installed), e.g. ["self-hosted","windows","msix"].
+  #
+  # The package identity comes from apps/debate-native-wrapper/store.json and
+  # is checked against the built AppxManifest.xml, because Store submissions
+  # must match it. The unsigned package is the Microsoft Store copy (the Store
+  # re-signs it). A second copy signed with PFX_BASE64 is the GitHub Release /
+  # GitHub Packages copy; that certificate's subject must equal the Publisher.
+  build-msix:
+    name: Build MSIX (from the Windows .msi, best-effort)
+    needs: [prepare-release, build-desktop]
+    if: always() && (needs.prepare-release.result == 'success' || needs.prepare-release.result == 'skipped') && needs.build-desktop.result != 'cancelled'
+    runs-on: ${{ fromJSON(vars.MSIX_RUNNER_LABELS || '"windows-latest"') }}
+    timeout-minutes: 60
+    continue-on-error: true
+    permissions:
+      contents: write
+    outputs:
+      built: ${{ steps.package.outputs.built }}
+      signed: ${{ steps.sign.outputs.signed }}
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      WRAPPER: apps/debate-native-wrapper
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the Windows x64 .msi
+        uses: actions/download-artifact@v4
+        with:
+          name: native-wrapper-windows-msi
+          path: ${{ runner.temp }}/msi
+
+      - name: Convert the .msi to an unsigned MSIX with the Store identity
+        id: package
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          $principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
+          if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+            throw "MsixPackagingTool.exe create-package must run elevated. Run the self-hosted runner as an administrator."
+          }
+
+          $conf = Get-Content "$env:WRAPPER/src-tauri/tauri.conf.json" -Raw | ConvertFrom-Json
+          $store = (Get-Content "$env:WRAPPER/store.json" -Raw | ConvertFrom-Json).microsoftStore
+          $version = ($conf.version -split '[-+]')[0]
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Cannot make an MSIX version from '$($conf.version)'." }
+          $msixVersion = "$version.0"
+          $name = $conf.productName -replace ' ', '.'
+
+          $mpt = Get-Command MsixPackagingTool.exe -ErrorAction SilentlyContinue
+          if (-not $mpt) {
+            Write-Host "MsixPackagingTool.exe not found, trying winget (Microsoft Store 9N5LW3JBCXKF)."
+            winget install --id 9N5LW3JBCXKF --source msstore --accept-package-agreements --accept-source-agreements --disable-interactivity
+            $mpt = Get-Command MsixPackagingTool.exe -ErrorAction SilentlyContinue
+          }
+          if (-not $mpt) {
+            throw "MsixPackagingTool.exe is not available on this runner. Use a self-hosted Windows runner with the MSIX Packaging Tool installed (set the MSIX_RUNNER_LABELS variable)."
+          }
+
+          $msi = (Get-ChildItem (Join-Path $env:RUNNER_TEMP 'msi') -Filter *.msi | Select-Object -First 1).FullName
+          $outDir = Join-Path $env:RUNNER_TEMP 'msix-store'
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+          $out = Join-Path $outDir "$($name)_$($version)_x64.msix"
+          $esc = { param($v) [Security.SecurityElement]::Escape($v) }
+
+          $xml = @"
+          <MsixPackagingToolTemplate xmlns="http://schemas.microsoft.com/appx/msixpackagingtool/template/2018">
+            <Installer Path="$(& $esc $msi)" Arguments="/quiet /norestart" />
+            <SaveLocation PackagePath="$(& $esc $out)" />
+            <PackageInformation
+              PackageName="$(& $esc $store.identityName)"
+              PackageDisplayName="$(& $esc $conf.productName)"
+              PublisherName="$(& $esc $store.publisher)"
+              PublisherDisplayName="$(& $esc $store.publisherDisplayName)"
+              Version="$msixVersion" />
+          </MsixPackagingToolTemplate>
+          "@
+          $template = Join-Path $env:RUNNER_TEMP 'msix-template.xml'
+          Set-Content -Path $template -Value $xml -Encoding utf8
+
+          $p = Start-Process -FilePath $mpt.Source -ArgumentList @('create-package', '--template', "`"$template`"", '-v') -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode -ne 0) { throw "MsixPackagingTool.exe create-package exited with $($p.ExitCode)." }
+          if (-not (Test-Path $out)) { throw "create-package finished without producing $out." }
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [IO.Compression.ZipFile]::OpenRead($out)
+          try {
+            $reader = [IO.StreamReader]::new($zip.GetEntry('AppxManifest.xml').Open())
+            try { [xml]$manifest = $reader.ReadToEnd() } finally { $reader.Dispose() }
+          } finally { $zip.Dispose() }
+          $identity = $manifest.Package.Identity
+          $display = $manifest.Package.Properties.PublisherDisplayName
+          if ($identity.Name -ne $store.identityName -or $identity.Publisher -ne $store.publisher -or $display -ne $store.publisherDisplayName) {
+            throw "AppxManifest.xml does not match store.json: Name='$($identity.Name)' Publisher='$($identity.Publisher)' PublisherDisplayName='$display'."
+          }
+          Write-Host "Manifest identity OK: $($identity.Name) / $($identity.Publisher) / $display / $($identity.Version)"
+
+          "path=$out" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "built=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Upload the unsigned Store package
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-wrapper-msix-store
+          path: ${{ steps.package.outputs.path }}
+          if-no-files-found: error
+
+      - name: Sign a copy for GitHub (skips if PFX_BASE64 is not set)
+        id: sign
+        env:
+          PFX_BASE64: ${{ secrets.PFX_BASE64 }}
+          PFX_PASSWORD: ${{ secrets.PFX_PASSWORD }}
+          UNSIGNED: ${{ steps.package.outputs.path }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrEmpty($env:PFX_BASE64) -or [string]::IsNullOrEmpty($env:PFX_PASSWORD)) {
+            Write-Host "::notice::PFX_BASE64 / PFX_PASSWORD are not set, so no signed MSIX for GitHub Releases and GitHub Packages."
+            exit 0
+          }
+
+          $store = (Get-Content "$env:WRAPPER/store.json" -Raw | ConvertFrom-Json).microsoftStore
+          $pfx = Join-Path $env:RUNNER_TEMP 'msix-signing.pfx'
+          try {
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX_BASE64))
+            $cert = [Security.Cryptography.X509Certificates.X509Certificate2]::new($pfx, $env:PFX_PASSWORD)
+            if ($cert.Subject -ne $store.publisher) {
+              throw "The signing certificate subject '$($cert.Subject)' must equal the package Publisher '$($store.publisher)'."
+            }
+
+            $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue |
+              Sort-Object FullName -Descending | Select-Object -First 1
+            if (-not $signtool) { throw "signtool.exe not found; install the Windows SDK on the runner." }
+
+            $signed = Join-Path $env:GITHUB_WORKSPACE (Split-Path $env:UNSIGNED -Leaf)
+            Copy-Item $env:UNSIGNED $signed -Force
+            & $signtool.FullName sign /fd SHA256 /f $pfx /p $env:PFX_PASSWORD /tr http://timestamp.digicert.com /td SHA256 $signed
+            if ($LASTEXITCODE -ne 0) { throw "signtool sign exited with $LASTEXITCODE." }
+
+            $signer = (Get-AuthenticodeSignature $signed).SignerCertificate
+            if (-not $signer -or $signer.Subject -ne $store.publisher) { throw "The MSIX is not signed by '$($store.publisher)'." }
+
+            "path=$signed" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            "signed=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          } finally {
+            Remove-Item $pfx -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Upload the signed artifact
+        if: steps.sign.outputs.signed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-wrapper-msix
+          path: ${{ steps.sign.outputs.path }}
+          if-no-files-found: error
+
+      - name: Attach the signed MSIX to the release
+        if: steps.sign.outputs.signed == 'true' && needs.prepare-release.outputs.release_id != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.prepare-release.outputs.tag }}
+          MSIX: ${{ steps.sign.outputs.path }}
+        run: gh release upload $env:TAG $env:MSIX --clobber
+
+  # GitHub Packages has no MSIX registry, so the signed .msix is wrapped in a
+  # NuGet package (msix/<file>.msix) and pushed to nuget.pkg.github.com with
+  # GITHUB_TOKEN. Only for a real release (not a build-only test).
+  publish-msix-package:
+    name: Publish MSIX to GitHub Packages (NuGet)
+    needs: [prepare-release, build-msix]
+    if: always() && needs.prepare-release.result == 'success' && needs.build-msix.outputs.signed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSION: ${{ needs.prepare-release.outputs.version }}
+    steps:
+      - name: Download the MSIX
+        uses: actions/download-artifact@v4
+        with:
+          name: native-wrapper-msix
+          path: ${{ runner.temp }}/msix
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Pack the MSIX as a NuGet package
+        run: |
+          set -euo pipefail
+          MSIX="$(ls "$RUNNER_TEMP"/msix/*.msix | head -n 1)"
+          PKG="$RUNNER_TEMP/nuget-pkg"
+          mkdir -p "$PKG"
+          cp "$MSIX" "$PKG/"
+          cat > "$PKG/Debate.AI.Msix.csproj" <<EOF
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <TargetFramework>netstandard2.0</TargetFramework>
+              <PackageId>Debate.AI.Msix</PackageId>
+              <Version>$VERSION</Version>
+              <Authors>Debate AI</Authors>
+              <Description>Signed Windows MSIX package of the Debate AI native wrapper.</Description>
+              <RepositoryUrl>https://github.com/$GITHUB_REPOSITORY</RepositoryUrl>
+              <PackageProjectUrl>https://github.com/$GITHUB_REPOSITORY</PackageProjectUrl>
+              <IncludeBuildOutput>false</IncludeBuildOutput>
+              <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+              <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+              <NoWarn>\$(NoWarn);NU5128;NU5105</NoWarn>
+            </PropertyGroup>
+            <ItemGroup>
+              <None Include="$(basename "$MSIX")" Pack="true" PackagePath="msix/" />
+            </ItemGroup>
+          </Project>
+          EOF
+          dotnet pack "$PKG/Debate.AI.Msix.csproj" -c Release -o "$PKG/out"
+          ls -l "$PKG/out"
+          echo "NUPKG_DIR=$PKG/out" >> "$GITHUB_ENV"
+
+      - name: Push to GitHub Packages
+        if: needs.prepare-release.outputs.release_id != ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          dotnet nuget push "$NUPKG_DIR"/*.nupkg \
+            --source "https://nuget.pkg.github.com/${OWNER}/index.json" \
+            --api-key "$GITHUB_TOKEN" \
+            --skip-duplicate
+          echo "Pushed Debate.AI.Msix $VERSION to https://github.com/${GITHUB_REPOSITORY}/packages" >> "$GITHUB_STEP_SUMMARY"
+
+  # Submits the unsigned MSIX (the Store re-signs it) to Partner Center with the
+  # Microsoft Store Developer CLI. Skipped unless this is a native-wrapper-v*
+  # tag, or a manual run with "Submit to the Microsoft Store" ticked.
+  publish-store:
+    name: Publish MSIX to the Microsoft Store
+    needs: [build-msix]
+    if: >-
+      always() &&
+      needs.build-msix.outputs.built == 'true' &&
+      (startsWith(github.ref, 'refs/tags/native-wrapper-v') || (github.event_name == 'workflow_dispatch' && inputs.publish_store))
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      WRAPPER: apps/debate-native-wrapper
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the unsigned Store package
+        uses: actions/download-artifact@v4
+        with:
+          name: native-wrapper-msix-store
+          path: ${{ runner.temp }}/store
+
+      - name: Check for Partner Center credentials
+        env:
+          AZURE_AD_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          AZURE_AD_APPLICATION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          AZURE_AD_APPLICATION_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+          SELLER_ID: ${{ secrets.SELLER_ID }}
+        run: |
+          $missing = @('AZURE_AD_TENANT_ID', 'AZURE_AD_APPLICATION_CLIENT_ID', 'AZURE_AD_APPLICATION_SECRET', 'SELLER_ID') |
+            Where-Object { [string]::IsNullOrEmpty([Environment]::GetEnvironmentVariable($_)) }
+          if ($missing) {
+            Write-Host "::error::Missing Partner Center secret(s): $($missing -join ', '). See apps/debate-native-wrapper/docs/APP_STORES.md."
+            exit 1
+          }
+
+      - uses: microsoft/microsoft-store-apppublisher@v1.4
+
+      - name: Create the Store submission and upload the MSIX
+        env:
+          AZURE_AD_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          AZURE_AD_APPLICATION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          AZURE_AD_APPLICATION_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+          SELLER_ID: ${{ secrets.SELLER_ID }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $store = (Get-Content "$env:WRAPPER/store.json" -Raw | ConvertFrom-Json).microsoftStore
+          $msix = (Get-ChildItem (Join-Path $env:RUNNER_TEMP 'store') -Filter *.msix | Select-Object -First 1).FullName
+          if (-not $msix) { throw "No .msix found in the downloaded artifact." }
+
+          msstore reconfigure --tenantId $env:AZURE_AD_TENANT_ID --sellerId $env:SELLER_ID --clientId $env:AZURE_AD_APPLICATION_CLIENT_ID --clientSecret $env:AZURE_AD_APPLICATION_SECRET
+          if ($LASTEXITCODE -ne 0) { throw "msstore reconfigure exited with $LASTEXITCODE." }
+
+          msstore publish $msix -id $store.storeId -v
+          if ($LASTEXITCODE -ne 0) { throw "msstore publish exited with $LASTEXITCODE." }
+
+          "Submitted $(Split-Path $msix -Leaf) to Microsoft Store product $($store.storeId)." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
   publish-release:
     name: Publish release
     needs:
@@ -791,6 +1116,7 @@ jobs:
       - build-ios-unsigned
       - build-flatpak
       - build-snap
+      - build-msix
     if: >-
       always() &&
       needs.prepare-release.result == 'success' &&

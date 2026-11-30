@@ -13,7 +13,7 @@ describe("ProfileNationalsHistory", () => {
   it("lists a school's NDCA titles and elim finishes by year, without speaker places", async () => {
     mounted = await mount(<ProfileNationalsHistory school="Glenbrook North High School (IL)" />);
     const text = mounted.container.textContent ?? "";
-    expect(text).toContain("TOC, NDCA & Glenbrooks nationals");
+    expect(text).toContain("TOC, NDCA, Barkley, Cal & Glenbrooks nationals");
     expect(text).toContain("Quarterfinalist");
     expect(text).toContain("Matt Fisher & Stephanie Spies");
     // Speaker places below first only score points; they aren't listed.
@@ -39,7 +39,7 @@ describe("ProfileNationalsHistory", () => {
   it("merges TOC, NDCA and Barkley finishes into one list, newest year first", async () => {
     mounted = await mount(<ProfileNationalsHistory school="St. Mark's School of Texas (TX)" />);
     const text = mounted.container.textContent ?? "";
-    expect(text.match(/TOC, NDCA, Barkley & Glenbrooks nationals/g)).toHaveLength(1);
+    expect(text.match(/TOC, NDCA, Barkley, Cal & Glenbrooks nationals/g)).toHaveLength(1);
     expect(text).toContain("1 TOC title");
     expect(text).toContain("2 NDCA titles");
     expect(text).not.toContain("0 NDCA top speakers");
@@ -47,10 +47,17 @@ describe("ProfileNationalsHistory", () => {
     const years = items.map((t) => Number(t.slice(0, 4)));
     expect(years).toEqual([...years].sort((a, b) => b - a));
     expect(items.find((t) => t.includes("Ansh Khullar"))).toMatch(/^2016NDCA/);
+    // 2017 NDCA semis: team code WW was Wilson & Wang (St. Mark's), not a "WW" school.
+    expect(items.find((t) => t.includes("Harris Wilson") && t.includes("Max Wang"))).toMatch(/^2017NDCA/);
+    expect(text).not.toContain("WW (Harris Wilson and partner)");
     expect(items.find((t) => t.includes("Steven Sklaver"))).toMatch(/^1989TOC/);
     expect(items.find((t) => t.includes("Alex Gulakov") && t.includes("Barkley"))).toMatch(/^2009Barkley/);
-    // No source subtitle: the sources are named in the docs, not on the page.
-    expect(mounted.container.querySelectorAll("a")).toHaveLength(0);
+    // Each team's (or LD debater's) name links to its @handle profile.
+    const links = [...mounted.container.querySelectorAll("a")];
+    expect(links.length).toBeGreaterThan(0);
+    expect(links.every((a) => (a.getAttribute("href") ?? "").startsWith("/@"))).toBe(true);
+    const gulakov = links.find((a) => (a.textContent ?? "").includes("Alex Gulakov"));
+    expect(gulakov?.getAttribute("href")).toMatch(/^\/@st-mark/);
   });
 
   it("lists Glenbrooks finishes and marks the probable ones", async () => {

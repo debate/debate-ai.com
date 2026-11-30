@@ -21,6 +21,17 @@ describe("FeaturesPanel", () => {
     expect(html).not.toContain("Popular cards this week");
   });
 
+  it("keeps the hero's top padding minimal so the videos marquee sits near the top", () => {
+    const hero = html.match(/<section class="([^"]*overflow-hidden[^"]*)"/)?.[1] ?? "";
+    expect(hero).toContain("pt-2");
+    expect(hero).not.toMatch(/(^|\s)(sm:|lg:)?pt-(14|20)(\s|$)/);
+  });
+
+  it("hides the videos label visually but keeps it for screen readers", () => {
+    expect(html).toContain('aria-label="Latest videos"');
+    expect(html).toMatch(/<h2 class="sr-only">\s*Latest videos\s*<\/h2>/);
+  });
+
   it("renders only the first category's features on load", () => {
     const [first, ...rest] = buildFeatureSections(APP_FEATURES);
     expect(html).toContain(`data-testid="features-tabpanel-${first.category}"`);
@@ -220,6 +231,39 @@ describe("cardHueShift", () => {
   });
 });
 
+describe("FeaturesPanel hero layout", () => {
+  const html = renderToStaticMarkup(<FeaturesPanel />);
+
+  it("puts the slogan and extension on the left and the video on the right on wide screens", () => {
+    const copy = html.indexOf('data-testid="hero-copy"');
+    const video = html.indexOf("Play video:");
+    expect(copy).toBeGreaterThan(-1);
+    expect(copy).toBeLessThan(html.indexOf("Dream is destiny."));
+    expect(html).toMatch(/class="[^"]*order-2[^"]*lg:order-1[^"]*"[^>]*data-testid="hero-copy"/);
+    expect(html).toMatch(/class="[^"]*order-1[^"]*lg:order-2[^"]*"[^>]*data-testid="hero-media"/);
+    expect(html).toMatch(/class="[^"]*items-start[^"]*"[^>]*data-testid="hero-layout"/);
+    expect(html).toMatch(/class="[^"]*lg:grid-cols-\[minmax\(0,1fr\)_minmax\(0,1fr\)\][^"]*"[^>]*data-testid="hero-layout"/);
+    expect(html).toMatch(/class="[^"]*min-w-0[^"]*"[^>]*data-testid="hero-copy"/);
+  });
+
+  it("keeps the video in a 16:9, column-wide frame with a capped width and the poster uncropped", () => {
+    expect(html).toMatch(/class="[^"]*w-full[^"]*min-w-0[^"]*"[^>]*data-testid="hero-video"/);
+    expect(html).toMatch(/class="[^"]*aspect-video[^"]*w-full[^"]*max-w-2xl[^"]*"[^>]*data-testid="hero-video-frame"/);
+    const frame = html.slice(html.indexOf('data-testid="hero-video-frame"'), html.indexOf("Play video:"));
+    expect(frame).toMatch(/<img[^>]*alt="Debate AI"[^>]*object-contain/);
+    expect(frame).not.toMatch(/<img[^>]*alt="Debate AI"[^>]*object-cover/);
+  });
+
+  it("centres the store and README badges on the page below both columns", () => {
+    const strip = html.indexOf('data-testid="hero-badges"');
+    expect(strip).toBeGreaterThan(html.indexOf("Play video:"));
+    for (const id of ["app-downloads", "readme-badges"]) {
+      expect(html.indexOf(`data-testid="${id}"`)).toBeGreaterThan(strip);
+    }
+    expect(html).toMatch(/class="[^"]*items-center[^"]*"[^>]*data-testid="hero-badges"/);
+  });
+});
+
 describe("FeaturesPanel downloads", () => {
   const html = renderToStaticMarkup(<FeaturesPanel />);
 
@@ -231,7 +275,7 @@ describe("FeaturesPanel downloads", () => {
     expect(html.indexOf('data-testid="downloads"')).toBeLessThan(html.indexOf('data-testid="readme-badges"'));
   });
 
-  it("puts the Chrome extension first, in its own box with its features, above the app downloads", () => {
+  it("puts the Chrome extension first, in its own box with its features, before the app downloads", () => {
     const box = html.indexOf('data-testid="extension-download"');
     expect(box).toBeGreaterThan(-1);
     expect(box).toBeLessThan(html.indexOf("play.google.com"));
@@ -241,12 +285,45 @@ describe("FeaturesPanel downloads", () => {
     expect(html).toContain("Offline local app");
   });
 
+  it("puts the native apps and DOIs under the video in the right column, in one row of equal cells", () => {
+    const copy = html.indexOf('data-testid="hero-copy"');
+    const media = html.indexOf('data-testid="hero-media"');
+    const video = html.indexOf('data-testid="hero-video"');
+    const native = html.indexOf('data-testid="native-downloads"');
+    const badges = html.indexOf('data-testid="hero-badges"');
+    expect(copy).toBeLessThan(media);
+    expect(media).toBeLessThan(video);
+    expect(html.indexOf("Play video:")).toBeLessThan(native);
+    expect(native).toBeLessThan(badges);
+    expect(html.indexOf('data-testid="extension-download"')).toBeLessThan(media);
+    expect(html).toMatch(/class="[^"]*sm:grid-cols-4[^"]*"[^>]*data-testid="desktop-downloads"/);
+    const column = html.slice(native, badges);
+    for (const platform of ["windows", "macos", "linux", "ios"]) {
+      expect(column).toContain(`data-testid="desktop-download-${platform}"`);
+    }
+    expect(column.indexOf("desktop-downloads")).toBeLessThan(column.indexOf('data-testid="doi-badges"'));
+    for (const doi of ["10.5281/zenodo.20320435", "10.5281/zenodo.20320093", "10.5281/zenodo.20517983"]) {
+      expect(column).toContain(`href="https://doi.org/${doi}"`);
+    }
+    expect(html.slice(copy, media)).not.toContain("desktop-download-");
+    expect(html.slice(html.indexOf('data-testid="readme-badges"'))).not.toContain("zenodo.org/badge");
+  });
+
+  it("offers the iOS build as a sideload .ipa", () => {
+    const ios = html.slice(html.indexOf('data-testid="desktop-download-ios"'), html.indexOf('data-testid="doi-badges"'));
+    expect(ios).toContain("Download for iOS");
+    expect(ios).toContain(">.ipa (sideload)</a>");
+    expect(ios).toContain(
+      'href="https://github.com/debate/debate-ai.com/releases/download/native-wrapper-v1.0.0/debate-ai-1.0.0-ios-arm64-unsigned-sideload.ipa"',
+    );
+  });
+
   it("links the Android app on Google Play next to the extension", () => {
     expect(html).toContain("play.google.com/store/apps/details?id=com.debate.ai");
   });
 
   it("links every desktop installer from the v1.0.0 release", () => {
-    for (const platform of ["windows", "macos", "linux"]) {
+    for (const platform of ["windows", "macos", "linux", "ios"]) {
       expect(html).toContain(`data-testid="desktop-download-${platform}"`);
     }
     for (const file of [
@@ -257,6 +334,7 @@ describe("FeaturesPanel downloads", () => {
       "debate-ai-1.0.0-linux-x64.appimage",
       "debate-ai-1.0.0-linux-x64.deb",
       "debate-ai-1.0.0-linux-x64.rpm",
+      "debate-ai-1.0.0-ios-arm64-unsigned-sideload.ipa",
     ]) {
       expect(html).toContain(`releases/download/native-wrapper-v1.0.0/${file}`);
     }
@@ -272,7 +350,7 @@ describe("LatestOutlinesStrip", () => {
     format: "vcx",
     formatLabel: "Policy",
     topicName: "Health",
-    href: "/docs/vcx27/aff/warming-1ac",
+    href: "/vcx27/aff/warming-1ac",
     updatedAt: "2026-11-13T12:00:00Z",
     author: null,
     quoteCount: 12,
@@ -281,14 +359,15 @@ describe("LatestOutlinesStrip", () => {
 
   it("renders a linked tile per file with its format, topic and stats", () => {
     const html = renderToStaticMarkup(
-      <LatestOutlinesStrip files={[base, { ...base, id: 2, topicName: null, formatLabel: "LD", topicCode: "lda27", href: "/docs/lda27/x" }]} now={now} />,
+      <LatestOutlinesStrip files={[base, { ...base, id: 2, topicName: null, formatLabel: "LD", topicCode: "lda27", href: "/lda27/x" }]} now={now} />,
     );
     expect(html).toContain('data-testid="latest-outlines"');
-    expect(html).toContain("Latest outline files");
-    expect(html).toContain('href="/docs/vcx27/aff/warming-1ac"');
+    expect(html).toContain('aria-label="Latest outline files"');
+    expect(html).toMatch(/<h2 class="sr-only">\s*Latest outline files\s*<\/h2>/);
+    expect(html).toContain('href="/vcx27/aff/warming-1ac"');
     expect(html).toContain('title="Warming 1AC (Health)"');
     expect(html).toContain("12 cards · 3 days ago");
-    expect(html).toContain('href="/docs/lda27/x"');
+    expect(html).toContain('href="/lda27/x"');
     expect(html).toContain("Topic Starters");
   });
 

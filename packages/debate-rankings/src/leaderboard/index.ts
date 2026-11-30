@@ -5,7 +5,12 @@
  * the Worker can import the rating helpers without pulling UI code in.
  *
  * Profile pages show a Videos section only when the host wraps them in
- * {@link ProfileVideosProvider} with `ProfileVideos` from `@debate-ai/videos`.
+ * {@link ProfileVideosProvider} with `ProfileVideos` from `@debate-ai/videos`,
+ * and Prediction markets when the host wraps them in
+ * {@link ProfileTeamMarketsProvider} with a markets component from
+ * `@debate-ai/predictions`. The who-debated-whom chart lists matching videos
+ * when the host wraps the rankings page in {@link HeadToHeadVideosProvider}
+ * with `HeadToHeadVideos`.
  * @module debate-rankings/leaderboard
  */
 
@@ -18,6 +23,7 @@ export {
   rankingsHref,
 } from "./rankingsUrl";
 export { ParliRankingsSection } from "./ParliRankingsSection";
+export { ParliAllTimeRankings, ParliAllTimeList } from "./ParliAllTimeRankings";
 export { TeamProfilePage, SchoolProfilePage, ProfileHandlePage } from "./profile/RankingProfiles";
 export {
   TEAM_SIDE_CLASS,
@@ -31,6 +37,7 @@ export {
   type TeamLabelProps,
   type TeamSide,
 } from "./team-label/TeamLabel";
+export { LegendStatusBadge, LEGEND_STATUS_CLASS, legendStatusTitle } from "./LegendStatusBadge";
 export { MatchupSimulator, type MatchupSimulatorProps } from "./profile/MatchupSimulator";
 export { MyRankedTeamsSettings } from "./profile/MyRankedTeamsSettings";
 export {
@@ -65,9 +72,13 @@ export {
   type ProfileVideosProps,
 } from "./profile/ProfileVideosSlot";
 export {
+  ProfileTeamMarkets,
+  ProfileTeamMarketsProvider,
+  type ProfileTeamMarketsProps,
+} from "./profile/ProfileTeamMarketsSlot";
+export {
+  HeadToHeadVideos,
   HeadToHeadVideosProvider,
-  type HeadToHeadVideo,
-  type HeadToHeadVideoFinder,
-  type HeadToHeadVideoQuery,
+  type HeadToHeadVideosProps,
 } from "./network/HeadToHeadVideosSlot";
 export { formatCount } from "../format-count";

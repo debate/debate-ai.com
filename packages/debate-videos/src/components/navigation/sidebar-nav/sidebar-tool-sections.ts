@@ -1,12 +1,15 @@
 /**
- * @fileoverview The Research / Practice Debates / Inference tool sections
- * rendered in the videos sidebar underneath the "Videos" node. Practice vs AI
- * and the Prep Workspace sit under Research; Practice Debates (formerly
- * Coaching) opens with the Practice Debates page, which merged Online
- * Challenges, Practice Drills and Practice Partners into one tabbed page at
- * `/practice/debates`. Mirrors the entries of
+ * @fileoverview The Research / Debates tool sections rendered
+ * in the videos sidebar underneath the "Videos" node. Research Agents, the
+ * Research Workspace (which also holds the former Prep Workspace's tabs), the
+ * Coach Workspace and News & Forums sit under Research; Debates (formerly Coaching, and the former Inference
+ * section's rankings, statistics and prediction markets) has one "Practice
+ * versus AI" row for the Practice debates page, which merged Online Challenges,
+ * Practice Drills and Practice Partners into one tabbed page at
+ * `/practice/debates`; Practice vs AI (`/practice/versus-ai`) is an alias of
+ * that row and is linked from the page's header. Mirrors the entries of
  * the app's `/tools` catalog (`app/tools/tool-groups.ts`), regrouped into the
- * three headings the sidebar shows and trimmed to the label, href and icon
+ * two headings the sidebar shows and trimmed to the label, href and icon
  * the tree needs — the sidebar lives in this package, which cannot import
  * app-local modules, so the links are restated here rather than derived.
  *
@@ -16,9 +19,9 @@
 import {
   Award,
   BarChart3,
-  ChartColumn,
+  BookOpen,
+  Bot,
   Clapperboard,
-  ClipboardList,
   FileText,
   GraduationCap,
   Library,
@@ -55,6 +58,12 @@ export interface SidebarToolLink {
    * Forums, whose single threads still live under `/practice/forums`.
    */
   aliases?: readonly string[];
+  /**
+   * Match only the exact route (and its aliases), not the pages below it.
+   * For a row like Introduction (`/docs`), whose descendants are other docs
+   * pages with rows of their own.
+   */
+  exact?: boolean;
 }
 
 export interface SidebarToolSection {
@@ -95,7 +104,7 @@ export const APP_DOCK_LINKS: SidebarToolLink[] = [
   { href: "/videos", title: "Videos", icon: Clapperboard },
   { href: "/research/cards", title: "Shared", icon: Share2 },
   { href: "/debate", title: "Debate", icon: MessageSquare },
-  { href: "/practice/versus-ai", title: "Practice vs AI", icon: Swords },
+  { href: "/practice/debates", title: "Practice debates", icon: Swords },
   { href: "/research/docs", title: "Research", icon: FileText },
 ];
 
@@ -109,13 +118,10 @@ export const RESEARCH_SECTION_ID = "research";
 
 /**
  * Id of the Practice Debates section (formerly Coaching): the Practice Debates
- * page (Online Challenges, Practice Drills and Practice Partners), Tournaments,
- * Team Rankings, the Coach Workspace and News & Forums.
+ * page (Online Challenges, Practice Drills and Practice Partners) and
+ * Tournaments.
  */
 export const PRACTICE_DEBATES_SECTION_ID = "coaching";
-
-/** Id of the Inference section, whose links split into labelled subgroups. */
-export const INSIGHTS_SECTION_ID = "insights";
 
 export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
   {
@@ -126,15 +132,40 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
     href: "/research",
     icon: Library,
     tools: [
+      // The quick-search research agents (research chat and the document
+      // editor), opened inside this sidebar rather than taking over the
+      // screen like the `/research/docs` dock destination does.
+      { href: "/research/agents", title: "Research Agents", icon: Bot },
       // Team Research's tabs (Topic Coverage, Prep Room, Review Queue, Task
-      // Inbox, Contributions, Brainstorm, Debater Level) merged into this
-      // page; `/research/team` and `/practice/level` redirect to its tabs.
-      { href: "/research", title: "Research Workspace", icon: Search, aliases: ["/research/team", "/practice/level"] },
-      { href: "/research/cards", title: "Card Search", icon: Search },
-      { href: "/practice/versus-ai", title: "Practice vs AI", icon: Swords },
-      // Pre-Round Briefings, Scout-to-Strategy, Opponent Team Profiles, Judge
-      // Profiles, Prep Notes and Debater Stats, one tab each.
-      { href: "/practice/prep", title: "Prep Workspace", icon: ClipboardList },
+      // Inbox, Contributions, Brainstorm, Debater Level) and the former Prep
+      // Workspace's (Pre-Round Briefings, Scout-to-Strategy, Opponent Team
+      // Profiles, Judge Profiles) are tabs of this page; `/research/team`,
+      // `/practice/level`, `/practice/prep` and the four old prep routes
+      // redirect to them.
+      {
+        href: "/research",
+        title: "Research Workspace",
+        icon: Search,
+        aliases: [
+          "/research/team",
+          "/practice/level",
+          "/practice/prep",
+          "/practice/briefings",
+          "/practice/strategy",
+          "/practice/opponents",
+          "/practice/judges",
+        ],
+      },
+      { href: "/research/cards", title: "Shared Cites", icon: Search },
+      // Coach Workspace, AI Coach Mode, Coaching Programs, Team Calendar, Coach
+      // Materials and the Laptop-less Debating guide, one tab each. The old
+      // `/practice/prep-notes` address redirects to the Coach Workspace's Prep
+      // stage, which holds the Prep Notes panel.
+      { href: "/coaching", title: "Coach Workspace", icon: Presentation, aliases: ["/practice/prep-notes"] },
+      // The community's news feed and forums, one tabbed page. Forum threads
+      // keep their `/practice/forums/<id>` addresses, so that prefix is this
+      // row's too.
+      { href: "/news", title: "News & Forums", icon: Rss, aliases: ["/practice/forums"] },
     ],
   },
   {
@@ -152,39 +183,67 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
       // (`/practice/tabroom`) is still routed but deliberately has no sidebar row.
       { href: "/tournament", title: "Tournaments", icon: Trophy },
       // Online Challenges, Practice Drills and Practice Partners, one tabbed
-      // page. Their old addresses redirect to its tabs, so those prefixes are
-      // this row's too.
+      // page, merged with Practice vs AI into this one row. Their old
+      // addresses redirect to its tabs, so those prefixes are this row's too.
+      // `/practice/versus-ai` keeps its own page, reached from the Practice
+      // debates page's header link, and lights this row up.
       {
         href: "/practice/debates",
-        title: "Practice Debates",
+        title: "Practice vs AI",
         icon: Award,
-        aliases: ["/practice/challenges", "/practice/drills", "/practice/partners"],
+        aliases: ["/practice/challenges", "/practice/drills", "/practice/partners", "/practice/versus-ai"],
       },
-      { href: "/rank", title: "Team Rankings", icon: Medal },
-      // Coach Workspace, AI Coach Mode, Coaching Programs, Team Calendar, Coach
-      // Materials and the Laptop-less Debating guide, one tab each.
-      { href: "/coaching", title: "Coach Workspace", icon: Presentation },
-      // The community's news feed and forums, one tabbed page. Forum threads
-      // keep their `/practice/forums/<id>` addresses, so that prefix is this
-      // row's too.
-      { href: "/news", title: "News & Forums", icon: Rss, aliases: ["/practice/forums"] },
-    ],
-  },
-  {
-    // Individual and team standing, debate-wide data, rules, terminology,
-    // and product reference information — in two labelled subgroups.
-    id: INSIGHTS_SECTION_ID,
-    title: "Inference",
-    href: "/rank",
-    icon: ChartColumn,
-    tools: [
+      // Coach Workspace and News & Forums moved to Research (#2080); a merge
+      // once brought their rows back here too, listing each twice.
+      // Team and school standings, then debate-wide data and prediction
+      // markets (the former Inference section).
+      { href: "/rank", title: "Team & School Rank", icon: Medal },
       { href: "/practice/statistics", title: "Topics & Statistics", icon: BarChart3 },
       { href: "/practice/predictions", title: "Prediction Markets", icon: Coins },
-      // Formats & Rules and the Glossary of Terms, one tabbed page. The old
-      // `/practice/glossary` address redirects to its Glossary tab, so that
-      // prefix is this row's too.
-      { href: "/practice/rules", title: "Rules & Glossary", icon: Scale, aliases: ["/practice/glossary"] },
-      { href: "/practice/features", title: "All Features", icon: Sparkles },
     ],
   },
 ];
+
+/**
+ * Pinned at the top of the sidebar's Learning section, above the rest of the
+ * docs tree: Introduction (the docs' landing page, `/docs`), then Overview
+ * Home. Learning is that docs tree (`DocsNavTree`, and the `/docs` portal that
+ * replaces it on `/docs`), not one of {@link SIDEBAR_TOOL_SECTIONS}, so these
+ * rows live here only as the list those two trees render first. Both trees
+ * leave the docs tree's own `/docs` page out, so Introduction is listed once.
+ *
+ * Introduction matches `/docs` exactly: the pages below it have their own
+ * rows. It is the help site rather than a tool-sidebar route, so
+ * `sidebar-routes` and the footer leave it out.
+ */
+export const LEARNING_LINKS: readonly SidebarToolLink[] = [
+  { href: "/docs", title: "Introduction", icon: BookOpen, exact: true },
+  { href: "/practice/features", title: "Overview Home", icon: Sparkles },
+];
+
+/**
+ * Formats & Rules and the Glossary: two separate reading pages that sit inside
+ * the docs tree's "Argument Overviews" folder (its `meta.json` links to them),
+ * rather than being pinned above the tree. The tree is fetched at runtime, so
+ * the surfaces that cannot render it (the icon rail's flyout, the dock's
+ * Learning menu on a phone) list these two directly, and `sidebar-routes`
+ * keeps both pages inside the tool sidebar.
+ */
+export const REFERENCE_DOC_LINKS: readonly SidebarToolLink[] = [
+  { href: "/practice/rules", title: "Formats & Rules", icon: Scale },
+  { href: "/practice/glossary", title: "Glossary", icon: BookOpen },
+];
+
+/** Every Learning destination, pinned or in the "Argument Overviews" folder. */
+export const ALL_LEARNING_LINKS: readonly SidebarToolLink[] = [...LEARNING_LINKS, ...REFERENCE_DOC_LINKS];
+
+/** True when `pathname` is one of `link`'s destinations, or a page under it. */
+export function matchesLearningLink(
+  pathname: string | null | undefined,
+  link: SidebarToolLink,
+): boolean {
+  if (!pathname) return false;
+  return [link.href, ...(link.aliases ?? [])].some(
+    (href) => pathname === href || (!link.exact && pathname.startsWith(`${href}/`)),
+  );
+}

@@ -6,6 +6,9 @@
  */
 
 import { normalizeSchool } from "../index";
+// From the module itself, not `../index`: tests that mock the package root
+// would otherwise have to restate these constants.
+import { RATING_METHOD_DOCS_HREF, RATING_TOOLTIP_SUMMARY } from "../rating-method";
 import { balancedSchoolScore } from "./schoolScore";
 import { TEAM_RANK_CHANGE_TOOLTIP } from "./rankChange";
 import type { RankingDataset, RankingDatasetId, RankingEntry } from "../index";
@@ -59,6 +62,24 @@ export const DIVISION_CONFIG: {
   datasets: RankingDatasetId[];
 }[] = [
   {
+    value: "NDT",
+    label: "College Policy",
+    topicKey: "ndt_topic",
+    topicNameKey: "ndt_topic_name",
+    championKey: "ndt_champion",
+    logoSrc: "https://i.imgur.com/cFmTAdJ.png",
+    datasets: ["cpd"],
+  },
+  {
+    value: "VCX",
+    label: "HS Policy",
+    topicKey: "policy_topic",
+    topicNameKey: "policy_topic_name",
+    championKey: "policy_champion",
+    logoSrc: "https://i.imgur.com/CMuiSKj.png",
+    datasets: ["hscx"],
+  },
+  {
     value: "VPF",
     label: "Forum",
     topicKey: "pf_topics",
@@ -74,28 +95,11 @@ export const DIVISION_CONFIG: {
     logoSrc: "https://i.imgur.com/3xFjCvO.png",
     datasets: ["hsld", "hsld_sepoct"],
   },
-  {
-    value: "VCX",
-    label: "Policy",
-    topicKey: "policy_topic",
-    topicNameKey: "policy_topic_name",
-    championKey: "policy_champion",
-    logoSrc: "https://i.imgur.com/CMuiSKj.png",
-    datasets: ["hscx"],
-  },
-  {
-    value: "NDT",
-    label: "College Policy",
-    topicKey: "ndt_topic",
-    topicNameKey: "ndt_topic_name",
-    championKey: "ndt_champion",
-    logoSrc: "https://i.imgur.com/cFmTAdJ.png",
-    datasets: ["cpd"],
-  },
 ];
 
 /**
- * The four event tabs of the rankings page, in display order.
+ * The four event tabs of the rankings page, in display order
+ * (College Policy, HS Policy, Forum, Individual; Parli is separate).
  */
 export const LEADERBOARD_TABS: { value: LeaderboardTab; label: string }[] = DIVISION_CONFIG.map(
   ({ value, label }) => ({ value, label }),
@@ -188,8 +192,7 @@ export function hasLiveLeaderboard(division: Division): boolean {
  */
 export const COLUMN_TOOLTIPS: Partial<Record<SortKey, string>> = {
   rank: "Position by rating.",
-  adjustedRating:
-    "Elo rating compiled from Tabroom round results; ranks are sorted on it.",
+  adjustedRating: RATING_TOOLTIP_SUMMARY,
   affWinRate: "Share of rounds won on the affirmative (Pro in PF).",
   negWinRate: "Share of rounds won on the negative (Con in PF).",
   affElimWinRate: "Share of elimination rounds won on the affirmative.",
@@ -199,10 +202,17 @@ export const COLUMN_TOOLTIPS: Partial<Record<SortKey, string>> = {
 };
 
 /**
+ * Links shown under a header tooltip, for columns whose full explanation
+ * (here, formulas a tooltip cannot render) lives on a help docs page.
+ */
+export const COLUMN_TOOLTIP_LINKS: Partial<Record<SortKey, { href: string; label: string }>> = {
+  adjustedRating: { href: RATING_METHOD_DOCS_HREF, label: "How the rating is computed" },
+};
+
+/**
  * Tooltip text for the Elo column.
  */
-export const ELO_TOOLTIP =
-  "Elo rating compiled from Tabroom round results and openCaselist. Higher values indicate stronger teams.";
+export const ELO_TOOLTIP = RATING_TOOLTIP_SUMMARY;
 
 /**
  * Checks if a value is present and not a placeholder.
@@ -257,7 +267,7 @@ export function sortEntries(
     }
     const cmp = mul * (av - bv);
     if (cmp !== 0) return cmp;
-    // The clamp collapses strong teams onto the cap (10.9), so tied shown
+    // The clamp collapses strong teams onto the cap (10.0), so tied shown
     // ratings still rank by their original (uncapped) Elo — strongest first.
     if (key === "rating" || key === "adjustedRating") {
       const ao = a.originalRating ?? av;

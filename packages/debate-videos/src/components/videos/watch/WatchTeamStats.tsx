@@ -43,11 +43,13 @@ import {
 } from "@debate-ai/rankings"
 import { useAllRankingDatasets } from "@debate-ai/rankings/src/leaderboard/hooks/useAllRankingDatasets"
 import { currentSeasonYear } from "@debate-ai/rankings/src/leaderboard/leaderboardUtils"
+import { LegendStatusBadge } from "@debate-ai/rankings/src/leaderboard/LegendStatusBadge"
 import { getSchoolMascot } from "@debate-ai/rankings/src/leaderboard/lib/schoolMascots"
 import { useShowSchoolMascots } from "@debate-ai/rankings/src/leaderboard/lib/school-art-settings"
 import { pastTeamHref } from "@debate-ai/rankings/src/leaderboard/profile/pastTeamHelpers"
 import { isRankedSeasonRound } from "../../../hooks/useVideoTeamRankings"
 import { pastCollegeSeason } from "../../../lib/video-team-ranks"
+import { videoTeamHref } from "../../../lib/video-team-href"
 import {
   collegeTeamHistory,
   findCollegeRoundTeam,
@@ -226,13 +228,16 @@ function PastSeasonTeamCard({
   college: boolean
   compact?: boolean
 }) {
+  // College teams have a past-team page built from the season's names; a high
+  // school team's page is found from the label's school and initials.
+  const pastHref = college ? pastTeamHref({ school, name: stat.name }) : videoTeamHref(label)
   return (
     <div className={cn("min-w-0 rounded-lg border bg-card", compact ? "p-2 space-y-2" : "p-3 space-y-3")}>
       <SchoolMascot school={school} />
       <header className="flex items-baseline justify-between gap-2">
         <div className="min-w-0">
-          {college ? (
-            <a href={pastTeamHref({ school, name: stat.name })} className="font-semibold hover:underline">
+          {pastHref ? (
+            <a href={pastHref} className="font-semibold hover:underline">
               {label}
             </a>
           ) : (
@@ -299,7 +304,15 @@ function TeamCard({
       </header>
       <div className={cn("grid gap-1.5", compact ? "grid-cols-4" : "grid-cols-2 sm:grid-cols-4")}>
         <Stat label={`Rank of ${fieldSize}`} value={`#${entry.rank}`} />
-        <Stat label="Rating" value={formatSiteRating(entry.adjustedRating)} />
+        <Stat
+          label="Rating"
+          value={
+            <>
+              {formatSiteRating(entry.adjustedRating)}
+              <LegendStatusBadge rating={entry.adjustedRating} className="ml-1" />
+            </>
+          }
+        />
         <Stat label="Deviation" value={`±${rating(entry.deviation)}`} />
         <Stat label="Matches" value={entry.matches} />
         <Stat label="Aff win" value={percent(entry.affWinRate)} />

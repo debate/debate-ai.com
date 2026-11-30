@@ -7,8 +7,8 @@
  * scoring printed underneath. A picker ranks people three ways
  * ({@link NdtRankingMode}): individual debaters, teams with their debaters'
  * other partnerships, or teams strictly on what the pair did together. The
- * debater ranking also takes in high school-only debaters (TOC and NDCA
- * policy, no NDT points), scored on their high school record. The list
+ * debater ranking lists only college NDT debaters with points (a debater
+ * known only from the high school TOC and NDCA results is left out). The list
  * scrolls all the way down, loading more rows as it nears the end. Teams
  * link to their past-team pages, schools to their school pages. The school
  * whose page it is is highlighted. The same ranking also sits inline on the
@@ -24,6 +24,8 @@ import { Medal, X } from "lucide-react"
 import type { NdtSchoolHistory } from "../../sync/ndt-school-history"
 import { Button } from "../ui/primitives/button"
 import { SchoolLogo } from "../SchoolLogo"
+import { TeamSpeakerAwards } from "../TeamSpeakerAwards"
+import { highSchoolPairHref } from "./nationalsHistory"
 import { pastTeamHref } from "./pastTeamHelpers"
 import { schoolHref } from "./rankingProfileHelpers"
 import {
@@ -42,11 +44,13 @@ import {
   rowRanks,
   type NdtAllSeasonsTable,
   type NdtCurrentSeason,
+  type NdtHighSchoolResult,
   type NdtPointsRow,
   type NdtRankingMode,
 } from "./ndtAllSeasons"
 import { rankingPoints, seasonLabel, STRENGTH_WEIGHTS } from "./programStrength"
 import { useNdtHistory } from "./ndtHistory"
+import { buildNdtTopSpeakers, ndtTeamSpeakers, type TopSpeaker } from "./topSpeakers"
 import { currentRankingSeasonYear, loadRankingDataset } from "../../extinction"
 
 /** Rows rendered at first, and added each time the list scrolls near its end. */
@@ -97,26 +101,76 @@ function modeRows(table: NdtAllSeasonsTable, mode: NdtRankingMode): NdtPointsRow
 
 const years = (row: Pick<NdtPointsRow, "firstYear" | "lastYear">) => (row.firstYear === row.lastYear ? `${row.firstYear}` : `${row.firstYear}–${row.lastYear}`)
 
+const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`
+
+/** A row's points by part, with compact counts; each stat's `title` spells it out. */
 function Breakdown({ row }: { row: NdtPointsRow }) {
   const c = row.counts
-  const detail: Record<string, string> = {
-    elims: `${c.elims} elim${c.elims === 1 ? "" : "s"}${c.titles ? `, ${c.titles} title${c.titles === 1 ? "" : "s"}` : ""}`,
-    copeland: `${c.copeland}×`,
-    bids: `${c.bids}×`,
-    speakers: `${c.speakerAwards} award${c.speakerAwards === 1 ? "" : "s"}`,
-    season: row.team && row.seasonRank ? `ranked #${row.seasonRank}` : `${c.ranked} ranked team${c.ranked === 1 ? "" : "s"}`,
-    partners: `${row.sidePartnerships?.length ?? 0} side team${row.sidePartnerships?.length === 1 ? "" : "s"}`,
-    highSchool: `${row.highSchool?.length ?? 0} TOC/NDCA result${row.highSchool?.length === 1 ? "" : "s"}`,
+  const sides = row.sidePartnerships?.length ?? 0
+  const hs = row.highSchool?.length ?? 0
+  const detail: Record<string, { short: string; long: string }> = {
+    elims: {
+      short: `${c.elims}${c.titles ? ` · ${plural(c.titles, "title")}` : ""}`,
+      long: `${plural(c.elims, "NDT elim")}${c.titles ? `, ${plural(c.titles, "title")}` : ""}`,
+    },
+    copeland: { short: `${c.copeland}×`, long: `${plural(c.copeland, "Copeland Award")}` },
+    bids: { short: `${c.bids}×`, long: `${plural(c.bids, "first-round bid")}` },
+    speakers: { short: `${c.speakerAwards}`, long: plural(c.speakerAwards, "speaker award") },
+    season:
+      row.team && row.seasonRank
+        ? { short: `#${row.seasonRank}`, long: `ranked #${row.seasonRank} this season` }
+        : { short: plural(c.ranked, "team"), long: `${plural(c.ranked, "ranked team")} this season` },
+    partners: { short: `${sides}`, long: plural(sides, "side team") },
+    highSchool: { short: `${hs}`, long: plural(hs, "TOC/NDCA result") },
   }
   return (
     <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-      {NDT_POINTS_PARTS.filter(({ key }) => row.parts[key] > 0).map(({ key, short }) => (
-        <span key={key}>
-          {short} <span className="tabular-nums text-foreground">{row.parts[key]}</span>{" "}
-          <span className="text-muted-foreground/80">({detail[key]})</span>
+      {NDT_POINTS_PARTS.filter(({ key }) => row.parts[key] > 0).map(({ key, label, brief }) => (
+        <span key={key} title={`${label}: ${row.parts[key]} pts, ${detail[key].long}`}>
+          {brief} <span className="tabular-nums text-foreground">{row.parts[key]}</span>{" "}
+          <span className="text-muted-foreground/80">({detail[key].short})</span>
         </span>
       ))}
+      {row.momentum && <MomentumStat momentum={row.momentum} />}
     </div>
+  )
+}
+
+/** The school's 1-, 3- and 10-season average points, with what it means as a tooltip. */
+function MomentumStat({ momentum }: { momentum: NonNullable<NdtPointsRow["momentum"]> }) {
+  const latest = seasonLabel(momentum.through)
+  const title =
+    `Momentum: average points per season over the latest 1, 3 and 10 seasons (through ${latest}` +
+    `${momentum.partial ? ", so far" : ""}), scored like the total. ` +
+    `Seasons without points count 0, and a window never reaches before the school's first points` +
+    `${momentum.seasons < 10 ? ` (only ${momentum.seasons} so far)` : ""}.` +
+    `${momentum.partial ? ` ${latest} counts only its live rankings points so far.` : ""}`
+  return (
+    <span title={title} data-momentum>
+      Momentum{" "}
+      <span className="tabular-nums text-foreground">
+        {momentum.last1} · {momentum.last3} · {momentum.last10}
+      </span>{" "}
+      <span className="text-muted-foreground/80">(1·3·10 yr)</span>
+    </span>
+  )
+}
+
+/** A high school result's debater and partner(s), linked to the pair's team page when it has one. */
+function HighSchoolPair({ result }: { result: NdtHighSchoolResult }) {
+  const href = highSchoolPairHref(result.school, [result.debater, ...result.partners])
+  const text = (
+    <>
+      <span className="text-foreground">{result.debater}</span>
+      {result.partners.length > 0 && <> with {result.partners.join(" & ")}</>}
+    </>
+  )
+  return href ? (
+    <Link href={href} className="hover:underline underline-offset-4">
+      {text}
+    </Link>
+  ) : (
+    text
   )
 }
 
@@ -124,10 +178,12 @@ function RankedRows({
   rows,
   kind,
   highlight,
+  speakers,
 }: {
   rows: { row: NdtPointsRow; rank: number }[]
   kind: "teams" | "debaters" | "schools"
   highlight: string | null
+  speakers: readonly TopSpeaker[]
 }) {
   if (!rows.length) return <p className="py-6 text-center text-sm text-muted-foreground">No matches.</p>
   return (
@@ -159,14 +215,6 @@ function RankedRows({
                       <span className="font-medium text-foreground">{row.team}</span>
                     )}
                     <span className="text-sm text-muted-foreground">{ndtSchoolDisplayName(row.school)}</span>
-                    {row.highSchoolOnly && (
-                      <span
-                        className="self-center rounded-full border px-1.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground"
-                        title="Never scored at the NDT: ranked on high school TOC and NDCA results only"
-                      >
-                        High school only
-                      </span>
-                    )}
                   </>
                 ) : kind === "teams" ? (
                   <>
@@ -176,10 +224,13 @@ function RankedRows({
                     >
                       {row.team}
                     </Link>
-                    <span className="inline-flex items-center gap-1 self-center text-sm text-muted-foreground">
+                    <Link
+                      href={schoolHref(ndtSchoolDisplayName(row.school))}
+                      className="inline-flex items-center gap-1 self-center text-sm text-muted-foreground hover:underline underline-offset-4"
+                    >
                       <SchoolLogo school={ndtSchoolDisplayName(row.school)} className="h-4 w-auto shrink-0" />
                       {ndtSchoolDisplayName(row.school)}
-                    </span>
+                    </Link>
                   </>
                 ) : (
                   <Link
@@ -193,6 +244,16 @@ function RankedRows({
                 <span className="text-xs tabular-nums text-muted-foreground/80">{years(row)}</span>
               </div>
               <Breakdown row={row} />
+              {kind !== "schools" && (
+                <TeamSpeakerAwards
+                  speakers={ndtTeamSpeakers(speakers, row)}
+                  href={
+                    kind === "debaters"
+                      ? row.sidePartnerships?.[0] && pastTeamHref({ school: row.sidePartnerships[0].school, name: row.sidePartnerships[0].team })
+                      : pastTeamHref({ school: row.school, name: row.team })
+                  }
+                />
+              )}
               {row.sidePartnerships && row.sidePartnerships.length > 0 && (
                 <ul className="mt-1 space-y-0.5 border-l pl-2 text-xs text-muted-foreground" aria-label={kind === "debaters" ? "Partnerships" : "Side partnerships"}>
                   {row.sidePartnerships.map((side) => (
@@ -220,8 +281,7 @@ function RankedRows({
                     >
                       <span className="tabular-nums">{result.year}</span>
                       <span>
-                        {result.tournament} {highSchoolPlaceLabel(result)}: <span className="text-foreground">{result.debater}</span>
-                        {result.partners.length > 0 && <> with {result.partners.join(" & ")}</>}
+                        {result.tournament} {highSchoolPlaceLabel(result)}: <HighSchoolPair result={result} />
                       </span>
                       <span>{result.school}</span>
                       <span className="tabular-nums">
@@ -294,6 +354,11 @@ export function NdtAllSeasonsScoring() {
           6th–10th {hs(HS_NDCA_SPEAKER_POINTS[1].points)}, 11th–15th {hs(HS_NDCA_SPEAKER_POINTS[2].points)}. Debaters
           are matched by full name or a known spelling variant, and each result names the high school partner.
         </li>
+        <li>
+          Momentum (schools): average points per season over the latest 1, 3 and 10 seasons, scored like the total.
+          Seasons a school sat out count 0, a window never reaches before its first points, and the season under way
+          counts only its live rankings points so far.
+        </li>
       </ul>
       <p className="mt-2">
         A team's score is elims + {m.copeland} × Copeland + bids + speakers + this season + {m.partners} × other
@@ -304,9 +369,8 @@ export function NdtAllSeasonsScoring() {
       <ul className="mt-2 list-disc space-y-0.5 pl-5">
         <li>
           <span className="text-foreground">Individual debaters</span>: each debater's NDT elims, Copeland Awards and
-          bids with every partner in full, their own speaker awards, and their own high school results. Debaters
-          who never scored at the NDT are ranked too, on their high school TOC and NDCA policy results alone (at the
-          same half weight), marked "High school only".
+          bids with every partner in full, their own speaker awards, and their own high school results. The list
+          is college NDT debaters with points; high school-only debaters are not ranked.
         </li>
         <li>
           <span className="text-foreground">Teams, with partners' points</span>: each debater's best partnership,
@@ -363,6 +427,7 @@ export function NdtAllSeasonsRankings({
 
   const season = useCurrentCollegeSeason()
   const table = useMemo(() => allSeasonsTable(history, season), [history, season])
+  const speakers = useMemo(() => buildNdtTopSpeakers(history), [history])
   const seasonCounted = !!season && table.schools.some((row) => row.parts.season > 0)
 
   useEffect(() => setShown(PAGE), [tab, mode, query, onlyOwn])
@@ -429,7 +494,7 @@ export function NdtAllSeasonsRankings({
             <p className="text-sm text-muted-foreground">
               Every NDT team and school since 1947, ranked by points for elim finishes, Copeland Awards,
               first-round bids and speaker awards, plus each debater's high school TOC and NDCA results.
-              Individual debaters include high school-only debaters, ranked on their TOC and NDCA record.
+              Individual debaters are college NDT debaters with points.
               Seasons before {NDT_ERA_CUTOFF_YEAR} count {NDT_PRE_ERA_MULTIPLIER}×.
               {season && seasonCounted && <> The {seasonLabel(season.year)} season counts so far through the live rankings.</>}
             </p>
@@ -516,6 +581,7 @@ export function NdtAllSeasonsRankings({
           rows={view.matches.slice(0, shown)}
           kind={tab === "schools" ? "schools" : mode === "debaters" ? "debaters" : "teams"}
           highlight={school}
+          speakers={speakers}
         />
         {total > shown && (
           <div ref={sentinelRef} className="py-3 text-center text-xs text-muted-foreground" aria-hidden>

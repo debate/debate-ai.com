@@ -20,6 +20,7 @@ import * as schema from "@/lib/database/schema";
 import { videos } from "@/lib/database/schema";
 import { freshSchemaClient } from "@/lib/database/__tests__/schema-sql";
 import { buildVideoRows, videoRowToTuple, type VideoRow, type VideoTuple } from "@debate-ai/videos/src/data/video-rows";
+import { isVideoRoundPath } from "@debate-ai/videos/src/lib/video-topic-path";
 import {
   computeLectureCategories,
   computeVideoFacets,
@@ -39,6 +40,7 @@ const ROUNDS = [
   ["ldGlenbrook", "Glenbrooks 2023 LD Semis - Harvard-Westlake JS vs Greenhill KM", "2023-11-20", "LD Channel", 455, "semis", 3, "Glenbrooks 2023", "Semis", "Harvard-Westlake JS", "Greenhill KM", null, null, null, null, false],
   ["policyOld01", "Old Policy Round", "2008-02-01", "Archive", 50, "", 1, null, null, null, null, null, null, null, null, false],
   ["wsdWorlds01", "Worlds 2025 WSD Final - England vs Australia", "2025-08-01", "WSDC", 3000, "", 5, "Worlds 2025", "Finals", "England", "Australia", null, null, null, null, false],
+  ["sdRound0001", "Night 2: Rivera vs Okafor", "2026-03-02", "SuperDebate", 640, "", 2, null, null, null, null, null, null, null, null, false],
 ] as unknown as VideoTuple[];
 
 /** Lectures in a few categories, one also a round analysis. */
@@ -47,6 +49,19 @@ const LECTURES = [
   ["lecKritik01", "Kritik basics 100% explained_with_underscores", "2024-09-01", "Coach", 7000, "kritik lecture", "Kritiks"],
   ["lecKritik02", "Advanced kritik answers", "2025-01-01", "Coach", 300, "framework", "Kritiks"],
   ["lecWsd00001", "How to give a WSD reply speech", "2025-02-02", "WSDC", 900, "", "WSD"],
+  ["demoPf00001", "PF demo: a full round", "2025-03-03", "Coach", 400, "", "Demo Debates"],
+  ["demoPf00002", "Public Forum demonstration", "2025-03-04", "Coach", 100, "", "Demo Debates"],
+  ["demoPol0001", "Policy demo - 1AC to 2AR", "2024-03-05", "Coach", 250, "", "Demo Debates"],
+  ["demoPick001", "Mystery demonstration", "2025-03-06", "Coach", 80, "", "Demo Debates"],
+  ["demoNone001", "Another demonstration", "2025-03-07", "Coach", 60, "", "Demo Debates"],
+  ["lecNoCat001", "An untagged talk", "2025-03-03", "Coach", 42, "", null],
+  ["lecMisc0001", "Filed as miscellaneous", "2025-03-04", "Coach", 11, "", "Miscellaneous"],
+  ["untDemoCh01", "Demo round: Should the UN be reformed?", "2025-04-01", "UNT Debate", 220, "", "Demo Debates"],
+  ["untDemoTi01", "Demo at UNT, finals", "2025-04-02", "Coach", 130, "", "Demo Debates"],
+  ["untDemoLong", "Demo: University of North Texas", "2025-04-03", "Coach", 90, "", "Demo Debates"],
+  ["huntDemo001", "Demo debate at the hunt for unity", "2025-04-04", "Coach", 75, "", "Demo Debates"],
+  ["untCamp0001", "Camp advice from UNT", "2025-04-05", "UNT Debate", 60, "", "Camp & Coaching Advice"],
+  ["sdLecture01", "Welcome to our live show!", "2026-03-01", "SuperDebate", 300, "", "Documentaries & Culture"],
 ] as unknown as VideoTuple[];
 
 const fixtureRows: VideoRow[] = (() => {
@@ -62,6 +77,9 @@ const fixtureRows: VideoRow[] = (() => {
     if (row.videoId === "Afl7_hl-H0c") Object.assign(row, { stackKey: "qx7Xx_6exzk", stackPosition: 1 });
     if (row.videoId === "toc2024pfF1") Object.assign(row, { stackKey: "toc2024pfF1", stackPosition: 0 });
   }
+  // An admin-picked format outranks the title; the seed leaves the column
+  // alone, so `beforeAll` stores it in the database too.
+  for (const row of rows) if (row.videoId === "demoPick001") row.demoStyle = 3;
   return rows;
 })();
 
@@ -86,6 +104,7 @@ const ids = (tuples: VideoTuple[]) => tuples.map((t) => t[0]);
 beforeAll(async () => {
   db = drizzle(await freshSchemaClient(), { schema });
   await seedVideosIntoDb(db);
+  await db.update(videos).set({ demoStyle: 3 }).where(eq(videos.videoId, "demoPick001"));
 });
 
 describe("getVideoPage on the SQL backend", () => {
@@ -102,7 +121,16 @@ describe("getVideoPage on the SQL backend", () => {
     ["legacy season", { year: "legacy" }],
     ["a tournament name, any year", { tournament: "NDT" }],
     ["a category key", { categoryKey: "kritiks" }],
+    ["the demo category", { categoryKey: "demo_debates" }],
+    ["one demo format", { categoryKey: "demo_debates", style: 2 }],
+    ["a demo format the admin picked", { categoryKey: "demo_debates", style: 3 }],
+    ["several demo formats", { categoryKey: "demo_debates", styles: [1, 3] }],
+    ["a demo format outside the demo category", { categoryKey: "kritiks", style: 2 }],
     ["a category that is also a style (WSD)", { categoryKey: "wsd" }],
+    ["Open Public, a view over Super Debate and the UNT demos", { categoryKey: "open_public" }],
+    ["Open Public by season", { categoryKey: "open_public", year: "2025" }],
+    ["Open Public by search", { categoryKey: "open_public", q: "demo" }],
+    ["Miscellaneous, which also lists unsorted lectures", { categoryKey: "miscellaneous" }],
     ["a one-word search", { q: "michigan" }],
     ["a multi-word search (all tokens must match)", { q: "dartmouth finals" }],
     ["a search holding a LIKE wildcard", { q: "100%" }],
@@ -122,6 +150,22 @@ describe("getVideoPage on the SQL backend", () => {
     expect(ids(page.videos)).toEqual(expected.rows.map((r) => r.videoId));
   });
 
+  it("lists Open Public as the Super Debate videos plus the UNT demos, which stay in their own categories", async () => {
+    const openPublic = await repo.getVideoPage({ limit: 50, offset: 0, categoryKey: "open_public" });
+    expect(ids(openPublic.videos).sort()).toEqual(
+      ["sdLecture01", "sdRound0001", "untDemoCh01", "untDemoLong", "untDemoTi01"],
+    );
+    const demos = await repo.getVideoPage({ limit: 50, offset: 0, categoryKey: "demo_debates" });
+    expect(ids(demos.videos)).toEqual(expect.arrayContaining(["untDemoCh01", "untDemoTi01", "untDemoLong", "huntDemo001"]));
+    const superDebates = await repo.getVideoPage({ limit: 50, offset: 0, categoryKey: "open_super_debates" });
+    expect(ids(superDebates.videos).sort()).toEqual(["sdLecture01", "sdRound0001"]);
+    const meta = await repo.getVideoMeta();
+    expect(meta.lectureCategories.find((card) => card.key === "open_public")).toMatchObject({
+      label: "Open Public",
+      count: 5,
+    });
+  });
+
   it("returns full tuples identical to the JSON backend's", async () => {
     const page = await repo.getVideoPage({ source: "all", ids: ["qx7Xx_6exzk"] });
     expect(page.videos[0]).toEqual(videoRowToTuple(fixtureRows.find((r) => r.videoId === "qx7Xx_6exzk")!));
@@ -133,7 +177,7 @@ describe("getVideoPage on the SQL backend", () => {
     expect(first.videos).toHaveLength(4);
     expect(first.hasMore).toBe(true);
 
-    const last = await repo.getVideoPage({ source: "all", limit: 4, offset: 8 });
+    const last = await repo.getVideoPage({ source: "all", limit: fixtureRows.length, offset: 8 });
     expect(last.videos).toHaveLength(fixtureRows.length - 8);
     expect(last.hasMore).toBe(false);
     expect(new Set([...ids(first.videos), ...ids(last.videos)]).size).toBe(first.videos.length + last.videos.length);
@@ -153,6 +197,19 @@ describe("getVideoPage on the SQL backend", () => {
     const params: VideoQueryParams = { source: "all", style: 4, year: "2026" };
     const page = await repo.getVideoPage(params, true);
     expect(page.facets).toEqual(computeVideoFacets(fixtureRows, params));
+  });
+
+  it("counts a demo category's formats, guessed from titles or picked", async () => {
+    for (const params of [
+      { categoryKey: "demo_debates" },
+      { categoryKey: "demo_debates", style: 2 },
+      { categoryKey: "demo_debates", year: "2025" },
+    ] as VideoQueryParams[]) {
+      const page = await repo.getVideoPage({ source: "all", ...params }, true);
+      expect(page.facets).toEqual(computeVideoFacets(fixtureRows, params));
+    }
+    const facets = (await repo.getVideoPage({ categoryKey: "demo_debates" }, true)).facets!;
+    expect(facets.styleCounts).toEqual({ 1: 1, 2: 2, 3: 1 });
   });
 
   it("omits facets unless asked", async () => {
@@ -290,7 +347,7 @@ describe("getVideoSitemapEntries on the SQL backend", () => {
     await db.update(videos).set({ availability: "unavailable" }).where(eq(videos.videoId, "policyOld01"));
     const entries = await repo.getVideoSitemapEntries();
     expect(entries.length).toBeGreaterThan(0);
-    expect(entries.every((e) => e.path.startsWith("/videos/"))).toBe(true);
+    expect(entries.every((e) => e.path.startsWith("/videos/") || isVideoRoundPath(e.path))).toBe(true);
     expect(entries.every((e) => e.lastModified instanceof Date)).toBe(true);
     const available = await db.select({ id: videos.videoId }).from(videos).where(eq(videos.availability, "available"));
     expect(entries).toHaveLength(available.length);

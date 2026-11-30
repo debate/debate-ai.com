@@ -429,3 +429,106 @@ describe("/api/admin/videos/availability", () => {
     expect((await availability.DELETE(request("/x", { method: "DELETE", body: { states: ["removed"] } }))).status).toBe(500);
   });
 });
+
+describe("Open Super Debates", () => {
+  const superLectures = [
+    round("sd000000001", 1, { style: null, category: "Documentaries & Culture", title: "Chicago Super Debate Night 1 Recap", channel: "SuperDebate" }),
+    round("sd000000002", 1, {
+      style: null,
+      category: "Research & Flowing",
+      title: "Will AI Eliminate More Jobs Than It Creates? Martin Ford vs. Pedro Domingos",
+      channel: "SuperDebate",
+    }),
+    round("sd000000003", 1, { style: null, category: "Novice & Introductory", title: "Welcome to our live show!", channel: "Super Debater" }),
+    round("sd000000004", 1, { style: null, category: "Topic Lectures", title: "Highlights from SUPER DEBATE 4", channel: "Other" }),
+  ];
+
+  it("auto-detect files queued Super Debate lectures without asking the model", async () => {
+    await db.insert(youtubeRoundVideos).values(superLectures);
+    vi.mocked(askModel).mockClear();
+    const body = await (await detect.POST(request("/api/admin/youtube/videos/detect", {
+      method: "POST",
+      body: { ids: superLectures.slice(0, 3).map((row) => row.id) },
+    }))).json();
+    expect(body.errors).toEqual([]);
+    expect(body.results.map((row: { category: string }) => row.category)).toEqual(Array(3).fill("Open Super Debates"));
+    expect(askModel).not.toHaveBeenCalled();
+    const rows = await db.select().from(youtubeRoundVideos);
+    expect(rows.filter((row) => row.category === "Open Super Debates")).toHaveLength(3);
+  });
+
+  it("auto-detect overrides the model's category when it calls a Super Debate video a lecture", async () => {
+    await db.insert(youtubeRoundVideos).values(round("sd000000005", 1, { title: "Super Debate Final: A vs B", channel: "SuperDebate" }));
+    vi.mocked(askModel).mockResolvedValueOnce({ style: null, category: "Demo Debates" });
+    await detect.POST(request("/x", { method: "POST", body: { ids: ["sd000000005"] } }));
+    const [row] = await db.select().from(youtubeRoundVideos);
+    expect(row).toMatchObject({ style: null, category: "Open Super Debates" });
+  });
+
+  it("publish-all files them under Open Super Debates in the library", async () => {
+    await db.insert(youtubeRoundVideos).values([...superLectures, round("other000001", 1, { style: null, category: "Demo Debates", title: "Demo", channel: "Victory Briefs" })]);
+    await publishAll.POST(request("/x", { method: "POST" }));
+    const rows = await db.select().from(videos);
+    const byId = new Map(rows.map((row) => [row.videoId, row]));
+    for (const row of superLectures) {
+      expect(byId.get(row.id)).toMatchObject({ category: "Open Super Debates", categoryKey: "open_super_debates", source: "lecture" });
+    }
+    expect(byId.get("other000001")).toMatchObject({ category: "Demo Debates" });
+  });
+
+  it("publishes one queued Super Debate round on the shelf while keeping its style", async () => {
+    await db.insert(youtubeRoundVideos).values(round("sd000000006", 2, { title: "Super Debate Night 2: A vs B", channel: "SuperDebate" }));
+    await queued.POST(request("/x", { method: "POST" }), params({ id: "sd000000006" }));
+    const [row] = await db.select().from(videos);
+    expect(row).toMatchObject({ style: 2, category: "Open Super Debates", categoryKey: "open_super_debates" });
+  });
+});
+
+describe("Congress and Miscellaneous lectures", () => {
+  const congressLectures = [
+    round("cg000000001", 1, { style: null, category: "Novice & Introductory", title: "Congressional Debate: how to write legislation", channel: "Victory Briefs" }),
+    round("cg000000002", 1, { style: null, category: "Speaking & Delivery", title: "Presiding officer tips", description: "Student Congress presiding officer drills", channel: "Victory Briefs" }),
+  ];
+  const topicLecture = round("tp000000001", 1, { style: null, category: "Topic Lectures", title: "Should Congress ban TikTok? Topic analysis", channel: "Victory Briefs" });
+
+  it("auto-detect files queued Congressional Debate lectures without asking the model", async () => {
+    await db.insert(youtubeRoundVideos).values(congressLectures);
+    vi.mocked(askModel).mockClear();
+    const body = await (await detect.POST(request("/x", {
+      method: "POST",
+      body: { ids: congressLectures.map((row) => row.id) },
+    }))).json();
+    expect(body.results.map((row: { category: string }) => row.category)).toEqual(["Congress", "Congress"]);
+    expect(askModel).not.toHaveBeenCalled();
+  });
+
+  it("auto-detect leaves a US Congress topic lecture to the model", async () => {
+    await db.insert(youtubeRoundVideos).values(topicLecture);
+    vi.mocked(askModel).mockResolvedValueOnce({ style: null, category: "Topic Lectures" });
+    await detect.POST(request("/x", { method: "POST", body: { ids: [topicLecture.id] } }));
+    const [row] = await db.select().from(youtubeRoundVideos);
+    expect(row.category).toBe("Topic Lectures");
+  });
+
+  it("auto-detect files a lecture the model cannot place under Miscellaneous", async () => {
+    await db.insert(youtubeRoundVideos).values(round("ms000000001", 1, { style: null, category: null, title: "Odd talk" }));
+    vi.mocked(askModel).mockResolvedValueOnce({ style: null, category: null });
+    const body = await (await detect.POST(request("/x", { method: "POST", body: { ids: ["ms000000001"] } }))).json();
+    expect(body.results[0]).toMatchObject({ style: null, category: "Miscellaneous" });
+  });
+
+  it("publish-all files lectures under Congress or Miscellaneous", async () => {
+    await db.insert(youtubeRoundVideos).values([
+      ...congressLectures,
+      topicLecture,
+      round("ms000000002", 1, { style: null, category: null, title: "Odd talk" }),
+    ]);
+    await publishAll.POST(request("/x", { method: "POST" }));
+    const byId = new Map((await db.select().from(videos)).map((row) => [row.videoId, row]));
+    for (const row of congressLectures) {
+      expect(byId.get(row.id)).toMatchObject({ category: "Congress", categoryKey: "congress" });
+    }
+    expect(byId.get(topicLecture.id)?.category).toBe("Topic Lectures");
+    expect(byId.get("ms000000002")).toMatchObject({ category: "Miscellaneous", categoryKey: "miscellaneous" });
+  });
+});

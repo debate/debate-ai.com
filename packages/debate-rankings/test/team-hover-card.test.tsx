@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest"
 import { renderToStaticMarkup } from "react-dom/server"
 import type { HsAllTimeEvent, HsAllTimeTeam } from "../src/leaderboard/profile/hsAllTimeTeams"
 import { TeamCodeLabel } from "../src/leaderboard/team-label/TeamLabel"
+import TeamStatsCardBody from "../src/leaderboard/team-label/TeamStatsCardBody"
 import {
   findHsAllTimeTeam,
   teamHoverBadges,
@@ -33,6 +34,7 @@ const hsTeam = (over: Partial<HsAllTimeTeam>): HsAllTimeTeam => ({
   titles: 1,
   finishes: [{ tournament: "TOC", year: 2012, place: "Champion", points: 50 }],
   college: [],
+  notes: [],
   ...over,
 })
 
@@ -92,6 +94,19 @@ describe("findHsAllTimeTeam", () => {
   })
   it("never looks up a college", () => {
     expect(findHsAllTimeTeam(lists([hsTeam({ school: "Harvard University", schoolKey: "harvard university", sourceSchool: "Harvard University" })]), { label: "Harvard University LK" })).toBeNull()
+  })
+})
+
+describe("TeamStatsCardBody", () => {
+  it("makes the card itself the link to the team page", () => {
+    const html = renderToStaticMarkup(
+      <TeamStatsCardBody query={{ school: "Harker", debaters: "Le & Luo" }} href="/@harker-le-luo" />,
+    )
+    const card = html.match(/<a [^>]*data-team-page-link=""[^>]*>/)?.[0] ?? ""
+    expect(card).toContain('href="/@harker-le-luo"')
+    expect(html).toContain("Team page →")
+    expect(html).toContain("School page →")
+    expect(html.indexOf("data-team-page-link")).toBeLessThan(html.indexOf("School page"))
   })
 })
 

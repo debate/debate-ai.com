@@ -56,11 +56,11 @@ describe("LecturesSidebarShell", () => {
 
   it("renders the nav tree, so the next hop is one click away", () => {
     const html = render("rankings");
-    // A video destination, a tool destination, and the two reference rows
-    // themselves — i.e. the whole tree, not a stub.
+    // A video destination, a tool destination, a Learning row and the
+    // statistics row — i.e. the whole tree, not a stub.
     expect(html).toContain('href="/lectures"');
     expect(html).toContain('href="/coaching"');
-    expect(html).toContain('href="/practice/rules"');
+    expect(html).toContain('href="/practice/features"');
     expect(html).toContain('href="/practice/statistics"');
   });
 
@@ -90,14 +90,16 @@ describe("the md:hidden block, which is what a phone sees", () => {
 
   it("carries the video quick links, minus the glossary/statistics tiles", () => {
     const mobile = mobileMarkup();
-    expect(mobile).toContain('href="/videos/college"');
+    expect(mobile).toContain('href="/videos/rounds"');
+    expect(mobile).toContain('href="/lectures"');
+    expect(mobile).not.toContain('href="/videos/college"');
     expect(mobile).not.toContain('href="/practice/rules"');
     expect(mobile).not.toContain('href="/practice/statistics"');
   });
 
   it("carries the tool sections, collapsed so the page stays in view", () => {
     const mobile = mobileMarkup();
-    for (const heading of ["Debates", "Research", "Inference"]) {
+    for (const heading of ["Debates", "Research"]) {
       expect(mobile).toMatch(new RegExp(`<h1[^>]*>${heading}</h1>`));
       expect(mobile).toMatch(
         new RegExp(`<a[^>]*aria-expanded="false"[^>]*>(?:(?!</a>)[\\s\\S])*<h1[^>]*>${heading}</h1>`),

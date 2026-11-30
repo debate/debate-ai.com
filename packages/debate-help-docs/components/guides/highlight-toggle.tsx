@@ -22,22 +22,47 @@
  *   run with auto underline and auto emphasize. The marking is `toggleMarks`
  *   from `@debate-ai/reading-mode/marks`. The reader's long highlights look
  *   exactly like the page's (`styles/docs.css`).
- * - **AI highlight & underline**, and **Reset to default highlighting**,
- *   which drops every mark the reader made and restores the page's own.
+ * - **Summary tag** (Show: "Summary tags"; mode: "Summary tag"): with the mode
+ *   on, selecting highlighted text (long or short, one highlight or several)
+ *   opens a card (`summary-tag.tsx`) with an AI-suggested one-sentence summary
+ *   the reader can edit, then Save. The summary is an annotation on those
+ *   highlights (`@debate-ai/reading-mode/summary-tags`): a badge after the
+ *   highlight, the summary as its tooltip, and a click on it opens the card
+ *   again to edit or delete. It is exclusive with the auto modes, and part of
+ *   the mark history, so Undo mark / Redo mark take it back and put it back.
+ * - **Undo mark** / **Redo mark**: every change to the marks (added, removed,
+ *   AI, reset, removed all) is kept, the last 50 of them (`mark-history.ts`);
+ *   Cmd/Ctrl+Z undoes and Cmd/Ctrl+Shift+Z or Ctrl+Y redoes, except in text fields.
+ * - **Minimize unread**: a view switch, off by default (and so not under Show,
+ *   which are all on by default). While on, the body text of the page (and of
+ *   the References cards) that is not underlined, highlighted (long or short)
+ *   or emphasized renders at 8pt, so only what was marked reads at full size.
+ *   Pure CSS (`styles/docs.css`) keyed off `data-debate-minimize-unread` and
+ *   the mark elements themselves, so marks added by hand, by an auto mode, by
+ *   the AI, or brought back by Undo / Redo shrink or grow with no extra work.
+ *   Reset to default highlighting and Remove all marks switch it off (with no
+ *   marks left to read, a page of 8pt text would only be unreadable).
+ * - **AI highlight & underline**, **Reset to default highlighting**,
+ *   which drops every mark the reader made and restores the page's own, and
+ *   **Remove all marks**, which clears every mark and highlight of every kind
+ *   (the page's own included; Reset brings those back).
  *
- * Show/hide choices are stored per browser, so they carry across every
+ * Show/hide choices (and Minimize unread) are stored per browser, so they carry across every
  * Synergy Slayer page, and applied as `data-debate-highlights` /
- * `data-debate-underlines` / `data-debate-short-highlights` / `data-debate-emphasis` on `<html>`;
+ * `data-debate-underlines` / `data-debate-short-highlights` / `data-debate-emphasis` / `data-debate-summary-tags` on `<html>`;
  * `styles/docs.css` keys the styling off them, inside `.synergy-slayer-doc`
- * only. All are on unless the reader turned them off. `HIGHLIGHT_INIT_SCRIPT`
- * applies a stored "off" before first paint, so it never flashes on. The auto
+ * only. The show switches are on unless the reader turned them off and Minimize
+ * unread is off unless the reader turned it on. `HIGHLIGHT_INIT_SCRIPT`
+ * applies a stored "off" (or, for Minimize unread, "on") before first paint, so it never flashes. The auto
  * modes last for the visit and set `data-debate-auto-<kind>` (the selection is
- * tinted while one is on). The page's and reading mode's copies of the menu
- * stay in step through `CHANGE_EVENT`. The reader's own marks are not saved:
- * they last until the page changes.
+ * tinted, and the pointer over the content is an animated pen or pencil
+ * cursor from `styles/cursors/`, while one is on; the pen arrives with a swoosh,
+ * `auto-highlight-swoosh.ts`). The page's and reading
+ * mode's copies of the menu stay in step through `CHANGE_EVENT`. The reader's
+ * own marks are not saved: they last until the page changes.
  */
 import { useEffect, useRef, useState } from "react"
-import { Bold, Check, ChevronDown, Highlighter, Loader2, RotateCcw, Sparkles, Underline, type LucideIcon } from "lucide-react"
+import { Bold, Check, ChevronDown, Highlighter, Eraser, Loader2, Minimize2, Redo2, RotateCcw, Sparkles, Tag, Underline, Undo2, type LucideIcon } from "lucide-react"
 import {
   AUTO_CUT_SYSTEM_PROMPT,
   autoCutPrompt,
@@ -46,20 +71,37 @@ import {
   MARK_KINDS,
   markPhrase,
   parseAutoCut,
+  removeAllMarks,
   toggleMarks,
   type MarkKind,
 } from "@debate-ai/reading-mode/marks"
+import { summaryTargets, summaryTargetsAt } from "@debate-ai/reading-mode/summary-tags"
 import { cn } from "../../lib/utils"
+import { playAutoHighlightSwoosh } from "./auto-highlight-swoosh"
 import { buttonVariants } from "../ui/button"
 import { generateWithSite, readableText } from "./docs-ai"
+import { SummaryTagCard, openSummaryTag } from "./summary-tag"
+import {
+  HISTORY_EVENT,
+  canRedoMark,
+  canUndoMark,
+  handleMarkHistoryKey,
+  recordMarkChange,
+  redoMark,
+  undoMark,
+} from "./mark-history"
 
 /** The element marking works inside (`SYNERGY_SLAYER_CLASS` in routes/docs-page.tsx; reading mode's text too). */
 const CONTENT_SELECTOR = ".synergy-slayer-doc"
 /** Fired on `window` when a setting or the marks change, so every copy of the controls agrees. */
 export const CHANGE_EVENT = "debate-docs-highlights-change"
 
-type ShowSetting = "highlights" | "underlines" | "short-highlights" | "emphasis"
-type Setting = ShowSetting | `auto-${MarkKind}`
+type ShowSetting = "highlights" | "underlines" | "short-highlights" | "emphasis" | "summary-tags"
+/** The Summary tag mode isn't a `MarkKind`: it annotates highlights instead of toggling a mark. */
+const SUMMARY_MODE = "auto-summary-tag"
+/** Not a mark either: dims the unmarked body text. */
+const MINIMIZE_SETTING = "minimize-unread"
+type Setting = ShowSetting | `auto-${MarkKind}` | typeof SUMMARY_MODE | typeof MINIMIZE_SETTING
 
 const SHOW_SETTING: Record<MarkKind, ShowSetting> = {
   highlight: "highlights",
@@ -68,14 +110,15 @@ const SHOW_SETTING: Record<MarkKind, ShowSetting> = {
   emphasis: "emphasis",
 }
 const AUTO_SETTING = (kind: MarkKind): Setting => `auto-${kind}`
-const SHOW_SETTINGS = Object.values(SHOW_SETTING)
+const SUMMARY_SHOW_SETTING: ShowSetting = "summary-tags"
+const SHOW_SETTINGS: ShowSetting[] = [...Object.values(SHOW_SETTING), SUMMARY_SHOW_SETTING]
 
-/** Where each show/hide choice is kept, in this browser. The auto modes aren't kept. */
+/** Where each show/hide choice (and Minimize unread) is kept, in this browser. The auto modes aren't kept. */
 const storageKeyOf = (setting: Setting) =>
-  (SHOW_SETTINGS as string[]).includes(setting) ? `debate-docs-${setting}` : null
+  (SHOW_SETTINGS as string[]).includes(setting) || setting === MINIMIZE_SETTING ? `debate-docs-${setting}` : null
 const attributeOf = (setting: Setting) => `data-debate-${setting}`
-/** The show switches start on, the auto modes off. */
-const defaultOn = (setting: Setting) => !setting.startsWith("auto-")
+/** The show switches start on, the auto modes and Minimize unread off. */
+const defaultOn = (setting: Setting) => !setting.startsWith("auto-") && setting !== MINIMIZE_SETTING
 
 /** How each kind reads in the menu, in its order: underlining, long and short highlighting, emphasis. */
 const KIND_LABEL: Record<MarkKind, { show: string; auto: string; icon: LucideIcon; nested?: boolean }> = {
@@ -87,11 +130,13 @@ const KIND_LABEL: Record<MarkKind, { show: string; auto: string; icon: LucideIco
 /** Long and short auto highlighting are either-or: turning one on turns the other off. */
 const EXCLUSIVE: Partial<Record<MarkKind, MarkKind>> = { highlight: "short-highlight", "short-highlight": "highlight" }
 
-/** Inline script for the docs layout: restores a stored "off" before paint. */
-export const HIGHLIGHT_INIT_SCRIPT = `try{${SHOW_SETTINGS.map(
-  (setting) =>
-    `if(localStorage.getItem(${JSON.stringify(storageKeyOf(setting))})==="off")document.documentElement.setAttribute(${JSON.stringify(attributeOf(setting))},"off");`,
-).join("")}}catch(e){}`
+/** Inline script for the docs layout: restores a stored "off" (Minimize unread: "on") before paint. */
+export const HIGHLIGHT_INIT_SCRIPT = `try{${([...SHOW_SETTINGS, MINIMIZE_SETTING] as Setting[])
+  .map((setting) => {
+    const stored = defaultOn(setting) ? "off" : "on"
+    return `if(localStorage.getItem(${JSON.stringify(storageKeyOf(setting))})===${JSON.stringify(stored)})document.documentElement.setAttribute(${JSON.stringify(attributeOf(setting))},${JSON.stringify(stored)});`
+  })
+  .join("")}}catch(e){}`
 
 function readSetting(setting: Setting): boolean {
   const attribute = document.documentElement.getAttribute(attributeOf(setting))
@@ -100,7 +145,7 @@ function readSetting(setting: Setting): boolean {
   if (!key) return defaultOn(setting)
   try {
     const stored = localStorage.getItem(key)
-    return stored ? stored !== "off" : defaultOn(setting)
+    return stored === "on" ? true : stored === "off" ? false : defaultOn(setting)
   } catch {
     return defaultOn(setting)
   }
@@ -119,9 +164,22 @@ function writeSetting(setting: Setting, on: boolean) {
   window.dispatchEvent(new Event(CHANGE_EVENT))
 }
 
+/** Whether there is a mark change to undo or redo, kept up to date. */
+function useMarkHistoryState() {
+  const read = () => ({ canUndo: canUndoMark(), canRedo: canRedoMark() })
+  const [state, setState] = useState({ canUndo: false, canRedo: false })
+  useEffect(() => {
+    const onChange = () => setState(read())
+    onChange()
+    window.addEventListener(HISTORY_EVENT, onChange)
+    return () => window.removeEventListener(HISTORY_EVENT, onChange)
+  }, [])
+  return state
+}
+
 /** Every setting, kept in step with every other copy of the controls. */
 function useSettings(): Record<Setting, boolean> {
-  const all: Setting[] = [...SHOW_SETTINGS, ...MARK_KINDS.map(AUTO_SETTING)]
+  const all: Setting[] = [...SHOW_SETTINGS, MINIMIZE_SETTING, ...MARK_KINDS.map(AUTO_SETTING), SUMMARY_MODE]
   const read = () => Object.fromEntries(all.map((setting) => [setting, readSetting(setting)])) as Record<Setting, boolean>
   const [values, setValues] = useState(
     () => Object.fromEntries(all.map((setting) => [setting, defaultOn(setting)])) as Record<Setting, boolean>,
@@ -142,29 +200,75 @@ function useSettings(): Record<Setting, boolean> {
 
 /** Turns an auto mode on or off; on also shows its kind (marks you can't see are no use). */
 function setAutoMode(kind: MarkKind, on: boolean) {
+  const hadPen = autoCursorFor((k) => readSetting(AUTO_SETTING(k))) === "pen"
   if (on) {
     const other = EXCLUSIVE[kind]
     if (other && readSetting(AUTO_SETTING(other))) writeSetting(AUTO_SETTING(other), false)
+    // Selecting would otherwise both mark the text and open the summary card.
+    if (readSetting(SUMMARY_MODE)) writeSetting(SUMMARY_MODE, false)
     writeSetting(SHOW_SETTING[kind], true)
   }
   writeSetting(AUTO_SETTING(kind), on)
+  // The swoosh goes with the pen appearing, not with every toggle: switching
+  // between long and short highlighting keeps the pen, and so stays quiet.
+  if (on && !hadPen && autoCursorFor((k) => readSetting(AUTO_SETTING(k))) === "pen") playAutoHighlightSwoosh()
 }
 
-/** Toggles the finished selection when an auto mode is on. */
-function onSelectionEnd() {
-  // Underline first: a highlight then sits inside it, as on a cut card.
-  const kinds = MARK_KINDS.filter((kind) => readSetting(AUTO_SETTING(kind)))
-  if (kinds.length === 0) return
-  const selection = window.getSelection()
-  if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return
-  const range = selection.getRangeAt(0)
+/** Turns the Summary tag mode on or off; on shows summary tags and puts the other auto modes away. */
+function setSummaryMode(on: boolean) {
+  if (on) {
+    for (const kind of MARK_KINDS) if (readSetting(AUTO_SETTING(kind))) writeSetting(AUTO_SETTING(kind), false)
+    writeSetting(SUMMARY_SHOW_SETTING, true)
+  }
+  writeSetting(SUMMARY_MODE, on)
+}
+
+/** Whether an auto mode or the Summary tag mode is on, so a finished selection marks text or opens a summary. */
+export function autoMarkingActive(): boolean {
+  return readSetting(SUMMARY_MODE) || MARK_KINDS.some((kind) => readSetting(AUTO_SETTING(kind)))
+}
+
+/** Whether a finished selection may be acted on: inside the doc text, away from controls and hover cards. */
+function selectionRoot(range: Range): HTMLElement | null {
   const container = range.commonAncestorContainer
   const element = container.nodeType === Node.ELEMENT_NODE ? (container as Element) : container.parentElement
   const root = element?.closest<HTMLElement>(CONTENT_SELECTOR)
-  if (!element || !root) return
-  // Leave form fields, buttons and the hover cards alone.
-  if (element.closest("input, textarea, select, button, [contenteditable], .citation-card")) return
-  const results = toggleMarks(range, root, kinds)
+  if (!element || !root) return null
+  if (element.closest("input, textarea, select, button, [contenteditable], .citation-card")) return null
+  return root
+}
+
+/** A click on a tagged highlight opens its summary to edit or delete (not while text is selected). */
+function onSummaryClick(event: MouseEvent) {
+  if (!readSetting(SUMMARY_SHOW_SETTING) || !(event.target instanceof Node)) return
+  const selection = window.getSelection()
+  if (selection && !selection.isCollapsed) return
+  const start = event.target.nodeType === Node.ELEMENT_NODE ? (event.target as Element) : event.target.parentElement
+  if (!start || start.closest("input, textarea, select, button, a, [contenteditable], .citation-card")) return
+  const root = start.closest<HTMLElement>(CONTENT_SELECTOR)
+  if (!root) return
+  const elements = summaryTargetsAt(event.target, root)
+  if (elements.length === 0) return
+  const rect = elements[elements.length - 1].getBoundingClientRect()
+  openSummaryTag({ root, elements, anchor: rect })
+}
+
+/** Toggles the finished selection when an auto mode is on; with Summary tag on, opens the summary card for the highlights in it. */
+function onSelectionEnd() {
+  // Underline first: a highlight then sits inside it, as on a cut card.
+  const kinds = MARK_KINDS.filter((kind) => readSetting(AUTO_SETTING(kind)))
+  const summary = readSetting(SUMMARY_MODE)
+  if (kinds.length === 0 && !summary) return
+  const selection = window.getSelection()
+  if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return
+  const range = selection.getRangeAt(0)
+  const root = selectionRoot(range)
+  if (!root) return
+  if (summary) {
+    openSummaryTag({ root, elements: summaryTargets(range, root), anchor: range.getBoundingClientRect?.() ?? null })
+    return
+  }
+  const results = recordMarkChange(root, () => toggleMarks(range, root, kinds))
   if (results.some(Boolean)) {
     selection.removeAllRanges()
     window.dispatchEvent(new Event(CHANGE_EVENT))
@@ -177,21 +281,90 @@ const deferredSelectionEnd = () => setTimeout(onSelectionEnd, 0)
 const onKeyUp = (event: KeyboardEvent) => {
   if (event.key === "Shift" || (event.shiftKey && event.key.startsWith("Arrow"))) deferredSelectionEnd()
 }
+/** Cmd/Ctrl+Z undoes the latest mark change, Cmd/Ctrl+Shift+Z or Ctrl+Y redoes it (`mark-history.ts`). */
+const onHistoryKey = (event: KeyboardEvent) => {
+  if (handleMarkHistoryKey(event)) window.dispatchEvent(new Event(CHANGE_EVENT))
+}
 function useAutoMarkListener() {
   useEffect(() => {
     if (listeners++ === 0) {
       document.addEventListener("mouseup", deferredSelectionEnd)
       document.addEventListener("touchend", deferredSelectionEnd)
       document.addEventListener("keyup", onKeyUp)
+      document.addEventListener("keydown", onHistoryKey)
+      document.addEventListener("click", onSummaryClick)
     }
     return () => {
       if (--listeners === 0) {
         document.removeEventListener("mouseup", deferredSelectionEnd)
         document.removeEventListener("touchend", deferredSelectionEnd)
         document.removeEventListener("keyup", onKeyUp)
+        document.removeEventListener("keydown", onHistoryKey)
+        document.removeEventListener("click", onSummaryClick)
       }
     }
   }, [])
+}
+
+/**
+ * The animated cursors of the auto modes (frames in `styles/docs.css`): a pen
+ * for auto highlight and auto short highlight, a pencil for auto underline,
+ * which wins when both are on. Each lists how long its frames last, in
+ * jiffies (1/60s), as the .ani files give them.
+ */
+export const AUTO_CURSORS = {
+  pen: [4, 4, 4, 4],
+  pencil: [3, 3, 3, 3, 3, 3, 3, 3, 3, 6, 6, 6],
+} as const
+export type AutoCursor = keyof typeof AUTO_CURSORS
+export const JIFFY_MS = 1000 / 60
+export const AUTO_CURSOR_ATTRIBUTE = "data-debate-auto-cursor"
+export const AUTO_CURSOR_FRAME_ATTRIBUTE = "data-debate-auto-frame"
+
+/** The cursor for the auto modes that are on, or null for none (auto emphasize has its own selection tint only). */
+export function autoCursorFor(on: (kind: MarkKind) => boolean): AutoCursor | null {
+  if (on("underline")) return "pencil"
+  return on("highlight") || on("short-highlight") ? "pen" : null
+}
+
+/** Every copy of the menu shares one cursor timer, started by the first and stopped with the last. */
+let menus = 0
+let shownCursor: AutoCursor | null = null
+let cursorTimer: ReturnType<typeof setTimeout> | undefined
+function syncAutoCursor() {
+  const html = document.documentElement
+  const cursor = menus > 0 ? autoCursorFor((kind) => readSetting(AUTO_SETTING(kind))) : null
+  if (cursor === shownCursor) return
+  clearTimeout(cursorTimer)
+  shownCursor = cursor
+  if (!cursor) {
+    html.removeAttribute(AUTO_CURSOR_ATTRIBUTE)
+    html.removeAttribute(AUTO_CURSOR_FRAME_ATTRIBUTE)
+    return
+  }
+  html.setAttribute(AUTO_CURSOR_ATTRIBUTE, cursor)
+  html.setAttribute(AUTO_CURSOR_FRAME_ATTRIBUTE, "0")
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return
+  const rates = AUTO_CURSORS[cursor]
+  let frame = 0
+  const next = () => {
+    cursorTimer = setTimeout(() => {
+      frame = (frame + 1) % rates.length
+      html.setAttribute(AUTO_CURSOR_FRAME_ATTRIBUTE, String(frame))
+      next()
+    }, rates[frame] * JIFFY_MS)
+  }
+  next()
+}
+function useAutoCursor(activeKinds: string) {
+  useEffect(() => {
+    menus++
+    return () => {
+      menus--
+      syncAutoCursor()
+    }
+  }, [])
+  useEffect(syncAutoCursor, [activeKinds])
 }
 
 const toolButton = (active: boolean) =>
@@ -204,6 +377,7 @@ const toolButton = (active: boolean) =>
 async function aiCut(root: HTMLElement, signal: AbortSignal, progress: (done: number, total: number) => void) {
   const chunks = chunkPassages(readableText(root))
   let marked = 0
+  const group = `ai-${Date.now()}`
   progress(0, chunks.length)
   for (let i = 0; i < chunks.length; i++) {
     if (signal.aborted) return marked
@@ -215,8 +389,15 @@ async function aiCut(root: HTMLElement, signal: AbortSignal, progress: (done: nu
     })
     const cut = parseAutoCut(answer)
     // Underline first: the highlighting sits inside it.
-    for (const phrase of cut.underline) if (markPhrase(root, phrase, "underline")) marked++
-    for (const phrase of cut.highlight) if (markPhrase(root, phrase, "highlight")) marked++
+    // One undo takes back the whole AI cut, chunk after chunk.
+    recordMarkChange(
+      root,
+      () => {
+        for (const phrase of cut.underline) if (markPhrase(root, phrase, "underline")) marked++
+        for (const phrase of cut.highlight) if (markPhrase(root, phrase, "highlight")) marked++
+      },
+      group,
+    )
     window.dispatchEvent(new Event(CHANGE_EVENT))
     progress(i + 1, chunks.length)
   }
@@ -228,7 +409,7 @@ const PAGE_CONTENT_SELECTOR = `${CONTENT_SELECTOR}:not([data-reading-mode-conten
 
 /**
  * The Marks dropdown: show or hide each kind of mark, turn the auto modes on,
- * have the AI cut the text, reset to the page's default highlighting.
+ * have the AI cut the text, reset to the page's default highlighting, or remove every mark.
  * `contentSelector` finds the text the AI and Reset act on (looked up on use,
  * so it can be content loaded later): the page's by default, reading mode
  * passes its own.
@@ -244,6 +425,7 @@ export function MarksMenu({
   const getRoot = () => document.querySelector<HTMLElement>(contentSelector)
   const [open, setOpen] = useState(false)
   const settings = useSettings()
+  const history = useMarkHistoryState()
   const [status, setStatus] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const wrapperRef = useRef<HTMLDivElement | null>(null)
@@ -303,17 +485,48 @@ export function MarksMenu({
   const reset = () => {
     setOpen(false)
     const root = getRoot()
-    if (root) clearMarks(root)
+    if (root) recordMarkChange(root, () => clearMarks(root))
     for (const setting of SHOW_SETTINGS) if (!settings[setting]) writeSetting(setting, true)
+    if (settings[MINIMIZE_SETTING]) writeSetting(MINIMIZE_SETTING, false)
     window.dispatchEvent(new Event(CHANGE_EVENT))
     setStatus("Default highlighting")
   }
 
+  const undo = () => {
+    setOpen(false)
+    setStatus(undoMark() ? "Mark undone" : "Nothing to undo")
+    window.dispatchEvent(new Event(CHANGE_EVENT))
+  }
+
+  const redo = () => {
+    setOpen(false)
+    setStatus(redoMark() ? "Mark redone" : "Nothing to redo")
+    window.dispatchEvent(new Event(CHANGE_EVENT))
+  }
+
+  const removeAll = () => {
+    setOpen(false)
+    const root = getRoot()
+    if (root) recordMarkChange(root, () => removeAllMarks(root))
+    if (settings[MINIMIZE_SETTING]) writeSetting(MINIMIZE_SETTING, false)
+    window.dispatchEvent(new Event(CHANGE_EVENT))
+    setStatus("All marks removed")
+  }
+
   // The button names the auto mode that is on, so it's clear why selecting marks text.
   const activeAuto = MARK_KINDS.filter((kind) => settings[AUTO_SETTING(kind)])
-  const ButtonIcon = activeAuto.length ? KIND_LABEL[activeAuto[activeAuto.length - 1]].icon : Underline
+  useAutoCursor(activeAuto.join())
+  const summaryMode = settings[SUMMARY_MODE]
+  const ButtonIcon = summaryMode ? Tag : activeAuto.length ? KIND_LABEL[activeAuto[activeAuto.length - 1]].icon : Underline
   const buttonLabel =
-    status ?? (activeAuto.length === 1 ? KIND_LABEL[activeAuto[0]].auto : activeAuto.length ? "Auto marking" : "Marks")
+    status ??
+    (summaryMode
+      ? "Summary tag"
+      : activeAuto.length === 1
+        ? KIND_LABEL[activeAuto[0]].auto
+        : activeAuto.length
+          ? "Auto marking"
+          : "Marks")
 
   const itemClass =
     "flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-fd-accent hover:text-fd-accent-foreground disabled:opacity-50"
@@ -326,7 +539,7 @@ export function MarksMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         title="Marks: show or hide underlining and highlighting, auto-mark what you select, or have the AI mark the text"
-        className={toolButton(activeAuto.length > 0)}
+        className={toolButton(activeAuto.length > 0 || summaryMode)}
         onClick={() => setOpen((value) => !value)}
       >
         {busy ? <Loader2 className="animate-spin" /> : status ? <Check /> : <ButtonIcon />}
@@ -363,6 +576,19 @@ export function MarksMenu({
               </button>
             )
           })}
+          <button
+            type="button"
+            role="menuitemcheckbox"
+            aria-checked={settings[SUMMARY_SHOW_SETTING]}
+            title="The summary tags on highlighted text: a badge after the highlight, the summary on hover, click to edit"
+            className={itemClass}
+            onClick={() => writeSetting(SUMMARY_SHOW_SETTING, !settings[SUMMARY_SHOW_SETTING])}
+          >
+            <Tag className="size-4 text-fd-muted-foreground" />
+            <span className="flex-1">Summary tags</span>
+            <span className="text-xs text-fd-muted-foreground">{settings[SUMMARY_SHOW_SETTING] ? "On" : "Off"}</span>
+            {settings[SUMMARY_SHOW_SETTING] && <Check className="size-4" />}
+          </button>
           <div role="separator" className="my-1 border-t" />
           <div className={groupLabel}>Select text to mark it, select marked text to unmark it</div>
           {MARK_KINDS.map((kind) => {
@@ -393,6 +619,58 @@ export function MarksMenu({
               </button>
             )
           })}
+          <button
+            type="button"
+            role="menuitemcheckbox"
+            aria-checked={summaryMode}
+            title="Select highlighted text (long or short) to have the AI suggest a summary tag for it, then edit and save it. Click a tagged highlight to edit or delete its tag."
+            className={itemClass}
+            onClick={() => setSummaryMode(!summaryMode)}
+          >
+            <Tag className="size-4 text-fd-muted-foreground" />
+            <span className="flex-1">Summary tag</span>
+            <span className="text-xs text-fd-muted-foreground">AI</span>
+            {summaryMode && <Check className="size-4" />}
+          </button>
+          <div role="separator" className="my-1 border-t" />
+          <button
+            type="button"
+            role="menuitem"
+            disabled={!history.canUndo}
+            title="Take back the latest mark you added or removed (the last 50 changes are kept)"
+            className={itemClass}
+            onClick={undo}
+          >
+            <Undo2 className="size-4 text-fd-muted-foreground" />
+            <span className="flex-1">Undo mark</span>
+            <kbd className="text-xs text-fd-muted-foreground">Ctrl/⌘ Z</kbd>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            disabled={!history.canRedo}
+            title="Put back the mark change you just undid"
+            className={itemClass}
+            onClick={redo}
+          >
+            <Redo2 className="size-4 text-fd-muted-foreground" />
+            <span className="flex-1">Redo mark</span>
+            <kbd className="text-xs text-fd-muted-foreground">Ctrl/⌘ Shift Z</kbd>
+          </button>
+          <div role="separator" className="my-1 border-t" />
+          <button
+            type="button"
+            role="menuitemcheckbox"
+            aria-checked={settings[MINIMIZE_SETTING]}
+            title="Shrink the text that is not underlined, highlighted or emphasized to 8pt, so only what was marked reads at full size"
+            className={itemClass}
+            onClick={() => writeSetting(MINIMIZE_SETTING, !settings[MINIMIZE_SETTING])}
+          >
+            <Minimize2 className="size-4 text-fd-muted-foreground" />
+            <span className="flex-1">Minimize unread</span>
+            <span className="text-xs text-fd-muted-foreground">{settings[MINIMIZE_SETTING] ? "On" : "Off"}</span>
+            {settings[MINIMIZE_SETTING] && <Check className="size-4" />}
+          </button>
           <div role="separator" className="my-1 border-t" />
           <button type="button" role="menuitem" disabled={busy} className={itemClass} onClick={runAi}>
             <Sparkles className="size-4 text-fd-muted-foreground" />
@@ -402,8 +680,19 @@ export function MarksMenu({
             <RotateCcw className="size-4 text-fd-muted-foreground" />
             Reset to default highlighting
           </button>
+          <button type="button" role="menuitem" className={itemClass} onClick={removeAll}>
+            <Eraser className="size-4 text-fd-muted-foreground" />
+            Remove all marks
+          </button>
         </div>
       )}
+      <SummaryTagCard
+        getRoot={getRoot}
+        onChanged={() => {
+          writeSetting(SUMMARY_SHOW_SETTING, true)
+          window.dispatchEvent(new Event(CHANGE_EVENT))
+        }}
+      />
     </div>
   )
 }

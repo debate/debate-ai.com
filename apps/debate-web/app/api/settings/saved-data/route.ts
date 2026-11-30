@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { getDBFromContext } from "@/lib/database/context"
 import { getSession, getUserId } from "@/lib/auth/session"
 import { loadOwnSavedData } from "@/lib/saved-data/saved-data"
-import { exportAllOwnSavedData, exportOwnToolCollection } from "@/lib/saved-data/saved-data-items"
+import { exportAllOwnSavedData, exportOwnSqlTool, exportOwnToolCollection } from "@/lib/saved-data/saved-data-items"
 import { MAX_RESTORE_FILE_CHARS, parseRestoreFile, restoreOwnSavedData } from "@/lib/saved-data/saved-data-restore"
 
 /**
@@ -14,11 +14,17 @@ import { MAX_RESTORE_FILE_CHARS, parseRestoreFile, restoreOwnSavedData } from "@
  *     ?export=tool&collection=<key> — downloads one tool's synced data, in the
  *     same shape (only that collection), so Restore reads it back. 400 for a
  *     key that is not a synced tool collection.
+ *     ?export=sql&key=<key> — downloads one "More saved work" table
+ *     (`SAVED_SQL_TOOLS`: briefings, flashcard decks…), only the caller's rows,
+ *     in the shape of Export all's `moreSavedWork`. 400 for an unknown key.
+ *     Restore reads back the briefings, strategies, outcome charts, quick
+ *     cards, flashcard decks and flashcards in it.
  * POST — restores documents, flows, rounds, practice debates vs AI, word-count
- *     rounds, drill sets, judge decisions, sent speeches and tool data from an
+ *     rounds, drill sets, judge decisions, sent speeches, tool data and the
+ *     restorable "More saved work" tables (`RESTORABLE_SQL_TOOLS`) from an
  *     export file (the body is the file's JSON, single item or "Export all").
  *     Only adds rows; items still in the account are skipped. Answers
- *     `{ restored, restoredToolRecords, skipped }`.
+ *     `{ restored, restoredToolRecords, restoredMoreSavedWork, skipped }`.
  */
 export async function GET(req: NextRequest) {
   const userId = await getUserId()
@@ -35,6 +41,13 @@ export async function GET(req: NextRequest) {
   if (req.nextUrl.searchParams.get("export") === "tool") {
     const file = await exportOwnToolCollection(db, userId, req.nextUrl.searchParams.get("collection") ?? "")
     if (!file) return NextResponse.json({ error: "That isn't a tool that saves to your account." }, { status: 400 })
+    return new NextResponse(file.body, {
+      headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="${file.filename}"` },
+    })
+  }
+  if (req.nextUrl.searchParams.get("export") === "sql") {
+    const file = await exportOwnSqlTool(db, userId, req.nextUrl.searchParams.get("key") ?? "")
+    if (!file) return NextResponse.json({ error: "That isn't a kind of saved work in your account." }, { status: 400 })
     return new NextResponse(file.body, {
       headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="${file.filename}"` },
     })
@@ -61,5 +74,12 @@ export async function POST(req: NextRequest) {
   const parsed = parseRestoreFile(value)
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 })
   const db = await getDBFromContext()
-  return NextResponse.json(await restoreOwnSavedData(db, userId, parsed.entries, { author: session?.user?.name || null, email: session?.user?.email || "", toolRecords: parsed.toolRecords }))
+  return NextResponse.json(
+    await restoreOwnSavedData(db, userId, parsed.entries, {
+      author: session?.user?.name || null,
+      email: session?.user?.email || "",
+      toolRecords: parsed.toolRecords,
+      moreSavedWork: parsed.moreSavedWork,
+    }),
+  )
 }

@@ -1,6 +1,6 @@
 import {
   Trophy, Inbox, Award, Library, History,
-  ClipboardList, GraduationCap, FileText, Type,
+  GraduationCap, FileText, Type,
   ListTree, Bot, BarChart3, Users2, School,
   Medal, Target, BookOpen,
   ListChecks, Flame, CheckSquare, Landmark, MapPin, Sparkles, Bell, Contact,
@@ -61,9 +61,19 @@ export const TOOL_GROUPS: { heading: string; tools: Tool[] }[] = [
         highlights: ["\"Sell…\" on any file in the Files sidebar sets a price", "Fund your wallet with $10 or $20 through Stripe", "Purchases save the full file to your own files"],
       },
       {
+        href: "/research/agents", label: "Research Agents", icon: Bot,
+        description: "Open the quick-search research agents — research chat plus the document editor — beside the main sidebar instead of taking over the screen.",
+        highlights: ["Research chat tabs next to your documents", "The main sidebar stays on screen", "The full-screen version is still Debate Docs"],
+      },
+      {
         href: "/research", label: "Research Workspace", icon: Library,
-        description: "Work a topic with your squad end to end on one tabbed page: topic coverage, the evidence library, the prep room and brainstorm board, task routing, quests, rewards, peer review and Debater Level.",
-        highlights: ["Topic coverage dashboard", "Evidence library search", "Prep room, task routing, quests, and peer review in one place", "Debater Level tab: XP for cutting cards and practice rounds"],
+        description: "Work a topic with your squad end to end, and get ready for a round, on one page of labelled tab groups: Research, Round Prep, Team Collaboration and Progress & Rewards.",
+        highlights: [
+          "Topic coverage dashboard, evidence library search, and peer review",
+          "Round Prep tabs: Pre-Round Briefings, Scout-to-Strategy, Opponent Team Profiles and Judge Profiles",
+          "Briefings and the case-choice ranking read straight from the saved opponent and judge profiles",
+          "Prep room, task routing, quests, and Debater Level (XP for cutting cards and practice rounds)",
+        ],
       },
       {
         href: "/coaching", label: "Coach Workspace", icon: GraduationCap,
@@ -145,15 +155,6 @@ export const TOOL_GROUPS: { heading: string; tools: Tool[] }[] = [
   {
     heading: "Prep & Practice",
     tools: [
-      {
-        href: "/practice/prep", label: "Prep Workspace", icon: ClipboardList,
-        description: "Get ready for a round on one page: briefings, scout-to-strategy, opponent and judge profiles, prep notes and debater stats.",
-        highlights: [
-          "One tab each for Pre-Round Briefings, Scout-to-Strategy, Opponent Team Profiles, Judge Profiles, Prep Notes and Debater Stats",
-          "Briefings and the case-choice ranking read straight from the saved opponent and judge profiles",
-          "Assign a prep note to a teammate and they get a real Notifications entry",
-        ],
-      },
       {
         href: "/contacts", label: "Contacts", icon: Contact,
         description: "Your contacts list — requests, blocking, who's online, and the live cards contacts shared with you.",
@@ -238,7 +239,7 @@ export const TOOL_GROUPS: { heading: string; tools: Tool[] }[] = [
         ],
       },
       {
-        href: "/rank", label: "Policy Advocate National Rankings", icon: Crown,
+        href: "/rank", label: "Team & School Debate Rankings", icon: Crown,
         description: "Debate team rankings, leaderboard, and Elo ratings.",
       },
       {

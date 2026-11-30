@@ -5,10 +5,14 @@ import {
   collegeLookupFromNdt,
   hsAllTimeSchoolKey,
   hsAllTimeTeams,
+  participationLookupFromResults,
   type HsAllTimeTeam,
 } from "../src/leaderboard/profile/hsAllTimeTeams"
-import { HsAllTimeTeamsRankings } from "../src/leaderboard/profile/ProfileHsAllTimeTeams"
+import { collegeNote, HsAllTimeTeamsRankings } from "../src/leaderboard/profile/ProfileHsAllTimeTeams"
+import { teamHref } from "../src/leaderboard/profile/rankingProfileHelpers"
 import { findBarkleySchoolResults } from "../src/sync/barkley-champions"
+import type { TocResult } from "../src/sync/toc-champions"
+import type { CollegeParticipant } from "../src/sync/college-participants"
 import type { NdtPointsRow } from "../src/leaderboard/profile/ndtAllSeasons"
 
 describe("greatest high school teams of all time", () => {
@@ -25,8 +29,8 @@ describe("greatest high school teams of all time", () => {
       ndca: [{ year: 2021, place: "Champion", school: "Bellarmine College Preparatory", competitors: "Surya Midha & Adarsh Hiremath" }],
     })
     expect(lists.Policy).toHaveLength(1)
-    // GOAT high school points (TOC title 10, top speaker 4, NDCA title 10) at 0.5×.
-    expect(lists.Policy[0]).toMatchObject({ rank: 1, total: 12, titles: 2, lastNames: "Hiremath & Midha", school: "Bellarmine College Preparatory" })
+    // GOAT high school points (TOC title 10, top speaker 4, NDCA title 10) at 1.5×.
+    expect(lists.Policy[0]).toMatchObject({ rank: 1, total: 36, titles: 2, lastNames: "Hiremath & Midha", school: "Bellarmine College Preparatory" })
     // A pair event's speaker with no recorded pair isn't credited.
     expect(lists["Public Forum"]).toHaveLength(0)
   })
@@ -100,6 +104,37 @@ describe("greatest high school teams of all time", () => {
     expect(html).toContain("Sheth")
   })
 
+  it("links every listed team name to its team page, footnotes and college partners intact", () => {
+    const lists = hsAllTimeTeams()
+    const html = renderToStaticMarkup(
+      <HsAllTimeTeamsRankings lists={lists} schoolKey={null} collegeLoaded={false} event="Policy" />,
+    )
+    const shown = lists.Policy.slice(0, 100)
+    expect(shown).toHaveLength(100)
+    const rows = html.split("<li ").slice(1)
+    expect(rows).toHaveLength(100)
+    shown.forEach((team, i) => {
+      const href = teamHref({ school: team.school, name: team.debaters })
+      expect(rows[i]).toContain(`href="${href}"`)
+      expect(rows[i]).toMatch(new RegExp(`<a [^>]*href="${href.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*>${team.debaters.replace(/&/g, "&amp;")}</a>`))
+    })
+    const noted = shown.find((team) => team.notes.length > 0)
+    expect(noted).toBeDefined()
+    expect(html).toContain(noted!.notes.join(" · ").replace(/&/g, "&amp;"))
+  })
+
+  it("links the pinned best-of-school row too", () => {
+    const lists = hsAllTimeTeams()
+    const best = lists.Policy.find((team) => team.rank > 3 && lists.Policy.find((t) => t.schoolKey === team.schoolKey) === team)!
+    expect(best).toBeDefined()
+    const html = renderToStaticMarkup(
+      <HsAllTimeTeamsRankings lists={lists} schoolKey={best.schoolKey} collegeLoaded={false} event="Policy" limit={3} />,
+    )
+    expect(html).toContain("This school&#x27;s best in Policy")
+    const pinned = html.split("This school&#x27;s best in Policy")[1]
+    expect(pinned).toContain(`href="${teamHref({ school: best.school, name: best.debaters })}"`)
+  })
+
   it("shows a school's wordmark logo when it has one", () => {
     const team = (school: string, schoolKey: string): HsAllTimeTeam => ({
       rank: 1,
@@ -117,6 +152,7 @@ describe("greatest high school teams of all time", () => {
       titles: 1,
       finishes: [],
       college: [],
+      notes: [],
     })
     const lists = { Policy: [team("Harker", "harker"), team("Nowhere High", "nowhere")], "Lincoln-Douglas": [], "Public Forum": [] }
     const html = renderToStaticMarkup(
@@ -141,7 +177,7 @@ describe("greatest high school teams of all time", () => {
     const lists = buildHsAllTimeTeams({ toc: [], ndca: [], glenbrooks: [] })
     const krishnan = lists["Lincoln-Douglas"].find((t) => t.debaters === "Shruthi Krishnan")
     expect(krishnan?.finishes.map((f) => f.tournament)).toEqual(["Barkley"])
-    expect(lists.Policy.find((t) => t.lastNames === "Howard & Li")?.total).toBe(5)
+    expect(lists.Policy.find((t) => t.lastNames === "Howard & Li")?.total).toBe(15)
     const stMarks = hsAllTimeTeams().Policy.find((t) => t.lastNames === "Gulakov & Miles")
     expect(stMarks?.finishes.map((f) => `${f.year} ${f.tournament} ${f.place}`)).toEqual(
       expect.arrayContaining(["2009 Barkley Finalist", "2009 NDCA Semifinalist"]),
@@ -173,11 +209,11 @@ describe("greatest high school teams of all time", () => {
     expect(lists.Policy).toHaveLength(0)
   })
 
-  it("adds each debater's own college points in full, high school part left out", () => {
-    const row = (team: string, total: number, highSchool: number, highSchoolOnly?: true) =>
-      ({ key: team, school: "Northwestern University (IL)", team, total, parts: { highSchool }, highSchoolOnly }) as unknown as NdtPointsRow
+  it("adds each debater's own college points at the college share, high school part left out", () => {
+    const row = (team: string, total: number, highSchool: number) =>
+      ({ key: team, school: "Northwestern University (IL)", team, total, parts: { highSchool } }) as unknown as NdtPointsRow
     const college = collegeLookupFromNdt({
-      debaters: [row("Matt Fisher", 120, 20), row("Stephanie Spies", 50, 10), row("Nobody Here", 40, 40, true)],
+      debaters: [row("Matt Fisher", 120, 20), row("Stephanie Spies", 50, 10), row("Nobody Here", 40, 40)],
     })
     const lists = buildHsAllTimeTeams({
       toc: [],
@@ -187,9 +223,10 @@ describe("greatest high school teams of all time", () => {
       ndca: [{ year: 2006, place: "Quarterfinalist", school: "Glenbrook North High School (IL)", competitors: "Matt Fisher & Stephanie Spies" }],
       college,
     })
-    // An NDCA quarterfinal is 2.5 × 0.5; college counts 100 + 40 in full.
-    expect(lists.Policy[0]).toMatchObject({ nationals: 1.25, collegeCredit: 140, total: 141.25 })
+    // An NDCA quarterfinal is 2.5 × 1.5; college counts (100 + 40 + a participation point each) × 0.35.
+    expect(lists.Policy[0]).toMatchObject({ nationals: 3.75, collegeCredit: 49.7, total: 53.45 })
     expect(lists.Policy[0].college.map((c) => c.debater)).toEqual(["Matt Fisher", "Stephanie Spies"])
+    expect(lists.Policy[0].college[0]).toMatchObject({ collegePoints: 100, participationPoints: 1, participation: "ndt", credit: 35.35 })
     expect(college("Nobody Here")).toBeNull()
   })
 
@@ -201,10 +238,11 @@ describe("greatest high school teams of all time", () => {
       ndca: [],
       toc: [{ year: 1997, event: "Policy", place: "Champion", school: "Caddo Magnet (LA)", competitors: "Andy Ryan & Kamal Ghali" }],
     })
-    expect(lists.Policy[0].total).toBe(3)
+    // Champion 10 × 1.5 × 0.6 era.
+    expect(lists.Policy[0].total).toBe(9)
   })
 
-  it("ranks college careers above high school titles", () => {
+  it("lets a strong high school title outweigh a modest college career", () => {
     const row = (team: string, total: number) =>
       ({ key: team, school: "University of Michigan", team, total, parts: { highSchool: 0 } }) as unknown as NdtPointsRow
     const lists = buildHsAllTimeTeams({
@@ -217,9 +255,33 @@ describe("greatest high school teams of all time", () => {
         { year: 2021, event: "Policy", place: "Top speaker", school: "Alpha (CA)", competitors: "Ann One" },
         { year: 2019, event: "Policy", place: "Runner-up", school: "Beta (FL)", competitors: "Cal Three & Dee Four" },
       ],
-      college: collegeLookupFromNdt({ debaters: [row("Cal Three", 85)] }),
+      college: collegeLookupFromNdt({ debaters: [row("Cal Three", 14)] }),
     })
-    expect(lists.Policy.map((t) => t.lastNames)).toEqual(["Three & Four", "One & Two"])
+    // TOC title+speaker 21 vs runner-up 9 + college 4.9 → Alpha ranks first.
+    expect(lists.Policy.map((t) => t.lastNames)).toEqual(["One & Two", "Three & Four"])
+  })
+
+  it("merges Deshpande/Desphande and reversed Batra/Miles spellings", () => {
+    const lists = hsAllTimeTeams()
+    const deshpande = lists.Policy.filter((t) => /Deshpande|Desphande/i.test(t.debaters) && /Weil/.test(t.debaters))
+    expect(deshpande).toHaveLength(1)
+    expect(deshpande[0].debaters).toMatch(/Deshpande/)
+    expect(deshpande[0].finishes.some((f) => f.year === 2004)).toBe(true)
+    expect(deshpande[0].finishes.some((f) => f.year === 2005)).toBe(true)
+    const batraMiles = lists.Policy.filter((t) => /Batra/i.test(t.debaters) && /Miles/i.test(t.debaters))
+    expect(batraMiles).toHaveLength(1)
+    expect(batraMiles[0].finishes.map((f) => `${f.year} ${f.tournament} ${f.place}`).sort()).toEqual([
+      "2010 Glenbrooks Champion",
+      "2010 TOC Runner-up",
+    ])
+  })
+
+  it("folds a debater's 3rd+ partnership into the top two with footnotes", () => {
+    const lists = hsAllTimeTeams()
+    const weil = lists.Policy.filter((t) => t.schoolKey === "westminster" && /Weil/.test(t.debaters))
+    expect(weil.length).toBe(2)
+    expect(weil.some((t) => /McLaurin/.test(t.debaters))).toBe(false)
+    expect(weil.every((t) => t.notes.some((n) => /McLaurin/.test(n) && /Glenbrooks Champion/.test(n)))).toBe(true)
   })
 
   it("finds a school's Barkley Forum results by its circuit name", () => {
@@ -227,5 +289,179 @@ describe("greatest high school teams of all time", () => {
     expect(woodward.filter((r) => r.place === "Champion").map((r) => r.year)).toEqual([2002, 2003])
     expect(findBarkleySchoolResults("Durham Academy").map((r) => r.place)).toEqual(["Finalist"])
     expect(findBarkleySchoolResults("Nowhere High")).toEqual([])
+  })
+})
+
+describe("college participation point", () => {
+  const person = (name: string, firstYear: number, lastYear: number, extra: Partial<CollegeParticipant> = {}): CollegeParticipant => ({
+    code: name.replace(/\W/g, "").toUpperCase(),
+    name,
+    school: "Emory",
+    firstYear,
+    lastYear,
+    ...extra,
+  })
+  const hs = (competitors: string, year = 2015) => ({
+    toc: [{ year, event: "Policy", place: "Champion", school: "Alpha (CA)", competitors }] satisfies TocResult[],
+    ndca: [],
+    barkley: [],
+    cal: [],
+    glenbrooks: [],
+  })
+  const years = { firstYear: 2015, lastYear: 2015 }
+
+  it("gives a debater College Debate Results lists one college point, at the college share, with no NDT points", () => {
+    const lists = buildHsAllTimeTeams({
+      ...hs("Ann One & Bea Two"),
+      participation: participationLookupFromResults([person("Ann One", 2016, 2018)]),
+    })
+    const team = lists.Policy[0]
+    // Champion 10 × 1.5 = 15 nationals; Ann's one point × 0.35; Bea isn't listed.
+    expect(team).toMatchObject({ nationals: 15, collegeCredit: 0.35, total: 15.35 })
+    expect(team.college).toEqual([
+      { debater: "Ann One", school: "Emory", collegePoints: 0, participationPoints: 1, participation: "results", credit: 0.35 },
+    ])
+  })
+
+  it("credits both debaters of a pair", () => {
+    const lists = buildHsAllTimeTeams({
+      ...hs("Ann One & Bea Two"),
+      participation: participationLookupFromResults([person("Ann One", 2016, 2018), person("Bea Two", 2017, 2019)]),
+    })
+    expect(lists.Policy[0]).toMatchObject({ collegeCredit: 0.7, total: 15.7 })
+  })
+
+  it("adds the participation point once on top of NDT points, and counts an NDT debater the site doesn't list", () => {
+    const row = (team: string, total: number) =>
+      ({ key: team, school: "Northwestern University (IL)", team, total, parts: { highSchool: 0 } }) as unknown as NdtPointsRow
+    const lists = buildHsAllTimeTeams({
+      ...hs("Ann One & Bea Two"),
+      college: collegeLookupFromNdt({ debaters: [row("Ann One", 20)] }),
+      participation: participationLookupFromResults([person("Ann One", 2016, 2018), person("Bea Two", 2016, 2018)]),
+    })
+    const [ann, bea] = [...lists.Policy[0].college].sort((a, b) => a.debater.localeCompare(b.debater))
+    // Ann: (20 NDT + 1) × 0.35, found at the NDT; the site's listing adds nothing more. Bea: 1 × 0.35.
+    expect(ann).toMatchObject({ collegePoints: 20, participation: "ndt", credit: 7.35 })
+    expect(bea).toMatchObject({ collegePoints: 0, participation: "results", credit: 0.35 })
+    expect(lists.Policy[0].collegeCredit).toBe(7.7)
+
+    const ndtOnly = buildHsAllTimeTeams({
+      ...hs("Ann One & Bea Two"),
+      college: collegeLookupFromNdt({ debaters: [row("Ann One", 20)] }),
+      participation: participationLookupFromResults([]),
+    })
+    expect(ndtOnly.Policy[0].collegeCredit).toBe(7.35)
+  })
+
+  it("leaves a team without college debaters untouched, and ties still break on titles then recency", () => {
+    const base = { ...hs("Ann One & Bea Two"), participation: participationLookupFromResults([]) }
+    const lists = buildHsAllTimeTeams(base)
+    expect(lists.Policy[0]).toMatchObject({ collegeCredit: 0, total: 15, college: [] })
+
+    const tied = buildHsAllTimeTeams({
+      toc: [
+        { year: 2015, event: "Policy", place: "Champion", school: "Alpha (CA)", competitors: "Ann One & Bea Two" },
+        { year: 2018, event: "Policy", place: "Champion", school: "Beta (FL)", competitors: "Cal Three & Dee Four" },
+      ],
+      ndca: [],
+      barkley: [],
+      cal: [],
+      glenbrooks: [],
+      participation: participationLookupFromResults([person("Ann One", 2016, 2018), person("Cal Three", 2019, 2021)]),
+    })
+    // Equal totals (15.35 each): the more recent team lists first and they share a rank.
+    expect(tied.Policy.map((t) => [t.lastNames, t.total, t.rank])).toEqual([
+      ["Three & Four", 15.35, 1],
+      ["One & Two", 15.35, 1],
+    ])
+  })
+
+  it("lets one participation point reorder close teams, never a title gap", () => {
+    const lists = buildHsAllTimeTeams({
+      toc: [
+        { year: 2018, event: "Policy", place: "Runner-up", school: "Alpha (CA)", competitors: "Ann One & Bea Two" },
+        { year: 2018, event: "Policy", place: "Champion", school: "Beta (FL)", competitors: "Cal Three & Dee Four" },
+      ],
+      ndca: [],
+      barkley: [],
+      cal: [],
+      glenbrooks: [],
+      participation: participationLookupFromResults([person("Ann One", 2019, 2020), person("Bea Two", 2019, 2020)]),
+    })
+    // Runner-up 9 + 0.7 stays under the champion's 15.
+    expect(lists.Policy.map((t) => t.lastNames)).toEqual(["Three & Four", "One & Two"])
+  })
+
+  describe("participationLookupFromResults", () => {
+    it("requires the college record to start after the last high school nationals and soon after", () => {
+      const find = (p: CollegeParticipant) => participationLookupFromResults([p])("Ann One", years)
+      expect(find(person("Ann One", 2016, 2016))?.code).toBe("ANNONE")
+      expect(find(person("Ann One", 2018, 2018))?.code).toBe("ANNONE")
+      expect(find(person("Ann One", 2015, 2017))).toBeNull()
+      expect(find(person("Ann One", 2010, 2012))).toBeNull()
+      expect(find(person("Ann One", 2019, 2020))).toBeNull()
+    })
+
+    it("rejects a record spanning decades, a coach or judge with the same name", () => {
+      const find = (last: number) => participationLookupFromResults([person("Ann One", 2016, last)])("Ann One", years)
+      expect(find(2022)).not.toBeNull()
+      expect(find(2027)).toBeNull()
+    })
+
+    it("matches spellings that drop a given name but not different first names or a bare surname", () => {
+      const lookup = participationLookupFromResults([person("Anshu Sathian", 2016, 2019)])
+      expect(lookup("Sanjena Anshu Sathian", years)?.code).toBe("ANSHUSATHIAN")
+      expect(lookup("Anshu Sathian", years)?.code).toBe("ANSHUSATHIAN")
+      expect(lookup("Priya Sathian", years)).toBeNull()
+      expect(lookup("Sathian", years)).toBeNull()
+    })
+
+    it("credits nobody when two same-named college debaters fit", () => {
+      const lookup = participationLookupFromResults([
+        person("Ann One", 2016, 2018, { code: "ANNONE1" }),
+        person("Ann One", 2017, 2019, { code: "ANNONE2" }),
+      ])
+      expect(lookup("Ann One", years)).toBeNull()
+      // One of them is too old to be this debater, so the other is unambiguous.
+      const oneFits = participationLookupFromResults([
+        person("Ann One", 2005, 2008, { code: "ANNONE1" }),
+        person("Ann One", 2017, 2019, { code: "ANNONE2" }),
+      ])
+      expect(oneFits("Ann One", years)?.code).toBe("ANNONE2")
+    })
+  })
+
+  it("renders the college line and list description without the participation point text", () => {
+    const team = (college: HsAllTimeTeam["college"]): HsAllTimeTeam => ({
+      rank: 1,
+      event: "Policy",
+      school: "Alpha",
+      schoolKey: "alpha",
+      sourceSchool: "Alpha (CA)",
+      debaters: "Ann One & Bea Two",
+      lastNames: "One & Two",
+      firstYear: 2015,
+      lastYear: 2015,
+      total: 22.7,
+      nationals: 15,
+      collegeCredit: 7.7,
+      titles: 1,
+      finishes: [],
+      college,
+      notes: [],
+    })
+    const college = [
+      { debater: "Ann One", school: "Northwestern University (IL)", collegePoints: 20, participationPoints: 1, participation: "ndt" as const, credit: 7.35 },
+      { debater: "Bea Two", school: "Emory", collegePoints: 0, participationPoints: 1, participation: "results" as const, credit: 0.35 },
+    ]
+    const html = renderToStaticMarkup(
+      <HsAllTimeTeamsRankings lists={{ Policy: [team(college)], "Lincoln-Douglas": [], "Public Forum": [] }} schoolKey={null} collegeLoaded />,
+    )
+    expect(html).toContain("(20 NDT pts)")
+    expect(html).toContain("(1 pt)")
+    expect(html).not.toContain("participated")
+    expect(html).not.toMatch(/participation|college point/i)
+    expect(collegeNote(college[1])).toBe("1 pt")
+    expect(collegeNote(college[0])).toBe("20 NDT pts")
   })
 })

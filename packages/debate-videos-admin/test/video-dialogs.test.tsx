@@ -92,6 +92,39 @@ describe("VideoEditDialog", () => {
     expect(onSaved).toHaveBeenCalledWith(saved);
   });
 
+  describe("demo format", () => {
+    const demo = (overrides: Partial<LibraryVideo> = {}) =>
+      libraryVideo({ source: "lecture", style: null, category: "Demo Debates", title: "PF demo round", ...overrides });
+    const trigger = () => document.getElementById("video-demo-style");
+
+    it("is offered for an unstyled demo, with the title's guess as the default", () => {
+      mount(<VideoEditDialog video={demo()} onClose={() => {}} onSaved={() => {}} />);
+      expect(trigger()!.textContent).toContain("Guess from title (PF)");
+    });
+
+    it("is not offered for a round or another lecture category", () => {
+      mount(<VideoEditDialog video={libraryVideo()} onClose={() => {}} onSaved={() => {}} />);
+      expect(trigger()).toBeNull();
+      cleanup();
+      mount(<VideoEditDialog video={demo({ category: "Theory & Skills" })} onClose={() => {}} onSaved={() => {}} />);
+      expect(trigger()).toBeNull();
+    });
+
+    it("saves the chosen format, and null for the guess", async () => {
+      const { calls } = mockFetch([{ method: "PATCH", match: `/api/admin/videos/library/${VIDEO_ID}`, respond: { video: demo() } }]);
+      mount(<VideoEditDialog video={demo({ demoStyle: 2 })} onClose={() => {}} onSaved={() => {}} />);
+      expect(trigger()!.textContent).toContain("PF demo");
+
+      selectOption(trigger()!, "Policy demo");
+      await clickAsync(button("Save changes"));
+      expect(calls.find((c) => c.method === "PATCH")!.body).toMatchObject({ demoStyle: 1 });
+
+      selectOption(trigger()!, "Guess from title (PF)");
+      await clickAsync(button("Save changes"));
+      expect(calls.filter((c) => c.method === "PATCH")[1].body).toMatchObject({ demoStyle: null });
+    });
+  });
+
   it("passes the watch-page paths the save returned, so the page can follow a moved video", async () => {
     const onSaved = vi.fn();
     const saved = libraryVideo({ roundLevel: "Semis" });
@@ -256,7 +289,7 @@ describe("VideoEditDialog college results lookup", () => {
       ballots: "3-0",
       candidates: [],
     };
-    const { calls } = mockFetch([{ method: "GET", match: "/api/videos/tabroom-results", respond: tabroomLookup }]);
+    const { calls } = mockFetch([{ method: "GET", match: "/api/videos/hs-results", respond: tabroomLookup }]);
     mount(
       <VideoEditDialog
         video={libraryVideo({
@@ -274,7 +307,7 @@ describe("VideoEditDialog college results lookup", () => {
     );
     await clickAsync(button("🏛️ Look up results"));
     const url = new URL(calls[0].url, "https://example.com");
-    expect(url.pathname).toBe("/api/videos/tabroom-results");
+    expect(url.pathname).toBe("/api/videos/hs-results");
     expect(Object.fromEntries(url.searchParams)).toMatchObject({
       tournament: "UCLA",
       style: "3",
@@ -282,7 +315,7 @@ describe("VideoEditDialog college results lookup", () => {
       negTeam: "Valley Christian YN",
     });
     expect(bodyText()).toContain("Finals: Valley Christian YN won on the NEG 3-0.");
-    expect(document.querySelector('[data-testid="tabroom-results"]')).toBeTruthy();
+    expect(document.querySelector('[data-testid="hs-results"]')).toBeTruthy();
   });
 
   it("looks the round up, shows the match and fills the form from it", async () => {

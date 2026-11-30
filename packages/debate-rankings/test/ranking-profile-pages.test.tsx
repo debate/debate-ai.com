@@ -170,6 +170,8 @@ describe("TeamProfilePage", () => {
     expect(root.textContent).not.toContain("Elim aff win %");
     expect(root.querySelector('section[aria-label="Win rates"]')).not.toBeNull();
     expect(root.querySelector('section[aria-label="Rating model"]')).toBeNull();
+    expect(root.textContent).toContain("Rank Nationally");
+    expect(root.textContent).not.toContain("Field percentile");
     expect(root.textContent).toContain("Top 33.3%");
     expect(caselistTeamMock.mock.calls[0][0]).toBe(
       "/api/caselist-team?dataset=hspf&school=Harker&team=Kim+%26+Lee",
@@ -185,6 +187,26 @@ describe("TeamProfilePage", () => {
     expect(followMock.mock.calls[0][0]).toContain("kind=team");
     expect(root.textContent).not.toMatch(/followers?\b/);
     expect(root.querySelector('a[href="/login"]')?.textContent).toContain("Sign in to follow");
+  });
+
+  it("shows LEGEND STATUS: gold for a 10.0 division, silver for an 8.4 one", async () => {
+    m.loadRankingDataset.mockImplementation(async (id: string) => {
+      if (id === "hspf") return ds(id, [entry(1, "Kim & Lee", "Harker", { adjustedRating: 100 })]);
+      if (id === "hsld") return ds(id, [entry(4, "Kim & Lee", "Harker", { adjustedRating: 84 })]);
+      return ds(id, []);
+    });
+    const { TeamProfilePage } = await load();
+    const { teamHref } = await import("../src/leaderboard/profile/rankingProfileHelpers");
+    const slug = teamHref({ school: "Harker", name: "Kim & Lee" }).split("/").pop()!;
+    view = await mount(<TeamProfilePage slug={slug} />);
+    await flush();
+    const root = view.container;
+    const golds = root.querySelectorAll('[data-legend-status="gold"]');
+    const silvers = root.querySelectorAll('[data-legend-status="silver"]');
+    expect(golds.length).toBeGreaterThanOrEqual(2);
+    expect(silvers.length).toBe(1);
+    expect(root.querySelector("header [data-legend-status]")?.textContent).toBe("LEGEND STATUS");
+    expect(root.textContent).toContain("LEGEND STATUS");
   });
 
   it("charts the team's saved monthly ratings, and shows no chart without them", async () => {
@@ -250,6 +272,13 @@ describe("SchoolProfilePage", () => {
     expect(root.querySelector("[data-trademark-info]")).toBeNull();
     // Harker's info block: city, state, type and website from the bundled top-50 list.
     expect(root.querySelector("header [data-school-location]")?.textContent).toBe("San Jose, California");
+    const mapLink = root.querySelector<HTMLAnchorElement>("header a[data-school-location]");
+    const mapUrl = new URL(mapLink!.href);
+    expect(mapUrl.origin + mapUrl.pathname).toBe("https://www.google.com/maps");
+    expect(mapUrl.searchParams.get("q")).toBe("Harker, San Jose, California");
+    expect(mapUrl.searchParams.get("t")).toBe("k");
+    expect(mapLink!.target).toBe("_blank");
+    expect(mapLink!.rel).toContain("noopener");
     expect(root.querySelector("header [data-school-type]")?.textContent).toBe("Private");
     expect(root.querySelector("header a[data-school-website]")?.getAttribute("href")).toBe("https://harker.org");
     expect(root.querySelector("header p")?.textContent).toBe("Label hsld · Label hspf");
@@ -267,7 +296,7 @@ describe("SchoolProfilePage", () => {
     const urls = fetchMock.mock.calls.map((call) => String(call[0]));
     expect(urls).toContain("/api/caselist-documents?school=Harker&limit=50");
     // The Historical legend asks for the school's past seasons.
-    expect(urls).toContain("/api/rankings/school-seasons?school=harker");
+    expect(urls).toContain("/api/rankings/school-seasons?school=harker&ranks=goat-1");
     expect(root.textContent).toContain("Historical legend");
     expect(root.textContent).toContain("Files from Harker");
   });
@@ -326,6 +355,14 @@ describe("TeamProfilePage caselist section", () => {
     expect(root.querySelector('a[href="https://opencaselist.com/hspf25/Harker/KiLe"]')).not.toBeNull();
     const download = root.querySelector('a[download="a.docx"]');
     expect(download?.getAttribute("href")).toBe("/api/caselist-team/file?path=hspf25%2FHarker%2FKiLe%2Fa.docx");
+    const editor = [...root.querySelectorAll("a")].find((a) => a.textContent === ".docx")!;
+    const editorUrl = new URL(editor.getAttribute("href")!, "http://localhost");
+    expect(editorUrl.pathname).toBe("/import/docx");
+    expect(editorUrl.searchParams.get("name")).toBe("a.docx");
+    expect(editorUrl.searchParams.get("url")).toBe(
+      `${window.location.origin}/api/caselist-team/file?path=hspf25%2FHarker%2FKiLe%2Fa.docx`,
+    );
+    expect(editor.hasAttribute("download")).toBe(false);
   });
 
   it("filters rounds by side", async () => {

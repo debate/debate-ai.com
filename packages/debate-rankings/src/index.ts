@@ -13,15 +13,47 @@
  */
 
 export * from "./upstream";
+export {
+  SIDE_BIAS_AFF_LABELS,
+  SIDE_BIAS_CHAMPIONSHIPS,
+  SIDE_BIAS_CHAMPIONSHIP_NAMES,
+  SIDE_BIAS_FORMATS,
+  SIDE_BIAS_FORMAT_BY_DATASET,
+  SIDE_BIAS_FORMAT_LABELS,
+  SIDE_BIAS_YEARS,
+  championshipSideBias,
+  championshipTournament,
+  countRounds,
+  hasSideBiasData,
+  sideBiasRates,
+  sideBiasSeries,
+  sideBiasYearRange,
+  sumCounts,
+  type ChampionshipRound,
+  type SideBiasCounts,
+  type SideBiasDataset,
+  type SideBiasFormat,
+  type SideBiasRates,
+  type SideBiasRecord,
+  type SideBiasSeries,
+  type SideBiasSeriesPoint,
+} from "./side-bias";
 // The site shows ratings shifted and scaled from upstream's (see rating-offset.ts).
 // `loadCsvRankingDataset` is the bundled-CSV loader; the official
 // `loadRankingDataset` below (from extinction.ts) takes precedence over the
 // star re-export's.
 export {
   RATING_DIVISOR,
+  RATING_KNEE,
+  RATING_KNEE_ELO,
   RATING_MAX,
   RATING_MIN,
   RATING_OFFSET,
+  RATING_TOP_DIVISOR,
+  RATING_TOP_HARDNESS,
+  LEGACY_RATING_MAX,
+  eloFromSiteRating,
+  siteRatingUnclamped,
   loadCsvRankingDataset,
   offsetEntryRatings,
   offsetFieldStatistics,
@@ -29,6 +61,10 @@ export {
   formatSiteRating,
   RATING_DISPLAY_DIVISOR,
 } from "./rating-offset";
+// How the Elo rating is made: constants, helpers and the LaTeX formulas the help docs print.
+export * from "./rating-method";
+// LEGEND STATUS: the gold/silver badge tier a rating earns (shared with LegendStatusBadge).
+export * from "./rating-tier";
 // The official rankings: live Elo ratings + TOC bids, 2015-16 to now, with the
 // CSVs' aff/neg win rates merged into the current season (see extinction.ts).
 export {
@@ -69,6 +105,7 @@ export {
   SCHOOL_SEASON_TEAMS_PER_EVENT,
   SCHOOL_SEASONS_PATH,
   SCHOOL_STRENGTH_COMPONENTS,
+  SCHOOL_STRENGTH_RANKS_VERSION,
   bestTeamsBySchool,
   fetchSchoolSeasons,
   rankAllSchoolStrengths,
@@ -105,7 +142,9 @@ export {
   fetchSchoolElite,
   hsEliteAccomplishments,
   hsEliteKeys,
+  hsProgramStrength,
   type HsAllTimeSchool,
+  type HsProgramStrength,
   type SchoolEliteResponse,
 } from "./school-elite";
 export {

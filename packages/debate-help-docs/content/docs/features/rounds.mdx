@@ -22,7 +22,6 @@ icon: MessageSquare
 - [Word-Count-Only Speech Format](#word-count-rounds)
 - [Joined Round Recording](#round-recording)
 - [Online Challenges](#online-challenges)
-- [Prep Workspace](#prep-workspace)
 - [Rebuttal Playlists](#rebuttal-playlists)
 - [Rebuttal Redos & Fiat Points](#rebuttal-redos)
 - [Round Timer & Shared Clock](#round-timer)
@@ -76,6 +75,12 @@ and AI opponent persona==, then track AI speeches, feedback and the judge's
 decision. A **Compare your past attempts** chart shows your trend. It's in the
 collapsed **Round simulator** section of [Practice vs AI](#practice-vs-ai).
 
+Custom opponent personas you save go in **My persona library** (synced to your
+account when you're signed in). A persona opened from Settings → More saved
+work → Opponent personas → **Manage** opens the Round simulator section and
+==outlines that persona in your library==; if it isn't on this device yet, a
+note says so.
+
 ### Matchup simulator [#practice-round-simulator-matchup-simulator]
 
 ==Pick any two ranked teams and see who the ratings favor==: single-round win
@@ -107,15 +112,18 @@ and all except Practice Partners work signed out.
   delete it. Signed in, your verdicts are saved to your account and appear
   on your other devices. The 30 newest are kept, and a verdict over 200 KB
   (very long speeches) stays on the device where you judged it. A saved
-  round's decision history keeps its 20 newest decisions, ==also after it
-  merges with your other devices==.
+  round's decision history keeps its 20 newest decisions, also after it
+  merges with your other devices. Your account keeps the same 20, even when
+  an older copy of the app on another device saved more, ==and a decision
+  your account drops to stay at 20 leaves this device's history as soon as
+  you save, so both show the same list.==
 
 The AI judges come in three built-in styles (a tech-over-truth policymaker, a
 critique judge and a middle-ground flow judge), and opponents in four built-in
 personas, or you can describe your own.
 
 **Suggested loop:** scout the judge and opponent in the
-[Prep Workspace](#prep-workspace), rehearse in the simulator, pressure-test in
+[Round Prep tabs](/docs/features/research#prep-workspace), rehearse in the simulator, pressure-test in
 Practice vs AI at a higher difficulty, then flow the round and run the
 [training tools](/docs/features/tournaments-debaters#training-tools) on it.
 
@@ -150,6 +158,18 @@ and year and never invents one.
 - ==Search Debate History by topic or opponent, or filter it by result== (Won,
   Lost, Draw, Conceded, In progress). The line above the list shows how many
   rounds match and your overall record.
+- ==Download a round as a Markdown file== by opening it in Debate History and
+  choosing **Download**. The file has the result, the judge's scores and
+  reasons, your Coach debrief, the arguments chosen and the full transcript.
+- ==Download every round you're looking at in one file== with **Download N
+  rounds** next to the round count. It saves the rounds the list shows, so
+  search or filter first to save only those (say, every round you won). The
+  file starts with a contents list, your record and the filter you used.
+- ==Reach every round you've saved==: Debate History loads your 50 newest
+  rounds, and **Load older rounds** under the list adds the next 50 until
+  there are none left. Search, the result filter, your record and **Download
+  N rounds** cover the rounds loaded so far, so load older rounds first to
+  include them.
 - ==Remove a round from your account== by opening it in Debate History and
   choosing **Remove from account**. It asks first and can't be undone; points
   and badges the round earned stay.
@@ -182,7 +202,10 @@ Click a speech to open it. From each row you can:
   speaker's laptop.
 
 Your own speeches get an amber outline and a **You** tag. Captions need a
-browser with speech recognition (Chrome, Edge, Safari).
+browser with speech recognition (Chrome, Edge, Safari). ==Signed in, whether
+captions are on is saved to your account==, so they stay on (or off) on your
+other devices and in other tabs. If two devices disagree, the one where you
+switched captions on or off most recently wins.
 
 ## Word-Count-Only Speech Format [#word-count-rounds]
 
@@ -195,7 +218,8 @@ rounds save to your account and appear on your other devices.
   the prompt says the round is removed from your account too.
 - If your account can't be reached when you delete, ==a message names the
   rounds your account still has==, with **Try again**. The page also retries
-  the next time it syncs, so the round doesn't come back on this device.
+  the next time it syncs, ==even after you close the tab and come back==, so
+  the round doesn't come back on this device.
 - ==A round deleted on one device comes back if another device still has
   it==; clear it on each device.
 
@@ -233,22 +257,6 @@ Debates**.
 - Up to 10 open challenges to players and 10 new AI challenges a day. Guests
   can only debate the AI.
 
-## Prep Workspace [#prep-workspace]
-
-==One page for getting ready for a round==, one tab per tool. Open it from
-**Prep Workspace** in the sidebar's **Research** section.
-
-| Tab | What it does |
-| --- | --- |
-| [Pre-Round Briefings](/docs/features/tournaments-debaters#pre-round-briefings) | Opponent scouting, judge tendencies, head-to-head record and prep notes for each round. |
-| [Scout-to-Strategy](/docs/features/ai-coach#scout-to-strategy) | Ranks your case options against the opponent and judge. |
-| [Opponent Team Profiles](/docs/features/tournaments-debaters#opponent-team-profiles) | Records and the arguments each scouted team runs. |
-| [Judge Profiles](/docs/features/tournaments-debaters#judge-profiles) | Side bias, speaker points, speed and theory tolerance. |
-| [Prep Notes](/docs/features/flow#prep-notes) | Prep notes across every flow, with handoff to a teammate. |
-
-The open tab is in the address, so you can bookmark or share it. Old tool
-links open the matching tab.
-
 ## Rebuttal Playlists [#rebuttal-playlists]
 
 ==Ten playlists of the greatest recorded rounds, by format, level and style.
@@ -258,12 +266,17 @@ decides whose was better. Open it at the top of the **Practice Drills** tab of
 
 1. Pick a round and **Redo Aff** or **Redo Neg**.
 2. Choose a student partner (your drill waits up to 7 days) or **Vs AI**.
-3. Watch the round, write your rebuttal, and **Ask the AI coach** up to 3
-   times. ==The coach gives fixes but won't write the speech for you==.
-4. **Turn in rebuttal**. Neither side sees the other's until it's judged.
+3. Open **Redo on the video page**. ==The redo happens on the round's video
+   page==: below the player, the AI simulates its **top 3 redos** of your
+   side's final rebuttal (read each one in full, or have it read aloud).
+4. **Record your own redo** of the whole speech (a 2NR is 5 minutes) with the
+   speech timer. ==Turn in the recording and it counts as redone==, as long as
+   it runs at least a minute. Your audio stays in your browser; the judge reads
+   the transcript. Neither side sees the other's until it's judged.
 
-Every rebuttal raises your rank, from Novice to GOAT (all 200 rounds from both
-sides), and earns Debater Level XP.
+Every redone rebuttal raises your rank, from Novice to GOAT (all 200 rounds from
+both sides), and earns Debater Level XP. The drill card then shows your side's
+speech as **redone (recorded)**.
 
 ## Rebuttal Redos & Fiat Points [#rebuttal-redos]
 

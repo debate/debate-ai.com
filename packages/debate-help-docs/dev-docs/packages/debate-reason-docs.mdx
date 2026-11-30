@@ -31,9 +31,51 @@ rather than a 500. The walk up the tree reads one row at a time through
 `apps/debate-web/lib/api/document-tree.ts` and stops at `MAX_FOLDER_DEPTH`
 or on a cycle already in the data.
 
-Known gaps: the save queue retries a 400 like any other failure (up to its
-attempt limit) and the optimistic move stays on screen until the next reload;
-rows already orphaned before this check are not repaired.
+A refusal is not retried. `DocumentSaveQueue` (`lib/reason-docs/save-queue.ts`)
+treats a 400, 403 or 404 (`isRefusal`) as final: it drops the refused fields at
+once and calls `onRejected` with them, the status and the server's `{ error }`.
+A 400 on a patch that also carried a title or body edit blames only the
+`parentId`, since the server checks the move first and writes nothing, and the
+rest is sent again straight away. A field edited again while the write was in
+flight is newer, so it isn't dropped. If nothing was dropped, nothing is
+reported. A 401, 408, 429, 5xx or network error still retries with backoff.
+`ReasonDocsProvider` keeps each moved file's last server-confirmed folder
+(seeded on its first move, updated from `onSaved`). On a refused move it puts
+the file back there, and it exposes the sentence from
+`lib/reason-docs/save-refusal.ts` as `saveRefusal` / `dismissSaveRefusal`.
+The sidebar shows it under My Personal Documents. Tests:
+`test/lib/reason-docs/save-queue-refusal.test.ts`, `save-refusal.test.ts`,
+`test/docs/ReasonDocsProvider.test.tsx` and `sidebar-panels.test.tsx`.
+
+A 404 means the row is gone — deleted on another device or in another tab.
+`isGoneDocument` (in `save-refusal.ts`) is checked before `isRefusedMove`,
+since a gone file has no folder to go back to. The provider's
+`dropGoneDocumentsRef` then takes the file and everything filed under it
+(`goneDocumentIds`, cycle-safe) out of the tree, cancels their queued writes,
+pending `.cmir` encodes and live HTML, and closes their open and
+recently-closed tabs. It sends no `DELETE`. The cache effect then drops this
+device's index entries and IndexedDB copies. `saveRefusalMessage(rejection,
+title)` names the file and says its last change wasn't saved.
+
+Reading a file can find it gone too. A row known only from the My Files index
+(`indexOnly`, no content) is read by `loadDocumentContentOrGone` from the
+IndexedDB copy, else `GET /api/doc/documents/[id]`. A 404 there (deleted
+elsewhere, or not this account's) runs the same `dropGoneDocumentsRef` on
+`goneDocumentIds` and sets `goneOnOpenMessage(title)`, which, unlike the save
+line, doesn't say a change was lost — nothing was edited. Any other failure
+(offline and never cached, a 5xx) keeps the file and `openDocument` sets
+`openFailedMessage(title)` instead of doing nothing. `loadDocumentContent`
+(downloads, copies to Topic Starters) gets `null` for a gone file. Tests: the
+"opening a file known only from the My Files index" block of
+`test/docs/ReasonDocsProvider.test.tsx` and `save-refusal.test.ts`.
+
+Known gaps: rows already orphaned before this check are not repaired. The
+refusal line lives in the sidebar, so a move refused from the File manager
+dialog is undone in the dialog but explained only once it is closed. A file
+deleted elsewhere that this device already has content for (loaded in the
+tree, or copied to IndexedDB) still only leaves the tree when this tab next
+saves it or on the next reload; reading it sends no request. The edit the 404
+refused is dropped with the tab rather than offered as a download.
 
 ## Dependency graph
 

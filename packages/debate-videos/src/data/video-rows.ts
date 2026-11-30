@@ -9,8 +9,15 @@
  * @module data/video-rows
  */
 
-import { classifyRoundCollection, lectureCategoryForChannel } from "./lecture-classifier";
+import {
+  classifyRoundCollection,
+  LECTURE_CATEGORIES,
+  LEGACY_LECTURE_CATEGORIES,
+  MISCELLANEOUS_CATEGORY,
+  ruleLectureCategory,
+} from "./lecture-classifier";
 import { assignVideoStacks } from "./video-stacks";
+import { asDebateStyle, DEMO_STYLE_TUPLE_SLOT, resolveDemoStyle } from "./demo-style";
 
 /**
  * Positional video record as stored in the JSON assets and consumed by the UI.
@@ -18,7 +25,7 @@ import { assignVideoStacks } from "./video-stacks";
  * `[videoId, title, date, channel, viewCount, description, style|category,
  *   tournament, roundLevel, affTeam, negTeam, affWin, judgeDecision, arg1AC,
  *   arg2NR, isTopPick, speechDocsUrl, seasonYear, stackKey, stackPosition,
- *   computedTitle]`
+ *   computedTitle, demoStyle]`
  */
 export type VideoTuple = any[];
 
@@ -95,6 +102,14 @@ export interface VideoRow {
    * Optional so rows built before it existed still type-check.
    */
   computedTitle?: string | null;
+  /**
+   * The format of a "Demo Debates" lecture (a `DebateStyle`), which is what
+   * makes its watch page a round page; see `demo-style.ts`. In the table it is
+   * the admin's pick (`videos.demo_style`); on a row built from a tuple it is
+   * the resolved format, the title's guess when nobody picked. `null` for every
+   * video that is not an unstyled demo.
+   */
+  demoStyle?: number | null;
 }
 
 /** Season boundary: everything published before this date is "legacy". */
@@ -141,6 +156,33 @@ const CATEGORY_KEY_ALIASES: Readonly<Record<string, string>> = {
  */
 export function canonicalCategoryLabel(label: string): string {
   return CATEGORY_LABEL_ALIASES[label] ?? label;
+}
+
+/** The slug of the Miscellaneous shelf, `miscellaneous` (`/lectures/miscellaneous`). */
+export const MISCELLANEOUS_CATEGORY_KEY = normalizeCategoryKey(MISCELLANEOUS_CATEGORY);
+
+/**
+ * The slug of every lecture category the library knows: the classifier's own
+ * ({@link LECTURE_CATEGORIES}) and the older ones still stored
+ * ({@link LEGACY_LECTURE_CATEGORIES}). A lecture whose stored key is not one of
+ * these is unsorted and is counted under Miscellaneous.
+ */
+export const KNOWN_LECTURE_CATEGORY_KEYS: readonly string[] = [
+  ...new Set([...LECTURE_CATEGORIES, ...LEGACY_LECTURE_CATEGORIES].map((label) => normalizeCategoryKey(label))),
+];
+
+const KNOWN_KEY_SET: ReadonlySet<string> = new Set(KNOWN_LECTURE_CATEGORY_KEYS);
+
+/**
+ * Whether a lecture (a row with no debate style) is unsorted: it has no
+ * category, or one that is not a known shelf. Rounds are never unsorted — they
+ * live under their format. These lectures show on the Miscellaneous shelf and
+ * in its count, though their stored category stays as it is, so the watch
+ * paths already built from it keep working.
+ */
+export function isUnsortedLecture(row: { style: number | null; categoryKey: string | null }): boolean {
+  if (row.style !== null) return false;
+  return !row.categoryKey || !KNOWN_KEY_SET.has(normalizeCategoryKey(row.categoryKey));
 }
 
 /**
@@ -279,16 +321,22 @@ export function tupleToVideoRow(
   const rawCategory = typeof styleOrCategory === "string" ? str(styleOrCategory) : null;
   const title = typeof tuple[1] === "string" ? tuple[1] : "";
   const channel = typeof tuple[3] === "string" ? tuple[3] : "";
-  const channelCategory = style === null ? lectureCategoryForChannel(channel) : null;
+  const description = typeof tuple[5] === "string" ? tuple[5] : "";
+  const channelCategory = style === null ? ruleLectureCategory(title, description, channel) : null;
   const category = channelCategory
     ?? (rawCategory
       ? canonicalCategoryLabel(rawCategory)
       : style !== null
-        ? classifyRoundCollection(title)
+        ? classifyRoundCollection(title, channel)
         : null);
-  const description = typeof tuple[5] === "string" ? tuple[5] : "";
   const publishedAt = typeof tuple[2] === "string" ? tuple[2] : "";
   const computedTitle = typeof tuple[20] === "string" && tuple[20] !== "" ? tuple[20] : null;
+  const demoStyle = resolveDemoStyle({
+    style,
+    category,
+    title,
+    demoStyle: asDebateStyle(tuple[DEMO_STYLE_TUPLE_SLOT]),
+  });
 
   return {
     videoId,
@@ -326,6 +374,7 @@ export function tupleToVideoRow(
     // Not in the JSON assets either; only the client's index tuples carry it
     // (slot 20), and search should find a video by it there too.
     computedTitle,
+    demoStyle,
     searchText: `${title} ${channel} ${description}${computedTitle ? ` ${computedTitle}` : ""}`.toLowerCase(),
   };
 }
@@ -371,6 +420,8 @@ export function videoRowToTuple(row: VideoRow): VideoTuple {
     // video's tuple still trims back to its old length.
     row.stackKey ? row.stackPosition : null,
     row.computedTitle ?? null,
+    // The stored pick, or the title's guess for a demo nobody has classified.
+    resolveDemoStyle(row),
   ];
 
   // Keep the first seven slots (the fields every consumer reads) and drop

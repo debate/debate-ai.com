@@ -30,6 +30,16 @@ const TREE = [
   { type: "page", name: "Introduction", url: "/docs" },
   {
     type: "folder",
+    name: "Argument Overviews",
+    url: "/docs/debate-basics",
+    children: [
+      { type: "page", name: "Disadvantages", url: "/docs/debate-basics/da" },
+      { type: "page", name: "Formats & Rules", url: "/practice/rules" },
+      { type: "page", name: "Glossary", url: "/practice/glossary" },
+    ],
+  },
+  {
+    type: "folder",
     name: "Features",
     url: "/docs/features",
     children: [
@@ -75,6 +85,35 @@ describe("DocsNavTree", () => {
     }
     return mounted;
   }
+
+  it("pins Introduction, then Overview Home, above the rest of the tree", async () => {
+    view = await loaded();
+    const text = view.container.textContent ?? "";
+    const intro = text.indexOf("Introduction");
+    const features = text.indexOf("Overview Home");
+    const overviews = text.indexOf("Argument Overviews");
+    const docsFeatures = text.indexOf("Features");
+    expect(intro).toBeGreaterThanOrEqual(0);
+    expect(features).toBeGreaterThan(intro);
+    expect(overviews).toBeGreaterThan(features);
+    expect(docsFeatures).toBeGreaterThan(overviews);
+    expect(text.split("Introduction")).toHaveLength(2);
+    expect(text).not.toContain("Rules & Glossary");
+    expect(view.container.querySelector('a[href="/practice/features"]')).not.toBeNull();
+    const introLink = view.container.querySelector('a[href="/docs"]:not([aria-expanded])');
+    expect(introLink?.hasAttribute("data-client-link")).toBe(false);
+  });
+
+  it("lists Formats & Rules and the Glossary inside the Argument Overviews folder", async () => {
+    view = await loaded();
+    expect(view.container.querySelector('a[href="/practice/rules"]')).toBeNull();
+    const expand = view.container.querySelector<HTMLElement>('button[aria-label="Expand Argument Overviews"]');
+    await flush(() => expand!.click());
+    const rules = view.container.querySelector('a[href="/practice/rules"]');
+    const glossary = view.container.querySelector('a[href="/practice/glossary"]');
+    expect(rules?.textContent).toContain("Formats & Rules");
+    expect(glossary?.textContent).toContain("Glossary");
+  });
 
   it("starts open and fetches the tree", async () => {
     view = await loaded();

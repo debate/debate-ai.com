@@ -10,8 +10,8 @@ export const TOP_THREE_WEIGHT = 0.7;
 /** Scale applied to the blended score, lifting strong programs into the 70s–90s. */
 export const BALANCED_SCALE = 1.1;
 
-/** Highest balanced score shown, matching the team ratings' cap. */
-export const BALANCED_MAX = 109;
+/** Highest balanced score shown, matching the team ratings' cap (100, printed 10.0). */
+export const BALANCED_MAX = 100;
 
 /** Team count at which {@link depthScore} reaches 100. */
 const FULL_DEPTH_TEAMS = 15;

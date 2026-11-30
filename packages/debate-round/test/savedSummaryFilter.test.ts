@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   describeSavedLoadFailure,
+  describeSavedRoundRemoval,
   filterSavedSummaries,
+  savedFlowRemovalPrompt,
+  savedRoundFlowsPrompt,
   SAVED_SUMMARY_SORT_OPTIONS,
   savedSummaryCountLabel,
   savedSummaryQueryTerms,
@@ -141,5 +144,73 @@ describe("describeSavedLoadFailure", () => {
     expect(describeSavedLoadFailure("flow", new Error("   "))).toBe("Couldn't open this flow. Try again.");
     expect(describeSavedLoadFailure("round", "boom")).toBe("Couldn't open this round. Try again.");
     expect(describeSavedLoadFailure("round", undefined)).toBe("Couldn't open this round. Try again.");
+  });
+});
+
+describe("savedRoundFlowsPrompt", () => {
+  it("names the round and how many saved flows would go", () => {
+    const one = savedRoundFlowsPrompt("Octas", 1);
+    expect(one).toContain("Also remove its saved flow from your account?");
+    expect(one).toContain('OK removes "Octas" with its saved flow.');
+    expect(one).toContain("A flow another saved round uses is always kept.");
+    expect(savedRoundFlowsPrompt("Octas", 3)).toContain("Also remove its 3 saved flows from your account?");
+  });
+});
+
+describe("describeSavedRoundRemoval", () => {
+  const outcome = (removed: number[], kept: number[], flowsUnreadable = false) => ({
+    removedFlowIds: removed,
+    keptFlowIds: kept,
+    flowsUnreadable,
+  });
+
+  it("says only the round went when nothing was asked", () => {
+    expect(describeSavedRoundRemoval("Octas", outcome([], []), "none")).toBe('Removed "Octas" from your account.');
+  });
+
+  it("says the flows stayed when the user kept them", () => {
+    expect(describeSavedRoundRemoval("Octas", outcome([], []), "kept")).toBe(
+      'Removed "Octas" from your account. Its saved flows are still there.',
+    );
+  });
+
+  it("counts removed and kept flows", () => {
+    expect(describeSavedRoundRemoval("Octas", outcome([1, 2], []), "removed")).toBe(
+      'Removed "Octas" and 2 flows from your account.',
+    );
+    expect(describeSavedRoundRemoval("Octas", outcome([1], [2, 3]), "removed")).toBe(
+      'Removed "Octas" and 1 flow from your account. Kept 2 flows another saved round uses.',
+    );
+    expect(describeSavedRoundRemoval("Octas", outcome([], [2]), "removed")).toBe(
+      'Removed "Octas" from your account. Kept 1 flow another saved round uses.',
+    );
+  });
+
+  it("explains flows kept because the round couldn't be read", () => {
+    expect(describeSavedRoundRemoval("Octas", outcome([], [], true), "removed")).toBe(
+      'Removed "Octas" from your account. Its saved flows were kept because the round couldn\'t be read.',
+    );
+  });
+});
+
+describe("savedFlowRemovalPrompt", () => {
+  const plain = 'Remove "1AC" from your account? The copy in this browser is not affected.';
+
+  it("is the plain prompt when no saved round uses the flow, or the check failed", () => {
+    expect(savedFlowRemovalPrompt("1AC", [])).toBe(plain);
+    expect(savedFlowRemovalPrompt("1AC", null)).toBe(plain);
+  });
+
+  it("names one round in the singular", () => {
+    expect(savedFlowRemovalPrompt("1AC", ["TOC Finals"])).toBe(
+      `${plain}\n\n1 saved round uses this flow: "TOC Finals". That round opens without it on other devices until you save the flow again.`,
+    );
+  });
+
+  it("names up to three rounds, then says how many more, and labels blank ones", () => {
+    const prompt = savedFlowRemovalPrompt("1AC", ["A", "  ", "C", "D", "E"]);
+    expect(prompt).toContain('5 saved rounds use this flow: "A", "Untitled round", "C" and 2 more.');
+    expect(prompt).toContain("Those rounds open without it");
+    expect(savedFlowRemovalPrompt("1AC", ["A", "B"])).toContain('2 saved rounds use this flow: "A", "B".');
   });
 });

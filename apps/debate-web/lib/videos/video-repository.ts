@@ -11,11 +11,15 @@
 
 import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, notInArray, or, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import { videos } from "@/lib/database/schema";
+import { unsortedLectureCondition } from "./unsorted-lecture";
+import { MISCELLANEOUS_CATEGORY } from "@debate-ai/videos/src/data/lecture-classifier";
 import { getDBFromContext } from "@/lib/database/context";
 import { ensureTableColumns } from "@/lib/database/ensure-columns";
 import {
   canonicalCategoryLabel,
   categoryKeyAliases,
+  KNOWN_LECTURE_CATEGORY_KEYS,
+  MISCELLANEOUS_CATEGORY_KEY,
   normalizeCategoryKey,
   stripTournamentYear,
   videoRowToTuple,
@@ -48,6 +52,14 @@ import {
   videoRowToIndexTuple,
   type VideoIndexResponse,
 } from "@debate-ai/videos/src/data/video-index";
+import { DEMO_CATEGORY_KEY, DEMO_STYLE_PHRASES } from "@debate-ai/videos/src/data/demo-style";
+import {
+  isOpenPublicKey,
+  OPEN_PUBLIC_CATEGORY_KEY,
+  OPEN_PUBLIC_CATEGORY_LABEL,
+  SUPER_DEBATE_CATEGORY_KEY,
+  UNT_PHRASES,
+} from "@debate-ai/videos/src/data/open-public";
 import { getVideoRowsFromJson } from "@debate-ai/webview/lib/videos/video-json-source";
 import {
   legacyVideoRouteHref,
@@ -58,6 +70,7 @@ import {
   shortRoundSegment,
   untitledVideoRouteHref,
   slugifyVideoTitle,
+  videoLibraryRouteHref,
   videoRouteHref,
   type VideoRouteParts,
   type VideoType,
@@ -284,6 +297,49 @@ function competitorCondition(phrases: string[]): SQL {
 }
 
 /**
+ * The SQL twin of `resolveDemoStyle` for an unstyled demo debate: the admin's
+ * `demo_style` pick, else the format the title names (`DEMO_STYLE_PHRASES`,
+ * first style with a phrase in the title wins). Compared against the same
+ * normalized title as `phraseCondition`, so both backends agree on every row.
+ */
+function demoStyleSql(): SQL {
+  const arms = DEMO_STYLE_PHRASES.map(({ style, phrases }) => {
+    const hit = or(...phrases.map((phrase) => sql`demo_title.padded LIKE ${literal(`% ${phrase} %`)}`))!;
+    return sql`WHEN ${hit} THEN ${sql.raw(String(style))}`;
+  });
+  // The normalized title is computed once, in a derived table, rather than
+  // once per phrase: repeating it overflows SQLite's parser stack.
+  return sql`(SELECT CASE ${sql.join(arms, sql` `)} END FROM (SELECT ' ' || ${competitorText(videos.title)} || ' ' AS padded) AS demo_title)`;
+}
+
+/**
+ * The SQL twin of `isOpenPublicRow`: Super Debate's category, or an unstyled
+ * Demo Debates lecture whose channel or title names UNT. The normalized text is
+ * computed once in a derived table, as in `demoStyleSql`.
+ */
+function openPublicCondition(): SQL {
+  const untHit = or(...UNT_PHRASES.map((phrase) => sql`unt_text.padded LIKE ${literal(`% ${phrase} %`)}`))!;
+  const namesUnt = sql`EXISTS (SELECT 1 FROM (SELECT ' ' || ${competitorText(videos.channel)} || ' ' || ${competitorText(videos.title)} || ' ' AS padded) AS unt_text WHERE ${untHit})`;
+  return or(
+    eq(videos.categoryKey, SUPER_DEBATE_CATEGORY_KEY),
+    and(isNull(videos.style), eq(videos.categoryKey, DEMO_CATEGORY_KEY), namesUnt),
+  )!;
+}
+
+/** Whether a request is scoped to the demo-debate category. */
+function isDemoScope(params: VideoQueryParams): boolean {
+  return !!params.categoryKey && normalizeCategoryKey(params.categoryKey) === DEMO_CATEGORY_KEY;
+}
+
+/**
+ * The style column a request filters and counts on: the `style` column, or,
+ * inside the demo category, an unstyled demo's own format as well.
+ */
+function styleSql(params: VideoQueryParams): SQL {
+  return isDemoScope(params) ? sql`coalesce(${videos.style}, ${videos.demoStyle}, ${demoStyleSql()})` : sql`${videos.style}`;
+}
+
+/**
  * Translates {@link VideoQueryParams} into SQL predicates.
  *
  * @param params - Query parameters.
@@ -306,20 +362,31 @@ function buildConditions(
   // The WSD, ACC, Parli and Congress collections also take the rounds filed
   // under that style.
   if (params.categoryKey) {
-    const inCategory = inArray(videos.categoryKey, categoryKeyAliases(params.categoryKey));
-    const style = STYLE_FOR_CATEGORY_KEY[normalizeCategoryKey(params.categoryKey)];
-    conditions.push(style === undefined ? inCategory : or(inCategory, eq(videos.style, style))!);
+    const inCategory = isOpenPublicKey(params.categoryKey)
+      ? openPublicCondition()
+      : inArray(videos.categoryKey, categoryKeyAliases(params.categoryKey));
+    const key = normalizeCategoryKey(params.categoryKey);
+    const style = STYLE_FOR_CATEGORY_KEY[key];
+    // Miscellaneous also lists the lectures nobody has sorted.
+    const withExtras = key === MISCELLANEOUS_CATEGORY_KEY ? or(inCategory, unsortedLectureCondition())! : inCategory;
+    conditions.push(style === undefined ? withExtras : or(withExtras, eq(videos.style, style))!);
   }
   if (params.tournament) {
     conditions.push(sql`${videos.tournament} LIKE ${likePattern(params.tournament)} ESCAPE '\\'`);
   }
   if (params.styles && params.styles.length) {
-    conditions.push(inArray(videos.style, params.styles));
+    conditions.push(
+      isDemoScope(params)
+        ? sql`${styleSql(params)} IN (${sql.join(params.styles.map((style) => sql`${style}`), sql`, `)})`
+        : inArray(videos.style, params.styles),
+    );
   }
   const phrases = competitorPhrases(params.competitors);
   if (phrases.length) conditions.push(competitorCondition(phrases));
   if (!options.skipStyle && params.style != null) {
-    conditions.push(eq(videos.style, params.style));
+    conditions.push(
+      isDemoScope(params) ? sql`${styleSql(params)} = ${params.style}` : eq(videos.style, params.style),
+    );
   }
   if (!options.skipYear) {
     const season = parseSeasonFilter(params.year);
@@ -392,10 +459,10 @@ async function facetsFromSql(db: any, params: VideoQueryParams): Promise<VideoFa
       .where(whereClause(yearConditions))
       .groupBy(videos.seasonYear),
     db
-      .select({ style: videos.style, value: count() })
+      .select({ style: styleSql(params).as("style"), value: count() })
       .from(videos)
       .where(whereClause(styleConditions))
-      .groupBy(videos.style),
+      .groupBy(styleSql(params)),
   ]);
 
   const yearCounts: Record<string, number> = {};
@@ -555,6 +622,8 @@ export async function getVideoMeta(): Promise<VideoMeta> {
         [lecturesOnlyRow],
         [topPicksRow],
         categoryRows,
+        [unsortedRow],
+        [openPublicRow],
         suggestions,
       ] = await Promise.all([
           db.select({ value: count() }).from(videos),
@@ -575,6 +644,14 @@ export async function getVideoMeta(): Promise<VideoMeta> {
             // lists.
             .where(isNotNull(videos.categoryKey))
             .groupBy(videos.categoryKey, videos.category),
+          db
+            .select({ value: count(), maxViews: sql<number>`max(${videos.viewCount})` })
+            .from(videos)
+            .where(unsortedLectureCondition()),
+          db
+            .select({ value: count(), maxViews: sql<number>`max(${videos.viewCount})` })
+            .from(videos)
+            .where(openPublicCondition()),
           suggestionsFromSql(db),
         ]);
 
@@ -590,8 +667,13 @@ export async function getVideoMeta(): Promise<VideoMeta> {
       // Rows stored under a merged category (e.g. "Topic Analysis") fold into
       // the category that replaced it, so it shows as one card.
       const byKey = new Map<string, LectureCategoryFacet>();
+      // Lectures with no category or an unknown one count as Miscellaneous,
+      // whatever label they carry, so their own label gets no card.
+      const unsortedCount = unsortedRow?.value ?? 0;
+      const knownKeys = new Set<string>(KNOWN_LECTURE_CATEGORY_KEYS);
       for (const row of categoryRows as any[]) {
         if (!row.key || !row.label || row.label === "Awards") continue;
+        if (!knownKeys.has(normalizeCategoryKey(row.key as string))) continue;
         const key = normalizeCategoryKey(row.key as string);
         const count = row.value as number;
         const maxViews = (row.maxViews as number) ?? 0;
@@ -602,6 +684,31 @@ export async function getVideoMeta(): Promise<VideoMeta> {
         } else {
           byKey.set(key, { key, label: canonicalCategoryLabel(row.label as string), count, maxViews });
         }
+      }
+      if (unsortedCount > 0) {
+        const misc = byKey.get(MISCELLANEOUS_CATEGORY_KEY);
+        const maxViews = (unsortedRow?.maxViews as number) ?? 0;
+        if (misc) {
+          misc.count += unsortedCount;
+          misc.maxViews = Math.max(misc.maxViews, maxViews);
+        } else {
+          byKey.set(MISCELLANEOUS_CATEGORY_KEY, {
+            key: MISCELLANEOUS_CATEGORY_KEY,
+            label: MISCELLANEOUS_CATEGORY,
+            count: unsortedCount,
+            maxViews,
+          });
+        }
+      }
+      // Open Public is a view over Open Super Debates and the UNT demos, so it
+      // counts rows the cards above already counted.
+      if ((openPublicRow?.value ?? 0) > 0) {
+        byKey.set(OPEN_PUBLIC_CATEGORY_KEY, {
+          key: OPEN_PUBLIC_CATEGORY_KEY,
+          label: OPEN_PUBLIC_CATEGORY_LABEL,
+          count: openPublicRow.value,
+          maxViews: (openPublicRow.maxViews as number) ?? 0,
+        });
       }
       const lectureCategories: LectureCategoryFacet[] = [...byKey.values()].sort(
         (a, b) => b.maxViews - a.maxViews,
@@ -920,9 +1027,11 @@ export async function resolveVideoRoute(segments: string[]): Promise<VideoRouteM
   // such a path is compared against every path rebuilt with that spelling.
   const spelling = /^\d{4}$/.test(season) ? "year" : "season";
   const builders: Array<(v: VideoType) => string | null> = [
-    (v) => videoRouteHref(v, spelling),
+    // A round's `/videos/…` address, which the short `/<topic code>/…` one
+    // reads as: the page turns that into these segments (`videos/code`).
+    (v) => videoLibraryRouteHref(v, spelling),
     // From before the format segment.
-    (v) => videoRouteHref(v, spelling, false),
+    (v) => videoLibraryRouteHref(v, spelling, false),
     (v) => previousVideoRouteHref(v, spelling),
     (v) => legacyVideoRouteHref(v, spelling),
     // A partial path from before titles were added, which several videos may

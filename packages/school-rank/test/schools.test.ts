@@ -11,7 +11,8 @@ import {
   wordmarkCoverage,
 } from "../src/index"
 
-const iconsDir = path.resolve(import.meta.dirname, "../../debate-icons")
+/** The package root: the pngs sit in its `colleges/` and `high-schools/` folders. */
+const packageDir = path.resolve(import.meta.dirname, "..")
 
 describe("school data", () => {
   it("gives every school a unique id", () => {
@@ -33,8 +34,9 @@ describe("school data", () => {
 
   it("never gives a private high school a U.S. News rank", () => {
     const privates = SCHOOLS.filter((s) => s.division === "private-high-school")
-    expect(privates.length).toBe(800)
-    expect(privates.every((s) => s.usNewsRank === null && s.nicheRank !== null)).toBe(true)
+    expect(privates.every((s) => s.usNewsRank === null)).toBe(true)
+    expect(privates.filter((s) => s.nicheRank !== null)).toHaveLength(800)
+    expect(privates.filter((s) => s.nicheRank === null).map((s) => s.name)).toEqual(["Damien High School"])
   })
 
   it("merges every sourced U.S. News high school rank onto one public school", () => {
@@ -67,9 +69,9 @@ describe("wordmarks", () => {
     }
   })
 
-  it("maps every college and high school png in @debate-ai/icons", () => {
+  it("maps every college and high school png in this package's colleges/ and high-schools/", () => {
     const files = ["colleges", "high-schools"].flatMap((dir) =>
-      readdirSync(path.join(iconsDir, dir))
+      readdirSync(path.join(packageDir, dir))
         .filter((f) => f.endsWith(".png"))
         .map((f) => `${dir}/${f}`),
     )
@@ -87,7 +89,7 @@ describe("wordmarks", () => {
     const pub = wordmarkCoverage("public-high-school")
     expect(pub.ranking).toBe("Niche")
     expect(pub.schools).toBe(100)
-    expect(pub.withWordmark).toBe(8)
+    expect(pub.withWordmark).toBe(9)
     expect(pub.names).toContain("Bronx High School of Science")
 
     const priv = wordmarkCoverage("private-high-school")

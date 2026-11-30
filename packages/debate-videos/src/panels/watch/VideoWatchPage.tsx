@@ -60,13 +60,14 @@ import { SpeechStartsDialog, type SpeechDetectionControl } from "@debate-ai/time
 import { ViewCount } from "@debate-ai/rankings/src/view-count"
 
 import { WatchToolbar } from "../../components/videos/watch/WatchToolbar"
-import { WatchSeasonTopic } from "../../components/videos/watch/WatchSeasonTopic"
+import { VideoDateBadge } from "../../components/videos/card/VideoDateBadge"
 import { seasonYearForDate } from "../../data/video-rows"
 import { WatchSidePanel, type WatchSideTab } from "../../components/videos/watch/WatchSidePanel"
 import type { LinkedVideo } from "../../components/videos/watch/WatchAnalysisPanel"
 import { VideoListRows } from "../../components/videos/grid/VideoListRows"
 import { WatchQueuePanel } from "../../components/videos/watch/WatchQueuePanel"
 import { WatchSearchBox } from "../../components/videos/watch/WatchSearchBox"
+import { WatchRebuttalRedo } from "../../components/videos/watch/WatchRebuttalRedo"
 import { WatchStackPlaylist } from "../../components/videos/watch/WatchStackPlaylist"
 import { WatchTeamStats } from "../../components/videos/watch/WatchTeamStats"
 import { WatchRankingsPrediction } from "../../components/videos/watch/WatchRankingsPrediction"
@@ -86,7 +87,7 @@ import {
   DEBATE_STYLE_LABELS,
   TOURNAMENT_COLORS,
   getRoundBadgeColor,
-  formatElimBadgeLabel,
+  splitElimBadgeLabel,
   formatVideoDate,
   getMonthBadgeColor,
   getTournamentBadge,
@@ -98,15 +99,17 @@ import { TopPickBadge } from "../../components/videos/card/TopPickBadge"
 import { ArgumentLabels } from "../../components/videos/card/ArgumentLabels"
 import { isTopPickVideo } from "../../lib/topPickBadges"
 import { FormatBadge, videoFormat } from "../../components/videos/grid/FormatBadge"
+import { demoStyleOfTuple } from "../../data/demo-style"
 import { cn } from "../../ui/lib/utils"
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/primitives/tooltip"
+import { TeamNameLink } from "../../components/videos/card/TeamNameLink"
 import { TEAM_SIDE_SURFACE_CLASS, TeamCodeLabel } from "@debate-ai/rankings/src/leaderboard/team-label/TeamLabel"
 import { useVideoTeamRankings } from "../../hooks/useVideoTeamRankings"
 import { LecturesSidebarShell } from "../LecturesSidebarShell"
 import { useVideoState } from "../../hooks/useVideoState"
 import { useDecisionReveal } from "../../hooks/useDecisionReveal"
-import { useRoundJudges } from "../../hooks/useRoundJudges"
-import { JudgeVotes } from "../../components/videos/watch/JudgeVotes"
+import { useRoundDecision } from "../../hooks/useRoundDecision"
+import { WatchDecision } from "../../components/videos/watch/WatchDecision"
 import { useVideoFeed, useVideoMeta } from "../../hooks/useVideoFeed"
 import {
   sendYouTubeCommand,
@@ -150,7 +153,6 @@ import {
 } from "../../lib/speech-segmentation"
 import { lectureCategoryDisplayLabel, type VideoType } from "../../types/videos"
 import { videoComputedTitle, videoDisplayTitle } from "../../lib/computed-title"
-import { decisionSummary, hasDecision } from "../../lib/decision-summary"
 import { DebateFlowChartButton } from "../../components/videos/watch/flow-chart/DebateFlowChartButton"
 import { videoPageTitle, type VideoPageTitleRanks } from "../../lib/video-page-title"
 import { formatVideoCopy, type CopyFormat } from "../../lib/copy-format"
@@ -305,7 +307,11 @@ export function VideoWatchPage({
     [video, affRanking, negRanking, titleRanks],
   )
 
-  const styleNumber = typeof style === "number" ? style : undefined
+  // A demo debate is a lecture with a debate format of its own (the admin's
+  // pick, else its title's guess), and that format is what makes this a round
+  // page: speech detection, the timeline and the per-speech tabs all key off
+  // it, exactly as for a round.
+  const styleNumber = typeof style === "number" ? style : (demoStyleOfTuple(video) ?? undefined)
   const categoryLabel = typeof style === "string" ? lectureCategoryDisplayLabel(style) : undefined
   const roundLabel = displayRoundLevel(roundLevel)
   const formatStyle = videoFormat(video)
@@ -338,10 +344,14 @@ export function VideoWatchPage({
 
   const { state: viewState, actions: viewActions } = useVideoState()
   // The decision and the winner's gold border stay hidden until the viewer
-  // clicks "Reveal decision"; the video's card shares the same flag.
+  // clicks the scales button; the video's card shares the same flag. Every
+  // round has the button: one with no stored decision is looked up on
+  // Tabroom / College Debate Results, and shows "?" when nothing is found.
   const [decisionRevealed, revealDecision] = useDecisionReveal(videoId)
-  // Revealing also names the judges, each in the color of the side they voted for.
-  const roundJudges = useRoundJudges(videoId, decisionRevealed && hasDecision(affWin, judgeDecision))
+  const isRound = styleNumber !== undefined
+  const roundDecision = useRoundDecision(videoId, decisionRevealed && isRound)
+  // The winner the gold border marks: the video's own, else the looked-up one.
+  const winnerAffWin = typeof affWin === "boolean" ? affWin : roundDecision.decision.affWin
   const { counts, meta: videoLibraryMeta } = useVideoMeta()
 
   // The search box above the related videos swaps the list under the player
@@ -456,7 +466,7 @@ export function VideoWatchPage({
    * widens only once it is settled that there is nothing to show.
    */
   /** The round's speeches as written up, or its format's standard order — empty for a lecture. */
-  const baseSpeeches = useMemo(() => resolveRoundSpeeches(documents, style), [documents, style])
+  const baseSpeeches = useMemo(() => resolveRoundSpeeches(documents, styleNumber ?? style), [documents, styleNumber, style])
   /**
    * Speech timing is public per video (`state/sharedVideoAi.ts`): the
    * latest "Detect speeches" run and the hand-marked starts any viewer
@@ -964,8 +974,9 @@ export function VideoWatchPage({
   }, [clearActiveVideo, exitPip, router])
 
   // The library seeds its search box from `?q=` on mount, so a click on a
-  // team, tournament or channel here lands on that search rather than on an
-  // unfiltered grid.
+  // tournament or channel here lands on that search rather than on an
+  // unfiltered grid. A team name goes to its team page instead (see
+  // `TeamNameLink`), searching only when it has none.
   const handleBadgeClick = useCallback(
     (text: string) => router.push(`/videos?q=${encodeURIComponent(text)}`),
     [router],
@@ -1102,8 +1113,8 @@ export function VideoWatchPage({
                     tournament so style / views / duration can stack after the
                     year, before Aff. */}
                 {(tournament || year || roundLabel) && (
-                  <div className="flex flex-col items-start gap-1">
-                    <div className="flex items-center gap-1.5">
+                  <div className="flex items-start gap-1.5">
+                    <div className="flex flex-col items-start gap-0">
                       {tournament && (() => {
                         const cleanT = tournament.replace(/\d+/g, "").trim();
                         const logo = getTournamentLogo(cleanT);
@@ -1157,46 +1168,37 @@ export function VideoWatchPage({
                           </button>
                         );
                       })()}
-                      {year && (
-                        <span className="flex flex-col items-center gap-0.5">
-                          <span className="text-sm font-bold text-orange-300 backdrop-blur-md bg-orange-900/80 border border-orange-400/90 px-2 py-1 rounded shadow-lg">
-                            '{String(year).slice(-2)}
+                      {roundLabel && (
+                        <div className="flex items-center gap-1">
+                          {roundLabel === "Final" && <span className="text-sm">🏆</span>}
+                          <span
+                            className={cn(
+                              "text-xs font-semibold px-1.5 py-0.5 rounded border backdrop-blur-md shadow-sm",
+                              getRoundBadgeColor(roundLabel),
+                            )}
+                          >
+                            {(() => {
+                              const { top, name } = splitElimBadgeLabel(roundLabel)
+                              return top ? (
+                                <span className="flex flex-col items-center leading-tight">
+                                  <span>{top}</span>
+                                  <span>{name}</span>
+                                </span>
+                              ) : (
+                                name
+                              )
+                            })()}
                           </span>
-                          {/* The year already says when, so the upload date
-                              under it is just the month, colored per month. */}
-                          {monthLabel && (
-                            <span
-                              title={formatVideoDate(date, "full")}
-                              className={cn(
-                                "text-[11px] font-semibold leading-none backdrop-blur-md border px-1.5 py-0.5 rounded shadow-sm",
-                                getMonthBadgeColor(date),
-                              )}
-                            >
-                              {monthLabel}
-                            </span>
-                          )}
-                          {/* The topic season, with the resolution debated
-                              that season on hover. */}
-                          <WatchSeasonTopic
-                            seasonYear={seasonYear}
-                            style={formatStyle}
-                            topics={videoLibraryMeta?.topics}
-                          />
-                        </span>
+                        </div>
                       )}
                     </div>
-                    {roundLabel && (
-                      <div className="flex items-center gap-1">
-                        {roundLabel === "Final" && <span className="text-sm">🏆</span>}
-                        <span
-                          className={cn(
-                            "text-xs font-semibold px-1.5 py-0.5 rounded border backdrop-blur-md shadow-sm",
-                            getRoundBadgeColor(roundLabel),
-                          )}
-                        >
-                          {formatElimBadgeLabel(roundLabel)}
-                        </span>
-                      </div>
+                    {year && (
+                      <VideoDateBadge
+                        date={date}
+                        seasonYear={seasonYear}
+                        style={formatStyle}
+                        topics={videoLibraryMeta?.topics}
+                      />
                     )}
                   </div>
                 )}
@@ -1209,36 +1211,40 @@ export function VideoWatchPage({
                     sits in small type right under its name. */}
                 {affTeam && (
                   <TeamWithArgument argument={arg1AC} side="aff">
-                    <button
-                      onClick={() => handleBadgeClick(affTeam)}
-                      title={`Affirmative: ${affTeam}`}
+                    <TeamNameLink
+                      team={affTeam}
+                      ranking={affRanking}
+                      onSearch={handleBadgeClick}
+                      title={`Affirmative: ${affTeam} — team page`}
                       className={cn(
                         "text-sm font-bold backdrop-blur-md px-2 py-1 rounded",
                         TEAM_SIDE_SURFACE_CLASS.aff,
-                        decisionRevealed && affWin === true
+                        decisionRevealed && winnerAffWin === true
                           ? "border-2 border-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.6)]"
                           : "border border-blue-400/90 shadow-lg",
                       )}
                     >
                       <TeamCodeLabel label={affTeam} ranking={affRanking} side="aff" year={year} bare showRank />
-                    </button>
+                    </TeamNameLink>
                   </TeamWithArgument>
                 )}
                 {negTeam && (
                   <TeamWithArgument argument={arg2NR} side="neg">
-                    <button
-                      onClick={() => handleBadgeClick(negTeam)}
-                      title={`Negative: ${negTeam}`}
+                    <TeamNameLink
+                      team={negTeam}
+                      ranking={negRanking}
+                      onSearch={handleBadgeClick}
+                      title={`Negative: ${negTeam} — team page`}
                       className={cn(
                         "text-sm font-bold backdrop-blur-md px-2 py-1 rounded",
                         TEAM_SIDE_SURFACE_CLASS.neg,
-                        decisionRevealed && affWin === false
+                        decisionRevealed && winnerAffWin === false
                           ? "border-2 border-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.6)]"
                           : "border border-red-400/90 shadow-lg",
                       )}
                     >
                       <TeamCodeLabel label={negTeam} ranking={negRanking} side="neg" year={year} bare showRank />
-                    </button>
+                    </TeamNameLink>
                   </TeamWithArgument>
                 )}
               </div>
@@ -1259,6 +1265,8 @@ export function VideoWatchPage({
                  canCopyLink={canCopyLink}
                  copyFormat={copyFormat}
                  youtubeUrl={watchUrl(videoId)}
+                 onRevealDecision={isRound ? revealDecision : undefined}
+                 isDecisionRevealed={decisionRevealed}
                  extraControls={
                    <>
                      {extraControls}
@@ -1291,30 +1299,15 @@ export function VideoWatchPage({
 
             {/* The decision sits above the player; style, views and length
                 stack after the year in the title row (see affRowMeta). */}
-            {hasDecision(affWin, judgeDecision) && (
-            <div className="flex items-center gap-3 flex-wrap text-xs text-muted-foreground">
-              {/* A recorded winner alone counts as a decision. Revealed, the
-                  decision and the judges read on one line:
-                  "Harker LL (Aff)  2-1 Kevin Hirn, …". */}
-              {decisionRevealed ? (
-                  <span className="font-medium text-amber-500">
-                    {decisionSummary(affWin, judgeDecision, {
-                      aff: affTeam ? `${affTeam} (Aff)` : "Aff",
-                      neg: negTeam ? `${negTeam} (Neg)` : "Neg",
-                    })}{" "}
-                    <JudgeVotes
-                      judges={roundJudges.judges}
-                      squirrels={roundJudges.squirrels}
-                      affWin={affWin}
-                      hideLabel
-                    />
-                  </span>
-                ) : (
-                  <button onClick={revealDecision} className="text-xs text-muted-foreground hover:text-foreground">
-                    Reveal decision
-                  </button>
-                )}
-            </div>
+            {isRound && decisionRevealed && (
+              <WatchDecision
+                affTeam={affTeam}
+                negTeam={negTeam}
+                storedAffWin={typeof affWin === "boolean" ? affWin : null}
+                storedDecision={judgeDecision}
+                decision={roundDecision.decision}
+                loading={roundDecision.loading}
+              />
             )}
 
             <div
@@ -1386,6 +1379,15 @@ export function VideoWatchPage({
               </>
             )}
 
+            {/* A "Your drills" card's rebuttal redo (`?redo=<drillId>`); nothing otherwise. */}
+            <WatchRebuttalRedo
+              videoId={videoId}
+              videoTitle={title}
+              speeches={speeches}
+              round={roundContext}
+              roundTranscript={roundTranscript}
+            />
+
             {/* The speeches, wide under the player: a set height, so every
                 tab scrolls inside it instead of stretching the page. */}
             {isTranscriptOpen && hasSidePanel && (
@@ -1415,13 +1417,12 @@ export function VideoWatchPage({
 
             <WatchStackPlaylist current={video} stack={stack} />
 
-            <div className="space-y-2">
-              <h1 className="text-lg sm:text-xl font-semibold leading-snug">{pageTitle}</h1>
-
-              {/* The upload's description is not shown here: it only restates
-                  the tournament, teams and decision the header already carries.
-                  It stays on the video record for search and the cards. */}
-            </div>
+            {/* Neither the title nor the upload's description is shown under
+                the player: both only restate the tournament, teams and
+                decision the header above already carries. The title stays as
+                the page's screen-reader heading; the description stays on the
+                video record for search and the cards. */}
+            <h1 className="sr-only">{pageTitle}</h1>
 
             {/* The discussion, under the video's own metadata and above
                 everything else on the page. YouTube puts it here for a reason:

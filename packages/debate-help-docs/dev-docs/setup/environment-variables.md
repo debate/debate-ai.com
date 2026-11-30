@@ -11,6 +11,35 @@ dashboard variable, a `vars` entry, or a line in `.dev.vars` locally. Never comm
 
 "Required" below means required for that feature; the app boots with none of them.
 
+## Editing them from the admin panel
+
+**Admin → Environment** (admins only) edits the production Worker's variables and secrets
+through the Cloudflare API and rebuilds from GitHub, so a change needs no dashboard or CLI.
+
+- **Credentials.** A Cloudflare API token (Account · Workers Scripts · Edit), the account ID and
+  Worker name (`d-ebate-app`), and a GitHub token with Actions read/write, Contents read, Variables
+  read/write and Metadata read on the repo (or a classic token with `repo`). They are saved
+  encrypted in D1 under the `SERVICE_LOGINS_SECRET` / `BETTER_AUTH_SECRET` key and never sent back;
+  **Test connection** names any permission that is missing.
+- **Variables.** Plain-text variables show their value, secrets only their name. Edits (including
+  bulk `.env` paste) are staged, then a diff is confirmed before anything is sent. The save is one
+  `PATCH .../workers/scripts/<name>/settings`, which replaces the whole bindings list, so every
+  binding that is not a variable (D1, R2, KV, Durable Objects, AI, assets, other secrets) is sent
+  as `{ "type": "inherit" }` and the settings are re-read afterwards to check none went missing.
+  Deleting a variable, or changing `BETTER_AUTH_SECRET`, `SERVICE_LOGINS_SECRET`, `ADMIN_EMAIL(S)`
+  or the D1 binding, needs an extra confirmation. Every change is logged by name, never by value.
+- **`wrangler.jsonc` wins.** `wrangler deploy` rewrites the `vars` in that file on every deploy, so
+  a variable listed there is flagged and an API-side edit to it is undone by the next deploy. The
+  file has `keep_vars: true`, so variables that are only in Cloudflare survive deploys; the panel
+  warns if that ever changes.
+- **Rebuild.** Runtime variables take effect as soon as they are applied. **Apply and rebuild**
+  also dispatches `.github/workflows/cloudflare-workers-deploy.yml` (`workflow_dispatch`) with the
+  GitHub token, which builds and `wrangler deploy`s. `NEXT_PUBLIC_*` variables are inlined into the
+  browser bundle at build time, so those are also written to the repository's GitHub Actions
+  variables first (the workflow exports every `NEXT_PUBLIC_*` repository variable into the build).
+  Cloudflare Workers Builds (the `d-ebate-app` check) keeps its own build variables in the
+  Cloudflare dashboard; the panel does not manage those.
+
 ## Core: URLs and auth
 
 | Variable | Purpose | Where it is used | Required |
@@ -33,7 +62,7 @@ dashboard variable, a `vars` entry, or a line in `.dev.vars` locally. Never comm
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | The same client id for browser-side Google One Tap. Build-time. | `packages/debate-webview/src/lib/auth/client.ts`, `…/config/site.ts` | Optional |
 | `AUTH_DISCORD_ID` / `AUTH_DISCORD_SECRET` | "Sign in with Discord". | `lib/auth/index.ts`, `app/api/auth/providers/route.ts` | Optional |
 | `AUTH_LINKEDIN_ID` / `AUTH_LINKEDIN_SECRET` | "Sign in with LinkedIn". | same | Optional |
-| `RESEND_API_KEY` | Sends magic-link and verification email, round invitations and moderator invites through Resend. | `lib/auth/index.ts`, `app/api/rounds/invite/route.ts`, `app/api/admin/moderators/route.ts` | Required for email sign-in and invites. |
+| `RESEND_API_KEY` | Sends magic-link and verification email, round invitations and moderator invites through Resend. Admin → Emails sends to saved lists with this secret. | `lib/auth/index.ts`, `app/api/rounds/invite/route.ts`, `app/api/admin/moderators/route.ts`, `lib/emails/settings.ts` | Required for email sign-in and invites. |
 | `AUTH_RESEND_KEY` | Alias read when `RESEND_API_KEY` is unset. | same | Optional |
 
 ## AI providers
@@ -63,7 +92,9 @@ dashboard variable, a `vars` entry, or a line in `.dev.vars` locally. Never comm
 | `QWKSEARCH_ORIGIN` | QwkSearch deployment for "Sign in with QwkSearch" and the embedded research workspace. Default `https://qwksearch.com`. | `packages/debate-webview/src/lib/qwksearch/connect.ts`, `app/api/qwksearch/*` | Optional |
 | `STRIPE_WEBHOOK_SECRET` | Verifies Stripe webhook signatures at `/api/stripe/webhook` (writes `stripe_subscriptions`). | `packages/debate-webview/src/lib/stripe/webhook.ts`, `app/api/stripe/webhook/route.ts` | Required for paid plans. |
 | `STRIPE_SECRET_KEY` | Lets the webhook re-fetch the live subscription from Stripe instead of trusting event order. | `app/api/stripe/webhook/route.ts` | Recommended with Stripe |
-| `TABROOM_API_KEY` | The site's Tabroom session: the value of the `TabroomToken` cookie from a browser signed in at tabroom.com, raw (`$6$…`) or URL-encoded as copied (`%246%24…`). Sent as `Cookie: TabroomToken=<value>` on every server-side Tabroom request (the `/api/tabroom-beta` proxy, paradigm search and sync) and by the rankings sync scripts. Set it as a Worker secret: `bunx wrangler secret put TABROOM_API_KEY` from `apps/debate-web`. `TABROOM_SESSION_TOKEN` is read as a fallback; `TABROOM_COOKIE_NAME` overrides the cookie name. | `apps/debate-web/lib/judge-paradigms/tabroom.ts`, `app/api/tabroom-beta/[...path]/route.ts`, `packages/debate-rankings/src/sync/sync-rankings-ndca.ts` | Recommended; without it Tabroom requests go out signed out and paradigms can't be read. |
+| `TABROOM_API_KEY` | The site's Tabroom session: the value of the `TabroomToken` cookie from a browser signed in at tabroom.com, raw (`$6$…`) or URL-encoded as copied (`%246%24…`). The Worker prefers the Tabroom login saved under **Admin → Service logins** (it signs in itself and signs in again when Tabroom rejects the session); this secret is the fallback when none is saved or it can't sign in. Sent as `Cookie: TabroomToken=<value>` on server-side Tabroom requests (the `/api/tabroom-beta` proxy, paradigm search and sync, the video results lookups) and by the rankings sync scripts. Set it as a Worker secret: `bunx wrangler secret put TABROOM_API_KEY` from `apps/debate-web`. `TABROOM_SESSION_TOKEN` is read as a fallback; `TABROOM_COOKIE_NAME` overrides the cookie name. | `apps/debate-web/lib/judge-paradigms/tabroom.ts`, `lib/service-logins/`, `app/api/tabroom-beta/[...path]/route.ts`, `packages/debate-rankings/src/sync/sync-rankings-ndca.ts` | Optional with a saved Tabroom login; otherwise recommended, or Tabroom requests go out signed out and paradigms and round results can't be read. |
+| `SERVICE_LOGINS_SECRET` | Encrypts (AES-GCM) the Tabroom and openCaselist passwords and session tokens saved under **Admin → Service logins** in the `service_logins` table. Falls back to `BETTER_AUTH_SECRET`. Changing it makes saved logins unreadable; re-enter them in the panel. | `apps/debate-web/lib/service-logins/` | Optional; set it to keep these keys independent of `BETTER_AUTH_SECRET`. |
+| `OPENCASELIST_API_KEY` / `CASELIST_USERNAME` + `CASELIST_PASSWORD` | The site's openCaselist session when no login is saved under **Admin → Service logins** (a saved login wins): `OPENCASELIST_API_KEY` is a `caselist_token` cookie or a Tabroom `username:password`; the pair is a Tabroom login. Used by the admin caselist syncs and the hourly "Scrape caselists by rank" cron (`45 * * * *`, see [Operations](./operations.md#scheduled-jobs)), which also needs the `CARD_TEXT` R2 bucket and does nothing without both. Set as Worker secrets. | `apps/debate-web/lib/caselist/team-caselist.ts`, `apps/debate-web/lib/caselist/hourly-ranked-scrape.ts` | Optional; needed for caselist scraping |
 
 ## Webcam rooms
 
@@ -98,6 +129,8 @@ Opt-in and fail-open: with either key missing the gate never runs (`lib/turnstil
 | `NEXT_PUBLIC_AMPLITUDE_API_KEY` | Amplitude analytics (autocapture, page views on every route change, Session Replay with the card editor blocked, see `packages/debate-webview/src/lib/analytics/amplitude/replay-config.ts`); nothing is sent without it. Inlined at build time, so set it where the build runs: the deploy workflow passes it to the build step (a repo variable of the same name overrides the default key). | `app/amplitude.tsx` | Optional |
 | `NEXT_PUBLIC_SENTRY_DSN` | Sentry error monitoring in the browser (`@sentry/react`: errors, 10% of traces, Session Replay for 10% of sessions and every session with an error, the feedback widget). Public by design and inlined at build time: the deploy workflow passes the repo variable of the same name to the build step. Nothing is loaded without it. | `apps/debate-web/instrumentation-client.ts` | Optional |
 | `SENTRY_DSN` | Sentry error monitoring in the Worker (`@sentry/cloudflare` wraps `fetch` and the crons in `worker/index.ts`; page, server action and route errors vinext catches arrive through `onRequestError` in `instrumentation.ts`). Read at runtime, so set it as a Worker secret or Variable; can be the same DSN as the browser one. `SENTRY_ENVIRONMENT` optionally replaces the `production` label. | `apps/debate-web/worker/index.ts` | Optional |
+| `AMPLITUDE_API_KEY` / `AMPLITUDE_SECRET_KEY` | Amplitude Dashboard REST API credentials (the project's API key and secret key, Amplitude → Settings → Projects → General), sent as Basic auth by **Admin → Users → Monthly users**, which charts monthly active or new users from `/api/2/users` (30-day windows, 1 hour in-memory cache). Never sent to the browser. Set as Worker secrets: `bunx wrangler secret put AMPLITUDE_API_KEY` from `apps/debate-web`. | `apps/debate-web/lib/admin/amplitude-users.ts`, `app/api/admin/amplitude/monthly-users/route.ts` | Optional; without both the chart shows a setup hint (the route answers 503 `amplitude_not_configured`). |
+| `AMPLITUDE_API_HOST` | Amplitude host for the same call. Default `https://amplitude.com`; EU projects set `https://analytics.eu.amplitude.com`. | same | Optional |
 | `NEXT_PUBLIC_MIXPANEL_TOKEN` | Mixpanel analytics. | `packages/debate-webview/src/lib/analytics/mixpanel.ts` | Optional |
 | `NEXT_PUBLIC_DOCS_URL` | Points docs links at an externally hosted docs site instead of the bundled `/docs`. | `packages/debate-webview/src/lib/docs-links.ts` | Optional |
 
@@ -112,7 +145,7 @@ Opt-in and fail-open: with either key missing the gate never runs (`lib/turnstil
 | `D1_DATABASE_NAME` | Database name for the migration and row-count scripts. Default `debate-ai-db`. | `.github/scripts/migrate-d1.ts`, `.github/scripts/watch-counts.ts` |
 | `DEPLOY_UPLOAD_ATTEMPTS` | Retry count for `deploy:upload` (`wrangler versions upload`). | `.github/scripts/deploy-upload.mjs` |
 | `DEBATE_CARDS_ENDPOINT` / `DEBATE_ADMIN_COOKIE` | Target endpoint and admin cookie for the `debate-cards-upload` CLI (with `CARD_IMPORT_TOKEN`). | `packages/debate-search-evidence/src/lib/parquet-upload-cli-options.ts` |
-| `GITHUB_TOKEN` | GitHub API access in release workflows; on the Worker, a fallback source for the "Last revised" date on `/docs` pages when the build had no full Git history (normally the date comes from Git at build time, `lib/mdx/git-last-modified.ts`, which fetches the history itself when the build clone is shallow). | `.github/workflows/*`, `packages/debate-help-docs/routes/docs-page.tsx` |
+| `GITHUB_TOKEN` | GitHub API access in release workflows; on the Worker, a fallback source for the "last updated" date in the page Info button on `/docs` pages when the build had no full Git history (normally the date comes from Git at build time, `lib/mdx/git-last-modified.ts`, which fetches the history itself when the build clone is shallow). | `.github/workflows/*`, `packages/debate-help-docs/routes/docs-page.tsx` |
 
 `packages/debate-round-practice-ai` also contains a standalone `cf-app` and `frontend` with their
 own variables (`JWT_SECRET`, `VITE_API_URL`, `VITE_BASE_URL`, `VITE_GOOGLE_CLIENT_ID`, …; see

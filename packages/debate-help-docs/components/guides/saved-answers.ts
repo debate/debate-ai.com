@@ -48,7 +48,7 @@ export function normalizeQuestion(question: string): string {
 }
 
 /**
- * Whether `page` names a docs page: its path under `/docs/`, plus an optional
+ * Whether `page` names a docs page: its path under `/docs/` (or `/journal/`), plus an optional
  * `#scope` for a panel that is about more than the page (reading mode's
  * whole paper is `#paper`).
  */
@@ -56,7 +56,7 @@ export function isSavedAnswersPage(page: unknown): page is string {
   return (
     typeof page === "string" &&
     page.length <= MAX_PAGE_CHARS &&
-    /^\/docs(\/[A-Za-z0-9._~%-]+)+(#[a-z-]+)?$/.test(page) &&
+    /^\/(?:docs|journal)(\/[A-Za-z0-9._~%-]+)+(#[a-z-]+)?$/.test(page) &&
     !page.split("/").includes("..")
   )
 }

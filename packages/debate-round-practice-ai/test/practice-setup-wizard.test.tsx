@@ -39,6 +39,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   await mounted?.unmount();
   mounted = null;
 });
@@ -174,5 +175,125 @@ describe("PracticeSetupWizard", () => {
     await click(button(container, "Try prep again"));
     await flush(async () => {});
     expect(container.textContent).toContain("Clash is over speech versus harm.");
+  });
+
+  describe("later steps", () => {
+    const DRAFT = "practiceSetupWizard";
+    const restoreDraft = () =>
+      localStorage.setItem(
+        DRAFT,
+        JSON.stringify({ level: "Medium", topic: "A topic", stance: "for", botName: MEDIUM_BOT.name, evidence: "without" }),
+      );
+
+    async function reachArguments(seedDraft = true) {
+      if (seedDraft) restoreDraft();
+      mounted = await mount(<PracticeSetupWizard onStart={onStart} />);
+      const { container } = mounted;
+      await click(button(container, "Next"));
+      await click(button(container, "Next"));
+      await click(button(container, "Prep my case"));
+      await flush(async () => {});
+      await click(button(container, "Choose arguments"));
+      return container;
+    }
+    const onStart = vi.fn();
+
+    it("keeps the arguments step open and says why when the round can't be created", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      client.createDebate.mockRejectedValueOnce(new Error("Failed to create debate: Please sign in to save rounds"));
+      const container = await reachArguments();
+      await click(button(container, "Start round"));
+      await flush(async () => {});
+      expect(container.textContent).toContain("Please sign in to save rounds");
+      expect(container.textContent).not.toContain("Failed to create debate:");
+      expect(onStart).not.toHaveBeenCalled();
+      expect(localStorage.getItem(DRAFT)).not.toBeNull();
+
+      client.createDebate.mockRejectedValueOnce(new Error("500"));
+      await click(button(container, "Start round"));
+      await flush(async () => {});
+      expect(container.textContent).toContain("Failed to start the round. Please try again.");
+      expect(button(container, "Start round").disabled).toBe(false);
+    });
+
+    it("clears the saved draft once the round starts", async () => {
+      const container = await reachArguments();
+      await click(button(container, "Start round"));
+      await flush(async () => {});
+      expect(onStart).toHaveBeenCalledTimes(1);
+      expect(localStorage.getItem(DRAFT)).toBeNull();
+    });
+
+    it("goes back from the arguments without re-running prep, and adds a custom argument with Enter", async () => {
+      const container = await reachArguments();
+      const input = container.querySelector<HTMLInputElement>("#practice-custom-argument")!;
+      await type(input, "  My own point  ");
+      await flush(() => {
+        input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+      });
+      expect(container.textContent).toContain("My own point");
+      expect(input.value).toBe("");
+
+      await flush(() => {
+        input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+      });
+      expect(container.textContent?.match(/My own point/g)).toHaveLength(1);
+
+      await click(button(container, "Back"));
+      expect(container.textContent).toContain("Clash is over speech versus harm.");
+      expect(client.prepareCase).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows a generic message when prep fails with a non-Error", async () => {
+      client.prepareCase.mockRejectedValueOnce("boom");
+      restoreDraft();
+      mounted = await mount(<PracticeSetupWizard onStart={() => {}} />);
+      const { container } = mounted;
+      await click(button(container, "Next"));
+      await click(button(container, "Next"));
+      await click(button(container, "Prep my case"));
+      await flush(async () => {});
+      expect(container.textContent).toContain("Prep failed.");
+    });
+
+    it("edits a phase clock on the arguments step, and blocks Start when it is out of range", async () => {
+      const container = await reachArguments();
+      const clock = container.querySelector<HTMLInputElement>('input[type="number"]')!;
+      await type(clock, "9999");
+      expect(clock.value).toBe("9999");
+      await click(button(container, "Start round"));
+      await flush(async () => {});
+      expect(client.createDebate).not.toHaveBeenCalled();
+
+      await type(clock, "90");
+      await click(button(container, "Start round"));
+      await flush(async () => {});
+      expect(client.createDebate.mock.calls[0][0].phaseTimings[0].time).toBe(90);
+    });
+
+    it("starts a fresh wizard when the saved draft can't be read or has unusable fields", async () => {
+      localStorage.setItem(DRAFT, JSON.stringify({ level: "Nonsense", topic: "   ", stance: "sideways", evidence: "maybe", botName: "Nobody" }));
+      mounted = await mount(<PracticeSetupWizard onStart={() => {}} />);
+      expect(button(mounted.container, "Next").disabled).toBe(true);
+      await mounted.unmount();
+
+      localStorage.setItem(DRAFT, "{corrupt");
+      mounted = await mount(<PracticeSetupWizard onStart={() => {}} />);
+      expect(button(mounted.container, "Next").disabled).toBe(true);
+    });
+
+    it("still works when browser storage is blocked", async () => {
+      restoreDraft();
+      vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new Error("quota");
+      });
+      vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
+        throw new Error("blocked");
+      });
+      const container = await reachArguments(false);
+      await click(button(container, "Start round"));
+      await flush(async () => {});
+      expect(onStart).toHaveBeenCalledTimes(1);
+    });
   });
 });

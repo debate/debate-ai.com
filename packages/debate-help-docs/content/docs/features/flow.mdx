@@ -40,9 +40,20 @@ last picked on every device; signed out, in this browser.
 - ==Saving never silently overwrites a newer copy==. If another device saved
   first, the icon turns into a warning; click again to save anyway.
 - ==Removing asks first==. The trash icon removes only the copy in your
-  account, after you confirm; the copy in this browser stays, and removing a
-  round leaves its saved flows. If a removal fails, the row says so and the
-  item stays listed.
+  account, after you confirm; the copy in this browser stays. If a removal
+  fails, the row says so and the item stays listed.
+- ==Remove a round with its flows==. When a saved round's flows are saved to
+  your account too, a second prompt asks whether they go with it: **OK**
+  removes them, **Cancel** removes only the round. A flow another saved round
+  uses is always kept, even one you saved from another tab a moment ago. The
+  round and its flows go together: if the removal fails, nothing is removed.
+  A line under **Rounds** says how many flows went and how many stayed,
+  counting what is left in your account afterwards — a flow you removed from
+  another tab in the meantime counts as gone, not as stayed.
+- ==Removing a flow names the rounds that use it==. If any of your saved
+  rounds use the flow, the prompt lists them (up to three, then "and N more"),
+  because they open without that flow on other devices until you save it
+  again. If the check can't run, you get the plain prompt.
 - ==A flow or round that won't open says why==. The row shows a red line:
   the item is no longer in your account (removed on another device, or your
   sign-in expired), or it is damaged and can be removed. A saved round still
@@ -64,8 +75,7 @@ flow.
 
 ==Every strategy note across your flows, grouped Needs follow-up / Open /
 Covered==, with priority, an assignee, replies and a **Jump to argument**
-link. Open it from the **Notes** tab of the
-[Prep Workspace](/docs/features/rounds#prep-workspace).
+link. Find it in the Prep section of [Coaching](/docs/features/ai-coach#coaching).
 
 ## Shared, AI-Generated Debate Flow [#shared-flow-sync]
 

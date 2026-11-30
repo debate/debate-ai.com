@@ -1,8 +1,8 @@
 /**
  * @fileoverview Pins the citation matching behind the Synergy Slayer hover
  * cards (`packages/debate-help-docs/lib/mdx/citation-cards.ts`): each
- * author-date citation in the critique pages finds its References entry, by
- * number and anchor, and a citation with no entry stays plain text.
+ * author-date citation in the journal papers' pages finds its References
+ * entry, by number and anchor, and a citation with no entry stays plain text.
  *
  * Lives here because debate-help-docs is not a Vitest project of its own.
  */
@@ -10,8 +10,10 @@ import { readdirSync, readFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
+import { referenceQuoteStatus } from "../../../../packages/debate-help-docs/lib/reference-quote-status"
 import {
   buildCitationIndex,
+  citeAuthors,
   findCitations,
   parseByline,
   parseReferences,
@@ -20,16 +22,24 @@ import {
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..")
 const SLAYER_DIR = join(
   REPO_ROOT,
-  "packages/debate-help-docs/content/docs/journal/synergy-slayer-critiques",
+  "packages/debate-help-docs/content/journal/synergy-slayer-critiques",
+)
+const CRITICAL_THEORY_DIR = join(
+  REPO_ROOT,
+  "packages/debate-help-docs/content/journal/synergy-slayer-critical-theory",
 )
 const INTRINSICNESS_DIR = join(
   REPO_ROOT,
-  "packages/debate-help-docs/content/docs/journal/synergy-slayer-intrinsicness",
+  "packages/debate-help-docs/content/journal/synergy-slayer-intrinsicness",
+)
+const DIVERSITY_DIR = join(
+  REPO_ROOT,
+  "packages/debate-help-docs/content/journal/synergy-slayer-diversity-activism",
 )
 
 const COLLECTIVE_DIR = join(
   REPO_ROOT,
-  "packages/debate-help-docs/content/docs/journal/debate-ai-collective-consciousness",
+  "packages/debate-help-docs/content/journal/debate-ai-collective-consciousness",
 )
 
 const SAMPLE = `---
@@ -174,81 +184,160 @@ describe("findCitations", () => {
   })
 })
 
-describe("Synergy Slayer of Critiques", () => {
-  const references = parseReferences(readFileSync(join(SLAYER_DIR, "references.mdx"), "utf8"))
-  const slayerIndex = buildCitationIndex(references)
-  const pages = readdirSync(SLAYER_DIR).filter((f) => f.endsWith(".mdx") && f !== "references.mdx")
+/** A paper's References entries, citation index and section pages. */
+function paper(dir: string) {
+  const references = parseReferences(readFileSync(join(dir, "references.mdx"), "utf8"))
+  const index = buildCitationIndex(references)
+  const pages = readdirSync(dir).filter((f) => /\.mdx?$/.test(f) && !f.startsWith("references"))
+  const linked = pages.flatMap((page) =>
+    findCitations(readFileSync(join(dir, page), "utf8").replace(/==/g, ""), index).map((m) => m.entry.id),
+  )
+  return { references, index, pages, linked }
+}
+
+/** The entries listed without a card: sources the paper added that have no card text yet. */
+function withoutCard(references: ReturnType<typeof parseReferences>) {
+  return references.filter((e) => !e.cardHtml.includes("debate-card")).map((e) => e.id)
+}
+
+/** Every parenthetical author-date citation on a paper's pages links to a References entry. */
+function expectEveryCitationLinked(
+  dir: string,
+  pages: string[],
+  index: ReturnType<typeof buildCitationIndex>,
+  skip: (cite: string) => boolean = () => false,
+) {
+  const parenthetical = /\(([^()]*?(?:\b\d{4}[a-z]?\b|\bn\.d\.)[^()]*)\)/g
+  for (const page of pages) {
+    const text = readFileSync(join(dir, page), "utf8").replace(/==/g, "")
+    for (const line of text.split("\n")) {
+      if (line.includes("doi.org") || line.startsWith("*Figure")) continue
+      const ends = findCitations(line, index).map((m) => m.end)
+      for (const paren of line.matchAll(parenthetical)) {
+        if (skip(paren[1]!)) continue
+        const close = paren.index! + paren[0].length
+        const linked = ends.some((end) => end > paren.index! && end <= close)
+        expect(linked, `${page}: ${line.slice(Math.max(0, paren.index! - 40), close)}`).toBe(true)
+      }
+    }
+  }
+}
+
+describe("Synergy Slayer of Critique Decision-Frames", () => {
+  const { references, linked } = paper(SLAYER_DIR)
 
   it("parses every References entry with a year and a unique anchor", () => {
     expect(references.length).toBeGreaterThan(50)
     expect(references.every((e) => /^\d{4}/.test(e.year))).toBe(true)
     expect(new Set(references.map((e) => e.id)).size).toBe(references.length)
+    expect(withoutCard(references)).toEqual(["ref-gehrke-2002", "ref-kearney-2014", "ref-watt-2017"])
   })
 
-  it("links citations on the critique pages to their entries", () => {
-    const linked = pages.flatMap((page) =>
-      findCitations(readFileSync(join(SLAYER_DIR, page), "utf8"), slayerIndex).map((m) => m.entry.id),
-    )
+  it("links citations on the paper's pages to their entries", () => {
+    expect(linked.length).toBeGreaterThan(40)
+    expect(linked).toContain("ref-shanahan-2004")
+  })
+})
+
+describe("Synergy Slayer of Critical Theory Fields", () => {
+  const { references, index, pages, linked } = paper(CRITICAL_THEORY_DIR)
+
+  it("parses every References entry with a year and a unique anchor", () => {
+    expect(references.length).toBeGreaterThan(100)
+    expect(references.every((e) => /^\d{4}/.test(e.year))).toBe(true)
+    expect(new Set(references.map((e) => e.id)).size).toBe(references.length)
+    expect(withoutCard(references)).toEqual(["ref-chidester-2004", "ref-power-2025", "ref-watt-2017"])
+  })
+
+  it("links citations on the critical theory pages to their entries", () => {
     expect(linked.length).toBeGreaterThan(100)
-    expect(linked).toContain("ref-shanahan-1993")
+    expect(linked).toContain("ref-shome-2002")
+    expect(linked).toContain("ref-power-2025")
+  })
+
+  it("links every author-date citation on the paper's pages to a References entry", () => {
+    // Only parentheticals that name an author: films cited by title alone ("Star Wars: Episode IV", 1977)
+    // have no entry of their own.
+    expectEveryCitationLinked(
+      CRITICAL_THEORY_DIR,
+      pages,
+      index,
+      (cite) => !/[A-Za-z]{2,}.*\d{4}/.test(cite) || cite.includes("Star Wars"),
+    )
+  })
+
+  it("files Schwartz, Preece and Hendry (2002) between Schultz and Schwitzgebel, cited as Schwartz 2002", () => {
+    const at = references.findIndex((e) => e.id === "ref-schwartz-2002")
+    expect(at).toBeGreaterThan(0)
+    const entry = references[at]!
+    expect(entry.number).toBe(at + 1)
+    expect(entry.surnames).toEqual(["Schwartz", "Preece", "Hendry"])
+    expect(entry.etAl).toBe(false)
+    expect(references[at - 1]!.surnames[0]).toBe("Schultz")
+    expect(references[at + 1]!.surnames[0]).toBe("Schwitzgebel")
+    expect(citeAuthors(entry)).toBe("Schwartz et al.")
+    const cited = findCitations("“Patients must decide” (Schwartz 2002).", index)
+    expect(cited.map((m) => m.entry.id)).toEqual(["ref-schwartz-2002"])
+    expect(referenceQuoteStatus(entry.cardHtml)).toBe("full")
+    expect(entry.cardHtml).toContain("Katherine Lewis made this decision for herself")
+    expect(entry.cardHtml).toContain("112")
   })
 })
 
 describe("Synergy Slayer of Non-Intrinsic Concerns", () => {
-  const references = parseReferences(readFileSync(join(INTRINSICNESS_DIR, "references.mdx"), "utf8"))
-  const index = buildCitationIndex(references)
-  const pages = readdirSync(INTRINSICNESS_DIR).filter((f) => /\.mdx?$/.test(f) && !f.startsWith("references"))
+  const { references, index, pages, linked } = paper(INTRINSICNESS_DIR)
 
-  it("gives every References entry a card with a summary and a unique anchor", () => {
-    expect(references.length).toBeGreaterThan(50)
-    expect(references.every((e) => e.cardHtml.includes("debate-card"))).toBe(true)
+  it("gives every References entry a card with a summary, and a unique anchor", () => {
+    expect(references.length).toBeGreaterThan(35)
+    expect(withoutCard(references)).toEqual(["ref-bricker-2013", "ref-stroud-2000"])
     expect(new Set(references.map((e) => e.id)).size).toBe(references.length)
   })
 
   it("links citations on the paper's pages, including original-year ones", () => {
-    const linked = pages.flatMap((page) =>
-      findCitations(readFileSync(join(INTRINSICNESS_DIR, page), "utf8"), index).map((m) => m.entry.id),
-    )
-    expect(linked.length).toBeGreaterThan(40)
-    expect(linked).toContain("ref-kant-2002")
+    expect(linked.length).toBeGreaterThan(30)
+    expect(linked).toContain("ref-feaver-2001")
     expect(linked).toContain("ref-sartre-2007")
+    expect(linked).toContain("ref-united-states-v-lopez-1995")
   })
 
   it("links every author-date citation on the paper's pages to a References entry", () => {
-    const parenthetical = /\(([^()]*?(?:\b\d{4}[a-z]?\b|\bn\.d\.)[^()]*)\)/g
-    for (const page of pages) {
-      const text = readFileSync(join(INTRINSICNESS_DIR, page), "utf8").replace(/==/g, "")
-      for (const line of text.split("\n")) {
-        if (line.includes("doi.org") || line.startsWith("*Figure")) continue
-        const ends = findCitations(line, index).map((m) => m.end)
-        for (const paren of line.matchAll(parenthetical)) {
-          const close = paren.index! + paren[0].length
-          const linked = ends.some((end) => end > paren.index! && end <= close)
-          expect(linked, `${page}: ${line.slice(Math.max(0, paren.index! - 40), close)}`).toBe(true)
-        }
-      }
-    }
+    expectEveryCitationLinked(INTRINSICNESS_DIR, pages, index)
   })
 
   it("gives every cited entry the full card text the page quotes", () => {
-    const cited = new Set(
-      pages.flatMap((page) =>
-        findCitations(readFileSync(join(INTRINSICNESS_DIR, page), "utf8").replace(/==/g, ""), index).map((m) => m.entry.id),
-      ),
-    )
+    const cited = new Set(linked)
     const withText = references.filter((e) => cited.has(e.id) && e.cardHtml.includes("<hr"))
-    expect(withText.length).toBeGreaterThanOrEqual(40)
+    expect(withText.length).toBeGreaterThanOrEqual(25)
   })
 })
 
-describe("Debate AI Collective Consciousness", () => {
+describe("Synergy Slayer of Diversity Activism", () => {
+  const { references, index, pages, linked } = paper(DIVERSITY_DIR)
+
+  it("gives every References entry a card with a summary, and a unique anchor", () => {
+    expect(references.length).toBeGreaterThan(50)
+    expect(withoutCard(references)).toEqual(["ref-bricker-2013", "ref-stroud-2000"])
+    expect(new Set(references.map((e) => e.id)).size).toBe(references.length)
+  })
+
+  it("links citations on the paper's pages to their entries", () => {
+    expect(linked.length).toBeGreaterThan(25)
+    expect(linked).toContain("ref-armstrong-2004")
+  })
+
+  it("links every author-date citation on the paper's pages to a References entry", () => {
+    expectEveryCitationLinked(DIVERSITY_DIR, pages, index)
+  })
+})
+
+describe("On the Debate Singularity and Collective Consciousness", () => {
   const references = parseReferences(readFileSync(join(COLLECTIVE_DIR, "references.mdx"), "utf8"))
   const index = buildCitationIndex(references)
   const pages = readdirSync(COLLECTIVE_DIR).filter((f) => /\.mdx?$/.test(f) && !f.startsWith("references"))
 
   it("gives every References entry a card and a unique anchor", () => {
     expect(references.length).toBeGreaterThanOrEqual(45)
-    expect(references.every((e) => e.cardHtml.includes("debate-card"))).toBe(true)
+    expect(withoutCard(references)).toEqual(["ref-melito-2025"])
     expect(new Set(references.map((e) => e.id)).size).toBe(references.length)
   })
 

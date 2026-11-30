@@ -1,4 +1,4 @@
-<!-- template-git-repo:badges:start -->
+≥<!-- template-git-repo:badges:start -->
 <p align="center">
     <img src="https://i.imgur.com/mVdcP7Y.png" width="800px" />    <br />   
     <a href="https://doi.org/10.5281/zenodo.20320435"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.20320435.svg" alt="DOI"></a>
@@ -22,7 +22,7 @@
     <a href="https://github.com/debate/debate-ai.com/graphs/contributors"><img src="https://img.shields.io/github/contributors/debate/debate-ai.com" alt="Contributors" /></a>
     <a href="https://github.com/debate/debate-ai.com/branches"><img src="https://img.shields.io/github/branches/debate/debate-ai.com.svg" alt="Branches" /></a>
     <a href="https://github.com/debate/debate-ai.com/pulls"><img src="https://img.shields.io/github/issues-pr/debate/debate-ai.com?logo=github&label=PRs" alt="Open Pull Requests" /></a>
-    <a href="https://github.com/debate/debate-ai.com/pulls?q=is%3Apr+is%3Aclosed"><img src="https://img.shields.io/github/issues-pr-closed/debate/debate-ai.com?logo=github&label=PRs%20merged&color=8957e5" alt="Merged Pull Requests" /></a>    <a href="https://discord.gg/dh8UKEaYA5"><img src="https://img.shields.io/discord/1110227955554209923.svg?label=Chat&logo=Discord&colorB=7289da&style=flat" alt="Join Discord" /></a>       
+    <a href="https://github.com/debate/debate-ai.com/pulls?q=is%3Apr+is%3Aclosed"><img src="https://img.shields.io/github/issues-pr-closed/debate/debate-ai.com?logo=github&label=PRs%20merged&color=8957e5" alt="Merged Pull Requests" /></a>    <a href="https://discord.gg/FmeEKc7uNP"><img src="https://img.shields.io/discord/1110227955554209923.svg?label=Chat&logo=Discord&colorB=7289da&style=flat" alt="Join Discord" /></a>       
     <br />
         <a href="https://codecov.io/gh/debate/debate-ai.com"><img src="https://codecov.io/gh/debate/debate-ai.com/graph/badge.svg" alt="Coverage" /></a>
     <a href="https://github.com/debate/debate-ai.com/commits/master/"><img src="https://img.shields.io/github/last-commit/debate/debate-ai.com.svg" alt="GitHub last commit" /></a>
@@ -34,7 +34,11 @@
        <a href="https://deploy.workers.cloudflare.com/?url=https://github.com/debate/debate-ai.com"><img height="24px" src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare Workers" /></a>
     <img src="https://img.shields.io/badge/Claude-D97757?logo=claude&logoColor=white" alt="Claude" />  <img src="https://img.shields.io/badge/Next.js-black?logo=nextdotjs&logoColor=white" alt="Next.js" />  <img src="https://img.shields.io/badge/Cloudflare-F38020?logo=cloudflareworkers&logoColor=white" alt="Cloudflare Workers" /> <img src="https://img.shields.io/badge/shadcn%2Fui-000000?logo=shadcnui&logoColor=white" alt="shadcn/ui" /><a href="https://grab.js.org"><img src="https://img.shields.io/badge/%F0%9F%91%8F%20grab--url-beige" alt="grab.js.org" /></a>
 </p>
- <br />
+
+
+ Debate-ai is an all-in-one competitive speech and debate platform that combines round tools, practice, research, and tournament features. Its FIAT interface offers format-specific flows (PF, LD, Policy, NDT), timers, a recorder, shareable round links, and AI judge decisions based on your saved paradigms and flow summaries. You can also run timed practice rounds against 13 AI opponent personas for a scored result, with prep and coaching workspaces to support them. The research side includes about 3,600 debate videos (roughly 2,700 rounds and 900 lectures) and a crowdsourced card library with full-text search, AI analysis, and source verification. The REASON editor adds structured outlines, lossless .docx round-tripping, real-time collaboration, and AI tools like a card cutter and research chat. Tournament features cover live Tabroom search, pairings and results, hosting, judge paradigms, and rankings back to 2015-16 with Elo ratings and a matchup simulator. The platform is also available through a Chrome extension, desktop and Android apps, and an MCP server for Claude, ChatGPT, or Cursor. It is built on Next.js and shadcn/ui on Cloudflare Workers, with an API, an npm client, a File Market, Prediction Markets, forums, quests, and leaderboards. Documentation lives at debate-ai.com/docs, and community support runs through Discord and GitHub Discussions.
+
+
 <p align="center">
     <img src="https://i.imgur.com/eIQB4Sp.png" width="300">
 </p>
@@ -47,6 +51,7 @@
 - **Search and filter** by title, channel, year, or view count
 - **Keep watching while you work**: a persistent YouTube player with picture-in-picture
 
+
 <p align="center">
     <img src="https://i.imgur.com/VbJF0Bx.png" width="300">
 </p>
@@ -58,10 +63,11 @@
 - **AI analysis per card**: summaries, logic flaws, and warrant extensions
 - **Three reading modes**: plain text, highlighted, and underlined
 - **Read the source beside the card**: pull the full article with a formatted citation, and see at a glance whether the link still works
-- **[Research Workspace](https://debate-ai.com/research)**: the squad hub for topic coverage, the evidence library, the prep room, task routing, and peer review
+- **[Research Agents](https://debate-ai.com/research/agents)**: the quick-search research agents, opened beside the main sidebar
+- **[Research Workspace](https://debate-ai.com/research)**: one page for topic coverage, the evidence library, the prep room, task routing, peer review, and round prep (briefings, scout-to-strategy, opponent and judge profiles)
 
 <p align="center">
-    <img src="https://i.imgur.com/1NBeQij.png" width="300">
+    <img src="https://i.imgur.com/6GGd87d.png" width="300">
 </p>
 
 ### ⚖️ [FIAT](https://debate-ai.com/debate): Forum for Issue Analysis on Topic
@@ -78,7 +84,6 @@
 - **Full timed rounds**: opening statements, cross-examination, and closing statements, ending in an AI-judged scorecard
 - **13 opponent personas** across difficulty levels from Easy to Legends
 - **Your topic, your arguments**: use the current topic or write your own resolution, then choose exactly which arguments each side runs
-- **[Prep Workspace](https://debate-ai.com/practice/prep)**: pre-round briefings, scout-to-strategy, opponent and judge profiles, prep notes, and drills
 - **[Coach Workspace](https://debate-ai.com/coaching)**: AI coach mode, coaching programs, a team calendar, and coach materials
 
 <p align="center">

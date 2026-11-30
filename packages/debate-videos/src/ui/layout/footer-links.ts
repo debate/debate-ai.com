@@ -16,6 +16,7 @@
 import {
   CircleHelp,
   LockKeyhole,
+  ScrollText,
   type LucideIcon,
 } from "lucide-react";
 import { SiDiscord, SiGithub, SiReddit, type IconType } from "@icons-pack/react-simple-icons";
@@ -51,7 +52,8 @@ export const FOOTER_LINKS: FooterLink[] = [
   // reloading into a bare page.
   // { url: "/practice/features", text: "Features", icon: LayoutGrid },
   { url: "https://github.com/debate", text: "Github", icon: SiGithub },
-  { url: "https://discord.gg/wMxeKZ3c9e", text: "Support", icon: SiDiscord },
+  { url: "https://discord.gg/FmeEKc7uNP", text: "Support", icon: SiDiscord },
+  { url: "/legal/terms", text: "Terms", icon: ScrollText },
   { url: "/legal/privacy", text: "Privacy", icon: LockKeyhole },
   { url: "https://www.reddit.com/r/Debate+PublicForumDebate+lincolndouglas+policydebate/", text: "Reddit", icon: SiReddit },
   // { url: "https://www.tabroom.com/index/index.mhtml", text: "Tournaments", icon: Calendar },

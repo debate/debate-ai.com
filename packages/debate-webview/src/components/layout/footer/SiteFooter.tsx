@@ -1,16 +1,24 @@
 "use client";
 
 /**
- * @fileoverview The standard site footer: brand block plus two columns of
- * links, for the pages that are marketing surfaces rather than app chrome.
+ * @fileoverview The standard site footer: a multi-column marketing
+ * footer for the pages that are marketing surfaces rather than app chrome.
  *
  * The sidebar already carries a link row of its own (`ToolSidebarFooter`, the
  * `Footer` in `debate-videos`), which is the right shape for a 300px column
  * under a nav tree. It is not the right shape for the bottom of a full-width
  * page: on the homepage there is no sidebar to hang it from, and the page ends
- * at the catalog with nothing after it. This is that footer — the sidebar's
- * apps and tool sections, each a column holding every item the sidebar lists
- * under it, followed by the site links.
+ * at the catalog with nothing after it. This is that footer: a brand block
+ * (wordmark and slogan) beside the sidebar's apps and tool
+ * sections, each a column holding every item the sidebar lists under it, then
+ * a last Learning column for the docs. The brand block also carries, under the slogan, one row of icon
+ * buttons for the site and community links and then the copyright with a row
+ * of text links: Terms, Privacy, Docs and Support. The column fills the space
+ * beside the taller link columns. There is no bottom bar.
+ *
+ * Its colors are theme tokens (`background`, `foreground`, `muted-foreground`,
+ * `border`, `primary`, `accent`), the same ones the page and sidebar use, so it
+ * follows the light, dark and custom (e.g. cream) themes.
  *
  * Every section is derived from the link data the rest of the chrome already
  * renders rather than restated, so the footer cannot drift from the app:
@@ -30,17 +38,19 @@
  */
 
 import Link from "next/link";
-import { BookOpen } from "lucide-react";
+import { BookOpen, FileText } from "lucide-react";
+import { SiFacebook, SiYoutube } from "@icons-pack/react-simple-icons";
 
 import {
   APP_DOCK_LINKS,
   FOOTER_LINKS,
+  LEARNING_LINKS,
   SIDEBAR_TOOL_SECTIONS,
   type FooterLink,
 } from "@debate-ai/videos";
 
 import { DebateAiLogo } from "@debate-ai/icons/brand";
-import { APP_NAME } from "../../../lib/config/site";
+import { APP_EMAIL, APP_LOGO_HEIGHT, APP_LOGO_WIDTH, APP_NAME } from "../../../lib/config/site";
 
 interface FooterSectionLink {
   /** In-app path, or an absolute URL for an outside site. */
@@ -73,44 +83,109 @@ const toLinks = (links: FooterLink[]): FooterSectionLink[] =>
     hardNavigate: link.hardNavigate,
   }));
 
+/** Debate AI's YouTube channel, shown beside the site links as an icon. */
+const YOUTUBE_URL = "https://www.youtube.com/@agents_dev_vids";
+
+/** The Debate Coaches Facebook group, shown beside the site links as an icon. */
+const FACEBOOK_URL = "https://www.facebook.com/groups/DEBATECOACHES";
+
+/** Terms and Privacy print as text beside the copyright, not as icons. */
+const LEGAL_HREFS = new Set(["/legal/terms", "/legal/privacy"]);
+
 /**
- * The footer's columns, laid out the way the sidebar is: the apps, then each
- * of the nav tree's sections with every tool it holds (same titles, icons and
- * order as `NavMain`), then the site links.
+ * The brand block's icon row: `FOOTER_LINKS` in their own order (minus the two
+ * legal pages, which have their own text links), Docs drawn as a document, then YouTube and the Facebook group. YouTube and Facebook are footer-only, so it is added here rather
+ * than to `FOOTER_LINKS`, which the sidebar footer and the dock menu share.
  */
-const SECTIONS: { title: string; links: FooterSectionLink[] }[] = [
+const SITE_ICON_LINKS: FooterSectionLink[] = [
+  ...toLinks(FOOTER_LINKS)
+    .filter((link) => !LEGAL_HREFS.has(link.href))
+    .map((link) => (link.label === "Docs" ? { ...link, icon: FileText } : link)),
+  { href: YOUTUBE_URL, label: "YouTube", icon: SiYoutube },
+  { href: FACEBOOK_URL, label: "Debate Coaches Facebook group", icon: SiFacebook },
+];
+
+/**
+ * Learning, the footer's last column: the docs tree's pinned rows
+ * (Introduction at `/docs`, Overview Home) and then its top-level folders,
+ * Debate Resources, Features and Topics. A docs folder has no page of its own,
+ * so each of those three links to the page the folder opens with. `/docs`
+ * needs a real page load, because the help site renders without the app shell.
+ */
+const LEARNING_FOOTER_LINKS: FooterSectionLink[] = [
+  ...LEARNING_LINKS.map((link) => ({
+    href: link.href,
+    label: link.title,
+    icon: link.icon,
+    hardNavigate: link.href === "/docs",
+  })),
+  { href: "/docs/debate-basics/debate-resource-links", label: "Debate Resources" },
+  { href: "/docs/features/app-ui", label: "Features" },
+  { href: "/docs/topics/policy-topics", label: "Topics" },
+];
+
+/**
+ * The text links printed after the copyright: Terms of Service and Privacy
+ * Policy, then the docs site and the support inbox. `/docs` needs a real page
+ * load (no app shell).
+ */
+const LEGAL_LINKS: FooterSectionLink[] = [
+  { href: "/legal/terms", label: "Terms" },
+  { href: "/legal/privacy", label: "Privacy" },
+  { href: "/docs", label: "Docs", hardNavigate: true },
+  { href: `mailto:${APP_EMAIL}`, label: "Support" },
+];
+
+/**
+ * The footer's link columns, laid out the way the sidebar is: the apps, then
+ * each of the nav tree's sections with every tool it holds (same titles and
+ * order as `NavMain`), then Learning, which heads its column with a link to `/docs`.
+ */
+const SECTIONS: { title: string; href?: string; links: FooterSectionLink[] }[] = [
   { title: "Apps", links: APPS_LINKS },
   ...SIDEBAR_TOOL_SECTIONS.map((section) => ({
     title: section.title,
     links: section.tools.map((tool) => ({
       href: tool.href,
       label: tool.title,
-      icon: tool.icon,
     })),
   })),
-  { title: "Site", links: toLinks(FOOTER_LINKS) },
+  { title: "Learning", href: "/docs", links: LEARNING_FOOTER_LINKS },
 ];
 
-/** A single row, rendering as a router link, an in-place page load or a new tab. */
-function FooterRow({ href, label, icon: Icon, hardNavigate }: FooterSectionLink) {
+/**
+ * A single link, rendering as a router link, an in-place page load or a new tab.
+ * With `iconOnly` it is a round themed icon button whose name lives
+ * in `aria-label` and `title`.
+ */
+function FooterRow({
+  href,
+  label,
+  icon: Icon,
+  hardNavigate,
+  iconOnly,
+}: FooterSectionLink & { iconOnly?: boolean }) {
   const isExternal = href.startsWith("http");
-  const className =
-    "group flex items-start gap-2 rounded-md py-1 text-sm text-muted-foreground transition-colors hover:text-foreground motion-reduce:transition-none";
+  const isMailto = href.startsWith("mailto:");
+  const className = iconOnly
+    ? "inline-flex size-9 items-center justify-center rounded-full bg-muted text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
+    : "inline-block rounded-sm py-1 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
+  const a11y = iconOnly ? { "aria-label": label, title: label } : {};
 
-  const contents = (
-    <>
-      {Icon ? <Icon className="mt-0.5 size-4 shrink-0 opacity-70 transition-opacity group-hover:opacity-100" /> : null}
-      <span>{label}</span>
-    </>
+  const contents = iconOnly ? (
+    Icon ? <Icon aria-hidden="true" className="size-4 shrink-0" /> : null
+  ) : (
+    label
   );
 
-  if (isExternal || hardNavigate) {
+  if (isExternal || hardNavigate || href.startsWith("mailto:")) {
     return (
       <a
         href={href}
         target={isExternal ? "_blank" : "_self"}
         rel={isExternal ? "noopener noreferrer" : undefined}
         className={className}
+        {...a11y}
       >
         {contents}
       </a>
@@ -118,7 +193,7 @@ function FooterRow({ href, label, icon: Icon, hardNavigate }: FooterSectionLink)
   }
 
   return (
-    <Link href={href} prefetch={false} className={className}>
+    <Link href={href} prefetch={false} className={className} {...a11y}>
       {contents}
     </Link>
   );
@@ -127,46 +202,77 @@ function FooterRow({ href, label, icon: Icon, hardNavigate }: FooterSectionLink)
 /**
  * The standard footer for a full-width page.
  *
- * @returns The footer element, brand block and link sections.
+ * @returns The footer element: brand block (wordmark, slogan, icons, copyright, legal links) and link columns.
  */
 export function SiteFooter() {
   return (
     <footer className="border-t border-border bg-background text-muted-foreground">
-      <div className="mx-auto max-w-6xl px-4 py-12">
-        <div className="mb-10">
-          {/* The mark, not the wordmark alone: it is the one place the footer
-              repeats the app's own identity, and `DebateAiLogo` is what the hero
-              above it opens with. */}
-          {/* <img src={DebateAiLogo} alt={APP_NAME} className="mb-4 h-8 w-auto" /> */}
-          {/* <p className="max-w-xs text-sm leading-relaxed">
-            Cut, flow, drill, debate — the whole round, from first card to final
-            ballot.
-          </p> */}
-        </div>
-
-        {/* On wide screens the columns are spread edge to edge with equal gaps
-            between them, however many sections there are; a fixed grid left
-            empty tracks on the right and bunched the links to the left. */}
-        <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:flex lg:justify-between lg:gap-x-8">
-          {SECTIONS.map((section) => (
-            <nav key={section.title} aria-label={section.title}>
-              <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-foreground">
-                {section.title}
-              </h2>
-              <ul className="flex flex-col">
-                {section.links.map((link) => (
-                  <li key={`${section.title}:${link.href}:${link.label}`}>
-                    <FooterRow {...link} />
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+        <div className="flex flex-col gap-8 lg:flex-row lg:justify-between lg:gap-12">
+          <div className="max-w-sm shrink-0">
+            <a href="/" aria-label={`${APP_NAME} home`} className="inline-block">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={DebateAiLogo}
+                alt={APP_NAME}
+                width={APP_LOGO_WIDTH}
+                height={APP_LOGO_HEIGHT}
+                className="h-auto w-full max-w-[220px]"
+              />
+            </a>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+              If AI is humanity&apos;s last invention, then the debate on collective
+              consciousness is the final frontier.
+            </p>
+            <nav aria-label="Site" className="mt-4">
+              <ul className="flex flex-wrap gap-2">
+                {SITE_ICON_LINKS.map((link) => (
+                  <li key={`${link.href}:${link.label}`}>
+                    <FooterRow {...link} iconOnly />
                   </li>
                 ))}
               </ul>
             </nav>
-          ))}
-        </div>
+            <div className="mt-4 flex flex-col gap-y-1 text-xs text-muted-foreground">
+              <p>© 2026 Debate AI Institute. All rights reserved.</p>
+              <nav aria-label="Legal">
+                <ul className="flex flex-wrap gap-x-4 gap-y-1">
+                  {LEGAL_LINKS.map((link) => (
+                    <li key={link.href}>
+                      <FooterRow {...link} />
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            </div>
+          </div>
 
-        <p className="mt-10 border-t border-border pt-6 text-center text-sm">
-          © 2026 Debate AI Institute. All rights reserved.
-        </p>
+          <div className="grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-4 lg:grid-cols-none lg:grid-flow-col lg:gap-x-12">
+            {SECTIONS.map((section) => (
+              <nav key={section.title} aria-label={section.title}>
+                <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-foreground">
+                  {section.href ? (
+                    <a
+                      href={section.href}
+                      className="rounded-sm transition-colors hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
+                    >
+                      {section.title}
+                    </a>
+                  ) : (
+                    section.title
+                  )}
+                </h2>
+                <ul className="flex flex-col">
+                  {section.links.map((link) => (
+                    <li key={`${section.title}:${link.href}:${link.label}`}>
+                      <FooterRow {...link} />
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
+          </div>
+        </div>
       </div>
     </footer>
   );

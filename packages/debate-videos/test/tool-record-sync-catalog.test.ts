@@ -14,6 +14,7 @@ import { describe, it, expect } from "vitest";
 import { TOOL_RECORD_COLLECTIONS } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import {
   APP_DOCK_LINKS,
+  LEARNING_LINKS,
   SIDEBAR_TOOL_SECTIONS,
 } from "../src/components/navigation/sidebar-nav/sidebar-tool-sections";
 
@@ -28,7 +29,13 @@ import {
  */
 const SIDEBAR_HREFS = new Set([
   ...SIDEBAR_TOOL_SECTIONS.flatMap((section) => section.tools.map((tool) => tool.href)),
+  // Practice vs AI has no row of its own: it is an alias of the Practice
+  // debates row, reached from that page's header link.
+  "/practice/versus-ai",
   ...APP_DOCK_LINKS.map((link) => link.href),
+  // The Learning section's rows: its Introduction row opens the help docs at
+  // `/docs`, where the toolbar's Flow chart keeps `pageFlowCharts`.
+  ...LEARNING_LINKS.map((link) => link.href),
   // Taken out of the Practice tree on purpose, but still routed pages that
   // show their saved work, so a synced row pointing at one is still a
   // working link.
@@ -68,8 +75,8 @@ describe("synced tool collections", () => {
     for (const href of [
       // The Practice Round Simulator's records: its page merged into Practice vs AI.
       "/practice/versus-ai",
-      // Briefings, opponent and judge profiles and prep notes: one Prep Workspace page.
-      "/practice/prep",
+      // Briefings, opponent and judge profiles and prep notes: now tabs of the Research Workspace page.
+      "/research",
       "/practice/judge-decision",
       "/summaries",
       "/outline",

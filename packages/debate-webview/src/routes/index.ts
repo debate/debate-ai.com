@@ -75,6 +75,7 @@ export const PAGE_ROUTES: AppRoute[] = [
   { pattern: "/contacts", load: () => import("./contacts/page") },
   { pattern: "/debate", load: () => import("./debate/page") },
   { pattern: "/debate/[tournament]/[teams]", load: () => import("./debate/[tournament]/[teams]/page") },
+  { pattern: "/research/agents", load: () => import("./research/agents/page") },
   { pattern: "/research/docs", load: () => import("./doc/page") },
   { pattern: "/research/docs/[slug]", load: () => import("./doc/[slug]/page") },
   { pattern: "/research/market", load: () => import("./market/page") },
@@ -93,6 +94,7 @@ export const PAGE_ROUTES: AppRoute[] = [
   { pattern: "/lectures", load: () => import("./videos/page") },
   { pattern: "/lectures/[category]", load: () => import("./videos/[category]/page") },
   { pattern: "/legal/privacy", load: () => import("./legal/privacy/page") },
+  { pattern: "/legal/terms", load: () => import("./legal/terms/page") },
   { pattern: "/login", load: () => import("./login/page") },
   { pattern: "/login/two-factor", load: () => import("./login/two-factor/page") },
   { pattern: "/news", load: () => import("./news/page") },
@@ -102,7 +104,8 @@ export const PAGE_ROUTES: AppRoute[] = [
   { pattern: "/practice/partners", load: () => import("./practice-partners/page") },
   { pattern: "/practice/paradigm", load: () => import("./paradigm/page") },
   { pattern: "/practice/predictions", load: () => import("./predictions/page") },
-  // The Prep Workspace; the five old prep routes above and below open its tabs.
+  // The old Prep Workspace; it and the old prep routes above and below open the Research Workspace,
+  // except `/practice/prep-notes`, which opens Coaching (its tab was removed).
   { pattern: "/practice/prep", load: () => import("./prep/page") },
   { pattern: "/practice/prep-notes", load: () => import("./prep-notes/page") },
   { pattern: "/practice/rankings", load: () => import("./videos/page") },
@@ -124,6 +127,8 @@ export const PAGE_ROUTES: AppRoute[] = [
   { pattern: "/settings/preferences", load: () => import("./settings/preferences/page") },
   { pattern: "/settings/research", load: () => import("./settings/research/page") },
   { pattern: "/settings/research/[section]", load: () => import("./settings/research/[section]/page") },
+  // Footer Unsubscribe link in every transactional email (`EmailLayout`).
+  { pattern: "/unsubscribe", load: () => import("./unsubscribe/page") },
   { pattern: "/speech-documents", load: () => import("./speech-documents/page") },
   { pattern: "/practice/statistics", load: () => import("./videos/page") },
   { pattern: "/practice/strategy", load: () => import("./strategy/page") },
@@ -153,6 +158,9 @@ export const CLIENT_ROUTES: AppRoute[] = [
   { pattern: "/videos/watch/[slug]", load: () => import("./_client/VideoWatchRoute") },
   { pattern: "/videos/mini/[id]", load: () => import("./_client/VideoMiniRoute") },
   { pattern: "/videos/live/[id]", load: () => import("./_client/LiveRoundRoute") },
+  // A round's short address is served by `/[username]/[...path]` below, which
+  // hands it to the same watch page; this is the web app's own server route.
+  { pattern: "/videos/code/[code]/[...segments]", load: () => import("./_client/VideoWatchRoute") },
   { pattern: "/videos/[category]/[event]/[matchup]", load: () => import("./_client/VideoWatchRoute") },
   { pattern: "/videos/[category]/[event]/[matchup]/[teams]", load: () => import("./_client/VideoWatchRoute") },
   { pattern: "/videos/[category]/[event]/[matchup]/[teams]/[variant]", load: () => import("./_client/VideoWatchRoute") },

@@ -26,6 +26,33 @@ export type { CustomOpponentPersonaLibraryEntryInput, SavedCustomOpponentPersona
 
 const STORAGE_KEY = "customOpponentPersonaLibrary";
 
+/** The practice page, where `PracticeRoundSimulatorPanel` lists "My persona library". */
+export const OPPONENT_PERSONAS_PAGE_HREF = "/practice/versus-ai";
+
+/**
+ * Query param naming one library entry (its `id`) that
+ * `PracticeRoundSimulatorPanel` outlines and scrolls to. Not `persona`, which
+ * reads like a built-in persona id, nor `debate`, which Debate History uses.
+ */
+export const OPPONENT_PERSONA_LINK_PARAM = "personaEntry";
+
+/**
+ * Element id of the collapsed Round simulator section that holds the panel on
+ * the practice page (`debate-webview`'s `PracticeVsAiSections`); the deep link
+ * names it as its hash so the browser lands near the panel.
+ */
+export const OPPONENT_PERSONAS_SECTION_ID = "round-simulator";
+
+/**
+ * Deep link to one entry of "My persona library":
+ * `/practice/versus-ai?personaEntry=<id>#round-simulator`. The account keeps
+ * each entry under its `id` as the row's `client_id`, so Settings → More saved
+ * work → **Opponent personas** → **Manage** can link a row straight to it.
+ */
+export function buildOpponentPersonaOpenHref(id: string): string {
+  return `${OPPONENT_PERSONAS_PAGE_HREF}?${OPPONENT_PERSONA_LINK_PARAM}=${encodeURIComponent(id)}#${OPPONENT_PERSONAS_SECTION_ID}`;
+}
+
 function readAll(): SavedCustomOpponentPersona[] {
   if (typeof localStorage === "undefined") return [];
   try {

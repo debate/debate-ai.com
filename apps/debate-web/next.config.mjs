@@ -14,6 +14,26 @@ const monoRoot = resolve(__dirname, "../..");
  */
 const HTML_LIMITED_BOTS = String.raw`Googlebot|(?:^|[^\w-])[\w-]+-Google|Google-[\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|meta-externalagent|meta-externalfetcher|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight`;
 
+/**
+ * A Topic Starter's topic code (`vcx27`, `lda27`, `pfb27`, …) as a path
+ * segment pattern. The same shape as `TOPIC_CODE_SOURCE` in
+ * @debate-ai/reason-docs' lib/reason-docs/topic-doc-paths, which a test keeps
+ * this copy equal to (this file is plain JS loaded before the TS packages).
+ */
+export const TOPIC_CODE_SOURCE = "vcx19\\d{2}|ld[a-z]19\\d{2}|(?:vcx|ndt|bq)\\d{2}|(?:ld|pf)[a-z]\\d{2}|(?:ld|pf)\\d{2}[a-z]";
+
+/**
+ * A round video's topic code (`cpd27`, `vcx24`, `ldb23`, `pfa27`) as a path
+ * segment pattern. The same shape as `VIDEO_TOPIC_CODE_SOURCE` in
+ * `@debate-ai/videos`' lib/video-topic-path, which a test keeps this copy
+ * equal to.
+ */
+export const VIDEO_TOPIC_CODE_SOURCE = "(?:vcx|cpd)\\d{2}|ld[a-f]\\d{2}|pf[a-j]\\d{2}";
+
+/** The first path segments of a Topic Starter's files, as a pattern; never a
+ *  tournament. `TOPIC_STARTER_ROOTS` in `@debate-ai/videos`' lib/video-topic-path. */
+export const TOPIC_STARTER_ROOTS = "aff|neg|pro|con";
+
 /** @type {import('next').NextConfig} */
 /** Sections of the old Framework page that now live on LD Philosophers (ld-ethics). */
 const LD_PHILOSOPHER_SECTIONS = [
@@ -51,6 +71,65 @@ const FEATURES_GROUP_PAGE = {
   "tournaments-judge": "tournaments-debaters",
   "ui-navigation": "app-ui",
   "video-library": "videos",
+};
+
+// The November 2026 Synergy Slayer of Critiques revision merged sections 4–6
+// and 11 into their neighbours and moved The Alternative ahead of the
+// critical theories; each old section slug maps to the page that holds it now.
+const CRITIQUES_SECTION_MOVED = {
+  "04-exigency-and-moral-negligence": "03-nirvana-fallacy",
+  "05-mindset-fiat-is-not-solvency": "03-nirvana-fallacy",
+  "06-selling-vs-debating": "02-original-sin",
+  "07-equal-epistemic-standing": "04-equal-epistemic-standing",
+  "11-fear-of-death": "10-security-discourse",
+  "12-heidegger-calculative-thinking": "11-heidegger-calculative-thinking",
+  "13-biopolitics": "12-biopolitics",
+  "14-discursive-sound-bite-sophistry": "13-discursive-sound-bite-sophistry",
+  "15-nietzsche": "14-nietzsche",
+  "16-settler-colonialism": "15-settler-colonialism",
+  "17-vote-synergy-or-die": "05-vote-synergy-or-die",
+  "18-theory-into-action": "06-theory-into-action",
+  "19-rainbow-coalition": "07-rainbow-coalition",
+  "20-duel-critique": "16-duel-critique",
+};
+
+// December 2026: the journal's two Synergy Slayer papers became four. The
+// critical theory sections of the Critiques paper (8–15) are their own paper
+// now, and so is the Non-Intrinsic paper's part on activism; journal pages
+// that moved map to their new paper and page.
+const JOURNAL_PAGES_MOVED = {
+  "synergy-slayer-critiques/08-rejecting-the-system": "synergy-slayer-critical-theory/02-rejecting-the-system",
+  "synergy-slayer-critiques/09-capitalism-is-not-a-totality": "synergy-slayer-critical-theory/03-capitalism-is-not-a-totality",
+  "synergy-slayer-critiques/10-security-discourse": "synergy-slayer-critical-theory/04-security-discourse",
+  "synergy-slayer-critiques/11-heidegger-calculative-thinking": "synergy-slayer-critical-theory/05-heidegger-calculative-thinking",
+  "synergy-slayer-critiques/12-biopolitics": "synergy-slayer-critical-theory/06-biopolitics",
+  "synergy-slayer-critiques/13-discursive-sound-bite-sophistry": "synergy-slayer-critical-theory/07-discursive-sound-bite-sophistry",
+  "synergy-slayer-critiques/14-nietzsche": "synergy-slayer-critical-theory/08-nietzsche",
+  "synergy-slayer-critiques/15-settler-colonialism": "synergy-slayer-critical-theory/09-settler-colonialism",
+  "synergy-slayer-intrinsicness/activism-forecloses-persuasion": "synergy-slayer-diversity-activism/activism-forecloses-persuasion",
+  "synergy-slayer-intrinsicness/outline": "synergy-slayer-intrinsicness",
+};
+
+/** The /journal address of a Synergy Slayer of Critiques section slug, wherever that section lives now. */
+function critiquesSectionUrl(section) {
+  const page = `synergy-slayer-critiques/${CRITIQUES_SECTION_MOVED[section] ?? section}`;
+  return `/journal/${JOURNAL_PAGES_MOVED[page] ?? page}`;
+}
+
+// Every older home of a paper whose pages moved, so each old address lands in one hop.
+const JOURNAL_PAPER_HOMES = {
+  "synergy-slayer-critiques": [
+    "/journal",
+    "/docs/journal",
+    "/docs/learn/critiques",
+    "/docs/publications",
+  ],
+  "synergy-slayer-intrinsicness": [
+    "/journal",
+    "/docs/journal",
+    "/docs/learn/counterplans",
+    "/docs/publications",
+  ],
 };
 
 const nextConfig = {
@@ -103,23 +182,32 @@ const nextConfig = {
   // `/schools/<slug>` address 308s to it.
   async redirects() {
     return [
+      // The Terms of Service and the Privacy Policy used to be one page at
+      // `/legal/privacy`; they are now `/legal/terms` and `/legal/privacy`.
+      // `/legal` itself has no page (the sidebar names it as the prefix), and
+      // `/terms` and `/privacy` are the short addresses people type; both
+      // words are reserved usernames, so neither shadows a profile.
+      { source: "/legal", destination: "/legal/terms", permanent: true },
+      { source: "/terms", destination: "/legal/terms", permanent: true },
+      { source: "/privacy", destination: "/legal/privacy", permanent: true },
       // Pages that were folded into a tab of another page. Each used to be its
       // own `app/**/page.tsx` that only called `permanentRedirect`; they are
       // public addresses (sidebar links, bookmarks, saved tool records), so
       // they stay live as 308s here instead of as empty routes.
       ...Object.entries({
         "/practice": "/practice/versus-ai",
-        "/practice/briefings": "/practice/prep?section=briefings",
+        "/practice/briefings": "/research?section=briefings",
         "/practice/challenges": "/practice/debates",
         "/practice/drills": "/practice/debates?section=drills",
         "/practice/forums": "/news?section=forums",
-        "/practice/glossary": "/practice/rules?section=glossary",
-        "/practice/judges": "/practice/prep?section=judges",
+        "/practice/judges": "/research?section=judges",
         "/practice/level": "/research?section=level",
-        "/practice/opponents": "/practice/prep?section=opponents",
+        "/practice/opponents": "/research?section=opponents",
         "/practice/partners": "/practice/debates?section=partners",
-        "/practice/prep-notes": "/practice/prep?section=notes",
-        "/practice/strategy": "/practice/prep?section=strategy",
+        // Prep Notes is no longer a Research Workspace tab; the panel stays in
+        // the Coach Workspace's Prep stage.
+        "/practice/prep-notes": "/coaching?section=workspace&stage=prep",
+        "/practice/strategy": "/research?section=strategy",
         "/coaching/ai-coach": "/coaching?section=ai-coach",
         "/coaching/calendar": "/coaching?section=calendar",
         "/coaching/laptopless": "/coaching?section=laptopless",
@@ -137,6 +225,27 @@ const nextConfig = {
         "/research/cards/prep-room": "/research?section=sprint",
         "/research/cards/reviews": "/research?section=review",
       }).map(([source, destination]) => ({ source, destination, permanent: true })),
+      // The Prep Workspace (`/practice/prep`) merged into the Research
+      // Workspace: its tabs are the "Round Prep" group at `/research`, under
+      // the same `?section=` ids, and the query string (e.g. a saved briefing's
+      // `&pairing=`) is carried over. Its Practice Drills and Practice
+      // Partners tabs were moved to Practice Debates before that, and those
+      // two links still go there.
+      ...["drills", "partners"].map((section) => ({
+        source: "/practice/prep",
+        has: [{ type: "query", key: "section", value: section }],
+        destination: `/practice/debates?section=${section}`,
+        permanent: true,
+      })),
+      { source: "/practice/prep", destination: "/research", permanent: true },
+      // The Glossary was a tab of Formats & Rules (`?section=glossary`) before
+      // it became its own page.
+      {
+        source: "/practice/rules",
+        has: [{ type: "query", key: "section", value: "glossary" }],
+        destination: "/practice/glossary",
+        permanent: true,
+      },
       {
         source: "/teams/:handle",
         destination: "/@:handle",
@@ -147,16 +256,29 @@ const nextConfig = {
         destination: "/@:handle",
         permanent: true,
       },
-      // High-school policy topic codes were `vcs<yy>` before they became
-      // `vcx<yy>`; old Topic Starter links 308 to the new code.
+      // Topic Starters moved from `/docs/<topic code>/…` to `/<topic code>/…`
+      // (see `rewrites` below); every old link 308s to the new address with
+      // its path and query string, and the browser carries a `#hash` over.
+      // High-school policy codes were `vcs<yy>` before they became `vcx<yy>`,
+      // so those old links go straight to the new code in one hop.
       {
         source: "/docs/vcs:yy(\\d{2})",
-        destination: "/docs/vcx:yy",
+        destination: "/vcx:yy",
         permanent: true,
       },
       {
         source: "/docs/vcs:yy(\\d{2})/:path*",
-        destination: "/docs/vcx:yy/:path*",
+        destination: "/vcx:yy/:path*",
+        permanent: true,
+      },
+      {
+        source: `/docs/:code(${TOPIC_CODE_SOURCE})`,
+        destination: "/:code",
+        permanent: true,
+      },
+      {
+        source: `/docs/:code(${TOPIC_CODE_SOURCE})/:path*`,
+        destination: "/:code/:path*",
         permanent: true,
       },
       // The October 2026 Synergy Slayer of Critiques revision renumbered
@@ -186,14 +308,45 @@ const nextConfig = {
         "19-duel-critique": "20-duel-critique",
       }).map(([from, to]) => ({
         source: `/docs/learn/critiques/synergy-slayer-critiques/${from}`,
-        destination: `/docs/journal/synergy-slayer-critiques/${to}`,
+        destination: critiquesSectionUrl(to),
         permanent: true,
       })),
-      // November 2026: the Research Journal moved from /docs/papers to /docs/journal.
-      { source: "/docs/papers", destination: "/docs/journal", permanent: true },
-      { source: "/docs/papers/:path*", destination: "/docs/journal/:path*", permanent: true },
+      ...Object.keys(CRITIQUES_SECTION_MOVED).map((from) => ({
+        source: `/docs/journal/synergy-slayer-critiques/${from}`,
+        destination: critiquesSectionUrl(from),
+        permanent: true,
+      })),
+      // November 2026: the journal's Peer Review, Licensing, Fees and Editorial
+      // Board pages became sections of the one /journal page. Each old address
+      // (under /journal, the former /docs/journal, and the older /docs/papers
+      // and /docs/publications) lands on its section.
+      ...["peer-review", "licensing", "fees", "editorial-board"].flatMap((section) =>
+        ["/journal", "/docs/journal", "/docs/papers", "/docs/publications"].map((base) => ({
+          source: `${base}/${section}`,
+          destination: `/journal#${section}`,
+          permanent: true,
+        })),
+      ),
+      ...Object.entries(JOURNAL_PAGES_MOVED).flatMap(([from, to]) => {
+        const [paper, page] = from.split("/");
+        return JOURNAL_PAPER_HOMES[paper].map((home) => ({
+          source: `${home}/${paper}/${page}`,
+          destination: `/journal/${to}`,
+          permanent: true,
+        }));
+      }),
+      // November 2026: the Research Journal moved from /docs/papers to /docs/journal,
+      // and then out of /docs to /journal.
+      { source: "/docs/papers", destination: "/journal", permanent: true },
+      { source: "/docs/papers/:path*", destination: "/journal/:path*", permanent: true },
+      // November 2026: the journal's "Call for Papers" page became "About Journal".
+      // The page keeps its address (/journal) and its "Call for Papers" section; a
+      // call-for-papers address lands on that section (the fragment survives
+      // the 308 in the browser).
+      { source: "/docs/call-for-papers", destination: "/journal#call-for-papers", permanent: true },
+      { source: "/docs/journal/call-for-papers", destination: "/journal#call-for-papers", permanent: true },
       // November 2026: the three papers moved out of /docs/learn (and the
-      // short-lived /docs/publications) into /docs/journal.
+      // short-lived /docs/publications) into the journal (now /journal).
       ...[
         ["learn/critiques/synergy-slayer-critiques", "synergy-slayer-critiques"],
         ["learn/counterplans/synergy-slayer-intrinsicness", "synergy-slayer-intrinsicness"],
@@ -203,10 +356,10 @@ const nextConfig = {
         ["publications/debate-ai-collective-consciousness", "debate-ai-collective-consciousness"],
       ].map(([from, to]) => ({
         source: `/docs/${from}/:path*`,
-        destination: `/docs/journal/${to}/:path*`,
+        destination: `/journal/${to}/:path*`,
         permanent: true,
       })),
-      // November 2026: the three papers moved out of Learn into /docs/journal
+      // November 2026: the three papers moved out of Learn into the journal
       // (briefly /docs/publications).
       ...[
         ["learn/critiques/synergy-slayer-critiques", "synergy-slayer-critiques"],
@@ -214,12 +367,16 @@ const nextConfig = {
         ["learn/resources/debate-ai-collective-consciousness", "debate-ai-collective-consciousness"],
         ["publications", ""],
       ].flatMap(([from, to]) => {
-        const dest = to ? `/docs/journal/${to}` : "/docs/journal";
+        const dest = to ? `/journal/${to}` : "/journal";
         return [
           { source: `/docs/${from}`, destination: dest, permanent: true },
           { source: `/docs/${from}/:path*`, destination: `${dest}/:path*`, permanent: true },
         ];
       }),
+      // November 2026: the Journal left /docs. Last among the journal rules, so
+      // each of the specific addresses above lands on /journal in one hop.
+      { source: "/docs/journal", destination: "/journal", permanent: true },
+      { source: "/docs/journal/:path*", destination: "/journal/:path*", permanent: true },
       // November 2026: the small Critiques, Framework, Theory, Disadvantages and
       // Counterplans pages were split into per-section pages under /docs/debate-basics/;
       // each old section page 308s to its section anchor on the page that holds it now.
@@ -394,7 +551,6 @@ const nextConfig = {
           "word-count-rounds",
           "round-recording",
           "online-challenges",
-          "prep-workspace",
           "rebuttal-playlists",
           "round-timer",
           "youtube-speech-start",
@@ -411,6 +567,7 @@ const nextConfig = {
           "coaching",
         ],
         "research-evidence": [
+          "prep-workspace",
           "argument-tree-outline",
           "card-library-import",
           "cardmirror-embed-persistence",
@@ -501,19 +658,35 @@ const nextConfig = {
       })),
     ];
   },
-  // A public Topic Starter's address is `/docs/<topic code>/<file path>`
-  // (`/docs/vcx27/neg/cp/aca-expansion-cp-cndi-2026`), served by the
-  // Debate Editor page, which reads the code and file back off the
-  // address bar. `beforeFiles`, because `/docs/[[...slug]]` (the help docs)
-  // would otherwise claim it; only a first segment shaped like a topic code is
-  // rewritten, so every help page keeps its URL. The shape is
-  // `TOPIC_CODE_SOURCE` in @debate-ai/webview's lib/reason-docs/topic-doc-paths.
+  // A public Topic Starter's address is `/<topic code>/<file path>`
+  // (`/vcx27/neg/cp/aca-expansion-cp-cndi-2026`), served by the Debate Editor
+  // page, which reads the code and file back off the address bar.
+  // `beforeFiles`, because `app/[username]/[...path]` (personal files) would
+  // otherwise claim it. Only a first segment shaped like a topic code is
+  // rewritten, a shape no top-level page, static file or username can take
+  // (`lib/__tests__/topic-starter-routes.test.ts`), so nothing else is shadowed.
+  //
+  // A round video's short address, `/<topic code>/<tournament>/<round>/<teams>`
+  // (`/cpd27/shirley/octofinals/kansas-ss-harvard-ab`), shares the first
+  // segment with Topic Starters. Rules match in order, so a path under a Topic
+  // Starter root (`aff`, `neg`, `pro`, `con`) goes to the editor first; then
+  // three to six segments after a video code (tournament, round, teams, then
+  // the variant, speech and view) go to the video page (`app/videos/code`),
+  // which serves the editor again when no round has the address; the rest are
+  // Topic Starters. The root list and the segment counts are
+  // `TOPIC_STARTER_ROOTS`, `MIN_ROUND_SEGMENTS` and `MAX_ROUND_SEGMENTS` in
+  // `@debate-ai/videos`' lib/video-topic-path; a test keeps them in step.
   async rewrites() {
-    const topicCode = "vcx19\\d{2}|ld[a-z]19\\d{2}|(?:vcx|ndt|bq)\\d{2}|(?:ld|pf)[a-z]\\d{2}|(?:ld|pf)\\d{2}[a-z]";
+    const videoPath = [":tournament", ":round", ":teams", ":variant", ":speech", ":view"];
     return {
       beforeFiles: [
-        { source: `/docs/:code(${topicCode})`, destination: "/reason-editor" },
-        { source: `/docs/:code(${topicCode})/:path*`, destination: "/reason-editor" },
+        { source: `/:code(${TOPIC_CODE_SOURCE})/:path((?:${TOPIC_STARTER_ROOTS})(?:/.*)?)`, destination: "/reason-editor" },
+        ...[3, 4, 5, 6].map((count) => ({
+          source: `/:code(${VIDEO_TOPIC_CODE_SOURCE})/${videoPath.slice(0, count).join("/")}`,
+          destination: `/videos/code/:code/${videoPath.slice(0, count).join("/")}`,
+        })),
+        { source: `/:code(${TOPIC_CODE_SOURCE})`, destination: "/reason-editor" },
+        { source: `/:code(${TOPIC_CODE_SOURCE})/:path*`, destination: "/reason-editor" },
       ],
       afterFiles: [
         { source: "/@:handle", destination: "/teams/:handle" },

@@ -5,39 +5,70 @@
  * right-hand side panel it opens: every citation hover card on the page, in
  * the order the sources are first cited (`references-panel-items.ts`).
  *
- * - Each entry shows what its hover card shows (`citation-card.tsx`): the
- *   References number, the bibliography line in the reader's citation style,
- *   and the full card with its underlining and highlights.
+ * - Each entry (`reference-card-header.tsx`) is the card's summary, then
+ *   `Authors ’yy — qualification` with one line per further author, then the
+ *   bibliography line in the reader's citation style, on its own line; the quoted card text, with its underlining and
+ *   highlights, is what opens. Small flags on the card's top edge say what
+ *   kind of source it is and whether the author is a professor or an institution.
+ * - Every entry starts with a row of icon buttons (`reference-card-actions.tsx`):
+ *   **Reading mode** (`reference-reading-mode.tsx`) opens the source article
+ *   itself in the same reading mode modal, read from the entry's link or, with
+ *   none, found by searching its title and author; **Copy** copies the
+ *   citation and link; **Favorite** stars the source into the reader's
+ *   favorites, listed under Research, Library.
  * - Clicking an entry scrolls the page to where it is cited and flashes the
  *   citation; clicking again goes on to the next place it is cited, in page
  *   order. The numbered chips jump to one place directly.
  * - **Collapse all** / **Expand all** switches between just the citations and
- *   the full cards (remembered per browser); each entry's chevron opens one.
+ *   the quoted text (remembered per browser); each entry's chevron opens one.
  * - **Read all** reads every card in order, each after the paragraph that
  *   introduces it, with the hover cards' voice (`readCardsAloud` in
  *   `card-voice.ts`). The panel and the page follow the card being read.
  *
  * The list is rebuilt while the panel is open, so it follows reading mode's
- * pages as they load. Escape or the close button closes it. The page's panel
- * sits under reading mode's `z-[60]` overlay and reading mode's own above it;
- * hover cards (`z-[70]`) open over both.
+ * pages as they load. Escape or the close button closes it (and returns focus
+ * to the References button). The page's panel sits under reading mode's
+ * `z-[60]` overlay and reading mode's own above it; hover cards (`z-[70]`)
+ * open over both.
+ *
+ * - **Docked, not overlaid**: from `DOCK_MIN_VIEWPORT` up, the open panel is a
+ *   column at the right edge that pushes the page aside, and the page's right-hand
+ *   "On this page" outline is hidden while it is open (`references-panel-dock.ts`
+ *   and `styles/docs.css`). Narrower windows get a drawer over the page.
+ * - **Resizable**: a handle on the panel's left edge, by mouse, touch or pen
+ *   (drag) or keyboard (arrows, Shift for bigger steps, Home/End for the limits;
+ *   double-click or Enter resets). The width is clamped and remembered per browser.
  */
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
 import { createPortal } from "react-dom"
 import { BookMarked, ChevronDown, ChevronsDownUp, ChevronsUpDown, Square, Volume2, X } from "lucide-react"
 import { cn } from "../../lib/utils"
 import { buttonVariants } from "../ui/button"
 import { SYNERGY_SLAYER_CLASS } from "../../lib/mdx/remark-debate-highlight"
-import { formatCitation } from "../../lib/citation-styles"
-import { useCitationStyle } from "./citation-style-switcher"
+import { ReferenceCardLines, ReferenceEdgeIcons, describeReference } from "./reference-card-header"
+import { ReferenceCardActions } from "./reference-card-actions"
+import { NESTED_READER_ATTRIBUTE } from "./reading-mode-frame"
 import { readCardsAloud, stopCardVoice } from "./card-voice"
 import {
   REFERENCES_PANEL_ATTRIBUTE,
   collectReferenceItems,
-  paragraphText,
   readAllCards,
   type ReferenceItem,
 } from "./references-panel-items"
+import {
+  DEFAULT_PANEL_WIDTH,
+  MIN_PANEL_WIDTH,
+  RESIZING_ATTRIBUTE,
+  canDock,
+  clampPanelWidth,
+  dockPanel,
+  maxPanelWidth,
+  readStoredWidth,
+  setDockedWidth,
+  storeWidth,
+  subscribeToDockable,
+  widthForKey,
+} from "./references-panel-dock"
 
 /** The page content the panel lists (`SYNERGY_SLAYER_CLASS` in routes/docs-page.tsx). */
 const CONTENT_SELECTOR = `.${SYNERGY_SLAYER_CLASS}`
@@ -90,9 +121,15 @@ export interface ReferencesPanelButtonProps {
 /** The toolbar button and the side panel it opens (see the module doc). */
 export function ReferencesPanelButton({ contentSelector = CONTENT_SELECTOR }: ReferencesPanelButtonProps) {
   const [open, setOpen] = useState(false)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const close = useCallback(() => {
+    setOpen(false)
+    buttonRef.current?.focus()
+  }, [])
   return (
     <>
       <button
+        ref={buttonRef}
         type="button"
         aria-pressed={open}
         aria-haspopup="dialog"
@@ -103,13 +140,12 @@ export function ReferencesPanelButton({ contentSelector = CONTENT_SELECTOR }: Re
         <BookMarked />
         References
       </button>
-      {open && <ReferencesPanel contentSelector={contentSelector} onClose={() => setOpen(false)} />}
+      {open && <ReferencesPanel contentSelector={contentSelector} onClose={close} />}
     </>
   )
 }
 
 function ReferencesPanel({ contentSelector, onClose }: { contentSelector: string; onClose: () => void }) {
-  const style = useCitationStyle()
   const [items, setItems] = useState<ReferenceItem[]>([])
   const [full, setFull] = useState(true)
   /** Entries opened or closed one at a time, overriding `full`. */
@@ -121,6 +157,74 @@ function ReferencesPanel({ contentSelector, onClose }: { contentSelector: string
   const nextPlace = useRef(new Map<string, number>())
 
   useEffect(() => setFull(readStoredFull()), [])
+
+  // Wide windows dock the panel beside the page; narrow ones keep a drawer.
+  const docked = useSyncExternalStore(subscribeToDockable, canDock, () => false)
+  const [storedWidth, setStoredWidth] = useState(readStoredWidth)
+  const [viewport, setViewport] = useState(() => window.innerWidth)
+  const [resizing, setResizing] = useState(false)
+  const width = clampPanelWidth(storedWidth, viewport)
+  const widthRef = useRef(width)
+  widthRef.current = width
+
+  useEffect(() => {
+    const onResize = () => setViewport(window.innerWidth)
+    window.addEventListener("resize", onResize)
+    return () => window.removeEventListener("resize", onResize)
+  }, [])
+
+  useEffect(() => {
+    if (!docked) return
+    return dockPanel(widthRef.current)
+  }, [docked])
+
+  useEffect(() => {
+    if (docked) setDockedWidth(width)
+  }, [docked, width])
+
+  const resizeTo = useCallback((next: number) => setStoredWidth(clampPanelWidth(next, window.innerWidth)), [])
+  const commitWidth = useCallback(() => storeWidth(widthRef.current), [])
+
+  const onHandlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return
+    event.preventDefault()
+    event.currentTarget.setPointerCapture?.(event.pointerId)
+    document.documentElement.setAttribute(RESIZING_ATTRIBUTE, "")
+    setResizing(true)
+  }
+  const onHandlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!resizing) return
+    // The panel is flush with the right edge, so its width is the distance from the pointer to it.
+    resizeTo(window.innerWidth - event.clientX)
+  }
+  const endResize = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!resizing) return
+    event.currentTarget.releasePointerCapture?.(event.pointerId)
+    setResizing(false)
+    commitWidth()
+  }
+  const resetWidth = () => {
+    resizeTo(DEFAULT_PANEL_WIDTH)
+    storeWidth(DEFAULT_PANEL_WIDTH)
+  }
+  const onHandleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Enter") {
+      event.preventDefault()
+      resetWidth()
+      return
+    }
+    const next = widthForKey(event.key, event.shiftKey, widthRef.current, window.innerWidth)
+    if (next === null) return
+    event.preventDefault()
+    resizeTo(next)
+    storeWidth(next)
+  }
+
+  // The drag may end somewhere unexpected (a lost capture, the panel closing).
+  useEffect(() => {
+    if (!resizing) return
+    return () => document.documentElement.removeAttribute(RESIZING_ATTRIBUTE)
+  }, [resizing])
 
   // Collect now, and again whenever the content changes while the panel is open.
   useEffect(() => {
@@ -163,6 +267,8 @@ function ReferencesPanel({ contentSelector, onClose }: { contentSelector: string
       if (event.key !== "Escape" || event.defaultPrevented) return
       // A hover card open over the panel closes first.
       if (document.querySelector(".citation-tooltip[data-state$=\"open\"]")) return
+      // A source article's reader opened from an entry closes first, and takes this Escape itself.
+      if (document.querySelector(`[${NESTED_READER_ATTRIBUTE}]`)) return
       event.preventDefault()
       event.stopPropagation()
       onClose()
@@ -221,12 +327,45 @@ function ReferencesPanel({ contentSelector, onClose }: { contentSelector: string
       {...{ [REFERENCES_PANEL_ATTRIBUTE]: "" }}
       role="dialog"
       aria-label="References cited on this page"
+      data-docked={docked ? "" : undefined}
+      style={docked ? { width } : undefined}
       className={cn(
-        "fixed inset-y-0 right-0 flex w-full flex-col border-l bg-fd-background text-fd-foreground shadow-2xl sm:w-[min(28rem,100vw)]",
+        "fixed inset-y-0 right-0 flex flex-col border-l bg-fd-background text-fd-foreground",
+        // Docked it sits beside the page; otherwise a drawer over it.
+        docked ? "max-w-[60vw]" : "w-full shadow-2xl sm:w-[min(21rem,100vw)]",
         // The page's panel stays under reading mode (z-[60]); reading mode's own sits above it.
         contentSelector === CONTENT_SELECTOR ? "z-[55]" : "z-[65]",
       )}
     >
+      {docked && (
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize the References panel"
+          aria-valuemin={MIN_PANEL_WIDTH}
+          aria-valuemax={maxPanelWidth(viewport)}
+          aria-valuenow={width}
+          aria-valuetext={`${width} pixels wide`}
+          tabIndex={0}
+          title="Drag to resize (arrow keys too; double-click or Enter to reset)"
+          className="group absolute inset-y-0 -left-1.5 z-10 w-3 cursor-col-resize touch-none outline-none"
+          onPointerDown={onHandlePointerDown}
+          onPointerMove={onHandlePointerMove}
+          onPointerUp={endResize}
+          onPointerCancel={endResize}
+          onLostPointerCapture={endResize}
+          onKeyDown={onHandleKeyDown}
+          onDoubleClick={resetWidth}
+        >
+          <span
+            aria-hidden
+            className={cn(
+              "absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-transparent transition-colors group-hover:bg-fd-primary/60 group-focus-visible:bg-fd-primary",
+              resizing && "bg-fd-primary",
+            )}
+          />
+        </div>
+      )}
       <header className="flex flex-col gap-2 border-b px-4 py-3">
         <div className="flex items-center gap-2">
           <BookMarked className="size-4 shrink-0 text-fd-primary" aria-hidden />
@@ -274,16 +413,19 @@ function ReferencesPanel({ contentSelector, onClose }: { contentSelector: string
         <ol ref={listRef} className="flex-1 space-y-2 overflow-y-auto px-3 py-3">
           {items.map((item, index) => {
             const expanded = isOpen(item)
-            const intro = expanded ? paragraphText(item.paragraph) : ""
+            const display = describeReference(item)
+            const hasQuote = display.card.quoteHtml !== ""
             return (
               <li
                 key={item.href || index}
                 data-reference-index={index}
                 className={cn(
-                  "rounded-lg border bg-fd-card",
+                  "relative rounded-lg border bg-fd-card",
                   readingIndex === index && "border-fd-primary ring-1 ring-fd-primary",
                 )}
               >
+                <ReferenceEdgeIcons display={display} />
+                <ReferenceCardActions item={item} />
                 <div className="flex items-start gap-1 px-2 py-2">
                   <button
                     type="button"
@@ -298,13 +440,12 @@ function ReferencesPanel({ contentSelector, onClose }: { contentSelector: string
                     <span className="mr-1.5 inline-block min-w-6 rounded-full bg-fd-muted px-1.5 text-center font-medium text-fd-muted-foreground">
                       {item.number}
                     </span>
-                    <span className="font-semibold">{item.label}</span>
-                    <span className="mt-0.5 block text-fd-muted-foreground" dangerouslySetInnerHTML={{ __html: formatCitation(item.citation, style) }} />
+                    <ReferenceCardLines item={item} display={display} />
                   </button>
                   <button
                     type="button"
                     aria-expanded={expanded}
-                    aria-label={expanded ? "Hide the card" : "Show the card"}
+                    aria-label={expanded ? "Hide the quoted text" : "Show the quoted text"}
                     className="rounded-md p-1 text-fd-muted-foreground hover:bg-fd-accent hover:text-fd-accent-foreground"
                     onClick={() => setOverrides((all) => ({ ...all, [item.href]: !expanded }))}
                   >
@@ -329,11 +470,10 @@ function ReferencesPanel({ contentSelector, onClose }: { contentSelector: string
                 )}
                 {expanded && (
                   <div className={`prose prose-sm ${SYNERGY_SLAYER_CLASS} citation-card border-t px-3 py-2`}>
-                    {intro && <p className="references-panel-intro">{intro}</p>}
-                    {item.card ? (
-                      <div dangerouslySetInnerHTML={{ __html: item.card }} />
+                    {hasQuote ? (
+                      <div dangerouslySetInnerHTML={{ __html: display.card.quoteHtml }} />
                     ) : (
-                      <p className="citation-card-empty">No card text for this source yet.</p>
+                      <p className="citation-card-empty">No quoted text for this source yet.</p>
                     )}
                   </div>
                 )}

@@ -2,21 +2,28 @@
  * @fileoverview School logo mappings from debate-icons — the one lookup every
  * school name in the app goes through: team pills, rankings, school pages,
  * and (as a fallback) tournament logos in the video library and judge pool.
- * A test pins that every png in `debate-icons/colleges` and
- * `debate-icons/high-schools` is mapped here.
+ * A test pins that every png in `school-rank/colleges` and
+ * `school-rank/high-schools` is mapped here.
  */
 
 import type { FC, SVGProps } from "react";
 import type { StaticImageData } from "next/image";
 
 import {
+  IconSchoolBellarmine,
+  IconSchoolBerkeley,
   IconSchoolBlake,
   IconSchoolBronx,
   IconSchoolCaddoMagnet,
+  IconSchoolCarrolltonSchoolOfTheSacredHeart,
   IconSchoolCeda,
   IconSchoolCollegePrep,
+  IconSchoolCoppell,
   IconSchoolBaylor,
+  IconSchoolCsuFullterton,
   IconSchoolCsuLongBeach,
+  IconSchoolDamien,
+  IconSchoolFairmont,
   IconSchoolDartmouth,
   IconSchoolEmory,
   IconSchoolGeorgeMason,
@@ -26,13 +33,17 @@ import {
   IconSchoolGlenbrookSouth,
   IconSchoolGreenhill,
   IconSchoolHarker,
+  IconSchoolHarrison,
   IconSchoolHarvard,
   IconSchoolHarvardWestlake,
   IconSchoolHouston,
   IconSchoolIowa,
   IconSchoolKansas,
   IconSchoolKentucky,
+  IconSchoolKinkaid,
+  IconSchoolLexington,
   IconSchoolLiberty,
+  IconSchoolLouisville,
   IconSchoolLoyola,
   IconSchoolLoyolaChicago,
   IconSchoolLiberalArtsAndScience,
@@ -46,14 +57,18 @@ import {
   IconSchoolNewTrier,
   IconSchoolNorthTexas,
   IconSchoolNorthwestern,
+  IconSchoolNorthBroward,
   IconSchoolNueva,
   IconSchoolOklahoma,
+  IconSchoolPace,
+  IconSchoolPeninsula,
   IconSchoolPlanoWest,
   IconSchoolQuarryLane,
   IconSchoolRedlands,
   IconSchoolSouthernCalifornia,
   IconSchoolStMarksSchoolOfTexas,
   IconSchoolStrakeJesuit,
+  IconSchoolStuyvesant,
   IconSchoolTexas,
   IconSchoolTowson,
   IconSchoolUtDallas,
@@ -61,6 +76,7 @@ import {
   IconSchoolUcBerkeley,
   IconSchoolWakeForest,
   IconSchoolWalterPayton,
+  IconSchoolWestGeorgia,
   IconSchoolWesternKentucky,
   IconSchoolWestminster,
   IconSchoolWestwood,
@@ -85,17 +101,25 @@ const logoSrc = (img: unknown): SchoolLogo =>
   ((img as { src?: string } | null)?.src ?? img) as SchoolLogo;
 
 /**
- * Every png in `debate-icons/colleges` and `high-schools`, keyed by its
- * file name, plus the CEDA and NDT logos from `organizations`.
+ * Every png in `school-rank/colleges` and `high-schools`, keyed by
+ * its file name, plus the CEDA and NDT logos from `debate-icons/organizations`.
  */
 export const SCHOOL_LOGO_MAP: Record<string, SchoolLogo> = {
+  "bellarmine": logoSrc(IconSchoolBellarmine),
+  // Berkeley High School (CA); plain "berkeley" stays UC Berkeley (see the aliases).
+  "berkeley-high": logoSrc(IconSchoolBerkeley),
   "blake": logoSrc(IconSchoolBlake),
   "bronx": logoSrc(IconSchoolBronx),
   "caddo-magnet": logoSrc(IconSchoolCaddoMagnet),
+  "carrollton-school-of-the-sacred-heart": logoSrc(IconSchoolCarrolltonSchoolOfTheSacredHeart),
   "ceda": logoSrc(IconSchoolCeda),
   "college-prep": logoSrc(IconSchoolCollegePrep),
+  "coppell": logoSrc(IconSchoolCoppell),
   "baylor": logoSrc(IconSchoolBaylor),
+  "csu-fullterton": logoSrc(IconSchoolCsuFullterton),
   "csu-long-beach": logoSrc(IconSchoolCsuLongBeach),
+  "damien": logoSrc(IconSchoolDamien),
+  "fairmont": logoSrc(IconSchoolFairmont),
   "dartmouth": logoSrc(IconSchoolDartmouth),
   "emory": logoSrc(IconSchoolEmory),
   "george-mason": logoSrc(IconSchoolGeorgeMason),
@@ -105,14 +129,18 @@ export const SCHOOL_LOGO_MAP: Record<string, SchoolLogo> = {
   "glenbrook-south": logoSrc(IconSchoolGlenbrookSouth),
   "greenhill": logoSrc(IconSchoolGreenhill),
   "harker": logoSrc(IconSchoolHarker),
+  "harrison": logoSrc(IconSchoolHarrison),
   "harvard": logoSrc(IconSchoolHarvard),
   "harvard-westlake": logoSrc(IconSchoolHarvardWestlake),
   "houston": logoSrc(IconSchoolHouston),
   "iowa": logoSrc(IconSchoolIowa),
   "kansas": logoSrc(IconSchoolKansas),
   "kentucky": logoSrc(IconSchoolKentucky),
+  "kinkaid": logoSrc(IconSchoolKinkaid),
+  "lexington": logoSrc(IconSchoolLexington),
   "liberal-arts-and-science": logoSrc(IconSchoolLiberalArtsAndScience),
   "liberty": logoSrc(IconSchoolLiberty),
+  "louisville": logoSrc(IconSchoolLouisville),
   // Plain "loyola" is Loyola High School (CA) in the rankings, not Loyola Chicago.
   "loyola": logoSrc(IconSchoolLoyola),
   "loyola-chicago": logoSrc(IconSchoolLoyolaChicago),
@@ -124,22 +152,27 @@ export const SCHOOL_LOGO_MAP: Record<string, SchoolLogo> = {
   "montgomery-bell": logoSrc(IconSchoolMontgomeryBell),
   "ndt": logoSrc(IconSchoolNdt),
   "new-trier": logoSrc(IconSchoolNewTrier),
+  "north-broward": logoSrc(IconSchoolNorthBroward),
   "north-texas": logoSrc(IconSchoolNorthTexas),
   "northwestern": logoSrc(IconSchoolNorthwestern),
   "nueva": logoSrc(IconSchoolNueva),
   "oklahoma": logoSrc(IconSchoolOklahoma),
+  "pace": logoSrc(IconSchoolPace),
+  "peninsula": logoSrc(IconSchoolPeninsula),
   "plano-west": logoSrc(IconSchoolPlanoWest),
   "quarry-lane": logoSrc(IconSchoolQuarryLane),
   "redlands": logoSrc(IconSchoolRedlands),
   "southern-california": logoSrc(IconSchoolSouthernCalifornia),
   "st-marks": logoSrc(IconSchoolStMarksSchoolOfTexas),
   "strake-jesuit": logoSrc(IconSchoolStrakeJesuit),
+  "stuyvesant": logoSrc(IconSchoolStuyvesant),
   "texas": logoSrc(IconSchoolTexas),
   "towson": logoSrc(IconSchoolTowson),
   "ut-dallas": logoSrc(IconSchoolUtDallas),
   "uc-berkeley": logoSrc(IconSchoolUcBerkeley),
   "wake-forest": logoSrc(IconSchoolWakeForest),
   "walter-payton": logoSrc(IconSchoolWalterPayton),
+  "west-georgia": logoSrc(IconSchoolWestGeorgia),
   "western-kentucky": logoSrc(IconSchoolWesternKentucky),
   "westminster": logoSrc(IconSchoolWestminster),
   "westwood": logoSrc(IconSchoolWestwood),
@@ -157,6 +190,14 @@ export const SCHOOL_LOGO_MAP: Record<string, SchoolLogo> = {
  * of", "High School" and the like; this list covers the rest.
  */
 const SCHOOL_LOGO_ALIASES: Record<string, string> = {
+  // Bellarmine College Preparatory (San Jose, CA)
+  "bellarmine-college-prep": "bellarmine",
+  "bellarmine-college-preparatory": "bellarmine",
+  "bellarmine-prep": "bellarmine",
+  bcp: "bellarmine",
+  // Berkeley High School (CA)
+  "berkeley-high-school": "berkeley-high",
+  "berkeley-hs": "berkeley-high",
   // Blake
   "blake-school": "blake",
   // Bronx Science
@@ -167,6 +208,9 @@ const SCHOOL_LOGO_ALIASES: Record<string, string> = {
   "bronx-hs-of-science": "bronx",
   "bronx-h-s-of-science": "bronx",
   "bronx-school-of-science": "bronx",
+  // Carrollton School of the Sacred Heart (Miami, FL)
+  carrollton: "carrollton-school-of-the-sacred-heart",
+  "carrollton-sacred-heart": "carrollton-school-of-the-sacred-heart",
   // Caddo Parish Magnet (Shreveport, LA)
   caddo: "caddo-magnet",
   "caddo-parish-magnet": "caddo-magnet",
@@ -174,6 +218,16 @@ const SCHOOL_LOGO_ALIASES: Record<string, string> = {
   // College Prep
   "college-preparatory": "college-prep",
   "college-preparatory-school": "college-prep",
+  // CSU Fullerton (the logo's file name is csu-fullterton)
+  "csu-fullerton": "csu-fullterton",
+  "cal-state-fullerton": "csu-fullterton",
+  "california-state-fullerton": "csu-fullterton",
+  "california-state-university-fullerton": "csu-fullterton",
+  csuf: "csu-fullterton",
+  // Fairmont Preparatory Academy (Anaheim, CA)
+  "fairmont-prep": "fairmont",
+  "fairmont-preparatory": "fairmont",
+  "fairmont-preparatory-academy": "fairmont",
   // CSU Long Beach
   "cal-state-long-beach": "csu-long-beach",
   "california-state-long-beach": "csu-long-beach",
@@ -204,8 +258,14 @@ const SCHOOL_LOGO_ALIASES: Record<string, string> = {
   ky: "kentucky",
   uk: "kentucky",
   "kentucky-wildcats": "kentucky",
+  // Kinkaid (Houston, TX)
+  "the-kinkaid-school": "kinkaid",
+  "kinkaid-school": "kinkaid",
   // Liberty
   "liberty-flames": "liberty",
+  // Louisville
+  uofl: "louisville",
+  "louisville-cardinals": "louisville",
   // Loyola Chicago
   "loyola-university-chicago": "loyola-chicago",
   "loyola-university-chicago-il": "loyola-chicago",
@@ -225,10 +285,19 @@ const SCHOOL_LOGO_ALIASES: Record<string, string> = {
   "montgomery-bell-academy": "montgomery-bell",
   // New Trier
   "new-trier-township": "new-trier",
+  // North Broward Preparatory School (FL)
+  "north-broward-prep": "north-broward",
+  "north-broward-preparatory": "north-broward",
+  "north-broward-preparatory-school": "north-broward",
+  nbps: "north-broward",
   // Nueva
   "nueva-school": "nueva",
   // Oklahoma
   ou: "oklahoma",
+  // Peninsula = Palos Verdes Peninsula (CA)
+  "palos-verdes-peninsula": "peninsula",
+  "palos-verdes-peninsula-high": "peninsula",
+  pvp: "peninsula",
   // Quarry Lane
   "quarry-lane-school": "quarry-lane",
   // North Texas
@@ -251,6 +320,9 @@ const SCHOOL_LOGO_ALIASES: Record<string, string> = {
   smtx: "st-marks",
   // Strake Jesuit
   strake: "strake-jesuit",
+  // Stuyvesant (New York, NY)
+  stuy: "stuyvesant",
+  "stuyvesant-high-school": "stuyvesant",
   // Texas
   "texas-austin": "texas",
   "ut-austin": "texas",
@@ -266,6 +338,8 @@ const SCHOOL_LOGO_ALIASES: Record<string, string> = {
   "cal-berkeley": "uc-berkeley",
   "california-berkeley": "uc-berkeley",
   ucb: "uc-berkeley",
+  // West Georgia
+  uwg: "west-georgia",
   // Wake Forest
   wake: "wake-forest",
   wfu: "wake-forest",
@@ -287,24 +361,38 @@ const SCHOOL_LOGO_ALIASES: Record<string, string> = {
 
 /**
  * Schools whose name trims down to another school's short name, so they
- * would borrow its logo: Berkeley Preparatory School (Tampa) is not Cal.
+ * would borrow its logo: Berkeley Preparatory School (Tampa) is not Cal, and
+ * Louisville High School (Woodland Hills, CA) is not the University of Louisville.
  */
-const NOT_THE_SHORT_NAME = /^(?:the-)?berkeley-prep(?:aratory)?(?:-school)?$/;
+const NOT_THE_SHORT_NAME =
+  /^(?:the-)?(?:berkeley-prep(?:aratory)?(?:-school)?|louisville-(?:high-school|hs))$/;
 
 /** Trailing words a school name can carry that never change the school. */
 const SCHOOL_SUFFIXES =
   /-(?:senior-high-school|high-school|senior-high|h-s|hs|secondary-school|preparatory-school|prep-school|college-preparatory|college-prep|school|schools|academy|university|college|univ)$/;
 
 /**
+ * Trailing US state / DC codes TOC and Tabroom put on high school names
+ * ("Montgomery Bell Academy (TN)", "The Westminster Schools (GA)").
+ */
+const TRAILING_STATE = /\s*\([A-Za-z]{2}\)\s*$/u;
+
+/**
  * The keys a school name could be filed under, most literal first: its slug,
  * then with a leading "the", "university of" and trailing words like
  * "university", "college", "high school" or "HS" trimmed. "University of
  * Texas - Dallas" becomes "texas-dallas", never "texas" — a campus stays its
- * own school.
+ * own school. Trailing `(ST)` state codes are dropped so TOC-style names
+ * still hit the logo map.
  */
 function schoolLogoKeys(school: string): string[] {
-  const slug = slugify(school);
+  const withoutState = school.replace(TRAILING_STATE, "").trim() || school;
+  const slug = slugify(withoutState);
   const keys = [slug];
+  // Keep the unstripped slug too when the name carried a state code, so
+  // aliases like `loyola-university-chicago-il` still resolve.
+  const withState = slugify(school);
+  if (withState !== slug) keys.unshift(withState);
   let trimmed = slug
     .replace(/^the-/, "")
     .replace(/^(?:university|univ)-of-/, "")
@@ -343,6 +431,67 @@ export function findSchoolAsset<T>(map: Readonly<Record<string, T>>, school: str
   }
   return null;
 }
+
+/**
+ * The keys of {@link SCHOOL_LOGO_MAP} that are high school wordmarks (the
+ * `school-rank/high-schools` pngs), as opposed to college and organization
+ * logos. A test pins this against the wordmark rows.
+ */
+export const HIGH_SCHOOL_LOGO_KEYS: ReadonlySet<string> = new Set([
+  "bellarmine",
+  "berkeley-high",
+  "blake",
+  "bronx",
+  "caddo-magnet",
+  "carrollton-school-of-the-sacred-heart",
+  "college-prep",
+  "coppell",
+  "damien",
+  "fairmont",
+  "glenbrook-north",
+  "glenbrook-south",
+  "greenhill",
+  "harker",
+  "harrison",
+  "harvard-westlake",
+  "kinkaid",
+  "lexington",
+  "liberal-arts-and-science",
+  "loyola",
+  "lynbrook",
+  "marlborough",
+  "montgomery-bell",
+  "new-trier",
+  "north-broward",
+  "nueva",
+  "pace",
+  "peninsula",
+  "plano-west",
+  "quarry-lane",
+  "st-marks",
+  "strake-jesuit",
+  "stuyvesant",
+  "walter-payton",
+  "westminster",
+  "westwood",
+  "whitney-young",
+  "woodward",
+]);
+
+const HIGH_SCHOOL_LOGO_MAP: Readonly<Record<string, SchoolLogo>> = Object.fromEntries(
+  Object.entries(SCHOOL_LOGO_MAP).filter(([key]) => HIGH_SCHOOL_LOGO_KEYS.has(key)),
+);
+
+/**
+ * A high school's wordmark, or `null`. For leagues that only have high
+ * schools (the NPDL), where a bare name is the high school: "Berkeley" is
+ * Berkeley High School and "Redlands" is Redlands High School, never the
+ * college logos {@link getSchoolLogo} files those short names under.
+ */
+export const getHighSchoolWordmark = (school: string | undefined | null): SchoolLogo | null =>
+  school
+    ? (findSchoolAsset(HIGH_SCHOOL_LOGO_MAP, school) ?? findSchoolAsset(HIGH_SCHOOL_LOGO_MAP, `${school} High School`))
+    : null;
 
 export const hasSchoolLogo = (school: string | undefined | null): boolean => {
   return getSchoolLogo(school) !== null;

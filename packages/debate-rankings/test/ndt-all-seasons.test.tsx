@@ -18,6 +18,7 @@ import {
   hsNdcaPoints,
   NDT_POINTS_MULTIPLIERS,
   ndtEraMultiplier,
+  ndtMomentum,
   rowRanks,
 } from "../src/leaderboard/profile/ndtAllSeasons";
 import {
@@ -32,6 +33,7 @@ import {
   ndcaPlaceLabel,
 } from "../src/sync/ndca-champions";
 import { findTocSchoolRecord } from "../src/sync/toc-champions";
+import { highSchoolPairHref } from "../src/leaderboard/profile/nationalsHistory";
 import { NdtAllSeasonsButton, NdtAllSeasonsRankings } from "../src/leaderboard/profile/NdtAllSeasonsDialog";
 import history from "../data/ndt-school-history.json";
 import { click, flush, mount, type Mounted } from "./helpers/mount";
@@ -72,6 +74,7 @@ const sample = [
 
 // Every season counts the same: Markoff 2012 title 30; 2013 quarters 8, Copeland 12 × 1.5, bid 4, top speaker 10,
 // plus Doubles 3 and an unlisted 8th speaker 3.
+const round = (value: number) => Math.round(value * 100) / 100;
 const georgetownTotal = 30 + 8 + 18 + 4 + 10 + 3 + 3;
 
 describe("buildNdtAllSeasons", () => {
@@ -135,6 +138,53 @@ describe("buildNdtAllSeasons", () => {
     // 1999 title 30 × 0.6 = 18, 2000 Finals 18 in full; Copeland 12 × 1.5 × 0.6; 1996 TOC title 10 × 0.5 × 0.6.
     expect(old.parts).toMatchObject({ elims: 36, copeland: 10.8, highSchool: 3 });
     expect(old.total).toBe(36 + 10.8 + 3);
+  });
+
+  it("gives each school a momentum of 1-, 3- and 10-season average points, scored like its total", () => {
+    const georgetown = table.schools.find((row) => row.school.startsWith("Georgetown"))!;
+    // Seasons in the table: 2012, 2013, 2016, 2017. Georgetown had 30 in 2012 and the rest in 2013, so its latest 3 are 2013 and two zeros.
+    expect(georgetown.momentum).toEqual({
+      last1: 0,
+      last3: round((georgetownTotal - 30) / 3),
+      last10: round(georgetownTotal / 4),
+      through: 2017,
+      partial: false,
+      seasons: 4,
+    });
+    const harvard = table.schools.find((row) => row.school.startsWith("Harvard"))!;
+    // Harvard: 2016 title 30, 2017 Finals 18; only 2 seasons, so the 3- and 10-season windows span just those.
+    expect(harvard.momentum).toMatchObject({ last1: 18, last3: 24, last10: 24, seasons: 2 });
+    expect(table.teams.concat(table.strictTeams, table.debaters).every((row) => row.momentum === undefined)).toBe(true);
+  });
+
+  it("counts the live season in momentum, flagged partial, and applies the 0.6× era factor", () => {
+    const live = buildNdtAllSeasons(sample, [], [], {
+      year: 2018,
+      entries: [{ rank: 1, school: "Georgetown", name: "Arsht & Markoff" }],
+    });
+    const georgetown = live.schools.find((row) => row.school.startsWith("Georgetown"))!;
+    // Latest season 2018: Georgetown has 5 live points; 2017 and 2016 are zero seasons for it.
+    expect(georgetown.momentum).toMatchObject({ last1: 5, last3: round(5 / 3), through: 2018, partial: true });
+    const harvard = live.schools.find((row) => row.school.startsWith("Harvard"))!;
+    expect(harvard.momentum).toMatchObject({ last1: 0, last3: 16, partial: true });
+    const old = buildNdtAllSeasons([
+      school("Old College", { championships: [{ year: 1999, team: "Ann Old & Bea Old" }] }),
+      school("New College", { championships: [{ year: 2000, team: "Cy New & Di New" }] }),
+    ]);
+    // 1999 title 30 × 0.6 = 18 is Old's only season; seasons are 1999 and 2000.
+    expect(old.schools.find((row) => row.school === "Old College")!.momentum).toMatchObject({ last1: 0, last3: 9, last10: 9 });
+    expect(old.schools.find((row) => row.school === "New College")!.momentum).toMatchObject({ last1: 30, last3: 30, last10: 30, seasons: 1 });
+  });
+
+  it("averages momentum over the seasons in the table, skipping years with no results at all", () => {
+    const points = new Map([
+      [2010, 10],
+      [2012, 20],
+      [2014, 30],
+    ]);
+    // 2011 and 2013 are other schools' seasons, so they count as zeros; 2015 is a gap nobody played.
+    expect(ndtMomentum(points, [2010, 2011, 2012, 2013, 2014])).toMatchObject({ last1: 30, last3: 16.67, last10: 12, through: 2014, seasons: 5 });
+    expect(ndtMomentum(new Map(), [2010])).toMatchObject({ last1: 0, last3: 0, last10: 0 });
   });
 
   it("keys a pair the same whichever order the names come in", () => {
@@ -239,7 +289,7 @@ describe("buildNdtAllSeasons", () => {
     expect(row.total).toBe(70 + 7);
   });
 
-  it("ranks high school-only debaters on their TOC and NDCA record alone, in the debater table only", () => {
+  it("leaves high school-only debaters out of the debater table, keeping college debaters with points", () => {
     const toc = [
       { year: 2016, event: "Policy", place: "Champion", school: "Prep A (CA)", competitors: "Hemanth Sanjeev & Someone Else" },
       { year: 2017, event: "Policy", place: "Top speaker", school: "Prep A (CA)", competitors: "Someone Else" },
@@ -250,35 +300,31 @@ describe("buildNdtAllSeasons", () => {
       { year: 2015, place: "Speaker", rank: 3, school: "Prep B (TX)", competitors: "Margaret Strong" },
     ] as const;
     const built = buildNdtAllSeasons(sample, toc as never, ndca as never);
-    const hsOnly = built.debaters.filter((row) => row.highSchoolOnly);
-    // Sanjeev debated at the NDT, so he isn't repeated; LD results don't count; the alias spelling is used.
-    expect(hsOnly.map((row) => [row.team, row.school, row.total, row.firstYear, row.lastYear])).toEqual([
-      // TOC champion 10 + NDCA champion 10 + TOC top speaker 4, halved.
-      ["Someone Else", "Prep A (CA)", 12, 2016, 2017],
-      // NDCA 3rd speaker 2, halved.
-      ["Marge Strong", "Prep B (TX)", 1, 2015, 2015],
-    ]);
-    expect(hsOnly[0].parts.highSchool).toBe(12);
-    expect(hsOnly[0].highSchool?.map((r) => [r.tournament, r.year, r.place, r.partners])).toEqual([
-      ["NDCA", 2016, "Champion", ["Hemanth Sanjeev"]],
-      ["TOC", 2016, "Champion", ["Hemanth Sanjeev"]],
-      ["TOC", 2017, "Top speaker", []],
-    ]);
-    expect(built.debaters.find((row) => row.team === "Hemanth Sanjeev")?.highSchoolOnly).toBeUndefined();
-    for (const rows of [built.teams, built.strictTeams, built.schools]) {
-      expect(rows.some((row) => row.highSchoolOnly || row.team === "Someone Else")).toBe(false);
+    const names = built.debaters.map((row) => row.team);
+    // Someone Else and Marge Strong have only a high school record: no row, though their TOC/NDCA results score.
+    expect(highSchoolDebaterNames(toc as never, ndca as never)).toEqual(expect.arrayContaining(["Someone Else", "Marge Strong"]));
+    expect(names).not.toContain("Someone Else");
+    expect(names).not.toContain("Marge Strong");
+    expect(names).not.toContain("Only LD");
+    // Sanjeev debated at the NDT and has points, so he stays, with his high school results.
+    const sanjeev = built.debaters.find((row) => row.team === "Hemanth Sanjeev")!;
+    expect(sanjeev.total).toBeGreaterThan(0);
+    expect(sanjeev.highSchool?.length).toBeGreaterThan(0);
+    for (const row of built.debaters) {
+      expect(row.total - row.parts.highSchool).toBeGreaterThan(0);
+      expect(row.sidePartnerships?.length).toBeGreaterThan(0);
     }
+    for (const rows of [built.teams, built.strictTeams, built.schools]) {
+      expect(rows.some((row) => row.team === "Someone Else")).toBe(false);
+    }
+    // The team and school rankings and scores don't depend on the debater list.
+    expect(built.teams.find((row) => row.team.includes("Sanjeev"))?.parts.highSchool).toBe(sanjeev.parts.highSchool);
   });
 
-  it("adds high school-only debaters from the bundled TOC and NDCA lists to the real debater ranking", () => {
+  it("lists only college NDT debaters with points in the real debater ranking", () => {
     const real = buildNdtAllSeasons(history as NdtSchoolHistory[]);
-    const hsOnly = real.debaters.filter((row) => row.highSchoolOnly);
-    expect(hsOnly.length).toBeGreaterThan(100);
-    expect(hsOnly.every((row) => row.total > 0 && row.highSchool?.length && row.parts.highSchool === row.total)).toBe(true);
-    // Spelling variants reach the college debater rather than a second, high school-only row.
-    expect(hsOnly.map((row) => row.team)).not.toContain("Les Asimow");
-    expect(hsOnly.map((row) => row.team)).not.toContain("Lev Asimow");
-    // Keys never collide with a college debater's.
+    expect(real.debaters.length).toBeGreaterThan(1000);
+    expect(real.debaters.every((row) => row.total - row.parts.highSchool > 0 && row.sidePartnerships?.length)).toBe(true);
     expect(new Set(real.debaters.map((row) => row.key)).size).toBe(real.debaters.length);
   });
 
@@ -501,6 +547,12 @@ describe("NdtAllSeasonsButton", () => {
     // School rows carry the school's logo beside the name; the name stays the link text.
     const georgetown = [...dialog.querySelectorAll("a")].find((a) => a.textContent === "Georgetown University")!;
     expect(georgetown.querySelector("img, svg")).not.toBeNull();
+    // Each school row ends with its momentum stat, with a tooltip defining it.
+    const momentum = dialog.querySelector<HTMLElement>("[data-momentum]")!;
+    expect(momentum.textContent).toContain("Momentum");
+    expect(momentum.textContent).toContain("(1·3·10 yr)");
+    expect(momentum.title).toContain("average points per season");
+    expect(momentum.parentElement?.lastElementChild).toBe(momentum);
     const never = [...dialog.querySelectorAll("a")].find((a) => a.textContent === "Never Broke College");
     expect(never?.querySelector("img, svg") ?? null).toBeNull();
   });
@@ -523,5 +575,45 @@ describe("NdtAllSeasonsRankings", () => {
     expect(root.querySelectorAll("[data-own-school]").length).toBe(0);
     expect(root.querySelector('[aria-label="Close"]')).toBeNull();
     expect(root.textContent).not.toContain("Only ");
+  });
+});
+
+describe("high school partner links", () => {
+  let mounted: Mounted | null = null;
+  afterEach(async () => {
+    await mounted?.unmount();
+    mounted = null;
+  });
+
+  it("links a high school pair to its team page, in the order the records list it", () => {
+    expect(highSchoolPairHref("The Bronx High School of Science", ["Andrew Markoff", "Zack Elias"])).toBe(
+      "/@the-bronx-high-school-of-science-elias-markoff",
+    );
+    expect(highSchoolPairHref("The Bronx High School of Science", ["Zack Elias", "Andrew Markoff"])).toBe(
+      "/@the-bronx-high-school-of-science-elias-markoff",
+    );
+    expect(highSchoolPairHref("St. Mark's School of Texas (TX)", ["Alex Miles", "Rishi Batra"])).toBe("/@st-marks-miles-batra");
+    expect(highSchoolPairHref("Lexington High School (MA)", ["Arjun Vellayappan", "Tyler Engler"])).toBe(
+      "/@lexington-high-school-ma-vellayappan-engler",
+    );
+  });
+
+  it("has no link for a lone debater or a pair the records don't list at that school", () => {
+    expect(highSchoolPairHref("The Bronx High School of Science", ["Andrew Markoff"])).toBeNull();
+    expect(highSchoolPairHref("The Bronx High School of Science", ["Andrew Markoff", "Nobody Atall"])).toBeNull();
+    expect(highSchoolPairHref("Robinson", ["Michael Laurence", "Shelly Coleman"])).toBeNull();
+  });
+
+  it("links each 'with partner' pair in the high school results, keeping the text", async () => {
+    mounted = await mount(<NdtAllSeasonsRankings history={history as NdtSchoolHistory[]} titleId="t" />);
+    const root = mounted.container;
+    const pairs = [...root.querySelectorAll<HTMLElement>('[aria-label="High school results"]')]
+      .flatMap((ul) => [...ul.querySelectorAll("a")])
+      .filter((a) => a.textContent?.includes(" with "));
+    const markoff = pairs.find((a) => a.textContent === "Andrew Markoff with Zack Elias")!;
+    expect(markoff.getAttribute("href")).toBe("/@the-bronx-high-school-of-science-elias-markoff");
+    expect(markoff.closest("li")?.textContent).toContain("NDCA champion: Andrew Markoff with Zack Elias");
+    const miles = [...root.querySelectorAll("a")].find((a) => a.textContent === "Alex Miles with Rishi Batra");
+    expect(miles?.getAttribute("href")).toBe("/@st-marks-miles-batra");
   });
 });

@@ -8,7 +8,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { renderToStaticMarkup } from "react-dom/server"
-import { flush, mount, type Mounted } from "./helpers/mount"
+import { click, flush, mount, type Mounted } from "./helpers/mount"
 
 const m = vi.hoisted(() => ({ search: "", pathname: "/rank", replace: vi.fn() }))
 vi.mock("next/navigation", () => ({
@@ -20,6 +20,7 @@ vi.mock("next/navigation", () => ({
 const { LeaderboardFilterBar } = await import("../src/leaderboard/LeaderboardFilterBar")
 const { ALL_TIME_SEASON, AllTimeRankingsView, HsAllTimeSchoolsList } = await import("../src/leaderboard/AllTimeRankingsView")
 const { LeaderboardPanel } = await import("../src/leaderboard/RankingsLeaderboardPanel")
+const { ParliAllTimeList } = await import("../src/leaderboard/ParliAllTimeRankings")
 
 function bar(year: string) {
   return renderToStaticMarkup(
@@ -68,8 +69,8 @@ describe("rankings All time season", () => {
     expect(html).toContain("Greatest of all time · high school Policy schools")
     expect(html).toContain("Glenbrook North")
     expect(html).toContain('href="/@glenbrook-north"')
-    expect(html).toContain("6 TOC titles")
-    expect(html).toContain("1 TOC title<")
+    expect(html).toContain("6 titles")
+    expect(html).toContain("1 title<")
     expect(html).toContain("300.5 pts")
     expect(renderToStaticMarkup(<HsAllTimeSchoolsList event="Policy" schools={undefined} />)).toContain("Loading all-time schools")
   })
@@ -104,5 +105,116 @@ describe("rankings All time season", () => {
     expect(text).toContain("All time")
     expect(view.container.querySelector("dialog")).toBeNull()
     expect(view.container.querySelector("tbody")).toBeNull()
+  })
+
+  describe("Parli", () => {
+    const allTime = {
+      source: "snapshot",
+      seasons: ["2024-25", "2023-24"],
+      teams: [
+        { rank: 1, school: "Nueva", debaters: "Patel & Rao", score: 9.9, seasons: 2, firstYear: 2024, lastYear: 2025, bestRank: 1, firstPlaces: 1 },
+        { rank: 2, school: "Dalton", debaters: "Gordon & Langdon", score: 4.8, seasons: 1, firstYear: 2025, lastYear: 2025, bestRank: 4, firstPlaces: 0 },
+      ],
+      schools: [{ rank: 1, school: "Nueva", score: 14.8, seasons: 2, bestRank: 1, firstPlaces: 2 }],
+    }
+
+    it("lists the greatest teams and schools with the same points as the high school lists", () => {
+      const teams = renderToStaticMarkup(
+        <ParliAllTimeList view="teams" teams={allTime.teams} schools={allTime.schools} seasons={allTime.seasons} />,
+      )
+      expect(teams).toContain("Greatest of all time · parliamentary teams")
+      expect(teams).toContain("Patel &amp; Rao")
+      expect(teams).toContain("2024-2025")
+      expect(teams).toContain("1 #1 season<")
+      expect(teams).toContain("9.9 pts")
+      expect(teams).toContain("(101 - rank) / 20")
+      const schools = renderToStaticMarkup(
+        <ParliAllTimeList view="schools" teams={allTime.teams} schools={allTime.schools} seasons={allTime.seasons} />,
+      )
+      expect(schools).toContain("Greatest of all time · parliamentary schools")
+      expect(schools).toContain("2 #1 seasons")
+      expect(schools).toContain("14.8 pts")
+    })
+
+    it("shows high school wordmarks in place of school names, and the text name where there is none", () => {
+      const schools = ["Nueva", "Berkeley", "Stuyvesant", "Redlands", "Menlo-Atherton"].map((school, i) => ({
+        rank: i + 1,
+        school,
+        score: 50 - i,
+        seasons: 9,
+        bestRank: 1,
+        firstPlaces: 0,
+      }))
+      const html = renderToStaticMarkup(<ParliAllTimeList view="schools" teams={[]} schools={schools} seasons={allTime.seasons} />)
+      const rows = [...html.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map((r) => r[1])
+      const [nueva, berkeley, stuyvesant, redlands, menloAtherton] = rows
+      for (const [row, name] of [[nueva, "Nueva"], [berkeley, "Berkeley"], [stuyvesant, "Stuyvesant"]] as const) {
+        expect(row, name).toContain("<img")
+        expect(row, name).toContain(`<span class="sr-only">${name}</span>`)
+        expect(row, name).not.toContain("truncate font-medium")
+      }
+      expect(nueva).toContain("nueva")
+      expect(berkeley).toContain("berkeley")
+      expect(berkeley).not.toContain("uc-berkeley")
+      expect(stuyvesant).toContain("stuyvesant")
+      // Redlands here is a high school: it must not borrow the University of Redlands' wordmark.
+      for (const [row, name] of [[redlands, "Redlands"], [menloAtherton, "Menlo-Atherton"]] as const) {
+        expect(row, name).not.toContain("<img")
+        expect(row, name).toContain(`<span class="min-w-0 flex-1 truncate font-medium">${name}</span>`)
+      }
+    })
+
+    it("keeps the text names in the teams list", () => {
+      const html = renderToStaticMarkup(<ParliAllTimeList view="teams" teams={allTime.teams} schools={[]} seasons={allTime.seasons} />)
+      expect(html).not.toContain("<img")
+      expect(html).toContain("Nueva · 2024-2025")
+    })
+
+    it("offers All time on the Parli tab and shows it from /rank/PARLI?season=all-time", async () => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify(allTime)))
+      try {
+        m.pathname = "/rank/PARLI"
+        m.search = "season=all-time"
+        view = await mount(<LeaderboardPanel />)
+        for (let i = 0; i < 50 && !view.container.textContent?.includes("Patel & Rao"); i++) {
+          await flush(() => new Promise((resolve) => setTimeout(resolve, 10)))
+        }
+        const text = view.container.textContent ?? ""
+        expect(String(fetchSpy.mock.calls[0]?.[0])).toBe("/api/rankings/npdl/all-time")
+        expect(text).toContain("Greatest of all time · parliamentary teams")
+        expect(text).toContain("Patel & Rao")
+        expect(view.container.querySelector('[aria-label="Season"]')?.textContent).toContain("All time")
+        expect(view.container.querySelector("tbody")).toBeNull()
+      } finally {
+        fetchSpy.mockRestore()
+      }
+    })
+
+    it("offers Try again when the all-time lists are unavailable", async () => {
+      let asked = 0
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+        if (String(input) !== "/api/rankings/npdl/all-time") return new Response("{}", { status: 404 })
+        return asked++ === 0 ? new Response("boom", { status: 502 }) : new Response(JSON.stringify(allTime))
+      })
+      try {
+        m.pathname = "/rank/PARLI"
+        m.search = "season=all-time&by=schools"
+        view = await mount(<LeaderboardPanel />)
+        for (let i = 0; i < 50 && !view.container.textContent?.includes("unavailable"); i++) {
+          await flush(() => new Promise((resolve) => setTimeout(resolve, 10)))
+        }
+        const retry = [...view.container.querySelectorAll("button")].find((b) => b.textContent === "Try again")!
+        await click(retry)
+        for (let i = 0; i < 50 && !view.container.textContent?.includes("14.8 pts"); i++) {
+          await flush(() => new Promise((resolve) => setTimeout(resolve, 10)))
+        }
+        expect(view.container.textContent).toContain("Greatest of all time · parliamentary schools")
+        const calls = fetchSpy.mock.calls.filter(([url]) => String(url) === "/api/rankings/npdl/all-time")
+        expect(calls).toHaveLength(2)
+        expect(calls[1]?.[1]).toEqual({ cache: "reload" })
+      } finally {
+        fetchSpy.mockRestore()
+      }
+    })
   })
 })

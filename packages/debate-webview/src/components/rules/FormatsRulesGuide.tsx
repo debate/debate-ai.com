@@ -79,13 +79,24 @@ const FORMATS: { eyebrow: string; title: string; summary: string; parts: [string
   },
   {
     eyebrow: "Teams",
-    title: "World Schools / Parliamentary / BP",
+    title: "World Schools",
+    summary:
+      "A motion-based team format emphasizing fast analysis, direct refutation, teamwork, and persuasive comparative argument.",
+    parts: [
+      ["Case", "define and defend the motion"],
+      ["POIs", "brief questions during substantive speeches"],
+      ["Replies", "summarize clash and comparative reasons to win"],
+    ],
+  },
+  {
+    eyebrow: "Teams",
+    title: "Parliamentary / BP",
     summary:
       "Motion-based formats emphasizing fast analysis, direct refutation, teamwork, and persuasive comparative argument.",
     parts: [
       ["Case", "define and defend the motion"],
       ["POIs", "brief questions in many variants"],
-      ["Replies / whips", "summarize clash and comparative reasons to win"],
+      ["Whips", "summarize clash and comparative reasons to win"],
     ],
   },
 ]
@@ -160,7 +171,16 @@ const DEVICE_RULES: [string, string][] = [
   ],
 ]
 
-const FORMAT_RULES: { title: string; badge: string; summary: string; cards: { title: string; items: string[] }[] }[] = [
+type FormatStyle = { eyebrow: string; title: string; summary: string; items: [string, string][] }
+
+const FORMAT_RULES: {
+  id?: string
+  title: string
+  badge: string
+  summary: string
+  cards: { title: string; items: string[] }[]
+  styles?: FormatStyle[]
+}[] = [
   {
     title: "Policy Debate (CX)",
     badge: "Two-person teams",
@@ -292,27 +312,104 @@ const FORMAT_RULES: { title: string; badge: string; summary: string; cards: { ti
     ],
   },
   {
-    title: "World Schools, Parliamentary & British Parliamentary",
-    badge: "Motion-based team formats",
+    id: "world-schools",
+    title: "World Schools",
+    badge: "Teams",
     summary:
-      "These formats use different speaker orders by league, but they share a focus on short preparation, clear motion analysis, direct clash, and comparative persuasion.",
+      "World Schools is a motion-based team format with a short preparation time, clear motion analysis, direct clash, and comparative persuasion. Confirm speaker order, times, and preparation time for your circuit.",
     cards: [
       {
         title: "Key round sections",
         items: [
-          "Opening government/affirmative defines and defends the motion.",
+          "Proposition defines and defends the motion.",
           "Opposition directly refutes and offers a competing account of the motion.",
           "Later speeches extend the team case rather than merely repeat it.",
-          "Reply or whip speeches compare the central clashes and explain the winning side.",
+          "Reply speeches compare the central clashes and explain the winning side.",
+        ],
+      },
+      {
+        title: "Points of information",
+        items: [
+          "In World Schools, points of information are brief questions offered during substantive speeches.",
         ],
       },
       {
         title: "Core rules to confirm locally",
         items: [
           "Speaker times, preparation time, points of information, and new-matter limits vary by circuit.",
-          "In BP, closing teams must make a distinct, relevant extension and whips generally do not introduce new substantive material.",
-          "In World Schools and many parliamentary variants, points of information are brief questions offered during substantive speeches.",
           "Always check the invitation for evidence, electronic-device, and source-citation expectations.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "parliamentary",
+    title: "Parliamentary & British Parliamentary (Parli)",
+    badge: "Teams",
+    summary:
+      "Parliamentary formats are motion-based and use different speaker orders by league, but they share a focus on short preparation, clear motion analysis, direct clash, and comparative persuasion. Confirm speaker order, times, and preparation time for your league.",
+    cards: [
+      {
+        title: "Key round sections",
+        items: [
+          "Opening government defines and defends the motion.",
+          "Opposition directly refutes and offers a competing account of the motion.",
+          "Later speeches extend the team case rather than merely repeat it.",
+          "Whip or reply speeches compare the central clashes and explain the winning side.",
+        ],
+      },
+      {
+        title: "Parliamentary",
+        items: [
+          "In many parliamentary variants, points of information are brief questions offered during substantive speeches.",
+        ],
+      },
+      {
+        title: "British Parliamentary (BP)",
+        items: [
+          "In BP, closing teams must make a distinct, relevant extension and whips generally do not introduce new substantive material.",
+        ],
+      },
+      {
+        title: "Core rules to confirm locally",
+        items: [
+          "Speaker times, preparation time, points of information, and new-matter limits vary by circuit.",
+          "Always check the invitation for evidence, electronic-device, and source-citation expectations.",
+        ],
+      },
+    ],
+    styles: [
+      {
+        eyebrow: "Two vs. two",
+        title: "American Parliamentary",
+        summary: "Two teams of two (APDA, NPDA and similar circuits).",
+        items: [
+          ["Teams", "Government and Opposition, two speakers each."],
+          ["Speakers", "Prime Minister and Member of Government; Leader of Opposition and Member of Opposition."],
+          ["Speeches", "Constructives build and extend each side; the two rebuttals (LOR, then PMR) crystallize with no new arguments."],
+          ["Time & prep", "Commonly 7-8-8-8-4-5 minutes, with prep after the motion is announced. Prep, protected time and POI rules vary by circuit."],
+        ],
+      },
+      {
+        eyebrow: "Four teams",
+        title: "British Parliamentary",
+        summary: "Four teams of two in one room, ranked 1st to 4th (the WUDC style).",
+        items: [
+          ["Teams", "Opening Government and Opening Opposition, then Closing Government and Closing Opposition."],
+          ["Speakers", "PM, Leader of Opposition, Deputy PM, Deputy LO, then the closing Members and Whips, eight speeches in all."],
+          ["Speeches", "Opening teams set the debate; closing teams must add a distinct extension; whips summarize without new material."],
+          ["Time & prep", "Equal-length speeches (commonly 7 minutes) with POIs allowed outside the first and last minute. Prep length varies by circuit."],
+        ],
+      },
+      {
+        eyebrow: "Three vs. three",
+        title: "Asian Parliamentary",
+        summary: "Two teams of three, with a reply speech for each side.",
+        items: [
+          ["Teams", "Government and Opposition, three speakers each."],
+          ["Speakers", "PM, Deputy PM and Government Whip; Leader of Opposition, Deputy LO and Opposition Whip."],
+          ["Speeches", "Speakers alternate sides, each building the case and rebutting, with the whips weighing the clashes; a reply speech by the first or second speaker (Opposition first) closes the round."],
+          ["Time & prep", "Substantive speeches are commonly about 7 minutes and replies shorter. Prep and POI rules vary by circuit; check the tournament."],
         ],
       },
     ],
@@ -418,7 +515,7 @@ export function FormatsRulesGuide() {
 
       <Section id="format-rules" title="Rules by format">
         {FORMAT_RULES.map((f) => (
-          <article key={f.title} className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+          <article key={f.title} id={f.id} className="scroll-mt-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
             <div className="flex flex-wrap items-baseline gap-3">
               <h3 className="text-xl font-semibold text-foreground">{f.title}</h3>
               <span className="rounded-full border border-border px-2.5 py-0.5 text-xs text-muted-foreground">{f.badge}</span>
@@ -432,6 +529,27 @@ export function FormatsRulesGuide() {
                 </div>
               ))}
             </CardGrid>
+            {f.styles ? (
+              <>
+                <h4 className="mt-5 text-sm font-semibold text-foreground">The three common styles</h4>
+                <CardGrid className="mt-3">
+                  {f.styles.map((style) => (
+                    <Card key={style.title}>
+                      <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-primary">{style.eyebrow}</p>
+                      <h5 className="text-base font-semibold text-foreground">{style.title}</h5>
+                      <p className="mt-1.5 text-sm text-muted-foreground">{style.summary}</p>
+                      <BulletList
+                        items={style.items.map(([label, text]) => (
+                          <>
+                            <strong className="text-foreground">{label}:</strong> {text}
+                          </>
+                        ))}
+                      />
+                    </Card>
+                  ))}
+                </CardGrid>
+              </>
+            ) : null}
           </article>
         ))}
       </Section>

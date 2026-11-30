@@ -30,8 +30,54 @@ Locally the same schema runs on SQLite through libSQL.
   work", linked to their page; `saved_tool_records` is counted per collection under
   "Tool data". A new per-user `saved_*` table should join one of these lists.
   Not counted: `saved_learn_review_log` (history), `saved_coach_material_versions`
-  (earlier versions) and `saved_tournament_results` (no page opens them). The "More
-  saved work" tables are not yet in **Export all** or **Manage**.
+  (earlier versions) and `saved_tournament_results` (no page opens them). **Export all**
+  carries the "More saved work" tables' rows under `moreSavedWork` (keyed like
+  `SAVED_SQL_TOOLS`, `exportOwnSqlTools` in `lib/saved-data/saved-data-items.ts`;
+  tables past the per-kind ceiling named in `moreSavedWorkTruncated`). Each "More
+  saved work" row's **Export** link downloads one table in the same shape
+  (`GET /api/settings/saved-data?export=sql&key=<key>`, `exportOwnSqlTool`; 400 for
+  a key not in `SAVED_SQL_TOOLS`). Each also has a read-only **Manage** list
+(`GET /api/settings/saved-data/more/[key]`, `lib/saved-data/saved-sql-tool-items.ts`:
+titles from each row's JSON, search, one-row export by `?id=`; no delete, since
+the tools push their local copies back). A row's link comes from
+`sqlToolItemHref`: a briefing (`roundPairings`) opens
+`/research?section=briefings&pairing=<client_id>` (mirrors
+`buildRoundPairingOpenHref` in `@debate-ai/round`), and a strategy
+(`strategyRecommendations`) opens
+`/research?section=strategy&strategy=<client_id>` (mirrors
+`buildStrategyRecommendationOpenHref`), and a coach material
+(`coachMaterials`) opens `/coaching?section=materials&material=<client_id>`
+(mirrors `buildCoachMaterialOpenHref` in `@debate-ai/speech-writer`), and an
+outcome chart (`counselPanelAssessments`) opens
+`/coaching/outcomes?outcomeRound=<round_id>` — by the row's `round_id`
+column, not its `client_id` (the assessment's own id), via
+`sqlToolItemLinkId` (mirrors `buildOutcomeChartOpenHref` in
+`@debate-ai/practice-rounds`), and a best-card comment
+(`dailyBestCardComments`) opens `/research/cards/best-card?comment=<client_id>`
+(mirrors `buildDailyBestCardCommentOpenHref` in `@debate-ai/community`), and an
+opponent persona (`customOpponentPersonas`) opens
+`/practice/versus-ai?personaEntry=<client_id>#round-simulator` (mirrors
+`buildOpponentPersonaOpenHref` in `@debate-ai/practice-rounds`), and a topic
+sprint session (`sprintSessions`) opens
+`/research?section=sprint&sprintSession=<client_id>` (mirrors
+`buildSprintSessionOpenHref` in `@debate-ai/team-collaboration`), and a quick
+card (`quickCards`) opens `/reason-editor?quickCard=<client_id>` (mirrors
+`buildQuickCardOpenHref` in `@debate-ai/editor/quick-card-link`), and a
+flashcard deck (`learnDecks`) opens `/reason-editor?flashcardDeck=<client_id>`
+(mirrors `buildFlashcardDeckOpenHref` in
+`@debate-ai/editor/flashcard-deck-link`); the other tables open the tool's
+page. Known gap: the last table (flashcards) has no per-row deep link yet. **Restore from
+  export…** reads back the tables marked `restorable` (`RESTORABLE_SQL_TOOLS` in
+  `lib/saved-data/saved-data-restore.ts`: briefings, strategies, outcome charts,
+  quick cards, flashcard decks, flashcards), insert-only under each record's own id
+  (a briefing's `roundId`, a strategy's or outcome chart's `id`) after that table's
+  `PUT` validator and byte cap. Strategies and outcome charts also get `matchup_id` /
+  `round_id` from the record, as their `PUT` routes set them; their hooks
+  (`useStrategyRecommendations`, `useCounselPanelAssessments`) adopt a record the
+  device lacks on the next load, so insert-only can't fight a device. Known gap: the
+  other four tables are reported as skipped, one line per table, since each has its
+  own conflict rules (personas' `shared` flag — restoring it would republish a
+  persona — coach-material versions, a sprint's topic, a best-card comment's day).
 
 See [Database setup](../setup/database.md) for how these tables
 get created.
@@ -46,7 +92,7 @@ get created.
 - **Practice:** [`saved_coach_materials`](#saved_coach_materials), [`saved_coach_material_versions`](#saved_coach_material_versions), [`saved_strategy_recommendations`](#saved_strategy_recommendations), [`saved_drill_sets`](#saved_drill_sets), [`saved_custom_opponent_personas`](#saved_custom_opponent_personas), [`practice_vs_ai_debates`](#practice_vs_ai_debates), [`saved_sprint_sessions`](#saved_sprint_sessions), [`practice_profiles`](#practice_profiles), [`practice_challenges`](#practice_challenges), [`topic_signups`](#topic_signups)
 - **Video library:** [`youtube_round_videos`](#youtube_round_videos), [`youtube_video_exclusions`](#youtube_video_exclusions), [`youtube_sync_runs`](#youtube_sync_runs), [`youtube_channels`](#youtube_channels), [`videos`](#videos), [`video_durations`](#video_durations), [`video_transcripts`](#video_transcripts), [`video_documents`](#video_documents), [`video_relations`](#video_relations), [`video_issues`](#video_issues), [`video_ai_results`](#video_ai_results), [`topic_area_votes`](#topic_area_votes), [`topic_area_rankings`](#topic_area_rankings), [`profile_follows`](#profile_follows)
 - **Evidence search:** [`evidence_reuse_index`](#evidence_reuse_index), [`reuse_check_log`](#reuse_check_log), [`detected_urls`](#detected_urls), [`debate_cards`](#debate_cards), [`caselist_documents`](#caselist_documents), [`debate_card_imports`](#debate_card_imports), [`card_ai_analyses`](#card_ai_analyses)
-- **Social:** [`notifications`](#notifications), [`contacts`](#contacts), [`user_blocks`](#user_blocks), [`card_shares`](#card_shares), [`collab_relay_*`](#collab_relay_rooms), [`user_presence`](#user_presence), [`comments`](#comments), [`comment_likes`](#comment_likes), [`forum_threads`](#forum_threads), [`site_feedback`](#site_feedback)
+- **Social:** [`notifications`](#notifications), [`contacts`](#contacts), [`user_blocks`](#user_blocks), [`card_shares`](#card_shares), [`collab_relay_*`](#collab_relay_rooms), [`contact_groups`](#contact_groups), [`contact_group_members`](#contact_group_members), [`user_presence`](#user_presence), [`comments`](#comments), [`comment_likes`](#comment_likes), [`forum_threads`](#forum_threads), [`site_feedback`](#site_feedback)
 - **Billing and teams:** [`stripe_subscriptions`](#stripe_subscriptions), [`usage_counters`](#usage_counters), [`team_students`](#team_students), [`team_assignments`](#team_assignments)
 - **Prediction markets:** [`prediction_wallets`](#prediction_wallets), [`prediction_markets`](#prediction_markets), [`prediction_bets`](#prediction_bets)
 - **Search index and bookkeeping:** [`debate_cards_fts`](#debate_cards_fts), [`debate_cards_vocab`](#debate_cards_vocab), [`debate_cards_fts_state`](#debate_cards_fts_state), [`debate_cards_body_fts`](#debate_cards_body_fts), [`_d1_applied_migrations`](#_d1_applied_migrations)
@@ -928,6 +974,7 @@ _Drizzle export `videos`, `schema.ts:1277`._
 | `style` | integer | yes |  | Debate format: 1 Policy, 2 PF, 3 LD, 4 College; null for lectures. |
 | `category` | text | yes |  | Lecture category label; null for rounds. |
 | `category_key` | text | yes |  | Lecture category URL slug. |
+| `demo_style` | integer | yes |  | Debate format (a `DebateStyle`) of a Demo Debates lecture, picked by an admin; null guesses it from the title. |
 | `tournament` | text | yes |  | Tournament name. |
 | `round_level` | text | yes |  | Round (e.g. Finals). |
 | `aff_team` | text | yes |  | Affirmative team. |
@@ -1202,7 +1249,7 @@ _Drizzle export `debateCards`, `schema.ts:1846`._
 | `source_url` | text | no | `` | Source URL `debate-card-parser` extracted from the citation, or "" when it names none. Written at import and backfilled by the admin panel's "Extract source URLs" run; the URL recheck reads it instead of re-parsing every cite. |
 | `imported_at` | integer | no | _(SQL expr)_ | When this row was last imported. |
 
-- Indexes: `idx_debate_cards_year` on (year); `idx_debate_cards_event` on (event); `idx_debate_cards_level` on (level); `idx_debate_cards_side` on (side); `idx_debate_cards_caselist` on (caselist_display_name); `idx_debate_cards_bucket` on (bucket_id); `idx_debate_cards_source_file` on (source_file); `idx_debate_cards_source_url` on (source_url); `idx_debate_cards_imported_at` on (imported_at, id); `idx_debate_cards_recent_popular` on (year, duplicate_count, id); `idx_debate_cards_read_count` on (duplicate_count desc, id asc)
+- Indexes: `idx_debate_cards_year` on (year); `idx_debate_cards_event` on (event); `idx_debate_cards_level` on (level); `idx_debate_cards_side` on (side); `idx_debate_cards_caselist` on (caselist_display_name); `idx_debate_cards_bucket` on (bucket_id); `idx_debate_cards_source_file` on (source_file); `idx_debate_cards_source_url` on (source_url); `idx_debate_cards_imported_at` on (imported_at, id); `idx_debate_cards_recent_popular` on (year, duplicate_count, id); `idx_debate_cards_read_count` on (duplicate_count desc, id asc); `idx_debate_cards_cite_nocase` on (cite COLLATE NOCASE), created at runtime with the sort indexes, for the author filter
 
 ### caselist_documents
 
@@ -1380,6 +1427,36 @@ _Drizzle export `userPresence`, `schema.ts:1820`._
 | --- | --- | --- | --- | --- |
 | `user_id` | text | no |  | Owning account (`user.id`). _(PK, → `user.id` (on delete cascade))_ |
 | `last_seen_at` | integer | no | _(SQL expr)_ | Latest heartbeat. |
+
+### contact_groups
+
+Named groups ("teams") of an account's contacts, picked together in the share dialog. Private to the owner.
+
+_Drizzle export `contactGroups`, `schema.ts`._
+
+| Column | Type | Null | Default | Purpose |
+| --- | --- | --- | --- | --- |
+| `id` | integer | no | _(SQL expr)_ | Primary key. _(PK)_ |
+| `owner_id` | text | no |  | The account that made the group. _(→ `user.id` (on delete cascade))_ |
+| `name` | text | no |  | Group name, unique per owner. |
+| `created_at` | integer | no | _(SQL expr)_ | When the row was created. |
+| `updated_at` | integer | no | _(SQL expr)_ | When the row was last changed. |
+
+- Indexes: `idx_contact_groups_owner_name` (unique) on (owner_id, name)
+
+### contact_group_members
+
+Who is in each contact group. Rows are pointers; contact status and blocks are re-checked when a group is saved and when a share is sent.
+
+_Drizzle export `contactGroupMembers`, `schema.ts`._
+
+| Column | Type | Null | Default | Purpose |
+| --- | --- | --- | --- | --- |
+| `group_id` | integer | no |  | The group. _(PK, → `contact_groups.id` (on delete cascade))_ |
+| `user_id` | text | no |  | The member's account. _(PK, → `user.id` (on delete cascade))_ |
+| `created_at` | integer | no | _(SQL expr)_ | When the member was added. |
+
+- Indexes: `idx_contact_group_members_user` on (user_id)
 
 ### comments
 

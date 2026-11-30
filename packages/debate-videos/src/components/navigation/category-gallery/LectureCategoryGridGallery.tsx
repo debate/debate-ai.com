@@ -1,14 +1,19 @@
 /**
- * @fileoverview Grid-based lecture category gallery with icons and video
- * counts — the category bar at the top of the lecture library, and the only
- * place the categories are listed (the sidebar has a single Lectures row).
- * Each card highlights its background on hover and links straight to its
- * category; the open one is drawn selected.
+ * @fileoverview Lecture category gallery with icons and video counts — the
+ * category bar at the top of the lecture library, and the only place the
+ * categories are listed (the sidebar has a single Lectures row). Each card
+ * highlights its background on hover and links straight to its category; the
+ * open one is drawn selected.
  *
- * The cards are grouped under a few headings (Getting started, Strategy,
- * Topics & ideas, Formats) so the list reads as sections rather than one
- * long run. A category not named in {@link LECTURE_CATEGORY_SECTIONS} lands
- * in a trailing "More" section, so a new category never goes missing.
+ * The top of the bar is a row of badges for the main round collections —
+ * College Policy, HS Policy, Forum and Individual — drawn with the logos the
+ * rankings page shows beside its topic names. Parli has no logo and is listed
+ * under Formats instead.
+ *
+ * Below it the cards are laid out as columns: a heading (General,
+ * Strategy, Topics & ideas, Formats) with its categories listed underneath.
+ * A category not named in {@link LECTURE_CATEGORY_SECTIONS} lands in a
+ * trailing "More" column, so a new category never goes missing.
  */
 
 "use client";
@@ -32,10 +37,13 @@ import {
   Film,
   Users,
   GraduationCap,
-  LayoutGrid,
+  Landmark,
   Presentation,
   Vote,
+  Archive,
 } from "lucide-react";
+import { IconOpenPublic } from "@debate-ai/icons/app-icons";
+import { FormatBadgeCards, MAIN_FORMAT_BADGES } from "./FormatBadgeCards";
 import { GlowingEffect } from "../../../ui/effects/glowing-effect";
 import { cn } from "../../../ui/lib/utils";
 import { lectureCategoryHref } from "../../../panels/lectureRouteConfig";
@@ -58,13 +66,36 @@ interface LectureCategoryGridGalleryProps {
   layout?: "grid" | "list";
   /**
    * Round collections linked from the bar but not lecture categories
-   * (Atlantic, Parliamentary, Congress, Speech on All Videos). They are
-   * listed at the end of the Formats section.
+   * (Atlantic, Congress, Speech on All Videos). They are listed at the end of
+   * the Formats section, after Parli.
    */
   extraLinks?: LectureGalleryExtraLink[];
+  /**
+   * Video totals per main round collection, keyed by {@link MAIN_FORMAT_BADGES}
+   * id (`college`, `policy`, `ld`, `pf`); `parli` is the total on its Formats
+   * card. A badge without a total shows none.
+   */
+  formatCounts?: Record<string, number | undefined>;
+  /**
+   * Which part of the bar to draw: `"all"` (default) is everything,
+   * `"rounds"` the format badges and the Formats section (the Debate Rounds
+   * page), `"lectures"` the sections other than Formats (Strategy Lectures),
+   * `"formats"` only the four format cards (the division pages).
+   */
+  scope?: GalleryScope;
+  /** Id of the format card to draw selected: the division page being viewed. */
+  activeFormatId?: string;
 }
 
-/** A non-category card shown in the Formats section, e.g. `/videos/parli`. */
+/** The parts of the bar a page can ask for; see `scope`. */
+export type GalleryScope = "all" | "rounds" | "lectures" | "formats";
+
+export { MAIN_FORMAT_BADGES };
+
+/** Parli's card in the Formats section, ahead of any collection links. */
+const PARLI_LINK = { id: "parli", title: "Parli", href: "/videos/parli" };
+
+/** A non-category card shown in the Formats section, e.g. `/videos/atlantic`. */
 export interface LectureGalleryExtraLink {
   id: string;
   title: string;
@@ -80,13 +111,14 @@ export interface LectureGalleryExtraLink {
  */
 export const LECTURE_CATEGORY_SECTIONS: { title: string; labels: string[] }[] = [
   {
-    title: "Getting started",
+    title: "General",
     labels: [
       "Novice & Introductory",
       "Camp & Coaching Advice",
       "Judge & Tournament Skills",
       "Research & Flowing",
       "Speaking & Delivery",
+      "Miscellaneous",
     ],
   },
   {
@@ -99,7 +131,6 @@ export const LECTURE_CATEGORY_SECTIONS: { title: string; labels: string[] }[] = 
       "Topicality & Framework",
       "Critique / Critical Theory",
       "Impact Calculus & Evidence",
-      "Round Analysis",
     ],
   },
   {
@@ -108,15 +139,41 @@ export const LECTURE_CATEGORY_SECTIONS: { title: string; labels: string[] }[] = 
       "Topic Lectures",
       "Policy Topic Lectures",
       "PF & LD Topic Analysis",
+      "Public Forum",
+      "Round Analysis",
       "Philosophy & IR Theory",
       "Documentaries & Culture",
+      "NSDA Speech",
     ],
   },
   {
     title: "Formats",
-    labels: ["Public Forum", "WSD", "NSDA Speech", "Demo Debates", "Congress", "Speech"],
+    labels: ["WSD", "Demo Debates", "Open Public", "Congress", "Speech"],
   },
 ];
+
+/** Title of the section holding the formats: Worlds, Parli, Demo Debates … */
+const FORMATS_SECTION_TITLE = "Formats";
+
+/**
+ * Format categories that get no card in the gallery. Open Super Debates is
+ * still a Format (its page lists under Debate Rounds, and Open Public draws on
+ * it); it is just not linked from the category bar.
+ */
+const UNLISTED_FORMAT_LABELS = ["Open Super Debates"];
+
+/**
+ * Whether a stored lecture category label sits in the Formats section — the
+ * categories Debate Rounds lists, rather than Strategy Lectures.
+ */
+export function isFormatsSectionLabel(label: string): boolean {
+  return (
+    UNLISTED_FORMAT_LABELS.includes(label) ||
+    LECTURE_CATEGORY_SECTIONS.some(
+      (section) => section.title === FORMATS_SECTION_TITLE && section.labels.includes(label),
+    )
+  );
+}
 
 /** Heading for categories no section names. */
 const OTHER_SECTION_TITLE = "More";
@@ -124,6 +181,9 @@ const OTHER_SECTION_TITLE = "More";
 const typedCategoryDescriptions = categoryDescriptions as Record<string, string>;
 
 // Map category labels to icons
+// A string in some bundlers, a StaticImageData in Next.
+const imageSrc = (image: string | { src: string }) => (typeof image === "string" ? image : image.src);
+
 const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   "Affirmative Strategy": <Lightbulb className="h-4 w-4" />,
   "Negative Strategy": <Shield className="h-4 w-4" />,
@@ -141,7 +201,6 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   "Impact Calculus & Evidence": <Zap className="h-4 w-4" />,
   "Philosophy & IR Theory": <Globe className="h-4 w-4" />,
   "Public Forum": <MessageSquare className="h-4 w-4" />,
-  "All Lectures": <LayoutGrid className="h-4 w-4" />,
   "Documentaries & Culture": <Film className="h-4 w-4" />,
   "Camp & Coaching Advice": <Users className="h-4 w-4" />,
   "Novice & Introductory": <GraduationCap className="h-4 w-4" />,
@@ -150,6 +209,11 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   "Congress": <Vote className="h-4 w-4" />,
   "Speech": <Mic className="h-4 w-4" />, // Example icon, adjust as needed
   "NSDA Speech": <Mic className="h-4 w-4" />,
+  "Open Public": (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={imageSrc(IconOpenPublic)} alt="" className="h-4 w-4 object-contain" loading="lazy" />
+  ),
+  "Miscellaneous": <Archive className="h-4 w-4" />,
 };
 
 
@@ -158,35 +222,30 @@ export function LectureCategoryGridGallery({
   categories,
   layout = "grid",
   extraLinks,
+  formatCounts,
+  scope = "all",
+  activeFormatId,
 }: LectureCategoryGridGalleryProps) {
   // Build category cards from the server-computed facets, most popular first.
   const selectedId = selectedCategory ?? "all";
   const cards = useMemo(() => {
     if (!categories || categories.length === 0) return null;
 
-    const categoryCards = categories.map((category) => ({
-      id: category.key,
-      // The stored label places the card in its section; the title is what shows.
-      label: category.label,
-      title: lectureCategoryDisplayLabel(category.label),
-      description:
-        typedCategoryDescriptions[category.label] || "Debate lecture videos",
-      videoCount: category.count,
-      icon: CATEGORY_ICONS[category.label] || <BookOpen className="h-4 w-4" />,
-      maxViews: category.maxViews,
-    }));
+    const categoryCards = categories
+      .filter((category) => !UNLISTED_FORMAT_LABELS.includes(category.label))
+      .map((category) => ({
+        id: category.key,
+        // The stored label places the card in its section; the title is what shows.
+        label: category.label,
+        title: lectureCategoryDisplayLabel(category.label),
+        description:
+          typedCategoryDescriptions[category.label] || "Debate lecture videos",
+        videoCount: category.count,
+        icon: CATEGORY_ICONS[category.label] || <BookOpen className="h-4 w-4" />,
+        maxViews: category.maxViews,
+      }));
 
-    const totalCount = categoryCards.reduce((sum, c) => sum + c.videoCount, 0);
-    const allLecturesCard = {
-      id: "all",
-      title: "All Lectures",
-      description: "Browse every debate lecture across all categories",
-      videoCount: totalCount,
-      icon: CATEGORY_ICONS["All Lectures"],
-      maxViews: Infinity,
-    };
-
-    return { allLecturesCard, categoryCards };
+    return { categoryCards };
   }, [categories]);
 
   // Group the category cards under their section headings. Empty sections
@@ -218,71 +277,135 @@ export function LectureCategoryGridGallery({
         })),
       });
     }
-    if (extraLinks && extraLinks.length > 0) {
-      let formats = grouped.find((section) => section.title === "Formats");
-      if (!formats) {
-        formats = { title: "Formats", items: [] };
-        grouped.push(formats);
-      }
-      for (const link of extraLinks) {
-        formats.items.push({
-          id: link.id,
-          title: link.title,
-          description: link.description ?? "Debate videos",
-          videoCount: link.count,
-          icon: link.icon,
-          href: link.href,
-          selected: false,
-        });
-      }
+    let formats = grouped.find((section) => section.title === FORMATS_SECTION_TITLE);
+    if (!formats) {
+      formats = { title: FORMATS_SECTION_TITLE, items: [] };
+      grouped.push(formats);
     }
-    return grouped.filter((section) => section.items.length > 0);
-  }, [cards, extraLinks, selectedId]);
+    const links = extraLinks ?? [];
+    if (!links.some((link) => link.id === PARLI_LINK.id)) {
+      formats.items.push({
+        ...PARLI_LINK,
+        description: "Parliamentary debate rounds",
+        videoCount: formatCounts?.parli ?? 0,
+        icon: <Landmark className="h-4 w-4" />,
+        selected: false,
+      });
+    }
+    for (const link of links) {
+      formats.items.push({
+        id: link.id,
+        title: link.title,
+        description: link.description ?? "Debate videos",
+        videoCount: link.count,
+        icon: link.icon,
+        href: link.href,
+        selected: false,
+      });
+    }
+    return grouped.filter((section) => {
+      if (section.items.length === 0) return false;
+      if (scope === "all") return true;
+      return (section.title === FORMATS_SECTION_TITLE) === (scope === "rounds");
+    });
+  }, [cards, extraLinks, formatCounts, selectedId, scope]);
+
+  if (scope === "formats") {
+    return (
+      <div className="w-full">
+        <FormatBadgeCards counts={formatCounts} activeId={activeFormatId} />
+      </div>
+    );
+  }
 
   if (!cards) return null;
 
-  const gridClass = cn(
-    "grid gap-2",
-    layout === "list" ? "grid-cols-1" : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5",
-  );
+  const pillListClass = (title: string) =>
+    cn(
+      "grid",
+      layout === "list"
+        ? "grid-cols-1 gap-1.5"
+        : title === FORMATS_SECTION_TITLE
+          ? FORMATS_PILL_LIST_CLASS
+          : "grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4",
+    );
 
-  // A plain link per category: this is the page's category bar, so a click
-  // always lands on that category ("All Lectures" is its own card, above the
-  // sections).
-  const all = cards.allLecturesCard;
   return (
     <div className="w-full flex flex-col gap-4">
-      <ul className={gridClass}>
-        <GridItem
-          icon={all.icon}
-          title={all.title}
-          description={all.description}
-          videoCount={all.videoCount}
-          isSelected={selectedId === all.id}
-          href={lectureCategoryHref(all.id)}
-        />
-      </ul>
-      {sections.map((section) => (
-        <section key={section.title} aria-label={section.title}>
-          <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            {section.title}
-          </h2>
-          <ul className={gridClass}>
-            {section.items.map((item) => (
-              <GridItem
-                key={item.id}
-                icon={item.icon}
-                title={item.title}
-                description={item.description}
-                videoCount={item.videoCount}
-                isSelected={item.selected}
-                href={item.href}
-              />
-            ))}
-          </ul>
-        </section>
-      ))}
+      {scope !== "lectures" && <FormatBadgeCards counts={formatCounts} activeId={activeFormatId} />}
+      <div className="flex flex-col gap-3">
+        {sections.map((section) => (
+          <section key={section.title} aria-label={section.title} className="min-w-0">
+            <h2 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {section.title}
+            </h2>
+            <ul className={pillListClass(section.title)}>
+              {section.items.map((item) => (
+                <GalleryPill
+                  compact={layout !== "list" && section.title === FORMATS_SECTION_TITLE}
+                  key={item.id}
+                  icon={item.icon}
+                  title={item.title}
+                  videoCount={item.videoCount}
+                  isSelected={item.selected}
+                  href={item.href}
+                />
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
     </div>
+  );
+}
+
+/**
+ * The Formats pills sit three to a row at every width, so six of them make
+ * two rows; `grid-cols-3` columns are equal and `min-w-0` pills truncate.
+ */
+const FORMATS_PILL_LIST_CLASS = "grid-cols-3 gap-1";
+
+/** A compact pill linking to one category or collection in the bottom lists. */
+function GalleryPill({
+  icon,
+  title,
+  videoCount,
+  isSelected,
+  href,
+  compact = false,
+}: Pick<GridItemProps, "icon" | "title" | "videoCount" | "isSelected" | "href"> & {
+  /** Tighter padding and gaps, for the three-column Formats pills. */
+  compact?: boolean;
+}) {
+  return (
+    <li className="min-w-0 list-none">
+      <Link
+        href={href}
+        scroll={false}
+        prefetch={false}
+        aria-current={isSelected ? "page" : undefined}
+        className={cn(
+          "flex h-full min-w-0 items-center rounded-full border-[0.75px] border-border bg-background shadow-sm transition-colors hover:border-primary/50 hover:bg-accent focus-visible:bg-accent",
+          compact ? "gap-1 px-1.5 py-0.5" : "gap-1.5 px-2 py-1",
+          isSelected && "border-primary bg-primary/10 hover:bg-primary/15",
+        )}
+      >
+        <span className={cn("shrink-0 text-muted-foreground", compact && "[&>svg]:h-3.5 [&>svg]:w-3.5 [&>img]:h-3.5 [&>img]:w-3.5")}>
+          {icon}
+        </span>
+        <span className="min-w-0 flex-1 truncate text-xs font-medium leading-tight text-foreground">
+          {title}
+        </span>
+        <span
+          className={cn(
+            "shrink-0 rounded-full bg-muted text-xs font-medium text-muted-foreground",
+            compact ? "px-1 py-px text-[11px] leading-tight" : "px-1.5 py-0.5",
+          )}
+        >
+          {videoCount}
+        </span>
+      </Link>
+    </li>
   );
 }
 

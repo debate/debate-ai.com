@@ -6,24 +6,44 @@
  * - `POST { action: "pages", dataset, school, team }` or
  *   `POST { action: "pages", url }` → finds the team in every season of its
  *   format, saves its pages, rounds and cites, and answers
- *   `{ pages, pendingFiles }`.
+ *   `{ pages, pendingFiles }`. `maxSeasons` (a positive integer) limits how
+ *   many seasons are searched; the ranked scrape sends `1` so only the
+ *   current season is reconstructed.
+ * - `POST { action: "opponent-coverage" }` → `{ caselists }`: every synced
+ *   caselist with its page and round counts. With `caselist` (a slug) it
+ *   re-runs the pairing over that caselist and answers its coverage: rounds
+ *   paired with their other side, rounds that are not, and examples. Needs no
+ *   openCaselist session.
+ * - `POST { action: "opponents-plan", pageIds }` or
+ *   `POST { action: "opponents-plan", caselist }` → `{ roundIds }`: the rounds
+ *   on those pages (or in that caselist) whose opponent's speech docs are not
+ *   saved yet.
+ * - `POST { action: "opponents", roundIds, dataset? }` → finds each round's
+ *   opponent on openCaselist (school fuzzy-matched against the caselist's
+ *   schools and the rankings' `dataset`), saves their page, and answers
+ *   `{ results, pendingFiles }`. The panel sends a few rounds at a time.
  * - `POST { action: "file", path }` → downloads one open-source file and
  *   stores it (R2 for the HTML and bytes, D1 for the metadata). The panel
  *   paces these calls under openCaselist's ten-downloads-a-minute limit; a
  *   429 from openCaselist is passed through so it can wait and retry.
  *
-* openCaselist needs a session: `OPENCASELIST_API_KEY`, or `CASELIST_USERNAME` +
+* openCaselist needs a session: the openCaselist login saved under Admin →
+* Service logins, else `OPENCASELIST_API_KEY`, or `CASELIST_USERNAME` +
 * `CASELIST_PASSWORD`, as Worker secrets.
  *
  * @module app/api/admin/caselist-team-sync/route
  */
 import { NextRequest, NextResponse } from "next/server"
-import { CaselistApiError, createCaselistClient } from "@debate-ai/research-evidence/src/caselist/caselist-api"
+import { CaselistApiError } from "@debate-ai/research-evidence/src/caselist/caselist-api"
 import { authorizeCardImport } from "@/lib/admin/debate-card-import"
-import { caselistCredentials } from "@/lib/caselist/team-caselist"
+import { caselistOpponentCoverage, listCoverageCaselists, planCaselistOpponentSync } from "@/lib/caselist/opponent-coverage"
+import { MAX_OPPONENT_BATCH, planOpponentSync, syncOpponentRounds } from "@/lib/caselist/opponent-sync"
+import { rankedSchoolNames } from "@/lib/caselist/ranked-scrape-queue"
+import { openCaselistClient } from "@/lib/caselist/team-caselist"
 import {
   type CaselistFileBucket,
   listSyncedPages,
+  MAX_SYNC_SEASONS,
   syncTeamFile,
   syncTeamPages,
   type TeamSyncQuery,
@@ -32,13 +52,13 @@ import { getDBFromContext } from "@/lib/database/context"
 import { getCardTextBucket } from "@/lib/search/card-text-store"
 
 const NOT_CONFIGURED =
-  "openCaselist is not configured: set the OPENCASELIST_API_KEY secret to your Tabroom login as username:password (or a caselist_token cookie)."
+  "openCaselist is not configured: save an openCaselist login under Admin → Service logins, or set the OPENCASELIST_API_KEY secret to your Tabroom login as username:password (or a caselist_token cookie)."
 
 function upstreamError(error: unknown) {
   if (error instanceof CaselistApiError) {
     const message =
       error.status === 401
-        ? "openCaselist refused the login. Check OPENCASELIST_API_KEY: it should be your Tabroom login as username:password."
+        ? "openCaselist refused the login. Check the openCaselist login under Admin → Service logins (or OPENCASELIST_API_KEY: your Tabroom login as username:password)."
         : error.status === 429
           ? "openCaselist download limit reached; wait a minute."
           : error.message
@@ -52,7 +72,7 @@ export async function GET(request: NextRequest) {
   if (!access.allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   const db = await getDBFromContext()
   return NextResponse.json({
-    configured: Boolean(caselistCredentials()),
+    configured: Boolean(await openCaselistClient()),
     bucket: Boolean(getCardTextBucket()),
     pages: await listSyncedPages(db, { limit: 50 }),
   })
@@ -62,9 +82,6 @@ export async function POST(request: NextRequest) {
   const access = await authorizeCardImport(request)
   if (!access.allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
 
-  const credentials = caselistCredentials()
-  if (!credentials) return NextResponse.json({ error: NOT_CONFIGURED }, { status: 503 })
-
   let body: Record<string, unknown> = {}
   try {
     body = (await request.json()) as Record<string, unknown>
@@ -73,7 +90,20 @@ export async function POST(request: NextRequest) {
   }
   const text = (key: string) => (typeof body[key] === "string" ? (body[key] as string).trim() : "")
   const db = await getDBFromContext()
-  const client = createCaselistClient(credentials)
+
+  if (body.action === "opponent-coverage") {
+    if (!text("caselist")) return NextResponse.json({ caselists: await listCoverageCaselists(db) })
+    const coverage = await caselistOpponentCoverage(db, text("caselist"))
+    return coverage
+      ? NextResponse.json({ coverage })
+      : NextResponse.json({ error: "No synced pages for that caselist." }, { status: 404 })
+  }
+  if (body.action === "opponents-plan" && text("caselist")) {
+    return NextResponse.json({ roundIds: await planCaselistOpponentSync(db, text("caselist")) })
+  }
+
+  const client = await openCaselistClient()
+  if (!client) return NextResponse.json({ error: NOT_CONFIGURED }, { status: 503 })
 
   if (body.action === "file") {
     const bucket = getCardTextBucket() as unknown as CaselistFileBucket | null
@@ -97,12 +127,34 @@ export async function POST(request: NextRequest) {
     if (!query) {
       return NextResponse.json({ error: "Give an openCaselist page URL, or a format, school and team." }, { status: 400 })
     }
+    const requested = body.maxSeasons
+    const maxSeasons =
+      typeof requested === "number" && Number.isInteger(requested) && requested >= 1 && requested <= MAX_SYNC_SEASONS
+        ? requested
+        : undefined
     try {
-      return NextResponse.json(await syncTeamPages(db, client, query, access.actor))
+      return NextResponse.json(await syncTeamPages(db, client, query, access.actor, maxSeasons ? { maxSeasons } : {}))
     } catch (error) {
       return upstreamError(error)
     }
   }
 
-  return NextResponse.json({ error: 'action must be "pages" or "file"' }, { status: 400 })
+  if (body.action === "opponents-plan") {
+    const pageIds = Array.isArray(body.pageIds) ? body.pageIds.filter((id): id is string => typeof id === "string") : []
+    return NextResponse.json({ roundIds: await planOpponentSync(db, pageIds) })
+  }
+
+  if (body.action === "opponents") {
+    const roundIds = Array.isArray(body.roundIds)
+      ? body.roundIds.filter((id): id is number => Number.isInteger(id)).slice(0, MAX_OPPONENT_BATCH)
+      : []
+    try {
+      const rankedSchools = text("dataset") ? await rankedSchoolNames(text("dataset")) : []
+      return NextResponse.json(await syncOpponentRounds(db, client, roundIds, access.actor, { rankedSchools }))
+    } catch (error) {
+      return upstreamError(error)
+    }
+  }
+
+  return NextResponse.json({ error: 'action must be "pages", "opponent-coverage", "opponents-plan", "opponents" or "file"' }, { status: 400 })
 }
