@@ -34,6 +34,22 @@ import {
  */
 const SEARCH_TIMEOUT_S = 10;
 
+/**
+ * Automatic retries of a search the server answered `503 { busy: true }` —
+ * D1 refusing work for a few seconds. One retry after its `Retry-After`
+ * (capped) usually lands once the database has recovered.
+ */
+const BUSY_RETRIES = 1;
+const BUSY_RETRY_DEFAULT_S = 5;
+const BUSY_RETRY_MAX_S = 10;
+
+/** Seconds to wait before retrying a busy answer, from its `Retry-After`. */
+export function busyRetryDelaySeconds(retryAfter: string | null): number {
+  const seconds = Number(retryAfter);
+  if (!retryAfter || !Number.isFinite(seconds) || seconds <= 0) return BUSY_RETRY_DEFAULT_S;
+  return Math.min(BUSY_RETRY_MAX_S, seconds);
+}
+
 /** Options for {@link useSearchState}'s `setSearchTerm`. */
 export interface SetSearchTermOptions {
   /**
@@ -104,6 +120,9 @@ export function useSearchState() {
   /** Set by a committed query so the next fetch skips the debounce. */
   const skipDebounce = useRef(false);
 
+  /** The automatic retry of a busy search, if one is waiting. */
+  const busyRetry = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   /** The term as last set, read by {@link setSearchTerm} without re-creating it. */
   const latestTerm = useRef("");
 
@@ -169,8 +188,12 @@ export function useSearchState() {
    * Build query params from current state and fetch results from the search API.
    * Resets selection on each new fetch.
    */
-  const fetchResults = useCallback(async () => {
+  const fetchResults = useCallback(async (attempt = 0) => {
     pendingTimer.current = null;
+    if (busyRetry.current) {
+      clearTimeout(busyRetry.current);
+      busyRetry.current = null;
+    }
     inFlight.current?.abort();
     const controller = new AbortController();
     inFlight.current = controller;
@@ -193,6 +216,25 @@ export function useSearchState() {
         | { results?: SearchResult[]; total?: number; error?: string; busy?: boolean; timedOut?: boolean }
         | null;
       if (id !== requestId.current) return;
+      if (data?.busy) {
+        // The database is shedding load. Keep last visit's default results on
+        // screen rather than blanking the list, and try once more shortly.
+        const cached = isDefault ? readDefaultSearchCache() : null;
+        setSearchResults(cached?.results ?? []);
+        setTotalResults(cached?.total ?? 0);
+        if (attempt < BUSY_RETRIES) {
+          busyRetry.current = setTimeout(() => {
+            busyRetry.current = null;
+            if (id === requestId.current) void fetchLatest.current(attempt + 1);
+          }, busyRetryDelaySeconds(response.headers.get("Retry-After")) * 1000);
+          setSearchError("Card search is busy right now. Retrying in a few seconds…");
+        } else {
+          setSearchError("Card search is busy right now. Try again in a few seconds.");
+        }
+        setSelectedResult(null);
+        setSelectedIndex(-1);
+        return;
+      }
       const results = Array.isArray(data?.results) ? data.results : [];
       setSearchResults(results);
       setTotalResults(typeof data?.total === "number" ? data.total : results.length);
@@ -201,8 +243,6 @@ export function useSearchState() {
       }
       if (data?.error) {
         setSearchError(data.error);
-      } else if (data?.busy) {
-        setSearchError("Card search is busy right now. Try again in a few seconds.");
       } else if (data?.timedOut && results.length === 0) {
         setSearchError("Search timed out. Try a more specific query.");
       } else if (!response.ok) {
@@ -253,6 +293,10 @@ export function useSearchState() {
         return;
       }
     }
+    if (busyRetry.current) {
+      clearTimeout(busyRetry.current);
+      busyRetry.current = null;
+    }
     if (inFlight.current) {
       inFlight.current.abort();
       inFlight.current = null;
@@ -263,7 +307,7 @@ export function useSearchState() {
       void fetchResults();
       return;
     }
-    const timer = setTimeout(fetchResults, SEARCH_DEBOUNCE_MS);
+    const timer = setTimeout(() => void fetchResults(), SEARCH_DEBOUNCE_MS);
     pendingTimer.current = timer;
     return () => {
       clearTimeout(timer);
@@ -272,7 +316,13 @@ export function useSearchState() {
   }, [fetchResults]);
 
   /** Aborts whatever is still in flight when the page unmounts. */
-  useEffect(() => () => inFlight.current?.abort(), []);
+  useEffect(
+    () => () => {
+      inFlight.current?.abort();
+      if (busyRetry.current) clearTimeout(busyRetry.current);
+    },
+    [],
+  );
 
   /**
    * Sets the search term. Typing waits out the debounce; a committed query

@@ -10,7 +10,8 @@
 
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useSearchState } from "../src/hooks/useSearchState";
+import { busyRetryDelaySeconds, useSearchState } from "../src/hooks/useSearchState";
+import { writeDefaultSearchCache } from "../src/lib/default-search-cache";
 import { SEARCH_DEBOUNCE_MS } from "../src/lib/search-query";
 import { flush, mount } from "./helpers/mount";
 
@@ -20,6 +21,8 @@ interface PendingFetch {
   url: string;
   signal: AbortSignal;
   respond: (body: unknown) => Promise<void>;
+  /** Answers with a status and headers, leaving timers alone. */
+  respondWith: (status: number, body: unknown, headers?: Record<string, string>) => Promise<void>;
 }
 
 let fetches: PendingFetch[] = [];
@@ -55,6 +58,12 @@ beforeEach(() => {
             await act(async () => {
               resolve(new Response(JSON.stringify(body)));
               await vi.runOnlyPendingTimersAsync();
+            });
+          },
+          respondWith: async (status, body, headers) => {
+            await act(async () => {
+              resolve(new Response(JSON.stringify(body), { status, headers }));
+              for (let i = 0; i < 10; i++) await Promise.resolve();
             });
           },
         });
@@ -129,5 +138,56 @@ describe("useSearchState", () => {
     await flush(() => { vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS * 2); });
     expect(fetches).toHaveLength(2);
     await unmount();
+  });
+
+  it("keeps last visit's default results when the server is busy, then retries once", async () => {
+    writeDefaultSearchCache([result("cached")], 1);
+    const { result: search, unmount } = await renderSearch();
+    expect(search.current.searchResults.map((r) => r.id)).toEqual(["cached"]);
+
+    await fetches[0].respondWith(503, { results: [], total: 0, busy: true }, { "Retry-After": "3" });
+    expect(search.current.searchResults.map((r) => r.id)).toEqual(["cached"]);
+    expect(search.current.searchError).toMatch(/busy/i);
+    expect(search.current.loading).toBe(false);
+
+    await flush(() => { vi.advanceTimersByTime(2999); });
+    expect(fetches).toHaveLength(1);
+    await flush(() => { vi.advanceTimersByTime(1); });
+    expect(fetches).toHaveLength(2);
+
+    await fetches[1].respond({ results: [result("fresh")], total: 1 });
+    expect(search.current.searchResults.map((r) => r.id)).toEqual(["fresh"]);
+    expect(search.current.searchError).toBeNull();
+    await unmount();
+  });
+
+  it("stops retrying a search that stays busy", async () => {
+    const { result: search, unmount } = await renderSearch();
+    await fetches[0].respondWith(503, { results: [], total: 0, busy: true }, { "Retry-After": "1" });
+    await flush(() => { vi.advanceTimersByTime(1000); });
+    expect(fetches).toHaveLength(2);
+    await fetches[1].respondWith(503, { results: [], total: 0, busy: true }, { "Retry-After": "1" });
+    await flush(() => { vi.advanceTimersByTime(60_000); });
+    expect(fetches).toHaveLength(2);
+    expect(search.current.searchResults).toEqual([]);
+    expect(search.current.searchError).toBe("Card search is busy right now. Try again in a few seconds.");
+    await unmount();
+  });
+
+  it("drops a pending busy retry once the query changes", async () => {
+    const { result: search, unmount } = await renderSearch();
+    await fetches[0].respondWith(503, { results: [], total: 0, busy: true }, { "Retry-After": "5" });
+    await flush(() => search.current.setSearchTerm("nuclear", { immediate: true }));
+    expect(fetches.map(queryOf)).toEqual([null, "nuclear"]);
+    await flush(() => { vi.advanceTimersByTime(10_000); });
+    expect(fetches.map(queryOf)).toEqual([null, "nuclear"]);
+    await unmount();
+  });
+
+  it("reads the retry delay from Retry-After, within bounds", () => {
+    expect(busyRetryDelaySeconds("3")).toBe(3);
+    expect(busyRetryDelaySeconds("600")).toBe(10);
+    expect(busyRetryDelaySeconds(null)).toBe(5);
+    expect(busyRetryDelaySeconds("soon")).toBe(5);
   });
 });

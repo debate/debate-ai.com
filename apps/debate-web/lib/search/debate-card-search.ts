@@ -17,6 +17,7 @@
 import { type SQL, and, asc, desc, or, sql } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import { debateCards, type CaselistDocumentRow, type YoutubeRoundVideo } from "@/lib/database/schema";
+import { DUPLICATE_COUNT_INDEX, READ_COUNT_INDEX, RECENT_POPULAR_INDEX } from "./card-search-indexes";
 
 /**
  * Escapes the wildcards `LIKE` would otherwise interpret in user input.
@@ -391,6 +392,15 @@ export function buildRecentCardOrderBy(): SQL[] {
 }
 
 /**
+ * Newest season first, then highest id: an order `idx_debate_cards_year` (an
+ * index on `year`, with the rowid as its implicit last column) serves by
+ * walking backwards, so a `LIMIT` stops the scan after that many cards.
+ */
+export function buildIndexedFallbackOrderBy(): SQL[] {
+  return [desc(debateCards.year), desc(debateCards.id)];
+}
+
+/**
  * Database ordering for sorts that must rank the whole corpus.
  *
  * The route caps a search at a fixed number of rows, so sorting only in
@@ -400,16 +410,27 @@ export function buildRecentCardOrderBy(): SQL[] {
  * (`duplicate_count`, or `year` for the recency half), so neither sorts
  * the whole table.
  *
+ * When `indexes` (the index names that exist, from `cardSortIndexes`) lacks
+ * the index a sort needs, the order falls back to `year DESC, id DESC`, which
+ * SQLite walks on `idx_debate_cards_year` without sorting anything; the
+ * route's in-memory `sortSearchResults` then orders that page. Ordering by a
+ * missing index sorts the whole corpus, which on production's database ran for
+ * tens of seconds per search and overloaded D1 for every other route.
+ *
  * @param sortBy - Sort expression such as `"readCount:desc"`.
+ * @param indexes - Names of the indexes on `debate_cards`; omit to assume all exist.
  * @returns ORDER BY terms, empty when the database order should stand.
  */
-export function buildCardSearchOrderBy(sortBy: string): SQL[] {
+export function buildCardSearchOrderBy(sortBy: string, indexes?: ReadonlySet<string>): SQL[] {
   const [field, order] = sortBy.split(":");
   const direction = order === "asc" ? asc : desc;
+  const has = (name: string) => !indexes || indexes.has(name);
   if (field === "readCount") {
+    if (!has(READ_COUNT_INDEX) && !has(DUPLICATE_COUNT_INDEX)) return buildIndexedFallbackOrderBy();
     return [direction(debateCards.duplicateCount), asc(debateCards.id)];
   }
   if (field === "recentPopular") {
+    if (!has(RECENT_POPULAR_INDEX)) return buildIndexedFallbackOrderBy();
     // Most recent season first, then the cards read the most within it,
     // newest card last of the ties. `year` is indexed, so the walk
     // starts at the current season instead of scanning the corpus.
