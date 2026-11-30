@@ -28,7 +28,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useState, type ComponentType } from "react";
+import { useEffect, useMemo, useState, type ComponentType, type MouseEvent as ReactMouseEvent } from "react";
 import {
   Dumbbell,
   ExternalLink,
@@ -46,6 +46,14 @@ import {
 } from "lucide-react";
 
 import { DownloadAppButton } from "react-app-store-buttons";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "../../../ui/primitives/dialog";
 
 import { Input } from "../../../ui/primitives/input";
 import { cn } from "../../../ui/lib/utils";
@@ -68,10 +76,12 @@ import {
 } from "../../feature-catalog";
 import { README_BADGE_ROWS, README_BANNER, README_SHOWCASE, README_VIDEO, type ReadmeBadge } from "./readme-media";
 import {
+  IOS_SIDELOAD_GUIDE_URL,
   DESKTOP_DOWNLOADS,
   DESKTOP_RELEASE_URL,
   DESKTOP_VERSION,
   EXTENSION_DOWNLOAD_FEATURES,
+  type DesktopPlatform,
 } from "./desktop-downloads";
 import { LATEST_VIDEOS, type RecentVideo } from "./recent-media";
 import type { LatestOutlineFile } from "@debate-ai/reason-docs/lib/topic-starters/latest-files";
@@ -252,6 +262,91 @@ function FeatureVideo() {
         </button>
       )}
     </div>
+  );
+}
+
+/**
+ * One platform's installer badge with its format links underneath.
+ *
+ * Every cell is a plain link to the installer, so it downloads without JS. The
+ * iOS cell adds a click handler on top: the build is an unsigned `.ipa` that has
+ * to be sideloaded, so the same click that lets the download start also opens
+ * the sideload guide in a new tab and a dialog with the steps. The guide is
+ * opened synchronously inside the handler (a later `window.open` would be a
+ * popup-blocker target), and the default action is left alone so the browser
+ * still follows the `href` to fetch the file.
+ */
+function DesktopDownloadCell({ platform }: { platform: DesktopPlatform }) {
+  const [primary] = platform.installers;
+  const [guideOpen, setGuideOpen] = useState(false);
+  const isIos = platform.id === "ios";
+
+  const onIosClick = (event: ReactMouseEvent<HTMLElement>) => {
+    if (!(event.target as HTMLElement).closest("a")) return;
+    window.open(IOS_SIDELOAD_GUIDE_URL, "_blank", "noopener,noreferrer");
+    setGuideOpen(true);
+  };
+
+  return (
+    <>
+      <div
+        className="flex min-w-0 flex-col items-center gap-1"
+        data-testid={`desktop-download-${platform.id}`}
+        onClick={isIos ? onIosClick : undefined}
+      >
+        <DownloadAppButton
+          platform={platform.id}
+          href={primary.href}
+          newTab={false}
+          alt={`Download for ${platform.name} (${primary.label})`}
+        />
+        <span className="flex flex-wrap justify-center gap-x-2 text-xs text-muted-foreground">
+          {platform.installers.map((installer) => (
+            <a key={installer.label} href={installer.href} className="hover:text-foreground hover:underline">
+              {installer.label}
+            </a>
+          ))}
+        </span>
+      </div>
+      {isIos ? (
+        <Dialog open={guideOpen} onOpenChange={setGuideOpen}>
+          <DialogContent data-testid="ios-sideload-dialog">
+            <DialogHeader>
+              <DialogTitle>Sideload Debate AI on iPhone/iPad</DialogTitle>
+              <DialogDescription>
+                Your download of the Debate AI .ipa has started. The build is unsigned, so it is installed by sideloading
+                rather than from the App Store.
+              </DialogDescription>
+            </DialogHeader>
+            <ol className="list-decimal space-y-1.5 pl-5 text-sm text-muted-foreground">
+              <li>Wait for the .ipa to finish downloading, then save it to Files or your computer.</li>
+              <li>Install a sideloading tool (AltStore, Sideloadly or similar) and sign in with your Apple ID.</li>
+              <li>Open the .ipa with the tool and install it on your iPhone or iPad.</li>
+              <li>Trust the developer under Settings, General, VPN &amp; Device Management, then open Debate AI.</li>
+            </ol>
+            <DialogFooter className="gap-2 sm:justify-start">
+              <a
+                href={IOS_SIDELOAD_GUIDE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90"
+                data-testid="ios-sideload-guide-link"
+              >
+                Open sideload guide
+                <ExternalLink className="size-3.5" aria-hidden="true" />
+              </a>
+              <a
+                href={primary.href}
+                className="inline-flex items-center rounded-md border border-border px-3 py-1.5 text-sm font-medium text-foreground hover:bg-accent"
+                data-testid="ios-download-again-link"
+              >
+                Download .ipa again
+              </a>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      ) : null}
+    </>
   );
 }
 
@@ -518,30 +613,9 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
                   className="grid w-full grid-cols-2 items-start justify-items-center gap-4 sm:grid-cols-4 sm:gap-3"
                   data-testid="desktop-downloads"
                 >
-                  {DESKTOP_DOWNLOADS.map((platform) => {
-                    const [primary] = platform.installers;
-                    return (
-                      <div
-                        key={platform.id}
-                        className="flex min-w-0 flex-col items-center gap-1"
-                        data-testid={`desktop-download-${platform.id}`}
-                      >
-                        <DownloadAppButton
-                          platform={platform.id}
-                          href={primary.href}
-                          newTab={false}
-                          alt={`Download for ${platform.name} (${primary.label})`}
-                        />
-                        <span className="flex flex-wrap justify-center gap-x-2 text-xs text-muted-foreground">
-                          {platform.installers.map((installer) => (
-                            <a key={installer.label} href={installer.href} className="hover:text-foreground hover:underline">
-                              {installer.label}
-                            </a>
-                          ))}
-                        </span>
-                      </div>
-                    );
-                  })}
+                  {DESKTOP_DOWNLOADS.map((platform) => (
+                    <DesktopDownloadCell key={platform.id} platform={platform} />
+                  ))}
                 </div>
                 <div className="flex w-full justify-center" data-testid="doi-badges">
                   <ReadmeBadgeRow row={DOI_BADGE_ROW} />

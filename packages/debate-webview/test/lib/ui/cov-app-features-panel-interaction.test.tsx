@@ -190,3 +190,85 @@ describe("FeaturesPanel intro video", () => {
     expect(stop).toHaveBeenCalled();
   });
 });
+
+describe("iOS sideload download", () => {
+  const IPA =
+    "https://github.com/debate/debate-ai.com/releases/download/native-wrapper-v1.0.0/debate-ai-1.0.0-ios-arm64-unsigned-sideload.ipa";
+  const GUIDE = "https://iphonecaptain.com/how-to-sideload-iphone-ipad-2026/";
+  const cell = () => document.querySelector<HTMLElement>("[data-testid=desktop-download-ios]")!;
+
+  it("opens the guide in a new tab and the dialog on a click of the badge, leaving the download link alone", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    mount(<FeaturesPanel />);
+    await flush();
+    const badge = cell().querySelector<HTMLAnchorElement>("a")!;
+    expect(badge.getAttribute("href")).toBe(IPA);
+    expect(document.querySelector("[data-testid=ios-sideload-dialog]")).toBeNull();
+
+    // Seen after React's handlers have run; then stop jsdom from "navigating".
+    let preventedByHandlers: boolean | undefined;
+    document.addEventListener(
+      "click",
+      (e) => {
+        preventedByHandlers = e.defaultPrevented;
+        e.preventDefault();
+      },
+      { once: true },
+    );
+    badge.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    await flush();
+
+    expect(preventedByHandlers).toBe(false);
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(open).toHaveBeenCalledWith(GUIDE, "_blank", "noopener,noreferrer");
+    const dialog = document.querySelector("[data-testid=ios-sideload-dialog]")!;
+    expect(dialog.textContent).toContain("Sideload Debate AI on iPhone/iPad");
+    expect(dialog.textContent).toContain("download of the Debate AI .ipa has started");
+    const guide = dialog.querySelector<HTMLAnchorElement>("[data-testid=ios-sideload-guide-link]")!;
+    expect(guide.textContent).toContain("Open sideload guide");
+    expect(guide.getAttribute("href")).toBe(GUIDE);
+    expect(guide.getAttribute("target")).toBe("_blank");
+    expect(guide.getAttribute("rel")).toBe("noopener noreferrer");
+    const again = dialog.querySelector<HTMLAnchorElement>("[data-testid=ios-download-again-link]")!;
+    expect(again.textContent).toBe("Download .ipa again");
+    expect(again.getAttribute("href")).toBe(IPA);
+  });
+
+  it("does the same from the .ipa (sideload) link", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    mount(<FeaturesPanel />);
+    await flush();
+    const link = [...cell().querySelectorAll<HTMLAnchorElement>("a")].find((a) => a.textContent === ".ipa (sideload)")!;
+    expect(link.getAttribute("href")).toBe(IPA);
+    link.addEventListener("click", (e) => e.preventDefault(), { once: true });
+    click(link);
+    await flush();
+    expect(open).toHaveBeenCalledWith(GUIDE, "_blank", "noopener,noreferrer");
+    expect(document.querySelector("[data-testid=ios-sideload-dialog]")).not.toBeNull();
+  });
+
+  it("does not open the guide from the other platforms' downloads, and does not re-open it from the dialog's links", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    mount(<FeaturesPanel />);
+    await flush();
+    for (const id of ["windows", "macos", "linux"]) {
+      const link = document.querySelector<HTMLAnchorElement>(`[data-testid=desktop-download-${id}] a`)!;
+      link.addEventListener("click", (e) => e.preventDefault(), { once: true });
+      click(link);
+    }
+    await flush();
+    expect(open).not.toHaveBeenCalled();
+    expect(document.querySelector("[data-testid=ios-sideload-dialog]")).toBeNull();
+
+    const badge = cell().querySelector<HTMLAnchorElement>("a")!;
+    badge.addEventListener("click", (e) => e.preventDefault(), { once: true });
+    click(badge);
+    await flush();
+    expect(open).toHaveBeenCalledTimes(1);
+    const again = document.querySelector<HTMLAnchorElement>("[data-testid=ios-download-again-link]")!;
+    again.addEventListener("click", (e) => e.preventDefault(), { once: true });
+    click(again);
+    await flush();
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+});

@@ -77,6 +77,9 @@ export const DESKTOP_DOWNLOADS: DesktopPlatform[] = [
   },
 ];
 
+/** The step-by-step guide for installing an unsigned `.ipa` on an iPhone or iPad. */
+export const IOS_SIDELOAD_GUIDE_URL = "https://iphonecaptain.com/how-to-sideload-iphone-ipad-2026/";
+
 /** What only the Chrome extension does, listed in its box beside the app downloads. */
 export const EXTENSION_DOWNLOAD_FEATURES = [
   {
