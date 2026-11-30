@@ -2,11 +2,6 @@
   "title": "Setup and deployment",
   "icon": "Rocket",
   "pages": [
-    "index",
-    "local-development",
-    "database",
-    "deploy",
-    "environment-variables",
-    "operations"
+    "..."
   ]
 }
