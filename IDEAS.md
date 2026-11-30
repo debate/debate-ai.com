@@ -97,7 +97,7 @@ Worked through one at a time; ticked when done on master. The daily school preco
   - [x] Merged via #2247. Verified: `practice-vs-ai` tests 513/513, package typecheck clean, `bun run build` 5/5. Repo-wide typecheck/test failures are pre-existing on `master` (head-to-head bad merge, fixed by open #2243; rankings path flakiness). Fallacy frequency was already in Debate History.
   - Follow-ups: ~~argument length per speech~~ (In Progress below); a win-rate-over-time chart; stats across drills, judge decisions and live rounds on one page; stats over every saved round, not only the loaded pages
 
-- **In Progress** (2026-11-30, branch `claude/gifted-babbage-b3zbrw`) — slice: **Argument length per speech** in Your progress (the first follow-up of #2247)
+- **In Progress** (2026-11-30, branch `claude/gifted-babbage-b3zbrw`, PR [#2256](https://github.com/debate/debate-ai.com/pull/2256)) — slice: **Argument length per speech** in Your progress (the first follow-up of #2247)
   - Goal: see how long your speeches run in each phase next to the opponent's, from the rounds already saved to the account (`practice_vs_ai_debates`)
   - Non-goals: counting arguments per speech; stats across drills / live rounds; a chart; anything stored or fetched
   - [x] `speechLengthByPhase` / `countSpeechWords` in `history-progress.ts`: average words per speech per phase, yours (`User`) beside the opponent's (judge lines skipped), phases in first-seen order, blank/malformed lines skipped, phases you never spoke in left out
@@ -105,7 +105,8 @@ Worked through one at a time; ticked when done on master. The daily school preco
   - [x] Vitest: `test/history-progress.test.ts`, `test/debate-history.test.tsx`
   - [x] Docs: `features/rounds.mdx`, `dev-docs/packages/debate-round-practice-ai.mdx` (Known gaps)
   - [x] Verified: `practice-vs-ai` tests 519/519, package `tsc --noEmit` clean
-  - [ ] PR opened, reviewed and merged (moves to Completed once merged)
+  - [x] PR opened ([#2256](https://github.com/debate/debate-ai.com/pull/2256))
+  - [ ] Review and merge (moves to Completed once merged)
 
 1. ability to challenge legends - and speculators bet
 2. random pair webcam debate matching on mutual pref topics
