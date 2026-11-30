@@ -156,7 +156,7 @@ export const README_BADGE_ROWS: ReadmeBadge[][] = [
       alt: "Merged Pull Requests",
     },
     {
-      href: "https://discord.gg/dh8UKEaYA5",
+      href: "https://discord.gg/FmeEKc7uNP",
       src: "https://img.shields.io/discord/1110227955554209923.svg?label=Chat&logo=Discord&colorB=7289da&style=flat",
       alt: "Join Discord",
     },
@@ -244,14 +244,14 @@ export const README_SHOWCASE: ReadmeShowcase[] = [
     name: "FIAT",
     emoji: "⚖️",
     expansion: "Forum for Issue Analysis on Topic",
-    image: "https://i.imgur.com/1NBeQij.png",
+    image: "https://i.imgur.com/6GGd87d.png",
     href: "/debate",
   },
   {
     name: "REASON",
     emoji: "📝",
     expansion: "Research Editor for Annotated Summaries in Outline Notation",
-    image: "https://i.imgur.com/pDvMC1Q.png",
+    image: "https://i.imgur.com/aTwWxWz.png",
     href: "/reason-editor",
   },
 ];
