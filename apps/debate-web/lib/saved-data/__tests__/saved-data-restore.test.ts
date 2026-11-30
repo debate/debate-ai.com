@@ -27,9 +27,11 @@ import {
   savedStrategyRecommendations,
   savedSpeechSendLog,
   savedToolRecords,
+  savedTournamentResults,
   savedWordCountRounds,
   user,
 } from "../../database/schema";
+import { MAX_SAVED_TOURNAMENT_RESULT_BYTES } from "@debate-ai/rankings/src/state/savedTournamentResults";
 import { MAX_SAVED_QUICK_CARD_BYTES } from "@debate-ai/editor/engine";
 import { MAX_SAVED_ROUND_PAIRING_BYTES } from "@debate-ai/round";
 import { MAX_SAVED_DAILY_BEST_CARD_COMMENT_BYTES } from "@debate-ai/community";
@@ -873,6 +875,65 @@ describe("More saved work in an export file", () => {
     createdAt: 1_762_000_000_000,
     updatedAt: 1_762_000_000_500,
     ...over,
+  });
+
+  const tournamentResult = (id: string, over: Record<string, unknown> = {}) => ({
+    id,
+    teamId: "Lexington AB",
+    tournamentName: "Glenbrooks",
+    date: "2026-11-21",
+    division: "Varsity",
+    bidLevel: 2,
+    finish: "quarterfinalist",
+    prelimWins: 5,
+    prelimLosses: 2,
+    ...over,
+  });
+
+  it("brings back tournament results under their own ids, never overwriting one still in the account", async () => {
+    const db = await freshDb();
+    await db.insert(savedTournamentResults).values({ userId: "a", clientId: "t1", data: JSON.stringify(tournamentResult("t1", { teamId: "Kept" })) });
+    // Another user's result with the same id isn't the caller's.
+    await db.insert(savedTournamentResults).values({ userId: "b", clientId: "t2", data: JSON.stringify(tournamentResult("t2")) });
+    const huge = tournamentResult("big", { tournamentName: "x".repeat(MAX_SAVED_TOURNAMENT_RESULT_BYTES) });
+    const { restored, skipped } = await restoreOwnSqlTools(
+      db,
+      "a",
+      [
+        {
+          key: "tournamentResults",
+          rows: [exported(tournamentResult("t1")), exported(tournamentResult("t2")), exported(tournamentResult("t3", { finish: "winner" })), exported(huge)],
+        },
+      ],
+      NOW,
+    );
+    expect(restored).toEqual({ tournamentResults: 1 });
+    expect(skipped).toEqual([
+      { kind: "moreSavedWork", title: "Tournament results · 1 row", reason: "Already in your account." },
+      { kind: "moreSavedWork", title: "Tournament results · 1 row", reason: "Not valid tournament results." },
+      { kind: "moreSavedWork", title: "Tournament results · 1 row", reason: "Too large to save to your account." },
+    ]);
+    const mine = await db.select().from(savedTournamentResults).where(eq(savedTournamentResults.userId, "a")).orderBy(savedTournamentResults.clientId);
+    expect(mine.map((r) => [r.clientId, JSON.parse(r.data).teamId])).toEqual([
+      ["t1", "Kept"],
+      ["t2", "Lexington AB"],
+    ]);
+    expect(mine[1].createdAt).toEqual(new Date("2025-03-04T05:06:07.000Z"));
+  });
+
+  it("round-trips a tournament result through one row's Export: a deleted one comes back once", async () => {
+    const db = await freshDb();
+    const [row] = await db.insert(savedTournamentResults).values({ userId: "a", clientId: "t1", data: JSON.stringify(tournamentResult("t1")) }).returning();
+    const file = parseRestoreFile(JSON.parse((await exportOwnSqlToolItem(db, "a", "tournamentResults", row.id, NOW))!.body));
+    if (!file.ok) throw new Error(file.error);
+    await db.delete(savedTournamentResults);
+    const first = await restoreOwnSavedData(db, "a", file.entries, { now: NOW, moreSavedWork: file.moreSavedWork });
+    expect(first.restoredMoreSavedWork).toEqual({ tournamentResults: 1 });
+    const [back] = await db.select().from(savedTournamentResults);
+    expect(JSON.parse(back.data)).toEqual(tournamentResult("t1"));
+    const again = await restoreOwnSavedData(db, "a", file.entries, { now: NOW, moreSavedWork: file.moreSavedWork });
+    expect(again.restoredMoreSavedWork).toEqual({});
+    expect(again.skipped).toEqual([{ kind: "moreSavedWork", title: "Tournament results · 1 row", reason: "Already in your account." }]);
   });
 
   it("brings back opponent personas under their own ids, always private so a restore never republishes one", async () => {

@@ -35,6 +35,17 @@ what used to be `debate-data-sync`'s rankings half: the ranking/results sync scr
 stores (`src/state/`), the topic formatters (`src/topics/`) and the bundled topics, champions,
 tournaments, NDT history and school-name data (`data/`, exported as `./data/*`).
 
+The tournament-results store has a page: `TournamentResultsPanel`
+(`src/leaderboard/standings/`, exported from `./leaderboard`), mounted by `debate-webview` at
+`/coaching/standings`. It joins this browser's `tournamentResults` with `GET /api/tournament-results`
+through `mergeTournamentResults` (by `id`; a result is logged or removed, never edited, so the
+browser's copy wins), adopts the account's extra results with `replaceTournamentResults`, uploads the
+browser's unsynced ones, and pushes each log, import and remove to the account when signed in. It
+takes the `?result=` highlight as a prop (`highlightId`), so the package stays free of
+`next/navigation`; `buildTournamentResultOpenHref` is the link Settings' "More saved work" uses.
+Known gaps: no custom points-table or qualification-cutoff editor on the page (it scores with the
+saved table or the default), and team ids are free text, not linked to ranked teams.
+
 NPDL (high school parliamentary) rankings come from `src/sync/sync-npdl-rankings.ts`: it reads a
 parliamentarydebate.org season page, which publishes them one of three ways: HTML tables written into
 the page (2017-18 to 2022-23), a script that loads the sheet by name through gviz (2023-24), or

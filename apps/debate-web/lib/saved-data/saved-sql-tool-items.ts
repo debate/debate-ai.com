@@ -98,6 +98,9 @@ export function sqlToolItemTitle(key: string, rawData: string, meta: SqlToolRowM
     case "dailyBestCardComments":
       title = text(data.text) ? joined(text(meta.dayKey) || text(data.dayKey), text(data.text)) : "";
       break;
+    case "tournamentResults":
+      title = text(data.teamId) && text(data.tournamentName) ? joined(text(data.teamId), text(data.tournamentName), text(data.date)) : "";
+      break;
   }
   if (title) return clip(title);
   const label = findSqlTool(key)?.label ?? "Saved item";
@@ -145,7 +148,11 @@ export function sqlToolItemTitle(key: string, rawData: string, meta: SqlToolRowM
  * overlay on that deck. A flashcard (`learnCards`, whose `client_id` is the
  * card's own `id`) links to `/reason-editor?flashcard=<id>`, mirroring
  * `buildFlashcardOpenHref` in `@debate-ai/editor/flashcard-link`; the editor
- * opens its Flashcards overlay on that card. Every other table, and a blank
+ * opens its Flashcards overlay on that card. A tournament result
+ * (`tournamentResults`, whose `client_id` is the result's `id`) links to
+ * `/coaching/standings?result=<id>`, mirroring `buildTournamentResultOpenHref`
+ * in `@debate-ai/rankings/leaderboard`; the page highlights that result.
+ * Every other table, and a blank
  * id, opens the tool's page (`toolHref`).
  */
 export function sqlToolItemHref(key: string, toolHref: string, clientId: string | null | undefined): string {
@@ -160,6 +167,7 @@ export function sqlToolItemHref(key: string, toolHref: string, clientId: string 
   if (key === "quickCards") return `/reason-editor?quickCard=${encodeURIComponent(clientId)}`;
   if (key === "learnDecks") return `/reason-editor?flashcardDeck=${encodeURIComponent(clientId)}`;
   if (key === "learnCards") return `/reason-editor?flashcard=${encodeURIComponent(clientId)}`;
+  if (key === "tournamentResults") return `/coaching/standings?result=${encodeURIComponent(clientId)}`;
   return toolHref;
 }
 

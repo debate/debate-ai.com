@@ -255,6 +255,29 @@ come from Tabroom results and openCaselist; see
   Schools). If a season can't be loaded, **Try again** asks for it once
   more.
 
+### Tournament results and standings [#team-rankings-tournament-results]
+
+**Coaching → Tournament results** (`/coaching/standings`, also in the **/tools**
+catalog) ==keeps your own teams' tournament results and ranks the teams by
+qualification points==.
+
+- **Log a result:** team, tournament, date, division, finish (Champion down to
+  Prelims), bid level and prelim record.
+- **Import from CSV:** paste rows with the header
+  `teamId,tournamentName,date,division,finish,bidLevel,prelimWins,prelimLosses`
+  (the last three are optional). Bad rows are skipped and listed; the rest are
+  imported.
+- **Standings:** every team in the log, ranked by points, with how many
+  tournaments counted and the prelim record.
+- **Remove** takes a result out of the log; a result isn't edited in place, so
+  to fix one, remove it and log it again.
+
+==Signed in, results are saved to your account== and follow you to every
+device: opening the page brings in results saved from another device and saves
+this browser's. Signed out, they stay in this browser and the page says so.
+Settings → Saved to your account counts them, exports them and restores them,
+and each one links back to this page with that result highlighted.
+
 #### Team labels [#team-rankings-team-labels]
 
 ==Everywhere the site names a team, it uses the same label==: a bordered box

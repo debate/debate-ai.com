@@ -179,8 +179,8 @@ submodule never diverges from upstream.
 
 The rankings UI lives here too, under its own entry point `@debate-ai/rankings/leaderboard`
 (the root stays React-free for the Worker): the `/practice/rankings` leaderboard, team and school
-profile pages, the matchup simulator, team labels and school logos, follows and "my ranked
-teams". Profile pages get their Videos section from the host through `ProfileVideosProvider`
+profile pages, the matchup simulator, team labels and school logos, follows, "my ranked
+teams" and the Tournament results page (`TournamentResultsPanel`, mounted at `/coaching/standings`). Profile pages get their Videos section from the host through `ProfileVideosProvider`
 (the grid itself is `ProfileVideos` in `debate-videos`, which depends on this package). Also owns
 what used to be `debate-data-sync`'s rankings half: the ranking/results sync scripts
 (`src/sync/`, including `OpponentTeamProfile`), the qualification and tournament-results

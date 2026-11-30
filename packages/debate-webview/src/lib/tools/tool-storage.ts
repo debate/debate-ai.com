@@ -44,6 +44,7 @@ export const TOOL_STORAGE_OVERRIDES: Readonly<Record<string, ToolStorage>> = {
   "/contacts": { kind: "sql", what: "contacts and blocks" },
   "/notifications": { kind: "sql", what: "notifications" },
   "/word-count": { kind: "sql", what: "word-count rounds" },
+  "/coaching/standings": { kind: "sql", what: "tournament results" },
   "/practice/predictions": { kind: "sql", what: "prediction wallets and bets" },
   "/practice/debates": { kind: "sql", what: "online challenges, drill sets, practice profiles and judge pool listings" },
   "/speech-documents": { kind: "sql", what: "speech documents" },
