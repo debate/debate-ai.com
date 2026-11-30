@@ -51,8 +51,6 @@ describe("date cell in the list rows", () => {
       createElement(VideoListRows, {
         videos: [row],
         videoContainerRef: { current: null },
-        favorites: new Set<string>(),
-        onToggleFavorite: () => {},
         onHideVideo: () => {},
         onUnhideVideo: () => {},
         hiddenVideos: new Set<string>(),

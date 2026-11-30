@@ -86,8 +86,6 @@ describe("buildVideoSlots", () => {
 describe("the row list", () => {
   const props = {
     videoContainerRef: { current: null },
-    favorites: new Set<string>(),
-    onToggleFavorite: () => {},
     onHideVideo: () => {},
     onUnhideVideo: () => {},
     hiddenVideos: new Set<string>(),
@@ -158,8 +156,6 @@ describe("round parts the server has not stacked", () => {
     const markup = renderToStaticMarkup(
       createElement(VideoListRows, {
         videoContainerRef: { current: null },
-        favorites: new Set<string>(),
-        onToggleFavorite: () => {},
         onHideVideo: () => {},
         onUnhideVideo: () => {},
         hiddenVideos: new Set<string>(),

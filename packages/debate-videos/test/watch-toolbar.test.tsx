@@ -33,7 +33,6 @@ function renderWatchToolbar(overrides: Record<string, unknown> = {}) {
       isFullscreen: false,
       isTranscriptOpen: true,
       hasTranscript: true,
-      isFavorite: false,
       isInQueue: false,
       isLinkCopied: false,
       canCopyLink: true,
@@ -44,7 +43,6 @@ function renderWatchToolbar(overrides: Record<string, unknown> = {}) {
       onTogglePip: noop,
       onToggleFullscreen: noop,
       onToggleTranscript: noop,
-      onToggleFavorite: noop,
       onAddToQueue: noop,
       onCopyLink: noop,
       onCopyFormatChange: noop,
@@ -118,11 +116,16 @@ describe("WatchToolbar", () => {
     expect(queued).toContain(">2<");
   });
 
+  it("has no standalone star: My Favorites lives in the add to playlist dialog", () => {
+    const markup = renderWatchToolbar({ playlistControl: createElement("button", { "aria-label": "Add to playlist" }) });
+    expect(markup).not.toContain("My Favorites");
+    expect(labels(markup)).toContain("Add to playlist");
+  });
+
   it("marks the state-carrying controls as pressed when they are on", () => {
-    const markup = renderWatchToolbar({ isPipActive: true, isFavorite: true, isFullscreen: true });
+    const markup = renderWatchToolbar({ isPipActive: true, isFullscreen: true });
     expect(markup).toContain('aria-label="Exit picture-in-picture" aria-pressed="true"');
     expect(markup).toContain('aria-label="Exit fullscreen" aria-pressed="true"');
-    expect(markup).toContain('aria-label="Remove from My Favorites" aria-pressed="true"');
   });
 
   it("offers a scales Reveal decision button only when the page gives it a handler", () => {

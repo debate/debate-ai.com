@@ -25,10 +25,6 @@ export interface VideoCardProps {
   showThumbnails: boolean
   /** Topic list used to resolve the year-topic text for the "T" tooltip button. */
   topics?: TopicType[]
-  /** Whether this video is bookmarked as a favourite. */
-  isFavorite: boolean
-  /** Callback invoked with `videoId` to toggle the favourite state. */
-  onToggleFavorite: (videoId: string) => void
   /** Callback invoked with badge text when the date/channel badge is clicked. */
   onBadgeClick: (text: string) => void
   /** Callback invoked with `videoId` when the user confirms hiding a video. */
@@ -60,8 +56,6 @@ function VideoCardComponent({
   video,
   showThumbnails,
   topics,
-  isFavorite,
-  onToggleFavorite,
   onBadgeClick,
   onHideVideo,
   onUnhideVideo,
@@ -181,8 +175,6 @@ function VideoCardComponent({
             viewCount={viewCount}
             description={description}
             yearTopic={yearTopic}
-            isFavorite={isFavorite}
-            onToggleFavorite={onToggleFavorite}
             isInQueue={isInQueue}
             addToQueue={addToQueue}
             videoMeta={videoMeta}

@@ -438,4 +438,91 @@ describe("SavedDataSection More saved work manage", () => {
     expect(manageListUrl("quickCards", 25, " heg ", MORE_SAVED_WORK_BASE)).toBe("/api/settings/saved-data/more/quickCards?offset=25&q=heg")
     expect(manageListUrl("flows", 0, "")).toBe("/api/settings/saved-data/flows")
   })
+
+  describe("Tool data → Manage", () => {
+    const toolSummary = {
+      total: 2,
+      items: [{ key: "docs", label: "Documents", count: 0 }],
+      tools: [{ collection: "judgeProfiles", label: "Judge Profiles", count: 2, href: "/research" }],
+    }
+
+    it("lists a tool's records read-only from the Tool data route, with open and per-record export links", async () => {
+      const fetchMock = vi.fn(async (url: string) => {
+        if (url === "/api/settings/saved-data/tools/judgeProfiles") {
+          return {
+            ok: true,
+            json: async () => ({ items: [{ id: 7, title: "Judge Lee", updatedAt: "2026-11-01T00:00:00.000Z", href: "/research" }], hasMore: false, deletable: false }),
+          }
+        }
+        return { ok: true, json: async () => toolSummary }
+      })
+      vi.stubGlobal("fetch", fetchMock)
+      const host = await mount()
+      const list = host.querySelector('dl[aria-label="Tool data"]')!
+      expect(list).not.toBeNull()
+      const manage = [...list.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Manage saved Judge Profiles data")!
+      expect(manage.getAttribute("aria-expanded")).toBe("false")
+      await act(async () => manage.click())
+      expect(fetchMock).toHaveBeenCalledWith("/api/settings/saved-data/tools/judgeProfiles")
+      expect(manage.textContent).toBe("Hide")
+      expect(manage.getAttribute("aria-expanded")).toBe("true")
+      expect([...host.querySelectorAll("a")].find((a) => a.textContent === "Judge Lee")!.getAttribute("href")).toBe("/research")
+      const exportLink = host.querySelector('a[aria-label="Export Judge Lee as JSON"]')!
+      expect(exportLink.getAttribute("href")).toBe("/api/settings/saved-data/tools/judgeProfiles?id=7")
+      expect(exportLink.hasAttribute("download")).toBe(true)
+      expect([...host.querySelectorAll("button")].some((b) => b.textContent === "Delete")).toBe(false)
+      expect(host.textContent).toContain("To remove Judge Profiles records, open Judge Profiles")
+      await act(async () => manage.click())
+      expect(host.textContent).not.toContain("Judge Lee")
+    })
+
+    it("searches a tool's records on the server", async () => {
+      const fetchMock = vi.fn(async (url: string) => {
+        if (url.startsWith("/api/settings/saved-data/tools/judgeProfiles")) return { ok: true, json: async () => ({ items: [], hasMore: false, deletable: false }) }
+        return { ok: true, json: async () => toolSummary }
+      })
+      vi.stubGlobal("fetch", fetchMock)
+      const host = await mount()
+      await act(async () => [...host.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Manage saved Judge Profiles data")!.click())
+      const input = host.querySelector<HTMLInputElement>('input[aria-label="Search saved judge profiles by title"]')!
+      await act(async () => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!
+        setter.call(input, "lee")
+        input.dispatchEvent(new Event("input", { bubbles: true }))
+      })
+      await act(async () => input.form!.requestSubmit())
+      expect(fetchMock).toHaveBeenCalledWith("/api/settings/saved-data/tools/judgeProfiles?q=lee")
+      expect(host.textContent).toContain('No saved judge profiles match "lee"')
+    })
+
+    it("shows a retry when a tool's records fail to load", async () => {
+      let fail = true
+      const fetchMock = vi.fn(async (url: string) => {
+        if (url.startsWith("/api/settings/saved-data/tools/")) {
+          if (fail) return { ok: false, status: 500, json: async () => ({}) }
+          return { ok: true, json: async () => ({ items: [{ id: 1, title: "Judge Kim", updatedAt: "2026-11-01T00:00:00.000Z", href: "/research" }], hasMore: false, deletable: false }) }
+        }
+        return { ok: true, json: async () => toolSummary }
+      })
+      vi.stubGlobal("fetch", fetchMock)
+      const host = await mount()
+      await act(async () => [...host.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Manage saved Judge Profiles data")!.click())
+      expect(host.textContent).toContain("Couldn't load judge profiles.")
+      fail = false
+      await act(async () => [...host.querySelectorAll("button")].find((b) => b.textContent === "Try again")!.click())
+      expect(host.textContent).toContain("Judge Kim")
+    })
+
+    it("offers no Manage toggle for a tool with no records, and builds list URLs under the Tool data base", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ...toolSummary, tools: [{ collection: "pinnedDebates", label: "Pinned Debates", count: 0 }] }) }),
+      )
+      const host = await mount()
+      expect(host.querySelector('dl[aria-label="Tool data"] button')).toBeNull()
+      const { manageListUrl, TOOL_DATA_BASE, removeToolDataHint } = await import("../../../src/components/settings/sections/SavedDataSection")
+      expect(manageListUrl("pinnedDebates", 25, " r1 ", TOOL_DATA_BASE)).toBe("/api/settings/saved-data/tools/pinnedDebates?offset=25&q=r1")
+      expect(removeToolDataHint("Pinned Debates")).toContain("open Pinned Debates")
+    })
+  })
 })

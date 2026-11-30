@@ -65,7 +65,7 @@ Worked through one at a time; ticked when done on master. The daily school preco
 - **Completed** (2026-11-30, PR [#2249](https://github.com/debate/debate-ai.com/pull/2249), merged in `fc7ccc9d`) — slice: **Restore from export brings back opponent personas**
   - [x] `customOpponentPersonas` joins `RESTORABLE_SQL_TOOLS`, insert-only, always restored private (`shared: false`)
   - [x] Settings marks the table restorable; docs in `features/app-ui.mdx` and `dev-docs/setup/app-schema.md`; Vitest in `saved-data-restore.test.ts`
-- **Completed** (2026-11-30, PR [#2251](https://github.com/debate/debate-ai.com/pull/2251), merged in `a4bcbf5f`) — slice: **Restore from export brings back coach materials with their versions** (the follow-up left by #2249)
+- **Completed** (2026-11-30, branch `claude/gifted-babbage-yccdoz`, PR [#2251](https://github.com/debate/debate-ai.com/pull/2251), merged in `a4bcbf5f`) — slice: **Restore from export brings back coach materials with their versions** (the follow-up left by #2249)
   - Goal: a coach material exported from Settings (Export all, the table's Export, or one row's Export) comes back on Restore together with its earlier versions, so a deleted material isn't lost and its version history isn't either
   - Non-goals: restoring `saved_tournament_results`; changing how the Coaching page merges materials; overwriting anything still in the account
   - [x] Export: every `coachMaterials` row in `moreSavedWork` carries `versions` (its `saved_coach_material_versions` records, oldest first), owner-scoped
@@ -74,20 +74,21 @@ Worked through one at a time; ticked when done on master. The daily school preco
   - [x] Settings: the table is marked restorable, the report names coach materials / earlier versions and says where they show up
   - [x] Vitest: export carries versions, restore, never-overwrite / invalid / oversized / foreign-version skips, Export → delete → Restore round trip
   - [x] Docs (`features/app-ui.mdx`, `dev-docs/setup/app-schema.md`). Verified: saved-data + Settings suites 395/395, `apps/debate-web` and `debate-webview` typecheck clean, `bun run build` 5/5. The full `bun run test` has the same 35 unrelated failures as master (docs routes, native wrapper, school logos, sidebar, rebuttal playlists)
-  - [x] PR opened ([#2251](https://github.com/debate/debate-ai.com/pull/2251)) and merged
-  - Follow-up: a page that opens `saved_tournament_results` — taken by open PR [#2252](https://github.com/debate/debate-ai.com/pull/2252)
-- **In Progress** (2026-11-30, branch `claude/gifted-babbage-t2mrha`, PR [#2254](https://github.com/debate/debate-ai.com/pull/2254)) — slice: **Export all carries your account settings; Restore fills in the ones the account lacks**
-  - Goal: **Export all as JSON** held every saved item but none of the `user_settings` preferences, so restoring into a fresh account left theme, editor / flow editor settings, presets and the rest at their defaults
-  - Non-goals: settings in a single item's or table's export; restoring history (`recent_tools`, `news_*`), earned progress (`quest_streak_sync`, `practice_vs_ai_*`), the brainstorm timer, or consent / onboarding choices (`recording_privacy`, `push_notifications_enabled`, `welcome_dismissed_at`); overwriting a setting the account has
-  - [x] Export: `settings` object in Export all (`exportOwnSettings`, `lib/saved-data/saved-data-settings.ts`), only columns with a value, in `GET /api/settings`' shape
-  - [x] Restore: `parseRestoreFile` reads `settings` (malformed → 400; a settings-only file is valid); `restoreOwnSettings` validates each value with `PUT /api/settings`' validator, writes value settings as `coalesce(column, restored)`, adds only missing keys to the editor / flow editor maps; report gains `restoredSettings`, skips as `kind: "settings"`
-  - [x] Settings UI: Restore's report counts settings and names them, and says existing ones were kept
-  - [x] Vitest: `saved-data-settings.test.ts` (export shape and exclusions, fill-only, validation, map key merge, owner scoping, idempotence, Export all → Restore round trip), `restore-saved-data.test.tsx`
-  - [x] Docs: `features/app-ui.mdx`, `dev-docs/setup/app-schema.md`
-  - [x] Verified: saved-data + restore route suites 172/172, Settings restore UI 19/19, `debate-webview` typecheck clean, `apps/debate-web` typecheck clean outside `debate-help-docs`' ungenerated `.source`, `bun run build` 5/5. Full `bun run test`: the 16 failing files also fail on `master` (docs routes, native wrapper, school / tournament logos, sidebar, rebuttal playlists, storage-key coverage, footer, README badges, `school-rank`)
-  - [x] PR opened ([#2254](https://github.com/debate/debate-ai.com/pull/2254))
+  - [x] PR opened ([#2251](https://github.com/debate/debate-ai.com/pull/2251))
+  - [x] Reviewed and merged
+  - Follow-ups: a page that opens `saved_tournament_results` (taken by open PR #2252)
+- **In Progress** (2026-11-30, branch `claude/gifted-babbage-9z9fxl`, PR [#2257](https://github.com/debate/debate-ai.com/pull/2257)) — slice: **Settings → Tool data → Manage: see each synced tool's records one by one**
+  - Goal: the ~90 synced tool stores (`saved_tool_records`: judge profiles, pinned debates, prep notes…) showed only a count and a whole-tool Export under Settings → Tool data, so a user couldn't see *which* records were in their account. Give each tool row the same read-only **Manage** list More saved work has
+  - Non-goals: deleting records from Settings (each tool's localStorage copy would push them back); per-record deep links into each tool; changing the sync itself
+  - [x] `lib/saved-data/saved-tool-record-items.ts`: `toolRecordItemTitle` (first of `title`/`name`/`label`/`topic`/… in the record, else `<tool> · <id>`), `listOwnToolRecordItemsPage` (owner-scoped, newest first, paged, title search), `exportOwnToolRecordItem` (one record in Export all's `toolRecords` shape, so Restore reads it back); watch history stays unlisted
+  - [x] `GET /api/settings/saved-data/tools/[collection]` (same params and errors as `/more/[key]`: 404 unknown, 401 signed out, 400 bad paging / search / id)
+  - [x] Settings: each Tool data row gets **Manage** → search, open, per-record Export, and a "remove it in the tool" hint; no Delete
+  - [x] Vitest: titles, paging, search, owner scoping, export, Export one → delete → Restore round trip, the route, and the Settings UI (open / search / retry / no toggle at 0)
+  - [x] Docs: `features/app-ui.mdx`, `dev-docs/setup/app-schema.md` (with Known gaps)
+  - [x] Verified: saved-data suites 185/185, Settings suites 247/247, `debate-webview` typecheck clean, `apps/debate-web` clean outside help-docs `.source`, `bun run build` 5/5; full `bun run test` has the same 16 unrelated failing files as master
+  - [x] PR opened ([#2257](https://github.com/debate/debate-ai.com/pull/2257))
   - [ ] Review and merge (moves to Completed once merged)
-  - Follow-ups (not started): settings in a single-table export; a Settings → General "Export settings only" link
+  - Follow-ups (not started): per-record deep links for the most-used collections (judge profiles, prep notes, pinned debates), so a Manage row opens the record, not just the tool
 
 ### \. **Debate Coaching AI Persona**
 
@@ -106,7 +107,18 @@ Worked through one at a time; ticked when done on master. The daily school preco
   - [x] Follows Debate History's search and result filter (search a topic = topic expertise)
   - [x] Vitest coverage (`test/history-progress.test.ts`, `test/debate-history.test.tsx`); docs in `features/rounds.mdx` and `dev-docs/packages/debate-round-practice-ai.mdx`
   - [x] Merged via #2247. Verified: `practice-vs-ai` tests 513/513, package typecheck clean, `bun run build` 5/5. Repo-wide typecheck/test failures are pre-existing on `master` (head-to-head bad merge, fixed by open #2243; rankings path flakiness). Fallacy frequency was already in Debate History.
-  - Follow-ups (not started): argument length per speech; a win-rate-over-time chart; stats across drills, judge decisions and live rounds on one page; stats over every saved round, not only the loaded pages
+  - Follow-ups: ~~argument length per speech~~ (In Progress below); a win-rate-over-time chart; stats across drills, judge decisions and live rounds on one page; stats over every saved round, not only the loaded pages
+
+- **In Progress** (2026-11-30, branch `claude/gifted-babbage-b3zbrw`, PR [#2256](https://github.com/debate/debate-ai.com/pull/2256)) — slice: **Argument length per speech** in Your progress (the first follow-up of #2247)
+  - Goal: see how long your speeches run in each phase next to the opponent's, from the rounds already saved to the account (`practice_vs_ai_debates`)
+  - Non-goals: counting arguments per speech; stats across drills / live rounds; a chart; anything stored or fetched
+  - [x] `speechLengthByPhase` / `countSpeechWords` in `history-progress.ts`: average words per speech per phase, yours (`User`) beside the opponent's (judge lines skipped), phases in first-seen order, blank/malformed lines skipped, phases you never spoke in left out
+  - [x] **Argument length** table in `DebateHistoryProgress`; the panel also shows for rounds still in progress once they hold a speech of yours; follows search and filter
+  - [x] Vitest: `test/history-progress.test.ts`, `test/debate-history.test.tsx`
+  - [x] Docs: `features/rounds.mdx`, `dev-docs/packages/debate-round-practice-ai.mdx` (Known gaps)
+  - [x] Verified: `practice-vs-ai` tests 519/519, package `tsc --noEmit` clean
+  - [x] PR opened ([#2256](https://github.com/debate/debate-ai.com/pull/2256))
+  - [ ] Review and merge (moves to Completed once merged)
 
 1. ability to challenge legends - and speculators bet
 2. random pair webcam debate matching on mutual pref topics
