@@ -10,6 +10,7 @@ export { default as IconCollectiveMind } from "./icon-collective-mind.png";
 export { default as IconLeaderboard } from "./icon-leaderboard.png";
 export { default as IconLectures } from "./icon-lectures.svg";
 export { default as IconNegBubble } from "./icon-neg-bubble.png";
+export { default as IconOpenPublic } from "./icon-open-public.png";
 export { default as IconRead } from "./icon-read.svg";
 export { default as IconRoundsYoutube } from "./icon-rounds-youtube.svg";
 export { default as IconRounds } from "./icon-rounds.svg";
