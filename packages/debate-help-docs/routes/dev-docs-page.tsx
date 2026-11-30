@@ -16,6 +16,7 @@ import { Sparkles } from 'lucide-react';
 import { LLMCopyButton } from '../components/fumadocs/ai/llm-copy-button';
 import { PageNavigationMenu } from '../components/fumadocs/layout/page-navigation-menu';
 import { getPageBreadcrumbs } from '../lib/fumadocs/page-breadcrumbs';
+import { getPageNeighbours } from '../lib/fumadocs/page-neighbours';
 import { DependencyGraph, FileTreeView } from '../components/code-graph/package-code-graph';
 import { DOCS_AI_PROVIDERS } from '../lib/fumadocs/ask-ai-providers';
 import { devPageMarkdownUrl, devSource, type DevPage } from '../lib/fumadocs/dev-source';
@@ -42,7 +43,11 @@ export default async function Page(props: { params: Promise<{ slug?: string[] }>
     <DocsPage toc={toc} full={page.data.full} breadcrumb={{ enabled: false }}>
       <DocsBody>
         <div className="flex flex-row gap-2 items-center border-b pt-2 pb-6">
-          <PageNavigationMenu breadcrumbs={breadcrumbs} outline={toc} />
+          <PageNavigationMenu
+            breadcrumbs={breadcrumbs}
+            outline={toc}
+            neighbours={getPageNeighbours(devSource.pageTree, page.url)}
+          />
           <LLMCopyButton markdownUrl={markdownUrl} />
           <AskAIButton
             markdownUrl={markdownUrl}
