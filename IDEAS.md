@@ -76,7 +76,7 @@ Worked through one at a time; ticked when done on master. The daily school preco
   - [x] Docs (`features/app-ui.mdx`, `dev-docs/setup/app-schema.md`). Verified: saved-data + Settings suites 395/395, `apps/debate-web` and `debate-webview` typecheck clean, `bun run build` 5/5. The full `bun run test` has the same 35 unrelated failures as master (docs routes, native wrapper, school logos, sidebar, rebuttal playlists)
   - [x] PR opened ([#2251](https://github.com/debate/debate-ai.com/pull/2251))
   - [x] Merged via #2251
-- **In Progress** (2026-11-30, branch `claude/gifted-babbage-buwnch`) — slice: **A Tournament results page that opens `saved_tournament_results`** (the follow-up left by #2251)
+- **In Progress** (2026-11-30, branch `claude/gifted-babbage-buwnch`, PR [#2252](https://github.com/debate/debate-ai.com/pull/2252)) — slice: **A Tournament results page that opens `saved_tournament_results`** (the follow-up left by #2251)
   - Goal: tournament results logged or imported for team standings live in the account (SQL) and have a page — Coaching → Tournament results (`/coaching/standings`) — that lists them, logs and imports them, removes them, and ranks the teams; Settings → Saved to your account counts, links, exports and restores them like the other saved work
   - Non-goals: editing a logged result in place (results are log-or-remove, as the table was designed); a custom points-table editor; pulling results from Tabroom
   - [x] `debate-rankings`: pure `mergeTournamentResults` (account ∪ this browser, by id) and a `TournamentResultsPanel` (`./leaderboard`) — loads the account's results, adopts them locally and uploads this browser's unsynced ones; log form, CSV import, per-row remove, ranked standings; signed out it works in this browser only and says so
@@ -85,7 +85,8 @@ Worked through one at a time; ticked when done on master. The daily school preco
   - [x] Vitest: merge, panel (signed in / signed out / log / import / remove / highlight), saved-data counts + item hrefs + restore
   - [x] Docs: `features/team-collaboration.mdx#team-rankings-tournament-results`, `features/app-ui.mdx`, `dev-docs/packages/debate-rankings.mdx`, `dev-docs/setup/app-schema.md`, `packages/README.md`
   - [x] Verification: new suites 16/16, saved-data + Settings + tools + routes suites pass, `debate-rankings` / `debate-webview` / `apps/debate-web` typecheck clean (outside help-docs' generated `.source`), `bun run build` 5/5. Full `bun run test`: 41 failures in 21 files, every one also failing on `master` (rankings data and school logos, docs links, rebuttal playlists, sidebar labels, native wrapper, README badges)
-  - [ ] PR opened, review and merge (moves to Completed once merged)
+  - [x] PR opened ([#2252](https://github.com/debate/debate-ai.com/pull/2252))
+  - [ ] Review and merge (moves to Completed once merged)
   - Follow-ups (not started): a points-table / qualification-cutoff editor on the page (both already sync via `/api/settings`); link a logged team id to its ranked team
 
 ### \. **Debate Coaching AI Persona**
