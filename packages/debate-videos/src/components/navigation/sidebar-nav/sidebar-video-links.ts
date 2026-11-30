@@ -84,10 +84,10 @@ export const VIDEO_GOAT_LINK: SidebarVideoLink = {
   glyph: Star,
 };
 
-/** The viewer's own library, the last rows under "Videos": My Favorites,
+/** The viewer's own library, the last rows under "Videos": My Playlists,
  *  then the watch history. */
 export const VIDEO_LIBRARY_LINKS: SidebarVideoLink[] = [
-  { id: "favorites", href: "/videos/favorites", title: "My Favorites", glyph: Heart },
+  { id: "favorites", href: "/videos/favorites", title: "My Playlists", glyph: Heart },
   { id: "history", href: "/videos/history", title: "Watch History", glyph: History },
 ];
 

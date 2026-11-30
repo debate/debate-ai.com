@@ -23,6 +23,7 @@ import { docsConfig } from '../lib/fumadocs/customize-docs';
 import { getGithubLastEdit } from 'fumadocs-core/content/github';
 import { DocsPageHeader } from '../components/fumadocs/layout/docs-page-header';
 import { getPageBreadcrumbs } from '../lib/fumadocs/page-breadcrumbs';
+import { getPageNeighbours } from '../lib/fumadocs/page-neighbours';
 import { InlinePageToc } from '../components/fumadocs/layout/inline-page-toc';
 import { hasInlineToc } from '../lib/fumadocs/inline-toc';
 import { HeaderToolbar, ToolbarItem } from '../components/fumadocs/layout/header-toolbar';
@@ -166,8 +167,15 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
         <HeaderToolbar>
           {/* First, so it sits right after Search: the trail from the main
               section down, each level a submenu of its siblings, then the
-              page's outline. */}
-          <PageNavigationMenu breadcrumbs={breadcrumbs} outline={toc} />
+              page's outline, with the previous and next page on top. */}
+          <PageNavigationMenu
+            breadcrumbs={breadcrumbs}
+            outline={toc}
+            neighbours={getPageNeighbours(source.pageTree, page.url)}
+          />
+          <ToolbarItem label="Copy" tip="Copy this page as Markdown, for pasting into an AI">
+            <LLMCopyButton markdownUrl={markdownUrl} />
+          </ToolbarItem>
           <ToolbarItem label="Ask AI" tip="Ask an AI about this page">
             <AskAIButton
               markdownUrl={markdownUrl}

@@ -14,9 +14,9 @@ type ReadVoice = typeof import("@debate-ai/editor/read-voice")
 
 /** What each part does on the docs pages (the editor's descriptions say "card"). */
 const PART_HINTS: Record<string, string> = {
-  tag: "Card tags in the editor's Read aloud.",
-  author: "The cite (author and year) a hover card's Read button says first.",
-  text: "The page text Voice reads, and the underlined text of a hover card.",
+  tag: "Page text outside quotes and cites, and card tags in the editor's Read aloud.",
+  author: "Author cites like Smith 19 or (Smith, 2019), and the cite a hover card's Read button says first.",
+  text: "Text inside quotes (or every highlighted word when reading highlights), and a hover card's underlined text.",
 }
 
 export function VoiceSettings() {
