@@ -1,0 +1,100 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  BRAND_ASSET_FALLBACK_ORIGIN,
+  brandAssetKey,
+  brandAssetKeyFromPath,
+  brandAssetResponse,
+  brandAssetSourcePath,
+  fetchBrandAsset,
+  type BrandAssetBucket,
+} from "../index";
+
+const KEY = "school-rank/colleges/yale.0a1b2c3d.png";
+
+function bucketWith(objects: Record<string, string>): BrandAssetBucket {
+  return {
+    get: async (key) =>
+      key in objects
+        ? { body: new Response(objects[key]).body, httpEtag: '"etag"', httpMetadata: { contentType: "image/png" } }
+        : null,
+  };
+}
+
+const get = (path: string, method = "GET") => new Request(`https://d.ebate.app${path}`, { method });
+
+describe("brand asset keys", () => {
+  it("puts the content hash before the extension and reverses it", () => {
+    expect(brandAssetKey("school-rank/colleges/yale.png", "0a1b2c3d")).toBe(KEY);
+    expect(brandAssetSourcePath(KEY)).toBe("school-rank/colleges/yale.png");
+  });
+
+  it("has no repository source for images extracted from npm packages", () => {
+    expect(brandAssetSourcePath("npm/react-app-store-buttons/image.0a1b2c3d.png")).toBeNull();
+  });
+
+  it("rejects paths that are not hashed keys or that climb out of the prefix", () => {
+    expect(brandAssetKeyFromPath(`/brand-assets/${KEY}`)).toBe(KEY);
+    expect(brandAssetKeyFromPath("/brand-assets/school-rank/colleges/yale.png")).toBeNull();
+    expect(brandAssetKeyFromPath("/brand-assets/../secret.0a1b2c3d.png")).toBeNull();
+    expect(brandAssetKeyFromPath("/brand-assets/%E0%A4%A.0a1b2c3d.png")).toBeNull();
+    expect(brandAssetKeyFromPath("/assets/logo.png")).toBeNull();
+  });
+});
+
+describe("brandAssetResponse", () => {
+  it("ignores other paths and methods", async () => {
+    expect(await brandAssetResponse(get("/rank/ld"), bucketWith({}))).toBeNull();
+    expect(await brandAssetResponse(get(`/brand-assets/${KEY}`, "POST"), bucketWith({}))).toBeNull();
+  });
+
+  it("serves a stored object with a year-long immutable cache", async () => {
+    const response = (await brandAssetResponse(get(`/brand-assets/${KEY}`), bucketWith({ [`brand-assets/${KEY}`]: "png" })))!;
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+    expect(response.headers.get("content-type")).toBe("image/png");
+    expect(await response.text()).toBe("png");
+  });
+
+  it("redirects a key that is not uploaded yet to the repository copy", async () => {
+    for (const bucket of [bucketWith({}), undefined]) {
+      const response = (await brandAssetResponse(get(`/brand-assets/${KEY}`), bucket))!;
+      expect(response.status).toBe(302);
+      expect(response.headers.get("location")).toBe(`${BRAND_ASSET_FALLBACK_ORIGIN}school-rank/colleges/yale.png`);
+      expect(response.headers.get("cache-control")).toBe("public, max-age=300");
+    }
+  });
+
+  it("falls back when the bucket read throws", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const failing: BrandAssetBucket = { get: async () => { throw new Error("R2 down"); } };
+    expect((await brandAssetResponse(get(`/brand-assets/${KEY}`), failing))!.status).toBe(302);
+  });
+
+  it("answers a missing npm-extracted image with a transparent placeholder", async () => {
+    const response = (await brandAssetResponse(get("/brand-assets/npm/react-app-store-buttons/image.0a1b2c3d.png"), bucketWith({})))!;
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("image/svg+xml");
+    expect(response.headers.get("x-brand-asset")).toBe("placeholder");
+  });
+
+  it("404s a malformed key under the prefix", async () => {
+    expect((await brandAssetResponse(get("/brand-assets/nope"), bucketWith({})))!.status).toBe(404);
+  });
+});
+
+describe("fetchBrandAsset", () => {
+  it("returns null for paths the image optimizer should read from ASSETS", async () => {
+    expect(await fetchBrandAsset("/_next/static/media/a.png", bucketWith({}))).toBeNull();
+  });
+
+  it("reads the bucket, then the repository copy, for the optimizer", async () => {
+    const stored = (await fetchBrandAsset(`/brand-assets/${KEY}`, bucketWith({ [`brand-assets/${KEY}`]: "png" })))!;
+    expect(await stored.text()).toBe("png");
+
+    const fetcher = vi.fn(async () => new Response("from-cdn"));
+    const fallback = (await fetchBrandAsset(`/brand-assets/${KEY}`, bucketWith({}), fetcher))!;
+    expect(fetcher).toHaveBeenCalledWith(`${BRAND_ASSET_FALLBACK_ORIGIN}school-rank/colleges/yale.png`);
+    expect(await fallback.text()).toBe("from-cdn");
+    expect(fallback.headers.get("content-type")).toBe("image/png");
+  });
+});

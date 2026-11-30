@@ -18,6 +18,15 @@ import { IconSchoolHarvard, IconSchoolToc } from "@debate-ai/icons/schools";
 The importing package lists `"@debate-ai/icons": "workspace:*"` in its
 dependencies.
 
+In the production build of apps/debate-web these files are not shipped with
+the app: each import becomes a `/brand-assets/<path>.<hash>.<ext>` URL that the
+Worker serves from R2 (the `BUILD_ARCHIVE` bucket, under `brand-assets/`), and
+the deploy workflow uploads new files with
+`.github/scripts/upload-brand-assets.mjs`. The same applies to the school
+wordmarks in `@debate-ai/school-rank`. A file that has not been uploaded yet is
+redirected to this folder on jsDelivr, so adding an icon needs no manual step.
+See `apps/debate-web/lib/brand-assets/index.ts`.
+
 ## Layout
 
 | Folder | Contents |

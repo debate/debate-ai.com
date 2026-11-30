@@ -289,6 +289,26 @@ jobs:
           done
           exit 1
 
+      # Logos, wordmarks and icons are not in the build: the Worker serves
+      # them from BUILD_ARCHIVE under `brand-assets/` (lib/brand-assets). Only
+      # new content-hashed keys upload. A key that is missing (this step
+      # failed) falls back to the repository copy on jsDelivr, so a failure
+      # does not hold the deploy back.
+      - name: Upload brand assets
+        continue-on-error: true
+        if: hashFiles(format('apps/{0}/lib/brand-assets/index.ts', matrix.app)) != ''
+        env:
+          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+          CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          for attempt in 1 2 3; do
+            node ../../.github/scripts/upload-brand-assets.mjs && exit 0
+            echo "::warning::uploading brand assets failed (attempt $attempt), retrying"
+            sleep $((attempt * 15))
+          done
+          exit 1
+
       # Retry Cloudflare API errors that can be transient (the opaque
       # `An unknown error has occurred [code: 10002]`) and network failures;
       # anything else fails on the first attempt. If 10002 repeats on every

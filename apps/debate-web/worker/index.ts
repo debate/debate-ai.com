@@ -44,6 +44,7 @@ import {
   type BuildArchiveBucket,
   redirectNotFound,
 } from "../lib/redirects";
+import { brandAssetResponse, fetchBrandAsset, type BrandAssetBucket } from "../lib/brand-assets";
 import { setSiteOriginReader } from "../lib/seo/site-url";
 import { withCanonicalLink } from "../lib/seo/canonical-link";
 import { youtubeWatchRedirect } from "../lib/youtube/video-redirect";
@@ -157,6 +158,11 @@ const worker = {
     // lib/chunk-reload/script.ts). See lib/redirects/missing-build-file.ts.
     // First, though, serve it from the archive of earlier builds when it is
     // there: a tab from before the deploy then keeps working with no reload.
+    // Logos, wordmarks and icons live in R2 rather than in the build
+    // (lib/brand-assets).
+    const brandAsset = await brandAssetResponse(request, env.BUILD_ARCHIVE as BrandAssetBucket | undefined);
+    if (brandAsset) return brandAsset;
+
     const archivedBuildFile = await archivedBuildFileResponse(request, env.BUILD_ARCHIVE);
     if (archivedBuildFile) return archivedBuildFile;
     const missingBuildFile = missingBuildFileResponse(request);
@@ -236,7 +242,9 @@ const worker = {
         if (url.pathname === "/_vinext/image") {
           const allowedWidths = [...DEFAULT_DEVICE_SIZES, ...DEFAULT_IMAGE_SIZES];
           return handleImageOptimization(request, {
-            fetchAsset: (path) => env.ASSETS.fetch(new Request(new URL(path, request.url))),
+            fetchAsset: async (path) =>
+              (await fetchBrandAsset(path, env.BUILD_ARCHIVE as BrandAssetBucket | undefined)) ??
+              env.ASSETS.fetch(new Request(new URL(path, request.url))),
             transformImage: async (body, { width, format, quality }) => {
               const result = await env.IMAGES.input(body).transform(width > 0 ? { width } : {}).output({ format, quality });
               return result.response();
