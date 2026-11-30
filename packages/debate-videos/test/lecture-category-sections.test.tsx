@@ -230,6 +230,17 @@ describe("lecture category sections", () => {
     expect(sectionOf(html, "More")).not.toContain("Open Public");
   });
 
+  it("draws Open Public with its Super Debate badge instead of a lucide glyph", () => {
+    const html = renderToStaticMarkup(
+      createElement(LectureCategoryGridGallery, {
+        categories: [{ key: "open_public", label: "Open Public", count: 5, maxViews: 1 }],
+      }),
+    );
+    const pill = html.slice(html.indexOf('href="/lectures/open_public"'), html.indexOf("</a>", html.indexOf('href="/lectures/open_public"')));
+    expect(pill).toMatch(/<img[^>]*icon-open-public[^>]*class="h-4 w-4 object-contain"/);
+    expect(pill).not.toContain("<svg");
+  });
+
   it("lists Miscellaneous in General, after the other General categories", () => {
     const html = renderToStaticMarkup(
       createElement(LectureCategoryGridGallery, {

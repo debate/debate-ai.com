@@ -1,36 +1,88 @@
 # Submitting to app stores
 
 This covers what each store needs beyond what `native-wrapper-release.yml` already builds.
-None of this is automated — every store below needs an account, credentials only a human on that
+The Microsoft Store MSIX submission is automated (below); the rest is not — every store needs an account, credentials only a human on that
 account can provision, and (for Apple) manual review — so treat this as a checklist, not a script.
 
 ## Microsoft Store (Windows)
 
-Tauri does not build MSIX — it only produces the `.exe` (NSIS) and `.msi` (WiX) installers this
-package's CI already builds. The Microsoft Store submission type for that is an **"EXE or MSI
-app"**: the Store hosts a listing that links to your own signed installer rather than a sandboxed
-MSIX package.
+Tauri does not build MSIX, so `native-wrapper-release.yml` converts the x64 `.msi` itself. The
+`build-msix` job runs `MsixPackagingTool.exe create-package --template <file>` (elevated) and
+checks the result's `AppxManifest.xml` against the identity in [`store.json`](../store.json):
 
-1. Build with a Store-specific config overlay that forces the offline WebView2 installer (Store
-   review rejects the online/evergreen bootstrapper) and code-sign the installer:
-   ```jsonc
-   // tauri.microsoftstore.conf.json (create this file, merged over tauri.conf.json)
-   { "bundle": { "windows": { "webviewInstallMode": { "type": "offlineInstaller" } } } }
-   ```
-   ```bash
-   npm run tauri build -- --config tauri.microsoftstore.conf.json
-   ```
-2. In [Partner Center](https://partner.microsoft.com/dashboard), register the app under
-   **Apps and Games → EXE or MSI app**, using a **Publisher name distinct from the product name**
-   (Store review flags the two matching exactly), and supply the installer's silent-install flag
-   (NSIS's `/S`, applied automatically by Tauri's installer).
-3. Submit for certification. Because the Store links to an external installer, your own
-   update mechanism (Tauri's updater, once enabled — see the main README) is what actually
-   updates users; the Store doesn't auto-update this install type the way it would a native MSIX.
+| `store.json` key | Manifest field |
+| --- | --- |
+| `identityName` (`QwkSearch.DebateAI`) | `Package/Identity/Name` |
+| `publisher` (`CN=C5CBD03F-...`) | `Package/Identity/Publisher` |
+| `publisherDisplayName` (`QwkSearch`) | `Package/Properties/PublisherDisplayName` |
 
-A true sandboxed MSIX is possible but needs a separate third-party packaging step on top of
-Tauri's own bundler (e.g. the community `@choochmeque/tauri-windows-bundle` tool) — not something
-this package sets up by default.
+`storeId`, `packageFamilyName` and `packageSid` are recorded for reference; `storeDeepLink` and
+`webStoreUrl` stay `null` until the product is live. The package version is the app version
+(`src-tauri/tauri.conf.json`, prerelease suffix dropped) plus a `.0` revision, as the Store
+requires. **Every submission needs a higher version than the last one, so bump `version` in
+`profiles/debate-ai.json` and run `bun run configure` before tagging.** The Store also rejects a
+leading `0` major version.
+
+The job produces two copies:
+
+- **Unsigned** (artifact `native-wrapper-msix-store`): submitted to the Store by the
+  `publish-store` job. The Store re-signs it, so no certificate is involved.
+- **Signed** with `PFX_BASE64` (artifact `native-wrapper-msix`): attached to the GitHub Release and
+  published to GitHub Packages as the NuGet package `Debate.AI.Msix` (GitHub Packages has no
+  MSIX registry; the `.msix` is inside the `.nupkg` under `msix/`). The certificate subject must
+  equal `publisher` exactly, so create the `.pfx` with subject `CN=C5CBD03F-FCA6-4656-B5DA-539A1702D683`.
+  Without `PFX_BASE64` this copy is skipped; the Store copy is not affected.
+
+### Runner
+
+`MsixPackagingTool.exe` is a Windows app (Microsoft Store ID `9N5LW3JBCXKF`) that must run
+elevated, and hosted runners may not support it. If `build-msix` fails with "MsixPackagingTool.exe
+is not available", set the repository variable `MSIX_RUNNER_LABELS` to a JSON `runs-on` value for a
+self-hosted Windows runner, e.g. `["self-hosted","windows","msix"]`. That machine needs the MSIX
+Packaging Tool, the Windows SDK (`signtool.exe`), and the runner service running as administrator.
+
+### Publishing to the Store
+
+`publish-store` runs `msstore reconfigure` then `msstore publish <msix> -id 9N5CGFM6Q9CG` (the
+[Microsoft Store Developer CLI](https://learn.microsoft.com/windows/apps/publish/msstore-dev-cli/overview))
+on `windows-latest`. It only runs on a `native-wrapper-v*` tag push, or on a manual run with
+**Submit to the Microsoft Store** (`publish_store`) ticked; otherwise it is skipped.
+
+The Store product must already exist and have had a first submission completed in Partner Center
+(listing, age rating, pricing); the CLI only updates packages after that. One-time setup:
+
+1. In [Partner Center](https://partner.microsoft.com/dashboard) → Account settings → Tenants,
+   associate a Microsoft Entra tenant (or create one).
+2. In the [Entra admin center](https://entra.microsoft.com) → App registrations, register an app.
+3. In Partner Center → Account settings → User management → Microsoft Entra applications, add that
+   app with the **Manager** role.
+4. Create the secrets below under **Settings → Secrets and variables → Actions** (never commit them).
+
+| GitHub secret | Value | Where |
+| --- | --- | --- |
+| `AZURE_AD_TENANT_ID` | Directory (tenant) ID | Entra admin center → Overview |
+| `AZURE_AD_APPLICATION_CLIENT_ID` | Application (client) ID | Entra admin center → App registrations → the app |
+| `AZURE_AD_APPLICATION_SECRET` | Client secret value (shown once) | The app → Certificates & secrets → New client secret |
+| `SELLER_ID` | Partner Center publisher/seller ID | Partner Center → Account settings → Organization profile → Identifiers |
+| `PFX_BASE64`, `PFX_PASSWORD` | Base64 `.pfx` and its password, for the GitHub copy only | Self-signed or CA certificate with subject `CN=C5CBD03F-FCA6-4656-B5DA-539A1702D683` |
+
+Non-secret values (Store ID, identity, publisher) live in `store.json`. GitHub Packages needs no
+extra secret: `publish-msix-package` uses `GITHUB_TOKEN` with `packages: write`.
+
+### Alternative: EXE or MSI listing
+
+Instead of MSIX you can submit the signed `.msi`/`.exe` as an **"EXE or MSI app"** in Partner
+Center, which links to your own installer rather than a sandboxed package. That route needs a
+Store-specific config overlay that forces the offline WebView2 installer:
+
+```jsonc
+// tauri.microsoftstore.conf.json (create this file, merged over tauri.conf.json)
+{ "bundle": { "windows": { "webviewInstallMode": { "type": "offlineInstaller" } } } }
+```
+
+```bash
+npm run tauri build -- --config tauri.microsoftstore.conf.json
+```
 
 ## Mac App Store
 
