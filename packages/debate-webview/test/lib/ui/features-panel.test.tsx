@@ -244,10 +244,10 @@ describe("FeaturesPanel hero layout", () => {
     expect(html).toMatch(/class="[^"]*items-start[^"]*"[^>]*data-testid="hero-layout"/);
   });
 
-  it("centres the store, desktop and README badges on the page below both columns", () => {
+  it("centres the store and README badges on the page below both columns", () => {
     const strip = html.indexOf('data-testid="hero-badges"');
     expect(strip).toBeGreaterThan(html.indexOf("Play video:"));
-    for (const id of ["app-downloads", "desktop-downloads", "readme-badges"]) {
+    for (const id of ["app-downloads", "readme-badges"]) {
       expect(html.indexOf(`data-testid="${id}"`)).toBeGreaterThan(strip);
     }
     expect(html).toMatch(/class="[^"]*items-center[^"]*"[^>]*data-testid="hero-badges"/);
@@ -265,7 +265,7 @@ describe("FeaturesPanel downloads", () => {
     expect(html.indexOf('data-testid="downloads"')).toBeLessThan(html.indexOf('data-testid="readme-badges"'));
   });
 
-  it("puts the Chrome extension first, in its own box with its features, above the app downloads", () => {
+  it("puts the Chrome extension first, in its own box with its features, before the app downloads", () => {
     const box = html.indexOf('data-testid="extension-download"');
     expect(box).toBeGreaterThan(-1);
     expect(box).toBeLessThan(html.indexOf("play.google.com"));
@@ -273,6 +273,24 @@ describe("FeaturesPanel downloads", () => {
     expect(html.indexOf("noecbaibfhbmpapofcdkgchfifmoinfj")).toBeLessThan(html.indexOf('data-testid="app-downloads"'));
     expect(html).toContain("Read cards on the page");
     expect(html).toContain("Offline local app");
+  });
+
+  it("lays the downloads out in two columns: the extension on the left, the native apps and DOIs on the right", () => {
+    expect(html).toMatch(/class="[^"]*sm:grid-cols-\[[^"]*"[^>]*data-testid="downloads"/);
+    const left = html.indexOf('data-testid="extension-download"');
+    const right = html.indexOf('data-testid="native-downloads"');
+    expect(left).toBeGreaterThan(html.indexOf('data-testid="downloads"'));
+    expect(right).toBeGreaterThan(left);
+    const rightColumn = html.slice(right, html.indexOf('data-testid="hero-video"'));
+    for (const platform of ["windows", "macos", "linux"]) {
+      expect(rightColumn).toContain(`data-testid="desktop-download-${platform}"`);
+    }
+    expect(rightColumn).toContain('data-testid="doi-badges"');
+    for (const doi of ["10.5281/zenodo.20320435", "10.5281/zenodo.20320093"]) {
+      expect(rightColumn).toContain(`href="https://doi.org/${doi}"`);
+    }
+    expect(html.slice(left, right)).not.toContain("desktop-download-");
+    expect(html.slice(html.indexOf('data-testid="readme-badges"'))).not.toContain("zenodo.org/badge");
   });
 
   it("links the Android app on Google Play next to the extension", () => {
