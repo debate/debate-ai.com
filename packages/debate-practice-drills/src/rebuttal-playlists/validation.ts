@@ -8,7 +8,14 @@
 
 import { findPlaylistVideo } from "./playlists";
 import { DRILL_ACTIONS } from "./rules";
-import type { DrillSide, NewRebuttalDrill, PlaylistVideo, RebuttalDrillAction, RebuttalDrillStatus } from "./types";
+import type {
+  DrillSide,
+  NewRebuttalDrill,
+  PlaylistVideo,
+  RebuttalDrillAction,
+  RebuttalDrillStatus,
+  RebuttalDrillUpdate,
+} from "./types";
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -45,12 +52,24 @@ export function parseNewRebuttalDrill(payload: unknown): Parsed<ParsedNewDrill> 
 }
 
 /** Reads the body of `PATCH /api/rebuttal-drills/[id]`. */
-export function parseRebuttalDrillUpdate(payload: unknown): Parsed<{ action: RebuttalDrillAction; text?: string }> {
+export function parseRebuttalDrillUpdate(payload: unknown): Parsed<RebuttalDrillUpdate> {
   if (!payload || typeof payload !== "object") return fail("Invalid update.");
-  const body = payload as { action?: unknown; text?: unknown };
+  const body = payload as { action?: unknown; text?: unknown; recorded?: unknown; recordingSeconds?: unknown };
   if (typeof body.action !== "string" || !(DRILL_ACTIONS as readonly string[]).includes(body.action)) {
     return fail("Unknown action.");
   }
   if (body.text !== undefined && typeof body.text !== "string") return fail("The text must be a string.");
-  return { ok: true, value: { action: body.action as RebuttalDrillAction, ...(typeof body.text === "string" ? { text: body.text } : {}) } };
+  if (body.recorded !== undefined && typeof body.recorded !== "boolean") return fail("Invalid recording.");
+  if (body.recordingSeconds !== undefined && (typeof body.recordingSeconds !== "number" || !Number.isFinite(body.recordingSeconds))) {
+    return fail("The recording length must be a number of seconds.");
+  }
+  if (body.recorded === true && body.action !== "submit") return fail("Only a rebuttal can be turned in as a recording.");
+  return {
+    ok: true,
+    value: {
+      action: body.action as RebuttalDrillAction,
+      ...(typeof body.text === "string" ? { text: body.text } : {}),
+      ...(body.recorded === true ? { recorded: true, recordingSeconds: body.recordingSeconds as number | undefined } : {}),
+    },
+  };
 }

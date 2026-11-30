@@ -21,8 +21,14 @@ import { parseChallengeId } from "@debate-ai/practice-rounds/src/practice-partne
 /**
  * One rebuttal drill, moved along by its debaters.
  *
- * PATCH { action, text? } — `submit` (turn in your rebuttal, once; the second
- *   one in sends the drill to the AI judge, which runs before this replies),
+ * GET — the drill as its debater sees it (the round's video page reads it to
+ *   open the redo panel); 404 for anyone not in it.
+ *
+ * PATCH { action, text?, recorded?, recordingSeconds? } — `submit` (turn in
+ *   your rebuttal, once; with `recorded` it is the speech recorded on the
+ *   round's video page, which counts as the redo and needs `recordingSeconds`
+ *   long enough, with `text` its transcript if any; the second one in sends
+ *   the drill to the AI judge, which runs before this replies),
  *   `coach` (AI coach help on a draft in `text`, a few times per side),
  *   `use_ai` (the starter stops waiting and takes the AI as partner — its
  *   rebuttal is written before this replies) or `cancel` (the starter, while
@@ -33,6 +39,27 @@ import { parseChallengeId } from "@debate-ai/practice-rounds/src/practice-partne
  * that changed under the request answers 409; a coach call no model
  * answered answers 503 without spending the request.
  */
+
+export const GET = withRouteErrors(
+  "GET /api/rebuttal-drills/[drillId]",
+  async (_req: NextRequest, context: { params: Promise<{ drillId: string }> }) => {
+    const userId = await getUserId();
+    if (!userId) return NextResponse.json({ error: "Sign in to work on your drills." }, { status: 401 });
+
+    const { drillId } = await context.params;
+    const id = parseChallengeId(drillId);
+    if (!id.ok) return NextResponse.json({ error: "That is not a drill." }, { status: 400 });
+
+    const db = await getDBFromContext();
+    await ensureRebuttalDrillTables(db);
+    const found = await getDrillRow(db, id.value);
+    if (!found || drillSideOf(rowToState(found), userId) === null) {
+      return NextResponse.json({ error: "That drill no longer exists." }, { status: 404 });
+    }
+    const [view] = await drillViewsFor(db, [found], userId, Math.floor(Date.now() / 1000));
+    return NextResponse.json({ drill: view });
+  },
+);
 
 export const PATCH = withRouteErrors(
   "PATCH /api/rebuttal-drills/[drillId]",
@@ -63,8 +90,8 @@ export const PATCH = withRouteErrors(
 
     const nowSeconds = Math.floor(Date.now() / 1000);
     const state = rowToState(found);
-    const { action, text } = update.value;
-    const result = applyDrillMove(state, userId, action, nowSeconds, text);
+    const { action, text, recorded, recordingSeconds } = update.value;
+    const result = applyDrillMove(state, userId, action, nowSeconds, text, recorded ? { seconds: recordingSeconds } : undefined);
     if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });
     const generate = challengeTextGenerator(req);
 
