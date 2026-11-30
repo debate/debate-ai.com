@@ -1,7 +1,7 @@
 /**
  * @fileoverview The who-debated-whom chart's cards: a clicked entry's card
  * stays pinned until another is clicked, and its opponents link to the
- * rounds on Tabroom.
+ * rounds on Tabroom and to the round videos the host finds.
  */
 
 // @vitest-environment jsdom
@@ -16,6 +16,10 @@ vi.mock("next/link", () => ({
 }))
 
 import { HeadToHeadNetworkChart } from "../src/leaderboard/network/HeadToHeadNetworkChart"
+import {
+  HeadToHeadVideosProvider,
+  type HeadToHeadVideoFinder,
+} from "../src/leaderboard/network/HeadToHeadVideosSlot"
 import { buildHeadToHeadNetwork, entryKey } from "../src/leaderboard/network/headToHeadNetwork"
 import type { RankingEntry } from "../src/types"
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -63,13 +67,17 @@ afterEach(() => {
   host = null
 })
 
-function render() {
+function render(find?: HeadToHeadVideoFinder) {
   host = document.createElement("div")
   document.body.append(host)
   root = createRoot(host)
-  act(() => root!.render(createElement(HeadToHeadNetworkChart, { network: NETWORK, formatLabel: "Policy" })))
+  const chart = createElement(HeadToHeadNetworkChart, { network: NETWORK, formatLabel: "Policy", videoStyle: 4 })
+  act(() => root!.render(find ? createElement(HeadToHeadVideosProvider, { find, children: chart }) : chart))
   return host
 }
+
+/** Lets the finder's promise settle and re-render. */
+const flush = () => act(async () => {})
 
 /** The node groups in paint order, by school. */
 function nodeGroup(container: HTMLElement, school: string): SVGGElement {
@@ -124,5 +132,35 @@ describe("HeadToHeadNetworkChart", () => {
     expect(container.textContent).toContain("Kentucky RR Round 3")
     expect(container.textContent).toContain("Northwestern Finals")
     expect(container.querySelector('a[href*="round_id=222222"]')).not.toBeNull()
+  })
+
+  it("links a pinned entry's round videos under each opponent", async () => {
+    const find = vi.fn<HeadToHeadVideoFinder>(async ({ opponents }) =>
+      opponents.map((names, k) =>
+        names.some((n) => n.startsWith("michigan"))
+          ? [{ id: `v${k}`, title: "NDT Finals", href: "/videos/25-26/cpd/ndt/finals/emory-gy-michigan-es", tournament: "NDT", round: "Finals", year: 2026 }]
+          : [],
+      ),
+    )
+    const container = render(find)
+    // Hovering asks for nothing; only the pinned card looks videos up.
+    hover(nodeGroup(container, "Emory"))
+    expect(find).not.toHaveBeenCalled()
+
+    click(nodeGroup(container, "Emory"))
+    await flush()
+    expect(find).toHaveBeenCalledTimes(1)
+    expect(find.mock.calls[0][0].style).toBe(4)
+    expect(find.mock.calls[0][0].team).toContain("emory gy")
+    const video = container.querySelector<HTMLAnchorElement>('a[href^="/videos/"]')
+    expect(video?.getAttribute("href")).toBe("/videos/25-26/cpd/ndt/finals/emory-gy-michigan-es")
+    expect(video?.textContent).toBe("NDT Finals 2026")
+    expect(container.textContent).toContain("1 video")
+  })
+
+  it("shows no videos without a host finder", () => {
+    const container = render()
+    click(nodeGroup(container, "Emory"))
+    expect(container.querySelector('a[href^="/videos/"]')).toBeNull()
   })
 })

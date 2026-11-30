@@ -64,4 +64,10 @@ export {
   ProfileVideosProvider,
   type ProfileVideosProps,
 } from "./profile/ProfileVideosSlot";
+export {
+  HeadToHeadVideosProvider,
+  type HeadToHeadVideo,
+  type HeadToHeadVideoFinder,
+  type HeadToHeadVideoQuery,
+} from "./network/HeadToHeadVideosSlot";
 export { formatCount } from "../format-count";

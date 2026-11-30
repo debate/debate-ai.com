@@ -12,10 +12,11 @@
 
 import Link from "next/link"
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
-import { Minus, Network, Plus, RotateCcw, X } from "lucide-react"
+import { Minus, Network, Play, Plus, RotateCcw, X } from "lucide-react"
 import { formatSiteRating, loadCsvRankingDataset } from "../../rating-offset"
 import type { RankingDatasetId, RankingEntry } from "../../types"
-import { teamHref } from "../profile/rankingProfileHelpers"
+import type { VideoDebateStyle } from "../../topics/debate-topics"
+import { DATASET_VIDEO_STYLE, teamHref } from "../profile/rankingProfileHelpers"
 import {
   buildHeadToHeadNetwork,
   nodeOpponents,
@@ -26,6 +27,7 @@ import {
   type HeadToHeadRound,
 } from "./headToHeadNetwork"
 import { loadHeadToHeadRounds } from "./loadHeadToHeadRounds"
+import { useHeadToHeadVideos, type HeadToHeadVideo } from "./HeadToHeadVideosSlot"
 
 /** One color per rank band, best band first. */
 export const NETWORK_COLORS = ["#7c3aed", "#2563eb", "#0891b2", "#16a34a", "#ca8a04"]
@@ -101,16 +103,69 @@ function RoundLink({
   )
 }
 
+/** "NDT Finals 2024", or the video's title when it has no tournament. */
+function videoLabel(video: HeadToHeadVideo): string {
+  const label = [video.tournament, video.round].filter(Boolean).join(" ")
+  return label ? [label, video.year].filter(Boolean).join(" ") : video.title
+}
+
+/** Play links to a pairing's round videos. */
+function VideoLinks({ videos, className = "" }: { videos: readonly HeadToHeadVideo[]; className?: string }) {
+  if (!videos.length) return null
+  return (
+    <div className={`flex flex-wrap gap-1 ${className}`}>
+      {videos.map((video) => (
+        <Link
+          key={video.id}
+          href={video.href}
+          title={`Watch ${video.title}`}
+          className="inline-flex max-w-full items-center gap-0.5 rounded border border-red-500/40 bg-red-500/5 px-1 text-[10px] leading-4 text-red-700 hover:bg-red-500/15 dark:text-red-400"
+        >
+          <Play className="h-2.5 w-2.5 shrink-0 fill-current" aria-hidden />
+          <span className="truncate">{videoLabel(video)}</span>
+        </Link>
+      ))}
+    </div>
+  )
+}
+
 /**
  * What a hovered or clicked entry or link shows. `interactive` (the pinned
  * corner card) lists every opponent with links to the rounds; the hover card
- * shows the first ten.
+ * shows the first ten. The pinned card also links each pairing's round videos
+ * when the host found any (see `HeadToHeadVideosProvider`).
  */
-function FocusCard({ network, focus, interactive = false }: { network: HeadToHeadNetwork; focus: Focus; interactive?: boolean }) {
+function FocusCard({
+  network,
+  focus,
+  interactive = false,
+  videoStyle,
+}: {
+  network: HeadToHeadNetwork
+  focus: Focus
+  interactive?: boolean
+  videoStyle?: VideoDebateStyle | null
+}) {
+  const opponents = useMemo(
+    () => (focus.kind === "node" ? nodeOpponents(network, focus.index) : []),
+    [network, focus],
+  )
+  // A node asks for its rounds against every opponent; a link for that one pairing.
+  const videoTeam =
+    focus.kind === "node" ? network.nodes[focus.index].entry : network.nodes[network.links[focus.index].source].entry
+  const videoOpponents = useMemo(
+    () =>
+      focus.kind === "node"
+        ? opponents.map((o) => o.node.entry)
+        : [network.nodes[network.links[focus.index].target].entry],
+    [network, focus, opponents],
+  )
+  const videos = useHeadToHeadVideos(videoTeam, videoOpponents, interactive ? videoStyle : null)
+
   if (focus.kind === "node") {
     const node = network.nodes[focus.index]
-    const opponents = nodeOpponents(network, focus.index)
     const shown = interactive ? opponents : opponents.slice(0, 10)
+    const found = videos ? videos.reduce((n, list) => n + list.length, 0) : 0
     return (
       <>
         <p className="font-semibold">
@@ -128,9 +183,15 @@ function FocusCard({ network, focus, interactive = false }: { network: HeadToHea
         </p>
         <p className="mb-1 font-medium">
           Met {opponents.length} of the top {network.nodes.length} in {node.rounds} round{node.rounds === 1 ? "" : "s"}
+          {found > 0 && (
+            <span className="font-normal text-muted-foreground">
+              {" "}
+              · {found} video{found === 1 ? "" : "s"}
+            </span>
+          )}
         </p>
         <ul className="space-y-0.5">
-          {shown.map((o) => (
+          {shown.map((o, k) => (
             <li key={o.node.id}>
               <div className="flex items-center gap-1.5">
                 <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: NETWORK_COLORS[o.node.category] }} />
@@ -167,6 +228,7 @@ function FocusCard({ network, focus, interactive = false }: { network: HeadToHea
                   ))}
                 </div>
               )}
+              {interactive && videos?.[k] && <VideoLinks videos={videos[k]} className="mb-0.5 ml-3.5 mt-0.5" />}
             </li>
           ))}
           {opponents.length > shown.length && (
@@ -205,6 +267,12 @@ function FocusCard({ network, focus, interactive = false }: { network: HeadToHea
           </li>
         ))}
       </ul>
+      {interactive && videos?.[0]?.length ? (
+        <>
+          <p className="mb-1 mt-1.5 font-medium">Videos</p>
+          <VideoLinks videos={videos[0]} />
+        </>
+      ) : null}
     </>
   )
 }
@@ -212,11 +280,14 @@ function FocusCard({ network, focus, interactive = false }: { network: HeadToHea
 export function HeadToHeadNetworkChart({
   network,
   formatLabel,
+  videoStyle = null,
   className = "",
 }: {
   network: HeadToHeadNetwork
   /** Format name for the copy, e.g. "Policy". */
   formatLabel: string
+  /** Video library style of the format, for the pinned card's round videos; `null` shows none. */
+  videoStyle?: VideoDebateStyle | null
   className?: string
 }) {
   const [hovered, setHovered] = useState<Focus | null>(null)
@@ -333,8 +404,8 @@ export function HeadToHeadNetworkChart({
       <p className="mb-3 text-xs text-muted-foreground">
         This season&apos;s top {network.nodes.length} {formatLabel} entries, linked by every round two of them
         debated each other; thicker links are more meetings and bigger dots higher ratings. Hover or tap an entry to
-        see who it met and its record against each, or a link for that pairing; click to keep the card open and
-        follow an opponent to the round on Tabroom. Drag to pan.
+        see who it met and its record against each, or a link for that pairing; click to keep the card open, follow an
+        opponent to the round on Tabroom and watch the rounds that have a video. Drag to pan.
       </p>
 
       <div className="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Rank bands">
@@ -471,7 +542,7 @@ export function HeadToHeadNetworkChart({
             >
               <X className="h-3.5 w-3.5" />
             </button>
-            <FocusCard network={network} focus={pinned} interactive />
+            <FocusCard network={network} focus={pinned} interactive videoStyle={videoStyle} />
           </div>
         )}
         {hovered && !sameFocus(hovered, pinned) && (
@@ -560,5 +631,13 @@ export function HeadToHeadNetworkSection({
   }, [state, datasetId, entries, narrow])
 
   if (!network || network.nodes.length < 2) return null
-  return <HeadToHeadNetworkChart key={`${datasetId}-${network.width}`} network={network} formatLabel={formatLabel} className={className} />
+  return (
+    <HeadToHeadNetworkChart
+      key={`${datasetId}-${network.width}`}
+      network={network}
+      formatLabel={formatLabel}
+      videoStyle={DATASET_VIDEO_STYLE[datasetId] ?? null}
+      className={className}
+    />
+  )
 }

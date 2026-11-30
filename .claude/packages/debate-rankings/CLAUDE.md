@@ -23,7 +23,10 @@ submodule. Two entry points with different rules:
   Videos section is injected: `ProfileVideosProvider` takes the grid
   (`ProfileVideos` from `@debate-ai/videos`), and a profile rendered without a
   provider just has no Videos section. Hosts (`debate-webview`'s team and
-  school routes) wrap the pages.
+  school routes) wrap the pages. The "Who debated whom" graph's round videos
+  work the same way: `HeadToHeadVideosProvider` takes a finder, and
+  `HeadToHeadVideos` from `@debate-ai/videos` wraps the leaderboard on
+  `/rank` and in `LecturesPage`.
 - **The leaderboard UI owns its primitives** (`src/leaderboard/ui/`), copied
   from `debate-videos`'s; `src/schools/ui` uses this package's own copies in `src/ui/`.
 - **Don't edit the submodule.** Site-only additions belong here so

@@ -24,6 +24,7 @@ import { normalizeCategoryKey } from "../data/video-rows"
 import { MAX_VIDEO_PAGE_SIZE } from "../data/video-query"
 import type { CategoryType, DebateStyle } from "../types/videos"
 import { LeaderboardPanel } from "@debate-ai/rankings/src/leaderboard/RankingsLeaderboardPanel"
+import { HeadToHeadVideos } from "./HeadToHeadVideos"
 import { LeaderboardFilterBar } from "@debate-ai/rankings/src/leaderboard/LeaderboardFilterBar"
 import type { Division, LeaderboardView } from "@debate-ai/rankings/src/leaderboard/leaderboardUtils"
 import { VALID_DIVISIONS, VALID_LEADERBOARD_VIEWS, currentSeasonYear, seasonYears } from "@debate-ai/rankings/src/leaderboard/leaderboardUtils"
@@ -499,15 +500,17 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
                 </div>
               }
             />
-            <LeaderboardPanel
-              controlledDivision={leaderboardDivision}
-              controlledView={leaderboardView}
-              controlledYear={leaderboardYear}
-              onControlledDivisionChange={handleDivisionChange}
-              onControlledViewChange={handleLeaderboardViewChange}
-              onControlledYearChange={setLeaderboardYear}
-              history={meta?.history}
-            />
+            <HeadToHeadVideos>
+              <LeaderboardPanel
+                controlledDivision={leaderboardDivision}
+                controlledView={leaderboardView}
+                controlledYear={leaderboardYear}
+                onControlledDivisionChange={handleDivisionChange}
+                onControlledViewChange={handleLeaderboardViewChange}
+                onControlledYearChange={setLeaderboardYear}
+                history={meta?.history}
+              />
+            </HeadToHeadVideos>
           </div>
         </div>
       </LecturesSidebarShell>
