@@ -198,6 +198,20 @@
   padding: 0 1px;
 }
 
+/*
+ * Text recovered from the source where the card had a [...] (.github/scripts/
+ * recover-reference-elisions.mjs). It is context, not read text: shown in a
+ * different tint from the author highlight, with a dashed underline, at the
+ * unread size, and left out of the read-aloud text.
+ */
+.prose .debate-card mark.debate-elided {
+  background-color: color-mix(in oklab, var(--color-fd-foreground) 9%, transparent);
+  border-bottom: 1px dashed var(--color-fd-muted-foreground);
+  font-size: 0.75rem;
+  color: var(--color-fd-muted-foreground);
+  cursor: help;
+}
+
 .prose .debate-card .stats {
   font-size: 0.7rem;
 }
@@ -760,6 +774,6 @@ html[data-debate-minimize-unread="on"]
 html[data-debate-minimize-unread="on"]
   .synergy-slayer-doc
   :is(p, li)
-  :is(u, mark, strong.reader-emphasis):not(.debate-u--no-underline, .citation-card *) {
+  :is(u, mark, strong.reader-emphasis):not(.debate-u--no-underline, .debate-elided, .citation-card *) {
   font-size: var(--debate-read-size);
 }
