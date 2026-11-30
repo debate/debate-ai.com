@@ -245,14 +245,16 @@ describe("CategoryDock layout", () => {
     expect(fixedBars()[0].className).toContain("left-2");
   });
 
-  it("sits beside the icon rail in the editor while the rail is collapsed", () => {
+  it("never floats over the editor, whether or not its icon rail is collapsed", () => {
     mocks.pathname = "/reason-editor";
     mocks.sidebarCollapsed = true;
     const view = mount(<CategoryDock />);
-    expect(fixedBars()[0].className).toContain("left-16");
+    expect(fixedBars()[0].className).toMatch(/\bhidden\b/);
+    expect(fixedBars()[0].className).not.toContain("md:block");
     mocks.railExpanded = true;
     view.rerender(<CategoryDock />);
-    expect(fixedBars()[0].className).toContain("left-2");
+    expect(fixedBars()[0].className).toMatch(/\bhidden\b/);
+    expect(fixedBars()[0].className).not.toContain("md:block");
   });
 
   it("renders just a sticky, column-bound dock when embedded, with one set of links", () => {

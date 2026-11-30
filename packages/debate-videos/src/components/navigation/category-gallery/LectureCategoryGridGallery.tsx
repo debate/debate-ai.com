@@ -40,9 +40,9 @@ import {
   Landmark,
   Presentation,
   Vote,
-  Megaphone,
   Archive,
 } from "lucide-react";
+import { IconOpenPublic } from "@debate-ai/icons/app-icons";
 import { FormatBadgeCards, MAIN_FORMAT_BADGES } from "./FormatBadgeCards";
 import { GlowingEffect } from "../../../ui/effects/glowing-effect";
 import { cn } from "../../../ui/lib/utils";
@@ -206,7 +206,10 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   "Congress": <Vote className="h-4 w-4" />,
   "Speech": <Mic className="h-4 w-4" />, // Example icon, adjust as needed
   "NSDA Speech": <Mic className="h-4 w-4" />,
-  "Open Public": <Megaphone className="h-4 w-4" />,
+  "Open Public": (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={IconOpenPublic} alt="" className="h-4 w-4 object-contain" loading="lazy" />
+  ),
   "Miscellaneous": <Archive className="h-4 w-4" />,
 };
 
@@ -384,7 +387,7 @@ function GalleryPill({
           isSelected && "border-primary bg-primary/10 hover:bg-primary/15",
         )}
       >
-        <span className={cn("shrink-0 text-muted-foreground", compact && "[&>svg]:h-3.5 [&>svg]:w-3.5")}>
+        <span className={cn("shrink-0 text-muted-foreground", compact && "[&>svg]:h-3.5 [&>svg]:w-3.5 [&>img]:h-3.5 [&>img]:w-3.5")}>
           {icon}
         </span>
         <span className="min-w-0 flex-1 truncate text-xs font-medium leading-tight text-foreground">

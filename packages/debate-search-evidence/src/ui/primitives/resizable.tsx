@@ -28,10 +28,38 @@ function ResizablePanelGroup({
   )
 }
 
+type PanelSize = React.ComponentProps<typeof Panel>['defaultSize']
+
+/**
+ * react-resizable-panels v4 reads a bare number as pixels, so `defaultSize={20}`
+ * yields a 20px panel and `minSize={10}` a 10px floor — the cards page opened
+ * with every pane a few dozen pixels wide. Panel sizes across this package are
+ * percentages of the group, so a bare number becomes `"<n>%"`; strings pass
+ * through untouched, which keeps explicit `"240px"` sizes available.
+ */
+function toPercentSize(size: PanelSize): PanelSize {
+  return typeof size === 'number' ? `${size}%` : size
+}
+
 function ResizablePanel({
+  defaultSize,
+  minSize,
+  maxSize,
+  collapsedSize,
+  className,
   ...props
 }: React.ComponentProps<typeof Panel>) {
-  return <Panel data-slot="resizable-panel" {...props} />
+  return (
+    <Panel
+      data-slot="resizable-panel"
+      className={cn('min-w-0', className)}
+      defaultSize={toPercentSize(defaultSize)}
+      minSize={toPercentSize(minSize)}
+      maxSize={toPercentSize(maxSize)}
+      collapsedSize={toPercentSize(collapsedSize)}
+      {...props}
+    />
+  )
 }
 
 function ResizableHandle({
@@ -59,4 +87,4 @@ function ResizableHandle({
   )
 }
 
-export { ResizablePanelGroup, ResizablePanel, ResizableHandle }
+export { ResizablePanelGroup, ResizablePanel, ResizableHandle, toPercentSize }

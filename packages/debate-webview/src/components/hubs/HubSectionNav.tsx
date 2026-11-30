@@ -16,7 +16,8 @@
  *   (`role="tablist"`, arrow keys move between tabs) with an icon per
  *   section; scrolls horizontally on narrow screens instead of wrapping, or, with
  *   `rows`, splits the tabs into that many evenly sized rows that wrap further
- *   when a row doesn't fit.
+ *   when a row doesn't fit; or, with `grouped`, lays the tabs out under a label
+ *   per {@link HubSection.group} so a long list reads as a few labelled sets.
  * - {@link HubSectionIntro}: a heading card for the active section — what
  *   it's for, a chip per panel that scrolls to it, an "open as its own page"
  *   link per panel that has one, and a link to the docs guide.
@@ -115,6 +116,29 @@ export interface HubSectionNavProps<Id extends string> {
    * lines rather than scrolling.
    */
   rows?: number
+  /**
+   * Lay the tabs out under a small heading per {@link HubSection.group}, one
+   * group per line (default `false`). Tabs without a group fall under the
+   * previous tab's group. Takes precedence over `rows`; the sections must
+   * already be ordered so each group's tabs are contiguous.
+   */
+  grouped?: boolean
+}
+
+/**
+ * Splits `sections` into runs of consecutive tabs that share a group, in order.
+ * A tab with no group joins the run before it.
+ */
+export function splitIntoGroups<Id extends string>(
+  sections: readonly HubSection<Id>[],
+): { label: string | undefined; sections: HubSection<Id>[] }[] {
+  const runs: { label: string | undefined; sections: HubSection<Id>[] }[] = []
+  for (const section of sections) {
+    const last = runs[runs.length - 1]
+    if (last && (section.group === undefined || section.group === last.label)) last.sections.push(section)
+    else runs.push({ label: section.group, sections: [section] })
+  }
+  return runs
 }
 
 /** Splits `items` in order into `rows` chunks of near-equal size, earlier chunks larger. */
@@ -139,10 +163,12 @@ export function HubSectionNav<Id extends string>({
   showPanelCounts = true,
   sticky = true,
   rows = 1,
+  grouped = false,
 }: HubSectionNavProps<Id>) {
   const tabRefs = useRef<Map<Id, HTMLButtonElement>>(new Map())
-  const multiRow = rows > 1
-  const tabRows = multiRow ? splitIntoRows(sections, rows) : [sections]
+  const multiRow = grouped || rows > 1
+  const tabGroups = grouped ? splitIntoGroups(sections) : null
+  const tabRows = tabGroups ? tabGroups.map((group) => group.sections) : multiRow ? splitIntoRows(sections, rows) : [sections]
 
   const focusTab = (id: Id) => {
     tabRefs.current.get(id)?.focus()
@@ -218,6 +244,29 @@ export function HubSectionNav<Id extends string>({
               </button>
             )
           })
+          const groupLabel = tabGroups?.[rowIndex]?.label
+          if (tabGroups) {
+            return (
+              <div
+                key={rowIndex}
+                role="presentation"
+                data-tab-group={groupLabel ?? ""}
+                className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3"
+              >
+                {groupLabel ? (
+                  <span
+                    aria-hidden="true"
+                    className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground sm:w-36"
+                  >
+                    {groupLabel}
+                  </span>
+                ) : null}
+                <div role="presentation" className="flex flex-wrap gap-1">
+                  {tabs}
+                </div>
+              </div>
+            )
+          }
           return multiRow ? (
             <div key={rowIndex} role="presentation" data-tab-row={rowIndex} className="flex flex-wrap gap-1">
               {tabs}

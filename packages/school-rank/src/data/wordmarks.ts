@@ -13,6 +13,7 @@ export type WordmarkRow = readonly [file: string, level: "college" | "high-schoo
 export const WORDMARK_ROWS: readonly WordmarkRow[] = [
   // Colleges
   ["colleges/baylor.png", "college", "Baylor University", "TX"],
+  ["colleges/csu-fullterton.png", "college", "California State University, Fullerton", "CA"],
   ["colleges/csu-long-beach.png", "college", "California State University, Long Beach", "CA"],
   ["colleges/dartmouth.png", "college", "Dartmouth College", "NH"],
   ["colleges/emory.png", "college", "Emory University", "GA"],
@@ -40,20 +41,25 @@ export const WORDMARK_ROWS: readonly WordmarkRow[] = [
   ["colleges/uc-berkeley.png", "college", "University of California, Berkeley", "CA"],
   ["colleges/ut-dallas.png", "college", "University of Texas at Dallas", "TX"],
   ["colleges/wake-forest.png", "college", "Wake Forest University", "NC"],
+  ["colleges/west-georgia.png", "college", "University of West Georgia", "GA"],
   ["colleges/western-kentucky.png", "college", "Western Kentucky University", "KY"],
   ["colleges/yale.png", "college", "Yale University", "CT"],
   // High schools (names as the Niche lists spell them)
   ["high-schools/bellarmine.png", "high-school", "Bellarmine College Preparatory", "CA"],
+  ["high-schools/berkeley.png", "high-school", "Berkeley High School", "CA"],
   ["high-schools/blake.png", "high-school", "The Blake School", "MN"],
   ["high-schools/bronx.png", "high-school", "Bronx High School of Science", "NY"],
   ["high-schools/caddo-magnet.png", "high-school", "Caddo Parish Magnet High School", "LA"],
   ["high-schools/carrollton-school-of-the-sacred-heart.png", "high-school", "Carrollton School of the Sacred Heart", "FL"],
   ["high-schools/college-prep.png", "high-school", "The College Preparatory School", "CA"],
   ["high-schools/coppell.png", "high-school", "Coppell High School", "TX"],
+  ["high-schools/damien.png", "high-school", "Damien High School", "CA"],
+  ["high-schools/fairmont.png", "high-school", "Fairmont Preparatory Academy", "CA"],
   ["high-schools/glenbrook-north.png", "high-school", "Glenbrook North High School", "IL"],
   ["high-schools/glenbrook-south.png", "high-school", "Glenbrook South High School", "IL"],
   ["high-schools/greenhill.png", "high-school", "Greenhill School", "TX"],
   ["high-schools/harker.png", "high-school", "The Harker School", "CA"],
+  ["high-schools/harrison.png", "high-school", "Harrison High School", "NY"],
   ["high-schools/harvard-westlake.png", "high-school", "Harvard-Westlake School", "CA"],
   ["high-schools/kinkaid.png", "high-school", "The Kinkaid School", "TX"],
   ["high-schools/lexington.png", "high-school", "Lexington High School", "MA"],
@@ -76,6 +82,14 @@ export const WORDMARK_ROWS: readonly WordmarkRow[] = [
   ["high-schools/westwood.png", "high-school", "Westwood High IB World School", "TX"],
   ["high-schools/whitney-young.png", "high-school", "Whitney M. Young Magnet High School", "IL"],
   ["high-schools/woodward.png", "high-school", "Woodward Academy - College Park", "GA"],
+]
+
+/**
+ * Private high schools with a wordmark that are not in the bundled Niche top
+ * 800 private list. They are added to the private division unranked.
+ */
+export const PRIVATE_HIGH_SCHOOLS_OUTSIDE_NICHE: readonly (readonly [name: string, state: string])[] = [
+  ["Damien High School", "CA"],
 ]
 
 /** Debate-circuit nicknames for the wordmark high schools, added to their search aliases. */
@@ -109,6 +123,9 @@ export const HIGH_SCHOOL_ALIASES: Readonly<Record<string, readonly string[]>> = 
   "Whitney M. Young Magnet High School": ["Whitney Young"],
   "Woodward Academy - College Park": ["Woodward"],
   "Thomas Jefferson High School for Science & Technology": ["TJHSST", "TJ"],
+  "Damien High School": ["Damien"],
+  "Fairmont Preparatory Academy": ["Fairmont", "Fairmont Prep"],
+  "Harrison High School": ["Harrison"],
   "Bergen County Academies": ["Bergen", "BCA"],
   "Stuyvesant High School": ["Stuy"],
 }
