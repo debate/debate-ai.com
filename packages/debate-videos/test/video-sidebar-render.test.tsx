@@ -229,7 +229,8 @@ describe("the sidebar's heading structure", () => {
     const html = renderSidebar();
     expect(html).toContain("Coach Workspace");
     expect(html).toContain("Research Workspace");
-    expect(html).toContain("Prep Workspace");
+    expect(html).toContain("Research Agents");
+    expect(html).not.toContain("Prep Workspace");
     // ...alongside the Videos node's own links, which were never in doubt.
     expect(html).toContain("Debate Rounds");
     expect(html).toContain("My Favorites");

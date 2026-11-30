@@ -11,9 +11,10 @@
  * at the catalog with nothing after it. This is that footer: a brand block
  * (wordmark and slogan) beside the sidebar's apps and tool
  * sections, each a column holding every item the sidebar lists under it, plus
- * a Help and Support column (docs and email). Below a divider, the copyright
- * and the Terms and Privacy links sit beside one row of icon buttons for the
- * site and community links.
+ * a Help and Support column (docs and email). The brand block also carries,
+ * under the slogan, one row of icon buttons for the site and community links
+ * and then the copyright with the Terms and Privacy links, so the column
+ * fills the space beside the taller link columns. There is no bottom bar.
  *
  * Its colors are theme tokens (`background`, `foreground`, `muted-foreground`,
  * `border`, `primary`, `accent`), the same ones the page and sidebar use, so it
@@ -89,7 +90,7 @@ const YOUTUBE_URL = "https://www.youtube.com/@agents_dev_vids";
 const LEGAL_HREFS = new Set(["/legal/terms", "/legal/privacy"]);
 
 /**
- * The bottom bar's icon row: `FOOTER_LINKS` in their own order (minus the two
+ * The brand block's icon row: `FOOTER_LINKS` in their own order (minus the two
  * legal pages, which have their own text links), Docs drawn as a document, then YouTube. YouTube is footer-only, so it is added here rather
  * than to `FOOTER_LINKS`, which the sidebar footer and the dock menu share.
  */
@@ -197,7 +198,7 @@ function FooterRow({
 /**
  * The standard footer for a full-width page.
  *
- * @returns The footer element: brand block, link columns, and the bottom bar.
+ * @returns The footer element: brand block (wordmark, slogan, icons, copyright, legal links) and link columns.
  */
 export function SiteFooter() {
   return (
@@ -219,6 +220,27 @@ export function SiteFooter() {
               If AI is humanity&apos;s last invention, then the debate on collective
               consciousness is the final frontier.
             </p>
+            <nav aria-label="Site" className="mt-4">
+              <ul className="flex flex-wrap gap-2">
+                {SITE_ICON_LINKS.map((link) => (
+                  <li key={`${link.href}:${link.label}`}>
+                    <FooterRow {...link} iconOnly />
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            <div className="mt-4 flex flex-col gap-y-1 text-xs text-muted-foreground">
+              <p>© 2026 Debate AI Institute. All rights reserved.</p>
+              <nav aria-label="Legal">
+                <ul className="flex gap-4">
+                  {LEGAL_LINKS.map((link) => (
+                    <li key={link.href}>
+                      <FooterRow {...link} />
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-3 lg:grid-cols-none lg:grid-flow-col lg:gap-x-12">
@@ -237,32 +259,6 @@ export function SiteFooter() {
               </nav>
             ))}
           </div>
-        </div>
-
-        <div className="mt-6 flex flex-col items-center gap-4 border-t border-border pt-4 sm:flex-row sm:justify-between">
-          <div className="flex flex-col items-center gap-x-4 gap-y-1 sm:flex-row">
-            <p className="text-center text-xs text-muted-foreground sm:text-left">
-              © 2026 Debate AI Institute. All rights reserved.
-            </p>
-            <nav aria-label="Legal">
-              <ul className="flex gap-4">
-                {LEGAL_LINKS.map((link) => (
-                  <li key={link.href}>
-                    <FooterRow {...link} />
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          </div>
-          <nav aria-label="Site">
-            <ul className="flex flex-wrap justify-center gap-2">
-              {SITE_ICON_LINKS.map((link) => (
-                <li key={`${link.href}:${link.label}`}>
-                  <FooterRow {...link} iconOnly />
-                </li>
-              ))}
-            </ul>
-          </nav>
         </div>
       </div>
     </footer>
