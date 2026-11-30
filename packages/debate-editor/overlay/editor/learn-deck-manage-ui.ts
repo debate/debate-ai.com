@@ -39,6 +39,12 @@ import { pushOverlay, popOverlay, isTopOverlay } from './overlay-stack.js';
 export interface DeckManageSectionOptions {
   store?: LearnStore;
   sync?: LearnDecksSync;
+  /**
+   * A deck to land on — a `?flashcardDeck=<id>` link from Settings → Manage
+   * (`flashcard-deck-link-open.ts`). Its row is outlined and marked
+   * `aria-current`, its cards are shown, and it is scrolled into view once.
+   */
+  linkedDeckId?: string | null;
 }
 
 export interface DeckManageSection {
@@ -90,8 +96,11 @@ export function buildDeckManageSection(opts: DeckManageSectionOptions = {}): Dec
   list.className = 'pmd-deck-manage-list';
   section.appendChild(list);
 
+  const linkedDeckId = opts.linkedDeckId?.trim() || null;
   /** deckId currently showing its card picker, or null if none is expanded. */
-  let expanded: string | null = null;
+  let expanded: string | null = linkedDeckId;
+  /** Whether the linked deck's row still needs scrolling into view. */
+  let scrollPending = linkedDeckId !== null;
 
   function render(): void {
     syncStatus.textContent = sync.isSynced() ? 'Synced to your account' : 'Not synced — sign in to sync';
@@ -107,11 +116,28 @@ export function buildDeckManageSection(opts: DeckManageSectionOptions = {}): Dec
     }
     if (expanded !== null && !decks.some((d) => d.deckId === expanded)) expanded = null;
     for (const deck of decks) list.appendChild(deckRow(deck));
+    if (scrollPending) {
+      const linkedRow = list.querySelector<HTMLElement>('.pmd-deck-manage-row-linked');
+      // Only once the section is on the page (the first render runs before
+      // the overlay is attached; `sync.init()`'s re-render follows it).
+      if (linkedRow?.isConnected) {
+        scrollPending = false;
+        linkedRow.scrollIntoView?.({ block: 'nearest' });
+      }
+    }
   }
 
   function deckRow(deck: CustomDeck): HTMLElement {
     const row = document.createElement('div');
     row.className = 'pmd-deck-manage-row';
+    if (deck.deckId === linkedDeckId) {
+      // Outlined inline: the deck styles live in the upstream stylesheet.
+      row.classList.add('pmd-deck-manage-row-linked');
+      row.setAttribute('aria-current', 'true');
+      row.style.outline = '2px solid var(--pmd-c-accent)';
+      row.style.outlineOffset = '1px';
+      row.style.background = 'var(--pmd-c-accent-soft)';
+    }
 
     const head = document.createElement('div');
     head.className = 'pmd-deck-manage-head';
@@ -270,8 +296,25 @@ let openOverlay: HTMLElement | null = null;
  * (`learn-manage-ui.ts`'s "Decks" button), mirroring
  * `openReviewLogHistory`'s escape-key / click-outside chrome exactly.
  * Single instance — a second call while one is already open is a no-op.
+ * Takes no arguments: it is wired straight to a click listener.
  */
 export function openDeckManage(): void {
+  showDeckManage(null);
+}
+
+/**
+ * Opens "Decks" on one deck (see `DeckManageSectionOptions.linkedDeckId`) —
+ * the `?flashcardDeck=<id>` link. An overlay already open is replaced so the
+ * deck is shown.
+ */
+export function openDeckManageAt(deckId: string): void {
+  closeOpenOverlay?.();
+  showDeckManage(deckId);
+}
+
+let closeOpenOverlay: (() => void) | null = null;
+
+function showDeckManage(linkedDeckId: string | null): void {
   if (openOverlay) return;
 
   const overlay = document.createElement('div');
@@ -289,7 +332,7 @@ export function openDeckManage(): void {
   close.addEventListener('click', cleanup);
   dialog.appendChild(close);
 
-  const { element, destroy } = buildDeckManageSection();
+  const { element, destroy } = buildDeckManageSection({ linkedDeckId });
   dialog.appendChild(element);
 
   const overlayToken = pushOverlay();
@@ -314,5 +357,7 @@ export function openDeckManage(): void {
     popOverlay(overlayToken);
     overlay.remove();
     openOverlay = null;
+    closeOpenOverlay = null;
   }
+  closeOpenOverlay = cleanup;
 }
