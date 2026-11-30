@@ -105,10 +105,10 @@ describe("BracketCard", () => {
   it("shrinks the bracket to the first round still shown", async () => {
     const el = await render(card());
     const height = () => (section(el, "Final").querySelector("[style]") as HTMLElement).style.height;
-    expect(height()).toBe("736px");
+    expect(height()).toBe("672px");
     await click(section(el, "Octas").querySelector("button"));
     expect(matchups(el)).toHaveLength(7);
-    expect(height()).toBe("368px");
+    expect(height()).toBe("336px");
   });
 
   it("hides the card body from its title, and the collapse-all control with it", async () => {
