@@ -7,6 +7,7 @@ import {
   canPaintMyFilesIndex,
   myFilesOwnerOf,
   clearStoredMyFilesIndex,
+  fetchMyFilesIndex,
   indexEntryToDocument,
   isIndexOnlyDocument,
   MY_FILES_INDEX_URL,
@@ -190,6 +191,57 @@ describe("checking the server index", () => {
     expect(isIndexOnlyDocument(rows[3])).toBe(false);
     expect(stale).toEqual([2, 3]);
     expect(removed).toEqual([9]);
+  });
+
+  it("reconcileMyFilesIndex keeps cached files a truncated index leaves out", () => {
+    const index = { ...buildMyFilesIndex([doc({ id: 1, updatedAt: T1 })]), truncated: true as const };
+    const cached = [doc({ id: 1, updatedAt: T1 }), doc({ id: 9, content: "<p>older file</p>", updatedAt: T1 })];
+    const { rows, stale, removed } = reconcileMyFilesIndex(index, cached);
+    expect(rows.map((row) => row.id)).toEqual([1, 9]);
+    expect(rows[1]).toMatchObject({ content: "<p>older file</p>" });
+    expect(stale).toEqual([]);
+    expect(removed).toEqual([]);
+  });
+
+  it("parseMyFilesIndex keeps the truncated flag and nothing else unknown", () => {
+    expect(parseMyFilesIndex({ version: 2, items: [], truncated: true })?.truncated).toBe(true);
+    expect(parseMyFilesIndex({ version: 2, items: [], truncated: "yes" })).not.toHaveProperty("truncated");
+  });
+});
+
+describe("fetchMyFilesIndex", () => {
+  const index = buildMyFilesIndex([doc({ id: 1, updatedAt: "2026-11-01T10:00:00.000Z" })]);
+
+  it("says busy for a 503 or 429, and keeps the stored copy", async () => {
+    const storage = memoryStorage();
+    writeStoredMyFilesIndex(buildMyFilesIndex([doc({ id: 7 })]), storage);
+    for (const status of [503, 429]) {
+      const fetchImpl = (async () =>
+        new Response(JSON.stringify({ busy: true }), { status })) as unknown as typeof fetch;
+      expect(await fetchMyFilesIndex({ fetchImpl, storage })).toEqual({ status: "busy", index: null });
+    }
+    expect(readStoredMyFilesIndex(storage)?.items.map((row) => row.id)).toEqual([7]);
+  });
+
+  it("says busy when the server does not answer in time", async () => {
+    const fetchImpl = ((_url: string, init?: RequestInit) =>
+      new Promise((_, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+      })) as unknown as typeof fetch;
+    expect(await fetchMyFilesIndex({ fetchImpl, storage: null, timeoutMs: 10 })).toEqual({ status: "busy", index: null });
+  });
+
+  it("says error for any other failure, and ok with the index otherwise", async () => {
+    const failing = (async () => new Response("{}", { status: 500 })) as unknown as typeof fetch;
+    expect((await fetchMyFilesIndex({ fetchImpl: failing, storage: null })).status).toBe("error");
+    const offline = (async () => {
+      throw new TypeError("Failed to fetch");
+    }) as unknown as typeof fetch;
+    expect((await fetchMyFilesIndex({ fetchImpl: offline, storage: null })).status).toBe("error");
+    const ok = (async () => new Response(JSON.stringify(index))) as unknown as typeof fetch;
+    const got = await fetchMyFilesIndex({ fetchImpl: ok, storage: null });
+    expect(got.status).toBe("ok");
+    expect(got.index?.items).toEqual(index.items);
   });
 });
 

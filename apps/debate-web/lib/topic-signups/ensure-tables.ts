@@ -9,8 +9,8 @@
  *
  * @module lib/topic-signups/ensure-tables
  */
-import { sql } from "drizzle-orm";
 import { ensureTableColumns } from "@/lib/database/ensure-columns";
+import { createMissingSchemaObjects, ensureSchemaOnce, forgetSchemaGuard } from "@/lib/database/schema-guard";
 import { topicNotes, topicSignups, topicSquadMembers, topicSquads } from "@/lib/database/schema";
 
 export const TOPIC_SIGNUPS_DDL: readonly string[] = [
@@ -64,23 +64,17 @@ export const TOPIC_SIGNUPS_DDL: readonly string[] = [
   `CREATE INDEX IF NOT EXISTS "idx_topic_notes_user" ON "topic_notes" ("user_id", "created_at")`,
 ];
 
-type RawDB = { run(query: ReturnType<typeof sql.raw>): Promise<unknown> };
+const GUARD_KEY = "topic-signup-tables";
 
-let ensured: Promise<void> | null = null;
-
-/** Creates the tables (and any column added since) once per isolate; a failure is forgotten and retried. */
+/** Creates the tables (and any column added since) once per isolate, sending DDL only for a missing object; a failure is retried after a cooldown. */
 export function ensureTopicSignupTables(db: unknown): Promise<void> {
-  ensured ??= (async () => {
-    for (const statement of TOPIC_SIGNUPS_DDL) await (db as RawDB).run(sql.raw(statement));
+  return ensureSchemaOnce(GUARD_KEY, async () => {
+    await createMissingSchemaObjects(db, TOPIC_SIGNUPS_DDL);
     for (const table of [topicSignups, topicSquads, topicSquadMembers, topicNotes]) await ensureTableColumns(db, table);
-  })();
-  ensured.catch(() => {
-    ensured = null;
   });
-  return ensured;
 }
 
 /** Test-only: forget that the tables were already created. */
 export function resetEnsuredTopicSignupTables(): void {
-  ensured = null;
+  forgetSchemaGuard(GUARD_KEY);
 }

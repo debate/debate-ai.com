@@ -27,6 +27,7 @@ import {
 } from "@debate-ai/rankings/src/leaderboard/schoolRankingsSnapshot";
 import type { getDBFromContext } from "@/lib/database/context";
 import { splitBody } from "./extinction-store";
+import { createMissingSchemaObjects, ensureSchemaOnce } from "@/lib/database/schema-guard";
 
 type Database = Awaited<ReturnType<typeof getDBFromContext>>;
 
@@ -42,17 +43,10 @@ const CREATE_TABLE_SQL = `CREATE TABLE IF NOT EXISTS "school_rankings_snapshots"
   PRIMARY KEY ("season_year", "part")
 )`;
 
-let tableReady: Promise<void> | null = null;
-
 function ensureTable(db: Database): Promise<void> {
-  tableReady ??= Promise.resolve(db.run(sql.raw(CREATE_TABLE_SQL))).then(
-    () => undefined,
-    (error) => {
-      tableReady = null;
-      throw error;
-    },
-  );
-  return tableReady;
+  return ensureSchemaOnce("school-rankings-table", async () => {
+    await createMissingSchemaObjects(db, [CREATE_TABLE_SQL]);
+  });
 }
 
 interface PartRow {

@@ -45,6 +45,10 @@ const MIGRATIONS_DIR = join(APP_ROOT, "drizzle");
 // Workspace packages that own tables in the same database ship their own
 // migrations; each is tracked under "<package>/<file>" so names never clash.
 const PACKAGE_MIGRATION_DIRS: Record<string, string> = {
+  // The app's own tracked migrations (unlike `drizzle/`, committed to git), so
+  // a CI deploy applies them: the auth schema `getAuth()` used to create at
+  // runtime on every cold isolate.
+  "debate-web": join(APP_ROOT, "migrations"),
   "debate-tournaments": join(REPO_ROOT, "packages/debate-tournaments/migrations"),
   "debate-predictions": join(REPO_ROOT, "packages/debate-predictions/migrations"),
   // The video sync migrations moved from debate-data-sync to debate-videos-admin;

@@ -8,9 +8,10 @@
  * admin panel. The change shapes and their validation live in
  * `@debate-ai/webview/lib/topic-starters/changes`, shared with the client.
  *
- * `topic_starter_changes` is created here on first use: the app has no
- * tracked migrations (see `lib/database/ensure-columns.ts`), so
- * `CREATE TABLE IF NOT EXISTS` mirrors its `schema.ts` definition.
+ * `topic_starter_changes` is created here on first use when `sqlite_master`
+ * lacks it (see `lib/database/schema-guard.ts`): the app has no tracked
+ * migrations for it, so `CREATE TABLE IF NOT EXISTS` mirrors its `schema.ts`
+ * definition.
  *
  * @module lib/topic-starters/changes
  */
@@ -31,6 +32,7 @@ import { normalizeFormat } from "@debate-ai/reason-docs/lib/debate-editor/format
 import { effectiveTopicCodes, filterItemsByTopic } from "@debate-ai/reason-docs/lib/topic-starters/topic-scope";
 import type { getDBFromContext } from "@/lib/database/context";
 import { ensureTableColumns } from "@/lib/database/ensure-columns";
+import { createMissingSchemaObjects, ensureSchemaOnce } from "@/lib/database/schema-guard";
 import { refreshTopicStarterFileIndexQuietly } from "@/lib/topic-starters/file-index";
 import { fileStatColumns } from "@/lib/file-stats/columns";
 import { notifications, staffRoles, topicStarterChanges, topicStarterItems, user } from "@/lib/database/schema";
@@ -52,19 +54,10 @@ const CREATE_TABLE_SQL = `CREATE TABLE IF NOT EXISTS "topic_starter_changes" (
 )`;
 const CREATE_INDEX_SQL = `CREATE INDEX IF NOT EXISTS "idx_topic_starter_changes_status" ON "topic_starter_changes" ("status")`;
 
-let tableReady: Promise<void> | null = null;
-
 function ensureTable(db: Database): Promise<void> {
-  tableReady ??= Promise.resolve(db.run(sql.raw(CREATE_TABLE_SQL)))
-    .then(() => db.run(sql.raw(CREATE_INDEX_SQL)))
-    .then(
-      () => undefined,
-      (error) => {
-        tableReady = null;
-        throw error;
-      },
-    );
-  return tableReady;
+  return ensureSchemaOnce("topic-starter-changes", async () => {
+    await createMissingSchemaObjects(db, [CREATE_TABLE_SQL, CREATE_INDEX_SQL]);
+  });
 }
 
 /**
@@ -73,8 +66,12 @@ function ensureTable(db: Database): Promise<void> {
  * `year` is the one that bit — never arrives, and because Drizzle names every
  * column in an insert or `select()`, one missing column fails every write
  * ("Failed query: insert into topic_starter_items …"). Call before touching
- * the table; it runs once per isolate.
+ * the table; it runs once per isolate and only reads an up-to-date database.
  */
+export function ensureTopicStarterColumns(db: Database): Promise<void> {
+  return ensureTableColumns(db, topicStarterItems);
+}
+
 /**
  * Rewrites topic codes stored in the old letter-last LD / PF shape (`ld21b`)
  * to the current one (`ldb21`). Readers normalize old codes anyway
@@ -86,16 +83,20 @@ const MIGRATE_LEGACY_TOPIC_CODES_SQL = `UPDATE topic_starter_items
 
 let legacyCodesMigrated: Promise<void> | null = null;
 
-export function ensureTopicStarterColumns(db: Database): Promise<void> {
-  return ensureTableColumns(db, topicStarterItems).then(() => {
-    legacyCodesMigrated ??= Promise.resolve()
-      .then(() => db.run(sql.raw(MIGRATE_LEGACY_TOPIC_CODES_SQL)))
-      .then(
-        () => undefined,
-        () => undefined,
-      );
-    return legacyCodesMigrated;
-  });
+/**
+ * Runs {@link MIGRATE_LEGACY_TOPIC_CODES_SQL} once per isolate. It is a write
+ * that scans the whole catalogue (content is stored inline), so it runs from
+ * the daily cron and the admin catalogue writes — never from the public GET
+ * routes, where it used to run on every cold isolate.
+ */
+export function migrateLegacyTopicCodes(db: Database): Promise<void> {
+  legacyCodesMigrated ??= Promise.resolve()
+    .then(() => db.run(sql.raw(MIGRATE_LEGACY_TOPIC_CODES_SQL)))
+    .then(
+      () => undefined,
+      () => undefined,
+    );
+  return legacyCodesMigrated;
 }
 
 /** A change that could not be applied, with the reason to show. */

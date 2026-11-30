@@ -9,25 +9,43 @@
  * (`lib/file-stats/backfill.ts`), so this only hurries it along. New files
  * are counted on save and import, never here.
  *
+ * `GET` also lists the `documents` indexes My Files reads need that D1 lacks
+ * (`missingIndexes`), and `POST ?action=indexes` builds them
+ * (`lib/file-stats/document-indexes.ts`).
+ *
  * @module app/api/admin/file-stats/route
  */
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { getStaffAccess } from "@/lib/auth/admin";
 import { getDBFromContext } from "@/lib/database/context";
 import { backfillFileStats, fileStatsRemaining } from "@/lib/file-stats/backfill";
+import { ensureDocumentIndexes, missingDocumentIndexes } from "@/lib/file-stats/document-indexes";
 import { refreshTopicStarterFileIndexQuietly } from "@/lib/topic-starters/file-index";
 
 export async function GET() {
   const { canEditContent } = await getStaffAccess();
   if (!canEditContent) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const db = await getDBFromContext();
-  return NextResponse.json({ remaining: await fileStatsRemaining(db) });
+  const missingIndexes = await missingDocumentIndexes(db).catch(() => null);
+  return NextResponse.json({ remaining: await fileStatsRemaining(db), missingIndexes });
 }
 
-export async function POST() {
+export async function POST(req: NextRequest) {
   const { canEditContent } = await getStaffAccess();
   if (!canEditContent) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const db = await getDBFromContext();
+  if (req.nextUrl.searchParams.get("action") === "indexes") {
+    try {
+      const built = await ensureDocumentIndexes(db);
+      return NextResponse.json({ built, missingIndexes: await missingDocumentIndexes(db) });
+    } catch (error) {
+      console.error("[file-stats] building documents indexes failed", error);
+      return NextResponse.json(
+        { error: `Building the documents indexes failed (${error instanceof Error ? error.message : String(error)}).` },
+        { status: 500 },
+      );
+    }
+  }
   try {
     const result = await backfillFileStats(db, { budgetMs: 20_000 });
     // The Topic Starters index is a stored snapshot: rebuild it so every
