@@ -68,6 +68,7 @@ import {
   IconSchoolSouthernCalifornia,
   IconSchoolStMarksSchoolOfTexas,
   IconSchoolStrakeJesuit,
+  IconSchoolStuyvesant,
   IconSchoolTexas,
   IconSchoolTowson,
   IconSchoolUtDallas,
@@ -164,6 +165,7 @@ export const SCHOOL_LOGO_MAP: Record<string, SchoolLogo> = {
   "southern-california": logoSrc(IconSchoolSouthernCalifornia),
   "st-marks": logoSrc(IconSchoolStMarksSchoolOfTexas),
   "strake-jesuit": logoSrc(IconSchoolStrakeJesuit),
+  "stuyvesant": logoSrc(IconSchoolStuyvesant),
   "texas": logoSrc(IconSchoolTexas),
   "towson": logoSrc(IconSchoolTowson),
   "ut-dallas": logoSrc(IconSchoolUtDallas),
@@ -318,6 +320,9 @@ const SCHOOL_LOGO_ALIASES: Record<string, string> = {
   smtx: "st-marks",
   // Strake Jesuit
   strake: "strake-jesuit",
+  // Stuyvesant (New York, NY)
+  stuy: "stuyvesant",
+  "stuyvesant-high-school": "stuyvesant",
   // Texas
   "texas-austin": "texas",
   "ut-austin": "texas",
@@ -426,6 +431,67 @@ export function findSchoolAsset<T>(map: Readonly<Record<string, T>>, school: str
   }
   return null;
 }
+
+/**
+ * The keys of {@link SCHOOL_LOGO_MAP} that are high school wordmarks (the
+ * `school-rank/high-schools` pngs), as opposed to college and organization
+ * logos. A test pins this against the wordmark rows.
+ */
+export const HIGH_SCHOOL_LOGO_KEYS: ReadonlySet<string> = new Set([
+  "bellarmine",
+  "berkeley-high",
+  "blake",
+  "bronx",
+  "caddo-magnet",
+  "carrollton-school-of-the-sacred-heart",
+  "college-prep",
+  "coppell",
+  "damien",
+  "fairmont",
+  "glenbrook-north",
+  "glenbrook-south",
+  "greenhill",
+  "harker",
+  "harrison",
+  "harvard-westlake",
+  "kinkaid",
+  "lexington",
+  "liberal-arts-and-science",
+  "loyola",
+  "lynbrook",
+  "marlborough",
+  "montgomery-bell",
+  "new-trier",
+  "north-broward",
+  "nueva",
+  "pace",
+  "peninsula",
+  "plano-west",
+  "quarry-lane",
+  "st-marks",
+  "strake-jesuit",
+  "stuyvesant",
+  "walter-payton",
+  "westminster",
+  "westwood",
+  "whitney-young",
+  "woodward",
+]);
+
+const HIGH_SCHOOL_LOGO_MAP: Readonly<Record<string, SchoolLogo>> = Object.fromEntries(
+  Object.entries(SCHOOL_LOGO_MAP).filter(([key]) => HIGH_SCHOOL_LOGO_KEYS.has(key)),
+);
+
+/**
+ * A high school's wordmark, or `null`. For leagues that only have high
+ * schools (the NPDL), where a bare name is the high school: "Berkeley" is
+ * Berkeley High School and "Redlands" is Redlands High School, never the
+ * college logos {@link getSchoolLogo} files those short names under.
+ */
+export const getHighSchoolWordmark = (school: string | undefined | null): SchoolLogo | null =>
+  school
+    ? (findSchoolAsset(HIGH_SCHOOL_LOGO_MAP, school) ?? findSchoolAsset(HIGH_SCHOOL_LOGO_MAP, `${school} High School`))
+    : null;
 
 export const hasSchoolLogo = (school: string | undefined | null): boolean => {
   return getSchoolLogo(school) !== null;
