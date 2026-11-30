@@ -62,7 +62,7 @@ function Footer() {
         <div className="flex flex-col gap-2">
           <h4 className="text-sm font-semibold text-foreground">Community</h4>
           
-            <a href="https://discord.com/invite/hjUhu33uAn"
+            <a href="https://discord.gg/FmeEKc7uNP"
             target="_blank"
             rel="noopener noreferrer"
             className="text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
