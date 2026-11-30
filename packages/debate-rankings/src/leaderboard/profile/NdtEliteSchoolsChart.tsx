@@ -26,6 +26,7 @@ import { schoolSeasonKey, type SchoolSeasonEvent } from "../../school-seasons"
 import { ChartContainer, type ChartConfig } from "../ui/charts/chart"
 import { useSchoolLogo } from "../lib/school-art-settings"
 import { useNdtHistory } from "./ndtHistory"
+import { EliteSchoolsBarChart, HighSchoolMark } from "./EliteSchoolsBarChart"
 import { schoolHref } from "./rankingProfileHelpers"
 import { ndtSchoolDisplayName } from "./ndtAllSeasons"
 import {
@@ -108,6 +109,8 @@ export interface EliteChartCopy {
   empty: string
   /** What a filled point marks, e.g. `"NDT titles"`. */
   titles: string
+  /** High school charts mark each school with its wordmark and bare state code, and add ranked bars. */
+  highSchool?: boolean
   name: (school: EliteSchool) => string
   href: (school: EliteSchool) => string
 }
@@ -317,7 +320,7 @@ export function EliteSchoolsBumpChart({
                 aria-hidden
               />
               <span className="tabular-nums text-muted-foreground">{school.decadeRank}</span>
-              <EliteChipMark name={name} />
+              {copy.highSchool ? <HighSchoolMark school={name} /> : <EliteChipMark name={name} />}
             </button>
           )
         })}
@@ -472,6 +475,7 @@ function hsCopy(event: SchoolSeasonEvent, chart: EliteSchoolsChart): EliteChartC
     window: HS_ELITE_WINDOW,
     empty: `No TOC finishes or top-100 ${label} entries this season.`,
     titles: `TOC ${label} titles`,
+    highSchool: true,
     name: (school) => school.school,
     href: (school) => (school.handle ? `/@${school.handle}` : schoolHref(school.school)),
   }
@@ -505,5 +509,10 @@ export function HsEliteSchoolsSection({ event, className = "" }: { event: School
       </p>
     )
   }
-  return <EliteSchoolsBumpChart key={event} chart={chart} copy={copy} className={className} />
+  return (
+    <div className={`space-y-4 ${className}`}>
+      <EliteSchoolsBumpChart key={event} chart={chart} copy={copy} />
+      <EliteSchoolsBarChart chart={chart} copy={copy} />
+    </div>
+  )
 }
