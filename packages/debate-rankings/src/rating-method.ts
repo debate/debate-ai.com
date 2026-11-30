@@ -21,7 +21,7 @@
  */
 
 import { EXTINCTION_ELO_SHIFT } from "./extinction";
-import { RATING_DIVISOR, RATING_MAX, RATING_MIN, RATING_OFFSET } from "./rating-offset";
+import { toSiteRating } from "./rating-offset";
 
 /** Rating of a team whose fitted skill is 0 (the field average): upstream `RATING_BASE`. */
 export const ELO_BASE = 1500;
@@ -48,7 +48,7 @@ export const RATING_METHOD_DOCS_HREF = "/docs/features/ai-coach#bradley-terry-de
 export const RATING_TOOLTIP_SUMMARY =
   "Elo rating compiled from Tabroom round results; ranks are sorted on it. " +
   "Every decided ballot of the season is fitted at once (Bradley-Terry, with an aff side effect; majors count double), " +
-  "and the rating shown is the Elo less 2 × its uncertainty, rescaled to 0–9.9.";
+  "and the rating shown is the Elo less 2 × its uncertainty, rescaled to 0–10 (a 10.0 is the cap and takes twice the Elo above 9.0 that the old 9.9 cap did).";
 
 /** One formula of the method: LaTeX source plus what it is. */
 export interface RatingFormula {
@@ -101,8 +101,8 @@ export const RATING_FORMULAS: readonly RatingFormula[] = [
   },
   {
     id: "site-scale",
-    title: "Site scale (0–9.9)",
-    tex: String.raw`S_i = \min\!\Bigl(99,\ \max\!\Bigl(0,\ \frac{A_i - 1000}{8.2/1.2}\Bigr)\Bigr), \qquad \text{shown as } S_i / 10`,
+    title: "Site scale (0–10)",
+    tex: String.raw`S_i = \min\!\Bigl(100,\ \max\!\Bigl(0,\ \begin{cases} \dfrac{A_i - 1000}{8.2/1.2} & A_i \le 1615 \\[6pt] 90 + \dfrac{A_i - 1615}{12.3} & A_i > 1615 \end{cases}\Bigr)\Bigr), \qquad \text{shown as } S_i / 10`,
   },
   {
     id: "simulator",
@@ -187,11 +187,11 @@ export function isEliminationRound(roundName: string, columns: readonly string[]
 
 /**
  * An Elo-scale rating as the site shows it, before the one-decimal print:
- * shifted by {@link RATING_OFFSET}, divided by {@link RATING_DIVISOR} and
- * clamped to [{@link RATING_MIN}, {@link RATING_MAX}]. Same as `toSiteRating`.
+ * shifted by `RATING_OFFSET`, scaled by the two-piece line of `rating-offset.ts`
+ * and clamped to 0–100. Same as `toSiteRating`.
  */
 export function siteScaleRating(eloRating: number): number {
-  return Math.min(RATING_MAX, Math.max(RATING_MIN, (eloRating - RATING_OFFSET) / RATING_DIVISOR));
+  return toSiteRating(eloRating);
 }
 
 /** An Extinction.GG `OverallELO` on the Elo scale the CSV ratings use. */

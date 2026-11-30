@@ -96,8 +96,11 @@ column is the short version; this is the full one.
   tournaments count double==. Byes are skipped.
 - ==Teams with few rounds are pulled toward average==, so one hot weekend
   can't top the table.
-- Ratings show on a ==0.0–9.9 scale==; the whole number is the team's tier,
-  shaded gold at the top down to gray.
+- Ratings show on a ==0.0–10.0 scale==; the whole number is the team's tier,
+  shaded gold at the top down to gray. ==10.0 is the cap== and is twice as hard
+  to reach as the old 9.9 was (see [the scale](#rating-sort)).
+- ==LEGEND STATUS== badges mark the top: a ==gold== badge for a team at 10.0 and
+  a ==silver== badge for a team rated 8.0 through 9.9.
 
 ### Where the number comes from [#rating-sources]
 
@@ -190,19 +193,56 @@ team with 3 rounds has a wide $$D$$ and sinks, one with 30 has a narrow one.
 Rounds played is shown as the **Matches** count (aff plus neg rounds with a
 decided winner).
 
-### Ranks, ties and the 0–9.9 scale [#rating-sort]
+### Ranks, ties and the 0–10 scale [#rating-sort]
 
 Ranks are $$A_i$$ sorted high to low (the **Rank** column of the CSV). The site
-then shifts and scales it for display and clamps it to 0 through 99:
+then shifts and scales it for display and clamps it to 0 through 100:
 
 $$
-S_i = \min\!\Bigl(99,\ \max\!\Bigl(0,\ \frac{A_i - 1000}{8.2/1.2}\Bigr)\Bigr), \qquad \text{shown as } S_i / 10
+S_i = \min\!\Bigl(100,\ \max\!\Bigl(0,\ \begin{cases} \dfrac{A_i - 1000}{8.2/1.2} & A_i \le 1615 \\[6pt] 90 + \dfrac{A_i - 1615}{12.3} & A_i > 1615 \end{cases}\Bigr)\Bigr), \qquad \text{shown as } S_i / 10
 $$
 
-so $$S = 96$$ prints as **9.6**. The whole number is the tier. The clamp is
-only for display: when you sort the Rating column, teams tied at the 9.9 cap
-are ordered by their unclamped value, strongest first. Sorting any other
-column leaves ties in rank order.
+so $$S = 96$$ prints as **9.6**. The whole number is the tier. Up to
+$$S = 90$$ (shown 9.0, $$A = 1615$$) every 6.83 Elo points is one rating point,
+as it always was. Above 9.0 the climb is steeper: 12.3 Elo points per rating
+point. The old cap of 9.9 sat 61.5 Elo above 9.0; the new ==10.0 sits 123 Elo
+above it, twice as far==. So a team that used to read 9.9 now reads about 9.5,
+and only a team at least 123 Elo past the 9.0 mark (adjusted rating 1738) reads
+10.0.
+
+| Adjusted rating $$A$$ | Old scale | New scale |
+| --------------------- | --------- | --------- |
+| 1500                  | 7.3       | 7.3       |
+| 1615                  | 9.0       | 9.0       |
+| 1650                  | 9.5       | 9.3       |
+| 1677                  | 9.9       | 9.5       |
+| 1700                  | 9.9       | 9.7       |
+| 1738                  | 9.9       | 10.0      |
+| 1800                  | 9.9       | 10.0      |
+
+Only a team that reaches the cap prints **10.0**. A rating just under it that
+would round up to 10.0 (9.96, say) prints **9.9**, so a 10.0 on screen always
+means the real top.
+
+The clamp is only for display: when you sort the Rating column, teams tied at
+the 10.0 cap are ordered by their unclamped value, strongest first. Sorting any
+other column leaves ties in rank order.
+
+#### LEGEND STATUS [#rating-legend-status]
+
+Teams at the top of the scale carry a **LEGEND STATUS** badge wherever their
+rating shows (the rankings tables, the team page and the team hover cards).
+The tier is read off the rating as it prints, so the badge and the digits
+always agree:
+
+| Rating shown | Badge                             |
+| ------------ | --------------------------------- |
+| 10.0         | LEGEND STATUS on a gold background   |
+| 8.0 to 9.9   | LEGEND STATUS on a silver background |
+| below 8.0    | none                              |
+
+8.0 itself counts (a raw 79.96 prints 8.0 and earns silver). Schools do not
+earn the badge; a school's **Best Rating** column shows its best team's badge.
 
 ### Expected score [#rating-expected-score]
 
