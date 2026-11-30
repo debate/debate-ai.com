@@ -80,7 +80,7 @@ async function freshDb({ drop = PRODUCTION_MISSING }: { drop?: string[] } = {}) 
   return db;
 }
 
-const call = async (handler: typeof search, path: string) => {
+const call = async (handler: (request: never) => Promise<Response>, path: string) => {
   const res = await handler({ nextUrl: new URL(`https://d.ebate.app${path}`) } as never);
   return { status: res.status, body: (await res.json()) as { results?: Array<Record<string, unknown>>; authors?: string[] } };
 };

@@ -141,7 +141,7 @@ describe("useSearchState", () => {
   });
 
   it("keeps last visit's default results when the server is busy, then retries once", async () => {
-    writeDefaultSearchCache([result("cached")], 1);
+    writeDefaultSearchCache([result("cached")] as never, 1);
     const { result: search, unmount } = await renderSearch();
     expect(search.current.searchResults.map((r) => r.id)).toEqual(["cached"]);
 
