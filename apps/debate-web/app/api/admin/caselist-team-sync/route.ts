@@ -9,6 +9,19 @@
  *   `{ pages, pendingFiles }`. `maxSeasons` (a positive integer) limits how
  *   many seasons are searched; the ranked scrape sends `1` so only the
  *   current season is reconstructed.
+ * - `POST { action: "opponent-coverage" }` → `{ caselists }`: every synced
+ *   caselist with its page and round counts. With `caselist` (a slug) it
+ *   re-runs the pairing over that caselist and answers its coverage: rounds
+ *   paired with their other side, rounds that are not, and examples. Needs no
+ *   openCaselist session.
+ * - `POST { action: "opponents-plan", pageIds }` or
+ *   `POST { action: "opponents-plan", caselist }` → `{ roundIds }`: the rounds
+ *   on those pages (or in that caselist) whose opponent's speech docs are not
+ *   saved yet.
+ * - `POST { action: "opponents", roundIds, dataset? }` → finds each round's
+ *   opponent on openCaselist (school fuzzy-matched against the caselist's
+ *   schools and the rankings' `dataset`), saves their page, and answers
+ *   `{ results, pendingFiles }`. The panel sends a few rounds at a time.
  * - `POST { action: "file", path }` → downloads one open-source file and
  *   stores it (R2 for the HTML and bytes, D1 for the metadata). The panel
  *   paces these calls under openCaselist's ten-downloads-a-minute limit; a
@@ -23,6 +36,9 @@
 import { NextRequest, NextResponse } from "next/server"
 import { CaselistApiError } from "@debate-ai/research-evidence/src/caselist/caselist-api"
 import { authorizeCardImport } from "@/lib/admin/debate-card-import"
+import { caselistOpponentCoverage, listCoverageCaselists, planCaselistOpponentSync } from "@/lib/caselist/opponent-coverage"
+import { MAX_OPPONENT_BATCH, planOpponentSync, syncOpponentRounds } from "@/lib/caselist/opponent-sync"
+import { rankedSchoolNames } from "@/lib/caselist/ranked-scrape-queue"
 import { openCaselistClient } from "@/lib/caselist/team-caselist"
 import {
   type CaselistFileBucket,
@@ -66,9 +82,6 @@ export async function POST(request: NextRequest) {
   const access = await authorizeCardImport(request)
   if (!access.allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
 
-  const client = await openCaselistClient()
-  if (!client) return NextResponse.json({ error: NOT_CONFIGURED }, { status: 503 })
-
   let body: Record<string, unknown> = {}
   try {
     body = (await request.json()) as Record<string, unknown>
@@ -77,6 +90,20 @@ export async function POST(request: NextRequest) {
   }
   const text = (key: string) => (typeof body[key] === "string" ? (body[key] as string).trim() : "")
   const db = await getDBFromContext()
+
+  if (body.action === "opponent-coverage") {
+    if (!text("caselist")) return NextResponse.json({ caselists: await listCoverageCaselists(db) })
+    const coverage = await caselistOpponentCoverage(db, text("caselist"))
+    return coverage
+      ? NextResponse.json({ coverage })
+      : NextResponse.json({ error: "No synced pages for that caselist." }, { status: 404 })
+  }
+  if (body.action === "opponents-plan" && text("caselist")) {
+    return NextResponse.json({ roundIds: await planCaselistOpponentSync(db, text("caselist")) })
+  }
+
+  const client = await openCaselistClient()
+  if (!client) return NextResponse.json({ error: NOT_CONFIGURED }, { status: 503 })
 
   if (body.action === "file") {
     const bucket = getCardTextBucket() as unknown as CaselistFileBucket | null
@@ -112,5 +139,22 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  return NextResponse.json({ error: 'action must be "pages" or "file"' }, { status: 400 })
+  if (body.action === "opponents-plan") {
+    const pageIds = Array.isArray(body.pageIds) ? body.pageIds.filter((id): id is string => typeof id === "string") : []
+    return NextResponse.json({ roundIds: await planOpponentSync(db, pageIds) })
+  }
+
+  if (body.action === "opponents") {
+    const roundIds = Array.isArray(body.roundIds)
+      ? body.roundIds.filter((id): id is number => Number.isInteger(id)).slice(0, MAX_OPPONENT_BATCH)
+      : []
+    try {
+      const rankedSchools = text("dataset") ? await rankedSchoolNames(text("dataset")) : []
+      return NextResponse.json(await syncOpponentRounds(db, client, roundIds, access.actor, { rankedSchools }))
+    } catch (error) {
+      return upstreamError(error)
+    }
+  }
+
+  return NextResponse.json({ error: 'action must be "pages", "opponent-coverage", "opponents-plan", "opponents" or "file"' }, { status: 400 })
 }

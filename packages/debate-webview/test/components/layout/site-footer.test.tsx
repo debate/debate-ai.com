@@ -27,7 +27,8 @@ describe("SiteFooter", () => {
     for (const section of SIDEBAR_TOOL_SECTIONS) {
       expect(html).toContain(`aria-label="${escaped(section.title)}"`);
     }
-    expect(html).toContain(`aria-label="Help and Support"`);
+    expect(html).toContain(`aria-label="Learning"`);
+    expect(html).not.toContain(`aria-label="Help and Support"`);
     expect(html).toContain(`aria-label="Legal"`);
     expect(html).toContain(`aria-label="Site"`);
     // Debate-community links share the Site section, not a column of their own.
@@ -47,14 +48,27 @@ describe("SiteFooter", () => {
     }
   });
 
-  it("omits Formats & Rules, the Glossary and Overview Home, and prints no empty Learning column", () => {
+  it("omits Formats & Rules and the Glossary, which live in the docs tree", () => {
     expect(html).not.toContain(`href="/practice/rules"`);
-    expect(html).not.toContain(`href="/practice/features"`);
-    expect(html).not.toContain("Overview Home");
     expect(html).not.toContain(`href="/practice/glossary"`);
     expect(html).not.toContain("Rules &amp; Glossary");
-    expect(html).not.toContain("Introduction");
-    expect(html).not.toContain(`aria-label="Learning"`);
+  });
+
+  it("closes with a Learning column: heading linked to /docs, then its five links", () => {
+    const learning = html.match(/<nav aria-label="Learning">[\s\S]*?<\/nav>/)?.[0] ?? "";
+    expect(learning).toMatch(/<h2 [^>]*><a href="\/docs"[^>]*>Learning<\/a><\/h2>/);
+    const links = [...learning.matchAll(/<li><a [^>]*href="([^"]*)"[^>]*>([^<]*)<\/a><\/li>/g)].map(
+      (m) => [m[2], m[1]],
+    );
+    expect(links).toEqual([
+      ["Introduction", "/docs"],
+      ["Overview Home", "/practice/features"],
+      ["Debate Resources", "/docs/debate-basics/debate-resource-links"],
+      ["Features", "/docs/features/app-ui"],
+      ["Topics", "/docs/topics/policy-topics"],
+    ]);
+    expect(learning).toContain('href="/docs" target="_self"');
+    expect(learning).not.toContain('target="_blank"');
   });
 
   it("reaches every external/legal footer link the dock menu does", () => {
@@ -80,64 +94,104 @@ describe("SiteFooter", () => {
     expect(html).not.toContain("py-12");
   });
 
-  it("groups links under uppercase bold headings and adds a Help and Support group with docs and email", () => {
-    expect(html).toMatch(
-      /<h2 class="[^"]*font-bold uppercase[^"]*text-foreground">Help and Support<\/h2>/,
-    );
-    const help = html.match(/<nav aria-label="Help and Support">[\s\S]*?<\/nav>/)?.[0] ?? "";
-    expect(help).toContain('href="/docs" target="_self"');
-    expect(help).toContain(`href="mailto:${APP_EMAIL}"`);
-    expect(APP_EMAIL).toBe("support@debate-ai.com");
-    expect(help).not.toContain('target="_blank"');
+  it("groups links under uppercase bold headings, with no Help and Support column", () => {
+    expect(html).toMatch(/<h2 class="[^"]*font-bold uppercase[^"]*text-foreground">Apps<\/h2>/);
+    expect(html).not.toContain("Help and Support");
     expect(html).not.toMatch(/<h2[^>]*>Legal<\/h2>/);
+    expect(APP_EMAIL).toBe("support@debate-ai.com");
   });
 
-  it("lists Terms and Privacy after the copyright line, not in a column or the icon row", () => {
-    const copyright = html.indexOf("© 2026 Debate AI Institute. All rights reserved.");
-    const legal = html.match(/<nav aria-label="Legal">[\s\S]*?<\/nav>/)?.[0] ?? "";
-    expect(legal).toContain('href="/legal/terms">Terms</a>');
-    expect(legal).toContain('href="/legal/privacy">Privacy</a>');
-    expect(html.indexOf(legal)).toBeGreaterThan(copyright);
-    expect(html.indexOf(legal)).toBeLessThan(html.indexOf(`<nav aria-label="Site">`));
-    expect(html).not.toMatch(/aria-label="(Terms|Privacy)"/);
-  });
-
-  it("puts the copyright and the icon row together in the bottom bar", () => {
-    const barStart = html.indexOf("border-t border-border pt-4");
-    const bar = html.slice(html.lastIndexOf("<div", barStart));
-    expect(bar).not.toContain(`<nav aria-label="Site">`);
-  });
-
-  it("follows the copyright with Terms, Privacy, then Help and Support (Docs, Email)", () => {
-    const barStart = html.indexOf("border-t border-border pt-6");
-    const bar = html.slice(html.lastIndexOf("<div", barStart));
-    const at = (needle: string) => bar.indexOf(needle);
+  it("stacks the brand column: logo, slogan, then the icon row, then the copyright, then Terms and Privacy", () => {
+    const at = (needle: string) => html.indexOf(needle);
     const order = [
-      "© 2026 Debate AI Institute",
-      'href="/legal/terms"',
-      'href="/legal/privacy"',
-      "Help and Support",
-      'href="/docs"',
-      'href="mailto:support@debate-ai.com"',
+      `aria-label="Debate AI home"`,
+      "If AI is humanity&#x27;s last invention",
+      `<nav aria-label="Site"`,
+      "© 2026 Debate AI Institute. All rights reserved.",
+      `<nav aria-label="Legal">`,
+      `<nav aria-label="Apps">`,
     ].map(at);
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((p, q) => p - q)).toEqual(order);
+    const columns = html.slice(at(`<nav aria-label="Apps">`));
+    expect(columns.lastIndexOf(`<nav aria-label="`)).toBe(
+      columns.indexOf(`<nav aria-label="Help and Support">`),
+    );
 
-    const email = bar.match(/<a [^>]*href="mailto:support@debate-ai.com"[^>]*>Email<\/a>/)?.[0] ?? "";
-    expect(email).not.toContain("_blank");
-    expect(bar.match(/<nav aria-label="Legal">[\s\S]*?<\/nav>/)?.[0]).toContain(">Terms<");
+    const legal = html.match(/<nav aria-label="Legal">[\s\S]*?<\/nav>/)?.[0] ?? "";
+    expect(legal).toContain('href="/legal/terms">Terms</a>');
+    expect(legal).toContain('href="/legal/privacy">Privacy</a>');
+    expect(legal).toContain('href="/docs" target="_self"');
+    expect(legal).toContain(`href="mailto:${APP_EMAIL}"`);
+    expect(legal).not.toContain('target="_blank"');
+    expect(html).not.toMatch(/aria-label="(Terms|Privacy)"/);
+  });
+
+  it("has no bottom bar: the icons, copyright and legal links all live in the brand column", () => {
+    const columns = html.indexOf(`<nav aria-label="Apps">`);
+    const brand = html.slice(0, columns);
+    expect(brand).toContain(`<nav aria-label="Site"`);
+    expect(brand).toContain("© 2026 Debate AI Institute");
+    expect(brand).toContain(`<nav aria-label="Legal">`);
+    // Each appears exactly once, so nothing is duplicated after the link columns.
+    expect(html.match(/<nav aria-label="Site"/g)).toHaveLength(1);
+    expect(html.match(/© 2026 Debate AI Institute/g)).toHaveLength(1);
+    expect(html.match(/<nav aria-label="Legal">/g)).toHaveLength(1);
+    expect(html).not.toContain("border-t border-border pt-4");
+    expect(html).not.toContain("sm:justify-between");
+  });
+
+  it("prints Terms, Privacy, Docs, then Support after the copyright, and Support is a mailto link", () => {
+    const legal = html.match(/<nav aria-label="Legal">[\s\S]*?<\/nav>/)?.[0] ?? "";
+    const at = (needle: string) => legal.indexOf(needle);
+    const order = [
+      at(">Terms</a>"),
+      at(">Privacy</a>"),
+      at('href="/docs"'),
+      at(`href="mailto:${APP_EMAIL}"`),
+    ];
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect([...order].sort((p, q) => p - q)).toEqual(order);
+    expect(legal).toMatch(/<a [^>]*href="mailto:support@debate-ai.com"[^>]*>Support<\/a>/);
+    expect(legal).toMatch(/<a [^>]*href="\/docs"[^>]*>Docs<\/a>/);
+    expect(legal).not.toContain(">Email<");
+    expect(html).not.toContain(">Email<");
+  });
+
+  it("orders the link columns Apps, Research, Debates, Learning: two across on mobile, one row on desktop", () => {
+    const names = [...html.matchAll(/<nav aria-label="([^"]*)">/g)].map((m) => m[1]);
+    const columns = names.slice(names.indexOf("Apps"));
+    expect(columns).toEqual(["Apps", "Research", "Debates", "Learning"]);
+    expect(html.lastIndexOf(`<nav aria-label="`)).toBe(html.indexOf(`<nav aria-label="Learning">`));
+    expect(html).toContain("grid-cols-2");
+    expect(html).toContain("sm:grid-cols-4");
+    expect(html).toContain("lg:grid-flow-col");
   });
 
   it("shows the Site links and YouTube as a single row of labelled icon buttons", () => {
-    const site = html.match(/<nav aria-label="Site">[\s\S]*?<\/nav>/)?.[0] ?? "";
+    const site = html.match(/<nav aria-label="Site"[^>]*>[\s\S]*?<\/nav>/)?.[0] ?? "";
     expect(site).toContain("<svg");
     for (const name of ["Docs", "Github", "Support", "Reddit", "YouTube"]) {
       expect(site).toContain(`aria-label="${name}" title="${name}"`);
       // Icons only: the name is not printed as visible text.
       expect(site).not.toContain(`<span>${name}</span>`);
     }
-    expect(site.match(/<li>|<li /g)).toHaveLength(5);
-    expect(site).toContain('href="https://www.youtube.com/@debate-ai"');
+    expect(site.match(/<li>|<li /g)).toHaveLength(6);
+    expect(site).toContain('href="https://www.youtube.com/@agents_dev_vids"');
+  });
+
+  it("links the Debate Coaches Facebook group as an icon button that opens in a new tab", () => {
+    const site = html.match(/<nav aria-label="Site"[^>]*>[\s\S]*?<\/nav>/)?.[0] ?? "";
+    const link =
+      site.match(/<a [^>]*href="https:\/\/www\.facebook\.com\/groups\/DEBATECOACHES"[^>]*>[\s\S]*?<\/a>/)?.[0] ??
+      "";
+    expect(link).toContain('target="_blank"');
+    expect(link).toContain('rel="noopener noreferrer"');
+    expect(link).toContain('aria-label="Debate Coaches Facebook group"');
+    expect(link).toContain('title="Debate Coaches Facebook group"');
+    expect(link).toContain("<svg");
+    expect(link).toContain("size-9");
+    expect(link).not.toContain("<span>");
   });
 
   it("follows in-app routes in place, so the sidebar and player survive the hop", () => {

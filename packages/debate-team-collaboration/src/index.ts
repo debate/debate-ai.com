@@ -3,6 +3,9 @@ export * from "./state/accountNotifications";
 export * from "./hooks/useAccountNotifications";
 export {
   MAX_SAVED_SPRINT_SESSION_BYTES,
+  SPRINT_SESSIONS_PAGE_HREF,
+  SPRINT_SESSION_LINK_PARAM,
+  buildSprintSessionOpenHref,
   isValidSprintSession,
 } from "./state/sprintSessions";
 export {

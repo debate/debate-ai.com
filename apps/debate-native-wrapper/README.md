@@ -34,6 +34,7 @@ native-wrapper/
 │   ├── generate-icons.mjs # profile's iconSource -> full src-tauri/icons/ set
 │   ├── build-flatpak.sh   # Linux .deb -> .flatpak (docs/FLATPAK.md)
 │   └── build-snap.sh      # Linux .deb -> .snap (docs/SNAP.md)
+├── store.json             # Microsoft Store identity (Store ID, MSIX Name/Publisher) for the release workflow
 ├── flatpak/               # generated Flatpak manifest + metainfo.xml (from the profile)
 ├── snapcraft/             # generated snapcraft.yaml (from the profile)
 ├── src-tauri/
@@ -123,6 +124,8 @@ except the update-signing key, which is now required since auto-update is turned
 | `WINDOWS_CERTIFICATE`, `WINDOWS_CERTIFICATE_PASSWORD` | Authenticode-signing the `.msi`/`.exe`, so SmartScreen stops warning. Base64-encoded `.pfx`. | A code-signing certificate from a CA (DigiCert, Sectigo, SSL.com). |
 | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Signing the release `.aab`/`.apk`. Play requires a signed upload. | Generate once with `keytool -genkey -v -keystore release.keystore -alias <alias> -keyalg RSA -keysize 2048 -validity 10000`, then `base64 -i release.keystore`. **Keep the keystore file** — losing it means you can never update the Play listing. |
 | `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | Signing desktop updates. **Required** — `profiles/debate-ai.json` has an `updater.pubkey`, so every bundle build fails without it. | Generated with `npm run tauri signer generate` (see `docs/UPDATES.md`). **Keep the key and password** — losing either means installed apps can never be updated again. |
+| `PFX_BASE64`, `PFX_PASSWORD` | Signing the MSIX copy attached to the release and pushed to GitHub Packages. Base64 `.pfx` whose subject equals `store.json`'s `publisher`. | See `docs/APP_STORES.md`. |
+| `AZURE_AD_TENANT_ID`, `AZURE_AD_APPLICATION_CLIENT_ID`, `AZURE_AD_APPLICATION_SECRET`, `SELLER_ID` | Submitting the MSIX to the Microsoft Store (tag pushes, or manual runs with `publish_store`). | Partner Center + Microsoft Entra; step by step in `docs/APP_STORES.md`. |
 | `GITHUB_TOKEN` | Attaching artifacts to the release. | Provided automatically by Actions; nothing to set. |
 
 Store submission itself — Microsoft Store, Mac App Store, iOS App Store, Google Play — is

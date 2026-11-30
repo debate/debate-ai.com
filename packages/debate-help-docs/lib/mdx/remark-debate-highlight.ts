@@ -29,13 +29,25 @@ const MARKER = '==';
 /** Content folder whose pages render highlights and show the toggle. */
 export const SYNERGY_SLAYER_DIR = 'journal/synergy-slayer-critiques/';
 
+/** The companion paper on critical theory fields: same card styling and toggle. */
+export const SYNERGY_SLAYER_CRITICAL_THEORY_DIR = 'journal/synergy-slayer-critical-theory/';
+
 /** The companion paper on non-intrinsic concerns: same card styling and toggle. */
 export const SYNERGY_SLAYER_INTRINSICNESS_DIR = 'journal/synergy-slayer-intrinsicness/';
+
+/** The companion paper on diversity activism: same card styling and toggle. */
+export const SYNERGY_SLAYER_DIVERSITY_DIR = 'journal/synergy-slayer-diversity-activism/';
 
 /** The Debate AI Collective Consciousness paper (Learn → Resources): same styling. */
 export const COLLECTIVE_CONSCIOUSNESS_DIR = 'journal/debate-ai-collective-consciousness/';
 
-const SYNERGY_SLAYER_DIRS = [SYNERGY_SLAYER_DIR, SYNERGY_SLAYER_INTRINSICNESS_DIR, COLLECTIVE_CONSCIOUSNESS_DIR];
+const SYNERGY_SLAYER_DIRS = [
+  SYNERGY_SLAYER_DIR,
+  SYNERGY_SLAYER_CRITICAL_THEORY_DIR,
+  SYNERGY_SLAYER_INTRINSICNESS_DIR,
+  SYNERGY_SLAYER_DIVERSITY_DIR,
+  COLLECTIVE_CONSCIOUSNESS_DIR,
+];
 
 /** Wraps a Synergy Slayer page's body; the toggle's CSS applies only inside. */
 export const SYNERGY_SLAYER_CLASS = 'synergy-slayer-doc';

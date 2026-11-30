@@ -37,6 +37,8 @@ import {
 import { findHsProgramRecord } from "../../sync/hs-program-records"
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/primitives/card"
 import { ChartContainer, ChartTooltip, type ChartConfig } from "../ui/charts/chart"
+import { StatTile } from "./StatTile"
+import { CaselistSyncButton, type CaselistSyncTarget } from "./CaselistSyncButton"
 import { seasonLabel } from "./programStrength"
 import { highSchoolHonors, honorHint } from "./schoolHonors"
 import { teamHref, type ProfileEntry } from "./rankingProfileHelpers"
@@ -66,90 +68,6 @@ function usePastSeasons(school: string): (SchoolSeasonsResult & { failed: boolea
     }
   }, [school])
   return state
-}
-
-function Stat({ label, value, note }: { label: string; value: string | number; note?: string }) {
-  return (
-    <div className="rounded-md border bg-muted/30 px-3 py-2">
-      <div className="text-lg font-semibold tabular-nums text-foreground">{value}</div>
-      <div className="text-xs text-muted-foreground">{label}</div>
-      {note && <div className="text-xs tabular-nums text-muted-foreground/80">{note}</div>}
-    </div>
-  )
-}
-
-/** One rank cell: `#3 of 412` over its points, or why there is none. */
-function RankCell({ rank, pending }: { rank: SchoolStrengthRank | null; pending: boolean }) {
-  return (
-    <td className="px-2 py-1.5 align-top">
-      <div className="font-semibold tabular-nums text-foreground">
-        {rank ? `#${rank.rank}` : "—"}
-        {rank && <span className="text-xs font-normal text-muted-foreground"> of {rank.of}</span>}
-      </div>
-      <div className="text-xs tabular-nums text-muted-foreground/80">
-        {rank ? `${rank.score} pts` : pending ? "still counting" : "no results"}
-      </div>
-    </td>
-  )
-}
-
-/**
- * The school's standing in each event it competes in: its
- * rank among every program in that event over the last decade and all time,
- * by the greatest-of-all-time program points, so the all-time cell is the
- * school's rank, points and field on that event's all-time Schools list.
- * Programs are ranked per event (the #1 Policy school, the #1 PF school),
- * never across events combined.
- */
-function EventRanksTable({
-  series,
-  ranks,
-  pending,
-  decadeLabel,
-  allTimeLabel,
-}: {
-  series: SchoolStrengthSeason[]
-  ranks: Partial<Record<SchoolSeasonEvent, SchoolStrengthEventRanks>> | null
-  pending: boolean
-  decadeLabel: string
-  allTimeLabel: string
-}) {
-  const rows = SCHOOL_SEASON_FORMATS.map(({ event }) => {
-    const best = series.reduce<SchoolStrengthSeason | null>(
-      (top, season) => (season.byEvent[event] > (top?.byEvent[event] ?? 0) ? season : top),
-      null,
-    )
-    return { event, best, ranks: ranks?.[event] ?? null }
-  }).filter(({ best, ranks: own }) => best || own?.allTime)
-  if (!rows.length) return null
-  // A school in one event: the Event column would repeat the only event there is.
-  const showEvent = rows.length > 1
-  return (
-    <div className="mt-3 overflow-x-auto rounded-md border bg-muted/30">
-      <table data-event-ranks className="w-full text-left text-sm">
-        <thead className="text-xs text-muted-foreground">
-          <tr className="border-b">
-            {showEvent && <th className="px-2 py-1.5 font-medium">Event</th>}
-            <th className="px-2 py-1.5 font-medium">{decadeLabel}</th>
-            <th className="px-2 py-1.5 font-medium">{allTimeLabel}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(({ event, ranks: own }) => (
-            <tr key={event} className="border-b last:border-0">
-              {showEvent && (
-                <th scope="row" className="px-2 py-1.5 align-top font-medium text-foreground">
-                  {event}
-                </th>
-              )}
-              <RankCell rank={own?.decade ?? null} pending={pending} />
-              <RankCell rank={own?.allTime ?? null} pending={pending} />
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
 }
 
 function SeasonTooltip({ season }: { season: SchoolStrengthSeason }) {
@@ -192,6 +110,7 @@ function TeamEntry({ href, children }: { href: string; children: ReactNode }) {
 function BestEntriesBySeason({ series, school }: { series: SchoolStrengthSeason[]; school: string }) {
   const seasons = series.filter((season) => season.seasons.length || season.total > 0).reverse()
   if (!seasons.length) return null
+  const pastTeams = pastSeasonTargets(seasons, school)
   return (
     <section className="mt-4">
       <h3 className="mb-1 text-sm font-medium text-muted-foreground">Best ranked entries by season</h3>
@@ -229,8 +148,33 @@ function BestEntriesBySeason({ series, school }: { series: SchoolStrengthSeason[
           </li>
         ))}
       </ul>
+      <CaselistSyncButton
+        targets={pastTeams}
+        label={`Sync ${pastTeams.length} past team${pastTeams.length === 1 ? "" : "s"} from openCaselist`}
+        className="mt-3"
+      />
     </section>
   )
+}
+
+/** The listed teams of finished seasons, as caselist sync targets (one per team, every season of it is searched). */
+function pastSeasonTargets(
+  seasons: readonly Pick<SchoolStrengthSeason, "year" | "seasons">[],
+  school: string,
+): CaselistSyncTarget[] {
+  const current = currentRankingSeasonYear()
+  const targets = new Map<string, CaselistSyncTarget>()
+  for (const season of seasons) {
+    if (season.year >= current) continue
+    for (const { event, teams } of season.seasons) {
+      const format = SCHOOL_SEASON_FORMATS.find((f) => f.event === event)
+      if (!format) continue
+      for (const team of teams) {
+        targets.set(`${format.datasetId}|${team.name}`, { dataset: format.datasetId, school, team: team.name })
+      }
+    }
+  }
+  return [...targets.values()]
 }
 
 /** The formula, as printed under the chart. */
@@ -271,11 +215,8 @@ function StrengthFormula() {
   )
 }
 
-/**
- * @param props.school - School name as the rankings spell it.
- * @param props.entries - The school's rows in the current rankings, for the current season.
- */
-export function ProfileSchoolStrength({ school, entries }: { school: string; entries: readonly ProfileEntry[] }) {
+/** The strength series and honors for a school, once its past seasons have loaded; `null` view until then or when there is nothing to chart. */
+function useSchoolStrengthView(school: string, entries: readonly ProfileEntry[]) {
   const past = usePastSeasons(school)
 
   const view = useMemo(() => {
@@ -306,35 +247,93 @@ export function ProfileSchoolStrength({ school, entries }: { school: string; ent
     }
   }, [past, entries, school])
 
+  return { past, view }
+}
+
+/** One compact rank box: `#3 of 198` over its points, or why there is none. */
+function rankTile(label: string, title: string, rank: SchoolStrengthRank | null, pending: boolean) {
+  return (
+    <StatTile
+      key={label}
+      label={label}
+      title={title}
+      value={
+        rank ? (
+          <>
+            #{rank.rank}
+            <span className="text-xs font-normal text-muted-foreground"> of {rank.of}</span>
+          </>
+        ) : (
+          "—"
+        )
+      }
+      note={rank ? `${rank.score} pts` : pending ? "still counting" : "no results"}
+    />
+  )
+}
+
+/**
+ * The school's program-strength numbers as stat boxes, for the grid of tiles
+ * under its name: its rank in each event over the last decade and all time
+ * (among every program in that event, by the greatest-of-all-time program
+ * points), then its championships, finalists and top speakers. Programs are
+ * ranked per event (the #1 Policy school, the #1 PF school), never across
+ * events combined. Renders nothing until the seasons load.
+ *
+ * @param props.school - School name as the rankings spell it.
+ * @param props.entries - The school's rows in the current rankings, for the current season.
+ */
+export function SchoolStrengthTiles({ school, entries }: { school: string; entries: readonly ProfileEntry[] }) {
+  const { past, view } = useSchoolStrengthView(school, entries)
+  if (!view) return null
+  const ranks = past?.ranks?.byEvent ?? null
+  const pending = !past?.ranks
+  const decadeLabel = `Last decade, ${seasonLabel(past?.ranks?.decadeFrom ?? view.current - 9)} on`
+  const allTimeLabel = `All time, since ${seasonLabel(view.first)}`
+  const rows = SCHOOL_SEASON_FORMATS.map(({ event }) => {
+    const best = view.series.reduce<SchoolStrengthSeason | null>(
+      (top, season) => (season.byEvent[event] > (top?.byEvent[event] ?? 0) ? season : top),
+      null,
+    )
+    return { event, best, ranks: ranks?.[event] ?? null }
+  }).filter(({ best, ranks: own }) => best || own?.allTime)
+  return (
+    <>
+      {rows.flatMap(({ event, ranks: own }) => [
+        rankTile(`${EVENT_SHORT[event]} · last decade`, decadeLabel, own?.decade ?? null, pending),
+        rankTile(`${EVENT_SHORT[event]} · all time`, allTimeLabel, own?.allTime ?? null, pending),
+      ])}
+      <StatTile label="Championships" value={view.honors.championships.total} note={honorHint(view.honors.championships)} />
+      <StatTile label="Finalists" value={view.honors.finalists.total} note={honorHint(view.honors.finalists)} />
+      <StatTile label="Top speakers" value={view.honors.topSpeakers.total} note={honorHint(view.honors.topSpeakers)} />
+    </>
+  )
+}
+
+/**
+ * @param props.school - School name as the rankings spell it.
+ * @param props.entries - The school's rows in the current rankings, for the current season.
+ */
+export function ProfileSchoolStrength({ school, entries }: { school: string; entries: readonly ProfileEntry[] }) {
+  const { past, view } = useSchoolStrengthView(school, entries)
+
   if (!view) return null
 
   return (
-    <Card className="mt-4">
-      <CardHeader>
+    <Card className="mt-3">
+      <CardHeader className="p-4 pb-0">
         <CardTitle className="flex items-center gap-2 text-base">
           <TrendingUp className="h-4 w-4" aria-hidden />
           Program strength by season
         </CardTitle>
-        <EventRanksTable
-          series={view.series}
-          ranks={past?.ranks?.byEvent ?? null}
-          pending={!past?.ranks}
-          decadeLabel={`Last decade, ${seasonLabel(past?.ranks?.decadeFrom ?? view.current - 9)} on`}
-          allTimeLabel={`All time, since ${seasonLabel(view.first)}`}
-        />
         {!!past?.pending && (
           <p className="mt-1 text-xs text-muted-foreground">
             Ranks count only the seasons loaded so far; {past.pending} older season{past.pending === 1 ? "" : "s"} fill in
             with the daily refresh.
           </p>
         )}
-        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <Stat label="Championships" value={view.honors.championships.total} note={honorHint(view.honors.championships)} />
-          <Stat label="Finalists" value={view.honors.finalists.total} note={honorHint(view.honors.finalists)} />
-          <Stat label="Top speakers" value={view.honors.topSpeakers.total} note={honorHint(view.honors.topSpeakers)} />
-        </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className="p-4 pt-2">
         <ChartContainer config={chartConfig} className="mt-4 h-[220px] w-full">
           <BarChart data={view.chart} margin={{ top: 5, right: 5, left: 0, bottom: 5 }}>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />

@@ -79,6 +79,7 @@ import { legendaryCount } from "./rowTier"
 import { RankingsFieldSummary } from "./RankingsFieldSummary"
 import { LeaderboardFilterBar, PARLI_TAB } from "./LeaderboardFilterBar"
 import { ParliAllTimeRankings } from "./ParliAllTimeRankings"
+import { ParliEliteSchoolsSection } from "./profile/ParliEliteSchoolsChart"
 import { ParliRankingsSection } from "./ParliRankingsSection"
 import { CollegeHistoryTable } from "./CollegeHistoryTable"
 import { ALL_TIME_SEASON, AllTimeRankingsView } from "./AllTimeRankingsView"
@@ -203,7 +204,7 @@ export function LeaderboardPanel({
   const [parli, setParli] = useState(() => urlFormat === PARLI_TAB)
   /** The NPDL season the Parli section last showed (`"2025-26"`), so the season select can name it. */
   const [parliShown, setParliShown] = useState<string | null>(null)
-  /** The Parli table's rankings, which the "Who debated whom" record sheets beside it are built for. */
+  /** The Parli table's rankings, which the "Who debated whom" graph beside it is built for. */
   const [parliRankings, setParliRankings] = useState<NpdlSeasonRankings | null | undefined>(undefined)
   /** Opens the Parli tab and writes `/rank/PARLI`, keeping `?by=` and an "All time" season. */
   const selectParli = () => {
@@ -454,6 +455,8 @@ return (
             {parli && allTime && showInternalFilters ? (
               <ParliAllTimeRankings view={view} />
             ) : parli && showInternalFilters ? (
+              <>
+              {view === "schools" && <ParliEliteSchoolsSection className="mb-4" />}
               <div className="flex flex-col gap-4 lg:flex-row lg:items-start" data-testid="rankings-split">
                 <div className="min-w-0 flex-1" data-testid="rankings-split-left">
                   <ParliRankingsSection
@@ -469,6 +472,7 @@ return (
                   </div>
                 )}
               </div>
+              </>
             ) : allTime && showInternalFilters ? (
               <AllTimeRankingsView division={division} view={view} />
             ) : (

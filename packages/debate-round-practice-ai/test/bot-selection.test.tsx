@@ -186,4 +186,84 @@ describe("BotSelection", () => {
     const without = await render();
     expect(without.textContent).not.toContain("View Debate History");
   });
+
+  describe("keyboard and accordion", () => {
+    const openLevel = async (container: HTMLElement) => {
+      const levelHeader = [...container.querySelectorAll("span")].find((node) => node.textContent === FIRST_BOT.level)!;
+      await click(levelHeader.closest("div.flex")!);
+    };
+    const botCard = (container: HTMLElement) =>
+      container.querySelector(`[role="button"] img[alt="${FIRST_BOT.name}"]`)!.closest<HTMLElement>('[role="button"]')!;
+    const press = (target: Element, key: string) =>
+      flush(() => {
+        target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+      });
+
+    it("selects a bot with Enter or Space, and ignores other keys", async () => {
+      const container = await render();
+      await openLevel(container);
+      expect(botCard(container).getAttribute("aria-pressed")).toBe("false");
+
+      await press(botCard(container), "a");
+      expect(botCard(container).getAttribute("aria-pressed")).toBe("false");
+
+      await press(botCard(container), "Enter");
+      expect(botCard(container).getAttribute("aria-pressed")).toBe("true");
+      expect(container.textContent).toContain("Selected Bot");
+      await mounted!.unmount();
+      localStorage.clear();
+
+      const again = await render();
+      await openLevel(again);
+      await press(botCard(again), " ");
+      expect(botCard(again).getAttribute("aria-pressed")).toBe("true");
+    });
+
+    it("collapses a level when its header is clicked again", async () => {
+      const container = await render();
+      await openLevel(container);
+      expect(container.querySelector(`[role="button"] img[alt="${FIRST_BOT.name}"]`)).not.toBeNull();
+      await openLevel(container);
+      expect(container.querySelector(`[role="button"] img[alt="${FIRST_BOT.name}"]`)).toBeNull();
+    });
+
+    it("shows the selected bot's special message under Debate Setup", async () => {
+      const special = ALL_BOTS.find((bot) => bot.specialMessage)!;
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ selectedBot: special.name }));
+      const container = await render();
+      expect(container.textContent).toContain(special.specialMessage!);
+    });
+
+    it("refuses to start when the saved draft names a bot that no longer exists", async () => {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ selectedBot: "Retired Bot", customTopic: "A topic" }));
+      const container = await render();
+      expect(startButton(container).disabled).toBe(false);
+      await click(startButton(container));
+      expect(container.textContent).toContain("Selected bot not found");
+      expect(client.createDebate).not.toHaveBeenCalled();
+    });
+
+    it("sends a chosen stance as-is and does not touch the random roll", async () => {
+      const random = vi.spyOn(Math, "random");
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ selectedBot: FIRST_BOT.name, customTopic: "A topic", stance: "for" }));
+      const container = await render();
+      await click(startButton(container));
+      expect(client.createDebate.mock.calls[0]![0].stance).toBe("for");
+      expect(random).not.toHaveBeenCalled();
+    });
+
+    it("drops a pending start when unmounted during the success toast", async () => {
+      const onStart = vi.fn();
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ selectedBot: FIRST_BOT.name, customTopic: "A topic" }));
+      const container = await render({ onStart });
+      await click(startButton(container));
+      await flush(async () => {});
+      await mounted!.unmount();
+      mounted = null;
+      await act(async () => {
+        vi.advanceTimersByTime(2000);
+      });
+      expect(onStart).not.toHaveBeenCalled();
+    });
+  });
 });

@@ -55,13 +55,17 @@ describe("ToolNavTree sectionIds", () => {
     expect(html).not.toMatch(/<h1[^>]*>Practice<\/h1>/);
   });
 
-  it("lists the Prep Workspace under Research, keeping its /practice URL, and no Practice vs AI row", () => {
+  it("lists Research Agents above the Research Workspace, with no Prep Workspace and no Practice vs AI row", () => {
     const html = render({ sectionIds: [RESEARCH_SECTION_ID] });
 
     expect(html).not.toContain('href="/practice/versus-ai"');
     expect(html).not.toContain("Practice vs AI");
-    expect(html).toContain('href="/practice/prep"');
-    expect(html).toContain("Prep Workspace");
+    expect(html).not.toContain("Prep Workspace");
+    expect(html).not.toContain('href="/practice/prep"');
+    expect(html).toContain('href="/research/agents"');
+    expect(html).toContain('href="/research"');
+    expect(html.indexOf("Research Agents")).toBeGreaterThan(-1);
+    expect(html.indexOf("Research Agents")).toBeLessThan(html.indexOf("Research Workspace"));
   });
 
   it("leaves out the glossary/rankings pair, which rides with Inference", () => {
@@ -90,7 +94,7 @@ describe("ToolNavTree sectionIds", () => {
     // Team Research merged into the Research Workspace row, which also
     // answers for `/research/team`.
     expect(html).toContain("Research Workspace");
-    expect(html).toContain("Card Search");
+    expect(html).toContain("Shared Cites");
   });
 
   it("no longer lists the two dock destinations under Research", () => {

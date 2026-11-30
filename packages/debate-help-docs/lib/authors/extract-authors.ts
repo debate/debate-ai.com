@@ -54,6 +54,17 @@ export interface CollectionSource {
 /** URL prefix of the docs (`lib/fumadocs/base-path.ts`). */
 const DOCS_PATH = '/docs';
 
+/** Content folder of the Debate AI Journal, served at `/journal` instead of under the docs. */
+const JOURNAL_DIR = 'journal';
+
+/**
+ * The URL path of a content folder: the journal's folders answer at
+ * `/journal/…`, every other folder under `/docs`.
+ */
+export function collectionPath(dir: string): string {
+  return dir === JOURNAL_DIR || dir.startsWith(`${JOURNAL_DIR}/`) ? `/${dir}` : `${DOCS_PATH}/${dir}`;
+}
+
 const BYLINE = /^(.*?)\.\s+(?:[[(]\d{4}[\])]\s+)?(\d{4}[a-z]?(?=\.)|n\.d\.)/;
 
 const INLINE_TAGS = new Set(['em', 'i', 'strong', 'b']);
@@ -212,6 +223,44 @@ export function attributeQualifications(qualification: string, people: PersonNam
   return Array<string>(count).fill(shared);
 }
 
+/**
+ * The qualification lines the References panel shows for one entry: one per
+ * credited author, in byline order, without the author's own name.
+ *
+ * A card that names its authors (`Roland Bleiker — Professor …; Amy Kay —
+ * co-author, …`) gives each their own line; an unnamed qualification is shared,
+ * so identical lines collapse to one, unless it has exactly one `;`-separated
+ * clause per author (`Professor, Penn (Hopkins); Professor, Princeton
+ * (Mummolo)`), which are taken in byline order. An `et al.` byline names only the first
+ * author, so its `;`-separated clauses are the lines. With no byline to read,
+ * the qualification is a single line.
+ *
+ * @param citationHtml - The bibliography entry, as HTML.
+ * @param qualification - The card's qualification text.
+ * @param authors - The in-text authors (`Bleiker & Kay`), used when the byline cannot be read.
+ */
+export function qualificationLines(citationHtml: string, qualification: string, authors: string): string[] {
+  const entry = { citationHtml };
+  const isCourt = classifySource(citationHtml) === 'court';
+  const part = (isCourt ? undefined : authorPartOf(entry)) ?? leadingPersonPart(entry);
+  const parsed = part ? parseAuthorPart(part, citationHtml) : undefined;
+  let lines: string[];
+  if (parsed?.kind === 'person' && parsed.people.length > 0 && !parsed.etAl) {
+    lines = attributeQualifications(qualification, parsed.people);
+    const clauses = qualification.split(/;\s+/).map(tidy).filter(Boolean);
+    if (parsed.people.length > 1 && clauses.length === parsed.people.length && new Set(lines).size === 1) {
+      lines = clauses.map((clause) => stripAuthorFromQualification(clause, authors));
+    }
+  } else if (parsed?.kind === 'person' && parsed.etAl) {
+    lines = stripAuthorFromQualification(qualification, authors).split(/;\s+/).map(upperFirst);
+  } else if (parsed?.kind === 'institution' && parsed.institution) {
+    lines = attributeQualifications(qualification, [], parsed.institution);
+  } else {
+    lines = [stripAuthorFromQualification(qualification, authors)];
+  }
+  return [...new Set(lines.map(tidy).filter(Boolean))];
+}
+
 function yearNumber(year: string): number | null {
   const years = year.match(/\d{4}/g);
   return years ? Number(years[years.length - 1]) : null;
@@ -236,7 +285,7 @@ function restoreFinalPeriod(part: string): string {
   return /(?:^|[\s,])(?:\p{Lu}|Jr|Sr)$/u.test(part) ? `${part}.` : part;
 }
 
-function authorPartOf(entry: ReferenceEntry): string | undefined {
+function authorPartOf(entry: Pick<ReferenceEntry, 'citationHtml'>): string | undefined {
   const authorDate = toAuthorDate(entry.citationHtml);
   if (!authorDate) return undefined;
   const part = BYLINE.exec(plain(authorDate))?.[1];
@@ -246,7 +295,7 @@ function authorPartOf(entry: ReferenceEntry): string | undefined {
 /** A byline in an entry that has no title and year in the usual place: `Thomas, Clarence. Concurring opinion in …`. */
 const PERSON_LEAD = /^(\p{Lu}[\p{L}'’ -]+,\s+[\p{L}.'’ -]+?)\.\s+\p{Lu}/u;
 
-function leadingPersonPart(entry: ReferenceEntry): string | undefined {
+function leadingPersonPart(entry: Pick<ReferenceEntry, 'citationHtml'>): string | undefined {
   if (/^\s*<em>/.test(entry.citationHtml)) return undefined;
   const part = PERSON_LEAD.exec(plain(entry.citationHtml))?.[1];
   return part && !/\sv\.\s/.test(part) ? restoreFinalPeriod(part) : undefined;
@@ -411,7 +460,7 @@ export function extractAuthorsDataset(collections: CollectionSource[]): AuthorsD
       id,
       collection: collection.dir,
       collectionTitle: collection.title,
-      pagePath: `${DOCS_PATH}/${collection.dir}/references`,
+      pagePath: `${collectionPath(collection.dir)}/references`,
       anchor: entry.id,
       entryNumber: entry.number,
       chicago,

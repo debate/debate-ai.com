@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ComponentType } from "react";
-import { BookOpen, CreditCard, FileSearch, FileSliders, Film, FolderTree, School, SlidersHorizontal, Users } from "lucide-react";
+import { BookOpen, CreditCard, FileSearch, FileSliders, Film, FolderTree, Mail, School, SlidersHorizontal, Users } from "lucide-react";
 import { cn } from "../../ui/lib/utils";
 import { Button } from "../../ui/primitives/button";
 import { Input } from "../../ui/primitives/input";
@@ -30,6 +30,7 @@ import { CardSourceExtractionPanel } from "./data/CardSourceExtractionPanel";
 import { CardTextR2Panel } from "./data/CardTextR2Panel";
 import { CaselistRankedScrapePanel } from "./data/CaselistRankedScrapePanel";
 import { CaselistSyncPanel } from "./data/CaselistSyncPanel";
+import { CaselistOpponentCoveragePanel } from "./data/CaselistOpponentCoveragePanel";
 import { CaselistTeamSyncPanel } from "./data/CaselistTeamSyncPanel";
 import { DbBackupPanel } from "./data/DbBackupPanel";
 import { ServiceLoginsPanel } from "./data/ServiceLoginsPanel";
@@ -42,9 +43,9 @@ import { FeedbackPanel } from "./users/FeedbackPanel";
 import { ReferenceSuggestionsPanel } from "./docs/ReferenceSuggestionsPanel";
 import { EmailsPanel } from "./users/EmailsPanel";
 import { DebateCardParquetUpload } from "./data/DebateCardParquetUpload";
+import { MonthlyUsersCard } from "./users/MonthlyUsersCard";
 import { ModeratorsPanel } from "./users/ModeratorsPanel";
 import { SchoolClaimsPanel } from "./users/SchoolClaimsPanel";
-import { SchoolDirectoryPanel } from "./schools/SchoolDirectoryPanel";
 import { TopicStartersAdminPanel } from "./topic-starters/TopicStartersAdminPanel";
 import { UsersTable } from "./users/UsersTable";
 import {
@@ -66,11 +67,11 @@ interface Overview { stats: { users: number; sessions: number; files: number; pu
  * moderators see only the content sections — under Videos the video library,
  * video reports, the round-video queue and the YouTube channel sync (the round
  * resync and the subscribed channels), under Content Topic starters and
- * Reference text, plus Schools with missing info and, under Users, school
+ * Reference text, plus, under Users, school
  * claims — the only part of Users a moderator sees.
  */
 type AdminTabKey = "users" | "library" | "incomplete" | "queue" | "topic-starters" | "speech-ai" | "youtube" | "sources" | "imports" | "url-detection" | "backups" | "emails" | "buyers" | "deletion-requests" | "feedback" | "reference-text" | "school-directory" | "service-logins" | "environment" | "site" | "stripe" | "api-limits" | "rate-limits";
-type AdminSectionKey = "videos" | "content" | "cards" | "customers" | "school-directory" | "settings" | "config" | "users";
+type AdminSectionKey = "videos" | "content" | "cards" | "customers" | "school-directory" | "settings" | "config" | "users" | "emails";
 
 interface AdminTab {
   key: AdminTabKey;
@@ -113,6 +114,7 @@ const ADMIN_SECTIONS: AdminSection[] = [
       { key: "sources", name: "Card sources", description: "Extract each card's original source text, extract source URLs from card citations, recheck them and the reuse-check log", adminOnly: true },
       { key: "url-detection", name: "URL Detection", description: "View URLs detected by the browser extension from pages users visit", adminOnly: true },
       { key: "imports", name: "Imports", description: "Debate card Parquet shards and openCaselist scraping, this season or earlier ones", adminOnly: true },
+      { key: "service-logins", name: "Service logins", description: "The Tabroom and openCaselist accounts the site signs in as: saved encrypted, signed in again only when a session is rejected", adminOnly: true },
     ],
   },
   {
@@ -123,15 +125,6 @@ const ADMIN_SECTIONS: AdminSection[] = [
     tabs: [
       { key: "topic-starters", name: "Topic starters", description: "The public topic starter files, readers' edits and submissions waiting on approval, and the openCaselist sync", adminOnly: false },
       { key: "reference-text", name: "Reference text", description: "Card text readers suggested for journal References entries with a red X or an ellipsis, to approve, dismiss or delete", adminOnly: false },
-    ],
-  },
-  {
-    key: "school-directory",
-    name: "Schools with missing info",
-    group: "debate",
-    icon: School,
-    tabs: [
-      { key: "school-directory", name: "Schools with missing info", description: "Colleges and high schools of the last ten seasons whose pages are missing a name or logo, and names that look like one school on two pages", adminOnly: false },
     ],
   },
   {
@@ -161,13 +154,20 @@ const ADMIN_SECTIONS: AdminSection[] = [
     ],
   },
   {
+    key: "emails",
+    name: "Emails",
+    group: "site",
+    icon: Mail,
+    tabs: [
+      { key: "emails", name: "Emails", description: "Previews of the welcome, invite and coach emails, saved recipient lists, and composing and sending to a list", adminOnly: true },
+    ],
+  },
+  {
     key: "settings",
     name: "Settings",
     group: "site",
     icon: SlidersHorizontal,
     tabs: [
-      { key: "emails", name: "Emails", description: "Previews of the welcome, invite and coach emails, and sending the welcome email to a list", adminOnly: true },
-      { key: "service-logins", name: "Service logins", description: "The Tabroom and openCaselist accounts the site signs in as: saved encrypted, signed in again only when a session is rejected", adminOnly: true },
       { key: "environment", name: "Environment", description: "The Cloudflare Worker's environment variables and secrets: connect API tokens, edit with a reviewed diff, then rebuild from GitHub", adminOnly: true },
       { key: "backups", name: "Backups & exports", description: "Export tables like videos, teams and tournament records as CSV/JSON, and SQL dumps — download or store in R2", adminOnly: true },
     ],
@@ -223,6 +223,7 @@ function sectionOfTab(key: AdminTabKey): AdminSection {
  * keys open the section's first tab.
  */
 function parseAdminHash(hash: string): AdminTabKey | null {
+  if (hash === "settings/service-logins") return "service-logins";
   const [first, second] = hash.split("/");
   if (second) {
     const section = ADMIN_SECTIONS.find((candidate) => candidate.key === first);
@@ -495,6 +496,8 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
         <>
           {isAdmin && (
             <>
+              <MonthlyUsersCard />
+
               <UsersTable />
 
               <ModeratorsPanel />
@@ -525,7 +528,6 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
 
       {key === "buyers" && <BuyersPanel />}
 
-      {key === "school-directory" && <SchoolDirectoryPanel />}
 
       {key === "deletion-requests" && <DeletionRequestsPanel />}
       {key === "feedback" && <FeedbackPanel />}
@@ -835,6 +837,8 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
           <CaselistTeamSyncPanel />
 
           <CaselistRankedScrapePanel />
+
+          <CaselistOpponentCoveragePanel />
         </>
       )}
 

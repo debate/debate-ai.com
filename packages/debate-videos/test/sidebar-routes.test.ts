@@ -319,6 +319,38 @@ describe("the REASON docs workspace", () => {
   });
 });
 
+describe("Research Agents and the Research Workspace", () => {
+  const research = SIDEBAR_TOOL_SECTIONS.find((section) => section.id === "research");
+
+  it("lists Research Agents directly above Research Workspace, and no Prep Workspace", () => {
+    const hrefs = research?.tools.map((tool) => tool.href) ?? [];
+    expect(hrefs.indexOf("/research/agents")).toBeGreaterThanOrEqual(0);
+    expect(hrefs.indexOf("/research")).toBe(hrefs.indexOf("/research/agents") + 1);
+    expect(research?.tools.map((tool) => tool.title)).not.toContain("Prep Workspace");
+    expect(hrefs).not.toContain("/practice/prep");
+  });
+
+  it("keeps the old prep addresses under the Research Workspace row", () => {
+    const row = research?.tools.find((tool) => tool.href === "/research");
+    for (const alias of ["/practice/prep", "/practice/briefings", "/practice/strategy", "/practice/opponents", "/practice/judges"]) {
+      expect(row?.aliases, alias).toContain(alias);
+    }
+    expect(row?.aliases).not.toContain("/practice/prep-notes");
+  });
+
+  it("files the old Prep Notes address under Coach Workspace, where its panel lives", () => {
+    const tools = SIDEBAR_TOOL_SECTIONS.flatMap((section) => section.tools);
+    expect(tools.find((tool) => tool.href === "/coaching")?.aliases).toContain("/practice/prep-notes");
+  });
+
+  it("opens the agents inside the main sidebar layout, not the docs workspace's own", () => {
+    expect(matchesToolSidebarHref("/research/agents")).toBe(true);
+    expect(isGenericToolSidebarRoute("/research/agents")).toBe(true);
+    expect(ownsItsLayout("/research/agents")).toBe(false);
+    expect(hostsOwnSidebarDock("/research/agents")).toBe(false);
+  });
+});
+
 describe("a round's short /<topic code>/… address", () => {
   const round = "/cpd27/shirley/octofinals/kansas-ss-harvard-ab/1nc/llm";
 

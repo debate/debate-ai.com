@@ -115,6 +115,7 @@ const state = (over: Partial<ResearchWorkspaceState> = {}): ResearchWorkspaceSta
   topic: "",
   setTopic: vi.fn(),
   activeTopic: "Untagged",
+  linkedSprintSessionId: null,
   sampleVersion: 0,
   handleSampleChange: vi.fn(),
   ...over,
@@ -163,7 +164,7 @@ describe("ResearchSectionPanels", () => {
   it("gives the sprint panel the active topic and the contributor id", () => {
     mount(<ResearchSectionPanels section="sprint" state={state({ activeTopic: "Healthcare", contributorId: "ada" })} />);
     const props = JSON.parse(document.querySelector("[data-stub=TopicSprintPanel]")!.getAttribute("data-props")!);
-    expect(props).toEqual({ topic: "Healthcare", authorId: "ada" });
+    expect(props).toEqual({ topic: "Healthcare", authorId: "ada", linkedSessionId: null });
   });
 });
 

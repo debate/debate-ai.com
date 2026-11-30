@@ -380,7 +380,7 @@ export function EmailComposePanel() {
           {providers && !providerReady && (
             <p className="text-muted-foreground text-sm">
               {provider === "resend"
-                ? "Resend needs an API key: add one under Settings, or set the RESEND_API_KEY secret."
+                ? "Resend needs the RESEND_API_KEY secret."
                 : "The Cloudflare provider needs the Worker's EMAIL send_email binding (see wrangler.jsonc)."}
             </p>
           )}

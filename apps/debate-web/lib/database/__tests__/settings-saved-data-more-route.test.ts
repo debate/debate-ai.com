@@ -61,7 +61,7 @@ describe("GET /api/settings/saved-data/more/[key]", () => {
     const res = await get("learnDecks");
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body).toMatchObject({ hasMore: false, deletable: false, items: [{ id: mineId, title: "Mine", href: "/reason-editor" }] });
+    expect(body).toMatchObject({ hasMore: false, deletable: false, items: [{ id: mineId, title: "Mine", href: "/reason-editor?flashcardDeck=d1" }] });
     expect(JSON.stringify(body)).not.toContain("Theirs");
   });
 

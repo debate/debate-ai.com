@@ -25,7 +25,8 @@ export const WORKSPACE_LINKS: WorkspaceLink[] = [
   // ── Workspaces ──────────────────────────────────────────────────────────
   { href: '/research/docs', label: 'Debate Docs', description: 'Annotated summaries and case outlines', category: 'Workspaces' },
   { href: '/research/market', label: 'File Market', description: 'Buy research files or sell your own; tables of contents are free previews', category: 'Workspaces' },
-  { href: '/research', label: 'Research Workspace', description: 'Topic coverage, evidence library, prep room, tasks, quests, review, and Debater Level in one tabbed page', category: 'Workspaces' },
+  { href: '/research/agents', label: 'Research Agents', description: 'Quick-search research agents opened beside the main sidebar', category: 'Workspaces' },
+  { href: '/research', label: 'Research Workspace', description: 'Topic coverage, evidence library, round prep (briefings, scouting, judge profiles), tasks, quests, review, and Debater Level in one tabbed page', category: 'Workspaces' },
   { href: '/coaching', label: 'Coach Workspace', description: 'Argument tree, flow summary, drills, scouting, briefings', category: 'Workspaces' },
 
   // ── Community & Progress ────────────────────────────────────────────────
@@ -44,7 +45,6 @@ export const WORKSPACE_LINKS: WorkspaceLink[] = [
   { href: '/research/cards/collaboration', label: 'Team Collaboration Mode', description: 'Live prep notes on a shared topic sprint', category: 'Community & Progress' },
 
   // ── Prep & Practice ─────────────────────────────────────────────────────
-  { href: '/practice/prep', label: 'Prep Workspace', description: 'Briefings, scout-to-strategy, opponent and judge profiles, prep notes and debater stats on one page', category: 'Prep & Practice' },
   { href: '/contacts', label: 'Contacts', description: "Requests, blocking, who's online, and live cards shared with you", category: 'Prep & Practice' },
   { href: '/notifications', label: 'Notifications', description: 'Assignee notifications for handed-off prep notes', category: 'Prep & Practice' },
   { href: '/coaching?section=ai-coach', label: 'AI Coach Mode', description: 'Extension, refutation, collapse, and weighing prompts', category: 'Prep & Practice' },

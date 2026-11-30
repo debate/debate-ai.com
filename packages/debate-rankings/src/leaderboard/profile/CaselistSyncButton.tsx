@@ -5,8 +5,11 @@
  * for each team, find its pages in this season and every earlier season of its
  * format (school by name, team by debater surnames or the team code
  * openCaselist builds from them, e.g. `GaYo`), save rounds, round reports and
- * cites, then download each open-source file, paced under openCaselist's ten
- * downloads a minute. Only the teams on the page are scraped.
+ * cites; then look up each round's opponent (school fuzzy-matched against the
+ * caselist and the rankings, team by code, initials or surnames) and save
+ * their page too, so a round lists both teams' speech docs; then download each
+ * open-source file, paced under openCaselist's ten downloads a minute. Only
+ * the teams on the page, and their opponents, are scraped.
  *
  * Hidden from everyone but admins (the endpoint is admin-only); when the
  * server has no openCaselist session it says so instead of offering the button.
@@ -30,6 +33,8 @@ export interface CaselistSyncTarget {
 const ENDPOINT = "/api/admin/caselist-team-sync"
 /** openCaselist allows ten downloads a minute per account. */
 const FILE_GAP_MS = 6500
+/** Rounds whose opponent is looked up per request (the server accepts four). */
+const OPPONENT_BATCH = 4
 const RATE_LIMIT_WAIT_MS = 61_000
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const fileName = (path: string) => path.split("/").pop() ?? path
@@ -53,9 +58,12 @@ export function resetCaselistSyncAdminCheck(): void {
 }
 
 interface Status {
-  phase: "pages" | "files" | "done"
+  phase: "pages" | "opponents" | "files" | "done"
   teamIndex: number
   seasons: number
+  opponentsDone: number
+  opponentsTotal: number
+  opponentsFound: number
   filesDone: number
   filesTotal: number
   current: string | null
@@ -63,7 +71,7 @@ interface Status {
   failures: string[]
 }
 
-async function post(body: Record<string, string>) {
+async function post(body: Record<string, unknown>) {
   const response = await fetch(ENDPOINT, {
     method: "POST",
     credentials: "include",
@@ -122,8 +130,9 @@ export function CaselistSyncButton({
     setBusy(true)
     setError(null)
     stopRef.current = false
-    const state: Status = { phase: "pages", teamIndex: 0, seasons: 0, filesDone: 0, filesTotal: 0, current: null, waiting: false, failures: [] }
+    const state: Status = { phase: "pages", teamIndex: 0, seasons: 0, opponentsDone: 0, opponentsTotal: 0, opponentsFound: 0, filesDone: 0, filesTotal: 0, current: null, waiting: false, failures: [] }
     const pending: string[] = []
+    const syncedPages: { dataset: string; ids: string[] }[] = []
     try {
       for (const [index, target] of syncable.entries()) {
         if (stopRef.current) break
@@ -135,10 +144,38 @@ export function CaselistSyncButton({
           state.failures.push(`${target.school} ${target.team}: ${String(result.data.error ?? `HTTP ${result.status}`)}`)
           continue
         }
-        const pages = (result.data.pages ?? []) as unknown[]
+        const pages = (result.data.pages ?? []) as { id?: string }[]
+        syncedPages.push({
+          dataset: target.dataset === "hsld_sepoct" ? "hsld" : target.dataset,
+          ids: pages.map((page) => page.id).filter((id): id is string => Boolean(id)),
+        })
         if (pages.length === 0) state.failures.push(`${target.school} ${target.team}: not found on openCaselist`)
         state.seasons += pages.length
         for (const path of (result.data.pendingFiles ?? []) as string[]) if (!pending.includes(path)) pending.push(path)
+      }
+
+      state.phase = "opponents"
+      setStatus({ ...state })
+      for (const { dataset, ids } of syncedPages) {
+        if (stopRef.current || ids.length === 0) continue
+        const plan = await post({ action: "opponents-plan", pageIds: ids })
+        const roundIds = plan.ok ? ((plan.data.roundIds ?? []) as number[]) : []
+        if (!plan.ok) state.failures.push(`Opponents: ${String(plan.data.error ?? `HTTP ${plan.status}`)}`)
+        state.opponentsTotal += roundIds.length
+        for (let index = 0; index < roundIds.length; index += OPPONENT_BATCH) {
+          if (stopRef.current) break
+          setStatus({ ...state })
+          const batch = roundIds.slice(index, index + OPPONENT_BATCH)
+          const result = await post({ action: "opponents", roundIds: batch, dataset })
+          state.opponentsDone += batch.length
+          if (!result.ok) {
+            state.failures.push(`Opponents: ${String(result.data.error ?? `HTTP ${result.status}`)}`)
+            continue
+          }
+          const results = (result.data.results ?? []) as { status?: string }[]
+          state.opponentsFound += results.filter((entry) => entry.status === "linked" || entry.status === "saved").length
+          for (const path of (result.data.pendingFiles ?? []) as string[]) if (!pending.includes(path)) pending.push(path)
+        }
       }
 
       state.phase = "files"
@@ -196,14 +233,16 @@ export function CaselistSyncButton({
             <span className="text-xs text-muted-foreground" aria-live="polite">
               {status.phase === "pages" &&
                 `Finding ${many ? `team ${status.teamIndex + 1} of ${syncable.length}` : "the team"} on openCaselist…`}
+              {status.phase === "opponents" &&
+                `${status.seasons} season${status.seasons === 1 ? "" : "s"} saved · finding opponents' docs ${status.opponentsDone}/${status.opponentsTotal}`}
               {status.phase === "files" &&
                 `${status.seasons} season${status.seasons === 1 ? "" : "s"} saved · files ${status.filesDone}/${status.filesTotal}${
                   status.current ? ` — ${status.waiting ? "waiting out openCaselist's limit" : `fetching ${fileName(status.current)}`}` : ""
                 }`}
               {status.phase === "done" &&
-                `Done: ${status.seasons} season${status.seasons === 1 ? "" : "s"} saved, ${status.filesDone} file${
-                  status.filesDone === 1 ? "" : "s"
-                } stored.`}
+                `Done: ${status.seasons} season${status.seasons === 1 ? "" : "s"} saved, ${status.opponentsFound} opponent round${
+                  status.opponentsFound === 1 ? "" : "s"
+                } matched, ${status.filesDone} file${status.filesDone === 1 ? "" : "s"} stored.`}
             </span>
           )}
         </div>

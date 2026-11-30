@@ -4,14 +4,16 @@
  * @fileoverview Rebuttal Playlists — ten curated playlists of the most-watched
  * finals, elims and style rounds (by format, level and style). For each round
  * the student redoes the Aff or Neg final rebuttal, paired with another
- * student on the other side (or the AI), with AI coach help on their draft;
- * the AI judge decides whose rebuttal was stronger. A rank ladder and a
+ * student on the other side (or the AI). The redo itself happens on the
+ * round's video page (`@debate-ai/videos`' redo panel): the AI's top 3 simulated
+ * redos, then the student records the whole speech, and that recording
+ * counts as the redo. The AI judge decides whose rebuttal was stronger. A rank ladder and a
  * per-playlist progress chart track how much of each playlist is done.
  *
  * One read (`GET /api/rebuttal-drills`) fills the page:
  *
  * 1. **Your progress** — rank, rebuttals turned in, wins, and the chart.
- * 2. **Your drills** — open drills first (write, ask the coach, turn in), then judged ones.
+ * 2. **Your drills** — open drills first (each links to its video page to redo), then judged ones.
  * 3. **Playlists** — filterable cards; opening one lists its ten rounds with
  *    Redo Aff / Redo Neg and how many students are waiting on each side.
  *
@@ -22,7 +24,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { Bot, CheckCircle2, ChevronLeft, ListVideo, Loader2, PlayCircle, Send, Sparkles, Trophy, Users, X } from "lucide-react";
+import { Bot, CheckCircle2, ChevronLeft, ListVideo, Loader2, Mic, PlayCircle, Trophy, Users, X } from "lucide-react";
 
 import { recordDebaterActivity } from "@debate-ai/community";
 import { cn } from "@debate-ai/round/src/ui/lib/utils";
@@ -31,7 +33,6 @@ import { PLAYLIST_LEVEL_LABELS, REBUTTAL_PLAYLISTS, findPlaylist, findPlaylistVi
 import { allPlaylistProgress, rebuttalRank, totalRebuttals } from "../progress";
 import { lastRebuttalName } from "../prompts";
 import {
-  MAX_REBUTTAL_LENGTH,
   PARTNER_WAIT_DAYS,
   type DrillSide,
   type PlaylistLevel,
@@ -47,6 +48,8 @@ type LoadState = "loading" | "ready" | "signed-out" | "error";
 
 /** localStorage key holding drill ids whose win already paid Debater Level XP. */
 const PAID_WINS_KEY = "rebuttalDrillPaidWins";
+/** localStorage key holding drill ids whose recorded redo already paid Debater Level XP. */
+const PAID_REDOS_KEY = "rebuttalDrillPaidRedos";
 
 const SIDE_LABEL: Record<DrillSide, string> = { aff: "Aff", neg: "Neg" };
 
@@ -67,9 +70,9 @@ function Block({ title, icon, description, children }: { title: string; icon: Re
   );
 }
 
-function readPaidWins(): Set<string> {
+function readPaidIds(key: string): Set<string> {
   try {
-    const raw = globalThis.localStorage?.getItem(PAID_WINS_KEY);
+    const raw = globalThis.localStorage?.getItem(key);
     const list = raw ? (JSON.parse(raw) as unknown) : [];
     return new Set(Array.isArray(list) ? list.filter((id): id is string => typeof id === "string") : []);
   } catch {
@@ -77,11 +80,11 @@ function readPaidWins(): Set<string> {
   }
 }
 
-function writePaidWins(ids: Set<string>): void {
+function writePaidIds(key: string, ids: Set<string>): void {
   try {
-    globalThis.localStorage?.setItem(PAID_WINS_KEY, JSON.stringify([...ids].slice(-500)));
+    globalThis.localStorage?.setItem(key, JSON.stringify([...ids].slice(-500)));
   } catch {
-    // Storage blocked: a win may pay twice across reloads, which is harmless.
+    // Storage blocked: an award may pay twice across reloads, which is harmless.
   }
 }
 
@@ -92,11 +95,11 @@ export function drillStatusLine(drill: RebuttalDrill): string {
   switch (drill.status) {
     case "waiting":
       return mine.submitted
-        ? "Your rebuttal is in — waiting for a partner on the other side."
-        : `Waiting for a partner to take ${SIDE_LABEL[theirs.side]} — write yours meanwhile.`;
+        ? "Your redo is in — waiting for a partner on the other side."
+        : `Waiting for a partner to take ${SIDE_LABEL[theirs.side]} — redo yours meanwhile.`;
     case "writing":
-      if (!mine.submitted) return `${theirs.person?.name ?? "Your partner"} ${theirs.submitted ? "has turned theirs in" : "is writing"} — your turn.`;
-      return `Waiting on ${theirs.person?.name ?? "your partner"}'s rebuttal.`;
+      if (!mine.submitted) return `${theirs.person?.name ?? "Your partner"} ${theirs.submitted ? "has turned theirs in" : "is redoing theirs"} — your turn.`;
+      return `Your redo is in — waiting on ${theirs.person?.name ?? "your partner"}'s rebuttal.`;
     case "judging":
       return "Both rebuttals are in — the AI judge is deciding.";
     case "complete":
@@ -106,19 +109,10 @@ export function drillStatusLine(drill: RebuttalDrill): string {
   }
 }
 
-function YouTubeEmbed({ videoId, title }: { videoId: string; title: string }) {
-  return (
-    <div className="relative w-full overflow-hidden rounded-lg bg-muted" style={{ aspectRatio: "16 / 9" }}>
-      <iframe
-        className="absolute inset-0 h-full w-full"
-        src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}`}
-        title={title}
-        allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-        allowFullScreen
-        loading="lazy"
-      />
-    </div>
-  );
+/** Where a drill's redo happens: its round's video page, opened on the redo panel. */
+export function drillVideoHref(drill: Pick<RebuttalDrill, "id" | "videoId">, redo: boolean): string {
+  const base = `/videos/watch/${encodeURIComponent(drill.videoId)}`;
+  return redo ? `${base}?redo=${encodeURIComponent(drill.id)}` : base;
 }
 
 interface DrillCardProps {
@@ -127,24 +121,19 @@ interface DrillCardProps {
 }
 
 function DrillCard({ drill, onUpdate }: DrillCardProps) {
-  const video = findPlaylistVideo(drill.playlistId, drill.videoId);
   const playlist = findPlaylist(drill.playlistId);
   const mine = drill.viewerSide === "aff" ? drill.aff : drill.neg;
-  const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [coach, setCoach] = useState<string | null>(null);
-  const [watching, setWatching] = useState(false);
   const open = drill.status === "waiting" || drill.status === "writing";
   const speech = lastRebuttalName(drill.format, drill.viewerSide);
+  const toDo = open && !mine.submitted;
 
   const run = async (update: RebuttalDrillUpdate) => {
     setBusy(update.action);
     setError(null);
     try {
-      const feedback = await onUpdate(drill.id, update);
-      if (update.action === "coach") setCoach(feedback);
-      if (update.action === "submit") setDraft("");
+      await onUpdate(drill.id, update);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Something went wrong.");
     } finally {
@@ -163,64 +152,51 @@ function DrillCard({ drill, onUpdate }: DrillCardProps) {
           <p className="truncate text-sm font-medium">{drill.topic}</p>
           <p className="mt-0.5 text-xs text-muted-foreground">{drillStatusLine(drill)}</p>
         </div>
-        <button
-          type="button"
-          onClick={() => setWatching((value) => !value)}
+        <a
+          href={drillVideoHref(drill, toDo)}
           className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted"
         >
-          <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" /> {watching ? "Hide round" : "Watch round"}
-        </button>
+          <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" /> Watch round
+        </a>
       </div>
-      {watching ? <YouTubeEmbed videoId={drill.videoId} title={video?.title ?? drill.topic} /> : null}
 
-      {open && !mine.submitted ? (
-        <div className="flex flex-col gap-2">
-          <label className="text-xs font-medium" htmlFor={`rebuttal-${drill.id}`}>
-            Your {SIDE_LABEL[drill.viewerSide]} {speech}
-          </label>
-          <textarea
-            id={`rebuttal-${drill.id}`}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            maxLength={MAX_REBUTTAL_LENGTH}
-            rows={8}
-            placeholder="Collapse to what wins, answer their best argument, and weigh. Write it as you'd say it."
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-          />
-          {coach ? (
-            <div className="rounded-md border border-primary/30 bg-primary/5 p-3 text-sm" role="status">
-              <p className="mb-1 flex items-center gap-1 text-xs font-medium">
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> AI coach
-              </p>
-              <p className="whitespace-pre-wrap">{coach}</p>
-            </div>
-          ) : null}
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={busy !== null || !draft.trim()}
-              onClick={() => run({ action: "submit", text: draft })}
-              className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-50"
-            >
-              {busy === "submit" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />} Turn in rebuttal
-            </button>
-            <button
-              type="button"
-              disabled={busy !== null || !draft.trim() || !drill.moves.includes("coach")}
-              onClick={() => run({ action: "coach", text: draft })}
-              className="inline-flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-xs disabled:opacity-50"
-            >
-              {busy === "coach" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />} Ask the AI coach ({mine.coachLeft} left)
-            </button>
-          </div>
+      {toDo ? (
+        <div className="flex flex-col gap-2 rounded-md border border-primary/30 bg-primary/5 p-3" data-testid="drill-redo-cta">
+          <p className="flex items-center gap-1 text-xs font-medium">
+            <Mic className="h-3.5 w-3.5" aria-hidden="true" /> Your {SIDE_LABEL[drill.viewerSide]} {speech}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Redo it on the round's video page: watch the AI's top 3 simulated redos, then record your own speech. Your recording counts as the
+            redo.
+          </p>
+          <a
+            href={drillVideoHref(drill, true)}
+            className="inline-flex w-fit items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
+          >
+            <Mic className="h-3.5 w-3.5" aria-hidden="true" /> Redo on the video page
+          </a>
         </div>
       ) : null}
 
-      {open && mine.submitted && mine.text ? (
-        <details className="text-sm">
-          <summary className="cursor-pointer text-xs text-muted-foreground">Your rebuttal</summary>
-          <p className="mt-1 whitespace-pre-wrap">{mine.text}</p>
-        </details>
+      {mine.submitted && open ? (
+        <div className="flex flex-col gap-1 text-sm" data-testid="drill-redone">
+          <p className="flex items-center gap-1 text-xs font-medium">
+            <CheckCircle2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" /> Your {SIDE_LABEL[drill.viewerSide]} {speech} —{" "}
+            {mine.recorded ? "redone (recorded)" : "turned in"}
+          </p>
+          {mine.text && !mine.recorded ? (
+            <details>
+              <summary className="cursor-pointer text-xs text-muted-foreground">Your rebuttal</summary>
+              <p className="mt-1 whitespace-pre-wrap">{mine.text}</p>
+            </details>
+          ) : null}
+          {mine.recorded && mine.text ? (
+            <details>
+              <summary className="cursor-pointer text-xs text-muted-foreground">Transcript of your recording</summary>
+              <p className="mt-1 whitespace-pre-wrap">{mine.text}</p>
+            </details>
+          ) : null}
+        </div>
       ) : null}
 
       {drill.status === "complete" ? (
@@ -236,6 +212,7 @@ function DrillCard({ drill, onUpdate }: DrillCardProps) {
               <details key={side}>
                 <summary className="cursor-pointer text-xs text-muted-foreground">
                   {SIDE_LABEL[side]} — {seat.person?.name ?? "Debater"}
+                  {seat.recorded ? " (recorded)" : ""}
                 </summary>
                 <p className="mt-1 whitespace-pre-wrap">{seat.text}</p>
               </details>
@@ -446,12 +423,27 @@ export function RebuttalPlaylistsPanel({
   useEffect(() => {
     const wins = drills.filter((drill) => drill.status === "complete" && drill.winnerSide === drill.viewerSide);
     if (wins.length === 0) return;
-    const paid = readPaidWins();
+    const paid = readPaidIds(PAID_WINS_KEY);
     const fresh = wins.filter((drill) => !paid.has(drill.id));
     if (fresh.length === 0) return;
     recordActivity("practice_win", fresh.length);
     fresh.forEach((drill) => paid.add(drill.id));
-    writePaidWins(paid);
+    writePaidIds(PAID_WINS_KEY, paid);
+  }, [drills, recordActivity]);
+
+  // A redo recorded on the video page is turned in there, away from this page's
+  // submit handler, so its Debater Level XP is paid once when the board shows it.
+  useEffect(() => {
+    const recorded = drills.filter(
+      (drill) => drill.status !== "cancelled" && (drill.viewerSide === "aff" ? drill.aff : drill.neg).recorded,
+    );
+    if (recorded.length === 0) return;
+    const paid = readPaidIds(PAID_REDOS_KEY);
+    const fresh = recorded.filter((drill) => !paid.has(drill.id));
+    if (fresh.length === 0) return;
+    recordActivity("rebuttal_redo", fresh.length);
+    fresh.forEach((drill) => paid.add(drill.id));
+    writePaidIds(PAID_REDOS_KEY, paid);
   }, [drills, recordActivity]);
 
   const progress = useMemo(() => allPlaylistProgress(REBUTTAL_PLAYLISTS, drills), [drills]);
@@ -468,7 +460,6 @@ export function RebuttalPlaylistsPanel({
   const onUpdate = async (id: string, update: RebuttalDrillUpdate): Promise<string | null> => {
     const result = await updateDrill(id, update);
     replaceDrill(result.drill);
-    if (update.action === "submit") recordActivity("rebuttal_redo", 1);
     return result.coach?.feedback ?? null;
   };
 
@@ -478,10 +469,10 @@ export function RebuttalPlaylistsPanel({
     replaceDrill(result.drill);
     setNotice(
       partner === "ai"
-        ? "Drill started against the AI — write your rebuttal below."
+        ? "Drill started against the AI — redo the rebuttal on its round's video page (see Your drills below)."
         : result.joined
-          ? "You're paired! Your partner is on the other side — write your rebuttal below."
-          : `No one is waiting on the other side yet. Your drill is open for ${PARTNER_WAIT_DAYS} days — write your rebuttal meanwhile, or switch to the AI.`,
+          ? "You're paired! Your partner is on the other side — redo your rebuttal on its round's video page (see Your drills below)."
+          : `No one is waiting on the other side yet. Your drill is open for ${PARTNER_WAIT_DAYS} days — redo your rebuttal meanwhile on its round's video page, or switch to the AI.`,
     );
     void refresh();
   };
@@ -499,7 +490,7 @@ export function RebuttalPlaylistsPanel({
       <Block
         title="Rebuttal Playlists"
         icon={<ListVideo className="h-4 w-4" />}
-        description="Watch the greatest rounds ever recorded, then redo the final rebuttal — Aff or Neg — paired with another student on the other side (or the AI). Ask the AI coach for help, and the AI judge decides whose rebuttal won."
+        description="Watch the greatest rounds ever recorded, then redo the final rebuttal — Aff or Neg — on the round's video page: see the AI's top 3 simulated redos, then record your own speech, paired with another student on the other side (or the AI). The AI judge decides whose rebuttal won."
       >
         {load === "loading" ? (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">

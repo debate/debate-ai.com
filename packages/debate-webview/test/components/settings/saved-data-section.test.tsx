@@ -109,7 +109,7 @@ describe("SavedDataSection", () => {
           total: 3,
           items: [{ key: "docs", label: "Documents", count: 0 }],
           sqlTools: [
-            { key: "roundPairings", label: "Briefings", count: 2, href: "/practice/prep?section=briefings" },
+            { key: "roundPairings", label: "Briefings", count: 2, href: "/research?section=briefings" },
             { key: "quickCards", label: "Quick cards", count: 1, href: "/reason-editor" },
           ],
         }),
@@ -124,7 +124,7 @@ describe("SavedDataSection", () => {
       row.querySelector("dd span")?.textContent,
     ])
     expect(rows).toEqual([
-      ["/practice/prep?section=briefings", "Briefings", "2"],
+      ["/research?section=briefings", "Briefings", "2"],
       ["/reason-editor", "Quick cards", "1"],
     ])
     // Each row has a Manage toggle, and nothing else that acts on the rows.
@@ -140,7 +140,7 @@ describe("SavedDataSection", () => {
           total: 3,
           items: [{ key: "docs", label: "Documents", count: 0 }],
           sqlTools: [
-            { key: "roundPairings", label: "Briefings", count: 2, href: "/practice/prep?section=briefings" },
+            { key: "roundPairings", label: "Briefings", count: 2, href: "/research?section=briefings" },
             { key: "learnDecks", label: "Flashcard decks", count: 1, href: "/reason-editor", restorable: true },
           ],
         }),

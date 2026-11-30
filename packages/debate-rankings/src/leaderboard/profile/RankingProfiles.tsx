@@ -14,6 +14,7 @@ import Link from "next/link"
 import { Globe, MapPin, School } from "lucide-react"
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { formatSiteRating, teamDisplayParts, type RankingDataset } from "../../index"
+import { LegendStatusBadge } from "../LegendStatusBadge"
 import { useAllRankingDatasets } from "../hooks/useAllRankingDatasets"
 import {
   Table,
@@ -49,6 +50,8 @@ import { NICHE_ACADEMICS_STATE_COUNTS, findNicheAcademicsRank } from "../../scho
 import { USNEWS_COLLEGE_ACADEMICS_SOURCE, findUsNewsCollegeRank } from "../../schools/usnews-college-academics"
 import { PastTeamProfileView, usePastTeamProfile } from "./PastTeamProfile"
 import { PastHighSchoolTeamView, usePastHighSchoolTeam } from "./PastHighSchoolTeamProfile"
+import { StatTile } from "./StatTile"
+import { SchoolStrengthTiles } from "./ProfileSchoolStrength"
 import { ProfileCaselistDocuments } from "./ProfileCaselistDocuments"
 import { ProfileCaselistTeam } from "./ProfileCaselistTeam"
 import { CaselistSyncButton } from "./CaselistSyncButton"
@@ -104,12 +107,7 @@ const percent = (n: number | null) =>
 
 /** One labelled number tile. */
 function Stat({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="rounded-lg border bg-card px-3 py-2">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="text-lg font-semibold tabular-nums">{value}</div>
-    </div>
-  )
+  return <StatTile label={label} value={value} />
 }
 
 /** Page frame shared by both profiles: back link, then content. */
@@ -320,6 +318,7 @@ function TeamRecordCard({
             className="border-2 px-2.5 py-1 [&_img]:h-7 sm:[&_img]:h-8"
           />
         </h1>
+        <LegendStatusBadge rating={entry.adjustedRating} className="mt-2" />
         {/* With a logo, the logo in the label above already links to the school. */}
         {!firstLogo && (
           <Link href={schoolHref(first.school)} className="text-base text-muted-foreground underline-offset-4 hover:underline flex items-center gap-2 mt-1">
@@ -349,6 +348,7 @@ function TeamRecordCard({
             <span key={item.datasetId} className={pillClass(false)}>
               {item.datasetLabel}
               <span className="font-semibold tabular-nums text-foreground">{rating(item.entry.adjustedRating)}</span>
+              <LegendStatusBadge rating={item.entry.adjustedRating} />
             </span>
           ))}
         </div>
@@ -357,7 +357,15 @@ function TeamRecordCard({
         {datasetLabel} · rank {entry.rank} of {fieldSize}
       </h2>
       <StatBand title="Standing" tone="light">
-        <RecordStat label={`Rating · ${datasetLabel}`} value={rating(entry.adjustedRating)} />
+        <RecordStat
+          label={`Rating · ${datasetLabel}`}
+          value={
+            <>
+              {rating(entry.adjustedRating)}
+              <LegendStatusBadge rating={entry.adjustedRating} className="mt-1 flex w-fit mx-auto" />
+            </>
+          }
+        />
         <RecordStat label={`Rank of ${fieldSize}`} value={`#${entry.rank}`} />
         <RecordStat label="Rank Nationally" value={topPercent === null ? "—" : `Top ${percent(Math.max(topPercent, 0.1))}`} />
         <RecordStat label="Matches" value={entry.matches} />
@@ -659,7 +667,7 @@ export function SchoolProfilePage({
               </p>
               <FollowButton kind="school" slug={schoolHandle(summary.school)} name={summary.school} />
 
-              <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
+              <div className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-5" data-testid="school-stat-tiles">
                 <Stat label="Ranked entries" value={summary.teams} />
                 {summary.divisions.map((d) => (
                   <Stat
@@ -680,6 +688,7 @@ export function SchoolProfilePage({
                 <Stat label="Total matches" value={summary.totalMatches} />
                 {levels.highSchool && <AcademicsRankStat school={summary.school} state={schoolInfo(summary.school, savedLocation).state} />}
                 {levels.college && !levels.highSchool && <CollegeAcademicsRankStat school={summary.school} />}
+                {levels.highSchool && <SchoolStrengthTiles school={summary.school} entries={entries} />}
               </div>
               {levels.college && <ProfileProgramStrengthHeadline school={summary.school} className="mt-4" />}
               {levels.college && <ProfileNdtHeadline school={summary.school} className="mt-4" />}
@@ -748,6 +757,7 @@ export function SchoolProfilePage({
                       <TableCell className="text-right tabular-nums">
                         <span className="inline-flex items-center justify-end gap-2">
                           <EloSparkline points={history.get(eloLookupKey(datasetId, eloTeamKey(entry)))} />
+                          <LegendStatusBadge rating={entry.adjustedRating} />
                           {rating(entry.adjustedRating)}
                         </span>
                       </TableCell>

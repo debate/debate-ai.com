@@ -5,7 +5,7 @@ import type { LegalVariant } from "legal-terms-privacy-policy/react"
  * marks, shown on team, school, rankings and round pages. The shared
  * `legal-terms-privacy-policy` document has no slot for site-specific clauses,
  * so this section is slotted into it by `terms-text`: numbered 7 in the full
- * text (between "Prompts, Outputs, and Materials" and "Feedback"), and a short
+ * text (between "Prompts, Outputs, and Materials" and "Disclaimer of Warranties"), and a short
  * paragraph in the plain-language summary.
  */
 export function SchoolTrademarksSection({
