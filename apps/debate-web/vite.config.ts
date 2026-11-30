@@ -1,10 +1,12 @@
 import vinext from "vinext";
 import { cloudflare } from "@cloudflare/vite-plugin";
-import { defineConfig, type Plugin, type Rolldown } from "vite";
+import { defineConfig, parseAst, type Plugin, type Rolldown } from "vite";
+import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import { createRequire } from "module";
 import { devDocsCodeGraph, helpDocsMdx } from "@debate-ai/help-docs/vite";
+import { BRAND_ASSET_NPM_PREFIX, BRAND_ASSET_PATH_PREFIX, brandAssetKey } from "./lib/brand-assets";
 
 const appDir = path.resolve(import.meta.dirname);
 const require = createRequire(import.meta.url);
@@ -128,12 +130,21 @@ function moonshineOrtWasmBase(): Plugin {
  * copy of this file), and on the server the reference is a `new URL(...)`
  * string that nothing fetches. So the server environments drop the file.
  */
+/**
+ * The same build also compiles every Web Worker the client code starts (the
+ * Kokoro worker, 2.1 MiB, and the editor's 230 KiB worker) into
+ * `dist/server/ssr/_next/static/workers/`, byte-identical to the client's
+ * copies. Nothing on the server imports them (a Worker isolate cannot start a
+ * Web Worker), but the generated wrangler config uploads every `.js` file under
+ * dist/server as a module, so they count against the cap too.
+ */
 function serverDropsOrtWasm(): Plugin {
   const ortWasm = /(^|\/)ort-wasm[\w.-]*\.wasm$/;
+  const webWorkerChunk = /(^|\/)_next\/static\/workers\/[^/]+\.js$/;
   const isServer = (name?: string) => name === "ssr" || name === "rsc";
   const drop = (outDir: string | undefined, bundle: Rolldown.OutputBundle) => {
     for (const fileName of Object.keys(bundle)) {
-      if (!ortWasm.test(fileName)) continue;
+      if (!ortWasm.test(fileName) && !webWorkerChunk.test(fileName)) continue;
       delete bundle[fileName];
       if (outDir) fs.rmSync(path.join(outDir, fileName), { force: true });
     }
@@ -147,7 +158,90 @@ function serverDropsOrtWasm(): Plugin {
     // A worker sub-build can emit its assets after this plugin's
     // generateBundle has run, so sweep the written output as well.
     writeBundle(options, bundle) {
-      if (isServer(this.environment?.name)) drop(options.dir, bundle);
+      if (!isServer(this.environment?.name)) return;
+      drop(options.dir, bundle);
+      if (options.dir) fs.rmSync(path.join(options.dir, "_next/static/workers"), { recursive: true, force: true });
+    },
+  };
+}
+
+/**
+ * Packages that only ever run in the browser, but that the server bundle still
+ * reaches through a client component's lazy `import()`: Moonshine (speech to
+ * text, 2.1 MiB with its own ONNX Runtime), kokoro-js (read aloud, 2.1 MiB with
+ * Transformers.js), loro-crdt (the editor's live collaboration, a 3.5 MiB wasm
+ * module) and tinyld (the editor's translate language detection, 0.7 MiB).
+ * Server rendering never calls them: they load from effects and clicks.
+ *
+ * In the server environments each resolves to a stub with the package's own
+ * export names, read from the file the real resolution picks, so every import
+ * still links. Every export is the same inert value: property reads return it
+ * again, and calling or constructing it throws. The browser build is untouched
+ * and keeps loading each one lazily from the static assets.
+ */
+const BROWSER_ONLY_PACKAGES = ["@moonshine-ai/moonshine-js", "kokoro-js", "loro-crdt", "tinyld"];
+
+function exportNamesOf(file: string, seen = new Set<string>()): Set<string> {
+  const names = new Set<string>();
+  if (seen.has(file)) return names;
+  seen.add(file);
+  const program = parseAst(fs.readFileSync(file, "utf8")) as unknown as { body: any[] };
+  const relative = (spec: string) =>
+    ["", ".js", ".mjs", "/index.js"].map((ext) => path.resolve(path.dirname(file), spec + ext)).find((f) => fs.existsSync(f) && fs.statSync(f).isFile());
+  const nameOf = (node: { type: string; name?: string; value?: unknown }) => (node.type === "Identifier" ? node.name! : String(node.value));
+  for (const node of program.body) {
+    if (node.type === "ExportNamedDeclaration") {
+      const declaration = node.declaration;
+      if (declaration?.type === "VariableDeclaration") {
+        for (const d of declaration.declarations) if (d.id.type === "Identifier") names.add(d.id.name);
+      } else if (declaration?.id) {
+        names.add(declaration.id.name);
+      }
+      for (const specifier of node.specifiers ?? []) names.add(nameOf(specifier.exported));
+    } else if (node.type === "ExportDefaultDeclaration") {
+      names.add("default");
+    } else if (node.type === "ExportAllDeclaration") {
+      if (node.exported) names.add(nameOf(node.exported));
+      else if (String(node.source.value).startsWith(".")) {
+        const target = relative(String(node.source.value));
+        if (target) for (const name of exportNamesOf(target, seen)) if (name !== "default") names.add(name);
+      }
+    }
+  }
+  return names;
+}
+
+function serverStubsBrowserOnlyPackages(): Plugin {
+  const prefix = "\0browser-only:";
+  const isServer = (name?: string) => name === "ssr" || name === "rsc";
+  const matches = (source: string) => BROWSER_ONLY_PACKAGES.find((pkg) => source === pkg || source.startsWith(`${pkg}/`));
+  return {
+    name: "debate:server-stubs-browser-only-packages",
+    enforce: "pre",
+    applyToEnvironment: (env) => isServer(env.name),
+    async resolveId(source, importer, options) {
+      const pkg = matches(source);
+      if (!pkg) return null;
+      const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
+      if (!resolved || resolved.external) return null;
+      return `${prefix}${pkg}\0${resolved.id.split("?")[0]}`;
+    },
+    load(id) {
+      if (!id.startsWith(prefix)) return null;
+      const [pkg, file] = id.slice(prefix.length).split("\0");
+      const names = [...exportNamesOf(file)];
+      const message = JSON.stringify(`${pkg} runs only in the browser and is not part of the Worker bundle`);
+      const valid = /^[A-Za-z_$][\w$]*$/;
+      return [
+        `const fail = () => { throw new Error(${message}); };`,
+        `const stub = new Proxy(function browserOnly() {}, {`,
+        `  get: (_target, key) => (key === "then" || typeof key === "symbol" ? undefined : stub),`,
+        `  apply: fail,`,
+        `  construct: fail,`,
+        `});`,
+        ...names.filter((n) => n !== "default").map((n) => (valid.test(n) ? `export const ${n} = stub;` : `export { stub as ${JSON.stringify(n)} };`)),
+        `export default stub;`,
+      ].join("\n");
     },
   };
 }
@@ -242,6 +336,9 @@ const ROOT_ASSETS: Record<string, string> = {
     appDir,
     "../../packages/debate-api-client/debate-openapi.yml",
   ),
+  // Read by the Worker through the ASSETS binding (lib/authors/author-repository.ts)
+  // instead of being compiled into a 2.2 MiB Worker module.
+  "_data/authors-snapshot.json": path.resolve(appDir, "lib/authors/authors-snapshot.json"),
 };
 
 function appStaticFiles(): Plugin {
@@ -277,6 +374,83 @@ function appStaticFiles(): Plugin {
         if (inPublic(name)) continue;
         this.emitFile({ type: "asset", fileName: name, source: fs.readFileSync(source(name)) });
       }
+    },
+  };
+}
+
+/**
+ * Logos, wordmarks and icon sets are served from R2 rather than shipped in the
+ * build (lib/brand-assets). Every image imported from these folders becomes a
+ * `/brand-assets/<path>.<hash>.<ext>` URL string, the shape a plain Vite asset
+ * import already has, so no call site changes. vinext's `next/image` import
+ * rewrite still supplies width and height; only its `?vinext-image-url` half is
+ * answered here. The same goes for the store badges react-app-store-buttons
+ * inlines as `data:` URIs. Each file is staged under `dist/brand-assets/` for
+ * `.github/scripts/upload-brand-assets.mjs` instead of being emitted. Build
+ * only: `vinext dev` serves the files from disk as before.
+ */
+const PACKAGES_DIR = path.resolve(appDir, "../../packages");
+const BRAND_ASSET_DIRS = [
+  "debate-icons",
+  "school-rank/colleges",
+  "school-rank/high-schools",
+  // Copies of the app icon set kept by individual packages.
+  "debate-videos/src/ui/icons",
+  "debate-round/src/ui/icons",
+  "debate-webview/src/lib/ui/icons",
+].map(
+  (dir) => path.join(PACKAGES_DIR, dir) + path.sep,
+);
+const BRAND_IMAGE = /\.(?:png|svg|webp|jpe?g|gif|avif|ico)$/i;
+const DATA_URI_PACKAGES = [{ name: "react-app-store-buttons", dist: /[\\/]react-app-store-buttons[\\/]dist[\\/]/ }];
+const BRAND_ASSET_STAGING_DIR = path.join(appDir, "dist/brand-assets");
+
+function brandAssetsToR2(): Plugin {
+  const prefix = "\0brand-asset:";
+  const imageUrlQuery = "?vinext-image-url";
+  const staged = new Set<string>();
+  const sha8 = (data: Buffer) => crypto.createHash("sha256").update(data).digest("hex").slice(0, 8);
+  const stage = (sourcePath: string, data: Buffer) => {
+    const key = brandAssetKey(sourcePath, sha8(data));
+    if (!staged.has(key)) {
+      const dest = path.join(BRAND_ASSET_STAGING_DIR, key);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.writeFileSync(dest, data);
+      staged.add(key);
+    }
+    return BRAND_ASSET_PATH_PREFIX + key;
+  };
+  const isBrandFile = (file: string) => BRAND_IMAGE.test(file) && BRAND_ASSET_DIRS.some((dir) => file.startsWith(dir));
+  const dataUri = /(["'`])data:image\/(png|svg\+xml|webp|jpeg|gif)(;base64)?,((?:(?!\1)[^\\])*)\1/g;
+  const extOf: Record<string, string> = { png: "png", "svg+xml": "svg", webp: "webp", jpeg: "jpg", gif: "gif" };
+  return {
+    name: "debate:brand-assets-to-r2",
+    apply: "build",
+    enforce: "pre",
+    async resolveId(source, importer, options) {
+      const viaImageUrl = source.endsWith(imageUrlQuery);
+      const bare = viaImageUrl ? source.slice(0, -imageUrlQuery.length) : source;
+      if (bare.includes("?") || !BRAND_IMAGE.test(bare)) return null;
+      const file = path.isAbsolute(bare)
+        ? bare
+        : (await this.resolve(bare, importer, { ...options, skipSelf: true }))?.id.split("?")[0];
+      return file && isBrandFile(path.normalize(file)) ? prefix + path.normalize(file) : null;
+    },
+    load(id) {
+      if (!id.startsWith(prefix)) return null;
+      const file = id.slice(prefix.length);
+      this.addWatchFile(file);
+      const sourcePath = path.relative(PACKAGES_DIR, file).split(path.sep).join("/");
+      return `export default ${JSON.stringify(stage(sourcePath, fs.readFileSync(file)))};`;
+    },
+    transform(code, id) {
+      const pkg = DATA_URI_PACKAGES.find((p) => p.dist.test(id));
+      if (!pkg || !code.includes("data:image/")) return null;
+      const next = code.replace(dataUri, (_match, quote: string, type: string, base64: string | undefined, payload: string) => {
+        const data = base64 ? Buffer.from(payload, "base64") : Buffer.from(decodeURIComponent(payload), "utf8");
+        return quote + stage(`${BRAND_ASSET_NPM_PREFIX}${pkg.name}/image.${extOf[type]}`, data) + quote;
+      });
+      return next === code ? null : { code: next, map: null };
     },
   };
 }
@@ -332,6 +506,8 @@ export default defineConfig({
     stubApi2clientNodeBuiltins(),
     moonshineOrtWasmBase(),
     serverDropsOrtWasm(),
+    serverStubsBrowserOnlyPackages(),
+    brandAssetsToR2(),
     // Compiles packages/debate-help-docs/content into the modules the /docs
     // routes (app/docs) render.
     helpDocsMdx(),

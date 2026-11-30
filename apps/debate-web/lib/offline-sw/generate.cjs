@@ -25,6 +25,8 @@ const EXCLUDE_EXACT = new Set([
 const isExcluded = (relPath) => {
   if (relPath.endsWith(".map")) return true;
   if (relPath.split("/").includes(".vite")) return true;
+  // Server-read data (the 2.4 MB authors snapshot), not something a page loads.
+  if (relPath.startsWith("_data/")) return true;
   if (EXCLUDE_EXACT.has(relPath)) return true;
   return false;
 };
