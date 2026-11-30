@@ -173,9 +173,6 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
             outline={toc}
             neighbours={getPageNeighbours(source.pageTree, page.url)}
           />
-          <ToolbarItem label="Copy" tip="Copy this page as Markdown, for pasting into an AI">
-            <LLMCopyButton markdownUrl={markdownUrl} />
-          </ToolbarItem>
           <ToolbarItem label="Ask AI" tip="Ask an AI about this page">
             <AskAIButton
               markdownUrl={markdownUrl}

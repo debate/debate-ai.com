@@ -58,6 +58,19 @@ Worked through one at a time; ticked when done on master. The daily school preco
 
 - Speech-to-text for arguments, text-to-speech for reading opponent arguments, voice activity detection
 
+### \. **User Settings & Saved Work in SQL**
+
+- Integrate the tools with account-linked user settings; save flows, docs and debates to SQL rows linked to the user, and surface the tools in the UI where they're needed
+- Already on `master` before this slice: `user_settings`, `saved_flows` / `saved_rounds` / `documents` / `practice_vs_ai_debates` and the other `saved_*` tables, and Settings → Saved to your account (counts, per-item open / export / delete, Export all, Restore from export)
+- **In Progress** (2026-11-30, branch `claude/gifted-babbage-bc7vns`, PR [#2249](https://github.com/debate/debate-ai.com/pull/2249)) — slice: **Restore from export brings back opponent personas** (the `app-schema.md` "other two tables are reported as skipped" Known gap)
+  - [x] `customOpponentPersonas` joins `RESTORABLE_SQL_TOOLS`: insert-only under the entry's own id, `isValidSavedCustomOpponentPersona` + `MAX_SAVED_CUSTOM_OPPONENT_PERSONA_BYTES`, like `PUT /api/custom-opponent-personas/[id]`
+  - [x] A restored persona is always private (`shared: false` in the record and the column), so a restore never republishes it to the team list
+  - [x] Settings marks the table restorable (`SAVED_SQL_TOOLS`); docs in `features/app-ui.mdx` and `dev-docs/setup/app-schema.md`
+  - [x] Vitest: restore, never-overwrite / invalid / oversized skips, and an Export → delete → Restore round trip (`saved-data-restore.test.ts`)
+  - [x] PR opened ([#2249](https://github.com/debate/debate-ai.com/pull/2249)). Verified: focused tests 59/59 and saved-data suites 172/172, `apps/debate-web` and `debate-webview` typecheck clean, `bun run build` 5/5. The full `bun run test` has 35 failures in 57 files, and the same ones fail without this change
+  - [ ] Review and merge (moves to Completed once merged)
+  - Follow-ups (not started): restore coach materials with their versions (`saved_coach_material_versions`); a page that opens `saved_tournament_results` (the standings sync hook `useStandingsAccountSync` it names no longer exists)
+
 ### \. **Debate Coaching AI Persona**
 
 - Configurable AI personas (Socratic, Devil's Advocate, Fact-Checker) for practice sessions

@@ -71,7 +71,8 @@ flashcard deck (`learnDecks`) opens `/reason-editor?flashcardDeck=<client_id>`
 a blank id opens the tool's page. **Restore from
   export…** reads back the tables marked `restorable` (`RESTORABLE_SQL_TOOLS` in
   `lib/saved-data/saved-data-restore.ts`: briefings, strategies, outcome charts,
-  topic sprints, best-card comments, quick cards, flashcard decks, flashcards),
+  topic sprints, best-card comments, quick cards, flashcard decks, flashcards,
+  opponent personas),
   insert-only under each record's own id (a briefing's `roundId`, a strategy's,
   outcome chart's, sprint session's or comment's `id`) after that table's `PUT`
   validator and byte cap. Strategies, outcome charts, topic sprints and best-card
@@ -79,9 +80,12 @@ a blank id opens the tool's page. **Restore from
   record, as their `PUT` routes set them; their hooks (`useStrategyRecommendations`,
   `useCounselPanelAssessments`, `useSprintSessionsSync`, `useDailyBestCardComments`)
   adopt a record the device lacks on the next load, so insert-only can't fight a
-  device. Known gap: the other two tables are reported as skipped, one line per
-  table, since each has its own conflict rules (personas' `shared` flag — restoring
-  it would republish a persona — and coach-material versions).
+  device. Opponent personas come back private: the table's `prepare` step sets
+  the record's `shared` to false and the `shared` column is written false, so a
+  restore never republishes a persona to `GET /api/custom-opponent-personas/shared`;
+  `useCustomOpponentPersonaLibrary` adopts an entry only the account holds. Known
+  gap: coach materials are reported as skipped, one line, since they keep
+  versions (`saved_coach_material_versions`).
 
 See [Database setup](../setup/database.md) for how these tables
 get created.

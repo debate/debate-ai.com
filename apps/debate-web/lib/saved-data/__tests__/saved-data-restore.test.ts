@@ -18,6 +18,7 @@ import {
   savedQuickCards,
   savedRoundPairings,
   savedCounselPanelAssessments,
+  savedCoachMaterials,
   savedCustomOpponentPersonas,
   savedDailyBestCardComments,
   savedRounds,
@@ -32,6 +33,7 @@ import { MAX_SAVED_QUICK_CARD_BYTES } from "@debate-ai/editor/engine";
 import { MAX_SAVED_ROUND_PAIRING_BYTES } from "@debate-ai/round";
 import { MAX_SAVED_DAILY_BEST_CARD_COMMENT_BYTES } from "@debate-ai/community";
 import { MAX_SAVED_SPRINT_SESSION_BYTES } from "@debate-ai/team-collaboration";
+import { MAX_SAVED_CUSTOM_OPPONENT_PERSONA_BYTES } from "@debate-ai/speech-writer";
 import { MAX_TOOL_RECORD_BYTES } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import { exportAllOwnSavedData, exportOwnSavedItem, exportOwnSqlTool, listOwnSavedItems, wordCountRoundTitle } from "../saved-data-items";
 import { SAVED_SQL_TOOLS } from "../saved-data";
@@ -690,7 +692,7 @@ describe("More saved work in an export file", () => {
       "a",
       [
         { key: "quickCards", rows: [exported(quickCard("q1")), exported(quickCard("q2")), exported(quickCard("q2")), exported({ id: "q3" }), "junk", exported(quickCard("")), exported(huge)] },
-        { key: "customOpponentPersonas", rows: [exported({ id: "p1" })] },
+        { key: "coachMaterials", rows: [exported({ id: "m1" })] },
         { key: "retiredTable", rows: [{}, {}] },
       ],
       NOW,
@@ -700,13 +702,90 @@ describe("More saved work in an export file", () => {
       { kind: "moreSavedWork", title: "Quick cards · 2 rows", reason: "Already in your account." },
       { kind: "moreSavedWork", title: "Quick cards · 3 rows", reason: "Not valid quick cards." },
       { kind: "moreSavedWork", title: "Quick cards · 1 row", reason: "Too large to save to your account." },
-      { kind: "moreSavedWork", title: "Opponent personas · 1 row", reason: "Restore doesn't bring these back yet; they stay in the file." },
+      { kind: "moreSavedWork", title: "Coach materials · 1 row", reason: "Restore doesn't bring these back yet; they stay in the file." },
       { kind: "moreSavedWork", title: "retiredTable · 2 rows", reason: "This kind of saved work isn't in your account anymore." },
     ]);
     const mine = await db.select().from(savedQuickCards).where(eq(savedQuickCards.userId, "a"));
     expect(mine.map((r) => r.clientId).sort()).toEqual(["q1", "q2"]);
     expect(JSON.parse(mine.find((r) => r.clientId === "q1")!.data).name).toBe("Kept");
-    expect(await db.select().from(savedCustomOpponentPersonas)).toEqual([]);
+    expect(await db.select().from(savedCoachMaterials)).toEqual([]);
+  });
+
+  const persona = (id: string, over: Record<string, unknown> = {}) => ({
+    id,
+    name: `Persona ${id}`,
+    notes: "Fast, aggressive, runs a K.",
+    shared: false,
+    createdAt: 1_762_000_000_000,
+    updatedAt: 1_762_000_000_500,
+    ...over,
+  });
+
+  it("brings back opponent personas under their own ids, always private so a restore never republishes one", async () => {
+    const db = await freshDb();
+    const { restored, skipped } = await restoreOwnSqlTools(
+      db,
+      "a",
+      [{ key: "customOpponentPersonas", rows: [exported(persona("p1", { shared: true })), exported(persona("p2"))] }],
+      NOW,
+    );
+    expect(restored).toEqual({ customOpponentPersonas: 2 });
+    expect(skipped).toEqual([]);
+    const rows = await db.select().from(savedCustomOpponentPersonas).orderBy(savedCustomOpponentPersonas.clientId);
+    expect(rows.map((r) => [r.userId, r.clientId, r.shared])).toEqual([
+      ["a", "p1", false],
+      ["a", "p2", false],
+    ]);
+    // The record's own flag is cleared too, so the device that adopts it doesn't push it back as shared.
+    expect(JSON.parse(rows[0].data)).toEqual(persona("p1", { shared: false }));
+    expect(rows[0].createdAt).toEqual(new Date("2025-03-04T05:06:07.000Z"));
+    expect(rows[0].updatedAt).toEqual(NOW);
+  });
+
+  it("never overwrites a persona still in the account, and skips invalid or oversized ones with a reason", async () => {
+    const db = await freshDb();
+    await db.insert(savedCustomOpponentPersonas).values({ userId: "a", clientId: "p1", shared: true, data: JSON.stringify(persona("p1", { name: "Kept", shared: true })) });
+    // Another user's persona with the same id isn't the caller's.
+    await db.insert(savedCustomOpponentPersonas).values({ userId: "b", clientId: "p2", shared: true, data: JSON.stringify(persona("p2", { shared: true })) });
+    const huge = persona("big", { notes: "x".repeat(MAX_SAVED_CUSTOM_OPPONENT_PERSONA_BYTES) });
+    const { restored, skipped } = await restoreOwnSqlTools(
+      db,
+      "a",
+      [
+        {
+          key: "customOpponentPersonas",
+          rows: [exported(persona("p1")), exported(persona("p2")), exported(persona("p2")), exported(persona("p3", { notes: "" })), exported({ id: "p4" }), exported(huge)],
+        },
+      ],
+      NOW,
+    );
+    expect(restored).toEqual({ customOpponentPersonas: 1 });
+    expect(skipped).toEqual([
+      { kind: "moreSavedWork", title: "Opponent personas · 2 rows", reason: "Already in your account." },
+      { kind: "moreSavedWork", title: "Opponent personas · 2 rows", reason: "Not valid opponent personas." },
+      { kind: "moreSavedWork", title: "Opponent personas · 1 row", reason: "Too large to save to your account." },
+    ]);
+    const kept = (await db.select().from(savedCustomOpponentPersonas).where(eq(savedCustomOpponentPersonas.userId, "a"))).find((r) => r.clientId === "p1")!;
+    // The row still in the account keeps its name and its shared flag.
+    expect([JSON.parse(kept.data).name, kept.shared]).toEqual(["Kept", true]);
+    const theirs = (await db.select().from(savedCustomOpponentPersonas).where(eq(savedCustomOpponentPersonas.userId, "b")))[0];
+    expect(theirs.shared).toBe(true);
+  });
+
+  it("round-trips a persona through the table's own Export: a deleted one comes back once, unshared", async () => {
+    const db = await freshDb();
+    await db.insert(savedCustomOpponentPersonas).values({ userId: "a", clientId: "p1", shared: true, data: JSON.stringify(persona("p1", { shared: true })) });
+    const file = parseRestoreFile(JSON.parse((await exportOwnSqlTool(db, "a", "customOpponentPersonas", NOW))!.body));
+    if (!file.ok) throw new Error(file.error);
+    await db.delete(savedCustomOpponentPersonas);
+    const first = await restoreOwnSavedData(db, "a", file.entries, { now: NOW, moreSavedWork: file.moreSavedWork });
+    expect(first.restoredMoreSavedWork).toEqual({ customOpponentPersonas: 1 });
+    const [back] = await db.select().from(savedCustomOpponentPersonas);
+    expect(back.shared).toBe(false);
+    expect(JSON.parse(back.data)).toEqual(persona("p1", { shared: false }));
+    const again = await restoreOwnSavedData(db, "a", file.entries, { now: NOW, moreSavedWork: file.moreSavedWork });
+    expect(again.restoredMoreSavedWork).toEqual({});
+    expect(again.skipped).toEqual([{ kind: "moreSavedWork", title: "Opponent personas · 1 row", reason: "Already in your account." }]);
   });
 
   const strategy = (id: string, over: Record<string, unknown> = {}) => ({

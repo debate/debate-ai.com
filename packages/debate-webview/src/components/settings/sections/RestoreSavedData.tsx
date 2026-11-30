@@ -6,7 +6,8 @@
  * JSON**, posts it to `POST /api/settings/saved-data`, and reports what came
  * back (documents, flows, rounds, practice debates vs AI, word-count rounds,
  * drill sets, judge decisions, sent speeches, tool data, and the quick cards,
- * flashcard decks and flashcards of "More saved work") and what was skipped
+ * flashcard decks, flashcards and opponent personas of "More saved work",
+ * personas always private) and what was skipped
  * (items still in the account, invalid ones, More saved work Restore can't
  * bring back yet).
  * The server only ever adds rows.
@@ -50,6 +51,7 @@ const MORE_SAVED_WORK_NOUNS: Record<string, [string, string]> = {
   quickCards: ["quick card", "quick cards"],
   learnDecks: ["flashcard deck", "flashcard decks"],
   learnCards: ["flashcard", "flashcards"],
+  customOpponentPersonas: ["opponent persona", "opponent personas"],
 }
 
 /** "Restored 2 flows, 1 document, 3 quick cards and 5 tool data records." — or the nothing-restored line. */
@@ -148,6 +150,9 @@ export function RestoreSavedData({ onRestored }: { onRestored: () => void }) {
           )}
           {Object.values(state.report.restoredMoreSavedWork ?? {}).some((n) => n > 0) && (
             <p>Restored quick cards and flashcards show up in the Reason Editor the next time it opens on each device.</p>
+          )}
+          {(state.report.restoredMoreSavedWork?.customOpponentPersonas ?? 0) > 0 && (
+            <p>Restored opponent personas come back private. To share one with your team again, share it from the persona library.</p>
           )}
           {state.report.skipped.length > 0 && (
             <details className="mt-1">

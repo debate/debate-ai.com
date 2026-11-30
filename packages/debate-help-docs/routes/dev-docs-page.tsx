@@ -47,7 +47,6 @@ export default async function Page(props: { params: Promise<{ slug?: string[] }>
             outline={toc}
             neighbours={getPageNeighbours(devSource.pageTree, page.url)}
           />
-          <LLMCopyButton markdownUrl={markdownUrl} />
           <AskAIButton
             markdownUrl={markdownUrl}
             title={page.data.title}

@@ -67,6 +67,7 @@ describe("describeRestored", () => {
       "Restored 1 flow, 3 quick cards, 1 flashcard deck and 2 tool data records.",
     )
     expect(describeRestored({}, 0, { learnCards: 1 })).toBe("Restored 1 flashcard.")
+    expect(describeRestored({}, 0, { customOpponentPersonas: 2 })).toBe("Restored 2 opponent personas.")
     expect(describeRestored({}, 0, { somethingNew: 2 })).toBe("Restored 2 saved work items.")
     expect(describeRestored({}, 0, { quickCards: 0 })).toBe("Nothing new to restore.")
   })
@@ -143,6 +144,27 @@ describe("RestoreSavedData", () => {
     expect(host.querySelector('[aria-label="Skipped items"]')?.textContent).toContain("Briefings · 4 rows — Restore doesn't bring these back yet")
     expect(onRestored).toHaveBeenCalledTimes(1)
     expect(resync).not.toHaveBeenCalled()
+  })
+
+  it("says restored opponent personas come back private, and only when one was restored", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: true, json: async () => ({ restored: { flows: 0 }, restoredMoreSavedWork: { customOpponentPersonas: 1 }, skipped: [] }) }),
+    )
+    const host = await render(<RestoreSavedData onRestored={vi.fn()} />)
+    await pick(host, '{"exportedAt":"x","moreSavedWork":{}}')
+    const status = host.querySelector('[role="status"]')?.textContent ?? ""
+    expect(status).toContain("Restored 1 opponent persona.")
+    expect(status).toContain("Restored opponent personas come back private")
+
+    document.body.innerHTML = ""
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: true, json: async () => ({ restored: { flows: 0 }, restoredMoreSavedWork: { quickCards: 1 }, skipped: [] }) }),
+    )
+    const other = await render(<RestoreSavedData onRestored={vi.fn()} />)
+    await pick(other, '{"exportedAt":"x","moreSavedWork":{}}')
+    expect(other.textContent).not.toContain("come back private")
   })
 
   it("does not start a sync when no tool data was restored", async () => {

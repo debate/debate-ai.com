@@ -18,7 +18,8 @@ import { MAX_RESTORE_FILE_CHARS, parseRestoreFile, restoreOwnSavedData } from "@
  *     (`SAVED_SQL_TOOLS`: briefings, flashcard decks…), only the caller's rows,
  *     in the shape of Export all's `moreSavedWork`. 400 for an unknown key.
  *     Restore reads back the briefings, strategies, outcome charts, quick
- *     cards, flashcard decks and flashcards in it.
+ *     cards, flashcard decks, flashcards and opponent personas (always as
+ *     private, never shared) in it.
  * POST — restores documents, flows, rounds, practice debates vs AI, word-count
  *     rounds, drill sets, judge decisions, sent speeches, tool data and the
  *     restorable "More saved work" tables (`RESTORABLE_SQL_TOOLS`) from an
