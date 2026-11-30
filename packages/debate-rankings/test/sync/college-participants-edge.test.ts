@@ -15,7 +15,7 @@ afterEach(() => {
 
 describe("buildParticipant edge cases", () => {
   it("leaves the school empty when no season names one and ignores seasons it cannot date", () => {
-    expect(buildParticipant(debater, [{ season: "2021-2022", school: "  " }, { season: "bad", school: "Emory" }, { season: "2022-2023" }])).toEqual({
+    expect(buildParticipant(debater, [{ season: "2021-2022", school: "  " }, { season: "bad", school: "Emory" }, { season: "2022-2023" }] as never)).toEqual({
       code: "GK",
       name: "Grace Kessler",
       school: "",

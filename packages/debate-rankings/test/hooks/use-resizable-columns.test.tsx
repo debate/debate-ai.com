@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { mount, renderHook, flush } from "../helpers/mount";
 import { useResizableColumns } from "../../src/leaderboard/grid/useResizableColumns";
 
-const move = (x: number) => document.dispatchEvent(new MouseEvent("mousemove", { clientX: x }));
+const move = (x: number): void => {
+  document.dispatchEvent(new MouseEvent("mousemove", { clientX: x }));
+};
 const touchMove = (x: number) => {
   const event = new Event("touchmove", { cancelable: true }) as Event & { touches: { clientX: number }[] };
   event.touches = [{ clientX: x }];
@@ -29,7 +31,9 @@ describe("useResizableColumns", () => {
     expect(document.body.classList.contains("select-none")).toBe(true);
     await flush(() => move(540));
     expect(hook.result.current.widths).toEqual({ name: 240, rating: 100 });
-    await flush(() => document.dispatchEvent(new MouseEvent("mouseup")));
+    await flush(() => {
+      document.dispatchEvent(new MouseEvent("mouseup"));
+    });
     expect(document.body.classList.contains("cursor-col-resize")).toBe(false);
     await flush(() => move(900));
     expect(hook.result.current.widths.name).toBe(240);
@@ -49,7 +53,9 @@ describe("useResizableColumns", () => {
   it("ignores moves and mouseups when no drag is active", async () => {
     const hook = await renderHook(() => useResizableColumns({ name: 200 }));
     await flush(() => move(300));
-    await flush(() => document.dispatchEvent(new MouseEvent("mouseup")));
+    await flush(() => {
+      document.dispatchEvent(new MouseEvent("mouseup"));
+    });
     expect(hook.result.current.widths.name).toBe(200);
     expect(touchMove(300).defaultPrevented).toBe(false);
     await hook.unmount();
@@ -64,7 +70,9 @@ describe("useResizableColumns", () => {
     });
     expect(hook.result.current.widths.name).toBe(250);
     expect(event.defaultPrevented).toBe(true);
-    await flush(() => document.dispatchEvent(new Event("touchend")));
+    await flush(() => {
+      document.dispatchEvent(new Event("touchend"));
+    });
     expect(document.body.classList.contains("select-none")).toBe(false);
     await hook.unmount();
   });

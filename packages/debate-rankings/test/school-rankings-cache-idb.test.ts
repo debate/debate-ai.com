@@ -149,7 +149,7 @@ describe("fetchSchoolRankingsSnapshot", () => {
   });
 
   it("sends the season and known hash and returns the snapshot", async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify(snapshot(2025, "new"))));
+    const fetchMock = vi.fn(async (_url: string) => new Response(JSON.stringify(snapshot(2025, "new"))));
     vi.stubGlobal("fetch", fetchMock);
     const result = await fetchSchoolRankingsSnapshot(2025, "old");
     expect(fetchMock.mock.calls[0][0]).toBe("/api/school-rankings?season=2025&hash=old");
