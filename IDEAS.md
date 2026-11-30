@@ -84,7 +84,9 @@ Worked through one at a time; ticked when done on master. The daily school preco
   - [x] Settings UI: Restore's report counts settings and names them, and says existing ones were kept
   - [x] Vitest: `saved-data-settings.test.ts` (export shape and exclusions, fill-only, validation, map key merge, owner scoping, idempotence, Export all → Restore round trip), `restore-saved-data.test.tsx`
   - [x] Docs: `features/app-ui.mdx`, `dev-docs/setup/app-schema.md`
-  - [ ] Verification, PR, review and merge
+  - [x] Verified: saved-data + restore route suites 172/172, Settings restore UI 19/19, `debate-webview` typecheck clean, `apps/debate-web` typecheck clean outside `debate-help-docs`' ungenerated `.source`, `bun run build` 5/5. Full `bun run test`: the 16 failing files also fail on `master` (docs routes, native wrapper, school / tournament logos, sidebar, rebuttal playlists, storage-key coverage, footer, README badges, `school-rank`)
+  - [x] PR opened (see the branch's PR)
+  - [ ] Review and merge (moves to Completed once merged)
   - Follow-ups (not started): settings in a single-table export; a Settings → General "Export settings only" link
 
 ### \. **Debate Coaching AI Persona**
