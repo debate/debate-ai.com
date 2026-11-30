@@ -138,8 +138,12 @@ export function sqlToolItemTitle(key: string, rawData: string, meta: SqlToolRowM
  * (`state/sprintSessions.ts`). A quick card (`quickCards`, whose `client_id`
  * is the card's own `id`) links to `/reason-editor?quickCard=<id>`, mirroring
  * `buildQuickCardOpenHref` in `@debate-ai/editor/quick-card-link`; the editor
- * opens its Quick Cards overlay on that card. Every other table, and a blank
- * id, opens the tool's page (`toolHref`).
+ * opens its Quick Cards overlay on that card. A flashcard deck (`learnDecks`,
+ * whose `client_id` is the deck's `deckId`) links to
+ * `/reason-editor?flashcardDeck=<id>`, mirroring `buildFlashcardDeckOpenHref`
+ * in `@debate-ai/editor/flashcard-deck-link`; the editor opens its Decks
+ * overlay on that deck. Every other table, and a blank id, opens the tool's
+ * page (`toolHref`).
  */
 export function sqlToolItemHref(key: string, toolHref: string, clientId: string | null | undefined): string {
   if (!clientId) return toolHref;
@@ -151,6 +155,7 @@ export function sqlToolItemHref(key: string, toolHref: string, clientId: string 
   if (key === "customOpponentPersonas") return `/practice/versus-ai?personaEntry=${encodeURIComponent(clientId)}#round-simulator`;
   if (key === "sprintSessions") return `/research?section=sprint&sprintSession=${encodeURIComponent(clientId)}`;
   if (key === "quickCards") return `/reason-editor?quickCard=${encodeURIComponent(clientId)}`;
+  if (key === "learnDecks") return `/reason-editor?flashcardDeck=${encodeURIComponent(clientId)}`;
   return toolHref;
 }
 

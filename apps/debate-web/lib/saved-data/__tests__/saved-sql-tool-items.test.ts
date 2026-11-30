@@ -15,6 +15,7 @@ import { buildDailyBestCardCommentOpenHref } from "@debate-ai/community/src/stat
 import { buildOpponentPersonaOpenHref } from "@debate-ai/practice-rounds/src/state/customOpponentPersonaLibrary";
 import { buildSprintSessionOpenHref } from "@debate-ai/team-collaboration/src/state/sprintSessions";
 import { buildQuickCardOpenHref } from "@debate-ai/editor/quick-card-link";
+import { buildFlashcardDeckOpenHref } from "@debate-ai/editor/flashcard-deck-link";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -119,6 +120,14 @@ describe("sqlToolItemHref", () => {
     expect(sqlToolItemLinkId("quickCards", { clientId: "qc-1" })).toBe("qc-1");
   });
 
+  it("links a flashcard deck to its own deck, like the editor's buildFlashcardDeckOpenHref", () => {
+    const tool = findSqlTool("learnDecks")!;
+    for (const id of ["0b9c6a1e-6f1d-4c3a-9a43-1f2e3d4c5b6a", "deck & co", "d/1?x=#"]) expect(sqlToolItemHref("learnDecks", tool.href, id)).toBe(buildFlashcardDeckOpenHref(id));
+    expect(sqlToolItemHref("learnDecks", tool.href, "deck-1")).toBe("/reason-editor?flashcardDeck=deck-1");
+    expect(sqlToolItemHref("learnDecks", tool.href, "")).toBe(tool.href);
+    expect(sqlToolItemLinkId("learnDecks", { clientId: "deck-1" })).toBe("deck-1");
+  });
+
   it("links an outcome chart by its round id and every other table by its client id", () => {
     expect(sqlToolItemLinkId("counselPanelAssessments", { clientId: "a-1", roundId: " 7 " })).toBe("7");
     expect(sqlToolItemLinkId("counselPanelAssessments", { clientId: "a-1", roundId: "  " })).toBeNull();
@@ -134,7 +143,7 @@ describe("sqlToolItemHref", () => {
     expect(sqlToolItemHref("coachMaterials", "/coaching?section=materials", null)).toBe("/coaching?section=materials");
     expect(sqlToolItemHref("counselPanelAssessments", "/coaching/outcomes", null)).toBe("/coaching/outcomes");
     expect(sqlToolItemHref("dailyBestCardComments", "/research/cards/best-card", "")).toBe("/research/cards/best-card");
-    const linked = new Set(["roundPairings", "strategyRecommendations", "coachMaterials", "counselPanelAssessments", "dailyBestCardComments", "customOpponentPersonas", "sprintSessions", "quickCards"]);
+    const linked = new Set(["roundPairings", "strategyRecommendations", "coachMaterials", "counselPanelAssessments", "dailyBestCardComments", "customOpponentPersonas", "sprintSessions", "quickCards", "learnDecks"]);
     for (const tool of SAVED_SQL_TOOLS.filter((t) => !linked.has(t.key))) expect(sqlToolItemHref(tool.key, tool.href, "c1")).toBe(tool.href);
   });
 });
@@ -221,6 +230,20 @@ describe("listOwnSqlToolItemsPage", () => {
     ]);
   });
 
+  it("links each flashcard deck row to its deck and never lists another user's", async () => {
+    const db = await freshDb();
+    await db.insert(savedLearnDecks).values([
+      { userId: "a", clientId: "deck 2", data: JSON.stringify({ name: "Econ terms" }), updatedAt: new Date("2025-02-01") },
+      { userId: "a", clientId: "deck-1", data: JSON.stringify({ name: "Topicality" }), updatedAt: new Date("2025-01-01") },
+      { userId: "b", clientId: "deck-9", data: JSON.stringify({ name: "Not mine" }), updatedAt: new Date("2025-03-01") },
+    ]);
+    const page = await listOwnSqlToolItemsPage(db, "a", "learnDecks");
+    expect(page!.items.map((i) => [i.title, i.href])).toEqual([
+      ["Econ terms", "/reason-editor?flashcardDeck=deck%202"],
+      ["Topicality", "/reason-editor?flashcardDeck=deck-1"],
+    ]);
+  });
+
   it("links each outcome chart row to its round, not to the assessment's own id", async () => {
     const db = await freshDb();
     await db.insert(savedCounselPanelAssessments).values([
@@ -254,16 +277,16 @@ describe("listOwnSqlToolItemsPage", () => {
 
   it("lists only the caller's rows, newest first, read-only and linked to the tool", async () => {
     const db = await freshDb();
-    await db.insert(savedLearnDecks).values([
-      { userId: "a", clientId: "d1", data: JSON.stringify({ name: "Old deck" }), updatedAt: new Date("2025-01-01") },
-      { userId: "a", clientId: "d2", data: JSON.stringify({ name: "New deck" }), updatedAt: new Date("2025-02-01") },
-      { userId: "b", clientId: "d9", data: JSON.stringify({ name: "Theirs" }) },
+    await db.insert(savedLearnCards).values([
+      { userId: "a", clientId: "f1", data: JSON.stringify({ front: "Old card" }), updatedAt: new Date("2025-01-01") },
+      { userId: "a", clientId: "f2", data: JSON.stringify({ front: "New card" }), updatedAt: new Date("2025-02-01") },
+      { userId: "b", clientId: "f9", data: JSON.stringify({ front: "Theirs" }) },
     ]);
-    const page = await listOwnSqlToolItemsPage(db, "a", "learnDecks");
+    const page = await listOwnSqlToolItemsPage(db, "a", "learnCards");
     expect(page).toMatchObject({ hasMore: false, deletable: false });
     expect(page!.items.map((i) => [i.title, i.href, i.updatedAt])).toEqual([
-      ["New deck", "/reason-editor", "2025-02-01T00:00:00.000Z"],
-      ["Old deck", "/reason-editor", "2025-01-01T00:00:00.000Z"],
+      ["New card", "/reason-editor", "2025-02-01T00:00:00.000Z"],
+      ["Old card", "/reason-editor", "2025-01-01T00:00:00.000Z"],
     ]);
     expect(JSON.stringify(page)).not.toContain("Theirs");
   });

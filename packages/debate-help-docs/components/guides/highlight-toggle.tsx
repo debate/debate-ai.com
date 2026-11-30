@@ -223,6 +223,11 @@ function setSummaryMode(on: boolean) {
   writeSetting(SUMMARY_MODE, on)
 }
 
+/** Whether an auto mode or the Summary tag mode is on, so a finished selection marks text or opens a summary. */
+export function autoMarkingActive(): boolean {
+  return readSetting(SUMMARY_MODE) || MARK_KINDS.some((kind) => readSetting(AUTO_SETTING(kind)))
+}
+
 /** Whether a finished selection may be acted on: inside the doc text, away from controls and hover cards. */
 function selectionRoot(range: Range): HTMLElement | null {
   const container = range.commonAncestorContainer

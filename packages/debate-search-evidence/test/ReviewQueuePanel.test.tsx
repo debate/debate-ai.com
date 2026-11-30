@@ -204,11 +204,11 @@ describe("ReviewQueuePanel", () => {
 
   it("prefills reviewer ids from the signed-in contributor but respects edits", async () => {
     seed({ cardId: "c1", status: "in_review" });
-    view = await mount(createElement(ReviewQueuePanel, { signedInContributorId: "acct-1" }));
+    view = await mount(<ReviewQueuePanel signedInContributorId="acct-1" />);
     expect($("review-acting-reviewer-id").value).toBe("acct-1");
     expect($("review-comment-reviewer-c1").value).toBe("acct-1");
     await type($("review-acting-reviewer-id"), "other");
-    await view.rerender(createElement(ReviewQueuePanel, { signedInContributorId: "acct-2" }));
+    await view.rerender(<ReviewQueuePanel signedInContributorId="acct-2" />);
     expect($("review-acting-reviewer-id").value).toBe("other");
     await type($("review-comment-body-c1"), "hi");
     await click(btn("Add comment"));

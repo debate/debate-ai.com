@@ -87,3 +87,31 @@ describe("school logo coverage", () => {
     expect(hasSchoolLogo("Nowhere High")).toBe(false);
   });
 });
+
+describe("RankingsTable LEGEND STATUS", () => {
+  const tableEntries = [
+    entry(1, "Harker", "Le & Luo", 100),
+    entry(2, "College Prep", "Falk & Sabnani", 99.6),
+    entry(3, "Harker", "Kim & Park", 80),
+    entry(4, "Lex", "Ng & Ho", 79),
+  ];
+  const html = renderToStaticMarkup(
+    createElement(RankingsTable, {
+      entries: tableEntries,
+      legendary: 0,
+      schoolRanks: new Map(),
+      division: "VPF",
+      sort: { key: "rank", dir: "asc" },
+      onToggleSort: () => {},
+    }),
+  );
+
+  it("gives a 10.0 the gold badge, 8.0 through 9.9 the silver one, and 7.9 none", () => {
+    expect(html.match(/data-legend-status="gold"/g)).toHaveLength(1);
+    expect(html.match(/data-legend-status="silver"/g)).toHaveLength(2);
+    expect(html.match(/LEGEND STATUS/g)).toHaveLength(3);
+    expect(html).toContain('aria-label="10.0"');
+    expect(html).toContain('aria-label="9.9"');
+    expect(html).toContain('aria-label="7.9"');
+  });
+});

@@ -71,7 +71,15 @@ export interface TeamCaselistRound {
   file: TeamCaselistFile | null
   /** The other team's side of this round, when their page is synced too. */
   opponentRound?: TeamCaselistOpponentRound | null
+  /**
+   * Whether the other side was found (`paired`), the round names an opponent
+   * whose side is not in the caselist yet (`missing`), or it names none
+   * (`none`). Only set on rounds read from our own synced pages.
+   */
+  opponentStatus?: TeamCaselistOpponentStatus
 }
+
+export type TeamCaselistOpponentStatus = "paired" | "missing" | "none"
 
 /** The opponent's side of a round: who they are and the speech docs they disclosed. */
 export interface TeamCaselistOpponentRound {
@@ -82,6 +90,11 @@ export interface TeamCaselistOpponentRound {
   side: string
   sideLabel: string
   report: string | null
+  judge: string | null
+  /** How their wiki entry names our team (`Emory Gannon Young`). */
+  namedUs: string | null
+  /** Whose opponent text named the other team when the rounds were paired. */
+  matchedBy: "both" | "theirs" | "ours"
   pageUrl: string
   file: TeamCaselistFile | null
 }
