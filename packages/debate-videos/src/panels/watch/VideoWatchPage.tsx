@@ -1417,13 +1417,12 @@ export function VideoWatchPage({
 
             <WatchStackPlaylist current={video} stack={stack} />
 
-            <div className="space-y-2">
-              <h1 className="text-lg sm:text-xl font-semibold leading-snug">{pageTitle}</h1>
-
-              {/* The upload's description is not shown here: it only restates
-                  the tournament, teams and decision the header already carries.
-                  It stays on the video record for search and the cards. */}
-            </div>
+            {/* Neither the title nor the upload's description is shown under
+                the player: both only restate the tournament, teams and
+                decision the header above already carries. The title stays as
+                the page's screen-reader heading; the description stays on the
+                video record for search and the cards. */}
+            <h1 className="sr-only">{pageTitle}</h1>
 
             {/* The discussion, under the video's own metadata and above
                 everything else on the page. YouTube puts it here for a reason:

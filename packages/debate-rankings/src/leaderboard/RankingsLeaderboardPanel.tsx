@@ -204,7 +204,7 @@ export function LeaderboardPanel({
   const [parli, setParli] = useState(() => urlFormat === PARLI_TAB)
   /** The NPDL season the Parli section last showed (`"2025-26"`), so the season select can name it. */
   const [parliShown, setParliShown] = useState<string | null>(null)
-  /** The Parli table's rankings, which the "Who debated whom" record sheets beside it are built for. */
+  /** The Parli table's rankings, which the "Who debated whom" graph beside it is built for. */
   const [parliRankings, setParliRankings] = useState<NpdlSeasonRankings | null | undefined>(undefined)
   /** Opens the Parli tab and writes `/rank/PARLI`, keeping `?by=` and an "All time" season. */
   const selectParli = () => {

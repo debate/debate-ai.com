@@ -4,14 +4,15 @@
  * @fileoverview The Round Prep tabs of the Research Workspace (`/research`) —
  * the pre-round tools that used to be the Prep Workspace at `/practice/prep`.
  *
- * Pre-Round Briefings, Scout-to-Strategy, Opponent Team Profiles, Judge
- * Profiles, Prep Notes and Debater Stats were five standalone pages and then
- * one tabbed Prep Workspace. They read each other's data — a briefing and the
+ * Pre-Round Briefings, Scout-to-Strategy, Opponent Team Profiles and Judge
+ * Profiles were standalone pages and then one tabbed Prep Workspace. They
+ * read each other's data — a briefing and the
  * strategy ranking both pull from the opponent and judge profiles — so they
  * stay side by side as one tab each, now under the "Round Prep" group of the
- * Research Workspace's tab strip. `/practice/prep` and the five old
+ * Research Workspace's tab strip. `/practice/prep` and the old per-tool
  * `/practice/*` routes redirect to the matching `/research?section=` tab
- * (`prep-section-ids.ts`).
+ * (`prep-section-ids.ts`). Prep Notes and Debater Stats are panels of the
+ * Coach Workspace's Prep stage only (`components/coach/CoachHub.tsx`).
  *
  * Each panel still owns its store; this file is navigation data plus the
  * panels each tab mounts ({@link PrepSectionPanels}).
@@ -19,10 +20,9 @@
  * @module components/research/PrepPanels
  */
 
-import { BarChart3, ClipboardList, Crosshair, Gavel, NotebookPen, Users } from "lucide-react"
-import { DebaterStatsPanel, OpponentTeamProfilesPanel, PreRoundBriefingsPanel, StrategyPanel } from "@debate-ai/round"
+import { ClipboardList, Crosshair, Gavel, Users } from "lucide-react"
+import { OpponentTeamProfilesPanel, PreRoundBriefingsPanel, StrategyPanel } from "@debate-ai/round"
 import { JudgeProfilesPanel } from "@debate-ai/speech-writer"
-import { PrepNotesWithIdentity } from "./identity/PrepNotesWithIdentity"
 import type { PrepSectionId } from "./prep-section-ids"
 import { panel, type HubSection } from "../hubs/hub-sections"
 
@@ -69,24 +69,6 @@ export const PREP_SECTIONS: readonly HubSection<PrepSectionId>[] = [
     guide: "training-tools",
     panels: [panel("Judge Profiles")],
   },
-  {
-    id: "notes",
-    group: GROUP_ROUND_PREP,
-    label: "Prep Notes",
-    icon: NotebookPen,
-    description: "Live prep notes across every flow, needs-follow-up first, with handoff to a teammate.",
-    guide: "training-tools",
-    panels: [panel("Prep Notes")],
-  },
-  {
-    id: "stats",
-    group: GROUP_ROUND_PREP,
-    label: "Debater Stats",
-    icon: BarChart3,
-    description: "Win rate, Aff/Neg split, division and argument breakdowns and recent form from the rounds you've logged.",
-    guide: "training-tools",
-    panels: [panel("Debater Stats")],
-  },
 ]
 
 /** True when `id` is one of the {@link PREP_SECTIONS} tab ids. */
@@ -106,8 +88,6 @@ export function PrepSectionPanels({ section }: { section: PrepSectionId }) {
       {section === "strategy" ? <StrategyPanel /> : null}
       {section === "opponents" ? <OpponentTeamProfilesPanel /> : null}
       {section === "judges" ? <JudgeProfilesPanel /> : null}
-      {section === "notes" ? <PrepNotesWithIdentity /> : null}
-      {section === "stats" ? <DebaterStatsPanel /> : null}
     </>
   )
 }

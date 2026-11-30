@@ -13,11 +13,11 @@ const rows: SchoolRanking[] = [
   {
     rank: 1,
     school: "Strake Jesuit",
-    bestRating: 1312.4,
+    bestRating: 83.1,
     bestEntry: "Doe & Roe",
     bestEvent: "PF",
-    avgRating: 1101.6,
-    balancedScore: 1235.9,
+    avgRating: 71.2,
+    balancedScore: 77.6,
     teams: 4,
     events: ["PF", "LD"],
   },
@@ -39,9 +39,9 @@ describe("SchoolRankingsTable", () => {
 
   it("shows the school's ratings, top entry and events", () => {
     expect(html).toContain('href="/@strake-jesuit"');
-    expect(html).toContain('aria-label="131.2"');
-    expect(html).toContain('aria-label="123.6"');
-    expect(html).not.toContain('aria-label="110.2"');
+    expect(html).toContain('aria-label="8.3"');
+    expect(html).toContain('aria-label="7.8"');
+    expect(html).not.toContain('aria-label="7.1"');
     expect(html).toContain("Doe &amp; Roe");
     expect(html).toContain("PF, LD");
     expect(html).toContain('aria-sort="ascending"');

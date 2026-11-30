@@ -42,7 +42,9 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const JOURNAL = "packages/debate-help-docs/content/journal";
 export const DEFAULT_FILES = [
   `${JOURNAL}/synergy-slayer-critiques/references.mdx`,
+  `${JOURNAL}/synergy-slayer-critical-theory/references.mdx`,
   `${JOURNAL}/synergy-slayer-intrinsicness/references.mdx`,
+  `${JOURNAL}/synergy-slayer-diversity-activism/references.mdx`,
 ];
 const USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 

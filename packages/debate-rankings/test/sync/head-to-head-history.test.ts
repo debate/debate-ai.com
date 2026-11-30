@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it, vi } from "vitest"
-import { matchEntryCodes, parliTeamId } from "../../src/leaderboard/network/parliRecordSheets"
+import { matchEntryCodes, parliTeamId } from "../../src/leaderboard/network/parliEntryCodes"
 import { RESULT } from "../../src/leaderboard/network/headToHeadSeasons"
 import {
   buildSeasonFile,
@@ -291,7 +291,7 @@ describe("team matching and the season file", () => {
     expect(m.match("Nobody ZZ")).toBeNull()
   })
 
-  it("matches NPDL codes as the record sheets do, with the region as state", () => {
+  it("matches NPDL codes as the Parli graph does, with the region as state", () => {
     const m = npdlMatcher([{ rank: 1, school: "Nueva", region: "CA1", debater1: "Asudani", debater2: "Wee", points: 55 }], { matchEntryCodes, parliTeamId })
     expect(m.match("Nueva AW")).toMatchObject({ rank: 1, rating: 55, state: "CA", name: "Asudani & Wee" })
     expect(m.rankedBy).toBe("NPDL points")
