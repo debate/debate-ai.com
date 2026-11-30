@@ -132,9 +132,10 @@ const STATIC_APP_ROUTES = findAppPageRoutes(APP_DIR, "").filter((route) => !rout
  * Practice vs AI, so it only redirects to `/practice/versus-ai`. So are
  * `/practice/briefings`, `/practice/strategy`, `/practice/opponents`,
  * `/practice/judges` and `/practice/prep-notes`: those five were merged into
- * the Prep Workspace, and each redirects to its tab of `/practice/prep`.
- * (`/practice/partners` and `/practice/drills` were tabs there too.) Those
- * two and `/practice/challenges` are tabs of Practice Debates
+ * the Prep Workspace, which then merged into the Research Workspace, and
+ * each redirects to its tab of `/research`; `/practice/prep` itself only
+ * redirects there too. (`/practice/partners` and `/practice/drills` were
+ * tabs of the Prep Workspace as well.) Those two and `/practice/challenges` are tabs of Practice Debates
  * (`/practice/debates`) now, and each redirects to its tab.
  * Likewise `/research/cards/coverage`, `/research/cards/prep-room`,
  * `/research/cards/reviews`, `/research/cards/inbox`,

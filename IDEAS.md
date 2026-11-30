@@ -173,7 +173,7 @@
 - Personal stats: win rate, fallacy frequency, argument length, topic expertise, improvement trends
 - **Completed 2026-10-21** (branch `agent/todo-debater-analytics-stats-gate`): `buildDebaterStats` in `packages/debate-round/src/round/debater-stats.ts` computes win rate, side/division/argument splits and recent-form trend from `ownRoundHistory` (account-synced via the `ownRoundHistory` tool-record collection).
   - [x] Pure stats model + Vitest
-  - [x] `DebaterStatsPanel` mounted in the Prep Workspace ("Debater Stats" tab) and the Coach Hub Prep section, with Vitest
+  - [x] `DebaterStatsPanel` mounted in the Research Workspace ("Debater Stats" tab, Round Prep group) and the Coach Hub Prep section, with Vitest
   - [x] Base blocker cleared: no merge-conflict markers remain on `master`; `bun run typecheck` (29/29 tasks) and `bun run build:web` pass
   - [x] Argument length (2026-10-22, branch `claude/gifted-babbage-r8x5vc`): optional `speechWordCount` on logged rounds, "Words spoken" input in the Log-a-round form, `speechLength` stat (average, wins vs losses) in `buildDebaterStats` and `DebaterStatsPanel`, with Vitest
   - [x] Fallacy frequency (2026-11-16): derived on read from saved word-count rounds and shown on `/word-count` (see TODO.md "Fallacy frequency across saved word-count rounds"). A figure in Debater Stats stays deferred: logged rounds carry no speech text

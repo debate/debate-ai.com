@@ -58,7 +58,8 @@
 - **AI analysis per card**: summaries, logic flaws, and warrant extensions
 - **Three reading modes**: plain text, highlighted, and underlined
 - **Read the source beside the card**: pull the full article with a formatted citation, and see at a glance whether the link still works
-- **[Research Workspace](https://debate-ai.com/research)**: the squad hub for topic coverage, the evidence library, the prep room, task routing, and peer review
+- **[Research Agents](https://debate-ai.com/research/agents)**: the quick-search research agents, opened beside the main sidebar
+- **[Research Workspace](https://debate-ai.com/research)**: one page for topic coverage, the evidence library, the prep room, task routing, peer review, and round prep (briefings, scout-to-strategy, opponent and judge profiles, prep notes, debater stats)
 
 <p align="center">
     <img src="https://i.imgur.com/6GGd87d.png" width="300">
@@ -78,7 +79,6 @@
 - **Full timed rounds**: opening statements, cross-examination, and closing statements, ending in an AI-judged scorecard
 - **13 opponent personas** across difficulty levels from Easy to Legends
 - **Your topic, your arguments**: use the current topic or write your own resolution, then choose exactly which arguments each side runs
-- **[Prep Workspace](https://debate-ai.com/practice/prep)**: pre-round briefings, scout-to-strategy, opponent and judge profiles, prep notes, and drills
 - **[Coach Workspace](https://debate-ai.com/coaching)**: AI coach mode, coaching programs, a team calendar, and coach materials
 
 <p align="center">

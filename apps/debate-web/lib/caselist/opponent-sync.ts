@@ -41,6 +41,9 @@ import { ensureCaselistTeamTables, type FoundTeamPage, pendingFiles, savePage } 
 
 type Database = Awaited<ReturnType<typeof getDBFromContext>>
 
+/** Rounds one {@link syncOpponentRounds} call resolves at most: each costs a few openCaselist requests. */
+export const MAX_OPPONENT_BATCH = 4
+
 /** Rounds a plan lists at most; the panel works through them in batches. */
 const MAX_PLANNED_ROUNDS = 2000
 
