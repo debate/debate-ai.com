@@ -16,6 +16,7 @@ import { buildOpponentPersonaOpenHref } from "@debate-ai/practice-rounds/src/sta
 import { buildSprintSessionOpenHref } from "@debate-ai/team-collaboration/src/state/sprintSessions";
 import { buildQuickCardOpenHref } from "@debate-ai/editor/quick-card-link";
 import { buildFlashcardDeckOpenHref } from "@debate-ai/editor/flashcard-deck-link";
+import { buildFlashcardOpenHref } from "@debate-ai/editor/flashcard-link";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -128,6 +129,15 @@ describe("sqlToolItemHref", () => {
     expect(sqlToolItemLinkId("learnDecks", { clientId: "deck-1" })).toBe("deck-1");
   });
 
+  it("links a flashcard to its own card, like the editor's buildFlashcardOpenHref", () => {
+    const tool = findSqlTool("learnCards")!;
+    for (const id of ["0b9c6a1e-6f1d-4c3a-9a43-1f2e3d4c5b6a", "card & co", "c/1?x=#"]) expect(sqlToolItemHref("learnCards", tool.href, id)).toBe(buildFlashcardOpenHref(id));
+    expect(sqlToolItemHref("learnCards", tool.href, "f1")).toBe("/reason-editor?flashcard=f1");
+    expect(sqlToolItemHref("learnCards", tool.href, "")).toBe(tool.href);
+    expect(sqlToolItemHref("learnCards", tool.href, null)).toBe(tool.href);
+    expect(sqlToolItemLinkId("learnCards", { clientId: "f1" })).toBe("f1");
+  });
+
   it("links an outcome chart by its round id and every other table by its client id", () => {
     expect(sqlToolItemLinkId("counselPanelAssessments", { clientId: "a-1", roundId: " 7 " })).toBe("7");
     expect(sqlToolItemLinkId("counselPanelAssessments", { clientId: "a-1", roundId: "  " })).toBeNull();
@@ -143,8 +153,10 @@ describe("sqlToolItemHref", () => {
     expect(sqlToolItemHref("coachMaterials", "/coaching?section=materials", null)).toBe("/coaching?section=materials");
     expect(sqlToolItemHref("counselPanelAssessments", "/coaching/outcomes", null)).toBe("/coaching/outcomes");
     expect(sqlToolItemHref("dailyBestCardComments", "/research/cards/best-card", "")).toBe("/research/cards/best-card");
-    const linked = new Set(["roundPairings", "strategyRecommendations", "coachMaterials", "counselPanelAssessments", "dailyBestCardComments", "customOpponentPersonas", "sprintSessions", "quickCards", "learnDecks"]);
-    for (const tool of SAVED_SQL_TOOLS.filter((t) => !linked.has(t.key))) expect(sqlToolItemHref(tool.key, tool.href, "c1")).toBe(tool.href);
+    const linked = new Set(["roundPairings", "strategyRecommendations", "coachMaterials", "counselPanelAssessments", "dailyBestCardComments", "customOpponentPersonas", "sprintSessions", "quickCards", "learnDecks", "learnCards"]);
+    // Every More saved work table now links a row to its own item.
+    for (const tool of SAVED_SQL_TOOLS) expect(linked.has(tool.key)).toBe(true);
+    for (const tool of SAVED_SQL_TOOLS) expect(sqlToolItemHref(tool.key, tool.href, "c1")).not.toBe(tool.href);
   });
 });
 
@@ -275,7 +287,7 @@ describe("listOwnSqlToolItemsPage", () => {
     for (const key of ["", "docs", "pinnedDebates", "learnReviewLog"]) expect(await listOwnSqlToolItemsPage(db, "a", key)).toBeNull();
   });
 
-  it("lists only the caller's rows, newest first, read-only and linked to the tool", async () => {
+  it("lists only the caller's rows, newest first, read-only and linked to each card", async () => {
     const db = await freshDb();
     await db.insert(savedLearnCards).values([
       { userId: "a", clientId: "f1", data: JSON.stringify({ front: "Old card" }), updatedAt: new Date("2025-01-01") },
@@ -285,8 +297,8 @@ describe("listOwnSqlToolItemsPage", () => {
     const page = await listOwnSqlToolItemsPage(db, "a", "learnCards");
     expect(page).toMatchObject({ hasMore: false, deletable: false });
     expect(page!.items.map((i) => [i.title, i.href, i.updatedAt])).toEqual([
-      ["New card", "/reason-editor", "2025-02-01T00:00:00.000Z"],
-      ["Old card", "/reason-editor", "2025-01-01T00:00:00.000Z"],
+      ["New card", "/reason-editor?flashcard=f2", "2025-02-01T00:00:00.000Z"],
+      ["Old card", "/reason-editor?flashcard=f1", "2025-01-01T00:00:00.000Z"],
     ]);
     expect(JSON.stringify(page)).not.toContain("Theirs");
   });

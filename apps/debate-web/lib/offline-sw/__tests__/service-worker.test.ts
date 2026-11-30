@@ -19,6 +19,14 @@ class FakeCache {
   async match(request: Request | string) {
     return this.entries.get(typeof request === "string" ? request : request.url);
   }
+  async matchAll(request: Request | string, options: { ignoreSearch?: boolean } = {}) {
+    const key = (url: string) => {
+      const parsed = new URL(url, ORIGIN);
+      return options.ignoreSearch ? parsed.origin + parsed.pathname : parsed.href;
+    };
+    const wanted = key(typeof request === "string" ? request : request.url);
+    return [...this.entries].filter(([url]) => key(url) === wanted).map(([, response]) => response);
+  }
 }
 
 class FakeCacheStorage {
@@ -236,9 +244,9 @@ describe("fetch", () => {
 describe("failed page loads", () => {
   // `new Request()` refuses `mode: "navigate"`, so build the shape the
   // worker reads.
-  const navigation = (aborted = false) =>
+  const navigation = (aborted = false, path = "/vcx27/aff/aff-case/some-case") =>
     ({
-      url: `${ORIGIN}/vcx27/aff/aff-case/some-case`,
+      url: `${ORIGIN}${path}`,
       method: "GET",
       mode: "navigate",
       destination: "document",
@@ -287,5 +295,49 @@ describe("failed page loads", () => {
     expect(responded!.type).toBe("error");
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  const html = (body: string) => new Response(body, { headers: { "content-type": "text/html; charset=utf-8" } });
+
+  async function withCachedPages(entries: Record<string, Response>) {
+    const worker = await loadWorker(0);
+    await worker.dispatch("install");
+    const [current] = [...worker.cacheStorage.caches.values()];
+    for (const [path, response] of Object.entries(entries)) await current.put(`${ORIGIN}${path}`, response);
+    return worker;
+  }
+
+  it("serves this build's copy of the page under another query rather than the app shell", async () => {
+    const { dispatch } = await withCachedPages({ "/research/cards": html("cards page") });
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+
+    const responded = await dispatch("fetch", { request: navigation(false, "/research/cards?q=jones") });
+    expect(await responded!.text()).toBe("cards page");
+  });
+
+  it("never serves a cached RSC payload as a page", async () => {
+    const rsc = new Response("0:[]", { headers: { "content-type": "text/x-component" } });
+    const { dispatch } = await withCachedPages({ "/research/cards?_rsc=abc": rsc });
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+
+    const responded = await dispatch("fetch", { request: navigation(false, "/research/cards") });
+    expect(await responded!.text()).toBe("precached");
+  });
+
+  it("serves the cached page when the origin answers a page load with a server error", async () => {
+    const { dispatch } = await withCachedPages({ "/research/cards": html("cards page") });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("overloaded", { status: 503 })));
+
+    const responded = await dispatch("fetch", { request: navigation(false, "/research/cards") });
+    expect(await responded!.text()).toBe("cards page");
+  });
+
+  it("passes a server error through when this page was never cached, rather than another route's shell", async () => {
+    const { dispatch } = await withCachedPages({});
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("overloaded", { status: 503 })));
+
+    const responded = await dispatch("fetch", { request: navigation(false, "/research/cards") });
+    expect(responded!.status).toBe(503);
+    expect(await responded!.text()).toBe("overloaded");
   });
 });

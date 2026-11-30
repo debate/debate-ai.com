@@ -5,8 +5,8 @@
  * corpus that start with the prefix, most-carded first. Not metered — it reads
  * the short cites, not cards — and it answers an empty list rather than an
  * error when the database fails, so the filter degrades to a plain input.
- * When the lookup runs out of time (the cite index is built by the weekly
- * cron) it falls back to the common surnames list.
+ * When the cite index is missing, or the lookup runs out of time, it falls
+ * back to the common surnames list.
  */
 import { type NextRequest, NextResponse } from "next/server";
 import { getDBFromContext } from "@/lib/database/context";
@@ -16,6 +16,7 @@ import {
   MIN_AUTHOR_PREFIX,
   suggestAuthorLastNames,
 } from "@/lib/search/card-authors";
+import { CITE_NOCASE_INDEX, cardSortIndexes } from "@/lib/search/card-search-indexes";
 
 const DEFAULT_LIMIT = 8;
 const MAX_LIMIT = 20;
@@ -30,6 +31,11 @@ export async function GET(request: NextRequest) {
 
   try {
     const db = await getDBFromContext();
+    // Without the cite index the lookup scans and groups every card — work D1
+    // finishes long after the deadline below, overloading it for other routes.
+    if (!(await cardSortIndexes(db)).has(CITE_NOCASE_INDEX)) {
+      return NextResponse.json({ query, authors: commonSurnamesStartingWith(query, limit) });
+    }
     const found = await withinDeadline(suggestAuthorLastNames(db, query, limit), LOOKUP_DEADLINE_MS);
     if (found === TIMED_OUT) return NextResponse.json({ query, authors: commonSurnamesStartingWith(query, limit) });
     return NextResponse.json(

@@ -67,7 +67,11 @@ export class LearnCardsSync {
   private remoteAvailable = false;
   /** cardId → serialized `{type, front, back}` as last pushed/adopted. */
   private baseline = new Map<string, string>();
-  private initialized = false;
+  private initPromise: Promise<void> | null = null;
+  private resolveReady!: () => void;
+  private readonly readyPromise = new Promise<void>((resolve) => {
+    this.resolveReady = resolve;
+  });
 
   constructor(
     private readonly store: LearnStore,
@@ -79,10 +83,31 @@ export class LearnCardsSync {
     return this.remoteAvailable;
   }
 
-  /** Web-only best-effort merge + ongoing mirror of flashcard content. Call once, after `loadLearnStore()` resolves. Idempotent; no-op under Electron. */
-  async init(): Promise<void> {
-    if (this.initialized) return;
-    this.initialized = true;
+  /**
+   * Resolves once the first `init()` has finished its merge (or found
+   * nothing to merge: signed out, a failed request, Electron) — whoever
+   * called it. Lets a caller that didn't start the merge, such as a
+   * `?flashcard=` link (`flashcard-link-open.ts`), wait for cards adopted
+   * from the account. Pending until `init()` is called.
+   */
+  ready(): Promise<void> {
+    return this.readyPromise;
+  }
+
+  /**
+   * Web-only best-effort merge + ongoing mirror of flashcard content. Call
+   * once, after `loadLearnStore()` resolves. Idempotent — a later call
+   * returns the first call's promise, so it too waits for the merge; no-op
+   * under Electron.
+   */
+  init(): Promise<void> {
+    if (!this.initPromise) {
+      this.initPromise = this.runInit().finally(() => this.resolveReady());
+    }
+    return this.initPromise;
+  }
+
+  private async runInit(): Promise<void> {
     if (getElectronHost()) return;
 
     const remote = await listSavedLearnCards().catch(() => null);

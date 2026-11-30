@@ -62,13 +62,54 @@ describe("SiteFooter", () => {
     );
     expect(links).toEqual([
       ["Introduction", "/docs"],
-      ["Overview Home", "/practice/features"],
+      ["Debate AI Journal", "/journal"],
       ["Debate Resources", "/docs/debate-basics/debate-resource-links"],
       ["Features", "/docs/features/app-ui"],
       ["Topics", "/docs/topics/policy-topics"],
     ]);
     expect(learning).toContain('href="/docs" target="_self"');
+    expect(learning).toContain('href="/journal" target="_self"');
+    expect(learning).not.toContain("Overview Home");
+    expect(learning).not.toContain('href="/practice/features"');
     expect(learning).not.toContain('target="_blank"');
+  });
+
+  it("replaces the single Overview Home row with Debate AI Journal", () => {
+    // The sidebar's Learning list has one row, "Overview Home", not separate
+    // Overview and Home links. The footer keeps that one slot.
+    const learning = html.match(/<nav aria-label="Learning">[\s\S]*?<\/nav>/)?.[0] ?? "";
+    expect(learning).toMatch(/<a [^>]*href="\/journal"[^>]*>Debate AI Journal<\/a>/);
+    expect(learning).toContain('href="/journal" target="_self"');
+    expect(html.match(/Debate AI Journal/g)).toHaveLength(1);
+    expect(html).not.toContain("Overview Home");
+    const journal = learning.match(/<a [^>]*href="\/journal"[^>]*>/)?.[0] ?? "";
+    expect(journal).toContain("text-sm");
+    expect(journal).toContain("text-muted-foreground");
+    expect(journal).not.toContain("text-xs");
+  });
+
+  it("sets the copyright line and the legal links in the same small type", () => {
+    const fine = "text-xs font-normal text-muted-foreground";
+    const copyright = html.match(
+      /<p class="([^"]*)">© 2026 Debate AI Institute\. All rights reserved\.<\/p>/,
+    );
+    expect(copyright?.[1]).toBe(fine);
+
+    const legal = html.match(/<nav aria-label="Legal">[\s\S]*?<\/nav>/)?.[0] ?? "";
+    const classes = [...legal.matchAll(/<a [^>]*class="([^"]*)"/g)].map((match) => match[1] ?? "");
+    expect(classes).toHaveLength(4);
+    for (const className of classes) {
+      expect(className).toContain("text-xs");
+      expect(className).toContain("font-normal");
+      expect(className).toContain("text-muted-foreground");
+      expect(className).not.toContain("text-sm");
+      expect(className).not.toMatch(/font-(light|medium|semibold|bold)/);
+    }
+
+    expect(legal).toContain('href="/legal/terms"');
+    expect(legal).toContain('href="/legal/privacy"');
+    expect(legal).toContain('href="/docs"');
+    expect(legal).toContain(`href="mailto:${APP_EMAIL}"`);
   });
 
   it("reaches every external/legal footer link the dock menu does", () => {

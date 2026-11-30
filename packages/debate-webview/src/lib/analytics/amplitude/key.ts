@@ -1,20 +1,16 @@
 /**
- * Which Amplitude key the browser starts with.
+ * Which Amplitude key the browser starts with, if any.
  *
- * `NEXT_PUBLIC_AMPLITUDE_API_KEY` is inlined at build time, and only the
- * GitHub deploy workflow sets it. A production build made anywhere else
- * (Cloudflare Workers Builds, a manual `bun run deploy`) shipped without it,
- * so the live site logged "not set" and sent nothing. The project key is
- * public and ingestion-scoped (the deploy workflow commits the same value), so
- * production hosts fall back to it; local dev and preview hosts stay quiet
- * rather than polluting the production project.
+ * The key comes only from `NEXT_PUBLIC_AMPLITUDE_API_KEY`, inlined at build
+ * time; the GitHub deploy workflow passes the repo variable of the same name.
+ * There is no fallback key in the code: a key baked into the bundle outlives
+ * the project it belongs to, and Amplitude then answers every batch and the
+ * Session Replay config request with "Invalid API key" errors. Without a
+ * well-formed key the SDK is never started, so nothing touches the network.
  */
-export const PRODUCTION_AMPLITUDE_API_KEY = "b23bf3283bf5a81e2802bf01c1c0b8bb"
+const AMPLITUDE_API_KEY_PATTERN = /^[0-9a-f]{32}$/i
 
-/** Hostnames that count as production for the fallback. */
-export const PRODUCTION_HOSTS = new Set(["debate-ai.com", "www.debate-ai.com", "d.ebate.app"])
-
-export function resolveAmplitudeKey(buildKey: string | undefined, hostname: string): string | null {
-  if (buildKey) return buildKey
-  return PRODUCTION_HOSTS.has(hostname) ? PRODUCTION_AMPLITUDE_API_KEY : null
+export function resolveAmplitudeKey(buildKey: string | undefined): string | null {
+  const key = buildKey?.trim() ?? ""
+  return AMPLITUDE_API_KEY_PATTERN.test(key) ? key : null
 }

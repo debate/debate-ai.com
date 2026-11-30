@@ -84,8 +84,14 @@ describe("FeaturesPanel", () => {
 
   it("shows the root README's banner, badges and workspace screenshots", () => {
     expect(html).toContain(`src="${README_BANNER}"`);
+    const docsBadgeSrc = "https://img.shields.io/badge/Docs-blue?logo=ReadTheDocs&logoColor=white";
     for (const badge of README_BADGE_ROWS.flat()) {
-      expect(html).toContain(`src="${badge.src.replace(/&/g, "&amp;")}"`);
+      const src = `src="${badge.src.replace(/&/g, "&amp;")}"`;
+      if (badge.src === docsBadgeSrc) {
+        expect(html).not.toContain(src);
+      } else {
+        expect(html).toContain(src);
+      }
     }
     for (const workspace of README_SHOWCASE) {
       expect(html).toContain(`src="${workspace.image}"`);
@@ -254,13 +260,42 @@ describe("FeaturesPanel hero layout", () => {
     expect(frame).not.toMatch(/<img[^>]*alt="Debate AI"[^>]*object-cover/);
   });
 
-  it("centres the store and README badges on the page below both columns", () => {
+  it("centres the README badges on the page below both columns", () => {
     const strip = html.indexOf('data-testid="hero-badges"');
     expect(strip).toBeGreaterThan(html.indexOf("Play video:"));
-    for (const id of ["app-downloads", "readme-badges"]) {
-      expect(html.indexOf(`data-testid="${id}"`)).toBeGreaterThan(strip);
-    }
+    expect(html.indexOf('data-testid="readme-badges"')).toBeGreaterThan(strip);
     expect(html).toMatch(/class="[^"]*items-center[^"]*"[^>]*data-testid="hero-badges"/);
+  });
+
+  it("drops only the Docs shield from the homepage badge row", () => {
+    const docsBadgeSrc = "https://img.shields.io/badge/Docs-blue?logo=ReadTheDocs&logoColor=white";
+    const row = html.slice(html.indexOf('data-testid="readme-badges"'));
+    const [, ...remaining] = README_BADGE_ROWS;
+    const expected = remaining.map((badges) => badges.filter((badge) => badge.src !== docsBadgeSrc));
+
+    expect(row).not.toContain("badge/Docs-blue");
+    expect(row).not.toContain('href="https://debate-ai.com/docs"');
+    expect(row).toContain("badge/API-blue");
+    expect(row).toContain('href="https://debate-ai.com/api"');
+
+    let cursor = 0;
+    for (const badge of expected.flat()) {
+      const at = row.indexOf(badge.src.replace(/&/g, "&amp;"), cursor);
+      expect(at).toBeGreaterThanOrEqual(cursor);
+      cursor = at + 1;
+    }
+
+    const social = expected[0].map((badge) => badge.alt);
+    expect(social).toEqual([
+      "Reddit Forum",
+      "Tournaments",
+      "Website",
+      "Ask DeepWiki",
+      "API",
+      "YouTube",
+      "Production uptime",
+      "Lines of code",
+    ]);
   });
 });
 
@@ -281,11 +316,12 @@ describe("FeaturesPanel downloads", () => {
     expect(box).toBeLessThan(html.indexOf("play.google.com"));
     expect(box).toBeLessThan(html.indexOf('data-testid="desktop-downloads"'));
     expect(html.indexOf("noecbaibfhbmpapofcdkgchfifmoinfj")).toBeLessThan(html.indexOf('data-testid="app-downloads"'));
+    expect(box).toBeLessThan(html.indexOf('data-testid="app-downloads"'));
     expect(html).toContain("Read cards on the page");
     expect(html).toContain("Offline local app");
   });
 
-  it("puts the native apps and DOIs under the video in the right column, in one row of equal cells", () => {
+  it("puts the five store buttons and DOIs under the video in the right column, in equal-size cells", () => {
     const copy = html.indexOf('data-testid="hero-copy"');
     const media = html.indexOf('data-testid="hero-media"');
     const video = html.indexOf('data-testid="hero-video"');
@@ -296,11 +332,21 @@ describe("FeaturesPanel downloads", () => {
     expect(html.indexOf("Play video:")).toBeLessThan(native);
     expect(native).toBeLessThan(badges);
     expect(html.indexOf('data-testid="extension-download"')).toBeLessThan(media);
-    expect(html).toMatch(/class="[^"]*sm:grid-cols-4[^"]*"[^>]*data-testid="desktop-downloads"/);
+    expect(html).toMatch(/class="[^"]*flex-wrap[^"]*"[^>]*data-testid="desktop-downloads"/);
     const column = html.slice(native, badges);
-    for (const platform of ["windows", "macos", "linux", "ios"]) {
+    const order = ["windows", "macos", "linux", "ios"].map((platform) => {
       expect(column).toContain(`data-testid="desktop-download-${platform}"`);
-    }
+      return column.indexOf(`data-testid="desktop-download-${platform}"`);
+    });
+    order.push(column.indexOf('data-testid="app-downloads"'));
+    expect(order.every((at) => at > -1)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(order[4]).toBeLessThan(column.indexOf('data-testid="doi-badges"'));
+    expect(column).toContain("play.google.com/store/apps/details?id=com.debate.ai");
+    const cells = column.match(/class="[^"]*basis-\[calc\(\(100%-1\.5rem\)\/3\)\][^"]*"/g) ?? [];
+    expect(cells).toHaveLength(5);
+    expect(new Set(cells).size).toBe(1);
+    expect(column.match(/class="aspect-\[3\/1\] w-full[^"]*"/g)).toHaveLength(5);
     expect(column.indexOf("desktop-downloads")).toBeLessThan(column.indexOf('data-testid="doi-badges"'));
     for (const doi of ["10.5281/zenodo.20320435", "10.5281/zenodo.20320093", "10.5281/zenodo.20517983"]) {
       expect(column).toContain(`href="https://doi.org/${doi}"`);
