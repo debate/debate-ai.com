@@ -11,7 +11,7 @@ import { buildRoundPairingOpenHref } from "@debate-ai/round/src/state/savedRound
 import { buildStrategyRecommendationOpenHref } from "@debate-ai/round/src/state/savedStrategyRecommendations";
 import { buildCoachMaterialOpenHref } from "@debate-ai/speech-writer/src/state/savedCoachMaterials";
 import { buildOutcomeChartOpenHref } from "@debate-ai/practice-rounds/src/state/savedCounselPanelAssessments";
-import { buildOpponentPersonaOpenHref } from "@debate-ai/practice-rounds/src/state/customOpponentPersonaLibrary";
+import { buildDailyBestCardCommentOpenHref } from "@debate-ai/community/src/state/dailyBestCardComments";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -85,12 +85,11 @@ describe("sqlToolItemHref", () => {
     expect(sqlToolItemHref("counselPanelAssessments", tool.href, "7")).toBe("/coaching/outcomes?outcomeRound=7");
   });
 
-  it("links an opponent persona to its library entry, like the practice page's buildOpponentPersonaOpenHref", () => {
-    const tool = findSqlTool("customOpponentPersonas")!;
-    for (const id of ["p-1", "custom persona & co", "x/1?y=#"]) expect(sqlToolItemHref("customOpponentPersonas", tool.href, id)).toBe(buildOpponentPersonaOpenHref(id));
-    expect(sqlToolItemHref("customOpponentPersonas", tool.href, "p-1")).toBe("/practice/versus-ai?personaEntry=p-1#round-simulator");
-    expect(sqlToolItemHref("customOpponentPersonas", tool.href, null)).toBe(tool.href);
-    expect(sqlToolItemLinkId("customOpponentPersonas", { clientId: "p-1" })).toBe("p-1");
+  it("links a best-card comment to its own comment, like the Daily Best Card page's buildDailyBestCardCommentOpenHref", () => {
+    const tool = findSqlTool("dailyBestCardComments")!;
+    for (const id of ["dbc-comment-1-abc", "id with spaces & symbols", "c/1?x=#"]) expect(sqlToolItemHref("dailyBestCardComments", tool.href, id)).toBe(buildDailyBestCardCommentOpenHref(id));
+    expect(sqlToolItemHref("dailyBestCardComments", tool.href, "c-1")).toBe("/research/cards/best-card?comment=c-1");
+    expect(sqlToolItemLinkId("dailyBestCardComments", { clientId: "c-1", dayKey: "2026-11-27" })).toBe("c-1");
   });
 
   it("links an outcome chart by its round id and every other table by its client id", () => {
@@ -107,7 +106,8 @@ describe("sqlToolItemHref", () => {
     expect(sqlToolItemHref("strategyRecommendations", "/practice/prep?section=strategy", undefined)).toBe("/practice/prep?section=strategy");
     expect(sqlToolItemHref("coachMaterials", "/coaching?section=materials", null)).toBe("/coaching?section=materials");
     expect(sqlToolItemHref("counselPanelAssessments", "/coaching/outcomes", null)).toBe("/coaching/outcomes");
-    const linked = new Set(["roundPairings", "strategyRecommendations", "coachMaterials", "counselPanelAssessments", "customOpponentPersonas"]);
+    expect(sqlToolItemHref("dailyBestCardComments", "/research/cards/best-card", "")).toBe("/research/cards/best-card");
+    const linked = new Set(["roundPairings", "strategyRecommendations", "coachMaterials", "counselPanelAssessments", "dailyBestCardComments"]);
     for (const tool of SAVED_SQL_TOOLS.filter((t) => !linked.has(t.key))) expect(sqlToolItemHref(tool.key, tool.href, "c1")).toBe(tool.href);
   });
 });
@@ -176,6 +176,19 @@ describe("listOwnSqlToolItemsPage", () => {
     expect(page!.items.map((i) => [i.title, i.href])).toEqual([
       ["Outcome chart · Round Quarters 1", "/coaching/outcomes?outcomeRound=Quarters%201"],
       ["Outcome chart · Round 7", "/coaching/outcomes?outcomeRound=7"],
+    ]);
+  });
+
+  it("links each best-card comment row to its comment", async () => {
+    const db = await freshDb();
+    await db.insert(savedDailyBestCardComments).values([
+      { userId: "a", clientId: "dbc comment 2", dayKey: "2026-11-27", data: JSON.stringify({ text: "Strong link chain" }), updatedAt: new Date("2025-02-01") },
+      { userId: "a", clientId: "dbc-1", dayKey: "2026-11-26", data: JSON.stringify({ text: "Nice warrant" }), updatedAt: new Date("2025-01-01") },
+    ]);
+    const page = await listOwnSqlToolItemsPage(db, "a", "dailyBestCardComments");
+    expect(page!.items.map((i) => [i.title, i.href])).toEqual([
+      ["2026-11-27 · Strong link chain", "/research/cards/best-card?comment=dbc%20comment%202"],
+      ["2026-11-26 · Nice warrant", "/research/cards/best-card?comment=dbc-1"],
     ]);
   });
 

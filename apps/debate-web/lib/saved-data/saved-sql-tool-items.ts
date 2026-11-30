@@ -123,12 +123,12 @@ export function sqlToolItemTitle(key: string, rawData: string, meta: SqlToolRowM
  * as the id, see {@link sqlToolItemLinkId} — to
  * `/coaching/outcomes?outcomeRound=<roundId>`, mirroring
  * `buildOutcomeChartOpenHref` in `@debate-ai/practice-rounds`
- * (`state/savedCounselPanelAssessments.ts`). An opponent persona
- * (`customOpponentPersonas`, whose `client_id` is the library entry's `id`)
- * links to `/practice/versus-ai?personaEntry=<id>#round-simulator`, mirroring
- * `buildOpponentPersonaOpenHref` in `@debate-ai/practice-rounds`
- * (`state/customOpponentPersonaLibrary.ts`). Every other table, and a blank
- * id, opens the tool's page (`toolHref`).
+ * (`state/savedCounselPanelAssessments.ts`). A best-card comment
+ * (`dailyBestCardComments`, whose `client_id` is the comment's `id`) links to
+ * `/research/cards/best-card?comment=<id>`, mirroring
+ * `buildDailyBestCardCommentOpenHref` in `@debate-ai/community`
+ * (`state/dailyBestCardComments.ts`). Every other table, and a blank id,
+ * opens the tool's page (`toolHref`).
  */
 export function sqlToolItemHref(key: string, toolHref: string, clientId: string | null | undefined): string {
   if (!clientId) return toolHref;
@@ -136,7 +136,7 @@ export function sqlToolItemHref(key: string, toolHref: string, clientId: string 
   if (key === "strategyRecommendations") return `/practice/prep?section=strategy&strategy=${encodeURIComponent(clientId)}`;
   if (key === "coachMaterials") return `/coaching?section=materials&material=${encodeURIComponent(clientId)}`;
   if (key === "counselPanelAssessments") return `/coaching/outcomes?outcomeRound=${encodeURIComponent(clientId)}`;
-  if (key === "customOpponentPersonas") return `/practice/versus-ai?personaEntry=${encodeURIComponent(clientId)}#round-simulator`;
+  if (key === "dailyBestCardComments") return `/research/cards/best-card?comment=${encodeURIComponent(clientId)}`;
   return toolHref;
 }
 
@@ -166,8 +166,7 @@ function listColumns(tool: SqlTool) {
  * kinds' Manage list: `{ items, hasMore, deletable: false }`. Each item opens
  * where {@link sqlToolItemHref} says: a briefing opens its own pairing, a
  * strategy its own recommendation, a coach material its own material, an
- * outcome chart its own round and an opponent persona its own library entry;
- * the other tables open the tool's page (they have no per-row deep link yet). A
+ * outcome chart its own round and a best-card comment its own comment; the other tables open the tool's page (they have no per-row deep link yet). A
  * non-blank `query` keeps only rows whose title contains it; titles are read
  * from JSON, so a search scans the newest {@link SQL_TOOL_SEARCH_SCAN_MAX}
  * rows. Returns `null` for a key that isn't in `SAVED_SQL_TOOLS`. Another

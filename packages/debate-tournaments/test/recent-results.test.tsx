@@ -210,7 +210,7 @@ describe("RecentResultsSection", () => {
     expect(requested).toEqual([]);
   });
 
-  it("expands to the top formats only: bracket first, then final places, then speakers last", async () => {
+  it("expands to every top format at once: bracket first, then final places, then speakers last", async () => {
     const requested: string[] = [];
     const el = await render(<RecentResultsSection tourns={[tourn()]} state="ready" />, contextValue({ client: clientWith(handler(requested)) }));
     await click(toggle(el, "Expand tournament UCLA Invitational"));
@@ -219,14 +219,14 @@ describe("RecentResultsSection", () => {
     const events = [...el.querySelectorAll("tr[data-depth='1']")].map((r) => r.textContent);
     expect(events).toEqual(["Public ForumPF", "Lincoln Douglas (Open)LD", "NDTCollege Policy"]);
     expect(text(el)).not.toContain("Congress");
-    expect(requested.some((p) => p.includes("/results/11") || p.includes("/results/41"))).toBe(false);
+    expect(requested.some((p) => p.includes("/results/30"))).toBe(false);
 
-    // The first event is open already; the others load only when expanded.
-    expect(toggle(el, "Collapse event Public Forum").getAttribute("aria-expanded")).toBe("true");
-    expect(requested.filter((p) => /\/results\/\d+$/.test(p))).toEqual(["/api/tabroom/rest/tourns/40372/results/21"]);
+    // Every top format opens at once, so each one's results load without a click.
+    for (const label of ["Public Forum", "Lincoln Douglas (Open)", "NDT"]) {
+      expect(toggle(el, `Collapse event ${label}`).getAttribute("aria-expanded")).toBe("true");
+    }
+    expect(requested.filter((p) => /\/results\/\d+$/.test(p))).toContain("/api/tabroom/rest/tourns/40372/results/21");
 
-    await click(toggle(el, "Expand event Lincoln Douglas (Open)"));
-    await settle();
     const ld = el.querySelector("[data-event-results='OPLD']")!;
     const order = [...ld.querySelectorAll("[data-elim-bracket], [data-final-places], [data-speaker-awards]")].map((n) =>
       n.hasAttribute("data-elim-bracket") ? "bracket" : n.hasAttribute("data-final-places") ? "finals" : "speakers",

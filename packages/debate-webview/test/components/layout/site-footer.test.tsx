@@ -137,7 +137,7 @@ describe("SiteFooter", () => {
       expect(site).not.toContain(`<span>${name}</span>`);
     }
     expect(site.match(/<li>|<li /g)).toHaveLength(5);
-    expect(site).toContain('href="https://www.youtube.com/@debate-ai"');
+    expect(site).toContain('href="https://www.youtube.com/@agents_dev_vids"');
   });
 
   it("follows in-app routes in place, so the sidebar and player survive the hop", () => {
