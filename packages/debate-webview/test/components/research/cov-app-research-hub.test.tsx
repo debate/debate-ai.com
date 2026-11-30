@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   session: { user: null as null | { name?: string } },
   search: new URLSearchParams(),
   sampleChange: null as null | (() => void),
+  sprintProps: null as null | { onShowTopic?: (topic: string) => void },
 }));
 
 vi.mock("next/link", () => ({
@@ -76,10 +77,17 @@ vi.mock("@debate-ai/community", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@debate-ai/community")>()),
   ...(await import("../../helpers/cov-app-panel-stubs")).stubModule(["ContributorAwardsPanel", "DebaterLevelPanel", "QuestStreaksPanel"]),
 }));
-vi.mock("@debate-ai/team-collaboration", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@debate-ai/team-collaboration")>()),
-  ...(await import("../../helpers/cov-app-panel-stubs")).stubModule(["TopicSprintPanel"]),
-}));
+vi.mock("@debate-ai/team-collaboration", async (importOriginal) => {
+  const { stubPanel } = await import("../../helpers/cov-app-panel-stubs");
+  const Stub = stubPanel("TopicSprintPanel");
+  return {
+    ...(await importOriginal<typeof import("@debate-ai/team-collaboration")>()),
+    TopicSprintPanel: (props: Record<string, unknown>) => {
+      mocks.sprintProps = props;
+      return Stub(props);
+    },
+  };
+});
 
 import { RESEARCH_SECTIONS, ResearchHub } from "../../../src/components/research/ResearchHub";
 import { allByText, change, click, cleanup, installDomShims, mount } from "../../helpers/dom";
@@ -151,8 +159,18 @@ describe("ResearchHub", () => {
     change(id, "ada");
     change(topic, "  Healthcare ");
     const props = JSON.parse(document.querySelector("[data-stub=TopicSprintPanel]")!.getAttribute("data-props")!);
-    expect(props).toEqual({ topic: "Healthcare", authorId: "ada" });
+    expect(props).toEqual({ topic: "Healthcare", authorId: "ada", linkedSessionId: null });
     expect(localStorage.getItem("researchHubContributorId")).toBe("ada");
+  });
+
+  it("passes ?sprintSession= to the sprint panel and lets it switch the topic", () => {
+    mocks.search = new URLSearchParams({ section: "sprint", sprintSession: "session 7" });
+    mount(<ResearchHub />);
+    const props = () => JSON.parse(document.querySelector("[data-stub=TopicSprintPanel]")!.getAttribute("data-props")!);
+    expect(props()).toMatchObject({ linkedSessionId: "session 7", topic: "Untagged" });
+    act(() => mocks.sprintProps!.onShowTopic!("AI"));
+    expect(props().topic).toBe("AI");
+    expect(identityInputs()[1].value).toBe("AI");
   });
 
   it("defaults the topic to 'Untagged' and shows it as the placeholder", () => {
