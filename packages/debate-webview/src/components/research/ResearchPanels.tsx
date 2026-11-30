@@ -1,16 +1,15 @@
 "use client"
 
 /**
- * @fileoverview The Research tabs of the Prep Dashboard (`/practice/prep`) —
+ * @fileoverview The Research tabs of the Research Workspace (`/research`) —
  * every crowdsourcing panel `debate-research-evidence`, `debate-community`, and
  * `debate-team-collaboration` ship, one tab per stage of a squad's research
  * cycle.
  *
- * This used to be the Research Workspace hub (`/research`), a tabbed page of
- * its own. It merged with the Prep Workspace into the Prep Dashboard, whose
- * tab strip (`components/practice/PrepDashboard.tsx`) lists these tabs first.
- * `/research` and `/research/team`, plus the old `/research/cards/*` routes
- * Team Research replaced, redirect to the matching tab
+ * The workspace hub (`components/research/ResearchHub.tsx`) lists these tabs
+ * in its tab strip beside the Round Prep tabs (`PrepPanels.tsx`), grouped by
+ * the `group` each tab carries here. `/research/team`, plus the old
+ * `/research/cards/*` routes Team Research replaced, redirect to the matching tab
  * (`research-section-ids.ts`).
  *
  * Each panel already reads (and writes) its own localStorage store, so this
@@ -84,7 +83,7 @@ import { HubPanelAnchor } from "../hubs/HubSectionNav"
 /** localStorage key holding whoever is using this browser. */
 const CONTRIBUTOR_KEY = "researchHubContributorId"
 
-/** Tab group labels, shared with the Prep tabs' "Prep" group. */
+/** Tab group labels (the Round Prep tabs' group is in `PrepPanels.tsx`). */
 const GROUP_RESEARCH = "Research"
 const GROUP_TEAM = "Team Collaboration"
 const GROUP_REWARDS = "Progress & Rewards"
