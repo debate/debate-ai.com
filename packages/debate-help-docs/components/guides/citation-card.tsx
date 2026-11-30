@@ -50,6 +50,8 @@ export const CITATION_DATA = {
 } as const
 
 export interface CitationCardProps {
+  /** The citation's own anchor id, `cite-shanahan-1993-2`, which the References page's back-links jump to. */
+  id?: string
   /** The References page anchor, e.g. `/docs/…/references#ref-shanahan-1993`. */
   href: string
   /** The entry's number in the References list. */
@@ -67,7 +69,7 @@ export interface CitationCardProps {
   children?: ReactNode
 }
 
-export function CitationCard({ href, number, citation, card, spoken, authors, year, children }: CitationCardProps) {
+export function CitationCard({ id, href, number, citation, card, spoken, authors, year, children }: CitationCardProps) {
   const style = useCitationStyle()
   const [reading, setReading] = useState(false)
   const controller = useRef<AbortController | null>(null)
@@ -97,6 +99,7 @@ export function CitationCard({ href, number, citation, card, spoken, authors, ye
     <Tooltip delayDuration={150}>
       <TooltipTrigger asChild>
         <a
+          id={id}
           href={href}
           className="citation-link"
           // Kept in the page HTML so reading mode, which shows pages as loaded HTML, can rebuild the hover card.
