@@ -7,12 +7,13 @@
  *
  * Underlined means the `<u>` runs, plus any `<mark>` highlight outside one
  * (the card CSS underlines those too). The stats line (`.stats`, the 📊
- * word counts) is never read. A card with no underlining reads its text
+ * word counts) and `.debate-elided` text (recovered into the card's [...]
+ * gaps) are never read. A card with no underlining reads its text
  * after the qualification line instead, so the button always says the card.
  */
 
-/** Never read: the 📊 stats line. */
-const SKIP_SELECTOR = ".stats"
+/** Never read: the 📊 stats line, and text recovered into a card's [...] gaps (not part of what was cut). */
+const SKIP_SELECTOR = ".stats, .debate-elided"
 
 /** Spaces collapsed, ends trimmed. */
 function tidy(text: string): string {
