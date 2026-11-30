@@ -121,6 +121,13 @@ Secrets survive either way.
 | --- | --- | --- |
 | `CARD_IMPORT_TOKEN` | Bearer-token auth for the `debate-cards-upload` CLI. Without it, card imports require an admin session — which a laptop or CI job does not have. | Generate one: `openssl rand -hex 32`. |
 
+### Admin analytics — Amplitude
+
+| Variable | Enables | Where to get it |
+| --- | --- | --- |
+| `AMPLITUDE_API_KEY` / `AMPLITUDE_SECRET_KEY` | The **Monthly users** chart on Admin → Users (monthly active or new users from Amplitude's Dashboard REST API, read server-side behind the admin check). Without both the card shows a setup hint. Set them as Worker secrets (`bunx wrangler secret put AMPLITUDE_API_KEY`); never commit them. | Amplitude → Settings → Projects → your project → General (API key and secret key). |
+| `AMPLITUDE_API_HOST` | Optional. `https://analytics.eu.amplitude.com` for EU-region projects; defaults to `https://amplitude.com`. | — |
+
 ### D1 read replication
 
 | Variable | Enables | Where to get it |

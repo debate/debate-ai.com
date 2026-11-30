@@ -389,6 +389,8 @@ describe("AdminDashboard", () => {
     const claims = document.getElementById("school-claims")!;
     expect(claims.textContent).toContain("School claims");
     expect(section.lastElementChild).toBe(claims);
+    expect(bodyText()).toContain("Monthly users");
+    expect(section.textContent!.indexOf("Monthly users")).toBeLessThan(section.textContent!.indexOf("School claims"));
   });
 
   it("shows moderators only the school claims under Users", async () => {
@@ -400,6 +402,8 @@ describe("AdminDashboard", () => {
     expect(document.getElementById("school-claims")).not.toBeNull();
     expect(calls.some((c) => c.url.includes("/api/admin/users"))).toBe(false);
     expect(calls.some((c) => c.url.includes("/api/admin/moderators"))).toBe(false);
+    expect(bodyText()).not.toContain("Monthly users");
+    expect(calls.some((c) => c.url.includes("/api/admin/amplitude"))).toBe(false);
   });
 
   it("gives moderators the YouTube channel sync but not the other YouTube jobs", async () => {
