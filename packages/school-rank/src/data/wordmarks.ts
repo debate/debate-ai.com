@@ -77,6 +77,7 @@ export const WORDMARK_ROWS: readonly WordmarkRow[] = [
   ["high-schools/quarry-lane.png", "high-school", "The Quarry Lane School", "CA"],
   ["high-schools/st-marks-school-of-texas.png", "high-school", "St. Mark's School of Texas", "TX"],
   ["high-schools/strake-jesuit.png", "high-school", "Strake Jesuit College Preparatory", "TX"],
+  ["high-schools/stuyvesant.png", "high-school", "Stuyvesant High School", "NY"],
   ["high-schools/walter-payton.png", "high-school", "Payton College Preparatory High School", "IL"],
   ["high-schools/westminster.png", "high-school", "The Westminster Schools", "GA"],
   ["high-schools/westwood.png", "high-school", "Westwood High IB World School", "TX"],
