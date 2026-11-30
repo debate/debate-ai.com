@@ -104,6 +104,7 @@ describe("SiteFooter", () => {
     ].map(at);
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((p, q) => p - q)).toEqual(order);
+    expect(columns.lastIndexOf(`<nav aria-label="`)).toBe(at(`<nav aria-label="Help and Support">`));
 
     const legal = html.match(/<nav aria-label="Legal">[\s\S]*?<\/nav>/)?.[0] ?? "";
     expect(legal).toContain('href="/legal/terms">Terms</a>');
