@@ -19,7 +19,7 @@ import type { NpdlRankingRow } from "../../sync/sync-npdl-rankings"
 import type { ParliRoundsSeason } from "../../sync/parli-tabroom-rounds"
 import type { RankingEntry } from "../../types"
 import { buildHeadToHeadNetwork, NETWORK_NODE_LIMIT, type BuildNetworkOptions, type HeadToHeadNetwork, type HeadToHeadRound } from "./headToHeadNetwork"
-import { matchEntryCodes, parliTeamId } from "./parliRecordSheets"
+import { matchEntryCodes, parliTeamId } from "./parliEntryCodes"
 
 /** A ranked team as a graph entry: its debaters as the name, its points as the rating. */
 export function parliGraphEntry(row: NpdlRankingRow): RankingEntry {

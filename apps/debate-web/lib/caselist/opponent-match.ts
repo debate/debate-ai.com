@@ -117,14 +117,17 @@ export function tournamentKey(name: string): string {
   return fold(name.replace(TOURNAMENT_NOISE, " "))
 }
 
-/** Whether two teams' spellings of a tournament name are the same tournament. */
-export function sameTournament(a: string, b: string): boolean {
-  const left = tournamentKey(a)
-  const right = tournamentKey(b)
+/** Whether two {@link tournamentKey}s are the same tournament: equal, or one a part of the other. */
+export function tournamentKeysMatch(left: string, right: string): boolean {
   if (!left || !right) return false
   if (left === right) return true
   const [short, long] = left.length <= right.length ? [left, right] : [right, left]
   return short.length >= 4 && long.includes(short)
+}
+
+/** Whether two teams' spellings of a tournament name are the same tournament. */
+export function sameTournament(a: string, b: string): boolean {
+  return tournamentKeysMatch(tournamentKey(a), tournamentKey(b))
 }
 
 /** Words of a tournament name to search the database by. */
@@ -137,15 +140,24 @@ function tournamentSearchWords(name: string): string[] {
     .slice(0, 3)
 }
 
-const opposite = (side: string) => (side.toUpperCase() === "A" ? "N" : side.toUpperCase() === "N" ? "A" : "")
+export const oppositeSide = (side: string) => (side.toUpperCase() === "A" ? "N" : side.toUpperCase() === "N" ? "A" : "")
 
-const pageNames = (page: CaselistTeamPageRow): TeamPageNames => ({
-  schoolName: page.schoolName,
-  schoolDisplayName: page.schoolDisplayName,
-  teamName: page.teamName,
-  teamDisplayName: page.teamDisplayName,
-  debaters: parseDebaters(page.debaters),
-})
+const namesOfPage = new WeakMap<CaselistTeamPageRow, TeamPageNames>()
+
+const pageNames = (page: CaselistTeamPageRow): TeamPageNames => {
+  let names = namesOfPage.get(page)
+  if (!names) {
+    names = {
+      schoolName: page.schoolName,
+      schoolDisplayName: page.schoolDisplayName,
+      teamName: page.teamName,
+      teamDisplayName: page.teamDisplayName,
+      debaters: parseDebaters(page.debaters),
+    }
+    namesOfPage.set(page, names)
+  }
+  return names
+}
 
 function parseDebaters(json: string): string[] {
   try {
@@ -156,10 +168,14 @@ function parseDebaters(json: string): string[] {
   }
 }
 
+/** Which team's wiki entry named the other: both, only theirs (naming us), or only ours (naming them). */
+export type PairedBy = "both" | "theirs" | "ours"
+
 /** A stored round of another team that is the other side of one of ours. */
 export interface PairedRound {
   round: CaselistTeamRoundRow
   page: CaselistTeamPageRow
+  matchedBy?: PairedBy
 }
 
 /** Pairs one round with its candidates; the best match, or null. */
@@ -168,7 +184,7 @@ export function pairRound(
   candidates: PairedRound[],
 ): PairedRound | null {
   const ownNames = pageNames(own.page)
-  const wantedSide = opposite(own.round.side)
+  const wantedSide = oppositeSide(own.round.side)
   let best: { pair: PairedRound; score: number } | null = null
   for (const candidate of candidates) {
     if (candidate.page.id === own.page.id) continue
@@ -179,7 +195,9 @@ export function pairRound(
     const weNameThem = opponentNamesPage(own.round.opponent, pageNames(candidate.page))
     if (!theyNameUs && !weNameThem) continue
     const score = (theyNameUs ? 2 : 0) + (weNameThem ? 2 : 0) + (candidate.round.documentId !== null ? 1 : 0)
-    if (!best || score > best.score) best = { pair: candidate, score }
+    if (!best || score > best.score) {
+      best = { pair: { ...candidate, matchedBy: theyNameUs && weNameThem ? "both" : theyNameUs ? "theirs" : "ours" }, score }
+    }
   }
   return best?.pair ?? null
 }
@@ -256,6 +274,9 @@ export function shapeOpponentRound(
     side: round.side,
     sideLabel: caselistSideLabel(round.side, page.event),
     report: round.report?.trim() || null,
+    judge: round.judge?.trim() || null,
+    namedUs: round.opponent?.trim() || null,
+    matchedBy: pair.matchedBy ?? "both",
     pageUrl: page.pageUrl,
     file: path
       ? {

@@ -22,7 +22,7 @@ describe("listAuthorsFromDataset", () => {
       const [a, b] = [first.authors[i - 1]!, first.authors[i]!];
       expect([b.cardCount - a.cardCount, b.quoteCount - a.quoteCount].find((diff) => diff !== 0) ?? 0).toBeLessThanOrEqual(0);
     }
-    expect(first.authors[0]!.slug).toBe("slavoj-zizek");
+    expect(first.authors[0]!.slug).toBe("william-e-connolly");
     const second = listAuthorsFromDataset(dataset, { pageSize: 10, page: 2 });
     expect(second.authors.map((author) => author.id)).not.toEqual(expect.arrayContaining([first.authors[0]!.id]));
   });

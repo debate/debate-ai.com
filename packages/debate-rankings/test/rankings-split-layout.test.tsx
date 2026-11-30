@@ -2,7 +2,7 @@
 /**
  * @fileoverview Every ranked division's page puts the topic and side bias in a
  * left column and the "Who debated whom" graph in a right one. Parli's
- * right column holds record sheets built from Tabroom rounds, or says there are none.
+ * right column holds the graph built from Tabroom rounds, or says there are none.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

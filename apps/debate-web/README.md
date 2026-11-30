@@ -24,7 +24,7 @@ owning package before editing anything under `app/`. The map is in the
 | A full timed round against an AI opponent | `/practice/versus-ai` | `debate-round-practice-ai` |
 | Speech and prep timers, the in-round recorder | `/speech-documents`, `/word-count` | `debate-timer` |
 | The video library (LEARN) | `/videos` | `debate-videos` |
-| Team prep, task inbox, prep room | `/research` (Prep Notes tab), `/contacts` | `debate-team-collaboration` |
+| Team prep, task inbox, prep room | `/research`, `/coaching` (Coach Workspace → Prep notes), `/contacts` | `debate-team-collaboration` |
 | Leaderboards, quests, contributor awards | `/rank`, `/coaching/outcomes` | `debate-contributor-progress` |
 | AI prompts for speeches and flows | `/summaries`, `/research` (Scout-to-Strategy tab), `/outline` | `debate-speech-writer` |
 | Documentation | `/docs` | `debate-help-docs` |
@@ -120,6 +120,13 @@ Secrets survive either way.
 | Variable | Enables | Where to get it |
 | --- | --- | --- |
 | `CARD_IMPORT_TOKEN` | Bearer-token auth for the `debate-cards-upload` CLI. Without it, card imports require an admin session — which a laptop or CI job does not have. | Generate one: `openssl rand -hex 32`. |
+
+### Admin analytics — Amplitude
+
+| Variable | Enables | Where to get it |
+| --- | --- | --- |
+| `AMPLITUDE_API_KEY` / `AMPLITUDE_SECRET_KEY` | The **Monthly users** chart on Admin → Users (monthly active or new users from Amplitude's Dashboard REST API, read server-side behind the admin check). Without both the card shows a setup hint. Set them as Worker secrets (`bunx wrangler secret put AMPLITUDE_API_KEY`); never commit them. | Amplitude → Settings → Projects → your project → General (API key and secret key). |
+| `AMPLITUDE_API_HOST` | Optional. `https://analytics.eu.amplitude.com` for EU-region projects; defaults to `https://amplitude.com`. | — |
 
 ### D1 read replication
 
