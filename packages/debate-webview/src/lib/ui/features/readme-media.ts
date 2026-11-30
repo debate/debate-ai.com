@@ -244,14 +244,14 @@ export const README_SHOWCASE: ReadmeShowcase[] = [
     name: "FIAT",
     emoji: "⚖️",
     expansion: "Forum for Issue Analysis on Topic",
-    image: "https://i.imgur.com/1NBeQij.png",
+    image: "https://i.imgur.com/6GGd87d.png",
     href: "/debate",
   },
   {
     name: "REASON",
     emoji: "📝",
     expansion: "Research Editor for Annotated Summaries in Outline Notation",
-    image: "https://i.imgur.com/pDvMC1Q.png",
+    image: "https://i.imgur.com/aTwWxWz.png",
     href: "/reason-editor",
   },
 ];
