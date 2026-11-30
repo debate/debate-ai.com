@@ -104,6 +104,22 @@ describe("buildNpdlAllTime", () => {
     expect(teams).toHaveLength(1);
   });
 
+  it("ranks the bundled snapshot's top ten schools over 2017-18 to 2025-26", () => {
+    const { schools } = buildNpdlAllTime(bundled as unknown as Record<string, NpdlSeasonRankings>, { lastYear: 2026 });
+    expect(schools.slice(0, 10).map((s) => [s.rank, s.school, s.firstPlaces, s.seasons, s.score])).toEqual([
+      [1, "Nueva", 1, 9, 77.9],
+      [2, "Menlo-Atherton", 2, 9, 74.7],
+      [3, "Campolindo", 2, 9, 71.7],
+      [4, "Irvington", 0, 9, 68.1],
+      [5, "Los Altos", 0, 8, 57],
+      [6, "Evergreen", 0, 9, 55.8],
+      [7, "Berkeley", 1, 9, 52.6],
+      [8, "Claremont", 0, 9, 48.1],
+      [9, "Washington", 0, 7, 46.8],
+      [10, "Stuyvesant", 1, 9, 43.1],
+    ]);
+  });
+
   it("builds from the bundled snapshot", () => {
     const { schools, teams, seasons: counted } = buildNpdlAllTime(bundled as unknown as Record<string, NpdlSeasonRankings>, { lastYear: 2026 });
     expect(counted[0]).toBe("2025-26");

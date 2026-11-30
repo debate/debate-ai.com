@@ -136,6 +136,40 @@ describe("rankings All time season", () => {
       expect(schools).toContain("14.8 pts")
     })
 
+    it("shows high school wordmarks in place of school names, and the text name where there is none", () => {
+      const schools = ["Nueva", "Berkeley", "Stuyvesant", "Redlands", "Menlo-Atherton"].map((school, i) => ({
+        rank: i + 1,
+        school,
+        score: 50 - i,
+        seasons: 9,
+        bestRank: 1,
+        firstPlaces: 0,
+      }))
+      const html = renderToStaticMarkup(<ParliAllTimeList view="schools" teams={[]} schools={schools} seasons={allTime.seasons} />)
+      const rows = [...html.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map((r) => r[1])
+      const [nueva, berkeley, stuyvesant, redlands, menloAtherton] = rows
+      for (const [row, name] of [[nueva, "Nueva"], [berkeley, "Berkeley"], [stuyvesant, "Stuyvesant"]] as const) {
+        expect(row, name).toContain("<img")
+        expect(row, name).toContain(`<span class="sr-only">${name}</span>`)
+        expect(row, name).not.toContain("truncate font-medium")
+      }
+      expect(nueva).toContain("nueva")
+      expect(berkeley).toContain("berkeley")
+      expect(berkeley).not.toContain("uc-berkeley")
+      expect(stuyvesant).toContain("stuyvesant")
+      // Redlands here is a high school: it must not borrow the University of Redlands' wordmark.
+      for (const [row, name] of [[redlands, "Redlands"], [menloAtherton, "Menlo-Atherton"]] as const) {
+        expect(row, name).not.toContain("<img")
+        expect(row, name).toContain(`<span class="min-w-0 flex-1 truncate font-medium">${name}</span>`)
+      }
+    })
+
+    it("keeps the text names in the teams list", () => {
+      const html = renderToStaticMarkup(<ParliAllTimeList view="teams" teams={allTime.teams} schools={[]} seasons={allTime.seasons} />)
+      expect(html).not.toContain("<img")
+      expect(html).toContain("Nueva · 2024-2025")
+    })
+
     it("offers All time on the Parli tab and shows it from /rank/PARLI?season=all-time", async () => {
       const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify(allTime)))
       try {
