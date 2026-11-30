@@ -73,6 +73,7 @@ export { default as IconSchoolPlanoWest } from "../school-rank/high-schools/plan
 export { default as IconSchoolQuarryLane } from "../school-rank/high-schools/quarry-lane.png";
 export { default as IconSchoolStMarksSchoolOfTexas } from "../school-rank/high-schools/st-marks-school-of-texas.png";
 export { default as IconSchoolStrakeJesuit } from "../school-rank/high-schools/strake-jesuit.png";
+export { default as IconSchoolStuyvesant } from "../school-rank/high-schools/stuyvesant.png";
 export { default as IconSchoolWalterPayton } from "../school-rank/high-schools/walter-payton.png";
 export { default as IconSchoolWestminster } from "../school-rank/high-schools/westminster.png";
 export { default as IconSchoolWestwood } from "../school-rank/high-schools/westwood.png";

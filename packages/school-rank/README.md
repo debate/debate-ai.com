@@ -229,7 +229,7 @@ School of Science and Mathematics, and International Academy (MI).
 | Division | Top 100 by | Schools | With a wordmark | Share |
 | --- | --- | ---: | ---: | ---: |
 | Colleges | U.S. News | 108 | 15 | **13.9%** |
-| Public high schools | Niche | 100 | 8 | **8.0%** |
+| Public high schools | Niche | 100 | 9 | **9.0%** |
 | Private high schools | Niche | 100 | 5 | **5.0%** |
 
 High schools use Niche's top 100, because the U.S. News public top 100 is
@@ -242,7 +242,7 @@ recomputes these numbers, and a test pins them to the data.
   Outside the top 100: CSU Long Beach, George Mason, Houston, Kansas,
   Kentucky, Liberty, Louisville, Loyola Chicago, Macalester, North Texas,
   Oklahoma, Redlands, Towson, UT Dallas, Western Kentucky.
-- **Public high schools (Niche public rank):** Payton 7, Bronx Science 12,
+- **Public high schools (Niche public rank):** Stuyvesant 5, Payton 7, Bronx Science 12,
   Whitney Young 14, LASA 42, New Trier 70, Glenbrook South 71, Glenbrook
   North 74, Westwood (TX) 92. Lynbrook (293) and Plano West (753) fall outside
   the top 100.
@@ -258,7 +258,7 @@ The quickest wins for coverage are the top schools that don't have one yet:
 1. **Colleges:** MIT, Princeton, Caltech, Stanford, Penn, Duke, Johns
    Hopkins, UChicago, Columbia, Cornell, Carnegie Mellon, Brown, Rice,
    Vanderbilt, WashU, UCLA, Notre Dame.
-2. **Public high schools:** NCSSM, Stuyvesant, Thomas Jefferson (TJHSST),
+2. **Public high schools:** NCSSM, Thomas Jefferson (TJHSST),
    Northside Prep, IMSA, plus the U.S. News top 10 (Central Magnet, Signature,
    Masterman, School Without Walls).
 3. **Private high schools:** Andover, Groton, Exeter, Lawrenceville, Choate,
