@@ -216,7 +216,7 @@ describe("the Voice menu and reading", () => {
     await settle()
     expect(menuButton("Read this page")).toBeTruthy()
     expect(menuButton("Local Kokoro")).toBeTruthy()
-    expect(menuButton("Fast speech")).toBeTruthy()
+    expect(menuButton("Fast speech")).toBeUndefined()
     const parts = Array.from(toolbar.querySelectorAll("[data-voice-settings] section")).map((s) => s.querySelector("h3")?.textContent)
     expect(parts).toEqual(["Tag", "Author & year", "Highlighted text"])
     for (const part of ["tag", "author", "text"]) {

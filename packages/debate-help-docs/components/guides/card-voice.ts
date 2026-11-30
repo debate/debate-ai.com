@@ -4,8 +4,8 @@
  * (`citation-card.tsx`), with the same engines as the page's Voice button
  * (`voice-read-button.tsx`): Cloudflare Workers AI (`/api/tts`, signed-in
  * readers, the Settings Cloudflare voice), the browser's own voice for
- * anything Cloudflare can't voice, at the Voice button's speed (Settings
- * speed, Fast speech option). The speech modules load only on the first
+ * anything Cloudflare can't voice, the cite in the Author & year voice and
+ * speed and the card text in the Highlighted text ones. The speech modules load only on the first
  * press, so nothing here reaches the server bundle.
  *
  * One reading at a time: starting another card, or the References panel's
@@ -17,7 +17,6 @@ import {
   cloudSpeaker,
   cloudflareSpeech,
   playClip,
-  readVoiceOptions,
   silentWavUrl,
   speakWithBrowser,
   voiceSpeed,
@@ -82,11 +81,10 @@ export async function readCardsAloud(
     if (texts.every((list) => list.length === 0)) return
     const [voice, kokoro] = await Promise.all([import("@debate-ai/editor/read-voice"), import("@debate-ai/editor/kokoro")])
     if (own.aborted) return
-    const fastSpeech = readVoiceOptions().fastSpeech
     /** The cite (`Shanahan 93.`) is the card's author and year: it has its own voice and speed. */
     const cites = new Set(cards.flatMap((card) => (card.spoken?.trim() ? [`${card.spoken.trim()}.`] : [])))
     const partOf = (piece: string) => (cites.has(piece) ? "author" : "text")
-    const speedOf = (piece: string) => voiceSpeed(voice.readStoredSpeed(partOf(piece)), fastSpeech)
+    const speedOf = (piece: string) => voiceSpeed(voice.readStoredSpeed(partOf(piece)))
 
     /** Each piece, and the card it belongs to. */
     const pieces: string[] = []

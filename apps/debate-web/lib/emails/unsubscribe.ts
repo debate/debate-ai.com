@@ -92,9 +92,30 @@ export function unsubscribeUrlFor(email: string, baseUrl?: string): string {
   return url.toString();
 }
 
-/** Swap the footer placeholder for a real (tokenized) unsubscribe URL. */
+/**
+ * Swap the footer placeholder for a real (tokenized) unsubscribe URL.
+ *
+ * The placeholder is the bare unsubscribe page, which is a prefix of a
+ * tokenized URL on the same host. Only that bare URL is replaced, so a
+ * second pass cannot turn `?t=new` into `?t=new?t=old`.
+ */
 export function applyUnsubscribeUrl(content: string, url: string): string {
-  return content.split(UNSUBSCRIBE_URL_PLACEHOLDER).join(url);
+  const bare = UNSUBSCRIBE_URL_PLACEHOLDER;
+  if (!content.includes(bare)) return content;
+  const next = url.charAt(bare.length);
+  const tokenized = url.startsWith(bare) && (next === "?" || next === "#");
+  if (!tokenized) return content.split(bare).join(url);
+
+  let result = "";
+  let start = 0;
+  for (;;) {
+    const index = content.indexOf(bare, start);
+    if (index === -1) return result + content.slice(start);
+    result += content.slice(start, index);
+    const after = content.charAt(index + bare.length);
+    result += after === "?" || after === "#" ? bare : url;
+    start = index + bare.length;
+  }
 }
 
 /** True when this address has opted out of all emails. */
