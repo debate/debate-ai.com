@@ -61,6 +61,11 @@ interface WatchToolbarProps {
   /** Whether this video has a transcript at all; hides the captions control when it doesn't. */
   hasTranscript: boolean
   isFavorite: boolean
+  /**
+   * An "add to playlist" control drawn right after the star, which keeps
+   * adding to My Favorites in one click. Left out when not given.
+   */
+  playlistControl?: ReactNode
   isInQueue: boolean
   /** Shows the "copied" tick for a moment after the permalink is copied. */
   isLinkCopied: boolean
@@ -115,6 +120,7 @@ export function WatchToolbar({
   isTranscriptOpen,
   hasTranscript,
   isFavorite,
+  playlistControl,
   isInQueue,
   isLinkCopied,
   canCopyLink,
@@ -217,6 +223,8 @@ export function WatchToolbar({
           className={isFavorite ? "text-amber-600 dark:text-amber-400 bg-transparent" : undefined}
           onClick={onToggleFavorite}
         />
+
+        {playlistControl}
 
         <PlayerIconButton
           size="md"

@@ -61,6 +61,24 @@ counts every saved round; the "Fallacy hints across your speeches" summary
 follows the filtered rounds. Filtering is client-side over the one response,
 and the search and filter aren't remembered across visits.
 
+### Your progress
+
+`DebateHistoryProgress` (above the fallacy summary) is the first slice of the
+debater analytics idea. `ui/history-progress.ts` computes it from the rounds
+the list shows — nothing is fetched or stored. `debateHistoryProgress` leaves
+in-progress rounds out, counts a concede as a loss, groups finished rounds by
+`botLevel` (case-folded onto `PRACTICE_LEVEL_ORDER`; blank → "Unknown", other
+levels after the known ones) and builds `recentForm`: the newest
+`RECENT_FORM_WINDOW` (5) finished rounds by `createdAt` against the up-to-5
+before them, "up" / "down" when the win rate moves by at least
+`RECENT_FORM_THRESHOLD` (10 points), and `null` until each window has two
+finished rounds. `recentFormLabel` writes the sentence. The panel hides until
+a shown round has finished.
+
+Known gaps: the stats cover only the rounds loaded so far (like the record and
+search), only Practice vs AI rounds (not drills, judge decisions or live
+rounds), and there is no per-topic or over-time chart yet.
+
 ## Downloading a round
 
 An expanded round in Debate History has **Download**. It builds the file in

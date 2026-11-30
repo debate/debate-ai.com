@@ -24,7 +24,7 @@ describe("PageInfoPanel", () => {
   const html = render(MARKDOWN, { lastUpdated: "2026-11-23T12:00:00.000Z", showHighlights: true })
 
   it("puts a decorative icon beside every stat", () => {
-    const labels = ["Words", "Reading time", "Characters", "Readability", "Sections", "Headings", "Paragraphs", "Sentences", "Figures", "Citations", "Highlights", "Last updated"]
+    const labels = ["Words", "Reading time", "Characters", "Difficulty", "Sections", "Headings", "Paragraphs", "Sentences", "Figures", "Citations", "Highlights", "Last updated"]
     const icons = new Set<string>()
     for (const label of labels) {
       const row = html.match(new RegExp(`<dt[^>]*>(?:(?!</dt>).)*${label}</dt>`))?.[0]
@@ -52,9 +52,11 @@ describe("PageInfoPanel", () => {
     expect(html).not.toContain("Page stats")
   })
 
-  it("shows readability as one compact row with only the percentage and its label", () => {
-    const { score, band } = pageStats(MARKDOWN).readability
-    expect(html).toMatch(new RegExp(`>Readability</dt><dd[^>]*>${score}% ${band}</dd>`))
+  it("shows difficulty (100 minus readability) as one compact row with only the percentage and its label", () => {
+    const { score, band, difficulty } = pageStats(MARKDOWN).readability
+    expect(difficulty).toBe(100 - score!)
+    expect(html).toMatch(new RegExp(`>Difficulty</dt><dd[^>]*>${difficulty}% ${band}</dd>`))
+    expect(html).not.toContain("Readability")
     expect(html).not.toContain('role="progressbar"')
     expect(html).not.toContain("<details")
     expect(html).not.toContain("/100")
@@ -64,9 +66,9 @@ describe("PageInfoPanel", () => {
     expect(html).not.toContain("NaN")
   })
 
-  it("shows an em dash for readability of an empty document", () => {
+  it("shows an em dash for difficulty of an empty document", () => {
     const empty = render("")
-    expect(empty).toMatch(/>Readability<\/dt><dd[^>]*>\u2014</)
+    expect(empty).toMatch(/>Difficulty<\/dt><dd[^>]*>\u2014</)
     expect(empty).not.toContain("NaN")
     expect(empty).toMatch(/>Words<\/dt><dd[^>]*>0</)
   })

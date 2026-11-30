@@ -138,6 +138,10 @@ interface LecturesVideoGridViewProps {
   onToggleStackedPlaylists: () => void
   /** Toggles the favorite state of a single video. */
   onToggleFavorite: (id: string) => void
+  /** The playlist manager, drawn at the top of My Playlists. */
+  playlistManagerSlot?: React.ReactNode
+  /** What My Playlists says when the selected playlist is empty (default: the Favorites hint). */
+  playlistEmptyState?: { title: string; hint: string }
   /** Hides a video from the grid. */
   onHideVideo: (id: string) => void
   /** Restores a previously hidden video. */
@@ -217,6 +221,8 @@ export function LecturesVideoGridView({
   dockSlot,
   accountSlot,
   headerActionsSlot,
+  playlistManagerSlot,
+  playlistEmptyState,
 }: LecturesVideoGridViewProps) {
   const params = useParams()
   const pathname = usePathname()
@@ -481,6 +487,8 @@ export function LecturesVideoGridView({
 
         <div ref={videosSectionRef} className="scroll-mt-20" />
 
+        {playlistManagerSlot}
+
           {showLectureGallery && (
           <nav className="mb-6" aria-label="Lecture categories">
             <LectureCategoryGridGallery
@@ -614,10 +622,15 @@ export function LecturesVideoGridView({
                   it you got.
                 </p>
               </>
+            ) : showFavoritesOnly && playlistEmptyState ? (
+              <>
+                <p className="text-muted-foreground">{playlistEmptyState.title}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{playlistEmptyState.hint}</p>
+              </>
             ) : showFavoritesOnly && favorites.size === 0 ? (
               <>
                 <p className="text-muted-foreground">
-                  Star videos to add them to My Favorites.
+                  Star videos to add them to Favorites.
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Click the star on any video and it will show up here.

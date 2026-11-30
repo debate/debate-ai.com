@@ -67,10 +67,13 @@ Registered in `source.config.ts`; each is a plain unified plugin in `lib/mdx/`.
 - Synergy Slayer pages also get two buttons after Copy / Ask AI: the
   Underlining toggle (`components/guides/highlight-toggle.tsx`) and **Voice**
   (`voice-read-button.tsx`), which reads the page aloud paragraph by
-  paragraph at 0.7 × 0.86 (≈0.6x) the Settings speed (×1.7 with **Fast speech**, on by
-  default). Cloudflare Workers AI Aura via `/api/tts` `route: "cloudflare"`
+  paragraph. Each paragraph is split by regex (`voice-read-parts.ts`): author
+  cites (`Smith 19`, `(Smith, 2019)`) use the Author & year voice and speed,
+  quoted text the Highlighted text ones, the rest the Tag ones (Highlighted
+  text when reading only `<mark>` words); speeds are the Settings speeds as
+  is. Cloudflare Workers AI Aura via `/api/tts` `route: "cloudflare"`
   (signed-in only) reads by default. A chevron menu beside the button holds
-  two toggles kept in localStorage `debate-docs-voice-options`: **Local
+  one toggle kept in localStorage `debate-docs-voice-options`: **Local
   Kokoro** (off by default) makes in-browser Kokoro race Cloudflare per
   paragraph (`voice-read-queue.ts`: Kokoro fed the whole page in order, up to
   6 paragraphs ahead; Cloudflare the paragraph playing plus 3; first audio
@@ -81,8 +84,8 @@ Registered in `source.config.ts`; each is a plain unified plugin in `lib/mdx/`.
   are read too; figures and `*Figure N:*` captions are skipped; with
   Underlining on it reads only `<mark>` text, off all the text
   (`voice-read-text.ts`, tested from
-  `apps/debate-web/lib/__tests__/docs-voice-read-text.test.ts` and
-  `docs-voice-read-queue.test.ts`).
+  `apps/debate-web/lib/__tests__/docs-voice-read-text.test.ts`,
+  `docs-voice-read-parts.test.ts` and `docs-voice-read-queue.test.ts`).
 - `rehype-citation-cards.ts` — on the Synergy Slayer pages, every author-date
   citation (`Shanahan (1993)`, `(Alinsky 1971, 66)`) that matches an entry of
   that folder's `references.mdx` becomes a `<CitationCard>`

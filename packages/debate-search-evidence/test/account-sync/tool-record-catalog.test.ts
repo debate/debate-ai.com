@@ -13,6 +13,7 @@
 import { describe, it, expect } from "vitest";
 import {
   TOOL_RECORD_COLLECTIONS,
+  toolRecordProblem,
   findToolRecordCollection,
   isSyncedToolCollection,
 } from "../../src/account-sync/toolRecordCollections";
@@ -107,6 +108,7 @@ const EXPECTED_ID_FIELDS: Record<string, string> = {
   unlockCelebrations: "id",
   dailyBestCardAnnouncements: "dayKey",
   contributorAwardAnnouncements: "dayKey",
+  debateVideoPlaylists: "id",
   debateVideosFavorites: "videoId",
   debateVideosHidden: "videoId",
   debateVideoReports: "id",
@@ -431,5 +433,23 @@ describe("the synced collection catalog", () => {
       href: "/debate",
       section: "Flowing and writing",
     });
+  });
+  it("caps video playlists at 50 per account and checks each playlist's shape", () => {
+    const playlists = findToolRecordCollection("debateVideoPlaylists")!;
+    expect(playlists.maxRecords).toBe(50);
+    expect(toolRecordProblem(playlists, { id: "a", name: "Finals", videoIds: ["v1"] })).toBeNull();
+    expect(toolRecordProblem(playlists, { id: "a", name: " ", videoIds: [] })).not.toBeNull();
+    expect(toolRecordProblem(playlists, { id: "a", name: "x".repeat(61), videoIds: [] })).not.toBeNull();
+    expect(toolRecordProblem(playlists, { id: "a", name: "ok", videoIds: "v1" })).not.toBeNull();
+    expect(toolRecordProblem(playlists, { id: "a", name: "ok", videoIds: [1] })).not.toBeNull();
+    expect(toolRecordProblem(playlists, { id: "a", name: "ok", videoIds: Array(2001).fill("v") })).not.toBeNull();
+  });
+
+  it("leaves every other collection uncapped and unvalidated", () => {
+    for (const collection of TOOL_RECORD_COLLECTIONS) {
+      if (collection.key === "debateVideoPlaylists") continue;
+      expect(collection.maxRecords).toBeUndefined();
+      expect(toolRecordProblem(collection, { [collection.idField]: "x" })).toBeNull();
+    }
   });
 });
