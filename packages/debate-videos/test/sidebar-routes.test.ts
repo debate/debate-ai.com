@@ -181,6 +181,21 @@ describe("the admin dashboard", () => {
   });
 });
 
+describe("the settings page", () => {
+  it("gets the generic sidebar, so the account row at its foot stays on screen", () => {
+    expect(TOOL_SIDEBAR_HREFS.has("/settings")).toBe(true);
+    expect(isGenericToolSidebarRoute("/settings")).toBe(true);
+    expect(ownsItsLayout("/settings")).toBe(false);
+    expect(hasEmbeddedDock("/settings")).toBe(true);
+  });
+
+  it("covers the settings routes nested under it", () => {
+    for (const route of ["/settings/research", "/settings/research/models", "/settings/preferences"]) {
+      expect(isGenericToolSidebarRoute(route)).toBe(true);
+    }
+  });
+});
+
 describe("News & Forums", () => {
   it("is a sidebar route, and so is the old forums address its threads still live under", () => {
     expect(TOOL_SIDEBAR_HREFS.has("/news")).toBe(true);
