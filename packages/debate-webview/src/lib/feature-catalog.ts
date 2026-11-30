@@ -120,7 +120,7 @@ export const APP_FEATURES: FeatureEntry[] = [
   },
   {
     id: "card-search",
-    title: "Card Search",
+    title: "Shared Cites",
     description:
       "Full-text search across tagged, annotated evidence cards, with highlight, underline, and plain reading modes",
     href: "/research/cards",
@@ -140,10 +140,19 @@ export const APP_FEATURES: FeatureEntry[] = [
     id: "research-workspace",
     title: "Research Workspace",
     description:
-      "Squad research hub tabbed across coverage, evidence library, task routing, quests, leaderboards, and peer review",
+      "Squad research and round-prep hub in labelled tab groups: coverage, evidence library, pre-round briefings, scout-to-strategy, opponent and judge profiles, task routing, quests, leaderboards, and peer review",
     href: "/research",
     category: "workspaces",
-    tags: ["hub", "squad", "crowdsourcing"],
+    tags: ["hub", "squad", "crowdsourcing", "briefings", "scouting", "opponents", "judges", "case choice", "matchup"],
+  },
+  {
+    id: "research-agents",
+    title: "Research Agents",
+    description:
+      "The quick-search research agents (research chat plus the document editor), opened beside the main sidebar rather than full screen",
+    href: "/research/agents",
+    category: "workspaces",
+    tags: ["research", "chat", "agents", "quick search", "ai"],
   },
   {
     id: "coach-workspace",
@@ -310,16 +319,6 @@ export const APP_FEATURES: FeatureEntry[] = [
   },
 
   // ── Pre-round intelligence ─────────────────────────────────────────────
-  {
-    id: "prep-workspace",
-    title: "Prep Workspace",
-    description:
-      "Pre-round briefings, scout-to-strategy case rankings, opponent team profiles, judge profiles, prep notes and debater stats, one tab each on a single page",
-    href: "/practice/prep",
-    category: "intelligence",
-    doc: "prep-workspace.md",
-    tags: ["briefings", "scouting", "opponents", "judges", "case choice", "prep notes", "matchup"],
-  },
   {
     id: "ai-judge-decision",
     title: "AI Judge Decision",

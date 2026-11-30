@@ -120,7 +120,7 @@ export async function POST(req: NextRequest) {
       skipped.push(...emailRecipients)
     } else {
       const resend = new Resend(resendKey)
-      // The `round-invite` template in @debate-ai/emails (previewed at /admin#emails).
+      // The `round-invite` template in @debate-ai/emails (previewed at /admin#settings/emails).
       // A render failure skips the emails rather than failing the invites.
       const invite = await renderEmail("round-invite", {
         inviterName: session.user.name,

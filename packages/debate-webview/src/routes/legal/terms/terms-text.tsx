@@ -76,17 +76,14 @@ export function TermsFullText({ appName, contactEmail, schoolTrademarks }: Terms
 
             {schoolTrademarks}
 
-            <h2>8. Feedback</h2>
-            <p>If you provide Feedback to us, you agree that we may use the Feedback however we choose without any obligation or payment to you.</p>
-
-            <h2>9. Disclaimer of Warranties and Limitations of Liability</h2>
+            <h2>8. Disclaimer of Warranties and Limitations of Liability</h2>
             <p>The services are provided &quot;as is&quot; and &quot;as available&quot; without warranties of any kind. {appName} disclaims all warranties, express or implied.</p>
             <p>To the fullest extent permissible under applicable law, {appName} shall not be liable for any indirect, incidental, special, consequential, or punitive damages, or any loss of profits or revenues.</p>
 
-            <h2>10. Termination</h2>
+            <h2>9. Termination</h2>
             <p>We may suspend or terminate your access to the Services at any time if we believe that you have breached these Terms, or if we must do so to comply with law.</p>
 
-            <h2>11. How to Contact Us</h2>
+            <h2>10. How to Contact Us</h2>
             <p>Should you have any questions about our privacy practices, these Terms of Service, or this document, please email us at {contactEmail}</p>
         </>
     )
@@ -140,7 +137,6 @@ export function TermsSummary({ appName, contactEmail, schoolTrademarks }: TermsT
                     (&quot;Outputs&quot;) are yours to be responsible for: by submitting something
                     you confirm you have the rights to it.</li>
                 <li>Close your account any time by writing to {contactEmail}.</li>
-                <li>Feedback you send us, we may use without owing you anything for it.</li>
             </ul>
 
             {schoolTrademarks}

@@ -1,6 +1,7 @@
 /**
  * @fileoverview The Research / Debates tool sections rendered
- * in the videos sidebar underneath the "Videos" node. The Prep Workspace, the
+ * in the videos sidebar underneath the "Videos" node. Research Agents, the
+ * Research Workspace (which also holds the former Prep Workspace's tabs), the
  * Coach Workspace and News & Forums sit under Research; Debates (formerly Coaching, and the former Inference
  * section's rankings, statistics and prediction markets) has one "Practice
  * versus AI" row for the Practice debates page, which merged Online Challenges,
@@ -19,8 +20,8 @@ import {
   Award,
   BarChart3,
   BookOpen,
+  Bot,
   Clapperboard,
-  ClipboardList,
   FileText,
   GraduationCap,
   Library,
@@ -131,17 +132,36 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
     href: "/research",
     icon: Library,
     tools: [
+      // The quick-search research agents (research chat and the document
+      // editor), opened inside this sidebar rather than taking over the
+      // screen like the `/research/docs` dock destination does.
+      { href: "/research/agents", title: "Research Agents", icon: Bot },
       // Team Research's tabs (Topic Coverage, Prep Room, Review Queue, Task
-      // Inbox, Contributions, Brainstorm, Debater Level) merged into this
-      // page; `/research/team` and `/practice/level` redirect to its tabs.
-      { href: "/research", title: "Research Workspace", icon: Search, aliases: ["/research/team", "/practice/level"] },
-      { href: "/research/cards", title: "Card Search", icon: Search },
-      // Pre-Round Briefings, Scout-to-Strategy, Opponent Team Profiles, Judge
-      // Profiles, Prep Notes and Debater Stats, one tab each.
-      { href: "/practice/prep", title: "Prep Workspace", icon: ClipboardList },
+      // Inbox, Contributions, Brainstorm, Debater Level) and the former Prep
+      // Workspace's (Pre-Round Briefings, Scout-to-Strategy, Opponent Team
+      // Profiles, Judge Profiles) are tabs of this page; `/research/team`,
+      // `/practice/level`, `/practice/prep` and the four old prep routes
+      // redirect to them.
+      {
+        href: "/research",
+        title: "Research Workspace",
+        icon: Search,
+        aliases: [
+          "/research/team",
+          "/practice/level",
+          "/practice/prep",
+          "/practice/briefings",
+          "/practice/strategy",
+          "/practice/opponents",
+          "/practice/judges",
+        ],
+      },
+      { href: "/research/cards", title: "Shared Cites", icon: Search },
       // Coach Workspace, AI Coach Mode, Coaching Programs, Team Calendar, Coach
-      // Materials and the Laptop-less Debating guide, one tab each.
-      { href: "/coaching", title: "Coach Workspace", icon: Presentation },
+      // Materials and the Laptop-less Debating guide, one tab each. The old
+      // `/practice/prep-notes` address redirects to the Coach Workspace's Prep
+      // stage, which holds the Prep Notes panel.
+      { href: "/coaching", title: "Coach Workspace", icon: Presentation, aliases: ["/practice/prep-notes"] },
       // The community's news feed and forums, one tabbed page. Forum threads
       // keep their `/practice/forums/<id>` addresses, so that prefix is this
       // row's too.
@@ -169,7 +189,7 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
       // debates page's header link, and lights this row up.
       {
         href: "/practice/debates",
-        title: "Practice versus AI",
+        title: "Practice vs AI",
         icon: Award,
         aliases: ["/practice/challenges", "/practice/drills", "/practice/partners", "/practice/versus-ai"],
       },
@@ -187,25 +207,35 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
 /**
  * Pinned at the top of the sidebar's Learning section, above the rest of the
  * docs tree: Introduction (the docs' landing page, `/docs`), then Overview
- * Home, then Rules & Glossary. Learning is that docs tree (`DocsNavTree`, and
- * the `/docs` portal that replaces it on `/docs`), not one of
- * {@link SIDEBAR_TOOL_SECTIONS}, so these rows live here only as the list
- * those two trees render first. Both trees leave the docs tree's own
- * `/docs` page out, so Introduction is listed once.
+ * Home. Learning is that docs tree (`DocsNavTree`, and the `/docs` portal that
+ * replaces it on `/docs`), not one of {@link SIDEBAR_TOOL_SECTIONS}, so these
+ * rows live here only as the list those two trees render first. Both trees
+ * leave the docs tree's own `/docs` page out, so Introduction is listed once.
  *
  * Introduction matches `/docs` exactly: the pages below it have their own
  * rows. It is the help site rather than a tool-sidebar route, so
  * `sidebar-routes` and the footer leave it out.
- *
- * Rules & Glossary is Formats & Rules and the Glossary of Terms on one
- * tabbed page. The old `/practice/glossary` address redirects to its
- * Glossary tab, so that prefix stays with the row.
  */
 export const LEARNING_LINKS: readonly SidebarToolLink[] = [
   { href: "/docs", title: "Introduction", icon: BookOpen, exact: true },
   { href: "/practice/features", title: "Overview Home", icon: Sparkles },
-  { href: "/practice/rules", title: "Rules & Glossary", icon: Scale, aliases: ["/practice/glossary"] },
 ];
+
+/**
+ * Formats & Rules and the Glossary: two separate reading pages that sit inside
+ * the docs tree's "Argument Overviews" folder (its `meta.json` links to them),
+ * rather than being pinned above the tree. The tree is fetched at runtime, so
+ * the surfaces that cannot render it (the icon rail's flyout, the dock's
+ * Learning menu on a phone) list these two directly, and `sidebar-routes`
+ * keeps both pages inside the tool sidebar.
+ */
+export const REFERENCE_DOC_LINKS: readonly SidebarToolLink[] = [
+  { href: "/practice/rules", title: "Formats & Rules", icon: Scale },
+  { href: "/practice/glossary", title: "Glossary", icon: BookOpen },
+];
+
+/** Every Learning destination, pinned or in the "Argument Overviews" folder. */
+export const ALL_LEARNING_LINKS: readonly SidebarToolLink[] = [...LEARNING_LINKS, ...REFERENCE_DOC_LINKS];
 
 /** True when `pathname` is one of `link`'s destinations, or a page under it. */
 export function matchesLearningLink(

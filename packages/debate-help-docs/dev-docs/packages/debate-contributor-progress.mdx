@@ -17,6 +17,31 @@ evidence/contribution data, session identity, and UI primitives, and on
 `debate-team-collaboration` for daily-quest definitions and research-progress/group-challenge
 state that the leaderboard and news stream compose against.
 
+## Best-card comment deep links
+
+Settings → More saved work → **Best-card comments** → **Manage** links each
+saved comment (`saved_daily_best_card_comments`) to
+`/research/cards/best-card?comment=<id>` — `DAILY_BEST_CARD_PAGE_HREF`,
+`DAILY_BEST_CARD_COMMENT_LINK_PARAM` and `buildDailyBestCardCommentOpenHref`
+in `src/state/dailyBestCardComments.ts` (exported from the package entry),
+mirrored by `sqlToolItemHref` in
+`apps/debate-web/lib/saved-data/saved-sql-tool-items.ts`. The D1 row's
+`client_id` is the comment's own `id`, so the link names the comment, not its
+day. `DailyBestCardPanel` takes the id as a `linkedCommentId` prop, which
+`DailyBestCardWithIdentity` in `debate-webview` reads from `?comment=`, so this
+package stays free of `next/navigation`. The panel outlines the linked comment
+(`ring-2`, `aria-current`) and scrolls it into view once, also when it only
+arrives with the account merge. A comment that isn't on this device, or whose
+day has no announced winner here (threads only render on an announced day),
+shows a `role="status"` note.
+
+Known gaps:
+
+- While the account merge is still running, a comment that only exists in the
+  account shows the note until the merge adopts it.
+- A comment on a day whose announced winner never reached this device can't be
+  shown: announcements are kept in `localStorage`, not in the account.
+
 ## Package layout
 
 Logic lives under `src/`, grouped by role; tests live under `test/`.

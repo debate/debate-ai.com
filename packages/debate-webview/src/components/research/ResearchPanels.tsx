@@ -1,16 +1,15 @@
 "use client"
 
 /**
- * @fileoverview The Research tabs of the Prep Dashboard (`/practice/prep`) —
+ * @fileoverview The Research tabs of the Research Workspace (`/research`) —
  * every crowdsourcing panel `debate-research-evidence`, `debate-community`, and
  * `debate-team-collaboration` ship, one tab per stage of a squad's research
  * cycle.
  *
- * This used to be the Research Workspace hub (`/research`), a tabbed page of
- * its own. It merged with the Prep Workspace into the Prep Dashboard, whose
- * tab strip (`components/practice/PrepDashboard.tsx`) lists these tabs first.
- * `/research` and `/research/team`, plus the old `/research/cards/*` routes
- * Team Research replaced, redirect to the matching tab
+ * The workspace hub (`components/research/ResearchHub.tsx`) lists these tabs
+ * in its tab strip beside the Round Prep tabs (`PrepPanels.tsx`), grouped by
+ * the `group` each tab carries here. `/research/team`, plus the old
+ * `/research/cards/*` routes Team Research replaced, redirect to the matching tab
  * (`research-section-ids.ts`).
  *
  * Each panel already reads (and writes) its own localStorage store, so this
@@ -31,6 +30,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react"
+import { useSearchParams } from "next/navigation"
 import {
   Award,
   CheckSquare,
@@ -55,7 +55,7 @@ import {
   deriveContributorIdFromSessionIdentity,
 } from "@debate-ai/research-evidence"
 import { ContributorAwardsPanel, DebaterLevelPanel, QuestStreaksPanel } from "@debate-ai/community"
-import { TopicSprintPanel } from "@debate-ai/team-collaboration"
+import { SPRINT_SESSION_LINK_PARAM, TopicSprintPanel } from "@debate-ai/team-collaboration"
 import { useSession } from "../../lib/hooks/useSession"
 import { FavoriteReferencesPanel } from "./FavoriteReferencesPanel"
 import { TaskInboxWithIdentity } from "./identity/TaskInboxWithIdentity"
@@ -84,7 +84,7 @@ import { HubPanelAnchor } from "../hubs/HubSectionNav"
 /** localStorage key holding whoever is using this browser. */
 const CONTRIBUTOR_KEY = "researchHubContributorId"
 
-/** Tab group labels, shared with the Prep tabs' "Prep" group. */
+/** Tab group labels (the Round Prep tabs' group is in `PrepPanels.tsx`). */
 const GROUP_RESEARCH = "Research"
 const GROUP_TEAM = "Team Collaboration"
 const GROUP_REWARDS = "Progress & Rewards"
@@ -249,6 +249,8 @@ export interface ResearchWorkspaceState {
   setTopic: (value: string) => void
   /** The topic the Sprint tab uses: the typed one, else the first tagged case area. */
   activeTopic: string
+  /** `?sprintSession=` id from Settings → Manage, null when the URL names none. */
+  linkedSprintSessionId: string | null
   /** Bumped after a sample-data load or clear, to remount the panels. */
   sampleVersion: number
   /** Call after the sample data changed. */
@@ -266,6 +268,9 @@ export function useResearchWorkspace(): ResearchWorkspaceState {
   const [topic, setTopic] = useState("")
   const [sampleVersion, setSampleVersion] = useState(0)
   const { user } = useSession()
+  // `?sprintSession=<id>` (Settings → More saved work → Topic sprints → Manage)
+  // lands the Topic Sprint panel on that scheduled session, switching the topic.
+  const linkedSprintSessionId = useSearchParams()?.get(SPRINT_SESSION_LINK_PARAM) ?? null
 
   useEffect(() => {
     const saved = typeof localStorage === "undefined" ? null : localStorage.getItem(CONTRIBUTOR_KEY)
@@ -312,6 +317,7 @@ export function useResearchWorkspace(): ResearchWorkspaceState {
     topic,
     setTopic,
     activeTopic,
+    linkedSprintSessionId,
     sampleVersion,
     handleSampleChange: () => {
       setSampleVersion((v) => v + 1)
@@ -363,6 +369,8 @@ export interface ResearchSectionPanelsProps {
   section: ResearchSectionId
   /** State from {@link useResearchWorkspace}. */
   state: ResearchWorkspaceState
+  /** Saved topic sprint session (`?sprintSession=`) the Sprint tab opens on. */
+  linkedSprintSessionId?: string | null
 }
 
 /**
@@ -370,7 +378,7 @@ export interface ResearchSectionPanelsProps {
  *
  * @param props - See {@link ResearchSectionPanelsProps}.
  */
-export function ResearchSectionPanels({ section, state }: ResearchSectionPanelsProps) {
+export function ResearchSectionPanels({ section, state, linkedSprintSessionId = null }: ResearchSectionPanelsProps) {
   const { activeTopic, contributorId } = state
   return (
     <>
@@ -403,7 +411,12 @@ export function ResearchSectionPanels({ section, state }: ResearchSectionPanelsP
             <PrepRoomWithIdentity />
           </HubPanelAnchor>
           <HubPanelAnchor anchor={ANCHORS["Topic Sprint"]}>
-            <TopicSprintPanel topic={activeTopic} authorId={contributorId} />
+            <TopicSprintPanel
+              topic={activeTopic}
+              authorId={contributorId}
+              linkedSessionId={linkedSprintSessionId}
+              onShowTopic={state.setTopic}
+            />
           </HubPanelAnchor>
           <HubPanelAnchor anchor={ANCHORS["Team Collaboration Mode"]}>
             <SprintNotesWithIdentity />

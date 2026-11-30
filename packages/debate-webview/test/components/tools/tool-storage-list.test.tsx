@@ -62,7 +62,7 @@ describe("ToolStorageList", () => {
     const host = await mount()
     expect(host.textContent).toContain("Where each tool saves")
     expect(host.textContent).toContain("keep their data on this device")
-    const prep = row(host, "/practice/prep")
+    const prep = row(host, "/research")
     expect(prep?.querySelector("[data-status]")?.textContent).toBe("This device only")
     expect(prep?.textContent).toContain("Kept on this device until you sign in, then saved to your account.")
     // SQL-backed tools only save in the account, so a guest is asked to sign in.
@@ -131,13 +131,13 @@ describe("ToolStorageList", () => {
     publishToolSyncSnapshot({ enabled: true, reconciled: true, results: noResults, resync })
     const host = await mount()
     expect(host.textContent).toContain("save to your account automatically")
-    expect(row(host, "/practice/prep")?.textContent).toContain("Synced")
+    expect(row(host, "/research")?.textContent).toContain("Synced")
 
     const failed: ToolRecordHydrationResult[] = [
       { collection: "judgeProfiles", adopted: 0, pushed: 0, synced: false, error: "Record too large" },
     ]
     await act(async () => publishToolSyncSnapshot({ enabled: true, reconciled: true, results: failed, resync }))
-    const prep = row(host, "/practice/prep")
+    const prep = row(host, "/research")
     expect(prep?.textContent).toContain("Couldn't sync")
     expect(prep?.querySelector("[data-tool-storage-error]")?.textContent).toBe("Record too large")
     expect(driveSync).not.toHaveBeenCalled()
@@ -150,7 +150,7 @@ describe("ToolStorageList", () => {
     await typeFilter(host, "CONTACTS")
     const hrefs = rowHrefs(host)
     expect(hrefs).toContain("/contacts")
-    expect(hrefs).not.toContain("/practice/prep")
+    expect(hrefs).not.toContain("/research")
     const group = row(host, "/contacts")?.closest("[data-tool-storage-group]")
     expect(group?.querySelector("h3")?.textContent).toBeTruthy()
     const total = countToolStorageRows(buildToolStorageOverview(withStoragePagesOutsideCatalog(TOOL_GROUPS), { enabled: false, reconciled: false, results: noResults }))

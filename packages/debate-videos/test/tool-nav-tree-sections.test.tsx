@@ -55,13 +55,17 @@ describe("ToolNavTree sectionIds", () => {
     expect(html).not.toMatch(/<h1[^>]*>Practice<\/h1>/);
   });
 
-  it("lists the Prep Workspace under Research, keeping its /practice URL, and no Practice vs AI row", () => {
+  it("lists Research Agents above the Research Workspace, with no Prep Workspace and no Practice vs AI row", () => {
     const html = render({ sectionIds: [RESEARCH_SECTION_ID] });
 
     expect(html).not.toContain('href="/practice/versus-ai"');
     expect(html).not.toContain("Practice vs AI");
-    expect(html).toContain('href="/practice/prep"');
-    expect(html).toContain("Prep Workspace");
+    expect(html).not.toContain("Prep Workspace");
+    expect(html).not.toContain('href="/practice/prep"');
+    expect(html).toContain('href="/research/agents"');
+    expect(html).toContain('href="/research"');
+    expect(html.indexOf("Research Agents")).toBeGreaterThan(-1);
+    expect(html.indexOf("Research Agents")).toBeLessThan(html.indexOf("Research Workspace"));
   });
 
   it("leaves out the glossary/rankings pair, which rides with Inference", () => {
@@ -90,7 +94,7 @@ describe("ToolNavTree sectionIds", () => {
     // Team Research merged into the Research Workspace row, which also
     // answers for `/research/team`.
     expect(html).toContain("Research Workspace");
-    expect(html).toContain("Card Search");
+    expect(html).toContain("Shared Cites");
   });
 
   it("no longer lists the two dock destinations under Research", () => {
@@ -166,31 +170,47 @@ describe("Team & School Rank", () => {
 });
 
 describe("Learning links", () => {
-  it("pins Introduction, Overview Home, then Rules & Glossary, outside the tool sections", async () => {
+  it("pins Introduction, then Overview Home, outside the tool sections", async () => {
     const { SIDEBAR_TOOL_SECTIONS, LEARNING_LINKS } = await import(
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );
-    expect(LEARNING_LINKS.map((link) => link.href)).toEqual(["/docs", "/practice/features", "/practice/rules"]);
+    expect(LEARNING_LINKS.map((link) => link.href)).toEqual(["/docs", "/practice/features"]);
     expect(LEARNING_LINKS[0]).toMatchObject({ title: "Introduction", exact: true });
     expect(LEARNING_LINKS[1]?.title).toBe("Overview Home");
-    expect(LEARNING_LINKS[2]).toMatchObject({
-      title: "Rules & Glossary",
-      aliases: ["/practice/glossary"],
-    });
     const toolHrefs = SIDEBAR_TOOL_SECTIONS.flatMap((section) => section.tools.map((tool) => tool.href));
     expect(toolHrefs).not.toContain("/practice/rules");
+    expect(toolHrefs).not.toContain("/practice/glossary");
     expect(toolHrefs).not.toContain("/practice/features");
     expect(toolHrefs).not.toContain("/docs");
   });
 
+  it("lists Formats & Rules and the Glossary as separate reference pages, not pinned rows", async () => {
+    const { LEARNING_LINKS, REFERENCE_DOC_LINKS, ALL_LEARNING_LINKS } = await import(
+      "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
+    );
+    expect(REFERENCE_DOC_LINKS.map((link) => [link.href, link.title])).toEqual([
+      ["/practice/rules", "Formats & Rules"],
+      ["/practice/glossary", "Glossary"],
+    ]);
+    expect(LEARNING_LINKS.some((link) => REFERENCE_DOC_LINKS.some((ref) => ref.href === link.href))).toBe(false);
+    expect(ALL_LEARNING_LINKS.map((link) => link.href)).toEqual([
+      "/docs",
+      "/practice/features",
+      "/practice/rules",
+      "/practice/glossary",
+    ]);
+  });
+
   it("matches Introduction on /docs only, not the docs pages below it", async () => {
-    const { LEARNING_LINKS, matchesLearningLink } = await import(
+    const { LEARNING_LINKS, REFERENCE_DOC_LINKS, matchesLearningLink } = await import(
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );
     const intro = LEARNING_LINKS[0]!;
     expect(matchesLearningLink("/docs", intro)).toBe(true);
     expect(matchesLearningLink("/docs/features", intro)).toBe(false);
-    expect(matchesLearningLink("/practice/rules/glossary", LEARNING_LINKS[2]!)).toBe(true);
+    expect(matchesLearningLink("/practice/rules", REFERENCE_DOC_LINKS[0]!)).toBe(true);
+    expect(matchesLearningLink("/practice/glossary", REFERENCE_DOC_LINKS[1]!)).toBe(true);
+    expect(matchesLearningLink("/practice/rules", REFERENCE_DOC_LINKS[1]!)).toBe(false);
   });
 });
 

@@ -5,7 +5,9 @@
  * panel (`references-panel.tsx`):
  *
  *   line 1  the card's summary
- *   line 2  `Authors ’yy — qualifications`, then the full Chicago citation
+ *   line 2  `Authors ’yy — qualification` (the first author's)
+ *   line 3+ each further author's qualification, on its own line
+ *   last    the full Chicago citation, on its own line
  *
  * and, on the card's top edge, small flags: what kind of source it is, whether
  * the author is a qualified professor, and whether the author is an institution.
@@ -27,13 +29,13 @@ import {
   type LucideIcon,
 } from "lucide-react"
 import { formatCitation } from "../../lib/citation-styles"
+import { qualificationLines } from "../../lib/authors/extract-authors"
 import {
   SOURCE_KIND_LABELS,
   classifySource,
   isInstitutionAuthor,
   isProfessor,
   parseReferenceCard,
-  stripAuthorFromQualification,
   yearTick,
   type ParsedReferenceCard,
   type SourceKind,
@@ -59,7 +61,8 @@ export interface ReferenceDisplay {
   card: ParsedReferenceCard
   authors: string
   tick: string
-  qualification: string
+  /** One line per credited author (see `qualificationLines`). */
+  qualifications: string[]
   kind: SourceKind
   professor: boolean
   institution: boolean
@@ -76,7 +79,7 @@ export function describeReference(item: ReferenceItem): ReferenceDisplay {
     card,
     authors: item.authors,
     tick: yearTick(yearOf(item)),
-    qualification: stripAuthorFromQualification(card.qualification, item.authors),
+    qualifications: qualificationLines(item.citation, card.qualification, item.authors),
     kind: classifySource(item.citation, card.summary),
     professor: isProfessor(card.qualification),
     institution: isInstitutionAuthor(item.authors, item.citation),
@@ -87,21 +90,27 @@ export function describeReference(item: ReferenceItem): ReferenceDisplay {
 export function ReferenceCardLines({ item, display }: { item: ReferenceItem; display: ReferenceDisplay }) {
   const style = useCitationStyle()
   const citation = useMemo(() => formatCitation(item.citation, style), [item.citation, style])
-  const { card, authors, tick, qualification } = display
+  const { card, authors, tick, qualifications } = display
   const who = [authors, tick].filter(Boolean).join(" ")
+  const lines = qualifications.map((line) => `${line.replace(/\.$/, "")}.`)
   return (
     <>
       {card.summary && <span className="block text-[0.8rem] font-semibold leading-snug">{card.summary}</span>}
-      <span className="mt-0.5 block text-fd-muted-foreground">
+      <span className="mt-0.5 block text-fd-muted-foreground" data-reference-byline="">
         {who && <strong className="font-semibold text-fd-foreground">{who}</strong>}
-        {qualification && (
+        {lines[0] && (
           <>
             {who && " — "}
-            {qualification.replace(/\.$/, "")}.
+            {lines[0]}
           </>
-        )}{" "}
-        <span dangerouslySetInnerHTML={{ __html: citation }} />
+        )}
       </span>
+      {lines.slice(1).map((line) => (
+        <span key={line} className="block text-fd-muted-foreground" data-reference-qualification="">
+          {line}
+        </span>
+      ))}
+      <span className="block text-fd-muted-foreground" data-reference-citation="" dangerouslySetInnerHTML={{ __html: citation }} />
     </>
   )
 }

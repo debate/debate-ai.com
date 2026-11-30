@@ -20,18 +20,18 @@
 
 import type { StrategyRecommendationRecord } from "./strategyRecommendations";
 
-/** Where the Scout-to-Strategy panel lives: the Prep Workspace's strategy tab. */
-export const STRATEGY_RECOMMENDATIONS_PAGE_HREF = "/practice/prep?section=strategy";
+/** Where the Scout-to-Strategy panel lives: the Research Workspace's strategy tab. */
+export const STRATEGY_RECOMMENDATIONS_PAGE_HREF = "/research?section=strategy";
 
 /**
  * Query param naming one saved recommendation by its `id` in a deep link. The
- * panel reads it wherever it is mounted (the Prep Workspace, the Coach hub).
+ * panel reads it wherever it is mounted (the Research Workspace, the Coach hub).
  */
 export const STRATEGY_RECOMMENDATION_LINK_PARAM = "strategy";
 
 /**
  * Deep link to one saved recommendation:
- * `/practice/prep?section=strategy&strategy=<id>`. The account stores the
+ * `/research?section=strategy&strategy=<id>`. The account stores the
  * recommendation's `id` as `client_id`, so Settings → More saved work →
  * **Manage** can link a row straight to it; the panel outlines and scrolls to
  * that recommendation.

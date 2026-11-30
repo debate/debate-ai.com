@@ -38,8 +38,16 @@ import "katex/contrib/mhchem"
  * `SidebarComponent` replaces the files/outline sidebar. The app passes one
  * with its dock mounted above it (`SidebarWithAppDock`), which this package
  * cannot import; without it the editor's own `Sidebar` is used.
+ *
+ * `keepPathname` is for a host page that is not `/research/docs` (the app's
+ * `/research/agents`, which sits inside the app's own sidebar): the open tab is
+ * still mirrored into `?chat=`, but the address bar's path is left alone
+ * rather than rewritten to `/research/docs`.
  */
-export function QwksearchWorkspace({ SidebarComponent = Sidebar }: { SidebarComponent?: ComponentType<SidebarProps> } = {}) {
+export function QwksearchWorkspace({
+  SidebarComponent = Sidebar,
+  keepPathname = false,
+}: { SidebarComponent?: ComponentType<SidebarProps>; keepPathname?: boolean } = {}) {
   const { activeView, toggleToDocs, toggleToResearch, filesSidebarRequestId, requestFilesSidebar } =
     useMainView()
   const { chatTabs, activeChatId, openChat, newChat, closeChat } = useChatTabs()
@@ -118,6 +126,9 @@ export function QwksearchWorkspace({ SidebarComponent = Sidebar }: { SidebarComp
     // Superseded by the path; dropped so a restored `?docs=` link doesn't
     // keep naming the document twice, in two different ways.
     url.searchParams.delete("docs")
+    // Without a path to carry the document's name, the older `?docs=<id>` form
+    // is the only record of the open document.
+    if (keepPathname && activeView === "docs" && activeDocId) url.searchParams.set("docs", activeDocId)
     if (activeDocId) hasOpenedDocRef.current = true
     // Between a cold load at `/research/docs/<name>` and the editor reporting that
     // document as active there is a commit with no active document in it.
@@ -125,8 +136,9 @@ export function QwksearchWorkspace({ SidebarComponent = Sidebar }: { SidebarComp
     // (and out of a reload) before it has been acted on — so until the first
     // document opens, an incoming named path is left as it is. After that,
     // no active document really does mean the bare route.
-    const docPath =
-      activeView !== "docs"
+    const docPath = keepPathname
+      ? window.location.pathname
+      : activeView !== "docs"
         ? QWKSEARCH_DOCS_ROUTE
         : activeDocId
           ? docPathForId(activeDocId, readStoredDocs())

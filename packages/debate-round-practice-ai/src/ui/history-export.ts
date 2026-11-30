@@ -249,7 +249,8 @@ export function debateHistoryCollectionMarkdown(
 ): string {
   const count = debates.length
   const noun = (n: number) => (n === 1 ? "round" : "rounds")
-  const countLine = count === total ? `${count} ${noun(count)}` : `${count} of ${Math.max(total, count)} ${noun(total)}`
+  const outOf = Math.max(total, count)
+  const countLine = count === total ? `${count} ${noun(count)}` : `${count} of ${outOf} ${noun(outOf)}`
   const lines: string[] = ["# Practice vs AI rounds", ""]
   lines.push(`- **Rounds:** ${countLine}`)
   const record = debateHistoryRecordLabel(tallyDebateHistory(debates))

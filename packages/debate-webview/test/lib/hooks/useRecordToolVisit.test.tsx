@@ -48,16 +48,16 @@ async function settle() {
 
 describe("recordToolVisit", () => {
   it("promotes the tool to the front locally and skips the account when signed out", async () => {
-    localStorage.setItem("recent-tools", JSON.stringify(["/practice/prep"]))
+    localStorage.setItem("recent-tools", JSON.stringify(["/research"]))
 
     await hooks.recordToolVisit("/practice/drills")
 
-    expect(stored()).toEqual(["/practice/drills", "/practice/prep"])
+    expect(stored()).toEqual(["/practice/drills", "/research"])
     expect(client.saveRecentToolOp).not.toHaveBeenCalled()
   })
 
   it("waits for the account list, then records on top of it and saves the op when signed in", async () => {
-    localStorage.setItem("recent-tools", JSON.stringify(["/practice/prep"]))
+    localStorage.setItem("recent-tools", JSON.stringify(["/research"]))
     client.fetchUserSettings.mockResolvedValue({ recentTools: ["/contacts"] })
 
     await hooks.recordToolVisit("/practice/drills")
@@ -69,7 +69,7 @@ describe("recordToolVisit", () => {
   })
 
   it("does nothing when the tool is already the most recent", async () => {
-    localStorage.setItem("recent-tools", JSON.stringify(["/practice/drills", "/practice/prep"]))
+    localStorage.setItem("recent-tools", JSON.stringify(["/practice/drills", "/research"]))
     client.fetchUserSettings.mockResolvedValue({})
     const changed = vi.fn()
     window.addEventListener("recent-tools-changed", changed)
@@ -118,12 +118,12 @@ describe("useRecordToolVisit", () => {
     await settle()
     expect(stored()).toBeNull()
 
-    await visit.rerender("/practice/prep")
+    await visit.rerender("/research")
     await settle()
     await visit.rerender("/practice/drills")
     await settle()
 
-    expect(stored()).toEqual(["/practice/drills", "/practice/prep"])
+    expect(stored()).toEqual(["/practice/drills", "/research"])
   })
 })
 

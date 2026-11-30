@@ -3,10 +3,7 @@
  * high school of the last {@link SCHOOL_DIRECTORY_SEASONS} seasons, rebuilt
  * daily by the cron and kept in D1, so
  * - a school page that no current ranking lists still finds the school's
- *   name, level and other names (`/api/rankings/school-directory?handle=`),
- * - the admin "Schools with missing info" section lists the schools whose
- *   pages are missing a name or a logo, and names that look like one school
- *   split over two pages (`/api/admin/school-directory`).
+ *   name, level and other names (`/api/rankings/school-directory?handle=`).
  *
  * Sources: the current rankings (every dataset), the high school seasons the
  * Historical legend saved (`school_season_teams`, names from
@@ -36,7 +33,6 @@ import {
   type SchoolDirectoryEntry,
   type SchoolDirectoryLevel,
   type SchoolDirectoryRecord,
-  type SchoolDirectoryReport,
   type SchoolMissingInfo,
 } from "@debate-ai/rankings/src/schools/school-directory";
 import type { getDBFromContext } from "@/lib/database/context";
@@ -246,26 +242,6 @@ export async function getSchoolDirectoryEntry(db: Database, handle: string): Pro
     if (rows[0]) return toEntry(rows[0]);
   }
   return null;
-}
-
-/** The admin report: every row with gaps, and names that look like one school on two pages. */
-export async function getSchoolDirectoryReport(db: Database): Promise<SchoolDirectoryReport> {
-  await ensureTable(db);
-  const rows = (await db.all(sql`SELECT * FROM school_directory`)) as DirectoryRow[];
-  const entries = rows.map(toEntry);
-  const builtAt = rows.length ? Math.max(...rows.map((row) => Number(row.built_at))) : null;
-  return {
-    builtAt: builtAt ? new Date(builtAt * 1000).toISOString() : null,
-    total: entries.length,
-    counts: {
-      college: entries.filter((e) => e.level === "college").length,
-      highSchool: entries.filter((e) => e.level === "highSchool").length,
-    },
-    missing: entries
-      .filter((e) => e.missing.length > 0)
-      .sort((a, b) => b.missing.length - a.missing.length || b.lastYear - a.lastYear || a.name.localeCompare(b.name)),
-    similar: similarSchoolGroups(entries),
-  };
 }
 
 /** The daily cron's job: rebuilds the directory when it is a day old or empty. */

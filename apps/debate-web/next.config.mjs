@@ -93,6 +93,45 @@ const CRITIQUES_SECTION_MOVED = {
   "20-duel-critique": "16-duel-critique",
 };
 
+// December 2026: the journal's two Synergy Slayer papers became four. The
+// critical theory sections of the Critiques paper (8–15) are their own paper
+// now, and so is the Non-Intrinsic paper's part on activism; journal pages
+// that moved map to their new paper and page.
+const JOURNAL_PAGES_MOVED = {
+  "synergy-slayer-critiques/08-rejecting-the-system": "synergy-slayer-critical-theory/02-rejecting-the-system",
+  "synergy-slayer-critiques/09-capitalism-is-not-a-totality": "synergy-slayer-critical-theory/03-capitalism-is-not-a-totality",
+  "synergy-slayer-critiques/10-security-discourse": "synergy-slayer-critical-theory/04-security-discourse",
+  "synergy-slayer-critiques/11-heidegger-calculative-thinking": "synergy-slayer-critical-theory/05-heidegger-calculative-thinking",
+  "synergy-slayer-critiques/12-biopolitics": "synergy-slayer-critical-theory/06-biopolitics",
+  "synergy-slayer-critiques/13-discursive-sound-bite-sophistry": "synergy-slayer-critical-theory/07-discursive-sound-bite-sophistry",
+  "synergy-slayer-critiques/14-nietzsche": "synergy-slayer-critical-theory/08-nietzsche",
+  "synergy-slayer-critiques/15-settler-colonialism": "synergy-slayer-critical-theory/09-settler-colonialism",
+  "synergy-slayer-intrinsicness/activism-forecloses-persuasion": "synergy-slayer-diversity-activism/activism-forecloses-persuasion",
+  "synergy-slayer-intrinsicness/outline": "synergy-slayer-intrinsicness",
+};
+
+/** The /journal address of a Synergy Slayer of Critiques section slug, wherever that section lives now. */
+function critiquesSectionUrl(section) {
+  const page = `synergy-slayer-critiques/${CRITIQUES_SECTION_MOVED[section] ?? section}`;
+  return `/journal/${JOURNAL_PAGES_MOVED[page] ?? page}`;
+}
+
+// Every older home of a paper whose pages moved, so each old address lands in one hop.
+const JOURNAL_PAPER_HOMES = {
+  "synergy-slayer-critiques": [
+    "/journal",
+    "/docs/journal",
+    "/docs/learn/critiques",
+    "/docs/publications",
+  ],
+  "synergy-slayer-intrinsicness": [
+    "/journal",
+    "/docs/journal",
+    "/docs/learn/counterplans",
+    "/docs/publications",
+  ],
+};
+
 const nextConfig = {
   htmlLimitedBots: new RegExp(HTML_LIMITED_BOTS, "i"),
   typescript: {
@@ -157,17 +196,18 @@ const nextConfig = {
       // they stay live as 308s here instead of as empty routes.
       ...Object.entries({
         "/practice": "/practice/versus-ai",
-        "/practice/briefings": "/practice/prep?section=briefings",
+        "/practice/briefings": "/research?section=briefings",
         "/practice/challenges": "/practice/debates",
         "/practice/drills": "/practice/debates?section=drills",
         "/practice/forums": "/news?section=forums",
-        "/practice/glossary": "/practice/rules?section=glossary",
-        "/practice/judges": "/practice/prep?section=judges",
+        "/practice/judges": "/research?section=judges",
         "/practice/level": "/research?section=level",
-        "/practice/opponents": "/practice/prep?section=opponents",
+        "/practice/opponents": "/research?section=opponents",
         "/practice/partners": "/practice/debates?section=partners",
-        "/practice/prep-notes": "/practice/prep?section=notes",
-        "/practice/strategy": "/practice/prep?section=strategy",
+        // Prep Notes is no longer a Research Workspace tab; the panel stays in
+        // the Coach Workspace's Prep stage.
+        "/practice/prep-notes": "/coaching?section=workspace&stage=prep",
+        "/practice/strategy": "/research?section=strategy",
         "/coaching/ai-coach": "/coaching?section=ai-coach",
         "/coaching/calendar": "/coaching?section=calendar",
         "/coaching/laptopless": "/coaching?section=laptopless",
@@ -185,6 +225,27 @@ const nextConfig = {
         "/research/cards/prep-room": "/research?section=sprint",
         "/research/cards/reviews": "/research?section=review",
       }).map(([source, destination]) => ({ source, destination, permanent: true })),
+      // The Prep Workspace (`/practice/prep`) merged into the Research
+      // Workspace: its tabs are the "Round Prep" group at `/research`, under
+      // the same `?section=` ids, and the query string (e.g. a saved briefing's
+      // `&pairing=`) is carried over. Its Practice Drills and Practice
+      // Partners tabs were moved to Practice Debates before that, and those
+      // two links still go there.
+      ...["drills", "partners"].map((section) => ({
+        source: "/practice/prep",
+        has: [{ type: "query", key: "section", value: section }],
+        destination: `/practice/debates?section=${section}`,
+        permanent: true,
+      })),
+      { source: "/practice/prep", destination: "/research", permanent: true },
+      // The Glossary was a tab of Formats & Rules (`?section=glossary`) before
+      // it became its own page.
+      {
+        source: "/practice/rules",
+        has: [{ type: "query", key: "section", value: "glossary" }],
+        destination: "/practice/glossary",
+        permanent: true,
+      },
       {
         source: "/teams/:handle",
         destination: "/@:handle",
@@ -247,25 +308,45 @@ const nextConfig = {
         "19-duel-critique": "20-duel-critique",
       }).map(([from, to]) => ({
         source: `/docs/learn/critiques/synergy-slayer-critiques/${from}`,
-        destination: `/docs/journal/synergy-slayer-critiques/${CRITIQUES_SECTION_MOVED[to] ?? to}`,
+        destination: critiquesSectionUrl(to),
         permanent: true,
       })),
-      ...Object.entries(CRITIQUES_SECTION_MOVED).map(([from, to]) => ({
+      ...Object.keys(CRITIQUES_SECTION_MOVED).map((from) => ({
         source: `/docs/journal/synergy-slayer-critiques/${from}`,
-        destination: `/docs/journal/synergy-slayer-critiques/${to}`,
+        destination: critiquesSectionUrl(from),
         permanent: true,
       })),
-      // November 2026: the Research Journal moved from /docs/papers to /docs/journal.
-      { source: "/docs/papers", destination: "/docs/journal", permanent: true },
-      { source: "/docs/papers/:path*", destination: "/docs/journal/:path*", permanent: true },
+      // November 2026: the journal's Peer Review, Licensing, Fees and Editorial
+      // Board pages became sections of the one /journal page. Each old address
+      // (under /journal, the former /docs/journal, and the older /docs/papers
+      // and /docs/publications) lands on its section.
+      ...["peer-review", "licensing", "fees", "editorial-board"].flatMap((section) =>
+        ["/journal", "/docs/journal", "/docs/papers", "/docs/publications"].map((base) => ({
+          source: `${base}/${section}`,
+          destination: `/journal#${section}`,
+          permanent: true,
+        })),
+      ),
+      ...Object.entries(JOURNAL_PAGES_MOVED).flatMap(([from, to]) => {
+        const [paper, page] = from.split("/");
+        return JOURNAL_PAPER_HOMES[paper].map((home) => ({
+          source: `${home}/${paper}/${page}`,
+          destination: `/journal/${to}`,
+          permanent: true,
+        }));
+      }),
+      // November 2026: the Research Journal moved from /docs/papers to /docs/journal,
+      // and then out of /docs to /journal.
+      { source: "/docs/papers", destination: "/journal", permanent: true },
+      { source: "/docs/papers/:path*", destination: "/journal/:path*", permanent: true },
       // November 2026: the journal's "Call for Papers" page became "About Journal".
-      // The page keeps /docs/journal and its "Call for Papers" section; a
+      // The page keeps its address (/journal) and its "Call for Papers" section; a
       // call-for-papers address lands on that section (the fragment survives
       // the 308 in the browser).
-      { source: "/docs/call-for-papers", destination: "/docs/journal#call-for-papers", permanent: true },
-      { source: "/docs/journal/call-for-papers", destination: "/docs/journal#call-for-papers", permanent: true },
+      { source: "/docs/call-for-papers", destination: "/journal#call-for-papers", permanent: true },
+      { source: "/docs/journal/call-for-papers", destination: "/journal#call-for-papers", permanent: true },
       // November 2026: the three papers moved out of /docs/learn (and the
-      // short-lived /docs/publications) into /docs/journal.
+      // short-lived /docs/publications) into the journal (now /journal).
       ...[
         ["learn/critiques/synergy-slayer-critiques", "synergy-slayer-critiques"],
         ["learn/counterplans/synergy-slayer-intrinsicness", "synergy-slayer-intrinsicness"],
@@ -275,10 +356,10 @@ const nextConfig = {
         ["publications/debate-ai-collective-consciousness", "debate-ai-collective-consciousness"],
       ].map(([from, to]) => ({
         source: `/docs/${from}/:path*`,
-        destination: `/docs/journal/${to}/:path*`,
+        destination: `/journal/${to}/:path*`,
         permanent: true,
       })),
-      // November 2026: the three papers moved out of Learn into /docs/journal
+      // November 2026: the three papers moved out of Learn into the journal
       // (briefly /docs/publications).
       ...[
         ["learn/critiques/synergy-slayer-critiques", "synergy-slayer-critiques"],
@@ -286,12 +367,16 @@ const nextConfig = {
         ["learn/resources/debate-ai-collective-consciousness", "debate-ai-collective-consciousness"],
         ["publications", ""],
       ].flatMap(([from, to]) => {
-        const dest = to ? `/docs/journal/${to}` : "/docs/journal";
+        const dest = to ? `/journal/${to}` : "/journal";
         return [
           { source: `/docs/${from}`, destination: dest, permanent: true },
           { source: `/docs/${from}/:path*`, destination: `${dest}/:path*`, permanent: true },
         ];
       }),
+      // November 2026: the Journal left /docs. Last among the journal rules, so
+      // each of the specific addresses above lands on /journal in one hop.
+      { source: "/docs/journal", destination: "/journal", permanent: true },
+      { source: "/docs/journal/:path*", destination: "/journal/:path*", permanent: true },
       // November 2026: the small Critiques, Framework, Theory, Disadvantages and
       // Counterplans pages were split into per-section pages under /docs/debate-basics/;
       // each old section page 308s to its section anchor on the page that holds it now.
@@ -466,7 +551,6 @@ const nextConfig = {
           "word-count-rounds",
           "round-recording",
           "online-challenges",
-          "prep-workspace",
           "rebuttal-playlists",
           "round-timer",
           "youtube-speech-start",
@@ -483,6 +567,7 @@ const nextConfig = {
           "coaching",
         ],
         "research-evidence": [
+          "prep-workspace",
           "argument-tree-outline",
           "card-library-import",
           "cardmirror-embed-persistence",

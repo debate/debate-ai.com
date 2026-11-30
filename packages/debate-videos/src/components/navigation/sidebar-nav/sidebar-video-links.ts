@@ -113,8 +113,8 @@ export const VIDEO_COLLEGE_FILTER_LINKS: SidebarVideoLink[] = VIDEO_ALL_VIDEOS_F
 
 /** The reference view listed under Debates rather than as a videos row.
  *  Team Rankings lives in the Research tool section instead, so rankings
- *  appear only once. The glossary used to be here too; it is a tab of
- *  `/practice/rules` now, which is not a video library page. */
+ *  appear only once. The glossary used to be here too; it is its own
+ *  page, `/practice/glossary`, now, which is not a video library page. */
 export const VIDEO_REFERENCE_LINKS: SidebarVideoLink[] = [
   { id: "statistics", href: "/practice/statistics", title: "Topics & Statistics", glyph: BarChart3 },
 ];

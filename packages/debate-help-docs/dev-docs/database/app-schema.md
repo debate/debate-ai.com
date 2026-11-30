@@ -41,15 +41,32 @@ Locally the same schema runs on SQLite through libSQL.
 titles from each row's JSON, search, one-row export by `?id=`; no delete, since
 the tools push their local copies back). A row's link comes from
 `sqlToolItemHref`: a briefing (`roundPairings`) opens
-`/practice/prep?section=briefings&pairing=<client_id>` (mirrors
+`/research?section=briefings&pairing=<client_id>` (mirrors
 `buildRoundPairingOpenHref` in `@debate-ai/round`), and a strategy
 (`strategyRecommendations`) opens
-`/practice/prep?section=strategy&strategy=<client_id>` (mirrors
+`/research?section=strategy&strategy=<client_id>` (mirrors
 `buildStrategyRecommendationOpenHref`), and a coach material
 (`coachMaterials`) opens `/coaching?section=materials&material=<client_id>`
-(mirrors `buildCoachMaterialOpenHref` in `@debate-ai/speech-writer`); the
-other tables open the tool's page. Known gap: those seven tables have no
-per-row deep link yet. **Restore from
+(mirrors `buildCoachMaterialOpenHref` in `@debate-ai/speech-writer`), and an
+outcome chart (`counselPanelAssessments`) opens
+`/coaching/outcomes?outcomeRound=<round_id>` — by the row's `round_id`
+column, not its `client_id` (the assessment's own id), via
+`sqlToolItemLinkId` (mirrors `buildOutcomeChartOpenHref` in
+`@debate-ai/practice-rounds`), and a best-card comment
+(`dailyBestCardComments`) opens `/research/cards/best-card?comment=<client_id>`
+(mirrors `buildDailyBestCardCommentOpenHref` in `@debate-ai/community`), and an
+opponent persona (`customOpponentPersonas`) opens
+`/practice/versus-ai?personaEntry=<client_id>#round-simulator` (mirrors
+`buildOpponentPersonaOpenHref` in `@debate-ai/practice-rounds`), and a topic
+sprint session (`sprintSessions`) opens
+`/research?section=sprint&sprintSession=<client_id>` (mirrors
+`buildSprintSessionOpenHref` in `@debate-ai/team-collaboration`), and a quick
+card (`quickCards`) opens `/reason-editor?quickCard=<client_id>` (mirrors
+`buildQuickCardOpenHref` in `@debate-ai/editor/quick-card-link`), and a
+flashcard deck (`learnDecks`) opens `/reason-editor?flashcardDeck=<client_id>`
+(mirrors `buildFlashcardDeckOpenHref` in
+`@debate-ai/editor/flashcard-deck-link`); the other tables open the tool's
+page. Known gap: the last table (flashcards) has no per-row deep link yet. **Restore from
   export…** reads back the tables marked `restorable` (`RESTORABLE_SQL_TOOLS` in
   `lib/saved-data/saved-data-restore.ts`: briefings, strategies, outcome charts,
   quick cards, flashcard decks, flashcards), insert-only under each record's own id

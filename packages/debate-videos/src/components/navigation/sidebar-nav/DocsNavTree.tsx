@@ -1,6 +1,6 @@
 /**
  * @fileoverview The "Learning" section at the end of the sidebar tree:
- * Introduction, Overview Home and Rules & Glossary first, then every other help docs page, as an ordinary
+ * Introduction and Overview Home first, then every other help docs page, as an ordinary
  * section that scrolls with the rest of the column.
  * It starts expanded to the second level: the section is open and so are its
  * top-level folders (Blog, Features, Learn), while folders nested deeper start
@@ -25,7 +25,7 @@ import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { BookOpen } from "lucide-react";
 import { TreeItem } from "./TreeItem";
-import { LEARNING_LINKS, matchesLearningLink } from "./sidebar-tool-sections";
+import { ALL_LEARNING_LINKS, LEARNING_LINKS, matchesLearningLink } from "./sidebar-tool-sections";
 
 /** Where the app serves the docs' page tree (`app/docs/api/docs-tree`). */
 export const DOCS_TREE_URL = "/docs/api/docs-tree";
@@ -41,9 +41,14 @@ export type DocsTreeNode =
   | { type: "separator"; name: string }
   | { type: "folder"; name: string; url?: string; children: DocsTreeNode[] };
 
-/** Whether `pathname` is `/docs` or a page under it. */
+/** The Debate AI Journal's address: part of the docs site, outside `/docs`. */
+export const JOURNAL_HOME_URL = "/journal";
+
+/** Whether `pathname` is `/docs` or `/journal`, or a page under either. */
 export function isDocsRoute(pathname: string | null | undefined): boolean {
-  return pathname === DOCS_HOME_URL || (pathname?.startsWith(`${DOCS_HOME_URL}/`) ?? false);
+  return [DOCS_HOME_URL, JOURNAL_HOME_URL].some(
+    (home) => pathname === home || (pathname?.startsWith(`${home}/`) ?? false),
+  );
 }
 
 let treeRequest: Promise<DocsTreeNode[]> | null = null;
@@ -69,9 +74,9 @@ export function DocsNavTree({ defaultExpanded = true }: { defaultExpanded?: bool
   const [failed, setFailed] = useState(false);
   const onDocs = isDocsRoute(pathname);
 
-  // Following one of the pinned links re-opens Learning if it was collapsed.
+  // Following a pinned link, or a page in the Argument Overviews folder, re-opens Learning if it was collapsed.
   useEffect(() => {
-    if (LEARNING_LINKS.some((link) => matchesLearningLink(pathname, link))) {
+    if (ALL_LEARNING_LINKS.some((link) => matchesLearningLink(pathname, link))) {
       setExpanded(true);
     }
   }, [pathname]);

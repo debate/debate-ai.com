@@ -28,11 +28,12 @@ import { ALL_TOOLS } from "../../src/routes/tools/tool-groups"
  * `ALL_TOOLS` routes that intentionally don't use `ToolPageHeader`, each
  * with a reason:
  *
- * - `/reason-editor` and `/research/docs` are large, native editor workspaces with
- *   their own bespoke chrome, not a standalone-tool page in
- *   `ToolPageHeader`'s sense.
+ * - `/reason-editor`, `/research/docs` and `/research/agents` are large,
+ *   native editor workspaces with their own bespoke chrome (`/research/agents`
+ *   is the `/research/docs` workspace without its own sidebar), not a
+ *   standalone-tool page in `ToolPageHeader`'s sense.
  */
-const TOOLS_WITHOUT_TOOL_PAGE_HEADER = new Set(["/reason-editor", "/research/docs"])
+const TOOLS_WITHOUT_TOOL_PAGE_HEADER = new Set(["/reason-editor", "/research/docs", "/research/agents"])
 
 const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..")
 const ROUTES_DIR = join(PACKAGE_ROOT, "src", "routes")

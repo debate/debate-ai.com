@@ -14,7 +14,7 @@ import { Network } from "lucide-react"
 export function HeadToHeadNetworkEmpty({
   className = "",
   title = "Who debated whom",
-  message = "No Tabroom round data for Parli yet. The league publishes points per team, not the ballots or pairings behind them; record sheets appear here once its Tabroom tournaments are synced.",
+  message = "No Tabroom round data for Parli yet. The league publishes points per team, not the ballots or pairings behind them; the graph appears here once its Tabroom tournaments are synced.",
   controls,
 }: {
   className?: string
@@ -23,12 +23,11 @@ export function HeadToHeadNetworkEmpty({
   /** Controls beside the title (the graph's season select). */
   controls?: ReactNode
 }) {
-  const headingId = title === "Who debated whom" ? "h2h-network-title" : "parli-sheets-title"
   return (
-    <section aria-labelledby={headingId} className={`mb-4 rounded-lg border p-3 sm:p-4 ${className}`}>
+    <section aria-labelledby="h2h-network-title" className={`mb-4 rounded-lg border p-3 sm:p-4 ${className}`}>
       <div className="mb-3 flex items-center gap-2">
         <Network className="h-4 w-4 text-violet-500" aria-hidden />
-        <h2 id={headingId} className="text-base font-semibold">
+        <h2 id="h2h-network-title" className="text-base font-semibold">
           {title}
         </h2>
         {controls && <div className="ml-auto flex items-center gap-2">{controls}</div>}

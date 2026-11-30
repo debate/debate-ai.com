@@ -13,6 +13,7 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { cn } from "../ui/lib/utils"
+import { LegendStatusBadge } from "../LegendStatusBadge"
 import { loadNdtAllTimeRankMaps, loadNdtAllTimeRanks, type NdtAllTimeRank, type NdtTeamAllTimeRanks } from "../profile/ndtAllTimeRanks"
 import { loadHsAllTimeTeams, type HsAllTimeEvent, type HsAllTimeTeam } from "../profile/hsAllTimeTeams"
 import { schoolHref } from "../profile/rankingProfileHelpers"
@@ -120,7 +121,7 @@ function topFinishes(hs: HsAllTimeTeam): string[] {
 export interface TeamStatsCardBodyProps {
   query: TeamHoverQuery
   side?: TeamSide | null
-  /** The team's page, linked at the foot of the card. */
+  /** The team's page. The card itself is the link; the school link stays separate. */
   href?: string
 }
 
@@ -154,12 +155,14 @@ export default function TeamStatsCardBody({ query, side, href }: TeamStatsCardBo
   const fullNames = ranking?.debaters?.length ? ranking.debaters.join(" & ") : hsValue?.debaters || null
   const debaters = ranking?.name?.trim() || query.debaters?.trim() || null
 
-  return (
-    <div className="space-y-2" data-team-stats-card="">
+  const body = (
+    <>
       <header>
         {school && <div className="font-semibold leading-tight">{school}</div>}
         {debaters && <div className="leading-tight text-muted-foreground">{fullNames ?? debaters}</div>}
       </header>
+
+      {typeof ranking?.season !== "number" && <LegendStatusBadge rating={ranking?.adjustedRating} className="w-fit" />}
 
       {badges.length > 0 && (
         <ul className="flex flex-wrap gap-1" aria-label="Badges">
@@ -203,19 +206,29 @@ export default function TeamStatsCardBody({ query, side, href }: TeamStatsCardBo
       {!loading && seasonRows.length === 0 && allTime.length === 0 && (
         <p className="text-[11px] text-muted-foreground">No rankings or all-time records found for this team yet.</p>
       )}
+      {href && <p className="border-t pt-2 text-[11px] font-medium text-primary">Team page →</p>}
+    </>
+  )
 
-      {(href || school) && (
-        <footer className="flex gap-3 border-t pt-2 text-[11px] font-medium">
-          {href && (
-            <Link href={href} className="text-primary hover:underline underline-offset-4">
-              Team page →
-            </Link>
-          )}
-          {school && (
-            <Link href={schoolHref(school)} className="text-primary hover:underline underline-offset-4">
-              School page →
-            </Link>
-          )}
+  return (
+    <div className="space-y-2" data-team-stats-card="">
+      {href ? (
+        <Link
+          href={href}
+          data-team-page-link=""
+          aria-label={`Open ${school ?? debaters ?? "this team"}'s team page`}
+          className="block space-y-2 rounded-sm outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {body}
+        </Link>
+      ) : (
+        body
+      )}
+      {school && (
+        <footer className="border-t pt-2 text-[11px] font-medium">
+          <Link href={schoolHref(school)} className="text-primary hover:underline underline-offset-4">
+            School page →
+          </Link>
         </footer>
       )}
     </div>

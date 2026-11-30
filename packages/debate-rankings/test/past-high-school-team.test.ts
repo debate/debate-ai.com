@@ -27,6 +27,12 @@ describe("past high school teams", () => {
     );
   });
 
+  it("uses the school's short handle, and still finds a team by the old one", () => {
+    expect(pastHighSchoolTeamHandle("st-mark-s-school-of-texas", "Smith & Jones")).toBe("st-marks-smith-jones");
+    expect(findPastHighSchoolTeam(seasons, "st-mark-s-school-of-texas", "st-marks-smith-jones")?.name).toBe("Smith & Jones");
+    expect(pastHighSchoolSchoolKeys("st-marks-smith-jones")).toContain("st-mark-s-school-of-texas");
+  });
+
   it("guesses the school key by dropping name words, pair first", () => {
     expect(pastHighSchoolSchoolKeys("st-mark-s-school-of-texas-smith-jones")).toEqual([
       "st-mark-s-school-of-texas",

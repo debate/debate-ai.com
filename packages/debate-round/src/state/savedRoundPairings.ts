@@ -16,17 +16,17 @@
 
 import type { RoundPairingRecord } from "./roundPairings";
 
-/** The Prep Workspace tab that lists the pairing schedule (`PreRoundBriefingsPanel`). */
-export const ROUND_PAIRINGS_PAGE_HREF = "/practice/prep?section=briefings";
+/** The Research Workspace's Pre-Round Briefings tab, which lists the pairing schedule (`PreRoundBriefingsPanel`). */
+export const ROUND_PAIRINGS_PAGE_HREF = "/research?section=briefings";
 
 /**
  * Query param naming one pairing by its `roundId` in a deep link. The panel
- * reads it wherever it is mounted (the Prep Workspace, the Coach hub).
+ * reads it wherever it is mounted (the Research Workspace, the Coach hub).
  */
 export const ROUND_PAIRING_LINK_PARAM = "pairing";
 
 /**
- * Deep link to one saved pairing: `/practice/prep?section=briefings&pairing=<roundId>`.
+ * Deep link to one saved pairing: `/research?section=briefings&pairing=<roundId>`.
  * The account stores the `roundId` as `client_id`, so Settings → More saved
  * work → **Manage** can link a row straight to it; the pairing schedule
  * outlines and scrolls to that pairing.

@@ -13,6 +13,8 @@ Entry: `src/react/index.tsx` — consumed as source, no build step. Tests in
 | `debate-editor/settings`, `/settings-ui`, `/settings-categories` | Settings model and UI |
 | `debate-editor/settings-tabs`, `/settings-section` | Debate Editor's settings tabs and the React section that renders one, for host Settings sidebars |
 | `debate-editor/collab-bridge` | Collaborative editing bridge |
+| `debate-editor/quick-card-link` | `?quickCard=<id>` deep-link helpers (no imports; the app's Settings → Manage builds its links with the same shape) |
+| `debate-editor/flashcard-deck-link` | `?flashcardDeck=<id>` deep-link helpers, same shape, for the Decks overlay |
 | `debate-editor/styles.css` | Styles |
 
 Never reach past these into `src/`.

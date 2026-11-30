@@ -54,6 +54,60 @@ ids are typed freely, so they could name another account's rounds), so a delete 
 when the session ends is forgotten. There are no tombstones, so a second device that still has the round locally
 pushes it back up on its own merge.
 
+## Outcome chart deep links
+
+Settings → More saved work → **Outcome charts** → **Manage** links each saved
+counsel-panel assessment (`saved_counsel_panel_assessments`) to
+`/coaching/outcomes?outcomeRound=<roundId>` — `OUTCOME_CHARTS_PAGE_HREF`,
+`OUTCOME_ROUND_LINK_PARAM` and `buildOutcomeChartOpenHref` in
+`src/state/savedCounselPanelAssessments.ts`, mirrored by `sqlToolItemHref` in
+`apps/debate-web/lib/saved-data/saved-sql-tool-items.ts`. The link names the
+round, not the assessment: the D1 row's `client_id` is the assessment's own
+id, so the Manage list reads the `round_id` column (`sqlToolItemLinkId`).
+`VulnerabilityChartsPanel` passes its rounds to `hooks/useLinkedItem.ts`,
+then outlines the linked round's card (`data-linked`, `aria-current`) and
+scrolls it into view once. A round with no vulnerability report on this
+device shows a `role="status"` note. The param isn't `round`, because the
+word-count rounds' links already use that for a different id.
+
+Known gaps:
+
+- The link lands on the round's card, not on that particular assessment in
+  its history; older assessments stay behind **Show past assessments**.
+- The chart itself is the `vulnerabilityReports` tool record, separate from
+  the assessment. A round whose assessment is in the account but whose chart
+  never reached this device shows the note, not the assessment.
+
+## Opponent persona deep links
+
+Settings → More saved work → **Opponent personas** → **Manage** links each
+saved custom persona (`saved_custom_opponent_personas`, whose `client_id` is
+the library entry's `id`) to
+`/practice/versus-ai?personaEntry=<id>#round-simulator` —
+`OPPONENT_PERSONAS_PAGE_HREF`, `OPPONENT_PERSONA_LINK_PARAM`,
+`OPPONENT_PERSONAS_SECTION_ID` and `buildOpponentPersonaOpenHref` in
+`src/state/customOpponentPersonaLibrary.ts`, mirrored by `sqlToolItemHref` in
+`apps/debate-web/lib/saved-data/saved-sql-tool-items.ts`.
+`PracticeRoundSimulatorPanel` passes its "My persona library" ids to
+`hooks/useLinkedItem.ts`. The practice page (`debate-webview`'s
+`PracticeVsAiSections`) wraps the panel in a collapsed
+`<details id="round-simulator">`, so a layout effect opens the nearest
+`<details>` once per linked id, after the panel has loaded and before the
+scroll; the user can close it again. The linked entry is outlined
+(`data-linked`, `aria-current`) and scrolled into view once, also when it
+only arrives with the account merge. An id not in the library shows a
+`role="status"` note. The param isn't `persona` (it reads like a built-in
+persona id) or `debate` (Debate History's link).
+
+Known gaps:
+
+- The link outlines the entry; it doesn't pick it for the round setup — the
+  user still presses **Use for this round**.
+- The Coach Workspace hub (`CoachHub`) mounts the same panel, but the Manage
+  link always goes to the practice page.
+- A persona shared with the team appears under **Shared by your team** for
+  teammates; the link only targets the owner's own library.
+
 ## Dependency graph
 
 Every file in the package, grouped by folder, with an arrow for each local import. Built from the

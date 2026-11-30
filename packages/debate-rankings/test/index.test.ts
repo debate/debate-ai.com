@@ -59,13 +59,13 @@ describe("@debate-ai/rankings", () => {
     });
   });
 
-  it("caps the site rating at 99 and floors it at 0", () => {
-    expect(RATING_MAX).toBe(99);
+  it("caps the site rating at 100 and floors it at 0", () => {
+    expect(RATING_MAX).toBe(100);
     expect(RATING_MIN).toBe(0);
-    expect(toSiteRating(2200)).toBe(99);
-    expect(toSiteRating(2090)).toBe(99);
-    expect(toSiteRating(1880)).toBe(99);
-    expect(toSiteRating(1650)).toBe(650 / RATING_DIVISOR);
+    expect(toSiteRating(2200)).toBe(100);
+    expect(toSiteRating(2090)).toBe(100);
+    expect(toSiteRating(1880)).toBe(100);
+    expect(toSiteRating(1600)).toBe(600 / RATING_DIVISOR);
     expect(toSiteRating(1000)).toBe(0);
     expect(toSiteRating(882)).toBe(0);
     expect(toSiteRating(1030)).toBe(30 / RATING_DIVISOR);
