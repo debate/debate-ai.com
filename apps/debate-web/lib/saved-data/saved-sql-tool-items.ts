@@ -142,8 +142,11 @@ export function sqlToolItemTitle(key: string, rawData: string, meta: SqlToolRowM
  * whose `client_id` is the deck's `deckId`) links to
  * `/reason-editor?flashcardDeck=<id>`, mirroring `buildFlashcardDeckOpenHref`
  * in `@debate-ai/editor/flashcard-deck-link`; the editor opens its Decks
- * overlay on that deck. Every other table, and a blank id, opens the tool's
- * page (`toolHref`).
+ * overlay on that deck. A flashcard (`learnCards`, whose `client_id` is the
+ * card's own `id`) links to `/reason-editor?flashcard=<id>`, mirroring
+ * `buildFlashcardOpenHref` in `@debate-ai/editor/flashcard-link`; the editor
+ * opens its Flashcards overlay on that card. Every other table, and a blank
+ * id, opens the tool's page (`toolHref`).
  */
 export function sqlToolItemHref(key: string, toolHref: string, clientId: string | null | undefined): string {
   if (!clientId) return toolHref;
@@ -156,6 +159,7 @@ export function sqlToolItemHref(key: string, toolHref: string, clientId: string 
   if (key === "sprintSessions") return `/research?section=sprint&sprintSession=${encodeURIComponent(clientId)}`;
   if (key === "quickCards") return `/reason-editor?quickCard=${encodeURIComponent(clientId)}`;
   if (key === "learnDecks") return `/reason-editor?flashcardDeck=${encodeURIComponent(clientId)}`;
+  if (key === "learnCards") return `/reason-editor?flashcard=${encodeURIComponent(clientId)}`;
   return toolHref;
 }
 
