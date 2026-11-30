@@ -50,15 +50,16 @@
  * - "More saved work" (the `moreSavedWork` object of **Export all as JSON**
  *   or of one row's **Export**) comes back for the tables in
  *   {@link RESTORABLE_SQL_TOOLS} — briefings, quick cards, flashcard decks,
- *   flashcards, strategies and outcome charts — under each record's own id,
- *   through the same validators and size caps as their `PUT` routes
- *   (`/api/round-pairings`, `/api/quick-cards`, `/api/learn-decks`,
- *   `/api/learn-cards`, `/api/strategy-recommendations`,
- *   `/api/counsel-panel-assessments`), in batches like tool data. Their stores
- *   adopt records only the account holds on their next load. The other
- *   `SAVED_SQL_TOOLS` tables (personas, coach materials…) each have their own
- *   conflict rules and are reported as one skipped line per table, left in
- *   the file.
+ *   flashcards, strategies, outcome charts, topic sprints and best-card
+ *   comments — under each record's own id, through the same validators and
+ *   size caps as their `PUT` routes (`/api/round-pairings`,
+ *   `/api/quick-cards`, `/api/learn-decks`, `/api/learn-cards`,
+ *   `/api/strategy-recommendations`, `/api/counsel-panel-assessments`,
+ *   `/api/sprint-sessions`, `/api/daily-best-card-comments`), in batches like
+ *   tool data. Their stores adopt records only the account holds on their next
+ *   load. The other `SAVED_SQL_TOOLS` tables (opponent personas, coach
+ *   materials) each have their own conflict rules and are reported as one
+ *   skipped line per table, left in the file.
  *
  * @module lib/saved-data/saved-data-restore
  */
@@ -97,14 +98,17 @@ import {
   MAX_SAVED_SPEECH_SEND_LOG_BYTES,
 } from "@debate-ai/editor/engine";
 import { isValidDebateVsBotRecord, MAX_SAVED_PRACTICE_DEBATE_BYTES, resolveResultStatus } from "@debate-ai/practice-vs-ai/backend";
+import { isValidDailyBestCardComment, MAX_SAVED_DAILY_BEST_CARD_COMMENT_BYTES } from "@debate-ai/community";
 import { normalizeFormat } from "@debate-ai/reason-docs/lib/debate-editor/format";
 import { findToolRecordCollection, isSyncableToolRecord, MAX_TOOL_RECORD_BYTES, toolRecordId } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
+import { isValidSprintSession, MAX_SAVED_SPRINT_SESSION_BYTES } from "@debate-ai/team-collaboration";
 import type { getDBFromContext } from "@/lib/database/context";
 import { chunkStatements } from "@/lib/database/query-budget";
 import { ensureDocumentColumns, fileStatColumns } from "@/lib/file-stats/columns";
 import {
   documents,
   savedCounselPanelAssessments,
+  savedDailyBestCardComments,
   practiceVsAiDebates,
   savedDrillSets,
   savedFlows,
@@ -115,6 +119,7 @@ import {
   savedRoundPairings,
   savedRounds,
   savedSpeechSendLog,
+  savedSprintSessions,
   savedStrategyRecommendations,
   savedToolRecords,
   savedWordCountRounds,
@@ -484,17 +489,19 @@ interface RestorableSqlTool {
 
 /**
  * The "More saved work" tables (`SAVED_SQL_TOOLS` keys) that **Restore from
- * export…** writes back. All six are `(user_id, client_id)` record stores
+ * export…** writes back. All eight are `(user_id, client_id)` record stores
  * whose tool merges "the account can fill gaps" on load
  * (`useRoundPairings`' account merge adopts a pairing only the account holds,
- * `QuickCardsStore.mergeRemote`, the Learn store's account merge, and
+ * `QuickCardsStore.mergeRemote`, the Learn store's account merge,
  * `useStrategyRecommendations` / `useCounselPanelAssessments`, which adopt a
- * record whose id the device lacks), so an insert-only restore can't fight a
- * device. Strategies and outcome charts also copy one field of the record
- * into a column (`matchup_id`, `round_id`), as their `PUT` routes do. The
- * rest are left out until each gets its own plan: personas carry a `shared`
- * flag (restoring it would republish a persona), coach materials keep
- * versions, sprints a topic and best-card comments a day.
+ * record whose id the device lacks, and `useSprintSessionsSync` /
+ * `useDailyBestCardComments`, which only ever fill gaps since a session or a
+ * comment is never edited once saved), so an insert-only restore can't fight
+ * a device. Strategies, outcome charts, topic sprints and best-card comments
+ * also copy one field of the record into a column (`matchup_id`, `round_id`,
+ * `topic`, `day_key`), as their `PUT` routes do. The rest are left out until
+ * each gets its own plan: personas carry a `shared` flag (restoring it would
+ * republish a persona) and coach materials keep versions.
  */
 export const RESTORABLE_SQL_TOOLS: Readonly<Record<string, RestorableSqlTool>> = {
   roundPairings: {
@@ -574,6 +581,41 @@ export const RESTORABLE_SQL_TOOLS: Readonly<Record<string, RestorableSqlTool>> =
       db
         .insert(savedCounselPanelAssessments)
         .values({ ...row, roundId: String(record.roundId) })
+        .onConflictDoNothing(),
+  },
+  sprintSessions: {
+    noun: "topic sprints",
+    // Keyed by the session's own `id`, as `PUT /api/sprint-sessions/[sessionId]` requires.
+    idOf: (record) => (isValidSprintSession(record) ? record.id : null),
+    maxBytes: MAX_SAVED_SPRINT_SESSION_BYTES,
+    heldIds: async (db, userId) =>
+      (await db.select({ clientId: savedSprintSessions.clientId }).from(savedSprintSessions).where(eq(savedSprintSessions.userId, userId))).map(
+        (row: { clientId: string }) => row.clientId,
+      ),
+    // The route fills `topic` from the record; so does the restore.
+    insert: (db, row, record) =>
+      db
+        .insert(savedSprintSessions)
+        .values({ ...row, topic: String(record.topic) })
+        .onConflictDoNothing(),
+  },
+  dailyBestCardComments: {
+    noun: "best-card comments",
+    // Keyed by the comment's own `id`, as `PUT /api/daily-best-card-comments/[commentId]` requires.
+    idOf: (record) => (isValidDailyBestCardComment(record) ? record.id : null),
+    maxBytes: MAX_SAVED_DAILY_BEST_CARD_COMMENT_BYTES,
+    heldIds: async (db, userId) =>
+      (
+        await db
+          .select({ clientId: savedDailyBestCardComments.clientId })
+          .from(savedDailyBestCardComments)
+          .where(eq(savedDailyBestCardComments.userId, userId))
+      ).map((row: { clientId: string }) => row.clientId),
+    // The route fills `day_key` from the record; so does the restore.
+    insert: (db, row, record) =>
+      db
+        .insert(savedDailyBestCardComments)
+        .values({ ...row, dayKey: String(record.dayKey) })
         .onConflictDoNothing(),
   },
 };

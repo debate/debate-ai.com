@@ -19,7 +19,9 @@ import {
   savedRoundPairings,
   savedCounselPanelAssessments,
   savedCustomOpponentPersonas,
+  savedDailyBestCardComments,
   savedRounds,
+  savedSprintSessions,
   savedStrategyRecommendations,
   savedSpeechSendLog,
   savedToolRecords,
@@ -28,6 +30,8 @@ import {
 } from "../../database/schema";
 import { MAX_SAVED_QUICK_CARD_BYTES } from "@debate-ai/editor/engine";
 import { MAX_SAVED_ROUND_PAIRING_BYTES } from "@debate-ai/round";
+import { MAX_SAVED_DAILY_BEST_CARD_COMMENT_BYTES } from "@debate-ai/community";
+import { MAX_SAVED_SPRINT_SESSION_BYTES } from "@debate-ai/team-collaboration";
 import { MAX_TOOL_RECORD_BYTES } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import { exportAllOwnSavedData, exportOwnSavedItem, exportOwnSqlTool, listOwnSavedItems, wordCountRoundTitle } from "../saved-data-items";
 import { SAVED_SQL_TOOLS } from "../saved-data";
@@ -786,6 +790,80 @@ describe("More saved work in an export file", () => {
       { kind: "moreSavedWork", title: "Strategies · 1 row", reason: "Already in your account." },
       { kind: "moreSavedWork", title: "Outcome charts · 1 row", reason: "Already in your account." },
     ]);
+  });
+
+  const sprint = (id: string, over: Record<string, unknown> = {}) => ({ id, topic: "Tariffs", title: "Neg prep", scheduledDayKey: "2026-12-01", createdAt: 1_762_000_000_000, ...over });
+  const comment = (id: string, over: Record<string, unknown> = {}) => ({ id, dayKey: "2026-11-27", authorId: "contrib-a", text: "Great warrant.", postedAt: 1_762_000_000_000, ...over });
+
+  it("brings back topic sprints and best-card comments under their own ids, filling topic and day_key from the record", async () => {
+    const db = await freshDb();
+    await db.insert(savedSprintSessions).values({ userId: "a", clientId: "s1", topic: "Kept", data: JSON.stringify(sprint("s1", { topic: "Kept" })) });
+    // Another user's rows with the same ids aren't the caller's.
+    await db.insert(savedSprintSessions).values({ userId: "b", clientId: "s2", topic: "Other", data: "{}" });
+    await db.insert(savedDailyBestCardComments).values({ userId: "b", clientId: "c1", dayKey: "2026-01-01", data: "{}" });
+    const { restored, skipped } = await restoreOwnSqlTools(
+      db,
+      "a",
+      [
+        {
+          key: "sprintSessions",
+          rows: [
+            exported(sprint("s1")),
+            exported(sprint("s2")),
+            exported(sprint("s2")),
+            exported(sprint("s3", { scheduledDayKey: "tomorrow" })),
+            exported(sprint("s4", { topic: " " })),
+            exported(sprint("big", { extra: "x".repeat(MAX_SAVED_SPRINT_SESSION_BYTES) })),
+          ],
+        },
+        {
+          key: "dailyBestCardComments",
+          rows: [
+            exported(comment("c1")),
+            exported(comment("c2", { postedAt: "now" })),
+            exported(comment("big", { extra: "x".repeat(MAX_SAVED_DAILY_BEST_CARD_COMMENT_BYTES) })),
+          ],
+        },
+      ],
+      NOW,
+    );
+    expect(restored).toEqual({ sprintSessions: 1, dailyBestCardComments: 1 });
+    expect(skipped).toEqual([
+      { kind: "moreSavedWork", title: "Topic sprints · 2 rows", reason: "Already in your account." },
+      { kind: "moreSavedWork", title: "Topic sprints · 2 rows", reason: "Not valid topic sprints." },
+      { kind: "moreSavedWork", title: "Topic sprints · 1 row", reason: "Too large to save to your account." },
+      { kind: "moreSavedWork", title: "Best-card comments · 1 row", reason: "Not valid best-card comments." },
+      { kind: "moreSavedWork", title: "Best-card comments · 1 row", reason: "Too large to save to your account." },
+    ]);
+    const sprints = await db.select().from(savedSprintSessions).where(eq(savedSprintSessions.userId, "a"));
+    expect(sprints.map((r) => [r.clientId, r.topic]).sort()).toEqual([
+      ["s1", "Kept"],
+      ["s2", "Tariffs"],
+    ]);
+    const back = sprints.find((r) => r.clientId === "s2")!;
+    expect(JSON.parse(back.data)).toEqual(sprint("s2"));
+    expect(back.createdAt).toEqual(new Date("2025-03-04T05:06:07.000Z"));
+    expect(back.updatedAt).toEqual(NOW);
+    const comments = await db.select().from(savedDailyBestCardComments).where(eq(savedDailyBestCardComments.userId, "a"));
+    expect(comments.map((r) => [r.clientId, r.dayKey])).toEqual([["c1", "2026-11-27"]]);
+    expect(JSON.parse(comments[0].data)).toEqual(comment("c1"));
+  });
+
+  it("round-trips topic sprints and best-card comments through Export all: deleted rows come back once", async () => {
+    const db = await freshDb();
+    await db.insert(savedSprintSessions).values({ userId: "a", clientId: "s1", topic: "Tariffs", data: JSON.stringify(sprint("s1")) });
+    await db.insert(savedDailyBestCardComments).values({ userId: "a", clientId: "c1", dayKey: "2026-11-27", data: JSON.stringify(comment("c1")) });
+    const file = parseRestoreFile(JSON.parse((await exportAllOwnSavedData(db, "a")).body));
+    if (!file.ok) throw new Error(file.error);
+    await db.delete(savedSprintSessions);
+    await db.delete(savedDailyBestCardComments);
+    const first = await restoreOwnSavedData(db, "a", file.entries, { now: NOW, moreSavedWork: file.moreSavedWork });
+    expect(first.restoredMoreSavedWork).toEqual({ sprintSessions: 1, dailyBestCardComments: 1 });
+    expect((await db.select().from(savedSprintSessions)).map((r) => [r.userId, r.clientId, r.topic])).toEqual([["a", "s1", "Tariffs"]]);
+    expect((await db.select().from(savedDailyBestCardComments)).map((r) => [r.userId, r.clientId, r.dayKey])).toEqual([["a", "c1", "2026-11-27"]]);
+    const again = await restoreOwnSavedData(db, "a", file.entries, { now: NOW, moreSavedWork: file.moreSavedWork });
+    expect(again.restoredMoreSavedWork).toEqual({});
+    expect(again.skipped.map((s) => s.title).sort()).toEqual(["Best-card comments · 1 row", "Topic sprints · 1 row"]);
   });
 
   it("brings back briefings under their roundId, never overwriting one still in the account", async () => {

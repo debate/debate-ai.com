@@ -71,15 +71,17 @@ flashcard deck (`learnDecks`) opens `/reason-editor?flashcardDeck=<client_id>`
 a blank id opens the tool's page. **Restore from
   export…** reads back the tables marked `restorable` (`RESTORABLE_SQL_TOOLS` in
   `lib/saved-data/saved-data-restore.ts`: briefings, strategies, outcome charts,
-  quick cards, flashcard decks, flashcards), insert-only under each record's own id
-  (a briefing's `roundId`, a strategy's or outcome chart's `id`) after that table's
-  `PUT` validator and byte cap. Strategies and outcome charts also get `matchup_id` /
-  `round_id` from the record, as their `PUT` routes set them; their hooks
-  (`useStrategyRecommendations`, `useCounselPanelAssessments`) adopt a record the
-  device lacks on the next load, so insert-only can't fight a device. Known gap: the
-  other four tables are reported as skipped, one line per table, since each has its
-  own conflict rules (personas' `shared` flag — restoring it would republish a
-  persona — coach-material versions, a sprint's topic, a best-card comment's day).
+  topic sprints, best-card comments, quick cards, flashcard decks, flashcards),
+  insert-only under each record's own id (a briefing's `roundId`, a strategy's,
+  outcome chart's, sprint session's or comment's `id`) after that table's `PUT`
+  validator and byte cap. Strategies, outcome charts, topic sprints and best-card
+  comments also get `matchup_id` / `round_id` / `topic` / `day_key` from the
+  record, as their `PUT` routes set them; their hooks (`useStrategyRecommendations`,
+  `useCounselPanelAssessments`, `useSprintSessionsSync`, `useDailyBestCardComments`)
+  adopt a record the device lacks on the next load, so insert-only can't fight a
+  device. Known gap: the other two tables are reported as skipped, one line per
+  table, since each has its own conflict rules (personas' `shared` flag — restoring
+  it would republish a persona — and coach-material versions).
 
 See [Database setup](../setup/database.md) for how these tables
 get created.
