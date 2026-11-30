@@ -162,7 +162,7 @@ function FeatureVideo() {
   const [play, setPlay] = useState(false);
 
   return (
-    <div className="relative mx-auto mb-8 w-full max-w-3xl overflow-hidden rounded-2xl border border-border bg-card">
+    <div className="relative mx-auto w-full max-w-3xl overflow-hidden rounded-2xl border border-border bg-card">
       <img src={README_BANNER} alt="Debate AI" className="block w-full" />
       {play ? (
         <iframe
@@ -352,7 +352,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
       <section className="relative overflow-hidden px-4 pt-2 pb-10 sm:px-6 lg:px-8">
         <AuroraBackdrop />
 
-        <div className="mx-auto max-w-4xl text-center">
+        <div className="mx-auto max-w-6xl">
           <Reveal>
             <section className="mb-6 w-full" aria-label="Latest videos">
               <h2 className="sr-only">
@@ -398,11 +398,8 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
             </Reveal>
           ) : null}
 
-          <Reveal>
-            {/* The README's banner, which doubles as the tour video's poster. */}
-            <FeatureVideo />
-          </Reveal>
-
+          <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-12" data-testid="hero-layout">
+          <div className="order-2 text-center lg:order-1 lg:text-left" data-testid="hero-copy">
           <Reveal>
             <Pill className="mb-5">
               <LayoutGrid className="size-3.5" />
@@ -427,7 +424,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
           <Reveal delay={400}>
             <div
               id="downloads"
-              className="mt-8 flex flex-col items-center gap-3 scroll-mt-20"
+              className="mt-8 flex flex-col items-center gap-3 scroll-mt-20 lg:items-start"
               data-testid="downloads"
             >
               {/* The Chrome extension first, in its own box with what only it does. */}
@@ -447,13 +444,13 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
                   ))}
                 </ul>
               </div>
-              <div className="flex flex-wrap items-center justify-center gap-3" data-testid="app-downloads">
+              <div className="flex flex-wrap items-center justify-center gap-3 lg:justify-start" data-testid="app-downloads">
                 <DownloadAppButton platform="android" appId="com.debate.ai" />
               </div>
               {/* Desktop badges from the same library as the store badges above,
                   pointed at the direct installers rather than the stores the
                   macOS and Windows artwork names. */}
-              <div className="flex flex-wrap items-start justify-center gap-3" data-testid="desktop-downloads">
+              <div className="flex flex-wrap items-start justify-center gap-3 lg:justify-start" data-testid="desktop-downloads">
                 {DESKTOP_DOWNLOADS.map((platform) => {
                   const [primary] = platform.installers;
                   return (
@@ -486,9 +483,9 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
 
         <Reveal delay={340}>
             {/* The root README's badge block, row for row. */}
-            <div className="mt-8 flex flex-col items-center gap-2" data-testid="readme-badges">
+            <div className="mt-8 flex flex-col items-center gap-2 lg:items-start" data-testid="readme-badges">
               {README_BADGE_ROWS.map((row, rowIndex) => (
-                <div key={rowIndex} className="flex flex-wrap items-center justify-center gap-1.5">
+                <div key={rowIndex} className="flex flex-wrap items-center justify-center gap-1.5 lg:justify-start">
                   {row.map((badge) => {
                     const image = (
                       <img
@@ -518,6 +515,15 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
               ))}
             </div>
           </Reveal>
+          </div>
+
+          <div className="order-1 lg:order-2">
+            <Reveal>
+              {/* The README's banner, which doubles as the tour video's poster. */}
+              <FeatureVideo />
+            </Reveal>
+          </div>
+          </div>
 
         </div>
       </section>
