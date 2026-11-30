@@ -18,6 +18,7 @@ import {
   type NpdlEliteResponse,
 } from "../../sync/npdl-elite"
 import { EliteSchoolsBumpChart, type EliteChartCopy } from "./NdtEliteSchoolsChart"
+import { EliteSchoolsBarChart } from "./EliteSchoolsBarChart"
 import { schoolHref } from "./rankingProfileHelpers"
 
 const TITLE_ID = "parli-top-20-title"
@@ -54,6 +55,7 @@ export function parliEliteCopy(chart: Pick<NpdlEliteResponse, "firstYear" | "las
     window: NPDL_ELITE_WINDOW,
     empty: "No top-100 parliamentary teams this season.",
     titles: "seasons with the #1 team",
+    highSchool: true,
     name: (school) => school.school,
     href: (school) => schoolHref(school.school),
   }
@@ -89,5 +91,10 @@ export function ParliEliteSchoolsSection({ className = "" }: { className?: strin
       </p>
     )
   }
-  return <EliteSchoolsBumpChart chart={state.chart} copy={copy} className={className} />
+  return (
+    <div className={`space-y-4 ${className}`}>
+      <EliteSchoolsBumpChart chart={state.chart} copy={copy} />
+      <EliteSchoolsBarChart chart={state.chart} copy={copy} />
+    </div>
+  )
 }
