@@ -7,7 +7,7 @@
  * renders an empty category page named "history".
  *
  * And its place in the nav: the row sits inside the Videos
- * dropdown expander, after My Favorites, because the history spans both
+ * dropdown expander, after My Playlists, because the history spans both
  * libraries and is a peer of the round collections. `sidebar-video-links.test.tsx`
  * already holds every surface to `SIDEBAR_VIDEO_LINKS`; what this adds is the
  * *order*, which that list cannot express on its own.
@@ -61,7 +61,7 @@ describe("the watch history's route", () => {
 });
 
 describe("the watch history's place in the sidebar", () => {
-  it("is a link of its own, right after My Favorites", () => {
+  it("is a link of its own, right after My Playlists", () => {
     const ids = VIDEO_LIBRARY_LINKS.map((link) => link.id);
     expect(ids.indexOf("history")).toBe(ids.indexOf("favorites") + 1);
 
@@ -76,9 +76,9 @@ describe("the watch history's place in the sidebar", () => {
   it("renders inside the Videos dropdown rather than as a peer of it", () => {
     const html = sidebarHtml();
     expect(html).toContain("Watch History");
-    // Inside the Videos dropdown, after Lectures and My Favorites.
+    // Inside the Videos dropdown, after Lectures and My Playlists.
     expect(html.indexOf("Watch History")).toBeGreaterThan(
-      html.indexOf("My Favorites"),
+      html.indexOf("My Playlists"),
     );
     expect(html.indexOf("Watch History")).toBeGreaterThan(
       html.indexOf('href="/lectures"'),

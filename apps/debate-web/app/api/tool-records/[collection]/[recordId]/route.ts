@@ -8,6 +8,7 @@ import {
   findToolRecordCollection,
   isSyncableToolRecord,
   toolRecordId,
+  toolRecordProblem,
   MAX_TOOL_RECORD_BYTES,
 } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections"
 
@@ -70,12 +71,28 @@ export const PUT = withRouteErrors(
       )
     }
 
+    const problem = toolRecordProblem(collection, record)
+    if (problem) return NextResponse.json({ error: problem }, { status: 400 })
+
     const data = JSON.stringify(record)
     if (data.length > MAX_TOOL_RECORD_BYTES) {
       return NextResponse.json({ error: "This record is too large to sync to your account." }, { status: 413 })
     }
 
     const db = await getDBFromContext()
+    if (collection.maxRecords !== undefined) {
+      const held = await db
+        .select({ clientId: savedToolRecords.clientId })
+        .from(savedToolRecords)
+        .where(and(eq(savedToolRecords.userId, userId), eq(savedToolRecords.collection, key)))
+      const isNew = !held.some((row: { clientId: string }) => row.clientId === recordId)
+      if (isNew && held.length >= collection.maxRecords) {
+        return NextResponse.json(
+          { error: `${collection.label} can hold at most ${collection.maxRecords} records.` },
+          { status: 409 },
+        )
+      }
+    }
     const now = new Date()
 
     await db

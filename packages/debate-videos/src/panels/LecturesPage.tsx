@@ -42,6 +42,9 @@ import { useInfiniteScroll } from "../hooks/useInfiniteScroll"
 import { useYouTubeStats } from "../hooks/useYouTubeStats"
 import { useVideoPlayerStore } from "../state/videoPlayerStore"
 import { useWatchHistory } from "../hooks/useWatchHistory"
+import { useVideoPlaylists } from "../hooks/useVideoPlaylists"
+import { resolvePlaylistFeed } from "../state/videoPlaylists"
+import { PlaylistManager } from "../components/videos/playlists/PlaylistManager"
 
 // The statistics view's charts (recharts, ~270 kB) load only when it opens.
 const StatisticsPage = lazy(() =>
@@ -237,10 +240,15 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
   // Feed
   // ---------------------------------------------------------------------------
 
-  const favoriteIds = useMemo(
-    () => (state.showFavoritesOnly ? Array.from(state.favorites) : null),
-    [state.showFavoritesOnly, state.favorites],
+  // My Playlists lists whichever playlist the manager has selected: Favorites,
+  // one of the user's own (both an id allow-list) or a pre-made "Greatest …"
+  // playlist (the top picks of one division, a query rather than a list).
+  const playlists = useVideoPlaylists()
+  const playlistFeed = useMemo(
+    () => (state.showFavoritesOnly ? resolvePlaylistFeed(playlists.selected, playlists.favoriteIds) : null),
+    [state.showFavoritesOnly, playlists.selected, playlists.favoriteIds],
   )
+  const favoriteIds = playlistFeed?.ids ?? null
 
   // Watch history. The listing is the library filtered to an explicit id
   // allow-list — the same mechanism as My Favorites — because the history
@@ -304,7 +312,13 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
   const { meta, counts, lectureCategories, suggestions } = useVideoMeta(filters)
   // My Favorites and the watch history list every video on their allow-list:
   // no library filter (style, season, search, hidden videos) narrows them.
-  const feed = useVideoFeed(isHistory || favoriteIds ? favoritesFeedFilters(filters) : filters)
+  const feed = useVideoFeed(
+    isHistory || favoriteIds
+      ? favoritesFeedFilters(filters)
+      : playlistFeed?.query
+        ? { ...favoritesFeedFilters(filters), ...playlistFeed.query }
+        : filters,
+  )
 
   // ---------------------------------------------------------------------------
   // Quick-link counts (per-category video tallies for navigation cards)
@@ -321,7 +335,7 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
         pf: counts.byStyle[2] ?? 0,
         college: counts.byStyle[4] ?? 0,
         topPicks: counts.topPicks,
-        favorites: state.favorites.size,
+        favorites: playlists.favoriteIds.length,
         history: watchHistory.size,
         rankings: 4,
         statistics: counts.total,
@@ -334,7 +348,7 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
          congress: (lectureCategories.find((cat) => cat.label === "Congress")?.count ?? 0) + (counts.byStyle[9] ?? 0),
          speech: lectureCategories.find((cat) => cat.label === "Speech")?.count ?? 0,
       }) as Record<string, number>,
-     [counts, state.favorites, watchHistory, lectureCategories],
+     [counts, playlists.favoriteIds, watchHistory, lectureCategories],
   )
 
   // The feed returns the allow-list in the library's own order; the history
@@ -351,6 +365,24 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
     () => new Set(feed.videos.filter((video) => video[15] === true).map((video) => video[0])),
     [feed.videos],
   )
+
+  /** What the listing says when the selected playlist has nothing to show. */
+  const playlistEmptyState = useMemo(() => {
+    const selected = playlists.selected
+    if (selected.kind === "premade") {
+      return {
+        title: `${selected.name} has no videos yet.`,
+        hint: `It lists the ${selected.premade.division} rounds and lectures marked as Greatest of All-Time picks.`,
+      }
+    }
+    if (selected.kind === "user") {
+      return {
+        title: `${selected.name} is empty.`,
+        hint: "Use the add to playlist button on any video to put it here.",
+      }
+    }
+    return undefined
+  }, [playlists.selected])
 
   // ---------------------------------------------------------------------------
   // Scroll-to-videos on category/slug change
@@ -592,6 +624,10 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
       dockSlot={dockSlot}
       accountSlot={accountSlot}
       headerActionsSlot={headerActionsSlot}
+      playlistManagerSlot={
+        state.showFavoritesOnly ? <PlaylistManager className="mb-6" videoCount={feed.total} /> : undefined
+      }
+      playlistEmptyState={playlistEmptyState}
     />
   )
 }

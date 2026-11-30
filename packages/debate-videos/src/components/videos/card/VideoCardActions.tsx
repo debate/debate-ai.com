@@ -10,6 +10,7 @@ import {
   Star,
   Calendar,
   Eye,
+  ListPlus,
   ListVideo,
   EyeOff,
   Eye as EyeIcon,
@@ -28,6 +29,7 @@ import { HideConfirmDialog } from "./VideoCardDialogs"
 import { WatchPageLink } from "../watch/WatchPageLink"
 import { WatchProgressBadge } from "./WatchProgressBadge"
 import { FormatBadge } from "../grid/FormatBadge"
+import { AddToPlaylistButton } from "../playlists/AddToPlaylistButton"
 import { demoStyleOfTuple } from "../../../data/demo-style"
 import { VideoDuration } from "./VideoDuration"
 import { useWatchHistoryEntry } from "../../../hooks/useWatchHistory"
@@ -206,6 +208,32 @@ export function VideoCardActions({
               </p>
             </TooltipContent>
           </Tooltip>
+
+          {/* Choose which playlists hold the video */}
+          <AddToPlaylistButton
+            videoId={videoId}
+            videoTitle={title}
+            renderTrigger={(open) => (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      open()
+                    }}
+                    className="p-0.5 rounded text-muted-foreground hover:text-foreground transition-colors"
+                    aria-label="Add to playlist"
+                  >
+                    <ListPlus className="w-4 h-4" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>Add to playlist</p>
+                </TooltipContent>
+              </Tooltip>
+            )}
+          />
 
           {/* Add-to-queue */}
           <Tooltip>

@@ -163,6 +163,8 @@ const DEVICE_LOCAL = new Set([
   "debate-videos:outcome-panel",
   "debate:account-save-baselines",
   "debateVideoIndex",
+  // packages/debate-videos My Playlists: which playlist this browser has open, a per-device view choice.
+  "debateVideoSelectedPlaylist",
   "debaterDeviceId",
   "flowPresenceHeartbeats",
   "judgeRoundRecordEditHistory",
