@@ -13,7 +13,6 @@ import defaultMdxComponents from 'fumadocs-ui/mdx';
 import { getMDXComponents } from '../mdx-components';
 import { AskAIButton } from 'ask-ai-button';
 import { Sparkles } from 'lucide-react';
-import { LLMCopyButton } from '../components/fumadocs/ai/llm-copy-button';
 import { PageNavigationMenu } from '../components/fumadocs/layout/page-navigation-menu';
 import { getPageBreadcrumbs } from '../lib/fumadocs/page-breadcrumbs';
 import { DependencyGraph, FileTreeView } from '../components/code-graph/package-code-graph';
@@ -43,7 +42,6 @@ export default async function Page(props: { params: Promise<{ slug?: string[] }>
       <DocsBody>
         <div className="flex flex-row gap-2 items-center border-b pt-2 pb-6">
           <PageNavigationMenu breadcrumbs={breadcrumbs} outline={toc} />
-          <LLMCopyButton markdownUrl={markdownUrl} />
           <AskAIButton
             markdownUrl={markdownUrl}
             title={page.data.title}

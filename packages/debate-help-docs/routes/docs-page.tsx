@@ -10,7 +10,6 @@ import { getMDXComponents } from '../mdx-components';
 import type { Metadata } from 'next';
 import { AskAIButton } from 'ask-ai-button';
 import { Sparkles } from 'lucide-react';
-import { LLMCopyButton } from '../components/fumadocs/ai/llm-copy-button';
 import { MarksMenu } from '../components/guides/highlight-toggle';
 import { VoiceReadButton } from '../components/guides/voice-read-button';
 import { PageSuggestedQuestions, SuggestQuestionsToggle } from '../components/guides/suggest-questions';
@@ -169,9 +168,6 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
               section down, each level a submenu of its siblings, then the
               page's outline. */}
           <PageNavigationMenu breadcrumbs={breadcrumbs} outline={toc} />
-          <ToolbarItem label="Copy" tip="Copy this page as Markdown, for pasting into an AI">
-            <LLMCopyButton markdownUrl={markdownUrl} />
-          </ToolbarItem>
           <ToolbarItem label="Ask AI" tip="Ask an AI about this page">
             <AskAIButton
               markdownUrl={markdownUrl}
