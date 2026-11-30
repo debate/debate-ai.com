@@ -74,6 +74,21 @@ describe("/docs/journal redirects to /journal", () => {
     }
   })
 
+  it("308s the pages that moved to the Critical Theory and Diversity Activism papers", () => {
+    const moved = {
+      "synergy-slayer-critiques/08-rejecting-the-system": "synergy-slayer-critical-theory/02-rejecting-the-system",
+      "synergy-slayer-critiques/11-heidegger-calculative-thinking": "synergy-slayer-critical-theory/05-heidegger-calculative-thinking",
+      "synergy-slayer-critiques/15-settler-colonialism": "synergy-slayer-critical-theory/09-settler-colonialism",
+      "synergy-slayer-intrinsicness/activism-forecloses-persuasion": "synergy-slayer-diversity-activism/activism-forecloses-persuasion",
+      "synergy-slayer-intrinsicness/outline": "synergy-slayer-intrinsicness",
+    }
+    for (const [from, to] of Object.entries(moved)) {
+      for (const base of ["/journal", "/docs/journal"]) {
+        expect(redirectFor(`${base}/${from}`), `${base}/${from}`).toEqual({ status: 308, destination: `/journal/${to}` })
+      }
+    }
+  })
+
   it("lands every older journal address on /journal in a single hop", () => {
     const old = [
       "/docs/papers",
@@ -88,6 +103,15 @@ describe("/docs/journal redirects to /journal", () => {
       "/docs/learn/resources/debate-ai-collective-consciousness",
       "/docs/publications/synergy-slayer-critiques/references",
       "/docs/journal/synergy-slayer-critiques/02-original-sin",
+      "/docs/journal/synergy-slayer-critiques/12-heidegger-calculative-thinking",
+      "/docs/journal/synergy-slayer-critiques/11-fear-of-death",
+      "/docs/learn/critiques/synergy-slayer-critiques/11-rejecting-the-system",
+      "/docs/learn/critiques/synergy-slayer-critiques/15-settler-colonialism",
+      "/docs/learn/critiques/synergy-slayer-critiques/14-biopolitics",
+      "/docs/publications/synergy-slayer-critiques/14-nietzsche",
+      "/docs/learn/counterplans/synergy-slayer-intrinsicness/activism-forecloses-persuasion",
+      "/docs/publications/synergy-slayer-intrinsicness/outline",
+      "/journal/synergy-slayer-critiques/10-security-discourse",
     ]
     for (const path of old) {
       const hop = redirectFor(path)
@@ -99,7 +123,13 @@ describe("/docs/journal redirects to /journal", () => {
   })
 
   it("serves /journal and its pages without a redirect", () => {
-    for (const path of ["/journal", "/journal/synergy-slayer-critiques/references"]) {
+    for (const path of [
+      "/journal",
+      "/journal/synergy-slayer-critiques/references",
+      "/journal/synergy-slayer-critiques/07-rainbow-coalition",
+      "/journal/synergy-slayer-critical-theory/02-rejecting-the-system",
+      "/journal/synergy-slayer-diversity-activism/activism-forecloses-persuasion",
+    ]) {
       expect(redirectFor(path), path).toBeNull()
     }
   })

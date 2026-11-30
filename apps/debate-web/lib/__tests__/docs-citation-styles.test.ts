@@ -24,7 +24,9 @@ import {
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..")
 const REFERENCE_PAGES = [
   "packages/debate-help-docs/content/journal/synergy-slayer-critiques/references.mdx",
+  "packages/debate-help-docs/content/journal/synergy-slayer-critical-theory/references.mdx",
   "packages/debate-help-docs/content/journal/synergy-slayer-intrinsicness/references.mdx",
+  "packages/debate-help-docs/content/journal/synergy-slayer-diversity-activism/references.mdx",
   "packages/debate-help-docs/content/journal/debate-ai-collective-consciousness/references.mdx",
 ]
 
