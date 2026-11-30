@@ -77,7 +77,7 @@ Worked through one at a time; ticked when done on master. The daily school preco
   - [x] PR opened ([#2251](https://github.com/debate/debate-ai.com/pull/2251))
   - [x] Merged via #2251
   - Follow-ups: a page that opens `saved_tournament_results` (taken by open PR #2252)
-- **In Progress** (2026-11-30, branch `claude/gifted-babbage-99j335`) — slice: **"Your tools" on the Features page: starred and recently opened tools**
+- **In Progress** (2026-11-30, branch `claude/gifted-babbage-99j335`, PR [#2255](https://github.com/debate/debate-ai.com/pull/2255)) — slice: **"Your tools" on the Features page: starred and recently opened tools**
   - Goal: the tools a user starred (account-synced `user_settings.favorite_tools`) and the ones they opened lately (`recent_tools`) show at the top of the Features page (`/` and `/practice/features`), so they are one click away from the home page and not only in the Ctrl/Cmd-K palette. The `/tools` page those lists were built for is gone, and its favorites strip (`FavoritesController`) and "Recently opened" strip (`RecentlyOpenedTools`) were mounted nowhere, so stale stars were never pruned either
   - Non-goals: bringing back `/tools`; a star button on Features page cards (those are `APP_FEATURES` entries, not the `/tools` catalog the favorites list keys on); changing how favorites or recents sync
   - Acceptance criteria:
