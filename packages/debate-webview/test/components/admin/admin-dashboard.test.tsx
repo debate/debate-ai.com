@@ -77,7 +77,7 @@ const SECTION_OF_TAB: Record<string, string> = {
   "Deletion requests": "Customers",
   Feedback: "Customers",
   Emails: "Settings",
-  "Service logins": "Settings",
+  "Service logins": "Debate cards",
   Environment: "Settings",
   "Backups & exports": "Settings",
   Site: "Config",
@@ -156,7 +156,7 @@ describe("AdminDashboard", () => {
 
     await openTab("Backups & exports");
     expect(button("Settings", nav()).getAttribute("aria-current")).toBe("page");
-    expect(tabNames()).toEqual(["Emails", "Service logins", "Environment", "Backups & exports"]);
+    expect(tabNames()).toEqual(["Emails", "Environment", "Backups & exports"]);
     expect(window.location.hash).toBe("#settings/backups");
     expect(bodyText()).toContain("SQL backup");
     expect(bodyText()).toContain("Export tables");
@@ -759,7 +759,8 @@ describe("AdminDashboard merged sections", () => {
     ["deletion-requests", "#customers/deletion-requests", "Deletion requests"],
     ["feedback", "#customers/feedback", "Feedback"],
     ["emails", "#settings/emails", "Emails"],
-    ["service-logins", "#settings/service-logins", "Service logins"],
+    ["service-logins", "#cards/service-logins", "Service logins"],
+    ["settings/service-logins", "#cards/service-logins", "Service logins"],
     ["environment", "#settings/environment", "Environment"],
     ["backups", "#settings/backups", "Backups & exports"],
     ["stripe", "#config/stripe", "Stripe"],

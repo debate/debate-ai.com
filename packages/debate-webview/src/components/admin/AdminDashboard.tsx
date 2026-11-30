@@ -113,6 +113,7 @@ const ADMIN_SECTIONS: AdminSection[] = [
       { key: "sources", name: "Card sources", description: "Extract each card's original source text, extract source URLs from card citations, recheck them and the reuse-check log", adminOnly: true },
       { key: "url-detection", name: "URL Detection", description: "View URLs detected by the browser extension from pages users visit", adminOnly: true },
       { key: "imports", name: "Imports", description: "Debate card Parquet shards and openCaselist scraping, this season or earlier ones", adminOnly: true },
+      { key: "service-logins", name: "Service logins", description: "The Tabroom and openCaselist accounts the site signs in as: saved encrypted, signed in again only when a session is rejected", adminOnly: true },
     ],
   },
   {
@@ -167,7 +168,6 @@ const ADMIN_SECTIONS: AdminSection[] = [
     icon: SlidersHorizontal,
     tabs: [
       { key: "emails", name: "Emails", description: "Previews of the welcome, invite and coach emails, and sending the welcome email to a list", adminOnly: true },
-      { key: "service-logins", name: "Service logins", description: "The Tabroom and openCaselist accounts the site signs in as: saved encrypted, signed in again only when a session is rejected", adminOnly: true },
       { key: "environment", name: "Environment", description: "The Cloudflare Worker's environment variables and secrets: connect API tokens, edit with a reviewed diff, then rebuild from GitHub", adminOnly: true },
       { key: "backups", name: "Backups & exports", description: "Export tables like videos, teams and tournament records as CSV/JSON, and SQL dumps — download or store in R2", adminOnly: true },
     ],
@@ -223,6 +223,7 @@ function sectionOfTab(key: AdminTabKey): AdminSection {
  * keys open the section's first tab.
  */
 function parseAdminHash(hash: string): AdminTabKey | null {
+  if (hash === "settings/service-logins") return "service-logins";
   const [first, second] = hash.split("/");
   if (second) {
     const section = ADMIN_SECTIONS.find((candidate) => candidate.key === first);
