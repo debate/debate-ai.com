@@ -26,7 +26,7 @@ import {
   rebuildCardFts,
   resetCardFtsMemo,
 } from "@/lib/search/card-fts";
-import { ensureCardSortIndexes } from "@/lib/search/card-search-indexes";
+import { ensureCardSortIndexes, missingCardSortIndexes } from "@/lib/search/card-search-indexes";
 import { backfillCardBodyIndexPage } from "@/lib/search/card-body-fts";
 import { getCardTextBucket } from "@/lib/search/card-text-store";
 
@@ -38,7 +38,9 @@ export async function GET(request: NextRequest) {
   const access = await authorizeCardImport(request);
   if (!access.allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const db = await getDBFromContext();
-  return NextResponse.json(await cardFtsStatus(db));
+  // `missingSortIndexes` names the sort/filter indexes the card search is
+  // working around (see cardSortIndexes); empty once they are all built.
+  return NextResponse.json({ ...(await cardFtsStatus(db)), missingSortIndexes: await missingCardSortIndexes(db) });
 }
 
 export async function POST(request: NextRequest) {
