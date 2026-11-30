@@ -2,9 +2,9 @@
  * @fileoverview Installer links for the desktop app (`apps/debate-native-wrapper`),
  * as data the features page's downloads block renders.
  *
- * The block has two columns: the Chrome extension on the left, in its own box
- * with {@link EXTENSION_DOWNLOAD_FEATURES}, and the app installers (plus the
- * DOI badges) on the right. They stack on narrow screens, extension first.
+ * The Chrome extension sits on the left of the hero, in its own box with
+ * {@link EXTENSION_DOWNLOAD_FEATURES}; the app installers (plus the DOI badges)
+ * sit under the video on the right, one equal-width cell per platform.
  *
  * Every link points at an asset of one GitHub release. Bump
  * `DESKTOP_RELEASE_TAG` and the file names together when a new wrapper
@@ -35,13 +35,13 @@ export interface DesktopInstaller {
 /** One OS's installers; the first is the one the main button downloads. */
 export interface DesktopPlatform {
   /** Stable key, also used as the button's test id suffix. */
-  id: "windows" | "macos" | "linux";
+  id: "windows" | "macos" | "linux" | "ios";
   /** OS name shown on the button. */
   name: string;
   installers: DesktopInstaller[];
 }
 
-/** Windows, macOS and Linux installers, recommended format first. */
+/** Windows, macOS, Linux and iOS (sideload) installers, recommended format first. */
 export const DESKTOP_DOWNLOADS: DesktopPlatform[] = [
   {
     id: "windows",
@@ -66,6 +66,13 @@ export const DESKTOP_DOWNLOADS: DesktopPlatform[] = [
       { label: ".appimage", href: `${RELEASE_BASE}/debate-ai-${DESKTOP_VERSION}-linux-x64.appimage` },
       { label: ".deb", href: `${RELEASE_BASE}/debate-ai-${DESKTOP_VERSION}-linux-x64.deb` },
       { label: ".rpm", href: `${RELEASE_BASE}/debate-ai-${DESKTOP_VERSION}-linux-x64.rpm` },
+    ],
+  },
+  {
+    id: "ios",
+    name: "iOS",
+    installers: [
+      { label: ".ipa (sideload)", href: `${RELEASE_BASE}/debate-ai-${DESKTOP_VERSION}-ios-arm64-unsigned-sideload.ipa` },
     ],
   },
 ];

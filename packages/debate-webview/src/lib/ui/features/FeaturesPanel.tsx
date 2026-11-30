@@ -446,7 +446,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
             </Reveal>
           ) : null}
 
-          <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-12" data-testid="hero-layout">
+          <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12" data-testid="hero-layout">
           <div className="order-2 min-w-0 text-center lg:order-1 lg:text-left" data-testid="hero-copy">
           <Reveal>
             <Pill className="mb-5">
@@ -472,12 +472,12 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
           <Reveal delay={400}>
             <div
               id="downloads"
-              className="mt-8 grid w-full items-start gap-6 scroll-mt-20 sm:grid-cols-[minmax(0,1fr)_auto]"
+              className="mt-8 flex w-full flex-col items-center gap-3 scroll-mt-20 lg:items-start"
               data-testid="downloads"
             >
-              {/* Left column: the Chrome extension, in its own box with what only it does. */}
+              {/* The Chrome extension, in its own box with what only it does. */}
               <div
-                className="flex w-full flex-col items-center gap-3 rounded-xl border border-border bg-card/60 p-4 text-left"
+                className="flex w-full max-w-xl flex-col items-center gap-3 rounded-xl border border-border bg-card/60 p-4 text-left"
                 data-testid="extension-download"
               >
                 <DownloadAppButton platform="chrome-extension-white" appId="noecbaibfhbmpapofcdkgchfifmoinfj" />
@@ -492,18 +492,38 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
                   ))}
                 </ul>
               </div>
+            </div>
+          </Reveal>
 
-              {/* Right column: the native app installers, then the DOI badges. Desktop badges
-                  come from the same library as the store badges, pointed at the direct
-                  installers rather than the stores the macOS and Windows artwork names. */}
-              <div className="flex flex-col items-center gap-4" data-testid="native-downloads">
-                <div className="flex flex-col items-center gap-3" data-testid="desktop-downloads">
+          </div>
+
+          <div
+            className="order-1 flex w-full min-w-0 flex-col gap-6 lg:order-2 lg:self-center"
+            data-testid="hero-media"
+          >
+            <div className="w-full min-w-0" data-testid="hero-video">
+              <Reveal>
+                {/* The README's banner, which doubles as the tour video's poster. */}
+                <FeatureVideo />
+              </Reveal>
+            </div>
+
+            {/* Under the video: the native app installers in one row of equal cells, then
+                the DOI badges. Desktop badges come from the same library as the store
+                badges, pointed at the direct installers rather than the stores the macOS
+                and Windows artwork names. */}
+            <Reveal delay={120}>
+              <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-4" data-testid="native-downloads">
+                <div
+                  className="grid w-full grid-cols-2 items-start justify-items-center gap-4 sm:grid-cols-4 sm:gap-3"
+                  data-testid="desktop-downloads"
+                >
                   {DESKTOP_DOWNLOADS.map((platform) => {
                     const [primary] = platform.installers;
                     return (
                       <div
                         key={platform.id}
-                        className="flex flex-col items-center gap-1"
+                        className="flex min-w-0 flex-col items-center gap-1"
                         data-testid={`desktop-download-${platform.id}`}
                       >
                         <DownloadAppButton
@@ -512,7 +532,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
                           newTab={false}
                           alt={`Download for ${platform.name} (${primary.label})`}
                         />
-                        <span className="flex gap-2 text-xs text-muted-foreground">
+                        <span className="flex flex-wrap justify-center gap-x-2 text-xs text-muted-foreground">
                           {platform.installers.map((installer) => (
                             <a key={installer.label} href={installer.href} className="hover:text-foreground hover:underline">
                               {installer.label}
@@ -523,20 +543,10 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
                     );
                   })}
                 </div>
-                <div data-testid="doi-badges">
+                <div className="flex w-full justify-center" data-testid="doi-badges">
                   <ReadmeBadgeRow row={DOI_BADGE_ROW} />
                 </div>
               </div>
-            </div>
-          </Reveal>
-
-
-          </div>
-
-          <div className="order-1 w-full min-w-0 lg:order-2 lg:self-center" data-testid="hero-video">
-            <Reveal>
-              {/* The README's banner, which doubles as the tour video's poster. */}
-              <FeatureVideo />
             </Reveal>
           </div>
           </div>
