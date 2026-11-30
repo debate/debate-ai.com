@@ -71,9 +71,45 @@ describe("describeRestored", () => {
     expect(describeRestored({}, 0, { somethingNew: 2 })).toBe("Restored 2 saved work items.")
     expect(describeRestored({}, 0, { quickCards: 0 })).toBe("Nothing new to restore.")
   })
+
+  it("names restored account settings last", () => {
+    expect(describeRestored({ flows: 1 }, 2, {}, 3)).toBe("Restored 1 flow, 2 tool data records and 3 settings.")
+    expect(describeRestored({}, 0, {}, 1)).toBe("Restored 1 setting.")
+    expect(describeRestored({}, 0, {}, 0)).toBe("Nothing new to restore.")
+  })
 })
 
 describe("RestoreSavedData", () => {
+  it("names the restored settings, says existing ones were kept, and reloads the counts", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          restored: { flows: 0 },
+          restoredSettings: ["Color theme", "Editor settings", 7, ""],
+          skipped: [{ kind: "settings", title: "Flow auto-save", reason: "Already set in your account." }],
+        }),
+      }),
+    )
+    const onRestored = vi.fn()
+    const host = await render(<RestoreSavedData onRestored={onRestored} />)
+    await pick(host, '{"exportedAt":"x","settings":{"colorTheme":"blue"}}')
+    const status = host.querySelector('[role="status"]')?.textContent ?? ""
+    expect(status).toContain("Restored 2 settings.")
+    expect(status).toContain("Restored settings: Color theme, Editor settings.")
+    expect(status).toContain("Settings already in your account were kept.")
+    expect(host.querySelector('[aria-label="Skipped items"]')?.textContent).toContain("Flow auto-save — Already set in your account.")
+    expect(onRestored).toHaveBeenCalledTimes(1)
+  })
+
+  it("shows no settings line when no setting came back", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ restored: { flows: 1 }, restoredSettings: [], skipped: [] }) }))
+    const host = await render(<RestoreSavedData onRestored={vi.fn()} />)
+    await pick(host, '{"kind":"flows","id":1}')
+    expect(host.textContent).not.toContain("Restored settings:")
+  })
+
   it("posts the file, reports what was restored and skipped, and asks for a reload", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
