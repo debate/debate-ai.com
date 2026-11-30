@@ -23,8 +23,8 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Star, ExternalLink, EyeOff, Eye, ListPlus, ListVideo, Play } from "lucide-react"
-import { AddToPlaylistButton } from "../playlists/AddToPlaylistButton"
+import { ExternalLink, EyeOff, Eye, ListChecks, ListPlus, ListVideo, Play } from "lucide-react"
+import { AddToPlaylistButton, addToPlaylistLabel } from "../playlists/AddToPlaylistButton"
 import { getTournamentBadge, getTournamentLogo } from "../card/tournamentLogos"
 import { TournamentNameBadge } from "../card/TournamentNameBadge"
 import { cn } from "../../../ui/lib/utils"
@@ -201,13 +201,11 @@ export function VideoListRow({
   stackVideos,
   stackIndex,
   onStackSelect,
-  isFavorite,
   isHidden,
   isTopPick,
   isRoundMode,
   showWatched,
   showThumbnails,
-  onToggleFavorite,
   onHideVideo,
   onUnhideVideo,
   onSearch,
@@ -225,14 +223,12 @@ export function VideoListRow({
   stackIndex: number
   /** Flips the row to another member of the stack. */
   onStackSelect: (index: number) => void
-  isFavorite: boolean
   isHidden: boolean
   isTopPick: boolean
   isRoundMode: boolean
   /** Draws the "Last watched" cell, for the watch-history listing. */
   showWatched?: boolean
   showThumbnails: boolean
-  onToggleFavorite: (videoId: string) => void
   onHideVideo: (videoId: string) => void
   onUnhideVideo: (videoId: string) => void
   /** Fallback for a team name with no team page (no team code): searches the library for it. */
@@ -514,41 +510,28 @@ export function VideoListRow({
                   <TooltipContent>Watch on YouTube</TooltipContent>
                 </Tooltip>
 
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      onClick={() => onToggleFavorite(videoId)}
-                      className={cn(
-                        ACTION_SLOT,
-                        "transition-colors",
-                        isFavorite
-                          ? "text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300"
-                          : "text-muted-foreground hover:text-foreground",
-                      )}
-                      aria-label={isFavorite ? "Remove from My Favorites" : "Star to add to My Favorites"}
-                    >
-                      <Star className={cn(ACTION_ICON, isFavorite && "fill-current")} />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent>{isFavorite ? "Remove from My Favorites" : "Star to add to My Favorites"}</TooltipContent>
-                </Tooltip>
-
                 <AddToPlaylistButton
                   videoId={videoId}
                   videoTitle={title}
-                  renderTrigger={(open) => (
+                  renderTrigger={(open, { inPlaylist }) => (
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <button
                           type="button"
                           onClick={open}
-                          className={cn(ACTION_SLOT, "text-muted-foreground transition-colors hover:text-foreground")}
-                          aria-label="Add to playlist"
+                          className={cn(
+                            ACTION_SLOT,
+                            "transition-colors",
+                            inPlaylist
+                              ? "text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300"
+                              : "text-muted-foreground hover:text-foreground",
+                          )}
+                          aria-label={addToPlaylistLabel(inPlaylist)}
                         >
-                          <ListPlus className={ACTION_ICON} />
+                          {inPlaylist ? <ListChecks className={ACTION_ICON} /> : <ListPlus className={ACTION_ICON} />}
                         </button>
                       </TooltipTrigger>
-                      <TooltipContent>Add to playlist</TooltipContent>
+                      <TooltipContent>{addToPlaylistLabel(inPlaylist)}</TooltipContent>
                     </Tooltip>
                   )}
                 />

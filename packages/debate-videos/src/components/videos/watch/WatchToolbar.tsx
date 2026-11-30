@@ -3,8 +3,7 @@
  *
  * Deliberately the same controls, icons and tooltips as the floating popout
  * player's strip — they are the same {@link PlayerIconButton}s, one size up —
- * plus the three that only a page can offer: a permalink to copy, a favourite
- * toggle, and fullscreen.
+ * plus the two that only a page can offer: a permalink to copy, and fullscreen.
  *
  * "Minimize" means on this page what it means in the popout player: shrink
  * the video out of the way. Here that is leaving the page for the library,
@@ -33,7 +32,6 @@ import {
   RotateCcw,
   Scale,
   SkipForward,
-  Star,
   X,
 } from "lucide-react"
 import { TooltipProvider } from "../../../ui/primitives/tooltip"
@@ -60,10 +58,9 @@ interface WatchToolbarProps {
   isTranscriptOpen: boolean
   /** Whether this video has a transcript at all; hides the captions control when it doesn't. */
   hasTranscript: boolean
-  isFavorite: boolean
   /**
-   * An "add to playlist" control drawn right after the star, which keeps
-   * adding to My Favorites in one click. Left out when not given.
+   * The "add to playlist" control, whose dialog also holds My Favorites.
+   * Left out when not given.
    */
   playlistControl?: ReactNode
   isInQueue: boolean
@@ -92,7 +89,6 @@ interface WatchToolbarProps {
   onTogglePip: () => void
   onToggleFullscreen: () => void
   onToggleTranscript: () => void
-  onToggleFavorite: () => void
   onAddToQueue: () => void
   onCopyLink: () => void
   /** Saves a new copy format and copies in it straight away. */
@@ -119,7 +115,6 @@ export function WatchToolbar({
   isFullscreen,
   isTranscriptOpen,
   hasTranscript,
-  isFavorite,
   playlistControl,
   isInQueue,
   isLinkCopied,
@@ -136,7 +131,6 @@ export function WatchToolbar({
   onTogglePip,
   onToggleFullscreen,
   onToggleTranscript,
-  onToggleFavorite,
   onAddToQueue,
   onCopyLink,
   onCopyFormatChange,
@@ -214,15 +208,6 @@ export function WatchToolbar({
         )}
 
         <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
-
-        <PlayerIconButton
-          size="md"
-          icon={Star}
-          label={isFavorite ? "Remove from My Favorites" : "Star to add to My Favorites"}
-          active={isFavorite}
-          className={isFavorite ? "text-amber-600 dark:text-amber-400 bg-transparent" : undefined}
-          onClick={onToggleFavorite}
-        />
 
         {playlistControl}
 

@@ -34,8 +34,6 @@ async function mountCard(v: VideoType): Promise<HTMLElement> {
       video={v}
       showThumbnails
       showDescription
-      isFavorite={false}
-      onToggleFavorite={noop}
       onBadgeClick={noop}
       onHideVideo={noop}
       onUnhideVideo={noop}

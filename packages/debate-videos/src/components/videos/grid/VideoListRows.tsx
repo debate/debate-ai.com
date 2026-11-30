@@ -51,8 +51,6 @@ export { cleanTournamentName } from "./video-tree"
 interface VideoListRowsProps {
   videos: VideoType[]
   videoContainerRef: React.RefObject<HTMLDivElement | null>
-  favorites: Set<string>
-  onToggleFavorite: (videoId: string) => void
   onHideVideo: (videoId: string) => void
   onUnhideVideo: (videoId: string) => void
   hiddenVideos: Set<string>
@@ -231,8 +229,6 @@ function CollapseLevelControl({
 export function VideoListRows({
   videos,
   videoContainerRef,
-  favorites,
-  onToggleFavorite,
   onHideVideo,
   onUnhideVideo,
   hiddenVideos,
@@ -352,13 +348,11 @@ export function VideoListRows({
     isRoundMode,
     showWatched,
     showThumbnails,
-    favorites,
     hiddenVideos,
     topPicks,
     stackSelection,
     onStackSelect: (slotKey, index) =>
       setStackSelection((current) => ({ ...current, [slotKey]: index })),
-    onToggleFavorite,
     onHideVideo,
     onUnhideVideo,
     onSearch,
