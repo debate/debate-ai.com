@@ -112,7 +112,7 @@ export function AccountSwitcherSubmenu(props: AccountSwitcherProps) {
           <span className="ml-auto text-xs text-muted-foreground">{accounts.length}</span>
         ) : null}
       </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className="max-h-[min(28rem,var(--radix-dropdown-menu-content-available-height))] w-72 overflow-y-auto rounded-lg">
+      <DropdownMenuSubContent className="z-[70] max-h-[min(28rem,var(--radix-dropdown-menu-content-available-height))] w-72 overflow-y-auto rounded-lg">
         <AccountSwitcherItems {...props} />
       </DropdownMenuSubContent>
     </DropdownMenuSub>
