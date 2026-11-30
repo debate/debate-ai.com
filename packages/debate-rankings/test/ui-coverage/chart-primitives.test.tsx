@@ -72,16 +72,16 @@ describe("ChartContainer and ChartStyle", () => {
 describe("ChartTooltipContent", () => {
   it("throws outside a chart container", async () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
-    await expect(mount(<ChartTooltipContent active payload={[{ name: "aff", value: 1, payload: {} }]} />)).rejects.toThrow(
+    await expect(mount(<ChartTooltipContent active payload={[{ name: "aff", value: 1, payload: {} }] as never} />)).rejects.toThrow(
       "useChart must be used within a <ChartContainer />",
     );
     spy.mockRestore();
   });
 
   it("renders nothing while inactive or without a payload", async () => {
-    view = await mount(inContainer(<ChartTooltipContent active={false} payload={[{ name: "aff", payload: {} }]} />));
+    view = await mount(inContainer(<ChartTooltipContent active={false} payload={[{ name: "aff", payload: {} }] as never} />));
     expect(view.container.querySelector(".shadow-xl")).toBeNull();
-    await view.rerender(inContainer(<ChartTooltipContent active payload={[]} />));
+    await view.rerender(inContainer(<ChartTooltipContent active payload={[] as never} />));
     expect(view.container.querySelector(".shadow-xl")).toBeNull();
   });
 
@@ -95,7 +95,7 @@ describe("ChartTooltipContent", () => {
             { name: "aff", dataKey: "aff", value: 12345, color: "#2563eb", payload: { fill: "#00ff00" } },
             { name: "hidden", value: 3, type: "none", payload: {} },
             { name: "neg", value: "7%", color: "#dc2626", payload: {} },
-          ]}
+          ] as never}
         />,
       ),
     );
@@ -113,7 +113,7 @@ describe("ChartTooltipContent", () => {
 
   it("honors hideLabel, hideIndicator, a custom color and a labelFormatter", async () => {
     const payload = [{ name: "aff", dataKey: "aff", value: 2, payload: {} }];
-    view = await mount(inContainer(<ChartTooltipContent active hideLabel hideIndicator payload={payload} />));
+    view = await mount(inContainer(<ChartTooltipContent active hideLabel hideIndicator payload={payload as never} />));
     expect(view.container.querySelector(".shadow-xl > .font-medium")).toBeNull();
     expect(view.container.querySelector("div.shrink-0")).toBeNull();
 
@@ -125,7 +125,7 @@ describe("ChartTooltipContent", () => {
           label="Round 1"
           labelFormatter={(value) => `fmt:${String(value)}`}
           labelClassName="lab"
-          payload={payload}
+          payload={payload as never}
         />,
       ),
     );
@@ -135,16 +135,16 @@ describe("ChartTooltipContent", () => {
 
   it("falls back to the raw string label and omits the label when nothing resolves", async () => {
     const payload = [{ name: "aff", dataKey: "aff", value: 2, payload: {} }];
-    view = await mount(inContainer(<ChartTooltipContent active label="Round 9" payload={payload} />));
+    view = await mount(inContainer(<ChartTooltipContent active label="Round 9" payload={payload as never} />));
     expect(view.container.querySelector(".shadow-xl > .font-medium")?.textContent).toBe("Round 9");
-    await view.rerender(inContainer(<ChartTooltipContent active payload={[{ name: "zzz", value: 1, payload: {} }]} />, {}));
+    await view.rerender(inContainer(<ChartTooltipContent active payload={[{ name: "zzz", value: 1, payload: {} }] as never} />, {}));
     expect(view.container.querySelector(".shadow-xl > .font-medium")).toBeNull();
   });
 
   it("nests the label inside the row for a single line or dashed indicator", async () => {
     view = await mount(
       inContainer(
-        <ChartTooltipContent active indicator="dashed" label="aff" payload={[{ name: "aff", dataKey: "aff", value: 5, payload: {} }]} />,
+        <ChartTooltipContent active indicator="dashed" label="aff" payload={[{ name: "aff", dataKey: "aff", value: 5, payload: {} }] as never} />,
       ),
     );
     expect(view.container.querySelector(".shadow-xl > .font-medium")).toBeNull();
@@ -164,7 +164,7 @@ describe("ChartTooltipContent", () => {
           payload={[
             { name: "aff", value: 4, payload: {} },
             { name: "neg", payload: {} },
-          ]}
+          ] as never}
         />,
         { aff: { label: "A" }, neg: { label: "N", icon: Icon } },
       ),
@@ -181,7 +181,7 @@ describe("ChartTooltipContent", () => {
           active
           nameKey="side"
           indicator="line"
-          payload={[{ value: 1, payload: { side: "neg" } }]}
+          payload={[{ value: 1, payload: { side: "neg" } }] as never}
         />,
       ),
     );
@@ -191,7 +191,7 @@ describe("ChartTooltipContent", () => {
 
 describe("ChartLegendContent", () => {
   it("renders nothing without a payload", async () => {
-    view = await mount(inContainer(<ChartLegendContent payload={[]} />));
+    view = await mount(inContainer(<ChartLegendContent payload={[] as never} />));
     expect(view.container.querySelector(".justify-center.gap-4")).toBeNull();
   });
 
@@ -204,7 +204,7 @@ describe("ChartLegendContent", () => {
             { value: "aff", dataKey: "aff", color: "#2563eb", type: "line" },
             { value: "x", dataKey: "x", color: "#000", type: "none" },
             { value: "neg", dataKey: "neg", color: "#dc2626", type: "line" },
-          ]}
+          ] as never}
         />,
       ),
     );
@@ -218,10 +218,10 @@ describe("ChartLegendContent", () => {
   it("puts the legend on top and shows or hides config icons", async () => {
     const Icon = () => <svg id="legend-icon" />;
     const payload = [{ value: "aff", dataKey: "aff", color: "#2563eb", type: "line" as const }];
-    view = await mount(inContainer(<ChartLegendContent className="lg" verticalAlign="top" nameKey="aff" payload={payload} />, { aff: { label: "A", icon: Icon } }));
+    view = await mount(inContainer(<ChartLegendContent className="lg" verticalAlign="top" nameKey="aff" payload={payload as never} />, { aff: { label: "A", icon: Icon } }));
     expect(view.container.querySelector(".lg")?.className).toContain("pb-3");
     expect(view.container.querySelector("#legend-icon")).not.toBeNull();
-    await view.rerender(inContainer(<ChartLegendContent className="lg" hideIcon payload={payload} />, { aff: { label: "A", icon: Icon } }));
+    await view.rerender(inContainer(<ChartLegendContent className="lg" hideIcon payload={payload as never} />, { aff: { label: "A", icon: Icon } }));
     expect(view.container.querySelector("#legend-icon")).toBeNull();
     expect(view.container.querySelector(".lg")?.textContent).toBe("A");
   });

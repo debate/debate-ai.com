@@ -36,10 +36,10 @@ export const NAV: { label: string; href: string }[] = [
   { label: "Site Format", href: "#site-format" },
   { label: "Submissions", href: "#submissions" },
   { label: "Call for Papers", href: "#call-for-papers" },
-  { label: "Peer Review", href: "/journal/peer-review" },
-  { label: "Licensing", href: "/journal/licensing" },
-  { label: "Fees", href: "/journal/fees" },
-  { label: "Editorial Board", href: "/journal/editorial-board" },
+  { label: "Peer Review", href: "#peer-review" },
+  { label: "Licensing", href: "#licensing" },
+  { label: "Fees", href: "#fees" },
+  { label: "Editorial Board", href: "#editorial-board" },
 ]
 
 function Detail({ label, children }: { label: string; children: ReactNode }) {

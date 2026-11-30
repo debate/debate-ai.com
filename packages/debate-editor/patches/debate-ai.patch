@@ -2543,7 +2543,7 @@ index 0c99bbb..06caa7a 100644
      const view = this.view;
      if (!view || !view.editable) {
 diff --git a/src/editor/quick-cards-store.ts b/src/editor/quick-cards-store.ts
-index f2defc3..30dd5c5 100644
+index f2defc3..1f6d1b0 100644
 --- a/src/editor/quick-cards-store.ts
 +++ b/src/editor/quick-cards-store.ts
 @@ -19,10 +19,35 @@
@@ -2582,7 +2582,7 @@ index f2defc3..30dd5c5 100644
  
  export interface QuickCard {
    /** UUID minted at creation — stable identity. */
-@@ -139,11 +164,13 @@ export function buildQuickCard(input: {
+@@ -139,16 +164,34 @@ export function buildQuickCard(input: {
    };
  }
  
@@ -2594,10 +2594,32 @@ index f2defc3..30dd5c5 100644
    private hostUnsubscribe: (() => void) | null = null;
    private initialized = false;
 +  private remoteAvailable = false;
++
++  /** The first `init()`'s promise, which `ready()` hands to later callers. */
++  private initPromise: Promise<void> | null = null;
  
    /** Eagerly load from whichever backend is active. Idempotent.
     *  Call once during renderer boot — every surface (add / search /
-@@ -168,10 +195,58 @@ class QuickCardsStore {
+    *  manage / home) reads through this single cache. */
+-  async init(): Promise<void> {
++  init(): Promise<void> {
++    if (!this.initPromise) this.initPromise = this.load();
++    return this.initPromise;
++  }
++
++  /** Resolves once the first load — and, on the web, the account merge —
++   *  has finished, starting it if nothing has yet. A deep link to one card
++   *  (`?quickCard=`) waits on this so a card that only arrives with the
++   *  merge is still found. */
++  ready(): Promise<void> {
++    return this.init();
++  }
++
++  private async load(): Promise<void> {
+     if (this.initialized) return;
+     this.initialized = true;
+     const electron = getElectronHost();
+@@ -168,10 +211,58 @@ class QuickCardsStore {
          this.cards = sanitizeCards(await webLibrary.load());
          this.fire();
        });
@@ -2656,7 +2678,7 @@ index f2defc3..30dd5c5 100644
    /** Snapshot of the full library (unfiltered, unsorted — insertion
     *  order on web; main's order on Electron). Consumers sort/scope. */
    list(): QuickCard[] {
-@@ -191,6 +266,11 @@ class QuickCardsStore {
+@@ -191,6 +282,11 @@ class QuickCardsStore {
        await electron.quickCardsUpsert(card);
      } else {
        void webLibrary.save(this.cards);
@@ -2668,7 +2690,7 @@ index f2defc3..30dd5c5 100644
      }
      this.fire();
    }
-@@ -204,6 +284,13 @@ class QuickCardsStore {
+@@ -204,6 +300,13 @@ class QuickCardsStore {
        await electron.quickCardsBulkUpsert(cards);
      } else {
        void webLibrary.save(this.cards);
@@ -2682,7 +2704,7 @@ index f2defc3..30dd5c5 100644
      }
      this.fire();
    }
-@@ -215,6 +302,11 @@ class QuickCardsStore {
+@@ -215,6 +318,11 @@ class QuickCardsStore {
        await electron.quickCardsRemove(id);
      } else {
        void webLibrary.save(this.cards);
@@ -2694,7 +2716,7 @@ index f2defc3..30dd5c5 100644
      }
      this.fire();
    }
-@@ -226,6 +318,11 @@ class QuickCardsStore {
+@@ -226,6 +334,11 @@ class QuickCardsStore {
        await electron.quickCardsClear();
      } else {
        void webLibrary.save(this.cards);
@@ -2706,7 +2728,7 @@ index f2defc3..30dd5c5 100644
      }
      this.fire();
    }
-@@ -247,8 +344,12 @@ const webLibrary = new WebSharedStore<QuickCard[]>(
+@@ -247,8 +360,12 @@ const webLibrary = new WebSharedStore<QuickCard[]>(
    'quick-cards library',
  );
  
@@ -2720,7 +2742,7 @@ index f2defc3..30dd5c5 100644
  }
  
  /** Web load: IndexedDB, migrating once from the old localStorage backend while
-@@ -270,14 +371,33 @@ function readLegacyLocalCards(): QuickCard[] {
+@@ -270,14 +387,33 @@ function readLegacyLocalCards(): QuickCard[] {
      const raw = localStorage.getItem(STORAGE_KEY);
      if (!raw) return [];
      const parsed = JSON.parse(raw);
