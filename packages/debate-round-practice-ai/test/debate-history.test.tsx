@@ -557,3 +557,31 @@ describe("DebateHistory older rounds", () => {
     expect(merged.map((d) => d.id)).toEqual(["2", "1", "0"]);
   });
 });
+
+describe("DebateHistory progress panel", () => {
+  const verdict = (winner: string) => JSON.stringify({ verdict: { winner, reason: "" } });
+  const panel = (m: Mounted) => m.container.querySelector('[data-testid="debate-history-progress"]');
+
+  it("shows the win rate per opponent level for finished rounds", async () => {
+    client.listDebateHistory.mockResolvedValue([
+      { ...record("1", "Tariffs"), botLevel: "Hard", outcome: verdict("User") },
+      { ...record("2", "Nukes"), botLevel: "Easy", outcome: verdict("Bot") },
+      { ...record("3", "UBI"), botLevel: "Hard", outcome: verdict("Bot") },
+      { ...record("4", "Space"), botLevel: "Hard", outcome: "" },
+    ]);
+    mounted = await mount(<DebateHistory onBack={() => {}} />);
+    const text = panel(mounted)?.textContent ?? "";
+    expect(text).toContain("Your progress");
+    expect(text).toContain("33% wins over 3 finished rounds.");
+    const rows = [...(panel(mounted)?.querySelectorAll("tbody tr") ?? [])].map((row) => row.textContent);
+    expect(rows).toEqual(["Easy0–10%", "Hard1–150%"]);
+    // Only two windows of two or more rounds produce a recent form.
+    expect(mounted.container.querySelector('[data-testid="debate-history-progress-form"]')).toBeNull();
+  });
+
+  it("is hidden while no round has finished", async () => {
+    client.listDebateHistory.mockResolvedValue([record("1", "Tariffs")]);
+    mounted = await mount(<DebateHistory onBack={() => {}} />);
+    expect(panel(mounted)).toBeNull();
+  });
+});
