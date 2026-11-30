@@ -1,7 +1,7 @@
 /**
  * @file editorial-board.ts
  * @description The Debate Argument Intelligence Journal's editorial board, as
- * data. The Editorial Board page (`content/docs/journal/editorial-board.mdx`)
+ * data. The Editorial Board page (`content/journal/editorial-board.mdx`)
  * renders `<EditorialBoard />`, which reads {@link EDITORIAL_BOARD}.
  *
  * To add someone, append an entry below; nothing else needs to change. No
