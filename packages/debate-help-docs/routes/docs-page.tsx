@@ -10,7 +10,6 @@ import { getMDXComponents } from '../mdx-components';
 import type { Metadata } from 'next';
 import { AskAIButton } from 'ask-ai-button';
 import { Sparkles } from 'lucide-react';
-import { LLMCopyButton } from '../components/fumadocs/ai/llm-copy-button';
 import { MarksMenu } from '../components/guides/highlight-toggle';
 import { VoiceReadButton } from '../components/guides/voice-read-button';
 import { PageSuggestedQuestions, SuggestQuestionsToggle } from '../components/guides/suggest-questions';

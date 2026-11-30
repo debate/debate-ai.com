@@ -13,7 +13,6 @@ import defaultMdxComponents from 'fumadocs-ui/mdx';
 import { getMDXComponents } from '../mdx-components';
 import { AskAIButton } from 'ask-ai-button';
 import { Sparkles } from 'lucide-react';
-import { LLMCopyButton } from '../components/fumadocs/ai/llm-copy-button';
 import { PageNavigationMenu } from '../components/fumadocs/layout/page-navigation-menu';
 import { getPageBreadcrumbs } from '../lib/fumadocs/page-breadcrumbs';
 import { getPageNeighbours } from '../lib/fumadocs/page-neighbours';
