@@ -57,7 +57,7 @@ export interface CitationAuthorLink {
 
 /** A docs page that cites a card, for the "cited in" links. */
 export interface CitedInPage {
-  /** Absolute path, e.g. `/docs/journal/synergy-slayer-critiques/02-original-sin`. */
+  /** Absolute path, e.g. `/journal/synergy-slayer-critiques/02-original-sin`. */
   path: string;
   title: string;
 }
@@ -70,7 +70,7 @@ export interface CitationRecord {
   collection: string;
   /** The collection's title, for the back link: `The Synergy Slayer of Critiques in Debate`. */
   collectionTitle: string;
-  /** The References page: `/docs/journal/synergy-slayer-critiques/references`. */
+  /** The References page: `/journal/synergy-slayer-critiques/references`. */
   pagePath: string;
   /** Anchor of the card on that page, `ref-ackerman-2020`. The card is at `pagePath#anchor`. */
   anchor: string;

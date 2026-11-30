@@ -33,7 +33,7 @@ const BODY = "The free exchange of information and ideas, the lifeblood of a lib
 function citation(id: string, number: string, html: string, authors: string, year: string) {
   const a = document.createElement("a");
   a.className = "citation-link";
-  a.href = `/docs/journal/synergy-slayer-critiques/references#ref-${id}`;
+  a.href = `/journal/synergy-slayer-critiques/references#ref-${id}`;
   a.textContent = `${authors} (${year})`;
   a.setAttribute("data-citation-number", number);
   a.setAttribute("data-citation", html);
