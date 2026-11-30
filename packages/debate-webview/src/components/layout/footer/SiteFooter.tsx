@@ -39,7 +39,7 @@
 
 import Link from "next/link";
 import { BookOpen, FileText } from "lucide-react";
-import { SiYoutube } from "@icons-pack/react-simple-icons";
+import { SiFacebook, SiYoutube } from "@icons-pack/react-simple-icons";
 
 import {
   APP_DOCK_LINKS,
@@ -86,12 +86,15 @@ const toLinks = (links: FooterLink[]): FooterSectionLink[] =>
 /** Debate AI's YouTube channel, shown beside the site links as an icon. */
 const YOUTUBE_URL = "https://www.youtube.com/@agents_dev_vids";
 
+/** The Debate Coaches Facebook group, shown beside the site links as an icon. */
+const FACEBOOK_URL = "https://www.facebook.com/groups/DEBATECOACHES";
+
 /** Terms and Privacy print as text beside the copyright, not as icons. */
 const LEGAL_HREFS = new Set(["/legal/terms", "/legal/privacy"]);
 
 /**
  * The brand block's icon row: `FOOTER_LINKS` in their own order (minus the two
- * legal pages, which have their own text links), Docs drawn as a document, then YouTube. YouTube is footer-only, so it is added here rather
+ * legal pages, which have their own text links), Docs drawn as a document, then YouTube and the Facebook group. YouTube and Facebook are footer-only, so it is added here rather
  * than to `FOOTER_LINKS`, which the sidebar footer and the dock menu share.
  */
 const SITE_ICON_LINKS: FooterSectionLink[] = [
@@ -99,6 +102,7 @@ const SITE_ICON_LINKS: FooterSectionLink[] = [
     .filter((link) => !LEGAL_HREFS.has(link.href))
     .map((link) => (link.label === "Docs" ? { ...link, icon: FileText } : link)),
   { href: YOUTUBE_URL, label: "YouTube", icon: SiYoutube },
+  { href: FACEBOOK_URL, label: "Debate Coaches Facebook group", icon: SiFacebook },
 ];
 
 /**

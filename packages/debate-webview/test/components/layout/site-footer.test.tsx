@@ -171,8 +171,22 @@ describe("SiteFooter", () => {
       // Icons only: the name is not printed as visible text.
       expect(site).not.toContain(`<span>${name}</span>`);
     }
-    expect(site.match(/<li>|<li /g)).toHaveLength(5);
+    expect(site.match(/<li>|<li /g)).toHaveLength(6);
     expect(site).toContain('href="https://www.youtube.com/@agents_dev_vids"');
+  });
+
+  it("links the Debate Coaches Facebook group as an icon button that opens in a new tab", () => {
+    const site = html.match(/<nav aria-label="Site"[^>]*>[\s\S]*?<\/nav>/)?.[0] ?? "";
+    const link =
+      site.match(/<a [^>]*href="https:\/\/www\.facebook\.com\/groups\/DEBATECOACHES"[^>]*>[\s\S]*?<\/a>/)?.[0] ??
+      "";
+    expect(link).toContain('target="_blank"');
+    expect(link).toContain('rel="noopener noreferrer"');
+    expect(link).toContain('aria-label="Debate Coaches Facebook group"');
+    expect(link).toContain('title="Debate Coaches Facebook group"');
+    expect(link).toContain("<svg");
+    expect(link).toContain("size-9");
+    expect(link).not.toContain("<span>");
   });
 
   it("follows in-app routes in place, so the sidebar and player survive the hop", () => {
