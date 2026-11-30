@@ -83,7 +83,7 @@ const toLinks = (links: FooterLink[]): FooterSectionLink[] =>
   }));
 
 /** Debate AI's YouTube channel, shown beside the site links as an icon. */
-const YOUTUBE_URL = "https://www.youtube.com/@debate-ai";
+const YOUTUBE_URL = "https://www.youtube.com/@agents_dev_vids";
 
 /** Terms and Privacy print as text beside the copyright, not as icons. */
 const LEGAL_HREFS = new Set(["/legal/terms", "/legal/privacy"]);

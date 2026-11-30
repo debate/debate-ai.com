@@ -24,6 +24,9 @@ export {
   mergeRemoteViewerState as mergeRemoteNewsViewerState,
 } from "./state/newsStream";
 export {
+  DAILY_BEST_CARD_COMMENT_LINK_PARAM,
+  DAILY_BEST_CARD_PAGE_HREF,
+  buildDailyBestCardCommentOpenHref,
   MAX_DAILY_BEST_CARD_COMMENT_TEXT_LENGTH,
   MAX_SAVED_DAILY_BEST_CARD_COMMENT_BYTES,
   isValidDailyBestCardComment,

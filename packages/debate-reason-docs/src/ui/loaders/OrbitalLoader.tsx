@@ -1,13 +1,24 @@
 "use client"
 
-import { useMemo } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { cn } from "../lib/utils"
+import {
+  pickLoadingAnimation,
+  prefersReducedMotion,
+  readAccentHue,
+  renderLoadingAnimation,
+} from "./loading-animations"
 
 export type OrbitalLoaderSize = "sm" | "md" | "lg"
 
 interface OrbitalLoaderProps {
   size?: OrbitalLoaderSize
   className?: string
+  /**
+   * Draws one of the `grab-url/animations` loaders, picked at random per mount
+   * and coloured to the accent hue, in the middle of the sphere.
+   */
+  centerIcon?: boolean
 }
 
 const sizeConfig = {
@@ -27,6 +38,28 @@ const lineColors = [
   "hsl(calc(var(--accent-hue) + 280), 80%, 65%)",
   "hsl(calc(var(--accent-hue) + 320), 80%, 70%)",
 ]
+
+/**
+ * A random loading clip in the middle of the sphere. Picked after mount, not
+ * while rendering, so the server markup and the first client render agree.
+ */
+function CenterIcon({ size }: { size: number }) {
+  const [markup, setMarkup] = useState<string | null>(null)
+  useEffect(() => {
+    const animation = pickLoadingAnimation({ staticFrame: prefersReducedMotion() })
+    setMarkup(renderLoadingAnimation(animation, { size, hue: readAccentHue() }))
+  }, [size])
+  if (!markup) return null
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="orbital-center-icon"
+      className="absolute inset-0 flex items-center justify-center [&>svg]:h-auto [&>svg]:max-w-full"
+      // Markup built from constants in `grab-url/animations` and hex colours; nothing user-supplied.
+      dangerouslySetInnerHTML={{ __html: markup }}
+    />
+  )
+}
 
 function OrbitalLine({
   angle,
@@ -57,7 +90,7 @@ function OrbitalLine({
   )
 }
 
-export function OrbitalLoader({ size = "md", className }: OrbitalLoaderProps) {
+export function OrbitalLoader({ size = "md", className, centerIcon = false }: OrbitalLoaderProps) {
   const config = sizeConfig[size]
 
   const lines = useMemo(() => {
@@ -116,6 +149,7 @@ export function OrbitalLoader({ size = "md", className }: OrbitalLoaderProps) {
         }}
       />
       {lines}
+      {centerIcon && <CenterIcon size={Math.round(config.sphereSize * 0.4)} />}
     </div>
   )
 }
