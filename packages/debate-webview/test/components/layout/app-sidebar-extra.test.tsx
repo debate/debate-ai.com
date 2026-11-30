@@ -1,0 +1,68 @@
+/** @vitest-environment jsdom */
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+
+const state = vi.hoisted(() => ({ pathname: "/tools" as string | null, docsRoute: false }))
+
+vi.mock("next/navigation", () => ({ usePathname: () => state.pathname }))
+vi.mock("@debate-ai/videos", () => ({ LibrarySidebarTree: () => <div data-stub="tree" /> }))
+vi.mock("@debate-ai/reason-docs/lib/reason-docs/sidebar-routes", () => ({ showsReasonDocsPanels: () => state.docsRoute }))
+vi.mock("@debate-ai/reason-docs/docs/ReasonDocsSidebarPanels", () => ({
+  ReasonDocsSidebarPanels: ({ fill }: { fill?: boolean }) => <div data-stub="panels" data-fill={String(!!fill)} />,
+}))
+vi.mock("../../../src/components/layout/CategoryDock", () => ({
+  CategoryDock: ({ embedded }: { embedded?: boolean }) => <div data-stub="dock" data-embedded={String(!!embedded)} />,
+}))
+
+import { AppSidebar, DOCS_SIDEBAR_SLOT_ID } from "../../../src/components/layout/app-sidebar/app-sidebar"
+import { button, cleanup, click, installDomShims, mount } from "../../helpers/dom"
+
+const stub = (name: string) => document.querySelector(`[data-stub="${name}"]`)
+
+beforeAll(installDomShims)
+beforeEach(() => {
+  state.pathname = "/tools"
+  state.docsRoute = false
+})
+afterEach(cleanup)
+
+describe("AppSidebar", () => {
+  it("shows the embedded dock and the library tree on a normal route", () => {
+    mount(<AppSidebar />)
+    expect(stub("dock")?.getAttribute("data-embedded")).toBe("true")
+    expect(stub("tree")).not.toBeNull()
+    expect(stub("panels")).toBeNull()
+    expect(document.getElementById(DOCS_SIDEBAR_SLOT_ID)).toBeNull()
+    expect(document.body.textContent).not.toContain("Collapse to icons")
+  })
+
+  it("swaps the tree for the document panels on an editor route", () => {
+    state.docsRoute = true
+    mount(<AppSidebar />)
+    expect(stub("panels")?.getAttribute("data-fill")).toBe("true")
+    expect(stub("tree")).toBeNull()
+  })
+
+  it("keeps the tree on an editor route when the panels are switched off", () => {
+    state.docsRoute = true
+    mount(<AppSidebar docsPanels={false} />)
+    expect(stub("panels")).toBeNull()
+    expect(stub("tree")).not.toBeNull()
+  })
+
+  it("offers a collapse button when a handler is given", () => {
+    const onCollapseToRail = vi.fn()
+    mount(<AppSidebar onCollapseToRail={onCollapseToRail} />)
+    click(button("Collapse to icons"))
+    expect(onCollapseToRail).toHaveBeenCalledTimes(1)
+  })
+
+  it("leaves a slot for the docs navigation on a docs path, and tolerates no pathname", () => {
+    state.pathname = "/docs/intro"
+    mount(<AppSidebar />)
+    expect(document.getElementById(DOCS_SIDEBAR_SLOT_ID)).not.toBeNull()
+    cleanup()
+    state.pathname = null
+    mount(<AppSidebar />)
+    expect(document.getElementById(DOCS_SIDEBAR_SLOT_ID)).toBeNull()
+  })
+})

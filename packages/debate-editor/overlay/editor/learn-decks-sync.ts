@@ -81,10 +81,25 @@ export class LearnDecksSync {
   private baseline = new Map<string, CustomDeck>();
   /** deckId → the deck as last *confirmed* landed on the account (create/op/fallback push actually resolved), for `getDeckSyncStatus`. */
   private landed = new Map<string, CustomDeck>();
-  private initialized = false;
+  private initPromise: Promise<void> | null = null;
   private statusListeners = new Set<() => void>();
+  private resolveReady!: () => void;
+  private readonly readyPromise = new Promise<void>((resolve) => {
+    this.resolveReady = resolve;
+  });
 
   constructor(private readonly store: LearnStore) {}
+
+  /**
+   * Resolves once the first `init()` has finished its merge (or found
+   * nothing to merge: signed out, a failed request, Electron) — whoever
+   * called it. Lets a caller that didn't start the merge, such as a
+   * `?flashcardDeck=` link (`flashcard-deck-link-open.ts`), wait for decks
+   * adopted from the account. Pending until `init()` is called.
+   */
+  ready(): Promise<void> {
+    return this.readyPromise;
+  }
 
   /** Whether this browser is signed in and syncing decks to the account (web only — always `false` under Electron or before the first successful merge). */
   isSynced(): boolean {
@@ -119,10 +134,20 @@ export class LearnDecksSync {
     for (const listener of this.statusListeners) listener();
   }
 
-  /** Web-only best-effort merge + ongoing mirror of custom decks. Call once, after `loadLearnStore()` resolves. Idempotent; no-op under Electron. */
-  async init(): Promise<void> {
-    if (this.initialized) return;
-    this.initialized = true;
+  /**
+   * Web-only best-effort merge + ongoing mirror of custom decks. Call once,
+   * after `loadLearnStore()` resolves. Idempotent — a later call returns the
+   * first call's promise, so it too waits for the merge; no-op under
+   * Electron.
+   */
+  init(): Promise<void> {
+    if (!this.initPromise) {
+      this.initPromise = this.runInit().finally(() => this.resolveReady());
+    }
+    return this.initPromise;
+  }
+
+  private async runInit(): Promise<void> {
     if (getElectronHost()) return;
 
     const remote = await listSavedLearnDecks().catch(() => null);

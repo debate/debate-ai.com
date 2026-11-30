@@ -172,7 +172,7 @@ describe("FlowPageHeader", () => {
 
 describe("Collapsible primitives", () => {
   it("renders children inside a bordered wrapper and merges the class name", async () => {
-    const m = await mount(createElement(Collapsible, { className: "extra" }, createElement("span", null, "inside")))
+    const m = await mount(<Collapsible className="extra"><span>inside</span></Collapsible>)
     const div = m.container.firstElementChild as HTMLElement
     expect(div.className).toContain("border")
     expect(div.className).toContain("extra")
@@ -192,7 +192,7 @@ describe("Collapsible primitives", () => {
   it("renders content only when force-mounted", async () => {
     const hidden = await mount(createElement(CollapsibleContent, null, "body"))
     expect(hidden.container.textContent).toBe("")
-    const shown = await mount(createElement(CollapsibleContent, { forceMount: true, className: "c" }, "body"))
+    const shown = await mount(<CollapsibleContent forceMount className="c">body</CollapsibleContent>)
     expect(shown.container.textContent).toBe("body")
     expect((shown.container.firstElementChild as HTMLElement).className).toContain("c")
   })
