@@ -61,7 +61,7 @@
 - **[Research Workspace](https://debate-ai.com/research)**: the squad hub for topic coverage, the evidence library, the prep room, task routing, and peer review
 
 <p align="center">
-    <img src="https://i.imgur.com/1NBeQij.png" width="300">
+    <img src="https://i.imgur.com/6GGd87d.png" width="300">
 </p>
 
 ### ⚖️ [FIAT](https://debate-ai.com/debate): Forum for Issue Analysis on Topic
