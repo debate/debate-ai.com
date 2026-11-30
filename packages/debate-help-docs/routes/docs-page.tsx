@@ -30,6 +30,7 @@ import { HeaderToolbar, ToolbarItem } from '../components/fumadocs/layout/header
 import { PageNavigationMenu } from '../components/fumadocs/layout/page-navigation-menu';
 import { DocsZoomButton } from '../components/guides/zoom-button';
 import { PageInfoButton } from '../components/guides/page-info';
+import { SentenceSelect } from '../components/guides/sentence-select';
 import { pageStats } from '../lib/fumadocs/page-stats';
 import { PageFlowChartButton } from '@debate-ai/videos/page-flow-chart';
 import { buttonVariants } from '../components/ui/button';
@@ -224,6 +225,8 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
 
         {/* The Zoom level button scales just this, not the header or sidebar. */}
         <div data-docs-zoom="">
+          {/* Double-clicking a word selects its sentence (the build wraps each one: lib/mdx/rehype-sentences.ts). */}
+          <SentenceSelect />
           {synergySlayer ? (
             <div className={SYNERGY_SLAYER_CLASS}>
               <MDX components={getMDXComponents()} />

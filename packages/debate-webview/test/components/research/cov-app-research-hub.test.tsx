@@ -152,6 +152,26 @@ describe("ResearchHub", () => {
     expect(stubs()).toEqual(["DebaterLevelPanel"]);
   });
 
+  it("has no Prep Notes or Debater Stats tab", () => {
+    mount(<ResearchHub />);
+    const labels = [...document.querySelectorAll("[role=tab]")].map((t) => t.textContent);
+    expect(labels).not.toContain("Prep Notes");
+    expect(labels).not.toContain("Debater Stats");
+    expect(RESEARCH_WORKSPACE_SECTIONS.map((s) => s.id)).not.toEqual(expect.arrayContaining(["notes"]));
+    expect(RESEARCH_WORKSPACE_SECTIONS.map((s) => s.id)).not.toEqual(expect.arrayContaining(["stats"]));
+  });
+
+  it.each(["notes", "stats"])("falls back to the first tab for the removed '%s' id in the URL or storage", (id) => {
+    mocks.search = new URLSearchParams({ section: id });
+    const view = mount(<ResearchHub />);
+    expect(stubs()).toEqual(["TopicCoverageDashboardPanel"]);
+    view.unmount();
+    mocks.search = new URLSearchParams();
+    localStorage.setItem("researchHubSection", id);
+    mount(<ResearchHub />);
+    expect(stubs()).toEqual(["TopicCoverageDashboardPanel"]);
+  });
+
   it("restores the last open tab from storage when the URL names none", () => {
     localStorage.setItem("researchHubSection", "routing");
     mount(<ResearchHub />);

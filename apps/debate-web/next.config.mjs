@@ -204,7 +204,9 @@ const nextConfig = {
         "/practice/level": "/research?section=level",
         "/practice/opponents": "/research?section=opponents",
         "/practice/partners": "/practice/debates?section=partners",
-        "/practice/prep-notes": "/research?section=notes",
+        // Prep Notes is no longer a Research Workspace tab; the panel stays in
+        // the Coach Workspace's Prep stage.
+        "/practice/prep-notes": "/coaching?section=workspace&stage=prep",
         "/practice/strategy": "/research?section=strategy",
         "/coaching/ai-coach": "/coaching?section=ai-coach",
         "/coaching/calendar": "/coaching?section=calendar",

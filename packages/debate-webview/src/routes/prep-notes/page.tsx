@@ -1,6 +1,10 @@
-import { ResearchWorkspacePage } from "../research/page"
+import { CoachingPage } from "../coach/page"
 
-/** Old `/practice/prep-notes` address: now the Research Workspace's "notes" tab (outside Next; the Next app redirects). */
+/**
+ * Old `/practice/prep-notes` address: Prep Notes is a panel of the Coach
+ * Workspace's Prep stage now, not a Research Workspace tab (outside Next; the
+ * Next app redirects to `/coaching?section=workspace&stage=prep`).
+ */
 export default function Page() {
-  return <ResearchWorkspacePage initialSection="notes" />
+  return <CoachingPage initialSection="workspace" />
 }

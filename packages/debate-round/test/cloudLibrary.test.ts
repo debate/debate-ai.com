@@ -559,7 +559,7 @@ describe("buildRecentCloudItems", () => {
     expect(byKind.customOpponentPersona).toBe("/practice");
     expect(byKind.flowAnnotation).toBe("/annotations");
     expect(byKind.quickCard).toBe("/reason-editor");
-    expect(byKind.prepNote).toBe("/research?section=notes");
+    expect(byKind.prepNote).toBe("/coaching?section=workspace&stage=prep");
     expect(byKind.evidenceLibraryEntry).toBe("/research/cards/library");
     expect(byKind.practiceRound).toBe("/practice");
     expect(byKind.coachMaterial).toBe("/coaching?section=materials");

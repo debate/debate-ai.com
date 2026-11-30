@@ -1,0 +1,251 @@
+/** @vitest-environment jsdom */
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+
+const state = vi.hoisted(() => ({
+  pathname: "/tools" as string | null,
+  framed: false,
+  backspace: vi.fn(),
+  attach: vi.fn(() => vi.fn()),
+}))
+
+vi.mock("next/navigation", () => ({ usePathname: () => state.pathname }))
+vi.mock("../../../src/lib/layout/use-framed-document", () => ({ useIsFramedDocument: () => state.framed }))
+vi.mock("../../../src/lib/nav/backspace-back", () => ({ useBackspaceBack: state.backspace }))
+vi.mock("../../../src/lib/ai/own-ai-key", () => ({ attachOwnAiKey: state.attach }))
+vi.mock("sonner", () => ({ Toaster: () => <i data-stub="Toaster" /> }))
+vi.mock("@debate-ai/videos", () => ({
+  CategoryDockProvider: ({ children }: { children: React.ReactNode }) => <div data-stub="CategoryDockProvider">{children}</div>,
+  PersistentVideoPlayer: () => <i data-stub="PersistentVideoPlayer" />,
+  SlowSpreadButton: () => <i data-stub="SlowSpreadButton" />,
+}))
+
+const stubs = vi.hoisted(() => ({
+  stub: (name: string) => () => <i data-stub={name} />,
+  names: [
+    "CategoryDock",
+    "ImpersonationBanner",
+    "OneTap",
+    "SignInPromptProvider",
+    "GuestVideoLimitGate",
+    "FirstLoginWelcomeProvider",
+    "GlobalCommandPalette",
+    "PlanLimitDialog",
+    "OwnAiKeyDialog",
+    "SubscriptionDialog",
+    "ServiceWorkerRegistrar",
+    "MixpanelProvider",
+    "ToolRecordSyncProvider",
+    "DebaterActivityListener",
+  ],
+}))
+
+vi.mock("../../../src/components/layout/CategoryDock", () => ({ CategoryDock: stubs.stub("CategoryDock") }))
+vi.mock("../../../src/components/layout/auth/ImpersonationBanner", () => ({ ImpersonationBanner: stubs.stub("ImpersonationBanner") }))
+vi.mock("../../../src/components/layout/auth/OneTap", () => ({ OneTap: stubs.stub("OneTap") }))
+vi.mock("../../../src/components/layout/auth/SignInPromptProvider", () => ({ SignInPromptProvider: stubs.stub("SignInPromptProvider") }))
+vi.mock("../../../src/components/layout/auth/GuestVideoLimitGate", () => ({ GuestVideoLimitGate: stubs.stub("GuestVideoLimitGate") }))
+vi.mock("../../../src/components/layout/auth/FirstLoginWelcomeProvider", () => ({
+  FirstLoginWelcomeProvider: stubs.stub("FirstLoginWelcomeProvider"),
+}))
+vi.mock("../../../src/components/layout/command-palette/GlobalCommandPalette", () => ({
+  GlobalCommandPalette: stubs.stub("GlobalCommandPalette"),
+}))
+vi.mock("../../../src/components/pricing/PlanLimitDialog", () => ({ PlanLimitDialog: stubs.stub("PlanLimitDialog") }))
+vi.mock("../../../src/components/pricing/OwnAiKeyDialog", () => ({ OwnAiKeyDialog: stubs.stub("OwnAiKeyDialog") }))
+vi.mock("../../../src/components/pricing/SubscriptionDialog", () => ({ SubscriptionDialog: stubs.stub("SubscriptionDialog") }))
+vi.mock("../../../src/components/layout/providers/ServiceWorkerRegistrar", () => ({
+  ServiceWorkerRegistrar: stubs.stub("ServiceWorkerRegistrar"),
+}))
+vi.mock("../../../src/components/analytics/MixpanelProvider", () => ({ MixpanelProvider: stubs.stub("MixpanelProvider") }))
+vi.mock("../../../src/components/layout/providers/ToolRecordSyncProvider", () => ({
+  ToolRecordSyncProvider: stubs.stub("ToolRecordSyncProvider"),
+}))
+vi.mock("../../../src/components/layout/providers/DebaterActivityListener", () => ({
+  DebaterActivityListener: stubs.stub("DebaterActivityListener"),
+}))
+vi.mock("../../../src/components/layout/providers/ReasonDocsWithSession", () => ({
+  ReasonDocsWithSession: ({ children }: { children: React.ReactNode }) => <div data-stub="ReasonDocsWithSession">{children}</div>,
+}))
+vi.mock("../../../src/components/layout/AppSidebarShell", () => ({
+  AppSidebarShell: ({ children, always }: { children: React.ReactNode; always?: boolean }) => (
+    <div data-stub="AppSidebarShell" data-always={String(!!always)}>
+      {children}
+    </div>
+  ),
+}))
+vi.mock("../../../src/components/layout/PageTransition", () => ({
+  PageTransition: ({ children }: { children: React.ReactNode }) => <div data-stub="PageTransition">{children}</div>,
+}))
+
+import { AppShell } from "../../../src/components/layout/AppShell"
+import { DocsAppChrome } from "../../../src/components/layout/DocsAppChrome"
+import { cleanup, installDomShims, mount } from "../../helpers/dom"
+
+const originalLocation = window.location
+const location = { origin: originalLocation.origin, reload: vi.fn(), assign: vi.fn() }
+
+const present = (name: string) => document.querySelector(`[data-stub="${name}"]`) !== null
+
+beforeAll(installDomShims)
+beforeEach(() => {
+  state.pathname = "/tools"
+  state.framed = false
+  state.backspace.mockClear()
+  state.attach.mockClear()
+  location.reload.mockClear()
+  location.assign.mockClear()
+  Object.defineProperty(window, "location", { configurable: true, value: location })
+})
+afterEach(() => {
+  cleanup()
+  Object.defineProperty(window, "location", { configurable: true, value: originalLocation })
+})
+
+describe("AppShell", () => {
+  it("wraps a normal page in the full chrome", () => {
+    mount(
+      <AppShell>
+        <p>page</p>
+      </AppShell>,
+    )
+    for (const name of stubs.names) expect(present(name), name).toBe(true)
+    expect(present("PersistentVideoPlayer")).toBe(true)
+    expect(document.querySelector('[data-stub="PageTransition"]')?.textContent).toBe("page")
+    expect(state.backspace).toHaveBeenLastCalledWith(true)
+    expect(location.reload).not.toHaveBeenCalled()
+  })
+
+  it("renders the framed variant without the dock, sidebar and player", () => {
+    state.framed = true
+    mount(
+      <AppShell>
+        <p>framed page</p>
+      </AppShell>,
+    )
+    expect(document.body.textContent).toContain("framed page")
+    expect(present("CategoryDock")).toBe(false)
+    expect(present("AppSidebarShell")).toBe(false)
+    expect(present("PersistentVideoPlayer")).toBe(false)
+    for (const name of ["ToolRecordSyncProvider", "DebaterActivityListener", "GlobalCommandPalette", "MixpanelProvider", "Toaster"]) {
+      expect(present(name), name).toBe(true)
+    }
+    expect(state.backspace).toHaveBeenLastCalledWith(false)
+  })
+
+  it("gives the mini player window just its page", () => {
+    state.pathname = "/videos/mini/abc"
+    mount(
+      <AppShell>
+        <p>mini</p>
+      </AppShell>,
+    )
+    expect(document.body.textContent).toBe("mini")
+    expect(state.backspace).toHaveBeenLastCalledWith(false)
+  })
+
+  it("keeps the docs inside the app sidebar chrome", () => {
+    state.pathname = "/docs/intro"
+    mount(
+      <AppShell>
+        <p>docs page</p>
+      </AppShell>,
+    )
+    expect(document.querySelector('[data-stub="AppSidebarShell"]')?.getAttribute("data-always")).toBe("true")
+    expect(present("PersistentVideoPlayer")).toBe(false)
+    expect(location.reload).not.toHaveBeenCalled()
+  })
+
+  it("reloads when a document that started on the docs navigates out of them", () => {
+    state.pathname = "/docs/intro"
+    const view = mount(
+      <AppShell>
+        <p>docs page</p>
+      </AppShell>,
+    )
+    state.pathname = "/tools"
+    view.rerender(
+      <AppShell>
+        <p>docs page</p>
+      </AppShell>,
+    )
+    expect(location.reload).toHaveBeenCalledTimes(1)
+  })
+
+  it("tolerates a missing pathname", () => {
+    state.pathname = null
+    mount(
+      <AppShell>
+        <p>page</p>
+      </AppShell>,
+    )
+    expect(present("CategoryDock")).toBe(true)
+  })
+})
+
+describe("DocsAppChrome", () => {
+  function clickAnchor(href: string, init: MouseEventInit & { target?: string; download?: boolean } = {}) {
+    const { target, download, ...mouse } = init
+    const view = mount(
+      <DocsAppChrome>
+        <a href={href} target={target} download={download ? "" : undefined} onClick={(event) => event.preventDefault()}>
+          <span id="inner">link</span>
+        </a>
+        <p id="plain">text</p>
+      </DocsAppChrome>,
+    )
+    const inner = view.container.querySelector("#inner")!
+    const event = new MouseEvent("click", { bubbles: true, cancelable: true, button: 0, ...mouse })
+    inner.dispatchEvent(event)
+    return event
+  }
+
+  it("attaches the own-key fetch wrapper and detaches it on unmount", () => {
+    const detach = vi.fn()
+    state.attach.mockReturnValueOnce(detach)
+    const view = mount(<DocsAppChrome>docs</DocsAppChrome>)
+    expect(state.attach).toHaveBeenCalledTimes(1)
+    expect(present("ToolRecordSyncProvider")).toBe(true)
+    view.unmount()
+    expect(detach).toHaveBeenCalledTimes(1)
+  })
+
+  it("turns a link out of the docs into a real page load", () => {
+    const event = clickAnchor("/tools/timer")
+    expect(event.defaultPrevented).toBe(true)
+    expect(location.assign).toHaveBeenCalledWith(`${originalLocation.origin}/tools/timer`)
+  })
+
+  it("leaves links that stay in the docs alone", () => {
+    clickAnchor("/docs/other")
+    expect(location.assign).not.toHaveBeenCalled()
+  })
+
+  it("leaves new-tab, download and modified clicks alone", () => {
+    clickAnchor("/tools/timer", { target: "_blank" })
+    clickAnchor("/tools/timer", { download: true })
+    clickAnchor("/tools/timer", { ctrlKey: true })
+    expect(location.assign).not.toHaveBeenCalled()
+  })
+
+  it("ignores clicks that are not on a link", () => {
+    const view = mount(
+      <DocsAppChrome>
+        <p id="plain">text</p>
+      </DocsAppChrome>,
+    )
+    view.container.querySelector("#plain")!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }))
+    expect(location.assign).not.toHaveBeenCalled()
+  })
+
+  it("ignores clicks an outer handler already claimed", () => {
+    const view = mount(
+      <div onClickCapture={(event) => event.preventDefault()}>
+        <DocsAppChrome>
+          <a href="/tools/timer">x</a>
+        </DocsAppChrome>
+      </div>,
+    )
+    view.container.querySelector("a")!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }))
+    expect(location.assign).not.toHaveBeenCalled()
+  })
+})

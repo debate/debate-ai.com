@@ -180,6 +180,13 @@ async function boot(): Promise<void> {
     .catch(() => {
       // Best-effort — the editor itself is already up.
     });
+  // Settings → More saved work → Flashcard decks → Manage links a row to
+  // `?flashcardDeck=<id>`: open the Decks overlay on that deck.
+  void import('../editor/flashcard-deck-link-open.js')
+    .then(({ openFlashcardDeckFromLocation }) => openFlashcardDeckFromLocation())
+    .catch(() => {
+      // Best-effort — the editor itself is already up.
+    });
 }
 
 /** Ensure the singleton is created and booted; safe to call

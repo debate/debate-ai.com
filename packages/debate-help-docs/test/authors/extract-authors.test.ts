@@ -3,6 +3,7 @@ import { collectCollections, buildAuthorsDataset } from '../../lib/authors/colle
 import {
   attributeQualifications,
   extractAuthorsDataset,
+  qualificationLines,
   sanitizeCitationHtml,
   sanitizeQuoteHtml,
   splitCard,
@@ -192,5 +193,47 @@ describe('the real References pages', () => {
       const cards = dataset.citations.filter((citation) => citation.authors.some((link) => link.authorId === author.id));
       expect(author.cardCount).toBe(cards.length);
     }
+  });
+});
+
+describe('qualificationLines', () => {
+  const one = 'Eisenberg, Melvin A. “The Role of Fault in Contract Law.” <em>Michigan Law Review</em> 107, no. 8 (2009): 1413–94.';
+  const two = 'Bleiker, Roland, and Amy Kay. “Representing HIV/AIDS in Africa.” <em>International Studies Quarterly</em> 51, no. 1 (2007): 139–63.';
+  const etAl = 'Schwartz, Lisa, et al. “A Title.” <em>Journal of Ethics</em> 1, no. 1 (2002): 1–9.';
+
+  it('is one line for one author, even when the qualification has a semicolon', () => {
+    expect(qualificationLines(one, 'Professor of Law, University of California, Berkeley', 'Eisenberg')).toEqual([
+      'Professor of Law, University of California, Berkeley',
+    ]);
+    expect(qualificationLines(one, 'Professor of German Studies, Stanford University; Senior Fellow, Hoover Institution', 'Eisenberg')).toEqual([
+      'Professor of German Studies, Stanford University; Senior Fellow, Hoover Institution',
+    ]);
+  });
+
+  it('is one line per author when a card names two authors', () => {
+    expect(
+      qualificationLines(two, 'Roland Bleiker — Professor of International Relations, University of Queensland; Amy Kay — Senior Lecturer, Griffith', 'Bleiker & Kay'),
+    ).toEqual(['Professor of International Relations, University of Queensland', 'Senior Lecturer, Griffith']);
+  });
+
+  it('takes one clause per author in byline order when the card does not name them', () => {
+    expect(qualificationLines(two, 'Professor of Political Science, Duke University; Sarah Wetter is a research fellow there', 'Bleiker & Kay')).toEqual([
+      'Professor of Political Science, Duke University',
+      'Sarah Wetter is a research fellow there',
+    ]);
+  });
+
+  it('collapses a qualification shared by both authors to one line', () => {
+    expect(qualificationLines(two, 'Professors of Politics, University of Queensland', 'Bleiker & Kay')).toEqual([
+      'Professors of Politics, University of Queensland',
+    ]);
+  });
+
+  it('splits an et al. card between its authors, and has no lines for no qualification', () => {
+    expect(qualificationLines(etAl, 'Lisa Schwartz — Professor, McMaster; Paul Preece — qualifications not verified', 'Schwartz et al.')).toEqual([
+      'Professor, McMaster',
+      'Qualifications not verified',
+    ]);
+    expect(qualificationLines(one, '', 'Eisenberg')).toEqual([]);
   });
 });

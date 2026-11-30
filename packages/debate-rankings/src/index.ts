@@ -44,9 +44,16 @@ export {
 // star re-export's.
 export {
   RATING_DIVISOR,
+  RATING_KNEE,
+  RATING_KNEE_ELO,
   RATING_MAX,
   RATING_MIN,
   RATING_OFFSET,
+  RATING_TOP_DIVISOR,
+  RATING_TOP_HARDNESS,
+  LEGACY_RATING_MAX,
+  eloFromSiteRating,
+  siteRatingUnclamped,
   loadCsvRankingDataset,
   offsetEntryRatings,
   offsetFieldStatistics,
@@ -56,6 +63,8 @@ export {
 } from "./rating-offset";
 // How the Elo rating is made: constants, helpers and the LaTeX formulas the help docs print.
 export * from "./rating-method";
+// LEGEND STATUS: the gold/silver badge tier a rating earns (shared with LegendStatusBadge).
+export * from "./rating-tier";
 // The official rankings: live Elo ratings + TOC bids, 2015-16 to now, with the
 // CSVs' aff/neg win rates merged into the current season (see extinction.ts).
 export {
