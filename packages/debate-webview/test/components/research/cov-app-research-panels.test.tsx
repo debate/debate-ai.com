@@ -5,6 +5,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 const mocks = vi.hoisted(() => ({
   session: { user: null as null | { id?: string; name?: string; email?: string } },
   sampleChange: null as null | (() => void),
+  search: new URLSearchParams(),
+  sprintProps: null as null | { onShowTopic?: (topic: string) => void },
 }));
 
 vi.mock("next/link", () => ({
@@ -14,7 +16,7 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => mocks.search }));
 vi.mock("../../../src/lib/hooks/useSession", () => ({ useSession: () => mocks.session }));
 vi.mock("../../../src/components/hubs/SampleDataBar", () => ({
   SampleDataBar: ({ workspace, onChange }: { workspace: string; onChange: () => void }) => {
@@ -75,10 +77,17 @@ vi.mock("@debate-ai/community", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@debate-ai/community")>()),
   ...(await import("../../helpers/cov-app-panel-stubs")).stubModule(["ContributorAwardsPanel", "DebaterLevelPanel", "QuestStreaksPanel"]),
 }));
-vi.mock("@debate-ai/team-collaboration", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@debate-ai/team-collaboration")>()),
-  ...(await import("../../helpers/cov-app-panel-stubs")).stubModule(["TopicSprintPanel"]),
-}));
+vi.mock("@debate-ai/team-collaboration", async (importOriginal) => {
+  const { stubPanel } = await import("../../helpers/cov-app-panel-stubs");
+  const Stub = stubPanel("TopicSprintPanel");
+  return {
+    ...(await importOriginal<typeof import("@debate-ai/team-collaboration")>()),
+    TopicSprintPanel: (props: Record<string, unknown>) => {
+      mocks.sprintProps = props;
+      return Stub(props);
+    },
+  };
+});
 
 import {
   RESEARCH_SECTIONS,
@@ -124,6 +133,8 @@ beforeAll(() => installDomShims());
 beforeEach(() => {
   localStorage.clear();
   mocks.session = { user: null };
+  mocks.search = new URLSearchParams();
+  mocks.sprintProps = null;
 });
 afterEach(() => {
   cleanup();
@@ -163,7 +174,24 @@ describe("ResearchSectionPanels", () => {
   it("gives the sprint panel the active topic and the contributor id", () => {
     mount(<ResearchSectionPanels section="sprint" state={state({ activeTopic: "Healthcare", contributorId: "ada" })} />);
     const props = JSON.parse(document.querySelector("[data-stub=TopicSprintPanel]")!.getAttribute("data-props")!);
-    expect(props).toEqual({ topic: "Healthcare", authorId: "ada" });
+    expect(props).toEqual({ topic: "Healthcare", authorId: "ada", linkedSessionId: null });
+  });
+
+  it("passes ?sprintSession= to the sprint panel and lets it switch the workspace topic", () => {
+    mocks.search = new URLSearchParams({ section: "sprint", sprintSession: "session 7" });
+    const s = state({ activeTopic: "Healthcare" });
+    mount(<ResearchSectionPanels section="sprint" state={s} />);
+    const props = JSON.parse(document.querySelector("[data-stub=TopicSprintPanel]")!.getAttribute("data-props")!);
+    expect(props).toEqual({ topic: "Healthcare", authorId: "me", linkedSessionId: "session 7" });
+    mocks.sprintProps!.onShowTopic!("AI");
+    expect(s.setTopic).toHaveBeenCalledWith("AI");
+  });
+
+  it("leaves the other tabs alone when a ?sprintSession= is in the URL", () => {
+    mocks.search = new URLSearchParams({ sprintSession: "session 7" });
+    mount(<ResearchSectionPanels section="evidence" state={state()} />);
+    expect(document.querySelector("[data-stub=TopicSprintPanel]")).toBeNull();
+    expect(mocks.sprintProps).toBeNull();
   });
 });
 

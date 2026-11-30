@@ -31,6 +31,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react"
+import { useSearchParams } from "next/navigation"
 import {
   Award,
   CheckSquare,
@@ -55,7 +56,7 @@ import {
   deriveContributorIdFromSessionIdentity,
 } from "@debate-ai/research-evidence"
 import { ContributorAwardsPanel, DebaterLevelPanel, QuestStreaksPanel } from "@debate-ai/community"
-import { TopicSprintPanel } from "@debate-ai/team-collaboration"
+import { SPRINT_SESSION_LINK_PARAM, TopicSprintPanel } from "@debate-ai/team-collaboration"
 import { useSession } from "../../lib/hooks/useSession"
 import { FavoriteReferencesPanel } from "./FavoriteReferencesPanel"
 import { TaskInboxWithIdentity } from "./identity/TaskInboxWithIdentity"
@@ -368,10 +369,16 @@ export interface ResearchSectionPanelsProps {
 /**
  * The panels one research tab mounts, each wrapped in its anchor.
  *
+ * A `?sprintSession=<id>` in the URL lands the Sprint tab's Topic Sprint panel
+ * on that scheduled session and lets it switch the workspace topic to the
+ * session's, as `ResearchHub` does at `/research` — so
+ * `/practice/prep?section=sprint&sprintSession=<id>` opens the same session.
+ *
  * @param props - See {@link ResearchSectionPanelsProps}.
  */
 export function ResearchSectionPanels({ section, state }: ResearchSectionPanelsProps) {
-  const { activeTopic, contributorId } = state
+  const { activeTopic, contributorId, setTopic } = state
+  const linkedSprintSessionId = useSearchParams()?.get(SPRINT_SESSION_LINK_PARAM) ?? null
   return (
     <>
       {section === "coverage" ? (
@@ -403,7 +410,12 @@ export function ResearchSectionPanels({ section, state }: ResearchSectionPanelsP
             <PrepRoomWithIdentity />
           </HubPanelAnchor>
           <HubPanelAnchor anchor={ANCHORS["Topic Sprint"]}>
-            <TopicSprintPanel topic={activeTopic} authorId={contributorId} />
+            <TopicSprintPanel
+              topic={activeTopic}
+              authorId={contributorId}
+              linkedSessionId={linkedSprintSessionId}
+              onShowTopic={setTopic}
+            />
           </HubPanelAnchor>
           <HubPanelAnchor anchor={ANCHORS["Team Collaboration Mode"]}>
             <SprintNotesWithIdentity />

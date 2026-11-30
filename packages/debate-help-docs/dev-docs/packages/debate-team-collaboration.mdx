@@ -26,9 +26,11 @@ to `/research?section=sprint&sprintSession=<id>` — `SPRINT_SESSIONS_PAGE_HREF`
 `SPRINT_SESSION_LINK_PARAM` and `buildSprintSessionOpenHref` in
 `src/state/sprintSessions.ts` (exported from the package entry), mirrored by
 `sqlToolItemHref` in `apps/debate-web/lib/saved-data/saved-sql-tool-items.ts`.
-`debate-webview`'s `ResearchHub` reads the param and passes it to
-`TopicSprintPanel` as `linkedSessionId`, with `onShowTopic` set to its topic
-setter, so this package stays free of `next/navigation`. The panel:
+`debate-webview`'s `ResearchHub` (`/research`) and `ResearchSectionPanels`
+(the research tabs on the Prep Workspace, `/practice/prep?section=sprint`) read
+the param and pass it to `TopicSprintPanel` as `linkedSessionId`, with
+`onShowTopic` set to their topic setter (`ResearchWorkspaceState.setTopic` on
+the Prep Workspace), so this package stays free of `next/navigation`. The panel:
 
 - calls `onShowTopic(session.topic)` once per linked id when the session is
   under another topic (typing another topic afterwards isn't undone);
@@ -39,9 +41,9 @@ setter, so this package stays free of `next/navigation`. The panel:
   `useSprintSessionsSync`'s new `loaded` flag says the merge has finished — and,
   without `onShowTopic`, one naming the session's topic.
 
-Known gap: the Prep Workspace's mount of the research tabs
-(`ResearchSectionPanels` in `debate-webview`) doesn't read the param, so a link
-there lands on the panel's top.
+Known gap: Settings → Manage still links to `/research`; a
+`/practice/prep?sprintSession=<id>` link without `section=sprint` opens
+whichever tab the Prep Workspace remembers, where the param does nothing.
 
 ## Package layout
 
