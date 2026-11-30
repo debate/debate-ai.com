@@ -113,6 +113,7 @@ const ADMIN_SECTIONS: AdminSection[] = [
       { key: "sources", name: "Card sources", description: "Extract each card's original source text, extract source URLs from card citations, recheck them and the reuse-check log", adminOnly: true },
       { key: "url-detection", name: "URL Detection", description: "View URLs detected by the browser extension from pages users visit", adminOnly: true },
       { key: "imports", name: "Imports", description: "Debate card Parquet shards and openCaselist scraping, this season or earlier ones", adminOnly: true },
+      { key: "service-logins", name: "Service logins", description: "The Tabroom and openCaselist accounts the site signs in as: saved encrypted, signed in again only when a session is rejected", adminOnly: true },
     ],
   },
   {
@@ -231,6 +232,7 @@ function sectionOfTab(key: AdminTabKey): AdminSection {
  * keys open the section's first tab.
  */
 function parseAdminHash(hash: string): AdminTabKey | null {
+  if (hash === "settings/service-logins") return "service-logins";
   const [first, second] = hash.split("/");
   if (second) {
     const section = ADMIN_SECTIONS.find((candidate) => candidate.key === first);
