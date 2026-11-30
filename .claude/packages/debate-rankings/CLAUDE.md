@@ -9,7 +9,9 @@ submodule. Two entry points with different rules:
   React, `next/*` and DOM code.
 - **`./leaderboard` (`src/leaderboard/index.ts`) — the rankings UI.** The
   `/practice/rankings` leaderboard, team and school profile pages, the matchup
-  simulator, team labels and school logos, follows and "my ranked teams". Moved
+  simulator, team labels and school logos, follows and "my ranked teams", and
+  the Tournament results page (`standings/TournamentResultsPanel`, synced to
+  `/api/tournament-results`, mounted at `/coaching/standings`). Moved
   here from `debate-videos`.
 - **`src/schools/` (via `./src/schools/…`)** — the school-claim rules
   (`school-claims.ts`: codes, TTLs, body parsers, logo limits — shared by the

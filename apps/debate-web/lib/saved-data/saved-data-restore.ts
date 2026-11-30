@@ -51,13 +51,13 @@
  *   or of one row's **Export**) comes back for the tables in
  *   {@link RESTORABLE_SQL_TOOLS} — briefings, quick cards, flashcard decks,
  *   flashcards, strategies, outcome charts, topic sprints, best-card
- *   comments, opponent personas and coach materials — under each record's own
+ *   comments, opponent personas, coach materials and tournament results — under each record's own
  *   id, through the same validators and size caps as their `PUT` routes
  *   (`/api/round-pairings`, `/api/quick-cards`, `/api/learn-decks`,
  *   `/api/learn-cards`, `/api/strategy-recommendations`,
  *   `/api/counsel-panel-assessments`, `/api/sprint-sessions`,
  *   `/api/daily-best-card-comments`, `/api/custom-opponent-personas`,
- *   `/api/coach-materials`), in batches like tool data. Their stores adopt
+ *   `/api/coach-materials`, `/api/tournament-results`), in batches like tool data. Their stores adopt
  *   records only the account holds on their next load. A persona always comes
  *   back private (`shared: false`), so a restore never republishes one to the
  *   team list. A coach material's earlier versions (its export row's
@@ -102,6 +102,7 @@ import {
 } from "@debate-ai/editor/engine";
 import { isValidDebateVsBotRecord, MAX_SAVED_PRACTICE_DEBATE_BYTES, resolveResultStatus } from "@debate-ai/practice-vs-ai/backend";
 import { isValidDailyBestCardComment, MAX_SAVED_DAILY_BEST_CARD_COMMENT_BYTES } from "@debate-ai/community";
+import { isValidTournamentResultRecord, MAX_SAVED_TOURNAMENT_RESULT_BYTES } from "@debate-ai/rankings/src/state/savedTournamentResults";
 import { normalizeFormat } from "@debate-ai/reason-docs/lib/debate-editor/format";
 import { findToolRecordCollection, isSyncableToolRecord, MAX_TOOL_RECORD_BYTES, toolRecordId } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import { isValidSprintSession, MAX_SAVED_SPRINT_SESSION_BYTES } from "@debate-ai/team-collaboration";
@@ -138,6 +139,7 @@ import {
   savedSprintSessions,
   savedStrategyRecommendations,
   savedToolRecords,
+  savedTournamentResults,
   savedWordCountRounds,
 } from "../database/schema";
 import { SAVED_SQL_TOOLS } from "./saved-data";
@@ -676,6 +678,20 @@ export const RESTORABLE_SQL_TOOLS: Readonly<Record<string, RestorableSqlTool>> =
         (row: { clientId: string }) => row.clientId,
       ),
     insert: (db, row) => db.insert(savedCoachMaterials).values(row).onConflictDoNothing(),
+  },
+  tournamentResults: {
+    noun: "tournament results",
+    // Keyed by the result's own `id`, as `PUT /api/tournament-results/[resultId]` requires.
+    idOf: (record) => (isValidTournamentResultRecord(record) ? record.id : null),
+    maxBytes: MAX_SAVED_TOURNAMENT_RESULT_BYTES,
+    heldIds: async (db, userId) =>
+      (
+        await db
+          .select({ clientId: savedTournamentResults.clientId })
+          .from(savedTournamentResults)
+          .where(eq(savedTournamentResults.userId, userId))
+      ).map((row: { clientId: string }) => row.clientId),
+    insert: (db, row) => db.insert(savedTournamentResults).values(row).onConflictDoNothing(),
   },
 };
 

@@ -72,6 +72,8 @@ export const PAGE_ROUTES: AppRoute[] = [
   { pattern: "/coaching/calendar", load: () => import("./team-calendar/page") },
   // AI Response-Outcome Charts: out of every menu, but its synced reports open here.
   { pattern: "/coaching/outcomes", load: () => import("./outcomes/page") },
+  // Tournament results for team standings; Settings → Saved to your account links each synced result here.
+  { pattern: "/coaching/standings", load: () => import("./standings/page") },
   { pattern: "/contacts", load: () => import("./contacts/page") },
   { pattern: "/debate", load: () => import("./debate/page") },
   { pattern: "/debate/[tournament]/[teams]", load: () => import("./debate/[tournament]/[teams]/page") },

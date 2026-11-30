@@ -60,6 +60,7 @@ export const WORKSPACE_LINKS: WorkspaceLink[] = [
 
   // ── Coaching & Analytics ────────────────────────────────────────────────
   { href: '/rank', label: 'Team & School Debate Rankings', description: 'Elo-based team leaderboard and rankings', category: 'Coaching & Analytics' },
+  { href: '/coaching/standings', label: 'Tournament Results', description: 'Your teams\' logged tournament results and the standings they rank', category: 'Coaching & Analytics' },
   { href: '/coaching?section=programs', label: 'Coaching Programs', description: "A coach's squad-scoped coaching space and boards", category: 'Coaching & Analytics' },
   { href: '/coaching?section=calendar', label: 'Team Calendar', description: 'Tasks, assignments, deadlines and group tournaments on a calendar', category: 'Coaching & Analytics' },
   { href: '/coaching?section=materials', label: 'Coach Materials', description: 'Grounding materials for the team coach AI', category: 'Coaching & Analytics' },

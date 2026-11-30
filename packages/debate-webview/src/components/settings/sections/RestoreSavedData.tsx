@@ -54,6 +54,7 @@ const MORE_SAVED_WORK_NOUNS: Record<string, [string, string]> = {
   customOpponentPersonas: ["opponent persona", "opponent personas"],
   coachMaterials: ["coach material", "coach materials"],
   coachMaterialVersions: ["earlier coach material version", "earlier coach material versions"],
+  tournamentResults: ["tournament result", "tournament results"],
 }
 
 /** Tables whose restored rows show up in the Reason Editor. */
@@ -158,6 +159,9 @@ export function RestoreSavedData({ onRestored }: { onRestored: () => void }) {
           )}
           {((state.report.restoredMoreSavedWork?.coachMaterials ?? 0) > 0 || (state.report.restoredMoreSavedWork?.coachMaterialVersions ?? 0) > 0) && (
             <p>Restored coach materials and their earlier versions show up in Coaching → Materials the next time it opens on each device.</p>
+          )}
+          {(state.report.restoredMoreSavedWork?.tournamentResults ?? 0) > 0 && (
+            <p>Restored tournament results show up in Coaching → Tournament results the next time it opens on each device.</p>
           )}
           {(state.report.restoredMoreSavedWork?.customOpponentPersonas ?? 0) > 0 && (
             <p>Restored opponent personas come back private. To share one with your team again, share it from the persona library.</p>

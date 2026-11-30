@@ -181,6 +181,11 @@ export const TOOL_GROUPS: { heading: string; tools: Tool[] }[] = [
         highlights: ["One summary per argument, straight from the flowed grid", "Cross-exam question and extension-idea suggestions included"],
       },
       {
+        href: "/coaching/standings", label: "Tournament Results", icon: Medal,
+        description: "Log or import your teams' tournament results, saved to your account, and rank the teams by qualification points.",
+        highlights: ["Finish, bid level and prelim record per tournament, logged by hand or pasted as CSV", "Standings ranked from every logged result", "Saved to your account when signed in, so the log follows you to every device"],
+      },
+      {
         href: "/word-count", label: "Word-Count Speeches", icon: Type,
         description: "Practice speeches bounded by a maximum word count instead of a time limit.",
         highlights: ["Live word-count badge recomputed on every keystroke", "One text area per speech in the chosen word-count format"],
