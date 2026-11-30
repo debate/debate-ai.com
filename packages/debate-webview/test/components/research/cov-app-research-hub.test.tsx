@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   session: { user: null as null | { name?: string } },
   search: new URLSearchParams(),
   sampleChange: null as null | (() => void),
+  sprintProps: null as null | { onShowTopic?: (topic: string) => void },
 }));
 
 vi.mock("next/link", () => ({
@@ -22,6 +23,10 @@ vi.mock("../../../src/components/hubs/SampleDataBar", () => ({
     mocks.sampleChange = onChange;
     return <div data-testid="sample-bar" />;
   },
+}));
+vi.mock("../../../src/components/research/PrepPanels", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../src/components/research/PrepPanels")>()),
+  PrepSectionPanels: ({ section }: { section: string }) => <div data-stub={`Prep:${section}`} />,
 }));
 vi.mock("../../../src/components/research/FavoriteReferencesPanel", async () =>
   (await import("../../helpers/cov-app-panel-stubs")).stubModule(["FavoriteReferencesPanel"]),
@@ -76,12 +81,21 @@ vi.mock("@debate-ai/community", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@debate-ai/community")>()),
   ...(await import("../../helpers/cov-app-panel-stubs")).stubModule(["ContributorAwardsPanel", "DebaterLevelPanel", "QuestStreaksPanel"]),
 }));
-vi.mock("@debate-ai/team-collaboration", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@debate-ai/team-collaboration")>()),
-  ...(await import("../../helpers/cov-app-panel-stubs")).stubModule(["TopicSprintPanel"]),
-}));
+vi.mock("@debate-ai/team-collaboration", async (importOriginal) => {
+  const { stubPanel } = await import("../../helpers/cov-app-panel-stubs");
+  const Stub = stubPanel("TopicSprintPanel");
+  return {
+    ...(await importOriginal<typeof import("@debate-ai/team-collaboration")>()),
+    TopicSprintPanel: (props: Record<string, unknown>) => {
+      mocks.sprintProps = props;
+      return Stub(props);
+    },
+  };
+});
 
-import { RESEARCH_SECTIONS, ResearchHub } from "../../../src/components/research/ResearchHub";
+import { RESEARCH_WORKSPACE_SECTIONS, ResearchHub } from "../../../src/components/research/ResearchHub";
+import { RESEARCH_SECTIONS } from "../../../src/components/research/ResearchPanels";
+import { PREP_SECTIONS } from "../../../src/components/research/PrepPanels";
 import { allByText, change, click, cleanup, installDomShims, mount } from "../../helpers/dom";
 
 const stubs = () => [...document.querySelectorAll("[data-stub]")].map((el) => el.getAttribute("data-stub"));
@@ -102,7 +116,32 @@ describe("ResearchHub", () => {
     mount(<ResearchHub />);
     expect(stubs()).toEqual(["TopicCoverageDashboardPanel"]);
     expect(document.querySelector("[data-testid=sample-bar]")).toBeTruthy();
-    expect(document.querySelectorAll("[role=tab]")).toHaveLength(RESEARCH_SECTIONS.length);
+    expect(document.querySelectorAll("[role=tab]")).toHaveLength(RESEARCH_WORKSPACE_SECTIONS.length);
+  });
+
+  it("lists the research tabs and the round-prep tabs in labelled groups", () => {
+    mount(<ResearchHub />);
+    const groups = [...document.querySelectorAll("[data-tab-group]")].map((el) => el.getAttribute("data-tab-group"));
+    expect(groups).toEqual([...new Set(RESEARCH_WORKSPACE_SECTIONS.map((s) => s.group))]);
+    expect(groups).toContain("Round Prep");
+    const prepGroup = document.querySelector('[data-tab-group="Round Prep"]')!;
+    expect([...prepGroup.querySelectorAll("[role=tab]")].map((t) => t.textContent)).toEqual(PREP_SECTIONS.map((s) => s.label));
+  });
+
+  it("opens a round-prep tab from the URL and hides the research sample bar there", () => {
+    window.history.replaceState({}, "", "/research?section=briefings");
+    mocks.search = new URLSearchParams({ section: "briefings" });
+    mount(<ResearchHub />);
+    expect(stubs()).toEqual(["Prep:briefings"]);
+    expect(document.querySelector("[data-testid=sample-bar]")).toBeNull();
+  });
+
+  it("switches to a round-prep tab and remembers it", () => {
+    mount(<ResearchHub />);
+    click(tab("Judge Profiles"));
+    expect(stubs()).toEqual(["Prep:judges"]);
+    expect(localStorage.getItem("researchHubSection")).toBe("judges");
+    expect(window.location.search).toBe("?section=judges");
   });
 
   it("opens on the section named by the page, then follows ?section= in the URL", () => {
@@ -131,7 +170,7 @@ describe("ResearchHub", () => {
 
   it("mounts every tab's panels in its own anchors", () => {
     mount(<ResearchHub />);
-    for (const section of RESEARCH_SECTIONS) {
+    for (const section of RESEARCH_WORKSPACE_SECTIONS.filter((s) => !PREP_SECTIONS.some((p) => p.id === s.id))) {
       click(tab(section.label));
       const anchors = [...document.querySelectorAll("[data-stub]")].map((el) => el.parentElement!.id);
       expect(anchors).toEqual(section.panels.map((p) => p.anchor));
@@ -140,7 +179,7 @@ describe("ResearchHub", () => {
 
   it("describes the active tab in its intro", () => {
     mount(<ResearchHub />);
-    expect(document.body.textContent).toContain(RESEARCH_SECTIONS[0].description);
+    expect(document.body.textContent).toContain(RESEARCH_WORKSPACE_SECTIONS[0].description);
     click(tab("Review"));
     expect(document.body.textContent).toContain(RESEARCH_SECTIONS.find((s) => s.id === "review")!.description);
   });
@@ -151,8 +190,18 @@ describe("ResearchHub", () => {
     change(id, "ada");
     change(topic, "  Healthcare ");
     const props = JSON.parse(document.querySelector("[data-stub=TopicSprintPanel]")!.getAttribute("data-props")!);
-    expect(props).toEqual({ topic: "Healthcare", authorId: "ada" });
+    expect(props).toEqual({ topic: "Healthcare", authorId: "ada", linkedSessionId: null });
     expect(localStorage.getItem("researchHubContributorId")).toBe("ada");
+  });
+
+  it("passes ?sprintSession= to the sprint panel and lets it switch the topic", () => {
+    mocks.search = new URLSearchParams({ section: "sprint", sprintSession: "session 7" });
+    mount(<ResearchHub />);
+    const props = () => JSON.parse(document.querySelector("[data-stub=TopicSprintPanel]")!.getAttribute("data-props")!);
+    expect(props()).toMatchObject({ linkedSessionId: "session 7", topic: "Untagged" });
+    act(() => mocks.sprintProps!.onShowTopic!("AI"));
+    expect(props().topic).toBe("AI");
+    expect(identityInputs()[1].value).toBe("AI");
   });
 
   it("defaults the topic to 'Untagged' and shows it as the placeholder", () => {

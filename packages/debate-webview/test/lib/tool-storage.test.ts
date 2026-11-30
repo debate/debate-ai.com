@@ -29,7 +29,7 @@ describe("resolveToolStorage", () => {
   })
 
   it("resolves an exact-route tool to its collections", () => {
-    const storage = resolveToolStorage("/practice/prep")
+    const storage = resolveToolStorage("/research")
     expect(storage?.kind).toBe("synced")
     expect(storage?.kind === "synced" && storage.collections.length).toBeGreaterThan(1)
   })
@@ -47,7 +47,7 @@ describe("resolveToolStorage", () => {
     const storage = resolveToolStorage("/practice/versus-ai?history=1")
     expect(storage).toMatchObject({ kind: "synced", sql: "practice debates vs AI" })
     expect(storage?.kind === "synced" && storage.collections).toContain("aiVersusRounds")
-    expect(resolveToolStorage("/practice/prep")).not.toHaveProperty("sql")
+    expect(resolveToolStorage("/research")).not.toHaveProperty("sql")
   })
 
   it("only lists SQL-alongside tools that are real, synced and not overridden", () => {

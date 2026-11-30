@@ -69,4 +69,59 @@ describe("CaselistRankedScrapePanel", () => {
     expect(bodyText()).toContain("1 page, 1 .docx to store.");
     expect(bodyText()).toContain("No openCaselist page this season.");
   });
+
+  const hourly = {
+    teamsPerRun: 100,
+    paused: false,
+    running: false,
+    inFlight: null,
+    remaining: 4810,
+    lastRun: { startedAt: 1_800_000_000, finishedAt: 1_800_000_600, teamsProcessed: 2, docsStored: 71, stopReason: "out-of-time" },
+  };
+
+  it("shows the hourly schedule, last run and teams left, and pauses it", async () => {
+    const posts: unknown[] = [];
+    let paused = false;
+    mockFetch([
+      {
+        method: "GET",
+        match: QUEUE,
+        respond: () => ({ configured: true, season: 2026, remaining: 2, skipped: 0, teams, hourly: { ...hourly, paused } }),
+      },
+      {
+        method: "POST",
+        match: QUEUE,
+        respond: (call: FetchCall) => {
+          posts.push(call.body);
+          paused = (call.body as { paused: boolean }).paused;
+          return { paused };
+        },
+      },
+    ]);
+    mount(<CaselistRankedScrapePanel />);
+    await flush();
+    expect(bodyText()).toContain("Hourly: 100 teams per run, last run");
+    expect(bodyText()).toContain("(2 teams, 71 docs), 4,810 left");
+    expect(bodyText()).not.toContain("paused");
+    await clickAsync(button("Pause hourly"));
+    await flush(4);
+    expect(posts).toEqual([{ paused: true }]);
+    expect(bodyText()).toContain("; paused");
+    expect(button("Resume hourly")).toBeTruthy();
+  });
+
+  it("keeps Start scrape off while the hourly run is in progress,", async () => {
+    mockFetch([
+      {
+        method: "GET",
+        match: QUEUE,
+        respond: { configured: true, season: 2026, remaining: 2, skipped: 0, teams, hourly: { ...hourly, running: true, lastRun: null } },
+      },
+    ]);
+    mount(<CaselistRankedScrapePanel />);
+    await flush();
+    expect(bodyText()).toContain("no run yet");
+    expect(bodyText()).toContain("running now");
+    expect(button("Start scrape").disabled).toBe(true);
+  });
 });

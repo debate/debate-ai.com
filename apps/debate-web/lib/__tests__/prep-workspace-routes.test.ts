@@ -1,0 +1,59 @@
+/**
+ * @fileoverview The Prep Workspace merged into the Research Workspace, and
+ * Research Agents opens beside the main sidebar. Every old prep address still
+ * redirects to the matching Research Workspace tab, query string carried over.
+ * Resolved through vinext's own config matchers against the real
+ * `next.config.mjs`.
+ */
+import { describe, expect, it } from "vitest"
+import { matchRedirect, requestContextFromRequest } from "vinext/config/config-matchers"
+import { PAGE_ROUTES } from "@debate-ai/webview/routes"
+import nextConfig from "../../next.config.mjs"
+
+type Redirect = Parameters<typeof matchRedirect>[1][number]
+
+const ORIGIN = "https://d.ebate.app"
+const redirects = (await nextConfig.redirects!()) as Redirect[]
+
+function redirectFor(path: string): { status: number; destination: string } | null {
+  const url = new URL(path, ORIGIN)
+  const match = matchRedirect(url.pathname, redirects, requestContextFromRequest(new Request(url)))
+  return match ? { status: match.statusCode, destination: match.destination } : null
+}
+
+describe("Prep Workspace redirects", () => {
+  it("sends the bare /practice/prep to the Research Workspace", () => {
+    expect(redirectFor("/practice/prep")).toEqual({ status: 308, destination: "/research" })
+  })
+
+  it("sends each old prep tab to the same Round Prep tab", () => {
+    for (const section of ["briefings", "strategy", "opponents", "judges", "notes", "stats"]) {
+      const to = redirectFor(`/practice/prep?section=${section}`)
+      expect(to?.status).toBe(308)
+      expect(to?.destination).toBe("/research")
+    }
+  })
+
+  it("keeps the two tabs that became Practice Debates tabs going there", () => {
+    expect(redirectFor("/practice/prep?section=drills")?.destination).toBe("/practice/debates?section=drills")
+    expect(redirectFor("/practice/prep?section=partners")?.destination).toBe("/practice/debates?section=partners")
+  })
+
+  it("sends the five old single-tool addresses to their Round Prep tab", () => {
+    expect(redirectFor("/practice/briefings")?.destination).toBe("/research?section=briefings")
+    expect(redirectFor("/practice/strategy")?.destination).toBe("/research?section=strategy")
+    expect(redirectFor("/practice/opponents")?.destination).toBe("/research?section=opponents")
+    expect(redirectFor("/practice/judges")?.destination).toBe("/research?section=judges")
+    expect(redirectFor("/practice/prep-notes")?.destination).toBe("/research?section=notes")
+  })
+
+  it("moves the help docs' Prep Workspace section to the Research page", () => {
+    expect(redirectFor("/docs/features/prep-workspace")?.destination).toBe("/docs/features/research#prep-workspace")
+  })
+
+  it("serves the research workspace and research agents directly", () => {
+    expect(redirectFor("/research")).toBeNull()
+    expect(redirectFor("/research/agents")).toBeNull()
+    expect(PAGE_ROUTES.some((route) => route.pattern === "/research/agents")).toBe(true)
+  })
+})

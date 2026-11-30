@@ -13,6 +13,7 @@ import { buildCoachMaterialOpenHref } from "@debate-ai/speech-writer/src/state/s
 import { buildOutcomeChartOpenHref } from "@debate-ai/practice-rounds/src/state/savedCounselPanelAssessments";
 import { buildDailyBestCardCommentOpenHref } from "@debate-ai/community/src/state/dailyBestCardComments";
 import { buildOpponentPersonaOpenHref } from "@debate-ai/practice-rounds/src/state/customOpponentPersonaLibrary";
+import { buildSprintSessionOpenHref } from "@debate-ai/team-collaboration/src/state/sprintSessions";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -65,13 +66,13 @@ describe("sqlToolItemHref", () => {
   it("links a briefing to its own pairing, like the pairing schedule's buildRoundPairingOpenHref", () => {
     const tool = findSqlTool("roundPairings")!;
     for (const id of ["3", "Quarters & Semis", "r/1?x=#"]) expect(sqlToolItemHref("roundPairings", tool.href, id)).toBe(buildRoundPairingOpenHref(id));
-    expect(sqlToolItemHref("roundPairings", tool.href, "3")).toBe("/practice/prep?section=briefings&pairing=3");
+    expect(sqlToolItemHref("roundPairings", tool.href, "3")).toBe("/research?section=briefings&pairing=3");
   });
 
   it("links a strategy to its own recommendation, like the strategy panel's buildStrategyRecommendationOpenHref", () => {
     const tool = findSqlTool("strategyRecommendations")!;
     for (const id of ["rec-1", "id with spaces & symbols", "r/1?x=#"]) expect(sqlToolItemHref("strategyRecommendations", tool.href, id)).toBe(buildStrategyRecommendationOpenHref(id));
-    expect(sqlToolItemHref("strategyRecommendations", tool.href, "rec-1")).toBe("/practice/prep?section=strategy&strategy=rec-1");
+    expect(sqlToolItemHref("strategyRecommendations", tool.href, "rec-1")).toBe("/research?section=strategy&strategy=rec-1");
   });
 
   it("links a coach material to its own material, like the Coaching page's buildCoachMaterialOpenHref", () => {
@@ -101,6 +102,14 @@ describe("sqlToolItemHref", () => {
     expect(sqlToolItemLinkId("customOpponentPersonas", { clientId: "p-1" })).toBe("p-1");
   });
 
+  it("links a topic sprint to its scheduled session, like the research page's buildSprintSessionOpenHref", () => {
+    const tool = findSqlTool("sprintSessions")!;
+    for (const id of ["session-1700000000000", "neg prep & co", "s/1?x=#"]) expect(sqlToolItemHref("sprintSessions", tool.href, id)).toBe(buildSprintSessionOpenHref(id));
+    expect(sqlToolItemHref("sprintSessions", tool.href, "s-1")).toBe("/research?section=sprint&sprintSession=s-1");
+    expect(sqlToolItemHref("sprintSessions", tool.href, "")).toBe(tool.href);
+    expect(sqlToolItemLinkId("sprintSessions", { clientId: "s-1", topic: "Tariffs" })).toBe("s-1");
+  });
+
   it("links an outcome chart by its round id and every other table by its client id", () => {
     expect(sqlToolItemLinkId("counselPanelAssessments", { clientId: "a-1", roundId: " 7 " })).toBe("7");
     expect(sqlToolItemLinkId("counselPanelAssessments", { clientId: "a-1", roundId: "  " })).toBeNull();
@@ -109,14 +118,14 @@ describe("sqlToolItemHref", () => {
   });
 
   it("opens the tool's page for a blank id and for tables with no per-row link", () => {
-    expect(sqlToolItemHref("roundPairings", "/practice/prep?section=briefings", "")).toBe("/practice/prep?section=briefings");
-    expect(sqlToolItemHref("roundPairings", "/practice/prep?section=briefings", null)).toBe("/practice/prep?section=briefings");
-    expect(sqlToolItemHref("strategyRecommendations", "/practice/prep?section=strategy", "")).toBe("/practice/prep?section=strategy");
-    expect(sqlToolItemHref("strategyRecommendations", "/practice/prep?section=strategy", undefined)).toBe("/practice/prep?section=strategy");
+    expect(sqlToolItemHref("roundPairings", "/research?section=briefings", "")).toBe("/research?section=briefings");
+    expect(sqlToolItemHref("roundPairings", "/research?section=briefings", null)).toBe("/research?section=briefings");
+    expect(sqlToolItemHref("strategyRecommendations", "/research?section=strategy", "")).toBe("/research?section=strategy");
+    expect(sqlToolItemHref("strategyRecommendations", "/research?section=strategy", undefined)).toBe("/research?section=strategy");
     expect(sqlToolItemHref("coachMaterials", "/coaching?section=materials", null)).toBe("/coaching?section=materials");
     expect(sqlToolItemHref("counselPanelAssessments", "/coaching/outcomes", null)).toBe("/coaching/outcomes");
     expect(sqlToolItemHref("dailyBestCardComments", "/research/cards/best-card", "")).toBe("/research/cards/best-card");
-    const linked = new Set(["roundPairings", "strategyRecommendations", "coachMaterials", "counselPanelAssessments", "dailyBestCardComments", "customOpponentPersonas"]);
+    const linked = new Set(["roundPairings", "strategyRecommendations", "coachMaterials", "counselPanelAssessments", "dailyBestCardComments", "customOpponentPersonas", "sprintSessions"]);
     for (const tool of SAVED_SQL_TOOLS.filter((t) => !linked.has(t.key))) expect(sqlToolItemHref(tool.key, tool.href, "c1")).toBe(tool.href);
   });
 });
@@ -130,8 +139,8 @@ describe("listOwnSqlToolItemsPage", () => {
     ]);
     const page = await listOwnSqlToolItemsPage(db, "a", "roundPairings");
     expect(page!.items.map((i) => [i.title, i.href])).toEqual([
-      ["TOC · Round 2", "/practice/prep?section=briefings&pairing=Round%202"],
-      ["Blake · Round 1", "/practice/prep?section=briefings&pairing=1"],
+      ["TOC · Round 2", "/research?section=briefings&pairing=Round%202"],
+      ["Blake · Round 1", "/research?section=briefings&pairing=1"],
     ]);
   });
 
@@ -143,8 +152,8 @@ describe("listOwnSqlToolItemsPage", () => {
     ]);
     const page = await listOwnSqlToolItemsPage(db, "a", "strategyRecommendations");
     expect(page!.items.map((i) => [i.title, i.href])).toEqual([
-      ["Run Critique · round-4", "/practice/prep?section=strategy&strategy=rec%202"],
-      ["Strategy rec-1", "/practice/prep?section=strategy&strategy=rec-1"],
+      ["Run Critique · round-4", "/research?section=strategy&strategy=rec%202"],
+      ["Strategy rec-1", "/research?section=strategy&strategy=rec-1"],
     ]);
   });
 
@@ -172,6 +181,20 @@ describe("listOwnSqlToolItemsPage", () => {
     expect(page!.items.map((i) => [i.title, i.href])).toEqual([
       ["Fast K bot", "/practice/versus-ai?personaEntry=p-2#round-simulator"],
       ["Framework judge", "/practice/versus-ai?personaEntry=p-1#round-simulator"],
+    ]);
+  });
+
+  it("links each topic sprint row to its scheduled session and never lists another user's", async () => {
+    const db = await freshDb();
+    await db.insert(savedSprintSessions).values([
+      { userId: "a", clientId: "session 2", topic: "Tariffs", data: JSON.stringify({ title: "Neg prep" }), updatedAt: new Date("2025-02-01") },
+      { userId: "a", clientId: "session-1", topic: "AI", data: JSON.stringify({ title: "Aff blocks" }), updatedAt: new Date("2025-01-01") },
+      { userId: "b", clientId: "session-9", topic: "AI", data: JSON.stringify({ title: "Not mine" }), updatedAt: new Date("2025-03-01") },
+    ]);
+    const page = await listOwnSqlToolItemsPage(db, "a", "sprintSessions");
+    expect(page!.items.map((i) => [i.title, i.href])).toEqual([
+      ["Neg prep · Tariffs", "/research?section=sprint&sprintSession=session%202"],
+      ["Aff blocks · AI", "/research?section=sprint&sprintSession=session-1"],
     ]);
   });
 

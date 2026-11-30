@@ -4,7 +4,7 @@
  *
  * Team Research (`/research/team`) was a second tabbed page beside the
  * Research Workspace; its tabs merged into `/research` and its Practice
- * Partners tab moved to the Prep Workspace. Kept free of React (and of
+ * Partners tab became the Practice Debates page's Partners tab. Kept free of React (and of
  * `"use client"`) so the Next app's server redirects can call these.
  *
  * @module components/research/research-section-ids

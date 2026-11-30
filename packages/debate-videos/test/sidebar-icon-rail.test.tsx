@@ -12,7 +12,7 @@ import { createElement, type ReactNode } from "react";
 
 import { click, flush, mount, type Mounted } from "./helpers/mount";
 
-const nav = vi.hoisted(() => ({ pathname: "/practice/prep" }));
+const nav = vi.hoisted(() => ({ pathname: "/research" }));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => nav.pathname,
@@ -62,7 +62,7 @@ function focusKeyboard(target: HTMLElement) {
 }
 
 beforeEach(() => {
-  nav.pathname = "/practice/prep";
+  nav.pathname = "/research";
 });
 
 afterEach(async () => {
@@ -197,12 +197,12 @@ describe("SidebarIconRail flyout", () => {
 
 describe("SidebarIconRail active section", () => {
   it("highlights the icon of the section holding the page, and no other", async () => {
-    nav.pathname = "/practice/prep";
+    nav.pathname = "/research";
     const container = await render();
     const holding = SIDEBAR_TOOL_SECTIONS.find((section) =>
-      section.tools.some((tool) => tool.href === "/practice/prep"),
+      section.tools.some((tool) => tool.href === "/research"),
     );
-    // The Prep entry may move between sections; whichever holds it is lit.
+    // The Research entry may move between sections; whichever holds it is lit.
     expect(holding).toBeDefined();
     const lit = [...container.querySelectorAll<HTMLButtonElement>("button[aria-current]")];
     expect(lit.map((b) => b.getAttribute("aria-label"))).toEqual([holding!.title]);
