@@ -189,7 +189,7 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
       // debates page's header link, and lights this row up.
       {
         href: "/practice/debates",
-        title: "Practice versus AI",
+        title: "Practice vs AI",
         icon: Award,
         aliases: ["/practice/challenges", "/practice/drills", "/practice/partners", "/practice/versus-ai"],
       },
