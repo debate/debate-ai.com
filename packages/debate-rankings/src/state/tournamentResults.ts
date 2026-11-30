@@ -128,3 +128,42 @@ export function buildStandingsFromStore(
   const pointsTable = options.pointsTable ?? getEffectiveQualificationPointsTable();
   return rankStandings(buildStandings(byTeam, { ...options, pointsTable }));
 }
+
+/** Replaces this browser's whole tournament-result history, e.g. with {@link mergeTournamentResults}' `merged`. */
+export function replaceTournamentResults(records: TournamentResultRecord[]): void {
+  writeAll(records);
+}
+
+/** What {@link mergeTournamentResults} found when joining this browser's results with the account's. */
+export interface TournamentResultsMerge {
+  /** Every result in either place, once each by `id` — this browser's order first, then the account's new ones. */
+  merged: TournamentResultRecord[];
+  /** Results only this browser has: the ones to upload to the account. */
+  localOnly: TournamentResultRecord[];
+  /** Results only the account has: the ones this browser adopts. */
+  accountOnly: TournamentResultRecord[];
+}
+
+/**
+ * Joins this browser's results with the ones synced to the account
+ * (`saved_tournament_results`), by `id`. A result is never edited in place
+ * (it is logged or removed), so when both sides hold an id they hold the same
+ * result and this browser's copy is kept. Account records that fail
+ * `isValid` (if given) are dropped rather than adopted.
+ */
+export function mergeTournamentResults(
+  local: TournamentResultRecord[],
+  account: TournamentResultRecord[],
+  isValid: (value: unknown) => boolean = () => true,
+): TournamentResultsMerge {
+  const localIds = new Set(local.map((record) => record.id));
+  const accountIds = new Set<string>();
+  const accountOnly: TournamentResultRecord[] = [];
+  for (const record of account) {
+    if (!isValid(record) || accountIds.has(record.id)) continue;
+    accountIds.add(record.id);
+    if (!localIds.has(record.id)) accountOnly.push(record);
+  }
+  const localOnly = local.filter((record) => !accountIds.has(record.id));
+  return { merged: [...local, ...accountOnly], localOnly, accountOnly };
+}

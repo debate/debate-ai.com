@@ -17,6 +17,7 @@ import { buildSprintSessionOpenHref } from "@debate-ai/team-collaboration/src/st
 import { buildQuickCardOpenHref } from "@debate-ai/editor/quick-card-link";
 import { buildFlashcardDeckOpenHref } from "@debate-ai/editor/flashcard-deck-link";
 import { buildFlashcardOpenHref } from "@debate-ai/editor/flashcard-link";
+import { buildTournamentResultOpenHref } from "@debate-ai/rankings/leaderboard";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -42,6 +43,7 @@ describe("sqlToolItemTitle", () => {
       ["learnDecks", { name: "Econ terms" }, {}, "Econ terms"],
       ["learnCards", { front: "<p>What is <b>fiat</b>?</p>" }, {}, "What is fiat ?"],
       ["dailyBestCardComments", { text: "Great  warrant." }, { dayKey: "2026-11-27" }, "2026-11-27 · Great warrant."],
+      ["tournamentResults", { teamId: "Lex AB", tournamentName: "Glenbrooks", date: "2026-11-21" }, {}, "Lex AB · Glenbrooks · 2026-11-21"],
     ];
     for (const [key, data, meta, title] of cases) expect(sqlToolItemTitle(key, JSON.stringify(data), { clientId: "c1", ...meta })).toBe(title);
   });
@@ -51,6 +53,7 @@ describe("sqlToolItemTitle", () => {
     expect(sqlToolItemTitle("strategyRecommendations", "{}", { clientId: "s1" })).toBe("Strategy s1");
     expect(sqlToolItemTitle("roundPairings", "[]", { clientId: "" })).toBe("Briefing");
     expect(sqlToolItemTitle("learnCards", JSON.stringify({ front: "  " }), { clientId: "f1" })).toBe("Flashcard f1");
+    expect(sqlToolItemTitle("tournamentResults", JSON.stringify({ teamId: "Lex AB" }), { clientId: "t1" })).toBe("Tournament result t1");
   });
 
   it("clips long titles", () => {
@@ -153,7 +156,10 @@ describe("sqlToolItemHref", () => {
     expect(sqlToolItemHref("coachMaterials", "/coaching?section=materials", null)).toBe("/coaching?section=materials");
     expect(sqlToolItemHref("counselPanelAssessments", "/coaching/outcomes", null)).toBe("/coaching/outcomes");
     expect(sqlToolItemHref("dailyBestCardComments", "/research/cards/best-card", "")).toBe("/research/cards/best-card");
-    const linked = new Set(["roundPairings", "strategyRecommendations", "coachMaterials", "counselPanelAssessments", "dailyBestCardComments", "customOpponentPersonas", "sprintSessions", "quickCards", "learnDecks", "learnCards"]);
+    expect(sqlToolItemHref("tournamentResults", "/coaching/standings", null)).toBe("/coaching/standings");
+    const tool = findSqlTool("tournamentResults")!;
+    for (const id of ["t-1", "Lex AB-Glenbrooks-2026-11-21-1", "x/1?y=#"]) expect(sqlToolItemHref("tournamentResults", tool.href, id)).toBe(buildTournamentResultOpenHref(id));
+    const linked = new Set(["roundPairings", "strategyRecommendations", "coachMaterials", "counselPanelAssessments", "dailyBestCardComments", "customOpponentPersonas", "sprintSessions", "quickCards", "learnDecks", "learnCards", "tournamentResults"]);
     // Every More saved work table now links a row to its own item.
     for (const tool of SAVED_SQL_TOOLS) expect(linked.has(tool.key)).toBe(true);
     for (const tool of SAVED_SQL_TOOLS) expect(sqlToolItemHref(tool.key, tool.href, "c1")).not.toBe(tool.href);

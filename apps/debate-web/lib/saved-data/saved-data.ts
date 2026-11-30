@@ -14,6 +14,7 @@ import {
   savedSprintSessions,
   savedStrategyRecommendations,
   savedToolRecords,
+  savedTournamentResults,
 } from "../database/schema";
 import { loadUserUsage, type UsageKey } from "../admin/user-usage";
 
@@ -49,11 +50,10 @@ export const SAVED_DATA_KINDS: ReadonlyArray<{ key: UsageKey; label: string; hre
  * Items" widget, `CLOUD_LIBRARY_KIND_LABELS` in `debate-round`).
  *
  * Left out on purpose: `saved_learn_review_log` (review history, not work —
- * like watch history), `saved_coach_material_versions` (earlier versions of
- * the coach materials counted here, exported and restored with their
- * material) and `saved_tournament_results` (no page
- * opens them yet). `saved-data.test.ts` checks every `href` against the
- * app's route table.
+ * like watch history) and `saved_coach_material_versions` (earlier versions
+ * of the coach materials counted here, exported and restored with their
+ * material). `saved-data.test.ts` checks every `href` against the app's
+ * route table.
  */
 export const SAVED_SQL_TOOLS: ReadonlyArray<{
   key: string;
@@ -74,6 +74,7 @@ export const SAVED_SQL_TOOLS: ReadonlyArray<{
   { key: "learnDecks", label: "Flashcard decks", href: "/reason-editor", table: savedLearnDecks, userId: savedLearnDecks.userId, restorable: true },
   { key: "learnCards", label: "Flashcards", href: "/reason-editor", table: savedLearnCards, userId: savedLearnCards.userId, restorable: true },
   { key: "dailyBestCardComments", label: "Best-card comments", href: "/research/cards/best-card", table: savedDailyBestCardComments, userId: savedDailyBestCardComments.userId, restorable: true },
+  { key: "tournamentResults", label: "Tournament results", href: "/coaching/standings", table: savedTournamentResults, userId: savedTournamentResults.userId, restorable: true },
 ];
 
 /** One {@link SAVED_SQL_TOOLS} table with saved rows. */

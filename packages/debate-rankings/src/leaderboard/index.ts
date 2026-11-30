@@ -82,3 +82,10 @@ export {
   type HeadToHeadVideosProps,
 } from "./network/HeadToHeadVideosSlot";
 export { formatCount } from "../format-count";
+export {
+  TournamentResultsPanel,
+  TOURNAMENT_FINISH_LABELS,
+  TOURNAMENT_RESULTS_PATH,
+  buildTournamentResultOpenHref,
+  type TournamentResultsPanelProps,
+} from "./standings/TournamentResultsPanel";

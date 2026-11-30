@@ -457,6 +457,14 @@ export const APP_FEATURES: FeatureEntry[] = [
     doc: "team-rankings.md",
     tags: ["elo", "toc", "bid list", "debatedrills"],
   },
+  {
+    id: "tournament-results",
+    title: "Tournament Results",
+    description: "Log or import your teams' tournament results, saved to your account, and rank the teams by qualification points",
+    href: "/coaching/standings",
+    category: "recognition",
+    tags: ["standings", "qualification points", "csv import", "ndca"],
+  },
 
   // ── Documents ──────────────────────────────────────────────────────────
   {

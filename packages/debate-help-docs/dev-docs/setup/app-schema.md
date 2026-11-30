@@ -26,11 +26,11 @@ Locally the same schema runs on SQLite through libSQL.
   counts a user's rows per table. Work kinds (`SAVED_DATA_KINDS`) get a row each and
   a **Manage** list; tools' own tables (`SAVED_SQL_TOOLS`: briefings, strategies,
   outcome charts, opponent personas, coach materials, topic sprints, quick cards,
-  flashcard decks, flashcards, best-card comments) are counted under "More saved
-  work", linked to their page; `saved_tool_records` is counted per collection under
-  "Tool data". A new per-user `saved_*` table should join one of these lists.
-  Not counted: `saved_learn_review_log` (history), `saved_coach_material_versions`
-  (earlier versions) and `saved_tournament_results` (no page opens them). **Export all**
+  flashcard decks, flashcards, best-card comments, tournament results) are counted
+  under "More saved work", linked to their page; `saved_tool_records` is counted per
+  collection under "Tool data". A new per-user `saved_*` table should join one of
+  these lists. Not counted: `saved_learn_review_log` (history) and
+  `saved_coach_material_versions` (earlier versions). **Export all**
   carries the "More saved work" tables' rows under `moreSavedWork` (keyed like
   `SAVED_SQL_TOOLS`, `exportOwnSqlTools` in `lib/saved-data/saved-data-items.ts`;
   tables past the per-kind ceiling named in `moreSavedWorkTruncated`). Each "More
@@ -85,7 +85,7 @@ none of the title fields lists them by id. **Restore from
   export…** reads back the tables marked `restorable` (`RESTORABLE_SQL_TOOLS` in
   `lib/saved-data/saved-data-restore.ts`: briefings, strategies, outcome charts,
   topic sprints, best-card comments, quick cards, flashcard decks, flashcards,
-  opponent personas, coach materials),
+  opponent personas, coach materials, tournament results),
   insert-only under each record's own id (a briefing's `roundId`, a strategy's,
   outcome chart's, sprint session's or comment's `id`) after that table's `PUT`
   validator and byte cap. Strategies, outcome charts, topic sprints and best-card
@@ -460,6 +460,10 @@ _Drizzle export `savedWordCountRounds`, `schema.ts:557`._
 ### saved_tournament_results
 
 Account sync for logged or imported tournament results used by team standings.
+Opened by Coaching → Tournament results (`/coaching/standings`,
+`TournamentResultsPanel` in `@debate-ai/rankings/leaderboard`), which adopts the
+account's rows on load and uploads the browser's unsynced ones; counted, exported
+and restored by Settings → Saved to your account as `tournamentResults`.
 
 _Drizzle export `savedTournamentResults`, `schema.ts:595`._
 
