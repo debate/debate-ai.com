@@ -21,7 +21,7 @@ export async function getTournamentNames(): Promise<string[]> {
 
     const names = linkMatches
       .map((link: string) => {
-        const match = link.match(/>([^<]*(?:<[^a/][^<]*)*)<\/a>/i);
+        const match = link.match(/^<a[^>]*>([\s\S]*)<\/a>$/i);
         if (!match) return "";
         return match[1]
           .replace(/<[^>]*>/g, "")
