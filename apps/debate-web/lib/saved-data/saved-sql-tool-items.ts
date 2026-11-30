@@ -131,7 +131,11 @@ export function sqlToolItemTitle(key: string, rawData: string, meta: SqlToolRowM
  * (`customOpponentPersonas`, whose `client_id` is the library entry's `id`)
  * links to `/practice/versus-ai?personaEntry=<id>#round-simulator`, mirroring
  * `buildOpponentPersonaOpenHref` in `@debate-ai/practice-rounds`
- * (`state/customOpponentPersonaLibrary.ts`). Every other table, and a blank
+ * (`state/customOpponentPersonaLibrary.ts`). A topic sprint session
+ * (`sprintSessions`, whose `client_id` is the scheduled session's `id`) links
+ * to `/research?section=sprint&sprintSession=<id>`, mirroring
+ * `buildSprintSessionOpenHref` in `@debate-ai/team-collaboration`
+ * (`state/sprintSessions.ts`). Every other table, and a blank
  * id, opens the tool's page (`toolHref`).
  */
 export function sqlToolItemHref(key: string, toolHref: string, clientId: string | null | undefined): string {
@@ -142,6 +146,7 @@ export function sqlToolItemHref(key: string, toolHref: string, clientId: string 
   if (key === "counselPanelAssessments") return `/coaching/outcomes?outcomeRound=${encodeURIComponent(clientId)}`;
   if (key === "dailyBestCardComments") return `/research/cards/best-card?comment=${encodeURIComponent(clientId)}`;
   if (key === "customOpponentPersonas") return `/practice/versus-ai?personaEntry=${encodeURIComponent(clientId)}#round-simulator`;
+  if (key === "sprintSessions") return `/research?section=sprint&sprintSession=${encodeURIComponent(clientId)}`;
   return toolHref;
 }
 
@@ -171,8 +176,9 @@ function listColumns(tool: SqlTool) {
  * kinds' Manage list: `{ items, hasMore, deletable: false }`. Each item opens
  * where {@link sqlToolItemHref} says: a briefing opens its own pairing, a
  * strategy its own recommendation, a coach material its own material, an
- * outcome chart its own round, a best-card comment its own comment and an
- * opponent persona its own library entry; the other tables open the tool's
+ * outcome chart its own round, a best-card comment its own comment, an
+ * opponent persona its own library entry and a topic sprint its own scheduled
+ * session; the other tables open the tool's
  * page (they have no per-row deep link yet). A
  * non-blank `query` keeps only rows whose title contains it; titles are read
  * from JSON, so a search scans the newest {@link SQL_TOOL_SEARCH_SCAN_MAX}
