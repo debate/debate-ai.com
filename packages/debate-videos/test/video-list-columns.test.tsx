@@ -82,8 +82,6 @@ function renderList(videos: VideoType[], layout?: "round" | "lecture"): string {
       videos,
       layout,
       videoContainerRef: { current: null },
-      favorites: new Set<string>(),
-      onToggleFavorite: () => {},
       onHideVideo: () => {},
       onUnhideVideo: () => {},
       hiddenVideos: new Set<string>(),
@@ -211,8 +209,9 @@ describe("the round list's tree", () => {
     const rows = [...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map(([, row]) => row);
     const row = rows.find((candidate) => candidate.includes("Team Aff")) as string;
     const firstCell = row.slice(0, row.indexOf("</td>"));
-    expect(firstCell).toContain('aria-label="Star to add to My Favorites"');
-    expect(firstCell.indexOf("Harvard")).toBeLessThan(firstCell.indexOf("Star to add"));
+    expect(firstCell).toContain('aria-label="Add to playlist"');
+    expect(firstCell.indexOf("Harvard")).toBeLessThan(firstCell.indexOf('aria-label="Add to playlist"'));
+    expect(html).not.toContain("My Favorites");
   });
 
   it("sizes the table to its columns rather than the page", () => {
@@ -242,8 +241,6 @@ describe("the round list's tree", () => {
       createElement(VideoListRows, {
         videos: [identifiableRound],
         videoContainerRef: { current: null },
-        favorites: new Set<string>(),
-        onToggleFavorite: () => {},
         onHideVideo: () => {},
         onUnhideVideo: () => {},
         hiddenVideos: new Set<string>(),

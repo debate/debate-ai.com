@@ -549,6 +549,66 @@ describe("ResizableSidebarLayout rail", () => {
   });
 });
 
+describe("ResizableSidebarLayout collapsedFooter", () => {
+  const strip = (container: HTMLElement) => container.querySelector<HTMLElement>("[data-sidebar-footer-strip]");
+
+  it("keeps the account footer in a slim strip while an autoCollapse page's column is hidden", async () => {
+    const container = await render({ autoCollapse: true, collapsedFooter: <span>compact-account</span> });
+    expect(strip(container)).not.toBeNull();
+    expect(strip(container)!.textContent).toContain("compact-account");
+    expect(strip(container)!.className).toContain("w-14");
+    expect(strip(container)!.className).toContain("md:flex");
+    expect(container.firstElementChild!.firstElementChild).toBe(strip(container));
+  });
+
+  it("shows the strip's own Show sidebar button instead of the floating tab, and it pins the column", async () => {
+    localStorage.setItem(SIDEBAR_COLLAPSED_KEY, "1");
+    const container = await render({ collapsedFooter: <span>compact-account</span> });
+    expect(showTab(container)!.parentElement).toBe(strip(container));
+    expect(container.querySelectorAll('button[aria-label="Show sidebar"]')).toHaveLength(1);
+    await click(showTab(container)!);
+    expect(localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBeNull();
+    expect(strip(container)).toBeNull();
+    expect(aside(container).hasAttribute("data-collapsed")).toBe(false);
+  });
+
+  it("draws no strip while the column is open, so the full footer is the only one", async () => {
+    const container = await render({ collapsedFooter: <span>compact-account</span> });
+    expect(strip(container)).toBeNull();
+    expect(aside(container).textContent).toContain("account");
+    expect(container.textContent).not.toContain("compact-account");
+  });
+
+  it("keeps the page mounted as the strip comes and goes", async () => {
+    const container = await render({ autoCollapse: true, collapsedFooter: <span>compact-account</span> });
+    const page = container.querySelector("main")!;
+    await flush(() => {
+      key({ key: "b", ctrlKey: true });
+    });
+    expect(strip(container)).toBeNull();
+    expect(container.querySelector("main")).toBe(page);
+  });
+
+  it("peeks the hidden column from the strip's right edge and lays it beside the strip", async () => {
+    const container = await render({ autoCollapse: true, collapsedFooter: <span>compact-account</span> });
+
+    await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: 2 })));
+    expect(aside(container).hasAttribute("data-peek")).toBe(false);
+
+    await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: SIDEBAR_RAIL_WIDTH + 2 })));
+    expect(aside(container).hasAttribute("data-peek")).toBe(true);
+    expect(aside(container).className).toContain("left-14");
+    expect(strip(container)).not.toBeNull();
+  });
+
+  it("is ignored when there is a rail, which carries its own footer", async () => {
+    localStorage.setItem(SIDEBAR_COLLAPSED_KEY, "1");
+    const container = await render({ rail: <nav>rail</nav>, collapsedFooter: <span>compact-account</span> });
+    expect(strip(container)).toBeNull();
+    expect(container.textContent).not.toContain("compact-account");
+  });
+});
+
 describe("isNearSidebarEdge", () => {
   it("measures from the offset", () => {
     expect(isNearSidebarEdge(4)).toBe(true);

@@ -348,3 +348,33 @@ describe("NavUser — site links submenu", () => {
     }
   });
 });
+
+describe("NavUser — compact", () => {
+  it("shows only the avatar as the trigger, labelled with the account's name", async () => {
+    mount(<NavUser compact />)
+    expect(trigger().textContent).not.toContain("Ada")
+    expect(trigger().getAttribute("aria-label")).toBe("Account menu, Ada Lovelace")
+    expect(trigger().className).toContain("size-10")
+  })
+
+  it("opens the same account menu as the full row", async () => {
+    mount(<NavUser compact />)
+    await openMenu()
+    expect(bodyText()).toContain("ada@example.com")
+    expect(item("Settings")).toBeDefined()
+    expect(item("Sign out")).toBeDefined()
+  })
+
+  it("is an icon-only Sign in button for a guest, opening the dialog in place", async () => {
+    mocks.session = { user: null, isAuthenticated: false, isLoading: false }
+    mount(<NavUser compact />)
+    click(document.querySelector("button[aria-label='Sign in']")!)
+    expect(document.querySelector("[data-testid=login]")!.getAttribute("data-open")).toBe("true")
+  })
+
+  it("keeps a disabled placeholder while the session loads", async () => {
+    mocks.session = { user: null, isAuthenticated: false, isLoading: true }
+    mount(<NavUser compact />)
+    expect(document.querySelector("button")!.disabled).toBe(true)
+  })
+})

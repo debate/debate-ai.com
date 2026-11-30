@@ -137,8 +137,6 @@ interface LecturesVideoGridViewProps {
   onToggleFavoritesOnly: () => void
   /** Toggles whether related videos are stacked onto one card/row. */
   onToggleStackedPlaylists: () => void
-  /** Toggles the favorite state of a single video. */
-  onToggleFavorite: (id: string) => void
   /** The playlist manager, drawn at the top of My Playlists. */
   playlistManagerSlot?: React.ReactNode
   /** What My Playlists says when the selected playlist is empty (default: the Favorites hint). */
@@ -214,7 +212,6 @@ export function LecturesVideoGridView({
   onToggleThumbnails,
   onViewModeChange,
   onToggleFavoritesOnly,
-  onToggleFavorite,
   onHideVideo,
   onUnhideVideo,
   selectedStyle,
@@ -683,15 +680,15 @@ export function LecturesVideoGridView({
             ) : showFavoritesOnly && favorites.size === 0 ? (
               <>
                 <p className="text-muted-foreground">
-                  Star videos to add them to Favorites.
+                  Add videos to Favorites.
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Click the star on any video and it will show up here.
+                  Use the add to playlist button on any video and tick Favorites, and it will show up here.
                 </p>
               </>
             ) : showFavoritesOnly ? (
               <p className="text-muted-foreground">
-                None of your starred videos are in the library right now.
+                None of your favorite videos are in the library right now.
               </p>
             ) : (
               <p className="text-muted-foreground">
@@ -716,8 +713,6 @@ export function LecturesVideoGridView({
                 onMaxCollapseDepthChange={reportTreeDepth.lectures}
                         layout="lecture"
                         videoContainerRef={videoContainerRef}
-                        favorites={favorites}
-                        onToggleFavorite={onToggleFavorite}
                         onHideVideo={onHideVideo}
                         onUnhideVideo={onUnhideVideo}
                         hiddenVideos={hiddenVideos}
@@ -733,8 +728,6 @@ export function LecturesVideoGridView({
                         showThumbnails={showThumbnails}
                         topics={topics}
                         videoContainerRef={videoContainerRef}
-                        favorites={favorites}
-                        onToggleFavorite={onToggleFavorite}
                         onBadgeClick={onSearchChange}
                         onHideVideo={onHideVideo}
                         onUnhideVideo={onUnhideVideo}
@@ -762,8 +755,6 @@ export function LecturesVideoGridView({
                         layout="round"
                         topics={topics}
                         videoContainerRef={videoContainerRef}
-                        favorites={favorites}
-                        onToggleFavorite={onToggleFavorite}
                         onHideVideo={onHideVideo}
                         onUnhideVideo={onUnhideVideo}
                         hiddenVideos={hiddenVideos}
@@ -779,8 +770,6 @@ export function LecturesVideoGridView({
                         showThumbnails={showThumbnails}
                         topics={topics}
                         videoContainerRef={videoContainerRef}
-                        favorites={favorites}
-                        onToggleFavorite={onToggleFavorite}
                         onBadgeClick={onSearchChange}
                         onHideVideo={onHideVideo}
                         onUnhideVideo={onUnhideVideo}
@@ -818,8 +807,6 @@ export function LecturesVideoGridView({
                 topics={topics}
                 defaultSort={isHistory ? { column: "watched", direction: "desc" } : undefined}
                 videoContainerRef={videoContainerRef}
-                favorites={favorites}
-                onToggleFavorite={onToggleFavorite}
                 onHideVideo={onHideVideo}
                 onUnhideVideo={onUnhideVideo}
                 hiddenVideos={hiddenVideos}
@@ -835,8 +822,6 @@ export function LecturesVideoGridView({
                 showThumbnails={showThumbnails}
                 topics={topics}
                 videoContainerRef={videoContainerRef}
-                favorites={favorites}
-                onToggleFavorite={onToggleFavorite}
                 onBadgeClick={onSearchChange}
                 onHideVideo={onHideVideo}
                 onUnhideVideo={onUnhideVideo}
