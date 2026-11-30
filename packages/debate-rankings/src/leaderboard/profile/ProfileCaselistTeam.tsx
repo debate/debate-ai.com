@@ -43,7 +43,31 @@ export interface CaselistTeamRound {
   judge: string | null
   report: string | null
   video: string | null
-  file: { path: string; name: string; url: string; stored?: boolean; textUrl?: string } | null
+  file: CaselistTeamFile | null
+  /** The other team's side of this round, when their page is synced too. */
+  opponentRound?: CaselistOpponentRound | null
+}
+
+/** A disclosed open-source file; `textUrl` is set once an admin sync stored its text. */
+export interface CaselistTeamFile {
+  path: string
+  name: string
+  url: string
+  stored?: boolean
+  textUrl?: string
+}
+
+/** The opponent's side of a round: who they are and the speech docs they disclosed. */
+export interface CaselistOpponentRound {
+  roundId: number
+  school: string
+  team: string
+  debaters: string[]
+  side: string
+  sideLabel: string
+  report: string | null
+  pageUrl: string
+  file: CaselistTeamFile | null
 }
 
 /** One wiki cite entry, as `/api/caselist-team` returns it. */
@@ -194,10 +218,62 @@ export function editorHref(file: { name: string; url: string }): string {
   return `${EDITOR_IMPORT_ROUTE}?${params.toString()}`
 }
 
-/** The rounds table: one row per disclosed round, with its report and file. */
+/** A disclosed file's editor, download and read buttons; `emptyLabel` shows when there is no file. */
+function FileActions({
+  file,
+  docKey,
+  openDoc,
+  setOpenDoc,
+  emptyLabel = "—",
+}: {
+  file: CaselistTeamFile | null
+  docKey: string
+  openDoc: string | null
+  setOpenDoc: (key: string | null) => void
+  emptyLabel?: string
+}) {
+  if (!file) return <span className="text-xs text-muted-foreground">{emptyLabel}</span>
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1">
+      {isDocx(file.name) && (
+        <a
+          href={editorHref(file)}
+          title={`Open ${file.name} in the editor`}
+          className="inline-flex items-center gap-1 rounded border px-2 py-1 text-xs hover:bg-muted"
+        >
+          <FileText className="h-3 w-3" />
+          .docx
+        </a>
+      )}
+      <a
+        href={file.url}
+        download={file.name}
+        title={isDocx(file.name) ? `Download ${file.name}` : file.name}
+        aria-label={`Download ${file.name}`}
+        className="inline-flex items-center gap-1 rounded border px-2 py-1 text-xs hover:bg-muted"
+      >
+        <Download className="h-3 w-3" />
+        {!isDocx(file.name) && `.${file.name.split(".").pop()}`}
+      </a>
+      {file.textUrl && (
+        <button
+          type="button"
+          aria-expanded={openDoc === docKey}
+          onClick={() => setOpenDoc(openDoc === docKey ? null : docKey)}
+          className="inline-flex items-center gap-1 rounded border px-2 py-1 text-xs hover:bg-muted"
+        >
+          <FileText className="h-3 w-3" />
+          {openDoc === docKey ? "Hide" : "Read"}
+        </button>
+      )}
+    </span>
+  )
+}
+
+/** The rounds table: one row per disclosed round, with its report and files (and the opponent's, when synced). */
 function RoundsTable({ rounds }: { rounds: CaselistTeamRound[] }) {
   const [openReports, setOpenReports] = useState<Set<number>>(new Set())
-  const [openDoc, setOpenDoc] = useState<number | null>(null)
+  const [openDoc, setOpenDoc] = useState<string | null>(null)
   const toggle = (id: number) =>
     setOpenReports((prev) => {
       const next = new Set(prev)
@@ -226,7 +302,12 @@ function RoundsTable({ rounds }: { rounds: CaselistTeamRound[] }) {
         <tbody>
           {rounds.map((round) => {
             const open = openReports.has(round.id)
-            const textUrl = round.file?.textUrl
+            const openText =
+              openDoc === `own:${round.id}`
+                ? round.file?.textUrl
+                : openDoc === `opp:${round.id}`
+                  ? round.opponentRound?.file?.textUrl
+                  : undefined
             return (
               <Fragment key={round.id}>
               <tr className="border-t align-top">
@@ -257,49 +338,38 @@ function RoundsTable({ rounds }: { rounds: CaselistTeamRound[] }) {
                   )}
                 </td>
                 <td className="px-3 py-2">
-                  {round.file ? (
-                    <span className="inline-flex items-center gap-1">
-                      {isDocx(round.file.name) && (
+                  <FileActions file={round.file} docKey={`own:${round.id}`} openDoc={openDoc} setOpenDoc={setOpenDoc} />
+                  {round.opponentRound && (
+                    <div className="mt-1.5 border-t pt-1.5" data-testid="opponent-round">
+                      <div className="mb-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                        <Badge variant="outline" className="text-xs">
+                          Full round
+                        </Badge>
                         <a
-                          href={editorHref(round.file)}
-                          title={`Open ${round.file.name} in the editor`}
-                          className="inline-flex items-center gap-1 rounded border px-2 py-1 text-xs hover:bg-muted"
+                          href={round.opponentRound.pageUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="hover:text-foreground hover:underline"
                         >
-                          <FileText className="h-3 w-3" />
-                          .docx
+                          {round.opponentRound.school} {round.opponentRound.team}
                         </a>
-                      )}
-                      <a
-                        href={round.file.url}
-                        download={round.file.name}
-                        title={isDocx(round.file.name) ? `Download ${round.file.name}` : round.file.name}
-                        aria-label={`Download ${round.file.name}`}
-                        className="inline-flex items-center gap-1 rounded border px-2 py-1 text-xs hover:bg-muted"
-                      >
-                        <Download className="h-3 w-3" />
-                        {!isDocx(round.file.name) && `.${round.file.name.split(".").pop()}`}
-                      </a>
-                    </span>
-                  ) : (
-                    <span className="text-muted-foreground">—</span>
-                  )}
-                  {textUrl && (
-                    <button
-                      type="button"
-                      aria-expanded={openDoc === round.id}
-                      onClick={() => setOpenDoc(openDoc === round.id ? null : round.id)}
-                      className="ml-1 inline-flex items-center gap-1 rounded border px-2 py-1 text-xs hover:bg-muted"
-                    >
-                      <FileText className="h-3 w-3" />
-                      {openDoc === round.id ? "Hide" : "Read"}
-                    </button>
+                        <SideBadge side={round.opponentRound.side} label={round.opponentRound.sideLabel} />
+                      </div>
+                      <FileActions
+                        file={round.opponentRound.file}
+                        docKey={`opp:${round.id}`}
+                        openDoc={openDoc}
+                        setOpenDoc={setOpenDoc}
+                        emptyLabel="No speech doc disclosed"
+                      />
+                    </div>
                   )}
                 </td>
               </tr>
-              {textUrl && openDoc === round.id && (
+              {openText && (
                 <tr className="border-t">
                   <td colSpan={7} className="px-3 py-2">
-                    <StoredDocumentText url={textUrl} />
+                    <StoredDocumentText url={openText} />
                   </td>
                 </tr>
               )}

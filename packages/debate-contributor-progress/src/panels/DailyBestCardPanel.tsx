@@ -27,12 +27,21 @@
  * visitor's derived id — a starting value only; typing over it is always
  * respected afterward.
  *
+ * An optional `linkedCommentId` prop (the page's `?comment=<id>`, see
+ * `buildDailyBestCardCommentOpenHref`) outlines that comment, marks it
+ * `aria-current` and scrolls it into view once — also when it only arrives
+ * with the account merge — so Settings → More saved work → **Best-card
+ * comments** → **Manage** lands on the comment itself. A comment that isn't on
+ * this device, or whose day has no announced winner here (so no thread shows
+ * it), gets a `role="status"` note instead. The panel takes the id as a plain
+ * prop so the package stays free of `next/navigation`.
+ *
  * @module panels/DailyBestCardPanel
  */
 
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react"
 import { CalendarRange, ChevronLeft, ChevronRight, MessageSquare, Sparkles, Trophy } from "lucide-react"
 import { Badge } from "@debate-ai/research-evidence/src/ui/primitives/badge"
 import { Button } from "@debate-ai/research-evidence/src/ui/primitives/button"
@@ -77,6 +86,8 @@ function CommentThread({
   onDraftChange,
   onPost,
   onDelete,
+  linkedCommentId,
+  linkedRef,
 }: {
   dayKey: string
   comments: UseDailyBestCardCommentsResult["comments"]
@@ -84,6 +95,8 @@ function CommentThread({
   onDraftChange: (patch: Partial<CommentDraft>) => void
   onPost: () => void
   onDelete: (id: string) => void
+  linkedCommentId?: string | null
+  linkedRef?: RefObject<HTMLDivElement | null>
 }) {
   const thread = (comments ?? []).filter((comment) => comment.dayKey === dayKey)
 
@@ -95,22 +108,31 @@ function CommentThread({
       </div>
       {thread.length > 0 && (
         <div className="mb-3 space-y-2">
-          {thread.map((comment) => (
-            <div key={comment.id} className="rounded-md bg-muted/50 p-2 text-xs">
-              <div className="mb-0.5 flex items-center justify-between gap-2">
-                <span className="font-medium text-foreground">{comment.authorId}</span>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="h-auto px-1.5 py-0.5 text-[11px]"
-                  onClick={() => onDelete(comment.id)}
-                >
-                  Delete
-                </Button>
+          {thread.map((comment) => {
+            const linked = comment.id === linkedCommentId
+            return (
+              <div
+                key={comment.id}
+                ref={linked ? linkedRef : undefined}
+                aria-current={linked ? "true" : undefined}
+                data-comment-id={comment.id}
+                className={cn("rounded-md bg-muted/50 p-2 text-xs", linked && "ring-2 ring-primary")}
+              >
+                <div className="mb-0.5 flex items-center justify-between gap-2">
+                  <span className="font-medium text-foreground">{comment.authorId}</span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-auto px-1.5 py-0.5 text-[11px]"
+                    onClick={() => onDelete(comment.id)}
+                  >
+                    Delete
+                  </Button>
+                </div>
+                <p className="text-muted-foreground">{comment.text}</p>
               </div>
-              <p className="text-muted-foreground">{comment.text}</p>
-            </div>
-          ))}
+            )
+          })}
         </div>
       )}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,160px)_1fr_auto] sm:items-end">
@@ -154,6 +176,8 @@ function AnnouncementRow({
   onDraftChange,
   onPost,
   onDelete,
+  linkedCommentId,
+  linkedRef,
 }: {
   announcement: AttributedDailyBestCard
   comments: UseDailyBestCardCommentsResult["comments"]
@@ -161,6 +185,8 @@ function AnnouncementRow({
   onDraftChange: (patch: Partial<CommentDraft>) => void
   onPost: () => void
   onDelete: (id: string) => void
+  linkedCommentId?: string | null
+  linkedRef?: RefObject<HTMLDivElement | null>
 }) {
   return (
     <div className="flex items-start gap-3 rounded-lg border border-border bg-card p-4">
@@ -177,6 +203,8 @@ function AnnouncementRow({
           onDraftChange={onDraftChange}
           onPost={onPost}
           onDelete={onDelete}
+          linkedCommentId={linkedCommentId}
+          linkedRef={linkedRef}
         />
       </div>
     </div>
@@ -314,6 +342,12 @@ export interface DailyBestCardPanelProps {
    * *initial* value only — never overwrites a visitor's own edit.
    */
   signedInContributorId?: string
+  /**
+   * One comment's `id` to outline and scroll to — the page's `?comment=`
+   * param (`DAILY_BEST_CARD_COMMENT_LINK_PARAM`). Blank or absent changes
+   * nothing.
+   */
+  linkedCommentId?: string | null
 }
 
 /**
@@ -324,7 +358,7 @@ export interface DailyBestCardPanelProps {
  * Reads localStorage on mount only (client-side), so it renders a loading
  * state during SSR/hydration rather than throwing.
  */
-export function DailyBestCardPanel({ signedInContributorId }: DailyBestCardPanelProps = {}) {
+export function DailyBestCardPanel({ signedInContributorId, linkedCommentId }: DailyBestCardPanelProps = {}) {
   const [today, setToday] = useState<AttributedDailyBestCard | null | undefined>(undefined)
   const [announcedToday, setAnnouncedToday] = useState<AttributedDailyBestCard | undefined>(undefined)
   const [history, setHistory] = useState<AttributedDailyBestCard[]>([])
@@ -366,6 +400,25 @@ export function DailyBestCardPanel({ signedInContributorId }: DailyBestCardPanel
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refreshComments])
 
+  const linkedId = linkedCommentId?.trim() || null
+  const linkedComment = linkedId && comments ? comments.find((comment) => comment.id === linkedId) : undefined
+  // A thread only renders on an announced day, so a comment on a day with no
+  // announced winner on this device can't be shown.
+  const linkedShown =
+    linkedComment !== undefined &&
+    (linkedComment.dayKey === announcedToday?.dayKey || history.some((day) => day.dayKey === linkedComment.dayKey))
+  const linkedMissing = linkedId !== null && comments !== null && today !== undefined && !linkedShown
+  const linkedRef = useRef<HTMLDivElement | null>(null)
+  const scrolledTo = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (!linkedShown || !linkedId || scrolledTo.current === linkedId) return
+    const node = linkedRef.current
+    if (!node) return
+    scrolledTo.current = linkedId
+    node.scrollIntoView?.({ block: "center" })
+  }, [linkedShown, linkedId])
+
   const handleAnnounce = () => {
     announceDailyBestCard(Date.now())
     refresh()
@@ -396,6 +449,12 @@ export function DailyBestCardPanel({ signedInContributorId }: DailyBestCardPanel
       title="Daily Best Card Challenge"
       description="Today's highest-helpfulness card among submitted evidence, and the history of previously announced daily winners."
     >
+      {linkedMissing && (
+        <p role="status" className="mb-4 rounded-md border border-dashed border-border p-3 text-sm text-muted-foreground">
+          That comment isn't on this device, or its day has no announced winner here. It may have been deleted, or not
+          synced yet.
+        </p>
+      )}
       <div className="mb-6 rounded-lg border border-border bg-card p-4">
         <div className="mb-2 text-sm font-medium text-foreground">Today's leader</div>
         {announcedToday ? (
@@ -406,6 +465,8 @@ export function DailyBestCardPanel({ signedInContributorId }: DailyBestCardPanel
             onDraftChange={(patch) => setCommentDraft(announcedToday.dayKey, patch)}
             onPost={() => handlePostComment(announcedToday.dayKey)}
             onDelete={deleteComment}
+            linkedCommentId={linkedId}
+            linkedRef={linkedRef}
           />
         ) : today ? (
           <>
@@ -470,6 +531,8 @@ export function DailyBestCardPanel({ signedInContributorId }: DailyBestCardPanel
               onDraftChange={(patch) => setCommentDraft(announcement.dayKey, patch)}
               onPost={() => handlePostComment(announcement.dayKey)}
               onDelete={deleteComment}
+              linkedCommentId={linkedId}
+              linkedRef={linkedRef}
             />
           ))}
         </div>

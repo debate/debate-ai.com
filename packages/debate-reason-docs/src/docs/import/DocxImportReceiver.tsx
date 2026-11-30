@@ -102,7 +102,7 @@ export function DocxImportReceiver() {
     <div className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-center justify-center gap-4 p-6 text-center">
       {status.kind !== "failed" ? (
         <>
-          <OrbitalLoader size="md" />
+          <OrbitalLoader size="md" centerIcon />
           <p className="text-sm text-muted-foreground">
             {status.kind === "fetching"
               ? `Getting ${params.name}…`
