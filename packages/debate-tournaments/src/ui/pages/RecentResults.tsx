@@ -167,13 +167,13 @@ function NoResultsRow() {
 function FormatEventRows({ tournId, events, rounds }: { tournId: number; events: TopFormatEvent[]; rounds: PublishedRound[] }) {
   return (
     <>
-      {events.map(({ format, event }, index) => (
+      {events.map(({ format, event }) => (
         <ExpandableGroupRow
           key={event.id}
           depth={1}
           kind="event"
           label={event.name}
-          defaultOpen={index === 0}
+          defaultOpen
           heading={
             <>
               <span className="truncate text-sm font-semibold text-primary">{event.name}</span>
