@@ -27,6 +27,26 @@ export const MAX_DAILY_BEST_CARD_COMMENT_TEXT_LENGTH = 1000;
 /** Hard cap on a single comment's JSON size — generous for even a max-length comment, well short of D1's row-size limits. */
 export const MAX_SAVED_DAILY_BEST_CARD_COMMENT_BYTES = 20_000;
 
+/** The Daily Best Card Challenge page, where each announced day's comment thread is shown. */
+export const DAILY_BEST_CARD_PAGE_HREF = "/research/cards/best-card";
+
+/**
+ * Query param naming one comment (its `id`) that `DailyBestCardPanel`
+ * outlines and scrolls to. The comment's `id`, not its `dayKey`: many
+ * comments share a day.
+ */
+export const DAILY_BEST_CARD_COMMENT_LINK_PARAM = "comment";
+
+/**
+ * Deep link to one comment on an announced day's winner:
+ * `/research/cards/best-card?comment=<id>`. The account keeps each comment
+ * under its own `id` (the row's `client_id`), so Settings → More saved work →
+ * **Best-card comments** → **Manage** can link a row straight to it.
+ */
+export function buildDailyBestCardCommentOpenHref(commentId: string): string {
+  return `${DAILY_BEST_CARD_PAGE_HREF}?${DAILY_BEST_CARD_COMMENT_LINK_PARAM}=${encodeURIComponent(commentId)}`;
+}
+
 /** One comment posted to an announced day's winner thread. */
 export interface DailyBestCardComment {
   id: string;
