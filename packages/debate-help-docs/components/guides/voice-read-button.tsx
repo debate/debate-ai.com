@@ -9,9 +9,16 @@
  * (`voice-read-text.ts` picks the text). Escape or leaving the page stops it.
  *
  * **One menu, no split button.** Voice opens a menu (it is not a play button):
- * Pause / Resume (`voice-read-pause.ts`) and Stop, the two toggles below, and
- * a voice and speed for each part a read-aloud says (`voice-read-settings.tsx`,
- * the same settings as the editor's Read aloud player).
+ * Pause / Resume (`voice-read-pause.ts`) and Stop, the Local Kokoro toggle
+ * below, and a voice and speed for each part a read-aloud says
+ * (`voice-read-settings.tsx`, the same settings as the editor's Read aloud
+ * player and Settings → Sound & speech).
+ *
+ * **Each part in its own voice.** Every paragraph is cut into parts
+ * (`voice-read-parts.ts`): author cites (`Smith 19`, `Smith, 2019`) read in the
+ * Author & year voice and speed, text inside quotes in the Highlighted text
+ * one, and the rest in the Tag one. Reading only the highlighted words, the
+ * rest is highlighted text too.
  *
  * **Follows along.** A grab.js loading spinner glides under the word being said
  * (`voice-read-ball.ts`, `voice-read-spinner.tsx`; one of seven variants picked
@@ -24,14 +31,13 @@
  * in the Settings Cloudflare voice, else Asteria. The paragraph playing and the
  * next few are requested ahead so there are no gaps.
  *
- * **Options.** Two toggles in the menu, kept in this browser (`VOICE_OPTIONS_KEY`):
+ * **Options.** One toggle in the menu, kept in this browser (`VOICE_OPTIONS_KEY`):
  * - **Local Kokoro**: Kokoro also runs on this device (its Web Worker) and
  *   races Cloudflare per paragraph (`voice-read-queue.ts`); whichever answers
  *   first plays. The first time, the ~90 MB model downloads with a percentage
  *   and fill bar on the button while Cloudflare already reads. Transformers.js
  *   keeps the model in the browser's Cache Storage (localStorage holds only
  *   5 MB), and we ask for persistent storage so it isn't evicted.
- * - **Fast speech**: 1.7 times faster (on by default).
  *
  * **Shared Kokoro cache.** Every paragraph is first looked up in the site's
  * R2 cache of Kokoro paragraphs (`/api/tts/cache`, in the Settings Kokoro
@@ -45,9 +51,8 @@
  * through one `<audio>` element unlocked by the press, so browsers that limit
  * autoplay (Safari) keep playing after the first clip.
  *
- * Voice plays at `VOICE_SPEED_MULTIPLIER` times the Settings speed, times
- * `FAST_SPEECH_FACTOR` with Fast speech on (the default 2x becomes about
- * 2.05x, or 1.2x without). Speed changes apply live.
+ * Each part plays at its own Settings speed (2x by default). Speed changes
+ * apply live.
  */
 import { useEffect, useRef, useState } from "react"
 import { Check, ChevronDown, Loader2, Pause, Play, Square, Volume2 } from "lucide-react"
@@ -58,6 +63,7 @@ import { PauseControl } from "./voice-read-pause"
 import { blockFromWord, collectVoiceBlocks, type VoiceBlock } from "./voice-read-text"
 import { VoiceQueue, type VoiceSource } from "./voice-read-queue"
 import { VoiceSettings } from "./voice-read-settings"
+import { voiceParts, type VoicePart } from "./voice-read-parts"
 import { mountVoiceSpinner, pickVoiceSpinnerVariant, type VoiceSpinnerVariant } from "./voice-read-spinner"
 import { activeWordIndex, locateWord, sentenceStart, wordAtCharacter } from "./voice-read-words"
 
@@ -73,10 +79,6 @@ type Status = "idle" | "loading" | "reading"
 /** Elements a click on must keep doing their own job, so they never restart the reading. */
 const INTERACTIVE_SELECTOR = "a, button, input, select, textarea, summary, label, [role=button], [data-voice-skip]"
 
-/** Voice reads at this multiple of the Settings read-aloud speed: 70%, then 14% slower than that. */
-export const VOICE_SPEED_MULTIPLIER = 0.7 * 0.86
-/** Fast speech multiplies the speed by this. */
-export const FAST_SPEECH_FACTOR = 1.7
 /** Where the options menu's toggles are kept, in this browser. */
 export const VOICE_OPTIONS_KEY = "debate-docs-voice-options"
 
@@ -84,11 +86,9 @@ export const VOICE_OPTIONS_KEY = "debate-docs-voice-options"
 export interface VoiceOptions {
   /** Kokoro on this device races Cloudflare. Off: Cloudflare only. */
   localKokoro: boolean
-  /** Read `FAST_SPEECH_FACTOR` times faster. */
-  fastSpeech: boolean
 }
 
-export const DEFAULT_VOICE_OPTIONS: VoiceOptions = { localKokoro: false, fastSpeech: true }
+export const DEFAULT_VOICE_OPTIONS: VoiceOptions = { localKokoro: false }
 
 /** The stored toggles, defaults filling anything missing or unreadable. */
 export function readVoiceOptions(): VoiceOptions {
@@ -96,7 +96,6 @@ export function readVoiceOptions(): VoiceOptions {
     const raw = JSON.parse(localStorage.getItem(VOICE_OPTIONS_KEY) ?? "{}") as Partial<VoiceOptions>
     return {
       localKokoro: typeof raw.localKokoro === "boolean" ? raw.localKokoro : DEFAULT_VOICE_OPTIONS.localKokoro,
-      fastSpeech: typeof raw.fastSpeech === "boolean" ? raw.fastSpeech : DEFAULT_VOICE_OPTIONS.fastSpeech,
     }
   } catch {
     return DEFAULT_VOICE_OPTIONS
@@ -117,9 +116,9 @@ const PARAGRAPH_CHARS = 1500
 /** Cloudflare voice when Settings picks a non-Cloudflare one. */
 export const DEFAULT_CLOUD_VOICE = "aura-asteria-en"
 
-/** The Voice button's speed for a Settings read-aloud speed. */
-export function voiceSpeed(settingsSpeed: number, fastSpeech: boolean): number {
-  return Math.min(MAX_PLAYBACK_RATE, settingsSpeed * VOICE_SPEED_MULTIPLIER * (fastSpeech ? FAST_SPEECH_FACTOR : 1))
+/** The Voice button's playback rate for a Settings read-aloud speed. */
+export function voiceSpeed(settingsSpeed: number): number {
+  return Math.min(MAX_PLAYBACK_RATE, settingsSpeed)
 }
 
 /** One piece Voice speaks, with the passage it belongs to. */
@@ -127,6 +126,8 @@ export interface VoicePiece {
   element: Element
   text: string
   block: VoiceBlock
+  /** Which voice and speed read it: Tag, Author & year, or Highlighted text. */
+  part: VoicePart
   /** Index in `block.words` of this piece's first word. */
   firstWord: number
 }
@@ -136,16 +137,32 @@ function wordsIn(text: string): string[] {
   return text.split(/\s+/).filter(Boolean)
 }
 
-/** `blocks` cut into pieces with `chunk`, in order (paragraphs, long ones split). */
-export function voicePieces(blocks: VoiceBlock[], chunk: (text: string) => string[]): VoicePiece[] {
-  return blocks.flatMap((block) => {
-    let firstWord = block.first
-    return chunk(block.text).map((text) => {
-      const piece = { element: block.element, text, block, firstWord }
-      firstWord += wordsIn(text).length
-      return piece
-    })
-  })
+/** Words of `text` that start before `index` (a word cut at `index` counts as after it). */
+function wordsBefore(text: string, index: number): number {
+  const before = wordsIn(text.slice(0, index)).length
+  return before > 0 && /\S/.test(text[index - 1] ?? "") && /\S/.test(text[index] ?? "") ? before - 1 : before
+}
+
+/**
+ * `blocks` cut into pieces, in order: each passage into its parts
+ * (`voiceParts`: cites, quotes, the rest, which reads as `rest`), then each
+ * part with `chunk` (long ones split at sentences).
+ */
+export function voicePieces(
+  blocks: VoiceBlock[],
+  chunk: (text: string) => string[],
+  { rest = "tag" }: { rest?: VoicePart } = {},
+): VoicePiece[] {
+  return blocks.flatMap((block) =>
+    voiceParts(block.text, { rest }).flatMap((run) => {
+      let firstWord = block.first + wordsBefore(block.text, run.start)
+      return chunk(run.text).map((text) => {
+        const piece = { element: block.element, text, block, part: run.part, firstWord }
+        firstWord += wordsIn(text).length
+        return piece
+      })
+    }),
+  )
 }
 
 /** Cloudflare Workers AI speech for `text` through the site's `/api/tts`, or null. */
@@ -294,11 +311,14 @@ function caretAt(x: number, y: number): { node: Node; offset: number } | null {
   return range ? { node: range.startContainer, offset: range.startOffset } : null
 }
 
-/** What Voice reads under `root`: the highlighted words while Underlining is on, else all the text. */
-function collectBlocks(root: Element): VoiceBlock[] {
+/**
+ * What Voice reads under `root`: the highlighted words while Underlining is
+ * on, else all the text. `highlighted` says which it picked.
+ */
+function collectBlocks(root: Element): { blocks: VoiceBlock[]; highlighted: boolean } {
   const highlightsOn = document.documentElement.getAttribute(HIGHLIGHT_ATTRIBUTE) !== "off"
   const highlighted = highlightsOn ? collectVoiceBlocks(root, { highlightedOnly: true }) : []
-  return highlighted.length > 0 ? highlighted : collectVoiceBlocks(root)
+  return highlighted.length > 0 ? { blocks: highlighted, highlighted: true } : { blocks: collectVoiceBlocks(root), highlighted: false }
 }
 
 /** The stored voice's Cloudflare speaker, else the default one. */
@@ -367,7 +387,6 @@ export function VoiceReadButton({
     optionsRef.current = next
     setOptions(next)
     storeVoiceOptions(next)
-    if (key === "fastSpeech") applySpeed.current?.()
   }
 
   // The menu closes on a click outside it or Escape.
@@ -423,7 +442,8 @@ export function VoiceReadButton({
   const read = async (from?: { node: Node; offset: number }) => {
     const root = document.querySelector(contentSelector)
     if (!root) return
-    let blocks = collectBlocks(root)
+    const collected = collectBlocks(root)
+    let blocks = collected.blocks
     if (from) {
       const at = locateWord(blocks, from.node, from.offset)
       if (!at) return
@@ -464,15 +484,17 @@ export function VoiceReadButton({
       ])
       const sharedCache = paragraphs.defaultKokoroAudioCache()
       // Read at each paragraph, so a voice picked in the menu takes over from the next one.
-      const kokoroVoice = () => {
-        const storedId = voice.readStoredVoiceId()
+      const kokoroVoice = (part: VoicePart) => {
+        const storedId = voice.readStoredVoiceId(part)
         const choice = voice.readVoiceChoice(
           voice.readVoiceEngine(storedId) === "kokoro" ? storedId : voice.DEFAULT_READ_VOICE_ID,
         )
         return choice === "browser" ? "af_heart" : choice.voice
       }
 
-      const currentSpeed = () => voiceSpeed(voice.readStoredSpeed(), optionsRef.current.fastSpeech)
+      /** The part being read: its speed is the one that plays, live. */
+      let part: VoicePart = "tag"
+      const currentSpeed = () => voiceSpeed(voice.readStoredSpeed(part))
       let speed = currentSpeed()
       const applyNewSpeed = () => {
         speed = currentSpeed()
@@ -503,8 +525,14 @@ export function VoiceReadButton({
       }
 
       // Paragraph by paragraph; a very long one is split at sentences.
-      const pieces = voicePieces(blocks, (text) => kokoro.speechChunks(text, PARAGRAPH_CHARS))
+      // Each paragraph's cites, quotes and the rest are read in their own voices.
+      const pieces = voicePieces(blocks, (text) => kokoro.speechChunks(text, PARAGRAPH_CHARS), {
+        rest: collected.highlighted ? "text" : "tag",
+      })
       const texts = pieces.map((piece) => piece.text)
+      /** The engines get only the text, so they look its part up here. */
+      const partOf = new Map(pieces.map((piece) => [piece.text, piece.part]))
+      const pieceVoice = (text: string) => kokoroVoice(partOf.get(text) ?? "text")
       // Kokoro works through the paragraphs in order, so the next match after the last one is the one it's on.
       let kokoroAt = -1
       const kokoroIndex = (text: string) => {
@@ -520,7 +548,7 @@ export function VoiceReadButton({
           kokoro: kokoroSupported
             ? async (text) => {
                 const index = kokoroIndex(text)
-                const blob = await paragraphs.kokoroParagraphAudio(text, kokoroVoice(), {
+                const blob = await paragraphs.kokoroParagraphAudio(text, pieceVoice(text), {
                   signal,
                   cache: sharedCache,
                   lookup: false,
@@ -534,9 +562,9 @@ export function VoiceReadButton({
               }
             : null,
           kokoroChunks: (text) => [text],
-          cloud: (text, cloudSignal) => cloudflareSpeech(text, cloudSpeaker(voice), cloudSignal),
+          cloud: (text, cloudSignal) => cloudflareSpeech(text, cloudSpeaker(voice, partOf.get(text)), cloudSignal),
           // Anyone can play a paragraph another reader's Kokoro already made.
-          cached: (text, cacheSignal) => sharedCache.get(text, kokoroVoice(), cacheSignal),
+          cached: (text, cacheSignal) => sharedCache.get(text, pieceVoice(text), cacheSignal),
         },
         signal,
       )
@@ -554,6 +582,10 @@ export function VoiceReadButton({
         queue.playing(i)
         const piece = pieces[i]!
         const unit = queue.units[i]!
+        if (piece.part !== part) {
+          part = piece.part
+          applyNewSpeed()
+        }
         /** Index in the passage's words of the next word to be spoken. */
         let cursor = piece.firstWord
         /** Words of `text` are the next ones spoken; the ball follows them. */
@@ -719,7 +751,6 @@ export function VoiceReadButton({
             {(
               [
                 ["localKokoro", "Local Kokoro", "Also run Kokoro on this device (~90 MB, downloaded once); the faster of it and Cloudflare reads each paragraph"],
-                ["fastSpeech", "Fast speech", `Read ${FAST_SPEECH_FACTOR}× faster`],
               ] as const
             ).map(([key, name, hint]) => (
               <button
