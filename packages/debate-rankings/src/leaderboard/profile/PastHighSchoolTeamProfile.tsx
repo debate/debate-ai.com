@@ -2,8 +2,9 @@
  * @fileoverview Profile of a past-season high school team: one a school
  * page lists among a season's best ranked entries (2015-16 on) that is not in
  * the current rankings. It shows each season the team was among its school's
- * best entries — event, rank in the field and TOC bids — plus the library's
- * videos of it. See `pastHighSchoolTeam.ts` for the matching.
+ * best entries — event, rank in the field and TOC bids — plus its openCaselist
+ * page across seasons (rounds, disclosed docs and each round's opponent docs,
+ * once an admin has synced it) and the library's videos of it. See `pastHighSchoolTeam.ts` for the matching.
  * @module leaderboard/profile/PastHighSchoolTeamProfile
  */
 
@@ -28,6 +29,7 @@ import {
   TableRow,
 } from "../ui/primitives/table"
 import { TeamLabel } from "../team-label/TeamLabel"
+import { ProfileCaselistTeam } from "./ProfileCaselistTeam"
 import { ProfileVideos } from "./ProfileVideosSlot"
 import { seasonLabel } from "./programStrength"
 import { schoolHref, teamVideoSearch } from "./rankingProfileHelpers"
@@ -135,6 +137,9 @@ export function PastHighSchoolTeamView({
       entry: { school, name: team.name },
     })),
   )
+  const caselistFormats = SCHOOL_SEASON_FORMATS.filter(
+    (f) => events.includes(f.event) || nationalsEvents.includes(f.event),
+  )
   return (
     <>
       <div className="mt-3 overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm">
@@ -190,6 +195,9 @@ export function PastHighSchoolTeamView({
         </div>
       </section>
       )}
+      {caselistFormats.map((format) => (
+        <ProfileCaselistTeam key={format.datasetId} dataset={format.datasetId} school={school} team={team.name} />
+      ))}
       <ProfileVideos search={search} />
     </>
   )
