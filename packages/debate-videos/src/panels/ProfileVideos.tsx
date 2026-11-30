@@ -79,8 +79,6 @@ function ProfileVideosGrid({ search }: { search: ProfileVideoSearch }) {
           videos={feed.videos}
           showThumbnails={state.showThumbnails}
           videoContainerRef={state.videoContainerRef}
-          favorites={state.favorites}
-          onToggleFavorite={actions.toggleFavorite}
           onBadgeClick={onBadgeClick}
           onHideVideo={actions.hideVideo}
           onUnhideVideo={actions.unhideVideo}
