@@ -17,11 +17,22 @@ import {
   availableDrillMoves,
   canJoinDrill,
   createDrill,
+  isRecordedRebuttal,
   joinDrill,
   pickPartnerDrill,
+  rebuttalBody,
+  recordedRebuttalText,
   type DrillState,
 } from "../../src/rebuttal-playlists/rules";
-import { AI_PARTNER_ID, MAX_COACH_USES, PARTNER_WAIT_SECONDS, type RebuttalDrill } from "../../src/rebuttal-playlists/types";
+import {
+  AI_PARTNER_ID,
+  MAX_COACH_USES,
+  MAX_RECORDED_REDO_SECONDS,
+  MIN_RECORDED_REDO_SECONDS,
+  PARTNER_WAIT_SECONDS,
+  RECORDED_REDO_MARKER,
+  type RebuttalDrill,
+} from "../../src/rebuttal-playlists/types";
 import { parseNewRebuttalDrill, parseRebuttalDrillUpdate } from "../../src/rebuttal-playlists/validation";
 
 const NOW = 1_800_000_000;
@@ -95,6 +106,31 @@ describe("drill rules", () => {
     expect(applyDrillMove(state, "mallory", "submit", NOW, REBUTTAL)).toMatchObject({ ok: false, status: 403 });
   });
 
+  it("counts a recording of at least a minute as the redo, with or without a transcript", () => {
+    const fresh = createDrill({ creatorId: "alice", side: "neg", vsAi: true }, NOW);
+    const withTranscript = must(applyDrillMove(fresh, "alice", "submit", NOW, "We win on the DA.", { seconds: 300 }));
+    expect(withTranscript.creatorText).toBe(`${RECORDED_REDO_MARKER}\nWe win on the DA.`);
+    expect(isRecordedRebuttal(withTranscript.creatorText!)).toBe(true);
+    expect(rebuttalBody(withTranscript.creatorText!)).toBe("We win on the DA.");
+    const bare = must(applyDrillMove(fresh, "alice", "submit", NOW, undefined, { seconds: MIN_RECORDED_REDO_SECONDS }));
+    expect(bare.creatorText).toBe(RECORDED_REDO_MARKER);
+    expect(rebuttalBody(bare.creatorText!)).toBe("");
+    expect(recordedRebuttalText("  ")).toBe(RECORDED_REDO_MARKER);
+    expect(isRecordedRebuttal(REBUTTAL)).toBe(false);
+    expect(rebuttalBody(REBUTTAL)).toBe(REBUTTAL);
+  });
+
+  it("refuses a recording that is too short, too long or not a length, and still judges with the other side in", () => {
+    const fresh = createDrill({ creatorId: "alice", side: "neg", vsAi: false }, NOW);
+    for (const seconds of [10, MIN_RECORDED_REDO_SECONDS - 1, MAX_RECORDED_REDO_SECONDS + 1, "300", Number.NaN]) {
+      expect(applyDrillMove(fresh, "alice", "submit", NOW, undefined, { seconds })).toMatchObject({ ok: false, status: 400 });
+    }
+    let state = must(applyDrillMove(fresh, "alice", "submit", NOW, undefined, { seconds: 120 }));
+    expect(applyDrillMove(state, "alice", "submit", NOW, undefined, { seconds: 120 })).toMatchObject({ ok: false, status: 409 });
+    state = joinDrill(state, "bob");
+    expect(must(applyDrillMove(state, "bob", "submit", NOW, REBUTTAL)).status).toBe("judging");
+  });
+
   it("caps coach requests per side", () => {
     let state = createDrill({ creatorId: "alice", side: "neg", vsAi: true }, NOW);
     for (let i = 0; i < MAX_COACH_USES; i++) state = must(applyDrillMove(state, "alice", "coach", NOW, REBUTTAL));
@@ -121,13 +157,14 @@ describe("drill rules", () => {
 });
 
 function drill(extra: Partial<RebuttalDrill>): RebuttalDrill {
-  const seat = (side: "aff" | "neg") => ({ side, person: null, submitted: false, text: null, coachLeft: 3 });
+  const seat = (side: "aff" | "neg") => ({ side, person: null, submitted: false, recorded: false, text: null, coachLeft: 3 });
   return {
     id: "d",
     playlistId: "pf-finals",
     videoId: "OB3bJ_RN0RY",
     format: "pf",
     topic: "t",
+    speech: "Final Focus",
     status: "writing",
     vsAi: true,
     viewerSide: "aff",
@@ -144,7 +181,7 @@ function drill(extra: Partial<RebuttalDrill>): RebuttalDrill {
 }
 
 describe("progress", () => {
-  const submitted = (side: "aff" | "neg") => ({ side, person: null, submitted: true, text: "x", coachLeft: 3 });
+  const submitted = (side: "aff" | "neg") => ({ side, person: null, submitted: true, recorded: false, text: "x", coachLeft: 3 });
 
   it("counts videos redone per side, both sides, and wins; ignores cancelled drills", () => {
     const pf = REBUTTAL_PLAYLISTS.find((p) => p.id === "pf-finals")!;
@@ -185,6 +222,28 @@ describe("prompts and validation", () => {
     expect(coach).toContain("my draft");
     expect(drillJudgePrompt({ format: "policy", video }, "A", "N")).toContain('"winner"');
     expect(parseDrillJudgeReply('{"winner":"neg","reason":"Better collapse."}')).toEqual({ winner: "neg", reason: "Better collapse." });
+  });
+
+  it("tells the judge a recorded speech is a transcript, and when there is none", () => {
+    const transcribed = drillJudgePrompt({ format: "policy", video }, "Typed aff.", recordedRebuttalText("Spoken neg."));
+    expect(transcribed).toContain("Typed aff.");
+    expect(transcribed).toContain("Spoken neg.");
+    expect(transcribed).not.toContain(RECORDED_REDO_MARKER);
+    expect(transcribed).toContain("rough transcript");
+    const silent = drillJudgePrompt({ format: "policy", video }, "Typed aff.", recordedRebuttalText());
+    expect(silent).toContain("No transcript is available");
+    expect(silent).toContain("could not be heard");
+    expect(transcribed).not.toContain("could not be heard");
+  });
+
+  it("parses a recorded turn-in, only for a submit", () => {
+    expect(parseRebuttalDrillUpdate({ action: "submit", recorded: true, recordingSeconds: 290, text: "t" })).toEqual({
+      ok: true,
+      value: { action: "submit", text: "t", recorded: true, recordingSeconds: 290 },
+    });
+    expect(parseRebuttalDrillUpdate({ action: "coach", recorded: true, recordingSeconds: 290 }).ok).toBe(false);
+    expect(parseRebuttalDrillUpdate({ action: "submit", recorded: "yes" }).ok).toBe(false);
+    expect(parseRebuttalDrillUpdate({ action: "submit", recorded: true, recordingSeconds: "300" }).ok).toBe(false);
   });
 
   it("only accepts a video on the named playlist", () => {

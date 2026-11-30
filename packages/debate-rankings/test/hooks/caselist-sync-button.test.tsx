@@ -21,7 +21,7 @@ let posts: Json[] = [];
 
 function installFetch(opts: { admin?: boolean; configured?: boolean; adminOk?: boolean; handler?: PostHandler } = {}) {
   posts = [];
-  const handler = opts.handler ?? (() => ({ data: {} }));
+  const handler: PostHandler = opts.handler ?? (() => ({ data: {} }));
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
@@ -46,7 +46,10 @@ async function show(targets: CaselistSyncTarget[], props: { onSynced?: () => voi
 const syncButton = (root: HTMLElement) => root.querySelector("button") as HTMLButtonElement;
 const buttonText = (root: HTMLElement, text: string) =>
   [...root.querySelectorAll("button")].find((b) => b.textContent?.includes(text));
-const advance = (ms: number) => flush(() => vi.advanceTimersByTimeAsync(ms));
+const advance = (ms: number) =>
+  flush(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
 
 beforeEach(() => {
   resetCaselistSyncAdminCheck();

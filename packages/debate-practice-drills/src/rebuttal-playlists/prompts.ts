@@ -16,6 +16,7 @@
 
 import { CHALLENGE_FORMATS, challengeOptionLabel } from "../debate-challenges/types";
 import { parseJudgeReply } from "../debate-challenges/prompts";
+import { isRecordedRebuttal, rebuttalBody } from "./rules";
 import type { DrillFormat, DrillSide, PlaylistVideo } from "./types";
 
 /** What the prompts need to know about the drill's round. */
@@ -85,18 +86,32 @@ export function coachPrompt(round: DrillPromptRound, side: DrillSide, draft: str
   ].join("\n");
 }
 
+/** What the judge reads for one side: the rebuttal, or a note that a recording had no transcript. */
+function judgedText(text: string): string {
+  const body = rebuttalBody(text).trim();
+  if (body) return isRecordedRebuttal(text) ? `(Delivered as a recorded speech; this is the browser's rough transcript.)\n${body}` : body;
+  return "(Delivered as a recorded speech. No transcript is available, so there is nothing to read here.)";
+}
+
 /** The prompt for the judge's decision on the two redone rebuttals. */
 export function drillJudgePrompt(round: DrillPromptRound, aff: string, neg: string): string {
+  const untranscribed = [aff, neg].some((text) => isRecordedRebuttal(text) && !rebuttalBody(text));
   return [
     "You are an experienced, fair debate judge scoring a rebuttal drill. Two students each redid one side's final rebuttal of the same recorded round.",
     roundFacts(round),
     "",
     `### Affirmative — ${lastRebuttalName(round.format, "aff")}`,
-    aff.trim(),
+    judgedText(aff),
     "",
     `### Negative — ${lastRebuttalName(round.format, "neg")}`,
-    neg.trim(),
+    judgedText(neg),
     "",
+    ...(untranscribed
+      ? [
+          "A side that recorded its speech without a transcript cannot be read: do not penalize it for that. Judge on what you can read, say plainly that one rebuttal could not be heard, and give that side the benefit of the doubt unless the other rebuttal is clearly strong.",
+          "",
+        ]
+      : []),
     "Decide whose rebuttal was stronger as a final rebuttal of this round: collapse, answering the other side, extending warrants, and weighing. Ignore length for its own sake and your own views on the topic.",
     "Critique the arguments, never the people. If the two are close, say so.",
     'Answer with JSON only, in this exact shape: {"winner": "aff" | "neg", "reason": "<a reason for decision of 3-5 sentences, then one line starting \\"Aff:\\" and one starting \\"Neg:\\" with the single most useful improvement for each>"}',
