@@ -15,11 +15,13 @@ import {
 import { APP_NAME, LOGO_HEIGHT, LOGO_WIDTH, SUPPORT_EMAIL, siteUrl } from "../site";
 
 /**
- * Unique footer href every rendered email uses until a sender swaps in a
- * per-recipient token URL (see apps/debate-web `lib/emails/unsubscribe.ts`).
- * Previews leave this in place so sample HTML stays stable; senders replace it.
+ * Footer href for the real unsubscribe page (`/unsubscribe` on the canonical
+ * host). Senders swap this exact string for a per-recipient token URL (see
+ * apps/debate-web `lib/emails/unsubscribe.ts`) before the message goes out.
+ * It stays this fixed absolute URL, rather than the request origin, so that
+ * swap can find it in every render, including staging previews.
  */
-export const UNSUBSCRIBE_URL_PLACEHOLDER = "https://debate-ai.invalid/unsubscribe";
+export const UNSUBSCRIBE_URL_PLACEHOLDER = "https://d.ebate.app/unsubscribe";
 
 /**
  * The shell every Debate AI email shares: the wordmark, a white card on a
