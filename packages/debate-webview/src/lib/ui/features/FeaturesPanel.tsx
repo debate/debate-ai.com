@@ -398,7 +398,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
             </Reveal>
           ) : null}
 
-          <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-12" data-testid="hero-layout">
+          <div className="grid items-start gap-10 lg:grid-cols-2 lg:gap-12" data-testid="hero-layout">
           <div className="order-2 text-center lg:order-1 lg:text-left" data-testid="hero-copy">
           <Reveal>
             <Pill className="mb-5">
@@ -444,13 +444,29 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
                   ))}
                 </ul>
               </div>
-              <div className="flex flex-wrap items-center justify-center gap-3 lg:justify-start" data-testid="app-downloads">
+             
+            </div>
+          </Reveal>
+
+
+          </div>
+
+          <div className="order-1 lg:order-2" data-testid="hero-video">
+            <Reveal>
+              {/* The README's banner, which doubles as the tour video's poster. */}
+              <FeatureVideo />
+            </Reveal>
+          </div>
+          </div>
+
+          <div className="mt-12 flex flex-col items-center gap-6" data-testid="hero-badges">
+              <div className="flex flex-wrap items-center justify-center gap-3" data-testid="app-downloads">
                 <DownloadAppButton platform="android" appId="com.debate.ai" />
               </div>
               {/* Desktop badges from the same library as the store badges above,
                   pointed at the direct installers rather than the stores the
                   macOS and Windows artwork names. */}
-              <div className="flex flex-wrap items-start justify-center gap-3 lg:justify-start" data-testid="desktop-downloads">
+              <div className="flex flex-wrap items-start justify-center gap-3" data-testid="desktop-downloads">
                 {DESKTOP_DOWNLOADS.map((platform) => {
                   const [primary] = platform.installers;
                   return (
@@ -476,16 +492,11 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
                   );
                 })}
               </div>
-             
-            </div>
-          </Reveal>
-
-
         <Reveal delay={340}>
             {/* The root README's badge block, row for row. */}
-            <div className="mt-8 flex flex-col items-center gap-2 lg:items-start" data-testid="readme-badges">
+            <div className="flex flex-col items-center gap-2" data-testid="readme-badges">
               {README_BADGE_ROWS.map((row, rowIndex) => (
-                <div key={rowIndex} className="flex flex-wrap items-center justify-center gap-1.5 lg:justify-start">
+                <div key={rowIndex} className="flex flex-wrap items-center justify-center gap-1.5">
                   {row.map((badge) => {
                     const image = (
                       <img
@@ -515,14 +526,6 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
               ))}
             </div>
           </Reveal>
-          </div>
-
-          <div className="order-1 lg:order-2">
-            <Reveal>
-              {/* The README's banner, which doubles as the tour video's poster. */}
-              <FeatureVideo />
-            </Reveal>
-          </div>
           </div>
 
         </div>

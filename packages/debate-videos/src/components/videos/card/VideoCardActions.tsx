@@ -328,14 +328,6 @@ export function VideoCardActions({
             </TooltipContent>
           </Tooltip>
 
-          {/* A demo debate says which format it demonstrates, as a round does */}
-          {video && <FormatBadge style={demoStyleOfTuple(video) ?? undefined} />}
-
-          {/* View count */}
-          <span className="inline-flex items-center gap-1 shrink-0 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium tabular-nums">
-            <ViewCount views={viewCount} icon={<Eye className="h-3 w-3" />} />
-          </span>
-
           {/* Judge decision: a recorded winner alone is enough for the button */}
           {hasDecision(affWin, judgeDecision) && !decisionRevealed && (
             <button
@@ -371,8 +363,16 @@ export function VideoCardActions({
           <RevealedJudges videoId={videoId} affWin={affWin} />
         )}
 
-        {/* Length, under the buttons rather than crowding the row above */}
-        {showDuration && <VideoDuration videoId={videoId} className="mt-1" />}
+        {/* Format, views and length stack under the buttons, one per line,
+            rather than crowding the row above. A demo debate's badge says
+            which format it demonstrates, as a round's does. */}
+        <div className="mt-1 flex flex-col items-start gap-1 text-xs text-muted-foreground">
+          {video && <FormatBadge style={demoStyleOfTuple(video) ?? undefined} />}
+          <span className="inline-flex items-center gap-1 shrink-0 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium tabular-nums">
+            <ViewCount views={viewCount} icon={<Eye className="h-3 w-3" />} />
+          </span>
+          {showDuration && <VideoDuration videoId={videoId} />}
+        </div>
 
         {/* Optional description block. A round's blurb can name the winner, so
             until the decision is revealed the card shows nothing here (no

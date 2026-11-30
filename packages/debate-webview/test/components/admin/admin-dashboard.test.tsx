@@ -76,8 +76,7 @@ const SECTION_OF_TAB: Record<string, string> = {
   Buyers: "Customers",
   "Deletion requests": "Customers",
   Feedback: "Customers",
-  Emails: "Settings",
-  "Service logins": "Debate cards",
+  "Service logins": "Settings",
   Environment: "Settings",
   "Backups & exports": "Settings",
   Site: "Config",
@@ -147,16 +146,16 @@ describe("AdminDashboard", () => {
     expect(window.location.hash).toBe("#videos/queue");
     expect(button("Videos", nav()).getAttribute("aria-current")).toBe("page");
     expect(tab("Round queue").getAttribute("aria-selected")).toBe("true");
-    expect(sectionNames()).toEqual(["Debate cards", "Content", "Schools with missing info", "Users", "Customers", "Settings", "Config", "Videos"]);
+    expect(sectionNames()).toEqual(["Debate cards", "Content", "Schools with missing info", "Users", "Customers", "Emails", "Settings", "Config", "Videos"]);
     expect(groups()).toEqual([
       { name: "Debate specifics", sections: ["Debate cards", "Content", "Schools with missing info"] },
-      { name: "General site admin", sections: ["Users", "Customers", "Settings", "Config"] },
+      { name: "General site admin", sections: ["Users", "Customers", "Emails", "Settings", "Config"] },
       { name: "Video", sections: ["Videos"] },
     ]);
 
     await openTab("Backups & exports");
     expect(button("Settings", nav()).getAttribute("aria-current")).toBe("page");
-    expect(tabNames()).toEqual(["Emails", "Environment", "Backups & exports"]);
+    expect(tabNames()).toEqual(["Service logins", "Environment", "Backups & exports"]);
     expect(window.location.hash).toBe("#settings/backups");
     expect(bodyText()).toContain("SQL backup");
     expect(bodyText()).toContain("Export tables");
@@ -758,9 +757,7 @@ describe("AdminDashboard merged sections", () => {
     ["buyers", "#customers/buyers", "Buyers"],
     ["deletion-requests", "#customers/deletion-requests", "Deletion requests"],
     ["feedback", "#customers/feedback", "Feedback"],
-    ["emails", "#settings/emails", "Emails"],
-    ["service-logins", "#cards/service-logins", "Service logins"],
-    ["settings/service-logins", "#cards/service-logins", "Service logins"],
+    ["service-logins", "#settings/service-logins", "Service logins"],
     ["environment", "#settings/environment", "Environment"],
     ["backups", "#settings/backups", "Backups & exports"],
     ["stripe", "#config/stripe", "Stripe"],
@@ -789,8 +786,17 @@ describe("AdminDashboard merged sections", () => {
     window.history.replaceState(null, "", "/admin#settings");
     mount(<AdminDashboard />);
     await flush();
-    expect(window.location.hash).toBe("#settings/emails");
-    expect(tab("Emails").getAttribute("aria-selected")).toBe("true");
+    expect(window.location.hash).toBe("#settings/service-logins");
+    expect(tab("Service logins").getAttribute("aria-selected")).toBe("true");
+    cleanup();
+
+    window.history.replaceState(null, "", "/admin#emails");
+    mount(<AdminDashboard />);
+    await flush();
+    expect(window.location.hash).toBe("#emails");
+    expect(button("Emails", nav()).getAttribute("aria-current")).toBe("page");
+    expect(tab("Previews").getAttribute("aria-selected")).toBe("true");
+    expect(tabNames()).toEqual(["Previews", "Lists", "Compose and send"]);
   });
 
   it("falls back to the first tab when the hash names a tab outside the section", async () => {
@@ -858,7 +864,7 @@ describe("AdminDashboard merged sections", () => {
     await openTab("Backups & exports");
     expect(bodyText()).toContain("SQL backup");
     expect(bodyText()).not.toContain("Service logins the site signs in as");
-    await selectTab("Emails");
+    await selectTab("Service logins");
     expect(bodyText()).not.toContain("SQL backup");
   });
 
@@ -868,6 +874,7 @@ describe("AdminDashboard merged sections", () => {
     mount(<AdminDashboard isAdmin={false} />);
     await flush();
     expect(sectionNames()).not.toContain("Settings");
+    expect(sectionNames()).not.toContain("Emails");
     expect(sectionNames()).not.toContain("Customers");
     expect(sectionNames()).not.toContain("Config");
     expect(sectionNames()).not.toContain("Debate cards");
