@@ -66,7 +66,7 @@ import {
   type FeatureCategory,
   type FeatureEntry,
 } from "../../feature-catalog";
-import { README_BADGE_ROWS, README_BANNER, README_SHOWCASE, README_VIDEO } from "./readme-media";
+import { README_BADGE_ROWS, README_BANNER, README_SHOWCASE, README_VIDEO, type ReadmeBadge } from "./readme-media";
 import {
   DESKTOP_DOWNLOADS,
   DESKTOP_RELEASE_URL,
@@ -112,6 +112,42 @@ const DOCUMENTS_DRIVE_FOLDER_URL = `https://drive.google.com/drive/folders/${DOC
  * The Documents tab's folder embed: Drive's own folder viewer, preloaded in
  * place, with a link out to the folder on Drive.
  */
+/** One row of the README's badges, each linked where the README links it. */
+function ReadmeBadgeRow({ row }: { row: readonly ReadmeBadge[] }) {
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-1.5">
+      {row.map((badge) => {
+        const image = (
+          <img
+            src={badge.src}
+            alt={badge.alt}
+            loading="lazy"
+            decoding="async"
+            className="block w-auto"
+            style={{ height: badge.height ?? 20 }}
+          />
+        );
+        return badge.href ? (
+          <a
+            key={badge.src}
+            href={badge.href}
+            target="_blank"
+            rel="noreferrer"
+            className="transition-opacity hover:opacity-80"
+          >
+            {image}
+          </a>
+        ) : (
+          <span key={badge.src}>{image}</span>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The README's first badge row is its DOI badges; they sit with the app downloads. */
+const [DOI_BADGE_ROW, ...REMAINING_BADGE_ROWS] = README_BADGE_ROWS;
+
 function DocumentsFolder() {
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card">
@@ -162,8 +198,20 @@ function FeatureVideo() {
   const [play, setPlay] = useState(false);
 
   return (
-    <div className="relative mx-auto w-full max-w-3xl overflow-hidden rounded-2xl border border-border bg-card">
-      <img src={README_BANNER} alt="Debate AI" className="block w-full" />
+    // 16:9 whatever the poster's own shape: the README banner is ~2.6:1, so the
+    // frame is fixed here and the poster is letterboxed over a blurred copy of
+    // itself rather than cropped or stretched.
+    <div
+      className="relative mx-auto aspect-video w-full max-w-2xl overflow-hidden rounded-2xl border border-border bg-card shadow-sm"
+      data-testid="hero-video-frame"
+    >
+      <img
+        src={README_BANNER}
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 size-full scale-110 object-cover opacity-60 blur-2xl"
+      />
+      <img src={README_BANNER} alt="Debate AI" className="absolute inset-0 size-full object-contain" />
       {play ? (
         <iframe
           src={`https://www.youtube-nocookie.com/embed/${README_VIDEO.id}?rel=0`}
@@ -398,8 +446,8 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
             </Reveal>
           ) : null}
 
-          <div className="grid items-start gap-10 lg:grid-cols-2 lg:gap-12" data-testid="hero-layout">
-          <div className="order-2 text-center lg:order-1 lg:text-left" data-testid="hero-copy">
+          <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-12" data-testid="hero-layout">
+          <div className="order-2 min-w-0 text-center lg:order-1 lg:text-left" data-testid="hero-copy">
           <Reveal>
             <Pill className="mb-5">
               <LayoutGrid className="size-3.5" />
@@ -424,12 +472,12 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
           <Reveal delay={400}>
             <div
               id="downloads"
-              className="mt-8 flex flex-col items-center gap-3 scroll-mt-20 lg:items-start"
+              className="mt-8 grid w-full items-start gap-6 scroll-mt-20 sm:grid-cols-[minmax(0,1fr)_auto]"
               data-testid="downloads"
             >
-              {/* The Chrome extension first, in its own box with what only it does. */}
+              {/* Left column: the Chrome extension, in its own box with what only it does. */}
               <div
-                className="flex w-full max-w-xl flex-col items-center gap-3 rounded-xl border border-border bg-card/60 p-4 text-left"
+                className="flex w-full flex-col items-center gap-3 rounded-xl border border-border bg-card/60 p-4 text-left"
                 data-testid="extension-download"
               >
                 <DownloadAppButton platform="chrome-extension-white" appId="noecbaibfhbmpapofcdkgchfifmoinfj" />
@@ -444,14 +492,48 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
                   ))}
                 </ul>
               </div>
-             
+
+              {/* Right column: the native app installers, then the DOI badges. Desktop badges
+                  come from the same library as the store badges, pointed at the direct
+                  installers rather than the stores the macOS and Windows artwork names. */}
+              <div className="flex flex-col items-center gap-4" data-testid="native-downloads">
+                <div className="flex flex-col items-center gap-3" data-testid="desktop-downloads">
+                  {DESKTOP_DOWNLOADS.map((platform) => {
+                    const [primary] = platform.installers;
+                    return (
+                      <div
+                        key={platform.id}
+                        className="flex flex-col items-center gap-1"
+                        data-testid={`desktop-download-${platform.id}`}
+                      >
+                        <DownloadAppButton
+                          platform={platform.id}
+                          href={primary.href}
+                          newTab={false}
+                          alt={`Download for ${platform.name} (${primary.label})`}
+                        />
+                        <span className="flex gap-2 text-xs text-muted-foreground">
+                          {platform.installers.map((installer) => (
+                            <a key={installer.label} href={installer.href} className="hover:text-foreground hover:underline">
+                              {installer.label}
+                            </a>
+                          ))}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div data-testid="doi-badges">
+                  <ReadmeBadgeRow row={DOI_BADGE_ROW} />
+                </div>
+              </div>
             </div>
           </Reveal>
 
 
           </div>
 
-          <div className="order-1 lg:order-2" data-testid="hero-video">
+          <div className="order-1 w-full min-w-0 lg:order-2 lg:self-center" data-testid="hero-video">
             <Reveal>
               {/* The README's banner, which doubles as the tour video's poster. */}
               <FeatureVideo />
@@ -463,66 +545,11 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
               <div className="flex flex-wrap items-center justify-center gap-3" data-testid="app-downloads">
                 <DownloadAppButton platform="android" appId="com.debate.ai" />
               </div>
-              {/* Desktop badges from the same library as the store badges above,
-                  pointed at the direct installers rather than the stores the
-                  macOS and Windows artwork names. */}
-              <div className="flex flex-wrap items-start justify-center gap-3" data-testid="desktop-downloads">
-                {DESKTOP_DOWNLOADS.map((platform) => {
-                  const [primary] = platform.installers;
-                  return (
-                    <div
-                      key={platform.id}
-                      className="flex flex-col items-center gap-1"
-                      data-testid={`desktop-download-${platform.id}`}
-                    >
-                      <DownloadAppButton
-                        platform={platform.id}
-                        href={primary.href}
-                        newTab={false}
-                        alt={`Download for ${platform.name} (${primary.label})`}
-                      />
-                      <span className="flex gap-2 text-xs text-muted-foreground">
-                        {platform.installers.map((installer) => (
-                          <a key={installer.label} href={installer.href} className="hover:text-foreground hover:underline">
-                            {installer.label}
-                          </a>
-                        ))}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
         <Reveal delay={340}>
             {/* The root README's badge block, row for row. */}
             <div className="flex flex-col items-center gap-2" data-testid="readme-badges">
-              {README_BADGE_ROWS.map((row, rowIndex) => (
-                <div key={rowIndex} className="flex flex-wrap items-center justify-center gap-1.5">
-                  {row.map((badge) => {
-                    const image = (
-                      <img
-                        src={badge.src}
-                        alt={badge.alt}
-                        loading="lazy"
-                        decoding="async"
-                        className="block w-auto"
-                        style={{ height: badge.height ?? 20 }}
-                      />
-                    );
-                    return badge.href ? (
-                      <a
-                        key={badge.src}
-                        href={badge.href}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="transition-opacity hover:opacity-80"
-                      >
-                        {image}
-                      </a>
-                    ) : (
-                      <span key={badge.src}>{image}</span>
-                    );
-                  })}
-                </div>
+              {REMAINING_BADGE_ROWS.map((row, rowIndex) => (
+                <ReadmeBadgeRow key={rowIndex} row={row} />
               ))}
             </div>
           </Reveal>

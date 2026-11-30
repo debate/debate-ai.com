@@ -41,9 +41,14 @@ export type DocsTreeNode =
   | { type: "separator"; name: string }
   | { type: "folder"; name: string; url?: string; children: DocsTreeNode[] };
 
-/** Whether `pathname` is `/docs` or a page under it. */
+/** The Debate AI Journal's address: part of the docs site, outside `/docs`. */
+export const JOURNAL_HOME_URL = "/journal";
+
+/** Whether `pathname` is `/docs` or `/journal`, or a page under either. */
 export function isDocsRoute(pathname: string | null | undefined): boolean {
-  return pathname === DOCS_HOME_URL || (pathname?.startsWith(`${DOCS_HOME_URL}/`) ?? false);
+  return [DOCS_HOME_URL, JOURNAL_HOME_URL].some(
+    (home) => pathname === home || (pathname?.startsWith(`${home}/`) ?? false),
+  );
 }
 
 let treeRequest: Promise<DocsTreeNode[]> | null = null;

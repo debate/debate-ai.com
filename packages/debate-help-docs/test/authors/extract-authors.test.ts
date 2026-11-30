@@ -80,7 +80,7 @@ describe('extractAuthorsDataset on a fixture', () => {
         entry(5, '<em>Brandenburg v. Ohio</em>, 395 U.S. 444 (1969).'),
         entry(6, 'Gulakov, Alex [posting as Synergy]. “Post.” <em>Blog</em>, 2024.'),
       ].join('\n'),
-      [{ path: '/docs/journal/test/one', title: 'One', source: 'As Carlin (1998) argues, and also (Carlin 2001).' }],
+      [{ path: '/journal/test/one', title: 'One', source: 'As Carlin (1998) argues, and also (Carlin 2001).' }],
     ),
   );
   const bySlug = (slug: string) => dataset.authors.find((author) => author.slug === slug)!;
@@ -109,8 +109,8 @@ describe('extractAuthorsDataset on a fixture', () => {
   });
 
   it('records where each card is cited in running text', () => {
-    expect(dataset.citations[0]!.citedIn).toEqual([{ path: '/docs/journal/test/one', title: 'One' }]);
-    expect(dataset.citations[1]!.citedIn).toEqual([{ path: '/docs/journal/test/one', title: 'One' }]);
+    expect(dataset.citations[0]!.citedIn).toEqual([{ path: '/journal/test/one', title: 'One' }]);
+    expect(dataset.citations[1]!.citedIn).toEqual([{ path: '/journal/test/one', title: 'One' }]);
   });
 
   it('fills in the citation fields', () => {
@@ -118,7 +118,7 @@ describe('extractAuthorsDataset on a fixture', () => {
     expect(first).toMatchObject({
       id: 'journal/test#ref-carlin-1998',
       anchor: 'ref-carlin-1998',
-      pagePath: '/docs/journal/test/references',
+      pagePath: '/journal/test/references',
       year: '1998',
       yearNumber: 1998,
       title: 'Debate Theory',
