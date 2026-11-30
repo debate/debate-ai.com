@@ -271,6 +271,15 @@ const nextConfig = {
       // the 308 in the browser).
       { source: "/docs/call-for-papers", destination: "/docs/journal#call-for-papers", permanent: true },
       { source: "/docs/journal/call-for-papers", destination: "/docs/journal#call-for-papers", permanent: true },
+      // The journal's Peer Review, Licensing and Fees pages were merged into
+      // About Journal as sections of the same names.
+      ...["peer-review", "licensing", "fees"].map((slug) => ({
+        source: `/docs/journal/${slug}`,
+        destination: `/docs/journal#${slug}`,
+        permanent: true,
+      })),
+      // The Editorial Board page was removed; its address lands on the journal page.
+      { source: "/docs/journal/editorial-board", destination: "/docs/journal", permanent: true },
       // November 2026: the three papers moved out of /docs/learn (and the
       // short-lived /docs/publications) into /docs/journal.
       ...[

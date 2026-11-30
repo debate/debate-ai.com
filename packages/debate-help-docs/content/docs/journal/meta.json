@@ -4,9 +4,6 @@
   "icon": "FileText",
   "pages": [
     "index",
-    "peer-review",
-    "licensing",
-    "fees",
     "synergy-slayer-critiques",
     "synergy-slayer-intrinsicness",
     "debate-ai-collective-consciousness"

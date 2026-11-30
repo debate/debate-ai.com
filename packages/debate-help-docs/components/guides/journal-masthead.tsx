@@ -36,9 +36,9 @@ export const NAV: { label: string; href: string }[] = [
   { label: "Site Format", href: "#site-format" },
   { label: "Submissions", href: "#submissions" },
   { label: "Call for Papers", href: "#call-for-papers" },
-  { label: "Peer Review", href: "/docs/journal/peer-review" },
-  { label: "Licensing", href: "/docs/journal/licensing" },
-  { label: "Fees", href: "/docs/journal/fees" },
+  { label: "Peer Review", href: "#peer-review" },
+  { label: "Licensing", href: "#licensing" },
+  { label: "Fees", href: "#fees" },
 ]
 
 function Detail({ label, children }: { label: string; children: ReactNode }) {

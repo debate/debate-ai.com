@@ -1,11 +1,11 @@
 /**
  * @fileoverview Pins the journal's "About Journal" section: the former "Call
- * for Papers" page is titled About Journal, links to its three policy pages
- * (Peer Review, Licensing, Fees), keeps the call for papers
- * under its own heading, and the old call-for-papers addresses 308 to that
- * heading. Every page has a title and description, is in the sidebar order
- * (`meta.json`) and so in the docs sitemap, and every gap in the journal's
- * policies is flagged on the page as "To be confirmed".
+ * for Papers" page is titled About Journal, carries the Peer review,
+ * Licensing and Fees sections (formerly their own pages), keeps the call for
+ * papers under its own heading, and the old call-for-papers, peer-review,
+ * licensing, fees and editorial-board addresses 308 to this page. The page is
+ * in the sidebar order (`meta.json`) and so in the docs sitemap, and every gap
+ * in the journal's policies is flagged on the page as "To be confirmed".
  *
  * Lives here because debate-help-docs is not a Vitest project of its own.
  */
@@ -23,10 +23,10 @@ const JOURNAL_DIR = join(REPO_ROOT, "packages/debate-help-docs/content/docs/jour
 const read = (name: string) => readFileSync(join(JOURNAL_DIR, name), "utf8")
 const frontmatter = (mdx: string, key: string) => mdx.match(new RegExp(`^${key}: (.+)$`, "m"))?.[1]
 
-const SUB_PAGES = [
-  { slug: "peer-review", title: "Peer Review" },
-  { slug: "licensing", title: "Licensing" },
-  { slug: "fees", title: "Fees" },
+const POLICY_SECTIONS = [
+  { slug: "peer-review", heading: "Peer review", title: "Peer Review" },
+  { slug: "licensing", heading: "Licensing", title: "Licensing" },
+  { slug: "fees", heading: "Fees", title: "Fees" },
 ] as const
 
 type Redirect = Parameters<typeof matchRedirect>[1][number]
@@ -57,8 +57,23 @@ describe("About Journal page", () => {
     expect(page).toContain("support@debate-ai.com")
   })
 
-  it("links to all three policy pages", () => {
-    for (const { slug } of SUB_PAGES) expect(page).toContain(`href="/docs/journal/${slug}"`)
+  it("carries the peer review, licensing and fees sections itself", () => {
+    for (const { heading } of POLICY_SECTIONS) expect(page).toMatch(new RegExp(`^## ${heading}$`, "m"))
+    expect(page).not.toContain("## Journal policies")
+    expect(page).not.toMatch(/\/docs\/journal\/(peer-review|licensing|fees)/)
+  })
+
+  it("flags what is to be confirmed in each policy section", () => {
+    for (const { heading } of POLICY_SECTIONS) {
+      const start = page.indexOf(`\n## ${heading}\n`)
+      const section = page.slice(start + 1, page.indexOf("\n## ", start + 1))
+      expect(section, heading).toMatch(/\*\*To be confirmed:\*\*/)
+    }
+  })
+
+  it("has no pages for the merged sections", () => {
+    const files = new Set(readdirSync(JOURNAL_DIR))
+    for (const name of ["peer-review", "licensing", "fees", "editorial-board"]) expect(files.has(`${name}.mdx`), name).toBe(false)
   })
 
   it("keeps the call for papers under its own heading, with its deadline, topics and submission link", () => {
@@ -72,29 +87,19 @@ describe("About Journal page", () => {
   })
 })
 
-describe("About Journal sub-pages", () => {
-  for (const { slug, title } of SUB_PAGES) {
-    it(`${slug} has the title "${title}", a description and an icon`, () => {
-      const mdx = read(`${slug}.mdx`)
-      expect(frontmatter(mdx, "title")).toBe(title)
-      expect(frontmatter(mdx, "description")!.length).toBeGreaterThan(40)
-      expect(frontmatter(mdx, "icon")).toBeTruthy()
-    })
-
-    it(`${slug} links back to the journal and flags what is to be confirmed`, () => {
-      const mdx = read(`${slug}.mdx`)
-      expect(mdx).toContain("](/docs/journal)")
-      expect(mdx).toMatch(/\*\*To be confirmed:\*\*/)
-    })
-  }
+describe("About Journal policy sections", () => {
+  const page = read("index.mdx")
 
   it("states no fee amount and no specific license as fact", () => {
-    expect(read("fees.mdx")).not.toMatch(/[$€£]\s?\d|\bUSD\b/)
-    expect(read("licensing.mdx")).toMatch(/has not yet announced which license/)
+    const fees = page.slice(page.indexOf("\n## Fees\n"), page.indexOf("\n## Synergy Slayer"))
+    expect(fees).not.toMatch(/[$€£]\s?\d|\bUSD\b/)
+    expect(page).toMatch(/has not yet announced which license/)
   })
 
   it("describes the five review steps in order", () => {
-    const steps = [...read("peer-review.mdx").matchAll(/^\d\. \*\*([^*]+)\*\*/gm)].map((m) => m[1])
+    const start = page.indexOf("\n## Peer review\n")
+    const section = page.slice(start, page.indexOf("\n## Licensing"))
+    const steps = [...section.matchAll(/^\d\. \*\*([^*]+)\*\*/gm)].map((m) => m[1])
     expect(steps).toEqual(["Submission check.", "Editor screening.", "Review.", "Decision.", "Revision."])
   })
 })
@@ -102,8 +107,9 @@ describe("About Journal sub-pages", () => {
 describe("sidebar order and sitemap", () => {
   const meta = JSON.parse(read("meta.json")) as { pages: string[] }
 
-  it("lists the About Journal page first, then the three policy pages as children", () => {
-    expect(meta.pages.slice(0, 4)).toEqual(["index", ...SUB_PAGES.map((p) => p.slug)])
+  it("lists the About Journal page first, then the papers", () => {
+    expect(meta.pages[0]).toBe("index")
+    for (const { slug } of POLICY_SECTIONS) expect(meta.pages).not.toContain(slug)
   })
 
   it("has an mdx file for every page the sidebar lists", () => {
@@ -116,17 +122,16 @@ describe("sidebar order and sitemap", () => {
   it("puts every journal page in the docs sitemap", () => {
     const urls = meta.pages.map((page) => (page === "index" ? "/docs/journal" : `/docs/journal/${page}`))
     const sitemapped = docsSitemapEntries(urls).map((entry) => new URL(entry.url).pathname)
-    for (const { slug } of SUB_PAGES) expect(sitemapped).toContain(`/docs/journal/${slug}`)
     expect(sitemapped).toContain("/docs/journal")
   })
 })
 
 describe("masthead navigation", () => {
-  it("links About Journal, the Call for Papers section and the three policy pages", () => {
+  it("links About Journal, the Call for Papers section and the three policy sections", () => {
     const byLabel = Object.fromEntries(NAV.map((item) => [item.label, item.href]))
     expect(byLabel["About Journal"]).toBe("/docs/journal")
     expect(byLabel["Call for Papers"]).toBe("#call-for-papers")
-    for (const { slug, title } of SUB_PAGES) expect(byLabel[title]).toBe(`/docs/journal/${slug}`)
+    for (const { slug, title } of POLICY_SECTIONS) expect(byLabel[title]).toBe(`#${slug}`)
     expect(byLabel["Home"]).toBeUndefined()
   })
 })
@@ -138,10 +143,15 @@ describe("old Call for Papers addresses", () => {
     }
   })
 
-  it("serves /docs/journal and its new pages directly", () => {
-    for (const path of ["/docs/journal", ...SUB_PAGES.map((p) => `/docs/journal/${p.slug}`)]) {
-      expect(redirectFor(path), path).toBeNull()
+  it("308s the merged pages to their section of About Journal", () => {
+    for (const { slug } of POLICY_SECTIONS) {
+      expect(redirectFor(`/docs/journal/${slug}`), slug).toEqual({ status: 308, destination: `/docs/journal#${slug}` })
     }
+    expect(redirectFor("/docs/journal/editorial-board")).toEqual({ status: 308, destination: "/docs/journal" })
+  })
+
+  it("serves /docs/journal directly", () => {
+    expect(redirectFor("/docs/journal")).toBeNull()
   })
 
   it("keeps the #call-for-papers anchor on the page", () => {
