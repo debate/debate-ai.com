@@ -44,7 +44,6 @@ import { EmailsPanel } from "./users/EmailsPanel";
 import { DebateCardParquetUpload } from "./data/DebateCardParquetUpload";
 import { ModeratorsPanel } from "./users/ModeratorsPanel";
 import { SchoolClaimsPanel } from "./users/SchoolClaimsPanel";
-import { SchoolDirectoryPanel } from "./schools/SchoolDirectoryPanel";
 import { TopicStartersAdminPanel } from "./topic-starters/TopicStartersAdminPanel";
 import { UsersTable } from "./users/UsersTable";
 import {
@@ -66,7 +65,7 @@ interface Overview { stats: { users: number; sessions: number; files: number; pu
  * moderators see only the content sections — under Videos the video library,
  * video reports, the round-video queue and the YouTube channel sync (the round
  * resync and the subscribed channels), under Content Topic starters and
- * Reference text, plus Schools with missing info and, under Users, school
+ * Reference text, plus, under Users, school
  * claims — the only part of Users a moderator sees.
  */
 type AdminTabKey = "users" | "library" | "incomplete" | "queue" | "topic-starters" | "speech-ai" | "youtube" | "sources" | "imports" | "url-detection" | "backups" | "emails" | "buyers" | "deletion-requests" | "feedback" | "reference-text" | "school-directory" | "service-logins" | "environment" | "site" | "stripe" | "api-limits" | "rate-limits";
@@ -124,15 +123,6 @@ const ADMIN_SECTIONS: AdminSection[] = [
     tabs: [
       { key: "topic-starters", name: "Topic starters", description: "The public topic starter files, readers' edits and submissions waiting on approval, and the openCaselist sync", adminOnly: false },
       { key: "reference-text", name: "Reference text", description: "Card text readers suggested for journal References entries with a red X or an ellipsis, to approve, dismiss or delete", adminOnly: false },
-    ],
-  },
-  {
-    key: "school-directory",
-    name: "Schools with missing info",
-    group: "debate",
-    icon: School,
-    tabs: [
-      { key: "school-directory", name: "Schools with missing info", description: "Colleges and high schools of the last ten seasons whose pages are missing a name or logo, and names that look like one school on two pages", adminOnly: false },
     ],
   },
   {
@@ -535,7 +525,6 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
 
       {key === "buyers" && <BuyersPanel />}
 
-      {key === "school-directory" && <SchoolDirectoryPanel />}
 
       {key === "deletion-requests" && <DeletionRequestsPanel />}
       {key === "feedback" && <FeedbackPanel />}
