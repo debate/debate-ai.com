@@ -12,6 +12,10 @@
  * page matches, the section falls back to {@link ProfileCaselistDocuments} —
  * the files already unpacked from the weekly bulk archives.
  *
+ * A round whose opponent's page is synced too gets a "Full debate" view with
+ * both sides — aff and neg round reports and speech docs, each importable;
+ * a round whose opponent is not in the caselist yet says so.
+ *
  * A team an admin synced from openCaselist (admin → Imports → "Sync team
  * from openCaselist") comes back with every season it was found in; a season
  * picker switches between them, and each stored `.docx` can be read inline.
@@ -48,7 +52,14 @@ export interface CaselistTeamRound {
   file: CaselistTeamFile | null
   /** The other team's side of this round, when their page is synced too. */
   opponentRound?: CaselistOpponentRound | null
+  /**
+   * `paired`: both sides are in the caselist; `missing`: the round names an
+   * opponent whose side is not there yet; `none`: no opponent was named.
+   */
+  opponentStatus?: CaselistOpponentStatus
 }
+
+export type CaselistOpponentStatus = "paired" | "missing" | "none";
 
 /** A disclosed open-source file; `textUrl` is set once an admin sync stored its text. */
 export interface CaselistTeamFile {
@@ -68,6 +79,11 @@ export interface CaselistOpponentRound {
   side: string
   sideLabel: string
   report: string | null
+  judge?: string | null
+  /** How their wiki entry names our team. */
+  namedUs?: string | null
+  /** Whose opponent text named the other team when the rounds were paired. */
+  matchedBy?: "both" | "theirs" | "ours"
   pageUrl: string
   file: CaselistTeamFile | null
 }
@@ -272,9 +288,184 @@ function FileActions({
   )
 }
 
+/** The round's opponent status, which a payload from before pairing existed leaves out. */
+function statusOf(round: CaselistTeamRound): CaselistOpponentStatus | null {
+  if (round.opponentRound) return "paired";
+  if (round.opponentStatus) return round.opponentStatus;
+  return null;
+}
+
+/** "Emory GaYo": the school in front of the team unless the team name already has it. */
+function teamLabel(school: string, team: string): string {
+  return team.toLowerCase().includes(school.toLowerCase()) ? team : `${school} ${team}`.trim();
+}
+
+const MATCHED_BY: Record<NonNullable<CaselistOpponentRound["matchedBy"]>, string> = {
+  both: "both teams' entries name each other",
+  theirs: "their entry names this team",
+  ours: "this team's entry names them",
+};
+
+/** One team's half of a full debate: who, which side, its round report and its speech doc. */
+function DebateSide({
+  side,
+  label,
+  team,
+  own,
+  report,
+  file,
+  pageUrl,
+  docKey,
+}: {
+  side: string;
+  label: string;
+  team: string;
+  own: boolean;
+  report: string | null;
+  file: CaselistTeamFile | null;
+  pageUrl?: string;
+  docKey: string;
+}) {
+  const [openDoc, setOpenDoc] = useState<string | null>(null);
+  return (
+    <section className="min-w-0 rounded-lg border bg-background p-3" aria-label={`${label} side`} data-testid={`debate-side-${side}`}>
+      <div className="mb-2 flex flex-wrap items-center gap-1.5">
+        <SideBadge side={side} label={label} />
+        {pageUrl ? (
+          <a href={pageUrl} target="_blank" rel="noopener noreferrer" className="text-sm font-medium hover:underline">
+            {team}
+          </a>
+        ) : (
+          <span className="text-sm font-medium">{team}</span>
+        )}
+        {own && <span className="text-xs text-muted-foreground">(this team)</span>}
+      </div>
+      <div className="mb-2">
+        <FileActions file={file} docKey={docKey} openDoc={openDoc} setOpenDoc={setOpenDoc} emptyLabel="No speech doc disclosed" />
+      </div>
+      {report ? (
+        <p className="whitespace-pre-wrap text-xs text-muted-foreground">{report}</p>
+      ) : (
+        <p className="text-xs text-muted-foreground">No round report.</p>
+      )}
+      {openDoc === docKey && file?.textUrl && (
+        <div className="mt-2">
+          <StoredDocumentText url={file.textUrl} />
+        </div>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Both sides of one round side by side, aff first. A caselist team page
+ * discloses one open-source file per round, not one per speech, so each side
+ * shows its file and round report rather than a speech-by-speech transcript.
+ */
+function FullDebate({ round, school, team }: { round: CaselistTeamRound; school: string; team: string }) {
+  const opponent = round.opponentRound ?? null;
+  const own = {
+    key: "own",
+    side: round.side,
+    label: round.sideLabel,
+    team: teamLabel(school, team),
+    own: true,
+    report: round.report,
+    file: round.file,
+    pageUrl: undefined,
+  };
+  const other = opponent
+    ? {
+        key: "opp",
+        side: opponent.side,
+        label: opponent.sideLabel,
+        team: teamLabel(opponent.school, opponent.team),
+        own: false,
+        report: opponent.report,
+        file: opponent.file,
+        pageUrl: opponent.pageUrl,
+      }
+    : null;
+  const ordered = other && other.side === "A" && own.side !== "A" ? [other, own] : [own, other];
+  const judge = round.judge || opponent?.judge || null;
+  return (
+    <div data-testid="full-debate">
+      <p className="mb-2 text-xs text-muted-foreground">
+        {round.tournament} · {round.roundLabel}
+        {judge ? ` · Judge ${judge}` : ""}
+        {opponent?.matchedBy ? ` · Matched because ${MATCHED_BY[opponent.matchedBy]}` : ""}
+      </p>
+      <div className="grid gap-3 md:grid-cols-2">
+        {ordered.map((entry, index) =>
+          entry ? (
+            <DebateSide
+              key={entry.key}
+              side={entry.side}
+              label={entry.label}
+              team={entry.team}
+              own={entry.own}
+              report={entry.report}
+              file={entry.file}
+              pageUrl={entry.pageUrl}
+              docKey={`debate:${entry.key}:${round.id}`}
+            />
+          ) : (
+            <section
+              key={`missing-${index}`}
+              className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground"
+              data-testid="opponent-missing"
+            >
+              <p className="font-medium text-foreground">Opponent not in caselist yet</p>
+              <p className="mt-1 text-xs">
+                {round.opponent ? `${round.opponent} has not posted this round to the caselist, or their page is not synced here yet.` : "No opponent was named for this round."}{" "}
+                This view fills in once their side is found.
+              </p>
+            </section>
+          ),
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** The "Full debate" column: a both-sides chip and the button that opens the combined view. */
+function FullDebateCell({ round, open, onToggle }: { round: CaselistTeamRound; open: boolean; onToggle: () => void }) {
+  const status = statusOf(round);
+  if (!status || status === "none") return <span className="text-xs text-muted-foreground">—</span>;
+  const paired = status === "paired";
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <Badge
+        variant="outline"
+        className={`text-xs ${paired ? "border-green-600/50 text-green-700 dark:text-green-400" : "text-muted-foreground"}`}
+        data-testid="opponent-status"
+      >
+        {paired ? "Both sides found" : "Opponent not in caselist yet"}
+      </Badge>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={onToggle}
+        className="inline-flex items-center gap-1 rounded border px-2 py-1 text-xs hover:bg-muted"
+      >
+        {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+        Full debate
+      </button>
+    </div>
+  );
+}
+
 /** The rounds table: one row per disclosed round, with its report and files (and the opponent's, when synced). */
-function RoundsTable({ rounds }: { rounds: CaselistTeamRound[] }) {
+function RoundsTable({ rounds, school, team }: { rounds: CaselistTeamRound[]; school: string; team: string }) {
   const [openReports, setOpenReports] = useState<Set<number>>(new Set())
+  const [openDebates, setOpenDebates] = useState<Set<number>>(new Set())
+  const toggleDebate = (id: number) =>
+    setOpenDebates((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
   const [openDoc, setOpenDoc] = useState<string | null>(null)
   const toggle = (id: number) =>
     setOpenReports((prev) => {
@@ -299,6 +490,7 @@ function RoundsTable({ rounds }: { rounds: CaselistTeamRound[] }) {
             <th className="hidden px-3 py-2 font-medium md:table-cell">Judge</th>
             <th className="px-3 py-2 font-medium">Round report</th>
             <th className="px-3 py-2 font-medium">Open source</th>
+            <th className="px-3 py-2 font-medium">Full debate</th>
           </tr>
         </thead>
         <tbody>
@@ -367,10 +559,20 @@ function RoundsTable({ rounds }: { rounds: CaselistTeamRound[] }) {
                     </div>
                   )}
                 </td>
+                <td className="px-3 py-2">
+                  <FullDebateCell round={round} open={openDebates.has(round.id)} onToggle={() => toggleDebate(round.id)} />
+                </td>
               </tr>
+              {openDebates.has(round.id) && (
+                <tr className="border-t bg-muted/20">
+                  <td colSpan={8} className="px-3 py-3">
+                    <FullDebate round={round} school={school} team={team} />
+                  </td>
+                </tr>
+              )}
               {openText && (
                 <tr className="border-t">
-                  <td colSpan={7} className="px-3 py-2">
+                  <td colSpan={8} className="px-3 py-2">
                     <StoredDocumentText url={openText} />
                   </td>
                 </tr>
@@ -537,6 +739,7 @@ export function ProfileCaselistTeam({ dataset, school, team }: ProfileCaselistTe
   }
 
   const fileCount = view.rounds.filter((round) => round.file).length
+  const bothSides = view.rounds.filter((round) => statusOf(round) === "paired").length
   const seasons = payload.seasons ?? []
   return (
     <section className="mt-8" aria-label="Caselist">
@@ -584,9 +787,10 @@ export function ProfileCaselistTeam({ dataset, school, team }: ProfileCaselistTe
           <SideFilterChips value={side} onChange={setSide} labels={sideLabels} />
         </div>
         <TabsContent value="rounds">
-          <RoundsTable rounds={rounds} />
+          <RoundsTable rounds={rounds} school={view.school?.displayName ?? school} team={view.team.displayName} />
           <p className="mt-2 text-xs text-muted-foreground">
             {fileCount} open-source document{fileCount === 1 ? "" : "s"} disclosed.
+            {bothSides > 0 ? ` ${bothSides} round${bothSides === 1 ? "" : "s"} with both sides found.` : ""}
             {payload.stored && payload.syncedAt
               ? ` Synced from openCaselist ${new Date(payload.syncedAt * 1000).toLocaleDateString()}.`
               : ""}

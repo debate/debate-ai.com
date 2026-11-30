@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { blogPageSchema } from './lib/blog';
 import { remarkDebateHighlight } from './lib/mdx/remark-debate-highlight';
 import { rehypeCitationCards } from './lib/mdx/rehype-citation-cards';
+import { rehypeSentences } from './lib/mdx/rehype-sentences';
 import { remarkDropTitleHeading } from './lib/mdx/remark-drop-title-heading';
 import { gitLastModified } from './lib/mdx/git-last-modified';
 
@@ -106,7 +107,8 @@ export default defineConfig({
     // KaTeX goes first, as Fumadocs documents, so the code highlighter never
     // sees its output. Citation cards stay after the defaults, so the
     // processed Markdown (llms.txt, Copy Markdown) keeps citations as plain text.
-    rehypePlugins: (defaults) => [rehypeKatex, ...defaults, rehypeCitationCards],
+    // Sentence numbering is last, so a citation card is one piece to it.
+    rehypePlugins: (defaults) => [rehypeKatex, ...defaults, rehypeCitationCards, rehypeSentences],
     remarkImageOptions: {
       onError: 'ignore',
     },
