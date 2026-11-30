@@ -242,8 +242,8 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
   // ---------------------------------------------------------------------------
 
   // My Playlists lists whichever playlist the manager has selected: Favorites,
-  // one of the user's own (both an id allow-list) or a pre-made "Greatest …"
-  // playlist (the top picks of one division, a query rather than a list).
+  // one of the user's own (both an id allow-list) or a pre-made playlist (a
+  // query over the library rather than a list, some capped to the top N).
   const playlists = useVideoPlaylists()
   const playlistFeed = useMemo(
     () => (state.showFavoritesOnly ? resolvePlaylistFeed(playlists.selected, playlists.favoriteIds) : null),
@@ -313,13 +313,29 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
   const { meta, counts, lectureCategories, suggestions } = useVideoMeta(filters)
   // My Favorites and the watch history list every video on their allow-list:
   // no library filter (style, season, search, hidden videos) narrows them.
-  const feed = useVideoFeed(
+  const playlistLimit = playlistFeed?.limit ?? null
+  const rawFeed = useVideoFeed(
     isHistory || favoriteIds
       ? favoritesFeedFilters(filters)
       : playlistFeed?.query
-        ? { ...favoritesFeedFilters(filters), ...playlistFeed.query }
+        ? {
+            ...favoritesFeedFilters(filters),
+            ...playlistFeed.query,
+            pageSize: playlistLimit ? Math.min(playlistLimit, MAX_VIDEO_PAGE_SIZE) : undefined,
+          }
         : filters,
   )
+  // A capped playlist ("Top 10 …", "Greatest of All Time 300") is the first
+  // `limit` videos of a server-ordered feed, so the cap is applied here.
+  const feed = useMemo(() => {
+    if (!playlistLimit || !state.showFavoritesOnly) return rawFeed
+    return {
+      ...rawFeed,
+      videos: rawFeed.videos.slice(0, playlistLimit),
+      total: Math.min(rawFeed.total, playlistLimit),
+      hasMore: rawFeed.hasMore && rawFeed.videos.length < playlistLimit,
+    }
+  }, [rawFeed, playlistLimit, state.showFavoritesOnly])
 
   // ---------------------------------------------------------------------------
   // Quick-link counts (per-category video tallies for navigation cards)
@@ -373,7 +389,7 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
     if (selected.kind === "premade") {
       return {
         title: `${selected.name} has no videos yet.`,
-        hint: `It lists the ${selected.premade.division} rounds and lectures marked as Greatest of All-Time picks.`,
+        hint: selected.premade.emptyHint,
       }
     }
     if (selected.kind === "user") {
@@ -576,7 +592,7 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
   return (
     <LecturesVideoGridView
       searchTerm={state.searchTerm}
-      sortOrder={state.sortOrder}
+      sortOrder={playlistFeed?.query?.sort ?? state.sortOrder}
       selectedYear={state.selectedYear}
       isSearchFocused={state.isSearchFocused}
       showThumbnails={state.showThumbnails}
@@ -613,7 +629,6 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
       onViewModeChange={actions.setViewMode}
       onToggleFavoritesOnly={() => actions.setShowFavoritesOnly(!state.showFavoritesOnly)}
       onToggleStackedPlaylists={() => actions.setStackedPlaylists(!state.stackedPlaylists)}
-      onToggleFavorite={actions.toggleFavorite}
       onHideVideo={actions.hideVideo}
       onUnhideVideo={actions.unhideVideo}
       onStatsModalOpenChange={setStatsModalOpen}

@@ -7,10 +7,10 @@
  * back (documents, flows, rounds, practice debates vs AI, word-count rounds,
  * drill sets, judge decisions, sent speeches, tool data, and the quick cards,
  * flashcard decks, flashcards and opponent personas of "More saved work",
- * personas always private) and what was skipped
- * (items still in the account, invalid ones, More saved work Restore can't
- * bring back yet).
- * The server only ever adds rows.
+ * personas always private, and the account settings the account had no
+ * value for) and what was skipped (items and settings still in the account,
+ * invalid ones, More saved work Restore can't bring back yet).
+ * The server only ever adds rows and never replaces a setting.
  *
  * @module components/settings/sections/RestoreSavedData
  */
@@ -26,7 +26,9 @@ interface RestoreReport {
   restoredToolRecords?: number
   /** "More saved work" rows written, per table key (`quickCards`, `learnDecks`, `learnCards`). */
   restoredMoreSavedWork?: Record<string, number>
-  skipped: Array<{ kind: Kind | "toolRecords" | "moreSavedWork"; title: string; reason: string }>
+  /** Labels of the account settings filled in ("Color theme", "Editor settings"…). */
+  restoredSettings?: string[]
+  skipped: Array<{ kind: Kind | "toolRecords" | "moreSavedWork" | "settings"; title: string; reason: string }>
 }
 
 type RestoreState =
@@ -60,11 +62,12 @@ const MORE_SAVED_WORK_NOUNS: Record<string, [string, string]> = {
 /** Tables whose restored rows show up in the Reason Editor. */
 const REASON_EDITOR_KEYS = ["quickCards", "learnDecks", "learnCards"]
 
-/** "Restored 2 flows, 1 document, 3 quick cards and 5 tool data records." — or the nothing-restored line. */
+/** "Restored 2 flows, 1 document, 3 quick cards, 5 tool data records and 4 settings." — or the nothing-restored line. */
 export function describeRestored(
   restored: RestoreReport["restored"],
   restoredToolRecords = 0,
   restoredMoreSavedWork: Record<string, number> = {},
+  restoredSettings = 0,
 ): string {
   const parts = (Object.keys(NOUNS) as Kind[])
     .filter((kind) => (restored[kind] ?? 0) > 0)
@@ -78,6 +81,7 @@ export function describeRestored(
     parts.push(`${n} ${nouns[n === 1 ? 0 : 1]}`)
   }
   if (restoredToolRecords > 0) parts.push(`${restoredToolRecords} tool data ${restoredToolRecords === 1 ? "record" : "records"}`)
+  if (restoredSettings > 0) parts.push(`${restoredSettings} ${restoredSettings === 1 ? "setting" : "settings"}`)
   if (parts.length === 0) return "Nothing new to restore."
   const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`
   return `Restored ${list}.`
@@ -89,6 +93,11 @@ function countsOf(value: unknown): Record<string, number> {
   const out: Record<string, number> = {}
   for (const [key, n] of Object.entries(value)) if (typeof n === "number" && Number.isInteger(n) && n > 0) out[key] = n
   return out
+}
+
+/** The route's restored setting labels, keeping only non-empty strings. */
+function labelsOf(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((label): label is string => typeof label === "string" && label.trim() !== "") : []
 }
 
 export function RestoreSavedData({ onRestored }: { onRestored: () => void }) {
@@ -110,9 +119,14 @@ export function RestoreSavedData({ onRestored }: { onRestored: () => void }) {
       }
       const restoredToolRecords = typeof body.restoredToolRecords === "number" ? body.restoredToolRecords : 0
       const restoredMoreSavedWork = countsOf(body.restoredMoreSavedWork)
-      setState({ status: "done", report: { restored: body.restored, restoredToolRecords, restoredMoreSavedWork, skipped: body.skipped ?? [] } })
+      const restoredSettings = labelsOf(body.restoredSettings)
+      setState({
+        status: "done",
+        report: { restored: body.restored, restoredToolRecords, restoredMoreSavedWork, restoredSettings, skipped: body.skipped ?? [] },
+      })
       if (
         restoredToolRecords > 0 ||
+        restoredSettings.length > 0 ||
         Object.values(restoredMoreSavedWork).some((n) => n > 0) ||
         Object.values(body.restored).some((n) => (n ?? 0) > 0)
       )
@@ -150,7 +164,20 @@ export function RestoreSavedData({ onRestored }: { onRestored: () => void }) {
       )}
       {state.status === "done" && (
         <div role="status" className="mt-1 text-muted-foreground">
-          <p>{describeRestored(state.report.restored, state.report.restoredToolRecords, state.report.restoredMoreSavedWork)}</p>
+          <p>
+            {describeRestored(
+              state.report.restored,
+              state.report.restoredToolRecords,
+              state.report.restoredMoreSavedWork,
+              state.report.restoredSettings?.length ?? 0,
+            )}
+          </p>
+          {(state.report.restoredSettings?.length ?? 0) > 0 && (
+            <p>
+              Restored settings: {state.report.restoredSettings?.join(", ")}. Settings already in your account were kept. They apply the next time
+              each page loads.
+            </p>
+          )}
           {(state.report.restoredToolRecords ?? 0) > 0 && (
             <p>Restored tool data is syncing to this device now. On your other devices it shows up the next time they sync.</p>
           )}

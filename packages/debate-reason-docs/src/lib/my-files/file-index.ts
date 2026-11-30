@@ -58,6 +58,12 @@ export function myFilesOwnerOf(session: {
  *  from the `documents` table on every request). */
 export const MY_FILES_INDEX_URL = "/api/doc/documents/file-index"
 
+/** Most rows the server lists, newest first; past it the index says `truncated`. */
+export const MY_FILES_INDEX_MAX_ROWS = 5000
+
+/** How long the client waits for the index before keeping its local copy. */
+export const MY_FILES_INDEX_TIMEOUT_MS = 15_000
+
 /** One row of the index: everything about a document except its content. */
 export interface MyFilesIndexEntry extends FileStatFields {
   id: number
@@ -84,6 +90,9 @@ export interface MyFilesIndex {
   /** Whose files these are (see {@link myFilesOwnerOf}). Missing on a copy
    *  written before the index was scoped, or before the session was known. */
   owner?: string
+  /** The server listed only its {@link MY_FILES_INDEX_MAX_ROWS} newest rows:
+   *  a cached file missing from `items` may still exist. */
+  truncated?: true
 }
 
 /** A document row that may be known only from the index. */
@@ -164,6 +173,7 @@ export function parseMyFilesIndex(value: unknown): MyFilesIndex | null {
     count: items.length,
     items,
   }
+  if (raw.truncated === true) index.truncated = true
   return typeof raw.owner === "string" && raw.owner ? withOwner(index, raw.owner) : index
 }
 
@@ -210,28 +220,63 @@ export function clearStoredMyFilesIndex(storage: StorageLike | null = defaultSto
   }
 }
 
-/** Fetches the server's index and stores it (as `owner`'s, when given).
- *  Pass `storage: null` to only fetch. Resolves to `null` when the request
- *  fails (offline, signed-out error) — the local copy then stands. */
-export async function refreshMyFilesIndex({
-  fetchImpl = fetch,
-  storage = defaultStorage(),
-  owner = null,
-}: {
+/** What a check for a newer index came back with. `busy` means the server
+ *  could not answer in time (a 503, a 429 or no answer before
+ *  {@link MY_FILES_INDEX_TIMEOUT_MS}): asking it for more right away would
+ *  only add load, so the local copy should stand. */
+export type MyFilesIndexFetch =
+  | { status: "ok"; index: MyFilesIndex }
+  | { status: "busy"; index: null }
+  | { status: "error"; index: null }
+
+type RefreshOptions = {
   fetchImpl?: typeof fetch
   storage?: StorageLike | null
   owner?: string | null
-} = {}): Promise<MyFilesIndex | null> {
+  timeoutMs?: number
+}
+
+function timeoutSignal(ms: number): AbortSignal | undefined {
   try {
-    const res = await fetchImpl(MY_FILES_INDEX_URL)
-    if (!res.ok) return null
+    return typeof AbortSignal !== "undefined" && "timeout" in AbortSignal ? AbortSignal.timeout(ms) : undefined
+  } catch {
+    return undefined
+  }
+}
+
+function isTimeout(error: unknown): boolean {
+  const name = (error as { name?: unknown } | null)?.name
+  return name === "TimeoutError" || name === "AbortError"
+}
+
+/** Fetches the server's index and stores it (as `owner`'s, when given), and
+ *  says whether a failure was the server being busy. Never throws. */
+export async function fetchMyFilesIndex({
+  fetchImpl = fetch,
+  storage = defaultStorage(),
+  owner = null,
+  timeoutMs = MY_FILES_INDEX_TIMEOUT_MS,
+}: RefreshOptions = {}): Promise<MyFilesIndexFetch> {
+  try {
+    const signal = timeoutSignal(timeoutMs)
+    const res = await fetchImpl(MY_FILES_INDEX_URL, signal ? { signal } : undefined)
+    if (res.status === 503 || res.status === 429) return { status: "busy", index: null }
+    if (!res.ok) return { status: "error", index: null }
     const parsed = parseMyFilesIndex(await res.json())
     const index = parsed && withOwner(parsed, owner)
-    if (index) writeStoredMyFilesIndex(index, storage)
-    return index
-  } catch {
-    return null
+    if (!index) return { status: "error", index: null }
+    writeStoredMyFilesIndex(index, storage)
+    return { status: "ok", index }
+  } catch (error) {
+    return { status: isTimeout(error) ? "busy" : "error", index: null }
   }
+}
+
+/** Fetches the server's index and stores it (as `owner`'s, when given).
+ *  Pass `storage: null` to only fetch. Resolves to `null` when the request
+ *  fails (offline, signed-out error, busy) — the local copy then stands. */
+export async function refreshMyFilesIndex(options: RefreshOptions = {}): Promise<MyFilesIndex | null> {
+  return (await fetchMyFilesIndex(options)).index
 }
 
 function timeOf(value: string | number | null | undefined): number {
@@ -260,7 +305,9 @@ export interface MyFilesReconcile {
 /**
  * Compares the server's index with the rows cached on this device. A cached
  * file whose `updatedAt` matches is current and needs no download; any other
- * file is listed in `stale` for the caller to fetch.
+ * file is listed in `stale` for the caller to fetch. A `truncated` index does
+ * not list every file, so cached rows it leaves out are kept (after its rows)
+ * rather than treated as deleted.
  */
 export function reconcileMyFilesIndex(index: MyFilesIndex, cached: readonly ReasonDocument[]): MyFilesReconcile {
   const byId = new Map(cached.map((doc) => [doc.id, doc]))
@@ -276,8 +323,9 @@ export function reconcileMyFilesIndex(index: MyFilesIndex, cached: readonly Reas
     stale.push(entry.id)
     return indexEntryToDocument(entry)
   })
-  const removed = cached.filter((doc) => !listed.has(doc.id)).map((doc) => doc.id)
-  return { rows, stale, removed }
+  const unlisted = cached.filter((doc) => !listed.has(doc.id))
+  if (index.truncated) return { rows: [...rows, ...unlisted], stale, removed: [] }
+  return { rows, stale, removed: unlisted.map((doc) => doc.id) }
 }
 
 /** True for a row known only from the index — its content is not loaded. */

@@ -20,6 +20,7 @@
  */
 
 import { sql } from "drizzle-orm"
+import { createMissingSchemaObjects, ensureSchemaOnce } from "@/lib/database/schema-guard"
 import {
   ON_AIR_WINDOW_MS,
   isLiveStreamId,
@@ -82,18 +83,11 @@ const CREATE_SEGMENTS_SQL = `CREATE TABLE IF NOT EXISTS "live_round_segments" (
 
 const CREATE_LIST_INDEX_SQL = `CREATE INDEX IF NOT EXISTS "live_rounds_listed_idx" ON "live_rounds" ("is_private", "updated_at")`
 
-let tablesReady: Promise<void> | null = null
-
+/** Creates whichever live-round tables are missing, once per isolate; a failure is retried after a cooldown. */
 export function ensureLiveRoundTables(db: Database): Promise<void> {
-  tablesReady ??= (async () => {
-    await db.run(sql.raw(CREATE_STREAMS_SQL))
-    await db.run(sql.raw(CREATE_SEGMENTS_SQL))
-    await db.run(sql.raw(CREATE_LIST_INDEX_SQL))
-  })().catch((error) => {
-    tablesReady = null
-    throw error
+  return ensureSchemaOnce("live-round-tables", async () => {
+    await createMissingSchemaObjects(db, [CREATE_STREAMS_SQL, CREATE_SEGMENTS_SQL, CREATE_LIST_INDEX_SQL])
   })
-  return tablesReady
 }
 
 /** One `live_rounds` row as stored. */

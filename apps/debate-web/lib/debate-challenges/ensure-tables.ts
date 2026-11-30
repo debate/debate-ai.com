@@ -12,8 +12,8 @@
  *
  * @module lib/debate-challenges/ensure-tables
  */
-import { sql } from "drizzle-orm";
 import { ensureTableColumns } from "@/lib/database/ensure-columns";
+import { createMissingSchemaObjects, ensureSchemaOnce, forgetSchemaGuard } from "@/lib/database/schema-guard";
 import { debateChallenges } from "@/lib/database/schema";
 
 export const DEBATE_CHALLENGES_DDL: readonly string[] = [
@@ -43,23 +43,17 @@ export const DEBATE_CHALLENGES_DDL: readonly string[] = [
   `CREATE INDEX IF NOT EXISTS "idx_debate_challenges_opponent" ON "debate_challenges" ("opponent_id", "status")`,
 ];
 
-type RawDB = { run(query: ReturnType<typeof sql.raw>): Promise<unknown> };
+const GUARD_KEY = "debate-challenge-tables";
 
-let ensured: Promise<void> | null = null;
-
-/** Creates the table (and any column added since) once per isolate; a failure is forgotten and retried. */
+/** Creates the table (and any column added since) once per isolate, sending DDL only for a missing object; a failure is retried after a cooldown. */
 export function ensureDebateChallengeTables(db: unknown): Promise<void> {
-  ensured ??= (async () => {
-    for (const statement of DEBATE_CHALLENGES_DDL) await (db as RawDB).run(sql.raw(statement));
+  return ensureSchemaOnce(GUARD_KEY, async () => {
+    await createMissingSchemaObjects(db, DEBATE_CHALLENGES_DDL);
     await ensureTableColumns(db, debateChallenges);
-  })();
-  ensured.catch(() => {
-    ensured = null;
   });
-  return ensured;
 }
 
 /** Test-only: forget that the table was already created. */
 export function resetEnsuredDebateChallengeTables(): void {
-  ensured = null;
+  forgetSchemaGuard(GUARD_KEY);
 }

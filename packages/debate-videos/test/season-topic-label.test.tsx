@@ -37,11 +37,9 @@ function renderSeason(videos: VideoType[], topics?: TopicType[]) {
   const context: VideoTreeRowContext = {
     isRoundMode: true,
     showThumbnails: false,
-    favorites: new Set(),
     hiddenVideos: new Set(),
     stackSelection: {},
     onStackSelect: () => {},
-    onToggleFavorite: () => {},
     onHideVideo: () => {},
     onUnhideVideo: () => {},
     topics,

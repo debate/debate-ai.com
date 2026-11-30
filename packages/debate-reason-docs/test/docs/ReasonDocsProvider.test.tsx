@@ -586,6 +586,31 @@ describe("ReasonDocsProvider", () => {
     expect(ctx.loading).toBe(false);
   });
 
+  it("keeps the painted tree and asks for no full list when the index answers 503 busy", async () => {
+    const index = {
+      version: 2,
+      generatedAt: "2026-11-30T07:48:59.000Z",
+      count: 1,
+      items: [{ id: 70, title: "Cached case", parentId: null, isFolder: false, format: "html", updatedAt: 0 }],
+    };
+    localStorage.setItem("debate-ai:my-files:file-index", JSON.stringify(index));
+    const { calls } = mockFetch([
+      { method: "GET", match: "/api/doc/documents/file-index", status: 503, respond: { error: "busy", busy: true } },
+      { method: "GET", match: "/api/doc/documents", respond: DOCS },
+      { method: "GET", match: "/api/topic-starters", respond: { items: [] } },
+    ]);
+    mount(
+      <ReasonDocsProvider>
+        <Probe />
+      </ReasonDocsProvider>,
+    );
+    act(() => ctx.ensureLoaded());
+    await flush();
+    expect(ctx.documents.map((d) => d.title)).toEqual(["Cached case"]);
+    expect(ctx.filesLoading).toBe(false);
+    expect(calls.some((c) => c.url === "/api/doc/documents")).toBe(false);
+  });
+
   it("clears filesLoading once the first sync answers when nothing was cached", async () => {
     let releaseCatalogue: () => void = () => {};
     const catalogue = new Promise<{ items: [] }>((resolve) => {

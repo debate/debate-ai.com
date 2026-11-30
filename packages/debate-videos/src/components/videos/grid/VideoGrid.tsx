@@ -47,8 +47,6 @@ interface VideoGridProps {
   showThumbnails: boolean
   topics?: TopicType[]
   videoContainerRef: React.RefObject<HTMLDivElement | null>
-  favorites: Set<string>
-  onToggleFavorite: (videoId: string) => void
   onBadgeClick: (text: string) => void
   onHideVideo: (videoId: string) => void
   onUnhideVideo: (videoId: string) => void
@@ -62,7 +60,7 @@ interface VideoGridProps {
   stacksEnabled?: boolean
 }
 
-function VideoGridComponent({ videos, showThumbnails, topics, videoContainerRef, favorites, onToggleFavorite, onBadgeClick, onHideVideo, onUnhideVideo, hiddenVideos, topPicks, showFullDate, showDescription, stacks, stacksEnabled = true }: VideoGridProps) {
+function VideoGridComponent({ videos, showThumbnails, topics, videoContainerRef, onBadgeClick, onHideVideo, onUnhideVideo, hiddenVideos, topPicks, showFullDate, showDescription, stacks, stacksEnabled = true }: VideoGridProps) {
   const slots = React.useMemo(
     () => buildVideoSlots(videos, stacks, stacksEnabled),
     [videos, stacks, stacksEnabled],
@@ -96,8 +94,6 @@ function VideoGridComponent({ videos, showThumbnails, topics, videoContainerRef,
                 initialIndex={slot.initialIndex}
                 showThumbnails={showThumbnails}
                 topics={topics}
-                favorites={favorites}
-                onToggleFavorite={onToggleFavorite}
                 onBadgeClick={onBadgeClick}
                 onHideVideo={onHideVideo}
                 onUnhideVideo={onUnhideVideo}

@@ -19,8 +19,10 @@
 
 import { sql } from "drizzle-orm";
 import { getTableConfig, type SQLiteTable } from "drizzle-orm/sqlite-core";
+import { withD1Retry } from "./d1-retry";
 import { describeError } from "./errors";
 import { BENIGN_ALTER_ERROR } from "./migration-sql";
+import { ensureSchemaOnce, forgetSchemaGuard, SCHEMA_QUERY_OPTIONS } from "./schema-guard";
 
 type ColumnLike = {
   name: string;
@@ -74,21 +76,28 @@ type RawDB = {
   run(query: ReturnType<typeof sql.raw>): Promise<unknown>;
 };
 
-const ensured = new Map<string, Promise<void>>();
+const GUARD_PREFIX = "columns:";
+
+/** The `ensureSchemaOnce` key of one table's column check. */
+export function columnsGuardKey(tableName: string): string {
+  return `${GUARD_PREFIX}${tableName}`;
+}
 
 /**
  * Ensures every addable schema column of `table` exists in `db`. Memoized per
- * table for the life of the isolate; a failed attempt is forgotten so the next
- * request retries instead of caching the failure.
+ * table for the life of the isolate. A failed attempt (D1 overloaded, a
+ * timeout) is reported to the requests waiting on it, then not retried for a
+ * jittered cooldown — see `ensureSchemaOnce` — so one isolate cannot send a
+ * `PRAGMA` per request while D1 is refusing work.
  */
 export function ensureTableColumns(db: unknown, table: SQLiteTable): Promise<void> {
   const config = getTableConfig(table);
-  const cached = ensured.get(config.name);
-  if (cached) return cached;
-
-  const attempt = (async () => {
+  return ensureSchemaOnce(columnsGuardKey(config.name), async () => {
     const raw = db as RawDB;
-    const result = await raw.all(sql.raw(`PRAGMA table_info("${config.name}")`));
+    const result = await withD1Retry(() => raw.all(sql.raw(`PRAGMA table_info("${config.name}")`)), {
+      label: `PRAGMA table_info(${config.name})`,
+      ...SCHEMA_QUERY_OPTIONS,
+    });
     const rows = (Array.isArray(result) ? result : ((result as { results?: unknown[] })?.results ?? [])) as {
       name?: unknown;
     }[];
@@ -103,19 +112,15 @@ export function ensureTableColumns(db: unknown, table: SQLiteTable): Promise<voi
         if (!BENIGN_ALTER_ERROR.test(describeError(error))) throw error;
       }
     }
-  })();
-
-  ensured.set(config.name, attempt);
-  attempt.catch(() => ensured.delete(config.name));
-  return attempt;
+  });
 }
 
 /** Forget that one table was checked, so the next call reads its columns again. */
 export function forgetEnsuredColumns(tableName: string): void {
-  ensured.delete(tableName);
+  forgetSchemaGuard(columnsGuardKey(tableName));
 }
 
 /** Test-only: forget which tables were already checked. */
 export function resetEnsuredColumns(): void {
-  ensured.clear();
+  forgetSchemaGuard(GUARD_PREFIX, { prefix: true });
 }

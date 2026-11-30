@@ -8,8 +8,8 @@
  *
  * @module lib/rebuttal-redos/ensure-tables
  */
-import { sql } from "drizzle-orm";
 import { ensureTableColumns } from "@/lib/database/ensure-columns";
+import { createMissingSchemaObjects, ensureSchemaOnce, forgetSchemaGuard } from "@/lib/database/schema-guard";
 import { rebuttalRedos } from "@/lib/database/schema";
 
 export const REBUTTAL_REDOS_DDL: readonly string[] = [
@@ -43,23 +43,17 @@ export const REBUTTAL_REDOS_DDL: readonly string[] = [
   `CREATE INDEX IF NOT EXISTS "idx_rebuttal_redos_email" ON "rebuttal_redos" ("student_email")`,
 ];
 
-type RawDB = { run(query: ReturnType<typeof sql.raw>): Promise<unknown> };
+const GUARD_KEY = "rebuttal-redo-tables";
 
-let ensured: Promise<void> | null = null;
-
-/** Creates the table (and any column added since) once per isolate; a failure is forgotten and retried. */
+/** Creates the table (and any column added since) once per isolate, sending DDL only for a missing object; a failure is retried after a cooldown. */
 export function ensureRebuttalRedoTables(db: unknown): Promise<void> {
-  ensured ??= (async () => {
-    for (const statement of REBUTTAL_REDOS_DDL) await (db as RawDB).run(sql.raw(statement));
+  return ensureSchemaOnce(GUARD_KEY, async () => {
+    await createMissingSchemaObjects(db, REBUTTAL_REDOS_DDL);
     await ensureTableColumns(db, rebuttalRedos);
-  })();
-  ensured.catch(() => {
-    ensured = null;
   });
-  return ensured;
 }
 
 /** Test-only: forget that the table was already created. */
 export function resetEnsuredRebuttalRedoTables(): void {
-  ensured = null;
+  forgetSchemaGuard(GUARD_KEY);
 }

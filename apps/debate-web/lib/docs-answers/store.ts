@@ -18,6 +18,7 @@
 import { sql } from "drizzle-orm";
 import { normalizeQuestion, type SavedAnswer, type SavedAnswerWrite } from "@debate-ai/help-docs/saved-answers";
 import type { getDBFromContext } from "@/lib/database/context";
+import { createMissingSchemaObjects, ensureSchemaOnce } from "@/lib/database/schema-guard";
 
 type Database = Awaited<ReturnType<typeof getDBFromContext>>;
 
@@ -34,17 +35,10 @@ const CREATE_TABLE_SQL = `CREATE TABLE IF NOT EXISTS "docs_question_answers" (
   PRIMARY KEY ("page", "question_key")
 )`;
 
-let tableReady: Promise<void> | null = null;
-
 function ensureTable(db: Database): Promise<void> {
-  tableReady ??= Promise.resolve(db.run(sql.raw(CREATE_TABLE_SQL))).then(
-    () => undefined,
-    (error) => {
-      tableReady = null;
-      throw error;
-    },
-  );
-  return tableReady;
+  return ensureSchemaOnce("docs-answers-table", async () => {
+    await createMissingSchemaObjects(db, [CREATE_TABLE_SQL]);
+  });
 }
 
 /** Every answer saved for `page`, oldest first. */

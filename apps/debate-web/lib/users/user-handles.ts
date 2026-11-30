@@ -16,6 +16,7 @@
 import { sql } from "drizzle-orm";
 import { isUsername, pickUsername, usernameBase } from "@debate-ai/reason-docs/lib/reason-docs/personal-doc-paths";
 import type { getDBFromContext } from "@/lib/database/context";
+import { createMissingSchemaObjects, ensureSchemaOnce } from "@/lib/database/schema-guard";
 
 type Database = Awaited<ReturnType<typeof getDBFromContext>>;
 
@@ -25,17 +26,10 @@ export const CREATE_USER_HANDLES_SQL = `CREATE TABLE IF NOT EXISTS "user_handles
   "created_at" integer DEFAULT (unixepoch()) NOT NULL
 )`;
 
-let tableReady: Promise<void> | null = null;
-
 function ensureTable(db: Database): Promise<void> {
-  tableReady ??= Promise.resolve(db.run(sql.raw(CREATE_USER_HANDLES_SQL))).then(
-    () => undefined,
-    (error) => {
-      tableReady = null;
-      throw error;
-    },
-  );
-  return tableReady;
+  return ensureSchemaOnce("user-handles-table", async () => {
+    await createMissingSchemaObjects(db, [CREATE_USER_HANDLES_SQL]);
+  });
 }
 
 async function readHandle(db: Database, userId: string): Promise<string | null> {

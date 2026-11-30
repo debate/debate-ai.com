@@ -1,6 +1,7 @@
 import { getAuth } from "./index";
 import { headers } from "next/headers";
 import { describeError } from "@/lib/database/errors";
+import { withD1Retry } from "@/lib/database/d1-retry";
 
 export interface AuthSession {
   session: {
@@ -33,11 +34,19 @@ export class SessionUnavailableError extends Error {
   }
 }
 
+/**
+ * Budget for one session lookup. Every account route waits on it, and a D1
+ * read queued behind an overloaded database can otherwise take 30+ s to fail;
+ * past this the route answers `503 busy` (via {@link SessionUnavailableError})
+ * and the client keeps its local copy. One jittered retry covers a momentary
+ * overload.
+ */
+export const SESSION_LOOKUP_RETRY = { label: "session lookup", attempts: 2, timeoutMs: 6000, deadlineMs: 8000 } as const;
+
 async function lookupSession(): Promise<AuthSession | null> {
   const auth = await getAuth();
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const requestHeaders = await headers();
+  const session = await withD1Retry(() => auth.api.getSession({ headers: requestHeaders }), SESSION_LOOKUP_RETRY);
   return session as AuthSession | null;
 }
 

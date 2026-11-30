@@ -9,11 +9,12 @@
  */
 
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { emailUnsubscribes } from "@/lib/database/schema";
 import type { getDBFromContext } from "@/lib/database/context";
 import { getEnv } from "@/lib/env";
 import { siteUrl, UNSUBSCRIBE_URL_PLACEHOLDER } from "@debate-ai/emails";
+import { createMissingSchemaObjects, ensureSchemaOnce } from "@/lib/database/schema-guard";
 
 type Database = Awaited<ReturnType<typeof getDBFromContext>>;
 
@@ -25,17 +26,10 @@ const CREATE_TABLE_SQL = `CREATE TABLE IF NOT EXISTS "email_unsubscribes" (
   "source" text DEFAULT 'link' NOT NULL
 )`;
 
-let tableReady: Promise<void> | null = null;
-
 function ensureTable(db: Database): Promise<void> {
-  tableReady ??= Promise.resolve(db.run(sql.raw(CREATE_TABLE_SQL))).then(
-    () => undefined,
-    (error) => {
-      tableReady = null;
-      throw error;
-    },
-  );
-  return tableReady;
+  return ensureSchemaOnce("email-unsubscribes-table", async () => {
+    await createMissingSchemaObjects(db, [CREATE_TABLE_SQL]);
+  });
 }
 
 /** Lowercase trimmed address, or `null` when it is not an email. */

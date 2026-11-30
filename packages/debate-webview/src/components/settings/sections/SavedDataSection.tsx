@@ -13,6 +13,9 @@
  * an **Export** link that downloads that table's rows as JSON, and a read-only
  * **Manage** list of its rows (`/api/settings/saved-data/more/[key]`) with
  * open / per-row export links; they are deleted in the tool that made them.
+ * "Tool data" counts each synced tool's records (`saved_tool_records`), with a
+ * per-tool **Export** and the same read-only **Manage** list of its records
+ * (`/api/settings/saved-data/tools/[collection]`).
  *
  * @module components/settings/sections/SavedDataSection
  */
@@ -125,6 +128,9 @@ const ITEMS_BASE = "/api/settings/saved-data"
 /** Where the More saved work tables' Manage lists are served (`/api/settings/saved-data/more/[key]`). */
 export const MORE_SAVED_WORK_BASE = "/api/settings/saved-data/more"
 
+/** Where the Tool data collections' Manage lists are served (`/api/settings/saved-data/tools/[collection]`). */
+export const TOOL_DATA_BASE = "/api/settings/saved-data/tools"
+
 /**
  * Builds the Manage-list URL for one page; `q` filters by title on the server
  * (`saved-data-items.ts`, or `saved-sql-tool-items.ts` under {@link MORE_SAVED_WORK_BASE}).
@@ -141,6 +147,11 @@ export function manageListUrl(kind: string, offset: number, query: string, base:
 /** Hint shown under a More saved work Manage list, which has no Delete. */
 export function removeInToolHint(label: string): string {
   return `To remove ${label.toLowerCase()}, open them in their tool — a delete here would come back from any device that still has them.`
+}
+
+/** Hint shown under a Tool data Manage list: each tool keeps a copy on every device, so records are removed in the tool. */
+export function removeToolDataHint(label: string): string {
+  return `To remove ${label} records, open ${label} — every device keeps a copy that syncs back, so a delete here wouldn't stick.`
 }
 
 /**
@@ -339,6 +350,8 @@ export function SavedDataSection() {
   const [managing, setManaging] = useState<string | null>(null)
   /** The More saved work table whose Manage list is open, kept apart from `managing` since keys could overlap. */
   const [managingSql, setManagingSql] = useState<string | null>(null)
+  /** The Tool data collection whose Manage list is open. */
+  const [managingTool, setManagingTool] = useState<string | null>(null)
   /** Bumped after a restore so the counts (and any open Manage list) reload. */
   const [reloadKey, setReloadKey] = useState(0)
 
@@ -490,11 +503,23 @@ export function SavedDataSection() {
           <h5 className="mb-1 mt-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Tool data
           </h5>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+          <dl aria-label="Tool data" className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
             {state.summary.tools?.map((tool) => (
-              <div key={tool.collection} className="flex justify-between gap-2">
+              <div key={tool.collection} className="col-span-2 sm:col-span-1">
+              <div className="flex justify-between gap-2">
                 <SavedLabel label={tool.label} href={tool.href} />
                 <dd className="flex items-baseline gap-2">
+                  {tool.count > 0 && (
+                    <button
+                      type="button"
+                      className="text-xs underline"
+                      aria-expanded={managingTool === tool.collection}
+                      aria-label={`${managingTool === tool.collection ? "Hide" : "Manage"} saved ${tool.label} data`}
+                      onClick={() => setManagingTool(managingTool === tool.collection ? null : tool.collection)}
+                    >
+                      {managingTool === tool.collection ? "Hide" : "Manage"}
+                    </button>
+                  )}
                   <span className="font-medium tabular-nums">{tool.count}</span>
                   <a
                     href={`/api/settings/saved-data?export=tool&collection=${encodeURIComponent(tool.collection)}`}
@@ -506,6 +531,17 @@ export function SavedDataSection() {
                     Export
                   </a>
                 </dd>
+              </div>
+              {managingTool === tool.collection && (
+                <ManageKind
+                  key={reloadKey}
+                  kind={tool.collection}
+                  label={tool.label}
+                  base={TOOL_DATA_BASE}
+                  removeHint={removeToolDataHint(tool.label)}
+                  onDeleted={() => {}}
+                />
+              )}
               </div>
             ))}
           </dl>

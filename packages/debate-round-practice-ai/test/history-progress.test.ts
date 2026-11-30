@@ -1,10 +1,13 @@
-/** @fileoverview Debate History's "Your progress" stats: win rate per level and recent form. */
+/** @fileoverview Debate History's "Your progress" stats: win rate per level, recent form and argument length. */
 import { describe, expect, it } from "vitest";
 import {
   debateHistoryProgress,
   formatWinRate,
   recentFormLabel,
   RECENT_FORM_WINDOW,
+  countSpeechWords,
+  speechLengthByPhase,
+  UNLABELLED_PHASE,
 } from "../src/ui/history-progress";
 
 const verdict = (winner: string) => JSON.stringify({ verdict: { winner, reason: "" } });
@@ -116,5 +119,68 @@ describe("formatWinRate", () => {
     expect(formatWinRate(2 / 3)).toBe("67%");
     expect(formatWinRate(0)).toBe("0%");
     expect(formatWinRate(1)).toBe("100%");
+  });
+});
+
+describe("countSpeechWords", () => {
+  it("counts tokens that hold a letter or digit", () => {
+    expect(countSpeechWords("Tariffs raise prices — 3 studies agree.")).toBe(6);
+    expect(countSpeechWords("  first\n\nsecond\tthird  ")).toBe(3);
+    expect(countSpeechWords("— … !!")).toBe(0);
+    expect(countSpeechWords("")).toBe(0);
+    expect(countSpeechWords("Économie über alles")).toBe(3);
+  });
+
+  it("is 0 for a non-string", () => {
+    expect(countSpeechWords(undefined as unknown as string)).toBe(0);
+  });
+});
+
+describe("speechLengthByPhase", () => {
+  const words = (n: number) => Array.from({ length: n }, (_, i) => `w${i}`).join(" ");
+  const debate = (history: Array<{ sender: string; text: unknown; phase?: unknown }>) => ({ history }) as never;
+
+  it("averages your speeches and the opponent's per phase, in first-seen phase order", () => {
+    const rows = speechLengthByPhase([
+      debate([
+        { sender: "User", text: words(100), phase: "Opening Statements" },
+        { sender: "Bot", text: words(80), phase: "Opening Statements" },
+        { sender: "User", text: words(30), phase: "Closing Statements" },
+        { sender: "Judge", text: words(500), phase: "Closing Statements" },
+      ]),
+      debate([
+        { sender: "User", text: words(51), phase: "Opening Statements" },
+        { sender: "Socrates", text: words(41), phase: "Opening Statements" },
+      ]),
+    ]);
+    expect(rows).toEqual([
+      { phase: "Opening Statements", yourSpeeches: 2, yourAverageWords: 76, opponentSpeeches: 2, opponentAverageWords: 61 },
+      { phase: "Closing Statements", yourSpeeches: 1, yourAverageWords: 30, opponentSpeeches: 0, opponentAverageWords: 0 },
+    ]);
+  });
+
+  it("files lines without a phase under one label and leaves out phases you never spoke in", () => {
+    const rows = speechLengthByPhase([
+      debate([
+        { sender: "User", text: words(10) },
+        { sender: "Bot", text: words(20), phase: "  " },
+        { sender: "Bot", text: words(40), phase: "Cross-Examination" },
+      ]),
+    ]);
+    expect(rows).toEqual([{ phase: UNLABELLED_PHASE, yourSpeeches: 1, yourAverageWords: 10, opponentSpeeches: 1, opponentAverageWords: 20 }]);
+  });
+
+  it("skips blank and malformed lines and transcripts", () => {
+    const rows = speechLengthByPhase([
+      debate([
+        { sender: "User", text: "   ", phase: "Opening" },
+        { sender: "User", text: 42, phase: "Opening" },
+        null as never,
+      ]),
+      { history: "not an array" } as never,
+      null as never,
+    ]);
+    expect(rows).toEqual([]);
+    expect(speechLengthByPhase([])).toEqual([]);
   });
 });

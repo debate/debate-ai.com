@@ -20,8 +20,8 @@ vi.mock("@debate-ai/videos", () => ({
 vi.mock("@debate-ai/reason-docs/docs/ReasonDocsSidebarPanels", () => ({
   ReasonDocsSidebarPanels: () => <div>docs-panels</div>,
 }))
-vi.mock("../../../src/components/layout/app-sidebar/sidebar-settings-button", () => ({
-  SidebarSettingsButton: () => <div>settings-button</div>,
+vi.mock("../../../src/components/layout/app-sidebar/sidebar-account", () => ({
+  SidebarAccount: () => <div>account-row</div>,
 }))
 
 import { MobileSidebarDrawer } from "../../../src/components/layout/MobileSidebarDrawer"
@@ -35,12 +35,12 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe("MobileSidebarDrawer", () => {
-  it("shows the tool tree and settings for a tools view", () => {
+  it("shows the tool tree and the account row for a tools view", () => {
     mount(<MobileSidebarDrawer open onOpenChange={() => {}} />)
     const text = bodyText()
     expect(text).toContain("library-tree")
     expect(text).toContain("tool-footer")
-    expect(text).toContain("settings-button")
+    expect(text).toContain("account-row")
     expect(text).not.toContain("docs-panels")
   })
 
@@ -50,7 +50,7 @@ describe("MobileSidebarDrawer", () => {
     const text = bodyText()
     expect(text).toContain("docs-panels")
     expect(text).not.toContain("library-tree")
-    expect(text).toContain("settings-button")
+    expect(text).toContain("account-row")
   })
 
   it("shows no tree for a view that owns its sidebar", () => {
@@ -59,7 +59,7 @@ describe("MobileSidebarDrawer", () => {
     const text = bodyText()
     expect(text).not.toContain("library-tree")
     expect(text).not.toContain("docs-panels")
-    expect(text).toContain("settings-button")
+    expect(text).toContain("account-row")
   })
 
   it("renders nothing while closed and stays silent on mount", () => {
