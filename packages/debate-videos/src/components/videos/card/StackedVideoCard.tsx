@@ -24,8 +24,6 @@ export interface StackedVideoCardProps {
   initialIndex?: number
   showThumbnails: boolean
   topics?: TopicType[]
-  favorites: Set<string>
-  onToggleFavorite: (videoId: string) => void
   onBadgeClick: (text: string) => void
   onHideVideo: (videoId: string) => void
   onUnhideVideo: (videoId: string) => void
@@ -45,8 +43,6 @@ export function StackedVideoCard({
   initialIndex = 0,
   showThumbnails,
   topics,
-  favorites,
-  onToggleFavorite,
   onBadgeClick,
   onHideVideo,
   onUnhideVideo,
@@ -77,8 +73,6 @@ export function StackedVideoCard({
         video={active}
         showThumbnails={showThumbnails}
         topics={topics}
-        isFavorite={favorites.has(active[0])}
-        onToggleFavorite={onToggleFavorite}
         onBadgeClick={onBadgeClick}
         onHideVideo={onHideVideo}
         onUnhideVideo={onUnhideVideo}

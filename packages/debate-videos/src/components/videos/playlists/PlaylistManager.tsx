@@ -230,7 +230,7 @@ export function PlaylistManager({ videoCount, className }: PlaylistManagerProps)
           {selected.kind === "premade" && (
             <span className="inline-flex items-center gap-1">
               <Lock className="h-3.5 w-3.5" aria-hidden />
-              Pre-made, read-only: {selected.premade.division} top picks
+              Pre-made, read-only: {selected.premade.description}
             </span>
           )}
           {selected.kind === "user" && `${userPlaylists.length} of ${MAX_USER_PLAYLISTS} playlists`}

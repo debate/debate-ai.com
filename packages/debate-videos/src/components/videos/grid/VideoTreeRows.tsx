@@ -54,13 +54,11 @@ export interface VideoTreeRowContext {
   /** Adds the history listing's "Last watched" cell to every row. */
   showWatched?: boolean
   showThumbnails: boolean
-  favorites: Set<string>
   hiddenVideos: Set<string>
   topPicks?: Set<string>
   /** Which member of each stacked playlist its row is showing, by slot key. */
   stackSelection: Record<string, number>
   onStackSelect: (slotKey: string, index: number) => void
-  onToggleFavorite: (videoId: string) => void
   onHideVideo: (videoId: string) => void
   onUnhideVideo: (videoId: string) => void
   /** Fallback for a team name with no team page (no team code): searches the library for it. */
@@ -348,13 +346,11 @@ export function VideoTreeRows({
       stackVideos={slot.videos}
       stackIndex={stackIndex}
       onStackSelect={(next) => context.onStackSelect(slot.key, next)}
-      isFavorite={context.favorites.has(video[0])}
       isHidden={context.hiddenVideos.has(video[0])}
       isTopPick={isTopPickVideo(video, context.topPicks)}
       isRoundMode={context.isRoundMode}
       showWatched={context.showWatched}
       showThumbnails={context.showThumbnails}
-      onToggleFavorite={context.onToggleFavorite}
       onHideVideo={context.onHideVideo}
       onUnhideVideo={context.onUnhideVideo}
       onSearch={context.onSearch}

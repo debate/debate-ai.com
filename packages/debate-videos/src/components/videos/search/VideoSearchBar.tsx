@@ -78,6 +78,8 @@ interface VideoSearchBarProps {
   facets?: VideoFacets | null
   /** Custom element rendered immediately after the search input. */
   afterSearchElement?: React.ReactNode
+  /** Custom element rendered immediately after the season dropdown (e.g. the `- Ln +` level stepper). */
+  afterSeasonElement?: React.ReactNode
   /** Extra icon buttons rendered after the built-in icon buttons. */
   extraButtons?: React.ReactNode
   /**
@@ -132,6 +134,7 @@ export function VideoSearchBar({
   onStyleChange,
   facets = null,
   afterSearchElement,
+  afterSeasonElement,
   extraButtons,
   stacked = false,
   suggestedPhrases = [],
@@ -187,6 +190,8 @@ export function VideoSearchBar({
           yearCounts={yearCounts}
         />
       )}
+
+      {afterSeasonElement}
 
       <SearchBarIconButtons
         sortOrder={sortOrder}

@@ -80,7 +80,6 @@ function render(headerActionsSlot?: React.ReactNode): string {
     onToggleFavoritesOnly: noop,
     onToggleStackedPlaylists: noop,
     onToggleLectureCategories: noop,
-    onToggleFavorite: noop,
     onHideVideo: noop,
     onUnhideVideo: noop,
     onStatsModalOpenChange: noop,

@@ -68,7 +68,20 @@ flashcard deck (`learnDecks`) opens `/reason-editor?flashcardDeck=<client_id>`
 `@debate-ai/editor/flashcard-deck-link`), and a flashcard (`learnCards`) opens
 `/reason-editor?flashcard=<client_id>` (mirrors `buildFlashcardOpenHref` in
 `@debate-ai/editor/flashcard-link`). Every table has a per-row link; a row with
-a blank id opens the tool's page. **Restore from
+a blank id opens the tool's page. Each "Tool data" row (one `saved_tool_records`
+collection) gets the same read-only **Manage** list
+(`GET /api/settings/saved-data/tools/[collection]`,
+`lib/saved-data/saved-tool-record-items.ts`): titles are the first non-blank of
+`TOOL_RECORD_TITLE_FIELDS` (`title`, `name`, `label`, `topic`…) in the record's
+JSON, falling back to `<tool label> · <client_id>`; search scans the newest
+`SQL_TOOL_SEARCH_SCAN_MAX` records; `?id=` downloads one record as
+`{ exportedAt, toolRecords: { <collection>: [record] }, toolRecordsTruncated: false }`,
+which Restore reads back. A collection not in `TOOL_RECORD_COLLECTIONS`, or
+`debateVideoWatchHistory` (`UNLISTED_TOOL_COLLECTIONS`, history), is a 404. No
+delete: each tool's localStorage copy would push the record back. Known gaps:
+every record links to its tool's page, not to the record itself (no tool-record
+collection has a per-record deep link yet), and a collection whose records have
+none of the title fields lists them by id. **Restore from
   export…** reads back the tables marked `restorable` (`RESTORABLE_SQL_TOOLS` in
   `lib/saved-data/saved-data-restore.ts`: briefings, strategies, outcome charts,
   topic sprints, best-card comments, quick cards, flashcard decks, flashcards,

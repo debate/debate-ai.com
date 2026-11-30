@@ -11,7 +11,6 @@ import {
   hideVideo as hideVideoRecord,
   listHiddenVideos,
   listVideoFavorites,
-  toggleVideoFavorite as toggleVideoFavoriteRecord,
   unhideVideo as unhideVideoRecord,
 } from "../state/videoLibrary";
 
@@ -95,10 +94,6 @@ export function useVideoState(initialCategory: CategoryType = "rounds") {
     setHiddenVideos(new Set(unhideVideoRecord(videoId).map((entry) => entry.videoId)));
   }, []);
 
-  const toggleFavorite = useCallback((videoId: string) => {
-    setFavorites(new Set(toggleVideoFavoriteRecord(videoId).map((favorite) => favorite.videoId)));
-  }, []);
-
   /** Ref attached to the scrollable video grid container. */
   const videoContainerRef = useRef<HTMLDivElement | null>(null);
   /** Ref attached to the sentinel element that triggers infinite scroll loading. */
@@ -160,8 +155,6 @@ export function useVideoState(initialCategory: CategoryType = "rounds") {
       setShowFavoritesOnly,
       /** Sets whether related videos are folded into one stacked card/row. */
       setStackedPlaylists,
-      /** Toggles a video in the favorites set. */
-      toggleFavorite,
       /** Sets the active debate style filter. */
       setSelectedStyle,
       /** Hides a video. */

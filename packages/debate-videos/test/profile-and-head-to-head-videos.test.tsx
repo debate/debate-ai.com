@@ -22,10 +22,10 @@ vi.mock("../src/hooks/useVideoFeed", () => ({
   },
 }));
 
-const actions = vi.hoisted(() => ({ toggleFavorite: vi.fn(), hideVideo: vi.fn(), unhideVideo: vi.fn() }));
+const actions = vi.hoisted(() => ({ hideVideo: vi.fn(), unhideVideo: vi.fn() }));
 vi.mock("../src/hooks/useVideoState", () => ({
   useVideoState: () => ({
-    state: { showThumbnails: false, videoContainerRef: { current: null }, favorites: new Set(["fav"]), hiddenVideos: new Set(["hid"]) },
+    state: { showThumbnails: false, videoContainerRef: { current: null }, hiddenVideos: new Set(["hid"]) },
     actions,
   }),
 }));
@@ -185,10 +185,8 @@ describe("ProfileVideos", () => {
     expect(container.querySelector('[data-testid="grid"]')!.textContent).toBe("2 videos");
     expect(gridProps.current).toMatchObject({ showThumbnails: false, showFullDate: true, stacks: { stack: [] } });
     expect(stacksFor.lastVideos).toBe((feed.current as { videos: unknown }).videos);
-    (gridProps.current!.onToggleFavorite as () => void)();
     (gridProps.current!.onHideVideo as () => void)();
     (gridProps.current!.onUnhideVideo as () => void)();
-    expect(actions.toggleFavorite).toHaveBeenCalled();
     expect(actions.hideVideo).toHaveBeenCalled();
     expect(actions.unhideVideo).toHaveBeenCalled();
   });
