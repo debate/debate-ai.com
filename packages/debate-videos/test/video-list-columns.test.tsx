@@ -95,9 +95,6 @@ function headers(html: string): string[] {
   const headerRow = html.slice(html.indexOf("<thead"), html.indexOf("</thead>"));
   return [...headerRow.matchAll(/<th[^>]*>([\s\S]*?)<\/th>/g)].map(([, cell]) =>
     cell
-      // The `− Ln +` collapse stepper shares the first header with its label.
-      .replace(/<button[^>]*aria-label="(?:Collapse|Expand) one level"[\s\S]*?<\/button>/g, "")
-      .replace(/<span[^>]*>L\d+<\/span>/g, "")
       .replace(/<[^>]*>/g, "")
       .trim(),
   );
@@ -267,12 +264,11 @@ describe("the round list's tree", () => {
     expect(html).toContain("Untagged Round");
   });
 
-  it("offers the collapse-level control in the first header", () => {
+  it("leaves the collapse-level control to the toolbar, keeping the header to its columns", () => {
     const html = renderList([identifiableRound]);
-    expect(html).toContain('aria-label="Collapse one level"');
-    expect(html).toContain('aria-label="Expand one level"');
-    // Season → tournament → video.
-    expect(html).toContain(">L3<");
+    expect(html).not.toContain('aria-label="Collapse one level"');
+    expect(html).not.toContain('aria-label="Expand one level"');
+    expect(headers(html)).toEqual(["Round", "Aff", "Neg", "Date", "Views"]);
   });
 });
 
