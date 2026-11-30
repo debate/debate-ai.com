@@ -12,7 +12,7 @@
 
 import Link from "next/link"
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
-import { Minus, Network, Play, Plus, RotateCcw, X } from "lucide-react"
+import { Minus, Network, Plus, RotateCcw, X } from "lucide-react"
 import { formatSiteRating, loadCsvRankingDataset } from "../../rating-offset"
 import { teamSearchNames } from "../../team-lookup"
 import type { RankingDatasetId, RankingEntry } from "../../types"
@@ -143,32 +143,6 @@ function RoundLink({
   )
 }
 
-/** "NDT Finals 2024", or the video's title when it has no tournament. */
-function videoLabel(video: HeadToHeadVideo): string {
-  const label = [video.tournament, video.round].filter(Boolean).join(" ")
-  return label ? [label, video.year].filter(Boolean).join(" ") : video.title
-}
-
-/** Play links to a pairing's round videos. */
-function VideoLinks({ videos, className = "" }: { videos: readonly HeadToHeadVideo[]; className?: string }) {
-  if (!videos.length) return null
-  return (
-    <div className={`flex flex-wrap gap-1 ${className}`}>
-      {videos.map((video) => (
-        <Link
-          key={video.id}
-          href={video.href}
-          title={`Watch ${video.title}`}
-          className="inline-flex max-w-full items-center gap-0.5 rounded border border-red-500/40 bg-red-500/5 px-1 text-[10px] leading-4 text-red-700 hover:bg-red-500/15 dark:text-red-400"
-        >
-          <Play className="h-2.5 w-2.5 shrink-0 fill-current" aria-hidden />
-          <span className="truncate">{videoLabel(video)}</span>
-        </Link>
-      ))}
-    </div>
-  )
-}
-
 /**
  * What a hovered or clicked entry or link shows. `interactive` (the pinned
  * corner card) lists every opponent with links to the rounds and matching
@@ -194,6 +168,7 @@ function FocusCard({
 }) {
   if (focus.kind === "node") {
     const node = network.nodes[focus.index]
+    const opponents = nodeOpponents(network, focus.index)
     const shown = interactive ? opponents : opponents.slice(0, 10)
     const competitors = videoStyles.length > 0 ? teamSearchNames(node.entry) : []
     const href = interactive ? entryHref(node.entry) : null
@@ -214,15 +189,9 @@ function FocusCard({
         </p>
         <p className="mb-1 font-medium">
           Met {opponents.length} of the top {network.nodes.length} in {node.rounds} round{node.rounds === 1 ? "" : "s"}
-          {found > 0 && (
-            <span className="font-normal text-muted-foreground">
-              {" "}
-              · {found} video{found === 1 ? "" : "s"}
-            </span>
-          )}
         </p>
         <ul className="space-y-0.5">
-          {shown.map((o, k) => (
+          {shown.map((o) => (
             <li key={o.node.id}>
               <div className="flex items-center gap-1.5">
                 <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: nodeColor(o.node) }} />
@@ -270,7 +239,6 @@ function FocusCard({
                   ))}
                 </div>
               )}
-              {interactive && videos?.[k] && <VideoLinks videos={videos[k]} className="mb-0.5 ml-3.5 mt-0.5" />}
             </li>
           ))}
           {opponents.length > shown.length && (
