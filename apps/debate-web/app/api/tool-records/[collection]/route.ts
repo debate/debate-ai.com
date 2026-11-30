@@ -10,6 +10,7 @@ import {
   findToolRecordCollection,
   isSyncableToolRecord,
   toolRecordId,
+  toolRecordProblem,
   MAX_TOOL_RECORD_BYTES,
   MAX_TOOL_RECORDS_PER_PUSH,
 } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections"
@@ -114,6 +115,8 @@ export const PUT = withRouteErrors(
           { status: 400 },
         )
       }
+      const problem = toolRecordProblem(collection, record)
+      if (problem) return NextResponse.json({ error: problem }, { status: 400 })
       const data = JSON.stringify(record)
       if (data.length > MAX_TOOL_RECORD_BYTES) {
         return NextResponse.json({ error: "One of these records is too large to sync." }, { status: 413 })
@@ -127,6 +130,22 @@ export const PUT = withRouteErrors(
     }
 
     const db = await getDBFromContext()
+    if (collection.maxRecords !== undefined) {
+      // A collection with a stated limit counts what the account already
+      // holds plus what this push adds, so the cap holds however the client
+      // got there. Records already on the account are updated, not added.
+      const held = await db
+        .select({ clientId: savedToolRecords.clientId })
+        .from(savedToolRecords)
+        .where(and(eq(savedToolRecords.userId, userId), eq(savedToolRecords.collection, key)))
+      const total = new Set([...held.map((row: { clientId: string }) => row.clientId), ...values.map((value) => value.clientId)]).size
+      if (total > collection.maxRecords) {
+        return NextResponse.json(
+          { error: `${collection.label} can hold at most ${collection.maxRecords} records.` },
+          { status: 409 },
+        )
+      }
+    }
     const now = new Date()
     // Batched rather than awaited one by one: each awaited upsert spends one
     // of D1's per-invocation queries (50 on the Free plan), so a store of a

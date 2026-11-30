@@ -111,14 +111,14 @@ describe("VideoSidebarTree", () => {
     const html = renderSidebar();
     // No baked-color image icons: Favorites and Strategy Lectures are plain glyphs.
     expect(html).not.toContain("<img");
-    expect(html).toMatch(/<svg[^>]*text-muted-foreground[^>]*>(?:(?!<\/svg>).)*<\/svg><h2[^>]*>My Favorites/s);
+    expect(html).toMatch(/<svg[^>]*text-muted-foreground[^>]*>(?:(?!<\/svg>).)*<\/svg><h2[^>]*>My Playlists/s);
     expect(html).toMatch(/<svg[^>]*text-muted-foreground[^>]*>(?:(?!<\/svg>).)*<\/svg><h2[^>]*>Strategy Lectures/s);
     expect(html).not.toMatch(/<svg[^>]*text-lime-600/);
   });
 
   it("renders the Videos entries at regular weight, active or not", () => {
     for (const html of [renderSidebar(), renderSidebar({ activeId: "rounds" })]) {
-      for (const title of ["Debate Rounds", "Strategy Lectures", "My Favorites", "Watch History"]) {
+      for (const title of ["Debate Rounds", "Strategy Lectures", "My Playlists", "Watch History"]) {
         const match = html.match(new RegExp(`<h2 class="([^"]*)">${title}`));
         expect(match, title).not.toBeNull();
         expect(match![1]).not.toMatch(/font-(bold|semibold|medium)/);
@@ -136,19 +136,19 @@ describe("VideoSidebarTree", () => {
 });
 
 describe("the sidebar's heading structure", () => {
-  it("puts Debate Rounds and My Favorites under a Videos h1", () => {
+  it("puts Debate Rounds and My Playlists under a Videos h1", () => {
     const html = renderSidebar();
     expect(html).toMatch(/<h1[^>]*>Videos<\/h1>/);
     expect(html).toMatch(/<h2[^>]*>Debate Rounds<\/h2>/);
-    expect(html).toMatch(/<h2[^>]*>My Favorites<\/h2>/);
+    expect(html).toMatch(/<h2[^>]*>My Playlists<\/h2>/);
     // The h1 comes first: both are nested inside it, not siblings of it.
     expect(html.indexOf(">Videos<")).toBeLessThan(html.indexOf(">Debate Rounds<"));
-    expect(html.indexOf(">Debate Rounds<")).toBeLessThan(html.indexOf(">My Favorites<"));
+    expect(html.indexOf(">Debate Rounds<")).toBeLessThan(html.indexOf(">My Playlists<"));
   });
 
   it("keeps every video link on one level under Videos", () => {
     const html = renderSidebar();
-    for (const title of ["Debate Rounds", "Strategy Lectures", "Greatest of All-Time", "My Favorites"]) {
+    for (const title of ["Debate Rounds", "Strategy Lectures", "Greatest of All-Time", "My Playlists"]) {
       expect(html).toMatch(new RegExp(`<h2[^>]*>${title}</h2>`));
       expect(html).not.toMatch(new RegExp(`<span[^>]*>${title}</span>`));
     }
@@ -233,7 +233,7 @@ describe("the sidebar's heading structure", () => {
     expect(html).not.toContain("Prep Workspace");
     // ...alongside the Videos node's own links, which were never in doubt.
     expect(html).toContain("Debate Rounds");
-    expect(html).toContain("My Favorites");
+    expect(html).toContain("My Playlists");
   });
 
   it("prints all totals in k format in the tree", () => {

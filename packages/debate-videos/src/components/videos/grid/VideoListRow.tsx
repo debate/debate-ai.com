@@ -23,7 +23,8 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Star, ExternalLink, EyeOff, Eye, ListVideo, Play } from "lucide-react"
+import { Star, ExternalLink, EyeOff, Eye, ListPlus, ListVideo, Play } from "lucide-react"
+import { AddToPlaylistButton } from "../playlists/AddToPlaylistButton"
 import { getTournamentBadge, getTournamentLogo } from "../card/tournamentLogos"
 import { TournamentNameBadge } from "../card/TournamentNameBadge"
 import { cn } from "../../../ui/lib/utils"
@@ -531,6 +532,26 @@ export function VideoListRow({
                   </TooltipTrigger>
                   <TooltipContent>{isFavorite ? "Remove from My Favorites" : "Star to add to My Favorites"}</TooltipContent>
                 </Tooltip>
+
+                <AddToPlaylistButton
+                  videoId={videoId}
+                  videoTitle={title}
+                  renderTrigger={(open) => (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          onClick={open}
+                          className={cn(ACTION_SLOT, "text-muted-foreground transition-colors hover:text-foreground")}
+                          aria-label="Add to playlist"
+                        >
+                          <ListPlus className={ACTION_ICON} />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent>Add to playlist</TooltipContent>
+                    </Tooltip>
+                  )}
+                />
 
                 <Tooltip>
                   <TooltipTrigger asChild>
