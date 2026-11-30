@@ -39,6 +39,7 @@ export const BUSY_RETRY_AFTER_SECONDS = 5;
 /**
  * A transient fault: D1 refused work because it is overloaded, D1 itself
  * hiccupped (a reset Durable Object, a dropped connection — `isD1Transient`),
+ * a D1 call ran past its budget (`D1TimeoutError` in `lib/database/d1-retry.ts`),
  * or the session lookup failed (`SessionUnavailableError` in
  * `lib/auth/session.ts`, matched by name so this module does not pull in the
  * auth stack). Retrying shortly is the right response, so these answer 503
@@ -47,7 +48,7 @@ export const BUSY_RETRY_AFTER_SECONDS = 5;
  */
 export function isTransientRouteError(error: unknown): boolean {
   return (
-    (error instanceof Error && error.name === "SessionUnavailableError") ||
+    (error instanceof Error && (error.name === "SessionUnavailableError" || error.name === "D1TimeoutError")) ||
     isD1Overloaded(error) ||
     isD1Transient(error)
   );

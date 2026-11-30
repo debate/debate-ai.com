@@ -17,8 +17,8 @@
  *
  * @module lib/forums/ensure-tables
  */
-import { sql } from "drizzle-orm";
 import { ensureTableColumns } from "@/lib/database/ensure-columns";
+import { createMissingSchemaObjects, ensureSchemaOnce, forgetSchemaGuard } from "@/lib/database/schema-guard";
 import { forumThreads } from "@/lib/database/schema";
 
 export const FORUM_DDL: readonly string[] = [
@@ -74,24 +74,18 @@ const POST_COLUMN_DDL: readonly string[] = [
   `CREATE INDEX IF NOT EXISTS "idx_forum_threads_category" ON "forum_threads" ("category", "last_activity_at", "id")`,
 ];
 
-type RawDB = { run(query: ReturnType<typeof sql.raw>): Promise<unknown> };
+const GUARD_KEY = "forum-tables";
 
-let ensured: Promise<void> | null = null;
-
-/** Creates the forum tables and adds missing columns once per isolate; a failure is forgotten and retried. */
+/** Creates the forum tables and adds missing columns once per isolate, sending DDL only for a missing object; a failure is retried after a cooldown. */
 export function ensureForumTables(db: unknown): Promise<void> {
-  ensured ??= (async () => {
-    for (const statement of FORUM_DDL) await (db as RawDB).run(sql.raw(statement));
+  return ensureSchemaOnce(GUARD_KEY, async () => {
+    await createMissingSchemaObjects(db, FORUM_DDL);
     await ensureTableColumns(db, forumThreads);
-    for (const statement of POST_COLUMN_DDL) await (db as RawDB).run(sql.raw(statement));
-  })();
-  ensured.catch(() => {
-    ensured = null;
+    await createMissingSchemaObjects(db, POST_COLUMN_DDL);
   });
-  return ensured;
 }
 
 /** Test-only: forget that the tables were already created. */
 export function resetEnsuredForumTables(): void {
-  ensured = null;
+  forgetSchemaGuard(GUARD_KEY);
 }

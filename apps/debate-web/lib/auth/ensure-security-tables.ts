@@ -5,17 +5,17 @@
  *
  * Same approach as lib/organizations/ensure-tables.ts: the app ships no
  * migrations folder (`drizzle/` and `packages/*\/migrations` are gitignored,
- * so a deploy applies none), so `getAuth()` runs this once per isolate before
- * auth handles anything. Every statement is idempotent (`IF NOT EXISTS`), so
- * running it against a database that already has the tables is a no-op. The
- * `user.two_factor_enabled` column is added by `ensureTableColumns(db, user)`,
- * which ./index already runs.
+ * so a deploy applies none), except `apps/debate-web/migrations/`, whose
+ * `0001_auth_schema.sql` creates these tables. `getAuth()` still checks once
+ * per isolate before auth handles anything, sending DDL only for a missing
+ * object. The `user.two_factor_enabled` column is added by
+ * `ensureTableColumns(db, user)`, which ./index already runs.
  *
  * The DDL matches the `passkey` and `twoFactor` definitions in
  * lib/database/schema.ts; an operator can also run {@link SECURITY_DDL} by hand
  * with `wrangler d1 execute`.
  */
-import { sql } from "drizzle-orm"
+import { createMissingSchemaObjects, ensureSchemaOnce, forgetSchemaGuard } from "@/lib/database/schema-guard"
 
 export const SECURITY_DDL: readonly string[] = [
   `CREATE TABLE IF NOT EXISTS "passkey" (
@@ -46,22 +46,21 @@ export const SECURITY_DDL: readonly string[] = [
   `CREATE INDEX IF NOT EXISTS "idx_two_factor_secret" ON "two_factor" ("secret")`,
 ]
 
-type RawDB = { run(query: ReturnType<typeof sql.raw>): Promise<unknown> }
+/** The `ensureSchemaOnce` key; `getAuth()` reads it to know the check finished. */
+export const SECURITY_TABLES_GUARD = "security-tables"
 
-let ensured: Promise<void> | null = null
-
-/** Creates the passkey and two-factor tables once per isolate; a failure is forgotten and retried. */
+/**
+ * Creates whichever passkey and two-factor tables are missing, once per
+ * isolate: one `sqlite_master` read on a migrated database, and a failure is
+ * retried only after a cooldown (lib/database/schema-guard.ts).
+ */
 export function ensureSecurityTables(db: unknown): Promise<void> {
-  ensured ??= (async () => {
-    for (const statement of SECURITY_DDL) await (db as RawDB).run(sql.raw(statement))
-  })()
-  ensured.catch(() => {
-    ensured = null
+  return ensureSchemaOnce(SECURITY_TABLES_GUARD, async () => {
+    await createMissingSchemaObjects(db, SECURITY_DDL)
   })
-  return ensured
 }
 
 /** Test-only: forget that the tables were already created. */
 export function resetEnsuredSecurityTables(): void {
-  ensured = null
+  forgetSchemaGuard(SECURITY_TABLES_GUARD)
 }

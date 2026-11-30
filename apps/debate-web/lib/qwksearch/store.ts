@@ -3,8 +3,9 @@
  * `qwksearch_connection` table (see ./connect.ts and the table's note in
  * lib/database/schema.ts).
  */
-import { eq, sql } from "drizzle-orm"
+import { eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
+import { createMissingSchemaObjects, ensureSchemaOnce, forgetSchemaGuard } from "@/lib/database/schema-guard"
 import { qwksearchConnection } from "@/lib/database/schema"
 import { parseConnection, serializeConnection, type QwkSearchConnection } from "@debate-ai/qwksearch/lib/connect"
 
@@ -15,17 +16,13 @@ export const CREATE_QWKSEARCH_CONNECTION_TABLE = `CREATE TABLE IF NOT EXISTS "qw
   "updated_at" integer NOT NULL
 )`
 
-type RawDB = { run(query: ReturnType<typeof sql.raw>): Promise<unknown> }
+const GUARD_KEY = "qwksearch-connection-table"
 
-let ensured: Promise<void> | null = null
-
-/** Creates the table once per isolate; a failure is forgotten and retried. */
+/** Creates the table once per isolate if `sqlite_master` lacks it; a failure is retried after a cooldown. */
 async function ensureTable(db: unknown): Promise<void> {
-  ensured ??= (db as RawDB).run(sql.raw(CREATE_QWKSEARCH_CONNECTION_TABLE)).then(() => undefined)
-  ensured.catch(() => {
-    ensured = null
+  return ensureSchemaOnce(GUARD_KEY, async () => {
+    await createMissingSchemaObjects(db, [CREATE_QWKSEARCH_CONNECTION_TABLE])
   })
-  return ensured
 }
 
 export async function loadConnection(userId: string): Promise<QwkSearchConnection | null> {
@@ -56,5 +53,5 @@ export async function saveConnection(userId: string, connection: QwkSearchConnec
 
 /** Test-only: forget that the table was already created. */
 export function resetEnsuredTable(): void {
-  ensured = null
+  forgetSchemaGuard(GUARD_KEY)
 }

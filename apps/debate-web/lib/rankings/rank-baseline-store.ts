@@ -24,6 +24,7 @@ import {
 } from "@debate-ai/rankings/src/leaderboard/rankBaseline";
 import type { SchoolRankingsSnapshot } from "@debate-ai/rankings/src/leaderboard/schoolRankingsSnapshot";
 import type { getDBFromContext } from "@/lib/database/context";
+import { createMissingSchemaObjects, ensureSchemaOnce } from "@/lib/database/schema-guard";
 
 type Database = Awaited<ReturnType<typeof getDBFromContext>>;
 
@@ -37,17 +38,10 @@ const CREATE_TABLE_SQL = `CREATE TABLE IF NOT EXISTS "rank_baselines" (
   PRIMARY KEY ("scope", "captured_at")
 )`;
 
-let tableReady: Promise<void> | null = null;
-
 function ensureTable(db: Database): Promise<void> {
-  tableReady ??= Promise.resolve(db.run(sql.raw(CREATE_TABLE_SQL))).then(
-    () => undefined,
-    (error) => {
-      tableReady = null;
-      throw error;
-    },
-  );
-  return tableReady;
+  return ensureSchemaOnce("rank-baseline-table", async () => {
+    await createMissingSchemaObjects(db, [CREATE_TABLE_SQL]);
+  });
 }
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);

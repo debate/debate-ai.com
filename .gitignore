@@ -73,6 +73,8 @@ apps/debate-web/drizzle/
 # debate-tournaments', which fall back to a schema derived from upstream's
 # kysely-codegen types (test/helpers/codegen-schema.ts).
 migrations/
+# The web app's own migrations are tracked, so a CI deploy applies them.
+!apps/debate-web/migrations/
 
 # debate-api-client: types generated from debate-openapi.yml (regenerate with `bun run generate`)
 packages/debate-api-client/src/generated/
