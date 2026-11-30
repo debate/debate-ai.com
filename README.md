@@ -34,7 +34,11 @@
        <a href="https://deploy.workers.cloudflare.com/?url=https://github.com/debate/debate-ai.com"><img height="24px" src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare Workers" /></a>
     <img src="https://img.shields.io/badge/Claude-D97757?logo=claude&logoColor=white" alt="Claude" />  <img src="https://img.shields.io/badge/Next.js-black?logo=nextdotjs&logoColor=white" alt="Next.js" />  <img src="https://img.shields.io/badge/Cloudflare-F38020?logo=cloudflareworkers&logoColor=white" alt="Cloudflare Workers" /> <img src="https://img.shields.io/badge/shadcn%2Fui-000000?logo=shadcnui&logoColor=white" alt="shadcn/ui" /><a href="https://grab.js.org"><img src="https://img.shields.io/badge/%F0%9F%91%8F%20grab--url-beige" alt="grab.js.org" /></a>
 </p>
- <br />
+
+
+ Debate-ai is an all-in-one competitive speech and debate platform that combines round tools, practice, research, and tournament features. Its FIAT interface offers format-specific flows (PF, LD, Policy, NDT), timers, a recorder, shareable round links, and AI judge decisions based on your saved paradigms and flow summaries. You can also run timed practice rounds against 13 AI opponent personas for a scored result, with prep and coaching workspaces to support them. The research side includes about 3,600 debate videos (roughly 2,700 rounds and 900 lectures) and a crowdsourced card library with full-text search, AI analysis, and source verification. The REASON editor adds structured outlines, lossless .docx round-tripping, real-time collaboration, and AI tools like a card cutter and research chat. Tournament features cover live Tabroom search, pairings and results, hosting, judge paradigms, and rankings back to 2015-16 with Elo ratings and a matchup simulator. The platform is also available through a Chrome extension, desktop and Android apps, and an MCP server for Claude, ChatGPT, or Cursor. It is built on Next.js and shadcn/ui on Cloudflare Workers, with an API, an npm client, a File Market, Prediction Markets, forums, quests, and leaderboards. Documentation lives at debate-ai.com/docs, and community support runs through Discord and GitHub Discussions.
+
+
 <p align="center">
     <img src="https://i.imgur.com/eIQB4Sp.png" width="300">
 </p>
@@ -46,6 +50,7 @@
 - **~230 hand-picked top videos**: the highest-value rounds and lectures to study first
 - **Search and filter** by title, channel, year, or view count
 - **Keep watching while you work**: a persistent YouTube player with picture-in-picture
+
 
 <p align="center">
     <img src="https://i.imgur.com/VbJF0Bx.png" width="300">

@@ -8,21 +8,22 @@
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { RebuttalPlaylistsPanel } from "../../src/rebuttal-playlists/ui/RebuttalPlaylistsPanel";
+import { RebuttalPlaylistsPanel, drillVideoHref } from "../../src/rebuttal-playlists/ui/RebuttalPlaylistsPanel";
 import type { RebuttalBoardResponse, RebuttalDrill } from "../../src/rebuttal-playlists/types";
 import { button } from "../helpers/dom";
-import { click, flush, mount, type, type Mounted } from "../helpers/mount";
+import { click, flush, mount, type Mounted } from "../helpers/mount";
 
 const viewer = { id: "alice", name: "Alice", imageUrl: null };
 
 function drill(extra: Partial<RebuttalDrill> = {}): RebuttalDrill {
-  const seat = (side: "aff" | "neg") => ({ side, person: null, submitted: false, text: null, coachLeft: 3 });
+  const seat = (side: "aff" | "neg") => ({ side, person: null, submitted: false, recorded: false, text: null, coachLeft: 3 });
   return {
     id: "d1",
     playlistId: "policy-finals",
     videoId: "HXGNNhOxrBw",
     format: "policy",
     topic: "2018 Barkley Forum Finals — Greenhill EG vs MBA BJ",
+    speech: "2AR",
     status: "writing",
     vsAi: true,
     viewerSide: "aff",
@@ -56,7 +57,7 @@ describe("RebuttalPlaylistsPanel", () => {
   });
 
   it("shows the rank and per-playlist progress", async () => {
-    const done = drill({ aff: { side: "aff", person: viewer, submitted: true, text: "x", coachLeft: 3 } });
+    const done = drill({ aff: { side: "aff", person: viewer, submitted: true, recorded: false, text: "x", coachLeft: 3 } });
     mounted = await mount(createElement(RebuttalPlaylistsPanel, { loadBoard: async () => board([done]), recordActivity: vi.fn() }));
     expect(mounted.container.querySelector('[data-testid="rebuttal-rank"]')?.textContent).toBe("Novice");
     expect(mounted.container.querySelector('[aria-label^="GOAT High School Policy Finals: 1 of 10"]')).not.toBeNull();
@@ -76,17 +77,41 @@ describe("RebuttalPlaylistsPanel", () => {
     expect(mounted.container.textContent).toContain("Drill started against the AI");
   });
 
-  it("turns in a rebuttal and records the redo as Debater Level XP", async () => {
+  it("sends a drill's redo to the round's video page instead of writing it in the card", async () => {
+    mounted = await mount(createElement(RebuttalPlaylistsPanel, { loadBoard: async () => board([drill()]), recordActivity: vi.fn() }));
+    const card = mounted.container.querySelector('[data-testid="rebuttal-drill"]')!;
+    expect(card.querySelector("textarea")).toBeNull();
+    const cta = card.querySelector('[data-testid="drill-redo-cta"]')!;
+    expect(cta.textContent).toContain("Your Aff 2AR");
+    expect(cta.querySelector("a")?.getAttribute("href")).toBe("/videos/watch/HXGNNhOxrBw?redo=d1");
+    const watch = Array.from(card.querySelectorAll("a")).find((el) => el.textContent?.includes("Watch round"));
+    expect(watch?.getAttribute("href")).toBe("/videos/watch/HXGNNhOxrBw?redo=d1");
+    expect(card.querySelector('[data-testid="drill-redone"]')).toBeNull();
+  });
+
+  it("shows a redone drill as done, with a plain Watch round link", async () => {
+    const redone = drill({ aff: { side: "aff", person: viewer, submitted: true, recorded: true, text: "Spoken words.", coachLeft: 3 } });
+    mounted = await mount(createElement(RebuttalPlaylistsPanel, { loadBoard: async () => board([redone]), recordActivity: vi.fn() }));
+    const card = mounted.container.querySelector('[data-testid="rebuttal-drill"]')!;
+    expect(card.querySelector('[data-testid="drill-redo-cta"]')).toBeNull();
+    expect(card.querySelector('[data-testid="drill-redone"]')?.textContent).toContain("Your Aff 2AR — redone (recorded)");
+    const watch = Array.from(card.querySelectorAll("a")).find((el) => el.textContent?.includes("Watch round"));
+    expect(watch?.getAttribute("href")).toBe("/videos/watch/HXGNNhOxrBw");
+  });
+
+  it("records Debater Level XP once for a redo recorded on the video page", async () => {
+    window.localStorage.removeItem("rebuttalDrillPaidRedos");
     const recordActivity = vi.fn();
-    const updateDrill = vi.fn(async () => ({ drill: drill({ aff: { side: "aff", person: viewer, submitted: true, text: "x", coachLeft: 3 } }) }));
-    mounted = await mount(
-      createElement(RebuttalPlaylistsPanel, { loadBoard: async () => board([drill()]), updateDrill, recordActivity }),
-    );
-    const textarea = mounted.container.querySelector('[data-testid="rebuttal-drill"] textarea') as HTMLTextAreaElement;
-    await type(textarea, "Extend the link turn they dropped and weigh it on probability.");
-    await click(button(mounted.container, "Turn in rebuttal"));
-    await flush(async () => {});
-    expect(updateDrill).toHaveBeenCalledWith("d1", { action: "submit", text: "Extend the link turn they dropped and weigh it on probability." });
+    const redone = drill({ aff: { side: "aff", person: viewer, submitted: true, recorded: true, text: null, coachLeft: 3 } });
+    mounted = await mount(createElement(RebuttalPlaylistsPanel, { loadBoard: async () => board([redone]), recordActivity }));
     expect(recordActivity).toHaveBeenCalledWith("rebuttal_redo", 1);
+    await mounted.unmount();
+    mounted = await mount(createElement(RebuttalPlaylistsPanel, { loadBoard: async () => board([redone]), recordActivity }));
+    expect(recordActivity.mock.calls.filter(([kind]) => kind === "rebuttal_redo")).toHaveLength(1);
+  });
+
+  it("builds the video page link", () => {
+    expect(drillVideoHref({ id: "a b", videoId: "v1" }, true)).toBe("/videos/watch/v1?redo=a%20b");
+    expect(drillVideoHref({ id: "a", videoId: "v1" }, false)).toBe("/videos/watch/v1");
   });
 });

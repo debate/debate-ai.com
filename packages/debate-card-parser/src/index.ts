@@ -27,6 +27,15 @@ export {
 } from "./extractors/citation-extractor";
 export { extractMarked, extractUnderlined } from "./extractors/text-extractor";
 export { extractSourceUrl, parseCardRecord } from "./extractors/card-record";
+export {
+  cleanCiteUrl,
+  expandShortYear,
+  formatParsedCite,
+  parseCaselistCites,
+  splitQuote,
+  unescapeCaselistMarkdown,
+} from "./extractors/caselist-cites";
+export { MIN_SEGMENT_SCORE, htmlToPlainText, recutQuote } from "./extractors/quote-recut";
 export { finalizeCard, repairCards } from "./utils/card-utils";
 export { parseFileNameParts } from "./extractors/file-name-parser";
 export {
@@ -43,6 +52,16 @@ export type {
 } from "./parsers/docx-import";
 
 export type { CardRecordInput, ParsedCardRecord } from "./extractors/card-record";
+
+export type {
+  CiteQuote,
+  CiteQuotePart,
+  CitePoint,
+  ParsedCitedArgument,
+  ParsedCite,
+} from "./extractors/caselist-cites";
+
+export type { RecutPiece, RecutResult, SegmentMatch } from "./extractors/quote-recut";
 
 export type {
   Card,

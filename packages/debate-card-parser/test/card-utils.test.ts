@@ -266,3 +266,57 @@ describe("repairCards", () => {
     expect(repairCards([], PROFILE)).toEqual([]);
   });
 });
+
+describe("badge shade boundaries", () => {
+  it.each([
+    ["24", "bg-yellow-500 text-yellow-950"],
+    ["23", "bg-yellow-400 text-yellow-900"],
+    ["22", "bg-yellow-300 text-yellow-800"],
+    ["21", "bg-yellow-200 text-yellow-700"],
+    ["20", "bg-yellow-100 text-yellow-600"],
+    ["19", "bg-yellow-50 text-yellow-500"],
+  ])("year %s gets its own step", (year, shade) => {
+    expect(getYearShade(year)).toBe(shade);
+  });
+
+  it.each([
+    [1000, "bg-blue-600"],
+    [999, "bg-blue-500"],
+    [500, "bg-blue-500"],
+    [499, "bg-blue-400"],
+    [250, "bg-blue-400"],
+    [249, "bg-blue-300"],
+    [100, "bg-blue-300"],
+    [99, "bg-blue-200"],
+    [50, "bg-blue-200"],
+    [49, "bg-blue-100"],
+  ])("a count of %i is shaded %s", (count, shade) => {
+    expect(getBlueShade(count)).toContain(shade);
+  });
+
+  it.each([
+    [2500, "bg-green-600"],
+    [2499, "bg-green-500"],
+    [2000, "bg-green-500"],
+    [1999, "bg-green-400"],
+    [1500, "bg-green-400"],
+    [1499, "bg-green-300"],
+    [1000, "bg-green-300"],
+    [999, "bg-green-200"],
+    [500, "bg-green-200"],
+    [499, "bg-green-100"],
+  ])("%i words are shaded %s", (words, shade) => {
+    expect(getGreenShade(words)).toContain(shade);
+  });
+});
+
+describe("extractYear and extractAuthor on messy labels", () => {
+  it("returns an empty year when the label has no four digits", () => {
+    expect(extractYear("Smith 23")).toBe("");
+  });
+
+  it("only drops a year at the very end of the label", () => {
+    expect(extractAuthor("Smith 2023 (updated)")).toBe("Smith 2023 (updated)");
+    expect(extractAuthor("Smith   2023")).toBe("Smith");
+  });
+});

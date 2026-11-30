@@ -24,7 +24,16 @@
  * redirect to a tab here (`research-section-ids.ts`).
  */
 
-import { ResearchIdentityCard, ResearchSampleBar, ResearchSectionPanels, RESEARCH_SECTIONS, isResearchSectionId, useResearchWorkspace } from "./ResearchPanels"
+import { useSearchParams } from "next/navigation"
+import { SPRINT_SESSION_LINK_PARAM } from "@debate-ai/team-collaboration"
+import {
+  ResearchIdentityCard,
+  ResearchSampleBar,
+  ResearchSectionPanels,
+  RESEARCH_SECTIONS,
+  isResearchSectionId,
+  useResearchWorkspace,
+} from "./ResearchPanels"
 import { PREP_SECTIONS, PrepSectionPanels, isPrepSectionId } from "./PrepPanels"
 import type { ResearchSectionId } from "./research-section-ids"
 import type { PrepSectionId } from "./prep-section-ids"
@@ -62,6 +71,10 @@ export interface ResearchHubProps {
 export function ResearchHub({ initialSection }: ResearchHubProps = {}) {
   const [section, setSection] = useHubSection(RESEARCH_WORKSPACE_SECTIONS, SECTION_KEY, initialSection)
   const research = useResearchWorkspace()
+  // `?sprintSession=<id>` (Settings → More saved work → Topic sprints → Manage)
+  // lands the Topic Sprint panel on that scheduled session, switching the topic.
+  const linkedSprintSessionId = useSearchParams()?.get(SPRINT_SESSION_LINK_PARAM) ?? null
+
   const active = RESEARCH_WORKSPACE_SECTIONS.find((entry) => entry.id === section) ?? RESEARCH_WORKSPACE_SECTIONS[0]
   const researchSection = isResearchSectionId(active.id) ? active.id : null
   const prepSection = isPrepSectionId(active.id) ? active.id : null
@@ -80,8 +93,11 @@ export function ResearchHub({ initialSection }: ResearchHubProps = {}) {
       {researchSection ? <ResearchSampleBar state={research} /> : null}
       {researchSection ? <ResearchIdentityCard state={research} /> : null}
       <HubSectionIntro section={active} />
-      <HubSectionPanel key={researchSection ? research.sampleVersion : "prep"} id={active.id}>
-        {researchSection ? <ResearchSectionPanels section={researchSection} state={research} /> : null}
+
+      <HubSectionPanel key={researchSection ? research.sampleVersion : active.id} id={active.id}>
+        {researchSection ? (
+          <ResearchSectionPanels section={researchSection} state={research} linkedSprintSessionId={linkedSprintSessionId} />
+        ) : null}
         {prepSection ? <PrepSectionPanels section={prepSection} /> : null}
       </HubSectionPanel>
     </div>

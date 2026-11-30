@@ -33,7 +33,9 @@ coverage:
 # shows, so each package gets its own coverage number and status. Components
 # slice the single unflagged upload by path (flags would need one upload per
 # package). Named after the directory, which is how contributors navigate the
-# repo. Keep in sync with `packages/*`.
+# repo. Keep in sync with `packages/*`. Packages that have reached 90% line
+# coverage carry an explicit 90% project target (still informational) so a
+# regression shows up in their own status; the rest follow `auto`.
 component_management:
   default_rules:
     statuses:
@@ -48,6 +50,11 @@ component_management:
     - component_id: debate-card-parser
       paths:
         - packages/debate-card-parser/src/**
+      statuses:
+        - type: project
+          target: 90%
+          threshold: 2%
+          informational: true
     - component_id: debate-comments
       paths:
         - packages/debate-comments/src/**
@@ -60,6 +67,11 @@ component_management:
     - component_id: debate-file-market
       paths:
         - packages/debate-file-market/src/**
+      statuses:
+        - type: project
+          target: 90%
+          threshold: 2%
+          informational: true
     - component_id: debate-flow
       paths:
         - packages/debate-flow/src/**
@@ -69,15 +81,33 @@ component_management:
     - component_id: debate-predictions
       paths:
         - packages/debate-predictions/src/**
+      statuses:
+        - type: project
+          target: 90%
+          threshold: 2%
+          informational: true
     - component_id: debate-qwksearch
       paths:
         - packages/debate-qwksearch/src/**
+      statuses:
+        - type: project
+          target: 90%
+          threshold: 2%
+          informational: true
     - component_id: debate-rankings
       paths:
         - packages/debate-rankings/src/**
     - component_id: debate-round-practice-ai
       paths:
         - packages/debate-round-practice-ai/src/**
+    - component_id: debate-reading-mode
+      paths:
+        - packages/debate-reading-mode/src/**
+      statuses:
+        - type: project
+          target: 90%
+          threshold: 2%
+          informational: true
     - component_id: debate-reason-docs
       paths:
         - packages/debate-reason-docs/src/**

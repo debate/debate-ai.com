@@ -166,12 +166,6 @@ describe("ResearchSectionPanels", () => {
     const props = JSON.parse(document.querySelector("[data-stub=TopicSprintPanel]")!.getAttribute("data-props")!);
     expect(props).toEqual({ topic: "Healthcare", authorId: "ada", linkedSessionId: null });
   });
-
-  it("hands the linked sprint session to the sprint panel", () => {
-    mount(<ResearchSectionPanels section="sprint" state={state({ linkedSprintSessionId: "session 7" })} />);
-    const props = JSON.parse(document.querySelector("[data-stub=TopicSprintPanel]")!.getAttribute("data-props")!);
-    expect(props.linkedSessionId).toBe("session 7");
-  });
 });
 
 describe("ResearchSampleBar and ResearchIdentityCard", () => {

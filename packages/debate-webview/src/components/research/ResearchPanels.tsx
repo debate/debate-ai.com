@@ -369,6 +369,8 @@ export interface ResearchSectionPanelsProps {
   section: ResearchSectionId
   /** State from {@link useResearchWorkspace}. */
   state: ResearchWorkspaceState
+  /** Saved topic sprint session (`?sprintSession=`) the Sprint tab opens on. */
+  linkedSprintSessionId?: string | null
 }
 
 /**
@@ -376,8 +378,8 @@ export interface ResearchSectionPanelsProps {
  *
  * @param props - See {@link ResearchSectionPanelsProps}.
  */
-export function ResearchSectionPanels({ section, state }: ResearchSectionPanelsProps) {
-  const { activeTopic, contributorId, linkedSprintSessionId, setTopic } = state
+export function ResearchSectionPanels({ section, state, linkedSprintSessionId = null }: ResearchSectionPanelsProps) {
+  const { activeTopic, contributorId } = state
   return (
     <>
       {section === "coverage" ? (
@@ -413,7 +415,7 @@ export function ResearchSectionPanels({ section, state }: ResearchSectionPanelsP
               topic={activeTopic}
               authorId={contributorId}
               linkedSessionId={linkedSprintSessionId}
-              onShowTopic={setTopic}
+              onShowTopic={state.setTopic}
             />
           </HubPanelAnchor>
           <HubPanelAnchor anchor={ANCHORS["Team Collaboration Mode"]}>
