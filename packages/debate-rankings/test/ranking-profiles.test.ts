@@ -102,6 +102,19 @@ describe("school handles", () => {
     expect(canonicalSchoolHandle("st-marks")).toBe("st-marks");
   });
 
+  it("uses a school's short handle in its teams' handles, and still finds the old ones", () => {
+    const school = "St. Mark's School of Texas (TX)";
+    const team = { school, name: "Gulakov & Miles" };
+    expect(teamHandle(team)).toBe("st-marks-gulakov-miles");
+    expect(teamHref(team)).toBe("/@st-marks-gulakov-miles");
+    const ranked = [dataset("hspf", "HS Public Forum", [entry(1, school, "Gulakov & Miles")])];
+    for (const handle of ["st-marks-gulakov-miles", "st-mark-s-school-of-texas-tx-gulakov-miles"]) {
+      expect(findTeamEntries(ranked, handle), handle).toHaveLength(1);
+      expect(profileHandleKind(ranked, handle), handle).toBe("team");
+    }
+    expect(teamHandle({ school: "Strath Haven", name: "Yang & Smith" })).toBe("strath-haven-yang-smith");
+  });
+
   it("maps older full-name handles onto the current one", () => {
     expect(canonicalSchoolHandle("emory-university")).toBe("emory");
     expect(canonicalSchoolHandle("university-of-kansas")).toBe("kansas");
