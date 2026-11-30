@@ -240,14 +240,22 @@ describe("FeaturesPanel hero layout", () => {
     expect(copy).toBeGreaterThan(-1);
     expect(copy).toBeLessThan(html.indexOf("Dream is destiny."));
     expect(html).toMatch(/class="[^"]*order-2[^"]*lg:order-1[^"]*"[^>]*data-testid="hero-copy"/);
-    expect(html).toMatch(/class="order-1 lg:order-2"[^>]*data-testid="hero-video"/);
+    expect(html).toMatch(/class="order-1[^"]*lg:order-2[^"]*"[^>]*data-testid="hero-video"/);
     expect(html).toMatch(/class="[^"]*items-start[^"]*"[^>]*data-testid="hero-layout"/);
   });
 
-  it("centres the store, desktop and README badges on the page below both columns", () => {
+  it("keeps the video in a 16:9, column-wide frame with a capped width and the poster uncropped", () => {
+    expect(html).toMatch(/class="order-1[^"]*w-full[^"]*lg:order-2[^"]*lg:self-center[^"]*"[^>]*data-testid="hero-video"/);
+    expect(html).toMatch(/class="[^"]*aspect-video[^"]*w-full[^"]*max-w-2xl[^"]*"[^>]*data-testid="hero-video-frame"/);
+    const frame = html.slice(html.indexOf('data-testid="hero-video-frame"'), html.indexOf("Play video:"));
+    expect(frame).toMatch(/<img[^>]*alt="Debate AI"[^>]*object-contain/);
+    expect(frame).not.toMatch(/<img[^>]*alt="Debate AI"[^>]*object-cover/);
+  });
+
+  it("centres the store and README badges on the page below both columns", () => {
     const strip = html.indexOf('data-testid="hero-badges"');
     expect(strip).toBeGreaterThan(html.indexOf("Play video:"));
-    for (const id of ["app-downloads", "desktop-downloads", "readme-badges"]) {
+    for (const id of ["app-downloads", "readme-badges"]) {
       expect(html.indexOf(`data-testid="${id}"`)).toBeGreaterThan(strip);
     }
     expect(html).toMatch(/class="[^"]*items-center[^"]*"[^>]*data-testid="hero-badges"/);
@@ -265,7 +273,7 @@ describe("FeaturesPanel downloads", () => {
     expect(html.indexOf('data-testid="downloads"')).toBeLessThan(html.indexOf('data-testid="readme-badges"'));
   });
 
-  it("puts the Chrome extension first, in its own box with its features, above the app downloads", () => {
+  it("puts the Chrome extension first, in its own box with its features, before the app downloads", () => {
     const box = html.indexOf('data-testid="extension-download"');
     expect(box).toBeGreaterThan(-1);
     expect(box).toBeLessThan(html.indexOf("play.google.com"));
@@ -273,6 +281,24 @@ describe("FeaturesPanel downloads", () => {
     expect(html.indexOf("noecbaibfhbmpapofcdkgchfifmoinfj")).toBeLessThan(html.indexOf('data-testid="app-downloads"'));
     expect(html).toContain("Read cards on the page");
     expect(html).toContain("Offline local app");
+  });
+
+  it("lays the downloads out in two columns: the extension on the left, the native apps and DOIs on the right", () => {
+    expect(html).toMatch(/class="[^"]*sm:grid-cols-\[[^"]*"[^>]*data-testid="downloads"/);
+    const left = html.indexOf('data-testid="extension-download"');
+    const right = html.indexOf('data-testid="native-downloads"');
+    expect(left).toBeGreaterThan(html.indexOf('data-testid="downloads"'));
+    expect(right).toBeGreaterThan(left);
+    const rightColumn = html.slice(right, html.indexOf('data-testid="hero-video"'));
+    for (const platform of ["windows", "macos", "linux"]) {
+      expect(rightColumn).toContain(`data-testid="desktop-download-${platform}"`);
+    }
+    expect(rightColumn).toContain('data-testid="doi-badges"');
+    for (const doi of ["10.5281/zenodo.20320435", "10.5281/zenodo.20320093"]) {
+      expect(rightColumn).toContain(`href="https://doi.org/${doi}"`);
+    }
+    expect(html.slice(left, right)).not.toContain("desktop-download-");
+    expect(html.slice(html.indexOf('data-testid="readme-badges"'))).not.toContain("zenodo.org/badge");
   });
 
   it("links the Android app on Google Play next to the extension", () => {

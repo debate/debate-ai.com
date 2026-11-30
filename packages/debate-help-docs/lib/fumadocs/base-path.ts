@@ -29,6 +29,28 @@ export function withBasePath(path: string): string {
 }
 
 /**
+ * URL prefix of the Debate AI Journal (`content/journal/`), served by the web
+ * app at `app/journal`. It lives in the docs page tree but not under `/docs`.
+ */
+export const JOURNAL_BASE_PATH = '/journal';
+
+/**
+ * The URL path of a content-relative folder (`journal/synergy-slayer-critiques`):
+ * the journal's folders are served under `/journal`, the rest under `/docs`.
+ */
+export function contentFolderUrl(dir: string): string {
+  const folder = dir.replace(/^\/+|\/+$/g, '');
+  return folder === 'journal' || folder.startsWith('journal/')
+    ? `${JOURNAL_BASE_PATH}${folder.slice('journal'.length)}`
+    : `${DOCS_BASE_PATH}/${folder}`;
+}
+
+/** Whether `pathname` is the journal or one of its pages. */
+export function isJournalPath(pathname: string | null | undefined): boolean {
+  return pathname === JOURNAL_BASE_PATH || !!pathname?.startsWith(`${JOURNAL_BASE_PATH}/`);
+}
+
+/**
  * URL prefix of the developer docs (`dev-docs/`), a separate, unlisted docs
  * instance inside the same route folder (`app/docs/dev`).
  */

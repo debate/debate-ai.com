@@ -42,7 +42,7 @@ export interface FavoriteReference {
   authors?: string
   year?: string
   publication?: string
-  /** The docs page it was starred from, `/docs/...`; absent when unknown. */
+  /** The docs or journal page it was starred from, `/docs/...` or `/journal/...`; absent when unknown. */
   page?: string
   /** When it was starred, ms since the epoch. */
   savedAt: number
@@ -89,7 +89,7 @@ export function toFavoriteReference(reference: ReferenceDescription, page?: stri
     const value = clip(reference[key], MAX_FIELD_CHARS)
     if (value) favorite[key] = value
   }
-  if (page && /^\/docs(\/|$)/.test(page)) favorite.page = page.slice(0, 300)
+  if (page && /^\/(?:docs|journal)(\/|$)/.test(page)) favorite.page = page.slice(0, 300)
   return favorite
 }
 

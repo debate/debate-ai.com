@@ -20,6 +20,8 @@ import { Crown } from "lucide-react"
 import type { Division, LeaderboardView } from "./leaderboardTypes"
 import { fetchSchoolElite, type HsAllTimeSchool } from "../school-elite"
 import { SchoolLogo } from "./SchoolLogo"
+import { SchoolStateCode, splitSchoolState } from "./SchoolStateCode"
+import { useSchoolLogo } from "./lib/school-art-settings"
 import { schoolHref } from "./profile/rankingProfileHelpers"
 import { NdtAllSeasonsRankings } from "./profile/NdtAllSeasonsDialog"
 import { HsAllTimeTeamsRankings } from "./profile/ProfileHsAllTimeTeams"
@@ -28,6 +30,26 @@ import { useNdtHistory } from "./profile/ndtHistory"
 
 /** The season dropdown value (and `?season=` URL value) for the all-time view. */
 export const ALL_TIME_SEASON = "all-time"
+
+/**
+ * A school row's name: its wordmark, the state as a bare code right after it,
+ * then the name without its "(ST)" tag. With no wordmark the code follows the
+ * name instead. `logoKey` prefers the `@handle` when present, since it matches
+ * logo map keys directly.
+ */
+function HsAllTimeSchoolName({ school, logoKey }: { school: string; logoKey: string }) {
+  const hasLogo = Boolean(useSchoolLogo(logoKey))
+  const { name, state } = splitSchoolState(school)
+  const code = <SchoolStateCode state={state} />
+  return (
+    <>
+      <SchoolLogo school={logoKey} className="h-6 w-auto max-w-[5rem] shrink-0 object-contain" />
+      {hasLogo && code}
+      <span className="truncate">{name}</span>
+      {!hasLogo && code}
+    </>
+  )
+}
 
 /** The high school all-time event each high school division shows. */
 export const HS_ALL_TIME_EVENT: Record<Exclude<Division, "NDT">, HsAllTimeEvent> = {
@@ -120,10 +142,7 @@ export function HsAllTimeSchoolsList({
                   href={row.handle ? `/@${row.handle}` : schoolHref(row.school)}
                   className="inline-flex min-w-0 flex-1 items-center gap-1.5 font-medium text-foreground hover:underline underline-offset-4"
                 >
-                  {/* Prefer the `@handle` when present — it matches logo map keys
-                      directly; the display name still carries TOC `(ST)` codes. */}
-                  <SchoolLogo school={row.handle ?? row.school} className="h-6 w-auto max-w-[5rem] shrink-0 object-contain" />
-                  <span className="truncate">{row.school}</span>
+                  <HsAllTimeSchoolName school={row.school} logoKey={row.handle ?? row.school} />
                 </Link>
                 {row.titles > 0 && (
                   <span className="shrink-0 text-xs text-muted-foreground">
