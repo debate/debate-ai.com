@@ -1,7 +1,7 @@
 /**
  * @fileoverview The who-debated-whom chart's cards: a clicked entry's card
  * stays pinned until another is clicked, and its opponents link to the
- * rounds on Tabroom.
+ * rounds on Tabroom and to the round videos the host finds.
  */
 
 // @vitest-environment jsdom
@@ -92,6 +92,9 @@ function render(withVideos = false) {
   )
   return host
 }
+
+/** Lets the finder's promise settle and re-render. */
+const flush = () => act(async () => {})
 
 /** The node groups in paint order, by school. */
 function nodeGroup(container: HTMLElement, school: string): SVGGElement {

@@ -28,7 +28,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useState, type ComponentType, type MouseEvent as ReactMouseEvent } from "react";
+import { useEffect, useMemo, useState, type ComponentType, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import {
   Dumbbell,
   ExternalLink,
@@ -266,6 +266,41 @@ function FeatureVideo() {
 }
 
 /**
+ * Fixed-size frame for one store badge.
+ *
+ * The badge artwork comes in different aspect ratios, so every badge is
+ * stretched to the same 3:1 box (the library's inline `height` is overridden) so
+ * the row of badges reads as uniform buttons. The ratios are close to 3:1, so the
+ * stretch is slight.
+ */
+function StoreBadgeFrame({ children }: { children: ReactNode }) {
+  return (
+    <div className="aspect-[3/1] w-full [&>a]:flex [&>a]:size-full [&_img]:h-full! [&_img]:w-full [&_img]:object-fill">
+      {children}
+    </div>
+  );
+}
+
+/** Google Play, as a cell of the same size as the desktop and iOS cells; it has no format captions. */
+function GooglePlayCell() {
+  return (
+    <div className={DOWNLOAD_CELL_CLASS} data-testid="app-downloads">
+      <StoreBadgeFrame>
+        <DownloadAppButton platform="android" appId="com.debate.ai" />
+      </StoreBadgeFrame>
+    </div>
+  );
+}
+
+/**
+ * Width of one cell in the native downloads row. Three to a row in the narrow
+ * hero column (3 + 2), five across on tablets where the column is full width,
+ * so rows are always evenly split and every cell is the same size.
+ */
+const DOWNLOAD_CELL_CLASS =
+  "flex min-w-0 max-w-44 basis-[calc((100%-1.5rem)/3)] flex-col items-center gap-1 sm:max-lg:basis-[calc((100%-3rem)/5)]";
+
+/**
  * One platform's installer badge with its format links underneath.
  *
  * Every cell is a plain link to the installer, so it downloads without JS. The
@@ -290,16 +325,18 @@ function DesktopDownloadCell({ platform }: { platform: DesktopPlatform }) {
   return (
     <>
       <div
-        className="flex min-w-0 flex-col items-center gap-1"
+        className={DOWNLOAD_CELL_CLASS}
         data-testid={`desktop-download-${platform.id}`}
         onClick={isIos ? onIosClick : undefined}
       >
-        <DownloadAppButton
-          platform={platform.id}
-          href={primary.href}
-          newTab={false}
-          alt={`Download for ${platform.name} (${primary.label})`}
-        />
+        <StoreBadgeFrame>
+          <DownloadAppButton
+            platform={platform.id}
+            href={primary.href}
+            newTab={false}
+            alt={`Download for ${platform.name} (${primary.label})`}
+          />
+        </StoreBadgeFrame>
         <span className="flex flex-wrap justify-center gap-x-2 text-xs text-muted-foreground">
           {platform.installers.map((installer) => (
             <a key={installer.label} href={installer.href} className="hover:text-foreground hover:underline">
@@ -603,19 +640,17 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
               </Reveal>
             </div>
 
-            {/* Under the video: the native app installers in one row of equal cells, then
+            {/* Under the video: the five store buttons (Microsoft, Mac App Store, Linux, App Store, Google Play) in equal cells, then
                 the DOI badges. Desktop badges come from the same library as the store
                 badges, pointed at the direct installers rather than the stores the macOS
                 and Windows artwork names. */}
             <Reveal delay={120}>
               <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-4" data-testid="native-downloads">
-                <div
-                  className="grid w-full grid-cols-2 items-start justify-items-center gap-4 sm:grid-cols-4 sm:gap-3"
-                  data-testid="desktop-downloads"
-                >
+                <div className="flex w-full flex-wrap items-start justify-center gap-3" data-testid="desktop-downloads">
                   {DESKTOP_DOWNLOADS.map((platform) => (
                     <DesktopDownloadCell key={platform.id} platform={platform} />
                   ))}
+                  <GooglePlayCell />
                 </div>
                 <div className="flex w-full justify-center" data-testid="doi-badges">
                   <ReadmeBadgeRow row={DOI_BADGE_ROW} />
@@ -626,9 +661,6 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
           </div>
 
           <div className="mt-12 flex flex-col items-center gap-6" data-testid="hero-badges">
-              <div className="flex flex-wrap items-center justify-center gap-3" data-testid="app-downloads">
-                <DownloadAppButton platform="android" appId="com.debate.ai" />
-              </div>
         <Reveal delay={340}>
             {/* The root README's badge block, row for row. */}
             <div className="flex flex-col items-center gap-2" data-testid="readme-badges">
