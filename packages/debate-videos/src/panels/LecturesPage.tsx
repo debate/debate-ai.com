@@ -629,7 +629,6 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
       onViewModeChange={actions.setViewMode}
       onToggleFavoritesOnly={() => actions.setShowFavoritesOnly(!state.showFavoritesOnly)}
       onToggleStackedPlaylists={() => actions.setStackedPlaylists(!state.stackedPlaylists)}
-      onToggleFavorite={actions.toggleFavorite}
       onHideVideo={actions.hideVideo}
       onUnhideVideo={actions.unhideVideo}
       onStatsModalOpenChange={setStatsModalOpen}
