@@ -39,6 +39,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react"
+import { useSearchParams } from "next/navigation"
 import {
   Award,
   CheckSquare,
@@ -63,7 +64,7 @@ import {
   deriveContributorIdFromSessionIdentity,
 } from "@debate-ai/research-evidence"
 import { ContributorAwardsPanel, DebaterLevelPanel, QuestStreaksPanel } from "@debate-ai/community"
-import { TopicSprintPanel } from "@debate-ai/team-collaboration"
+import { SPRINT_SESSION_LINK_PARAM, TopicSprintPanel } from "@debate-ai/team-collaboration"
 import { useSession } from "../../lib/hooks/useSession"
 import { FavoriteReferencesPanel } from "./FavoriteReferencesPanel"
 import { TaskInboxWithIdentity } from "./identity/TaskInboxWithIdentity"
@@ -247,6 +248,9 @@ export function ResearchHub({ initialSection }: ResearchHubProps = {}) {
   const [topic, setTopic] = useState("")
   const [sampleVersion, setSampleVersion] = useState(0)
   const { user } = useSession()
+  // `?sprintSession=<id>` (Settings → More saved work → Topic sprints → Manage)
+  // lands the Topic Sprint panel on that scheduled session, switching the topic.
+  const linkedSprintSessionId = useSearchParams()?.get(SPRINT_SESSION_LINK_PARAM) ?? null
 
   useEffect(() => {
     const saved = typeof localStorage === "undefined" ? null : localStorage.getItem(CONTRIBUTOR_KEY)
@@ -357,7 +361,12 @@ export function ResearchHub({ initialSection }: ResearchHubProps = {}) {
               <PrepRoomWithIdentity />
             </HubPanelAnchor>
             <HubPanelAnchor anchor={ANCHORS["Topic Sprint"]}>
-              <TopicSprintPanel topic={activeTopic} authorId={contributorId} />
+              <TopicSprintPanel
+                topic={activeTopic}
+                authorId={contributorId}
+                linkedSessionId={linkedSprintSessionId}
+                onShowTopic={setTopic}
+              />
             </HubPanelAnchor>
             <HubPanelAnchor anchor={ANCHORS["Team Collaboration Mode"]}>
               <SprintNotesWithIdentity />

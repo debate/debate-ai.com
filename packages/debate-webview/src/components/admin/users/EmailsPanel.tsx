@@ -8,7 +8,6 @@ import { Button } from "../../../ui/primitives/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../../../ui/primitives/tabs";
 import { EmailComposePanel } from "./EmailComposePanel";
 import { EmailListsPanel } from "./EmailListsPanel";
-import { EmailSettingsPanel } from "./EmailSettingsPanel";
 import {
   Card,
   CardContent,
@@ -45,7 +44,7 @@ interface RecipientResult {
 
 /**
  * The admin Emails section: template previews, saved recipient lists,
- * composing and sending to a list, and the Resend API key.
+ * and composing and sending to a list.
  */
 export function EmailsPanel() {
   return (
@@ -54,7 +53,6 @@ export function EmailsPanel() {
         <TabsTrigger value="previews">Previews</TabsTrigger>
         <TabsTrigger value="lists">Lists</TabsTrigger>
         <TabsTrigger value="compose">Compose and send</TabsTrigger>
-        <TabsTrigger value="settings">Settings</TabsTrigger>
       </TabsList>
       <TabsContent value="previews">
         <EmailPreviewsPanel />
@@ -64,9 +62,6 @@ export function EmailsPanel() {
       </TabsContent>
       <TabsContent value="compose">
         <EmailComposePanel />
-      </TabsContent>
-      <TabsContent value="settings">
-        <EmailSettingsPanel />
       </TabsContent>
     </Tabs>
   );
@@ -86,7 +81,7 @@ function EmailPreviewsPanel() {
   const [error, setError] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
   const [sendResult, setSendResult] = useState<string | null>(null);
-  // False when the deployment has no Resend key: sending would only 503
+  // False when the deployment has no RESEND_API_KEY: sending would only 503
   const [canSend, setCanSend] = useState(true);
 
   useEffect(() => {

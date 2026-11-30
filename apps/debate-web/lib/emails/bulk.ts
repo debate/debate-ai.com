@@ -52,28 +52,3 @@ export function tallyResults(results: readonly SendResult[]): SendTotals {
   for (const result of results) totals[result.status] += 1;
   return totals;
 }
-
-/** What a Resend key must look like before it is saved. */
-export function isValidResendKey(key: string): boolean {
-  return /^re_[A-Za-z0-9_-]{8,200}$/.test(key);
-}
-
-/** How many trailing characters the admin UI may show. */
-const VISIBLE_TAIL = 4;
-
-/**
- * The only part of an API key that ever leaves the server: its last four
- * characters. A key too short to hide behind those yields `""`, so a short or
- * malformed value is never revealed.
- */
-export function keyTail(key: string): string {
-  const trimmed = key.trim();
-  return trimmed.length >= VISIBLE_TAIL * 3 ? trimmed.slice(-VISIBLE_TAIL) : "";
-}
-
-/** A display form such as `re_••••••••wxyz`. */
-export function maskApiKey(key: string): string {
-  const tail = keyTail(key);
-  const prefix = key.startsWith("re_") ? "re_" : "";
-  return `${prefix}${"•".repeat(8)}${tail}`;
-}
