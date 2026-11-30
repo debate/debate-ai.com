@@ -33,7 +33,7 @@ const noStore = { "Cache-Control": "no-store" };
 export async function GET() {
   const { isAdmin } = await getAdminAccess();
   if (!isAdmin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  const key = await resendKeyStatus(await getDBFromContext());
+  const key = resendKeyStatus();
   return NextResponse.json(
     {
       providers: {
@@ -73,10 +73,10 @@ export async function POST(req: NextRequest) {
 
   let transport: Transport;
   if (provider === "resend") {
-    const resolved = await resolveResendKey(db);
+    const resolved = resolveResendKey();
     if (!resolved) {
       return NextResponse.json(
-        { error: "No Resend API key is saved, and RESEND_API_KEY is not set, so no email can be sent." },
+        { error: "RESEND_API_KEY is not set, so no email can be sent." },
         { status: 503 },
       );
     }

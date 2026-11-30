@@ -9,7 +9,7 @@ Worked through one at a time; ticked when done on master. The daily school preco
 - [x] Remove "Best season" from team pages
 - [x] Video lengths show as `2:11`, not `2h 11m`
 - [x] debate-openapi.yml: add the debate-tournaments package's API
-- [x] School pages for every school in the last 10 seasons: valid unified slugs, aliases list, admin "Schools with missing info" section
+- [x] School pages for every school in the last 10 seasons: valid unified slugs, aliases list
 - [x] Precompute every school's rankings and stats daily (recompute when older than a day) so pages load instantly
 - [x] Greatest-of-all-time partners: every listed team links to its team page
 - [x] New-video check also finds lectures (e.g. Michigan) and classifies new videos as rounds or lectures

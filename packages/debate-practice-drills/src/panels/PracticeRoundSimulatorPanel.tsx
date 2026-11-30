@@ -98,12 +98,20 @@
  * panel in this repo still has no cross-tab live-update mechanism" Known gap
  * noted in `packages/debate-help-docs/content/docs/features/shared-flow-sync.mdx` for this panel.
  *
+ * A `?personaEntry=<id>` deep link (`buildOpponentPersonaOpenHref`, the link
+ * Settings → More saved work → **Opponent personas** → **Manage** puts on each
+ * saved persona) opens the collapsed `<details>` the practice page wraps this
+ * panel in, outlines that "My persona library" entry, marks it `aria-current`
+ * and scrolls it into view once — also when it only arrives with the account
+ * merge. While no entry on this device has that id, a short `role="status"`
+ * note says so.
+ *
  * @module panels/PracticeRoundSimulatorPanel
  */
 
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { Badge } from "@debate-ai/round/src/ui/primitives/badge"
 import { Button } from "@debate-ai/round/src/ui/primitives/button"
@@ -152,6 +160,8 @@ import {
   resolvePracticeRoundOpponentPersonaChoice,
 } from "@debate-ai/round/src/round/practice-round-simulator"
 import { useCustomOpponentPersonaLibrary } from "../hooks/useCustomOpponentPersonaLibrary"
+import { useLinkedItem } from "../hooks/useLinkedItem"
+import { OPPONENT_PERSONA_LINK_PARAM } from "../state/customOpponentPersonaLibrary"
 import { getAiVersusRound, saveAiVersusRound } from "@debate-ai/round/src/state/aiVersusRounds"
 import {
   buildAndSavePracticeRoundFeedback,
@@ -235,6 +245,28 @@ export function PracticeRoundSimulatorPanel() {
   const [replayStepByRound, setReplayStepByRound] = useState<Record<string, number>>({})
   const [mounted, setMounted] = useState(false)
   const { library, synced, sharedByTeam, saveEntry } = useCustomOpponentPersonaLibrary()
+  const linkedPersona = useLinkedItem<HTMLDivElement>(
+    OPPONENT_PERSONA_LINK_PARAM,
+    library === null ? null : library.map((entry) => entry.id),
+  )
+  const personaSectionRef = useRef<HTMLDivElement | null>(null)
+  const roundsLoaded = rounds !== null
+  const openedForPersona = useRef<string | null>(null)
+
+  /**
+   * A persona deep link lands inside the practice page's collapsed Round
+   * simulator `<details>`: open it once per linked id (a layout effect, so it
+   * is open before `useLinkedItem` scrolls), leaving the user free to close it.
+   */
+  useLayoutEffect(() => {
+    const id = linkedPersona.linkedId
+    const section = personaSectionRef.current
+    // The section first renders once the panel has loaded its rounds.
+    if (!id || !section || openedForPersona.current === id) return
+    openedForPersona.current = id
+    const details = section.closest("details")
+    if (details && !details.open) details.open = true
+  }, [linkedPersona.linkedId, roundsLoaded])
 
   const flows = useFlowStore((state) => state.flows)
   const selected = useFlowStore((state) => state.selected)
@@ -553,7 +585,7 @@ export function PracticeRoundSimulatorPanel() {
           </div>
         )}
 
-        <div className="space-y-1.5">
+        <div ref={personaSectionRef} className="space-y-1.5">
           <Label>AI opponent persona</Label>
           <RadioGroup
             value={form.opponentPersonaId}
@@ -635,6 +667,16 @@ export function PracticeRoundSimulatorPanel() {
           </div>
         )}
 
+        {linkedPersona.missing && (
+          <p
+            role="status"
+            className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+          >
+            The linked persona isn't in your persona library on this device. It may still be syncing from your
+            account, or it was removed — write it again under Custom opponent persona.
+          </p>
+        )}
+
         {library !== null && library.length > 0 && (
           <div className="space-y-1.5">
             <Label>My persona library</Label>
@@ -642,10 +684,15 @@ export function PracticeRoundSimulatorPanel() {
               {synced ? "Synced to your account." : "Sign in to sync this library across devices."}
             </p>
             <div className="space-y-2">
-              {library.map((entry) => (
+              {library.map((entry) => {
+                const isLinked = entry.id === linkedPersona.linkedId
+                return (
                 <div
                   key={entry.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border px-3 py-2"
+                  ref={isLinked ? linkedPersona.ref : undefined}
+                  data-linked={isLinked || undefined}
+                  aria-current={isLinked ? "true" : undefined}
+                  className={`flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 ${isLinked ? "border-primary ring-2 ring-primary/30" : "border-border"}`}
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
@@ -658,7 +705,8 @@ export function PracticeRoundSimulatorPanel() {
                     Use for this round
                   </Button>
                 </div>
-              ))}
+                )
+              })}
             </div>
           </div>
         )}

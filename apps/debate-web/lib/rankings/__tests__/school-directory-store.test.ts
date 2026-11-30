@@ -8,7 +8,6 @@ import { describe, expect, it, vi } from "vitest";
 import * as schema from "../../database/schema";
 import {
   getSchoolDirectoryEntry,
-  getSchoolDirectoryReport,
   rebuildSchoolDirectory,
   runDailySchoolDirectoryRefresh,
   type SchoolDirectorySources,
@@ -44,9 +43,7 @@ describe("school directory", () => {
     const harker = await getSchoolDirectoryEntry(db, "the-harker-school-ca");
     expect(harker).toMatchObject({ name: "The Harker School (CA)", level: "highSchool", ranked: false });
 
-    const report = await getSchoolDirectoryReport(db);
-    expect(report.total).toBe(4);
-    expect(report.missing.find((e) => e.handle === "harker-hs")?.missing).toEqual(["name", "logo"]);
+    expect((await getSchoolDirectoryEntry(db, "harker-hs"))?.missing).toEqual(["name", "logo"]);
     expect(await getSchoolDirectoryEntry(db, "old-school")).toBeNull();
   });
 
