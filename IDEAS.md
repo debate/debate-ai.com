@@ -65,7 +65,7 @@ Worked through one at a time; ticked when done on master. The daily school preco
 - **Completed** (2026-11-30, PR [#2249](https://github.com/debate/debate-ai.com/pull/2249), merged in `fc7ccc9d`) — slice: **Restore from export brings back opponent personas**
   - [x] `customOpponentPersonas` joins `RESTORABLE_SQL_TOOLS`, insert-only, always restored private (`shared: false`)
   - [x] Settings marks the table restorable; docs in `features/app-ui.mdx` and `dev-docs/setup/app-schema.md`; Vitest in `saved-data-restore.test.ts`
-- **In Progress** (2026-11-30, branch `claude/gifted-babbage-yccdoz`, PR [#2251](https://github.com/debate/debate-ai.com/pull/2251)) — slice: **Restore from export brings back coach materials with their versions** (the follow-up left by #2249)
+- **Completed** (2026-11-30, PR [#2251](https://github.com/debate/debate-ai.com/pull/2251), merged in `a4bcbf5f`) — slice: **Restore from export brings back coach materials with their versions** (the follow-up left by #2249)
   - Goal: a coach material exported from Settings (Export all, the table's Export, or one row's Export) comes back on Restore together with its earlier versions, so a deleted material isn't lost and its version history isn't either
   - Non-goals: restoring `saved_tournament_results`; changing how the Coaching page merges materials; overwriting anything still in the account
   - [x] Export: every `coachMaterials` row in `moreSavedWork` carries `versions` (its `saved_coach_material_versions` records, oldest first), owner-scoped
@@ -75,8 +75,26 @@ Worked through one at a time; ticked when done on master. The daily school preco
   - [x] Vitest: export carries versions, restore, never-overwrite / invalid / oversized / foreign-version skips, Export → delete → Restore round trip
   - [x] Docs (`features/app-ui.mdx`, `dev-docs/setup/app-schema.md`). Verified: saved-data + Settings suites 395/395, `apps/debate-web` and `debate-webview` typecheck clean, `bun run build` 5/5. The full `bun run test` has the same 35 unrelated failures as master (docs routes, native wrapper, school logos, sidebar, rebuttal playlists)
   - [x] PR opened ([#2251](https://github.com/debate/debate-ai.com/pull/2251))
+  - [x] Merged via #2251
+  - Follow-ups: a page that opens `saved_tournament_results` (taken by open PR #2252)
+- **In Progress** (2026-11-30, branch `claude/gifted-babbage-99j335`) — slice: **"Your tools" on the Features page: starred and recently opened tools**
+  - Goal: the tools a user starred (account-synced `user_settings.favorite_tools`) and the ones they opened lately (`recent_tools`) show at the top of the Features page (`/` and `/practice/features`), so they are one click away from the home page and not only in the Ctrl/Cmd-K palette. The `/tools` page those lists were built for is gone, and its favorites strip (`FavoritesController`) and "Recently opened" strip (`RecentlyOpenedTools`) were mounted nowhere, so stale stars were never pruned either
+  - Non-goals: bringing back `/tools`; a star button on Features page cards (those are `APP_FEATURES` entries, not the `/tools` catalog the favorites list keys on); changing how favorites or recents sync
+  - Acceptance criteria:
+    - [x] Starred tools show as chips in the order they were starred, each with an Unstar button; recently opened tools that aren't starred show after them (at most 5)
+    - [x] Nothing renders while both lists are empty, so the page never flashes an empty section
+    - [x] A star whose tool left the catalog is pruned once favorites load (the job `FavoritesController` had)
+    - [x] Opening a tool from the strip counts as a visit (`RecordVisitLink`)
+    - [x] The dead `FavoritesController` / `RecentlyOpenedTools` are replaced by the new `YourTools` component
+    - [x] Vitest: the pure `buildYourTools` model and the component; Features panel tests still pass
+    - [x] Docs: `features/app-ui.mdx` (Features Page) and `dev-docs/packages/debate-webview.mdx`
+  - Plan:
+    - [x] `lib/tools/your-tools.ts`: `buildYourTools(favorites, recent, catalog)` → `{ starred, recent }`
+    - [x] `components/tools/favorites/YourTools.tsx`, mounted at the top of `FeaturesPanel`'s hero
+    - [x] Tests, typecheck, build; tracker and PR
+  - Verified: new/changed suites (`your-tools.test.ts`, `favorites-extra.test.tsx`, Features panel tests) pass; `tsc --noEmit` in `packages/debate-webview` clean; `bun run build` 5/5. Full `bun run test`: 16 files / 33 tests fail, the same set that fails on `master` (docs routes, native wrapper, rebuttal playlists, logos, storage-key coverage, sidebar, footer, Features hero copy, README badges, `school-rank`)
   - [ ] Review and merge (moves to Completed once merged)
-  - Follow-ups (not started): a page that opens `saved_tournament_results` (the standings sync hook `useStandingsAccountSync` it names no longer exists)
+  - Follow-ups (not started): a star on Features page cards (needs `APP_FEATURES` ↔ `/tools` catalog mapping); a way to star a tool whose page has no `ToolPageHeader`
 
 ### \. **Debate Coaching AI Persona**
 
