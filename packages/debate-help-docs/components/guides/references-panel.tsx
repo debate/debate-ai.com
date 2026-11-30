@@ -5,9 +5,9 @@
  * right-hand side panel it opens: every citation hover card on the page, in
  * the order the sources are first cited (`references-panel-items.ts`).
  *
- * - Each entry is two lines (`reference-card-header.tsx`): the card's summary,
- *   then `Authors ’yy — qualifications` and the bibliography line in the
- *   reader's citation style; the quoted card text, with its underlining and
+ * - Each entry (`reference-card-header.tsx`) is the card's summary, then
+ *   `Authors ’yy — qualification` with one line per further author, then the
+ *   bibliography line in the reader's citation style, on its own line; the quoted card text, with its underlining and
  *   highlights, is what opens. Small flags on the card's top edge say what
  *   kind of source it is and whether the author is a professor or an institution.
  * - Every entry starts with a row of icon buttons (`reference-card-actions.tsx`):

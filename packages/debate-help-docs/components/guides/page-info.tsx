@@ -3,7 +3,7 @@
  * @file page-info.tsx
  * @description The "Info" button at the end of every docs page's toolbar. It
  * opens a small panel of stats about the page: words, reading time,
- * sections, paragraphs, links, figures, citations, readability (the Flesch
+ * sections, paragraphs, sentences, links, figures, citations, readability (the Flesch
  * Reading Ease score out of 100 and its label) and, where known, when it was
  * last updated, each with an icon. The counts and score are worked out on the server
  * (`lib/fumadocs/page-stats.ts`, `lib/fumadocs/readability.ts`) from the page's
@@ -11,6 +11,7 @@
  */
 import { useEffect, useRef, useState } from "react"
 import {
+  AlignLeft,
   BookOpen,
   CaseSensitive,
   Clock,
@@ -56,6 +57,7 @@ export function pageInfoRows({ stats, lastUpdated, showHighlights }: PageInfoBut
     ["Sections", stats.sections],
     ["Headings", stats.headings],
     ["Paragraphs", stats.paragraphs],
+    ["Sentences", stats.sentences],
     ["Links", stats.links],
     ["Figures", stats.images],
     ["Tables", stats.tables],
@@ -81,6 +83,7 @@ const ROW_ICONS: Record<string, LucideIcon> = {
   Sections: Layers,
   Headings: Heading,
   Paragraphs: Pilcrow,
+  Sentences: AlignLeft,
   Links: Link,
   Figures: Image,
   Tables: Table,

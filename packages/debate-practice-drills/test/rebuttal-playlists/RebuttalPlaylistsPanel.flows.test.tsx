@@ -27,7 +27,7 @@ const PLAYLIST = REBUTTAL_PLAYLISTS.find((p) => p.id === "policy-finals")!;
 const VIDEO = PLAYLIST.videos[0]!;
 
 type SeatOverrides = Partial<RebuttalDrill["aff"]>;
-const seat = (side: "aff" | "neg", extra: SeatOverrides = {}) => ({ side, person: null, submitted: false, text: null, coachLeft: 3, ...extra });
+const seat = (side: "aff" | "neg", extra: SeatOverrides = {}) => ({ side, person: null, submitted: false, recorded: false, text: null, coachLeft: 3, ...extra });
 
 function drill(extra: Partial<RebuttalDrill> = {}): RebuttalDrill {
   return {
@@ -36,6 +36,7 @@ function drill(extra: Partial<RebuttalDrill> = {}): RebuttalDrill {
     videoId: VIDEO.videoId,
     format: "policy",
     topic: VIDEO.title,
+    speech: "2AR",
     status: "writing",
     vsAi: true,
     viewerSide: "aff",
