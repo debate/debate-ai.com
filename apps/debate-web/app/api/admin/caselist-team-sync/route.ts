@@ -9,6 +9,12 @@
  *   `{ pages, pendingFiles }`. `maxSeasons` (a positive integer) limits how
  *   many seasons are searched; the ranked scrape sends `1` so only the
  *   current season is reconstructed.
+ * - `POST { action: "opponents-plan", pageIds }` → `{ roundIds }`: the rounds
+ *   on those pages whose opponent's speech docs are not saved yet.
+ * - `POST { action: "opponents", roundIds, dataset? }` → finds each round's
+ *   opponent on openCaselist (school fuzzy-matched against the caselist's
+ *   schools and the rankings' `dataset`), saves their page, and answers
+ *   `{ results, pendingFiles }`. The panel sends a few rounds at a time.
  * - `POST { action: "file", path }` → downloads one open-source file and
  *   stores it (R2 for the HTML and bytes, D1 for the metadata). The panel
  *   paces these calls under openCaselist's ten-downloads-a-minute limit; a
@@ -22,7 +28,9 @@
  */
 import { NextRequest, NextResponse } from "next/server"
 import { CaselistApiError } from "@debate-ai/research-evidence/src/caselist/caselist-api"
+import { loadRankingDataset, type RankingDatasetId } from "@debate-ai/rankings"
 import { authorizeCardImport } from "@/lib/admin/debate-card-import"
+import { planOpponentSync, syncOpponentRounds } from "@/lib/caselist/opponent-sync"
 import { openCaselistClient } from "@/lib/caselist/team-caselist"
 import {
   type CaselistFileBucket,
@@ -37,6 +45,19 @@ import { getCardTextBucket } from "@/lib/search/card-text-store"
 
 const NOT_CONFIGURED =
   "openCaselist is not configured: save an openCaselist login under Admin → Service logins, or set the OPENCASELIST_API_KEY secret to your Tabroom login as username:password (or a caselist_token cookie)."
+
+/** Rounds one request resolves at most: each costs a few openCaselist requests. */
+const MAX_OPPONENT_BATCH = 4
+
+/** The schools in a rankings dataset, to match the wiki's spelling of an opponent's school by. */
+async function rankedSchoolNames(dataset: string): Promise<string[]> {
+  try {
+    const loaded = await loadRankingDataset(dataset as RankingDatasetId)
+    return [...new Set(loaded.entries.map((entry) => entry.school))]
+  } catch {
+    return []
+  }
+}
 
 function upstreamError(error: unknown) {
   if (error instanceof CaselistApiError) {
@@ -112,5 +133,22 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  return NextResponse.json({ error: 'action must be "pages" or "file"' }, { status: 400 })
+  if (body.action === "opponents-plan") {
+    const pageIds = Array.isArray(body.pageIds) ? body.pageIds.filter((id): id is string => typeof id === "string") : []
+    return NextResponse.json({ roundIds: await planOpponentSync(db, pageIds) })
+  }
+
+  if (body.action === "opponents") {
+    const roundIds = Array.isArray(body.roundIds)
+      ? body.roundIds.filter((id): id is number => Number.isInteger(id)).slice(0, MAX_OPPONENT_BATCH)
+      : []
+    try {
+      const rankedSchools = text("dataset") ? await rankedSchoolNames(text("dataset")) : []
+      return NextResponse.json(await syncOpponentRounds(db, client, roundIds, access.actor, { rankedSchools }))
+    } catch (error) {
+      return upstreamError(error)
+    }
+  }
+
+  return NextResponse.json({ error: 'action must be "pages", "opponents-plan", "opponents" or "file"' }, { status: 400 })
 }

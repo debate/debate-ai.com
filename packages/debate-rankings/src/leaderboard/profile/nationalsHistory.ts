@@ -13,7 +13,7 @@ import { findTocSchoolRecord, type TocSchoolRecord } from "../../sync/toc-champi
 import { findBarkleySchoolResults } from "../../sync/barkley-champions"
 import { findCalSchoolResults } from "../../sync/berkeley-champions"
 import { findGlenbrooksSchoolResults } from "../../sync/glenbrooks-champions"
-import { pastHighSchoolTeamHandle } from "./pastHighSchoolTeam"
+import { isPastHighSchoolTeamHandle } from "./pastHighSchoolTeam"
 import { profileSlug, teamHref } from "./rankingProfileHelpers"
 
 export type NationalsTournament = "TOC" | "NDCA" | "Barkley" | "Cal" | "Glenbrooks"
@@ -129,7 +129,7 @@ export function schoolNationals(school: string): SchoolNationals {
 /**
  * The finishes of the team an `@handle` names among one school's nationals
  * rows: those whose debaters' last names, after the school key, spell the
- * handle (`pastHighSchoolTeamHandle`). Empty when none do.
+ * handle (`isPastHighSchoolTeamHandle`). Empty when none do.
  *
  * @param school - School name as the rankings spell it.
  * @param schoolKey - `schoolSeasonKey` of `school`.
@@ -144,7 +144,7 @@ export function findNationalsTeamFinishes(school: string, schoolKey: string, slu
   }
   const target = profileSlug(decoded)
   return schoolNationals(school).rows.filter(
-    (row) => row.competitors.trim() !== "" && pastHighSchoolTeamHandle(schoolKey, row.competitors) === target,
+    (row) => row.competitors.trim() !== "" && isPastHighSchoolTeamHandle(schoolKey, row.competitors, target),
   )
 }
 
