@@ -8,7 +8,6 @@ import { parseEnvText } from "../../../src/components/admin/env/parse-env";
 import type { RebuildResult } from "../../../src/components/admin/env/api";
 import { TopicStarterLibraryTree } from "../../../src/components/admin/topic-starters/TopicStarterLibraryTree";
 import { TopicStartersAdminPanel } from "../../../src/components/admin/topic-starters/TopicStartersAdminPanel";
-import { EmailSettingsPanel } from "../../../src/components/admin/users/EmailSettingsPanel";
 import { allByText, bodyText, button, change, cleanup, clickAsync, flush, installDomShims, mockFetch, mount } from "../../helpers/dom";
 
 beforeAll(installDomShims);
@@ -109,41 +108,6 @@ describe("AuditSection", () => {
     mount(<AuditSection refreshKey={0} />);
     await flush();
     expect(bodyText()).toContain("Nothing yet.");
-  });
-});
-
-describe("EmailSettingsPanel errors", () => {
-  const status = { saved: true, endsIn: "wxyz", unreadable: false, envFallback: false, source: "saved" };
-
-  it("shows a failed save and keeps the typed key", async () => {
-    mockFetch([
-      { match: "/resend-key", method: "POST", respond: { error: "Key rejected by Resend" }, status: 400 },
-      { match: "/resend-key", respond: { status: { ...status, saved: false, source: null } } },
-    ]);
-    const onChanged = vi.fn();
-    mount(<EmailSettingsPanel onChanged={onChanged} />);
-    await flush();
-    const input = document.querySelector("[aria-label='Resend API key']") as HTMLInputElement;
-    change(input, "re_bad");
-    await clickAsync(button("Save key"));
-    expect(bodyText()).toContain("Key rejected by Resend");
-    expect(input.value).toBe("re_bad");
-    expect(onChanged).not.toHaveBeenCalled();
-  });
-
-  it("shows a failed removal and does not remove when the confirm is declined", async () => {
-    const { calls } = mockFetch([
-      { match: "/resend-key", method: "DELETE", respond: { error: "Could not delete" }, status: 500 },
-      { match: "/resend-key", respond: { status } },
-    ]);
-    mount(<EmailSettingsPanel />);
-    await flush();
-    vi.mocked(window.confirm).mockReturnValueOnce(false);
-    await clickAsync(button("Remove key"));
-    expect(calls.some((c) => c.method === "DELETE")).toBe(false);
-    await clickAsync(button("Remove key"));
-    expect(bodyText()).toContain("Could not delete");
-    expect(bodyText()).toContain("Saved, ends in wxyz");
   });
 });
 

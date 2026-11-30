@@ -64,7 +64,7 @@ describe("EmailComposePanel loading", () => {
     mount(<EmailComposePanel />);
     await flush();
     expect(field("Provider").value).toBe("resend");
-    expect(bodyText()).toContain("Resend needs an API key");
+    expect(bodyText()).toContain("Resend needs the RESEND_API_KEY secret");
   });
 
   it("lists templates, or says there are none", async () => {

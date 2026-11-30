@@ -19,9 +19,9 @@ const NAME = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
  * editable here at all.
  */
 export const PROTECTED_VARS: Record<string, string> = {
-  BETTER_AUTH_SECRET: "Signs every session. Changing it logs everyone out and makes the saved Cloudflare and GitHub tokens, service logins and Resend key unreadable.",
+  BETTER_AUTH_SECRET: "Signs every session. Changing it logs everyone out and makes the saved Cloudflare and GitHub tokens and service logins unreadable.",
   BETTER_AUTH_URL: "The site's base URL for sign-in callbacks. A wrong value breaks sign-in.",
-  SERVICE_LOGINS_SECRET: "Encrypts the saved tokens, service logins and Resend key. Changing it makes them all unreadable until re-entered.",
+  SERVICE_LOGINS_SECRET: "Encrypts the saved tokens and service logins. Changing it makes them all unreadable until re-entered.",
   ADMIN_EMAIL: "The hardcoded admin. A wrong value can lock every admin out of this panel.",
   ADMIN_EMAILS: "The extra admins. A wrong value can lock admins out of this panel.",
   debate_db: "The D1 database binding. It is not editable here.",
