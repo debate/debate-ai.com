@@ -27,6 +27,24 @@ export const MAX_SAVED_SPRINT_SESSION_BYTES = 5_000;
 
 const DAY_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
+/** The Research Workspace tab that mounts `TopicSprintPanel` and its Scheduled sessions list. */
+export const SPRINT_SESSIONS_PAGE_HREF = "/research?section=sprint";
+
+/** Query param naming the scheduled session a link lands on (`?sprintSession=<id>`). */
+export const SPRINT_SESSION_LINK_PARAM = "sprintSession";
+
+/**
+ * Deep link to one scheduled sprint session:
+ * `/research?section=sprint&sprintSession=<id>`. The account keeps each session
+ * under its own `id` (the `saved_sprint_sessions` row's `client_id`), so
+ * Settings → More saved work → **Topic sprints** → **Manage** can link a row
+ * straight to it; `TopicSprintPanel` switches to the session's topic, opens
+ * the past sessions when it is past, and outlines it.
+ */
+export function buildSprintSessionOpenHref(sessionId: string): string {
+  return `${SPRINT_SESSIONS_PAGE_HREF}&${SPRINT_SESSION_LINK_PARAM}=${encodeURIComponent(sessionId)}`;
+}
+
 function readAll(): SprintSession[] {
   if (typeof localStorage === "undefined") return [];
   try {

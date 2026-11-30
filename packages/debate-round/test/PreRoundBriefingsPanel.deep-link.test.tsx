@@ -71,8 +71,8 @@ afterEach(() => cleanup())
 describe("buildRoundPairingOpenHref", () => {
   it("links to the briefings tab with the pairing's roundId", () => {
     expect(ROUND_PAIRING_LINK_PARAM).toBe("pairing")
-    expect(buildRoundPairingOpenHref("3")).toBe("/practice/prep?section=briefings&pairing=3")
-    expect(buildRoundPairingOpenHref("Quarters & Semis")).toBe("/practice/prep?section=briefings&pairing=Quarters%20%26%20Semis")
+    expect(buildRoundPairingOpenHref("3")).toBe("/research?section=briefings&pairing=3")
+    expect(buildRoundPairingOpenHref("Quarters & Semis")).toBe("/research?section=briefings&pairing=Quarters%20%26%20Semis")
   })
 })
 

@@ -22,6 +22,7 @@ import { maintainCardSearchIndexes } from "../lib/search/card-search-maintenance
 import { DB_BACKUP_CRON, runWeeklyDbBackup } from "../lib/admin/weekly-db-backup";
 import { CARD_TEXT_MOVE_CRON, runHourlyCardTextMove } from "../lib/admin/card-text-cron";
 import { ROUND_FLOW_CRON, runHourlyRoundFlow } from "../lib/videos/hourly-round-flow";
+import { RANKED_SCRAPE_CRON, runHourlyRankedScrape } from "../lib/caselist/hourly-ranked-scrape";
 import { runDailyTopicStarterIndex } from "../lib/topic-starters/file-index";
 import { backfillFileStats } from "../lib/file-stats/backfill";
 import { getSchoolRankings, runDailySchoolRankingsRefresh } from "../lib/rankings/school-rankings-store";
@@ -285,6 +286,10 @@ const worker = {
   // Another hourly cron (ROUND_FLOW_CRON, at :15) gives the newest round with
   // no flow chart its last four speeches' summaries and its flow chart —
   // see lib/videos/hourly-round-flow.ts.
+  //
+  // A third hourly cron (RANKED_SCRAPE_CRON, at :45) runs the admin Imports
+  // card's "Scrape caselists by rank" for the next unsaved ranked teams,
+  // opponents' speech docs included — see lib/caselist/hourly-ranked-scrape.ts.
   async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
     // The jobs below never render a page, so nothing here needs the canonical
     // origin today — but a cron that logs a URL, or one that grows into sending
@@ -413,6 +418,15 @@ const worker = {
       ctx.waitUntil(
         runWithPrimaryD1Session(() => runWithContext(env, () => runHourlyRoundFlow())).catch((error) => {
           console.error("Scheduled round flow failed:", describeError(error), error);
+        }),
+      );
+      return;
+    }
+
+    if (event.cron === RANKED_SCRAPE_CRON) {
+      ctx.waitUntil(
+        runWithPrimaryD1Session(() => runWithContext(env, () => runHourlyRankedScrape())).catch((error) => {
+          console.error("Scheduled ranked caselist scrape failed:", describeError(error), error);
         }),
       );
       return;

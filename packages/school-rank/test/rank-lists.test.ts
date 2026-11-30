@@ -284,7 +284,8 @@ describe("reconciling the bundled schools with the compiled lists", () => {
 
   it("matches all 50 compiled private high schools to a bundled school with the same rank", () => {
     const coverage = rankListCoverage("niche-2027-private-high-schools")
-    expect(coverage.byStatus).toMatchObject({ matched: 50, "rank-conflict": 0, "name-mismatch": 0, "not-compiled": 0 })
+    // Damien High School carries a wordmark but is outside the Niche top 800, so it has no rank to compile.
+    expect(coverage.byStatus).toMatchObject({ matched: 50, "rank-conflict": 0, "name-mismatch": 0, "not-compiled": 1 })
     expect(coverage.byStatus["in-gap"]).toBe(750)
   })
 
@@ -309,13 +310,14 @@ describe("reconciling the bundled schools with the compiled lists", () => {
 
   it("reports which wordmark schools match the new data", () => {
     const all = wordmarkRankCoverage()
-    expect(all.total).toBe(63)
-    expect(all.matched).toBe(26)
-    expect(all.byStatus).toEqual({ matched: 26, "rank-conflict": 0, "in-gap": 22, "name-mismatch": 0, "not-compiled": 15 })
+    expect(all.total).toBe(70)
+    expect(all.matched).toBe(27)
+    expect(all.byStatus).toEqual({ matched: 27, "rank-conflict": 0, "in-gap": 25, "name-mismatch": 0, "not-compiled": 18 })
 
     const colleges = wordmarkRankCoverage("college")
-    expect(colleges).toMatchObject({ total: 30, matched: 15 })
+    expect(colleges).toMatchObject({ total: 32, matched: 15 })
     expect(colleges.unmatched.map((r) => r.school.name).sort()).toEqual([
+      "California State University, Fullerton",
       "California State University, Long Beach",
       "George Mason University",
       "Liberty University",
@@ -330,14 +332,15 @@ describe("reconciling the bundled schools with the compiled lists", () => {
       "University of Oklahoma",
       "University of Redlands",
       "University of Texas at Dallas",
+      "University of West Georgia",
       "Western Kentucky University",
     ])
     expect(colleges.unmatched.every((r) => r.status === "not-compiled")).toBe(true)
 
     const highSchools = wordmarkRankCoverage("high-school")
-    expect(highSchools).toMatchObject({ total: 33, matched: 11 })
-    expect(highSchools.unmatched.every((r) => r.status === "in-gap")).toBe(true)
-    for (const { school, list } of highSchools.unmatched) {
+    expect(highSchools).toMatchObject({ total: 38, matched: 12 })
+    expect(highSchools.unmatched.filter((r) => r.status !== "in-gap").map((r) => r.school.name)).toEqual(["Damien High School"])
+    for (const { school, list } of highSchools.unmatched.filter((r) => r.status === "in-gap")) {
       expect(rankStatus(list, school.nicheRank as number)).toBe("gap")
     }
     const matchedNames = SCHOOLS.filter((s) => s.wordmark && s.level === "high-school" && reconcileSchool(s).status === "matched").map((s) => s.name)
@@ -350,6 +353,7 @@ describe("reconciling the bundled schools with the compiled lists", () => {
       "Liberal Arts & Science Academy",
       "Palos Verdes Peninsula High School",
       "Payton College Preparatory High School",
+      "Stuyvesant High School",
       "The College Preparatory School",
       "Westwood High IB World School",
       "Whitney M. Young Magnet High School",

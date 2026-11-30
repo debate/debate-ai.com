@@ -211,7 +211,7 @@ describe("the synced collection catalog", () => {
     expect(findToolRecordCollection("prepNoteNotifications")).toMatchObject({
       storageKey: "prepNoteNotifications",
       idField: "id",
-      href: "/practice/prep",
+      href: "/research",
     });
     expect(findToolRecordCollection("questTeams")).toMatchObject({
       storageKey: "questTeams",
