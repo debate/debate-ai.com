@@ -12,6 +12,7 @@ import { buildStrategyRecommendationOpenHref } from "@debate-ai/round/src/state/
 import { buildCoachMaterialOpenHref } from "@debate-ai/speech-writer/src/state/savedCoachMaterials";
 import { buildOutcomeChartOpenHref } from "@debate-ai/practice-rounds/src/state/savedCounselPanelAssessments";
 import { buildDailyBestCardCommentOpenHref } from "@debate-ai/community/src/state/dailyBestCardComments";
+import { buildOpponentPersonaOpenHref } from "@debate-ai/practice-rounds/src/state/customOpponentPersonaLibrary";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -92,6 +93,14 @@ describe("sqlToolItemHref", () => {
     expect(sqlToolItemLinkId("dailyBestCardComments", { clientId: "c-1", dayKey: "2026-11-27" })).toBe("c-1");
   });
 
+  it("links an opponent persona to its library entry, like the practice page's buildOpponentPersonaOpenHref", () => {
+    const tool = findSqlTool("customOpponentPersonas")!;
+    for (const id of ["p-1", "custom persona & co", "x/1?y=#"]) expect(sqlToolItemHref("customOpponentPersonas", tool.href, id)).toBe(buildOpponentPersonaOpenHref(id));
+    expect(sqlToolItemHref("customOpponentPersonas", tool.href, "p-1")).toBe("/practice/versus-ai?personaEntry=p-1#round-simulator");
+    expect(sqlToolItemHref("customOpponentPersonas", tool.href, null)).toBe(tool.href);
+    expect(sqlToolItemLinkId("customOpponentPersonas", { clientId: "p-1" })).toBe("p-1");
+  });
+
   it("links an outcome chart by its round id and every other table by its client id", () => {
     expect(sqlToolItemLinkId("counselPanelAssessments", { clientId: "a-1", roundId: " 7 " })).toBe("7");
     expect(sqlToolItemLinkId("counselPanelAssessments", { clientId: "a-1", roundId: "  " })).toBeNull();
@@ -107,7 +116,7 @@ describe("sqlToolItemHref", () => {
     expect(sqlToolItemHref("coachMaterials", "/coaching?section=materials", null)).toBe("/coaching?section=materials");
     expect(sqlToolItemHref("counselPanelAssessments", "/coaching/outcomes", null)).toBe("/coaching/outcomes");
     expect(sqlToolItemHref("dailyBestCardComments", "/research/cards/best-card", "")).toBe("/research/cards/best-card");
-    const linked = new Set(["roundPairings", "strategyRecommendations", "coachMaterials", "counselPanelAssessments", "dailyBestCardComments"]);
+    const linked = new Set(["roundPairings", "strategyRecommendations", "coachMaterials", "counselPanelAssessments", "dailyBestCardComments", "customOpponentPersonas"]);
     for (const tool of SAVED_SQL_TOOLS.filter((t) => !linked.has(t.key))) expect(sqlToolItemHref(tool.key, tool.href, "c1")).toBe(tool.href);
   });
 });
