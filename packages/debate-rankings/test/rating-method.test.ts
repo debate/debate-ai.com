@@ -20,6 +20,8 @@ import {
   ELO_SCALE,
   MAJOR_BALLOT_WEIGHT,
   RATING_FORMULAS,
+  RATING_KNEE_ELO,
+  RATING_TOP_DIVISOR,
   RATING_METHOD_DOCS_HREF,
   RATING_TOOLTIP_SUMMARY,
   SKILL_PRIOR_PRECISION,
@@ -131,7 +133,7 @@ describe("site scale", () => {
       expect(siteScaleRating(elo)).toBe(toSiteRating(elo));
     }
     expect(siteScaleRating(900)).toBe(0);
-    expect(siteScaleRating(9000)).toBe(99);
+    expect(siteScaleRating(9000)).toBe(100);
   });
 
   it("takes 450 off an Extinction.GG Elo before that", () => {
@@ -196,6 +198,11 @@ describe("formulas", () => {
     expect(byId["expected-score"]).toContain("10^{(R_j - R_i)/400}");
     expect(byId["site-scale"]).toContain("A_i - 1000");
     expect(byId["site-scale"]).toContain("8.2/1.2");
+    expect(RATING_KNEE_ELO).toBeCloseTo(1615, 9);
+    expect(RATING_TOP_DIVISOR).toBeCloseTo(12.3, 9);
+    expect(byId["site-scale"]).toContain("\\min\\!\\Bigl(100,");
+    expect(byId["site-scale"]).toContain("A_i \\le 1615");
+    expect(byId["site-scale"]).toContain("90 + \\dfrac{A_i - 1615}{12.3}");
   });
 });
 

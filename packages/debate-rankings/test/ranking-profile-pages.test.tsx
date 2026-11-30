@@ -189,6 +189,26 @@ describe("TeamProfilePage", () => {
     expect(root.querySelector('a[href="/login"]')?.textContent).toContain("Sign in to follow");
   });
 
+  it("shows LEGEND STATUS: gold for a 10.0 division, silver for an 8.4 one", async () => {
+    m.loadRankingDataset.mockImplementation(async (id: string) => {
+      if (id === "hspf") return ds(id, [entry(1, "Kim & Lee", "Harker", { adjustedRating: 100 })]);
+      if (id === "hsld") return ds(id, [entry(4, "Kim & Lee", "Harker", { adjustedRating: 84 })]);
+      return ds(id, []);
+    });
+    const { TeamProfilePage } = await load();
+    const { teamHref } = await import("../src/leaderboard/profile/rankingProfileHelpers");
+    const slug = teamHref({ school: "Harker", name: "Kim & Lee" }).split("/").pop()!;
+    view = await mount(<TeamProfilePage slug={slug} />);
+    await flush();
+    const root = view.container;
+    const golds = root.querySelectorAll('[data-legend-status="gold"]');
+    const silvers = root.querySelectorAll('[data-legend-status="silver"]');
+    expect(golds.length).toBeGreaterThanOrEqual(2);
+    expect(silvers.length).toBe(1);
+    expect(root.querySelector("header [data-legend-status]")?.textContent).toBe("LEGEND STATUS");
+    expect(root.textContent).toContain("LEGEND STATUS");
+  });
+
   it("charts the team's saved monthly ratings, and shows no chart without them", async () => {
     const { TeamProfilePage } = await load();
     const { teamHref } = await import("../src/leaderboard/profile/rankingProfileHelpers");
