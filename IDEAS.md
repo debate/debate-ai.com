@@ -65,7 +65,7 @@ Worked through one at a time; ticked when done on master. The daily school preco
 - **Completed** (2026-11-30, PR [#2249](https://github.com/debate/debate-ai.com/pull/2249), merged in `fc7ccc9d`) — slice: **Restore from export brings back opponent personas**
   - [x] `customOpponentPersonas` joins `RESTORABLE_SQL_TOOLS`, insert-only, always restored private (`shared: false`)
   - [x] Settings marks the table restorable; docs in `features/app-ui.mdx` and `dev-docs/setup/app-schema.md`; Vitest in `saved-data-restore.test.ts`
-- **In Progress** (2026-11-30, branch `claude/gifted-babbage-yccdoz`, PR [#2251](https://github.com/debate/debate-ai.com/pull/2251)) — slice: **Restore from export brings back coach materials with their versions** (the follow-up left by #2249)
+- **Completed** (2026-11-30, PR [#2251](https://github.com/debate/debate-ai.com/pull/2251), merged in `a4bcbf5f`) — slice: **Restore from export brings back coach materials with their versions** (the follow-up left by #2249)
   - Goal: a coach material exported from Settings (Export all, the table's Export, or one row's Export) comes back on Restore together with its earlier versions, so a deleted material isn't lost and its version history isn't either
   - Non-goals: restoring `saved_tournament_results`; changing how the Coaching page merges materials; overwriting anything still in the account
   - [x] Export: every `coachMaterials` row in `moreSavedWork` carries `versions` (its `saved_coach_material_versions` records, oldest first), owner-scoped
@@ -74,9 +74,18 @@ Worked through one at a time; ticked when done on master. The daily school preco
   - [x] Settings: the table is marked restorable, the report names coach materials / earlier versions and says where they show up
   - [x] Vitest: export carries versions, restore, never-overwrite / invalid / oversized / foreign-version skips, Export → delete → Restore round trip
   - [x] Docs (`features/app-ui.mdx`, `dev-docs/setup/app-schema.md`). Verified: saved-data + Settings suites 395/395, `apps/debate-web` and `debate-webview` typecheck clean, `bun run build` 5/5. The full `bun run test` has the same 35 unrelated failures as master (docs routes, native wrapper, school logos, sidebar, rebuttal playlists)
-  - [x] PR opened ([#2251](https://github.com/debate/debate-ai.com/pull/2251))
-  - [ ] Review and merge (moves to Completed once merged)
-  - Follow-ups (not started): a page that opens `saved_tournament_results` (the standings sync hook `useStandingsAccountSync` it names no longer exists)
+  - [x] PR opened ([#2251](https://github.com/debate/debate-ai.com/pull/2251)) and merged
+  - Follow-up: a page that opens `saved_tournament_results` — taken by open PR [#2252](https://github.com/debate/debate-ai.com/pull/2252)
+- **In Progress** (2026-11-30, branch `claude/gifted-babbage-t2mrha`) — slice: **Export all carries your account settings; Restore fills in the ones the account lacks**
+  - Goal: **Export all as JSON** held every saved item but none of the `user_settings` preferences, so restoring into a fresh account left theme, editor / flow editor settings, presets and the rest at their defaults
+  - Non-goals: settings in a single item's or table's export; restoring history (`recent_tools`, `news_*`), earned progress (`quest_streak_sync`, `practice_vs_ai_*`), the brainstorm timer, or consent / onboarding choices (`recording_privacy`, `push_notifications_enabled`, `welcome_dismissed_at`); overwriting a setting the account has
+  - [x] Export: `settings` object in Export all (`exportOwnSettings`, `lib/saved-data/saved-data-settings.ts`), only columns with a value, in `GET /api/settings`' shape
+  - [x] Restore: `parseRestoreFile` reads `settings` (malformed → 400; a settings-only file is valid); `restoreOwnSettings` validates each value with `PUT /api/settings`' validator, writes value settings as `coalesce(column, restored)`, adds only missing keys to the editor / flow editor maps; report gains `restoredSettings`, skips as `kind: "settings"`
+  - [x] Settings UI: Restore's report counts settings and names them, and says existing ones were kept
+  - [x] Vitest: `saved-data-settings.test.ts` (export shape and exclusions, fill-only, validation, map key merge, owner scoping, idempotence, Export all → Restore round trip), `restore-saved-data.test.tsx`
+  - [x] Docs: `features/app-ui.mdx`, `dev-docs/setup/app-schema.md`
+  - [ ] Verification, PR, review and merge
+  - Follow-ups (not started): settings in a single-table export; a Settings → General "Export settings only" link
 
 ### \. **Debate Coaching AI Persona**
 

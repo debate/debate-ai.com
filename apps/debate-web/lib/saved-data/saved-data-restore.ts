@@ -63,6 +63,11 @@
  *   team list. A coach material's earlier versions (its export row's
  *   `versions`) come back with it, through `PUT /api/coach-material-versions`'
  *   checks, and also fill gaps under a material still in the account.
+ * - Account settings (the `settings` object of **Export all as JSON**) fill
+ *   in only the settings the account has no value for, through
+ *   `PUT /api/settings`' validators (`restoreOwnSettings` in
+ *   `saved-data-settings.ts`); an editor or flow editor settings map gains
+ *   only the keys it lacks.
  *
  * @module lib/saved-data/saved-data-restore
  */
@@ -142,6 +147,7 @@ import {
 } from "../database/schema";
 import { SAVED_SQL_TOOLS } from "./saved-data";
 import { ITEM_KINDS, type ItemKind } from "./saved-data-items";
+import { restoreOwnSettings } from "./saved-data-settings";
 
 type AccountDB = Awaited<ReturnType<typeof getDBFromContext>>;
 
@@ -181,7 +187,14 @@ export interface RestoreEntry {
 }
 
 export type ParsedRestoreFile =
-  | { ok: true; entries: RestoreEntry[]; toolRecords: ToolRecordGroup[]; moreSavedWork: SqlToolGroup[] }
+  | {
+      ok: true;
+      entries: RestoreEntry[];
+      toolRecords: ToolRecordGroup[];
+      moreSavedWork: SqlToolGroup[];
+      /** The archive's `settings` object, unchecked; `null` when the file has none. */
+      settings: Record<string, unknown> | null;
+    }
   | { ok: false; error: string };
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -195,7 +208,7 @@ const isKind = (value: unknown): value is ItemKind => typeof value === "string" 
  */
 export function parseRestoreFile(value: unknown): ParsedRestoreFile {
   if (!isRecord(value)) return { ok: false, error: "This isn't a Debate AI export file." };
-  if (isKind(value.kind)) return { ok: true, entries: [{ kind: value.kind, doc: value }], toolRecords: [], moreSavedWork: [] };
+  if (isKind(value.kind)) return { ok: true, entries: [{ kind: value.kind, doc: value }], toolRecords: [], moreSavedWork: [], settings: null };
   if (typeof value.exportedAt !== "string") return { ok: false, error: "This isn't a Debate AI export file." };
   const entries: RestoreEntry[] = [];
   for (const kind of ITEM_KINDS) {
@@ -220,22 +233,27 @@ export function parseRestoreFile(value: unknown): ParsedRestoreFile {
       if (rows.length > 0) moreSavedWork.push({ key, rows });
     }
   }
+  let settings: Record<string, unknown> | null = null;
+  if (value.settings !== undefined && value.settings !== null) {
+    if (!isRecord(value.settings)) return { ok: false, error: 'The export\'s "settings" object is malformed.' };
+    if (Object.keys(value.settings).length > 0) settings = value.settings;
+  }
   const toolRecordCount = toolRecords.reduce((sum, group) => sum + group.records.length, 0);
   const sqlToolRowCount = moreSavedWork.reduce((sum, group) => sum + group.rows.length, 0);
-  if (entries.length === 0 && toolRecordCount === 0 && sqlToolRowCount === 0) return { ok: false, error: "This export file has nothing to restore." };
+  if (entries.length === 0 && toolRecordCount === 0 && sqlToolRowCount === 0 && settings === null) return { ok: false, error: "This export file has nothing to restore." };
   if (entries.length > MAX_RESTORE_ITEMS) return { ok: false, error: `This export has more than ${MAX_RESTORE_ITEMS} items; restore it in smaller files.` };
   if (toolRecordCount > MAX_RESTORE_TOOL_RECORDS) return { ok: false, error: `This export has more than ${MAX_RESTORE_TOOL_RECORDS} tool data records; restore it in smaller files.` };
   if (sqlToolRowCount > MAX_RESTORE_SQL_TOOL_ROWS) return { ok: false, error: `This export has more than ${MAX_RESTORE_SQL_TOOL_ROWS} saved work rows; restore it in smaller files.` };
-  return { ok: true, entries, toolRecords, moreSavedWork };
+  return { ok: true, entries, toolRecords, moreSavedWork, settings };
 }
 
 export interface RestoreSkip {
   /**
    * The work kind, `"toolRecords"` for a line summarizing one tool's skipped
    * records, or `"moreSavedWork"` for one summarizing a "More saved work"
-   * table's skipped rows.
+   * table's skipped rows, or `"settings"` for one account setting left alone.
    */
-  kind: ItemKind | "toolRecords" | "moreSavedWork";
+  kind: ItemKind | "toolRecords" | "moreSavedWork" | "settings";
   title: string;
   reason: string;
 }
@@ -251,6 +269,8 @@ export interface RestoreReport {
    * with at least one row.
    */
   restoredMoreSavedWork: Record<string, number>;
+  /** Labels of the account settings filled in ("Color theme", "Editor settings"…), in Settings order. */
+  restoredSettings: string[];
   /** Items left alone, with why — already in the account, invalid, too large, unsupported. */
   skipped: RestoreSkip[];
 }
@@ -877,8 +897,9 @@ const FALLBACK_TITLES: Record<ItemKind, string> = {
 /**
  * Writes each entry back as the caller's own row, one at a time, then the
  * file's tool data (`toolRecords`) and "More saved work" (`moreSavedWork`)
- * in batches, and reports what was restored
- * and what was skipped. Never updates or deletes a row.
+ * in batches, then fills in its account `settings`, and reports what was restored
+ * and what was skipped. Never deletes a row, and never updates one except to
+ * fill an account setting that has no value yet.
  */
 export async function restoreOwnSavedData(
   db: AccountDB,
@@ -890,7 +911,15 @@ export async function restoreOwnSavedData(
     email = "",
     toolRecords = [],
     moreSavedWork = [],
-  }: { now?: Date; author?: string | null; email?: string; toolRecords?: readonly ToolRecordGroup[]; moreSavedWork?: readonly SqlToolGroup[] } = {},
+    settings = null,
+  }: {
+    now?: Date;
+    author?: string | null;
+    email?: string;
+    toolRecords?: readonly ToolRecordGroup[];
+    moreSavedWork?: readonly SqlToolGroup[];
+    settings?: Record<string, unknown> | null;
+  } = {},
 ): Promise<RestoreReport> {
   const restored: Record<ItemKind, number> = { docs: 0, flows: 0, rounds: 0, practiceRounds: 0, wordCountRounds: 0, drills: 0, judgeDecisions: 0, speeches: 0 };
   const skipped: RestoreSkip[] = [];
@@ -928,10 +957,17 @@ export async function restoreOwnSavedData(
   }
   const tools = await restoreOwnToolRecords(db, userId, toolRecords, now);
   const sqlTools = await restoreOwnSqlTools(db, userId, moreSavedWork, now);
+  const ownSettings = await restoreOwnSettings(db, userId, settings, now);
   return {
     restored,
     restoredToolRecords: tools.restored,
     restoredMoreSavedWork: sqlTools.restored,
-    skipped: [...skipped, ...tools.skipped, ...sqlTools.skipped],
+    restoredSettings: ownSettings.restored,
+    skipped: [
+      ...skipped,
+      ...tools.skipped,
+      ...sqlTools.skipped,
+      ...ownSettings.skipped.map(({ label, reason }) => ({ kind: "settings" as const, title: label, reason })),
+    ],
   };
 }

@@ -96,6 +96,24 @@ a blank id opens the tool's page. **Restore from
   wasn't restored (invalid or too large) are never written on their own. The
   report counts them as `restoredMoreSavedWork.coachMaterialVersions`.
   `useCoachMaterialsSync` adopts a material or version only the account holds.
+- **Account settings in Export all:** the archive's `settings` object holds the
+  caller's saved `user_settings` preferences (`PORTABLE_SETTINGS` in
+  `lib/saved-data/saved-data-settings.ts`: debate style, font size, color theme,
+  light/dark mode, app font, favorite tools, editor and flow editor settings,
+  flow auto-save, word-limit and Outline filter presets, Argument Library
+  collections, research goal, qualification points table and cutoff, My Team
+  profile, my ranked teams), in the shape `GET /api/settings` returns, columns
+  with no value left out. Restore fills in only what the account lacks: a value
+  setting goes through its `PUT /api/settings` validator and is written as
+  `coalesce(column, restored)`; the `editorPreferences` / `flowEditorSettings`
+  maps gain only missing keys. The report names them in `restoredSettings`;
+  skips come back as `kind: "settings"`. Never exported or restored:
+  `recent_tools`, `news_read`, `news_liked` (history), `quest_streak_sync` and
+  `practice_vs_ai_*` (earned progress), `brainstorm_session_timer`, and
+  `welcome_dismissed_at`, `recording_privacy`, `push_notifications_enabled`
+  (consent and onboarding). Known gaps: settings are only in **Export all**,
+  not in a single item's or table's export; a map merge isn't atomic with a
+  concurrent `PUT /api/settings` from another device.
 
 See [Database setup](../setup/database.md) for how these tables
 get created.
