@@ -64,7 +64,7 @@
 - **Three reading modes**: plain text, highlighted, and underlined
 - **Read the source beside the card**: pull the full article with a formatted citation, and see at a glance whether the link still works
 - **[Research Agents](https://debate-ai.com/research/agents)**: the quick-search research agents, opened beside the main sidebar
-- **[Research Workspace](https://debate-ai.com/research)**: one page for topic coverage, the evidence library, the prep room, task routing, peer review, and round prep (briefings, scout-to-strategy, opponent and judge profiles, prep notes, debater stats)
+- **[Research Workspace](https://debate-ai.com/research)**: one page for topic coverage, the evidence library, the prep room, task routing, peer review, and round prep (briefings, scout-to-strategy, opponent and judge profiles)
 
 <p align="center">
     <img src="https://i.imgur.com/6GGd87d.png" width="300">

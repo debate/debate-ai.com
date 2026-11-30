@@ -39,12 +39,15 @@ describe("Prep Workspace redirects", () => {
     expect(redirectFor("/practice/prep?section=partners")?.destination).toBe("/practice/debates?section=partners")
   })
 
-  it("sends the five old single-tool addresses to their Round Prep tab", () => {
+  it("sends the four old single-tool addresses to their Round Prep tab", () => {
     expect(redirectFor("/practice/briefings")?.destination).toBe("/research?section=briefings")
     expect(redirectFor("/practice/strategy")?.destination).toBe("/research?section=strategy")
     expect(redirectFor("/practice/opponents")?.destination).toBe("/research?section=opponents")
     expect(redirectFor("/practice/judges")?.destination).toBe("/research?section=judges")
-    expect(redirectFor("/practice/prep-notes")?.destination).toBe("/research?section=notes")
+  })
+
+  it("sends the old Prep Notes address to the Coach Workspace's Prep stage, not a removed tab", () => {
+    expect(redirectFor("/practice/prep-notes")?.destination).toBe("/coaching?section=workspace&stage=prep")
   })
 
   it("moves the help docs' Prep Workspace section to the Research page", () => {
