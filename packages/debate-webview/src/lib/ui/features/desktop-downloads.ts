@@ -1,9 +1,10 @@
 /**
  * @fileoverview Installer links for the desktop app (`apps/debate-native-wrapper`),
- * as data the features page's downloads row renders.
+ * as data the features page's downloads block renders.
  *
- * The Chrome extension comes first, in its own box with
- * {@link EXTENSION_DOWNLOAD_FEATURES}; the app installers follow.
+ * The block has two columns: the Chrome extension on the left, in its own box
+ * with {@link EXTENSION_DOWNLOAD_FEATURES}, and the app installers (plus the
+ * DOI badges) on the right. They stack on narrow screens, extension first.
  *
  * Every link points at an asset of one GitHub release. Bump
  * `DESKTOP_RELEASE_TAG` and the file names together when a new wrapper
@@ -69,7 +70,7 @@ export const DESKTOP_DOWNLOADS: DesktopPlatform[] = [
   },
 ];
 
-/** What only the Chrome extension does, listed in its box above the app downloads. */
+/** What only the Chrome extension does, listed in its box beside the app downloads. */
 export const EXTENSION_DOWNLOAD_FEATURES = [
   {
     title: "Read cards on the page",

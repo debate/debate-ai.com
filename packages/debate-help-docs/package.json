@@ -24,6 +24,8 @@
     "./routes/tree-route": "./routes/tree-route.ts",
     "./routes/llms-full-route": "./routes/llms-full-route.ts",
     "./routes/llms-mdx-route": "./routes/llms-mdx-route.ts",
+    "./routes/journal-layout": "./routes/journal-layout.tsx",
+    "./routes/journal-page": "./routes/journal-page.tsx",
     "./routes/dev-docs-layout": "./routes/dev-docs-layout.tsx",
     "./routes/dev-docs-page": "./routes/dev-docs-page.tsx",
     "./routes/dev-search-route": "./routes/dev-search-route.ts",

@@ -28,7 +28,7 @@ let loaded: NdtAllTimeRankLookup | null = null
  *   lookup stays available to every caller.
  */
 export function useNdtAllTimeRanks(enabled: boolean): NdtAllTimeRankLookup | null {
-  const [lookup, setLookup] = useState<NdtAllTimeRankLookup | null>(loaded)
+  const [lookup, setLookup] = useState<NdtAllTimeRankLookup | null>(() => loaded)
   useEffect(() => {
     if (!enabled || lookup) return
     let live = true
