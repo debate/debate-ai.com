@@ -24,7 +24,7 @@ vi.mock("@/lib/env", () => ({ getEnv: (key: string) => env[key] }));
 vi.mock("@/lib/emails/render", () => ({
   renderCustomEmail: async ({ subject, body }: { subject: string; body: string }) => ({
     subject,
-    html: `<p>${body}</p><a href="https://debate-ai.invalid/unsubscribe">Unsubscribe</a>`,
+    html: `<p>${body}</p><a href="https://d.ebate.app/unsubscribe">Unsubscribe</a>`,
     text: body,
   }),
 }));

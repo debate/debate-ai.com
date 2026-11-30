@@ -34,4 +34,19 @@ describe("email unsubscribe tokens", () => {
       '<a href="https://d.ebate.app/unsubscribe?t=x">Unsubscribe</a>',
     );
   });
+
+  it("does not append a second token when the link is already tokenized", () => {
+    const once = applyUnsubscribeUrl(
+      `<a href="${UNSUBSCRIBE_URL_PLACEHOLDER}">Unsubscribe</a>`,
+      "https://d.ebate.app/unsubscribe?t=first",
+    );
+    expect(applyUnsubscribeUrl(once, "https://d.ebate.app/unsubscribe?t=second")).toBe(once);
+  });
+
+  it("replaces the bare page when the token URL is on another origin", () => {
+    const html = `<a href="${UNSUBSCRIBE_URL_PLACEHOLDER}">Unsubscribe</a>`;
+    expect(applyUnsubscribeUrl(html, "https://staging.example.com/unsubscribe?t=x")).toBe(
+      '<a href="https://staging.example.com/unsubscribe?t=x">Unsubscribe</a>',
+    );
+  });
 });
