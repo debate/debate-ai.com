@@ -28,8 +28,13 @@ export const SUGGESTION_RATE_LIMIT = { perHour: 5, perDay: 20 } as const;
 /** Pending suggestions kept per reference; past this, new ones wait until an admin clears some. */
 export const MAX_PENDING_PER_REFERENCE = 25;
 
-/** A docs page path, `/docs/journal/synergy-slayer-critiques/references`. */
-const PAGE_PATTERN = /^\/docs\/[A-Za-z0-9][A-Za-z0-9\-_/]{0,180}$/;
+/** A docs or journal page path, `/journal/synergy-slayer-critiques/references`. */
+const PAGE_PATTERN = /^\/(?:docs|journal)\/[A-Za-z0-9][A-Za-z0-9\-_/]{0,180}$/;
+
+/** The journal's pages moved from `/docs/journal/…` to `/journal/…`; an old link or open tab still sends the former. */
+function currentPagePath(page: string): string {
+  return page.replace(/^\/docs\/journal(?=\/)/, '/journal');
+}
 /** An entry's anchor id on its References page, `ref-ackerman-2020`. */
 const REF_ID_PATTERN = /^ref-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -70,11 +75,11 @@ function field(raw: Record<string, unknown>, key: string): string {
   return typeof value === 'string' ? cleanSuggestionText(value) : '';
 }
 
-/** `{ page, refId }` from a `/docs/…/references#ref-…` link, or undefined when it is not one. */
+/** `{ page, refId }` from a `/docs/…/references#ref-…` or `/journal/…/references#ref-…` link, or undefined when it is not one. */
 export function splitReferenceHref(href: string): { page: string; refId: string } | undefined {
   const hash = href.indexOf('#');
   if (hash < 0) return undefined;
-  const page = href.slice(0, hash).replace(/\/+$/, '');
+  const page = currentPagePath(href.slice(0, hash).replace(/\/+$/, ''));
   const refId = href.slice(hash + 1);
   return PAGE_PATTERN.test(page) && REF_ID_PATTERN.test(refId) && refId.length <= 120 ? { page, refId } : undefined;
 }
@@ -94,7 +99,7 @@ export function parseReferenceSuggestion(body: unknown): ParsedSuggestion {
     return { ok: false, error: 'Could not send that.', honeypot: true };
   }
 
-  const page = typeof raw.page === 'string' ? raw.page.trim().replace(/\/+$/, '') : '';
+  const page = typeof raw.page === 'string' ? currentPagePath(raw.page.trim().replace(/\/+$/, '')) : '';
   const refId = typeof raw.refId === 'string' ? raw.refId.trim() : '';
   if (!PAGE_PATTERN.test(page) || !REF_ID_PATTERN.test(refId) || refId.length > 120) {
     return { ok: false, error: 'That reference could not be identified.' };

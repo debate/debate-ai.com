@@ -94,7 +94,7 @@ describe("ToolNavTree sectionIds", () => {
     // Team Research merged into the Research Workspace row, which also
     // answers for `/research/team`.
     expect(html).toContain("Research Workspace");
-    expect(html).toContain("Card Search");
+    expect(html).toContain("Shared Cites");
   });
 
   it("no longer lists the two dock destinations under Research", () => {

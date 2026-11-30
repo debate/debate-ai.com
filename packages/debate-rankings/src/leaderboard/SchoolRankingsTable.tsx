@@ -25,6 +25,7 @@ import { findNdtSchoolHistory, schoolHref } from "./profile/rankingProfileHelper
 import { useNdtHistory } from "./profile/ndtHistory"
 import { summarizeNdtHistory, type SchoolNdtSummary } from "./schoolRankingsSnapshot"
 import { SchoolLogo } from "./SchoolLogo"
+import { SchoolStateCode, splitSchoolState } from "./SchoolStateCode"
 import { useSchoolLogo } from "./lib/school-art-settings"
 import { LegendaryBadge, ROW_TIER_CLASS, rowTier, type RowTier } from "./rowTier"
 import { RatingDigits } from "./RatingDigits"
@@ -51,12 +52,17 @@ interface Column {
   ) => React.ReactNode
 }
 
-/** The school column: its logo in place of the name, or the name while logos are off or missing. */
-function SchoolCell({ school }: { school: string }) {
+/**
+ * The school column: its logo in place of the name, or the name while logos
+ * are off or missing, then its state as a bare code ("TX").
+ */
+export function SchoolCell({ school }: { school: string }) {
   const logo = useSchoolLogo(school)
+  const { name, state } = splitSchoolState(school)
   return (
     <Link href={schoolHref(school)} className="font-medium text-foreground hover:underline underline-offset-4 flex items-center gap-1.5">
-      {logo ? <SchoolLogo school={school} className="h-4 w-auto" /> : school}
+      {logo ? <SchoolLogo school={school} className="h-4 w-auto" /> : name}
+      <SchoolStateCode state={state} />
     </Link>
   )
 }

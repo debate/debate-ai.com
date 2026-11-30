@@ -1,11 +1,11 @@
 /**
  * @file editorial-board.ts
  * @description The Debate Argument Intelligence Journal's editorial board, as
- * data. The Editorial Board page (`content/docs/journal/editorial-board.mdx`)
- * renders `<EditorialBoard />`, which reads {@link EDITORIAL_BOARD}.
+ * data. The Editorial board section of the About Journal page
+ * (`content/journal/index.mdx`, `#editorial-board`) renders `<EditorialBoard />`, which reads {@link EDITORIAL_BOARD}.
  *
  * To add someone, append an entry below; nothing else needs to change. No
- * board has been announced, so the list is empty and the page shows its
+ * board has been announced, so the list is empty and the section shows its
  * empty-state message. Only add people who have agreed to serve, with the
  * role and affiliation they have approved.
  */
