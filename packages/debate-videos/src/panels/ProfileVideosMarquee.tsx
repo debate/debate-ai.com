@@ -63,8 +63,6 @@ function MarqueeCard({ video, actions }: { video: VideoType; actions: MarqueeAct
       <VideoCard
         video={video}
         showThumbnails={actions.showThumbnails}
-        isFavorite={actions.favorites.has(video[0])}
-        onToggleFavorite={actions.onToggleFavorite}
         onBadgeClick={actions.onBadgeClick}
         onHideVideo={actions.onHideVideo}
         onUnhideVideo={actions.onUnhideVideo}
@@ -80,9 +78,7 @@ function MarqueeCard({ video, actions }: { video: VideoType; actions: MarqueeAct
 /** The card callbacks and viewer state the row passes to each card. */
 interface MarqueeActions {
   showThumbnails: boolean
-  favorites: ReadonlySet<string>
   hiddenVideos: ReadonlySet<string>
-  onToggleFavorite: (videoId: string) => void
   onBadgeClick: (text: string) => void
   onHideVideo: (videoId: string) => void
   onUnhideVideo: (videoId: string) => void
@@ -90,9 +86,7 @@ interface MarqueeActions {
 
 const NO_ACTIONS: MarqueeActions = {
   showThumbnails: true,
-  favorites: new Set(),
   hiddenVideos: new Set(),
-  onToggleFavorite: () => undefined,
   onBadgeClick: () => undefined,
   onHideVideo: () => undefined,
   onUnhideVideo: () => undefined,
@@ -229,14 +223,12 @@ export function ProfileVideosMarquee({ search }: { search: ProfileVideoSearch })
   const rowActions = useMemo<MarqueeActions>(
     () => ({
       showThumbnails: state.showThumbnails,
-      favorites: state.favorites,
       hiddenVideos: state.hiddenVideos,
-      onToggleFavorite: actions.toggleFavorite,
       onBadgeClick: () => undefined,
       onHideVideo: actions.hideVideo,
       onUnhideVideo: actions.unhideVideo,
     }),
-    [state.showThumbnails, state.favorites, state.hiddenVideos, actions],
+    [state.showThumbnails, state.hiddenVideos, actions],
   )
   return (
     <ProfileVideosMarqueeRow

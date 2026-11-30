@@ -53,10 +53,16 @@ function isKeyboardFocus(target: EventTarget): boolean {
 export interface SidebarIconRailProps {
   /** Present to show the foot button that expands the rail into the full sidebar. */
   onExpand?: () => void;
+  /**
+   * Pinned at the very foot of the rail, below the expand button — where the
+   * app puts its compact account menu while the wide column that normally
+   * carries it is hidden.
+   */
+  footer?: React.ReactNode;
   className?: string;
 }
 
-export function SidebarIconRail({ onExpand, className }: SidebarIconRailProps) {
+export function SidebarIconRail({ onExpand, footer, className }: SidebarIconRailProps) {
   const pathname = usePathname();
   const sections = React.useMemo(() => getSidebarRailSections(), []);
   const activeSectionId = railSectionForPath(pathname);
@@ -141,6 +147,18 @@ export function SidebarIconRail({ onExpand, className }: SidebarIconRailProps) {
         >
           <PanelLeftOpen className="size-5" aria-hidden="true" />
         </button>
+      ) : null}
+
+      {footer ? (
+        <div
+          data-sidebar-rail-footer
+          className={cn(
+            "flex w-full shrink-0 flex-col items-center gap-1 border-t border-border/60 pt-2",
+            onExpand ? "mt-1" : "mt-auto",
+          )}
+        >
+          {footer}
+        </div>
       ) : null}
     </nav>
   );

@@ -54,14 +54,14 @@
 import type React from "react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import { AlertCircle, Clock, Eye, ListOrdered, ListPlus, Loader2 } from "lucide-react"
+import { AlertCircle, Clock, Eye, ListChecks, ListOrdered, ListPlus, Loader2 } from "lucide-react"
 import { CommentSection } from "@debate-ai/comments"
 import { SpeechStartsDialog, type SpeechDetectionControl } from "@debate-ai/timer"
 import { ViewCount } from "@debate-ai/rankings/src/view-count"
 
 import { WatchToolbar } from "../../components/videos/watch/WatchToolbar"
 import { PlayerIconButton } from "../../components/videos/player/PlayerIconButton"
-import { AddToPlaylistButton } from "../../components/videos/playlists/AddToPlaylistButton"
+import { AddToPlaylistButton, addToPlaylistLabel } from "../../components/videos/playlists/AddToPlaylistButton"
 import { VideoDateBadge } from "../../components/videos/card/VideoDateBadge"
 import { seasonYearForDate } from "../../data/video-rows"
 import { WatchSidePanel, type WatchSideTab } from "../../components/videos/watch/WatchSidePanel"
@@ -1261,13 +1261,19 @@ export function VideoWatchPage({
                  isFullscreen={isFullscreen}
                  isTranscriptOpen={isTranscriptOpen}
                  hasTranscript={hasSidePanel}
-                 isFavorite={viewState.favorites.has(videoId)}
                  playlistControl={
                    <AddToPlaylistButton
                      videoId={videoId}
                      videoTitle={title}
-                     renderTrigger={(open) => (
-                       <PlayerIconButton size="md" icon={ListPlus} label="Add to playlist" onClick={open} />
+                     renderTrigger={(open, { inPlaylist }) => (
+                       <PlayerIconButton
+                         size="md"
+                         icon={inPlaylist ? ListChecks : ListPlus}
+                         label={addToPlaylistLabel(inPlaylist)}
+                         active={inPlaylist}
+                         className={inPlaylist ? "text-amber-600 dark:text-amber-400 bg-transparent" : undefined}
+                         onClick={open}
+                       />
                      )}
                    />
                  }
@@ -1298,7 +1304,6 @@ export function VideoWatchPage({
                  onTogglePip={handleTogglePip}
                  onToggleFullscreen={handleToggleFullscreen}
                  onToggleTranscript={() => setIsTranscriptOpen((open) => !open)}
-                 onToggleFavorite={() => viewActions.toggleFavorite(videoId)}
                  onAddToQueue={() => addToQueue(videoId, title, videoMeta)}
                  onCopyLink={handleCopyLink}
                  onCopyFormatChange={handleCopyFormatChange}
@@ -1511,8 +1516,6 @@ export function VideoWatchPage({
                 <VideoListRows
                   videos={listedVideos}
                   videoContainerRef={viewState.videoContainerRef}
-                  favorites={viewState.favorites}
-                  onToggleFavorite={viewActions.toggleFavorite}
                   onHideVideo={viewActions.hideVideo}
                   onUnhideVideo={viewActions.unhideVideo}
                   hiddenVideos={viewState.hiddenVideos}

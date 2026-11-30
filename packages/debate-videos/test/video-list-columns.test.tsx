@@ -82,8 +82,6 @@ function renderList(videos: VideoType[], layout?: "round" | "lecture"): string {
       videos,
       layout,
       videoContainerRef: { current: null },
-      favorites: new Set<string>(),
-      onToggleFavorite: () => {},
       onHideVideo: () => {},
       onUnhideVideo: () => {},
       hiddenVideos: new Set<string>(),
@@ -95,9 +93,6 @@ function headers(html: string): string[] {
   const headerRow = html.slice(html.indexOf("<thead"), html.indexOf("</thead>"));
   return [...headerRow.matchAll(/<th[^>]*>([\s\S]*?)<\/th>/g)].map(([, cell]) =>
     cell
-      // The `− Ln +` collapse stepper shares the first header with its label.
-      .replace(/<button[^>]*aria-label="(?:Collapse|Expand) one level"[\s\S]*?<\/button>/g, "")
-      .replace(/<span[^>]*>L\d+<\/span>/g, "")
       .replace(/<[^>]*>/g, "")
       .trim(),
   );
@@ -214,8 +209,9 @@ describe("the round list's tree", () => {
     const rows = [...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map(([, row]) => row);
     const row = rows.find((candidate) => candidate.includes("Team Aff")) as string;
     const firstCell = row.slice(0, row.indexOf("</td>"));
-    expect(firstCell).toContain('aria-label="Star to add to My Favorites"');
-    expect(firstCell.indexOf("Harvard")).toBeLessThan(firstCell.indexOf("Star to add"));
+    expect(firstCell).toContain('aria-label="Add to playlist"');
+    expect(firstCell.indexOf("Harvard")).toBeLessThan(firstCell.indexOf('aria-label="Add to playlist"'));
+    expect(html).not.toContain("My Favorites");
   });
 
   it("sizes the table to its columns rather than the page", () => {
@@ -245,8 +241,6 @@ describe("the round list's tree", () => {
       createElement(VideoListRows, {
         videos: [identifiableRound],
         videoContainerRef: { current: null },
-        favorites: new Set<string>(),
-        onToggleFavorite: () => {},
         onHideVideo: () => {},
         onUnhideVideo: () => {},
         hiddenVideos: new Set<string>(),
@@ -267,12 +261,11 @@ describe("the round list's tree", () => {
     expect(html).toContain("Untagged Round");
   });
 
-  it("offers the collapse-level control in the first header", () => {
+  it("leaves the collapse-level control to the toolbar, keeping the header to its columns", () => {
     const html = renderList([identifiableRound]);
-    expect(html).toContain('aria-label="Collapse one level"');
-    expect(html).toContain('aria-label="Expand one level"');
-    // Season → tournament → video.
-    expect(html).toContain(">L3<");
+    expect(html).not.toContain('aria-label="Collapse one level"');
+    expect(html).not.toContain('aria-label="Expand one level"');
+    expect(headers(html)).toEqual(["Round", "Aff", "Neg", "Date", "Views"]);
   });
 });
 

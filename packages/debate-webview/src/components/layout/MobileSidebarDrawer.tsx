@@ -5,7 +5,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { usePathname } from "next/navigation"
 import { LibrarySidebarTree, ToolSidebarFooter } from "@debate-ai/videos"
 import { playUISoundEffect } from "@debate-ai/timer"
-import { SidebarSettingsButton } from "./app-sidebar/sidebar-settings-button"
+import { SidebarAccount } from "./app-sidebar/sidebar-account"
 import { ReasonDocsSidebarPanels } from "@debate-ai/reason-docs/docs/ReasonDocsSidebarPanels"
 import { ChromeErrorBoundary } from "../../lib/ui/layout/chrome-error-boundary"
 import { mobileSidebarKind } from "../../lib/mobile-sidebar"
@@ -68,10 +68,11 @@ export function MobileSidebarDrawer({
                 <ToolSidebarFooter />
               </>
             )}
-            {/* Settings on every view, as beside the desktop column's hide
-                button. Docs is a section of the tree above. */}
-            <div className="mt-2 flex shrink-0 justify-end border-t border-border/60 pt-2">
-              <SidebarSettingsButton label />
+            {/* The account row on every view — avatar menu and Settings — as
+                at the foot of the desktop column. A phone has no hide button:
+                the drawer closes itself. Docs is a section of the tree above. */}
+            <div className="mt-auto shrink-0 border-t border-border/60 pt-2">
+              <SidebarAccount />
             </div>
           </ChromeErrorBoundary>
         </DialogPrimitive.Content>
