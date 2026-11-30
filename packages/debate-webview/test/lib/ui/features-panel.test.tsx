@@ -231,6 +231,20 @@ describe("cardHueShift", () => {
   });
 });
 
+describe("FeaturesPanel hero layout", () => {
+  const html = renderToStaticMarkup(<FeaturesPanel />);
+
+  it("puts the slogan, downloads and badges on the left and the video on the right on wide screens", () => {
+    const copy = html.indexOf('data-testid="hero-copy"');
+    const video = html.indexOf("Play video:");
+    expect(copy).toBeGreaterThan(-1);
+    expect(copy).toBeLessThan(html.indexOf("Dream is destiny."));
+    expect(html.indexOf('data-testid="readme-badges"')).toBeLessThan(video);
+    expect(html).toMatch(/class="[^"]*order-2[^"]*lg:order-1[^"]*"[^>]*data-testid="hero-copy"/);
+    expect(html).toMatch(/class="order-1 lg:order-2"/);
+  });
+});
+
 describe("FeaturesPanel downloads", () => {
   const html = renderToStaticMarkup(<FeaturesPanel />);
 
