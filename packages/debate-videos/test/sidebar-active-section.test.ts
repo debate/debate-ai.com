@@ -54,11 +54,12 @@ describe("sidebarSectionForPath", () => {
     // Practice Debates (challenges, drills and partners, one tabbed page) is
     // the Practice Debates section's — the renamed Coaching section, which
     // keeps the `coaching` id — old addresses included. Practice vs AI is
-    // part of that row; the Prep Workspace stays under Research.
+    // part of that row; the former Prep Workspace's addresses stay under Research.
     expect(sidebarSectionForPath("/practice/debates")).toBe("coaching");
     expect(sidebarSectionForPath("/practice/challenges")).toBe("coaching");
     expect(sidebarSectionForPath("/practice/drills")).toBe("coaching");
     expect(sidebarSectionForPath("/practice/prep")).toBe("research");
+    expect(sidebarSectionForPath("/research/agents")).toBe("research");
     expect(sidebarSectionForPath("/practice/judge-decision")).toBeNull();
     // Coach Workspace and News & Forums ride with the Research section,
     // forum threads included.

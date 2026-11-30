@@ -137,7 +137,7 @@ describe("AppSidebarShell with Debate Editor open", () => {
 })
 
 describe("AppSidebarShell off the editor", () => {
-  it.each(["/coaching", "/practice/prep", "/research/cards"])(
+  it.each(["/coaching", "/research", "/research/cards"])(
     "keeps the one wide column, with no rail, on %s",
     async (path) => {
       nav.pathname = path

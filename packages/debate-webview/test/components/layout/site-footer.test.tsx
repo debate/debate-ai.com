@@ -92,51 +92,60 @@ describe("SiteFooter", () => {
     expect(html).not.toMatch(/<h2[^>]*>Legal<\/h2>/);
   });
 
-  it("lists Terms and Privacy after the copyright line, not in a column or the icon row", () => {
-    const copyright = html.indexOf("© 2026 Debate AI Institute. All rights reserved.");
-    const legal = html.match(/<nav aria-label="Legal">[\s\S]*?<\/nav>/)?.[0] ?? "";
-    expect(legal).toContain('href="/legal/terms">Terms</a>');
-    expect(legal).toContain('href="/legal/privacy">Privacy</a>');
-    expect(html.indexOf(legal)).toBeGreaterThan(copyright);
-    expect(html.indexOf(legal)).toBeLessThan(html.indexOf(`<nav aria-label="Site">`));
-    expect(html).not.toMatch(/aria-label="(Terms|Privacy)"/);
-  });
-
-  it("puts the copyright, Terms and Privacy, and the icon row together in the bottom bar", () => {
-    const barStart = html.indexOf("border-t border-border pt-4");
-    const bar = html.slice(html.lastIndexOf("<div", barStart));
+  it("stacks the brand column: logo, slogan, then the icon row, then the copyright, then Terms and Privacy", () => {
+    const at = (needle: string) => html.indexOf(needle);
     const order = [
-      "© 2026 Debate AI Institute",
+      `aria-label="Debate AI home"`,
+      "If AI is humanity&#x27;s last invention",
+      `<nav aria-label="Site"`,
+      "© 2026 Debate AI Institute. All rights reserved.",
       `<nav aria-label="Legal">`,
-      `<nav aria-label="Site">`,
-    ].map((needle) => bar.indexOf(needle));
-    expect(order.every((i) => i >= 0)).toBe(true);
-    expect([...order].sort((p, q) => p - q)).toEqual(order);
-    expect(bar).not.toContain(`aria-label="Help and Support"`);
-    // The icon row is no longer under the slogan in the brand block.
-    const brand = html.slice(0, html.indexOf("<nav "));
-    expect(brand).not.toContain(`<nav aria-label="Site">`);
-  });
-
-  it("closes the link columns with Help and Support (Docs, then Email)", () => {
-    const columns = html.slice(0, html.indexOf("border-t border-border pt-4"));
-    const at = (needle: string) => columns.indexOf(needle);
-    const order = [
       `<nav aria-label="Apps">`,
-      `<nav aria-label="Help and Support">`,
-      'href="/docs"',
-      'href="mailto:support@debate-ai.com"',
     ].map(at);
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((p, q) => p - q)).toEqual(order);
     expect(columns.lastIndexOf(`<nav aria-label="`)).toBe(at(`<nav aria-label="Help and Support">`));
 
-    const email = columns.match(/<a [^>]*href="mailto:support@debate-ai.com"[^>]*>Email<\/a>/)?.[0] ?? "";
+    const legal = html.match(/<nav aria-label="Legal">[\s\S]*?<\/nav>/)?.[0] ?? "";
+    expect(legal).toContain('href="/legal/terms">Terms</a>');
+    expect(legal).toContain('href="/legal/privacy">Privacy</a>');
+    expect(html).not.toMatch(/aria-label="(Terms|Privacy)"/);
+  });
+
+  it("has no bottom bar: the icons, copyright and legal links all live in the brand column", () => {
+    const columns = html.indexOf(`<nav aria-label="Apps">`);
+    const brand = html.slice(0, columns);
+    expect(brand).toContain(`<nav aria-label="Site"`);
+    expect(brand).toContain("© 2026 Debate AI Institute");
+    expect(brand).toContain(`<nav aria-label="Legal">`);
+    // Each appears exactly once, so nothing is duplicated after the link columns.
+    expect(html.match(/<nav aria-label="Site"/g)).toHaveLength(1);
+    expect(html.match(/© 2026 Debate AI Institute/g)).toHaveLength(1);
+    expect(html.match(/<nav aria-label="Legal">/g)).toHaveLength(1);
+    expect(html).not.toContain("border-t border-border pt-4");
+    expect(html).not.toContain("sm:justify-between");
+  });
+
+  it("closes the link columns with Help and Support (Docs, then Email)", () => {
+    // The icon row also links /docs, so look for the column's own links after its heading.
+    const helpStart = html.indexOf(`<nav aria-label="Help and Support">`);
+    const at = (needle: string, from = 0) => html.indexOf(needle, from);
+    const order = [
+      at(`<nav aria-label="Apps">`),
+      helpStart,
+      at('href="/docs"', helpStart),
+      at('href="mailto:support@debate-ai.com"', helpStart),
+    ];
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect([...order].sort((p, q) => p - q)).toEqual(order);
+    expect(html.lastIndexOf(`<nav aria-label="`)).toBe(helpStart);
+
+    const email = html.match(/<a [^>]*href="mailto:support@debate-ai.com"[^>]*>Email<\/a>/)?.[0] ?? "";
     expect(email).not.toContain("_blank");
   });
 
   it("shows the Site links and YouTube as a single row of labelled icon buttons", () => {
-    const site = html.match(/<nav aria-label="Site">[\s\S]*?<\/nav>/)?.[0] ?? "";
+    const site = html.match(/<nav aria-label="Site"[^>]*>[\s\S]*?<\/nav>/)?.[0] ?? "";
     expect(site).toContain("<svg");
     for (const name of ["Docs", "Github", "Support", "Reddit", "YouTube"]) {
       expect(site).toContain(`aria-label="${name}" title="${name}"`);

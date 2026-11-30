@@ -1,6 +1,6 @@
-import { PrepWorkspacePage } from "../prep/page"
+import { ResearchWorkspacePage } from "../research/page"
 
-/** Old `/practice/briefings` address: now the Prep Workspace's "briefings" tab. */
-export default function BriefingsPage() {
-  return <PrepWorkspacePage initialSection="briefings" />
+/** Old `/practice/briefings` address: now the Research Workspace's "briefings" tab (outside Next; the Next app redirects). */
+export default function Page() {
+  return <ResearchWorkspacePage initialSection="briefings" />
 }

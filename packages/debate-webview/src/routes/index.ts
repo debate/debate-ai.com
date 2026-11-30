@@ -75,6 +75,7 @@ export const PAGE_ROUTES: AppRoute[] = [
   { pattern: "/contacts", load: () => import("./contacts/page") },
   { pattern: "/debate", load: () => import("./debate/page") },
   { pattern: "/debate/[tournament]/[teams]", load: () => import("./debate/[tournament]/[teams]/page") },
+  { pattern: "/research/agents", load: () => import("./research/agents/page") },
   { pattern: "/research/docs", load: () => import("./doc/page") },
   { pattern: "/research/docs/[slug]", load: () => import("./doc/[slug]/page") },
   { pattern: "/research/market", load: () => import("./market/page") },
@@ -103,7 +104,7 @@ export const PAGE_ROUTES: AppRoute[] = [
   { pattern: "/practice/partners", load: () => import("./practice-partners/page") },
   { pattern: "/practice/paradigm", load: () => import("./paradigm/page") },
   { pattern: "/practice/predictions", load: () => import("./predictions/page") },
-  // The Prep Workspace; the five old prep routes above and below open its tabs.
+  // The old Prep Workspace; it and the five old prep routes above and below open the Research Workspace.
   { pattern: "/practice/prep", load: () => import("./prep/page") },
   { pattern: "/practice/prep-notes", load: () => import("./prep-notes/page") },
   { pattern: "/practice/rankings", load: () => import("./videos/page") },
