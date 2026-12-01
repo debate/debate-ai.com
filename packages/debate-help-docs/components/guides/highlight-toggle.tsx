@@ -2,7 +2,7 @@
 /**
  * @file highlight-toggle.tsx
  * @description The Marks dropdown (`MarksMenu`) on the Synergy Slayer pages'
- * toolbar and in their reading mode (`reading-mode.tsx`). Every marking tool
+ * toolbar. Every marking tool
  * lives in it, in three groups:
  *
  * - **Show**: switches Underlining, Highlighting and, under it, Short
@@ -14,7 +14,7 @@
  *   boxes the reader's chosen words, bolds, tints and underlines them. The quoted excerpts in
  *   the References cards and the citation hover tooltips keep theirs either way.
  * - **Auto underline / highlight / short highlight / emphasize**: while one is
- *   on, every text selection on the page (or in reading mode) is toggled at
+ *   on, every text selection on the page is toggled at
  *   once, with no hotkey: unmarked text gets marked, and selecting text that is
  *   already marked takes the mark off that part (authored marks included, so
  *   your own highlighting overrides the page's). Highlighting is long by
@@ -57,8 +57,8 @@
  * modes last for the visit and set `data-debate-auto-<kind>` (the selection is
  * tinted, and the pointer over the content is an animated pen or pencil
  * cursor from `styles/cursors/`, while one is on; the pen arrives with a swoosh,
- * `auto-highlight-swoosh.ts`). The page's and reading
- * mode's copies of the menu stay in step through `CHANGE_EVENT`. The reader's
+ * `auto-highlight-swoosh.ts`). Every copy of the menu stays in step through
+ * `CHANGE_EVENT`. The reader's
  * own marks are not saved: they last until the page changes.
  */
 import { useEffect, useRef, useState } from "react"
@@ -91,7 +91,7 @@ import {
   undoMark,
 } from "./mark-history"
 
-/** The element marking works inside (`SYNERGY_SLAYER_CLASS` in routes/docs-page.tsx; reading mode's text too). */
+/** The element marking works inside (`SYNERGY_SLAYER_CLASS` in routes/docs-page.tsx). */
 const CONTENT_SELECTOR = ".synergy-slayer-doc"
 /** Fired on `window` when a setting or the marks change, so every copy of the controls agrees. */
 export const CHANGE_EVENT = "debate-docs-highlights-change"
@@ -404,25 +404,13 @@ async function aiCut(root: HTMLElement, signal: AbortSignal, progress: (done: nu
   return marked
 }
 
-/** The page's own text, not reading mode's copy of it. */
-const PAGE_CONTENT_SELECTOR = `${CONTENT_SELECTOR}:not([data-reading-mode-content])`
-
 /**
  * The Marks dropdown: show or hide each kind of mark, turn the auto modes on,
  * have the AI cut the text, reset to the page's default highlighting, or remove every mark.
- * `contentSelector` finds the text the AI and Reset act on (looked up on use,
- * so it can be content loaded later): the page's by default, reading mode
- * passes its own.
  */
-export function MarksMenu({
-  contentSelector = PAGE_CONTENT_SELECTOR,
-  align = "start",
-}: {
-  contentSelector?: string
-  align?: "start" | "end"
-}) {
+export function MarksMenu() {
   useAutoMarkListener()
-  const getRoot = () => document.querySelector<HTMLElement>(contentSelector)
+  const getRoot = () => document.querySelector<HTMLElement>(CONTENT_SELECTOR)
   const [open, setOpen] = useState(false)
   const settings = useSettings()
   const history = useMarkHistoryState()
@@ -440,7 +428,6 @@ export function MarksMenu({
     }
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        // Leave reading mode open: this Escape was for the menu.
         event.preventDefault()
         setOpen(false)
       }
@@ -550,10 +537,7 @@ export function MarksMenu({
         <div
           role="menu"
           aria-label="Marks"
-          className={cn(
-            "absolute top-full z-50 mt-1 min-w-64 rounded-md border bg-fd-popover p-1 text-sm text-fd-popover-foreground shadow-md",
-            align === "end" ? "right-0" : "left-0",
-          )}
+          className="absolute top-full left-0 z-50 mt-1 min-w-64 rounded-md border bg-fd-popover p-1 text-sm text-fd-popover-foreground shadow-md"
         >
           <div className={groupLabel}>Show</div>
           {MARK_KINDS.map((kind) => {

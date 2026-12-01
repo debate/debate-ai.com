@@ -49,8 +49,8 @@ export function normalizeQuestion(question: string): string {
 
 /**
  * Whether `page` names a docs page: its path under `/docs/` (or `/journal/`), plus an optional
- * `#scope` for a panel that is about more than the page (reading mode's
- * whole paper is `#paper`).
+ * `#scope` for a panel that is about more than the page (the whole paper
+ * was `#paper`; answers already saved under it still validate).
  */
 export function isSavedAnswersPage(page: unknown): page is string {
   return (

@@ -328,13 +328,10 @@ export function cloudSpeaker(voice: typeof import("@debate-ai/editor/read-voice"
   return voice.readVoiceEngine(id) === "cloudflare" && choice !== "browser" ? choice.voice : DEFAULT_CLOUD_VOICE
 }
 
-/** Reads the Synergy Slayer page (or reading mode's section) aloud: Cloudflare, racing local Kokoro when that's on. */
+/** Reads the Synergy Slayer page aloud: Cloudflare, racing local Kokoro when that's on. */
 export function VoiceReadButton({
-  contentSelector = CONTENT_SELECTOR,
   pickSpinner = pickVoiceSpinnerVariant,
 }: {
-  /** What to read; reading mode (`reading-mode.tsx`) points it at its whole section. */
-  contentSelector?: string
   /** Chooses the spinner variant when a reading starts; tests inject a fixed one. */
   pickSpinner?: () => VoiceSpinnerVariant
 } = {}) {
@@ -424,7 +421,7 @@ export function VoiceReadButton({
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
       if (menuRef.current?.contains(target) || target.closest(INTERACTIVE_SELECTOR)) return
       if (window.getSelection()?.isCollapsed === false) return
-      const root = document.querySelector(contentSelector)
+      const root = document.querySelector(CONTENT_SELECTOR)
       if (!root?.contains(target)) return
       const caret = caretAt(event.clientX, event.clientY)
       if (caret) void read(caret)
@@ -433,14 +430,14 @@ export function VoiceReadButton({
     return () => document.removeEventListener("click", onClick)
     // `read` only uses refs and stable setters, so the listener needn't change with it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, contentSelector])
+  }, [status])
 
   /**
    * Reads the page from the top, or from the start of the sentence at `from`
    * (a click on the text, which replaces the reading in progress).
    */
   const read = async (from?: { node: Node; offset: number }) => {
-    const root = document.querySelector(contentSelector)
+    const root = document.querySelector(CONTENT_SELECTOR)
     if (!root) return
     const collected = collectBlocks(root)
     let blocks = collected.blocks

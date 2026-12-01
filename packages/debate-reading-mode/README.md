@@ -1,7 +1,7 @@
 # @debate-ai/reading-mode
 
 The host-independent half of the Debate AI browser extension's reading mode,
-shared with the docs' Synergy Slayer reading mode.
+shared with the docs' Synergy Slayer Questions and Marks tools.
 
 - `@debate-ai/reading-mode/highlights`: mark a selected passage as
   `<mark class="reader-highlight">`, remove marks, list the marked passages.

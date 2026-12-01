@@ -242,8 +242,7 @@
  * stays readable (about 4:1 contrast or better across every theme in
  * debate-webview's themes.css).
  *
- * The reader's own long highlights (auto highlight, AI marks, on the page
- * and in reading mode) use exactly the page's highlight colour and style. The
+ * The reader's own long highlights (auto highlight, AI marks, on the page) use exactly the page's highlight colour and style. The
  * other reader marks need colours of their own: the theme's primary turned
  * round the colour wheel (with a floor on its chroma, so a grey theme still
  * gets a real colour), mixed into the background the same way. Short
@@ -374,7 +373,7 @@ html[data-debate-auto-summary-tag="on"] .synergy-slayer-doc ::selection {
 /*
  * Passages the reader highlights with the auto-highlighter or the AI
  * (components/guides/highlight-toggle.tsx, `toggleMarks` / `markPhrase` from
- * @debate-ai/reading-mode/marks), on the page or in reading mode.
+ * @debate-ai/reading-mode/marks), on the page.
  */
 .synergy-slayer-doc mark.reader-highlight {
   background-color: var(--debate-hl-bg);
@@ -531,11 +530,6 @@ html[data-references-docked] #nd-notebook-layout {
   --fd-toc-width: 0px !important;
 }
 
-/* Reading mode's full-screen reader is fixed to the window, so it makes room too. */
-html[data-references-docked] [role="dialog"][aria-label^="Reading mode"] {
-  right: var(--references-panel-width, 21rem);
-}
-
 /* While the panel's handle is dragged, the text under the pointer is not selected. */
 html[data-references-resizing],
 html[data-references-resizing] * {
@@ -606,7 +600,6 @@ html[data-references-resizing] * {
  * tiny label. Each `[data-toolbar-item]` holds one of the page's own buttons
  * (Copy, Ask AI, Underlining, … Info), restyled here so they keep their own
  * markup; only those trigger buttons are matched, not their menus or panels.
- * Reading mode shows some of the same buttons in their usual style.
  */
 .docs-header-toolbar [data-toolbar-item] > button,
 .docs-header-toolbar [data-toolbar-item] > div > button,

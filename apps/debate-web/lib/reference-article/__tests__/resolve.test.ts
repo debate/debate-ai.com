@@ -1,5 +1,5 @@
 /**
- * @fileoverview The docs' reference reading mode: reading the entry's own
+ * @fileoverview The reference-article lookup: reading the entry's own
  * link, searching when it has none (or it fails), refusing unsafe URLs and
  * wrong articles, the time budget, and request parsing.
  */

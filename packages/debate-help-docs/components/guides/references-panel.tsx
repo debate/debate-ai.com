@@ -16,10 +16,7 @@
  *   highlights, is what opens. Small flags on the card's top edge say what
  *   kind of source it is and whether the author is a professor or an institution.
  * - Every entry starts with a row of icon buttons (`reference-card-actions.tsx`):
- *   **Reading mode** (`reference-reading-mode.tsx`) opens the source article
- *   itself in the same reading mode modal, read from the entry's link or, with
- *   none, found by searching its title and author; **Copy** copies the
- *   citation and link; **Favorite** stars the source into the reader's
+ *   **Copy** copies the citation and link; **Favorite** stars the source into the reader's
  *   favorites, listed under Research, Library.
  * - Clicking an entry scrolls the page to where it is cited and flashes the
  *   citation; clicking again goes on to the next place it is cited, in page
@@ -30,11 +27,9 @@
  *   introduces it, with the hover cards' voice (`readCardsAloud` in
  *   `card-voice.ts`). The panel and the page follow the card being read.
  *
- * The list is rebuilt while the panel is open, so it follows reading mode's
- * pages as they load. Escape or the close button closes it (and returns focus
- * to the References button). The page's panel sits under reading mode's
- * `z-[60]` overlay and reading mode's own above it; hover cards (`z-[70]`)
- * open over both.
+ * The list is rebuilt while the panel is open, so it follows the page's
+ * content as it changes. Escape or the close button closes it (and returns
+ * focus to the References button). Hover cards (`z-[70]`) open over it.
  *
  * - **Docked, not overlaid**: from `DOCK_MIN_VIEWPORT` up, the open panel is a
  *   column at the right edge that pushes the page aside, and the page's right-hand
@@ -52,7 +47,6 @@ import { buttonVariants } from "../ui/button"
 import { SYNERGY_SLAYER_CLASS } from "../../lib/mdx/remark-debate-highlight"
 import { ReferenceCardLines, ReferenceEdgeIcons, describeReference } from "./reference-card-header"
 import { ReferenceCardActions } from "./reference-card-actions"
-import { NESTED_READER_ATTRIBUTE } from "./reading-mode-frame"
 import { readCardsAloud, stopCardVoice } from "./card-voice"
 import {
   REFERENCES_PANEL_ATTRIBUTE,
@@ -121,13 +115,8 @@ const toolButton = (active: boolean) =>
 const panelButton =
   "inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium hover:bg-fd-accent [&_svg]:size-3.5"
 
-export interface ReferencesPanelButtonProps {
-  /** The content whose citations are listed; the page's Synergy Slayer content by default. */
-  contentSelector?: string
-}
-
 /** The toolbar button and the side panel it opens (see the module doc). */
-export function ReferencesPanelButton({ contentSelector = CONTENT_SELECTOR }: ReferencesPanelButtonProps) {
+export function ReferencesPanelButton() {
   const [open, setOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const close = useCallback(() => {
@@ -148,12 +137,12 @@ export function ReferencesPanelButton({ contentSelector = CONTENT_SELECTOR }: Re
         <BookMarked />
         References
       </button>
-      {open && <ReferencesPanel contentSelector={contentSelector} onClose={close} />}
+      {open && <ReferencesPanel onClose={close} />}
     </>
   )
 }
 
-function ReferencesPanel({ contentSelector, onClose }: { contentSelector: string; onClose: () => void }) {
+function ReferencesPanel({ onClose }: { onClose: () => void }) {
   const [items, setItems] = useState<ReferenceItem[]>([])
   const [full, setFull] = useState(true)
   /** Entries opened or closed one at a time, overriding `full`. */
@@ -240,7 +229,7 @@ function ReferencesPanel({ contentSelector, onClose }: { contentSelector: string
     let observer: MutationObserver | null = null
     const collect = () => {
       frame = 0
-      const root = document.querySelector(contentSelector)
+      const root = document.querySelector(CONTENT_SELECTOR)
       setItems(root ? collectPanelItems(root) : [])
       if (root && !observer) {
         observer = new MutationObserver(() => {
@@ -250,7 +239,7 @@ function ReferencesPanel({ contentSelector, onClose }: { contentSelector: string
       }
     }
     collect()
-    // Reading mode mounts its content after the button; look again shortly.
+    // The content may mount after the button; look again shortly.
     const retry = window.setTimeout(() => {
       if (!observer) collect()
     }, 500)
@@ -259,7 +248,7 @@ function ReferencesPanel({ contentSelector, onClose }: { contentSelector: string
       if (frame) cancelAnimationFrame(frame)
       window.clearTimeout(retry)
     }
-  }, [contentSelector])
+  }, [])
 
   const stopReading = useCallback(() => {
     reader.current?.abort()
@@ -275,13 +264,10 @@ function ReferencesPanel({ contentSelector, onClose }: { contentSelector: string
       if (event.key !== "Escape" || event.defaultPrevented) return
       // A hover card open over the panel closes first.
       if (document.querySelector(".citation-tooltip[data-state$=\"open\"]")) return
-      // A source article's reader opened from an entry closes first, and takes this Escape itself.
-      if (document.querySelector(`[${NESTED_READER_ATTRIBUTE}]`)) return
       event.preventDefault()
       event.stopPropagation()
       onClose()
     }
-    // Capture, so reading mode's own Escape handler doesn't close the reader too.
     window.addEventListener("keydown", onKey, true)
     return () => window.removeEventListener("keydown", onKey, true)
   }, [onClose])
@@ -343,8 +329,7 @@ function ReferencesPanel({ contentSelector, onClose }: { contentSelector: string
         "fixed inset-y-0 right-0 flex flex-col border-l bg-fd-background text-fd-foreground",
         // Docked it sits beside the page; otherwise a drawer over it.
         docked ? "max-w-[60vw]" : "w-full shadow-2xl sm:w-[min(21rem,100vw)]",
-        // The page's panel stays under reading mode (z-[60]); reading mode's own sits above it.
-        contentSelector === CONTENT_SELECTOR ? "z-[55]" : "z-[65]",
+        "z-[55]",
       )}
     >
       {docked && (
