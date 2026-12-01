@@ -27,10 +27,17 @@ import { DebateEditorSettingsPanel } from "../../components/settings/debate-edit
  *
  * The page is the panel, edge to edge: no padding around it, and its sidebar
  * runs the full height of the viewport (the Back link sits at its top).
+ *
+ * It is exactly one viewport high, so the document never scrolls: the pane
+ * scrolls inside itself when its rows are taller than the screen. Below `md`
+ * the fixed dock bar takes the bottom of the screen, and the page keeps clear
+ * of it with its own bottom padding (`AppShell` leaves its own off for this
+ * route, `managesOwnDockClearance`). Up to 640px wide the sidebar stacks above
+ * the pane and the page grows with its content instead.
  */
 export default function SettingsPage() {
   return (
-    <div className="h-dvh bg-background">
+    <div className="h-dvh bg-background pb-[calc(88px+env(safe-area-inset-bottom))] max-[640px]:h-auto max-[640px]:min-h-dvh md:pb-0">
       {/* The panel reads its tab from useSearchParams(), which fails the
           production render with a 500 without a Suspense boundary above it. */}
       <Suspense>
