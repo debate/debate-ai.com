@@ -15,7 +15,9 @@ import {
   SelectValue,
 } from "./ui/primitives/select"
 import { Tabs, TabsList, TabsTrigger } from "./ui/primitives/tabs"
-import { LEADERBOARD_TABS, seasonLabel } from "./leaderboardUtils"
+import { ChevronLeft, ChevronRight } from "lucide-react"
+import { Button } from "./ui/primitives/button"
+import { LEADERBOARD_TABS, seasonLabel, stepSeason } from "./leaderboardUtils"
 import type { Division, LeaderboardView } from "./leaderboardTypes"
 import { ALL_TIME_SEASON } from "./AllTimeRankingsView"
 
@@ -47,6 +49,11 @@ interface LeaderboardFilterBarProps {
   onChangeYear: (val: string) => void
 }
 
+function steppedSeason(years: string[], year: string, direction: "older" | "newer"): string | null {
+  const next = stepSeason(years, year, direction)
+  return next === year ? null : next
+}
+
 /**
  * Renders a responsive row with the four event tabs (plus Parli), a Teams/Schools toggle,
  * and a season `<Select>` whose first option, "All time", shows the greatest
@@ -66,6 +73,9 @@ export function LeaderboardFilterBar({
   parli = false,
   onSelectParli,
 }: LeaderboardFilterBarProps) {
+  /** Neighbouring seasons (wrapping); `null` when stepping would not change the selection. */
+  const olderSeason = steppedSeason(years, year, "older")
+  const newerSeason = steppedSeason(years, year, "newer")
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Tabs
@@ -102,21 +112,47 @@ export function LeaderboardFilterBar({
         </TabsList>
       </Tabs>
 
-      <Select value={year} onValueChange={onChangeYear}>
-        <SelectTrigger className="w-[130px] h-9" aria-label="Season">
-          <SelectValue placeholder="Select year" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={ALL_TIME_SEASON}>
-            All time
-          </SelectItem>
-          {years.map((y) => (
-            <SelectItem key={y} value={y}>
-              {seasonLabel(y)}
+      <div className="flex items-center gap-1" role="group" aria-label="Season stepper">
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          className="size-9"
+          aria-label="Previous season"
+          title="Previous season"
+          disabled={!olderSeason}
+          onClick={() => olderSeason && onChangeYear(olderSeason)}
+        >
+          <ChevronLeft aria-hidden="true" />
+        </Button>
+        <Select value={year} onValueChange={onChangeYear}>
+          <SelectTrigger className="w-[130px] h-9" aria-label="Season">
+            <SelectValue placeholder="Select year" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL_TIME_SEASON}>
+              All time
             </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+            {years.map((y) => (
+              <SelectItem key={y} value={y}>
+                {seasonLabel(y)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          className="size-9"
+          aria-label="Next season"
+          title="Next season"
+          disabled={!newerSeason}
+          onClick={() => newerSeason && onChangeYear(newerSeason)}
+        >
+          <ChevronRight aria-hidden="true" />
+        </Button>
+      </div>
     </div>
   )
 }
