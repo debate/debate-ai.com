@@ -2,9 +2,9 @@
 /**
  * The Synergy Slayer marking tools
  * (`packages/debate-help-docs/components/guides/highlight-toggle.tsx`): the
- * Marks menu's separate Underlining / Highlighting / Short highlighting /
- * Emphasizing words / Summary tags
- * switches, the auto modes inside it that toggle each selection, the Summary tag
+ * Marks menu's single Show annotations switch (underlining, highlighting,
+ * short highlighting, emphasized words and summary tags together, with the
+ * old per-kind stored choices migrated), the auto modes inside it that toggle each selection, the Summary tag
  * mode (AI-suggested, editable summaries saved on highlights), AI marks and
  * Reset to default highlighting and Remove all marks.
  *
@@ -41,7 +41,7 @@ const html = document.documentElement
 beforeEach(() => {
   clearMarkHistory()
   localStorage.clear()
-  for (const name of ["highlights", "underlines", "short-highlights", "emphasis", "summary-tags", "minimize-unread", "auto-highlight", "auto-underline", "auto-short-highlight", "auto-emphasis", "auto-summary-tag", "auto-frame"])
+  for (const name of ["annotations", "highlights", "underlines", "short-highlights", "emphasis", "summary-tags", "minimize-unread", "auto-highlight", "auto-underline", "auto-short-highlight", "auto-emphasis", "auto-summary-tag", "auto-frame"])
     html.removeAttribute(`data-debate-${name}`)
   page = document.createElement("div")
   page.className = "synergy-slayer-doc"
@@ -83,15 +83,11 @@ async function selectAndRelease(node: Node, start: number, end: number) {
 }
 
 describe("Marks menu", () => {
-  it("lists underlining, then highlighting, then short highlighting, then summary tags", () => {
+  it("lists Show annotations first, then the auto modes, Summary tag and Minimize unread", () => {
     click(trigger())
     const labels = Array.from(toolbar.querySelectorAll('[role="menuitemcheckbox"] span:first-of-type')).map((el) => el.textContent)
     expect(labels).toEqual([
-      "Underlining",
-      "Highlighting",
-      "Short highlighting",
-      "Emphasizing words",
-      "Summary tags",
+      "Show annotations",
       "Auto underline",
       "Auto highlight",
       "Auto short highlight",
@@ -99,38 +95,84 @@ describe("Marks menu", () => {
       "Summary tag",
       "Minimize unread",
     ])
+    expect(Array.from(toolbar.querySelectorAll("button")).some((b) => /^(Underlining|Highlighting|Short highlighting|Emphasizing words|Summary tags)/.test(b.textContent ?? ""))).toBe(false)
   })
 
-  it("switches each kind separately and remembers them", () => {
-    expect(item("Highlighting").getAttribute("aria-checked")).toBe("true")
-    click(item("Underlining"))
-    expect(html.getAttribute("data-debate-underlines")).toBe("off")
-    expect(html.getAttribute("data-debate-highlights")).toBe("on")
-    expect(localStorage.getItem("debate-docs-underlines")).toBe("off")
-    click(item("Highlighting"))
-    expect(localStorage.getItem("debate-docs-highlights")).toBe("off")
-    click(item("Short highlighting"))
-    expect(html.getAttribute("data-debate-short-highlights")).toBe("off")
-    expect(localStorage.getItem("debate-docs-short-highlights")).toBe("off")
-    click(item("Emphasizing words"))
-    expect(html.getAttribute("data-debate-emphasis")).toBe("off")
-    expect(localStorage.getItem("debate-docs-emphasis")).toBe("off")
-    click(item("Summary tags"))
-    expect(html.getAttribute("data-debate-summary-tags")).toBe("off")
-    expect(localStorage.getItem("debate-docs-summary-tags")).toBe("off")
+  it("switches every kind of annotation on and off together and remembers it", () => {
+    const kinds = ["highlights", "underlines", "short-highlights", "emphasis", "summary-tags"]
+    expect(item("Show annotations").getAttribute("aria-checked")).toBe("true")
+    expect(item("Show annotations").textContent).toContain("On")
+    click(item("Show annotations"))
+    expect(item("Show annotations").getAttribute("aria-checked")).toBe("false")
+    expect(item("Show annotations").textContent).toContain("Off")
+    expect(html.getAttribute("data-debate-annotations")).toBe("off")
+    for (const kind of kinds) expect(html.getAttribute(`data-debate-${kind}`)).toBe("off")
+    expect(localStorage.getItem("debate-docs-annotations")).toBe("off")
+    click(item("Show annotations"))
+    expect(html.getAttribute("data-debate-annotations")).toBe("on")
+    for (const kind of kinds) expect(html.getAttribute(`data-debate-${kind}`)).toBe("on")
+    expect(localStorage.getItem("debate-docs-annotations")).toBe("on")
+    for (const kind of kinds) expect(localStorage.getItem(`debate-docs-${kind}`)).toBeNull()
   })
 
-  it("restores both stored choices before paint", () => {
-    localStorage.setItem("debate-docs-highlights", "off")
-    localStorage.setItem("debate-docs-underlines", "off")
-    localStorage.setItem("debate-docs-short-highlights", "off")
-    html.removeAttribute("data-debate-highlights")
-    html.removeAttribute("data-debate-underlines")
-    html.removeAttribute("data-debate-short-highlights")
+  it("restores a stored off before paint, for every kind", () => {
+    localStorage.setItem("debate-docs-annotations", "off")
     new Function(HIGHLIGHT_INIT_SCRIPT)()
-    expect(html.getAttribute("data-debate-highlights")).toBe("off")
-    expect(html.getAttribute("data-debate-underlines")).toBe("off")
-    expect(html.getAttribute("data-debate-short-highlights")).toBe("off")
+    for (const name of ["annotations", "highlights", "underlines", "short-highlights", "emphasis", "summary-tags"]) {
+      expect(html.getAttribute(`data-debate-${name}`)).toBe("off")
+    }
+  })
+
+  it("leaves everything on when nothing is stored", () => {
+    for (const name of ["annotations", "highlights"]) html.removeAttribute(`data-debate-${name}`)
+    new Function(HIGHLIGHT_INIT_SCRIPT)()
+    expect(html.getAttribute("data-debate-annotations")).toBeNull()
+    expect(html.getAttribute("data-debate-highlights")).toBeNull()
+  })
+
+  describe("old per-kind choices", () => {
+    const legacy = ["highlights", "underlines", "short-highlights", "emphasis", "summary-tags"]
+    const remount = () => {
+      act(() => root.unmount())
+      for (const name of ["annotations", ...legacy]) html.removeAttribute(`data-debate-${name}`)
+      new Function(HIGHLIGHT_INIT_SCRIPT)()
+      root = createRoot(toolbar)
+      act(() => root.render(<MarksMenu />))
+    }
+
+    it("map to off only when all five were off, and the old keys are removed", () => {
+      for (const kind of legacy) localStorage.setItem(`debate-docs-${kind}`, "off")
+      remount()
+      expect(html.getAttribute("data-debate-highlights")).toBe("off")
+      expect(item("Show annotations").getAttribute("aria-checked")).toBe("false")
+      expect(localStorage.getItem("debate-docs-annotations")).toBe("off")
+      for (const kind of legacy) expect(localStorage.getItem(`debate-docs-${kind}`)).toBeNull()
+    })
+
+    it("map to on for a mix of on and off, shown again on every kind", () => {
+      localStorage.setItem("debate-docs-highlights", "off")
+      localStorage.setItem("debate-docs-underlines", "off")
+      localStorage.setItem("debate-docs-short-highlights", "on")
+      remount()
+      for (const kind of legacy) expect(html.getAttribute(`data-debate-${kind}`)).toBe("on")
+      expect(item("Show annotations").getAttribute("aria-checked")).toBe("true")
+      expect(localStorage.getItem("debate-docs-annotations")).toBe("on")
+      for (const kind of legacy) expect(localStorage.getItem(`debate-docs-${kind}`)).toBeNull()
+    })
+
+    it("count a missing key as on, so four off and one unset is on", () => {
+      for (const kind of legacy.slice(0, 4)) localStorage.setItem(`debate-docs-${kind}`, "off")
+      remount()
+      expect(item("Show annotations").getAttribute("aria-checked")).toBe("true")
+    })
+
+    it("lose to an already stored Show annotations choice", () => {
+      localStorage.setItem("debate-docs-annotations", "off")
+      localStorage.setItem("debate-docs-highlights", "on")
+      remount()
+      expect(item("Show annotations").getAttribute("aria-checked")).toBe("false")
+      expect(localStorage.getItem("debate-docs-highlights")).toBeNull()
+    })
   })
 
   it("AI highlight & underline marks the quoted phrases", async () => {
@@ -320,10 +362,13 @@ describe("Auto modes in the Marks menu", () => {
     expect(off?.classList.contains("debate-hl--no-highlight")).toBe(false)
   })
 
-  it("turning a mode on shows its kind again", () => {
-    html.setAttribute("data-debate-highlights", "off")
+  it("turning a mode on shows annotations again", () => {
+    click(item("Show annotations"))
+    expect(html.getAttribute("data-debate-highlights")).toBe("off")
     click(item("Auto highlight"))
+    expect(html.getAttribute("data-debate-annotations")).toBe("on")
     expect(html.getAttribute("data-debate-highlights")).toBe("on")
+    expect(item("Show annotations").getAttribute("aria-checked")).toBe("true")
   })
 
   it("long and short auto highlighting are either-or, long by default", () => {
@@ -589,16 +634,16 @@ describe("Summary tag", () => {
     expect(tagged()).toBe("Edited")
   })
 
-  it("leaves clicks alone when summary tags are switched off, and Remove all marks clears them", async () => {
+  it("leaves clicks alone when annotations are switched off, and Remove all marks clears them", async () => {
     generate.mockResolvedValue("First")
     await selectAndRelease(marks()[0].firstChild!, 0, 6)
     await flush()
     click(cardButton("Save"))
-    click(item("Summary tags"))
+    click(item("Show annotations"))
     expect(html.getAttribute("data-debate-summary-tags")).toBe("off")
     act(() => marks()[0].click())
     expect(card()).toBeNull()
-    click(item("Summary tags"))
+    click(item("Show annotations"))
     click(item("Remove all marks"))
     expect(page.querySelector("[data-summary-tag]")).toBeNull()
   })

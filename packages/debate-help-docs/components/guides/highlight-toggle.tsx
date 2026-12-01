@@ -5,14 +5,13 @@
  * toolbar and in their reading mode (`reading-mode.tsx`). Every marking tool
  * lives in it, in three groups:
  *
- * - **Show**: switches Underlining, Highlighting and, under it, Short
- *   highlighting and Emphasizing words on or off separately. "Highlighting" is the (long)
- *   background of the `==text==` marks authored into the MDX
- *   (`lib/mdx/remark-debate-highlight.ts`) and of the reader's highlights;
- *   "Underlining" is their underline; "Short highlighting" is the reader's
- *   secondary, minimal highlight (a low marker stroke); "Emphasizing words"
- *   boxes the reader's chosen words, bolds, tints and underlines them. The quoted excerpts in
- *   the References cards and the citation hover tooltips keep theirs either way.
+ * - **Show annotations**: one On/Off switch for every kind of annotation at
+ *   once: underlining, (long) highlighting (the background of the `==text==`
+ *   marks authored into the MDX (`lib/mdx/remark-debate-highlight.ts`) and of
+ *   the reader's highlights), short highlighting (the reader's secondary,
+ *   minimal highlight, a low marker stroke), emphasized words (boxed, bolded,
+ *   tinted and underlined) and summary tags. The quoted excerpts in the
+ *   References cards and the citation hover tooltips keep theirs either way.
  * - **Auto underline / highlight / short highlight / emphasize**: while one is
  *   on, every text selection on the page (or in reading mode) is toggled at
  *   once, with no hotkey: unmarked text gets marked, and selecting text that is
@@ -22,7 +21,7 @@
  *   run with auto underline and auto emphasize. The marking is `toggleMarks`
  *   from `@debate-ai/reading-mode/marks`. The reader's long highlights look
  *   exactly like the page's (`styles/docs.css`).
- * - **Summary tag** (Show: "Summary tags"; mode: "Summary tag"): with the mode
+ * - **Summary tag** (shown by Show annotations; mode: "Summary tag"): with the mode
  *   on, selecting highlighted text (long or short, one highlight or several)
  *   opens a card (`summary-tag.tsx`) with an AI-suggested one-sentence summary
  *   the reader can edit, then Save. The summary is an annotation on those
@@ -34,7 +33,7 @@
  *   AI, reset, removed all) is kept, the last 50 of them (`mark-history.ts`);
  *   Cmd/Ctrl+Z undoes and Cmd/Ctrl+Shift+Z or Ctrl+Y redoes, except in text fields.
  * - **Minimize unread**: a view switch, off by default (and so not under Show,
- *   which are all on by default). While on, the body text of the page (and of
+ *   which is on by default). While on, the body text of the page (and of
  *   the References cards) that is not underlined, highlighted (long or short)
  *   or emphasized renders at 8pt, so only what was marked reads at full size.
  *   Pure CSS (`styles/docs.css`) keyed off `data-debate-minimize-unread` and
@@ -47,13 +46,20 @@
  *   **Remove all marks**, which clears every mark and highlight of every kind
  *   (the page's own included; Reset brings those back).
  *
- * Show/hide choices (and Minimize unread) are stored per browser, so they carry across every
- * Synergy Slayer page, and applied as `data-debate-highlights` /
- * `data-debate-underlines` / `data-debate-short-highlights` / `data-debate-emphasis` / `data-debate-summary-tags` on `<html>`;
- * `styles/docs.css` keys the styling off them, inside `.synergy-slayer-doc`
- * only. The show switches are on unless the reader turned them off and Minimize
+ * Show annotations (and Minimize unread) are stored per browser, so they carry across every
+ * Synergy Slayer page (`debate-docs-annotations`), and applied as
+ * `data-debate-annotations` plus one attribute per kind, `data-debate-highlights` /
+ * `data-debate-underlines` / `data-debate-short-highlights` / `data-debate-emphasis` / `data-debate-summary-tags`,
+ * all set together on `<html>`; `styles/docs.css` (and anything else that
+ * decorates annotations, such as tag icons) keys off them, inside `.synergy-slayer-doc`
+ * only. Show annotations is on unless the reader turned it off and Minimize
  * unread is off unless the reader turned it on. `HIGHLIGHT_INIT_SCRIPT`
- * applies a stored "off" (or, for Minimize unread, "on") before first paint, so it never flashes. The auto
+ * applies a stored "off" (or, for Minimize unread, "on") before first paint, so it never flashes.
+ *
+ * Before the single switch, each kind had its own stored choice
+ * (`debate-docs-highlights`, `-underlines`, `-short-highlights`, `-emphasis`,
+ * `-summary-tags`). Those map to Show annotations On unless all five were
+ * stored "off" (missing keys count as on); the old keys are then removed. The auto
  * modes last for the visit and set `data-debate-auto-<kind>` (the selection is
  * tinted, and the pointer over the content is an animated pen or pencil
  * cursor from `styles/cursors/`, while one is on; the pen arrives with a swoosh,
@@ -62,7 +68,7 @@
  * own marks are not saved: they last until the page changes.
  */
 import { useEffect, useRef, useState } from "react"
-import { Bold, Check, ChevronDown, Highlighter, Eraser, Loader2, Minimize2, Redo2, RotateCcw, Sparkles, Tag, Underline, Undo2, type LucideIcon } from "lucide-react"
+import { Bold, Check, ChevronDown, Eye, Highlighter, Eraser, Loader2, Minimize2, Redo2, RotateCcw, Sparkles, Tag, Underline, Undo2, type LucideIcon } from "lucide-react"
 import {
   AUTO_CUT_SYSTEM_PROMPT,
   autoCutPrompt,
@@ -96,12 +102,15 @@ const CONTENT_SELECTOR = ".synergy-slayer-doc"
 /** Fired on `window` when a setting or the marks change, so every copy of the controls agrees. */
 export const CHANGE_EVENT = "debate-docs-highlights-change"
 
+/** The one stored switch behind "Show annotations". */
+const ANNOTATIONS_SETTING = "annotations"
+/** The per-kind attributes Show annotations sets together on `<html>` (CSS keys off them); they have no storage of their own. */
 type ShowSetting = "highlights" | "underlines" | "short-highlights" | "emphasis" | "summary-tags"
 /** The Summary tag mode isn't a `MarkKind`: it annotates highlights instead of toggling a mark. */
 const SUMMARY_MODE = "auto-summary-tag"
 /** Not a mark either: dims the unmarked body text. */
 const MINIMIZE_SETTING = "minimize-unread"
-type Setting = ShowSetting | `auto-${MarkKind}` | typeof SUMMARY_MODE | typeof MINIMIZE_SETTING
+type Setting = typeof ANNOTATIONS_SETTING | `auto-${MarkKind}` | typeof SUMMARY_MODE | typeof MINIMIZE_SETTING
 
 const SHOW_SETTING: Record<MarkKind, ShowSetting> = {
   highlight: "highlights",
@@ -110,33 +119,57 @@ const SHOW_SETTING: Record<MarkKind, ShowSetting> = {
   emphasis: "emphasis",
 }
 const AUTO_SETTING = (kind: MarkKind): Setting => `auto-${kind}`
-const SUMMARY_SHOW_SETTING: ShowSetting = "summary-tags"
-const SHOW_SETTINGS: ShowSetting[] = [...Object.values(SHOW_SETTING), SUMMARY_SHOW_SETTING]
+const SHOW_SETTINGS: ShowSetting[] = [...Object.values(SHOW_SETTING), "summary-tags"]
 
-/** Where each show/hide choice (and Minimize unread) is kept, in this browser. The auto modes aren't kept. */
+/** Where Show annotations and Minimize unread are kept, in this browser. The auto modes aren't kept. */
 const storageKeyOf = (setting: Setting) =>
-  (SHOW_SETTINGS as string[]).includes(setting) || setting === MINIMIZE_SETTING ? `debate-docs-${setting}` : null
-const attributeOf = (setting: Setting) => `data-debate-${setting}`
-/** The show switches start on, the auto modes and Minimize unread off. */
+  setting === ANNOTATIONS_SETTING || setting === MINIMIZE_SETTING ? `debate-docs-${setting}` : null
+/** The per-kind switches Show annotations replaced; stored choices under these keys are migrated and removed. */
+const LEGACY_STORAGE_KEYS = SHOW_SETTINGS.map((setting) => `debate-docs-${setting}`)
+const attributeOf = (setting: Setting | ShowSetting) => `data-debate-${setting}`
+/** Show annotations starts on, the auto modes and Minimize unread off. */
 const defaultOn = (setting: Setting) => !setting.startsWith("auto-") && setting !== MINIMIZE_SETTING
 
-/** How each kind reads in the menu, in its order: underlining, long and short highlighting, emphasis. */
-const KIND_LABEL: Record<MarkKind, { show: string; auto: string; icon: LucideIcon; nested?: boolean }> = {
-  underline: { show: "Underlining", auto: "Auto underline", icon: Underline },
-  highlight: { show: "Highlighting", auto: "Auto highlight", icon: Highlighter },
-  "short-highlight": { show: "Short highlighting", auto: "Auto short highlight", icon: Highlighter, nested: true },
-  emphasis: { show: "Emphasizing words", auto: "Auto emphasize words", icon: Bold, nested: true },
+/** The stored per-kind choices as one: off only when all five were "off", otherwise on; null when none were stored. */
+function legacyAnnotations(read: (key: string) => string | null): boolean | null {
+  const stored = LEGACY_STORAGE_KEYS.map(read)
+  if (stored.every((value) => value === null)) return null
+  return !stored.every((value) => value === "off")
+}
+
+/** Moves stored per-kind choices into the single Show annotations key and drops the old ones. */
+function migrateLegacyStorage() {
+  try {
+    const annotations = legacyAnnotations((key) => localStorage.getItem(key))
+    if (annotations === null) return
+    const key = storageKeyOf(ANNOTATIONS_SETTING)!
+    if (localStorage.getItem(key) === null) localStorage.setItem(key, annotations ? "on" : "off")
+    for (const legacy of LEGACY_STORAGE_KEYS) localStorage.removeItem(legacy)
+  } catch {
+    // Blocked storage: nothing was kept anyway.
+  }
+}
+
+/** Sets a setting's attribute on `<html>`; Show annotations also sets every per-kind one. */
+function applyAttributes(setting: Setting, on: boolean) {
+  const value = on ? "on" : "off"
+  const html = document.documentElement
+  html.setAttribute(attributeOf(setting), value)
+  if (setting === ANNOTATIONS_SETTING) for (const kind of SHOW_SETTINGS) html.setAttribute(attributeOf(kind), value)
+}
+
+/** How each kind reads in the auto section of the menu, in its order: underlining, long and short highlighting, emphasis. */
+const KIND_LABEL: Record<MarkKind, { auto: string; icon: LucideIcon; nested?: boolean }> = {
+  underline: { auto: "Auto underline", icon: Underline },
+  highlight: { auto: "Auto highlight", icon: Highlighter },
+  "short-highlight": { auto: "Auto short highlight", icon: Highlighter, nested: true },
+  emphasis: { auto: "Auto emphasize words", icon: Bold, nested: true },
 }
 /** Long and short auto highlighting are either-or: turning one on turns the other off. */
 const EXCLUSIVE: Partial<Record<MarkKind, MarkKind>> = { highlight: "short-highlight", "short-highlight": "highlight" }
 
 /** Inline script for the docs layout: restores a stored "off" (Minimize unread: "on") before paint. */
-export const HIGHLIGHT_INIT_SCRIPT = `try{${([...SHOW_SETTINGS, MINIMIZE_SETTING] as Setting[])
-  .map((setting) => {
-    const stored = defaultOn(setting) ? "off" : "on"
-    return `if(localStorage.getItem(${JSON.stringify(storageKeyOf(setting))})===${JSON.stringify(stored)})document.documentElement.setAttribute(${JSON.stringify(attributeOf(setting))},${JSON.stringify(stored)});`
-  })
-  .join("")}}catch(e){}`
+export const HIGHLIGHT_INIT_SCRIPT = `try{var h=document.documentElement,s=localStorage,a=s.getItem(${JSON.stringify(storageKeyOf(ANNOTATIONS_SETTING))});if(a===null){var l=${JSON.stringify(LEGACY_STORAGE_KEYS)}.map(function(k){return s.getItem(k)});if(l.length&&l.every(function(v){return v==="off"}))a="off"}if(a==="off"){${JSON.stringify(([ANNOTATIONS_SETTING, ...SHOW_SETTINGS] as const).map((setting) => attributeOf(setting)))}.forEach(function(n){h.setAttribute(n,"off")})}if(s.getItem(${JSON.stringify(storageKeyOf(MINIMIZE_SETTING))})==="on")h.setAttribute(${JSON.stringify(attributeOf(MINIMIZE_SETTING))},"on")}catch(e){}`
 
 function readSetting(setting: Setting): boolean {
   const attribute = document.documentElement.getAttribute(attributeOf(setting))
@@ -145,14 +178,16 @@ function readSetting(setting: Setting): boolean {
   if (!key) return defaultOn(setting)
   try {
     const stored = localStorage.getItem(key)
-    return stored === "on" ? true : stored === "off" ? false : defaultOn(setting)
+    if (stored === "on" || stored === "off") return stored === "on"
+    if (setting === ANNOTATIONS_SETTING) return legacyAnnotations((legacy) => localStorage.getItem(legacy)) ?? defaultOn(setting)
+    return defaultOn(setting)
   } catch {
     return defaultOn(setting)
   }
 }
 
 function writeSetting(setting: Setting, on: boolean) {
-  document.documentElement.setAttribute(attributeOf(setting), on ? "on" : "off")
+  applyAttributes(setting, on)
   const key = storageKeyOf(setting)
   if (key) {
     try {
@@ -179,17 +214,18 @@ function useMarkHistoryState() {
 
 /** Every setting, kept in step with every other copy of the controls. */
 function useSettings(): Record<Setting, boolean> {
-  const all: Setting[] = [...SHOW_SETTINGS, MINIMIZE_SETTING, ...MARK_KINDS.map(AUTO_SETTING), SUMMARY_MODE]
+  const all: Setting[] = [ANNOTATIONS_SETTING, MINIMIZE_SETTING, ...MARK_KINDS.map(AUTO_SETTING), SUMMARY_MODE]
   const read = () => Object.fromEntries(all.map((setting) => [setting, readSetting(setting)])) as Record<Setting, boolean>
   const [values, setValues] = useState(
     () => Object.fromEntries(all.map((setting) => [setting, defaultOn(setting)])) as Record<Setting, boolean>,
   )
   useEffect(() => {
+    migrateLegacyStorage()
     const current = read()
     setValues(current)
     // Hydrating <html> can drop the attribute HIGHLIGHT_INIT_SCRIPT set, which
     // left the menu saying "off" over a page still showing highlights.
-    for (const setting of all) document.documentElement.setAttribute(attributeOf(setting), current[setting] ? "on" : "off")
+    for (const setting of all) applyAttributes(setting, current[setting])
     const onChange = () => setValues(read())
     window.addEventListener(CHANGE_EVENT, onChange)
     return () => window.removeEventListener(CHANGE_EVENT, onChange)
@@ -198,7 +234,7 @@ function useSettings(): Record<Setting, boolean> {
   return values
 }
 
-/** Turns an auto mode on or off; on also shows its kind (marks you can't see are no use). */
+/** Turns an auto mode on or off; on also shows annotations (marks you can't see are no use). */
 function setAutoMode(kind: MarkKind, on: boolean) {
   const hadPen = autoCursorFor((k) => readSetting(AUTO_SETTING(k))) === "pen"
   if (on) {
@@ -206,7 +242,7 @@ function setAutoMode(kind: MarkKind, on: boolean) {
     if (other && readSetting(AUTO_SETTING(other))) writeSetting(AUTO_SETTING(other), false)
     // Selecting would otherwise both mark the text and open the summary card.
     if (readSetting(SUMMARY_MODE)) writeSetting(SUMMARY_MODE, false)
-    writeSetting(SHOW_SETTING[kind], true)
+    writeSetting(ANNOTATIONS_SETTING, true)
   }
   writeSetting(AUTO_SETTING(kind), on)
   // The swoosh goes with the pen appearing, not with every toggle: switching
@@ -214,11 +250,11 @@ function setAutoMode(kind: MarkKind, on: boolean) {
   if (on && !hadPen && autoCursorFor((k) => readSetting(AUTO_SETTING(k))) === "pen") playAutoHighlightSwoosh()
 }
 
-/** Turns the Summary tag mode on or off; on shows summary tags and puts the other auto modes away. */
+/** Turns the Summary tag mode on or off; on shows annotations and puts the other auto modes away. */
 function setSummaryMode(on: boolean) {
   if (on) {
     for (const kind of MARK_KINDS) if (readSetting(AUTO_SETTING(kind))) writeSetting(AUTO_SETTING(kind), false)
-    writeSetting(SUMMARY_SHOW_SETTING, true)
+    writeSetting(ANNOTATIONS_SETTING, true)
   }
   writeSetting(SUMMARY_MODE, on)
 }
@@ -240,7 +276,7 @@ function selectionRoot(range: Range): HTMLElement | null {
 
 /** A click on a tagged highlight opens its summary to edit or delete (not while text is selected). */
 function onSummaryClick(event: MouseEvent) {
-  if (!readSetting(SUMMARY_SHOW_SETTING) || !(event.target instanceof Node)) return
+  if (!readSetting(ANNOTATIONS_SETTING) || !(event.target instanceof Node)) return
   const selection = window.getSelection()
   if (selection && !selection.isCollapsed) return
   const start = event.target.nodeType === Node.ELEMENT_NODE ? (event.target as Element) : event.target.parentElement
@@ -408,7 +444,7 @@ async function aiCut(root: HTMLElement, signal: AbortSignal, progress: (done: nu
 const PAGE_CONTENT_SELECTOR = `${CONTENT_SELECTOR}:not([data-reading-mode-content])`
 
 /**
- * The Marks dropdown: show or hide each kind of mark, turn the auto modes on,
+ * The Marks dropdown: show or hide all annotations, turn the auto modes on,
  * have the AI cut the text, reset to the page's default highlighting, or remove every mark.
  * `contentSelector` finds the text the AI and Reset act on (looked up on use,
  * so it can be content loaded later): the page's by default, reading mode
@@ -463,8 +499,7 @@ export function MarksMenu({
     setOpen(false)
     const root = getRoot()
     if (!root) return setStatus("Nothing to mark yet")
-    writeSetting("highlights", true)
-    writeSetting("underlines", true)
+    writeSetting(ANNOTATIONS_SETTING, true)
     const controller = new AbortController()
     abortRef.current = controller
     setBusy(true)
@@ -486,7 +521,7 @@ export function MarksMenu({
     setOpen(false)
     const root = getRoot()
     if (root) recordMarkChange(root, () => clearMarks(root))
-    for (const setting of SHOW_SETTINGS) if (!settings[setting]) writeSetting(setting, true)
+    if (!settings[ANNOTATIONS_SETTING]) writeSetting(ANNOTATIONS_SETTING, true)
     if (settings[MINIMIZE_SETTING]) writeSetting(MINIMIZE_SETTING, false)
     window.dispatchEvent(new Event(CHANGE_EVENT))
     setStatus("Default highlighting")
@@ -517,6 +552,7 @@ export function MarksMenu({
   const activeAuto = MARK_KINDS.filter((kind) => settings[AUTO_SETTING(kind)])
   useAutoCursor(activeAuto.join())
   const summaryMode = settings[SUMMARY_MODE]
+  const annotations = settings[ANNOTATIONS_SETTING]
   const ButtonIcon = summaryMode ? Tag : activeAuto.length ? KIND_LABEL[activeAuto[activeAuto.length - 1]].icon : Underline
   const buttonLabel =
     status ??
@@ -538,7 +574,7 @@ export function MarksMenu({
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
-        title="Marks: show or hide underlining and highlighting, auto-mark what you select, or have the AI mark the text"
+        title="Marks: show or hide annotations, auto-mark what you select, or have the AI mark the text"
         className={toolButton(activeAuto.length > 0 || summaryMode)}
         onClick={() => setOpen((value) => !value)}
       >
@@ -556,38 +592,18 @@ export function MarksMenu({
           )}
         >
           <div className={groupLabel}>Show</div>
-          {MARK_KINDS.map((kind) => {
-            const { show, icon: Icon, nested } = KIND_LABEL[kind]
-            const setting = SHOW_SETTING[kind]
-            const on = settings[setting]
-            return (
-              <button
-                key={setting}
-                type="button"
-                role="menuitemcheckbox"
-                aria-checked={on}
-                className={cn(itemClass, nested && "pl-7")}
-                onClick={() => writeSetting(setting, !on)}
-              >
-                <Icon className={cn("text-fd-muted-foreground", nested ? "size-3.5" : "size-4")} />
-                <span className="flex-1">{show}</span>
-                <span className="text-xs text-fd-muted-foreground">{on ? "On" : "Off"}</span>
-                {on && <Check className="size-4" />}
-              </button>
-            )
-          })}
           <button
             type="button"
             role="menuitemcheckbox"
-            aria-checked={settings[SUMMARY_SHOW_SETTING]}
-            title="The summary tags on highlighted text: a badge after the highlight, the summary on hover, click to edit"
+            aria-checked={annotations}
+            title="Show or hide every annotation at once: underlining, highlighting, short highlighting, emphasized words and summary tags"
             className={itemClass}
-            onClick={() => writeSetting(SUMMARY_SHOW_SETTING, !settings[SUMMARY_SHOW_SETTING])}
+            onClick={() => writeSetting(ANNOTATIONS_SETTING, !annotations)}
           >
-            <Tag className="size-4 text-fd-muted-foreground" />
-            <span className="flex-1">Summary tags</span>
-            <span className="text-xs text-fd-muted-foreground">{settings[SUMMARY_SHOW_SETTING] ? "On" : "Off"}</span>
-            {settings[SUMMARY_SHOW_SETTING] && <Check className="size-4" />}
+            <Eye className="size-4 text-fd-muted-foreground" />
+            <span className="flex-1">Show annotations</span>
+            <span className="text-xs text-fd-muted-foreground">{annotations ? "On" : "Off"}</span>
+            {annotations && <Check className="size-4" />}
           </button>
           <div role="separator" className="my-1 border-t" />
           <div className={groupLabel}>Select text to mark it, select marked text to unmark it</div>
@@ -689,7 +705,7 @@ export function MarksMenu({
       <SummaryTagCard
         getRoot={getRoot}
         onChanged={() => {
-          writeSetting(SUMMARY_SHOW_SETTING, true)
+          writeSetting(ANNOTATIONS_SETTING, true)
           window.dispatchEvent(new Event(CHANGE_EVENT))
         }}
       />
