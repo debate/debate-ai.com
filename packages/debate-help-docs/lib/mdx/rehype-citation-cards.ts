@@ -31,8 +31,10 @@ import path from 'node:path';
 import { contentFolderUrl } from '../fumadocs/base-path';
 import {
   buildCitationIndex,
+  citeAuthors,
   htmlToText,
   parseReferences,
+  spokenCite,
   type CitationIndex,
   type ReferenceEntry,
 } from './citation-cards';
@@ -41,6 +43,8 @@ import { linkCitations, type HastNode } from './citation-links';
 import { referenceQuoteStatus } from '../reference-quote-status';
 import {
   COLLECTIVE_CONSCIOUSNESS_DIR,
+  SYNERGY_SLAYER_ACTIVISM_DIR,
+  SYNERGY_SLAYER_COLLECTIVE_CONSCIOUSNESS_DIR,
   SYNERGY_SLAYER_CRITICAL_THEORY_DIR,
   SYNERGY_SLAYER_DIR,
   SYNERGY_SLAYER_DIVERSITY_DIR,
@@ -79,6 +83,16 @@ export const SYNERGY_SLAYER_DIVERSITY_CITATIONS: CitationCollection = {
 
 export const COLLECTIVE_CONSCIOUSNESS_CITATIONS: CitationCollection = {
   dir: COLLECTIVE_CONSCIOUSNESS_DIR,
+  references: 'references.mdx',
+};
+
+export const SYNERGY_SLAYER_ACTIVISM_CITATIONS: CitationCollection = {
+  dir: SYNERGY_SLAYER_ACTIVISM_DIR,
+  references: 'references.mdx',
+};
+
+export const SYNERGY_SLAYER_COLLECTIVE_CONSCIOUSNESS_CITATIONS: CitationCollection = {
+  dir: SYNERGY_SLAYER_COLLECTIVE_CONSCIOUSNESS_DIR,
   references: 'references.mdx',
 };
 
@@ -164,6 +178,21 @@ function backlinksElement(pages: PageBacklinks[]): HastNode {
 }
 
 /**
+ * What the References panel needs to list the page's own entries without
+ * re-parsing their text: the first author's surname (the sort key), the authors
+ * as the panel shows them, the year as cited, and the spoken cite.
+ */
+export function referenceData(entry: ReferenceEntry): Record<string, string> {
+  return {
+    dataReferenceNumber: String(entry.number),
+    dataReferenceSurname: entry.surnames[0]?.trim() ?? '',
+    dataReferenceAuthors: citeAuthors(entry),
+    dataReferenceYear: entry.year,
+    dataReferenceSpoken: spokenCite(entry),
+  };
+}
+
+/**
  * Puts each entry's anchor id on its list item of the References page, and
  * its card-text status icon on the end of the summary line. An entry written
  * as plain Markdown, with no `<details>` card, has no summary and gets the
@@ -177,7 +206,11 @@ function addAnchors(tree: HastNode, entries: ReferenceEntry[], href: string, bac
   items.forEach((item, i) => {
     const entry = entries[i];
     if (!entry) return;
-    item.properties = { ...item.properties, id: entry.id };
+    item.properties = {
+      ...item.properties,
+      id: entry.id,
+      ...referenceData(entry),
+    };
     const host = findSummary(item) ?? item;
     const pages = backlinks.get(entry.id);
     host.children = [
@@ -214,6 +247,8 @@ export function rehypeCitationCards(options: { collections?: CitationCollection[
     SYNERGY_SLAYER_INTRINSICNESS_CITATIONS,
     SYNERGY_SLAYER_DIVERSITY_CITATIONS,
     COLLECTIVE_CONSCIOUSNESS_CITATIONS,
+    SYNERGY_SLAYER_ACTIVISM_CITATIONS,
+    SYNERGY_SLAYER_COLLECTIVE_CONSCIOUSNESS_CITATIONS,
   ];
   return (tree: HastNode, file?: { path?: string; history?: string[] }) => {
     const filePath = file?.path ?? file?.history?.[0];
