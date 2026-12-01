@@ -7,7 +7,7 @@
 "use client"
 
 import { teamDisplayParts, type RankingEntry } from "../index"
-import { LegendStatusBadge } from "./LegendStatusBadge"
+import { RatingBadge } from "./RatingBadge"
 import { RatingDigits } from "./RatingDigits"
 import Link from "next/link"
 import { ChevronDown, ChevronUp, Info } from "lucide-react"
@@ -180,7 +180,7 @@ const COLUMNS: Column[] = [
     render: (e) => (
       <span className="inline-flex flex-col items-end gap-0.5">
         <RatingDigits value={e.adjustedRating} />
-        <LegendStatusBadge rating={e.adjustedRating} />
+        <RatingBadge rating={e.adjustedRating} />
       </span>
     ),
   },
