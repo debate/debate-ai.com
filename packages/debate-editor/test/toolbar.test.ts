@@ -87,15 +87,17 @@ describe("two-row toolbar", () => {
     const host = ribbon();
     const all = [...host.querySelectorAll("#ribbon button, #ribbon input")].filter((el) => el.id);
     const inRows = rows().flatMap((r) => [...r.querySelectorAll("button, input")].filter((el) => el.id));
-    const outside = all.filter((el) => !el.closest(".ribbon-row") && el.closest("#timer-panel") === null);
+    const inFormat = [...host.querySelectorAll("#ribbon-strip > .ribbon-rows > .ribbon-format-section button")].filter((el) => el.id);
+    const placed = [...inRows, ...inFormat];
+    const outside = all.filter((el) => !el.closest(".ribbon-row, .ribbon-format-section") && el.closest("#timer-panel") === null);
     expect(outside.map((el) => el.id)).toEqual([]);
-    expect(new Set(inRows.map((el) => el.id)).size).toBe(inRows.length);
-    expect(inRows.length).toBe(all.length);
+    expect(new Set(placed.map((el) => el.id)).size).toBe(placed.length);
+    expect(placed.length).toBe(all.length);
   });
 
   it("keeps logical groups whole: each panel's buttons share one row", () => {
     const [one, two] = rows();
-    for (const id of ["undo-redo-stack", "file-stack", "speech-stack", "quickcards-stack", "formatting-panel", "cite-panel"]) {
+    for (const id of ["undo-redo-stack", "file-stack", "speech-stack", "quickcards-stack"]) {
       expect(one!.querySelector(`#${id}`), `#${id} belongs in row 1`).not.toBeNull();
     }
     for (const id of ["color-panel", "doc-menu-panel", "numbering-panel", "doc-ops-panel", "view-ops-panel", "comments-ops-panel", "custom-ribbon-panel"]) {
@@ -104,19 +106,56 @@ describe("two-row toolbar", () => {
     expect(two!.querySelector(".ribbon-right #timer-toggle-btn")).not.toBeNull();
   });
 
-  it("deals the rows the same number of controls (or within one)", () => {
-    // Counted with the speech stack in (multi-doc mode): 24 vs 23.
-    const [one, two] = rows().map(controlCount) as [number, number];
-    expect(Math.abs(one - two)).toBeLessThanOrEqual(1);
+  it("puts the style grids in a section beside the rows, not inside either", () => {
+    const host = ribbon();
+    const section = host.querySelector("#ribbon-strip > .ribbon-rows > .ribbon-format-section")!;
+    expect(section).not.toBeNull();
+    expect([...section.children].map((el) => el.id)).toEqual(["formatting-panel", "cite-panel"]);
+    for (const row of rows()) {
+      expect(row.querySelector("#formatting-panel, #cite-panel")).toBeNull();
+    }
+  });
+});
+
+describe("style section", () => {
+  const section = () => ribbon().querySelector(".ribbon-format-section")!;
+  const ids = (panel: string) =>
+    [...section().querySelectorAll(`#${panel} button`)].map((b) => `${b.id}:${b.textContent}`);
+
+  it("deals the structural styles column by column into a 3 x 2 grid", () => {
+    // grid-auto-flow: column over 3 columns -> Pocket / Hat / Analytic over Tag / Block / Undertag.
+    expect(ids("formatting-panel")).toEqual([
+      "style-pocket-btn:Pocket",
+      "style-tag-btn:Tag",
+      "style-hat-btn:Hat",
+      "style-block-btn:Block",
+      "style-analytic-btn:Analytic",
+      "style-undertag-btn:Undertag",
+    ]);
   });
 
-  it("stays balanced in single-doc mode, where the speech stack is hidden", () => {
-    // Four speech buttons drop out of row 1 (20 vs 23); the rows still span
-    // the same width (`justify-content: space-between` in ribbon-shadcn.css).
-    const [one, two] = rows();
-    const speech = one!.querySelectorAll("#speech-stack button").length;
-    expect(speech).toBe(4);
-    expect(Math.abs(controlCount(one!) - speech - controlCount(two!))).toBeLessThanOrEqual(3);
+  it("deals the inline marks column by column into a 2 x 2 grid", () => {
+    // Cite / Emphasis over Underline / Clear.
+    expect(ids("cite-panel")).toEqual([
+      "cite-btn:Cite",
+      "underline-btn:Underline",
+      "emphasis-btn:Emphasis",
+      "normal-btn:Clear",
+    ]);
+  });
+
+  it("keeps the engine's per-style classes the previews hang off", () => {
+    for (const style of ["pocket", "tag", "hat", "block", "analytic", "undertag", "cite", "underline", "emphasis", "normal"]) {
+      expect(section().querySelector(`.formatting-panel-btn.formatting-panel-${style}`), style).not.toBeNull();
+    }
+  });
+
+  it("fills each grid cell with a labelled, row-high button", () => {
+    for (const b of section().querySelectorAll<HTMLButtonElement>("button")) {
+      const classes = b.className.split(/\s+/);
+      expect(classes, `#${b.id}`).toEqual(expect.arrayContaining(["h-full", "w-full"]));
+      expect(classes, `#${b.id}`).not.toContain("h-7");
+    }
   });
 });
 
@@ -155,6 +194,44 @@ describe("two-row toolbar stylesheet", () => {
 
   it("stretches both rows to the same width, spreading any slack between groups", () => {
     expect(css).toMatch(/\.ribbon-row\s*\{[^}]*justify-content:\s*space-between/);
+  });
+
+  it("lays the style section out as two grids spanning both rows", () => {
+    expect(css).toMatch(/\.ribbon-rows\s*\{[^}]*grid-template-columns:\s*max-content max-content/);
+    expect(css).toMatch(/\.ribbon-format-section\s*\{[^}]*grid-row:\s*1 \/ span 2/);
+    expect(css).toMatch(/\.ribbon-format-section\s*\{[^}]*grid-column:\s*1/);
+    expect(css).toMatch(/\.ribbon-row\s*\{[^}]*grid-column:\s*2/);
+    expect(css).toMatch(/\.ribbon-formatting-panel\s*\{[^}]*grid-template-columns:\s*repeat\(3,/);
+    expect(css).toMatch(/\.ribbon-cite-panel\s*\{[^}]*grid-template-columns:\s*repeat\(2,/);
+    expect(css).toMatch(/grid-template-rows:\s*repeat\(2, minmax\(0, 1fr\)\)/);
+  });
+
+  it("no longer flattens the style grids into one row of the generic panel rule", () => {
+    const generic = /:is\(([^)]*)\)\s*\{[^}]*grid-auto-columns:\s*max-content/.exec(css);
+    expect(generic?.[1]).toBeDefined();
+    expect(generic![1]).not.toContain("ribbon-formatting-panel");
+    expect(generic![1]).not.toContain("ribbon-cite-panel");
+  });
+
+  it("draws every label in the style it applies, gated on the preview setting", () => {
+    const rule = (style: string, panel: string) =>
+      new RegExp(`\\.${panel}\\.style-preview \\.formatting-panel-${style}\\[[^{]*\\{([^}]*)\\}`).exec(css)?.[1] ?? "";
+    expect(rule("pocket", "ribbon-formatting-panel")).toMatch(/border-width:\s*2px/);
+    expect(rule("hat", "ribbon-formatting-panel")).toMatch(/underline double/);
+    expect(rule("block", "ribbon-formatting-panel")).toMatch(/text-decoration:\s*underline/);
+    expect(rule("analytic", "ribbon-formatting-panel")).toMatch(/color:\s*var\(--pmd-color-analytic\)/);
+    expect(rule("undertag", "ribbon-formatting-panel")).toMatch(/color:\s*var\(--pmd-color-undertag\)/);
+    expect(css).toMatch(/\.pmd-undertag-italic #ribbon[^{]*formatting-panel-undertag[^{]*\{[^}]*font-style:\s*italic/);
+    expect(rule("cite", "ribbon-cite-panel")).toMatch(/font-weight:\s*700/);
+    expect(rule("underline", "ribbon-cite-panel")).toMatch(/text-decoration:\s*underline/);
+    expect(rule("emphasis", "ribbon-cite-panel")).toMatch(/text-decoration:\s*underline/);
+    expect(css).toMatch(/\.pmd-emphasis-bold #ribbon[^{]*formatting-panel-emphasis[^{]*\{[^}]*font-weight:\s*700/);
+    expect(css).toMatch(/\.pmd-emphasis-box #ribbon[^{]*formatting-panel-emphasis[^{]*\{[^}]*border-color:/);
+    expect(rule("normal", "ribbon-cite-panel")).toBe("");
+  });
+
+  it("keeps the pressed state visible on the style buttons", () => {
+    expect(css).toMatch(/\.formatting-panel-btn\[aria-pressed="true"\][^{]*\{[^}]*background:/);
   });
 
   it("has no breakpoint that folds the rows back into one", () => {
