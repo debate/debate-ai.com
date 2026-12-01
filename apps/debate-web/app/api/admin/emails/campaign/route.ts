@@ -13,7 +13,7 @@ import { getEmailList } from "@/lib/emails/lists";
 import { renderCustomEmail } from "@/lib/emails/render";
 import { getSavedTemplate } from "@/lib/emails/saved-templates";
 import { resendKeyStatus, resolveResendKey } from "@/lib/emails/settings";
-import { filterSubscribedEmails } from "@/lib/emails/unsubscribe";
+import { filterEmailsForKind } from "@/lib/emails/notification-settings";
 
 /**
  * Sends a saved template to a saved list, one batch per request so the panel
@@ -102,7 +102,7 @@ export async function POST(req: NextRequest) {
       rendered,
       origin: req.nextUrl.origin,
       transport,
-      filterSubscribed: (emails) => filterSubscribedEmails(db, emails),
+      filterSubscribed: (emails) => filterEmailsForKind(db, emails, "campaign"),
     });
     const totals = tallyResults(results);
     if (totals.failed > 0) console.error(`Bulk "${template.name}" email: ${totals.failed} of ${results.length} failed.`);

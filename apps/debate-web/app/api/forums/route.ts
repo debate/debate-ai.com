@@ -1,13 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDBFromContext } from "@/lib/database/context";
-import { getUserId } from "@/lib/auth/session";
 import { withRouteErrors } from "@/lib/api/route-errors";
-import { decodeCursor, insertForumThread, listForumThreads } from "@/lib/forums/queries";
+import { getForumAccess } from "@/lib/forums/access";
+import { decodeCursor, hydrateViewer, insertForumThread, listForumThreads } from "@/lib/forums/queries";
 import { ensureForumTables } from "@/lib/forums/ensure-tables";
+import { notifyForumPost } from "@/lib/forums/notify";
+import { checkForumRateLimit } from "@/lib/forums/rate-limit";
+import { isStaffOnlyCategory } from "@debate-ai/comments/forums/types";
 import {
   parseFeedCategory,
   parseFeedLimit,
   parseFeedSort,
+  parseSearchQuery,
   parseThreadBody,
   parseThreadCategory,
   parseThreadTitle,
@@ -16,21 +20,22 @@ import {
 /**
  * The forum feed, and the one way a thread is opened.
  *
- * GET  ?limit=&cursor=&category=&sort= — a page of threads, each with its
- *   author, its live reply count and its likes, plus the viewer. `category`
- *   narrows it to one board (absent or `all` is every board); `sort` is
- *   `active` (most recently posted to, the default), `new` or `top`. Public: a
- *   signed-out reader gets the whole feed and no composer, and `viewerId` only
- *   decides who the form greets.
+ * GET  ?limit=&cursor=&category=&sort=&q= — a page of threads, each with its
+ *   author, its live reply count, its likes, and whether it is pinned, locked
+ *   or unread for the viewer, plus the channel's pinned threads (first page)
+ *   and unread counts per channel. `category` narrows it to one channel
+ *   (absent or `all` is every channel); `sort` is `active` (most recently
+ *   posted to, the default), `new`, `top` or `unanswered`; `q` searches titles
+ *   and opening posts. Public: a signed-out reader gets the whole feed and no
+ *   composer.
  * POST { title, body, category? } — opens a thread, filed under `category`
- *   (General when absent). Account-only, 401 without a session,
- *   because a thread has to have an author whose name can be shown next to it.
+ *   (General when absent). Account-only, 401 without a session; staff-only
+ *   channels need a moderator (403); rate limited (429). Members @mentioned
+ *   in the opening post are notified.
  *
  * The replies are not this route's business: they are comments on the `comments`
- * table keyed on the thread's id, written and read through `/api/comments` with
- * `resourceType: "thread"`, which is what lets a forum reply reuse the whole
- * comment feature — nesting, likes, soft delete — rather than a second copy of
- * it. See `lib/forums/queries.ts`.
+ * table keyed on the thread's id, read and written through
+ * `/api/forums/:id/replies` (or the generic `/api/comments`).
  */
 
 export const GET = withRouteErrors(
@@ -53,19 +58,22 @@ export const GET = withRouteErrors(
       return NextResponse.json({ error: category.error }, { status: 400 });
     }
     const sort = parseFeedSort(params.get("sort"));
+    const q = parseSearchQuery(params.get("q"));
 
     const db = await getDBFromContext();
     await ensureForumTables(db);
     // A session lookup that throws must not take a public read down with it:
     // an anonymous reader is a normal reader, not a failed request.
-    const viewerId = await getUserId().catch(() => null);
+    const { userId, canModerate } = await getForumAccess();
 
     const feed = await listForumThreads(db, {
       limit,
       cursor: cursor.value,
-      viewerId,
+      viewerId: userId,
+      canModerate,
       category: category.value,
       sort,
+      q,
     });
 
     return NextResponse.json(feed);
@@ -75,7 +83,7 @@ export const GET = withRouteErrors(
 export const POST = withRouteErrors(
   "POST /api/forums",
   async (req: NextRequest) => {
-    const userId = await getUserId();
+    const { userId, canModerate } = await getForumAccess();
     if (!userId) {
       return NextResponse.json({ error: "Sign in to start a thread." }, { status: 401 });
     }
@@ -105,9 +113,18 @@ export const POST = withRouteErrors(
     if (!category.ok) {
       return NextResponse.json({ error: category.error }, { status: 400 });
     }
+    if (isStaffOnlyCategory(category.value) && !canModerate) {
+      return NextResponse.json({ error: "Only moderators can post in that channel." }, { status: 403 });
+    }
 
     const db = await getDBFromContext();
     await ensureForumTables(db);
+
+    const allowed = await checkForumRateLimit(db, { userId, kind: "thread", canModerate });
+    if (!allowed.ok) {
+      return NextResponse.json({ error: allowed.error }, { status: allowed.status });
+    }
+
     const thread = await insertForumThread(db, {
       title: title.value,
       body: body.value,
@@ -116,6 +133,14 @@ export const POST = withRouteErrors(
       id: crypto.randomUUID(),
     });
 
-    return NextResponse.json(thread, { status: 201 });
+    await notifyForumPost(db, {
+      threadId: thread.id,
+      threadTitle: thread.title,
+      body: thread.body,
+      authorId: userId,
+      authorName: thread.author.name,
+    });
+
+    return NextResponse.json({ ...thread, viewer: await hydrateViewer(db, userId, canModerate) }, { status: 201 });
   },
 );
