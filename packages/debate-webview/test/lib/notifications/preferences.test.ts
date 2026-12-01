@@ -27,8 +27,20 @@ describe("notification categories", () => {
     expect(categoryForEmailKind("round-invite")).toBe("round-invites");
     expect(categoryForEmailKind("file-invite")).toBe("shared-cards-contacts");
     expect(categoryForEmailKind("welcome")).toBe("product-updates");
+    expect(categoryForEmailKind("digest")).toBe("digest");
     expect(categoryForEmailKind("sign-in")).toBeNull();
     expect(categoryForEmailKind("magic-link")).toBeNull();
+  });
+});
+
+describe("digest category", () => {
+  it("is an email-only category users can opt out of, on by default", () => {
+    const digest = NOTIFICATION_CATEGORIES.find((c) => c.id === "digest");
+    expect(digest).toMatchObject({ label: "Digest", noticeTypes: [], emailKinds: ["digest"], emailOnly: true });
+    expect(defaultNotificationPreferences().digest).toEqual({ notices: true, emails: true });
+    const off = parseNotificationPreferences({ digest: { emails: false } });
+    expect(off.digest.emails).toBe(false);
+    expect(JSON.parse(serializeNotificationPreferences(off))).toEqual({ digest: { emails: false } });
   });
 });
 
