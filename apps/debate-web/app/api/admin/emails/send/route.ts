@@ -4,11 +4,8 @@ import { renderEmail } from "@/lib/emails/render";
 import { getAdminAccess } from "@/lib/auth/admin";
 import { resolveResendKey } from "@/lib/emails/settings";
 import { getDBFromContext } from "@/lib/database/context";
-import {
-  applyUnsubscribeUrl,
-  filterSubscribedEmails,
-  unsubscribeUrlFor,
-} from "@/lib/emails/unsubscribe";
+import { filterEmailsForKind } from "@/lib/emails/notification-settings";
+import { applyUnsubscribeUrl, unsubscribeUrlFor } from "@/lib/emails/unsubscribe";
 import { APP_EMAIL, APP_NAME } from "@debate-ai/webview/lib/config/site";
 import { MAX_BULK_RECIPIENTS, parseRecipientList } from "@debate-ai/webview/lib/admin/email-recipients";
 
@@ -96,12 +93,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: `Failed to render the "${template}" email.` }, { status: 500 });
   }
 
-  const subscribed = db ? await filterSubscribedEmails(db, valid) : valid;
+  const subscribed = db ? await filterEmailsForKind(db, valid, template) : valid;
   const skippedUnsubscribed = valid.filter((email) => !subscribed.includes(email));
   const results: RecipientResult[] = skippedUnsubscribed.map((email) => ({
     email,
     ok: false,
-    error: "Unsubscribed from Debate AI emails",
+    error: "Unsubscribed from Debate AI emails or turned off this kind of email",
   }));
 
   const resend = new Resend(resendKey);
