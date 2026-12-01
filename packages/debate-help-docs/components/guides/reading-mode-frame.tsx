@@ -118,7 +118,7 @@ export function ReadingModeFrame({
       ref={dialogRef}
       role="dialog"
       aria-modal="true"
-      aria-label={`Reading mode: ${title}`}
+      aria-label={`Read Mode: ${title}`}
       tabIndex={-1}
       {...(nested ? { [NESTED_READER_ATTRIBUTE]: "" } : {})}
       className={`fixed inset-0 ${nested ? "z-[80]" : "z-[60]"} flex flex-col bg-black/40 outline-none backdrop-blur-[3px]`}
