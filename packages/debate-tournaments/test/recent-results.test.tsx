@@ -95,7 +95,7 @@ describe("recentResults client", () => {
     return { client, calls };
   }
 
-  it("keeps tournaments that ended in the last 7 days, newest first, and drops ongoing or older ones", async () => {
+  it("keeps tournaments that ended in the last 14 days, newest first, and drops ongoing or older ones", async () => {
     const { client, calls } = fake([
       row(1, "2026-11-13 14:00:00", "2026-11-14 23:00:00"),
       row(2, "2026-11-20 14:00:00", "2026-11-22 23:00:00"),
@@ -103,22 +103,22 @@ describe("recentResults client", () => {
       row(4, "2026-11-26 14:00:00", "2026-11-29 23:00:00"),
       row(5, "2026-11-12 08:00:00", "2026-11-13 11:00:00"),
       row(6, "2026-11-25 14:00:00", null),
-      row(7, "2026-11-20 11:00:00", "2026-11-20 11:59:59"),
-      row(8, "2026-11-18 10:00:00", "2026-11-20 12:00:00"),
+      row(7, "2026-11-13 11:00:00", "2026-11-13 11:59:59"),
+      row(8, "2026-11-11 10:00:00", "2026-11-13 12:00:00"),
     ]);
-    expect(RECENT_RESULTS_DAYS).toBe(7);
+    expect(RECENT_RESULTS_DAYS).toBe(14);
     const rows = await client.recentResults({ now: NOW });
-    expect(rows.map((r) => r.tournId)).toEqual([6, 2, 8]);
+    expect(rows.map((r) => r.tournId)).toEqual([6, 2, 1, 8]);
     const query = new URL(calls[0], "http://x").searchParams;
     expect(query.get("publishedResults")).toBe("true");
-    expect(query.get("startAfter")).toBe("2026-11-13T12:00:00.000Z");
+    expect(query.get("startAfter")).toBe("2026-11-06T12:00:00.000Z");
   });
 
   it("measures the window by end date, falling back to start date, with a fixed clock", async () => {
     const { client } = fake([
       row(1, "2026-11-01 14:00:00", "2026-11-26 23:00:00"),
-      row(2, "2026-11-19 14:00:00", null),
-      row(3, "2026-11-21 14:00:00", null),
+      row(2, "2026-11-12 14:00:00", null),
+      row(3, "2026-11-14 14:00:00", null),
     ]);
     const rows = await client.recentResults({ now: NOW });
     expect(rows.map((r) => r.tournId)).toEqual([1, 3]);

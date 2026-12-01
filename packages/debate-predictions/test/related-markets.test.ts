@@ -107,4 +107,26 @@ describe("marketsRelatedToTeam", () => {
     expect(related).toHaveLength(1);
     expect(related[0]?.relation).toBe("rating");
   });
+
+  it("matches a team's 'will it win this major' markets by source hash", () => {
+    const winA = market({
+      id: "preset:win:glenbrooks:hspf:aaaaaaaaaaaaaaaa",
+      kind: "tournament",
+      title: "Will A win Glenbrooks?",
+      closesAt: 150,
+      outcomes: [
+        { id: "yes", label: "Yes", price: 0.2, shares: 0 },
+        { id: "no", label: "No", price: 0.8, shares: 0 },
+      ],
+      source: { type: "major", dataset: "hspf", tournament: "glenbrooks", year: 2026, hash: HASH_A, name: "A", school: "School A" },
+    });
+    const winC = market({
+      id: "preset:win:glenbrooks:hspf:cccccccccccccccc",
+      kind: "tournament",
+      source: { type: "major", dataset: "hspf", tournament: "glenbrooks", year: 2026, hash: HASH_C, name: "C", school: "School C" },
+    });
+    const related = marketsRelatedToTeam([winC, tournamentOpen, winA, ratingA], [HASH_A]);
+    expect(related.map((item) => item.market.id)).toEqual(["rating-a", winA.id, "toc-open"]);
+    expect(related.map((item) => item.relation)).toEqual(["rating", "tournament", "tournament"]);
+  });
 });
