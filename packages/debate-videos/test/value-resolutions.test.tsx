@@ -15,6 +15,11 @@ import {
   searchValueResolutions,
 } from "../src/lib/value-resolutions/value-resolutions"
 import {
+  TOPIC_RESOLUTIONS,
+  groupTopicResolutions,
+  searchTopicResolutions,
+} from "../src/lib/topic-areas/topic-areas"
+import {
   PAGE_SIZE,
   ValueResolutionsExplorer,
   valueResolutionSignupHref,
@@ -78,6 +83,33 @@ describe("searchValueResolutions", () => {
   })
 })
 
+describe("topic-area resolutions in the combined list", () => {
+  it("keeps all 636 topic-area resolutions, grouped under their research domain", () => {
+    expect(TOPIC_RESOLUTIONS).toHaveLength(636)
+    const groups = groupTopicResolutions(TOPIC_RESOLUTIONS)
+    expect(groups.reduce((n, g) => n + g.resolutions.length, 0)).toBe(636)
+    for (const g of groups) {
+      expect(g.resolutions.every((r) => r.area === g.area.name)).toBe(true)
+      const years = g.resolutions.map((r) => r.year)
+      expect(years).toEqual([...years].sort((a, b) => b - a))
+    }
+  })
+
+  it("searches the resolution, area, year and format label", () => {
+    const sample = TOPIC_RESOLUTIONS[TOPIC_RESOLUTIONS.length - 1]
+    expect(searchTopicResolutions(String(sample.year)).length).toBeGreaterThan(0)
+    expect(searchTopicResolutions("public forum").every((r) => r.format === "pf")).toBe(true)
+    expect(searchTopicResolutions("", sample.area).every((r) => r.area === sample.area)).toBe(true)
+    expect(searchTopicResolutions("zzzzzz")).toHaveLength(0)
+  })
+
+  it("shows a research domain's resolutions under its heading once its chip is chosen", () => {
+    const html = renderToStaticMarkup(createElement(ValueResolutionsExplorer))
+    const first = groupTopicResolutions(TOPIC_RESOLUTIONS)[0]
+    expect(html).toContain(first.resolutions[0].topic.replace(/&/g, "&amp;").replace(/'/g, "&#x27;").replace(/"/g, "&quot;"))
+  })
+})
+
 describe("ValueResolutionsExplorer", () => {
   it("renders the first page with ids, Pro / Con and sign-up links, and no iDebate name", () => {
     const html = renderToStaticMarkup(createElement(ValueResolutionsExplorer))
@@ -86,7 +118,8 @@ describe("ValueResolutionsExplorer", () => {
     expect(html).toContain("protection against catastrophic harm")
     expect(html).toContain("Debate this topic")
     expect(html).toContain("/practice/debates?section=topics")
-    expect(html).toContain(`Show more (${700 - PAGE_SIZE} left)`)
+    expect(html).toContain(`Show more (${700 + TOPIC_RESOLUTIONS.length - 2 * PAGE_SIZE} left)`)
+    expect(html).toContain("700 philosophical and 636 topic-area resolutions")
     expect(html.toLowerCase()).not.toContain("idebate")
   })
 
