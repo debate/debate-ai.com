@@ -1,17 +1,18 @@
 import { NextResponse } from "next/server"
 import { getSession } from "@/lib/auth/session"
 import { getEnv } from "@/lib/env"
-import { getCloudflareContext } from "@/lib/database/context"
+import { getCloudflareContext, getDBFromContext } from "@/lib/database/context"
 import { qwksearchOrigin } from "@debate-ai/qwksearch/lib/connect"
 import { loadConnection } from "@/lib/qwksearch/store"
+import { AURA_DAILY_LIMIT, consumeAuraCall, releaseAuraCall, type AuraQuota } from "@/lib/tts/aura-usage"
 import {
   CLOUDFLARE_TTS_MODEL,
   auraSpeaker,
-  backendOrder,
   cloudflareRunUrl,
   isAudioContentType,
   parseTtsRequest,
   qwksearchVoiceBody,
+  wantsAura,
   type TtsBackend,
   type TtsRequest,
 } from "@debate-ai/webview/lib/tts/voice"
@@ -19,16 +20,23 @@ import {
 /**
  * POST { text, provider?: "kokoro" | "deepgram", voice?, route?: "auto" |
  * "cloudflare" | "qwksearch" } → the spoken text as audio bytes, for the card
- * editor's Read aloud button. See `packages/debate-webview/src/lib/tts/voice.ts` for the backends and
- * their order.
+ * editor's Read aloud button and the docs Voice buttons. See
+ * `packages/debate-webview/src/lib/tts/voice.ts` for the request rules.
  *
- * Errors are JSON `{ error, backend? }`: `429` when QwkSearch's guest limit
- * (10 a day) is spent, so the client can retry straight from the browser on
- * the visitor's own guest allowance; `401` when a signed-out reader pins
- * `route: "cloudflare"`; `503` when no backend could answer (the reason is
- * logged). The client falls back to the browser's built-in speech on any.
+ * **Kokoro is the default.** A request is spoken by QwkSearch's Kokoro unless
+ * it asks for Deepgram Aura (`provider: "deepgram"`, a Cloudflare voice picked
+ * in Settings). Aura runs on this site's Cloudflare Workers AI, so it is for
+ * signed-in accounts, and each account gets `AURA_DAILY_LIMIT` (20) Aura calls
+ * per UTC day (`lib/tts/aura-usage.ts`). A signed-out reader, an account past
+ * its limit, an unconfigured Workers AI or a failed Aura call is spoken by
+ * Kokoro instead, with no error. Aura responses carry `X-TTS-Aura-Limit` and
+ * `X-TTS-Aura-Remaining`; `X-TTS-Provider` says which voice spoke.
  *
- * Cloudflare runs on this site's account, so it serves signed-in users only.
+ * Errors are JSON `{ error }`: `429` when QwkSearch's guest limit (10 a day)
+ * is spent, so the client can retry straight from the browser on the visitor's
+ * own guest allowance (or on-device Kokoro); `503` when no voice could answer
+ * (the reason is logged). The client falls back to the browser's built-in
+ * speech on any.
  */
 export async function POST(request: Request) {
   let body: unknown
@@ -42,53 +50,95 @@ export async function POST(request: Request) {
 
   const session = await getSession().catch(() => null)
   const userId = session?.user?.id ?? null
-  const backends = backendOrder(parsed.provider, parsed.route)
-  // Cloudflare runs on this site's account, so a signed-out reader pinned to
-  // it is refused up front (401, not a 503 "outage" in the Worker logs).
-  if (!userId && backends.every((backend) => backend === "cloudflare")) {
-    return NextResponse.json({ error: "Sign in to use Cloudflare read-aloud.", backend: "cloudflare" }, { status: 401 })
-  }
-  let rateLimited = false
   let lastError = "Text-to-speech is unavailable."
+  let quota: AuraQuota | null = null
 
-  for (const backend of backends) {
-    try {
-      const res =
-        backend === "cloudflare" ? (userId ? await speakCloudflare(parsed) : null) : await speakQwkSearch(parsed, userId)
-      if (!res) {
-        if (backend === "cloudflare" && userId) lastError = "Cloudflare read-aloud isn't configured (no AI binding or API token)."
-        continue
-      }
-      if (res.status === 429) {
-        rateLimited = true
-        lastError = "QwkSearch's daily text-to-speech limit is used up."
-        continue
-      }
-      if (res.ok && isAudioContentType(res.headers.get("content-type"))) return audioResponse(res, backend)
-      lastError = `${backend} answered ${res.status}.`
-      console.warn(`[tts] ${backend} answered ${res.status}:`, (await res.text().catch(() => "")).slice(0, 300))
-    } catch (error) {
-      console.warn(`[tts] ${backend} failed:`, error)
-      lastError = `${backend} is unreachable.`
-    }
+  if (wantsAura(parsed) && userId) {
+    const aura = await speakAuraWithinLimit(parsed, userId)
+    quota = aura.quota
+    if (aura.response) return audioResponse(aura.response, "cloudflare", "deepgram", quota)
+    if (aura.error) lastError = aura.error
   }
 
-  if (!rateLimited) console.warn(`[tts] no backend answered: ${lastError}`)
-  return NextResponse.json({ error: lastError }, { status: rateLimited ? 429 : 503 })
+  try {
+    const res = await speakQwkSearch(parsed, userId)
+    if (res.status === 429) {
+      console.warn("[tts] QwkSearch's daily limit is used up.")
+      return NextResponse.json({ error: "QwkSearch's daily text-to-speech limit is used up." }, { status: 429 })
+    }
+    if (res.ok && isAudioContentType(res.headers.get("content-type"))) {
+      return audioResponse(res, "qwksearch", "kokoro", quota)
+    }
+    lastError = `qwksearch answered ${res.status}.`
+    console.warn(`[tts] qwksearch answered ${res.status}:`, (await res.text().catch(() => "")).slice(0, 300))
+  } catch (error) {
+    console.warn("[tts] qwksearch failed:", error)
+    lastError = "qwksearch is unreachable."
+  }
+
+  console.warn(`[tts] no backend answered: ${lastError}`)
+  return NextResponse.json({ error: lastError }, { status: 503 })
 }
 
-function audioResponse(res: Response, backend: TtsBackend): Response {
-  return new Response(res.body, {
-    status: 200,
-    headers: {
-      "Content-Type": res.headers.get("content-type") ?? "audio/mpeg",
-      "Cache-Control": "no-store",
-      "X-TTS-Backend": backend,
-    },
-  })
+/**
+ * Deepgram Aura on Workers AI for `userId`, if the account still has an Aura
+ * call today. Returns no `response` (and the caller speaks Kokoro) when the
+ * limit is spent, the usage count could not be read, Workers AI isn't
+ * configured or the call failed; a call that failed is given back.
+ */
+async function speakAuraWithinLimit(
+  req: TtsRequest,
+  userId: string,
+): Promise<{ response: Response | null; quota: AuraQuota | null; error?: string }> {
+  if (!auraConfigured()) {
+    return { response: null, quota: null, error: "Cloudflare read-aloud isn't configured (no AI binding or API token)." }
+  }
+  let db: Awaited<ReturnType<typeof getDBFromContext>>
+  let quota: AuraQuota
+  try {
+    db = await getDBFromContext()
+    quota = await consumeAuraCall(db, userId)
+  } catch (error) {
+    // Without a count the cap can't be enforced, so Aura stays off rather than uncapped.
+    console.warn("[tts] couldn't check the Aura daily limit; using Kokoro:", error)
+    return { response: null, quota: null }
+  }
+  if (!quota.allowed) return { response: null, quota }
+
+  let error: string | undefined
+  try {
+    const res = await speakCloudflare(req)
+    if (!res) {
+      error = "Cloudflare read-aloud isn't configured (no AI binding or API token)."
+    } else if (res.ok && isAudioContentType(res.headers.get("content-type"))) {
+      return { response: res, quota }
+    } else {
+      error = `cloudflare answered ${res.status}.`
+      console.warn(`[tts] cloudflare answered ${res.status}:`, (await res.text().catch(() => "")).slice(0, 300))
+    }
+  } catch (caught) {
+    console.warn("[tts] cloudflare failed:", caught)
+    error = "cloudflare is unreachable."
+  }
+  await releaseAuraCall(db, userId).catch((releaseError) => console.warn("[tts] couldn't release an Aura call:", releaseError))
+  return { response: null, quota: { ...quota, used: quota.used - 1, remaining: quota.remaining + 1 }, error }
 }
 
-/** QwkSearch, as the user's linked account when there is one, else as a guest. */
+function audioResponse(res: Response, backend: TtsBackend, provider: "kokoro" | "deepgram", quota: AuraQuota | null): Response {
+  const headers: Record<string, string> = {
+    "Content-Type": res.headers.get("content-type") ?? "audio/mpeg",
+    "Cache-Control": "no-store",
+    "X-TTS-Backend": backend,
+    "X-TTS-Provider": provider,
+  }
+  if (quota) {
+    headers["X-TTS-Aura-Limit"] = String(AURA_DAILY_LIMIT)
+    headers["X-TTS-Aura-Remaining"] = String(quota.remaining)
+  }
+  return new Response(res.body, { status: 200, headers })
+}
+
+/** QwkSearch's Kokoro, as the user's linked account when there is one, else as a guest. */
 async function speakQwkSearch(req: TtsRequest, userId: string | null): Promise<Response> {
   const headers: Record<string, string> = { "Content-Type": "application/json", Accept: "audio/*" }
   if (userId) {
@@ -104,6 +154,13 @@ async function speakQwkSearch(req: TtsRequest, userId: string | null): Promise<R
 
 interface AiBinding {
   run(model: string, input: Record<string, unknown>): Promise<unknown>
+}
+
+/** Whether Workers AI can be reached: the `AI` binding, or an account id and API token for the REST API. */
+function auraConfigured(): boolean {
+  const ai = getCloudflareContext()?.env?.AI as AiBinding | undefined
+  if (ai && typeof ai.run === "function") return true
+  return !!getEnv("CLOUDFLARE_ACCOUNT_ID") && !!getEnv("CLOUDFLARE_AI_API_TOKEN")
 }
 
 /** Workers AI Aura through the `AI` binding, else the REST API; null when neither is configured. */

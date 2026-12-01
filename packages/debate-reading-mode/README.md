@@ -14,7 +14,7 @@ shared with the docs' Synergy Slayer Questions and Marks tools.
 - `@debate-ai/reading-mode/summary-tags`: a summary tag (an AI-suggested, reader-edited
   note) stored as `data-summary-tag` on the highlights it covers: find the highlights a
   selection touches (`summaryTargets`), set or remove the tag (`setSummaryTag`,
-  `removeSummaryTag`), keep its badge attributes in step (`syncSummaryTags`), and the
+  `removeSummaryTag`), keep its derived attributes in step (`syncSummaryTags`: the end marker and the `data-summary-block` label the host draws as a gutter icon), and the
   prompt and reply parsing (`summaryPrompt`, `parseSummary`).
 - `@debate-ai/reading-mode/questions`: the Ask and Questions prompts
   and reply parsing. Pass your own `generate({ system, prompt, maxTokens })`.

@@ -423,28 +423,35 @@ html[data-debate-emphasis="off"] .synergy-slayer-doc strong.reader-emphasis {
 /*
  * Summary tags (components/guides/summary-tag.tsx, `@debate-ai/reading-mode/summary-tags`):
  * highlights carrying `data-summary-tag` get a dotted underline and are
- * clickable; the last highlight of each tag (`data-summary-end`) ends in a
- * small "Tag" badge. The summary is the highlight's `title`. "Summary tags" in
- * the Marks menu switches it off.
+ * clickable; the summary is the highlight's `title`. The paragraph (or list
+ * item, cell, ...) holding them carries `data-summary-block`, and shows a
+ * small tag icon, no label, in its left gutter: the block reserves a narrow
+ * strip of padding for it so the icon never overlaps the text, on phones too.
+ * The icon is a masked box, so it follows the primary colour, and its
+ * accessible name is the attribute's "Summary tag: <summary>". "Summary tags"
+ * in the Marks menu switches it all off.
  */
 html:not([data-debate-summary-tags="off"]) .synergy-slayer-doc [data-summary-tag] {
   cursor: pointer;
   box-shadow: 0 2px 0 -1px var(--color-fd-primary);
 }
 
-html:not([data-debate-summary-tags="off"]) .synergy-slayer-doc [data-summary-end]::after {
-  content: "Tag";
-  display: inline-block;
-  margin-left: 3px;
-  padding: 0 4px;
-  border-radius: 4px;
-  background: var(--color-fd-primary);
-  color: var(--color-fd-primary-foreground);
-  font-size: 0.6em;
-  font-weight: 600;
-  line-height: 1.5;
-  vertical-align: super;
-  text-decoration: none;
+html:not([data-debate-summary-tags="off"]) .synergy-slayer-doc [data-summary-block] {
+  position: relative;
+  padding-left: 1.4em;
+}
+
+html:not([data-debate-summary-tags="off"]) .synergy-slayer-doc [data-summary-block]::before {
+  content: "" / attr(data-summary-block);
+  position: absolute;
+  left: 0.1em;
+  top: 0.35em;
+  width: 0.95em;
+  height: 0.95em;
+  background-color: var(--color-fd-primary);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z'/%3E%3Ccircle cx='7.5' cy='7.5' r='.5' fill='black'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z'/%3E%3Ccircle cx='7.5' cy='7.5' r='.5' fill='black'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
   user-select: none;
 }
 

@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest"
 import {
   DEFAULT_AURA_SPEAKER,
   MAX_TTS_CHARS,
+  AURA_DAILY_LIMIT,
   auraSpeaker,
-  backendOrder,
+  kokoroVoiceOrDefault,
+  wantsAura,
   cloudflareRunUrl,
   isAudioContentType,
   parseTtsRequest,
@@ -39,15 +41,29 @@ describe("parseTtsRequest", () => {
   })
 })
 
-describe("backendOrder", () => {
-  it("prefers QwkSearch for Kokoro and Cloudflare for Deepgram", () => {
-    expect(backendOrder("kokoro", "auto")).toEqual(["qwksearch", "cloudflare"])
-    expect(backendOrder("deepgram", "auto")).toEqual(["cloudflare", "qwksearch"])
+describe("wantsAura", () => {
+  it("is false for Kokoro, the default, whatever the route", () => {
+    expect(wantsAura({ provider: "kokoro", route: "auto" })).toBe(false)
+    expect(wantsAura({ provider: "kokoro", route: "cloudflare" })).toBe(false)
   })
 
-  it("pins one backend when the route names it", () => {
-    expect(backendOrder("kokoro", "cloudflare")).toEqual(["cloudflare"])
-    expect(backendOrder("deepgram", "qwksearch")).toEqual(["qwksearch"])
+  it("is true only for an explicit Deepgram request that does not pin QwkSearch", () => {
+    expect(wantsAura({ provider: "deepgram", route: "auto" })).toBe(true)
+    expect(wantsAura({ provider: "deepgram", route: "cloudflare" })).toBe(true)
+    expect(wantsAura({ provider: "deepgram", route: "qwksearch" })).toBe(false)
+  })
+
+  it("caps Aura at 20 calls a day", () => {
+    expect(AURA_DAILY_LIMIT).toBe(20)
+  })
+})
+
+describe("kokoroVoiceOrDefault", () => {
+  it("keeps Kokoro voice ids and drops Aura speakers", () => {
+    expect(kokoroVoiceOrDefault("af_heart")).toBe("af_heart")
+    expect(kokoroVoiceOrDefault("aura-luna-en")).toBe("")
+    expect(kokoroVoiceOrDefault("luna")).toBe("")
+    expect(kokoroVoiceOrDefault("")).toBe("")
   })
 })
 
@@ -61,15 +77,19 @@ describe("auraSpeaker", () => {
 })
 
 describe("request helpers", () => {
-  it("builds QwkSearch's body without an empty voice", () => {
+  it("builds QwkSearch's body: always Kokoro, no empty or non-Kokoro voice", () => {
     expect(JSON.parse(qwksearchVoiceBody({ text: "hi", provider: "kokoro", voice: "", route: "auto" }))).toEqual({
       text: "hi",
       provider: "kokoro",
     })
-    expect(JSON.parse(qwksearchVoiceBody({ text: "hi", provider: "deepgram", voice: "v", route: "auto" }))).toEqual({
+    expect(JSON.parse(qwksearchVoiceBody({ text: "hi", provider: "deepgram", voice: "aura-luna-en", route: "auto" }))).toEqual({
       text: "hi",
-      provider: "deepgram",
-      voice: "v",
+      provider: "kokoro",
+    })
+    expect(JSON.parse(qwksearchVoiceBody({ text: "hi", provider: "kokoro", voice: "bf_emma", route: "auto" }))).toEqual({
+      text: "hi",
+      provider: "kokoro",
+      voice: "bf_emma",
     })
   })
 
