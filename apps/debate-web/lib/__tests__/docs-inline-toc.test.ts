@@ -62,7 +62,7 @@ describe("docs page route", () => {
       "utf8",
     )
     const toc = route.indexOf("<InlinePageToc toc={toc} />")
-    expect(toc).toBeGreaterThan(route.indexOf("<AskAIButton"))
+    expect(toc).toBeGreaterThan(route.indexOf("<PageAskAI"))
     expect(toc).toBeLessThan(route.indexOf("<MDX "))
   })
 })
