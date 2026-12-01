@@ -41,6 +41,8 @@ import { linkCitations, type HastNode } from './citation-links';
 import { referenceQuoteStatus } from '../reference-quote-status';
 import {
   COLLECTIVE_CONSCIOUSNESS_DIR,
+  SYNERGY_SLAYER_ACTIVISM_DIR,
+  SYNERGY_SLAYER_COLLECTIVE_CONSCIOUSNESS_DIR,
   SYNERGY_SLAYER_CRITICAL_THEORY_DIR,
   SYNERGY_SLAYER_DIR,
   SYNERGY_SLAYER_DIVERSITY_DIR,
@@ -79,6 +81,16 @@ export const SYNERGY_SLAYER_DIVERSITY_CITATIONS: CitationCollection = {
 
 export const COLLECTIVE_CONSCIOUSNESS_CITATIONS: CitationCollection = {
   dir: COLLECTIVE_CONSCIOUSNESS_DIR,
+  references: 'references.mdx',
+};
+
+export const SYNERGY_SLAYER_ACTIVISM_CITATIONS: CitationCollection = {
+  dir: SYNERGY_SLAYER_ACTIVISM_DIR,
+  references: 'references.mdx',
+};
+
+export const SYNERGY_SLAYER_COLLECTIVE_CONSCIOUSNESS_CITATIONS: CitationCollection = {
+  dir: SYNERGY_SLAYER_COLLECTIVE_CONSCIOUSNESS_DIR,
   references: 'references.mdx',
 };
 
@@ -214,6 +226,8 @@ export function rehypeCitationCards(options: { collections?: CitationCollection[
     SYNERGY_SLAYER_INTRINSICNESS_CITATIONS,
     SYNERGY_SLAYER_DIVERSITY_CITATIONS,
     COLLECTIVE_CONSCIOUSNESS_CITATIONS,
+    SYNERGY_SLAYER_ACTIVISM_CITATIONS,
+    SYNERGY_SLAYER_COLLECTIVE_CONSCIOUSNESS_CITATIONS,
   ];
   return (tree: HastNode, file?: { path?: string; history?: string[] }) => {
     const filePath = file?.path ?? file?.history?.[0];
