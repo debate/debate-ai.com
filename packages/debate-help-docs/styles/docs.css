@@ -806,3 +806,27 @@ html[data-debate-minimize-unread="on"]
   :is(u, mark, strong.reader-emphasis):not(.debate-u--no-underline, .debate-elided, .citation-card *) {
   font-size: var(--debate-read-size);
 }
+
+/* Count badges on the About Journal paper cards: small pills that take the
+   theme's tokens, so they read the same in light and dark mode. */
+.journal-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: 0.75rem;
+}
+
+.journal-badge {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 9999px;
+  background-color: var(--color-fd-secondary);
+  color: var(--color-fd-secondary-foreground);
+  padding: 0.125rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
