@@ -80,28 +80,26 @@ function headingToggle(container: HTMLElement): HTMLElement {
 describe("DocsNavTree", () => {
   async function loaded(): Promise<Mounted> {
     const mounted = await mount(<DocsNavTree />);
-    for (let i = 0; i < 20 && !mounted.container.textContent?.includes("Introduction"); i++) {
+    for (let i = 0; i < 20 && !mounted.container.textContent?.includes("Overview Home"); i++) {
       await flush(() => new Promise((r) => setTimeout(r, 5)));
     }
     return mounted;
   }
 
-  it("pins Introduction, then Overview Home, above the rest of the tree", async () => {
+  it("pins Overview Home above the rest of the tree and leaves Introduction out", async () => {
     view = await loaded();
     const text = view.container.textContent ?? "";
-    const intro = text.indexOf("Introduction");
     const features = text.indexOf("Overview Home");
     const overviews = text.indexOf("Argument Overviews");
     const docsFeatures = text.indexOf("Features");
-    expect(intro).toBeGreaterThanOrEqual(0);
-    expect(features).toBeGreaterThan(intro);
+    expect(text).toContain("Learning");
+    expect(text).not.toContain("Introduction");
+    expect(features).toBeGreaterThanOrEqual(0);
     expect(overviews).toBeGreaterThan(features);
     expect(docsFeatures).toBeGreaterThan(overviews);
-    expect(text.split("Introduction")).toHaveLength(2);
     expect(text).not.toContain("Rules & Glossary");
     expect(view.container.querySelector('a[href="/practice/features"]')).not.toBeNull();
-    const introLink = view.container.querySelector('a[href="/docs"]:not([aria-expanded])');
-    expect(introLink?.hasAttribute("data-client-link")).toBe(false);
+    expect(view.container.querySelector('a[href="/docs"]:not([aria-expanded])')).toBeNull();
   });
 
   it("lists Formats & Rules and the Glossary inside the Argument Overviews folder", async () => {
@@ -119,7 +117,8 @@ describe("DocsNavTree", () => {
     view = await loaded();
     expect(headingToggle(view.container).getAttribute("aria-expanded")).toBe("true");
     expect(fetchMock).toHaveBeenCalledWith(DOCS_TREE_URL);
-    expect(view.container.textContent).toContain("Introduction");
+    expect(view.container.textContent).toContain("Overview Home");
+    expect(view.container.textContent).not.toContain("Introduction");
     expect(view.container.textContent).not.toContain("Loading");
   });
 
@@ -159,11 +158,12 @@ describe("DocsNavTree", () => {
     expect(view.container.textContent).toContain("Couldn't load the docs.");
     await flush(() => headingToggle(view!.container).click());
     await flush(() => headingToggle(view!.container).click());
-    for (let i = 0; i < 20 && !view.container.textContent?.includes("Introduction"); i++) {
+    for (let i = 0; i < 20 && !view.container.textContent?.includes("Overview Home"); i++) {
       await flush(() => new Promise((r) => setTimeout(r, 5)));
     }
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(view.container.textContent).toContain("Introduction");
+    expect(view.container.textContent).toContain("Overview Home");
+    expect(view.container.textContent).not.toContain("Introduction");
   });
 
   it("renders and fetches nothing on /docs", async () => {

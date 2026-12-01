@@ -60,8 +60,8 @@ export interface SidebarToolLink {
   aliases?: readonly string[];
   /**
    * Match only the exact route (and its aliases), not the pages below it.
-   * For a row like Introduction (`/docs`), whose descendants are other docs
-   * pages with rows of their own.
+   * A row whose descendants are other pages with rows of their own uses this
+   * so those pages do not light it up.
    */
   exact?: boolean;
 }
@@ -206,18 +206,13 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
 
 /**
  * Pinned at the top of the sidebar's Learning section, above the rest of the
- * docs tree: Introduction (the docs' landing page, `/docs`), then Overview
- * Home. Learning is that docs tree (`DocsNavTree`, and the `/docs` portal that
- * replaces it on `/docs`), not one of {@link SIDEBAR_TOOL_SECTIONS}, so these
- * rows live here only as the list those two trees render first. Both trees
- * leave the docs tree's own `/docs` page out, so Introduction is listed once.
- *
- * Introduction matches `/docs` exactly: the pages below it have their own
- * rows. It is the help site rather than a tool-sidebar route, so
- * `sidebar-routes` and the footer leave it out.
+ * docs tree. Learning is that docs tree (`DocsNavTree`, and the `/docs` portal
+ * that replaces it on `/docs`), not one of {@link SIDEBAR_TOOL_SECTIONS}, so
+ * these rows live here only as the list those two trees render first. Both
+ * trees leave the docs tree's own `/docs` page out: that landing page stays at
+ * `/docs`, and the sidebar does not list it.
  */
 export const LEARNING_LINKS: readonly SidebarToolLink[] = [
-  { href: "/docs", title: "Introduction", icon: BookOpen, exact: true },
   { href: "/practice/features", title: "Overview Home", icon: Sparkles },
 ];
 

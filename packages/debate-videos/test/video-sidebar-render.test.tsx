@@ -250,14 +250,13 @@ describe("the sidebar's heading structure", () => {
     const rank = html.indexOf("Team &amp; School Rank");
     const statistics = html.indexOf("Topics &amp; Statistics");
     const learning = html.indexOf(">Learning<");
-    const intro = html.indexOf("Introduction");
     const features = html.indexOf("Overview Home");
     expect(inference).toBeGreaterThan(-1);
     expect(rank).toBeGreaterThan(inference);
     expect(statistics).toBeGreaterThan(rank);
     expect(learning).toBeGreaterThan(statistics);
-    expect(intro).toBeGreaterThan(learning);
-    expect(features).toBeGreaterThan(intro);
+    expect(html).not.toContain("Introduction");
+    expect(features).toBeGreaterThan(learning);
     expect(html).not.toContain("Rules &amp; Glossary");
     expect(html).toContain('href="/rank"');
     expect(html).toContain('href="/practice/features"');
