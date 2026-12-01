@@ -18,6 +18,8 @@
 // 11. A loopback bridge the site in a browser uses to find the running app and
 //     open its mini player (`desktop_bridge`)
 // 12. Find in page with Ctrl+F / Cmd+F on every page (`find_bar`)
+// 13. Local folders the user adds to the site's "My Personal Documents" file
+//     tree, listed live from disk and never written to (`local_folders`)
 
 mod app_source;
 #[cfg(desktop)]
@@ -27,6 +29,7 @@ mod commands;
 mod desktop_bridge;
 mod find_bar;
 mod generated_scheme;
+mod local_folders;
 mod media;
 mod mini_player;
 mod system_info;
@@ -66,6 +69,7 @@ pub fn run() {
         ));
 
         builder = builder.plugin(tauri_plugin_process::init());
+        builder = builder.plugin(tauri_plugin_dialog::init());
         builder = builder.plugin(desktop_shortcuts_plugin());
     }
 
@@ -80,6 +84,13 @@ pub fn run() {
             mini_player::open_mini_player,
             mini_player::set_always_on_top,
             mini_player::restore_from_mini_player,
+            local_folders::local_folders_list,
+            local_folders::local_folders_add,
+            local_folders::local_folders_remove,
+            local_folders::local_folders_read_dir,
+            local_folders::local_folders_read_file,
+            local_folders::local_folders_open_external,
+            local_folders::local_folders_watch,
         ])
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_deep_link::init())
@@ -97,6 +108,9 @@ pub fn run() {
 
             let saved_source = app_source::load(app.handle());
             app.manage(app_source::AppSourceState(std::sync::Mutex::new(saved_source)));
+
+            #[cfg(desktop)]
+            app.manage(local_folders::load(app.handle()));
 
             let handle = app.handle().clone();
             app.deep_link().on_open_url(move |event| {
