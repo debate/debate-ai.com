@@ -19,8 +19,10 @@ vi.mock("@/lib/env", () => ({ getEnv: (key: string) => (key === "RESEND_API_KEY"
 vi.mock("@/lib/database/context", () => ({
   getDBFromContext: async () => ({}),
 }));
+vi.mock("@/lib/emails/notification-settings", () => ({
+  filterEmailsForKind: async (_db: unknown, emails: string[]) => emails,
+}));
 vi.mock("@/lib/emails/unsubscribe", () => ({
-  filterSubscribedEmails: async (_db: unknown, emails: string[]) => emails,
   applyUnsubscribeUrl: (content: string) => content,
   unsubscribeUrlFor: (email: string) => `https://d.ebate.app/unsubscribe?t=${email}`,
 }));
