@@ -349,7 +349,7 @@ describe("apply", () => {
 
     const dispatch = upstream.calls.find((c) => c.url.endsWith("/dispatches"))!;
     expect(dispatch.url).toBe("https://api.github.com/repos/debate/debate-ai.com/actions/workflows/cloudflare-workers-deploy.yml/dispatches");
-    expect(dispatch.body).toMatchObject({ ref: "master", inputs: { app: "debate-web" } });
+    expect(dispatch.body).toMatchObject({ ref: "master", inputs: { app: "debate-web", deploy_production: true } });
     expect(dispatch.headers.Authorization).toBe(`Bearer ${GH_TOKEN}`);
     const order = upstream.calls.map((c) => c.method + " " + c.url.split("/").slice(-1)[0]);
     expect(order.findIndex((x) => x === "PATCH settings")).toBeLessThan(order.findIndex((x) => x === "POST dispatches"));
