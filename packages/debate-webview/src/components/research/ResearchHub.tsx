@@ -7,7 +7,7 @@
  * Tabs are split into labelled groups so a long strip reads as a few sets:
  *
  * - **Research** — working the evidence (`ResearchPanels.tsx`): coverage,
- *   library, evidence, review, scoring.
+ *   review, scoring.
  * - **Round Prep** — getting ready for a round (`PrepPanels.tsx`): Pre-Round
  *   Briefings, Scout-to-Strategy, Opponent Team Profiles and Judge Profiles.
  *   These were the Prep Workspace (`/practice/prep`); it and its old
@@ -24,6 +24,7 @@
  * redirect to a tab here (`research-section-ids.ts`).
  */
 
+import { useEffect } from "react"
 import { useSearchParams } from "next/navigation"
 import { SPRINT_SESSION_LINK_PARAM } from "@debate-ai/team-collaboration"
 import {
@@ -42,6 +43,9 @@ import { HubSectionIntro, HubSectionNav, HubSectionPanel, useHubSection } from "
 
 /** localStorage key remembering the last open section. */
 const SECTION_KEY = "researchHubSection"
+
+/** Ids of tabs that no longer exist; old links and remembered tabs naming one open the default tab. */
+const REMOVED_SECTION_IDS: readonly string[] = ["library", "evidence"]
 
 /** Every tab of the workspace: its `?section=` URL value. */
 export type ResearchWorkspaceSectionId = ResearchSectionId | PrepSectionId
@@ -71,9 +75,27 @@ export interface ResearchHubProps {
 export function ResearchHub({ initialSection }: ResearchHubProps = {}) {
   const [section, setSection] = useHubSection(RESEARCH_WORKSPACE_SECTIONS, SECTION_KEY, initialSection)
   const research = useResearchWorkspace()
+  const searchParams = useSearchParams()
+  const urlSection = searchParams?.get("section") ?? null
+
+  // A removed tab id in the URL or in storage opens the default tab, and the
+  // stale value is overwritten so it stops resurfacing.
+  useEffect(() => {
+    let remembered: string | null = null
+    try {
+      remembered = localStorage.getItem(SECTION_KEY)
+    } catch {
+      // Blocked storage: only the URL can name a removed tab.
+    }
+    const stale = (urlSection !== null && REMOVED_SECTION_IDS.includes(urlSection)) ||
+      (remembered !== null && REMOVED_SECTION_IDS.includes(remembered))
+    if (stale) setSection(RESEARCH_WORKSPACE_SECTIONS[0].id)
+    // Run once on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   // `?sprintSession=<id>` (Settings → More saved work → Topic sprints → Manage)
   // lands the Topic Sprint panel on that scheduled session, switching the topic.
-  const linkedSprintSessionId = useSearchParams()?.get(SPRINT_SESSION_LINK_PARAM) ?? null
+  const linkedSprintSessionId = searchParams?.get(SPRINT_SESSION_LINK_PARAM) ?? null
 
   const active = RESEARCH_WORKSPACE_SECTIONS.find((entry) => entry.id === section) ?? RESEARCH_WORKSPACE_SECTIONS[0]
   const researchSection = isResearchSectionId(active.id) ? active.id : null

@@ -195,6 +195,78 @@ export const invitation = sqliteTable(
   }),
 );
 
+// The public homepage of an organization: the About section its page shows and
+// the switches for who may publish. Kept beside `organization` (a better-auth
+// table whose columns the plugin owns) rather than inside its `metadata` blob,
+// so the page's fields are queryable and typed. One row per organization,
+// created the first time an owner or admin saves the About form; an
+// organization without a row has no public page. `isPublic` is the owner's
+// consent: until it is set the page and its posts answer 404 to everyone but
+// members, so the organizations that existed as private groups stay private.
+// DDL: lib/organizations/ensure-tables.ts and migrations/0002_organization_blogs.sql.
+export const organizationProfiles = sqliteTable("organization_profiles", {
+  organizationId: text("organization_id")
+    .primaryKey()
+    .references(() => organization.id, { onDelete: "cascade" }),
+  description: text("description").notNull().default(""),
+  website: text("website"),
+  location: text("location"),
+  /** JSON array of `{ label, url }`, validated by `lib/organizations/blog.ts#parseProfileLinks`. */
+  links: text("links").notNull().default("[]"),
+  isPublic: integer("is_public", { mode: "boolean" }).notNull().default(false),
+  /** Whether plain `member`s may write posts (owners and admins always may). */
+  membersCanPublish: integer("members_can_publish", { mode: "boolean" }).notNull().default(false),
+  updatedAt: integer("updated_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+});
+
+export type OrganizationProfileRow = typeof organizationProfiles.$inferSelect;
+
+// A blog post an organization publishes on its homepage and in the News tab.
+// `body` is Markdown; `excerpt` is plain text derived from it on every write so
+// the feeds never ship (or re-parse) the whole body. `publishedAt` is set only
+// while `status` is `published` and is what the feeds order by.
+export const organizationPosts = sqliteTable(
+  "organization_posts",
+  {
+    /** A UUID minted by the API. */
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** The `/org/<org>/posts/<slug>` URL segment; unique within one organization. */
+    slug: text("slug").notNull(),
+    title: text("title").notNull(),
+    excerpt: text("excerpt").notNull().default(""),
+    body: text("body").notNull(),
+    coverImage: text("cover_image"),
+    /** `draft` or `published`. */
+    status: text("status").notNull().default("draft"),
+    publishedAt: integer("published_at", { mode: "timestamp" }),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (table) => ({
+    slugIdx: uniqueIndex("organization_posts_org_slug_unique").on(table.organizationId, table.slug),
+    // One organization's feed, newest published first.
+    orgFeedIdx: index("idx_organization_posts_org_feed").on(table.organizationId, table.status, table.publishedAt),
+    // The News tab's cross-organization feed.
+    feedIdx: index("idx_organization_posts_feed").on(table.status, table.publishedAt),
+    // Rate limiting: how much one author wrote lately.
+    authorIdx: index("idx_organization_posts_author").on(table.authorId, table.updatedAt),
+  }),
+);
+
+export type OrganizationPostRow = typeof organizationPosts.$inferSelect;
+
 // REASON editor documents — persistence for the native reason-editor route
 // (ported from quick search's document model; see /reason-editor). `parentId`
 // and `isFolder` back the file-tree sidebar (also ported from quick search's

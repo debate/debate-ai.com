@@ -280,8 +280,21 @@ describe("SchoolProfilePage", () => {
     expect(mapLink!.target).toBe("_blank");
     expect(mapLink!.rel).toContain("noopener");
     expect(root.querySelector("header [data-school-type]")?.textContent).toBe("Private");
-    expect(root.querySelector("header a[data-school-website]")?.getAttribute("href")).toBe("https://harker.org");
+    expect(root.querySelector("header [data-school-type] [data-school-type-mark]")?.getAttribute("aria-label")).toBe("Private school");
+    const website = root.querySelector<HTMLAnchorElement>("header a[data-school-website]")!;
+    expect(website.getAttribute("href")).toBe("https://harker.org");
+    expect(website.target).toBe("_blank");
+    expect(website.rel).toContain("noopener");
+    expect(website.getAttribute("aria-label")).toBe("Visit Harker website (harker.org)");
+    expect(website.querySelector("svg")).not.toBeNull();
+    expect(website.textContent).toBe("harker.org");
     expect(root.querySelector("header p")?.textContent).toBe("Label hsld · Label hspf");
+    // The info block shares one row with the division (format) list, which comes first.
+    const row = root.querySelector("header [data-school-header-row]")!;
+    expect([...row.children].map((el) => el.tagName)).toEqual(["P", "DIV"]);
+    expect(row.children[0].textContent).toBe("Label hsld · Label hspf");
+    expect(row.children[1].hasAttribute("data-school-info")).toBe(true);
+    expect(root.querySelectorAll("[data-school-info]")).toHaveLength(1);
     expect(root.textContent).toContain("Ranked entries");
     expect(root.textContent).toContain("Label hspf · 2 teams");
     const rows = root.querySelectorAll("table:not([data-event-ranks]) tbody tr");
@@ -296,9 +309,48 @@ describe("SchoolProfilePage", () => {
     const urls = fetchMock.mock.calls.map((call) => String(call[0]));
     expect(urls).toContain("/api/caselist-documents?school=Harker&limit=50");
     // The Historical legend asks for the school's past seasons.
-    expect(urls).toContain("/api/rankings/school-seasons?school=harker&ranks=goat-1");
+    expect(urls).toContain("/api/rankings/school-seasons?school=harker&ranks=goat-2");
     expect(root.textContent).toContain("Historical legend");
     expect(root.textContent).toContain("Files from Harker");
+  });
+
+  it("words a college's public or private mark as a college and links its site", async () => {
+    m.loadRankingDataset.mockImplementation(async (id: string) =>
+      id === "cpd" ? ds(id, [entry(1, "Smith & Jones", "Kansas")]) : ds(id, []),
+    );
+    const { SchoolProfilePage } = await load();
+    view = await mount(<SchoolProfilePage slug="kansas" />);
+    await flush();
+    const root = view.container;
+    expect(root.querySelector("header [data-school-type-mark]")?.getAttribute("aria-label")).toBe("Public college");
+    expect(root.querySelector("header [data-school-type]")?.textContent).toBe("Public");
+    expect(root.querySelector("header a[data-school-website]")?.getAttribute("href")).toBe("https://ku.edu");
+  });
+
+  it("leaves out whatever a school has no data for, and the whole block when nothing is known", async () => {
+    m.loadRankingDataset.mockImplementation(async (id: string) =>
+      id === "hsld" ? ds(id, [entry(1, "Jane Kim", "Nowhere Academy")]) : ds(id, []),
+    );
+    const { SchoolProfilePage } = await load();
+    view = await mount(<SchoolProfilePage slug="nowhere-academy" />);
+    await flush();
+    const root = view.container;
+    expect(root.querySelector("header [data-school-info]")).toBeNull();
+    expect(root.querySelector("header [data-school-type-mark]")).toBeNull();
+    expect(root.querySelector("header a[data-school-website]")).toBeNull();
+    expect(root.querySelector("header [data-school-header-row] p")?.textContent).toBe("Label hsld");
+  });
+
+  it("shows the location and type of a school that has no website on record", async () => {
+    m.loadRankingDataset.mockImplementation(async (id: string) =>
+      id === "hspf" ? ds(id, [entry(1, "Kim & Lee", "Bellaire")]) : ds(id, []),
+    );
+    const { SchoolProfilePage } = await load();
+    view = await mount(<SchoolProfilePage slug="bellaire" />);
+    await flush();
+    const root = view.container;
+    expect(root.querySelector("header [data-school-type-mark]")?.getAttribute("aria-label")).toBe("Public school");
+    expect(root.querySelector("header a[data-school-website]")).toBeNull();
   });
 
   it("reports a link that matches no school", async () => {

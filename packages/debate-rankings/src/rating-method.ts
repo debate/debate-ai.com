@@ -48,7 +48,7 @@ export const RATING_METHOD_DOCS_HREF = "/docs/features/ai-coach#bradley-terry-de
 export const RATING_TOOLTIP_SUMMARY =
   "Elo rating compiled from Tabroom round results; ranks are sorted on it. " +
   "Every decided ballot of the season is fitted at once (Bradley-Terry, with an aff side effect; majors count double), " +
-  "and the rating shown is the Elo less 2 × its uncertainty, rescaled to 0–10 (a 10.0 is the cap and takes twice the Elo above 9.0 that the old 9.9 cap did).";
+  "and the rating shown is the Elo less 2 × its uncertainty, rescaled to 0–10 (a 10.0 is the cap: it takes twice the Elo above 9.0 that the old 9.9 cap did, and only a balanced team gets it, so a lopsided team tops out at 9.9).";
 
 /** One formula of the method: LaTeX source plus what it is. */
 export interface RatingFormula {

@@ -56,7 +56,6 @@ import {
 } from "./leaderboardUtils"
 import { useLeaderboardData } from "./hooks/useLeaderboardData"
 import { useSchoolRankingsSnapshot } from "./hooks/useSchoolRankingsSnapshot"
-import { usePreviousSeasonDataset } from "./hooks/usePreviousSeasonDataset"
 import { useRankBaseline } from "./hooks/useRankBaseline"
 import { rankBaselineTooltip } from "./rankBaseline"
 import { buildRankChanges, buildTeamRankChanges, schoolRankChangeKey, teamRankChangeKey } from "./rankChange"
@@ -313,16 +312,6 @@ export function LeaderboardPanel({
   const { dataset, loading, error, debateHistory, championsLoading } =
     useLeaderboardData(hasRankings && !allTime ? datasetId : null, history, isCurrentYear ? undefined : seasonYear)
   const schoolData = useSchoolRankingsSnapshot(isSchools && hasSchoolRankings && !allTime, isCurrentYear ? undefined : seasonYear)
-  /** Last season's lists, for the +/− (places moved) column; absent before the first ranked season. */
-  const previousSeasonYear = seasonYear - 1
-  const previousDataset = usePreviousSeasonDataset(
-    hasRankings && datasetId && hasExtinctionSeason(datasetId, previousSeasonYear) ? datasetId : null,
-    previousSeasonYear,
-  )
-  const previousSchoolData = useSchoolRankingsSnapshot(
-    isSchools && hasSchoolRankings && Boolean(primaryDatasetId && hasExtinctionSeason(primaryDatasetId, previousSeasonYear)),
-    previousSeasonYear,
-  )
   /**
    * The Elo source lists TOC bids for every high school division and season.
    * If it was unreachable this season, high school policy falls back to the
@@ -350,13 +339,13 @@ export function LeaderboardPanel({
     [extinctionBids, sheetBids, tocBids, dataset],
   )
   /**
-   * The current season compares with the positions saved every 90 days
-   * (`rankBaseline.ts`); past seasons, and a list with no save a day old yet,
-   * compare with last season's list.
+   * The +/− column compares with the positions saved last month, or the most
+   * recent earlier save (`rankBaseline.ts`). Past seasons and lists with no
+   * earlier save have no baseline, so the column is hidden.
    */
   const teamBaseline = useRankBaseline(isCurrentYear && !isSchools && datasetId ? `team:${datasetId}` : null)
   const schoolBaseline = useRankBaseline(isCurrentYear && isSchools ? `school:${division}` : null)
-  /** Places each team moved since the baseline (or last season); `undefined` hides the column. */
+  /** Places each team moved since the baseline; `undefined` hides the column. */
   const entryRankChanges = useMemo(
     () =>
       dataset && teamBaseline
@@ -364,10 +353,8 @@ export function LeaderboardPanel({
             dataset.entries,
             teamBaseline.rows.map((row) => ({ rank: row.rank, school: row.school, name: row.name ?? "" })),
           )
-        : dataset && previousDataset
-          ? buildTeamRankChanges(dataset.entries, previousDataset.entries)
-          : undefined,
-    [dataset, teamBaseline, previousDataset],
+        : undefined,
+    [dataset, teamBaseline],
   )
   const visibleEntries = sortEntries(
     filterEntries(dataset?.entries ?? [], query),
@@ -379,18 +366,19 @@ export function LeaderboardPanel({
     () => (isSchools ? (schoolData.snapshot?.scopes[division] ?? []) : []),
     [isSchools, schoolData.snapshot, division],
   )
-  /** Places each school moved since last season in the same division; `undefined` hides the column. */
-  const schoolRankChanges = useMemo(() => {
-    const previousRows = !isSchools
-      ? undefined
-      : schoolBaseline
-        ? schoolBaseline.rows.map((row) => ({ rank: row.rank, school: row.school }))
-        : previousSchoolData.snapshot?.scopes[division]
-    return previousRows && schoolRows.length > 0
-      ? buildRankChanges<{ rank: number; school: string }>(schoolRows, previousRows, schoolRankChangeKey)
-      : undefined
-  }, [isSchools, schoolBaseline, previousSchoolData.snapshot, division, schoolRows])
-  /** The change column's tooltip names the saved baseline when one is in use. */
+  /** Places each school moved since the baseline in the same division; `undefined` hides the column. */
+  const schoolRankChanges = useMemo(
+    () =>
+      isSchools && schoolBaseline && schoolRows.length > 0
+        ? buildRankChanges<{ rank: number; school: string }>(
+            schoolRows,
+            schoolBaseline.rows.map((row) => ({ rank: row.rank, school: row.school })),
+            schoolRankChangeKey,
+          )
+        : undefined,
+    [isSchools, schoolBaseline, schoolRows],
+  )
+  /** The change column's tooltip names the saved baseline in use. */
   const rankChangeTooltip = isSchools
     ? schoolBaseline
       ? rankBaselineTooltip(schoolBaseline.capturedAt, false)

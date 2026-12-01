@@ -1,10 +1,11 @@
 "use client"
 /**
  * @file suggest-questions.tsx
- * @description "Questions" on the Synergy Slayer pages: a toggle
- * beside Voice and the questions panel it shows at the end of the page.
+ * @description The questions panel on the Synergy Slayer pages, shown in the
+ * toolbar's Ask AI dropdown (`page-ask-ai.tsx`) and beside the text in
+ * reading mode.
  *
- * With it on, the AI reads the page and suggests questions about it; clicking
+ * The AI reads the page and suggests questions about it; clicking
  * one (or typing your own) answers it from the page's text. It is the same
  * Ask / Suggest flow as the browser extension's reading mode, using the same
  * prompts (`@debate-ai/reading-mode`), and reading mode
@@ -17,9 +18,10 @@
  * saved questions shows those and doesn't ask the AI for a new set; the
  * Suggest button still does.
  *
- * Off by default on a page, so pages don't spend AI requests nobody asked
- * for; the choice is kept in this browser (`SUGGEST_QUESTIONS_KEY`). Reading
- * mode has its own toggle, on by default.
+ * In the Ask AI dropdown a switch decides whether the questions show on their
+ * own when it opens. It is off by default, so pages don't spend AI requests
+ * nobody asked for; the choice is kept in this browser
+ * (`SUGGEST_QUESTIONS_KEY`). Reading mode has its own toggle, on by default.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react"
 import { Check, ChevronRight, Loader2, MessageCircleQuestion, RefreshCw, Send } from "lucide-react"
@@ -32,21 +34,18 @@ import {
 import { cn } from "../../lib/utils"
 import { buttonVariants } from "../ui/button"
 import { renderAnswerMarkdown } from "./answer-markdown"
-import { generateWithSite, readableText } from "./docs-ai"
+import { generateWithSite } from "./docs-ai"
 import {
   loadSavedAnswers,
   normalizeQuestion,
   saveAnswer,
-  savedAnswersPageKey,
   type SavedAnswer,
 } from "./saved-answers"
 
-/** Where the page toggle is kept, in this browser. */
+/** Where the "show suggested questions automatically" setting is kept, in this browser. */
 export const SUGGEST_QUESTIONS_KEY = "debate-docs-suggest-questions"
-/** Fired on `window` when the page toggle changes, so every copy of it agrees. */
+/** Fired on `window` when the setting changes, so every copy of it agrees. */
 const CHANGE_EVENT = "debate-docs-suggest-questions-change"
-/** The page content questions are about (`SYNERGY_SLAYER_CLASS` in routes/docs-page.tsx). */
-const PAGE_CONTENT_SELECTOR = ".synergy-slayer-doc"
 
 function readSetting(): boolean {
   try {
@@ -65,7 +64,7 @@ function subscribe(onChange: () => void): () => void {
   }
 }
 
-/** The page toggle's value and setter (off on the server and by default). */
+/** The "show suggested questions automatically" setting's value and setter (off on the server and by default). */
 export function useSuggestQuestionsSetting(): [boolean, (on: boolean) => void] {
   const on = useSyncExternalStore(subscribe, readSetting, () => false)
   const set = useCallback((next: boolean) => {
@@ -95,26 +94,6 @@ export function QuestionsToggleButton({ on, onToggle }: { on: boolean; onToggle:
       <MessageCircleQuestion />
       Questions {on ? "on" : "off"}
     </button>
-  )
-}
-
-/** The page's "Questions" toggle, beside Voice. */
-export function SuggestQuestionsToggle() {
-  const [on, setOn] = useSuggestQuestionsSetting()
-  return (
-    <QuestionsToggleButton
-      on={on}
-      onToggle={() => {
-        const next = !on
-        setOn(next)
-        // Turning it on shows the questions; bring them into view.
-        if (next) {
-          requestAnimationFrame(() =>
-            document.getElementById("suggested-questions")?.scrollIntoView({ behavior: "smooth", block: "nearest" }),
-          )
-        }
-      }}
-    />
   )
 }
 
@@ -172,12 +151,15 @@ export function QuestionsPanel({
   className,
   heading = "Ask about this page",
   savedAnswersKey,
+  showAskBox = true,
 }: {
   getText: () => string
   maxChars?: number
   className?: string
   heading?: string
   savedAnswersKey?: string
+  /** Show the "Ask your own question" box under the questions (default). */
+  showAskBox?: boolean
 }) {
   const [items, setItems] = useState<QuestionItem[]>([])
   const [open, setOpen] = useState<Record<string, boolean>>({})
@@ -402,35 +384,25 @@ export function QuestionsPanel({
         </ul>
       )}
 
-      <form className="flex gap-2" onSubmit={onSubmit}>
-        <input
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-          placeholder="Ask your own question…"
-          aria-label="Ask a question"
-          className="min-w-0 flex-1 rounded-md border bg-fd-background px-2.5 py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-fd-primary/40"
-        />
-        <button
-          type="submit"
-          disabled={!input.trim()}
-          aria-label="Ask"
-          className="inline-flex items-center rounded-md bg-fd-primary px-2.5 text-fd-primary-foreground disabled:opacity-50"
-        >
-          <Send className="size-3.5" />
-        </button>
-      </form>
+      {showAskBox && (
+        <form className="flex gap-2" onSubmit={onSubmit}>
+          <input
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+            placeholder="Ask your own question…"
+            aria-label="Ask a question"
+            className="min-w-0 flex-1 rounded-md border bg-fd-background px-2.5 py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-fd-primary/40"
+          />
+          <button
+            type="submit"
+            disabled={!input.trim()}
+            aria-label="Ask"
+            className="inline-flex items-center rounded-md bg-fd-primary px-2.5 text-fd-primary-foreground disabled:opacity-50"
+          >
+            <Send className="size-3.5" />
+          </button>
+        </form>
+      )}
     </section>
-  )
-}
-
-/** The questions panel at the end of a Synergy Slayer page, while the toggle is on. */
-export function PageSuggestedQuestions() {
-  const [on] = useSuggestQuestionsSetting()
-  const getText = useCallback(() => readableText(document.querySelector(PAGE_CONTENT_SELECTOR)), [])
-  if (!on) return null
-  return (
-    <div id="suggested-questions" className="mt-10">
-      <QuestionsPanel getText={getText} savedAnswersKey={savedAnswersPageKey(window.location.pathname)} />
-    </div>
   )
 }

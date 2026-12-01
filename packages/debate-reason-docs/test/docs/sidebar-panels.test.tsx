@@ -640,6 +640,42 @@ describe("ReasonDocsSidebarPanels", () => {
     expect(document.querySelector("button[title='New document']")).toBeNull();
   });
 
+  it("embeds only My Personal Documents when asked for the files section", () => {
+    nav.pathname = "/debate";
+    const docs = makeDocs();
+    docsState.value = docs;
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    mount(<ReasonDocsSidebarPanels sections={["files"]} />);
+    const text = bodyText();
+    expect(docs.ensureLoaded).toHaveBeenCalled();
+    expect(text).toContain("My Personal Documents");
+    expect(text).toContain("Case.docx");
+    expect(text).not.toContain("Topic Starters");
+    expect(text).not.toContain("Evidence Library");
+    expect(document.querySelector("[data-topic-split-handle]")).toBeNull();
+    expect(document.querySelector("button[title='New document']")).not.toBeNull();
+    expect(fetchSpy.mock.calls.some(([url]) => String(url).includes("/api/admin/me"))).toBe(false);
+    fetchSpy.mockRestore();
+  });
+
+  it("shares the files section's collapse choice with the full sidebar", () => {
+    docsState.value = makeDocs();
+    mount(<ReasonDocsSidebarPanels sections={["files"]} />);
+    click(button("My Personal Documents"));
+    expect(localStorage.getItem("reason-editor-sidebar-files-open")).toBe("false");
+    cleanup();
+    mount(<ReasonDocsSidebarPanels />);
+    expect(button("My Personal Documents").getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("fetches nothing while the only shown section is collapsed", () => {
+    localStorage.setItem("reason-editor-sidebar-files-open", "false");
+    const docs = makeDocs();
+    docsState.value = docs;
+    mount(<ReasonDocsSidebarPanels sections={["files"]} />);
+    expect(docs.ensureLoaded).not.toHaveBeenCalled();
+  });
+
   it("fetches nothing while both sections are collapsed", () => {
     localStorage.setItem("reason-editor-sidebar-topics-open", "false");
     localStorage.setItem("reason-editor-sidebar-files-open", "false");

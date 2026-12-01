@@ -226,11 +226,11 @@ interface RankingsTableProps {
   /** TOC bids per entry; the Bids column shows only when this is given (policy). */
   bids?: EntryBids
   /**
-   * Places moved since last season, keyed by `teamRankChangeKey`; the +/− column
-   * shows only when this is given (a previous season exists).
+   * Places moved since last month (or last available), keyed by `teamRankChangeKey`; the +/− column
+   * shows only when this is given (an earlier saved ranking exists).
    */
   rankChanges?: RankChanges
-  /** Replaces the +/− header's tooltip (when the column compares with a saved 90-day baseline). */
+  /** Replaces the +/− header's tooltip (naming the saved baseline in use). */
   rankChangeTooltip?: string
 }
 
