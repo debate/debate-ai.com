@@ -30,6 +30,11 @@ import {
   combineDebateData,
   hsEliteKeys,
   hsProgramStrength,
+  hsSchoolStoredKeys,
+  hsSchoolVariantKeys,
+  canonicalHsSchoolKey,
+  mergeSchoolSeasonRows,
+  schoolRankingPoints,
   currentRankingSeasonYear,
   extinctionFileName,
   extinctionSeasonCode,
@@ -368,6 +373,21 @@ export async function runDailySchoolSeasonsRefresh(db: Database, options: BuildO
   );
 }
 
+/** Stored rows with their `teams` JSON read; a damaged row is skipped (rebuilding the season replaces it). */
+function parseStoredRows(
+  rows: readonly { school: string; format: string; year: number; teams: string }[],
+): { school: string; format: string; year: number; teams: SchoolSeasonTeam[] }[] {
+  const out: { school: string; format: string; year: number; teams: SchoolSeasonTeam[] }[] = [];
+  for (const row of rows) {
+    try {
+      out.push({ school: String(row.school), format: String(row.format), year: Number(row.year), teams: JSON.parse(row.teams) as SchoolSeasonTeam[] });
+    } catch {
+      // Skipped.
+    }
+  }
+  return out;
+}
+
 /**
  * One school's best entries for every finished season and its ranks,
  * building up to `budget` missing seasons first. Ranks are the precomputed
@@ -391,18 +411,16 @@ export async function getSchoolSeasons(
     options,
   );
 
+  // A school stored under several spellings (`bellarmine`, `bellarmine-college-prep`) is one program.
+  const programKey = canonicalHsSchoolKey(school);
   const rows = (await db.all(
-    sql`SELECT format, year, teams FROM school_season_teams WHERE school = ${school} ORDER BY year`,
-  )) as { format: string; year: number; teams: string }[];
+    sql`SELECT school, format, year, teams FROM school_season_teams
+        WHERE school IN (SELECT value FROM json_each(${JSON.stringify(hsSchoolStoredKeys(programKey))})) ORDER BY year`,
+  )) as { school: string; format: string; year: number; teams: string }[];
   const seasons: SchoolSeason[] = [];
-  for (const row of rows) {
+  for (const row of mergeSchoolSeasonRows(parseStoredRows(rows))) {
     const event = SCHOOL_SEASON_FORMATS.find((f) => f.format === row.format)?.event;
-    if (!event) continue;
-    try {
-      seasons.push({ year: Number(row.year), event, teams: JSON.parse(row.teams) as SchoolSeasonTeam[] });
-    } catch {
-      // A damaged row is skipped; rebuilding the season replaces it.
-    }
+    if (event) seasons.push({ year: row.year, event, teams: row.teams });
   }
 
   // Any stored row says which build count and scoring version the ranks were
@@ -414,7 +432,7 @@ export async function getSchoolSeasons(
   if (!stamp.length || Number(stamp[0]!.builds) !== builds || !String(stamp[0]!.ranks).includes(RANKS_VERSION_MARK)) {
     await refreshSchoolStrengthRanks(db, builds, options.now);
   }
-  const own = (await db.all(sql`SELECT ranks FROM school_strength_ranks WHERE school = ${school}`)) as { ranks: string }[];
+  const own = (await db.all(sql`SELECT ranks FROM school_strength_ranks WHERE school = ${programKey}`)) as { ranks: string }[];
   let ranks: SchoolSeasonsResponse["ranks"] = { byEvent: {}, decadeFrom: rankSpans(options.now).decadeFrom };
   if (own.length) {
     try {
@@ -435,6 +453,7 @@ export async function getSchoolSeasons(
  */
 async function loadStrengthPoints(db: Database): Promise<SchoolSeasonPoints[]> {
   const w = HS_STRENGTH_WEIGHTS;
+  const variants = JSON.stringify([...new Set(hsSchoolVariantKeys().flatMap(hsSchoolStoredKeys))]);
   const rows = (await db.all(sql`
     SELECT s.school AS school, s.format AS format, s.year AS year, SUM(
       CASE WHEN json_extract(t.value, '$.rank') BETWEEN 1 AND 100
@@ -442,11 +461,28 @@ async function loadStrengthPoints(db: Database): Promise<SchoolSeasonPoints[]> {
       + CASE WHEN json_extract(t.value, '$.bids') >= ${w.qualifyingBids} THEN ${w.tocQualified} ELSE 0 END
     ) AS points
     FROM school_season_teams AS s, json_each(s.teams) AS t
+    WHERE s.school NOT IN (SELECT value FROM json_each(${variants}))
     GROUP BY s.school, s.format, s.year`)) as { school: string; format: string; year: number; points: number }[];
-  return rows.flatMap((row) => {
+  const points: SchoolSeasonPoints[] = rows.flatMap((row) => {
     const event = SCHOOL_SEASON_FORMATS.find((f) => f.format === row.format)?.event;
     return event ? [{ school: String(row.school), year: Number(row.year), points: Number(row.points), event }] : [];
   });
+
+  // A school stored under several spellings keeps its best entries of all of
+  // them together, so its points are summed from the merged rows, not per key.
+  const aliased = (await db.all(sql`
+    SELECT school, format, year, teams FROM school_season_teams
+    WHERE school IN (SELECT value FROM json_each(${variants}))`)) as { school: string; format: string; year: number; teams: string }[];
+  for (const row of mergeSchoolSeasonRows(parseStoredRows(aliased))) {
+    const event = SCHOOL_SEASON_FORMATS.find((f) => f.format === row.format)?.event;
+    if (!event) continue;
+    const total = row.teams.reduce(
+      (sum, team) => sum + schoolRankingPoints(team.rank) + (team.bids >= w.qualifyingBids ? w.tocQualified : 0),
+      0,
+    );
+    points.push({ school: row.school, year: row.year, points: total, event });
+  }
+  return points;
 }
 
 /**
@@ -468,18 +504,15 @@ export async function getSchoolElite(
   const keys = hsEliteKeys(points, event, last).filter((key) => !key.startsWith("toc:"));
   const teams = new Map<string, SchoolSeason[]>();
   if (keys.length) {
+    const stored = [...new Set(keys.flatMap(hsSchoolStoredKeys))];
     const rows = (await db.all(
-      sql`SELECT school, year, teams FROM school_season_teams
-          WHERE format = ${format} AND school IN (SELECT value FROM json_each(${JSON.stringify(keys)}))`,
-    )) as { school: string; year: number; teams: string }[];
-    for (const row of rows) {
-      try {
-        const list = teams.get(String(row.school)) ?? [];
-        list.push({ year: Number(row.year), event, teams: JSON.parse(row.teams) as SchoolSeasonTeam[] });
-        teams.set(String(row.school), list);
-      } catch {
-        // A damaged row is skipped; rebuilding the season replaces it.
-      }
+      sql`SELECT school, format, year, teams FROM school_season_teams
+          WHERE format = ${format} AND school IN (SELECT value FROM json_each(${JSON.stringify(stored)}))`,
+    )) as { school: string; format: string; year: number; teams: string }[];
+    for (const row of mergeSchoolSeasonRows(parseStoredRows(rows))) {
+      const list = teams.get(row.school) ?? [];
+      list.push({ year: row.year, event, teams: row.teams });
+      teams.set(row.school, list);
     }
   }
   return {

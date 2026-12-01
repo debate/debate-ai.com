@@ -24,6 +24,7 @@ import {
   resolveDivisionTopic,
   schoolRankingsFor,
   seasonLabel,
+  stepSeason,
   seasonYears,
   sortEntries,
   sortSchools,
@@ -103,6 +104,30 @@ describe("season helpers", () => {
     expect(seasonLabel("2027")).toBe("2026-27");
     expect(seasonLabel(2010)).toBe("2009-10");
     expect(seasonLabel(2001)).toBe("2000-01");
+  });
+});
+
+describe("stepSeason", () => {
+  const years = ["2027", "2026", "2025"];
+
+  it("steps to the older and newer neighbour", () => {
+    expect(stepSeason(years, "2026", "older")).toBe("2025");
+    expect(stepSeason(years, "2026", "newer")).toBe("2027");
+  });
+
+  it("wraps around past either end", () => {
+    expect(stepSeason(years, "2027", "newer")).toBe("2025");
+    expect(stepSeason(years, "2025", "older")).toBe("2027");
+  });
+
+  it("enters the list from a value outside it (All time)", () => {
+    expect(stepSeason(years, "all-time", "newer")).toBe("2027");
+    expect(stepSeason(years, "all-time", "older")).toBe("2025");
+  });
+
+  it("returns null for an empty list and stays on a single season", () => {
+    expect(stepSeason([], "2026", "older")).toBeNull();
+    expect(stepSeason(["2026"], "2026", "newer")).toBe("2026");
   });
 });
 

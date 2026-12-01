@@ -134,6 +134,7 @@ export function ReadingModeFrame({
           <AskAIButton
             title={title}
             providers={DOCS_AI_PROVIDERS}
+            heading={null}
             align="end"
             icon={<Sparkles className="size-3.5" aria-hidden />}
             getContent={() => readableText(document.querySelector(READER_CONTENT_SELECTOR))}

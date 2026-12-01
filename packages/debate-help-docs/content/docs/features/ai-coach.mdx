@@ -98,7 +98,8 @@ column is the short version; this is the full one.
   can't top the table.
 - Ratings show on a ==0.0–10.0 scale==; the whole number is the team's tier,
   shaded gold at the top down to gray. ==10.0 is the cap== and is twice as hard
-  to reach as the old 9.9 was (see [the scale](#rating-sort)).
+  to reach as the old 9.9 was, and it also takes a ==balanced== team: a lopsided
+  team tops out at 9.9 (see [the scale](#rating-sort)).
 - ==LEGEND STATUS== badges mark the top: a ==gold== badge for a team at 10.0 and
   a ==silver== badge for a team rated 8.0 through 9.9.
 
@@ -217,10 +218,24 @@ and only a team at least 123 Elo past the 9.0 mark (adjusted rating 1738) reads
 | 1650                  | 9.5       | 9.3       |
 | 1677                  | 9.9       | 9.5       |
 | 1700                  | 9.9       | 9.7       |
-| 1738                  | 9.9       | 10.0      |
-| 1800                  | 9.9       | 10.0      |
+| 1738                  | 9.9       | 10.0 if balanced, else 9.9 |
+| 1800                  | 9.9       | 10.0 if balanced, else 9.9 |
 
-Only a team that reaches the cap prints **10.0**. A rating just under it that
+Only a team that reaches the cap prints **10.0**, and the Elo alone is not
+enough: the team must also be ==balanced==. A team past the cap that is not
+balanced is held at **9.9**, so 9.9 stays reachable by any strong team while 10.0
+is for strong, even ones. A team is balanced when none of these shows a lopsided
+record:
+
+- **Sides:** if both its aff and neg win rates are known (current season), each
+  is at least 60% and they are within 15 points of each other.
+- **Partners:** if a debater's rating in their other entries this season is
+  known, each partner rates at least 9.0 on their own and, when both are known,
+  they are within 1.0 of each other.
+
+Data a season does not have (past seasons carry only the team's Elo, and most
+partners have no other entry) is not held against a team. Only evidence of a
+lopsided team keeps it below 10.0. A rating just under it that
 would round up to 10.0 (9.96, say) prints **9.9**, so a 10.0 on screen always
 means the real top.
 
