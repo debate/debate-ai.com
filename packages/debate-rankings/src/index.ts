@@ -52,6 +52,8 @@ export {
   RATING_TOP_DIVISOR,
   RATING_TOP_HARDNESS,
   LEGACY_RATING_MAX,
+  UNBALANCED_RATING_MAX,
+  toBalancedSiteRating,
   eloFromSiteRating,
   siteRatingUnclamped,
   loadCsvRankingDataset,
@@ -61,6 +63,8 @@ export {
   formatSiteRating,
   RATING_DISPLAY_DIVISOR,
 } from "./rating-offset";
+// Balance: what a team needs besides Elo to be rated 10.0 (see rating-balance.ts).
+export * from "./rating-balance";
 // How the Elo rating is made: constants, helpers and the LaTeX formulas the help docs print.
 export * from "./rating-method";
 // LEGEND STATUS: the gold/silver badge tier a rating earns (shared with LegendStatusBadge).
@@ -74,6 +78,7 @@ export {
   EXTINCTION_FIRST_SEASON_YEAR,
   EXTINCTION_FORMAT_PREFIX,
   EXTINCTION_PROXY_PATH,
+  addPartnerRatings,
   clearExtinctionCache,
   combineDebateData,
   currentRankingSeasonYear,
