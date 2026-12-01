@@ -11,8 +11,10 @@
  */
 
 import Link from "next/link";
-import { MessageSquare } from "lucide-react";
+import { Lock, MessageSquare, Pin } from "lucide-react";
 import { CommentAvatar } from "../../index";
+
+import { cn } from "../../cn";
 
 import { ForumLikeButton } from "./ForumLikeButton";
 import { forumFeedHref, formatAbsoluteTime, formatRelativeTime, replyCountLabel } from "../format";
@@ -34,9 +36,19 @@ export function ForumThreadRow({
   onLikeChange,
 }: ForumThreadRowProps) {
   const posted = formatRelativeTime(thread.createdAt);
+  const unread = thread.unread === true;
 
   return (
-    <li className="flex gap-1 border-b border-border px-1 last:border-b-0 sm:px-2">
+    <li
+      className={cn(
+        "relative flex gap-1 border-b border-border px-1 last:border-b-0 sm:px-2",
+        thread.pinned && "bg-primary/[0.03]",
+      )}
+      data-unread={unread ? "true" : undefined}
+    >
+      {unread ? (
+        <span aria-hidden="true" className="absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-primary" />
+      ) : null}
       <ForumLikeButton
         threadId={thread.id}
         likeCount={thread.likeCount ?? 0}
@@ -61,7 +73,16 @@ export function ForumThreadRow({
             prefetch={false}
             className="block rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <h3 className="truncate text-sm font-semibold text-foreground">{thread.title}</h3>
+            <h3 className={cn("flex min-w-0 items-start gap-1.5 text-sm text-foreground", unread ? "font-bold" : "font-semibold")}>
+              {thread.pinned ? (
+                <Pin className="mt-0.5 h-3.5 w-3.5 shrink-0 fill-current text-primary" aria-label="Pinned" />
+              ) : null}
+              {thread.locked ? (
+                <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-label="Locked" />
+              ) : null}
+              <span className="min-w-0 line-clamp-2 sm:line-clamp-1">{thread.title}</span>
+              {unread ? <span className="sr-only">(unread)</span> : null}
+            </h3>
           </Link>
           {thread.excerpt ? (
             <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{thread.excerpt}</p>
@@ -86,6 +107,7 @@ export function ForumThreadRow({
             <time dateTime={new Date(thread.createdAt * 1000).toISOString()} title={formatAbsoluteTime(thread.createdAt)}>
               {posted}
             </time>
+            {thread.editedAt ? <span title={formatAbsoluteTime(thread.editedAt)}>(edited)</span> : null}
             <span aria-hidden="true">&middot;</span>
             <Link
               href={`/practice/forums/${thread.id}`}

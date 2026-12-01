@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
-import { and, desc, eq, isNull } from "drizzle-orm"
+import { and, desc, eq, isNull, notInArray } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { notifications } from "@/lib/database/schema"
 import { getUserId } from "@/lib/auth/session"
+import { hiddenNoticeTypes } from "@/lib/emails/notification-settings"
 
 /**
  * Account-linked notifications — currently populated only by
@@ -17,7 +18,8 @@ import { getUserId } from "@/lib/auth/session"
  * `/api/settings`.
  *
  * GET   — the current user's most recent notifications (newest first) plus
- *   `unreadCount`.
+ *   `unreadCount`. Types in a category whose Notices switch is off in
+ *   Settings → Notifications are left out.
  * PATCH { id } | { all: true } — marks one notification (by id, ownership
  *   checked) or every unread notification as read.
  */
@@ -45,10 +47,15 @@ export async function GET(req: NextRequest) {
 
   try {
     const db = await getDBFromContext()
+    const hidden = await hiddenNoticeTypes(db, userId)
     const rows = await db
       .select()
       .from(notifications)
-      .where(eq(notifications.userId, userId))
+      .where(
+        hidden.length > 0
+          ? and(eq(notifications.userId, userId), notInArray(notifications.type, hidden))
+          : eq(notifications.userId, userId),
+      )
       .orderBy(desc(notifications.createdAt))
       .limit(LIST_LIMIT)
 

@@ -123,8 +123,8 @@ none of the title fields lists them by id. **Restore from
   skips come back as `kind: "settings"`. Never exported or restored:
   `recent_tools`, `news_read`, `news_liked` (history), `quest_streak_sync` and
   `practice_vs_ai_*` (earned progress), `brainstorm_session_timer`, and
-  `welcome_dismissed_at`, `recording_privacy`, `push_notifications_enabled`
-  (consent and onboarding). Known gaps: settings are only in **Export all**,
+  `welcome_dismissed_at`, `recording_privacy`, `push_notifications_enabled`,
+  `notification_preferences` (consent and onboarding). Known gaps: settings are only in **Export all**,
   not in a single item's or table's export; a map merge isn't atomic with a
   concurrent `PUT /api/settings` from another device.
 

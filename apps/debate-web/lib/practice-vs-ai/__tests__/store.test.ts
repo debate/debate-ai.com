@@ -60,6 +60,7 @@ async function freshDb() {
       welcome_dismissed_at INTEGER,
       recording_privacy TEXT,
       push_notifications_enabled INTEGER,
+      notification_preferences TEXT,
       created_at INTEGER NOT NULL DEFAULT (unixepoch()),
       updated_at INTEGER NOT NULL DEFAULT (unixepoch())
     )

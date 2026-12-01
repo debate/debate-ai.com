@@ -1,7 +1,7 @@
 /**
  * @file paper-counts.ts
  * @description The word and reference counts shown as badges on each Volume 1
- * paper card of the About Journal page (`content/journal/index.mdx`), worked
+ * paper card of the About Journal page (`content/docs/journal/index.mdx`), worked
  * out from the paper's source MDX so the badges can be checked against it.
  *
  * Words: every page of the paper's folder except its References page, counted
@@ -22,7 +22,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pageStats } from '../fumadocs/page-stats';
 
-export const JOURNAL_CONTENT_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'content', 'journal');
+export const JOURNAL_CONTENT_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'content', 'docs', 'journal');
 
 const REFERENCES_FILE = 'references.mdx';
 const REFERENCE_ITEM = /^\d+\. /gm;
@@ -98,9 +98,9 @@ export function presumedPageRanges(
   return ranges;
 }
 
-/** `pp. 1–37 (presumed)` */
+/** `pp. 1–37` */
 export function pagesLabel({ first, last }: PageRange): string {
-  return `pp. ${first}–${last} (presumed)`;
+  return `pp. ${first}–${last}`;
 }
 
 /** `Volume 1, Issue 1`; the volume's year (2027) is shown on the volume heading and in each citation. */

@@ -38,7 +38,7 @@ export function ratingTierColor(tier: number): string {
  * A rating divided by 10 to one decimal ({@link formatSiteRating}), with the
  * whole part bold, large and tier-colored and the decimal smaller, so the
  * tier reads at a glance: **9**.4, **0**.7. The printed value, not the raw
- * rating, is what the LEGEND STATUS badge reads (see `rating-tier.ts`).
+ * rating, is what the rating badge reads (see `rating-tier.ts`).
  */
 export function RatingDigits({ value }: { value: number }) {
   const text = formatSiteRating(value)

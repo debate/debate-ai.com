@@ -16,7 +16,7 @@
 #   FLATPAK_OUT      path of the exported bundle (default flatpak/<app id>.flatpak).
 #
 # Needs flatpak, the GNOME Platform/Sdk of the manifest's runtime-version, and
-# either org.flatpak.Builder (from Flathub) or a host flatpak-builder.
+# either a host flatpak-builder (preferred) or org.flatpak.Builder (from Flathub).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -47,10 +47,10 @@ fi
 cp "$deb" "$dir/app.deb"
 echo "Packaging $deb as $app_id"
 
-if flatpak info org.flatpak.Builder >/dev/null 2>&1; then
-  builder=(flatpak run org.flatpak.Builder)
-elif command -v flatpak-builder >/dev/null 2>&1; then
+if command -v flatpak-builder >/dev/null 2>&1; then
   builder=(flatpak-builder)
+elif flatpak info org.flatpak.Builder >/dev/null 2>&1; then
+  builder=(flatpak run org.flatpak.Builder)
 else
   echo "Install org.flatpak.Builder (flatpak install --user flathub org.flatpak.Builder) or flatpak-builder." >&2
   exit 1
