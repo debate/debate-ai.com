@@ -108,7 +108,7 @@ export function applyRecentToolOp(current: string[], op: RecentToolOp): string[]
  * records from the catalog. Drops any href whose tool was since renamed or
  * removed rather than rendering a broken entry for it — the same
  * `pruneUnknown`-style tolerance `useFavoriteTools` needs for the same
- * reason (see `components/tools/favorites/YourTools.tsx`).
+ * reason.
  */
 export function resolveRecentTools(recent: string[], allTools: Tool[]): Tool[] {
   return recent
