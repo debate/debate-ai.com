@@ -16,6 +16,7 @@ import {
   buildSitemap,
   docsSitemapEntries,
   lectureCategorySitemapEntries,
+  organizationSitemapEntries,
   staticSitemapEntries,
   videoSitemapEntries,
 } from "../sitemap";
@@ -191,5 +192,37 @@ describe("authorSitemapEntries", () => {
     const urls = buildSitemap({ ...VIDEO_INPUT, authors: [{ path: "/authors/ryan-galloway" }] }).map((entry) => entry.url);
     expect(urls).toContain(absoluteUrl("/authors"));
     expect(urls).toContain(absoluteUrl("/authors/ryan-galloway"));
+  });
+});
+
+describe("organizationSitemapEntries", () => {
+  it("lists organization pages and posts as absolute canonical URLs", () => {
+    const lastModified = new Date("2030-01-01T00:00:00Z");
+    const entries = organizationSitemapEntries([
+      { path: "/org/lincoln", lastModified },
+      { path: "/org/lincoln/posts/hello" },
+    ]);
+    expect(entries.map((e) => e.url)).toEqual([
+      absoluteUrl("/org/lincoln"),
+      absoluteUrl("/org/lincoln/posts/hello"),
+    ]);
+    expect(entries[0]).toMatchObject({ lastModified, changeFrequency: "weekly" });
+    expect(entries[1]).toMatchObject({ changeFrequency: "monthly" });
+  });
+
+  it("drops duplicates and anything that is not an organization path", () => {
+    const entries = organizationSitemapEntries([
+      { path: "/org/a" },
+      { path: "/org/a" },
+      { path: "/account" },
+      { path: "" },
+    ]);
+    expect(entries.map((e) => e.url)).toEqual([absoluteUrl("/org/a")]);
+  });
+
+  it("flows into the whole sitemap", () => {
+    const urls = buildSitemap({ ...VIDEO_INPUT, organizations: [{ path: "/org/lincoln" }] }).map((e) => e.url);
+    expect(urls).toContain(absoluteUrl("/org/lincoln"));
+    expect(buildSitemap(VIDEO_INPUT).map((e) => e.url)).not.toContain(absoluteUrl("/org/lincoln"));
   });
 });

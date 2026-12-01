@@ -73,3 +73,55 @@ export function ensureOrganizationTables(db: unknown): Promise<void> {
 export function resetEnsuredOrganizationTables(): void {
   forgetSchemaGuard(ORGANIZATION_TABLES_GUARD)
 }
+
+/**
+ * The organization homepage and blog tables (`organization_profiles` and
+ * `organization_posts` in lib/database/schema.ts), also created by the tracked
+ * migration `migrations/0002_organization_blogs.sql`. The blog routes and pages
+ * run {@link ensureOrganizationBlogTables} as the safety net for a database the
+ * migration has not reached yet; on a migrated one it is one `sqlite_master` read.
+ */
+export const ORGANIZATION_BLOG_DDL: readonly string[] = [
+  `CREATE TABLE IF NOT EXISTS "organization_profiles" (
+  "organization_id" text PRIMARY KEY NOT NULL REFERENCES "organization"("id") ON DELETE cascade,
+  "description" text DEFAULT '' NOT NULL,
+  "website" text,
+  "location" text,
+  "links" text DEFAULT '[]' NOT NULL,
+  "is_public" integer DEFAULT 0 NOT NULL,
+  "members_can_publish" integer DEFAULT 0 NOT NULL,
+  "updated_at" integer DEFAULT (unixepoch()) NOT NULL
+)`,
+  `CREATE TABLE IF NOT EXISTS "organization_posts" (
+  "id" text PRIMARY KEY NOT NULL,
+  "organization_id" text NOT NULL REFERENCES "organization"("id") ON DELETE cascade,
+  "author_id" text NOT NULL REFERENCES "user"("id") ON DELETE cascade,
+  "slug" text NOT NULL,
+  "title" text NOT NULL,
+  "excerpt" text DEFAULT '' NOT NULL,
+  "body" text NOT NULL,
+  "cover_image" text,
+  "status" text DEFAULT 'draft' NOT NULL,
+  "published_at" integer,
+  "created_at" integer DEFAULT (unixepoch()) NOT NULL,
+  "updated_at" integer DEFAULT (unixepoch()) NOT NULL
+)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "organization_posts_org_slug_unique" ON "organization_posts" ("organization_id", "slug")`,
+  `CREATE INDEX IF NOT EXISTS "idx_organization_posts_org_feed" ON "organization_posts" ("organization_id", "status", "published_at")`,
+  `CREATE INDEX IF NOT EXISTS "idx_organization_posts_feed" ON "organization_posts" ("status", "published_at")`,
+  `CREATE INDEX IF NOT EXISTS "idx_organization_posts_author" ON "organization_posts" ("author_id", "updated_at")`,
+]
+
+const ORGANIZATION_BLOG_GUARD = "organization-blog-tables"
+
+/** Creates whichever blog tables are missing, once per isolate. */
+export function ensureOrganizationBlogTables(db: unknown): Promise<void> {
+  return ensureSchemaOnce(ORGANIZATION_BLOG_GUARD, async () => {
+    await createMissingSchemaObjects(db, ORGANIZATION_BLOG_DDL)
+  })
+}
+
+/** Test-only: forget that the blog tables were already created. */
+export function resetEnsuredOrganizationBlogTables(): void {
+  forgetSchemaGuard(ORGANIZATION_BLOG_GUARD)
+}
