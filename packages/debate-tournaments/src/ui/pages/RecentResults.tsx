@@ -18,7 +18,7 @@ const SPEAKERS_SHOWN = 10;
 const COLUMNS = 4;
 
 /**
- * Tournaments whose results were completed in the last week, at the top
+ * Tournaments whose results were completed in the last {@link RECENT_RESULTS_DAYS} days, at the top
  * of the Tournaments page. Each is an expandable row (the same two-tier
  * pattern as the video grid): a tournament opens onto its PF, LD, Policy and
  * College Policy events — no other event is listed — and an event opens onto
