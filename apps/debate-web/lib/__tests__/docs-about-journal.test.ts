@@ -141,6 +141,18 @@ describe("Call for Papers page", () => {
     }
   })
 
+  it("has a Why publish with the journal section between the call and the contributor notes", () => {
+    const heading = "Why publish with the journal"
+    expect(page.indexOf(`\n## ${heading}\n`)).toBeGreaterThan(page.indexOf("\n## Call for Papers\n"))
+    expect(page.indexOf(`\n## ${heading}\n`)).toBeLessThan(page.indexOf("\n## Contributor notes\n"))
+    const why = section(page, heading)
+    for (const topic of [/résumé/, /law school/, /journalism/, /activism/, /DOI/, /Chicago citation/, /peers/, /future generations/, /community like no other/]) {
+      expect(why).toMatch(topic)
+    }
+    expect(why).toContain("](/journal#how-to-submit)")
+    expect(frontmatter(page, "description")).toMatch(/why to publish/i)
+  })
+
   it("keeps the call for papers with its deadline, topics and submission link", () => {
     const cfp = section(page, "Call for Papers")
     expect(cfp).toMatch(/Volume 2 \(2027\)/)
