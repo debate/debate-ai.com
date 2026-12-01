@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import { CoachFeaturesEmail, coachFeaturesSubject, type CoachFeaturesEmailProps } from "./templates/CoachFeaturesEmail";
+import { DigestEmail, digestSubject, type DigestEmailProps } from "./templates/DigestEmail";
 import { FileInviteEmail, fileInviteSubject, type FileInviteEmailProps } from "./templates/FileInviteEmail";
 import { RoundInviteEmail, roundInviteSubject, type RoundInviteEmailProps } from "./templates/RoundInviteEmail";
 import { WelcomeEmail, welcomeSubject, type WelcomeEmailProps } from "./templates/WelcomeEmail";
@@ -10,6 +11,7 @@ export interface EmailTemplateProps {
   "file-invite": FileInviteEmailProps;
   "round-invite": RoundInviteEmailProps;
   "coach-features": CoachFeaturesEmailProps;
+  digest: DigestEmailProps;
 }
 
 export type EmailTemplateId = keyof EmailTemplateProps;
@@ -68,14 +70,25 @@ const coachFeatures: EmailTemplate<"coach-features"> = {
   sampleProps: CoachFeaturesEmail.PreviewProps,
 };
 
+const digest: EmailTemplate<"digest"> = {
+  id: "digest",
+  name: "Biweekly digest",
+  description: "Every two weeks: the newest files, videos and the practice drills those videos open up, each linked to its page.",
+  sentFrom: "Biweekly cron (apps/debate-web/lib/digest/run.ts)",
+  subject: digestSubject,
+  element: (props) => <DigestEmail {...props} />,
+  sampleProps: DigestEmail.PreviewProps,
+};
+
 /** Every template, in the order the admin Emails section lists them. */
-export const EMAIL_TEMPLATES = [welcome, fileInvite, roundInvite, coachFeatures] as const;
+export const EMAIL_TEMPLATES = [welcome, fileInvite, roundInvite, coachFeatures, digest] as const;
 
 export const EMAIL_TEMPLATES_BY_ID: { [Id in EmailTemplateId]: EmailTemplate<Id> } = {
   welcome,
   "file-invite": fileInvite,
   "round-invite": roundInvite,
   "coach-features": coachFeatures,
+  digest,
 };
 
 export function isEmailTemplateId(value: unknown): value is EmailTemplateId {
