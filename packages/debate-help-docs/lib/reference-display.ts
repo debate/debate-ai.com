@@ -4,7 +4,7 @@
  * (`components/guides/references-panel.tsx`) lays out one source:
  *
  *   1. the card's summary,
- *   2. `Authors ’yy — qualifications` and the full Chicago citation,
+ *   2. `Authors yy — qualifications` and the full Chicago citation,
  *   3. the quoted card text, in the collapsible part.
  *
  * Everything here is string heuristics, with no React, so it is unit tested
@@ -71,11 +71,15 @@ export function parseReferenceCard(cardHtml: string, doc: Document = document): 
   };
 }
 
-/** `2020` → `’20`; `[1888] 1990` → `’90`; no year → `n.d.`. */
+/**
+ * `2012` → `12`; `2001` → `1` (2000–2009 keep only the last digit); `[1888] 1990` → `90`;
+ * no year → `n.d.`. There is no apostrophe.
+ */
 export function yearTick(year: string): string {
   const years = year.match(/\d{4}/g);
   if (!years) return /n\.?\s*d\.?/i.test(year) ? 'n.d.' : '';
-  return `’${years[years.length - 1]!.slice(2)}`;
+  const last = years[years.length - 1]!;
+  return /^200\d$/.test(last) ? last.slice(3) : last.slice(2);
 }
 
 /** A capitalized name of up to five words (`Ryan Galloway`, `Amy A. Kay`). */
@@ -87,7 +91,7 @@ function upperFirst(text: string): string {
 
 /**
  * The qualification line without the author's own name, so it reads
- * `Longtime college debate coach, Samford University` after `Galloway ’20 —`.
+ * `Longtime college debate coach, Samford University` after `Galloway 20 —`.
  * Strips `Ryan Galloway is a …` and `Roland Bleiker — …; Amy Kay — …` leads, but
  * only names that contain one of the authors' surnames (for `Smith et al.`,
  * every `Name — ` lead).

@@ -199,7 +199,18 @@ describe("MatchupDetails", () => {
     expect(text(el)).toContain(`${winner.code} won`);
     expect(text(el)).toContain(`on the ${winner.side === "aff" ? "Aff" : "Neg"}`);
     expect(text(el)).toContain("Section 1".replace("1", base.letter ?? "1"));
-    expect([...el.querySelectorAll("li")].every((li) => /Voted/.test(li.textContent ?? ""))).toBe(true);
+    const rows = [...el.querySelectorAll("[data-ballots] li")];
+    expect(rows).toHaveLength(base.ballots.length);
+    expect(text(el)).not.toContain("Voted");
+    for (const [i, row] of rows.entries()) {
+      const ballot = base.ballots[i];
+      const voted = base.entries.find((e) => e.id === ballot.winnerId)!;
+      const dot = row.querySelector("[data-vote]")!;
+      expect(dot.getAttribute("aria-label")).toBe(`Voted ${voted.code}`);
+      expect(dot.getAttribute("data-vote")).toBe(voted.side);
+      expect(dot.className).toContain(voted.side === "aff" ? "bg-blue-500" : "bg-red-500");
+      expect(row.textContent).toContain(ballot.judge.last ?? ballot.judge.first ?? "");
+    }
   });
 
   it("says an advancing matchup had no ballots, and lists the judges posted", async () => {
@@ -232,8 +243,9 @@ describe("MatchupDetails", () => {
       ],
     };
     el = await render(<MatchupDetails matchup={scored} column={column} ctx={ctx} />);
-    expect(text(el)).toContain("No decision posted");
-    expect(text(el)).toMatch(/(Aff|Neg) 28\.5, (Aff|Neg) 27/);
+    expect(el.querySelector('[aria-label="No decision posted"]')).not.toBeNull();
+    const dots = [...el.querySelectorAll("[data-vote]")].map((d) => d.getAttribute("data-vote"));
+    expect(dots).toEqual([a.side ?? "aff", "none"]);
     expect(text(el)).toContain("Chair");
   });
 });
