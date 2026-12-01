@@ -37,17 +37,25 @@ afterEach(() => {
 });
 
 describe("FeaturesPanel interaction", () => {
-  it("starts on the first category and switches tab on click", async () => {
+  it("lands on the CARDS tab, with Core Workspaces second, and switches tab on click", async () => {
     mount(<FeaturesPanel />);
     await flush();
-    expect(panelId()).toBe(`features-tabpanel-${sections[0].category}`);
+    expect(panelId()).toBe("features-tabpanel-cards");
+    expect(tabs()[0].textContent).toContain("CARDS");
+    expect(tabs()[0].getAttribute("aria-selected")).toBe("true");
+    expect(tabs()[1].textContent).toContain("Core Workspaces");
+    expect(tabs()).toHaveLength(sections.length + 1);
     const second = tabs()[1];
     click(second);
     expect(second.getAttribute("aria-selected")).toBe("true");
-    expect(panelId()).toBe(`features-tabpanel-${sections[1].category}`);
-    for (const entry of sections[1].entries) {
+    expect(panelId()).toBe(`features-tabpanel-${sections[0].category}`);
+    for (const entry of sections[0].entries) {
       expect(document.querySelector(`a[href="${entry.href}"]`)).toBeTruthy();
     }
+    click(tabs()[2]);
+    expect(panelId()).toBe(`features-tabpanel-${sections[1].category}`);
+    click(tabs()[0]);
+    expect(panelId()).toBe("features-tabpanel-cards");
   });
 
   it("opens the tab named by a #<category> hash, ignoring unknown hashes", async () => {
@@ -56,42 +64,58 @@ describe("FeaturesPanel interaction", () => {
     await flush();
     expect(panelId()).toBe(`features-tabpanel-${sections[2].category}`);
     cleanup();
+    window.history.replaceState({}, "", "/#cards-vision");
+    mount(<FeaturesPanel />);
+    await flush();
+    expect(panelId()).toBe("features-tabpanel-cards");
+    cleanup();
     window.history.replaceState({}, "", "/#not-a-category");
     mount(<FeaturesPanel />);
     await flush();
-    expect(panelId()).toBe(`features-tabpanel-${sections[0].category}`);
+    expect(panelId()).toBe("features-tabpanel-cards");
   });
 
-  it("filters the tabs and the grid while typing, and says when nothing matches", async () => {
+  it("filters the category tabs and the grid while typing, and says when nothing matches", async () => {
     mount(<FeaturesPanel />);
     await flush();
     const target = sections.at(-1)!.entries[0];
     change(searchBox(), target.title);
-    expect(tabs().length).toBeLessThan(sections.length);
-    // The first tab emptied, so a tab that still has matches shows instead.
+    expect(tabs().length).toBeLessThan(sections.length + 1);
+    // CARDS is only the default, so a search lands on a category that matches.
+    expect(panelId()).not.toBe("features-tabpanel-cards");
     expect(panelId()).not.toBe(`features-tabpanel-${sections[0].category}`);
     expect(document.querySelector(`[data-testid^=features-tabpanel-] a[href="${target.href}"]`)).toBeTruthy();
 
     change(searchBox(), "zzzz-no-such-feature-zzzz");
     expect(document.body.textContent).toContain('No features match "zzzz-no-such-feature-zzzz".');
+    // A lone CARDS tab needs no tab row.
     expect(tabs()).toHaveLength(0);
 
     change(searchBox(), "");
-    expect(tabs()).toHaveLength(sections.length);
+    expect(tabs()).toHaveLength(sections.length + 1);
+    expect(panelId()).toBe("features-tabpanel-cards");
   });
 
   it("keeps the chosen tab when a search still matches it", async () => {
     mount(<FeaturesPanel />);
     await flush();
-    click(tabs()[1]);
+    click(tabs()[2]);
     const inSecond = sections[1].entries[0];
     change(searchBox(), inSecond.title);
     expect(panelId()).toBe(`features-tabpanel-${sections[1].category}`);
   });
 
+  it("leaves CARDS when a search is typed on it", async () => {
+    mount(<FeaturesPanel />);
+    await flush();
+    click(tabs()[0]);
+    change(searchBox(), sections[0].entries[0].title);
+    expect(panelId()).toBe(`features-tabpanel-${sections[0].category}`);
+  });
+
   it("shows only the entries it is given", async () => {
     const one = APP_FEATURES.filter((entry) => entry.category === sections[0].category).slice(0, 1);
-    mount(<FeaturesPanel entries={one} />);
+    mount(<FeaturesPanel entries={one} cards={false} />);
     await flush();
     // A single category needs no tab row.
     expect(tabs()).toHaveLength(0);
