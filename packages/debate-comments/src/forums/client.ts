@@ -22,9 +22,18 @@ import {
   MAX_THREAD_TITLE_LENGTH,
   type ForumCategoryId,
   type ForumFeedResponse,
+  type ForumReactionEmoji,
+  type ForumReactionResult,
+  type ForumReactionTarget,
+  type ForumRepliesResponse,
+  type ForumReply,
+  type ForumReportReason,
+  type ForumReportStatus,
+  type ForumReportsResponse,
   type ForumSort,
   type ForumThreadDetail,
   type ForumThreadLikeResult,
+  type ForumThreadUpdate,
 } from "./types";
 
 /** Where the forum API lives. Overridable so a host can mount it elsewhere. */
@@ -46,6 +55,8 @@ export interface ForumFeedQuery extends ForumClientOptions {
   category?: ForumCategoryId | null;
   /** The feed's order; the server's default (`active`) when absent. */
   sort?: ForumSort;
+  /** A search over titles and opening posts. */
+  q?: string | null;
 }
 
 export interface NewThread extends ForumClientOptions {
@@ -83,6 +94,7 @@ function requester(options: ForumClientOptions | undefined) {
     if (!response.ok) {
       throw await errorFrom(response, fallback ?? `Request failed (${response.status}).`);
     }
+    if (response.status === 204) return undefined as T;
     return (await response.json()) as T;
   };
 }
@@ -93,6 +105,7 @@ export async function fetchForumThreads({
   cursor,
   category,
   sort,
+  q,
   ...options
 }: ForumFeedQuery): Promise<ForumFeedResponse> {
   const request = requester(options);
@@ -107,6 +120,7 @@ export async function fetchForumThreads({
   if (cursor) query.set("cursor", cursor);
   if (category) query.set("category", category);
   if (sort) query.set("sort", sort);
+  if (q && q.trim()) query.set("q", q.trim());
 
   return request<ForumFeedResponse>(
     `?${query.toString()}`,
@@ -162,6 +176,146 @@ export async function toggleForumThreadLike(
     `/${encodeURIComponent(threadId)}/like`,
     { method: "POST" },
     "Could not update your like.",
+  );
+}
+
+/** An author's edit or a moderator's action on a thread (pin, lock, move). */
+export async function updateForumThread(
+  threadId: string,
+  update: ForumThreadUpdate,
+  options: ForumClientOptions = {},
+): Promise<ForumThreadDetail> {
+  return requester(options)<ForumThreadDetail>(
+    `/${encodeURIComponent(threadId)}`,
+    { method: "PATCH", body: JSON.stringify(update) },
+    "Could not update the thread.",
+  );
+}
+
+/** Removes a thread: its author, or a moderator. */
+export async function deleteForumThread(threadId: string, options: ForumClientOptions = {}): Promise<void> {
+  await requester(options)<unknown>(
+    `/${encodeURIComponent(threadId)}`,
+    { method: "DELETE" },
+    "Could not delete the thread.",
+  );
+}
+
+/** A thread's replies, flat and oldest first, plus the viewer. */
+export async function fetchForumReplies(
+  threadId: string,
+  options: ForumClientOptions = {},
+): Promise<ForumRepliesResponse> {
+  return requester(options)<ForumRepliesResponse>(
+    `/${encodeURIComponent(threadId)}/replies`,
+    undefined,
+    "Could not load the replies.",
+  );
+}
+
+/** Posts a reply, optionally answering another reply in the thread. */
+export async function createForumReply(
+  threadId: string,
+  { body, parentId = null }: { body: string; parentId?: string | null },
+  options: ForumClientOptions = {},
+): Promise<ForumReply> {
+  return requester(options)<ForumReply>(
+    `/${encodeURIComponent(threadId)}/replies`,
+    { method: "POST", body: JSON.stringify({ body: body.trim(), parentId }) },
+    "Could not post your reply.",
+  );
+}
+
+/** Rewrites one of the viewer's replies. */
+export async function editForumReply(
+  threadId: string,
+  replyId: string,
+  body: string,
+  options: ForumClientOptions = {},
+): Promise<ForumReply> {
+  return requester(options)<ForumReply>(
+    `/${encodeURIComponent(threadId)}/replies/${encodeURIComponent(replyId)}`,
+    { method: "PATCH", body: JSON.stringify({ body: body.trim() }) },
+    "Could not save your edit.",
+  );
+}
+
+/** Removes a reply: its author, or a moderator. */
+export async function deleteForumReply(
+  threadId: string,
+  replyId: string,
+  options: ForumClientOptions = {},
+): Promise<void> {
+  await requester(options)<unknown>(
+    `/${encodeURIComponent(threadId)}/replies/${encodeURIComponent(replyId)}`,
+    { method: "DELETE" },
+    "Could not delete the reply.",
+  );
+}
+
+/** Adds or takes back the viewer's emoji on a post. */
+export async function toggleForumReaction(
+  { targetType, targetId, emoji }: { targetType: ForumReactionTarget; targetId: string; emoji: ForumReactionEmoji },
+  options: ForumClientOptions = {},
+): Promise<ForumReactionResult> {
+  return requester(options)<ForumReactionResult>(
+    "/reactions",
+    { method: "POST", body: JSON.stringify({ targetType, targetId, emoji }) },
+    "Could not update your reaction.",
+  );
+}
+
+/** Records that the viewer has seen a thread. */
+export async function markForumThreadRead(threadId: string, options: ForumClientOptions = {}): Promise<void> {
+  await requester(options)<unknown>(`/${encodeURIComponent(threadId)}/read`, { method: "POST" }, "Could not mark the thread read.");
+}
+
+/** Marks one channel (or every channel, for `null`) read; answers with the unread counts afterwards. */
+export async function markForumChannelRead(
+  category: ForumCategoryId | null,
+  options: ForumClientOptions = {},
+): Promise<{ unreadByCategory: Partial<Record<ForumCategoryId, number>> }> {
+  return requester(options)<{ unreadByCategory: Partial<Record<ForumCategoryId, number>> }>(
+    "/read",
+    { method: "POST", body: JSON.stringify(category ? { category } : {}) },
+    "Could not mark the channel read.",
+  );
+}
+
+/** Reports a post to the moderators. */
+export async function reportForumPost(
+  report: { targetType: ForumReactionTarget; targetId: string; reason: ForumReportReason; details?: string },
+  options: ForumClientOptions = {},
+): Promise<{ id: string; duplicate: boolean }> {
+  return requester(options)<{ id: string; duplicate: boolean }>(
+    "/reports",
+    { method: "POST", body: JSON.stringify(report) },
+    "Could not send your report.",
+  );
+}
+
+/** The moderators' report queue. */
+export async function fetchForumReports(
+  status: ForumReportStatus | "all" = "open",
+  options: ForumClientOptions = {},
+): Promise<ForumReportsResponse> {
+  return requester(options)<ForumReportsResponse>(
+    `/reports?status=${encodeURIComponent(status)}`,
+    undefined,
+    "Could not load the reports.",
+  );
+}
+
+/** Marks a report resolved, dismissed or open again. */
+export async function setForumReportStatus(
+  id: string,
+  status: ForumReportStatus,
+  options: ForumClientOptions = {},
+): Promise<{ id: string; status: ForumReportStatus }> {
+  return requester(options)<{ id: string; status: ForumReportStatus }>(
+    "/reports",
+    { method: "PATCH", body: JSON.stringify({ id, status }) },
+    "Could not update the report.",
   );
 }
 

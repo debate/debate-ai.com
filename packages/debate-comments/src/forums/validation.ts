@@ -17,11 +17,19 @@ import {
   DEFAULT_FORUM_CATEGORY,
   DEFAULT_FORUM_SORT,
   isForumCategoryId,
+  isForumReaction,
+  isForumReportReason,
   isForumSort,
   type ForumCategoryId,
+  type ForumReactionEmoji,
+  type ForumReactionTarget,
+  type ForumReportReason,
   type ForumSort,
+  type ForumThreadUpdate,
   DEFAULT_FEED_LIMIT,
   MAX_FEED_LIMIT,
+  MAX_FORUM_SEARCH_LENGTH,
+  MAX_REPORT_DETAILS_LENGTH,
   MAX_THREAD_BODY_LENGTH,
   MAX_THREAD_TITLE_LENGTH,
 } from "./types";
@@ -159,4 +167,73 @@ export function parseFeedCategory(raw: unknown): Parsed<ForumCategoryId | null> 
 /** Reads the feed's order; an unknown order falls back to the default, like the limit. */
 export function parseFeedSort(raw: unknown): ForumSort {
   return isForumSort(raw) ? raw : DEFAULT_FORUM_SORT;
+}
+
+/**
+ * Reads a feed search: trimmed and whitespace-collapsed, `null` when empty, and
+ * cut to {@link MAX_FORUM_SEARCH_LENGTH} rather than refused — a search is a
+ * hint, like the limit.
+ */
+export function parseSearchQuery(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const value = raw.replace(/\s+/g, " ").trim().slice(0, MAX_FORUM_SEARCH_LENGTH);
+  return value.length > 0 ? value : null;
+}
+
+/** Reads what a reaction or report is on. */
+export function parseReactionTarget(raw: unknown): Parsed<ForumReactionTarget> {
+  if (raw === "thread" || raw === "reply") return { ok: true, value: raw };
+  return { ok: false, error: "Reactions go on a thread or a reply." };
+}
+
+/** Reads a reaction emoji; only the palette is accepted. */
+export function parseReactionEmoji(raw: unknown): Parsed<ForumReactionEmoji> {
+  if (isForumReaction(raw)) return { ok: true, value: raw };
+  return { ok: false, error: "That reaction is not available." };
+}
+
+/** Reads a report: a reason from the list, and an optional note. */
+export function parseReport(raw: { reason?: unknown; details?: unknown }): Parsed<{ reason: ForumReportReason; details: string }> {
+  if (!isForumReportReason(raw.reason)) {
+    return { ok: false, error: "Choose why you are reporting this." };
+  }
+  if (raw.details !== undefined && raw.details !== null && typeof raw.details !== "string") {
+    return { ok: false, error: "The note must be text." };
+  }
+  const details = (raw.details ?? "").trim();
+  if (details.length > MAX_REPORT_DETAILS_LENGTH) {
+    return { ok: false, error: `Notes are limited to ${MAX_REPORT_DETAILS_LENGTH.toLocaleString()} characters.` };
+  }
+  return { ok: true, value: { reason: raw.reason, details } };
+}
+
+/**
+ * Reads a `PATCH /api/forums/:id` body. Only the fields present are checked
+ * and returned; who may change which field is the route's to decide.
+ */
+export function parseThreadUpdate(raw: Record<string, unknown>): Parsed<ForumThreadUpdate> {
+  const update: ForumThreadUpdate = {};
+  if (raw.title !== undefined) {
+    const title = parseThreadTitle(raw.title);
+    if (!title.ok) return title;
+    update.title = title.value;
+  }
+  if (raw.body !== undefined) {
+    const body = parseThreadBody(raw.body);
+    if (!body.ok) return body;
+    update.body = body.value;
+  }
+  if (raw.category !== undefined) {
+    if (!isForumCategoryId(raw.category)) return { ok: false, error: "That is not a forum category." };
+    update.category = raw.category;
+  }
+  for (const flag of ["pinned", "locked"] as const) {
+    if (raw[flag] === undefined) continue;
+    if (typeof raw[flag] !== "boolean") return { ok: false, error: `"${flag}" must be true or false.` };
+    update[flag] = raw[flag];
+  }
+  if (Object.keys(update).length === 0) {
+    return { ok: false, error: "Nothing to change." };
+  }
+  return { ok: true, value: update };
 }
