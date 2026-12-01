@@ -81,7 +81,7 @@ interface Env extends TurnstileEnv {
   // Every earlier deploy's hashed build files, so tabs on an older build keep
   // loading their chunks (lib/redirects/missing-build-file.ts).
   BUILD_ARCHIVE?: BuildArchiveBucket;
-  // Workers AI, for Cloudflare read-aloud in app/api/tts/route.ts.
+  // Workers AI, for the opt-in Cloudflare (Deepgram Aura) read-aloud voices in app/api/tts/route.ts.
   AI?: unknown;
   // Webcam-room signalling (lib/webcam/debate-room.ts), bound in wrangler.jsonc.
   DEBATE_ROOMS?: Parameters<typeof handleRoomSocket>[1];

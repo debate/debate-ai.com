@@ -71,14 +71,16 @@ Registered in `source.config.ts`; each is a plain unified plugin in `lib/mdx/`.
   cites (`Smith 19`, `(Smith, 2019)`) use the Author & year voice and speed,
   quoted text the Highlighted text ones, the rest the Tag ones (Highlighted
   text when reading only `<mark>` words); speeds are the Settings speeds as
-  is. Cloudflare Workers AI Aura via `/api/tts` `route: "cloudflare"`
-  (signed-in only) reads by default. A chevron menu beside the button holds
-  one toggle kept in localStorage `debate-docs-voice-options`: **Local
-  Kokoro** (off by default) makes in-browser Kokoro race Cloudflare per
-  paragraph (`voice-read-queue.ts`: Kokoro fed the whole page in order, up to
-  6 paragraphs ahead; Cloudflare the paragraph playing plus 3; first audio
-  wins), downloading the model first with a percentage and fill bar while
-  Cloudflare reads. The model lives in Cache Storage (`transformers-cache`),
+  is. Kokoro reads by default (`voice-read-queue.ts`): in the browser when
+  the model can run, else the site's Kokoro via `/api/tts`; Cloudflare Workers
+  AI Deepgram Aura is opt-in (a part whose Settings voice is a Cloudflare one)
+  and capped at 20 calls a day per account by `/api/tts`
+  (`apps/debate-web/lib/tts/aura-usage.ts`), which speaks Kokoro past that.
+  A chevron menu beside the button holds one toggle kept in localStorage
+  `debate-docs-voice-options`: **Local Kokoro** (on by default) runs Kokoro on
+  this device (fed the whole page in order, up to 6 paragraphs ahead; the
+  site's Kokoro reads while the model downloads, with a percentage and fill
+  bar). The model lives in Cache Storage (`transformers-cache`),
   with `navigator.storage.persist()` requested.
   Text neither engine voiced is spoken by the browser. Collapsed `<details>`
   are read too; figures and `*Figure N:*` captions are skipped; with
