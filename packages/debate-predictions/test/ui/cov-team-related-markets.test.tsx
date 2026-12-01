@@ -81,6 +81,21 @@ describe("TeamRelatedMarkets", () => {
     expect(view.container.querySelector('a[href="/practice/predictions"]')).not.toBeNull()
   })
 
+  it("lists the team's 'will it win this major' markets beside its rating market", async () => {
+    const win = ratingMarket({
+      id: "preset:win:glenbrooks:hspf:abcdef0123456789",
+      title: "Will Falk & Sabnani (Strake) win Glenbrooks Public Forum?",
+      kind: "tournament",
+      source: { type: "major", dataset: "hspf", tournament: "glenbrooks", year: 2026, hash: HASH, name: "Falk & Sabnani", school: "Strake" },
+    })
+    api.fetchBoard.mockResolvedValue(board([win, ratingMarket()]))
+    const view = mount(<TeamRelatedMarkets hashes={[HASH]} teamName="Falk & Sabnani" />)
+    await flush()
+    expect(view.container.querySelectorAll("article")).toHaveLength(2)
+    expect(bodyText()).toContain("win Glenbrooks Public Forum?")
+    expect(bodyText()).toContain("whether they win each upcoming major")
+  })
+
   it("falls back to 'this team' when no name is given", async () => {
     api.fetchBoard.mockResolvedValue(board([ratingMarket()]))
     mount(<TeamRelatedMarkets hashes={[HASH]} teamName="   " />)

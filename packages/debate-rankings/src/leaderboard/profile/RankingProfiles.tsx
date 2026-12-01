@@ -11,7 +11,7 @@
 "use client"
 
 import Link from "next/link"
-import { Globe, MapPin, School } from "lucide-react"
+import { MapPin } from "lucide-react"
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { formatSiteRating, teamDisplayParts, type RankingDataset } from "../../index"
 import { LegendStatusBadge } from "../LegendStatusBadge"
@@ -69,7 +69,9 @@ import { eloTeamKey } from "../eloHistory"
 import { fetchSchoolDirectoryEntry, type SchoolDirectoryEntry } from "../../schools/school-directory"
 import { formatSchoolLocation, type SchoolLocation } from "../../schools/school-location"
 import { schoolMapUrl } from "../../schools/school-map-link"
-import { schoolInfo, websiteLabel } from "../../schools/school-info"
+import { schoolInfo } from "../../schools/school-info"
+import { SchoolTypeBadge } from "../SchoolTypeMark"
+import { SchoolWebsiteLink } from "../SchoolWebsiteLink"
 
 const SCHOOL_MASCOTS: Array<{ match: (name: string) => boolean; src: string }> = [
   { match: (n) => n.includes("emory"), src: "https://i.imgur.com/FNGtPF7.png" },
@@ -124,11 +126,22 @@ function ProfileFrame({ children }: { children: ReactNode }) {
 
 /** Loading, error and not-found states; `null` once there is something to show. */
 /**
- * A school's info block under its name: city and state, public or private,
- * and a link to its website; each part only when known, nothing at all when
- * none is.
+ * A school's info block: city and state (linked to Google Maps), a public or
+ * private indicator with its tooltip, and a link to its website; each part
+ * only when known, nothing at all when none is. On a ranked school it sits
+ * in the header row beside the division list.
  */
-function SchoolInfoSection({ school, saved }: { school: string; saved?: Partial<SchoolLocation> | null }) {
+function SchoolInfoSection({
+  school,
+  saved,
+  college,
+  className = "",
+}: {
+  school: string
+  saved?: Partial<SchoolLocation> | null
+  college?: boolean
+  className?: string
+}) {
   const info = schoolInfo(school, saved)
   const location = formatSchoolLocation(info)
   const mapUrl = location ? schoolMapUrl(school, info) : null
@@ -136,7 +149,7 @@ function SchoolInfoSection({ school, saved }: { school: string; saved?: Partial<
   return (
     <div
       data-school-info
-      className="mt-1 inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border bg-muted/40 px-2.5 py-1 text-sm text-muted-foreground"
+      className={`inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border bg-muted/40 px-2.5 py-1 text-sm text-muted-foreground ${className}`}
     >
       {location &&
         (mapUrl ? (
@@ -158,23 +171,11 @@ function SchoolInfoSection({ school, saved }: { school: string; saved?: Partial<
           </span>
         ))}
       {info.type && (
-        <span data-school-type className="inline-flex items-center gap-1">
-          <School className="h-3.5 w-3.5" aria-hidden />
-          {info.type}
+        <span data-school-type>
+          <SchoolTypeBadge type={info.type} college={college} label focusable />
         </span>
       )}
-      {info.website && (
-        <a
-          data-school-website
-          href={info.website}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-foreground underline-offset-4 hover:underline"
-        >
-          <Globe className="h-3.5 w-3.5" aria-hidden />
-          {websiteLabel(info.website)}
-        </a>
-      )}
+      <SchoolWebsiteLink school={school} url={info.website} />
     </div>
   )
 }
@@ -233,9 +234,9 @@ function ProfileStatus({
 /** One big number over a small uppercase label, as a cell of a {@link StatBand}. */
 function RecordStat({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center px-2 py-4 text-center sm:py-5">
-      <div className="text-2xl font-bold tabular-nums tracking-tight sm:text-3xl">{value}</div>
-      <div className="mt-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{label}</div>
+    <div className="flex flex-col items-center justify-center px-2 py-2.5 text-center sm:py-3">
+      <div className="text-lg font-bold tabular-nums tracking-tight sm:text-xl">{value}</div>
+      <div className="mt-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{label}</div>
     </div>
   )
 }
@@ -247,7 +248,7 @@ function StatBand({ title, tone, children }: { title: string; tone: "light" | "d
       aria-label={title}
       className={`border-t ${tone === "dark" ? "bg-muted/40" : ""}`}
     >
-      <h3 className="px-4 pt-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{title}</h3>
+      <h3 className="px-4 pt-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{title}</h3>
       <div className="grid grid-cols-2 divide-border sm:grid-cols-4 sm:divide-x [&>*]:border-border max-sm:[&>*:nth-child(odd)]:border-r max-sm:[&>*:nth-child(n+3)]:border-t">
         {children}
       </div>
@@ -611,7 +612,7 @@ export function SchoolProfilePage({
           <SchoolMascot school={pastName} className={MASCOT_CLASS} />
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-semibold text-foreground">{pastName}</h1>
-            <SchoolInfoSection school={pastName} saved={savedLocation} />
+            <SchoolInfoSection school={pastName} saved={savedLocation} college={knownLevels.college && !knownLevels.highSchool} className="mt-1" />
             <p className="text-sm text-muted-foreground">
               {seasons ? `${seasons} · not in this season's rankings` : "No ranked entries yet"}
             </p>
@@ -661,10 +662,13 @@ export function SchoolProfilePage({
               <h1 className={schoolLogo ? "sr-only" : "text-2xl font-semibold text-foreground"}>
                 {summary.school}
               </h1>
-              <SchoolInfoSection school={summary.school} saved={savedLocation} />
-              <p className="text-sm text-muted-foreground">
-                {summary.divisions.map((d) => d.datasetLabel).join(" · ")}
-              </p>
+              {/* The info pill sits in line with the division (format) list under the logo. */}
+              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5" data-school-header-row>
+                <p className="text-sm text-muted-foreground">
+                  {summary.divisions.map((d) => d.datasetLabel).join(" · ")}
+                </p>
+                <SchoolInfoSection school={summary.school} saved={savedLocation} college={levels.college && !levels.highSchool} />
+              </div>
               <FollowButton kind="school" slug={schoolHandle(summary.school)} name={summary.school} />
 
               <div className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-5" data-testid="school-stat-tiles">
