@@ -34,6 +34,8 @@ import type { MetadataRoute } from "next"
 import { buildSitemap } from "@/lib/seo/sitemap"
 import { getVideoMeta, getVideoSitemapEntries } from "@/lib/videos/video-repository"
 import { getAuthorSitemapEntries } from "@/lib/authors/author-repository"
+import { getDBFromContext } from "@/lib/database/context"
+import { listOrganizationSitemapEntries } from "@/lib/organizations/blog-queries"
 import { docsPageUrls } from "@debate-ai/help-docs/lib/fumadocs/sitemap-helper"
 
 /** Read the library on each request rather than freezing it at build time. */
@@ -64,10 +66,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error("sitemap: author page list failed", error)
   }
 
+  // Public organization pages and posts; a failure (the blog tables not
+  // migrated yet, say) costs only these entries.
+  let organizationPages: { path: string; lastModified?: Date }[] = []
+  try {
+    organizationPages = await listOrganizationSitemapEntries(await getDBFromContext())
+  } catch (error) {
+    console.error("sitemap: organization page list failed", error)
+  }
+
   return buildSitemap({
     videos,
     lectureCategories: meta.lectureCategories.map((category) => category.key),
     docsPages,
     authors: authorPages,
+    organizations: organizationPages,
   })
 }
