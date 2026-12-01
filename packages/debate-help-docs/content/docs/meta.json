@@ -4,6 +4,7 @@
   "icon": "Book",
   "root": true,
   "pages": [
+    "journal",
     "..."
   ]
 }
