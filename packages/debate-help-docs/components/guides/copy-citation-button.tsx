@@ -2,17 +2,18 @@
 /**
  * @file copy-citation-button.tsx
  * @description The small Copy button on each Volume 1 paper card of the About
- * Journal page (`content/journal/index.mdx`): copies the card's citation to the
- * clipboard with the same copy routine as the reference cards, and says
- * "Copied" for a moment. The card is a link, so the click is kept from
- * following it. Registered in `mdx-components.tsx`.
+ * Journal page (`content/docs/journal/index.mdx`): copies the card's citation
+ * to the clipboard with the same copy routine as the reference cards. The
+ * control is the copy icon only; its accessible name is "Copy citation"
+ * (then "Copied" or "Could not copy"). The card is a link, so the click is
+ * kept from following it. Registered in `mdx-components.tsx`.
  */
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Check, Copy } from "lucide-react"
 import { writeClipboard } from "../../lib/clipboard"
 import { cn } from "../../lib/utils"
 
-/** How long "Copied" shows, in ms. */
+/** How long the copied state lasts, in ms. */
 export const CITATION_COPIED_MS = 1800
 
 type CopyState = "idle" | "copied" | "failed"
@@ -35,16 +36,20 @@ export function CopyCitationButton({ text }: { text: string }) {
 
   const label = state === "copied" ? "Copied" : state === "failed" ? "Could not copy" : "Copy citation"
   return (
-    <button
-      type="button"
-      className={cn("journal-copy", state === "copied" && "journal-copy-done")}
-      data-citation-copy={state}
-      aria-label={label}
-      title={label}
-      onClick={copy}
-    >
-      {state === "copied" ? <Check aria-hidden /> : <Copy aria-hidden />}
-      <span>{label}</span>
-    </button>
+    <>
+      <button
+        type="button"
+        className={cn("journal-copy", state === "copied" && "journal-copy-done")}
+        data-citation-copy={state}
+        aria-label={label}
+        title={label}
+        onClick={copy}
+      >
+        {state === "copied" ? <Check aria-hidden /> : <Copy aria-hidden />}
+      </button>
+      <span role="status" className="sr-only">
+        {state === "idle" ? "" : label}
+      </span>
+    </>
   )
 }
