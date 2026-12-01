@@ -22,7 +22,7 @@ export type ReferenceQuoteStatus = 'underlined' | 'full' | 'ellipses' | 'missing
 
 export const REFERENCE_QUOTE_STATUSES: readonly ReferenceQuoteStatus[] = ['underlined', 'full', 'ellipses', 'missing'];
 
-/** Short label and one-line explanation for each status, used by the icon tooltip and the legend. */
+/** Short label and one-line explanation for each status, used by the icon tooltip. */
 export const REFERENCE_QUOTE_STATUS_INFO: Record<ReferenceQuoteStatus, { label: string; description: string }> = {
   underlined: { label: 'Full text, underlined', description: 'The card text is here, with the underlined parts that are read aloud.' },
   full: { label: 'Full text', description: 'The card text is here, without underlining.' },
