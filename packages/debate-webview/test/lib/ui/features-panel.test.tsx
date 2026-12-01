@@ -12,6 +12,8 @@ import {
   README_VIDEO,
 } from "../../../src/lib/ui/features/readme-media";
 import { CARDS_VISION } from "../../../src/lib/ui/features/cards-vision";
+import { EXTENSION_DOWNLOAD_FEATURES } from "../../../src/lib/ui/features/desktop-downloads";
+import { EXTENSION_ID } from "../../../src/lib/config/site";
 
 describe("FeaturesPanel", () => {
   const html = renderToStaticMarkup(<FeaturesPanel />);
@@ -362,26 +364,41 @@ describe("FeaturesPanel hero layout", () => {
 describe("FeaturesPanel downloads", () => {
   const html = renderToStaticMarkup(<FeaturesPanel />);
 
-  it("has a downloads section with the Chrome extension button above the badges", () => {
-    // The section has no visible "Downloads" heading any more; the marker is
-    // the contract.
-    expect(html).toContain('data-testid="downloads"');
-    expect(html).toContain("noecbaibfhbmpapofcdkgchfifmoinfj");
-    expect(html.indexOf('data-testid="downloads"')).toBeLessThan(html.indexOf('data-testid="readme-badges"'));
+  it("has a downloads section above the badges, anchored at #downloads", () => {
+    expect(html).toMatch(/id="downloads"[^>]*data-testid="native-downloads"/);
+    expect(html.indexOf('data-testid="native-downloads"')).toBeLessThan(html.indexOf('data-testid="readme-badges"'));
   });
 
-  it("puts the Chrome extension first, in its own box with its features, before the app downloads", () => {
-    const box = html.indexOf('data-testid="extension-download"');
-    expect(box).toBeGreaterThan(-1);
-    expect(box).toBeLessThan(html.indexOf("play.google.com"));
-    expect(box).toBeLessThan(html.indexOf('data-testid="desktop-downloads"'));
-    expect(html.indexOf("noecbaibfhbmpapofcdkgchfifmoinfj")).toBeLessThan(html.indexOf('data-testid="app-downloads"'));
-    expect(box).toBeLessThan(html.indexOf('data-testid="app-downloads"'));
+  it("puts the Chrome extension button in the same row as the app buttons, with no separate box", () => {
+    const native = html.indexOf('data-testid="native-downloads"');
+    const badges = html.indexOf('data-testid="hero-badges"');
+    const row = html.slice(html.indexOf('data-testid="desktop-downloads"'), badges);
+    expect(native).toBeGreaterThan(-1);
+    const chrome = row.indexOf('data-testid="extension-download"');
+    expect(chrome).toBeGreaterThan(-1);
+    expect(chrome).toBeLessThan(row.indexOf('data-testid="desktop-download-windows"'));
+    expect(chrome).toBeLessThan(row.indexOf('data-testid="app-downloads"'));
+    expect(html.indexOf('data-testid="extension-download"')).toBeGreaterThan(html.indexOf('data-testid="hero-media"'));
+    expect(html.match(/data-testid="extension-download"/g)).toHaveLength(1);
+    expect(html).toContain(`https://chromewebstore.google.com/detail/${EXTENSION_ID}`);
+  });
+
+  it("describes the extension for assistive tech and lists its features exactly once, for the tooltip", () => {
+    const cell = html.slice(html.indexOf('data-testid="extension-download"'));
+    const describedBy = /aria-describedby="([^"]+)"/.exec(cell)?.[1];
+    expect(describedBy).toBeTruthy();
+    expect(cell).toContain(`id="${describedBy}"`);
+    const list = cell.slice(cell.indexOf('data-testid="extension-features"'), cell.indexOf("</ul>"));
+    for (const feature of EXTENSION_DOWNLOAD_FEATURES) {
+      expect(list).toContain(feature.title);
+      expect(list).toContain(feature.detail.replace(/"/g, "&quot;").replace(/'/g, "&#x27;"));
+    }
     expect(html).toContain("Read cards on the page");
     expect(html).toContain("Offline local app");
+    expect(html).not.toContain("Already cut?.");
   });
 
-  it("puts the five store buttons under the video in the right column, in equal-size cells", () => {
+  it("puts the six store buttons under the video in the right column, in equal-size cells", () => {
     const copy = html.indexOf('data-testid="hero-copy"');
     const media = html.indexOf('data-testid="hero-media"');
     const video = html.indexOf('data-testid="hero-video"');
@@ -391,22 +408,22 @@ describe("FeaturesPanel downloads", () => {
     expect(media).toBeLessThan(video);
     expect(html.indexOf("Play video:")).toBeLessThan(native);
     expect(native).toBeLessThan(badges);
-    expect(html.indexOf('data-testid="extension-download"')).toBeLessThan(media);
     expect(html).toMatch(/class="[^"]*flex-wrap[^"]*"[^>]*data-testid="desktop-downloads"/);
     const column = html.slice(native, badges);
-    const order = ["windows", "macos", "linux", "ios"].map((platform) => {
-      expect(column).toContain(`data-testid="desktop-download-${platform}"`);
-      return column.indexOf(`data-testid="desktop-download-${platform}"`);
-    });
-    order.push(column.indexOf('data-testid="app-downloads"'));
-    expect(order.every((at) => at > -1)).toBe(true);
+    const order = ["extension-download", "desktop-download-windows", "desktop-download-macos", "desktop-download-linux", "desktop-download-ios", "app-downloads"].map(
+      (id) => {
+        expect(column).toContain(`data-testid="${id}"`);
+        return column.indexOf(`data-testid="${id}"`);
+      },
+    );
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(column).toContain("play.google.com/store/apps/details?id=com.debate.ai");
     const cells = column.match(/class="[^"]*basis-\[calc\(\(100%-1\.5rem\)\/3\)\][^"]*"/g) ?? [];
-    expect(cells).toHaveLength(5);
+    expect(cells).toHaveLength(6);
     expect(new Set(cells).size).toBe(1);
-    expect(column.match(/class="aspect-\[3\/1\] w-full[^"]*"/g)).toHaveLength(5);
+    expect(column.match(/class="aspect-\[3\/1\] w-full[^"]*"/g)).toHaveLength(6);
     expect(html.slice(copy, media)).not.toContain("desktop-download-");
+    expect(html.slice(copy, media)).not.toContain("chromewebstore");
   });
 
   it("offers the iOS build as a sideload .ipa", () => {
@@ -418,7 +435,7 @@ describe("FeaturesPanel downloads", () => {
     );
   });
 
-  it("links the Android app on Google Play next to the extension", () => {
+  it("links the Android app on Google Play", () => {
     expect(html).toContain("play.google.com/store/apps/details?id=com.debate.ai");
   });
 
