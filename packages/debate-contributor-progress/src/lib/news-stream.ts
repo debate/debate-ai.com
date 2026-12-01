@@ -18,7 +18,7 @@
  */
 
 /** Which of the feed's sources a `NewsItem` came from. */
-export type NewsCategory = "rounds" | "files" | "forums" | "following" | "coaching";
+export type NewsCategory = "rounds" | "files" | "forums" | "following" | "coaching" | "organizations";
 
 /** Label for each category, in the feed's filter tabs and item badges. */
 export const NEWS_CATEGORY_LABELS: Record<NewsCategory, string> = {
@@ -27,7 +27,16 @@ export const NEWS_CATEGORY_LABELS: Record<NewsCategory, string> = {
   forums: "Forums",
   following: "Following",
   coaching: "Coaching",
+  organizations: "Organizations",
 };
+
+/** The organization behind a post — shown on its feed row, linking to its homepage. */
+export interface NewsItemSource {
+  name: string;
+  logo?: string | null;
+  /** The organization's homepage, e.g. `/org/lincoln-high`. */
+  href: string;
+}
 
 /** One entry in the News Stream feed. */
 export interface NewsItem {
@@ -40,6 +49,8 @@ export interface NewsItem {
   timestamp: number;
   /** In-app route this item is about, if any — rendered as a "View" link. */
   href?: string;
+  /** Set on posts an organization published; absent on everything Debate AI itself produces. */
+  source?: NewsItemSource;
 }
 
 /** Sorts newest-first — the feed's one display order. */

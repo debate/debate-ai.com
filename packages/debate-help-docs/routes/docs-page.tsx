@@ -8,11 +8,9 @@ import { DocsBody, DocsPage } from 'fumadocs-ui/page';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { getMDXComponents } from '../mdx-components';
 import type { Metadata } from 'next';
-import { AskAIButton } from 'ask-ai-button';
-import { Sparkles } from 'lucide-react';
 import { MarksMenu } from '../components/guides/highlight-toggle';
 import { VoiceReadButton } from '../components/guides/voice-read-button';
-import { PageSuggestedQuestions, SuggestQuestionsToggle } from '../components/guides/suggest-questions';
+import { PageAskAI } from '../components/guides/page-ask-ai';
 import { ReadingModeButton } from '../components/guides/reading-mode';
 import { ReferencesPanelButton } from '../components/guides/references-panel';
 import { PageExportMenu } from '../components/guides/export-menu';
@@ -173,15 +171,14 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
             outline={toc}
             neighbours={getPageNeighbours(source.pageTree, page.url)}
           />
-          <ToolbarItem label="Ask AI" tip="Ask an AI about this page">
-            <AskAIButton
-              markdownUrl={markdownUrl}
-              title={data.title}
-              providers={DOCS_AI_PROVIDERS}
-              icon={<Sparkles className="size-3.5" aria-hidden />}
-              githubUrl={githubSourceUrl(page.path)}
-            />
-          </ToolbarItem>
+          <PageAskAI
+            key={page.url}
+            markdownUrl={markdownUrl}
+            title={data.title}
+            providers={DOCS_AI_PROVIDERS}
+            githubUrl={githubSourceUrl(page.path)}
+            questions={synergySlayer}
+          />
           {synergySlayer && (
             <>
               <ToolbarItem label="Marks">
@@ -192,9 +189,6 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
               </ToolbarItem>
               <ToolbarItem label="References">
                 <ReferencesPanelButton />
-              </ToolbarItem>
-              <ToolbarItem label="Questions">
-                <SuggestQuestionsToggle />
               </ToolbarItem>
               <ToolbarItem label="Reading mode">
                 <ReadingModeButton title={readingTitle} pages={readingPages} />
@@ -236,7 +230,6 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
             <MDX components={getMDXComponents()} />
           )}
         </div>
-        {synergySlayer && <PageSuggestedQuestions key={page.url} />}
       </DocsBody>
     </DocsPage>
   );

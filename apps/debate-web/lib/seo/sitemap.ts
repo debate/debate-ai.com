@@ -86,6 +86,7 @@ const PRIORITY = {
   video: 0.6,
   docs: 0.7,
   author: 0.5,
+  organization: 0.5,
 } as const;
 
 /**
@@ -173,6 +174,27 @@ export function authorSitemapEntries(entries: readonly { path: string }[]): Site
 }
 
 /**
+ * One entry per public organization page and published post, `/org/<slug>` and
+ * `/org/<slug>/posts/<post>`. The caller passes only organizations that opted
+ * in (`listOrganizationSitemapEntries`), so a members-only page never leaks here.
+ *
+ * @param entries - Rows from `listOrganizationSitemapEntries()`.
+ */
+export function organizationSitemapEntries(entries: readonly { path: string; lastModified?: Date }[]): SitemapEntry[] {
+  const byPath = new Map<string, SitemapEntry>();
+  for (const entry of entries) {
+    if (!entry?.path || !entry.path.startsWith("/org/") || byPath.has(entry.path)) continue;
+    byPath.set(entry.path, {
+      url: absoluteUrl(entry.path),
+      ...(entry.lastModified ? { lastModified: entry.lastModified } : {}),
+      changeFrequency: entry.path.includes("/posts/") ? "monthly" : "weekly",
+      priority: PRIORITY.organization,
+    });
+  }
+  return [...byPath.values()];
+}
+
+/**
  * One entry per video, at its canonical path.
  *
  * Deduplicated by path, because a round whose videos share a title slug can
@@ -226,12 +248,15 @@ export function buildSitemap(input: {
   docsPages: readonly string[];
   /** Author pages; optional so a caller without the authors index still builds a sitemap. */
   authors?: readonly { path: string }[];
+  /** Public organization pages and their posts; optional like `authors`. */
+  organizations?: readonly { path: string; lastModified?: Date }[];
 }): SitemapEntry[] {
   const entries = [
     ...staticSitemapEntries(),
     ...lectureCategorySitemapEntries(input.lectureCategories),
     ...docsSitemapEntries(input.docsPages),
     ...authorSitemapEntries(input.authors ?? []),
+    ...organizationSitemapEntries(input.organizations ?? []),
     ...videoSitemapEntries(input.videos),
   ];
 

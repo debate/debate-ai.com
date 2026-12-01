@@ -84,6 +84,7 @@ export const TOC_NO_CHAMPION: Partial<Record<TocEvent, Record<number, string>>> 
  * its canonical name's {@link tocSchoolKey}.
  */
 const ALIASES: Record<string, string[]> = {
+  "Bellarmine College Preparatory (CA)": ["bellarmine", "bellarmine ca", "bellarmine college prep ca"],
   "American Heritage Broward (FL)": ["american heritage plantation"],
   "Hunter College High School (NY)": ["hunter"],
   "Iowa City West High School (IA)": ["iowa west"],

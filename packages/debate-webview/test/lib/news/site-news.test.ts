@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { VideoType } from "@debate-ai/videos"
-import { buildFileNews, buildForumNews, buildRoundNews } from "../../../src/lib/news/site-news"
+import { buildFileNews, buildForumNews, buildOrganizationNews, buildRoundNews } from "../../../src/lib/news/site-news"
 import type { ForumThreadSummary } from "@debate-ai/comments/forums/types"
 
 const thread = (overrides: Partial<ForumThreadSummary>): ForumThreadSummary => ({
@@ -72,5 +72,36 @@ describe("buildForumNews", () => {
       body: "2 replies · started by Sam",
       timestamp: 300_000,
     })
+  })
+})
+
+describe("buildOrganizationNews", () => {
+  const post = (overrides: Record<string, unknown> = {}) => ({
+    id: "p1",
+    slug: "nationals-recap",
+    title: "Nationals recap",
+    excerpt: "We won",
+    publishedAt: 1_700_000_000,
+    author: { name: "Ana" },
+    organization: { name: "Lincoln High", slug: "lincoln", logo: "https://img.example/l.png" },
+    ...overrides,
+  })
+
+  it("attributes a post to its organization and links to the post and the homepage", () => {
+    expect(buildOrganizationNews([post()])).toEqual([
+      {
+        id: "org-post-p1",
+        category: "organizations",
+        title: "Nationals recap",
+        body: "We won",
+        timestamp: 1_700_000_000_000,
+        href: "/org/lincoln/posts/nationals-recap",
+        source: { name: "Lincoln High", logo: "https://img.example/l.png", href: "/org/lincoln" },
+      },
+    ])
+  })
+
+  it("skips a post with no publish date", () => {
+    expect(buildOrganizationNews([post({ publishedAt: null })])).toEqual([])
   })
 })

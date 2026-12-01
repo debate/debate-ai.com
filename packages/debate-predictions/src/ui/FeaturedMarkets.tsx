@@ -2,15 +2,17 @@
 
 /**
  * @fileoverview The markets the site opens itself, one division at a time:
- * this month's rating markets on the division's top five teams, then a
- * winner market for each major tournament still ahead, in date order.
+ * this month's rating markets on the division's top ten teams, then a
+ * winner market for each major tournament still ahead, in date order, then
+ * the Yes / No "will this team win it" markets on those same top ten teams,
+ * grouped by tournament.
  *
  * The presets are planned in `@debate-ai/predictions` (`presets.ts`) and opened
  * by the board read; this only groups what the board returns.
  */
 
 import { useMemo, type ReactNode } from "react";
-import { CalendarDays, Medal } from "lucide-react";
+import { CalendarDays, Medal, Trophy } from "lucide-react";
 import {
   MAJOR_TOURNAMENTS,
   PRESET_DIVISIONS,
@@ -23,6 +25,37 @@ import { cn } from "./cn";
 import { MarketCard } from "./MarketCard";
 
 const tournamentOrder = new Map(MAJOR_TOURNAMENTS.map((tournament, index) => [tournament.slug, index]));
+
+interface TournamentGroup {
+  slug: string;
+  name: string;
+  markets: PredictionMarket[];
+}
+
+/** "Will <team> win it" markets by tournament in date order, each tournament's teams by price, favorites first. */
+function groupByTournament(markets: readonly PredictionMarket[]): TournamentGroup[] {
+  const groups = new Map<string, TournamentGroup>();
+  for (const market of markets) {
+    const slug = market.preset?.tournament ?? "";
+    const group = groups.get(slug) ?? {
+      slug,
+      name: MAJOR_TOURNAMENTS.find((tournament) => tournament.slug === slug)?.name ?? slug,
+      markets: [],
+    };
+    group.markets.push(market);
+    groups.set(slug, group);
+  }
+  return [...groups.values()]
+    .map((group) => ({
+      ...group,
+      markets: group.markets.sort((a, b) => (b.outcomes[0]?.price ?? 0) - (a.outcomes[0]?.price ?? 0) || a.title.localeCompare(b.title)),
+    }))
+    .sort(
+      (a, b) =>
+        (a.markets[0]?.closesAt ?? 0) - (b.markets[0]?.closesAt ?? 0) ||
+        (tournamentOrder.get(a.slug) ?? 0) - (tournamentOrder.get(b.slug) ?? 0),
+    );
+}
 
 export interface FeaturedMarketsProps {
   /** Open preset markets from the board. */
@@ -37,7 +70,7 @@ export interface FeaturedMarketsProps {
 }
 
 export function FeaturedMarkets({ markets, wallet, now, division, onDivisionChange, onChanged, section }: FeaturedMarketsProps) {
-  const { topTeams, majors } = useMemo(() => {
+  const { topTeams, majors, majorTeams } = useMemo(() => {
     const inDivision = markets.filter((market) => market.preset?.dataset === division);
     return {
       topTeams: inDivision
@@ -50,6 +83,7 @@ export function FeaturedMarkets({ markets, wallet, now, division, onDivisionChan
             a.closesAt - b.closesAt ||
             (tournamentOrder.get(a.preset?.tournament ?? "") ?? 0) - (tournamentOrder.get(b.preset?.tournament ?? "") ?? 0),
         ),
+      majorTeams: groupByTournament(inDivision.filter((market) => market.preset?.group === "major-teams")),
     };
   }, [markets, division]);
 
@@ -109,6 +143,26 @@ export function FeaturedMarkets({ markets, wallet, now, division, onDivisionChan
             <p className="text-sm text-muted-foreground">No {label} majors left this season.</p>
           ) : (
             grid(majors)
+          ),
+      })}
+      {section({
+        title: `Top ${PRESET_TOP_TEAMS} to win a major`,
+        icon: <Trophy className="h-4 w-4" />,
+        description: `Will each of the ${PRESET_TOP_TEAMS} highest-rated ${label} teams win each major still ahead? Yes or No; betting closes when the tournament starts. The Tournament of Champions and NDT settle from the published champion; the rest are settled by a moderator.`,
+        children:
+          majorTeams.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No {label} majors left this season.</p>
+          ) : (
+            <div className="space-y-2">
+              {majorTeams.map((group, index) => (
+                <details key={group.slug} open={index === 0} className="rounded-lg border p-3">
+                  <summary className="cursor-pointer text-sm font-medium">
+                    {group.name} <span className="text-muted-foreground">({group.markets.length} teams)</span>
+                  </summary>
+                  <div className="mt-3">{grid(group.markets)}</div>
+                </details>
+              ))}
+            </div>
           ),
       })}
     </>

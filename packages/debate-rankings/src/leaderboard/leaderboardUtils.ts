@@ -142,6 +142,29 @@ export function seasonYears(now: Date = new Date()): string[] {
 }
 
 /**
+ * Steps from `current` to the neighbouring season in `years`, wrapping around:
+ * "newer" past the newest season lands on the oldest, "older" past the oldest
+ * lands on the newest. A `current` that is not in the list (e.g. "All time")
+ * enters the list at the newest season for "newer" and the oldest for "older".
+ *
+ * @param years - Season year strings, newest first.
+ * @param current - The currently selected value.
+ * @param direction - `"older"` or `"newer"`.
+ * @returns The season year to select, or `null` when `years` is empty.
+ */
+export function stepSeason(
+  years: readonly string[],
+  current: string,
+  direction: "older" | "newer",
+): string | null {
+  if (years.length === 0) return null;
+  const index = years.indexOf(current);
+  if (index === -1) return direction === "newer" ? years[0] : years[years.length - 1];
+  const delta = direction === "older" ? 1 : -1;
+  return years[(index + delta + years.length) % years.length];
+}
+
+/**
  * Display label for a season year: `"2027"` becomes `"2026-27"`.
  *
  * @param year - Season year (the year the season ends in).
@@ -241,7 +264,7 @@ export function getNumericValue(value: unknown): number {
  * @param entries - Rankings rows to sort.
  * @param sort - Active sort state, or `null` to return entries unsorted.
  * @param bidCount - An entry's TOC bids, for the `"bids"` key; entries without bids count 0.
- * @param rankChange - Places moved since last season, for the `"rankChange"` key; `null` ("new") sorts last.
+ * @param rankChange - Places moved since the baseline, for the `"rankChange"` key; `null` (blank, not ranked then) sorts last.
  */
 export function sortEntries(
   entries: RankingEntry[],
@@ -448,7 +471,7 @@ export function schoolRankOf(ranks: ReadonlyMap<string, number>, school: string)
  *
  * @param rows - Rows from {@link aggregateSchools}.
  * @param sort - Active sort state.
- * @param rankChange - Places moved since last season, for the `"rankChange"` key; `null` ("new") sorts last.
+ * @param rankChange - Places moved since the baseline, for the `"rankChange"` key; `null` (blank, not ranked then) sorts last.
  */
 export function sortSchools(
   rows: SchoolRanking[],
@@ -461,7 +484,7 @@ export function sortSchools(
   return [...rows].sort((a, b) => {
     const av = value(a);
     const bv = value(b);
-    // Unranked-last-season ("new") rows sort after every number.
+    // Rows not ranked in the baseline (blank) sort after every number.
     if (av === null && bv === null) return 0;
     if (av === null) return 1;
     if (bv === null) return -1;
