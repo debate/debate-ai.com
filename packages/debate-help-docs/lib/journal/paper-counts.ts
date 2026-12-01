@@ -60,8 +60,8 @@ export const VOLUME_1_PAPERS = [
   'synergy-slayer-critiques',
   'synergy-slayer-critical-theory',
   'synergy-slayer-intrinsicness',
-  'synergy-slayer-diversity-activism',
-  'debate-ai-collective-consciousness',
+  'synergy-slayer-activism',
+  'synergy-slayer-collective-consciousness',
 ] as const;
 
 /** Words per page used to presume a paper's length in pages. */

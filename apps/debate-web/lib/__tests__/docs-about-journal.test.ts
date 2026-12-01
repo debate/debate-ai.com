@@ -181,8 +181,8 @@ describe("Volume 1 paper card badges", () => {
       "synergy-slayer-critiques",
       "synergy-slayer-critical-theory",
       "synergy-slayer-intrinsicness",
-      "synergy-slayer-diversity-activism",
-      "debate-ai-collective-consciousness",
+      "synergy-slayer-activism",
+      "synergy-slayer-collective-consciousness",
     ])
     expect(cards.map(slugOf)).toEqual([...VOLUME_1_PAPERS])
   })
@@ -241,8 +241,8 @@ describe("Volume 1 paper card badges", () => {
   })
 
   it("credits Alex Gulakov for the Collective Consciousness paper and the Debate AI Institute for the rest", () => {
-    expect(paperMeta("debate-ai-collective-consciousness").author).toBe("Gulakov, Alex")
-    for (const slug of VOLUME_1_PAPERS.filter((s) => s !== "debate-ai-collective-consciousness")) {
+    expect(paperMeta("synergy-slayer-collective-consciousness").author).toBe("Gulakov, Alex")
+    for (const slug of VOLUME_1_PAPERS.filter((s) => s !== "synergy-slayer-collective-consciousness")) {
       expect(paperMeta(slug).author, slug).toBe("Debate AI Institute")
     }
   })
@@ -317,6 +317,15 @@ describe("About Journal sections", () => {
 
 describe("sidebar order and sitemap", () => {
   const meta = JSON.parse(read("meta.json")) as { pages: string[] }
+  /** The listed pages, then (for the "..." rest entry) every other page and paper folder on disk. */
+  const allPages = () => {
+    const listed = meta.pages.filter((page) => page !== "...")
+    const rest = readdirSync(JOURNAL_DIR)
+      .map((name) => name.replace(/\.mdx$/, ""))
+      .filter((name) => name !== "meta.json" && !listed.includes(name))
+      .sort()
+    return meta.pages.includes("...") ? [...listed, ...rest] : listed
+  }
 
   it("lists the About Journal page first, then Call for Papers, with no pages for its sections", () => {
     expect(meta.pages[0]).toBe("index")
@@ -326,13 +335,13 @@ describe("sidebar order and sitemap", () => {
 
   it("has an mdx file for every page the sidebar lists", () => {
     const files = new Set(readdirSync(JOURNAL_DIR))
-    for (const page of meta.pages) {
+    for (const page of meta.pages.filter((name) => name !== "...")) {
       expect(files.has(`${page}.mdx`) || files.has(page), page).toBe(true)
     }
   })
 
   it("puts every journal page in the docs sitemap", () => {
-    const urls = meta.pages.map((page) => (page === "index" ? "/journal" : `/journal/${page}`))
+    const urls = allPages().map((page) => (page === "index" ? "/journal" : `/journal/${page}`))
     const sitemapped = docsSitemapEntries(urls).map((entry) => new URL(entry.url).pathname)
     expect(sitemapped).toContain("/journal")
     expect(sitemapped).toContain(CFP_URL)
