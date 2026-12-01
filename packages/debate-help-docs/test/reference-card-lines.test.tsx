@@ -52,7 +52,7 @@ async function lines(entry: ReferenceItem) {
 describe("ReferenceCardLines", () => {
   it("puts the qualification on one line and the citation on the next", async () => {
     const result = await lines(item(EISENBERG, "Professor of Law, University of California, Berkeley", "Eisenberg", "2009"));
-    expect(result.byline).toBe("Eisenberg ’09 — Professor of Law, University of California, Berkeley.");
+    expect(result.byline).toBe("Eisenberg 9 — Professor of Law, University of California, Berkeley.");
     expect(result.extra).toEqual([]);
     expect(result.citation.textContent).toMatch(/^Eisenberg, Melvin A\./);
     expect(result.citation.querySelector("a")!.getAttribute("href")).toBe(
@@ -67,7 +67,7 @@ describe("ReferenceCardLines", () => {
     const result = await lines(
       item(BLEIKER, "Roland Bleiker — Professor of International Relations, University of Queensland; Amy Kay — co-author, University of Queensland", "Bleiker & Kay", "2007"),
     );
-    expect(result.byline).toBe("Bleiker & Kay ’07 — Professor of International Relations, University of Queensland.");
+    expect(result.byline).toBe("Bleiker & Kay 7 — Professor of International Relations, University of Queensland.");
     expect(result.extra).toEqual(["University of Queensland."]);
     expect(result.citation.previousElementSibling!.hasAttribute("data-reference-qualification")).toBe(true);
     expect(result.citation.textContent).toMatch(/^Bleiker, Roland, and Amy Kay\./);
@@ -77,7 +77,7 @@ describe("ReferenceCardLines", () => {
     const result = await lines(
       item(BLEIKER, "Professor of Political Science, Duke University; Senior Lecturer, University of Queensland", "Bleiker & Kay", "2007"),
     );
-    expect(result.byline).toBe("Bleiker & Kay ’07 — Professor of Political Science, Duke University.");
+    expect(result.byline).toBe("Bleiker & Kay 7 — Professor of Political Science, Duke University.");
     expect(result.extra).toEqual(["Senior Lecturer, University of Queensland."]);
   });
 });
