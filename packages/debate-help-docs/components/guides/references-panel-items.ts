@@ -1,8 +1,11 @@
 /**
  * @file references-panel-items.ts
  * @description What the References side panel (`references-panel.tsx`)
- * lists: every source cited on the page, in the order it is first cited,
- * with each place it is cited and the paragraph that introduces it.
+ * lists. On a page of text: every source cited on the page, in the order it is
+ * first cited, with each place it is cited and the paragraph that introduces
+ * it. On a paper's References page: every entry of its list, alphabetically by
+ * the first author's surname, each with its full card
+ * (`collectReferencesPageItems`, `sortReferenceItems`).
  *
  * The sources come from the citation links themselves, which carry their
  * References entry as `data-citation-*` attributes (`CITATION_DATA` in
@@ -52,6 +55,11 @@ export interface ReferenceItem {
   links: HTMLAnchorElement[]
   /** The paragraph that first cites it. */
   paragraph: Element | null
+  /**
+   * Set on an entry of a References page's own list: the entry's list item,
+   * which `links` then holds, and the first author's surname it is sorted by.
+   */
+  entry?: { element: HTMLElement; surname: string }
 }
 
 /** Spaces collapsed, ends trimmed. */
@@ -118,4 +126,73 @@ export function readAllCards(items: ReferenceItem[]): { intro?: string; spoken: 
     if (item.paragraph) lastParagraph = item.paragraph
     return { ...(intro ? { intro } : {}), spoken: item.spoken, card: item.card }
   })
+}
+
+
+/** The attributes the build puts on each References page entry (`referenceData` in `lib/mdx/rehype-citation-cards.ts`). */
+const ENTRY = {
+  number: "data-reference-number",
+  surname: "data-reference-surname",
+  authors: "data-reference-authors",
+  year: "data-reference-year",
+  spoken: "data-reference-spoken",
+} as const
+
+/** Injected into an entry's text by the page, not part of its citation: the back-link button and the card-text status icon. */
+const ENTRY_CONTROLS = "[data-reference-backlinks], [data-reference-quote-status], .reference-quote-status"
+
+/**
+ * The entries of a paper's References page under `root`: the page's own list
+ * items (`li[id^="ref-"]`), each with the bibliography line from its summary
+ * and the whole card from its `<details>`. Empty on any other page.
+ */
+export function collectReferencesPageItems(root: ParentNode): ReferenceItem[] {
+  const items: ReferenceItem[] = []
+  root.querySelectorAll<HTMLElement>('li[id^="ref-"]').forEach((li, index) => {
+    if (li.closest(SKIP_SELECTOR)) return
+    const summary = li.querySelector("summary") ?? li
+    const clone = summary.cloneNode(true) as HTMLElement
+    clone.querySelectorAll(ENTRY_CONTROLS).forEach((node) => node.remove())
+    const card = li.querySelector<HTMLElement>(".debate-card")?.cloneNode(true) as HTMLElement | undefined
+    card?.querySelectorAll(".stats").forEach((node) => node.remove())
+    const authors = li.getAttribute(ENTRY.authors) ?? ""
+    const year = li.getAttribute(ENTRY.year) ?? ""
+    items.push({
+      href: `${window.location.pathname}#${li.id}`,
+      number: li.getAttribute(ENTRY.number) ?? String(index + 1),
+      citation: clone.innerHTML.trim(),
+      card: card?.outerHTML ?? "",
+      spoken: li.getAttribute(ENTRY.spoken) ?? "",
+      authors,
+      year,
+      label: [authors, year && `(${year})`].filter(Boolean).join(" "),
+      links: [li as unknown as HTMLAnchorElement],
+      paragraph: null,
+      entry: { element: li, surname: li.getAttribute(ENTRY.surname) ?? authors },
+    })
+  })
+  return items
+}
+
+const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true, ignorePunctuation: true })
+
+/** Alphabetical by the first author's surname, then by all authors, year and list number. */
+export function compareReferenceItems(a: ReferenceItem, b: ReferenceItem): number {
+  const surname = (item: ReferenceItem) => item.entry?.surname || item.authors
+  return (
+    collator.compare(surname(a), surname(b)) ||
+    collator.compare(a.authors, b.authors) ||
+    collator.compare(a.year, b.year) ||
+    Number(a.number) - Number(b.number)
+  )
+}
+
+export function sortReferenceItems(items: ReferenceItem[]): ReferenceItem[] {
+  return [...items].sort(compareReferenceItems)
+}
+
+/** What the panel lists for a page: its own References entries A–Z, else the sources it cites. */
+export function collectPanelItems(root: ParentNode): ReferenceItem[] {
+  const entries = collectReferencesPageItems(root)
+  return entries.length > 0 ? sortReferenceItems(entries) : collectReferenceItems(root)
 }
