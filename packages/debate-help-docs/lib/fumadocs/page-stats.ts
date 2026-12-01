@@ -27,8 +27,12 @@ export interface PageStats {
   codeBlocks: number;
   /** Author-date citations, `(Smith 2004)` or `Smith (2004)`, and `[^n]` footnote marks. */
   citations: number;
-  /** `==highlighted==` passages (the Synergy Slayer papers' underlining). */
-  highlights: number;
+  /**
+   * Words inside highlighted text (`==highlighted==` passages and `<mark>` elements, the
+   * Synergy Slayer papers' highlighting), each word counted once however many marks cover it.
+   * Words are split by the same rule as `words`, so this never exceeds it.
+   */
+  highlightedWords: number;
   /** Readability score for the page's prose (`lib/fumadocs/readability.ts`). */
   readability: Readability;
 }
@@ -43,18 +47,70 @@ const AUTHOR_DATE =
   /(?:\((?:cf\. |see )?|; )\p{Lu}[\p{L}'’.-]+(?: (?:et al\.|and|&) \p{Lu}[\p{L}'’.-]*)?,? \d{4}[a-z]?(?=[;,:)])|\p{Lu}[\p{L}'’.-]+(?: et al\.)?(?:'s|’s)? \(\d{4}[a-z]?[,)]/gu;
 const FENCE = /^(```|~~~)[^\n]*\n[\s\S]*?^\1[ \t]*$/gm;
 
-/** Strips Markdown/MDX syntax down to the words a reader sees. */
-function proseOf(markdown: string): string {
+const HL_OPEN = '\uE000';
+const HL_CLOSE = '\uE001';
+const HL_CHARS = /[\uE000\uE001]/g;
+const MD_HIGHLIGHT = /==(?=\S)[\s\S]*?\S==/g;
+const MARK_TAG = /<mark\b[^>]*>|<\/mark>/gi;
+const STATS_PARAGRAPH = /<p\b[^>]*className="stats"[^>]*>[\s\S]*?<\/p>/g;
+
+const marksIn = (text: string) => text.match(HL_CHARS)?.join('') ?? '';
+
+/**
+ * Wraps highlighted text in {@link HL_OPEN}/{@link HL_CLOSE} so they survive
+ * `proseOf`. Highlights are `==text==` and `<mark>` elements, except the
+ * `debate-elided` marks (text recovered from the source, not highlighted) and
+ * the marks in a card's `stats` line (a count, not text).
+ */
+function markHighlights(markdown: string): string {
+  const open: boolean[] = [];
+  return markdown
+    .replace(HL_CHARS, '')
+    .replace(STATS_PARAGRAPH, (block) => block.replace(MARK_TAG, ' '))
+    .replace(MARK_TAG, (tag) => {
+      if (tag.startsWith('</')) return open.pop() ? HL_CLOSE : ' ';
+      const counted = !/\bdebate-elided\b/.test(tag);
+      open.push(counted);
+      return counted ? HL_OPEN : ' ';
+    })
+    .replace(MD_HIGHLIGHT, (match) => HL_OPEN + match.slice(2, -2) + HL_CLOSE);
+}
+
+/**
+ * Strips Markdown/MDX syntax down to the words a reader sees. With `marked`,
+ * the highlight markers from {@link markHighlights} are kept through the stripping.
+ */
+function proseOf(markdown: string, marked = false): string {
+  const drop = marked ? (match: string) => ' ' + marksIn(match) : () => ' ';
   return markdown
     .replace(FENCE, ' ')
-    .replace(/^---\n[\s\S]*?\n---\n/, ' ') // frontmatter
-    .replace(/^\s*(import|export)\s.*$/gm, ' ')
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\{[^{}]*\}/g, ' ')
+    .replace(/^---\n[\s\S]*?\n---\n/, drop) // frontmatter
+    .replace(/^\s*(import|export)\s.*$/gm, drop)
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, drop)
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, (match, text: string) => text + (marked ? marksIn(match.slice(text.length + 1)) : ''))
+    .replace(/<[^>]+>/g, drop)
+    .replace(/\{[^{}]*\}/g, drop)
     .replace(/`([^`]*)`/g, '$1')
     .replace(/==|[*_#>|~]/g, ' ');
+}
+
+const WORD_OR_MARK = new RegExp(`[${HL_OPEN}${HL_CLOSE}]|${WORD.source}`, 'gu');
+
+/**
+ * Words inside highlighted text, split by the same rule as the Words count.
+ * A marker depth rather than a per-mark tally means a word under several
+ * overlapping or nested highlights still counts once.
+ */
+export function countHighlightedWords(markdown: string): number {
+  const prose = proseOf(markHighlights(markdown.replace(FENCE, ' ')), true);
+  let depth = 0;
+  let count = 0;
+  for (const [token] of prose.matchAll(WORD_OR_MARK)) {
+    if (token === HL_OPEN) depth++;
+    else if (token === HL_CLOSE) depth = Math.max(0, depth - 1);
+    else if (depth > 0) count++;
+  }
+  return count;
 }
 
 /**
@@ -183,7 +239,7 @@ export function pageStats(markdown: string, toc: ReadonlyArray<{ depth: number }
     codeBlocks: markdown.match(FENCE)?.length ?? 0,
     citations:
       (withoutCode.match(AUTHOR_DATE)?.length ?? 0) + (withoutCode.match(/\[\^[^\]]+\](?!:)/g)?.length ?? 0),
-    highlights: withoutCode.match(/==(?=\S)[\s\S]*?\S==/g)?.length ?? 0,
+    highlightedWords: countHighlightedWords(markdown),
     readability: readability(readableProse(markdown)),
   };
 }

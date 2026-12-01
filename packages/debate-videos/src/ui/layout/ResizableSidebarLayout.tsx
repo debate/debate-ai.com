@@ -38,8 +38,8 @@
  *   slides away again {@link SIDEBAR_PEEK_HIDE_DELAY_MS} after the pointer
  *   leaves it (or on Escape), and the collapsed choice is left as it was. A
  *   menu opened from inside it (the account menu) keeps it out while open.
- *   Each entrance and exit is one of ten anime.js animations picked at random
- *   (`sidebar-peek-animations.ts`), or none under reduced motion.
+ *   It slides out from the edge, fading in, and back the same way
+ *   (`sidebar-peek-animations.ts`), or with no animation under reduced motion.
  * - **Pages with a sidebar of their own collapse it.** With `autoCollapse`
  *   (the REASON docs workspace, the flow workspace) the column starts hidden
  *   so the page's own sidebar is the only one on screen, and it can still be
@@ -77,10 +77,8 @@ import { setSidebarCollapsed, toggleSidebarCollapsed, useSidebarCollapsed } from
 import { SIDEBAR_RAIL_WIDTH } from "./sidebar-rail"
 import { useSidebarIconHover } from "./sidebar-icon-hover"
 import {
-  pickPeekAnimation,
   playPeekAnimation,
   prefersReducedMotion,
-  type PeekAnimation,
 } from "./sidebar-peek-animations"
 import type { JSAnimation } from "animejs"
 
@@ -236,8 +234,7 @@ export function ResizableSidebarLayout({
   const [peeking, setPeeking] = useState(false)
   const [peekWidth, setPeekWidth] = useState(SIDEBAR_DEFAULT_WIDTH)
   const peek = collapsed && peeking
-  // The animation picked for the current peek, and the one playing on the column.
-  const peekAnimation = useRef<PeekAnimation | null>(null)
+  // The animation currently playing on the column.
   const playing = useRef<JSAnimation | null>(null)
 
   // Play the entrance once the column is rendered as an overlay; once it is
@@ -247,8 +244,8 @@ export function ResizableSidebarLayout({
     if (!aside) return
     playing.current?.cancel()
     playing.current = null
-    if (peek && peekAnimation.current && !prefersReducedMotion()) {
-      playing.current = playPeekAnimation(aside, peekAnimation.current, "in")
+    if (peek && !prefersReducedMotion()) {
+      playing.current = playPeekAnimation(aside, "in")
     } else if (!peek) {
       for (const prop of ["transform", "transform-origin", "opacity", "filter"]) aside.style.removeProperty(prop)
     }
@@ -271,13 +268,12 @@ export function ResizableSidebarLayout({
       cancelHide()
       if (open) return
       open = true
-      peekAnimation.current = pickPeekAnimation(peekAnimation.current)
       const aside = asideRef.current
       if (leaving && aside) {
-        // Caught mid-exit: come straight back in with a new animation.
+        // Caught mid-exit: come straight back in.
         leaving = false
         playing.current?.cancel()
-        playing.current = prefersReducedMotion() ? null : playPeekAnimation(aside, peekAnimation.current, "in")
+        playing.current = prefersReducedMotion() ? null : playPeekAnimation(aside, "in")
         return
       }
       setPeekWidth(sidebarPeekWidth(readStoredWidth()))
@@ -293,9 +289,8 @@ export function ResizableSidebarLayout({
         return
       }
       leaving = true
-      peekAnimation.current = pickPeekAnimation(peekAnimation.current)
       playing.current?.cancel()
-      playing.current = playPeekAnimation(aside, peekAnimation.current, "out", () => {
+      playing.current = playPeekAnimation(aside, "out", () => {
         if (!leaving) return
         leaving = false
         setPeeking(false)
