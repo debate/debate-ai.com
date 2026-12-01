@@ -6,6 +6,7 @@ import { cn } from "../../../ui/lib/utils";
 import { Badge } from "../../../ui/primitives/badge";
 import { Button } from "../../../ui/primitives/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../../../ui/primitives/tabs";
+import { DigestPanel } from "./DigestPanel";
 import { EmailComposePanel } from "./EmailComposePanel";
 import { EmailListsPanel } from "./EmailListsPanel";
 import {
@@ -43,19 +44,23 @@ interface RecipientResult {
 }
 
 /**
- * The admin Emails section: template previews, saved recipient lists,
- * and composing and sending to a list.
+ * The admin Emails section: template previews, the biweekly digest, saved
+ * recipient lists, and composing and sending to a list.
  */
 export function EmailsPanel() {
   return (
     <Tabs defaultValue="previews" className="gap-6">
       <TabsList>
         <TabsTrigger value="previews">Previews</TabsTrigger>
+        <TabsTrigger value="digest">Digest</TabsTrigger>
         <TabsTrigger value="lists">Lists</TabsTrigger>
         <TabsTrigger value="compose">Compose and send</TabsTrigger>
       </TabsList>
       <TabsContent value="previews">
         <EmailPreviewsPanel />
+      </TabsContent>
+      <TabsContent value="digest">
+        <DigestPanel />
       </TabsContent>
       <TabsContent value="lists">
         <EmailListsPanel />
