@@ -14,7 +14,7 @@ import Link from "next/link"
 import { MapPin } from "lucide-react"
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { formatSiteRating, teamDisplayParts, type RankingDataset } from "../../index"
-import { LegendStatusBadge } from "../LegendStatusBadge"
+import { RatingBadge } from "../RatingBadge"
 import { useAllRankingDatasets } from "../hooks/useAllRankingDatasets"
 import {
   Table,
@@ -319,7 +319,7 @@ function TeamRecordCard({
             className="border-2 px-2.5 py-1 [&_img]:h-7 sm:[&_img]:h-8"
           />
         </h1>
-        <LegendStatusBadge rating={entry.adjustedRating} className="mt-2" />
+        <RatingBadge rating={entry.adjustedRating} className="mt-2" />
         {/* With a logo, the logo in the label above already links to the school. */}
         {!firstLogo && (
           <Link href={schoolHref(first.school)} className="text-base text-muted-foreground underline-offset-4 hover:underline flex items-center gap-2 mt-1">
@@ -349,7 +349,7 @@ function TeamRecordCard({
             <span key={item.datasetId} className={pillClass(false)}>
               {item.datasetLabel}
               <span className="font-semibold tabular-nums text-foreground">{rating(item.entry.adjustedRating)}</span>
-              <LegendStatusBadge rating={item.entry.adjustedRating} />
+              <RatingBadge rating={item.entry.adjustedRating} />
             </span>
           ))}
         </div>
@@ -363,7 +363,7 @@ function TeamRecordCard({
           value={
             <>
               {rating(entry.adjustedRating)}
-              <LegendStatusBadge rating={entry.adjustedRating} className="mt-1 flex w-fit mx-auto" />
+              <RatingBadge rating={entry.adjustedRating} className="mt-1 flex w-fit mx-auto" />
             </>
           }
         />
@@ -761,7 +761,7 @@ export function SchoolProfilePage({
                       <TableCell className="text-right tabular-nums">
                         <span className="inline-flex items-center justify-end gap-2">
                           <EloSparkline points={history.get(eloLookupKey(datasetId, eloTeamKey(entry)))} />
-                          <LegendStatusBadge rating={entry.adjustedRating} />
+                          <RatingBadge rating={entry.adjustedRating} />
                           {rating(entry.adjustedRating)}
                         </span>
                       </TableCell>

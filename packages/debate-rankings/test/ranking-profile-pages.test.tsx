@@ -189,7 +189,7 @@ describe("TeamProfilePage", () => {
     expect(root.querySelector('a[href="/login"]')?.textContent).toContain("Sign in to follow");
   });
 
-  it("shows LEGEND STATUS: gold for a 10.0 division, silver for an 8.4 one", async () => {
+  it("shows rating badges: diamond for a 10.0 division, silver for an 8.4 one", async () => {
     m.loadRankingDataset.mockImplementation(async (id: string) => {
       if (id === "hspf") return ds(id, [entry(1, "Kim & Lee", "Harker", { adjustedRating: 100 })]);
       if (id === "hsld") return ds(id, [entry(4, "Kim & Lee", "Harker", { adjustedRating: 84 })]);
@@ -201,12 +201,12 @@ describe("TeamProfilePage", () => {
     view = await mount(<TeamProfilePage slug={slug} />);
     await flush();
     const root = view.container;
-    const golds = root.querySelectorAll('[data-legend-status="gold"]');
-    const silvers = root.querySelectorAll('[data-legend-status="silver"]');
-    expect(golds.length).toBeGreaterThanOrEqual(2);
+    const diamonds = root.querySelectorAll('[data-rating-tier="diamond"]');
+    const silvers = root.querySelectorAll('[data-rating-tier="silver"]');
+    expect(diamonds.length).toBeGreaterThanOrEqual(2);
     expect(silvers.length).toBe(1);
-    expect(root.querySelector("header [data-legend-status]")?.textContent).toBe("LEGEND STATUS");
-    expect(root.textContent).toContain("LEGEND STATUS");
+    expect(root.querySelector("header [data-rating-tier]")?.textContent).toBe("Perfect 10");
+    expect(root.textContent).toContain("Elite");
   });
 
   it("charts the team's saved monthly ratings, and shows no chart without them", async () => {

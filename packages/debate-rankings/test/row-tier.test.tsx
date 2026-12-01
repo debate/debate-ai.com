@@ -82,7 +82,7 @@ describe("SchoolRankingsTable tiers", () => {
   it("labels legendary rows and outlines gold ones", () => {
     expect(html.match(/data-tier="legendary"/g)).toHaveLength(1);
     expect(html.match(/data-tier="gold"/g)).toHaveLength(1);
-    expect(html.match(/>Legend<\/span>/g)).toHaveLength(1);
+    expect(html.match(/: the small group at the top of this list/g)).toHaveLength(1);
   });
 
   it("names the format on the legend badge when the list is one division", () => {
