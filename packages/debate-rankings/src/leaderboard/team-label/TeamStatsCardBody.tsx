@@ -13,7 +13,7 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { cn } from "../ui/lib/utils"
-import { LegendStatusBadge } from "../LegendStatusBadge"
+import { RatingBadge } from "../RatingBadge"
 import { loadNdtAllTimeRankMaps, loadNdtAllTimeRanks, type NdtAllTimeRank, type NdtTeamAllTimeRanks } from "../profile/ndtAllTimeRanks"
 import { loadHsAllTimeTeams, type HsAllTimeEvent, type HsAllTimeTeam } from "../profile/hsAllTimeTeams"
 import { schoolHref } from "../profile/rankingProfileHelpers"
@@ -162,7 +162,7 @@ export default function TeamStatsCardBody({ query, side, href }: TeamStatsCardBo
         {debaters && <div className="leading-tight text-muted-foreground">{fullNames ?? debaters}</div>}
       </header>
 
-      {typeof ranking?.season !== "number" && <LegendStatusBadge rating={ranking?.adjustedRating} className="w-fit" />}
+      {typeof ranking?.season !== "number" && <RatingBadge rating={ranking?.adjustedRating} className="w-fit" />}
 
       {badges.length > 0 && (
         <ul className="flex flex-wrap gap-1" aria-label="Badges">
