@@ -142,4 +142,45 @@ describe("FeaturedMarkets", () => {
     )
     expect(bodyText()).toContain("No Public Forum majors left this season.")
   })
+
+  it("groups the top-ten win markets by tournament, in date order, favorites first", () => {
+    const win = (id: string, tournament: string, price: number, closesAt: number) =>
+      market({
+        id,
+        title: `Will ${id} win ${tournament}?`,
+        kind: "tournament",
+        preset: { group: "major-teams", dataset: "hspf", tournament },
+        closesAt,
+        outcomes: [
+          { id: "yes", label: "Yes", price, shares: 0 },
+          { id: "no", label: "No", price: 1 - price, shares: 0 },
+        ],
+      })
+    const soon = Date.now() / 1000 + 3600
+    mount(
+      <FeaturedMarkets
+        markets={[
+          win("later-a", "toc", 0.1, soon + 9000),
+          win("glen-a", "glenbrooks", 0.1, soon),
+          win("glen-b", "glenbrooks", 0.4, soon),
+          win("other-division", "glenbrooks", 0.9, soon),
+        ].map((m) => (m.id === "other-division" ? { ...m, preset: { group: "major-teams" as const, dataset: "hsld", tournament: "glenbrooks" } } : m))}
+        wallet={wallet}
+        now={Date.now() / 1000}
+        division="hspf"
+        onDivisionChange={vi.fn()}
+        onChanged={vi.fn()}
+        section={section}
+      />,
+    )
+    expect(bodyText()).toContain("Top 10 to win a major")
+    const summaries = [...document.querySelectorAll("summary")].map((el) => el.textContent)
+    expect(summaries[0]).toContain("Glenbrooks")
+    expect(summaries[0]).toContain("2 teams")
+    expect(summaries[1]).toContain("Tournament of Champions")
+    const cards = [...document.querySelectorAll("details")[0].querySelectorAll("article")]
+    expect(cards[0].textContent).toContain("glen-b")
+    expect(cards[1].textContent).toContain("glen-a")
+    expect(bodyText()).not.toContain("other-division")
+  })
 })

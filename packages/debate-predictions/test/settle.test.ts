@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  championMatchesTeam,
   decideEvent,
+  decideMajorWin,
   decidePanel,
   decideRating,
   entryOutcomeId,
@@ -124,5 +126,43 @@ describe("decideRating", () => {
 
   it("voids when the team left the rankings", () => {
     expect(decideRating(50, null, true).status).toBe("void");
+  });
+});
+
+describe("championMatchesTeam", () => {
+  const falk = { name: "Falk & Sabnani", school: "Strake Jesuit" };
+
+  it("matches the debaters' last names in either order, with a school in common", () => {
+    expect(championMatchesTeam("Strake Jesuit College Preparatory (TX) - Ann Falk & Raj Sabnani", falk)).toBe(true);
+    expect(championMatchesTeam("Strake Jesuit College Preparatory (TX) – Raj Sabnani & Ann Falk", falk)).toBe(true);
+  });
+
+  it("reads a Lincoln-Douglas label, name first", () => {
+    expect(championMatchesTeam("Bolang Zhu - Lynbrook High School (CA)", { name: "Zhu", school: "Lynbrook" })).toBe(true);
+  });
+
+  it("rejects the same names at a different school, and other debaters", () => {
+    expect(championMatchesTeam("Greenhill School (TX) - Ann Falk & Raj Sabnani", falk)).toBe(false);
+    expect(championMatchesTeam("Strake Jesuit College Preparatory (TX) - Daniel Guo & Jason Zhao", falk)).toBe(false);
+    expect(championMatchesTeam("no separator here", falk)).toBe(false);
+  });
+});
+
+describe("decideMajorWin", () => {
+  const team = { name: "Guo & Zhao", school: "Strake Jesuit" };
+  const champion = "Strake Jesuit College Preparatory (TX) - Daniel Guo & Jason Zhao";
+
+  it("stays pending until betting closes and a champion is published", () => {
+    expect(decideMajorWin(team, champion, false)).toEqual({ status: "pending" });
+    expect(decideMajorWin(team, null, true)).toEqual({ status: "pending" });
+    expect(decideMajorWin(team, "  ", true)).toEqual({ status: "pending" });
+  });
+
+  it("settles Yes for the champion and No for everyone else", () => {
+    expect(decideMajorWin(team, champion, true)).toMatchObject({ status: "winner", outcomeId: "yes" });
+    expect(decideMajorWin({ name: "Liu & Chamarthy", school: "Greenhill" }, champion, true)).toMatchObject({
+      status: "winner",
+      outcomeId: "no",
+    });
   });
 });

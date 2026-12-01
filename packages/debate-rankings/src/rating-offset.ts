@@ -13,10 +13,15 @@
  *
  * The shift and scale preserve order; the clamp only ties teams past either
  * end (and simulations treat a clamped team as sitting at the bound).
+ *
+ * 10.0 needs more than the Elo: only a *balanced* team ({@link isBalanced}) can
+ * be rated above {@link UNBALANCED_RATING_MAX} (9.9), so a lopsided team that
+ * is past the 10.0 Elo still prints 9.9.
  * @module @debate-ai/rankings/rating-offset
  */
 
 import { loadRankingDataset as loadUpstreamDataset } from "./upstream";
+import { isBalanced } from "./rating-balance";
 import type { FieldStatistics, RankingDataset, RankingDatasetId, RankingEntry } from "./upstream";
 
 /** Points subtracted from every rating before it reaches the UI. */
@@ -36,6 +41,12 @@ export const RATING_MAX = 100;
 
 /** The old cap: before the rescale the best teams were clamped to 99 (9.9). */
 export const LEGACY_RATING_MAX = 99;
+
+/**
+ * Highest rating a team that is not balanced ({@link isBalanced}) can have: the
+ * old 99 (9.9) cap. Only a balanced team past {@link RATING_MAX}'s Elo gets 10.0.
+ */
+export const UNBALANCED_RATING_MAX = LEGACY_RATING_MAX;
 
 /** Where the scale bends: 90 (shown 9.0). Ratings below it are unchanged by the rescale. */
 export const RATING_KNEE = 90;
@@ -98,15 +109,34 @@ export function eloFromSiteRating(site: number): number {
   return RATING_KNEE_ELO + (site - RATING_KNEE) * RATING_TOP_DIVISOR;
 }
 
-/** `entry` with its rating and adjusted rating moved onto the site's scale ({@link toSiteRating}). */
+/**
+ * An upstream rating on the site's scale like {@link toSiteRating}, except that a
+ * team that is not `balanced` stops at {@link UNBALANCED_RATING_MAX} (9.9).
+ */
+export function toBalancedSiteRating(rating: number, balanced: boolean): number {
+  const site = toSiteRating(rating);
+  return balanced ? site : Math.min(site, UNBALANCED_RATING_MAX);
+}
+
+/**
+ * `entry` with its rating and adjusted rating moved onto the site's scale
+ * ({@link toBalancedSiteRating}): 10.0 only if the entry is balanced
+ * ({@link isBalanced}, from its aff/neg win rates and `partnerRatings`).
+ */
 export function offsetEntryRatings(entry: RankingEntry): RankingEntry {
   /** The pre-clamp site-scale rating, so teams clamped to the cap (10.0) still rank by their true Elo. */
   const originalRating = siteRatingUnclamped(entry.rating);
+  const balanced = isBalanced({
+    affWinRate: entry.affWinRate,
+    negWinRate: entry.negWinRate,
+    partnerRatings: entry.partnerRatings?.map(siteRatingUnclamped),
+  });
   return {
     ...entry,
     originalRating,
-    rating: toSiteRating(entry.rating),
-    adjustedRating: toSiteRating(entry.adjustedRating),
+    balanced,
+    rating: toBalancedSiteRating(entry.rating, balanced),
+    adjustedRating: toBalancedSiteRating(entry.adjustedRating, balanced),
   };
 }
 
