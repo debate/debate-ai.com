@@ -67,7 +67,7 @@ export {
 export * from "./rating-balance";
 // How the Elo rating is made: constants, helpers and the LaTeX formulas the help docs print.
 export * from "./rating-method";
-// LEGEND STATUS: the gold/silver badge tier a rating earns (shared with LegendStatusBadge).
+// Rating badge tiers (silver Elite, gold Legend, diamond Perfect 10) a rating earns (shared with RatingBadge).
 export * from "./rating-tier";
 // The official rankings: live Elo ratings + TOC bids, 2015-16 to now, with the
 // CSVs' aff/neg win rates merged into the current season (see extinction.ts).
