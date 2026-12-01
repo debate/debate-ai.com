@@ -14,8 +14,8 @@
  * (`lib/reference-quote-status.ts`, `components/guides/reference-quote-status.tsx`).
  *
  * Each citation carries a stable anchor id (`citation-links.ts`), and each
- * cited entry ends with a `<ReferenceBacklinks>` line listing every page and
- * place that cites it, found by scanning the folder's pages
+ * cited entry starts with a `<ReferenceBacklinks>` icon button linking to the
+ * first place that cites it (and to the others), found by scanning the folder's pages
  * (`citation-backlinks.ts`, `components/guides/reference-backlinks.tsx`).
  *
  * Runs as a rehype plugin, after Fumadocs has taken each page's processed
@@ -31,8 +31,10 @@ import path from 'node:path';
 import { contentFolderUrl } from '../fumadocs/base-path';
 import {
   buildCitationIndex,
+  citeAuthors,
   htmlToText,
   parseReferences,
+  spokenCite,
   type CitationIndex,
   type ReferenceEntry,
 } from './citation-cards';
@@ -41,6 +43,8 @@ import { linkCitations, type HastNode } from './citation-links';
 import { referenceQuoteStatus } from '../reference-quote-status';
 import {
   COLLECTIVE_CONSCIOUSNESS_DIR,
+  SYNERGY_SLAYER_ACTIVISM_DIR,
+  SYNERGY_SLAYER_COLLECTIVE_CONSCIOUSNESS_DIR,
   SYNERGY_SLAYER_CRITICAL_THEORY_DIR,
   SYNERGY_SLAYER_DIR,
   SYNERGY_SLAYER_DIVERSITY_DIR,
@@ -79,6 +83,16 @@ export const SYNERGY_SLAYER_DIVERSITY_CITATIONS: CitationCollection = {
 
 export const COLLECTIVE_CONSCIOUSNESS_CITATIONS: CitationCollection = {
   dir: COLLECTIVE_CONSCIOUSNESS_DIR,
+  references: 'references.mdx',
+};
+
+export const SYNERGY_SLAYER_ACTIVISM_CITATIONS: CitationCollection = {
+  dir: SYNERGY_SLAYER_ACTIVISM_DIR,
+  references: 'references.mdx',
+};
+
+export const SYNERGY_SLAYER_COLLECTIVE_CONSCIOUSNESS_CITATIONS: CitationCollection = {
+  dir: SYNERGY_SLAYER_COLLECTIVE_CONSCIOUSNESS_DIR,
   references: 'references.mdx',
 };
 
@@ -150,13 +164,13 @@ function quoteStatusElement(entry: ReferenceEntry, href: string): HastNode {
   };
 }
 
-/** The MDX component listing the places an entry is cited. */
+/** The MDX component linking to the places an entry is cited. */
 export const BACKLINKS_COMPONENT = 'ReferenceBacklinks';
 
 /** The `<ReferenceBacklinks>` element for one cited entry. */
 function backlinksElement(pages: PageBacklinks[]): HastNode {
   return {
-    type: 'mdxJsxFlowElement',
+    type: 'mdxJsxTextElement',
     name: BACKLINKS_COMPONENT,
     attributes: [{ type: 'mdxJsxAttribute', name: 'pages', value: JSON.stringify(pages) }],
     children: [],
@@ -164,11 +178,27 @@ function backlinksElement(pages: PageBacklinks[]): HastNode {
 }
 
 /**
+ * What the References panel needs to list the page's own entries without
+ * re-parsing their text: the first author's surname (the sort key), the authors
+ * as the panel shows them, the year as cited, and the spoken cite.
+ */
+export function referenceData(entry: ReferenceEntry): Record<string, string> {
+  return {
+    dataReferenceNumber: String(entry.number),
+    dataReferenceSurname: entry.surnames[0]?.trim() ?? '',
+    dataReferenceAuthors: citeAuthors(entry),
+    dataReferenceYear: entry.year,
+    dataReferenceSpoken: spokenCite(entry),
+  };
+}
+
+/**
  * Puts each entry's anchor id on its list item of the References page, and
  * its card-text status icon on the end of the summary line. An entry written
  * as plain Markdown, with no `<details>` card, has no summary and gets the
- * icon at the end of the item. A cited entry also gets its "Cited in" line
- * of back-links at the end of the item; an uncited one gets none.
+ * icon at the end of the item. A cited entry also gets its back-link icon
+ * button at the very start of the summary (or item), before the author's
+ * citation text; an uncited one gets none.
  */
 function addAnchors(tree: HastNode, entries: ReferenceEntry[], href: string, backlinks: BacklinkMap): void {
   const list = findOrderedList(tree);
@@ -176,11 +206,18 @@ function addAnchors(tree: HastNode, entries: ReferenceEntry[], href: string, bac
   items.forEach((item, i) => {
     const entry = entries[i];
     if (!entry) return;
-    item.properties = { ...item.properties, id: entry.id };
+    item.properties = {
+      ...item.properties,
+      id: entry.id,
+      ...referenceData(entry),
+    };
     const host = findSummary(item) ?? item;
-    host.children = [...(host.children ?? []), quoteStatusElement(entry, href)];
     const pages = backlinks.get(entry.id);
-    if (pages?.length) item.children = [...(item.children ?? []), backlinksElement(pages)];
+    host.children = [
+      ...(pages?.length ? [backlinksElement(pages)] : []),
+      ...(host.children ?? []),
+      quoteStatusElement(entry, href),
+    ];
   });
 }
 
@@ -210,6 +247,8 @@ export function rehypeCitationCards(options: { collections?: CitationCollection[
     SYNERGY_SLAYER_INTRINSICNESS_CITATIONS,
     SYNERGY_SLAYER_DIVERSITY_CITATIONS,
     COLLECTIVE_CONSCIOUSNESS_CITATIONS,
+    SYNERGY_SLAYER_ACTIVISM_CITATIONS,
+    SYNERGY_SLAYER_COLLECTIVE_CONSCIOUSNESS_CITATIONS,
   ];
   return (tree: HastNode, file?: { path?: string; history?: string[] }) => {
     const filePath = file?.path ?? file?.history?.[0];

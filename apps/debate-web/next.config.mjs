@@ -339,12 +339,12 @@ const nextConfig = {
       // and then out of /docs to /journal.
       { source: "/docs/papers", destination: "/journal", permanent: true },
       { source: "/docs/papers/:path*", destination: "/journal/:path*", permanent: true },
-      // November 2026: the journal's "Call for Papers" page became "About Journal".
-      // The page keeps its address (/journal) and its "Call for Papers" section; a
-      // call-for-papers address lands on that section (the fragment survives
-      // the 308 in the browser).
-      { source: "/docs/call-for-papers", destination: "/journal#call-for-papers", permanent: true },
-      { source: "/docs/journal/call-for-papers", destination: "/journal#call-for-papers", permanent: true },
+      // November 2026: the journal's "Call for Papers" page became "About Journal",
+      // and its Call for Papers, Contributor notes, Site format and Submissions
+      // sections then moved to their own page, /journal/call-for-papers. An old
+      // call-for-papers address lands there; old #fragments on /journal are
+      // forwarded in the browser by <MovedAnchors /> (a server never sees them).
+      { source: "/docs/call-for-papers", destination: "/journal/call-for-papers", permanent: true },
       // November 2026: the three papers moved out of /docs/learn (and the
       // short-lived /docs/publications) into the journal (now /journal).
       ...[

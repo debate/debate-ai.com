@@ -41,12 +41,21 @@ export const SYNERGY_SLAYER_DIVERSITY_DIR = 'journal/synergy-slayer-diversity-ac
 /** The Debate AI Collective Consciousness paper (Learn → Resources): same styling. */
 export const COLLECTIVE_CONSCIOUSNESS_DIR = 'journal/debate-ai-collective-consciousness/';
 
+/**
+ * The same two papers under the folder names they now have in `content/journal`
+ * (renamed in a044aeb4c). Both spellings are listed until the rename settles.
+ */
+export const SYNERGY_SLAYER_ACTIVISM_DIR = 'journal/synergy-slayer-activism/';
+export const SYNERGY_SLAYER_COLLECTIVE_CONSCIOUSNESS_DIR = 'journal/synergy-slayer-collective-consciousness/';
+
 const SYNERGY_SLAYER_DIRS = [
   SYNERGY_SLAYER_DIR,
   SYNERGY_SLAYER_CRITICAL_THEORY_DIR,
   SYNERGY_SLAYER_INTRINSICNESS_DIR,
   SYNERGY_SLAYER_DIVERSITY_DIR,
   COLLECTIVE_CONSCIOUSNESS_DIR,
+  SYNERGY_SLAYER_ACTIVISM_DIR,
+  SYNERGY_SLAYER_COLLECTIVE_CONSCIOUSNESS_DIR,
 ];
 
 /** Wraps a Synergy Slayer page's body; the toggle's CSS applies only inside. */

@@ -3,7 +3,8 @@
  * (`packages/debate-help-docs/content/journal/index.mdx`): the journal's
  * name and "Research Journal" subtitle, the short "Debate AI Journal" sidebar
  * label, the retired names staying out of the landing page and masthead, and
- * the Site format section with its citation rules.
+ * the Site format section with its citation rules (on the Call for Papers
+ * page, `content/journal/call-for-papers.mdx`).
  *
  * Lives here because debate-help-docs is not a Vitest project of its own.
  */
@@ -41,7 +42,7 @@ describe("journal name", () => {
 })
 
 describe("Site format section", () => {
-  const page = read("index.mdx")
+  const page = read("call-for-papers.mdx")
   const start = page.indexOf("## Site format")
   const section = page.slice(start, page.indexOf("\n## ", start + 1))
 
@@ -51,7 +52,7 @@ describe("Site format section", () => {
       join(REPO_ROOT, "packages/debate-help-docs/components/guides/journal-masthead.tsx"),
       "utf8",
     )
-    expect(masthead).toContain('href: "#site-format"')
+    expect(masthead).toContain('href: "/journal/call-for-papers#site-format"')
   })
 
   it("states the Chicago base, both citation forms and the NSDA underlined-card rule", () => {
@@ -75,8 +76,14 @@ describe("Site format section", () => {
 
   it("is linked from the contributor notes and the submissions section", () => {
     const contributor = page.slice(page.indexOf("## Contributor notes"), start)
-    const submissions = page.slice(page.indexOf("## Submissions"), page.indexOf("## Call for Papers"))
+    const submissions = page.slice(page.indexOf("## Submissions"))
     expect(contributor).toContain("(#site-format)")
     expect(submissions).toContain("(#site-format)")
+  })
+
+  it("is no longer on the About Journal page, which links to it", () => {
+    const about = read("index.mdx")
+    expect(about).not.toContain("## Site format")
+    expect(about).toContain("(/journal/call-for-papers#site-format)")
   })
 })
