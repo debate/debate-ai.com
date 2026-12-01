@@ -133,3 +133,41 @@ export function countByYear(resolutions: TopicResolution[]): { year: number; cou
   }
   return years
 }
+
+/** Lower-cased, whitespace-collapsed text used for matching. */
+function normalizeText(text: string): string {
+  return text.toLowerCase().replace(/\s+/g, " ").trim()
+}
+
+/**
+ * Filters topic-area resolutions by research area (`"all"` for every one) and
+ * a free-text query. Every word of the query must appear in the resolution
+ * text, its area, its year or its format's label.
+ */
+export function searchTopicResolutions(
+  query: string,
+  area: string = "all",
+  resolutions: readonly TopicResolution[] = TOPIC_RESOLUTIONS,
+): TopicResolution[] {
+  const words = normalizeText(query).split(" ").filter(Boolean)
+  return resolutions.filter((r) => {
+    if (area !== "all" && r.area !== area) return false
+    if (words.length === 0) return true
+    const haystack = normalizeText([r.topic, r.area, r.year, TOPIC_FORMAT_LABELS[r.format]].join(" "))
+    return words.every((w) => haystack.includes(w))
+  })
+}
+
+/**
+ * Groups resolutions under their research area, areas in `areas.json` order
+ * and each area's resolutions newest first.
+ */
+export function groupTopicResolutions(
+  resolutions: readonly TopicResolution[],
+): { area: TopicArea; resolutions: TopicResolution[] }[] {
+  const present = new Set(resolutions.map((r) => r.area))
+  return TOPIC_AREAS.filter((a) => present.has(a.name)).map((area) => ({
+    area,
+    resolutions: resolutionsInArea([...resolutions], area.name),
+  }))
+}
