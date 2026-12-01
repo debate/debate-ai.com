@@ -1,7 +1,6 @@
 /**
  * @fileoverview The reader's favorite references: sources starred from the
- * docs' References panel, kept in `localStorage` and read back by the Research
- * Workspace's "Favorite References" panel.
+ * docs' References panel, kept in `localStorage` and mirrored to the account.
  *
  * The store is a JSON array of {@link FavoriteReference} under
  * {@link FAVORITE_REFERENCES_STORAGE_KEY}, the shape the app's account sync

@@ -34,10 +34,8 @@ import { useSearchParams } from "next/navigation"
 import {
   Award,
   CheckSquare,
-  FolderTree,
   Gauge,
   Inbox,
-  Library,
   MessageSquareText,
   PieChart,
   Presentation,
@@ -47,9 +45,7 @@ import {
   UserRound,
 } from "lucide-react"
 import {
-  ArgumentLibraryPanel,
   CardScoringPanel,
-  EvidenceLibraryPanel,
   RevisionIncentivesPanel,
   TopicCoverageDashboardPanel,
   deriveContributorIdFromSessionIdentity,
@@ -57,7 +53,6 @@ import {
 import { ContributorAwardsPanel, DebaterLevelPanel, QuestStreaksPanel } from "@debate-ai/community"
 import { SPRINT_SESSION_LINK_PARAM, TopicSprintPanel } from "@debate-ai/team-collaboration"
 import { useSession } from "../../lib/hooks/useSession"
-import { FavoriteReferencesPanel } from "./FavoriteReferencesPanel"
 import { TaskInboxWithIdentity } from "./identity/TaskInboxWithIdentity"
 import { ContributionLeaderboardWithIdentity } from "./identity/ContributionLeaderboardWithIdentity"
 import { ContributionsFeedWithIdentity } from "./identity/ContributionsFeedWithIdentity"
@@ -103,24 +98,6 @@ export const RESEARCH_SECTIONS: readonly HubSection<ResearchSectionId>[] = [
     description: "Start here: which arguments are well-covered, thin, or missing, so the squad knows where to work.",
     guide: "research-collaboration",
     panels: [panel("Topic Coverage Dashboard")],
-  },
-  {
-    id: "library",
-    group: GROUP_RESEARCH,
-    label: "Library",
-    icon: FolderTree,
-    description: "Browse shared research by topic folder, case area, and tag-based collection, and the reference sources you starred in the docs.",
-    guide: "research-collaboration",
-    panels: [panel("Argument Library", "/research/cards/argument-library"), panel("Favorite References")],
-  },
-  {
-    id: "evidence",
-    group: GROUP_RESEARCH,
-    label: "Evidence",
-    icon: Library,
-    description: "Search every shared cut card and reusable analytic block by keyword, citation, or argument.",
-    guide: "research-collaboration",
-    panels: [panel("Evidence Library", "/research/cards/library")],
   },
   {
     id: "review",
@@ -385,23 +362,6 @@ export function ResearchSectionPanels({ section, state, linkedSprintSessionId = 
       {section === "coverage" ? (
         <HubPanelAnchor anchor={ANCHORS["Topic Coverage Dashboard"]}>
           <TopicCoverageDashboardPanel />
-        </HubPanelAnchor>
-      ) : null}
-
-      {section === "library" ? (
-        <>
-          <HubPanelAnchor anchor={ANCHORS["Argument Library"]}>
-            <ArgumentLibraryPanel />
-          </HubPanelAnchor>
-          <HubPanelAnchor anchor={ANCHORS["Favorite References"]}>
-            <FavoriteReferencesPanel />
-          </HubPanelAnchor>
-        </>
-      ) : null}
-
-      {section === "evidence" ? (
-        <HubPanelAnchor anchor={ANCHORS["Evidence Library"]}>
-          <EvidenceLibraryPanel />
         </HubPanelAnchor>
       ) : null}
 
