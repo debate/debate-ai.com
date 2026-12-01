@@ -45,6 +45,10 @@ export interface RankingEntry extends SideWinRates {
   rating: number;
   /** The site-scale rating before it was clamped to [{@link RATING_MIN}, {@link RATING_MAX}]. Kept so teams clamped to the cap (10.0) still rank by their true Elo. */
   originalRating?: number;
+  /** Elo source only: each debater's rating in their *other* entries this season, on the same scale as `rating`; known partners only. Read for {@link RankingEntry.balanced}. */
+  partnerRatings?: number[];
+  /** Whether the entry is balanced enough to be rated 10.0 (set when ratings are moved onto the site scale); an unbalanced one stops at 9.9. */
+  balanced?: boolean;
   /** "Hash" — stable SHA-256 id of the entry across tournaments (Elo-source entries: a hash of the team code). */
   hash: string;
   /** Two-letter US state of the entry's school, when its source records one (Tabroom's entry list, the NPDL region). */

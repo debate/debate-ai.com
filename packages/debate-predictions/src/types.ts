@@ -37,6 +37,8 @@ export type MarketStatus = "open" | "resolved" | "void";
  *   placed first in its final published results.
  * - `rating` — a `debate-rankings-sync-data` entry, compared against its rating when
  *   the market opened.
+ * - `major` — one team to win one major tournament (Yes / No), settled from
+ *   the published champion where the site has it, otherwise by a moderator.
  * - `argument` — a flowed argument, settled from the flow.
  */
 export type MarketSource =
@@ -55,6 +57,21 @@ export type MarketSource =
       school: string;
       /** The site-scale rating when the market opened. */
       baseline: number;
+    }
+  | {
+      type: "major";
+      /** The `debate-rankings-sync-data` dataset id of the team's division. */
+      dataset: string;
+      /** The tournament's slug in `MAJOR_TOURNAMENTS`. */
+      tournament: string;
+      /** The year the tournament is held in (the season's end year). */
+      year: number;
+      /** The entry's stable hash across tournaments. */
+      hash: string;
+      /** The team's name. */
+      name: string;
+      /** The team's school. */
+      school: string;
     }
   | {
       type: "argument";
@@ -133,7 +150,7 @@ export interface MarketPosition {
 /** Which preset section a market belongs to, read back from its id. */
 export interface PresetInfo {
   /** The featured section the market sits in. */
-  group: "top-teams" | "majors";
+  group: "top-teams" | "majors" | "major-teams";
   /** The rankings dataset id. */
   dataset: string;
   /** The tournament's slug, for `majors`. */

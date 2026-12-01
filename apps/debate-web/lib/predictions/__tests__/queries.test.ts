@@ -17,7 +17,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { RATING_OUTCOMES, STARTING_BALANCE, manualOutcomes } from "@debate-ai/predictions";
+import { MAJOR_WIN_OUTCOMES, RATING_OUTCOMES, STARTING_BALANCE, manualOutcomes } from "@debate-ai/predictions";
 
 import {
   BetRefused,
@@ -352,6 +352,80 @@ describe("resolveDueMarkets", () => {
     expect((await getMarketRow(q(), "rating"))!).toMatchObject({ status: "resolved", resolvedOutcome: "yes" });
   });
 
+  describe("a team to win a major", () => {
+    const toc = (hash: string, name: string, school: string, closesAt = NOW + DAY) =>
+      insertMarket(q(), {
+        id: `win-${hash}`,
+        creatorId: null,
+        kind: "tournament",
+        title: `Will ${name} win the Tournament of Champions Public Forum?`,
+        description: "",
+        outcomes: [...MAJOR_WIN_OUTCOMES],
+        source: { type: "major", dataset: "hspf", tournament: "toc", year: 2027, hash, name, school },
+        closesAt,
+      });
+    const champions = [
+      { tournament: "toc", dataset: "hspf", year: 2027, champion: "Strake Jesuit College Preparatory (TX) - Daniel Guo & Jason Zhao" },
+    ];
+
+    it("settles Yes for the published champion and No for the rest, once betting has closed", async () => {
+      await toc("a".repeat(16), "Guo & Zhao", "Strake Jesuit");
+      await toc("b".repeat(16), "Falk & Sabnani", "Greenhill");
+      expect(await resolveDueMarkets(q(), NOW, noRatings, champions)).toBe(0);
+      expect(await resolveDueMarkets(q(), NOW + 2 * DAY, noRatings, champions)).toBe(2);
+      expect(await getMarketRow(q(), `win-${"a".repeat(16)}`)).toMatchObject({ status: "resolved", resolvedOutcome: "yes" });
+      expect(await getMarketRow(q(), `win-${"b".repeat(16)}`)).toMatchObject({ status: "resolved", resolvedOutcome: "no" });
+    });
+
+    it("pays a Yes bettor when the champion is published", async () => {
+      await toc("a".repeat(16), "Guo & Zhao", "Strake Jesuit");
+      await ensureWallet(q(), "ben");
+      const shares = await placeBet(q(), {
+        market: (await getMarketRow(q(), `win-${"a".repeat(16)}`))!,
+        userId: "ben",
+        outcomeId: "yes",
+        stake: 100,
+        now: NOW,
+      });
+      await resolveDueMarkets(q(), NOW + 2 * DAY, noRatings, champions);
+      expect(await balance("ben")).toBe(STARTING_BALANCE - 100 + Math.floor(shares));
+    });
+
+    it("waits for a champion, and never fills the batch with markets it cannot settle yet", async () => {
+      for (let i = 0; i < 25; i += 1) await toc(i.toString(16).padStart(16, "c"), `Team ${i}`, `School ${i}`, NOW + 600);
+      await openManual("rating-later", "ana", ["A", "B"], NOW + 3 * DAY);
+      await insertMarket(q(), {
+        id: "rating",
+        creatorId: null,
+        kind: "rating",
+        title: "Rating?",
+        description: "",
+        outcomes: [...RATING_OUTCOMES],
+        source: { type: "rating", dataset: "hspf", hash: "abc0123456789def", name: "A", school: "B", baseline: 80 },
+        closesAt: NOW + DAY,
+      });
+      expect(await resolveDueMarkets(q(), NOW + 2 * DAY, async () => 90, [])).toBe(1);
+      expect((await getMarketRow(q(), "rating"))!.status).toBe("resolved");
+      expect((await getMarketRow(q(), `win-${"0".padStart(16, "c")}`))!.status).toBe("open");
+    });
+
+    it("leaves a major with no champion feed for a moderator, who may settle it", async () => {
+      await insertMarket(q(), {
+        id: "glenbrooks-win",
+        creatorId: null,
+        kind: "tournament",
+        title: "Will Guo & Zhao win Glenbrooks?",
+        description: "",
+        outcomes: [...MAJOR_WIN_OUTCOMES],
+        source: { type: "major", dataset: "hspf", tournament: "glenbrooks", year: 2026, hash: "a".repeat(16), name: "Guo & Zhao", school: "Strake Jesuit" },
+        closesAt: NOW - DAY,
+      });
+      expect(await resolveDueMarkets(q(), NOW, noRatings, champions)).toBe(0);
+      const board = await listMarkets(q(), { id: "cy", isStaff: true });
+      expect(board.find((m) => m.id === "glenbrooks-win")?.canResolve).toBe(true);
+    });
+  });
+
   it("never touches manual markets", async () => {
     await openManual("m1", "ana", ["A", "B"], NOW + 600);
     expect(await resolveDueMarkets(q(), NOW + 2 * DAY, noRatings)).toBe(0);
@@ -365,24 +439,40 @@ describe("seedPresetMarkets", () => {
 
   beforeEach(() => resetPresetSeeding());
 
-  it("opens the top ten and the majors once, with no creator, and the board tags them", async () => {
-    const opened = await seedPresetMarkets(q(), OCT_2_2026, rankings);
-    // 10 rating markets + 13 PF majors: all fifteen but Heart of Texas (no PF) and the NDT (college).
-    expect(opened).toBe(10 + 13);
+  it("opens the top ten, the majors and each top-ten team's win market once, with no creator, and the board tags them", async () => {
+    const opened = await seedPresetMarkets(q(), OCT_2_2026, rankings, 1000);
+    // 10 rating markets + 13 PF majors, each with a winner market and ten Yes / No team markets:
+    // all fifteen but Heart of Texas (no PF) and the NDT (college).
+    expect(opened).toBe(10 + 13 + 13 * 10);
 
     resetPresetSeeding();
-    expect(await seedPresetMarkets(q(), OCT_2_2026, rankings)).toBe(0);
+    expect(await seedPresetMarkets(q(), OCT_2_2026, rankings, 1000)).toBe(0);
 
     const board = await listMarkets(q(), { id: "ana", isStaff: false });
     expect(board.filter((m) => m.preset?.group === "top-teams")).toHaveLength(10);
     expect(board.filter((m) => m.preset?.group === "majors").every((m) => m.creator === null && m.preset?.dataset === "hspf")).toBe(true);
+    const wins = board.filter((m) => m.preset?.group === "major-teams");
+    expect(wins).toHaveLength(13 * 10);
+    expect(wins.every((m) => m.creator === null && m.preset?.dataset === "hspf" && m.outcomes.map((o) => o.id).join() === "yes,no")).toBe(true);
+    expect(wins.some((m) => m.title === "Will Team 1 (School 1) win Glenbrooks Public Forum?")).toBe(true);
+    expect(wins.some((m) => m.title.includes("Team 11 "))).toBe(false);
     // Settled only by staff: no creator to settle it.
     expect(board.every((m) => !m.canResolve)).toBe(true);
   });
 
+  it("opens a big plan a batch at a time and finishes without duplicates", async () => {
+    expect(await seedPresetMarkets(q(), OCT_2_2026, rankings, 50)).toBe(50);
+    // Not finished, so the next pass is not skipped.
+    expect(await seedPresetMarkets(q(), OCT_2_2026 + 1, rankings, 50)).toBe(50);
+    expect(await seedPresetMarkets(q(), OCT_2_2026 + 2, rankings, 1000)).toBe(10 + 13 + 13 * 10 - 100);
+    expect(await seedPresetMarkets(q(), OCT_2_2026 + 3, rankings, 1000)).toBe(0);
+    const all = await db.select({ id: predictionMarkets.id }).from(predictionMarkets);
+    expect(new Set(all.map((row) => row.id)).size).toBe(all.length);
+  });
+
   it("skips the check again for a while once it has seeded", async () => {
-    await seedPresetMarkets(q(), OCT_2_2026, rankings);
+    await seedPresetMarkets(q(), OCT_2_2026, rankings, 1000);
     await db.delete(predictionMarkets);
-    expect(await seedPresetMarkets(q(), OCT_2_2026 + 60, rankings)).toBe(0);
+    expect(await seedPresetMarkets(q(), OCT_2_2026 + 60, rankings, 1000)).toBe(0);
   });
 });

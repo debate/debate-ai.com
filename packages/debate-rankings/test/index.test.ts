@@ -54,6 +54,7 @@ describe("@debate-ai/rankings", () => {
     expect(offsetEntryRatings(row)).toEqual({
       ...row,
       originalRating: 600 / RATING_DIVISOR,
+      balanced: true,
       rating: 600 / RATING_DIVISOR,
       adjustedRating: 500 / RATING_DIVISOR,
     });

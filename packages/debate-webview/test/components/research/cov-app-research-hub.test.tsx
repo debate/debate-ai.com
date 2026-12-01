@@ -28,9 +28,6 @@ vi.mock("../../../src/components/research/PrepPanels", async (importOriginal) =>
   ...(await importOriginal<typeof import("../../../src/components/research/PrepPanels")>()),
   PrepSectionPanels: ({ section }: { section: string }) => <div data-stub={`Prep:${section}`} />,
 }));
-vi.mock("../../../src/components/research/FavoriteReferencesPanel", async () =>
-  (await import("../../helpers/cov-app-panel-stubs")).stubModule(["FavoriteReferencesPanel"]),
-);
 vi.mock("../../../src/components/research/identity/TaskInboxWithIdentity", async () =>
   (await import("../../helpers/cov-app-panel-stubs")).stubModule(["TaskInboxWithIdentity"]),
 );
@@ -70,9 +67,7 @@ vi.mock("../../../src/components/research/identity/DailyBestCardWithIdentity", a
 vi.mock("@debate-ai/research-evidence", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@debate-ai/research-evidence")>()),
   ...(await import("../../helpers/cov-app-panel-stubs")).stubModule([
-    "ArgumentLibraryPanel",
     "CardScoringPanel",
-    "EvidenceLibraryPanel",
     "RevisionIncentivesPanel",
     "TopicCoverageDashboardPanel",
   ]),
@@ -150,6 +145,33 @@ describe("ResearchHub", () => {
     mocks.search = new URLSearchParams({ section: "level" });
     view.rerender(<ResearchHub initialSection="scoring" />);
     expect(stubs()).toEqual(["DebaterLevelPanel"]);
+  });
+
+  it("has no Library or Evidence tab", () => {
+    mount(<ResearchHub />);
+    const labels = [...document.querySelectorAll("[role=tab]")].map((t) => t.textContent);
+    expect(labels).not.toContain("Library");
+    expect(labels).not.toContain("Evidence");
+    const ids = RESEARCH_WORKSPACE_SECTIONS.map((s) => s.id) as string[];
+    expect(ids).not.toContain("library");
+    expect(ids).not.toContain("evidence");
+  });
+
+  it.each(["library", "evidence"])("opens the first tab and clears the stale '%s' id from the URL and storage", (id) => {
+    mocks.search = new URLSearchParams({ section: id });
+    window.history.replaceState({}, "", `/research?section=${id}`);
+    localStorage.setItem("researchHubSection", id);
+    mount(<ResearchHub />);
+    expect(stubs()).toEqual(["TopicCoverageDashboardPanel"]);
+    expect(localStorage.getItem("researchHubSection")).toBe("coverage");
+    expect(window.location.search).toBe("?section=coverage");
+  });
+
+  it("sends a removed tab id in the URL to the first tab even when storage remembers another", () => {
+    mocks.search = new URLSearchParams({ section: "library" });
+    localStorage.setItem("researchHubSection", "routing");
+    mount(<ResearchHub />);
+    expect(stubs()).toEqual(["TopicCoverageDashboardPanel"]);
   });
 
   it("has no Prep Notes or Debater Stats tab", () => {

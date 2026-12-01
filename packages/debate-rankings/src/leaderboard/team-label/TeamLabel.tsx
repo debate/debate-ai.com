@@ -31,6 +31,7 @@ import { Crown } from "lucide-react"
 import * as TooltipPrimitive from "@radix-ui/react-tooltip"
 import { formatSiteRating, teamDisplayParts, type RankingEntry } from "../../index"
 import { useSchoolLogo } from "../lib/school-art-settings"
+import { SchoolTypeMark } from "../SchoolTypeMark"
 import { cn } from "../ui/lib/utils"
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/primitives/tooltip"
 import type { TeamHoverQuery } from "./teamHoverStats"
@@ -68,11 +69,13 @@ function SchoolMark({ school }: { school: string }) {
   // The logo is decorative; the name stays in the text (visually hidden) so
   // screen readers, find-in-page and text search still see the school.
   const name = <span className="sr-only">{school}</span>
+  const type = <SchoolTypeMark school={school} onLight />
   if (typeof logo === "function") {
     const Logo = logo
     return (
       <>
         <Logo aria-hidden className="h-4 w-auto shrink-0" />
+        {type}
         {name}
       </>
     )
@@ -81,6 +84,7 @@ function SchoolMark({ school }: { school: string }) {
   return (
     <>
       <img src={src} alt="" aria-hidden title={school} className="h-4 w-auto shrink-0 object-contain" />
+      {type}
       {name}
     </>
   )
