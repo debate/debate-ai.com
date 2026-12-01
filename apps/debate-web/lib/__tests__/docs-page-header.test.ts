@@ -24,7 +24,7 @@ describe('docs page route', () => {
     expect(header).toBeGreaterThan(-1);
     expect(route.slice(header, header + 200)).toContain('title={data.title}');
     // The header comes before the Ask AI toolbar and the MDX body.
-    expect(header).toBeLessThan(route.indexOf('<AskAIButton'));
+    expect(header).toBeLessThan(route.indexOf('<PageAskAI'));
     expect(header).toBeLessThan(route.indexOf('<MDX '));
   });
 
