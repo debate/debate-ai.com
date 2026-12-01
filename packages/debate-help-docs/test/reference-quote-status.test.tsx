@@ -1,13 +1,14 @@
 /** @vitest-environment jsdom */
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 import {
   REFERENCE_SUGGESTIONS_ENDPOINT,
-  ReferenceQuoteLegend,
   ReferenceQuoteStatus,
 } from "../components/guides/reference-quote-status";
 import { TooltipProvider } from "../components/ui/tooltip";
@@ -86,11 +87,28 @@ describe("ReferenceQuoteStatus icons", () => {
     expect(document.querySelector("[data-reference-quote-status]")).toBeNull();
   });
 
-  it("explains each icon in the legend", async () => {
-    await mount(<ReferenceQuoteLegend />);
+  it("does not render a legend beside the icons", async () => {
+    await mount(<ReferenceQuoteStatus href={HREF} status="missing" title={TITLE} />);
     const text = document.body.textContent ?? "";
-    for (const label of ["Full text, underlined", "Full text", "Only ellipses", "Text missing"]) expect(text).toContain(label);
-    expect(document.querySelectorAll("[role=listitem]")).toHaveLength(4);
+    expect(text).not.toContain("Click a red X or ellipsis to suggest the text.");
+    expect(text).not.toContain("Card text:");
+    expect(document.querySelectorAll("[role=listitem]")).toHaveLength(0);
+  });
+
+  it("keeps the legend out of every References page", () => {
+    const journal = join(__dirname, "..", "content", "journal");
+    const pages = readdirSync(journal)
+      .map((dir) => join(journal, dir, "references.mdx"))
+      .filter((file) => {
+        try {
+          readFileSync(file);
+          return true;
+        } catch {
+          return false;
+        }
+      });
+    expect(pages.length).toBeGreaterThan(0);
+    for (const file of pages) expect(readFileSync(file, "utf8")).not.toContain("ReferenceQuoteLegend");
   });
 });
 

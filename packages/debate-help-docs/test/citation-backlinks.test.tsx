@@ -255,6 +255,29 @@ describe("ReferenceBacklinks", () => {
   })
 })
 
+describe("the data each References entry carries for the panel", () => {
+  it("puts the sort surname, authors, year and number on each list item, and they survive compilation", () => {
+    const { dir, collection } = paper({ "01-a.mdx": page("1. Alpha", "Dean (1994).") })
+    const refs = processed(dir, collection, "references.mdx")
+    const items = find(refs, (n) => n.tagName === "li")
+    expect(items.map((li) => li.properties)).toMatchObject([
+      { id: DEAN, dataReferenceNumber: "1", dataReferenceSurname: "Dean", dataReferenceAuthors: "Dean", dataReferenceYear: "1994", dataReferenceSpoken: "Dean 94" },
+      { id: SHANAHAN, dataReferenceNumber: "2", dataReferenceSurname: "Shanahan", dataReferenceYear: "1993" },
+      { id: UNUSED, dataReferenceNumber: "3", dataReferenceSurname: "Unused" },
+    ])
+    const full = path.join(dir, "references.mdx")
+    const code = String(
+      createProcessor({
+        format: "mdx",
+        remarkPlugins: [remarkGfm],
+        rehypePlugins: [[rehypeCitationCards, { collections: [collection] }]],
+      }).processSync({ path: full, value: splitFrontmatter(readFileSync(full, "utf8")).body }),
+    )
+    expect(code).toContain('"data-reference-surname": "Dean"')
+    expect(code).toContain('"data-reference-year": "1994"')
+  })
+})
+
 describe("the button's place in a References entry", () => {
   it("comes before the author's citation text, inside the summary", () => {
     const { dir, collection } = paper({ "01-a.mdx": page("1. Alpha", "Dean (1994), then Shanahan (1993).") })

@@ -14,14 +14,13 @@
  * to `POST /api/reference-quote-suggestions`, which stores it in D1 for the
  * admin panel's Reference text tab (limits and checks: `lib/reference-suggestions.ts`).
  *
- * Used in three places:
+ * Used in two places:
  * - `ReferenceQuoteStatus`, injected into each entry's summary line on a
  *   References page by `lib/mdx/rehype-citation-cards.ts` (status computed
  *   at build time from the entry's card);
  * - the citation hover card (`citation-card.tsx`), which renders the icon and
  *   owns the dialog itself, since the hover card unmounts when the pointer
- *   leaves it to reach the modal;
- * - `ReferenceQuoteLegend`, the key at the top of a References page.
+ *   leaves it to reach the modal.
  */
 import { useId, useState, type FormEvent, type MouseEvent } from "react"
 import { CircleX, Ellipsis, FileText, Underline } from "lucide-react"
@@ -34,7 +33,6 @@ import {
   canSuggestText,
   isReferenceQuoteStatus,
   REFERENCE_QUOTE_STATUS_INFO,
-  REFERENCE_QUOTE_STATUSES,
   type ReferenceQuoteStatus as Status,
 } from "../../lib/reference-quote-status"
 import {
@@ -258,31 +256,5 @@ export function ReferenceQuoteStatus({ href, status, title = "" }: StatusProps) 
       <ReferenceQuoteIcon status={status} title={title} onSuggest={target ? () => setOpen(true) : undefined} />
       {target && <SuggestTextDialog open={open} onOpenChange={setOpen} page={target.page} refId={target.refId} title={title} />}
     </>
-  )
-}
-
-/** The key to the four icons, shown at the top of a References page. */
-export function ReferenceQuoteLegend({ className }: { className?: string }) {
-  return (
-    <div
-      className={cn(
-        "not-prose my-4 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg border border-fd-border bg-fd-card px-3 py-2 text-xs text-fd-muted-foreground",
-        className,
-      )}
-      role="list"
-      aria-label="What the icons beside each reference mean"
-    >
-      <span className="font-medium text-fd-foreground">Card text:</span>
-      {REFERENCE_QUOTE_STATUSES.map((status) => {
-        const { Icon, className: tone } = STATUS_STYLE[status]
-        return (
-          <span key={status} role="listitem" className="inline-flex items-center gap-1.5">
-            <Icon className={cn("size-4", tone)} aria-hidden />
-            {REFERENCE_QUOTE_STATUS_INFO[status].label}
-          </span>
-        )
-      })}
-      <span className="text-fd-muted-foreground">Click a red X or ellipsis to suggest the text.</span>
-    </div>
   )
 }
