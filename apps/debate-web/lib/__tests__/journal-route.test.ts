@@ -63,12 +63,12 @@ describe("/docs/journal redirects to /journal", () => {
     }
   })
 
-  it("308s the four former journal pages to their sections on /journal", () => {
+  it("308s the four former journal pages to their sections on /journal/call-for-papers", () => {
     for (const section of ["peer-review", "licensing", "fees", "editorial-board"]) {
       for (const base of ["/journal", "/docs/journal", "/docs/papers", "/docs/publications"]) {
         expect(redirectFor(`${base}/${section}`), `${base}/${section}`).toEqual({
           status: 308,
-          destination: `/journal#${section}`,
+          destination: `/journal/call-for-papers#${section}`,
         })
       }
     }
