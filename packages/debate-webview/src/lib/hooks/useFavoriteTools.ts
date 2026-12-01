@@ -9,8 +9,7 @@
  * `UserSettingsPanel`'s other fields use.
  *
  * Every consumer on a page — a tool page's header star
- * (`FavoriteToolButton`), the Features page's "Your tools" strip
- * (`YourTools`) and the command palette — mounts
+ * (`FavoriteToolButton`) and the command palette — mounts
  * this hook independently rather than sharing one lifted instance (the old
  * `/tools` grid rendered one instance per tool, ~50+ on a page load). A change in
  * one instance writes `localStorage` and dispatches a same-tab
@@ -154,11 +153,10 @@ export function useFavoriteTools() {
 
   // A favorite whose tool was since renamed/removed from the catalog would
   // otherwise sit inertly in the saved list forever, since nothing ever
-  // removes it (the favorites strip just skips rendering it — see
-  // `state/favoriteTools.ts`'s header comment). The one consumer that knows
-  // the real catalog (`YourTools`, on the Features page) calls
-  // this once loaded to prune and best-effort sync the cleanup, the same
-  // way any other favorites change persists. Synced as a batch
+  // removes it (the command palette just skips rendering it — see
+  // `state/favoriteTools.ts`'s header comment). A consumer that knows the
+  // real catalog calls this once loaded to prune and best-effort sync the
+  // cleanup, the same way any other favorites change persists. Synced as a batch
   // `removeFavoriteTools` op — resolved server-side against the account's
   // *current* list — rather than a whole-list `favoriteTools` replace of
   // this browser's own (possibly already-stale) copy, which used to be able
