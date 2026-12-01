@@ -187,6 +187,32 @@ describe("Call for Papers page", () => {
     expect(cfp).toContain("mailto:support@debate-ai.com")
   })
 
+  it("frames every tournament as a call for papers, with record and final rounds automatically qualified", () => {
+    const cfp = section(page, "Call for Papers")
+    expect(frontmatter(page, "description")).toMatch(/every debate tournament is a call for papers/i)
+    expect(cfp).toContain("==Every debate tournament is a call for papers.==")
+    expect(cfp).toMatch(/^### Your record and final rounds are automatically qualified$/m)
+    expect(cfp).toMatch(/affirmative or the negative/)
+    expect(cfp).toMatch(/\*\*Affirmative arguments\*\*/)
+    expect(cfp).toMatch(/\*\*Negative arguments\*\*/)
+    expect(cfp).toMatch(/^### From a qualified argument to a paper$/m)
+    expect(cfp).toContain("The journal charges no fees at any step")
+    expect(cfp).toMatch(/\*\*To be confirmed:\*\*/)
+  })
+
+  it("describes the editorial process as the most advanced and competitive, tied to the tournament framing", () => {
+    const intro = section(page, "Call for Papers")
+    const review = section(page, "Peer review")
+    for (const text of [intro, review]) {
+      expect(text).toMatch(/most advanced and competitive in the known world/)
+      expect(text).toMatch(/best judges and peers/)
+      expect(text).toMatch(/all known literature/)
+    }
+    expect(intro).toMatch(/round after round/)
+    expect(review).toMatch(/full body of known literature/)
+    expect(review).toMatch(/\*\*To be confirmed:\*\*/)
+  })
+
   it("links its own sections by same-page anchor, never by /journal#anchor", () => {
     expect(page).toContain("](#contributor-notes)")
     expect(page).toContain("](#site-format)")
