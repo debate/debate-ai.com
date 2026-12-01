@@ -1,33 +1,41 @@
 /**
- * @fileoverview LEGEND STATUS: the badge tier a team's rating earns. React-free so
+ * @fileoverview Rating badge tiers: the badge a team's rating earns. React-free so
  * the Worker and the tests can share it with the badge component.
  *
  * The tier is read off the rating as it is *printed* ({@link formatSiteRating}:
  * one decimal, and only a team at the cap prints 10.0), never off the raw number,
  * so the tier and the digits on screen cannot disagree:
  *
- * - printed 10.0 (a team that reached the cap): **gold**;
- * - printed 8.0 through 9.9: **silver**;
+ * - printed 10.0 (a team that reached the cap): **diamond**, "Perfect 10";
+ * - printed 9.0 through 9.9: **gold**, "Legend";
+ * - printed 8.0 through 8.9: **silver**, "Elite";
  * - anything lower: no badge.
  *
- * "Above 8" is read as 8.0 and up, inclusive. A raw 79.96 prints 8.0 and is
- * silver; a raw 99.6 prints 9.9 (not 10.0) and is silver.
+ * Each lower bound is inclusive. A raw 79.96 prints 8.0 and is silver; a raw
+ * 89.96 prints 9.0 and is gold; a raw 99.6 prints 9.9 (not 10.0) and is gold.
  * @module @debate-ai/rankings/rating-tier
  */
 
 import { formatSiteRating } from "./rating-offset";
 
-/** The two LEGEND STATUS tiers. */
-export type LegendTier = "gold" | "silver";
+/** The badge tiers, lowest to highest. */
+export type RatingBadgeTier = "silver" | "gold" | "diamond";
 
-/** Text on both badges; only the gold or silver styling tells them apart. */
-export const LEGEND_STATUS_LABEL = "LEGEND STATUS";
+/** The word on each tier's badge. */
+export const RATING_BADGE_LABEL: Record<RatingBadgeTier, string> = {
+  silver: "Elite",
+  gold: "Legend",
+  diamond: "Perfect 10",
+};
 
-/** Lowest printed rating that earns silver LEGEND STATUS (inclusive). */
-export const LEGEND_SILVER_MIN = 8;
+/** Lowest printed rating that earns the silver "Elite" badge (inclusive). */
+export const ELITE_SILVER_MIN = 8;
 
-/** Printed rating that earns gold LEGEND STATUS: the 10.0 cap. */
-export const LEGEND_GOLD_MIN = 10;
+/** Lowest printed rating that earns the gold "Legend" badge (inclusive). */
+export const LEGEND_GOLD_MIN = 9;
+
+/** Printed rating that earns the diamond "Perfect 10" badge: the 10.0 cap. */
+export const PERFECT_DIAMOND_MIN = 10;
 
 /** The rating as printed, as a number (`99.6` → `9.9`, `79.96` → `8`). */
 export function displayedRating(siteRating: number): number {
@@ -35,13 +43,14 @@ export function displayedRating(siteRating: number): number {
 }
 
 /**
- * The LEGEND STATUS tier of a site-scale (0–100) rating, or `null` for no badge
+ * The badge tier of a site-scale (0–100) rating, or `null` for no badge
  * (below a printed 8.0, or not a number).
  */
-export function legendTier(siteRating: number | null | undefined): LegendTier | null {
+export function ratingBadgeTier(siteRating: number | null | undefined): RatingBadgeTier | null {
   if (typeof siteRating !== "number" || Number.isNaN(siteRating)) return null;
   const shown = displayedRating(siteRating);
+  if (shown >= PERFECT_DIAMOND_MIN) return "diamond";
   if (shown >= LEGEND_GOLD_MIN) return "gold";
-  if (shown >= LEGEND_SILVER_MIN) return "silver";
+  if (shown >= ELITE_SILVER_MIN) return "silver";
   return null;
 }

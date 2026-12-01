@@ -155,7 +155,7 @@ describe("Reading mode on the References panel", () => {
       expect(card.querySelector("[data-reference-card-toolbar]")!.contains(button)).toBe(true);
       expect(button.textContent).toBe("");
       expect(button.querySelector("svg")).not.toBeNull();
-      expect(button.getAttribute("aria-label")).toContain("Reading mode");
+      expect(button.getAttribute("aria-label")).toContain("Read Mode");
     }
     expect(buttons[0]!.getAttribute("aria-label")).toContain("Ackerman 2020");
   });
@@ -181,7 +181,7 @@ describe("Reading mode on the References panel", () => {
 
     await act(async () => readerButtons()[0]!.click());
     expect(reader()!.getAttribute("role")).toBe("dialog");
-    expect(reader()!.getAttribute("aria-label")).toBe("Reading mode: A Letter on Justice and Open Debate");
+    expect(reader()!.getAttribute("aria-label")).toBe("Read Mode: A Letter on Justice and Open Debate");
     expect(reader()!.textContent).toContain("Reading harpers.org…");
     expect(reader()!.querySelector("[data-reading-mode-content]")).toBeNull();
     release();
