@@ -225,7 +225,9 @@ debate-ai.com's changes to it, in two forms:
   `debate-editor-cm-adapter` package and exported from `@debate-ai/editor/engine`.
 
 The toolbar is upstream's strip of every panel, not paged into tabs, laid out as two
-balanced rows of compact buttons (`overlay/react/ribbon-template.ts`,
+balanced rows of compact buttons, with the style buttons (a 3 x 2 grid of structural styles
+and a 2 x 2 grid of inline marks, each labelled in the style it applies) as a section
+spanning both rows (`overlay/react/ribbon-template.ts`,
 `overlay/editor/ribbon-shadcn.css`) that scroll together left↔right in a narrow column,
 with the dropdown `MenuBar` above it. Debate Editor's settings categories are
 exported for host pages (`@debate-ai/editor/settings-tabs`, `@debate-ai/editor/settings-section`)

@@ -29,6 +29,7 @@ import React, { useCallback, useState } from "react";
 import Image from "next/image";
 import { SparklesCore } from "../../../ui/effects/sparkles";
 import { IconTrophyGoat } from "../../../ui/icons";
+import { GoatRankingsLinks } from "./GoatRankingsLinks";
 import { GoatTopTeamsTicker } from "./GoatTopTeamsTicker";
 
 export const GOAT_HEADING_TITLE = "All Time Greatest Legends";
@@ -237,7 +238,7 @@ function PlayfulTrophy() {
       onMouseEnter={play}
       onClick={play}
       aria-label="Celebrate the Greatest of All-Time trophy"
-      className="absolute left-1/2 top-1/2 z-20 h-24 w-24 -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 sm:h-32 sm:w-32"
+      className="relative z-20 h-24 w-24 shrink-0 cursor-pointer rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 sm:h-32 sm:w-32"
     >
       <Image
         key={fx.run}
@@ -260,26 +261,38 @@ export function GoatSparklesHeading() {
       <h1 className="goat-dots-title relative z-20 bg-gradient-to-b from-white via-indigo-200 to-sky-400 bg-clip-text px-4 text-center text-3xl font-extrabold text-transparent md:text-5xl lg:text-6xl">
         {GOAT_HEADING_TITLE}
       </h1>
-      <div className="relative h-24 w-full max-w-[40rem] sm:h-32">
-        <PlayfulTrophy />
-        {/* Gradients */}
-        <div className="absolute inset-x-[12.5%] top-0 h-[2px] w-3/4 bg-gradient-to-r from-transparent via-indigo-500 to-transparent blur-sm" />
-        <div className="absolute inset-x-[12.5%] top-0 h-px w-3/4 bg-gradient-to-r from-transparent via-indigo-500 to-transparent" />
-        <div className="absolute inset-x-[37.5%] top-0 h-[5px] w-1/4 bg-gradient-to-r from-transparent via-sky-500 to-transparent blur-sm" />
-        <div className="absolute inset-x-[37.5%] top-0 h-px w-1/4 bg-gradient-to-r from-transparent via-sky-500 to-transparent" />
+      <div className="relative w-full max-w-[40rem]">
+        {/* Sparkle strip behind the trophy row. */}
+        <div className="absolute inset-x-0 top-0 h-24 sm:h-32" aria-hidden>
+          {/* Gradients */}
+          <div className="absolute inset-x-[12.5%] top-0 h-[2px] w-3/4 bg-gradient-to-r from-transparent via-indigo-500 to-transparent blur-sm" />
+          <div className="absolute inset-x-[12.5%] top-0 h-px w-3/4 bg-gradient-to-r from-transparent via-indigo-500 to-transparent" />
+          <div className="absolute inset-x-[37.5%] top-0 h-[5px] w-1/4 bg-gradient-to-r from-transparent via-sky-500 to-transparent blur-sm" />
+          <div className="absolute inset-x-[37.5%] top-0 h-px w-1/4 bg-gradient-to-r from-transparent via-sky-500 to-transparent" />
 
-        {/* Core component */}
-        <SparklesCore
-          background="transparent"
-          minSize={0.4}
-          maxSize={1}
-          particleDensity={1200}
-          className="h-full w-full"
-          particleColor="#FFFFFF"
-        />
+          {/* Core component */}
+          <SparklesCore
+            background="transparent"
+            minSize={0.4}
+            maxSize={1}
+            particleDensity={1200}
+            className="h-full w-full"
+            particleColor="#FFFFFF"
+          />
 
-        {/* Radial gradient to prevent sharp edges */}
-        <div className="absolute inset-0 h-full w-full bg-black [mask-image:radial-gradient(350px_200px_at_top,transparent_20%,white)]" />
+          {/* Radial gradient to prevent sharp edges */}
+          <div className="absolute inset-0 h-full w-full bg-black [mask-image:radial-gradient(350px_200px_at_top,transparent_20%,white)]" />
+        </div>
+
+        {/* The trophy with the four all-time rankings links beside it: two on
+            each side from `sm` up, stacked under it below that. */}
+        <div className="relative z-20 flex flex-col items-center gap-3 px-3 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:gap-4 sm:px-0">
+          <div className="sm:col-start-2 sm:row-start-1">
+            <PlayfulTrophy />
+          </div>
+          <GoatRankingsLinks side="left" className="sm:col-start-1 sm:row-start-1" />
+          <GoatRankingsLinks side="right" className="sm:col-start-3 sm:row-start-1" />
+        </div>
       </div>
       {/* The 20 best partnerships of all time, scrolling under the trophy. */}
       <GoatTopTeamsTicker />

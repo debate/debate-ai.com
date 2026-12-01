@@ -7,8 +7,8 @@
  * across one package's panels. This panel is the whole map:
  * `feature-catalog.ts`'s `APP_FEATURES` grouped into categories, filtered by
  * one free-text box (which also matches each entry's route and hidden
- * search tags), with a jump-to-category row for skimming and a link to each
- * feature's long-form doc where one exists.
+ * search tags), with a category sidebar (a compact horizontal strip on narrow
+ * screens) that picks which category's cards are shown.
  *
  * The presentation is a marketing page rather than a settings list, using the
  * primitives in `./effects` — an aurora hero, counted-up totals, a ticker of
@@ -28,7 +28,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useState, type ComponentType, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import {
   Dumbbell,
   ExternalLink,
@@ -69,7 +69,6 @@ import {
 import {
   APP_FEATURES,
   buildFeatureSections,
-  featureDocUrl,
   searchFeatures,
   type FeatureCategory,
   type FeatureEntry,
@@ -511,6 +510,52 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
   const ActiveIcon = activeSection ? CATEGORY_ICONS[activeSection.category] : LayoutGrid;
   const tabCount = sections.length + (cardsEnabled ? 1 : 0);
 
+  const tabItems = [
+    ...(cardsEnabled
+      ? [
+          {
+            key: CARDS_TAB as FeatureCategory | typeof CARDS_TAB,
+            label: "CARDS",
+            count: CARDS_VISION.length,
+            Icon: Sparkles as ComponentType<{ className?: string }>,
+            selected: showCards,
+            controls: "cards-vision",
+          },
+        ]
+      : []),
+    ...sections.map((section) => ({
+      key: section.category as FeatureCategory | typeof CARDS_TAB,
+      label: section.label,
+      count: section.entries.length,
+      Icon: CATEGORY_ICONS[section.category],
+      selected: !showCards && section.category === activeSection?.category,
+      controls: section.category as string,
+    })),
+  ];
+
+  // Arrow keys (either axis, since the list is vertical in the sidebar and
+  // horizontal in the narrow-screen strip) move between tabs, Home/End jump to
+  // the ends; the tab landed on is selected, as in the ARIA tabs pattern.
+  const onTabListKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
+    const keys = ["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft", "Home", "End"];
+    if (!keys.includes(event.key)) return;
+    const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>("[role=tab]")];
+    const current = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    if (current < 0 || buttons.length === 0) return;
+    event.preventDefault();
+    const last = buttons.length - 1;
+    const next =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? last
+          : event.key === "ArrowDown" || event.key === "ArrowRight"
+            ? (current + 1) % buttons.length
+            : (current - 1 + buttons.length) % buttons.length;
+    buttons[next].focus();
+    buttons[next].click();
+  };
+
   useEffect(() => {
     const hash = window.location.hash.slice(1);
     if (hash === CARDS_TAB || hash === "cards-vision") setActiveCategory(CARDS_TAB);
@@ -759,64 +804,57 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
           </div>
         </Reveal>
 
+        <div
+          className={cn(
+            tabCount > 1 && "grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-8",
+          )}
+          data-testid="features-layout"
+        >
         {tabCount > 1 ? (
-          <Reveal>
+          <nav
+            aria-label="Feature categories"
+            className="min-w-0 lg:sticky lg:top-20"
+            data-testid="features-sidebar"
+          >
             <div
               role="tablist"
               aria-label="Feature categories"
-              className="mb-10 flex flex-wrap justify-center gap-2"
+              onKeyDown={onTabListKeyDown}
+              className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:gap-1 lg:overflow-visible lg:rounded-xl lg:border lg:border-border lg:bg-card/60 lg:p-2 lg:pb-2"
             >
-              {cardsEnabled ? (
-                <button
-                  type="button"
-                  role="tab"
-                  id={`features-tab-${CARDS_TAB}`}
-                  aria-selected={showCards}
-                  aria-controls="cards-vision"
-                  data-state={showCards ? "active" : "inactive"}
-                  onClick={() => setActiveCategory(CARDS_TAB)}
-                  className={cn(
-                    "da-chip inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs backdrop-blur-sm transition-colors",
-                    showCards
-                      ? "da-accent-fill border-transparent font-semibold"
-                      : "border-border bg-card/70 text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <Sparkles className="size-3.5" />
-                  CARDS
-                  <span className="tabular-nums opacity-60">({CARDS_VISION.length})</span>
-                </button>
-              ) : null}
-              {sections.map((section) => {
-                const Icon = CATEGORY_ICONS[section.category];
-                const selected = section.category === activeSection?.category;
+              {tabItems.map((item) => {
+                const Icon = item.Icon;
                 return (
                   <button
-                    key={section.category}
+                    key={item.key}
                     type="button"
                     role="tab"
-                    id={`features-tab-${section.category}`}
-                    aria-selected={selected}
-                    aria-controls={section.category}
-                    data-state={selected ? "active" : "inactive"}
-                    onClick={() => setActiveCategory(section.category)}
+                    id={`features-tab-${item.key}`}
+                    aria-selected={item.selected}
+                    aria-controls={item.controls}
+                    tabIndex={item.selected ? 0 : -1}
+                    data-state={item.selected ? "active" : "inactive"}
+                    onClick={() => setActiveCategory(item.key)}
                     className={cn(
-                      "da-chip inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs backdrop-blur-sm transition-colors",
-                      selected
+                      "inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-left text-xs whitespace-nowrap transition-colors lg:w-full lg:rounded-lg lg:border-transparent lg:text-sm",
+                      item.selected
                         ? "da-accent-fill border-transparent font-semibold"
-                        : "border-border bg-card/70 text-muted-foreground hover:text-foreground",
+                        : "border-border bg-card/70 text-muted-foreground hover:text-foreground lg:bg-transparent lg:hover:bg-accent",
                     )}
                   >
-                    <Icon className="size-3.5" />
-                    {section.label}
-                    <span className="tabular-nums opacity-60">({section.entries.length})</span>
+                    <Icon className="size-4 shrink-0" />
+                    <span className="lg:min-w-0 lg:flex-1 lg:truncate">{item.label}</span>
+                    <span className="tabular-nums opacity-60" data-testid={`features-tab-count-${item.key}`}>
+                      {item.count}
+                    </span>
                   </button>
                 );
               })}
             </div>
-          </Reveal>
+          </nav>
         ) : null}
 
+        <div className="min-w-0">
         {showCards ? (
           <section
             key={CARDS_TAB}
@@ -907,9 +945,8 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
               </p>
             </Reveal>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {activeSection.entries.map((entry, index) => {
-                const docUrl = featureDocUrl(entry);
                 return (
                   <Reveal
                     key={entry.id}
@@ -952,18 +989,6 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
                         <p className="mt-1.5 flex-1 text-xs leading-relaxed text-muted-foreground">
                           {entry.description}
                         </p>
-                        {docUrl ? (
-                          <a
-                            href={docUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="mt-3 flex items-center gap-1.5 text-[11px] text-muted-foreground transition-colors hover:text-[var(--da-card-accent,var(--da-accent))]"
-                            aria-label={`Read docs for ${entry.title}`}
-                          >
-                            <FileText className="size-3.5" />
-                            <span>Documentation</span>
-                          </a>
-                        ) : null}
                       </div>
                     </SpotlightCard>
                   </Reveal>
@@ -978,6 +1003,8 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
             ) : null}
           </section>
         )}
+        </div>
+        </div>
       </section>
     </div>
   );
