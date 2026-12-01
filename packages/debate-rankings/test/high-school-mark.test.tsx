@@ -1,21 +1,16 @@
 // @vitest-environment jsdom
 /**
- * @fileoverview The ranked bars under the high school Top 20 charts (LD and
- * Parli): high school wordmark then the bare state code, the points and ranked
- * results behind each bar, and the chips of the bump chart marked the same way.
+ * @fileoverview The high school Top 20 charts (LD and Parli): high school
+ * wordmark then the bare state code, and the chips of the bump chart marked the
+ * same way.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest"
 import bundled from "../data/npdl-rankings.json"
 import { setSchoolArtSetting } from "../src/leaderboard/lib/school-art-settings"
-import {
-  EliteSchoolsBarChart,
-  HighSchoolMark,
-  eliteResultCount,
-} from "../src/leaderboard/profile/EliteSchoolsBarChart"
-import { HsEliteSchoolsSection, type EliteChartCopy } from "../src/leaderboard/profile/NdtEliteSchoolsChart"
+import { HighSchoolMark } from "../src/leaderboard/profile/HighSchoolMark"
+import { HsEliteSchoolsSection } from "../src/leaderboard/profile/NdtEliteSchoolsChart"
 import { ParliEliteSchoolsSection } from "../src/leaderboard/profile/ParliEliteSchoolsChart"
-import type { EliteSchool, EliteSchoolsChart } from "../src/leaderboard/profile/ndtEliteSchools"
 import { buildHsEliteSchools } from "../src/school-elite"
 import { buildNpdlEliteSchools } from "../src/sync/npdl-elite"
 import type { NpdlSeasonRankings } from "../src/sync/sync-npdl-rankings"
@@ -39,44 +34,6 @@ afterEach(async () => {
   localStorage.clear()
   vi.restoreAllMocks()
 })
-
-const copy: EliteChartCopy = {
-  id: "t",
-  title: "Top",
-  intro: "",
-  rankOf: "LD programs",
-  seasonLabel: "this season",
-  window: 4,
-  empty: "",
-  titles: "titles",
-  highSchool: true,
-  name: (school) => school.school,
-  href: (school) => `/@${school.handle ?? "none"}`,
-}
-
-const school = (name: string, rank: number, total: number, counts: number[], handle?: string): EliteSchool => ({
-  school: name,
-  handle,
-  decadeRank: rank,
-  total,
-  seasons: counts.map((count, i) => ({
-    year: 2020 + i,
-    rank: 1,
-    windowPoints: total,
-    seasonPoints: total,
-    accomplishments: Array.from({ length: count }, (_, n) => ({ kind: "entry" as const, label: `#${n + 1}` })),
-  })),
-})
-
-const chart: EliteSchoolsChart = {
-  firstYear: 2020,
-  lastYear: 2022,
-  rankFromYear: 2021,
-  schools: [
-    school("The Greenhill School (TX)", 1, 40, [5, 1, 2], "greenhill"),
-    school("Nowhere Academy", 2, 10, [0, 0, 1]),
-  ],
-}
 
 const stateSpans = (root: ParentNode) => [...root.querySelectorAll("[data-school-state]")].map((el) => el.textContent)
 
@@ -124,51 +81,6 @@ describe("HighSchoolMark", () => {
   })
 })
 
-describe("eliteResultCount", () => {
-  it("counts the results from the given season on", () => {
-    expect(eliteResultCount(chart.schools[0]!, 2021)).toBe(3)
-    expect(eliteResultCount(chart.schools[0]!, 2020)).toBe(8)
-    expect(eliteResultCount(chart.schools[0]!, 2030)).toBe(0)
-  })
-})
-
-describe("EliteSchoolsBarChart", () => {
-  it("draws nothing without schools", async () => {
-    view = await mount(<EliteSchoolsBarChart chart={{ ...chart, schools: [] }} copy={copy} />)
-    expect(view.container.innerHTML).toBe("")
-  })
-
-  it("draws one proportional bar per school, longest first, with points and results", async () => {
-    view = await mount(<EliteSchoolsBarChart chart={chart} copy={copy} className="mine" />)
-    const section = view.container.querySelector("section")!
-    expect(section.getAttribute("aria-labelledby")).toBe("t-bars")
-    expect(section.className).toContain("mine")
-    expect(view.container.querySelector("h2")?.textContent).toBe("Program points of the top 2 LD programs, 2021–2022")
-    const rows = [...view.container.querySelectorAll("li")]
-    expect(rows.map((row) => row.querySelector(".tabular-nums")?.textContent)).toEqual(["1", "2"])
-    expect(rows.map((row) => (row.querySelector("[data-elite-bar]") as HTMLElement).style.width)).toEqual(["100%", "25%"])
-    expect(rows.map((row) => row.textContent)).toEqual([
-      "1TXThe Greenhill School40 pts3 results",
-      "2Nowhere Academy10 pts1 result",
-    ])
-    expect(rows.map((row) => row.querySelector("a")?.getAttribute("href"))).toEqual(["/@greenhill", "/@none"])
-    expect(stateSpans(view.container)).toEqual(["TX"])
-  })
-
-  it("starts at the first season when the chart has no ranking window", async () => {
-    view = await mount(
-      <EliteSchoolsBarChart chart={{ ...chart, rankFromYear: undefined, schools: [chart.schools[0]!] }} copy={copy} />,
-    )
-    expect(view.container.querySelector("h2")?.textContent).toContain("2020–2022")
-    expect(view.container.textContent).toContain("8 results")
-  })
-
-  it("keeps a bar visible for a school with no points", async () => {
-    view = await mount(<EliteSchoolsBarChart chart={{ ...chart, schools: [school("Zero School", 1, 0, [0])] }} copy={copy} />)
-    expect((view.container.querySelector("[data-elite-bar]") as HTMLElement).style.width).toBe("1%")
-  })
-})
-
 async function settle(root: HTMLElement, selector: string) {
   for (let i = 0; i < 50 && !root.querySelector(selector); i++) {
     await flush(() => new Promise((resolve) => setTimeout(resolve, 10)))
@@ -176,32 +88,32 @@ async function settle(root: HTMLElement, selector: string) {
 }
 
 describe("the Top 20 sections", () => {
-  it("LD: twenty ranked bars and wordmark-and-state chips", async () => {
+  it("LD: wordmark-and-state chips", async () => {
     const body = { event: "Lincoln-Douglas", pending: 0, ...buildHsEliteSchools([], "Lincoln-Douglas", 2026) }
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify(body)))
     view = await mount(<HsEliteSchoolsSection event="Lincoln-Douglas" className="mine" />)
-    await settle(view.container, "[data-elite-bar]")
+    await settle(view.container, '[role="group"] button')
     expect((view.container.firstElementChild as HTMLElement).className).toContain("mine")
-    expect(view.container.querySelectorAll("[data-elite-bar]")).toHaveLength(20)
     const heading = [...view.container.querySelectorAll("h2")].map((h) => h.textContent)
+    expect(heading).toHaveLength(1)
     expect(heading[0]).toContain("Top 20: the top high school LD programs of the last 20 years")
-    expect(heading[1]).toMatch(/^Program points of the top 20 LD programs, 2007–2026$/)
+    expect(view.container.querySelector("[data-elite-bar]")).toBeNull()
     const chip = view.container.querySelector('[role="group"] button')!
     expect(chip.querySelector("img")).not.toBeNull()
     expect(chip.querySelector("[data-school-state]")?.textContent).toMatch(/^[A-Z]{2}$/)
     expect(chip.textContent).not.toMatch(/\(/)
   })
 
-  it("Parli: twenty ranked bars over the published NPDL seasons", async () => {
+  it("Parli: the bump chart over the published NPDL seasons", async () => {
     const built = buildNpdlEliteSchools(bundled as Record<string, NpdlSeasonRankings>, { lastYear: 2026 })
     vi.spyOn(globalThis, "fetch").mockImplementation(
       async () => new Response(JSON.stringify({ ...built, source: "snapshot" })),
     )
     view = await mount(<ParliEliteSchoolsSection className="mine" />)
-    await settle(view.container, "[data-elite-bar]")
+    await settle(view.container, "h2")
     expect((view.container.firstElementChild as HTMLElement).className).toContain("mine")
-    expect(view.container.querySelectorAll("[data-elite-bar]")).toHaveLength(20)
     const headings = [...view.container.querySelectorAll("h2")].map((h) => h.textContent)
-    expect(headings[1]).toBe("Program points of the top 20 parliamentary schools, 2018–2026")
+    expect(headings).toHaveLength(1)
+    expect(view.container.querySelector("[data-elite-bar]")).toBeNull()
   })
 })
