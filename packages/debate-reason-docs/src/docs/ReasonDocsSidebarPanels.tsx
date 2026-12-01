@@ -378,8 +378,19 @@ function loadSort(): FileSort {
   }
 }
 
+/** The pieces of the docs sidebar a host can ask for. */
+export type ReasonDocsSidebarSection = "evidence" | "topics" | "files"
+
 export interface ReasonDocsSidebarPanelsProps {
   className?: string
+  /**
+   * Which pieces to render, all three by default. The live round sidebar
+   * (`/debate`) passes `["files"]` to embed just My Personal Documents — the
+   * same section, state and actions as here — beneath its own sections. With
+   * Topic Starters absent there is no split to resize, and nothing about the
+   * Topic Starters catalogue is requested.
+   */
+  sections?: readonly ReasonDocsSidebarSection[]
   /**
    * Take the height the container gives instead of the panels' own fixed one.
    *
@@ -392,7 +403,10 @@ export interface ReasonDocsSidebarPanelsProps {
   fill?: boolean
 }
 
-export function ReasonDocsSidebarPanels({ className, fill = false }: ReasonDocsSidebarPanelsProps) {
+export function ReasonDocsSidebarPanels({ className, fill = false, sections }: ReasonDocsSidebarPanelsProps) {
+  const showEvidence = !sections || sections.includes("evidence")
+  const showTopics = !sections || sections.includes("topics")
+  const showFiles = !sections || sections.includes("files")
   const router = useRouter()
   const pathname = usePathname()
   const {
@@ -460,7 +474,7 @@ export function ReasonDocsSidebarPanels({ className, fill = false }: ReasonDocsS
   const [dragging, setDragging] = useState(false)
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated || !showTopics) {
       setCanEditTopics(false)
       return
     }
@@ -474,7 +488,7 @@ export function ReasonDocsSidebarPanels({ className, fill = false }: ReasonDocsS
     return () => {
       cancelled = true
     }
-  }, [isAuthenticated])
+  }, [isAuthenticated, showTopics])
 
   // Collapse state and sort are per-device view preferences; read after
   // mount so the SSR markup stays deterministic.
@@ -505,7 +519,7 @@ export function ReasonDocsSidebarPanels({ className, fill = false }: ReasonDocsS
   // Nothing is fetched until a section is actually on screen, so a reader who
   // collapses both makes no document requests at all — which is why this
   // waits for the stored choices rather than acting on the open defaults.
-  const anyOpen = topicsOpen || filesOpen
+  const anyOpen = (showTopics && topicsOpen) || (showFiles && filesOpen)
   useEffect(() => {
     if (hydrated && anyOpen) ensureLoaded()
   }, [hydrated, anyOpen, ensureLoaded])
@@ -523,7 +537,7 @@ export function ReasonDocsSidebarPanels({ className, fill = false }: ReasonDocsS
   /** Whether the two sections are sharing the sidebar's height — the only
    *  case the resize handle exists. Both must be open and the container must
    *  have given its height to them (`fill`). */
-  const shareHeight = fill && topicsOpen && filesOpen
+  const shareHeight = fill && showTopics && showFiles && topicsOpen && filesOpen
   /** The split is only applied while both are open; collapsing one restores
    *  the other to fill the column. */
   const topicsFlex = shareHeight ? topicSplit : 0
@@ -831,66 +845,70 @@ export function ReasonDocsSidebarPanels({ className, fill = false }: ReasonDocsS
 
   return (
     <div ref={rootRef} className={cn("flex min-h-0 flex-col gap-1", className)}>
-      <EvidenceLibraryLink active={isCardsWorkspacePath(pathname)} onNavigate={() => router.push(CARDS_ROUTE)} />
-      <SidebarSection
-        sectionKey="topics"
-        title="Topic Starters"
-        open={topicsOpen}
-        onToggle={toggleTopics}
-        flex={topicsFlex}
-        actions={
-          isAuthenticated ? (
+      {showEvidence && (
+        <EvidenceLibraryLink active={isCardsWorkspacePath(pathname)} onNavigate={() => router.push(CARDS_ROUTE)} />
+      )}
+      {showTopics && (
+        <SidebarSection
+          sectionKey="topics"
+          title="Topic Starters"
+          open={topicsOpen}
+          onToggle={toggleTopics}
+          flex={topicsFlex}
+          actions={
+            isAuthenticated ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setNewFolderParent(null)}
+                  title={canEditTopics ? "New folder" : "Suggest a new folder"}
+                  className={iconButton}
+                >
+                  <FolderPlus className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={startOrganize}
+                  disabled={organize.phase === "loading"}
+                  title="Organize by argument (AI): Aff cases, Neg DA / CP / T / K"
+                  aria-label="Organize by argument"
+                  className={iconButton}
+                >
+                  {organize.phase === "loading" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                </button>
+              </>
+            ) : undefined
+          }
+        >
+          <Suspense fallback={null}>
+            <TopicDocsPicker className="shrink-0" />
+          </Suspense>
+          {/* The cached file index fills `topicItems` before the load finishes,
+              so the tree shows at once; the spinner is only for a first visit. */}
+          {loading && topicTreeItems.length === 0 ? (
+            spinner
+          ) : (
             <>
-              <button
-                type="button"
-                onClick={() => setNewFolderParent(null)}
-                title={canEditTopics ? "New folder" : "Suggest a new folder"}
-                className={iconButton}
-              >
-                <FolderPlus className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={startOrganize}
-                disabled={organize.phase === "loading"}
-                title="Organize by argument (AI): Aff cases, Neg DA / CP / T / K"
-                aria-label="Organize by argument"
-                className={iconButton}
-              >
-                {organize.phase === "loading" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-              </button>
+              <TopicStarterTree
+                items={topicTreeItems}
+                onSelect={openTopic}
+                onDownload={downloadTopicFile}
+                onSaveCopy={(item) => saveTopicCopy(item, null)}
+                onEditCopy={(item) => saveTopicCopy(item, null, true)}
+                onCopyLink={copyTopicLink}
+                onPublish={publishFile}
+                onMove={isAuthenticated ? moveTopic : undefined}
+                onRename={isAuthenticated ? renameTopic : undefined}
+                onDelete={isAuthenticated ? deleteTopic : undefined}
+                onCreateFolder={isAuthenticated ? setNewFolderParent : undefined}
+              />
+              {topicDownloadError && (
+                <p className="shrink-0 px-3 pb-2 text-xs text-destructive">{topicDownloadError}</p>
+              )}
             </>
-          ) : undefined
-        }
-      >
-        <Suspense fallback={null}>
-          <TopicDocsPicker className="shrink-0" />
-        </Suspense>
-        {/* The cached file index fills `topicItems` before the load finishes,
-            so the tree shows at once; the spinner is only for a first visit. */}
-        {loading && topicTreeItems.length === 0 ? (
-          spinner
-        ) : (
-          <>
-            <TopicStarterTree
-              items={topicTreeItems}
-              onSelect={openTopic}
-              onDownload={downloadTopicFile}
-              onSaveCopy={(item) => saveTopicCopy(item, null)}
-              onEditCopy={(item) => saveTopicCopy(item, null, true)}
-              onCopyLink={copyTopicLink}
-              onPublish={publishFile}
-              onMove={isAuthenticated ? moveTopic : undefined}
-              onRename={isAuthenticated ? renameTopic : undefined}
-              onDelete={isAuthenticated ? deleteTopic : undefined}
-              onCreateFolder={isAuthenticated ? setNewFolderParent : undefined}
-            />
-            {topicDownloadError && (
-              <p className="shrink-0 px-3 pb-2 text-xs text-destructive">{topicDownloadError}</p>
-            )}
-          </>
-        )}
-      </SidebarSection>
+          )}
+        </SidebarSection>
+      )}
 
       {shareHeight && (
         <TopicSplitHandle
@@ -903,133 +921,135 @@ export function ReasonDocsSidebarPanels({ className, fill = false }: ReasonDocsS
         />
       )}
 
-      <SidebarSection
-        sectionKey="files"
-        title="My Personal Documents"
-        open={filesOpen}
-        onToggle={toggleFiles}
-        flex={filesFlex}
-        actions={
-          <>
-            <button
-              type="button"
-              onClick={() => {
-                void createDocument(null, false)
-                goToBlankEditor()
-              }}
-              title="New document"
-              className={iconButton}
-            >
-              <FilePlus2 className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => void createDocument(null, true)}
-              title="New folder"
-              className={iconButton}
-            >
-              <FolderPlus className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => uploadInputRef.current?.click()}
-              disabled={importing}
-              title={`Upload a file (${IMPORT_ACCEPT})`}
-              className={iconButton}
-            >
-              {importing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
-            </button>
-            <button
-              type="button"
-              onClick={() => setFileManagerOpen(true)}
-              title="File manager"
-              className={iconButton}
-            >
-              <FolderKanban className="h-3.5 w-3.5" />
-            </button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button type="button" title={`Sort: ${FILE_SORT_LABELS[sort]}`} aria-label="Sort files" className={iconButton}>
-                  <ArrowDownUp className="h-3.5 w-3.5" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {FILE_SORTS.map((option) => (
-                  <DropdownMenuItem key={option} onClick={() => chooseSort(option)}>
-                    <Check className={cn("mr-2 h-4 w-4", sort === option ? "opacity-100" : "opacity-0")} />
-                    {FILE_SORT_LABELS[option]}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-            {/* Sharing rides in this row rather than in the editor's own
-                header strip: it is a thing done to the open file, and this is
-                the row the file's other actions are in. Only on the editor
-                route — sharing starts a live co-editing session through the
-                Debate Editor engine, which is mounted by that page, so the
-                control would fail anywhere else. `?shareWith=` puts it
-                straight into the dialog, hence the Suspense. */}
-            {onEditorRoute && activeDocument && (
-              <Suspense>
-                <ShareWithContacts variant="icon" title={activeDocument.title} />
-              </Suspense>
-            )}
-          </>
-        }
-      >
-        {/* Only while there is nothing to show: the tree paints from the
-            localStorage index at once and refreshes in place, without
-            waiting for the Topic Starters catalogue. */}
-        {filesLoading && documents.length === 0 ? (
-          spinner
-        ) : (
-          <>
-            <FileTree
-              documents={documents}
-              activeId={activeId}
-              sort={sort}
-              onSelect={openFile}
-              onAdd={(parentId, isFolder) => void createDocument(parentId, isFolder)}
-              onRename={updateTitle}
-              onDelete={(id) => void deleteDocument(id)}
-              onMove={(id, parentId) => void moveDocument(id, parentId)}
-              onUpload={(files, parentId) => void uploadFiles(files, parentId)}
-              onDownload={downloadFile}
-              onDuplicate={duplicateFile}
-              onShare={shareFile}
-              onSell={isAuthenticated ? setSellingId : undefined}
-              onPublish={publishFile}
-              onImportTopic={saveTopicCopyById}
-            />
-            {importErrors.length > 0 && (
-              <ul className="shrink-0 space-y-1 px-3 pb-2 text-xs text-destructive">
-                {importErrors.map((message) => (
-                  <li key={message}>{message}</li>
-                ))}
-              </ul>
-            )}
-            {downloadError && <p className="shrink-0 px-3 pb-2 text-xs text-destructive">{downloadError}</p>}
-            {saveRefusal && (
-              <div role="alert" className="flex shrink-0 items-start gap-1 px-3 pb-2 text-xs text-destructive">
-                <p className="min-w-0 flex-1">{saveRefusal}</p>
-                <button
-                  type="button"
-                  onClick={dismissSaveRefusal}
-                  aria-label="Dismiss"
-                  className="shrink-0 rounded p-0.5 hover:bg-destructive/10"
-                >
-                  <X className="size-3" aria-hidden />
-                </button>
-              </div>
-            )}
-          </>
-        )}
-      </SidebarSection>
+      {showFiles && (
+        <SidebarSection
+          sectionKey="files"
+          title="My Personal Documents"
+          open={filesOpen}
+          onToggle={toggleFiles}
+          flex={filesFlex}
+          actions={
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  void createDocument(null, false)
+                  goToBlankEditor()
+                }}
+                title="New document"
+                className={iconButton}
+              >
+                <FilePlus2 className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => void createDocument(null, true)}
+                title="New folder"
+                className={iconButton}
+              >
+                <FolderPlus className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => uploadInputRef.current?.click()}
+                disabled={importing}
+                title={`Upload a file (${IMPORT_ACCEPT})`}
+                className={iconButton}
+              >
+                {importing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => setFileManagerOpen(true)}
+                title="File manager"
+                className={iconButton}
+              >
+                <FolderKanban className="h-3.5 w-3.5" />
+              </button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button type="button" title={`Sort: ${FILE_SORT_LABELS[sort]}`} aria-label="Sort files" className={iconButton}>
+                    <ArrowDownUp className="h-3.5 w-3.5" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {FILE_SORTS.map((option) => (
+                    <DropdownMenuItem key={option} onClick={() => chooseSort(option)}>
+                      <Check className={cn("mr-2 h-4 w-4", sort === option ? "opacity-100" : "opacity-0")} />
+                      {FILE_SORT_LABELS[option]}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+              {/* Sharing rides in this row rather than in the editor's own
+                  header strip: it is a thing done to the open file, and this is
+                  the row the file's other actions are in. Only on the editor
+                  route — sharing starts a live co-editing session through the
+                  Debate Editor engine, which is mounted by that page, so the
+                  control would fail anywhere else. `?shareWith=` puts it
+                  straight into the dialog, hence the Suspense. */}
+              {onEditorRoute && activeDocument && (
+                <Suspense>
+                  <ShareWithContacts variant="icon" title={activeDocument.title} />
+                </Suspense>
+              )}
+            </>
+          }
+        >
+          {/* Only while there is nothing to show: the tree paints from the
+              localStorage index at once and refreshes in place, without
+              waiting for the Topic Starters catalogue. */}
+          {filesLoading && documents.length === 0 ? (
+            spinner
+          ) : (
+            <>
+              <FileTree
+                documents={documents}
+                activeId={activeId}
+                sort={sort}
+                onSelect={openFile}
+                onAdd={(parentId, isFolder) => void createDocument(parentId, isFolder)}
+                onRename={updateTitle}
+                onDelete={(id) => void deleteDocument(id)}
+                onMove={(id, parentId) => void moveDocument(id, parentId)}
+                onUpload={(files, parentId) => void uploadFiles(files, parentId)}
+                onDownload={downloadFile}
+                onDuplicate={duplicateFile}
+                onShare={shareFile}
+                onSell={isAuthenticated ? setSellingId : undefined}
+                onPublish={publishFile}
+                onImportTopic={saveTopicCopyById}
+              />
+              {importErrors.length > 0 && (
+                <ul className="shrink-0 space-y-1 px-3 pb-2 text-xs text-destructive">
+                  {importErrors.map((message) => (
+                    <li key={message}>{message}</li>
+                  ))}
+                </ul>
+              )}
+              {downloadError && <p className="shrink-0 px-3 pb-2 text-xs text-destructive">{downloadError}</p>}
+              {saveRefusal && (
+                <div role="alert" className="flex shrink-0 items-start gap-1 px-3 pb-2 text-xs text-destructive">
+                  <p className="min-w-0 flex-1">{saveRefusal}</p>
+                  <button
+                    type="button"
+                    onClick={dismissSaveRefusal}
+                    aria-label="Dismiss"
+                    className="shrink-0 rounded p-0.5 hover:bg-destructive/10"
+                  >
+                    <X className="size-3" aria-hidden />
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </SidebarSection>
+      )}
 
       {/* The open file's publication details (author, publisher, research
           group, students, dates), with a link to the publisher's page and
           an "Edit details" dialog. Only for a signed-in reader's own file. */}
-      {isAuthenticated && activeDocument && !activeDocument.isFolder && (
+      {showFiles && showTopics && isAuthenticated && activeDocument && !activeDocument.isFolder && (
         <FileMetadataNote
           key={activeDocument.id}
           documentId={activeDocument.id}
