@@ -10,10 +10,22 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  createForumReply,
   createForumThread,
+  deleteForumReply,
+  deleteForumThread,
+  editForumReply,
+  fetchForumReplies,
+  fetchForumReports,
   fetchForumThread,
   fetchForumThreads,
+  markForumChannelRead,
+  markForumThreadRead,
+  reportForumPost,
+  setForumReportStatus,
+  toggleForumReaction,
   toggleForumThreadLike,
+  updateForumThread,
 } from "../../src/forums/client";
 import {
   DEFAULT_FEED_LIMIT,
@@ -203,5 +215,88 @@ describe("categories, orders and thread likes", () => {
     await expect(toggleForumThreadLike(THREAD.id, { fetchImpl: impl })).rejects.toThrow(
       "Sign in to like threads.",
     );
+  });
+
+  it("sends a trimmed search with the feed, and leaves an empty one out", async () => {
+    const { impl, calls } = stubFetch(EMPTY_FEED);
+
+    await fetchForumThreads({ fetchImpl: impl, q: "  kritik " });
+    await fetchForumThreads({ fetchImpl: impl, q: "   " });
+
+    expect(new URL(calls[0].url, "http://x").searchParams.get("q")).toBe("kritik");
+    expect(new URL(calls[1].url, "http://x").searchParams.has("q")).toBe(false);
+  });
+});
+
+describe("forum community calls", () => {
+  const id = THREAD.id;
+
+  it("edits, moderates and deletes a thread", async () => {
+    const { impl, calls } = stubFetch(THREAD);
+    await updateForumThread(id, { pinned: true }, { fetchImpl: impl });
+    expect(calls[0]).toMatchObject({ url: `/api/forums/${id}`, init: { method: "PATCH" } });
+    expect(JSON.parse(String(calls[0].init?.body))).toEqual({ pinned: true });
+
+    const deleted = stubFetch(undefined, { status: 204 });
+    await expect(deleteForumThread(id, { fetchImpl: deleted.impl })).resolves.toBeUndefined();
+    expect(deleted.calls[0]).toMatchObject({ url: `/api/forums/${id}`, init: { method: "DELETE" } });
+  });
+
+  it("reads, posts, edits and deletes replies on the thread's replies route", async () => {
+    const { impl, calls } = stubFetch({ replies: [], viewer: null, truncated: false, locked: false });
+    await fetchForumReplies(id, { fetchImpl: impl });
+    await createForumReply(id, { body: "  hi  ", parentId: "r1" }, { fetchImpl: impl });
+    await createForumReply(id, { body: "top" }, { fetchImpl: impl });
+    await editForumReply(id, "r1", " fixed ", { fetchImpl: impl });
+    await deleteForumReply(id, "r1", { fetchImpl: impl });
+
+    expect(calls.map((call) => [call.init?.method ?? "GET", call.url])).toEqual([
+      ["GET", `/api/forums/${id}/replies`],
+      ["POST", `/api/forums/${id}/replies`],
+      ["POST", `/api/forums/${id}/replies`],
+      ["PATCH", `/api/forums/${id}/replies/r1`],
+      ["DELETE", `/api/forums/${id}/replies/r1`],
+    ]);
+    expect(JSON.parse(String(calls[1].init?.body))).toEqual({ body: "hi", parentId: "r1" });
+    expect(JSON.parse(String(calls[2].init?.body))).toEqual({ body: "top", parentId: null });
+    expect(JSON.parse(String(calls[3].init?.body))).toEqual({ body: "fixed" });
+  });
+
+  it("toggles a reaction", async () => {
+    const { impl, calls } = stubFetch({ targetType: "reply", targetId: "r1", reactions: [] });
+    await toggleForumReaction({ targetType: "reply", targetId: "r1", emoji: "🔥" }, { fetchImpl: impl });
+    expect(calls[0].url).toBe("/api/forums/reactions");
+    expect(JSON.parse(String(calls[0].init?.body))).toEqual({ targetType: "reply", targetId: "r1", emoji: "🔥" });
+  });
+
+  it("marks a thread, a channel, or everything read", async () => {
+    const { impl, calls } = stubFetch({ unreadByCategory: {} });
+    await markForumThreadRead(id, { fetchImpl: impl });
+    await markForumChannelRead("policy", { fetchImpl: impl });
+    await markForumChannelRead(null, { fetchImpl: impl });
+
+    expect(calls[0].url).toBe(`/api/forums/${id}/read`);
+    expect(calls[1].url).toBe("/api/forums/read");
+    expect(JSON.parse(String(calls[1].init?.body))).toEqual({ category: "policy" });
+    expect(JSON.parse(String(calls[2].init?.body))).toEqual({});
+  });
+
+  it("files reports and drives the moderators' queue", async () => {
+    const { impl, calls } = stubFetch({ id: "rep", duplicate: false, reports: [], status: "resolved" });
+    await reportForumPost({ targetType: "thread", targetId: id, reason: "spam" }, { fetchImpl: impl });
+    await fetchForumReports("all", { fetchImpl: impl });
+    await setForumReportStatus("rep", "resolved", { fetchImpl: impl });
+
+    expect(calls.map((call) => [call.init?.method ?? "GET", call.url])).toEqual([
+      ["POST", "/api/forums/reports"],
+      ["GET", "/api/forums/reports?status=all"],
+      ["PATCH", "/api/forums/reports"],
+    ]);
+    expect(JSON.parse(String(calls[2].init?.body))).toEqual({ id: "rep", status: "resolved" });
+  });
+
+  it("shows the server's reason when a community call is refused", async () => {
+    const { impl } = stubFetch({ error: "This thread is locked. New replies are closed." }, { ok: false, status: 403 });
+    await expect(createForumReply(id, { body: "x" }, { fetchImpl: impl })).rejects.toThrow("This thread is locked.");
   });
 });

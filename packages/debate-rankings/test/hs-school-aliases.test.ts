@@ -14,6 +14,7 @@ import {
   mergeSchoolSeasonRows,
   schoolStrengthTable,
   tocSeasonPoints,
+  type RankingDataset,
   type SchoolSeasonPoints,
   type SchoolSeasonTeam,
 } from "../src/index"
@@ -23,7 +24,6 @@ import {
   rawSchoolHandle,
   schoolHandle,
   teamHandle,
-  type RankingDataset,
 } from "../src/leaderboard/profile/rankingProfileHelpers"
 import { schoolMatchScore } from "../src/team-lookup"
 import { bundledHsProgramRecords } from "../src/sync/hs-program-records"

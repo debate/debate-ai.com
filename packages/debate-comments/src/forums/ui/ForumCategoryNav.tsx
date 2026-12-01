@@ -14,9 +14,10 @@ import { FORUM_CATEGORIES, type ForumCategoryId, type ForumSort } from "../types
 
 /** The labels the order picker shows, in the order it shows them. */
 export const FORUM_SORT_OPTIONS: readonly { id: ForumSort; label: string; hint: string }[] = [
-  { id: "active", label: "Recent activity", hint: "Most recently posted to first" },
+  { id: "active", label: "Latest", hint: "Most recently posted to first" },
   { id: "new", label: "New", hint: "Newest threads first" },
   { id: "top", label: "Top", hint: "Most liked first" },
+  { id: "unanswered", label: "Unanswered", hint: "Threads nobody has replied to yet" },
 ];
 
 export interface ForumCategoryNavProps {

@@ -167,7 +167,7 @@ describe("listForumThreads", () => {
     await thread(2);
     await toggleForumThreadLike(db, { threadId: uuid(1), userId: "ben" });
     const res = await listForumThreads(db, { limit: 10, cursor: null, viewerId: "ben" });
-    expect(res.viewer).toEqual({ id: "ben", name: "Ben", imageUrl: null });
+    expect(res.viewer).toEqual({ id: "ben", name: "Ben", imageUrl: null, canModerate: false });
     expect(Object.fromEntries(res.threads.map((t) => [t.id, t.viewerHasLiked]))).toEqual({ [uuid(1)]: true, [uuid(2)]: false });
     expect((await listForumThreads(db, { limit: 10, cursor: null, viewerId: "nobody" })).viewer).toBeNull();
   });
