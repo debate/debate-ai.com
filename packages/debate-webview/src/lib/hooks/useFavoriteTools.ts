@@ -8,11 +8,11 @@
  * account via the same `/api/settings` `favoriteTools` field
  * `UserSettingsPanel`'s other fields use.
  *
- * Every consumer on a page — the star toggle on each `/tools` card
- * (`FavoriteToolButton`) and every chip in the favorites strip
- * (`FavoritesController`'s markup) — mounts
- * this hook independently rather than sharing one lifted instance (`/tools`
- * alone renders one instance per tool, ~50+ on a page load). A change in
+ * Every consumer on a page — a tool page's header star
+ * (`FavoriteToolButton`), the Features page's "Your tools" strip
+ * (`YourTools`) and the command palette — mounts
+ * this hook independently rather than sharing one lifted instance (the old
+ * `/tools` grid rendered one instance per tool, ~50+ on a page load). A change in
  * one instance writes `localStorage` and dispatches a same-tab
  * `favorite-tools-changed` window event so every other mounted instance
  * re-reads it and stays in sync, the same trick `ToolsSearch`'s DOM-based
@@ -156,7 +156,7 @@ export function useFavoriteTools() {
   // otherwise sit inertly in the saved list forever, since nothing ever
   // removes it (the favorites strip just skips rendering it — see
   // `state/favoriteTools.ts`'s header comment). The one consumer that knows
-  // the real catalog (`FavoritesController`, on `/tools`) calls
+  // the real catalog (`YourTools`, on the Features page) calls
   // this once loaded to prune and best-effort sync the cleanup, the same
   // way any other favorites change persists. Synced as a batch
   // `removeFavoriteTools` op — resolved server-side against the account's
