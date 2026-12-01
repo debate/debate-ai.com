@@ -29,6 +29,7 @@ describe("EliteChipMark", () => {
     const host = render("Northwestern University")
     expect(host.querySelector("img, svg")).not.toBeNull()
     expect(host.textContent).toBe("")
+    expect(host.querySelector("[data-school-type-mark]")).toBeNull()
   })
 
   it("falls back to the short name with logos off or no logo", () => {
