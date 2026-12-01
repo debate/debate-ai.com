@@ -93,7 +93,7 @@ export const TOOL_SIDEBAR_HREFS: ReadonlySet<string> = new Set<string>([
     section.href,
     ...section.tools.flatMap((tool) => [tool.href, ...(tool.aliases ?? [])]),
   ]),
-  // Introduction (`/docs`) is the help site, which has its own layout.
+  // `/docs` is the help site, which has its own layout, and is not a Learning row.
   ...ALL_LEARNING_LINKS.filter((link) => !link.exact).flatMap((link) => [link.href, ...(link.aliases ?? [])]),
 ]);
 

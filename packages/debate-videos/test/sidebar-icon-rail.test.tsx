@@ -211,7 +211,7 @@ describe("SidebarIconRail flyout", () => {
     const docs = [...flyout(container, "Learning")!.querySelectorAll("a")].find(
       (a) => a.getAttribute("href") === "/docs",
     )!;
-    expect(docs.textContent).toBe("Introduction");
+    expect(docs.textContent).toBe("Documentation");
     expect(docs.hasAttribute("data-client-link")).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 /**
  * @fileoverview The "Learning" section at the end of the sidebar tree:
- * Introduction and Overview Home first, then every other help docs page, as an ordinary
+ * Overview Home first, then every other help docs page, as an ordinary
  * section that scrolls with the rest of the column.
  * It starts expanded to the second level: the section is open and so are its
  * top-level folders (Blog, Features, Learn), while folders nested deeper start
@@ -119,6 +119,7 @@ export function DocsNavTree({ defaultExpanded = true }: { defaultExpanded?: bool
       ))}
       {tree ? (
         tree
+          // The landing page (`/docs`, titled Introduction) is not a sidebar row.
           .filter((node) => !(node.type === "page" && node.url === DOCS_HOME_URL))
           .map((node, i) => <DocsTreeRow key={`${node.type}:${node.name}:${i}`} node={node} depth={1} />)
       ) : (

@@ -170,13 +170,13 @@ describe("Team & School Rank", () => {
 });
 
 describe("Learning links", () => {
-  it("pins Introduction, then Overview Home, outside the tool sections", async () => {
+  it("pins Overview Home outside the tool sections, and not Introduction", async () => {
     const { SIDEBAR_TOOL_SECTIONS, LEARNING_LINKS } = await import(
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );
-    expect(LEARNING_LINKS.map((link) => link.href)).toEqual(["/docs", "/practice/features"]);
-    expect(LEARNING_LINKS[0]).toMatchObject({ title: "Introduction", exact: true });
-    expect(LEARNING_LINKS[1]?.title).toBe("Overview Home");
+    expect(LEARNING_LINKS.map((link) => link.href)).toEqual(["/practice/features"]);
+    expect(LEARNING_LINKS[0]?.title).toBe("Overview Home");
+    expect(LEARNING_LINKS.some((link) => link.href === "/docs" || link.title === "Introduction")).toBe(false);
     const toolHrefs = SIDEBAR_TOOL_SECTIONS.flatMap((section) => section.tools.map((tool) => tool.href));
     expect(toolHrefs).not.toContain("/practice/rules");
     expect(toolHrefs).not.toContain("/practice/glossary");
@@ -194,20 +194,22 @@ describe("Learning links", () => {
     ]);
     expect(LEARNING_LINKS.some((link) => REFERENCE_DOC_LINKS.some((ref) => ref.href === link.href))).toBe(false);
     expect(ALL_LEARNING_LINKS.map((link) => link.href)).toEqual([
-      "/docs",
       "/practice/features",
       "/practice/rules",
       "/practice/glossary",
     ]);
   });
 
-  it("matches Introduction on /docs only, not the docs pages below it", async () => {
+  it("matches Overview Home on its page, and an exact link only on its own page", async () => {
     const { LEARNING_LINKS, REFERENCE_DOC_LINKS, matchesLearningLink } = await import(
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );
-    const intro = LEARNING_LINKS[0]!;
-    expect(matchesLearningLink("/docs", intro)).toBe(true);
-    expect(matchesLearningLink("/docs/features", intro)).toBe(false);
+    const home = LEARNING_LINKS[0]!;
+    expect(matchesLearningLink("/practice/features", home)).toBe(true);
+    expect(matchesLearningLink("/practice/features/extra", home)).toBe(true);
+    const exact = { href: "/docs", title: "Docs", icon: home.icon, exact: true as const };
+    expect(matchesLearningLink("/docs", exact)).toBe(true);
+    expect(matchesLearningLink("/docs/features", exact)).toBe(false);
     expect(matchesLearningLink("/practice/rules", REFERENCE_DOC_LINKS[0]!)).toBe(true);
     expect(matchesLearningLink("/practice/glossary", REFERENCE_DOC_LINKS[1]!)).toBe(true);
     expect(matchesLearningLink("/practice/rules", REFERENCE_DOC_LINKS[1]!)).toBe(false);

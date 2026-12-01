@@ -19,9 +19,9 @@
  * folder's meta.json is ignored here.
  * Every folder can be expanded or collapsed by hand. The current page is
  * scrolled into view in the sidebar when the docs open and after each
- * navigation. Introduction, Overview Home and Rules & Glossary are pinned first,
- * matching `DocsNavTree`; the tree's own `/docs` page is left out so
- * Introduction is listed once. Off /docs those pages are the Learning section of
+ * navigation. Overview Home is pinned first, matching `DocsNavTree`. The tree's
+ * own `/docs` page is left out, so the landing page is not a row here. Off
+ * `/docs` those pages are the Learning section of
  * the tree (`DocsNavTree` in @debate-ai/videos, fed by `routes/tree-route.ts`),
  * opened to the same depth.
  */
@@ -95,6 +95,7 @@ export function AppSidebarDocsTree({ tree }: { tree: Root }) {
             );
           })}
           {tree.children
+            // The landing page (`/docs`, titled Introduction) is not a sidebar row.
             .filter((node) => !(node.type === 'page' && node.url === '/docs'))
             .map((node, i) => (
               <TreeNode key={node.$id ?? i} node={node} depth={1} />

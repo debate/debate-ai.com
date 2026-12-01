@@ -33,8 +33,10 @@ const SIDEBAR_HREFS = new Set([
   // debates row, reached from that page's header link.
   "/practice/versus-ai",
   ...APP_DOCK_LINKS.map((link) => link.href),
-  // The Learning section's rows: its Introduction row opens the help docs at
-  // `/docs`, where the toolbar's Flow chart keeps `pageFlowCharts`.
+  // The Learning section's pinned rows, plus `/docs`. The sidebar no longer
+  // lists an Introduction row, but that page is still where the toolbar's
+  // Flow chart keeps `pageFlowCharts`.
+  "/docs",
   ...LEARNING_LINKS.map((link) => link.href),
   // Taken out of the Practice tree on purpose, but still routed pages that
   // show their saved work, so a synced row pointing at one is still a
