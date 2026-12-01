@@ -28,14 +28,17 @@ export const JOURNAL = {
   submissionsEmail: "support@debate-ai.com",
 } as const
 
-/** The section links under the title block; anchors are headings on the page. */
+/**
+ * The section links under the title block: anchors are headings on this page;
+ * Call for Papers and its format sections are on their own page.
+ */
 export const NAV: { label: string; href: string }[] = [
   { label: "About Journal", href: "/journal" },
   { label: "Issue Contents", href: "#issue-contents" },
-  { label: "Contributor Notes", href: "#contributor-notes" },
-  { label: "Site Format", href: "#site-format" },
-  { label: "Submissions", href: "#submissions" },
-  { label: "Call for Papers", href: "#call-for-papers" },
+  { label: "Contributor Notes", href: "/journal/call-for-papers#contributor-notes" },
+  { label: "Site Format", href: "/journal/call-for-papers#site-format" },
+  { label: "Submissions", href: "/journal/call-for-papers#submissions" },
+  { label: "Call for Papers", href: "/journal/call-for-papers" },
   { label: "Peer Review", href: "#peer-review" },
   { label: "Licensing", href: "#licensing" },
   { label: "Fees", href: "#fees" },

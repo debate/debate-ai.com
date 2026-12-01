@@ -29,6 +29,13 @@ describe("movedAnchorTarget", () => {
     expect(movedAnchorTarget("#kant", "/docs/learn/ld-framework", onPage)).toBeNull()
     expect(movedAnchorTarget("", "/docs/learn/ld-framework", onPage)).toBeNull()
   })
+  it("with `only`, forwards just the listed sections", () => {
+    const only = ["call-for-papers", "site-format"]
+    expect(movedAnchorTarget("#site-format", "/journal/call-for-papers", onPage, only)).toBe(
+      "/journal/call-for-papers#site-format",
+    )
+    expect(movedAnchorTarget("#something-else", "/journal/call-for-papers", onPage, only)).toBeNull()
+  })
 })
 
 describe("LD framework / philosophers split", () => {
