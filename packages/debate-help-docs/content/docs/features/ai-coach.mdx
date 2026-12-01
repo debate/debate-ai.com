@@ -104,23 +104,6 @@ column is the short version; this is the full one.
   10.0, a ==gold Legend== badge for a team rated 9.0 through 9.9 and a
   ==silver Elite== badge for a team rated 8.0 through 8.9.
 
-### Where the number comes from [#rating-sources]
-
-The Rating column has two sources, and which one you see depends on the list:
-
-- **Extinction.GG's Elo** (the default for PF, LD, Policy and college policy,
-  every season from 2015-16): the site reads each team's `OverallELO`, takes
-  ==450 points off== it, and applies the display scale below. Extinction.GG
-  computes that Elo upstream from Tabroom results and openCaselist; ==its
-  internals (K-factor, decay and so on) are not in this site's code==, so they
-  are not described here. Ranks are the order of `OverallELO`, ties broken by
-  TOC bid count and then school name.
-- **The bundled ballot fit** (the `debate-rankings` project's `src/main.py`):
-  used for the current season's aff/neg win rates, round counts and aff
-  advantage on every list, for the rating itself on the Sep–Oct LD slice,
-  and as the fallback if Extinction.GG can't be reached. It is the model
-  described in the rest of this section.
-
 ### From Tabroom rounds to ballots [#rating-ballots]
 
 For each tournament in a format's config, every round file (prelims and elims)
