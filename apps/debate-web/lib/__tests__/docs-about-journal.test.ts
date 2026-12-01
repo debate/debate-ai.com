@@ -179,8 +179,9 @@ describe("Call for Papers page", () => {
   })
 
   it("overviews scope, article types and submission instructions", () => {
-    expect(page).toMatch(/Full paper \| 5,000 to 40,000 words/)
-    expect(page).toMatch(/Research note \| 2,000 to 5,000 words/)
+    expect(page).toMatch(/Full paper \| Averages 5,000 to 40,000 words/)
+    expect(page).toMatch(/Research note \| Averages 2,000 to 5,000 words/)
+    expect(page).toContain("- **Average length.** Full papers average 5,000 to 40,000 words; research notes average 2,000 to 5,000 words.")
     expect(page).toContain("support@debate-ai.com")
   })
 
