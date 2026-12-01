@@ -6,7 +6,7 @@
  * that uses a component nobody registers still builds; its Server Components
  * render then throws "Expected component `Name` to be defined" and the route
  * shows its error screen ("Minified React error #441" in production). The
- * About Journal page (/journal) once rendered `<EditorialBoard />` after the
+ * Call for Papers page (/journal/call-for-papers) once rendered `<EditorialBoard />` after the
  * component and its registration had been removed.
  *
  * Lives here because debate-help-docs is not a Vitest project of its own.
@@ -69,7 +69,7 @@ describe("help-docs MDX components", () => {
     },
   )
 
-  it("registers EditorialBoard, which the About Journal page renders", () => {
+  it("registers EditorialBoard, which the Call for Papers page renders", () => {
     expect(getMDXComponents().EditorialBoard).toBe(EditorialBoard)
   })
 })

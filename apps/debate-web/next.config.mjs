@@ -317,13 +317,14 @@ const nextConfig = {
         permanent: true,
       })),
       // November 2026: the journal's Peer Review, Licensing, Fees and Editorial
-      // Board pages became sections of the one /journal page. Each old address
-      // (under /journal, the former /docs/journal, and the older /docs/papers
-      // and /docs/publications) lands on its section.
+      // Board pages became sections of the one /journal page, which then moved them
+      // to /journal/call-for-papers. Each old address (under /journal, the former
+      // /docs/journal, and the older /docs/papers and /docs/publications) lands
+      // on its section there in a single hop.
       ...["peer-review", "licensing", "fees", "editorial-board"].flatMap((section) =>
         ["/journal", "/docs/journal", "/docs/papers", "/docs/publications"].map((base) => ({
           source: `${base}/${section}`,
-          destination: `/journal#${section}`,
+          destination: `/journal/call-for-papers#${section}`,
           permanent: true,
         })),
       ),
