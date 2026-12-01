@@ -25,9 +25,12 @@ import { cn } from "../ui/lib/utils";
  * This is Debate Editor's OWN ribbon/toolbar with every panel in one strip,
  * `#ribbon-strip`, laid out as TWO stacked rows (`.ribbon-row-1` /
  * `.ribbon-row-2` inside `.ribbon-rows`) instead of one long row. Panels stay
- * whole — a logical group is never split across rows — and are dealt so the
- * rows take about the same width: row 1 is the file / speech / quick-card
- * commands and the style + inline-mark text buttons; row 2 is the colour and
+ * whole — a logical group is never split across rows. The style buttons are
+ * the exception to "one row per panel": `.ribbon-format-section` (the
+ * structural-style grid, `#formatting-panel`, and the inline-mark grid,
+ * `#cite-panel`) is a sibling of the two rows that spans both of them, since
+ * each grid is itself two buttons tall. Row 1 is the file / speech /
+ * quick-card commands; row 2 is the colour and
  * font-size controls, the Doc / Card menus, numbering, document / view /
  * comment tools and the shortcuts / settings / timer cluster (`.ribbon-right`).
  * Both rows live in the one scrolling strip, so a narrow column scrolls them
@@ -46,6 +49,22 @@ const RIBBON_MARKUP = `
   <div id="ribbon-strip" class="ribbon-strip">
   <section id="timer-panel" class="ribbon-section pmd-timer-panel" hidden></section>
   <div class="ribbon-rows">
+  <div class="ribbon-section ribbon-format-section">
+    <div id="formatting-panel" class="ribbon-formatting-panel" role="group" aria-label="Formatting panel">
+      <button id="style-pocket-btn" class="formatting-panel-btn formatting-panel-pocket" type="button">Pocket</button>
+      <button id="style-tag-btn" class="formatting-panel-btn formatting-panel-tag" type="button">Tag</button>
+      <button id="style-hat-btn" class="formatting-panel-btn formatting-panel-hat" type="button">Hat</button>
+      <button id="style-block-btn" class="formatting-panel-btn formatting-panel-block" type="button">Block</button>
+      <button id="style-analytic-btn" class="formatting-panel-btn formatting-panel-analytic" type="button">Analytic</button>
+      <button id="style-undertag-btn" class="formatting-panel-btn formatting-panel-undertag" type="button">Undertag</button>
+    </div>
+    <div id="cite-panel" class="ribbon-cite-panel" role="group" aria-label="Inline marks">
+      <button id="cite-btn" class="formatting-panel-btn formatting-panel-cite" type="button">Cite</button>
+      <button id="underline-btn" class="formatting-panel-btn formatting-panel-underline" type="button">Underline</button>
+      <button id="emphasis-btn" class="formatting-panel-btn formatting-panel-emphasis" type="button">Emphasis</button>
+      <button id="normal-btn" class="formatting-panel-btn formatting-panel-normal" type="button">Clear</button>
+    </div>
+  </div>
   <div class="ribbon-section ribbon-row ribbon-row-1">
     <div id="undo-redo-stack" class="ribbon-button-stack">
       <button id="undo-btn" type="button" title="Undo" aria-label="Undo"><span class="pmd-icon pmd-icon-undo" aria-hidden="true"></span></button>
@@ -78,20 +97,6 @@ const RIBBON_MARKUP = `
               title="Manage quick cards" aria-label="Manage quick cards"><span class="pmd-icon pmd-icon-manage" aria-hidden="true"></span></button>
       <button id="qc-add-btn" type="button"
               title="Add quick card from selection" aria-label="Add quick card"><span class="pmd-icon pmd-icon-add" aria-hidden="true"></span></button>
-    </div>
-    <div id="formatting-panel" class="ribbon-formatting-panel" role="group" aria-label="Formatting panel">
-      <button id="style-pocket-btn" class="formatting-panel-btn formatting-panel-pocket" type="button">Pocket</button>
-      <button id="style-tag-btn" class="formatting-panel-btn formatting-panel-tag" type="button">Tag</button>
-      <button id="style-hat-btn" class="formatting-panel-btn formatting-panel-hat" type="button">Hat</button>
-      <button id="style-block-btn" class="formatting-panel-btn formatting-panel-block" type="button">Block</button>
-      <button id="style-analytic-btn" class="formatting-panel-btn formatting-panel-analytic" type="button">Analytic</button>
-      <button id="style-undertag-btn" class="formatting-panel-btn formatting-panel-undertag" type="button">Undertag</button>
-    </div>
-    <div id="cite-panel" class="ribbon-cite-panel" role="group" aria-label="Inline marks">
-      <button id="cite-btn" class="formatting-panel-btn formatting-panel-cite" type="button">Cite</button>
-      <button id="underline-btn" class="formatting-panel-btn formatting-panel-underline" type="button">Underline</button>
-      <button id="emphasis-btn" class="formatting-panel-btn formatting-panel-emphasis" type="button">Emphasis</button>
-      <button id="normal-btn" class="formatting-panel-btn formatting-panel-normal" type="button">Clear</button>
     </div>
   </div>
   <div class="ribbon-section ribbon-row ribbon-row-2">
@@ -260,7 +265,7 @@ function buttonClasses(classes: string): string {
   const outline = (size: "icon-sm" | "sm", extra: string) =>
     cn(buttonVariants({ variant: "outline", size }), PRESSED, ROW_H, extra);
 
-  if (has("formatting-panel-btn")) return outline("sm", "min-w-10 px-1.5 text-xs");
+  if (has("formatting-panel-btn")) return outline("sm", "h-full w-full min-w-0 px-1.5 text-xs");
   if (has("ribbon-numbering-btn")) return outline("sm", "w-auto min-w-7 px-1.5 text-xs tabular-nums");
   if (has("ribbon-doc-menu-btn")) return outline("sm", "gap-1 px-2 text-xs");
   if (has("ribbon-color-main"))
