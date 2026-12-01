@@ -34,12 +34,12 @@ const INTRINSICNESS_DIR = join(
 )
 const DIVERSITY_DIR = join(
   REPO_ROOT,
-  "packages/debate-help-docs/content/journal/synergy-slayer-diversity-activism",
+  "packages/debate-help-docs/content/journal/synergy-slayer-activism",
 )
 
 const COLLECTIVE_DIR = join(
   REPO_ROOT,
-  "packages/debate-help-docs/content/journal/debate-ai-collective-consciousness",
+  "packages/debate-help-docs/content/journal/synergy-slayer-collective-consciousness",
 )
 
 const SAMPLE = `---
@@ -360,5 +360,39 @@ describe("On the Debate Singularity and Collective Consciousness", () => {
       }
     }
     expect(linked).toBeGreaterThan(30)
+  })
+})
+
+describe("Tetlock, Expert Political Judgment (2nd ed., 2017) card", () => {
+  const papers = [
+    ["synergy-slayer-critiques", SLAYER_DIR],
+    ["synergy-slayer-intrinsicness", INTRINSICNESS_DIR],
+    ["synergy-slayer-activism", DIVERSITY_DIR],
+  ] as const
+
+  it.each(papers)("quotes the scenario-exercise passages with the 2017 citation in %s", (_name, dir) => {
+    const entry = parseReferences(readFileSync(join(dir, "references.mdx"), "utf8")).find(
+      (e) => e.id === "ref-tetlock-2017",
+    )
+    expect(entry).toBeDefined()
+    expect(entry!.citationHtml).toBe(
+      "Tetlock, Philip E. <em>Expert Political Judgment: How Good Is It? How Can We Know?</em> 2nd ed. Princeton: Princeton University Press, 2017.",
+    )
+    const [head, quote = ""] = entry!.cardHtml.split("<hr />")
+    expect(head).toContain("scenario exercises")
+    expect(referenceQuoteStatus(entry!.cardHtml)).toBe("full")
+    const passages = [...quote.matchAll(/<p>\[p\. (\d+)\] ([^<]*)<\/p>/g)]
+    expect(passages.map((m) => m[1])).toEqual(["189", "190", "199"])
+    expect(passages[0]![2]).toMatch(/^Consultants in the business and political worlds/)
+    expect(passages[0]![2]).toMatch(/closed-minded hedgehogs\.$/)
+    expect(passages[1]![2]).toMatch(/^But the data reported in this chapter/)
+    expect(passages[1]![2]).toMatch(/entangled in self-contradictions\.$/)
+    expect(passages[2]![2]).toMatch(/^Scenario exercises are promoted in the political and business worlds/)
+    expect(passages[2]![2]).toMatch(/starts to look like credulousness\.$/)
+  })
+
+  it("does not appear in the collective consciousness paper", () => {
+    const references = parseReferences(readFileSync(join(COLLECTIVE_DIR, "references.mdx"), "utf8"))
+    expect(references.some((e) => e.id === "ref-tetlock-2017")).toBe(false)
   })
 })
