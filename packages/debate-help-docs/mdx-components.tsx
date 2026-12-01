@@ -8,11 +8,12 @@ import { ExpandAllDetails } from './components/guides/expand-all-details';
 import { MovedAnchors } from './components/guides/moved-anchors';
 import { CitationCard } from './components/guides/citation-card';
 import { ReferenceBacklinks } from './components/guides/reference-backlinks';
-import { ReferenceQuoteLegend, ReferenceQuoteStatus } from './components/guides/reference-quote-status';
+import { ReferenceQuoteStatus } from './components/guides/reference-quote-status';
 import { CitationStyleSwitcher } from './components/guides/citation-style-switcher';
 import { BibleCitation, BibleQuote } from './components/guides/bible-citation';
 import { JournalMasthead } from './components/guides/journal-masthead';
 import { EditorialBoard } from './components/guides/editorial-board';
+import { CopyCitationButton } from './components/guides/copy-citation-button';
 import type { MDXComponents } from 'mdx/types';
 // make sure you can use it in MDX files
 
@@ -34,13 +35,13 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     MovedAnchors,
     CitationCard,
     CitationStyleSwitcher,
-    ReferenceQuoteLegend,
     ReferenceQuoteStatus,
     ReferenceBacklinks,
     BibleCitation,
     BibleQuote,
     JournalMasthead,
     EditorialBoard,
+    CopyCitationButton,
     ...components,
   };
 }

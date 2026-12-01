@@ -5,6 +5,11 @@
  * right-hand side panel it opens: every citation hover card on the page, in
  * the order the sources are first cited (`references-panel-items.ts`).
  *
+ * - **On a paper's References page** the panel lists that page's own entries
+ *   instead, alphabetically by the first author's surname, each with its full
+ *   card (`collectReferencesPageItems` in `references-panel-items.ts`). Clicking
+ *   one scrolls the page to the entry's `#ref-<id>` item, opens its card and
+ *   flashes it; the anchors themselves are untouched.
  * - Each entry (`reference-card-header.tsx`) is the card's summary, then
  *   `Authors ’yy — qualification` with one line per further author, then the
  *   bibliography line in the reader's citation style, on its own line; the quoted card text, with its underlining and
@@ -51,7 +56,7 @@ import { NESTED_READER_ATTRIBUTE } from "./reading-mode-frame"
 import { readCardsAloud, stopCardVoice } from "./card-voice"
 import {
   REFERENCES_PANEL_ATTRIBUTE,
-  collectReferenceItems,
+  collectPanelItems,
   readAllCards,
   type ReferenceItem,
 } from "./references-panel-items"
@@ -96,6 +101,9 @@ function storeFull(full: boolean) {
 
 /** Scrolls the page to a citation and flashes it. */
 function showCitation(link: HTMLElement) {
+  // A References page entry folds its card in a <details>: open it so the text is there.
+  link.closest("details")?.setAttribute("open", "")
+  if (link.matches('li[id^="ref-"]')) link.querySelector("details")?.setAttribute("open", "")
   link.scrollIntoView({ behavior: "smooth", block: "center" })
   link.classList.remove(FLASH_CLASS)
   // Restart the animation when the same citation is shown twice in a row.
@@ -133,7 +141,7 @@ export function ReferencesPanelButton({ contentSelector = CONTENT_SELECTOR }: Re
         type="button"
         aria-pressed={open}
         aria-haspopup="dialog"
-        title="Show every cited card in a side panel, in the order the page cites them"
+        title="Show every reference card in a side panel: in the order the page cites them, or A–Z on a References page"
         className={toolButton(open)}
         onClick={() => setOpen((on) => !on)}
       >
@@ -233,7 +241,7 @@ function ReferencesPanel({ contentSelector, onClose }: { contentSelector: string
     const collect = () => {
       frame = 0
       const root = document.querySelector(contentSelector)
-      setItems(root ? collectReferenceItems(root) : [])
+      setItems(root ? collectPanelItems(root) : [])
       if (root && !observer) {
         observer = new MutationObserver(() => {
           if (!frame) frame = requestAnimationFrame(collect)
@@ -319,6 +327,8 @@ function ReferencesPanel({ contentSelector, onClose }: { contentSelector: string
     })
   }
 
+  /** On a References page the panel lists its own entries, A–Z, rather than what a page cites. */
+  const listing = items.some((item) => item.entry)
   const allOpen = items.length > 0 && items.every(isOpen)
   const reading = readingIndex !== null
 
@@ -326,7 +336,7 @@ function ReferencesPanel({ contentSelector, onClose }: { contentSelector: string
     <aside
       {...{ [REFERENCES_PANEL_ATTRIBUTE]: "" }}
       role="dialog"
-      aria-label="References cited on this page"
+      aria-label={listing ? "All references, in alphabetical order" : "References cited on this page"}
       data-docked={docked ? "" : undefined}
       style={docked ? { width } : undefined}
       className={cn(
@@ -371,6 +381,7 @@ function ReferencesPanel({ contentSelector, onClose }: { contentSelector: string
           <BookMarked className="size-4 shrink-0 text-fd-primary" aria-hidden />
           <h2 className="mr-auto text-sm font-semibold">
             References <span className="font-normal text-fd-muted-foreground">· {items.length}</span>
+            {listing && <span className="ml-1.5 text-xs font-normal text-fd-muted-foreground">A–Z by author</span>}
           </h2>
           <button
             type="button"
@@ -431,7 +442,9 @@ function ReferencesPanel({ contentSelector, onClose }: { contentSelector: string
                     type="button"
                     className="min-w-0 flex-1 rounded-md px-1 py-0.5 text-left text-xs leading-relaxed hover:bg-fd-accent/60"
                     title={
-                      item.links.length > 1
+                      item.entry
+                        ? "Show this entry on the page"
+                        : item.links.length > 1
                         ? `Show where it is cited (${item.links.length} places; click again for the next)`
                         : "Show where it is cited"
                     }
