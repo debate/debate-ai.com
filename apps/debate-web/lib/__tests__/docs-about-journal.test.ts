@@ -8,9 +8,8 @@
  * #how-to-submit, #peer-review, #licensing, #fees, #editorial-board, ...).
  * The four former policy pages are gone from the content, sidebar order and
  * sitemap, their old addresses 308 to the section anchors on the Call for
- * Papers page, the masthead links to those anchors, old fragments on /journal
- * are forwarded to the Call for Papers page, and every gap in the journal's
- * policies is flagged on the page as "To be confirmed".
+ * Papers page, the masthead links to those anchors, and old fragments on
+ * /journal are forwarded to the Call for Papers page.
  *
  * Lives here because debate-help-docs is not a Vitest project of its own.
  */
@@ -108,7 +107,6 @@ describe("About Journal page", () => {
   it("moved Scope, How to submit, Peer review, Licensing, Fees and Editorial board to the Call for Papers page", () => {
     for (const heading of MOVED_HEADINGS) expect(page, heading).not.toMatch(new RegExp(`^## ${heading}$`, "m"))
     expect(page).not.toContain("<EditorialBoard")
-    expect(page).not.toContain("**To be confirmed:**")
     expect(page).not.toMatch(/Full paper \| 5,000 to 40,000 words/)
   })
 
@@ -205,7 +203,6 @@ describe("Call for Papers page", () => {
     expect(cfp).toMatch(/\*\*Negative arguments\*\*/)
     expect(cfp).toMatch(/^### From a qualified argument to a paper$/m)
     expect(cfp).toContain("The journal charges no fees at any step")
-    expect(cfp).toMatch(/\*\*To be confirmed:\*\*/)
   })
 
   it("describes the editorial process as the most advanced and competitive, tied to the tournament framing", () => {
@@ -218,13 +215,12 @@ describe("Call for Papers page", () => {
     }
     expect(intro).toMatch(/round after round/)
     expect(review).toMatch(/full body of known literature/)
-    expect(review).toMatch(/\*\*To be confirmed:\*\*/)
   })
 
   it("links its own sections by same-page anchor, never by /journal#anchor", () => {
     expect(page).toContain("](#contributor-notes)")
     expect(page).toContain("](#site-format)")
-    for (const slug of ["peer-review", "licensing", "fees", "editorial-board"]) {
+    for (const slug of ["peer-review", "licensing", "fees"]) {
       expect(page).toContain(`](#${slug})`)
     }
     expect(page).not.toMatch(/\]\(\/journal#/)
@@ -387,19 +383,17 @@ describe("Call for Papers policy sections", () => {
     for (const { slug } of SECTIONS) expect(files.has(`${slug}.mdx`), slug).toBe(false)
   })
 
-  for (const { heading } of SECTIONS.filter((s) => s.heading !== "Fees")) {
-    it(`${heading} flags what is to be confirmed`, () => {
-      expect(section(page, heading)).toMatch(/\*\*To be confirmed:\*\*/)
-    })
-  }
+  it("has no To be confirmed placeholders anywhere on the page", () => {
+    expect(page).not.toMatch(/to be confirmed/i)
+    expect(page).not.toMatch(/has not yet published/i)
+  })
 
-  it("states that the journal charges no fees, with nothing left to be confirmed", () => {
+  it("states that the journal charges no fees", () => {
     const fees = section(page, "Fees")
     expect(fees).toContain("**The journal charges no fees.**")
     expect(fees).toContain("There is no submission fee, no article processing charge, and no charge to read or download papers.")
     expect(fees).toContain("archived on Zenodo with a DOI")
     expect(fees).toContain("mailto:support@debate-ai.com")
-    expect(fees).not.toMatch(/\*\*To be confirmed:\*\*/)
     expect(fees).not.toMatch(/not yet published a fee policy/)
     expect(fees).not.toMatch(/[$€£]\s?\d|\bUSD\b/)
   })
