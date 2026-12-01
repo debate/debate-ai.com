@@ -99,27 +99,20 @@ describe("FeaturesPanel interaction", () => {
   });
 });
 
-describe("FeaturesPanel Your tools", () => {
+describe("FeaturesPanel top of page", () => {
   afterEach(() => {
     localStorage.removeItem("favorite-tools");
     localStorage.removeItem("recent-tools");
   });
 
-  it("has no Your tools strip for a visitor with no starred or recent tools", async () => {
+  it("has no Your tools strip, even with starred tools, and opens with the latest videos", async () => {
+    localStorage.setItem("favorite-tools", JSON.stringify([ALL_TOOLS[0].href]));
     mount(<FeaturesPanel />);
     await flush();
     expect(document.querySelector("[data-testid=your-tools]")).toBeNull();
-  });
-
-  it("shows this browser's starred tools above the latest videos", async () => {
-    const tool = ALL_TOOLS[0];
-    localStorage.setItem("favorite-tools", JSON.stringify([tool.href]));
-    mount(<FeaturesPanel />);
-    await flush();
-    const strip = document.querySelector("[data-testid=your-tools]")!;
-    expect(strip.querySelector("a")!.getAttribute("href")).toBe(tool.href);
-    const videos = document.querySelector("section[aria-label='Latest videos']")!;
-    expect(strip.compareDocumentPosition(videos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(document.body.textContent).not.toContain("Your tools");
+    expect(document.querySelector("section[aria-label='Latest videos']")).toBeTruthy();
+    expect(document.body.textContent).toContain("Debate is destiny.");
   });
 });
 
