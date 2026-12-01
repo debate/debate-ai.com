@@ -24,7 +24,7 @@ describe("PageInfoPanel", () => {
   const html = render(MARKDOWN, { lastUpdated: "2026-11-23T12:00:00.000Z", showHighlights: true })
 
   it("puts a decorative icon beside every stat", () => {
-    const labels = ["Words", "Reading time", "Characters", "Difficulty", "Sections", "Headings", "Paragraphs", "Sentences", "Figures", "Citations", "Highlights", "Last updated"]
+    const labels = ["Words", "Reading time", "Characters", "Difficulty", "Sections", "Headings", "Paragraphs", "Sentences", "Figures", "Citations", "Words highlighted", "Last updated"]
     const icons = new Set<string>()
     for (const label of labels) {
       const row = html.match(new RegExp(`<dt[^>]*>(?:(?!</dt>).)*${label}</dt>`))?.[0]
