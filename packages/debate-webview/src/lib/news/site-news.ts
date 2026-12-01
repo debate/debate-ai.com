@@ -79,3 +79,37 @@ export function buildForumNews(threads: readonly ForumThreadSummary[]): NewsItem
     }
   })
 }
+
+/** A post as `/api/organizations/blog/feed` returns it (the fields read here). */
+export interface OrganizationFeedPost {
+  id: string
+  slug: string
+  title: string
+  excerpt: string
+  /** Epoch seconds. */
+  publishedAt: number | null
+  author: { name: string }
+  organization: { name: string; slug: string; logo: string | null }
+}
+
+/**
+ * One item per post an organization published, carrying the organization's
+ * name and logo (`source`) so the feed can attribute it and link to its
+ * homepage at `/org/<slug>`.
+ */
+export function buildOrganizationNews(posts: readonly OrganizationFeedPost[]): NewsItem[] {
+  return posts
+    .filter((post) => post.publishedAt !== null)
+    .map((post) => {
+      const home = `/org/${post.organization.slug}`
+      return {
+        id: `org-post-${post.id}`,
+        category: "organizations" as const,
+        title: post.title,
+        body: post.excerpt,
+        timestamp: post.publishedAt! * 1000,
+        href: `${home}/posts/${post.slug}`,
+        source: { name: post.organization.name, logo: post.organization.logo, href: home },
+      }
+    })
+}
