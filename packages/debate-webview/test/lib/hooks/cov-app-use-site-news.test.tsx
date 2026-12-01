@@ -43,6 +43,35 @@ describe("useSiteNews", () => {
     expect(mocks.forums).toHaveBeenCalledWith({ limit: SITE_NEWS_PER_SOURCE });
   });
 
+  it("adds published organization posts with their attribution", async () => {
+    const { calls } = mockFetch([
+      {
+        match: "/api/organizations/blog/feed",
+        respond: {
+          posts: [
+            {
+              id: "p1",
+              slug: "hello",
+              title: "Hello from Lincoln",
+              excerpt: "First post",
+              publishedAt: 1700000100,
+              organization: { name: "Lincoln High", slug: "lincoln", logo: null },
+            },
+          ],
+        },
+      },
+    ]);
+    const { result } = await renderHook(() => useSiteNews());
+    await flush();
+    const org = result.current.find((item) => item.category === "organizations");
+    expect(org).toMatchObject({
+      id: "org-post-p1",
+      href: "/org/lincoln/posts/hello",
+      source: { name: "Lincoln High", href: "/org/lincoln" },
+    });
+    expect(calls.some((c) => c.url.startsWith("/api/organizations/blog/feed?limit="))).toBe(true);
+  });
+
   it("is empty until the requests settle", async () => {
     const pending: Array<(value: Response) => void> = [];
     globalThis.fetch = vi.fn(() => new Promise<Response>((resolve) => pending.push(resolve))) as unknown as typeof fetch;

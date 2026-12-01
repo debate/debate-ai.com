@@ -140,7 +140,7 @@ export const APP_FEATURES: FeatureEntry[] = [
     id: "research-workspace",
     title: "Research Workspace",
     description:
-      "Squad research and round-prep hub in labelled tab groups: coverage, evidence library, pre-round briefings, scout-to-strategy, opponent and judge profiles, task routing, quests, leaderboards, and peer review",
+      "Squad research and round-prep hub in labelled tab groups: coverage, pre-round briefings, scout-to-strategy, opponent and judge profiles, task routing, quests, leaderboards, and peer review",
     href: "/research",
     category: "workspaces",
     tags: ["hub", "squad", "crowdsourcing", "briefings", "scouting", "opponents", "judges", "case choice", "matchup"],

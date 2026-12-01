@@ -49,7 +49,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Bell, FileText, GraduationCap, Heart, MessagesSquare, Video, UserCheck } from "lucide-react"
+import { Bell, Building2, FileText, GraduationCap, Heart, MessagesSquare, Video, UserCheck } from "lucide-react"
 import { Badge } from "@debate-ai/research-evidence/src/ui/primitives/badge"
 import { Button } from "@debate-ai/research-evidence/src/ui/primitives/button"
 import { Card, CardContent } from "@debate-ai/research-evidence/src/ui/primitives/card"
@@ -71,10 +71,18 @@ const CATEGORY_ICON: Record<NewsCategory, typeof Bell> = {
   forums: MessagesSquare,
   following: UserCheck,
   coaching: GraduationCap,
+  organizations: Building2,
 }
 
 /** Filter tab order; a category only gets a tab when the feed has an item in it. */
-const CATEGORY_ORDER: NewsCategory[] = ["rounds", "files", "forums", "following", "coaching"]
+const CATEGORY_ORDER: NewsCategory[] = ["organizations", "rounds", "files", "forums", "following", "coaching"]
+
+/**
+ * The feed's source chips: Debate AI's own items (everything an organization
+ * did not post) sit beside the Organizations category, so the feed can be read
+ * as "us" or "them". `debate-ai` is a filter, not a category.
+ */
+type NewsFilter = NewsCategory | "all" | "debate-ai"
 
 function relativeTime(timestamp: number): string {
   const diffMs = Date.now() - timestamp
@@ -100,14 +108,24 @@ function NewsItemRow({
   onToggleLike: () => void
 }) {
   const Icon = CATEGORY_ICON[item.category]
+  const source = item.source
   return (
     <Card
       className={cn("transition-colors", !read && "border-primary/40 bg-primary/[0.03]")}
       onMouseEnter={onRead}
     >
       <CardContent className="flex items-start gap-3 py-4">
-        <Icon className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        {source?.logo ? (
+          <img src={source.logo} alt="" className="mt-0.5 h-8 w-8 shrink-0 rounded-md border object-cover" loading="lazy" />
+        ) : (
+          <Icon className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        )}
         <div className="min-w-0 flex-1">
+          {source ? (
+            <a href={source.href} className="mb-0.5 block text-xs font-medium text-muted-foreground hover:text-foreground hover:underline">
+              {source.name}
+            </a>
+          ) : null}
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-medium text-foreground">{item.title}</span>
             <Badge variant="outline" className="text-[10px]">
@@ -167,7 +185,7 @@ export function NewsStreamPanel({
   syncRemote,
 }: { extraItems?: NewsItem[]; syncRemote?: NewsStreamSyncAdapter } = {}) {
   const [items, setItems] = useState<NewsItem[] | null>(null)
-  const [filter, setFilter] = useState<NewsCategory | "all">("all")
+  const [filter, setFilter] = useState<NewsFilter>("all")
   // Bumped on every read/like toggle to re-derive the read/liked maps below
   // without re-sorting the feed itself.
   const [viewerTick, setViewerTick] = useState(0)
@@ -219,6 +237,9 @@ export function NewsStreamPanel({
     const present = new Set((items ?? []).map((item) => item.category))
     return [
       { value: "all" as const, label: "All" },
+      ...(present.has("organizations") && (items ?? []).some((item) => !item.source)
+        ? [{ value: "debate-ai" as const, label: "Debate AI" }]
+        : []),
       ...CATEGORY_ORDER.filter((category) => present.has(category)).map((category) => ({
         value: category,
         label: NEWS_CATEGORY_LABELS[category],
@@ -227,7 +248,10 @@ export function NewsStreamPanel({
   }, [items])
 
   const visible = useMemo(
-    () => (items ?? []).filter((item) => filter === "all" || item.category === filter),
+    () =>
+      (items ?? []).filter((item) =>
+        filter === "all" ? true : filter === "debate-ai" ? !item.source : item.category === filter,
+      ),
     [items, filter],
   )
 
