@@ -18,7 +18,7 @@ function item(citation: string, qualification: string, authors: string, year: st
     href: "/journal/synergy-slayer-critiques/references#ref-x",
     number: "1",
     citation,
-    card: `<div class="debate-card"><p>A summary.</p><p><em>${qualification}</em></p></div>`,
+    card: `<div class="debate-card"><p>A summary.</p>${qualification ? `<p><em>${qualification}</em></p>` : ""}</div>`,
     spoken: "",
     authors,
     year,
@@ -44,6 +44,7 @@ async function lines(entry: ReferenceItem) {
   await act(async () => root!.render(<ReferenceCardLines item={entry} display={describeReference(entry)} />));
   return {
     byline: container.querySelector("[data-reference-byline]")!.textContent,
+    label: container.querySelector("[data-reference-byline] > strong")?.textContent ?? null,
     extra: [...container.querySelectorAll("[data-reference-qualification]")].map((node) => node.textContent),
     citation: container.querySelector("[data-reference-citation]")!,
   };
@@ -61,6 +62,22 @@ describe("ReferenceCardLines", () => {
     const siblings = [...container!.children];
     expect(result.citation.previousElementSibling).toBe(container!.querySelector("[data-reference-byline]"));
     expect(siblings).toHaveLength(3);
+  });
+
+  it("shows the author and year in bold, then an em dash, then the qualification", async () => {
+    const result = await lines(item(EISENBERG, "Professor of Law, University of California, Berkeley", "Eisenberg", "2012"));
+    expect(result.label).toBe("Eisenberg 12");
+    expect(result.byline).toBe("Eisenberg 12 — Professor of Law, University of California, Berkeley.");
+    const byline = container!.querySelector("[data-reference-byline]")!;
+    expect(byline.textContent!.startsWith(`${result.label} \u2014 `)).toBe(true);
+  });
+
+  it("shows only the bold label, with no dash, when the entry has no qualification", async () => {
+    const result = await lines(item(EISENBERG, "", "Eisenberg", "2001"));
+    expect(result.label).toBe("Eisenberg 1");
+    expect(result.byline).toBe("Eisenberg 1");
+    expect(result.byline).not.toContain("—");
+    expect(result.extra).toEqual([]);
   });
 
   it("gives each of two authors their own qualification line, before the citation", async () => {

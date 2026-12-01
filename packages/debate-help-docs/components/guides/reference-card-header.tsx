@@ -5,7 +5,7 @@
  * panel (`references-panel.tsx`):
  *
  *   line 1  the card's summary
- *   line 2  `Authors yy — qualification` (the first author's)
+ *   line 2  bold `Authors yy`, then ` — qualification` (the first author's; no dash when it has none)
  *   line 3+ each further author's qualification, on its own line
  *   last    the full Chicago citation, on its own line
  *
