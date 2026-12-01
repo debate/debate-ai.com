@@ -491,6 +491,12 @@ html:not([data-debate-summary-tags="off"]) .synergy-slayer-doc [data-summary-end
   animation: citation-link-flash 1.8s ease-out;
 }
 
+.prose li[id^="ref-"].citation-link-flash {
+  border-radius: 0.2rem;
+  animation: citation-link-flash 1.8s ease-out;
+  scroll-margin-top: 6rem;
+}
+
 @keyframes citation-link-flash {
   0%,
   35% {
