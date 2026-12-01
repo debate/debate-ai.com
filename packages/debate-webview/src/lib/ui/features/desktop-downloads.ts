@@ -2,9 +2,9 @@
  * @fileoverview Installer links for the desktop app (`apps/debate-native-wrapper`),
  * as data the features page's downloads block renders.
  *
- * The Chrome extension sits on the left of the hero, in its own box with
- * {@link EXTENSION_DOWNLOAD_FEATURES}; the app installers (plus the DOI badges)
- * sit under the video on the right, one equal-width cell per platform.
+ * The Chrome Web Store button sits in the same row as the app installers under
+ * the hero video, one equal-width cell per platform; hovering or focusing it
+ * shows {@link EXTENSION_DOWNLOAD_FEATURES} in a tooltip.
  *
  * Every link points at an asset of one GitHub release. Bump
  * `DESKTOP_RELEASE_TAG` and the file names together when a new wrapper
@@ -80,7 +80,7 @@ export const DESKTOP_DOWNLOADS: DesktopPlatform[] = [
 /** The step-by-step guide for installing an unsigned `.ipa` on an iPhone or iPad. */
 export const IOS_SIDELOAD_GUIDE_URL = "https://iphonecaptain.com/how-to-sideload-iphone-ipad-2026/";
 
-/** What only the Chrome extension does, listed in its box beside the app downloads. */
+/** What only the Chrome extension does, shown in the tooltip on the Chrome Web Store button. */
 export const EXTENSION_DOWNLOAD_FEATURES = [
   {
     title: "Read cards on the page",
