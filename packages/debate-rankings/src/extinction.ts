@@ -20,7 +20,7 @@
  * @module @debate-ai/rankings/extinction
  */
 
-import { loadCsvRankingDataset, offsetEntryRatings } from "./rating-offset";
+import { loadCsvRankingDataset, offsetEntryRatings, rankBySiteRating } from "./rating-offset";
 import { debatersKey, schoolSimilarity } from "./sync/sync-toc-bids-sheet";
 import { findTeamRoster, rosterLastNames } from "./team-rosters";
 import { getRankingDatasetInfo } from "./upstream";
@@ -558,7 +558,7 @@ export async function loadRankingDataset(id: RankingDatasetId, seasonYear?: numb
     seasonYear: year,
     source: "extinction",
     bidTournaments: data.tournaments,
-    entries: (csv ? mergeSideWinRates(entries, csv.entries) : entries).map(offsetEntryRatings),
+    entries: rankBySiteRating((csv ? mergeSideWinRates(entries, csv.entries) : entries).map(offsetEntryRatings)),
     field: csv?.field ?? null,
   };
 }
