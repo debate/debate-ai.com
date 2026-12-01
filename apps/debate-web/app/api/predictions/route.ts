@@ -21,7 +21,7 @@ import type { PredictionBoardResponse } from "@debate-ai/predictions";
  * rounds and events, and rating markets past their close) — see
  * `resolveDueMarkets` in `lib/predictions/queries.ts`. A failure there is
  * logged and does not stop the board. Then opens any of the site's own
- * markets (each division's top five, the season's major tournaments) that
+ * markets (each division's top ten, the season's major tournaments and each top-ten team's chance to win them) that
  * aren't open yet — see `lib/predictions/presets.ts`.
  *
  * Writes go to `./markets` (POST), `./markets/[marketId]/bets` (POST) and

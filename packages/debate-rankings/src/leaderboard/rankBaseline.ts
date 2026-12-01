@@ -1,21 +1,17 @@
 /**
  * @fileoverview The saved ranking positions the +/− (places moved) column
- * compares against. Every 90 days the server saves each rankings list's
+ * compares against. Once a month the server saves each rankings list's
  * positions (`rank_baselines` in D1, see the app's
- * `lib/rankings/rank-baseline-store.ts`); the column then shows how far a
- * team or school moved since that save. Until a list has a save at least a
- * day old, the column falls back to last season's list.
+ * `lib/rankings/rank-baseline-store.ts`); the column shows how far a team or
+ * school moved since the previous month's save, or since the most recent
+ * earlier save when that month has none. With no earlier save the column is
+ * not shown, and a team or school missing from the save has a blank cell.
  * @module leaderboard/rankBaseline
  */
 
 import type { RankingDatasetId } from "../types"
+import { eloSnapshotMonth } from "./eloHistory"
 import type { Division } from "./leaderboardTypes"
-
-/** Days between saved baselines. */
-export const RANK_BASELINE_DAYS = 90
-
-/** A baseline is used once it is at least this old, so a fresh save never reads as "0" for everyone. */
-export const RANK_BASELINE_MIN_AGE_SECONDS = 24 * 60 * 60
 
 /** Where the browser reads a baseline. */
 export const RANK_BASELINE_PATH = "/api/rankings/rank-baseline"
@@ -43,27 +39,52 @@ export function isRankBaselineScope(value: string): value is RankBaselineScope {
   return /^(team:(hspf|hsld|hsld_sepoct|hscx|cpd)|school:[A-Za-z]+)$/.test(value)
 }
 
-/** Whether the newest save is due for replacing (none yet, or 90 days old). */
+/** Whether the list still needs its save for the current (UTC) month: none yet, or the newest is from an earlier month. */
 export function rankBaselineDue(capturedAt: number | null, nowSeconds: number): boolean {
-  return capturedAt === null || nowSeconds - capturedAt >= RANK_BASELINE_DAYS * 24 * 60 * 60
+  return capturedAt === null || eloSnapshotMonth(capturedAt) < eloSnapshotMonth(nowSeconds)
 }
 
-/** Text for the column header's tooltip when a saved baseline is in use. */
-export function rankBaselineTooltip(capturedAt: number, team: boolean): string {
-  const date = new Date(capturedAt * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+/**
+ * Unix seconds of the start of the current (UTC) month. Only a save before
+ * this is a baseline: this month's own save would show every team at "0".
+ */
+export function rankBaselineCutoff(nowSeconds: number): number {
+  const now = new Date(nowSeconds * 1000)
+  return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) / 1000
+}
+
+/** Whether a save is from the calendar month before `nowSeconds`' month. */
+export function isLastMonthBaseline(capturedAt: number, nowSeconds: number): boolean {
+  const cutoff = new Date(rankBaselineCutoff(nowSeconds) * 1000)
+  const previous = new Date(Date.UTC(cutoff.getUTCFullYear(), cutoff.getUTCMonth() - 1, 1))
+  return eloSnapshotMonth(capturedAt) === previous.toISOString().slice(0, 7)
+}
+
+/** Text for the column header's tooltip, naming the save in use. */
+export function rankBaselineTooltip(capturedAt: number, team: boolean, nowSeconds: number = Date.now() / 1000): string {
+  const date = new Date(capturedAt * 1000).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  })
+  const since = isLastMonthBaseline(capturedAt, nowSeconds)
+    ? `last month's rankings (saved ${date})`
+    : `the last available rankings (saved ${date}; last month's were not available)`
   return (
-    `Places moved since the rankings saved on ${date} (saved every ${RANK_BASELINE_DAYS} days): +8 moved up eight places, -4 dropped four.` +
+    `Places moved since ${since}: +8 moved up eight places, -4 dropped four.` +
     (team
-      ? " A team with a new partner is compared with the average of its debaters' best saved ranks (matched by last name and school). \"new\" means neither debater was ranked then."
-      : " \"new\" was not ranked then.")
+      ? " A team with a new partner is compared with the average of its debaters' best ranks then (matched by last name and school)."
+      : "") +
+    " Blank means not ranked then."
   )
 }
 
 const cache = new Map<RankBaselineScope, Promise<RankBaseline | null>>()
 
 /**
- * The saved baseline for `scope`, or `null` when none is old enough yet (or
- * the request fails: the column is extra and falls back to last season).
+ * The saved baseline for `scope`, or `null` when there is no earlier save
+ * (or the request fails: the column is extra and stays hidden).
  * One request per scope per page load.
  */
 export function fetchRankBaseline(scope: RankBaselineScope): Promise<RankBaseline | null> {
@@ -79,4 +100,9 @@ export function fetchRankBaseline(scope: RankBaselineScope): Promise<RankBaselin
     cache.set(scope, pending)
   }
   return pending
+}
+
+/** Drops the per-page-load cache (tests). */
+export function clearRankBaselineCache(): void {
+  cache.clear()
 }
