@@ -112,6 +112,20 @@ describe("FeaturesPanel", () => {
     }
   });
 
+  it("shows Pre-Round Intelligence as a titled sub-group inside the Practice & Coaching tab", () => {
+    const practice = APP_FEATURES.filter((feature) => feature.category === "practice");
+    const single = renderToStaticMarkup(<FeaturesPanel entries={practice} cards={false} />);
+    expect(single).toContain('data-testid="features-tabpanel-practice"');
+    expect(single).toContain('data-testid="features-subgroup-intelligence"');
+    expect(single).toMatch(/<h3[^>]*>Pre-Round Intelligence<\/h3>/);
+    expect(single).toContain("What you know about the opponent and judge before the round starts.");
+    expect(single).toContain('href="/practice/judge-decision"');
+    const groupStart = single.indexOf('data-testid="features-subgroup-intelligence"');
+    expect(single.indexOf('href="/practice/judge-decision"')).toBeGreaterThan(groupStart);
+    expect(single.indexOf('href="/practice/debates"')).toBeLessThan(groupStart);
+    expect(html).not.toContain('id="features-tab-intelligence"');
+  });
+
   it("has no documentation link on the feature cards", () => {
     const single = renderToStaticMarkup(
       <FeaturesPanel entries={[APP_FEATURES.find((f) => f.id === "prediction-markets")!]} cards={false} />,
