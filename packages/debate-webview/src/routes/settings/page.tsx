@@ -26,7 +26,7 @@ import { DebateEditorSettingsPanel } from "../../components/settings/debate-edit
  * `Cmd/Ctrl+,` inside a flow, which is where they apply.
  *
  * The page is the panel, edge to edge: no padding around it, and its sidebar
- * runs the full height of the viewport (the Back link sits at its top).
+ * runs the full height of the viewport (the Settings title sits at its top).
  *
  * It is exactly one viewport high, so the document never scrolls: the pane
  * scrolls inside itself when its rows are taller than the screen. Below `md`
