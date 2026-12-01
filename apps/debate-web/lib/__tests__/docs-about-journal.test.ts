@@ -1,15 +1,16 @@
 /**
  * @fileoverview Pins the journal's "About Journal" page and its companion
- * "Call for Papers" page. About Journal holds Peer review, Licensing, Fees
- * and Editorial board as sections (anchors #peer-review, #licensing, #fees,
- * #editorial-board) beside the issue contents; the call for papers, the
- * Contributor notes, the Site format and the Submissions section live on
- * /journal/call-for-papers. The four former policy pages are gone from the
- * content, sidebar order and sitemap, their old addresses 308 to the section
- * anchors, the masthead links to the anchors (and to the Call for Papers
- * page), old #call-for-papers-style fragments on /journal are forwarded, and
- * every gap in the journal's policies is flagged on the page as "To be
- * confirmed".
+ * "Call for Papers" page. About Journal is the journal overview plus the
+ * paper cards and issue contents. Everything authors need lives on
+ * /journal/call-for-papers: the call for papers, Scope and article types,
+ * Contributor notes, Site format, How to submit, Submissions, Peer review,
+ * Licensing, Fees and Editorial board (anchors #scope-and-article-types,
+ * #how-to-submit, #peer-review, #licensing, #fees, #editorial-board, ...).
+ * The four former policy pages are gone from the content, sidebar order and
+ * sitemap, their old addresses 308 to the section anchors on the Call for
+ * Papers page, the masthead links to those anchors, old fragments on /journal
+ * are forwarded to the Call for Papers page, and every gap in the journal's
+ * policies is flagged on the page as "To be confirmed".
  *
  * Lives here because debate-help-docs is not a Vitest project of its own.
  */
@@ -39,7 +40,18 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "
 const JOURNAL_DIR = join(REPO_ROOT, "packages/debate-help-docs/content/journal")
 const read = (name: string) => readFileSync(join(JOURNAL_DIR, name), "utf8")
 const CFP_URL = "/journal/call-for-papers"
-const MOVED_IDS = ["call-for-papers", "contributor-notes", "site-format", "submissions"] as const
+const MOVED_IDS = [
+  "call-for-papers",
+  "contributor-notes",
+  "site-format",
+  "submissions",
+  "scope-and-article-types",
+  "how-to-submit",
+  "peer-review",
+  "licensing",
+  "fees",
+  "editorial-board",
+] as const
 const frontmatter = (mdx: string, key: string) => mdx.match(new RegExp(`^${key}: (.+)$`, "m"))?.[1]
 
 const SECTIONS = [
@@ -47,6 +59,15 @@ const SECTIONS = [
   { slug: "licensing", title: "Licensing", heading: "Licensing" },
   { slug: "fees", title: "Fees", heading: "Fees" },
   { slug: "editorial-board", title: "Editorial Board", heading: "Editorial board" },
+] as const
+
+const MOVED_HEADINGS = [
+  "Scope and article types",
+  "How to submit",
+  "Peer review",
+  "Licensing",
+  "Fees",
+  "Editorial board",
 ] as const
 
 /** The text of the `## heading` section, up to the next `## ` heading. */
@@ -70,7 +91,11 @@ describe("About Journal page", () => {
 
   it("is titled About Journal, with a description", () => {
     expect(frontmatter(page, "title")).toBe("About Journal")
-    expect(frontmatter(page, "description")).toMatch(/scope, article types, submission instructions/)
+    expect(frontmatter(page, "description")).toMatch(/overview of the journal/)
+  })
+
+  it("no longer lists the moved sections in its description", () => {
+    expect(frontmatter(page, "description")).not.toMatch(/scope|article types|submission|peer review|licensing|fees/i)
   })
 
   it("no longer carries the Call for Papers title or describes the call", () => {
@@ -78,16 +103,11 @@ describe("About Journal page", () => {
     expect(frontmatter(page, "description")).not.toMatch(/call for papers/i)
   })
 
-  it("overviews scope, article types and submission instructions", () => {
-    expect(page).toContain("## Scope and article types")
-    expect(page).toMatch(/Full paper \| 5,000 to 40,000 words/)
-    expect(page).toMatch(/Research note \| 2,000 to 5,000 words/)
-    expect(page).toContain("## How to submit")
-    expect(page).toContain("support@debate-ai.com")
-  })
-
-  it("holds Peer review, Licensing, Fees and Editorial board as sections", () => {
-    for (const { heading } of SECTIONS) expect(page).toMatch(new RegExp(`^## ${heading}$`, "m"))
+  it("moved Scope, How to submit, Peer review, Licensing, Fees and Editorial board to the Call for Papers page", () => {
+    for (const heading of MOVED_HEADINGS) expect(page, heading).not.toMatch(new RegExp(`^## ${heading}$`, "m"))
+    expect(page).not.toContain("<EditorialBoard")
+    expect(page).not.toContain("**To be confirmed:**")
+    expect(page).not.toMatch(/Full paper \| 5,000 to 40,000 words/)
   })
 
   it("no longer links to separate policy pages or the Journal policies cards", () => {
@@ -95,9 +115,8 @@ describe("About Journal page", () => {
     expect(page).not.toContain("## Journal policies")
   })
 
-  it("links to its own sections by anchor", () => {
-    expect(page).toContain("](#peer-review)")
-    expect(page).toContain("](#editorial-board)")
+  it("has no bare-anchor links to the moved sections", () => {
+    for (const id of MOVED_IDS) expect(page).not.toContain(`](#${id})`)
   })
 
   it("keeps the issue contents, papers index and reading tools", () => {
@@ -111,13 +130,6 @@ describe("About Journal page", () => {
     for (const heading of ["Call for Papers", "Contributor notes", "Site format", "Submissions"]) {
       expect(page, heading).not.toMatch(new RegExp(`^## ${heading}$`, "m"))
     }
-  })
-
-  it("links to the moved sections on the Call for Papers page, never by bare anchor", () => {
-    expect(page).toContain(`](${CFP_URL}#contributor-notes)`)
-    expect(page).toContain(`](${CFP_URL}#site-format)`)
-    expect(page).toContain(`[Call for Papers](${CFP_URL})`)
-    for (const id of MOVED_IDS) expect(page).not.toContain(`](#${id})`)
   })
 
   it("forwards the old moved anchors to the Call for Papers page", () => {
@@ -141,6 +153,32 @@ describe("Call for Papers page", () => {
     }
   })
 
+  it("holds Scope, How to submit, Peer review, Licensing, Fees and Editorial board as sections", () => {
+    for (const heading of MOVED_HEADINGS) expect(page, heading).toMatch(new RegExp(`^## ${heading}$`, "m"))
+  })
+
+  it("orders the sections: call, scope, notes, format, how to submit, submissions, then the policies", () => {
+    const order = [...page.matchAll(/^## (.+)$/gm)].map((m) => m[1])
+    expect(order).toEqual([
+      "Call for Papers",
+      "Scope and article types",
+      "Contributor notes",
+      "Site format",
+      "How to submit",
+      "Submissions",
+      "Peer review",
+      "Licensing",
+      "Fees",
+      "Editorial board",
+    ])
+  })
+
+  it("overviews scope, article types and submission instructions", () => {
+    expect(page).toMatch(/Full paper \| 5,000 to 40,000 words/)
+    expect(page).toMatch(/Research note \| 2,000 to 5,000 words/)
+    expect(page).toContain("support@debate-ai.com")
+  })
+
   it("keeps the call for papers with its deadline, topics and submission link", () => {
     const cfp = section(page, "Call for Papers")
     expect(cfp).toMatch(/Volume 2 \(2027\)/)
@@ -149,20 +187,24 @@ describe("Call for Papers page", () => {
     expect(cfp).toContain("mailto:support@debate-ai.com")
   })
 
-  it("links its own sections by anchor and the About Journal sections by /journal#anchor", () => {
+  it("links its own sections by same-page anchor, never by /journal#anchor", () => {
     expect(page).toContain("](#contributor-notes)")
     expect(page).toContain("](#site-format)")
-    for (const slug of ["peer-review", "licensing", "fees"]) {
-      expect(page).toContain(`](/journal#${slug})`)
-      expect(page).not.toContain(`](#${slug})`)
+    for (const slug of ["peer-review", "licensing", "fees", "editorial-board"]) {
+      expect(page).toContain(`](#${slug})`)
     }
+    expect(page).not.toMatch(/\]\(\/journal#/)
+    expect(page).not.toContain(`](${CFP_URL}#`)
   })
 
-  it("is not a paper: no references page, no masthead or editorial board", () => {
+  it("is not a paper: no references page and no masthead", () => {
     const files = new Set(readdirSync(JOURNAL_DIR))
     expect(files.has("call-for-papers")).toBe(false)
     expect(page).not.toContain("<JournalMasthead")
-    expect(page).not.toContain("<EditorialBoard")
+  })
+
+  it("renders the data-driven EditorialBoard component", () => {
+    expect(page).toContain("<EditorialBoard />")
   })
 })
 
@@ -279,8 +321,8 @@ describe("Volume 1 paper card badges", () => {
   })
 })
 
-describe("About Journal sections", () => {
-  const page = read("index.mdx")
+describe("Call for Papers policy sections", () => {
+  const page = read("call-for-papers.mdx")
 
   it("has no separate pages for the four sections", () => {
     const files = new Set(readdirSync(JOURNAL_DIR))
@@ -316,6 +358,12 @@ describe("About Journal sections", () => {
   it("describes the five review steps in order", () => {
     const steps = [...section(page, "Peer review").matchAll(/^\d\. \*\*([^*]+)\*\*/gm)].map((m) => m[1])
     expect(steps).toEqual(["Submission check.", "Editor screening.", "Review.", "Decision.", "Revision."])
+  })
+
+  it("lists the six moved sections' key text verbatim", () => {
+    expect(page).toContain("Questions about peer review, licensing or fees go to [support@debate-ai.com](mailto:support@debate-ai.com).")
+    expect(page).toContain("| NoDerivatives (ND) | The work may be shared, but not adapted. |")
+    expect(page).toContain("The [Peer review](#peer-review) section describes the steps.")
   })
 
   it("keeps the Editorial board section, rendering the data-driven component", () => {
@@ -358,7 +406,7 @@ describe("sidebar order and sitemap", () => {
 })
 
 describe("masthead navigation", () => {
-  it("links About Journal, each of its sections by anchor, and the Call for Papers page and its sections", () => {
+  it("links About Journal, its issue contents, and the Call for Papers page and each of its sections", () => {
     const byLabel = Object.fromEntries(NAV.map((item) => [item.label, item.href]))
     expect(byLabel["About Journal"]).toBe("/journal")
     expect(byLabel["Call for Papers"]).toBe(CFP_URL)
@@ -366,7 +414,7 @@ describe("masthead navigation", () => {
     expect(byLabel["Site Format"]).toBe(`${CFP_URL}#site-format`)
     expect(byLabel["Submissions"]).toBe(`${CFP_URL}#submissions`)
     expect(byLabel["Issue Contents"]).toBe("#issue-contents")
-    for (const { slug, title } of SECTIONS) expect(byLabel[title]).toBe(`#${slug}`)
+    for (const { slug, title } of SECTIONS) expect(byLabel[title]).toBe(`${CFP_URL}#${slug}`)
     expect(byLabel["Home"]).toBeUndefined()
   })
 })
@@ -391,20 +439,18 @@ describe("old Call for Papers addresses", () => {
       for (const base of ["/journal", "/docs/journal"]) {
         expect(redirectFor(`${base}/${slug}`), `${base}/${slug}`).toEqual({
           status: 308,
-          destination: `/journal#${slug}`,
+          destination: `${CFP_URL}#${slug}`,
         })
       }
     }
-    expect(redirectFor("/docs/journal/editorial-board")).toEqual({ status: 308, destination: "/docs/journal" })
   })
 
-  it("serves /docs/journal directly", () => {
-    expect(redirectFor("/docs/journal")).toBeNull()
+  it("308s /docs/journal to /journal", () => {
+    expect(redirectFor("/docs/journal")).toEqual({ status: 308, destination: "/journal" })
   })
 
   it("keeps the anchors the redirects and masthead point at", () => {
-    for (const { heading } of SECTIONS) expect(read("index.mdx")).toMatch(new RegExp(`^## ${heading}$`, "m"))
-    for (const id of ["Call for Papers", "Contributor notes", "Site format", "Submissions"]) {
+    for (const id of ["Call for Papers", "Contributor notes", "Site format", "Submissions", ...MOVED_HEADINGS]) {
       expect(read("call-for-papers.mdx")).toMatch(new RegExp(`^## ${id}$`, "m"))
     }
   })
