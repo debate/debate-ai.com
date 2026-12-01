@@ -112,6 +112,10 @@ export interface EliteChartCopy {
   titles: string
   /** High school charts mark each school with its wordmark and bare state code. */
   highSchool?: boolean
+  /** Drops the heading and intro, leaving the school chips and the chart; `title` becomes the section's accessible name. */
+  bare?: boolean
+  /** Tailwind height classes for the chart itself, replacing the default. */
+  chartHeight?: string
   name: (school: EliteSchool) => string
   href: (school: EliteSchool) => string
 }
@@ -286,14 +290,22 @@ export function EliteSchoolsBumpChart({
   const pointSeason = pointSchool?.seasons.find((season) => season.year === point!.year)
 
   return (
-    <section aria-labelledby={copy.id} className={`rounded-lg border p-3 sm:p-4 ${className}`}>
-      <div className="mb-1 flex items-center gap-2">
-        <Trophy className="h-4 w-4 text-amber-500" aria-hidden />
-        <h2 id={copy.id} className="text-base font-semibold">
-          {copy.title}
-        </h2>
-      </div>
-      <p className="mb-3 text-xs text-muted-foreground">{copy.intro}</p>
+    <section
+      aria-labelledby={copy.bare ? undefined : copy.id}
+      aria-label={copy.bare && typeof copy.title === "string" ? copy.title : undefined}
+      className={`rounded-lg border p-3 sm:p-4 ${className}`}
+    >
+      {!copy.bare && (
+        <>
+          <div className="mb-1 flex items-center gap-2">
+            <Trophy className="h-4 w-4 text-amber-500" aria-hidden />
+            <h2 id={copy.id} className="text-base font-semibold">
+              {copy.title}
+            </h2>
+          </div>
+          <p className="mb-3 text-xs text-muted-foreground">{copy.intro}</p>
+        </>
+      )}
 
       <div className="mb-2 flex flex-wrap gap-1.5" role="group" aria-label={`Top ${chart.schools.length} schools`}>
         {chart.schools.map((school, s) => {
@@ -340,7 +352,7 @@ export function EliteSchoolsBumpChart({
         }}
       >
         <ChartContainer config={config} className={`aspect-auto w-full [&_*:focus:not(:focus-visible)]:outline-none ${
-            many ? "h-[460px] sm:h-[520px]" : "h-[320px] sm:h-[380px]"
+            copy.chartHeight ?? (many ? "h-[460px] sm:h-[520px]" : "h-[320px] sm:h-[380px]")
           }`}>
           <LineChart data={data} margin={{ top: 10, right: 12, left: 0, bottom: 5 }}>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
@@ -457,6 +469,9 @@ const HS_EVENT_NAMES: Record<SchoolSeasonEvent, string> = {
   "Public Forum": "PF",
 }
 
+/** Two-thirds of the default full Top 20 height (460px, 520px from `sm`). */
+const HS_POLICY_CHART_HEIGHT = "h-[307px] sm:h-[347px]"
+
 function hsCopy(event: SchoolSeasonEvent, chart: EliteSchoolsChart): EliteChartCopy {
   const label = HS_EVENT_NAMES[event]
   return {
@@ -478,6 +493,7 @@ function hsCopy(event: SchoolSeasonEvent, chart: EliteSchoolsChart): EliteChartC
     empty: `No TOC finishes or top-100 ${label} entries this season.`,
     titles: `TOC ${label} titles`,
     highSchool: true,
+    ...(event === "Policy" && { bare: true, chartHeight: HS_POLICY_CHART_HEIGHT }),
     name: (school) => school.school,
     href: (school) => (school.handle ? `/@${school.handle}` : schoolHref(school.school)),
   }
