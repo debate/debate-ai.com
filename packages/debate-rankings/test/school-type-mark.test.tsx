@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * @fileoverview The public / private school mark and the website globe link:
- * which icon and color each type gets, the tooltip wording for schools and
+ * which icon and color each type gets (shown on the profile header, opt-in on team labels), the tooltip wording for schools and
  * colleges, and that unknown schools get nothing.
  */
 
@@ -111,24 +111,28 @@ describe("SchoolTypeMark", () => {
 })
 
 describe("TeamLabel", () => {
-  it("puts the mark beside the school's logo, and keeps the name for screen readers", async () => {
+  it("leaves the mark off by default, keeping the logo and the name for screen readers", async () => {
     view = await mount(<TeamLabel school="Harker" debaters="Le & Luo" schoolHref="/@harker" />)
     const link = view.container.querySelector('a[href="/@harker"]')!
     expect(link.querySelector("img, svg:not([aria-hidden='true'])")).not.toBeNull()
+    expect(mark(view.container)).toBeNull()
+    expect(link.textContent).toBe("Harker")
+  })
+
+  it("puts the mark beside the school's logo when schoolType is on", async () => {
+    view = await mount(<TeamLabel school="Harker" debaters="Le & Luo" schoolHref="/@harker" schoolType />)
+    const link = view.container.querySelector('a[href="/@harker"]')!
     expect(mark(link)?.getAttribute("aria-label")).toBe("Private school")
     expect(link.textContent).toBe("Harker")
   })
 
-  it("leaves the mark out when schoolType is off, keeping the logo and name", async () => {
+  it("leaves the mark out when schoolType is explicitly off", async () => {
     view = await mount(<TeamLabel school="Harker" debaters="Le & Luo" schoolHref="/@harker" schoolType={false} />)
-    const link = view.container.querySelector('a[href="/@harker"]')!
-    expect(link.querySelector("img, svg")).not.toBeNull()
-    expect(mark(link)).toBeNull()
-    expect(link.textContent).toBe("Harker")
+    expect(mark(view.container)).toBeNull()
   })
 
   it("draws no mark when the school's type is unknown", async () => {
-    view = await mount(<TeamLabel school="Nowhere Academy" debaters="LL" />)
+    view = await mount(<TeamLabel school="Nowhere Academy" debaters="LL" schoolType />)
     expect(mark(view.container)).toBeNull()
   })
 })

@@ -63,7 +63,7 @@ export const TEAM_SIDE_SURFACE_CLASS: Record<TeamSide, string> = {
  * The school part: its logo when `debate-icons` has one and the "Show school
  * logos" setting is on, else its name.
  */
-function SchoolMark({ school, schoolType = true }: { school: string; schoolType?: boolean }) {
+function SchoolMark({ school, schoolType = false }: { school: string; schoolType?: boolean }) {
   const logo = useSchoolLogo(school)
   if (!logo) return <span className="truncate">{school}</span>
   // The logo is decorative; the name stays in the text (visually hidden) so
@@ -108,7 +108,10 @@ export interface TeamLabelProps {
    * draws the side's border (the card and watch-page aff/neg badges).
    */
   bare?: boolean
-  /** Whether a known school's public/private mark shows beside its logo; on by default. */
+  /**
+   * Whether a known school's public/private mark shows beside its logo. Off by
+   * default: the mark belongs on the school's profile header, not on cards.
+   */
   schoolType?: boolean
   /** Drawn inside the pill after the debaters, e.g. a {@link TeamRankBadge}. */
   badge?: ReactNode
