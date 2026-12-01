@@ -5,7 +5,7 @@ import { createJudgeParadigmLookup, createTeamRatingLookup } from "../../../src/
 
 const row = (overrides: Partial<RankingEntry>) => ({ rank: 1, school: "", name: "", rating: 80, ...overrides }) as RankingEntry
 const datasets: Partial<Record<RankingDatasetId, RankingEntry[]>> = {
-  hspf: [row({ rank: 2, school: "Harker", name: "Le & Luo", rating: 91.25 })],
+  hspf: [row({ rank: 2, school: "Harker", name: "Le & Luo", rating: 91.25, adjustedRating: 88.5 })],
   hscx: [row({ rank: 5, school: "Greenhill", name: "Abe & Bo" })],
   cpd: [row({ rank: 1, school: "Michigan", name: "Barrett & Song" }), row({ rank: 9, school: "Greenhill", name: "Abe & Bo" })],
 }
@@ -18,6 +18,11 @@ describe("createTeamRatingLookup", () => {
     const team = await lookup({ code: "Harker LL", event: { name: "Varsity Public Forum", abbr: "VPF" } })
     expect(team).toMatchObject({ names: "Le & Luo", rating: 91.25, rank: 2, school: "Harker", rankingLabel: "HS Public Forum" })
     expect(team?.logoSrc).toBeTruthy()
+  })
+
+  it("carries the team's current adjusted rating, the one the rating badge reads", async () => {
+    const team = await lookup({ code: "Harker LL", event: { name: "Varsity Public Forum", abbr: "VPF" } })
+    expect(team?.adjustedRating).toBe(88.5)
   })
 
   it("does not look a PF team up in another format", async () => {
@@ -47,6 +52,8 @@ describe("createTeamRatingLookup for a past season", () => {
   it("matches a college entry to that season's table, not the current rankings", async () => {
     const team = await lookup({ code: "Kansas KR", event: ndt, season: 2018 })
     expect(team).toMatchObject({ names: "Katz & Robinson", rank: 3, rating: 43.11, rankingLabel: "2017-18 college policy (debatedata)" })
+    // debatedata's rating is on its own scale and earns no badge tier.
+    expect(team?.adjustedRating).toBeUndefined()
     expect(await lookup({ code: "Michigan BS", event: ndt, season: 2018 })).toBeNull()
   })
 

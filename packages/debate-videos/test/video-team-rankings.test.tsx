@@ -211,6 +211,24 @@ describe("VideoListRow team cells", () => {
   });
 });
 
+describe("VideoListRow rating badges", () => {
+  const rated = (rating: number) => ({ ...harker, adjustedRating: rating });
+  const tiers = (html: string) => [...html.matchAll(/data-rating-tier="(\w+)"/g)].map((match) => match[1]);
+
+  it("puts each ranked team's tier badge at the bottom of its label, below the last names", () => {
+    const html = renderRow(rated(95), { ...entry(9, "Gunn", "Ada & Bo"), adjustedRating: 85 });
+    expect(tiers(html)).toEqual(["gold", "silver"]);
+    expect(html.indexOf("data-rating-tier")).toBeGreaterThan(html.indexOf("Lee &amp; Liu"));
+    expect(renderRow(rated(100), null)).toContain('data-rating-tier="diamond"');
+  });
+
+  it("shows nothing for a team with no rating tier, no rankings row, or a past season's row", () => {
+    expect(tiers(renderRow(harker, null))).toEqual([]);
+    expect(tiers(renderRow(null, null))).toEqual([]);
+    expect(tiers(renderRow(pastKansas, null))).toEqual([]);
+  });
+});
+
 describe("VideoListRow past-season team cells", () => {
   it("shows the season's last names and rank, linked to the past team's page", () => {
     const html = renderRow(pastKansas, null);
