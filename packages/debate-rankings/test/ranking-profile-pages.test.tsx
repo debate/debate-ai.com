@@ -353,6 +353,28 @@ describe("SchoolProfilePage", () => {
     expect(root.querySelector("header a[data-school-website]")).toBeNull();
   });
 
+  it("puts a team's rating badge at the bottom of its label in the school's entry table, only when it has a tier", async () => {
+    m.loadRankingDataset.mockImplementation(async (id: string) =>
+      id === "hspf"
+        ? ds(id, [
+            entry(1, "Kim & Lee", "Harker", { adjustedRating: 95 }),
+            entry(2, "Ng & Oh", "Harker", { adjustedRating: 85 }),
+            entry(3, "Ro & Su", "Harker", { adjustedRating: 40 }),
+          ])
+        : ds(id, []),
+    );
+    const { SchoolProfilePage } = await load();
+    view = await mount(<SchoolProfilePage slug="harker" />);
+    await flush();
+    const labels = [...view.container.querySelectorAll("table:not([data-event-ranks]) tbody [data-team-label]")]
+    expect(labels).toHaveLength(3);
+    const tiers = labels.map((label) => label.querySelector("[data-rating-tier]")?.getAttribute("data-rating-tier") ?? null);
+    expect(tiers).toEqual(["gold", "silver", null]);
+    // The badge is the label's last child, below the school and last names, and the rating column no longer repeats it.
+    expect(labels[0].lastElementChild?.getAttribute("data-rating-tier")).toBe("gold");
+    expect(view.container.querySelectorAll("table:not([data-event-ranks]) tbody td [data-rating-tier]")).toHaveLength(2);
+  });
+
   it("reports a link that matches no school", async () => {
     const { SchoolProfilePage } = await load();
     view = await mount(<SchoolProfilePage slug="nowhere" />);
