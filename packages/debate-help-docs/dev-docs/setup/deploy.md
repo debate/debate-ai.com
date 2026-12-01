@@ -69,7 +69,10 @@ top-level config and therefore deploys **without** scheduled jobs; deploy with
 `.github/workflows/cloudflare-workers-deploy.yml` builds and deploys every app under `apps/`
 that has a wrangler config, on pushes to `master` that touch `apps/**` or `packages/**`. It runs
 `bun install`, the full test suite (`bun run test`), `bun run build`, `bun run db:migrate:d1`,
-then `bunx wrangler deploy`, and needs these repository secrets: `CLOUDFLARE_API_KEY`,
+then `bunx wrangler deploy --name <productionWorkerName>`, where the production Worker name
+(`debate-ai-com`) is read from the app's `deploy.json` (`apps/debate-web/deploy.json`). A manual
+run (**Actions → Build → Run workflow**) only builds and tests unless its **deploy_production**
+checkbox (default off) is ticked; pushes to `master` always deploy. It needs these repository secrets: `CLOUDFLARE_API_KEY`,
 `CLOUDFLARE_EMAIL`, `CLOUDFLARE_ACCOUNT_ID`. Worker variables and secrets still live on the
 Worker, not in GitHub.
 
