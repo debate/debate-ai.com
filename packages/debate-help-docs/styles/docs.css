@@ -830,3 +830,57 @@ html[data-debate-minimize-unread="on"]
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+/* The citation under each Volume 1 paper card's description, and its Copy button. */
+.journal-citation {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--color-fd-border);
+  padding-top: 0.625rem;
+}
+
+.journal-citation-text {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+  color: var(--color-fd-muted-foreground);
+  overflow-wrap: anywhere;
+}
+
+.journal-copy {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.25rem;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 0.375rem;
+  background-color: var(--color-fd-background);
+  color: var(--color-fd-muted-foreground);
+  padding: 0.125rem 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  cursor: pointer;
+  transition: color 120ms, background-color 120ms;
+}
+
+.journal-copy:hover,
+.journal-copy:focus-visible {
+  background-color: var(--color-fd-accent);
+  color: var(--color-fd-accent-foreground);
+}
+
+.journal-copy svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.journal-copy-done {
+  color: #059669;
+}
+
+.dark .journal-copy-done {
+  color: #34d399;
+}

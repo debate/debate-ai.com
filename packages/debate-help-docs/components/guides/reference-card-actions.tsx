@@ -23,6 +23,7 @@ import {
   toggleFavoriteReference,
 } from "@debate-ai/reading-mode/favorites"
 import type { ReferenceDescription } from "@debate-ai/reading-mode/references"
+import { writeClipboard } from "../../lib/clipboard"
 import { cn } from "../../lib/utils"
 import { ReferenceIconButton } from "./reference-icon-button"
 import { ReferenceReadingModeButton, describeItem } from "./reference-reading-mode"
@@ -40,30 +41,6 @@ export function referenceCopyText(reference: Pick<ReferenceDescription, "citatio
   const citation = reference.citation.trim()
   const url = reference.url.trim()
   return url && !citation.includes(url) ? `${citation}\n${url}` : citation
-}
-
-async function writeClipboard(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text)
-      return true
-    }
-  } catch {
-    // Fall through to the selection-based copy (an insecure page or a denied permission).
-  }
-  try {
-    const area = document.createElement("textarea")
-    area.value = text
-    area.setAttribute("readonly", "")
-    area.style.cssText = "position:fixed;top:0;left:0;opacity:0"
-    document.body.append(area)
-    area.select()
-    const ok = document.execCommand("copy")
-    area.remove()
-    return ok
-  } catch {
-    return false
-  }
 }
 
 function whoOf(item: Pick<ReferenceItem, "authors" | "year">): string {

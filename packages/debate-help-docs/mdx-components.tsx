@@ -13,6 +13,7 @@ import { CitationStyleSwitcher } from './components/guides/citation-style-switch
 import { BibleCitation, BibleQuote } from './components/guides/bible-citation';
 import { JournalMasthead } from './components/guides/journal-masthead';
 import { EditorialBoard } from './components/guides/editorial-board';
+import { CopyCitationButton } from './components/guides/copy-citation-button';
 import type { MDXComponents } from 'mdx/types';
 // make sure you can use it in MDX files
 
@@ -41,6 +42,7 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     BibleQuote,
     JournalMasthead,
     EditorialBoard,
+    CopyCitationButton,
     ...components,
   };
 }

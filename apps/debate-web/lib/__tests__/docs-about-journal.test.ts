@@ -19,8 +19,16 @@ import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 import { matchRedirect, requestContextFromRequest } from "vinext/config/config-matchers"
 import {
+  VOLUME_1_PAPERS,
+  WORDS_PER_PAGE,
+  pagesLabel,
+  paperCitation,
   paperCounts,
+  paperMeta,
+  presumedPageRanges,
+  presumedPages,
   referencesLabel,
+  volumeLabel,
   wordsLabel,
 } from "../../../../packages/debate-help-docs/lib/journal/paper-counts"
 import { NAV } from "../../../../packages/debate-help-docs/components/guides/journal-masthead"
@@ -162,18 +170,21 @@ describe("Volume 1 paper card badges", () => {
   const page = read("index.mdx")
   const cards = [...page.matchAll(/<Card\n([\s\S]*?)\n  <\/Card>/g)].map((m) => m[1]!)
 
-  const badge = (card: string, kind: "words" | "references") =>
+  const badge = (card: string, kind: "volume" | "pages" | "words" | "references") =>
     card.match(new RegExp(`<span className="journal-badge" data-badge="${kind}">([^<]+)</span>`))?.[1]
 
+  const slugOf = (card: string) => card.match(/href="\/journal\/([^"]+)"/)![1]!
+  const textOf = (html: string) => html.replace(/<[^>]+>/g, "")
+
   it("has a card for each of the five papers, in the papers index order", () => {
-    const hrefs = cards.map((card) => card.match(/href="\/journal\/([^"]+)"/)?.[1])
-    expect(hrefs).toEqual([
+    expect(cards.map(slugOf)).toEqual([
       "synergy-slayer-critiques",
       "synergy-slayer-critical-theory",
       "synergy-slayer-intrinsicness",
       "synergy-slayer-diversity-activism",
       "debate-ai-collective-consciousness",
     ])
+    expect(cards.map(slugOf)).toEqual([...VOLUME_1_PAPERS])
   })
 
   it("shows each paper's word count and reference count, matching its source MDX", () => {
@@ -182,6 +193,57 @@ describe("Volume 1 paper card badges", () => {
       const counts = paperCounts(slug)
       expect(badge(card, "words"), `${slug} words`).toBe(wordsLabel(counts.words))
       expect(badge(card, "references"), `${slug} references`).toBe(referencesLabel(counts.references))
+    }
+  })
+
+  it("labels every card Volume 1, Issue 1", () => {
+    expect(volumeLabel()).toBe("Volume 1, Issue 1")
+    for (const card of cards) expect(badge(card, "volume"), slugOf(card)).toBe("Volume 1, Issue 1")
+  })
+
+  it("presumes 450 words a page, rounded up to whole pages, numbered consecutively from page 1", () => {
+    expect(WORDS_PER_PAGE).toBe(450)
+    expect(presumedPages(1)).toBe(1)
+    expect(presumedPages(450)).toBe(1)
+    expect(presumedPages(451)).toBe(2)
+    const ranges = presumedPageRanges()
+    let next = 1
+    for (const slug of VOLUME_1_PAPERS) {
+      const pages = Math.ceil(paperCounts(slug).words / WORDS_PER_PAGE)
+      expect(ranges[slug], slug).toEqual({ first: next, last: next + pages - 1 })
+      next += pages
+    }
+    expect(ranges[VOLUME_1_PAPERS[0]]!.first).toBe(1)
+  })
+
+  it("labels each card's page range as presumed, matching the source word counts", () => {
+    const ranges = presumedPageRanges()
+    for (const card of cards) {
+      const slug = slugOf(card)
+      expect(badge(card, "pages"), `${slug} pages`).toBe(pagesLabel(ranges[slug]!))
+      expect(badge(card, "pages")).toMatch(/^pp\. \d+–\d+ \(presumed\)$/)
+    }
+  })
+
+  it("gives each card a Chicago citation built from the paper's title, byline, DOI and page range, with a Copy button", () => {
+    const ranges = presumedPageRanges()
+    for (const card of cards) {
+      const slug = slugOf(card)
+      const meta = paperMeta(slug)
+      const { copyText, html } = paperCitation(meta, ranges[slug]!)
+      expect(card.match(/title="([^"]+)"/)![1], `${slug} title`).toBe(meta.title)
+      expect(card.match(/<p className="journal-citation-text" data-citation>(.+)<\/p>/)![1], `${slug} citation`).toBe(html)
+      expect(card.match(/<CopyCitationButton text="([^"]+)" \/>/)![1], `${slug} copy text`).toBe(copyText)
+      expect(textOf(html)).toBe(copyText)
+      expect(copyText).toContain(`1, no. 1 (2026): ${ranges[slug]!.first}–${ranges[slug]!.last}.`)
+      expect(copyText.includes("https://doi.org/10.5281/zenodo."), `${slug} doi`).toBe(Boolean(meta.doi))
+    }
+  })
+
+  it("credits Alex Gulakov for the Collective Consciousness paper and the Debate AI Institute for the rest", () => {
+    expect(paperMeta("debate-ai-collective-consciousness").author).toBe("Gulakov, Alex")
+    for (const slug of VOLUME_1_PAPERS.filter((s) => s !== "debate-ai-collective-consciousness")) {
+      expect(paperMeta(slug).author, slug).toBe("Debate AI Institute")
     }
   })
 

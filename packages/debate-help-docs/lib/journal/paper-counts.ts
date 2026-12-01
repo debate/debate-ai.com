@@ -9,6 +9,12 @@
  * frontmatter, code blocks, imports, tags and components, link URLs and
  * Markdown punctuation. References: the top-level numbered items in the
  * paper's `references.mdx`, or 0 when the paper has no references list.
+ *
+ * Presumed pages: the journal has no print pagination, so each paper is given
+ * `ceil(words / WORDS_PER_PAGE)` pages (at least 1), and the papers of Volume 1
+ * are numbered consecutively from page 1 in the order of the cards
+ * ({@link VOLUME_1_PAPERS}). The citation line on each card is built from the
+ * paper's own title, byline and DOI (`paperCitation`).
  * Node-only: it reads the content folder.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -47,4 +53,85 @@ export function wordsLabel(words: number): string {
 /** `38 references` */
 export function referencesLabel(references: number): string {
   return `${references} ${references === 1 ? 'reference' : 'references'}`;
+}
+
+/** The Volume 1 papers in the order of the cards on the About Journal page, which is also their page order. */
+export const VOLUME_1_PAPERS = [
+  'synergy-slayer-critiques',
+  'synergy-slayer-critical-theory',
+  'synergy-slayer-intrinsicness',
+  'synergy-slayer-diversity-activism',
+  'debate-ai-collective-consciousness',
+] as const;
+
+/** Words per page used to presume a paper's length in pages. */
+export const WORDS_PER_PAGE = 450;
+
+/** The journal, volume, issue and year every Volume 1 citation carries. */
+export const JOURNAL_CITATION = { journal: 'Debate Argument Intelligence Journal', volume: 1, issue: 1, year: 2026 } as const;
+
+/** The byline used when a paper's own byline names no person. */
+export const JOURNAL_BYLINE = 'Debate AI Institute';
+
+export interface PageRange {
+  first: number;
+  last: number;
+}
+
+/** Whole pages a paper of `words` words is presumed to fill. */
+export function presumedPages(words: number): number {
+  return Math.max(1, Math.ceil(words / WORDS_PER_PAGE));
+}
+
+/** Consecutive presumed page ranges for `slugs`, starting at page 1. */
+export function presumedPageRanges(
+  slugs: readonly string[] = VOLUME_1_PAPERS,
+  contentDir: string = JOURNAL_CONTENT_DIR,
+): Record<string, PageRange> {
+  const ranges: Record<string, PageRange> = {};
+  let next = 1;
+  for (const slug of slugs) {
+    const pages = presumedPages(paperCounts(slug, contentDir).words);
+    ranges[slug] = { first: next, last: next + pages - 1 };
+    next += pages;
+  }
+  return ranges;
+}
+
+/** `pp. 1–37 (presumed)` */
+export function pagesLabel({ first, last }: PageRange): string {
+  return `pp. ${first}–${last} (presumed)`;
+}
+
+/** `Volume 1, Issue 1` */
+export function volumeLabel(): string {
+  return `Volume ${JOURNAL_CITATION.volume}, Issue ${JOURNAL_CITATION.issue}`;
+}
+
+export interface PaperMeta {
+  title: string;
+  /** Chicago form: `Gulakov, Alex`, or `Debate AI Institute` when the byline names no person. */
+  author: string;
+  /** The `https://doi.org/…` link of the paper's `**DOI: [..](..)**` line, when it has one. */
+  doi?: string;
+}
+
+/** Title, author and DOI of the paper in `content/journal/<slug>/index.mdx`, read from its frontmatter and byline. */
+export function paperMeta(slug: string, contentDir: string = JOURNAL_CONTENT_DIR): PaperMeta {
+  const source = readFileSync(join(contentDir, slug, 'index.mdx'), 'utf8');
+  const title = source.match(/^title: "?(.+?)"?$/m)?.[1] ?? slug;
+  const person = source.match(/^\*\*(.+?), Debate AI Institute\b/m)?.[1];
+  const words = person?.split(' ') ?? [];
+  const author = person ? `${words.at(-1)}, ${words.slice(0, -1).join(' ')}` : JOURNAL_BYLINE;
+  const doi = source.match(/^\*\*DOI: \[[^\]]+\]\((https:\/\/doi\.org\/[^)]+)\)\*\*$/m)?.[1];
+  return { title, author, doi };
+}
+
+/** The text of a paper's Chicago citation, with the journal title unmarked (`copyText`) or in `<em>` (`html`). */
+export function paperCitation(meta: PaperMeta, range: PageRange): { copyText: string; html: string } {
+  const { journal, volume, issue, year } = JOURNAL_CITATION;
+  const doi = meta.doi ? ` ${meta.doi}.` : '';
+  const build = (journalTitle: string) =>
+    `${meta.author}. \u201C${meta.title}.\u201D ${journalTitle} ${volume}, no. ${issue} (${year}): ${range.first}\u2013${range.last}.${doi}`;
+  return { copyText: build(journal), html: build(`<em>${journal}</em>`) };
 }
