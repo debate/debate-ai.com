@@ -12,6 +12,8 @@ import {
   schoolStrengthTable,
   schoolSeasonKey,
   schoolSeasonScores,
+  schoolNamesBySeasonKey,
+  schoolSeasonEvent,
   schoolSeasonsFromEntries,
   schoolSeasonYear,
   type SchoolSeason,
@@ -58,6 +60,20 @@ describe("best teams by school", () => {
   it("keys schools the way profile handles do", () => {
     for (const name of ["Harker", "St. Mark's (TX)", "Café Prep"]) expect(schoolSeasonKey(name)).toBe(profileSlug(name));
     expect(schoolSeasonYear("24-25")).toBe(2025);
+  });
+
+  it("names each school as the ratings spell it, keyed by handle", () => {
+    const names = schoolNamesBySeasonKey(data);
+    expect(names.get("harker")).toBe("Harker");
+    expect(names.get("whitney-young")).toBe("Whitney Young");
+    expect(names.size).toBe(2);
+  });
+
+  it("maps a ratings format to its school-page event, or none", () => {
+    expect(schoolSeasonEvent("hspolicy")).toBe("Policy");
+    expect(schoolSeasonEvent("hsld")).toBe("Lincoln-Douglas");
+    expect(schoolSeasonEvent("hspf")).toBe("Public Forum");
+    expect(schoolSeasonEvent("collegecx" as never)).toBeNull();
   });
 
   it("takes the current season from the page's rows", () => {
