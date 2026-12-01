@@ -4,6 +4,7 @@ import {
   APP_FEATURES,
   FEATURE_CATEGORY_DESCRIPTIONS,
   FEATURE_CATEGORY_LABELS,
+  FEATURE_SUBGROUP_META,
   GITHUB_DOCS_BASE_URL,
   buildFeatureCatalogSummaryText,
   buildFeatureSections,
@@ -60,6 +61,26 @@ describe("APP_FEATURES", () => {
     const used = new Set(APP_FEATURES.map((feature) => feature.category));
     for (const category of Object.keys(FEATURE_CATEGORY_LABELS) as FeatureCategory[]) {
       expect(used.has(category)).toBe(true);
+    }
+  });
+
+  it("files Pre-Round Intelligence as a sub-group of Practice & Coaching, not a category of its own", () => {
+    expect(Object.keys(FEATURE_CATEGORY_LABELS)).not.toContain("intelligence");
+    expect(Object.values(FEATURE_CATEGORY_LABELS)).not.toContain("Pre-Round Intelligence");
+    const practice = buildFeatureSections(APP_FEATURES).find((s) => s.category === "practice")!;
+    expect(practice.label).toBe("Practice & Coaching");
+    expect(practice.subgroups.map((group) => group.label)).toEqual(["Pre-Round Intelligence"]);
+    expect(practice.subgroups[0].description).toBe(
+      "What you know about the opponent and judge before the round starts.",
+    );
+    expect(practice.subgroups[0].entries.map((feature) => feature.href)).toEqual(["/practice/judge-decision"]);
+    expect(practice.entries.map((feature) => feature.id)).toContain("ai-judge-decision");
+    expect(practice.ungroupedEntries.map((feature) => feature.id)).not.toContain("ai-judge-decision");
+  });
+
+  it("only uses declared sub-groups", () => {
+    for (const feature of APP_FEATURES) {
+      if (feature.subgroup) expect(FEATURE_SUBGROUP_META[feature.subgroup]).toBeTruthy();
     }
   });
 

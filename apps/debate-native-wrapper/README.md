@@ -44,6 +44,7 @@ native-wrapper/
 │   ├── src/system_info.rs  # the one command the site can call: what OS/distro this is
 │   ├── src/mini_player.rs  # the always-on-top mini player window the site can pop a page into
 │   ├── src/desktop_bridge.rs # loopback server so the site in a browser can reach the running app
+│   ├── src/local_folders.rs # folders on this computer shown in the sidebar's My Personal Files tree
 │   ├── src/find_bar.rs     # injects find_bar.js: Ctrl+F / Cmd+F find in page on every page
 │   ├── capabilities/       # Tauri's permission grants (default.json + a scoped remote.json)
 │   ├── permissions/        # app-level ACL entries the capabilities above reference
@@ -199,3 +200,38 @@ an answer; others get a 403 with no CORS headers, so other sites can't drive the
 it. The site sends the POST as `text/plain` to skip a preflight. Chrome and Edge ask the user
 once whether the site may reach local apps (Local Network Access); Safari blocks `http://`
 loopback requests from https pages, so there the site falls back to its popup.
+
+## Local folders in the file sidebar
+
+The site's "My Personal Files" sidebar can show real folders from this computer.
+`src-tauri/src/local_folders.rs` lets the user pick a folder (the dialog plugin, opened from Rust),
+remembers it, lists it a directory at a time, and tells the page when it changes on disk. The page
+only ever holds a folder id and a path *inside* that folder, never an absolute path, so a page
+cannot name `/etc` or `C:\Windows`. The commands are granted by `permissions/allow-local-folders.toml`
+to the main window and to the trusted origins in `capabilities/remote.json` (generated, along with
+the event listen permissions the page needs for change notifications).
+
+| Command | Does |
+| --- | --- |
+| `local_folders_list` | The remembered folders, each with whether it is reachable now |
+| `local_folders_add` | Opens the system folder picker and remembers the choice (`null` if cancelled) |
+| `local_folders_remove` | Forgets a folder. Nothing is written to or deleted from the disk |
+| `local_folders_read_dir { id, path, includeHidden }` | One directory's entries, folders first |
+| `local_folders_read_file { id, path }` | The file's bytes, so the editor can import a copy |
+| `local_folders_open_external { id, path }` | Opens the file in the system's default app |
+| `local_folders_watch { id, paths }` | Watches the directories the sidebar has open; emits `local-folders-changed` |
+
+The remembered folders live in `local-folders.json` in the app's config directory. The tree keeps
+in sync through the watcher, a refresh when the window regains focus, and a Refresh button.
+
+Limits, all enforced in Rust:
+
+- A directory lists at most 5,000 entries (the sidebar says when it is cut), and only open
+  directories are read or watched (at most 256 watched at once), so very large folders stay cheap.
+- Files over 25 MB are not imported into the editor; they open in their default app instead.
+- Hidden files (dotfiles and the Windows hidden attribute) are listed only when the user turns
+  them on.
+- A symlink that points outside its folder is shown but cannot be opened or expanded. Paths are
+  canonicalised and must stay inside the folder, so `..` and symlinks cannot escape it.
+- Programs and scripts (`.exe`, `.sh`, `.app` and similar) are never opened from the sidebar.
+- Desktop only. On mobile, and on the web, the commands are absent and the sidebar shows nothing.
