@@ -142,6 +142,29 @@ export function seasonYears(now: Date = new Date()): string[] {
 }
 
 /**
+ * Steps from `current` to the neighbouring season in `years`, wrapping around:
+ * "newer" past the newest season lands on the oldest, "older" past the oldest
+ * lands on the newest. A `current` that is not in the list (e.g. "All time")
+ * enters the list at the newest season for "newer" and the oldest for "older".
+ *
+ * @param years - Season year strings, newest first.
+ * @param current - The currently selected value.
+ * @param direction - `"older"` or `"newer"`.
+ * @returns The season year to select, or `null` when `years` is empty.
+ */
+export function stepSeason(
+  years: readonly string[],
+  current: string,
+  direction: "older" | "newer",
+): string | null {
+  if (years.length === 0) return null;
+  const index = years.indexOf(current);
+  if (index === -1) return direction === "newer" ? years[0] : years[years.length - 1];
+  const delta = direction === "older" ? 1 : -1;
+  return years[(index + delta + years.length) % years.length];
+}
+
+/**
  * Display label for a season year: `"2027"` becomes `"2026-27"`.
  *
  * @param year - Season year (the year the season ends in).
