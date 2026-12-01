@@ -58,6 +58,7 @@ export {
   siteRatingUnclamped,
   loadCsvRankingDataset,
   offsetEntryRatings,
+  rankBySiteRating,
   offsetFieldStatistics,
   toSiteRating,
   formatSiteRating,
