@@ -670,13 +670,16 @@ jobs:
           path: ${{ runner.temp }}/deb
 
       # Ubuntu 24.04 blocks unprivileged user namespaces, which bwrap (the
-      # flatpak-builder sandbox) needs.
-      - name: Install flatpak, org.flatpak.Builder and the GNOME runtime
+      # flatpak-builder sandbox) needs. The build uses the host flatpak-builder:
+      # org.flatpak.Builder cannot see the runtimes installed here and tries to
+      # reinstall them through D-Bus, which does not exist on a headless runner.
+      # org.flatpak.Builder is still installed for flatpak-builder-lint.
+      - name: Install flatpak, flatpak-builder and the GNOME runtime
         run: |
           set -euo pipefail
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           sudo apt-get update
-          sudo apt-get install -y flatpak
+          sudo apt-get install -y flatpak flatpak-builder
           RUNTIME="$(sed -n "s/^runtime-version: '\(.*\)'$/\1/p" "$WRAPPER"/flatpak/*.yml | head -n 1)"
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak install --user -y --noninteractive flathub org.flatpak.Builder "org.gnome.Platform//$RUNTIME" "org.gnome.Sdk//$RUNTIME"
@@ -764,7 +767,17 @@ jobs:
           set -euo pipefail
           VERSION="$(jq -r .version "$WRAPPER/src-tauri/tauri.conf.json")"
           NAME="$(jq -r .productName "$WRAPPER/src-tauri/tauri.conf.json" | tr ' ' '.')"
-          case "$SNAP_FILE" in /*) SRC="$SNAP_FILE" ;; *) SRC="$WRAPPER/snapcraft/$SNAP_FILE" ;; esac
+          # snapcore/action-build reports the .snap relative to the workspace
+          # root (it already includes the build path), but accept a bare file
+          # name or an absolute path too.
+          if [ -f "$SNAP_FILE" ]; then
+            SRC="$SNAP_FILE"
+          elif [ -f "$WRAPPER/snapcraft/$SNAP_FILE" ]; then
+            SRC="$WRAPPER/snapcraft/$SNAP_FILE"
+          else
+            echo "::error::Cannot find the built .snap ($SNAP_FILE)." >&2
+            exit 1
+          fi
           OUT="$GITHUB_WORKSPACE/${NAME}_${VERSION}_amd64.snap"
           cp "$SRC" "$OUT"
           echo "path=$OUT" >> "$GITHUB_OUTPUT"
