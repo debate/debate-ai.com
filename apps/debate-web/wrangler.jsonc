@@ -47,11 +47,13 @@
 	// env.production, then redeploy. Without it that provider shows as
 	// unavailable and Resend is the only transport.
 	// "send_email": [{ "name": "EMAIL" }],
-	// Workers AI, for Cloudflare read-aloud (Deepgram Aura) behind /api/tts:
-	// the docs Voice button and the card editor's Read aloud. Without it the
+	// Workers AI, for the opt-in Cloudflare read-aloud voices (Deepgram Aura)
+	// behind /api/tts: the docs Voice button and the card editor's Read aloud.
+	// Kokoro is the default voice; Aura is capped at 20 calls a day per account
+	// (lib/tts/aura-usage.ts), after which Kokoro speaks. Without it the
 	// route can only reach Workers AI through the REST API
 	// (CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_AI_API_TOKEN), and with neither set
-	// every Cloudflare request answered 503. Not inherited by named
+	// Aura requests are spoken by Kokoro instead. Not inherited by named
 	// environments, so env.production repeats it.
 	"ai": {
 		"binding": "AI"
