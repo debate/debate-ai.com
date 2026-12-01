@@ -27,6 +27,7 @@ import {
 } from "../../index";
 import type { VideoDebateStyle as DebateStyle } from "../../topics/debate-topics";
 import { COLLEGE_HANDLE_ALIASES, COLLEGE_SCHOOL_NAMES } from "../../schools/school-alias-data";
+import { HS_SCHOOL_HANDLE_ALIASES } from "../../schools/hs-school-aliases";
 
 /**
  * Lowercase, dash-separated URL segment for a school or team name. Accents are
@@ -146,7 +147,11 @@ export function schoolHandle(school: string): string {
  * `COLLEGE_HANDLE_ALIASES` (`schools/school-alias-data.ts`) folds them into one.
  */
 export function rawSchoolHandle(school: string): string {
-  const slug = profileSlug(withoutUniversity(school));
+  const stripped = withoutUniversity(school);
+  const slug = profileSlug(stripped);
+  // A university never joins the high school of the same short name
+  // ("Bellarmine University" is not Bellarmine College Preparatory).
+  if (HS_SCHOOL_HANDLE_ALIASES[slug] && stripped !== (school ?? "").trim()) return profileSlug(school);
   return SCHOOL_HANDLE_OVERRIDES[slug] ?? slug;
 }
 
@@ -167,6 +172,7 @@ export const SCHOOL_HANDLE_OVERRIDES: Readonly<Record<string, string>> = {
   "st-marks-school-of-texas": "st-marks",
   "st-mark-s-tx": "st-marks",
   "st-marks-tx": "st-marks",
+  ...HS_SCHOOL_HANDLE_ALIASES,
 };
 
 /**
@@ -183,6 +189,7 @@ export function canonicalSchoolHandle(slug: string): string {
   const stripped = target
     .replace(/^(?:the-)?university-of-(?:the-)?/, "")
     .replace(/-university(?:-[a-z]{2})?$/, "");
+  if (stripped !== target && HS_SCHOOL_HANDLE_ALIASES[stripped]) return alias(target);
   return alias(SCHOOL_HANDLE_OVERRIDES[stripped] ?? (stripped || target));
 }
 
