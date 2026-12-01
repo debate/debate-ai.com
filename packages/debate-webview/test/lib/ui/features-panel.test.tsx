@@ -32,37 +32,50 @@ describe("FeaturesPanel", () => {
     expect(html).toMatch(/<h2 class="sr-only">\s*Latest videos\s*<\/h2>/);
   });
 
-  it("renders only the first category's features on load", () => {
-    const [first, ...rest] = buildFeatureSections(APP_FEATURES);
-    expect(html).toContain(`data-testid="features-tabpanel-${first.category}"`);
-    for (const feature of first.entries) {
-      expect(html).toContain(`href="${feature.href}"`);
-    }
-    for (const section of rest) {
+  it("lands on the CARDS tab: only its panel renders on load, no feature category", () => {
+    const sections = buildFeatureSections(APP_FEATURES);
+    expect(html).toContain('data-testid="features-tabpanel-cards"');
+    for (const section of sections) {
       expect(html).not.toContain(`data-testid="features-tabpanel-${section.category}"`);
     }
   });
 
-  it("renders a tab per category with its count, the first one selected", () => {
+  it("renders the Core Workspaces features when only the categories are shown", () => {
+    const [first, ...rest] = buildFeatureSections(APP_FEATURES);
+    expect(first.label).toBe("Core Workspaces");
+    const categories = renderToStaticMarkup(<FeaturesPanel cards={false} />);
+    expect(categories).toContain(`data-testid="features-tabpanel-${first.category}"`);
+    expect(categories).not.toContain('data-testid="features-tabpanel-cards"');
+    for (const feature of first.entries) {
+      expect(categories).toContain(`href="${feature.href}"`);
+    }
+    for (const section of rest) {
+      expect(categories).not.toContain(`data-testid="features-tabpanel-${section.category}"`);
+    }
+  });
+
+  it("renders CARDS first, Core Workspaces second, then the categories in order with their counts", () => {
     const sections = buildFeatureSections(APP_FEATURES);
     expect(html).toContain('role="tablist"');
-    for (const section of sections) {
-      expect(html).toContain(`id="features-tab-${section.category}"`);
-    }
+    const ids = [...html.matchAll(/id="features-tab-([a-z]+)"/g)].map((m) => m[1]);
+    expect(ids).toEqual(["cards", ...sections.map((section) => section.category)]);
+    expect(ids[1]).toBe("workspaces");
     expect(html.match(/aria-selected="true"/g)).toHaveLength(1);
-    expect(html).toMatch(
-      new RegExp(`id="features-tab-${sections[0].category}" aria-selected="true"`),
-    );
+    expect(html).toMatch(/id="features-tab-cards" aria-selected="true"/);
+    expect(html).toMatch(/CARDS<span class="tabular-nums opacity-60">\(4\)<\/span>/);
+    expect(CARDS_VISION).toHaveLength(4);
     expect(html).toContain("Core Workspaces");
     // Server rendering escapes the ampersand.
     expect(html).toContain("Recognition &amp; Progress");
-    expect(html).toContain(`(${sections[0].entries.length})`);
+    for (const section of sections) {
+      expect(html).toContain(`${section.label.replace(/&/g, "&amp;")}<span class="tabular-nums opacity-60">(${section.entries.length})</span>`);
+    }
   });
 
   it("embeds the Drive folder of PDF guides in the Documents tab only", () => {
     expect(html).not.toContain('data-testid="documents-folder-viewer"');
     const documents = APP_FEATURES.filter((feature) => feature.category === "documents");
-    const single = renderToStaticMarkup(<FeaturesPanel entries={documents} />);
+    const single = renderToStaticMarkup(<FeaturesPanel entries={documents} cards={false} />);
     expect(single).toContain('data-testid="features-tabpanel-documents"');
     expect(single).toContain('data-testid="documents-folder-viewer"');
     expect(single).toContain("drive.google.com/embeddedfolderview");
@@ -76,7 +89,7 @@ describe("FeaturesPanel", () => {
     // `/docs/features/…` without the source file's extension. Prediction Markets
     // sits on a later tab, so it is rendered on its own here.
     const single = renderToStaticMarkup(
-      <FeaturesPanel entries={[APP_FEATURES.find((f) => f.id === "prediction-markets")!]} />,
+      <FeaturesPanel entries={[APP_FEATURES.find((f) => f.id === "prediction-markets")!]} cards={false} />,
     );
     expect(single).toContain("/docs/features/prediction-markets");
     expect(single).not.toContain("prediction-markets.md");
@@ -117,6 +130,8 @@ describe("FeaturesPanel", () => {
 
   it("renders the CARDS overview and every point of its vision", () => {
     expect(html).toContain('id="cards-vision"');
+    expect(html).toContain("Overview");
+    expect(html).toContain("Features &amp; Capabilities");
     expect(html).toContain("Crowdsourced Annotated Research for Debating Solutions (CARDS)");
     expect(html).toContain("war of warrants");
     for (const point of CARDS_VISION) {
@@ -128,7 +143,7 @@ describe("FeaturesPanel", () => {
 
   it("renders only the entries it is given", () => {
     const single = renderToStaticMarkup(
-      <FeaturesPanel entries={[APP_FEATURES.find((f) => f.id === "prediction-markets")!]} />,
+      <FeaturesPanel entries={[APP_FEATURES.find((f) => f.id === "prediction-markets")!]} cards={false} />,
     );
     expect(single).toContain("Prediction Markets");
     expect(single).not.toContain("Practice Debates");
@@ -138,11 +153,11 @@ describe("FeaturesPanel", () => {
 
   it("renders the shared EmptyState when no feature matches the search query", () => {
     const single = renderToStaticMarkup(
-      <FeaturesPanel entries={[APP_FEATURES.find((f) => f.id === "prediction-markets")!]} />,
+      <FeaturesPanel entries={[APP_FEATURES.find((f) => f.id === "prediction-markets")!]} cards={false} />,
     );
     expect(single).not.toContain('data-slot="empty-state"');
 
-    const empty = renderToStaticMarkup(<FeaturesPanel entries={[]} />);
+    const empty = renderToStaticMarkup(<FeaturesPanel entries={[]} cards={false} />);
     expect(empty).toContain('data-slot="empty-state"');
     expect(empty).toContain("No features match &quot;&quot;.");
   });
@@ -150,9 +165,10 @@ describe("FeaturesPanel", () => {
   it("gives every card its own hover hue", () => {
     // Unitless, because `globals.css` adds it to the bare `--accent-hue`
     // inside one `calc()`.
-    // Only the selected (first) tab's cards are on the page.
+    // Only the selected (first category) tab's cards are on the page.
+    const categories = renderToStaticMarkup(<FeaturesPanel cards={false} />);
     for (const entry of buildFeatureSections(APP_FEATURES)[0].entries) {
-      expect(html).toContain(`--da-card-hue:${cardHueShift(APP_FEATURES.indexOf(entry))}`);
+      expect(categories).toContain(`--da-card-hue:${cardHueShift(APP_FEATURES.indexOf(entry))}`);
     }
     expect(html).toContain("da-card-tint");
   });
@@ -164,7 +180,7 @@ describe("FeaturesPanel", () => {
     // Rendered alone it is the only card on the page, but it keeps the hue its
     // catalog position gives it — so searching does not recolour the grid.
     const single = renderToStaticMarkup(
-      <FeaturesPanel entries={[APP_FEATURES.find((f) => f.id === "prediction-markets")!]} />,
+      <FeaturesPanel entries={[APP_FEATURES.find((f) => f.id === "prediction-markets")!]} cards={false} />,
     );
     expect(single).toContain(`--da-card-hue:${cardHueShift(0)}`);
   });

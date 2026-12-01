@@ -26,6 +26,11 @@ on:
         required: false
         type: boolean
         default: false
+      deploy_production:
+        description: 'Deploy the production Worker debate-ai-com (uncheck for a build-and-test run with no migrations, uploads or deploy). Pushes to master always deploy.'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -133,6 +138,12 @@ jobs:
     # skipped before the matrix is evaluated.
     if: needs.discover.outputs.apps != '[]'
     runs-on: ubuntu-latest
+
+    env:
+      # A push to master always deploys. A manual run deploys only when
+      # `deploy_production` is ticked; otherwise it builds and tests and stops
+      # before anything touches production (D1 migrations, R2 uploads, deploy).
+      DEPLOY_PRODUCTION: ${{ github.event_name != 'workflow_dispatch' || inputs.deploy_production }}
 
     strategy:
       fail-fast: false
@@ -256,6 +267,7 @@ jobs:
       # only `bun run deploy` called it — this workflow went straight to
       # `wrangler deploy`, so every migration merged since then never landed.
       - name: Apply D1 migrations
+        if: env.DEPLOY_PRODUCTION == 'true'
         env:
           CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
           CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
@@ -276,7 +288,7 @@ jobs:
       # that could not be created fails the deploy step below on the binding.
       - name: Archive build assets
         continue-on-error: true
-        if: hashFiles(format('apps/{0}/lib/redirects/missing-build-file.ts', matrix.app)) != ''
+        if: env.DEPLOY_PRODUCTION == 'true' && hashFiles(format('apps/{0}/lib/redirects/missing-build-file.ts', matrix.app)) != ''
         env:
           CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
           CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
@@ -296,7 +308,7 @@ jobs:
       # does not hold the deploy back.
       - name: Upload brand assets
         continue-on-error: true
-        if: hashFiles(format('apps/{0}/lib/brand-assets/index.ts', matrix.app)) != ''
+        if: env.DEPLOY_PRODUCTION == 'true' && hashFiles(format('apps/{0}/lib/brand-assets/index.ts', matrix.app)) != ''
         env:
           CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
           CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
@@ -316,7 +328,13 @@ jobs:
       # Worker reached 63.85 MiB of Cloudflare's 64 MiB cap, and Cloudflare
       # reported that as 10002 rather than a size error (see
       # serverDropsOrtWasm in apps/debate-web/vite.config.ts).
+      #
+      # The production Worker name lives in the app's `deploy.json`
+      # (`productionWorkerName`), not here, and is passed as `--name` so it
+      # overrides the `name` in wrangler.jsonc. An app without a deploy.json
+      # deploys under its wrangler config's own name.
       - name: Deploy Worker with Wrangler
+        if: env.DEPLOY_PRODUCTION == 'true'
         env:
           CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
           CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
@@ -324,8 +342,17 @@ jobs:
         run: |
           set -o pipefail
           log="${RUNNER_TEMP}/wrangler-deploy.log"
+          name_args=()
+          if [[ -f deploy.json ]]; then
+            worker_name=$(jq -er '.productionWorkerName | select(type == "string" and length > 0)' deploy.json) || {
+              echo "::error::apps/${{ matrix.app }}/deploy.json has no productionWorkerName."
+              exit 1
+            }
+            name_args=(--name "${worker_name}")
+            echo "Deploying production Worker: ${worker_name}"
+          fi
           for attempt in 1 2 3; do
-            if bunx wrangler deploy 2>&1 | tee "${log}"; then
+            if bunx wrangler deploy "${name_args[@]}" 2>&1 | tee "${log}"; then
               exit 0
             fi
             if [[ "${attempt}" -lt 3 ]] && grep -Eq 'code: (10002|10013)\]|fetch failed|ECONNRESET|ETIMEDOUT|socket hang up|50[234] ' "${log}"; then
@@ -335,3 +362,9 @@ jobs:
             fi
             exit 1
           done
+
+      - name: Note skipped deploy
+        if: env.DEPLOY_PRODUCTION != 'true'
+        run: |
+          echo "::notice::Build and tests only: deploy_production was not ticked, so nothing was migrated, uploaded or deployed."
+          echo "**Build only: production deploy skipped (tick \`deploy_production\` to deploy \`debate-ai-com\`).**" >> "${GITHUB_STEP_SUMMARY}"
