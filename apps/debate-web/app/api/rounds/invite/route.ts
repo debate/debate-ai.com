@@ -132,15 +132,14 @@ export async function POST(req: NextRequest) {
         console.error("Failed to render the round invite email", error)
         return null
       })
-      const { applyUnsubscribeUrl, isEmailUnsubscribed, unsubscribeUrlFor } = await import(
-        "@/lib/emails/unsubscribe"
-      )
+      const { applyUnsubscribeUrl, unsubscribeUrlFor } = await import("@/lib/emails/unsubscribe")
+      const { canEmailKind } = await import("@/lib/emails/notification-settings")
       const db = await getDBFromContext().catch(() => null)
       const results = !invite
         ? emailRecipients.map(() => ({ status: "rejected" as const }))
         : await Promise.allSettled(
             emailRecipients.map(async (email) => {
-              if (db && (await isEmailUnsubscribed(db, email))) {
+              if (db && !(await canEmailKind(db, email, "round-invite"))) {
                 throw new Error("unsubscribed")
               }
               const unsub = unsubscribeUrlFor(email, req.nextUrl.origin)

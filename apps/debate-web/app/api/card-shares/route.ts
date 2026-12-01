@@ -221,14 +221,13 @@ async function emailShareRecipients(
       .select({ email: user.email })
       .from(user)
       .where(inArray(user.id, recipientIds))
-    const { applyUnsubscribeUrl, isEmailUnsubscribed, unsubscribeUrlFor } = await import(
-      "@/lib/emails/unsubscribe"
-    )
+    const { applyUnsubscribeUrl, unsubscribeUrlFor } = await import("@/lib/emails/unsubscribe")
+    const { canEmailKind } = await import("@/lib/emails/notification-settings")
     const email = await renderEmail("file-invite", invite)
     const resend = new Resend(resendKey)
     const results = await Promise.allSettled(
       recipients.map(async ({ email: to }: { email: string }) => {
-        if (await isEmailUnsubscribed(db, to)) return { error: null }
+        if (!(await canEmailKind(db, to, "file-invite"))) return { error: null }
         const unsub = unsubscribeUrlFor(to, invite.baseUrl)
         return resend.emails.send({
           from: `${APP_NAME} <${APP_EMAIL}>`,

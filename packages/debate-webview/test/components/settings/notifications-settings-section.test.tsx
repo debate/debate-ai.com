@@ -10,6 +10,7 @@ const tauri = vi.hoisted(() => ({
 vi.mock("../../../src/lib/native/tauri", () => tauri);
 
 import { NotificationsSettingsSection } from "../../../src/components/settings/sections/NotificationsSettingsSection";
+import { NOTIFICATION_CATEGORIES, defaultNotificationPreferences } from "../../../src/lib/notifications/preferences";
 import { bodyText, button, cleanup, clickAsync, flush, installDomShims, mockFetch, mount } from "../../helpers/dom";
 
 beforeAll(() => installDomShims());
@@ -18,6 +19,7 @@ beforeEach(() => {
   tauri.isNativeWrapper.mockReturnValue(false);
 });
 afterEach(() => {
+  staffFlag.value = false;
   cleanup();
   vi.clearAllMocks();
 });
@@ -26,8 +28,11 @@ const settings = (overrides: Record<string, unknown> = {}) => ({
   email: "debater@example.com",
   emailUnsubscribed: false,
   pushEnabled: false,
+  preferences: defaultNotificationPreferences(),
   ...overrides,
 });
+
+const staffFlag = { value: false };
 
 function routes(initial = settings(), putStatus = 200) {
   const state = { value: initial };
@@ -38,11 +43,14 @@ function routes(initial = settings(), putStatus = 200) {
       status: putStatus,
       respond: ({ body }: { body: unknown }) => {
         if (putStatus >= 400) return { error: "Save failed" };
-        state.value = { ...state.value, ...(body as object) };
-        return { notifications: state.value };
+        const { preferences, ...rest } = body as { preferences?: Record<string, object> };
+        const merged = { ...state.value.preferences } as Record<string, object>;
+        for (const [id, patch] of Object.entries(preferences ?? {})) merged[id] = { ...merged[id], ...patch };
+        state.value = { ...state.value, ...rest, preferences: merged } as typeof state.value;
+        return { notifications: state.value, staff: staffFlag.value };
       },
     },
-    { match: "/api/settings/notifications", respond: () => ({ notifications: state.value }) },
+    { match: "/api/settings/notifications", respond: () => ({ notifications: state.value, staff: staffFlag.value }) },
   ]);
 }
 
@@ -183,5 +191,81 @@ describe("NotificationsSettingsSection", () => {
     await flush();
     await clickAsync(button("Turn off push notifications"));
     expect(bodyText()).toContain("Save failed");
+  });
+
+  describe("preferences table", () => {
+    const switchFor = (label: string) => {
+      const el = document.querySelector<HTMLButtonElement>(`button[role="switch"][aria-label="${label}"]`);
+      if (!el) throw new Error(`No switch ${label}`);
+      return el;
+    };
+    const visible = NOTIFICATION_CATEGORIES.filter((category) => !("staffOnly" in category && category.staffOnly));
+
+    it("lists every category with a Notices and an Emails switch, both on by default", async () => {
+      routes();
+      mount(<NotificationsSettingsSection signedIn />);
+      await flush();
+      expect(document.querySelectorAll("tbody tr")).toHaveLength(visible.length);
+      for (const category of visible) {
+        expect(bodyText()).toContain(category.label);
+        expect(switchFor(`${category.label}: in-app notices`).getAttribute("aria-checked")).toBe("true");
+        expect(switchFor(`${category.label}: emails`).getAttribute("aria-checked")).toBe("true");
+      }
+      expect(bodyText()).not.toContain("Moderator and admin alerts");
+    });
+
+    it("shows the moderator row only to staff", async () => {
+      staffFlag.value = true;
+      routes();
+      mount(<NotificationsSettingsSection signedIn />);
+      await flush();
+      expect(bodyText()).toContain("Moderator and admin alerts");
+    });
+
+    it("saves one switch at a time and reflects the stored value", async () => {
+      const { calls } = routes();
+      mount(<NotificationsSettingsSection signedIn />);
+      await flush();
+      await clickAsync(switchFor("Prediction markets: emails"));
+      await clickAsync(switchFor("Rankings: in-app notices"));
+      expect(puts(calls)).toEqual([
+        { preferences: { "prediction-markets": { emails: false } } },
+        { preferences: { rankings: { notices: false } } },
+      ]);
+      expect(switchFor("Prediction markets: emails").getAttribute("aria-checked")).toBe("false");
+      expect(switchFor("Prediction markets: in-app notices").getAttribute("aria-checked")).toBe("true");
+      expect(switchFor("Rankings: in-app notices").getAttribute("aria-checked")).toBe("false");
+      await clickAsync(switchFor("Prediction markets: emails"));
+      expect(puts(calls).at(-1)).toEqual({ preferences: { "prediction-markets": { emails: true } } });
+    });
+
+    it("shows a save failure and leaves the switch where the server has it", async () => {
+      routes(settings(), 500);
+      mount(<NotificationsSettingsSection signedIn />);
+      await flush();
+      await clickAsync(switchFor("Rankings: emails"));
+      expect(bodyText()).toContain("Save failed");
+      expect(switchFor("Rankings: emails").getAttribute("aria-checked")).toBe("true");
+    });
+
+    it("turns every Emails switch off and disabled while unsubscribed, keeps Notices live, and restores on resubscribe", async () => {
+      const prefs = defaultNotificationPreferences();
+      prefs.rankings.emails = false;
+      routes(settings({ emailUnsubscribed: true, preferences: prefs }));
+      mount(<NotificationsSettingsSection signedIn />);
+      await flush();
+      for (const category of visible) {
+        const emails = switchFor(`${category.label}: emails`);
+        expect(emails.getAttribute("aria-checked")).toBe("false");
+        expect(emails.disabled).toBe(true);
+        expect(switchFor(`${category.label}: in-app notices`).disabled).toBe(false);
+      }
+      expect(bodyText()).toContain("You are unsubscribed from all email");
+
+      await clickAsync(button("Resubscribe to emails"));
+      expect(switchFor("Judging: emails").getAttribute("aria-checked")).toBe("true");
+      expect(switchFor("Judging: emails").disabled).toBe(false);
+      expect(switchFor("Rankings: emails").getAttribute("aria-checked")).toBe("false");
+    });
   });
 });

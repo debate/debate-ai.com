@@ -16,7 +16,7 @@ import {
   eloFromSiteRating,
   formatSiteRating,
   isBalanced,
-  legendTier,
+  ratingBadgeTier,
   offsetEntryRatings,
   partnersBalanced,
   sidesBalanced,
@@ -96,7 +96,7 @@ describe("10.0 needs balance and a higher threshold", () => {
     expect(e.balanced).toBe(false);
     expect(e.rating).toBe(UNBALANCED_RATING_MAX);
     expect(formatSiteRating(e.rating)).toBe("9.9");
-    expect(legendTier(e.rating)).toBe("silver");
+    expect(ratingBadgeTier(e.rating)).toBe("gold");
   });
 
   it("gives a balanced team past the threshold a 10.0", () => {
@@ -104,7 +104,7 @@ describe("10.0 needs balance and a higher threshold", () => {
     expect(e.balanced).toBe(true);
     expect(e.rating).toBe(RATING_MAX);
     expect(formatSiteRating(e.rating)).toBe("10.0");
-    expect(legendTier(e.rating)).toBe("gold");
+    expect(ratingBadgeTier(e.rating)).toBe("diamond");
   });
 
   it("holds a balanced team just under the 10.0 threshold at 9.9", () => {

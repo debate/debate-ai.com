@@ -28,7 +28,7 @@ import { SchoolLogo } from "./SchoolLogo"
 import { SchoolStateCode, splitSchoolState } from "./SchoolStateCode"
 import { useSchoolLogo } from "./lib/school-art-settings"
 import { LegendaryBadge, ROW_TIER_CLASS, rowTier, type RowTier } from "./rowTier"
-import { LegendStatusBadge } from "./LegendStatusBadge"
+import { RatingBadge } from "./RatingBadge"
 import { RatingDigits } from "./RatingDigits"
 import { TeamLabel } from "./team-label/TeamLabel"
 import { teamDisplayParts } from "../index"
@@ -104,7 +104,7 @@ const COLUMNS: Column[] = [
     render: (r) => (
       <span className="inline-flex flex-col items-end gap-0.5">
         <RatingDigits value={r.bestRating} />
-        <LegendStatusBadge rating={r.bestRating} />
+        <RatingBadge rating={r.bestRating} />
       </span>
     ),
   },
