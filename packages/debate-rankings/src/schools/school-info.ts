@@ -34,6 +34,25 @@ export function websiteLabel(url: string): string {
   return url.replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/$/, "")
 }
 
+/** Looked up once per school: list rows render this for every school name. */
+const TYPE_CACHE = new Map<string, SchoolInfo["type"]>()
+
+/**
+ * Whether a school is public or private: the bundled row when it has one,
+ * else its place on the academics lists; `null` when neither knows it (never
+ * a guess).
+ *
+ * @param school - The school as the rankings or a profile spell it.
+ */
+export function schoolType(school: string | null | undefined): SchoolInfo["type"] {
+  if (!school) return null
+  const cached = TYPE_CACHE.get(school)
+  if (cached !== undefined) return cached
+  const type = BY_HANDLE.get(schoolHandle(school))?.[3] ?? findAcademicCategoryRank(school)?.category ?? null
+  TYPE_CACHE.set(school, type)
+  return type
+}
+
 /**
  * The info block for a school.
  *
@@ -46,6 +65,5 @@ export function schoolInfo(school: string, saved?: Partial<SchoolLocation> | nul
   const state = normalizeStateCode(saved?.state) ?? (row?.[2] || null) ?? schoolLocation(school).state
   // The bundled city only goes with its own state.
   const city = savedCity ?? (row?.[1] && (!row[2] || row[2] === state) ? row[1] : null)
-  const type = row?.[3] ?? findAcademicCategoryRank(school)?.category ?? null
-  return { city, state, type, website: websiteUrl(row?.[4]) }
+  return { city, state, type: schoolType(school), website: websiteUrl(row?.[4]) }
 }

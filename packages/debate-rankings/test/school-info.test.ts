@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { schoolInfo, websiteLabel, websiteUrl } from "../src/schools/school-info"
+import { schoolInfo, schoolType, websiteLabel, websiteUrl } from "../src/schools/school-info"
 import { SCHOOL_INFO_ROWS } from "../src/schools/school-info-data"
 
 describe("school info", () => {
@@ -23,6 +23,17 @@ describe("school info", () => {
       expect(state === "" || /^[A-Z]{2}$/.test(state)).toBe(true)
       expect(website).not.toMatch(/^https?:/)
     }
+  })
+
+  it("tells public from private by name, and never guesses", () => {
+    expect(schoolType("Kansas")).toBe("Public")
+    expect(schoolType("Greenhill")).toBe("Private")
+    expect(schoolType("Phillips Exeter Academy (NH)")).toBe("Private")
+    expect(schoolType("Nowhere Academy")).toBeNull()
+    expect(schoolType("")).toBeNull()
+    expect(schoolType(null)).toBeNull()
+    expect(schoolType(undefined)).toBeNull()
+    expect(schoolInfo("Kansas").type).toBe(schoolType("Kansas"))
   })
 
   it("formats website links", () => {

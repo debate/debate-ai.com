@@ -17,6 +17,7 @@ import type { EliteSchool, EliteSchoolsChart } from "./ndtEliteSchools"
 import { getHighSchoolWordmark } from "../lib/schoolLogos"
 import { useShowSchoolLogos } from "../lib/school-art-settings"
 import { SchoolStateCode, splitSchoolState } from "../SchoolStateCode"
+import { SchoolTypeMark } from "../SchoolTypeMark"
 
 /**
  * A high school's wordmark (never a college logo of the same short name)
@@ -30,7 +31,12 @@ export function HighSchoolMark({ school }: { school: string }) {
   const showLogos = useShowSchoolLogos()
   const wordmark = showLogos ? getHighSchoolWordmark(school) : null
   const { name, state } = splitSchoolState(school)
-  const code = <SchoolStateCode state={state} />
+  const code = (
+    <>
+      <SchoolStateCode state={state} />
+      <SchoolTypeMark school={school} college={false} />
+    </>
+  )
   if (!wordmark || typeof wordmark === "function") {
     return (
       <>
