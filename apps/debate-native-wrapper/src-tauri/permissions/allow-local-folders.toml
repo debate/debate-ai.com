@@ -1,0 +1,19 @@
+# Grants the local-folders commands (src/local_folders.rs): the OS folder
+# picker, listing and reading files inside the folders the user added, and
+# watching the directories the site's file tree has open.
+#
+# The commands take a folder id and a path relative to that folder, never an
+# absolute path, and refuse anything that resolves outside it, so this does
+# not hand the site the disk. Nothing here writes, renames or deletes.
+[[permission]]
+identifier = "allow-local-folders"
+description = "Add folders from disk through the system folder dialog, list and read files inside only those folders, open one with its default app, and watch the open directories for changes."
+commands.allow = [
+  "local_folders_list",
+  "local_folders_add",
+  "local_folders_remove",
+  "local_folders_read_dir",
+  "local_folders_read_file",
+  "local_folders_open_external",
+  "local_folders_watch",
+]
