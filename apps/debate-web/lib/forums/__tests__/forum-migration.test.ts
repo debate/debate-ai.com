@@ -1,5 +1,5 @@
 /**
- * @fileoverview `migrations/0002_forum_community.sql` against the runtime
+ * @fileoverview `migrations/0003_forum_community.sql` against the runtime
  * forum DDL: it creates every table and index `ensureForumTables` knows, adds
  * every `forum_threads` column a pre-category table lacks, applies to such a
  * table and on top of itself, and leaves the runtime check nothing to write.
@@ -19,7 +19,7 @@ import { resetSchemaGuards } from "@/lib/database/schema-guard";
 import { ensureForumTables, FORUM_DDL, FORUM_POST_COLUMN_DDL } from "../ensure-tables";
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-const MIGRATION = readFileSync(join(APP_ROOT, "migrations/0002_forum_community.sql"), "utf8");
+const MIGRATION = readFileSync(join(APP_ROOT, "migrations/0003_forum_community.sql"), "utf8");
 
 /** The columns `forum_threads` had before categories, likes and moderation. */
 const LEGACY_THREAD_COLUMNS = ["id", "title", "body", "author_id", "deleted_at", "created_at", "updated_at", "last_activity_at"];
@@ -55,7 +55,7 @@ beforeEach(() => {
   resetEnsuredColumns();
 });
 
-describe("migrations/0002_forum_community.sql", () => {
+describe("migrations/0003_forum_community.sql", () => {
   it("creates every table and index the runtime forum check knows", () => {
     const statements = splitStatements(MIGRATION).map(normalize);
     for (const ddl of [...FORUM_DDL, ...FORUM_POST_COLUMN_DDL]) expect(statements).toContain(normalize(ddl));

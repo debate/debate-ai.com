@@ -2,7 +2,7 @@
  * @fileoverview Creates the forum's tables on a live D1 and adds the columns
  * categories, thread likes and moderation brought with them.
  *
- * The tracked migration `apps/debate-web/migrations/0002_forum_community.sql`
+ * The tracked migration `apps/debate-web/migrations/0003_forum_community.sql`
  * applies the same DDL on deploy; this is the per-isolate safety net for a
  * database that has not been migrated yet. Drizzle names every column in a
  * `select()`, so one missing column would fail the whole feed with
