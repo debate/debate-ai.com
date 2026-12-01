@@ -57,11 +57,11 @@ export function referencesLabel(references: number): string {
 
 /** The Volume 1 papers in the order of the cards on the About Journal page, which is also their page order. */
 export const VOLUME_1_PAPERS = [
+  'synergy-slayer-collective-consciousness',
   'synergy-slayer-critiques',
   'synergy-slayer-critical-theory',
   'synergy-slayer-intrinsicness',
   'synergy-slayer-activism',
-  'synergy-slayer-collective-consciousness',
 ] as const;
 
 /** Words per page used to presume a paper's length in pages. */
@@ -110,7 +110,7 @@ export function volumeLabel(): string {
 
 export interface PaperMeta {
   title: string;
-  /** Chicago form: `Gulakov, Alex`, or `Debate AI Institute` when the byline names no person. */
+  /** Chicago form for a byline that names a person (`Last, First`), or `Debate AI Institute` when the byline names no person. */
   author: string;
   /** The `https://doi.org/…` link of the paper's `**DOI: [..](..)**` line, when it has one. */
   doi?: string;

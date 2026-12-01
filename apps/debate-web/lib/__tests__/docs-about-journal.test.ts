@@ -178,11 +178,11 @@ describe("Volume 1 paper card badges", () => {
 
   it("has a card for each of the five papers, in the papers index order", () => {
     expect(cards.map(slugOf)).toEqual([
+      "synergy-slayer-collective-consciousness",
       "synergy-slayer-critiques",
       "synergy-slayer-critical-theory",
       "synergy-slayer-intrinsicness",
       "synergy-slayer-activism",
-      "synergy-slayer-collective-consciousness",
     ])
     expect(cards.map(slugOf)).toEqual([...VOLUME_1_PAPERS])
   })
@@ -240,11 +240,19 @@ describe("Volume 1 paper card badges", () => {
     }
   })
 
-  it("credits Alex Gulakov for the Collective Consciousness paper and the Debate AI Institute for the rest", () => {
-    expect(paperMeta("synergy-slayer-collective-consciousness").author).toBe("Gulakov, Alex")
-    for (const slug of VOLUME_1_PAPERS.filter((s) => s !== "synergy-slayer-collective-consciousness")) {
+  it("credits the Debate AI Institute, not an individual, for every paper", () => {
+    for (const slug of VOLUME_1_PAPERS) {
       expect(paperMeta(slug).author, slug).toBe("Debate AI Institute")
     }
+    const paper = join(JOURNAL_DIR, "synergy-slayer-collective-consciousness")
+    expect(readFileSync(join(paper, "index.mdx"), "utf8")).toMatch(/^\*\*Debate AI Institute, /m)
+    expect(readFileSync(join(paper, "conclusion.mdx"), "utf8")).not.toContain("Gulakov")
+  })
+
+  it("puts the Collective Consciousness paper first, starting at page 1 of Volume 1", () => {
+    expect(VOLUME_1_PAPERS[0]).toBe("synergy-slayer-collective-consciousness")
+    expect(presumedPageRanges()["synergy-slayer-collective-consciousness"]!.first).toBe(1)
+    expect(cards[0]).toContain("pp. 1–")
   })
 
   it("builds the badges as styled HTML pills, and keeps the titles, descriptions and updated text", () => {
