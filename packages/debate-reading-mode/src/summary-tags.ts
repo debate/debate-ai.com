@@ -12,16 +12,25 @@
  * along or drops it with the highlight.
  *
  * `syncSummaryTags` keeps the derived attributes in step after any change:
- * `data-summary-end` on the last highlight of each group (the host draws its
- * badge there) and a `title` of the summary on each.
+ * `data-summary-end` on the last highlight of each group, a `title` of the
+ * summary on each, and `data-summary-block` on the paragraph (or list item,
+ * cell, ...) holding tagged highlights, which the host draws as a small icon
+ * in the paragraph's left gutter.
  */
 
 /** The summary text, on every highlight of the tag. */
 export const SUMMARY_ATTR = 'data-summary-tag';
 /** Shared by the highlights of one tag. */
 export const SUMMARY_GROUP_ATTR = 'data-summary-group';
-/** On the last highlight of each tag, where the host shows its badge. */
+/** On the last highlight of each tag, where the tag ends. */
 export const SUMMARY_END_ATTR = 'data-summary-end';
+/**
+ * On the block (paragraph, list item, ...) that holds tagged highlights: the
+ * accessible label of its gutter icon, "Summary tag: <summary>" for each tag in it.
+ */
+export const SUMMARY_BLOCK_ATTR = 'data-summary-block';
+
+const BLOCK_SELECTOR = 'p, li, dd, dt, td, th, blockquote, figcaption, h1, h2, h3, h4, h5, h6, div';
 
 /** What a summary tag can sit on: long and short highlights, the page's own included. */
 const HIGHLIGHT_SELECTOR =
@@ -128,6 +137,7 @@ export function removeSummaryTag(root: HTMLElement, elements: HTMLElement[]): vo
     el.removeAttribute(SUMMARY_END_ATTR);
     el.removeAttribute('title');
   }
+  syncSummaryBlocks(root);
 }
 
 /** Takes every summary tag off `root`. */
@@ -137,6 +147,30 @@ export function removeAllSummaryTags(root: HTMLElement): void {
 
 function setAttr(el: Element, name: string, value: string) {
   if (el.getAttribute(name) !== value) el.setAttribute(name, value);
+}
+
+/** The block `el` sits in, or null when that would be the whole of `root`. */
+function blockOf(el: HTMLElement, root: HTMLElement): HTMLElement | null {
+  const block = el.closest<HTMLElement>(BLOCK_SELECTOR);
+  return block && block !== root && root.contains(block) ? block : null;
+}
+
+/** Marks each block holding a tagged highlight with its icon label, and clears the blocks that no longer do. */
+function syncSummaryBlocks(root: HTMLElement): void {
+  const labels = new Map<HTMLElement, Map<string, string>>();
+  root.querySelectorAll<HTMLElement>(`[${SUMMARY_ATTR}][${SUMMARY_GROUP_ATTR}]`).forEach((el) => {
+    const block = blockOf(el, root);
+    if (!block) return;
+    const tags = labels.get(block) ?? new Map<string, string>();
+    tags.set(el.getAttribute(SUMMARY_GROUP_ATTR)!, el.getAttribute(SUMMARY_ATTR) ?? '');
+    labels.set(block, tags);
+  });
+  root.querySelectorAll<HTMLElement>(`[${SUMMARY_BLOCK_ATTR}]`).forEach((el) => {
+    if (!labels.has(el)) el.removeAttribute(SUMMARY_BLOCK_ATTR);
+  });
+  for (const [block, tags] of labels) {
+    setAttr(block, SUMMARY_BLOCK_ATTR, Array.from(tags.values(), (text) => `Summary tag: ${text}`).join('; '));
+  }
 }
 
 /**
@@ -165,6 +199,7 @@ export function syncSummaryTags(root: HTMLElement): void {
       else el.removeAttribute(SUMMARY_END_ATTR);
     }
   }
+  syncSummaryBlocks(root);
 }
 
 /** One summary tag on the page. */
