@@ -3,8 +3,9 @@
  * table. A team profile shows its ranking stats in every division it is
  * ranked in; a school profile aggregates all of that school's ranked entries.
  * Both list the library videos matching the team or school below the stats,
- * carry a Follow button in the header, and (for teams) related prediction
- * markets when the host supplies {@link ProfileTeamMarketsProvider}.
+ * carry a Follow button in the header, and (for teams) header buttons that
+ * open the matchup simulator and, when the host supplies
+ * {@link ProfileTeamMarketsProvider}, related prediction markets in modals.
  * @module leaderboard/profile/RankingProfiles
  */
 
@@ -45,7 +46,6 @@ import {
   type ProfileEntry,
 } from "./rankingProfileHelpers"
 import { ProfileVideos } from "./ProfileVideosSlot"
-import { ProfileTeamMarkets } from "./ProfileTeamMarketsSlot"
 import { NICHE_ACADEMICS_STATE_COUNTS, findNicheAcademicsRank } from "../../schools/niche-academics"
 import { USNEWS_COLLEGE_ACADEMICS_SOURCE, findUsNewsCollegeRank } from "../../schools/usnews-college-academics"
 import { PastTeamProfileView, usePastTeamProfile } from "./PastTeamProfile"
@@ -62,7 +62,7 @@ import { SchoolLogo } from "../SchoolLogo"
 import { useSchoolLogo, useShowSchoolMascots } from "../lib/school-art-settings"
 import { TeamLabel } from "../team-label/TeamLabel"
 import { TeamRadarChart } from "./TeamRadarChart"
-import { MatchupSimulator } from "./MatchupSimulator"
+import { ProfileTeamActions } from "./ProfileTeamActions"
 import { FollowButton } from "./FollowButton"
 import { EloSparkline, eloLookupKey, useEloHistory, type EloHistoryRequest } from "./EloSparkline"
 import { eloTeamKey } from "../eloHistory"
@@ -329,6 +329,11 @@ function TeamRecordCard({
         <div>
           <FollowButton kind="team" slug={teamSlug(first)} name={`${first.school} ${first.name}`} />
         </div>
+        <ProfileTeamActions
+          teamSlug={teamSlug(first)}
+          teamName={first.name}
+          hashes={entries.map((item) => item.entry.hash).filter(Boolean)}
+        />
         {entries.length > 1 && (
           <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Division">
             {entries.map((item) => (
@@ -474,14 +479,6 @@ export function TeamProfilePage({ slug }: { slug: string }) {
         <>
           <TeamRecordCard entries={entries} selected={selected} onSelect={setSelectedId} />
           <TeamDivisionRadar key={selected.datasetId} item={selected} datasets={datasets} />
-          <MatchupSimulator
-            lockedTeamSlug={teamSlug(first)}
-            title={`Simulate ${first.name} vs. any ranked team`}
-          />
-          <ProfileTeamMarkets
-            hashes={entries.map((item) => item.entry.hash).filter(Boolean)}
-            teamName={first.name}
-          />
           <ProfileVideos search={teamVideoSearch(entries)} />
           <ProfileCaselistTeam dataset={selected.datasetId} school={first.school} team={first.name} />
         </>
