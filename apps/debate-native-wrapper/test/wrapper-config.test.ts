@@ -190,6 +190,14 @@ describe('remoteCapability', () => {
     expect(capability.windows).toEqual(['main', 'mini-player']);
   });
 
+  it('grants the local-folders commands and event listening, but no broad fs or dialog access', () => {
+    const { permissions } = remoteCapability(MINIMAL, 'mini');
+    expect(permissions).toEqual(
+      expect.arrayContaining(['allow-local-folders', 'core:event:allow-listen', 'core:event:allow-unlisten']),
+    );
+    expect(permissions.filter((p: string) => /^(fs|dialog|shell):/.test(p) || p === 'core:event:default')).toEqual([]);
+  });
+
   it.each(['http://a.test', 'https://a.test/path'])('rejects %s', (origin) => {
     expect(() => remoteCapability({ ...MINIMAL, trustedOrigins: [origin] }, 'mini')).toThrow(
       'must be an https:// origin with no path',
