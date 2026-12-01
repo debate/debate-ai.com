@@ -50,7 +50,7 @@ interface LeaderboardFilterBarProps {
 }
 
 function steppedSeason(years: string[], year: string, direction: "older" | "newer"): string | null {
-  const next = stepSeason(years, year, direction)
+  const next = stepSeason(years, year, direction, ALL_TIME_SEASON)
   return next === year ? null : next
 }
 

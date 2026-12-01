@@ -38,7 +38,7 @@ export interface PageInfoButtonProps {
   stats: PageStats
   /** When the page was last edited, if known. */
   lastUpdated?: Date | string
-  /** Show the highlight count (only the Synergy Slayer papers render highlights). */
+  /** Show the highlighted-word count (only the Synergy Slayer papers render highlights). */
   showHighlights?: boolean
 }
 
@@ -65,7 +65,7 @@ export function pageInfoRows({ stats, lastUpdated, showHighlights }: PageInfoBut
     ["Code blocks", stats.codeBlocks],
     ["Citations", stats.citations],
   ]
-  if (showHighlights) optional.push(["Highlights", stats.highlights])
+  if (showHighlights) optional.push(["Words highlighted", stats.highlightedWords])
   for (const [label, value] of optional) if (value > 0) rows.push([label, number.format(value)])
   if (lastUpdated) {
     const date = new Date(lastUpdated)
@@ -90,7 +90,7 @@ const ROW_ICONS: Record<string, LucideIcon> = {
   Tables: Table,
   "Code blocks": Code,
   Citations: Quote,
-  Highlights: Highlighter,
+  "Words highlighted": Highlighter,
   "Last updated": History,
 }
 

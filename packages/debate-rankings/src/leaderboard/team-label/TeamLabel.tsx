@@ -29,8 +29,9 @@ import { lazy, Suspense, useState, type CSSProperties, type ReactNode } from "re
 import Link from "next/link"
 import { Crown } from "lucide-react"
 import * as TooltipPrimitive from "@radix-ui/react-tooltip"
-import { formatSiteRating, teamDisplayParts, type RankingEntry } from "../../index"
+import { formatSiteRating, ratingBadgeTier, teamDisplayParts, type RankingEntry } from "../../index"
 import { useSchoolLogo } from "../lib/school-art-settings"
+import { RatingBadge } from "../RatingBadge"
 import { SchoolTypeMark } from "../SchoolTypeMark"
 import { cn } from "../ui/lib/utils"
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/primitives/tooltip"
@@ -116,6 +117,12 @@ export interface TeamLabelProps {
   /** Drawn inside the pill after the debaters, e.g. a {@link TeamRankBadge}. */
   badge?: ReactNode
   /**
+   * The team's current site-scale (0-100) rating. A rating that earns a tier
+   * ({@link ratingBadgeTier}) draws its {@link RatingBadge} at the bottom of the
+   * pill, below the last names; no rating or no tier draws nothing.
+   */
+  rating?: number | null
+  /**
    * What the hover card knows about the team; given, hovering the pill opens
    * its {@link TeamHoverCard}. The label's own school and debaters fill in
    * what it leaves out.
@@ -137,6 +144,7 @@ export function TeamLabel({
   title,
   bare,
   badge,
+  rating,
   schoolType,
   stats,
   className,
@@ -154,21 +162,10 @@ export function TeamLabel({
     ))
   // School name on the first row, debaters on the second row.
   const stacked = Boolean(debaters && school)
-  const pill = (
-    <span
-      data-team-label=""
-      data-side={side ?? undefined}
-      data-stacked={stacked ? "" : undefined}
-      title={title ?? [school, debaters].filter(Boolean).join(" ")}
-      className={cn(
-        "inline-flex max-w-full min-w-0 align-middle leading-tight",
-        stacked ? "flex-col items-center gap-0.5 text-center" : "items-center gap-1.5",
-        !bare && "rounded-md border px-1.5 py-0.5",
-        !bare && TEAM_SIDE_CLASS[side ?? "aff"],
-        !bare && side && TEAM_SIDE_SURFACE_CLASS[side],
-        className,
-      )}
-    >
+  const ratingBadge = ratingBadgeTier(rating) !== null
+  const rows = ratingBadge || stacked
+  const names = (
+    <>
       {schoolNode}
       {schoolPart && debaters ? " " : null}
       {(debaters || badge) && (
@@ -184,6 +181,25 @@ export function TeamLabel({
           {badge}
         </span>
       )}
+    </>
+  )
+  const pill = (
+    <span
+      data-team-label=""
+      data-side={side ?? undefined}
+      data-stacked={stacked ? "" : undefined}
+      title={title ?? [school, debaters].filter(Boolean).join(" ")}
+      className={cn(
+        "inline-flex max-w-full min-w-0 align-middle leading-tight",
+        rows ? "flex-col items-center gap-0.5 text-center" : "items-center gap-1.5",
+        !bare && "rounded-md border px-1.5 py-0.5",
+        !bare && TEAM_SIDE_CLASS[side ?? "aff"],
+        !bare && side && TEAM_SIDE_SURFACE_CLASS[side],
+        className,
+      )}
+    >
+      {ratingBadge && !stacked ? <span className="inline-flex min-w-0 items-center gap-1.5">{names}</span> : names}
+      {ratingBadge && <RatingBadge rating={rating} />}
     </span>
   )
   if (!stats) return pill
@@ -292,6 +308,12 @@ export interface TeamCodeLabelProps extends Omit<TeamLabelProps, "school" | "deb
   hoverCard?: boolean
   /** Year of the round the team is shown for, so the card's all-time records find the right pair. */
   year?: number | null
+  /**
+   * Whether the ranking's current rating earns a {@link RatingBadge} at the
+   * bottom of the pill. On by default. A past college season's row has only
+   * debatedata's own rating, which carries no tier, so it never shows one.
+   */
+  ratingBadge?: boolean
 }
 
 /**
@@ -299,7 +321,7 @@ export interface TeamCodeLabelProps extends Omit<TeamLabelProps, "school" | "deb
  * rankings row's school and last names when there is one, else the code's
  * school and initials.
  */
-export function TeamCodeLabel({ label, ranking, showRank, hoverCard = true, year, ...rest }: TeamCodeLabelProps) {
+export function TeamCodeLabel({ label, ranking, showRank, hoverCard = true, year, ratingBadge = true, rating, ...rest }: TeamCodeLabelProps) {
   const parts = teamDisplayParts({ label, school: ranking?.school, name: ranking?.name })
   const badge =
     showRank && ranking && typeof ranking.rank === "number" ? (
@@ -307,7 +329,8 @@ export function TeamCodeLabel({ label, ranking, showRank, hoverCard = true, year
       <TeamRankBadge ranking={ranking} side={rest.side} tooltip={!hoverCard} />
     ) : undefined
   const stats = hoverCard ? { label, ranking, year } : undefined
-  return <TeamLabel {...parts} badge={badge} stats={stats} {...rest} />
+  const currentRating = rating ?? (ratingBadge && ranking && typeof ranking.season !== "number" ? ranking.adjustedRating : null)
+  return <TeamLabel {...parts} badge={badge} rating={currentRating} stats={stats} {...rest} />
 }
 
 /** Full-strength fill for the rank badge, matching the pill's border color. */

@@ -34,7 +34,7 @@ import { RoundPage } from "./pages/RoundPage";
 import { ResultsPage } from "./pages/ResultsPage";
 import { ResultSetPage } from "./pages/ResultSetPage";
 import { BallotPage } from "./pages/BallotPage";
-import { TournamentSeasonContext, tournamentSeasonYear, type JudgeParadigmLookup, type JudgeProfileLookup, type TeamHoverCardComponent, type TeamRatingLookup } from "./enrichment";
+import { TournamentSeasonContext, tournamentSeasonYear, type JudgeParadigmLookup, type JudgeProfileLookup, type RatingBadgeComponent, type TeamHoverCardComponent, type TeamRatingLookup } from "./enrichment";
 
 export interface TournamentsAppProps {
   /** Path segments after `basePath` (a catch-all route's params). */
@@ -74,6 +74,12 @@ export interface TournamentsAppProps {
    */
   TeamHoverCard?: TeamHoverCardComponent;
   /**
+   * The host's rating badge. When set, a matched entry's label in pairings and
+   * results shows the tier its rating earns (Elite, Legend, Perfect 10) at its
+   * bottom; no rating or no tier shows nothing. See `./enrichment`.
+   */
+  RatingBadge?: RatingBadgeComponent;
+  /**
    * Finds a judge's Tabroom paradigm by first and last name, for judges whose
    * pairing doesn't already carry one. A judge with a paradigm opens it in an
    * overlay when clicked.
@@ -99,6 +105,7 @@ export function TournamentsApp({
   ballotApiBase,
   lookupTeamRating,
   TeamHoverCard,
+  RatingBadge,
   lookupJudgeParadigm,
   lookupJudgeProfile,
   paradigmEditorHref,
@@ -112,11 +119,12 @@ export function TournamentsApp({
       ballotApiBase,
       lookupTeamRating,
       TeamHoverCard,
+      RatingBadge,
       lookupJudgeParadigm,
       lookupJudgeProfile,
       paradigmEditorHref,
     };
-  }, [apiBase, liveApiBase, basePath, Link, ballotApiBase, lookupTeamRating, TeamHoverCard, lookupJudgeParadigm, lookupJudgeProfile, paradigmEditorHref]);
+  }, [apiBase, liveApiBase, basePath, Link, ballotApiBase, lookupTeamRating, TeamHoverCard, RatingBadge, lookupJudgeParadigm, lookupJudgeProfile, paradigmEditorHref]);
   const route = matchTournamentRoute(segments);
   const base = basePath.replace(/\/+$/, "");
   const nearest = nearestTournamentSegments(segments);

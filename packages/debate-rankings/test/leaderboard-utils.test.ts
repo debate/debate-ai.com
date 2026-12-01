@@ -120,9 +120,23 @@ describe("stepSeason", () => {
     expect(stepSeason(years, "2025", "older")).toBe("2027");
   });
 
-  it("enters the list from a value outside it (All time)", () => {
+  it("enters the list from a value outside it", () => {
     expect(stepSeason(years, "all-time", "newer")).toBe("2027");
     expect(stepSeason(years, "all-time", "older")).toBe("2025");
+  });
+
+  it("loops through the extra entry (All time) between the newest and oldest seasons", () => {
+    expect(stepSeason(years, "2027", "newer", "all-time")).toBe("all-time");
+    expect(stepSeason(years, "all-time", "newer", "all-time")).toBe("2025");
+    expect(stepSeason(years, "2025", "older", "all-time")).toBe("all-time");
+    expect(stepSeason(years, "all-time", "older", "all-time")).toBe("2027");
+    expect(stepSeason(years, "2026", "newer", "all-time")).toBe("2027");
+    expect(stepSeason(years, "2026", "older", "all-time")).toBe("2025");
+  });
+
+  it("loops a single season through the extra entry", () => {
+    expect(stepSeason(["2026"], "2026", "newer", "all-time")).toBe("all-time");
+    expect(stepSeason(["2026"], "all-time", "newer", "all-time")).toBe("2026");
   });
 
   it("returns null for an empty list and stays on a single season", () => {

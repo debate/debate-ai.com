@@ -19,6 +19,7 @@ import {
   ratingBadgeTier,
   offsetEntryRatings,
   partnersBalanced,
+  rankBySiteRating,
   sidesBalanced,
   toBalancedSiteRating,
   type RankingEntry,
@@ -155,5 +156,29 @@ describe("addPartnerRatings", () => {
     expect(out[1].partnerRatings).toEqual([1800]);
     expect(out[2].partnerRatings).toEqual([1900]);
     expect(out[3].partnerRatings).toBeUndefined();
+  });
+});
+
+describe("rankBySiteRating", () => {
+  const at = (rank: number, rating: number) => entry({ rank, name: `T${rank}`, rating, adjustedRating: rating });
+
+  it("never leaves a 9.9 above a 10.0: ranks follow the printed rating and are renumbered", () => {
+    const ranked = rankBySiteRating([at(1, UNBALANCED_RATING_MAX), at(2, RATING_MAX), at(3, 97.4)]);
+    expect(ranked.map((e) => [e.name, formatSiteRating(e.adjustedRating), e.rank])).toEqual([
+      ["T2", "10.0", 1],
+      ["T1", "9.9", 2],
+      ["T3", "9.7", 3],
+    ]);
+  });
+
+  it("keeps the upstream order between rows with the same rating", () => {
+    const ranked = rankBySiteRating([at(1, UNBALANCED_RATING_MAX), at(2, UNBALANCED_RATING_MAX), at(3, RATING_MAX), at(4, RATING_MAX)]);
+    expect(ranked.map((e) => e.name)).toEqual(["T3", "T4", "T1", "T2"]);
+    expect(ranked.map((e) => e.rank)).toEqual([1, 2, 3, 4]);
+  });
+
+  it("leaves already-ordered rows untouched", () => {
+    const rows = [at(1, 95), at(2, 80)];
+    expect(rankBySiteRating(rows)).toEqual(rows);
   });
 });

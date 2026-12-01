@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   RATING_MAX,
   clearExtinctionCache,
+  formatSiteRating,
   currentRankingSeasonYear,
   extinctionEntries,
   extinctionFileName,
@@ -220,6 +221,24 @@ describe("loadRankingDataset", () => {
     expect(dataset).not.toHaveProperty("attribution");
     expect(dataset.entries[0]).toMatchObject({ rank: 1, school: "Greenhill", rating: toSiteRating(2019 - EXTINCTION_ELO_SHIFT) });
     expect(dataset.bidTournaments?.[0].name).toBe("Greenhill Fall Classic");
+  });
+
+  it("ranks a balanced 10.0 above a lopsided team held at 9.9, even with less Elo", async () => {
+    const teams = [
+      { FullName1: "Alpha One", FullName2: "Beta Two", OverallELO: "2250", SchoolTeamCode: "Lopsided LS: One & Two" },
+      { FullName1: "Gamma Three", FullName2: "Delta Four", OverallELO: "2200", SchoolTeamCode: "Balanced BB: Three & Four" },
+      { FullName1: "Beta Two", FullName2: "Eps Five", OverallELO: "1900", SchoolTeamCode: "Weak WK: Two & Five" },
+    ];
+    stubFetch({
+      "teams/HSPolicy1920.json": { attribution: ATTRIBUTION, teams: JSON.stringify(teams) },
+      "bids/HSPolicy1920.json": { ...HSPOLICY_BIDS, generated: "2020-04-01", teams: [] },
+    });
+    const { entries } = await loadRankingDataset("hscx", 2020);
+    expect(entries.map((e) => [e.school, formatSiteRating(e.adjustedRating), e.rank])).toEqual([
+      ["Balanced", "10.0", 1],
+      ["Lopsided", "9.9", 2],
+      ["Weak", "6.6", 3],
+    ]);
   });
 
   it("merges the CSVs' win rates and side bias into the current season", async () => {
