@@ -269,9 +269,12 @@ const SCHOOL_LOGO_ALIASES: Record<string, string> = {
   // Loyola Chicago
   "loyola-university-chicago": "loyola-chicago",
   "loyola-university-chicago-il": "loyola-chicago",
+  // Loyola High School of Los Angeles
+  "loyola-high-school-of-los-angeles": "loyola",
   // Lynbrook
   "lasa": "liberal-arts-and-science",
   "liberal-arts-and-science-academy": "liberal-arts-and-science",
+  "liberal-arts-science-academy": "liberal-arts-and-science",
   "lynbrook-sj": "lynbrook",
   "lynbrook-san-jose": "lynbrook",
   // Michigan
@@ -317,6 +320,7 @@ const SCHOOL_LOGO_ALIASES: Record<string, string> = {
   "saint-marks": "st-marks",
   "saint-marks-school-of-texas": "st-marks",
   "st-marks-school-of-texas": "st-marks",
+  "st-marks-school-of-texas-tx": "st-marks",
   smtx: "st-marks",
   // Strake Jesuit
   strake: "strake-jesuit",
@@ -353,6 +357,10 @@ const SCHOOL_LOGO_ALIASES: Record<string, string> = {
   wku: "western-kentucky",
   // Westminster
   "westminster-schools": "westminster",
+  // Westwood High IB World School (Austin, TX)
+  "westwood-high-ib-world-school": "westwood",
+  // Woodward Academy (College Park, GA)
+  "woodward-academy-college-park": "woodward",
   // Whitney Young
   "whitney-young-magnet": "whitney-young",
   "whitney-m-young": "whitney-young",
@@ -376,6 +384,9 @@ const SCHOOL_SUFFIXES =
  * ("Montgomery Bell Academy (TN)", "The Westminster Schools (GA)").
  */
 const TRAILING_STATE = /\s*\([A-Za-z]{2}\)\s*$/u;
+
+/** A lone "s" segment left where a slug turned an apostrophe into a dash: `mark-s-school`. */
+const ORPHAN_POSSESSIVE_S = /([a-z0-9])-s(?=-|$)/g;
 
 /**
  * The keys a school name could be filed under, most literal first: its slug,
@@ -405,6 +416,13 @@ function schoolLogoKeys(school: string): string[] {
     trimmed = next;
   }
   if (!keys.includes(trimmed)) keys.push(trimmed);
+  // `@handle`s are slugged without dropping apostrophes ("St. Mark's" is
+  // `st-mark-s-school-of-texas`); rejoin the split possessive so they land on
+  // the same keys as the plain name.
+  for (const key of [...keys]) {
+    const rejoined = key.replace(ORPHAN_POSSESSIVE_S, "$1s");
+    if (!keys.includes(rejoined)) keys.push(rejoined);
+  }
   return keys;
 }
 
