@@ -2,7 +2,7 @@
  * @fileoverview The rating badge, the one component every place that shows a
  * team's rating uses (rankings tables, team profile, hover cards). Which tier a
  * rating earns comes from `ratingBadgeTier` in `rating-tier.ts`: a silver "Elite"
- * badge for 8.0 through 8.9, a gold "Legend" badge for 9.0 through 9.9 and a
+ * badge for 7.5 through 8.9, a gold "Legend" badge for 9.0 through 9.9 and a
  * diamond "Perfect 10" badge for 10.0. Every tier pairs a dark text color with a
  * light solid background (about 9:1 contrast or better), so they read the same
  * in light and dark mode; the diamond uses an icy cyan-to-violet gradient and a

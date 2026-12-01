@@ -1,6 +1,6 @@
 /**
- * @fileoverview The one rating badge component: silver "Elite" 8.0-8.9, gold
- * "Legend" 9.0-9.9, diamond "Perfect 10" at 10.0, nothing below 8.0.
+ * @fileoverview The one rating badge component: silver "Elite" 7.5-8.9, gold
+ * "Legend" 9.0-9.9, diamond "Perfect 10" at 10.0, nothing below 7.5.
  */
 
 import { describe, expect, it } from "vitest";
@@ -13,16 +13,17 @@ const badge = (rating: number | null | undefined, className?: string) =>
   renderToStaticMarkup(createElement(RatingBadge, { rating, className }));
 
 describe("RatingBadge", () => {
-  it("renders nothing below 8.0, for NaN and for missing ratings", () => {
-    expect(badge(79)).toBe("");
+  it("renders nothing below 7.5, for NaN and for missing ratings", () => {
+    expect(badge(74)).toBe("");
+    expect(badge(74.4)).toBe("");
     expect(badge(0)).toBe("");
     expect(badge(Number.NaN)).toBe("");
     expect(badge(undefined)).toBe("");
     expect(badge(null)).toBe("");
   });
 
-  it("says Elite on a silver background from 8.0 through 8.9", () => {
-    for (const rating of [80, 85, 89, 89.4]) {
+  it("says Elite on a silver background from 7.5 through 8.9", () => {
+    for (const rating of [75, 74.9, 79, 80, 85, 89, 89.4]) {
       const html = badge(rating);
       expect(html).toContain(">Elite<");
       expect(html).toContain('data-rating-tier="silver"');
