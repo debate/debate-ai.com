@@ -13,8 +13,6 @@
 /** One Research Workspace tab per research stage. Also the `?section=` URL values. */
 export type ResearchSectionId =
   | "coverage"
-  | "library"
-  | "evidence"
   | "sprint"
   | "routing"
   | "progress"

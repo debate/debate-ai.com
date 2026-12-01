@@ -50,9 +50,9 @@ const labels = (el: Element) => Array.from(el.querySelectorAll('[role="tab"]')).
 
 describe("splitIntoRows", () => {
   it("splits in order with earlier rows taking the extra item", () => {
-    expect(splitIntoRows([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], 2)).toEqual([
-      [1, 2, 3, 4, 5, 6, 7],
-      [8, 9, 10, 11, 12, 13],
+    expect(splitIntoRows([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], 2)).toEqual([
+      [1, 2, 3, 4, 5, 6],
+      [7, 8, 9, 10, 11],
     ]);
     expect(splitIntoRows([1, 2, 3], 1)).toEqual([[1, 2, 3]]);
     expect(splitIntoRows([1, 2], 5)).toEqual([[1], [2]]);
@@ -68,17 +68,17 @@ describe("HubSectionNav rows", () => {
     expect(el.querySelectorAll('[role="tab"]')).toHaveLength(RESEARCH_SECTIONS.length);
   });
 
-  it("lays the research tabs out as 7 + 6 in tab order, with counts", async () => {
-    expect(RESEARCH_SECTIONS).toHaveLength(13);
+  it("lays the research tabs out as 6 + 5 in tab order, with counts", async () => {
+    expect(RESEARCH_SECTIONS).toHaveLength(11);
     const el = await render(2);
     const rows = Array.from(el.querySelectorAll("[data-tab-row]"));
     expect(rows).toHaveLength(2);
-    expect(rows.map((row) => row.querySelectorAll('[role="tab"]').length)).toEqual([7, 6]);
+    expect(rows.map((row) => row.querySelectorAll('[role="tab"]').length)).toEqual([6, 5]);
     expect(rows.every((row) => row.className.includes("flex-wrap"))).toBe(true);
     expect(el.querySelector('[role="tablist"]')?.className).not.toContain("overflow-x-auto");
     expect(labels(el)).toEqual(RESEARCH_SECTIONS.map((s) => `${s.label}${s.panels.length}`));
-    expect(labels(rows[0])[6]).toBe("Routing1");
-    expect(labels(rows[1])[0]).toBe("Quests3");
+    expect(labels(rows[0])[5]).toBe("Quests3");
+    expect(labels(rows[1])[0]).toBe("Progress1");
   });
 
   it("keeps active styling and roving tabindex", async () => {
@@ -97,14 +97,14 @@ describe("HubSectionNav rows", () => {
       act(async () => {
         tabs[index].dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
       });
-    await press(6, "ArrowRight");
+    await press(5, "ArrowRight");
     await press(0, "ArrowLeft");
-    await press(5, "End");
-    await press(9, "Home");
+    await press(4, "End");
+    await press(8, "Home");
     expect(picked).toEqual([
-      RESEARCH_SECTIONS[7].id,
-      RESEARCH_SECTIONS[12].id,
-      RESEARCH_SECTIONS[12].id,
+      RESEARCH_SECTIONS[6].id,
+      RESEARCH_SECTIONS[10].id,
+      RESEARCH_SECTIONS[10].id,
       RESEARCH_SECTIONS[0].id,
     ]);
   });
