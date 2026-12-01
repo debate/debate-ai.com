@@ -3,9 +3,7 @@
  * "Recent" tools list the app-wide command palette reads (see
  * `apps/debate-ai.com`'s `lib/hooks/useRecentTools.ts` and
  * `lib/recentTools.ts`) — closing `command-palette.mdx`'s Known gaps entry
- * that "the editor's Workspace menu still doesn't record a visit", leaving
- * `/tools`' own `RecordVisitLink` as the only other place besides a palette
- * selection that did.
+ * that "the editor's Workspace menu still doesn't record a visit".
  *
  * This package has no dependency on `apps/debate-ai.com` (or on
  * `debate-round`, which owns `isValidToolHref`), so this mirrors — rather
