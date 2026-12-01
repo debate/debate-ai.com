@@ -40,13 +40,15 @@
 }
 
 /* Two rows of panels in ONE scroll container (the strip), so a narrow column
-   scrolls both rows together and keeps them aligned. The single max-content
-   grid track makes the rows exactly as wide as the wider of the two. */
+   scrolls both rows together and keeps them aligned. The rows share one
+   max-content track (the second), so they're exactly as wide as the wider of
+   the two; the first track holds the style section, which spans both rows. */
 #ribbon.dec-ribbon .ribbon-rows {
   display: grid;
-  grid-template-columns: max-content;
+  grid-template-columns: max-content max-content;
   grid-auto-rows: 1.75rem;
   row-gap: 0.125rem;
+  column-gap: 0.25rem;
   align-content: center;
   flex: 0 0 auto;
 }
@@ -61,8 +63,17 @@
    hidden (the speech stack outside multi-doc, the undo / quick-card /
    numbering settings) and one row ends up a few buttons lighter. */
 #ribbon.dec-ribbon .ribbon-row {
+  grid-column: 2;
   height: 1.75rem;
   justify-content: space-between;
+}
+
+#ribbon.dec-ribbon .ribbon-row-1 {
+  grid-row: 1;
+}
+
+#ribbon.dec-ribbon .ribbon-row-2 {
+  grid-row: 2;
 }
 
 #ribbon.dec-ribbon .ribbon-right {
@@ -75,8 +86,6 @@
    waterfall) keep working. */
 #ribbon.dec-ribbon :is(
   .ribbon-button-stack,
-  .ribbon-formatting-panel,
-  .ribbon-cite-panel,
   .ribbon-color-panel,
   .ribbon-doc-ops-panel,
   .ribbon-numbering-panel,
@@ -181,10 +190,162 @@
   right: 3px;
 }
 
-/* Labelled buttons keep the engine's style previews (Pocket boxed, Hat
-   double-underlined, ...) — only their chrome changed. */
-#ribbon.dec-ribbon .formatting-panel-btn[data-slot="button"][data-slot="button"] {
+/* Style section: the structural styles (Pocket / Hat / Analytic over Tag /
+   Block / Undertag) and the inline marks (Cite / Emphasis over Underline /
+   Clear) as two grids of equal text buttons, one divider apart, spanning both
+   toolbar rows. The DOM order is column-major, so `grid-auto-flow: column`
+   deals each grid the right way round. Each label is drawn in the style the
+   button applies, gated on `.style-preview` (the "preview styles" setting)
+   and the same display-typography flags on <html> as the editor's own
+   rendering. The reset above drops the engine's unlayered previews, so they
+   are restated here. */
+#ribbon.dec-ribbon .ribbon-format-section {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: stretch;
+  align-items: stretch;
+  gap: 0;
+  padding-right: 0.5rem;
+  margin-right: 0.125rem;
+  border-right: 1px solid var(--border);
+}
+
+#ribbon.dec-ribbon .ribbon-format-section:not(:has(> :not([hidden], .hidden, [style*="display: none"]))) {
+  display: none;
+}
+
+#ribbon.dec-ribbon .ribbon-format-section :is(.ribbon-formatting-panel, .ribbon-cite-panel) {
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+  align-content: stretch;
+  align-items: stretch;
+}
+
+#ribbon.dec-ribbon .ribbon-format-section .ribbon-formatting-panel {
+  grid-template-columns: repeat(3, 4.5rem);
+  padding-left: 0;
+  margin-left: 0;
+  border-left: 0;
+}
+
+#ribbon.dec-ribbon .ribbon-format-section .ribbon-cite-panel {
+  grid-template-columns: repeat(2, 4.75rem);
+  padding-left: 0.5rem;
+  margin-left: 0.5rem;
+  border-left: 1px solid var(--border);
+}
+
+#ribbon.dec-ribbon .ribbon-format-section :is(.hidden, [style*="display: none"]) + .ribbon-cite-panel {
+  padding-left: 0;
+  margin-left: 0;
+  border-left: 0;
+}
+
+#ribbon.dec-ribbon .ribbon-format-section .formatting-panel-btn[data-slot="button"][data-slot="button"] {
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding-inline: 0.375rem;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius, 0.5rem) - 2px);
+  background: var(--background);
+  box-shadow: none;
+  color: var(--foreground);
   font-family: var(--pmd-ui-font);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+#ribbon.dec-ribbon .ribbon-format-section .formatting-panel-btn[data-slot="button"][data-slot="button"]:hover {
+  background: color-mix(in oklab, var(--foreground) 10%, var(--background));
+}
+
+#ribbon.dec-ribbon .ribbon-format-section .formatting-panel-btn[aria-pressed="true"][data-slot="button"][data-slot="button"] {
+  border-color: color-mix(in oklab, var(--foreground) 55%, transparent);
+  background: color-mix(in oklab, var(--foreground) 18%, var(--background));
+  color: var(--foreground);
+}
+
+#ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-btn[data-slot="button"][data-slot="button"] {
+  font-weight: 700;
+}
+
+#ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-pocket[data-slot="button"][data-slot="button"] {
+  border-width: 2px;
+  border-color: color-mix(in oklab, var(--foreground) 55%, transparent);
+  background: color-mix(in oklab, var(--foreground) 18%, var(--background));
+}
+
+#ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-hat[data-slot="button"][data-slot="button"] {
+  text-decoration: underline double;
+  text-underline-offset: 2px;
+}
+
+:root.pmd-hat-underline-single #ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-hat[data-slot="button"][data-slot="button"] {
+  text-decoration: underline;
+}
+
+#ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-block[data-slot="button"][data-slot="button"] {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+#ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-analytic[data-slot="button"][data-slot="button"] {
+  color: var(--pmd-color-analytic);
+}
+
+#ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-undertag[data-slot="button"][data-slot="button"] {
+  color: var(--pmd-color-undertag);
+  font-style: normal;
+  font-weight: 400;
+}
+
+:root.pmd-undertag-italic #ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-undertag[data-slot="button"][data-slot="button"] {
+  font-style: italic;
+}
+
+:root.pmd-undertag-bold #ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-undertag[data-slot="button"][data-slot="button"] {
+  font-weight: 700;
+}
+
+#ribbon.dec-ribbon .ribbon-cite-panel.style-preview .formatting-panel-cite[data-slot="button"][data-slot="button"] {
+  font-weight: 700;
+}
+
+:root.pmd-cite-unbold #ribbon.dec-ribbon .ribbon-cite-panel.style-preview .formatting-panel-cite[data-slot="button"][data-slot="button"] {
+  font-weight: 500;
+}
+
+:root.pmd-cite-underlined #ribbon.dec-ribbon .ribbon-cite-panel.style-preview .formatting-panel-cite[data-slot="button"][data-slot="button"] {
+  text-decoration: underline;
+  text-decoration-thickness: var(--pmd-underline-size, auto);
+}
+
+#ribbon.dec-ribbon .ribbon-cite-panel.style-preview .formatting-panel-underline[data-slot="button"][data-slot="button"] {
+  text-decoration: underline;
+  text-decoration-thickness: var(--pmd-underline-size, auto);
+}
+
+#ribbon.dec-ribbon .ribbon-cite-panel.style-preview .formatting-panel-emphasis[data-slot="button"][data-slot="button"] {
+  text-decoration: underline;
+  text-decoration-thickness: var(--pmd-underline-size, auto);
+  text-underline-offset: 2px;
+}
+
+:root.pmd-emphasis-bold #ribbon.dec-ribbon .ribbon-cite-panel.style-preview .formatting-panel-emphasis[data-slot="button"][data-slot="button"] {
+  font-weight: 700;
+}
+
+:root.pmd-emphasis-italic #ribbon.dec-ribbon .ribbon-cite-panel.style-preview .formatting-panel-emphasis[data-slot="button"][data-slot="button"] {
+  font-style: italic;
+}
+
+:root.pmd-emphasis-box #ribbon.dec-ribbon .ribbon-cite-panel.style-preview .formatting-panel-emphasis[data-slot="button"][data-slot="button"] {
+  border-color: color-mix(in oklab, var(--foreground) 55%, transparent);
 }
 
 #ribbon.dec-ribbon .ribbon-format-inline-btn sup,
