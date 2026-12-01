@@ -73,14 +73,14 @@ export function ForumThreadRow({
             prefetch={false}
             className="block rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <h3 className={cn("flex min-w-0 items-center gap-1.5 text-sm text-foreground", unread ? "font-bold" : "font-semibold")}>
+            <h3 className={cn("flex min-w-0 items-start gap-1.5 text-sm text-foreground", unread ? "font-bold" : "font-semibold")}>
               {thread.pinned ? (
-                <Pin className="h-3.5 w-3.5 shrink-0 fill-current text-primary" aria-label="Pinned" />
+                <Pin className="mt-0.5 h-3.5 w-3.5 shrink-0 fill-current text-primary" aria-label="Pinned" />
               ) : null}
               {thread.locked ? (
-                <Lock className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-label="Locked" />
+                <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-label="Locked" />
               ) : null}
-              <span className="truncate">{thread.title}</span>
+              <span className="min-w-0 line-clamp-2 sm:line-clamp-1">{thread.title}</span>
               {unread ? <span className="sr-only">(unread)</span> : null}
             </h3>
           </Link>

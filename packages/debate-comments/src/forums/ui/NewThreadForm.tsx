@@ -118,7 +118,7 @@ export function NewThreadForm({
 
         <div className="flex flex-wrap items-center justify-end gap-2">
           <label className="mr-auto flex items-center gap-2 text-xs text-muted-foreground">
-            <span>Category</span>
+            <span>Channel</span>
             <select
               value={category}
               onChange={(event) => {

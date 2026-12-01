@@ -614,7 +614,7 @@ export function ForumThreadView({ threadId, isAuthenticated = true }: ForumThrea
         </section>
 
         {canReply ? (
-          <section aria-label="Write a reply" className="sticky bottom-0 z-10 -mx-1 flex flex-col gap-2 bg-background/95 px-1 pb-2 pt-1 backdrop-blur">
+          <section aria-label="Write a reply" className="z-10 -mx-1 flex flex-col gap-2 bg-background/95 px-1 pb-2 pt-1 backdrop-blur md:sticky md:bottom-0">
             {replyTo ? (
               <div className="flex items-center gap-2 rounded-md bg-muted/60 px-3 py-1.5 text-xs text-muted-foreground">
                 <span className="min-w-0 flex-1 truncate">
