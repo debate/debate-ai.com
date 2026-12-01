@@ -39,7 +39,7 @@ import {
 } from "@debate-ai/speech-writer/src/state/coachPersonaPreferences"
 import { concedeDebate, judgeDebate, saveRoundDebrief, sendDebateMessage } from "../client"
 import type { GamificationAward } from "../backend/gamification"
-import type { DebateMessage, RoundPlan } from "../backend/types"
+import type { DebateMessage, DeciderOpinion, RoundPlan } from "../backend/types"
 import { findBot } from "./bots"
 import type { JudgmentDataUserBot } from "./JudgmentPopup"
 import { JudgmentPopup, type CoachSkill } from "./JudgmentPopup"
@@ -211,6 +211,7 @@ export function DebateRoom(props: DebateRoomProps) {
   })
   const [judgmentData, setJudgmentData] = useState<JudgmentDataUserBot | null>(null)
   const [gamification, setGamification] = useState<GamificationAward | null>(null)
+  const [deciderOpinion, setDeciderOpinion] = useState<DeciderOpinion | null>(null)
   const [isRecognizing, setIsRecognizing] = useState(false)
   const [nextTurnPending, setNextTurnPending] = useState(false)
   // Starts on Standard so the server render matches; the saved choice is read
@@ -321,7 +322,7 @@ export function DebateRoom(props: DebateRoomProps) {
     async (messages: RoomMessage[]) => {
       const style = feedbackStyleRef.current
       try {
-        const { result, gamification: award } = await judgeDebate(
+        const { result, gamification: award, decider } = await judgeDebate(
           // Standard sends no style, so the request is the one it always was.
           style === DEFAULT_COACH_PERSONA_ID
             ? { history: messages, debateId }
@@ -335,6 +336,7 @@ export function DebateRoom(props: DebateRoomProps) {
         setJudgmentData(judgment)
         setJudgedStyle(style)
         setGamification(award ?? null)
+        setDeciderOpinion(decider ?? null)
         dispatchDebaterActivity("practice_round")
         if (award?.action === "debate_win" || /^user$/i.test(judgment.verdict.winner.trim())) {
           dispatchDebaterActivity("practice_win")
@@ -598,6 +600,7 @@ export function DebateRoom(props: DebateRoomProps) {
           botStance={state.botStance}
           botDesc={bot.desc}
           gamification={gamification}
+          decider={deciderOpinion}
           coachSkills={coachSkills}
           feedbackStyleName={
             judgedStyle === DEFAULT_COACH_PERSONA_ID ? undefined : resolveCoachPersona(judgedStyle).name

@@ -25,7 +25,7 @@ import { useState } from "react"
 import { Sparkles } from "lucide-react"
 import { Button } from "@debate-ai/speech-writer/src/ui/primitives/button"
 import type { GamificationAward } from "../backend/gamification"
-import type { DebateMessage, JudgedScore, JudgmentData, RoundPlan } from "../backend/types"
+import type { DebateMessage, DeciderOpinion, JudgedScore, JudgmentData, RoundPlan } from "../backend/types"
 import { buildRoundDebriefInput } from "./round-debrief"
 import { RoundCoachDebrief, type RequestRoundDebrief, type SaveRoundDebrief } from "./RoundCoachDebrief"
 
@@ -116,6 +116,8 @@ export interface JudgmentPopupProps {
   ratingSummary?: RatingSummary | null
   /** This round's points/badges, when the host's store persists gamification. */
   gamification?: GamificationAward | null
+  /** Decider's second opinion on the winner, when the host asked for one. User-vs-bot rounds only. */
+  decider?: DeciderOpinion | null
   /** Recommendation cards. Defaults to `DEFAULT_COACH_SKILLS`. */
   coachSkills?: CoachSkill[]
   /**
@@ -174,6 +176,50 @@ function ScoreSection({
   )
 }
 
+const pct = (p: number) => `${Math.round(p * 100)}%`
+
+/**
+ * Decider's second opinion, under the totals. It is a check on the scorecard,
+ * not a replacement: the verdict, the rewards and the history entry all come
+ * from the scorecard, and Decider's numbers are uncalibrated.
+ */
+function DeciderSecondOpinion({ opinion }: { opinion: DeciderOpinion }) {
+  const summary =
+    opinion.review === "confirmed"
+      ? "Decider reaches the same winner as the scorecard."
+      : opinion.review === "disputed"
+        ? `Decider leans the other way (${pct(opinion.topProbability)} for ${opinion.winner === "user" ? "you" : "the bot"}). Worth a second look at the transcript, or a human review.`
+        : `Decider isn't sure enough to call it (${pct(opinion.topProbability)}, it needs ${pct(opinion.threshold)}), so the scorecard stands.`
+  return (
+    <div className="mt-10 rounded-lg border border-border bg-card p-6 shadow-md" data-testid="decider-opinion">
+      <h3 className="mb-2 text-center text-2xl font-bold text-foreground">Decider second opinion</h3>
+      <p className="text-center text-sm text-muted-foreground">
+        Perplexity Decider read the transcript separately from the judge above.
+      </p>
+      <div className="mt-4 flex flex-col items-center gap-1">
+        <p className="text-3xl font-bold text-primary">{pct(opinion.userWinProbability)}</p>
+        <p className="text-sm text-muted-foreground">chance you won, by Decider</p>
+      </div>
+      <p
+        className={`mt-4 text-center text-sm font-medium ${
+          opinion.review === "disputed" ? "text-amber-600" : "text-foreground"
+        }`}
+      >
+        {summary}
+      </p>
+      {opinion.performance && (
+        <p className="mt-2 text-center text-sm text-muted-foreground">
+          Your debating: <span className="font-semibold text-foreground">{opinion.performance.level}</span> (
+          {pct(opinion.performance.probability)})
+        </p>
+      )}
+      <p className="mt-4 text-center text-xs text-muted-foreground">
+        Decider's probabilities are not calibrated. They never change your result or rewards.
+      </p>
+    </div>
+  )
+}
+
 export function JudgmentPopup({
   judgment,
   userAvatar,
@@ -191,6 +237,7 @@ export function JudgmentPopup({
   opponentAvatarUrl,
   ratingSummary,
   gamification,
+  decider,
   coachSkills = DEFAULT_COACH_SKILLS,
   feedbackStyleName,
   topic,
@@ -464,6 +511,8 @@ export function JudgmentPopup({
             ))}
           </div>
         </div>
+
+        {isUserBotFormat && decider && <DeciderSecondOpinion opinion={decider} />}
 
         {/* Rating impact — only for the for/against (rated) format */}
         {!isUserBotFormat && player1RatingSummary && player2RatingSummary && (

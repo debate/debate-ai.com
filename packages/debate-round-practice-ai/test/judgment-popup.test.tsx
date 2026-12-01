@@ -199,3 +199,55 @@ describe("JudgmentPopup, for/against rubric", () => {
     expect(container.textContent).not.toContain("Round Rewards");
   });
 });
+
+describe("JudgmentPopup, Decider second opinion", () => {
+  const opinion = (overrides: Partial<import("../src/backend/types").DeciderOpinion> = {}) => ({
+    model: "perplexity/pplx-decider-v1.3:free",
+    fellBack: false,
+    userWinProbability: 0.82,
+    route: "decider" as const,
+    winner: "user" as const,
+    topProbability: 0.82,
+    threshold: 0.7,
+    performance: { level: "Strong", probability: 0.55 },
+    review: "confirmed" as const,
+    ...overrides,
+  });
+
+  it("shows nothing when Decider did not answer", async () => {
+    const container = await render({ judgment: userBot() });
+    expect(container.textContent).not.toContain("Decider");
+  });
+
+  it("shows the win chance, the performance level and a confirmation", async () => {
+    const container = await render({ judgment: userBot(), decider: opinion() });
+    const text = container.querySelector('[data-testid="decider-opinion"]')?.textContent ?? "";
+    expect(text).toContain("82%");
+    expect(text).toContain("same winner as the scorecard");
+    expect(text).toContain("Strong");
+  });
+
+  it("flags a confident disagreement for another look", async () => {
+    const container = await render({
+      judgment: userBot(),
+      decider: opinion({ review: "disputed", winner: "bot", userWinProbability: 0.1, topProbability: 0.9, performance: null }),
+    });
+    const text = container.querySelector('[data-testid="decider-opinion"]')?.textContent ?? "";
+    expect(text).toContain("leans the other way");
+    expect(text).toContain("human review");
+    expect(text).not.toContain("Your debating");
+  });
+
+  it("says the scorecard stands when Decider is under its threshold", async () => {
+    const container = await render({
+      judgment: userBot(),
+      decider: opinion({ review: "uncertain", route: "default", winner: null, topProbability: 0.6, userWinProbability: 0.6, performance: null }),
+    });
+    expect(container.textContent).toContain("the scorecard stands");
+  });
+
+  it("is left out of the for/against rubric", async () => {
+    const container = await render({ judgment: forAgainst(), decider: opinion() });
+    expect(container.textContent).not.toContain("Decider");
+  });
+});

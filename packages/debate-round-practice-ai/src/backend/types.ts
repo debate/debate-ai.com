@@ -285,10 +285,55 @@ export interface JudgeRequestBody {
   feedbackStyle?: string;
 }
 
+/**
+ * Perplexity Decider's reading of a finished round, from `DeciderJudge`. A
+ * decision model answers typed questions with probabilities rather than text;
+ * its probabilities are uncalibrated, so `route` records whether the top one
+ * cleared the threshold.
+ */
+export interface DeciderReading {
+  /** The model that answered, and whether that was the flash fallback. */
+  model: string;
+  fellBack: boolean;
+  /** Decider's probability that the user won, 0-1. */
+  userWinProbability: number;
+  /**
+   * `decider` when the likelier winner's probability reached `threshold`;
+   * `default` when it did not, and the round's own judge stands alone.
+   */
+  route: "decider" | "default";
+  /** The winner Decider calls, only when `route` is `decider`. */
+  winner: "user" | "bot" | null;
+  /** The likelier winner's probability. */
+  topProbability: number;
+  threshold: number;
+  /** How the user's debating rates, only when Decider was confident enough in one level. */
+  performance: { level: string; probability: number } | null;
+}
+
+/**
+ * How a Decider reading sits against the AI judge's scorecard: `confirmed`
+ * (same winner), `disputed` (Decider confidently calls someone else, so the
+ * round deserves a human look) or `uncertain` (Decider was below its
+ * threshold; the scorecard stands).
+ */
+export type DeciderReview = "confirmed" | "disputed" | "uncertain";
+
+/** A reading and its review against the scorecard. */
+export interface DeciderOpinion extends DeciderReading {
+  review: DeciderReview;
+}
+
 /** POST /vsbot/judge response. */
 export interface JudgeResponse {
   /** The judge's verdict as JSON text. */
   result: string;
+  /**
+   * Decider's second opinion on who won, when the host wired one in and it
+   * answered. The scorecard above, and the result and rewards derived from
+   * it, are unaffected either way.
+   */
+  decider?: DeciderOpinion;
   /** Set only when the store implements the gamification hooks. */
   gamification?: GamificationAward;
 }
