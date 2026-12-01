@@ -72,6 +72,23 @@ describe("email templates", () => {
     expect(email.html).toContain("/research?section=routing");
   });
 
+  it("renders the digest with only the sections that have items, linked to the sender's origin", async () => {
+    const email = await renderEmail("digest", {
+      baseUrl: "https://staging.example.com",
+      periodLabel: "Nov 17 – Dec 1",
+      videos: [{ title: "A <b>round</b>", href: "/videos/2026/toc/finals", detail: "Policy" }],
+      files: [],
+      drills: [],
+    });
+    expect(email.subject).toBe("What's new on Debate AI: Nov 17 – Dec 1");
+    expect(email.html).toContain("New videos");
+    expect(email.html).not.toContain("New files");
+    expect(email.html).not.toContain("Practice drills from these videos");
+    expect(email.html).toContain('href="https://staging.example.com/videos/2026/toc/finals"');
+    expect(email.html).not.toContain("<b>round</b>");
+    expect(email.text).toContain("New videos");
+  });
+
   it("recognizes template ids", () => {
     expect(isEmailTemplateId("welcome")).toBe(true);
     expect(isEmailTemplateId("toString")).toBe(false);

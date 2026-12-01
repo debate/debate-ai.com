@@ -1,4 +1,5 @@
 /** @vitest-environment jsdom */
+import { act } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FeaturesPanel } from "../../../src/lib/ui/features/FeaturesPanel";
@@ -75,6 +76,67 @@ describe("FeaturesPanel interaction", () => {
     expect(panelId()).toBe("features-tabpanel-cards");
   });
 
+  it("moves between tabs with the arrow, Home and End keys, selecting the one it lands on", async () => {
+    mount(<FeaturesPanel />);
+    await flush();
+    const key = (name: string) => {
+      act(() => {
+        (document.activeElement as HTMLElement).dispatchEvent(
+          new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }),
+        );
+      });
+    };
+    // Only the selected tab is in the tab order.
+    expect(tabs().map((tab) => tab.tabIndex)).toEqual(tabs().map((_, i) => (i === 0 ? 0 : -1)));
+    tabs()[0].focus();
+    key("ArrowDown");
+    expect(document.activeElement).toBe(tabs()[1]);
+    expect(panelId()).toBe(`features-tabpanel-${sections[0].category}`);
+    expect(tabs()[1].tabIndex).toBe(0);
+    key("ArrowRight");
+    expect(panelId()).toBe(`features-tabpanel-${sections[1].category}`);
+    key("ArrowUp");
+    key("ArrowLeft");
+    expect(panelId()).toBe("features-tabpanel-cards");
+    key("ArrowUp");
+    expect(document.activeElement).toBe(tabs().at(-1));
+    expect(panelId()).toBe(`features-tabpanel-${sections.at(-1)!.category}`);
+    key("ArrowDown");
+    expect(panelId()).toBe("features-tabpanel-cards");
+    key("End");
+    expect(panelId()).toBe(`features-tabpanel-${sections.at(-1)!.category}`);
+    key("Home");
+    expect(panelId()).toBe("features-tabpanel-cards");
+    key("a");
+    expect(panelId()).toBe("features-tabpanel-cards");
+  });
+
+  it("opens the CARDS tab for the #cards hash", async () => {
+    window.history.replaceState({}, "", `/#${sections[2].category}`);
+    mount(<FeaturesPanel />);
+    await flush();
+    cleanup();
+    window.history.replaceState({}, "", "/#cards");
+    mount(<FeaturesPanel />);
+    await flush();
+    expect(panelId()).toBe("features-tabpanel-cards");
+    expect(tabs()[0].getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("shows the category tabs in a sidebar with an icon and count each, and no documentation links on cards", async () => {
+    mount(<FeaturesPanel />);
+    await flush();
+    const sidebar = document.querySelector("[data-testid=features-sidebar]")!;
+    expect(sidebar.querySelectorAll("[role=tab]")).toHaveLength(sections.length + 1);
+    for (const tab of tabs()) expect(tab.querySelector("svg")).toBeTruthy();
+    expect(tabs()[0].textContent).toBe("CARDS4");
+    expect(tabs()[1].textContent).toBe(`${sections[0].label}${sections[0].entries.length}`);
+    click(tabs()[1]);
+    expect(document.querySelector("[data-testid=features-layout]")!.contains(document.querySelector("[data-testid^=features-tabpanel-]"))).toBe(true);
+    expect(document.querySelector("a[aria-label^='Read docs for']")).toBeNull();
+    expect(document.querySelector("[data-testid^=features-tabpanel-]")!.textContent).not.toContain("Documentation");
+  });
+
   it("filters the category tabs and the grid while typing, and says when nothing matches", async () => {
     mount(<FeaturesPanel />);
     await flush();
@@ -136,7 +198,7 @@ describe("FeaturesPanel top of page", () => {
     expect(document.querySelector("[data-testid=your-tools]")).toBeNull();
     expect(document.body.textContent).not.toContain("Your tools");
     expect(document.querySelector("section[aria-label='Latest videos']")).toBeTruthy();
-    expect(document.body.textContent).toContain("Debate is destiny.");
+    expect(document.body.textContent).toContain("Debate fiats destiny");
   });
 });
 
@@ -312,5 +374,40 @@ describe("iOS sideload download", () => {
     click(again);
     await flush();
     expect(open).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Chrome extension download button tooltip", () => {
+  const link = () => document.querySelector<HTMLAnchorElement>("[data-testid=extension-download] a")!;
+
+  it("is a link to the Chrome Web Store whose accessible description is the feature list", async () => {
+    mount(<FeaturesPanel />);
+    await flush();
+    expect(link().getAttribute("href")).toContain("chromewebstore.google.com/detail/");
+    expect(link().getAttribute("target")).toBe("_blank");
+    const described = document.getElementById(link().getAttribute("aria-describedby")!)!;
+    expect(described.textContent).toContain("Read cards on the page.");
+    expect(described.textContent).toContain("Already cut? The popup checks the page");
+    expect(described.textContent).not.toContain("Already cut?.");
+  });
+
+  it("shows the four-item tooltip on keyboard focus and hides it on Escape", async () => {
+    mount(<FeaturesPanel />);
+    await flush();
+    expect(document.querySelector("[data-testid=extension-tooltip]")).toBeNull();
+    await act(async () => {
+      link().focus();
+    });
+    await flush();
+    const tip = document.querySelector("[data-testid=extension-tooltip]")!;
+    expect(tip).toBeTruthy();
+    expect(tip.querySelectorAll("li")).toHaveLength(4);
+    expect(tip.textContent).toContain("Search any selection. Select text and press ` to search it");
+    expect(tip.className).toContain("max-w-xs");
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    await flush();
+    expect(document.querySelector("[data-testid=extension-tooltip]")).toBeNull();
   });
 });

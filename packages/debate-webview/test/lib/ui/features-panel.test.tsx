@@ -12,6 +12,8 @@ import {
   README_VIDEO,
 } from "../../../src/lib/ui/features/readme-media";
 import { CARDS_VISION } from "../../../src/lib/ui/features/cards-vision";
+import { EXTENSION_DOWNLOAD_FEATURES } from "../../../src/lib/ui/features/desktop-downloads";
+import { EXTENSION_ID } from "../../../src/lib/config/site";
 
 describe("FeaturesPanel", () => {
   const html = renderToStaticMarkup(<FeaturesPanel />);
@@ -62,14 +64,42 @@ describe("FeaturesPanel", () => {
     expect(ids[1]).toBe("workspaces");
     expect(html.match(/aria-selected="true"/g)).toHaveLength(1);
     expect(html).toMatch(/id="features-tab-cards" aria-selected="true"/);
-    expect(html).toMatch(/CARDS<span class="tabular-nums opacity-60">\(4\)<\/span>/);
+    expect(html).toMatch(/CARDS<\/span><span class="tabular-nums opacity-60" data-testid="features-tab-count-cards">4<\/span>/);
     expect(CARDS_VISION).toHaveLength(4);
     expect(html).toContain("Core Workspaces");
     // Server rendering escapes the ampersand.
     expect(html).toContain("Recognition &amp; Progress");
     for (const section of sections) {
-      expect(html).toContain(`${section.label.replace(/&/g, "&amp;")}<span class="tabular-nums opacity-60">(${section.entries.length})</span>`);
+      expect(html).toContain(
+        `${section.label.replace(/&/g, "&amp;")}</span><span class="tabular-nums opacity-60" data-testid="features-tab-count-${section.category}">${section.entries.length}</span>`,
+      );
     }
+  });
+
+  it("puts the category tabs in a sidebar left of the cards, under the search box", () => {
+    const search = html.indexOf('aria-label="Search features"');
+    const layout = html.indexOf('data-testid="features-layout"');
+    const sidebar = html.indexOf('data-testid="features-sidebar"');
+    const tablist = html.indexOf('role="tablist"');
+    const panel = html.indexOf('data-testid="features-tabpanel-cards"');
+    expect(search).toBeGreaterThan(-1);
+    expect(search).toBeLessThan(layout);
+    expect(layout).toBeLessThan(sidebar);
+    expect(sidebar).toBeLessThan(tablist);
+    expect(tablist).toBeLessThan(panel);
+    expect(html).toMatch(/class="[^"]*lg:grid-cols-\[16rem_minmax\(0,1fr\)\][^"]*"[^>]*data-testid="features-layout"/);
+    // Vertical on desktop, a horizontally scrolling strip on narrow screens.
+    expect(html).toMatch(/<div role="tablist"[^>]*class="[^"]*overflow-x-auto[^"]*lg:flex-col[^"]*"/);
+    expect(html).toMatch(/<nav aria-label="Feature categories"[^>]*lg:sticky[^>]*data-testid="features-sidebar"/);
+  });
+
+  it("gives every tab an icon, and only the selected tab a tab stop", () => {
+    const list = html.slice(html.indexOf('role="tablist"'), html.indexOf('data-testid="features-tabpanel-cards"'));
+    const tabs = list.match(/<button[^>]*role="tab"[\s\S]*?<\/button>/g) ?? [];
+    expect(tabs).toHaveLength(buildFeatureSections(APP_FEATURES).length + 1);
+    for (const tab of tabs) expect(tab).toContain("<svg");
+    expect(tabs.filter((tab) => tab.includes('tabindex="0"'))).toHaveLength(1);
+    expect(tabs[0]).toContain('tabindex="0"');
   });
 
   it("embeds the Drive folder of PDF guides in the Documents tab only", () => {
@@ -84,15 +114,14 @@ describe("FeaturesPanel", () => {
     }
   });
 
-  it("links entries that have a long-form doc into the app's own docs site", () => {
-    // The panel takes `featureDocUrl`'s default base, so a doc lands on
-    // `/docs/features/…` without the source file's extension. Prediction Markets
-    // sits on a later tab, so it is rendered on its own here.
+  it("has no documentation link on the feature cards", () => {
     const single = renderToStaticMarkup(
       <FeaturesPanel entries={[APP_FEATURES.find((f) => f.id === "prediction-markets")!]} cards={false} />,
     );
-    expect(single).toContain("/docs/features/prediction-markets");
-    expect(single).not.toContain("prediction-markets.md");
+    expect(single).toContain("Prediction Markets");
+    expect(single).not.toContain("/docs/features/");
+    expect(single).not.toContain(">Documentation<");
+    expect(single).not.toContain("Read docs for");
   });
 
   it("shows the root README's banner, badges and workspace screenshots", () => {
@@ -254,7 +283,7 @@ describe("FeaturesPanel hero layout", () => {
     const copy = html.indexOf('data-testid="hero-copy"');
     const video = html.indexOf("Play video:");
     expect(copy).toBeGreaterThan(-1);
-    expect(copy).toBeLessThan(html.indexOf("Debate is destiny."));
+    expect(copy).toBeLessThan(html.indexOf("Debate fiats destiny"));
     expect(html).toMatch(/class="[^"]*order-2[^"]*lg:order-1[^"]*"[^>]*data-testid="hero-copy"/);
     expect(html).toMatch(/class="[^"]*order-1[^"]*lg:order-2[^"]*"[^>]*data-testid="hero-media"/);
     expect(html).toMatch(/class="[^"]*items-start[^"]*"[^>]*data-testid="hero-layout"/);
@@ -321,26 +350,41 @@ describe("FeaturesPanel hero layout", () => {
 describe("FeaturesPanel downloads", () => {
   const html = renderToStaticMarkup(<FeaturesPanel />);
 
-  it("has a downloads section with the Chrome extension button above the badges", () => {
-    // The section has no visible "Downloads" heading any more; the marker is
-    // the contract.
-    expect(html).toContain('data-testid="downloads"');
-    expect(html).toContain("noecbaibfhbmpapofcdkgchfifmoinfj");
-    expect(html.indexOf('data-testid="downloads"')).toBeLessThan(html.indexOf('data-testid="readme-badges"'));
+  it("has a downloads section above the badges, anchored at #downloads", () => {
+    expect(html).toMatch(/id="downloads"[^>]*data-testid="native-downloads"/);
+    expect(html.indexOf('data-testid="native-downloads"')).toBeLessThan(html.indexOf('data-testid="readme-badges"'));
   });
 
-  it("puts the Chrome extension first, in its own box with its features, before the app downloads", () => {
-    const box = html.indexOf('data-testid="extension-download"');
-    expect(box).toBeGreaterThan(-1);
-    expect(box).toBeLessThan(html.indexOf("play.google.com"));
-    expect(box).toBeLessThan(html.indexOf('data-testid="desktop-downloads"'));
-    expect(html.indexOf("noecbaibfhbmpapofcdkgchfifmoinfj")).toBeLessThan(html.indexOf('data-testid="app-downloads"'));
-    expect(box).toBeLessThan(html.indexOf('data-testid="app-downloads"'));
+  it("puts the Chrome extension button in the same row as the app buttons, with no separate box", () => {
+    const native = html.indexOf('data-testid="native-downloads"');
+    const badges = html.indexOf('data-testid="hero-badges"');
+    const row = html.slice(html.indexOf('data-testid="desktop-downloads"'), badges);
+    expect(native).toBeGreaterThan(-1);
+    const chrome = row.indexOf('data-testid="extension-download"');
+    expect(chrome).toBeGreaterThan(-1);
+    expect(chrome).toBeLessThan(row.indexOf('data-testid="desktop-download-windows"'));
+    expect(chrome).toBeLessThan(row.indexOf('data-testid="app-downloads"'));
+    expect(html.indexOf('data-testid="extension-download"')).toBeGreaterThan(html.indexOf('data-testid="hero-media"'));
+    expect(html.match(/data-testid="extension-download"/g)).toHaveLength(1);
+    expect(html).toContain(`https://chromewebstore.google.com/detail/${EXTENSION_ID}`);
+  });
+
+  it("describes the extension for assistive tech and lists its features exactly once, for the tooltip", () => {
+    const cell = html.slice(html.indexOf('data-testid="extension-download"'));
+    const describedBy = /aria-describedby="([^"]+)"/.exec(cell)?.[1];
+    expect(describedBy).toBeTruthy();
+    expect(cell).toContain(`id="${describedBy}"`);
+    const list = cell.slice(cell.indexOf('data-testid="extension-features"'), cell.indexOf("</ul>"));
+    for (const feature of EXTENSION_DOWNLOAD_FEATURES) {
+      expect(list).toContain(feature.title);
+      expect(list).toContain(feature.detail.replace(/"/g, "&quot;").replace(/'/g, "&#x27;"));
+    }
     expect(html).toContain("Read cards on the page");
     expect(html).toContain("Offline local app");
+    expect(html).not.toContain("Already cut?.");
   });
 
-  it("puts the five store buttons under the video in the right column, in equal-size cells", () => {
+  it("puts the six store buttons under the video in the right column, in equal-size cells", () => {
     const copy = html.indexOf('data-testid="hero-copy"');
     const media = html.indexOf('data-testid="hero-media"');
     const video = html.indexOf('data-testid="hero-video"');
@@ -350,22 +394,22 @@ describe("FeaturesPanel downloads", () => {
     expect(media).toBeLessThan(video);
     expect(html.indexOf("Play video:")).toBeLessThan(native);
     expect(native).toBeLessThan(badges);
-    expect(html.indexOf('data-testid="extension-download"')).toBeLessThan(media);
     expect(html).toMatch(/class="[^"]*flex-wrap[^"]*"[^>]*data-testid="desktop-downloads"/);
     const column = html.slice(native, badges);
-    const order = ["windows", "macos", "linux", "ios"].map((platform) => {
-      expect(column).toContain(`data-testid="desktop-download-${platform}"`);
-      return column.indexOf(`data-testid="desktop-download-${platform}"`);
-    });
-    order.push(column.indexOf('data-testid="app-downloads"'));
-    expect(order.every((at) => at > -1)).toBe(true);
+    const order = ["extension-download", "desktop-download-windows", "desktop-download-macos", "desktop-download-linux", "desktop-download-ios", "app-downloads"].map(
+      (id) => {
+        expect(column).toContain(`data-testid="${id}"`);
+        return column.indexOf(`data-testid="${id}"`);
+      },
+    );
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(column).toContain("play.google.com/store/apps/details?id=com.debate.ai");
     const cells = column.match(/class="[^"]*basis-\[calc\(\(100%-1\.5rem\)\/3\)\][^"]*"/g) ?? [];
-    expect(cells).toHaveLength(5);
+    expect(cells).toHaveLength(6);
     expect(new Set(cells).size).toBe(1);
-    expect(column.match(/class="aspect-\[3\/1\] w-full[^"]*"/g)).toHaveLength(5);
+    expect(column.match(/class="aspect-\[3\/1\] w-full[^"]*"/g)).toHaveLength(6);
     expect(html.slice(copy, media)).not.toContain("desktop-download-");
+    expect(html.slice(copy, media)).not.toContain("chromewebstore");
   });
 
   it("offers the iOS build as a sideload .ipa", () => {
@@ -377,7 +421,7 @@ describe("FeaturesPanel downloads", () => {
     );
   });
 
-  it("links the Android app on Google Play next to the extension", () => {
+  it("links the Android app on Google Play", () => {
     expect(html).toContain("play.google.com/store/apps/details?id=com.debate.ai");
   });
 

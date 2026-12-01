@@ -11,7 +11,7 @@
  *   one scrolls the page to the entry's `#ref-<id>` item, opens its card and
  *   flashes it; the anchors themselves are untouched.
  * - Each entry (`reference-card-header.tsx`) is the card's summary, then
- *   `Authors ’yy — qualification` with one line per further author, then the
+ *   `Authors yy — qualification` with one line per further author, then the
  *   bibliography line in the reader's citation style, on its own line; the quoted card text, with its underlining and
  *   highlights, is what opens. Small flags on the card's top edge say what
  *   kind of source it is and whether the author is a professor or an institution.

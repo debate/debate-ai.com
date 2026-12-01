@@ -45,7 +45,7 @@ vi.mock("../src/ui/layout/sidebar-icon-hover", () => ({ useSidebarIconHover: () 
 vi.mock("../src/ui/layout/sidebar-peek-animations", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../src/ui/layout/sidebar-peek-animations")>()),
   prefersReducedMotion: () => motion.reduced,
-  playPeekAnimation: (_el: HTMLElement, _animation: unknown, direction: string, onComplete?: () => void) => {
+  playPeekAnimation: (_el: HTMLElement, direction: string, onComplete?: () => void) => {
     const handle = { direction, onComplete, cancel: vi.fn() };
     motion.played.push(handle);
     return handle;

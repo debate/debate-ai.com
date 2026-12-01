@@ -41,7 +41,7 @@ import {
   type DebateFormat,
   type RatingsResponse,
 } from "../extinction"
-import { offsetEntryRatings } from "../rating-offset"
+import { offsetEntryRatings, rankBySiteRating } from "../rating-offset"
 import { SIDE_BIAS_CHAMPIONSHIPS } from "../side-bias"
 import { normalizeStateCode } from "../schools/school-location"
 import type { RankingEntry } from "../types"
@@ -588,7 +588,9 @@ export async function extinctionSeasonRanking(client: TabroomClient, format: Hea
   if (!ext) return []
   const { data } = await client.json<RatingsResponse>(`${EXTINCTION_BASE_URL}/teams/${extinctionSeasonFile(ext, season)}`)
   if (!data) return []
-  return extinctionEntries(combineDebateData(ext, extinctionSeasonCode(season), data, null)).map(offsetEntryRatings)
+  return rankBySiteRating(
+    extinctionEntries(combineDebateData(ext, extinctionSeasonCode(season), data, null)).map(offsetEntryRatings),
+  )
 }
 
 /** The Parli entry-code matching, passed in (see the CLI for why it is not imported here). */

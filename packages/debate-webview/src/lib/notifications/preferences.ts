@@ -22,6 +22,8 @@ export interface NotificationCategory {
   emailKinds: readonly string[]
   /** Only sent to moderators and admins, so only they see the row. */
   staffOnly?: boolean
+  /** Sent by email only: it has no in-app notice, so the Notices switch is not shown. */
+  emailOnly?: boolean
 }
 
 export const NOTIFICATION_CATEGORIES = [
@@ -31,6 +33,14 @@ export const NOTIFICATION_CATEGORIES = [
     description: "Announcements, new features and tips from the Debate AI team.",
     noticeTypes: ["announcement"],
     emailKinds: ["welcome", "coach-features", "campaign"],
+  },
+  {
+    id: "digest",
+    label: "Digest",
+    description: "A biweekly email summarizing the newest files, videos and practice drills.",
+    noticeTypes: [],
+    emailKinds: ["digest"],
+    emailOnly: true,
   },
   {
     id: "daily-best-card",
