@@ -679,6 +679,11 @@ export const userSettings = sqliteTable("user_settings", {
   // web). 1 = enabled, 0 = declined/off, null = never asked. Email opt-out
   // is keyed by address in `email_unsubscribes`, not here.
   pushNotificationsEnabled: integer("push_notifications_enabled"),
+  // JSON of the per-category Notices / Emails switches turned off in Settings →
+  // Notifications (`@debate-ai/webview/lib/notifications/preferences`). Null or
+  // a missing category means both on. Read by the notifications feed and by
+  // every email sender before it mails a user.
+  notificationPreferences: text("notification_preferences"),
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()
     .default(sql`(unixepoch())`),

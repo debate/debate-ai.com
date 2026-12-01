@@ -25,7 +25,8 @@
  * - `questStreakSync`, `practiceVsAi*`: earned progress. Restoring it would
  *   hand out streaks, scores and badges again.
  * - `brainstormSessionTimer`: a running session timer, stale by restore time.
- * - `welcomeDismissedAt`, `recordingPrivacy`, `pushNotificationsEnabled`:
+ * - `welcomeDismissedAt`, `recordingPrivacy`, `pushNotificationsEnabled`,
+ *   `notificationPreferences`:
  *   consent and onboarding choices a person makes again, on purpose, in the
  *   account they are using.
  *
