@@ -15,8 +15,8 @@ function edgeCache(): Cache | undefined {
 }
 
 /**
- * The article behind one bibliography entry, for the "Reading mode" button on
- * the docs' References side panel.
+ * The article behind one bibliography entry (the caselist recut in
+ * `debate-rankings` calls it).
  *
  * GET `?url=&title=&authors=&year=&publication=&citation=` (the entry's own
  * link and/or what it says; at least a url, title or citation) →

@@ -1,6 +1,6 @@
 /**
  * @file docs-ai.ts
- * @description The model behind "Questions" and reading mode's Ask on
+ * @description The model behind "Questions" on
  * the Synergy Slayer pages. It calls the AI endpoint of whatever site is
  * hosting the docs, with a relative URL, so it is never tied to Debate AI's
  * own API or account: on debate-ai.com that is `/api/reason-ai`, which serves

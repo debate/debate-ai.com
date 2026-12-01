@@ -107,9 +107,10 @@ const SITE_ICON_LINKS: FooterSectionLink[] = [
 
 /**
  * Learning, the footer's last column: Introduction at `/docs`, then the Debate
- * AI Journal. The sidebar still calls that row "Overview Home" and sends it to
- * `/practice/features`; the footer prints one link, "Debate AI Journal", at
- * `/journal`. After those come the docs tree's top-level folders, Debate
+ * AI Journal. The sidebar's Learning section does not list Introduction; that
+ * row stays here. The sidebar calls its pinned row "Overview Home" and sends
+ * it to `/practice/features`; the footer prints one link, "Debate AI Journal",
+ * at `/journal`. After those come the docs tree's top-level folders, Debate
  * Resources, Features and Topics. A docs folder has no page of its own, so
  * each of those three links to the page the folder opens with. `/docs` and
  * `/journal` need a real page load, because that site renders without the
@@ -118,6 +119,7 @@ const SITE_ICON_LINKS: FooterSectionLink[] = [
 const JOURNAL_HREF = "/journal";
 
 const LEARNING_FOOTER_LINKS: FooterSectionLink[] = [
+  { href: "/docs", label: "Introduction", icon: BookOpen, hardNavigate: true },
   ...LEARNING_LINKS.map((link) => {
     const journal = link.href === "/practice/features" && link.title === "Overview Home";
     const href = journal ? JOURNAL_HREF : link.href;

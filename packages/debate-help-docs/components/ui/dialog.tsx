@@ -3,8 +3,8 @@
 /**
  * @file dialog.tsx
  * @description shadcn modal dialog on Radix. Stacks at `z-[80]`, above the
- * citation hover cards (`z-[70]`) and reading mode's overlay (`z-[60]`), so a
- * dialog opened from either is not hidden behind them.
+ * citation hover cards (`z-[70]`) and the References panel, so a dialog
+ * opened from either is not hidden behind them.
  */
 import * as React from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
