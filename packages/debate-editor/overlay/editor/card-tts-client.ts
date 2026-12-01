@@ -4,8 +4,9 @@
  * text-to-speech model instead of the browser's built-in `speechSynthesis`.
  *
  * - **The site first.** `POST /api/tts` (apps/debate-ai.com) speaks through
- *   QwkSearch's Kokoro / Deepgram voices or Cloudflare Workers AI, whichever
- *   the server has and the voice prefers.
+ *   QwkSearch's Kokoro, or, for a Cloudflare (Deepgram Aura) voice the reader
+ *   picked, through Cloudflare Workers AI, which allows each account 20 Aura
+ *   calls a day and speaks Kokoro instead after that.
  * - **QwkSearch straight from the browser** when the site answers `429`
  *   (its shared QwkSearch guest allowance, 10 a day, is spent) or has no
  *   `/api/tts` (the editor embedded somewhere else): the visitor then uses
@@ -61,7 +62,7 @@ export const READ_VOICE_ENGINES: ReadonlyArray<{ id: ReadVoiceEngine; label: str
     id: 'cloudflare',
     label: 'Cloudflare Workers AI',
     description:
-      "Deepgram Aura voices on the site's Cloudflare Workers AI, with nothing to download. Needs you signed in; signed out, QwkSearch's free allowance reads instead.",
+      "Deepgram Aura voices on the site's Cloudflare Workers AI, with nothing to download. Needs you signed in, and is limited to 20 reads a day per account; after that, and when signed out, Kokoro reads instead.",
   },
   { id: 'browser', label: 'Browser built-in', description: "Your browser's own speech voice." },
 ];
@@ -106,7 +107,7 @@ function titleCase(word: string): string {
  * The choices the voice lists offer, grouped by `engine`, Kokoro first (the
  * default). Cloudflare voices keep the `deepgram:` ids they were saved under
  * before the engine picker existed; `/api/tts` speaks them on Cloudflare
- * first, then QwkSearch.
+ * first (20 a day per account), then Kokoro.
  */
 export const READ_VOICE_OPTIONS: ReadonlyArray<{
   id: string;
@@ -385,16 +386,19 @@ export async function fetchModelSpeech(
   const { siteEndpoint = '/api/tts', qwksearchEndpoint = DEFAULT_QWKSEARCH_VOICE_URL, signal } = options;
   const payload: Record<string, string> = { text, provider: voice.provider };
   if (voice.voice) payload['voice'] = voice.voice;
-  const init = (): RequestInit => ({
+  // QwkSearch straight from the browser only ever speaks Kokoro: Deepgram Aura is the site's capped Cloudflare voice.
+  const directPayload: Record<string, string> = { text, provider: 'kokoro' };
+  if (voice.provider === 'kokoro' && voice.voice) directPayload['voice'] = voice.voice;
+  const init = (body: Record<string, string>): RequestInit => ({
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(body),
     signal,
   });
 
   let tryDirect = false;
   try {
-    const res = await fetch(siteEndpoint, init());
+    const res = await fetch(siteEndpoint, init(payload));
     if (isAudio(res)) return await res.blob();
     // 429: the site's shared QwkSearch guest allowance is spent. 404/405: no
     // site route here. Either way the visitor's own allowance may still work.
@@ -405,7 +409,7 @@ export async function fetchModelSpeech(
   }
   if (!tryDirect) return null;
   try {
-    const res = await fetch(qwksearchEndpoint, init());
+    const res = await fetch(qwksearchEndpoint, init(directPayload));
     return isAudio(res) ? await res.blob() : null;
   } catch (error) {
     if (signal?.aborted) throw error;

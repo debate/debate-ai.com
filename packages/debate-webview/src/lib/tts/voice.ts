@@ -1,24 +1,27 @@
 /**
  * @fileoverview Model text-to-speech for the card editor's Read aloud button
- * (packages/debate-editor `card-tts-client.ts` → `/api/tts`).
+ * and the docs Voice buttons (`/api/tts`).
  *
- * Two backends, both optional:
+ * **Kokoro is the default everywhere.** Kokoro runs in the reader's browser
+ * (packages/debate-editor `kokoro-browser-tts.ts`); when a request reaches
+ * `/api/tts` it is spoken by QwkSearch's Kokoro, never by Deepgram.
+ *
+ * **Deepgram Aura is opt-in and capped.** Only a request with
+ * `provider: "deepgram"` (a Cloudflare voice picked in Settings) may use
+ * Workers AI Aura (`@cf/deepgram/aura-1`), run through the Worker's `AI`
+ * binding when one is bound, else through the Cloudflare REST API when
+ * `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_API_TOKEN` are set. Each account
+ * gets `AURA_DAILY_LIMIT` Aura calls per UTC day (`apps/debate-web/lib/tts/aura-usage.ts`);
+ * past that, a signed-out reader, or any Aura failure, the request is spoken
+ * by Kokoro instead, with no error.
  *
  * - **QwkSearch** — `POST {QWKSEARCH_ORIGIN}/api/agent/voice` with
- *   `{ text, provider: "kokoro" | "deepgram", voice? }`, answering
- *   `audio/wav`. A signed-in user who linked QwkSearch (settings → Research)
- *   calls it with their own key (`X-API-Key`); everyone else is a QwkSearch
- *   guest, limited to 10 a day (a `429`).
- * - **Cloudflare Workers AI** — Deepgram Aura (`@cf/deepgram/aura-1`), run
- *   through the Worker's `AI` binding when one is bound, else through the
- *   Cloudflare REST API when `CLOUDFLARE_ACCOUNT_ID` and
- *   `CLOUDFLARE_AI_API_TOKEN` are set. Workers AI has no Kokoro model, so
- *   Aura stands in for either provider there.
+ *   `{ text, provider: "kokoro", voice? }`, answering `audio/wav`. A signed-in
+ *   user who linked QwkSearch (settings → Research) calls it with their own
+ *   key (`X-API-Key`); everyone else is a QwkSearch guest, limited to 10 a day
+ *   (a `429`).
  *
- * Order (`backendOrder`): Kokoro prefers QwkSearch and falls back to
- * Cloudflare; Deepgram prefers Cloudflare and falls back to QwkSearch; the
- * client can pin one with `route`. Everything here is pure so it can be
- * tested without the Worker.
+ * Everything here is pure so it can be tested without the Worker.
  */
 
 export type TtsProvider = "kokoro" | "deepgram"
@@ -27,6 +30,9 @@ export type TtsBackend = "cloudflare" | "qwksearch"
 
 export const TTS_PROVIDERS: readonly TtsProvider[] = ["kokoro", "deepgram"]
 export const TTS_ROUTES: readonly TtsRoute[] = ["auto", "cloudflare", "qwksearch"]
+
+/** Deepgram Aura calls one account may make per UTC day through Workers AI. */
+export const AURA_DAILY_LIMIT = 20
 
 /** Longest text spoken in one request; a card's highlighted text fits easily. */
 export const MAX_TTS_CHARS = 5000
@@ -69,11 +75,18 @@ export function parseTtsRequest(body: unknown): TtsRequest | { error: string } {
   return { text: text.slice(0, MAX_TTS_CHARS), provider, voice, route }
 }
 
-/** Which backends to try, in order, for a request. */
-export function backendOrder(provider: TtsProvider, route: TtsRoute): TtsBackend[] {
-  if (route === "cloudflare") return ["cloudflare"]
-  if (route === "qwksearch") return ["qwksearch"]
-  return provider === "deepgram" ? ["cloudflare", "qwksearch"] : ["qwksearch", "cloudflare"]
+/**
+ * Whether a request asks for Deepgram Aura: only an explicit `deepgram`
+ * provider does, and a client that pins the `qwksearch` route never does.
+ * Everything else is Kokoro.
+ */
+export function wantsAura(req: Pick<TtsRequest, "provider" | "route">): boolean {
+  return req.provider === "deepgram" && req.route !== "qwksearch"
+}
+
+/** `voice` when it is a Kokoro voice id (`af_heart`), else "" so the provider picks its default. */
+export function kokoroVoiceOrDefault(voice: string): string {
+  return /^[a-z]{2}_[a-z0-9]+$/i.test(voice) ? voice : ""
 }
 
 /**
@@ -86,10 +99,11 @@ export function auraSpeaker(voice: string): string {
   return (AURA_SPEAKERS as readonly string[]).includes(name) ? name : DEFAULT_AURA_SPEAKER
 }
 
-/** The JSON body QwkSearch's `/api/agent/voice` takes. */
+/** The JSON body QwkSearch's `/api/agent/voice` takes: always Kokoro, with the voice only when it is a Kokoro one. */
 export function qwksearchVoiceBody(req: TtsRequest): string {
-  const body: Record<string, string> = { text: req.text, provider: req.provider }
-  if (req.voice) body.voice = req.voice
+  const body: Record<string, string> = { text: req.text, provider: "kokoro" }
+  const voice = kokoroVoiceOrDefault(req.voice)
+  if (voice) body.voice = voice
   return JSON.stringify(body)
 }
 
