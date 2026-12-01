@@ -20,6 +20,8 @@ import { describe, expect, it } from "vitest"
 import { matchRedirect, requestContextFromRequest } from "vinext/config/config-matchers"
 import {
   VOLUME_1_PAPERS,
+  JOURNAL_CITATION,
+  publishedLabel,
   WORDS_PER_PAGE,
   pagesLabel,
   paperCitation,
@@ -143,7 +145,8 @@ describe("Call for Papers page", () => {
 
   it("keeps the call for papers with its deadline, topics and submission link", () => {
     const cfp = section(page, "Call for Papers")
-    expect(cfp).toMatch(/Volume 2 \(2027\)/)
+    expect(cfp).toMatch(/Volume 1 \(2027\)/)
+    expect(cfp).not.toMatch(/Volume 2/)
     expect(cfp).toMatch(/Rolling, no fixed date/)
     expect(cfp).toMatch(/Topics of interest/)
     expect(cfp).toContain("mailto:support@debate-ai.com")
@@ -170,7 +173,7 @@ describe("Volume 1 paper card badges", () => {
   const page = read("index.mdx")
   const cards = [...page.matchAll(/<Card\n([\s\S]*?)\n  <\/Card>/g)].map((m) => m[1]!)
 
-  const badge = (card: string, kind: "volume" | "pages" | "words" | "references") =>
+  const badge = (card: string, kind: "volume" | "published" | "pages" | "words" | "references") =>
     card.match(new RegExp(`<span className="journal-badge" data-badge="${kind}">([^<]+)</span>`))?.[1]
 
   const slugOf = (card: string) => card.match(/href="\/journal\/([^"]+)"/)![1]!
@@ -199,6 +202,30 @@ describe("Volume 1 paper card badges", () => {
   it("labels every card Volume 1, Issue 1", () => {
     expect(volumeLabel()).toBe("Volume 1, Issue 1")
     for (const card of cards) expect(badge(card, "volume"), slugOf(card)).toBe("Volume 1, Issue 1")
+  })
+
+  it("is a single Volume 1 (2027), with no Volume 2", () => {
+    expect(page).toMatch(/^### Volume 1 \(2027\)$/m)
+    expect(page).not.toMatch(/Volume 2|Volume 1 \(2026\)/)
+    expect(JOURNAL_CITATION).toMatchObject({ volume: 1, issue: 1, year: 2027 })
+  })
+
+  it("shows each paper as published in 2027, with its original month and year kept beside it", () => {
+    const original: Record<string, string> = {
+      "synergy-slayer-critiques": "May 2026",
+      "synergy-slayer-critical-theory": "May 2026",
+      "synergy-slayer-intrinsicness": "June 2026",
+      "synergy-slayer-activism": "June 2026",
+      "synergy-slayer-collective-consciousness": "May 2026",
+    }
+    for (const card of cards) {
+      const slug = slugOf(card)
+      const meta = paperMeta(slug)
+      expect(meta.publishedYear, `${slug} header year`).toBe(JOURNAL_CITATION.year)
+      expect(meta.original, `${slug} original`).toBe(original[slug])
+      expect(badge(card, "published"), `${slug} published`).toBe(publishedLabel(meta))
+      expect(badge(card, "published")).toBe(`Published 2027 · Original: ${original[slug]}`)
+    }
   })
 
   it("presumes 450 words a page, rounded up to whole pages, numbered consecutively from page 1", () => {
@@ -235,7 +262,7 @@ describe("Volume 1 paper card badges", () => {
       expect(card.match(/<p className="journal-citation-text" data-citation>(.+)<\/p>/)![1], `${slug} citation`).toBe(html)
       expect(card.match(/<CopyCitationButton text="([^"]+)" \/>/)![1], `${slug} copy text`).toBe(copyText)
       expect(textOf(html)).toBe(copyText)
-      expect(copyText).toContain(`1, no. 1 (2026): ${ranges[slug]!.first}–${ranges[slug]!.last}.`)
+      expect(copyText).toContain(`1, no. 1 (2027): ${ranges[slug]!.first}–${ranges[slug]!.last}.`)
       expect(copyText.includes("https://doi.org/10.5281/zenodo."), `${slug} doi`).toBe(Boolean(meta.doi))
     }
   })
