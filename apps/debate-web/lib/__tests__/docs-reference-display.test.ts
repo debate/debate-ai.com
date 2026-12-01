@@ -2,7 +2,7 @@
 /**
  * How the References side panel lays out one source
  * (`packages/debate-help-docs/lib/reference-display.ts`): the card split into
- * summary / qualification / quote, the `Authors ’yy — qualifications` line, and
+ * summary / qualification / quote, the `Authors yy — qualifications` line, and
  * the regex flags (source kind, professor, institution).
  */
 import { describe, expect, it } from "vitest"
@@ -27,9 +27,16 @@ describe("citeAuthors", () => {
 })
 
 describe("yearTick", () => {
-  it("keeps the last two digits of the last year", () => {
-    expect(yearTick("2020")).toBe("’20")
-    expect(yearTick("[1888] 1990")).toBe("’90")
+  it("drops the apostrophe, keeps two digits from 2010 and the last digit for 2000–2009", () => {
+    expect(yearTick("2020")).toBe("20")
+    expect(yearTick("2012")).toBe("12")
+    expect(yearTick("2010")).toBe("10")
+    expect(yearTick("2009")).toBe("9")
+    expect(yearTick("2001")).toBe("1")
+    expect(yearTick("2000")).toBe("0")
+    expect(yearTick("1999")).toBe("99")
+    expect(yearTick("[1888] 1990")).toBe("90")
+    expect(yearTick("[1999] 2003")).toBe("3")
     expect(yearTick("n.d.")).toBe("n.d.")
     expect(yearTick("")).toBe("")
   })
