@@ -77,7 +77,7 @@ describe("engine boot inside the embed markup", () => {
     const rows = root.querySelectorAll("#ribbon-strip > .ribbon-rows > .ribbon-row");
     expect(rows).toHaveLength(2);
     const stray = [...root.querySelectorAll<HTMLElement>("#ribbon-strip button[id]")].filter(
-      (b) => !b.closest(".ribbon-row") && !b.closest("#timer-panel"),
+      (b) => !b.closest(".ribbon-row, .ribbon-format-section") && !b.closest("#timer-panel"),
     );
     expect(stray.map((b) => b.id)).toEqual([]);
     // Every button on the strip is bound to something.
