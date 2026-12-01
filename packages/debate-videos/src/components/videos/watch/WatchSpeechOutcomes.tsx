@@ -28,7 +28,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { AlertTriangle, Check, ChevronDown, Copy, RefreshCw, Sparkles, Trophy, Wand2 } from "lucide-react"
+import { AlertTriangle, Check, ChevronDown, Copy, RefreshCw, Scale, Sparkles, Trophy, Wand2 } from "lucide-react"
 import { ScrollArea } from "../../../ui/primitives/scroll-area"
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../../ui/primitives/tooltip"
 import type { RoundSpeech } from "../../../lib/round-speeches"
@@ -52,6 +52,8 @@ import {
   type SpeechOutcomeSimulation,
 } from "../../../lib/speech-outcomes"
 import { requestSpeechOutcomes } from "../../../lib/speech-outcomes-client"
+import { buildDeciderRedoInput, type DeciderRedoJudgement } from "../../../lib/speech-decider"
+import { requestDeciderRedoJudgement } from "../../../lib/speech-decider-client"
 import { readCachedSpeechOutcome, writeCachedSpeechOutcome } from "../../../state/speechOutcomeCache"
 import { shareVideoAiResult, sharedOutcome, useSharedVideoAi } from "../../../state/sharedVideoAi"
 import { outcomeKey } from "../../../lib/shared-video-ai"
@@ -114,7 +116,11 @@ export function WatchSpeechOutcomes({
   const [copied, setCopied] = useState(false)
   /** The alternative whose full speech is open, by index. */
   const [redo, setRedo] = useState<number | null>(null)
+  /** Decider's read on the run; `null` until it is asked, or when it could not answer. */
+  const [decider, setDecider] = useState<DeciderRedoJudgement | null>(null)
+  const [deciderLoading, setDeciderLoading] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
+  const deciderAbortRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
     setPanelState(readPanel())
@@ -146,6 +152,10 @@ export function WatchSpeechOutcomes({
   useEffect(() => {
     abortRef.current?.abort()
     abortRef.current = null
+    deciderAbortRef.current?.abort()
+    deciderAbortRef.current = null
+    setDecider(null)
+    setDeciderLoading(false)
     const cached = speech ? readCachedSpeechOutcome(videoId, speech.key, lens) : null
     setSimulation(cached?.simulation ?? null)
     setSavedAt(cached?.savedAt ?? null)
@@ -160,7 +170,28 @@ export function WatchSpeechOutcomes({
     setSimulation((current) => current ?? sharedRun)
   }, [sharedRun])
 
-  useEffect(() => () => abortRef.current?.abort(), [])
+  useEffect(
+    () => () => {
+      abortRef.current?.abort()
+      deciderAbortRef.current?.abort()
+    },
+    [],
+  )
+
+  /** Decider's second opinion on a run. Never an error: with no answer the page keeps its own numbers. */
+  const askDecider = async (result: SpeechOutcomeSimulation) => {
+    if (!speech) return
+    const input = buildDeciderRedoInput({ speeches, index, round, simulation: result, panel })
+    if (!input) return
+    deciderAbortRef.current?.abort()
+    const controller = new AbortController()
+    deciderAbortRef.current = controller
+    setDeciderLoading(true)
+    const judgement = await requestDeciderRedoJudgement(input, { signal: controller.signal })
+    if (controller.signal.aborted) return
+    setDecider(judgement)
+    setDeciderLoading(false)
+  }
 
   const run = async () => {
     if (!speech) return
@@ -185,7 +216,9 @@ export function WatchSpeechOutcomes({
       setSavedAt(now)
       setStatus({ state: "idle" })
       setOpen(bestAlternativeIndex(speech.side, result))
+      setDecider(null)
       onSimulated?.(speech.key)
+      void askDecider(result)
     } catch (error) {
       if (controller.signal.aborted) return
       setStatus({ state: "error", message: error instanceof Error ? error.message : String(error) })
@@ -295,6 +328,18 @@ export function WatchSpeechOutcomes({
           ))}
         </select>
         <div className="ml-auto flex items-center gap-1">
+          {simulation && !decider && (
+            <button
+              type="button"
+              onClick={() => void askDecider(simulation)}
+              disabled={loading || deciderLoading}
+              title="Ask Perplexity's Decider model which alternative is most likely to win"
+              className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-1.5 text-[11px] hover:bg-accent disabled:opacity-60 transition-colors"
+            >
+              <Scale className="h-3 w-3" />
+              {deciderLoading ? "Asking Decider…" : "Ask Decider"}
+            </button>
+          )}
           {simulation && (
             <button
               type="button"
@@ -360,9 +405,16 @@ export function WatchSpeechOutcomes({
               <section aria-label="Predicted win probability" className="space-y-1.5">
                 <div className="flex items-center justify-between text-[11px] uppercase tracking-wide text-muted-foreground">
                   <span>Aff win chance</span>
-                  <span>Swing for {swingFor}</span>
+                  <span>
+                    {decider ? "Decider · " : ""}Swing for {swingFor}
+                  </span>
                 </div>
-                <BallotBar label="As given" ballot={simulation.actual.ballot} emphasis />
+                <BallotBar
+                  label="As given"
+                  ballot={simulation.actual.ballot}
+                  emphasis
+                  decider={decider ? { value: decider.affWin.actual } : undefined}
+                />
                 {simulation.alternatives.map((alternative, i) => (
                   <BallotBar
                     key={i}
@@ -371,8 +423,10 @@ export function WatchSpeechOutcomes({
                     swing={speakerSwing(speech.side, simulation.actual.ballot, alternative.ballot)}
                     best={i === best}
                     onClick={() => setOpen(i)}
+                    decider={decider ? { value: decider.affWin.alternatives[i] ?? null } : undefined}
                   />
                 ))}
+                {decider && <DeciderSummary decider={decider} alternatives={simulation.alternatives} strongest={best} />}
               </section>
 
               <section className="rounded-md border border-border bg-muted/30 p-2.5 space-y-1">
@@ -416,6 +470,20 @@ export function WatchSpeechOutcomes({
                             {flips && (
                               <span className="rounded bg-amber-500/15 px-1 py-px text-[11px] text-amber-700 dark:text-amber-300">
                                 Ballot flips
+                              </span>
+                            )}
+                            {decider && (
+                              <span
+                                className={`inline-flex items-center gap-0.5 rounded px-1 py-px text-[11px] ${
+                                  decider.pickIndex === i
+                                    ? "bg-sky-500/15 font-medium text-sky-700 dark:text-sky-300"
+                                    : "bg-muted text-muted-foreground"
+                                }`}
+                                title="Decider's probability that this alternative is the best of the set for the speaker's side"
+                              >
+                                <Scale className="h-2.5 w-2.5" />
+                                {decider.pickIndex === i ? "Decider pick " : "Decider "}
+                                {Math.round((decider.pick[i] ?? 0) * 100)}%
                               </span>
                             )}
                           </span>
@@ -506,8 +574,9 @@ export function WatchSpeechOutcomes({
       <p className="flex items-start gap-1 border-t border-border px-3 py-1.5 text-[10px] text-muted-foreground shrink-0">
         <Sparkles className="mt-px h-3 w-3 shrink-0" />
         <span>
-          Simulated responses and ballots are Claude's predictions from a rough transcript, not real results. Each run
-          is a new AI request
+          Simulated responses and ballots are Claude's predictions from a rough transcript, not real results.
+          {decider ? " Decider's percentages are Perplexity Decider's own, uncalibrated, and shown beside Claude's." : ""} Each
+          run is a new AI request
           {savedAt
             ? `; this one was saved in this browser ${new Date(savedAt).toLocaleString()}`
             : simulation && simulation === sharedRun
@@ -595,17 +664,23 @@ interface BallotBarProps {
   emphasis?: boolean
   best?: boolean
   onClick?: () => void
+  /** Decider's chance of an affirmative ballot (0–1, `null` when it gave none); omitted when Decider has not answered. */
+  decider?: { value: number | null }
 }
 
 /** One row of the chart: an aff/neg split bar with the 50% line marked. */
-function BallotBar({ label, ballot, swing, emphasis, best, onClick }: BallotBarProps) {
+function BallotBar({ label, ballot, swing, emphasis, best, onClick, decider }: BallotBarProps) {
   const aff = ballot.affWinProbability
   const Row = onClick ? "button" : "div"
   return (
     <Row
       {...(onClick ? { type: "button" as const, onClick } : {})}
-      className={`grid w-full grid-cols-[minmax(0,7rem)_1fr_auto] items-center gap-2 text-left ${onClick ? "rounded hover:bg-accent/40" : ""}`}
-      aria-label={`${label}: affirmative ${aff}%, negative ${100 - aff}%${swing !== undefined ? `, swing ${swing}` : ""}`}
+      className={`grid w-full ${
+        decider ? "grid-cols-[minmax(0,7rem)_1fr_auto_auto]" : "grid-cols-[minmax(0,7rem)_1fr_auto]"
+      } items-center gap-2 text-left ${onClick ? "rounded hover:bg-accent/40" : ""}`}
+      aria-label={`${label}: affirmative ${aff}%, negative ${100 - aff}%${swing !== undefined ? `, swing ${swing}` : ""}${
+        decider ? (decider.value === null ? ", Decider gave no answer" : `, Decider affirmative ${Math.round(decider.value * 100)}%`) : ""
+      }`}
     >
       <span className={`truncate text-xs ${emphasis ? "font-semibold" : ""} ${best ? "text-primary" : ""}`} title={label}>
         {label}
@@ -618,7 +693,51 @@ function BallotBar({ label, ballot, swing, emphasis, best, onClick }: BallotBarP
       <span className="w-9 text-right text-[11px] tabular-nums text-muted-foreground" aria-hidden>
         {swing === undefined ? `${aff}%` : `${swing > 0 ? "+" : swing < 0 ? "−" : "±"}${Math.abs(swing)}`}
       </span>
+      {decider && (
+        <span
+          className="w-10 text-right text-[11px] tabular-nums text-sky-700 dark:text-sky-300"
+          title="Decider's chance of an affirmative ballot"
+          aria-hidden
+        >
+          {decider.value === null ? "–" : `${Math.round(decider.value * 100)}%`}
+        </span>
+      )}
     </Row>
+  )
+}
+
+/** What Decider concluded, and whether the page followed it or kept its own pick. */
+function DeciderSummary({
+  decider,
+  alternatives,
+  strongest,
+}: {
+  decider: DeciderRedoJudgement
+  alternatives: SpeechOutcomeSimulation["alternatives"]
+  strongest: number
+}) {
+  const percent = (p: number) => `${Math.round(p * 100)}%`
+  const sideLabel = swingSideLabel(decider.side)
+  const model = decider.fellBack ? " (flash model)" : ""
+  const picked = decider.pickIndex !== null ? alternatives[decider.pickIndex] : undefined
+  return (
+    <p className="flex items-start gap-1 text-[11px] text-muted-foreground" role="status">
+      <Scale className="mt-px h-3 w-3 shrink-0 text-sky-700 dark:text-sky-300" />
+      <span>
+        {picked && decider.pickIndex !== null ? (
+          <>
+            Decider{model} picks <span className="font-medium text-foreground">{decider.pickIndex + 1}. {picked.title}</span> as
+            the best for {sideLabel} ({percent(decider.topProbability)})
+            {strongest >= 0 && strongest !== decider.pickIndex ? `; the simulation's strongest is ${strongest + 1}` : ""}.
+          </>
+        ) : (
+          <>
+            Decider{model} is not sure which alternative is best (top pick {percent(decider.topProbability)}, needs{" "}
+            {percent(decider.threshold)}), so the simulation's pick stands.
+          </>
+        )}
+      </span>
+    </p>
   )
 }
 
