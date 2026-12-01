@@ -74,6 +74,7 @@ export {
 export {
   ProfileTeamMarkets,
   ProfileTeamMarketsProvider,
+  useHasProfileTeamMarkets,
   type ProfileTeamMarketsProps,
 } from "./profile/ProfileTeamMarketsSlot";
 export {
