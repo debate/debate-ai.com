@@ -14,7 +14,7 @@ const probe = vi.hoisted(() => (name: string) => (props: any) => {
   probes.props[name] = props
   return createElement("div", { "data-probe": name }, name)
 })
-const sections = vi.hoisted(() => ({ value: { speeches: true, timer: true, cameras: true, shared: true, tabs: true } as any }))
+const sections = vi.hoisted(() => ({ value: { speeches: true, timer: true, cameras: true, shared: true, tabs: true, files: true } as any }))
 
 vi.mock("../src/hooks/useSidebarSections", () => ({
   useSidebarSections: () => ({ sections: sections.value, setSection: vi.fn(), resetSections: vi.fn() }),
@@ -85,7 +85,7 @@ const present = (name: string) => document.querySelector(`[data-probe="${name}"]
 
 beforeEach(() => {
   probes.props = {}
-  sections.value = { speeches: true, timer: true, cameras: true, shared: true, tabs: true }
+  sections.value = { speeches: true, timer: true, cameras: true, shared: true, tabs: true, files: true }
 })
 afterEach(cleanup)
 
@@ -117,7 +117,7 @@ describe("FlowPageSidebar", () => {
   })
 
   it("hides each section its visibility setting turns off", async () => {
-    sections.value = { speeches: false, timer: false, cameras: false, shared: false, tabs: false }
+    sections.value = { speeches: false, timer: false, cameras: false, shared: false, tabs: false, files: false }
     await mount(
       createElement(
         FlowPageSidebar,
@@ -127,6 +127,25 @@ describe("FlowPageSidebar", () => {
     for (const name of ["live-round", "round-timer", "webcam", "open-tabs", "remote-headings", "remote-timers"]) {
       expect(present(name), name).toBe(false)
     }
+  })
+
+  it("draws the host's personal files panel last, below Open tabs", async () => {
+    const files = createElement("div", { "data-probe": "personal-files" }, "files")
+    await mount(createElement(FlowPageSidebar, baseProps({ personalFilesPanel: files })))
+    const all = Array.from(document.querySelectorAll("[data-probe]")).map((el) => el.getAttribute("data-probe"))
+    expect(all[all.length - 1]).toBe("personal-files")
+    expect(all.indexOf("open-tabs")).toBeLessThan(all.indexOf("personal-files"))
+  })
+
+  it("omits the personal files panel when its section is hidden or the host gives none", async () => {
+    const files = createElement("div", { "data-probe": "personal-files" }, "files")
+    sections.value = { ...sections.value, files: false }
+    await mount(createElement(FlowPageSidebar, baseProps({ personalFilesPanel: files })))
+    expect(present("personal-files")).toBe(false)
+    cleanup()
+    sections.value = { ...sections.value, files: true }
+    await mount(createElement(FlowPageSidebar, baseProps()))
+    expect(document.querySelector('[data-testid="sidebar-personal-files"]')).toBeNull()
   })
 
   it("shows shared headings and remote timers only when there are some", async () => {
