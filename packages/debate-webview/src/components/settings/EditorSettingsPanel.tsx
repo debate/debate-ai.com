@@ -298,7 +298,7 @@ function SettingsGroup({ id, title, children }: { id?: string; title: string; ch
 
 /**
  * @param sidebarHeader Rendered above the search box at the top of the
- *   sidebar (the settings page puts its Back link there).
+ *   sidebar (the settings page puts its title there).
  */
 export function EditorSettingsPanel({ sidebarHeader }: { sidebarHeader?: ReactNode } = {}) {
   // The panel reads `?category=` with useSearchParams(), which needs a
