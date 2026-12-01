@@ -264,7 +264,7 @@ export function getNumericValue(value: unknown): number {
  * @param entries - Rankings rows to sort.
  * @param sort - Active sort state, or `null` to return entries unsorted.
  * @param bidCount - An entry's TOC bids, for the `"bids"` key; entries without bids count 0.
- * @param rankChange - Places moved since last season, for the `"rankChange"` key; `null` ("new") sorts last.
+ * @param rankChange - Places moved since the baseline, for the `"rankChange"` key; `null` (blank, not ranked then) sorts last.
  */
 export function sortEntries(
   entries: RankingEntry[],
@@ -471,7 +471,7 @@ export function schoolRankOf(ranks: ReadonlyMap<string, number>, school: string)
  *
  * @param rows - Rows from {@link aggregateSchools}.
  * @param sort - Active sort state.
- * @param rankChange - Places moved since last season, for the `"rankChange"` key; `null` ("new") sorts last.
+ * @param rankChange - Places moved since the baseline, for the `"rankChange"` key; `null` (blank, not ranked then) sorts last.
  */
 export function sortSchools(
   rows: SchoolRanking[],
@@ -484,7 +484,7 @@ export function sortSchools(
   return [...rows].sort((a, b) => {
     const av = value(a);
     const bv = value(b);
-    // Unranked-last-season ("new") rows sort after every number.
+    // Rows not ranked in the baseline (blank) sort after every number.
     if (av === null && bv === null) return 0;
     if (av === null) return 1;
     if (bv === null) return -1;

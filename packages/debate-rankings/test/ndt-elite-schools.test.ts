@@ -17,12 +17,12 @@ const school = (name: string, extra: Partial<NdtSchoolHistory> = {}): NdtSchoolH
 });
 
 describe("buildEliteSchools", () => {
-  it("picks and orders the top 10 by the last decade's points, charting twenty seasons", () => {
+  it("picks and orders the top 20 by the last decade's points, charting twenty seasons", () => {
     const data = history as NdtSchoolHistory[];
     const table = buildNdtAllSeasons(data);
     const chart = buildEliteSchools(data, table);
     expect(chart.schools).toHaveLength(ELITE_COUNT);
-    expect(chart.schools.map((s) => s.decadeRank)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(chart.schools.map((s) => s.decadeRank)).toEqual(Array.from({ length: ELITE_COUNT }, (_, i) => i + 1));
     const totals = chart.schools.map((s) => s.total);
     expect(totals).toEqual([...totals].sort((x, y) => y - x));
     expect(chart.rankFromYear).toBe(chart.lastYear - ELITE_RANK_SEASONS + 1);

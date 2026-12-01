@@ -2,9 +2,9 @@
 
 /**
  * @fileoverview Related prediction markets on a team profile: that team's
- * rating-up market (when they are in the division's top ten presets) and
- * major-tournament winner markets that list them as an outcome (Glenbrooks,
- * NDT, TOC, etc.).
+ * rating-up market and its "will it win this major" markets (when they are in
+ * the division's top ten presets) and major-tournament winner markets that
+ * list them as an outcome (Glenbrooks, NDT, TOC, etc.).
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -90,8 +90,9 @@ export function TeamRelatedMarkets({ hashes, teamName, className = "" }: TeamRel
         </a>
       </div>
       <p className="mb-3 text-xs text-muted-foreground">
-        Markets about {who}: whether their rating rises this month, and major tournaments where they are listed among
-        the favorites (Glenbrooks, NDT, TOC, and other nationals for their division).
+        Markets about {who}: whether their rating rises this month, whether they win each upcoming major, and major
+        tournaments where they are listed among the favorites (Glenbrooks, NDT, TOC, and other nationals for their
+        division).
       </p>
       <div className="grid gap-3 lg:grid-cols-2">
         {related.map(({ market }) => (
