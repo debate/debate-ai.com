@@ -142,26 +142,31 @@ export function seasonYears(now: Date = new Date()): string[] {
 }
 
 /**
- * Steps from `current` to the neighbouring season in `years`, wrapping around:
- * "newer" past the newest season lands on the oldest, "older" past the oldest
- * lands on the newest. A `current` that is not in the list (e.g. "All time")
- * enters the list at the newest season for "newer" and the oldest for "older".
+ * Steps from `current` to the neighbouring entry of a looping ring made of
+ * `years` (newest first) followed by `extra` (e.g. the "All time" tab) when
+ * given. Newer-wards: oldest season, ..., newest season, `extra`, then back to
+ * the oldest season; "older" walks the same loop backwards. Without `extra`
+ * the loop is just the seasons. A `current` outside the ring enters it at the
+ * first entry for "newer" and the last for "older".
  *
  * @param years - Season year strings, newest first.
  * @param current - The currently selected value.
  * @param direction - `"older"` or `"newer"`.
- * @returns The season year to select, or `null` when `years` is empty.
+ * @param extra - Optional value (such as "all-time") that sits between the newest and oldest seasons in the loop.
+ * @returns The value to select, or `null` when `years` is empty.
  */
 export function stepSeason(
   years: readonly string[],
   current: string,
   direction: "older" | "newer",
+  extra?: string,
 ): string | null {
   if (years.length === 0) return null;
-  const index = years.indexOf(current);
-  if (index === -1) return direction === "newer" ? years[0] : years[years.length - 1];
+  const ring = extra === undefined ? years : [...years, extra];
+  const index = ring.indexOf(current);
+  if (index === -1) return direction === "newer" ? ring[0] : ring[ring.length - 1];
   const delta = direction === "older" ? 1 : -1;
-  return years[(index + delta + years.length) % years.length];
+  return ring[(index + delta + ring.length) % ring.length];
 }
 
 /**
