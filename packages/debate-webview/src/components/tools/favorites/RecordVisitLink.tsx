@@ -8,10 +8,9 @@
  * Before this, only a palette selection promoted a tool to "Recent" (see
  * `command-palette.mdx`'s Known gaps: "a tool opened via its own `/tools`
  * card, a direct link, or the editor's Workspace menu doesn't promote it
- * here"). `app/tools/page.tsx` now uses this in place of a plain `Link` for
- * its grid cards and favorites chips, so opening a tool from `/tools`
- * itself counts too, and `RecentlyOpenedTools.tsx` can show something
- * beyond what the palette alone produced.
+ * here"). The Features page's "Your tools" strip (`YourTools.tsx`) uses
+ * this in place of a plain `Link` for its chips, so opening a tool from
+ * there counts too.
  *
  * @module components/tools/favorites/RecordVisitLink
  */

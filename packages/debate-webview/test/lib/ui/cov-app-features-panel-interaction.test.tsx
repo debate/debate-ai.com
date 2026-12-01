@@ -5,6 +5,7 @@ import { FeaturesPanel } from "../../../src/lib/ui/features/FeaturesPanel";
 import { APP_FEATURES, buildFeatureSections } from "../../../src/lib/feature-catalog";
 import { README_VIDEO } from "../../../src/lib/ui/features/readme-media";
 import { LATEST_VIDEOS } from "../../../src/lib/ui/features/recent-media";
+import { ALL_TOOLS } from "../../../src/routes/tools/tool-groups";
 import { allByText, change, click, cleanup, flush, installDomShims, jsonResponse, mockFetch, mount } from "../../helpers/dom";
 
 const sections = buildFeatureSections(APP_FEATURES);
@@ -95,6 +96,30 @@ describe("FeaturesPanel interaction", () => {
     // A single category needs no tab row.
     expect(tabs()).toHaveLength(0);
     expect(document.querySelectorAll(`[data-testid^=features-tabpanel-] a[href="${one[0].href}"]`).length).toBeGreaterThan(0);
+  });
+});
+
+describe("FeaturesPanel Your tools", () => {
+  afterEach(() => {
+    localStorage.removeItem("favorite-tools");
+    localStorage.removeItem("recent-tools");
+  });
+
+  it("has no Your tools strip for a visitor with no starred or recent tools", async () => {
+    mount(<FeaturesPanel />);
+    await flush();
+    expect(document.querySelector("[data-testid=your-tools]")).toBeNull();
+  });
+
+  it("shows this browser's starred tools above the latest videos", async () => {
+    const tool = ALL_TOOLS[0];
+    localStorage.setItem("favorite-tools", JSON.stringify([tool.href]));
+    mount(<FeaturesPanel />);
+    await flush();
+    const strip = document.querySelector("[data-testid=your-tools]")!;
+    expect(strip.querySelector("a")!.getAttribute("href")).toBe(tool.href);
+    const videos = document.querySelector("section[aria-label='Latest videos']")!;
+    expect(strip.compareDocumentPosition(videos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 
