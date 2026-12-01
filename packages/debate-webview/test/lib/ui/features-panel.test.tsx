@@ -5,8 +5,8 @@ import { FeaturesPanel, LatestOutlinesStrip, outlineFileMeta } from "../../../sr
 import type { LatestOutlineFile } from "@debate-ai/reason-docs/lib/topic-starters/latest-files";
 import { SpotlightCard, cardHueShift } from "../../../src/lib/ui/features/effects";
 import { APP_FEATURES, buildFeatureSections } from "../../../src/lib/feature-catalog";
+import { HOMEPAGE_BADGE_ROWS } from "../../../src/lib/ui/features/homepage-badges";
 import {
-  README_BADGE_ROWS,
   README_BANNER,
   README_SHOWCASE,
   README_VIDEO,
@@ -97,14 +97,8 @@ describe("FeaturesPanel", () => {
 
   it("shows the root README's banner, badges and workspace screenshots", () => {
     expect(html).toContain(`src="${README_BANNER}"`);
-    const docsBadgeSrc = "https://img.shields.io/badge/Docs-blue?logo=ReadTheDocs&logoColor=white";
-    for (const badge of README_BADGE_ROWS.flat()) {
-      const src = `src="${badge.src.replace(/&/g, "&amp;")}"`;
-      if (badge.src === docsBadgeSrc) {
-        expect(html).not.toContain(src);
-      } else {
-        expect(html).toContain(src);
-      }
+    for (const badge of HOMEPAGE_BADGE_ROWS.flat()) {
+      expect(html).toContain(`src="${badge.src.replace(/&/g, "&amp;")}"`);
     }
     for (const workspace of README_SHOWCASE) {
       expect(html).toContain(`src="${workspace.image}"`);
@@ -283,35 +277,44 @@ describe("FeaturesPanel hero layout", () => {
     expect(html).toMatch(/class="[^"]*items-center[^"]*"[^>]*data-testid="hero-badges"/);
   });
 
-  it("drops only the Docs shield from the homepage badge row", () => {
-    const docsBadgeSrc = "https://img.shields.io/badge/Docs-blue?logo=ReadTheDocs&logoColor=white";
+  it("renders the homepage badge rows in order, with the Docs shield and one DOI", () => {
     const row = html.slice(html.indexOf('data-testid="readme-badges"'));
-    const [, ...remaining] = README_BADGE_ROWS;
-    const expected = remaining.map((badges) => badges.filter((badge) => badge.src !== docsBadgeSrc));
 
-    expect(row).not.toContain("badge/Docs-blue");
-    expect(row).not.toContain('href="https://debate-ai.com/docs"');
+    expect(row).toContain("badge/Docs-blue");
+    expect(row).toContain('href="https://debate-ai.com/docs"');
     expect(row).toContain("badge/API-blue");
     expect(row).toContain('href="https://debate-ai.com/api"');
+    expect(row.match(/zenodo\.org\/badge/g)).toHaveLength(1);
+    expect(row).toContain('href="https://d.ebate.app/journal"');
 
     let cursor = 0;
-    for (const badge of expected.flat()) {
+    for (const badge of HOMEPAGE_BADGE_ROWS.flat()) {
       const at = row.indexOf(badge.src.replace(/&/g, "&amp;"), cursor);
       expect(at).toBeGreaterThanOrEqual(cursor);
       cursor = at + 1;
     }
 
-    const social = expected[0].map((badge) => badge.alt);
-    expect(social).toEqual([
-      "Reddit Forum",
-      "Tournaments",
-      "Website",
-      "Ask DeepWiki",
-      "API",
-      "YouTube",
-      "Production uptime",
-      "Lines of code",
+    expect(HOMEPAGE_BADGE_ROWS.map((badges) => badges.map((badge) => badge.alt))).toEqual([
+      ["Website", "DOI", "Reddit Forum", "Tournaments", "Documentation", "API", "YouTube"],
+      ["Production uptime", "Ask DeepWiki", "CI status", "Contributors", "Open Pull Requests", "Join Discord"],
+      ["100k lines", "Coverage", "GitHub last commit", "Commit activity", "GitHub commits"],
+      [
+        "PRs Welcome",
+        "Deploy to Cloudflare Workers",
+        "Claude",
+        "Next.js",
+        "Cloudflare Workers",
+        "shadcn/ui",
+        "grab.js.org",
+      ],
     ]);
+  });
+
+  it("opens external badge links in a new tab safely", () => {
+    const row = html.slice(html.indexOf('data-testid="readme-badges"'));
+    expect(row).toContain(
+      '<a href="https://codecov.io/gh/debate/debate-ai.com" target="_blank" rel="noopener noreferrer"',
+    );
   });
 });
 
@@ -337,7 +340,7 @@ describe("FeaturesPanel downloads", () => {
     expect(html).toContain("Offline local app");
   });
 
-  it("puts the five store buttons and DOIs under the video in the right column, in equal-size cells", () => {
+  it("puts the five store buttons under the video in the right column, in equal-size cells", () => {
     const copy = html.indexOf('data-testid="hero-copy"');
     const media = html.indexOf('data-testid="hero-media"');
     const video = html.indexOf('data-testid="hero-video"');
@@ -357,22 +360,16 @@ describe("FeaturesPanel downloads", () => {
     order.push(column.indexOf('data-testid="app-downloads"'));
     expect(order.every((at) => at > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(order[4]).toBeLessThan(column.indexOf('data-testid="doi-badges"'));
     expect(column).toContain("play.google.com/store/apps/details?id=com.debate.ai");
     const cells = column.match(/class="[^"]*basis-\[calc\(\(100%-1\.5rem\)\/3\)\][^"]*"/g) ?? [];
     expect(cells).toHaveLength(5);
     expect(new Set(cells).size).toBe(1);
     expect(column.match(/class="aspect-\[3\/1\] w-full[^"]*"/g)).toHaveLength(5);
-    expect(column.indexOf("desktop-downloads")).toBeLessThan(column.indexOf('data-testid="doi-badges"'));
-    for (const doi of ["10.5281/zenodo.20320435", "10.5281/zenodo.20320093", "10.5281/zenodo.20517983"]) {
-      expect(column).toContain(`href="https://doi.org/${doi}"`);
-    }
     expect(html.slice(copy, media)).not.toContain("desktop-download-");
-    expect(html.slice(html.indexOf('data-testid="readme-badges"'))).not.toContain("zenodo.org/badge");
   });
 
   it("offers the iOS build as a sideload .ipa", () => {
-    const ios = html.slice(html.indexOf('data-testid="desktop-download-ios"'), html.indexOf('data-testid="doi-badges"'));
+    const ios = html.slice(html.indexOf('data-testid="desktop-download-ios"'), html.indexOf('data-testid="hero-badges"'));
     expect(ios).toContain("Download for iOS");
     expect(ios).toContain(">.ipa (sideload)</a>");
     expect(ios).toContain(

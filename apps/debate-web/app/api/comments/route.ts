@@ -3,6 +3,8 @@ import { getDBFromContext } from "@/lib/database/context"
 import { getUserId } from "@/lib/auth/session"
 import { withRouteErrors } from "@/lib/api/route-errors"
 import { getCommentThread, insertComment, resolveReplyParent } from "@/lib/comments/queries"
+import { ensureForumTables } from "@/lib/forums/ensure-tables"
+import { getReplyableThread } from "@/lib/forums/replies"
 import {
   parseCommentBody,
   parseParentId,
@@ -92,6 +94,16 @@ export const POST = withRouteErrors(
 
     const db = await getDBFromContext()
     const resource = { resourceType: resourceType.value, resourceId: resourceId.value }
+
+    // A forum reply posted through this generic route still obeys the
+    // forum's rules: no replies to a removed or locked thread.
+    if (resource.resourceType === "thread") {
+      await ensureForumTables(db)
+      const thread = await getReplyableThread(db, { threadId: resource.resourceId })
+      if (!thread.ok) {
+        return NextResponse.json({ error: thread.error }, { status: thread.status })
+      }
+    }
 
     // The one check that needs a query: is the comment being answered a live
     // comment on *this* resource, and is there room under it? Also what stops

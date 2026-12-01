@@ -64,7 +64,7 @@ export function ReadingModeButton({ title, pages }: { title: string; pages: Sect
         onClick={() => setOpen(true)}
       >
         <BookOpen />
-        Reading mode
+        Read Mode
       </button>
       {open && <ReadingModeOverlay title={title} pages={pages} onClose={() => setOpen(false)} />}
     </>
