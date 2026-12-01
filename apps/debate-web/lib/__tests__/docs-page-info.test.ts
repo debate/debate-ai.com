@@ -59,9 +59,10 @@ describe("pageStats", () => {
     expect(stats.paragraphs).toBe(3)
   })
 
-  it("counts author-date citations and highlights", () => {
+  it("counts author-date citations and highlighted words", () => {
     expect(stats.citations).toBe(3)
-    expect(stats.highlights).toBe(1)
+    expect(stats.highlightedWords).toBe(4)
+    expect(stats.highlightedWords).toBeLessThanOrEqual(stats.words)
   })
 
   it("is all zeros for an empty page", () => {
@@ -72,13 +73,14 @@ describe("pageStats", () => {
 describe("pageInfoRows", () => {
   const stats = pageStats(SAMPLE, [{ depth: 2 }])
 
-  it("always shows words and reading time, skips zero counts, and shows highlights only when asked", () => {
+  it("always shows words and reading time, skips zero counts, and shows highlighted words only when asked", () => {
     const rows = Object.fromEntries(pageInfoRows({ stats }))
     expect(rows.Words).toBe("35")
     expect(rows["Reading time"]).toBe("1 min")
     expect(rows.Headings).toBe("1")
-    expect(rows.Highlights).toBeUndefined()
-    expect(Object.fromEntries(pageInfoRows({ stats, showHighlights: true })).Highlights).toBe("1")
+    expect(rows["Words highlighted"]).toBeUndefined()
+    expect(rows).not.toHaveProperty("Highlights")
+    expect(Object.fromEntries(pageInfoRows({ stats, showHighlights: true }))["Words highlighted"]).toBe("4")
     expect(Object.fromEntries(pageInfoRows({ stats: pageStats("One word") }))).not.toHaveProperty("Links")
   })
 
