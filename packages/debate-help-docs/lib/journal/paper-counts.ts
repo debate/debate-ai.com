@@ -55,7 +55,7 @@ export function referencesLabel(references: number): string {
   return `${references} ${references === 1 ? 'reference' : 'references'}`;
 }
 
-/** The Volume 1 papers in the order of the cards on the About Journal page, which is also their page order. */
+/** The Volume 1 (2027) papers in the order of the cards on the About Journal page, which is also their page order. */
 export const VOLUME_1_PAPERS = [
   'synergy-slayer-collective-consciousness',
   'synergy-slayer-critiques',
@@ -67,8 +67,8 @@ export const VOLUME_1_PAPERS = [
 /** Words per page used to presume a paper's length in pages. */
 export const WORDS_PER_PAGE = 450;
 
-/** The journal, volume, issue and year every Volume 1 citation carries. */
-export const JOURNAL_CITATION = { journal: 'Debate Argument Intelligence Journal', volume: 1, issue: 1, year: 2026 } as const;
+/** The journal, volume, issue and year every Volume 1 (2027) citation carries. */
+export const JOURNAL_CITATION = { journal: 'Debate Argument Intelligence Journal', volume: 1, issue: 1, year: 2027 } as const;
 
 /** The byline used when a paper's own byline names no person. */
 export const JOURNAL_BYLINE = 'Debate AI Institute';
@@ -103,7 +103,7 @@ export function pagesLabel({ first, last }: PageRange): string {
   return `pp. ${first}–${last} (presumed)`;
 }
 
-/** `Volume 1, Issue 1` */
+/** `Volume 1, Issue 1`; the volume's year (2027) is shown on the volume heading and in each citation. */
 export function volumeLabel(): string {
   return `Volume ${JOURNAL_CITATION.volume}, Issue ${JOURNAL_CITATION.issue}`;
 }
@@ -114,6 +114,10 @@ export interface PaperMeta {
   author: string;
   /** The `https://doi.org/…` link of the paper's `**DOI: [..](..)**` line, when it has one. */
   doi?: string;
+  /** The year of the `Published: 2027 (Original: May 2026)` line of the paper's header. */
+  publishedYear?: number;
+  /** The month and year the paper first appeared, from the `Original: May 2026` part of that line. */
+  original?: string;
 }
 
 /** Title, author and DOI of the paper in `content/journal/<slug>/index.mdx`, read from its frontmatter and byline. */
@@ -124,7 +128,14 @@ export function paperMeta(slug: string, contentDir: string = JOURNAL_CONTENT_DIR
   const words = person?.split(' ') ?? [];
   const author = person ? `${words.at(-1)}, ${words.slice(0, -1).join(' ')}` : JOURNAL_BYLINE;
   const doi = source.match(/^\*\*DOI: \[[^\]]+\]\((https:\/\/doi\.org\/[^)]+)\)\*\*$/m)?.[1];
-  return { title, author, doi };
+  const published = source.match(/Published: (\d{4})(?: \(Original: ([A-Za-z]+ \d{4})\))?/);
+  return { title, author, doi, publishedYear: published ? Number(published[1]) : undefined, original: published?.[2] };
+}
+
+/** `Published 2027 · Original: May 2026` */
+export function publishedLabel({ original }: Pick<PaperMeta, 'original'>): string {
+  const published = `Published ${JOURNAL_CITATION.year}`;
+  return original ? `${published} \u00B7 Original: ${original}` : published;
 }
 
 /** The text of a paper's Chicago citation, with the journal title unmarked (`copyText`) or in `<em>` (`html`). */
