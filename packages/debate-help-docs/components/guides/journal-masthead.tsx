@@ -22,7 +22,7 @@ export const JOURNAL = {
   issnOnline: "Pending assignment",
   issnPrint: "Not issued (online only)",
   format: "Online web editions · video overview, DOI and references list per paper",
-  coverage: "Volume 1 (2026) – Present",
+  coverage: "Volume 1 (2027) – Present",
   archive: "Zenodo (DOI prefix 10.5281)",
   indexing: "Pending: no abstracting or indexing service lists the journal yet.",
   submissionsEmail: "support@debate-ai.com",
@@ -30,7 +30,8 @@ export const JOURNAL = {
 
 /**
  * The section links under the title block: anchors are headings on this page;
- * Call for Papers and its format sections are on their own page.
+ * Call for Papers and its sections (format, submission, peer review, licensing,
+ * fees, editorial board) are on their own page.
  */
 export const NAV: { label: string; href: string }[] = [
   { label: "About Journal", href: "/journal" },
@@ -39,10 +40,10 @@ export const NAV: { label: string; href: string }[] = [
   { label: "Site Format", href: "/journal/call-for-papers#site-format" },
   { label: "Submissions", href: "/journal/call-for-papers#submissions" },
   { label: "Call for Papers", href: "/journal/call-for-papers" },
-  { label: "Peer Review", href: "#peer-review" },
-  { label: "Licensing", href: "#licensing" },
-  { label: "Fees", href: "#fees" },
-  { label: "Editorial Board", href: "#editorial-board" },
+  { label: "Peer Review", href: "/journal/call-for-papers#peer-review" },
+  { label: "Licensing", href: "/journal/call-for-papers#licensing" },
+  { label: "Fees", href: "/journal/call-for-papers#fees" },
+  { label: "Editorial Board", href: "/journal/call-for-papers#editorial-board" },
 ]
 
 function Detail({ label, children }: { label: string; children: ReactNode }) {
@@ -88,7 +89,7 @@ export function JournalMasthead() {
           <span className="border-t border-fd-primary pt-1 text-[0.6rem] uppercase tracking-[0.15em] text-fd-muted-foreground">
             {JOURNAL.tagline}
             <br />
-            Vol. 1 · 2026
+            Vol. 1 · 2027
           </span>
         </div>
 
