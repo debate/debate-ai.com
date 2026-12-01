@@ -63,6 +63,21 @@ describe("TeamRelatedMarkets", () => {
     expect(api.fetchBoard).not.toHaveBeenCalled()
   })
 
+  it("shows a 'no markets' note instead of nothing when asked to, with or without hashes", async () => {
+    api.fetchBoard.mockResolvedValue(board([ratingMarket({ id: "other", source: { type: "manual" } })]));
+    const view = mount(<TeamRelatedMarkets hashes={[HASH]} teamName="Falk & Sabnani" showEmpty />);
+    await flush();
+    expect(view.container.querySelector("h2")?.textContent).toContain("Prediction markets");
+    expect(bodyText()).toContain("No prediction markets about Falk & Sabnani are open right now.");
+    expect(view.container.querySelector('a[href="/practice/predictions"]')).not.toBeNull();
+    cleanup();
+
+    const none = mount(<TeamRelatedMarkets hashes={[]} showEmpty />);
+    await flush();
+    expect(bodyText()).toContain("No prediction markets about this team are open right now.");
+    expect(none.container.querySelector("h2")).not.toBeNull();
+  });
+
   it("shows a busy placeholder while the board loads", async () => {
     api.fetchBoard.mockReturnValue(new Promise(() => {}))
     const view = mount(<TeamRelatedMarkets hashes={[HASH]} />)

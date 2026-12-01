@@ -50,9 +50,10 @@ import { WORKSPACE_LINKS } from "../../../../packages/debate-editor/src/editor/w
 /**
  * `/tools` entries that intentionally have no `/practice/features` counterpart — a
  * companion guide page bundled under the Mobile Setup group, not a distinct
- * user-facing surface.
+ * user-facing surface — and Contacts and Notifications, whose pages stay on
+ * /tools but whose cards were taken off the /features page.
  */
-const FEATURES_EXCLUDE_FROM_TOOLS = new Set(["/coaching?section=laptopless"])
+const FEATURES_EXCLUDE_FROM_TOOLS = new Set(["/coaching?section=laptopless", "/contacts", "/notifications"])
 
 /**
  * `/practice/features` entries that intentionally have no `/tools` counterpart — core

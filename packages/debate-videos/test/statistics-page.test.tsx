@@ -11,6 +11,7 @@ import { describe, it, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { StatisticsPage } from "../src/panels/statistics/StatisticsPage";
+import { TOPIC_AREAS, TOPIC_RESOLUTIONS, groupTopicResolutions } from "../src/lib/topic-areas/topic-areas";
 import type { DebateTopicYear } from "@debate-ai/rankings/src/topics/debate-topics";
 
 const TOPICS: DebateTopicYear[] = [
@@ -50,21 +51,62 @@ describe("StatisticsPage", () => {
     expect(html).toContain("Test Channel");
   });
 
-  it("always shows its own topic areas section, even with no host slot", () => {
-    // The explorer now lives in this package and renders directly, so the
+  it("always shows its own combined resolutions section, even with no host slot", () => {
+    // The explorer lives in this package and renders directly, so the
     // section no longer depends on the host passing `topicAreasSlot`.
     const html = renderToStaticMarkup(
       createElement(StatisticsPage, { topics: TOPICS, youtubeStats: null }),
     );
-    expect(html).toContain("Topic Areas by Research Domain");
+    expect(html).toContain("700 Philosophical Resolutions &amp; Topic Areas by Research Domain");
   });
 
-  it("shows the philosophical resolutions section after the topic areas", () => {
+  it("merges the philosophical and topic-area sections into one", () => {
     const html = renderToStaticMarkup(
       createElement(StatisticsPage, { topics: TOPICS, youtubeStats: null }),
     );
-    expect(html).toContain("700 Philosophical Resolutions");
-    expect(html.indexOf("700 Philosophical Resolutions")).toBeGreaterThan(html.indexOf("Topic Areas by Research Domain"));
+    // One heading for both, and no separate topic-areas section above it.
+    expect(html.split("Topic Areas by Research Domain")).toHaveLength(2);
+    expect(html.split('id="value-resolutions"')).toHaveLength(2);
+  });
+
+  it("keeps the research-domain totals and the philosophical counts in one summary", () => {
+    const html = renderToStaticMarkup(
+      createElement(StatisticsPage, { topics: TOPICS, youtubeStats: null }),
+    );
+    const summary = html.slice(
+      html.indexOf("Value resolutions</strong>"),
+      html.indexOf('aria-label="All resolutions"'),
+    );
+    expect(summary).toContain("High-volume topic areas have been split into focused research domains");
+    expect(summary).toMatch(/>700<\/div><div class="text-sm text-muted-foreground">Resolutions</);
+    expect(summary).toMatch(/>28<\/div><div class="text-sm text-muted-foreground">Categories</);
+    expect(summary).toMatch(
+      new RegExp(`>${TOPIC_RESOLUTIONS.length}</div><div class="text-sm text-muted-foreground">Total resolutions<`),
+    );
+    expect(summary).toMatch(
+      new RegExp(`>${TOPIC_AREAS.length}</div><div class="text-sm text-muted-foreground">Detailed topic areas<`),
+    );
+    expect(summary).toMatch(/>4<\/div><div class="text-sm text-muted-foreground">Debate formats</);
+  });
+
+  it("lists the topic-area resolutions in the same list, grouped under their research domain", () => {
+    const html = renderToStaticMarkup(
+      createElement(StatisticsPage, { topics: TOPICS, youtubeStats: null }),
+    );
+    const first = groupTopicResolutions(TOPIC_RESOLUTIONS)[0];
+    expect(html).toContain("Nuke.1");
+    expect(html).toContain(`(research domain · ${first.resolutions.length})`);
+    expect(html).toContain(first.area.name.replace(/&/g, "&amp;"));
+    expect(html.indexOf(`(research domain · ${first.resolutions.length})`)).toBeGreaterThan(html.indexOf("Nuke.1"));
+    expect(html).toContain("Research domains");
+    expect(html).toContain("Philosophical categories");
+  });
+
+  it("shows no critique count, since there is no critique-resolution data", () => {
+    const html = renderToStaticMarkup(
+      createElement(StatisticsPage, { topics: TOPICS, youtubeStats: null }),
+    );
+    expect(html.toLowerCase()).not.toContain("critique resolution");
   });
 
   it("renders the host's topic areas section, below the year timeline", () => {
@@ -102,6 +144,6 @@ describe("StatisticsPage", () => {
     );
     expect(html).toContain("Side Bias at the Championships");
     expect(html.indexOf("Side Bias at the Championships")).toBeGreaterThan(html.indexOf("YouTube Channel Statistics"));
-    expect(html.indexOf("Side Bias at the Championships")).toBeGreaterThan(html.indexOf("700 Philosophical Resolutions"));
+    expect(html.indexOf("Side Bias at the Championships")).toBeGreaterThan(html.indexOf("700 Philosophical Resolutions &amp;"));
   });
 });
