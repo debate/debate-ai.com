@@ -191,7 +191,11 @@ describe("threshold routing", () => {
   })
 
   it("keeps the thresholds in config, between a coin flip and certainty", () => {
-    for (const value of Object.values(DECIDER_THRESHOLDS)) {
+    // A gap between two probabilities, not a probability to reach.
+    const { rebuttalDisagreement, ...probabilities } = DECIDER_THRESHOLDS
+    expect(rebuttalDisagreement).toBeGreaterThan(0)
+    expect(rebuttalDisagreement).toBeLessThan(1)
+    for (const value of Object.values(probabilities)) {
       expect(value).toBeGreaterThan(0.5 - 1e-9)
       expect(value).toBeLessThan(1)
     }

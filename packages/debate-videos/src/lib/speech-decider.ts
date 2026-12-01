@@ -1,23 +1,26 @@
 /**
- * @fileoverview Decider's second opinion on the watch page's Alternatives
- * view: which of the alternative responses to a speech is most likely to win.
+ * @fileoverview Decider scores the Alternatives view's rebuttal redos.
  *
- * The Alternatives run (see `speech-outcomes.ts`) has Claude draft the
- * alternatives and guess a ballot for each. Claude is both author and judge
- * there, so each run is also offered to Perplexity's Decider, a decision model
- * that answers typed questions with probabilities. One request asks it
+ * The split: Claude writes the alternatives and guesses a ballot for each (see
+ * `speech-outcomes.ts`); Perplexity's Decider never writes text, it only
+ * answers typed questions with probabilities that code can threshold. For each
+ * judge on the panel and each version of the speech (as given, and every
+ * alternative), one request carries two named questions:
  *
- *   - `best_redo` (choice): which alternative gives the speaker's side the best
- *     chance of winning, and
- *   - `aff_wins_*` (noul, one per version): whether the affirmative wins the
- *     round if that version of the speech had been given,
+ *   - `vote_<judge>_<version>` (noul): would this judge vote for the
+ *     affirmative after this redo, and
+ *   - `level_<judge>_<version>` (score): how well the speaker's side does on
+ *     that judge's rubric, on the five {@link RUBRIC_LEVELS}.
  *
- * and the result is shown next to the existing AFF WIN CHANCE numbers.
+ * The results sit beside the existing AFF WIN CHANCE numbers: per judge, the
+ * alternative with the highest chance for the speaker is marked when it clears
+ * the threshold, and any version where Decider and Claude land on opposite
+ * sides by a wide gap is flagged.
  *
  * This module is the pure half, shared by the client and the app's
- * `/api/speech-decider` route: the payload's shape and validation, and the
- * request Decider is sent. The route holds the API key and the threshold
- * routing; nothing here touches the network.
+ * `/api/speech-decider` route: the payload's shape and validation, the request
+ * Decider is sent, and the comparison with Claude's ballots. The route holds
+ * the API key and the threshold routing; nothing here touches the network.
  * @module lib/speech-decider
  */
 
@@ -30,6 +33,7 @@ import {
   normalizePanel,
   type AlternativeResponse,
   type JudgeLens,
+  type PredictedBallot,
   type RoundContext,
   type SpeechOutcomeSimulation,
 } from "./speech-outcomes";
@@ -51,27 +55,44 @@ export interface DeciderRedoInput {
   panel: JudgeLens[];
 }
 
+/** Decider's read on one version of the speech for one judge. `null` where it gave no answer. */
+export interface DeciderVersionReading {
+  /** The chance this judge votes for the affirmative after this version, 0-1. */
+  affVote: number | null;
+  /** The speaker's side on this judge's rubric: the probability-weighted level, 0 ({@link RUBRIC_LEVELS}[0]) to 4. */
+  level: number | null;
+}
+
+/** Decider's read for one judge of the panel. */
+export interface DeciderJudgeReading {
+  judge: JudgeLens;
+  asGiven: DeciderVersionReading;
+  alternatives: DeciderVersionReading[];
+  /**
+   * `decider` when the alternative with the highest chance for the speaker's
+   * side cleared the threshold and the page marks it; `default` when it did
+   * not, and the existing "Strongest" pick stands.
+   */
+  route: "decider" | "default";
+  /** The alternative Decider picked, only when `route` is `decider`. */
+  pickIndex: number | null;
+  /** The speaker-side chance of the best alternative, whichever the route; 0 when nothing was answered. */
+  topProbability: number;
+}
+
 /** Decider's read on a run, as the watch page shows it. */
 export interface DeciderRedoJudgement {
   /** The model that answered, and whether that was the flash fallback. */
   model: string;
   fellBack: boolean;
-  /** The side the pick is for. */
+  /** The side the redo is for. */
   side: "aff" | "neg";
-  /** For each alternative, its probability of being the best, 0-1, summing to 1. */
-  pick: number[];
-  /** The affirmative's chance of winning if the speech had gone that way, 0-1; `null` when unanswered. */
-  affWin: { actual: number | null; alternatives: Array<number | null> };
-  /**
-   * `decider` when the top pick cleared the threshold and the page marks it;
-   * `default` when it did not, and the existing "Strongest" pick stands.
-   */
-  route: "decider" | "default";
-  /** The alternative Decider picked, only when `route` is `decider`. */
-  pickIndex: number | null;
-  /** The most likely alternative's probability, whichever the route. */
-  topProbability: number;
+  /** One reading per judge on the panel, in panel order. */
+  judges: DeciderJudgeReading[];
+  /** The speaker-side chance a pick has to reach to be marked. */
   threshold: number;
+  /** How far apart (0-1) Decider and Claude must be, on opposite sides of 50%, to be flagged. */
+  disagreementGap: number;
 }
 
 /** What the route answers: a judgement, or the reason there is none. */
@@ -184,17 +205,42 @@ export function parseDeciderRedoInput(raw: unknown): DeciderRedoInput | null {
   };
 }
 
-/** The choice option keys, in alternative order. */
+/** The version keys, in alternative order. */
 export function altKeys(count: number): string[] {
   return Array.from({ length: count }, (_, i) => `alt_${i + 1}`);
+}
+
+/** The key of the speech as it was given, alongside {@link altKeys}. */
+export const AS_GIVEN_KEY = "as_given";
+
+/** The levels of the rubric score question, worst to best, for the speaker's side. */
+export const RUBRIC_LEVELS = ["Poor", "Weak", "Adequate", "Strong", "Excellent"] as const;
+
+/** What each kind of judge scores a speech on, for the `level_*` questions. */
+export const JUDGE_RUBRICS: Record<JudgeLens, string> = {
+  flow: "line-by-line coverage: dropped arguments, extensions with warrants, and weighing",
+  lay: "clarity and persuasiveness to a listener with no debate background",
+  policymaker: "net benefits and comparative risk against the status quo or a competitive alternative",
+  critical: "framework and role-of-the-ballot work, and the strength of the critique or representation claims",
+  theory: "clean shell execution: interpretation, violation, standards and voters",
+  traditional: "a clear value and criterion (or weighing) and clash on the resolution",
+};
+
+/** The name of one question: `vote` or `level`, for a judge and a version key. */
+export function questionKey(kind: "vote" | "level", judge: JudgeLens, key: string): string {
+  return `${kind}_${judge}_${key}`;
 }
 
 /** The two question types a run asks, in the shape Decider's API takes. */
 export type DeciderRedoQuestion =
   | { type: "noul"; instructions: string; criteria: { true: string; false: string } }
-  | { type: "choice"; instructions: string; criteria: Record<string, string> };
+  | { type: "score"; instructions: string; criteria: string[] };
 
-/** The Decider request for a run: the `state` and the typed `questions`. */
+/**
+ * The Decider request for a run: the `state` and the typed `questions`. One
+ * request covers the whole alternative set, with a `vote_*` and a `level_*`
+ * question per judge on the panel for the speech as given and each alternative.
+ */
 export function buildDeciderRedoRequest(input: DeciderRedoInput): {
   state: Record<string, unknown>;
   questions: Record<string, DeciderRedoQuestion>;
@@ -232,28 +278,57 @@ export function buildDeciderRedoRequest(input: DeciderRedoInput): {
     ),
   };
 
-  const questions: Record<string, DeciderRedoQuestion> = {
-    best_redo: {
-      type: "choice",
-      instructions:
-        `Which alternative is most likely to win the round for ${speaker}, in front of the judges listed in state, ` +
-        "if it replaced the speech as given?",
-      criteria: Object.fromEntries(
-        input.alternatives.map((alternative, i) => [keys[i], `${alternative.title} (${alternative.approach})`]),
-      ),
-    },
-    aff_wins_as_given: {
-      type: "noul",
-      instructions: "If the speech is given as it was (speech_as_given), does the affirmative win the round?",
-      criteria: { true: "The affirmative wins the round.", false: "The negative wins the round." },
-    },
-  };
-  keys.forEach((key, i) => {
-    questions[`aff_wins_${key}`] = {
-      type: "noul",
-      instructions: `If the speech is replaced by alternatives.${key} ("${input.alternatives[i].title}"), does the affirmative win the round?`,
-      criteria: { true: "The affirmative wins the round.", false: "The negative wins the round." },
-    };
-  });
+  const versions = [
+    { key: AS_GIVEN_KEY, ref: "the speech as it was given (speech_as_given)" },
+    ...keys.map((key, i) => ({
+      key,
+      ref: `the speech replaced by alternatives.${key} ("${input.alternatives[i].title}")`,
+    })),
+  ];
+
+  const questions: Record<string, DeciderRedoQuestion> = {};
+  for (const judge of input.panel) {
+    const label = judgeLabel(judge);
+    const lens = JUDGE_LENSES.find((option) => option.id === judge);
+    const who = `The judge is a ${label.toLowerCase()} (${lens?.description ?? ""})`;
+    for (const { key, ref } of versions) {
+      questions[questionKey("vote", judge, key)] = {
+        type: "noul",
+        instructions: `${who} Would this judge vote for the affirmative after ${ref}?`,
+        criteria: { true: "The judge votes for the affirmative.", false: "The judge votes for the negative." },
+      };
+      questions[questionKey("level", judge, key)] = {
+        type: "score",
+        instructions:
+          `${who} Judged on ${JUDGE_RUBRICS[judge]}, how well does ${speaker} do after ${ref}?`,
+        criteria: [...RUBRIC_LEVELS],
+      };
+    }
+  }
   return { state, questions };
+}
+
+/** The label of the nearest rubric level to a score from `0` to `4`. */
+export function rubricLevelLabel(level: number): string {
+  const nearest = Math.min(RUBRIC_LEVELS.length - 1, Math.max(0, Math.round(level)));
+  return RUBRIC_LEVELS[nearest];
+}
+
+/**
+ * Claude's chance of an affirmative ballot (0-1) from one judge: that judge's
+ * own ballot when the run asked a panel, otherwise the lone judge's.
+ */
+export function llmAffProbability(ballot: PredictedBallot, judge: JudgeLens): number {
+  const own = ballot.judges?.find((entry) => entry.judge === judge);
+  return (own?.affWinProbability ?? ballot.affWinProbability) / 100;
+}
+
+/**
+ * Whether Decider and Claude disagree strongly about a ballot: they land on
+ * opposite sides of 50% and sit at least `gap` apart. Without a Decider answer
+ * there is nothing to disagree with.
+ */
+export function disagreesStrongly(llmAff: number, deciderAff: number | null, gap: number): boolean {
+  if (deciderAff === null) return false;
+  return (llmAff - 0.5) * (deciderAff - 0.5) < 0 && Math.abs(llmAff - deciderAff) >= gap;
 }

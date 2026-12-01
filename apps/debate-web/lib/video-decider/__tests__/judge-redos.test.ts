@@ -14,72 +14,88 @@ const input: DeciderRedoInput = {
     { title: "Kick the DA", approach: "concession", outline: ["b"], tradeoff: "loses offense" },
     { title: "Go for theory", approach: "framework", outline: ["c"], tradeoff: "risky" },
   ],
-  panel: ["flow"],
+  panel: ["flow", "lay"],
 }
 
-function reply(probabilities: Record<string, number>) {
-  return new Response(
-    JSON.stringify({
-      model: DECIDER_PRIMARY_MODEL,
-      answers: {
-        best_redo: { type: "choice", choice: "alt_1", probabilities },
-        aff_wins_as_given: { type: "noul", noul: 0.7 },
-        aff_wins_alt_1: { type: "noul", noul: 0.3 },
-        aff_wins_alt_2: { type: "noul", noul: 0.55 },
-      },
-    }),
-    { status: 200 },
-  )
+type Votes = Record<string, number | undefined>
+
+/** A reply whose noul answers are `votes` (affirmative chance), and whose levels follow `levels`. */
+function reply(votes: Votes, levels: Record<string, number> = {}) {
+  const answers: Record<string, unknown> = {}
+  for (const [key, p] of Object.entries(votes)) {
+    if (p !== undefined) answers[`vote_${key}`] = { type: "noul", noul: p }
+  }
+  for (const [key, level] of Object.entries(levels)) {
+    answers[`level_${key}`] = { type: "score", score: level, probabilities: { [String(level)]: 1 } }
+  }
+  return new Response(JSON.stringify({ model: DECIDER_PRIMARY_MODEL, answers }), { status: 200 })
 }
 
 const tuning = { apiKey: "k", sleep: async () => {}, baseDelayMs: 1 }
+const call = (fetchMock: unknown, i = input) => judgeRedoAlternatives(i, { ...tuning, fetch: fetchMock as never })
 
 describe("judgeRedoAlternatives", () => {
-  it("asks one choice question over the alternatives and a noul per version", async () => {
-    const fetchMock = vi.fn(async () => reply({ alt_1: 0.7, alt_2: 0.2, alt_3: 0.1 }))
-    await judgeRedoAlternatives(input, { ...tuning, fetch: fetchMock as never })
+  it("sends one request with a vote and a level question per judge and version", async () => {
+    const fetchMock = vi.fn(async () => reply({ flow_alt_1: 0.5 }))
+    await call(fetchMock)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
     const body = JSON.parse(String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body))
-    expect(Object.keys(body.questions)).toEqual([
-      "best_redo",
-      "aff_wins_as_given",
-      "aff_wins_alt_1",
-      "aff_wins_alt_2",
-      "aff_wins_alt_3",
-    ])
-    expect(Object.keys(body.questions.best_redo.criteria)).toEqual(["alt_1", "alt_2", "alt_3"])
+    expect(Object.keys(body.questions)).toHaveLength(2 * 4 * 2)
+    expect(body.questions.vote_lay_alt_3.type).toBe("noul")
+    expect(body.questions.level_flow_as_given.type).toBe("score")
   })
 
-  it("marks Decider's pick when its top probability clears the threshold", async () => {
-    const fetchMock = vi.fn(async () => reply({ alt_1: 0.2, alt_2: 0.7, alt_3: 0.1 }))
-    const result = await judgeRedoAlternatives(input, { ...tuning, fetch: fetchMock as never })
-    expect(result).toEqual({
-      available: true,
-      judgement: {
-        model: DECIDER_PRIMARY_MODEL,
-        fellBack: false,
-        side: "neg",
-        pick: [0.2, 0.7, 0.1].map((p) => expect.closeTo(p, 6)),
-        affWin: { actual: 0.7, alternatives: [0.3, 0.55, null] },
-        route: "decider",
-        pickIndex: 1,
-        topProbability: expect.closeTo(0.7, 6),
-        threshold: DECIDER_THRESHOLDS.rebuttalPick,
-      },
+  it("routes each judge on its own threshold: one picks, one is not sure", async () => {
+    // Speaker is neg, so its chance is 1 - the affirmative's vote.
+    const fetchMock = vi.fn(async () =>
+      reply(
+        {
+          flow_as_given: 0.6, flow_alt_1: 0.5, flow_alt_2: 0.2, flow_alt_3: 0.4,
+          lay_as_given: 0.6, lay_alt_1: 0.5, lay_alt_2: 0.45, lay_alt_3: 0.55,
+        },
+        { flow_alt_2: 3, lay_alt_2: 1 },
+      ),
+    )
+    const result = await call(fetchMock)
+    expect(result.available).toBe(true)
+    if (!result.available) return
+    const [flow, lay] = result.judgement.judges
+    expect(flow).toMatchObject({ judge: "flow", route: "decider", pickIndex: 1 })
+    expect(flow.topProbability).toBeCloseTo(0.8)
+    expect(flow.alternatives[1]).toEqual({ affVote: 0.2, level: 3 })
+    expect(flow.asGiven).toEqual({ affVote: 0.6, level: null })
+    expect(lay).toMatchObject({ judge: "lay", route: "default", pickIndex: null })
+    expect(lay.topProbability).toBeCloseTo(0.55)
+    expect(result.judgement).toMatchObject({
+      side: "neg",
+      threshold: DECIDER_THRESHOLDS.rebuttalPick,
+      disagreementGap: DECIDER_THRESHOLDS.rebuttalDisagreement,
+      model: DECIDER_PRIMARY_MODEL,
+      fellBack: false,
     })
   })
 
-  it("routes to the existing pick when the top probability is below the threshold", async () => {
-    const fetchMock = vi.fn(async () => reply({ alt_1: 0.4, alt_2: 0.35, alt_3: 0.25 }))
-    const result = await judgeRedoAlternatives(input, { ...tuning, fetch: fetchMock as never })
-    expect(result.available && result.judgement.route).toBe("default")
-    expect(result.available && result.judgement.pickIndex).toBeNull()
-    expect(result.available && result.judgement.topProbability).toBeCloseTo(0.4)
+  it("uses the affirmative's own vote for an affirmative speaker, and marks nothing at exactly the threshold minus a hair", async () => {
+    const aff = { ...input, side: "aff" as const, panel: ["flow" as const] }
+    const above = await call(vi.fn(async () => reply({ flow_alt_1: 0.3, flow_alt_2: DECIDER_THRESHOLDS.rebuttalPick, flow_alt_3: 0.1 })), aff)
+    expect(above.available && above.judgement.judges[0]).toMatchObject({ route: "decider", pickIndex: 1 })
+    const below = await call(vi.fn(async () => reply({ flow_alt_1: 0.3, flow_alt_2: DECIDER_THRESHOLDS.rebuttalPick - 0.01, flow_alt_3: 0.1 })), aff)
+    expect(below.available && below.judgement.judges[0]).toMatchObject({ route: "default", pickIndex: null })
+  })
+
+  it("reads the level from the answer's probabilities, weighted", async () => {
+    const answers = {
+      vote_flow_alt_1: { type: "noul", noul: 0.5 },
+      level_flow_alt_1: { type: "score", score: 0, probabilities: { "2": 0.5, "4": 0.5 } },
+    }
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ model: "m", answers }), { status: 200 }))
+    const result = await call(fetchMock, { ...input, panel: ["flow"] })
+    expect(result.available && result.judgement.judges[0].alternatives[0].level).toBeCloseTo(3)
   })
 
   it("is unavailable, not an error, when Decider fails (402)", async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ error: { message: "Insufficient credits" } }), { status: 402 }))
-    const result = await judgeRedoAlternatives(input, { ...tuning, fetch: fetchMock as never })
-    expect(result).toEqual({ available: false, reason: "Insufficient credits" })
+    expect(await call(fetchMock)).toEqual({ available: false, reason: "Insufficient credits" })
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
@@ -90,10 +106,9 @@ describe("judgeRedoAlternatives", () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it("is unavailable when Decider ranks nothing", async () => {
+  it("is unavailable when Decider scores nothing", async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ model: "m", answers: {} }), { status: 200 }))
-    const result = await judgeRedoAlternatives(input, { ...tuning, fetch: fetchMock as never })
-    expect(result).toEqual({ available: false, reason: "Decider did not rank the alternatives." })
+    expect(await call(fetchMock)).toEqual({ available: false, reason: "Decider did not score the alternatives." })
   })
 
   it("reports a flash-model answer after the primary is rate limited twice", async () => {
@@ -101,8 +116,8 @@ describe("judgeRedoAlternatives", () => {
       .fn()
       .mockResolvedValueOnce(new Response("{}", { status: 429 }))
       .mockResolvedValueOnce(new Response("{}", { status: 429 }))
-      .mockResolvedValueOnce(reply({ alt_1: 0.6, alt_2: 0.3, alt_3: 0.1 }))
-    const result = await judgeRedoAlternatives(input, { ...tuning, fetch: fetchMock as never })
+      .mockResolvedValueOnce(reply({ flow_alt_1: 0.2 }))
+    const result = await call(fetchMock)
     expect(result.available && result.judgement.fellBack).toBe(true)
     expect(JSON.parse(String((fetchMock.mock.calls[2] as unknown as [string, RequestInit])[1].body)).model).toBe(DECIDER_FLASH_MODEL)
   })

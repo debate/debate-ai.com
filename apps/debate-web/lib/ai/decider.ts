@@ -46,8 +46,16 @@ export const RETRYABLE_STATUSES: ReadonlySet<number> = new Set([429, 502, 503, 5
  * deliberately high and should be tuned against labelled rounds.
  */
 export const DECIDER_THRESHOLDS = {
-  /** Picking the best of several rebuttal alternatives. */
-  rebuttalPick: 0.5,
+  /**
+   * Marking a rebuttal alternative for a judge: the best alternative's chance
+   * of winning that judge's ballot for the speaker's side.
+   */
+  rebuttalPick: 0.6,
+  /**
+   * Flagging a rebuttal alternative where Decider and the LLM land on opposite
+   * sides of 50% for a judge: how far apart (0-1) their chances must be.
+   */
+  rebuttalDisagreement: 0.3,
   /** Calling a finished practice debate for the user or the bot. */
   practiceWinner: 0.7,
 } as const
