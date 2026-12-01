@@ -108,6 +108,7 @@ export {
   SCHOOL_STRENGTH_RANKS_VERSION,
   bestTeamsBySchool,
   fetchSchoolSeasons,
+  mergeSchoolSeasonRows,
   rankAllSchoolStrengths,
   rankSchoolStrength,
   schoolStrengthTable,
@@ -121,6 +122,7 @@ export {
   type SchoolSeason,
   type SchoolSeasonEvent,
   type SchoolSeasonTeam,
+  type StoredSchoolSeasonTeams,
   type SchoolSeasonsResponse,
   type SchoolSeasonsResult,
   type SchoolSeasonPoints,
@@ -130,6 +132,7 @@ export {
   type SchoolStrengthSeason,
   schoolNamesBySeasonKey,
 } from "./school-seasons";
+export { canonicalHsSchoolKey, hsSchoolStoredKeys, hsSchoolVariantKeys } from "./schools/hs-school-aliases";
 export {
   HS_ELITE_COUNT,
   HS_ELITE_SEASONS,

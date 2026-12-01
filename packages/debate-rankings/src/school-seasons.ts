@@ -19,6 +19,7 @@
  */
 
 import { EXTINCTION_FIRST_SEASON_YEAR, extinctionEntries, type CombinedDebateData, type DebateFormat } from "./extinction";
+import { canonicalHsSchoolKey } from "./schools/hs-school-aliases";
 import { bundledHsProgramRecords } from "./sync/hs-program-records";
 import { tocSchoolMatcher, type TocSchoolRecord } from "./sync/toc-champions";
 import type { RankingDatasetId, RankingEntry } from "./types";
@@ -117,6 +118,40 @@ export function schoolNamesBySeasonKey(data: CombinedDebateData): Map<string, st
     if (key && !names.has(key)) names.set(key, entry.school.trim())
   }
   return names
+}
+
+/** A school's stored best entries in one format and season, as the server keeps them. */
+export interface StoredSchoolSeasonTeams {
+  /** {@link schoolSeasonKey}, or a variant of it. */
+  school: string;
+  format: string;
+  year: number;
+  teams: SchoolSeasonTeam[];
+}
+
+/**
+ * Folds the stored rows of one school's spellings into one row per format and
+ * season under its canonical key, keeping the best
+ * {@link SCHOOL_SEASON_TEAMS_PER_EVENT} entries by rank of the spellings
+ * together, exactly as if the season had been built under one key. So a
+ * season where `Bellarmine` and `Bellarmine College Prep` both had entries
+ * counts the school's two best, not four.
+ */
+export function mergeSchoolSeasonRows<T extends StoredSchoolSeasonTeams>(
+  rows: readonly T[],
+  perSchool = SCHOOL_SEASON_TEAMS_PER_EVENT,
+): T[] {
+  const merged = new Map<string, T>();
+  for (const row of rows) {
+    const school = canonicalHsSchoolKey(row.school);
+    const key = `${school}|${row.format}|${row.year}`;
+    const own = merged.get(key);
+    merged.set(key, { ...row, school, teams: [...(own?.teams ?? []), ...row.teams] });
+  }
+  return [...merged.values()].map((row) => ({
+    ...row,
+    teams: [...row.teams].sort((a, b) => a.rank - b.rank).slice(0, perSchool),
+  }));
 }
 
 /** The event for a ratings format, if it is one a school page lists. */
@@ -322,7 +357,8 @@ export function schoolStrengthTable(
     table.set(key, seasons);
     seasons.set(year, (seasons.get(year) ?? 0) + points);
   };
-  for (const row of rows) if (!event || !row.event || row.event === event) add(row.school, row.year, row.points);
+  // Spellings of one school (`bellarmine`, `bellarmine-college-prep`) are one program.
+  for (const row of rows) if (!event || !row.event || row.event === event) add(canonicalHsSchoolKey(row.school), row.year, row.points);
 
   const records = tocRecords ?? bundledHsProgramRecords();
   const match = tocSchoolMatcher(records);
@@ -407,7 +443,7 @@ export const SCHOOL_SEASONS_PATH = "/api/rankings/school-seasons";
  * ranks from another version, and the page asks with it so responses cached
  * before a change are never served. Bump it whenever the ranking changes.
  */
-export const SCHOOL_STRENGTH_RANKS_VERSION = "goat-1";
+export const SCHOOL_STRENGTH_RANKS_VERSION = "goat-2";
 
 /** Body of {@link SCHOOL_SEASONS_PATH}. */
 export interface SchoolSeasonsResponse {
