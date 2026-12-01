@@ -108,9 +108,14 @@ describe("About Journal sections", () => {
     })
   }
 
-  it("states no fee amount and no specific license as fact", () => {
+  it("states no fee amount and publishes papers under CC BY-NC", () => {
     expect(section(page, "Fees")).not.toMatch(/[$€£]\s?\d|\bUSD\b/)
-    expect(section(page, "Licensing")).toMatch(/has not yet announced which license/)
+    const licensing = section(page, "Licensing")
+    expect(licensing).toMatch(
+      /publishes its papers under \[CC BY-NC 4\.0\]\(https:\/\/creativecommons\.org\/licenses\/by-nc\/4\.0\/\) \(Attribution-NonCommercial\)/,
+    )
+    expect(licensing).not.toMatch(/has not yet announced which license/)
+    expect(licensing).not.toMatch(/Which Creative Commons license \(or other license\) applies/)
   })
 
   it("describes the five review steps in order", () => {
