@@ -11,9 +11,7 @@
  * mutations the same way, which is the redo. That covers every kind of mark
  * and every way of changing one, with nothing to add when a mark kind is added.
  *
- * The history is one list for the page and reading mode's copy of it: an
- * entry whose text is no longer on the page (reading mode closed) is dropped
- * when it comes up. Summary tags (`@debate-ai/reading-mode/summary-tags`) are
+ * An entry whose text is no longer on the page is dropped when it comes up. Summary tags (`@debate-ai/reading-mode/summary-tags`) are
  * attributes on the highlights, so they are undone and redone the same way;
  * every recorded change ends by syncing their badges. The last
  * `MARK_HISTORY_LIMIT` changes are kept; a new change clears what could be redone.

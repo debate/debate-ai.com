@@ -49,7 +49,6 @@ export type FeatureCategory =
   | "evidence"
   | "collaboration"
   | "round"
-  | "intelligence"
   | "practice"
   | "recognition"
   | "documents";
@@ -60,7 +59,6 @@ export const FEATURE_CATEGORY_LABELS: Record<FeatureCategory, string> = {
   evidence: "Evidence & Research",
   collaboration: "Team Collaboration",
   round: "Flowing & Round Analysis",
-  intelligence: "Pre-Round Intelligence",
   practice: "Practice & Coaching",
   recognition: "Recognition & Progress",
   documents: "Documents",
@@ -72,10 +70,23 @@ export const FEATURE_CATEGORY_DESCRIPTIONS: Record<FeatureCategory, string> = {
   evidence: "Find, cut, score, review, and organize the cards a squad runs.",
   collaboration: "Shared prep spaces, note handoffs, and coach-run team programs.",
   round: "Turn a flowed round into outlines, summaries, annotations, and exposure charts.",
-  intelligence: "What you know about the opponent and judge before the round starts.",
   practice: "Practice rounds, drills, and AI coaching between tournaments.",
   recognition: "Quests, streaks, awards, unlocks, and standings that reward contributing research.",
   documents: "Research documents, the card editor, speech docs, and the shared Google Drive folder of PDF guides.",
+};
+
+/**
+ * A titled group of cards shown inside a category rather than as a category of
+ * its own. Entries opt in with {@link FeatureEntry.subgroup}.
+ */
+export type FeatureSubgroup = "intelligence";
+
+/** Title and one-line description shown above each sub-group's cards. */
+export const FEATURE_SUBGROUP_META: Record<FeatureSubgroup, { label: string; description: string }> = {
+  intelligence: {
+    label: "Pre-Round Intelligence",
+    description: "What you know about the opponent and judge before the round starts.",
+  },
 };
 
 /** One user-facing surface in the app. */
@@ -90,6 +101,8 @@ export interface FeatureEntry {
   href: string;
   /** Which group the surface belongs to. */
   category: FeatureCategory;
+  /** Sub-group inside `category` this entry is shown under; omitted for ungrouped entries. */
+  subgroup?: FeatureSubgroup;
   /** File name under `packages/debate-help-docs/content/docs/features/`, when a long-form doc exists. */
   doc?: string;
   /**
@@ -300,16 +313,6 @@ export const APP_FEATURES: FeatureEntry[] = [
     tags: ["format", "limit", "typed"],
   },
 
-  // ── Pre-round intelligence ─────────────────────────────────────────────
-  {
-    id: "ai-judge-decision",
-    title: "AI Judge Decision",
-    description: "AI-generated round decisions under a round's saved judge paradigm and flow summary",
-    href: "/practice/judge-decision",
-    category: "intelligence",
-    tags: ["rfd", "ballot", "decision"],
-  },
-
   // ── Practice & coaching ────────────────────────────────────────────────
   {
     id: "practice-debates",
@@ -346,6 +349,17 @@ export const APP_FEATURES: FeatureEntry[] = [
     category: "practice",
     doc: "coaching-sessions.md",
     tags: ["feedback", "prompts", "weighing"],
+  },
+
+  // Pre-Round Intelligence sub-group, shown under Practice & Coaching.
+  {
+    id: "ai-judge-decision",
+    title: "AI Judge Decision",
+    description: "AI-generated round decisions under a round's saved judge paradigm and flow summary",
+    href: "/practice/judge-decision",
+    category: "practice",
+    subgroup: "intelligence",
+    tags: ["rfd", "ballot", "decision"],
   },
 
   // ── Recognition & progress ─────────────────────────────────────────────
@@ -479,15 +493,29 @@ export const APP_FEATURES: FeatureEntry[] = [
   },
 ];
 
-/** One category's label/description plus the entries filed under it. */
-export interface FeatureSection {
-  category: FeatureCategory;
+/** A sub-group's title and description plus its entries, within a {@link FeatureSection}. */
+export interface FeatureSubgroupSection {
+  subgroup: FeatureSubgroup;
   label: string;
   description: string;
   entries: FeatureEntry[];
 }
 
+/** One category's label/description plus the entries filed under it. */
+export interface FeatureSection {
+  category: FeatureCategory;
+  label: string;
+  description: string;
+  /** Every entry in the category, sub-grouped ones included, in catalog order. */
+  entries: FeatureEntry[];
+  /** The entries that belong to no sub-group. */
+  ungroupedEntries: FeatureEntry[];
+  /** Sub-groups present in the category, in {@link FEATURE_SUBGROUP_META} order. */
+  subgroups: FeatureSubgroupSection[];
+}
+
 const CATEGORY_ORDER = Object.keys(FEATURE_CATEGORY_LABELS) as FeatureCategory[];
+const SUBGROUP_ORDER = Object.keys(FEATURE_SUBGROUP_META) as FeatureSubgroup[];
 
 /**
  * Groups `entries` into sections ordered by {@link FEATURE_CATEGORY_LABELS},
@@ -508,12 +536,21 @@ export function buildFeatureSections(entries: FeatureEntry[] = APP_FEATURES): Fe
     }
   }
 
-  return CATEGORY_ORDER.filter((category) => byCategory.has(category)).map((category) => ({
-    category,
-    label: FEATURE_CATEGORY_LABELS[category],
-    description: FEATURE_CATEGORY_DESCRIPTIONS[category],
-    entries: byCategory.get(category)!,
-  }));
+  return CATEGORY_ORDER.filter((category) => byCategory.has(category)).map((category) => {
+    const entries = byCategory.get(category)!;
+    return {
+      category,
+      label: FEATURE_CATEGORY_LABELS[category],
+      description: FEATURE_CATEGORY_DESCRIPTIONS[category],
+      entries,
+      ungroupedEntries: entries.filter((entry) => !entry.subgroup),
+      subgroups: SUBGROUP_ORDER.map((subgroup) => ({
+        subgroup,
+        ...FEATURE_SUBGROUP_META[subgroup],
+        entries: entries.filter((entry) => entry.subgroup === subgroup),
+      })).filter((group) => group.entries.length > 0),
+    };
+  });
 }
 
 /**

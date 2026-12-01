@@ -708,11 +708,11 @@ _Drizzle export `savedDailyBestCardComments`, `schema.ts:982`._
 
 ### docs_question_answers
 
-Answers to the docs' suggested questions ("Ask about this page" on the Synergy Slayer pages and in reading mode), saved once per page and question and served to every reader by `/api/docs-answers`. First write wins, so the AI answers each question once; reading and saving are open to signed-out readers, and staff can delete. Created on first use by `lib/docs-answers/store.ts` (not in `schema.ts`).
+Answers to the docs' suggested questions ("Ask about this page" on the Synergy Slayer pages), saved once per page and question and served to every reader by `/api/docs-answers`. First write wins, so the AI answers each question once; reading and saving are open to signed-out readers, and staff can delete. Created on first use by `lib/docs-answers/store.ts` (not in `schema.ts`).
 
 | Column | Type | Null | Default | Purpose |
 | --- | --- | --- | --- | --- |
-| `page` | text | no |  | The docs path (`/docs/…`), with `#paper` for reading mode's whole paper. _(PK)_ |
+| `page` | text | no |  | The docs path (`/docs/…`); older rows may end in `#paper`, from the removed whole-paper reader. _(PK)_ |
 | `question_key` | text | no |  | The question lower-cased with spacing and closing punctuation dropped (`normalizeQuestion`). _(PK)_ |
 | `question` | text | no |  | The question as first asked. |
 | `answer` | text | no |  | The AI's answer, as Markdown. |

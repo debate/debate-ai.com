@@ -21,7 +21,6 @@ import {
   referenceCopyText,
 } from "../components/guides/reference-card-actions";
 import { ReferencesPanelButton } from "../components/guides/references-panel";
-import { clearReferenceArticleAnswers } from "../components/guides/reference-reading-mode";
 import { TooltipProvider } from "../components/ui/tooltip";
 
 const WITH_LINK =
@@ -63,7 +62,6 @@ afterEach(async () => {
   root = container = null;
   document.body.innerHTML = "";
   localStorage.clear();
-  clearReferenceArticleAnswers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -107,16 +105,15 @@ describe("referenceCopyText", () => {
 });
 
 describe("the icon row on every References panel card", () => {
-  it("has Reading mode, Copy and Favorite, in that order, as compact labelled icon buttons", async () => {
+  it("has Copy and Favorite, in that order, as compact labelled icon buttons", async () => {
     await openPanel();
     expect(cards()).toHaveLength(2);
     for (const card of cards()) {
       const row = card.querySelector("[data-reference-card-toolbar]")!;
       const buttons = [...row.querySelectorAll("button")];
-      expect(buttons).toHaveLength(3);
-      expect(buttons[0]!.hasAttribute("data-reference-reading-mode")).toBe(true);
-      expect(buttons[1]!.hasAttribute(REFERENCE_COPY_ATTRIBUTE)).toBe(true);
-      expect(buttons[2]!.hasAttribute(REFERENCE_FAVORITE_ATTRIBUTE)).toBe(true);
+      expect(buttons).toHaveLength(2);
+      expect(buttons[0]!.hasAttribute(REFERENCE_COPY_ATTRIBUTE)).toBe(true);
+      expect(buttons[1]!.hasAttribute(REFERENCE_FAVORITE_ATTRIBUTE)).toBe(true);
       for (const button of buttons) {
         expect(button.textContent).toBe("");
         expect(button.querySelector("svg")).not.toBeNull();

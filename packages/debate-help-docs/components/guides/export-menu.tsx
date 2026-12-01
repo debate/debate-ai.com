@@ -1,9 +1,8 @@
 "use client"
 /**
  * @file export-menu.tsx
- * @description The "Export" menu on the Synergy Slayer pages and in their
- * reading mode: saves what the reader sees (one page, or the whole loaded
- * paper in reading mode) as a PDF, a Word `.docx`, Markdown, or a Google Doc.
+ * @description The "Export" menu on the Synergy Slayer pages: saves what the
+ * reader sees (the page) as a PDF, a Word `.docx`, Markdown, or a Google Doc.
  *
  * - **PDF** prints a clean copy of the text from a hidden frame; the browser's
  *   print dialog saves it ("Save as PDF").
@@ -95,11 +94,9 @@ async function copyRichText(html: string, text: string) {
 export function ExportMenu({
   title,
   getRoot,
-  align = "start",
 }: {
   title: string
   getRoot: () => Element | null
-  align?: "start" | "end"
 }) {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState<ExportKind | null>(null)
@@ -113,7 +110,6 @@ export function ExportMenu({
     }
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        // Leave reading mode open: this Escape was for the menu.
         event.preventDefault()
         setOpen(false)
       }
@@ -191,10 +187,7 @@ export function ExportMenu({
       {open && (
         <div
           role="menu"
-          className={cn(
-            "absolute top-full z-50 mt-1 min-w-44 rounded-md border bg-fd-popover p-1 text-sm text-fd-popover-foreground shadow-md",
-            align === "end" ? "right-0" : "left-0",
-          )}
+          className="absolute top-full left-0 z-50 mt-1 min-w-44 rounded-md border bg-fd-popover p-1 text-sm text-fd-popover-foreground shadow-md"
         >
           {items.map(({ kind, label, icon: Icon }) => (
             <button

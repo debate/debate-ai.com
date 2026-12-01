@@ -10,7 +10,7 @@
  * The sources come from the citation links themselves, which carry their
  * References entry as `data-citation-*` attributes (`CITATION_DATA` in
  * `citation-card.tsx`), so the panel shows exactly what the hover cards
- * show, on the page and in reading mode alike. Links inside a hover card
+ * show. Links inside a hover card
  * tooltip or inside the panel are not part of the page and are skipped.
  */
 

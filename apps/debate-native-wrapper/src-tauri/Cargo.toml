@@ -33,6 +33,10 @@ urlencoding = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-autostart = "2"
 tauri-plugin-process = "2"
+# Local folders (src/local_folders.rs): the OS folder picker, and change
+# notifications for the directories the file tree has open.
+tauri-plugin-dialog = "2"
+notify = "8"
 # Backs the fullscreen toggle: the window opens in true OS fullscreen by
 # default (profile "window.fullscreen"), which has no title bar to click a
 # restore button on, so an OS-level shortcut is the only reliable way out

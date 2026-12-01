@@ -11,11 +11,9 @@ import type { Metadata } from 'next';
 import { MarksMenu } from '../components/guides/highlight-toggle';
 import { VoiceReadButton } from '../components/guides/voice-read-button';
 import { PageAskAI } from '../components/guides/page-ask-ai';
-import { ReadingModeButton } from '../components/guides/reading-mode';
 import { ReferencesPanelButton } from '../components/guides/references-panel';
 import { PageExportMenu } from '../components/guides/export-menu';
 import { DOCS_AI_PROVIDERS } from '../lib/fumadocs/ask-ai-providers';
-import { sectionPages, sectionTitle } from '../lib/fumadocs/section-pages';
 import { isSynergySlayerPage, SYNERGY_SLAYER_CLASS } from '../lib/mdx/remark-debate-highlight';
 import { docsConfig } from '../lib/fumadocs/customize-docs';
 import { getGithubLastEdit } from 'fumadocs-core/content/github';
@@ -137,9 +135,6 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
   const lastEdited = synergySlayer
     ? undefined
     : ((loaded as { lastModified?: Date }).lastModified ?? (await lastEditFor(page.path)));
-  // Reading mode shows every page of the paper (this page's folder) at once.
-  const readingPages = synergySlayer ? sectionPages(page.path) : [];
-  const readingTitle = synergySlayer ? (sectionTitle(page.path) ?? data.title) : '';
   // The Info button's counts, from the processed Markdown (no work in the browser).
   const stats = pageStats(await page.data.getText('processed'), toc);
   const edited = (loaded as { lastModified?: Date | string }).lastModified ?? lastEdited;
@@ -189,9 +184,6 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
               </ToolbarItem>
               <ToolbarItem label="References">
                 <ReferencesPanelButton />
-              </ToolbarItem>
-              <ToolbarItem label="Read Mode">
-                <ReadingModeButton title={readingTitle} pages={readingPages} />
               </ToolbarItem>
               <ToolbarItem label="Export">
                 <PageExportMenu title={data.title} />

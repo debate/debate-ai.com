@@ -58,6 +58,7 @@ import {
   FilePlus2,
   FolderKanban,
   FolderPlus,
+  HardDrive,
   Library,
   Loader2,
   Sparkles,
@@ -88,6 +89,9 @@ import { FileMetadataNote } from "./metadata/FileMetadataNote"
 import { useReasonSession } from "../session"
 import { FileManagerDialog } from "./file-manager/FileManagerDialog"
 import { FileTree } from "./file-manager/FileTree"
+import { LocalFolderTree } from "./local-folders/LocalFolderTree"
+import { useLocalFolders } from "./local-folders/use-local-folders"
+import { useOpenLocalFile } from "./local-folders/use-open-local-file"
 import { TopicStarterTree, type TopicStarterItem } from "./topic-starters/TopicStarterTree"
 import { NewTopicFolderDialog, OrganizeTopicsDialog, type OrganizeState } from "./topic-starters/TopicStarterDialogs"
 import type { TopicStarterChange } from "../lib/topic-starters/changes"
@@ -425,6 +429,7 @@ export function ReasonDocsSidebarPanels({ className, fill = false, sections }: R
     updateTitle,
     selectTopicDocument,
     importFiles,
+    importToImportedFolder,
     importing,
     downloadDocument,
     downloadTopicDocument,
@@ -439,6 +444,8 @@ export function ReasonDocsSidebarPanels({ className, fill = false, sections }: R
     organizeTopicStarters,
   } = useReasonDocs()
   const username = usePersonalUsername()
+  /** Folders on this computer, shown under the files in the desktop app only. */
+  const localFolders = useLocalFolders()
 
   const [topicsOpen, setTopicsOpen] = useState(true)
   const [filesOpen, setFilesOpen] = useState(true)
@@ -678,6 +685,16 @@ export function ReasonDocsSidebarPanels({ className, fill = false, sections }: R
     },
     [openDocument, goToEditor],
   )
+
+  const { open: openLocalFile, openExternally: openLocalFileExternally } = useOpenLocalFile({
+    documents,
+    importToImportedFolder,
+    openDocument: openFile,
+    openImported: (created) => {
+      const first = created[0]
+      if (first) goToEditor({ kind: "document", id: first.id }, created)
+    },
+  })
 
   const openTopic = useCallback(
     (item: TopicStarterItem) => {
@@ -958,6 +975,22 @@ export function ReasonDocsSidebarPanels({ className, fill = false, sections }: R
               >
                 {importing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
               </button>
+              {localFolders.available && (
+                <button
+                  type="button"
+                  onClick={() => void localFolders.add()}
+                  disabled={localFolders.adding}
+                  title="Add a folder from this computer"
+                  aria-label="Add local folder"
+                  className={iconButton}
+                >
+                  {localFolders.adding ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <HardDrive className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setFileManagerOpen(true)}
@@ -1020,6 +1053,14 @@ export function ReasonDocsSidebarPanels({ className, fill = false, sections }: R
                 onPublish={publishFile}
                 onImportTopic={saveTopicCopyById}
               />
+              {localFolders.available && (
+                <LocalFolderTree
+                  folders={localFolders}
+                  onOpenFile={(row) => void openLocalFile(row)}
+                  onOpenExternally={openLocalFileExternally}
+                  className="max-h-[50%] shrink-0"
+                />
+              )}
               {importErrors.length > 0 && (
                 <ul className="shrink-0 space-y-1 px-3 pb-2 text-xs text-destructive">
                   {importErrors.map((message) => (
