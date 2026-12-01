@@ -116,7 +116,7 @@ describe("greatest high school teams of all time", () => {
     shown.forEach((team, i) => {
       const href = teamHref({ school: team.school, name: team.debaters })
       expect(rows[i]).toContain(`href="${href}"`)
-      expect(rows[i]).toMatch(new RegExp(`<a [^>]*href="${href.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*>${team.debaters.replace(/&/g, "&amp;")}</a>`))
+      expect(rows[i]).toMatch(new RegExp(`<a [^>]*href="${href.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*>${team.debaters.replace(/&/g, "&amp;").replace(/'/g, "&#x27;")}</a>`))
     })
     const noted = shown.find((team) => team.notes.length > 0)
     expect(noted).toBeDefined()
@@ -353,7 +353,7 @@ describe("college participation point", () => {
     expect(ndtOnly.Policy[0].collegeCredit).toBe(7.35)
   })
 
-  it("leaves a team without college debaters untouched, and ties still break on titles then recency", () => {
+  it("leaves a team without college debaters untouched, and ties list the older team first", () => {
     const base = { ...hs("Ann One & Bea Two"), participation: participationLookupFromResults([]) }
     const lists = buildHsAllTimeTeams(base)
     expect(lists.Policy[0]).toMatchObject({ collegeCredit: 0, total: 15, college: [] })
@@ -369,11 +369,41 @@ describe("college participation point", () => {
       glenbrooks: [],
       participation: participationLookupFromResults([person("Ann One", 2016, 2018), person("Cal Three", 2019, 2021)]),
     })
-    // Equal totals (15.35 each): the more recent team lists first and they share a rank.
+    // Equal totals (15.35 each): the older team (2015, not 2018) lists first and they share a rank.
     expect(tied.Policy.map((t) => [t.lastNames, t.total, t.rank])).toEqual([
-      ["Three & Four", 15.35, 1],
       ["One & Two", 15.35, 1],
+      ["Three & Four", 15.35, 1],
     ])
+  })
+
+  it("lists the older season first on equal points in every event, whatever the source order", () => {
+    const finish = (event: string, year: number, school: string, competitors: string) => ({
+      year,
+      event,
+      place: "Champion",
+      school,
+      competitors,
+    })
+    const lists = buildHsAllTimeTeams({
+      toc: [
+        finish("Policy", 2023, "Newer (CA)", "Ann One & Bea Two"),
+        finish("Policy", 2016, "Older (FL)", "Cal Three & Dee Four"),
+        finish("Public Forum", 2023, "Newer (CA)", "Eve Five & Fay Six"),
+        finish("Public Forum", 2016, "Older (FL)", "Gus Seven & Hal Eight"),
+        finish("Lincoln-Douglas", 2023, "Newer (CA)", "Ida Nine"),
+        finish("Lincoln-Douglas", 2016, "Older (FL)", "Jon Ten"),
+      ],
+      ndca: [],
+      barkley: [],
+      cal: [],
+      glenbrooks: [],
+    })
+    for (const event of ["Policy", "Public Forum", "Lincoln-Douglas"] as const) {
+      const [first, second] = lists[event]
+      expect(first.total).toBe(second.total)
+      expect([first.firstYear, second.firstYear]).toEqual([2016, 2023])
+      expect([first.rank, second.rank]).toEqual([1, 1])
+    }
   })
 
   it("lets one participation point reorder close teams, never a title gap", () => {
