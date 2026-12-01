@@ -192,6 +192,15 @@ export interface HsAllTimeTeam {
   notes: string[]
 }
 
+/**
+ * Order of an event's all-time list: more points first; on equal points the
+ * older team (earlier first season, then earlier last season) first; then more
+ * titles, then the more recent last season. Shared by Policy, LD and PF.
+ */
+export function compareHsAllTimeTeams(a: HsAllTimeTeam, b: HsAllTimeTeam): number {
+  return b.total - a.total || a.firstYear - b.firstYear || a.lastYear - b.lastYear || b.titles - a.titles || b.lastYear - a.lastYear
+}
+
 type Source = { tournament: HsAllTimeTournament; event: string; year: number; place: string; school: string; competitors: string; partialNames?: boolean }
 
 /** Canonical spelling for a high school name (Desphande → Deshpande, Rishee → Rishi). */
@@ -472,7 +481,7 @@ export function buildHsAllTimeTeams(input: HsAllTimeSources = {}): Record<HsAllT
   for (const event of HS_ALL_TIME_EVENTS) {
     out[event] = foldExtraPartnerships(out[event])
     const list = out[event]
-    list.sort((a, b) => b.total - a.total || b.titles - a.titles || b.lastYear - a.lastYear)
+    list.sort(compareHsAllTimeTeams)
     list.forEach((team, i) => {
       team.rank = i > 0 && list[i - 1].total === team.total ? list[i - 1].rank : i + 1
     })
