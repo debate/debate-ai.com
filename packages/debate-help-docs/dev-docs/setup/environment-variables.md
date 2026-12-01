@@ -34,7 +34,7 @@ through the Cloudflare API and rebuilds from GitHub, so a change needs no dashbo
   warns if that ever changes.
 - **Rebuild.** Runtime variables take effect as soon as they are applied. **Apply and rebuild**
   also dispatches `.github/workflows/cloudflare-workers-deploy.yml` (`workflow_dispatch`) with the
-  GitHub token, which builds and `wrangler deploy`s. `NEXT_PUBLIC_*` variables are inlined into the
+  GitHub token and `deploy_production: true`, which builds and `wrangler deploy`s. `NEXT_PUBLIC_*` variables are inlined into the
   browser bundle at build time, so those are also written to the repository's GitHub Actions
   variables first (the workflow exports every `NEXT_PUBLIC_*` repository variable into the build).
   Cloudflare Workers Builds (the `d-ebate-app` check) keeps its own build variables in the

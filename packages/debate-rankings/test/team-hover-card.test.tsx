@@ -110,19 +110,16 @@ describe("TeamStatsCardBody", () => {
   })
 })
 
-/** The school's public / private mark has its own tooltip state; these tests count the pill's and the badge's. */
-const withoutTypeMark = (html: string) => html.replace(/<span[^>]*data-school-type-mark[^>]*>[\s\S]*?<\/span>/g, "")
-
 describe("TeamCodeLabel hover card", () => {
   const ranking = { school: "Harker", name: "Le & Luo", rank: 4, adjustedRating: 90, matches: 30 }
   it("makes the pill a hover trigger and drops the rank badge's own tooltip", () => {
-    const html = withoutTypeMark(renderToStaticMarkup(<TeamCodeLabel label="Harker LL" ranking={ranking} side="aff" showRank />))
+    const html = renderToStaticMarkup(<TeamCodeLabel label="Harker LL" ranking={ranking} side="aff" showRank />)
     expect(html).toContain('data-state="closed"')
     expect(html.match(/data-state=/g)).toHaveLength(1)
     expect(html).toContain("#4")
   })
   it("can be turned off, keeping the badge tooltip", () => {
-    const html = withoutTypeMark(renderToStaticMarkup(<TeamCodeLabel label="Harker LL" ranking={ranking} side="aff" showRank hoverCard={false} />))
+    const html = renderToStaticMarkup(<TeamCodeLabel label="Harker LL" ranking={ranking} side="aff" showRank hoverCard={false} />)
     expect(html.match(/data-state=/g)).toHaveLength(1)
     expect(html).toMatch(/data-team-rank=""[^>]*data-state|data-state[^>]*data-team-rank/)
   })

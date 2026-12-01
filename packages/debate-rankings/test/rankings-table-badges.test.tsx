@@ -88,7 +88,7 @@ describe("school logo coverage", () => {
   });
 });
 
-describe("RankingsTable LEGEND STATUS", () => {
+describe("RankingsTable rating badges", () => {
   const tableEntries = [
     entry(1, "Harker", "Le & Luo", 100),
     entry(2, "College Prep", "Falk & Sabnani", 99.6),
@@ -106,10 +106,13 @@ describe("RankingsTable LEGEND STATUS", () => {
     }),
   );
 
-  it("gives a 10.0 the gold badge, 8.0 through 9.9 the silver one, and 7.9 none", () => {
-    expect(html.match(/data-legend-status="gold"/g)).toHaveLength(1);
-    expect(html.match(/data-legend-status="silver"/g)).toHaveLength(2);
-    expect(html.match(/LEGEND STATUS/g)).toHaveLength(3);
+  it("gives a 10.0 the diamond Perfect 10 badge, 9.9 gold Legend, 8.0 silver Elite, and 7.9 none", () => {
+    expect(html.match(/data-rating-tier="diamond"/g)).toHaveLength(1);
+    expect(html.match(/data-rating-tier="gold"/g)).toHaveLength(1);
+    expect(html.match(/data-rating-tier="silver"/g)).toHaveLength(1);
+    expect(html).toContain(">Perfect 10<");
+    expect(html).toContain(">Legend<");
+    expect(html).toContain(">Elite<");
     expect(html).toContain('aria-label="10.0"');
     expect(html).toContain('aria-label="9.9"');
     expect(html).toContain('aria-label="7.9"');
