@@ -6,6 +6,7 @@ import {
   cleanSummary,
   getSummary,
   parseSummary,
+  removeAllSummaryTags,
   removeSummaryTag,
   setSummaryTag,
   summaryPrompt,
@@ -165,5 +166,53 @@ describe('prompt and reply', () => {
     expect(parseSummary('"Summary: Warming is   real."')).toBe('Warming is real.');
     expect(parseSummary('```\nTag: ok\n```')).toBe('ok');
     expect(parseSummary('   ')).toBe('');
+  });
+});
+
+describe('summary tag gutter icon label', () => {
+  const TWO =
+    '<p id="a">One <mark class="reader-highlight">first</mark> and <mark class="reader-highlight">second</mark> here.</p>' +
+    '<ul><li id="li">Item <mark class="reader-highlight-short">third</mark></li></ul>' +
+    '<p id="c">Plain <mark class="reader-highlight">fourth</mark></p>';
+
+  beforeEach(() => setup(TWO));
+
+  const marks = () => Array.from(root.querySelectorAll<HTMLElement>('mark'));
+
+  it('labels the block holding a tag, once per tag, and nothing else', () => {
+    setSummaryTag(root, [marks()[0]], 'Claim one');
+    setSummaryTag(root, [marks()[1]], 'Claim two');
+    setSummaryTag(root, [marks()[2]], 'Claim three');
+    expect(root.querySelector('#a')!.getAttribute('data-summary-block')).toBe('Summary tag: Claim one; Summary tag: Claim two');
+    expect(root.querySelector('#li')!.getAttribute('data-summary-block')).toBe('Summary tag: Claim three');
+    expect(root.querySelector('#c')!.hasAttribute('data-summary-block')).toBe(false);
+    expect(root.querySelector('ul')!.hasAttribute('data-summary-block')).toBe(false);
+  });
+
+  it('counts a tag spanning two highlights of one block once', () => {
+    setSummaryTag(root, [marks()[0], marks()[1]], 'Both');
+    expect(root.querySelector('#a')!.getAttribute('data-summary-block')).toBe('Summary tag: Both');
+  });
+
+  it('drops the label when the tag is removed, and keeps it while another tag remains', () => {
+    setSummaryTag(root, [marks()[0]], 'Claim one');
+    setSummaryTag(root, [marks()[1]], 'Claim two');
+    removeSummaryTag(root, [marks()[0]]);
+    expect(root.querySelector('#a')!.getAttribute('data-summary-block')).toBe('Summary tag: Claim two');
+    removeSummaryTag(root, [marks()[1]]);
+    expect(root.querySelector('[data-summary-block]')).toBeNull();
+  });
+
+  it('drops the label when the tagged highlight is taken off the page, after a sync', () => {
+    setSummaryTag(root, [marks()[0]], 'Claim one');
+    marks()[0].replaceWith(...Array.from(marks()[0].childNodes));
+    syncSummaryTags(root);
+    expect(root.querySelector('[data-summary-block]')).toBeNull();
+  });
+
+  it('is cleared by removing every tag', () => {
+    setSummaryTag(root, [marks()[0]], 'Claim one');
+    removeAllSummaryTags(root);
+    expect(root.querySelector('[data-summary-block]')).toBeNull();
   });
 });

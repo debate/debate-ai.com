@@ -474,6 +474,7 @@ describe("Summary tag", () => {
     expect(marks()[0].getAttribute("data-summary-tag")).toBe("Cuts warming a lot")
     expect(marks()[0].hasAttribute("data-summary-end")).toBe(true)
     expect(marks()[0].title).toBe("Cuts warming a lot")
+    expect(page.querySelector("#p")!.getAttribute("data-summary-block")).toBe("Summary tag: Cuts warming a lot")
     expect(page.textContent).toBe("The plan solves warming and saves money for everyone.")
   })
 
@@ -567,8 +568,10 @@ describe("Summary tag", () => {
     click(item("Undo mark"))
     expect(tagged()).toBeNull()
     expect(marks()[0].hasAttribute("data-summary-end")).toBe(false)
+    expect(page.querySelector("[data-summary-block]")).toBeNull()
     click(item("Redo mark"))
     expect(tagged()).toBe("First")
+    expect(page.querySelector("#p")!.hasAttribute("data-summary-block")).toBe(true)
 
     window.getSelection()!.removeAllRanges()
     act(() => marks()[0].firstChild!.parentElement!.click())
@@ -584,7 +587,7 @@ describe("Summary tag", () => {
 
     act(() => marks()[0].click())
     click(cardButton("Remove"))
-    expect(page.querySelector("[data-summary-tag], [data-summary-end]")).toBeNull()
+    expect(page.querySelector("[data-summary-tag], [data-summary-end], [data-summary-block]")).toBeNull()
     ctrlZ()
     expect(tagged()).toBe("Edited")
   })
@@ -605,7 +608,8 @@ describe("Summary tag", () => {
 
   it("shows the tag styling in the stylesheet, keyed to the Show switch", () => {
     const css = readFileSync("packages/debate-help-docs/styles/docs.css", "utf8")
-    expect(css).toContain('html:not([data-debate-summary-tags="off"]) .synergy-slayer-doc [data-summary-end]::after')
+    expect(css).toContain('html:not([data-debate-summary-tags="off"]) .synergy-slayer-doc [data-summary-block]::before')
+    expect(css).not.toContain('content: "Tag"')
     expect(css).toContain('html[data-debate-auto-summary-tag="on"] .synergy-slayer-doc ::selection')
   })
 })
