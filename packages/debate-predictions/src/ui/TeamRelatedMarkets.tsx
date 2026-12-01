@@ -19,14 +19,16 @@ export interface TeamRelatedMarketsProps {
   hashes: readonly string[];
   /** Optional team label for the empty/loading copy. */
   teamName?: string;
+  /** Show a short "no markets" note instead of nothing when the team has none (e.g. inside a modal). */
+  showEmpty?: boolean;
   className?: string;
 }
 
 /**
  * Loads the prediction board and shows markets that concern `hashes`.
- * Renders nothing while loading or when none match.
+ * Renders nothing when none match, unless `showEmpty` asks for a note.
  */
-export function TeamRelatedMarkets({ hashes, teamName, className = "" }: TeamRelatedMarketsProps) {
+export function TeamRelatedMarkets({ hashes, teamName, showEmpty = false, className = "" }: TeamRelatedMarketsProps) {
   const [markets, setMarkets] = useState<PredictionMarket[] | null>(null);
   const [wallet, setWallet] = useState<PredictionWallet | null>(null);
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
@@ -59,7 +61,24 @@ export function TeamRelatedMarkets({ hashes, teamName, className = "" }: TeamRel
     [markets, hashes],
   );
 
-  if (hashes.length === 0) return null;
+  const emptyNote = (
+    <section className={`rounded-lg border p-4 ${className}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-base font-semibold">
+          <Coins className="h-4 w-4 text-amber-500" aria-hidden />
+          Prediction markets
+        </h2>
+        <a href="/practice/predictions" className="text-xs text-muted-foreground underline underline-offset-4">
+          All markets
+        </a>
+      </div>
+      <p className="mt-2 text-sm text-muted-foreground">
+        No prediction markets about {teamName?.trim() || "this team"} are open right now.
+      </p>
+    </section>
+  );
+
+  if (hashes.length === 0) return showEmpty ? emptyNote : null;
   if (markets === null) {
     return (
       <section className={`rounded-lg border p-4 ${className}`} aria-busy="true">
@@ -74,7 +93,7 @@ export function TeamRelatedMarkets({ hashes, teamName, className = "" }: TeamRel
       </section>
     );
   }
-  if (related.length === 0) return null;
+  if (related.length === 0) return showEmpty ? emptyNote : null;
 
   const who = teamName?.trim() || "this team";
 
