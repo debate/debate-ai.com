@@ -103,7 +103,6 @@ const CATEGORY_ICONS: Record<FeatureCategory, ComponentType<{ className?: string
   evidence: Library,
   collaboration: Users,
   round: Table2,
-  intelligence: Radar,
   practice: Dumbbell,
   recognition: Trophy,
   documents: FileText,
@@ -633,6 +632,59 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
     return [entries.slice(0, half), entries.slice(half)].filter((row) => row.length > 0);
   }, [entries]);
 
+  const renderCards = (cards: FeatureEntry[], chipLabel: string) => (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {cards.map((entry, index) => {
+        return (
+          <Reveal
+            key={entry.id}
+            // Stagger across the row, then restart — a long
+            // section shouldn't end up with a two-second delay
+            // on its last card.
+            delay={(index % 3) * 70}
+          >
+            <SpotlightCard className="h-full" hueShift={hueShifts.get(entry.id)}>
+              <div className="group/feature flex h-full flex-col p-5">
+                <div className="mb-2 flex items-center gap-2">
+                  <span className="da-chip text-[10px] font-medium text-muted-foreground">
+                    {chipLabel}
+                  </span>
+                  {entry.tags && entry.tags.length > 0 && (
+                    <div className="flex flex-wrap gap-1">
+                      {entry.tags.slice(0, 3).map((tag) => (
+                        <span
+                          key={tag}
+                          className="da-chip text-[9px] font-medium text-muted-foreground/70 border-border/50"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                      {entry.tags.length > 3 && (
+                        <span className="da-chip text-[9px] font-medium text-muted-foreground/70 border-border/50">
+                          +{entry.tags.length - 3}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+                <a
+                  href={entry.href}
+                  className="text-sm font-semibold text-foreground transition-colors group-hover/feature:text-[var(--da-card-accent,var(--da-accent))]"
+                >
+                  <span className="absolute inset-0" aria-hidden />
+                  {entry.title}
+                </a>
+                <p className="mt-1.5 flex-1 text-xs leading-relaxed text-muted-foreground">
+                  {entry.description}
+                </p>
+              </div>
+            </SpotlightCard>
+          </Reveal>
+        );
+      })}
+    </div>
+  );
+
   return (
     <div className={cn("da-features relative", className)} data-testid="features-panel">
       {/* `Reveal` renders its hidden state during SSR too, so without this the
@@ -979,56 +1031,30 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
               </p>
             </Reveal>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {activeSection.entries.map((entry, index) => {
-                return (
-                  <Reveal
-                    key={entry.id}
-                    // Stagger across the row, then restart — a long
-                    // section shouldn't end up with a two-second delay
-                    // on its last card.
-                    delay={(index % 3) * 70}
-                  >
-                    <SpotlightCard className="h-full" hueShift={hueShifts.get(entry.id)}>
-                      <div className="group/feature flex h-full flex-col p-5">
-                        <div className="mb-2 flex items-center gap-2">
-                          <span className="da-chip text-[10px] font-medium text-muted-foreground">
-                            {activeSection.label}
-                          </span>
-                          {entry.tags && entry.tags.length > 0 && (
-                            <div className="flex flex-wrap gap-1">
-                              {entry.tags.slice(0, 3).map((tag) => (
-                                <span
-                                  key={tag}
-                                  className="da-chip text-[9px] font-medium text-muted-foreground/70 border-border/50"
-                                >
-                                  {tag}
-                                </span>
-                              ))}
-                              {entry.tags.length > 3 && (
-                                <span className="da-chip text-[9px] font-medium text-muted-foreground/70 border-border/50">
-                                  +{entry.tags.length - 3}
-                                </span>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                        <a
-                          href={entry.href}
-                          className="text-sm font-semibold text-foreground transition-colors group-hover/feature:text-[var(--da-card-accent,var(--da-accent))]"
-                        >
-                          <span className="absolute inset-0" aria-hidden />
-                          {entry.title}
-                        </a>
-                        <p className="mt-1.5 flex-1 text-xs leading-relaxed text-muted-foreground">
-                          {entry.description}
-                        </p>
-                      </div>
-                    </SpotlightCard>
-                  </Reveal>
-                );
-              })}
-            </div>
+            {activeSection.ungroupedEntries.length > 0
+              ? renderCards(activeSection.ungroupedEntries, activeSection.label)
+              : null}
+
+            {activeSection.subgroups.map((group) => (
+              <div
+                key={group.subgroup}
+                role="group"
+                aria-labelledby={`features-subgroup-${group.subgroup}`}
+                data-testid={`features-subgroup-${group.subgroup}`}
+                className={cn(activeSection.ungroupedEntries.length > 0 && "mt-10")}
+              >
+                <h3
+                  id={`features-subgroup-${group.subgroup}`}
+                  className="text-lg font-semibold tracking-tight text-foreground"
+                >
+                  {group.label}
+                </h3>
+                <p className="mt-1 mb-4 text-sm leading-relaxed text-pretty text-muted-foreground">
+                  {group.description}
+                </p>
+                {renderCards(group.entries, activeSection.label)}
+              </div>
+            ))}
 
             {activeSection.category === "documents" ? (
               <Reveal className="mt-10">
