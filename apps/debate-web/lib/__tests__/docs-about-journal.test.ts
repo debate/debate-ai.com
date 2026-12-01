@@ -122,8 +122,13 @@ describe("About Journal page", () => {
   it("keeps the issue contents, papers index and reading tools", () => {
     expect(page).toMatch(/^## Synergy Slayer$/m)
     expect(page).toMatch(/^## Issue contents$/m)
-    expect(page).toMatch(/^### How the papers fit together$/m)
     expect(page).toMatch(/^## Reading tools$/m)
+  })
+
+  it("no longer carries the How the papers fit together section or its table", () => {
+    expect(page).not.toMatch(/^#+ How the papers fit together$/m)
+    expect(page).not.toContain("| Paper | Answers | Core claim |")
+    expect(page).not.toContain("#how-the-papers-fit-together")
   })
 
   it("moved the call for papers and the format sections to the Call for Papers page", () => {
