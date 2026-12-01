@@ -2,10 +2,12 @@
  * @file card-voice.ts
  * @description Speaks one citation hover card for its read-aloud button
  * (`citation-card.tsx`), with the same engines as the page's Voice button
- * (`voice-read-button.tsx`): Cloudflare Workers AI (`/api/tts`, signed-in
- * readers, the Settings Cloudflare voice), the browser's own voice for
- * anything Cloudflare can't voice, the cite in the Author & year voice and
- * speed and the card text in the Highlighted text ones. The speech modules load only on the first
+ * (`voice-read-button.tsx`): Kokoro by default (on this device once its model
+ * is downloaded, else the site's Kokoro through `/api/tts`), Deepgram Aura via
+ * Cloudflare Workers AI only for a part whose Settings voice is a Cloudflare
+ * one (the site caps it at 20 calls a day per account, then speaks Kokoro),
+ * the browser's own voice for anything neither can voice, the cite in the
+ * Author & year voice and speed and the card text in the Highlighted text ones. The speech modules load only on the first
  * press, so nothing here reaches the server bundle.
  *
  * One reading at a time: starting another card, or the References panel's
@@ -14,10 +16,13 @@
 import { cardVoiceTexts } from "./card-voice-text"
 import { VoiceQueue } from "./voice-read-queue"
 import {
-  cloudSpeaker,
-  cloudflareSpeech,
+  anyPartUsesCloudflare,
+  kokoroPartVoice,
+  partUsesCloudflare,
   playClip,
+  readVoiceOptions,
   silentWavUrl,
+  siteSpeechFor,
   speakWithBrowser,
   voiceSpeed,
 } from "./voice-read-button"
@@ -79,7 +84,11 @@ export async function readCardsAloud(
       return [...(intro ? [intro] : []), ...cardVoiceTexts(card.spoken, card.card)]
     })
     if (texts.every((list) => list.length === 0)) return
-    const [voice, kokoro] = await Promise.all([import("@debate-ai/editor/read-voice"), import("@debate-ai/editor/kokoro")])
+    const [voice, kokoro, paragraphs] = await Promise.all([
+      import("@debate-ai/editor/read-voice"),
+      import("@debate-ai/editor/kokoro"),
+      import("@debate-ai/editor/kokoro-paragraphs"),
+    ])
     if (own.aborted) return
     /** The cite (`Shanahan 93.`) is the card's author and year: it has its own voice and speed. */
     const cites = new Set(cards.flatMap((card) => (card.spoken?.trim() ? [`${card.spoken.trim()}.`] : [])))
@@ -95,12 +104,35 @@ export async function readCardsAloud(
         owners.push(cardIndex)
       }
     })
+    // Kokoro on this device once its model is downloaded (a download is started for the next card; this one is read by the site's Kokoro).
+    // A part set to a Cloudflare voice is spoken by the site instead.
+    const localKokoro = readVoiceOptions().localKokoro && !anyPartUsesCloudflare(voice) && kokoro.kokoroInBrowserSupported()
+    const modelReady = localKokoro && (await kokoro.kokoroModelStatus().catch(() => ({ downloaded: false }))).downloaded
+    if (localKokoro && !modelReady) kokoro.downloadKokoro(() => {}).catch(() => {})
+    if (own.aborted) return
+    const sharedCache = paragraphs.defaultKokoroAudioCache()
     const queue = new VoiceQueue(
       pieces,
       {
-        kokoro: null,
+        kokoro: modelReady
+          ? async (text) => {
+              const blob = await paragraphs.kokoroParagraphAudio(text, kokoroPartVoice(voice, partOf(text)), {
+                signal: own,
+                cache: sharedCache,
+                lookup: false,
+              })
+              if (!blob) throw new Error("Voice stopped")
+              return blob
+            }
+          : null,
         kokoroChunks: (text) => [text],
-        cloud: (text, cloudSignal) => cloudflareSpeech(text, cloudSpeaker(voice, partOf(text)), cloudSignal),
+        cloud: modelReady
+          ? null
+          : (text, cloudSignal) => siteSpeechFor(voice, partOf(text))(text, cloudSignal),
+        cached: (text, cacheSignal) =>
+          partUsesCloudflare(voice, partOf(text))
+            ? Promise.resolve(null)
+            : sharedCache.get(text, kokoroPartVoice(voice, partOf(text)), cacheSignal),
       },
       own,
     )
