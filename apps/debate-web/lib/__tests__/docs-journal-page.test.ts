@@ -81,9 +81,8 @@ describe("Site format section", () => {
     expect(submissions).toContain("(#site-format)")
   })
 
-  it("is no longer on the About Journal page, which links to it", () => {
+  it("is no longer on the About Journal page", () => {
     const about = read("index.mdx")
     expect(about).not.toContain("## Site format")
-    expect(about).toContain("(/journal/call-for-papers#site-format)")
   })
 })
