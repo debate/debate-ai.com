@@ -51,6 +51,7 @@ export default async function Page(props: { params: Promise<{ slug?: string[] }>
             markdownUrl={markdownUrl}
             title={page.data.title}
             providers={DOCS_AI_PROVIDERS}
+            heading={null}
             icon={<Sparkles className="size-3.5" aria-hidden />}
           />
         </div>

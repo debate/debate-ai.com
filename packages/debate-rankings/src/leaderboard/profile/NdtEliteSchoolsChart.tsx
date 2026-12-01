@@ -26,7 +26,7 @@ import { schoolSeasonKey, type SchoolSeasonEvent } from "../../school-seasons"
 import { ChartContainer, type ChartConfig } from "../ui/charts/chart"
 import { useSchoolLogo } from "../lib/school-art-settings"
 import { useNdtHistory } from "./ndtHistory"
-import { EliteSchoolsBarChart, HighSchoolMark } from "./EliteSchoolsBarChart"
+import { HighSchoolMark } from "./HighSchoolMark"
 import { schoolHref } from "./rankingProfileHelpers"
 import { ndtSchoolDisplayName } from "./ndtAllSeasons"
 import {
@@ -109,7 +109,7 @@ export interface EliteChartCopy {
   empty: string
   /** What a filled point marks, e.g. `"NDT titles"`. */
   titles: string
-  /** High school charts mark each school with its wordmark and bare state code, and add ranked bars. */
+  /** High school charts mark each school with its wordmark and bare state code. */
   highSchool?: boolean
   name: (school: EliteSchool) => string
   href: (school: EliteSchool) => string
@@ -512,7 +512,6 @@ export function HsEliteSchoolsSection({ event, className = "" }: { event: School
   return (
     <div className={`space-y-4 ${className}`}>
       <EliteSchoolsBumpChart key={event} chart={chart} copy={copy} />
-      <EliteSchoolsBarChart chart={chart} copy={copy} />
     </div>
   )
 }
