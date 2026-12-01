@@ -173,3 +173,66 @@ export function decideRating(baseline: number, current: number | null, closed: b
       : `Rating held at ${shown(current)}.`,
   };
 }
+
+const GENERIC_SCHOOL_WORDS = new Set([
+  "high", "school", "schools", "academy", "college", "university", "preparatory", "prep", "the", "of", "and", "hs", "day", "country",
+]);
+
+function plain(text: string): string {
+  return text
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase();
+}
+
+/** The debaters' last names in a team or champion label, sorted: `"Falk & Sabnani"` and `"Ann Falk / Raj Sabnani"` agree. */
+function lastNameKey(names: string): string {
+  return names
+    .split(/\s*(?:&|\/|\+|,|\band\b)\s*/i)
+    .map((part) => plain(part).replace(/[^a-z0-9' -]/g, " ").trim().split(/\s+/).at(-1) ?? "")
+    .filter(Boolean)
+    .sort()
+    .join("&");
+}
+
+function schoolWords(text: string): Set<string> {
+  return new Set(
+    plain(text)
+      .replace(/\([^)]*\)/g, " ")
+      .split(/[^a-z0-9]+/)
+      .filter((word) => word.length > 2 && !GENERIC_SCHOOL_WORDS.has(word)),
+  );
+}
+
+/**
+ * Whether a published champion label ("Greenhill School (TX) - Rory Liu &
+ * Gautam Chamarthy", or "Lynbrook High School (CA) - Bolang Zhu"'s reverse)
+ * names this ranked team: the debaters' last names agree and the school
+ * shares a distinctive word (so a rankings "Strake Jesuit" matches the label's
+ * "Strake Jesuit College Preparatory (TX)").
+ */
+export function championMatchesTeam(champion: string, team: { name: string; school: string }): boolean {
+  const key = lastNameKey(team.name);
+  if (!key) return false;
+  const parts = champion.split(/\s+[–—-]\s+/);
+  if (parts.length < 2) return false;
+  const named = parts.findIndex((part) => lastNameKey(part) === key);
+  if (named === -1) return false;
+  const teamWords = schoolWords(team.school);
+  if (teamWords.size === 0) return true;
+  const labelWords = schoolWords(parts.filter((_, index) => index !== named).join(" "));
+  return [...teamWords].some((word) => labelWords.has(word));
+}
+
+/**
+ * Whether a team won a major, given the published champion of that
+ * tournament and division (`null` while it has not been published, which
+ * leaves the market open). Betting must have closed first.
+ */
+export function decideMajorWin(team: { name: string; school: string }, champion: string | null, closed: boolean): Decision {
+  if (!closed || !champion?.trim()) return { status: "pending" };
+  if (championMatchesTeam(champion, team)) {
+    return { status: "winner", outcomeId: "yes", note: `${team.name} (${team.school}) won it: ${champion.trim()}.` };
+  }
+  return { status: "winner", outcomeId: "no", note: `The champion was ${champion.trim()}.` };
+}
