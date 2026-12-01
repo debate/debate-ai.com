@@ -8,9 +8,8 @@
  * #how-to-submit, #peer-review, #licensing, #fees, #editorial-board, ...).
  * The four former policy pages are gone from the content, sidebar order and
  * sitemap, their old addresses 308 to the section anchors on the Call for
- * Papers page, the masthead links to those anchors, old fragments on /journal
- * are forwarded to the Call for Papers page, and every gap in the journal's
- * policies is flagged on the page as "To be confirmed".
+ * Papers page, the masthead links to those anchors, and old fragments on
+ * /journal are forwarded to the Call for Papers page.
  *
  * Lives here because debate-help-docs is not a Vitest project of its own.
  */
@@ -21,6 +20,8 @@ import { describe, expect, it } from "vitest"
 import { matchRedirect, requestContextFromRequest } from "vinext/config/config-matchers"
 import {
   VOLUME_1_PAPERS,
+  JOURNAL_CITATION,
+  publishedLabel,
   WORDS_PER_PAGE,
   pagesLabel,
   paperCitation,
@@ -106,7 +107,6 @@ describe("About Journal page", () => {
   it("moved Scope, How to submit, Peer review, Licensing, Fees and Editorial board to the Call for Papers page", () => {
     for (const heading of MOVED_HEADINGS) expect(page, heading).not.toMatch(new RegExp(`^## ${heading}$`, "m"))
     expect(page).not.toContain("<EditorialBoard")
-    expect(page).not.toContain("**To be confirmed:**")
     expect(page).not.toMatch(/Full paper \| 5,000 to 40,000 words/)
   })
 
@@ -122,8 +122,13 @@ describe("About Journal page", () => {
   it("keeps the issue contents, papers index and reading tools", () => {
     expect(page).toMatch(/^## Synergy Slayer$/m)
     expect(page).toMatch(/^## Issue contents$/m)
-    expect(page).toMatch(/^### How the papers fit together$/m)
     expect(page).toMatch(/^## Reading tools$/m)
+  })
+
+  it("no longer carries the How the papers fit together section or its table", () => {
+    expect(page).not.toMatch(/^#+ How the papers fit together$/m)
+    expect(page).not.toContain("| Paper | Answers | Core claim |")
+    expect(page).not.toContain("#how-the-papers-fit-together")
   })
 
   it("moved the call for papers and the format sections to the Call for Papers page", () => {
@@ -174,14 +179,16 @@ describe("Call for Papers page", () => {
   })
 
   it("overviews scope, article types and submission instructions", () => {
-    expect(page).toMatch(/Full paper \| 5,000 to 40,000 words/)
-    expect(page).toMatch(/Research note \| 2,000 to 5,000 words/)
+    expect(page).toMatch(/Full paper \| Averages 5,000 to 40,000 words/)
+    expect(page).toMatch(/Research note \| Averages 2,000 to 5,000 words/)
+    expect(page).toContain("- **Average length.** Full papers average 5,000 to 40,000 words; research notes average 2,000 to 5,000 words.")
     expect(page).toContain("support@debate-ai.com")
   })
 
   it("keeps the call for papers with its deadline, topics and submission link", () => {
     const cfp = section(page, "Call for Papers")
-    expect(cfp).toMatch(/Volume 2 \(2027\)/)
+    expect(cfp).toMatch(/Volume 1 \(2027\)/)
+    expect(cfp).not.toMatch(/Volume 2/)
     expect(cfp).toMatch(/Rolling, no fixed date/)
     expect(cfp).toMatch(/Topics of interest/)
     expect(cfp).toContain("mailto:support@debate-ai.com")
@@ -197,7 +204,6 @@ describe("Call for Papers page", () => {
     expect(cfp).toMatch(/\*\*Negative arguments\*\*/)
     expect(cfp).toMatch(/^### From a qualified argument to a paper$/m)
     expect(cfp).toContain("The journal charges no fees at any step")
-    expect(cfp).toMatch(/\*\*To be confirmed:\*\*/)
   })
 
   it("describes the editorial process as the most advanced and competitive, tied to the tournament framing", () => {
@@ -210,13 +216,12 @@ describe("Call for Papers page", () => {
     }
     expect(intro).toMatch(/round after round/)
     expect(review).toMatch(/full body of known literature/)
-    expect(review).toMatch(/\*\*To be confirmed:\*\*/)
   })
 
   it("links its own sections by same-page anchor, never by /journal#anchor", () => {
     expect(page).toContain("](#contributor-notes)")
     expect(page).toContain("](#site-format)")
-    for (const slug of ["peer-review", "licensing", "fees", "editorial-board"]) {
+    for (const slug of ["peer-review", "licensing", "fees"]) {
       expect(page).toContain(`](#${slug})`)
     }
     expect(page).not.toMatch(/\]\(\/journal#/)
@@ -238,7 +243,7 @@ describe("Volume 1 paper card badges", () => {
   const page = read("index.mdx")
   const cards = [...page.matchAll(/<Card\n([\s\S]*?)\n  <\/Card>/g)].map((m) => m[1]!)
 
-  const badge = (card: string, kind: "volume" | "pages" | "words" | "references") =>
+  const badge = (card: string, kind: "volume" | "published" | "pages" | "words" | "references") =>
     card.match(new RegExp(`<span className="journal-badge" data-badge="${kind}">([^<]+)</span>`))?.[1]
 
   const slugOf = (card: string) => card.match(/href="\/journal\/([^"]+)"/)![1]!
@@ -267,6 +272,30 @@ describe("Volume 1 paper card badges", () => {
   it("labels every card Volume 1, Issue 1", () => {
     expect(volumeLabel()).toBe("Volume 1, Issue 1")
     for (const card of cards) expect(badge(card, "volume"), slugOf(card)).toBe("Volume 1, Issue 1")
+  })
+
+  it("is a single Volume 1 (2027), with no Volume 2", () => {
+    expect(page).toMatch(/^### Volume 1 \(2027\)$/m)
+    expect(page).not.toMatch(/Volume 2|Volume 1 \(2026\)/)
+    expect(JOURNAL_CITATION).toMatchObject({ volume: 1, issue: 1, year: 2027 })
+  })
+
+  it("shows each paper as published in 2027, with its original month and year kept beside it", () => {
+    const original: Record<string, string> = {
+      "synergy-slayer-critiques": "May 2026",
+      "synergy-slayer-critical-theory": "May 2026",
+      "synergy-slayer-intrinsicness": "June 2026",
+      "synergy-slayer-activism": "June 2026",
+      "synergy-slayer-collective-consciousness": "May 2026",
+    }
+    for (const card of cards) {
+      const slug = slugOf(card)
+      const meta = paperMeta(slug)
+      expect(meta.publishedYear, `${slug} header year`).toBe(JOURNAL_CITATION.year)
+      expect(meta.original, `${slug} original`).toBe(original[slug])
+      expect(badge(card, "published"), `${slug} published`).toBe(publishedLabel(meta))
+      expect(badge(card, "published")).toBe(`Published 2027 · Original: ${original[slug]}`)
+    }
   })
 
   it("presumes 450 words a page, rounded up to whole pages, numbered consecutively from page 1", () => {
@@ -303,7 +332,7 @@ describe("Volume 1 paper card badges", () => {
       expect(card.match(/<p className="journal-citation-text" data-citation>(.+)<\/p>/)![1], `${slug} citation`).toBe(html)
       expect(card.match(/<CopyCitationButton text="([^"]+)" \/>/)![1], `${slug} copy text`).toBe(copyText)
       expect(textOf(html)).toBe(copyText)
-      expect(copyText).toContain(`1, no. 1 (2026): ${ranges[slug]!.first}–${ranges[slug]!.last}.`)
+      expect(copyText).toContain(`1, no. 1 (2027): ${ranges[slug]!.first}–${ranges[slug]!.last}.`)
       expect(copyText.includes("https://doi.org/10.5281/zenodo."), `${slug} doi`).toBe(Boolean(meta.doi))
     }
   })
@@ -355,19 +384,17 @@ describe("Call for Papers policy sections", () => {
     for (const { slug } of SECTIONS) expect(files.has(`${slug}.mdx`), slug).toBe(false)
   })
 
-  for (const { heading } of SECTIONS.filter((s) => s.heading !== "Fees")) {
-    it(`${heading} flags what is to be confirmed`, () => {
-      expect(section(page, heading)).toMatch(/\*\*To be confirmed:\*\*/)
-    })
-  }
+  it("has no To be confirmed placeholders anywhere on the page", () => {
+    expect(page).not.toMatch(/to be confirmed/i)
+    expect(page).not.toMatch(/has not yet published/i)
+  })
 
-  it("states that the journal charges no fees, with nothing left to be confirmed", () => {
+  it("states that the journal charges no fees", () => {
     const fees = section(page, "Fees")
     expect(fees).toContain("**The journal charges no fees.**")
     expect(fees).toContain("There is no submission fee, no article processing charge, and no charge to read or download papers.")
     expect(fees).toContain("archived on Zenodo with a DOI")
     expect(fees).toContain("mailto:support@debate-ai.com")
-    expect(fees).not.toMatch(/\*\*To be confirmed:\*\*/)
     expect(fees).not.toMatch(/not yet published a fee policy/)
     expect(fees).not.toMatch(/[$€£]\s?\d|\bUSD\b/)
   })
