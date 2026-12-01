@@ -41,10 +41,12 @@ import {
   STARTING_BALANCE,
   canResolveMarket,
   decideEvent,
+  decideMajorWin,
   decidePanel,
   decideRating,
   entryOutcomeId,
   lmsrPrices,
+  majorSourcePrefix,
   lmsrSharesForStake,
   parsePresetId,
   positionsFromBets,
@@ -66,6 +68,7 @@ import {
 } from "@debate-ai/predictions";
 
 import type { getDBFromContext } from "@/lib/database/context";
+import { findChampion, loadChampionResults, type ChampionResult } from "./champions";
 import {
   notifications,
   predictionBets,
@@ -81,7 +84,7 @@ type Db = Awaited<ReturnType<typeof getDBFromContext>>;
 export const PREDICTIONS_LINK = "/practice/predictions";
 
 /** The most open markets one board read lists. */
-const OPEN_LIMIT = 200;
+const OPEN_LIMIT = 800;
 /** The most settled markets one board read lists. */
 const SETTLED_LIMIT = 30;
 /** How many wallets the leaderboard shows. */
@@ -651,10 +654,17 @@ export async function decideMarket(
   row: PredictionMarketRow,
   now: number,
   lookupRating: RatingLookup,
+  champions: readonly ChampionResult[] = [],
 ): Promise<Decision> {
   const source = readStoredSource(row.source);
   const closed = toWireTime(row.closesAt) <= now;
   switch (source.type) {
+    case "major":
+      return decideMajorWin(
+        source,
+        findChampion(champions, source.tournament, source.dataset, source.year),
+        closed,
+      );
     case "tabroom-panel":
       return decideHostedPanel(db, source.panelId);
     case "tabroom-event":
@@ -671,7 +681,16 @@ export async function decideMarket(
  * naming an entry the market does not list (an entry added after it opened)
  * voids it. Returns how many markets settled.
  */
-export async function resolveDueMarkets(db: Db, now: number, lookupRating: RatingLookup): Promise<number> {
+export async function resolveDueMarkets(
+  db: Db,
+  now: number,
+  lookupRating: RatingLookup,
+  champions: readonly ChampionResult[] = loadChampionResults(),
+): Promise<number> {
+  // A "will it win" market is only worth a look once its champion is
+  // published; the others would otherwise fill the batch while they wait on a
+  // moderator, ahead of markets that can settle.
+  const settleable = champions.filter((c) => c.year >= new Date(now * 1000).getUTCFullYear() - 1);
   const due = await db
     .select()
     .from(predictionMarkets)
@@ -681,6 +700,12 @@ export async function resolveDueMarkets(db: Db, now: number, lookupRating: Ratin
         or(
           like(predictionMarkets.source, `{"type":"tabroom-%`),
           and(eq(predictionMarkets.kind, "rating"), lte(predictionMarkets.closesAt, new Date(now * 1000))),
+          ...settleable.map((c) =>
+            and(
+              like(predictionMarkets.source, majorSourcePrefix(c)),
+              lte(predictionMarkets.closesAt, new Date(now * 1000)),
+            ),
+          ),
         ),
       ),
     )
@@ -689,7 +714,7 @@ export async function resolveDueMarkets(db: Db, now: number, lookupRating: Ratin
 
   let settled = 0;
   for (const row of due) {
-    const decision = await decideMarket(db, row, now, lookupRating);
+    const decision = await decideMarket(db, row, now, lookupRating, champions);
     if (decision.status === "pending") continue;
     if (decision.status === "void") {
       if (await settleMarket(db, row.id, null, decision.note)) settled += 1;

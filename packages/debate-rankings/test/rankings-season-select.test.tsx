@@ -117,6 +117,51 @@ describe("rankings season select", () => {
     }
   });
 
+  it("previous/next buttons step older/newer, wrap around, and sync the address", async () => {
+    view = await mount(<LeaderboardPanel />);
+    await flush();
+    const root = view.container;
+    const prev = root.querySelector<HTMLButtonElement>('button[aria-label="Previous season"]')!;
+    const next = root.querySelector<HTMLButtonElement>('button[aria-label="Next season"]')!;
+    const current = currentSeasonYear();
+    const oldest = seasonSelect(root).querySelector("option:last-child")!.getAttribute("value")!;
+
+    await flush(() => prev.click());
+    expect(seasonSelect(root).value).toBe(String(current - 1));
+    expect(m.replace).toHaveBeenLastCalledWith(`/rank/VPF?season=${current - 1}`);
+
+    await flush(() => next.click());
+    expect(seasonSelect(root).value).toBe(String(current));
+    expect(m.replace).toHaveBeenLastCalledWith("/rank/VPF");
+
+    await flush(() => next.click());
+    expect(seasonSelect(root).value).toBe(oldest);
+
+    await flush(() => prev.click());
+    expect(seasonSelect(root).value).toBe(String(current));
+  });
+
+  it("steps through the Parli seasons on the Parli tab", async () => {
+    view = await mount(<LeaderboardPanel />);
+    await flush();
+    const root = view.container;
+    const parliTab = [...root.querySelectorAll('[role="tab"]')].find((t) => t.textContent === "Parli")!;
+    await flush(() => {
+      parliTab.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 }));
+    });
+    const seasons = [...seasonSelect(root).querySelectorAll("option")]
+      .map((o) => o.getAttribute("value")!)
+      .filter((v) => /^\d{4}$/.test(v));
+    const next = root.querySelector<HTMLButtonElement>('button[aria-label="Next season"]')!;
+    expect(seasons.length).toBeGreaterThan(2);
+    expect(seasonSelect(root).value).toBe(seasons[0]);
+    await flush(() => next.click());
+    expect(seasonSelect(root).value).toBe(seasons.at(-1));
+    await flush(() => next.click());
+    expect(seasonSelect(root).value).toBe(seasons.at(-2));
+    expect(m.replace).toHaveBeenLastCalledWith(`/rank/PARLI?season=${seasons.at(-2)}`);
+  });
+
   it("opens on the season ?season= names", async () => {
     m.search = "season=2020";
     view = await mount(<LeaderboardPanel />);

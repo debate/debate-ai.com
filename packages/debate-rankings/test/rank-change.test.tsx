@@ -1,7 +1,7 @@
 /**
- * @fileoverview Pins the +/− column: places moved since last season, "new"
- * for teams and schools not ranked last season, and the column showing only
- * when last season's list is given.
+ * @fileoverview Pins the +/− column: places moved since the baseline (last
+ * month's saved rankings or the last available), a blank cell for teams and
+ * schools not ranked then, and the column showing only when a baseline is given.
  */
 
 import { describe, it, expect } from "vitest";
@@ -40,7 +40,7 @@ describe("buildRankChanges", () => {
     expect(changes.get(schoolRankChangeKey(current[1]))).toBe(-1);
   });
 
-  it("marks schools missing last season as new", () => {
+  it("leaves schools missing from the baseline null (blank)", () => {
     expect(changes.get(schoolRankChangeKey(current[2]))).toBeNull();
     expect(changes.size).toBe(3);
   });
@@ -63,12 +63,12 @@ describe("buildTeamRankChanges", () => {
     expect([...changes.values()]).toEqual([2]);
   });
 
-  it("averages each re-paired debater's best rank last season", () => {
+  it("averages each re-paired debater's best baseline rank", () => {
     const changes = buildTeamRankChanges(
       [team(5, "Smith & Lee")],
       [team(3, "Smith & Park"), team(9, "Smith & Cho"), team(11, "Lee & Wong")],
     );
-    // Smith's best is 3, Lee's 11: prior rank 7, now 5.
+    // Smith's best is 3, Lee's 11: baseline rank 7, now 5.
     expect([...changes.values()]).toEqual([2]);
   });
 
@@ -77,7 +77,7 @@ describe("buildTeamRankChanges", () => {
     expect([...changes.values()]).toEqual([-6]);
   });
 
-  it("needs the same school, and marks teams with no debater found as new", () => {
+  it("needs the same school, and leaves teams with no debater found blank (null)", () => {
     const changes = buildTeamRankChanges(
       [team(1, "Smith & Lee"), team(2, "Ortiz & Wu")],
       [team(3, "Smith & Park", "Other High")],
@@ -92,16 +92,16 @@ describe("buildTeamRankChanges", () => {
 });
 
 describe("formatRankChange", () => {
-  it("prints +8, -4, 0 and new", () => {
+  it("prints +8, -4, 0 and nothing for a team not ranked then", () => {
     expect(formatRankChange(8)).toBe("+8");
     expect(formatRankChange(-4)).toBe("-4");
     expect(formatRankChange(0)).toBe("0");
-    expect(formatRankChange(null)).toBe("new");
+    expect(formatRankChange(null)).toBe("");
   });
 });
 
 describe("sortSchools by rank change", () => {
-  it("sorts the biggest climbers first and new schools last", () => {
+  it("sorts the biggest climbers first and blank schools last", () => {
     const rows = [school(1, "A"), school(2, "B"), school(3, "C")];
     const changes = new Map([
       ["a", -2],
@@ -126,15 +126,15 @@ describe("SchoolRankingsTable +/− column", () => {
       }),
     );
 
-  it("shows each school's change, or new", () => {
+  it("shows each school's change, and a blank cell when it was not ranked then", () => {
     const html = render(new Map([["strake jesuit", 8], ["newcomer high", null]]));
     expect(html).toContain("+/−");
     expect(html).toContain(">+8<");
-    expect(html).toContain(">new<");
-    expect(html).toContain("Up 8 places from last season");
+    expect(html).not.toContain(">new<");
+    expect(html).toContain("Up 8 places since the earlier rankings");
   });
 
-  it("hides the column without last season's list", () => {
+  it("hides the column without a baseline", () => {
     expect(render()).not.toContain("+/−");
   });
 });

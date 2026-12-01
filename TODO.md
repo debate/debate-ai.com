@@ -18,6 +18,7 @@ Worked through one at a time; ticked when done on master. The daily school preco
 - [x] University pages: NDT Shirley results before 2000 dropped from championship lists, counts and totals (still count for points)
 - [x] Older college ratings on a 10-point scale, no Mu / Sigma columns
 - [x] Rank change: snapshot ranking positions every 90 days and use that as the baseline for places moved
+- [x] Rank change: places moved are versus last month's ranking snapshot (or the last available one), blank when none exists
 - [x] Rankings for all 4 formats: Elite 8 becomes Top 10 of the last decade
 - [x] School page section labels get lucide icons or the tournament logo
 - [x] School pages: videos in a scrolling marquee in the top banner row (newest first), removed from their current spot
