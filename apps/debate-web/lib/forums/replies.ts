@@ -122,7 +122,9 @@ export async function listForumReplies(
     .where(and(eq(comments.resourceType, THREAD_COMMENT_TYPE), eq(comments.resourceId, threadId)))
     .groupBy(comments.id)
     // Newest first so the cap falls off the old end; flipped back below.
-    .orderBy(sql`${comments.createdAt} desc`, sql`${comments.id} desc`)
+    // `created_at` is whole seconds, so replies posted in the same second
+    // fall back to insertion order rather than to their random ids.
+    .orderBy(sql`${comments.createdAt} desc`, sql`"comments"."rowid" desc`)
     .limit(MAX_FORUM_REPLY_ROWS + 1)) as ReplyRow[];
 
   const truncated = rows.length > MAX_FORUM_REPLY_ROWS;

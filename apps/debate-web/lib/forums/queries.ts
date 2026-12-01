@@ -332,7 +332,7 @@ export async function countUnreadByCategory(
   now?: number,
 ): Promise<Partial<Record<ForumCategoryId, number>>> {
   const at = nowSeconds(now);
-  const rows = await db
+  const rows: { category: string; count: number }[] = await db
     .select({ category: forumThreads.category, count: sql<number>`count(*)` })
     .from(forumThreads)
     .where(

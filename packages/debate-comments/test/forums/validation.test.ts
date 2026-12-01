@@ -22,8 +22,18 @@ import {
   parseThreadCategory,
   parseFeedCategory,
   parseFeedSort,
+  parseReactionEmoji,
+  parseReactionTarget,
+  parseReport,
+  parseSearchQuery,
+  parseThreadUpdate,
 } from "../../src/forums/validation";
-import { DEFAULT_FORUM_CATEGORY, FORUM_CATEGORIES } from "../../src/forums/types";
+import {
+  DEFAULT_FORUM_CATEGORY,
+  FORUM_CATEGORIES,
+  MAX_FORUM_SEARCH_LENGTH,
+  MAX_REPORT_DETAILS_LENGTH,
+} from "../../src/forums/types";
 
 const UUID = "3f2504e0-4f89-41d3-9a0c-0305e82c3301";
 
@@ -173,5 +183,65 @@ describe("categories and orders", () => {
     expect(parseFeedSort("new")).toBe("new");
     expect(parseFeedSort("hot")).toBe("active");
     expect(parseFeedSort(null)).toBe("active");
+  });
+});
+
+describe("parseSearchQuery", () => {
+  it("trims and collapses whitespace, and reads empty as no search", () => {
+    expect(parseSearchQuery("  kritik   answers ")).toBe("kritik answers");
+    expect(parseSearchQuery("   ")).toBeNull();
+    expect(parseSearchQuery(undefined)).toBeNull();
+    expect(parseSearchQuery(42)).toBeNull();
+  });
+
+  it("cuts an overlong search rather than refusing it", () => {
+    expect(parseSearchQuery("x".repeat(MAX_FORUM_SEARCH_LENGTH + 20))).toHaveLength(MAX_FORUM_SEARCH_LENGTH);
+  });
+});
+
+describe("reactions", () => {
+  it("accepts thread and reply targets only", () => {
+    expect(parseReactionTarget("thread")).toEqual({ ok: true, value: "thread" });
+    expect(parseReactionTarget("reply")).toEqual({ ok: true, value: "reply" });
+    expect(parseReactionTarget("comment").ok).toBe(false);
+  });
+
+  it("accepts only emoji from the palette", () => {
+    expect(parseReactionEmoji("🔥")).toEqual({ ok: true, value: "🔥" });
+    expect(parseReactionEmoji("🍕").ok).toBe(false);
+    expect(parseReactionEmoji("<b>").ok).toBe(false);
+  });
+});
+
+describe("parseReport", () => {
+  it("needs a listed reason and trims the optional note", () => {
+    expect(parseReport({ reason: "spam", details: "  ads  " })).toEqual({ ok: true, value: { reason: "spam", details: "ads" } });
+    expect(parseReport({ reason: "spam" })).toEqual({ ok: true, value: { reason: "spam", details: "" } });
+    expect(parseReport({ reason: "meh" }).ok).toBe(false);
+  });
+
+  it("refuses a non-text or overlong note", () => {
+    expect(parseReport({ reason: "other", details: 5 }).ok).toBe(false);
+    expect(parseReport({ reason: "other", details: "x".repeat(MAX_REPORT_DETAILS_LENGTH + 1) }).ok).toBe(false);
+  });
+});
+
+describe("parseThreadUpdate", () => {
+  it("returns only the fields present, validated", () => {
+    expect(parseThreadUpdate({ title: "  New title ", pinned: true })).toEqual({
+      ok: true,
+      value: { title: "New title", pinned: true },
+    });
+    expect(parseThreadUpdate({ category: "policy", locked: false })).toEqual({
+      ok: true,
+      value: { category: "policy", locked: false },
+    });
+  });
+
+  it("refuses bad values and an empty update", () => {
+    expect(parseThreadUpdate({ title: "" }).ok).toBe(false);
+    expect(parseThreadUpdate({ category: "nope" }).ok).toBe(false);
+    expect(parseThreadUpdate({ pinned: "yes" }).ok).toBe(false);
+    expect(parseThreadUpdate({})).toEqual({ ok: false, error: "Nothing to change." });
   });
 });

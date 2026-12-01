@@ -79,7 +79,7 @@ describe("ForumCategoryNav", () => {
       />,
     )
     const sortButtons = Array.from(container.querySelectorAll<HTMLButtonElement>('[role="group"] button'))
-    expect(sortButtons.map((b) => b.textContent)).toEqual(["Recent activity", "New", "Top"])
+    expect(sortButtons.map((b) => b.textContent)).toEqual(["Latest", "New", "Top", "Unanswered"])
   })
 
   it("calls onSortChange with the selected sort", async () => {

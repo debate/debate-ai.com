@@ -128,6 +128,35 @@ export function reportReasonLabel(reason: string): string {
   return FORUM_REPORT_REASONS.find((entry) => entry.id === reason)?.label ?? reason;
 }
 
+interface ReportRow {
+  id: string;
+  targetType: string;
+  targetId: string;
+  threadId: string;
+  reason: string;
+  details: string;
+  status: string;
+  createdAt: Date;
+  reporterId: string;
+  reporterName: string;
+  reporterImage: string | null;
+  threadTitle: string;
+  threadBody: string;
+  threadDeletedAt: Date | null;
+  threadAuthorId: string;
+  threadAuthorName: string;
+  threadAuthorImage: string | null;
+}
+
+interface ReportedReplyRow {
+  id: string;
+  body: string;
+  deletedAt: Date | null;
+  authorId: string;
+  authorName: string;
+  authorImage: string | null;
+}
+
 /** Reports in one status (open by default), newest first, with the reported post's author and excerpt. */
 export async function listForumReports(
   db: Db,
@@ -136,7 +165,8 @@ export async function listForumReports(
   const reporter = alias(user, "reporter");
   const threadAuthor = alias(user, "thread_author");
 
-  const rows = await db
+  // Annotated: the three-way aliased join is past what the compiler infers.
+  const rows: ReportRow[] = await db
     .select({
       id: forumReports.id,
       targetType: forumReports.targetType,
@@ -165,7 +195,7 @@ export async function listForumReports(
     .limit(MAX_REPORTS);
 
   const replyIds = rows.filter((row) => row.targetType === "reply").map((row) => row.targetId);
-  const replies = replyIds.length
+  const replies: ReportedReplyRow[] = replyIds.length
     ? await db
         .select({
           id: comments.id,
