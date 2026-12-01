@@ -14,8 +14,8 @@
  * - `--references-panel-width`: how much room.
  *
  * Below `DOCK_MIN_VIEWPORT` the panel stays a drawer over the page and none of
- * this is set. The page's panel and reading mode's (both can be open at once)
- * share one attribute, so it is cleared only when the last docked panel closes.
+ * this is set. Every docked panel shares one attribute, so it is cleared only when the
+ * last docked panel closes.
  */
 
 /** The panel's original width was 28rem; the default is 25% narrower, 21rem. */

@@ -21,13 +21,11 @@
  * (`reference-quote-status.tsx`): a red X or ellipsis opens the dialog for
  * suggesting the missing text.
  *
- * The link carries its entry as `data-citation-*` attributes, so reading mode
- * (`reading-mode.tsx`), which shows pages as loaded HTML rather than React,
- * turns those links back into hover cards with `CitationCardsIn`. The tooltip
- * sits at `z-[70]`, above reading mode's `z-[60]` overlay.
+ * The link carries its entry as `data-citation-*` attributes, which the
+ * References panel (`references-panel-items.ts`) reads. The tooltip sits at
+ * `z-[70]`, above the References panel.
  */
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react"
-import { createPortal } from "react-dom"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Square, Volume2 } from "lucide-react"
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip"
 import { SYNERGY_SLAYER_CLASS } from "../../lib/mdx/remark-debate-highlight"
@@ -102,7 +100,7 @@ export function CitationCard({ id, href, number, citation, card, spoken, authors
           id={id}
           href={href}
           className="citation-link"
-          // Kept in the page HTML so reading mode, which shows pages as loaded HTML, can rebuild the hover card.
+          // Kept in the page HTML: the References panel reads its entries from them.
           {...{
             [CITATION_DATA.number]: number,
             [CITATION_DATA.citation]: citation,
@@ -165,49 +163,4 @@ export function CitationCard({ id, href, number, citation, card, spoken, authors
     )}
     </>
   )
-}
-
-/** A citation link found in loaded page HTML, and the element its hover card mounts in. */
-interface CitationHost {
-  host: HTMLElement
-  props: Omit<CitationCardProps, "children">
-  label: string
-}
-
-/**
- * Turns the `CitationCard` links that came in as plain HTML under `root`
- * (reading mode's loaded pages) back into hover cards. Pass a new `version`
- * whenever that HTML is replaced.
- */
-export function CitationCardsIn({ root, version }: { root: RefObject<HTMLElement | null>; version: unknown }) {
-  const [hosts, setHosts] = useState<CitationHost[]>([])
-  // After commit, once the loaded HTML and the root's ref are in place.
-  useEffect(() => {
-    const container = root.current
-    if (!container) {
-      setHosts([])
-      return
-    }
-    const found: CitationHost[] = []
-    container.querySelectorAll<HTMLAnchorElement>(`a.citation-link[${CITATION_DATA.citation}]`).forEach((link) => {
-      const host = link.ownerDocument.createElement("span")
-      host.className = "citation-card-host"
-      found.push({
-        host,
-        label: link.textContent ?? "",
-        props: {
-          href: link.getAttribute("href") ?? "",
-          number: link.getAttribute(CITATION_DATA.number) ?? "",
-          citation: link.getAttribute(CITATION_DATA.citation) ?? "",
-          card: link.getAttribute(CITATION_DATA.card) ?? "",
-          spoken: link.getAttribute(CITATION_DATA.spoken) ?? "",
-          authors: link.getAttribute(CITATION_DATA.authors) ?? "",
-          year: link.getAttribute(CITATION_DATA.year) ?? "",
-        },
-      })
-      link.replaceWith(host)
-    })
-    setHosts(found)
-  }, [root, version])
-  return <>{hosts.map(({ host, props, label }, index) => createPortal(<CitationCard {...props}>{label}</CitationCard>, host, String(index)))}</>
 }

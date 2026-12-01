@@ -4,8 +4,6 @@
  * @description The row of icon buttons at the top of every card in the
  * References side panel (`references-panel.tsx`):
  *
- * - **Reading mode**: opens the source article in reading mode
- *   (`reference-reading-mode.tsx`).
  * - **Copy**: copies the reference, its citation text and its link when it has
  *   one, and says "Copied" for a moment.
  * - **Favorite**: a star toggle that saves the reference to the reader's
@@ -21,11 +19,10 @@ import {
   toFavoriteReference,
   toggleFavoriteReference,
 } from "@debate-ai/reading-mode/favorites"
-import type { ReferenceDescription } from "@debate-ai/reading-mode/references"
+import { describeReferenceCitation, type ReferenceDescription } from "@debate-ai/reading-mode/references"
 import { writeClipboard } from "../../lib/clipboard"
 import { cn } from "../../lib/utils"
 import { ReferenceIconButton } from "./reference-icon-button"
-import { ReferenceReadingModeButton, describeItem } from "./reference-reading-mode"
 import type { ReferenceItem } from "./references-panel-items"
 
 /** Marks the Copy button, so tests and the panel can find it. */
@@ -34,6 +31,14 @@ export const REFERENCE_COPY_ATTRIBUTE = "data-reference-copy"
 export const REFERENCE_FAVORITE_ATTRIBUTE = "data-reference-favorite"
 /** How long "Copied" shows, in ms. */
 export const COPIED_FEEDBACK_MS = 1800
+
+/** What the panel knows of one entry, as the fields Copy and Favorite need. */
+export function describeItem(item: Pick<ReferenceItem, "citation" | "authors" | "year" | "label">): ReferenceDescription {
+  return describeReferenceCitation(item.citation, {
+    authors: item.authors,
+    year: item.year || item.label.match(/\d{4}/)?.[0] || "",
+  })
+}
 
 /** What Copy puts on the clipboard: the citation, then its link on its own line when it has one. */
 export function referenceCopyText(reference: Pick<ReferenceDescription, "citation" | "url">): string {
@@ -107,7 +112,6 @@ function ReferenceFavoriteButton({ item }: { item: ReferenceItem }) {
 export function ReferenceCardActions({ item }: { item: ReferenceItem }) {
   return (
     <div className="flex items-center gap-0.5 border-b px-1.5 py-1" data-reference-card-toolbar="">
-      <ReferenceReadingModeButton item={item} />
       <ReferenceCopyButton item={item} />
       <ReferenceFavoriteButton item={item} />
     </div>

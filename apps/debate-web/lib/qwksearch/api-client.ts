@@ -4,7 +4,7 @@
  * (`GET /api/doc/article`, extract-webpage, cached on QwkSearch's side).
  *
  * Used by the admin "Original sources" run (`lib/admin/card-source-extraction.ts`)
- * and by the docs' reference reading mode (`lib/reference-article/resolve.ts`).
+ * and by the reference-article lookup (`lib/reference-article/resolve.ts`).
  *
  * @module lib/qwksearch/api-client
  */

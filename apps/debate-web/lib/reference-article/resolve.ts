@@ -1,7 +1,6 @@
 /**
  * @fileoverview Finds and reads the article behind one bibliography entry, for
- * the "Reading mode" button on the docs' References side panel
- * (`GET /api/reference-article`).
+ * (`GET /api/reference-article`; the caselist recut in `debate-rankings` uses it).
  *
  * 1. **The entry's own link.** When the entry has a URL, and it passes the
  *    SSRF gate (`isSafeArticleUrl`: public http(s) pages only), QwkSearch's

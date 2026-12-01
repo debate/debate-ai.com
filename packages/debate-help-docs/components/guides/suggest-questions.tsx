@@ -2,14 +2,12 @@
 /**
  * @file suggest-questions.tsx
  * @description The questions panel on the Synergy Slayer pages, shown in the
- * toolbar's Ask AI dropdown (`page-ask-ai.tsx`) and beside the text in
- * reading mode.
+ * toolbar's Ask AI dropdown (`page-ask-ai.tsx`).
  *
  * The AI reads the page and suggests questions about it; clicking
  * one (or typing your own) answers it from the page's text. It is the same
  * Ask / Suggest flow as the browser extension's reading mode, using the same
- * prompts (`@debate-ai/reading-mode`), and reading mode
- * (`reading-mode.tsx`) shows the same panel beside a whole section.
+ * prompts (`@debate-ai/reading-mode`).
  *
  * Each answer is rendered as Markdown and folds away under its question.
  * Answers are saved per page and question for every reader
@@ -21,7 +19,7 @@
  * In the Ask AI dropdown a switch decides whether the questions show on their
  * own when it opens. It is off by default, so pages don't spend AI requests
  * nobody asked for; the choice is kept in this browser
- * (`SUGGEST_QUESTIONS_KEY`). Reading mode has its own toggle, on by default.
+ * (`SUGGEST_QUESTIONS_KEY`).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react"
 import { Check, ChevronRight, Loader2, MessageCircleQuestion, RefreshCw, Send } from "lucide-react"
@@ -32,7 +30,6 @@ import {
   type ChatTurn,
 } from "@debate-ai/reading-mode/questions"
 import { cn } from "../../lib/utils"
-import { buttonVariants } from "../ui/button"
 import { renderAnswerMarkdown } from "./answer-markdown"
 import { generateWithSite } from "./docs-ai"
 import {
@@ -76,25 +73,6 @@ export function useSuggestQuestionsSetting(): [boolean, (on: boolean) => void] {
     window.dispatchEvent(new Event(CHANGE_EVENT))
   }, [])
   return [on, set]
-}
-
-/** An on/off toggle button in the style of the Underlining and Voice buttons. */
-export function QuestionsToggleButton({ on, onToggle }: { on: boolean; onToggle: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      title={on ? "Stop suggesting questions about this text" : "Have the AI Questions about this text, and answer them"}
-      className={cn(
-        buttonVariants({ size: "sm", className: "gap-2 [&_svg]:size-3.5 [&_svg]:text-fd-muted-foreground" }),
-        on && "bg-fd-accent text-fd-accent-foreground hover:bg-fd-accent/80",
-      )}
-      onClick={onToggle}
-    >
-      <MessageCircleQuestion />
-      Questions {on ? "on" : "off"}
-    </button>
-  )
 }
 
 /** A question in the panel: suggested, saved by an earlier reader, or asked here. */

@@ -8,9 +8,9 @@
  * each cited entry of a References page; the pages and their citation anchors
  * come from scanning the paper's pages at build time
  * (`lib/mdx/citation-backlinks.ts`), never from a hand-kept list. The button
- * is a plain link to the first citation, so it works in reading mode and with
- * scripting off. An entry cited in more than one place also gets a small
- * chevron beside it that opens a menu of every citing page and citation.
+ * is a plain link to the first citation, so it works with scripting off. An
+ * entry cited in more than one place also gets a small chevron beside it that
+ * opens a menu of every citing page and citation.
  */
 import { ChevronDown, CornerUpLeft } from "lucide-react"
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu"
