@@ -1,7 +1,7 @@
 /**
  * @fileoverview "Sidebar sections" menu in the round sidebar's quick-action
  * row: a checkbox per section (speeches, circular timer, cameras, shared
- * headings, open tabs) to show or hide it, plus a toggle to auto-record the
+ * headings, open tabs, personal files) to show or hide it, plus a toggle to auto-record the
  * screen during a speech. Screen recording captures exactly one window the
  * user chooses (not the whole screen) and saves a clip for each speech.
  *
