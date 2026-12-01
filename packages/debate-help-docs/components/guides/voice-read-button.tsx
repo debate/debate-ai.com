@@ -26,18 +26,22 @@
  * estimated from the clip's progress, `voice-read-words.ts`). While it reads,
  * clicking any text restarts from the start of that sentence.
  *
- * **Cloudflare by default.** Each paragraph is spoken by Cloudflare Workers
- * AI (`/api/tts` with `route: "cloudflare"`, Deepgram Aura, signed-in users),
- * in the Settings Cloudflare voice, else Asteria. The paragraph playing and the
- * next few are requested ahead so there are no gaps.
+ * **Kokoro by default.** Each paragraph is spoken by Kokoro in the Settings
+ * Kokoro voice: on this device (its Web Worker) when the browser can run it,
+ * else by the site's Kokoro through `/api/tts`. Deepgram Aura through
+ * Cloudflare Workers AI is opt-in: only when a part's Settings voice is a
+ * Cloudflare one, and the site allows each account 20 Aura calls a day, then
+ * speaks Kokoro for the rest with no error (`apps/debate-web/lib/tts`). The
+ * paragraph playing and the next few are requested ahead so there are no gaps.
  *
  * **Options.** One toggle in the menu, kept in this browser (`VOICE_OPTIONS_KEY`):
- * - **Local Kokoro**: Kokoro also runs on this device (its Web Worker) and
- *   races Cloudflare per paragraph (`voice-read-queue.ts`); whichever answers
- *   first plays. The first time, the ~90 MB model downloads with a percentage
- *   and fill bar on the button while Cloudflare already reads. Transformers.js
- *   keeps the model in the browser's Cache Storage (localStorage holds only
- *   5 MB), and we ask for persistent storage so it isn't evicted.
+ * - **Local Kokoro** (on by default): Kokoro runs on this device
+ *   (`voice-read-queue.ts`). The first time, the ~90 MB model downloads with a
+ *   percentage and fill bar on the button while the site's Kokoro already
+ *   reads. Transformers.js keeps the model in the browser's Cache Storage
+ *   (localStorage holds only 5 MB), and we ask for persistent storage so it
+ *   isn't evicted. Off, the site's Kokoro reads. It also stays off while a
+ *   part uses a Cloudflare voice, so that voice isn't raced.
  *
  * **Shared Kokoro cache.** Every paragraph is first looked up in the site's
  * R2 cache of Kokoro paragraphs (`/api/tts/cache`, in the Settings Kokoro
@@ -84,11 +88,11 @@ export const VOICE_OPTIONS_KEY = "debate-docs-voice-options"
 
 /** The options menu's toggles. */
 export interface VoiceOptions {
-  /** Kokoro on this device races Cloudflare. Off: Cloudflare only. */
+  /** Kokoro runs on this device. Off: the site's Kokoro (`/api/tts`) reads. */
   localKokoro: boolean
 }
 
-export const DEFAULT_VOICE_OPTIONS: VoiceOptions = { localKokoro: false }
+export const DEFAULT_VOICE_OPTIONS: VoiceOptions = { localKokoro: true }
 
 /** The stored toggles, defaults filling anything missing or unreadable. */
 export function readVoiceOptions(): VoiceOptions {
@@ -111,9 +115,9 @@ function storeVoiceOptions(options: VoiceOptions): void {
 }
 /** Highest `playbackRate` browsers accept for audio (Chrome, Firefox, Safari). */
 const MAX_PLAYBACK_RATE = 16
-/** Longest paragraph sent to Cloudflare at once; longer ones are split at sentences. */
+/** Longest paragraph sent to the site at once; longer ones are split at sentences. */
 const PARAGRAPH_CHARS = 1500
-/** Cloudflare voice when Settings picks a non-Cloudflare one. */
+/** Cloudflare voice when a part's Settings voice is Cloudflare but names no speaker. */
 export const DEFAULT_CLOUD_VOICE = "aura-asteria-en"
 
 /** The Voice button's playback rate for a Settings read-aloud speed. */
@@ -165,15 +169,28 @@ export function voicePieces(
   )
 }
 
-/** Cloudflare Workers AI speech for `text` through the site's `/api/tts`, or null. */
-export async function cloudflareSpeech(text: string, voice: string, signal: AbortSignal): Promise<Blob | null> {
+async function siteSpeech(body: Record<string, string>, signal: AbortSignal): Promise<Blob | null> {
   const res = await fetch("/api/tts", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ text, provider: "deepgram", voice, route: "cloudflare" }),
+    body: JSON.stringify(body),
     signal,
   })
   return res.ok && /^audio\//i.test(res.headers.get("content-type") ?? "") ? await res.blob() : null
+}
+
+/**
+ * Deepgram Aura speech for `text` through the site's `/api/tts`, or null. The
+ * site caps Aura at 20 calls a day per account and answers with Kokoro past
+ * that (or when signed out), so what comes back may be a Kokoro clip.
+ */
+export async function cloudflareSpeech(text: string, voice: string, signal: AbortSignal): Promise<Blob | null> {
+  return siteSpeech({ text, provider: "deepgram", voice }, signal)
+}
+
+/** Kokoro speech for `text` from the site's `/api/tts` (the default voice), or null. */
+export async function kokoroSiteSpeech(text: string, voice: string, signal: AbortSignal): Promise<Blob | null> {
+  return siteSpeech({ text, provider: "kokoro", voice }, signal)
 }
 
 /** A tiny silent WAV, played inside the click so later clips may autoplay. */
@@ -321,14 +338,49 @@ function collectBlocks(root: Element): { blocks: VoiceBlock[]; highlighted: bool
   return highlighted.length > 0 ? { blocks: highlighted, highlighted: true } : { blocks: collectVoiceBlocks(root), highlighted: false }
 }
 
+type ReadVoiceModule = typeof import("@debate-ai/editor/read-voice")
+type SpeechPart = "tag" | "author" | "text"
+const SPEECH_PARTS: readonly SpeechPart[] = ["tag", "author", "text"]
+
 /** The stored voice's Cloudflare speaker, else the default one. */
-export function cloudSpeaker(voice: typeof import("@debate-ai/editor/read-voice"), part?: "tag" | "author" | "text"): string {
+export function cloudSpeaker(voice: ReadVoiceModule, part?: SpeechPart): string {
   const id = voice.readStoredVoiceId(part)
   const choice = voice.readVoiceChoice(id)
   return voice.readVoiceEngine(id) === "cloudflare" && choice !== "browser" ? choice.voice : DEFAULT_CLOUD_VOICE
 }
 
-/** Reads the Synergy Slayer page (or reading mode's section) aloud: Cloudflare, racing local Kokoro when that's on. */
+/** Whether `part`'s Settings voice is a Cloudflare (Deepgram Aura) one, which is opt-in. */
+export function partUsesCloudflare(voice: ReadVoiceModule, part?: SpeechPart): boolean {
+  return voice.readVoiceEngine(voice.readStoredVoiceId(part)) === "cloudflare"
+}
+
+/** Whether any part of a reading is set to a Cloudflare voice. */
+export function anyPartUsesCloudflare(voice: ReadVoiceModule): boolean {
+  return SPEECH_PARTS.some((part) => partUsesCloudflare(voice, part))
+}
+
+/** The Kokoro voice id of `part`'s Settings voice, else the default Kokoro voice. */
+export function kokoroPartVoice(voice: ReadVoiceModule, part?: SpeechPart): string {
+  const storedId = voice.readStoredVoiceId(part)
+  const choice = voice.readVoiceChoice(voice.readVoiceEngine(storedId) === "kokoro" ? storedId : voice.DEFAULT_READ_VOICE_ID)
+  return choice === "browser" ? "af_heart" : choice.voice
+}
+
+/**
+ * The site's speech for a piece of `part`: Kokoro, unless the part's Settings
+ * voice is a Cloudflare one, which asks for Aura (the site still answers with
+ * Kokoro once the account's 20 daily Aura calls are used).
+ */
+export function siteSpeechFor(
+  voice: ReadVoiceModule,
+  part?: SpeechPart,
+): (text: string, signal: AbortSignal) => Promise<Blob | null> {
+  return partUsesCloudflare(voice, part)
+    ? (text, signal) => cloudflareSpeech(text, cloudSpeaker(voice, part), signal)
+    : (text, signal) => kokoroSiteSpeech(text, kokoroPartVoice(voice, part), signal)
+}
+
+/** Reads the Synergy Slayer page (or reading mode's section) aloud: Kokoro (local, else the site's), or Cloudflare Aura for a part set to it. */
 export function VoiceReadButton({
   contentSelector = CONTENT_SELECTOR,
   pickSpinner = pickVoiceSpinnerVariant,
@@ -484,13 +536,9 @@ export function VoiceReadButton({
       ])
       const sharedCache = paragraphs.defaultKokoroAudioCache()
       // Read at each paragraph, so a voice picked in the menu takes over from the next one.
-      const kokoroVoice = (part: VoicePart) => {
-        const storedId = voice.readStoredVoiceId(part)
-        const choice = voice.readVoiceChoice(
-          voice.readVoiceEngine(storedId) === "kokoro" ? storedId : voice.DEFAULT_READ_VOICE_ID,
-        )
-        return choice === "browser" ? "af_heart" : choice.voice
-      }
+      const kokoroVoice = (part: VoicePart) => kokoroPartVoice(voice, part)
+      // A Cloudflare voice is opt-in, and on a part that has one the site speaks (Aura, then Kokoro) rather than local Kokoro.
+      const cloudflareChosen = anyPartUsesCloudflare(voice)
 
       /** The part being read: its speed is the one that plays, live. */
       let part: VoicePart = "tag"
@@ -506,18 +554,23 @@ export function VoiceReadButton({
       speedListener = [voice.READ_SPEED_CHANGE_EVENT, applyNewSpeed]
       window.addEventListener(voice.READ_SPEED_CHANGE_EVENT, applyNewSpeed)
 
-      // Local Kokoro: download it with visible progress, without holding up Cloudflare.
-      const kokoroSupported = optionsRef.current.localKokoro && kokoro.kokoroInBrowserSupported()
+      // Local Kokoro: download it with visible progress, without holding up the site's Kokoro.
+      let kokoroReady = false
+      const kokoroSupported = optionsRef.current.localKokoro && !cloudflareChosen && kokoro.kokoroInBrowserSupported()
       if (kokoroSupported) {
         // Keep the ~90 MB model (Cache Storage) from being evicted.
         navigator.storage?.persist?.().catch(() => {})
+        kokoroReady = (await kokoro.kokoroModelStatus().catch(() => ({ downloaded: false }))).downloaded
         setProgress(0)
         kokoro
           .downloadKokoro((fraction) => {
             if (!signal.aborted) setProgress(fraction)
           })
+          .then(() => {
+            kokoroReady = true
+          })
           .catch((error: unknown) => {
-            if (!signal.aborted) console.warn("[voice] Downloading Kokoro failed; Cloudflare reads instead.", error)
+            if (!signal.aborted) console.warn("[voice] Downloading Kokoro failed; the site's Kokoro reads instead.", error)
           })
           .finally(() => {
             if (!signal.aborted) setProgress(null)
@@ -562,9 +615,14 @@ export function VoiceReadButton({
               }
             : null,
           kokoroChunks: (text) => [text],
-          cloud: (text, cloudSignal) => cloudflareSpeech(text, cloudSpeaker(voice, partOf.get(text)), cloudSignal),
-          // Anyone can play a paragraph another reader's Kokoro already made.
-          cached: (text, cacheSignal) => sharedCache.get(text, pieceVoice(text), cacheSignal),
+          // The site speaks for a part set to Cloudflare, when local Kokoro is off or unsupported, and while the model is still downloading.
+          cloud: (text, cloudSignal) =>
+            kokoroSupported && kokoroReady
+              ? Promise.resolve(null)
+              : siteSpeechFor(voice, partOf.get(text))(text, cloudSignal),
+          // Anyone can play a paragraph another reader's Kokoro already made (never for a Cloudflare voice, which was asked for).
+          cached: (text, cacheSignal) =>
+            partUsesCloudflare(voice, partOf.get(text)) ? Promise.resolve(null) : sharedCache.get(text, pieceVoice(text), cacheSignal),
         },
         signal,
       )
@@ -662,7 +720,7 @@ export function VoiceReadButton({
   /** The fill bar: the model download first, then the paragraph Kokoro is making. */
   const barPercent = percent ?? paragraphPercent
   const engineName =
-    engine === "kokoro" ? "Kokoro" : engine === "cloudflare" ? "Cloudflare" : engine === "cache" ? "Kokoro (shared)" : null
+    engine === "kokoro" ? "Kokoro" : engine === "cloudflare" ? "Server" : engine === "cache" ? "Kokoro (shared)" : null
   const label = !active
     ? "Voice"
     : paused
@@ -750,7 +808,7 @@ export function VoiceReadButton({
           <div className="mt-1.5 border-t pt-1.5">
             {(
               [
-                ["localKokoro", "Local Kokoro", "Also run Kokoro on this device (~90 MB, downloaded once); the faster of it and Cloudflare reads each paragraph"],
+                ["localKokoro", "Local Kokoro", "Run Kokoro on this device (~90 MB, downloaded once) instead of the site's Kokoro"],
               ] as const
             ).map(([key, name, hint]) => (
               <button
