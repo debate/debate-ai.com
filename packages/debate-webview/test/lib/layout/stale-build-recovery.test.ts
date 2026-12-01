@@ -5,7 +5,7 @@
  * deploy and an infinite reload is the cooldown asserted here.
  */
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   isChunkLoadError,
   recoverFromChunkLoadError,
@@ -140,5 +140,43 @@ describe("recoverFromChunkLoadError", () => {
     let reloads = 0;
     expect(reloadForStaleBuild(undefined, () => void reloads++)).toBe(false);
     expect(reloads).toBe(0);
+  });
+});
+
+describe("the tab's own sessionStorage and location", () => {
+  const chunkError = new Error("Loading chunk 42 failed");
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("records the attempt in window.sessionStorage and reloads through window.location", () => {
+    const store = memoryStore();
+    const reload = vi.fn();
+    vi.stubGlobal("window", { sessionStorage: store, location: { reload } });
+    expect(recoverFromChunkLoadError(chunkError)).toBe(true);
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(store.data.has(STALE_BUILD_RELOAD_KEY)).toBe(true);
+    expect(recoverFromChunkLoadError(chunkError)).toBe(false);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("declines, instead of throwing, when reading window.sessionStorage throws", () => {
+    const reload = vi.fn();
+    vi.stubGlobal("window", {
+      get sessionStorage(): never {
+        throw new DOMException("denied", "SecurityError");
+      },
+      location: { reload },
+    });
+    expect(recoverFromChunkLoadError(chunkError)).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("declines with no window at all (server render)", () => {
+    expect(recoverFromChunkLoadError(chunkError)).toBe(false);
+  });
+
+  it("treats a non-object, non-string error as not a chunk failure", () => {
+    expect(isChunkLoadError(404)).toBe(false);
+    expect(isChunkLoadError({ name: 5, message: null })).toBe(false);
   });
 });
