@@ -324,8 +324,8 @@ export function ReferenceReadingModeButton({ item }: { item: ReferenceItem }) {
       <ReferenceIconButton
         {...{ [REFERENCE_READING_MODE_ATTRIBUTE]: "" }}
         aria-haspopup="dialog"
-        label={who ? `Reading mode: open the source article for ${who}` : "Reading mode: open the source article"}
-        tooltip="Reading mode: read the source article (from its link, or found by search)"
+        label={who ? `Read Mode: open the source article for ${who}` : "Read Mode: open the source article"}
+        tooltip="Read Mode: read the source article (from its link, or found by search)"
         onClick={() => setOpen(true)}
       >
         <BookOpen aria-hidden />

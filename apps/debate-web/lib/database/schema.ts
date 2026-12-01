@@ -2862,6 +2862,8 @@ export const comments = sqliteTable(
     ),
     // The per-parent read, when replies are fetched on their own.
     parentIdx: index("idx_comments_parent").on(table.parentId, table.createdAt),
+    // One member's recent comments, for the forum's posting rate limit.
+    authorIdx: index("idx_comments_author").on(table.authorId, table.createdAt),
   }),
 );
 
@@ -2935,8 +2937,14 @@ export const forumThreads = sqliteTable(
     authorId: text("author_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    /** Set when the author removes the thread; the row stays, the feed skips it. */
+    /** Set when the author or a moderator removes the thread; the row stays, the feed skips it. */
     deletedAt: integer("deleted_at", { mode: "timestamp" }),
+    /** Set while a moderator has the thread pinned to the top of its channel. */
+    pinnedAt: integer("pinned_at", { mode: "timestamp" }),
+    /** Set while a moderator has the thread closed to new replies. */
+    lockedAt: integer("locked_at", { mode: "timestamp" }),
+    /** When the author last edited the title or opening post. */
+    editedAt: integer("edited_at", { mode: "timestamp" }),
     createdAt: integer("created_at", { mode: "timestamp" })
       .notNull()
       .default(sql`(unixepoch())`),
@@ -2982,6 +2990,105 @@ export const forumThreadLikes = sqliteTable(
   (table) => ({
     pk: primaryKey({ columns: [table.threadId, table.userId] }),
     threadIdx: index("idx_forum_thread_likes_thread").on(table.threadId),
+  }),
+);
+
+// An emoji reaction on a forum post — a thread's opening post
+// (`target_type = 'thread'`, `target_id` = the thread id) or a reply
+// (`'reply'`, the comment id). The composite key is the toggle: one row per
+// member per emoji per post. `thread_id` is carried on every row so a thread
+// read can fetch all of its reactions with one indexed lookup.
+export const forumReactions = sqliteTable(
+  "forum_reactions",
+  {
+    targetType: text("target_type").notNull(),
+    targetId: text("target_id").notNull(),
+    threadId: text("thread_id")
+      .notNull()
+      .references(() => forumThreads.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** One of `FORUM_REACTIONS` in `@debate-ai/comments/forums/types`. */
+    emoji: text("emoji").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.targetType, table.targetId, table.userId, table.emoji] }),
+    threadIdx: index("idx_forum_reactions_thread").on(table.threadId),
+  }),
+);
+
+// A member's report of a forum post, for the moderators' queue. One open
+// report per member per post (the unique index), so a reporter cannot stuff
+// the queue by clicking twice.
+export const forumReports = sqliteTable(
+  "forum_reports",
+  {
+    id: text("id").primaryKey(),
+    targetType: text("target_type").notNull(),
+    targetId: text("target_id").notNull(),
+    threadId: text("thread_id")
+      .notNull()
+      .references(() => forumThreads.id, { onDelete: "cascade" }),
+    reporterId: text("reporter_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** One of `FORUM_REPORT_REASONS`. */
+    reason: text("reason").notNull(),
+    details: text("details").notNull().default(""),
+    /** `open`, `resolved` (acted on) or `dismissed`. */
+    status: text("status").notNull().default("open"),
+    resolvedBy: text("resolved_by"),
+    resolvedAt: integer("resolved_at", { mode: "timestamp" }),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (table) => ({
+    statusIdx: index("idx_forum_reports_status").on(table.status, table.createdAt),
+    reporterTargetIdx: uniqueIndex("idx_forum_reports_reporter_target").on(
+      table.reporterId,
+      table.targetType,
+      table.targetId,
+    ),
+  }),
+);
+
+// When a member last opened a thread, which is what makes a thread "unread":
+// posted to since. Upserted by the thread page on every visit.
+export const forumThreadReads = sqliteTable(
+  "forum_thread_reads",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    threadId: text("thread_id")
+      .notNull()
+      .references(() => forumThreads.id, { onDelete: "cascade" }),
+    lastReadAt: integer("last_read_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.userId, table.threadId] }),
+  }),
+);
+
+// "Mark channel as read": a per-member watermark per channel (or `*` for every
+// channel). A thread is unread only when its last activity is newer than both
+// this and its own row in `forum_thread_reads`.
+export const forumChannelReads = sqliteTable(
+  "forum_channel_reads",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    category: text("category").notNull(),
+    lastReadAt: integer("last_read_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.userId, table.category] }),
   }),
 );
 
