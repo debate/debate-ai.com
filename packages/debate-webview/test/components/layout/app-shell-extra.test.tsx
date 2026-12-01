@@ -115,6 +115,29 @@ describe("AppShell", () => {
     expect(location.reload).not.toHaveBeenCalled()
   })
 
+  it("pads the scroller for the phone dock on an ordinary page", () => {
+    mount(
+      <AppShell>
+        <p>page</p>
+      </AppShell>,
+    )
+    const scroller = document.querySelector("[data-app-scroller]")!
+    expect(scroller.className).toContain("pb-[calc(88px+env(safe-area-inset-bottom))]")
+    expect(scroller.className).toContain("md:pb-0")
+  })
+
+  it("leaves the scroller unpadded on /settings, which keeps clear of the dock itself", () => {
+    state.pathname = "/settings"
+    mount(
+      <AppShell>
+        <p>settings</p>
+      </AppShell>,
+    )
+    const scroller = document.querySelector("[data-app-scroller]")!
+    expect(scroller.className).not.toMatch(/\bpb-|md:pb-/)
+    expect(present("CategoryDock")).toBe(true)
+  })
+
   it("renders the framed variant without the dock, sidebar and player", () => {
     state.framed = true
     mount(
