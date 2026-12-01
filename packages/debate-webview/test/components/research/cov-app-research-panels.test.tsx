@@ -22,9 +22,6 @@ vi.mock("../../../src/components/hubs/SampleDataBar", () => ({
     return <div data-testid="sample-bar">{workspace}</div>;
   },
 }));
-vi.mock("../../../src/components/research/FavoriteReferencesPanel", async () =>
-  (await import("../../helpers/cov-app-panel-stubs")).stubModule(["FavoriteReferencesPanel"]),
-);
 vi.mock("../../../src/components/research/identity/TaskInboxWithIdentity", async () =>
   (await import("../../helpers/cov-app-panel-stubs")).stubModule(["TaskInboxWithIdentity"]),
 );
@@ -64,9 +61,7 @@ vi.mock("../../../src/components/research/identity/DailyBestCardWithIdentity", a
 vi.mock("@debate-ai/research-evidence", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@debate-ai/research-evidence")>()),
   ...(await import("../../helpers/cov-app-panel-stubs")).stubModule([
-    "ArgumentLibraryPanel",
     "CardScoringPanel",
-    "EvidenceLibraryPanel",
     "RevisionIncentivesPanel",
     "TopicCoverageDashboardPanel",
   ]),
@@ -94,8 +89,6 @@ import { flush as flushHook, renderHook } from "../../helpers/render-hook";
 
 const EXPECTED_PANELS: Record<string, string[]> = {
   coverage: ["TopicCoverageDashboardPanel"],
-  library: ["ArgumentLibraryPanel", "FavoriteReferencesPanel"],
-  evidence: ["EvidenceLibraryPanel"],
   sprint: ["PrepRoomWithIdentity", "TopicSprintPanel", "SprintNotesWithIdentity", "BrainstormBoardWithIdentity"],
   routing: ["TaskInboxWithIdentity"],
   progress: ["ProgressUnlocksWithIdentity"],

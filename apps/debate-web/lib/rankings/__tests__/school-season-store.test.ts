@@ -152,4 +152,39 @@ describe("school season store", () => {
     expect(chart.schools).toHaveLength(20);
     for (const school of chart.schools) expect(school.seasons).toHaveLength(2019 - chart.firstYear + 1);
   });
+  it("stores a school's spellings as one program: its pages, ranks and all-time row are one", async () => {
+    const later = new Date("2021-09-01T00:00:00Z");
+    // "Bellarmine" and "Bellarmine College Prep" both rate, so four entries compete for the school's two slots.
+    const bellarmine = JSON.stringify({
+      attribution: "x",
+      teams: JSON.stringify([
+        { SchoolTeamCode: "Bellarmine AB: Ant & Bee", FullName1: "A Ant", FullName2: "B Bee", OverallELO: "2400" },
+        { SchoolTeamCode: "Bellarmine CD: Cat & Dog", FullName1: "C Cat", FullName2: "D Dog", OverallELO: "2100" },
+        { SchoolTeamCode: "Bellarmine College Prep EF: Elk & Fox", FullName1: "E Elk", FullName2: "F Fox", OverallELO: "2300" },
+        { SchoolTeamCode: "Bellarmine College Prep GH: Gnu & Hen", FullName1: "G Gnu", FullName2: "H Hen", OverallELO: "2200" },
+      ]),
+    });
+    const fetchFile = vi.fn(async (kind: string) =>
+      kind === "teams" ? { status: 200, body: bellarmine } : { status: 404, body: "" },
+    );
+    await runDailySchoolSeasonsRefresh(db, { now: later, fetchFile });
+
+    const canonical = "bellarmine-college-preparatory-ca";
+    const viaCanonical = await getSchoolSeasons(db, canonical, { now: later, fetchFile });
+    for (const key of ["bellarmine", "bellarmine-college-prep"]) {
+      const via = await getSchoolSeasons(db, key, { now: later, fetchFile });
+      expect(via.seasons, key).toEqual(viaCanonical.seasons);
+      expect(via.ranks, key).toEqual(viaCanonical.ranks);
+    }
+    const season = viaCanonical.seasons.find((s) => s.year === 2021 && s.event === "Policy");
+    expect(season?.teams.map((t) => t.name)).toEqual(["Ant & Bee", "Elk & Fox"]);
+
+    const { allTime = [], schools } = await getSchoolElite(db, "Policy", { now: later, fetchFile });
+    const rows = [...allTime, ...schools].filter((row) => /bellarmine/.test(row.handle ?? ""));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) expect(row.handle).toBe(canonical);
+    expect(allTime.filter((row) => /bellarmine/i.test(row.school))).toHaveLength(1);
+    const own = allTime.find((row) => row.handle === canonical);
+    expect(own).toMatchObject({ rank: viaCanonical.ranks?.byEvent.Policy?.allTime?.rank, score: viaCanonical.ranks?.byEvent.Policy?.allTime?.score });
+  });
 });

@@ -5,15 +5,11 @@ import { click, mount, type Mounted } from "../helpers/mount";
 
 const mocks = vi.hoisted(() => ({
   schools: null as NdtSchoolHistory[] | null,
-  allTime: null as { rank: number; of: number; total: number } | null,
 }));
 
 vi.mock("../../src/leaderboard/profile/ndtHistory", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../src/leaderboard/profile/ndtHistory")>()),
   useNdtHistory: () => mocks.schools,
-}));
-vi.mock("../../src/leaderboard/profile/useNdtAllTimeRanks", () => ({
-  useNdtSchoolAllTimeRank: () => mocks.allTime,
 }));
 vi.mock("../../src/leaderboard/profile/NdtAllSeasonsDialog", () => ({
   NdtAllSeasonsButton: ({ school }: { school: string }) => <button data-testid="all-seasons">{school}</button>,
@@ -60,7 +56,6 @@ const RICH = school("Macalester College", {
 let view: Mounted | null = null;
 beforeEach(() => {
   mocks.schools = null;
-  mocks.allTime = null;
 });
 afterEach(async () => {
   await view?.unmount();
@@ -121,17 +116,16 @@ describe("ProfileNdtHeadline", () => {
     expect(view.container.innerHTML).toBe("");
   });
 
-  it("shows the headline tiles with an all-time rank and opens the elim rank dialogs", async () => {
+  it("shows the headline tiles and opens the elim rank dialogs", async () => {
     mocks.schools = [RICH, school("Other University", { elims: [{ year: 2022, team: "Q & R", round: "Semis" }] })];
-    mocks.allTime = { rank: 4, of: 120, total: 1234.4 };
     view = await mount(<ProfileNdtHeadline school="Macalester College" className="extra" />);
 
     const section = view.container.querySelector("section");
     expect(section?.className).toBe("extra");
     expect(section?.getAttribute("aria-label")).toBe("College NDT and CEDA record");
     const text = section?.textContent ?? "";
-    expect(text).toContain("#4");
-    expect(text).toContain("of 120 schools · 1234 NDT pts");
+    expect(text).not.toContain("All-time rank");
+    expect(text).not.toContain("NDT pts");
     expect(text).toContain("Championships");
     expect(text).toContain("Finalists");
     expect(text).toContain("Top speakers");
@@ -151,7 +145,7 @@ describe("ProfileNdtHeadline", () => {
     expect(decade).not.toBeNull();
   });
 
-  it("shows placeholders when the school has no all-time rank or elims", async () => {
+  it("shows placeholders when the school has no elims", async () => {
     mocks.schools = [school("Quiet College", { years: [2010] })];
     view = await mount(<ProfileNdtHeadline school="Quiet College" />);
     const text = view.container.textContent ?? "";

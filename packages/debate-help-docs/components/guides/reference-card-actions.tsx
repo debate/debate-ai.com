@@ -10,8 +10,7 @@
  *   one, and says "Copied" for a moment.
  * - **Favorite**: a star toggle that saves the reference to the reader's
  *   favorites (`@debate-ai/reading-mode/favorites`). They are kept in this
- *   browser and, for a signed-in reader, in their account, and are listed under
- *   Research → Library → Favorite References.
+ *   browser and, for a signed-in reader, in their account.
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { Check, Copy, Star } from "lucide-react"

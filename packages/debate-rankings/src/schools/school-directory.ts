@@ -10,6 +10,7 @@
  */
 
 import { collegeSchoolKey } from "../college-history"
+import { canonicalHsSchoolKey } from "./hs-school-aliases"
 import { schoolAliases, schoolHandle } from "../leaderboard/profile/rankingProfileHelpers"
 
 /** How many seasons back the directory reaches, the current one included. */
@@ -80,7 +81,7 @@ export function buildSchoolDirectory(
   >()
   for (const record of records) {
     const name = record.name?.trim() || null
-    const handle = record.handle || (name ? schoolHandle(name) : "")
+    const handle = record.handle ? canonicalHsSchoolKey(record.handle) : name ? schoolHandle(name) : ""
     if (!handle) continue
     const group = groups.get(handle) ?? { level: record.level, names: new Map(), first: record.year, last: record.year, ranked: false }
     // A college record wins the level: a high school never shares a college's handle on purpose.
