@@ -43,7 +43,6 @@ import {
 } from "@debate-ai/rankings"
 import { useAllRankingDatasets } from "@debate-ai/rankings/src/leaderboard/hooks/useAllRankingDatasets"
 import { currentSeasonYear } from "@debate-ai/rankings/src/leaderboard/leaderboardUtils"
-import { RatingBadge } from "@debate-ai/rankings/src/leaderboard/RatingBadge"
 import { getSchoolMascot } from "@debate-ai/rankings/src/leaderboard/lib/schoolMascots"
 import { useShowSchoolMascots } from "@debate-ai/rankings/src/leaderboard/lib/school-art-settings"
 import { pastTeamHref } from "@debate-ai/rankings/src/leaderboard/profile/pastTeamHelpers"
@@ -306,12 +305,7 @@ function TeamCard({
         <Stat label={`Rank of ${fieldSize}`} value={`#${entry.rank}`} />
         <Stat
           label="Rating"
-          value={
-            <>
-              {formatSiteRating(entry.adjustedRating)}
-              <RatingBadge rating={entry.adjustedRating} className="ml-1" />
-            </>
-          }
+          value={formatSiteRating(entry.adjustedRating)}
         />
         <Stat label="Deviation" value={`±${rating(entry.deviation)}`} />
         <Stat label="Matches" value={entry.matches} />

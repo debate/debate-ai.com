@@ -752,13 +752,13 @@ export function SchoolProfilePage({
                         <TeamLabel
                           {...teamDisplayParts({ school: entry.school, name: entry.name })}
                           href={teamHref(entry)}
+                          rating={entry.adjustedRating}
                           className="text-foreground"
                         />
                       </TableCell>
                       <TableCell className="text-right tabular-nums">
                         <span className="inline-flex items-center justify-end gap-2">
                           <EloSparkline points={history.get(eloLookupKey(datasetId, eloTeamKey(entry)))} />
-                          <RatingBadge rating={entry.adjustedRating} />
                           {rating(entry.adjustedRating)}
                         </span>
                       </TableCell>

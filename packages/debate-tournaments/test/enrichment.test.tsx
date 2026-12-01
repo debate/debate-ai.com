@@ -247,3 +247,65 @@ describe("results enrichment", () => {
     expect(renderToString(<ResultSetView set={{ id: 1, tag: "rank", label: "Rank", results: [{ place: "1st", Entry: { id: 7, code: "AAA", name: null } }] }} />)).toContain("AAA");
   });
 });
+
+describe("rating badge on entry labels", () => {
+  const rated = (names: string, adjustedRating: number | undefined): Awaited<ReturnType<TeamRatingLookup>> => ({
+    names,
+    rating: 91.25,
+    adjustedRating,
+    rank: 2,
+    school: "Harker",
+    rankingLabel: "HS Public Forum",
+    logoSrc: null,
+  });
+  const lookup: TeamRatingLookup = async (query) =>
+    query.code === "Harker LL" ? rated("Le & Luo", 95) : query.code === "Nowhere AB" ? rated("Ab", 40) : null;
+  // The host's badge draws a tier only at 80 and up, the way the rankings' badge does.
+  const RatingBadge = ({ rating }: { rating: number | null | undefined }) =>
+    typeof rating === "number" && rating >= 80 ? <span data-rating-tier="gold">Legend</span> : null;
+  const withBadge = () => context({ lookupTeamRating: lookup, RatingBadge });
+
+  it("puts the host's badge at the bottom of a ranked entry's label in pairings, below its names", async () => {
+    const el = await render(<Schematic round={round} />, withBadge());
+    const labels = [...el.querySelectorAll("[data-entry-label]")];
+    const ranked = labels.find((l) => l.getAttribute("title") === "Harker LL")!;
+    expect(ranked.querySelector("[data-rating-tier]")?.textContent).toBe("Legend");
+    expect(ranked.textContent).toBe("Harker Le & LuoLegend");
+    expect(ranked.lastElementChild?.getAttribute("data-entry-rating-badge")).toBe("");
+    expect(ranked.className).toContain("flex-col");
+    // A matched entry whose rating earns no tier, and an unmatched one, show no badge.
+    const lowRated = labels.find((l) => l.getAttribute("title") === "Nowhere AB")!;
+    expect(lowRated.querySelector("[data-rating-tier]")).toBeNull();
+    expect(lowRated.querySelector("[data-entry-rating-badge]")?.textContent).toBe("");
+    expect(el.querySelectorAll("[data-rating-tier]")).toHaveLength(1);
+  });
+
+  it("puts it under a logo-stacked label too, and shows it on results", async () => {
+    const withLogo: TeamRatingLookup = async () => ({ ...rated("Le & Luo", 95)!, logoSrc: "/harker.png" });
+    const el = await render(
+      <ResultSetView
+        set={{
+          id: 1,
+          tag: "final",
+          label: "Final Places",
+          Event: { id: 9, name: "Varsity Public Forum", abbr: "VPF" },
+          results: [{ place: "1st", Entry: { id: 21, code: "Harker LL", name: "Le & Luo" }, School: { id: 2, code: null, name: "Harker" } }],
+        }}
+      />,
+      context({ lookupTeamRating: withLogo, RatingBadge }),
+    );
+    const label = el.querySelector("[data-entry-label]")!;
+    expect(label.hasAttribute("data-stacked")).toBe(true);
+    expect(label.lastElementChild?.querySelector("[data-rating-tier]")?.textContent).toBe("Legend");
+  });
+
+  it("shows no badge without a host badge component, for a past season's team, or without a rating", async () => {
+    expect((await render(<Schematic round={round} />, context({ lookupTeamRating: lookup }))).querySelectorAll("[data-rating-tier]")).toHaveLength(0);
+    const past: TeamRatingLookup = async () => rated("Le & Luo", undefined);
+    const el = await render(<Schematic round={round} />, context({ lookupTeamRating: past, RatingBadge }));
+    expect(el.querySelectorAll("[data-rating-tier]")).toHaveLength(0);
+    // Without a host badge component the label keeps its single row.
+    const plain = await render(<Schematic round={round} />, context({ lookupTeamRating: past }));
+    expect(plain.querySelector("[data-entry-label]")?.className).not.toContain("flex-col");
+  });
+});

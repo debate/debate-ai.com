@@ -24,6 +24,7 @@ import { DB_BACKUP_CRON, runWeeklyDbBackup } from "../lib/admin/weekly-db-backup
 import { CARD_TEXT_MOVE_CRON, runHourlyCardTextMove } from "../lib/admin/card-text-cron";
 import { ROUND_FLOW_CRON, runHourlyRoundFlow } from "../lib/videos/hourly-round-flow";
 import { RANKED_SCRAPE_CRON, runHourlyRankedScrape } from "../lib/caselist/hourly-ranked-scrape";
+import { DIGEST_CRON, runScheduledDigest } from "../lib/digest/cron";
 import { runDailyTopicStarterIndex } from "../lib/topic-starters/file-index";
 import { backfillFileStats } from "../lib/file-stats/backfill";
 import { getSchoolRankings, runDailySchoolRankingsRefresh } from "../lib/rankings/school-rankings-store";
@@ -81,7 +82,7 @@ interface Env extends TurnstileEnv {
   // Every earlier deploy's hashed build files, so tabs on an older build keep
   // loading their chunks (lib/redirects/missing-build-file.ts).
   BUILD_ARCHIVE?: BuildArchiveBucket;
-  // Workers AI, for Cloudflare read-aloud in app/api/tts/route.ts.
+  // Workers AI, for the opt-in Cloudflare (Deepgram Aura) read-aloud voices in app/api/tts/route.ts.
   AI?: unknown;
   // Webcam-room signalling (lib/webcam/debate-room.ts), bound in wrangler.jsonc.
   DEBATE_ROOMS?: Parameters<typeof handleRoomSocket>[1];
@@ -306,6 +307,10 @@ const worker = {
   // A third hourly cron (RANKED_SCRAPE_CRON, at :45) runs the admin Imports
   // card's "Scrape caselists by rank" for the next unsaved ranked teams,
   // opponents' speech docs included — see lib/caselist/hourly-ranked-scrape.ts.
+  //
+  // A weekly cron (DIGEST_CRON, Tuesdays) drives the biweekly digest email: it
+  // sends only if an admin turned sending on and two weeks have passed since
+  // the last send — see lib/digest/run.ts.
   async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
     // The jobs below never render a page, so nothing here needs the canonical
     // origin today — but a cron that logs a URL, or one that grows into sending
@@ -443,6 +448,15 @@ const worker = {
       ctx.waitUntil(
         runWithPrimaryD1Session(() => runWithContext(env, () => runHourlyRankedScrape())).catch((error) => {
           console.error("Scheduled ranked caselist scrape failed:", describeError(error), error);
+        }),
+      );
+      return;
+    }
+
+    if (event.cron === DIGEST_CRON) {
+      ctx.waitUntil(
+        runWithPrimaryD1Session(() => runWithContext(env, () => runScheduledDigest())).catch((error) => {
+          console.error("Scheduled digest failed:", describeError(error), error);
         }),
       );
       return;
