@@ -9,6 +9,11 @@
  *   winner market in every division it runs, listing that division's
  *   top-rated teams plus "anyone else". Betting closes when the tournament
  *   starts; a moderator settles it from the published results.
+ * - **Team wins a major** — for each of those tournaments, a Yes / No
+ *   "Will <team> win <major>?" market on every one of the division's top ten
+ *   teams. Betting closes with the winner market; the Tournament of
+ *   Champions and the NDT settle themselves from the published champion
+ *   (see `decideMajorWin`), the rest by a moderator.
  *
  * Everything here is pure: {@link planPresetMarkets} turns the rankings and
  * the clock into the markets that should exist, and the app inserts whichever
@@ -45,6 +50,12 @@ export const PRESET_TOP_TEAMS = 10;
 
 /** How many top-rated teams a tournament winner market lists by name. */
 export const PRESET_TOURNAMENT_FIELD = 10;
+
+/** The two outcomes of every "Will <team> win <major>?" market. */
+export const MAJOR_WIN_OUTCOMES: readonly MarketOutcome[] = [
+  { id: "yes", label: "Yes" },
+  { id: "no", label: "No" },
+];
 
 /** The catch-all outcome of every preset tournament market. */
 export const FIELD_OUTCOME: MarketOutcome = { id: "field", label: "Anyone else" };
@@ -123,6 +134,7 @@ export type { PresetInfo } from "./types";
 
 const RATING_PREFIX = "preset:rating:";
 const MAJOR_PREFIX = "preset:major:";
+const WIN_PREFIX = "preset:win:";
 
 /** The calendar month `now` falls in (UTC): its key and when it ends. */
 export function ratingPeriod(now: number): { key: string; closesAt: number } {
@@ -143,6 +155,24 @@ export function presetMajorMarketId(slug: string, dataset: string): string {
   return `${MAJOR_PREFIX}${slug}:${dataset}`;
 }
 
+export function presetMajorWinMarketId(slug: string, dataset: string, hash: string): string {
+  return `${WIN_PREFIX}${slug}:${dataset}:${hash.toLowerCase().slice(0, 16)}`;
+}
+
+/** The year a tournament's season ends in: the year of its last day. */
+export function tournamentYear(tournament: Pick<MajorTournament, "end">): number {
+  return Number(tournament.end.slice(0, 4));
+}
+
+/**
+ * A SQL `LIKE` pattern matching the stored `source` of every "win a major"
+ * market of one tournament, division and year. Relies on the key order the
+ * plan writes: `type`, `dataset`, `tournament`, `year`, then the team.
+ */
+export function majorSourcePrefix(major: { dataset: string; tournament: string; year: number }): string {
+  return `{"type":"major","dataset":${JSON.stringify(major.dataset)},"tournament":${JSON.stringify(major.tournament)},"year":${major.year},%`;
+}
+
 /** The preset section a market id belongs to, or `null` for a market someone opened. */
 export function parsePresetId(id: string): PresetInfo | null {
   if (id.startsWith(RATING_PREFIX)) {
@@ -152,6 +182,10 @@ export function parsePresetId(id: string): PresetInfo | null {
   if (id.startsWith(MAJOR_PREFIX)) {
     const [tournament, dataset] = id.slice(MAJOR_PREFIX.length).split(":");
     return tournament && dataset ? { group: "majors", dataset, tournament } : null;
+  }
+  if (id.startsWith(WIN_PREFIX)) {
+    const [tournament, dataset] = id.slice(WIN_PREFIX.length).split(":");
+    return tournament && dataset ? { group: "major-teams", dataset, tournament } : null;
   }
   return null;
 }
@@ -175,9 +209,10 @@ function byRank(teams: readonly PresetTeam[]): PresetTeam[] {
 
 /**
  * Every preset market that should be open at `now`: this month's rating
- * markets for each division's top ten, and a winner market for every major
- * tournament that hasn't started, in each division it runs. A division with
- * no rankings gets neither.
+ * markets for each division's top ten, and for every major tournament that
+ * hasn't started, in each division it runs, a winner market plus a Yes / No
+ * "will it win" market on each of the division's top ten teams. A division
+ * with no rankings gets none of them.
  */
 export function planPresetMarkets(now: number, rankings: readonly PresetRankings[]): PlannedMarket[] {
   const period = ratingPeriod(now);
@@ -223,6 +258,28 @@ export function planPresetMarkets(now: number, rankings: readonly PresetRankings
         source: { type: "manual" },
         closesAt,
       });
+
+      for (const team of teams.slice(0, PRESET_TOP_TEAMS)) {
+        planned.push({
+          id: presetMajorWinMarketId(tournament.slug, dataset, team.hash),
+          kind: "tournament",
+          title: `Will ${team.name} (${team.school}) win ${tournament.name} ${label}?`,
+          description:
+            `#${team.rank} in ${label}. ${formatDates(tournament)}${tournament.datesConfirmed ? "" : " (expected dates)"}. ` +
+            `Opened by the site for the ${label} top ${PRESET_TOP_TEAMS}. Settles on the champion once it is published.`,
+          outcomes: [...MAJOR_WIN_OUTCOMES],
+          source: {
+            type: "major",
+            dataset,
+            tournament: tournament.slug,
+            year: tournamentYear(tournament),
+            hash: team.hash.toLowerCase(),
+            name: team.name,
+            school: team.school,
+          },
+          closesAt,
+        });
+      }
     }
   }
 

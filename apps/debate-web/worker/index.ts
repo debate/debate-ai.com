@@ -17,6 +17,7 @@ import { describeError } from "../lib/database/errors";
 import { applyD1Bookmark, runWithD1Session, runWithPrimaryD1Session } from "../lib/database/d1-session";
 import { YOUTUBE_SCAN_CRON, runDailyYouTubeScan, runWeeklyYouTubeSync } from "../lib/youtube/weekly-sync";
 import { openAutoMarkets } from "../lib/predictions/auto-markets";
+import { seedPresetMarkets } from "../lib/predictions/presets";
 import { purgeOldReuseCheckLogRows } from "../lib/evidence-reuse-check/purge-reuse-check-log";
 import { maintainCardSearchIndexes } from "../lib/search/card-search-maintenance";
 import { DB_BACKUP_CRON, runWeeklyDbBackup } from "../lib/admin/weekly-db-backup";
@@ -484,6 +485,13 @@ const worker = {
         runWithContext(env, async () => openAutoMarkets(await getDBFromContext())),
       ).catch((error) => {
         console.error("Scheduled auto-markets failed:", describeError(error), error);
+      }),
+    );
+    ctx.waitUntil(
+      runWithPrimaryD1Session(() =>
+        runWithContext(env, async () => seedPresetMarkets(await getDBFromContext(), Math.floor(Date.now() / 1000))),
+      ).catch((error) => {
+        console.error("Scheduled preset markets failed:", describeError(error), error);
       }),
     );
   },
