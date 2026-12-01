@@ -25,8 +25,9 @@
  *   on, selecting highlighted text (long or short, one highlight or several)
  *   opens a card (`summary-tag.tsx`) with an AI-suggested one-sentence summary
  *   the reader can edit, then Save. The summary is an annotation on those
- *   highlights (`@debate-ai/reading-mode/summary-tags`): a badge after the
- *   highlight, the summary as its tooltip, and a click on it opens the card
+ *   highlights (`@debate-ai/reading-mode/summary-tags`): a small tag
+ *   icon (no label) in the left gutter of the paragraph holding it, the summary
+ *   as the highlight's tooltip, and a click on the highlight opens the card
  *   again to edit or delete. It is exclusive with the auto modes, and part of
  *   the mark history, so Undo mark / Redo mark take it back and put it back.
  * - **Undo mark** / **Redo mark**: every change to the marks (added, removed,
@@ -595,8 +596,8 @@ export function MarksMenu({
           <button
             type="button"
             role="menuitemcheckbox"
-            aria-checked={annotations}
-            title="Show or hide every annotation at once: underlining, highlighting, short highlighting, emphasized words and summary tags"
+            aria-checked={settings[SUMMARY_SHOW_SETTING]}
+            title="The summary tags on highlighted text: a tag icon in the paragraph's left gutter, the summary on hover over the text, click the text to edit"
             className={itemClass}
             onClick={() => writeSetting(ANNOTATIONS_SETTING, !annotations)}
           >
