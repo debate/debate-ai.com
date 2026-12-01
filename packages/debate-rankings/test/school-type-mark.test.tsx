@@ -119,6 +119,14 @@ describe("TeamLabel", () => {
     expect(link.textContent).toBe("Harker")
   })
 
+  it("leaves the mark out when schoolType is off, keeping the logo and name", async () => {
+    view = await mount(<TeamLabel school="Harker" debaters="Le & Luo" schoolHref="/@harker" schoolType={false} />)
+    const link = view.container.querySelector('a[href="/@harker"]')!
+    expect(link.querySelector("img, svg")).not.toBeNull()
+    expect(mark(link)).toBeNull()
+    expect(link.textContent).toBe("Harker")
+  })
+
   it("draws no mark when the school's type is unknown", async () => {
     view = await mount(<TeamLabel school="Nowhere Academy" debaters="LL" />)
     expect(mark(view.container)).toBeNull()
