@@ -141,6 +141,26 @@ export function offsetEntryRatings(entry: RankingEntry): RankingEntry {
 }
 
 /**
+ * Puts `entries` in descending order of their printed rating and numbers `rank`
+ * 1..n to match. The upstream rank follows the raw Elo, but a team that is not
+ * balanced is held at {@link UNBALANCED_RATING_MAX} (9.9) while a balanced team
+ * below it can print 10.0; ranking on the shown rating keeps a 9.9 from sitting
+ * above a 10. Rows with the same rating (teams held at a cap) keep their
+ * upstream, Elo-based order.
+ *
+ * @param entries - Entries already moved onto the site scale ({@link offsetEntryRatings}).
+ */
+export function rankBySiteRating(entries: readonly RankingEntry[]): RankingEntry[] {
+  return entries
+    .map((entry, index) => ({ entry, index }))
+    .sort(
+      (a, b) =>
+        b.entry.adjustedRating - a.entry.adjustedRating || a.entry.rank - b.entry.rank || a.index - b.index,
+    )
+    .map(({ entry }, i) => (entry.rank === i + 1 ? entry : { ...entry, rank: i + 1 }));
+}
+
+/**
  * `field` with its aff rating advantage scaled by {@link RATING_DIVISOR}. It is
  * a difference between two ratings, so the offset cancels out; it is expressed
  * in rating points below {@link RATING_KNEE}, where almost every match is played.
@@ -164,7 +184,7 @@ export async function loadCsvRankingDataset(id: RankingDatasetId): Promise<Ranki
   return {
     ...dataset,
     source: "csv",
-    entries: dataset.entries.map(offsetEntryRatings),
+    entries: rankBySiteRating(dataset.entries.map(offsetEntryRatings)),
     field: dataset.field && offsetFieldStatistics(dataset.field),
   };
 }
