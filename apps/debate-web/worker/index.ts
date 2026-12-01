@@ -356,8 +356,8 @@ const worker = {
           console.error("Scheduled NPDL rankings refresh failed:", describeError(error), error);
         }),
       );
-      // The +/− column's 90-day rank baselines (lib/rankings/rank-baseline-store.ts):
-      // saves each list again once its newest save is 90 days old.
+      // The +/− column's monthly rank baselines (lib/rankings/rank-baseline-store.ts):
+      // saves each list on its first run of a new month.
       ctx.waitUntil(
         runWithPrimaryD1Session(() =>
           runWithContext(env, async () => {
