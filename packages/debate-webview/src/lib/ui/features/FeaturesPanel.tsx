@@ -74,7 +74,8 @@ import {
   type FeatureCategory,
   type FeatureEntry,
 } from "../../feature-catalog";
-import { README_BADGE_ROWS, README_BANNER, README_SHOWCASE, README_VIDEO, type ReadmeBadge } from "./readme-media";
+import { HOMEPAGE_BADGE_ROWS } from "./homepage-badges";
+import { README_BANNER, README_SHOWCASE, README_VIDEO, type ReadmeBadge } from "./readme-media";
 import {
   IOS_SIDELOAD_GUIDE_URL,
   DESKTOP_DOWNLOADS,
@@ -142,7 +143,7 @@ function ReadmeBadgeRow({ row }: { row: readonly ReadmeBadge[] }) {
             key={badge.src}
             href={badge.href}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="transition-opacity hover:opacity-80"
           >
             {image}
@@ -154,22 +155,6 @@ function ReadmeBadgeRow({ row }: { row: readonly ReadmeBadge[] }) {
     </div>
   );
 }
-
-/** The README's first badge row is its DOI badges; they sit with the app downloads. */
-const [DOI_BADGE_ROW, ...REMAINING_BADGE_ROWS] = README_BADGE_ROWS;
-
-/**
- * Blue Docs shield in the README's social row (DeepWiki, then Docs, then API).
- * The homepage badge row leaves this one out. Docs stay linked from the site
- * footer, and the API shield stays in this row.
- */
-const HOMEPAGE_DOCS_BADGE_SRC =
-  "https://img.shields.io/badge/Docs-blue?logo=ReadTheDocs&logoColor=white";
-
-/** README badge rows for the homepage, with the Docs shield removed. */
-const HOMEPAGE_BADGE_ROWS = REMAINING_BADGE_ROWS.map((row) =>
-  row.filter((badge) => badge.src !== HOMEPAGE_DOCS_BADGE_SRC),
-);
 
 function DocumentsFolder() {
   return (
@@ -653,8 +638,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
               </Reveal>
             </div>
 
-            {/* Under the video: the five store buttons (Microsoft, Mac App Store, Linux, App Store, Google Play) in equal cells, then
-                the DOI badges. Desktop badges come from the same library as the store
+            {/* Under the video: the five store buttons (Microsoft, Mac App Store, Linux, App Store, Google Play) in equal cells. Desktop badges come from the same library as the store
                 badges, pointed at the direct installers rather than the stores the macOS
                 and Windows artwork names. */}
             <Reveal delay={120}>
@@ -665,9 +649,6 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
                   ))}
                   <GooglePlayCell />
                 </div>
-                <div className="flex w-full justify-center" data-testid="doi-badges">
-                  <ReadmeBadgeRow row={DOI_BADGE_ROW} />
-                </div>
               </div>
             </Reveal>
           </div>
@@ -675,7 +656,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
 
           <div className="mt-12 flex flex-col items-center gap-6" data-testid="hero-badges">
         <Reveal delay={340}>
-            {/* README badge rows, without the Docs shield. */}
+            {/* Homepage badge rows (see homepage-badges.ts). */}
             <div className="flex flex-col items-center gap-2" data-testid="readme-badges">
               {HOMEPAGE_BADGE_ROWS.map((row, rowIndex) => (
                 <ReadmeBadgeRow key={rowIndex} row={row} />
