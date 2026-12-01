@@ -66,8 +66,9 @@ the always-on-top mini player depends on the compositor (Wayland ignores always-
 
 1. The Linux leg of `build-desktop` uploads its `.deb` as the `native-wrapper-linux-deb`
    workflow artifact.
-2. `build-flatpak` installs flatpak, `org.flatpak.Builder` and the GNOME runtime, lints the
-   manifest (non-blocking), and runs `scripts/build-flatpak.sh` on that `.deb`.
+2. `build-flatpak` installs flatpak, `flatpak-builder`, `org.flatpak.Builder` and the GNOME
+   runtime, lints the manifest (non-blocking), and runs `scripts/build-flatpak.sh` on that `.deb`
+   (which prefers the host `flatpak-builder`).
 3. The bundle is attached to the release; the normalize step names it
    `debate-ai-<version>-linux-x64.flatpak`.
 4. On a real release it also writes `flatpak/com.debate.ai.flathub.yml`: the same manifest
