@@ -25,8 +25,9 @@ import { fetchSchoolElite, HS_ELITE_COUNT, HS_ELITE_RANK_SEASONS, HS_ELITE_WINDO
 import { schoolSeasonKey, type SchoolSeasonEvent } from "../../school-seasons"
 import { ChartContainer, type ChartConfig } from "../ui/charts/chart"
 import { useSchoolLogo } from "../lib/school-art-settings"
+import { SchoolTypeMark } from "../SchoolTypeMark"
 import { useNdtHistory } from "./ndtHistory"
-import { EliteSchoolsBarChart, HighSchoolMark } from "./EliteSchoolsBarChart"
+import { HighSchoolMark } from "./HighSchoolMark"
 import { schoolHref } from "./rankingProfileHelpers"
 import { ndtSchoolDisplayName } from "./ndtAllSeasons"
 import {
@@ -109,7 +110,7 @@ export interface EliteChartCopy {
   empty: string
   /** What a filled point marks, e.g. `"NDT titles"`. */
   titles: string
-  /** High school charts mark each school with its wordmark and bare state code, and add ranked bars. */
+  /** High school charts mark each school with its wordmark and bare state code. */
   highSchool?: boolean
   name: (school: EliteSchool) => string
   href: (school: EliteSchool) => string
@@ -140,11 +141,22 @@ function tooltipPosition(point: HoverPoint, width: number) {
 export function EliteChipMark({ name }: { name: string }) {
   const logo = useSchoolLogo(name)
   if (!logo) return <span>{eliteShortName(name)}</span>
+  const type = <SchoolTypeMark school={name} college />
   if (typeof logo === "function") {
     const Logo = logo
-    return <Logo aria-hidden className="h-4 w-auto shrink-0" />
+    return (
+      <>
+        <Logo aria-hidden className="h-4 w-auto shrink-0" />
+        {type}
+      </>
+    )
   }
-  return <img src={typeof logo === "string" ? logo : logo.src} alt="" aria-hidden className="h-4 w-auto shrink-0" />
+  return (
+    <>
+      <img src={typeof logo === "string" ? logo : logo.src} alt="" aria-hidden className="h-4 w-auto shrink-0" />
+      {type}
+    </>
+  )
 }
 
 function SeasonTooltip({
@@ -512,7 +524,6 @@ export function HsEliteSchoolsSection({ event, className = "" }: { event: School
   return (
     <div className={`space-y-4 ${className}`}>
       <EliteSchoolsBumpChart key={event} chart={chart} copy={copy} />
-      <EliteSchoolsBarChart chart={chart} copy={copy} />
     </div>
   )
 }

@@ -80,6 +80,9 @@ export interface DebateFlowPageProps {
   viewerEmail?: string | null
   /** The signed-in viewer's display name, matched against non-email entries on the round invite. */
   viewerName?: string | null
+  /** The host's "My Personal Documents" tree, shown last in the round sidebar
+   *  (toggled in its "Sidebar sections" menu). */
+  personalFilesPanel?: ReactNode
 }
 
 /**
@@ -90,7 +93,13 @@ export interface DebateFlowPageProps {
  *
  * @returns The full-screen debate flow page
  */
-export function DebateFlowPage({ startScreenActions, roundActions, viewerEmail, viewerName }: DebateFlowPageProps = {}) {
+export function DebateFlowPage({
+  startScreenActions,
+  roundActions,
+  viewerEmail,
+  viewerName,
+  personalFilesPanel,
+}: DebateFlowPageProps = {}) {
   // ============================================================================
   // Global State (Zustand)
   // ============================================================================
@@ -850,6 +859,7 @@ const handleEbbToolAction = (action: EbbFlowToolAction) => {
                 onSelectSpeech={handleSelectSpeech}
                 viewerEmails={viewerEmails}
                 viewerName={viewerName}
+                personalFilesPanel={personalFilesPanel}
               />
             </ResizablePanel>
             <ResizableHandle withHandle />
@@ -895,6 +905,7 @@ const handleEbbToolAction = (action: EbbFlowToolAction) => {
                   onSelectSpeech={handleSelectSpeech}
                   viewerEmails={viewerEmails}
                   viewerName={viewerName}
+                  personalFilesPanel={personalFilesPanel}
                 />
               </SheetContent>
             </Sheet>
