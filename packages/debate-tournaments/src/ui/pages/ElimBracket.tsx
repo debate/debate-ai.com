@@ -6,7 +6,7 @@ import { ballotScore, buildBracket, isElimRound, type BracketColumn, type Bracke
 import type { PublishedRound, RoundSchematic, TournamentSource } from "../client";
 import { EntryLabel, JudgeName } from "../enrichment";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger, HoverCard, HoverCardContent, HoverCardTrigger } from "../hover-card";
-import { Badge, Card, cn } from "../primitives";
+import { Card, cn } from "../primitives";
 import { Loaded, useApi, useTournaments } from "../shared";
 
 /** Height of one first-round slot; every later round's slots are a multiple of it. */
@@ -349,12 +349,17 @@ function MatchupCard({ matchup, column, ctx }: { matchup: BracketMatchup; column
   );
 }
 
-/** The hover card's body: decision, each judge's ballot and points, and a link to the round. */
+/** Marker colors for a judge's vote: the site's aff blue and neg red, as on the team pills. */
+const VOTE_DOT: Record<"aff" | "neg", string> = {
+  aff: "bg-blue-500 dark:bg-blue-400",
+  neg: "bg-red-500 dark:bg-red-400",
+};
+
+/** The hover card's body: decision, a compact list of each judge's vote, and a link to the round. */
 export function MatchupDetails({ matchup, column, ctx }: { matchup: BracketMatchup; column: BracketColumn; ctx: BracketContext }) {
   const { hrefs, Link } = useTournaments();
   const winner = matchup.entries.find((entry) => entry.id === matchup.winnerId);
   const score = ballotScore(matchup);
-  const codeOf = (id: number | null) => matchup.entries.find((entry) => entry.id === id)?.code ?? null;
   const decision = winner
     ? matchup.decidedBy === "ballots"
       ? `${winner.code} won ${score}${winner.side ? ` on the ${winner.side === "aff" ? "Aff" : "Neg"}` : ""}`
@@ -375,42 +380,36 @@ export function MatchupDetails({ matchup, column, ctx }: { matchup: BracketMatch
         </p>
       </div>
       {matchup.ballots.length > 0 ? (
-        <ul className="max-h-64 space-y-2 overflow-y-auto px-4 py-3">
-          {matchup.ballots.map((ballot, index) => (
-            <li key={index} className="space-y-0.5">
-              <div className="flex items-center gap-1.5">
-                <span className="min-w-0 truncate font-medium">
+        <ul className="max-h-48 space-y-0.5 overflow-y-auto px-4 py-2 text-xs" data-ballots="">
+          {matchup.ballots.map((ballot, index) => {
+            const voted = matchup.entries.findIndex((entry) => entry.id === ballot.winnerId);
+            const votedFor = voted >= 0 ? matchup.entries[voted] : null;
+            return (
+              <li key={index} className="flex items-center gap-1.5 leading-tight">
+                <span
+                  role="img"
+                  data-vote={votedFor ? (votedFor.side ?? (voted === 0 ? "aff" : "neg")) : "none"}
+                  aria-label={votedFor ? `Voted ${votedFor.code}` : "No decision posted"}
+                  title={votedFor ? `Voted ${votedFor.code}` : "No decision posted"}
+                  className={cn(
+                    "size-2 shrink-0 rounded-full",
+                    votedFor ? VOTE_DOT[votedFor.side ?? (voted === 0 ? "aff" : "neg")] : "border border-muted-foreground/60",
+                  )}
+                />
+                <span className="min-w-0 truncate">
                   <JudgeName judge={ballot.judge} source={ctx.source} />
                 </span>
-                {ballot.judge.chair ? <Badge variant="secondary">Chair</Badge> : null}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {ballot.winnerId !== null ? (
-                  <>
-                    Voted <span className="font-medium text-foreground">{codeOf(ballot.winnerId)}</span>
-                  </>
-                ) : (
-                  "No decision posted"
-                )}
-                {ballot.points.size > 0 ? (
-                  <span className="tabular-nums">
-                    {" · "}
-                    {matchup.entries
-                      .filter((entry) => ballot.points.has(entry.id))
-                      .map((entry) => `${entry.side ? (entry.side === "aff" ? "Aff" : "Neg") : entry.code} ${ballot.points.get(entry.id)}`)
-                      .join(", ")}
-                  </span>
-                ) : null}
-              </p>
-            </li>
-          ))}
+                {ballot.judge.chair ? <span className="shrink-0 text-muted-foreground">(Chair)</span> : null}
+              </li>
+            );
+          })}
         </ul>
       ) : matchup.judges.length > 0 ? (
-        <ul className="space-y-1 px-4 py-3">
+        <ul className="space-y-0.5 px-4 py-2 text-xs">
           {matchup.judges.map((judge, index) => (
-            <li key={index} className="flex items-center gap-1.5">
+            <li key={index} className="flex items-center gap-1.5 leading-tight">
               <JudgeName judge={judge} source={ctx.source} />
-              {judge.chair ? <Badge variant="secondary">Chair</Badge> : null}
+              {judge.chair ? <span className="shrink-0 text-muted-foreground">(Chair)</span> : null}
             </li>
           ))}
         </ul>
