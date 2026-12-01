@@ -1,15 +1,16 @@
 /**
  * @fileoverview The saved-ranking baselines the +/- column compares against:
- * which scopes exist, when a save is due, the header tooltip and the cached
- * one-request-per-scope fetch.
+ * which scopes exist, when a monthly save is due, which save counts as last
+ * month's, the header tooltip and the cached one-request-per-scope fetch.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  RANK_BASELINE_DAYS,
   RANK_BASELINE_PATH,
   fetchRankBaseline,
+  isLastMonthBaseline,
   isRankBaselineScope,
+  rankBaselineCutoff,
   rankBaselineDue,
   rankBaselineTooltip,
 } from "../src/leaderboard/rankBaseline";
@@ -29,17 +30,21 @@ describe("isRankBaselineScope", () => {
   });
 });
 
-describe("rankBaselineDue", () => {
-  const now = 10 * RANK_BASELINE_DAYS * DAY;
+const at = (y: number, m: number, d: number, h = 0) => Date.UTC(y, m - 1, d, h) / 1000;
 
+describe("rankBaselineDue", () => {
   it("is due when nothing has been saved", () => {
-    expect(rankBaselineDue(null, now)).toBe(true);
+    expect(rankBaselineDue(null, at(2026, 12, 1))).toBe(true);
   });
 
-  it("is not due until the newest save is a full 90 days old", () => {
-    expect(rankBaselineDue(now - RANK_BASELINE_DAYS * DAY + 1, now)).toBe(false);
-    expect(rankBaselineDue(now - RANK_BASELINE_DAYS * DAY, now)).toBe(true);
-    expect(rankBaselineDue(now - 200 * DAY, now)).toBe(true);
+  it("is due once the newest save is from an earlier month", () => {
+    expect(rankBaselineDue(at(2026, 11, 30, 23), at(2026, 12, 1))).toBe(true);
+    expect(rankBaselineDue(at(2026, 9, 1), at(2026, 12, 15))).toBe(true);
+    expect(rankBaselineDue(at(2025, 12, 15), at(2026, 12, 15))).toBe(true);
+  });
+
+  it("is not due while the month already has its save", () => {
+    expect(rankBaselineDue(at(2026, 12, 1), at(2026, 12, 31, 23))).toBe(false);
   });
 
   it("treats a save dated 0 as a real save, not as missing", () => {
@@ -47,20 +52,40 @@ describe("rankBaselineDue", () => {
   });
 });
 
-describe("rankBaselineTooltip", () => {
-  const capturedAt = Date.UTC(2025, 5, 15, 12) / 1000;
-
-  it("names the save date and the cadence", () => {
-    const text = rankBaselineTooltip(capturedAt, false);
-    expect(text).toContain("rankings saved on Jun 15, 2025");
-    expect(text).toContain(`saved every ${RANK_BASELINE_DAYS} days`);
+describe("rankBaselineCutoff and isLastMonthBaseline", () => {
+  it("cuts off at the start of the current UTC month", () => {
+    expect(rankBaselineCutoff(at(2026, 12, 17, 5))).toBe(at(2026, 12, 1));
+    expect(rankBaselineCutoff(at(2026, 12, 1))).toBe(at(2026, 12, 1));
   });
 
-  it("explains new partners for teams but only 'new' for schools", () => {
-    expect(rankBaselineTooltip(capturedAt, true)).toContain("A team with a new partner");
-    expect(rankBaselineTooltip(capturedAt, true)).toContain("neither debater was ranked then");
-    expect(rankBaselineTooltip(capturedAt, false)).not.toContain("partner");
-    expect(rankBaselineTooltip(capturedAt, false)).toContain('"new" was not ranked then.');
+  it("recognizes only the previous calendar month, across a year boundary too", () => {
+    expect(isLastMonthBaseline(at(2026, 11, 1), at(2026, 12, 20))).toBe(true);
+    expect(isLastMonthBaseline(at(2026, 11, 30), at(2026, 12, 1))).toBe(true);
+    expect(isLastMonthBaseline(at(2026, 10, 31), at(2026, 12, 1))).toBe(false);
+    expect(isLastMonthBaseline(at(2026, 12, 1), at(2026, 12, 20))).toBe(false);
+    expect(isLastMonthBaseline(at(2026, 12, 3), at(2027, 1, 9))).toBe(true);
+  });
+});
+
+describe("rankBaselineTooltip", () => {
+  const now = at(2026, 12, 15);
+
+  it("describes last month's rankings and names the save date", () => {
+    const text = rankBaselineTooltip(at(2026, 11, 1, 12), false, now);
+    expect(text).toContain("Places moved since last month's rankings (saved Nov 1, 2026)");
+    expect(text).toContain("Blank means not ranked then.");
+  });
+
+  it("says last month's were not available when an older save is used", () => {
+    const text = rankBaselineTooltip(at(2026, 9, 1, 12), false, now);
+    expect(text).toContain("the last available rankings (saved Sep 1, 2026; last month's were not available)");
+    expect(text).not.toContain("new");
+  });
+
+  it("explains new partners for teams only", () => {
+    expect(rankBaselineTooltip(at(2026, 11, 1), true, now)).toContain("A team with a new partner");
+    expect(rankBaselineTooltip(at(2026, 11, 1), true, now)).toContain("matched by last name and school");
+    expect(rankBaselineTooltip(at(2026, 11, 1), false, now)).not.toContain("partner");
   });
 });
 
@@ -86,7 +111,7 @@ describe("fetchRankBaseline", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("is null when the route says no baseline is old enough", async () => {
+  it("is null when the route says there is no earlier baseline", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond(null, false)));
     await expect(fetchRankBaseline("team:hsld")).resolves.toBeNull();
   });

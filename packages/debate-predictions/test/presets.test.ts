@@ -2,14 +2,18 @@ import { describe, expect, it } from "vitest";
 import {
   FIELD_OUTCOME,
   MAJOR_TOURNAMENTS,
+  MAJOR_WIN_OUTCOMES,
   PRESET_TOURNAMENT_FIELD,
   formatDates,
+  majorSourcePrefix,
   parsePresetId,
   planPresetMarkets,
   presetMajorMarketId,
+  presetMajorWinMarketId,
   presetRatingMarketId,
   ratingPeriod,
   tournamentClose,
+  tournamentYear,
   type PresetTeam,
 } from "../src/presets";
 
@@ -49,7 +53,16 @@ describe("preset ids", () => {
       tournament: null,
     });
     expect(parsePresetId(presetMajorMarketId("toc", "hscx"))).toEqual({ group: "majors", dataset: "hscx", tournament: "toc" });
+    expect(parsePresetId(presetMajorWinMarketId("toc", "hspf", "ABCDEF0123456789ffff"))).toEqual({
+      group: "major-teams",
+      dataset: "hspf",
+      tournament: "toc",
+    });
     expect(parsePresetId("2b1d2c4e-uuid")).toBeNull();
+  });
+
+  it("keys a win market by tournament, division and the team's 16-char hash prefix", () => {
+    expect(presetMajorWinMarketId("toc", "hspf", "ABCDEF0123456789ffff")).toBe("preset:win:toc:hspf:abcdef0123456789");
   });
 });
 
@@ -97,6 +110,59 @@ describe("planPresetMarkets", () => {
     expect(new Set(glenbrooks.outcomes.map((o) => o.id)).size).toBe(glenbrooks.outcomes.length);
     expect(glenbrooks.source).toEqual({ type: "manual" });
     expect(glenbrooks.closesAt).toBe(tournamentClose(MAJOR_TOURNAMENTS.find((t) => t.slug === "glenbrooks")!));
+  });
+
+  describe("Will <team> win <major>?", () => {
+    const wins = (now: number, ranked = rankings) =>
+      planPresetMarkets(now, ranked).filter((m) => m.source.type === "major");
+
+    it("opens a Yes / No market on each of the top ten for every upcoming major in the division", () => {
+      const planned = wins(OCT_2_2026);
+      const glenbrooks = planned.filter((m) => m.id.startsWith("preset:win:glenbrooks:hspf:"));
+      expect(glenbrooks).toHaveLength(10);
+      const first = glenbrooks.find((m) => m.title.startsWith("Will Team 1 "))!;
+      expect(first.title).toBe("Will Team 1 (School 1) win Glenbrooks Public Forum?");
+      expect(first.kind).toBe("tournament");
+      expect(first.outcomes).toEqual([...MAJOR_WIN_OUTCOMES]);
+      expect(first.description).toContain("#1 in Public Forum");
+      expect(first.description).toContain("Nov 21–23, 2026");
+      expect(first.closesAt).toBe(tournamentClose(MAJOR_TOURNAMENTS.find((t) => t.slug === "glenbrooks")!));
+      expect(first.source).toEqual({
+        type: "major",
+        dataset: "hspf",
+        tournament: "glenbrooks",
+        year: 2026,
+        hash: "hash01".padEnd(64, "0"),
+        name: "Team 1",
+        school: "School 1",
+      });
+      // Only the NDT runs in college policy: just the two ranked teams there.
+      expect(planned.filter((m) => m.id.startsWith("preset:win:ndt:cpd:"))).toHaveLength(2);
+      expect(planned.some((m) => m.id.startsWith("preset:win:ndt:hspf:"))).toBe(false);
+    });
+
+    it("only covers the top ten, never an 11th-ranked team", () => {
+      const eleven = [{ dataset: "hspf", teams: Array.from({ length: 12 }, (_, i) => team(i + 1)) }];
+      const toc = wins(OCT_2_2026, eleven).filter((m) => m.id.startsWith("preset:win:toc:hspf:"));
+      expect(toc).toHaveLength(10);
+      expect(toc.some((m) => m.title.includes("Team 11 "))).toBe(false);
+    });
+
+    it("plans each market once, and none for tournaments that have started", () => {
+      const ids = wins(OCT_2_2026).map((m) => m.id);
+      expect(new Set(ids).size).toBe(ids.length);
+      const afterHarvard = wins(Date.UTC(2027, 1, 20) / 1000);
+      expect(new Set(afterHarvard.map((m) => parsePresetId(m.id)?.tournament))).toEqual(new Set(["ndt", "ndca", "toc", "nsda"]));
+    });
+
+    it("writes sources the settle query's prefix finds", () => {
+      const toc = wins(OCT_2_2026).find((m) => m.id.startsWith("preset:win:toc:hspf:"))!;
+      const pattern = majorSourcePrefix({ dataset: "hspf", tournament: "toc", year: tournamentYear({ end: "2027-04-19" }) });
+      expect(pattern.endsWith("%")).toBe(true);
+      const stem = pattern.slice(0, -1);
+      expect(JSON.stringify(toc.source).startsWith(stem)).toBe(true);
+      expect(JSON.stringify({ ...toc.source, tournament: "ndt" }).startsWith(stem)).toBe(false);
+    });
   });
 
   it("drops tournaments that have started", () => {

@@ -8,7 +8,7 @@ import { DebateMajorsCalendar } from "../majors";
 import { Badge, Card, Input, buttonVariants } from "../primitives";
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "../select";
 import { Empty, Loaded, useApi, useTournaments, type LinkLike } from "../shared";
-import type { ActiveCircuit, OwnedTournament, UpcomingTournament } from "../client";
+import { RECENT_RESULTS_DAYS, type ActiveCircuit, type OwnedTournament, type UpcomingTournament } from "../client";
 import type { TournamentHrefs } from "../../routes";
 import { RecentResultsSection } from "./RecentResults";
 import { StatePicker } from "./StatePicker";
@@ -54,9 +54,10 @@ export function UpcomingTournamentsPage() {
         : client.pastTournaments({ circuit: activeCircuit, signal })
       : Promise.resolve([] as UpcomingTournament[]),
   );
-  // Tournaments whose results finished in the last week, listed first.
+  // Tournaments whose results finished in the last RECENT_RESULTS_DAYS days, listed first. The
+  // window is in the key so a changed window is never served stale rows.
   // Like the Results list, a circuit is sent upstream by id.
-  const recent = useApi(`recent:${circuit}:${circuits.status}`, (signal) =>
+  const recent = useApi(`recent:${RECENT_RESULTS_DAYS}:${circuit}:${circuits.status}`, (signal) =>
     circuit && circuits.status === "loading"
       ? new Promise<UpcomingTournament[]>(() => undefined)
       : circuit && !activeCircuit

@@ -2,7 +2,7 @@
  * @fileoverview Pins the written-down rating method (`src/rating-method.ts`
  * and the "How Team Ratings Are Computed" help docs section) to what the code
  * does: the upstream constants, ballot counting, the Elo expected score, the
- * site's 0–9.9 scale, the worked example, and that every LaTeX formula is
+ * site's 0–10 scale, the worked example, and that every LaTeX formula is
  * valid KaTeX and is printed verbatim in the docs.
  *
  * The Python behind the CSVs (`debate-rankings-sync-data/src/main.py`, a git

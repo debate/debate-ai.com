@@ -1,19 +1,20 @@
 /**
- * @fileoverview Year-over-year rank movement for the rankings tables: how many
- * places a team or school moved since the previous season's list.
+ * @fileoverview Rank movement for the rankings tables: how many places a team
+ * or school moved since the baseline list (last month's saved rankings, or the
+ * most recent earlier save; see `rankBaseline.ts`).
  * @module leaderboard/rankChange
  */
 
 /**
- * Places moved since last season: positive moved up (`+8`), negative dropped
- * (`-4`), `0` held its spot, `null` was not ranked last season ("new").
+ * Places moved since the baseline: positive moved up (`+8`), negative dropped
+ * (`-4`), `0` held its spot, `null` was not ranked then (shown blank).
  */
 export type RankChange = number | null
 
 /** Rank changes keyed by {@link teamRankChangeKey} or {@link schoolRankChangeKey}. */
 export type RankChanges = ReadonlyMap<string, RankChange>
 
-/** Lower-cases, strips punctuation and collapses spaces so spellings line up across seasons. */
+/** Lower-cases, strips punctuation and collapses spaces so spellings line up across saves. */
 function normalize(text: string): string {
   return text
     .toLowerCase()
@@ -22,13 +23,13 @@ function normalize(text: string): string {
     .trim()
 }
 
-/** Key matching a school across seasons. */
+/** Key matching a school across saves. */
 export function schoolRankChangeKey(row: { school: string }): string {
   return normalize(row.school)
 }
 
 /**
- * Key matching a team (or LD debater) across seasons: its school plus its
+ * Key matching a team (or LD debater) across saves: its school plus its
  * names, with the partners in a fixed order so "Smith & Lee" matches "Lee & Smith".
  */
 export function teamRankChangeKey(entry: { school: string; name: string }): string {
@@ -41,13 +42,13 @@ export function teamRankChangeKey(entry: { school: string; name: string }): stri
 }
 
 /**
- * Compares this season's ranks with last season's. Every current row gets an
- * entry: last rank minus this rank, or `null` when it was not ranked last season.
+ * Compares current ranks with the baseline's. Every current row gets an
+ * entry: baseline rank minus current rank, or `null` when it was not ranked then.
  * A key listed twice keeps its first (best) rank, since rows arrive in rank order.
  *
- * @param current - This season's rows.
- * @param previous - Last season's rows.
- * @param keyOf - Matches a row across seasons ({@link teamRankChangeKey} or {@link schoolRankChangeKey}).
+ * @param current - The current rows.
+ * @param previous - The baseline rows.
+ * @param keyOf - Matches a row across saves ({@link teamRankChangeKey} or {@link schoolRankChangeKey}).
  */
 export function buildRankChanges<T extends { rank: number }>(
   current: readonly T[],
@@ -80,15 +81,15 @@ function surnames(name: string): string[] {
 
 /**
  * {@link buildRankChanges} for teams, falling back to the debaters when the
- * pairing is new. A team whose exact pairing was ranked last season keeps
- * that rank. Otherwise each debater is looked up by surname and school
- * anywhere in last season's list (on whatever team they were on), taking
- * their best rank; the team's prior rank is the average of the debaters
- * found, or the one debater's rank when only one is. Only a team with no
- * debater found reads as `null` ("new").
+ * pairing is new (a partner change since the baseline). A team whose exact
+ * pairing was in the baseline keeps that rank. Otherwise each debater is
+ * looked up by surname and school anywhere in the baseline (on whatever team
+ * they were on), taking their best rank; the team's prior rank is the average
+ * of the debaters found, or the one debater's rank when only one is. Only a
+ * team with no debater found reads as `null` (blank).
  *
- * @param current - This season's team rows.
- * @param previous - Last season's team rows.
+ * @param current - The current team rows.
+ * @param previous - The baseline team rows.
  */
 export function buildTeamRankChanges<T extends { rank: number; school: string; name: string }>(
   current: readonly T[],
@@ -119,20 +120,20 @@ export function buildTeamRankChanges<T extends { rank: number; school: string; n
 }
 
 /**
- * Text for a rank change: `"+8"`, `"-4"`, `"0"` or `"new"`.
+ * Text for a rank change: `"+8"`, `"-4"`, `"0"`, or `""` (blank) when it was not ranked then.
  *
  * @param change - From {@link buildRankChanges}.
  */
 export function formatRankChange(change: RankChange): string {
-  if (change === null) return "new"
+  if (change === null) return ""
   if (change > 0) return `+${change}`
   return String(change)
 }
 
-/** Tooltip text for the change column header. */
+/** Tooltip text for the change column header when no saved baseline's date is at hand. */
 export const RANK_CHANGE_TOOLTIP =
-  "Places moved since last season's rankings: +8 moved up eight places, -4 dropped four. \"new\" was not ranked last season."
+  "Places moved since last month's rankings (or last available): +8 moved up eight places, -4 dropped four. Blank means not ranked then."
 
 /** Tooltip text for the team tables' change column, which credits re-paired debaters' past ranks. */
 export const TEAM_RANK_CHANGE_TOOLTIP =
-  "Places moved since last season's rankings: +8 moved up eight places, -4 dropped four. A team with a new partner is compared with the average of its debaters' best ranks last season (matched by last name and school). \"new\" means neither debater was ranked last season."
+  "Places moved since last month's rankings (or last available): +8 moved up eight places, -4 dropped four. A team with a new partner is compared with the average of its debaters' best ranks then (matched by last name and school). Blank means not ranked then."
