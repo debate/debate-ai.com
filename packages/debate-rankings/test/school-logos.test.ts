@@ -8,7 +8,17 @@ import { describe, it, expect } from "vitest";
 import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import * as schoolIcons from "@debate-ai/icons/schools";
+import { WORDMARK_ROWS } from "../../school-rank/src/data/wordmarks";
 import { getHighSchoolWordmark, getSchoolLogo, HIGH_SCHOOL_LOGO_KEYS, SCHOOL_LOGO_MAP } from "../src/leaderboard/lib/schoolLogos";
+
+/** The `@handle` slug a school page lives at (`schoolSeasonKey` / `profileSlug`). */
+const handleOf = (name: string) =>
+  name
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 
 /** College/HS wordmarks live in `@debate-ai/school-rank/wordmarks`; orgs stay in debate-icons. */
 const SCHOOL_PNGS = ["colleges", "high-schools"].flatMap((folder) =>
@@ -134,6 +144,21 @@ describe("getSchoolLogo", () => {
 
   it("gives every school png its own map entry", () => {
     const missing = SCHOOL_PNGS.filter((name) => !getSchoolLogo(name));
+    expect(missing).toEqual([]);
+  });
+
+  it.each([
+    ["st-mark-s-school-of-texas", "St. Marks"],
+    ["st-mark-s-school-of-texas-tx", "St. Marks"],
+    ["st-mark-s", "St. Marks"],
+    ["st-marks", "St. Marks"],
+  ])("resolves the @%s handle like %s", (handle, short) => {
+    expect(getSchoolLogo(short)).toBeTruthy();
+    expect(getSchoolLogo(handle)).toBe(getSchoolLogo(short));
+  });
+
+  it("finds a logo from the @handle of every wordmark school", () => {
+    const missing = WORDMARK_ROWS.filter(([, , name]) => !getSchoolLogo(handleOf(name))).map(([, , name]) => name);
     expect(missing).toEqual([]);
   });
 
