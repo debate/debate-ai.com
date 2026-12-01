@@ -1,5 +1,5 @@
 /**
- * @fileoverview Hook that loads the saved 90-day rank baseline for one list
+ * @fileoverview Hook that loads the saved monthly rank baseline for one list
  * (see `leaderboard/rankBaseline.ts`).
  * @module leaderboard/hooks/useRankBaseline
  */
@@ -10,7 +10,7 @@ import { useEffect, useState } from "react"
 import { fetchRankBaseline, type RankBaseline, type RankBaselineScope } from "../rankBaseline"
 
 /**
- * `undefined` while loading, `null` when skipped or there is no usable
+ * `undefined` while loading, `null` when skipped or there is no earlier
  * baseline, else the saved list.
  *
  * @param scope - The list, or `null` to skip (past seasons).

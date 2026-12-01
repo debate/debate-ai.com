@@ -108,6 +108,13 @@ interface FlowPageSidebarProps {
   viewerEmails?: readonly (string | null | undefined)[]
   /** The viewer's display name, so the Cameras room can find their seat on the invite. */
   viewerName?: string | null
+  /**
+   * The "My Personal Documents" section, drawn last (below Open tabs) while its
+   * "Sidebar sections" toggle is on. Supplied by the host app: the tree is the
+   * research cards sidebar's own (`@debate-ai/reason-docs`), which this package
+   * can't import without a package cycle. Omitted, the section draws nothing.
+   */
+  personalFilesPanel?: React.ReactNode
 }
 
 /**
@@ -115,7 +122,8 @@ interface FlowPageSidebarProps {
  * — its prep timers and the timer/controls bar for the speech in view, the
  * app's only round-timer surface now that the dock has no Timer button — the
  * collapsible circular Timer (which pops out), the Cameras room, and a
- * collapsible list of open tabs. The "Sidebar sections" menu in the
+ * collapsible list of open tabs, then the host's personal files tree last.
+ * The "Sidebar sections" menu in the
  * quick-action row shows or hides each of those (saved per device).
  *
  * @param props - Component props.
@@ -168,6 +176,7 @@ export function FlowPageSidebar({
   onSelectSpeech,
   viewerEmails,
   viewerName,
+  personalFilesPanel,
 }: FlowPageSidebarProps) {
   /**
    * Select a flow tab and close the mobile menu when applicable.
@@ -332,6 +341,13 @@ export function FlowPageSidebar({
           ebbActive={ebbActive}
           onSelectEbb={handleSelectEbb}
         />
+      )}
+
+      {/* Last on purpose: the files tree is the one section that can grow tall. */}
+      {sections.files && personalFilesPanel && (
+        <div className="border-t border-border pt-3 mt-3 shrink-0" data-testid="sidebar-personal-files">
+          {personalFilesPanel}
+        </div>
       )}
     </div>
   )

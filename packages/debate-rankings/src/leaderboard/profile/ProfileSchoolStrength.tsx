@@ -106,15 +106,34 @@ function TeamEntry({ href, children }: { href: string; children: ReactNode }) {
   )
 }
 
-/** Each season's best entries per event, newest first, each linked to its team page. */
-function BestEntriesBySeason({ series, school }: { series: SchoolStrengthSeason[]; school: string }) {
-  const seasons = series.filter((season) => season.seasons.length || season.total > 0).reverse()
-  if (!seasons.length) return null
+/** The seasons the history list shows, newest first. */
+function historySeasons(series: readonly SchoolStrengthSeason[]): SchoolStrengthSeason[] {
+  return series.filter((season) => season.seasons.length || season.total > 0).reverse()
+}
+
+/**
+ * Each season's best entries per event, newest first, each linked to its team
+ * page. The list scrolls inside a height cap (shorter on wide screens, where it
+ * sits beside the chart) so a long history never outgrows the chart.
+ */
+function BestEntriesBySeason({
+  seasons,
+  school,
+  className = "",
+}: {
+  seasons: readonly SchoolStrengthSeason[]
+  school: string
+  className?: string
+}) {
   const pastTeams = pastSeasonTargets(seasons, school)
   return (
-    <section className="mt-4">
+    <section className={`min-w-0 ${className}`} data-testid="school-strength-history">
       <h3 className="mb-1 text-sm font-medium text-muted-foreground">Best ranked entries by season</h3>
-      <ul className="max-h-72 space-y-1.5 overflow-y-auto pr-1 text-sm">
+      <ul
+        className="max-h-72 space-y-1.5 overflow-y-auto pr-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:max-h-64"
+        tabIndex={0}
+        aria-label="Best ranked entries by season"
+      >
         {seasons.map((season) => (
           <li key={season.year} className="flex gap-3">
             <span className="w-16 shrink-0 tabular-nums text-muted-foreground">{seasonLabel(season.year)}</span>
@@ -318,6 +337,7 @@ export function ProfileSchoolStrength({ school, entries }: { school: string; ent
   const { past, view } = useSchoolStrengthView(school, entries)
 
   if (!view) return null
+  const seasons = historySeasons(view.series)
 
   return (
     <Card className="mt-3">
@@ -334,48 +354,55 @@ export function ProfileSchoolStrength({ school, entries }: { school: string; ent
         )}
       </CardHeader>
       <CardContent className="p-4 pt-2">
-        <ChartContainer config={chartConfig} className="mt-4 h-[220px] w-full">
-          <BarChart data={view.chart} margin={{ top: 5, right: 5, left: 0, bottom: 5 }}>
-            <CartesianGrid vertical={false} strokeDasharray="3 3" />
-            <XAxis dataKey="year" tick={{ fontSize: 10 }} tickLine={false} minTickGap={16} />
-            <YAxis tick={{ fontSize: 10 }} width={36} tickLine={false} axisLine={false} />
-            <ChartTooltip
-              cursor={{ fill: "var(--muted)", opacity: 0.5 }}
-              content={({ active, payload }) =>
-                active && payload?.[0] ? (
-                  <SeasonTooltip season={(payload[0].payload as { season: SchoolStrengthSeason }).season} />
-                ) : null
-              }
-            />
-            {SCHOOL_SEASON_FORMATS.map(({ event }, i) => (
-              <Bar
-                key={event}
-                dataKey={EVENT_KEYS[event]}
-                stackId="events"
-                fill={`var(--color-${EVENT_KEYS[event]})`}
-                radius={i === SCHOOL_SEASON_FORMATS.length - 1 ? [2, 2, 0, 0] : 0}
-              />
-            ))}
-          </BarChart>
-        </ChartContainer>
-        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          {SCHOOL_SEASON_FORMATS.map(({ event }) => (
-            <span key={event} className="flex items-center gap-1.5">
-              <span
-                className="inline-block h-2.5 w-2.5 rounded-sm"
-                style={{ background: chartConfig[EVENT_KEYS[event]].color }}
-                aria-hidden
-              />
-              {event}
-            </span>
-          ))}
-          <span>Bars are labeled by the year the season ends.</span>
-        </div>
-        {past?.failed && (
-          <p className="mt-1 text-xs text-muted-foreground">Past seasons could not be loaded; showing this season only.</p>
-        )}
+        <div
+          className={`mt-4 grid gap-x-6 gap-y-4 ${seasons.length ? "lg:grid-cols-2 lg:items-start" : ""}`}
+          data-testid="school-strength-layout"
+        >
+          <div className="order-1 min-w-0 lg:order-2 lg:sticky lg:top-4" data-testid="school-strength-chart">
+            <ChartContainer config={chartConfig} className="h-[220px] w-full lg:h-[280px]">
+              <BarChart data={view.chart} margin={{ top: 5, right: 5, left: 0, bottom: 5 }}>
+                <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                <XAxis dataKey="year" tick={{ fontSize: 10 }} tickLine={false} minTickGap={16} />
+                <YAxis tick={{ fontSize: 10 }} width={36} tickLine={false} axisLine={false} />
+                <ChartTooltip
+                  cursor={{ fill: "var(--muted)", opacity: 0.5 }}
+                  content={({ active, payload }) =>
+                    active && payload?.[0] ? (
+                      <SeasonTooltip season={(payload[0].payload as { season: SchoolStrengthSeason }).season} />
+                    ) : null
+                  }
+                />
+                {SCHOOL_SEASON_FORMATS.map(({ event }, i) => (
+                  <Bar
+                    key={event}
+                    dataKey={EVENT_KEYS[event]}
+                    stackId="events"
+                    fill={`var(--color-${EVENT_KEYS[event]})`}
+                    radius={i === SCHOOL_SEASON_FORMATS.length - 1 ? [2, 2, 0, 0] : 0}
+                  />
+                ))}
+              </BarChart>
+            </ChartContainer>
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              {SCHOOL_SEASON_FORMATS.map(({ event }) => (
+                <span key={event} className="flex items-center gap-1.5">
+                  <span
+                    className="inline-block h-2.5 w-2.5 rounded-sm"
+                    style={{ background: chartConfig[EVENT_KEYS[event]].color }}
+                    aria-hidden
+                  />
+                  {event}
+                </span>
+              ))}
+              <span>Bars are labeled by the year the season ends.</span>
+            </div>
+            {past?.failed && (
+              <p className="mt-1 text-xs text-muted-foreground">Past seasons could not be loaded; showing this season only.</p>
+            )}
+          </div>
 
-        <BestEntriesBySeason series={view.series} school={school} />
+          {seasons.length > 0 && <BestEntriesBySeason seasons={seasons} school={school} className="order-2 lg:order-1" />}
+        </div>
 
         <StrengthFormula />
       </CardContent>

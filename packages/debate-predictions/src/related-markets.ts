@@ -1,7 +1,8 @@
 /**
  * @fileoverview Pick prediction markets that concern one team — used on team
- * profile pages to show that team's rating market and any major-tournament
- * winner markets that list them as an outcome.
+ * profile pages to show that team's rating market, its "will it win this
+ * major" markets and any major-tournament winner markets that list them as an
+ * outcome.
  *
  * @module debate-predictions/related-markets
  */
@@ -22,8 +23,9 @@ export function teamOutcomeIdPrefix(hash: string): string {
 }
 
 /**
- * Markets about this team: its rating-up presets (by hash), and tournament
- * winner markets that name it as an outcome. Open markets first, then by
+ * Markets about this team: its rating-up presets (by hash), its "will it win
+ * this major" markets, and tournament winner markets that name it as an
+ * outcome. Open markets first, then by
  * close time.
  */
 export function marketsRelatedToTeam(
@@ -41,6 +43,10 @@ export function marketsRelatedToTeam(
   for (const market of markets) {
     if (market.source.type === "rating" && keys.has(market.source.hash.toLowerCase())) {
       out.push({ market, relation: "rating" });
+      continue;
+    }
+    if (market.source.type === "major" && keys.has(market.source.hash.toLowerCase())) {
+      out.push({ market, relation: "tournament" });
       continue;
     }
     if (market.kind === "tournament" && market.outcomes.some((outcome) => prefixes.includes(outcome.id))) {
