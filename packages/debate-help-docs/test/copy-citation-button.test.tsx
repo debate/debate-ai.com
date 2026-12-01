@@ -42,6 +42,9 @@ describe("CopyCitationButton", () => {
     const { button, onLinkClick } = await render();
     expect(button.getAttribute("data-citation-copy")).toBe("idle");
     expect(button.getAttribute("aria-label")).toBe("Copy citation");
+    expect(button.textContent).not.toMatch(/copy citation/i);
+    expect(button.querySelector("svg")).not.toBeNull();
+    expect(button.querySelector("span")).toBeNull();
 
     await act(async () => {
       button.click();
@@ -50,6 +53,8 @@ describe("CopyCitationButton", () => {
     expect(onLinkClick).not.toHaveBeenCalled();
     expect(button.getAttribute("data-citation-copy")).toBe("copied");
     expect(button.getAttribute("aria-label")).toBe("Copied");
+    expect(button.textContent).not.toMatch(/copied/i);
+    expect(container!.querySelector("[role='status']")?.textContent).toBe("Copied");
 
     await act(async () => {
       vi.advanceTimersByTime(CITATION_COPIED_MS);
