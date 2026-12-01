@@ -190,7 +190,7 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
               <ToolbarItem label="References">
                 <ReferencesPanelButton />
               </ToolbarItem>
-              <ToolbarItem label="Reading mode">
+              <ToolbarItem label="Read Mode">
                 <ReadingModeButton title={readingTitle} pages={readingPages} />
               </ToolbarItem>
               <ToolbarItem label="Export">

@@ -5,8 +5,8 @@ import { FeaturesPanel, LatestOutlinesStrip, outlineFileMeta } from "../../../sr
 import type { LatestOutlineFile } from "@debate-ai/reason-docs/lib/topic-starters/latest-files";
 import { SpotlightCard, cardHueShift } from "../../../src/lib/ui/features/effects";
 import { APP_FEATURES, buildFeatureSections } from "../../../src/lib/feature-catalog";
+import { HOMEPAGE_BADGE_ROWS } from "../../../src/lib/ui/features/homepage-badges";
 import {
-  README_BADGE_ROWS,
   README_BANNER,
   README_SHOWCASE,
   README_VIDEO,
@@ -32,37 +32,50 @@ describe("FeaturesPanel", () => {
     expect(html).toMatch(/<h2 class="sr-only">\s*Latest videos\s*<\/h2>/);
   });
 
-  it("renders only the first category's features on load", () => {
-    const [first, ...rest] = buildFeatureSections(APP_FEATURES);
-    expect(html).toContain(`data-testid="features-tabpanel-${first.category}"`);
-    for (const feature of first.entries) {
-      expect(html).toContain(`href="${feature.href}"`);
-    }
-    for (const section of rest) {
+  it("lands on the CARDS tab: only its panel renders on load, no feature category", () => {
+    const sections = buildFeatureSections(APP_FEATURES);
+    expect(html).toContain('data-testid="features-tabpanel-cards"');
+    for (const section of sections) {
       expect(html).not.toContain(`data-testid="features-tabpanel-${section.category}"`);
     }
   });
 
-  it("renders a tab per category with its count, the first one selected", () => {
+  it("renders the Core Workspaces features when only the categories are shown", () => {
+    const [first, ...rest] = buildFeatureSections(APP_FEATURES);
+    expect(first.label).toBe("Core Workspaces");
+    const categories = renderToStaticMarkup(<FeaturesPanel cards={false} />);
+    expect(categories).toContain(`data-testid="features-tabpanel-${first.category}"`);
+    expect(categories).not.toContain('data-testid="features-tabpanel-cards"');
+    for (const feature of first.entries) {
+      expect(categories).toContain(`href="${feature.href}"`);
+    }
+    for (const section of rest) {
+      expect(categories).not.toContain(`data-testid="features-tabpanel-${section.category}"`);
+    }
+  });
+
+  it("renders CARDS first, Core Workspaces second, then the categories in order with their counts", () => {
     const sections = buildFeatureSections(APP_FEATURES);
     expect(html).toContain('role="tablist"');
-    for (const section of sections) {
-      expect(html).toContain(`id="features-tab-${section.category}"`);
-    }
+    const ids = [...html.matchAll(/id="features-tab-([a-z]+)"/g)].map((m) => m[1]);
+    expect(ids).toEqual(["cards", ...sections.map((section) => section.category)]);
+    expect(ids[1]).toBe("workspaces");
     expect(html.match(/aria-selected="true"/g)).toHaveLength(1);
-    expect(html).toMatch(
-      new RegExp(`id="features-tab-${sections[0].category}" aria-selected="true"`),
-    );
+    expect(html).toMatch(/id="features-tab-cards" aria-selected="true"/);
+    expect(html).toMatch(/CARDS<span class="tabular-nums opacity-60">\(4\)<\/span>/);
+    expect(CARDS_VISION).toHaveLength(4);
     expect(html).toContain("Core Workspaces");
     // Server rendering escapes the ampersand.
     expect(html).toContain("Recognition &amp; Progress");
-    expect(html).toContain(`(${sections[0].entries.length})`);
+    for (const section of sections) {
+      expect(html).toContain(`${section.label.replace(/&/g, "&amp;")}<span class="tabular-nums opacity-60">(${section.entries.length})</span>`);
+    }
   });
 
   it("embeds the Drive folder of PDF guides in the Documents tab only", () => {
     expect(html).not.toContain('data-testid="documents-folder-viewer"');
     const documents = APP_FEATURES.filter((feature) => feature.category === "documents");
-    const single = renderToStaticMarkup(<FeaturesPanel entries={documents} />);
+    const single = renderToStaticMarkup(<FeaturesPanel entries={documents} cards={false} />);
     expect(single).toContain('data-testid="features-tabpanel-documents"');
     expect(single).toContain('data-testid="documents-folder-viewer"');
     expect(single).toContain("drive.google.com/embeddedfolderview");
@@ -76,7 +89,7 @@ describe("FeaturesPanel", () => {
     // `/docs/features/…` without the source file's extension. Prediction Markets
     // sits on a later tab, so it is rendered on its own here.
     const single = renderToStaticMarkup(
-      <FeaturesPanel entries={[APP_FEATURES.find((f) => f.id === "prediction-markets")!]} />,
+      <FeaturesPanel entries={[APP_FEATURES.find((f) => f.id === "prediction-markets")!]} cards={false} />,
     );
     expect(single).toContain("/docs/features/prediction-markets");
     expect(single).not.toContain("prediction-markets.md");
@@ -84,14 +97,8 @@ describe("FeaturesPanel", () => {
 
   it("shows the root README's banner, badges and workspace screenshots", () => {
     expect(html).toContain(`src="${README_BANNER}"`);
-    const docsBadgeSrc = "https://img.shields.io/badge/Docs-blue?logo=ReadTheDocs&logoColor=white";
-    for (const badge of README_BADGE_ROWS.flat()) {
-      const src = `src="${badge.src.replace(/&/g, "&amp;")}"`;
-      if (badge.src === docsBadgeSrc) {
-        expect(html).not.toContain(src);
-      } else {
-        expect(html).toContain(src);
-      }
+    for (const badge of HOMEPAGE_BADGE_ROWS.flat()) {
+      expect(html).toContain(`src="${badge.src.replace(/&/g, "&amp;")}"`);
     }
     for (const workspace of README_SHOWCASE) {
       expect(html).toContain(`src="${workspace.image}"`);
@@ -117,6 +124,8 @@ describe("FeaturesPanel", () => {
 
   it("renders the CARDS overview and every point of its vision", () => {
     expect(html).toContain('id="cards-vision"');
+    expect(html).toContain("Overview");
+    expect(html).toContain("Features &amp; Capabilities");
     expect(html).toContain("Crowdsourced Annotated Research for Debating Solutions (CARDS)");
     expect(html).toContain("war of warrants");
     for (const point of CARDS_VISION) {
@@ -128,7 +137,7 @@ describe("FeaturesPanel", () => {
 
   it("renders only the entries it is given", () => {
     const single = renderToStaticMarkup(
-      <FeaturesPanel entries={[APP_FEATURES.find((f) => f.id === "prediction-markets")!]} />,
+      <FeaturesPanel entries={[APP_FEATURES.find((f) => f.id === "prediction-markets")!]} cards={false} />,
     );
     expect(single).toContain("Prediction Markets");
     expect(single).not.toContain("Practice Debates");
@@ -138,11 +147,11 @@ describe("FeaturesPanel", () => {
 
   it("renders the shared EmptyState when no feature matches the search query", () => {
     const single = renderToStaticMarkup(
-      <FeaturesPanel entries={[APP_FEATURES.find((f) => f.id === "prediction-markets")!]} />,
+      <FeaturesPanel entries={[APP_FEATURES.find((f) => f.id === "prediction-markets")!]} cards={false} />,
     );
     expect(single).not.toContain('data-slot="empty-state"');
 
-    const empty = renderToStaticMarkup(<FeaturesPanel entries={[]} />);
+    const empty = renderToStaticMarkup(<FeaturesPanel entries={[]} cards={false} />);
     expect(empty).toContain('data-slot="empty-state"');
     expect(empty).toContain("No features match &quot;&quot;.");
   });
@@ -150,9 +159,10 @@ describe("FeaturesPanel", () => {
   it("gives every card its own hover hue", () => {
     // Unitless, because `globals.css` adds it to the bare `--accent-hue`
     // inside one `calc()`.
-    // Only the selected (first) tab's cards are on the page.
+    // Only the selected (first category) tab's cards are on the page.
+    const categories = renderToStaticMarkup(<FeaturesPanel cards={false} />);
     for (const entry of buildFeatureSections(APP_FEATURES)[0].entries) {
-      expect(html).toContain(`--da-card-hue:${cardHueShift(APP_FEATURES.indexOf(entry))}`);
+      expect(categories).toContain(`--da-card-hue:${cardHueShift(APP_FEATURES.indexOf(entry))}`);
     }
     expect(html).toContain("da-card-tint");
   });
@@ -164,7 +174,7 @@ describe("FeaturesPanel", () => {
     // Rendered alone it is the only card on the page, but it keeps the hue its
     // catalog position gives it — so searching does not recolour the grid.
     const single = renderToStaticMarkup(
-      <FeaturesPanel entries={[APP_FEATURES.find((f) => f.id === "prediction-markets")!]} />,
+      <FeaturesPanel entries={[APP_FEATURES.find((f) => f.id === "prediction-markets")!]} cards={false} />,
     );
     expect(single).toContain(`--da-card-hue:${cardHueShift(0)}`);
   });
@@ -267,35 +277,44 @@ describe("FeaturesPanel hero layout", () => {
     expect(html).toMatch(/class="[^"]*items-center[^"]*"[^>]*data-testid="hero-badges"/);
   });
 
-  it("drops only the Docs shield from the homepage badge row", () => {
-    const docsBadgeSrc = "https://img.shields.io/badge/Docs-blue?logo=ReadTheDocs&logoColor=white";
+  it("renders the homepage badge rows in order, with the Docs shield and one DOI", () => {
     const row = html.slice(html.indexOf('data-testid="readme-badges"'));
-    const [, ...remaining] = README_BADGE_ROWS;
-    const expected = remaining.map((badges) => badges.filter((badge) => badge.src !== docsBadgeSrc));
 
-    expect(row).not.toContain("badge/Docs-blue");
-    expect(row).not.toContain('href="https://debate-ai.com/docs"');
+    expect(row).toContain("badge/Docs-blue");
+    expect(row).toContain('href="https://debate-ai.com/docs"');
     expect(row).toContain("badge/API-blue");
     expect(row).toContain('href="https://debate-ai.com/api"');
+    expect(row.match(/zenodo\.org\/badge/g)).toHaveLength(1);
+    expect(row).toContain('href="https://d.ebate.app/journal"');
 
     let cursor = 0;
-    for (const badge of expected.flat()) {
+    for (const badge of HOMEPAGE_BADGE_ROWS.flat()) {
       const at = row.indexOf(badge.src.replace(/&/g, "&amp;"), cursor);
       expect(at).toBeGreaterThanOrEqual(cursor);
       cursor = at + 1;
     }
 
-    const social = expected[0].map((badge) => badge.alt);
-    expect(social).toEqual([
-      "Reddit Forum",
-      "Tournaments",
-      "Website",
-      "Ask DeepWiki",
-      "API",
-      "YouTube",
-      "Production uptime",
-      "Lines of code",
+    expect(HOMEPAGE_BADGE_ROWS.map((badges) => badges.map((badge) => badge.alt))).toEqual([
+      ["Website", "DOI", "Reddit Forum", "Tournaments", "Documentation", "API", "YouTube"],
+      ["Production uptime", "Ask DeepWiki", "CI status", "Contributors", "Open Pull Requests", "Join Discord"],
+      ["100k lines", "Coverage", "GitHub last commit", "Commit activity", "GitHub commits"],
+      [
+        "PRs Welcome",
+        "Deploy to Cloudflare Workers",
+        "Claude",
+        "Next.js",
+        "Cloudflare Workers",
+        "shadcn/ui",
+        "grab.js.org",
+      ],
     ]);
+  });
+
+  it("opens external badge links in a new tab safely", () => {
+    const row = html.slice(html.indexOf('data-testid="readme-badges"'));
+    expect(row).toContain(
+      '<a href="https://codecov.io/gh/debate/debate-ai.com" target="_blank" rel="noopener noreferrer"',
+    );
   });
 });
 
@@ -321,7 +340,7 @@ describe("FeaturesPanel downloads", () => {
     expect(html).toContain("Offline local app");
   });
 
-  it("puts the five store buttons and DOIs under the video in the right column, in equal-size cells", () => {
+  it("puts the five store buttons under the video in the right column, in equal-size cells", () => {
     const copy = html.indexOf('data-testid="hero-copy"');
     const media = html.indexOf('data-testid="hero-media"');
     const video = html.indexOf('data-testid="hero-video"');
@@ -341,22 +360,16 @@ describe("FeaturesPanel downloads", () => {
     order.push(column.indexOf('data-testid="app-downloads"'));
     expect(order.every((at) => at > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(order[4]).toBeLessThan(column.indexOf('data-testid="doi-badges"'));
     expect(column).toContain("play.google.com/store/apps/details?id=com.debate.ai");
     const cells = column.match(/class="[^"]*basis-\[calc\(\(100%-1\.5rem\)\/3\)\][^"]*"/g) ?? [];
     expect(cells).toHaveLength(5);
     expect(new Set(cells).size).toBe(1);
     expect(column.match(/class="aspect-\[3\/1\] w-full[^"]*"/g)).toHaveLength(5);
-    expect(column.indexOf("desktop-downloads")).toBeLessThan(column.indexOf('data-testid="doi-badges"'));
-    for (const doi of ["10.5281/zenodo.20320435", "10.5281/zenodo.20320093", "10.5281/zenodo.20517983"]) {
-      expect(column).toContain(`href="https://doi.org/${doi}"`);
-    }
     expect(html.slice(copy, media)).not.toContain("desktop-download-");
-    expect(html.slice(html.indexOf('data-testid="readme-badges"'))).not.toContain("zenodo.org/badge");
   });
 
   it("offers the iOS build as a sideload .ipa", () => {
-    const ios = html.slice(html.indexOf('data-testid="desktop-download-ios"'), html.indexOf('data-testid="doi-badges"'));
+    const ios = html.slice(html.indexOf('data-testid="desktop-download-ios"'), html.indexOf('data-testid="hero-badges"'));
     expect(ios).toContain("Download for iOS");
     expect(ios).toContain(">.ipa (sideload)</a>");
     expect(ios).toContain(

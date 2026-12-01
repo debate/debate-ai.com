@@ -74,7 +74,8 @@ import {
   type FeatureCategory,
   type FeatureEntry,
 } from "../../feature-catalog";
-import { README_BADGE_ROWS, README_BANNER, README_SHOWCASE, README_VIDEO, type ReadmeBadge } from "./readme-media";
+import { HOMEPAGE_BADGE_ROWS } from "./homepage-badges";
+import { README_BANNER, README_SHOWCASE, README_VIDEO, type ReadmeBadge } from "./readme-media";
 import {
   IOS_SIDELOAD_GUIDE_URL,
   DESKTOP_DOWNLOADS,
@@ -107,6 +108,9 @@ const CATEGORY_ICONS: Record<FeatureCategory, ComponentType<{ className?: string
   recognition: Trophy,
   documents: FileText,
 };
+
+/** Slug of the CARDS tab, which sits ahead of the feature categories. */
+const CARDS_TAB = "cards";
 
 /**
  * Google Drive folder of PDF guides shown under the Documents tab's cards.
@@ -142,7 +146,7 @@ function ReadmeBadgeRow({ row }: { row: readonly ReadmeBadge[] }) {
             key={badge.src}
             href={badge.href}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="transition-opacity hover:opacity-80"
           >
             {image}
@@ -154,22 +158,6 @@ function ReadmeBadgeRow({ row }: { row: readonly ReadmeBadge[] }) {
     </div>
   );
 }
-
-/** The README's first badge row is its DOI badges; they sit with the app downloads. */
-const [DOI_BADGE_ROW, ...REMAINING_BADGE_ROWS] = README_BADGE_ROWS;
-
-/**
- * Blue Docs shield in the README's social row (DeepWiki, then Docs, then API).
- * The homepage badge row leaves this one out. Docs stay linked from the site
- * footer, and the API shield stays in this row.
- */
-const HOMEPAGE_DOCS_BADGE_SRC =
-  "https://img.shields.io/badge/Docs-blue?logo=ReadTheDocs&logoColor=white";
-
-/** README badge rows for the homepage, with the Docs shield removed. */
-const HOMEPAGE_BADGE_ROWS = REMAINING_BADGE_ROWS.map((row) =>
-  row.filter((badge) => badge.src !== HOMEPAGE_DOCS_BADGE_SRC),
-);
 
 function DocumentsFolder() {
   return (
@@ -404,6 +392,11 @@ function DesktopDownloadCell({ platform }: { platform: DesktopPlatform }) {
 export interface FeaturesPanelProps {
   /** Catalog to render; defaults to every feature in the app. */
   entries?: FeatureEntry[];
+  /**
+   * Whether the CARDS overview is the first tab (and the landing tab). Defaults
+   * to `true`; pass `false` to render the feature categories alone.
+   */
+  cards?: boolean;
   /** Extra classes for the outer element. */
   className?: string;
 }
@@ -462,7 +455,7 @@ export function LatestOutlinesStrip({ files, now }: { files: readonly LatestOutl
  * @param props - See {@link FeaturesPanelProps}.
  * @returns The features page element.
  */
-export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPanelProps) {
+export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = true, className }: FeaturesPanelProps) {
   const [query, setQuery] = useState("");
   const [hueOffset, setHueOffset] = useState(0);
   const [latestVideos, setLatestVideos] = useState<RecentVideo[]>(LATEST_VIDEOS);
@@ -502,18 +495,26 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
     [entries, query],
   );
 
-  // One category is shown at a time, picked from the tab row. The first tab
-  // is selected on load; a `#<category>` hash (the old jump-row links) picks
-  // its tab instead. When a search empties the selected tab, the first tab
-  // that still has matches is shown rather than an empty panel.
-  const [activeCategory, setActiveCategory] = useState<FeatureCategory | null>(null);
-  const activeSection =
-    sections.find((section) => section.category === activeCategory) ?? sections[0];
+  // One tab is shown at a time. The CARDS tab comes first and is the landing
+  // tab; the feature categories follow in catalog order, starting with Core
+  // Workspaces. A `#<category>` hash (the old jump-row links) picks its tab
+  // instead, and `#cards` / `#cards-vision` picks CARDS. Typing a search while
+  // CARDS is only the default lands on the first category that still matches;
+  // when a search empties the selected category, the first category that still
+  // has matches is shown rather than an empty panel.
+  const [activeCategory, setActiveCategory] = useState<FeatureCategory | typeof CARDS_TAB | null>(null);
+  const requestedTab = activeCategory ?? (cardsEnabled && !query.trim() ? CARDS_TAB : null);
+  const showCards = cardsEnabled && requestedTab === CARDS_TAB;
+  const activeSection = showCards
+    ? undefined
+    : (sections.find((section) => section.category === requestedTab) ?? sections[0]);
   const ActiveIcon = activeSection ? CATEGORY_ICONS[activeSection.category] : LayoutGrid;
+  const tabCount = sections.length + (cardsEnabled ? 1 : 0);
 
   useEffect(() => {
     const hash = window.location.hash.slice(1);
-    if (hash && hash in CATEGORY_ICONS) setActiveCategory(hash as FeatureCategory);
+    if (hash === CARDS_TAB || hash === "cards-vision") setActiveCategory(CARDS_TAB);
+    else if (hash && hash in CATEGORY_ICONS) setActiveCategory(hash as FeatureCategory);
   }, []);
 
   // A card's hover colour comes from its place in the whole catalog plus the
@@ -603,7 +604,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
           <Reveal delay={80}>
             <h1 className="text-4xl leading-[1.08] font-bold tracking-tight text-balance text-foreground sm:text-5xl">
  
-              <span className="da-shimmer-text">Debate fiats destiny.</span>
+              <span className="da-shimmer-text">Debate fiats destiny</span>
           
           
 
@@ -653,8 +654,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
               </Reveal>
             </div>
 
-            {/* Under the video: the five store buttons (Microsoft, Mac App Store, Linux, App Store, Google Play) in equal cells, then
-                the DOI badges. Desktop badges come from the same library as the store
+            {/* Under the video: the five store buttons (Microsoft, Mac App Store, Linux, App Store, Google Play) in equal cells. Desktop badges come from the same library as the store
                 badges, pointed at the direct installers rather than the stores the macOS
                 and Windows artwork names. */}
             <Reveal delay={120}>
@@ -665,9 +665,6 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
                   ))}
                   <GooglePlayCell />
                 </div>
-                <div className="flex w-full justify-center" data-testid="doi-badges">
-                  <ReadmeBadgeRow row={DOI_BADGE_ROW} />
-                </div>
               </div>
             </Reveal>
           </div>
@@ -675,7 +672,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
 
           <div className="mt-12 flex flex-col items-center gap-6" data-testid="hero-badges">
         <Reveal delay={340}>
-            {/* README badge rows, without the Docs shield. */}
+            {/* Homepage badge rows (see homepage-badges.ts). */}
             <div className="flex flex-col items-center gap-2" data-testid="readme-badges">
               {HOMEPAGE_BADGE_ROWS.map((row, rowIndex) => (
                 <ReadmeBadgeRow key={rowIndex} row={row} />
@@ -739,98 +736,57 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
         </div>
       </section>
 
-      {/* The CARDS overview and vision, moved here from `/research/cards`'s empty state. */}
-      <section
-        id="cards-vision"
-        aria-label="CARDS vision"
-        className="mx-auto max-w-6xl scroll-mt-20 px-4 pb-16 sm:px-6 lg:px-8"
-      >
-
-
-          <Reveal delay={220}>
-            <div className="relative mx-auto mt-8 max-w-xl">
-              {/* Above the input, not just before it: the field's own
-                  `backdrop-blur` paints a layer that would otherwise wash the
-                  glyph out. */}
-              <Search
-                aria-hidden
-                className="pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-              <Input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search features by name, description, route, or keyword…"
-                aria-label="Search features"
-                className="h-11 rounded-full border-border bg-card/80 pl-10 backdrop-blur-sm"
-              />
-            </div>
-        </Reveal>
-        
-        <Reveal className="mx-auto mb-8 max-w-2xl text-center">
-          <span className="da-accent-fill mb-4 inline-flex size-10 items-center justify-center rounded-xl">
-            <Sparkles className="size-5" />
-          </span>
-          <h2 className="text-2xl font-semibold tracking-tight text-balance text-foreground">
-            {CARDS_TITLE}
-          </h2>
-          
-        </Reveal>
-
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <Reveal>
-            <SpotlightCard className="h-full">
-              <div className="h-full p-6">
-                <h3 className="mb-3 text-base font-semibold text-foreground">Overview</h3>
-                <p className="text-sm leading-relaxed text-muted-foreground">{CARDS_OVERVIEW}</p>
-              </div>
-            </SpotlightCard>
-          </Reveal>
-          <Reveal delay={70}>
-            <SpotlightCard className="h-full">
-              <div className="h-full p-6">
-                <h3 className="mb-3 text-base font-semibold text-foreground">Features &amp; Capabilities</h3>
-                <ul className="list-disc space-y-2 pl-4 text-sm leading-relaxed text-muted-foreground">
-                  {CARDS_CAPABILITIES.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              </div>
-            </SpotlightCard>
-          </Reveal>
-        </div>
-
-        <ol className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-          {CARDS_VISION.map((point, index) => (
-            <Reveal key={point.title} as="li" delay={(index % 2) * 70}>
-              <SpotlightCard className="h-full" hueShift={cardHueShift(index, hueOffset)}>
-                <div className="h-full p-6">
-                  <h3 className="mb-2 text-base font-semibold text-foreground">
-                    <span className="mr-2 tabular-nums text-muted-foreground">{index + 1}.</span>
-                    {point.title}
-                  </h3>
-                  {point.paragraphs.map((paragraph) => (
-                    <p
-                      key={paragraph}
-                      className="mt-2 text-sm leading-relaxed text-muted-foreground first:mt-0"
-                    >
-                      {paragraph}
-                    </p>
-                  ))}
-                </div>
-              </SpotlightCard>
-            </Reveal>
-          ))}
-        </ol>
-      </section>
-
       <section id="catalog" className="mx-auto max-w-6xl px-4 pb-20 sm:px-6 lg:px-8">
-        {sections.length > 1 ? (
+        <Reveal delay={220}>
+          <div className="relative mx-auto mb-8 max-w-xl">
+            {/* Above the input, not just before it: the field's own
+                `backdrop-blur` paints a layer that would otherwise wash the
+                glyph out. */}
+            <Search
+              aria-hidden
+              className="pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setActiveCategory((current) => (current === CARDS_TAB ? null : current));
+              }}
+              placeholder="Search features by name, description, route, or keyword…"
+              aria-label="Search features"
+              className="h-11 rounded-full border-border bg-card/80 pl-10 backdrop-blur-sm"
+            />
+          </div>
+        </Reveal>
+
+        {tabCount > 1 ? (
           <Reveal>
             <div
               role="tablist"
               aria-label="Feature categories"
               className="mb-10 flex flex-wrap justify-center gap-2"
             >
+              {cardsEnabled ? (
+                <button
+                  type="button"
+                  role="tab"
+                  id={`features-tab-${CARDS_TAB}`}
+                  aria-selected={showCards}
+                  aria-controls="cards-vision"
+                  data-state={showCards ? "active" : "inactive"}
+                  onClick={() => setActiveCategory(CARDS_TAB)}
+                  className={cn(
+                    "da-chip inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs backdrop-blur-sm transition-colors",
+                    showCards
+                      ? "da-accent-fill border-transparent font-semibold"
+                      : "border-border bg-card/70 text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Sparkles className="size-3.5" />
+                  CARDS
+                  <span className="tabular-nums opacity-60">({CARDS_VISION.length})</span>
+                </button>
+              ) : null}
               {sections.map((section) => {
                 const Icon = CATEGORY_ICONS[section.category];
                 const selected = section.category === activeSection?.category;
@@ -861,15 +817,80 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
           </Reveal>
         ) : null}
 
-        {!activeSection ? (
+        {showCards ? (
+          <section
+            key={CARDS_TAB}
+            id="cards-vision"
+            role={tabCount > 1 ? "tabpanel" : undefined}
+            aria-labelledby={tabCount > 1 ? `features-tab-${CARDS_TAB}` : undefined}
+            aria-label={tabCount > 1 ? undefined : "CARDS vision"}
+            data-testid={`features-tabpanel-${CARDS_TAB}`}
+            className="scroll-mt-20"
+          >
+            <Reveal className="mx-auto mb-8 max-w-2xl text-center">
+              <span className="da-accent-fill mb-4 inline-flex size-10 items-center justify-center rounded-xl">
+                <Sparkles className="size-5" />
+              </span>
+              <h2 className="text-2xl font-semibold tracking-tight text-balance text-foreground">
+                {CARDS_TITLE}
+              </h2>
+            </Reveal>
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Reveal>
+                <SpotlightCard className="h-full">
+                  <div className="h-full p-6">
+                    <h3 className="mb-3 text-base font-semibold text-foreground">Overview</h3>
+                    <p className="text-sm leading-relaxed text-muted-foreground">{CARDS_OVERVIEW}</p>
+                  </div>
+                </SpotlightCard>
+              </Reveal>
+              <Reveal delay={70}>
+                <SpotlightCard className="h-full">
+                  <div className="h-full p-6">
+                    <h3 className="mb-3 text-base font-semibold text-foreground">Features &amp; Capabilities</h3>
+                    <ul className="list-disc space-y-2 pl-4 text-sm leading-relaxed text-muted-foreground">
+                      {CARDS_CAPABILITIES.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </SpotlightCard>
+              </Reveal>
+            </div>
+
+            <ol className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+              {CARDS_VISION.map((point, index) => (
+                <Reveal key={point.title} as="li" delay={(index % 2) * 70}>
+                  <SpotlightCard className="h-full" hueShift={cardHueShift(index, hueOffset)}>
+                    <div className="h-full p-6">
+                      <h3 className="mb-2 text-base font-semibold text-foreground">
+                        <span className="mr-2 tabular-nums text-muted-foreground">{index + 1}.</span>
+                        {point.title}
+                      </h3>
+                      {point.paragraphs.map((paragraph) => (
+                        <p
+                          key={paragraph}
+                          className="mt-2 text-sm leading-relaxed text-muted-foreground first:mt-0"
+                        >
+                          {paragraph}
+                        </p>
+                      ))}
+                    </div>
+                  </SpotlightCard>
+                </Reveal>
+              ))}
+            </ol>
+          </section>
+        ) : !activeSection ? (
           <EmptyState title={`No features match "${query}".`} />
         ) : (
           <section
             key={activeSection.category}
             id={activeSection.category}
-            role={sections.length > 1 ? "tabpanel" : undefined}
+            role={tabCount > 1 ? "tabpanel" : undefined}
             aria-labelledby={
-              sections.length > 1 ? `features-tab-${activeSection.category}` : undefined
+              tabCount > 1 ? `features-tab-${activeSection.category}` : undefined
             }
             data-testid={`features-tabpanel-${activeSection.category}`}
             className="scroll-mt-20"

@@ -25,7 +25,6 @@ import { fetchSchoolElite, HS_ELITE_COUNT, HS_ELITE_RANK_SEASONS, HS_ELITE_WINDO
 import { schoolSeasonKey, type SchoolSeasonEvent } from "../../school-seasons"
 import { ChartContainer, type ChartConfig } from "../ui/charts/chart"
 import { useSchoolLogo } from "../lib/school-art-settings"
-import { SchoolTypeMark } from "../SchoolTypeMark"
 import { useNdtHistory } from "./ndtHistory"
 import { HighSchoolMark } from "./HighSchoolMark"
 import { schoolHref } from "./rankingProfileHelpers"
@@ -142,22 +141,11 @@ function tooltipPosition(point: HoverPoint, width: number) {
 export function EliteChipMark({ name }: { name: string }) {
   const logo = useSchoolLogo(name)
   if (!logo) return <span>{eliteShortName(name)}</span>
-  const type = <SchoolTypeMark school={name} college />
   if (typeof logo === "function") {
     const Logo = logo
-    return (
-      <>
-        <Logo aria-hidden className="h-4 w-auto shrink-0" />
-        {type}
-      </>
-    )
+    return <Logo aria-hidden className="h-4 w-auto shrink-0" />
   }
-  return (
-    <>
-      <img src={typeof logo === "string" ? logo : logo.src} alt="" aria-hidden className="h-4 w-auto shrink-0" />
-      {type}
-    </>
-  )
+  return <img src={typeof logo === "string" ? logo : logo.src} alt="" aria-hidden className="h-4 w-auto shrink-0" />
 }
 
 function SeasonTooltip({

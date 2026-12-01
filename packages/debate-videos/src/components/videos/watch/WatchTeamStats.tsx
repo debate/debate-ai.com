@@ -43,7 +43,7 @@ import {
 } from "@debate-ai/rankings"
 import { useAllRankingDatasets } from "@debate-ai/rankings/src/leaderboard/hooks/useAllRankingDatasets"
 import { currentSeasonYear } from "@debate-ai/rankings/src/leaderboard/leaderboardUtils"
-import { LegendStatusBadge } from "@debate-ai/rankings/src/leaderboard/LegendStatusBadge"
+import { RatingBadge } from "@debate-ai/rankings/src/leaderboard/RatingBadge"
 import { getSchoolMascot } from "@debate-ai/rankings/src/leaderboard/lib/schoolMascots"
 import { useShowSchoolMascots } from "@debate-ai/rankings/src/leaderboard/lib/school-art-settings"
 import { pastTeamHref } from "@debate-ai/rankings/src/leaderboard/profile/pastTeamHelpers"
@@ -309,7 +309,7 @@ function TeamCard({
           value={
             <>
               {formatSiteRating(entry.adjustedRating)}
-              <LegendStatusBadge rating={entry.adjustedRating} className="ml-1" />
+              <RatingBadge rating={entry.adjustedRating} className="ml-1" />
             </>
           }
         />

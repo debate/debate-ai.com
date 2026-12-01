@@ -139,7 +139,7 @@ export async function dispatchDeploy(creds: GithubCredentials, now = Date.now())
   const app = appInput(creds.wranglerPath);
   const res = await raw(creds, `${repoPath(creds)}/actions/workflows/${encodeURIComponent(creds.workflow)}/dispatches`, {
     method: "POST",
-    body: JSON.stringify({ ref: creds.branch, return_run_details: true, ...(app ? { inputs: { app } } : {}) }),
+    body: JSON.stringify({ ref: creds.branch, return_run_details: true, inputs: { ...(app ? { app } : {}), deploy_production: true } }),
   });
   if (!res.ok) return fail(creds, res);
   const body = (await res.json().catch(() => null)) as { workflow_run_id?: number; html_url?: string } | null;

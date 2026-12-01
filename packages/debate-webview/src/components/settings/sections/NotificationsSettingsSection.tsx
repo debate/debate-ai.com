@@ -1,15 +1,24 @@
 "use client"
 
 /**
- * @fileoverview Settings → Notifications: unsubscribe from all emails, and
- * enable OS/browser push via the native Tauri wrapper (or the Web Notification
- * API in a regular browser).
+ * @fileoverview Settings → Notifications: a per-category table with a Notices
+ * (in-app) and an Emails switch on every row, the global unsubscribe from all
+ * email, and OS/browser push via the native Tauri wrapper (or the Web
+ * Notification API in a regular browser).
  *
  * @module components/settings/sections/NotificationsSettingsSection
  */
 
 import { useCallback, useEffect, useState } from "react"
 import { Bell, Mail } from "lucide-react"
+import { Switch } from "@debate-ai/qwksearch/components/ui/switch"
+import {
+  NOTIFICATION_CATEGORIES,
+  defaultNotificationPreferences,
+  type CategoryPreference,
+  type NotificationCategoryId,
+  type NotificationPreferences,
+} from "../../../lib/notifications/preferences"
 import {
   enablePushNotifications,
   getPushNotificationPermission,
@@ -21,6 +30,7 @@ interface NotificationSettings {
   email: string
   emailUnsubscribed: boolean
   pushEnabled: boolean | null
+  preferences?: NotificationPreferences
 }
 
 const boxStyle = {
@@ -58,9 +68,11 @@ async function readError(res: Response): Promise<string> {
  */
 export function NotificationsSettingsSection({ signedIn }: { signedIn: boolean }) {
   const [settings, setSettings] = useState<NotificationSettings | null>(null)
+  const [staff, setStaff] = useState(false)
   const [permission, setPermission] = useState<PushPermission>("unsupported")
   const [loading, setLoading] = useState(signedIn)
   const [busy, setBusy] = useState<"email" | "push" | null>(null)
+  const [busyCategory, setBusyCategory] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -75,8 +87,9 @@ export function NotificationsSettingsSection({ signedIn }: { signedIn: boolean }
     try {
       const res = await fetch("/api/settings/notifications")
       if (!res.ok) throw new Error(await readError(res))
-      const body = (await res.json()) as { notifications: NotificationSettings }
+      const body = (await res.json()) as { notifications: NotificationSettings; staff?: boolean }
       setSettings(body.notifications)
+      setStaff(body.staff === true)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load notification settings.")
     } finally {
@@ -92,7 +105,11 @@ export function NotificationsSettingsSection({ signedIn }: { signedIn: boolean }
     void getPushNotificationPermission().then(setPermission)
   }, [])
 
-  const save = async (patch: { emailUnsubscribed?: boolean; pushEnabled?: boolean }) => {
+  const save = async (patch: {
+    emailUnsubscribed?: boolean
+    pushEnabled?: boolean
+    preferences?: Partial<Record<NotificationCategoryId, Partial<CategoryPreference>>>
+  }) => {
     setError(null)
     setMessage(null)
     const res = await fetch("/api/settings/notifications", {
@@ -103,6 +120,20 @@ export function NotificationsSettingsSection({ signedIn }: { signedIn: boolean }
     if (!res.ok) throw new Error(await readError(res))
     const body = (await res.json()) as { notifications: NotificationSettings }
     setSettings(body.notifications)
+  }
+
+  const setCategory = async (id: NotificationCategoryId, key: keyof CategoryPreference, value: boolean) => {
+    const busyKey = `${id}:${key}`
+    setBusyCategory(busyKey)
+    setError(null)
+    setMessage(null)
+    try {
+      await save({ preferences: { [id]: { [key]: value } } })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save that preference.")
+    } finally {
+      setBusyCategory(null)
+    }
   }
 
   const toggleEmail = async (unsubscribe: boolean) => {
@@ -175,6 +206,8 @@ export function NotificationsSettingsSection({ signedIn }: { signedIn: boolean }
     )
   }
 
+  const preferences = settings?.preferences ?? defaultNotificationPreferences()
+
   if (loading && !settings) {
     return <p className="text-sm text-muted-foreground">Loading notification settings…</p>
   }
@@ -189,6 +222,8 @@ export function NotificationsSettingsSection({ signedIn }: { signedIn: boolean }
         <p style={hintStyle}>
           Every Debate AI email includes an Unsubscribe link. Opting out stops all mail to{" "}
           <strong>{settings?.email ?? "your address"}</strong> (sign-in links still work).
+          Below, choose which kinds of activity show up as in-app notices and which are also emailed. Notices
+          are separate from email, so they keep working when you unsubscribe.
         </p>
         {settings?.emailUnsubscribed ? (
           <button
@@ -209,6 +244,54 @@ export function NotificationsSettingsSection({ signedIn }: { signedIn: boolean }
             {busy === "email" ? "Saving…" : "Unsubscribe from all emails"}
           </button>
         )}
+
+        <table className="mt-4 w-full border-collapse text-left text-sm" aria-label="Notification preferences by category">
+          <thead>
+            <tr className="text-xs text-muted-foreground">
+              <th scope="col" className="py-1.5 pr-3 font-medium">Category</th>
+              <th scope="col" className="w-20 px-2 py-1.5 text-center font-medium">Notices</th>
+              <th scope="col" className="w-20 px-2 py-1.5 text-center font-medium">Emails</th>
+            </tr>
+          </thead>
+          <tbody>
+            {NOTIFICATION_CATEGORIES.filter((category) => !("staffOnly" in category && category.staffOnly) || staff).map(
+              (category) => {
+                const pref = preferences[category.id]
+                const emailsOff = settings?.emailUnsubscribed === true
+                return (
+                  <tr key={category.id} className="border-t border-border/60 align-top">
+                    <th scope="row" className="py-2 pr-3 font-normal">
+                      <div className="font-medium">{category.label}</div>
+                      <div className="text-xs text-muted-foreground">{category.description}</div>
+                    </th>
+                    <td className="px-2 py-2 text-center">
+                      <Switch
+                        aria-label={`${category.label}: in-app notices`}
+                        checked={pref.notices}
+                        disabled={busyCategory === `${category.id}:notices`}
+                        onCheckedChange={(value) => void setCategory(category.id, "notices", value)}
+                      />
+                    </td>
+                    <td className="px-2 py-2 text-center">
+                      <Switch
+                        aria-label={`${category.label}: emails`}
+                        checked={pref.emails && !emailsOff}
+                        disabled={emailsOff || busyCategory === `${category.id}:emails`}
+                        onCheckedChange={(value) => void setCategory(category.id, "emails", value)}
+                      />
+                    </td>
+                  </tr>
+                )
+              },
+            )}
+          </tbody>
+        </table>
+        {settings?.emailUnsubscribed ? (
+          <p style={{ ...hintStyle, margin: "10px 0 0" }}>
+            You are unsubscribed from all email, so every Emails switch is off. Resubscribe to turn them back on
+            (your choices are kept).
+          </p>
+        ) : null}
       </section>
 
       <section style={boxStyle} aria-labelledby="settings-push-notifications-heading">
