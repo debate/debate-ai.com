@@ -41,6 +41,16 @@ describe("fetchModelSpeech", () => {
     expect(fetchMock.mock.calls[1]?.[0]).toBe(DEFAULT_QWKSEARCH_VOICE_URL);
   });
 
+  it("asks QwkSearch for Kokoro, never Deepgram, when it goes straight from the browser", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(json(429)).mockResolvedValueOnce(audio());
+    vi.stubGlobal("fetch", fetchMock);
+    await fetchModelSpeech("hi", { provider: "deepgram", voice: "aura-luna-en" }, { browserKokoro: null });
+    const [, site] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const [, direct] = fetchMock.mock.calls[1] as unknown as [string, RequestInit];
+    expect(JSON.parse(site.body as string)).toEqual({ text: "hi", provider: "deepgram", voice: "aura-luna-en" });
+    expect(JSON.parse(direct.body as string)).toEqual({ text: "hi", provider: "kokoro" });
+  });
+
   it("returns null when every route fails, so the browser voice reads", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(json(429)).mockResolvedValueOnce(json(429)));
     expect(await fetchModelSpeech("hi", voice, { browserKokoro: null })).toBeNull();

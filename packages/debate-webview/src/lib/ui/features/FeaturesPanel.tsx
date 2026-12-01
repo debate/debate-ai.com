@@ -28,7 +28,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import {
   Dumbbell,
   ExternalLink,
@@ -36,7 +36,6 @@ import {
   LayoutGrid,
   Library,
   Play,
-  Puzzle,
   Radar,
   Search,
   Sparkles,
@@ -55,7 +54,9 @@ import {
   DialogTitle,
 } from "../../../ui/primitives/dialog";
 
+import { EXTENSION_ID } from "../../config/site";
 import { Input } from "../../../ui/primitives/input";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../../ui/primitives/tooltip";
 import { cn } from "../../../ui/lib/utils";
 import { EmptyState } from "../../../ui/panels/panel-shell";
 import {
@@ -281,6 +282,59 @@ function StoreBadgeFrame({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * The Chrome Web Store button, a cell of the same size and badge style as the
+ * desktop, iOS and Android cells. Hovering or keyboard-focusing it shows a
+ * tooltip listing what only the extension does.
+ *
+ * The same list is also rendered as a visually hidden description that the
+ * link points at with `aria-describedby`, so screen readers get it whether or
+ * not the tooltip is open. Touch devices never open Radix tooltips from a tap,
+ * so a tap simply follows the link to the Chrome Web Store.
+ */
+function ChromeExtensionCell() {
+  const descriptionId = useId();
+  const cellRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    // The badge library renders the anchor and takes no ARIA props.
+    cellRef.current?.querySelector("a")?.setAttribute("aria-describedby", descriptionId);
+  }, [descriptionId]);
+
+  const features = EXTENSION_DOWNLOAD_FEATURES.map((feature) => (
+    <li key={feature.title}>
+      <span className="font-medium">{feature.title}{/[?!.]$/.test(feature.title) ? "" : "."}</span> {feature.detail}
+    </li>
+  ));
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <div
+          ref={cellRef}
+          className={DOWNLOAD_CELL_CLASS}
+          data-testid="extension-download"
+          aria-describedby={descriptionId}
+        >
+          <StoreBadgeFrame>
+            <DownloadAppButton
+              platform="chrome-extension-white"
+              appId={EXTENSION_ID}
+              alt="Add Debate AI to Chrome from the Chrome Web Store"
+            />
+          </StoreBadgeFrame>
+          <ul id={descriptionId} className="sr-only" data-testid="extension-features">
+            {features}
+          </ul>
+        </div>
+      </TooltipTrigger>
+      <TooltipContent side="top" sideOffset={6} className="max-w-xs text-left" data-testid="extension-tooltip">
+        <ul className="flex flex-col gap-1.5">{features}</ul>
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
 /** Google Play, as a cell of the same size as the desktop and iOS cells; it has no format captions. */
 function GooglePlayCell() {
   return (
@@ -293,12 +347,12 @@ function GooglePlayCell() {
 }
 
 /**
- * Width of one cell in the native downloads row. Three to a row in the narrow
- * hero column (3 + 2), five across on tablets where the column is full width,
- * so rows are always evenly split and every cell is the same size.
+ * Width of one cell in the downloads row (Chrome, Microsoft, Mac App Store,
+ * Linux, App Store, Google Play). Three to a row, so the six cells split into
+ * two even rows and every cell is the same size.
  */
 const DOWNLOAD_CELL_CLASS =
-  "flex min-w-0 max-w-44 basis-[calc((100%-1.5rem)/3)] flex-col items-center gap-1 sm:max-lg:basis-[calc((100%-3rem)/5)]";
+  "flex min-w-0 max-w-44 basis-[calc((100%-1.5rem)/3)] flex-col items-center gap-1";
 
 /**
  * One platform's installer badge with its format links underneath.
@@ -660,31 +714,6 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
           </Reveal>
 
 
-          <Reveal delay={400}>
-            <div
-              id="downloads"
-              className="mt-8 flex w-full flex-col items-center gap-3 scroll-mt-20 lg:items-start"
-              data-testid="downloads"
-            >
-              {/* The Chrome extension, in its own box with what only it does. */}
-              <div
-                className="flex w-full max-w-xl flex-col items-center gap-3 rounded-xl border border-border bg-card/60 p-4 text-left"
-                data-testid="extension-download"
-              >
-                <DownloadAppButton platform="chrome-extension-white" appId="noecbaibfhbmpapofcdkgchfifmoinfj" />
-                <ul className="flex flex-col gap-1.5 text-sm text-muted-foreground" data-testid="extension-features">
-                  {EXTENSION_DOWNLOAD_FEATURES.map((feature) => (
-                    <li key={feature.title} className="flex gap-2">
-                      <Puzzle className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-                      <span>
-                        <span className="font-medium text-foreground">{feature.title}.</span> {feature.detail}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </Reveal>
 
           </div>
 
@@ -699,12 +728,17 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
               </Reveal>
             </div>
 
-            {/* Under the video: the five store buttons (Microsoft, Mac App Store, Linux, App Store, Google Play) in equal cells. Desktop badges come from the same library as the store
+            {/* Under the video: the six store buttons (Chrome Web Store, Microsoft, Mac App Store, Linux, App Store, Google Play) in equal cells. Desktop badges come from the same library as the store
                 badges, pointed at the direct installers rather than the stores the macOS
                 and Windows artwork names. */}
             <Reveal delay={120}>
-              <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-4" data-testid="native-downloads">
+              <div
+                id="downloads"
+                className="mx-auto flex w-full max-w-2xl scroll-mt-20 flex-col items-center gap-4"
+                data-testid="native-downloads"
+              >
                 <div className="flex w-full flex-wrap items-start justify-center gap-3" data-testid="desktop-downloads">
+                  <ChromeExtensionCell />
                   {DESKTOP_DOWNLOADS.map((platform) => (
                     <DesktopDownloadCell key={platform.id} platform={platform} />
                   ))}
