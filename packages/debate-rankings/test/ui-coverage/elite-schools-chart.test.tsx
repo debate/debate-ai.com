@@ -316,6 +316,19 @@ describe("HsEliteSchoolsSection", () => {
     expect(view.container.querySelector("a")?.getAttribute("href")).toMatch(/^\/.*alpha/i);
   });
 
+  it("shows the Policy chart without a heading or intro, at two-thirds height", async () => {
+    m.fetchElite.mockResolvedValue(chart);
+    view = await mount(<HsEliteSchoolsSection event="Policy" />);
+    expect(view.container.querySelector("h2")).toBeNull();
+    expect(view.container.textContent).not.toContain("Tournament of Champions finishes");
+    expect(view.container.textContent).not.toContain("top high school Policy programs");
+    expect(chips(view.container).length).toBeGreaterThan(0);
+    const chartClass = view.container.querySelector('[data-slot="chart"]')?.className ?? "";
+    expect(chartClass).toContain("h-[307px]");
+    expect(chartClass).toContain("sm:h-[347px]");
+    expect(chartClass).not.toContain("h-[460px]");
+  });
+
   it("renders nothing when the chart fails to load", async () => {
     m.fetchElite.mockRejectedValue(new Error("down"));
     view = await mount(<HsEliteSchoolsSection event="Policy" />);
@@ -328,7 +341,7 @@ describe("HsEliteSchoolsSection", () => {
       event === "Policy" ? Promise.resolve(chart) : new Promise(() => {}),
     );
     view = await mount(<HsEliteSchoolsSection event="Policy" />);
-    expect(view.container.querySelector("h2")?.textContent).toContain("Policy");
+    expect(view.container.querySelector("section")?.getAttribute("aria-label")).toContain("Policy");
     await view.rerender(<HsEliteSchoolsSection event="Lincoln-Douglas" />);
     expect(view.container.textContent).toBe("Loading the top 20 chart...");
     expect(m.fetchElite).toHaveBeenLastCalledWith("Lincoln-Douglas");

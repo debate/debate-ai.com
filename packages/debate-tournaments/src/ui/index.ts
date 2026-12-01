@@ -31,6 +31,7 @@ export {
   type JudgeProfileLookup,
   type JudgeProfileQuery,
   type PairingJudge,
+  type RatingBadgeComponent,
   type TeamHoverCardComponent,
   type TeamRating,
   type TeamRatingLookup,
