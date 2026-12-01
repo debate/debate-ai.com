@@ -376,3 +376,38 @@ describe("iOS sideload download", () => {
     expect(open).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("Chrome extension download button tooltip", () => {
+  const link = () => document.querySelector<HTMLAnchorElement>("[data-testid=extension-download] a")!;
+
+  it("is a link to the Chrome Web Store whose accessible description is the feature list", async () => {
+    mount(<FeaturesPanel />);
+    await flush();
+    expect(link().getAttribute("href")).toContain("chromewebstore.google.com/detail/");
+    expect(link().getAttribute("target")).toBe("_blank");
+    const described = document.getElementById(link().getAttribute("aria-describedby")!)!;
+    expect(described.textContent).toContain("Read cards on the page.");
+    expect(described.textContent).toContain("Already cut? The popup checks the page");
+    expect(described.textContent).not.toContain("Already cut?.");
+  });
+
+  it("shows the four-item tooltip on keyboard focus and hides it on Escape", async () => {
+    mount(<FeaturesPanel />);
+    await flush();
+    expect(document.querySelector("[data-testid=extension-tooltip]")).toBeNull();
+    await act(async () => {
+      link().focus();
+    });
+    await flush();
+    const tip = document.querySelector("[data-testid=extension-tooltip]")!;
+    expect(tip).toBeTruthy();
+    expect(tip.querySelectorAll("li")).toHaveLength(4);
+    expect(tip.textContent).toContain("Search any selection. Select text and press ` to search it");
+    expect(tip.className).toContain("max-w-xs");
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    await flush();
+    expect(document.querySelector("[data-testid=extension-tooltip]")).toBeNull();
+  });
+});
