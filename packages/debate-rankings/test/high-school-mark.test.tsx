@@ -41,13 +41,11 @@ describe("HighSchoolMark", () => {
   it("prints the wordmark, then the bare state code, with the name for screen readers", async () => {
     view = await mount(<HighSchoolMark school="The Greenhill School (TX)" />)
     const children = [...view.container.children]
-    expect(children.map((el) => el.tagName)).toEqual(["IMG", "SPAN", "SPAN", "SPAN"])
+    expect(children.map((el) => el.tagName)).toEqual(["IMG", "SPAN", "SPAN"])
     expect(children[1]!.textContent).toBe("TX")
-    // Greenhill is private: a lock mark with a "Private school" label follows the state code.
-    expect(children[2]!.getAttribute("data-school-type-mark")).toBe("private")
-    expect(children[2]!.getAttribute("aria-label")).toBe("Private school")
-    expect(children[3]!.className).toBe("sr-only")
-    expect(children[3]!.textContent).toBe("The Greenhill School")
+    expect(view.container.querySelector("[data-school-type-mark]")).toBeNull()
+    expect(children[2]!.className).toBe("sr-only")
+    expect(children[2]!.textContent).toBe("The Greenhill School")
     expect(view.container.textContent).not.toMatch(/\(TX\)/)
   })
 
