@@ -79,13 +79,39 @@ export function useCitationStyle(): CitationStyle {
   return useSyncExternalStore(subscribe, getSnapshot, () => DEFAULT_CITATION_STYLE)
 }
 
+/**
+ * The controls the build puts in an entry's summary besides its citation: the
+ * back-link button before it and the card-text status icon after it. They are
+ * left alone when the citation is rewritten.
+ */
+const SUMMARY_CONTROLS = "[data-reference-backlinks], .reference-quote-status"
+
+function isControl(node: Node): boolean {
+  return node instanceof Element && node.matches(SUMMARY_CONTROLS)
+}
+
 /** Rewrites every reference entry inside `root` in `style`. */
-function applyStyle(root: ParentNode, style: CitationStyle) {
+export function applyStyle(root: ParentNode, style: CitationStyle) {
   root.querySelectorAll<HTMLElement>("ol > li > details > summary").forEach((summary) => {
-    const chicago = summary.dataset.citeChicago ?? summary.innerHTML
-    summary.dataset.citeChicago = chicago
+    if (summary.dataset.citeChicago === undefined) {
+      const text = summary.cloneNode(true) as HTMLElement
+      text.querySelectorAll(SUMMARY_CONTROLS).forEach((control) => control.remove())
+      summary.dataset.citeChicago = text.innerHTML
+    }
+    const chicago = summary.dataset.citeChicago
     const next = formatCitation(chicago, style)
-    if (summary.innerHTML !== next) summary.innerHTML = next
+    const current = document.createElement("div")
+    Array.from(summary.childNodes).forEach((node) => {
+      if (!isControl(node)) current.appendChild(node.cloneNode(true))
+    })
+    if (current.innerHTML === next) return
+    Array.from(summary.childNodes).forEach((node) => {
+      if (!isControl(node)) node.remove()
+    })
+    const holder = document.createElement("template")
+    holder.innerHTML = next
+    const trailing = Array.from(summary.children).find((child) => !child.matches("[data-reference-backlinks]"))
+    summary.insertBefore(holder.content, trailing ?? null)
   })
 }
 
