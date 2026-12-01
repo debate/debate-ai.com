@@ -1,12 +1,14 @@
 /**
- * The 90-day rank baselines the rankings tables' +/− column compares against
+ * The monthly rank baselines the rankings tables' +/− column compares against
  * (`leaderboard/rankBaseline.ts` in `@debate-ai/rankings`).
  *
  * `rank_baselines` keeps each list's saved positions: one row per scope
  * (`team:hspf`, `school:VCX`) and save time, the rows as JSON. The daily cron
- * saves a list again once its newest save is 90 days old (or it has none),
- * and keeps the last three saves. The route serves the newest save that is at
- * least a day old, so a fresh save never shows every team at "0".
+ * saves a list on its first run of each UTC month (or when it has none), and
+ * keeps the last three saves. The route serves the newest save from before the
+ * current month: last month's when it exists, else the most recent earlier
+ * one, else nothing (the column stays hidden). This month's own save is never
+ * served, so it never shows every team at "0".
  *
  * Created on first use: the app has no tracked migrations (see
  * `lib/database/ensure-columns.ts`).
@@ -16,7 +18,7 @@ import { sql } from "drizzle-orm";
 import { clearExtinctionCache, loadRankingDataset, type RankingDatasetId } from "@debate-ai/rankings";
 import { DIVISION_CONFIG } from "@debate-ai/rankings/src/leaderboard/leaderboardUtils";
 import {
-  RANK_BASELINE_MIN_AGE_SECONDS,
+  rankBaselineCutoff,
   rankBaselineDue,
   type RankBaseline,
   type RankBaselineRow,
@@ -46,7 +48,7 @@ function ensureTable(db: Database): Promise<void> {
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 
-/** The newest save for `scope` that is at least a day old, or null. */
+/** The newest save for `scope` from before the current (UTC) month, or null. */
 export async function readRankBaseline(
   db: Database,
   scope: RankBaselineScope,
@@ -54,7 +56,7 @@ export async function readRankBaseline(
 ): Promise<RankBaseline | null> {
   await ensureTable(db);
   const [row] = (await db.all(
-    sql`SELECT captured_at, body FROM rank_baselines WHERE scope = ${scope} AND captured_at <= ${now - RANK_BASELINE_MIN_AGE_SECONDS} ORDER BY captured_at DESC LIMIT 1`,
+    sql`SELECT captured_at, body FROM rank_baselines WHERE scope = ${scope} AND captured_at < ${rankBaselineCutoff(now)} ORDER BY captured_at DESC LIMIT 1`,
   )) as { captured_at: number; body: string }[];
   if (!row) return null;
   try {
@@ -105,8 +107,8 @@ export const defaultRankBaselineSources: RankBaselineSources = {
 };
 
 /**
- * The daily cron's job: saves every list whose newest save is 90 days old
- * (or missing). A list that fails to load is skipped until tomorrow.
+ * The daily cron's job: saves every list that has no save yet this month. A
+ * list that fails to load is skipped until tomorrow.
  *
  * @returns The scopes saved this run.
  */

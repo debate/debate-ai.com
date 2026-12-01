@@ -4,11 +4,11 @@ import { getDBFromContext } from "@/lib/database/context";
 import { readRankBaseline } from "@/lib/rankings/rank-baseline-store";
 
 /**
- * @fileoverview The saved 90-day rank baseline for one list
+ * @fileoverview The saved monthly rank baseline for one list
  * (`?scope=team:hspf` or `?scope=school:VCX`), from D1
- * (`lib/rankings/rank-baseline-store.ts`). Answers `{ capturedAt: null }`
- * when no save is at least a day old yet, so the table falls back to last
- * season.
+ * (`lib/rankings/rank-baseline-store.ts`). Serves last month's save, or
+ * the most recent earlier one, and answers `{ capturedAt: null }` when there
+ * is none, so the table hides the +/− column.
  *
  * @module app/api/rankings/rank-baseline/route
  */

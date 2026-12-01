@@ -92,6 +92,47 @@ describe("NewsStreamPanel", () => {
     expect(text()).toContain("Today item");
   });
 
+  it("attributes organization posts and offers Debate AI / Organizations chips", async () => {
+    const ORG_ITEM: NewsItem = {
+      id: "org-post-1",
+      category: "organizations",
+      title: "Nationals recap",
+      body: "We won",
+      timestamp: NOW - 1000,
+      href: "/org/lincoln/posts/recap",
+      source: { name: "Lincoln High", logo: "https://img.example/l.png", href: "/org/lincoln" },
+    };
+    view = await mount(createElement(Panel, { extraItems: [...EXTRA, ORG_ITEM] }));
+
+    const card = cardFor("Nationals recap");
+    const sourceLink = Array.from(card.querySelectorAll("a")).find((a) => a.getAttribute("href") === "/org/lincoln");
+    expect(sourceLink?.textContent).toContain("Lincoln High");
+    expect(card.querySelector("img")?.getAttribute("src")).toBe("https://img.example/l.png");
+
+    const labels = Array.from(view.container.querySelectorAll("button")).map((el) => el.textContent);
+    expect(labels).toContain(NEWS_CATEGORY_LABELS.organizations);
+    expect(labels).toContain("Debate AI");
+
+    await click(buttonByText(view.container, NEWS_CATEGORY_LABELS.organizations));
+    expect(text()).toContain("Nationals recap");
+    expect(text()).not.toContain("Today item");
+
+    await click(buttonByText(view.container, "Debate AI"));
+    expect(text()).toContain("Today item");
+    expect(text()).not.toContain("Nationals recap");
+
+    await click(buttonByText(view.container, "All"));
+    expect(text()).toContain("Nationals recap");
+    expect(text()).toContain("Today item");
+  });
+
+  it("has no Debate AI chip when the feed has no organization posts", async () => {
+    view = await mount(createElement(Panel, { extraItems: EXTRA }));
+    const labels = Array.from(view.container.querySelectorAll("button")).map((el) => el.textContent);
+    expect(labels).not.toContain("Debate AI");
+    expect(labels).not.toContain(NEWS_CATEGORY_LABELS.organizations);
+  });
+
   it("marks an item read on hover (once) and toggles likes, pushing both through the sync adapter", async () => {
     const sync: NewsStreamSyncAdapter = {
       hydrate: vi.fn(async () => null),

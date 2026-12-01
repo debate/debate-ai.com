@@ -1,5 +1,5 @@
 /**
- * @fileoverview The "Top 10": the ten schools with the most NDT points over
+ * @fileoverview The "Top 20": the twenty schools with the most NDT points over
  * the last {@link ELITE_RANK_SEASONS} seasons (the last decade), ordered by
  * those points so #1 is the decade's leader, and where each ranked among
  * every NDT school season by season over the last {@link ELITE_SEASONS}
@@ -29,7 +29,7 @@ import {
 } from "./ndtAllSeasons"
 
 /** How many top schools the chart follows. */
-export const ELITE_COUNT = 10
+export const ELITE_COUNT = 20
 
 /** How many seasons back the chart goes, the latest included: the last twenty years. */
 export const ELITE_SEASONS = 20
@@ -170,7 +170,7 @@ export function eliteAccomplishments(school: NdtSchoolHistory, year: number): El
 }
 
 /**
- * Builds the Top 10 chart from the NDT school history.
+ * Builds the Top 20 chart from the NDT school history.
  *
  * @param history - The NDT's school history.
  * @param table - The all-seasons table, when already built: breaks ties in decade points.
@@ -250,7 +250,7 @@ export function buildEliteSchools(
 }
 
 /**
- * A school's short name for a Top 10 chip whose logo is missing or switched
+ * A school's short name for a Top 20 chip whose logo is missing or switched
  * off: drops "The", "University of" and trailing "University" / "College"
  * ("University of Kansas" → "Kansas", "Dartmouth College" → "Dartmouth").
  *

@@ -1,6 +1,6 @@
 /**
  * @fileoverview The bump chart at the top of the Schools rankings page.
- * College Policy keeps a Top 10 of the last decade ({@link buildEliteSchools});
+ * College Policy keeps a Top 20 of the last decade ({@link buildEliteSchools});
  * high school events use a Top 20 over the last twenty years
  * (`buildHsEliteSchools`). One line per school, ordered by those points
  * (#1 leads the ranking window), plotting where the school ranked among
@@ -25,12 +25,14 @@ import { fetchSchoolElite, HS_ELITE_COUNT, HS_ELITE_RANK_SEASONS, HS_ELITE_WINDO
 import { schoolSeasonKey, type SchoolSeasonEvent } from "../../school-seasons"
 import { ChartContainer, type ChartConfig } from "../ui/charts/chart"
 import { useSchoolLogo } from "../lib/school-art-settings"
+import { SchoolTypeMark } from "../SchoolTypeMark"
 import { useNdtHistory } from "./ndtHistory"
-import { EliteSchoolsBarChart, HighSchoolMark } from "./EliteSchoolsBarChart"
+import { HighSchoolMark } from "./HighSchoolMark"
 import { schoolHref } from "./rankingProfileHelpers"
 import { ndtSchoolDisplayName } from "./ndtAllSeasons"
 import {
   buildEliteSchools,
+  ELITE_COUNT,
   ELITE_RANK_FLOOR,
   ELITE_RANK_SEASONS,
   ELITE_SEASONS,
@@ -109,7 +111,7 @@ export interface EliteChartCopy {
   empty: string
   /** What a filled point marks, e.g. `"NDT titles"`. */
   titles: string
-  /** High school charts mark each school with its wordmark and bare state code, and add ranked bars. */
+  /** High school charts mark each school with its wordmark and bare state code. */
   highSchool?: boolean
   name: (school: EliteSchool) => string
   href: (school: EliteSchool) => string
@@ -140,11 +142,22 @@ function tooltipPosition(point: HoverPoint, width: number) {
 export function EliteChipMark({ name }: { name: string }) {
   const logo = useSchoolLogo(name)
   if (!logo) return <span>{eliteShortName(name)}</span>
+  const type = <SchoolTypeMark school={name} college />
   if (typeof logo === "function") {
     const Logo = logo
-    return <Logo aria-hidden className="h-4 w-auto shrink-0" />
+    return (
+      <>
+        <Logo aria-hidden className="h-4 w-auto shrink-0" />
+        {type}
+      </>
+    )
   }
-  return <img src={typeof logo === "string" ? logo : logo.src} alt="" aria-hidden className="h-4 w-auto shrink-0" />
+  return (
+    <>
+      <img src={typeof logo === "string" ? logo : logo.src} alt="" aria-hidden className="h-4 w-auto shrink-0" />
+      {type}
+    </>
+  )
 }
 
 function SeasonTooltip({
@@ -202,11 +215,11 @@ function decadeSpan(chart: EliteSchoolsChart, rankSeasons: number): string {
 /** The NDT chart's wording. */
 function ndtCopy(chart: EliteSchoolsChart): EliteChartCopy {
   return {
-    id: "ndt-top-10-title",
-    title: `Top 10: the top college programs of the last decade`,
+    id: "ndt-top-20-title",
+    title: `Top ${ELITE_COUNT}: the top college programs of the last decade`,
     intro: (
       <>
-        The ten schools with the most NDT points over the last {ELITE_RANK_SEASONS} seasons (
+        The twenty schools with the most NDT points over the last {ELITE_RANK_SEASONS} seasons (
         {decadeSpan(chart, ELITE_RANK_SEASONS)}), numbered by those points, charted over the last {ELITE_SEASONS}{" "}
         years: each season shows where the school ranked among every NDT school by its points over the last{" "}
         {ELITE_WINDOW} NDTs (elims, Copeland, first-round bids, speakers; pre-2000 at 0.6×). Hover a line to follow
@@ -348,6 +361,7 @@ export function EliteSchoolsBumpChart({
               reversed
               domain={[1, ELITE_RANK_FLOOR]}
               ticks={ticks}
+              interval={0}
               allowDecimals={false}
               tick={{ fontSize: 10 }}
               tickFormatter={(rank: number) => (rank === ELITE_RANK_FLOOR ? `${rank}+` : `#${rank}`)}
@@ -441,7 +455,7 @@ export function NdtEliteSchoolsSection({ className = "" }: { className?: string 
   if (!history) {
     return (
       <p className={`rounded-lg border px-4 py-6 text-center text-sm text-muted-foreground ${className}`}>
-        Loading the top 10 chart...
+        Loading the top {ELITE_COUNT} chart...
       </p>
     )
   }
@@ -512,7 +526,6 @@ export function HsEliteSchoolsSection({ event, className = "" }: { event: School
   return (
     <div className={`space-y-4 ${className}`}>
       <EliteSchoolsBumpChart key={event} chart={chart} copy={copy} />
-      <EliteSchoolsBarChart chart={chart} copy={copy} />
     </div>
   )
 }

@@ -178,11 +178,11 @@ interface SchoolRankingsTableProps {
    */
   ndt?: Readonly<Record<string, SchoolNdtSummary>>
   /**
-   * Places moved since last season, keyed by `schoolRankChangeKey`; the +/−
-   * column shows only when this is given (a previous season exists).
+   * Places moved since last month (or last available), keyed by `schoolRankChangeKey`; the +/−
+   * column shows only when this is given (an earlier saved ranking exists).
    */
   rankChanges?: RankChanges
-  /** Replaces the +/− header's tooltip (when the column compares with a saved 90-day baseline). */
+  /** Replaces the +/− header's tooltip (naming the saved baseline in use). */
   rankChangeTooltip?: string
   /**
    * Show the NDT column (college). `false` hides it, as high school tables do;

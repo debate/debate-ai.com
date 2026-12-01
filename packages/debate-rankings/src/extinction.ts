@@ -312,7 +312,8 @@ export const EXTINCTION_DATASET_FORMAT: Partial<Record<RankingDatasetId, DebateF
  * without this dozens of teams a season would pile up at the cap. With it, and
  * the 20%-higher {@link RATING_DIVISOR}, the best teams of every season from
  * 2015-16 on read in the 9s; the 100 (10.0) cap takes twice the Elo above 9.0
- * that the old 99 (9.9) cap did, so only the very best reach it.
+ * that the old 99 (9.9) cap did and also needs a balanced team, so only the
+ * very best, evenly strong teams reach it.
  * A constant shift keeps every rating gap, so win probabilities are unchanged.
  */
 export const EXTINCTION_ELO_SHIFT = 450;
@@ -395,7 +396,38 @@ export function extinctionEntries(data: CombinedDebateData): RankingEntry[] {
     };
   });
   rows.sort((a, b) => b.rating - a.rating || b.tocBids!.length - a.tocBids!.length || a.school.localeCompare(b.school));
-  return rows.map((row, i) => ({ ...row, rank: i + 1 }));
+  const withPartners = addPartnerRatings(rows);
+  return withPartners.map((row, i) => ({ ...row, rank: i + 1 }));
+}
+
+/** Lowercase, single-spaced debater name used to find the same debater in another entry. */
+function debaterId(name: string): string {
+  return name.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+/**
+ * Gives each two-debater entry the rating each of its debaters has in their
+ * *other* entries this season (the mean of those entries' `rating`), as
+ * `partnerRatings`. A debater with no other entry is left out, so most entries
+ * get none; the balance check (`isBalanced`) skips what it cannot see.
+ */
+export function addPartnerRatings(rows: readonly RankingEntry[]): RankingEntry[] {
+  const byDebater = new Map<string, { entry: RankingEntry; rating: number }[]>();
+  for (const entry of rows) {
+    for (const debater of entry.debaters ?? []) {
+      const id = debaterId(debater);
+      if (id) byDebater.set(id, [...(byDebater.get(id) ?? []), { entry, rating: entry.rating }]);
+    }
+  }
+  return rows.map((entry) => {
+    if ((entry.debaters?.length ?? 0) < 2) return entry;
+    const partnerRatings: number[] = [];
+    for (const debater of entry.debaters ?? []) {
+      const others = (byDebater.get(debaterId(debater)) ?? []).filter((o) => o.entry !== entry);
+      if (others.length > 0) partnerRatings.push(others.reduce((sum, o) => sum + o.rating, 0) / others.length);
+    }
+    return partnerRatings.length > 0 ? { ...entry, partnerRatings } : entry;
+  });
 }
 
 /**

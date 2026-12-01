@@ -38,6 +38,7 @@ vi.spyOn(window.history, "replaceState").mockImplementation((_state, _unused, ur
 const { LeaderboardPanel } = await import("../src/leaderboard/RankingsLeaderboardPanel");
 const { clearSchoolRankingsMemory } = await import("../src/leaderboard/hooks/useSchoolRankingsSnapshot");
 const { currentSeasonYear } = await import("../src/leaderboard/leaderboardUtils");
+const { clearRankBaselineCache } = await import("../src/leaderboard/rankBaseline");
 
 function entry(rank: number, name: string, school: string, adjustedRating: number): RankingEntry {
   return {
@@ -98,6 +99,7 @@ let view: Mounted | undefined;
 
 beforeEach(() => {
   clearSchoolRankingsMemory();
+  clearRankBaselineCache();
   m.search = "";
   m.pathname = "/rank";
   m.replace.mockReset();
@@ -162,31 +164,68 @@ describe("LeaderboardPanel", () => {
     expect(root.textContent).toContain('No entries match "nobody".');
   });
 
-  it("shows places moved since last season, and new for teams not ranked then", async () => {
-    const lastYear = currentSeasonYear() - 1;
-    m.loadRankingDataset.mockImplementation(async (id: string, year?: number) =>
-      year === lastYear
-        ? dataset(id, [
-            entry(1, "Doe & Roe", "Strake Jesuit", 1900),
-            entry(2, "Lee & Kim", "Harker", 1800),
-          ])
-        : id === "hspf"
-          ? PF
-          : dataset(id, [entry(1, `Top ${id}`, `School ${id}`, 1500)]),
-    );
-    view = await mount(<LeaderboardPanel />);
-    await flush();
-    await flush();
-    const root = view.container;
+  /** Answers the rank-baseline route with `body` (or a 404-style miss for `null`), and everything else with `other`. */
+  function stubBaseline(body: unknown, other?: (url: string) => Response) {
+    return vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+      const href = String(url);
+      if (href.startsWith("/api/rankings/rank-baseline")) {
+        return body === null ? new Response("{}", { status: 404 }) : new Response(JSON.stringify(body));
+      }
+      return other ? other(href) : new Response("{}", { status: 404 });
+    });
+  }
 
-    expect(m.loadRankingDataset).toHaveBeenCalledWith("hspf", lastYear);
-    expect(root.querySelector("thead")?.textContent).toContain("+/−");
-    const changes = [...root.querySelectorAll("tbody tr")].map((tr) => tr.querySelectorAll("td")[1]?.textContent);
-    // Kim & Lee 2 → 1, Doe & Roe 1 → 2, Ng & Oh unranked last season.
-    expect(changes).toEqual(["+1", "-1", "new"]);
+  const rowChanges = (root: HTMLElement) =>
+    [...root.querySelectorAll("tbody tr")].map((tr) => tr.querySelectorAll("td")[1]?.textContent);
 
-    await click(headerButton(root, "+/−"));
-    expect(rowNames(root)[0]).toContain("Kim & Lee");
+  it("shows places moved since last month's saved rankings, blank for teams not ranked then", async () => {
+    const savedAt = Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 1, 1, 12) / 1000;
+    const fetchSpy = stubBaseline({
+      scope: "team:hspf",
+      capturedAt: savedAt,
+      rows: [
+        { rank: 1, school: "Strake Jesuit", name: "Doe & Roe" },
+        { rank: 2, school: "Harker", name: "Lee & Kim" },
+      ],
+    });
+    try {
+      view = await mount(<LeaderboardPanel />);
+      await flush();
+      await flush();
+      const root = view.container;
+
+      expect(fetchSpy).toHaveBeenCalledWith("/api/rankings/rank-baseline?scope=team%3Ahspf");
+      // Last season's list is no longer loaded for the column.
+      expect(m.loadRankingDataset).not.toHaveBeenCalledWith("hspf", currentSeasonYear() - 1);
+      expect(root.querySelector("thead")?.textContent).toContain("+/−");
+      // Kim & Lee 2 → 1, Doe & Roe 1 → 2, Ng & Oh not in the save: blank, never "new".
+      expect(rowChanges(root)).toEqual(["+1", "-1", ""]);
+      const tooltip = root.querySelector('th [aria-label="About rank change"]')?.closest("[title]")?.getAttribute("title");
+      if (tooltip) expect(tooltip).toContain("last month's rankings");
+
+      await click(headerButton(root, "+/−"));
+      expect(rowNames(root)[0]).toContain("Kim & Lee");
+      expect(rowNames(root)[2]).toContain("Ng & Oh");
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it("hides the +/− column when no earlier saved ranking exists", async () => {
+    const fetchSpy = stubBaseline({ scope: "team:hspf", capturedAt: null, rows: null });
+    try {
+      view = await mount(<LeaderboardPanel />);
+      await flush();
+      await flush();
+      const root = view.container;
+
+      expect(root.querySelectorAll("tbody tr")).toHaveLength(3);
+      expect(root.querySelector("thead")?.textContent).not.toContain("+/−");
+      expect(root.textContent).not.toContain("new");
+      expect(m.loadRankingDataset).not.toHaveBeenCalledWith("hspf", currentSeasonYear() - 1);
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 
   it("switches division through the tabs and writes /rank/<format>", async () => {
@@ -244,7 +283,7 @@ describe("LeaderboardPanel", () => {
       expect(root.querySelector('[aria-label="Rankings view"]')).not.toBeNull();
       expect(root.querySelector('[aria-label="Parliamentary season"]')).toBeNull();
       expect(root.querySelector('[aria-label="Season"]')?.textContent).toContain("2024-25");
-      expect(String(fetchSpy.mock.calls[0]?.[0])).toBe("/api/rankings/npdl");
+      expect(fetchSpy.mock.calls.map((c) => String(c[0]))).toContain("/api/rankings/npdl");
 
       await pressTab(root, "Schools");
       expect(m.replace).toHaveBeenCalledWith("/rank/PARLI?by=schools");
@@ -264,6 +303,11 @@ describe("LeaderboardPanel", () => {
   it("shows the four events and Parli plus a Teams/Schools toggle and rolls schools up per event", async () => {
     const { buildHsEliteSchools } = await import("../src/school-elite");
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+      if (String(url).startsWith("/api/rankings/rank-baseline")) {
+        return new Response(
+          JSON.stringify({ scope: "school:VPF", capturedAt: Date.UTC(2026, 0, 1) / 1000, rows: [{ rank: 1, school: "Harker" }] }),
+        );
+      }
       const event = new URL(String(url), "http://localhost").searchParams.get("event") as "Public Forum" | "Lincoln-Douglas" | "Policy";
       return new Response(JSON.stringify({ event, pending: 0, ...buildHsEliteSchools([], event, 2026) }));
     });
@@ -288,9 +332,9 @@ describe("LeaderboardPanel", () => {
       expect(root.textContent).not.toContain("All events");
       expect(root.textContent).toContain("Top 20: the top high school PF programs of the last 20 years");
 
-      // Each division loads this season and last season (for the +/− column).
+      // Each division loads this season only; the +/− column reads the saved baseline, not last season.
       expect([...new Set(m.loadRankingDataset.mock.calls.map((c) => c[0]))].sort()).toEqual(["cpd", "hscx", "hsld", "hspf"]);
-      expect(m.loadRankingDataset).toHaveBeenCalledWith("hspf", currentSeasonYear() - 1);
+      expect(m.loadRankingDataset).not.toHaveBeenCalledWith("hspf", currentSeasonYear() - 1);
       for (let i = 0; i < 50 && !root.querySelector("thead")?.textContent?.includes("+/−"); i++) {
         await flush(() => new Promise((resolve) => setTimeout(resolve, 10)));
       }

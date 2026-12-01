@@ -7,7 +7,7 @@
  */
 
 /** A section of the round sidebar the user can hide. */
-export type SidebarSectionId = "speeches" | "timer" | "cameras" | "shared" | "tabs"
+export type SidebarSectionId = "speeches" | "timer" | "cameras" | "shared" | "tabs" | "files"
 
 export interface SidebarSectionInfo {
   id: SidebarSectionId
@@ -15,24 +15,35 @@ export interface SidebarSectionInfo {
   description: string
 }
 
-/** Every toggleable section, in the order the sidebar draws them. */
+/**
+ * Every toggleable section, in the order the sidebar draws them. The order is
+ * fixed here, not saved: a stored choice only says shown or hidden, so a
+ * section added to the end of this list lands at the bottom for every user.
+ */
 export const SIDEBAR_SECTIONS: readonly SidebarSectionInfo[] = [
   { id: "speeches", label: "Speeches & prep", description: "The round's speeches, prep clocks and speech bar" },
   { id: "timer", label: "Circular timer", description: "The round's circular progress timer" },
   { id: "cameras", label: "Cameras", description: "The round room's webcams" },
   { id: "shared", label: "Shared headings & timers", description: "What others in the room are sharing" },
   { id: "tabs", label: "Open tabs", description: "Your open flows" },
+  { id: "files", label: "My Personal Documents", description: "Your personal files, as in the research cards sidebar" },
 ]
 
 export type SidebarSectionVisibility = Record<SidebarSectionId, boolean>
 
-/** Every section starts shown. */
+/**
+ * Every section starts shown. A saved choice from before a section existed has
+ * no entry for it, so it falls back to this default (see `parseSidebarSections`):
+ * existing users get newly added sections shown, at the bottom, with the
+ * hide/show choices they did save left as they were.
+ */
 export const DEFAULT_SIDEBAR_SECTIONS: SidebarSectionVisibility = {
   speeches: true,
   timer: true,
   cameras: true,
   shared: true,
   tabs: true,
+  files: true,
 }
 
 export const SIDEBAR_SECTIONS_STORAGE_KEY = "round-sidebar-sections"
