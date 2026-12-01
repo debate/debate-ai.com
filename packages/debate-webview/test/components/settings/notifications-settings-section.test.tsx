@@ -208,10 +208,21 @@ describe("NotificationsSettingsSection", () => {
       expect(document.querySelectorAll("tbody tr")).toHaveLength(visible.length);
       for (const category of visible) {
         expect(bodyText()).toContain(category.label);
-        expect(switchFor(`${category.label}: in-app notices`).getAttribute("aria-checked")).toBe("true");
+        if (!("emailOnly" in category && category.emailOnly)) {
+          expect(switchFor(`${category.label}: in-app notices`).getAttribute("aria-checked")).toBe("true");
+        }
         expect(switchFor(`${category.label}: emails`).getAttribute("aria-checked")).toBe("true");
       }
       expect(bodyText()).not.toContain("Moderator and admin alerts");
+    });
+
+    it("lists the Digest category with an Emails switch only, since it has no in-app notices", async () => {
+      routes();
+      mount(<NotificationsSettingsSection signedIn />);
+      await flush();
+      expect(bodyText()).toContain("Digest");
+      expect(document.querySelector('button[role="switch"][aria-label="Digest: in-app notices"]')).toBeNull();
+      expect(switchFor("Digest: emails").getAttribute("aria-checked")).toBe("true");
     });
 
     it("shows the moderator row only to staff", async () => {
@@ -258,7 +269,9 @@ describe("NotificationsSettingsSection", () => {
         const emails = switchFor(`${category.label}: emails`);
         expect(emails.getAttribute("aria-checked")).toBe("false");
         expect(emails.disabled).toBe(true);
-        expect(switchFor(`${category.label}: in-app notices`).disabled).toBe(false);
+        if (!("emailOnly" in category && category.emailOnly)) {
+          expect(switchFor(`${category.label}: in-app notices`).disabled).toBe(false);
+        }
       }
       expect(bodyText()).toContain("You are unsubscribed from all email");
 

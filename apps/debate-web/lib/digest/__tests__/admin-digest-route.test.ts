@@ -1,0 +1,167 @@
+/**
+ * @fileoverview `/api/admin/emails/digest`: who may use it, the preview with
+ * its last and next send, the on/off switch (off until an admin turns it on),
+ * and that the test send reaches the signed-in admin's address only. Rendering
+ * and Resend are stubbed, so no mail can leave.
+ */
+import { drizzle } from "drizzle-orm/libsql";
+import { NextRequest } from "next/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as schema from "@/lib/database/schema";
+import { freshSchemaClient } from "@/lib/database/__tests__/schema-sql";
+import { UNSUBSCRIBE_URL_PLACEHOLDER } from "@/lib/emails/unsubscribe";
+import { DAY_MS } from "../build";
+import { resetDigestTables } from "../tables";
+
+let db: ReturnType<typeof drizzle<typeof schema>>;
+let admin: { isAdmin: boolean; email: string | null } = { isAdmin: true, email: "admin@example.com" };
+const env: Record<string, string | undefined> = {};
+const resend = vi.hoisted(() => ({
+  keys: [] as string[],
+  batches: [] as Array<Array<{ from: string; to: string[]; subject: string; html: string }>>,
+  error: null as { message: string } | null,
+}));
+
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db, getCloudflareContext: () => undefined }));
+vi.mock("@/lib/auth/admin", () => ({ getAdminAccess: async () => admin }));
+vi.mock("@/lib/env", () => ({ getEnv: (key: string) => env[key] }));
+vi.mock("@/lib/emails/render", () => ({
+  renderEmail: async (id: string, props: { baseUrl?: string; periodLabel?: string; videos?: Array<{ title: string; href: string }> }) => ({
+    subject: `Subject of ${id} (${props.periodLabel})`,
+    html: `<p>${props.videos?.map((video) => `${video.title} -> ${props.baseUrl}${video.href}`).join("; ")}</p><a href="${UNSUBSCRIBE_URL_PLACEHOLDER}">Unsubscribe</a>`,
+    text: `${id} text`,
+  }),
+}));
+vi.mock("resend", () => ({
+  Resend: class {
+    constructor(key: string) {
+      resend.keys.push(key);
+    }
+    batch = {
+      send: async (messages: Array<{ from: string; to: string[]; subject: string; html: string }>) => {
+        resend.batches.push(messages);
+        if (resend.error) return { data: null, error: resend.error };
+        return { data: { data: messages.map((_, index) => ({ id: `m${index}` })), errors: [] }, error: null };
+      },
+    };
+  },
+}));
+
+const route = await import("@/app/api/admin/emails/digest/route");
+
+const url = "https://debate-ai.com/api/admin/emails/digest";
+const get = () => route.GET(new NextRequest(url));
+const patch = (body: unknown) => route.PATCH(new NextRequest(url, { method: "PATCH", body: typeof body === "string" ? body : JSON.stringify(body) }));
+const post = () => route.POST(new NextRequest(url, { method: "POST" }));
+
+async function addVideo(videoId: string, daysAgo: number) {
+  await db.insert(schema.videos).values({
+    videoId,
+    source: "youtube",
+    title: videoId,
+    publishedMs: Date.now() - daysAgo * DAY_MS,
+    availability: "available",
+    computedTitle: `Round ${videoId}`,
+    style: 0,
+  });
+}
+
+beforeEach(async () => {
+  db = drizzle(await freshSchemaClient(), { schema });
+  resetDigestTables();
+  admin = { isAdmin: true, email: "admin@example.com" };
+  for (const key of Object.keys(env)) delete env[key];
+  Object.assign(resend, { keys: [], batches: [], error: null });
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("admin only", () => {
+  it("answers 403 to everyone but an admin, on every method", async () => {
+    admin = { isAdmin: false, email: "user@example.com" };
+    expect((await get()).status).toBe(403);
+    expect((await patch({ enabled: true })).status).toBe(403);
+    expect((await post()).status).toBe(403);
+    expect(resend.batches).toHaveLength(0);
+  });
+});
+
+describe("GET", () => {
+  it("is off by default, never sent, and says nothing is new on an empty library", async () => {
+    const body = await (await get()).json();
+    expect(body).toMatchObject({
+      enabled: false,
+      lastSentAt: null,
+      lastStatus: null,
+      nothingNew: true,
+      preview: null,
+      canSend: false,
+      schedule: { cron: "0 15 * * TUE", intervalDays: 14 },
+    });
+    expect(new Date(body.nextSendAt).getUTCDay()).toBe(2);
+  });
+
+  it("previews the rendered digest, linked to the request's origin", async () => {
+    await addVideo("new1", 2);
+    await addVideo("old1", 40);
+    env.RESEND_API_KEY = "re_test";
+    const body = await (await get()).json();
+    expect(body.nothingNew).toBe(false);
+    expect(body.counts).toMatchObject({ videos: 1 });
+    expect(body.canSend).toBe(true);
+    expect(body.preview.html).toContain("Round new1 -> https://debate-ai.com/videos");
+    expect(body.preview.html).not.toContain("old1");
+    expect(body.preview.text).toBe("digest text");
+    expect(resend.batches).toHaveLength(0);
+  });
+});
+
+describe("PATCH", () => {
+  it("turns scheduled sending on and off, and rejects anything else", async () => {
+    expect((await patch({ enabled: true })).status).toBe(200);
+    expect((await (await get()).json()).enabled).toBe(true);
+    expect((await patch({ enabled: false })).status).toBe(200);
+    expect((await (await get()).json()).enabled).toBe(false);
+    expect((await patch({ enabled: "yes" })).status).toBe(400);
+    expect((await patch("not json")).status).toBe(400);
+  });
+});
+
+describe("POST (test send)", () => {
+  it("sends one email, to the signed-in admin only, even though other accounts exist", async () => {
+    const now = new Date();
+    await db.insert(schema.user).values(
+      ["u1", "u2"].map((id) => ({ id, name: id, email: `${id}@example.com`, emailVerified: true, createdAt: now, updatedAt: now })),
+    );
+    await addVideo("new1", 1);
+    env.RESEND_API_KEY = "re_test";
+
+    const res = await post();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, to: "admin@example.com" });
+    expect(resend.batches).toHaveLength(1);
+    expect(resend.batches[0]).toHaveLength(1);
+    expect(resend.batches[0][0].to).toEqual(["admin@example.com"]);
+    expect(resend.batches[0][0].subject).toMatch(/^\[Test\] Subject of digest/);
+    expect((await (await get()).json()).lastSentAt).toBeNull();
+  });
+
+  it("does not need scheduled sending to be on", async () => {
+    await addVideo("new1", 1);
+    env.RESEND_API_KEY = "re_test";
+    expect((await (await get()).json()).enabled).toBe(false);
+    expect((await post()).status).toBe(200);
+  });
+
+  it("explains an empty digest (409), a missing provider (503) and a provider error (502)", async () => {
+    env.RESEND_API_KEY = "re_test";
+    expect((await post()).status).toBe(409);
+    await addVideo("new1", 1);
+    delete env.RESEND_API_KEY;
+    expect((await post()).status).toBe(503);
+    env.RESEND_API_KEY = "re_test";
+    resend.error = { message: "rejected" };
+    const res = await post();
+    expect(res.status).toBe(502);
+    expect((await res.json()).error).toBe("rejected");
+  });
+});
