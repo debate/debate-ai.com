@@ -1,6 +1,6 @@
 /**
  * @fileoverview The bump chart at the top of the Schools rankings page.
- * College Policy keeps a Top 10 of the last decade ({@link buildEliteSchools});
+ * College Policy keeps a Top 20 of the last decade ({@link buildEliteSchools});
  * high school events use a Top 20 over the last twenty years
  * (`buildHsEliteSchools`). One line per school, ordered by those points
  * (#1 leads the ranking window), plotting where the school ranked among
@@ -31,6 +31,7 @@ import { schoolHref } from "./rankingProfileHelpers"
 import { ndtSchoolDisplayName } from "./ndtAllSeasons"
 import {
   buildEliteSchools,
+  ELITE_COUNT,
   ELITE_RANK_FLOOR,
   ELITE_RANK_SEASONS,
   ELITE_SEASONS,
@@ -202,11 +203,11 @@ function decadeSpan(chart: EliteSchoolsChart, rankSeasons: number): string {
 /** The NDT chart's wording. */
 function ndtCopy(chart: EliteSchoolsChart): EliteChartCopy {
   return {
-    id: "ndt-top-10-title",
-    title: `Top 10: the top college programs of the last decade`,
+    id: "ndt-top-20-title",
+    title: `Top ${ELITE_COUNT}: the top college programs of the last decade`,
     intro: (
       <>
-        The ten schools with the most NDT points over the last {ELITE_RANK_SEASONS} seasons (
+        The twenty schools with the most NDT points over the last {ELITE_RANK_SEASONS} seasons (
         {decadeSpan(chart, ELITE_RANK_SEASONS)}), numbered by those points, charted over the last {ELITE_SEASONS}{" "}
         years: each season shows where the school ranked among every NDT school by its points over the last{" "}
         {ELITE_WINDOW} NDTs (elims, Copeland, first-round bids, speakers; pre-2000 at 0.6×). Hover a line to follow
@@ -348,6 +349,7 @@ export function EliteSchoolsBumpChart({
               reversed
               domain={[1, ELITE_RANK_FLOOR]}
               ticks={ticks}
+              interval={0}
               allowDecimals={false}
               tick={{ fontSize: 10 }}
               tickFormatter={(rank: number) => (rank === ELITE_RANK_FLOOR ? `${rank}+` : `#${rank}`)}
@@ -441,7 +443,7 @@ export function NdtEliteSchoolsSection({ className = "" }: { className?: string 
   if (!history) {
     return (
       <p className={`rounded-lg border px-4 py-6 text-center text-sm text-muted-foreground ${className}`}>
-        Loading the top 10 chart...
+        Loading the top {ELITE_COUNT} chart...
       </p>
     )
   }
