@@ -21,9 +21,7 @@
  * the single app accent.
  *
  * It has no store of its own: every card just links to a surface that
- * already manages its own state. The one personal part, the "Your tools"
- * strip at the top (`components/tools/favorites/YourTools`), reads the
- * account-synced favorites and recent-tools lists through their own hooks.
+ * already manages its own state.
  *
  * @module features/FeaturesPanel
  */
@@ -86,7 +84,6 @@ import {
   type DesktopPlatform,
 } from "./desktop-downloads";
 import { LATEST_VIDEOS, type RecentVideo } from "./recent-media";
-import { YourTools } from "../../../components/tools/favorites/YourTools";
 import type { LatestOutlineFile } from "@debate-ai/reason-docs/lib/topic-starters/latest-files";
 import {
   CARDS_CAPABILITIES,
@@ -549,11 +546,6 @@ export function FeaturesPanel({ entries = APP_FEATURES, className }: FeaturesPan
         <AuroraBackdrop />
 
         <div className="mx-auto max-w-6xl">
-          {/* The visitor's starred and recently opened tools, first thing on
-              the page they land on. Renders nothing until one of the two
-              stored lists has an entry. */}
-          <YourTools className="mb-6" />
-
           <Reveal>
             <section className="mb-6 w-full" aria-label="Latest videos">
               <h2 className="sr-only">
