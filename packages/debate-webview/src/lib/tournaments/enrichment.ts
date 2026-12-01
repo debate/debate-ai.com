@@ -70,6 +70,7 @@ export function toTeamRating(entry: RankingEntry, datasetId: RankingDatasetId): 
   const team: TeamRating = {
     names: debaterLastNames(entry.name),
     rating: entry.rating,
+    adjustedRating: entry.adjustedRating,
     rank: entry.rank,
     school: entry.school,
     rankingLabel: info?.label ?? datasetId,

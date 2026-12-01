@@ -265,12 +265,18 @@ export function NotificationsSettingsSection({ signedIn }: { signedIn: boolean }
                       <div className="text-xs text-muted-foreground">{category.description}</div>
                     </th>
                     <td className="px-2 py-2 text-center">
-                      <Switch
-                        aria-label={`${category.label}: in-app notices`}
-                        checked={pref.notices}
-                        disabled={busyCategory === `${category.id}:notices`}
-                        onCheckedChange={(value) => void setCategory(category.id, "notices", value)}
-                      />
+                      {"emailOnly" in category && category.emailOnly ? (
+                        <span className="text-xs text-muted-foreground" aria-label={`${category.label}: no in-app notices`}>
+                          —
+                        </span>
+                      ) : (
+                        <Switch
+                          aria-label={`${category.label}: in-app notices`}
+                          checked={pref.notices}
+                          disabled={busyCategory === `${category.id}:notices`}
+                          onCheckedChange={(value) => void setCategory(category.id, "notices", value)}
+                        />
+                      )}
                     </td>
                     <td className="px-2 py-2 text-center">
                       <Switch

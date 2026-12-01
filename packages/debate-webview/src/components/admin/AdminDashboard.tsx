@@ -159,7 +159,7 @@ const ADMIN_SECTIONS: AdminSection[] = [
     group: "site",
     icon: Mail,
     tabs: [
-      { key: "emails", name: "Emails", description: "Previews of the welcome, invite and coach emails, saved recipient lists, and composing and sending to a list", adminOnly: true },
+      { key: "emails", name: "Emails", description: "Previews of the welcome, invite, coach and digest emails, the biweekly digest schedule, saved recipient lists, and composing and sending to a list", adminOnly: true },
     ],
   },
   {

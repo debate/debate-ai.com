@@ -61,6 +61,12 @@ export interface TeamRating {
   names: string;
   /** Rating on the site's scale. */
   rating: number;
+  /**
+   * The current-season adjusted rating on the site's scale (0-100), the one the
+   * rankings tables badge. What {@link RatingBadgeComponent} reads; absent for a
+   * past season's team, whose rating carries no tier.
+   */
+  adjustedRating?: number | null;
   rank: number;
   /** The school as the rankings spell it. */
   school: string;
@@ -80,6 +86,13 @@ export type TeamHoverCardComponent = ComponentType<{
   side?: EntrySide | null;
   children: ReactNode;
 }>;
+
+/**
+ * The host's rating badge: draws the tier (Elite, Legend, Perfect 10) a
+ * site-scale rating earns, or nothing when it earns none. Supplied by the host
+ * because the tiers live in the rankings package.
+ */
+export type RatingBadgeComponent = ComponentType<{ rating: number | null | undefined; className?: string }>;
 
 /** Resolves an entry to its ranking, or `null` when there is no confident match. */
 export type TeamRatingLookup = (query: TeamRatingQuery) => Promise<TeamRating | null>;
@@ -198,6 +211,7 @@ const SIDE_SURFACE: Record<EntrySide, string> = {
 export function EntryLabel({ query, side }: { query: TeamRatingQuery; side?: EntrySide | null }) {
   const team = useTeamRating(query);
   const HoverCard = useOptionalTournaments()?.TeamHoverCard;
+  const RatingBadge = useOptionalTournaments()?.RatingBadge;
   const contextSeason = useContext(TournamentSeasonContext);
   const code = query.code?.trim() || null;
   const parsed = splitEntryCode(code);
@@ -206,29 +220,41 @@ export function EntryLabel({ query, side }: { query: TeamRatingQuery; side?: Ent
   const debaters = team?.names || printedName || parsed?.initials || null;
   if (!school && !debaters) return <>{code}</>;
   const stacked = Boolean(school && debaters && team?.logoSrc);
+  const adjusted = team?.adjustedRating;
+  const rows = stacked || Boolean(RatingBadge);
+  const content = (
+    <>
+      {school ? (
+        team?.logoSrc ? (
+          <>
+            <img src={team.logoSrc} alt="" aria-hidden title={school} height={16} className="h-4 w-auto shrink-0 object-contain" />
+            <span className="sr-only">{school}</span>
+          </>
+        ) : (
+          <span className="truncate">{school}</span>
+        )
+      ) : null}
+      {school && debaters ? " " : null}
+      {debaters ? <span className="truncate font-medium">{debaters}</span> : null}
+    </>
+  );
   const pill = (
-      <span
-        data-entry-label=""
-        data-side={side ?? undefined}
-        data-stacked={stacked ? "" : undefined}
-        title={code ?? undefined}
-        className={`inline-flex max-w-full rounded-md border px-1.5 py-0.5 align-middle leading-tight ${
-          stacked ? "flex-col items-center gap-0.5 text-center" : "items-center gap-1.5"
-        } ${SIDE_BORDER[side ?? "aff"]}${side ? ` ${SIDE_SURFACE[side]}` : ""}`}
-      >
-        {school ? (
-          team?.logoSrc ? (
-            <>
-              <img src={team.logoSrc} alt="" aria-hidden title={school} height={16} className="h-4 w-auto shrink-0 object-contain" />
-              <span className="sr-only">{school}</span>
-            </>
-          ) : (
-            <span className="truncate">{school}</span>
-          )
-        ) : null}
-        {school && debaters ? " " : null}
-        {debaters ? <span className="truncate font-medium">{debaters}</span> : null}
-      </span>
+    <span
+      data-entry-label=""
+      data-side={side ?? undefined}
+      data-stacked={stacked ? "" : undefined}
+      title={code ?? undefined}
+      className={`inline-flex max-w-full rounded-md border px-1.5 py-0.5 align-middle leading-tight ${
+        rows ? "flex-col items-center gap-0.5 text-center" : "items-center gap-1.5"
+      } ${SIDE_BORDER[side ?? "aff"]}${side ? ` ${SIDE_SURFACE[side]}` : ""}`}
+    >
+      {RatingBadge && !stacked ? <span className="inline-flex max-w-full items-center gap-1.5">{content}</span> : content}
+      {RatingBadge && adjusted != null ? (
+        <span data-entry-rating-badge="" className="flex justify-center empty:hidden">
+          <RatingBadge rating={adjusted} />
+        </span>
+      ) : null}
+    </span>
   );
   return (
     <>
