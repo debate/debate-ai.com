@@ -1,7 +1,7 @@
 /**
  * @fileoverview College NDT section of a school profile: the school's
  * National Debate Tournament record — championships (NDT plus CEDA in one
- * total), its all-time rank among schools by all-seasons NDT points, elim
+ * total), elim
  * qualifiers (with first-round at-large bids merged in and marked "first
  * round") and the school's elim finish rank for the last decade and for all
  * years, speaker and coaching awards — from the
@@ -43,7 +43,6 @@ import {
   type NdtElimRank,
   type NdtElimScore,
 } from "./ndtHistory"
-import { useNdtSchoolAllTimeRank } from "./useNdtAllTimeRanks"
 
 /** A list's capped-height scroll box, so a long record doesn't stretch the page. */
 export const SCROLL_AREA = "max-h-56 overflow-y-auto overscroll-contain pr-1"
@@ -224,7 +223,6 @@ export function ProfileNdtHeadline({ school, className = "" }: { school: string;
   const schools = useNdtHistory()
   const [elimSpan, setElimSpan] = useState<ElimRankSpan["id"] | null>(null)
   const history = useMemo(() => (schools ? findNdtSchoolHistory(schools, school) : null), [schools, school])
-  const allTime = useNdtSchoolAllTimeRank(history?.school ?? null)
 
   if (!history) return null
 
@@ -256,11 +254,6 @@ export function ProfileNdtHeadline({ school, className = "" }: { school: string;
   return (
     <section className={className} aria-label="College NDT and CEDA record">
       <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Stat
-          label="All-time rank"
-          value={allTime ? `#${allTime.rank}` : "—"}
-          hint={allTime ? `of ${allTime.of} schools · ${Math.round(allTime.total)} NDT pts` : undefined}
-        />
         <Stat label="Championships" value={honors.championships.total} hint={honorHint(honors.championships)} />
         <Stat
           label="Recent Championships"
