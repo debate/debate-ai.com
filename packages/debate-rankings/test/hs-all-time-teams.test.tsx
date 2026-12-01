@@ -11,7 +11,7 @@ import {
 import { collegeNote, HsAllTimeTeamsRankings } from "../src/leaderboard/profile/ProfileHsAllTimeTeams"
 import { teamHref } from "../src/leaderboard/profile/rankingProfileHelpers"
 import { findBarkleySchoolResults } from "../src/sync/barkley-champions"
-import type { TocResult } from "../src/sync/toc-champions"
+import type { TocEvent, TocResult } from "../src/sync/toc-champions"
 import type { CollegeParticipant } from "../src/sync/college-participants"
 import type { NdtPointsRow } from "../src/leaderboard/profile/ndtAllSeasons"
 
@@ -377,7 +377,7 @@ describe("college participation point", () => {
   })
 
   it("lists the older season first on equal points in every event, whatever the source order", () => {
-    const finish = (event: string, year: number, school: string, competitors: string) => ({
+    const finish = (event: TocEvent, year: number, school: string, competitors: string): TocResult => ({
       year,
       event,
       place: "Champion",
