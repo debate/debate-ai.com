@@ -284,16 +284,16 @@ describe("NdtEliteSchoolsChart and section", () => {
     view = await mount(<NdtEliteSchoolsChart history={ndtHistory as unknown as NdtSchoolHistory[]} className="ndt" />);
     const section = view.container.querySelector("section") as HTMLElement;
     expect(section.className).toContain("ndt");
-    expect(section.querySelector("h2")?.textContent).toBe("Top 10: the top college programs of the last decade");
-    expect(chips(view.container)).toHaveLength(10);
-    expect(section.textContent).toContain("The ten schools with the most NDT points");
+    expect(section.querySelector("h2")?.textContent).toBe("Top 20: the top college programs of the last decade");
+    expect(chips(view.container)).toHaveLength(20);
+    expect(section.textContent).toContain("The twenty schools with the most NDT points");
     await fire(chips(view.container)[0], "mouseover");
     expect(view.container.querySelector("a")?.getAttribute("href")).toMatch(/^\/\S+/);
   });
 
   it("shows a loading note until the history arrives", async () => {
     view = await mount(<NdtEliteSchoolsSection className="load" />);
-    expect(view.container.textContent).toBe("Loading the top 10 chart...");
+    expect(view.container.textContent).toBe("Loading the top 20 chart...");
     expect(view.container.firstElementChild?.className).toContain("load");
     m.history = ndtHistory;
     await view.rerender(<NdtEliteSchoolsSection />);
