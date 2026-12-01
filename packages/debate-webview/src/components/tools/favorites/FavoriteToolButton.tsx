@@ -2,16 +2,13 @@
 
 /**
  * @fileoverview Star toggle for pinning/unpinning a tool as a favorite —
- * TODO.md idea #17, "integrate tools into user settings" follow-up. Used
- * on every `/tools` card and on each chip in the favorites strip
- * (`FavoritesController`'s markup in `app/tools/page.tsx`). `/settings`
- * used to carry a "Favorite tools" list of its own; that page is the card
- * editor's settings now, so `/tools` is where a tool is starred.
+ * TODO.md idea #17, "integrate tools into user settings" follow-up. Used in
+ * every tool page's header (`ToolPageHeader`), which is where a tool is
+ * starred; the starred list shows on the Features page's "Your tools" strip
+ * (`YourTools`) and in the command palette's Favorites group.
  *
- * Rendered as a sibling of the card's `<Link>`, not nested inside it — a
- * `<button>` inside an `<a>` is invalid HTML and confuses screen readers,
- * so `app/tools/page.tsx` wraps each card in a `position: relative`
- * container and absolutely positions this button on top instead.
+ * Render it as a sibling of any `<Link>`, not nested inside one — a
+ * `<button>` inside an `<a>` is invalid HTML and confuses screen readers.
  *
  * @module components/tools/favorites/FavoriteToolButton
  */

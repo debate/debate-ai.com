@@ -575,8 +575,8 @@ _Drizzle export `userSettings`, `schema.ts:311`._
 | `font_size` | integer | yes |  | Preferred flow font size. |
 | `color_theme` | text | yes |  | Color theme name. |
 | `theme_mode` | text | yes |  | Light/dark mode preference. |
-| `favorite_tools` | text | yes |  | Starred `/tools` entries, JSON array of route paths. |
-| `recent_tools` | text | yes |  | Recently opened tools, JSON array, most recent first. |
+| `favorite_tools` | text | yes |  | Starred `/tools` catalog entries, JSON array of route paths. Shown on the Features page's **Your tools** strip and in the command palette. |
+| `recent_tools` | text | yes |  | Recently opened tools, JSON array, most recent first. Shown on the Features page's **Your tools** strip and in the command palette. |
 | `editor_preferences` | text | yes |  | JSON-serialized map of Debate Editor-setting keys (e.g. `displayColors`, `bodyFont`, `reduceMotion`, `smartQuotes`) to their current values, for every category /settings hosts — that page is the editor's settings surface (see lib/editor-preferences.ts's EDITOR_PREFERENCE_KEYS, which is both the allow-list and the r… |
 | `flow_editor_settings` | text | yes |  | JSON-serialized subset of the ebb flow editor's display and keymap settings (see packages/debate-flow/src/lib/config/accountSettings.ts, which is both the validator and the read-back filter). Device-specific values (flowsDir, collab identity, contacts, panel layout) never sync. |
 | `font_family` | text | yes |  | App-wide font family: a `FONT_OPTIONS` value (see packages/debate-round/src/state/fontSettings.ts). Null means none chosen on any device yet. |

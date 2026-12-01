@@ -9,11 +9,12 @@ import { ALL_TOOLS } from "../../../src/routes/tools/tool-groups"
 const favorites = vi.hoisted(() => ({
   state: { favorites: [] as string[], loaded: true },
   pruneUnknown: vi.fn(),
+  removeFavorite: vi.fn(),
 }))
 const recent = vi.hoisted(() => ({ list: [] as string[], recordVisit: vi.fn() }))
 
 vi.mock("../../../src/lib/hooks/useFavoriteTools", () => ({
-  useFavoriteTools: () => ({ ...favorites.state, pruneUnknown: favorites.pruneUnknown }),
+  useFavoriteTools: () => ({ ...favorites.state, pruneUnknown: favorites.pruneUnknown, removeFavorite: favorites.removeFavorite }),
 }))
 vi.mock("../../../src/lib/hooks/useRecentTools", () => ({
   useRecentTools: () => ({ recent: recent.list, recordVisit: recent.recordVisit }),
@@ -26,24 +27,10 @@ vi.mock("next/link", () => ({
   ),
 }))
 
-import { FavoritesController } from "../../../src/components/tools/favorites/FavoritesController"
-import { RecentlyOpenedTools } from "../../../src/components/tools/favorites/RecentlyOpenedTools"
+import { YourTools } from "../../../src/components/tools/favorites/YourTools"
 import { RecordVisitLink } from "../../../src/components/tools/favorites/RecordVisitLink"
 
 const [first, second] = ALL_TOOLS
-
-function seedSection(hrefs: string[]) {
-  const section = document.createElement("section")
-  section.setAttribute("data-favorites-section", "")
-  for (const href of hrefs) {
-    const chip = document.createElement("a")
-    chip.setAttribute("data-tool-href", href)
-    chip.hidden = true
-    section.appendChild(chip)
-  }
-  document.body.appendChild(section)
-  return section
-}
 
 const blockNavigation = (event: Event) => event.preventDefault()
 
@@ -51,6 +38,7 @@ beforeEach(() => {
   document.addEventListener("click", blockNavigation)
   favorites.state = { favorites: [], loaded: true }
   favorites.pruneUnknown.mockClear()
+  favorites.removeFavorite.mockClear()
   recent.list = []
   recent.recordVisit.mockClear()
 })
@@ -59,64 +47,60 @@ afterEach(() => {
   cleanup()
 })
 
-describe("FavoritesController", () => {
-  it("renders nothing", () => {
-    expect(renderToStaticMarkup(<FavoritesController />)).toBe("")
+describe("YourTools", () => {
+  it("renders nothing while both lists are empty", () => {
+    expect(renderToStaticMarkup(<YourTools />)).toBe("")
   })
 
-  it("prunes unknown favorites against the catalog once loaded", () => {
-    mount(<FavoritesController />)
+  it("renders nothing when every stored tool left the catalog", () => {
+    favorites.state = { favorites: ["/tools/removed-star"], loaded: true }
+    recent.list = ["/tools/removed-tool"]
+    expect(renderToStaticMarkup(<YourTools />)).toBe("")
+  })
+
+  it("lists starred tools first, then recent tools that aren't starred", () => {
+    favorites.state = { favorites: [second.href], loaded: true }
+    recent.list = [second.href, "/tools/removed-tool", first.href]
+    const { container } = mount(<YourTools />)
+    expect(container.textContent).toContain("Your tools")
+    const starred = [...container.querySelectorAll('[data-testid="your-tools-starred"] a')].map((a) => a.getAttribute("href"))
+    const recents = [...container.querySelectorAll('[data-testid="your-tools-recent"] a')].map((a) => a.getAttribute("href"))
+    expect(starred).toEqual([second.href])
+    expect(recents).toEqual([first.href])
+    expect(container.innerHTML).not.toContain("removed-tool")
+  })
+
+  it("shows only the recent list when nothing is starred", () => {
+    recent.list = [first.href]
+    const { container } = mount(<YourTools />)
+    expect(container.querySelector('[data-testid="your-tools-starred"]')).toBeNull()
+    expect(container.querySelector('[data-testid="your-tools-recent"] a')?.getAttribute("href")).toBe(first.href)
+  })
+
+  it("unstars a tool from its chip", () => {
+    favorites.state = { favorites: [first.href], loaded: true }
+    const { container } = mount(<YourTools />)
+    const button = container.querySelector<HTMLButtonElement>(`button[aria-label="Unstar ${first.label}"]`)!
+    act(() => button.click())
+    expect(favorites.removeFavorite).toHaveBeenCalledWith(first.href)
+  })
+
+  it("records a visit when a chip is opened", () => {
+    favorites.state = { favorites: [first.href], loaded: true }
+    const { container } = mount(<YourTools />)
+    act(() => container.querySelector<HTMLAnchorElement>('[data-testid="your-tools-starred"] a')!.click())
+    expect(recent.recordVisit).toHaveBeenCalledWith(first.href)
+  })
+
+  it("prunes stars against the catalog once favorites load", () => {
+    mount(<YourTools />)
     expect(favorites.pruneUnknown).toHaveBeenCalledWith(ALL_TOOLS.map((tool) => tool.href))
   })
 
-  it("does not prune or touch the DOM before favorites have loaded", () => {
+  it("does not prune before favorites have loaded", () => {
     favorites.state = { favorites: [first.href], loaded: false }
-    const section = seedSection([first.href])
-    mount(<FavoritesController />)
+    mount(<YourTools />)
     expect(favorites.pruneUnknown).not.toHaveBeenCalled()
-    expect(section.hidden).toBe(false)
-    expect((section.firstElementChild as HTMLElement).hidden).toBe(true)
-  })
-
-  it("does nothing when the page has no favorites section", () => {
-    favorites.state = { favorites: [first.href], loaded: true }
-    expect(() => mount(<FavoritesController />)).not.toThrow()
-  })
-
-  it("shows the chips that match a favorite and hides the rest", () => {
-    favorites.state = { favorites: [second.href], loaded: true }
-    const section = seedSection([first.href, second.href])
-    mount(<FavoritesController />)
-    const [a, b] = Array.from(section.children) as HTMLElement[]
-    expect(a.hidden).toBe(true)
-    expect(b.hidden).toBe(false)
-    expect(section.hidden).toBe(false)
-  })
-
-  it("hides the whole strip when there are no favorites", () => {
-    const section = seedSection([first.href])
-    mount(<FavoritesController />)
-    expect(section.hidden).toBe(true)
-  })
-})
-
-describe("RecentlyOpenedTools", () => {
-  it("renders nothing without recent tools", () => {
-    expect(renderToStaticMarkup(<RecentlyOpenedTools />)).toBe("")
-  })
-
-  it("renders nothing when every recorded tool left the catalog", () => {
-    recent.list = ["/tools/removed-tool"]
-    expect(renderToStaticMarkup(<RecentlyOpenedTools />)).toBe("")
-  })
-
-  it("lists the recent tools that still exist", () => {
-    recent.list = [second.href, "/tools/removed-tool", first.href]
-    const html = renderToStaticMarkup(<RecentlyOpenedTools />)
-    expect(html).toContain("Recently opened")
-    expect(html).toContain(`href="${second.href}"`)
-    expect(html).toContain(first.label)
-    expect(html).not.toContain("removed-tool")
   })
 })
 
