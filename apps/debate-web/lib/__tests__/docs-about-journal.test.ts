@@ -24,7 +24,6 @@ import {
   publishedLabel,
   WORDS_PER_PAGE,
   pagesLabel,
-  paperCitation,
   paperCounts,
   paperMeta,
   presumedPageRanges,
@@ -38,7 +37,7 @@ import { docsSitemapEntries } from "@/lib/seo/sitemap"
 import nextConfig from "../../next.config.mjs"
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..")
-const JOURNAL_DIR = join(REPO_ROOT, "packages/debate-help-docs/content/journal")
+const JOURNAL_DIR = join(REPO_ROOT, "packages/debate-help-docs/content/docs/journal")
 const read = (name: string) => readFileSync(join(JOURNAL_DIR, name), "utf8")
 const CFP_URL = "/journal/call-for-papers"
 const MOVED_IDS = [
@@ -269,9 +268,17 @@ describe("Volume 1 paper card badges", () => {
     }
   })
 
-  it("labels every card Volume 1, Issue 1", () => {
+  it("does not show a volume, issue or page line on the paper cards", () => {
     expect(volumeLabel()).toBe("Volume 1, Issue 1")
-    for (const card of cards) expect(badge(card, "volume"), slugOf(card)).toBe("Volume 1, Issue 1")
+    expect(pagesLabel({ first: 1, last: 16 })).toBe("pp. 1–16")
+    for (const card of cards) {
+      const slug = slugOf(card)
+      expect(badge(card, "volume"), slug).toBeUndefined()
+      expect(badge(card, "pages"), slug).toBeUndefined()
+      expect(card, slug).not.toContain("(presumed)")
+      expect(card, slug).not.toMatch(/Volume 1, Issue 1/)
+      expect(card, slug).not.toMatch(/pp\. \d/)
+    }
   })
 
   it("is a single Volume 1 (2027), with no Volume 2", () => {
@@ -293,8 +300,8 @@ describe("Volume 1 paper card badges", () => {
       const meta = paperMeta(slug)
       expect(meta.publishedYear, `${slug} header year`).toBe(JOURNAL_CITATION.year)
       expect(meta.original, `${slug} original`).toBe(original[slug])
-      expect(badge(card, "published"), `${slug} published`).toBe(publishedLabel(meta))
-      expect(badge(card, "published")).toBe(`Published 2027 · Original: ${original[slug]}`)
+      expect(publishedLabel(meta)).toBe(`Published 2027 · Original: ${original[slug]}`)
+      expect(badge(card, "published"), `${slug} published`).toBeUndefined()
     }
   })
 
@@ -313,26 +320,17 @@ describe("Volume 1 paper card badges", () => {
     expect(ranges[VOLUME_1_PAPERS[0]]!.first).toBe(1)
   })
 
-  it("labels each card's page range as presumed, matching the source word counts", () => {
-    const ranges = presumedPageRanges()
-    for (const card of cards) {
-      const slug = slugOf(card)
-      expect(badge(card, "pages"), `${slug} pages`).toBe(pagesLabel(ranges[slug]!))
-      expect(badge(card, "pages")).toMatch(/^pp\. \d+–\d+ \(presumed\)$/)
-    }
-  })
-
-  it("gives each card a Chicago citation built from the paper's title, byline, DOI and page range, with a Copy button", () => {
+  it("gives each card a Chicago citation with its DOI and page range, and a copy button that copies that citation", () => {
     const ranges = presumedPageRanges()
     for (const card of cards) {
       const slug = slugOf(card)
       const meta = paperMeta(slug)
-      const { copyText, html } = paperCitation(meta, ranges[slug]!)
+      const html = card.match(/<p className="journal-citation-text" data-citation>(.+)<\/p>/)![1]!
+      const copyText = card.match(/<CopyCitationButton text="([^"]+)" \/>/)![1]!
       expect(card.match(/title="([^"]+)"/)![1], `${slug} title`).toBe(meta.title)
-      expect(card.match(/<p className="journal-citation-text" data-citation>(.+)<\/p>/)![1], `${slug} citation`).toBe(html)
-      expect(card.match(/<CopyCitationButton text="([^"]+)" \/>/)![1], `${slug} copy text`).toBe(copyText)
-      expect(textOf(html)).toBe(copyText)
-      expect(copyText).toContain(`1, no. 1 (2027): ${ranges[slug]!.first}–${ranges[slug]!.last}.`)
+      expect(textOf(html), `${slug} citation`).toBe(copyText)
+      expect(copyText, slug).toContain(`: ${ranges[slug]!.first}–${ranges[slug]!.last}.`)
+      expect(copyText, slug).not.toContain("(presumed)")
       expect(copyText.includes("https://doi.org/10.5281/zenodo."), `${slug} doi`).toBe(Boolean(meta.doi))
     }
   })
@@ -349,7 +347,8 @@ describe("Volume 1 paper card badges", () => {
   it("puts the Collective Consciousness paper first, starting at page 1 of Volume 1", () => {
     expect(VOLUME_1_PAPERS[0]).toBe("synergy-slayer-collective-consciousness")
     expect(presumedPageRanges()["synergy-slayer-collective-consciousness"]!.first).toBe(1)
-    expect(cards[0]).toContain("pp. 1–")
+    expect(cards[0]).toContain("On the Debate Singularity and Collective Consciousness")
+    expect(cards[0]).not.toContain("(presumed)")
   })
 
   it("builds the badges as styled HTML pills, and keeps the titles, descriptions and updated text", () => {
