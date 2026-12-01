@@ -14,8 +14,8 @@
  * (`lib/reference-quote-status.ts`, `components/guides/reference-quote-status.tsx`).
  *
  * Each citation carries a stable anchor id (`citation-links.ts`), and each
- * cited entry ends with a `<ReferenceBacklinks>` line listing every page and
- * place that cites it, found by scanning the folder's pages
+ * cited entry starts with a `<ReferenceBacklinks>` icon button linking to the
+ * first place that cites it (and to the others), found by scanning the folder's pages
  * (`citation-backlinks.ts`, `components/guides/reference-backlinks.tsx`).
  *
  * Runs as a rehype plugin, after Fumadocs has taken each page's processed
@@ -150,13 +150,13 @@ function quoteStatusElement(entry: ReferenceEntry, href: string): HastNode {
   };
 }
 
-/** The MDX component listing the places an entry is cited. */
+/** The MDX component linking to the places an entry is cited. */
 export const BACKLINKS_COMPONENT = 'ReferenceBacklinks';
 
 /** The `<ReferenceBacklinks>` element for one cited entry. */
 function backlinksElement(pages: PageBacklinks[]): HastNode {
   return {
-    type: 'mdxJsxFlowElement',
+    type: 'mdxJsxTextElement',
     name: BACKLINKS_COMPONENT,
     attributes: [{ type: 'mdxJsxAttribute', name: 'pages', value: JSON.stringify(pages) }],
     children: [],
@@ -167,8 +167,9 @@ function backlinksElement(pages: PageBacklinks[]): HastNode {
  * Puts each entry's anchor id on its list item of the References page, and
  * its card-text status icon on the end of the summary line. An entry written
  * as plain Markdown, with no `<details>` card, has no summary and gets the
- * icon at the end of the item. A cited entry also gets its "Cited in" line
- * of back-links at the end of the item; an uncited one gets none.
+ * icon at the end of the item. A cited entry also gets its back-link icon
+ * button at the very start of the summary (or item), before the author's
+ * citation text; an uncited one gets none.
  */
 function addAnchors(tree: HastNode, entries: ReferenceEntry[], href: string, backlinks: BacklinkMap): void {
   const list = findOrderedList(tree);
@@ -178,9 +179,12 @@ function addAnchors(tree: HastNode, entries: ReferenceEntry[], href: string, bac
     if (!entry) return;
     item.properties = { ...item.properties, id: entry.id };
     const host = findSummary(item) ?? item;
-    host.children = [...(host.children ?? []), quoteStatusElement(entry, href)];
     const pages = backlinks.get(entry.id);
-    if (pages?.length) item.children = [...(item.children ?? []), backlinksElement(pages)];
+    host.children = [
+      ...(pages?.length ? [backlinksElement(pages)] : []),
+      ...(host.children ?? []),
+      quoteStatusElement(entry, href),
+    ];
   });
 }
 
