@@ -18,7 +18,6 @@ import {
   type NpdlEliteResponse,
 } from "../../sync/npdl-elite"
 import { EliteSchoolsBumpChart, type EliteChartCopy } from "./NdtEliteSchoolsChart"
-import { EliteSchoolsBarChart } from "./EliteSchoolsBarChart"
 import { schoolHref } from "./rankingProfileHelpers"
 
 const TITLE_ID = "parli-top-20-title"
@@ -94,7 +93,6 @@ export function ParliEliteSchoolsSection({ className = "" }: { className?: strin
   return (
     <div className={`space-y-4 ${className}`}>
       <EliteSchoolsBumpChart chart={state.chart} copy={copy} />
-      <EliteSchoolsBarChart chart={state.chart} copy={copy} />
     </div>
   )
 }
