@@ -38,6 +38,17 @@ describe("APP_FEATURES", () => {
     }
   });
 
+  it("no longer lists the Contacts and Notifications cards, or their routes", () => {
+    const ids = APP_FEATURES.map((feature) => feature.id);
+    const hrefs = APP_FEATURES.map((feature) => feature.href);
+    expect(ids).not.toContain("contacts");
+    expect(ids).not.toContain("notifications");
+    expect(hrefs).not.toContain("/contacts");
+    expect(hrefs).not.toContain("/notifications");
+    expect(searchFeatures(APP_FEATURES, "handoff to you as a task")).toEqual([]);
+    expect(buildFeatureSections(APP_FEATURES).find((s) => s.category === "collaboration")?.entries).toHaveLength(4);
+  });
+
   it("files every entry under a labelled category", () => {
     for (const feature of APP_FEATURES) {
       expect(FEATURE_CATEGORY_LABELS[feature.category]).toBeTruthy();

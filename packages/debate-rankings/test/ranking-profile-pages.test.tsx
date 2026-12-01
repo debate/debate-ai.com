@@ -258,6 +258,71 @@ describe("TeamProfilePage", () => {
   });
 });
 
+describe("TeamProfilePage header modals", () => {
+  const slugOf = async () => {
+    const { teamHref } = await import("../src/leaderboard/profile/rankingProfileHelpers");
+    return teamHref({ school: "Harker", name: "Kim & Lee" }).split("/").pop()!;
+  };
+  const buttonLabelled = (root: HTMLElement, label: string) =>
+    [...root.querySelectorAll("button")].find((b) => b.textContent === label) as HTMLElement | undefined;
+
+  it("moves the simulator out of the page body behind a header button that opens a modal", async () => {
+    const { TeamProfilePage } = await load();
+    view = await mount(<TeamProfilePage slug={await slugOf()} />);
+    await flush();
+    const root = view.container;
+
+    // Nothing of the simulator is on the page until its modal is opened.
+    expect(root.textContent).not.toContain("vs. any ranked team");
+    expect(root.querySelector('select[aria-label="Opponent"]')).toBeNull();
+    // The buttons sit in the header; no markets button without a provider.
+    const simulate = buttonLabelled(root, "Simulate matchup")!;
+    expect(simulate.closest("header")).not.toBeNull();
+    expect(buttonLabelled(root, "Prediction markets")).toBeUndefined();
+
+    await click(simulate);
+    const dialog = root.querySelector("dialog") as HTMLDialogElement;
+    expect(dialog.hasAttribute("open")).toBe(true);
+    expect(dialog.textContent).toContain("Simulate Kim & Lee vs. any ranked team");
+    expect(dialog.querySelector('a[href="/settings?category=my-team"]')?.textContent).toBe("Set your team");
+    expect(dialog.textContent).toContain("Simulate 1.0k rounds per side");
+
+    await click(dialog.querySelector('button[aria-label="Close"]') as HTMLElement);
+    expect(dialog.hasAttribute("open")).toBe(false);
+    expect(root.textContent).not.toContain("Simulate 1.0k rounds per side");
+  });
+
+  it("opens the host's prediction markets in a second modal, mounted only when opened", async () => {
+    const { TeamProfilePage } = await load();
+    const { ProfileTeamMarketsProvider } = await import("../src/leaderboard/profile/ProfileTeamMarketsSlot");
+    const markets = vi.fn(({ hashes, teamName, showEmpty }: { hashes: readonly string[]; teamName?: string; showEmpty?: boolean }) => (
+      <section data-testid="markets">{`${teamName}|${hashes.join(",")}|${showEmpty}`}</section>
+    ));
+    view = await mount(
+      <ProfileTeamMarketsProvider component={markets}>
+        <TeamProfilePage slug={await slugOf()} />
+      </ProfileTeamMarketsProvider>,
+    );
+    await flush();
+    const root = view.container;
+    expect(markets).not.toHaveBeenCalled();
+    expect(root.querySelector('[data-testid="markets"]')).toBeNull();
+
+    const button = buttonLabelled(root, "Prediction markets")!;
+    expect(button.closest("header")).not.toBeNull();
+    await click(button);
+    const dialogs = root.querySelectorAll("dialog");
+    const open = [...dialogs].filter((d) => d.hasAttribute("open"));
+    expect(open).toHaveLength(1);
+    expect(open[0].querySelector('[data-testid="markets"]')?.textContent).toBe("Kim & Lee|Harker-Kim & Lee|true");
+    // The simulator is not mounted while the markets modal is open.
+    expect(root.querySelector('select[aria-label="Opponent"]')).toBeNull();
+
+    await click(open[0].querySelector('button[aria-label="Close"]') as HTMLElement);
+    expect(root.querySelector('[data-testid="markets"]')).toBeNull();
+  });
+});
+
 describe("SchoolProfilePage", () => {
   it("summarises the school across divisions and lists every entry", async () => {
     const { SchoolProfilePage } = await load();

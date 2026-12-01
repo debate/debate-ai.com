@@ -1,11 +1,14 @@
 /**
  * @fileoverview The Topics & Statistics page (`/practice/statistics`) —
  * stacked sections over the same subject: the debate topics by year (first,
- * from `topics` plus the pre-2000 legacy seasons), the topic-area research breakdown, and the YouTube channel
- * statistics charts (the totals charts four to a row), plus a searchable
- * section of 700 philosophical value resolutions, replacing the
- * previously-modal-only stats display, and — at the very bottom — the
- * championship side bias per format over the last ten seasons.
+ * from `topics` plus the pre-2000 legacy seasons), one combined resolutions
+ * section, and the YouTube channel statistics charts (the totals charts four
+ * to a row), replacing the previously-modal-only stats display, and — at the
+ * very bottom — the championship side bias per format over the last ten
+ * seasons. The combined section is a summary of the philosophical and
+ * research-domain counts, one searchable list of the 700 philosophical value
+ * resolutions plus the topic-area resolutions grouped under their research
+ * domains, and the by-format research-domain panels.
  * @module panels/statistics/StatisticsPage
  */
 
@@ -18,6 +21,8 @@ import { YouTubeStatsCharts } from "../../components/videos/youtube-stats/YouTub
 import { DebateTopicsExplorer, type YearVideoStats } from "../../components/topic-explorer/DebateTopicsExplorer";
 import { TopicAreasExplorer } from "../../components/topic-explorer/TopicAreasExplorer";
 import { ValueResolutionsExplorer } from "../../components/topic-explorer/ValueResolutionsExplorer";
+import { ResolutionsSummary } from "../../components/topic-explorer/ResolutionsSummary";
+import { VALUE_RESOLUTIONS } from "../../lib/value-resolutions/value-resolutions";
 import { SideBiasChart } from "../../components/topic-explorer/SideBiasChart";
 import type { DebateTopicYear } from "@debate-ai/rankings/src/topics/debate-topics";
 import { sideBiasSeries, type SideBiasSeries } from "@debate-ai/rankings/src/side-bias";
@@ -77,14 +82,15 @@ export function StatisticsPage({ topics, youtubeStats, topicAreasSlot, sideBias 
           <div className="mb-10">{topicAreasSlot}</div>
         ) : null}
 
-        <section>
-          <h2 className="mb-4 text-lg font-semibold">Topic Areas by Research Domain</h2>
-          <TopicAreasExplorer />
-        </section>
-
-        <section id="value-resolutions" className="mt-10">
-          <h2 className="mb-4 text-lg font-semibold">700 Philosophical Resolutions</h2>
-          <ValueResolutionsExplorer />
+        <section id="value-resolutions">
+          <h2 className="mb-4 text-lg font-semibold">
+            {`${VALUE_RESOLUTIONS.length} Philosophical Resolutions & Topic Areas by Research Domain`}
+          </h2>
+          <div className="flex flex-col gap-6">
+            <ResolutionsSummary />
+            <ValueResolutionsExplorer />
+            <TopicAreasExplorer />
+          </div>
         </section>
 
         {youtubeStats ? (
