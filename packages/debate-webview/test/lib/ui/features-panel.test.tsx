@@ -62,14 +62,42 @@ describe("FeaturesPanel", () => {
     expect(ids[1]).toBe("workspaces");
     expect(html.match(/aria-selected="true"/g)).toHaveLength(1);
     expect(html).toMatch(/id="features-tab-cards" aria-selected="true"/);
-    expect(html).toMatch(/CARDS<span class="tabular-nums opacity-60">\(4\)<\/span>/);
+    expect(html).toMatch(/CARDS<\/span><span class="tabular-nums opacity-60" data-testid="features-tab-count-cards">4<\/span>/);
     expect(CARDS_VISION).toHaveLength(4);
     expect(html).toContain("Core Workspaces");
     // Server rendering escapes the ampersand.
     expect(html).toContain("Recognition &amp; Progress");
     for (const section of sections) {
-      expect(html).toContain(`${section.label.replace(/&/g, "&amp;")}<span class="tabular-nums opacity-60">(${section.entries.length})</span>`);
+      expect(html).toContain(
+        `${section.label.replace(/&/g, "&amp;")}</span><span class="tabular-nums opacity-60" data-testid="features-tab-count-${section.category}">${section.entries.length}</span>`,
+      );
     }
+  });
+
+  it("puts the category tabs in a sidebar left of the cards, under the search box", () => {
+    const search = html.indexOf('aria-label="Search features"');
+    const layout = html.indexOf('data-testid="features-layout"');
+    const sidebar = html.indexOf('data-testid="features-sidebar"');
+    const tablist = html.indexOf('role="tablist"');
+    const panel = html.indexOf('data-testid="features-tabpanel-cards"');
+    expect(search).toBeGreaterThan(-1);
+    expect(search).toBeLessThan(layout);
+    expect(layout).toBeLessThan(sidebar);
+    expect(sidebar).toBeLessThan(tablist);
+    expect(tablist).toBeLessThan(panel);
+    expect(html).toMatch(/class="[^"]*lg:grid-cols-\[16rem_minmax\(0,1fr\)\][^"]*"[^>]*data-testid="features-layout"/);
+    // Vertical on desktop, a horizontally scrolling strip on narrow screens.
+    expect(html).toMatch(/<div role="tablist"[^>]*class="[^"]*overflow-x-auto[^"]*lg:flex-col[^"]*"/);
+    expect(html).toMatch(/<nav aria-label="Feature categories"[^>]*lg:sticky[^>]*data-testid="features-sidebar"/);
+  });
+
+  it("gives every tab an icon, and only the selected tab a tab stop", () => {
+    const list = html.slice(html.indexOf('role="tablist"'), html.indexOf('data-testid="features-tabpanel-cards"'));
+    const tabs = list.match(/<button[^>]*role="tab"[\s\S]*?<\/button>/g) ?? [];
+    expect(tabs).toHaveLength(buildFeatureSections(APP_FEATURES).length + 1);
+    for (const tab of tabs) expect(tab).toContain("<svg");
+    expect(tabs.filter((tab) => tab.includes('tabindex="0"'))).toHaveLength(1);
+    expect(tabs[0]).toContain('tabindex="0"');
   });
 
   it("embeds the Drive folder of PDF guides in the Documents tab only", () => {
@@ -84,15 +112,14 @@ describe("FeaturesPanel", () => {
     }
   });
 
-  it("links entries that have a long-form doc into the app's own docs site", () => {
-    // The panel takes `featureDocUrl`'s default base, so a doc lands on
-    // `/docs/features/…` without the source file's extension. Prediction Markets
-    // sits on a later tab, so it is rendered on its own here.
+  it("has no documentation link on the feature cards", () => {
     const single = renderToStaticMarkup(
       <FeaturesPanel entries={[APP_FEATURES.find((f) => f.id === "prediction-markets")!]} cards={false} />,
     );
-    expect(single).toContain("/docs/features/prediction-markets");
-    expect(single).not.toContain("prediction-markets.md");
+    expect(single).toContain("Prediction Markets");
+    expect(single).not.toContain("/docs/features/");
+    expect(single).not.toContain(">Documentation<");
+    expect(single).not.toContain("Read docs for");
   });
 
   it("shows the root README's banner, badges and workspace screenshots", () => {
@@ -254,7 +281,7 @@ describe("FeaturesPanel hero layout", () => {
     const copy = html.indexOf('data-testid="hero-copy"');
     const video = html.indexOf("Play video:");
     expect(copy).toBeGreaterThan(-1);
-    expect(copy).toBeLessThan(html.indexOf("Debate is destiny."));
+    expect(copy).toBeLessThan(html.indexOf("Debate fiats destiny"));
     expect(html).toMatch(/class="[^"]*order-2[^"]*lg:order-1[^"]*"[^>]*data-testid="hero-copy"/);
     expect(html).toMatch(/class="[^"]*order-1[^"]*lg:order-2[^"]*"[^>]*data-testid="hero-media"/);
     expect(html).toMatch(/class="[^"]*items-start[^"]*"[^>]*data-testid="hero-layout"/);

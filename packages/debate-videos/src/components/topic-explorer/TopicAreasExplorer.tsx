@@ -7,11 +7,10 @@
  * debated — overall and within each format. Picking an area lists its
  * resolutions newest first and draws its year-by-year trend.
  *
- * Shown as the first section of the Topics & Statistics page
- * (`/practice/statistics`), which this used to be a standalone page at
- * (`/research/topics`, now a redirect). It is mounted by the host page and
- * handed to the video library as an element, because the video library cannot
- * import from this package — the dependency runs the other way.
+ * Shown inside the combined resolutions section of the Topics & Statistics
+ * page (`/practice/statistics`), below {@link ResolutionsSummary} (which holds
+ * the totals and intro) and the shared resolutions list. It used to be a
+ * standalone page at `/research/topics`, now a redirect.
  *
  * Each format is its own collapsible panel with its own selection, so
  * comparing an area's Policy history against its PF history is two clicks
@@ -32,7 +31,6 @@ import {
   TOPIC_FORMAT_FILTERS,
   TOPIC_FORMAT_LABELS,
   TOPIC_LAST_YEAR,
-  TOPIC_RESOLUTIONS,
   countByArea,
   countByYear,
   resolutionsForFormat,
@@ -54,20 +52,8 @@ import {
 export function TopicAreasExplorer() {
   return (
     <div className="flex flex-col gap-6">
-      <p className="max-w-3xl text-sm text-muted-foreground">
-        <strong className="text-foreground">High-volume topic areas have been split into focused research domains.</strong>{" "}
-        Areas are ranked by resolution count, from most to least, within every debate format. Select an area to see its
-        resolutions newest first and its annual trend.
-      </p>
-
-      <div className="flex flex-wrap gap-3">
-        <Stat value={TOPIC_RESOLUTIONS.length} label="Total resolutions" />
-        <Stat value={TOPIC_AREAS.length} label="Detailed topic areas" />
-        <Stat value={TOPIC_FORMAT_FILTERS.length - 1} label="Debate formats" />
-      </div>
-
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold text-foreground">Explore by format</h2>
+        <h3 className="text-lg font-semibold text-foreground">Explore research domains by format</h3>
         {TOPIC_FORMAT_FILTERS.map(({ id, label }) => (
           <FormatPanel key={id} format={id} label={label} defaultOpen={id === "all"} />
         ))}
@@ -327,15 +313,6 @@ export function NextSeasonPanel({ season = nextPollSeason() }: { season?: number
 
 const pollSelectClass =
   "h-8 rounded-full border border-input bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-
-function Stat({ value, label }: { value: number; label: string }) {
-  return (
-    <div className="min-w-[10rem] rounded-xl border border-border bg-card px-5 py-4">
-      <div className="text-3xl font-extrabold text-foreground">{value}</div>
-      <div className="text-sm text-muted-foreground">{label}</div>
-    </div>
-  )
-}
 
 function FormatPanel({ format, label, defaultOpen }: { format: TopicFormatFilter; label: string; defaultOpen: boolean }) {
   const resolutions = useMemo(() => resolutionsForFormat(format), [format])
