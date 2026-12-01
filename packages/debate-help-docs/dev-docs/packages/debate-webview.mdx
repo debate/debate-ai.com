@@ -56,31 +56,20 @@ through `STORAGE_PAGES_OUTSIDE_CATALOG` under a **Rounds** group, first
 "This device only" pill next to a line saying the items were already saved to
 the account; the line now follows the sign-in state.)
 
-## Your tools (starred and recently opened)
+## Starred and recently opened tools
 
-The Features page (`/` and `/practice/features`, `FeaturesPanel`) opens with a
-**Your tools** strip (`components/tools/favorites/YourTools.tsx`): the tools a person
-starred from a tool page's header (`ToolPageHeader` → `FavoriteToolButton`), then the
-tools they opened lately that aren't starred. Both lists are the account-synced
-`user_settings.favorite_tools` and `recent_tools` columns, read through
-`useFavoriteTools` and `useRecentTools` (local-first, so a guest sees this browser's
-lists). `lib/tools/your-tools.ts`'s `buildYourTools` resolves them against the `/tools`
-catalog (`ALL_TOOLS`): unknown hrefs are dropped, starred tools are left out of the
-recent row, and the recent row is capped at `MAX_RECENT_TOOLS`. Chips are
-`RecordVisitLink`s, so opening one counts as a visit; each starred chip has an
-**Unstar** button. The strip renders nothing while both lists are empty.
-
-It replaces the `/tools` page's favorites strip (`FavoritesController`) and
-"Recently opened" strip (`RecentlyOpenedTools`), which nothing mounted after `/tools`
-was folded into the Features page. It also took over their pruning: once favorites
-load it calls `pruneUnknown(ALL_TOOL_HREFS)`, the only place a star whose tool left
-the catalog is removed.
+Starred tools (`user_settings.favorite_tools`, `useFavoriteTools`) and recently opened
+tools (`user_settings.recent_tools`, `useRecentTools`) are local-first, so a guest sees
+this browser's lists. A tool is starred from its page's header (`ToolPageHeader` →
+`FavoriteToolButton`); both lists show in the Ctrl/Cmd-K command palette
+(`GlobalCommandPalette`). The Features page (`/` and `/practice/features`,
+`FeaturesPanel`) used to open with a "Your tools" strip of the same lists; it was
+removed, so the page now opens with the Latest videos marquee. The strip's catalog
+pruning (`pruneUnknown`) went with it, so nothing currently removes a star whose tool
+left the catalog; the palette skips such entries.
 
 Known gaps:
 
-- Features page cards have no star. They are `APP_FEATURES` entries
-  (`lib/feature-catalog.ts`), not the `/tools` catalog the favorites list keys on, so
-  a tool is starred from its own page's header or not at all.
 - A tool with no `ToolPageHeader` (no catalog page header) can't be starred anywhere.
 
 ## Dependency graph
