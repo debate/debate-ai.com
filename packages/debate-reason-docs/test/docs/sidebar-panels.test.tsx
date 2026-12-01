@@ -112,6 +112,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  delete (window as { __TAURI__?: unknown }).__TAURI__;
   vi.clearAllMocks();
   bridge.collabSeamsReady.mockImplementation(() => true);
   bridge.collabAvailable.mockImplementation(() => true);
@@ -562,6 +563,109 @@ describe("ReasonDocsSidebarPanels", () => {
     expect(text.indexOf("Topic Starters")).toBeLessThan(text.indexOf("My Personal Documents"));
     expect(text).toContain("Solar Aff");
     expect(text).toContain("Case.docx");
+  });
+
+  describe("local folders", () => {
+    const entry = (name: string, extra: Record<string, unknown> = {}) => ({
+      name,
+      isDir: false,
+      isSymlink: false,
+      blocked: false,
+      size: 5,
+      modifiedMs: 7,
+      ...extra,
+    });
+
+    /** The desktop app with one remembered folder holding a text file and a PDF. */
+    function installDesktop() {
+      const invoke = vi.fn(async (command: string, args?: Record<string, unknown>): Promise<unknown> => {
+        if (command === "local_folders_list") return [{ id: "f1", name: "Cases", path: "/disk/Cases", available: true }];
+        if (command === "local_folders_read_dir") return { entries: [entry("notes.txt"), entry("brief.pdf")], truncated: false };
+        if (command === "local_folders_read_file") return new TextEncoder().encode("hello").buffer;
+        void args;
+        return undefined;
+      });
+      (window as { __TAURI__?: unknown }).__TAURI__ = { core: { invoke }, event: { listen: async () => () => {} } };
+      return invoke;
+    }
+
+    it("is absent in a browser: no add button, no tree", async () => {
+      docsState.value = makeDocs();
+      mount(<ReasonDocsSidebarPanels fill />);
+      await flush();
+      expect(document.querySelector("button[aria-label='Add local folder']")).toBeNull();
+      expect(document.querySelector("[data-testid=local-folders]")).toBeNull();
+      expect(bodyText()).not.toContain("On this computer");
+    });
+
+    it("adds a local-folder button and a tree under the files in the desktop app", async () => {
+      const invoke = installDesktop();
+      docsState.value = makeDocs();
+      mount(<ReasonDocsSidebarPanels fill />);
+      await flush();
+      expect(document.querySelector("button[aria-label='Add local folder']")).not.toBeNull();
+      expect(bodyText()).toContain("On this computer");
+      expect(bodyText()).toContain("Cases");
+      expect(bodyText()).toContain("notes.txt");
+      click(document.querySelector("button[aria-label='Add local folder']")!);
+      expect(invoke).toHaveBeenCalledWith("local_folders_add", undefined);
+    });
+
+    it("opens a file the editor can import by importing a copy, and reopens that copy next time", async () => {
+      installDesktop();
+      const imported = doc({ id: 90, title: "notes.txt", parentId: 5 });
+      const importToImportedFolder = vi.fn(async (_files: File[]) => ({ created: [imported], failures: [] as string[] }));
+      const docs = makeDocs({ importToImportedFolder });
+      docsState.value = docs;
+      mount(<ReasonDocsSidebarPanels fill />);
+      await flush();
+
+      click(allByText("notes.txt", "[data-local-row]").at(-1)!);
+      await flush();
+      expect(importToImportedFolder).toHaveBeenCalledTimes(1);
+      const [[files]] = importToImportedFolder.mock.calls;
+      expect(files[0]!.name).toBe("notes.txt");
+      expect(await files[0]!.text()).toBe("hello");
+      expect(nav.replace.mock.calls.length + nav.push.mock.calls.length).toBeGreaterThan(0);
+
+      // The copy is now one of the reader's files, so the next click reopens it.
+      docsState.value = { ...docs, documents: [...DOCS, imported] };
+      cleanup();
+      mount(<ReasonDocsSidebarPanels fill />);
+      await flush();
+      click(allByText("notes.txt", "[data-local-row]").at(-1)!);
+      await flush();
+      expect(importToImportedFolder).toHaveBeenCalledTimes(1);
+      expect(docs.openDocument).toHaveBeenCalledWith(90);
+    });
+
+    it("opens any other file in its default app, and reports a refusal", async () => {
+      const invoke = installDesktop();
+      docsState.value = makeDocs();
+      mount(<ReasonDocsSidebarPanels fill />);
+      await flush();
+      click(allByText("brief.pdf", "[data-local-row]").at(-1)!);
+      await flush();
+      expect(invoke).toHaveBeenCalledWith("local_folders_open_external", { id: "f1", path: "brief.pdf" });
+
+      invoke.mockImplementation(async (command: string) => {
+        if (command === "local_folders_open_external") throw "programs and scripts are not opened from here";
+        return undefined;
+      });
+      click(allByText("brief.pdf", "[data-local-row]").at(-1)!);
+      await flush();
+      expect(toast.error).toHaveBeenCalledWith("Could not open brief.pdf: programs and scripts are not opened from here");
+    });
+
+    it("tells the user when a file cannot be imported", async () => {
+      installDesktop();
+      docsState.value = makeDocs({ importToImportedFolder: vi.fn(async () => ({ created: [], failures: ["notes.txt could not be uploaded."] })) });
+      mount(<ReasonDocsSidebarPanels fill />);
+      await flush();
+      click(allByText("notes.txt", "[data-local-row]").at(-1)!);
+      await flush();
+      expect(toast.error).toHaveBeenCalledWith("notes.txt could not be uploaded.");
+    });
   });
 
   it("puts an Evidence Library link above Topic Starters that opens the card search", () => {
