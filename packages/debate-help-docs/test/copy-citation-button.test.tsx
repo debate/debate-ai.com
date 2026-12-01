@@ -1,0 +1,59 @@
+/** @vitest-environment jsdom */
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+import { CITATION_COPIED_MS, CopyCitationButton } from "../components/guides/copy-citation-button";
+
+const CITATION = "Debate AI Institute. “A Paper.” Debate Argument Intelligence Journal 1, no. 1 (2026): 1–37.";
+
+let root: Root | null = null;
+let container: HTMLElement | null = null;
+
+afterEach(async () => {
+  vi.useRealTimers();
+  await act(async () => root?.unmount());
+  container?.remove();
+  root = null;
+  container = null;
+});
+
+async function render(onLinkClick = vi.fn()) {
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+  await act(async () =>
+    root!.render(
+      <a href="/journal/a-paper" onClick={onLinkClick}>
+        <CopyCitationButton text={CITATION} />
+      </a>,
+    ),
+  );
+  return { button: container.querySelector("button")!, onLinkClick };
+}
+
+describe("CopyCitationButton", () => {
+  it("copies the citation, says Copied for a moment, and does not follow the card's link", async () => {
+    vi.useFakeTimers();
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const { button, onLinkClick } = await render();
+    expect(button.getAttribute("data-citation-copy")).toBe("idle");
+    expect(button.getAttribute("aria-label")).toBe("Copy citation");
+
+    await act(async () => {
+      button.click();
+    });
+    expect(writeText).toHaveBeenCalledWith(CITATION);
+    expect(onLinkClick).not.toHaveBeenCalled();
+    expect(button.getAttribute("data-citation-copy")).toBe("copied");
+    expect(button.getAttribute("aria-label")).toBe("Copied");
+
+    await act(async () => {
+      vi.advanceTimersByTime(CITATION_COPIED_MS);
+    });
+    expect(button.getAttribute("data-citation-copy")).toBe("idle");
+  });
+});

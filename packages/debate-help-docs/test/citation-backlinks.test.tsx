@@ -224,21 +224,80 @@ describe("ReferenceBacklinks", () => {
     { url: "/journal/p/03-x", label: "§3", title: "3. X", anchors: ["cite-dean-1994-1"] },
     { url: "/journal/p/07-y", label: "§7", title: "7. Y", anchors: ["cite-dean-1994-1", "cite-dean-1994-2"] },
   ]
+  const render = (value: unknown) => renderToStaticMarkup(createElement(ReferenceBacklinks, { pages: value as string }))
 
-  it("links each page to its first citation and numbers repeats", () => {
-    const html = renderToStaticMarkup(createElement(ReferenceBacklinks, { pages: JSON.stringify(pages) }))
-    expect(html).toContain("Cited in:")
+  it("is an icon button linking to the first citation, with a label, and no 'Cited in:' text", () => {
+    const html = render(JSON.stringify(pages))
+    expect(html).not.toContain("Cited in:")
+    expect(html).toMatch(/<a [^>]*href="\/journal\/p\/03-x#cite-dean-1994-1"/)
+    expect(html).toContain('aria-label="Jump to where this is cited: 3. X"')
+    expect(html).toContain("<svg")
+    expect(html.replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]+>/g, "")).toBe("")
+  })
+
+  it("keeps the other places reachable from a menu on the same control", () => {
+    const html = render(JSON.stringify(pages))
+    expect(html).toContain("data-reference-backlinks-menu")
+    expect(html).toContain('aria-label="All 3 places this is cited"')
+  })
+
+  it("has no menu when the entry is cited in one place", () => {
+    const html = render(JSON.stringify(pages.slice(0, 1)))
     expect(html).toContain('href="/journal/p/03-x#cite-dean-1994-1"')
-    expect(html).toContain('href="/journal/p/07-y#cite-dean-1994-2"')
-    expect(html).toContain("§7")
-    expect(html).not.toContain("§3</a> (")
+    expect(html).not.toContain("data-reference-backlinks-menu")
   })
 
   it("renders nothing when there are no pages or the data is bad", () => {
     for (const bad of [undefined, "", "not json", "[]", "{}", JSON.stringify([{ url: "/x", anchors: [] }])]) {
-      expect(renderToStaticMarkup(createElement(ReferenceBacklinks, { pages: bad }))).toBe("")
+      expect(render(bad)).toBe("")
     }
     expect(parseBacklinkPages(JSON.stringify(pages))).toHaveLength(2)
+  })
+})
+
+describe("the data each References entry carries for the panel", () => {
+  it("puts the sort surname, authors, year and number on each list item, and they survive compilation", () => {
+    const { dir, collection } = paper({ "01-a.mdx": page("1. Alpha", "Dean (1994).") })
+    const refs = processed(dir, collection, "references.mdx")
+    const items = find(refs, (n) => n.tagName === "li")
+    expect(items.map((li) => li.properties)).toMatchObject([
+      { id: DEAN, dataReferenceNumber: "1", dataReferenceSurname: "Dean", dataReferenceAuthors: "Dean", dataReferenceYear: "1994", dataReferenceSpoken: "Dean 94" },
+      { id: SHANAHAN, dataReferenceNumber: "2", dataReferenceSurname: "Shanahan", dataReferenceYear: "1993" },
+      { id: UNUSED, dataReferenceNumber: "3", dataReferenceSurname: "Unused" },
+    ])
+    const full = path.join(dir, "references.mdx")
+    const code = String(
+      createProcessor({
+        format: "mdx",
+        remarkPlugins: [remarkGfm],
+        rehypePlugins: [[rehypeCitationCards, { collections: [collection] }]],
+      }).processSync({ path: full, value: splitFrontmatter(readFileSync(full, "utf8")).body }),
+    )
+    expect(code).toContain('"data-reference-surname": "Dean"')
+    expect(code).toContain('"data-reference-year": "1994"')
+  })
+})
+
+describe("the button's place in a References entry", () => {
+  it("comes before the author's citation text, inside the summary", () => {
+    const { dir, collection } = paper({ "01-a.mdx": page("1. Alpha", "Dean (1994), then Shanahan (1993).") })
+    const refs = processed(dir, collection, "references.mdx")
+    const [dean] = find(refs, (n) => n.tagName === "li")
+    const summary = find(dean!, (n) => n.name === "summary")[0]!
+    const children = summary.children ?? []
+    expect(children[0]?.name).toBe(BACKLINKS_COMPONENT)
+    const firstText = children.findIndex((n) => n.type === "text" && /Dean, Jodi/.test(n.value ?? ""))
+    expect(firstText).toBeGreaterThan(0)
+    const [pagesAttr] = JSON.parse(attr(children[0]!, "pages")!) as { url: string; anchors: string[] }[]
+    expect(pagesAttr!.url).toBe("/journal/paper-one/01-a")
+    expect(pagesAttr!.anchors[0]).toBe(citationAnchorId(DEAN, 1))
+  })
+
+  it("is absent from an uncited entry", () => {
+    const { dir, collection } = paper({ "01-a.mdx": page("1. Alpha", "Dean (1994).") })
+    const refs = processed(dir, collection, "references.mdx")
+    const unused = find(refs, (n) => n.tagName === "li")[2]!
+    expect(find(unused, (n) => n.name === BACKLINKS_COMPONENT)).toHaveLength(0)
   })
 })
 
