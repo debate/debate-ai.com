@@ -117,7 +117,7 @@ describe("rankings season select", () => {
     }
   });
 
-  it("previous/next buttons step older/newer, wrap around, and sync the address", async () => {
+  it("previous/next buttons loop seasons through All time, and sync the address", async () => {
     view = await mount(<LeaderboardPanel />);
     await flush();
     const root = view.container;
@@ -135,10 +135,20 @@ describe("rankings season select", () => {
     expect(m.replace).toHaveBeenLastCalledWith("/rank/VPF");
 
     await flush(() => next.click());
+    expect(seasonSelect(root).value).toBe("all-time");
+    expect(m.replace).toHaveBeenLastCalledWith("/rank/VPF?season=all-time");
+
+    await flush(() => next.click());
     expect(seasonSelect(root).value).toBe(oldest);
+    expect(oldest).toBe("2002");
+    expect(m.replace).toHaveBeenLastCalledWith(`/rank/VPF?season=${oldest}`);
+
+    await flush(() => prev.click());
+    expect(seasonSelect(root).value).toBe("all-time");
 
     await flush(() => prev.click());
     expect(seasonSelect(root).value).toBe(String(current));
+    expect(m.replace).toHaveBeenLastCalledWith("/rank/VPF");
   });
 
   it("steps through the Parli seasons on the Parli tab", async () => {
@@ -155,6 +165,8 @@ describe("rankings season select", () => {
     const next = root.querySelector<HTMLButtonElement>('button[aria-label="Next season"]')!;
     expect(seasons.length).toBeGreaterThan(2);
     expect(seasonSelect(root).value).toBe(seasons[0]);
+    await flush(() => next.click());
+    expect(seasonSelect(root).value).toBe("all-time");
     await flush(() => next.click());
     expect(seasonSelect(root).value).toBe(seasons.at(-1));
     await flush(() => next.click());
