@@ -340,4 +340,72 @@ describe("failed page loads", () => {
     expect(responded!.status).toBe(503);
     expect(await responded!.text()).toBe("overloaded");
   });
+
+  it("retries a dropped RSC / soft document fetch once (journal-sized payloads)", async () => {
+    const { dispatch } = await loadWorker(0);
+    const rsc = {
+      url: `${ORIGIN}/journal/synergy-slayer-activism`,
+      method: "GET",
+      mode: "cors",
+      destination: "",
+      headers: new Headers({ accept: "text/x-component" }),
+      signal: { aborted: false },
+    } as unknown as Request;
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(new Response("rsc-ok", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const responded = await dispatch("fetch", { request: rsc });
+    expect(await responded!.text()).toBe("rsc-ok");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it("serves a cached journal HTML page when a soft document fetch fails twice", async () => {
+    const { dispatch } = await withCachedPages({
+      "/journal/synergy-slayer-activism": html("journal page"),
+    });
+    const soft = {
+      url: `${ORIGIN}/journal/synergy-slayer-activism`,
+      method: "GET",
+      mode: "cors",
+      destination: "",
+      headers: new Headers({ accept: "text/html" }),
+      signal: { aborted: false },
+    } as unknown as Request;
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+
+    const responded = await dispatch("fetch", { request: soft });
+    expect(await responded!.text()).toBe("journal page");
+  });
+});
+
+describe("request gating", () => {
+  it("does not respondWith for same-origin GETs that are neither documents nor build assets", async () => {
+    // The old catch-all pass-through answered these with Response.error() on
+    // failure, which logged "SW : Network fetch failed" for paths like
+    // /brand-assets/… preloads on journal pages.
+    const { dispatch } = await loadWorker(0);
+    const odd = new Request(`${ORIGIN}/brand-assets/debate-icons/brand/logo.png`);
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+
+    const responded = await dispatch("fetch", { request: odd });
+    expect(responded).toBeUndefined();
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it("leaves Purpose: preload requests to the browser", async () => {
+    const { dispatch } = await loadWorker(0, ["/site.webmanifest"]);
+    const preload = new Request(`${ORIGIN}/site.webmanifest`, {
+      headers: { Purpose: "preload" },
+    });
+    const fetchMock = vi.fn(async () => new Response("network"));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const responded = await dispatch("fetch", { request: preload });
+    expect(responded).toBeUndefined();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });
