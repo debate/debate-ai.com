@@ -133,34 +133,48 @@ function isDocumentRequest(request: Request, url: URL): boolean {
 /**
  * Speculative fetches the browser makes on its behalf: `<link
  * rel="prefetch">` (which vinext's router injects for in-viewport links when
- * the RSC navigator is unavailable) and Speculation Rules prerenders.
+ * the RSC navigator is unavailable), Speculation Rules prerenders, and
+ * `<link rel="preload">` when the browser marks them with Purpose.
  *
- * These must never be answered from this worker. The pass-through branch
- * below turns a failed `fetch` into a synthetic `502 Network Error`
- * response, and for a prefetch the browser *stores* that response and hands
- * it to the real navigation that follows — so one dropped prefetch of
- * `/videos` (an aborted request, an extension blocking it, a flaky moment)
- * became a hard 502 on the page the user then clicked through to, which is
- * exactly the "Pass-through fetch failed … 502 (Network Error)" pair seen in
- * the console. Declining to call `respondWith` leaves prefetches to the
- * browser, where a failure is silently discarded the way it is with no
- * service worker at all.
+ * These must never be answered from this worker. Declining to call
+ * `respondWith` leaves them to the browser, where a failure is silently
+ * discarded the way it is with no service worker at all. Answering a
+ * prefetch used to turn a dropped speculative fetch into a hard 502 on the
+ * real navigation that followed; answering a preload can orphan it across
+ * service-worker worlds ("resource mismatch" / unused-preload warnings).
  *
- * Resource `<link rel="preload">` requests are excluded here too: Chrome
- * can assign them to a previous service worker's cache "world" when the
- * worker updates mid-load, surfacing as "cross-world service worker
- * resource mismatch" and a preload-not-used warning. Passing them through
- * keeps them on the browser's native path where they always resolve
- * correctly.
+ * Ordinary image/script/style loads are *not* treated as speculative here
+ * (they share `destination` with preloads but still need cache-first for
+ * this build's immutable assets). Unmarked same-origin preloads of
+ * non-immutable paths are left alone by {@link shouldHandleRequest}, which
+ * no longer catch-all `respondWith`s every GET.
  */
 function isSpeculativeRequest(request: Request): boolean {
-  // `Sec-Purpose: prefetch` (current) / `Purpose: prefetch` (legacy) are set
+  // `Sec-Purpose: prefetch|preload` (current) / `Purpose:` (legacy) are set
   // by the browser and are not forgeable by page script.
-  if (request.headers.get("sec-purpose")?.includes("prefetch")) return true;
-  if (request.headers.get("purpose") === "prefetch") return true;
+  const secPurpose = request.headers.get("sec-purpose") ?? "";
+  const purpose = request.headers.get("purpose") ?? "";
+  if (secPurpose.includes("prefetch") || purpose === "prefetch") return true;
+  if (secPurpose.includes("preload") || purpose === "preload") return true;
   // `<link rel="prefetch" as="document">` in browsers that send neither
   // header: a document request that is not a navigation.
   return request.destination === "document" && request.mode !== "navigate";
+}
+
+/**
+ * Requests this worker should answer. Everything else (obscure same-origin
+ * GETs the build did not emit, odd subresources) stays on the browser's
+ * native path: calling `respondWith` just to `fetch` and then returning
+ * `Response.error()` on failure is what logged
+ * `SW : Network fetch failed` + `FetchEvent resulted in a network error`
+ * for journal URLs that were not navigations (RSC soft-loads already go
+ * through the document branch below).
+ */
+function shouldHandleRequest(request: Request, url: URL): boolean {
+  if (isDocumentRequest(request, url)) return true;
+  if (url.pathname.startsWith("/api/")) return true;
+  if (isImmutableAsset(url)) return true;
+  return false;
 }
 
 function isNavigationRequest(request: Request): boolean {
@@ -255,8 +269,8 @@ function networkError(request: Request, err: unknown): Response {
  * the tab sat idle — and the second request opens a fresh one. Without this,
  * one such drop on `/<topic>/…` went straight to `Response.error()` and
  * the tab showed Chrome's "This site can't be reached" page. Only real
- * navigations are retried (never subresources, RSC payloads or API calls,
- * which their callers retry themselves), and only once.
+ * navigations are retried here; RSC / soft HTML document fetches get the
+ * same one-shot retry from {@link retryDocumentFetch}.
  */
 async function retryNavigation(request: Request): Promise<Response | undefined> {
   if (request.mode !== "navigate") return undefined;
@@ -297,20 +311,14 @@ function offlinePage(): Response {
 async function onFetch(event: FetchEvent): Promise<Response> {
   const url = new URL(event.request.url);
 
-  // Never cache or short-circuit preload/prefetch requests: they must
-  // always travel the browser's native path. A preload answered by a
-  // previous service worker build becomes a cross-world orphan when
-  // the worker swaps mid-load (Chrome warns: "resource mismatch").
-  if (isSpeculativeRequest(event.request)) {
-    return fetch(event.request);
-  }
-
   // Network-first for documents, RSC payloads and API routes (fresh data when
   // online, cached copy only as an offline fallback).
   if (isDocumentRequest(event.request, url) || url.pathname.startsWith('/api/')) {
     try {
       const networkResponse = await fetch(event.request);
       if (networkResponse.ok) {
+        // Large journal/docs HTML can exceed cache quotas; a failed put must
+        // never fail the page load (putInCache already swallows errors).
         await putInCache(event.request, networkResponse.clone());
       } else if (networkResponse.status >= 500 && event.request.mode === "navigate") {
         // The origin is up but failing (a Worker error, or D1 shedding load
@@ -324,11 +332,15 @@ async function onFetch(event: FetchEvent): Promise<Response> {
       // The page that asked has gone (another link was clicked, the tab was
       // closed or stopped): nobody will see this response, so don't log it.
       if (event.request.signal?.aborted) return Response.error();
-      const retried = await retryNavigation(event.request);
+      // Navigations already retry once. RSC / HTML soft-loads for big journal
+      // pages hit the same dropped-connection pattern and used to fall
+      // straight through to `networkError` ("SW : Network fetch failed" for
+      // `/journal/…` plus Chrome's FetchEvent network-error warning).
+      const retried = (await retryNavigation(event.request)) ?? (await retryDocumentFetch(event.request));
       if (retried) return retried;
       const cachedResponse = isNavigationRequest(event.request)
         ? await matchPageInCache(event.request)
-        : await matchInCache(event.request);
+        : (await matchPageInCache(event.request)) ?? (await matchInCache(event.request));
       if (cachedResponse) return cachedResponse;
       // Last resort: serve app shell for navigation requests
       if (isNavigationRequest(event.request)) {
@@ -362,15 +374,22 @@ async function onFetch(event: FetchEvent): Promise<Response> {
     }
   }
 
-  // Everything else same-origin (anything the build did not emit) is passed
-  // straight through. Wrap the passthrough fetch so network failures do not
-  // reject the fetch event promise causing noisy console errors.
+  // Caller should not reach here: `shouldHandleRequest` gates respondWith.
+  return fetch(event.request);
+}
+
+/**
+ * One retry for a non-navigation document/RSC fetch whose first attempt threw.
+ * Same rationale as {@link retryNavigation}: a dropped idle connection on a
+ * large `/journal/…` RSC payload should not become a hard FetchEvent error.
+ */
+async function retryDocumentFetch(request: Request): Promise<Response | undefined> {
+  if (request.mode === "navigate") return undefined;
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return undefined;
   try {
-    return await fetch(event.request);
-  } catch (err) {
-    const cached = await matchInCache(event.request);
-    if (cached) return cached;
-    return networkError(event.request, err);
+    return await fetch(request);
+  } catch {
+    return undefined;
   }
 }
 
@@ -396,10 +415,18 @@ sw.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Prefetches and prerenders stay with the browser — see
+  // Prefetches, prerenders and resource preloads stay with the browser — see
   // `isSpeculativeRequest`. Answering them risks caching a synthetic error
-  // response that the following real navigation then reuses.
+  // response that the following real navigation then reuses, or orphaning a
+  // preload across service-worker worlds.
   if (isSpeculativeRequest(event.request)) {
+    return;
+  }
+
+  // Only documents/RSC, API routes and this build's immutable assets. A
+  // catch-all respondWith that re-fetches and returns Response.error() on
+  // failure was the source of journal-route "Network fetch failed" noise.
+  if (!shouldHandleRequest(event.request, url)) {
     return;
   }
 
