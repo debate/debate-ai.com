@@ -1,34 +1,3 @@
-# Site fixes (Alexa, 2026-11-21)
-
-Worked through one at a time; ticked when done on master. The daily school precompute was already on master (school_rankings_snapshots + school seasons); the school directory now rebuilds daily with it.
-
-- [x] Video page copy menu: Chicago bibliography citation ("Video.", full posting date, running time)
-- [x] "AI Write" label next to the Do the full speech button icon
-- [x] Move Speech starts and Skip breaks next to Auto-scroll in the speech tabs
-- [x] openCaselist: admin login that takes `username:password` as the key and logs in for the session cookie
-- [x] Remove "Best season" from team pages
-- [x] Video lengths show as `2:11`, not `2h 11m`
-- [x] debate-openapi.yml: add the debate-tournaments package's API
-- [x] School pages for every school in the last 10 seasons: valid unified slugs, aliases list
-- [x] Precompute every school's rankings and stats daily (recompute when older than a day) so pages load instantly
-- [x] Greatest-of-all-time partners: every listed team links to its team page
-- [x] New-video check also finds lectures (e.g. Michigan) and classifies new videos as rounds or lectures
-- [x] Do not show the Organization submenu in the user menu
-- [x] PF speech names: CF1 / CF2 / CF3 crossfires, and read YouTube timestamp lists like "1st Cross 1CF", "Aff Summary (1AR)"
-- [x] University pages: NDT Shirley results before 2000 dropped from championship lists, counts and totals (still count for points)
-- [x] Older college ratings on a 10-point scale, no Mu / Sigma columns
-- [x] Rank change: snapshot ranking positions every 90 days and use that as the baseline for places moved
-- [x] Rank change: places moved are versus last month's ranking snapshot (or the last available one), blank when none exists
-- [x] Rankings for all 4 formats: Elite 8 becomes Top 10 of the last decade
-- [x] School page section labels get lucide icons or the tournament logo
-- [x] School pages: videos in a scrolling marquee in the top banner row (newest first), removed from their current spot
-- [x] Rename "Team Rankings" to "Policy Advocate National Rankings"
-- [x] Remove the "You own the tech risk" and "Generative AI" items
-- [x] Tournament pairings: click any judge for a modal with their extinction.gg judge info
-- [x] Remove "Champion / Best finish" everywhere
-- [x] Synergy docs reading mode: export as PDF, .docx, Markdown or Google Doc
-- [x] Docs features sections: merge small pages into one page per section (keep Tournament admin as is)
-- [x] High schools: Niche 2027 position as the only academics rank
 
 # Ideas for New Contributors
 
@@ -47,85 +16,50 @@ Worked through one at a time; ticked when done on master. The daily school preco
 - **Difficulty**: High
 - **Good First Issue**: Implement fallacy detection for common fallacies (ad hominem, straw man, false dichotomy)
 
----
-
-## Additional Ideas (Bonus)
-
-###   **Offline Support**
-
 - Service workers, IndexedDB for offline drafting, push notifications for debate updates
-
-###  **Voice Debate Mode**
-
 - Speech-to-text for arguments, text-to-speech for reading opponent arguments, voice activity detection
 
-### \. **User Settings & Saved Work in SQL**
-
-- Integrate the tools with account-linked user settings; save flows, docs and debates to SQL rows linked to the user, and surface the tools in the UI where they're needed
-- Already on `master` before this slice: `user_settings`, `saved_flows` / `saved_rounds` / `documents` / `practice_vs_ai_debates` and the other `saved_*` tables, and Settings → Saved to your account (counts, per-item open / export / delete, Export all, Restore from export)
-- **Completed** (2026-11-30, PR [#2249](https://github.com/debate/debate-ai.com/pull/2249), merged in `fc7ccc9d`) — slice: **Restore from export brings back opponent personas**
-  - [x] `customOpponentPersonas` joins `RESTORABLE_SQL_TOOLS`, insert-only, always restored private (`shared: false`)
-  - [x] Settings marks the table restorable; docs in `features/app-ui.mdx` and `dev-docs/setup/app-schema.md`; Vitest in `saved-data-restore.test.ts`
-- **Completed** (2026-11-30, branch `claude/gifted-babbage-yccdoz`, PR [#2251](https://github.com/debate/debate-ai.com/pull/2251), merged in `a4bcbf5f`) — slice: **Restore from export brings back coach materials with their versions** (the follow-up left by #2249)
-  - Goal: a coach material exported from Settings (Export all, the table's Export, or one row's Export) comes back on Restore together with its earlier versions, so a deleted material isn't lost and its version history isn't either
-  - Non-goals: restoring `saved_tournament_results`; changing how the Coaching page merges materials; overwriting anything still in the account
-  - [x] Export: every `coachMaterials` row in `moreSavedWork` carries `versions` (its `saved_coach_material_versions` records, oldest first), owner-scoped
-  - [x] Restore: `coachMaterials` joins `RESTORABLE_SQL_TOOLS` (insert-only under the material's id, `isValidCoachMaterialRecord` + `MAX_SAVED_COACH_MATERIAL_BYTES`, like `PUT /api/coach-materials/[materialId]`)
-  - [x] Restore: a material's versions come back under their own ids (`isValidCoachMaterialVersionRecord`, `MAX_SAVED_COACH_MATERIAL_VERSION_BYTES`, `material_id` must be that material's), insert-only, also filling gaps for a material still in the account; at most `MAX_VERSIONS_PER_MATERIAL` per material; skips reported one line per reason
-  - [x] Settings: the table is marked restorable, the report names coach materials / earlier versions and says where they show up
-  - [x] Vitest: export carries versions, restore, never-overwrite / invalid / oversized / foreign-version skips, Export → delete → Restore round trip
-  - [x] Docs (`features/app-ui.mdx`, `dev-docs/setup/app-schema.md`). Verified: saved-data + Settings suites 395/395, `apps/debate-web` and `debate-webview` typecheck clean, `bun run build` 5/5. The full `bun run test` has the same 35 unrelated failures as master (docs routes, native wrapper, school logos, sidebar, rebuttal playlists)
-  - [x] PR opened ([#2251](https://github.com/debate/debate-ai.com/pull/2251))
-  - [x] Reviewed and merged
-  - Follow-ups: a page that opens `saved_tournament_results` (taken by open PR #2252)
-- **In Progress** (2026-11-30, branch `claude/gifted-babbage-9z9fxl`, PR [#2257](https://github.com/debate/debate-ai.com/pull/2257)) — slice: **Settings → Tool data → Manage: see each synced tool's records one by one**
-  - Goal: the ~90 synced tool stores (`saved_tool_records`: judge profiles, pinned debates, prep notes…) showed only a count and a whole-tool Export under Settings → Tool data, so a user couldn't see *which* records were in their account. Give each tool row the same read-only **Manage** list More saved work has
-  - Non-goals: deleting records from Settings (each tool's localStorage copy would push them back); per-record deep links into each tool; changing the sync itself
-  - [x] `lib/saved-data/saved-tool-record-items.ts`: `toolRecordItemTitle` (first of `title`/`name`/`label`/`topic`/… in the record, else `<tool> · <id>`), `listOwnToolRecordItemsPage` (owner-scoped, newest first, paged, title search), `exportOwnToolRecordItem` (one record in Export all's `toolRecords` shape, so Restore reads it back); watch history stays unlisted
-  - [x] `GET /api/settings/saved-data/tools/[collection]` (same params and errors as `/more/[key]`: 404 unknown, 401 signed out, 400 bad paging / search / id)
-  - [x] Settings: each Tool data row gets **Manage** → search, open, per-record Export, and a "remove it in the tool" hint; no Delete
-  - [x] Vitest: titles, paging, search, owner scoping, export, Export one → delete → Restore round trip, the route, and the Settings UI (open / search / retry / no toggle at 0)
-  - [x] Docs: `features/app-ui.mdx`, `dev-docs/setup/app-schema.md` (with Known gaps)
-  - [x] Verified: saved-data suites 185/185, Settings suites 247/247, `debate-webview` typecheck clean, `apps/debate-web` clean outside help-docs `.source`, `bun run build` 5/5; full `bun run test` has the same 16 unrelated failing files as master
-  - [x] PR opened ([#2257](https://github.com/debate/debate-ai.com/pull/2257))
-  - [ ] Review and merge (moves to Completed once merged)
-  - Follow-ups (not started): per-record deep links for the most-used collections (judge profiles, prep notes, pinned debates), so a Manage row opens the record, not just the tool
-
-### \. **Debate Coaching AI Persona**
-
-- Configurable AI personas (Socratic, Devil's Advocate, Fact-Checker) for practice sessions
-
-### \. **Evidence Library & Citation Manager**
-
-- Shared evidence database, auto-citation formatting, source credibility scoring
-
-### \. **Analytics Dashboard for Debaters**
-
-- Personal stats: win rate, fallacy frequency, argument length, topic expertise, improvement trends
-- **Completed** (2026-11-30, PR [#2247](https://github.com/debate/debate-ai.com/pull/2247), `8498cc85`) — first slice: **Your progress** in Practice vs AI → Debate History, from the rounds already saved to the account in SQL (`practice_vs_ai_debates`)
-  - [x] Win rate over the rounds shown, and per opponent level (Easy → Legends) — `packages/debate-round-practice-ai/src/ui/history-progress.ts`
-  - [x] Recent form: last 5 finished rounds vs the 5 before (up / down / steady)
-  - [x] Follows Debate History's search and result filter (search a topic = topic expertise)
-  - [x] Vitest coverage (`test/history-progress.test.ts`, `test/debate-history.test.tsx`); docs in `features/rounds.mdx` and `dev-docs/packages/debate-round-practice-ai.mdx`
-  - [x] Merged via #2247. Verified: `practice-vs-ai` tests 513/513, package typecheck clean, `bun run build` 5/5. Repo-wide typecheck/test failures are pre-existing on `master` (head-to-head bad merge, fixed by open #2243; rankings path flakiness). Fallacy frequency was already in Debate History.
-  - Follow-ups: ~~argument length per speech~~ (In Progress below); a win-rate-over-time chart; stats across drills, judge decisions and live rounds on one page; stats over every saved round, not only the loaded pages
-
-- **In Progress** (2026-11-30, branch `claude/gifted-babbage-b3zbrw`, PR [#2256](https://github.com/debate/debate-ai.com/pull/2256)) — slice: **Argument length per speech** in Your progress (the first follow-up of #2247)
-  - Goal: see how long your speeches run in each phase next to the opponent's, from the rounds already saved to the account (`practice_vs_ai_debates`)
-  - Non-goals: counting arguments per speech; stats across drills / live rounds; a chart; anything stored or fetched
-  - [x] `speechLengthByPhase` / `countSpeechWords` in `history-progress.ts`: average words per speech per phase, yours (`User`) beside the opponent's (judge lines skipped), phases in first-seen order, blank/malformed lines skipped, phases you never spoke in left out
-  - [x] **Argument length** table in `DebateHistoryProgress`; the panel also shows for rounds still in progress once they hold a speech of yours; follows search and filter
-  - [x] Vitest: `test/history-progress.test.ts`, `test/debate-history.test.tsx`
-  - [x] Docs: `features/rounds.mdx`, `dev-docs/packages/debate-round-practice-ai.mdx` (Known gaps)
-  - [x] Verified: `practice-vs-ai` tests 519/519, package `tsc --noEmit` clean
-  - [x] PR opened ([#2256](https://github.com/debate/debate-ai.com/pull/2256))
-  - [ ] Review and merge (moves to Completed once merged)
-
-1. ability to challenge legends - and speculators bet
-2. random pair webcam debate matching on mutual pref topics
 
 
 
+
+<p align="center">
+    <img src="https://i.imgur.com/js2vx7c.png" width="800px" />    <br />   
+    <a href="https://debate-ai.com"><img height="20px" src="https://img.shields.io/badge/App-blueviolet?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Website" /></a>
+      <a href="https://d.ebate.app/journal"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.20320093.svg" alt="DOI" /></a>
+     <a href="https://www.reddit.com/r/Debate+PublicForumDebate+lincolndouglas+policydebate/"><img  height="20px" src="https://img.shields.io/badge/_Reddit-FF4500?style=for-the-badge&logo=reddit&logoColor=white" alt="Reddit Forum"></a>
+    <a href="https://www.tabroom.com/"><img height="20px" src="https://img.shields.io/badge/🏆_Tournaments-informational?style=for-the-badge" alt="Tournaments"></a>
+    <a href="https://debate-ai.com/docs"><img src="https://img.shields.io/badge/Docs-blue?logo=ReadTheDocs&logoColor=white" alt="Documentation" /></a>
+    <a href="https://debate-ai.com/api"><img src="https://img.shields.io/badge/API-blue?logo=fastapi&logoColor=white" alt="API" /></a>
+    <a href="https://youtu.be/XB0tzpBUEKQ"><img height="20px" src="https://img.shields.io/badge/YouTube-red?style=for-the-badge&logo=youtube&logoColor=white" alt="YouTube" /></a>
+    <br />
+     <a href="https://status.debate-ai.com"><img
+    src="https://uptime.betterstack.com/status-badges/v1/monitor/2yp1i.svg"
+    alt="Production uptime"
+  ></a>
+        <a href="https://deepwiki.com/debate/debate-ai.com"><img src="https://img.shields.io/badge/Ask_DeepWiki-000?logo=github" alt="Ask DeepWiki" /></a>
+    <a href="https://github.com/debate/debate-ai.com/actions/workflows/cloudflare-workers-deploy.yml"><img src="https://github.com/debate/debate-ai.com/actions/workflows/cloudflare-workers-deploy.yml/badge.svg?branch=master" alt="CI status" /></a>
+    <a href="https://github.com/debate/debate-ai.com/graphs/contributors"><img src="https://img.shields.io/github/contributors/debate/debate-ai.com" alt="Contributors" /></a>
+    <a href="https://github.com/debate/debate-ai.com/pulls"><img src="https://img.shields.io/github/issues-pr/debate/debate-ai.com?logo=github&label=PRs" alt="Open Pull Requests" /></a>   <a href="https://discord.gg/FmeEKc7uNP"><img src="https://img.shields.io/discord/1110227955554209923.svg?label=Chat&logo=Discord&colorB=7289da&style=flat" alt="Join Discord" /></a>       
+    <br />
+      <a href="https://codecov.io/gh/debate/debate-ai.com">    <img src="https://img.shields.io/badge/%EB%AA%A8%20lines-100k-yellow" /></a>
+      <a href="https://codecov.io/gh/debate/debate-ai.com"><img src="https://codecov.io/gh/debate/debate-ai.com/graph/badge.svg" alt="Coverage" /></a>
+    <a href="https://github.com/debate/debate-ai.com/commits/master/"><img src="https://img.shields.io/github/last-commit/debate/debate-ai.com.svg" alt="GitHub last commit" /></a>
+    <a href="https://github.com/debate/debate-ai.com/graphs/contributors"><img src="https://img.shields.io/github/commit-activity/m/debate/debate-ai.com" alt="Commit activity" /></a>
+    <a href="https://github.com/debate/debate-ai.com/commits/master/"><img src="https://img.shields.io/github/commit-activity/t/debate/debate-ai.com/master?label=commits" alt="GitHub commits" /></a>
+    <br />
+    <a href="https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg" /></a>
+       <a href="https://deploy.workers.cloudflare.com/?url=https://github.com/debate/debate-ai.com"><img height="24px" src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare Workers" /></a>
+    <img src="https://img.shields.io/badge/Claude-D97757?logo=claude&logoColor=white" alt="Claude" />  <img src="https://img.shields.io/badge/Next.js-black?logo=nextdotjs&logoColor=white" alt="Next.js" />  <img src="https://img.shields.io/badge/Cloudflare-F38020?logo=cloudflareworkers&logoColor=white" alt="Cloudflare Workers" /> <img src="https://img.shields.io/badge/shadcn%2Fui-000000?logo=shadcnui&logoColor=white" alt="shadcn/ui" /><a href="https://grab.js.org"><img src="https://img.shields.io/badge/%F0%9F%91%8F%20grab--url-beige" alt="grab.js.org" /></a>
+</p>
+
+
+ Debate-ai is an all-in-one competitive speech and debate platform that combines round tools, practice, research, and tournament features. Its FIAT interface offers format-specific flows (PF, LD, Policy, NDT), timers, a recorder, shareable round links, and AI judge decisions based on your saved paradigms and flow summaries. You can also run timed practice rounds against 13 AI opponent personas for a scored result, with prep and coaching workspaces to support them. The research side includes about 3,600 debate videos (roughly 2,700 rounds and 900 lectures) and a crowdsourced card library with full-text search, AI analysis, and source verification. The REASON editor adds structured outlines, lossless .docx round-tripping, real-time collaboration, and AI tools like a card cutter and research chat. Tournament features cover live Tabroom search, pairings and results, hosting, judge paradigms, and rankings back to 2015-16 with Elo ratings and a matchup simulator. The platform is also available through a Chrome extension, desktop and Android apps, and an MCP server for Claude, ChatGPT, or Cursor. It is built on Next.js and shadcn/ui on Cloudflare Workers, with an API, an npm client, a File Market, Prediction Markets, forums, quests, and leaderboards. Documentation lives at debate-ai.com/docs, and community support runs through Discord and GitHub Discussions.
+
+
+<p align="center">
+    <img src="https://i.imgur.com/eIQB4Sp.png" width="300">
+</p>
 
 ### 🎥 [LEARN](https://debate-ai.com/videos): Lectures from Educators, Archive of Rounds & Notes
 
@@ -134,6 +68,7 @@ Worked through one at a time; ticked when done on master. The daily school preco
 - **~230 hand-picked top videos**: the highest-value rounds and lectures to study first
 - **Search and filter** by title, channel, year, or view count
 - **Keep watching while you work**: a persistent YouTube player with picture-in-picture
+
 
 <p align="center">
     <img src="https://i.imgur.com/VbJF0Bx.png" width="300">
@@ -170,7 +105,7 @@ Worked through one at a time; ticked when done on master. The daily school preco
 - **[Coach Workspace](https://debate-ai.com/coaching)**: AI coach mode, coaching programs, a team calendar, and coach materials
 
 <p align="center">
-    <img width="300" src="https://i.imgur.com/aTwWxWz.png" />
+    <img width="300" src="https://i.imgur.com/gQMOvHF.png" />
 </p>
 
 ### 📝 [REASON](https://debate-ai.com/research/docs): Research Editor for Annotated Summaries in Outline Notation
@@ -189,6 +124,27 @@ Built on **[Debate Editor](https://github.com/debate/debate-editor)**, a ProseMi
 
 - **[Tournaments](https://debate-ai.com/tournaments)**: search live Tabroom tournaments by name, state, circuit, or event, then follow invitations, pairings, and results
 - **Host your own** tournament on the site, and read judge paradigms before the round
-- **[Team Rankings](https://debate-ai.com/coaching/rankings)**: every season since 2015-16 for PF, LD, Policy, and college, with Elo ratings, TOC bids, and aff/neg win rates
+- **[Team Rankings](https://debate-ai.com/rank)**: every season since 2015-16 for PF, LD, Policy, and college, with Elo ratings, TOC bids, and aff/neg win rates
 - **Team and school pages** with a matchup simulator
+
+### 🧩 Take It With You
+
+- **[Chrome extension](https://chromewebstore.google.com/detail/noecbaibfhbmpapofcdkgchfifmoinfj)**: read any article, PDF, or YouTube transcript in an on-page panel, check whether a page has already been cut, search any selection, and run the editor offline
+- **[Desktop and Android apps](https://debate-ai.com/#downloads)**: Windows, macOS, Linux, and Android
+- **[MCP server](https://debate-ai.com/docs/features/app-ui#mcp-server)**: give Claude, ChatGPT, or Cursor access to cards, videos, and your saved rounds
+
+Looking for the File Market, Prediction Markets, News & Forums, Rules & Glossary, or quests and leaderboards? **[All Features](https://debate-ai.com/practice/features)** lists every tool.
+
+## Contributing
+
+```
+npx git0 debate/ai
+```
+- Start developing locally, develop features, open ideas in discussions, and submit a PR!
+- [API Reference](https://debate-ai.com/api) — Interactive Scalar docs generated from [`debate-openapi.yml`](./packages/debate-api-client/debate-openapi.yml) with [`debate-api-client`](./packages/debate-api-client) ([npm](https://www.npmjs.com/package/debate-api-client))
+- Open questions and larger proposals belong in
+[Discussions](https://github.com/debate/debate-ai.com/discussions); bugs and scoped work
+belong in Issues.
+- See [LICENSE.md](./LICENSE.md); third-party packages carry their own `LICENSE` and `THIRD-PARTY-NOTICES.md`.
+- 🌟 Star this repo so it will grow and get new features!
 
