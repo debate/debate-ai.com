@@ -143,8 +143,8 @@ import { shareVideoAiResult, useSharedVideoAi } from "../../state/sharedVideoAi"
 import { detectRoundSpeeches } from "../../lib/speech-ai-client"
 import {
   breakSkipTarget,
-  firstSpeechStart,
   leadInSkipTarget,
+  preferredSpeechStart,
   speechBreaks,
   type SpeechBreak,
 } from "../../lib/speech-breaks"
@@ -158,7 +158,13 @@ import { videoComputedTitle, videoDisplayTitle } from "../../lib/computed-title"
 import { DebateFlowChartButton } from "../../components/videos/watch/flow-chart/DebateFlowChartButton"
 import { videoPageTitle, type VideoPageTitleRanks } from "../../lib/video-page-title"
 import { formatVideoCopy, type CopyFormat } from "../../lib/copy-format"
-import { readWatchPreference, writeWatchPreference } from "../../lib/watch-preferences"
+import {
+  START_SPEECH_LABELS,
+  START_SPEECH_PREFERENCES,
+  readWatchPreference,
+  writeWatchPreference,
+  type StartSpeechPreference,
+} from "../../lib/watch-preferences"
 
 /** The watch page shows one round, so it can afford its past high school season's ratings file. */
 const WATCH_TEAM_RANKINGS_OPTIONS = { pastHs: true } as const
@@ -409,9 +415,9 @@ export function VideoWatchPage({
   /** The breaks between speeches and whether to skip them, read by the embed's position reports. */
   const breaksRef = useRef<SpeechBreak[]>([])
   const skipBreaksRef = useRef(true)
-  /** The first timed speech's start, for a round that opened at 0:00 to begin there. */
-  const firstSpeechRef = useRef<number | null>(null)
-  /** Whether this video opened at 0:00 and hasn't reached its first speech yet. */
+  /** The preferred speech's start, for a round that opened at 0:00 to begin there. */
+  const startSpeechTargetRef = useRef<number | null>(null)
+  /** Whether this video opened at 0:00 and hasn't reached its preferred speech yet. */
   const leadInPendingRef = useRef(false)
 
   const [currentTime, setCurrentTime] = useState(0)
@@ -551,16 +557,26 @@ export function VideoWatchPage({
   const breaks = useMemo(() => speechBreaks(speeches, cues), [speeches, cues])
   /** "Skip breaks": jump over them so playback goes speech to speech. On by default, remembered. */
   const [skipBreaks, setSkipBreaks] = useState(true)
+  /** Which speech a newly opened round begins at (First / Last / 2nd / 3rd to last). */
+  const [startSpeech, setStartSpeech] = useState<StartSpeechPreference>("first")
   useEffect(() => {
     setSkipBreaks(readWatchPreference("skipBreaks"))
+    setStartSpeech(readWatchPreference("startSpeech"))
   }, [])
   const handleSkipBreaksChange = useCallback((value: boolean) => {
     setSkipBreaks(value)
     writeWatchPreference("skipBreaks", value)
   }, [])
+  const handleStartSpeechChange = useCallback((value: StartSpeechPreference) => {
+    setStartSpeech(value)
+    writeWatchPreference("startSpeech", value)
+  }, [])
   breaksRef.current = breaks
   skipBreaksRef.current = skipBreaks
-  firstSpeechRef.current = useMemo(() => firstSpeechStart(speeches), [speeches])
+  startSpeechTargetRef.current = useMemo(
+    () => preferredSpeechStart(speeches, startSpeech),
+    [speeches, startSpeech],
+  )
   /** The speeches as the shared speech-start modal (@debate-ai/timer) takes them. */
   const speechStartItems = useMemo(() => speeches.map(({ key, label }) => ({ key, label })), [speeches])
   const speechStartSeconds = useMemo(() => {
@@ -694,7 +710,7 @@ export function VideoWatchPage({
     // at the video's actual second, not a hard 0.
     const resolvedStartSeconds = useVideoPlayerStore.getState().startTime
     currentTimeRef.current = resolvedStartSeconds
-    // A round opened from its very beginning starts at its first speech
+    // A round opened from its very beginning starts at the preferred speech
     // instead, once the speeches are timed (they can arrive after the embed).
     leadInPendingRef.current = resolvedStartSeconds < 1
     setStartSeconds({ videoId, seconds: resolvedStartSeconds })
@@ -818,12 +834,12 @@ export function VideoWatchPage({
           const previous = currentTimeRef.current
           // Playback just ran into a quiet break between speeches: jump to the next one.
           const reported = data.info.currentTime as number
-          // Opened at 0:00: skip the pre-round stretch to the first speech, once.
+          // Opened at 0:00: skip ahead to the preferred speech, once.
           let leadIn: number | null = null
           if (leadInPendingRef.current) {
-            const first = firstSpeechRef.current
-            leadIn = leadInSkipTarget(first, reported)
-            if (leadIn !== null || (first !== null && reported >= first)) leadInPendingRef.current = false
+            const target = startSpeechTargetRef.current
+            leadIn = leadInSkipTarget(target, reported)
+            if (leadIn !== null || (target !== null && reported >= target)) leadInPendingRef.current = false
           }
           const skipTo =
             leadIn ?? (skipBreaksRef.current ? breakSkipTarget(breaksRef.current, previous, reported) : null)
@@ -1009,8 +1025,9 @@ export function VideoWatchPage({
     [counts, viewState.favorites],
   )
 
-  // Skip breaks and Speech starts sit beside Auto-scroll in the By speech
-  // tab; the row under the player keeps them only when that tab is hidden.
+  // Skip breaks, start-speech, and Speech starts sit beside Auto-scroll in
+  // the By speech tab; the row under the player keeps them only when that
+  // tab is hidden.
   const roundPlaybackControls =
     speeches.length > 0 ? (
       <>
@@ -1028,6 +1045,24 @@ export function VideoWatchPage({
             Skip breaks
           </label>
         )}
+        <label
+          className="inline-flex h-6 shrink-0 cursor-pointer select-none items-center gap-1 rounded border border-border px-1.5 text-[11px] hover:bg-muted"
+          title="When opening a new video at the beginning, start at this speech (once speeches are timed)"
+        >
+          Start at
+          <select
+            value={startSpeech}
+            onChange={(event) => handleStartSpeechChange(event.target.value as StartSpeechPreference)}
+            className="h-5 max-w-[7.5rem] cursor-pointer rounded border-0 bg-transparent py-0 pl-0.5 pr-0 text-[11px] focus:outline-none"
+            aria-label="Which speech to start from when opening a new video"
+          >
+            {START_SPEECH_PREFERENCES.map((value) => (
+              <option key={value} value={value}>
+                {START_SPEECH_LABELS[value]}
+              </option>
+            ))}
+          </select>
+        </label>
         <button
           type="button"
           onClick={() => setStartsDialogOpen(true)}

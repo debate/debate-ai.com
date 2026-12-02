@@ -189,15 +189,22 @@ describe("two-row toolbar stylesheet", () => {
   it("sizes the ribbon for two 1.75rem rows plus the overflow scrollbar", () => {
     expect(css).toMatch(/--ribbon-height:\s*4\.5rem/);
     expect(css).toMatch(/\.ribbon-rows\s*\{[^}]*grid-auto-rows:\s*1\.75rem/);
-    expect(css).toMatch(/\.ribbon-rows\s*\{[^}]*grid-template-columns:\s*max-content/);
+    expect(css).toMatch(/\.ribbon-rows\s*\{[^}]*grid-template-columns:\s*max-content minmax\(0, 1fr\)/);
   });
 
-  it("stretches both rows to the same width, spreading any slack between groups", () => {
+  it("grows the rows into leftover strip width and spreads slack between groups", () => {
+    expect(css).toMatch(/\.ribbon-rows\s*\{[^}]*flex:\s*1 1 auto/);
+    expect(css).toMatch(/\.ribbon-rows\s*\{[^}]*width:\s*100%/);
+    expect(css).toMatch(/\.ribbon-rows\s*\{[^}]*min-width:\s*0/);
+    expect(css).toMatch(/\.ribbon-rows\s*\{[^}]*grid-template-columns:\s*max-content minmax\(0, 1fr\)/);
     expect(css).toMatch(/\.ribbon-row\s*\{[^}]*justify-content:\s*space-between/);
+    expect(css).toMatch(/\.ribbon-center\s*\{[^}]*flex:\s*0 1 auto/);
+    expect(css).toMatch(/\.ribbon-strip\s*\{[^}]*padding-inline:\s*1rem/);
+    expect(containment).toMatch(/\.ribbon-center\s*\{[^}]*flex:\s*0 1 auto/);
   });
 
   it("lays the style section out as two grids spanning both rows", () => {
-    expect(css).toMatch(/\.ribbon-rows\s*\{[^}]*grid-template-columns:\s*max-content max-content/);
+    expect(css).toMatch(/\.ribbon-rows\s*\{[^}]*grid-template-columns:\s*max-content minmax\(0, 1fr\)/);
     expect(css).toMatch(/\.ribbon-format-section\s*\{[^}]*grid-row:\s*1 \/ span 2/);
     expect(css).toMatch(/\.ribbon-format-section\s*\{[^}]*grid-column:\s*1/);
     expect(css).toMatch(/\.ribbon-row\s*\{[^}]*grid-column:\s*2/);

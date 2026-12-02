@@ -127,7 +127,7 @@ interface WatchRoundPanelProps {
   onSeek?: (seconds: number) => void
   autoScroll?: boolean
   onAutoScrollChange?: (value: boolean) => void
-  /** The round's playback controls (Skip breaks, Speech starts), shown beside Auto-scroll. */
+  /** The round's playback controls (Skip breaks, Start at, Speech starts), shown beside Auto-scroll. */
   playbackControls?: ReactNode
   focusRequest?: SpeechFocusRequest | null
   /** The video, for the Alternatives view; without it the view is not offered. */
