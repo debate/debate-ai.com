@@ -662,7 +662,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
   );
 
   return (
-    <div className={cn("da-features relative", className)} data-testid="features-panel">
+    <div className={cn("da-features relative min-w-0 max-w-full", className)} data-testid="features-panel">
       {/* `Reveal` renders its hidden state during SSR too, so without this the
           whole page would stay faded out for a reader with JS disabled — the
           reveal never runs to un-hide it. */}
@@ -792,8 +792,8 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
       </section>
 
       {tickerRows.length > 0 ? (
-        <section className="relative py-6" aria-hidden>
-          <div className="space-y-3">
+        <section className="relative overflow-hidden py-6" aria-hidden>
+          <div className="min-w-0 space-y-3">
             {tickerRows.map((row, index) => (
               <Marquee key={index} durationSeconds={index === 0 ? 48 : 56} reverse={index === 1}>
                 {row.map((entry) => (

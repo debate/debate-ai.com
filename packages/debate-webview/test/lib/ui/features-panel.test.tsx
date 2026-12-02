@@ -29,6 +29,13 @@ describe("FeaturesPanel", () => {
     expect(hero).not.toMatch(/(^|\s)(sm:|lg:)?pt-(14|20)(\s|$)/);
   });
 
+  it("keeps the features panel within the content column (no page-level sideways scroll)", () => {
+    expect(html).toMatch(/data-testid="features-panel"/);
+    expect(html).toMatch(/class="[^"]*da-features[^"]*min-w-0[^"]*max-w-full[^"]*"/);
+    // Feature ticker marquées stay clipped to the section, not the viewport.
+    expect(html).toMatch(/<section class="[^"]*overflow-hidden[^"]*py-6"/);
+  });
+
   it("hides the videos label visually but keeps it for screen readers", () => {
     expect(html).toContain('aria-label="Latest videos"');
     expect(html).toMatch(/<h2 class="sr-only">\s*Latest videos\s*<\/h2>/);
