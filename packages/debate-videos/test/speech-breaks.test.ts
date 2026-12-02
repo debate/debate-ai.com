@@ -10,6 +10,7 @@ import {
   breakSkipTarget,
   firstSpeechStart,
   leadInSkipTarget,
+  preferredSpeechStart,
   speechBreaks,
 } from "../src/lib/speech-breaks";
 
@@ -64,7 +65,7 @@ describe("breakSkipTarget", () => {
   });
 });
 
-describe("starting a round at its first speech", () => {
+describe("starting a round at its preferred speech", () => {
   it("finds the earliest timed speech", () => {
     expect(firstSpeechStart([speech("1AC", 95), speech("CX", 600), speech("1NC", null)])).toBe(95);
     expect(firstSpeechStart([speech("1AC", null), speech("1NC", 540)])).toBe(540);
@@ -73,11 +74,45 @@ describe("starting a round at its first speech", () => {
     expect(firstSpeechStart([speech("1AC", 0)])).toBeNull();
   });
 
-  it("jumps from before the first speech, and not once it is there", () => {
+  it("picks first, last, 2nd-to-last, or 3rd-to-last among timed speeches", () => {
+    const round = [
+      speech("1AC", 95),
+      speech("1NC", 600),
+      speech("2AC", 1200),
+      speech("2NC", 1800),
+      speech("1AR", 2400),
+      speech("2NR", 3000),
+      speech("2AR", 3600),
+    ];
+    expect(preferredSpeechStart(round, "first")).toBe(95);
+    expect(preferredSpeechStart(round, "last")).toBe(3600);
+    expect(preferredSpeechStart(round, "second-last")).toBe(3000);
+    expect(preferredSpeechStart(round, "third-last")).toBe(2400);
+  });
+
+  it("falls back toward the start when fewer speeches are timed", () => {
+    const short = [speech("1AC", 95), speech("1NC", 600)];
+    expect(preferredSpeechStart(short, "third-last")).toBe(95);
+    expect(preferredSpeechStart(short, "second-last")).toBe(95);
+    expect(preferredSpeechStart([speech("2AR", 3600)], "last")).toBe(3600);
+    expect(preferredSpeechStart([speech("1AC", null)], "last")).toBeNull();
+  });
+
+  it("ignores non-speech sections when picking last speeches", () => {
+    expect(
+      preferredSpeechStart(
+        [speech("1AC", 95), speech("2AR", 3600), speech("Decision", 4000, null, false)],
+        "last",
+      ),
+    ).toBe(3600);
+  });
+
+  it("jumps from before the preferred speech, and not once it is there", () => {
     expect(leadInSkipTarget(95, 0)).toBe(95);
     expect(leadInSkipTarget(95, 40)).toBe(95);
     expect(leadInSkipTarget(95, 95 - BREAK_LEAD_IN_SECONDS)).toBeNull();
     expect(leadInSkipTarget(95, 300)).toBeNull();
     expect(leadInSkipTarget(null, 0)).toBeNull();
+    expect(leadInSkipTarget(3600, 0)).toBe(3600);
   });
 });
