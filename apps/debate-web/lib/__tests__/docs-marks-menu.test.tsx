@@ -123,6 +123,16 @@ describe("Marks menu", () => {
     }
   })
 
+  it("scopes its locals so a later top-level const a does not throw", () => {
+    // vinext streams `const a='data-vinext-streamed-icon'` as a bare page
+    // script after the docs init scripts; a leaked `var a` from the highlight
+    // init used to throw Identifier 'a' has already been declared on /journal.
+    localStorage.setItem("debate-docs-annotations", "off")
+    expect(() => {
+      new Function(`${HIGHLIGHT_INIT_SCRIPT}; const a = "data-vinext-streamed-icon"; return a;`)()
+    }).not.toThrow()
+  })
+
   it("leaves everything on when nothing is stored", () => {
     for (const name of ["annotations", "highlights"]) html.removeAttribute(`data-debate-${name}`)
     new Function(HIGHLIGHT_INIT_SCRIPT)()
