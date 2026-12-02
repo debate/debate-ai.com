@@ -729,8 +729,8 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
           </Reveal>
 
           <Reveal delay={80}>
-            <h1 className="text-4xl leading-[1.08] font-bold tracking-tight text-balance text-foreground sm:text-5xl">
- 
+            <h1 className="text-3xl leading-[0.9] font-bold tracking-tight text-balance text-foreground sm:text-5xl">
+
               <span className="da-shimmer-text">Fiat dream to destiny</span>
           
           
