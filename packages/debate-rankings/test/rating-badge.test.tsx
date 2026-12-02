@@ -1,5 +1,5 @@
 /**
- * @fileoverview The one rating badge component: plain-text "Master" 6.0-7.4, silver "Elite" 7.5-8.9, gold
+ * @fileoverview The one rating badge component: plain-text "Elite" 6.0-7.4, silver "Top" 7.5-8.9, gold
  * "Legend" 9.0-9.9, diamond "Perfect 10" at 10.0, nothing below 6.0.
  */
 
@@ -22,21 +22,21 @@ describe("RatingBadge", () => {
     expect(badge(null)).toBe("");
   });
 
-  it("says Master as plain small text from 6.0 through 7.4, with no fill, border or icon", () => {
+  it("says Elite as plain small text from 6.0 through 7.4, with no fill, border or icon", () => {
     for (const rating of [60, 65, 74, 74.4]) {
       const html = badge(rating);
-      expect(html).toContain(">Master<");
+      expect(html).toContain(">Elite<");
       expect(html).toContain('data-rating-tier="bronze"');
       expect(html).toContain("text-[8px]");
       expect(html).not.toMatch(/\b(bg-|border|rounded|px-1|py-px)/);
       expect(html).not.toContain("<svg");
     }
-    expect(badge(75)).not.toContain(">Master<");
+    expect(badge(75)).not.toContain(">Elite<");
     expect(badge(59.4)).toBe("");
-    expect(badge(59.96)).toContain(">Master<");
+    expect(badge(59.96)).toContain(">Elite<");
   });
 
-  it("uses a smaller font for Master than for the boxed badges", () => {
+  it("uses a smaller font for Elite than for the boxed badges", () => {
     expect(badge(65)).toContain("text-[8px]");
     for (const rating of [80, 95, 100]) {
       expect(badge(rating)).toContain("text-[9px]");
@@ -44,10 +44,10 @@ describe("RatingBadge", () => {
     }
   });
 
-  it("says Elite on a silver background from 7.5 through 8.9", () => {
+  it("says Top on a silver background from 7.5 through 8.9", () => {
     for (const rating of [75, 74.9, 80, 85, 89, 89.4]) {
       const html = badge(rating);
-      expect(html).toContain(">Elite<");
+      expect(html).toContain(">Top<");
       expect(html).toContain('data-rating-tier="silver"');
       expect(html).toContain("bg-slate-300");
       expect(html).not.toContain("bg-amber-400");
@@ -76,8 +76,8 @@ describe("RatingBadge", () => {
 
   it("labels the tier and the rating it came from", () => {
     expect(ratingBadgeTitle("gold", 99.6)).toBe("Legend (gold), rating 9.9");
-    expect(badge(65)).toContain('aria-label="Master (bronze), rating 6.5"');
-    expect(badge(84)).toContain('aria-label="Elite (silver), rating 8.4"');
+    expect(badge(65)).toContain('aria-label="Elite (bronze), rating 6.5"');
+    expect(badge(84)).toContain('aria-label="Top (silver), rating 8.4"');
     expect(badge(84)).toContain('data-rating="8.4"');
   });
 

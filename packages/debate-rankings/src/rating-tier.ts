@@ -8,8 +8,8 @@
  *
  * - printed 10.0 (a team that reached the cap): **diamond**, "Perfect 10";
  * - printed 9.0 through 9.9: **gold**, "Legend";
- * - printed 7.5 through 8.9: **silver**, "Elite";
- * - printed 6.0 through 7.4: **bronze**, "Master" (plain small text, no fill);
+ * - printed 7.5 through 8.9: **silver**, "Top";
+ * - printed 6.0 through 7.4: **bronze**, "Elite" (plain small text, no fill);
  * - anything lower: no badge.
  *
  * Each lower bound is inclusive. A raw 59.96 prints 6.0 and is bronze; a raw
@@ -25,17 +25,17 @@ export type RatingBadgeTier = "bronze" | "silver" | "gold" | "diamond";
 
 /** The word on each tier's badge. */
 export const RATING_BADGE_LABEL: Record<RatingBadgeTier, string> = {
-  bronze: "Master",
-  silver: "Elite",
+  bronze: "Elite",
+  silver: "Top",
   gold: "Legend",
   diamond: "Perfect 10",
 };
 
-/** Lowest printed rating that earns the plain-text "Master" badge (inclusive). */
-export const MASTER_BRONZE_MIN = 6;
+/** Lowest printed rating that earns the plain-text "Elite" badge (inclusive). */
+export const ELITE_BRONZE_MIN = 6;
 
-/** Lowest printed rating that earns the silver "Elite" badge (inclusive). */
-export const ELITE_SILVER_MIN = 7.5;
+/** Lowest printed rating that earns the silver "Top" badge (inclusive). */
+export const TOP_SILVER_MIN = 7.5;
 
 /** Lowest printed rating that earns the gold "Legend" badge (inclusive). */
 export const LEGEND_GOLD_MIN = 9;
@@ -57,7 +57,7 @@ export function ratingBadgeTier(siteRating: number | null | undefined): RatingBa
   const shown = displayedRating(siteRating);
   if (shown >= PERFECT_DIAMOND_MIN) return "diamond";
   if (shown >= LEGEND_GOLD_MIN) return "gold";
-  if (shown >= ELITE_SILVER_MIN) return "silver";
-  if (shown >= MASTER_BRONZE_MIN) return "bronze";
+  if (shown >= TOP_SILVER_MIN) return "silver";
+  if (shown >= ELITE_BRONZE_MIN) return "bronze";
   return null;
 }

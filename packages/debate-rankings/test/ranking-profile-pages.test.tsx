@@ -206,7 +206,7 @@ describe("TeamProfilePage", () => {
     expect(diamonds.length).toBeGreaterThanOrEqual(2);
     expect(silvers.length).toBe(1);
     expect(root.querySelector("header [data-rating-tier]")?.textContent).toBe("Perfect 10");
-    expect(root.textContent).toContain("Elite");
+    expect(root.textContent).toContain("Top");
   });
 
   it("charts the team's saved monthly ratings, and shows no chart without them", async () => {
