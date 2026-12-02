@@ -77,7 +77,7 @@ export function TopicAreasExplorer() {
  * format's voters. The tally (Borda points) is public; voting needs a
  * session, and saving again replaces your ballot.
  *
- * Shown as the upcoming season's pane on the "Debate Topics by Year" timeline
+ * Shown as the upcoming season's pane on the "1000 Topics 100 Years 10 Formats 1 Winner" timeline
  * ({@link DebateTopicsExplorer}), the year above the newest one.
  */
 export function NextSeasonPanel({ season = nextPollSeason() }: { season?: number }) {

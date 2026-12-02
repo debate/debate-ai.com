@@ -71,7 +71,8 @@ export * from "./rating-method";
 // Rating badge tiers (silver Elite, gold Legend, diamond Perfect 10) a rating earns (shared with RatingBadge).
 export * from "./rating-tier";
 // The official rankings: live Elo ratings + TOC bids, 2015-16 to now, with the
-// CSVs' aff/neg win rates merged into the current season (see extinction.ts).
+// CSVs' aff/neg win rates merged into the current season and past-season top-100
+// rates from `data/season-side-win-rates/` (see extinction.ts).
 export {
   EXTINCTION_BASE_URL,
   EXTINCTION_DATASET_FORMAT,
@@ -104,6 +105,16 @@ export {
   type RatingsResponse,
   type SchoolTeamCodeParts,
 } from "./extinction";
+export {
+  SIDE_WIN_RATE_TEAM_LIMIT,
+  computeSeasonSideWinRates,
+  mergeSeasonSideWinRates,
+  ratesFromCounts,
+  winRatePercent,
+  type SeasonSideWinRateTeam,
+  type SeasonSideWinRatesFile,
+} from "./sync/season-side-win-rates";
+export { loadSeasonSideWinRatesFile, loadSeasonSideWinRatesForDataset } from "./season-side-win-rates-data";
 export {
   HS_STRENGTH_WEIGHTS,
   SCHOOL_SEASON_FIRST_YEAR,

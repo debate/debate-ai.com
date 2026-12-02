@@ -177,7 +177,9 @@ const EXCLUSIVE: Partial<Record<MarkKind, MarkKind>> = { highlight: "short-highl
  * scope. A bare `var a` here used to collide with vinext's later inline
  * `const a='data-vinext-streamed-icon'`, which threw
  * `Uncaught SyntaxError: Identifier 'a' has already been declared` on every
- * /docs and /journal load and broke hydration.
+ * /docs and /journal load. That aborted vinext's icon-move script and left
+ * the DOM out of sync with React hydrate/commit, which then threw
+ * `Failed to execute 'insertBefore' on 'Node'` into `app/error.tsx`.
  */
 export const HIGHLIGHT_INIT_SCRIPT = `(function(){try{var h=document.documentElement,s=localStorage,a=s.getItem(${JSON.stringify(storageKeyOf(ANNOTATIONS_SETTING))});if(a===null){var l=${JSON.stringify(LEGACY_STORAGE_KEYS)}.map(function(k){return s.getItem(k)});if(l.length&&l.every(function(v){return v==="off"}))a="off"}if(a==="off"){${JSON.stringify(([ANNOTATIONS_SETTING, ...SHOW_SETTINGS] as const).map((setting) => attributeOf(setting)))}.forEach(function(n){h.setAttribute(n,"off")})}if(s.getItem(${JSON.stringify(storageKeyOf(MINIMIZE_SETTING))})==="on")h.setAttribute(${JSON.stringify(attributeOf(MINIMIZE_SETTING))},"on")}catch(e){}})();`
 

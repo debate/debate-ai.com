@@ -120,14 +120,14 @@ describe("StatisticsPage", () => {
     expect(html).toContain("Areas slot here");
     // Stacked order: the per-season topics and video numbers first, then the
     // areas explorer, then the channel charts.
-    expect(html.indexOf("Debate Topics by Year")).toBeLessThan(html.indexOf("Areas slot here"));
+    expect(html.indexOf("1000 Topics 100 Years 10 Formats 1 Winner")).toBeLessThan(html.indexOf("Areas slot here"));
   });
 
   it("puts the year timeline at the top, above the charts", () => {
     const html = renderToStaticMarkup(
       createElement(StatisticsPage, { topics: TOPICS, youtubeStats: YOUTUBE_STATS }),
     );
-    expect(html.indexOf("Debate Topics by Year")).toBeLessThan(
+    expect(html.indexOf("1000 Topics 100 Years 10 Formats 1 Winner")).toBeLessThan(
       html.indexOf("YouTube Channel Statistics"),
     );
   });
