@@ -44,7 +44,7 @@
     "@debate-ai/research-evidence": "workspace:*",
     "grab-url": "^3.0.10",
     "lucide-react": "^1.75.0",
-    "qwksearch-api-client": "^1.0.291",
+    "qwksearch-api-client": "^1.0.319",
     "tailwind-merge": "^3.7.0"
   },
   "peerDependencies": {
