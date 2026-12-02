@@ -90,6 +90,13 @@ submodule. Two entry points with different rules:
   coverage; it ships to the client, so don't add non-public fields.
 - Sync scripts hit external services. Know what a run costs and overwrites before
   running one (`bun run build-ndt-history` rewrites `data/ndt-school-history.json`).
+- Past-season Aff/Neg/Elim win rates for the top 100: `bun run sync-side-win-rates`
+  (Tabroom API + submodule ballot exports) writes
+  `data/season-side-win-rates/<format>/<season>.json`; `loadRankingDataset`
+  merges them for prior seasons. Never invent rates — leave `null` / "—" when
+  Tabroom results do not support a fill. `TABROOM_API_KEY` is required for
+  seasons without submodule history; College Policy 2025-26 can use
+  `--upstream-only`.
 - Keep this package below the account sync: nothing here imports
   `debate-search-evidence`'s `account-sync/`; stores that mirror to the account
   (opponent profiles and scouted rounds) live in `debate-round`.
