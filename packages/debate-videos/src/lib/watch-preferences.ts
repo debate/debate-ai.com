@@ -79,8 +79,11 @@ export const DEFAULT_WATCH_PREFERENCES: Required<WatchPreferences> = {
   startSpeech: "first",
 }
 
+/** Choices that had their own pre-sync `localStorage` key (before the combined store). */
+type LegacyWatchPreferenceName = Exclude<WatchPreferenceName, "startSpeech">
+
 /** The per-choice keys used before the choices were combined, each holding a bare string. */
-export const LEGACY_WATCH_PREFERENCE_KEYS: Readonly<Partial<Record<WatchPreferenceName, string>>> = {
+export const LEGACY_WATCH_PREFERENCE_KEYS: Readonly<Record<LegacyWatchPreferenceName, string>> = {
   copyFormat: "debate-videos:copy-format",
   autoScroll: "debate-videos:watch-auto-scroll",
   skipBreaks: "debate-videos:watch-skip-breaks",
@@ -119,8 +122,8 @@ function readStoredPreferences(): WatchPreferences {
 
 /** A choice saved under its pre-sync key, or `undefined` when there is none (or it is unreadable). */
 function readLegacyPreference<K extends WatchPreferenceName>(name: K): WatchPreferences[K] | undefined {
-  const key = LEGACY_WATCH_PREFERENCE_KEYS[name]
-  if (!key) return undefined
+  if (!(name in LEGACY_WATCH_PREFERENCE_KEYS)) return undefined
+  const key = LEGACY_WATCH_PREFERENCE_KEYS[name as LegacyWatchPreferenceName]
   try {
     const raw = window.localStorage.getItem(key)
     if (raw === null) return undefined
@@ -162,8 +165,9 @@ export function writeWatchPreference<K extends WatchPreferenceName>(
   try {
     const next = sanitizeWatchPreferences({ ...readStoredPreferences(), [name]: value })
     window.localStorage.setItem(WATCH_PREFERENCES_STORAGE_KEY, JSON.stringify(next))
-    const legacyKey = LEGACY_WATCH_PREFERENCE_KEYS[name]
-    if (legacyKey) window.localStorage.removeItem(legacyKey)
+    if (name in LEGACY_WATCH_PREFERENCE_KEYS) {
+      window.localStorage.removeItem(LEGACY_WATCH_PREFERENCE_KEYS[name as LegacyWatchPreferenceName])
+    }
   } catch {
     // Private windows and blocked site data: the choice lasts for this page only.
   }
