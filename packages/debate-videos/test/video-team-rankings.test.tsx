@@ -223,7 +223,8 @@ describe("VideoListRow rating badges", () => {
   });
 
   it("shows nothing for a team with no rating tier, no rankings row, or a past season's row", () => {
-    expect(tiers(renderRow(harker, null))).toEqual([]);
+    // 72.4 prints 7.2 and earns bronze Elite; use a below-6.0 rating for the no-tier case.
+    expect(tiers(renderRow({ ...harker, adjustedRating: 50 }, null))).toEqual([]);
     expect(tiers(renderRow(null, null))).toEqual([]);
     expect(tiers(renderRow(pastKansas, null))).toEqual([]);
   });
