@@ -1,7 +1,7 @@
 /**
  * @fileoverview The `videoWatchPreferences` collection: the video watch page's
- * remembered choices (copy format, auto-scroll, skip breaks, live caption)
- * synced as one record, with a field-by-field merge.
+ * remembered choices (copy format, auto-scroll, skip breaks, live caption,
+ * start speech) synced as one record, with a field-by-field merge.
  */
 
 import { describe, expect, it } from "vitest";
@@ -28,17 +28,29 @@ describe("watch preferences codec", () => {
   });
 
   it("drops unknown fields and values in both directions", () => {
-    expect(decodeWatchPreferences({ liveCaption: true, extra: "x", copyFormat: 1 })).toEqual([
+    expect(decodeWatchPreferences({ liveCaption: true, extra: "x", copyFormat: 1, startSpeech: "middle" })).toEqual([
       { id: WATCH_PREFERENCES_RECORD_ID, liveCaption: true },
     ]);
     expect(
-      encodeWatchPreferences([{ id: WATCH_PREFERENCES_RECORD_ID, skipBreaks: false, copyFormat: "pdf", extra: 1 }]),
-    ).toEqual({ skipBreaks: false });
+      encodeWatchPreferences([
+        { id: WATCH_PREFERENCES_RECORD_ID, skipBreaks: false, copyFormat: "pdf", startSpeech: "last", extra: 1 },
+      ]),
+    ).toEqual({ skipBreaks: false, startSpeech: "last" });
   });
 
   it("encodes the record back to the stored object, and nothing valid to null", () => {
-    const records = decodeWatchPreferences({ copyFormat: "url-title", skipBreaks: false, liveCaption: true });
-    expect(encodeWatchPreferences(records)).toEqual({ copyFormat: "url-title", skipBreaks: false, liveCaption: true });
+    const records = decodeWatchPreferences({
+      copyFormat: "url-title",
+      skipBreaks: false,
+      liveCaption: true,
+      startSpeech: "second-last",
+    });
+    expect(encodeWatchPreferences(records)).toEqual({
+      copyFormat: "url-title",
+      skipBreaks: false,
+      liveCaption: true,
+      startSpeech: "second-last",
+    });
     expect(encodeWatchPreferences([])).toBeNull();
     expect(encodeWatchPreferences([{ id: "other", autoScroll: true }, null, ["x"]])).toBeNull();
   });
@@ -46,10 +58,16 @@ describe("watch preferences codec", () => {
   it("merges field by field, the account winning where both chose", () => {
     expect(
       mergeWatchPreferences(
-        { id: WATCH_PREFERENCES_RECORD_ID, copyFormat: "citation", autoScroll: false },
-        { id: WATCH_PREFERENCES_RECORD_ID, autoScroll: true, liveCaption: false },
+        { id: WATCH_PREFERENCES_RECORD_ID, copyFormat: "citation", autoScroll: false, startSpeech: "first" },
+        { id: WATCH_PREFERENCES_RECORD_ID, autoScroll: true, liveCaption: false, startSpeech: "last" },
       ),
-    ).toEqual({ id: WATCH_PREFERENCES_RECORD_ID, copyFormat: "citation", autoScroll: true, liveCaption: false });
+    ).toEqual({
+      id: WATCH_PREFERENCES_RECORD_ID,
+      copyFormat: "citation",
+      autoScroll: true,
+      liveCaption: false,
+      startSpeech: "last",
+    });
   });
 });
 

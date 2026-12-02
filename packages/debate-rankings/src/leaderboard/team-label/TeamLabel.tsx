@@ -268,7 +268,7 @@ export function TeamHoverCard({
             collisionPadding={8}
             data-team-hover-card=""
             className={cn(
-              "z-50 w-64 max-w-[calc(100vw-16px)] rounded-lg border bg-popover p-3 text-left text-xs text-popover-foreground shadow-lg",
+              "z-50 w-72 max-w-[calc(100vw-16px)] rounded-lg border bg-popover p-3 text-left text-xs text-popover-foreground shadow-lg",
               "animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
               side === "neg" ? "border-t-2 border-t-red-500/80" : "border-t-2 border-t-blue-500/80",
             )}

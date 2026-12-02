@@ -75,11 +75,14 @@ function RadarTooltip({
  * beside it carry the exact numbers.
  *
  * @param props.data - The six spokes to render.
- * @param props.caption - Sub-caption under the chart.
+ * @param props.caption - Sub-caption under the chart; omit in compact mode to
+ *   leave the surrounding section heading as the only label.
  * @param props.ariaLabel - Accessible description of the polygon's shape.
  * @param props.comparison - Optional polygon(s) drawn under the main one, e.g.
  *   the school average; at most two are drawn.
  * @param props.footer - Optional controls rendered under the chart.
+ * @param props.compact - Smaller chart for tight surfaces such as the team
+ *   hover card (`w-64` tooltip).
  */
 export function TeamRadarChart({
   data,
@@ -87,12 +90,14 @@ export function TeamRadarChart({
   ariaLabel,
   comparison,
   footer,
+  compact = false,
 }: {
   data: TeamRadarPoint[]
-  caption: string
+  caption?: string
   ariaLabel: string
   comparison?: RadarComparison | RadarComparison[]
   footer?: ReactNode
+  compact?: boolean
 }) {
   const comparisons = (Array.isArray(comparison) ? comparison : comparison ? [comparison] : []).slice(
     0,
@@ -106,18 +111,26 @@ export function TeamRadarChart({
     return out
   })
   return (
-    <figure className="rounded-lg border bg-card p-2">
-      <figcaption className="px-1 text-xs text-muted-foreground">{caption}</figcaption>
+    <figure className={compact ? "rounded-md bg-muted/30 p-1" : "rounded-lg border bg-card p-2"}>
+      {caption ? <figcaption className="px-1 text-xs text-muted-foreground">{caption}</figcaption> : null}
       <ChartContainer
         config={chartConfig}
-        className="mx-auto aspect-square h-[280px] w-full max-w-[340px]"
+        className={
+          compact
+            ? "mx-auto aspect-square h-[168px] w-full max-w-[220px]"
+            : "mx-auto aspect-square h-[280px] w-full max-w-[340px]"
+        }
         role="img"
         aria-label={ariaLabel}
+        data-team-radar={compact ? "compact" : "full"}
       >
-        <RadarChart data={points} outerRadius="72%">
+        <RadarChart data={points} outerRadius={compact ? "68%" : "72%"}>
           <PolarGrid />
           <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
-          <PolarAngleAxis dataKey="metric" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} />
+          <PolarAngleAxis
+            dataKey="metric"
+            tick={{ fontSize: compact ? 9 : 11, fill: "var(--muted-foreground)" }}
+          />
           <ChartTooltip cursor={false} content={<RadarTooltip compareLabels={comparisons.map((c) => c.label)} />} />
           {comparisons.map((c, j) => (
             <Radar
@@ -134,11 +147,11 @@ export function TeamRadarChart({
           <Radar
             dataKey="score"
             stroke="var(--color-score)"
-            strokeWidth={2}
+            strokeWidth={compact ? 1.5 : 2}
             fill="var(--color-score)"
             fillOpacity={0.2}
-            dot={{ r: 4, fillOpacity: 1 }}
-            activeDot={{ r: 6 }}
+            dot={{ r: compact ? 2.5 : 4, fillOpacity: 1 }}
+            activeDot={{ r: compact ? 4 : 6 }}
             isAnimationActive={false}
           />
         </RadarChart>
