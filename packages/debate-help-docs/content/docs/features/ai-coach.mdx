@@ -218,11 +218,11 @@ record:
   known, each partner rates at least 9.0 on their own and, when both are known,
   they are within 1.0 of each other.
 
-Data a season does not have (past seasons carry only the team's Elo, and most
-partners have no other entry) is not held against a team. Only evidence of a
-lopsided team keeps it below 10.0. A rating just under it that
-would round up to 10.0 (9.96, say) prints **9.9**, so a 10.0 on screen always
-means the real top.
+Data a season does not have (past seasons without a Tabroom side-win-rates sync
+carry only the team's Elo, and most partners have no other entry) is not held
+against a team. Only evidence of a lopsided team keeps it below 10.0. A rating
+just under it that would round up to 10.0 (9.96, say) prints **9.9**, so a 10.0
+on screen always means the real top.
 
 The clamp is only for display: when you sort the Rating column, teams tied at
 the 10.0 cap are ordered by their unclamped value, strongest first. Sorting any

@@ -28,18 +28,32 @@ describe("readWatchPreference", () => {
     expect(readWatchPreference("autoScroll")).toBe(true);
     expect(readWatchPreference("skipBreaks")).toBe(true);
     expect(readWatchPreference("liveCaption")).toBe(true);
-    expect(DEFAULT_WATCH_PREFERENCES).toEqual({ copyFormat: "url", autoScroll: true, skipBreaks: true, liveCaption: true });
+    expect(readWatchPreference("startSpeech")).toBe("first");
+    expect(DEFAULT_WATCH_PREFERENCES).toEqual({
+      copyFormat: "url",
+      autoScroll: true,
+      skipBreaks: true,
+      liveCaption: true,
+      startSpeech: "first",
+    });
   });
 
   it("reads the combined store", () => {
     window.localStorage.setItem(
       WATCH_PREFERENCES_STORAGE_KEY,
-      JSON.stringify({ copyFormat: "citation", autoScroll: false, skipBreaks: false, liveCaption: false }),
+      JSON.stringify({
+        copyFormat: "citation",
+        autoScroll: false,
+        skipBreaks: false,
+        liveCaption: false,
+        startSpeech: "last",
+      }),
     );
     expect(readWatchPreference("copyFormat")).toBe("citation");
     expect(readWatchPreference("autoScroll")).toBe(false);
     expect(readWatchPreference("skipBreaks")).toBe(false);
     expect(readWatchPreference("liveCaption")).toBe(false);
+    expect(readWatchPreference("startSpeech")).toBe("last");
   });
 
   it("still reads a choice saved under its pre-sync key", () => {
@@ -80,9 +94,11 @@ describe("writeWatchPreference", () => {
   it("saves one choice as JSON and keeps the others", () => {
     writeWatchPreference("copyFormat", "citation");
     writeWatchPreference("skipBreaks", false);
-    expect(stored()).toEqual({ copyFormat: "citation", skipBreaks: false });
+    writeWatchPreference("startSpeech", "second-last");
+    expect(stored()).toEqual({ copyFormat: "citation", skipBreaks: false, startSpeech: "second-last" });
     expect(readWatchPreference("copyFormat")).toBe("citation");
     expect(readWatchPreference("skipBreaks")).toBe(false);
+    expect(readWatchPreference("startSpeech")).toBe("second-last");
   });
 
   it("drops the choice's pre-sync key so the old value can't come back", () => {
@@ -104,10 +120,17 @@ describe("writeWatchPreference", () => {
 });
 
 describe("sanitizeWatchPreferences", () => {
-  it("keeps only known formats and real booleans", () => {
+  it("keeps only known formats, start-speech choices, and real booleans", () => {
     expect(
-      sanitizeWatchPreferences({ copyFormat: "citation", autoScroll: false, skipBreaks: "no", extra: 1 }),
-    ).toEqual({ copyFormat: "citation", autoScroll: false });
+      sanitizeWatchPreferences({
+        copyFormat: "citation",
+        autoScroll: false,
+        skipBreaks: "no",
+        startSpeech: "third-last",
+        extra: 1,
+      }),
+    ).toEqual({ copyFormat: "citation", autoScroll: false, startSpeech: "third-last" });
+    expect(sanitizeWatchPreferences({ startSpeech: "middle" })).toEqual({});
   });
 
   it("is empty for anything that isn't an object", () => {
