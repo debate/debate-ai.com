@@ -138,6 +138,23 @@ describe("FeaturesPanel", () => {
     expect(single).not.toContain("Read docs for");
   });
 
+  it("omits category and tag chips from the top of every feature card", () => {
+    const entry = APP_FEATURES.find((f) => f.id === "contribution-leaderboard")!;
+    expect(entry.tags).toEqual(["ranking", "score"]);
+    const single = renderToStaticMarkup(<FeaturesPanel entries={[entry]} cards={false} />);
+    expect(single).toContain("Contribution Leaderboard");
+    expect(single).toContain(entry.description);
+    // Category label stays in the section heading, not on the card.
+    expect(single).toMatch(/<h2[^>]*>Recognition &amp; Progress<\/h2>/);
+    const cardStart = single.indexOf("Contribution Leaderboard");
+    const cardRegion = single.slice(Math.max(0, cardStart - 200), cardStart);
+    expect(cardRegion).not.toContain("Recognition &amp; Progress");
+    expect(cardRegion).not.toContain(">ranking<");
+    expect(cardRegion).not.toContain(">score<");
+    expect(single).not.toMatch(/da-chip[^>]*>ranking</);
+    expect(single).not.toMatch(/da-chip[^>]*>score</);
+  });
+
   it("shows the root README's banner, badges and workspace screenshots", () => {
     expect(html).toContain(`src="${README_BANNER}"`);
     for (const badge of HOMEPAGE_BADGE_ROWS.flat()) {
@@ -297,7 +314,7 @@ describe("FeaturesPanel hero layout", () => {
     const copy = html.indexOf('data-testid="hero-copy"');
     const video = html.indexOf("Play video:");
     expect(copy).toBeGreaterThan(-1);
-    expect(copy).toBeLessThan(html.indexOf("Debate fiats destiny"));
+    expect(copy).toBeLessThan(html.indexOf("Fiat dream to destiny"));
     expect(html).toMatch(/class="[^"]*order-2[^"]*lg:order-1[^"]*"[^>]*data-testid="hero-copy"/);
     expect(html).toMatch(/class="[^"]*order-1[^"]*lg:order-2[^"]*"[^>]*data-testid="hero-media"/);
     expect(html).toMatch(/class="[^"]*items-start[^"]*"[^>]*data-testid="hero-layout"/);
