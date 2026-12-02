@@ -3,9 +3,11 @@ import type { HsAllTimeEvent, HsAllTimeTeam } from "../src/leaderboard/profile/h
 import { tocSchoolKey } from "../src/sync/toc-champions"
 import {
   GOAT_ALL_TIME_RANK,
+  HOVER_RADAR_BIDS_FULL,
   findHsAllTimeTeam,
   teamHoverBadges,
   teamHoverCode,
+  teamHoverRadarData,
   teamHoverYear,
 } from "../src/leaderboard/team-label/teamHoverStats"
 
@@ -175,5 +177,50 @@ describe("teamHoverBadges", () => {
     expect(teamHoverBadges({ ranking: row(99, { affElimWinRate: 70, negElimWinRate: 69 }) })).toEqual([])
     expect(teamHoverBadges({ ranking: row(99, { affElimWinRate: 80, negElimWinRate: null }) })).toHaveLength(1)
     expect(teamHoverBadges({ ranking: row(99, { affElimWinRate: null, negElimWinRate: null }) })).toEqual([])
+  })
+})
+
+describe("teamHoverRadarData", () => {
+  it("returns null without a current-season rank", () => {
+    expect(teamHoverRadarData({ school: "A", name: "B" })).toBeNull()
+    expect(teamHoverRadarData({ school: "A", name: "B", rank: 3, season: 2019 })).toBeNull()
+  })
+
+  it("plots win rates, rating and TOC bids on 0–100 spokes", () => {
+    const data = teamHoverRadarData({
+      school: "Harker",
+      name: "Le & Luo",
+      rank: 1,
+      adjustedRating: 92,
+      affWinRate: 80,
+      negWinRate: 62.5,
+      affElimWinRate: 100,
+      negElimWinRate: null,
+      tocBids: ["a", "b", "c"],
+    })
+    expect(data?.map((d) => d.metric)).toEqual(["Rating", "Elim neg", "Neg win", "Bids", "Aff win", "Elim aff"])
+    expect(Object.fromEntries(data!.map((d) => [d.metric, d.score]))).toEqual({
+      Rating: 92,
+      "Elim neg": 0,
+      "Neg win": 62.5,
+      Bids: (3 / HOVER_RADAR_BIDS_FULL) * 100,
+      "Aff win": 80,
+      "Elim aff": 100,
+    })
+    expect(data!.find((d) => d.metric === "Elim neg")?.display).toBe("no rounds")
+    expect(data!.find((d) => d.metric === "Rating")?.display).toBe("9.2")
+    expect(data!.find((d) => d.metric === "Bids")?.display).toBe("3")
+  })
+
+  it("caps bids at a full spoke and shows a dash when rating is missing", () => {
+    const data = teamHoverRadarData({
+      school: "A",
+      name: "B",
+      rank: 4,
+      tocBids: ["a", "b", "c", "d", "e", "f"],
+    })
+    expect(data!.find((d) => d.metric === "Bids")?.score).toBe(100)
+    expect(data!.find((d) => d.metric === "Bids")?.display).toBe("6")
+    expect(data!.find((d) => d.metric === "Rating")).toEqual({ metric: "Rating", score: 0, display: "—" })
   })
 })
