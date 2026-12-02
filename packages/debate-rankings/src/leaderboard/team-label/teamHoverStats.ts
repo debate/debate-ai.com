@@ -7,10 +7,73 @@
  * @module leaderboard/team-label/teamHoverStats
  */
 
+import { formatSiteRating } from "../../rating-offset"
 import { entryInitials, parseTeamLabel, schoolLevel } from "../../team-lookup"
 import type { NdtTeamAllTimeRanks } from "../profile/ndtAllTimeRanks"
 import { hsAllTimeSchoolKey, type HsAllTimeEvent, type HsAllTimeTeam } from "../profile/hsAllTimeTeams"
+import type { TeamRadarPoint } from "../profile/rankingProfileHelpers"
 import type { TeamRankingRow } from "./TeamLabel"
+
+/**
+ * TOC bids that fill the Bids spoke on the hover radar (5+ sits at the edge).
+ * Five is a strong season of qualification; more still displays the real count.
+ */
+export const HOVER_RADAR_BIDS_FULL = 5
+
+const hoverRadarPercent = (n: number | null | undefined) =>
+  typeof n !== "number" ? "no rounds" : `${Number.isInteger(n) ? n : n.toFixed(1)}%`
+
+/**
+ * Six spokes for the team hover card's season radar, scaled to 0–100: Aff/Neg
+ * win and elim rates as-is (a side with no rounds sits at 0), site rating as
+ * stored (0–100), and TOC bids relative to {@link HOVER_RADAR_BIDS_FULL}.
+ *
+ * Spokes run clockwise from the top: Rating on top, the neg spokes on the
+ * right, Bids at the bottom and the aff spokes on the left — the same layout
+ * as the profile radar, with Rating/Bids in place of Ranking/Matches.
+ *
+ * Returns `null` for past-season rows (they keep text stats) or when there is
+ * no rank to hang a season chart on.
+ */
+export function teamHoverRadarData(ranking: TeamRankingRow): TeamRadarPoint[] | null {
+  if (typeof ranking.rank !== "number" || typeof ranking.season === "number") return null
+  const clamp = (n: number) => Math.min(100, Math.max(0, n))
+  const hasRating = typeof ranking.adjustedRating === "number"
+  const rating = hasRating ? ranking.adjustedRating : 0
+  const bids = ranking.tocBids?.length ?? 0
+  return [
+    {
+      metric: "Rating",
+      score: clamp(rating),
+      display: hasRating ? formatSiteRating(ranking.adjustedRating!) : "—",
+    },
+    {
+      metric: "Elim neg",
+      score: clamp(ranking.negElimWinRate ?? 0),
+      display: hoverRadarPercent(ranking.negElimWinRate),
+    },
+    {
+      metric: "Neg win",
+      score: clamp(ranking.negWinRate ?? 0),
+      display: hoverRadarPercent(ranking.negWinRate),
+    },
+    {
+      metric: "Bids",
+      score: clamp((bids / HOVER_RADAR_BIDS_FULL) * 100),
+      display: String(bids),
+    },
+    {
+      metric: "Aff win",
+      score: clamp(ranking.affWinRate ?? 0),
+      display: hoverRadarPercent(ranking.affWinRate),
+    },
+    {
+      metric: "Elim aff",
+      score: clamp(ranking.affElimWinRate ?? 0),
+      display: hoverRadarPercent(ranking.affElimWinRate),
+    },
+  ]
+}
 
 /** What the hover card is told about a team. */
 export interface TeamHoverQuery {
