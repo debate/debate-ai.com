@@ -59,7 +59,8 @@
     "sync-parli-rounds": "bun run src/sync/parli-tabroom-rounds-cli.ts",
     "sync-side-bias": "bun run src/sync/championship-side-bias-cli.ts",
     "import-side-bias": "bun run src/sync/championship-side-bias-csv-cli.ts",
-    "sync-h2h-history": "bun run src/sync/head-to-head-history-cli.ts"
+    "sync-h2h-history": "bun run src/sync/head-to-head-history-cli.ts",
+    "sync-side-win-rates": "bun run src/sync/season-side-win-rates-cli.ts"
   },
   "dependencies": {
     "@debate-ai/card-parser": "workspace:*",

@@ -36,36 +36,50 @@
 #ribbon.dec-ribbon .ribbon-strip {
   gap: 0.25rem;
   padding-block: 0.1875rem;
-  padding-inline: 0.5rem;
+  /* Inset the Pocket / Tag cluster from the strip edge; 0.5rem read as flush. */
+  padding-inline: 1rem;
 }
 
 /* Two rows of panels in ONE scroll container (the strip), so a narrow column
-   scrolls both rows together and keeps them aligned. The rows share one
-   max-content track (the second), so they're exactly as wide as the wider of
-   the two; the first track holds the style section, which spans both rows. */
+   scrolls both rows together and keeps them aligned. The first track is the
+   style section (intrinsic width); the second is `minmax(0, 1fr)` so leftover
+   strip width lands in the icon rows — their `space-between` spreads visible
+   groups across it — instead of a dead gulf in `.ribbon-center`. The grid
+   tracks the strip (`width: 100%; min-width: 0`) so free space is measured
+   inside the visible bar; when the strip is narrower than the packed
+   controls, negative free space makes `space-between` behave like start and
+   the strip scrolls. */
 #ribbon.dec-ribbon .ribbon-rows {
   display: grid;
-  grid-template-columns: max-content max-content;
+  grid-template-columns: max-content minmax(0, 1fr);
   grid-auto-rows: 1.75rem;
   row-gap: 0.125rem;
-  column-gap: 0.25rem;
+  column-gap: 0.5rem;
   align-content: center;
-  flex: 0 0 auto;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
 }
 
 #ribbon.dec-ribbon .ribbon-section,
 #ribbon.dec-ribbon .ribbon-row {
-  gap: 0.125rem;
+  gap: 0.25rem;
 }
 
-/* Both rows span the shared track; the shorter one spreads its slack between
-   its groups, so the two rows line up edge to edge even when a group is
-   hidden (the speech stack outside multi-doc, the undo / quick-card /
-   numbering settings) and one row ends up a few buttons lighter. */
+/* Both rows span the shared growing track; slack spreads between the groups
+   that are actually shown, so the two rows line up edge to edge even when a
+   group is hidden (speech stack outside multi-doc, numbering, …). */
 #ribbon.dec-ribbon .ribbon-row {
   grid-column: 2;
   height: 1.75rem;
+  min-width: 0;
   justify-content: space-between;
+}
+
+/* Doc-name chip: keep intrinsic width. Growing it used to soak the leftover
+   strip and leave the button clusters packed left with a half-empty bar. */
+#ribbon.dec-ribbon .ribbon-center {
+  flex: 0 1 auto;
 }
 
 #ribbon.dec-ribbon .ribbon-row-1 {

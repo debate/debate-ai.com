@@ -7,8 +7,9 @@
  *
  * The valid values are repeated here rather than imported: this package is a
  * leaf the videos package depends on, not the other way round. Only a known
- * copy format and real booleans pass, in both directions, so a corrupt or
- * future field is never pushed to the account nor written back to a browser.
+ * copy format, a known start-speech choice, and real booleans pass, in both
+ * directions, so a corrupt or future field is never pushed to the account nor
+ * written back to a browser.
  *
  * Merging keeps a choice made on only one device: both copies' fields are
  * combined, and where both carry a field the account's value wins, as it does
@@ -25,6 +26,14 @@ export const WATCH_PREFERENCES_RECORD_ID = "preferences";
 /** Mirrors `CopyFormat` in `@debate-ai/videos`'s `lib/copy-format.ts`. */
 const COPY_FORMATS: ReadonlySet<unknown> = new Set(["url", "url-title", "citation"]);
 
+/** Mirrors `StartSpeechPreference` in `@debate-ai/videos`'s `lib/watch-preferences.ts`. */
+const START_SPEECH_PREFERENCES: ReadonlySet<unknown> = new Set([
+  "first",
+  "last",
+  "second-last",
+  "third-last",
+]);
+
 /** Mirrors the boolean fields of `WatchPreferences`. */
 const BOOLEAN_FIELDS = ["autoScroll", "skipBreaks", "liveCaption"] as const;
 
@@ -34,6 +43,7 @@ function validChoices(value: unknown): Record<string, unknown> {
   const source = value as Record<string, unknown>;
   const clean: Record<string, unknown> = {};
   if (COPY_FORMATS.has(source.copyFormat)) clean.copyFormat = source.copyFormat;
+  if (START_SPEECH_PREFERENCES.has(source.startSpeech)) clean.startSpeech = source.startSpeech;
   for (const field of BOOLEAN_FIELDS) {
     if (typeof source[field] === "boolean") clean[field] = source[field];
   }
