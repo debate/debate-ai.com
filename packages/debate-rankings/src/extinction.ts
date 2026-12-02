@@ -16,11 +16,15 @@
  * For the current season it also merges in the aff/neg win rates (and round
  * counts and field-wide side bias) from the bundled Bradley-Terry CSVs of
  * `debate-rankings-sync-data`, which Extinction.GG does not publish. Past
- * seasons come from Extinction.GG alone.
+ * seasons merge Aff/Neg/Elim rates for the top 100 from
+ * `data/season-side-win-rates/` when `bun run sync-side-win-rates` has filled
+ * them from Tabroom ballots (never inventing percentages).
  * @module @debate-ai/rankings/extinction
  */
 
 import { loadCsvRankingDataset, offsetEntryRatings, rankBySiteRating } from "./rating-offset";
+import { loadSeasonSideWinRatesForDataset } from "./season-side-win-rates-data";
+import { mergeSeasonSideWinRates } from "./sync/season-side-win-rates";
 import { debatersKey, schoolSimilarity } from "./sync/sync-toc-bids-sheet";
 import { findTeamRoster, rosterLastNames } from "./team-rosters";
 import { getRankingDatasetInfo } from "./upstream";
@@ -518,7 +522,8 @@ export function clearExtinctionCache(): void {
  *   2015-16 to now. The current season (the default) also gets the aff/neg
  *   win rates, round counts and field-wide side bias from the bundled CSVs;
  *   if Extinction.GG cannot be reached, the current season falls back to the
- *   CSVs alone so the site keeps working.
+ *   CSVs alone so the site keeps working. Past seasons merge Aff/Neg/Elim
+ *   rates for the top 100 from `data/season-side-win-rates/` when present.
  * - `hsld_sepoct` (a topic slice Extinction.GG does not publish) and any
  *   other dataset come from the bundled CSVs, current season only.
  *
@@ -538,12 +543,13 @@ export async function loadRankingDataset(id: RankingDatasetId, seasonYear?: numb
   }
 
   const isCurrent = year === current;
-  const [data, csv] = await Promise.all([
+  const [data, csv, pastSides] = await Promise.all([
     getDebateDataCached(format, extinctionSeasonCode(year)).catch((err: unknown) => {
       if (isCurrent) return null;
       throw err;
     }),
     isCurrent ? loadCsvRankingDataset(id).catch(() => null) : null,
+    isCurrent ? Promise.resolve(null) : loadSeasonSideWinRatesForDataset(id, year),
   ]);
   if (!data) {
     if (csv) return csv;
@@ -551,6 +557,11 @@ export async function loadRankingDataset(id: RankingDatasetId, seasonYear?: numb
   }
 
   const entries = extinctionEntries(data);
+  const withSides = csv
+    ? mergeSideWinRates(entries, csv.entries)
+    : pastSides?.teams.length
+      ? mergeSeasonSideWinRates(entries, pastSides.teams)
+      : entries;
   return {
     ...info,
     tournaments: [],
@@ -558,7 +569,7 @@ export async function loadRankingDataset(id: RankingDatasetId, seasonYear?: numb
     seasonYear: year,
     source: "extinction",
     bidTournaments: data.tournaments,
-    entries: rankBySiteRating((csv ? mergeSideWinRates(entries, csv.entries) : entries).map(offsetEntryRatings)),
+    entries: rankBySiteRating(withSides.map(offsetEntryRatings)),
     field: csv?.field ?? null,
   };
 }
