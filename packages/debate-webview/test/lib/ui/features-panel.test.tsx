@@ -314,7 +314,7 @@ describe("FeaturesPanel hero layout", () => {
     const copy = html.indexOf('data-testid="hero-copy"');
     const video = html.indexOf("Play video:");
     expect(copy).toBeGreaterThan(-1);
-    expect(copy).toBeLessThan(html.indexOf("Debate fiats destiny"));
+    expect(copy).toBeLessThan(html.indexOf("Fiat dream to destiny"));
     expect(html).toMatch(/class="[^"]*order-2[^"]*lg:order-1[^"]*"[^>]*data-testid="hero-copy"/);
     expect(html).toMatch(/class="[^"]*order-1[^"]*lg:order-2[^"]*"[^>]*data-testid="hero-media"/);
     expect(html).toMatch(/class="[^"]*items-start[^"]*"[^>]*data-testid="hero-layout"/);
