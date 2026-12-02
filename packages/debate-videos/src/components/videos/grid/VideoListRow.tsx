@@ -53,9 +53,6 @@ import { type VideoTeamRanking } from "../../../hooks/useVideoTeamRankings"
 import { videoTeamHref } from "../../../lib/video-team-href"
 import { TeamCodeLabel, type TeamSide } from "@debate-ai/rankings/src/leaderboard/team-label/TeamLabel"
 import type { TopicType, VideoType } from "../../../types/videos"
-import { hasDecision } from "../../../lib/decision-summary"
-import { useDecisionReveal } from "../../../hooks/useDecisionReveal"
-import { isDescriptionHidden } from "../card/HiddenDescription"
 import { ArgumentLabels } from "../card/ArgumentLabels"
 
 /**
@@ -248,21 +245,17 @@ export function VideoListRow({
     date,
     channel,
     viewCount,
-    description,
+    ,
     style,
     tournament,
     roundLevel,
     affTeam,
     negTeam,
-    affWin,
-    judgeDecision,
+    ,
+    ,
     arg1AC,
     arg2NR,
   ] = video
-  // A round's description often names the winner, so it waits for the same
-  // "Reveal decision" flag the card and the watch page share.
-  const [decisionRevealed, revealDecision] = useDecisionReveal(videoId)
-  const descriptionHidden = isDescriptionHidden(hasDecision(affWin, judgeDecision), decisionRevealed)
   // The computed title, when the video has one, replaces the upload's.
   const title = videoDisplayTitle(video)
   const [showHideConfirm, setShowHideConfirm] = useState(false)
@@ -588,16 +581,6 @@ export function VideoListRow({
               {/* The video's length, under the buttons rather than in a column
                   of its own. */}
               <VideoDuration videoId={videoId} className="mt-0.5 sm:mt-1" />
-              {/* What the cards have always carried and the rows did not: the
-                  uploader's own blurb, clamped to two lines. It is often the
-                  only place a lecture says what it actually covers. */}
-              {/* A round's blurb can name the winner, so until the decision is
-                  revealed the row shows nothing here (no placeholder either). */}
-              {description && !descriptionHidden && (
-                <p className="mt-0.5 line-clamp-1 text-xs sm:mt-1 sm:line-clamp-2 leading-snug text-muted-foreground/90">
-                  {description}
-                </p>
-              )}
             </div>
           </div>
         </td>

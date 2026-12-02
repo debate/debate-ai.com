@@ -1,16 +1,16 @@
 /**
  * @fileoverview Boundaries of the rating badge tiers: none below a printed 6.0,
- * plain-text bronze "Master" from 6.0 through 7.4, silver "Elite" from 7.5 through 8.9, gold "Legend" from 9.0 through 9.9, diamond
+ * plain-text bronze "Elite" from 6.0 through 7.4, silver "Top" from 7.5 through 8.9, gold "Legend" from 9.0 through 9.9, diamond
  * "Perfect 10" at 10.0, and the tier always agrees with the printed digits.
  */
 
 import { describe, expect, it } from "vitest";
 import {
-  ELITE_SILVER_MIN,
+  ELITE_BRONZE_MIN,
   LEGEND_GOLD_MIN,
-  MASTER_BRONZE_MIN,
   PERFECT_DIAMOND_MIN,
   RATING_BADGE_LABEL,
+  TOP_SILVER_MIN,
   displayedRating,
   formatSiteRating,
   ratingBadgeTier,
@@ -73,16 +73,16 @@ describe("ratingBadgeTier", () => {
       const shown = displayedRating(r);
       expect(shown).toBe(Number(formatSiteRating(r)));
       const expected =
-        shown >= PERFECT_DIAMOND_MIN ? "diamond" : shown >= LEGEND_GOLD_MIN ? "gold" : shown >= ELITE_SILVER_MIN ? "silver" : shown >= MASTER_BRONZE_MIN ? "bronze" : null;
+        shown >= PERFECT_DIAMOND_MIN ? "diamond" : shown >= LEGEND_GOLD_MIN ? "gold" : shown >= TOP_SILVER_MIN ? "silver" : shown >= ELITE_BRONZE_MIN ? "bronze" : null;
       expect(ratingBadgeTier(r), String(r)).toBe(expected);
     }
   });
 
   it("exposes the thresholds and the labels", () => {
-    expect(MASTER_BRONZE_MIN).toBe(6);
-    expect(ELITE_SILVER_MIN).toBe(7.5);
+    expect(ELITE_BRONZE_MIN).toBe(6);
+    expect(TOP_SILVER_MIN).toBe(7.5);
     expect(LEGEND_GOLD_MIN).toBe(9);
     expect(PERFECT_DIAMOND_MIN).toBe(10);
-    expect(RATING_BADGE_LABEL).toEqual({ bronze: "Master", silver: "Elite", gold: "Legend", diamond: "Perfect 10" });
+    expect(RATING_BADGE_LABEL).toEqual({ bronze: "Elite", silver: "Top", gold: "Legend", diamond: "Perfect 10" });
   });
 });
