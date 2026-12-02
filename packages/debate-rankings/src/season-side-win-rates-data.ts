@@ -19,11 +19,17 @@ import {
 
 type Loaders = Record<string, () => Promise<unknown>>
 
-/** Vite's `import.meta.glob` when present; empty under Bun/Node so the sync CLI can run. */
+/**
+ * Vite rewrites a literal `import.meta.glob(...)` at transform time (aliasing
+ * `import.meta.glob` breaks Vitest). Bun has no `glob`, so the call throws and
+ * we fall back to a filesystem read below.
+ */
 function viteLoaders(): Loaders {
-  const glob = (import.meta as ImportMeta & { glob?: (pattern: string, opts?: object) => Loaders }).glob
-  if (typeof glob !== "function") return {}
-  return glob("../data/season-side-win-rates/*/*.json", { import: "default" })
+  try {
+    return import.meta.glob("../data/season-side-win-rates/*/*.json", { import: "default" }) as Loaders
+  } catch {
+    return {}
+  }
 }
 
 const FILES = viteLoaders()
