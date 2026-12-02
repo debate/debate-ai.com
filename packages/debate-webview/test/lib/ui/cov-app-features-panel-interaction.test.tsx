@@ -198,7 +198,7 @@ describe("FeaturesPanel top of page", () => {
     expect(document.querySelector("[data-testid=your-tools]")).toBeNull();
     expect(document.body.textContent).not.toContain("Your tools");
     expect(document.querySelector("section[aria-label='Latest videos']")).toBeTruthy();
-    expect(document.body.textContent).toContain("Debate fiats destiny");
+    expect(document.body.textContent).toContain("Fiat dream to destiny");
   });
 });
 

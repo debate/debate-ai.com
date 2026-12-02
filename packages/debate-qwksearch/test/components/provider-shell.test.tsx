@@ -141,7 +141,7 @@ describe("GrabBaseScope", () => {
       </GrabBaseScope>,
     );
     expect(bodyText()).toBe("child");
-    expect(win.grab.defaults).toEqual({ baseURL: QWKSEARCH_API_BASE, timeout: 5 });
+    expect(win.grab.defaults).toEqual({ baseURL: QWKSEARCH_API_BASE, timeout: 45 });
     handle.unmount();
     expect(win.grab.defaults).toEqual({ baseURL: "/api/", timeout: 5 });
   });
@@ -151,6 +151,7 @@ describe("GrabBaseScope", () => {
     delete win.grab;
     const handle = mount(<GrabBaseScope>x</GrabBaseScope>);
     expect(win.grab!.defaults!.baseURL).toBe(QWKSEARCH_API_BASE);
+    expect(win.grab!.defaults!.timeout).toBe(45);
     handle.unmount();
     expect(win.grab!.defaults).toEqual({});
   });

@@ -6,11 +6,21 @@
  * Used by the admin "Original sources" run (`lib/admin/card-source-extraction.ts`)
  * and by the reference-article lookup (`lib/reference-article/resolve.ts`).
  *
+ * Transient failures (network drops, 502/503/504) are retried once with a short
+ * backoff; timeouts and other HTTP errors are not, so a dead endpoint still
+ * fails fast within the caller's budget.
+ *
  * @module lib/qwksearch/api-client
  */
 
 /** Each QwkSearch request is given up after this long, unless the caller asks for less. */
-export const QWKSEARCH_TIMEOUT_MS = 20_000;
+export const QWKSEARCH_TIMEOUT_MS = 25_000;
+
+/** Extra attempts after the first try for transient failures. */
+export const QWKSEARCH_TRANSIENT_RETRIES = 1;
+
+/** Backoff before the retry, in ms. */
+export const QWKSEARCH_RETRY_DELAY_MS = 400;
 
 /** What callers need from QwkSearch; routes pass the live one, tests a stub. */
 export interface QwkSearchClient {
@@ -33,8 +43,21 @@ export interface ExtractedArticle {
   cite?: string;
 }
 
-async function getJson(fetchImpl: typeof fetch, url: string, apiKey?: string, requested?: number): Promise<unknown> {
-  const timeoutMs = Math.max(1, Math.min(QWKSEARCH_TIMEOUT_MS, requested ?? QWKSEARCH_TIMEOUT_MS));
+function isTransientHttpStatus(status: number): boolean {
+  return status === 408 || status === 425 || status === 429 || status === 502 || status === 503 || status === 504;
+}
+
+function isTimeoutError(error: unknown): boolean {
+  return (error as Error)?.name === "AbortError" || /timed out/i.test(String((error as Error)?.message ?? error));
+}
+
+function isTransientError(error: unknown): boolean {
+  if (isTimeoutError(error)) return false;
+  const message = String((error as Error)?.message ?? error);
+  return /HTTP (408|425|429|502|503|504)\b/i.test(message) || /Failed to fetch|network|ECONNRESET|ETIMEDOUT|ENOTFOUND|fetch failed/i.test(message);
+}
+
+async function getJsonOnce(fetchImpl: typeof fetch, url: string, apiKey: string | undefined, timeoutMs: number): Promise<unknown> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -42,7 +65,11 @@ async function getJson(fetchImpl: typeof fetch, url: string, apiKey?: string, re
       headers: { Accept: "application/json", ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}) },
       signal: controller.signal,
     });
-    if (!response.ok) throw new Error(`QwkSearch answered HTTP ${response.status}`);
+    if (!response.ok) {
+      const error = new Error(`QwkSearch answered HTTP ${response.status}`);
+      ;(error as Error & { status?: number }).status = response.status
+      throw error;
+    }
     return await response.json();
   } catch (error) {
     if ((error as Error)?.name === "AbortError") throw new Error(`QwkSearch timed out after ${timeoutMs}ms`);
@@ -52,7 +79,32 @@ async function getJson(fetchImpl: typeof fetch, url: string, apiKey?: string, re
   }
 }
 
+async function getJson(fetchImpl: typeof fetch, url: string, apiKey?: string, requested?: number): Promise<unknown> {
+  const timeoutMs = Math.max(1, Math.min(QWKSEARCH_TIMEOUT_MS, requested ?? QWKSEARCH_TIMEOUT_MS));
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= QWKSEARCH_TRANSIENT_RETRIES; attempt++) {
+    if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, QWKSEARCH_RETRY_DELAY_MS * attempt));
+    try {
+      return await getJsonOnce(fetchImpl, url, apiKey, timeoutMs);
+    } catch (error) {
+      lastError = error;
+      const status = (error as Error & { status?: number }).status;
+      const retryable = typeof status === "number" ? isTransientHttpStatus(status) : isTransientError(error);
+      if (!retryable || attempt === QWKSEARCH_TRANSIENT_RETRIES) throw error;
+    }
+  }
+  throw lastError;
+}
+
 const str = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : undefined);
+
+function searchHits(data: unknown): Array<{ title?: string; url?: string; content?: string }> {
+  const root = data && typeof data === "object" ? (data as Record<string, unknown>) : null;
+  if (!root) return [];
+  const raw = [root.results, root.organic, root.items].find((value) => Array.isArray(value));
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((hit): hit is { title?: string; url?: string; content?: string } => !!hit && typeof hit === "object");
+}
 
 /** The QwkSearch API over HTTP: `/api/agent/search` and `/api/doc/article`. */
 export function qwkSearchClient(
@@ -62,17 +114,17 @@ export function qwkSearchClient(
   const base = origin.replace(/\/+$/, "");
   return {
     async search(query, options) {
-      const data = (await getJson(fetchImpl, `${base}/api/agent/search?q=${encodeURIComponent(query)}`, apiKey, options?.timeoutMs)) as {
-        results?: unknown;
-      };
-      return Array.isArray(data?.results) ? (data.results as Array<{ title?: string; url?: string; content?: string }>) : [];
+      const trimmed = query.trim();
+      if (!trimmed) return [];
+      const data = await getJson(fetchImpl, `${base}/api/agent/search?q=${encodeURIComponent(trimmed)}`, apiKey, options?.timeoutMs);
+      return searchHits(data);
     },
     async article(url, options) {
       const data = (await getJson(fetchImpl, `${base}/api/doc/article?url=${encodeURIComponent(url)}`, apiKey, options?.timeoutMs)) as {
         article?: Record<string, unknown>;
       };
       const article = data?.article;
-      if (!article || article.error || typeof article.html !== "string") return null;
+      if (!article || article.error || typeof article.html !== "string" || !article.html.trim()) return null;
       return {
         url: str(article.url) ?? url,
         html: article.html,

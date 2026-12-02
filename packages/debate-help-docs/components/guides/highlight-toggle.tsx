@@ -580,7 +580,7 @@ export function MarksMenu() {
           <button
             type="button"
             role="menuitemcheckbox"
-            aria-checked={settings[SUMMARY_SHOW_SETTING]}
+            aria-checked={annotations}
             title="The summary tags on highlighted text: a tag icon in the paragraph's left gutter, the summary on hover over the text, click the text to edit"
             className={itemClass}
             onClick={() => writeSetting(ANNOTATIONS_SETTING, !annotations)}
