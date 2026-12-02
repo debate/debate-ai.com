@@ -77,8 +77,10 @@ body.pmd-multi-doc .dec-cardmirror-embed #app {
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
 }
+/* Chip keeps its width when present; do not grow into empty strip space
+   (that leftover belongs to `.ribbon-rows` spreading its groups). */
 .dec-cardmirror-embed #ribbon .ribbon-center {
-  flex-shrink: 0;
+  flex: 0 1 auto;
 }
 
 /* With no editor mounted, the engine's body-level floaters (the Send /
