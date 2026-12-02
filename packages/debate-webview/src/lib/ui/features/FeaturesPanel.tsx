@@ -630,7 +630,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
     return [entries.slice(0, half), entries.slice(half)].filter((row) => row.length > 0);
   }, [entries]);
 
-  const renderCards = (cards: FeatureEntry[], chipLabel: string) => (
+  const renderCards = (cards: FeatureEntry[]) => (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {cards.map((entry, index) => {
         return (
@@ -643,28 +643,6 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
           >
             <SpotlightCard className="h-full" hueShift={hueShifts.get(entry.id)}>
               <div className="group/feature flex h-full flex-col p-5">
-                <div className="mb-2 flex items-center gap-2">
-                  <span className="da-chip text-[10px] font-medium text-muted-foreground">
-                    {chipLabel}
-                  </span>
-                  {entry.tags && entry.tags.length > 0 && (
-                    <div className="flex flex-wrap gap-1">
-                      {entry.tags.slice(0, 3).map((tag) => (
-                        <span
-                          key={tag}
-                          className="da-chip text-[9px] font-medium text-muted-foreground/70 border-border/50"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                      {entry.tags.length > 3 && (
-                        <span className="da-chip text-[9px] font-medium text-muted-foreground/70 border-border/50">
-                          +{entry.tags.length - 3}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
                 <a
                   href={entry.href}
                   className="text-sm font-semibold text-foreground transition-colors group-hover/feature:text-[var(--da-card-accent,var(--da-accent))]"
@@ -1030,7 +1008,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
             </Reveal>
 
             {activeSection.ungroupedEntries.length > 0
-              ? renderCards(activeSection.ungroupedEntries, activeSection.label)
+              ? renderCards(activeSection.ungroupedEntries)
               : null}
 
             {activeSection.subgroups.map((group) => (
@@ -1050,7 +1028,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
                 <p className="mt-1 mb-4 text-sm leading-relaxed text-pretty text-muted-foreground">
                   {group.description}
                 </p>
-                {renderCards(group.entries, activeSection.label)}
+                {renderCards(group.entries)}
               </div>
             ))}
 
