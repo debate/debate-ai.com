@@ -126,6 +126,21 @@ describe("AppShell", () => {
     expect(scroller.className).toContain("md:pb-0")
   })
 
+  it("sizes the app scroller to the content column, not 100vw", () => {
+    mount(
+      <AppShell>
+        <p>page</p>
+      </AppShell>,
+    )
+    const scroller = document.querySelector("[data-app-scroller]")!
+    // `w-screen` (100vw) includes the scrollbar gutter and forced a horizontal
+    // page scroll; the shell must stay within the layout width instead.
+    expect(scroller.className).toMatch(/\bw-full\b/)
+    expect(scroller.className).toMatch(/\bmin-w-0\b/)
+    expect(scroller.className).not.toMatch(/\bw-screen\b/)
+    expect(scroller.className).toMatch(/\boverflow-x-clip\b/)
+  })
+
   it("leaves the scroller unpadded on /settings, which keeps clear of the dock itself", () => {
     state.pathname = "/settings"
     mount(

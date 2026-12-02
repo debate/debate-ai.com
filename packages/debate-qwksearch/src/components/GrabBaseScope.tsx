@@ -14,11 +14,20 @@ import { QWKSEARCH_API_BASE } from "./base-url"
  * library's `/api/videos` fetch), so the qwksearch base URL must be applied
  * only while the embed is mounted and undone on unmount.
  *
+ * The embed also raises grab-url's request timeout to
+ * {@link QWKSEARCH_GRAB_TIMEOUT_S}: research agent / voice / article calls
+ * against qwksearch.com routinely need more than a short host-page default
+ * (often 5s), and grab-url already retries on error within that window.
+ *
  * Children are withheld until the default is applied: child effects run
  * before this component's own effect would, so rendering them immediately
  * could let an early mount-time `grab()` (e.g. the providers fetch in
  * chatConfig) race ahead and resolve against the wrong origin.
  */
+
+/** Seconds grab-url waits for each qwksearch.com call while the embed is up. */
+export const QWKSEARCH_GRAB_TIMEOUT_S = 45
+
 export function GrabBaseScope({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false)
 
@@ -31,6 +40,7 @@ export function GrabBaseScope({ children }: { children: ReactNode }) {
     win.grab.defaults = {
       ...previousDefaults,
       baseURL: QWKSEARCH_API_BASE,
+      timeout: QWKSEARCH_GRAB_TIMEOUT_S,
     }
     setReady(true)
     return () => {

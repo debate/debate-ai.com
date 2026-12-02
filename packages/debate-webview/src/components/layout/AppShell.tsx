@@ -133,12 +133,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Below md the bottom padding keeps a scrolling page's end clear of
             the fixed dock bar; a page that fills the viewport itself
             (`/settings`) keeps clear of the bar inside its own box. */}
+        {/* `w-full` (not `w-screen` / 100vw): 100vw includes the scrollbar
+            gutter, so a page with a vertical bar was a few pixels wider than
+            the viewport and forced left-to-right scrolling of the whole
+            shell. `min-w-0` keeps flex descendants from pushing past the
+            content column. `overflow-x-clip` contains any leftover bleed
+            (marquees, absolute bits) without offering a sideways scrollbar. */}
         <div
           data-app-scroller
           className={
             managesOwnDockClearance(pathname)
-              ? "w-screen h-screen overflow-auto"
-              : "w-screen h-screen overflow-auto pb-[calc(88px+env(safe-area-inset-bottom))] md:pb-0"
+              ? "h-screen w-full min-w-0 overflow-x-clip overflow-y-auto"
+              : "h-screen w-full min-w-0 overflow-x-clip overflow-y-auto pb-[calc(88px+env(safe-area-inset-bottom))] md:pb-0"
           }
         >
           <ChromeErrorBoundary label="CategoryDock">

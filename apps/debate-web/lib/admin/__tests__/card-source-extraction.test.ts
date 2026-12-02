@@ -227,4 +227,31 @@ describe("qwkSearchClient", () => {
       { url: "https://qwk.test/api/doc/article?url=https%3A%2F%2Fx.org", auth: "Bearer k" },
     ]);
   });
+
+  it("retries a transient 503 once, then returns the search hits", async () => {
+    let calls = 0;
+    const fetchImpl = (async () => {
+      calls++;
+      if (calls === 1) return new Response("busy", { status: 503 });
+      return new Response(JSON.stringify({ results: [{ url: "https://ok.org", title: "Ok" }] }), { status: 200 });
+    }) as typeof fetch;
+    const client = qwkSearchClient("https://qwk.test", { fetchImpl });
+    expect(await client.search("  climate  ")).toEqual([{ url: "https://ok.org", title: "Ok" }]);
+    expect(calls).toBe(2);
+  });
+
+  it("returns an empty list for a blank query and for empty or alternate result shapes", async () => {
+    const fetchImpl = (async () =>
+      new Response(JSON.stringify({ organic: [{ url: "https://a.org" }], results: "nope" }), { status: 200 })) as typeof fetch;
+    const client = qwkSearchClient("https://qwk.test", { fetchImpl });
+    expect(await client.search("   ")).toEqual([]);
+    expect(await client.search("x")).toEqual([{ url: "https://a.org" }]);
+  });
+
+  it("treats a blank article body as missing", async () => {
+    const fetchImpl = (async () =>
+      new Response(JSON.stringify({ article: { html: "   ", title: "Empty" } }), { status: 200 })) as typeof fetch;
+    const client = qwkSearchClient("https://qwk.test", { fetchImpl });
+    expect(await client.article("https://x.org")).toBeNull();
+  });
 });
