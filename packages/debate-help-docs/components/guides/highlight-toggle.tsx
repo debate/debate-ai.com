@@ -169,8 +169,19 @@ const KIND_LABEL: Record<MarkKind, { auto: string; icon: LucideIcon; nested?: bo
 /** Long and short auto highlighting are either-or: turning one on turns the other off. */
 const EXCLUSIVE: Partial<Record<MarkKind, MarkKind>> = { highlight: "short-highlight", "short-highlight": "highlight" }
 
-/** Inline script for the docs layout: restores a stored "off" (Minimize unread: "on") before paint. */
-export const HIGHLIGHT_INIT_SCRIPT = `try{var h=document.documentElement,s=localStorage,a=s.getItem(${JSON.stringify(storageKeyOf(ANNOTATIONS_SETTING))});if(a===null){var l=${JSON.stringify(LEGACY_STORAGE_KEYS)}.map(function(k){return s.getItem(k)});if(l.length&&l.every(function(v){return v==="off"}))a="off"}if(a==="off"){${JSON.stringify(([ANNOTATIONS_SETTING, ...SHOW_SETTINGS] as const).map((setting) => attributeOf(setting)))}.forEach(function(n){h.setAttribute(n,"off")})}if(s.getItem(${JSON.stringify(storageKeyOf(MINIMIZE_SETTING))})==="on")h.setAttribute(${JSON.stringify(attributeOf(MINIMIZE_SETTING))},"on")}catch(e){}`
+/**
+ * Inline script for the docs layout: restores a stored "off" (Minimize unread:
+ * "on") before paint.
+ *
+ * Wrapped in an IIFE so its `var a`/`var h`/`var s` stay off the page's global
+ * scope. A bare `var a` here used to collide with vinext's later inline
+ * `const a='data-vinext-streamed-icon'`, which threw
+ * `Uncaught SyntaxError: Identifier 'a' has already been declared` on every
+ * /docs and /journal load. That aborted vinext's icon-move script and left
+ * the DOM out of sync with React hydrate/commit, which then threw
+ * `Failed to execute 'insertBefore' on 'Node'` into `app/error.tsx`.
+ */
+export const HIGHLIGHT_INIT_SCRIPT = `(function(){try{var h=document.documentElement,s=localStorage,a=s.getItem(${JSON.stringify(storageKeyOf(ANNOTATIONS_SETTING))});if(a===null){var l=${JSON.stringify(LEGACY_STORAGE_KEYS)}.map(function(k){return s.getItem(k)});if(l.length&&l.every(function(v){return v==="off"}))a="off"}if(a==="off"){${JSON.stringify(([ANNOTATIONS_SETTING, ...SHOW_SETTINGS] as const).map((setting) => attributeOf(setting)))}.forEach(function(n){h.setAttribute(n,"off")})}if(s.getItem(${JSON.stringify(storageKeyOf(MINIMIZE_SETTING))})==="on")h.setAttribute(${JSON.stringify(attributeOf(MINIMIZE_SETTING))},"on")}catch(e){}})();`
 
 function readSetting(setting: Setting): boolean {
   const attribute = document.documentElement.getAttribute(attributeOf(setting))
