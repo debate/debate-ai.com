@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
 import type { HsAllTimeTeam } from "../../src/leaderboard/profile/hsAllTimeTeams";
 import { flush, mount, type Mounted } from "../helpers/mount";
 
@@ -8,6 +9,11 @@ const m = vi.hoisted(() => ({
   loadRanks: vi.fn(),
   loadMaps: vi.fn(),
   loadHs: vi.fn(),
+}));
+
+vi.mock("recharts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("recharts")>()),
+  ResponsiveContainer: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
 vi.mock("../../src/leaderboard/profile/ndtAllTimeRanks", () => ({
@@ -129,7 +135,11 @@ describe("TeamStatsCardBody", () => {
     expect(text).toContain("🎖️ GOAT #3");
     expect(text).toContain("1 TOC bid");
     expect(text).toContain("This season");
-    expect(text).toContain("Rounds");
+    expect(view.container.querySelector('[data-team-radar="compact"]')).not.toBeNull();
+    expect(view.container.querySelector('[data-team-radar="compact"]')?.getAttribute("aria-label")).toMatch(
+      /Aff win|Neg win|Elim aff|Elim neg|Rating|Bids/,
+    );
+    expect(text).not.toContain("Rounds");
     expect(text).toContain("NDT team (together)");
     expect(text).toContain("#3 of 1,204");
     expect(text).toContain("Ann Lee");

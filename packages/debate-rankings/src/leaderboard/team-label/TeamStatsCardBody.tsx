@@ -17,11 +17,13 @@ import { RatingBadge } from "../RatingBadge"
 import { loadNdtAllTimeRankMaps, loadNdtAllTimeRanks, type NdtAllTimeRank, type NdtTeamAllTimeRanks } from "../profile/ndtAllTimeRanks"
 import { loadHsAllTimeTeams, type HsAllTimeEvent, type HsAllTimeTeam } from "../profile/hsAllTimeTeams"
 import { schoolHref } from "../profile/rankingProfileHelpers"
+import { TeamRadarChart } from "../profile/TeamRadarChart"
 import { teamRankStats, type TeamSide } from "./TeamLabel"
 import {
   findHsAllTimeTeam,
   teamHoverBadges,
   teamHoverCode,
+  teamHoverRadarData,
   teamHoverYear,
   type TeamHoverBadge,
   type TeamHoverQuery,
@@ -150,7 +152,10 @@ export default function TeamStatsCardBody({ query, side, href }: TeamStatsCardBo
   const hsValue = hs.status === "done" ? hs.value : null
   const loading = ndt.status === "loading" || hs.status === "loading"
   const badges = teamHoverBadges({ ranking, ndt: ndtValue, hs: hsValue })
-  const seasonRows = ranking && typeof ranking.rank === "number" ? teamRankStats(ranking) : []
+  const seasonRadar = ranking ? teamHoverRadarData(ranking) : null
+  const seasonRows =
+    ranking && typeof ranking.rank === "number" && !seasonRadar ? teamRankStats(ranking) : []
+  const hasSeason = Boolean(seasonRadar || seasonRows.length)
   const allTime = allTimeRows(ndtValue, ndtSchool.status === "done" ? ndtSchool.value : null, hsValue)
   const fullNames = ranking?.debaters?.length ? ranking.debaters.join(" & ") : hsValue?.debaters || null
   const debaters = ranking?.name?.trim() || query.debaters?.trim() || null
@@ -181,8 +186,18 @@ export default function TeamStatsCardBody({ query, side, href }: TeamStatsCardBo
         </ul>
       )}
 
+      {seasonRadar && (
+        <Section title="This season">
+          <TeamRadarChart
+            compact
+            data={seasonRadar}
+            ariaLabel={`This season radar: ${seasonRadar.map((d) => `${d.metric} ${d.display}`).join(", ")}`}
+          />
+        </Section>
+      )}
+
       {seasonRows.length > 0 && (
-        <Section title={typeof ranking?.season === "number" ? "That season" : "This season"}>
+        <Section title="That season">
           <StatRows rows={seasonRows} />
         </Section>
       )}
@@ -203,7 +218,7 @@ export default function TeamStatsCardBody({ query, side, href }: TeamStatsCardBo
       {loading && allTime.length === 0 && (
         <p className="animate-pulse text-[11px] text-muted-foreground">Loading all-time records…</p>
       )}
-      {!loading && seasonRows.length === 0 && allTime.length === 0 && (
+      {!loading && !hasSeason && allTime.length === 0 && (
         <p className="text-[11px] text-muted-foreground">No rankings or all-time records found for this team yet.</p>
       )}
       {href && <p className="border-t pt-2 text-[11px] font-medium text-primary">Team page →</p>}

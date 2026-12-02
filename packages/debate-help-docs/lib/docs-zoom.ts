@@ -53,8 +53,12 @@ export function writeZoom(level: number): void {
   }
 }
 
-/** Inline script for the docs layout: restores a stored level before paint. */
-export const DOCS_ZOOM_INIT_SCRIPT = `try{var z=parseFloat(localStorage.getItem(${JSON.stringify(ZOOM_STORAGE_KEY)}));if(z>=${ZOOM_MIN}&&z<=${ZOOM_MAX})document.documentElement.style.setProperty(${JSON.stringify(ZOOM_VARIABLE)},String(z/100))}catch(e){}`;
+/**
+ * Inline script for the docs layout: restores a stored level before paint.
+ * IIFE-scoped so `var z` cannot collide with later page scripts (same issue
+ * as `HIGHLIGHT_INIT_SCRIPT` and vinext's streamed-icon `const a`).
+ */
+export const DOCS_ZOOM_INIT_SCRIPT = `(function(){try{var z=parseFloat(localStorage.getItem(${JSON.stringify(ZOOM_STORAGE_KEY)}));if(z>=${ZOOM_MIN}&&z<=${ZOOM_MAX})document.documentElement.style.setProperty(${JSON.stringify(ZOOM_VARIABLE)},String(z/100))}catch(e){}})();`;
 
 export type ZoomAction = 'in' | 'out' | 'reset';
 
