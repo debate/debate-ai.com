@@ -21,15 +21,16 @@ and that Rust is installed (`curl https://sh.rustup.rs -sSf | sh`, or your distr
 
 | Host | `npm run build:desktop` produces | Under `src-tauri/target/release/bundle/` |
 | --- | --- | --- |
-| Linux | `.deb`, `.rpm`, `.AppImage` | `deb/`, `rpm/`, `appimage/` |
+| Linux | `.deb`, `.rpm`, `.AppImage`, pacman `.tar.gz` (+ `PKGBUILD` / `.SRCINFO`) | `deb/`, `rpm/`, `appimage/`, `pacman/` |
 | Windows | `.exe` (NSIS), `.msi` (WiX) | `nsis/`, `msi/` |
 | macOS | `.app`, `.dmg` | `macos/`, `dmg/` |
 | Android | `.apk` / `.aab` | `src-tauri/gen/android/app/build/outputs/` |
 | iOS | `.ipa` | `src-tauri/gen/apple/build/` |
 
 `tauri.conf.json` sets `bundle.targets: "all"`, which means "every format valid on the
-host you are building on" — not every format that exists. Narrow it per run with
-`npm run build:desktop -- --bundles deb,appimage`.
+host you are building on" — not every format that exists. On Linux with CLI 2.13+ that
+includes `pacman`. Narrow it per run with
+`npm run build:desktop -- --bundles deb,appimage,pacman`.
 
 ## The rule that decides your Linux build
 
@@ -178,14 +179,16 @@ then check with `pkg-config --modversion webkit2gtk-4.1`.
 npm run build:desktop -- --bundles deb          # Debian family
 npm run build:desktop -- --bundles rpm          # RHEL / SUSE family
 npm run build:desktop -- --bundles appimage     # everything else
+npm run build:desktop -- --bundles pacman       # Arch / AUR (.tar.gz + PKGBUILD)
 ```
 
-`deb` and `rpm` declare their dependencies, so the package manager tells the user what
-is missing rather than the app dying at launch. The AppImage does not — it is the right
-choice for distros whose package format you are not building, and the wrong one as a
-default.
+`deb`, `rpm` and `pacman` declare their dependencies, so the package manager tells the
+user what is missing rather than the app dying at launch. The AppImage does not — it is
+the right choice for distros whose package format you are not building, and the wrong
+one as a default.
 
-Flatpak and Snap are built *from* the `.deb`, not by the Tauri bundler:
+Flatpak and Snap are built *from* the `.deb`, not by the Tauri bundler; pacman is a
+first-class Tauri target:
 
 - **Flatpak** — `bun run build:flatpak` repackages the `.deb` on the `org.gnome.Platform` 51
   runtime, which supplies WebKitGTK, so the glibc rule above stops applying and one build
@@ -194,8 +197,9 @@ Flatpak and Snap are built *from* the `.deb`, not by the Tauri bundler:
 - **Snap** — `bun run build:snap` repackages the `.deb` with `base: core24`,
   `confinement: strict` and the `gnome` extension. The release workflow builds it, and
   publishes it to the Snap Store once a store credential is set. See `SNAP.md`.
-- **AUR** — a `PKGBUILD` whose `source` is the release `.tar.gz`, built on the user's
-  own machine, which sidesteps the Arch rolling-library problem entirely. Not wired up yet.
+- **AUR** — `pacman` produces `bundle/pacman/*.tar.gz` plus `PKGBUILD` / `.SRCINFO`
+  (package name `debate-ai-bin` by default). The release workflow attaches the archive;
+  pushing to `aur.archlinux.org` stays manual. See `AUR.md`.
 
 ## Windows
 

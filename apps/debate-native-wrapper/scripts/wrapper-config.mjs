@@ -47,7 +47,7 @@ export function resolveProfile(profile, profileName, { readWorkflow = () => null
     ...profile.release,
   };
   for (const [workflow, literal] of [
-    ["native-wrapper-release.yml", `"${release.tagPrefix}*`],
+    ["build-native-app.yml", `"${release.tagPrefix}*`],
     ["native-wrapper-updates.yml", `'${release.tagPrefix}'`],
   ]) {
     const text = readWorkflow(workflow);
@@ -149,6 +149,24 @@ export function tauriConfig(profile, profileName, { release, win }, warn = () =>
       },
       linux: {
         deb: { depends: [] },
+        // Pacman / AUR (Tauri CLI 2.13+ / bundler 2.11+). `targets: "all"` already
+        // includes pacman on Linux; depends match the official AUR list at
+        // https://v2.tauri.app/distribute/aur/. Package name defaults to
+        // `<kebab-product-name>-bin` (e.g. debate-ai-bin).
+        pacman: {
+          depends: [
+            "cairo",
+            "desktop-file-utils",
+            "gdk-pixbuf2",
+            "glib2",
+            "gtk3",
+            "hicolor-icon-theme",
+            "libsoup",
+            "pango",
+            "webkit2gtk-4.1",
+          ],
+          optdepends: ["libappindicator-gtk3: tray icon support"],
+        },
       },
     },
     plugins: {

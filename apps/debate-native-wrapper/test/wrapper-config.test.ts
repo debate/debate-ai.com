@@ -66,6 +66,11 @@ describe('generateWrapperFiles', () => {
     expect(conf.app.windows[0]).toMatchObject({ title: 'Mini', width: 1280, height: 800, visible: false });
     expect(conf.bundle).toMatchObject({ publisher: 'Mini', copyright: '', category: 'Productivity' });
     expect(conf.bundle.macOS.minimumSystemVersion).toBe('10.15');
+    expect(conf.bundle.targets).toBe('all');
+    expect(conf.bundle.linux.pacman).toMatchObject({
+      depends: expect.arrayContaining(['gtk3', 'webkit2gtk-4.1', 'libsoup']),
+      optdepends: ['libappindicator-gtk3: tray icon support'],
+    });
     expect(conf.bundle.android).toBeUndefined();
     expect(conf.bundle.iOS).toBeUndefined();
     expect(conf.plugins.updater).toBeUndefined();
@@ -132,7 +137,7 @@ describe('resolveProfile', () => {
 
   it('rejects a tag prefix the release workflows do not use', () => {
     expect(() => resolveProfile({ ...MINIMAL, release: { tagPrefix: 'other-v' } }, 'mini', { readWorkflow })).toThrow(
-      'does not match .github/workflows/native-wrapper-release.yml',
+      'does not match .github/workflows/build-native-app.yml',
     );
   });
 

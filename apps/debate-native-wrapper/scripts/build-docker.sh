@@ -18,7 +18,7 @@ OUTPUT_DIR="${WRAPPER_DIR}/dist-artifacts"
 mkdir -p "${OUTPUT_DIR}/linux" "${OUTPUT_DIR}/windows" "${OUTPUT_DIR}/android" "${OUTPUT_DIR}/ios"
 
 build_linux() {
-  echo "==> Building Linux packages (.deb, .rpm, .AppImage) in Docker..."
+  echo "==> Building Linux packages (.deb, .rpm, .AppImage, pacman) in Docker..."
   docker build -f "${WRAPPER_DIR}/docker/Dockerfile.linux" -t debate-native-linux "${WRAPPER_DIR}"
   docker run --rm -v "${OUTPUT_DIR}/linux:/output" debate-native-linux
   echo "==> Linux packages saved to: ${OUTPUT_DIR}/linux"

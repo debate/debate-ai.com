@@ -10,9 +10,9 @@ name: Native Wrapper and Browser Extension Release
 #
 # Desktop builds and the browser extension must succeed before publishing.
 # Mobile builds are best-effort, except that configured iOS signing requires
-# a signed .ipa to be attached before publication. The Flatpak and Snap are
-# also best-effort: both repackage the Linux .deb from build-desktop
-# (apps/debate-native-wrapper/docs/FLATPAK.md and docs/SNAP.md).
+# a signed .ipa to be attached before publication. Linux desktop also produces
+# the pacman / AUR .tar.gz (docs/AUR.md); Flatpak and Snap are best-effort and
+# both repackage the Linux .deb from build-desktop (docs/FLATPAK.md, docs/SNAP.md).
 #
 # The MSIX is best-effort too. Tauri does not bundle MSIX, so build-msix
 # converts the x64 .msi from build-desktop with the MSIX Packaging Tool CLI
@@ -323,6 +323,19 @@ jobs:
         with:
           name: native-wrapper-linux-deb
           path: apps/debate-native-wrapper/src-tauri/target/release/bundle/deb/*.deb
+          if-no-files-found: error
+
+      # Pacman / AUR: .tar.gz + PKGBUILD + .SRCINFO (docs/AUR.md). Produced by
+      # `bundle.targets: "all"` once @tauri-apps/cli is 2.13+ (bundler 2.11+).
+      - name: Keep the pacman / AUR bundle
+        if: matrix.os == 'ubuntu-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-wrapper-linux-pacman
+          path: |
+            apps/debate-native-wrapper/src-tauri/target/release/bundle/pacman/*.tar.gz
+            apps/debate-native-wrapper/src-tauri/target/release/bundle/pacman/PKGBUILD
+            apps/debate-native-wrapper/src-tauri/target/release/bundle/pacman/.SRCINFO
           if-no-files-found: error
 
       # build-msix converts this .msi (docs/APP_STORES.md).
@@ -1185,7 +1198,8 @@ jobs:
             '^debate-ai-'"$VERSION"'-macos-universal\.app\.tar\.gz$' \
             '^debate-ai-'"$VERSION"'-windows-x64(-setup)?\.exe$' \
             '^debate-ai-'"$VERSION"'-windows-x64\.msi$' \
-            '^debate-ai-'"$VERSION"'-linux-x64\.(deb|rpm|appimage)$'; do
+            '^debate-ai-'"$VERSION"'-linux-x64\.(deb|rpm|appimage)$' \
+            '^debate-ai-'"$VERSION"'-linux-x64\.tar\.gz$'; do
             if ! grep -Eq "$pattern" /tmp/assets.txt; then
               echo "::error::No release asset matches /$pattern/ — refusing to publish." >&2
               missing=1

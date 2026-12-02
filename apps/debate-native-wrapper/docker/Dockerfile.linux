@@ -1,6 +1,6 @@
 # ==============================================================================
 # Linux Cloud / Docker Build Container for Debate AI Native Wrapper (Tauri v2)
-# Produces: .deb, .rpm, .AppImage
+# Produces: .deb, .rpm, .AppImage, pacman (.tar.gz + PKGBUILD)
 # Base: Ubuntu 22.04 LTS (glibc 2.35 for maximum Linux distro compatibility)
 # ==============================================================================
 
