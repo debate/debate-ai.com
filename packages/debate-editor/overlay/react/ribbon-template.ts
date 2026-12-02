@@ -41,8 +41,10 @@ import { cn } from "../ui/lib/utils";
  * same commands this strip exposes as icons (plus the ones it has no
  * button for), Google-Docs-style.
  *
- * `.ribbon-center` — the flex-grow section holding the opt-in doc-name chip —
- * trails the rows and soaks up the leftover width.
+ * `.ribbon-center` — the opt-in doc-name chip — trails the rows at intrinsic
+ * width. Leftover strip width goes to `.ribbon-rows` so visible icon groups
+ * can `space-between` across it instead of leaving a dead gulf after the
+ * last control.
  */
 const RIBBON_MARKUP = `
 <header id="ribbon" class="dec-ribbon">
