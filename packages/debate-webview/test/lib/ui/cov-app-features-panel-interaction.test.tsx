@@ -301,7 +301,7 @@ describe("iOS sideload download", () => {
   const GUIDE = "https://iphonecaptain.com/how-to-sideload-iphone-ipad-2026/";
   const cell = () => document.querySelector<HTMLElement>("[data-testid=desktop-download-ios]")!;
 
-  it("opens the guide in a new tab and the dialog on a click of the badge, leaving the download link alone", async () => {
+  it("opens only the dialog on a click of the badge, leaving the download link alone and not opening the guide", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     mount(<FeaturesPanel />);
     await flush();
@@ -323,8 +323,7 @@ describe("iOS sideload download", () => {
     await flush();
 
     expect(preventedByHandlers).toBe(false);
-    expect(open).toHaveBeenCalledTimes(1);
-    expect(open).toHaveBeenCalledWith(GUIDE, "_blank", "noopener,noreferrer");
+    expect(open).not.toHaveBeenCalled();
     const dialog = document.querySelector("[data-testid=ios-sideload-dialog]")!;
     expect(dialog.textContent).toContain("Sideload Debate AI on iPhone/iPad");
     expect(dialog.textContent).toContain("download of the Debate AI .ipa has started");
@@ -338,7 +337,7 @@ describe("iOS sideload download", () => {
     expect(again.getAttribute("href")).toBe(IPA);
   });
 
-  it("does the same from the .ipa (sideload) link", async () => {
+  it("opens only the dialog from the .ipa (sideload) link, without opening the guide", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     mount(<FeaturesPanel />);
     await flush();
@@ -347,11 +346,11 @@ describe("iOS sideload download", () => {
     link.addEventListener("click", (e) => e.preventDefault(), { once: true });
     click(link);
     await flush();
-    expect(open).toHaveBeenCalledWith(GUIDE, "_blank", "noopener,noreferrer");
+    expect(open).not.toHaveBeenCalled();
     expect(document.querySelector("[data-testid=ios-sideload-dialog]")).not.toBeNull();
   });
 
-  it("does not open the guide from the other platforms' downloads, and does not re-open it from the dialog's links", async () => {
+  it("does not open the dialog from the other platforms' downloads, and does not call window.open from the dialog's links", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     mount(<FeaturesPanel />);
     await flush();
@@ -368,12 +367,13 @@ describe("iOS sideload download", () => {
     badge.addEventListener("click", (e) => e.preventDefault(), { once: true });
     click(badge);
     await flush();
-    expect(open).toHaveBeenCalledTimes(1);
+    expect(open).not.toHaveBeenCalled();
+    expect(document.querySelector("[data-testid=ios-sideload-dialog]")).not.toBeNull();
     const again = document.querySelector<HTMLAnchorElement>("[data-testid=ios-download-again-link]")!;
     again.addEventListener("click", (e) => e.preventDefault(), { once: true });
     click(again);
     await flush();
-    expect(open).toHaveBeenCalledTimes(1);
+    expect(open).not.toHaveBeenCalled();
   });
 });
 

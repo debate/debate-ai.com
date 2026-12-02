@@ -359,10 +359,9 @@ const DOWNLOAD_CELL_CLASS =
  * Every cell is a plain link to the installer, so it downloads without JS. The
  * iOS cell adds a click handler on top: the build is an unsigned `.ipa` that has
  * to be sideloaded, so the same click that lets the download start also opens
- * the sideload guide in a new tab and a dialog with the steps. The guide is
- * opened synchronously inside the handler (a later `window.open` would be a
- * popup-blocker target), and the default action is left alone so the browser
- * still follows the `href` to fetch the file.
+ * a dialog with the steps. The external guide is not opened automatically —
+ * the dialog has a manual "Open sideload guide" link. The default action is
+ * left alone so the browser still follows the `href` to fetch the file.
  */
 function DesktopDownloadCell({ platform }: { platform: DesktopPlatform }) {
   const [primary] = platform.installers;
@@ -371,7 +370,6 @@ function DesktopDownloadCell({ platform }: { platform: DesktopPlatform }) {
 
   const onIosClick = (event: ReactMouseEvent<HTMLElement>) => {
     if (!(event.target as HTMLElement).closest("a")) return;
-    window.open(IOS_SIDELOAD_GUIDE_URL, "_blank", "noopener,noreferrer");
     setGuideOpen(true);
   };
 
@@ -755,7 +753,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
           <Reveal delay={80}>
             <h1 className="text-4xl leading-[1.08] font-bold tracking-tight text-balance text-foreground sm:text-5xl">
  
-              <span className="da-shimmer-text">Debate fiats destiny</span>
+              <span className="da-shimmer-text">Fiat dream to destiny</span>
           
           
 
