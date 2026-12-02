@@ -7,7 +7,7 @@
  *   debate-ai-{version}-{platform}-{architecture}[-{variant}].{extension}
  *
  * Runs in the `publish-release` job of
- * `.github/workflows/native-wrapper-release.yml`, after every build job has
+ * `.github/workflows/build-native-app.yml`, after every build job has
  * attached its artifacts to the draft release. It renames each asset via the
  * GitHub Releases API (PATCH /releases/assets/{id}), so binary contents — and
  * therefore SHA-256 — are never touched.
@@ -98,7 +98,19 @@ function platformFromExt(ext: string): Platform | null {
   const lower = ext.toLowerCase();
   if (lower === "dmg" || lower === "app.tar.gz") return "macos";
   if (lower === "exe" || lower === "msi" || lower === "msix") return "windows";
-  if (lower === "deb" || lower === "rpm" || lower === "appimage" || lower === "flatpak" || lower === "snap") return "linux";
+  // pacman / AUR: Tauri writes `{product}_{version}_{arch}.tar.gz` under
+  // bundle/pacman/ (arch is Arch-style x86_64/aarch64). Distinct from macOS
+  // `app.tar.gz`, which is handled above as its own extension.
+  if (
+    lower === "deb" ||
+    lower === "rpm" ||
+    lower === "appimage" ||
+    lower === "flatpak" ||
+    lower === "snap" ||
+    lower === "tar.gz"
+  ) {
+    return "linux";
+  }
   if (lower === "ipa") return "ios";
   return null;
 }
