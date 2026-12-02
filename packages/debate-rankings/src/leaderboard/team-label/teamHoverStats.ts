@@ -38,14 +38,13 @@ const hoverRadarPercent = (n: number | null | undefined) =>
 export function teamHoverRadarData(ranking: TeamRankingRow): TeamRadarPoint[] | null {
   if (typeof ranking.rank !== "number" || typeof ranking.season === "number") return null
   const clamp = (n: number) => Math.min(100, Math.max(0, n))
-  const hasRating = typeof ranking.adjustedRating === "number"
-  const rating = hasRating ? ranking.adjustedRating : 0
+  const adjustedRating = ranking.adjustedRating
   const bids = ranking.tocBids?.length ?? 0
   return [
     {
       metric: "Rating",
-      score: clamp(rating),
-      display: hasRating ? formatSiteRating(ranking.adjustedRating!) : "—",
+      score: clamp(typeof adjustedRating === "number" ? adjustedRating : 0),
+      display: typeof adjustedRating === "number" ? formatSiteRating(adjustedRating) : "—",
     },
     {
       metric: "Elim neg",
