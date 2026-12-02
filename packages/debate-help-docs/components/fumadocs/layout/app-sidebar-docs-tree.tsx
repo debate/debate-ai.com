@@ -47,10 +47,25 @@ export function AppSidebarDocsTree({ tree }: { tree: Root }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [open, setOpen] = useState(true);
 
-  // The slot is in the app's sidebar, outside this layout's own tree, so it
-  // is looked up once both have mounted.
+  // The slot is in the app's sidebar (`DocsAppChrome` / `AppSidebar`), outside
+  // this layout's own tree. Streaming can mount the docs layout before the
+  // sidebar slot exists, so keep watching until it appears rather than looking
+  // up once and leaving Learning empty for the whole visit.
   useEffect(() => {
-    setSlot(document.getElementById(APP_SIDEBAR_DOCS_SLOT_ID));
+    const find = () => document.getElementById(APP_SIDEBAR_DOCS_SLOT_ID);
+    const found = find();
+    if (found) {
+      setSlot(found);
+      return;
+    }
+    const observer = new MutationObserver(() => {
+      const next = find();
+      if (!next) return;
+      setSlot(next);
+      observer.disconnect();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
   }, []);
 
   // Keep the current page in view: on first open and after each navigation.

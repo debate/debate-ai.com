@@ -41,6 +41,11 @@ import { SidebarAccount } from "./app-sidebar/sidebar-account"
  * workspace's navigation, so it starts with them on screen. The reader can
  * still hide it again while there.
  *
+ * `/docs` and `/journal` do the same (`always`, from `DocsAppChrome`):
+ * Fumadocs' own desktop sidebar is CSS-hidden and the Learning page tree is
+ * portaled into this column, so a previously collapsed sidebar would leave
+ * MDX docs with no navigation on screen.
+ *
  * While Debate Editor is open (`isEditorPathname`) the app's sidebar is an
  * icon rail instead (`SidebarIconRail`): one square icon per top-level
  * section, each opening a flyout of that section's links, with the editor's
@@ -79,8 +84,10 @@ export function AppSidebarShell({
   const columnHidden = useSidebarCollapsed()
 
   useEffect(() => {
-    if (cardsWorkspace) setSidebarCollapsed(false)
-  }, [cardsWorkspace])
+    // Docs chrome (`always`) and the Research Workspace both need the column
+    // open: their navigation lives only in this sidebar on desktop.
+    if (cardsWorkspace || always) setSidebarCollapsed(false)
+  }, [cardsWorkspace, always])
 
   // Every arrival at (or departure from) the editor starts with the rail.
   useEffect(() => {

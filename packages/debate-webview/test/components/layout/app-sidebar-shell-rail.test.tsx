@@ -18,6 +18,8 @@ const sidebar = vi.hoisted(() => ({ props: {} as Record<string, unknown> }))
 
 vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname }))
 
+const collapse = vi.hoisted(() => ({ setSidebarCollapsed: vi.fn() }))
+
 vi.mock("@debate-ai/videos", async () => {
   const rail = await import("../../../../debate-videos/src/ui/layout/sidebar-rail")
   const { isGenericToolSidebarRoute, ownsItsLayout } = await import(
@@ -27,7 +29,7 @@ vi.mock("@debate-ai/videos", async () => {
     ...rail,
     isGenericToolSidebarRoute,
     ownsItsLayout,
-    setSidebarCollapsed: vi.fn(),
+    setSidebarCollapsed: collapse.setSidebarCollapsed,
     useSidebarCollapsed: () => nav.hidden,
     ResizableSidebarLayout: ({
       rail: railNode,
@@ -97,6 +99,7 @@ beforeEach(() => {
   nav.pathname = "/reason-editor"
   nav.hidden = false
   sidebar.props = {}
+  collapse.setSidebarCollapsed.mockClear()
   setSidebarRailExpanded(false)
   container = document.createElement("div")
   document.body.append(container)
@@ -160,6 +163,25 @@ describe("AppSidebarShell off the editor", () => {
       expect(sidebar.props.docsPanels).toBe(true)
     },
   )
+
+  it("opens the Research Workspace column if it was hidden", async () => {
+    nav.pathname = "/research/cards"
+    await render()
+    expect(collapse.setSidebarCollapsed).toHaveBeenCalledWith(false)
+  })
+
+  it("opens the docs chrome column so MDX pages keep Learning navigation visible", async () => {
+    nav.pathname = "/docs/features/timers"
+    await act(async () => {
+      root.render(
+        <AppSidebarShell always>
+          <span>mdx</span>
+        </AppSidebarShell>,
+      )
+    })
+    expect(layout()).not.toBeNull()
+    expect(collapse.setSidebarCollapsed).toHaveBeenCalledWith(false)
+  })
 })
 
 describe("AppSidebarShell keeps the account row on screen", () => {
