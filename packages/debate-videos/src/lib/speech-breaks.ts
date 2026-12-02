@@ -111,14 +111,43 @@ export function firstSpeechStart(speeches: ReadonlyArray<{ startSeconds: number 
 }
 
 /**
- * Where a round video that opened at 0:00 should jump so it begins at its
- * first speech, or `null` to leave it. Only the stretch before that speech
- * (the pre-round chatter) jumps; once playback is at or past it, nothing does.
+ * Which speech a newly opened round should begin at: first, last, 2nd-to-last,
+ * or 3rd-to-last among timed speeches (`isSpeech` with a known start), ordered
+ * by start time. Falls back toward the start of the round when fewer speeches
+ * are timed than the preference asks for (e.g. 3rd-to-last with two timed
+ * speeches → the first of those two). A start of `0` returns `null` — there
+ * is nothing to skip to.
  *
- * @param first - The first speech's start (see {@link firstSpeechStart}).
+ * @param speeches - The round's speeches (segmentation / marks applied).
+ * @param preference - Which speech to open at (`lib/watch-preferences`).
+ */
+export function preferredSpeechStart(
+  speeches: ReadonlyArray<{ isSpeech?: boolean; startSeconds: number | null }>,
+  preference: "first" | "last" | "second-last" | "third-last" = "first",
+): number | null {
+  if (preference === "first") return firstSpeechStart(speeches);
+
+  const timed = speeches
+    .filter((speech) => speech.isSpeech !== false && speech.startSeconds !== null)
+    .map((speech) => speech.startSeconds as number)
+    .sort((a, b) => a - b);
+  if (timed.length === 0) return null;
+
+  const fromEnd = preference === "last" ? 1 : preference === "second-last" ? 2 : 3;
+  const index = Math.max(0, timed.length - fromEnd);
+  const start = timed[index];
+  return start > 0 ? start : null;
+}
+
+/**
+ * Where a round video that opened at 0:00 should jump so it begins at its
+ * preferred speech, or `null` to leave it. Only the stretch before that speech
+ * jumps; once playback is at or past it, nothing does.
+ *
+ * @param target - The preferred speech's start (see {@link preferredSpeechStart}).
  * @param current - The position just reported.
  */
-export function leadInSkipTarget(first: number | null, current: number): number | null {
-  if (first === null) return null;
-  return current < first - BREAK_LEAD_IN_SECONDS ? first : null;
+export function leadInSkipTarget(target: number | null, current: number): number | null {
+  if (target === null) return null;
+  return current < target - BREAK_LEAD_IN_SECONDS ? target : null;
 }
