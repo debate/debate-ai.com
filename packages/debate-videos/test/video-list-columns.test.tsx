@@ -366,10 +366,12 @@ describe("the lecture list's columns", () => {
     expect(thumbnail?.[1]?.split(" ")).not.toContain("hidden");
   });
 
-  it("carries the video's own blurb under the title", () => {
+  it("leaves the video's own blurb out of the row", () => {
+    // Library list/grid layouts show titles and metadata only — the YouTube
+    // description stays on the watch page, not under each row title.
     const described: VideoType = [...lecture] as VideoType;
     described[5] = "Why the perm is not a test of competition.";
-    expect(renderList([described])).toContain("Why the perm is not a test of competition.");
+    expect(renderList([described])).not.toContain("Why the perm is not a test of competition.");
   });
 
   it("lists lectures flat, with no group rows or collapse control", () => {
