@@ -41,7 +41,7 @@ const LECTURE_PHRASES: Record<string, string[]> = {
   [normalizeCategoryKey("Speaking & Delivery")]: ["speed drills", "clarity drills", "persuasive speaking", "cross-examination tips", "speaker points"],
   [normalizeCategoryKey("Research & Flowing")]: ["flowing tutorial", "research techniques", "Verbatim setup", "cutting cards fast", "organizing files"],
   [normalizeCategoryKey("Public Forum")]: ["PF case writing", "PF crossfire tips", "PF weighing mechanisms", "second speaker duties", "PF lay judges"],
-  [normalizeCategoryKey("LD Lectures")]: ["LD value criterion", "Lincoln-Douglas structure", "LD rebuttal strategy", "LD framework", "LD case writing"],
+  [normalizeCategoryKey("LD Lectures")]: ["LD criterion weighing", "Lincoln-Douglas structure", "LD rebuttal strategy", "LD framework", "LD case writing"],
   [normalizeCategoryKey("Demo Debates")]: ["demo round", "practice debate", "demo with commentary", "camp demo", "redo speeches"],
   [normalizeCategoryKey("Judge & Tournament Skills")]: ["judge adaptation", "writing a ballot", "judge philosophy", "tournament prep", "post-round questions"],
   [normalizeCategoryKey("Philosophy & IR Theory")]: ["realism vs liberalism", "Foucault biopower", "deontology vs consequentialism", "hegemony theory", "Rawls veil of ignorance"],
