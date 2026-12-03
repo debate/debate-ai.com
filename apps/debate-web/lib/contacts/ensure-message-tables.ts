@@ -24,11 +24,12 @@ export const DIRECT_MESSAGES_DDL: readonly string[] = [
   `CREATE INDEX IF NOT EXISTS "idx_direct_messages_recipient" ON "direct_messages" ("recipient_id", "read_at")`,
 ];
 
-const GUARD_KEY = "direct-message-tables";
+/** Isolate memo key for `ensureSchemaOnce` — not a localStorage store. */
+const DIRECT_MESSAGE_TABLES_GUARD = "direct-message-tables";
 
 /** Creates the table (and any column added since) once per isolate. */
 export function ensureDirectMessageTables(db: unknown): Promise<void> {
-  return ensureSchemaOnce(GUARD_KEY, async () => {
+  return ensureSchemaOnce(DIRECT_MESSAGE_TABLES_GUARD, async () => {
     await createMissingSchemaObjects(db, DIRECT_MESSAGES_DDL);
     await ensureTableColumns(db, directMessages);
   });
@@ -36,5 +37,5 @@ export function ensureDirectMessageTables(db: unknown): Promise<void> {
 
 /** Test-only: forget that the table was already created. */
 export function resetEnsuredDirectMessageTables(): void {
-  forgetSchemaGuard(GUARD_KEY);
+  forgetSchemaGuard(DIRECT_MESSAGE_TABLES_GUARD);
 }
