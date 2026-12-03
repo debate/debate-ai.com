@@ -18,6 +18,30 @@ export class AmplitudeNotConfiguredError extends Error {
   }
 }
 
+export type AmplitudeKeyPresence = "set" | "missing"
+export type AmplitudeHostRegion = "us" | "eu" | "custom"
+export type AmplitudeApiProbeStatus = "ok" | "unauthorized" | "error" | "unreachable" | "skipped"
+
+/** Shape of `GET /api/admin/amplitude/connection` — never includes secret values. */
+export interface AmplitudeConnectionStatus {
+  apiKey: { status: AmplitudeKeyPresence }
+  secretKey: {
+    status: AmplitudeKeyPresence
+    misnamedAsAmplitudeSecret: boolean
+  }
+  host: {
+    configured: boolean
+    value: string
+    region: AmplitudeHostRegion
+  }
+  api: {
+    status: AmplitudeApiProbeStatus
+    httpStatus?: number
+    message: string
+  }
+  workerHint: string
+}
+
 /**
  * Monthly active (or new) users from `/api/admin/amplitude/monthly-users`,
  * which reads Amplitude's Dashboard REST API server-side. Throws
@@ -44,4 +68,35 @@ export async function fetchMonthlyUsers(
   }
   if (!body || !Array.isArray(body.points)) throw new Error("Unexpected response from the server")
   return { metric: body.metric === "new" ? "new" : "active", points: body.points }
+}
+
+/**
+ * Connection debug for the Monthly users card: which Amplitude bindings this
+ * Worker has and whether a short Dashboard REST probe succeeds.
+ */
+export async function fetchAmplitudeConnection(signal?: AbortSignal): Promise<AmplitudeConnectionStatus> {
+  const res = await fetch("/api/admin/amplitude/connection", { credentials: "include", signal })
+  const body = (await res.json().catch(() => null)) as (AmplitudeConnectionStatus & { error?: string; message?: string }) | null
+  if (!res.ok) throw new Error(body?.message || body?.error || `Request failed (${res.status})`)
+  if (!body || !body.apiKey || !body.secretKey || !body.host || !body.api) {
+    throw new Error("Unexpected response from the server")
+  }
+  return {
+    apiKey: { status: body.apiKey.status === "set" ? "set" : "missing" },
+    secretKey: {
+      status: body.secretKey.status === "set" ? "set" : "missing",
+      misnamedAsAmplitudeSecret: Boolean(body.secretKey.misnamedAsAmplitudeSecret),
+    },
+    host: {
+      configured: Boolean(body.host.configured),
+      value: String(body.host.value || ""),
+      region: body.host.region === "eu" || body.host.region === "custom" ? body.host.region : "us",
+    },
+    api: {
+      status: body.api.status,
+      httpStatus: typeof body.api.httpStatus === "number" ? body.api.httpStatus : undefined,
+      message: String(body.api.message || ""),
+    },
+    workerHint: String(body.workerHint || ""),
+  }
 }

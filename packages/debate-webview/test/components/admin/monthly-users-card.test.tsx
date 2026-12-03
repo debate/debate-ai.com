@@ -2,7 +2,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { MonthlyUsersCard } from "../../../src/components/admin/users/MonthlyUsersCard";
-import { fetchMonthlyUsers } from "../../../src/lib/admin/amplitude-users";
+import { fetchAmplitudeConnection, fetchMonthlyUsers } from "../../../src/lib/admin/amplitude-users";
 import {
   bodyText,
   button,
@@ -24,23 +24,30 @@ afterEach(() => {
 });
 
 const URL_RE = /\/api\/admin\/amplitude\/monthly-users/;
+const CONNECTION_RE = /\/api\/admin\/amplitude\/connection/;
 const points = [
   { label: "2026-01-15", users: 1200 },
   { label: "2026-02-14", users: 1500 },
   { label: "2026-03-16", users: 900 },
 ];
-const FOOTNOTE = /30-day windows, not calendar months/;
+
+const connectionStatus = {
+  apiKey: { status: "missing" as const },
+  secretKey: { status: "missing" as const, misnamedAsAmplitudeSecret: false },
+  host: { configured: false, value: "https://amplitude.com", region: "us" as const },
+  api: { status: "skipped" as const, message: "Skipped until both keys are set." },
+  workerHint: "Production serves two Workers.",
+};
 
 const query = (url: string) => Object.fromEntries(new URL(url, "http://x").searchParams);
 
 describe("MonthlyUsersCard", () => {
-  it("shows a loading state, then a line chart with tooltips and the footnote", async () => {
+  it("shows a loading state, then a line chart with tooltips", async () => {
     let release: (value: unknown) => void = () => {};
     mockFetch([{ match: URL_RE, respond: () => new Promise((resolve) => (release = resolve)) }]);
     mount(<MonthlyUsersCard />);
     await flush();
     expect(bodyText()).toContain("Loading Amplitude data");
-    expect(bodyText()).toMatch(FOOTNOTE);
 
     release({ metric: "active", points });
     await flush();
@@ -76,31 +83,87 @@ describe("MonthlyUsersCard", () => {
     expect(query(calls[2].url)).toEqual({ metric: "new", months: "36" });
   });
 
-  it("explains how to set up Amplitude when the server says it is not configured", async () => {
-    mockFetch([{ match: URL_RE, respond: { error: "amplitude_not_configured", message: "x" }, status: 503 }]);
+  it("shows a live connection debug checklist when Amplitude is not configured", async () => {
+    const { calls } = mockFetch([
+      { match: URL_RE, respond: { error: "amplitude_not_configured", message: "x" }, status: 503 },
+      { match: CONNECTION_RE, respond: connectionStatus },
+    ]);
     mount(<MonthlyUsersCard />);
     await flush();
     const text = bodyText();
-    expect(text).toContain("Amplitude isn't connected yet");
+    expect(text).not.toContain("Amplitude isn't connected yet");
+    expect(text).toContain("Amplitude connection");
     expect(text).toContain("AMPLITUDE_API_KEY");
     expect(text).toContain("AMPLITUDE_SECRET_KEY");
     expect(text).toContain("AMPLITUDE_API_HOST");
+    expect(text).toContain("Dashboard REST API");
+    expect(text).toContain("Missing");
+    expect(text).toContain("Using default");
+    expect(text).toContain("Skipped");
+    expect(text).toContain("Production serves two Workers");
     expect(document.querySelector("svg[role=img]")).toBeNull();
-    expect(text).toMatch(FOOTNOTE);
+    expect(calls.some((call) => CONNECTION_RE.test(call.url))).toBe(true);
   });
 
-  it("shows the server's error and retries on demand", async () => {
+  it("flags a misnamed AMPLITUDE_SECRET binding in the debug checklist", async () => {
+    mockFetch([
+      { match: URL_RE, respond: { error: "amplitude_not_configured" }, status: 503 },
+      {
+        match: CONNECTION_RE,
+        respond: {
+          ...connectionStatus,
+          apiKey: { status: "set" },
+          secretKey: { status: "missing", misnamedAsAmplitudeSecret: true },
+        },
+      },
+    ]);
+    mount(<MonthlyUsersCard />);
+    await flush();
+    expect(bodyText()).toContain("Found AMPLITUDE_SECRET instead");
+    expect(bodyText()).toContain("rename it to AMPLITUDE_SECRET_KEY");
+  });
+
+  it("retests the connection checklist on demand", async () => {
+    const { calls } = mockFetch([
+      { match: URL_RE, respond: { error: "amplitude_not_configured" }, status: 503 },
+      {
+        match: CONNECTION_RE,
+        respond: connectionStatus,
+        once: true,
+      },
+      {
+        match: CONNECTION_RE,
+        respond: {
+          ...connectionStatus,
+          apiKey: { status: "set" },
+          secretKey: { status: "set", misnamedAsAmplitudeSecret: false },
+          api: { status: "ok", httpStatus: 200, message: "Dashboard REST API accepted the credentials." },
+        },
+      },
+    ]);
+    mount(<MonthlyUsersCard />);
+    await flush();
+    expect(bodyText()).toContain("Missing");
+    await clickAsync(button("Retest"));
+    await flush();
+    expect(calls.filter((call) => CONNECTION_RE.test(call.url)).length).toBeGreaterThanOrEqual(2);
+    expect(bodyText()).toContain("Working");
+  });
+
+  it("shows the server's error, connection debug, and retries on demand", async () => {
     const { calls } = mockFetch([
       { match: URL_RE, respond: { error: "amplitude_error", message: "Amplitude responded with 429." }, status: 429, once: true },
+      { match: CONNECTION_RE, respond: { ...connectionStatus, api: { status: "error", httpStatus: 429, message: "Amplitude responded with 429." } } },
       { match: URL_RE, respond: { metric: "active", points } },
     ]);
     mount(<MonthlyUsersCard />);
     await flush();
     expect(byText("Amplitude responded with 429.").getAttribute("role")).toBe("alert");
+    expect(bodyText()).toContain("Amplitude connection");
 
     await clickAsync(button("Retry"));
     await flush();
-    expect(calls).toHaveLength(2);
+    expect(calls.filter((call) => URL_RE.test(call.url))).toHaveLength(2);
     expect(document.querySelector("svg[role=img]")).not.toBeNull();
     expect(bodyText()).not.toContain("429");
   });
@@ -196,5 +259,26 @@ describe("fetchMonthlyUsers", () => {
     await expect(fetchMonthlyUsers("active", 12)).rejects.toThrow("Unexpected response");
     globalThis.fetch = vi.fn(async () => new Response("null")) as unknown as typeof fetch;
     await expect(fetchMonthlyUsers("active", 12)).rejects.toThrow("Unexpected response");
+  });
+});
+
+describe("fetchAmplitudeConnection", () => {
+  it("requests the connection debug endpoint and normalises the payload", async () => {
+    const { calls } = mockFetch([{ match: CONNECTION_RE, respond: connectionStatus }]);
+    await expect(fetchAmplitudeConnection()).resolves.toEqual(connectionStatus);
+    expect(calls[0].url).toBe("/api/admin/amplitude/connection");
+    expect(calls[0].init?.credentials).toBe("include");
+  });
+
+  it("rejects with the server's message or status", async () => {
+    mockFetch([{ match: CONNECTION_RE, respond: { message: "Forbidden" }, status: 403, once: true }]);
+    await expect(fetchAmplitudeConnection()).rejects.toThrow("Forbidden");
+    globalThis.fetch = vi.fn(async () => new Response("oops", { status: 500 })) as unknown as typeof fetch;
+    await expect(fetchAmplitudeConnection()).rejects.toThrow("Request failed (500)");
+  });
+
+  it("rejects a body missing required fields", async () => {
+    mockFetch([{ match: CONNECTION_RE, respond: { ok: true } }]);
+    await expect(fetchAmplitudeConnection()).rejects.toThrow("Unexpected response");
   });
 });
