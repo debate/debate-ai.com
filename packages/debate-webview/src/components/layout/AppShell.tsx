@@ -33,6 +33,7 @@ import { OwnAiKeyDialog } from "../pricing/OwnAiKeyDialog"
 import { SubscriptionDialog } from "../pricing/SubscriptionDialog"
 import { ReferralDialog } from "../referrals/ReferralDialog"
 import { ReferralClaimer } from "../referrals/ReferralClaimer"
+import { DirectMessageDockHost } from "../contacts/DirectMessageDockHost"
 import { ServiceWorkerRegistrar } from "./providers/ServiceWorkerRegistrar"
 import { useIsFramedDocument } from "../../lib/layout/use-framed-document"
 import { isDocsPath, isMiniPlayerPath } from "../../lib/layout/frame-navigation"
@@ -124,6 +125,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </ChromeErrorBoundary>
           <ChromeErrorBoundary label="ReferralClaimer">
             <ReferralClaimer />
+          </ChromeErrorBoundary>
+          <ChromeErrorBoundary label="DirectMessageDock">
+            <DirectMessageDockHost />
           </ChromeErrorBoundary>
           <MixpanelProvider />
           <Toaster position="top-center" richColors closeButton />
@@ -221,6 +225,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </ChromeErrorBoundary>
       <ChromeErrorBoundary label="ReferralClaimer">
         <ReferralClaimer />
+      </ChromeErrorBoundary>
+      <ChromeErrorBoundary label="DirectMessageDock">
+        <DirectMessageDockHost />
       </ChromeErrorBoundary>
       <ChromeErrorBoundary label="ServiceWorkerRegistrar">
         <ServiceWorkerRegistrar />

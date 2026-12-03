@@ -2271,6 +2271,41 @@ export const contactGroupMembers = sqliteTable(
 
 export type UserPresenceRow = typeof userPresence.$inferSelect;
 
+// 1:1 direct messages between accepted contacts (or org teammates). Rows are
+// directed: `sender` wrote `body` to `recipient`. Either participant may read
+// the thread; blocking severs further sends (existing rows stay for history
+// until cascade-delete on account removal). DDL also ships as
+// `migrations/0008_direct_messages.sql` and
+// `lib/contacts/ensure-message-tables.ts` for live D1.
+export const directMessages = sqliteTable(
+  "direct_messages",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    senderId: text("sender_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    recipientId: text("recipient_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    /** When the recipient first opened/read this message. */
+    readAt: integer("read_at", { mode: "timestamp" }),
+  },
+  (table) => ({
+    pairCreatedIdx: index("idx_direct_messages_pair_created").on(
+      table.senderId,
+      table.recipientId,
+      table.createdAt,
+    ),
+    recipientUnreadIdx: index("idx_direct_messages_recipient").on(table.recipientId, table.readAt),
+  }),
+);
+
+export type DirectMessageRow = typeof directMessages.$inferSelect;
+
 // Debate card library — the searchable corpus behind /cards, loaded from the
 // published Parquet shards by `debate-cards-upload` (the CLI in
 // packages/debate-search-evidence/src/cli) or by the admin panel's Parquet

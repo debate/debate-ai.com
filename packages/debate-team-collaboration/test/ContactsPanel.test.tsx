@@ -55,16 +55,19 @@ describe("ContactsPanel", () => {
     expect(text()).toContain("No contacts yet.");
   });
 
-  it("lists contacts with presence and wires share, remove and block", async () => {
+  it("lists contacts with presence and wires message, share, remove and block", async () => {
     const contacts = fakeContacts({ contacts: [contact(1, alice, true), contact(2, bob)] });
     const onShareWith = vi.fn();
-    view = await mount(createElement(ContactsPanel, { contacts, onShareWith }));
+    const onMessageWith = vi.fn();
+    view = await mount(createElement(ContactsPanel, { contacts, onShareWith, onMessageWith }));
 
     expect(text()).toContain("1 online");
     expect(text()).toContain("2 contacts");
     expect(text()).toContain("Available");
     expect(text()).toContain("Away");
 
+    await click(button("Message"));
+    expect(onMessageWith).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }));
     await click(button("Share a card"));
     expect(onShareWith).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }));
     await click(button("Remove"));
