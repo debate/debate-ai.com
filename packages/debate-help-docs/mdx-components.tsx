@@ -12,6 +12,7 @@ import { ReferenceQuoteStatus } from './components/guides/reference-quote-status
 import { CitationStyleSwitcher } from './components/guides/citation-style-switcher';
 import { BibleCitation, BibleQuote } from './components/guides/bible-citation';
 import { JournalMasthead } from './components/guides/journal-masthead';
+import { JournalPaperCard } from './components/guides/journal-paper-card';
 import { EditorialBoard } from './components/guides/editorial-board';
 import { CopyCitationButton } from './components/guides/copy-citation-button';
 import type { MDXComponents } from 'mdx/types';
@@ -40,6 +41,7 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     BibleCitation,
     BibleQuote,
     JournalMasthead,
+    JournalPaperCard,
     EditorialBoard,
     CopyCitationButton,
     ...components,
