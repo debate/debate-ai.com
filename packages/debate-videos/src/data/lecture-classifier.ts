@@ -36,6 +36,7 @@ export const LECTURE_CATEGORIES = [
   "Congress",
   "Speech",
   "NSDA Speech",
+  "Mock Trial",
   "Open Super Debates",
   "Miscellaneous",
 ] as const;
@@ -71,7 +72,7 @@ export const LEGACY_LECTURE_CATEGORIES = [
  * How the model should file a lecture, shared by the queue's auto-detect and
  * the library autofill prompts so the two never drift apart.
  */
-export const LECTURE_CATEGORY_GUIDANCE = `Category notes: "Congress" is for lectures about Congressional Debate (student congress): legislation and bill writing, presiding officer, precedence and recency, chamber speeches — not for a lecture about the US Congress as a policy topic. "Open Super Debates" is for anything from the Super Debate channel or titled "Super Debate". "Miscellaneous" is the fallback: use it when no other category clearly fits, rather than guessing.`;
+export const LECTURE_CATEGORY_GUIDANCE = `Category notes: "Congress" is for lectures about Congressional Debate (student congress): legislation and bill writing, presiding officer, precedence and recency, chamber speeches — not for a lecture about the US Congress as a policy topic. "Mock Trial" is for mock-trial coaching and competition videos (the Mock Trial Masterclass channel, curated mock-trial playlists, or a title that names mock trial). "Open Super Debates" is for anything from the Super Debate channel or titled "Super Debate". "Miscellaneous" is the fallback: use it when no other category clearly fits, rather than guessing.`;
 
 /** Whether a label is one of the classifier's own categories. */
 export function isLectureCategory(value: unknown): value is LectureCategory {
@@ -128,6 +129,33 @@ export function isNsdaChannel(channel: string | null | undefined): boolean {
 }
 
 /**
+ * The lecture category for mock-trial coaching and competition videos, the
+ * "Mock Trial" shelf at `/lectures/mock_trial`. Channel uploads from Mock
+ * Trial Masterclass, curated mock-trial playlists, and titles that name
+ * mock trial are filed here as lectures (not rounds).
+ */
+export const MOCK_TRIAL_LECTURE_CATEGORY = "Mock Trial" satisfies LectureCategory;
+
+/**
+ * Whether a YouTube channel is Mock Trial Masterclass: its display name or
+ * its handle (`mocktrialmasterclass` / channel id `UCK0SDouUHlod9CIk43RfUhQ`).
+ */
+export function isMockTrialChannel(channel: string | null | undefined): boolean {
+  if (!channel) return false;
+  const trimmed = channel.trim();
+  return (
+    /mock\s*trial\s*masterclass/i.test(trimmed) ||
+    /^@?mocktrialmasterclass$/i.test(trimmed) ||
+    trimmed === "UCK0SDouUHlod9CIk43RfUhQ"
+  );
+}
+
+/** Whether a title names mock trial as a whole-word phrase. */
+export function isMockTrialTitle(title: string | null | undefined): boolean {
+  return !!title && /\bmock\s+trial\b/i.test(title);
+}
+
+/**
  * The lecture category for Congressional Debate lectures, the "Congress" shelf
  * at `/videos/congress`. Debate *rounds* of style 9 (Congress) sit on the same
  * shelf by style; this category is what a *lecture* (style null) is filed under.
@@ -167,23 +195,28 @@ export function isSuperDebateVideo(title: string | null | undefined, channel?: s
 
 /**
  * The lecture category a channel forces on its lectures, or `null` when the
- * title decides: the NSDA channel ({@link isNsdaChannel}) and the Super
- * Debate channel ({@link isSuperDebateChannel}).
+ * title decides: the NSDA channel ({@link isNsdaChannel}), Mock Trial
+ * Masterclass ({@link isMockTrialChannel}), and the Super Debate channel
+ * ({@link isSuperDebateChannel}).
  */
 export function lectureCategoryForChannel(channel: string | null | undefined): LectureCategory | null {
   if (isSuperDebateChannel(channel)) return OPEN_SUPER_DEBATES_CATEGORY;
-  return isNsdaChannel(channel) ? NSDA_LECTURE_CATEGORY : null;
+  if (isNsdaChannel(channel)) return NSDA_LECTURE_CATEGORY;
+  return isMockTrialChannel(channel) ? MOCK_TRIAL_LECTURE_CATEGORY : null;
 }
 
 /**
  * The lecture category a video's channel or title forces on it, or `null`
  * when the keyword classifier decides. Super Debate videos (see
- * {@link isSuperDebateVideo}) and NSDA channel lectures are filed on their
- * own shelves whatever else the title or description says.
+ * {@link isSuperDebateVideo}), NSDA channel lectures, Mock Trial Masterclass
+ * lectures, and titles that name mock trial are filed on their own shelves
+ * whatever else the title or description says.
  */
 export function forcedLectureCategory(title: string | null | undefined, channel?: string | null): LectureCategory | null {
   if (isSuperDebateTitle(title)) return OPEN_SUPER_DEBATES_CATEGORY;
-  return lectureCategoryForChannel(channel);
+  const fromChannel = lectureCategoryForChannel(channel);
+  if (fromChannel) return fromChannel;
+  return isMockTrialTitle(title) ? MOCK_TRIAL_LECTURE_CATEGORY : null;
 }
 
 /**
@@ -253,9 +286,10 @@ export function isCongressDebateLecture(
 
 /**
  * The shelf a lecture's title, description and channel decide by rule alone:
- * {@link forcedLectureCategory} (Super Debate, NSDA), else "Congress" for a
- * Congressional Debate lecture ({@link isCongressDebateLecture}), else `null`
- * when the keyword classifier or the model decides.
+ * {@link forcedLectureCategory} (Super Debate, NSDA, Mock Trial), else
+ * "Congress" for a Congressional Debate lecture
+ * ({@link isCongressDebateLecture}), else `null` when the keyword classifier
+ * or the model decides.
  */
 export function ruleLectureCategory(
   title: string | null | undefined,
@@ -287,6 +321,7 @@ export function classifyLecture(title: string, description: string, channel?: st
   if (/\bACC\b|\bamerican\s+congressional\b/i.test(title)) return "ACC";
   if (isCongressDebateLecture(title, description, channel)) return "Congress";
   if (PARLI_TITLE.test(title)) return "Parli";
+  if (isMockTrialTitle(title)) return MOCK_TRIAL_LECTURE_CATEGORY;
 
   // Topic Lectures
   if (

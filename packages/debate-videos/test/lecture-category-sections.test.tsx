@@ -48,11 +48,16 @@ function sectionOf(html: string, title: string): string {
 
 describe("lecture category sections", () => {
   it("files each category under its heading, unknown ones under More", () => {
-    const html = renderToStaticMarkup(createElement(LectureCategoryGridGallery, { categories }));
+    const html = renderToStaticMarkup(
+      createElement(LectureCategoryGridGallery, {
+        categories: [...categories, { key: "mock_trial", label: "Mock Trial", count: 12, maxViews: 1 }],
+      }),
+    );
     expect(sectionOf(html, "General")).toContain("Novice &amp; Introductory");
     expect(sectionOf(html, "Strategy")).toContain("Negative Strategy");
     expect(sectionOf(html, "Topics &amp; ideas")).toContain("Topic Lectures");
     expect(sectionOf(html, "Formats")).toContain('href="/lectures/wsd"');
+    expect(sectionOf(html, "Formats")).toContain('href="/lectures/mock_trial"');
     expect(sectionOf(html, "Topics &amp; ideas")).toContain('href="/lectures/nsda_speech"');
     expect(sectionOf(html, "Formats")).not.toContain("NSDA Speech");
     expect(sectionOf(html, "More")).toContain("Brand New");

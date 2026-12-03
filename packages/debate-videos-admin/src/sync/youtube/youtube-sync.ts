@@ -3,12 +3,14 @@ import path from "path";
 import {
   getChannelId,
   getVideosForChannel,
+  getVideosForPlaylist,
   getVideosByIds,
   fetchFullDescriptions,
 } from "./youtube-api";
 import {
   channelsToUpdate,
   channels,
+  MOCK_TRIAL_PLAYLISTS,
   ROUNDS_FILES,
   publishedAfter,
 } from "./channel-config";
@@ -20,7 +22,11 @@ import {
   parseWinner,
   parseJudgeDecision,
 } from "./parsers/round-parsers";
-import { classifyLecture } from "@debate-ai/videos/src/data/lecture-classifier";
+import {
+  MOCK_TRIAL_LECTURE_CATEGORY,
+  classifyLecture,
+  forcedLectureCategory,
+} from "@debate-ai/videos/src/data/lecture-classifier";
 import { isRound } from "./parsers/video-classifier";
 
 const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY;
@@ -93,6 +99,7 @@ export async function syncYouTubeVideos() {
   console.log("Starting video sync...");
 
   const allVideos: any[] = [];
+  const mockTrialPlaylistIds = new Set<string>();
 
   for (const channelName of channelsToUpdate.length
     ? channelsToUpdate
@@ -108,6 +115,22 @@ export async function syncYouTubeVideos() {
       console.log(`Fetched ${videos.length} videos from ${channelName}`);
     } else {
       console.log(`Could not find channel ID for ${channelName}`);
+    }
+  }
+
+  for (const playlist of MOCK_TRIAL_PLAYLISTS) {
+    try {
+      const videos = await getVideosForPlaylist(playlist.id, playlist.name);
+      for (const video of videos) {
+        if (typeof video[0] === "string") mockTrialPlaylistIds.add(video[0]);
+      }
+      allVideos.push(...videos);
+      console.log(`Fetched ${videos.length} videos from playlist ${playlist.name}`);
+    } catch (error) {
+      console.error(
+        `Failed to retrieve Mock Trial playlist ${playlist.name} (${playlist.id}):`,
+        error,
+      );
     }
   }
 
@@ -151,8 +174,12 @@ export async function syncYouTubeVideos() {
 
   for (const video of allVideos) {
     const [id, title, date, channel, views, desc] = video;
+    const forcedCategory =
+      (mockTrialPlaylistIds.has(id) ? MOCK_TRIAL_LECTURE_CATEGORY : null) ??
+      forcedLectureCategory(title, channel);
+    const asMockTrialLecture = forcedCategory === MOCK_TRIAL_LECTURE_CATEGORY;
 
-    if (isRound(title, desc)) {
+    if (!asMockTrialLecture && isRound(title, desc)) {
       // Parse round data
       const style = parseDebateStyle(title, channel);
       const tournament = parseTournament(title);
@@ -182,7 +209,7 @@ export async function syncYouTubeVideos() {
       ]);
     } else {
       // Classify lecture
-      const category = classifyLecture(title, desc, channel);
+      const category = forcedCategory ?? classifyLecture(title, desc, channel);
       lectures.push([...video, category]);
     }
   }

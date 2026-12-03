@@ -379,6 +379,25 @@ export async function fetchFullDescriptions(videoIds: string[]): Promise<Record<
   return descriptions;
 }
 
+/**
+ * Walks a playlist's items and returns the same video tuples as
+ * {@link getVideosForChannel}: `[id, title, date, channel, views, desc]`.
+ *
+ * @param playlistId - The YouTube playlist id (`PL…`).
+ * @param label - Name used only in log lines.
+ * @param publishedAfter - Optional `YYYY-MM-DD` floor. When omitted, every
+ *   playlist item is kept (curated lecture playlists include older footage).
+ */
+export async function getVideosForPlaylist(
+  playlistId: string,
+  label: string,
+  publishedAfter?: string,
+): Promise<any[]> {
+  const publishedAfterDate = publishedAfter ? new Date(publishedAfter) : null;
+  const allVideoIds = await listPlaylistVideoIds(playlistId, label, publishedAfterDate);
+  return fetchVideoDetails(allVideoIds, label);
+}
+
 export async function getVideosForChannel(
   channelId: string,
   channelName: string,
@@ -387,16 +406,24 @@ export async function getVideosForChannel(
   // Use the uploads playlist (replace UC prefix with UU) for reliable full listing
   const uploadsPlaylistId = channelId.replace(/^UC/, "UU");
   const publishedAfterDate = new Date(publishedAfter);
+  const allVideoIds = await listPlaylistVideoIds(uploadsPlaylistId, channelName, publishedAfterDate);
+  return fetchVideoDetails(allVideoIds, channelName);
+}
 
+/** Lists video ids from a playlist, optionally dropping uploads before a cutoff. */
+async function listPlaylistVideoIds(
+  playlistId: string,
+  label: string,
+  publishedAfterDate: Date | null,
+): Promise<string[]> {
   const allVideoIds: string[] = [];
   let nextPageToken: string | null = null;
   const seenIds = new Set<string>();
 
-  // Step 1: Get all video IDs from the uploads playlist
   do {
-    const params: any = {
+    const params: Record<string, string | number> = {
       part: "contentDetails",
-      playlistId: uploadsPlaylistId,
+      playlistId,
       maxResults: 50,
     };
     if (nextPageToken) params.pageToken = nextPageToken;
@@ -406,21 +433,28 @@ export async function getVideosForChannel(
     if (!data.items || data.items.length === 0) break;
 
     for (const item of data.items) {
-      const videoId = item.contentDetails.videoId;
-      const publishedAt = new Date(item.contentDetails.videoPublishedAt);
-      if (publishedAt < publishedAfterDate) continue;
+      const videoId = item.contentDetails?.videoId;
+      if (typeof videoId !== "string" || !videoId) continue;
+      const publishedRaw = item.contentDetails?.videoPublishedAt;
+      if (publishedAfterDate && publishedRaw) {
+        const publishedAt = new Date(publishedRaw);
+        if (publishedAt < publishedAfterDate) continue;
+      }
       if (seenIds.has(videoId)) continue;
       seenIds.add(videoId);
       allVideoIds.push(videoId);
     }
 
     nextPageToken = data.nextPageToken || null;
-    console.log(`Listed ${allVideoIds.length} video IDs for ${channelName} (page token: ${nextPageToken ? "next" : "done"})`);
+    console.log(`Listed ${allVideoIds.length} video IDs for ${label} (page token: ${nextPageToken ? "next" : "done"})`);
   } while (nextPageToken);
 
-  console.log(`Found ${allVideoIds.length} video IDs for ${channelName}, fetching details...`);
+  console.log(`Found ${allVideoIds.length} video IDs for ${label}, fetching details...`);
+  return allVideoIds;
+}
 
-  // Step 2: Fetch full details (snippet + statistics) in batches of 50
+/** Fetches snippet + statistics for video ids in batches of 50. */
+async function fetchVideoDetails(allVideoIds: string[], label: string): Promise<any[]> {
   const allVideos: any[] = [];
   for (let i = 0; i < allVideoIds.length; i += 50) {
     const batch = allVideoIds.slice(i, i + 50);
@@ -444,9 +478,9 @@ export async function getVideosForChannel(
       }
     }
 
-    console.log(`Fetched details ${Math.min(i + 50, allVideoIds.length)}/${allVideoIds.length} for ${channelName}`);
+    console.log(`Fetched details ${Math.min(i + 50, allVideoIds.length)}/${allVideoIds.length} for ${label}`);
   }
 
-  console.log(`Total: ${allVideos.length} unique videos for ${channelName}`);
+  console.log(`Total: ${allVideos.length} unique videos for ${label}`);
   return allVideos;
 }

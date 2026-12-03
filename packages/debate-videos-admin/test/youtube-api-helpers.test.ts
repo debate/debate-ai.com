@@ -278,6 +278,38 @@ describe("getVideosForChannel", () => {
   });
 });
 
+describe("getVideosForPlaylist", () => {
+  const playlistItem = (videoId: string, publishedAt: string) => ({
+    contentDetails: { videoId, videoPublishedAt: publishedAt },
+  });
+
+  it("walks every item with no date cutoff by default", async () => {
+    handlers = [
+      () => ({
+        items: [
+          playlistItem("old", "2019-01-01T00:00:00Z"),
+          playlistItem("new1", "2024-05-01T00:00:00Z"),
+        ],
+      }),
+      (_path, params) => ({
+        items: String(params.id)
+          .split(",")
+          .map((id) => detail(id)),
+      }),
+    ];
+
+    const rows = await api.getVideosForPlaylist("PLtest123", "Mock Trial Step-by-Step");
+    expect(requests[0].path).toBe("/playlistItems");
+    expect(requests[0].params.playlistId).toBe("PLtest123");
+    expect(rows.map((row) => row[0])).toEqual(["old", "new1"]);
+  });
+
+  it("propagates a failed playlist request so callers can log Not retrieved", async () => {
+    handlers = [() => ({ error: { message: "playlistNotFound" } })];
+    await expect(api.getVideosForPlaylist("PLmissing", "Broken")).rejects.toThrow("playlistNotFound");
+  });
+});
+
 describe("youtubeRequest response handling", () => {
   it("reads a non-JSON body from res.data and falls back to a generic failure message", async () => {
     handlers = [() => ({ data: { items: [{ id: "a", snippet: { description: "x" } }] } })];

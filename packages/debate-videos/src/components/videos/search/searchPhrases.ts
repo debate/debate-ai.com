@@ -45,6 +45,7 @@ const LECTURE_PHRASES: Record<string, string[]> = {
   [normalizeCategoryKey("Philosophy & IR Theory")]: ["realism vs liberalism", "Foucault biopower", "deontology vs consequentialism", "hegemony theory", "Rawls veil of ignorance"],
   [normalizeCategoryKey("Camp & Coaching Advice")]: ["coaching advice", "building a squad", "camp choices", "debate career advice", "drills for coaches"],
   [normalizeCategoryKey("Documentaries & Culture")]: ["debate documentary", "Resolved documentary", "history of debate", "debate interviews", "urban debate league"],
+  [normalizeCategoryKey("Mock Trial")]: ["mock trial objections", "hearsay rule", "direct examination", "cross examination tips", "rules of evidence"],
 }
 
 /** Phrases per top-level view, used when no style or lecture category narrows it. */

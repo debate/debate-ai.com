@@ -19,10 +19,16 @@ import { eq, sql } from "drizzle-orm";
 import path from "node:path";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
-import { PARLI_CHANNELS, publishedAfter } from "@debate-ai/videos-admin/src/sync/youtube/channel-config";
+import {
+  MOCK_TRIAL_CHANNELS,
+  MOCK_TRIAL_PLAYLISTS,
+  PARLI_CHANNELS,
+  publishedAfter,
+} from "@debate-ai/videos-admin/src/sync/youtube/channel-config";
 import {
   getChannelId,
   getVideosForChannel,
+  getVideosForPlaylist,
   fetchFullDescriptions,
 } from "@debate-ai/videos-admin/src/sync/youtube/youtube-api";
 import { getDBFromContext } from "../../database/context";
@@ -41,6 +47,7 @@ import { deleteQueuedRoundVideo, resetEnsuredVideoExclusionsTable } from "../vid
 vi.mock("@debate-ai/videos-admin/src/sync/youtube/youtube-api", () => ({
   getChannelId: vi.fn(),
   getVideosForChannel: vi.fn(),
+  getVideosForPlaylist: vi.fn(),
   fetchFullDescriptions: vi.fn(),
   setYouTubeApiKey: vi.fn(),
 }));
@@ -106,6 +113,7 @@ describe("resyncYouTubeRounds", () => {
       CHANNEL_IDS[name as keyof typeof CHANNEL_IDS] ?? null,
     );
     vi.mocked(getVideosForChannel).mockResolvedValue([]);
+    vi.mocked(getVideosForPlaylist).mockResolvedValue([]);
     vi.mocked(fetchFullDescriptions).mockResolvedValue({});
   });
 
@@ -474,9 +482,11 @@ describe("resyncYouTubeRounds", () => {
       const batchSpy = vi.spyOn(db, "batch");
       await resyncYouTubeRounds("cron");
 
-      // The seeded parli channel resolves to no id under the mock, so it is
-      // skipped before it is checked.
-      const channels = (await db.select().from(youtubeChannels)).filter((channel) => channel.addedBy !== "parli-seed");
+      // Seeded Parli / Mock Trial channels resolve to no id under the mock, so
+      // they are skipped before they are checked.
+      const channels = (await db.select().from(youtubeChannels)).filter(
+        (channel) => channel.addedBy !== "parli-seed" && channel.addedBy !== "mock-trial-seed",
+      );
       expect(channels.every((channel) => channel.lastCheckedAt instanceof Date)).toBe(true);
       expect(batchSpy).toHaveBeenCalledTimes(1);
       batchSpy.mockRestore();
@@ -499,6 +509,54 @@ describe("resyncYouTubeRounds", () => {
       const rows = await db.select().from(youtubeChannels).where(eq(youtubeChannels.name, PARLI_CHANNELS[0]));
       expect(rows).toHaveLength(1);
       expect(rows[0].enabled).toBe(false);
+    });
+  });
+
+  describe("Mock Trial channels and playlists", () => {
+    it("subscribes every MOCK_TRIAL_CHANNELS channel once, across repeated scans", async () => {
+      await resyncYouTubeRounds("cron");
+      await resyncYouTubeRounds("cron");
+      const names = (await db.select().from(youtubeChannels)).map((channel) => channel.name);
+      for (const name of MOCK_TRIAL_CHANNELS) {
+        expect(names.filter((n) => n === name)).toHaveLength(1);
+      }
+    });
+
+    it("imports playlist videos as Mock Trial lectures even when the title looks like a round", async () => {
+      vi.mocked(getVideosForPlaylist).mockImplementation(async (playlistId: string) => {
+        if (playlistId === MOCK_TRIAL_PLAYLISTS[2]!.id) {
+          return [videoEntry("amta1", "One Last Time Tournament 2020 Finals Team A vs Team B")];
+        }
+        return [];
+      });
+
+      await resyncYouTubeRounds("cron");
+
+      expect(getVideosForPlaylist).toHaveBeenCalledTimes(MOCK_TRIAL_PLAYLISTS.length);
+      const rows = await db.select().from(youtubeRoundVideos).where(eq(youtubeRoundVideos.id, "amta1"));
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ style: null, category: "Mock Trial" });
+    });
+
+    it("keeps scanning when one playlist fails to retrieve", async () => {
+      const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.mocked(getVideosForPlaylist).mockImplementation(async (playlistId: string) => {
+        if (playlistId === MOCK_TRIAL_PLAYLISTS[1]!.id) {
+          throw new Error("playlistNotFound");
+        }
+        if (playlistId === MOCK_TRIAL_PLAYLISTS[0]!.id) {
+          return [videoEntry("step1", "Mock Trial Step-by-Step: Opening Statements", "2022-01-01", "OJEN", 50, "coaching")];
+        }
+        return [];
+      });
+
+      await resyncYouTubeRounds("cron");
+
+      const rows = await db.select().from(youtubeRoundVideos).where(eq(youtubeRoundVideos.id, "step1"));
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ category: "Mock Trial" });
+      expect(errorLog).toHaveBeenCalled();
+      errorLog.mockRestore();
     });
   });
 });

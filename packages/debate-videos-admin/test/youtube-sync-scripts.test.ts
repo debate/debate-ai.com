@@ -42,6 +42,7 @@ vi.mock("fs", () => {
 const api = vi.hoisted(() => ({
   getChannelId: vi.fn(),
   getVideosForChannel: vi.fn(),
+  getVideosForPlaylist: vi.fn(),
   getVideosByIds: vi.fn(),
   fetchFullDescriptions: vi.fn(),
   YoutubeAPI: vi.fn(),
@@ -52,6 +53,7 @@ vi.mock("../src/sync/youtube/channel-config", () => ({
   channelsToUpdate: [],
   channels: ["chanA", "chanB", "chanC"],
   publishedAfter: "2024-01-01",
+  MOCK_TRIAL_PLAYLISTS: [],
   ROUNDS_FILES: { 1: "rounds-policy.json", 2: "rounds-pf.json", 3: "rounds-ld.json", 4: "rounds-college.json" },
 }));
 
@@ -69,6 +71,7 @@ beforeEach(() => {
   written.length = 0;
   vi.resetModules();
   for (const fn of Object.values(api)) fn.mockReset();
+  api.getVideosForPlaylist.mockResolvedValue([]);
   transcripts.fetchTranscript.mockReset();
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -399,6 +402,15 @@ describe("channel config", () => {
     expect(new Set(config.channels).size).toBe(config.channels.length);
     expect(config.channels.every((name) => name === name.trim() && name.length > 0)).toBe(true);
     for (const name of config.PARLI_CHANNELS) expect(config.channels).toContain(name);
+    for (const name of config.MOCK_TRIAL_CHANNELS) expect(config.channels).toContain(name);
+    expect(config.MOCK_TRIAL_CHANNEL_ID).toBe("UCK0SDouUHlod9CIk43RfUhQ");
+    expect(config.MOCK_TRIAL_PLAYLISTS.map((playlist) => playlist.id)).toEqual([
+      "PLExy1V9S_1DxTGUh6HLpMIouVCC1HjQGS",
+      "PLExy1V9S_1Dxo7By5Cdg-_bO12mgIBE4u",
+      "PL5jguead0wPwgMK8iqLCcKlL0uHG8NMYU",
+      "PLlQEwg2VfD5EsxWf2W46JBu2i4cdrihbv",
+      "PLt_EISQ9ONd8JdjMs1RlgUYXdR6NbfvMh",
+    ]);
     expect(config.publishedAfter).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(Object.keys(config.ROUNDS_FILES).map(Number)).toEqual([1, 2, 3, 4]);
     expect(Object.values(config.ROUNDS_FILES).every((file) => /^rounds-[a-z]+\.json$/.test(file))).toBe(true);
