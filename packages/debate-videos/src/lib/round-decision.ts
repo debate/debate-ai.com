@@ -42,19 +42,60 @@ export const UNKNOWN_DECISION: RoundDecision = {
   url: null,
 };
 
+/** A display name from whatever shape a judge payload used. */
+function judgeDisplayName(judge: unknown): string | null {
+  if (typeof judge === "string") {
+    const name = judge.replace(/^\*+|\*+$/g, "").trim();
+    return name || null;
+  }
+  if (!judge || typeof judge !== "object") return null;
+  const raw = judge as Record<string, unknown>;
+  if (typeof raw.name === "string" && raw.name.trim()) return raw.name.replace(/^\*+|\*+$/g, "").trim() || null;
+  if (typeof raw.judgeName === "string" && raw.judgeName.trim()) return raw.judgeName.trim();
+  const first = typeof raw.first === "string" ? raw.first.trim() : "";
+  const last = typeof raw.last === "string" ? raw.last.trim() : "";
+  const combined = [first, last].filter(Boolean).join(" ");
+  return combined || null;
+}
+
+function judgeWasSquirreled(judge: unknown, name: string): boolean {
+  if (typeof judge === "string") {
+    const trimmed = judge.trim();
+    return trimmed.startsWith("*") || trimmed.endsWith("*");
+  }
+  if (!judge || typeof judge !== "object") return false;
+  const raw = judge as Record<string, unknown>;
+  if (raw.squirreled === true) return true;
+  const labelled = typeof raw.name === "string" ? raw.name.trim() : "";
+  return labelled.startsWith("*") || labelled.endsWith("*") || name.startsWith("*");
+}
+
 /** Narrows an API payload to a {@link RoundDecision}, else the unknown one. */
 export function parseRoundDecision(value: unknown): RoundDecision {
   if (!value || typeof value !== "object") return UNKNOWN_DECISION;
-  const raw = value as Partial<RoundDecision>;
+  const raw = value as Partial<RoundDecision> & { judges?: unknown };
   const judges = Array.isArray(raw.judges)
-    ? raw.judges
-        .filter((judge): judge is RoundDecisionJudge => typeof judge?.name === "string" && judge.name.trim() !== "")
-        .map((judge) => ({
-          name: judge.name,
-          side: judge.side === "aff" || judge.side === "neg" ? judge.side : null,
-          squirreled: judge.squirreled === true,
-        }))
-    : [];
+    ? raw.judges.flatMap((judge): RoundDecisionJudge[] => {
+        const name = judgeDisplayName(judge);
+        if (!name) return [];
+        const side =
+          judge && typeof judge === "object" && "side" in judge
+            ? (judge as RoundDecisionJudge).side === "aff" || (judge as RoundDecisionJudge).side === "neg"
+              ? (judge as RoundDecisionJudge).side
+              : null
+            : null;
+        return [{ name, side, squirreled: judgeWasSquirreled(judge, name) }];
+      })
+    : typeof raw.judges === "string"
+      ? raw.judges
+          .split(",")
+          .map((entry) => entry.trim())
+          .filter(Boolean)
+          .flatMap((entry): RoundDecisionJudge[] => {
+            const name = judgeDisplayName(entry);
+            return name ? [{ name, side: null, squirreled: judgeWasSquirreled(entry, name) }] : [];
+          })
+      : [];
   const affWin = typeof raw.affWin === "boolean" ? raw.affWin : null;
   const decision = typeof raw.decision === "string" && raw.decision.trim() ? raw.decision.trim() : null;
   return {

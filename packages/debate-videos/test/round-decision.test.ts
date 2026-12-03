@@ -43,4 +43,34 @@ describe("parseRoundDecision", () => {
     expect(parsed.status).toBe("unknown");
     expect(parsed.url).toBeNull();
   });
+
+  it("maps string judges, first/last, and judgeName into display names", () => {
+    expect(
+      parseRoundDecision({
+        status: "known",
+        source: "stored",
+        affWin: true,
+        decision: "2-1",
+        judges: ["*Ann Lee", { first: "Bo", last: "Kim", side: "neg" }, { judgeName: "Cy Diaz", squirreled: true }],
+        url: null,
+      }).judges,
+    ).toEqual([
+      { name: "Ann Lee", side: null, squirreled: true },
+      { name: "Bo Kim", side: "neg", squirreled: false },
+      { name: "Cy Diaz", side: null, squirreled: true },
+    ]);
+  });
+
+  it("splits a comma-separated judges string from the API", () => {
+    expect(
+      parseRoundDecision({
+        status: "known",
+        source: "stored",
+        affWin: false,
+        decision: "3-0",
+        judges: "Ann Lee, Bo Kim*, Cy Diaz",
+        url: null,
+      }).judges.map((judge) => judge.name),
+    ).toEqual(["Ann Lee", "Bo Kim", "Cy Diaz"]);
+  });
 });

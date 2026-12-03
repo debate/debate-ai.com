@@ -26,7 +26,7 @@ import {
 import { lookupHsResult } from "@debate-ai/videos-admin/src/lib/hs-results";
 import { lookupTabroomResult } from "@debate-ai/videos-admin/src/lib/tabroom-results";
 import { judgeVotes } from "@debate-ai/videos/src/components/videos/watch/JudgeVotes";
-import { hasDecision } from "@debate-ai/videos/src/lib/decision-summary";
+import { hasDecision, judgesListedInDecision } from "@debate-ai/videos/src/lib/decision-summary";
 import {
   UNKNOWN_DECISION,
   type RoundDecision,
@@ -87,13 +87,32 @@ export function liveDecisionLookup(deps: { fetch?: FetchLike; tabroomFetch: () =
 const boolOrNull = (value: boolean | number | null | undefined): boolean | null =>
   value === null || value === undefined ? null : Boolean(value);
 
-/** Stored judges as the API returns them; their sides follow the winner, and stay unnamed when the squirrels are unknown. */
-function storedJudges(row: RoundDecisionRow, affWin: boolean | null): RoundDecisionJudge[] {
-  return judgeVotes(row.resultsJudges, row.resultsSquirrels, affWin).map((vote) => ({
+/**
+ * Stored judges as the API returns them; their sides follow the winner, and
+ * stay unnamed when the squirrels are unknown (`squirrels === null`).
+ */
+function storedJudges(
+  judges: string | null | undefined,
+  squirrels: string | null | undefined,
+  affWin: boolean | null,
+): RoundDecisionJudge[] {
+  return judgeVotes(judges, squirrels, affWin).map((vote) => ({
     name: vote.name,
-    side: row.resultsSquirrels === null ? null : vote.side,
+    side: squirrels === null ? null : vote.side,
     squirreled: vote.squirreled,
   }));
+}
+
+/**
+ * Judges from `results_judges`, else the names embedded in `judge_decision`
+ * text (YouTube sync's `"2-1 (Smith, Jones, *Lee)"`), so Reveal decision
+ * still lists them when the separate judges column was never filled.
+ */
+function listedJudges(row: RoundDecisionRow): { judges: string | null; squirrels: string | null } {
+  if (row.resultsJudges?.trim()) {
+    return { judges: row.resultsJudges, squirrels: row.resultsSquirrels };
+  }
+  return judgesListedInDecision(row.judgeDecision);
 }
 
 /** The winner a decision text names ("3-0 Neg", "Aff 2-1"); null when it names neither side. */
@@ -106,12 +125,13 @@ function sideInText(text: string | null): boolean | null {
 function fromStored(row: RoundDecisionRow): RoundDecision | null {
   if (!hasDecision(boolOrNull(row.affWin) ?? undefined, row.judgeDecision)) return null;
   const affWin = boolOrNull(row.affWin) ?? sideInText(row.judgeDecision);
+  const listed = listedJudges(row);
   return {
     status: "known",
     source: "stored",
     affWin,
     decision: row.judgeDecision?.trim() || null,
-    judges: row.resultsJudges ? storedJudges(row, affWin) : [],
+    judges: listed.judges ? storedJudges(listed.judges, listed.squirrels, affWin) : [],
     url: null,
   };
 }
@@ -165,7 +185,11 @@ export interface ResolvedDecision {
 export async function resolveRoundDecision(row: RoundDecisionRow, lookup: DecisionLookup): Promise<ResolvedDecision> {
   const stored = fromStored(row);
   const lookable = !!row.tournament?.trim() && !!row.affTeam?.trim() && !!row.negTeam?.trim() && resultsSourceFor(row.style) !== null;
-  if (stored && (stored.judges.length > 0 || !lookable)) return { decision: stored, settled: true };
+  // Only the dedicated judges column settles the panel without a lookup.
+  // Names parsed out of `judge_decision` still leave room for Tabroom / CDR
+  // to supply sides (and a cleaner panel) when the round is lookable.
+  const hasSavedJudges = !!row.resultsJudges?.trim();
+  if (stored && (hasSavedJudges || !lookable)) return { decision: stored, settled: true };
   if (!lookable) return { decision: UNKNOWN_DECISION, settled: true };
 
   const source = resultsSourceFor(row.style)!;
@@ -174,11 +198,15 @@ export async function resolveRoundDecision(row: RoundDecisionRow, lookup: Decisi
     const found = result ? fromLookup(result, source, stored ? stored.affWin : null) : null;
     if (!found) return { decision: stored ?? UNKNOWN_DECISION, settled: true };
     if (!stored) return { decision: found, settled: true };
-    // Stored result with no saved judges: keep it, add the judges the site names.
-    return { decision: { ...stored, judges: found.judges, url: found.url }, settled: true };
+    // Stored result with no saved judges column: keep it, prefer the site's
+    // panel when it names anyone, else the names already parsed from the
+    // decision text.
+    const judges = found.judges.length > 0 ? found.judges : stored.judges;
+    return { decision: { ...stored, judges, url: found.url }, settled: true };
   } catch {
     // Out of requests, a lost Tabroom session or a results-site outage: the
-    // round just reads as unknown for now.
+    // round just reads as unknown for now — or keeps a stored decision
+    // (including names pulled from its decision text).
     return { decision: stored ?? UNKNOWN_DECISION, settled: false };
   }
 }
