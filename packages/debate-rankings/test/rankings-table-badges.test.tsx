@@ -2,7 +2,7 @@
  * @fileoverview Pins where the division rankings table puts its labels: the
  * Team column shows each team as a label pill (school logo, or the school's
  * name when it has none, then the debaters), followed by the school's
- * Schools-tab rank and then the legend badge ("PF Legend").
+ * Schools-tab rank. Format legend badges ("PF Legend") are not shown.
  */
 
 import { describe, it, expect } from "vitest";
@@ -59,10 +59,11 @@ describe("RankingsTable labels", () => {
   );
   const rows = html.split("<tr").slice(2);
 
-  it("puts the format's legend badge after the team name", () => {
-    expect(html.match(/PF Legend<\/span>/g)).toHaveLength(1);
+  it("keeps the team name without a format legend badge", () => {
+    expect(html).toContain("Le &amp; Luo");
+    expect(html).not.toContain("PF Legend");
+    expect(html).not.toContain("College Legend");
     expect(html).not.toContain("Legendary</span>");
-    expect(rows[0].indexOf("Le &amp; Luo")).toBeLessThan(rows[0].indexOf("PF Legend</span>"));
   });
 
   it("draws the team as a label pill, with the school's rank after it", () => {

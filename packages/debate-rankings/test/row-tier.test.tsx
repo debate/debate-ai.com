@@ -79,13 +79,15 @@ describe("SchoolRankingsTable tiers", () => {
     }),
   );
 
-  it("labels legendary rows and outlines gold ones", () => {
+  it("marks legendary and gold rows with tiers only (no legend label badge)", () => {
     expect(html.match(/data-tier="legendary"/g)).toHaveLength(1);
     expect(html.match(/data-tier="gold"/g)).toHaveLength(1);
-    expect(html.match(/: the small group at the top of this list/g)).toHaveLength(1);
+    // Format legend badges are gone; rating-column "Legend" (gold tier) remains.
+    expect(html).not.toMatch(/\b(PF|LD|College|NDT) Legend\b/);
+    expect(html).not.toMatch(/: the small group at the top of this list/);
   });
 
-  it("names the format on the legend badge when the list is one division", () => {
+  it("does not show a format legend badge beside the rank", () => {
     const ld = renderToStaticMarkup(
       createElement(SchoolRankingsTable, {
         rows: [row(1, 90)],
@@ -95,6 +97,7 @@ describe("SchoolRankingsTable tiers", () => {
         onToggleSort: () => {},
       }),
     );
-    expect(ld).toContain("LD Legend</span>");
+    expect(ld).not.toContain("LD Legend");
+    expect(ld).toContain('data-tier="legendary"');
   });
 });
