@@ -94,8 +94,8 @@ export const NOTIFICATION_CATEGORIES = [
   {
     id: "shared-cards-contacts",
     label: "Shared cards and contacts",
-    description: "Cards shared with you and contact requests.",
-    noticeTypes: ["card_shared", "contact_request", "contact_accepted"],
+    description: "Cards shared with you, contact requests, and direct messages.",
+    noticeTypes: ["card_shared", "contact_request", "contact_accepted", "direct_message"],
     emailKinds: ["file-invite"],
   },
   {
