@@ -57,8 +57,8 @@ describe("SiteFooter", () => {
   it("closes with a Learning column: heading linked to /docs, then its five links", () => {
     const learning = html.match(/<nav aria-label="Learning">[\s\S]*?<\/nav>/)?.[0] ?? "";
     expect(learning).toMatch(/<h2 [^>]*><a href="\/docs"[^>]*>Learning<\/a><\/h2>/);
-    const links = [...learning.matchAll(/<li><a [^>]*href="([^"]*)"[^>]*>([^<]*)<\/a><\/li>/g)].map(
-      (m) => [m[2], m[1]],
+    const links = [...learning.matchAll(/<li><a [^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a><\/li>/g)].map(
+      (m) => [(m[2] ?? "").replace(/<[^>]+>/g, ""), m[1]],
     );
     expect(links).toEqual([
       ["Introduction", "/docs"],
@@ -78,7 +78,7 @@ describe("SiteFooter", () => {
     // The sidebar's Learning list has one row, "Overview Home", not separate
     // Overview and Home links. The footer keeps that one slot.
     const learning = html.match(/<nav aria-label="Learning">[\s\S]*?<\/nav>/)?.[0] ?? "";
-    expect(learning).toMatch(/<a [^>]*href="\/journal"[^>]*>Debate AI Journal<\/a>/);
+    expect(learning).toMatch(/<a [^>]*href="\/journal"[^>]*>[\s\S]*Debate AI Journal<\/a>/);
     expect(learning).toContain('href="/journal" target="_self"');
     expect(html.match(/Debate AI Journal/g)).toHaveLength(1);
     expect(html).not.toContain("Overview Home");
@@ -155,13 +155,14 @@ describe("SiteFooter", () => {
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((p, q) => p - q)).toEqual(order);
     const columns = html.slice(at(`<nav aria-label="Apps">`));
+    expect(columns.indexOf(`<nav aria-label="Help and Support">`)).toBe(-1);
     expect(columns.lastIndexOf(`<nav aria-label="`)).toBe(
-      columns.indexOf(`<nav aria-label="Help and Support">`),
+      columns.indexOf(`<nav aria-label="Learning">`),
     );
 
     const legal = html.match(/<nav aria-label="Legal">[\s\S]*?<\/nav>/)?.[0] ?? "";
-    expect(legal).toContain('href="/legal/terms">Terms</a>');
-    expect(legal).toContain('href="/legal/privacy">Privacy</a>');
+    expect(legal).toMatch(/href="\/legal\/terms"[^>]*>[\s\S]*Terms<\/a>/);
+    expect(legal).toMatch(/href="\/legal\/privacy"[^>]*>[\s\S]*Privacy<\/a>/);
     expect(legal).toContain('href="/docs" target="_self"');
     expect(legal).toContain(`href="mailto:${APP_EMAIL}"`);
     expect(legal).not.toContain('target="_blank"');
@@ -193,10 +194,30 @@ describe("SiteFooter", () => {
     ];
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((p, q) => p - q)).toEqual(order);
-    expect(legal).toMatch(/<a [^>]*href="mailto:support@debate-ai.com"[^>]*>Support<\/a>/);
-    expect(legal).toMatch(/<a [^>]*href="\/docs"[^>]*>Docs<\/a>/);
+    expect(legal).toMatch(/<a [^>]*href="mailto:support@debate-ai.com"[^>]*>[\s\S]*Support<\/a>/);
+    expect(legal).toMatch(/<a [^>]*href="\/docs"[^>]*>[\s\S]*Docs<\/a>/);
     expect(legal).not.toContain(">Email<");
     expect(html).not.toContain(">Email<");
+  });
+
+  it("puts a Lucide icon before every labelled footer link, including the legal row", () => {
+    const labelledNavs = [
+      html.match(/<nav aria-label="Legal">[\s\S]*?<\/nav>/)?.[0] ?? "",
+      ...["Apps", "Research", "Debates", "Learning"].map(
+        (name) => html.match(new RegExp(`<nav aria-label="${name}">[\\s\\S]*?<\\/nav>`))?.[0] ?? "",
+      ),
+    ];
+    for (const nav of labelledNavs) {
+      const rows = [...nav.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => m[1] ?? "");
+      expect(rows.length).toBeGreaterThan(0);
+      for (const row of rows) {
+        expect(row).toContain("<svg");
+        expect(row).toMatch(/aria-hidden="true"/);
+      }
+    }
+    const legal = labelledNavs[0] ?? "";
+    expect(legal).toMatch(/href="\/legal\/terms"[^>]*>[\s\S]*<svg[\s\S]*Terms<\/a>/);
+    expect(legal).toMatch(/href="\/legal\/privacy"[^>]*>[\s\S]*<svg[\s\S]*Privacy<\/a>/);
   });
 
   it("orders the link columns Apps, Research, Debates, Learning: two across on mobile, one row on desktop", () => {
