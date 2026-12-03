@@ -12,20 +12,24 @@ SMOKE_DIR="${RUNNER_TEMP:-/tmp}/debate-deploy-smoke"
 WRANGLER_LOG="${RUNNER_TEMP:-/tmp}/wrangler-smoke.log"
 PID_FILE="${RUNNER_TEMP:-/tmp}/wrangler-smoke.pid"
 # Written next to the real config so relative paths (main, assets) still resolve.
-SMOKE_WRANGLER="${APP_DIR}/wrangler.smoke.json"
+SMOKE_WRANGLER_REL="${APP_DIR}/wrangler.smoke.json"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+# Absolute paths avoid cwd ambiguity when bunx/wrangler resolve --config.
+SMOKE_WRANGLER="${REPO_ROOT}/${SMOKE_WRANGLER_REL}"
+APP_ABS="${REPO_ROOT}/${APP_DIR}"
 
-if [[ ! -d "${APP_DIR}" ]]; then
+if [[ ! -d "${APP_ABS}" ]]; then
   echo "::error::Smoke gate: ${APP_DIR} does not exist."
   exit 1
 fi
 
-if [[ ! -f "${APP_DIR}/wrangler.jsonc" && ! -f "${APP_DIR}/wrangler.json" && ! -f "${APP_DIR}/wrangler.toml" ]]; then
+if [[ ! -f "${APP_ABS}/wrangler.jsonc" && ! -f "${APP_ABS}/wrangler.json" && ! -f "${APP_ABS}/wrangler.toml" ]]; then
   echo "Smoke gate: ${APP_DIR} has no Wrangler config — skipping (nothing to smoke)."
   exit 0
 fi
 
-if [[ ! -d "${APP_DIR}/dist" && ! -d "${APP_DIR}/dist/client" && ! -d "${APP_DIR}/.vinext" ]]; then
+if [[ ! -d "${APP_ABS}/dist" && ! -d "${APP_ABS}/dist/client" && ! -d "${APP_ABS}/.vinext" ]]; then
   echo "::error::Smoke gate: ${APP_DIR} has no build output (dist/ or .vinext/). Build before smoking."
   exit 1
 fi
@@ -34,7 +38,8 @@ cleanup() {
   if [[ -f "${PID_FILE}" ]]; then
     pid="$(cat "${PID_FILE}" || true)"
     if [[ -n "${pid}" ]] && kill -0 "${pid}" 2>/dev/null; then
-      kill "${pid}" 2>/dev/null || true
+      # Kill the whole process group when started with setsid; fall back to pid.
+      kill -- "-${pid}" 2>/dev/null || kill "${pid}" 2>/dev/null || true
       wait "${pid}" 2>/dev/null || true
     fi
     rm -f "${PID_FILE}"
@@ -49,39 +54,107 @@ echo "- App: \`${APP}\`" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 echo "- Base URL: \`${BASE_URL}\`" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 echo "- Gate: only these 10 checks block migrate/deploy; full Vitest does not." >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
+find_system_chrome() {
+  local candidate
+  for candidate in \
+    "${PUPPETEER_EXECUTABLE_PATH:-}" \
+    /usr/bin/google-chrome-stable \
+    /usr/bin/google-chrome \
+    /usr/local/bin/google-chrome \
+    /usr/bin/chromium-browser \
+    /usr/bin/chromium \
+    /snap/bin/chromium
+  do
+    if [[ -n "${candidate}" && -x "${candidate}" ]]; then
+      printf '%s\n' "${candidate}"
+      return 0
+    fi
+  done
+  return 1
+}
+
 echo "Installing Puppeteer into ${SMOKE_DIR}"
 mkdir -p "${SMOKE_DIR}"
 # Isolated install so the workspace lockfile / package.json stay untouched.
 # PUPPETEER_CACHE_DIR keeps Chromium on the runner temp volume.
 export PUPPETEER_CACHE_DIR="${SMOKE_DIR}/.cache/puppeteer"
 mkdir -p "${PUPPETEER_CACHE_DIR}"
+export SMOKE_DIR
+
+CHROME_BIN=""
+if CHROME_BIN="$(find_system_chrome)"; then
+  echo "Smoke gate: using system Chrome at ${CHROME_BIN}"
+  export PUPPETEER_EXECUTABLE_PATH="${CHROME_BIN}"
+  export PUPPETEER_SKIP_DOWNLOAD=true
+else
+  echo "Smoke gate: no system Chrome found; Puppeteer will download Chromium"
+  unset PUPPETEER_EXECUTABLE_PATH || true
+  unset PUPPETEER_SKIP_DOWNLOAD || true
+fi
+
+# Explicit package.json so the install root is unambiguous for ESM resolution.
+cat >"${SMOKE_DIR}/package.json" <<'EOF'
+{
+  "name": "debate-deploy-smoke",
+  "private": true,
+  "type": "module"
+}
+EOF
+
+# --foreground-scripts + ignore-scripts=false: some runners / npm configs
+# deny lifecycle scripts ("allowScripts"), which skips the Chromium download.
+# When system Chrome is present we set PUPPETEER_SKIP_DOWNLOAD=true above.
 (
   cd "${SMOKE_DIR}"
-  npm init -y >/dev/null 2>&1
-  # --foreground-scripts + ignore-scripts=false: some runners / npm configs
-  # deny lifecycle scripts ("allowScripts"), which skips the Chromium download.
   npm install --no-fund --no-audit --foreground-scripts --ignore-scripts=false puppeteer@24
-  # Explicit browser fetch covers the case where postinstall was still skipped
-  # (npm "allowScripts" / ignore-scripts denials leave the package importable
-  # but without Chromium).
-  ./node_modules/.bin/puppeteer browsers install chrome
+)
+
+if [[ -z "${CHROME_BIN}" ]]; then
+  # Cap the browser fetch so a stalled CDN cannot hang the deploy gate for hours.
+  # (Master CI after #2390/#2396 was observed stuck here indefinitely.)
+  if ! (
+    cd "${SMOKE_DIR}"
+    timeout 420 ./node_modules/.bin/puppeteer browsers install chrome
+  ); then
+    echo "::warning::Smoke gate: puppeteer browsers install chrome timed out or failed; trying apt chromium"
+    if command -v sudo >/dev/null 2>&1; then
+      sudo apt-get update -qq
+      sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq chromium-browser chromium 2>/dev/null \
+        || sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq chromium 2>/dev/null \
+        || true
+    fi
+    if CHROME_BIN="$(find_system_chrome)"; then
+      export PUPPETEER_EXECUTABLE_PATH="${CHROME_BIN}"
+      echo "Smoke gate: fell back to system Chrome at ${CHROME_BIN}"
+    else
+      echo "::error::Smoke gate: no Chromium available after puppeteer download failure."
+      exit 1
+    fi
+  fi
+fi
+
+# Prove the package resolves from this directory before the gate runs.
+(
+  cd "${SMOKE_DIR}"
+  node --input-type=module -e 'import("puppeteer").then((m) => console.log("puppeteer ok", !!m.default?.launch))'
 )
 
 # ESM resolves packages from the importing file's directory, not NODE_PATH.
 # Run the smoke script from the temp install so `import "puppeteer"` works.
+# deploy-smoke.mjs also re-resolves via SMOKE_DIR as a belt-and-suspenders fallback.
 cp "${SCRIPT_DIR}/deploy-smoke.mjs" "${SMOKE_DIR}/deploy-smoke.mjs"
 
-# Build a smoke-only Wrangler config: drop KV bindings that lack an `id`.
-# Production wrangler.jsonc intentionally omits DB_BACKUPS_KV.id (provisioned
-# on first deploy); `wrangler dev --remote` refuses to start without one.
-# Smoke tests never touch that binding — omitting it is safe and keeps both
-# remote and local paths startable.
+# Build a smoke-only Wrangler config: drop ALL kv_namespaces (and any leftover
+# id-less entries). Production wrangler.jsonc intentionally omits
+# DB_BACKUPS_KV.id (provisioned on first deploy); `wrangler dev --remote`
+# refuses to start without one. Smoke tests never touch KV — omitting the
+# whole block keeps both remote and local paths startable.
 prepare_smoke_wrangler_config() {
   local src=""
-  if [[ -f "${APP_DIR}/wrangler.jsonc" ]]; then
-    src="${APP_DIR}/wrangler.jsonc"
-  elif [[ -f "${APP_DIR}/wrangler.json" ]]; then
-    src="${APP_DIR}/wrangler.json"
+  if [[ -f "${APP_ABS}/wrangler.jsonc" ]]; then
+    src="${APP_ABS}/wrangler.jsonc"
+  elif [[ -f "${APP_ABS}/wrangler.json" ]]; then
+    src="${APP_ABS}/wrangler.json"
   else
     echo "::error::Smoke gate: no wrangler.json(c) to patch for smoke."
     exit 1
@@ -133,41 +206,101 @@ while (i < raw.length) {
 
 const config = JSON.parse(out);
 
-function dropIdLessKv(list) {
-  if (!Array.isArray(list)) return list;
-  const kept = list.filter((b) => b && typeof b === "object" && b.id);
-  return kept;
+function scrubKv(list, label) {
+  if (!Array.isArray(list)) return { list, dropped: 0, keptBad: [] };
+  // Drop every KV binding for smoke. Remote preview validates `id` even when
+  // the binding is unused; local can simulate without the real namespace.
+  const dropped = list.length;
+  const keptBad = list.filter((b) => b && typeof b === "object" && !b.id);
+  return { list: [], dropped, keptBad };
 }
 
 let dropped = 0;
+const bad = [];
+
 if (Array.isArray(config.kv_namespaces)) {
-  const before = config.kv_namespaces.length;
-  config.kv_namespaces = dropIdLessKv(config.kv_namespaces);
-  dropped += before - config.kv_namespaces.length;
-  if (config.kv_namespaces.length === 0) delete config.kv_namespaces;
+  const result = scrubKv(config.kv_namespaces, "top");
+  dropped += result.dropped;
+  bad.push(...result.keptBad.map((b) => b.binding || "(unnamed)"));
+  delete config.kv_namespaces;
 }
 
 if (config.env && typeof config.env === "object") {
-  for (const envCfg of Object.values(config.env)) {
+  for (const [envName, envCfg] of Object.entries(config.env)) {
     if (!envCfg || typeof envCfg !== "object") continue;
     if (!Array.isArray(envCfg.kv_namespaces)) continue;
-    const before = envCfg.kv_namespaces.length;
-    envCfg.kv_namespaces = dropIdLessKv(envCfg.kv_namespaces);
-    dropped += before - envCfg.kv_namespaces.length;
-    if (envCfg.kv_namespaces.length === 0) delete envCfg.kv_namespaces;
+    const result = scrubKv(envCfg.kv_namespaces, envName);
+    dropped += result.dropped;
+    bad.push(...result.keptBad.map((b) => `${envName}:${b.binding || "(unnamed)"}`));
+    delete envCfg.kv_namespaces;
   }
 }
 
 if (dropped > 0) {
-  console.log(`Smoke wrangler: dropped ${dropped} KV binding(s) without id`);
+  console.log(`Smoke wrangler: removed ${dropped} KV binding(s) for smoke (incl. id-less: ${bad.join(", ") || "none"})`);
 }
+
+// Belt-and-suspenders: refuse to write a config that still has id-less KV.
+function assertNoIdLessKv(cfg, path = "") {
+  if (!cfg || typeof cfg !== "object") return;
+  if (Array.isArray(cfg.kv_namespaces)) {
+    for (const b of cfg.kv_namespaces) {
+      if (!b?.id) {
+        throw new Error(`smoke config still has id-less KV at ${path || "top"}: ${b?.binding}`);
+      }
+    }
+  }
+  if (cfg.env && typeof cfg.env === "object") {
+    for (const [name, envCfg] of Object.entries(cfg.env)) {
+      assertNoIdLessKv(envCfg, `env.${name}`);
+    }
+  }
+}
+assertNoIdLessKv(config);
 
 writeFileSync(dest, `${JSON.stringify(config, null, 2)}\n`);
 console.log(`Smoke wrangler config → ${dest}`);
 NODE
+
+  if [[ ! -f "${SMOKE_WRANGLER}" ]]; then
+    echo "::error::Smoke gate: failed to write ${SMOKE_WRANGLER}"
+    exit 1
+  fi
+  if node --input-type=module - "${SMOKE_WRANGLER}" <<'NODE'
+import { readFileSync } from "node:fs";
+const cfg = JSON.parse(readFileSync(process.argv[2], "utf8"));
+const stacks = [{ path: "top", kv: cfg.kv_namespaces }];
+if (cfg.env) {
+  for (const [k, v] of Object.entries(cfg.env)) {
+    stacks.push({ path: `env.${k}`, kv: v?.kv_namespaces });
+  }
+}
+for (const s of stacks) {
+  if (!Array.isArray(s.kv)) continue;
+  for (const b of s.kv) {
+    if (!b?.id) {
+      console.error(`ASSERT: id-less KV remains in smoke config at ${s.path}: ${b?.binding}`);
+      process.exit(1);
+    }
+  }
+}
+NODE
+  then
+    :
+  else
+    echo "::error::Smoke gate: generated wrangler.smoke.json still has id-less KV"
+    exit 1
+  fi
 }
 
 prepare_smoke_wrangler_config
+
+log_has_fatal_wrangler_error() {
+  [[ -f "${WRANGLER_LOG}" ]] || return 1
+  # Fail fast instead of waiting out the readiness timeout when wrangler aborts
+  # on missing KV id or similar UserErrors.
+  grep -Eq 'must have an "id" field|UserError:|ERROR.*DB_BACKUPS_KV|Missing entry-point|Could not resolve entry' "${WRANGLER_LOG}" 2>/dev/null
+}
 
 start_wrangler() {
   local -a args=("$@")
@@ -176,9 +309,15 @@ start_wrangler() {
   prepare_smoke_wrangler_config
   : >"${WRANGLER_LOG}"
   echo "Starting Worker: bunx wrangler ${args[*]} (cwd=${APP_DIR})"
+  echo "  --config ${SMOKE_WRANGLER}"
   (
-    cd "${APP_DIR}"
-    bunx wrangler "${args[@]}" >"${WRANGLER_LOG}" 2>&1 &
+    cd "${APP_ABS}"
+    # New session so cleanup can kill the whole tree (bunx → wrangler → workerd).
+    if command -v setsid >/dev/null 2>&1; then
+      setsid bunx wrangler "${args[@]}" >"${WRANGLER_LOG}" 2>&1 &
+    else
+      bunx wrangler "${args[@]}" >"${WRANGLER_LOG}" 2>&1 &
+    fi
     echo $! >"${PID_FILE}"
   )
 }
@@ -191,6 +330,10 @@ wait_for_ready() {
     if curl -fsS -A "Googlebot/2.1" "${BASE_URL}/" -o /dev/null; then
       ready=1
       break
+    fi
+    if log_has_fatal_wrangler_error; then
+      echo "Smoke gate: wrangler log shows a fatal config/startup error — stopping wait early"
+      return 3
     fi
     if [[ -f "${PID_FILE}" ]]; then
       pid="$(cat "${PID_FILE}")"
@@ -207,7 +350,8 @@ wait_for_ready() {
 # the environment (Configure Cloudflare auth step). Fall back to local if
 # remote does not come up — the videos API still returns library data via its
 # JSON fallback, which is enough for the data-path check.
-WRANGLER_BASE=(dev --ip 127.0.0.1 --port "${PORT}" --config wrangler.smoke.json)
+# Always pass an absolute --config so wrangler cannot fall back to wrangler.jsonc.
+WRANGLER_BASE=(dev --ip 127.0.0.1 --port "${PORT}" --config "${SMOKE_WRANGLER}")
 REQUIRE_SQL="false"
 TRY_REMOTE=0
 if [[ "${DEPLOY_PRODUCTION:-}" == "true" && -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]]; then
@@ -247,6 +391,7 @@ export SMOKE_BASE_URL="${BASE_URL}"
 export SMOKE_REQUIRE_SQL="${REQUIRE_SQL}"
 # Keep Chromium resolution pointed at the cache we populated above.
 export PUPPETEER_CACHE_DIR="${PUPPETEER_CACHE_DIR}"
+export SMOKE_DIR
 
 set +e
 (
