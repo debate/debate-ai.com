@@ -5,11 +5,12 @@
 
 "use client"
 
-
+import { useMemo } from "react"
 import { Button } from "../../ui/primitives/button"
 import { Textarea } from "../../ui/primitives/textarea"
 import { Clipboard, ExternalLink, X } from "lucide-react"
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "../../ui/primitives/dropdown-menu"
+import { renderCardAiAnalysisHtml } from "../../lib/card-ai-analysis-markdown"
 
 /**
  * Type definition for search result data
@@ -150,6 +151,11 @@ export function AiAnalysisSidebar({
     }
   }
 
+  const aiResultHtml = useMemo(
+    () => (aiResult ? renderCardAiAnalysisHtml(aiResult) : ""),
+    [aiResult],
+  )
+
   return (
     <div className="h-full min-h-0 flex flex-col overflow-hidden p-4 space-y-4 bg-background">
       {/* Header with close button */}
@@ -212,12 +218,15 @@ export function AiAnalysisSidebar({
         {generating ? "Analyzing..." : "AI Generate"}
       </Button>
 
-      {/* AI result display */}
+      {/* AI result display — Markdown headings / lists as HTML */}
       {aiResult && (
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="prose prose-sm dark:prose-invert max-w-none">
-            <pre className="whitespace-pre-wrap text-xs">{aiResult}</pre>
-          </div>
+          <div
+            className="prose prose-sm dark:prose-invert max-w-none text-xs [&_h1]:text-sm [&_h2]:text-sm [&_h3]:text-sm [&_h4]:text-xs [&_ul]:my-1.5 [&_ol]:my-1.5 [&_p]:my-1.5 [&_li]:my-0.5"
+            // Sanitized by renderCardAiAnalysisHtml: raw HTML is escaped and
+            // only http(s)/mailto URLs survive.
+            dangerouslySetInnerHTML={{ __html: aiResultHtml }}
+          />
         </div>
       )}
     </div>

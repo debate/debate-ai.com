@@ -17,9 +17,9 @@ import type { SearchResult } from "../types";
 
 /**
  * The prompt the sidebar opens with, and the one every card's saved analysis
- * is generated from. Plain Markdown out (the sidebar renders it as text), not
- * JSON — unlike `findFlawsPrompt`'s scoring rubric in debate-speech-writer,
- * this is read by a debater, not parsed.
+ * is generated from. Plain Markdown out (the sidebar renders it as HTML via
+ * `renderCardAiAnalysisHtml`), not JSON — unlike `findFlawsPrompt`'s scoring
+ * rubric in debate-speech-writer, this is read by a debater, not parsed.
  */
 export const FIND_FLAWS_AND_EXTENSIONS_PROMPT = `You are a debate coach reviewing one piece of evidence (a "card").
 

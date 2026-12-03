@@ -109,10 +109,33 @@ describe("AiAnalysisSidebar", () => {
 
   it("renders the AI result only when there is one", async () => {
     await render();
-    expect(view.container.querySelector("pre")).toBeNull();
+    expect(view.container.querySelector(".prose")).toBeNull();
     await view.unmount();
     await render({ aiResult: "The analysis" });
-    expect(view.container.querySelector("pre")!.textContent).toBe("The analysis");
+    expect(view.container.querySelector(".prose")!.textContent).toContain("The analysis");
+  });
+
+  it("renders card analysis Markdown as HTML headings and lists", async () => {
+    const analysis = [
+      "## Claim",
+      "Western hegemony is ending.",
+      "",
+      "## Support score",
+      "7 / 10",
+      "",
+      "## Flaws",
+      "- Overclaims the tag",
+      "- Missing internal link",
+      "",
+      "## Extensions",
+      "- Draw out multipolarity impacts",
+    ].join("\n");
+    await render({ aiResult: analysis });
+    const prose = view.container.querySelector(".prose")!;
+    expect(prose.querySelector("h2")?.textContent).toBe("Claim");
+    expect(prose.querySelectorAll("ul li").length).toBeGreaterThanOrEqual(3);
+    expect(prose.textContent).toContain("7 / 10");
+    expect(prose.querySelector("pre")).toBeNull();
   });
 
   it("calls both close and collapse from the header button", async () => {
