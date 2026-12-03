@@ -3,24 +3,37 @@ title: "History Changelog"
 icon: FileText
 ---
 # Changelog
+{/* changelog-sync: 3ffea9c9f89611a9bcc641446812d8059e547e5c */}
 
 # AI Debate Era (MVP, 2026+)
 
-## November 2026 (so far) — 607 commits
+## December 2026 (so far) — 120 commits
 
-**Saved-data management and restore in Settings, all-time rankings across fifty seasons, school pages with mascots and history, fallacy hints across practice, personal document addresses, and openCaselist team sync**.
+**Discord-style forums, organization blogs, a rankings polish pass, biweekly digests, and desktop installs for Arch/AUR**.
 
-- Rankings: **school pages gained a Historical legend** with yearly best-team strength back to each school's first TOC, all-time and decade ranks, title counts, an All seasons NDT points modal, CEDA and NDCA titles, and places moved since last month's rankings (or the last available); **team handles now use debaters' last names**; the Schools table opens instantly.
+- Forums: **Discord-style channels, threaded or flat replies, markdown with mentions, reactions, pins, locks, edits, reports and unread tracking**, with a Channel sidebar on phones and desktops.
+- Community: **organization homepages and blogs** land in the News feed; Settings → Notifications gains **per-category Notices and Emails** preferences; a **biweekly digest email** with admin builder, cron and Digest preference.
+- Rankings: **All Time Greatest Legends marquee** across college Policy, HS Policy, Forum and Individual; **rating tier badges** (Top / Elite / Legend / Perfect 10) on every team card; **team hover uses a compact radar** instead of THIS SEASON stats; **prior-season Aff/Neg/Elim rates** from Tabroom; a season stepper that loops through All time; **10.0 only for balanced teams**; college decade chart expanded to Top 20; school profiles put history and strength side by side with website links.
+- Predictions: **Yes/No "Will this team win this major?" markets** for each division's top 10; matchup simulator and markets open from team-profile header buttons.
+- Journal: **Volume 1 (2027)** packages the five papers under CC BY-NC 4.0, with Call for Papers holding peer review, licensing, fees and "Why publish".
+- Videos and shell: **start-speech preference** for newly opened videos; descriptions hidden in library grid and list rows; Features page leads with CARDS, drops chrome from feature cards; homepage Pre-Round Intelligence moves under Practice & Coaching.
+- Desktop and voice: **local folders in My Personal Files**; **Arch/AUR pacman bundle** for the Tauri app; **Kokoro is the default TTS**, with Deepgram Aura capped per account per day.
+- Docs and editor: Ask AI suggested questions move into a **two-column dropdown**; the app sidebar stays open on MDX docs pages; Marks merge into one **Show annotations** switch; summary tags become a gutter icon; Debate Editor toolbar polish.
+
+## November 2026 — 1,475 commits
+
+**Saved-data management across every tool, Extinction.GG rankings with Who-debated-whom graphs, school pages with mascots and history, playlists and lecture Top 10s, fallacy hints across practice, personal document addresses, and openCaselist team sync**.
+
+- Rankings: **Extinction.GG became the rankings source** with rescaled 0–10 ratings and Legend badges; **school pages gained a Historical legend** with yearly best-team strength back to each school's first TOC, all-time and decade ranks, title counts, an All seasons NDT points modal, CEDA and NDCA titles, and places moved since last month; **Who debated whom** graphs for past seasons (including Parli), with round videos, Color by state and Tabroom history sync; **Parli Top 20**, HS Top 20 over twenty years, GOAT links and school wordmarks; **team handles now use debaters' last names**; Coaching → **Tournament results** opens saved results.
 - Schools and logos: **every school logo and its spellings resolve**, logos sorted into colleges, high schools and organizations, **school mascots on school pages and watch-page team cards**, and Settings toggles to hide mascots or logos.
-- Caselist: **sync one team's openCaselist pages, cites and docx files** from the admin panel or a button on team and school pages.
-- Settings: **Saved to your account now searches, renames, opens, exports and restores** saved docs, flows, rounds, drill sets and word-count rounds; **shows where each tool saves** and account tool-sync status in Settings → General.
-- Practice: **fallacy hints** in Word-Count Speeches, Practice vs AI drafts, Speech Transcript Summaries, Argument Trees, AI outcome responses and round-sidebar speech docs; **online challenges against players and AI** with a Practice sidebar section; **coaching personas for AI Coach Mode**, remembered per account; argument maps download as SVG, PNG or PDF; volunteer-to-coach and team-needs-a-coach signups.
-- Videos: **Speech AI picks each round's aff and 2NR arguments**, debaters' last names fill initials-only teams, computed titles for every round video, tournament names saved without years, uploads of the same round stacked into one playlist, view counts in ten color tiers, quiet breaks skipped between speeches, the topic season under the year badge, and an Incomplete videos admin tab with bulk auto-fill.
-- Rounds: **play a joined round recording beside its speech doc**, synced to the estimated card with captions and an H1/H2/H3 outline; pop the mini player out into the desktop app.
-- Read aloud: **Kokoro read-aloud per paragraph in the Debate Editor** with progress; a Voice button on Synergy Slayer pages; Cloudflare read-aloud fixed.
-- Help docs: **Questions use the hosting site's AI without forced sign-in**, with Markdown, collapsible, publicly saved answers asked only once; page titles with hover breadcrumbs; a citation style switcher and Chicago-order references on Synergy Slayer; the Nietzsche section and the November 2026 revision of Synergy Slayer of Critiques; **the Debate AI Collective Consciousness paper**.
-- New tools: **Paper to Web AI turns any PDF or paper link into Synergy Slayer-style MDX**; forums gained categories, thread likes, sort orders and collapsible reply trees; Topic Starters get one tree per topic code; LD Nationals 2025 and 2026 topics added; LD/PF topic codes now put the letter before the year.
-- Platform: fewer sign-in and server errors; free AI models use your own key first; a School Names, Logos and Trademarks section in the Terms and Privacy Policy; credits now sell through a $10 payment link; search-engine fixes.
+- Caselist: **sync one team's openCaselist pages, cites and docx files** from the admin panel or a button on team and school pages; current-season scrapes prioritize highest-ranked teams.
+- Settings and account: **Saved to your account searches, renames, opens, exports and restores** docs, flows, rounds, drills, strategies, briefings, personas, coach materials, flashcards, quick cards, topic sprints and more; **Debate Account** adds passkeys, two-factor and API keys; **multi-session account switching**; sync panel shows where each tool saves.
+- Practice: **fallacy hints** across Word-Count Speeches, Practice vs AI, transcripts, Argument Trees, AI outcomes and round-sidebar docs; **online challenges against players and AI**; **coaching personas** remembered per account; Debate History shows **win rate by level**, argument length per speech, pagination and Markdown download; argument maps export as SVG, PNG or PDF.
+- Videos: **playlist manager** with Favorites, pre-made Greatest lists, **Top 10 lecture playlists** and Greatest of All Time 300; **Speech AI** picks aff and 2NR arguments; computed titles, stacked same-round uploads, view-count color tiers, Reveal decision on watch pages, Open Public / Super Debate categories, and an Incomplete videos admin tab.
+- Rounds: **play a joined round recording beside its speech doc**, synced to the estimated card with captions and outline; **live round radio**; pop the mini player into the desktop app; **My Personal Documents** addresses at `/<username>/<folder>/<doc>`.
+- Read aloud and Marks: **Kokoro read-aloud per paragraph** in the Debate Editor; Voice on Synergy Slayer; **summary tags**, Emphasizing words and Minimize unread in the Marks menu; cites and quotes can read in their own voices.
+- Help docs and journal: docs **Questions use the hosting site's AI without forced sign-in**; page titles with hover breadcrumbs; citation style switcher; **five Synergy Slayer papers** plus the Collective Consciousness paper; **About Journal** with Peer Review, Licensing, Fees and Editorial Board; Topic Starters at `/<topic code>/…`; Ctrl/Cmd+F find-in-page; Navigation menu with Previous/Next.
+- Shell and platform: main nav **collapses to an icon rail** when the editor is open; Research/Prep workspaces merged with a Research Agents entry; **dark multi-column footer** with social icons; **iOS .ipa download with sideload guide**; School Names, Logos and Trademarks in Terms and Privacy; credits via a $10 payment link.
 
 ## October 2026 — 1,079 commits
 
@@ -178,7 +191,8 @@ Jul 2026       9  ▏
 Aug 2026     363  ███████▎
 Sep 2026   1,024  ████████████████████▌
 Oct 2026   1,079  █████████████████████▋
-Nov 2026     333  ██████▋
+Nov 2026   1,475  █████████████████████████████▌
+Dec 2026     120  ██▍
 ```
 
 ### Tournaments Tabroom

@@ -107,15 +107,15 @@ describe("RankingsTable rating badges", () => {
     }),
   );
 
-  it("gives a 10.0 the diamond Perfect 10 badge, 9.9 gold Legend, 8.0 silver Elite, 7.4 plain Master, and 5.9 none", () => {
+  it("gives a 10.0 the diamond Perfect 10 badge, 9.9 gold Legend, 8.0 silver Top, 7.4 plain Elite, and 5.9 none", () => {
     expect(html.match(/data-rating-tier="diamond"/g)).toHaveLength(1);
     expect(html.match(/data-rating-tier="gold"/g)).toHaveLength(1);
     expect(html.match(/data-rating-tier="silver"/g)).toHaveLength(1);
     expect(html.match(/data-rating-tier="bronze"/g)).toHaveLength(1);
-    expect(html).toContain(">Master<");
+    expect(html).toContain(">Elite<");
     expect(html).toContain(">Perfect 10<");
     expect(html).toContain(">Legend<");
-    expect(html).toContain(">Elite<");
+    expect(html).toContain(">Top<");
     expect(html).toContain('aria-label="10.0"');
     expect(html).toContain('aria-label="9.9"');
     expect(html).toContain('aria-label="7.4"');

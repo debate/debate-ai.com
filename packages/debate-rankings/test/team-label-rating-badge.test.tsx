@@ -1,6 +1,6 @@
 /**
  * @fileoverview The rating badge on every team label: `TeamLabel` draws the
- * badge its `rating` earns (silver Elite, gold Legend, diamond Perfect 10, as
+ * badge its `rating` earns (silver Top, gold Legend, diamond Perfect 10, as
  * `ratingBadgeTier` decides) at the bottom of the pill, below the school and
  * last names, and nothing when the rating is missing or earns no tier.
  * `TeamCodeLabel` reads the rating off its rankings row, so the video, tournament
@@ -22,7 +22,7 @@ const row = (extra: Record<string, unknown> = {}) =>
 
 describe("TeamLabel rating badge", () => {
   it.each([
-    [85, "silver", "Elite"],
+    [85, "silver", "Top"],
     [95, "gold", "Legend"],
     [100, "diamond", "Perfect 10"],
   ])("draws the %s rating's %s tier as %s", (rating, tier, word) => {
@@ -48,7 +48,7 @@ describe("TeamLabel rating badge", () => {
   })
 
   it("draws nothing without a rating or when the rating earns no tier", () => {
-    for (const rating of [undefined, null, Number.NaN, 0, 70]) {
+    for (const rating of [undefined, null, Number.NaN, 0, 50]) {
       expect(ratingBadgeTier(rating)).toBeNull()
       expect(label({ rating })).not.toContain("data-rating-tier")
     }
