@@ -3,13 +3,12 @@
  * @fileoverview Lazily loads past-season Aff/Neg/Elim win rates from
  * `data/season-side-win-rates/<format>/<season>.json` (written by
  * `bun run sync-side-win-rates`). Each season is its own chunk under Vite;
- * Bun / plain Node fall back to a filesystem read.
+ * Bun / plain Node fall back to a filesystem read (dynamic `node:*` imports
+ * only — never at module top level, or the desktop/webview client crashes
+ * with `fileURLToPath is not a function` when Vite stubs `node:url`).
  * @module @debate-ai/rankings/season-side-win-rates-data
  */
 
-import { existsSync, readFileSync } from "node:fs"
-import { dirname, join } from "node:path"
-import { fileURLToPath } from "node:url"
 import type { HeadToHeadFormat } from "./leaderboard/network/headToHeadSeasons"
 import type { RankingDatasetId } from "./types"
 import {
@@ -46,13 +45,25 @@ for (const [path, load] of Object.entries(FILES)) {
   if (key) BY_KEY.set(`${key[0]}/${key[1]}`, load)
 }
 
-const DATA_DIR = join(dirname(fileURLToPath(import.meta.url)), "../data/season-side-win-rates")
-
-/** Filesystem read used when Vite did not register the season (Bun CLI / tests). */
-function readSeasonFile(format: HeadToHeadFormat, season: number): SeasonSideWinRatesFile | null {
-  const path = join(DATA_DIR, format, `${season}.json`)
-  if (!existsSync(path)) return null
+/**
+ * Filesystem read used when Vite did not register the season (Bun CLI / tests).
+ * Dynamic imports keep `node:fs` / `node:url` out of the browser module graph's
+ * eager init — static `fileURLToPath(import.meta.url)` at top level is what
+ * broke Debate AI desktop after this loader shipped.
+ */
+async function readSeasonFile(
+  format: HeadToHeadFormat,
+  season: number,
+): Promise<SeasonSideWinRatesFile | null> {
   try {
+    const [{ existsSync, readFileSync }, { dirname, join }, { fileURLToPath }] = await Promise.all([
+      import("node:fs"),
+      import("node:path"),
+      import("node:url"),
+    ])
+    const dataDir = join(dirname(fileURLToPath(import.meta.url)), "../data/season-side-win-rates")
+    const path = join(dataDir, format, `${season}.json`)
+    if (!existsSync(path)) return null
     return JSON.parse(readFileSync(path, "utf8")) as SeasonSideWinRatesFile
   } catch {
     return null
@@ -72,7 +83,7 @@ export function loadSeasonSideWinRatesFile(
     const load = BY_KEY.get(key)
     hit = load
       ? load().then((mod) => ((mod as { default?: SeasonSideWinRatesFile }).default ?? mod) as SeasonSideWinRatesFile)
-      : Promise.resolve(readSeasonFile(format, season))
+      : readSeasonFile(format, season)
     hit.catch(() => cache.delete(key))
     cache.set(key, hit)
   }
