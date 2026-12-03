@@ -140,30 +140,20 @@ export async function withdrawRegistration(db: Db, tournId: number, userId: stri
 
 /** Newest registrations first, optionally filtered to one tournament. */
 export async function listRegistrations(db: Db, tournId?: number): Promise<AdminTournamentRegistration[]> {
-  const rows = tournId
-    ? await db
-        .select({
-          registration: tournamentRegistrations,
-          userName: user.name,
-        })
-        .from(tournamentRegistrations)
-        .leftJoin(user, eq(user.id, tournamentRegistrations.userId))
-        .where(eq(tournamentRegistrations.tournId, tournId))
-        .orderBy(desc(tournamentRegistrations.createdAt))
-        .limit(MAX_ADMIN_REGISTRATION_ROWS)
-    : await db
-        .select({
-          registration: tournamentRegistrations,
-          userName: user.name,
-        })
-        .from(tournamentRegistrations)
-        .leftJoin(user, eq(user.id, tournamentRegistrations.userId))
-        .orderBy(desc(tournamentRegistrations.createdAt))
-        .limit(MAX_ADMIN_REGISTRATION_ROWS);
+  const rows: Array<{ registration: TournamentRegistrationRow; userName: string | null }> = await db
+    .select({
+      registration: tournamentRegistrations,
+      userName: user.name,
+    })
+    .from(tournamentRegistrations)
+    .leftJoin(user, eq(user.id, tournamentRegistrations.userId))
+    .where(tournId != null ? eq(tournamentRegistrations.tournId, tournId) : undefined)
+    .orderBy(desc(tournamentRegistrations.createdAt))
+    .limit(MAX_ADMIN_REGISTRATION_ROWS);
 
-  return rows.map(({ registration, userName }) => ({
-    ...toView(registration),
-    userName: userName ?? null,
+  return rows.map((row) => ({
+    ...toView(row.registration),
+    userName: row.userName ?? null,
   }));
 }
 
