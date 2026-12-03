@@ -19,3 +19,4 @@ export { TeamCalendarPanel } from "./TeamCalendarPanel";
 export { TopicSprintPanel, type TopicSprintPanelProps } from "./TopicSprintPanel";
 export { ContactsPanel, ContactAvatar, AddContactSearch, UserLine, type ContactsPanelProps } from "./ContactsPanel";
 export { SharedCardsPanel, type SharedCardsPanelProps } from "./SharedCardsPanel";
+export { DirectMessageDock, type DirectMessageDockProps } from "./DirectMessageDock";

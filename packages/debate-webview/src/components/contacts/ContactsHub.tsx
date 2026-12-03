@@ -13,11 +13,12 @@
  * lands on the Shared tab.
  */
 
-import { Suspense, useCallback } from "react"
+import { Suspense, useCallback, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import {
   ContactsPanel,
   SharedCardsPanel,
+  openDirectMessage,
   useCardShares,
   useContacts,
   type CardShareEntry,
@@ -42,6 +43,15 @@ function ContactsHubInner() {
     (contact: ContactEntry) => router.push(`/reason-editor?shareWith=${encodeURIComponent(contact.user.id)}`),
     [router],
   )
+  const messageWith = useCallback((contact: ContactEntry) => openDirectMessage(contact.user), [])
+
+  // Deep link from a direct_message notification: `/contacts?message=<userId>`.
+  useEffect(() => {
+    const peerId = searchParams.get("message")?.trim()
+    if (!peerId || !isAuthenticated || !contacts.loaded) return
+    const match = contacts.contacts.find((c) => c.user.id === peerId)
+    if (match) openDirectMessage(match.user)
+  }, [searchParams, isAuthenticated, contacts.loaded, contacts.contacts])
 
   const initialTab = searchParams.get("tab") === "shared" ? "shared" : "contacts"
 
@@ -66,7 +76,12 @@ function ContactsHubInner() {
         </TabsTrigger>
       </TabsList>
       <TabsContent value="contacts">
-        <ContactsPanel enabled={isAuthenticated} contacts={contacts} onShareWith={shareWith} />
+        <ContactsPanel
+          enabled={isAuthenticated}
+          contacts={contacts}
+          onShareWith={shareWith}
+          onMessageWith={messageWith}
+        />
       </TabsContent>
       <TabsContent value="shared">
         <SharedCardsPanel

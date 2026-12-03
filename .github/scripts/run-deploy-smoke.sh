@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Start the built Worker locally, run the five Puppeteer smoke checks, stop.
-# Used as a hard gate before Cloudflare migrations / deploy.
+# Start the built Worker locally, run the ten critical Puppeteer checks, stop.
+# Used as the only hard test gate before Cloudflare migrations / deploy.
+# The full Vitest suite is informational and never blocks this path.
 set -euo pipefail
 
 APP="${SMOKE_APP:-debate-web}"
@@ -10,6 +11,9 @@ BASE_URL="${SMOKE_BASE_URL:-http://127.0.0.1:${PORT}}"
 SMOKE_DIR="${RUNNER_TEMP:-/tmp}/debate-deploy-smoke"
 WRANGLER_LOG="${RUNNER_TEMP:-/tmp}/wrangler-smoke.log"
 PID_FILE="${RUNNER_TEMP:-/tmp}/wrangler-smoke.pid"
+# Written next to the real config so relative paths (main, assets) still resolve.
+SMOKE_WRANGLER="${APP_DIR}/wrangler.smoke.json"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 if [[ ! -d "${APP_DIR}" ]]; then
   echo "::error::Smoke gate: ${APP_DIR} does not exist."
@@ -35,26 +39,141 @@ cleanup() {
     fi
     rm -f "${PID_FILE}"
   fi
+  rm -f "${SMOKE_WRANGLER}"
 }
 trap cleanup EXIT
 
-echo "### Deploy smoke gate" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+echo "### Critical deploy tests (10)" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 echo >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 echo "- App: \`${APP}\`" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 echo "- Base URL: \`${BASE_URL}\`" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+echo "- Gate: only these 10 checks block migrate/deploy; full Vitest does not." >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
 echo "Installing Puppeteer into ${SMOKE_DIR}"
 mkdir -p "${SMOKE_DIR}"
 # Isolated install so the workspace lockfile / package.json stay untouched.
+# PUPPETEER_CACHE_DIR keeps Chromium on the runner temp volume.
+export PUPPETEER_CACHE_DIR="${SMOKE_DIR}/.cache/puppeteer"
+mkdir -p "${PUPPETEER_CACHE_DIR}"
 (
   cd "${SMOKE_DIR}"
   npm init -y >/dev/null 2>&1
-  npm install --no-fund --no-audit puppeteer@24
+  # --foreground-scripts + ignore-scripts=false: some runners / npm configs
+  # deny lifecycle scripts ("allowScripts"), which skips the Chromium download.
+  npm install --no-fund --no-audit --foreground-scripts --ignore-scripts=false puppeteer@24
+  # Explicit browser fetch covers the case where postinstall was still skipped
+  # (npm "allowScripts" / ignore-scripts denials leave the package importable
+  # but without Chromium).
+  ./node_modules/.bin/puppeteer browsers install chrome
 )
+
+# ESM resolves packages from the importing file's directory, not NODE_PATH.
+# Run the smoke script from the temp install so `import "puppeteer"` works.
+cp "${SCRIPT_DIR}/deploy-smoke.mjs" "${SMOKE_DIR}/deploy-smoke.mjs"
+
+# Build a smoke-only Wrangler config: drop KV bindings that lack an `id`.
+# Production wrangler.jsonc intentionally omits DB_BACKUPS_KV.id (provisioned
+# on first deploy); `wrangler dev --remote` refuses to start without one.
+# Smoke tests never touch that binding — omitting it is safe and keeps both
+# remote and local paths startable.
+prepare_smoke_wrangler_config() {
+  local src=""
+  if [[ -f "${APP_DIR}/wrangler.jsonc" ]]; then
+    src="${APP_DIR}/wrangler.jsonc"
+  elif [[ -f "${APP_DIR}/wrangler.json" ]]; then
+    src="${APP_DIR}/wrangler.json"
+  else
+    echo "::error::Smoke gate: no wrangler.json(c) to patch for smoke."
+    exit 1
+  fi
+
+  node --input-type=module - "${src}" "${SMOKE_WRANGLER}" <<'NODE'
+import { readFileSync, writeFileSync } from "node:fs";
+
+const [src, dest] = process.argv.slice(2);
+const raw = readFileSync(src, "utf8");
+// Strip // and /* */ comments outside of strings (good enough for our jsonc).
+let out = "";
+let i = 0;
+let inStr = false;
+let strQuote = "";
+let escaped = false;
+while (i < raw.length) {
+  const ch = raw[i];
+  const next = raw[i + 1];
+  if (inStr) {
+    out += ch;
+    if (escaped) escaped = false;
+    else if (ch === "\\") escaped = true;
+    else if (ch === strQuote) inStr = false;
+    i += 1;
+    continue;
+  }
+  if (ch === '"' || ch === "'") {
+    inStr = true;
+    strQuote = ch;
+    out += ch;
+    i += 1;
+    continue;
+  }
+  if (ch === "/" && next === "/") {
+    i += 2;
+    while (i < raw.length && raw[i] !== "\n") i += 1;
+    continue;
+  }
+  if (ch === "/" && next === "*") {
+    i += 2;
+    while (i < raw.length && !(raw[i] === "*" && raw[i + 1] === "/")) i += 1;
+    i += 2;
+    continue;
+  }
+  out += ch;
+  i += 1;
+}
+
+const config = JSON.parse(out);
+
+function dropIdLessKv(list) {
+  if (!Array.isArray(list)) return list;
+  const kept = list.filter((b) => b && typeof b === "object" && b.id);
+  return kept;
+}
+
+let dropped = 0;
+if (Array.isArray(config.kv_namespaces)) {
+  const before = config.kv_namespaces.length;
+  config.kv_namespaces = dropIdLessKv(config.kv_namespaces);
+  dropped += before - config.kv_namespaces.length;
+  if (config.kv_namespaces.length === 0) delete config.kv_namespaces;
+}
+
+if (config.env && typeof config.env === "object") {
+  for (const envCfg of Object.values(config.env)) {
+    if (!envCfg || typeof envCfg !== "object") continue;
+    if (!Array.isArray(envCfg.kv_namespaces)) continue;
+    const before = envCfg.kv_namespaces.length;
+    envCfg.kv_namespaces = dropIdLessKv(envCfg.kv_namespaces);
+    dropped += before - envCfg.kv_namespaces.length;
+    if (envCfg.kv_namespaces.length === 0) delete envCfg.kv_namespaces;
+  }
+}
+
+if (dropped > 0) {
+  console.log(`Smoke wrangler: dropped ${dropped} KV binding(s) without id`);
+}
+
+writeFileSync(dest, `${JSON.stringify(config, null, 2)}\n`);
+console.log(`Smoke wrangler config → ${dest}`);
+NODE
+}
+
+prepare_smoke_wrangler_config
 
 start_wrangler() {
   local -a args=("$@")
   cleanup
+  # cleanup removes the smoke config; recreate it after stopping the prior process.
+  prepare_smoke_wrangler_config
   : >"${WRANGLER_LOG}"
   echo "Starting Worker: bunx wrangler ${args[*]} (cwd=${APP_DIR})"
   (
@@ -88,7 +207,7 @@ wait_for_ready() {
 # the environment (Configure Cloudflare auth step). Fall back to local if
 # remote does not come up — the videos API still returns library data via its
 # JSON fallback, which is enough for the data-path check.
-WRANGLER_BASE=(dev --ip 127.0.0.1 --port "${PORT}")
+WRANGLER_BASE=(dev --ip 127.0.0.1 --port "${PORT}" --config wrangler.smoke.json)
 REQUIRE_SQL="false"
 TRY_REMOTE=0
 if [[ "${DEPLOY_PRODUCTION:-}" == "true" && -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]]; then
@@ -123,19 +242,23 @@ else
   fi
 fi
 
-echo "Running five Puppeteer smoke tests…"
+echo "Running 10 critical Puppeteer deploy tests…"
 export SMOKE_BASE_URL="${BASE_URL}"
 export SMOKE_REQUIRE_SQL="${REQUIRE_SQL}"
-export NODE_PATH="${SMOKE_DIR}/node_modules${NODE_PATH:+:${NODE_PATH}}"
+# Keep Chromium resolution pointed at the cache we populated above.
+export PUPPETEER_CACHE_DIR="${PUPPETEER_CACHE_DIR}"
 
 set +e
-node "$(dirname "$0")/deploy-smoke.mjs"
+(
+  cd "${SMOKE_DIR}"
+  node ./deploy-smoke.mjs
+)
 status=$?
 set -e
 
 if [[ "${status}" -ne 0 ]]; then
-  echo "::error::Deploy smoke gate failed — Cloudflare deploy is blocked."
-  echo "**Deploy smoke gate failed; deploy blocked.**" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+  echo "::error::Critical deploy tests failed — Cloudflare deploy is blocked."
+  echo "**Critical deploy tests failed; deploy blocked.**" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
   echo "Wrangler log (tail):" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
   echo '```' >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
   tail -n 40 "${WRANGLER_LOG}" >> "${GITHUB_STEP_SUMMARY:-/dev/null}" || true
@@ -143,5 +266,5 @@ if [[ "${status}" -ne 0 ]]; then
   exit "${status}"
 fi
 
-echo "**Deploy smoke gate: all 5 checks passed.**" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
-echo "Smoke gate passed."
+echo "**Critical deploy tests: all 10 checks passed.**" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+echo "Critical deploy gate passed."

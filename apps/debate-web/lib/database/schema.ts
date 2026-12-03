@@ -2271,6 +2271,41 @@ export const contactGroupMembers = sqliteTable(
 
 export type UserPresenceRow = typeof userPresence.$inferSelect;
 
+// 1:1 direct messages between accepted contacts (or org teammates). Rows are
+// directed: `sender` wrote `body` to `recipient`. Either participant may read
+// the thread; blocking severs further sends (existing rows stay for history
+// until cascade-delete on account removal). DDL also ships as
+// `migrations/0008_direct_messages.sql` and
+// `lib/contacts/ensure-message-tables.ts` for live D1.
+export const directMessages = sqliteTable(
+  "direct_messages",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    senderId: text("sender_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    recipientId: text("recipient_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    /** When the recipient first opened/read this message. */
+    readAt: integer("read_at", { mode: "timestamp" }),
+  },
+  (table) => ({
+    pairCreatedIdx: index("idx_direct_messages_pair_created").on(
+      table.senderId,
+      table.recipientId,
+      table.createdAt,
+    ),
+    recipientUnreadIdx: index("idx_direct_messages_recipient").on(table.recipientId, table.readAt),
+  }),
+);
+
+export type DirectMessageRow = typeof directMessages.$inferSelect;
+
 // Debate card library — the searchable corpus behind /cards, loaded from the
 // published Parquet shards by `debate-cards-upload` (the CLI in
 // packages/debate-search-evidence/src/cli) or by the admin panel's Parquet
@@ -4429,3 +4464,44 @@ export const citationAuthors = sqliteTable(
     authorIdx: index("idx_citation_authors_author").on(table.authorId, table.citationId),
   }),
 );
+
+// Site-side tournament registrations (`/api/tournament-registrations`): interest
+// sign-ups on Debate AI for any listed tournament (hosted or Tabroom). Distinct
+// from Tabroom entry registration. Created on first use by
+// `lib/tournament-registrations/ensure-tables.ts`.
+
+/** One account's registration of interest for one tournament. */
+export const tournamentRegistrations = sqliteTable(
+  "tournament_registrations",
+  {
+    id: text("id").primaryKey(),
+    tournId: integer("tourn_id").notNull(),
+    tournName: text("tourn_name").notNull().default(""),
+    /** `hosted` | `tabroom`. */
+    tournSource: text("tourn_source").notNull().default("tabroom"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** Contact email captured at signup (usually the account email). */
+    email: text("email").notNull(),
+    /** Display name captured at signup (usually the account name). */
+    name: text("name").notNull().default(""),
+    /** Optional school / team the registrant lists. */
+    school: text("school").notNull().default(""),
+    /** Optional free-form note (events of interest, etc.). */
+    note: text("note").notNull().default(""),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (table) => ({
+    tournUserIdx: uniqueIndex("idx_tournament_registrations_tourn_user").on(table.tournId, table.userId),
+    tournIdx: index("idx_tournament_registrations_tourn").on(table.tournId, table.createdAt),
+    createdIdx: index("idx_tournament_registrations_created").on(table.createdAt),
+  }),
+);
+
+export type TournamentRegistrationRow = typeof tournamentRegistrations.$inferSelect;

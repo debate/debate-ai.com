@@ -27,7 +27,7 @@ import { summarizeNdtHistory, type SchoolNdtSummary } from "./schoolRankingsSnap
 import { SchoolLogo } from "./SchoolLogo"
 import { SchoolStateCode, splitSchoolState } from "./SchoolStateCode"
 import { useSchoolLogo } from "./lib/school-art-settings"
-import { LegendaryBadge, ROW_TIER_CLASS, rowTier, type RowTier } from "./rowTier"
+import { ROW_TIER_CLASS, rowTier, type RowTier } from "./rowTier"
 import { RatingBadge } from "./RatingBadge"
 import { RatingDigits } from "./RatingDigits"
 import { TeamLabel } from "./team-label/TeamLabel"
@@ -74,12 +74,7 @@ const COLUMNS: Column[] = [
     label: "#",
     numeric: true,
     width: 120,
-    render: (r, tier, format) => (
-      <>
-        {tier === "legendary" && <LegendaryBadge format={format} />}
-        <span className="ml-1 font-semibold">{r.rank}</span>
-      </>
-    ),
+    render: (r) => <span className="font-semibold">{r.rank}</span>,
   },
   {
     key: "rankChange",
@@ -166,7 +161,10 @@ interface SchoolRankingsTableProps {
   rows: SchoolRanking[]
   /** How many top ranks are legendary, from the whole list ({@link legendaryCount}). */
   legendary: number
-  /** Short format label for the legend badge ("PF"), or omitted when the list spans every format. */
+  /**
+   * Short format label formerly used for the removed legend badge ("PF").
+   * Still accepted so callers need not change; it is unused in the table.
+   */
   format?: string
   /** Current sort state. */
   sort: SchoolSortState
