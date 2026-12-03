@@ -19,13 +19,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../../ui/primitives/dialog"
+import { cn } from "../../ui/lib/utils"
 import { useSession } from "../../lib/hooks/useSession"
-import { isFeedbackEmail, MAX_FEEDBACK_LENGTH } from "../../lib/feedback/feedback"
+import {
+  FEEDBACK_TYPES,
+  FEEDBACK_TYPE_LABELS,
+  isFeedbackEmail,
+  MAX_FEEDBACK_LENGTH,
+  type FeedbackType,
+} from "../../lib/feedback/feedback"
 
 export function FeedbackDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { user } = useSession()
   const [email, setEmail] = useState("")
   const [message, setMessage] = useState("")
+  const [type, setType] = useState<FeedbackType>("feedback")
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle")
   const [error, setError] = useState<string | null>(null)
 
@@ -39,6 +47,7 @@ export function FeedbackDialog({ open, onOpenChange }: { open: boolean; onOpenCh
     if (open && status === "sent") {
       setStatus("idle")
       setMessage("")
+      setType("feedback")
     }
     if (open) setError(null)
     // Runs on open only: resetting on a status change would hide the thank-you.
@@ -56,7 +65,7 @@ export function FeedbackDialog({ open, onOpenChange }: { open: boolean; onOpenCh
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), message, page: window.location.pathname }),
+        body: JSON.stringify({ email: email.trim(), message, type, page: window.location.pathname }),
       })
       const data = (await res.json().catch(() => ({}))) as { error?: string }
       if (!res.ok) throw new Error(data.error || "Could not send your feedback. Please try again.")
@@ -87,6 +96,36 @@ export function FeedbackDialog({ open, onOpenChange }: { open: boolean; onOpenCh
                 Ideas, bugs, anything. Write as much as you like — we&apos;ll reply by email if needed.
               </DialogDescription>
             </DialogHeader>
+            <div className="flex flex-col gap-2">
+              <Label id="feedback-type-label">Type</Label>
+              <div
+                role="radiogroup"
+                aria-labelledby="feedback-type-label"
+                className="bg-muted text-muted-foreground grid h-9 w-full grid-cols-3 items-center rounded-lg p-[3px]"
+              >
+                {FEEDBACK_TYPES.map((value) => {
+                  const selected = type === value
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => setType(value)}
+                      className={cn(
+                        "inline-flex h-[calc(100%-1px)] items-center justify-center rounded-md border border-transparent px-2 text-xs font-medium whitespace-nowrap transition-[color,box-shadow] sm:text-sm",
+                        "focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:outline-ring focus-visible:ring-[3px] focus-visible:outline-1",
+                        selected
+                          ? "bg-background text-foreground shadow-sm dark:border-input dark:bg-input/30"
+                          : "text-foreground dark:text-muted-foreground",
+                      )}
+                    >
+                      {FEEDBACK_TYPE_LABELS[value]}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
             <div className="flex flex-col gap-2">
               <Label htmlFor="feedback-email">Email</Label>
               <Input

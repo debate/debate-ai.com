@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "../../../ui/primitives/button";
 import { Input } from "../../../ui/primitives/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../../ui/primitives/card";
-import type { AdminFeedbackRow } from "../../../lib/feedback/feedback";
+import { FEEDBACK_TYPE_LABELS, type AdminFeedbackRow } from "../../../lib/feedback/feedback";
 
 /**
  * Feedback sent from the Settings footer's Feedback dialog
@@ -54,7 +54,9 @@ export function FeedbackPanel() {
     const q = query.trim().toLowerCase();
     if (!q) return rows ?? [];
     return (rows ?? []).filter((row) =>
-      [row.email, row.message, row.userName ?? "", row.page ?? ""].some((field) => field.toLowerCase().includes(q)),
+      [row.email, row.message, FEEDBACK_TYPE_LABELS[row.type], row.userName ?? "", row.page ?? ""].some((field) =>
+        field.toLowerCase().includes(q),
+      ),
     );
   }, [rows, query]);
 
@@ -102,6 +104,8 @@ export function FeedbackPanel() {
                       {row.email}
                     </a>
                     <span className="text-muted-foreground truncate text-xs">
+                      {FEEDBACK_TYPE_LABELS[row.type]}
+                      {" · "}
                       {row.userName ? `${row.userName} · ` : row.userId ? "" : "signed out · "}
                       {new Date(row.createdAt).toLocaleString()}
                       {row.page && ` · from ${row.page}`}
