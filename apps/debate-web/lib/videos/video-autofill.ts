@@ -139,7 +139,10 @@ function categoryKey(value: string): string {
  * The library shelf a model's category names, matched loosely: exact, then
  * ignoring case and punctuation ("Counterplans and Theory"), then one name
  * containing the other ("Critical Theory" → "Critique / Critical Theory").
- * `null` when nothing matches, so a made-up shelf never gets saved.
+ * When several shelves partially match (e.g. "Critical Theory" hits both
+ * Critique / Critical Theory and the shorter Theory shelf), the longest shelf
+ * whose key contains the model's name wins. `null` when nothing matches, so a
+ * made-up shelf never gets saved.
  */
 export function matchLectureCategory(value: string | null): string | null {
   if (!value) return null;
@@ -152,7 +155,15 @@ export function matchLectureCategory(value: string | null): string | null {
     const other = categoryKey(category);
     return other.length > 3 && key.length > 3 && (other.includes(key) || key.includes(other));
   });
-  return partial.length === 1 ? partial[0] : null;
+  if (partial.length === 0) return null;
+  if (partial.length === 1) return partial[0];
+  // Prefer "Critique / Critical Theory" over "Theory" when the model said
+  // "Critical Theory": shelves that contain the query, longest first.
+  const contained = partial
+    .filter((category) => categoryKey(category).includes(key))
+    .sort((a, b) => categoryKey(b).length - categoryKey(a).length);
+  if (contained.length > 0) return contained[0];
+  return null;
 }
 
 /**

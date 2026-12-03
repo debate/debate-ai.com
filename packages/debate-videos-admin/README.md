@@ -83,12 +83,14 @@ Categorizes lectures into topics (plus channel/title-forced shelves such as NSDA
 - Negative Strategy
 - Critique / Critical Theory
 - Counterplans & Theory
+- Theory
 - Topicality & Framework
 - Disadvantages
 - Impact Calculus & Evidence
 - Speaking & Delivery
-- Research & Flowing
-- Public Forum
+- Research & Flowing (shown as Research & Evidence)
+- Public Forum (shown as Forum Lectures)
+- LD Lectures
 - Demo Debates
 - Judge & Tournament Skills
 - Philosophy & IR Theory
@@ -97,6 +99,8 @@ Categorizes lectures into topics (plus channel/title-forced shelves such as NSDA
 - Congress
 - Mock Trial
 - Miscellaneous
+
+Bulk re-file of Miscellaneous / unsorted rows: `POST /api/admin/videos/reclassify-lectures` (`lib/videos/reclassify-unsorted-lectures.ts`).
 
 #### Video Classifier ([src/sync/youtube/parsers/video-classifier.ts](src/sync/youtube/parsers/video-classifier.ts))
 

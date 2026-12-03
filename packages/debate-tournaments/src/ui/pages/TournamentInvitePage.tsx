@@ -15,10 +15,14 @@ export function TournamentInvitePage({ invite }: { invite: TournamentInvite }) {
         <Fact label="Dates" value={`${formatDate(invite.start, invite.tz)} – ${formatDate(invite.end, invite.tz)}`} />
         <Fact label="Location" value={place || "—"} />
         <Fact
-          label="Registration"
+          label="Tabroom registration"
           value={invite.reg_end ? `Closes ${formatDate(invite.reg_end, invite.tz, true)}` : "—"}
         />
       </dl>
+      <p className="text-sm text-muted-foreground">
+        Use <span className="font-medium text-foreground">Register</span> above to sign up your interest on Debate AI.
+        Official entry still happens on Tabroom when the tournament uses it.
+      </p>
 
       <Section title={`Events (${invite.Events.length})`}>
         {invite.Events.length === 0 ? (
