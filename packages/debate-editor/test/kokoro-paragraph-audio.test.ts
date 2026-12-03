@@ -158,8 +158,46 @@ describe("streamKokoroParagraphs", () => {
       [1, 3, true],
       [2, 3, false],
     ]);
+    // Upload is fire-and-forget after each miss paragraph.
+    await vi.waitFor(() => expect(cache.puts).toEqual(["First.", "Third."]));
+  });
+
+  it("yields the first sentence before later pieces of the same paragraph finish", async () => {
+    let releaseRest!: () => void;
+    const restGate = new Promise<void>((resolve) => {
+      releaseRest = resolve;
+    });
+    let calls = 0;
+    const generate = vi.fn(async (piece: string) => {
+      calls += 1;
+      // Block every piece after the first so playback can start without them.
+      if (calls > 1) await restGate;
+      return { toBlob: () => floatWav(Array(Math.max(1, piece.length)).fill(0.5)) };
+    });
+    const load = async () => ({ generate });
+    // Long enough that speechChunks makes multiple pieces for one paragraph.
+    const text = `${"word ".repeat(70)}end. ${"more ".repeat(70)}done.`;
+    const iter = streamKokoroParagraphs(text, "af_heart", { cache: null, load })[Symbol.asyncIterator]();
+    const first = await iter.next();
+    expect(first.done).toBe(false);
+    expect(calls).toBeGreaterThanOrEqual(1);
+    // Later pieces are gated — a second clip must not arrive yet.
+    let secondDone = false;
+    const secondPromise = iter.next().then((result) => {
+      secondDone = true;
+      return result;
+    });
     await Promise.resolve();
-    expect(cache.puts).toEqual(["First.", "Third."]);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(secondDone).toBe(false);
+    releaseRest();
+    const second = await secondPromise;
+    expect(second.done).toBe(false);
+    expect(calls).toBeGreaterThan(1);
+    // Drain the rest so the producer finishes cleanly.
+    while (!(await iter.next()).done) {
+      /* continue */
+    }
   });
 
   it("stops quietly once aborted", async () => {
