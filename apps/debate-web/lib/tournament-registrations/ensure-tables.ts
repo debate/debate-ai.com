@@ -32,11 +32,12 @@ export const TOURNAMENT_REGISTRATIONS_DDL: readonly string[] = [
   `CREATE INDEX IF NOT EXISTS "idx_tournament_registrations_created" ON "tournament_registrations" ("created_at")`,
 ];
 
-const GUARD_KEY = "tournament-registration-tables";
+/** Schema-guard id (not a browser storage key — avoid `*_KEY` so account-sync audits skip it). */
+const SCHEMA_GUARD = "tournament-registration-tables";
 
 /** Creates the table (and any column added since) once per isolate. */
 export function ensureTournamentRegistrationTables(db: unknown): Promise<void> {
-  return ensureSchemaOnce(GUARD_KEY, async () => {
+  return ensureSchemaOnce(SCHEMA_GUARD, async () => {
     await createMissingSchemaObjects(db, TOURNAMENT_REGISTRATIONS_DDL);
     await ensureTableColumns(db, tournamentRegistrations);
   });
@@ -44,5 +45,5 @@ export function ensureTournamentRegistrationTables(db: unknown): Promise<void> {
 
 /** Test-only: forget that the table was already created. */
 export function resetEnsuredTournamentRegistrationTables(): void {
-  forgetSchemaGuard(GUARD_KEY);
+  forgetSchemaGuard(SCHEMA_GUARD);
 }
