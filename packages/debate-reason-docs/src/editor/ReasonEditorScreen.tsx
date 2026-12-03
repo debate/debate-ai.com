@@ -133,7 +133,7 @@ export function ReasonEditorScreen() {
       <Suspense>
         <ReasonDocsRouteSync />
       </Suspense>
-      {/* The app sidebar carrying these panels is `hidden md:flex`, so below
+      {/* The app sidebar carrying these panels is `flex max-md:hidden`, so below
           that breakpoint they ride along at the top of the editor instead.
           No height cap here on purpose: the panels already size themselves
           (and scroll internally), and a second cap on top would just clip

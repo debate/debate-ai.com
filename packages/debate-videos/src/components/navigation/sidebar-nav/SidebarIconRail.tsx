@@ -108,7 +108,9 @@ export function SidebarIconRail({ onExpand, footer, className }: SidebarIconRail
       data-app-chrome
       data-sidebar-rail
       className={cn(
-        "hidden md:flex sticky top-0 z-40 h-screen w-14 shrink-0 self-start flex-col items-center gap-1.5",
+        // `flex max-md:hidden` (not `hidden md:flex`): same docs.css trap as
+        // ResizableSidebarLayout — a late `.hidden` without `md:flex`.
+        "flex max-md:hidden sticky top-0 z-40 h-screen w-14 shrink-0 self-start flex-col items-center gap-1.5",
         "border-r border-border bg-muted/40 py-3",
         className,
       )}

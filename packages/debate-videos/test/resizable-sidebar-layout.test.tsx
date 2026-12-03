@@ -121,6 +121,10 @@ describe("ResizableSidebarLayout width", () => {
     expect(aside(container).textContent).toContain("tree");
     expect(aside(container).textContent).toContain("account");
     expect(aside(container).hasAttribute("data-app-chrome")).toBe(true);
+    // Docs CSS re-emits `.hidden` without `md:flex`; mobile-hide must not rely on `hidden`.
+    expect(aside(container).className).toContain("flex");
+    expect(aside(container).className).toContain("max-md:hidden");
+    expect(aside(container).className.split(/\s+/)).not.toContain("hidden");
     expect(container.querySelector('[role="separator"]')).not.toBeNull();
     expect(container.querySelector("main")!.parentElement!.className).toContain("content");
     expect(container.querySelector('[data-testid="group"]')!.className).toContain("row");
@@ -557,7 +561,9 @@ describe("ResizableSidebarLayout collapsedFooter", () => {
     expect(strip(container)).not.toBeNull();
     expect(strip(container)!.textContent).toContain("compact-account");
     expect(strip(container)!.className).toContain("w-14");
-    expect(strip(container)!.className).toContain("md:flex");
+    expect(strip(container)!.className).toContain("flex");
+    expect(strip(container)!.className).toContain("max-md:hidden");
+    expect(strip(container)!.className.split(/\s+/)).not.toContain("hidden");
     expect(container.firstElementChild!.firstElementChild).toBe(strip(container));
   });
 
