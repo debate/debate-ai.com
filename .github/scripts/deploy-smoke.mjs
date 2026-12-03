@@ -1,22 +1,31 @@
 #!/usr/bin/env node
 /**
- * Five essential Puppeteer smoke checks for the Cloudflare deploy gate.
+ * Ten critical Puppeteer checks for the Cloudflare deploy gate.
+ *
+ * This is the only test suite that blocks migrate / deploy. The full Vitest
+ * suite in the same workflow is informational and never holds the build.
  *
  * Targets the Worker under SMOKE_BASE_URL (default http://127.0.0.1:8787).
  * Any failure exits non-zero with a clear ::error:: line so the workflow
  * stops before migrations or `wrangler deploy`.
  *
- * 1. Homepage loads / renders
- * 2. Key APIs return data
- * 3. Database / data path works (videos API that hits D1, with JSON fallback)
- * 4. Videos page loads and is scrollable
- * 5. Developer docs load
+ *  1. Homepage loads / renders
+ *  2. Key APIs return data (/api/videos, /api/videos/meta)
+ *  3. Database / data path (videos list; sql when remote D1 is up)
+ *  4. Videos page loads and is scrollable
+ *  5. Developer docs load
+ *  6. Rankings page loads
+ *  7. Login page loads
+ *  8. Lectures page loads
+ *  9. Rankings API returns schools
+ * 10. Tournaments API returns data
  */
 import puppeteer from "puppeteer";
 
 const BASE = (process.env.SMOKE_BASE_URL || "http://127.0.0.1:8787").replace(/\/$/, "");
 const REQUIRE_SQL = process.env.SMOKE_REQUIRE_SQL === "true";
 const TIMEOUT_MS = Number(process.env.SMOKE_TIMEOUT_MS || 45_000);
+const CRITICAL_COUNT = 10;
 
 /** Chromium's Googlebot UA — Turnstile lets named crawlers through. */
 const CRAWLER_UA =
@@ -27,7 +36,7 @@ const failures = [];
 function fail(name, detail) {
   const message = `${name}: ${detail}`;
   failures.push(message);
-  console.error(`::error::Smoke test failed — ${message}`);
+  console.error(`::error::Critical test failed — ${message}`);
 }
 
 function ok(name, detail) {
@@ -60,15 +69,15 @@ async function fetchJson(page, path) {
   }, `${BASE}${path}`);
 }
 
-async function testHomepage(browser) {
-  const name = "1. Homepage loads";
+/** Shared page-load assertion: HTTP OK + non-empty body text. */
+async function assertPageLoads(browser, name, path, { minText = 20 } = {}) {
   await withPage(browser, async (page) => {
-    const response = await page.goto(`${BASE}/`, {
+    const response = await page.goto(`${BASE}${path}`, {
       waitUntil: "domcontentloaded",
     });
     const status = response?.status() ?? 0;
     if (status < 200 || status >= 400) {
-      fail(name, `HTTP ${status} for ${BASE}/`);
+      fail(name, `HTTP ${status} for ${BASE}${path}`);
       return;
     }
     await page.waitForSelector("body", { timeout: TIMEOUT_MS });
@@ -80,12 +89,16 @@ async function testHomepage(browser) {
         hasRoot: Boolean(body && body.children.length > 0),
       };
     });
-    if (!hasRoot || textLength < 20) {
+    if (!hasRoot || textLength < minText) {
       fail(name, `page rendered almost empty (title="${title}", textLength=${textLength})`);
       return;
     }
     ok(name, `HTTP ${status}, title="${title}", ~${textLength} chars`);
   });
+}
+
+async function testHomepage(browser) {
+  await assertPageLoads(browser, "1. Homepage loads", "/");
 }
 
 async function testKeyApis(browser) {
@@ -241,8 +254,57 @@ async function testDeveloperDocs(browser) {
   });
 }
 
+async function testRankingsPage(browser) {
+  await assertPageLoads(browser, "6. Rankings page loads", "/rank");
+}
+
+async function testLoginPage(browser) {
+  await assertPageLoads(browser, "7. Login page loads", "/login");
+}
+
+async function testLecturesPage(browser) {
+  await assertPageLoads(browser, "8. Lectures page loads", "/lectures");
+}
+
+async function testRankingsApi(browser) {
+  const name = "9. Rankings API returns schools";
+  await withPage(browser, async (page) => {
+    await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+    const { status, body } = await fetchJson(page, "/api/rankings/npdl/top-20");
+    if (status !== 200) {
+      fail(name, `/api/rankings/npdl/top-20 returned HTTP ${status}`);
+      return;
+    }
+    const schools = Array.isArray(body?.schools) ? body.schools : [];
+    if (schools.length < 1) {
+      fail(name, `expected schools[], got: ${JSON.stringify(body)?.slice(0, 200)}`);
+      return;
+    }
+    ok(name, `/api/rankings/npdl/top-20 → ${schools.length} schools (source=${body?.source ?? "?"})`);
+  });
+}
+
+async function testTournamentsApi(browser) {
+  const name = "10. Tournaments API returns data";
+  await withPage(browser, async (page) => {
+    await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+    const { status, body } = await fetchJson(page, "/api/tournaments");
+    if (status !== 200) {
+      fail(name, `/api/tournaments returned HTTP ${status}`);
+      return;
+    }
+    const tournaments = Array.isArray(body?.tournaments) ? body.tournaments : [];
+    const total = typeof body?.total === "number" ? body.total : tournaments.length;
+    if (tournaments.length < 1 && total < 1) {
+      fail(name, `expected tournaments data, got: ${JSON.stringify(body)?.slice(0, 200)}`);
+      return;
+    }
+    ok(name, `/api/tournaments → total=${total}, pageRows=${tournaments.length}`);
+  });
+}
+
 async function main() {
-  console.log(`Deploy smoke gate → ${BASE} (REQUIRE_SQL=${REQUIRE_SQL})`);
+  console.log(`Critical deploy gate (${CRITICAL_COUNT}) → ${BASE} (REQUIRE_SQL=${REQUIRE_SQL})`);
   const browser = await puppeteer.launch({
     headless: true,
     args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"],
@@ -254,20 +316,25 @@ async function main() {
     await testDatabasePath(browser);
     await testVideosPage(browser);
     await testDeveloperDocs(browser);
+    await testRankingsPage(browser);
+    await testLoginPage(browser);
+    await testLecturesPage(browser);
+    await testRankingsApi(browser);
+    await testTournamentsApi(browser);
   } finally {
     await browser.close().catch(() => undefined);
   }
 
   if (failures.length > 0) {
-    console.error(`\n${failures.length} of 5 smoke test(s) failed. Deploy is blocked.`);
+    console.error(`\n${failures.length} of ${CRITICAL_COUNT} critical test(s) failed. Deploy is blocked.`);
     for (const f of failures) console.error(` - ${f}`);
     process.exit(1);
   }
 
-  console.log("\nAll 5 deploy smoke tests passed.");
+  console.log(`\nAll ${CRITICAL_COUNT} critical deploy tests passed.`);
 }
 
 main().catch((error) => {
-  console.error(`::error::Smoke gate crashed: ${error?.stack || error}`);
+  console.error(`::error::Critical deploy gate crashed: ${error?.stack || error}`);
   process.exit(1);
 });

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Start the built Worker locally, run the five Puppeteer smoke checks, stop.
-# Used as a hard gate before Cloudflare migrations / deploy.
+# Start the built Worker locally, run the ten critical Puppeteer checks, stop.
+# Used as the only hard test gate before Cloudflare migrations / deploy.
+# The full Vitest suite is informational and never blocks this path.
 set -euo pipefail
 
 APP="${SMOKE_APP:-debate-web}"
@@ -42,10 +43,11 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "### Deploy smoke gate" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+echo "### Critical deploy tests (10)" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 echo >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 echo "- App: \`${APP}\`" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 echo "- Base URL: \`${BASE_URL}\`" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+echo "- Gate: only these 10 checks block migrate/deploy; full Vitest does not." >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
 echo "Installing Puppeteer into ${SMOKE_DIR}"
 mkdir -p "${SMOKE_DIR}"
@@ -240,7 +242,7 @@ else
   fi
 fi
 
-echo "Running five Puppeteer smoke tests…"
+echo "Running 10 critical Puppeteer deploy tests…"
 export SMOKE_BASE_URL="${BASE_URL}"
 export SMOKE_REQUIRE_SQL="${REQUIRE_SQL}"
 # Keep Chromium resolution pointed at the cache we populated above.
@@ -255,8 +257,8 @@ status=$?
 set -e
 
 if [[ "${status}" -ne 0 ]]; then
-  echo "::error::Deploy smoke gate failed — Cloudflare deploy is blocked."
-  echo "**Deploy smoke gate failed; deploy blocked.**" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+  echo "::error::Critical deploy tests failed — Cloudflare deploy is blocked."
+  echo "**Critical deploy tests failed; deploy blocked.**" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
   echo "Wrangler log (tail):" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
   echo '```' >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
   tail -n 40 "${WRANGLER_LOG}" >> "${GITHUB_STEP_SUMMARY:-/dev/null}" || true
@@ -264,5 +266,5 @@ if [[ "${status}" -ne 0 ]]; then
   exit "${status}"
 fi
 
-echo "**Deploy smoke gate: all 5 checks passed.**" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
-echo "Smoke gate passed."
+echo "**Critical deploy tests: all 10 checks passed.**" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+echo "Critical deploy gate passed."
