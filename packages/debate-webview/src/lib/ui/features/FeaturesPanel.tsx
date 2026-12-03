@@ -128,7 +128,7 @@ const DOCUMENTS_DRIVE_FOLDER_URL = `https://drive.google.com/drive/folders/${DOC
 /** One row of the README's badges, each linked where the README links it. */
 function ReadmeBadgeRow({ row }: { row: readonly ReadmeBadge[] }) {
   return (
-    <div className="flex flex-wrap items-center justify-center gap-1.5">
+    <div className="flex flex-wrap items-center justify-center gap-1.5 lg:justify-start">
       {row.map((badge) => {
         const image = (
           <img
@@ -731,13 +731,41 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
           <Reveal delay={80}>
             <h1 className="text-2xl leading-[0.9] font-bold tracking-tighter text-foreground sm:text-3xl lg:text-4xl">
               <span className="da-shimmer-text whitespace-nowrap">Fiat dream to destiny</span>
-              <span className="mt-3 block text-xl leading-snug font-semibold tracking-tight sm:text-2xl">
+              <span className="mt-3 block text-lg leading-snug font-semibold tracking-tight sm:text-xl">
                 If AI is humanity's last invention, then the debate on collective consciousness is the final frontier.
               </span>
             </h1>
           </Reveal>
 
+          {/* Under the slogan: the six store buttons (Chrome Web Store, Microsoft, Mac App Store, Linux, App Store, Google Play) in equal cells. Desktop badges come from the same library as the store
+              badges, pointed at the direct installers rather than the stores the macOS
+              and Windows artwork names. */}
+          <Reveal delay={120}>
+            <div
+              id="downloads"
+              className="mx-auto mt-6 flex w-full max-w-2xl scroll-mt-20 flex-col items-center gap-4 lg:mx-0"
+              data-testid="native-downloads"
+            >
+              <div className="flex w-full flex-wrap items-start justify-center gap-3 lg:justify-start" data-testid="desktop-downloads">
+                <ChromeExtensionCell />
+                {DESKTOP_DOWNLOADS.map((platform) => (
+                  <DesktopDownloadCell key={platform.id} platform={platform} />
+                ))}
+                <GooglePlayCell />
+              </div>
+            </div>
+          </Reveal>
 
+          <div className="mt-6 flex flex-col items-center gap-6 lg:items-start" data-testid="hero-badges">
+            <Reveal delay={340}>
+              {/* Homepage badge rows (see homepage-badges.ts). */}
+              <div className="flex flex-col items-center gap-2 lg:items-start" data-testid="readme-badges">
+                {HOMEPAGE_BADGE_ROWS.map((row, rowIndex) => (
+                  <ReadmeBadgeRow key={rowIndex} row={row} />
+                ))}
+              </div>
+            </Reveal>
+          </div>
 
           </div>
 
@@ -751,37 +779,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
                 <FeatureVideo />
               </Reveal>
             </div>
-
-            {/* Under the video: the six store buttons (Chrome Web Store, Microsoft, Mac App Store, Linux, App Store, Google Play) in equal cells. Desktop badges come from the same library as the store
-                badges, pointed at the direct installers rather than the stores the macOS
-                and Windows artwork names. */}
-            <Reveal delay={120}>
-              <div
-                id="downloads"
-                className="mx-auto flex w-full max-w-2xl scroll-mt-20 flex-col items-center gap-4"
-                data-testid="native-downloads"
-              >
-                <div className="flex w-full flex-wrap items-start justify-center gap-3" data-testid="desktop-downloads">
-                  <ChromeExtensionCell />
-                  {DESKTOP_DOWNLOADS.map((platform) => (
-                    <DesktopDownloadCell key={platform.id} platform={platform} />
-                  ))}
-                  <GooglePlayCell />
-                </div>
-              </div>
-            </Reveal>
           </div>
-          </div>
-
-          <div className="mt-12 flex flex-col items-center gap-6" data-testid="hero-badges">
-        <Reveal delay={340}>
-            {/* Homepage badge rows (see homepage-badges.ts). */}
-            <div className="flex flex-col items-center gap-2" data-testid="readme-badges">
-              {HOMEPAGE_BADGE_ROWS.map((row, rowIndex) => (
-                <ReadmeBadgeRow key={rowIndex} row={row} />
-              ))}
-            </div>
-          </Reveal>
           </div>
 
         </div>

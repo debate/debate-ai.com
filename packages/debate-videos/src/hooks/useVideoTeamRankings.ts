@@ -13,7 +13,7 @@
  * the team's past-season profile (`pastTeamHref`) instead.
  *
  * A caller showing one round (the watch page) can also opt in to past high
- * school seasons (`pastHs`): that season's Extinction.GG rankings are loaded
+ * school seasons (`pastHs`): that season's  rankings are loaded
  * and the team is matched there the way a current team is, so its label reads
  * the debaters' last names instead of the code's initials. Listings leave it
  * off, since each past season is a whole ratings file.

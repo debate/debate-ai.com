@@ -14,10 +14,11 @@
  * - **`null`** when neither gave audio — the caller falls back to the
  *   browser's built-in speech, so Read aloud always reads.
  *
- * Kokoro voices are made one paragraph at a time with a percentage per
- * paragraph, served from the site's shared R2 cache when another reader
+ * Kokoro voices stream sentence by sentence (with a percentage per
+ * paragraph), served from the site's shared R2 cache when another reader
  * already made that paragraph, and uploaded there when a signed-in reader
- * makes a new one (`kokoro-paragraph-audio.ts`).
+ * makes a new one (`kokoro-paragraph-audio.ts`). Playback starts after the
+ * first sentence; later sentences and paragraphs keep synthesizing ahead.
  *
  * The reader picks an engine and a voice (`READ_VOICE_OPTIONS`, grouped by
  * `READ_VOICE_ENGINES`): Kokoro in the browser first, Cloudflare Workers AI's
@@ -294,7 +295,7 @@ export const DEFAULT_QWKSEARCH_VOICE_URL = 'https://qwksearch.com/api/agent/voic
 /** Model speech: one clip, or clips to play one after another. */
 export type SpeechAudio = Blob | AsyncIterable<Blob>;
 
-/** Speaks text in a Kokoro voice on this device, one clip (paragraph) at a time. */
+/** Speaks text in a Kokoro voice on this device, one clip (sentence) at a time. */
 export type BrowserKokoro = (
   text: string,
   voice: string,
@@ -303,9 +304,10 @@ export type BrowserKokoro = (
 ) => AsyncIterable<Blob>;
 
 /**
- * The default `BrowserKokoro`: one paragraph at a time, from the site's R2
- * cache when someone already made it, else on this device (then uploaded).
- * See `kokoro-paragraph-audio.ts`.
+ * The default `BrowserKokoro`: sentence by sentence, from the site's R2
+ * cache when someone already made the paragraph, else on this device (then
+ * uploaded). Playback starts after the first sentence; later ones synthesize
+ * in the background. See `kokoro-paragraph-audio.ts`.
  */
 export const paragraphKokoro: BrowserKokoro = (text, voice, signal, onProgress) =>
   streamKokoroParagraphs(text, voice, { signal, onProgress });

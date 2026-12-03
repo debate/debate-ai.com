@@ -32,8 +32,15 @@ import { ALL_TOOLS } from "../../src/routes/tools/tool-groups"
  *   native editor workspaces with their own bespoke chrome (`/research/agents`
  *   is the `/research/docs` workspace without its own sidebar), not a
  *   standalone-tool page in `ToolPageHeader`'s sense.
+ * - `/rank` drops the shared tool chrome (back/Docs/eyebrow/title) so the
+ *   leaderboard filters and tables are the first content on the page.
  */
-const TOOLS_WITHOUT_TOOL_PAGE_HEADER = new Set(["/reason-editor", "/research/docs", "/research/agents"])
+const TOOLS_WITHOUT_TOOL_PAGE_HEADER = new Set([
+  "/reason-editor",
+  "/research/docs",
+  "/research/agents",
+  "/rank",
+])
 
 const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..")
 const ROUTES_DIR = join(PACKAGE_ROOT, "src", "routes")

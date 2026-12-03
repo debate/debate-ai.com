@@ -45,6 +45,7 @@ describe("CardContentViewer", () => {
     expect(markup).toContain("Smith")
     expect(markup).not.toContain("This is the full text of the card and it should not appear in the header.")
     expect(markup).toContain("Full card text")
+    expect(markup).toContain("card-star-rating")
   })
 
   it("shows the tag once when the card body opens with its own tag heading", () => {
