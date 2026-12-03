@@ -13,9 +13,13 @@
 import { sql } from "drizzle-orm";
 import {
   FEEDBACK_COOLDOWN_SECONDS,
+  isFeedbackType,
   type AdminFeedbackRow,
   type FeedbackSubmission,
+  type FeedbackType,
 } from "@debate-ai/webview/lib/feedback/feedback";
+import { describeError } from "@/lib/database/errors";
+import { BENIGN_ALTER_ERROR } from "@/lib/database/migration-sql";
 import type { getDBFromContext } from "@/lib/database/context";
 
 type Database = Awaited<ReturnType<typeof getDBFromContext>>;
@@ -28,6 +32,7 @@ const DDL: readonly string[] = [
   "id" integer PRIMARY KEY AUTOINCREMENT NOT NULL,
   "email" text NOT NULL,
   "message" text NOT NULL,
+  "type" text NOT NULL DEFAULT 'feedback',
   "page" text,
   "user_id" text,
   "ip_hash" text,
@@ -45,6 +50,12 @@ let ensured: Promise<void> | null = null;
 export function ensureFeedbackTable(db: Database): Promise<void> {
   ensured ??= (async () => {
     for (const statement of DDL) await db.run(sql.raw(statement));
+    // Existing isolates created the table before `type` existed.
+    try {
+      await db.run(sql.raw(`ALTER TABLE "site_feedback" ADD COLUMN "type" text NOT NULL DEFAULT 'feedback'`));
+    } catch (error) {
+      if (!BENIGN_ALTER_ERROR.test(describeError(error))) throw error;
+    }
   })();
   ensured.catch(() => {
     ensured = null;
@@ -96,25 +107,39 @@ export async function insertFeedback(
   now: number = Math.floor(Date.now() / 1000),
 ): Promise<void> {
   await db.run(
-    sql`INSERT INTO site_feedback (email, message, page, user_id, ip_hash, user_agent, created_at)
-        VALUES (${submission.email}, ${submission.message}, ${submission.page}, ${sender.userId},
+    sql`INSERT INTO site_feedback (email, message, type, page, user_id, ip_hash, user_agent, created_at)
+        VALUES (${submission.email}, ${submission.message}, ${submission.type}, ${submission.page}, ${sender.userId},
                 ${sender.ipHash}, ${sender.userAgent?.slice(0, 300) ?? null}, ${now})`,
   );
+}
+
+function feedbackTypeOf(value: unknown): FeedbackType {
+  return isFeedbackType(value) ? value : "feedback";
 }
 
 /** Newest submissions first, with the sender's account name when signed in. */
 export async function listFeedback(db: Database): Promise<AdminFeedbackRow[]> {
   const rows = (await db.all(
-    sql`SELECT f.id AS id, f.email AS email, f.message AS message, f.page AS page,
+    sql`SELECT f.id AS id, f.email AS email, f.message AS message, f.type AS type, f.page AS page,
                f.user_id AS userId, u.name AS userName, f.created_at AS createdAt
         FROM site_feedback f LEFT JOIN "user" u ON u.id = f.user_id
         ORDER BY f.created_at DESC, f.id DESC
         LIMIT ${MAX_ADMIN_FEEDBACK_ROWS}`,
-  )) as { id: number; email: string; message: string; page: string | null; userId: string | null; userName: string | null; createdAt: number }[];
+  )) as {
+    id: number;
+    email: string;
+    message: string;
+    type: string | null;
+    page: string | null;
+    userId: string | null;
+    userName: string | null;
+    createdAt: number;
+  }[];
   return rows.map((row) => ({
     id: Number(row.id),
     email: row.email,
     message: row.message,
+    type: feedbackTypeOf(row.type),
     page: row.page,
     userId: row.userId,
     userName: row.userName,
