@@ -29,71 +29,90 @@
       playing the splash video while the site warms up in the background.
       When the video ends — or fails (e.g. offline), or is clicked, or runs
       long — the window navigates to the source chosen in settings.html.
+      With no network and a remote source selected, splash-resolve.js falls
+      back to the bundled offline build for this launch only (saved choice
+      unchanged), so the next online start opens the preferred site again.
     -->
     <video id="splash" src="https://i.imgur.com/Q0rveEX.mp4" autoplay muted playsinline preload="auto"></video>
     <!-- Where to load from (live site, beta site, offline build): see settings.html. -->
     <a id="settings" href="settings.html" title="Choose where the app loads from" aria-label="Settings">&#9881;</a>
-    <script>
-      (function () {
-        var fallbackUrl = window.__WRAPPER_APP_URL__ || "settings.html";
-        var sources = window.__WRAPPER_SOURCES__ || [];
-        var invoke = window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke;
-        // Coming back from settings.html or the tray's "Load From" menu:
-        // the video has already been seen, go straight to the source.
-        var skipSplash = window.location.hash === "#skip-splash";
+    <script type="module">
+      import {
+        isBundled,
+        resolveLaunchUrl,
+        probeBundledExists,
+        probeRemoteReachable,
+      } from "./splash-resolve.js";
 
-        function isBundled(url) {
-          return url.indexOf("://") === -1;
-        }
+      const fallbackUrl = window.__WRAPPER_APP_URL__ || "settings.html";
+      const sources = window.__WRAPPER_SOURCES__ || [];
+      const invoke = window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke;
+      // Coming back from settings.html or the tray's "Load From" menu:
+      // the video has already been seen, go straight to the source.
+      const skipSplash = window.location.hash === "#skip-splash";
 
-        // The chosen source's URL, from the Rust side's saved setting
-        // (src-tauri/src/app_source.rs), or the profile default without it.
-        function chosenUrl() {
-          function pick(id, options) {
-            for (var i = 0; i < options.length; i++) {
-              if (options[i].id === id) return options[i].url;
-            }
-            return fallbackUrl;
+      // The chosen source's URL, from the Rust side's saved setting
+      // (src-tauri/src/app_source.rs), or the profile default without it.
+      function chosenUrl() {
+        function pick(id, options) {
+          for (let i = 0; i < options.length; i++) {
+            if (options[i].id === id) return options[i].url;
           }
-          if (!invoke) return Promise.resolve(pick(window.__WRAPPER_DEFAULT_SOURCE__, sources));
-          return invoke("get_app_source").then(
-            function (info) { return pick(info.current, info.options); },
-            function () { return fallbackUrl; }
-          );
+          return fallbackUrl;
         }
+        if (!invoke) return Promise.resolve(pick(window.__WRAPPER_DEFAULT_SOURCE__, sources));
+        return invoke("get_app_source").then(
+          function (info) {
+            return {
+              url: pick(info.current, info.options),
+              sources: info.options || sources,
+            };
+          },
+          function () {
+            return { url: fallbackUrl, sources: sources };
+          },
+        );
+      }
 
-        // The offline build is optional (`npm run build:offline`); an app
-        // bundled without it opens the site instead of a missing page.
-        var target = chosenUrl().then(function (url) {
-          if (!isBundled(url)) return url;
-          return fetch(url, { method: "HEAD" }).then(
-            function (res) { return res.ok ? url : fallbackUrl; },
-            function () { return fallbackUrl; }
-          );
+      // Resolve to a remote URL, or the bundled offline dashboard when the
+      // network is down (and the offline build is present). Does not rewrite
+      // the saved source preference.
+      const target = chosenUrl().then(function (choice) {
+        const url = typeof choice === "string" ? choice : choice.url;
+        const list = typeof choice === "string" ? sources : choice.sources;
+        return resolveLaunchUrl({
+          chosenUrl: url,
+          sources: list,
+          fallbackUrl: fallbackUrl,
+          online: typeof navigator !== "undefined" ? navigator.onLine : undefined,
+          probeBundledExists: probeBundledExists,
+          probeRemoteReachable: probeRemoteReachable,
         });
+      });
 
-        // Warm the webview's HTTP cache for the site while the video plays.
+      // Warm the webview's HTTP cache for the site while the video plays.
+      target.then(function (url) {
+        if (isBundled(url)) return;
+        const prefetch = document.createElement("link");
+        prefetch.rel = "prefetch";
+        prefetch.href = url;
+        document.head.appendChild(prefetch);
+      });
+
+      let done = false;
+      function launch() {
+        if (done) return;
+        done = true;
         target.then(function (url) {
-          if (isBundled(url)) return;
-          var prefetch = document.createElement("link");
-          prefetch.rel = "prefetch";
-          prefetch.href = url;
-          document.head.appendChild(prefetch);
+          window.location.replace(url);
         });
+      }
 
-        var done = false;
-        function launch() {
-          if (done) return;
-          done = true;
-          target.then(function (url) { window.location.replace(url); });
-        }
-
-        var video = document.getElementById("splash");
-        if (skipSplash) {
-          video.remove();
-          launch();
-          return;
-        }
+      const video = document.getElementById("splash");
+      if (skipSplash) {
+        video.remove();
+        launch();
+      } else {
         video.addEventListener("ended", launch);
         video.addEventListener("error", launch);
         document.addEventListener("click", launch);
@@ -104,9 +123,9 @@
         });
         // The clip is ~5s; never hold the user on the splash much longer.
         setTimeout(launch, 7000);
-        var played = video.play();
+        const played = video.play();
         if (played && played.catch) played.catch(launch);
-      })();
+      }
     </script>
   </body>
 </html>
