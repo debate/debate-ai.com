@@ -1483,7 +1483,7 @@ export function VideoWatchPage({
                 the player; below "Related videos" it would compete with the
                 next video, and nobody scrolls that far. */}
             <div className="border-t border-border pt-5">
-              <CommentSection resourceType="video" resourceId={videoId} />
+              <CommentSection resourceType="video" resourceId={videoId} hideHeading />
             </div>
           </div>
 

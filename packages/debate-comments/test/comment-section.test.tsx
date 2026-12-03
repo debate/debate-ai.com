@@ -98,7 +98,7 @@ afterEach(async () => {
 /** Mounts a section for `v1` with the given stubbed API. */
 async function mountSection(
   routes: Parameters<typeof stubFetch>[0],
-  props: { onSignIn?: () => void } = {},
+  props: { onSignIn?: () => void; hideHeading?: boolean } = {},
 ) {
   const { impl, calls } = stubFetch(routes);
   const element = () =>
@@ -124,6 +124,19 @@ describe("CommentSection", () => {
     expect(container.textContent).toContain("the root");
     // The header count counts replies, not just the rows at the top level.
     expect(container.textContent).toContain("Comments1");
+  });
+
+  it("hides the section label and count when hideHeading is set", async () => {
+    const { container } = await mountSection(
+      { thread: { comments: [ROOT], viewer: VIEWER, totalCount: 1, truncated: false } },
+      { hideHeading: true },
+    );
+
+    expect(container.textContent).toContain("the root");
+    expect(container.querySelector("h2")).toBeNull();
+    expect(container.textContent).not.toContain("Comments");
+    // Screen readers still get a name for the section.
+    expect(container.querySelector("section")?.getAttribute("aria-label")).toBe("Comments");
   });
 
   it("fetches once, however many times its parent re-renders it", async () => {

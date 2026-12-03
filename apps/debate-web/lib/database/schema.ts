@@ -2305,6 +2305,35 @@ export const debateCards = sqliteTable(
 
 export type DebateCardRow = typeof debateCards.$inferSelect;
 
+// One 1–3 star rating per signed-in user per card. `card_key` is either
+// `card:<debate_cards.id>` for a corpus card or `fp:<sha256>` of normalized
+// tag/cite/body for an editor card without a corpus id. The composite primary
+// key is the "already rated?" check: a user can change their stars (upsert)
+// but never leave two rows, so aggregates stay one vote per person.
+export const cardRatings = sqliteTable(
+  "card_ratings",
+  {
+    cardKey: text("card_key").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** Integer 1, 2, or 3 — top rating is 3. */
+    stars: integer("stars").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.cardKey, table.userId] }),
+    cardIdx: index("idx_card_ratings_card").on(table.cardKey),
+  }),
+);
+
+export type CardRatingRow = typeof cardRatings.$inferSelect;
+
 // The last HTTP recheck of each card's `source_url`, written by the admin
 // panel's "Validate debate card URLs" run and read by the card search so a
 // result can say whether its source page still opens. Kept out of

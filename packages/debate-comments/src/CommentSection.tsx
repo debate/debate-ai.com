@@ -57,6 +57,13 @@ export interface CommentSectionProps {
   resourceId: string;
   /** Heading text. Defaults to "Comments". */
   title?: string;
+  /**
+   * Hide the section label and comment count (icon + "Comments N").
+   * The composer and thread stay; `title` still names the section for
+   * screen readers via `aria-label`. Used on the video watch page, where
+   * the heading duplicated chrome the layout already implies.
+   */
+  hideHeading?: boolean;
   /** Extra API surface (a non-default base path, or an injected fetch). */
   clientOptions?: CommentClientOptions;
   /** Replaces the default "sign in to comment" link. */
@@ -85,6 +92,7 @@ export function CommentSection({
   resourceType,
   resourceId,
   title = "Comments",
+  hideHeading = false,
   clientOptions,
   onSignIn,
   onChanged,
@@ -223,15 +231,17 @@ export function CommentSection({
 
   return (
     <section aria-label={title} className={cn("w-full", className)}>
-      <div className="mb-1 flex items-center gap-2">
-        <MessageSquare className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
-        <h2 className="text-base font-semibold text-foreground">
-          {title}
-          {loadState === "ready" && (
-            <span className="ml-2 text-sm font-normal text-muted-foreground">{total}</span>
-          )}
-        </h2>
-      </div>
+      {!hideHeading && (
+        <div className="mb-1 flex items-center gap-2">
+          <MessageSquare className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+          <h2 className="text-base font-semibold text-foreground">
+            {title}
+            {loadState === "ready" && (
+              <span className="ml-2 text-sm font-normal text-muted-foreground">{total}</span>
+            )}
+          </h2>
+        </div>
+      )}
 
       {viewer ? (
         <div className="mt-3 flex gap-2.5 sm:gap-3">

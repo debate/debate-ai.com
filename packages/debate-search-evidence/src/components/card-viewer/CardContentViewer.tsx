@@ -16,6 +16,7 @@ import { MIN_HIGHLIGHTED_WORDS, citationDetail, countHighlightedWords, extractAu
 import { findCardSourceUrl } from "../../lib/card-source-url"
 import { describeSourceUrlStatus, type SourceUrlCheck } from "../../lib/source-url-status"
 import { SourceUrlStatusIcon } from "./SourceUrlStatusIcon"
+import { CardStarRating } from "./CardStarRating"
 
 /**
  * Type definition for search result data
@@ -222,6 +223,7 @@ export function CardContentViewer({
               {cite && <p className="text-sm text-muted-foreground">{cite}</p>}
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 <span className="mr-auto">{wordCount} words</span>
+                <CardStarRating cardId={selectedResult.id} />
                 {sourceUrl && (
                   <>
                     <Button

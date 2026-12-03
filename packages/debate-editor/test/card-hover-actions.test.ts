@@ -248,8 +248,45 @@ describe("card hover actions plugin", () => {
     hover(cardEl);
     expect(bar().hasAttribute("data-open")).toBe(true);
     expect([...bar().querySelectorAll("button")].map((b) => b.dataset["action"])).toEqual(
-      expect.arrayContaining(["summary", "flaws"]),
+      expect.arrayContaining(["summary", "flaws", "rate"]),
     );
+    expect(bar().querySelector('[data-action="rate"]')).not.toBeNull();
+  });
+
+  it("cycles the star rating through the hover rate button", async () => {
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === "PUT") {
+        const body = JSON.parse(String(init.body)) as { stars: number | null };
+        return new Response(
+          JSON.stringify({
+            cardKey: "fp:test",
+            ratingCount: body.stars == null ? 0 : 1,
+            starsTotal: body.stars ?? 0,
+            averageStars: body.stars,
+            viewerStars: body.stars,
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          cardKey: "fp:test",
+          ratingCount: 0,
+          starsTotal: 0,
+          averageStars: null,
+          viewerStars: null,
+        }),
+        { status: 200 },
+      );
+    });
+    vi.stubGlobal("fetch", fetchImpl);
+    const { view } = mount();
+    hover(view.dom.querySelector(".pmd-card")!);
+    const rateBtn = bar().querySelector<HTMLButtonElement>('[data-action="rate"]')!;
+    await vi.waitFor(() => expect(fetchImpl).toHaveBeenCalled());
+    rateBtn.click();
+    await vi.waitFor(() => expect(rateBtn.getAttribute("data-rated")).toBe("1"));
+    expect(JSON.parse(String(fetchImpl.mock.calls.at(-1)?.[1]?.body))).toMatchObject({ stars: 1 });
   });
 
   it("runs the AI on the hovered card and shows the answer", async () => {

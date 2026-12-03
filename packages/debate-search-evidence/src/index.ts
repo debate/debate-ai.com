@@ -1,6 +1,15 @@
 export { SearchInterface } from "./components/search/SearchInterface";
 export { SearchResultCard } from "./components/search/SearchResultCard";
 export { CardContentViewer } from "./components/card-viewer/CardContentViewer";
+export { CardStarRating } from "./components/card-viewer/CardStarRating";
+export {
+  corpusCardRatingKey,
+  fetchCardRating,
+  formatCardRatingCount,
+  setCardRating,
+  type CardRatingStars,
+  type CardRatingSummary,
+} from "./lib/card-ratings-client";
 export { SourceArticlePanel } from "./components/card-viewer/SourceArticlePanel";
 export { ResearchSearchSidebar } from "./components/search/ResearchSearchSidebar";
 export { AiAnalysisSidebar } from "./components/card-viewer/AiAnalysisSidebar";
