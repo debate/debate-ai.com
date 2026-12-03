@@ -1,5 +1,5 @@
 /**
- * @fileoverview Kokoro read-aloud **one paragraph at a time**, with a
+ * @fileoverview Kokoro read-aloud **sentence by sentence**, with a
  * per-paragraph percentage and a shared R2 cache, for the card **Read
  * aloud** button, **Read whole document aloud** and the docs **Voice**
  * button.
@@ -9,17 +9,19 @@
  *
  * 1. **The cache first.** `GET /api/tts/cache?key=…` (anyone, signed in or
  *    not). The key is the hash of the paragraph's text and voice
- *    (`kokoro-audio-key.ts`). A hit plays at once and reports 100%.
+ *    (`kokoro-audio-key.ts`). A hit plays at once (one clip) and reports 100%.
  * 2. **Else Kokoro on this device** (its Web Worker) speaks the paragraph's
- *    ~280-character pieces in turn, reporting the share of the paragraph
- *    done after each, then joins them into one WAV that plays.
- * 3. **Then the upload.** The finished paragraph is posted to
- *    `/api/tts/cache` in the background. Only signed-in users can store
- *    clips: the first `401` turns uploads off for the rest of the page, so
- *    signed-out readers ask once and never again.
+ *    ~280-character pieces in turn. Each piece is yielded as soon as it is
+ *    ready so playback can start after the first sentence, reporting the
+ *    share of the paragraph done after each piece.
+ * 3. **Then the upload.** When a paragraph was made here, its pieces are
+ *    joined into one WAV and posted to `/api/tts/cache` in the background.
+ *    Only signed-in users can store clips: the first `401` turns uploads off
+ *    for the rest of the page, so signed-out readers ask once and never again.
  *
- * Paragraphs are produced in order, `ahead` past the one being played, so the
- * next one is usually ready (or at least well along) when the current ends.
+ * Production runs ahead of playback: while a clip plays, later sentences
+ * (and the next `ahead` paragraphs) keep synthesizing in the background.
+ * Stop/`AbortSignal` ends both the producer and the stream without throwing.
  *
  * @module editor/kokoro-paragraph-audio
  */
@@ -170,47 +172,134 @@ export async function kokoroParagraphAudio(
 
 export interface StreamParagraphsOptions extends Omit<KokoroParagraphOptions, 'onProgress' | 'lookup'> {
   onProgress?: (progress: ParagraphProgress) => void;
-  /** Paragraphs made ahead of the one being played. */
+  /** Paragraphs the producer may run ahead of the one being played. */
   ahead?: number;
 }
 
+type StreamItem =
+  | { kind: 'clip'; blob: Blob; paragraph: number }
+  | { kind: 'error'; error: unknown }
+  | { kind: 'end' };
+
 /**
- * Speaks `text` in the Kokoro `voice`, yielding one WAV per paragraph (see
- * the module doc). Stops without throwing once `signal` aborts; an error in
- * a paragraph is thrown when the reader reaches it.
+ * Speaks `text` in the Kokoro `voice`, yielding one WAV per sentence/piece
+ * (or one per cached paragraph — see the module doc). The first clip is
+ * ready as soon as the first sentence is synthesized; later pieces keep
+ * generating in the background while earlier audio plays. Stops without
+ * throwing once `signal` aborts; an error in a paragraph is thrown when the
+ * reader reaches it.
  */
 export async function* streamKokoroParagraphs(
   text: string,
   voice: string,
   options: StreamParagraphsOptions = {},
 ): AsyncGenerator<Blob, void, void> {
-  const { signal, onProgress, ahead = 1, ...rest } = options;
+  const { signal, onProgress, ahead = 1, load = loadKokoro, ...rest } = options;
+  const cache = rest.cache === undefined ? defaultKokoroAudioCache() : rest.cache;
   const paragraphs = speechParagraphs(text);
   if (!paragraphs.length) return;
   const count = paragraphs.length;
-  const made: Array<Promise<Blob | null> | undefined> = [];
-  let chain: Promise<unknown> = Promise.resolve();
-  const start = (index: number) => {
-    if (index >= count || made[index]) return;
-    // One paragraph at a time, in order: the model's worker is serial anyway.
-    const job = chain.then(() =>
-      signal?.aborted
-        ? null
-        : kokoroParagraphAudio(paragraphs[index]!, voice, {
-            ...rest,
-            signal,
-            onProgress: (fraction, cached) => onProgress?.({ index, count, fraction, cached }),
-          }),
-    );
-    job.catch(() => {});
-    chain = job.catch(() => {});
-    made[index] = job;
+
+  const buffer: StreamItem[] = [];
+  let wake: (() => void) | null = null;
+  const notify = () => {
+    wake?.();
+    wake = null;
   };
-  for (let i = 0; i < count; i++) {
-    for (let j = i; j <= i + ahead; j++) start(j);
-    if (signal?.aborted) return;
-    const blob = await made[i]!;
-    if (!blob || signal?.aborted) return;
-    yield blob;
+  const enqueue = (item: StreamItem) => {
+    buffer.push(item);
+    notify();
+  };
+  const waitForItem = () =>
+    new Promise<void>((resolve) => {
+      if (buffer.length || signal?.aborted) {
+        resolve();
+        return;
+      }
+      wake = resolve;
+      signal?.addEventListener('abort', () => resolve(), { once: true });
+    });
+
+  /** Paragraph index the player has reached (advanced as clips are yielded). */
+  let playingParagraph = 0;
+  const windowWaiters: Array<() => void> = [];
+  const advancePlaying = (index: number) => {
+    if (index <= playingParagraph) return;
+    playingParagraph = index;
+    const waiters = windowWaiters.splice(0);
+    waiters.forEach((w) => w());
+  };
+  const waitInWindow = async (index: number) => {
+    while (!signal?.aborted && index > playingParagraph + ahead) {
+      await new Promise<void>((resolve) => windowWaiters.push(resolve));
+    }
+  };
+
+  const produce = async () => {
+    let tts: KokoroGenerator | null = null;
+    for (let index = 0; index < count; index++) {
+      await waitInWindow(index);
+      if (signal?.aborted) return;
+      const paragraph = normalizeSpeechText(paragraphs[index]!);
+      if (!paragraph) continue;
+      onProgress?.({ index, count, fraction: 0, cached: false });
+
+      if (cache) {
+        const hit = await cache.get(paragraph, voice, signal).catch(() => null);
+        if (signal?.aborted) return;
+        if (hit) {
+          onProgress?.({ index, count, fraction: 1, cached: true });
+          enqueue({ kind: 'clip', blob: hit, paragraph: index });
+          continue;
+        }
+      }
+
+      tts ??= await load();
+      if (signal?.aborted) return;
+      const pieces = speechChunks(paragraph);
+      const total = pieces.reduce((sum, piece) => sum + piece.length, 0) || 1;
+      const clips: Blob[] = [];
+      let done = 0;
+      for (const piece of pieces) {
+        if (signal?.aborted) return;
+        const audio = await tts.generate(piece, voice ? { voice } : {});
+        if (signal?.aborted) return;
+        const blob = audio.toBlob();
+        clips.push(blob);
+        done += piece.length;
+        onProgress?.({ index, count, fraction: Math.min(1, done / total), cached: false });
+        // Yield each sentence as soon as it is ready — do not wait for the rest.
+        enqueue({ kind: 'clip', blob, paragraph: index });
+      }
+      if (!clips.length) continue;
+      // Join + upload in the background so the player is not blocked.
+      if (cache && paragraph.length <= MAX_CACHED_TEXT_CHARS) {
+        void concatWavs(clips)
+          .then((joined) => {
+            if (joined) void cache.put(paragraph, voice, joined);
+          })
+          .catch(() => {});
+      }
+    }
+  };
+
+  void produce()
+    .then(() => enqueue({ kind: 'end' }))
+    .catch((error: unknown) => enqueue({ kind: 'error', error }));
+
+  try {
+    while (!signal?.aborted) {
+      if (!buffer.length) await waitForItem();
+      if (signal?.aborted) return;
+      const item = buffer.shift();
+      if (!item) continue;
+      if (item.kind === 'end') return;
+      if (item.kind === 'error') throw item.error;
+      advancePlaying(item.paragraph);
+      yield item.blob;
+    }
+  } finally {
+    // Unblock a producer waiting on the ahead window when the consumer stops.
+    advancePlaying(count);
   }
 }

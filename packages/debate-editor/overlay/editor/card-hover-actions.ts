@@ -1,7 +1,8 @@
 /**
  * @fileoverview Card hover actions: while the mouse is over a card, a small
  * column of icon buttons floats beside it — **Summarize** (AI summary),
- * **Find flaws** (AI weaknesses an opponent would attack) and **Read aloud**
+ * **Find flaws** (AI weaknesses an opponent would attack), **Rate** (1–3
+ * stars, with how many people rated the card), and **Read aloud**
  * (text-to-speech). AI answers open in a small panel next to the card.
  *
  * A ProseMirror plugin whose view owns two `document.body`-level elements
@@ -22,10 +23,11 @@
  *   reader picked "Browser built-in", no voice is injected, or the model
  *   gives no audio (QwkSearch's guest limit, an error). The first card hover
  *   starts downloading the chosen voice (`preloadVoice`), so Kokoro is
- *   usually ready by the first click. Kokoro makes the text one paragraph
- *   at a time (or takes it from the site's shared R2 cache), and a small
- *   "Kokoro · paragraph 2 of 5 · 42%" pill in the corner shows how far the
- *   paragraph being made has come (`READ_PROGRESS_EVENT` carries the same).
+ *   usually ready by the first click. Kokoro streams sentence by sentence
+ *   (or takes a whole paragraph from the site's shared R2 cache), starting
+ *   playback after the first piece while later ones synthesize ahead, and a
+ *   small "Kokoro · paragraph 2 of 5 · 42%" pill in the corner shows how far
+ *   the paragraph being made has come (`READ_PROGRESS_EVENT` carries the same).
  *   It reads the tag,
  *   then the author's last name and the year (two digits, nothing more
  *   of the citation line), then the card's highlighted text — what a
@@ -65,6 +67,16 @@ import {
   type SpeechAudio,
 } from './card-tts-client.js';
 import { openReadAloudPlayer } from './read-aloud-player.js';
+import {
+  cardRatingFingerprintMaterial,
+  fetchCardRating,
+  fingerprintCardRatingKey,
+  formatHoverRatingLabel,
+  nextCardRatingStars,
+  setCardRating,
+  type CardRatingStars,
+  type CardRatingSummary,
+} from './card-rating-client.js';
 
 export const cardHoverActionsKey = new PluginKey('cardHoverActions');
 
@@ -288,6 +300,7 @@ const ICONS = {
    stop: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>',
   settings:
     '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.4 4.9L20 9l-4 3.9.9 5.5L12 15.9 7.1 18.4 8 12.9 4 9l5.6-1.1z"/></svg>',
 } as const;
 
 const STYLE_ID = 'pmd-card-hover-actions-style';
@@ -301,6 +314,10 @@ const STYLES = `
   padding:0;border:0;border-radius:6px;background:transparent;color:var(--pmd-c-text-muted,#52525b);cursor:pointer}
 .pmd-card-actions button:hover,.pmd-card-actions button:focus-visible{background:var(--pmd-c-hover,#f4f4f5);color:var(--pmd-c-accent,#2563eb);outline:none}
 .pmd-card-actions button[aria-pressed="true"]{color:var(--pmd-c-accent,#2563eb)}
+.pmd-card-actions button[data-action="rate"]{width:auto;min-width:26px;padding:0 4px;gap:2px;font:600 10px/1 system-ui,sans-serif}
+.pmd-card-actions button[data-action="rate"][data-rated]{color:#d97706}
+.pmd-card-actions button[data-action="rate"][data-rated] svg{fill:currentColor}
+.pmd-card-actions button[data-action="rate"] .pmd-rate-count{min-width:0.75em}
 .pmd-card-actions svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pmd-card-ai-panel{position:fixed;z-index:61;display:none;flex-direction:column;width:min(420px,calc(100vw - 32px));
   max-height:min(50vh,420px);background:var(--pmd-c-bg,#fff);color:var(--pmd-c-text,#18181b);
@@ -350,6 +367,9 @@ class CardHoverActionsView {
   private readonly speakBtn: HTMLButtonElement | null;
   /** Opens the read-aloud player (`read-aloud-player.ts`). */
   private readonly settingsBtn: HTMLButtonElement | null;
+  /** Cycles the viewer's 1–3 star rating and shows how many people rated. */
+  private readonly rateBtn: HTMLButtonElement;
+  private readonly rateCountEl: HTMLSpanElement;
   /** "Kokoro · paragraph 2 of 5 · 42%" while a paragraph is being made. */
   private readonly progressEl: HTMLDivElement;
   private readonly progressText: HTMLSpanElement;
@@ -375,6 +395,11 @@ class CardHoverActionsView {
   private docReading = false;
   private docPauseTimer: ReturnType<typeof setTimeout> | null = null;
   private docCardEl: HTMLElement | null = null;
+  /** Rating key + summary for the card the bar is currently on. */
+  private rateKey: string | null = null;
+  private rateSummary: CardRatingSummary | null = null;
+  private ratePending = false;
+  private rateRequestId = 0;
 
   constructor(private view: EditorView, private readonly options: CardHoverActionsOptions) {
     ensureStyles();
@@ -384,6 +409,12 @@ class CardHoverActionsView {
     this.bar.setAttribute('aria-label', 'Card actions');
     this.bar.appendChild(this.button('summary', 'Summarize card (AI)', ICONS.summary, () => this.ask('summary')));
     this.bar.appendChild(this.button('flaws', 'Find flaws in card (AI)', ICONS.flaws, () => this.ask('flaws')));
+    this.rateBtn = this.button('rate', 'Rate this card', ICONS.star, () => void this.cycleRating());
+    this.rateCountEl = document.createElement('span');
+    this.rateCountEl.className = 'pmd-rate-count';
+    this.rateCountEl.setAttribute('aria-hidden', 'true');
+    this.rateBtn.appendChild(this.rateCountEl);
+    this.bar.appendChild(this.rateBtn);
     this.speakBtn =
       speechAvailable() || options.fetchVoice
         ? this.button('speak', 'Read card aloud', ICONS.speak, () => this.toggleSpeak())
@@ -596,14 +627,103 @@ class CardHoverActionsView {
       this.voicePreloaded = true;
       this.preloadVoice();
     }
+    const cardChanged = card !== this.cardEl;
     this.cardEl = card;
     this.bar.setAttribute('data-open', '');
     this.positionBar();
+    if (cardChanged) void this.refreshRating();
   }
 
   private hideBar(): void {
     this.bar.removeAttribute('data-open');
     this.cardEl = null;
+    this.rateKey = null;
+    this.rateSummary = null;
+    this.rateRequestId++;
+    this.paintRateButton(null);
+  }
+
+  /** Loads the aggregate for the hovered card's content fingerprint. */
+  private async refreshRating(): Promise<void> {
+    const card = this.currentCard();
+    if (!card) {
+      this.paintRateButton(null);
+      return;
+    }
+    const id = ++this.rateRequestId;
+    const key = await fingerprintCardRatingKey(cardRatingFingerprintMaterial(cardParts(card)));
+    if (id !== this.rateRequestId || this.cardEl == null) return;
+    this.rateKey = key;
+    try {
+      const summary = await fetchCardRating(key);
+      if (id !== this.rateRequestId) return;
+      this.rateSummary = summary;
+      this.paintRateButton(summary);
+    } catch {
+      if (id !== this.rateRequestId) return;
+      this.rateSummary = null;
+      this.paintRateButton({
+        cardKey: key,
+        ratingCount: 0,
+        starsTotal: 0,
+        averageStars: null,
+        viewerStars: null,
+      });
+    }
+  }
+
+  private paintRateButton(summary: CardRatingSummary | null): void {
+    const count = summary?.ratingCount ?? 0;
+    const yours = summary?.viewerStars ?? null;
+    this.rateCountEl.textContent = count > 0 ? String(count) : '';
+    if (yours != null) this.rateBtn.setAttribute('data-rated', String(yours));
+    else this.rateBtn.removeAttribute('data-rated');
+    this.rateBtn.setAttribute('aria-pressed', yours != null ? 'true' : 'false');
+    const label = summary
+      ? formatHoverRatingLabel(summary)
+      : 'Rate this card 1–3 stars';
+    this.rateBtn.title = label;
+    this.rateBtn.setAttribute('aria-label', label);
+  }
+
+  /** Cycles the viewer's rating none → 1 → 2 → 3 → none. */
+  private async cycleRating(): Promise<void> {
+    if (this.ratePending) return;
+    const card = this.currentCard();
+    if (!card) return;
+    const key =
+      this.rateKey ??
+      (await fingerprintCardRatingKey(cardRatingFingerprintMaterial(cardParts(card))));
+    this.rateKey = key;
+    const previous = this.rateSummary;
+    const next = nextCardRatingStars(previous?.viewerStars ?? null);
+    this.ratePending = true;
+    // Optimistic paint.
+    const optimistic: CardRatingSummary = {
+      cardKey: key,
+      ratingCount: Math.max(
+        0,
+        (previous?.ratingCount ?? 0) +
+          (previous?.viewerStars == null && next != null ? 1 : previous?.viewerStars != null && next == null ? -1 : 0),
+      ),
+      starsTotal: Math.max(0, (previous?.starsTotal ?? 0) + (next ?? 0) - (previous?.viewerStars ?? 0)),
+      averageStars: null,
+      viewerStars: next,
+    };
+    this.rateSummary = optimistic;
+    this.paintRateButton(optimistic);
+    try {
+      const settled = await setCardRating(key, next as CardRatingStars | null);
+      this.rateSummary = settled;
+      this.paintRateButton(settled);
+    } catch (cause: unknown) {
+      this.rateSummary = previous;
+      this.paintRateButton(previous);
+      const message = cause instanceof Error ? cause.message : 'Could not save your rating.';
+      this.rateBtn.title = message;
+    } finally {
+      this.ratePending = false;
+    }
   }
 
   /** Right of the card when the editor has room there, else inside its top-right corner. */

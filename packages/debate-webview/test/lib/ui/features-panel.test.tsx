@@ -329,12 +329,15 @@ describe("FeaturesPanel hero layout", () => {
     expect(html).toMatch(/class="[^"]*min-w-0[^"]*"[^>]*data-testid="hero-copy"/);
   });
 
-  it("keeps the Fiat dream slogan on one line with a smaller hero size", () => {
+  it("keeps the Fiat dream brand on one line with a smaller hero size, and a slightly smaller slogan", () => {
     expect(html).toMatch(
       /class="[^"]*text-2xl[^"]*tracking-tighter[^"]*sm:text-3xl[^"]*lg:text-4xl[^"]*"/,
     );
     expect(html).toMatch(
       /<span class="[^"]*da-shimmer-text[^"]*whitespace-nowrap[^"]*">Fiat dream to destiny<\/span>/,
+    );
+    expect(html).toMatch(
+      /class="[^"]*text-lg[^"]*sm:text-xl[^"]*"[^>]*>\s*If AI is humanity&#x27;s last invention/,
     );
   });
 
@@ -346,11 +349,14 @@ describe("FeaturesPanel hero layout", () => {
     expect(frame).not.toMatch(/<img[^>]*alt="Debate AI"[^>]*object-cover/);
   });
 
-  it("centres the README badges on the page below both columns", () => {
+  it("places the README badges under the slogan in the copy column", () => {
+    const copy = html.indexOf('data-testid="hero-copy"');
+    const media = html.indexOf('data-testid="hero-media"');
     const strip = html.indexOf('data-testid="hero-badges"');
-    expect(strip).toBeGreaterThan(html.indexOf("Play video:"));
+    expect(strip).toBeGreaterThan(copy);
+    expect(strip).toBeLessThan(media);
     expect(html.indexOf('data-testid="readme-badges"')).toBeGreaterThan(strip);
-    expect(html).toMatch(/class="[^"]*items-center[^"]*"[^>]*data-testid="hero-badges"/);
+    expect(html).toMatch(/class="[^"]*items-center[^"]*lg:items-start[^"]*"[^>]*data-testid="hero-badges"/);
   });
 
   it("renders the homepage badge rows in order, with the Docs shield and one DOI", () => {
@@ -411,7 +417,8 @@ describe("FeaturesPanel downloads", () => {
     expect(chrome).toBeGreaterThan(-1);
     expect(chrome).toBeLessThan(row.indexOf('data-testid="desktop-download-windows"'));
     expect(chrome).toBeLessThan(row.indexOf('data-testid="app-downloads"'));
-    expect(html.indexOf('data-testid="extension-download"')).toBeGreaterThan(html.indexOf('data-testid="hero-media"'));
+    expect(html.indexOf('data-testid="extension-download"')).toBeGreaterThan(html.indexOf('data-testid="hero-copy"'));
+    expect(html.indexOf('data-testid="extension-download"')).toBeLessThan(html.indexOf('data-testid="hero-media"'));
     expect(html.match(/data-testid="extension-download"/g)).toHaveLength(1);
     expect(html).toContain(`https://chromewebstore.google.com/detail/${EXTENSION_ID}`);
   });
@@ -431,16 +438,17 @@ describe("FeaturesPanel downloads", () => {
     expect(html).not.toContain("Already cut?.");
   });
 
-  it("puts the six store buttons under the video in the right column, in equal-size cells", () => {
+  it("puts the six store buttons under the slogan in the copy column, in equal-size cells", () => {
     const copy = html.indexOf('data-testid="hero-copy"');
     const media = html.indexOf('data-testid="hero-media"');
-    const video = html.indexOf('data-testid="hero-video"');
+    const slogan = html.indexOf("If AI is humanity&#x27;s last invention");
     const native = html.indexOf('data-testid="native-downloads"');
     const badges = html.indexOf('data-testid="hero-badges"');
     expect(copy).toBeLessThan(media);
-    expect(media).toBeLessThan(video);
-    expect(html.indexOf("Play video:")).toBeLessThan(native);
+    expect(slogan).toBeGreaterThan(copy);
+    expect(slogan).toBeLessThan(native);
     expect(native).toBeLessThan(badges);
+    expect(badges).toBeLessThan(media);
     expect(html).toMatch(/class="[^"]*flex-wrap[^"]*"[^>]*data-testid="desktop-downloads"/);
     const column = html.slice(native, badges);
     const order = ["extension-download", "desktop-download-windows", "desktop-download-macos", "desktop-download-linux", "desktop-download-ios", "app-downloads"].map(
@@ -455,8 +463,8 @@ describe("FeaturesPanel downloads", () => {
     expect(cells).toHaveLength(6);
     expect(new Set(cells).size).toBe(1);
     expect(column.match(/class="aspect-\[3\/1\] w-full[^"]*"/g)).toHaveLength(6);
-    expect(html.slice(copy, media)).not.toContain("desktop-download-");
-    expect(html.slice(copy, media)).not.toContain("chromewebstore");
+    expect(html.slice(media)).not.toContain("desktop-download-");
+    expect(html.slice(media)).not.toContain("chromewebstore");
   });
 
   it("offers the iOS build as a sideload .ipa", () => {

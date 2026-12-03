@@ -7,7 +7,7 @@
  *   see `college-history.ts` in `@debate-ai/rankings`), matched the way a
  *   past team's profile is (`findPastTeamProfile`: school plus the debaters'
  *   last names, or plus their initials when they are the same people).
- * - High school (Policy, LD, PF): each season's full Extinction.GG rankings
+ * - High school (Policy, LD, PF): each season's full  rankings
  *   around the round (2015-16 on, {@link hsHistorySeasons}), matched by the
  *   debaters' full names so a pair that moved schools keeps its earlier
  *   seasons ({@link hsDatasetTeamHistory}). Seasons whose file could not be
