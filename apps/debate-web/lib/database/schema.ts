@@ -2691,6 +2691,44 @@ export const savedToolRecords = sqliteTable(
 
 export type SavedToolRecordRow = typeof savedToolRecords.$inferSelect;
 
+/**
+ * Server snapshot of a user's video playlist for public sharing.
+ *
+ * The browser still owns create/rename/membership via localStorage +
+ * `saved_tool_records` (`debateVideoPlaylists`). This table exists so a
+ * stranger can load a playlist without the owner's session: private by
+ * default (`is_public = 0`); flipping public runs an LLM name check
+ * (`lib/video-playlists/moderate-name.ts`) and only then sets the flag.
+ * DDL: `lib/video-playlists/ensure-tables.ts` and
+ * `migrations/0007_video_playlists.sql`.
+ */
+export const videoPlaylists = sqliteTable(
+  "video_playlists",
+  {
+    /** Same client id as the tool-record (`pl_…`). */
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** JSON array of video ids, order preserved. */
+    videoIds: text("video_ids").notNull().default("[]"),
+    isPublic: integer("is_public", { mode: "boolean" }).notNull().default(false),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (table) => ({
+    userIdx: index("idx_video_playlists_user").on(table.userId),
+    publicIdx: index("idx_video_playlists_public").on(table.isPublic),
+  }),
+);
+
+export type VideoPlaylistRow = typeof videoPlaylists.$inferSelect;
+
 // Staff roles granted from the admin panel. Admins themselves come from the
 // ADMIN_EMAIL / ADMIN_EMAILS env allowlist (see `lib/auth/admin.ts`); this
 // table only holds the moderators an admin invited — people who can edit the

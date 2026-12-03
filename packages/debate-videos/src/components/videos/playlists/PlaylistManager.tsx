@@ -14,7 +14,7 @@
 "use client"
 
 import { useEffect, useId, useState, type FormEvent } from "react"
-import { Lock, Pencil, Trash2 } from "lucide-react"
+import { Check, Copy, Lock, Pencil, Trash2 } from "lucide-react"
 import { Button } from "../../../ui/primitives/button"
 import {
   Dialog,
@@ -42,6 +42,7 @@ import {
   MAX_PLAYLIST_NAME_LENGTH,
   MAX_USER_PLAYLISTS,
   PLAYLIST_LIMIT_MESSAGE,
+  videoPlaylistSharePath,
 } from "../../../state/videoPlaylists"
 
 /** The dropdown value of the "Create new playlist" entry; never a real id. */
@@ -152,8 +153,21 @@ export function PlaylistManager({ videoCount, className }: PlaylistManagerProps)
   const [creating, setCreating] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [shareBusy, setShareBusy] = useState(false)
+  const [shareError, setShareError] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
   const labelId = useId()
   const limitId = useId()
+  const shareErrorId = useId()
+
+  const selectedUser = selected.kind === "user" ? selected.playlist : null
+  const isPublic = selectedUser?.isPublic === true
+  const sharePath = selectedUser ? videoPlaylistSharePath(selectedUser.id) : null
+
+  useEffect(() => {
+    setShareError(null)
+    setCopied(false)
+  }, [selected.id])
 
   function handleValueChange(value: string) {
     if (value === CREATE_PLAYLIST_VALUE) {
@@ -176,6 +190,31 @@ export function PlaylistManager({ videoCount, className }: PlaylistManagerProps)
     return result.ok ? null : result.error
   }
 
+  async function togglePublic(next: boolean) {
+    if (!selectedUser) return
+    setShareBusy(true)
+    setShareError(null)
+    const result = await playlists.setPublic(selectedUser.id, next)
+    setShareBusy(false)
+    if (!result.ok) {
+      setShareError(result.error)
+      return
+    }
+    setShareError(null)
+  }
+
+  async function copyShareLink() {
+    if (!sharePath || typeof window === "undefined") return
+    const url = `${window.location.origin}${sharePath}`
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setShareError("Couldn’t copy the link. Copy it from the address bar after opening the playlist.")
+    }
+  }
+
   return (
     <section aria-labelledby={labelId} className={className}>
       <div className="flex flex-wrap items-center gap-2">
@@ -194,6 +233,7 @@ export function PlaylistManager({ videoCount, className }: PlaylistManagerProps)
                 {userPlaylists.map((playlist) => (
                   <SelectItem key={playlist.id} value={playlist.id}>
                     {playlist.name}
+                    {playlist.isPublic ? " (public)" : ""}
                   </SelectItem>
                 ))}
               </SelectGroup>
@@ -238,6 +278,47 @@ export function PlaylistManager({ videoCount, className }: PlaylistManagerProps)
         </p>
       </div>
 
+      {selectedUser && (
+        <div className="mt-3 space-y-2" data-testid="playlist-share">
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={isPublic}
+              disabled={shareBusy}
+              aria-describedby={shareError ? shareErrorId : undefined}
+              data-testid="playlist-public-toggle"
+              onChange={(event) => void togglePublic(event.target.checked)}
+            />
+            <span>
+              <span className="font-medium">Make this playlist public.</span> Anyone with the link can view it
+              (read-only). The name is checked automatically before it goes live; private is the default.
+            </span>
+          </label>
+          {shareBusy && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {isPublic ? "Updating…" : "Checking the playlist name…"}
+            </p>
+          )}
+          {shareError && (
+            <p id={shareErrorId} role="alert" className="text-sm text-destructive" data-testid="playlist-share-error">
+              {shareError}
+            </p>
+          )}
+          {isPublic && sharePath && (
+            <div className="flex flex-wrap items-center gap-2">
+              <code className="max-w-full truncate rounded border bg-muted/40 px-2 py-1 text-xs" data-testid="playlist-share-url">
+                {sharePath}
+              </code>
+              <Button type="button" variant="outline" size="sm" onClick={() => void copyShareLink()} data-testid="playlist-copy-link">
+                {copied ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
+                {copied ? "Copied" : "Copy link"}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+
       {atLimit && (
         <p id={limitId} role="status" className="mt-2 text-sm text-amber-700 dark:text-amber-400">
           {PLAYLIST_LIMIT_MESSAGE}
@@ -259,7 +340,7 @@ export function PlaylistManager({ videoCount, className }: PlaylistManagerProps)
             open={renaming}
             onOpenChange={setRenaming}
             title="Rename playlist"
-            description="Choose a new name for this playlist."
+            description="Choose a new name for this playlist. If it’s public, the new name is checked before it stays public."
             submitLabel="Save name"
             initialName={selected.name}
             onSubmit={renamePlaylist}
@@ -270,6 +351,7 @@ export function PlaylistManager({ videoCount, className }: PlaylistManagerProps)
                 <DialogTitle>Delete “{selected.name}”?</DialogTitle>
                 <DialogDescription>
                   The playlist is removed. The videos stay in the library and in your other playlists.
+                  {isPublic ? " Its public link will stop working." : ""}
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
