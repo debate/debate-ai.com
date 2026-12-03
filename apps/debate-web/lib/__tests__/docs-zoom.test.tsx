@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 /**
- * The docs toolbar's Zoom level button
+ * Docs zoom helpers and the legacy Zoom level button
  * (`packages/debate-help-docs/components/guides/zoom-button.tsx` and
  * `lib/docs-zoom.ts`): click / Ctrl-click / Shift-click, the Ctrl/Cmd +, -, 0
- * shortcuts, limits, persistence and the tooltip.
- *
- * Lives here because debate-help-docs is not a Vitest project of its own.
+ * shortcuts, limits, persistence and the tooltip. The live UI lives in the
+ * Appearance menu; this button remains for the same behaviour under test.
  */
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"

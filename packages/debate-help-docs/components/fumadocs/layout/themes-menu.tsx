@@ -1,18 +1,14 @@
 'use client';
 /**
  * @file themes-menu.tsx
- * @description The docs header's "Themes" dropdown, in place of Fumadocs' own
- * light/dark switch.
+ * @description The docs header's "Appearance" dropdown, in place of Fumadocs'
+ * own light/dark switch (and of the old standalone Zoom toolbar button).
  *
- * It offers what the app offers: Light, Dark and System, then every colour
+ * Order inside the menu: Zoom, fonts, light/dark/system, then every colour
  * theme in the app's registry (`THEME_NAMES`, via `themeNames` in
- * debate-webview's `ThemeDropdown`). The choice goes through the app's own
- * `useThemeState` hook, so it is stored exactly as the app stores it —
- * next-themes' `theme` key for the mode, `color-theme` in localStorage and a
- * cookie for the colour theme, the `theme-<name>` class on <html>, and the
- * account sync when signed in — and docs and app always agree. The docs'
- * stylesheet reads the same shadcn variables those classes set
- * (`styles/docs.css`), so every theme applies to Fumadocs' own components too.
+ * debate-webview's `ThemeDropdown`). Theme and font choices go through the
+ * app's own storage (`useThemeState`, `setLocalFontFamily`), so docs and app
+ * always agree. Zoom uses `lib/docs-zoom.ts` and scales only `[data-docs-zoom]`.
  *
  * Hovering (or keyboard-highlighting) a colour theme previews it live through
  * the hook's `handleThemePreview` / `handlePreviewEnd` — the same pair the
@@ -25,15 +21,24 @@
  *
  * The icon is Lucide's `swatch-book`.
  */
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Check, Monitor, Moon, Sun, SwatchBook } from 'lucide-react';
+import {
+  DEFAULT_FONT_FAMILY,
+  FONT_OPTIONS,
+  fetchUserSettings,
+  readLocalFontFamily,
+  saveUserSettings,
+  setLocalFontFamily,
+} from '@debate-ai/round';
 import {
   formatThemeName,
   themeColors,
   themeNames,
   useThemeState,
 } from '@debate-ai/webview/components/theme/ThemeDropdown';
+import { DocsZoomMenuItems } from '../../guides/zoom-button';
 import { cn } from '../../../lib/utils';
 
 /** The colour theme the app falls back to when <html> carries no `theme-*` class. */
@@ -74,6 +79,20 @@ function useActiveColorTheme(): string {
   );
 }
 
+function subscribeToFontFamily(onChange: () => void) {
+  window.addEventListener('client-config-changed', onChange);
+  window.addEventListener('storage', onChange);
+  return () => {
+    window.removeEventListener('client-config-changed', onChange);
+    window.removeEventListener('storage', onChange);
+  };
+}
+
+/** The active font family, kept in step with Settings and theme resets. */
+function useActiveFontFamily(): string {
+  return useSyncExternalStore(subscribeToFontFamily, readLocalFontFamily, () => DEFAULT_FONT_FAMILY);
+}
+
 const itemClass =
   'relative flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[state=checked]:font-medium';
 
@@ -99,11 +118,30 @@ export function ThemesMenu({
 }) {
   const { mounted, mode, setMode, handleThemeChange, handleThemePreview, handlePreviewEnd } = useThemeState();
   const colorTheme = useActiveColorTheme();
+  const fontFamily = useActiveFontFamily();
+  // Whether `/api/settings` resolved (signed in), so font picks can sync like Settings.
+  const remoteAvailable = useRef(false);
   // The theme in force when the menu opened. <html> carries the previewed theme
   // while hovering, so the checkmark must not follow it.
   const [committedTheme, setCommittedTheme] = useState<string | null>(null);
   const currentMode = mounted ? (mode ?? 'light') : '';
   const currentColor = mounted ? (committedTheme ?? colorTheme) : '';
+  const currentFont = mounted ? fontFamily : '';
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchUserSettings()
+      .then((remote) => {
+        if (cancelled || !remote) return;
+        remoteAvailable.current = true;
+      })
+      .catch(() => {
+        // Signed out or unreachable — font stays local-only.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleOpenChange = (open: boolean) => {
     if (open) {
@@ -115,19 +153,28 @@ export function ThemesMenu({
     onOpenChange?.(open);
   };
 
+  const handleFontChange = (value: string) => {
+    setLocalFontFamily(value);
+    if (remoteAvailable.current) {
+      saveUserSettings({ fontFamily: value }).catch(() => {
+        // Best-effort — the change already applied locally.
+      });
+    }
+  };
+
   return (
     <DropdownMenu.Root onOpenChange={handleOpenChange}>
       <DropdownMenu.Trigger asChild>
         {variant === 'toolbar' ? (
-          <button type="button" aria-label="Themes" data-themes-trigger="" className={className}>
+          <button type="button" aria-label="Appearance" data-themes-trigger="" className={className}>
             <SwatchBook aria-hidden />
-            <span>Themes</span>
+            <span>Appearance</span>
           </button>
         ) : (
           <button
             type="button"
-            aria-label="Themes"
-            title="Themes"
+            aria-label="Appearance"
+            title="Appearance"
             data-themes-trigger=""
             className={cn(
               'inline-flex size-8 items-center justify-center rounded-md text-fd-muted-foreground transition-colors hover:bg-fd-accent hover:text-fd-accent-foreground aria-expanded:bg-fd-accent aria-expanded:text-fd-accent-foreground [&_svg]:size-5',
@@ -143,11 +190,32 @@ export function ThemesMenu({
           align="end"
           sideOffset={6}
           collisionPadding={8}
-          aria-label="Themes"
+          aria-label="Appearance"
           data-themes-menu=""
           className="z-[100] max-h-[min(34rem,var(--radix-dropdown-menu-content-available-height))] w-56 overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
         >
-          <DropdownMenu.Label className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Appearance</DropdownMenu.Label>
+          <DocsZoomMenuItems />
+          <DropdownMenu.Separator className="-mx-1 my-1 h-px bg-border" />
+          <DropdownMenu.Label className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Font</DropdownMenu.Label>
+          <DropdownMenu.RadioGroup value={currentFont} onValueChange={handleFontChange}>
+            {FONT_OPTIONS.map(({ name, value }) => (
+              <DropdownMenu.RadioItem
+                key={value}
+                value={value}
+                className={itemClass}
+                data-font-family={value}
+                style={{ fontFamily: value === DEFAULT_FONT_FAMILY ? undefined : value }}
+                onSelect={(event) => event.preventDefault()}
+              >
+                <span className="flex-1 truncate">{name}</span>
+                <DropdownMenu.ItemIndicator>
+                  <Check aria-hidden className="size-4" />
+                </DropdownMenu.ItemIndicator>
+              </DropdownMenu.RadioItem>
+            ))}
+          </DropdownMenu.RadioGroup>
+          <DropdownMenu.Separator className="-mx-1 my-1 h-px bg-border" />
+          <DropdownMenu.Label className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Theme mode</DropdownMenu.Label>
           <DropdownMenu.RadioGroup value={currentMode} onValueChange={(value) => setMode(value as 'light' | 'dark' | 'system')}>
             {THEME_MODE_OPTIONS.map(({ value, label, Icon }) => (
               <DropdownMenu.RadioItem

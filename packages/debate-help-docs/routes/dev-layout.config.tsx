@@ -39,7 +39,7 @@ export const devBaseOptions: BaseLayoutProps = {
       external: true,
     },
   ],
-  // Fumadocs' own light/dark switch is replaced by the Themes menu
+  // Fumadocs' own light/dark switch is replaced by the Appearance menu
   // (components/fumadocs/layout/themes-menu.tsx), which the search slots add to
   // the header's buttons, wide and narrow.
   themeSwitch: { enabled: false },
