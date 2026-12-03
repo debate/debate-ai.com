@@ -26,6 +26,7 @@ import {
   renameVideoPlaylist,
   resolvePlaylistSelection,
   setVideoInPlaylist,
+  setVideoPlaylistPublic,
   writeSelectedPlaylistId,
   type PlaylistSelection,
   type VideoPlaylist,
@@ -115,6 +116,8 @@ export interface VideoPlaylistsApi {
   remove: typeof deleteVideoPlaylist;
   /** Adds or removes a video from Favorites or a user playlist. */
   setMembership: typeof setVideoInPlaylist;
+  /** Publishes or unpublishes a user playlist (LLM name check on publish). */
+  setPublic: typeof setVideoPlaylistPublic;
 }
 
 /**
@@ -136,6 +139,7 @@ export function useVideoPlaylists(): VideoPlaylistsApi {
       rename: renameVideoPlaylist,
       remove: deleteVideoPlaylist,
       setMembership: setVideoInPlaylist,
+      setPublic: setVideoPlaylistPublic,
     }),
     [snapshot],
   );

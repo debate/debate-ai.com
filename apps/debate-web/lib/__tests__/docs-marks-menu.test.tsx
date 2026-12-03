@@ -807,3 +807,62 @@ describe("Auto mode cursors", () => {
     }
   })
 })
+
+describe("Marks reading hotkeys", () => {
+  const key = (init: KeyboardEventInit) =>
+    act(() => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }))
+    })
+
+  it("lists the shortcut next to each auto mode, Minimize, AI, Reset and Remove", () => {
+    click(trigger())
+    expect(item("Auto underline").querySelector("kbd")?.textContent).toBe("Alt Shift U")
+    expect(item("Auto highlight").querySelector("kbd")?.textContent).toBe("Alt Shift H")
+    expect(item("Auto short highlight").querySelector("kbd")?.textContent).toBe("Alt Shift S")
+    expect(item("Auto emphasize words").querySelector("kbd")?.textContent).toBe("Alt Shift E")
+    expect(item("Minimize unread").querySelector("kbd")?.textContent).toBe("Ctrl/⌘ 8")
+    expect(item("AI highlight & underline").querySelector("kbd")?.textContent).toBe("Alt Shift G")
+    expect(item("Reset to default highlighting").querySelector("kbd")?.textContent).toBe("Alt Shift D")
+    expect(item("Remove all marks").querySelector("kbd")?.textContent).toBe("Alt Shift Backspace")
+    expect(trigger().getAttribute("title")).toContain("Alt Shift M")
+  })
+
+  it("toggles Auto underline with Alt+Shift+U and opens the menu with Alt+Shift+M", () => {
+    expect(html.getAttribute("data-debate-auto-underline")).not.toBe("on")
+    key({ key: "u", altKey: true, shiftKey: true })
+    expect(html.getAttribute("data-debate-auto-underline")).toBe("on")
+    expect(trigger().textContent).toContain("Auto underline")
+    key({ key: "u", altKey: true, shiftKey: true })
+    expect(html.getAttribute("data-debate-auto-underline")).not.toBe("on")
+
+    expect(toolbar.querySelector('[role="menu"]')).toBeNull()
+    key({ key: "m", altKey: true, shiftKey: true })
+    expect(toolbar.querySelector('[role="menu"]')).not.toBeNull()
+    key({ key: "m", altKey: true, shiftKey: true })
+    expect(toolbar.querySelector('[role="menu"]')).toBeNull()
+  })
+
+  it("toggles Minimize unread with Ctrl+8 and ignores the chord while typing", () => {
+    key({ key: "8", ctrlKey: true })
+    expect(html.getAttribute("data-debate-minimize-unread")).toBe("on")
+    key({ key: "8", ctrlKey: true })
+    expect(html.getAttribute("data-debate-minimize-unread")).not.toBe("on")
+
+    const field = document.createElement("input")
+    document.body.append(field)
+    const event = new KeyboardEvent("keydown", { key: "8", ctrlKey: true, bubbles: true, cancelable: true })
+    act(() => {
+      field.dispatchEvent(event)
+    })
+    expect(event.defaultPrevented).toBe(false)
+    expect(html.getAttribute("data-debate-minimize-unread")).not.toBe("on")
+    field.remove()
+  })
+
+  it("removes every mark with Alt+Shift+Backspace", () => {
+    expect(page.querySelector("mark.debate-hl")?.classList.contains("debate-hl--no-highlight")).toBe(false)
+    key({ key: "Backspace", altKey: true, shiftKey: true })
+    expect(page.querySelector("mark.debate-hl")?.classList.contains("debate-hl--no-highlight")).toBe(true)
+    expect(trigger().textContent).toContain("All marks removed")
+  })
+})
