@@ -721,12 +721,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
 
           <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12" data-testid="hero-layout">
           <div className="order-2 min-w-0 text-center lg:order-1 lg:text-left" data-testid="hero-copy">
-          <Reveal>
-            <Pill className="mb-5">
-              <LayoutGrid className="size-3.5" />
-              6000+ videos - PF, LD, Policy, etc
-            </Pill>
-          </Reveal>
+         
 
           <Reveal delay={80}>
             <h1 className="text-2xl leading-[0.9] font-bold tracking-tighter text-foreground sm:text-3xl lg:text-4xl">
