@@ -57,7 +57,7 @@ export function pastCollegeSeason(video: VideoType, now: Date = new Date()): num
 }
 
 /**
- * The past season whose Extinction.GG rankings name `video`'s teams: a high
+ * The past season whose rankings name `video`'s teams: a high
  * school Policy, LD or PF round from before the current season, back to
  * 2015-16. `null` for any other video, or one whose tuple has no season.
  *
