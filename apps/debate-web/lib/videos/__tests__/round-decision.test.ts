@@ -127,6 +127,26 @@ describe("resolveRoundDecision", () => {
     ]);
   });
 
+  it("maps judge names out of stored decision text when results_judges is empty", async () => {
+    const { decision, settled } = await resolveRoundDecision(
+      row({
+        style: 5,
+        affWin: true,
+        judgeDecision: "2-1 (Smith, Jones, *Lee)",
+        resultsJudges: null,
+        resultsSquirrels: null,
+      }),
+      neverCalled,
+    );
+    expect(settled).toBe(true);
+    expect(decision).toMatchObject({ status: "known", source: "stored", affWin: true, decision: "2-1 (Smith, Jones, *Lee)" });
+    expect(decision.judges).toEqual([
+      { name: "Smith", side: "aff", squirreled: false },
+      { name: "Jones", side: "aff", squirreled: false },
+      { name: "Lee", side: "neg", squirreled: true },
+    ]);
+  });
+
   it("reads the winner from a stored decision text when no winner is stored", async () => {
     const { decision } = await resolveRoundDecision(row({ judgeDecision: "3-0 Neg", style: 5 }), neverCalled);
     expect(decision).toMatchObject({ status: "known", affWin: false, decision: "3-0 Neg", judges: [] });

@@ -313,7 +313,10 @@ export function sectionDecision(section: TabroomSection, aff: TabroomEntry, neg:
   }
   const name = (id: string) => {
     const judge = section.Judges?.[id];
-    return [judge?.first, judge?.last].filter(Boolean).join(" ").trim();
+    // Fall back to the Tabroom judge id when first/last are blank (anonymous
+    // pairings), matching `decisionFromSection` in tabroom-results.ts so the
+    // panel still lists every ballot rather than dropping unnamed judges.
+    return [judge?.first, judge?.last].filter(Boolean).join(" ").trim() || id;
   };
   const votes = new Map<string, "aff" | "neg" | null>();
   let explicit = judgeIds.length > 0;
@@ -327,9 +330,8 @@ export function sectionDecision(section: TabroomSection, aff: TabroomEntry, neg:
   const affVotes = [...votes.values()].filter((v) => v === "aff").length;
   const negVotes = [...votes.values()].filter((v) => v === "neg").length;
   const side = explicit && affVotes !== negVotes ? (affVotes > negVotes ? "aff" : "neg") : null;
-  const named = judgeIds.filter((id) => name(id));
-  const judges = named.length
-    ? named.map((id) => `${name(id)}${side && votes.get(id) && votes.get(id) !== side ? "*" : ""}`).join(", ")
+  const judges = judgeIds.length
+    ? judgeIds.map((id) => `${name(id)}${side && votes.get(id) && votes.get(id) !== side ? "*" : ""}`).join(", ")
     : null;
   return {
     side,

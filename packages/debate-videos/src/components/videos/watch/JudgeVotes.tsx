@@ -37,8 +37,11 @@ export function judgeVotes(
   const winner = typeof affWin === "boolean" ? (affWin ? "aff" : "neg") : null
   const loser = winner === "aff" ? "neg" : winner === "neg" ? "aff" : null
   return splitNames(judges).map((entry) => {
-    const name = entry.replace(/\*+$/, "").trim()
-    const squirreled = entry.endsWith("*") || minority.has(name.toLowerCase())
+    // YouTube descriptions mark squirrels with a leading `*` ("*Lee");
+    // College Debate Results / Tabroom use a trailing one ("Lee*").
+    const name = entry.replace(/^\*+|\*+$/g, "").trim()
+    const squirreled =
+      entry.trim().startsWith("*") || entry.endsWith("*") || minority.has(name.toLowerCase())
     return { name, squirreled, side: squirreled ? loser : winner }
   })
 }

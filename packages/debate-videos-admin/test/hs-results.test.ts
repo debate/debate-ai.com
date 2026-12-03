@@ -206,6 +206,23 @@ describe("sectionDecision", () => {
     expect(sectionDecision({ Judges: { "1": { first: "A", last: "B" }, "2": { first: "C", last: "D" }, "3": { first: "E", last: "F" } } }, aff, neg).side).toBeNull();
     expect(sectionDecision({}, entry("Aff", "A", "", "", { "1": "Fft" }), entry("Neg", "B", "", "", { "1": "Fft" })).side).toBeNull();
   });
+
+  it("keeps anonymous judges by id when first/last are blank", () => {
+    const aff = entry("Aff", "A", "", "", { "1": "W", "2": "L", "3": "L" });
+    const neg = entry("Neg", "B", "", "", { "1": "L", "2": "W", "3": "W" });
+    const decision = sectionDecision(
+      {
+        Judges: {
+          "1": { first: "", last: "" },
+          "2": { first: null as never, last: null as never },
+          "3": { first: "Cy", last: "Diaz" },
+        },
+      },
+      aff,
+      neg,
+    );
+    expect(decision).toEqual({ side: "neg", ballots: "2-1", judges: "1*, 2, Cy Diaz" });
+  });
 });
 
 describe("lookupHsResult", () => {

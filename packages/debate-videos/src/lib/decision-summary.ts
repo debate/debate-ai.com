@@ -21,6 +21,51 @@ export function ballotCount(judgeDecision: string | null | undefined): string | 
   return match ? `${match[1]}-${match[2]}` : null;
 }
 
+/** Leading or trailing `*` squirrel markers YouTube / CDR decision text uses. */
+function plainJudgeName(entry: string): string {
+  return entry.replace(/^\*+|\*+$/g, "").trim();
+}
+
+function isStarredJudge(entry: string): boolean {
+  const trimmed = entry.trim();
+  return trimmed.startsWith("*") || trimmed.endsWith("*");
+}
+
+/**
+ * Judge names embedded in a stored decision string — e.g. YouTube sync's
+ * `"2-1 (Smith, Jones, *Lee)"` or `"Unanimous (Smith, Lee)"` — when the
+ * separate `results_judges` column was never filled. Returns the same
+ * comma-separated shape as that column (and its squirrels companion).
+ *
+ * Squirrels follow `parseJudgePanel`: only reported when the starred names
+ * match the ballot minority; `""` for a unanimous / unstarred panel; `null`
+ * when the markers don't add up (sides stay unnamed rather than guessed).
+ */
+export function judgesListedInDecision(judgeDecision: string | null | undefined): {
+  judges: string | null;
+  squirrels: string | null;
+} {
+  if (!judgeDecision?.trim()) return { judges: null, squirrels: null };
+  const match = judgeDecision.match(/\(([^)]+)\)/);
+  if (!match) return { judges: null, squirrels: null };
+  const entries = match[1]
+    .split(",")
+    .map((name) => name.trim())
+    .filter(Boolean);
+  const names = entries.map(plainJudgeName).filter(Boolean);
+  if (names.length === 0) return { judges: null, squirrels: null };
+  const marked = entries.filter(isStarredJudge).map(plainJudgeName).filter(Boolean);
+  const split = ballotCount(judgeDecision)?.match(/^(\d+)-(\d+)$/);
+  let squirrels: string | null;
+  if (split) {
+    const minority = Math.min(Number(split[1]), Number(split[2]));
+    squirrels = marked.length === minority ? marked.join(", ") : null;
+  } else {
+    squirrels = marked.length === 0 ? "" : null;
+  }
+  return { judges: names.join(", "), squirrels };
+}
+
 /**
  * The revealed decision: "<winner>  <ballots>", where the winner is
  * `winnerLabel` (defaults to "Aff" / "Neg"). With no recorded winner it falls
