@@ -69,10 +69,13 @@ describe("season-side-win-rates-data (browser-safe)", () => {
       // Same browser conditions the desktop offline / site client use.
       resolve: { conditions: ["browser", "module", "import", "default"] },
     })
-    const outputs = Array.isArray(result) ? result : [result]
+    // `write: false` returns RolldownOutput (or an array of them), not a watcher.
+    const outputs = (Array.isArray(result) ? result : [result]).filter(
+      (o): o is Extract<typeof o, { output: unknown }> => "output" in o && Array.isArray(o.output),
+    )
     const code = outputs
       .flatMap((o) => o.output)
-      .filter((chunk): chunk is Extract<typeof chunk, { type: "chunk" }> => chunk.type === "chunk")
+      .filter((chunk): chunk is Extract<(typeof outputs)[number]["output"][number], { type: "chunk" }> => chunk.type === "chunk")
       .map((chunk) => chunk.code)
       .join("\n")
     expect(code.length).toBeGreaterThan(0)
