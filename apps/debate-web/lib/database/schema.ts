@@ -2691,6 +2691,44 @@ export const savedToolRecords = sqliteTable(
 
 export type SavedToolRecordRow = typeof savedToolRecords.$inferSelect;
 
+/**
+ * Server snapshot of a user's video playlist for public sharing.
+ *
+ * The browser still owns create/rename/membership via localStorage +
+ * `saved_tool_records` (`debateVideoPlaylists`). This table exists so a
+ * stranger can load a playlist without the owner's session: private by
+ * default (`is_public = 0`); flipping public runs an LLM name check
+ * (`lib/video-playlists/moderate-name.ts`) and only then sets the flag.
+ * DDL: `lib/video-playlists/ensure-tables.ts` and
+ * `migrations/0007_video_playlists.sql`.
+ */
+export const videoPlaylists = sqliteTable(
+  "video_playlists",
+  {
+    /** Same client id as the tool-record (`pl_…`). */
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** JSON array of video ids, order preserved. */
+    videoIds: text("video_ids").notNull().default("[]"),
+    isPublic: integer("is_public", { mode: "boolean" }).notNull().default(false),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (table) => ({
+    userIdx: index("idx_video_playlists_user").on(table.userId),
+    publicIdx: index("idx_video_playlists_public").on(table.isPublic),
+  }),
+);
+
+export type VideoPlaylistRow = typeof videoPlaylists.$inferSelect;
+
 // Staff roles granted from the admin panel. Admins themselves come from the
 // ADMIN_EMAIL / ADMIN_EMAILS env allowlist (see `lib/auth/admin.ts`); this
 // table only holds the moderators an admin invited — people who can edit the
@@ -3888,10 +3926,12 @@ export const wallets = sqliteTable("wallets", {
 export type WalletRow = typeof wallets.$inferSelect;
 
 // The wallet ledger: a top-up (`topup`, positive), a purchase (`purchase`,
-// negative) or a sale (`sale`, positive). `ref` is unique, which is what makes
-// a Stripe top-up credit exactly once however often its webhook is delivered
-// (`stripe:<checkout session id>`); a purchase and its sale use
-// `purchase:<listing>:<buyer>` and `sale:<listing>:<buyer>`.
+// negative), a sale (`sale`, positive), or a referral credit
+// (`referral_reward` / `referral_welcome`, positive). `ref` is unique, which
+// is what makes a Stripe top-up credit exactly once however often its webhook
+// is delivered (`stripe:<checkout session id>`); a purchase and its sale use
+// `purchase:<listing>:<buyer>` and `sale:<listing>:<buyer>`; referral awards
+// use `referral-reward:<referral id>` and `referral-welcome:<referral id>`.
 export const walletTransactions = sqliteTable(
   "wallet_transactions",
   {
@@ -3915,6 +3955,60 @@ export const walletTransactions = sqliteTable(
 );
 
 export type WalletTransactionRow = typeof walletTransactions.$inferSelect;
+
+// ── Referral credits (Give $10, Get $10) ───────────────────────────────────
+// A shareable code per account, and one referral row per friend who signed up
+// with that code. Wallet credits are awarded once the friend activates a paid
+// Stripe subscription (`lib/referrals/queries.ts`, hooked from the Stripe
+// webhook): $10 to the referrer and a $10 welcome bonus to the friend. Ledger
+// kinds on `wallet_transactions` are `referral_reward` and `referral_welcome`.
+
+export const referralCodes = sqliteTable(
+  "referral_codes",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** Short shareable code (A–Z / 2–9), unique across accounts. */
+    code: text("code").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (table) => ({
+    codeIdx: uniqueIndex("idx_referral_codes_code").on(table.code),
+  }),
+);
+
+export type ReferralCodeRow = typeof referralCodes.$inferSelect;
+
+export const referrals = sqliteTable(
+  "referrals",
+  {
+    id: text("id").primaryKey(),
+    referrerUserId: text("referrer_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** The friend who signed up with the referrer's code. One referral per friend. */
+    refereeUserId: text("referee_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    code: text("code").notNull(),
+    /** `pending` until the friend activates Pro/subscribed; then `rewarded`. */
+    status: text("status").notNull().default("pending"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    rewardedAt: integer("rewarded_at", { mode: "timestamp" }),
+  },
+  (table) => ({
+    refereeIdx: uniqueIndex("idx_referrals_referee").on(table.refereeUserId),
+    referrerIdx: index("idx_referrals_referrer").on(table.referrerUserId, table.status),
+  }),
+);
+
+export type ReferralRow = typeof referrals.$inferSelect;
+
 
 // A file for sale. `content` and `format` are a snapshot of the seller's
 // `documents` row taken when it was listed (or relisted), so later edits to
