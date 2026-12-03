@@ -438,7 +438,7 @@ export interface VideoMetaState {
   meta: VideoMetaResponse | null;
   counts: VideoCounts;
   lectureCategories: LectureCategoryFacet[];
-  /** Popular keyword and tournament searches shown under the video grid. */
+  /** Popular keyword and tournament searches for the search autocomplete. */
   suggestions: VideoSuggestions;
   isLoading: boolean;
 }

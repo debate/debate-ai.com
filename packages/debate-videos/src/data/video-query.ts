@@ -363,8 +363,8 @@ export function computeLectureCategories(rows: VideoRow[]): LectureCategoryFacet
 export type { VideoSuggestionKind, VideoSuggestion, VideoSuggestions } from "../types/videos";
 
 /**
- * Search terms offered as keyword chips, in the order they are shown. The list
- * is ordered by hand so the chips stay a spread of round levels and argument
+ * Search terms offered as keyword suggestions, in the order they are shown. The list
+ * is ordered by hand so the suggestions stay a spread of round levels and argument
  * types rather than a run of near-synonyms; every candidate is counted against
  * the library and dropped when nothing matches, so the page only ever suggests
  * searches that return results.
@@ -393,18 +393,18 @@ export const SUGGESTED_KEYWORDS: readonly string[] = [
   "Round Analysis",
 ];
 
-/** How many keyword chips the page shows. */
+/** How many keyword suggestions the autocomplete shows. */
 export const MAX_KEYWORD_SUGGESTIONS = 12;
 
-/** How many tournament chips the page shows. */
+/** How many tournament suggestions the autocomplete shows. */
 export const MAX_TOURNAMENT_SUGGESTIONS = 12;
 
-/** Tournament labels that are too generic to be useful as a search chip. */
+/** Tournament labels that are too generic to be useful as a search suggestion. */
 const HIDDEN_TOURNAMENT_SUGGESTIONS = new Set(["n/a", "na", "unknown", "other", "misc"]);
 
 /**
  * Reduces a stored tournament value to the name shared by every edition, so
- * `"NDT 2018"`, `"2019 NDT"` and `"NDT"` all count towards one chip.
+ * `"NDT 2018"`, `"2019 NDT"` and `"NDT"` all count towards one suggestion.
  *
  * @param value - Tournament value from a row (already year-stripped at the front).
  * @returns The bare tournament name, or `null` when there is nothing usable.
@@ -430,11 +430,11 @@ function compareSuggestions(a: VideoSuggestion, b: VideoSuggestion): number {
 }
 
 /**
- * Ranks tournament chips from `(tournament, count)` pairs, which is what both
+ * Ranks tournament suggestions from `(tournament, count)` pairs, which is what both
  * backends can produce cheaply — a `GROUP BY` in SQL, a tally in memory.
  *
  * @param entries - Raw tournament values with their video counts.
- * @param limit - Maximum number of chips to keep.
+ * @param limit - Maximum number of suggestions to keep.
  * @returns Tournament suggestions, biggest first.
  */
 export function rankTournamentSuggestions(
@@ -455,11 +455,11 @@ export function rankTournamentSuggestions(
 }
 
 /**
- * Builds the keyword chips from per-keyword match counts, dropping the terms
+ * Builds the keyword suggestions from per-keyword match counts, dropping the terms
  * the library has no videos for and keeping the curated order.
  *
  * @param counts - Match count per entry of {@link SUGGESTED_KEYWORDS}.
- * @param limit - Maximum number of chips to keep.
+ * @param limit - Maximum number of suggestions to keep.
  * @returns Keyword suggestions, in {@link SUGGESTED_KEYWORDS} order.
  */
 export function rankKeywordSuggestions(
@@ -499,7 +499,7 @@ export function countKeywordMatches(rows: VideoRow[]): Record<string, number> {
 }
 
 /**
- * Builds the popular-search chips shown under the video grid.
+ * Builds the popular-search suggestions for the video search autocomplete.
  *
  * @param rows - All video rows.
  * @returns See {@link VideoSuggestions}.

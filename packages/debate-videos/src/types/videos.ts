@@ -188,7 +188,7 @@ export interface VideoSuggestion {
   kind: VideoSuggestionKind;
 }
 
-/** Popular search terms offered under the video grid. */
+/** Popular search terms offered in the video search autocomplete. */
 export interface VideoSuggestions {
   /** Curated debate terms, only those the library actually has videos for. */
   keywords: VideoSuggestion[];
@@ -236,7 +236,7 @@ export type VideoMetaResponse = {
   counts: VideoCounts;
   /** Lecture category cards. */
   lectureCategories: LectureCategoryFacet[];
-  /** Popular keyword and tournament searches shown under the video grid. */
+  /** Popular keyword and tournament searches for the search autocomplete. */
   suggestions?: VideoSuggestions;
   /** Debate topics by year. */
   topics?: TopicType[];

@@ -16,9 +16,8 @@ import type { LectureCategoryFacet, VideoType } from "../types/videos"
 import { Footer } from "../ui/layout/footer"
 import { ResizableSidebarLayout } from "../ui/layout/ResizableSidebarLayout"
 import { VideoSearchBar } from "../components/videos/search/VideoSearchBar"
-import { VideoSearchSuggestions } from "../components/videos/search/VideoSearchSuggestions"
 import { SubmitToLibraryButton } from "../components/videos/search/SubmitToLibraryButton"
-import { getSearchPhrases } from "../components/videos/search/searchPhrases"
+import { buildAutocompletePhrases } from "../components/videos/search/searchPhrases"
 import { VideoGrid } from "../components/videos/grid/VideoGrid"
 import { VideoListRows } from "../components/videos/grid/VideoListRows"
 import { CollapseLevelControl } from "../components/videos/grid/CollapseLevelControl"
@@ -70,7 +69,7 @@ interface LecturesVideoGridViewProps {
   totalVideos: number
   /** Season/style counts for the filter dropdowns, or `null` before they load. */
   facets: VideoFacets | null
-  /** Popular keyword and tournament searches offered under the grid. */
+  /** Popular keyword and tournament searches offered in the search autocomplete. */
   searchSuggestions: VideoSuggestions
 
   // ---- Load state ----
@@ -357,10 +356,17 @@ export function LecturesVideoGridView({
   /** The watch-history listing, which is neither a category nor a filter. */
   const isHistory = currentCategory === "history"
 
-  // Dropdown phrases for the search box, a different set per category.
+  // Autocomplete phrases: popular keyword/tournament searches from the library
+  // first (formerly chips under the input), then category-specific curated
+  // phrases that are not already in that list.
   const searchPhrases = useMemo(
-    () => getSearchPhrases({ currentCategory, selectedStyle, selectedCategory }),
-    [currentCategory, selectedStyle, selectedCategory],
+    () =>
+      buildAutocompletePhrases(searchSuggestions, {
+        currentCategory,
+        selectedStyle,
+        selectedCategory,
+      }),
+    [searchSuggestions, currentCategory, selectedStyle, selectedCategory],
   )
 
   /** Favorite round videos, for the separate tables on the favorites page. */
@@ -381,24 +387,6 @@ export function LecturesVideoGridView({
   // scrolled back up.
   const controlsSentinelRef = useRef<HTMLDivElement>(null)
   const compactControls = useScrolledPast(controlsSentinelRef)
-
-  // How wide each list table on screen is drawn, so the search chips above
-  // can wrap at the rows' right edge instead of running on past it.
-  const [rowWidths, setRowWidths] = useState<Record<string, number>>({})
-  const reportRowsWidth = useMemo(() => {
-    const make = (key: string) => (width: number | null) =>
-      setRowWidths((current) => {
-        if (width === null) {
-          if (!(key in current)) return current
-          const { [key]: _removed, ...rest } = current
-          return rest
-        }
-        return current[key] === width ? current : { ...current, [key]: width }
-      })
-    return { main: make("main"), lectures: make("lectures"), rounds: make("rounds") }
-  }, [])
-  const widestRows = Math.max(0, ...Object.values(rowWidths))
-  const chipsMaxWidth = viewMode === "list" && widestRows > 0 ? widestRows : undefined
 
   // The round tree's `- Ln +` level stepper sits in the toolbar, after the
   // season dropdown, instead of in the table header: the toolbar is the one
@@ -604,22 +592,20 @@ export function LecturesVideoGridView({
           </div>
         )}
         {/* The search and filter controls, always visible on every
-            breakpoint, with the one-click searches drawn from the library
-            (popular debate terms and the tournaments with the most rounds)
-            underneath. Scrolled down, the search row pins to the top of the
-            window as a compact, blurred bar. */}
+            breakpoint. Suggested keyword and tournament searches open in the
+            search input's autocomplete dropdown. Scrolled down, the search
+            row pins to the top of the window as a compact, blurred bar. */}
         <div ref={controlsSentinelRef} aria-hidden="true" />
-        {/* Only the toolbar sticks (search, season, level stepper, count);
-            the suggestion chips stay in the page and scroll away underneath
-            it. Scrolled down it only changes its look (blur, border, shadow)
-            and keeps its height, so the grid header pinned right under it
-            never has to move when the bar turns compact, and a page barely
-            taller than the window can't flip it open and shut in a loop. */}
+        {/* The toolbar sticks (search, season, level stepper, count). Scrolled
+            down it only changes its look (blur, border, shadow) and keeps its
+            height, so the grid header pinned right under it never has to move
+            when the bar turns compact, and a page barely taller than the
+            window can't flip it open and shut in a loop. */}
         <div
           ref={toolbarRef}
           data-compact={compactControls || undefined}
           className={cn(
-            "sticky top-0 z-30 -mx-3 sm:-mx-6 px-3 sm:px-6",
+            "sticky top-0 z-30 -mx-3 sm:-mx-6 px-3 sm:px-6 mb-6",
             "flex w-full flex-wrap items-center gap-2 border-b",
             "transition-[background-color,border-color,box-shadow] duration-300 ease-out motion-reduce:transition-none",
             "py-2",
@@ -632,15 +618,6 @@ export function LecturesVideoGridView({
           {/* Submit a video or channel to the moderators' review queue. */}
           <SubmitToLibraryButton />
           {headerActionsSlot}
-        </div>
-        <div className="mb-6">
-          <VideoSearchSuggestions
-            suggestions={searchSuggestions}
-            searchTerm={searchTerm}
-            onSelect={onSearchChange}
-            className="mt-4"
-            style={chipsMaxWidth ? { maxWidth: chipsMaxWidth } : undefined}
-          />
         </div>
 
         {/* Rounds on air now (Round Editor → Live stream) and their replays;
@@ -688,7 +665,7 @@ export function LecturesVideoGridView({
               </p>
             ) : (
               <p className="text-muted-foreground">
-                No videos found matching your filters — try one of the searches above.
+                No videos found matching your filters — try a different search.
               </p>
             )}
           </div>
@@ -704,7 +681,6 @@ export function LecturesVideoGridView({
                     {viewMode === "list" ? (
                       <VideoListRows
                         videos={favoriteLectures}
-                        onRowsWidthChange={reportRowsWidth.lectures}
                 {...listPinning}
                 onMaxCollapseDepthChange={reportTreeDepth.lectures}
                         layout="lecture"
@@ -744,7 +720,6 @@ export function LecturesVideoGridView({
                     {viewMode === "list" ? (
                       <VideoListRows
                         videos={favoriteRounds}
-                        onRowsWidthChange={reportRowsWidth.rounds}
                 {...listPinning}
                 onMaxCollapseDepthChange={reportTreeDepth.rounds}
                         layout="round"
@@ -781,7 +756,6 @@ export function LecturesVideoGridView({
             ) : viewMode === "list" ? (
               <VideoListRows
                 videos={currentVideos}
-                onRowsWidthChange={reportRowsWidth.main}
                 {...listPinning}
                 onMaxCollapseDepthChange={reportTreeDepth.main}
                 layout={
