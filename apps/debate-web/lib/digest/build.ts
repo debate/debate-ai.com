@@ -1,5 +1,5 @@
 /**
- * @fileoverview Builds the content of one biweekly digest from candidate
+ * @fileoverview Builds the content of one weekly digest from candidate
  * items. Pure: the database queries are in `collect.ts`, the email in
  * `@debate-ai/emails`' `DigestEmail`.
  *
@@ -12,7 +12,7 @@
 import type { DigestEmailItem } from "@debate-ai/emails";
 import { DEFAULT_DIGEST_CAPS, type DigestCaps, type DigestContent, type DigestDrillCandidate, type DigestFileCandidate, type DigestVideoCandidate } from "./types";
 
-export const DIGEST_INTERVAL_DAYS = 14;
+export const DIGEST_INTERVAL_DAYS = 7;
 export const DAY_MS = 86_400_000;
 
 export interface BuildDigestInput {

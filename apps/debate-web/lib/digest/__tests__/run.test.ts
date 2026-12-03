@@ -3,7 +3,7 @@
  * fake renderer and a fake mail transport: nothing here can reach a mailbox.
  * What is checked: sending is off by default, only verified and opted-in
  * accounts are mailed, an empty digest is skipped, a run is idempotent within
- * the two-week window, a test send goes to the admin only, and the real
+ * the week window, a test send goes to the chosen addresses only, and the real
  * queries find what was added since the last send.
  */
 import { drizzle } from "drizzle-orm/libsql";
@@ -17,7 +17,7 @@ import { unsubscribeEmail } from "@/lib/emails/unsubscribe";
 import { DAY_MS } from "../build";
 import { collectNewDrills, collectNewFiles, collectNewVideos } from "../collect";
 import { listDigestRecipients } from "../recipients";
-import { previewDigest, runBiweeklyDigest, sendTestDigest, type DigestCollectors, type DigestDeps } from "../run";
+import { previewDigest, runWeeklyDigest, sendTestDigest, type DigestCollectors, type DigestDeps } from "../run";
 import { claimDigestSend, getDigestState, setDigestEnabled } from "../state";
 import { resetDigestTables } from "../tables";
 
@@ -115,14 +115,14 @@ describe("scheduled run", () => {
 
   it("sends nothing while sending is off, which is the default", async () => {
     expect((await getDigestState(db)).enabled).toBe(false);
-    expect(await runBiweeklyDigest(deps(withNewVideo))).toEqual({ status: "off" });
+    expect(await runWeeklyDigest(deps(withNewVideo))).toEqual({ status: "off" });
     expect(sent).toHaveLength(0);
     expect(renderCalls).toHaveLength(0);
   });
 
   it("mails each eligible account once and records the send", async () => {
     await setDigestEnabled(db, true, "admin@example.com", NOW - 1000);
-    const outcome = await runBiweeklyDigest(deps(withNewVideo));
+    const outcome = await runWeeklyDigest(deps(withNewVideo));
     expect(outcome).toEqual({ status: "sent", sent: 2, failed: 0, skipped: 0 });
     expect(sent.map((message) => message.to).sort()).toEqual(["a@example.com", "b@example.com"]);
     expect(sent[0].html).not.toContain(UNSUBSCRIBE_URL_PLACEHOLDER);
@@ -132,14 +132,14 @@ describe("scheduled run", () => {
     const state = await getDigestState(db);
     expect(state).toMatchObject({ enabled: true, lastSentAt: NOW, lastRunAt: NOW, lastStatus: "sent", lastRecipientCount: 2 });
 
-    expect(await runBiweeklyDigest(deps(withNewVideo, NOW + 7 * DAY_MS))).toEqual({ status: "not-due" });
+    expect(await runWeeklyDigest(deps(withNewVideo, NOW + 3 * DAY_MS))).toEqual({ status: "not-due" });
     expect(sent).toHaveLength(2);
   });
 
-  it("sends again after two weeks, covering only what is newer than the last send", async () => {
+  it("sends again after a week, covering only what is newer than the last send", async () => {
     await setDigestEnabled(db, true, null);
-    await runBiweeklyDigest(deps(withNewVideo));
-    const later = NOW + 14 * DAY_MS;
+    await runWeeklyDigest(deps(withNewVideo));
+    const later = NOW + 7 * DAY_MS;
     const seenSince: number[] = [];
     const next: DigestCollectors = {
       ...withNewVideo,
@@ -148,21 +148,21 @@ describe("scheduled run", () => {
         return [{ videoId: "v2", title: "Newer", path: "/videos/v2", publishedMs: later - DAY_MS }];
       },
     };
-    expect(await runBiweeklyDigest(deps(next, later))).toMatchObject({ status: "sent", sent: 2 });
+    expect(await runWeeklyDigest(deps(next, later))).toMatchObject({ status: "sent", sent: 2 });
     expect(seenSince).toEqual([NOW]);
     expect((await getDigestState(db)).lastSentAt).toBe(later);
   });
 
   it("skips the send, and keeps the last-sent time, when nothing is new", async () => {
     await setDigestEnabled(db, true, null);
-    expect(await runBiweeklyDigest(deps(withNothing))).toEqual({ status: "nothing-new" });
+    expect(await runWeeklyDigest(deps(withNothing))).toEqual({ status: "nothing-new" });
     expect(sent).toHaveLength(0);
     expect(await getDigestState(db)).toMatchObject({ lastSentAt: null, lastStatus: "skipped: nothing new" });
   });
 
   it("lets only one of two overlapping runs send", async () => {
     await setDigestEnabled(db, true, null);
-    const outcomes = await Promise.all([runBiweeklyDigest(deps(withNewVideo)), runBiweeklyDigest(deps(withNewVideo))]);
+    const outcomes = await Promise.all([runWeeklyDigest(deps(withNewVideo)), runWeeklyDigest(deps(withNewVideo))]);
     expect(outcomes.map((outcome) => outcome.status).sort()).toEqual(["already-claimed", "sent"]);
     expect(sent).toHaveLength(2);
     expect(await claimDigestSend(db, null, NOW)).toBe(false);
@@ -171,17 +171,17 @@ describe("scheduled run", () => {
   it("gives the send back when the provider delivers nothing, so the next tick retries", async () => {
     await setDigestEnabled(db, true, null);
     failSends = true;
-    expect(await runBiweeklyDigest(deps(withNewVideo))).toEqual({ status: "failed", error: "provider down" });
+    expect(await runWeeklyDigest(deps(withNewVideo))).toEqual({ status: "failed", error: "provider down" });
     expect(await getDigestState(db)).toMatchObject({ lastSentAt: null, lastStatus: "failed: provider down" });
     failSends = false;
-    expect(await runBiweeklyDigest(deps(withNewVideo, NOW + DAY_MS))).toMatchObject({ status: "sent", sent: 2 });
+    expect(await runWeeklyDigest(deps(withNewVideo, NOW + DAY_MS))).toMatchObject({ status: "sent", sent: 2 });
   });
 
   it("does nothing without a mail provider or without eligible recipients", async () => {
     await setDigestEnabled(db, true, null);
-    expect(await runBiweeklyDigest({ ...deps(withNewVideo), transport: null })).toEqual({ status: "no-provider" });
+    expect(await runWeeklyDigest({ ...deps(withNewVideo), transport: null })).toEqual({ status: "no-provider" });
     await db.delete(schema.user);
-    expect(await runBiweeklyDigest(deps(withNewVideo))).toEqual({ status: "no-recipients" });
+    expect(await runWeeklyDigest(deps(withNewVideo))).toEqual({ status: "no-recipients" });
     expect((await getDigestState(db)).lastSentAt).toBeNull();
     expect(sent).toHaveLength(0);
   });
@@ -202,18 +202,24 @@ describe("preview and test send", () => {
     expect((await previewDigest(deps(withNothing))).rendered).toBeNull();
   });
 
-  it("sends a test to the admin only, even while scheduled sending is off, and never moves the last send", async () => {
-    expect(await sendTestDigest(deps(withNewVideo), "admin@example.com")).toEqual({ ok: true, to: "admin@example.com" });
-    expect(sent.map((message) => message.to)).toEqual(["admin@example.com"]);
-    expect(sent[0].subject).toBe("[Test] Digest Nov 17 – Dec 1");
+  it("sends a test to the chosen addresses only, even while scheduled sending is off, and never moves the last send", async () => {
+    expect(await sendTestDigest(deps(withNewVideo), ["admin@example.com", "other@example.com"])).toEqual({
+      ok: true,
+      to: ["admin@example.com", "other@example.com"],
+      sent: 2,
+      failed: 0,
+    });
+    expect(sent.map((message) => message.to)).toEqual(["admin@example.com", "other@example.com"]);
+    expect(sent[0].subject).toBe("[Test] Digest Nov 24 – Dec 1");
     expect(await getDigestState(db)).toMatchObject({ enabled: false, lastSentAt: null });
   });
 
   it("reports an empty digest, a missing provider and a provider failure", async () => {
-    expect(await sendTestDigest(deps(withNothing), "admin@example.com")).toMatchObject({ ok: false, reason: "nothing-new" });
-    expect(await sendTestDigest({ ...deps(withNewVideo), transport: null }, "admin@example.com")).toMatchObject({ ok: false, reason: "no-provider" });
+    expect(await sendTestDigest(deps(withNothing), ["admin@example.com"])).toMatchObject({ ok: false, reason: "nothing-new" });
+    expect(await sendTestDigest({ ...deps(withNewVideo), transport: null }, ["admin@example.com"])).toMatchObject({ ok: false, reason: "no-provider" });
+    expect(await sendTestDigest(deps(withNewVideo), [])).toMatchObject({ ok: false, reason: "no-recipients" });
     failSends = true;
-    expect(await sendTestDigest(deps(withNewVideo), "admin@example.com")).toEqual({ ok: false, reason: "failed", message: "provider down" });
+    expect(await sendTestDigest(deps(withNewVideo), ["admin@example.com"])).toEqual({ ok: false, reason: "failed", message: "provider down" });
     expect(sent).toHaveLength(0);
   });
 });
@@ -229,7 +235,7 @@ describe("collectors", () => {
     await insert({ title: "Old file", parentId: folderId, createdAt: at(NOW - 40 * DAY_MS) });
     await insert({ title: "Draft file", parentId: folderId, published: false, createdAt: at(NOW - DAY_MS) });
 
-    const files = await collectNewFiles(db, NOW - 14 * DAY_MS);
+    const files = await collectNewFiles(db, NOW - 7 * DAY_MS);
     expect(files).toHaveLength(1);
     expect(files[0]).toMatchObject({ id: fresh, title: "Tax Reform", path: "/vcx27/aff/tax-reform" });
     expect(files[0].detail).toContain("42 cards");
@@ -254,7 +260,7 @@ describe("collectors", () => {
       row("unavailable", NOW - DAY_MS, "unavailable"),
     ]);
 
-    const found = await collectNewVideos(db, NOW - 14 * DAY_MS);
+    const found = await collectNewVideos(db, NOW - 7 * DAY_MS);
     expect(found.map((video) => video.videoId)).toEqual(["plain-new", playlistVideo]);
     expect(found[0].title).toBe("Title of plain-new");
     expect(found[0].path).toContain("/videos");

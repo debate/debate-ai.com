@@ -72,9 +72,9 @@ const coachFeatures: EmailTemplate<"coach-features"> = {
 
 const digest: EmailTemplate<"digest"> = {
   id: "digest",
-  name: "Biweekly digest",
-  description: "Every two weeks: the newest files, videos and the practice drills those videos open up, each linked to its page.",
-  sentFrom: "Biweekly cron (apps/debate-web/lib/digest/run.ts)",
+  name: "Weekly digest",
+  description: "Every week: the newest files, videos and the practice drills those videos open up, each linked to its page.",
+  sentFrom: "Weekly cron (apps/debate-web/lib/digest/run.ts)",
   subject: digestSubject,
   element: (props) => <DigestEmail {...props} />,
   sampleProps: DigestEmail.PreviewProps,
