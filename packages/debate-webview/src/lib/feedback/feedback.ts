@@ -21,10 +21,30 @@ export const MAX_FEEDBACK_LENGTH = 200_000;
 /** Longest email address accepted (RFC 5321's path limit). */
 export const MAX_FEEDBACK_EMAIL_LENGTH = 254;
 
+/** Choices on the Settings Feedback dialog's type control. */
+export const FEEDBACK_TYPES = ["feedback", "customer_support", "tech_error"] as const;
+
+/** One of {@link FEEDBACK_TYPES}. */
+export type FeedbackType = (typeof FEEDBACK_TYPES)[number];
+
+/** Labels shown in the dialog and the admin Feedback tab. */
+export const FEEDBACK_TYPE_LABELS: Record<FeedbackType, string> = {
+  feedback: "Feedback",
+  customer_support: "Customer Support",
+  tech_error: "Tech Error",
+};
+
+/** True when `value` is one of {@link FEEDBACK_TYPES}. */
+export function isFeedbackType(value: unknown): value is FeedbackType {
+  return typeof value === "string" && (FEEDBACK_TYPES as readonly string[]).includes(value);
+}
+
 /** A validated submission. */
 export interface FeedbackSubmission {
   email: string;
   message: string;
+  /** Dialog choice: Feedback, Customer Support, or Tech Error. */
+  type: FeedbackType;
   /** The path the dialog was opened from, when it sent one. */
   page: string | null;
 }
@@ -34,6 +54,7 @@ export interface AdminFeedbackRow {
   id: number;
   email: string;
   message: string;
+  type: FeedbackType;
   page: string | null;
   userId: string | null;
   userName: string | null;
@@ -60,11 +81,19 @@ export function parseFeedback(
   if (message.length > MAX_FEEDBACK_LENGTH) {
     return { ok: false, error: `Feedback is limited to ${MAX_FEEDBACK_LENGTH.toLocaleString("en-US")} characters.` };
   }
+  // Older clients omit type; treat those as general Feedback.
+  let type: FeedbackType = "feedback";
+  if (raw.type != null && raw.type !== "") {
+    if (!isFeedbackType(raw.type)) {
+      return { ok: false, error: "Pick Feedback, Customer Support, or Tech Error." };
+    }
+    type = raw.type;
+  }
   const page =
     typeof raw.page === "string" && raw.page.startsWith("/") && !raw.page.startsWith("//")
       ? raw.page.slice(0, 500)
       : null;
-  return { ok: true, value: { email: email.toLowerCase(), message, page } };
+  return { ok: true, value: { email: email.toLowerCase(), message, type, page } };
 }
 
 /** "in 1 hour" / "in 12 minutes" / "in a minute" for a wait of `seconds`. */

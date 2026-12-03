@@ -282,6 +282,6 @@ describe("POST /api/admin/caselist-team-sync", () => {
     state.client = {}
     const res = await post({ action: "unknown" })
     expect(res.status).toBe(400)
-    expect((await res.json()).error).toContain("opponent-coverage")
+    expect((await res.json()).error).toContain("full-debates")
   })
 })

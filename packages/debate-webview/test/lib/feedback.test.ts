@@ -9,8 +9,21 @@ describe("parseFeedback", () => {
   it("trims and lowercases the email and keeps a same-site page", () => {
     expect(parseFeedback({ email: " A@B.co ", message: " hi ", page: "/settings" })).toEqual({
       ok: true,
-      value: { email: "a@b.co", message: "hi", page: "/settings" },
+      value: { email: "a@b.co", message: "hi", type: "feedback", page: "/settings" },
     });
+  });
+
+  it("keeps a valid type and defaults a missing one to feedback", () => {
+    expect(parseFeedback({ email: "a@b.co", message: "hi", type: "tech_error" })).toEqual({
+      ok: true,
+      value: { email: "a@b.co", message: "hi", type: "tech_error", page: null },
+    });
+    const missing = parseFeedback({ email: "a@b.co", message: "hi" });
+    expect(missing.ok && missing.value.type).toBe("feedback");
+  });
+
+  it("rejects an unknown type", () => {
+    expect(parseFeedback({ email: "a@b.co", message: "hi", type: "other" }).ok).toBe(false);
   });
 
   it("drops an off-site page", () => {

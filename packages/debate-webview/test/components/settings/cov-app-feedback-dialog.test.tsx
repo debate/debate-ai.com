@@ -60,15 +60,24 @@ describe("FeedbackDialog", () => {
     expect(message().maxLength).toBe(MAX_FEEDBACK_LENGTH);
   });
 
-  it("posts the trimmed email, the message as written and the current page, then thanks the sender", async () => {
+  it("posts the trimmed email, the message as written, the selected type and the current page, then thanks the sender", async () => {
     const { calls } = mockFetch([{ method: "POST", match: "/api/feedback", respond: { ok: true } }]);
     render();
+    expect(bodyText()).toContain("Ideas, bugs, anything. Write as much as you like — we'll reply by email if needed.");
+    expect(bodyText()).toContain("Customer Support");
+    expect(bodyText()).toContain("Tech Error");
+    click(button("Tech Error"));
     change(email(), "  me@example.com ");
     change(message(), "  love it\nmore  ");
     submit(form());
     await flush();
     expect(calls).toHaveLength(1);
-    expect(calls[0].body).toEqual({ email: "me@example.com", message: "  love it\nmore  ", page: "/practice/features" });
+    expect(calls[0].body).toEqual({
+      email: "me@example.com",
+      message: "  love it\nmore  ",
+      type: "tech_error",
+      page: "/practice/features",
+    });
     expect((calls[0].init!.headers as Record<string, string>)["Content-Type"]).toBe("application/json");
     expect(calls[0].init!.credentials).toBe("include");
     expect(bodyText()).toContain("Thanks for the feedback");
