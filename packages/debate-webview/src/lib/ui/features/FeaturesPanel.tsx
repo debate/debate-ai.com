@@ -729,13 +729,9 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
           </Reveal>
 
           <Reveal delay={80}>
-            <h1 className="text-3xl leading-[0.9] font-bold tracking-tight text-balance text-foreground sm:text-5xl">
-
-              <span className="da-shimmer-text">Fiat dream to destiny</span>
-          
-          
-
-              <span className="mt-3 block text-xl leading-snug font-semibold sm:text-2xl">
+            <h1 className="text-2xl leading-[0.9] font-bold tracking-tighter text-foreground sm:text-3xl lg:text-4xl">
+              <span className="da-shimmer-text whitespace-nowrap">Fiat dream to destiny</span>
+              <span className="mt-3 block text-xl leading-snug font-semibold tracking-tight sm:text-2xl">
                 If AI is humanity's last invention, then the debate on collective consciousness is the final frontier.
               </span>
             </h1>

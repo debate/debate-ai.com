@@ -42,16 +42,17 @@ for you.
   Linux, plus a check that `src-tauri/tauri.conf.json` and `generated_scheme.rs` are still what
   `scripts/configure.mjs` would produce from `profiles/debate-ai.json` (catches hand-edits that
   drift out of sync with the profile they're supposed to be generated from).
-- **`.github/workflows/native-wrapper-release.yml`** — on a `native-wrapper-vX.Y.Z` tag (or
+- **`.github/workflows/build-native-app.yml`** — on a `native-wrapper-vX.Y.Z` tag (or
   manually via workflow_dispatch), builds Windows (`.exe`/`.msi`), macOS (universal `.dmg`), and
-  Linux (`.AppImage`/`.deb`) via [`tauri-apps/tauri-action`](https://github.com/tauri-apps/tauri-action),
+  Linux (`.AppImage`/`.deb`/`.rpm`/pacman `.tar.gz`) via [`tauri-apps/tauri-action`](https://github.com/tauri-apps/tauri-action),
   a best-effort Android `.aab`, and a best-effort iOS `.ipa`, attaching everything to a draft GitHub Release the
   same two-stage way `debate/debate-editor`'s own `release.yml` avoids a multi-job race on the
   release draft. Desktop code signing (macOS notarization, Windows Authenticode) activates
   automatically once the relevant secrets are set — see the workflow file's comments for exact
   names, and `docs/APP_STORES.md` for where those credentials come from. Both mobile jobs degrade
   gracefully without signing secrets rather than failing the run — `docs/MOBILE.md`'s CI section
-  has the table of what each tier actually produces.
+  has the table of what each tier actually produces. Pacman / AUR publish stays manual
+  (`docs/AUR.md`).
 
 - **`.github/workflows/native-wrapper-updates.yml`** — when a `native-wrapper-v*` release is
   published, copies its `latest.json` to the `native-wrapper-updates` release that installed

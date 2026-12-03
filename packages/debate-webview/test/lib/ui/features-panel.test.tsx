@@ -329,6 +329,15 @@ describe("FeaturesPanel hero layout", () => {
     expect(html).toMatch(/class="[^"]*min-w-0[^"]*"[^>]*data-testid="hero-copy"/);
   });
 
+  it("keeps the Fiat dream slogan on one line with a smaller hero size", () => {
+    expect(html).toMatch(
+      /class="[^"]*text-2xl[^"]*tracking-tighter[^"]*sm:text-3xl[^"]*lg:text-4xl[^"]*"/,
+    );
+    expect(html).toMatch(
+      /<span class="[^"]*da-shimmer-text[^"]*whitespace-nowrap[^"]*">Fiat dream to destiny<\/span>/,
+    );
+  });
+
   it("keeps the video in a 16:9, column-wide frame with a capped width and the poster uncropped", () => {
     expect(html).toMatch(/class="[^"]*w-full[^"]*min-w-0[^"]*"[^>]*data-testid="hero-video"/);
     expect(html).toMatch(/class="[^"]*aspect-video[^"]*w-full[^"]*max-w-2xl[^"]*"[^>]*data-testid="hero-video-frame"/);

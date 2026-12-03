@@ -16,7 +16,7 @@ reads the active profile or is generated from it by `scripts/configure.mjs`:
 | `snapcraft/snapcraft.yaml` | `snap` (only when present), `version`, `productName`, `url` (see `docs/SNAP.md`) |
 
 Read directly from the profile: `scripts/generate-icons.mjs` (`iconSource`), `scripts/build-offline.mjs` (`offline.site`, `appName`), and the
-`native-wrapper-release.yml` / `native-wrapper-updates.yml` workflows (`release`, via `jq`).
+`build-native-app.yml` / `native-wrapper-updates.yml` workflows (`release`, via `jq`).
 Never edit a generated file by hand; CI regenerates them and fails on any difference.
 
 The generated icon set (`src-tauri/icons/`) is **not committed**. It is derived from

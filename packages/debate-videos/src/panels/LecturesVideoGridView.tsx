@@ -732,7 +732,6 @@ export function LecturesVideoGridView({
                         stacks={stacks}
                         stacksEnabled={stackedPlaylists}
                         showFullDate={true}
-                        showDescription={true}
                       />
                     )}
                   </>
@@ -774,7 +773,6 @@ export function LecturesVideoGridView({
                         stacks={stacks}
                         stacksEnabled={stackedPlaylists}
                         showFullDate={true}
-                        showDescription={true}
                       />
                     )}
                   </>
@@ -826,7 +824,6 @@ export function LecturesVideoGridView({
                 stacks={stacks}
                 stacksEnabled={stackedPlaylists}
                 showFullDate={true}
-                showDescription={true}
               />
             )}
 
