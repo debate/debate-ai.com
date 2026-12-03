@@ -72,9 +72,28 @@ that has a wrangler config, on pushes to `master` that touch `apps/**` or `packa
 then `bunx wrangler deploy --name <productionWorkerName>`, where the production Worker name
 (`debate-ai-com`) is read from the app's `deploy.json` (`apps/debate-web/deploy.json`). A manual
 run (**Actions → Build → Run workflow**) only builds and tests unless its **deploy_production**
-checkbox (default off) is ticked; pushes to `master` always deploy. It needs these repository secrets: `CLOUDFLARE_API_KEY`,
-`CLOUDFLARE_EMAIL`, `CLOUDFLARE_ACCOUNT_ID`. Worker variables and secrets still live on the
-Worker, not in GitHub.
+checkbox (default off) is ticked; pushes to `master` always deploy.
+
+**GitHub Actions secrets (repository → Settings → Secrets and variables → Actions).** The
+workflow runs `.github/scripts/configure-cloudflare-auth.sh` before migrate/deploy. It
+prefers an API token and verifies credentials against the Cloudflare API first, so a bad
+secret fails with a clear message instead of Wrangler's opaque D1 `Authentication error
+[code: 10000]`.
+
+| Secret | Required | Value shape |
+| --- | --- | --- |
+| `CLOUDFLARE_API_TOKEN` | **Preferred** | API Token from [dash.cloudflare.com → My Profile → API Tokens → Create Token](https://dash.cloudflare.com/profile/api-tokens). Permissions: **Account → D1 → Edit**, **Account → Workers Scripts → Edit**, **Account → Workers R2 Storage → Edit** (build-archive / brand uploads). Account Resources: the account that owns `debate-ai-db`. |
+| `CLOUDFLARE_ACCOUNT_ID` | Yes | That account's 32-character hex id (Workers overview → Account ID, or the account that lists D1 database `fedaf7ca-66e8-4f8c-9650-53ef56aa5979`). |
+| `CLOUDFLARE_API_KEY` | Legacy alternative | **Global API Key** only (My Profile → API Tokens → View Global API Key): **37 hex characters**. Not an API Token. |
+| `CLOUDFLARE_EMAIL` | With Global API Key | The Cloudflare login email for that Global API Key. |
+
+Use **either** `CLOUDFLARE_API_TOKEN` (+ account id) **or** `CLOUDFLARE_API_KEY` +
+`CLOUDFLARE_EMAIL` (+ account id). When both are set, the workflow uses the token and
+clears the key/email for Wrangler (Wrangler would otherwise prefer the Global API Key and
+ignore the token). Never paste an API Token into `CLOUDFLARE_API_KEY` — that is sent as
+`X-Auth-Key` and Cloudflare returns code 10000.
+
+Worker variables and secrets still live on the Worker, not in GitHub.
 
 **Requiring tests to pass before a deploy.** The tests run on every deploy, but by default a
 failure only adds a warning and a note in the run summary; the deploy still goes ahead. To make

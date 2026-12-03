@@ -259,6 +259,21 @@ jobs:
           NEXT_PUBLIC_SENTRY_DSN: ${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
         run: bun run --if-present build
 
+      # Pick one Wrangler auth method and verify it before migrate/deploy.
+      # Wrangler prefers CLOUDFLARE_API_KEY+EMAIL over CLOUDFLARE_API_TOKEN when
+      # both are present, so the script exports only one pair into GITHUB_ENV
+      # (token preferred). Later steps inherit that env — do not re-inject the
+      # raw secrets or a broken Global API Key will win again.
+      - name: Configure Cloudflare auth
+        if: env.DEPLOY_PRODUCTION == 'true'
+        working-directory: .
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+          CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: bash .github/scripts/configure-cloudflare-auth.sh
+
       # Migrations run first, and on their own step, so a schema change that
       # fails to apply stops the deploy rather than shipping code whose columns
       # are not there yet. `.github/scripts/migrate-d1.ts` records what it has already
@@ -268,12 +283,9 @@ jobs:
       # `wrangler deploy`, so every migration merged since then never landed.
       - name: Apply D1 migrations
         if: env.DEPLOY_PRODUCTION == 'true'
-        env:
-          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
-          CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         # `--if-present` has to precede the script name (see the build step
         # above); an app without a `db:migrate:d1` script has nothing to do.
+        # Auth comes from the Configure Cloudflare auth step (GITHUB_ENV).
         run: bun run --if-present db:migrate:d1
 
       # Keep every build's hashed chunks reachable after it is replaced. A
@@ -289,10 +301,6 @@ jobs:
       - name: Archive build assets
         continue-on-error: true
         if: env.DEPLOY_PRODUCTION == 'true' && hashFiles(format('apps/{0}/lib/redirects/missing-build-file.ts', matrix.app)) != ''
-        env:
-          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
-          CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           for attempt in 1 2 3; do
             node ../../.github/scripts/archive-build-assets.mjs && exit 0
@@ -309,10 +317,6 @@ jobs:
       - name: Upload brand assets
         continue-on-error: true
         if: env.DEPLOY_PRODUCTION == 'true' && hashFiles(format('apps/{0}/lib/brand-assets/index.ts', matrix.app)) != ''
-        env:
-          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
-          CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           for attempt in 1 2 3; do
             node ../../.github/scripts/upload-brand-assets.mjs && exit 0
@@ -335,10 +339,6 @@ jobs:
       # deploys under its wrangler config's own name.
       - name: Deploy Worker with Wrangler
         if: env.DEPLOY_PRODUCTION == 'true'
-        env:
-          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
-          CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -o pipefail
           log="${RUNNER_TEMP}/wrangler-deploy.log"

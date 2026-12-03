@@ -13,7 +13,7 @@
  * sections, each a column holding every item the sidebar lists under it, then
  * a last Learning column for the docs. The brand block also carries, under the slogan, one row of icon
  * buttons for the site and community links and then the copyright with a row
- * of text links: Terms, Privacy, Docs and Support. The column fills the space
+ * of labelled links (each with a Lucide icon): Terms, Privacy, Docs and Support. The column fills the space
  * beside the taller link columns. There is no bottom bar.
  *
  * Its colors are theme tokens (`background`, `foreground`, `muted-foreground`,
@@ -38,7 +38,16 @@
  */
 
 import Link from "next/link";
-import { BookOpen, FileText } from "lucide-react";
+import {
+  BookOpen,
+  FileText,
+  Layers,
+  LayoutGrid,
+  Library,
+  LockKeyhole,
+  Mail,
+  ScrollText,
+} from "lucide-react";
 import { SiFacebook, SiYoutube } from "@icons-pack/react-simple-icons";
 
 import {
@@ -89,12 +98,12 @@ const YOUTUBE_URL = "https://www.youtube.com/@agents_dev_vids";
 /** The Debate Coaches Facebook group, shown beside the site links as an icon. */
 const FACEBOOK_URL = "https://www.facebook.com/groups/DEBATECOACHES";
 
-/** Terms and Privacy print as text beside the copyright, not as icons. */
+/** Terms and Privacy print as labelled links beside the copyright, not in the icon button row. */
 const LEGAL_HREFS = new Set(["/legal/terms", "/legal/privacy"]);
 
 /**
  * The brand block's icon row: `FOOTER_LINKS` in their own order (minus the two
- * legal pages, which have their own text links), Docs drawn as a document, then YouTube and the Facebook group. YouTube and Facebook are footer-only, so it is added here rather
+ * legal pages, which have their own labelled links), Docs drawn as a document, then YouTube and the Facebook group. YouTube and Facebook are footer-only, so it is added here rather
  * than to `FOOTER_LINKS`, which the sidebar footer and the dock menu share.
  */
 const SITE_ICON_LINKS: FooterSectionLink[] = [
@@ -130,21 +139,21 @@ const LEARNING_FOOTER_LINKS: FooterSectionLink[] = [
       hardNavigate: href === "/docs" || href === JOURNAL_HREF,
     };
   }),
-  { href: "/docs/debate-basics/debate-resource-links", label: "Debate Resources" },
-  { href: "/docs/features/app-ui", label: "Features" },
-  { href: "/docs/topics/policy-topics", label: "Topics" },
+  { href: "/docs/debate-basics/debate-resource-links", label: "Debate Resources", icon: Library },
+  { href: "/docs/features/app-ui", label: "Features", icon: LayoutGrid },
+  { href: "/docs/topics/policy-topics", label: "Topics", icon: Layers },
 ];
 
 /**
- * The text links printed after the copyright: Terms of Service and Privacy
- * Policy, then the docs site and the support inbox. `/docs` needs a real page
- * load (no app shell).
+ * The labelled links printed after the copyright: Terms of Service and Privacy
+ * Policy (same glyphs as `FOOTER_LINKS`), then the docs site and the support
+ * inbox. `/docs` needs a real page load (no app shell).
  */
 const LEGAL_LINKS: FooterSectionLink[] = [
-  { href: "/legal/terms", label: "Terms" },
-  { href: "/legal/privacy", label: "Privacy" },
-  { href: "/docs", label: "Docs", hardNavigate: true },
-  { href: `mailto:${APP_EMAIL}`, label: "Support" },
+  { href: "/legal/terms", label: "Terms", icon: ScrollText },
+  { href: "/legal/privacy", label: "Privacy", icon: LockKeyhole },
+  { href: "/docs", label: "Docs", icon: FileText, hardNavigate: true },
+  { href: `mailto:${APP_EMAIL}`, label: "Support", icon: Mail },
 ];
 
 /**
@@ -165,6 +174,7 @@ const SECTIONS: { title: string; href?: string; links: FooterSectionLink[] }[] =
     links: section.tools.map((tool) => ({
       href: tool.href,
       label: tool.title,
+      icon: tool.icon,
     })),
   })),
   { title: "Learning", href: "/docs", links: LEARNING_FOOTER_LINKS },
@@ -173,7 +183,8 @@ const SECTIONS: { title: string; href?: string; links: FooterSectionLink[] }[] =
 /**
  * A single link, rendering as a router link, an in-place page load or a new tab.
  * With `iconOnly` it is a round themed icon button whose name lives
- * in `aria-label` and `title`.
+ * in `aria-label` and `title`. Otherwise the Lucide (or brand) icon sits
+ * before the label, sized to the footer row.
  */
 function FooterRow({
   href,
@@ -186,13 +197,21 @@ function FooterRow({
   const isExternal = href.startsWith("http");
   const className = iconOnly
     ? "inline-flex size-9 items-center justify-center rounded-full bg-muted text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
-    : `inline-block rounded-sm py-1 ${finePrint ? FINE_PRINT_CLASS : "text-sm text-muted-foreground"} transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none`;
+    : `inline-flex items-center gap-1.5 rounded-sm py-1 ${finePrint ? FINE_PRINT_CLASS : "text-sm text-muted-foreground"} transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none`;
   const a11y = iconOnly ? { "aria-label": label, title: label } : {};
 
   const contents = iconOnly ? (
     Icon ? <Icon aria-hidden="true" className="size-4 shrink-0" /> : null
   ) : (
-    label
+    <>
+      {Icon ? (
+        <Icon
+          aria-hidden="true"
+          className={`${finePrint ? "size-3" : "size-3.5"} shrink-0`}
+        />
+      ) : null}
+      {label}
+    </>
   );
 
   if (isExternal || hardNavigate || href.startsWith("mailto:")) {
