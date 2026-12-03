@@ -1,0 +1,68 @@
+/**
+ * Curated links to the app's workspace tools/pages outside this document —
+ * the "Workspace" menu-bar category (`../react/MenuBar.tsx`) and the quick
+ * card search palette's `t` prefix (`quick-card-search-ui.ts`) both list
+ * these, so a tool added here is reachable both ways at once. This package
+ * has no dependency on the Next.js app (and so can't import its `/tools`
+ * page data directly) — keep this list in sync by hand when a major tool is
+ * added there.
+ *
+ * Grouped under the same four headings as `/tools` (`category`), so the
+ * menu bar's dropdown reads as a miniature copy of that page rather than
+ * one long undifferentiated list once it covers most of the app's ~50
+ * surfaces. An entry with no `category` renders in a trailing, unlabeled
+ * group — currently just the "All Tools" link back to the full page.
+ */
+export interface WorkspaceLink {
+  href: string;
+  label: string;
+  description: string;
+  /** Matches a `/tools` page heading; omit for a trailing, unlabeled entry. */
+  category?: 'Workspaces' | 'Community & Progress' | 'Prep & Practice' | 'Coaching & Analytics';
+}
+
+export const WORKSPACE_LINKS: WorkspaceLink[] = [
+  // ── Workspaces ──────────────────────────────────────────────────────────
+  { href: '/research/docs', label: 'Debate Docs', description: 'Annotated summaries and case outlines', category: 'Workspaces' },
+  { href: '/research/market', label: 'File Market', description: 'Buy research files or sell your own; tables of contents are free previews', category: 'Workspaces' },
+  { href: '/research/agents', label: 'Research Agents', description: 'Quick-search research agents opened beside the main sidebar', category: 'Workspaces' },
+  { href: '/research', label: 'Research Workspace', description: 'Topic coverage, evidence library, round prep (briefings, scouting, judge profiles), tasks, quests, review, and Debater Level in one tabbed page', category: 'Workspaces' },
+  { href: '/coaching', label: 'Coach Workspace', description: 'Argument tree, flow summary, drills, scouting, briefings', category: 'Workspaces' },
+
+  // ── Community & Progress ────────────────────────────────────────────────
+  { href: '/coaching/leaderboard', label: 'Leaderboard', description: 'Helpfulness score, tier, badges, and quest streak', category: 'Community & Progress' },
+  { href: '/news', label: 'News & Forums', description: 'Product updates, community announcements and forum threads', category: 'Community & Progress' },
+  { href: '/research/cards/awards', label: 'Contributor Awards', description: 'Category winners for best evidence finder, best explainer, and more', category: 'Community & Progress' },
+  { href: '/research/cards/best-card', label: 'Daily Best Card', description: "Today's highest-helpfulness card, plus every past winner", category: 'Community & Progress' },
+  { href: '/research/cards/progress', label: 'Progress', description: 'Unlock tier, badges, and daily-quest streak per contributor', category: 'Community & Progress' },
+  { href: '/research/cards/scoring', label: 'LLM Card Scoring', description: 'Five-dimension quality score, ranking, and duplicate check for a card', category: 'Community & Progress' },
+  { href: '/research/cards/revisions', label: 'Revision Incentives', description: 'Reward points for improving weak cards and stale citations', category: 'Community & Progress' },
+  { href: '/research/cards/group-challenges', label: 'Group Challenges', description: 'Squad-scoped challenges with live standings and an MVP badge', category: 'Community & Progress' },
+  { href: '/coaching/progress', label: 'Research Progress', description: 'Contribution history and per-topic task completion', category: 'Community & Progress' },
+  { href: '/research?section=level', label: 'Debater Level', description: 'Earn XP and level up by completing practice challenges', category: 'Community & Progress' },
+  { href: '/research/cards/streaks', label: 'Quest Streaks', description: 'Daily-quest streak and milestone badges per contributor', category: 'Community & Progress' },
+  { href: '/research/cards/quests', label: 'Daily Quests', description: 'Team goals tracked against live contribution progress', category: 'Community & Progress' },
+  { href: '/research/cards/collaboration', label: 'Team Collaboration Mode', description: 'Live prep notes on a shared topic sprint', category: 'Community & Progress' },
+
+  // ── Prep & Practice ─────────────────────────────────────────────────────
+  { href: '/contacts', label: 'Contacts', description: "Requests, blocking, who's online, and live cards shared with you", category: 'Prep & Practice' },
+  { href: '/notifications', label: 'Notifications', description: 'Assignee notifications for handed-off prep notes', category: 'Prep & Practice' },
+  { href: '/coaching?section=ai-coach', label: 'AI Coach Mode', description: 'Extension, refutation, collapse, and weighing prompts', category: 'Prep & Practice' },
+  { href: '/practice/judge-decision', label: 'AI Judge Decision', description: 'An AI round decision under a saved paradigm and flow', category: 'Prep & Practice' },
+  { href: '/summaries', label: 'Speech Transcript Summaries', description: 'Per-argument summaries with cross-exam questions', category: 'Prep & Practice' },
+  { href: '/word-count', label: 'Word-Count Speeches', description: 'A live word-count readout instead of a timer', category: 'Prep & Practice' },
+  { href: '/outline', label: 'Argument Tree Outline', description: 'Filterable, heading-grouped outline of a flow', category: 'Prep & Practice' },
+  { href: '/practice/debates', label: 'Practice Debates', description: 'Online Challenges, Practice Drills and Practice Partners, one tab each', category: 'Prep & Practice' },
+  { href: '/practice/predictions', label: 'Prediction Markets', description: 'Bet play-money points on debates, tournament winners and rating moves', category: 'Prep & Practice' },
+  { href: '/practice/versus-ai', label: 'Practice vs AI', description: 'Pick difficulty, topic and opponent; the AI preps cards and cases, then debates you', category: 'Prep & Practice' },
+  { href: '/annotations', label: 'Flow Annotations', description: 'Timestamped notes on a streamed or recorded round', category: 'Prep & Practice' },
+  { href: '/speech-documents', label: 'Speech Documents', description: 'History of evidence sent into the designated speech document from this editor', category: 'Prep & Practice' },
+
+  // ── Coaching & Analytics ────────────────────────────────────────────────
+  { href: '/rank', label: 'Team & School Debate Rankings', description: 'Elo-based team leaderboard and rankings', category: 'Coaching & Analytics' },
+  { href: '/coaching/standings', label: 'Tournament Results', description: 'Your teams\' logged tournament results and the standings they rank', category: 'Coaching & Analytics' },
+  { href: '/coaching?section=programs', label: 'Coaching Programs', description: "A coach's squad-scoped coaching space and boards", category: 'Coaching & Analytics' },
+  { href: '/coaching?section=calendar', label: 'Team Calendar', description: 'Tasks, assignments, deadlines and group tournaments on a calendar', category: 'Coaching & Analytics' },
+  { href: '/coaching?section=materials', label: 'Coach Materials', description: 'Grounding materials for the team coach AI', category: 'Coaching & Analytics' },
+
+];

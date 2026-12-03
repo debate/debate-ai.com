@@ -1,2 +1,3 @@
-# Assembled from ../debate-editor-cm + patches/ + overlay/ by scripts/sync-upstream.mjs
-/src/
+# Font binaries are large and unused by Debate AI's coverage/tests; sync still
+# copies them into src/ locally when the submodule has them.
+/src/editor/fonts/*.woff2

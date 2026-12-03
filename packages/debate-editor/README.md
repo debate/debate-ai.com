@@ -200,7 +200,8 @@ debate-editor/
 ├── patches/          # debate-ai.patch — every debate-ai.com edit to an upstream file
 ├── overlay/          # files upstream doesn't have (React shell, menu bar, sync clients, …)
 ├── scripts/          # sync-upstream.mjs — assemble src/, record edits, rebase onto the submodule
-├── src/              # generated, git-ignored: upstream src/ + the patch + overlay/
+├── src/              # generated + committed: upstream src/ + the patch + overlay/
+├── vendor/           # notes on the upstream import (see vendor/README.md)
 └── test/             # Vitest suites for editor data-model helpers
 ```
 
@@ -208,8 +209,10 @@ debate-editor/
 
 This package is an adapter over upstream Debate Editor, the
 [`debate-editor-cm`](../debate-editor-cm) git submodule
-([debate/debate-editor](https://github.com/debate/debate-editor)). Git tracks only
-debate-ai.com's changes to it, in two forms:
+([debate/debate-editor](https://github.com/debate/debate-editor)). Git tracks
+debate-ai.com's changes to it, plus the assembled `src/` tree used at runtime
+and in coverage (same idea as Tabroom's `vendor/tabroom-build/`), in two edit
+forms:
 
 - **Edits to upstream files**, recorded in `patches/debate-ai.patch`: the single
   left↔right scrolling toolbar strip (`editor/index.ts`, `style.css`), the embed hooks the React shell needs

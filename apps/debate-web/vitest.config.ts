@@ -2,6 +2,9 @@ import { readdirSync } from "node:fs";
 import path from "node:path";
 import { defineConfig } from "vitest/config";
 
+// Note: debate-editor's assembled `src/` and debate-tournaments'
+// `vendor/tabroom-build/` are included in coverage (see `coverage.include`).
+
 /**
  * Monorepo-wide Vitest config, kept here alongside the web app rather than at
  * the repo root so the root stays free of tool configs.
@@ -19,28 +22,19 @@ import { defineConfig } from "vitest/config";
 const repoRoot = path.resolve(import.meta.dirname, "../..");
 
 /**
- * `packages/debate-editor/src/` is assembled at install time from the upstream
- * Debate Editor submodule plus this repo's patch and `overlay/` (see that
- * package's `scripts/sync-upstream.mjs`). Only the overlay is code this repo
- * owns outright, so only the overlay's files are measured there — the ~50k
- * lines of vendored upstream would otherwise swamp the number, and since
- * `src/` is git-ignored Codecov could not map them to a tracked file anyway
- * (it suffix-matched `editor/index.ts` onto `debate-icons/editor/`).
- * `codecov.yml`'s `fixes` maps the measured `src/` paths back to `overlay/`.
+ * Every package's `src/`, except git submodules of full upstream apps (their
+ * own toolchains) and packages whose measured trees are listed explicitly
+ * below: debate-editor commits its assembled `src/` (upstream Debate Editor +
+ * patch + overlay), and debate-tournaments also measures its Tabroom vendor
+ * tree under `vendor/tabroom-build/`.
  */
-const editorOverlay = path.join(repoRoot, "packages/debate-editor/overlay");
-const editorOverlaySources = readdirSync(editorOverlay, { recursive: true, encoding: "utf8" })
-  .filter((file) => /\.tsx?$/.test(file) && !file.endsWith(".d.ts"))
-  .map((file) => `packages/debate-editor/src/${file.split(path.sep).join("/")}`);
-
-/**
- * Every package's `src/`, except the two that hold vendored upstream code: the
- * editor (measured through its overlay, above) and the Debate Editor submodule it
- * is assembled from, which no suite here tests.
- */
-const VENDORED_PACKAGES = new Set(["debate-editor", "debate-editor-cm", "debate-tournaments-tabroom"]);
+const EXCLUDED_PACKAGE_DIRS = new Set([
+  "debate-editor-cm",
+  "debate-rankings-sync-data",
+  "debate-tournaments-tabroom",
+]);
 const measuredPackageSources = readdirSync(path.join(repoRoot, "packages"), { withFileTypes: true })
-  .filter((entry) => entry.isDirectory() && !VENDORED_PACKAGES.has(entry.name))
+  .filter((entry) => entry.isDirectory() && !EXCLUDED_PACKAGE_DIRS.has(entry.name))
   .map((entry) => `packages/${entry.name}/src/**/*.{ts,tsx}`);
 
 export default defineConfig({
@@ -97,8 +91,8 @@ export default defineConfig({
       reporter: ["text", "lcov", "html"],
       include: [
         ...measuredPackageSources,
-        // Only the overlay half of the assembled editor (see above).
-        ...editorOverlaySources,
+        // Upstream Tabroom copy Debate AI actually imports (synced subset).
+        "packages/debate-tournaments/vendor/tabroom-build/**/*.{ts,tsx,js}",
         // The web app's routes, server libraries and Worker entry.
         "apps/debate-web/{app,lib,worker}/**/*.{ts,tsx}",
         // The browser extension's source, entrypoints and UI.
@@ -117,6 +111,10 @@ export default defineConfig({
         "apps/debate-web/lib/stubs/**",
         // Data assets and generated JSON carry no logic to cover.
         "packages/debate-rankings/data/**",
+        // Editor font binaries / license text under src (not executable).
+        "packages/debate-editor/src/editor/fonts/**",
+        // Editor CLI/MCP entrypoints — not imported by the Debate AI embed.
+        "packages/debate-editor/src/tools/**",
       ],
     },
   },
