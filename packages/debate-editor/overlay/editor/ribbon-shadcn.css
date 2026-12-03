@@ -42,23 +42,23 @@
 
 /* Two rows of panels in ONE scroll container (the strip), so a narrow column
    scrolls both rows together and keeps them aligned. The first track is the
-   style section (intrinsic width); the second is `minmax(0, 1fr)` so leftover
-   strip width lands in the icon rows — their `space-between` spreads visible
-   groups across it — instead of a dead gulf in `.ribbon-center`. The grid
-   tracks the strip (`width: 100%; min-width: 0`) so free space is measured
-   inside the visible bar; when the strip is narrower than the packed
-   controls, negative free space makes `space-between` behave like start and
-   the strip scrolls. */
+   style section (intrinsic width); the second is also max-content so icon
+   groups stay packed left instead of stretching empty gaps between clusters.
+   `.ribbon-rows` still grows (`flex: 1`) so leftover strip width is not
+   soaked by `.ribbon-center`, but free space trails the last control rather
+   than sitting in the middle of the bar. When the strip is narrower than the
+   packed controls, the strip scrolls. */
 #ribbon.dec-ribbon .ribbon-rows {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-columns: max-content max-content;
   grid-auto-rows: 1.75rem;
   row-gap: 0.125rem;
-  column-gap: 0.5rem;
+  column-gap: 0.375rem;
   align-content: center;
   flex: 1 1 auto;
   width: 100%;
   min-width: 0;
+  justify-content: start;
 }
 
 #ribbon.dec-ribbon .ribbon-section,
@@ -66,14 +66,14 @@
   gap: 0.25rem;
 }
 
-/* Both rows span the shared growing track; slack spreads between the groups
-   that are actually shown, so the two rows line up edge to edge even when a
-   group is hidden (speech stack outside multi-doc, numbering, …). */
+/* Both rows sit in the packed icon track; groups stay shoulder-to-shoulder
+   (`flex-start`) so a wide strip does not open blank gutters between panels
+   (speech stack outside multi-doc, numbering, … stay aligned by packing). */
 #ribbon.dec-ribbon .ribbon-row {
   grid-column: 2;
   height: 1.75rem;
   min-width: 0;
-  justify-content: space-between;
+  justify-content: flex-start;
 }
 
 /* Doc-name chip: keep intrinsic width. Growing it used to soak the leftover
@@ -218,9 +218,15 @@
   grid-row: 1 / span 2;
   align-self: stretch;
   align-items: stretch;
+  /* Intrinsic width only — a stretched section + space-between opened a
+     blank gulf between Analytic/Undertag and Cite. */
+  width: max-content;
+  max-width: 100%;
+  /* Pack formatting + cite; never space-between across leftover strip width. */
+  justify-content: flex-start;
   gap: 0;
-  padding-right: 0.5rem;
-  margin-right: 0.125rem;
+  padding-right: 0.25rem;
+  margin-right: 0;
   border-right: 1px solid var(--border);
 }
 
@@ -237,16 +243,18 @@
 }
 
 #ribbon.dec-ribbon .ribbon-format-section .ribbon-formatting-panel {
-  grid-template-columns: repeat(3, 4.5rem);
+  grid-template-columns: repeat(3, max-content);
   padding-left: 0;
   margin-left: 0;
   border-left: 0;
 }
 
+/* One thin divider + small inset between Analytic/Undertag and Cite —
+   avoid stacking margin + padding that read as a blank middle gutter. */
 #ribbon.dec-ribbon .ribbon-format-section .ribbon-cite-panel {
-  grid-template-columns: repeat(2, 4.75rem);
-  padding-left: 0.5rem;
-  margin-left: 0.5rem;
+  grid-template-columns: repeat(2, max-content);
+  padding-left: 0.25rem;
+  margin-left: 0;
   border-left: 1px solid var(--border);
 }
 
@@ -258,10 +266,10 @@
 
 #ribbon.dec-ribbon .ribbon-format-section .formatting-panel-btn[data-slot="button"][data-slot="button"] {
   justify-content: center;
-  width: 100%;
-  min-width: 0;
+  width: auto;
+  min-width: 3.75rem;
   height: 100%;
-  padding-inline: 0.375rem;
+  padding-inline: 0.3rem;
   border: 1px solid var(--border);
   border-radius: calc(var(--radius, 0.5rem) - 2px);
   background: var(--background);
