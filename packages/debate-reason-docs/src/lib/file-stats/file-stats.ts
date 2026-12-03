@@ -188,9 +188,9 @@ function formatDate(value: string | number | Date | null | undefined): string | 
 }
 
 /**
- * The hover text for a file row: last modified, author, year, pages, quotes,
- * blocks and characters, one per line. A value nobody knows is left out;
- * stats not counted yet say so rather than showing zeros.
+ * The hover text for a file row: last modified, author, year, pages, quotes
+ * and characters, one per line. A value nobody knows is left out; stats not
+ * counted yet say so rather than showing zeros.
  */
 export function formatFileHoverText(details: FileHoverDetails): string {
   const lines = [details.title]
@@ -199,11 +199,10 @@ export function formatFileHoverText(details: FileHoverDetails): string {
   if (details.author?.trim()) lines.push(`Author: ${details.author.trim()}`)
   if (details.year) lines.push(`Year: ${details.year}`)
   if (details.charCount == null) {
-    lines.push("Pages, quotes, blocks and characters: not counted yet")
+    lines.push("Pages, quotes and characters: not counted yet")
   } else {
     lines.push(`Pages: ${(details.pageCount ?? estimatePages(details.charCount)).toLocaleString("en-US")}`)
     lines.push(`Quotes: ${(details.quoteCount ?? 0).toLocaleString("en-US")}`)
-    lines.push(`Blocks: ${(details.blockCount ?? 0).toLocaleString("en-US")}`)
     lines.push(`Characters: ${details.charCount.toLocaleString("en-US")}`)
   }
   return lines.join("\n")
