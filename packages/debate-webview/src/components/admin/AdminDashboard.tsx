@@ -41,6 +41,7 @@ import { TableExportPanel } from "./data/TableExportPanel";
 import { BuyersPanel } from "./users/BuyersPanel";
 import { DeletionRequestsPanel } from "./users/DeletionRequestsPanel";
 import { FeedbackPanel } from "./users/FeedbackPanel";
+import { TournamentRegistrationsPanel } from "./users/TournamentRegistrationsPanel";
 import { ReferenceSuggestionsPanel } from "./docs/ReferenceSuggestionsPanel";
 import { DocsEditSuggestionsPanel } from "./docs/DocsEditSuggestionsPanel";
 import { EmailsPanel } from "./users/EmailsPanel";
@@ -72,7 +73,7 @@ interface Overview { stats: { users: number; sessions: number; files: number; pu
  * Reference text, plus, under Users, school
  * claims — the only part of Users a moderator sees.
  */
-type AdminTabKey = "users" | "library" | "incomplete" | "queue" | "topic-starters" | "speech-ai" | "youtube" | "sources" | "imports" | "url-detection" | "backups" | "emails" | "buyers" | "deletion-requests" | "feedback" | "reference-text" | "docs-edits" | "school-directory" | "service-logins" | "environment" | "site" | "stripe" | "api-limits" | "rate-limits";
+type AdminTabKey = "users" | "library" | "incomplete" | "queue" | "topic-starters" | "speech-ai" | "youtube" | "sources" | "imports" | "url-detection" | "backups" | "emails" | "buyers" | "deletion-requests" | "feedback" | "tournament-registrations" | "reference-text" | "docs-edits" | "school-directory" | "service-logins" | "environment" | "site" | "stripe" | "api-limits" | "rate-limits";
 type AdminSectionKey = "videos" | "content" | "cards" | "customers" | "school-directory" | "settings" | "config" | "users" | "emails";
 
 interface AdminTab {
@@ -154,6 +155,12 @@ const ADMIN_SECTIONS: AdminSection[] = [
       { key: "buyers", name: "Buyers", description: "Users who bought a plan, topped up their wallet or bought files, with subscription status and totals", adminOnly: true },
       { key: "deletion-requests", name: "Deletion requests", description: "Data deletion requests filed from Settings → Privacy: work them, then mark each done or declined", adminOnly: true },
       { key: "feedback", name: "Feedback", description: "Messages sent from the Feedback button in the Settings footer (one per sender an hour)", adminOnly: true },
+      {
+        key: "tournament-registrations",
+        name: "Tournament registrations",
+        description: "Interest sign-ups from the Register button on tournament pages (Debate AI database)",
+        adminOnly: true,
+      },
     ],
   },
   {
@@ -534,6 +541,7 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
 
       {key === "deletion-requests" && <DeletionRequestsPanel />}
       {key === "feedback" && <FeedbackPanel />}
+      {key === "tournament-registrations" && <TournamentRegistrationsPanel />}
 
       {key === "reference-text" && <ReferenceSuggestionsPanel />}
       {key === "docs-edits" && <DocsEditSuggestionsPanel />}

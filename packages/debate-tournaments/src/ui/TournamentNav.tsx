@@ -4,6 +4,7 @@ import type { TournamentInvite, TournamentSource } from "./client";
 import { Badge, tabsListClass, tabsTriggerClass } from "./primitives";
 import { BackLink, useTournaments } from "./shared";
 import { TournamentLinksMenu } from "./TournamentLinksMenu";
+import { TournamentRegisterButton } from "./TournamentRegisterButton";
 
 export type TournamentTab = "invite" | "rounds" | "results" | "tabroom" | "ballot" | "admin";
 
@@ -54,6 +55,9 @@ export function TournamentNav({
           ))}
         </nav>
         {invite ? <TournamentLinksMenu invite={invite} source={source} /> : null}
+        <TournamentRegisterButton
+          target={{ tournId, tournName: name || invite?.name || `Tournament ${tournId}`, tournSource: source }}
+        />
       </div>
     </div>
   );
