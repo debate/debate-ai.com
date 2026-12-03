@@ -113,6 +113,18 @@
   #nd-notebook-layout > [data-sidebar-placeholder] {
     display: none;
   }
+
+  /*
+   * This sheet re-emits Tailwind utilities (including `.hidden`) after the
+   * app's CSS. A `hidden md:flex` chrome node then stayed `display: none` on
+   * desktop whenever this build omitted `md:flex` — blank 280px gap, Learning
+   * portaled but invisible. App chrome now uses `flex max-md:hidden`; keep the
+   * column visible here too if that pattern regresses.
+   */
+  aside[data-app-chrome]:not([data-collapsed]),
+  aside[data-app-chrome][data-peek] {
+    display: flex !important;
+  }
 }
 
 /* Figures and images in docs pages: 800px wide at most. The Figure 1 cover

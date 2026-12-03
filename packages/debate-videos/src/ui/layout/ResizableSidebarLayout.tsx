@@ -23,7 +23,11 @@
  *   exactly as the fixed-width column did.
  * - **Below `md` there is no sidebar.** The panel and the handle are hidden
  *   with CSS rather than unmounted, so crossing the breakpoint never remounts
- *   the page beside them (a framed destination would reload).
+ *   the page beside them (a framed destination would reload). The aside uses
+ *   `flex max-md:hidden` (not `hidden md:flex`): `/docs` loads a second
+ *   Tailwind sheet (`debate-help-docs`' `docs.css`) that re-emits `.hidden`
+ *   after the app's CSS and may omit `md:flex`, which would leave the column
+ *   at `display: none` on desktop while the panel still reserved its width.
  *
  * - **It can be hidden.** The button at the foot of the column, Ctrl/Cmd+B
  *   (outside text fields, where it means bold), or dragging the handle past
@@ -451,7 +455,8 @@ export function ResizableSidebarLayout({
           data-peek={peek || undefined}
           style={peek ? { width: peekWidth } : undefined}
           className={cn(
-            "hidden md:flex min-w-0 flex-col h-screen top-0 overflow-hidden data-[collapsed]:invisible",
+            // `flex max-md:hidden`, not `hidden md:flex`: see fileoverview.
+            "flex max-md:hidden min-w-0 flex-col h-screen top-0 overflow-hidden data-[collapsed]:invisible",
             peek
               ? // Over the page, not beside it: the content column keeps its width.
                 cn(
@@ -508,7 +513,7 @@ export function ResizableSidebarLayout({
           aria-label="Show sidebar"
           title="Show sidebar (Ctrl+B)"
           className={cn(
-            "fixed top-1/2 z-40 hidden -translate-y-1/2 items-center justify-center rounded-r-md border border-l-0 border-border bg-background py-3 pl-1 pr-1.5 text-muted-foreground shadow-sm transition-colors hover:bg-accent hover:text-foreground md:flex",
+            "fixed top-1/2 z-40 flex max-md:hidden -translate-y-1/2 items-center justify-center rounded-r-md border border-l-0 border-border bg-background py-3 pl-1 pr-1.5 text-muted-foreground shadow-sm transition-colors hover:bg-accent hover:text-foreground",
             rail ? "left-14" : "left-0",
           )}
         >
@@ -527,7 +532,7 @@ export function ResizableSidebarLayout({
           aria-label="Account"
           data-app-chrome={appChrome || undefined}
           data-sidebar-footer-strip
-          className="sticky top-0 z-40 hidden h-screen w-14 shrink-0 flex-col items-center justify-end self-start gap-1 border-r border-border bg-muted/40 py-2 md:flex"
+          className="sticky top-0 z-40 flex max-md:hidden h-screen w-14 shrink-0 flex-col items-center justify-end self-start gap-1 border-r border-border bg-muted/40 py-2"
         >
           {collapsedFooter}
           <button

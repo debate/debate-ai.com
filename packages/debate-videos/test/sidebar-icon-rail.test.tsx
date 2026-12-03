@@ -106,8 +106,10 @@ describe("SidebarIconRail", () => {
   it("is a desktop-only strip", async () => {
     const container = await render();
     const rail = container.querySelector("nav[data-sidebar-rail]")!;
-    expect(rail.className).toContain("hidden");
-    expect(rail.className).toContain("md:flex");
+    // Same docs.css trap as ResizableSidebarLayout: avoid bare `hidden`.
+    expect(rail.className).toContain("flex");
+    expect(rail.className).toContain("max-md:hidden");
+    expect(rail.className.split(/\s+/)).not.toContain("hidden");
     expect(rail.className).toContain("w-14");
   });
 
