@@ -10,10 +10,12 @@
  *   already upgrades on read — *is* the Favorites playlist, so the feature
  *   needs no data migration and nothing can be lost by it.
  * - **User playlists** are one record each in a new `debateVideoPlaylists`
- *   collection — `{ id, name, videoIds, createdAt, updatedAt }` — in the same
- *   `localStorage` + `saved_tool_records` account sync every other video store
- *   uses (a catalog entry in `debate-search-evidence`, `mirrorToolRecord*` on
- *   each mutation). Signed out they stay in this browser.
+ *   collection — `{ id, name, videoIds, createdAt, updatedAt, isPublic? }` —
+ *   in the same `localStorage` + `saved_tool_records` account sync every other
+ *   video store uses (a catalog entry in `debate-search-evidence`,
+ *   `mirrorToolRecord*` on each mutation). Signed out they stay in this
+ *   browser. Making a playlist public also upserts a server snapshot
+ *   (`/api/video-playlists/[id]`) after an LLM name check; private is default.
  * - **Pre-made playlists** hold nothing: see `data/premade-playlists.ts`.
  * - **The selected playlist** is a per-device preference in
  *   `debateVideoSelectedPlaylist`, deliberately not synced.
@@ -71,6 +73,16 @@ export interface VideoPlaylist {
   createdAt: string;
   /** When its name or members last changed, ISO-8601. */
   updatedAt: string;
+  /**
+   * Whether strangers can open `/videos/playlists/<id>`. Default false.
+   * Only becomes true after the server LLM-approves the name.
+   */
+  isPublic?: boolean;
+}
+
+/** Public share URL for a user playlist (relative path). */
+export function videoPlaylistSharePath(id: string): string {
+  return `/videos/playlists/${encodeURIComponent(id)}`;
 }
 
 /** A playlist the dropdown can select, whichever group it belongs to. */
@@ -162,6 +174,7 @@ export function normalizePlaylists(entries: readonly unknown[]): VideoPlaylist[]
       videoIds,
       createdAt,
       updatedAt: typeof record.updatedAt === "string" ? record.updatedAt : createdAt,
+      isPublic: record.isPublic === true,
     });
   }
   return [...byId.values()];
@@ -183,6 +196,68 @@ function newPlaylistId(): string {
 function persist(playlist: VideoPlaylist, all: VideoPlaylist[]): void {
   writeLocalRecords(VIDEO_PLAYLISTS_KEY, all);
   mirrorToolRecordSave(VIDEO_PLAYLISTS_KEY, playlist);
+  // Keep the public snapshot in sync when the playlist is already shared.
+  // A rejected rename pulls the playlist private again.
+  if (playlist.isPublic) {
+    void (async () => {
+      const synced = await syncSharedPlaylist(playlist, { isPublic: true });
+      if (!synced.ok && synced.code === "name_rejected") applyPublicFlag(playlist.id, false);
+    })();
+  }
+}
+
+/**
+ * Upserts the server share snapshot. Used when publishing and when a public
+ * playlist's name or members change. Returns the parsed JSON body on success.
+ */
+async function syncSharedPlaylist(
+  playlist: VideoPlaylist,
+  options: { isPublic?: boolean } = {},
+): Promise<{ ok: true; playlist: VideoPlaylist } | { ok: false; error: string; code?: string; status: number }> {
+  const isPublic = options.isPublic ?? !!playlist.isPublic;
+  try {
+    const response = await fetch(`/api/video-playlists/${encodeURIComponent(playlist.id)}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: playlist.name,
+        videoIds: playlist.videoIds,
+        isPublic,
+      }),
+    });
+    const body = (await response.json().catch(() => ({}))) as {
+      error?: string;
+      code?: string;
+      playlist?: { isPublic?: boolean; name?: string; videoIds?: string[] };
+    };
+    if (!response.ok) {
+      return {
+        ok: false,
+        error: typeof body.error === "string" ? body.error : "Couldn’t update the shared playlist.",
+        code: typeof body.code === "string" ? body.code : undefined,
+        status: response.status,
+      };
+    }
+    return {
+      ok: true,
+      playlist: {
+        ...playlist,
+        isPublic: body.playlist?.isPublic === true,
+        name: typeof body.playlist?.name === "string" ? body.playlist.name : playlist.name,
+        videoIds: Array.isArray(body.playlist?.videoIds) ? body.playlist.videoIds : playlist.videoIds,
+      },
+    };
+  } catch {
+    return { ok: false, error: "Couldn’t reach the server to share this playlist.", status: 0 };
+  }
+}
+
+async function deleteSharedPlaylistRemote(id: string): Promise<void> {
+  try {
+    await fetch(`/api/video-playlists/${encodeURIComponent(id)}`, { method: "DELETE" });
+  } catch {
+    // Local delete already succeeded; a stale public row is cleaned up next publish attempt.
+  }
 }
 
 /** The prompt a guest sees when they make their first playlist. */
@@ -215,6 +290,7 @@ export function createVideoPlaylist(
     videoIds: [],
     createdAt: stamp,
     updatedAt: stamp,
+    isPublic: false,
   };
   const next = [...playlists, playlist];
   persist(playlist, next);
@@ -241,6 +317,20 @@ export function renameVideoPlaylist(
   return { ok: true, playlist, playlists: next };
 }
 
+function applyPublicFlag(id: string, isPublic: boolean): VideoPlaylist | null {
+  const playlists = listUserPlaylists();
+  const target = playlists.find((playlist) => playlist.id === id);
+  if (!target) return null;
+  const playlist = { ...target, isPublic };
+  persistLocalOnly(playlist, playlists.map((entry) => (entry.id === id ? playlist : entry)));
+  return playlist;
+}
+
+function persistLocalOnly(playlist: VideoPlaylist, all: VideoPlaylist[]): void {
+  writeLocalRecords(VIDEO_PLAYLISTS_KEY, all);
+  mirrorToolRecordSave(VIDEO_PLAYLISTS_KEY, playlist);
+}
+
 /**
  * Deletes one of the user's playlists. The videos stay in the library, and in
  * any other playlist; if it was selected the selection falls back to Favorites.
@@ -253,8 +343,48 @@ export function deleteVideoPlaylist(id: string): PlaylistResult<{ playlists: Vid
   const next = playlists.filter((playlist) => playlist.id !== id);
   writeLocalRecords(VIDEO_PLAYLISTS_KEY, next);
   mirrorToolRecordDelete(VIDEO_PLAYLISTS_KEY, id);
+  void deleteSharedPlaylistRemote(id);
   if (readSelectedPlaylistId() === id) writeSelectedPlaylistId(FAVORITES_PLAYLIST_ID);
   return { ok: true, playlists: next };
+}
+
+/**
+ * Publishes or unpublishes a user playlist.
+ *
+ * Publishing asks the server to LLM-check the name; only a pass sets
+ * `isPublic`. Unpublishing is immediate. Guests must sign in first.
+ */
+export async function setVideoPlaylistPublic(
+  id: string,
+  isPublic: boolean,
+): Promise<PlaylistResult<{ playlist: VideoPlaylist; playlists: VideoPlaylist[] }>> {
+  const playlists = listUserPlaylists();
+  const target = playlists.find((playlist) => playlist.id === id);
+  if (!target) return { ok: false, error: "That playlist no longer exists." };
+
+  if (!isPublic) {
+    const synced = await syncSharedPlaylist(target, { isPublic: false });
+    if (!synced.ok && synced.status !== 404 && synced.status !== 0) {
+      // Still clear the local flag if the row was never created.
+      if (synced.status !== 401) {
+        /* fall through to local unpublish for offline / missing row */
+      }
+    }
+    const playlist = { ...target, isPublic: false };
+    const next = playlists.map((entry) => (entry.id === id ? playlist : entry));
+    persistLocalOnly(playlist, next);
+    return { ok: true, playlist, playlists: next };
+  }
+
+  requireSignIn(PLAYLISTS_PROMPT);
+  const synced = await syncSharedPlaylist(target, { isPublic: true });
+  if (!synced.ok) {
+    return { ok: false, error: synced.error };
+  }
+  const playlist = { ...target, isPublic: true };
+  const next = playlists.map((entry) => (entry.id === id ? playlist : entry));
+  persistLocalOnly(playlist, next);
+  return { ok: true, playlist, playlists: next };
 }
 
 /**

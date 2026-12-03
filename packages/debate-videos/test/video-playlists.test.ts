@@ -26,6 +26,7 @@ import {
   resolvePlaylistSelection,
   setVideoInPlaylist,
   validatePlaylistName,
+  videoPlaylistSharePath,
   writeSelectedPlaylistId,
 } from "../src/state/videoPlaylists";
 import {
@@ -297,6 +298,16 @@ describe("normalizing stored playlists", () => {
   it("returns an empty list for a corrupt store", () => {
     localStorage.setItem(VIDEO_PLAYLISTS_KEY, "{not json");
     expect(listUserPlaylists()).toEqual([]);
+  });
+
+  it("defaults isPublic to false and keeps an explicit true", () => {
+    expect(normalizePlaylists([{ id: "p", name: "P", videoIds: [] }])[0]?.isPublic).toBe(false);
+    expect(normalizePlaylists([{ id: "p", name: "P", videoIds: [], isPublic: true }])[0]?.isPublic).toBe(true);
+    expect(create("Private by default")).toMatchObject({ ok: true, playlist: { isPublic: false } });
+  });
+
+  it("builds the public share path from the playlist id", () => {
+    expect(videoPlaylistSharePath("pl_abc")).toBe("/videos/playlists/pl_abc");
   });
 });
 
