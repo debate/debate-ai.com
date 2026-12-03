@@ -24,6 +24,7 @@ function row(over: Partial<AdminFeedbackRow> = {}): AdminFeedbackRow {
     id: 1,
     email: "ada@example.com",
     message: "Love the flow tool",
+    type: "feedback",
     page: "/tools/flow",
     userId: "u1",
     userName: "Ada",
@@ -59,10 +60,12 @@ describe("FeedbackPanel", () => {
 
     const [named, anon, signedIn] = items();
     expect(named.querySelector("a")!.getAttribute("href")).toBe("mailto:ada@example.com");
+    expect(named.textContent).toContain("Feedback · ");
     expect(named.textContent).toContain("Ada · ");
     expect(named.textContent).toContain(new Date("2026-03-04T05:06:07.000Z").toLocaleString());
     expect(named.textContent).toContain("from /tools/flow");
     expect(named.textContent).toContain("Love the flow tool");
+    expect(anon.textContent).toContain("Feedback · ");
     expect(anon.textContent).toContain("signed out · ");
     expect(anon.textContent).not.toContain("from ");
     // A signed-in user without a display name shows neither a name nor "signed out".

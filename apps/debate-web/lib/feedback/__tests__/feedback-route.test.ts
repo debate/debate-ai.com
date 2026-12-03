@@ -45,13 +45,32 @@ describe("/api/feedback", () => {
 
   it("stores feedback of any length from a signed-out visitor", async () => {
     const long = "word ".repeat(20_000).trim();
-    const res = await send({ email: " Alex@Example.com ", message: long, page: "/settings" });
+    const res = await send({
+      email: " Alex@Example.com ",
+      message: long,
+      type: "customer_support",
+      page: "/settings",
+    });
     expect(res.status).toBe(200);
 
     isAdmin = true;
     const { feedback } = await (await admin.GET()).json();
     expect(feedback).toHaveLength(1);
-    expect(feedback[0]).toMatchObject({ email: "alex@example.com", message: long, page: "/settings", userId: null });
+    expect(feedback[0]).toMatchObject({
+      email: "alex@example.com",
+      message: long,
+      type: "customer_support",
+      page: "/settings",
+      userId: null,
+    });
+  });
+
+  it("defaults a missing type to feedback and rejects an unknown one", async () => {
+    expect((await send({ email: "a@b.co", message: "no type" })).status).toBe(200);
+    expect((await send({ email: "c@d.co", message: "bad", type: "other" }, "198.51.100.50")).status).toBe(400);
+    isAdmin = true;
+    const { feedback } = await (await admin.GET()).json();
+    expect(feedback[0]).toMatchObject({ email: "a@b.co", type: "feedback" });
   });
 
   it("rejects a bad email or an empty message", async () => {
