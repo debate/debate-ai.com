@@ -62,6 +62,8 @@ jobs:
           github.event.pull_request.user.login == 'claude[bot]' ||
           github.event.pull_request.user.login == 'anthropic-claude[bot]' ||
           github.event.pull_request.user.login == 'vtempest' ||
+          github.event.pull_request.user.login == 'cursoragent' ||
+          github.event.pull_request.user.login == 'cursoragent[bot]' ||
           (
             github.event.pull_request.user.login == 'cursor[bot]' &&
             startsWith(github.event.pull_request.head.ref, 'cursor/')
@@ -127,7 +129,7 @@ jobs:
           actor="${actor%\[bot\]}"
 
           case "$actor" in
-            "claude"|"anthropic-claude"|"vtempest")
+            "claude"|"anthropic-claude"|"vtempest"|"cursoragent")
               ;;
             "cursor")
               [[ "$head_ref" == cursor/* ]] || {
@@ -413,7 +415,7 @@ jobs:
             | select(.isDraft == false and .isCrossRepository == false)
             | (.author.login // "" | sub("^app/"; "") | sub("\\[bot\\]$"; "")) as $actor
             | select(
-                ($actor | IN("claude", "anthropic-claude", "vtempest")) or
+                ($actor | IN("claude", "anthropic-claude", "vtempest", "cursoragent")) or
                 ($actor == "cursor" and (.headRefName | startswith("cursor/")))
               )
             | .number
@@ -475,7 +477,7 @@ jobs:
                   (.author.login // "" | sub("^app/"; "") | sub("\\[bot\\]$"; ""))
                   as $actor
                   | (
-                      ($actor | IN("claude", "anthropic-claude", "vtempest")) or
+                      ($actor | IN("claude", "anthropic-claude", "vtempest", "cursoragent")) or
                       ($actor == "cursor" and (.headRefName | startswith("cursor/")))
                     )
                   | not
