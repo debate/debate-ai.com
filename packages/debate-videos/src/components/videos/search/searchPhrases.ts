@@ -8,7 +8,7 @@
  */
 
 import { normalizeCategoryKey } from "../../../data/video-rows"
-import type { CategoryType, DebateStyle } from "../../../types/videos"
+import type { CategoryType, DebateStyle, VideoSuggestions } from "../../../types/videos"
 
 /** Phrases per debate style, used whenever a style filter is active. */
 const STYLE_PHRASES: Record<DebateStyle, string[]> = {
@@ -83,6 +83,28 @@ export function getSearchPhrases({
     if (phrases) return phrases
   }
   return (currentCategory && VIEW_PHRASES[currentCategory]) || VIEW_PHRASES.lectures!
+}
+
+/**
+ * Builds the autocomplete phrase list: popular keyword and tournament labels
+ * from the library first, then category-specific curated phrases that are not
+ * already present (case-insensitive).
+ *
+ * @param suggestions - Keyword/tournament suggestions from `/api/videos/meta`.
+ * @param scope - The page's current category/filter state.
+ * @returns Deduped phrases for the search dropdown.
+ */
+export function buildAutocompletePhrases(
+  suggestions: VideoSuggestions | null | undefined,
+  scope: SearchPhraseScope,
+): string[] {
+  const fromLibrary = [
+    ...(suggestions?.keywords ?? []).map((item) => item.label),
+    ...(suggestions?.tournaments ?? []).map((item) => item.label),
+  ]
+  const seen = new Set(fromLibrary.map((phrase) => phrase.toLowerCase()))
+  const curated = getSearchPhrases(scope).filter((phrase) => !seen.has(phrase.toLowerCase()))
+  return [...fromLibrary, ...curated]
 }
 
 /** Every phrase set, exposed so tests can check the sets stay distinct. */

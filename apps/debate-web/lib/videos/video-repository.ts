@@ -193,11 +193,11 @@ export interface VideoCounts {
   byStyle: Record<number, number>;
 }
 
-/** Metadata payload backing the page chrome (counts, category cards, chips). */
+/** Metadata payload backing the page chrome (counts, category cards, suggestions). */
 export interface VideoMeta {
   counts: VideoCounts;
   lectureCategories: LectureCategoryFacet[];
-  /** Popular keyword and tournament searches shown under the video grid. */
+  /** Popular keyword and tournament searches for the search autocomplete. */
   suggestions: VideoSuggestions;
   backend: VideoBackend;
 }
@@ -538,7 +538,7 @@ export async function getVideoPage(
 }
 
 /**
- * Computes the popular-search chips from SQL: one grouped query for the
+ * Computes popular-search suggestions from SQL: one grouped query for the
  * tournament names in the library, and a single scan that counts every
  * candidate keyword at once.
  *
@@ -549,8 +549,8 @@ async function suggestionsFromSql(db: any, params: VideoQueryParams = {}): Promi
   const keywordSelect: Record<string, SQL<number>> = {};
   const scopeConditions = buildConditions(params, { skipSearch: true });
   SUGGESTED_KEYWORDS.forEach((keyword, index) => {
-    // Same all-tokens-must-match rule the search box applies, so a chip's
-    // count is exactly what clicking it returns.
+    // Same all-tokens-must-match rule the search box applies, so a suggestion's
+    // count is exactly what selecting it returns.
     const conditions = searchTokens(keyword).map(
       (token) => sql`${searchableText} LIKE ${likePattern(token)} ESCAPE '\\'`,
     );
@@ -588,7 +588,7 @@ async function suggestionsFromSql(db: any, params: VideoQueryParams = {}): Promi
 
 /**
  * Gets popular searches for a particular video-library category. Search text
- * is intentionally ignored: chips describe the category, not a narrowing
+ * is intentionally ignored: suggestions describe the category, not a narrowing
  * query the user has already typed.
  */
 export async function getVideoSuggestions(params: VideoQueryParams = {}): Promise<VideoSuggestions> {

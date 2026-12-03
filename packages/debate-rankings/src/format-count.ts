@@ -1,11 +1,10 @@
 /**
  * @fileoverview The one place video totals are turned into display strings.
  *
- * The three surfaces that show a count — the sidebar tree
- * (`TreeItem`), the quick-link tiles (`QuickLinksGrid`) and the search
- * suggestion chips (`VideoSearchSuggestions`) — each had their own copy of
- * the same abbreviation, so changing how a count reads meant finding all
- * three. Every one of them now calls this instead.
+ * The surfaces that show a count — the sidebar tree (`TreeItem`) and the
+ * quick-link tiles (`QuickLinksGrid`) — each had their own copy of the same
+ * abbreviation, so changing how a count reads meant finding every caller.
+ * They now call this instead.
  *
  * @module format-count
  */

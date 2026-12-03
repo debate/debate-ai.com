@@ -1,10 +1,16 @@
 /**
  * @fileoverview Guards the per-category phrase sets behind the search dropdown:
  * each category resolves to its own set, and no phrase is shared between sets.
+ * Also covers merging library keyword/tournament suggestions into that list.
  */
 
 import { describe, it, expect } from "vitest";
-import { ALL_PHRASE_SETS, getSearchPhrases } from "../src/components/videos/search/searchPhrases";
+import {
+  ALL_PHRASE_SETS,
+  buildAutocompletePhrases,
+  getSearchPhrases,
+} from "../src/components/videos/search/searchPhrases";
+import type { VideoSuggestions } from "../src/types/videos";
 
 describe("getSearchPhrases", () => {
   it("never repeats a phrase across categories", () => {
@@ -30,6 +36,41 @@ describe("getSearchPhrases", () => {
     expect(getSearchPhrases({ currentCategory: "lectures", selectedStyle: 1, selectedCategory: "Disadvantages" }))
       .toContain("NDT finals");
     expect(getSearchPhrases({ currentCategory: "lectures", selectedCategory: "unknown" }))
+      .toEqual(getSearchPhrases({ currentCategory: "lectures" }));
+  });
+});
+
+describe("buildAutocompletePhrases", () => {
+  const suggestions: VideoSuggestions = {
+    keywords: [
+      { label: "Final", count: 10, kind: "keyword" },
+      { label: "Topicality", count: 5, kind: "keyword" },
+    ],
+    tournaments: [
+      { label: "NDT", count: 100, kind: "tournament" },
+      { label: "TOC", count: 50, kind: "tournament" },
+    ],
+  };
+
+  it("lists library keywords then tournaments before curated phrases", () => {
+    const phrases = buildAutocompletePhrases(suggestions, { currentCategory: "rounds" });
+    expect(phrases.slice(0, 4)).toEqual(["Final", "Topicality", "NDT", "TOC"]);
+    expect(phrases).toContain("finals round");
+  });
+
+  it("dedupes curated phrases that match a library label case-insensitively", () => {
+    const withOverlap: VideoSuggestions = {
+      keywords: [{ label: "finals round", count: 1, kind: "keyword" }],
+      tournaments: [],
+    };
+    const phrases = buildAutocompletePhrases(withOverlap, { currentCategory: "rounds" });
+    expect(phrases.filter((p) => p.toLowerCase() === "finals round")).toEqual(["finals round"]);
+  });
+
+  it("falls back to curated phrases when the library has nothing to suggest", () => {
+    expect(buildAutocompletePhrases({ keywords: [], tournaments: [] }, { currentCategory: "lectures" }))
+      .toEqual(getSearchPhrases({ currentCategory: "lectures" }));
+    expect(buildAutocompletePhrases(null, { currentCategory: "lectures" }))
       .toEqual(getSearchPhrases({ currentCategory: "lectures" }));
   });
 });

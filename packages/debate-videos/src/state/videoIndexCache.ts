@@ -457,7 +457,7 @@ export interface LocalVideoCounts {
  * The counts, category cards and popular searches `/api/videos/meta` serves,
  * computed from the cached library instead.
  *
- * @param params - Scope for the suggestion chips (a category page scopes them).
+ * @param params - Scope for the autocomplete suggestions (a category page scopes them).
  * @returns The metadata, or `null` when the cache is not loaded.
  */
 export function queryVideoIndexMeta(params: VideoQueryParams = {}): {
