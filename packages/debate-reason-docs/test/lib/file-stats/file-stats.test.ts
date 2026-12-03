@@ -115,13 +115,13 @@ describe("formatFileHoverText", () => {
       "Year: 2027",
       "Pages: 4",
       "Quotes: 12",
-      "Blocks: 3",
       "Characters: 11,234",
     ]);
+    expect(text).not.toContain("Blocks:");
   });
 
   it("says when stats are not counted yet and skips unknowns", () => {
-    expect(formatFileHoverText({ title: "Old", charCount: null })).toBe("Old\nPages, quotes, blocks and characters: not counted yet");
+    expect(formatFileHoverText({ title: "Old", charCount: null })).toBe("Old\nPages, quotes and characters: not counted yet");
   });
 });
 
