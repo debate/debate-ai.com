@@ -70,6 +70,7 @@ const SECTION_OF_TAB: Record<string, string> = {
   "Topic starters": "Content",
   "Speech AI": "Videos",
   "Reference text": "Content",
+  "Docs edits": "Content",
   "Card sources": "Debate cards",
   "URL Detection": "Debate cards",
   Imports: "Debate cards",
@@ -364,7 +365,7 @@ describe("AdminDashboard", () => {
     await clickAsync(button("Videos", nav()));
     expect(tabNames()).toEqual(["Round queue", "Video library", "Incomplete videos", "YouTube sync"]);
     await clickAsync(button("Content", nav()));
-    expect(tabNames()).toEqual(["Topic starters", "Reference text"]);
+    expect(tabNames()).toEqual(["Topic starters", "Reference text", "Docs edits"]);
     await clickAsync(button("Videos", nav()));
     expect(calls.some((c) => c.url.includes("/resync"))).toBe(false);
     expect(bodyText()).toContain("Queued rounds waiting to be published");
@@ -755,6 +756,7 @@ describe("AdminDashboard merged sections", () => {
     ["topic-starters", "#content/topic-starters", "Topic starters"],
     ["speech-ai", "#videos/speech-ai", "Speech AI"],
     ["reference-text", "#content/reference-text", "Reference text"],
+    ["docs-edits", "#content/docs-edits", "Docs edits"],
     ["cards", "#cards/sources", "Card sources"],
     ["url-detection", "#cards/url-detection", "URL Detection"],
     ["imports", "#cards/imports", "Imports"],

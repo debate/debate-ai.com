@@ -36,6 +36,7 @@
     "./saved-answers": "./components/guides/saved-answers.ts",
     "./lib/blog": "./lib/blog.ts",
     "./lib/reference-suggestions": "./lib/reference-suggestions.ts",
+    "./lib/docs-edit-suggestions": "./lib/docs-edit-suggestions.ts",
     "./lib/reference-quote-status": "./lib/reference-quote-status.ts",
     "./lib/reference-display": "./lib/reference-display.ts",
     "./lib/authors/types": "./lib/authors/types.ts",

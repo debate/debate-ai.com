@@ -29,6 +29,11 @@ import { SentenceSelect } from '../components/guides/sentence-select';
 import { pageStats } from '../lib/fumadocs/page-stats';
 import { PageFlowChartButton } from '@debate-ai/videos/page-flow-chart';
 import { buttonVariants } from '../components/ui/button';
+import {
+  SuggestEditsRoot,
+  SuggestEditsSurface,
+  SuggestEditsToolbarItem,
+} from '../components/guides/suggest-edits';
 import { JOURNAL_BASE_PATH } from '../lib/fumadocs/base-path';
 
 /** Repo path of a page's source file, from its path in the docs source. */
@@ -150,74 +155,80 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
       breadcrumb={{ enabled: false }}
     >
       <DocsBody>
-        <DocsPageHeader
-          title={data.title}
-          breadcrumbs={breadcrumbs}
-        />
-        {/* Shown in the header after the search box (inline on small screens):
-            large icons with tiny labels, each named again in a tooltip. */}
-        <HeaderToolbar>
-          {/* First, so it sits right after Search: the trail from the main
-              section down, each level a submenu of its siblings, then the
-              page's outline, with the previous and next page on top. */}
-          <PageNavigationMenu
-            breadcrumbs={breadcrumbs}
-            outline={toc}
-            neighbours={getPageNeighbours(source.pageTree, page.url)}
-          />
-          <PageAskAI
-            key={page.url}
-            markdownUrl={markdownUrl}
+        <SuggestEditsRoot page={page.url} title={data.title} markdownUrl={markdownUrl}>
+          <DocsPageHeader
             title={data.title}
-            providers={DOCS_AI_PROVIDERS}
-            githubUrl={githubSourceUrl(page.path)}
-            questions={synergySlayer}
+            breadcrumbs={breadcrumbs}
           />
-          {synergySlayer && (
-            <>
-              <ToolbarItem label="Marks">
-                <MarksMenu />
-              </ToolbarItem>
-              <ToolbarItem label="Voice">
-                <VoiceReadButton />
-              </ToolbarItem>
-              <ToolbarItem label="References">
-                <ReferencesPanelButton />
-              </ToolbarItem>
-              <ToolbarItem label="Export">
-                <PageExportMenu title={data.title} />
-              </ToolbarItem>
-            </>
-          )}
-          <ToolbarItem label="Info">
-            <PageInfoButton stats={stats} lastUpdated={lastUpdated} showHighlights={synergySlayer} />
-          </ToolbarItem>
-          {/* Last: the watch page's AI flow chart, drawn from just this page. */}
-          <ToolbarItem label="Flow chart">
-            <PageFlowChartButton
-              pageKey={page.url}
-              title={data.title}
-              markdownUrl={markdownUrl}
-              className={buttonVariants({ size: 'sm', className: 'gap-2 [&_svg]:size-3.5 [&_svg]:text-fd-muted-foreground' })}
+          {/* Shown in the header after the search box (inline on small screens):
+              large icons with tiny labels, each named again in a tooltip. */}
+          <HeaderToolbar>
+            {/* First, so it sits right after Search: the trail from the main
+                section down, each level a submenu of its siblings, then the
+                page's outline, with the previous and next page on top. */}
+            <PageNavigationMenu
+              breadcrumbs={breadcrumbs}
+              outline={toc}
+              neighbours={getPageNeighbours(source.pageTree, page.url)}
             />
-          </ToolbarItem>
-        </HeaderToolbar>
+            <PageAskAI
+              key={page.url}
+              markdownUrl={markdownUrl}
+              title={data.title}
+              providers={DOCS_AI_PROVIDERS}
+              githubUrl={githubSourceUrl(page.path)}
+              questions={synergySlayer}
+            />
+            <SuggestEditsToolbarItem />
+            {synergySlayer && (
+              <>
+                <ToolbarItem label="Marks">
+                  <MarksMenu />
+                </ToolbarItem>
+                <ToolbarItem label="Voice">
+                  <VoiceReadButton />
+                </ToolbarItem>
+                <ToolbarItem label="References">
+                  <ReferencesPanelButton />
+                </ToolbarItem>
+                <ToolbarItem label="Export">
+                  <PageExportMenu title={data.title} />
+                </ToolbarItem>
+              </>
+            )}
+            <ToolbarItem label="Info">
+              <PageInfoButton stats={stats} lastUpdated={lastUpdated} showHighlights={synergySlayer} />
+            </ToolbarItem>
+            {/* Last: the watch page's AI flow chart, drawn from just this page. */}
+            <ToolbarItem label="Flow chart">
+              <PageFlowChartButton
+                pageKey={page.url}
+                title={data.title}
+                markdownUrl={markdownUrl}
+                className={buttonVariants({ size: 'sm', className: 'gap-2 [&_svg]:size-3.5 [&_svg]:text-fd-muted-foreground' })}
+              />
+            </ToolbarItem>
+          </HeaderToolbar>
 
-        {/* Argument Overviews pages are long: list their sections up front, in the body. */}
-        {hasInlineToc(page.slugs) && <InlinePageToc toc={toc} />}
+          {/* Argument Overviews pages are long: list their sections up front, in the body. */}
+          {hasInlineToc(page.slugs) && <InlinePageToc toc={toc} />}
 
-        {/* Appearance → Zoom scales just this, not the header or sidebar. */}
-        <div data-docs-zoom="">
-          {/* Double-clicking a word selects its sentence (the build wraps each one: lib/mdx/rehype-sentences.ts). */}
-          <SentenceSelect />
-          {synergySlayer ? (
-            <div className={SYNERGY_SLAYER_CLASS}>
-              <MDX components={getMDXComponents()} />
-            </div>
-          ) : (
-            <MDX components={getMDXComponents()} />
-          )}
-        </div>
+          {/* Appearance → Zoom scales just this, not the header or sidebar.
+              Suggest edits replaces the MDX body with Debate Editor. */}
+          <div data-docs-zoom="">
+            <SuggestEditsSurface>
+              {/* Double-clicking a word selects its sentence (the build wraps each one: lib/mdx/rehype-sentences.ts). */}
+              <SentenceSelect />
+              {synergySlayer ? (
+                <div className={SYNERGY_SLAYER_CLASS}>
+                  <MDX components={getMDXComponents()} />
+                </div>
+              ) : (
+                <MDX components={getMDXComponents()} />
+              )}
+            </SuggestEditsSurface>
+          </div>
+        </SuggestEditsRoot>
       </DocsBody>
     </DocsPage>
   );
