@@ -25,6 +25,7 @@ import {
 import { sanitizeRoundPlan, savedRoundPlan } from "./round-plan"
 import type { GamificationAward } from "./gamification"
 import type { ModelClient } from "./model-client"
+import { reviewDeciderReading, type DeciderJudge } from "./decider-judge"
 import { generateBotResponse, judgeDebate, resolveResultStatus } from "./service"
 import { InvalidDebateCursorError, type DebateStore } from "./store"
 import { DEBATE_HISTORY_PAGE_SIZE } from "./types"
@@ -60,6 +61,13 @@ export interface PracticeVsAiBackendOptions {
   model: ModelClient | null
   /** Word cap on a bot turn. The Go controller passed 150. */
   maxBotWords?: number
+  /**
+   * A second opinion on who won, asked alongside the scorecard (see
+   * `decider-judge.ts`). It only adds `decider` to the judge response: the
+   * scorecard, the stored outcome and the rewards come from the model above
+   * whatever it answers, and one that throws or answers `null` is left out.
+   */
+  decider?: DeciderJudge
 }
 
 /**
@@ -90,7 +98,7 @@ function missingFields(body: DebateRequestBody): string[] {
  * ```
  */
 export function createPracticeVsAiBackend(options: PracticeVsAiBackendOptions) {
-  const { store, model, maxBotWords = 150 } = options
+  const { store, model, maxBotWords = 150, decider } = options
 
   /**
    * POST /vsbot/create — persist a new debate and echo it back with its id.
@@ -268,7 +276,10 @@ export function createPracticeVsAiBackend(options: PracticeVsAiBackendOptions) {
       return { status: 400, body: { error: "Invalid request payload: history is required" } }
     }
 
-    const result = await judgeDebate(model, body.history, body.feedbackStyle)
+    const [result, reading] = await Promise.all([
+      judgeDebate(model, body.history, body.feedbackStyle),
+      askDecider(body.history),
+    ])
 
     let latest = null
     try {
@@ -297,7 +308,22 @@ export function createPracticeVsAiBackend(options: PracticeVsAiBackendOptions) {
       history: body.history,
     })
 
-    return { status: 200, body: gamification ? { result, gamification } : { result } }
+    const opinion = reading ? reviewDeciderReading(reading, resultStatus) : undefined
+    return {
+      status: 200,
+      body: { result, ...(opinion ? { decider: opinion } : {}), ...(gamification ? { gamification } : {}) },
+    }
+  }
+
+  /** Decider's reading of the round; never fails the judging it rides along with. */
+  async function askDecider(history: DebateMessage[]) {
+    if (!decider) return null
+    try {
+      return await decider(history)
+    } catch (error) {
+      console.error("[practice-vs-ai] decider failed:", error)
+      return null
+    }
   }
 
   /**

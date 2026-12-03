@@ -20,6 +20,7 @@ import { getEnv } from "@/lib/env"
 import { getSession } from "@/lib/auth/session"
 import { OPENROUTER_FREE_MODEL, cleanApiKey, parseOwnKeyHeader, sharedProviderKeys, type ProviderKey } from "@/lib/ai/provider-key"
 import { logAIFailure, writeLanguageChat } from "@/lib/ai/write-language-chat"
+import { judgePracticeDebateWithDecider } from "./decider"
 import { createGuestPracticeVsAiStore, createPracticeVsAiStore } from "./store"
 
 const ANTHROPIC_MODEL = "claude-sonnet-4-6"
@@ -124,6 +125,7 @@ export async function withVsBotBackend<T>(
     store: userId ? createPracticeVsAiStore(userId) : createGuestPracticeVsAiStore(),
     model: resolveModelClient(request),
     maxBotWords: MAX_BOT_WORDS,
+    decider: judgePracticeDebateWithDecider,
   })
 
   const result = await run(backend, actor, body)

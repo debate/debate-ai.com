@@ -58,6 +58,8 @@ export const DECIDER_THRESHOLDS = {
   rebuttalDisagreement: 0.3,
   /** Calling a finished practice debate for the user or the bot. */
   practiceWinner: 0.7,
+  /** Naming one of five performance levels for the user in a practice debate. */
+  practicePerformance: 0.4,
 } as const
 
 export type DeciderQuestion =

@@ -190,14 +190,17 @@ describe("threshold routing", () => {
     expect(routeByThreshold(null, 0.5)).toEqual({ route: "default", top: null, threshold: 0.5 })
   })
 
-  it("keeps the thresholds in config, between a coin flip and certainty", () => {
+  it("keeps the thresholds in config, above chance for the question they gate and below certainty", () => {
+    const chance = { rebuttalPick: 1 / 2, practiceWinner: 1 / 2, practicePerformance: 1 / 5 }
     // A gap between two probabilities, not a probability to reach.
     const { rebuttalDisagreement, ...probabilities } = DECIDER_THRESHOLDS
     expect(rebuttalDisagreement).toBeGreaterThan(0)
     expect(rebuttalDisagreement).toBeLessThan(1)
-    for (const value of Object.values(probabilities)) {
-      expect(value).toBeGreaterThan(0.5 - 1e-9)
+    for (const [name, value] of Object.entries(probabilities)) {
+      expect(value).toBeGreaterThan(chance[name as keyof typeof chance])
       expect(value).toBeLessThan(1)
     }
+    expect(DECIDER_THRESHOLDS.practiceWinner).toBeGreaterThanOrEqual(0.5)
+    expect(DECIDER_THRESHOLDS.rebuttalPick).toBeGreaterThanOrEqual(0.5)
   })
 })
