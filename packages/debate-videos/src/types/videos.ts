@@ -292,6 +292,9 @@ export const DEBATE_STYLE_LABELS: Record<DebateStyle, string> = {
 export const LECTURE_CATEGORY_DISPLAY_LABELS: Readonly<Record<string, string>> = {
   WSD: "Worlds",
   "Public Forum": "Forum Lectures",
+  "LD Lectures": "LD Lectures",
+  "Research & Flowing": "Research & Evidence",
+  Theory: "Theory",
 };
 
 /**

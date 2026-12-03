@@ -258,6 +258,15 @@ describe("merged lecture categories", () => {
     expect(canonicalCategoryLabel("Demo Debates")).toBe("Demo Debates");
   });
 
+  it("folds Lincoln-Douglas into LD Lectures", () => {
+    expect(normalizeCategoryKey("Lincoln-Douglas")).toBe("ld_lectures");
+    expect(normalizeCategoryKey("lincoln-douglas")).toBe("ld_lectures");
+    expect(canonicalCategoryLabel("Lincoln-Douglas")).toBe("LD Lectures");
+    expect(categoryKeyAliases("ld_lectures")).toEqual(
+      expect.arrayContaining(["ld_lectures", "lincoln-douglas", "lincoln_douglas"]),
+    );
+  });
+
   it("matches old stored keys when filtering on the merged key", () => {
     expect(categoryKeyAliases("topic_lectures")).toEqual(["topic_lectures", "topic_analysis"]);
     expect(categoryKeyAliases("topic_analysis")).toEqual(["topic_lectures", "topic_analysis"]);

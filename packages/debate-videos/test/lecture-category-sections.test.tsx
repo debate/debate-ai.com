@@ -121,6 +121,22 @@ describe("lecture category sections", () => {
     expect(html).not.toContain(">Public Forum<");
   });
 
+  it("files Theory under Strategy and LD Lectures under Topics & ideas", () => {
+    const html = renderToStaticMarkup(
+      createElement(LectureCategoryGridGallery, {
+        categories: [
+          ...categories,
+          { key: "theory", label: "Theory", count: 12, maxViews: 1 },
+          { key: "ld_lectures", label: "LD Lectures", count: 9, maxViews: 1 },
+        ],
+      }),
+    );
+    expect(sectionOf(html, "Strategy")).toContain('href="/lectures/theory"');
+    expect(sectionOf(html, "Topics &amp; ideas")).toContain('href="/lectures/ld_lectures"');
+    expect(sectionOf(html, "Topics &amp; ideas")).toContain("LD Lectures");
+    expect(sectionOf(html, "More")).not.toContain("Theory");
+  });
+
   it("files Round Analysis under Topics & ideas, not Strategy", () => {
     const html = renderToStaticMarkup(
       createElement(LectureCategoryGridGallery, {

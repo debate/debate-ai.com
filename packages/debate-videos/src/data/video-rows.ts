@@ -141,11 +141,14 @@ export function normalizeCategoryKey(label: string): string {
  */
 export const CATEGORY_LABEL_ALIASES: Readonly<Record<string, string>> = {
   "Topic Analysis": "Topic Lectures",
+  "Lincoln-Douglas": "LD Lectures",
 };
 
 /** {@link CATEGORY_LABEL_ALIASES} in slug form, e.g. `topic_analysis` -> `topic_lectures`. */
 const CATEGORY_KEY_ALIASES: Readonly<Record<string, string>> = {
   topic_analysis: "topic_lectures",
+  "lincoln-douglas": "ld_lectures",
+  lincoln_douglas: "ld_lectures",
 };
 
 /**
