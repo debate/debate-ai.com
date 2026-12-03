@@ -303,7 +303,7 @@ describe("RecentResultsSection", () => {
 
   it("shows an empty note, and a loading state", async () => {
     let el = await render(<RecentResultsSection tourns={[]} state="ready" />);
-    expect(text(el)).toContain("No tournaments finished with results in the last 7 days.");
+    expect(text(el)).toContain("No tournaments finished with results in the last 14 days.");
     expect(el.querySelector("button")).toBeNull();
     let opened = 0;
     el = await render(<RecentResultsSection tourns={[]} state="ready" onShowArchive={() => opened++} />);

@@ -15,11 +15,13 @@
  *    `ui/`) and our own engine modules (`editor/settings-tabs.ts`,
  *    `editor/chrome-host.ts`, the learn/quick-cards sync clients, …).
  *
- * `src/` is generated (git-ignored): upstream's `src/` at the pinned commit,
- * the patch applied, the overlay copied on top. The package's exports point
- * into it, so it is rebuilt on `postinstall`, `build` and `test`. `typecheck`
- * does not assemble: turbo runs it after this package's `build`, so tsc never
- * reads a half-rebuilt `src/`.
+ * `src/` is generated then committed (font binaries git-ignored): upstream's
+ * `src/` at the pinned commit, the patch applied, the overlay copied on top.
+ * Committing it mirrors `debate-tournaments/vendor/tabroom-build/` so Codecov
+ * can map coverage to tracked files without a submodule checkout. The package's
+ * exports point into it; it is rebuilt on `postinstall`, `build` and `test`.
+ * `typecheck` does not assemble: turbo runs it after this package's `build`, so
+ * tsc never reads a half-rebuilt `src/`.
  *
  *   node scripts/sync-upstream.mjs               # assemble src/ (no-op when current)
  *   node scripts/sync-upstream.mjs --save        # record edits made in src/ into patches/ + overlay/
@@ -159,6 +161,8 @@ function removeEmptyDirs(dir, root) {
 
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const isBinary = (bytes) => bytes.subarray(0, 8000).includes(0);
+/** Font binaries are not committed (see .gitignore); assemble skips them too. */
+const skipCommittedPath = (path) => /\.woff2$/i.test(path);
 
 // ── assemble ────────────────────────────────────────────────────────────────
 
@@ -181,7 +185,13 @@ function assembleInto(dest, commit) {
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+  // Drop font binaries from the assembled tree — they are git-ignored and not
+  // part of Debate AI coverage (see packages/debate-editor/.gitignore).
+  for (const path of listFiles(dest)) {
+    if (skipCommittedPath(path)) rmSync(join(dest, path), { force: true });
+  }
   for (const path of listFiles(OVERLAY)) {
+    if (skipCommittedPath(path)) continue;
     if (existsSync(join(dest, path))) {
       fail(`overlay/${path} shadows an upstream file — move the change into the patch (edit src/, then --save).`);
     }
@@ -209,21 +219,27 @@ function readManifest() {
 /** Files in src/ that differ from what the last assemble wrote there. */
 function unrecordedEdits() {
   const manifest = readManifest();
-  if (!manifest) return listFiles(SRC).filter((p) => p !== ".assembled.json");
+  if (!manifest) return listFiles(SRC).filter((p) => p !== ".assembled.json" && !skipCommittedPath(p));
   const edits = [];
   const seen = new Set();
   for (const path of listFiles(SRC)) {
-    if (path === ".assembled.json") continue;
+    if (path === ".assembled.json" || skipCommittedPath(path)) continue;
     seen.add(path);
     if (manifest.files[path] !== hash(readFileSync(join(SRC, path)))) edits.push(path);
   }
-  for (const path of Object.keys(manifest.files)) if (!seen.has(path)) edits.push(`${path} (deleted)`);
+  for (const path of Object.keys(manifest.files)) {
+    if (skipCommittedPath(path)) continue;
+    if (!seen.has(path)) edits.push(`${path} (deleted)`);
+  }
   return edits;
 }
 
 function writeManifest() {
   const files = {};
-  for (const path of listFiles(SRC)) if (path !== ".assembled.json") files[path] = hash(readFileSync(join(SRC, path)));
+  for (const path of listFiles(SRC)) {
+    if (path === ".assembled.json" || skipCommittedPath(path)) continue;
+    files[path] = hash(readFileSync(join(SRC, path)));
+  }
   write(MANIFEST, `${JSON.stringify({ inputs: inputsKey(), commit: config.commit, files }, null, 2)}\n`);
 }
 
@@ -270,6 +286,7 @@ function buildPatch(commit) {
   const tmp = mkdtempSync(join(tmpdir(), "debate-editor-patch-"));
   try {
     for (const path of upstreamFiles(commit)) {
+      if (skipCommittedPath(path)) continue;
       write(join(tmp, "u", path), upstreamBlob(commit, path));
       const ours = readIfExists(join(SRC, path));
       if (ours) write(join(tmp, "d", path), ours);
@@ -315,7 +332,7 @@ function save() {
   const upstream = new Set(upstreamFiles(config.commit));
   const patch = buildPatch(config.commit);
   write(PATCH, patch);
-  const ours = listFiles(SRC).filter((p) => p !== ".assembled.json" && !upstream.has(p));
+  const ours = listFiles(SRC).filter((p) => p !== ".assembled.json" && !skipCommittedPath(p) && !upstream.has(p));
   rmSync(OVERLAY, { recursive: true, force: true });
   for (const path of ours) write(join(OVERLAY, path), readFileSync(join(SRC, path)));
   writeManifest();

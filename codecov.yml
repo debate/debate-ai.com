@@ -63,7 +63,12 @@ component_management:
         - packages/debate-contributor-progress/src/**
     - component_id: debate-editor
       paths:
-        - packages/debate-editor/overlay/**
+        - packages/debate-editor/src/**
+      statuses:
+        - type: project
+          target: 80%
+          threshold: 2%
+          informational: true
     - component_id: debate-file-market
       paths:
         - packages/debate-file-market/src/**
@@ -129,6 +134,12 @@ component_management:
     - component_id: debate-tournaments
       paths:
         - packages/debate-tournaments/src/**
+        - packages/debate-tournaments/vendor/tabroom-build/**
+      statuses:
+        - type: project
+          target: 80%
+          threshold: 2%
+          informational: true
     - component_id: debate-videos
       paths:
         - packages/debate-videos/src/**
@@ -169,12 +180,8 @@ flag_management:
         - apps/debate-native-wrapper/src-tauri/src/**
       carryforward: true
 
-# debate-editor's src/ is assembled at install time and git-ignored, so the
-# coverage report's paths there name no tracked file. Only the files its
-# overlay/ supplies are measured (see apps/debate-web/vitest.config.ts), and
-# this points each of them at the overlay copy the repo actually tracks.
-fixes:
-  - "packages/debate-editor/src/::packages/debate-editor/overlay/"
+# debate-editor's assembled `src/` and debate-tournaments' Tabroom vendor tree
+# are committed and measured directly (see apps/debate-web/vitest.config.ts).
 
 comment:
   layout: "header, diff, components, files, footer"

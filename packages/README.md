@@ -49,8 +49,8 @@ adapter that holds no copy of it. `upstream.json` pins the upstream commit,
 `patches/debate-ai.patch` records every edit to an upstream file (the single scrolling
 toolbar strip, the embed hooks, the settings sidebar, account sync), and `overlay/` holds
 the files upstream doesn't have — the React shell with its dropdown `MenuBar`, the
-exported settings tabs, the web `.docx` helpers, the sync clients. `scripts/sync-upstream.mjs` assembles the three into a git-ignored `src/` on
-install and before build/typecheck/test; `bun run sync-upstream:save` records edits made in
+exported settings tabs, the web `.docx` helpers, the sync clients. `scripts/sync-upstream.mjs` assembles the three into a committed `src/` (font binaries git-ignored) on
+install and before build/typecheck/test so coverage can map to tracked files; `bun run sync-upstream:save` records edits made in
 `src/`, and `bun run sync-upstream` rebases onto a newer submodule commit.
 
 ## debate-editor-cm (git submodule)
