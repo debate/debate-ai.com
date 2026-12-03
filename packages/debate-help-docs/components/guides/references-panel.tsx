@@ -44,6 +44,7 @@ import { createPortal } from "react-dom"
 import { BookMarked, ChevronDown, ChevronsDownUp, ChevronsUpDown, Square, Volume2, X } from "lucide-react"
 import { cn } from "../../lib/utils"
 import { buttonVariants } from "../ui/button"
+import { matchReadingHotkey, readingHotkeyLabel } from "./reading-tool-hotkeys"
 import { SYNERGY_SLAYER_CLASS } from "../../lib/mdx/remark-debate-highlight"
 import { ReferenceCardLines, ReferenceEdgeIcons, describeReference } from "./reference-card-header"
 import { ReferenceCardActions } from "./reference-card-actions"
@@ -123,6 +124,17 @@ export function ReferencesPanelButton() {
     setOpen(false)
     buttonRef.current?.focus()
   }, [])
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (matchReadingHotkey(event) !== "references") return
+      event.preventDefault()
+      setOpen((on) => !on)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
+
   return (
     <>
       <button
@@ -130,7 +142,7 @@ export function ReferencesPanelButton() {
         type="button"
         aria-pressed={open}
         aria-haspopup="dialog"
-        title="Show every reference card in a side panel: in the order the page cites them, or A–Z on a References page"
+        title={`Show every reference card in a side panel: in the order the page cites them, or A–Z on a References page (${readingHotkeyLabel("references")})`}
         className={toolButton(open)}
         onClick={() => setOpen((on) => !on)}
       >

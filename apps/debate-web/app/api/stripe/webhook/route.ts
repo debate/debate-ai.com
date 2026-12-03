@@ -7,9 +7,11 @@ import {
   StripeSignatureError,
   subscriptionUpdateForEvent,
 } from "@debate-ai/webview/lib/stripe/webhook"
+import { ACTIVE_STATUSES } from "@debate-ai/webview/lib/stripe/plans"
 import { fetchSubscription, saveSubscriptionUpdate } from "@/lib/stripe/store"
 import { creditTopUp } from "@/lib/market/queries"
 import { topUpForEvent } from "@debate-ai/file-market"
+import { redeemReferralOnSubscribe } from "@/lib/referrals/queries"
 
 /**
  * Stripe webhook endpoint — register `https://debate-ai.com/api/stripe/webhook`
@@ -27,6 +29,10 @@ import { topUpForEvent } from "@debate-ai/file-market"
  * sessions from the $10 credit Payment Link that `/api/market/top-up` hands
  * out, tagged with the buyer's `client_reference_id`); a paid one credits the
  * buyer's wallet once per session.
+ *
+ * When a subscription becomes active (or stays active) for a referred friend,
+ * the referral program credits both wallets once — $10 to the referrer and a
+ * $10 welcome bonus to the friend (`lib/referrals/queries.ts`).
  *
  * Responds 400 to an unverifiable request (Stripe will not retry those), 500
  * when the write fails (Stripe retries), and 200 otherwise — including for
@@ -73,8 +79,22 @@ export async function POST(req: NextRequest) {
     // still contributes what only it carries (our user id and the email).
     const merged = live ? { ...update, ...live } : update
     const db = await getDBFromContext()
-    await saveSubscriptionUpdate(db, merged)
-    return NextResponse.json({ received: true, subscription: update.subscriptionId })
+    const userId = await saveSubscriptionUpdate(db, merged)
+    let referralRewarded = false
+    if (userId && merged.status && ACTIVE_STATUSES.has(merged.status)) {
+      try {
+        referralRewarded = await redeemReferralOnSubscribe(db, userId)
+      } catch (error) {
+        // Referral credit failure must not drop the subscription write —
+        // Stripe would retry and re-upsert; log and continue.
+        console.error(`Failed to redeem referral for ${userId} on ${event.id}`, error)
+      }
+    }
+    return NextResponse.json({
+      received: true,
+      subscription: update.subscriptionId,
+      ...(referralRewarded ? { referralRewarded: true } : {}),
+    })
   } catch (error) {
     console.error(`Failed to process Stripe event ${event.id} (${event.type})`, error)
     return NextResponse.json({ error: "Failed to process event" }, { status: 500 })

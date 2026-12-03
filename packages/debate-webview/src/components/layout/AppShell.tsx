@@ -31,6 +31,8 @@ import { GlobalCommandPalette } from "./command-palette/GlobalCommandPalette"
 import { PlanLimitDialog } from "../pricing/PlanLimitDialog"
 import { OwnAiKeyDialog } from "../pricing/OwnAiKeyDialog"
 import { SubscriptionDialog } from "../pricing/SubscriptionDialog"
+import { ReferralDialog } from "../referrals/ReferralDialog"
+import { ReferralClaimer } from "../referrals/ReferralClaimer"
 import { ServiceWorkerRegistrar } from "./providers/ServiceWorkerRegistrar"
 import { useIsFramedDocument } from "../../lib/layout/use-framed-document"
 import { isDocsPath, isMiniPlayerPath } from "../../lib/layout/frame-navigation"
@@ -116,6 +118,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </ChromeErrorBoundary>
           <ChromeErrorBoundary label="SubscriptionDialog">
             <SubscriptionDialog />
+          </ChromeErrorBoundary>
+          <ChromeErrorBoundary label="ReferralDialog">
+            <ReferralDialog />
+          </ChromeErrorBoundary>
+          <ChromeErrorBoundary label="ReferralClaimer">
+            <ReferralClaimer />
           </ChromeErrorBoundary>
           <MixpanelProvider />
           <Toaster position="top-center" richColors closeButton />
@@ -207,6 +215,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </ChromeErrorBoundary>
       <ChromeErrorBoundary label="SubscriptionDialog">
         <SubscriptionDialog />
+      </ChromeErrorBoundary>
+      <ChromeErrorBoundary label="ReferralDialog">
+        <ReferralDialog />
+      </ChromeErrorBoundary>
+      <ChromeErrorBoundary label="ReferralClaimer">
+        <ReferralClaimer />
       </ChromeErrorBoundary>
       <ChromeErrorBoundary label="ServiceWorkerRegistrar">
         <ServiceWorkerRegistrar />
