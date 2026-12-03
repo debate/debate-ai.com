@@ -27,7 +27,8 @@ export interface AmplitudeConnectionStatus {
   apiKey: { status: AmplitudeKeyPresence }
   secretKey: {
     status: AmplitudeKeyPresence
-    misnamedAsAmplitudeSecret: boolean
+    /** True when the Worker uses `AMPLITUDE_SECRET` instead of `AMPLITUDE_SECRET_KEY`. */
+    usingAmplitudeSecretAlias: boolean
   }
   host: {
     configured: boolean
@@ -85,7 +86,7 @@ export async function fetchAmplitudeConnection(signal?: AbortSignal): Promise<Am
     apiKey: { status: body.apiKey.status === "set" ? "set" : "missing" },
     secretKey: {
       status: body.secretKey.status === "set" ? "set" : "missing",
-      misnamedAsAmplitudeSecret: Boolean(body.secretKey.misnamedAsAmplitudeSecret),
+      usingAmplitudeSecretAlias: Boolean(body.secretKey.usingAmplitudeSecretAlias),
     },
     host: {
       configured: Boolean(body.host.configured),

@@ -125,8 +125,8 @@ Secrets survive either way.
 
 | Variable | Enables | Where to get it |
 | --- | --- | --- |
-| `AMPLITUDE_API_KEY` / `AMPLITUDE_SECRET_KEY` | The **Monthly users** chart on Admin → Users (monthly active or new users from Amplitude's Dashboard REST API, read server-side behind the admin check). Without both the card shows a live connection debug checklist (`/api/admin/amplitude/connection`). Set them as Worker secrets on the Worker for the hostname you use — `debate-ai-com` for debate-ai.com (`bunx wrangler secret put AMPLITUDE_API_KEY --name debate-ai-com`) and `d-ebate-app` for d.ebate.app (`bunx wrangler secret put AMPLITUDE_API_KEY`); the secret name must be exactly `AMPLITUDE_SECRET_KEY`. Never commit them. | Amplitude → Settings → Projects → your project → General (API key and secret key). |
-| `AMPLITUDE_API_HOST` | Optional. `https://analytics.eu.amplitude.com` for EU-region projects; defaults to `https://amplitude.com`. | — |
+| `AMPLITUDE_API_KEY` / `AMPLITUDE_SECRET_KEY` | The **Monthly users** chart on Admin → Users (monthly active or new users from Amplitude's Dashboard REST API, read server-side behind the admin check). Without both the card shows a live connection debug checklist (`/api/admin/amplitude/connection`). Set them as Worker secrets on the Worker for the hostname you use — `debate-ai-com` for debate-ai.com (`bunx wrangler secret put AMPLITUDE_API_KEY --name debate-ai-com`) and `d-ebate-app` for d.ebate.app (`bunx wrangler secret put AMPLITUDE_API_KEY`). Prefers `AMPLITUDE_SECRET_KEY`; also accepts `AMPLITUDE_SECRET`. Separate from `NEXT_PUBLIC_AMPLITUDE_API_KEY`. Never commit them. | Amplitude → Settings → Projects → your project → General (API key and secret key). |
+| `AMPLITUDE_API_HOST` | Optional. US / default: `https://amplitude.com`. EU: `https://analytics.eu.amplitude.com`. Setting the US host explicitly is fine. | — |
 
 ### D1 read replication
 

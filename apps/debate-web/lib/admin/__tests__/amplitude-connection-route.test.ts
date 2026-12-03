@@ -57,7 +57,7 @@ describe("presence", () => {
     const body = await res.json();
     expect(body).toMatchObject({
       apiKey: { status: "missing" },
-      secretKey: { status: "missing", misnamedAsAmplitudeSecret: false },
+      secretKey: { status: "missing", usingAmplitudeSecretAlias: false },
       host: { configured: false, value: lib.DEFAULT_AMPLITUDE_HOST, region: "us" },
       api: { status: "skipped" },
       workerHint: lib.AMPLITUDE_WORKER_HINT,
@@ -66,16 +66,27 @@ describe("presence", () => {
     expect(JSON.stringify(body)).not.toMatch(/Basic /);
   });
 
-  it("flags AMPLITUDE_SECRET when AMPLITUDE_SECRET_KEY is missing", async () => {
+  it("accepts AMPLITUDE_SECRET as an alias and probes with it", async () => {
     env.AMPLITUDE_API_KEY = "key-123";
-    env.AMPLITUDE_SECRET = "wrong-name";
+    env.AMPLITUDE_SECRET = "alias-secret";
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ data: { xValues: [], series: [] } }), { status: 200 }));
     const body = await (await call()).json();
     expect(body.apiKey.status).toBe("set");
-    expect(body.secretKey).toEqual({ status: "missing", misnamedAsAmplitudeSecret: true });
-    expect(body.api.status).toBe("skipped");
-    expect(JSON.stringify(body)).not.toContain("wrong-name");
+    expect(body.secretKey).toEqual({ status: "set", usingAmplitudeSecretAlias: true });
+    expect(body.api.status).toBe("ok");
+    expect(JSON.stringify(body)).not.toContain("alias-secret");
     expect(JSON.stringify(body)).not.toContain("key-123");
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe(`Basic ${btoa("key-123:alias-secret")}`);
+  });
+
+  it("prefers AMPLITUDE_SECRET_KEY over AMPLITUDE_SECRET when both are set", async () => {
+    env.AMPLITUDE_API_KEY = "key-123";
+    env.AMPLITUDE_SECRET_KEY = "preferred-secret";
+    env.AMPLITUDE_SECRET = "alias-secret";
+    fetchMock.mockResolvedValue(new Response("{}", { status: 200 }));
+    const body = await (await call()).json();
+    expect(body.secretKey).toEqual({ status: "set", usingAmplitudeSecretAlias: false });
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe(`Basic ${btoa("key-123:preferred-secret")}`);
   });
 
   it("reports an EU host when AMPLITUDE_API_HOST is set", async () => {
@@ -103,7 +114,7 @@ describe("probe", () => {
     const res = await call();
     const body = await res.json();
     expect(body.apiKey.status).toBe("set");
-    expect(body.secretKey).toEqual({ status: "set", misnamedAsAmplitudeSecret: false });
+    expect(body.secretKey).toEqual({ status: "set", usingAmplitudeSecretAlias: false });
     expect(body.api).toEqual({
       status: "ok",
       httpStatus: 200,

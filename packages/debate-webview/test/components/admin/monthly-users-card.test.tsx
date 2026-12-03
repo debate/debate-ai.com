@@ -33,7 +33,7 @@ const points = [
 
 const connectionStatus = {
   apiKey: { status: "missing" as const },
-  secretKey: { status: "missing" as const, misnamedAsAmplitudeSecret: false },
+  secretKey: { status: "missing" as const, usingAmplitudeSecretAlias: false },
   host: { configured: false, value: "https://amplitude.com", region: "us" as const },
   api: { status: "skipped" as const, message: "Skipped until both keys are set." },
   workerHint: "Production serves two Workers.",
@@ -105,7 +105,7 @@ describe("MonthlyUsersCard", () => {
     expect(calls.some((call) => CONNECTION_RE.test(call.url))).toBe(true);
   });
 
-  it("flags a misnamed AMPLITUDE_SECRET binding in the debug checklist", async () => {
+  it("notes when the Worker uses the AMPLITUDE_SECRET alias", async () => {
     mockFetch([
       { match: URL_RE, respond: { error: "amplitude_not_configured" }, status: 503 },
       {
@@ -113,14 +113,14 @@ describe("MonthlyUsersCard", () => {
         respond: {
           ...connectionStatus,
           apiKey: { status: "set" },
-          secretKey: { status: "missing", misnamedAsAmplitudeSecret: true },
+          secretKey: { status: "set", usingAmplitudeSecretAlias: true },
+          api: { status: "unauthorized", httpStatus: 401, message: "Amplitude rejected the credentials." },
         },
       },
     ]);
     mount(<MonthlyUsersCard />);
     await flush();
-    expect(bodyText()).toContain("Found AMPLITUDE_SECRET instead");
-    expect(bodyText()).toContain("rename it to AMPLITUDE_SECRET_KEY");
+    expect(bodyText()).toContain("Using AMPLITUDE_SECRET as an alias");
   });
 
   it("retests the connection checklist on demand", async () => {
@@ -136,7 +136,7 @@ describe("MonthlyUsersCard", () => {
         respond: {
           ...connectionStatus,
           apiKey: { status: "set" },
-          secretKey: { status: "set", misnamedAsAmplitudeSecret: false },
+          secretKey: { status: "set", usingAmplitudeSecretAlias: false },
           api: { status: "ok", httpStatus: 200, message: "Dashboard REST API accepted the credentials." },
         },
       },

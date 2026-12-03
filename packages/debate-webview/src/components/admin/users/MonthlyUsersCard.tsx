@@ -175,9 +175,9 @@ function AmplitudeConnectionDebug({
             <li className="flex flex-wrap items-center gap-2">
               <code>AMPLITUDE_SECRET_KEY</code>
               <PresenceBadge status={state.connection.secretKey.status} />
-              {state.connection.secretKey.misnamedAsAmplitudeSecret && (
-                <span className="text-destructive text-xs">
-                  Found <code>AMPLITUDE_SECRET</code> instead — rename it to <code>AMPLITUDE_SECRET_KEY</code>.
+              {state.connection.secretKey.usingAmplitudeSecretAlias && (
+                <span className="text-muted-foreground text-xs">
+                  Using <code>AMPLITUDE_SECRET</code> as an alias.
                 </span>
               )}
             </li>

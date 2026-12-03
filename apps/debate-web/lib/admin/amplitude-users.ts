@@ -58,8 +58,11 @@ export interface AmplitudeConnectionStatus {
   apiKey: { status: AmplitudeKeyPresence };
   secretKey: {
     status: AmplitudeKeyPresence;
-    /** True when `AMPLITUDE_SECRET` is set but `AMPLITUDE_SECRET_KEY` is not. */
-    misnamedAsAmplitudeSecret: boolean;
+    /**
+     * True when the secret came from `AMPLITUDE_SECRET` because
+     * `AMPLITUDE_SECRET_KEY` was unset. Both names are accepted.
+     */
+    usingAmplitudeSecretAlias: boolean;
   };
   host: {
     /** Whether `AMPLITUDE_API_HOST` itself is set (else the US default is used). */
@@ -82,7 +85,7 @@ export interface AmplitudeConnectionStatus {
 }
 
 export const AMPLITUDE_WORKER_HINT =
-  "Production serves two Workers: debate-ai.com and ss.ebate.app use debate-ai-com; d.ebate.app and ebate.app use d-ebate-app. Set AMPLITUDE_API_KEY and AMPLITUDE_SECRET_KEY on the Worker that handles this hostname.";
+  "Production serves two Workers: debate-ai.com and ss.ebate.app use debate-ai-com; d.ebate.app and ebate.app use d-ebate-app. Set AMPLITUDE_API_KEY and AMPLITUDE_SECRET_KEY (or AMPLITUDE_SECRET) on the Worker that handles this hostname.";
 
 const EU_AMPLITUDE_HOST = "https://analytics.eu.amplitude.com";
 
@@ -97,6 +100,18 @@ function readKey(name: string): string | undefined {
   const raw = getEnv(name);
   const trimmed = raw?.trim();
   return trimmed || undefined;
+}
+
+/**
+ * Dashboard REST secret: prefers `AMPLITUDE_SECRET_KEY`, then the shorter
+ * `AMPLITUDE_SECRET` alias used on some production Workers.
+ */
+export function readAmplitudeSecretKey(): { value: string | undefined; usingAlias: boolean } {
+  const preferred = readKey("AMPLITUDE_SECRET_KEY");
+  if (preferred) return { value: preferred, usingAlias: false };
+  const alias = readKey("AMPLITUDE_SECRET");
+  if (alias) return { value: alias, usingAlias: true };
+  return { value: undefined, usingAlias: false };
 }
 
 export function classifyAmplitudeHost(host: string): AmplitudeHostRegion {
@@ -143,13 +158,13 @@ export async function getMonthlyUsers(
   now = new Date(),
 ): Promise<MonthlyUsersResult> {
   const apiKey = readKey("AMPLITUDE_API_KEY");
-  const secretKey = readKey("AMPLITUDE_SECRET_KEY");
+  const { value: secretKey } = readAmplitudeSecretKey();
   if (!apiKey || !secretKey) {
     return {
       ok: false,
       status: 503,
       error: "amplitude_not_configured",
-      message: "Set AMPLITUDE_API_KEY and AMPLITUDE_SECRET_KEY to load Amplitude data.",
+      message: "Set AMPLITUDE_API_KEY and AMPLITUDE_SECRET_KEY (or AMPLITUDE_SECRET) to load Amplitude data.",
     };
   }
 
@@ -200,8 +215,7 @@ export async function getMonthlyUsers(
  */
 export async function getAmplitudeConnectionStatus(now = new Date()): Promise<AmplitudeConnectionStatus> {
   const apiKey = readKey("AMPLITUDE_API_KEY");
-  const secretKey = readKey("AMPLITUDE_SECRET_KEY");
-  const misnamedSecret = !secretKey && Boolean(readKey("AMPLITUDE_SECRET"));
+  const { value: secretKey, usingAlias } = readAmplitudeSecretKey();
   const hostValue = trimHost(getEnv("AMPLITUDE_API_HOST"));
   const hostConfigured = Boolean(readKey("AMPLITUDE_API_HOST"));
 
@@ -209,7 +223,7 @@ export async function getAmplitudeConnectionStatus(now = new Date()): Promise<Am
     apiKey: { status: apiKey ? "set" : "missing" },
     secretKey: {
       status: secretKey ? "set" : "missing",
-      misnamedAsAmplitudeSecret: misnamedSecret,
+      usingAmplitudeSecretAlias: usingAlias,
     },
     host: {
       configured: hostConfigured,
@@ -218,7 +232,7 @@ export async function getAmplitudeConnectionStatus(now = new Date()): Promise<Am
     },
     api: {
       status: "skipped",
-      message: "Skipped until both AMPLITUDE_API_KEY and AMPLITUDE_SECRET_KEY are set.",
+      message: "Skipped until both AMPLITUDE_API_KEY and AMPLITUDE_SECRET_KEY (or AMPLITUDE_SECRET) are set.",
     },
     workerHint: AMPLITUDE_WORKER_HINT,
   };
