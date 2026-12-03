@@ -159,7 +159,8 @@ export function pairAllRounds(
   return paired
 }
 
-async function loadCaselist(db: Database, slug: string) {
+/** Pages and rounds for one caselist slug, paged so a large season stays manageable. */
+export async function loadCaselistPagesAndRounds(db: Database, slug: string) {
   const pages = (await db
     .select()
     .from(caselistTeamPages)
@@ -198,7 +199,7 @@ const newestFirst = (a: CaselistTeamRoundRow, b: CaselistTeamRoundRow) => (b.cre
 /** Pairs one caselist's synced rounds and reports what has its other side and what does not. */
 export async function caselistOpponentCoverage(db: Database, slug: string): Promise<CaselistCoverage | null> {
   await ensureCaselistTeamTables(db)
-  const { pages, rounds } = await loadCaselist(db, slug)
+  const { pages, rounds } = await loadCaselistPagesAndRounds(db, slug)
   if (pages.length === 0) return null
   const paired = pairAllRounds(pages, rounds)
   const pageById = new Map(pages.map((page) => [page.id, page]))
@@ -240,7 +241,7 @@ export async function caselistOpponentCoverage(db: Database, slug: string): Prom
  */
 export async function planCaselistOpponentSync(db: Database, slug: string): Promise<number[]> {
   await ensureCaselistTeamTables(db)
-  const { pages, rounds } = await loadCaselist(db, slug)
+  const { pages, rounds } = await loadCaselistPagesAndRounds(db, slug)
   const paired = pairAllRounds(pages, rounds)
   return rounds
     .filter((round) => round.opponent?.trim() && !paired.has(round.roundId))
