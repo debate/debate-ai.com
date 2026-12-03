@@ -438,6 +438,8 @@ describe("the synced collection catalog", () => {
     const playlists = findToolRecordCollection("debateVideoPlaylists")!;
     expect(playlists.maxRecords).toBe(50);
     expect(toolRecordProblem(playlists, { id: "a", name: "Finals", videoIds: ["v1"] })).toBeNull();
+    expect(toolRecordProblem(playlists, { id: "a", name: "Finals", videoIds: ["v1"], isPublic: true })).toBeNull();
+    expect(toolRecordProblem(playlists, { id: "a", name: "Finals", videoIds: ["v1"], isPublic: "yes" })).not.toBeNull();
     expect(toolRecordProblem(playlists, { id: "a", name: " ", videoIds: [] })).not.toBeNull();
     expect(toolRecordProblem(playlists, { id: "a", name: "x".repeat(61), videoIds: [] })).not.toBeNull();
     expect(toolRecordProblem(playlists, { id: "a", name: "ok", videoIds: "v1" })).not.toBeNull();

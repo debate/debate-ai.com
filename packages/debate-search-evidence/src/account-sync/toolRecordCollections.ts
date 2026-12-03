@@ -189,12 +189,15 @@ const VIDEO_PLAYLIST_MAX_VIDEOS = 2000;
 
 /** Shape check for a synced video playlist: a short name and a bounded id list. */
 function validateVideoPlaylistRecord(record: Record<string, unknown>): string | null {
-  const { name, videoIds } = record;
+  const { name, videoIds, isPublic } = record;
   if (typeof name !== "string" || name.trim().length === 0 || name.length > VIDEO_PLAYLIST_MAX_NAME_LENGTH) {
     return `A playlist name must be 1 to ${VIDEO_PLAYLIST_MAX_NAME_LENGTH} characters.`;
   }
   if (!Array.isArray(videoIds) || videoIds.length > VIDEO_PLAYLIST_MAX_VIDEOS || videoIds.some((id) => typeof id !== "string")) {
     return `A playlist's "videoIds" must be a list of at most ${VIDEO_PLAYLIST_MAX_VIDEOS} video ids.`;
+  }
+  if (isPublic !== undefined && typeof isPublic !== "boolean") {
+    return `A playlist's "isPublic" must be true or false when set.`;
   }
   return null;
 }
@@ -889,9 +892,11 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     idField: "id",
     // The user's own playlists on My Playlists
     // (`@debate-ai/videos/src/state/videoPlaylists.ts`): `{ id, name, videoIds,
-    // createdAt, updatedAt }`. Favorites keeps its own collection above and
-    // the pre-made "Greatest …" playlists are not stored at all. The limits
-    // below mirror `MAX_USER_PLAYLISTS`, `MAX_PLAYLIST_NAME_LENGTH` and
+    // createdAt, updatedAt, isPublic? }`. Favorites keeps its own collection
+    // above and the pre-made "Greatest …" playlists are not stored at all.
+    // Public sharing also upserts `video_playlists` after an LLM name check;
+    // `isPublic` here is a local mirror. The limits below mirror
+    // `MAX_USER_PLAYLISTS`, `MAX_PLAYLIST_NAME_LENGTH` and
     // `MAX_VIDEOS_PER_PLAYLIST` in that module, which this low-level package
     // can't import.
     label: "Video Playlists",
