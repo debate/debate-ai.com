@@ -1,8 +1,8 @@
 /**
- * @fileoverview Bellarmine College Preparatory (San Jose, CA) reaches the
- * rankings as `Bellarmine`, `Bellarmine College Prep` and, at the Tournament
- * of Champions, `Bellarmine College Preparatory (CA)`. All three are one
- * program: one handle, one set of program points, no double counting.
+ * @fileoverview High schools that sources spell more than one way — Bellarmine
+ * College Preparatory (San Jose, CA) and Strake Jesuit College Preparatory
+ * (Houston, TX) — fold into one program each: one handle, one set of program
+ * points, no double counting on the Top 20 chart or all-time Schools list.
  */
 
 import { describe, expect, it } from "vitest"
@@ -30,6 +30,7 @@ import { bundledHsProgramRecords } from "../src/sync/hs-program-records"
 import { matchTocSchool } from "../src/sync/toc-champions"
 
 const CANONICAL = "bellarmine-college-preparatory-ca"
+const STRAKE = "strake-jesuit-college-preparatory-tx"
 
 describe("Bellarmine College Preparatory handles", () => {
   it("sends every spelling to the fuller handle with the state", () => {
@@ -141,5 +142,86 @@ describe("mergeSchoolSeasonRows", () => {
     expect(ld.teams.map((t) => t.name)).toEqual(["Yeddula", "Gottlieb"])
     expect(merged.find((row) => row.school === CANONICAL && row.format === "hspolicy")!.teams).toHaveLength(1)
     expect(merged.find((row) => row.school === "harker")!.teams).toHaveLength(1)
+  })
+})
+
+describe("Strake Jesuit College Preparatory handles", () => {
+  it("sends every spelling to the fuller handle with the state", () => {
+    for (const name of [
+      "Strake Jesuit",
+      "Strake Jesuit (TX)",
+      "Strake Jesuit College Prep",
+      "Strake Jesuit College Preparatory",
+      "Strake Jesuit College Preparatory (TX)",
+    ]) {
+      expect(schoolHandle(name), name).toBe(STRAKE)
+    }
+  })
+
+  it("redirects the old handles to the canonical one", () => {
+    for (const handle of [
+      "strake-jesuit",
+      "strake-jesuit-college-prep",
+      "strake-jesuit-college-preparatory",
+      STRAKE,
+    ]) {
+      expect(canonicalSchoolHandle(handle), handle).toBe(STRAKE)
+    }
+  })
+
+  it("lists the stored spellings of the program", () => {
+    expect(canonicalHsSchoolKey("strake-jesuit-college-prep")).toBe(STRAKE)
+    expect(hsSchoolStoredKeys("strake-jesuit")).toEqual(
+      expect.arrayContaining([STRAKE, "strake-jesuit", "strake-jesuit-college-prep", "strake-jesuit-college-preparatory"]),
+    )
+  })
+})
+
+describe("Strake Jesuit College Preparatory program points", () => {
+  const records = bundledHsProgramRecords()
+  const record = matchTocSchool("Strake Jesuit College Preparatory (TX)", records)!
+  const tocLd = [...tocSeasonPoints(record, "Lincoln-Douglas").values()].reduce((a, b) => a + b, 0)
+  const rows: SchoolSeasonPoints[] = [
+    { school: "strake-jesuit-college-prep", year: 2021, points: 40, event: "Lincoln-Douglas" },
+    { school: "strake-jesuit-college-prep", year: 2022, points: 25, event: "Lincoln-Douglas" },
+    { school: "strake-jesuit-college-preparatory", year: 2023, points: 18, event: "Lincoln-Douglas" },
+    { school: "strake-jesuit", year: 2024, points: 12, event: "Lincoln-Douglas" },
+  ]
+
+  it("finds the Tournament of Champions record by every spelling of the handle", () => {
+    expect(record.titles).toBeGreaterThan(0)
+    for (const key of ["strake jesuit", "strake jesuit college prep", "strake jesuit college preparatory tx"]) {
+      expect(matchTocSchool(key, records)).toBe(record)
+    }
+  })
+
+  it("adds Prep and Preparatory ranked points and the TOC record into one LD program", () => {
+    const ld = schoolStrengthTable(rows, records, "Lincoln-Douglas")
+    expect(ld.has("strake-jesuit")).toBe(false)
+    expect(ld.has("strake-jesuit-college-prep")).toBe(false)
+    expect(ld.has("strake-jesuit-college-preparatory")).toBe(false)
+    expect(ld.has(`toc:${record.school}`)).toBe(false)
+    const total = [...ld.get(STRAKE)!.values()].reduce((a, b) => a + b, 0)
+    expect(total).toBeCloseTo(95 + tocLd, 5)
+  })
+
+  it("is one entry on the all-time list and the Top 20 chart, not two", () => {
+    const list = buildHsAllTimeSchools(rows, "Lincoln-Douglas", 2025, { records, count: 500 })
+    const strake = list.filter((row) => /strake/i.test(row.school))
+    expect(strake).toHaveLength(1)
+    expect(strake[0]).toMatchObject({
+      handle: STRAKE,
+      school: record.school,
+      titles: record.results.filter(
+        (r) =>
+          r.event === "Lincoln-Douglas" &&
+          r.year <= 2025 &&
+          (r.place === "Champion" || r.place === "Co-champion"),
+      ).length,
+    })
+    expect(strake[0]!.score).toBeCloseTo(95 + tocLd, 1)
+
+    const chart = buildHsEliteSchools(rows, "Lincoln-Douglas", 2025, new Map(), { records, count: 500 })
+    expect(chart.schools.filter((row) => /strake/i.test(row.school))).toHaveLength(1)
   })
 })

@@ -38,7 +38,7 @@ describe("SchoolRankingsTable", () => {
   });
 
   it("shows the school's ratings, top entry and events", () => {
-    expect(html).toContain('href="/@strake-jesuit"');
+    expect(html).toContain('href="/@strake-jesuit-college-preparatory-tx"');
     expect(html).toContain('aria-label="8.3"');
     expect(html).toContain('aria-label="7.8"');
     expect(html).not.toContain('aria-label="7.1"');
