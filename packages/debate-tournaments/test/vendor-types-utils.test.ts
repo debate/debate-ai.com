@@ -10,7 +10,7 @@ import {
   datetime,
   settings,
   settingsTimestamps,
-} from "../vendor/tabroom-build/types/src/utils.ts";
+} from "../vendor/tabroom-build/types/src/utils.js";
 import { parseTabroom, tabroomSchemas } from "../src/types";
 
 describe("vendored zod utils", () => {

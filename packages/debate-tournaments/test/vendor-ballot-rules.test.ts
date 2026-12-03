@@ -11,8 +11,8 @@ import {
   otherJudges,
   SITE_SETTING_TAGS,
   type BallotRulesInput,
-} from "../vendor/tabroom-build/indexcards/api/services/ballots/ballotRules.ts";
-import { countWords, validateBallot } from "../vendor/tabroom-build/indexcards/api/services/ballots/validateBallot.ts";
+} from "../vendor/tabroom-build/indexcards/api/services/ballots/ballotRules.js";
+import { countWords, validateBallot } from "../vendor/tabroom-build/indexcards/api/services/ballots/validateBallot.js";
 
 function baseInput(overrides: Partial<BallotRulesInput> = {}): BallotRulesInput {
   const start = new Date("2030-02-01T16:00:00.000Z");
@@ -109,7 +109,7 @@ describe("ballotEntries / feedbackScoring / otherJudges", () => {
         tourn: { id: 1, start: new Date(), end: new Date(), settings: { limit_info: "1" } } as any,
       }),
     );
-    expect(entries.map((e) => e.side)).toEqual([1, 2]);
+    expect(entries.map((e: { side: number }) => e.side)).toEqual([1, 2]);
     expect(entries[1]?.Students[0]?.pronoun).toBeNull();
   });
 

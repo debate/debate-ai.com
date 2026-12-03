@@ -54,12 +54,10 @@ describe("parseDateTime / shortZone / getWeek", () => {
 
 describe("getPast / getFuture / show helpers", () => {
   it("shifts relative to now", () => {
-    const past = getPast({ days: 1 });
-    const future = getFuture({ days: 1 });
-    const pastMs = past instanceof Date ? past.getTime() : past.toMillis();
-    const futureMs = future instanceof Date ? future.getTime() : future.toMillis();
-    expect(pastMs).toBeLessThan(Date.now());
-    expect(futureMs).toBeGreaterThan(Date.now());
+    const past = getPast({ days: 1 }) as Date;
+    const future = getFuture({ days: 1 }) as Date;
+    expect(past.getTime()).toBeLessThan(Date.now());
+    expect(future.getTime()).toBeGreaterThan(Date.now());
   });
 
   it("formats date, time, and datetime strings", () => {

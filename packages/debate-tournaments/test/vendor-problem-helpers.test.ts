@@ -15,7 +15,7 @@ import {
   NotImplemented,
   ServiceUnavailable,
   RateLimitExceeded,
-} from "../vendor/tabroom-build/indexcards/api/helpers/problem.ts";
+} from "../vendor/tabroom-build/indexcards/api/helpers/problem.js";
 
 function mockRes() {
   const state: { status?: number; type?: string; body?: unknown } = {};
