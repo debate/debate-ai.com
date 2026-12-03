@@ -42,9 +42,9 @@ import { cn } from "../ui/lib/utils";
  * button for), Google-Docs-style.
  *
  * `.ribbon-center` — the opt-in doc-name chip — trails the rows at intrinsic
- * width. Leftover strip width goes to `.ribbon-rows` so visible icon groups
- * can `space-between` across it instead of leaving a dead gulf after the
- * last control.
+ * width. Leftover strip width goes to `.ribbon-rows` (not the chip), and
+ * visible icon groups pack left (`flex-start`) so slack trails the last
+ * control instead of opening blank gutters between clusters.
  */
 const RIBBON_MARKUP = `
 <header id="ribbon" class="dec-ribbon">
