@@ -106,7 +106,8 @@ export async function getCardRatingSummaries(
     return { ok: false, error: "Ask for at most 50 cards at once." };
   }
 
-  const aggregates = await db
+  type AggregateRow = { cardKey: string; ratingCount: number; starsTotal: number };
+  const aggregates: AggregateRow[] = await db
     .select({
       cardKey: cardRatings.cardKey,
       ratingCount: sql<number>`count(*)`,
@@ -116,7 +117,9 @@ export async function getCardRatingSummaries(
     .where(inArray(cardRatings.cardKey, keys))
     .groupBy(cardRatings.cardKey);
 
-  const byKey = new Map(aggregates.map((row) => [row.cardKey, row]));
+  const byKey = new Map<string, AggregateRow>(
+    aggregates.map((row: AggregateRow) => [row.cardKey, row]),
+  );
 
   const viewerByKey = new Map<string, CardRatingStars>();
   if (userId) {
