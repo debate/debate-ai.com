@@ -28,10 +28,10 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { AlertTriangle, Check, ChevronDown, Copy, RefreshCw, Sparkles, Trophy, Wand2 } from "lucide-react"
+import { AlertTriangle, Check, ChevronDown, Copy, RefreshCw, Scale, Sparkles, Trophy, Wand2 } from "lucide-react"
 import { ScrollArea } from "../../../ui/primitives/scroll-area"
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../../ui/primitives/tooltip"
-import type { RoundSpeech } from "../../../lib/round-speeches"
+import type { RoundSpeech, SpeechSide } from "../../../lib/round-speeches"
 import {
   DEFAULT_ALTERNATIVE_COUNT,
   DEFAULT_JUDGE_LENS,
@@ -52,6 +52,15 @@ import {
   type SpeechOutcomeSimulation,
 } from "../../../lib/speech-outcomes"
 import { requestSpeechOutcomes } from "../../../lib/speech-outcomes-client"
+import {
+  buildDeciderRedoInput,
+  disagreesStrongly,
+  llmAffProbability,
+  rubricLevelLabel,
+  type DeciderJudgeReading,
+  type DeciderRedoJudgement,
+} from "../../../lib/speech-decider"
+import { requestDeciderRedoJudgement } from "../../../lib/speech-decider-client"
 import { readCachedSpeechOutcome, writeCachedSpeechOutcome } from "../../../state/speechOutcomeCache"
 import { shareVideoAiResult, sharedOutcome, useSharedVideoAi } from "../../../state/sharedVideoAi"
 import { outcomeKey } from "../../../lib/shared-video-ai"
@@ -114,7 +123,13 @@ export function WatchSpeechOutcomes({
   const [copied, setCopied] = useState(false)
   /** The alternative whose full speech is open, by index. */
   const [redo, setRedo] = useState<number | null>(null)
+  /** Decider's read on the run; `null` until it is asked, or when it could not answer. */
+  const [decider, setDecider] = useState<DeciderRedoJudgement | null>(null)
+  const [deciderLoading, setDeciderLoading] = useState(false)
+  /** The judge whose Decider numbers the bars, chips and pick follow; the first of the panel until one is clicked. */
+  const [deciderJudge, setDeciderJudge] = useState<JudgeLens | null>(null)
   const abortRef = useRef<AbortController | null>(null)
+  const deciderAbortRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
     setPanelState(readPanel())
@@ -146,6 +161,11 @@ export function WatchSpeechOutcomes({
   useEffect(() => {
     abortRef.current?.abort()
     abortRef.current = null
+    deciderAbortRef.current?.abort()
+    deciderAbortRef.current = null
+    setDecider(null)
+    setDeciderLoading(false)
+    setDeciderJudge(null)
     const cached = speech ? readCachedSpeechOutcome(videoId, speech.key, lens) : null
     setSimulation(cached?.simulation ?? null)
     setSavedAt(cached?.savedAt ?? null)
@@ -160,7 +180,28 @@ export function WatchSpeechOutcomes({
     setSimulation((current) => current ?? sharedRun)
   }, [sharedRun])
 
-  useEffect(() => () => abortRef.current?.abort(), [])
+  useEffect(
+    () => () => {
+      abortRef.current?.abort()
+      deciderAbortRef.current?.abort()
+    },
+    [],
+  )
+
+  /** Decider's second opinion on a run. Never an error: with no answer the page keeps its own numbers. */
+  const askDecider = async (result: SpeechOutcomeSimulation) => {
+    if (!speech) return
+    const input = buildDeciderRedoInput({ speeches, index, round, simulation: result, panel })
+    if (!input) return
+    deciderAbortRef.current?.abort()
+    const controller = new AbortController()
+    deciderAbortRef.current = controller
+    setDeciderLoading(true)
+    const judgement = await requestDeciderRedoJudgement(input, { signal: controller.signal })
+    if (controller.signal.aborted) return
+    setDecider(judgement)
+    setDeciderLoading(false)
+  }
 
   const run = async () => {
     if (!speech) return
@@ -185,7 +226,9 @@ export function WatchSpeechOutcomes({
       setSavedAt(now)
       setStatus({ state: "idle" })
       setOpen(bestAlternativeIndex(speech.side, result))
+      setDecider(null)
       onSimulated?.(speech.key)
+      void askDecider(result)
     } catch (error) {
       if (controller.signal.aborted) return
       setStatus({ state: "error", message: error instanceof Error ? error.message : String(error) })
@@ -210,6 +253,21 @@ export function WatchSpeechOutcomes({
   const panelNames = panel.map((id) => judgeLabel(id).toLowerCase())
   const panelPhrase = panel.length === 1 ? `a ${panelNames[0]}` : `a ${panel.length}-judge panel`
   const swingFor = swingSideLabel(speech.side)
+  const reading: DeciderJudgeReading | null =
+    decider?.judges.find((entry) => entry.judge === deciderJudge) ?? decider?.judges[0] ?? null
+  const speakerChance = (affVote: number | null) =>
+    affVote === null ? null : speech.side === "neg" ? 1 - affVote : affVote
+  /** Per alternative: Decider and Claude land on opposite sides for the selected judge, by a wide gap. */
+  const disagreements =
+    decider && reading && simulation
+      ? simulation.alternatives.map((alternative, i) =>
+          disagreesStrongly(
+            llmAffProbability(alternative.ballot, reading.judge),
+            reading.alternatives[i]?.affVote ?? null,
+            decider.disagreementGap,
+          ),
+        )
+      : []
   const redoable = simulation
     ? topRedoAlternatives(
         simulation.alternatives.map((alternative) =>
@@ -295,6 +353,18 @@ export function WatchSpeechOutcomes({
           ))}
         </select>
         <div className="ml-auto flex items-center gap-1">
+          {simulation && !decider && (
+            <button
+              type="button"
+              onClick={() => void askDecider(simulation)}
+              disabled={loading || deciderLoading}
+              title="Ask Perplexity's Decider model to score each alternative for each judge"
+              className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-1.5 text-[11px] hover:bg-accent disabled:opacity-60 transition-colors"
+            >
+              <Scale className="h-3 w-3" />
+              {deciderLoading ? "Asking Decider…" : "Ask Decider"}
+            </button>
+          )}
           {simulation && (
             <button
               type="button"
@@ -360,9 +430,16 @@ export function WatchSpeechOutcomes({
               <section aria-label="Predicted win probability" className="space-y-1.5">
                 <div className="flex items-center justify-between text-[11px] uppercase tracking-wide text-muted-foreground">
                   <span>Aff win chance</span>
-                  <span>Swing for {swingFor}</span>
+                  <span>
+                    {decider ? "Decider · " : ""}Swing for {swingFor}
+                  </span>
                 </div>
-                <BallotBar label="As given" ballot={simulation.actual.ballot} emphasis />
+                <BallotBar
+                  label="As given"
+                  ballot={simulation.actual.ballot}
+                  emphasis
+                  decider={reading ? { value: reading.asGiven.affVote } : undefined}
+                />
                 {simulation.alternatives.map((alternative, i) => (
                   <BallotBar
                     key={i}
@@ -371,8 +448,27 @@ export function WatchSpeechOutcomes({
                     swing={speakerSwing(speech.side, simulation.actual.ballot, alternative.ballot)}
                     best={i === best}
                     onClick={() => setOpen(i)}
+                    decider={reading ? { value: reading.alternatives[i]?.affVote ?? null, flagged: disagreements[i] } : undefined}
                   />
                 ))}
+                {decider && reading && (
+                  <>
+                    <DeciderBreakdown
+                      decider={decider}
+                      simulation={simulation}
+                      side={speech.side}
+                      selected={reading.judge}
+                      onSelect={setDeciderJudge}
+                    />
+                    <DeciderSummary
+                      decider={decider}
+                      reading={reading}
+                      alternatives={simulation.alternatives}
+                      strongest={best}
+                      disagreements={disagreements}
+                    />
+                  </>
+                )}
               </section>
 
               <section className="rounded-md border border-border bg-muted/30 p-2.5 space-y-1">
@@ -416,6 +512,28 @@ export function WatchSpeechOutcomes({
                             {flips && (
                               <span className="rounded bg-amber-500/15 px-1 py-px text-[11px] text-amber-700 dark:text-amber-300">
                                 Ballot flips
+                              </span>
+                            )}
+                            {reading && speakerChance(reading.alternatives[i]?.affVote ?? null) !== null && (
+                              <span
+                                className={`inline-flex items-center gap-0.5 rounded px-1 py-px text-[11px] ${
+                                  reading.pickIndex === i
+                                    ? "bg-sky-500/15 font-medium text-sky-700 dark:text-sky-300"
+                                    : "bg-muted text-muted-foreground"
+                                }`}
+                                title={`Decider's chance that the ${judgeLabel(reading.judge).toLowerCase()} rules for ${swingFor} after this alternative`}
+                              >
+                                <Scale className="h-2.5 w-2.5" />
+                                {reading.pickIndex === i ? "Decider pick " : "Decider "}
+                                {Math.round((speakerChance(reading.alternatives[i]?.affVote ?? null) ?? 0) * 100)}% {swingFor}
+                              </span>
+                            )}
+                            {disagreements[i] && (
+                              <span
+                                className="rounded bg-amber-500/15 px-1 py-px text-[11px] text-amber-700 dark:text-amber-300"
+                                title="Decider and Claude land on opposite sides for this judge"
+                              >
+                                Decider disagrees
                               </span>
                             )}
                           </span>
@@ -506,8 +624,11 @@ export function WatchSpeechOutcomes({
       <p className="flex items-start gap-1 border-t border-border px-3 py-1.5 text-[10px] text-muted-foreground shrink-0">
         <Sparkles className="mt-px h-3 w-3 shrink-0" />
         <span>
-          Simulated responses and ballots are Claude's predictions from a rough transcript, not real results. Each run
-          is a new AI request
+          Simulated responses and ballots are Claude's predictions from a rough transcript, not real results.
+          {decider
+            ? " Claude writes the alternatives; Perplexity's Decider only scores them. Its percentages are uncalibrated, so a pick is marked only above a threshold, and they sit beside Claude's."
+            : ""} Each
+          run is a new AI request
           {savedAt
             ? `; this one was saved in this browser ${new Date(savedAt).toLocaleString()}`
             : simulation && simulation === sharedRun
@@ -595,17 +716,23 @@ interface BallotBarProps {
   emphasis?: boolean
   best?: boolean
   onClick?: () => void
+  /** Decider's chance of an affirmative ballot (0–1, `null` when it gave none); omitted when Decider has not answered. */
+  decider?: { value: number | null; /** Decider and Claude strongly disagree on this row. */ flagged?: boolean }
 }
 
 /** One row of the chart: an aff/neg split bar with the 50% line marked. */
-function BallotBar({ label, ballot, swing, emphasis, best, onClick }: BallotBarProps) {
+function BallotBar({ label, ballot, swing, emphasis, best, onClick, decider }: BallotBarProps) {
   const aff = ballot.affWinProbability
   const Row = onClick ? "button" : "div"
   return (
     <Row
       {...(onClick ? { type: "button" as const, onClick } : {})}
-      className={`grid w-full grid-cols-[minmax(0,7rem)_1fr_auto] items-center gap-2 text-left ${onClick ? "rounded hover:bg-accent/40" : ""}`}
-      aria-label={`${label}: affirmative ${aff}%, negative ${100 - aff}%${swing !== undefined ? `, swing ${swing}` : ""}`}
+      className={`grid w-full ${
+        decider ? "grid-cols-[minmax(0,7rem)_1fr_auto_auto]" : "grid-cols-[minmax(0,7rem)_1fr_auto]"
+      } items-center gap-2 text-left ${onClick ? "rounded hover:bg-accent/40" : ""}`}
+      aria-label={`${label}: affirmative ${aff}%, negative ${100 - aff}%${swing !== undefined ? `, swing ${swing}` : ""}${
+        decider ? (decider.value === null ? ", Decider gave no answer" : `, Decider affirmative ${Math.round(decider.value * 100)}%`) : ""
+      }`}
     >
       <span className={`truncate text-xs ${emphasis ? "font-semibold" : ""} ${best ? "text-primary" : ""}`} title={label}>
         {label}
@@ -618,7 +745,145 @@ function BallotBar({ label, ballot, swing, emphasis, best, onClick }: BallotBarP
       <span className="w-9 text-right text-[11px] tabular-nums text-muted-foreground" aria-hidden>
         {swing === undefined ? `${aff}%` : `${swing > 0 ? "+" : swing < 0 ? "−" : "±"}${Math.abs(swing)}`}
       </span>
+      {decider && (
+        <span
+          className={`w-10 text-right text-[11px] tabular-nums ${
+            decider.flagged ? "font-semibold text-amber-700 dark:text-amber-300" : "text-sky-700 dark:text-sky-300"
+          }`}
+          title={decider.flagged ? "Decider's chance of an affirmative ballot: it disagrees with Claude" : "Decider's chance of an affirmative ballot"}
+          aria-hidden
+        >
+          {decider.value === null ? "–" : `${Math.round(decider.value * 100)}%`}
+        </span>
+      )}
     </Row>
+  )
+}
+
+/** Decider's numbers for every judge and version: the affirmative's chance and the rubric level, with picks and disagreements marked. */
+function DeciderBreakdown({
+  decider,
+  simulation,
+  side,
+  selected,
+  onSelect,
+}: {
+  decider: DeciderRedoJudgement
+  simulation: SpeechOutcomeSimulation
+  side: SpeechSide
+  selected: JudgeLens
+  onSelect: (judge: JudgeLens) => void
+}) {
+  const pct = (p: number | null) => (p === null ? "–" : `${Math.round(p * 100)}%`)
+  const rows = [
+    { label: "As given", ballot: simulation.actual.ballot, at: (reading: DeciderJudgeReading) => reading.asGiven, index: -1 },
+    ...simulation.alternatives.map((alternative, i) => ({
+      label: `${i + 1}. ${alternative.title}`,
+      ballot: alternative.ballot,
+      at: (reading: DeciderJudgeReading) => reading.alternatives[i],
+      index: i,
+    })),
+  ]
+  return (
+    <div className="overflow-x-auto rounded-md border border-sky-500/30" data-testid="decider-breakdown">
+      <table className="w-full text-[11px]">
+        <caption className="sr-only">Decider's chance of an affirmative ballot and rubric level, by judge</caption>
+        <thead>
+          <tr className="text-muted-foreground">
+            <th scope="col" className="px-1.5 py-1 text-left font-normal">
+              Decider by judge
+            </th>
+            {decider.judges.map((entry) => (
+              <th key={entry.judge} scope="col" className="px-1.5 py-1 text-left font-normal">
+                <button
+                  type="button"
+                  aria-pressed={entry.judge === selected}
+                  onClick={() => onSelect(entry.judge)}
+                  className={`rounded px-1 ${entry.judge === selected ? "bg-sky-500/15 font-medium text-sky-700 dark:text-sky-300" : "hover:bg-accent"}`}
+                >
+                  {judgeLabel(entry.judge)}
+                </button>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.label} className="border-t border-border/60">
+              <th scope="row" className="max-w-[8rem] truncate px-1.5 py-1 text-left font-normal" title={row.label}>
+                {row.label}
+              </th>
+              {decider.judges.map((entry) => {
+                const version = row.at(entry)
+                const flagged = row.index >= 0 && disagreesStrongly(llmAffProbability(row.ballot, entry.judge), version?.affVote ?? null, decider.disagreementGap)
+                return (
+                  <td
+                    key={entry.judge}
+                    className={`px-1.5 py-1 tabular-nums ${entry.judge === selected ? "bg-sky-500/5" : ""}`}
+                    title={`Claude: ${Math.round(llmAffProbability(row.ballot, entry.judge) * 100)}% affirmative`}
+                  >
+                    <span className={flagged ? "font-semibold text-amber-700 dark:text-amber-300" : ""}>{pct(version?.affVote ?? null)}</span>
+                    {version?.level != null && <span className="text-muted-foreground"> · {rubricLevelLabel(version.level)}</span>}
+                    {row.index >= 0 && entry.pickIndex === row.index && (
+                      <Trophy className="ml-0.5 inline h-2.5 w-2.5 text-sky-700 dark:text-sky-300" aria-label="Decider pick" />
+                    )}
+                    {flagged && (
+                      <AlertTriangle className="ml-0.5 inline h-2.5 w-2.5 text-amber-600" aria-label="Disagrees with Claude" />
+                    )}
+                  </td>
+                )
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="border-t border-border/60 px-1.5 py-1 text-[10px] text-muted-foreground">
+        Chance of an affirmative ballot, then the {swingSideLabel(side)} side's rubric level. Hover a cell for Claude's number.
+      </p>
+    </div>
+  )
+}
+
+/** What Decider concluded for the selected judge, and whether the page followed it or kept its own pick. */
+function DeciderSummary({
+  decider,
+  reading,
+  alternatives,
+  strongest,
+  disagreements,
+}: {
+  decider: DeciderRedoJudgement
+  reading: DeciderJudgeReading
+  alternatives: SpeechOutcomeSimulation["alternatives"]
+  strongest: number
+  disagreements: boolean[]
+}) {
+  const percent = (p: number) => `${Math.round(p * 100)}%`
+  const sideLabel = swingSideLabel(decider.side)
+  const model = decider.fellBack ? " (flash model)" : ""
+  const judge = judgeLabel(reading.judge).toLowerCase()
+  const picked = reading.pickIndex !== null ? alternatives[reading.pickIndex] : undefined
+  const disagreed = disagreements.flatMap((flag, i) => (flag ? [i + 1] : []))
+  return (
+    <p className="flex items-start gap-1 text-[11px] text-muted-foreground" role="status">
+      <Scale className="mt-px h-3 w-3 shrink-0 text-sky-700 dark:text-sky-300" />
+      <span>
+        {picked && reading.pickIndex !== null ? (
+          <>
+            For the {judge}, Decider{model} picks{" "}
+            <span className="font-medium text-foreground">{reading.pickIndex + 1}. {picked.title}</span> ({percent(reading.topProbability)} for{" "}
+            {sideLabel})
+            {strongest >= 0 && strongest !== reading.pickIndex ? `; the simulation's strongest is ${strongest + 1}` : ""}.
+          </>
+        ) : (
+          <>
+            For the {judge}, Decider{model} is not sure enough to pick one (best is {percent(reading.topProbability)} for {sideLabel}, needs{" "}
+            {percent(decider.threshold)}), so the simulation's pick stands.
+          </>
+        )}
+        {disagreed.length > 0 && ` Decider and Claude disagree strongly on ${disagreed.length === 1 ? "alternative" : "alternatives"} ${disagreed.join(", ")}.`}
+      </span>
+    </p>
   )
 }
 
