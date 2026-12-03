@@ -276,7 +276,7 @@ export async function* streamKokoroParagraphs(
       if (cache && paragraph.length <= MAX_CACHED_TEXT_CHARS) {
         void concatWavs(clips)
           .then((joined) => {
-            if (joined) return cache.put(paragraph, voice, joined);
+            if (joined) void cache.put(paragraph, voice, joined);
           })
           .catch(() => {});
       }
