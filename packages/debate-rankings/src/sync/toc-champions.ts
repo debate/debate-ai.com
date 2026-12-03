@@ -94,7 +94,11 @@ const ALIASES: Record<string, string[]> = {
   "NSU University School (FL)": ["nsu", "nova southeastern university", "university", "florida university"],
   "Northland Christian (TX)": ["northland christian red"],
   "Orange County School of the Arts (CA)": ["ocsa"],
-  "Strake Jesuit College Preparatory (TX)": ["strake jesuit"],
+  "Strake Jesuit College Preparatory (TX)": [
+    "strake jesuit",
+    "strake jesuit tx",
+    "strake jesuit college prep tx",
+  ],
   "Thomas Jefferson HSST (VA)": ["thomas jefferson", "tjhsst"],
   "University of Chicago Laboratory Schools (IL)": ["chicago labs", "chicago lab", "uchicago lab"],
   "Valley High School (IA)": ["west des moines valley", "wdm valley"],

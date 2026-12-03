@@ -24,8 +24,8 @@
  * every way of organising a file is one gesture from the file itself.
  *
  * Hovering a file shows its last modified date, author, year created and
- * size — pages, quotes, blocks and characters — from the row (filled from
- * the My Files index), never by loading the file
+ * size — pages, quotes and characters — from the row (filled from the My
+ * Files index), never by loading the file
  * (`lib/file-stats/file-stats.ts#formatFileHoverText`).
  */
 
@@ -394,7 +394,7 @@ export function FileTree({
             <FileText className="h-4 w-4 shrink-0 opacity-60" />
           )}
 
-          {!doc.isFolder && !isRenaming && <FileStatBadges quoteCount={doc.quoteCount} blockCount={doc.blockCount} />}
+          {!doc.isFolder && !isRenaming && <FileStatBadges quoteCount={doc.quoteCount} />}
 
           {isRenaming ? (
             <Input

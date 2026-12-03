@@ -21,8 +21,8 @@
  * (`lib/topic-starters/file-type.ts`).
  *
  * Hovering a file shows its last modified date, author, year (the row's own,
- * else its topic's season) and size — pages, quotes, blocks and characters —
- * from the row or the file index, so it never loads the file
+ * else its topic's season) and size — pages, quotes and characters — from
+ * the row or the file index, so it never loads the file
  * (`lib/file-stats/file-stats.ts#formatFileHoverText`).
  */
 
@@ -444,7 +444,7 @@ export function TopicStarterTree({
           <button type="button" onClick={() => item.isFolder ? setCollapsed((old) => { const next = new Set(old); next.has(item.id) ? next.delete(item.id) : next.add(item.id); return next }) : onSelect(item)} className="flex min-w-0 flex-1 items-center gap-1 px-2 py-1.5 text-left text-sm" style={{ paddingLeft: 8 + depth * 14 }} title={item.isFolder ? undefined : hoverText(item)}>
             {item.isFolder ? (open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />) : <span className="w-3.5" />}
             {item.isFolder ? <Folder className="h-4 w-4 text-amber-500" /> : <FileTypeBadge type={typeOf(item)} />}
-            {!item.isFolder && <FileStatBadges quoteCount={item.quoteCount} blockCount={item.blockCount} />}
+            {!item.isFolder && <FileStatBadges quoteCount={item.quoteCount} />}
             <span className="min-w-0 flex-1 truncate">{item.title}</span>
           </button>
         )}

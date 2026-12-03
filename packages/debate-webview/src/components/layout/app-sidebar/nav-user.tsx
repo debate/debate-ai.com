@@ -3,7 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { Bell, Check, CheckCheck, ChevronsUpDown, Globe, X, LogIn, LogOut, Monitor, Moon, Palette, Settings, Sun } from "lucide-react"
+import { Bell, Check, CheckCheck, ChevronsUpDown, Gift, Globe, X, LogIn, LogOut, Monitor, Moon, Palette, Settings, Sun } from "lucide-react"
 
 import { Avatar, AvatarFallback, AvatarImage } from "../../../ui/primitives/avatar"
 import {
@@ -29,6 +29,7 @@ import { formatThemeName, themeColors, themeNames, useThemeState } from "../../t
 import { SITE_LINKS } from "../../../lib/nav/dock-menu-sections"
 import { useAccountNotifications, type UseAccountNotificationsResult } from "@debate-ai/team-collaboration"
 import { AccountSwitcherSubmenu, useDeviceAccounts } from "./account-switcher"
+import { openReferralDialog } from "../../../lib/referrals/referral-dialog"
 
 /**
  * The shared dropdown primitive neither sizes nor spaces its icons (its other
@@ -397,6 +398,15 @@ export function NavUser({ compact = false }: { compact?: boolean } = {}) {
               <Settings />
               Settings
             </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            className={ITEM}
+            onSelect={() => {
+              openReferralDialog()
+            }}
+          >
+            <Gift />
+            Refer friends — Give $10, Get $10
           </DropdownMenuItem>
           <NotificationsSubmenu feed={notifications} />
           <AccountSwitcherSubmenu

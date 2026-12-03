@@ -77,7 +77,7 @@ describe("formatFileHoverText details", () => {
     const text = formatFileHoverText({ title: "File", charCount: 12345 });
     expect(text).toContain("Pages: ");
     expect(text).toContain("Quotes: 0");
-    expect(text).toContain("Blocks: 0");
+    expect(text).not.toContain("Blocks:");
     expect(text).toContain("Characters: 12,345");
   });
 
