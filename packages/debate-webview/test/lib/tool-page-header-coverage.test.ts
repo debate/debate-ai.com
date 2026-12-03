@@ -34,12 +34,15 @@ import { ALL_TOOLS } from "../../src/routes/tools/tool-groups"
  *   standalone-tool page in `ToolPageHeader`'s sense.
  * - `/rank` drops the shared tool chrome (back/Docs/eyebrow/title) so the
  *   leaderboard filters and tables are the first content on the page.
+ * - `/news` drops the shared tool chrome (back/Docs/eyebrow/title) so the
+ *   News / Forums tabs and feed are the first content on the page.
  */
 const TOOLS_WITHOUT_TOOL_PAGE_HEADER = new Set([
   "/reason-editor",
   "/research/docs",
   "/research/agents",
   "/rank",
+  "/news",
 ])
 
 const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..")
