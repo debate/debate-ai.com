@@ -155,7 +155,10 @@ The settings page opens from the gear on the launch splash, from the tray's **Se
 on desktop (whose **Load From** menu also switches directly), and from the "Offline · Change" link in the offline
 build. The choice is saved to `app-source.json` in the app's config directory
 (`src-tauri/src/app_source.rs`) and used on every launch until changed. The site can offer the
-same choice through the `get_app_source` / `set_app_source` commands.
+same choice through the `get_app_source` / `set_app_source` commands. If a remote source is
+selected but the network is down at launch, the splash (`dist/splash-resolve.js`) opens the
+bundled offline build for that launch only — it does not rewrite the saved choice — so the next
+online start returns to the preferred site.
 
 The offline build is made by `npm run build:offline` (`scripts/build-offline.mjs`, host code in
 `offline/`). It needs the monorepo installed (`bun install` at the root, plus the

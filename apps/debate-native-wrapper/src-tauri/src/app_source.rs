@@ -117,7 +117,8 @@ pub fn bundled_origin() -> &'static str {
 
 /// Sends the main window back through the splash page, skipping the video,
 /// so it lands on the chosen source the same way a fresh launch does
-/// (including the fallback when the offline build isn't bundled).
+/// (including the fallback when the offline build isn't bundled, and the
+/// splash's temporary offline-dashboard fallback when the network is down).
 pub fn reload_main_window<R: Runtime>(app: &AppHandle<R>) {
     let Some(window) = app.get_webview_window("main") else {
         return;
