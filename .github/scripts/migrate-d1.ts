@@ -97,14 +97,35 @@ function fail(message: string): never {
   process.exit(1);
 }
 
+/** Extra hint when Wrangler is rejected with Cloudflare Authentication error 10000. */
+function authHint(output: string): string {
+  if (!/Authentication error|\[code: 10000\]|"code":\s*10000/.test(output)) return "";
+  return [
+    "",
+    "Cloudflare rejected Wrangler credentials (Authentication error [code: 10000]).",
+    "This is not a migration SQL bug, and the D1 database id in wrangler.jsonc is unrelated.",
+    "Fix GitHub Actions secrets for the Build workflow:",
+    "  Preferred: CLOUDFLARE_API_TOKEN (API Token with Account D1 Edit + Workers Scripts Edit + R2 Edit)",
+    "             + CLOUDFLARE_ACCOUNT_ID; leave CLOUDFLARE_API_KEY / CLOUDFLARE_EMAIL unset.",
+    "  Legacy:    CLOUDFLARE_API_KEY (Global API Key, 37 hex chars) + CLOUDFLARE_EMAIL",
+    "             + CLOUDFLARE_ACCOUNT_ID.",
+    "Do not store an API Token in CLOUDFLARE_API_KEY — Wrangler sends it as X-Auth-Key and Cloudflare returns 10000.",
+    "See packages/debate-help-docs/dev-docs/setup/deploy.md (Continuous deployment).",
+  ].join("\n");
+}
+
+function failWrangler(label: string, output: string): never {
+  fail(`${label}:\n${output}${authHint(output)}`);
+}
+
 function readApplied(): Set<string> {
   const created = run(
     `CREATE TABLE IF NOT EXISTS ${TRACKING_TABLE} (name text PRIMARY KEY NOT NULL, applied_at integer NOT NULL DEFAULT (unixepoch()))`,
   );
-  if (!created.ok) fail(`Could not create ${TRACKING_TABLE}:\n${created.output}`);
+  if (!created.ok) failWrangler(`Could not create ${TRACKING_TABLE}`, created.output);
 
   const listed = run(`SELECT name FROM ${TRACKING_TABLE}`);
-  if (!listed.ok) fail(`Could not read ${TRACKING_TABLE}:\n${listed.output}`);
+  if (!listed.ok) failWrangler(`Could not read ${TRACKING_TABLE}`, listed.output);
 
   try {
     const parsed = JSON.parse(listed.output.slice(listed.output.indexOf("[")));
@@ -176,7 +197,7 @@ for (const name of pending) {
   const recorded = run(
     `INSERT OR REPLACE INTO ${TRACKING_TABLE} (name, applied_at) VALUES ('${name}', unixepoch())`,
   );
-  if (!recorded.ok) fail(`\n✗ applied ${name} but could not record it:\n${recorded.output}`);
+  if (!recorded.ok) failWrangler(`\n✗ applied ${name} but could not record it`, recorded.output);
   console.log("ok");
 }
 
