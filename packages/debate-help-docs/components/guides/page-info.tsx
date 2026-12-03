@@ -33,6 +33,7 @@ import { cn } from "../../lib/utils"
 import type { PageStats } from "../../lib/fumadocs/page-stats"
 import { difficultyBand } from "../../lib/fumadocs/readability"
 import { buttonVariants } from "../ui/button"
+import { matchReadingHotkey, readingHotkeyLabel } from "./reading-tool-hotkeys"
 
 export interface PageInfoButtonProps {
   stats: PageStats
@@ -139,13 +140,23 @@ export function PageInfoButton(props: PageInfoButtonProps) {
     }
   }, [open])
 
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (matchReadingHotkey(event) !== "info") return
+      event.preventDefault()
+      setOpen((value) => !value)
+    }
+    document.addEventListener("keydown", onKey)
+    return () => document.removeEventListener("keydown", onKey)
+  }, [])
+
   return (
     <div ref={wrapperRef} className="relative">
       <button
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
-        title="Stats for this page: words, reading time, sections, links and more"
+        title={`Stats for this page: words, reading time, sections, links and more (${readingHotkeyLabel("info")})`}
         className={cn(buttonVariants({ size: "sm", className: "gap-2 [&_svg]:size-3.5 [&_svg]:text-fd-muted-foreground" }))}
         onClick={() => setOpen((value) => !value)}
       >

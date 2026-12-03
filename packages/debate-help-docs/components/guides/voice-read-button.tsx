@@ -62,6 +62,7 @@ import { useEffect, useRef, useState } from "react"
 import { Check, ChevronDown, Loader2, Pause, Play, Square, Volume2 } from "lucide-react"
 import { cn } from "../../lib/utils"
 import { buttonVariants } from "../ui/button"
+import { matchReadingHotkey, readingHotkeyLabel } from "./reading-tool-hotkeys"
 import { createVoiceBall } from "./voice-read-ball"
 import { PauseControl } from "./voice-read-pause"
 import { blockFromWord, collectVoiceBlocks, type VoiceBlock } from "./voice-read-text"
@@ -711,6 +712,19 @@ export function VoiceReadButton({
     setPaused(pause.paused)
   }
 
+  // Alt+Shift+V — same chord as the editor's Read aloud (`toggleVoice`).
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (matchReadingHotkey(event) !== "read-aloud") return
+      event.preventDefault()
+      playPause()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+    // playPause closes over the latest status / pause control.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status])
+
   const active = status !== "idle"
   const percent = progress === null ? null : Math.round(progress * 100)
   const paragraphPercent = paragraphProgress === null ? null : Math.round(paragraphProgress.fraction * 100)
@@ -739,14 +753,14 @@ export function VoiceReadButton({
         aria-expanded={menuOpen}
         title={
           active
-            ? `Voice: ${paused ? "paused" : "reading"}. Open the menu to pause, stop or change voices${
+            ? `Voice: ${paused ? "paused" : "reading"}. Open the menu to pause, stop or change voices (${readingHotkeyLabel("read-aloud")})${
                 percent !== null
                   ? ` · downloading Kokoro ${percent}%`
                   : paragraphProgress !== null
                     ? ` · Kokoro is making paragraph ${paragraphProgress.index + 1} of ${paragraphProgress.count}: ${paragraphPercent}%`
                     : ""
               }`
-            : "Voice: read this page aloud, and choose the voices and speeds"
+            : `Voice: read this page aloud, and choose the voices and speeds (${readingHotkeyLabel("read-aloud")})`
         }
         className={cn(
           buttonVariants({

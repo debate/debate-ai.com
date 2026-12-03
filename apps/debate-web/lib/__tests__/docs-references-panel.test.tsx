@@ -113,6 +113,21 @@ describe("collectReferenceItems", () => {
 })
 
 describe("ReferencesPanelButton", () => {
+  it("toggles the panel with Alt+Shift+R and names the shortcut on the button", async () => {
+    await act(async () => root.render(<ReferencesPanelButton />))
+    const button = () => document.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')!
+    expect(button().getAttribute("title")).toContain("Alt Shift R")
+    expect(document.querySelector("[data-references-panel]")).toBeNull()
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "r", altKey: true, shiftKey: true, bubbles: true, cancelable: true }))
+    })
+    expect(document.querySelector("[data-references-panel]")).not.toBeNull()
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "r", altKey: true, shiftKey: true, bubbles: true, cancelable: true }))
+    })
+    expect(document.querySelector("[data-references-panel]")).toBeNull()
+  })
+
   it("opens a panel of the cards, jumps to each citation in turn, and collapses all", async () => {
     await act(async () => root.render(<ReferencesPanelButton />))
     const button = () => document.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')!

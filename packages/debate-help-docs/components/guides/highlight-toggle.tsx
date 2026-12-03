@@ -14,13 +14,14 @@
  *   References cards and the citation hover tooltips keep theirs either way.
  * - **Auto underline / highlight / short highlight / emphasize**: while one is
  *   on, every text selection on the page is toggled at
- *   once, with no hotkey: unmarked text gets marked, and selecting text that is
- *   already marked takes the mark off that part (authored marks included, so
- *   your own highlighting overrides the page's). Highlighting is long by
- *   default; long and short auto highlighting are either-or, and either can
- *   run with auto underline and auto emphasize. The marking is `toggleMarks`
+ *   once (Alt+Shift+U / H / S / E): unmarked text gets marked, and selecting
+ *   text that is already marked takes the mark off that part (authored marks
+ *   included, so your own highlighting overrides the page's). Highlighting is
+ *   long by default; long and short auto highlighting are either-or, and either
+ *   can run with auto underline and auto emphasize. The marking is `toggleMarks`
  *   from `@debate-ai/reading-mode/marks`. The reader's long highlights look
- *   exactly like the page's (`styles/docs.css`).
+ *   exactly like the page's (`styles/docs.css`). Shortcuts live in
+ *   `reading-tool-hotkeys.ts` (Alt+Shift family, Ctrl/⌘+8 for Minimize unread).
  * - **Summary tag** (shown by Show annotations; mode: "Summary tag"): with the mode
  *   on, selecting highlighted text (long or short, one highlight or several)
  *   opens a card (`summary-tag.tsx`) with an AI-suggested one-sentence summary
@@ -97,6 +98,28 @@ import {
   redoMark,
   undoMark,
 } from "./mark-history"
+import {
+  matchReadingHotkey,
+  readingHotkeyLabel,
+  type ReadingHotkeyId,
+} from "./reading-tool-hotkeys"
+
+/** Fired on `window` when a Marks hotkey needs the open menu (AI / reset / remove / open). */
+export const MARKS_HOTKEY_EVENT = "debate-docs-marks-hotkey"
+
+const MARKS_MENU_HOTKEYS = new Set<ReadingHotkeyId>([
+  "marks-menu",
+  "ai-marks",
+  "reset-marks",
+  "remove-all-marks",
+])
+
+const AUTO_HOTKEY: Partial<Record<ReadingHotkeyId, MarkKind>> = {
+  "auto-underline": "underline",
+  "auto-highlight": "highlight",
+  "auto-short-highlight": "short-highlight",
+  "auto-emphasize": "emphasis",
+}
 
 /** The element marking works inside (`SYNERGY_SLAYER_CLASS` in routes/docs-page.tsx). */
 const CONTENT_SELECTOR = ".synergy-slayer-doc"
@@ -333,6 +356,36 @@ const onKeyUp = (event: KeyboardEvent) => {
 const onHistoryKey = (event: KeyboardEvent) => {
   if (handleMarkHistoryKey(event)) window.dispatchEvent(new Event(CHANGE_EVENT))
 }
+
+/**
+ * Marks reading-tool shortcuts (`reading-tool-hotkeys.ts`): toggles run here;
+ * menu / AI / reset / remove are handed to `MarksMenu` via {@link MARKS_HOTKEY_EVENT}.
+ */
+const onMarksHotkey = (event: KeyboardEvent) => {
+  const id = matchReadingHotkey(event)
+  if (!id) return
+  if (id === "show-annotations") {
+    event.preventDefault()
+    writeSetting(ANNOTATIONS_SETTING, !readSetting(ANNOTATIONS_SETTING))
+    return
+  }
+  if (id === "minimize-unread") {
+    event.preventDefault()
+    writeSetting(MINIMIZE_SETTING, !readSetting(MINIMIZE_SETTING))
+    return
+  }
+  const kind = AUTO_HOTKEY[id]
+  if (kind) {
+    event.preventDefault()
+    setAutoMode(kind, !readSetting(AUTO_SETTING(kind)))
+    return
+  }
+  if (MARKS_MENU_HOTKEYS.has(id)) {
+    event.preventDefault()
+    window.dispatchEvent(new CustomEvent(MARKS_HOTKEY_EVENT, { detail: id }))
+  }
+}
+
 function useAutoMarkListener() {
   useEffect(() => {
     if (listeners++ === 0) {
@@ -340,6 +393,7 @@ function useAutoMarkListener() {
       document.addEventListener("touchend", deferredSelectionEnd)
       document.addEventListener("keyup", onKeyUp)
       document.addEventListener("keydown", onHistoryKey)
+      document.addEventListener("keydown", onMarksHotkey)
       document.addEventListener("click", onSummaryClick)
     }
     return () => {
@@ -348,6 +402,7 @@ function useAutoMarkListener() {
         document.removeEventListener("touchend", deferredSelectionEnd)
         document.removeEventListener("keyup", onKeyUp)
         document.removeEventListener("keydown", onHistoryKey)
+        document.removeEventListener("keydown", onMarksHotkey)
         document.removeEventListener("click", onSummaryClick)
       }
     }
@@ -547,6 +602,46 @@ export function MarksMenu() {
     setStatus("All marks removed")
   }
 
+  // Menu-bound shortcuts (open Marks, AI cut, reset, remove all) arrive from
+  // the shared listener as {@link MARKS_HOTKEY_EVENT}.
+  const busyRef = useRef(busy)
+  busyRef.current = busy
+  useEffect(() => {
+    const onHotkey = (event: Event) => {
+      const id = (event as CustomEvent<ReadingHotkeyId>).detail
+      if (id === "marks-menu") {
+        setOpen((value) => !value)
+        return
+      }
+      if (id === "ai-marks") {
+        if (!busyRef.current) void runAi()
+        return
+      }
+      if (id === "reset-marks") {
+        setOpen(false)
+        const root = getRoot()
+        if (root) recordMarkChange(root, () => clearMarks(root))
+        if (!readSetting(ANNOTATIONS_SETTING)) writeSetting(ANNOTATIONS_SETTING, true)
+        if (readSetting(MINIMIZE_SETTING)) writeSetting(MINIMIZE_SETTING, false)
+        window.dispatchEvent(new Event(CHANGE_EVENT))
+        setStatus("Default highlighting")
+        return
+      }
+      if (id === "remove-all-marks") {
+        setOpen(false)
+        const root = getRoot()
+        if (root) recordMarkChange(root, () => removeAllMarks(root))
+        if (readSetting(MINIMIZE_SETTING)) writeSetting(MINIMIZE_SETTING, false)
+        window.dispatchEvent(new Event(CHANGE_EVENT))
+        setStatus("All marks removed")
+      }
+    }
+    window.addEventListener(MARKS_HOTKEY_EVENT, onHotkey)
+    return () => window.removeEventListener(MARKS_HOTKEY_EVENT, onHotkey)
+    // runAi is stable enough via busyRef; reset/remove read live settings.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   // The button names the auto mode that is on, so it's clear why selecting marks text.
   const activeAuto = MARK_KINDS.filter((kind) => settings[AUTO_SETTING(kind)])
   useAutoCursor(activeAuto.join())
@@ -567,13 +662,22 @@ export function MarksMenu() {
     "flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-fd-accent hover:text-fd-accent-foreground disabled:opacity-50"
   const groupLabel = "px-2 pb-0.5 pt-1.5 text-xs font-medium text-fd-muted-foreground"
 
+  const autoHotkeyId = (kind: MarkKind): ReadingHotkeyId =>
+    kind === "underline"
+      ? "auto-underline"
+      : kind === "highlight"
+        ? "auto-highlight"
+        : kind === "short-highlight"
+          ? "auto-short-highlight"
+          : "auto-emphasize"
+
   return (
     <div ref={wrapperRef} className="relative">
       <button
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
-        title="Marks: show or hide annotations, auto-mark what you select, or have the AI mark the text"
+        title={`Marks: show or hide annotations, auto-mark what you select, or have the AI mark the text (${readingHotkeyLabel("marks-menu")})`}
         className={toolButton(activeAuto.length > 0 || summaryMode)}
         onClick={() => setOpen((value) => !value)}
       >
@@ -598,6 +702,7 @@ export function MarksMenu() {
           >
             <Eye className="size-4 text-fd-muted-foreground" />
             <span className="flex-1">Show annotations</span>
+            <kbd className="text-xs text-fd-muted-foreground">{readingHotkeyLabel("show-annotations")}</kbd>
             <span className="text-xs text-fd-muted-foreground">{annotations ? "On" : "Off"}</span>
             {annotations && <Check className="size-4" />}
           </button>
@@ -627,6 +732,7 @@ export function MarksMenu() {
                 <Icon className={cn("text-fd-muted-foreground", nested ? "size-3.5" : "size-4")} />
                 <span className="flex-1">{auto}</span>
                 {kind === "highlight" && <span className="text-xs text-fd-muted-foreground">Long</span>}
+                <kbd className="text-xs text-fd-muted-foreground">{readingHotkeyLabel(autoHotkeyId(kind))}</kbd>
                 {on && <Check className="size-4" />}
               </button>
             )
@@ -680,21 +786,25 @@ export function MarksMenu() {
           >
             <Minimize2 className="size-4 text-fd-muted-foreground" />
             <span className="flex-1">Minimize unread</span>
+            <kbd className="text-xs text-fd-muted-foreground">{readingHotkeyLabel("minimize-unread")}</kbd>
             <span className="text-xs text-fd-muted-foreground">{settings[MINIMIZE_SETTING] ? "On" : "Off"}</span>
             {settings[MINIMIZE_SETTING] && <Check className="size-4" />}
           </button>
           <div role="separator" className="my-1 border-t" />
           <button type="button" role="menuitem" disabled={busy} className={itemClass} onClick={runAi}>
             <Sparkles className="size-4 text-fd-muted-foreground" />
-            AI highlight &amp; underline
+            <span className="flex-1">AI highlight &amp; underline</span>
+            <kbd className="text-xs text-fd-muted-foreground">{readingHotkeyLabel("ai-marks")}</kbd>
           </button>
           <button type="button" role="menuitem" className={itemClass} onClick={reset}>
             <RotateCcw className="size-4 text-fd-muted-foreground" />
-            Reset to default highlighting
+            <span className="flex-1">Reset to default highlighting</span>
+            <kbd className="text-xs text-fd-muted-foreground">{readingHotkeyLabel("reset-marks")}</kbd>
           </button>
           <button type="button" role="menuitem" className={itemClass} onClick={removeAll}>
             <Eraser className="size-4 text-fd-muted-foreground" />
-            Remove all marks
+            <span className="flex-1">Remove all marks</span>
+            <kbd className="text-xs text-fd-muted-foreground">{readingHotkeyLabel("remove-all-marks")}</kbd>
           </button>
         </div>
       )}
