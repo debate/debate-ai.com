@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { ballotCount, decisionSummary, hasDecision } from "../src/lib/decision-summary";
+import { ballotCount, decisionSummary, hasDecision, judgesListedInDecision } from "../src/lib/decision-summary";
 
 describe("hasDecision", () => {
   it("is true for a recorded winner even without decision text", () => {
@@ -38,5 +38,31 @@ describe("decisionSummary", () => {
   it("reads the ballot count", () => {
     expect(ballotCount("Aff on a 2-1")).toBe("2-1");
     expect(ballotCount("Aff")).toBeNull();
+  });
+});
+
+describe("judgesListedInDecision", () => {
+  it("reads YouTube-sync decision text with a leading squirrel star", () => {
+    expect(judgesListedInDecision("2-1 (Smith, Jones, *Lee)")).toEqual({
+      judges: "Smith, Jones, Lee",
+      squirrels: "Lee",
+    });
+  });
+
+  it("reads trailing CDR-style stars and unanimous panels", () => {
+    expect(judgesListedInDecision("3-2 (Ann*, Bo, Cy, Dee*, Eve)")).toEqual({
+      judges: "Ann, Bo, Cy, Dee, Eve",
+      squirrels: "Ann, Dee",
+    });
+    expect(judgesListedInDecision("Unanimous (Smith, Lee)")).toEqual({
+      judges: "Smith, Lee",
+      squirrels: "",
+    });
+  });
+
+  it("leaves squirrels unknown when stars don't match the minority", () => {
+    expect(judgesListedInDecision("3-0 (A*, B, C)").squirrels).toBeNull();
+    expect(judgesListedInDecision("2-1")).toEqual({ judges: null, squirrels: null });
+    expect(judgesListedInDecision(null)).toEqual({ judges: null, squirrels: null });
   });
 });

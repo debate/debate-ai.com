@@ -85,6 +85,34 @@ describe("GET /api/videos/decision", () => {
     expect(res.headers.get("cache-control")).toContain("s-maxage=86400");
   });
 
+  it("surfaces judge names embedded in judge_decision when results_judges is empty", async () => {
+    await db.insert(videos).values(
+      round("from-text", {
+        style: 5,
+        tournament: null,
+        affTeam: null,
+        negTeam: null,
+        affWin: true,
+        judgeDecision: "2-1 (Smith, Jones, *Lee)",
+        resultsJudges: null,
+        resultsSquirrels: null,
+      }),
+    );
+    const res = await get("from-text");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      status: "known",
+      source: "stored",
+      affWin: true,
+      judges: [
+        { name: "Smith", side: "aff", squirreled: false },
+        { name: "Jones", side: "aff", squirreled: false },
+        { name: "Lee", side: "neg", squirreled: true },
+      ],
+    });
+    expect(collegeFetch).not.toHaveBeenCalled();
+  });
+
   it("looks up a round with no decision, then answers a repeat from its cache", async () => {
     await db.insert(videos).values(round("final"));
     const first = await (await get("final")).json();

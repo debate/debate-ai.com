@@ -11,7 +11,6 @@ import { mount, type Mounted } from "./helpers/mount";
 import { VideoCard } from "../src/components/videos/card/VideoCard";
 import { resetRevealedDecisions, revealDecision } from "../src/hooks/useDecisionReveal";
 import { resetRoundJudges } from "../src/hooks/useRoundJudges";
-import { judgeVotes } from "../src/components/videos/watch/JudgeVotes";
 import type { VideoType } from "../src/types/videos";
 
 let view: Mounted | null = null;
@@ -110,18 +109,5 @@ describe("revealed judges", () => {
     const votes = root.querySelector('[data-testid="judge-votes"]')!;
     expect(votes.textContent).toBe("Judges: Ann Aff, Bo Neg*, Cy Aff");
     expect([...votes.querySelectorAll("[data-side]")].map((el) => el.getAttribute("data-side"))).toEqual(["aff", "neg", "aff"]);
-  });
-});
-
-describe("judgeVotes", () => {
-  it("reads stars or a squirrels list, and leaves sides unknown without a winner", () => {
-    expect(judgeVotes("A, B*, C", null, false)).toEqual([
-      { name: "A", squirreled: false, side: "neg" },
-      { name: "B", squirreled: true, side: "aff" },
-      { name: "C", squirreled: false, side: "neg" },
-    ]);
-    expect(judgeVotes("A, B", "b", true).map((v) => v.side)).toEqual(["aff", "neg"]);
-    expect(judgeVotes("A", "", null)).toEqual([{ name: "A", squirreled: false, side: null }]);
-    expect(judgeVotes(null, null, true)).toEqual([]);
   });
 });

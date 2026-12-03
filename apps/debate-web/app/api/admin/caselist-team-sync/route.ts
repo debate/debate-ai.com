@@ -26,16 +26,23 @@
  *   stores it (R2 for the HTML and bytes, D1 for the metadata). The panel
  *   paces these calls under openCaselist's ten-downloads-a-minute limit; a
  *   429 from openCaselist is passed through so it can wait and retry.
+ * - `POST { action: "full-debates", caselist }` → `{ caselist, debates }`:
+ *   reconstructed full debates (paired rounds) for that caselist, newest
+ *   first. Needs no openCaselist session.
+ * - `POST { action: "import-cards", documentIds }` → parses stored team
+ *   documents and upserts their cards into `debate_cards` / card search.
  *
-* openCaselist needs a session: the openCaselist login saved under Admin →
-* Service logins, else `OPENCASELIST_API_KEY`, or `CASELIST_USERNAME` +
-* `CASELIST_PASSWORD`, as Worker secrets.
+ * openCaselist needs a session: the openCaselist login saved under Admin →
+ * Service logins, else `OPENCASELIST_API_KEY`, or `CASELIST_USERNAME` +
+ * `CASELIST_PASSWORD`, as Worker secrets.
  *
  * @module app/api/admin/caselist-team-sync/route
  */
 import { NextRequest, NextResponse } from "next/server"
 import { CaselistApiError } from "@debate-ai/research-evidence/src/caselist/caselist-api"
 import { authorizeCardImport } from "@/lib/admin/debate-card-import"
+import { listFullDebates } from "@/lib/caselist/full-debates"
+import { IMPORT_DOCUMENT_BATCH, importCardsFromCaselistDocuments } from "@/lib/caselist/import-debate-cards"
 import { caselistOpponentCoverage, listCoverageCaselists, planCaselistOpponentSync } from "@/lib/caselist/opponent-coverage"
 import { MAX_OPPONENT_BATCH, planOpponentSync, syncOpponentRounds } from "@/lib/caselist/opponent-sync"
 import { rankedSchoolNames } from "@/lib/caselist/ranked-scrape-queue"
@@ -98,6 +105,28 @@ export async function POST(request: NextRequest) {
       ? NextResponse.json({ coverage })
       : NextResponse.json({ error: "No synced pages for that caselist." }, { status: 404 })
   }
+  if (body.action === "full-debates") {
+    if (!text("caselist")) return NextResponse.json({ caselists: await listCoverageCaselists(db) })
+    const listed = await listFullDebates(db, text("caselist"))
+    return listed
+      ? NextResponse.json(listed)
+      : NextResponse.json({ error: "No synced pages for that caselist." }, { status: 404 })
+  }
+  if (body.action === "import-cards") {
+    const documentIds = Array.isArray(body.documentIds)
+      ? body.documentIds.filter((id): id is number => Number.isInteger(id)).slice(0, IMPORT_DOCUMENT_BATCH)
+      : []
+    if (documentIds.length === 0) {
+      return NextResponse.json({ error: "Give documentIds from a full debate's stored speech docs." }, { status: 400 })
+    }
+    try {
+      return NextResponse.json(
+        await importCardsFromCaselistDocuments(db, getCardTextBucket(), documentIds, access.actor),
+      )
+    } catch (error) {
+      return NextResponse.json({ error: error instanceof Error ? error.message : String(error) }, { status: 500 })
+    }
+  }
   if (body.action === "opponents-plan" && text("caselist")) {
     return NextResponse.json({ roundIds: await planCaselistOpponentSync(db, text("caselist")) })
   }
@@ -156,5 +185,11 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  return NextResponse.json({ error: 'action must be "pages", "opponent-coverage", "opponents-plan", "opponents" or "file"' }, { status: 400 })
+  return NextResponse.json(
+    {
+      error:
+        'action must be "pages", "opponent-coverage", "full-debates", "import-cards", "opponents-plan", "opponents" or "file"',
+    },
+    { status: 400 },
+  )
 }
