@@ -2,10 +2,13 @@
 /**
  * @fileoverview Lazily loads past-season Aff/Neg/Elim win rates from
  * `data/season-side-win-rates/<format>/<season>.json` (written by
- * `bun run sync-side-win-rates`). Each season is its own chunk under Vite;
- * Bun / plain Node fall back to a filesystem read (dynamic `node:*` imports
- * only — never at module top level, or the desktop/webview client crashes
- * with `fileURLToPath is not a function` when Vite stubs `node:url`).
+ * `bun run sync-side-win-rates`). Each season is its own chunk under Vite.
+ *
+ * Browser / desktop webview only: same pattern as `loadHeadToHeadSeason` —
+ * `import.meta.glob` and nothing else. Do not import Node builtins here
+ * (static or dynamic); Vite still pulls them into the client graph and the
+ * empty stubs crash at init. Bun/CLI filesystem reads live in
+ * `./season-side-win-rates-data.node.ts` and must never be imported from UI.
  * @module @debate-ai/rankings/season-side-win-rates-data
  */
 
@@ -19,9 +22,9 @@ import {
 type Loaders = Record<string, () => Promise<unknown>>
 
 /**
- * Vite rewrites a literal `import.meta.glob(...)` at transform time (aliasing
- * `import.meta.glob` breaks Vitest). Bun has no `glob`, so the call throws and
- * we fall back to a filesystem read below.
+ * Vite rewrites a literal `import.meta.glob(...)` at transform time. Bun has
+ * no `glob`, so the call throws and we treat that as "no bundled seasons"
+ * (same as a missing file) — never fall back to Node from this module.
  */
 function viteLoaders(): Loaders {
   try {
@@ -45,31 +48,6 @@ for (const [path, load] of Object.entries(FILES)) {
   if (key) BY_KEY.set(`${key[0]}/${key[1]}`, load)
 }
 
-/**
- * Filesystem read used when Vite did not register the season (Bun CLI / tests).
- * Dynamic imports keep `node:fs` / `node:url` out of the browser module graph's
- * eager init — static `fileURLToPath(import.meta.url)` at top level is what
- * broke Debate AI desktop after this loader shipped.
- */
-async function readSeasonFile(
-  format: HeadToHeadFormat,
-  season: number,
-): Promise<SeasonSideWinRatesFile | null> {
-  try {
-    const [{ existsSync, readFileSync }, { dirname, join }, { fileURLToPath }] = await Promise.all([
-      import("node:fs"),
-      import("node:path"),
-      import("node:url"),
-    ])
-    const dataDir = join(dirname(fileURLToPath(import.meta.url)), "../data/season-side-win-rates")
-    const path = join(dataDir, format, `${season}.json`)
-    if (!existsSync(path)) return null
-    return JSON.parse(readFileSync(path, "utf8")) as SeasonSideWinRatesFile
-  } catch {
-    return null
-  }
-}
-
 const cache = new Map<string, Promise<SeasonSideWinRatesFile | null>>()
 
 /** A format's synced season side-win-rates file, or `null` when none was synced. */
@@ -83,7 +61,7 @@ export function loadSeasonSideWinRatesFile(
     const load = BY_KEY.get(key)
     hit = load
       ? load().then((mod) => ((mod as { default?: SeasonSideWinRatesFile }).default ?? mod) as SeasonSideWinRatesFile)
-      : readSeasonFile(format, season)
+      : Promise.resolve(null)
     hit.catch(() => cache.delete(key))
     cache.set(key, hit)
   }

@@ -1,41 +1,89 @@
 /**
- * @fileoverview Guards the past-season side-win-rates data loader against
- * reintroducing a top-level `node:url` / `fileURLToPath` import. That pattern
- * evaluates at module init in the debate-webview / Tauri offline bundle, where
- * Vite stubs `node:url` as an empty module → `(0 , u.fileURLToPath) is not a
- * function` and Debate AI desktop fails to start.
+ * @fileoverview The UI loader must stay browser-safe: zero Node builtins in
+ * the client module (static or dynamic). Vite still graphs dynamic
+ * `import("node:…")` into the webview chunk; empty stubs then throw at init
+ * (`… is not a function`) and Debate AI desktop / d.ebate.app crash.
  */
 
 import { readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { build } from "vite"
 import { afterEach, describe, expect, it } from "vitest"
 import {
   clearSeasonSideWinRatesCache,
   loadSeasonSideWinRatesFile,
   loadSeasonSideWinRatesForDataset,
 } from "../src/season-side-win-rates-data"
+import { readSeasonSideWinRatesFile } from "../src/season-side-win-rates-data.node"
 
-const SRC = join(dirname(fileURLToPath(import.meta.url)), "../src/season-side-win-rates-data.ts")
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..")
+const CLIENT_SRC = join(ROOT, "src/season-side-win-rates-data.ts")
+const NODE_SRC = join(ROOT, "src/season-side-win-rates-data.node.ts")
+
+/** Substrings that must never appear in the browser-facing loader. */
+const FORBIDDEN = [
+  "fileURLToPath",
+  "pathToFileURL",
+  "node:url",
+  "node:fs",
+  "node:path",
+  'from "url"',
+  "from 'url'",
+  'from "fs"',
+  "from 'fs'",
+  'from "path"',
+  "from 'path'",
+] as const
 
 describe("season-side-win-rates-data (browser-safe)", () => {
   afterEach(() => clearSeasonSideWinRatesCache())
 
-  it("does not statically import node:url (dynamic import inside readSeasonFile only)", () => {
-    const source = readFileSync(SRC, "utf8")
-    // Strip block + line comments so docstrings mentioning the bug do not fail the guard.
-    const code = source
-      .replace(/\/\*[\s\S]*?\*\//g, "")
-      .replace(/^\s*\/\/.*$/gm, "")
-    // Static `import … from "node:url"` pulls fileURLToPath into the webview graph
-    // and evaluates at init. `import("node:url")` inside the Bun fallback is OK.
-    expect(code).not.toMatch(/^\s*import\s+[\s\S]*?\s+from\s+["']node:url["']/m)
-    expect(code).not.toMatch(/^\s*import\s+[\s\S]*?\s+from\s+["']url["']/m)
-    expect(code).not.toMatch(/^\s*import\s+[\s\S]*?\s+from\s+["']node:fs["']/m)
-    expect(code).not.toMatch(/^\s*import\s+[\s\S]*?\s+from\s+["']node:path["']/m)
+  it("client source has no Node builtins (static or dynamic)", () => {
+    const source = readFileSync(CLIENT_SRC, "utf8")
+    for (const token of FORBIDDEN) {
+      expect(source, `client loader must not contain ${JSON.stringify(token)}`).not.toContain(token)
+    }
+    // Dynamic import("node:…") is also forbidden — covered by "node:fs" etc.
+    expect(source).not.toMatch(/import\s*\(\s*["']node:/)
   })
 
-  it("loads the synced college 2026 file via Vite glob or Node fallback", async () => {
+  it("Vite browser bundle of the client loader has no fileURLToPath / node:url", async () => {
+    const result = await build({
+      configFile: false,
+      root: ROOT,
+      logLevel: "silent",
+      build: {
+        write: false,
+        // Library mode so we only transform this entry, not the whole app.
+        lib: {
+          entry: CLIENT_SRC,
+          formats: ["es"],
+          fileName: () => "season-side-win-rates-data.js",
+        },
+        rollupOptions: {
+          // Match the webview: leave React-free, resolve workspace as source.
+          external: (id) => id.startsWith("react") || id.includes("node_modules"),
+        },
+      },
+      // Same browser conditions the desktop offline / site client use.
+      resolve: { conditions: ["browser", "module", "import", "default"] },
+    })
+    const outputs = Array.isArray(result) ? result : [result]
+    const code = outputs
+      .flatMap((o) => o.output)
+      .filter((chunk): chunk is Extract<typeof chunk, { type: "chunk" }> => chunk.type === "chunk")
+      .map((chunk) => chunk.code)
+      .join("\n")
+    expect(code.length).toBeGreaterThan(0)
+    for (const token of ["fileURLToPath", "node:url", "node:fs", "node:path"] as const) {
+      expect(code, `browser bundle must not contain ${token}`).not.toContain(token)
+    }
+    // Must not import the Node-only sibling either.
+    expect(code).not.toContain("season-side-win-rates-data.node")
+  }, 60_000)
+
+  it("loads the synced college 2026 file via Vite glob only", async () => {
     const file = await loadSeasonSideWinRatesFile("college", 2026)
     expect(file).not.toBeNull()
     expect(file?.format).toBe("college")
@@ -49,5 +97,12 @@ describe("season-side-win-rates-data (browser-safe)", () => {
   it("returns null for a season that was never synced", async () => {
     expect(await loadSeasonSideWinRatesFile("college", 1999)).toBeNull()
     expect(await loadSeasonSideWinRatesForDataset("hspf", 2026)).toBeNull()
+  })
+
+  it("Node-only sibling still reads college 2026 from disk", () => {
+    expect(readFileSync(NODE_SRC, "utf8")).toContain("fileURLToPath")
+    const file = readSeasonSideWinRatesFile("college", 2026)
+    expect(file?.format).toBe("college")
+    expect(file?.teams.length).toBeGreaterThan(0)
   })
 })
