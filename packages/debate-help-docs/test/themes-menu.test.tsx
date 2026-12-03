@@ -12,12 +12,19 @@ const mocks = vi.hoisted(() => ({
   resetFontFamilyToTheme: vi.fn(),
 }));
 
-vi.mock("@debate-ai/round", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@debate-ai/round")>()),
-  fetchUserSettings: mocks.fetchUserSettings,
-  saveUserSettings: mocks.saveUserSettings,
-  resetFontFamilyToTheme: mocks.resetFontFamilyToTheme,
-}));
+// Lean mock: the `@debate-ai/round` barrel pulls editor/rankings graphs that
+// need assembled submodules. Theme + font settings are enough for this menu.
+vi.mock("@debate-ai/round", async () => {
+  const theme = await import("../../debate-round/src/state/themeSettings");
+  const font = await import("../../debate-round/src/state/fontSettings");
+  return {
+    ...theme,
+    ...font,
+    fetchUserSettings: mocks.fetchUserSettings,
+    saveUserSettings: mocks.saveUserSettings,
+    resetFontFamilyToTheme: mocks.resetFontFamilyToTheme,
+  };
+});
 
 import { THEME_NAMES } from "@debate-ai/round";
 import { themeNames } from "@debate-ai/webview/components/theme/ThemeDropdown";
@@ -91,7 +98,7 @@ async function openWithKeyboard() {
 }
 
 describe("ThemesMenu trigger", () => {
-  it("is a labelled button with the swatch-book icon, in both looks", async () => {
+  it("is a labelled Appearance button with the swatch-book icon, in both looks", async () => {
     await mount(
       <>
         <ThemesMenu variant="toolbar" />
@@ -101,20 +108,27 @@ describe("ThemesMenu trigger", () => {
     const triggers = [...document.querySelectorAll<HTMLButtonElement>("[data-themes-trigger]")];
     expect(triggers).toHaveLength(2);
     for (const button of triggers) {
-      expect(button.getAttribute("aria-label")).toBe("Themes");
+      expect(button.getAttribute("aria-label")).toBe("Appearance");
       expect(button.getAttribute("aria-haspopup")).toBe("menu");
       expect(button.querySelector("svg")?.classList.contains("lucide-swatch-book")).toBe(true);
     }
-    expect(triggers[0]!.textContent).toBe("Themes");
-    expect(triggers[1]!.getAttribute("title")).toBe("Themes");
+    expect(triggers[0]!.textContent).toBe("Appearance");
+    expect(triggers[1]!.getAttribute("title")).toBe("Appearance");
   });
 });
 
 describe("ThemesMenu items", () => {
-  it("offers Light, Dark and System, then every colour theme the app registers", async () => {
+  it("offers Zoom, fonts, Light/Dark/System, then every colour theme the app registers", async () => {
     await mount(<ThemesMenu />);
     await openWithKeyboard();
     expect(menu()).not.toBeNull();
+
+    const zoom = [...document.querySelectorAll("[data-zoom-action]")].map((el) => el.getAttribute("data-zoom-action"));
+    expect(zoom).toEqual(["in", "out", "reset"]);
+
+    const fonts = [...document.querySelectorAll("[data-font-family]")].map((el) => el.getAttribute("data-font-family"));
+    expect(fonts[0]).toBe("system-default");
+    expect(fonts.length).toBeGreaterThan(10);
 
     const modes = [...document.querySelectorAll("[data-theme-mode]")].map((el) => el.getAttribute("data-theme-mode"));
     expect(modes).toEqual(["light", "dark", "system"]);
@@ -124,19 +138,33 @@ describe("ThemesMenu items", () => {
     expect(colors).toEqual([...THEME_NAMES]);
     expect(colors).toEqual([...themeNames]);
     expect(colors.length).toBeGreaterThan(20);
+
+    // Order: zoom, fonts, theme mode, colour themes.
+    const zoomEl = document.querySelector("[data-zoom-action]")!;
+    const fontEl = document.querySelector("[data-font-family]")!;
+    const modeEl = document.querySelector("[data-theme-mode]")!;
+    const colorEl = document.querySelector("[data-color-theme]")!;
+    expect(zoomEl.compareDocumentPosition(fontEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(fontEl.compareDocumentPosition(modeEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(modeEl.compareDocumentPosition(colorEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("marks the current mode and colour theme", async () => {
+  it("marks the current mode, colour theme, and font", async () => {
     localStorage.setItem("color-theme", "cyberpunk");
+    localStorage.setItem("fontFamily", "Inter");
     document.documentElement.classList.add("theme-cyberpunk");
     await mount(<ThemesMenu />);
     await openWithKeyboard();
 
     const checked = [...document.querySelectorAll('[role="menuitemradio"][aria-checked="true"]')];
-    expect(checked.map((el) => el.getAttribute("data-theme-mode") ?? el.getAttribute("data-color-theme"))).toEqual([
-      "light",
-      "cyberpunk",
-    ]);
+    expect(
+      checked.map(
+        (el) =>
+          el.getAttribute("data-font-family") ??
+          el.getAttribute("data-theme-mode") ??
+          el.getAttribute("data-color-theme"),
+      ),
+    ).toEqual(["Inter", "light", "cyberpunk"]);
   });
 
   it("is reachable and operable from the keyboard", async () => {
@@ -144,11 +172,37 @@ describe("ThemesMenu items", () => {
     await openWithKeyboard();
     const content = menu()!;
     expect(content.getAttribute("role")).toBe("menu");
-    expect(content.getAttribute("aria-label")).toBe("Themes");
+    expect(content.getAttribute("aria-label")).toBe("Appearance");
     await act(async () => {
       content.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     });
     expect(menu()).toBeNull();
+  });
+});
+
+describe("ThemesMenu zoom and font", () => {
+  it("zooms in from the menu without closing it", async () => {
+    await mount(<ThemesMenu />);
+    await openWithKeyboard();
+    await act(async () => {
+      document.querySelector<HTMLElement>('[data-zoom-action="in"]')!.click();
+    });
+    expect(localStorage.getItem("debate-docs-zoom")).toBe("110");
+    expect(document.documentElement.style.getPropertyValue("--debate-docs-zoom")).toBe("1.1");
+    expect(menu()).not.toBeNull();
+    expect(menu()!.textContent).toContain("Zoom · 110%");
+  });
+
+  it("stores a font where the app does and syncs a signed-in account", async () => {
+    mocks.fetchUserSettings.mockResolvedValue({ colorTheme: "modern-minimal", themeMode: "light" });
+    await mount(<ThemesMenu />);
+    await openWithKeyboard();
+    await act(async () => {
+      document.querySelector<HTMLElement>('[data-font-family="Inter"]')!.click();
+    });
+    expect(localStorage.getItem("fontFamily")).toBe("Inter");
+    expect(mocks.saveUserSettings).toHaveBeenCalledWith({ fontFamily: "Inter" });
+    expect(menu()).not.toBeNull();
   });
 });
 

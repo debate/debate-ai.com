@@ -45,9 +45,9 @@ export const HEADER_TOOLBAR_QUERY = '(min-width: 1024px)';
 /**
  * The layout's `searchTrigger.full` slot: a Search button styled like the
  * toolbar's buttons (large icon over a tiny label, named again with its
- * hotkey in a tooltip), then the toolbar's spot, then the Themes menu, so
- * Themes sits in the same button group. Like fumadocs' own search box it shows
- * from `md` up; below that the header keeps its icons (`SearchWithThemesIcon`).
+ * hotkey in a tooltip), then the toolbar's spot, then the Appearance menu, so
+ * Appearance sits in the same button group. Like fumadocs' own search box it
+ * shows from `md` up; below that the header keeps its icons (`SearchWithThemesIcon`).
  */
 export function SearchWithToolbarSlot({ hideIfDisabled }: ComponentProps<typeof FullSearchTrigger>) {
   const { enabled, hotKey, setOpenSearch } = useSearchContext();
@@ -75,12 +75,12 @@ export function SearchWithToolbarSlot({ hideIfDisabled }: ComponentProps<typeof 
   );
 }
 
-/** The Themes menu as one more toolbar button, from `md` up (the narrow header has `SearchWithThemesIcon`). */
+/** The Appearance menu as one more toolbar button, from `md` up (the narrow header has `SearchWithThemesIcon`). */
 function ThemesToolbarButton() {
   const [open, setOpen] = useState(false);
   return (
     <div ref={toolbarIconAnimationRef} className="docs-header-toolbar my-auto flex shrink-0 items-center max-md:hidden">
-      <ToolbarItem label="Themes" tip="Light, dark and color themes" suppressTip={open}>
+      <ToolbarItem label="Appearance" tip="Zoom, fonts, light/dark and color themes" suppressTip={open}>
         <ThemesMenu variant="toolbar" onOpenChange={setOpen} />
       </ToolbarItem>
     </div>
@@ -90,7 +90,7 @@ function ThemesToolbarButton() {
 /**
  * The layout's `searchTrigger.full` slot where there is no page toolbar (the
  * welcome page, the developer docs): fumadocs' own search box followed by the
- * Themes button.
+ * Appearance button.
  */
 export function SearchWithThemesSlot(props: FullSearchTriggerProps) {
   return (
@@ -102,7 +102,7 @@ export function SearchWithThemesSlot(props: FullSearchTriggerProps) {
 }
 
 /**
- * The layout's `searchTrigger.sm` slot, the narrow header's icons: the Themes
+ * The layout's `searchTrigger.sm` slot, the narrow header's icons: the Appearance
  * menu beside the search icon, in the same group as the sidebar button.
  */
 export function SearchWithThemesIcon(props: SearchTriggerProps) {
