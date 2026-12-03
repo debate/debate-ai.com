@@ -16,6 +16,8 @@ dist/*
 apps/debate-web/dist/*
 .vinext/
 .wrangler
+# Ephemeral Wrangler config written by .github/scripts/run-deploy-smoke.sh
+**/wrangler.smoke.json
 .continue/
 .yarn
 # production
