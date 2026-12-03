@@ -30,6 +30,11 @@ export interface ContactsPanelProps {
    * (on /reason-editor, the live co-editing session of the open document).
    */
   onShareWith?: (contact: ContactEntry) => void;
+  /**
+   * When provided, every accepted contact gets a "Message" button that opens
+   * a Facebook-style mini chat window with that contact.
+   */
+  onMessageWith?: (contact: ContactEntry) => void;
   /** Share the hook instance with a sibling panel instead of polling twice. */
   contacts?: UseContactsResult;
 }
@@ -186,7 +191,7 @@ export function AddContactSearch({ contacts }: { contacts: UseContactsResult }) 
 }
 
 /** Renders the signed-in user's contacts, pending requests, and block list with every action wired. */
-export function ContactsPanel({ enabled = true, onShareWith, contacts: shared }: ContactsPanelProps) {
+export function ContactsPanel({ enabled = true, onShareWith, onMessageWith, contacts: shared }: ContactsPanelProps) {
   const own = useContacts(enabled && !shared);
   const contacts = shared ?? own;
   const sorted = useMemo(() => sortContacts(contacts.contacts), [contacts.contacts]);
@@ -203,7 +208,7 @@ export function ContactsPanel({ enabled = true, onShareWith, contacts: shared }:
   return (
     <PanelShell
       title="Contacts"
-      description="People you can share a live card with. Contacts see each other as online while the app is open."
+      description="People you can message or share a live card with. Contacts see each other as online while the app is open."
       actions={
         <div className="flex items-center gap-2">
           <Badge variant={onlineCount > 0 ? "default" : "outline"}>{onlineCount} online</Badge>
@@ -264,6 +269,11 @@ export function ContactsPanel({ enabled = true, onShareWith, contacts: shared }:
                 <Pill tone={contact.online ? "positive" : "neutral"}>{contact.online ? "Available" : "Away"}</Pill>
               </div>
               <div className="flex items-center gap-1">
+                {onMessageWith && (
+                  <Button size="sm" variant="secondary" onClick={() => onMessageWith(contact)}>
+                    Message
+                  </Button>
+                )}
                 {onShareWith && (
                   <Button size="sm" onClick={() => onShareWith(contact)}>
                     Share a card

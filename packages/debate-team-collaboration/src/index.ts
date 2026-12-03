@@ -32,10 +32,12 @@ export {
 } from "./lib/brainstorm-session-timer-sync";
 export * from "./state/contacts";
 export * from "./state/cardShares";
+export * from "./state/directMessages";
 export * from "./hooks/useContacts";
 export * from "./state/contactGroups";
 export * from "./hooks/useContactGroups";
 export * from "./hooks/useCardShares";
+export * from "./hooks/useDirectMessageThread";
 export {
   CONTACT_REQUEST_REFUSED_MESSAGE,
   MAX_CARD_SHARE_MESSAGE_LENGTH,
@@ -65,6 +67,16 @@ export {
   type ParsedInvite,
   type ParsedShareCode,
 } from "./lib/contacts";
+export {
+  DIRECT_MESSAGE_PAGE_SIZE,
+  MAX_DIRECT_MESSAGE_LENGTH,
+  MAX_OPEN_CHAT_WINDOWS,
+  OPEN_DIRECT_MESSAGE_EVENT,
+  normalizeDirectMessageBody,
+  openDirectMessage,
+  subscribeToOpenDirectMessage,
+  type OpenDirectMessageDetail,
+} from "./lib/direct-messages";
 export * from "./lib/team-calendar";
 export {
   TEAM_CALENDAR_STORAGE_KEY,
