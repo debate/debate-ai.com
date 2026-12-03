@@ -803,7 +803,7 @@ describe("AdminDashboard merged sections", () => {
     expect(window.location.hash).toBe("#emails");
     expect(button("Emails", nav()).getAttribute("aria-current")).toBe("page");
     expect(tab("Previews").getAttribute("aria-selected")).toBe("true");
-    expect(tabNames()).toEqual(["Previews", "Lists", "Compose and send"]);
+    expect(tabNames()).toEqual(["Previews", "Digest", "Lists", "Compose and send"]);
   });
 
   it("falls back to the first tab when the hash names a tab outside the section", async () => {
