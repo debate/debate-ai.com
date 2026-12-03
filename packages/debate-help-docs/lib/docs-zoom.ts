@@ -5,7 +5,8 @@
  * the CSS variable `--debate-docs-zoom` on `<html>`, which `styles/docs.css`
  * applies as `zoom` to the page content (`[data-docs-zoom]`), not to the
  * header, sidebar or toolbar. `DOCS_ZOOM_INIT_SCRIPT` restores a stored level
- * before first paint. The button and shortcuts are `components/guides/zoom-button.tsx`.
+ * before first paint. The Appearance menu and shortcuts are
+ * `components/guides/zoom-button.tsx` / `components/fumadocs/layout/themes-menu.tsx`.
  */
 
 /** The zoom levels in percent, in order; the first and last are the limits. */
@@ -95,3 +96,53 @@ export const ZOOM_TOOLTIP = [
   'Ctrl/Cmd + - : zoom out',
   'Ctrl/Cmd + 0 : reset',
 ].join('\n');
+
+const FIELDS = 'input, textarea, select, [contenteditable]:not([contenteditable=false])';
+
+type ZoomListener = (level: number) => void;
+
+const zoomListeners = new Set<ZoomListener>();
+let zoomKeyInstalled = false;
+
+function notifyZoomListeners(level: number) {
+  for (const listener of zoomListeners) listener(level);
+}
+
+function onDocsZoomKey(event: KeyboardEvent) {
+  if (event.defaultPrevented) return;
+  const action = zoomActionForKey(event);
+  if (!action) return;
+  if (event.target instanceof Element && event.target.closest(FIELDS)) return;
+  event.preventDefault();
+  const next = applyZoomAction(readZoom(), action);
+  writeZoom(next);
+  notifyZoomListeners(next);
+}
+
+/**
+ * Subscribe to zoom-level changes and (once) install the docs Ctrl/Cmd +, -, 0
+ * shortcuts. Safe when several Appearance menus mount at once across
+ * breakpoints — the key listener is shared and removed with the last subscriber.
+ */
+export function subscribeDocsZoom(listener: ZoomListener): () => void {
+  zoomListeners.add(listener);
+  if (!zoomKeyInstalled && typeof document !== 'undefined') {
+    document.addEventListener('keydown', onDocsZoomKey);
+    zoomKeyInstalled = true;
+  }
+  return () => {
+    zoomListeners.delete(listener);
+    if (zoomListeners.size === 0 && zoomKeyInstalled && typeof document !== 'undefined') {
+      document.removeEventListener('keydown', onDocsZoomKey);
+      zoomKeyInstalled = false;
+    }
+  };
+}
+
+/** Apply a zoom action, persist it, and notify every subscriber. */
+export function commitZoomAction(level: number, action: ZoomAction): number {
+  const next = applyZoomAction(level, action);
+  writeZoom(next);
+  notifyZoomListeners(next);
+  return next;
+}

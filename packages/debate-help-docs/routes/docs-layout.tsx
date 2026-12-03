@@ -17,7 +17,7 @@ export default function RootDocsLayout({ children }: { children: ReactNode }) {
       {...baseOptions}
       // The header's search box is followed by a spot for the page's toolbar
       // (Copy, Ask AI, … Info), which each page portals in (header-toolbar.tsx), then
-      // by the Themes menu; below `md` the Themes icon sits beside the search icon.
+      // by the Appearance menu; below `md` the Appearance icon sits beside the search icon.
       slots={{ searchTrigger: { sm: SearchWithThemesIcon, full: SearchWithToolbarSlot } }}
     >
       {/* The page tree again, as a section of the app's sidebar (desktop). */}

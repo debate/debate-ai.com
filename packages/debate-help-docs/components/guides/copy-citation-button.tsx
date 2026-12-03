@@ -5,8 +5,10 @@
  * Journal page (`content/docs/journal/index.mdx`): copies the card's citation
  * to the clipboard with the same copy routine as the reference cards. The
  * control is the copy icon only; its accessible name is "Copy citation"
- * (then "Copied" or "Could not copy"). The card is a link, so the click is
- * kept from following it. Registered in `mdx-components.tsx`.
+ * (then "Copied" or "Could not copy"). Clicks are stopped from bubbling so a
+ * parent link (if any) is not followed. The paper cards themselves use
+ * `JournalPaperCard` (an `<article>`, not a wrapping `<a>`) so this button and
+ * any DOI link stay valid HTML. Registered in `mdx-components.tsx`.
  */
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Check, Copy } from "lucide-react"

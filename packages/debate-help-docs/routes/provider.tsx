@@ -15,7 +15,7 @@ export function Provider({ children }: { children: ReactNode }) {
       }}
       // The app's root layout already provides next-themes (and its "d" hotkey
       // is gone with the light/dark switch): a second provider here would keep
-      // its own copy of the mode, apart from the one the app and the Themes
+      // its own copy of the mode, apart from the one the app and the Appearance
       // menu share.
       theme={{ enabled: false }}
     >
