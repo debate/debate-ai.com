@@ -40,8 +40,11 @@ function definedOnly<T extends object>(value: T): Partial<T> {
  * Upserts the row an event describes. A checkout without our
  * `client_reference_id` (someone opened the bare Payment Link) is attributed
  * by matching the checkout email to an account instead.
+ *
+ * Returns the account id the row is linked to (from the event, or resolved
+ * from email), so callers such as the referral redeem can act on it.
  */
-export async function saveSubscriptionUpdate(db: any, update: SubscriptionUpdate): Promise<void> {
+export async function saveSubscriptionUpdate(db: any, update: SubscriptionUpdate): Promise<string | null> {
   let userId = update.userId;
   if (!userId && update.email) {
     const [match] = await db
@@ -57,6 +60,7 @@ export async function saveSubscriptionUpdate(db: any, update: SubscriptionUpdate
     .insert(stripeSubscriptions)
     .values(values)
     .onConflictDoUpdate({ target: stripeSubscriptions.subscriptionId, set: values });
+  return userId ?? null;
 }
 
 /** The user's most recently updated subscription that still grants access, if any. */

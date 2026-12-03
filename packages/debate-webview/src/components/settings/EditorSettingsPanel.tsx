@@ -39,6 +39,7 @@ import { SITE_LINKS } from "../../lib/nav/dock-menu-sections"
 import { getHostConfig } from "../../host/config"
 import { Button } from "../../ui/primitives/button"
 import { openSubscriptionDialog } from "../../lib/stripe/subscription-dialog"
+import { openReferralDialog } from "../../lib/referrals/referral-dialog"
 import { UsageMeter } from "../pricing/UsageMeter"
 import { FeedbackDialog } from "./FeedbackDialog"
 
@@ -458,6 +459,16 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
                   </Button>
                 </div>
                 <UsageMeter />
+              </SettingsGroup>
+              <SettingsGroup id="settings-referral" title="Refer friends">
+                <div id="settings-referral-link" style={{ scrollMarginTop: 12 }}>
+                  <p style={{ margin: "0 0 10px", fontSize: 13, opacity: 0.75 }}>
+                    Give $10, get $10 — share your link; when a friend subscribes to Pro, you both get wallet credits.
+                  </p>
+                  <Button variant="outline" onClick={() => void openReferralDialog()}>
+                    Open referral program
+                  </Button>
+                </div>
               </SettingsGroup>
             </>
           ) : active === NOTIFICATIONS_TAB ? (
