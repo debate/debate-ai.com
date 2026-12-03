@@ -221,6 +221,9 @@ describe("nothing links to /docs/journal any more", () => {
     join(HELP_DOCS, "routes/docs-page.tsx"),
     join(HELP_DOCS, "routes/journal-page.tsx"),
     join(HELP_DOCS, "lib/reference-suggestions.ts"),
+    // Explains / rewrites the old /docs/journal address the same way.
+    join(HELP_DOCS, "lib/docs-edit-suggestions.ts"),
+    join(HELP_DOCS, "test/docs-edit-suggestions.test.ts"),
   ])
   const roots = [
     join(HELP_DOCS, "content"),

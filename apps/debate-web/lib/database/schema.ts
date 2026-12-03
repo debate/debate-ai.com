@@ -1875,6 +1875,45 @@ export const referenceTextSuggestions = sqliteTable(
 
 export type ReferenceTextSuggestionRow = typeof referenceTextSuggestions.$inferSelect;
 
+// Docs / journal page edits readers suggest from the docs toolbar's
+// "Suggest edits" mode. Reviewed in the admin panel's Docs edits tab:
+// `pending` → `approved` or `dismissed`. Applying an approved edit to MDX
+// source remains a manual content change.
+export const docsEditSuggestions = sqliteTable(
+  "docs_edit_suggestions",
+  {
+    id: text("id").primaryKey(),
+    /** Docs or journal page path, e.g. `/docs/features/history`. */
+    page: text("page").notNull(),
+    /** Page title as the sender saw it. */
+    title: text("title").notNull().default(""),
+    /** Processed Markdown (or plain text) at edit start. */
+    original: text("original").notNull(),
+    /** Edited Markdown (or plain text) the reader is proposing. */
+    proposed: text("proposed").notNull(),
+    /** Optional note for reviewers. */
+    note: text("note").notNull().default(""),
+    /** `pending`, `approved` or `dismissed`. */
+    status: text("status").notNull().default("pending"),
+    userId: text("user_id"),
+    /** Salted SHA-256 of the sender's address; never the address itself. */
+    ipHash: text("ip_hash"),
+    userAgent: text("user_agent"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    resolvedBy: text("resolved_by"),
+    resolvedAt: integer("resolved_at", { mode: "timestamp" }),
+  },
+  (table) => ({
+    pageIdx: index("idx_docs_edit_suggestions_page").on(table.page, table.status),
+    statusIdx: index("idx_docs_edit_suggestions_status").on(table.status, table.createdAt),
+    ipIdx: index("idx_docs_edit_suggestions_ip").on(table.ipHash, table.createdAt),
+  }),
+);
+
+export type DocsEditSuggestionRow = typeof docsEditSuggestions.$inferSelect;
+
 // Account-linked in-app notifications — backs the Create New Round dialog's
 // "invite a registered user" flow (an invitee with a matching `user` row
 // gets one of these instead of an email, since they can already see it

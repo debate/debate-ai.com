@@ -42,6 +42,7 @@ import { BuyersPanel } from "./users/BuyersPanel";
 import { DeletionRequestsPanel } from "./users/DeletionRequestsPanel";
 import { FeedbackPanel } from "./users/FeedbackPanel";
 import { ReferenceSuggestionsPanel } from "./docs/ReferenceSuggestionsPanel";
+import { DocsEditSuggestionsPanel } from "./docs/DocsEditSuggestionsPanel";
 import { EmailsPanel } from "./users/EmailsPanel";
 import { DebateCardParquetUpload } from "./data/DebateCardParquetUpload";
 import { MonthlyUsersCard } from "./users/MonthlyUsersCard";
@@ -71,7 +72,7 @@ interface Overview { stats: { users: number; sessions: number; files: number; pu
  * Reference text, plus, under Users, school
  * claims — the only part of Users a moderator sees.
  */
-type AdminTabKey = "users" | "library" | "incomplete" | "queue" | "topic-starters" | "speech-ai" | "youtube" | "sources" | "imports" | "url-detection" | "backups" | "emails" | "buyers" | "deletion-requests" | "feedback" | "reference-text" | "school-directory" | "service-logins" | "environment" | "site" | "stripe" | "api-limits" | "rate-limits";
+type AdminTabKey = "users" | "library" | "incomplete" | "queue" | "topic-starters" | "speech-ai" | "youtube" | "sources" | "imports" | "url-detection" | "backups" | "emails" | "buyers" | "deletion-requests" | "feedback" | "reference-text" | "docs-edits" | "school-directory" | "service-logins" | "environment" | "site" | "stripe" | "api-limits" | "rate-limits";
 type AdminSectionKey = "videos" | "content" | "cards" | "customers" | "school-directory" | "settings" | "config" | "users" | "emails";
 
 interface AdminTab {
@@ -126,6 +127,7 @@ const ADMIN_SECTIONS: AdminSection[] = [
     tabs: [
       { key: "topic-starters", name: "Topic starters", description: "The public topic starter files, readers' edits and submissions waiting on approval, and the openCaselist sync", adminOnly: false },
       { key: "reference-text", name: "Reference text", description: "Card text readers suggested for journal References entries with a red X or an ellipsis, to approve, dismiss or delete", adminOnly: false },
+      { key: "docs-edits", name: "Docs edits", description: "Page text readers suggested from the docs toolbar Suggest edits button, to approve, dismiss or delete", adminOnly: false },
     ],
   },
   {
@@ -182,7 +184,7 @@ const ADMIN_SECTIONS: AdminSection[] = [
       { key: "site", name: "Site", description: "Read-only: the site name, domain and support email, with the file or environment variable each comes from", adminOnly: true },
       { key: "stripe", name: "Stripe", description: "Read-only: the Stripe Payment Links for each plan and wallet top-up, and whether the webhook keys are set", adminOnly: true },
       { key: "api-limits", name: "API limits", description: "Read-only: what each plan may use per day, and the other per-account caps", adminOnly: true },
-      { key: "rate-limits", name: "Rate limits", description: "Read-only: how often one sender may submit feedback or reference suggestions, and the busy-database retry delay", adminOnly: true },
+      { key: "rate-limits", name: "Rate limits", description: "Read-only: how often one sender may submit feedback, reference suggestions or docs edit suggestions, and the busy-database retry delay", adminOnly: true },
     ],
   },
   {
@@ -534,6 +536,7 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
       {key === "feedback" && <FeedbackPanel />}
 
       {key === "reference-text" && <ReferenceSuggestionsPanel />}
+      {key === "docs-edits" && <DocsEditSuggestionsPanel />}
 
       {key === "library" && (
         <>
