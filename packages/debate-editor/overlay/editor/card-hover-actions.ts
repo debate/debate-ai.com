@@ -23,10 +23,11 @@
  *   reader picked "Browser built-in", no voice is injected, or the model
  *   gives no audio (QwkSearch's guest limit, an error). The first card hover
  *   starts downloading the chosen voice (`preloadVoice`), so Kokoro is
- *   usually ready by the first click. Kokoro makes the text one paragraph
- *   at a time (or takes it from the site's shared R2 cache), and a small
- *   "Kokoro · paragraph 2 of 5 · 42%" pill in the corner shows how far the
- *   paragraph being made has come (`READ_PROGRESS_EVENT` carries the same).
+ *   usually ready by the first click. Kokoro streams sentence by sentence
+ *   (or takes a whole paragraph from the site's shared R2 cache), starting
+ *   playback after the first piece while later ones synthesize ahead, and a
+ *   small "Kokoro · paragraph 2 of 5 · 42%" pill in the corner shows how far
+ *   the paragraph being made has come (`READ_PROGRESS_EVENT` carries the same).
  *   It reads the tag,
  *   then the author's last name and the year (two digits, nothing more
  *   of the citation line), then the card's highlighted text — what a
