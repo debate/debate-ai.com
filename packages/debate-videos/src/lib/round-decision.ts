@@ -73,9 +73,12 @@ function judgeWasSquirreled(judge: unknown, name: string): boolean {
 /** Narrows an API payload to a {@link RoundDecision}, else the unknown one. */
 export function parseRoundDecision(value: unknown): RoundDecision {
   if (!value || typeof value !== "object") return UNKNOWN_DECISION;
-  const raw = value as Partial<RoundDecision> & { judges?: unknown };
-  const judges = Array.isArray(raw.judges)
-    ? raw.judges.flatMap((judge): RoundDecisionJudge[] => {
+  const raw = value as Partial<RoundDecision>;
+  // Keep the judges field as `unknown` so a string panel (or alternate object
+  // shapes) is not narrowed away by RoundDecision's typed array.
+  const rawJudges: unknown = (value as { judges?: unknown }).judges;
+  const judges = Array.isArray(rawJudges)
+    ? rawJudges.flatMap((judge: unknown): RoundDecisionJudge[] => {
         const name = judgeDisplayName(judge);
         if (!name) return [];
         const side =
@@ -86,8 +89,8 @@ export function parseRoundDecision(value: unknown): RoundDecision {
             : null;
         return [{ name, side, squirreled: judgeWasSquirreled(judge, name) }];
       })
-    : typeof raw.judges === "string"
-      ? raw.judges
+    : typeof rawJudges === "string"
+      ? rawJudges
           .split(",")
           .map((entry) => entry.trim())
           .filter(Boolean)
