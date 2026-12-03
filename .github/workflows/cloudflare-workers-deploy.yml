@@ -14,6 +14,9 @@ on:
       # this, merging one never reached production.
       - 'packages/**'
       - '.github/workflows/cloudflare-workers-deploy.yml'
+      - '.github/scripts/deploy-smoke.mjs'
+      - '.github/scripts/run-deploy-smoke.sh'
+      - '.github/scripts/configure-cloudflare-auth.sh'
 
   workflow_dispatch:
     inputs:
@@ -273,6 +276,17 @@ jobs:
           CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: bash .github/scripts/configure-cloudflare-auth.sh
+
+      # Hard predecessor of migrate/deploy: five Puppeteer smokes against the
+      # built Worker (homepage, key APIs, DB/data path, /videos, /docs/dev).
+      # Unlike the Vitest step above, a failure always stops this job — nothing
+      # is migrated or deployed. Script: .github/scripts/run-deploy-smoke.sh
+      - name: Puppeteer deploy smoke gate
+        working-directory: .
+        env:
+          SMOKE_APP: ${{ matrix.app }}
+          DEPLOY_PRODUCTION: ${{ env.DEPLOY_PRODUCTION }}
+        run: bash .github/scripts/run-deploy-smoke.sh
 
       # Migrations run first, and on their own step, so a schema change that
       # fails to apply stops the deploy rather than shipping code whose columns
