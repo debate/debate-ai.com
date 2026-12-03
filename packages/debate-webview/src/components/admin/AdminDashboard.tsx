@@ -28,6 +28,7 @@ import { useAdminUserCount } from "../../lib/admin/use-admin-user-count";
 import { UserCountBadge } from "./UserCountBadge";
 import { CardSourceExtractionPanel } from "./data/CardSourceExtractionPanel";
 import { CardTextR2Panel } from "./data/CardTextR2Panel";
+import { CaselistFullDebatesPanel } from "./data/CaselistFullDebatesPanel";
 import { CaselistRankedScrapePanel } from "./data/CaselistRankedScrapePanel";
 import { CaselistSyncPanel } from "./data/CaselistSyncPanel";
 import { CaselistOpponentCoveragePanel } from "./data/CaselistOpponentCoveragePanel";
@@ -113,7 +114,7 @@ const ADMIN_SECTIONS: AdminSection[] = [
     tabs: [
       { key: "sources", name: "Card sources", description: "Extract each card's original source text, extract source URLs from card citations, recheck them and the reuse-check log", adminOnly: true },
       { key: "url-detection", name: "URL Detection", description: "View URLs detected by the browser extension from pages users visit", adminOnly: true },
-      { key: "imports", name: "Imports", description: "Debate card Parquet shards and openCaselist scraping, this season or earlier ones", adminOnly: true },
+      { key: "imports", name: "Imports", description: "Parquet shards, openCaselist scrape, full-debate reconstruct and card import", adminOnly: true },
       { key: "service-logins", name: "Service logins", description: "The Tabroom and openCaselist accounts the site signs in as: saved encrypted, signed in again only when a session is rejected", adminOnly: true },
     ],
   },
@@ -839,6 +840,8 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
           <CaselistRankedScrapePanel />
 
           <CaselistOpponentCoveragePanel />
+
+          <CaselistFullDebatesPanel />
         </>
       )}
 
