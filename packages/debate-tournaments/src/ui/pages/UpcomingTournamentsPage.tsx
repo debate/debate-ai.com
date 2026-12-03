@@ -12,6 +12,7 @@ import { RECENT_RESULTS_DAYS, type ActiveCircuit, type OwnedTournament, type Upc
 import type { TournamentHrefs } from "../../routes";
 import { RecentResultsSection } from "./RecentResults";
 import { StatePicker } from "./StatePicker";
+import { TournamentRegisterButton } from "../TournamentRegisterButton";
 import { UNKNOWN_STATE, normalizeUsState, stateCounts, stateKeyOf } from "../us-states";
 
 /**
@@ -326,8 +327,8 @@ function UpcomingList({
     <Card className="overflow-hidden">
       <ul className="divide-y">
         {filtered.map((t) => (
-          <li key={t.id}>
-            <Link href={past ? hrefs.results(t.tournId) : hrefs.tournament(t.tournId)} className="flex flex-wrap items-start gap-x-4 gap-y-1 p-4 transition-colors hover:bg-accent/60">
+          <li key={t.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 p-4 transition-colors hover:bg-accent/60">
+            <Link href={past ? hrefs.results(t.tournId) : hrefs.tournament(t.tournId)} className="flex min-w-0 flex-1 flex-wrap items-start gap-x-4 gap-y-1">
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-2 font-medium">
                   {t.name}
@@ -363,6 +364,13 @@ function UpcomingList({
                 {t.schoolCount ? <p>{t.schoolCount} schools</p> : null}
               </div>
             </Link>
+            {!past && (
+              <TournamentRegisterButton
+                target={{ tournId: t.tournId, tournName: t.name, tournSource: t.source }}
+                stopRowNavigate
+                className="shrink-0 self-center"
+              />
+            )}
           </li>
         ))}
       </ul>

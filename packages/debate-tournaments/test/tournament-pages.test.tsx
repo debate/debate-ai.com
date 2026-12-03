@@ -208,7 +208,7 @@ describe("TournamentInvitePage", () => {
     expect(facts).toEqual([
       ["Dates", "Mar 6, 2026 – Mar 8, 2026"],
       ["Location", "Austin, TX, US"],
-      ["Registration", "Closes Mar 1, 12:00 AM CST"],
+      ["Tabroom registration", "Closes Mar 1, 12:00 AM CST"],
     ]);
   });
 
