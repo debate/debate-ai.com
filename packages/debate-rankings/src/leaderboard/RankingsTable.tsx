@@ -23,11 +23,11 @@ import {
 import { cn } from "./ui/lib/utils"
 import { ColumnResizeHandle } from "./grid/ColumnResizeHandle"
 import { useResizableColumns } from "./grid/useResizableColumns"
-import { COLUMN_TOOLTIPS, COLUMN_TOOLTIP_LINKS, DIVISION_SHORT_LABELS, schoolRankOf } from "./leaderboardUtils"
+import { COLUMN_TOOLTIPS, COLUMN_TOOLTIP_LINKS, schoolRankOf } from "./leaderboardUtils"
 import type { Division, SortKey, SortState } from "./leaderboardTypes"
 import { schoolHref, teamHref } from "./profile/rankingProfileHelpers"
 import { TeamLabel } from "./team-label/TeamLabel"
-import { LegendaryBadge, ROW_TIER_CLASS, rowTier, type RowTier } from "./rowTier"
+import { ROW_TIER_CLASS, rowTier, type RowTier } from "./rowTier"
 import { rankedTeamKey, type TocBidTeam } from "../sync/sync-toc-bids-sheet"
 import { teamRankChangeKey, type RankChanges } from "./rankChange"
 import { RankChangeCell } from "./RankChangeCell"
@@ -147,7 +147,7 @@ const COLUMNS: Column[] = [
   {
     key: "school",
     label: "Team",
-    render: (e, division, tier, schoolRanks) => {
+    render: (e, _division, _tier, schoolRanks) => {
       const schoolRank = schoolRankOf(schoolRanks, e.school)
       return (
         <>
@@ -162,11 +162,6 @@ const COLUMNS: Column[] = [
           {schoolRank !== undefined && (
             <span className="ml-1.5 text-xs tabular-nums text-muted-foreground/70" title="School rank in the Schools tab for this format">
               #{schoolRank}
-            </span>
-          )}
-          {tier === "legendary" && (
-            <span className="ml-1.5">
-              <LegendaryBadge format={DIVISION_SHORT_LABELS[division]} />
             </span>
           )}
         </>
