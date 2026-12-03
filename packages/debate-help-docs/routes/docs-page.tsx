@@ -24,7 +24,6 @@ import { InlinePageToc } from '../components/fumadocs/layout/inline-page-toc';
 import { hasInlineToc } from '../lib/fumadocs/inline-toc';
 import { HeaderToolbar, ToolbarItem } from '../components/fumadocs/layout/header-toolbar';
 import { PageNavigationMenu } from '../components/fumadocs/layout/page-navigation-menu';
-import { DocsZoomButton } from '../components/guides/zoom-button';
 import { PageInfoButton } from '../components/guides/page-info';
 import { SentenceSelect } from '../components/guides/sentence-select';
 import { pageStats } from '../lib/fumadocs/page-stats';
@@ -190,9 +189,6 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
               </ToolbarItem>
             </>
           )}
-          <ToolbarItem label="Zoom level">
-            <DocsZoomButton />
-          </ToolbarItem>
           <ToolbarItem label="Info">
             <PageInfoButton stats={stats} lastUpdated={lastUpdated} showHighlights={synergySlayer} />
           </ToolbarItem>
@@ -210,7 +206,7 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
         {/* Argument Overviews pages are long: list their sections up front, in the body. */}
         {hasInlineToc(page.slugs) && <InlinePageToc toc={toc} />}
 
-        {/* The Zoom level button scales just this, not the header or sidebar. */}
+        {/* Appearance → Zoom scales just this, not the header or sidebar. */}
         <div data-docs-zoom="">
           {/* Double-clicking a word selects its sentence (the build wraps each one: lib/mdx/rehype-sentences.ts). */}
           <SentenceSelect />
