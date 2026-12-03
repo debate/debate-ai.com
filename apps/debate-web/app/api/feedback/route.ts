@@ -13,10 +13,11 @@ import {
 /**
  * Site feedback from the Settings footer's Feedback dialog.
  *
- * POST { email, message, page? } — stores the message for the admin page's
- * Feedback tab. Open to signed-out visitors. One submission an hour per client
- * address, account and email address: a second one inside the hour gets 429
- * with `retryAfter` (seconds) and a `Retry-After` header.
+ * POST { email, message, type?, page? } — stores the message for the admin
+ * page's Feedback tab. `type` is `feedback` | `customer_support` | `tech_error`
+ * (defaults to `feedback`). Open to signed-out visitors. One submission an hour
+ * per client address, account and email address: a second one inside the hour
+ * gets 429 with `retryAfter` (seconds) and a `Retry-After` header.
  */
 export const POST = withRouteErrors("POST /api/feedback", async (request: Request) => {
   const parsed = parseFeedback(await request.json().catch(() => null));
