@@ -9,11 +9,3 @@
 	url = https://github.com/shreerammodi/debate-rankings.git
 	branch = main
 
-
-# Upstream Tabroom. `packages/debate-tournaments/scripts/sync-upstream.mjs`
-# patches it and copies the parts the app runs into
-# `packages/debate-tournaments/vendor/tabroom-build/`; the app imports that.
-[submodule "packages/debate-tournaments-tabroom"]
-	path = packages/debate-tournaments-tabroom
-	url = https://github.com/speechanddebate/Tabroomv4.git
-	branch = main

@@ -296,16 +296,14 @@ depends on no other `debate-*` package.
 `scripts/sync-upstream.mjs` re-clones upstream and re-applies this package's patches and
 overlays, so upstream changes keep flowing in.
 
-## debate-tournaments-tabroom (git submodule)
+## debate-tournaments-tabroom (optional local clone)
 
-`debate-tournaments-tabroom` is a git submodule of upstream Tabroom,
-[debate/debate-tournaments](https://github.com/debate/debate-tournaments), outside the bun
-workspace. It is only the source `debate-tournaments` vendors from; nothing imports it at
-runtime. Clone with `git clone --recurse-submodules`, or run `git submodule update --init` in
-an existing checkout, before running the sync script.
-
-The adapters that reach into a submodule by path link `<submodule>/node_modules` to their own
-on `postinstall`, so the submodule's bare imports resolve under bun's isolated linker.
+`packages/debate-tournaments-tabroom/` is an optional, gitignored local clone of upstream
+Tabroom ([debate/debate-tournaments](https://github.com/debate/debate-tournaments)). It is
+only the source `debate-tournaments`'s `scripts/sync-upstream.mjs` patches and vendors from;
+nothing imports it at runtime, and CI must not require it. The committed tree under
+`packages/debate-tournaments/vendor/tabroom-build/` is what the app and tests use. Running
+the sync script clones the path on demand when it is missing.
 
 ## debate-videos
 

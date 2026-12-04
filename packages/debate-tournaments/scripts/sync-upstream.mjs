@@ -1,22 +1,28 @@
 #!/usr/bin/env node
 /**
- * Pulls upstream Tabroom (github.com/debate/debate-tournaments) from the
- * submodule at `packages/debate-tournaments-tabroom/` into `vendor/tabroom-build/`, with this
+ * Pulls upstream Tabroom (github.com/debate/debate-tournaments) into
+ * `packages/debate-tournaments-tabroom/` (a local clone, not a git submodule)
+ * and copies the reachable parts into `vendor/tabroom-build/`, with this
  * package's modifications re-applied on top.
+ *
+ * Runtime and CI import only `vendor/tabroom-build/` (committed). The local
+ * upstream clone is optional and created on demand when you run this script.
  *
  *   node scripts/sync-upstream.mjs              # re-vendor the pinned commit
  *   node scripts/sync-upstream.mjs --latest     # move the pin to upstream's branch head
  *   node scripts/sync-upstream.mjs --ref <sha>  # move the pin to a specific commit
- *   node scripts/sync-upstream.mjs --source ../some-local-clone   
+ *   node scripts/sync-upstream.mjs --source ../some-local-clone
  *                                               # use a local clone instead of GitHub
- *   node scripts/sync-upstream.mjs --save-patch # record edits made in .upstream/ as a patch
+ *   node scripts/sync-upstream.mjs --save-patch # record edits made in the clone as a patch
  *   node scripts/sync-upstream.mjs --seed       # also write .upstream-seed.sql (sample data)
  *
  * Steps:
- *  1. Update the submodule at `packages/debate-tournaments-tabroom/` to the pinned commit from `upstream.json`.
+ *  1. Ensure `packages/debate-tournaments-tabroom/` is a clone of the repo in
+ *     `upstream.json` (clone if missing; fetch otherwise) and check out the
+ *     pinned commit (or `--latest` / `--ref <sha>`).
  *  2. Apply `patches/*.patch` with `git apply --3way` — small line edits to
  *     upstream files. If upstream changed the same lines, the conflict is left
- *     in the submodule to resolve; then run `--save-patch` and sync again.
+ *     in the clone to resolve; then run `--save-patch` and sync again.
  *  3. Walk the import graph from `entries` and copy exactly the reachable
  *     files into `vendor/tabroom-build/`, rewriting `express` and `@tabroom/types`
  *     imports to their in-package targets and marking `.ts` files
@@ -66,12 +72,23 @@ const gitRaw = (...args) => execFileSync("git", ["-C", UPSTREAM, ...args], { enc
 const git = (...args) => gitRaw(...args).trim();
 const log = (msg) => console.log(`[sync-upstream] ${msg}`);
 
-// ── 1. update submodule ────────────────────────────────────────────────────────
-function ensureSubmodule() {
-  if (!existsSync(join(UPSTREAM, ".git"))) {
-    throw new Error(`Submodule not found at ${UPSTREAM}. Run \`git submodule update --init\` first.`);
-  }
+// ── 1. local upstream clone (not a git submodule — CI must not require it) ─────
+function ensureUpstreamCheckout() {
   const source = option("--source") ? resolve(option("--source")) : config.repository;
+  if (!existsSync(join(UPSTREAM, ".git"))) {
+    if (existsSync(UPSTREAM)) {
+      // Empty leftover from the former submodule path, or a non-git directory.
+      for (const entry of readdirSync(UPSTREAM)) {
+        throw new Error(
+          `${UPSTREAM} exists but is not a git clone (contains ${entry}). Remove it or pass --source <clone>.`,
+        );
+      }
+      rmSync(UPSTREAM, { recursive: true, force: true });
+    }
+    log(`cloning ${source} into ${relative(PKG, UPSTREAM)}`);
+    execFileSync("git", ["clone", "--quiet", source, UPSTREAM], { stdio: "inherit" });
+    return;
+  }
   git("remote", "set-url", "origin", source);
   log(`fetching ${source}`);
   execFileSync("git", ["-C", UPSTREAM, "fetch", "--quiet", "origin"], { stdio: "inherit" });
@@ -107,7 +124,9 @@ function checkoutAndPatch(commit) {
 }
 
 function savePatch() {
-  if (!existsSync(join(UPSTREAM, ".git"))) throw new Error("No packages/debate-tournaments-tabroom/ submodule to save a patch from — run a sync first.");
+  if (!existsSync(join(UPSTREAM, ".git"))) {
+    throw new Error("No packages/debate-tournaments-tabroom/ clone to save a patch from — run a sync first.");
+  }
   git("add", "-A");
   const diff = gitRaw("diff", "--cached", "--binary", config.commit);
   git("reset", "--quiet");
@@ -344,7 +363,7 @@ if (flag("--save-patch")) {
   process.exit(0);
 }
 
-ensureSubmodule();
+ensureUpstreamCheckout();
 const commit = resolveCommit();
 log(`upstream commit ${commit}`);
 checkoutAndPatch(commit);

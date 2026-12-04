@@ -44,9 +44,9 @@ export interface CodeGraphPackage {
 
 /**
  * Every workspace package under `packagesRoot` that the dev docs cover: the
- * ones published as `@debate-ai/*`. Git submodules of upstream projects
- * (`debate-editor-cm`, `debate-tournaments-tabroom`, `debate-rankings-sync-data`)
- * are not ours and are left out.
+ * ones published as `@debate-ai/*`. Upstream trees
+ * (`debate-editor-cm`, `debate-rankings-sync-data`, and an optional local
+ * `debate-tournaments-tabroom` clone) are not ours and are left out.
  */
 export function listCodeGraphPackages(packagesRoot: string): CodeGraphPackage[] {
   const result: CodeGraphPackage[] = [];
