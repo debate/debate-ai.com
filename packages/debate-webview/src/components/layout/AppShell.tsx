@@ -79,8 +79,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return (
       <CategoryDockProvider>
         <ReasonDocsWithSession>
-          {/* The frame is the viewport here, so the page scrolls itself. */}
-          <div className="min-h-screen w-full overflow-x-hidden">{children}</div>
+          {/* The frame is the viewport here, so the page scrolls itself. The
+              plan-limit panel sits above the page as an inline error, not a
+              modal, so a refused AI use does not cover the tool. */}
+          <div className="min-h-screen w-full overflow-x-hidden">
+            <ChromeErrorBoundary label="PlanLimitDialog">
+              <PlanLimitDialog />
+            </ChromeErrorBoundary>
+            {children}
+          </div>
           {/* The tool panels run in this document, so the account mirror for
               their localStorage stores has to be switched on here too. */}
           <ChromeErrorBoundary label="ToolRecordSyncProvider">
@@ -109,10 +116,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               listener has to live here too. */}
           <ChromeErrorBoundary label="GlobalCommandPalette">
             <GlobalCommandPalette />
-          </ChromeErrorBoundary>
-          {/* The tools that hit a plan limit fetch from this document. */}
-          <ChromeErrorBoundary label="PlanLimitDialog">
-            <PlanLimitDialog />
           </ChromeErrorBoundary>
           {/* And the AI tools that send the user's own key fetch from here too. */}
           <ChromeErrorBoundary label="OwnAiKeyDialog">
@@ -167,9 +170,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <CategoryDock />
           </ChromeErrorBoundary>
           <AppSidebarShell>
-            {/* A short fade between pages, and the orbital loader when the
-                next page keeps the reader waiting over a second. Never a delay. */}
-            <PageTransition>{children}</PageTransition>
+            {/* Plan-limit refusal: inline error in the content column (upgrade
+                + own-key options), not a modal that auto-pops over the page. */}
+            <div className="flex min-h-full flex-1 flex-col">
+              <ChromeErrorBoundary label="PlanLimitDialog">
+                <PlanLimitDialog />
+              </ChromeErrorBoundary>
+              {/* A short fade between pages, and the orbital loader when the
+                  next page keeps the reader waiting over a second. Never a delay. */}
+              <PageTransition>{children}</PageTransition>
+            </div>
           </AppSidebarShell>
         </div>
         {/* Inside the docs provider so Ctrl/Cmd-K can search the sidebar's
@@ -212,10 +222,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           session just landed on this browser. */}
       <ChromeErrorBoundary label="FirstLoginWelcomeProvider">
         <FirstLoginWelcomeProvider />
-      </ChromeErrorBoundary>
-      {/* The pricing plans, shown only when a daily plan limit is hit. */}
-      <ChromeErrorBoundary label="PlanLimitDialog">
-        <PlanLimitDialog />
       </ChromeErrorBoundary>
       {/* Sends the user's own AI key, and asks for one when the shared key runs dry. */}
       <ChromeErrorBoundary label="OwnAiKeyDialog">

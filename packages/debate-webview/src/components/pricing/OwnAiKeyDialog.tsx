@@ -12,9 +12,9 @@ import { PricingPlans, type SubscriptionInfo } from "./PricingPlans"
  * requests (`lib/ai/own-ai-key.ts`), and opens when an AI route reports that
  * Debate AI's shared key has hit its API limit. The dialog is an upgrade box
  * with two options: upgrade the account (the same plan cards as
- * `PlanLimitDialog`, fetched from `/api/stripe/subscription` on open), or
- * bring your own key. When the plans can't be loaded only the key option shows.
- * Mounted once by `AppShell`, next to `PlanLimitDialog`.
+ * `PlanLimitDialog`'s inline error, fetched from `/api/stripe/subscription`
+ * on open), or bring your own key. When the plans can't be loaded only the
+ * key option shows. Mounted once by `AppShell`, next to `PlanLimitDialog`.
  */
 export function OwnAiKeyDialog() {
   const [open, setOpen] = useState(false)

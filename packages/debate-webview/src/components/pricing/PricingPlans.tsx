@@ -84,7 +84,7 @@ function LimitValue({ value, perDay }: { value: number | null; perDay?: boolean 
  * The plan picker: a card per tier (icon, name, blurb, price, call to action)
  * with the next tier up highlighted, then a table comparing every limit in
  * `limits.ts`. Paid cards link to their Stripe Payment Link. It is shown only
- * from `PlanLimitDialog`, when a daily limit refuses a use.
+ * from `PlanLimitDialog`'s inline error, when a daily limit refuses a use.
  */
 export function PricingPlans({ info }: { info: SubscriptionInfo }) {
   const currentId = info.subscription ? (info.tier ?? info.subscription.plan ?? "pro-vip") : "free"

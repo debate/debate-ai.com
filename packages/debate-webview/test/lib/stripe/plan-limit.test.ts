@@ -1,5 +1,5 @@
 /**
- * @fileoverview The fetch watcher behind the pricing dialog: only a `429`
+ * @fileoverview The fetch watcher behind the inline plan-limit error: only a `429`
  * carrying the plan-limit header raises it, the caller still gets the
  * response, and wrapping twice doesn't double-report.
  */
