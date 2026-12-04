@@ -192,14 +192,14 @@ describe("two-row toolbar stylesheet", () => {
     expect(css).toMatch(/\.ribbon-rows\s*\{[^}]*grid-template-columns:\s*max-content minmax\(0,\s*1fr\)/);
   });
 
-  it("grows the rows into leftover strip width and distributes icon groups", () => {
+  it("grows the rows into leftover strip width while keeping icon groups compact", () => {
     expect(css).toMatch(/\.ribbon-rows\s*\{[^}]*flex:\s*1 1 auto/);
     expect(css).toMatch(/\.ribbon-rows\s*\{[^}]*width:\s*100%/);
     expect(css).toMatch(/\.ribbon-rows\s*\{[^}]*min-width:\s*0/);
     expect(css).toMatch(/\.ribbon-rows\s*\{[^}]*grid-template-columns:\s*max-content minmax\(0,\s*1fr\)/);
-    expect(css).toMatch(/\.ribbon-row\s*\{[^}]*justify-content:\s*space-between/);
+    expect(css).toMatch(/\.ribbon-row\s*\{[^}]*justify-content:\s*flex-start/);
     expect(css).toMatch(/\.ribbon-row\s*\{[^}]*width:\s*100%/);
-    expect(css).not.toMatch(/\.ribbon-row\s*\{[^}]*justify-content:\s*flex-start/);
+    expect(css).not.toMatch(/\.ribbon-row\s*\{[^}]*justify-content:\s*space-between/);
     expect(css).toMatch(/\.ribbon-format-section\s*\{[^}]*justify-content:\s*flex-start/);
     expect(css).toMatch(/\.ribbon-center\s*\{[^}]*flex:\s*0 1 auto/);
     expect(css).toMatch(/\.ribbon-strip\s*\{[^}]*padding-inline:\s*1rem/);
