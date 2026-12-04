@@ -49,7 +49,10 @@ export function safeUrl(value: string, baseUrl: string): string | null {
 }
 
 function srcsetUrls(value: string, baseUrl: string): string | null {
+  // A data URI holds a comma of its own, so drop whole data candidates before
+  // splitting, or their payload would be read as a relative URL.
   const parts = value
+    .replace(/data:[^\s,]*,[^\s,]*(?:\s+[^\s,]+)?/gi, "")
     .split(",")
     .map((part) => part.trim().split(/\s+/))
     .map(([url, descriptor]) => [safeUrl(url ?? "", baseUrl), descriptor] as const)
