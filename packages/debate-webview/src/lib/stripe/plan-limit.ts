@@ -5,11 +5,11 @@ import { PLAN_LIMIT_HEADER, type DailyMetric } from "./limits";
  *
  * The metered routes (`/api/reason-ai`, `/api/search`, `/api/card-ai-analysis`)
  * mark a refused use with the `x-plan-limit` header. Rather than teach every
- * caller of those routes to open a dialog, `watchPlanLimits` wraps
+ * caller of those routes to render upgrade UI, `watchPlanLimits` wraps
  * `window.fetch` once and reports any response carrying the header, and
- * `PlanLimitDialog` subscribes to show the pricing cards. Callers still get
- * the `429` back and handle it as before. No React here, so it tests without
- * a DOM.
+ * `PlanLimitDialog` subscribes to show an inline on-page error with the
+ * pricing cards. Callers still get the `429` back and handle it as before.
+ * No React here, so it tests without a DOM.
  */
 
 const METRICS: readonly DailyMetric[] = ["llmRequests", "cardAiAnalyses", "cardSearches"];
@@ -17,7 +17,7 @@ const METRICS: readonly DailyMetric[] = ["llmRequests", "cardAiAnalyses", "cardS
 type Listener = (metric: DailyMetric) => void;
 const listeners = new Set<Listener>();
 
-/** Opens the pricing dialog for `metric`, for a caller that learns of a limit some other way. */
+/** Shows the inline plan-limit error for `metric`, for a caller that learns of a limit some other way. */
 export function raisePlanLimit(metric: DailyMetric): void {
   for (const listener of listeners) listener(metric);
 }
@@ -40,7 +40,8 @@ const WATCHED = Symbol.for("debate-ai.planLimitWatcher");
 
 /**
  * Wraps `target.fetch` (the window by default) so plan-limit refusals raise
- * the dialog. Idempotent per target; returns a function that restores it.
+ * the inline error panel. Idempotent per target; returns a function that
+ * restores it.
  */
 export function watchPlanLimits(target: { fetch: typeof fetch } = globalThis): () => void {
   const current = target.fetch as typeof fetch & { [WATCHED]?: boolean };

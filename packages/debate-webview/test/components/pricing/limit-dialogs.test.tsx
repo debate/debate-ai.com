@@ -87,15 +87,18 @@ describe("PlanLimitDialog", () => {
     const { calls } = subscriptionRoute(info());
     mount(<PlanLimitDialog />);
     await flush();
+    expect(document.querySelector("[data-plan-limit-panel]")).toBeNull();
     expect(document.querySelector("[role=dialog]")).toBeNull();
     expect(calls).toHaveLength(0);
     expect(bus.watchPlanLimits).toHaveBeenCalledTimes(1);
   });
 
-  it("opens with the plans, today's usage and the own-key option when an AI limit is hit", async () => {
+  it("shows an inline error with the plans, today's usage and the own-key option when an AI limit is hit", async () => {
     subscriptionRoute(info());
     mount(<PlanLimitDialog />);
     await fire(bus.state.planLimit, "llmRequests");
+    expect(document.querySelector("[role=dialog]")).toBeNull();
+    expect(document.querySelector("[data-plan-limit-panel][role=alert]")).not.toBeNull();
     expect(bodyText()).toContain("You've reached today's AI requests limit");
     expect(bodyText()).toContain("Today: 12 AI requests · 3 card AI analyses · 7 card searches.");
     expect(testId("plans")?.textContent).toBe("2 plans");
@@ -130,20 +133,21 @@ describe("PlanLimitDialog", () => {
         }) as unknown as typeof fetch;
       },
     ],
-  ])("stays closed when %s", async (_name, arrange) => {
+  ])("stays hidden when %s", async (_name, arrange) => {
     arrange();
     mount(<PlanLimitDialog />);
     await fire(bus.state.planLimit, "llmRequests");
+    expect(document.querySelector("[data-plan-limit-panel]")).toBeNull();
     expect(document.querySelector("[role=dialog]")).toBeNull();
   });
 
-  it("closes from the dialog's close button", async () => {
+  it("dismisses from the panel's close button", async () => {
     subscriptionRoute(info());
     mount(<PlanLimitDialog />);
     await fire(bus.state.planLimit, "llmRequests");
-    click(document.querySelector<HTMLButtonElement>("[role=dialog] button[class*=absolute], [role=dialog] button:has(.sr-only)")!);
+    click(document.querySelector<HTMLButtonElement>("[data-plan-limit-panel] button[aria-label=Dismiss]")!);
     await flush();
-    expect(document.querySelector("[role=dialog]")).toBeNull();
+    expect(document.querySelector("[data-plan-limit-panel]")).toBeNull();
   });
 });
 

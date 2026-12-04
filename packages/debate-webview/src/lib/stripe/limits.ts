@@ -76,8 +76,8 @@ export const DAILY_LIMIT_KEY: Readonly<Record<DailyMetric, keyof TierLimits>> = 
 /**
  * Response header a metered API route sets on its `429` when a daily plan
  * limit refuses a use; its value is the `DailyMetric`. The client watches for
- * it (`plan-limit.ts`) to open the pricing dialog, since the plans are only
- * shown when a limit is hit.
+ * it (`plan-limit.ts`) to show the inline plan-limit error, since the plans
+ * are only shown when a limit is hit.
  */
 export const PLAN_LIMIT_HEADER = "x-plan-limit";
 

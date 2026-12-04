@@ -13,7 +13,7 @@
  * this browser or any other.
  *
  * Mounted in the app shell next to the other session-aware
- * chrome (the sign-in prompt, the plan-limit dialog), so the
+ * chrome (the sign-in prompt, the plan-limit inline error), so the
  * welcome can appear over whatever page the sign-in redirect
  * lands on.
  *
