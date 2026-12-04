@@ -7,11 +7,10 @@ import {
   StripeSignatureError,
   subscriptionUpdateForEvent,
 } from "@debate-ai/webview/lib/stripe/webhook"
-import { ACTIVE_STATUSES } from "@debate-ai/webview/lib/stripe/plans"
 import { fetchSubscription, saveSubscriptionUpdate } from "@/lib/stripe/store"
 import { creditTopUp } from "@/lib/market/queries"
 import { topUpForEvent } from "@debate-ai/file-market"
-import { redeemReferralOnSubscribe } from "@/lib/referrals/queries"
+import { redeemReferralOnSubscribe, REFERRAL_REWARD_STATUSES } from "@/lib/referrals/queries"
 
 /**
  * Stripe webhook endpoint — register `https://debate-ai.com/api/stripe/webhook`
@@ -30,9 +29,10 @@ import { redeemReferralOnSubscribe } from "@/lib/referrals/queries"
  * out, tagged with the buyer's `client_reference_id`); a paid one credits the
  * buyer's wallet once per session.
  *
- * When a subscription becomes active (or stays active) for a referred friend,
- * the referral program credits both wallets once — $10 to the referrer and a
- * $10 welcome bonus to the friend (`lib/referrals/queries.ts`).
+ * When a referred friend's subscription is past trial and charged (`active` —
+ * never while `trialing`), the referral program credits both wallets once —
+ * $10 to the referrer and a $10 welcome bonus to the friend
+ * (`lib/referrals/queries.ts`), subject to the per-referrer and monthly caps.
  *
  * Responds 400 to an unverifiable request (Stripe will not retry those), 500
  * when the write fails (Stripe retries), and 200 otherwise — including for
@@ -81,7 +81,8 @@ export async function POST(req: NextRequest) {
     const db = await getDBFromContext()
     const userId = await saveSubscriptionUpdate(db, merged)
     let referralRewarded = false
-    if (userId && merged.status && ACTIVE_STATUSES.has(merged.status)) {
+    // Only past-trial charged subscriptions (`active`) unlock referral credits.
+    if (userId && merged.status && REFERRAL_REWARD_STATUSES.has(merged.status)) {
       try {
         referralRewarded = await redeemReferralOnSubscribe(db, userId)
       } catch (error) {

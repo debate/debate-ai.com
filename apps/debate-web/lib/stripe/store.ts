@@ -41,8 +41,9 @@ function definedOnly<T extends object>(value: T): Partial<T> {
  * `client_reference_id` (someone opened the bare Payment Link) is attributed
  * by matching the checkout email to an account instead.
  *
- * Returns the account id the row is linked to (from the event, or resolved
- * from email), so callers such as the referral redeem can act on it.
+ * Returns the account id the row is linked to (from the event, email, or an
+ * earlier checkout that already linked this `subscriptionId`), so callers such
+ * as the referral redeem can act on trial→active updates that carry no user id.
  */
 export async function saveSubscriptionUpdate(db: any, update: SubscriptionUpdate): Promise<string | null> {
   let userId = update.userId;
@@ -53,6 +54,14 @@ export async function saveSubscriptionUpdate(db: any, update: SubscriptionUpdate
       .where(eq(user.email, update.email.toLowerCase()))
       .limit(1);
     userId = match?.id;
+  }
+  if (!userId) {
+    const [existing] = await db
+      .select({ userId: stripeSubscriptions.userId })
+      .from(stripeSubscriptions)
+      .where(eq(stripeSubscriptions.subscriptionId, update.subscriptionId))
+      .limit(1);
+    userId = existing?.userId ?? undefined;
   }
 
   const values = definedOnly({ ...update, userId, updatedAt: new Date() });
