@@ -37,11 +37,87 @@ export type MonthlyUsersResult =
   | { ok: true; status: 200; body: MonthlyUsersResponse }
   | { ok: false; status: number; error: string; message: string };
 
+/** Presence of one env binding. Never carries the value. */
+export type AmplitudeKeyPresence = "set" | "missing";
+
+export type AmplitudeHostRegion = "us" | "eu" | "custom";
+
+export type AmplitudeApiProbeStatus =
+  | "ok"
+  | "unauthorized"
+  | "error"
+  | "unreachable"
+  | "skipped";
+
+/**
+ * Admin debug payload for the Monthly users card: which Amplitude pieces the
+ * Worker has, and whether a short Dashboard REST call succeeds. Never includes
+ * key or secret values.
+ */
+export interface AmplitudeConnectionStatus {
+  apiKey: { status: AmplitudeKeyPresence };
+  secretKey: {
+    status: AmplitudeKeyPresence;
+    /**
+     * True when the secret came from `AMPLITUDE_SECRET` because
+     * `AMPLITUDE_SECRET_KEY` was unset. Both names are accepted.
+     */
+    usingAmplitudeSecretAlias: boolean;
+  };
+  host: {
+    /** Whether `AMPLITUDE_API_HOST` itself is set (else the US default is used). */
+    configured: boolean;
+    /** Effective host the Worker would call (trailing slashes stripped). */
+    value: string;
+    region: AmplitudeHostRegion;
+  };
+  api: {
+    status: AmplitudeApiProbeStatus;
+    httpStatus?: number;
+    message: string;
+  };
+  /**
+   * Reminder that production has two Workers (`debate-ai-com` for debate-ai.com
+   * / ss.ebate.app, `d-ebate-app` for d.ebate.app / ebate.app) and secrets must
+   * be set on the one serving this hostname.
+   */
+  workerHint: string;
+}
+
+export const AMPLITUDE_WORKER_HINT =
+  "Production serves two Workers: debate-ai.com and ss.ebate.app use debate-ai-com; d.ebate.app and ebate.app use d-ebate-app. Set AMPLITUDE_API_KEY and AMPLITUDE_SECRET_KEY (or AMPLITUDE_SECRET) on the Worker that handles this hostname.";
+
+const EU_AMPLITUDE_HOST = "https://analytics.eu.amplitude.com";
+
 const cache = new Map<string, { expires: number; body: MonthlyUsersResponse }>();
 
 /** Empties the in-memory cache; tests use it between cases. */
 export function clearMonthlyUsersCache() {
   cache.clear();
+}
+
+function readKey(name: string): string | undefined {
+  const raw = getEnv(name);
+  const trimmed = raw?.trim();
+  return trimmed || undefined;
+}
+
+/**
+ * Dashboard REST secret: prefers `AMPLITUDE_SECRET_KEY`, then the shorter
+ * `AMPLITUDE_SECRET` alias used on some production Workers.
+ */
+export function readAmplitudeSecretKey(): { value: string | undefined; usingAlias: boolean } {
+  const preferred = readKey("AMPLITUDE_SECRET_KEY");
+  if (preferred) return { value: preferred, usingAlias: false };
+  const alias = readKey("AMPLITUDE_SECRET");
+  if (alias) return { value: alias, usingAlias: true };
+  return { value: undefined, usingAlias: false };
+}
+
+export function classifyAmplitudeHost(host: string): AmplitudeHostRegion {
+  if (host === DEFAULT_AMPLITUDE_HOST) return "us";
+  if (host === EU_AMPLITUDE_HOST) return "eu";
+  return "custom";
 }
 
 export function parseMetric(raw: string | null | undefined): AmplitudeMetric {
@@ -81,14 +157,14 @@ export async function getMonthlyUsers(
   months: number,
   now = new Date(),
 ): Promise<MonthlyUsersResult> {
-  const apiKey = getEnv("AMPLITUDE_API_KEY");
-  const secretKey = getEnv("AMPLITUDE_SECRET_KEY");
+  const apiKey = readKey("AMPLITUDE_API_KEY");
+  const { value: secretKey } = readAmplitudeSecretKey();
   if (!apiKey || !secretKey) {
     return {
       ok: false,
       status: 503,
       error: "amplitude_not_configured",
-      message: "Set AMPLITUDE_API_KEY and AMPLITUDE_SECRET_KEY to load Amplitude data.",
+      message: "Set AMPLITUDE_API_KEY and AMPLITUDE_SECRET_KEY (or AMPLITUDE_SECRET) to load Amplitude data.",
     };
   }
 
@@ -130,4 +206,86 @@ export async function getMonthlyUsers(
   if (cache.size >= MAX_CACHE_ENTRIES) cache.delete(cache.keys().next().value as string);
   cache.set(url, { expires: now.getTime() + CACHE_TTL_MS, body });
   return { ok: true, status: 200, body };
+}
+
+/**
+ * Checks which Amplitude env bindings this Worker has and probes `/api/2/users`
+ * with a one-window request when both keys are present. Safe for the admin UI:
+ * never returns key or secret values, only presence and probe outcome.
+ */
+export async function getAmplitudeConnectionStatus(now = new Date()): Promise<AmplitudeConnectionStatus> {
+  const apiKey = readKey("AMPLITUDE_API_KEY");
+  const { value: secretKey, usingAlias } = readAmplitudeSecretKey();
+  const hostValue = trimHost(getEnv("AMPLITUDE_API_HOST"));
+  const hostConfigured = Boolean(readKey("AMPLITUDE_API_HOST"));
+
+  const base: AmplitudeConnectionStatus = {
+    apiKey: { status: apiKey ? "set" : "missing" },
+    secretKey: {
+      status: secretKey ? "set" : "missing",
+      usingAmplitudeSecretAlias: usingAlias,
+    },
+    host: {
+      configured: hostConfigured,
+      value: hostValue,
+      region: classifyAmplitudeHost(hostValue),
+    },
+    api: {
+      status: "skipped",
+      message: "Skipped until both AMPLITUDE_API_KEY and AMPLITUDE_SECRET_KEY (or AMPLITUDE_SECRET) are set.",
+    },
+    workerHint: AMPLITUDE_WORKER_HINT,
+  };
+
+  if (!apiKey || !secretKey) return base;
+
+  const params = new URLSearchParams({
+    start: formatAmplitudeDate(new Date(now.getTime() - WINDOW_DAYS * DAY_MS)),
+    end: formatAmplitudeDate(now),
+    i: String(WINDOW_DAYS),
+    m: "active",
+  });
+  const url = `${hostValue}/api/2/users?${params}`;
+
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      headers: { Authorization: `Basic ${btoa(`${apiKey}:${secretKey}`)}` },
+    });
+  } catch {
+    return {
+      ...base,
+      api: { status: "unreachable", message: "Could not reach Amplitude from this Worker." },
+    };
+  }
+
+  // Drain the body so the connection can close; never return it.
+  await response.arrayBuffer().catch(() => null);
+
+  if (response.ok) {
+    return {
+      ...base,
+      api: { status: "ok", httpStatus: response.status, message: "Dashboard REST API accepted the credentials." },
+    };
+  }
+
+  if (response.status === 401 || response.status === 403) {
+    return {
+      ...base,
+      api: {
+        status: "unauthorized",
+        httpStatus: response.status,
+        message: "Amplitude rejected the credentials (check the API key, secret key, and host region).",
+      },
+    };
+  }
+
+  return {
+    ...base,
+    api: {
+      status: "error",
+      httpStatus: response.status,
+      message: `Amplitude responded with ${response.status}.`,
+    },
+  };
 }
