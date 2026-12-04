@@ -65,6 +65,41 @@ describe("getPast / getFuture / show helpers", () => {
     expect(showDate(props)).toMatch(/2030|Feb/);
     expect(showTime(props)).toMatch(/4:30|16:30/);
     expect(showDateTime(props)).toMatch(/2030|Feb/);
+    expect(showDate({ ...props, format: "iso" })).toBe("2030-02-01");
+    expect(showDate({ ...props, format: "full" })).toMatch(/February|2030/);
+    expect(showDate({ ...props, format: "long" })).toMatch(/Feb|February|2030/);
+    expect(showDate({ ...props, format: "medium" })).toMatch(/Feb/);
+    expect(showDate({ ...props, format: "short" })).toMatch(/Feb|1/);
+    expect(getPast({ months: 1, years: 0, hours: 1, minutes: 5 })).toBeInstanceOf(Date);
+    expect(getFuture({ months: 1, years: 0, hours: 1, minutes: 5 })).toBeInstanceOf(Date);
+    expect(getWeek(null as never)).toBeGreaterThan(0);
+    expect(schoolYearDateRange(new Date("2030-08-01"))).toMatchObject({
+      start: expect.any(Date),
+      end: expect.any(Date),
+    });
+    expect(parseDateTime({}).isValid).toBe(true);
+    expect(showTime({ ...props, format: "short" })).toMatch(/a|p|AM|PM|:/i);
+    expect(showDateTime({ ...props, format: "full" })).toMatch(/2030|Feb/);
+    expect(
+      showDateRange({
+        startISO: "2030-02-01T16:00:00.000Z",
+        endISO: "2030-02-01T20:00:00.000Z",
+        tz: "UTC",
+        mode: "datetime",
+        format: "short",
+        showTz: true,
+      }),
+    ).toBeTruthy();
+    expect(
+      showDateRange({
+        startISO: "2030-02-01T16:00:00.000Z",
+        endISO: "2030-02-01T20:00:00.000Z",
+        tz: "UTC",
+        mode: "time",
+        format: "long",
+        showFullTz: true,
+      }),
+    ).toBeTruthy();
   });
 
   it("formats a same-day and multi-day range", () => {
