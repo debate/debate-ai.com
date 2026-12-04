@@ -52,6 +52,11 @@ vi.mock("../../../src/components/settings/sections/OwnAiKeySection", () => ({
 import { OwnAiKeyDialog } from "../../../src/components/pricing/OwnAiKeyDialog";
 import { PlanLimitDialog } from "../../../src/components/pricing/PlanLimitDialog";
 import { SubscriptionDialog } from "../../../src/components/pricing/SubscriptionDialog";
+import {
+  clearPendingReferralCode,
+  clearReferralInviteAwareness,
+  saveReferralInviteAwareness,
+} from "../../../src/lib/referrals/pending-code";
 import { act } from "react";
 import { bodyText, click, cleanup, flush, installDomShims, mockFetch, mount } from "../../helpers/dom";
 
@@ -60,9 +65,13 @@ beforeEach(() => {
   bus.state.planLimit = null;
   bus.state.aiKeyNeeded = null;
   bus.state.subscription = null;
+  clearPendingReferralCode();
+  clearReferralInviteAwareness();
 });
 afterEach(() => {
   cleanup();
+  clearPendingReferralCode();
+  clearReferralInviteAwareness();
   vi.clearAllMocks();
 });
 
@@ -230,5 +239,15 @@ describe("SubscriptionDialog", () => {
     click(testId("key-form")!);
     await flush();
     expect(document.querySelector("[role=dialog]")).toBeNull();
+  });
+
+  it("reminds invitees about the welcome bonus when upgrading later", async () => {
+    saveReferralInviteAwareness("give10me");
+    subscriptionRoute(info());
+    mount(<SubscriptionDialog />);
+    await fire(bus.state.subscription);
+    expect(bodyText()).toContain("Your invite is saved");
+    expect(bodyText()).toContain("GIVE10ME");
+    expect(bodyText()).toContain("$10 welcome bonus");
   });
 });
