@@ -43,8 +43,8 @@ import { cn } from "../ui/lib/utils";
  *
  * `.ribbon-center` — the opt-in doc-name chip — trails the rows at intrinsic
  * width. Leftover strip width goes to `.ribbon-rows` (not the chip), and
- * visible icon groups pack left (`flex-start`) so slack trails the last
- * control instead of opening blank gutters between clusters.
+ * visible icon groups in each row spread with `space-between` so slack is
+ * shared across the bar instead of pooling as empty space on the right.
  */
 const RIBBON_MARKUP = `
 <header id="ribbon" class="dec-ribbon">
