@@ -8,6 +8,10 @@
  * the same toolbar controls, but linkable, shareable, indexable, and with
  * room for the sentences to be read rather than squinted at through a modal.
  *
+ * `?embed=1` is a compact layout for iframes: no app sidebar, related list,
+ * or team-stats column — just the player, titles, controls and speech tabs.
+ * The copy-format menu's "Embed HTML…" item hands out that iframe snippet.
+ *
  * ## It is the only player while it is mounted
  *
  * The library's rule is that exactly one YouTube embed exists at a time —
@@ -53,13 +57,14 @@
 
 import type React from "react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { AlertCircle, Clock, Eye, ListChecks, ListOrdered, ListPlus, Loader2 } from "lucide-react"
 import { CommentSection } from "@debate-ai/comments"
 import { SpeechStartsDialog, type SpeechDetectionControl } from "@debate-ai/timer"
 import { ViewCount } from "@debate-ai/rankings/src/view-count"
 
 import { WatchToolbar } from "../../components/videos/watch/WatchToolbar"
+import { GetEmbedCodeDialog } from "../../components/videos/watch/GetEmbedCodeDialog"
 import { PlayerIconButton } from "../../components/videos/player/PlayerIconButton"
 import { AddToPlaylistButton, addToPlaylistLabel } from "../../components/videos/playlists/AddToPlaylistButton"
 import { VideoDateBadge } from "../../components/videos/card/VideoDateBadge"
@@ -158,6 +163,7 @@ import { videoComputedTitle, videoDisplayTitle } from "../../lib/computed-title"
 import { DebateFlowChartButton } from "../../components/videos/watch/flow-chart/DebateFlowChartButton"
 import { videoPageTitle, type VideoPageTitleRanks } from "../../lib/video-page-title"
 import { formatVideoCopy, type CopyFormat } from "../../lib/copy-format"
+import { isVideoEmbedSearch, videoEmbedUrl } from "../../lib/video-embed"
 import {
   START_SPEECH_LABELS,
   START_SPEECH_PREFERENCES,
@@ -257,6 +263,10 @@ export function VideoWatchPage({
   titleRanks,
 }: VideoWatchPageProps) {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  /** Compact layout for iframe embeds: player, titles, controls, speech tabs only. */
+  const isEmbed = isVideoEmbedSearch(searchParams)
+  const [embedDialogOpen, setEmbedDialogOpen] = useState(false)
 
   // The playlist already lists its members; the related rows need not repeat them.
   const related = useMemo(() => {
@@ -963,6 +973,16 @@ export function VideoWatchPage({
     [copyInFormat],
   )
 
+  /** Absolute `?embed=1` URL for the iframe snippet in the copy menu. */
+  const embedSrc = useMemo(() => {
+    const path = videoRouteHref(video)
+    const absolute =
+      typeof window !== "undefined"
+        ? new URL(path, window.location.origin).href
+        : `https://debate-ai.com${path}`
+    return videoEmbedUrl(absolute)
+  }, [video])
+
   // The mini player window takes over playback from here, so this embed
   // pauses first — two copies of one round talking over each other is the
   // thing the one-player rule exists to prevent. The window opens at the
@@ -1118,14 +1138,14 @@ export function VideoWatchPage({
     </div>
   )
 
-  return (
-    <LecturesSidebarShell
-      dockSlot={dockSlot}
-      accountSlot={accountSlot}
-      counts={quickLinkCounts}
-    >
-      <div className="min-h-screen bg-background p-3 sm:p-6 space-y-6">
-        <div className="grid grid-cols-1 gap-4 lg:gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:has-[>aside:empty]:grid-cols-1 items-start">
+  const page = (
+      <div className={cn("min-h-screen bg-background space-y-6", isEmbed ? "p-2 sm:p-3" : "p-3 sm:p-6")}>
+        <div
+          className={cn(
+            "grid grid-cols-1 gap-4 items-start",
+            !isEmbed && "lg:gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:has-[>aside:empty]:grid-cols-1",
+          )}
+        >
           <div className="min-w-0 space-y-3 bg-background">
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-start gap-1.5 flex-wrap min-w-0">
@@ -1342,7 +1362,8 @@ export function VideoWatchPage({
                  onAddToQueue={() => addToQueue(videoId, title, videoMeta)}
                  onCopyLink={handleCopyLink}
                  onCopyFormatChange={handleCopyFormatChange}
-                 onOpenMiniWindow={handleOpenMiniWindow}
+                 onOpenEmbedCode={() => setEmbedDialogOpen(true)}
+                 onOpenMiniWindow={isEmbed ? undefined : handleOpenMiniWindow}
                  onPopOut={handlePopOut}
                  onClose={handleClose}
                />
@@ -1431,13 +1452,15 @@ export function VideoWatchPage({
             )}
 
             {/* A "Your drills" card's rebuttal redo (`?redo=<drillId>`); nothing otherwise. */}
-            <WatchRebuttalRedo
-              videoId={videoId}
-              videoTitle={title}
-              speeches={speeches}
-              round={roundContext}
-              roundTranscript={roundTranscript}
-            />
+            {!isEmbed && (
+              <WatchRebuttalRedo
+                videoId={videoId}
+                videoTitle={title}
+                speeches={speeches}
+                round={roundContext}
+                roundTranscript={roundTranscript}
+              />
+            )}
 
             {/* The speeches, wide under the player: a set height, so every
                 tab scrolls inside it instead of stretching the page. */}
@@ -1466,7 +1489,7 @@ export function VideoWatchPage({
               </div>
             )}
 
-            <WatchStackPlaylist current={video} stack={stack} />
+            {!isEmbed && <WatchStackPlaylist current={video} stack={stack} />}
 
             {/* Neither the title nor the upload's description is shown under
                 the player: both only restate the tournament, teams and
@@ -1482,94 +1505,123 @@ export function VideoWatchPage({
                 something about. A comment thread higher up would compete with
                 the player; below "Related videos" it would compete with the
                 next video, and nobody scrolls that far. */}
-            <div className="border-t border-border pt-5">
-              <CommentSection resourceType="video" resourceId={videoId} hideHeading />
-            </div>
+            {!isEmbed && (
+              <div className="border-t border-border pt-5">
+                <CommentSection resourceType="video" resourceId={videoId} hideHeading />
+              </div>
+            )}
           </div>
 
           {/* The two teams' rankings, small and stacked Aff above Neg beside
               the player; empty (and the column dropped) when the rankings
-              know neither team. */}
-          <aside className="min-w-0 space-y-3 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
-            <WatchRankingsPrediction video={video} />
-            <WatchTeamStats video={video} compact />
-          </aside>
+              know neither team. Omitted in embed mode. */}
+          {!isEmbed && (
+            <aside className="min-w-0 space-y-3 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
+              <WatchRankingsPrediction video={video} />
+              <WatchTeamStats video={video} compact />
+            </aside>
+          )}
         </div>
 
         {/* Above the related videos, and it drives them: a search replaces
             the list under the player with the library's matches, without
             leaving the page, so the video above keeps playing while the
             reader picks — and queues — what comes next. Clearing it brings
-            the related videos back. */}
-        <WatchSearchBox
-          onSearch={setRelatedQuery}
-          onClear={() => setRelatedQuery("")}
-          activeQuery={relatedQuery}
-          className="max-w-2xl"
-        />
+            the related videos back. Hidden in embed mode. */}
+        {!isEmbed && (
+          <>
+            <WatchSearchBox
+              onSearch={setRelatedQuery}
+              onClear={() => setRelatedQuery("")}
+              activeQuery={relatedQuery}
+              className="max-w-2xl"
+            />
 
-        {(relatedQuery || related.length > 0) && (
-          <section className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                {relatedQuery ? `Results for “${relatedQuery}”` : "Related videos"}
-              </h2>
-              {listedVideos.length > 0 && listedDurationTotal > 0 && (
-                <span
-                  className="inline-flex items-center gap-1 text-xs tabular-nums text-muted-foreground"
-                  title="Combined length of the listed videos with a stored duration"
-                >
-                  <Clock className="h-3 w-3" aria-hidden="true" />
-                  {formatVideoDuration(listedDurationTotal)} total
-                </span>
-              )}
-              {relatedQuery && searchFeed.isLoading && (
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" aria-label="Searching" />
-              )}
-              {unqueuedListed.length > 0 && (
-                <button
-                  type="button"
-                  onClick={queueAllListed}
-                  className="ml-auto inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-accent"
-                >
-                  <ListPlus className="h-3.5 w-3.5" />
-                  Queue all ({unqueuedListed.length})
-                </button>
-              )}
-            </div>
-            {/* Rows rather than the card grid: a related list is a handful of
-                videos to pick the next one from, and rows put their dates and
-                view counts in one sortable column each — the grid's cards
-                spread the same fields across a wall of thumbnails. Opening
-                sorted newest-first, since nothing ranks this list otherwise;
-                the Date header flips it, and the other columns re-sort it.
-                The queue rides alongside: this is the page where videos get
-                lined up, and the floating player that normally shows "Up
-                next" is stood down while it is open. */}
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
-              {listedVideos.length > 0 ? (
-                <VideoListRows
-                  videos={listedVideos}
-                  videoContainerRef={viewState.videoContainerRef}
-                  onHideVideo={viewActions.hideVideo}
-                  onUnhideVideo={viewActions.unhideVideo}
-                  hiddenVideos={viewState.hiddenVideos}
-                  grouped={false}
-                  defaultSort={{ column: "date", direction: "desc" }}
-                  onSearch={setRelatedQuery}
-                />
-              ) : (
-                <p className="rounded-md border border-dashed border-border px-4 py-6 text-sm text-muted-foreground">
-                  {searchFeed.isLoading
-                    ? "Searching…"
-                    : searchFeed.errorMessage || `No videos match “${relatedQuery}”.`}
-                </p>
-              )}
-              <WatchQueuePanel className="lg:sticky lg:top-6" />
-            </div>
-          </section>
+            {(relatedQuery || related.length > 0) && (
+              <section className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                    {relatedQuery ? `Results for “${relatedQuery}”` : "Related videos"}
+                  </h2>
+                  {listedVideos.length > 0 && listedDurationTotal > 0 && (
+                    <span
+                      className="inline-flex items-center gap-1 text-xs tabular-nums text-muted-foreground"
+                      title="Combined length of the listed videos with a stored duration"
+                    >
+                      <Clock className="h-3 w-3" aria-hidden="true" />
+                      {formatVideoDuration(listedDurationTotal)} total
+                    </span>
+                  )}
+                  {relatedQuery && searchFeed.isLoading && (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" aria-label="Searching" />
+                  )}
+                  {unqueuedListed.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={queueAllListed}
+                      className="ml-auto inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+                    >
+                      <ListPlus className="h-3.5 w-3.5" />
+                      Queue all ({unqueuedListed.length})
+                    </button>
+                  )}
+                </div>
+                {/* Rows rather than the card grid: a related list is a handful of
+                    videos to pick the next one from, and rows put their dates and
+                    view counts in one sortable column each — the grid's cards
+                    spread the same fields across a wall of thumbnails. Opening
+                    sorted newest-first, since nothing ranks this list otherwise;
+                    the Date header flips it, and the other columns re-sort it.
+                    The queue rides alongside: this is the page where videos get
+                    lined up, and the floating player that normally shows "Up
+                    next" is stood down while it is open. */}
+                <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
+                  {listedVideos.length > 0 ? (
+                    <VideoListRows
+                      videos={listedVideos}
+                      videoContainerRef={viewState.videoContainerRef}
+                      onHideVideo={viewActions.hideVideo}
+                      onUnhideVideo={viewActions.unhideVideo}
+                      hiddenVideos={viewState.hiddenVideos}
+                      grouped={false}
+                      defaultSort={{ column: "date", direction: "desc" }}
+                      onSearch={setRelatedQuery}
+                    />
+                  ) : (
+                    <p className="rounded-md border border-dashed border-border px-4 py-6 text-sm text-muted-foreground">
+                      {searchFeed.isLoading
+                        ? "Searching…"
+                        : searchFeed.errorMessage || `No videos match “${relatedQuery}”.`}
+                    </p>
+                  )}
+                  <WatchQueuePanel className="lg:sticky lg:top-6" />
+                </div>
+              </section>
+            )}
+          </>
         )}
       </div>
-    </LecturesSidebarShell>
+  )
+
+  return (
+    <>
+      <GetEmbedCodeDialog
+        open={embedDialogOpen}
+        onOpenChange={setEmbedDialogOpen}
+        embedSrc={embedSrc}
+        title={pageTitle}
+      />
+      {isEmbed ? (
+        page
+      ) : (
+        <LecturesSidebarShell
+          dockSlot={dockSlot}
+          accountSlot={accountSlot}
+          counts={quickLinkCounts}
+        >
+          {page}
+        </LecturesSidebarShell>
+      )}
+    </>
   )
 }
