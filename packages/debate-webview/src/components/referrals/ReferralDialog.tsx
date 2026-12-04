@@ -18,6 +18,7 @@ interface ReferralSummary {
   earnedCents: number
   pendingCount: number
   rewardedCount: number
+  maxRewardsPerReferrer: number
   claimedAsReferee: { code: string; status: string } | null
 }
 
@@ -88,7 +89,7 @@ export function ReferralDialog() {
   const shareLink = async () => {
     if (!shareUrl || !info) return
     const title = "Debate AI — Give $10, Get $10"
-    const text = `Join Debate AI with my link — you get ${formatDollars(info.welcomeCents)} in credits when you subscribe, and I get ${formatDollars(info.rewardCents)} too.`
+    const text = `Join Debate AI with my link — you get ${formatDollars(info.welcomeCents)} in credits after your first Pro payment (past any trial), and I get ${formatDollars(info.rewardCents)} too.`
     if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
       try {
         await navigator.share({ title, text, url: shareUrl })
@@ -109,7 +110,8 @@ export function ReferralDialog() {
             Give $10, Get $10
           </DialogTitle>
           <DialogDescription>
-            Share Debate AI with a friend. When they subscribe to Pro, you both get $10 in wallet credits.
+            Share Debate AI with a friend. After their first Pro payment (past any free trial), you both get $10 in
+            wallet credits — up to {info?.maxRewardsPerReferrer ?? 5} successful referrals per account.
           </DialogDescription>
         </DialogHeader>
 
@@ -150,21 +152,27 @@ export function ReferralDialog() {
                 <p className="text-xs text-muted-foreground">Credits earned</p>
               </div>
               <div>
-                <p className="text-lg font-semibold tabular-nums text-foreground">{info.rewardedCount}</p>
-                <p className="text-xs text-muted-foreground">Friends subscribed</p>
+                <p className="text-lg font-semibold tabular-nums text-foreground">
+                  {info.rewardedCount}/{info.maxRewardsPerReferrer}
+                </p>
+                <p className="text-xs text-muted-foreground">Rewards earned</p>
               </div>
               <div>
                 <p className="text-lg font-semibold tabular-nums text-foreground">{info.pendingCount}</p>
-                <p className="text-xs text-muted-foreground">Waiting on Pro</p>
+                <p className="text-xs text-muted-foreground">Waiting on payment</p>
               </div>
             </section>
 
             <section className="space-y-1 text-sm text-muted-foreground">
               <p>
-                You earn {formatDollars(info.rewardCents)} when a friend signs up for Pro. They get{" "}
-                {formatDollars(info.welcomeCents)} as a welcome bonus on that same subscription.
+                You earn {formatDollars(info.rewardCents)} when a friend&apos;s card is charged for Pro after any trial.
+                They get {formatDollars(info.welcomeCents)} as a welcome bonus on that same first payment. Trial
+                periods do not count.
               </p>
-              <p>Credits land in your File Market wallet and can buy research files.</p>
+              <p>
+                Cap: {info.maxRewardsPerReferrer} successful rewards per referrer. Credits land in your File Market
+                wallet and can buy research files.
+              </p>
             </section>
           </div>
         ) : (
