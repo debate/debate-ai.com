@@ -22,7 +22,7 @@ export interface DigestEmailProps {
   videos?: DigestEmailItem[];
   /** Practice drills that can be started from those videos. An empty list drops the section. */
   drills?: DigestEmailItem[];
-  /** What the digest covers, e.g. "Nov 17 – Dec 1". */
+  /** What the digest covers, e.g. "Nov 24 – Dec 1". */
   periodLabel?: string;
 }
 
@@ -55,7 +55,7 @@ function DigestSection({ heading, items, baseUrl }: { heading: string; items: Di
 }
 
 /**
- * The biweekly digest: the newest files, videos and the practice drills those
+ * The weekly digest: the newest files, videos and the practice drills those
  * videos open up, each linked to its page. A section with no items is left
  * out, so the sender only has to skip the email when all three are empty.
  */
@@ -71,7 +71,7 @@ export function DigestEmail({ name, baseUrl, files = [], videos = [], drills = [
     <EmailLayout
       preview="The newest files, videos and practice drills on Debate AI."
       baseUrl={baseUrl}
-      footerNote="You get this digest every two weeks. Turn it off any time under Settings → Notifications → Digest."
+      footerNote="You get this digest every week. Turn it off any time under Settings → Notifications → Digest."
     >
       <EmailHeading>{firstName ? `${firstName}, here's what's new` : "Here's what's new"}</EmailHeading>
       <EmailText>
@@ -90,7 +90,7 @@ export function DigestEmail({ name, baseUrl, files = [], videos = [], drills = [
 
 DigestEmail.PreviewProps = {
   name: "Morgan Patel",
-  periodLabel: "Nov 17 – Dec 1",
+  periodLabel: "Nov 24 – Dec 1",
   files: [
     { title: "Aff — Tax Reform Advantage", href: "/vcx27/aff/tax-reform-advantage", detail: "Policy · 42 cards" },
     { title: "Neg — Spending Disadvantage", href: "/vcx27/neg/spending-da", detail: "Policy · 18 pages" },

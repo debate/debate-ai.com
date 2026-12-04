@@ -65,6 +65,15 @@ describe("configuration", () => {
     expect((await res.json()).error).toBe("amplitude_not_configured");
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("accepts AMPLITUDE_SECRET when AMPLITUDE_SECRET_KEY is unset", async () => {
+    delete env.AMPLITUDE_SECRET_KEY;
+    env.AMPLITUDE_SECRET = "alias-secret";
+    fetchMock.mockResolvedValue(amplitude(payload));
+    const res = await call();
+    expect(res.status).toBe(200);
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe(`Basic ${btoa("key-123:alias-secret")}`);
+  });
 });
 
 describe("success", () => {

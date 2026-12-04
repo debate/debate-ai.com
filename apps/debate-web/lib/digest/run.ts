@@ -1,13 +1,13 @@
 /**
- * @fileoverview The biweekly digest end to end: build it, preview it, send a
- * test to one admin, and the scheduled run the Worker's cron calls.
+ * @fileoverview The weekly digest end to end: build it, preview it, send a
+ * test to chosen addresses, and the scheduled run the Worker's cron calls.
  *
  * Everything that touches the outside world is a dependency (`DigestDeps`), so
  * tests drive the whole flow with an in-memory database, a fake renderer and a
  * fake transport and never send mail.
  *
  * The scheduled run sends only when all of these hold: sending was turned on
- * by an admin (off by default), two weeks have passed since the last send,
+ * by an admin (off by default), a week has passed since the last send,
  * something new was published, a mail provider is configured and at least one
  * account is eligible (`recipients.ts`). A run that does not send leaves the
  * last-sent time alone, so the items it skipped roll into the next digest.
@@ -97,29 +97,46 @@ export async function previewDigest(deps: DigestDeps): Promise<DigestPreview> {
   };
 }
 
-export type TestSendOutcome = { ok: true; to: string } | { ok: false; reason: "nothing-new" | "no-provider" | "failed"; message: string };
+export type TestSendOutcome =
+  | { ok: true; to: string[]; sent: number; failed: number }
+  | { ok: false; reason: "nothing-new" | "no-provider" | "no-recipients" | "failed"; message: string };
 
 /**
- * Sends the current digest to `adminEmail` and nobody else. It does not touch
- * the last-sent time and ignores whether scheduled sending is on.
+ * Sends the current digest to the given addresses and nobody else. It does
+ * not touch the last-sent time and ignores whether scheduled sending is on.
+ * Subjects are prefixed with `[Test]` so they are easy to spot in the inbox.
  */
-export async function sendTestDigest(deps: DigestDeps, adminEmail: string): Promise<TestSendOutcome> {
+export async function sendTestDigest(deps: DigestDeps, recipients: readonly string[]): Promise<TestSendOutcome> {
+  const addresses = [...new Set(recipients.map((email) => email.trim()).filter(Boolean))];
+  if (addresses.length === 0) {
+    return { ok: false, reason: "no-recipients", message: "Select at least one recipient." };
+  }
   const state = await getDigestState(deps.db);
   const content = await loadDigestContent(deps, state.lastSentAt);
   if (!content) return { ok: false, reason: "nothing-new", message: "Nothing new to put in a digest right now." };
   const sender = deps.transport === undefined ? defaultDigestTransport() : deps.transport;
   if (!sender) return { ok: false, reason: "no-provider", message: "No email provider is configured, so no email can be sent." };
   const rendered = await renderDigest(deps, content);
-  const [result] = await deliverBatch({
-    recipients: [adminEmail],
-    rendered: { ...rendered, subject: `[Test] ${rendered.subject}` },
-    origin: deps.origin ?? siteOrigin(),
-    transport: sender.transport,
-  });
-  if (result?.status !== "sent") {
-    return { ok: false, reason: "failed", message: result?.error || "The provider refused the email." };
+  const results: SendResult[] = [];
+  for (const group of chunk(addresses, batchSizeFor(sender.provider))) {
+    results.push(
+      ...(await deliverBatch({
+        recipients: group,
+        rendered: { ...rendered, subject: `[Test] ${rendered.subject}` },
+        origin: deps.origin ?? siteOrigin(),
+        transport: sender.transport,
+      })),
+    );
   }
-  return { ok: true, to: adminEmail };
+  const totals = tallyResults(results);
+  if (totals.sent === 0) {
+    return {
+      ok: false,
+      reason: "failed",
+      message: results.find((result) => result.status === "failed")?.error || "The provider refused the email.",
+    };
+  }
+  return { ok: true, to: addresses, sent: totals.sent, failed: totals.failed };
 }
 
 export type DigestRunOutcome =
@@ -128,7 +145,7 @@ export type DigestRunOutcome =
   | { status: "failed"; error: string };
 
 /** The scheduled run (`DIGEST_CRON`). Safe to call on every tick. */
-export async function runBiweeklyDigest(deps: DigestDeps): Promise<DigestRunOutcome> {
+export async function runWeeklyDigest(deps: DigestDeps): Promise<DigestRunOutcome> {
   const nowMs = (deps.now ?? Date.now)();
   const state = await getDigestState(deps.db);
   if (!state.enabled) return { status: "off" };
@@ -173,3 +190,6 @@ export async function runBiweeklyDigest(deps: DigestDeps): Promise<DigestRunOutc
     return finish({ status: "failed", error }, `failed: ${error}`);
   }
 }
+
+/** @deprecated Use `runWeeklyDigest`. Kept so older imports keep compiling during the rename. */
+export const runBiweeklyDigest = runWeeklyDigest;
