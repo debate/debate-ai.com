@@ -8,7 +8,7 @@ import { DebateMajorsCalendar } from "../majors";
 import { Badge, Card, Input, buttonVariants } from "../primitives";
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "../select";
 import { Empty, Loaded, useApi, useTournaments, type LinkLike } from "../shared";
-import { RECENT_RESULTS_DAYS, type ActiveCircuit, type OwnedTournament, type UpcomingTournament } from "../client";
+import { RECENT_RESULTS_DAYS, csvParts, csvText, type ActiveCircuit, type OwnedTournament, type UpcomingTournament } from "../client";
 import type { TournamentHrefs } from "../../routes";
 import { RecentResultsSection } from "./RecentResults";
 import { StatePicker } from "./StatePicker";
@@ -230,12 +230,12 @@ function circuitLabel(circuit: string, options: { abbr: string }[]): string {
   return options.find((c) => c.abbr.toUpperCase() === circuit.toUpperCase())?.abbr ?? circuit;
 }
 
-/** Splits an upcoming row's `circuits` ("NSDA, TOC") into abbreviations. */
+/**
+ * Splits an upcoming row's `circuits` into abbreviations. Live Tabroom returns
+ * a string array; hosted/vendored still returns a comma-separated string.
+ */
 export function circuitsOf(t: Pick<UpcomingTournament, "circuits">): string[] {
-  return (t.circuits ?? "")
-    .split(",")
-    .map((c) => c.trim())
-    .filter(Boolean);
+  return csvParts(t.circuits);
 }
 
 /**
@@ -290,7 +290,9 @@ export function filterTournaments<
     if (wanted.size && !wanted.has(stateKeyOf(t))) return false;
     if (ci && !circuitsOf(t).some((c) => c.toUpperCase() === ci)) return false;
     if (!q) return true;
-    return [t.name, t.location, t.state, t.circuits, t.events, t.eventTypes].some((f) => f?.toLowerCase().includes(q));
+    return [t.name, t.location, t.state, csvText(t.circuits), csvText(t.events), csvText(t.eventTypes)].some((f) =>
+      f?.toLowerCase().includes(q),
+    );
   });
 }
 
@@ -326,53 +328,53 @@ function UpcomingList({
   return (
     <Card className="overflow-hidden">
       <ul className="divide-y">
-        {filtered.map((t) => (
-          <li key={t.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 p-4 transition-colors hover:bg-accent/60">
-            <Link href={past ? hrefs.results(t.tournId) : hrefs.tournament(t.tournId)} className="flex min-w-0 flex-1 flex-wrap items-start gap-x-4 gap-y-1">
-              <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-2 font-medium">
-                  {t.name}
-                  {t.source === "hosted" ? <Badge variant="outline">Hosted here</Badge> : null}
-                </p>
-                <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
-                  <span className="inline-flex items-center gap-1">
-                    <CalendarDays className="h-3.5 w-3.5" aria-hidden />
-                    {t.fullDates || t.dates}
-                  </span>
-                  {(t.location || t.state) && (
+        {filtered.map((t) => {
+          const circuitAbbrs = circuitsOf(t);
+          const eventsLabel = csvText(t.events);
+          return (
+            <li key={t.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 p-4 transition-colors hover:bg-accent/60">
+              <Link href={past ? hrefs.results(t.tournId) : hrefs.tournament(t.tournId)} className="flex min-w-0 flex-1 flex-wrap items-start gap-x-4 gap-y-1">
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-2 font-medium">
+                    {t.name}
+                    {t.source === "hosted" ? <Badge variant="outline">Hosted here</Badge> : null}
+                  </p>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1">
-                      <MapPin className="h-3.5 w-3.5" aria-hidden />
-                      {[t.location, t.state].filter(Boolean).join(", ")}
+                      <CalendarDays className="h-3.5 w-3.5" aria-hidden />
+                      {t.fullDates || t.dates}
                     </span>
-                  )}
-                  {t.modes && <Badge variant="outline">{t.modes.trim()}</Badge>}
-                </p>
-              </div>
-              <div className="flex flex-col items-end gap-1 text-right text-xs text-muted-foreground">
-                {t.circuits && (
-                  <span className="flex flex-wrap justify-end gap-1">
-                    {t.circuits
-                      .split(",")
-                      .map((c) => c.trim())
-                      .filter(Boolean)
-                      .map((c) => (
+                    {(t.location || t.state) && (
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="h-3.5 w-3.5" aria-hidden />
+                        {[t.location, t.state].filter(Boolean).join(", ")}
+                      </span>
+                    )}
+                    {t.modes && <Badge variant="outline">{t.modes.trim()}</Badge>}
+                  </p>
+                </div>
+                <div className="flex flex-col items-end gap-1 text-right text-xs text-muted-foreground">
+                  {circuitAbbrs.length > 0 && (
+                    <span className="flex flex-wrap justify-end gap-1">
+                      {circuitAbbrs.map((c) => (
                         <Badge key={c}>{c}</Badge>
                       ))}
-                  </span>
-                )}
-                {t.events && <p className="max-w-[16rem] truncate">{t.events}</p>}
-                {t.schoolCount ? <p>{t.schoolCount} schools</p> : null}
-              </div>
-            </Link>
-            {!past && (
-              <TournamentRegisterButton
-                target={{ tournId: t.tournId, tournName: t.name, tournSource: t.source }}
-                stopRowNavigate
-                className="shrink-0 self-center"
-              />
-            )}
-          </li>
-        ))}
+                    </span>
+                  )}
+                  {eventsLabel && <p className="max-w-[16rem] truncate">{eventsLabel}</p>}
+                  {t.schoolCount ? <p>{t.schoolCount} schools</p> : null}
+                </div>
+              </Link>
+              {!past && (
+                <TournamentRegisterButton
+                  target={{ tournId: t.tournId, tournName: t.name, tournSource: t.source }}
+                  stopRowNavigate
+                  className="shrink-0 self-center"
+                />
+              )}
+            </li>
+          );
+        })}
       </ul>
     </Card>
   );

@@ -18,6 +18,13 @@ import { htmlParagraphs, readJudgeRecord, readParadigmDetails, type JudgeProfile
 import { tournamentSlugOf, type TournamentSlug } from "../routes";
 import type { TournamentSidebar } from "../sidebar";
 
+/**
+ * Live Tabroom's `/pages/invite/upcoming` returns comma-list fields as string
+ * arrays (`circuits`, `events`, `eventTypes`); the vendored/hosted copy still
+ * emits `GROUP_CONCAT` strings. Accept both, plus null/odd values from either.
+ */
+export type UpcomingCsvField = string | readonly string[] | null;
+
 export interface UpcomingTournament {
   id: string;
   tournId: number;
@@ -30,13 +37,30 @@ export interface UpcomingTournament {
   end: string;
   dates?: string;
   fullDates?: string;
-  circuits?: string | null;
-  events?: string | null;
-  eventTypes?: string | null;
+  circuits?: UpcomingCsvField;
+  events?: UpcomingCsvField;
+  eventTypes?: UpcomingCsvField;
   modes?: string | null;
   schoolCount?: number;
   /** Which source the row came from: hosted on this site, or live Tabroom. */
   source?: TournamentSource;
+}
+
+/**
+ * Splits a Tabroom comma-list field into trimmed non-empty parts, whether the
+ * wire value was a string (`"NSDA, TOC"`), an array (`["NSDA","TOC"]`), null,
+ * or something unexpected.
+ */
+export function csvParts(value: unknown): string[] {
+  if (value == null || value === "") return [];
+  const items = Array.isArray(value) ? value : String(value).split(",");
+  return items.map((part) => String(part ?? "").trim()).filter(Boolean);
+}
+
+/** Joins {@link csvParts} with `", "`, or `null` when there are none. */
+export function csvText(value: unknown): string | null {
+  const parts = csvParts(value);
+  return parts.length > 0 ? parts.join(", ") : null;
 }
 
 /** `hosted`: this site's own API (`apiBase`). `tabroom`: live Tabroom (`liveApiBase`). */
@@ -511,8 +535,17 @@ export function createTournamentsClient(
         if (seen.has(row.tournId)) continue;
         seen.add(row.tournId);
         if (live) sources.set(row.tournId, source);
-        remember(row.tournId, row);
-        rows.push({ ...row, source });
+        // Live Tabroom sends circuits/events/eventTypes as arrays; hosted still
+        // sends GROUP_CONCAT strings. Normalize so list UI never calls .split/.toLowerCase on an array.
+        const normalized: UpcomingTournament = {
+          ...row,
+          circuits: csvText(row.circuits),
+          events: csvText(row.events),
+          eventTypes: csvText(row.eventTypes),
+          source,
+        };
+        remember(row.tournId, normalized);
+        rows.push(normalized);
       }
     }
     return rows;
