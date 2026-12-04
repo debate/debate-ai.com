@@ -45,7 +45,7 @@ function debateInputs(overrides: Record<string, unknown> = {}): BallotInputs {
     dueAff: null,
     room: null,
     ...overrides,
-  } as BallotInputs;
+  } as unknown as BallotInputs;
 }
 
 const submission = {

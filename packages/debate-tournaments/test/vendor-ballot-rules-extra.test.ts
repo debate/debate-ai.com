@@ -18,16 +18,16 @@ describe("roundStart / decisionDeadline / ballotHeader", () => {
       timeslot: { start },
       panel: { flight: 2 },
       event: { settings: { flight_offset: "30", prelim_decision_deadline: "60" } },
-    } as never;
-    expect(roundStart(input).getTime()).toBe(start.getTime() + 30 * 60_000);
-    expect(decisionDeadline(input)?.getTime()).toBe(start.getTime() + 30 * 60_000 + 60 * 60_000);
+    };
+    expect(roundStart(input as never).getTime()).toBe(start.getTime() + 30 * 60_000);
+    expect(decisionDeadline(input as never)?.getTime()).toBe(start.getTime() + 30 * 60_000 + 60 * 60_000);
 
     const elim = {
       ...input,
       round: { type: "elim", start_time: null },
       event: { settings: { elim_decision_deadline: "0" } },
-    } as never;
-    expect(decisionDeadline(elim)).toBeNull();
+    };
+    expect(decisionDeadline(elim as never)).toBeNull();
   });
 
   it("throws when neither round nor timeslot has a start", () => {
