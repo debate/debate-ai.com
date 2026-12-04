@@ -94,6 +94,11 @@ interface WatchToolbarProps {
   /** Saves a new copy format and copies in it straight away. */
   onCopyFormatChange: (format: CopyFormat) => void
   /**
+   * Opens the "Embed HTML" dialog from the copy-format menu. Left out when
+   * the page has no embed URL to offer (e.g. still hydrating).
+   */
+  onOpenEmbedCode?: () => void
+  /**
    * Open the video in the mini player window — a small separate window with
    * a speech switcher, which the desktop app can keep on top of other apps.
    * The control is left out when this is not given.
@@ -134,6 +139,7 @@ export function WatchToolbar({
   onAddToQueue,
   onCopyLink,
   onCopyFormatChange,
+  onOpenEmbedCode,
   onOpenMiniWindow,
   onPopOut,
   onClose,
@@ -225,6 +231,7 @@ export function WatchToolbar({
             format={copyFormat}
             onCopy={onCopyLink}
             onFormatChange={onCopyFormatChange}
+            onOpenEmbedCode={onOpenEmbedCode}
           />
         )}
 
@@ -313,17 +320,25 @@ interface CopyLinkControlProps {
   format: CopyFormat
   onCopy: () => void
   onFormatChange: (format: CopyFormat) => void
+  onOpenEmbedCode?: () => void
 }
 
 /**
  * The copy button with a menu beside it choosing what it copies: the URL
- * alone, the URL with the title, or a Chicago citation. The page remembers
- * the choice, so the button keeps copying in it until another is picked.
+ * alone, the URL with the title, or a Chicago citation — plus an action that
+ * opens the embed-HTML dialog. The page remembers the copy format, so the
+ * button keeps copying in it until another is picked.
  *
  * A small hand-rolled menu rather than a Radix dropdown: the package has no
- * menu primitive, and three radio items do not justify a new dependency.
+ * menu primitive, and a few radio items do not justify a new dependency.
  */
-function CopyLinkControl({ isCopied, format, onCopy, onFormatChange }: CopyLinkControlProps) {
+function CopyLinkControl({
+  isCopied,
+  format,
+  onCopy,
+  onFormatChange,
+  onOpenEmbedCode,
+}: CopyLinkControlProps) {
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const menuId = useId()
@@ -397,6 +412,22 @@ function CopyLinkControl({ isCopied, format, onCopy, onFormatChange }: CopyLinkC
               </button>
             )
           })}
+          {onOpenEmbedCode && (
+            <>
+              <div role="separator" className="my-1 h-px bg-border" />
+              <button
+                type="button"
+                role="menuitem"
+                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-accent"
+                onClick={() => {
+                  setIsOpen(false)
+                  onOpenEmbedCode()
+                }}
+              >
+                Embed HTML…
+              </button>
+            </>
+          )}
         </div>
       )}
     </div>

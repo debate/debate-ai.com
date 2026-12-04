@@ -145,6 +145,11 @@ describe("WatchToolbar", () => {
     );
   });
 
+  it("exposes the copy-format menu that can open embed HTML", () => {
+    expect(labels(renderWatchToolbar({ onOpenEmbedCode: noop }))).toContain("Choose what to copy");
+    expect(labels(renderWatchToolbar())).toContain("Choose what to copy");
+  });
+
   it("disables adding to the queue when the video is already in it", () => {
     const markup = renderWatchToolbar({ isInQueue: true });
     const queueButton = markup.match(/<button aria-label="In queue"[^>]*>/)?.[0] ?? "";

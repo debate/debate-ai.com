@@ -276,13 +276,14 @@ node scripts/sync-upstream.mjs --seed && bun run test   # + every route on upstr
 
 What `scripts/sync-upstream.mjs` does:
 
-1. Fetches upstream into the `packages/debate-tournaments-tabroom` git
-   submodule (run `git submodule update --init packages/debate-tournaments-tabroom`
-   first) and checks out the commit pinned in `upstream.json` (or `--latest` /
-   `--ref <sha>`; `--source <path>` fetches from a local clone).
+1. Clones (or fetches) upstream into the local
+   `packages/debate-tournaments-tabroom/` directory (gitignored; not a
+   submodule — CI and runtime never need it) and checks out the commit pinned
+   in `upstream.json` (or `--latest` / `--ref <sha>`; `--source <path>` uses a
+   local clone).
 2. Applies `patches/*.patch` with `git apply --3way`: small line fixes to
    upstream files. If upstream touched the same lines, the conflict is left in
-   the submodule; resolve it and run `--save-patch`, then sync again.
+   the clone; resolve it and run `--save-patch`, then sync again.
 3. Layers `overlays/`: whole-file replacements for the modules that cannot
    run on Workers.
 4. Walks the import graph from `upstream.json`'s `entries` and copies exactly
@@ -302,13 +303,13 @@ What `scripts/sync-upstream.mjs` does:
    (`scripts/lib/schema-doc.mjs`), and `--seed` nulls the sentinels,
    credentials and personal contact details in the sample data.
 
-**The submodule vs `vendor/tabroom-build/`.** `packages/debate-tournaments-tabroom`
-is a git submodule of upstream ([debate/debate-tournaments](https://github.com/debate/debate-tournaments)),
-which `sync-upstream.mjs` patches in place. Upstream's files import `express` and
+**The local clone vs `vendor/tabroom-build/`.** Sync patches a disposable clone of
+upstream ([debate/debate-tournaments](https://github.com/debate/debate-tournaments))
+under `packages/debate-tournaments-tabroom/`. Upstream's files import `express` and
 `@tabroom/types` and pull in Node-only modules, so the app imports
 `vendor/tabroom-build/`: the generated copy of just the reachable files, with
-those imports rewritten to the in-package shims. Commit both the submodule pin
-and `vendor/tabroom-build/` after a sync.
+those imports rewritten to the in-package shims. Commit `upstream.json` and
+`vendor/tabroom-build/` after a sync — not the local clone.
 
 **Tournament admin.** Besides the public `/rest` and `/pages` trees, the handler
 mounts upstream's tournament-admin routers at
