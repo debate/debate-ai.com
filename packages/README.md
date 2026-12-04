@@ -44,14 +44,12 @@ ProseMirror engine, Verbatim `.docx` interop (lossless round-trip, encrypted-fil
 decryption, the native `.cmir` format, the `cardmirror-read` headless CLI/MCP server), and
 a React editor shell sized for the site's speech-doc and `/reason-editor` surfaces.
 
-Its engine is upstream Debate Editor from the `debate-editor-cm` submodule; this package is an
-adapter that holds no copy of it. `upstream.json` pins the upstream commit,
-`patches/debate-ai.patch` records every edit to an upstream file (the single scrolling
-toolbar strip, the embed hooks, the settings sidebar, account sync), and `overlay/` holds
-the files upstream doesn't have — the React shell with its dropdown `MenuBar`, the
-exported settings tabs, the web `.docx` helpers, the sync clients. `scripts/sync-upstream.mjs` assembles the three into a committed `src/` (font binaries git-ignored) on
-install and before build/typecheck/test so coverage can map to tracked files; `bun run sync-upstream:save` records edits made in
-`src/`, and `bun run sync-upstream` rebases onto a newer submodule commit.
+Its engine is assembled from the `debate-editor-cm` submodule (upstream Debate Editor),
+`patches/debate-ai.patch`, and `overlay/` into a committed `src/` (font binaries
+git-ignored) so Codecov can map executed lines without a submodule checkout.
+`upstream.json` pins the upstream commit; `bun run assemble` / `scripts/sync-upstream.mjs`
+refreshes `src/`, `bun run sync-upstream:save` records edits made in `src/`, and
+`bun run sync-upstream` rebases onto a newer submodule commit.
 
 ## debate-editor-cm (git submodule)
 

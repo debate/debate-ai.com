@@ -1,11 +1,15 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { KeyRound } from "lucide-react"
+import { Gift, KeyRound } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../../ui/primitives/dialog"
 import { PricingPlans, type SubscriptionInfo } from "./PricingPlans"
 import { OwnAiKeyForm } from "../settings/sections/OwnAiKeySection"
 import { subscribeToSubscriptionDialog } from "../../lib/stripe/subscription-dialog"
+import {
+  readPendingReferralCode,
+  readReferralInviteAwareness,
+} from "../../lib/referrals/pending-code"
 
 const METRIC_NAMES: Record<string, string> = {
   llmRequests: "AI requests",
@@ -22,6 +26,7 @@ const METRIC_NAMES: Record<string, string> = {
 export function SubscriptionDialog() {
   const [open, setOpen] = useState(false)
   const [info, setInfo] = useState<SubscriptionInfo | null>(null)
+  const [inviteCode, setInviteCode] = useState<string | null>(null)
 
   useEffect(() => {
     const unsubscribe = subscribeToSubscriptionDialog(() => setOpen(true))
@@ -30,6 +35,7 @@ export function SubscriptionDialog() {
 
   useEffect(() => {
     if (!open) return
+    setInviteCode(readPendingReferralCode() ?? readReferralInviteAwareness())
     let cancelled = false
     fetch("/api/stripe/subscription")
       .then((res) => (res.ok ? (res.json() as Promise<SubscriptionInfo>) : null))
@@ -63,6 +69,15 @@ export function SubscriptionDialog() {
             )}
           </DialogDescription>
         </DialogHeader>
+        {inviteCode ? (
+          <p className="flex items-start gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
+            <Gift className="mt-0.5 size-4 shrink-0 text-foreground" aria-hidden />
+            <span>
+              Your invite is saved. Subscribe to Pro to unlock your $10 welcome bonus (code{" "}
+              <span className="font-mono text-foreground">{inviteCode}</span>).
+            </span>
+          </p>
+        ) : null}
         {canUpgrade && <PricingPlans info={info} />}
         <section className="rounded-lg border border-border p-4">
           <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">
