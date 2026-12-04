@@ -150,7 +150,7 @@ export const LECTURE_CATEGORY_SECTIONS: { title: string; labels: string[] }[] = 
   },
   {
     title: "Formats",
-    labels: ["WSD", "Demo Debates", "Open Public", "Congress", "Speech"],
+    labels: ["WSD", "Demo Debates", "Open Public", "Congress", "Speech", "Mock Trial"],
   },
 ];
 
@@ -213,6 +213,7 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   "Congress": <Vote className="h-4 w-4" />,
   "Speech": <Mic className="h-4 w-4" />, // Example icon, adjust as needed
   "NSDA Speech": <Mic className="h-4 w-4" />,
+  "Mock Trial": <Scale className="h-4 w-4" />,
   "Open Public": (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={imageSrc(IconOpenPublic)} alt="" className="h-4 w-4 object-contain" loading="lazy" />

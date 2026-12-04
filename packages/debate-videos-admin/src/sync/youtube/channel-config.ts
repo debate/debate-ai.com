@@ -104,6 +104,10 @@ export const channels = [
   // `youtube_channels` table at the start of every resync by
   // `PARLI_CHANNELS` below, since the table has no migrations any more.
   "NPDADebate",
+  // Mock Trial Masterclass (the Mock Trial shelf, /lectures/mock_trial). Also
+  // added to `youtube_channels` at the start of every resync by
+  // `MOCK_TRIAL_CHANNELS` below. Channel id: UCK0SDouUHlod9CIk43RfUhQ.
+  "mocktrialmasterclass",
 ];
 
 /**
@@ -114,6 +118,33 @@ export const channels = [
  * back on the next scan, so pause instead).
  */
 export const PARLI_CHANNELS: readonly string[] = ["NPDADebate"];
+
+/**
+ * Resolved YouTube channel id for Mock Trial Masterclass
+ * (`@mocktrialmasterclass`).
+ */
+export const MOCK_TRIAL_CHANNEL_ID = "UCK0SDouUHlod9CIk43RfUhQ";
+
+/**
+ * Mock Trial channels the resync keeps subscribed so the Mock Trial lecture
+ * shelf fills on its own. Same insert-if-missing rule as {@link PARLI_CHANNELS}.
+ */
+export const MOCK_TRIAL_CHANNELS: readonly string[] = ["mocktrialmasterclass"];
+
+/**
+ * Curated YouTube playlists whose videos are imported as Mock Trial lectures
+ * on every resync (no `publishedAfter` cutoff — the lists are short and
+ * include older tournament footage). The Competitive Mock Trial Resource
+ * Videos id includes the underscore after `Cdg-`; a truncated id without it
+ * 404s on YouTube ("Not retrieved").
+ */
+export const MOCK_TRIAL_PLAYLISTS: readonly { id: string; name: string }[] = [
+  { id: "PLExy1V9S_1DxTGUh6HLpMIouVCC1HjQGS", name: "Mock Trial Step-by-Step" },
+  { id: "PLExy1V9S_1Dxo7By5Cdg-_bO12mgIBE4u", name: "Competitive Mock Trial Resource Videos" },
+  { id: "PL5jguead0wPwgMK8iqLCcKlL0uHG8NMYU", name: "One Last Time Tournament 2020 (AMTA)" },
+  { id: "PLlQEwg2VfD5EsxWf2W46JBu2i4cdrihbv", name: "Judicial Mock Trial" },
+  { id: "PLt_EISQ9ONd8JdjMs1RlgUYXdR6NbfvMh", name: "Rules of Evidence" },
+];
 
 export const ROUNDS_FILES: Record<number, string> = {
   1: "rounds-policy.json",

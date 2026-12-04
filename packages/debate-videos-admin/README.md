@@ -75,7 +75,7 @@ Extracts from title/description:
 
 #### Lecture Classifier ([debate-videos/src/data/lecture-classifier.ts](../debate-videos/src/data/lecture-classifier.ts))
 
-Categorizes lectures into topics (plus channel/title-forced shelves such as NSDA Speech, Open Super Debates and Congressional Debate lectures under Congress; see `ruleLectureCategory`; anything unplaced falls back to Miscellaneous):
+Categorizes lectures into topics (plus channel/title-forced shelves such as NSDA Speech, Mock Trial, Open Super Debates and Congressional Debate lectures under Congress; see `ruleLectureCategory`; anything unplaced falls back to Miscellaneous). Mock Trial also pulls curated playlists listed in `MOCK_TRIAL_PLAYLISTS` in `channel-config.ts`:
 
 - Topic Lectures
 - Novice & Introductory
@@ -97,6 +97,7 @@ Categorizes lectures into topics (plus channel/title-forced shelves such as NSDA
 - Camp & Coaching Advice
 - Documentaries & Culture
 - Congress
+- Mock Trial
 - Miscellaneous
 
 Bulk re-file of Miscellaneous / unsorted rows: `POST /api/admin/videos/reclassify-lectures` (`lib/videos/reclassify-unsorted-lectures.ts`).

@@ -64,10 +64,13 @@ const DETECT_TIMEOUT_MS = 20_000;
  */
 async function detectOne(db: DB, keys: ProviderKey[], video: QueueVideo): Promise<{ style: number | null; category: string | null }> {
   const forced = ruleLectureCategory(video.title, video.description, video.channel);
-  if (forced && video.style == null) {
+  // Mock Trial (and other rule-placed shelves on a lecture-shaped row) skip
+  // the model. Mock Trial always becomes a lecture even if a prior scan filed
+  // the row as a round (AMTA tournament titles look like rounds).
+  if (forced === "Mock Trial" || (forced && video.style == null)) {
     await db
       .update(youtubeRoundVideos)
-      .set({ category: forced, updatedAt: new Date() })
+      .set({ style: null, category: forced, updatedAt: new Date() })
       .where(eq(youtubeRoundVideos.id, video.id));
     return { style: null, category: forced };
   }

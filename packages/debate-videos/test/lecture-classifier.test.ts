@@ -8,10 +8,12 @@
 import { describe, expect, it } from "vitest"
 import {
   LECTURE_CATEGORIES,
+  MOCK_TRIAL_LECTURE_CATEGORY,
   NSDA_LECTURE_CATEGORY,
   classifyLecture,
   classifyRoundCollection,
   isLectureCategory,
+  isMockTrialChannel,
   isNsdaChannel,
   lectureCategoryForChannel,
 } from "../src/data/lecture-classifier"
@@ -54,6 +56,24 @@ describe("NSDA channel detection", () => {
     expect(lectureCategoryForChannel("nsdaspeechanddebate")).toBe(NSDA_LECTURE_CATEGORY)
     expect(lectureCategoryForChannel("Somebody Else")).toBeNull()
     expect(lectureCategoryForChannel(undefined)).toBeNull()
+  })
+})
+
+describe("Mock Trial channel detection", () => {
+  it("recognises Mock Trial Masterclass by handle, display name and channel id", () => {
+    expect(isMockTrialChannel("Mock Trial Masterclass")).toBe(true)
+    expect(isMockTrialChannel("@mocktrialmasterclass")).toBe(true)
+    expect(isMockTrialChannel("mocktrialmasterclass")).toBe(true)
+    expect(isMockTrialChannel("UCK0SDouUHlod9CIk43RfUhQ")).toBe(true)
+    expect(isMockTrialChannel("Victory Briefs")).toBe(false)
+    expect(isMockTrialChannel(null)).toBe(false)
+  })
+
+  it("forces the Mock Trial shelf for that channel and for mock-trial titles", () => {
+    expect(lectureCategoryForChannel("mocktrialmasterclass")).toBe(MOCK_TRIAL_LECTURE_CATEGORY)
+    expect(classifyLecture("Hearsay objections", "", "Mock Trial Masterclass")).toBe("Mock Trial")
+    expect(classifyLecture("Opening statement tips for mock trial", "", "OJEN")).toBe("Mock Trial")
+    expect(classifyLecture("Hearsay objections", "", "Somebody Else")).toBe("Miscellaneous")
   })
 })
 

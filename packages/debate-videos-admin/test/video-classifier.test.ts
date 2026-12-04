@@ -133,6 +133,19 @@ describe("congressional debate", () => {
   });
 });
 
+describe("Mock Trial shelf", () => {
+  it("files Mock Trial Masterclass lectures under Mock Trial, whatever the title", () => {
+    expect(classifyLecture("Intro to objections", "", "Mock Trial Masterclass")).toBe("Mock Trial");
+    expect(classifyLecture("WSD Rebuttals", "", "mocktrialmasterclass")).toBe("Mock Trial");
+    expect(ruleLectureCategory("Random upload", "", "@mocktrialmasterclass")).toBe("Mock Trial");
+  });
+
+  it("files titles that name mock trial under Mock Trial", () => {
+    expect(classifyLecture("Competitive Mock Trial Resource Videos: Judge Tips", "", "OJEN")).toBe("Mock Trial");
+    expect(ruleLectureCategory("Judicial Mock Trial day 1", "")).toBe("Mock Trial");
+  });
+});
+
 describe("NSDA Speech shelf", () => {
   it("files every NSDA channel lecture under NSDA Speech, whatever the title", () => {
     expect(classifyLecture("Intro to Policy Debate", "", "National Speech & Debate Association")).toBe("NSDA Speech");

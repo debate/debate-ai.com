@@ -26,9 +26,13 @@ export async function POST() {
   const queued = await db.select().from(youtubeRoundVideos);
   let published = 0;
   for (const round of queued) {
-    const isLecture = round.style == null;
+    const forcedLecture = ruleLectureCategory(round.title, round.description, round.channel);
+    // Mock Trial (and any other forced lecture shelf on a style-bearing row)
+    // publishes as a lecture so AMTA-style titles never land as rounds.
+    const forceLecture = forcedLecture === "Mock Trial";
+    const isLecture = forceLecture || round.style == null;
     const category = isLecture
-      ? (ruleLectureCategory(round.title, round.description, round.channel) ?? (isLectureCategory(round.category) ? round.category : MISCELLANEOUS_CATEGORY))
+      ? (forcedLecture ?? (isLectureCategory(round.category) ? round.category : MISCELLANEOUS_CATEGORY))
       : classifyRoundCollection(round.title, round.channel);
     const values = {
       videoId: round.id,
@@ -39,7 +43,7 @@ export async function POST() {
       channel: round.channel,
       viewCount: round.views,
       description: round.description,
-      style: round.style,
+      style: isLecture ? null : round.style,
       category,
       categoryKey: category ? normalizeCategoryKey(category) : null,
       tournament: stripTournamentYear(round.tournament),

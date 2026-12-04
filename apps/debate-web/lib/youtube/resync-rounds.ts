@@ -2,10 +2,16 @@ import { and, eq } from "drizzle-orm";
 import {
   getChannelId,
   getVideosForChannel,
+  getVideosForPlaylist,
   fetchFullDescriptions,
   setYouTubeApiKey,
 } from "@debate-ai/videos-admin/src/sync/youtube/youtube-api";
-import { PARLI_CHANNELS, publishedAfter } from "@debate-ai/videos-admin/src/sync/youtube/channel-config";
+import {
+  MOCK_TRIAL_CHANNELS,
+  MOCK_TRIAL_PLAYLISTS,
+  PARLI_CHANNELS,
+  publishedAfter,
+} from "@debate-ai/videos-admin/src/sync/youtube/channel-config";
 import {
   parseDebateStyle,
   parseRoundLevel,
@@ -15,7 +21,11 @@ import {
   parseJudgeDecision,
 } from "@debate-ai/videos-admin/src/sync/youtube/parsers/round-parsers";
 import { isRound } from "@debate-ai/videos-admin/src/sync/youtube/parsers/video-classifier";
-import { classifyLecture } from "@debate-ai/videos/src/data/lecture-classifier";
+import {
+  MOCK_TRIAL_LECTURE_CATEGORY,
+  classifyLecture,
+  forcedLectureCategory,
+} from "@debate-ai/videos/src/data/lecture-classifier";
 import { getDBFromContext } from "../database/context";
 import { describeError, retryD1Transient } from "../database/errors";
 import { chunkStatements } from "../database/query-budget";
@@ -129,6 +139,15 @@ export async function resyncYouTubeRounds(
       .values(PARLI_CHANNELS.map((name) => ({ name, addedBy: "parli-seed" })))
       .onConflictDoNothing({ target: youtubeChannels.name });
   }
+  // Same for Mock Trial Masterclass. The resolved id
+  // (`MOCK_TRIAL_CHANNEL_ID` / UCK0SDouUHlod9CIk43RfUhQ) is written back on
+  // the first successful handle lookup, matching the Parli seed pattern.
+  if (MOCK_TRIAL_CHANNELS.length > 0) {
+    await db
+      .insert(youtubeChannels)
+      .values(MOCK_TRIAL_CHANNELS.map((name) => ({ name, addedBy: "mock-trial-seed" })))
+      .onConflictDoNothing({ target: youtubeChannels.name });
+  }
 
   const [run] = await db
     .insert(youtubeSyncRuns)
@@ -148,6 +167,8 @@ export async function resyncYouTubeRounds(
     );
 
     const allVideos: any[] = [];
+    /** Video ids pulled from curated Mock Trial playlists — always lectures. */
+    const mockTrialPlaylistIds = new Set<string>();
     let channelsSynced = 0;
 
     // Scan every enabled channel, resolving each one's YouTube id from its
@@ -189,11 +210,14 @@ export async function resyncYouTubeRounds(
     try {
       for (const channelRow of subscribed) {
         const set: Record<string, unknown> = {};
-        const channelId = await getChannelId(channelRow.name);
-        if (channelId && channelId !== channelRow.channelId) {
-          set.channelId = channelId;
+        // Prefer a live handle lookup; fall back to a previously resolved id
+        // (e.g. Mock Trial Masterclass seeded as UCK0SDouUHlod9CIk43RfUhQ).
+        const resolvedId = await getChannelId(channelRow.name);
+        if (resolvedId && resolvedId !== channelRow.channelId) {
+          set.channelId = resolvedId;
           set.updatedAt = new Date();
         }
+        const channelId = resolvedId ?? channelRow.channelId;
         if (!channelId) {
           if (Object.keys(set).length > 0) channelUpdates.push({ id: channelRow.id, set });
           continue;
@@ -221,6 +245,26 @@ export async function resyncYouTubeRounds(
       // Runs even when a YouTube call threw part way, so the channels that
       // were checked still record it.
       await writeChannelUpdates(db, channelUpdates);
+    }
+
+    // Curated Mock Trial playlists (no date cutoff). A single playlist that
+    // 404s is logged and skipped so one bad id cannot abort the whole scan —
+    // that is what left "Not retrieved" playlists empty before the corrected
+    // Competitive Mock Trial Resource Videos id landed.
+    for (const playlist of MOCK_TRIAL_PLAYLISTS) {
+      try {
+        const videos = await getVideosForPlaylist(playlist.id, playlist.name);
+        for (const video of videos) {
+          if (typeof video[0] === "string") mockTrialPlaylistIds.add(video[0]);
+        }
+        allVideos.push(...videos);
+        console.log(`Fetched ${videos.length} videos from playlist ${playlist.name}`);
+      } catch (error) {
+        console.error(
+          `Failed to retrieve Mock Trial playlist ${playlist.name} (${playlist.id}):`,
+          describeError(error),
+        );
+      }
     }
 
     const truncatedIds = allVideos.filter((v) => v[5]?.endsWith("...")).map((v) => v[0]);
@@ -252,7 +296,15 @@ export async function resyncYouTubeRounds(
       const [id, title, date, channel, views, desc] = video;
       if (alreadyPublished.has(id)) continue;
 
-      if (isRound(title, desc)) {
+      // Mock Trial playlist rows and channel/title-forced Mock Trial videos
+      // are always lectures on the Mock Trial shelf, even when the title
+      // looks like a tournament round (e.g. AMTA footage).
+      const forcedCategory =
+        (mockTrialPlaylistIds.has(id) ? MOCK_TRIAL_LECTURE_CATEGORY : null) ??
+        forcedLectureCategory(title, channel);
+      const asMockTrialLecture = forcedCategory === MOCK_TRIAL_LECTURE_CATEGORY;
+
+      if (!asMockTrialLecture && isRound(title, desc)) {
         const style = parseDebateStyle(title, channel);
         const tournament = parseTournament(title);
         const roundLevel = parseRoundLevel(title);
@@ -294,7 +346,7 @@ export async function resyncYouTubeRounds(
         );
         roundsUpserted++;
       } else {
-        const category = classifyLecture(title, desc, channel);
+        const category = forcedCategory ?? classifyLecture(title, desc, channel);
         const values = {
           id,
           title,
