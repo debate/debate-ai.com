@@ -109,12 +109,11 @@ export function CircularTimerFace({
     }, 1100)
   }, [])
 
-  // The same tick the prep timer's play/pause button makes: a press blip, then
-  // a release blip that differs by direction (popUpOff when pausing, popUpOn
-  // when starting).
+  // Same side effect as the app sidebar's show/hide toggle
+  // (`ResizableSidebarLayout`): popUpOn when turning on (start), popDown when
+  // turning off (pause).
   const playToggleSound = useCallback(() => {
-    playUISoundEffect("popDown")
-    playUISoundEffect(ticking ? "popUpOff" : "popUpOn")
+    playUISoundEffect(ticking ? "popDown" : "popUpOn")
   }, [ticking])
 
   // Click anywhere on the face that isn't a button or the count input: play/pause.
