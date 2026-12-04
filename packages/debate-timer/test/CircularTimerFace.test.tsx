@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const playUISoundEffect = vi.hoisted(() => vi.fn());
+vi.mock("../src/audio/sound-effect-preferences", () => ({ playUISoundEffect }));
 
 import { CircularTimerFace, formatCircularTimerCount } from "../src/timers/circular/CircularTimerFace";
 
@@ -16,6 +19,10 @@ async function render(el: React.ReactElement) {
   await act(async () => root.render(el));
   return { container, unmount: () => act(() => root.unmount()) };
 }
+
+beforeEach(() => {
+  playUISoundEffect.mockClear();
+});
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -73,6 +80,26 @@ describe("CircularTimerFace", () => {
     // A read-only count plays on click too.
     await act(async () => (container.querySelector("input") as HTMLInputElement).click());
     expect(onToggle).toHaveBeenCalledTimes(2);
+  });
+
+  it("uses the same popUpOn / popDown side effect as the sidebar show/hide toggle", async () => {
+    const onToggle = vi.fn();
+    const paused = await render(
+      <CircularTimerFace progress={0} countText="5:00" ticking={false} onToggle={onToggle} />,
+    );
+    await act(async () => (paused.container.querySelector(".dt-ctimer") as HTMLElement).click());
+    expect(playUISoundEffect).toHaveBeenCalledTimes(1);
+    expect(playUISoundEffect).toHaveBeenLastCalledWith("popUpOn");
+    await paused.unmount();
+
+    playUISoundEffect.mockClear();
+    const running = await render(
+      <CircularTimerFace progress={0.2} countText="4:00" ticking onToggle={onToggle} />,
+    );
+    await act(async () => (running.container.querySelector(".dt-ctimer") as HTMLElement).click());
+    expect(playUISoundEffect).toHaveBeenCalledTimes(1);
+    expect(playUISoundEffect).toHaveBeenLastCalledWith("popDown");
+    await running.unmount();
   });
 
   it("edits the count while paused and submits on Enter", async () => {
