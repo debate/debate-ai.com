@@ -1,5 +1,5 @@
 {
-  "inputs": "218c916755380bb4d50637b47b46c8e74155e5a03743ef971d0170ca61ed8678",
+  "inputs": "76a54d09670827d314b14bb2754ed4b7a373eebbdd1856bba627098c9304124b",
   "commit": "caf5a5b08e75f3775959a9c7d7c102f4083ac267",
   "files": {
     "anchor-docx.ts": "34b27935de777e67276f75545b08245439af6fd5b576b86b3bf6383693e96ad8",
@@ -277,7 +277,7 @@
     "editor/ribbon-commands.ts": "061e957736fe64eca49228e1862567708cd49d59fd0e9f80180c5da0382695fe",
     "editor/ribbon-groups.ts": "5886ad3a019f1f908896adaad423a1e83c92b03a95f27ea4ad6134199cbea7dc",
     "editor/ribbon-lucide-icons.ts": "9b8c7c1253b48acd870692c18b06f5eb0007b868f17e6bf3bea8d599ccfc0768",
-    "editor/ribbon-shadcn.css": "1af2cec4bdcbd0d5859ba5905e71159de7115d226f83e78bbe9595d65da750b2",
+    "editor/ribbon-shadcn.css": "fae10b8fb9aaca8a3965b353d57dda906620362481154e0e3a41bad5cc6ed74f",
     "editor/ribbon-tooltips.ts": "88380367d706a24f4167a01be04d90473c3b3804c350cea644b0a780e3662337",
     "editor/save-as-ui.ts": "e6ffaabfec30d50fd76ca4ab1ee7bd81d4fed440448fc91c2e749b79b4066d34",
     "editor/save-clean-token.ts": "107b328b3271afbe33ace89c89eaf8934febdf8a41db202425954b20fa431320",

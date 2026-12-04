@@ -65,17 +65,15 @@
   gap: 0.25rem;
 }
 
-/* Both rows fill the growing icon track; `space-between` pins the first
-   group to the start and the last to the end so leftover width is shared
-   evenly between visible panels (speech stack outside multi-doc, …). The
-   style section stays intrinsic + packed so Analytic→Cite does not open a
-   blank gulf. */
+/* Keep top-row groups packed together: never distribute leftover width
+   between controls. This removes the "spread" layout so hidden/optional
+   panels do not create large empty gaps inside a row. */
 #ribbon.dec-ribbon .ribbon-row {
   grid-column: 2;
   height: 1.75rem;
   min-width: 0;
   width: 100%;
-  justify-content: space-between;
+  justify-content: flex-start;
 }
 
 /* Doc-name chip: keep intrinsic width. Growing it used to soak the leftover
