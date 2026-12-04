@@ -3,7 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { DigestPanel } from "../../../src/components/admin/users/DigestPanel";
 import { EmailsPanel } from "../../../src/components/admin/users/EmailsPanel";
-import { bodyText, button, cleanup, clickAsync, flush, installDomShims, mockFetch, mount } from "../../helpers/dom";
+import { bodyText, button, change, cleanup, clickAsync, flush, installDomShims, mockFetch, mount, toggle } from "../../helpers/dom";
 
 const status = (over: Record<string, unknown> = {}) => ({
   enabled: false,
@@ -12,12 +12,20 @@ const status = (over: Record<string, unknown> = {}) => ({
   lastStatus: null,
   lastRecipientCount: null,
   nextSendAt: "2026-12-08T15:00:00.000Z",
-  schedule: { cron: "0 15 * * TUE", intervalDays: 14 },
+  schedule: { cron: "0 15 * * TUE", intervalDays: 7 },
   canSend: true,
   nothingNew: false,
-  since: "2026-11-17T15:00:00.000Z",
+  since: "2026-11-24T15:00:00.000Z",
   counts: { files: 2, videos: 3, drills: 1 },
-  preview: { subject: "What's new on Debate AI", html: "<p>digest html</p>", text: "digest plain text" },
+  preview: {
+    subject: "What's new on Debate AI: Nov 24 – Dec 1",
+    html: "<p>digest html</p>",
+    text: "digest plain text",
+  },
+  recipients: [
+    { email: "alex@example.com", name: "Alex" },
+    { email: "sam@example.org", name: "Sam" },
+  ],
   ...over,
 });
 
@@ -28,16 +36,20 @@ afterEach(() => {
 });
 
 describe("DigestPanel", () => {
-  it("shows the schedule as off, the counts, and the rendered preview", async () => {
+  it("shows the weekly schedule as off, the counts, recipients, and the rendered preview", async () => {
     mockFetch([{ match: "/api/admin/emails/digest", method: "GET", respond: status() }]);
     mount(<DigestPanel />);
     await flush();
     const text = bodyText();
+    expect(text).toContain("Weekly digest");
     expect(text).toContain("Off");
     expect(text).toContain("Never");
     expect(text).toContain("Paused");
     expect(text).toContain("2 files, 3 videos, 1 drills");
-    expect(text).toContain("Subject: What's new on Debate AI");
+    expect(text).toContain("What's new on Debate AI: Nov 24 – Dec 1");
+    expect(text).toContain("Alex");
+    expect(text).toContain("alex@example.com");
+    expect(text).toContain("2 selected");
     expect(document.querySelector("iframe")!.getAttribute("srcdoc")).toBe("<p>digest html</p>");
     await clickAsync(button("Plain text"));
     expect(bodyText()).toContain("digest plain text");
@@ -61,25 +73,56 @@ describe("DigestPanel", () => {
     expect(button("Turn schedule off")).toBeTruthy();
   });
 
-  it("sends the test digest to the admin and reports where it went", async () => {
+  it("sends the digest to the selected recipients", async () => {
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
     const { calls } = mockFetch([
-      { match: "/api/admin/emails/digest", method: "POST", respond: { ok: true, to: "admin@example.com" } },
+      { match: "/api/admin/emails/digest", method: "POST", respond: { ok: true, to: ["alex@example.com"], sent: 1, failed: 0 } },
       { match: "/api/admin/emails/digest", method: "GET", respond: status() },
     ]);
     mount(<DigestPanel />);
     await flush();
-    await clickAsync(button("Send test to me"));
-    expect(calls.find((call) => call.method === "POST")!.body).toBeUndefined();
-    expect(bodyText()).toContain("Test digest sent to admin@example.com.");
+    const boxes = Array.from(document.querySelectorAll('input[type="checkbox"]')) as HTMLInputElement[];
+    expect(boxes).toHaveLength(2);
+    toggle(boxes[1]); // uncheck Sam
+    await flush();
+    await clickAsync(button("Send digest to 1 recipient"));
+    await flush();
+    expect(confirmSpy).toHaveBeenCalled();
+    expect(calls.find((call) => call.method === "POST")!.body).toEqual({ recipients: ["alex@example.com"] });
+    expect(bodyText()).toContain("Digest sent to 1 recipient.");
   });
 
-  it("disables the test send with no provider or nothing new, and says so", async () => {
+  it("adds an extra email address to the recipient list", async () => {
+    mockFetch([{ match: "/api/admin/emails/digest", method: "GET", respond: status() }]);
+    mount(<DigestPanel />);
+    await flush();
+    const input = document.querySelector('input[aria-label="Add email address"]') as HTMLInputElement;
+    change(input, "coach@school.edu");
+    await clickAsync(button("Add"));
+    await flush();
+    expect(bodyText()).toContain("coach@school.edu");
+    expect(bodyText()).toContain("3 selected");
+  });
+
+  it("disables the send with no provider or nothing new, and says so", async () => {
     mockFetch([
-      { match: "/api/admin/emails/digest", method: "GET", respond: status({ canSend: false, nothingNew: true, preview: null, enabled: true, lastSentAt: "2026-11-17T15:00:00.000Z", lastRecipientCount: 40 }) },
+      {
+        match: "/api/admin/emails/digest",
+        method: "GET",
+        respond: status({
+          canSend: false,
+          nothingNew: true,
+          preview: null,
+          enabled: true,
+          lastSentAt: "2026-11-24T15:00:00.000Z",
+          lastRecipientCount: 40,
+          recipients: [],
+        }),
+      },
     ]);
     mount(<DigestPanel />);
     await flush();
-    expect(button("Send test to me").disabled).toBe(true);
+    expect(button("Send digest to 0 recipients").disabled).toBe(true);
     expect(bodyText()).toContain("No email provider is configured");
     expect(bodyText()).toContain("Nothing new since the last send");
     expect(bodyText()).toContain("(40 recipients)");

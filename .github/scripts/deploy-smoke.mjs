@@ -19,8 +19,66 @@
  *  8. Lectures page loads
  *  9. Rankings API returns schools
  * 10. Tournaments API returns data
+ *
+ * Puppeteer is installed into $SMOKE_DIR by run-deploy-smoke.sh. ESM ignores
+ * NODE_PATH, so the shell copies this file into that directory and runs it
+ * there. loadPuppeteer() still resolves from SMOKE_DIR explicitly so a
+ * mistaken cwd cannot produce ERR_MODULE_NOT_FOUND again.
  */
-import puppeteer from "puppeteer";
+import { createRequire } from "node:module";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const SMOKE_DIR = process.env.SMOKE_DIR || HERE;
+
+async function loadPuppeteer() {
+  const roots = [...new Set([SMOKE_DIR, HERE].filter(Boolean))];
+  const errors = [];
+
+  for (const root of roots) {
+    const pkgJson = path.join(root, "package.json");
+    const nodeModules = path.join(root, "node_modules", "puppeteer");
+    if (!existsSync(nodeModules)) {
+      errors.push(`${nodeModules} (missing)`);
+      continue;
+    }
+    try {
+      // createRequire follows the package.json "exports" the same way a CJS
+      // require from that install root would — reliable even when this file
+      // was started via an unexpected working directory.
+      const require = createRequire(
+        existsSync(pkgJson) ? pkgJson : path.join(nodeModules, "package.json"),
+      );
+      return require("puppeteer");
+    } catch (err) {
+      errors.push(`${nodeModules}: ${err?.message || err}`);
+    }
+    try {
+      // ESM fallback via file URL into the install tree.
+      const esmEntry = path.join(nodeModules, "lib", "esm", "puppeteer", "puppeteer.js");
+      if (existsSync(esmEntry)) {
+        const mod = await import(pathToFileURL(esmEntry).href);
+        return mod.default ?? mod;
+      }
+    } catch (err) {
+      errors.push(`esm ${nodeModules}: ${err?.message || err}`);
+    }
+  }
+
+  // Last resort: normal package resolution from this file's directory.
+  try {
+    const mod = await import("puppeteer");
+    return mod.default ?? mod;
+  } catch (err) {
+    errors.push(`import("puppeteer"): ${err?.message || err}`);
+  }
+
+  throw new Error(
+    `Cannot load puppeteer from SMOKE_DIR=${SMOKE_DIR}. Tried:\n- ${errors.join("\n- ")}`,
+  );
+}
 
 const BASE = (process.env.SMOKE_BASE_URL || "http://127.0.0.1:8787").replace(/\/$/, "");
 const REQUIRE_SQL = process.env.SMOKE_REQUIRE_SQL === "true";
@@ -305,10 +363,22 @@ async function testTournamentsApi(browser) {
 
 async function main() {
   console.log(`Critical deploy gate (${CRITICAL_COUNT}) → ${BASE} (REQUIRE_SQL=${REQUIRE_SQL})`);
-  const browser = await puppeteer.launch({
+  const puppeteerModule = await loadPuppeteer();
+  const puppeteer = puppeteerModule?.default ?? puppeteerModule;
+  if (!puppeteer?.launch) {
+    throw new Error(`puppeteer.launch missing after load from SMOKE_DIR=${SMOKE_DIR}`);
+  }
+
+  const launchOpts = {
     headless: true,
     args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"],
-  });
+  };
+  if (process.env.PUPPETEER_EXECUTABLE_PATH) {
+    launchOpts.executablePath = process.env.PUPPETEER_EXECUTABLE_PATH;
+    console.log(`Using PUPPETEER_EXECUTABLE_PATH=${launchOpts.executablePath}`);
+  }
+
+  const browser = await puppeteer.launch(launchOpts);
 
   try {
     await testHomepage(browser);

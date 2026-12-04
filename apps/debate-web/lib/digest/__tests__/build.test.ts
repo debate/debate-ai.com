@@ -9,7 +9,7 @@ import { DRILLS_PATH, drillsForVideos } from "../drills";
 import type { DigestFileCandidate, DigestVideoCandidate } from "../types";
 
 const NOW = Date.UTC(2026, 11, 1, 15);
-const SINCE = NOW - 14 * DAY_MS;
+const SINCE = NOW - 7 * DAY_MS;
 
 const file = (id: number, daysAgo: number, extra: Partial<DigestFileCandidate> = {}): DigestFileCandidate => ({
   id,
@@ -36,8 +36,8 @@ describe("buildDigest", () => {
 
   it("keeps only items created after the last send and up to now", () => {
     const digest = buildDigest({
-      files: [file(1, 3), file(2, 14), file(3, 15), { ...file(4, 0), createdAtMs: NOW + 1 }],
-      videos: [video("a", 1), video("b", 20)],
+      files: [file(1, 3), file(2, 7), file(3, 10), { ...file(4, 0), createdAtMs: NOW + 1 }],
+      videos: [video("a", 1), video("b", 10)],
       drills: [],
       lastSentAtMs: SINCE,
       nowMs: NOW,
@@ -46,14 +46,18 @@ describe("buildDigest", () => {
     expect(digest.videos.map((item) => item.title)).toEqual(["Video a"]);
   });
 
-  it("covers the last 14 days before the first send", () => {
+  it("covers the last 7 days before the first send", () => {
     expect(digestSince(null, NOW)).toBe(SINCE);
     expect(digestSince(NOW - DAY_MS, NOW)).toBe(NOW - DAY_MS);
-    expect(digestPeriodLabel(SINCE, NOW)).toBe("Nov 17 – Dec 1");
+    expect(digestPeriodLabel(SINCE, NOW)).toBe("Nov 24 – Dec 1");
   });
 
   it("orders newest first and caps each section, reporting the uncapped totals", () => {
-    const files = Array.from({ length: 12 }, (_, i) => file(i + 1, i + 1));
+    // Twelve items inside the week window, spaced a minute apart so order is stable.
+    const files = Array.from({ length: 12 }, (_, i) => ({
+      ...file(i + 1, 1),
+      createdAtMs: NOW - (i + 1) * 60_000,
+    }));
     const digest = buildDigest({ files, videos: [], drills: [], lastSentAtMs: SINCE, nowMs: NOW, caps: { files: 3 } })!;
     expect(digest.files.map((item) => item.title)).toEqual(["File 1", "File 2", "File 3"]);
     expect(digest.totals.files).toBe(12);
