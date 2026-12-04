@@ -44,7 +44,7 @@ interface RecipientResult {
 }
 
 /**
- * The admin Emails section: template previews, the biweekly digest, saved
+ * The admin Emails section: template previews, the weekly digest, saved
  * recipient lists, and composing and sending to a list.
  */
 export function EmailsPanel() {

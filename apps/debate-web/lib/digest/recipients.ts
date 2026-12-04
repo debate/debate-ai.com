@@ -12,11 +12,17 @@ import { user, userSettings } from "@/lib/database/schema";
 import { listUnsubscribedEmails } from "@/lib/emails/unsubscribe";
 import type { Database } from "@/lib/emails/tables";
 
-export async function listDigestRecipients(db: Database): Promise<string[]> {
+export interface DigestRecipient {
+  email: string;
+  name: string | null;
+}
+
+export async function listDigestRecipientDetails(db: Database): Promise<DigestRecipient[]> {
   await ensureTableColumns(db, userSettings);
   const rows = await db
     .select({
       email: user.email,
+      name: user.name,
       verified: user.emailVerified,
       anonymous: user.isAnonymous,
       banned: user.banned,
@@ -27,7 +33,7 @@ export async function listDigestRecipients(db: Database): Promise<string[]> {
   const unsubscribed = await listUnsubscribedEmails(db);
 
   const seen = new Set<string>();
-  const out: string[] = [];
+  const out: DigestRecipient[] = [];
   for (const row of rows) {
     const email = row.email?.trim();
     if (!email || !row.verified || row.anonymous || row.banned) continue;
@@ -35,7 +41,12 @@ export async function listDigestRecipients(db: Database): Promise<string[]> {
     if (seen.has(key) || unsubscribed.has(key)) continue;
     if (!parseNotificationPreferences(row.preferences).digest.emails) continue;
     seen.add(key);
-    out.push(email);
+    out.push({ email, name: row.name?.trim() || null });
   }
+  out.sort((a, b) => a.email.localeCompare(b.email));
   return out;
+}
+
+export async function listDigestRecipients(db: Database): Promise<string[]> {
+  return (await listDigestRecipientDetails(db)).map((recipient) => recipient.email);
 }

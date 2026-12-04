@@ -1,9 +1,9 @@
 /**
- * @fileoverview When the biweekly digest is due.
+ * @fileoverview When the weekly digest is due.
  *
- * A cron expression cannot say "every two weeks", so the Worker fires
- * `DIGEST_CRON` every Tuesday and the run sends only when at least two weeks
- * (less a little slack for cron jitter) have passed since the last send.
+ * The Worker fires `DIGEST_CRON` every Tuesday; the run sends only when at
+ * least one week (less a little slack for cron jitter) has passed since the
+ * last send, so a missed tick rolls into the next Tuesday instead of stacking.
  */
 
 import { DAY_MS, DIGEST_INTERVAL_DAYS } from "./build";
@@ -17,7 +17,7 @@ const CRON_HOUR_UTC = 15;
 export const DIGEST_SLACK_MS = 12 * 60 * 60 * 1000;
 export const DIGEST_INTERVAL_MS = DIGEST_INTERVAL_DAYS * DAY_MS;
 
-/** Whether two weeks have passed since the last send (or nothing was ever sent). */
+/** Whether a week has passed since the last send (or nothing was ever sent). */
 export function isDigestDue(lastSentAtMs: number | null, nowMs: number): boolean {
   return lastSentAtMs === null || nowMs - lastSentAtMs >= DIGEST_INTERVAL_MS - DIGEST_SLACK_MS;
 }
@@ -34,7 +34,7 @@ export function nextCronTick(fromMs: number): number {
 
 /**
  * When the next digest would go out, whether or not sending is on: the first
- * tick after two weeks have passed since the last send, and never in the past.
+ * tick after a week has passed since the last send, and never in the past.
  */
 export function nextScheduledSend(lastSentAtMs: number | null, nowMs: number): number {
   const earliest = lastSentAtMs === null ? nowMs : lastSentAtMs + DIGEST_INTERVAL_MS - DIGEST_SLACK_MS;
