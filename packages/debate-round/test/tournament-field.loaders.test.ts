@@ -6,9 +6,13 @@ const client = vi.hoisted(() => ({
   field: vi.fn(),
 }))
 
-vi.mock("@debate-ai/tournaments/client", () => ({
-  createTournamentsClient: () => client,
-}))
+vi.mock("@debate-ai/tournaments/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@debate-ai/tournaments/client")>()
+  return {
+    ...actual,
+    createTournamentsClient: () => client,
+  }
+})
 
 const FAR_FUTURE_START = "2999-01-01T00:00:00Z"
 const FAR_FUTURE_END = "2999-01-03T00:00:00Z"
