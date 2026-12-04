@@ -319,12 +319,15 @@ reads timeslots and judge categories from there.
 
 ### Schema changes and upgrades
 
-A changed migration file is *not* re-applied to a database that already ran it
-(`migrate-d1.ts` records applied names). So when a sync changes 0001 it also
-writes the next-numbered `migrations/NNNN_tabroom_schema_upgrade.sql`
-(`scripts/lib/schema-upgrade.mjs`), which rebuilds each changed table, keeping
-its rows, and drops or creates indexes. Commit it with the new 0001. It never
-drops a table the new schema skips.
+`migrations/0001_tabroom_schema.sql` (and any `*_tabroom_schema_upgrade.sql`
+files) are **tracked in git** so a CI deploy's `db:migrate:d1` creates the
+hosted tournament tables. A changed migration file is *not* re-applied to a
+database that already ran it (`migrate-d1.ts` records applied names). So when a
+sync changes 0001 it also writes the next-numbered
+`migrations/NNNN_tabroom_schema_upgrade.sql` (`scripts/lib/schema-upgrade.mjs`),
+which rebuilds each changed table, keeping its rows, and drops or creates
+indexes. Commit it with the new 0001. It never drops a table the new schema
+skips.
 
 **Skipped tables.** `session` is skipped because it would collide with
 better-auth's table in `debate_db`. `server` and `campus_log` are skipped

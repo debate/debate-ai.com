@@ -10,7 +10,7 @@ The database is one D1 database. Its tables come from three places:
 | Source | Tables | How they reach a database |
 | --- | --- | --- |
 | `apps/debate-ai.com/lib/database/schema.ts` (Drizzle) | The 72 app tables | `drizzle-kit export` or `db:push:d1` (below). The app's own `drizzle/` migrations folder is deliberately **not** in git. |
-| `packages/*/migrations/*.sql` | Tabroom (110), prediction markets, YouTube channels, topic polls, profile follows, plus two data migrations for the video queue | `bun run db:migrate:d1` (`.github/scripts/migrate-d1.ts`) |
+| `packages/*/migrations/*.sql` | Tabroom (108, tracked under `debate-tournaments/migrations`), prediction markets, YouTube channels, topic polls, profile follows, plus two data migrations for the video queue | `bun run db:migrate:d1` (`.github/scripts/migrate-d1.ts`). Tabroom SQL is committed so a fresh CI checkout applies it; other package migration folders may still be local-only. |
 | Runtime `CREATE … IF NOT EXISTS` | `organization`/`member`/`invitation`, `qwksearch_connection`, `video_durations`, the card search FTS tables | Created by the app on first use |
 
 ## A fresh database

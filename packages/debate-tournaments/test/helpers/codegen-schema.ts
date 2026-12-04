@@ -2,12 +2,12 @@
  * A SQLite schema for the Tabroom tables, derived from the kysely-codegen
  * types upstream ships (`vendor/tabroom-build/indexcards/api/data/schema.ts`).
  *
- * The real migration (`migrations/0001_tabroom_schema.sql`) is gitignored, so a
- * fresh checkout (CI) has none. Rather than skip every suite that needs the
- * tables, they run against this stand-in: the same tables and columns, every
- * `id` an auto-increment primary key and every `Generated<…>` column given the
- * default its type implies. It has none of the real migration's indexes, so
- * the suites that check the migration itself still need the real file.
+ * Stand-in for when `migrations/0001_tabroom_schema.sql` is missing (e.g. a
+ * partial checkout). Prefer the real migration — it is tracked in git and
+ * applied by `db:migrate:d1`. This stand-in has the same tables and columns,
+ * every `id` an auto-increment primary key and every `Generated<…>` column
+ * given the default its type implies, but none of the real migration's
+ * indexes, so suites that check the migration itself still need the real file.
  */
 
 import { readFileSync } from "node:fs";

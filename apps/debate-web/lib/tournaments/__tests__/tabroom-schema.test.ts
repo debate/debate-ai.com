@@ -17,11 +17,11 @@ import { splitStatements } from "../../database/migration-sql";
 import { applySchema, schemaStatements } from "../../database/__tests__/schema-sql";
 
 const REPO_ROOT = resolve(fileURLToPath(new URL(".", import.meta.url)), "../../../../..");
-// `migrations/` folders are gitignored, so a fresh checkout (CI) has none and this skips.
+// Tabroom migrations are tracked; prediction-market package migrations may still
+// be absent on a fresh checkout (gitignored), so those assertions stay conditional.
 const migrationPath = (pkg: string, file: string) => join(REPO_ROOT, "packages", pkg, "migrations", file);
-const hasMigrations =
-  existsSync(migrationPath("debate-tournaments", "0001_tabroom_schema.sql")) &&
-  existsSync(migrationPath("debate-predictions", "0001_prediction_markets.sql"));
+const hasTabroomMigration = existsSync(migrationPath("debate-tournaments", "0001_tabroom_schema.sql"));
+const hasPredictionsMigration = existsSync(migrationPath("debate-predictions", "0001_prediction_markets.sql"));
 const packageMigration = (pkg: string, file: string) =>
   splitStatements(readFileSync(migrationPath(pkg, file), "utf8"));
 
@@ -42,7 +42,7 @@ function createdNames(statements: string[]): { tables: Set<string>; indexes: Set
 
 const overlap = (a: Set<string>, b: Set<string>) => [...a].filter((name) => b.has(name)).sort();
 
-describe.runIf(hasMigrations)("the Tabroom schema in the app's D1 database", () => {
+describe.runIf(hasTabroomMigration)("the Tabroom schema in the app's D1 database", () => {
   it("creates no table or index the app's schema already has", async () => {
     const app = createdNames(await schemaStatements());
     const tab = createdNames(tabroom());
@@ -51,7 +51,7 @@ describe.runIf(hasMigrations)("the Tabroom schema in the app's D1 database", () 
     expect(overlap(tab.indexes, app.indexes)).toEqual([]);
   });
 
-  it("creates no table or index the prediction markets already have", () => {
+  it.runIf(hasPredictionsMigration)("creates no table or index the prediction markets already have", () => {
     const tab = createdNames(tabroom());
     const markets = createdNames(predictions());
     expect(overlap(tab.tables, markets.tables)).toEqual([]);
@@ -62,10 +62,19 @@ describe.runIf(hasMigrations)("the Tabroom schema in the app's D1 database", () 
     expect(createdNames(tabroom()).tables.has("session")).toBe(false);
   });
 
+  it("skips unused upstream tables that would clash or add nothing (server, campus_log)", () => {
+    const tables = createdNames(tabroom()).tables;
+    expect(tables.has("server")).toBe(false);
+    expect(tables.has("campus_log")).toBe(false);
+  });
+
   it("applies on top of the app's schema in deploy order, and a hosted tournament can be written", async () => {
     const client = createClient({ url: ":memory:" });
     await applySchema(client);
-    for (const statement of [...tabroom(), ...predictions()]) await client.execute(statement);
+    for (const statement of tabroom()) await client.execute(statement);
+    if (hasPredictionsMigration) {
+      for (const statement of predictions()) await client.execute(statement);
+    }
 
     const sessionColumns = (await client.execute("SELECT name FROM pragma_table_info('session')")).rows.map(
       (row) => row.name,
