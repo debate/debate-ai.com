@@ -2,8 +2,9 @@
  * @fileoverview Collapsible navigation tree shown in the persistent left
  * sidebar on the videos pages. Structure:
  *   Videos (h1, expandable, heading-only)
- *     -> Debate Rounds / Strategy Lectures / Greatest of All-Time /
- *        My Favorites / Watch History (h2, plain links, all peers)
+ *     -> Debate Rounds / Strategy Lectures / Greatest of All-Time
+ *        (h2, plain links, all peers). My Playlists and Watch History live
+ *        beside the library search bar (`LibraryToolbarControls`).
  *   Apps / Coaching / Research / Practice (h1, expandable) -> tool links
  *     — this trailing portion is `ToolNavTree`, shared with the non-video
  *       tool pages those links point to (see `ToolNavTree`'s file comment).
@@ -33,7 +34,7 @@
 
 import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Clapperboard, History } from "lucide-react";
+import { Clapperboard } from "lucide-react";
 import { TreeItem } from "./TreeItem";
 import { ToolNavTree } from "./ToolNavTree";
 import { DocsNavTree } from "./DocsNavTree";
@@ -41,7 +42,6 @@ import {
   VIDEO_ROUNDS_LINK,
   VIDEO_STRATEGY_LECTURES_LINK,
   VIDEO_GOAT_LINK,
-  SIDEBAR_VIDEO_LINKS_BY_ID,
 } from "./sidebar-video-links";
 import { VIDEOS_SECTION_ID, sidebarSectionForPath } from "./sidebar-active-section";
 import {
@@ -131,26 +131,6 @@ export function VideoSidebarTree({
           icon={VIDEO_GOAT_LINK.glyph}
           count={counts?.[VIDEO_GOAT_LINK.id]}
           isActive={activeId === VIDEO_GOAT_LINK.id}
-        />
-
-        <TreeItem
-          level={2}
-          plain
-          href={SIDEBAR_VIDEO_LINKS_BY_ID.favorites.href}
-          title={SIDEBAR_VIDEO_LINKS_BY_ID.favorites.title}
-          count={counts?.favorites}
-          isActive={activeId === "favorites"}
-          icon={SIDEBAR_VIDEO_LINKS_BY_ID.favorites.glyph}
-        />
-
-        <TreeItem
-          level={2}
-          plain
-          href={SIDEBAR_VIDEO_LINKS_BY_ID.history.href}
-          title={SIDEBAR_VIDEO_LINKS_BY_ID.history.title}
-          count={counts?.history}
-          isActive={activeId === "history"}
-          icon={History}
         />
 
       </TreeItem>

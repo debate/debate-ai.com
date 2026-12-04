@@ -6,11 +6,11 @@
  * *lecture category id*, so a missing entry there does not 404, it silently
  * renders an empty category page named "history".
  *
- * And its place in the nav: the row sits inside the Videos
- * dropdown expander, after My Playlists, because the history spans both
- * libraries and is a peer of the round collections. `sidebar-video-links.test.tsx`
- * already holds every surface to `SIDEBAR_VIDEO_LINKS`; what this adds is the
- * *order*, which that list cannot express on its own.
+ * And its place in the chrome: Watch History used to be a Videos-sidebar
+ * row after My Playlists; both now live beside the library search bar
+ * (`LibraryToolbarControls`). The destination metadata stays in
+ * `VIDEO_LIBRARY_LINKS` so other surfaces can name the routes without
+ * putting them back in the tree.
  */
 
 import { describe, it, expect, vi } from "vitest";
@@ -37,10 +37,14 @@ vi.mock("next/link", () => ({
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/videos/history",
+  useRouter: () => ({ push: () => {}, replace: () => {} }),
 }));
 
 const { VideoSidebarTree } = await import(
   "../src/components/navigation/sidebar-nav/VideoSidebarTree"
+);
+const { LibraryToolbarControls } = await import(
+  "../src/components/videos/search/LibraryToolbarControls"
 );
 
 /** The tree, with the lecture categories loaded as the live page has them. */
@@ -60,31 +64,32 @@ describe("the watch history's route", () => {
   });
 });
 
-describe("the watch history's place in the sidebar", () => {
-  it("is a link of its own, right after My Playlists", () => {
+describe("the watch history's place in the chrome", () => {
+  it("stays named in VIDEO_LIBRARY_LINKS, right after My Playlists", () => {
     const ids = VIDEO_LIBRARY_LINKS.map((link) => link.id);
     expect(ids.indexOf("history")).toBe(ids.indexOf("favorites") + 1);
 
-    const link = SIDEBAR_VIDEO_LINKS.find((entry) => entry.id === "history");
+    const link = VIDEO_LIBRARY_LINKS.find((entry) => entry.id === "history");
     expect(link).toMatchObject({
       id: "history",
       href: "/videos/history",
       title: "Watch History",
     });
+    expect(SIDEBAR_VIDEO_LINKS.some((entry) => entry.id === "history")).toBe(false);
   });
 
-  it("renders inside the Videos dropdown rather than as a peer of it", () => {
+  it("is not a Videos-sidebar row", () => {
     const html = sidebarHtml();
-    expect(html).toContain("Watch History");
-    // Inside the Videos dropdown, after Lectures and My Playlists.
-    expect(html.indexOf("Watch History")).toBeGreaterThan(
-      html.indexOf("My Playlists"),
-    );
-    expect(html.indexOf("Watch History")).toBeGreaterThan(
-      html.indexOf('href="/lectures"'),
-    );
-    expect(html.indexOf('href="/videos/history"')).toBeGreaterThan(
-      html.indexOf('href="/videos/favorites"'),
-    );
+    expect(html).not.toContain("Watch History");
+    expect(html).not.toContain('href="/videos/history"');
+    expect(html).not.toContain("My Playlists");
+    expect(html).not.toContain('href="/videos/favorites"');
+  });
+
+  it("renders beside the library search bar as a Watch history control", () => {
+    const html = renderToStaticMarkup(createElement(LibraryToolbarControls));
+    expect(html).toContain("Watch history");
+    expect(html).toContain('href="/videos/history"');
+    expect(html).toContain('data-testid="playlists-toolbar-select"');
   });
 });

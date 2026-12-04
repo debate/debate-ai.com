@@ -84,8 +84,11 @@ export const VIDEO_GOAT_LINK: SidebarVideoLink = {
   glyph: Star,
 };
 
-/** The viewer's own library, the last rows under "Videos": My Playlists,
- *  then the watch history. */
+/** The viewer's own library: My Playlists and Watch History. These are not
+ *  sidebar destinations — they live beside the library search bar
+ *  (`LibraryToolbarControls`) — so they stay out of
+ *  {@link SIDEBAR_VIDEO_LINKS} (and with it the mobile tiles and the dock's
+ *  menu). Kept here for route metadata and tests that name the destinations. */
 export const VIDEO_LIBRARY_LINKS: SidebarVideoLink[] = [
   { id: "favorites", href: "/videos/favorites", title: "My Playlists", glyph: Heart },
   { id: "history", href: "/videos/history", title: "Watch History", glyph: History },
@@ -124,7 +127,6 @@ export const SIDEBAR_VIDEO_LINKS: SidebarVideoLink[] = [
   VIDEO_ROUNDS_LINK,
   VIDEO_STRATEGY_LECTURES_LINK,
   VIDEO_GOAT_LINK,
-  ...VIDEO_LIBRARY_LINKS,
   ...VIDEO_REFERENCE_LINKS,
 ];
 

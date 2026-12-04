@@ -17,6 +17,7 @@ import { Footer } from "../ui/layout/footer"
 import { ResizableSidebarLayout } from "../ui/layout/ResizableSidebarLayout"
 import { VideoSearchBar } from "../components/videos/search/VideoSearchBar"
 import { SubmitToLibraryButton } from "../components/videos/search/SubmitToLibraryButton"
+import { LibraryToolbarControls } from "../components/videos/search/LibraryToolbarControls"
 import { buildAutocompletePhrases } from "../components/videos/search/searchPhrases"
 import { VideoGrid } from "../components/videos/grid/VideoGrid"
 import { VideoListRows } from "../components/videos/grid/VideoListRows"
@@ -617,6 +618,8 @@ export function LecturesVideoGridView({
           <div className="w-full max-w-2xl">{searchBarNode}</div>
           {/* Submit a video or channel to the moderators' review queue. */}
           <SubmitToLibraryButton />
+          {/* Watch history + playlist picker — moved here from the Videos sidebar. */}
+          <LibraryToolbarControls />
           {headerActionsSlot}
         </div>
 

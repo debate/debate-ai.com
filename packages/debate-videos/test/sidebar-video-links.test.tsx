@@ -70,13 +70,14 @@ function htmlEscaped(title: string): string {
 
 describe("SIDEBAR_VIDEO_LINKS", () => {
   it("is the concatenation of the tree's groups", () => {
+    // My Playlists / Watch History are toolbar controls, not sidebar rows.
     expect(SIDEBAR_VIDEO_LINKS).toEqual([
       VIDEO_ROUNDS_LINK,
       VIDEO_STRATEGY_LECTURES_LINK,
       VIDEO_GOAT_LINK,
-      ...VIDEO_LIBRARY_LINKS,
       ...VIDEO_REFERENCE_LINKS,
     ]);
+    expect(VIDEO_LIBRARY_LINKS.map((link) => link.id)).toEqual(["favorites", "history"]);
   });
 
   it("leads with Debate Rounds and Strategy Lectures", () => {
