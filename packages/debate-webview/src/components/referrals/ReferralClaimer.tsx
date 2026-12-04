@@ -12,7 +12,9 @@ import { useSession } from "../../lib/hooks/useSession"
 import {
   captureReferralCodeFromLocation,
   clearPendingReferralCode,
+  clearReferralInviteAwareness,
   readPendingReferralCode,
+  saveReferralInviteAwareness,
 } from "../../lib/referrals/pending-code"
 
 function isAnonymousUser(user: { isAnonymous?: boolean | null } | null): boolean {
@@ -44,6 +46,7 @@ export function ReferralClaimer() {
         if (res.ok) {
           clearPendingReferralCode()
           if (body.status === "rewarded") {
+            clearReferralInviteAwareness()
             toast.success("Welcome bonus applied — $10 credits are in your wallet.")
           } else {
             toast.success(
@@ -56,6 +59,7 @@ export function ReferralClaimer() {
         // do not keep retrying a dead code on every page load.
         if (res.status === 400 || res.status === 404 || res.status === 409) {
           clearPendingReferralCode()
+          clearReferralInviteAwareness()
         } else {
           claimed.current = false
         }
