@@ -75,4 +75,13 @@ describe("stripe subscription store", () => {
     await saveSubscriptionUpdate(db, subscriptionEvent("canceled"))
     expect(await getActiveSubscription(db, "user_1")).toBeNull()
   })
+
+  it("returns the previously linked account on a later subscription update", async () => {
+    await saveSubscriptionUpdate(db, checkoutEvent({ client_reference_id: "user_1" }))
+    const linked = await saveSubscriptionUpdate(db, subscriptionEvent("trialing"))
+    expect(linked).toBe("user_1")
+    const afterCharge = await saveSubscriptionUpdate(db, subscriptionEvent("active"))
+    expect(afterCharge).toBe("user_1")
+    expect(await getActiveSubscription(db, "user_1")).toMatchObject({ status: "active" })
+  })
 })

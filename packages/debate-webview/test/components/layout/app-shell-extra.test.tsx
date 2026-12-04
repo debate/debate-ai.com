@@ -53,6 +53,11 @@ vi.mock("../../../src/components/layout/command-palette/GlobalCommandPalette", (
 vi.mock("../../../src/components/pricing/PlanLimitDialog", () => ({ PlanLimitDialog: stubs.stub("PlanLimitDialog") }))
 vi.mock("../../../src/components/pricing/OwnAiKeyDialog", () => ({ OwnAiKeyDialog: stubs.stub("OwnAiKeyDialog") }))
 vi.mock("../../../src/components/pricing/SubscriptionDialog", () => ({ SubscriptionDialog: stubs.stub("SubscriptionDialog") }))
+vi.mock("../../../src/components/referrals/ReferralDialog", () => ({ ReferralDialog: stubs.stub("ReferralDialog") }))
+vi.mock("../../../src/components/referrals/ReferralInviteDialog", () => ({
+  ReferralInviteDialog: stubs.stub("ReferralInviteDialog"),
+}))
+vi.mock("../../../src/components/referrals/ReferralClaimer", () => ({ ReferralClaimer: stubs.stub("ReferralClaimer") }))
 vi.mock("../../../src/components/layout/providers/ServiceWorkerRegistrar", () => ({
   ServiceWorkerRegistrar: stubs.stub("ServiceWorkerRegistrar"),
 }))

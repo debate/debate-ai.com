@@ -187,6 +187,74 @@ describe("subscription events", () => {
     expect((await deliver(subscriptionEvent())).status).toBe(500);
   });
 
+  it("rewards a referral only after the friend is past trial (active), not while trialing", async () => {
+    const now = new Date();
+    await db.insert(schema.user).values([
+      { id: "referrer", name: "Referrer", email: "referrer@example.com", createdAt: now, updatedAt: now },
+      { id: "friend", name: "Friend", email: "friend@example.com", createdAt: now, updatedAt: now },
+    ]);
+    await db.insert(schema.referralCodes).values({ userId: "referrer", code: "GIVE10ME", createdAt: now });
+    await db.insert(schema.referrals).values({
+      id: "ref_1",
+      referrerUserId: "referrer",
+      refereeUserId: "friend",
+      code: "GIVE10ME",
+      status: "pending",
+      createdAt: now,
+    });
+
+    await db.insert(schema.stripeSubscriptions).values({
+      subscriptionId: "sub_friend",
+      userId: "friend",
+      customerId: "cus_1",
+      priceId: PRO.priceId,
+      plan: PRO.id,
+      status: "trialing",
+      cancelAtPeriodEnd: false,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    const duringTrial = await deliver({
+      id: "evt_trial",
+      type: "customer.subscription.updated",
+      data: {
+        object: {
+          id: "sub_friend",
+          customer: "cus_1",
+          status: "trialing",
+          cancel_at_period_end: false,
+          items: { data: [{ price: { id: PRO.priceId }, current_period_end: 1_900_000_000 }] },
+        },
+      },
+    });
+    expect(await duringTrial.json()).toEqual({ received: true, subscription: "sub_friend" });
+    expect((await db.select().from(schema.referrals))[0]?.status).toBe("pending");
+    expect(await db.select().from(schema.walletTransactions)).toEqual([]);
+
+    const afterCharge = await deliver({
+      id: "evt_active",
+      type: "customer.subscription.updated",
+      data: {
+        object: {
+          id: "sub_friend",
+          customer: "cus_1",
+          status: "active",
+          cancel_at_period_end: false,
+          items: { data: [{ price: { id: PRO.priceId }, current_period_end: 1_900_000_000 }] },
+        },
+      },
+    });
+    expect(await afterCharge.json()).toEqual({
+      received: true,
+      subscription: "sub_friend",
+      referralRewarded: true,
+    });
+    expect((await db.select().from(schema.referrals))[0]?.status).toBe("rewarded");
+    const kinds = (await db.select().from(schema.walletTransactions)).map((row) => row.kind).sort();
+    expect(kinds).toEqual(["referral_reward", "referral_welcome"]);
+  });
+
   it("acknowledges one-off checkouts and unrelated events without writing", async () => {
     const oneOff = await deliver({
       id: "evt_oneoff",

@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { renderToString } from "react-dom/server";
 import { TournamentsApp } from "../src/ui";
-import { createTournamentsClient, pastDates } from "../src/ui/client";
+import { createTournamentsClient, csvParts, csvText, pastDates, type UpcomingCsvField } from "../src/ui/client";
 import { circuitChoices, circuitsOf, filterTournaments } from "../src/ui/pages/UpcomingTournamentsPage";
 
-const row = (name: string, state: string | null, circuits: string | null) => ({
+const row = (name: string, state: string | null, circuits: UpcomingCsvField, events: UpcomingCsvField = null) => ({
   name,
   state,
   circuits,
   location: null,
-  events: null,
-  eventTypes: null,
+  events,
+  eventTypes: null as UpcomingCsvField,
 });
 
 describe("tournament list filters", () => {
@@ -40,6 +40,54 @@ describe("tournament list filters", () => {
     );
     expect(choices.map((c) => c.abbr)).toEqual(["NDCA", "TOC", "WSDC"]);
     expect(choices[0].name).toBe("National Debate Coaches Association");
+  });
+
+  it("accepts live Tabroom circuit arrays and odd values without throwing", () => {
+    expect(circuitsOf({ circuits: ["", "KY", "NatCir", "TOC-UK"] })).toEqual(["KY", "NatCir", "TOC-UK"]);
+    expect(circuitsOf({ circuits: null })).toEqual([]);
+    expect(circuitsOf({ circuits: undefined })).toEqual([]);
+    expect(csvParts(42)).toEqual(["42"]);
+    expect(csvText(["NSDA", "TOC"])).toBe("NSDA, TOC");
+    const live = [row("TOC Series", "KY", ["", "KY", "NatCir", "TOC-UK"], ["LD", "PF"])];
+    expect(filterTournaments(live, { circuit: "natcir" }).map((t) => t.name)).toEqual(["TOC Series"]);
+    expect(filterTournaments(live, { query: "ld" }).map((t) => t.name)).toEqual(["TOC Series"]);
+  });
+});
+
+describe("upcoming client normalizes live Tabroom arrays", () => {
+  it("stores circuits/events/eventTypes as comma strings", async () => {
+    const client = createTournamentsClient("/api/tabroom", async (url) => {
+      if (String(url).includes("/pages/invite/upcoming")) {
+        return new Response(
+          JSON.stringify([
+            {
+              id: "1",
+              tournId: 1,
+              webname: "x",
+              name: "Live Open",
+              location: "Austin",
+              state: "TX",
+              country: "US",
+              start: "2026-12-01T00:00:00.000Z",
+              end: "2026-12-02T00:00:00.000Z",
+              circuits: ["", "TOC", "NSDA"],
+              events: ["LD", "PF"],
+              eventTypes: ["debate"],
+            },
+          ]),
+          { status: 200 },
+        );
+      }
+      if (String(url).includes("/host/demo")) return new Response(JSON.stringify({ tournId: 1, username: "demo" }), { status: 200 });
+      return new Response(JSON.stringify({ detail: "Not found" }), { status: 404 });
+    });
+    const rows = await client.upcoming();
+    expect(rows[0]).toMatchObject({
+      name: "Live Open",
+      circuits: "TOC, NSDA",
+      events: "LD, PF",
+      eventTypes: "debate",
+    });
   });
 });
 

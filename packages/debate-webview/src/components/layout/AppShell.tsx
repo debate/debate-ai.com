@@ -32,6 +32,7 @@ import { PlanLimitDialog } from "../pricing/PlanLimitDialog"
 import { OwnAiKeyDialog } from "../pricing/OwnAiKeyDialog"
 import { SubscriptionDialog } from "../pricing/SubscriptionDialog"
 import { ReferralDialog } from "../referrals/ReferralDialog"
+import { ReferralInviteDialog } from "../referrals/ReferralInviteDialog"
 import { ReferralClaimer } from "../referrals/ReferralClaimer"
 import { DirectMessageDockHost } from "../contacts/DirectMessageDockHost"
 import { ServiceWorkerRegistrar } from "./providers/ServiceWorkerRegistrar"
@@ -125,6 +126,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </ChromeErrorBoundary>
           <ChromeErrorBoundary label="ReferralDialog">
             <ReferralDialog />
+          </ChromeErrorBoundary>
+          <ChromeErrorBoundary label="ReferralInviteDialog">
+            <ReferralInviteDialog />
           </ChromeErrorBoundary>
           <ChromeErrorBoundary label="ReferralClaimer">
             <ReferralClaimer />
@@ -228,6 +232,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </ChromeErrorBoundary>
       <ChromeErrorBoundary label="ReferralDialog">
         <ReferralDialog />
+      </ChromeErrorBoundary>
+      <ChromeErrorBoundary label="ReferralInviteDialog">
+        <ReferralInviteDialog />
       </ChromeErrorBoundary>
       <ChromeErrorBoundary label="ReferralClaimer">
         <ReferralClaimer />
