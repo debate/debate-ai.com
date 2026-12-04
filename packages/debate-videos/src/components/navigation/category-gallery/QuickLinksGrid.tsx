@@ -10,8 +10,8 @@ import Link from "next/link";
 import Image, { StaticImageData } from "next/image";
 import { GlowingEffect } from "../../../ui/effects/glowing-effect";
 import { cn } from "../../../ui/lib/utils";
-import { History, Clapperboard, type LucideIcon } from "lucide-react";
-import { IconTrophyGoat, IconLeaderboard, IconTrophy, IconLectures } from "../../../ui/icons";
+import { Clapperboard, type LucideIcon } from "lucide-react";
+import { IconTrophyGoat, IconLeaderboard, IconLectures } from "../../../ui/icons";
 import { isImageIcon } from "../sidebar-nav/tree-item-icon";
 import { formatCount } from "@debate-ai/rankings/src/format-count";
 import { SIDEBAR_VIDEO_LINKS, VIDEO_REFERENCE_LINKS, type SidebarVideoLink } from "../sidebar-nav/sidebar-video-links";
@@ -53,30 +53,19 @@ const QUICK_LINK_STYLES: Record<string, QuickLinkStyle> = {
     gradient: "from-amber-500/20 via-yellow-500/10 to-transparent",
     iconBg: "bg-amber-500/15 ring-1 ring-amber-500/30",
   },
-  favorites: {
-    logo: IconTrophy,
-    gradient: "from-rose-500/20 via-pink-500/10 to-transparent",
-    iconBg: "bg-rose-500/15 ring-1 ring-rose-500/30",
-  },
-  history: {
-    glyph: History,
-    gradient: "from-cyan-500/20 via-sky-500/10 to-transparent",
-    iconBg: "bg-cyan-500/15 ring-1 ring-cyan-500/30",
-  },
 };
 
 /**
- * Tile order, which is the grid's own (rounds and lectures first, then the
- * favorites library, then reference) rather than the tree's nesting order.
- * Any id without an entry here still renders, appended in list order, so a
- * link added to `SIDEBAR_VIDEO_LINKS` shows up on this grid too.
+ * Tile order, which is the grid's own (rounds and lectures first, then GOAT)
+ * rather than the tree's nesting order. Any id without an entry here still
+ * renders, appended in list order, so a link added to `SIDEBAR_VIDEO_LINKS`
+ * shows up on this grid too. My Playlists and Watch History are toolbar
+ * controls, not tiles.
  */
 const QUICK_LINK_ORDER = [
   "rounds",
   "lectures",
-  "history",
   "topPicks",
-  "favorites",
 ];
 
 /** The glossary/statistics pair is reached from the tool tree's Practice

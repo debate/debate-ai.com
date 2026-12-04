@@ -23,7 +23,6 @@ import {
   type SidebarToolLink,
 } from "./sidebar-tool-sections";
 import {
-  SIDEBAR_VIDEO_LINKS_BY_ID,
   VIDEO_GOAT_LINK,
   VIDEO_ROUNDS_LINK,
   VIDEO_STRATEGY_LECTURES_LINK,
@@ -61,8 +60,6 @@ function videoLinks(): SidebarRailLink[] {
     // Lights up on every lecture-library page, as the tree's row does.
     link(VIDEO_STRATEGY_LECTURES_LINK, ["/lectures"]),
     link(VIDEO_GOAT_LINK),
-    link(SIDEBAR_VIDEO_LINKS_BY_ID.favorites),
-    link(SIDEBAR_VIDEO_LINKS_BY_ID.history),
   ];
 }
 

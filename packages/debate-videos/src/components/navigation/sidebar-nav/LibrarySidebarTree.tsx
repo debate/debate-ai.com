@@ -14,29 +14,15 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { usePathname } from "next/navigation";
 import { useVideoMeta } from "../../../hooks/useVideoFeed";
-import { useWatchHistory } from "../../../hooks/useWatchHistory";
-import { listVideoFavorites } from "../../../state/videoLibrary";
 import { VideoSidebarTree } from "./VideoSidebarTree";
 import { SIDEBAR_VIDEO_LINKS } from "./sidebar-video-links";
 
 export function LibrarySidebarTree() {
   const pathname = usePathname();
   const { counts } = useVideoMeta();
-  const watchHistory = useWatchHistory();
-
-  // Read after mount so the server markup and the first client render agree,
-  // and again on navigation: favouriting happens on the video pages.
-  const [favoriteCount, setFavoriteCount] = useState(0);
-  useEffect(() => {
-    try {
-      setFavoriteCount(listVideoFavorites().length);
-    } catch {
-      setFavoriteCount(0);
-    }
-  }, [pathname]);
 
   const quickLinkCounts = useMemo(
     () =>
@@ -48,10 +34,8 @@ export function LibrarySidebarTree() {
         pf: counts.byStyle[2] ?? 0,
         college: counts.byStyle[4] ?? 0,
         topPicks: counts.topPicks,
-        favorites: favoriteCount,
-        history: watchHistory.size,
       }) as Record<string, number>,
-    [counts, favoriteCount, watchHistory],
+    [counts],
   );
 
   // A library row lights up only when this page is that row's own href.

@@ -17,7 +17,6 @@ import {
   SIDEBAR_TOOL_SECTIONS,
 } from "../src/components/navigation/sidebar-nav/sidebar-tool-sections";
 import {
-  SIDEBAR_VIDEO_LINKS_BY_ID,
   VIDEO_GOAT_LINK,
   VIDEO_ROUNDS_LINK,
   VIDEO_STRATEGY_LECTURES_LINK,
@@ -54,13 +53,10 @@ describe("getSidebarRailSections", () => {
   it("lists the rows under the tree's Videos node", () => {
     const videos = sections.find((section) => section.id === "videos")!;
     expect(videos.links.map((link) => [link.title, link.href])).toEqual(
-      [
-        VIDEO_ROUNDS_LINK,
-        VIDEO_STRATEGY_LECTURES_LINK,
-        VIDEO_GOAT_LINK,
-        SIDEBAR_VIDEO_LINKS_BY_ID.favorites,
-        SIDEBAR_VIDEO_LINKS_BY_ID.history,
-      ].map((link) => [link.title, link.href]),
+      [VIDEO_ROUNDS_LINK, VIDEO_STRATEGY_LECTURES_LINK, VIDEO_GOAT_LINK].map((link) => [
+        link.title,
+        link.href,
+      ]),
     );
   });
 

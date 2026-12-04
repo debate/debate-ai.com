@@ -106,9 +106,9 @@ export function staticSitemapEntries(): SitemapEntry[] {
     byUrl.set(absoluteUrl(path), { url: absoluteUrl(path), changeFrequency, priority });
   }
 
-  // `SIDEBAR_VIDEO_LINKS` is a superset that also holds the favourites and
-  // watch-history destinations, so it is walked rather than the individual
-  // collections; adding a category to the sidebar adds it here.
+  // Walk the sidebar destinations; favourites / history are not in that list
+  // (they live in the library toolbar) but stay in EXCLUDED_VIDEO_LINKS as a
+  // belt-and-braces filter if they ever reappear.
   for (const link of SIDEBAR_VIDEO_LINKS) {
     if (EXCLUDED_VIDEO_LINKS.has(link.href)) continue;
     const url = absoluteUrl(link.href);

@@ -13,13 +13,31 @@ vi.mock("next/image", () => ({
     createElement("img", { src: typeof src === "string" ? src : (src as { src: string })?.src, alt }),
 }));
 vi.mock("next/link", () => ({
-  default: ({ href, children }: { href: string; children?: unknown }) => createElement("a", { href }, children as never),
+  default: ({ href, children, ...rest }: { href: string; children?: unknown }) =>
+    createElement("a", { href, ...rest }, children as never),
 }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/videos",
   useParams: () => ({}),
   useRouter: () => ({ push: () => {}, replace: () => {} }),
   useSearchParams: () => new URLSearchParams(),
+}));
+
+// LibraryToolbarControls reads playlist localStorage through useSyncExternalStore.
+vi.mock("../src/hooks/useVideoPlaylists", () => ({
+  useVideoPlaylists: () => ({
+    userPlaylists: [],
+    premade: [],
+    favoriteIds: [],
+    selected: { kind: "favorites", id: "favorites", name: "Favorites" },
+    atLimit: false,
+    select: () => {},
+    create: () => ({ ok: false, error: "unused" }),
+    rename: () => ({ ok: false, error: "unused" }),
+    remove: () => {},
+    setMembership: () => {},
+    setPublic: async () => ({ ok: true }),
+  }),
 }));
 
 // The rankings adapter re-exports a git submodule that is absent from some
@@ -31,6 +49,9 @@ vi.mock("@debate-ai/rankings", () => ({
   // Read at import time by `leaderboardUtils.ts` (via the package index).
   RATING_TOOLTIP_SUMMARY: "",
   RATING_METHOD_DOCS_HREF: "",
+}));
+vi.mock("@debate-ai/rankings/src/format-count", () => ({
+  formatCount: (n: number) => String(n),
 }));
 
 const { LecturesVideoGridView } = await import("../src/panels/LecturesVideoGridView");
@@ -110,5 +131,20 @@ describe("LecturesVideoGridView sticky search row", () => {
     // The search box and host actions live inside the sticky row.
     const tail = html.slice(html.indexOf(row!));
     expect(tail.indexOf('placeholder="Search..."')).toBeGreaterThan(-1);
+  });
+
+  it("puts Watch history and Playlists beside Add to the library", () => {
+    const html = render();
+    expect(html).toContain('aria-label="Submit a video or channel"');
+    expect(html).toContain('data-testid="watch-history-toolbar"');
+    expect(html).toContain("Watch history");
+    expect(html).toContain('data-testid="playlists-toolbar-select"');
+    // Order in the sticky row: submit, then history, then playlists.
+    expect(html.indexOf('aria-label="Submit a video or channel"')).toBeLessThan(
+      html.indexOf('data-testid="watch-history-toolbar"'),
+    );
+    expect(html.indexOf('data-testid="watch-history-toolbar"')).toBeLessThan(
+      html.indexOf('data-testid="playlists-toolbar-select"'),
+    );
   });
 });
