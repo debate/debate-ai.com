@@ -49,9 +49,9 @@ export function ReferralClaimer() {
             clearReferralInviteAwareness()
             toast.success("Welcome bonus applied — $10 credits are in your wallet.")
           } else {
-            // Keep invite awareness so they can upgrade later without the link.
-            saveReferralInviteAwareness(code)
-            toast.success("Referral saved. Subscribe to Pro to unlock your $10 welcome bonus.")
+            toast.success(
+              "Referral saved. Your $10 welcome bonus unlocks after your first Pro payment (past any trial).",
+            )
           }
           return
         }

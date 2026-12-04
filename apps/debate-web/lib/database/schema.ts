@@ -3993,10 +3993,13 @@ export type WalletTransactionRow = typeof walletTransactions.$inferSelect;
 
 // ── Referral credits (Give $10, Get $10) ───────────────────────────────────
 // A shareable code per account, and one referral row per friend who signed up
-// with that code. Wallet credits are awarded once the friend activates a paid
-// Stripe subscription (`lib/referrals/queries.ts`, hooked from the Stripe
-// webhook): $10 to the referrer and a $10 welcome bonus to the friend. Ledger
-// kinds on `wallet_transactions` are `referral_reward` and `referral_welcome`.
+// with that code. Wallet credits are awarded once the friend's Stripe
+// subscription is past trial and charged (`active` — never while `trialing`;
+// `lib/referrals/queries.ts`, hooked from the Stripe webhook): $10 to the
+// referrer and a $10 welcome bonus to the friend. Caps: 5 successful rewards
+// per referrer, and $300 of referral credits distributed globally per UTC
+// month. Ledger kinds on `wallet_transactions` are `referral_reward` and
+// `referral_welcome`.
 
 export const referralCodes = sqliteTable(
   "referral_codes",
@@ -4029,7 +4032,7 @@ export const referrals = sqliteTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     code: text("code").notNull(),
-    /** `pending` until the friend activates Pro/subscribed; then `rewarded`. */
+    /** `pending` until the friend's first Pro charge past trial; then `rewarded`. */
     status: text("status").notNull().default("pending"),
     createdAt: integer("created_at", { mode: "timestamp" })
       .notNull()

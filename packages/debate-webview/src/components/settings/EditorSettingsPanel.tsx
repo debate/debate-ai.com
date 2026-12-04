@@ -463,7 +463,8 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
               <SettingsGroup id="settings-referral" title="Refer friends">
                 <div id="settings-referral-link" style={{ scrollMarginTop: 12 }}>
                   <p style={{ margin: "0 0 10px", fontSize: 13, opacity: 0.75 }}>
-                    Give $10, get $10 — share your link; when a friend subscribes to Pro, you both get wallet credits.
+                    Give $10, get $10 — share your link; after a friend&apos;s first Pro payment (past any trial), you
+                    both get wallet credits (max 5 rewards).
                   </p>
                   <Button variant="outline" onClick={() => void openReferralDialog()}>
                     Open referral program

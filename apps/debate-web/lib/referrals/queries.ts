@@ -1,15 +1,18 @@
 /**
  * @fileoverview Referral-program reads and writes: mint a shareable code,
  * attach a friend who signed up with it, and credit both wallets once that
- * friend activates a paid Stripe subscription.
+ * friend's card is charged past any trial (Stripe status `active`).
  *
  * Credits go through the file-market wallet helpers so the ledger stays one
- * place (`wallet_transactions`). Each award is idempotent on `ref`.
+ * place (`wallet_transactions`). Each award is idempotent on `ref`. Caps:
+ * at most {@link REFERRAL_MAX_REWARDS_PER_REFERRER} successful rewards per
+ * referrer, and at most {@link REFERRAL_MONTHLY_DISTRIBUTION_CAP_CENTS} of
+ * referral credits distributed globally per UTC calendar month.
  *
  * @module lib/referrals/queries
  */
 
-import { and, count, eq, sum } from "drizzle-orm";
+import { and, count, eq, gte, inArray, sum } from "drizzle-orm";
 import type { getDBFromContext } from "@/lib/database/context";
 import {
   referralCodes,
@@ -18,16 +21,24 @@ import {
   walletTransactions,
 } from "@/lib/database/schema";
 import { credit } from "@/lib/market/queries";
-import { ACTIVE_STATUSES } from "@debate-ai/webview/lib/stripe/plans";
 import { getActiveSubscription } from "@/lib/stripe/store";
 import {
   REFERRAL_CODE_LENGTH,
+  REFERRAL_DISTRIBUTION_PER_SUCCESS_CENTS,
+  REFERRAL_MAX_REWARDS_PER_REFERRER,
+  REFERRAL_MONTHLY_DISTRIBUTION_CAP_CENTS,
   REFERRAL_REWARD_CENTS,
   REFERRAL_WELCOME_CENTS,
 } from "./constants";
 import { ensureReferralTables } from "./ensure-tables";
 
 type Db = Awaited<ReturnType<typeof getDBFromContext>>;
+
+/**
+ * Stripe subscription statuses that mean the friend's card was charged past
+ * any trial. `trialing` never qualifies; `past_due` is a failed charge.
+ */
+export const REFERRAL_REWARD_STATUSES: ReadonlySet<string> = new Set(["active"]);
 
 /** A referral action the API refused, with the status the route should answer. */
 export class ReferralActionError extends Error {
@@ -53,6 +64,11 @@ function normalizeCode(raw: string): string {
   return raw.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
+/** Start of the current UTC calendar month (for the global monthly cap). */
+export function startOfUtcMonth(now = new Date()): Date {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+}
+
 /** The caller's account, or `null` when the id names no (or a guest) user. */
 async function getRealUser(db: Db, userId: string) {
   const [row] = await db
@@ -62,6 +78,28 @@ async function getRealUser(db: Db, userId: string) {
     .limit(1);
   if (!row || row.isAnonymous) return null;
   return row;
+}
+
+async function countRewardedForReferrer(db: Db, referrerUserId: string): Promise<number> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(referrals)
+    .where(and(eq(referrals.referrerUserId, referrerUserId), eq(referrals.status, "rewarded")));
+  return Number(row?.n ?? 0);
+}
+
+/** Sum of referral_reward + referral_welcome cents credited since `since`. */
+async function referralCreditsDistributedSince(db: Db, since: Date): Promise<number> {
+  const [row] = await db
+    .select({ total: sum(walletTransactions.amountCents) })
+    .from(walletTransactions)
+    .where(
+      and(
+        inArray(walletTransactions.kind, ["referral_reward", "referral_welcome"]),
+        gte(walletTransactions.createdAt, since),
+      ),
+    );
+  return Number(row?.total ?? 0);
 }
 
 /**
@@ -142,12 +180,17 @@ export async function claimReferralCode(db: Db, refereeUserId: string, rawCode: 
     createdAt: new Date(),
   });
 
-  // If they already subscribe, award immediately rather than waiting for the
-  // next webhook (e.g. they claimed after upgrading).
+  // Award immediately only when the friend is already past trial with an
+  // active (charged) subscription — never while trialing.
   const sub = await getActiveSubscription(db, refereeUserId);
-  if (sub && sub.status && ACTIVE_STATUSES.has(sub.status)) {
+  if (sub?.status && REFERRAL_REWARD_STATUSES.has(sub.status)) {
     await redeemReferralOnSubscribe(db, refereeUserId);
-    return { code: owner.code, status: "rewarded" };
+    const [after] = await db
+      .select({ status: referrals.status })
+      .from(referrals)
+      .where(eq(referrals.refereeUserId, refereeUserId))
+      .limit(1);
+    return { code: owner.code, status: after?.status ?? "pending" };
   }
 
   return { code: owner.code, status: "pending" };
@@ -183,9 +226,12 @@ async function creditOnce(
 }
 
 /**
- * When a referred friend activates Pro/subscribed, credit both wallets once:
- * $10 to the referrer (`referral_reward`) and $10 welcome to the friend
- * (`referral_welcome`). Safe to call on every active subscription webhook.
+ * When a referred friend's subscription is past trial and charged (`active`),
+ * credit both wallets once: $10 to the referrer (`referral_reward`) and $10
+ * welcome to the friend (`referral_welcome`). No-ops while trialing, when the
+ * referrer already hit the 5-reward cap, or when the global monthly
+ * distribution cap would be exceeded. Safe to call on every subscription
+ * webhook; pending rows stay pending until a later call succeeds.
  */
 export async function redeemReferralOnSubscribe(db: Db, refereeUserId: string): Promise<boolean> {
   await ensureReferralTables(db);
@@ -196,6 +242,21 @@ export async function redeemReferralOnSubscribe(db: Db, refereeUserId: string): 
     .where(and(eq(referrals.refereeUserId, refereeUserId), eq(referrals.status, "pending")))
     .limit(1);
   if (!row) return false;
+
+  const sub = await getActiveSubscription(db, refereeUserId);
+  if (!sub?.status || !REFERRAL_REWARD_STATUSES.has(sub.status)) {
+    return false;
+  }
+
+  const rewardedCount = await countRewardedForReferrer(db, row.referrerUserId);
+  if (rewardedCount >= REFERRAL_MAX_REWARDS_PER_REFERRER) {
+    return false;
+  }
+
+  const distributedThisMonth = await referralCreditsDistributedSince(db, startOfUtcMonth());
+  if (distributedThisMonth + REFERRAL_DISTRIBUTION_PER_SUCCESS_CENTS > REFERRAL_MONTHLY_DISTRIBUTION_CAP_CENTS) {
+    return false;
+  }
 
   // Mark rewarded first so a concurrent webhook doesn't double-award; credit
   // refs are still unique if the mark races.
@@ -220,6 +281,8 @@ export interface ReferralSummary {
   earnedCents: number;
   pendingCount: number;
   rewardedCount: number;
+  /** Max successful rewards this account can still earn as a referrer. */
+  maxRewardsPerReferrer: number;
   /** Whether this account itself was referred (and that referral's status). */
   claimedAsReferee: { code: string; status: string } | null;
 }
@@ -258,6 +321,7 @@ export async function getReferralSummary(db: Db, userId: string): Promise<Referr
     earnedCents: Number(earnedRow?.total ?? 0),
     pendingCount: Number(pendingRow?.n ?? 0),
     rewardedCount: Number(rewardedRow?.n ?? 0),
+    maxRewardsPerReferrer: REFERRAL_MAX_REWARDS_PER_REFERRER,
     claimedAsReferee: asReferee ?? null,
   };
 }

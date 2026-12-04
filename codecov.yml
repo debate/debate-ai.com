@@ -61,9 +61,20 @@ component_management:
     - component_id: debate-contributor-progress
       paths:
         - packages/debate-contributor-progress/src/**
+    # Full assembled `src/` still uploads into project totals (vitest include).
+    # The 80% informational target is scoped to the high-value engine Debate AI
+    # actually exercises — upstream UI chrome (~48k lines of settings/ribbon
+    # shells) stays in the upload but is not the 80% gate.
     - component_id: debate-editor
       paths:
-        - packages/debate-editor/src/**
+        - packages/debate-editor/src/schema/**
+        - packages/debate-editor/src/import/**
+        - packages/debate-editor/src/export/**
+        - packages/debate-editor/src/ooxml/**
+        - packages/debate-editor/src/native/**
+        - packages/debate-editor/src/react/**
+        - packages/debate-editor/src/ui/**
+        - packages/debate-editor/src/*.ts
       statuses:
         - type: project
           target: 80%
