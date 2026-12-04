@@ -13,6 +13,7 @@
 
 import {
   createTournamentsClient,
+  csvText,
   type FieldEntry,
   type InviteEvent,
   type UpcomingTournament,
@@ -63,7 +64,8 @@ export function currentTournaments(list: readonly UpcomingTournament[], now: Dat
   const live: UpcomingTournament[] = []
   const upcoming: UpcomingTournament[] = []
   for (const tourn of list) {
-    if (tourn.eventTypes && !/debate|worlds/i.test(tourn.eventTypes)) continue
+    const eventTypes = csvText(tourn.eventTypes)
+    if (eventTypes && !/debate|worlds/i.test(eventTypes)) continue
     const start = Date.parse(tourn.start)
     const end = Date.parse(tourn.end)
     if (Number.isNaN(start) || Number.isNaN(end) || end < t) continue
