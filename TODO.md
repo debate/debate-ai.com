@@ -4,7 +4,7 @@ Slice of "integrate the tools with user settings and SQL-saved flows, docs and d
 
 ## In Progress
 
-- [ ] **Open flow as doc** in the round workspace's Tools for this round menu (branch `claude/gifted-babbage-fpl41c`; In Progress until reviewed and merged)
+- [ ] **Open flow as doc** in the round workspace's Tools for this round menu (branch `claude/gifted-babbage-fpl41c`, PR #2438; In Progress until reviewed and merged)
   - [x] `flowDocHtml` / `flowDocTitle` / `findFlowRound` (`debate-round/src/round/flow-doc.ts`): pocket / hats / blocks, responses labelled by speech, crossed cells struck, round details, escaped text; checked against the editor's own `htmlToDoc`
   - [x] `saveFlowAsDoc` (`round/save-flow-doc.ts`): `POST /api/doc/documents` with `format: "html"`, `requireAccount: true`; readable errors for 401, server error, bad reply, network failure
   - [x] `POST /api/doc/documents` answers 401 and writes nothing for `requireAccount: true` when signed out
