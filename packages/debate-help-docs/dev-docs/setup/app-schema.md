@@ -70,7 +70,17 @@ flashcard deck (`learnDecks`) opens `/reason-editor?flashcardDeck=<client_id>`
 `@debate-ai/editor/flashcard-deck-link`), and a flashcard (`learnCards`) opens
 `/reason-editor?flashcard=<client_id>` (mirrors `buildFlashcardOpenHref` in
 `@debate-ai/editor/flashcard-link`). Every table has a per-row link; a row with
-a blank id opens the tool's page. Each "Tool data" row (one `saved_tool_records`
+a blank id opens the tool's page. Topic-board notes (`topic_notes`) are listed
+under "More saved work" too, as **Topic board notes** (key `topicNotes`,
+`lib/saved-data/saved-topic-notes.ts`): they aren't a `SAVED_SQL_TOOLS` record
+store (text `id`, no `client_id` / `data`, created on first use by
+`ensureTopicSignupTables`), so they have their own count, Manage list (title
+`<kind>: <title, body or link> · <resolution>`, link from `topicSignupHref` in
+`@debate-ai/rankings`, `?id=` takes the note's text id), per-table export and
+`moreSavedWork.topicNotes` in **Export all**; every read answers "nothing saved"
+when the table doesn't exist yet. Known gap: **Restore from export…** skips
+topic notes ("Restore doesn't bring these back yet"), and Manage has no Delete
+for them (a note is deleted on its board). Each "Tool data" row (one `saved_tool_records`
 collection) gets the same read-only **Manage** list
 (`GET /api/settings/saved-data/tools/[collection]`,
 `lib/saved-data/saved-tool-record-items.ts`): titles are the first non-blank of
@@ -913,7 +923,7 @@ _Drizzle export `practiceChallenges`, `schema.ts:2354`._
 
 ### topic_signups
 
-Topic Sign-ups: one account's sign-up to debate or research one resolution. Created on first use by `lib/topic-signups/ensure-tables.ts`. `topic_squads`, `topic_squad_members` and `topic_notes` (research squads, their members, and research added to a topic) share the same `topic_key`.
+Topic Sign-ups: one account's sign-up to debate or research one resolution. Created on first use by `lib/topic-signups/ensure-tables.ts`. `topic_squads`, `topic_squad_members` and `topic_notes` (research squads, their members, and research added to a topic) share the same `topic_key`. A user's own `topic_notes` rows are counted, listed and exported under Settings → Saved to your account → More saved work → Topic board notes (`lib/saved-data/saved-topic-notes.ts`).
 
 _Drizzle exports `topicSignups`, `topicSquads`, `topicSquadMembers`, `topicNotes`._
 
