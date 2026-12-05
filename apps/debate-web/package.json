@@ -58,7 +58,7 @@
     "@radix-ui/react-tooltip": "^1.4.1",
     "@sentry/cloudflare": "^11.16.0",
     "@sentry/react": "^11.16.0",
-    "ai": "^7.0.176",
+    "ai": "7.1.1",
     "autoprefixer": "^10.6.2",
     "better-auth": "^1.7.26",
     "better-auth-cloudflare": "^0.4.1",
