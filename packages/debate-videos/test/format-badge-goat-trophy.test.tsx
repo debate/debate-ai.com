@@ -1,6 +1,6 @@
 /**
- * @fileoverview The Greatest of All-Time trophy button sits in front of the
- * College Policy format badge in the main categories row.
+ * @fileoverview The Greatest of All-Time trophy sits in a matching badge card
+ * frame in front of the College Policy format badge.
  */
 
 import { describe, it, expect, vi } from "vitest";
@@ -20,7 +20,7 @@ vi.mock("next/link", () => ({
     createElement("a", { href }, children as never),
 }));
 
-const { FormatBadgeCards } = await import(
+const { FormatBadgeCards, FORMAT_BADGE_CARD_CLASS } = await import(
   "../src/components/navigation/category-gallery/FormatBadgeCards"
 );
 
@@ -34,6 +34,24 @@ describe("GOAT trophy before College Policy badge", () => {
     expect(trophy).toBeLessThan(college);
     expect(html).toContain('alt="Greatest of All-Time trophy"');
     expect(html).toContain("goat-trophy-fx");
+  });
+
+  it("wraps the GOAT trophy in the same bordered card frame as the format badges", () => {
+    const html = renderToStaticMarkup(
+      createElement(FormatBadgeCards, { counts: { topPicks: 88, college: 12 } }),
+    );
+    const frameClass = FORMAT_BADGE_CARD_CLASS.split(" ")[0];
+    expect(html).toContain(frameClass);
+    expect(html).toContain("border-[0.75px]");
+    expect(html).toContain("rounded-lg");
+    expect(html).toContain(">GOAT<");
+    expect(html).toContain(">88<");
+    expect(html).not.toContain("rounded-full focus:outline-none");
+    const trophy = html.indexOf('aria-label="Celebrate the Greatest of All-Time trophy"');
+    const goatLabel = html.indexOf(">GOAT<");
+    const college = html.indexOf('href="/videos/college"');
+    expect(goatLabel).toBeGreaterThan(trophy);
+    expect(goatLabel).toBeLessThan(college);
   });
 
   it("keeps College Policy first among the format cards", () => {
