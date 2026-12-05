@@ -165,17 +165,16 @@ describe("the related videos under the player", () => {
 })
 
 describe("video lengths", () => {
-  it("shows the page video's length and the related videos' total", async () => {
+  it("keeps related-row lengths and omits the page title duration and related total", async () => {
     mount()
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 10))
     })
-    const meta = container.querySelector('[title="Duration"]')
-    expect(meta?.textContent).toBe("1:30")
+    expect(container.querySelector('[title="Duration"]')).toBeNull()
     const heading = [...container.querySelectorAll("h2")].find((h2) =>
       h2.textContent?.includes("Related videos"),
     )
-    expect(heading?.parentElement?.textContent).toContain("1:30 total")
+    expect(heading?.parentElement?.textContent).not.toContain("total")
     expect(rowTitles().find((row) => row.includes("Emory"))).toContain("1:00")
   })
 })
