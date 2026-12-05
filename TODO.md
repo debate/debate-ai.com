@@ -4,7 +4,7 @@ Slice 4 of "Integrate tools with user accounts" (tracking item in PR #2431): a t
 
 ## In Progress
 
-- [ ] Open a saved Practice vs AI round as a REASON doc (branch `claude/gifted-babbage-f7uwe9`; In Progress until reviewed and merged)
+- [ ] Open a saved Practice vs AI round as a REASON doc (branch `claude/gifted-babbage-f7uwe9`, PR #2437; In Progress until reviewed and merged)
   - [x] `debateHistoryDocHtml` / `debateHistoryDocTitle` (`ui/history-doc.ts`): the round as Debate Editor HTML (pocket / hats / blocks, escaped text), checked against the editor's own HTML parser
   - [x] `saveRoundAsDoc` (`client/`): `POST /api/doc/documents` with `format: "html"`, returns `/reason-editor?doc=<id>`
   - [x] `POST /api/doc/documents` takes `requireAccount: true` → 401 and no write when signed out (no anonymous row for account data)
