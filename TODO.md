@@ -1,3 +1,23 @@
+# Account data and tool integration (scheduled routine, 2026-12-05)
+
+Request: integrate the tools with user settings and the user's SQL data, save flows, docs and debates
+in SQL linked to the user, and surface tools where users need them with a better tool UI.
+
+What already exists on master: `user_settings` (`/api/settings`); per-user SQL tables for documents
+(`documents`), flows (`saved_flows`), rounds (`saved_rounds`) and practice debates
+(`practice_vs_ai_debates`); ~80 tool stores synced through `saved_tool_records` (`TOOL_RECORD_COLLECTIONS`,
+guarded by `storage-key-coverage.test.ts`); and Settings → Saved to your account (counts, Manage, export,
+restore). So this request is split into small slices:
+
+- [x] **Recent work** (branch `claude/gifted-babbage-dp3luv`, PR #2433): one newest-first list of a user's documents,
+      flows, rounds and practice debates in Settings → Saved to your account, each linked back into its tool
+      (`GET /api/settings/saved-data/recent`, `lib/saved-data/saved-recent-work.ts`, `RecentWork.tsx`).
+- [ ] Follow-up: show Recent work outside Settings (the home page or the app sidebar) so returning users
+      reach their saved work without opening Settings. Needs a product call on where it goes.
+- [ ] Follow-up: per-record deep links for tool-record collections (today every Tool data record opens its
+      tool's page; see the Known gap in `dev-docs/setup/app-schema.md`).
+- [ ] Follow-up: a search box over Recent work across all four kinds (today search is per kind in Manage).
+
 # Site fixes (Alexa, 2026-11-21)
 
 Worked through one at a time; ticked when done on master. The daily school precompute was already on master (school_rankings_snapshots + school seasons); the school directory now rebuilds daily with it.
