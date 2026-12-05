@@ -30,6 +30,31 @@ Worked through one at a time; ticked when done on master. The daily school preco
 - [x] Docs features sections: merge small pages into one page per section (keep Tournament admin as is)
 - [x] High schools: Niche 2027 position as the only academics rank
 
+# Integrate tools with user accounts (scheduled task, started 2026-12-05)
+
+Audit: user settings (`user_settings`), account-linked flows (`saved_flows`),
+rounds (`saved_rounds`), docs (`documents`), practice debates
+(`practice_vs_ai_debates`) and per-tool records (`saved_tool_records`) are
+already in D1 and managed from Settings → Saved to your account. The gap is
+surfacing that saved work where users start, and tying tools together in the UI.
+
+## In Progress
+
+- [ ] Integrate tools with user accounts — tracking item (branch `claude/gifted-babbage-4b8uhs`)
+  - [x] Slice 1: "Continue where you left off" on the homepage — newest docs, flows, rounds and practice debates from SQL (`GET /api/settings/saved-data/recent`, `ContinueWork`), Vitest coverage, docs
+  - [ ] Slice 2: same recent-work list in the Ctrl/Cmd-K command palette (`GlobalCommandPalette`), beside starred/recent tools
+  - [ ] Slice 3: "Save to account" status chip in `/debate` and `/reason-editor` headers linking to Settings → Saved to your account
+  - [ ] Slice 4: tool-to-tool actions where users need them (send a saved flow to AI Judge Decision; open a practice debate's transcript as a doc)
+
+## Ideas
+
+- Merge word-count rounds, drills, judge decisions and sent speeches into the recent-work feed (opt-in per kind in Settings)
+- Live-refresh the recent-work strip when work is saved in another tab (BroadcastChannel)
+
+## Completed
+
+- (none yet — slice 1 is in a PR awaiting review)
+
 # Ideas for New Contributors
 
 
