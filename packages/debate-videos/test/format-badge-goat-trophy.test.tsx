@@ -16,22 +16,36 @@ vi.mock("next/image", () => ({
     }),
 }));
 vi.mock("next/link", () => ({
-  default: ({ href, children }: { href: string; children?: unknown }) =>
-    createElement("a", { href }, children as never),
+  default: ({
+    href,
+    children,
+    className,
+    "aria-label": ariaLabel,
+  }: {
+    href: string;
+    children?: unknown;
+    className?: string;
+    "aria-label"?: string;
+  }) => createElement("a", { href, className, "aria-label": ariaLabel }, children as never),
 }));
 
 const { FormatBadgeCards, FORMAT_BADGE_CARD_CLASS } = await import(
   "../src/components/navigation/category-gallery/FormatBadgeCards"
 );
+const { VIDEO_GOAT_LINK } = await import(
+  "../src/components/navigation/sidebar-nav/sidebar-video-links"
+);
 
 describe("GOAT trophy before College Policy badge", () => {
-  it("places the celebrate trophy button before the College Policy card", () => {
+  it("links the GOAT card to the sidebar Greatest of All-Time route before College Policy", () => {
     const html = renderToStaticMarkup(createElement(FormatBadgeCards, {}));
-    const trophy = html.indexOf('aria-label="Celebrate the Greatest of All-Time trophy"');
+    const goat = html.indexOf(`href="${VIDEO_GOAT_LINK.href}"`);
     const college = html.indexOf('href="/videos/college"');
-    expect(trophy).toBeGreaterThan(-1);
+    expect(VIDEO_GOAT_LINK.href).toBe("/videos/goat");
+    expect(goat).toBeGreaterThan(-1);
     expect(college).toBeGreaterThan(-1);
-    expect(trophy).toBeLessThan(college);
+    expect(goat).toBeLessThan(college);
+    expect(html).toContain(`aria-label="${VIDEO_GOAT_LINK.title}"`);
     expect(html).toContain('alt="Greatest of All-Time trophy"');
     expect(html).toContain("goat-trophy-fx");
   });
@@ -47,10 +61,10 @@ describe("GOAT trophy before College Policy badge", () => {
     expect(html).toContain(">GOAT<");
     expect(html).toContain(">88<");
     expect(html).not.toContain("rounded-full focus:outline-none");
-    const trophy = html.indexOf('aria-label="Celebrate the Greatest of All-Time trophy"');
+    const goat = html.indexOf(`href="${VIDEO_GOAT_LINK.href}"`);
     const goatLabel = html.indexOf(">GOAT<");
     const college = html.indexOf('href="/videos/college"');
-    expect(goatLabel).toBeGreaterThan(trophy);
+    expect(goatLabel).toBeGreaterThan(goat);
     expect(goatLabel).toBeLessThan(college);
   });
 

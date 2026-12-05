@@ -15,12 +15,19 @@ vi.mock("next/link", () => ({
     children,
     className,
     "aria-current": ariaCurrent,
+    "aria-label": ariaLabel,
   }: {
     href: string;
     children?: unknown;
     className?: string;
     "aria-current"?: string;
-  }) => createElement("a", { href, className, "aria-current": ariaCurrent }, children as never),
+    "aria-label"?: string;
+  }) =>
+    createElement(
+      "a",
+      { href, className, "aria-current": ariaCurrent, "aria-label": ariaLabel },
+      children as never,
+    ),
 }));
 
 const { LectureCategoryGridGallery } = await import(
@@ -215,9 +222,10 @@ describe("lecture category sections", () => {
     // GOAT trophy plus the four format cards.
     expect(html.match(/<li/g)).toHaveLength(5);
     expect(html).not.toContain("aria-current");
-    expect(html.indexOf('aria-label="Celebrate the Greatest of All-Time trophy"')).toBeLessThan(
+    expect(html.indexOf('href="/videos/goat"')).toBeLessThan(
       html.indexOf('href="/videos/college"'),
     );
+    expect(html).toContain('aria-label="Greatest of All-Time"');
   });
 
   it("maps a debate style to its division card", () => {

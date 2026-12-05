@@ -11,9 +11,11 @@
  * Under the trophy, a ticker scrolls the 20 best teams of all time
  * ({@link GoatTopTeamsTicker}).
  *
- * Hovering or clicking the trophy plays a randomly chosen effect (spin,
- * bounce, wobble, flip, glow, confetti burst…), never the same one twice in a
- * row. Reduced motion turns these off too.
+ * The trophy links to `/videos/goat` (same as the sidebar Greatest of
+ * All-Time entry). Hovering or clicking still plays a randomly chosen effect
+ * (spin, bounce, wobble, flip, glow, confetti burst…), never the same one
+ * twice in a row, without blocking that navigation. Reduced motion turns
+ * these effects off too.
  *
  * Adapted from Aceternity's sparkles demo. The banner is shorter than the
  * demo's 40rem and the sparkle strip is capped at the container's width,
