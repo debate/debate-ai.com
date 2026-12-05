@@ -24,9 +24,10 @@
  * renders rather than restated, so the footer cannot drift from the app:
  * `FOOTER_LINKS` is the same one list the app dock's Settings menu shows under
  * Site Links, and
- * `APP_DOCK_LINKS`/`SIDEBAR_TOOL_SECTIONS` are the dock's icons and the nav
- * tree's sections and tools. Adding a link in `debate-videos` puts it in the sidebar
- * footer, the dock menu and here at once.
+ * `APP_DOCK_LINKS`/`SIDEBAR_VIDEO_LINKS`/`VIDEOS_SECTION_DEBATE_LINKS`/
+ * `SIDEBAR_TOOL_SECTIONS` are the dock's icons and the nav tree's sections and
+ * tools. Adding a link in `debate-videos` puts it in the sidebar footer, the
+ * dock menu and here at once.
  *
  * In-app routes are followed in place through the router, so the sidebar and
  * the persistent player survive the hop; an outside site opens in a new tab.
@@ -55,6 +56,8 @@ import {
   FOOTER_LINKS,
   LEARNING_LINKS,
   SIDEBAR_TOOL_SECTIONS,
+  SIDEBAR_VIDEO_LINKS,
+  VIDEOS_SECTION_DEBATE_LINKS,
   type FooterLink,
 } from "@debate-ai/videos";
 
@@ -163,11 +166,27 @@ const FINE_PRINT_CLASS = "text-xs font-normal text-muted-foreground";
 
 /**
  * The footer's link columns, laid out the way the sidebar is: the apps, then
- * each of the nav tree's sections with every tool it holds (same titles and
- * order as `NavMain`), then Learning, which heads its column with a link to `/docs`.
+ * Videos (library rows plus the former Debates tools), then each remaining
+ * nav-tree section (Research), then Learning, which heads its column with a
+ * link to `/docs`.
  */
 const SECTIONS: { title: string; href?: string; links: FooterSectionLink[] }[] = [
   { title: "Apps", links: APPS_LINKS },
+  {
+    title: "Videos",
+    links: [
+      ...SIDEBAR_VIDEO_LINKS.map((link) => ({
+        href: link.href,
+        label: link.title,
+        icon: link.glyph,
+      })),
+      ...VIDEOS_SECTION_DEBATE_LINKS.map((tool) => ({
+        href: tool.href,
+        label: tool.title,
+        icon: tool.icon,
+      })),
+    ],
+  },
   ...SIDEBAR_TOOL_SECTIONS.map((section) => ({
     title: section.title,
     links: section.tools.map((tool) => ({

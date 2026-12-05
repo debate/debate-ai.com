@@ -26,7 +26,11 @@ vi.mock("next/navigation", () => ({
 }))
 
 vi.mock("../src/components/navigation/sidebar-nav/DocsNavTree", () => ({ DocsNavTree: () => null }))
-vi.mock("../src/components/navigation/sidebar-nav/ToolNavTree", () => ({ ToolNavTree: () => null }))
+vi.mock("../src/components/navigation/sidebar-nav/ToolNavTree", () => ({
+  ToolNavTree: () => null,
+  // VideoSidebarTree imports isToolActive for the former Debates rows under Videos.
+  isToolActive: () => false,
+}))
 
 const { LecturesVideoGridView } = await import("../src/panels/LecturesVideoGridView")
 
