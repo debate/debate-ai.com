@@ -31,8 +31,16 @@
  * the Videos page's own `/api/videos` feed (`lib/videos/video-palette-search.ts`),
  * listed under "Videos & Lectures"; picking one opens its watch page.
  *
- * Two views: with an empty query it browses (Favorites, Recent, Go to, then
- * the catalog by group); once something is typed it switches to one flat
+ * For a signed-in reader it also lists their newest saved work — docs, flows,
+ * rounds and practice debates vs AI, read from their account's SQL rows by
+ * `GET /api/settings/saved-data/recent` (`lib/ui/features/recent-work.ts`, the
+ * same feed as the homepage's "Continue where you left off") — under "Saved
+ * work": in the browse view, and filtered by title once something is typed.
+ * The feed is fetched each time the palette opens; signed out or on any error
+ * the group simply isn't there.
+ *
+ * Two views: with an empty query it browses (Favorites, Recent, Saved work,
+ * Go to, then the catalog by group); once something is typed it switches to one flat
  * list ranked by fuse.js with the matched characters marked, and starred
  * tools rank like any other rather than being pinned or re-listed.
  *
@@ -71,6 +79,15 @@ import { editorHrefForSelection, isEditorPathname } from "@debate-ai/reason-docs
 import { isCmirContent } from "@debate-ai/reason-docs/lib/debate-editor/content-format"
 import { loadStoredCmir, storedCmirIfLoaded, type StoredCmir } from "@debate-ai/reason-docs/lib/debate-editor/lazy-stored-cmir"
 import { fetchPaletteVideos, type PaletteVideo } from "../../../lib/videos/video-palette-search"
+import {
+  fetchRecentWork,
+  matchRecentWork,
+  recentKindIcon,
+  recentKindLabel,
+  recentWorkUrl,
+  relativeTime,
+  type RecentWorkItem,
+} from "../../../lib/ui/features/recent-work"
 import {
   createPaletteIndex,
   searchPalette,
@@ -177,6 +194,17 @@ function buildFileEntries(
     entries.push({ kind: "topic", id: item.id, title: item.title, folder: folderPathOf(topics, item), ...body })
   }
   return entries
+}
+
+/** How many saved items the palette asks for each time it opens. */
+export const PALETTE_RECENT_WORK_LIMIT = 5
+
+/** Heading for the signed-in reader's saved docs, flows, rounds and practice debates. */
+export const SAVED_WORK_GROUP = "Saved work"
+
+/** cmdk value of one saved-work row. */
+function savedWorkValue(item: RecentWorkItem): string {
+  return `saved-${item.kind}-${item.id}`
 }
 
 /** How long typing must pause before the palette asks for videos. */
@@ -413,6 +441,20 @@ export function GlobalCommandPalette() {
   // Results for an older query are dropped rather than shown under a new one.
   const videos = open && videoResults.query === query ? videoResults.videos : []
 
+  // The reader's saved work, refreshed on every opening so something saved a
+  // minute ago in another tab is there. Signed out (401) or any failure
+  // resolves to [] and the group is simply left out.
+  const [savedWork, setSavedWork] = useState<RecentWorkItem[]>([])
+  useEffect(() => {
+    if (!open) return
+    const controller = new AbortController()
+    void fetchRecentWork(recentWorkUrl(PALETTE_RECENT_WORK_LIMIT), controller.signal).then((items) => {
+      if (!controller.signal.aborted) setSavedWork(items)
+    })
+    return () => controller.abort()
+  }, [open])
+  const savedWorkResults = useMemo(() => matchRecentWork(savedWork, query), [savedWork, query])
+
   const openFile = useCallback(
     (entry: FileSearchEntry) => {
       setOpen(false)
@@ -435,12 +477,38 @@ export function GlobalCommandPalette() {
     ? `fav-${favoriteTools[0].href}`
     : recentTools[0]
       ? `recent-${recentTools[0].href}`
-      : `go-${QUICK_ACTIONS[0].href}`
+      : savedWork[0]
+        ? savedWorkValue(savedWork[0])
+        : `go-${QUICK_ACTIONS[0].href}`
+  const firstSavedValue = savedWorkResults[0] ? savedWorkValue(savedWorkResults[0]) : ""
   const firstFileValue = fileResults[0] ? `file-${fileResults[0].entry.kind}-${fileResults[0].entry.id}` : ""
   const firstVideoValue = videos[0] ? `video-${videos[0].id}` : ""
   useEffect(() => {
-    setSelected(query ? (results[0]?.entry.href ?? (firstFileValue || firstVideoValue)) : firstBrowseValue)
-  }, [query, results, firstFileValue, firstVideoValue, firstBrowseValue])
+    setSelected(query ? (results[0]?.entry.href ?? (firstSavedValue || firstFileValue || firstVideoValue)) : firstBrowseValue)
+  }, [query, results, firstSavedValue, firstFileValue, firstVideoValue, firstBrowseValue])
+
+  const savedWorkRow = (item: RecentWorkItem) => {
+    const Icon = recentKindIcon(item.kind)
+    const when = relativeTime(item.updatedAt)
+    return (
+      <PaletteRow
+        key={savedWorkValue(item)}
+        value={savedWorkValue(item)}
+        icon={<Icon />}
+        label={item.title || "Untitled"}
+        description={when ? `Saved ${when}` : "Saved to your account"}
+        trailing={
+          <span className="hidden shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium text-muted-foreground sm:inline">
+            {recentKindLabel(item.kind)}
+          </span>
+        }
+        onSelect={() => {
+          setOpen(false)
+          if (item.href) router.push(item.href)
+        }}
+      />
+    )
+  }
 
   const browseRow = (tool: Tool, prefix: string, icon: ReactNode) => (
     <PaletteRow
@@ -458,7 +526,7 @@ export function GlobalCommandPalette() {
       open={open}
       onOpenChange={setOpen}
       title="Search"
-      description="Jump to any tool, workspace, settings page, file, or video"
+      description="Jump to any tool, workspace, settings page, saved work, file, or video"
       showCloseButton={false}
       className="top-[12%] translate-y-0 gap-0 rounded-xl border shadow-2xl sm:max-w-2xl"
       commandProps={{ shouldFilter: false, loop: true, value: selected, onValueChange: setSelected }}
@@ -502,6 +570,9 @@ export function GlobalCommandPalette() {
                   )
                 })}
               </CommandGroup>
+            )}
+            {savedWorkResults.length > 0 && (
+              <CommandGroup heading={SAVED_WORK_GROUP}>{savedWorkResults.map(savedWorkRow)}</CommandGroup>
             )}
             {fileResults.length > 0 && (
               <CommandGroup heading="Files">
@@ -561,6 +632,9 @@ export function GlobalCommandPalette() {
               <CommandGroup heading="Recent">
                 {recentTools.map((tool) => browseRow(tool, "recent", <Clock />))}
               </CommandGroup>
+            )}
+            {savedWork.length > 0 && (
+              <CommandGroup heading={SAVED_WORK_GROUP}>{savedWork.map(savedWorkRow)}</CommandGroup>
             )}
             <CommandGroup heading={QUICK_ACTIONS_GROUP}>
               {QUICK_ACTIONS.map((tool) => browseRow(tool, "go", <tool.icon />))}

@@ -1,0 +1,122 @@
+/**
+ * Data helpers for the signed-in user's recent saved work — the newest docs,
+ * flows, rounds and practice debates vs AI read from their account's SQL rows
+ * by `GET /api/settings/saved-data/recent`. Shared by the homepage's
+ * "Continue where you left off" strip (`ContinueWork.tsx`) and the app-wide
+ * Ctrl/Cmd-K palette's "Saved work" group (`GlobalCommandPalette.tsx`), so the
+ * two always agree on what a well-formed item is and where it opens.
+ */
+
+import type { ComponentType } from "react"
+import { Bot, FileText, Network, Swords } from "lucide-react"
+
+/** Kinds the recent feed returns; mirrors `RECENT_ITEM_KINDS` in the app's `lib/saved-data/saved-data-items.ts`. */
+export type RecentWorkKind = "docs" | "flows" | "rounds" | "practiceRounds"
+
+/** One item of the recent feed, as the route returns it. */
+export interface RecentWorkItem {
+  id: number
+  kind: RecentWorkKind
+  title: string
+  updatedAt: string
+  href: string | null
+}
+
+/** The route's path, without a query string. */
+export const RECENT_WORK_PATH = "/api/settings/saved-data/recent"
+
+/** The route accepts `limit` from 1 to 24. */
+const MAX_LIMIT = 24
+
+/** URL for the `limit` newest items, clamped to the route's 1..24 range. */
+export function recentWorkUrl(limit: number): string {
+  const n = Math.min(MAX_LIMIT, Math.max(1, Math.floor(Number.isFinite(limit) ? limit : 1)))
+  return `${RECENT_WORK_PATH}?limit=${n}`
+}
+
+/** Endpoint the homepage strip reads from (eight tiles). */
+export const RECENT_WORK_URL = recentWorkUrl(8)
+
+/** Where "Manage saved work" points: Settings' saved-data section. */
+export const RECENT_WORK_MANAGE_HREF = "/settings#saved-data"
+
+const KIND_META: Record<RecentWorkKind, { label: string; icon: ComponentType<{ className?: string }> }> = {
+  docs: { label: "Doc", icon: FileText },
+  flows: { label: "Flow", icon: Network },
+  rounds: { label: "Round", icon: Swords },
+  practiceRounds: { label: "vs AI", icon: Bot },
+}
+
+const KINDS = Object.keys(KIND_META) as RecentWorkKind[]
+
+/** Short label for a kind's chip ("Doc", "Flow", "Round", "vs AI"). */
+export function recentKindLabel(kind: RecentWorkKind): string {
+  return KIND_META[kind].label
+}
+
+/** The lucide icon drawn for a kind. */
+export function recentKindIcon(kind: RecentWorkKind): ComponentType<{ className?: string }> {
+  return KIND_META[kind].icon
+}
+
+/** "just now" / "5 min ago" / "3 h ago" / "yesterday" / "4 days ago" / a date, for an ISO timestamp. */
+export function relativeTime(iso: string, now: number = Date.now()): string {
+  const then = Date.parse(iso)
+  if (Number.isNaN(then)) return ""
+  const minutes = Math.max(0, Math.floor((now - then) / 60_000))
+  if (minutes < 1) return "just now"
+  if (minutes < 60) return `${minutes} min ago`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours} h ago`
+  const days = Math.floor(hours / 24)
+  if (days === 1) return "yesterday"
+  if (days < 30) return `${days} days ago`
+  return new Date(then).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
+}
+
+/** Keeps only well-formed items with a link, so a malformed response can't break the page. */
+export function parseRecentWork(body: unknown): RecentWorkItem[] {
+  const items = (body as { items?: unknown } | null)?.items
+  if (!Array.isArray(items)) return []
+  return items.filter(
+    (i): i is RecentWorkItem =>
+      !!i &&
+      typeof i === "object" &&
+      typeof (i as RecentWorkItem).id === "number" &&
+      KINDS.includes((i as RecentWorkItem).kind) &&
+      typeof (i as RecentWorkItem).title === "string" &&
+      typeof (i as RecentWorkItem).updatedAt === "string" &&
+      typeof (i as RecentWorkItem).href === "string",
+  )
+}
+
+/**
+ * Fetches and parses the recent feed. Resolves to `[]` — never rejects — when
+ * the reader is signed out (401), the server errors, the body is malformed or
+ * the network fails, so callers can treat "nothing saved" and "couldn't load"
+ * alike and simply show nothing. An aborted request also resolves to `[]`.
+ */
+export async function fetchRecentWork(url: string, signal?: AbortSignal): Promise<RecentWorkItem[]> {
+  try {
+    const res = await fetch(url, { credentials: "same-origin", signal })
+    if (!res.ok) return []
+    return parseRecentWork(await res.json())
+  } catch {
+    return []
+  }
+}
+
+/**
+ * Items whose title — or kind label ("flow", "vs ai") — contains every
+ * whitespace-separated word of `query`, case-insensitively, in feed order
+ * (newest first). An empty query matches nothing: the palette lists saved
+ * work in its browse view instead.
+ */
+export function matchRecentWork(items: readonly RecentWorkItem[], query: string): RecentWorkItem[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return []
+  return items.filter((item) => {
+    const haystack = `${item.title} ${recentKindLabel(item.kind)}`.toLowerCase()
+    return words.every((w) => haystack.includes(w))
+  })
+}

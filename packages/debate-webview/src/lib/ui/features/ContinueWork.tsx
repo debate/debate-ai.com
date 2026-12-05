@@ -8,71 +8,26 @@
  * failed fetch render nothing, so the homepage looks the same as before.
  */
 
-import { useEffect, useState, type ComponentType } from "react";
-import { Bot, FileText, Network, Swords } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  RECENT_WORK_MANAGE_HREF,
+  RECENT_WORK_URL,
+  fetchRecentWork,
+  recentKindIcon,
+  recentKindLabel,
+  relativeTime,
+  type RecentWorkItem,
+} from "./recent-work";
 
-/** Kinds the recent feed returns; mirrors `RECENT_ITEM_KINDS` in the app's `lib/saved-data/saved-data-items.ts`. */
-export type RecentWorkKind = "docs" | "flows" | "rounds" | "practiceRounds";
-
-/** One item of the recent feed, as the route returns it. */
-export interface RecentWorkItem {
-  id: number;
-  kind: RecentWorkKind;
-  title: string;
-  updatedAt: string;
-  href: string | null;
-}
-
-/** Endpoint the strip reads from. */
-export const RECENT_WORK_URL = "/api/settings/saved-data/recent?limit=8";
-
-/** Where the "Manage" link points: Settings' saved-data section. */
-export const RECENT_WORK_MANAGE_HREF = "/settings#saved-data";
-
-const KIND_META: Record<RecentWorkKind, { label: string; icon: ComponentType<{ className?: string }> }> = {
-  docs: { label: "Doc", icon: FileText },
-  flows: { label: "Flow", icon: Network },
-  rounds: { label: "Round", icon: Swords },
-  practiceRounds: { label: "vs AI", icon: Bot },
-};
-
-const KINDS = Object.keys(KIND_META) as RecentWorkKind[];
-
-/** Short label for a kind's chip ("Doc", "Flow", "Round", "vs AI"). */
-export function recentKindLabel(kind: RecentWorkKind): string {
-  return KIND_META[kind].label;
-}
-
-/** "just now" / "5 min ago" / "3 h ago" / "yesterday" / "4 days ago" / a date, for an ISO timestamp. */
-export function relativeTime(iso: string, now: number = Date.now()): string {
-  const then = Date.parse(iso);
-  if (Number.isNaN(then)) return "";
-  const minutes = Math.max(0, Math.floor((now - then) / 60_000));
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
-  const days = Math.floor(hours / 24);
-  if (days === 1) return "yesterday";
-  if (days < 30) return `${days} days ago`;
-  return new Date(then).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
-}
-
-/** Keeps only well-formed items with a link, so a malformed response can't break the homepage. */
-export function parseRecentWork(body: unknown): RecentWorkItem[] {
-  const items = (body as { items?: unknown } | null)?.items;
-  if (!Array.isArray(items)) return [];
-  return items.filter(
-    (i): i is RecentWorkItem =>
-      !!i &&
-      typeof i === "object" &&
-      typeof (i as RecentWorkItem).id === "number" &&
-      KINDS.includes((i as RecentWorkItem).kind) &&
-      typeof (i as RecentWorkItem).title === "string" &&
-      typeof (i as RecentWorkItem).updatedAt === "string" &&
-      typeof (i as RecentWorkItem).href === "string",
-  );
-}
+export {
+  RECENT_WORK_MANAGE_HREF,
+  RECENT_WORK_URL,
+  parseRecentWork,
+  recentKindLabel,
+  relativeTime,
+  type RecentWorkItem,
+  type RecentWorkKind,
+} from "./recent-work";
 
 /** The tiles themselves; renders nothing for an empty list. */
 export function ContinueWorkStrip({ items, now }: { items: readonly RecentWorkItem[]; now?: number }) {
@@ -89,7 +44,8 @@ export function ContinueWorkStrip({ items, now }: { items: readonly RecentWorkIt
       </div>
       <ul className="flex gap-3 overflow-x-auto pb-1">
         {items.map((item) => {
-          const { label, icon: Icon } = KIND_META[item.kind];
+          const label = recentKindLabel(item.kind);
+          const Icon = recentKindIcon(item.kind);
           return (
             <li key={`${item.kind}-${item.id}`} className="shrink-0">
               <a
@@ -117,14 +73,10 @@ export function ContinueWork() {
   const [items, setItems] = useState<RecentWorkItem[]>([]);
   useEffect(() => {
     let cancelled = false;
-    fetch(RECENT_WORK_URL, { credentials: "same-origin" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((body) => {
-        if (!cancelled) setItems(parseRecentWork(body));
-      })
-      .catch(() => {
-        // Signed out, offline or a server error: the strip just stays hidden.
-      });
+    // Signed out, offline or a server error all resolve to [], so the strip just stays hidden.
+    void fetchRecentWork(RECENT_WORK_URL).then((next) => {
+      if (!cancelled) setItems(next);
+    });
     return () => {
       cancelled = true;
     };
