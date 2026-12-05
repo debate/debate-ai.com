@@ -1,17 +1,19 @@
 /**
- * @fileoverview The Research / Debates tool sections rendered
- * in the videos sidebar underneath the "Videos" node. Research Agents, the
+ * @fileoverview The Research tool section rendered in the videos sidebar
+ * underneath the "Videos" node, plus the former Debates rows that now live
+ * inside Videos ({@link VIDEOS_SECTION_DEBATE_LINKS}). Research Agents, the
  * Research Workspace (which also holds the former Prep Workspace's tabs), the
- * Coach Workspace and News & Forums sit under Research; Debates (formerly Coaching, and the former Inference
- * section's rankings, statistics and prediction markets) has one "Practice
- * versus AI" row for the Practice debates page, which merged Online Challenges,
- * Practice Drills and Practice Partners into one tabbed page at
- * `/practice/debates`; Practice vs AI (`/practice/versus-ai`) is an alias of
- * that row and is linked from the page's header. Mirrors the entries of
- * the app's `/tools` catalog (`app/tools/tool-groups.ts`), regrouped into the
- * two headings the sidebar shows and trimmed to the label, href and icon
- * the tree needs — the sidebar lives in this package, which cannot import
- * app-local modules, so the links are restated here rather than derived.
+ * Coach Workspace and News & Forums sit under Research. The merged Videos
+ * section leads with Round Videos, then Greatest of All-Time, then the Debates
+ * tools (Tournaments, Practice vs AI, rankings, statistics, prediction
+ * markets). Practice vs AI covers the Practice debates page at
+ * `/practice/debates` (Online Challenges, Practice Drills and Practice
+ * Partners); `/practice/versus-ai` is an alias of that row. Mirrors the
+ * entries of the app's `/tools` catalog (`app/tools/tool-groups.ts`),
+ * regrouped into the headings the sidebar shows and trimmed to the label,
+ * href and icon the tree needs — the sidebar lives in this package, which
+ * cannot import app-local modules, so the links are restated here rather
+ * than derived.
  *
  * @module components/sidebar-nav/sidebar-tool-sections
  */
@@ -23,7 +25,6 @@ import {
   Bot,
   Clapperboard,
   FileText,
-  GraduationCap,
   Library,
   Medal,
   MessageSquare,
@@ -117,11 +118,39 @@ export const APP_DOCK_LINKS: SidebarToolLink[] = [
 export const RESEARCH_SECTION_ID = "research";
 
 /**
- * Id of the Practice Debates section (formerly Coaching): the Practice Debates
- * page (Online Challenges, Practice Drills and Practice Partners) and
- * Tournaments.
+ * Former id of the Debates / Coaching section. That section merged into
+ * Videos; the constant remains so remembered expansion state and older
+ * callers that named it do not break.
  */
 export const PRACTICE_DEBATES_SECTION_ID = "coaching";
+
+/**
+ * Former Debates tool rows, now listed under the Videos section after Round
+ * Videos and Greatest of All-Time. Kept as its own list so the Videos tree,
+ * icon rail, dock menu and route map all share one source.
+ */
+export const VIDEOS_SECTION_DEBATE_LINKS: readonly SidebarToolLink[] = [
+  // Tournaments is this app's own view (live Tabroom plus the tournaments
+  // hosted here). The framed beta.tabroom.com page (`/practice/tabroom`) is
+  // still routed but deliberately has no sidebar row.
+  { href: "/tournament", title: "Tournaments", icon: Trophy },
+  // Online Challenges, Practice Drills and Practice Partners, one tabbed
+  // page, merged with Practice vs AI into this one row. Their old addresses
+  // redirect to its tabs, so those prefixes are this row's too.
+  // `/practice/versus-ai` keeps its own page, reached from the Practice
+  // debates page's header link, and lights this row up.
+  {
+    href: "/practice/debates",
+    title: "Practice vs AI",
+    icon: Award,
+    aliases: ["/practice/challenges", "/practice/drills", "/practice/partners", "/practice/versus-ai"],
+  },
+  // Team and school standings, then debate-wide data and prediction markets
+  // (the former Inference section).
+  { href: "/rank", title: "Team & School Rank", icon: Medal },
+  { href: "/practice/statistics", title: "Topics & Statistics", icon: BarChart3 },
+  { href: "/practice/predictions", title: "Prediction Markets", icon: Coins },
+];
 
 export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
   {
@@ -166,40 +195,6 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
       // keep their `/practice/forums/<id>` addresses, so that prefix is this
       // row's too.
       { href: "/news", title: "News & Forums", icon: Rss, aliases: ["/practice/forums"] },
-    ],
-  },
-  {
-    // Debating other people (and the AI) and drilling for it, plus
-    // instruction, feedback, structured development plans and longitudinal
-    // improvement analysis. Was "Coaching"; the id stays so a remembered
-    // expanded state survives the rename.
-    id: PRACTICE_DEBATES_SECTION_ID,
-    title: "Debates",
-    href: "/practice/debates",
-    icon: GraduationCap,
-    tools: [
-      // Tournaments is this app's own view (live Tabroom plus the tournaments
-      // hosted here), first in Coaching. The framed beta.tabroom.com page
-      // (`/practice/tabroom`) is still routed but deliberately has no sidebar row.
-      { href: "/tournament", title: "Tournaments", icon: Trophy },
-      // Online Challenges, Practice Drills and Practice Partners, one tabbed
-      // page, merged with Practice vs AI into this one row. Their old
-      // addresses redirect to its tabs, so those prefixes are this row's too.
-      // `/practice/versus-ai` keeps its own page, reached from the Practice
-      // debates page's header link, and lights this row up.
-      {
-        href: "/practice/debates",
-        title: "Practice vs AI",
-        icon: Award,
-        aliases: ["/practice/challenges", "/practice/drills", "/practice/partners", "/practice/versus-ai"],
-      },
-      // Coach Workspace and News & Forums moved to Research (#2080); a merge
-      // once brought their rows back here too, listing each twice.
-      // Team and school standings, then debate-wide data and prediction
-      // markets (the former Inference section).
-      { href: "/rank", title: "Team & School Rank", icon: Medal },
-      { href: "/practice/statistics", title: "Topics & Statistics", icon: BarChart3 },
-      { href: "/practice/predictions", title: "Prediction Markets", icon: Coins },
     ],
   },
 ];

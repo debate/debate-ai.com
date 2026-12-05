@@ -2,21 +2,23 @@
  * @fileoverview Collapsible navigation tree shown in the persistent left
  * sidebar on the videos pages. Structure:
  *   Videos (h1, expandable, heading-only)
- *     -> Debate Rounds / Greatest of All-Time
- *        (h2, plain links, all peers). My Playlists and Watch History live
- *        beside the library search bar (`LibraryToolbarControls`).
- *   Apps / Coaching / Research / Practice (h1, expandable) -> tool links
+ *     -> Round Videos / Greatest of All-Time
+ *        (h2, plain links), then the former Debates rows (Tournaments,
+ *        Practice vs AI, rankings, statistics, prediction markets).
+ *        My Playlists and Watch History live beside the library search bar
+ *        (`LibraryToolbarControls`).
+ *   Research (h1, expandable) -> tool links
  *     — this trailing portion is `ToolNavTree`, shared with the non-video
  *       tool pages those links point to (see `ToolNavTree`'s file comment).
  *   Learning (h1) -> Strategy Lectures first, then Overview Home and the
  *     docs tree (`DocsNavTree`)
  *
- * Debate Rounds is every format's round videos in one listing, with the
+ * Round Videos is every format's round videos in one listing, with the
  * lecture library's Formats section (Worlds, NSDA Speech, Parli …) on its
  * page; Strategy Lectures is the rest of the lecture library and lives under
  * Learning. The per-format round pages (`/videos/college`, `/policy`, `/ld`,
- * `/pf`) have no row of their own but still render, and light up Debate
- * Rounds. Lecture categories live only on the lectures page itself, as a bar
+ * `/pf`) have no row of their own but still render, and light up Round
+ * Videos. Lecture categories live only on the lectures page itself, as a bar
  * of category cards (`LectureCategoryGridGallery`). Strategy Lectures lights
  * up on the lecture-library pages outside the Formats section
  * (`browsingLectures`), via `DocsNavTree`.
@@ -38,13 +40,14 @@ import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Clapperboard } from "lucide-react";
 import { TreeItem } from "./TreeItem";
-import { ToolNavTree } from "./ToolNavTree";
+import { ToolNavTree, isToolActive } from "./ToolNavTree";
 import { DocsNavTree } from "./DocsNavTree";
 import {
   VIDEO_ROUNDS_LINK,
   VIDEO_STRATEGY_LECTURES_LINK,
   VIDEO_GOAT_LINK,
 } from "./sidebar-video-links";
+import { VIDEOS_SECTION_DEBATE_LINKS } from "./sidebar-tool-sections";
 import { VIDEOS_SECTION_ID, sidebarSectionForPath } from "./sidebar-active-section";
 import {
   ALL_SIDEBAR_SECTION_IDS,
@@ -128,6 +131,17 @@ export function VideoSidebarTree({
           isActive={activeId === VIDEO_GOAT_LINK.id}
         />
 
+        {VIDEOS_SECTION_DEBATE_LINKS.map((tool) => (
+          <TreeItem
+            key={tool.href}
+            level={2}
+            plain
+            href={tool.href}
+            title={tool.title}
+            icon={tool.icon}
+            isActive={isToolActive(tool, pathname)}
+          />
+        ))}
       </TreeItem>
 
       <ToolNavTree expandedSectionIds={expandedSectionIds} onToggleSection={toggleSection} />

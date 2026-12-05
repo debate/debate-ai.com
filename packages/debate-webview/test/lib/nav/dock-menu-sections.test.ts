@@ -17,6 +17,7 @@ import { describe, it, expect } from "vitest"
 import {
   SIDEBAR_TOOL_SECTIONS,
   TOOLS_ROOT_HREF,
+  VIDEOS_SECTION_DEBATE_LINKS,
 } from "@debate-ai/videos/src/components/navigation/sidebar-nav/sidebar-tool-sections"
 import {
   SIDEBAR_VIDEO_LINKS,
@@ -36,6 +37,7 @@ describe("SIDEBAR_MENU_SECTIONS", () => {
       ...SIDEBAR_TOOL_SECTIONS.map((section) => section.id),
       "learning",
     ])
+    expect(SIDEBAR_MENU_SECTIONS.some((section) => section.id === "coaching")).toBe(false)
   })
 
   it("lists Strategy Lectures, Overview Home, Formats & Rules and Glossary under Learning, in that order", () => {
@@ -47,10 +49,9 @@ describe("SIDEBAR_MENU_SECTIONS", () => {
       ["Glossary", "/practice/glossary"],
     ])
     expect(learning.links.some((link) => link.title === "Introduction" || link.href === "/docs")).toBe(false)
-    const debates = SIDEBAR_MENU_SECTIONS.find((section) => section.id === "coaching")!
-    expect(debates.links.map((link) => link.href)).not.toContain("/practice/rules")
-    expect(debates.links.map((link) => link.href)).not.toContain("/practice/features")
     const videos = SIDEBAR_MENU_SECTIONS.find((section) => section.id === "videos")!
+    expect(videos.links.map((link) => link.href)).not.toContain("/practice/rules")
+    expect(videos.links.map((link) => link.href)).not.toContain("/practice/features")
     expect(videos.links.map((link) => link.href)).not.toContain("/lectures")
   })
 
@@ -58,14 +59,20 @@ describe("SIDEBAR_MENU_SECTIONS", () => {
     for (const link of SIDEBAR_VIDEO_LINKS) {
       expect(DOCK_MENU_HREFS.has(link.href)).toBe(true)
     }
+    for (const link of VIDEOS_SECTION_DEBATE_LINKS) {
+      expect(DOCK_MENU_HREFS.has(link.href)).toBe(true)
+    }
   })
 
-  it("lists the glossary and statistics under Debates, not Videos", () => {
-    const linksOf = (id: string) =>
-      SIDEBAR_MENU_SECTIONS.find((section) => section.id === id)!.links.map((link) => link.href)
+  it("lists the former Debates tools under Videos, Round Videos first", () => {
+    const videos = SIDEBAR_MENU_SECTIONS.find((section) => section.id === "videos")!
+    expect(videos.links.map((link) => [link.title, link.href])).toEqual([
+      ...SIDEBAR_VIDEO_LINKS.map((link) => [link.title, link.href]),
+      ...VIDEOS_SECTION_DEBATE_LINKS.map((link) => [link.title, link.href]),
+    ])
+    expect(videos.links[0]).toMatchObject({ title: "Round Videos", href: "/videos/rounds" })
     for (const link of VIDEO_REFERENCE_LINKS) {
-      expect(linksOf("videos")).not.toContain(link.href)
-      expect(linksOf("coaching")).toContain(link.href)
+      expect(videos.links.map((row) => row.href)).toContain(link.href)
     }
   })
 
@@ -102,8 +109,7 @@ describe("SIDEBAR_MENU_SECTIONS", () => {
 
   it("drops the rows the menu deliberately no longer carries", () => {
     // `/tools` and its groups: the menu is navigation, and every tool it used
-    // to list is already under one of the Coaching / Research / Practice
-    // submenus.
+    // to list is already under Videos or Research.
     expect(DOCK_MENU_HREFS.has(TOOLS_ROOT_HREF)).toBe(false)
   })
 

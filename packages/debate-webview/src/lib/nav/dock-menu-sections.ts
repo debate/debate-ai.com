@@ -32,10 +32,10 @@ import { BookOpen, Clapperboard, type LucideIcon } from "lucide-react"
 import {
   ALL_LEARNING_LINKS,
   SIDEBAR_TOOL_SECTIONS,
+  VIDEOS_SECTION_DEBATE_LINKS,
 } from "@debate-ai/videos/src/components/navigation/sidebar-nav/sidebar-tool-sections"
 import {
   SIDEBAR_VIDEO_LINKS,
-  VIDEO_REFERENCE_LINKS,
 } from "@debate-ai/videos/src/components/navigation/sidebar-nav/sidebar-video-links"
 import {
   FOOTER_LINKS,
@@ -59,27 +59,30 @@ export interface DockMenuSection {
 }
 
 /**
- * The glossary and the Topics & Statistics are not videos: the sidebar
- * tree lists them under Debates, so the Videos submenu
- * leaves them out rather than listing them in two places.
- */
-const REFERENCE_HREFS = new Set(VIDEO_REFERENCE_LINKS.map((link) => link.href))
-
-/**
- * One submenu per sidebar section, in tree order: Videos, then the
- * tool sections, then Learning. Learning's docs pages are loaded at
- * runtime, so this submenu carries only the pinned link (Overview Home)
- * and the two reference pages, Formats & Rules and Glossary,
- * which the docs tree lists under Argument Overviews.
+ * One submenu per sidebar section, in tree order: Videos (library rows plus
+ * the former Debates tools), then the tool sections, then Learning.
+ * Learning's docs pages are loaded at runtime, so this submenu carries only
+ * the pinned links (Strategy Lectures, Overview Home) and the two reference
+ * pages, Formats & Rules and Glossary, which the docs tree lists under
+ * Argument Overviews.
  */
 export const SIDEBAR_MENU_SECTIONS: DockMenuSection[] = [
   {
     id: "videos",
     title: "Videos",
     icon: Clapperboard,
-    links: SIDEBAR_VIDEO_LINKS.filter((link) => !REFERENCE_HREFS.has(link.href)).map(
-      ({ href, title, glyph }) => ({ href, title, icon: glyph }),
-    ),
+    links: [
+      ...SIDEBAR_VIDEO_LINKS.map(({ href, title, glyph }) => ({
+        href,
+        title,
+        icon: glyph,
+      })),
+      ...VIDEOS_SECTION_DEBATE_LINKS.map(({ href, title, icon }) => ({
+        href,
+        title,
+        icon,
+      })),
+    ],
   },
   ...SIDEBAR_TOOL_SECTIONS.map((section) => ({
     id: section.id,

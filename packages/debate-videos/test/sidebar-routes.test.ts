@@ -9,6 +9,7 @@ import {
   APP_DOCK_LINKS,
   SIDEBAR_TOOL_SECTIONS,
   TOOLS_ROOT_HREF,
+  VIDEOS_SECTION_DEBATE_LINKS,
 } from "../src/components/navigation/sidebar-nav/sidebar-tool-sections";
 import {
   TOOL_SIDEBAR_HREFS,
@@ -220,20 +221,17 @@ describe("News & Forums", () => {
 
 describe("Tournaments and Tabroom", () => {
   it("keep the app's own Tournaments row but drop the framed Tabroom row", () => {
-    const hrefs = SIDEBAR_TOOL_SECTIONS.flatMap((section) => section.tools.map((tool) => tool.href));
+    const hrefs = VIDEOS_SECTION_DEBATE_LINKS.map((tool) => tool.href);
 
     expect(hrefs).toContain("/tournament");
     expect(hrefs).not.toContain("/practice/tabroom");
   });
 
-  it("list Tournaments first in the Coaching section, and only there", () => {
-    const coaching = SIDEBAR_TOOL_SECTIONS.find((section) => section.id === "coaching");
-    const sectionsWithTournaments = SIDEBAR_TOOL_SECTIONS.filter((section) =>
-      section.tools.some((tool) => tool.href === "/tournament"),
-    );
-
-    expect(coaching?.tools[0]?.href).toBe("/tournament");
-    expect(sectionsWithTournaments.map((section) => section.id)).toEqual(["coaching"]);
+  it("list Tournaments first among the Videos debate rows, and only there", () => {
+    expect(VIDEOS_SECTION_DEBATE_LINKS[0]?.href).toBe("/tournament");
+    for (const section of SIDEBAR_TOOL_SECTIONS) {
+      expect(section.tools.some((tool) => tool.href === "/tournament")).toBe(false);
+    }
   });
 });
 
@@ -383,20 +381,18 @@ describe("a round's short /<topic code>/… address", () => {
   });
 });
 
-describe("Debates section", () => {
-  const debates = SIDEBAR_TOOL_SECTIONS.find((section) => section.id === "coaching");
-
-  it("has one Practice versus AI row, with Practice vs AI folded into it", () => {
-    const hrefs = SIDEBAR_TOOL_SECTIONS.flatMap((section) => section.tools.map((tool) => tool.href));
-    const row = debates?.tools.find((tool) => tool.href === "/practice/debates");
-    expect(row?.title).toBe("Practice versus AI");
+describe("former Debates rows under Videos", () => {
+  it("has one Practice vs AI row, with Practice vs AI folded into it", () => {
+    const hrefs = VIDEOS_SECTION_DEBATE_LINKS.map((tool) => tool.href);
+    const row = VIDEOS_SECTION_DEBATE_LINKS.find((tool) => tool.href === "/practice/debates");
+    expect(row?.title).toBe("Practice vs AI");
     expect(row?.aliases).toContain("/practice/versus-ai");
     expect(hrefs).not.toContain("/practice/versus-ai");
     expect(matchesToolSidebarHref("/practice/versus-ai")).toBe(true);
   });
 
-  it("carries the former Inference links, and no Inference section remains", () => {
-    expect(debates?.tools.map((tool) => [tool.title, tool.href])).toEqual(
+  it("carries the former Inference links, and no Inference or Debates section remains", () => {
+    expect(VIDEOS_SECTION_DEBATE_LINKS.map((tool) => [tool.title, tool.href])).toEqual(
       expect.arrayContaining([
         ["Team & School Rank", "/rank"],
         ["Topics & Statistics", "/practice/statistics"],
@@ -404,6 +400,7 @@ describe("Debates section", () => {
       ]),
     );
     expect(SIDEBAR_TOOL_SECTIONS.map((section) => section.id)).not.toContain("insights");
+    expect(SIDEBAR_TOOL_SECTIONS.map((section) => section.id)).not.toContain("coaching");
   });
 
   it("points the phone dock's practice entry at Practice debates", () => {

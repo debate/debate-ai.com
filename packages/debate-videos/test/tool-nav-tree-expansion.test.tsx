@@ -48,7 +48,6 @@ const { ALL_SIDEBAR_SECTION_IDS, toggleExpandedSection, withSectionExpanded } = 
 
 /** One href per section, to assert that section's links are mounted. */
 const SAMPLE_HREF_BY_SECTION: Record<string, string> = {
-  coaching: "/tournament",
   research: "/research/cards",
   insights: "/practice/statistics",
 };
@@ -78,7 +77,8 @@ describe("ToolNavTree expansion", () => {
       expect(html).not.toContain(`href="${href}"`);
     }
     // The headings themselves are still there to expand.
-    expect(html).toMatch(/<h1[^>]*>Debates<\/h1>/);
+    expect(html).toMatch(/<h1[^>]*>Research<\/h1>/);
+    expect(html).not.toMatch(/<h1[^>]*>Debates<\/h1>/);
   });
 
   it("renders exactly the sections a controlling parent says are expanded", () => {
@@ -103,10 +103,9 @@ describe("sidebar section expansion set", () => {
   });
 
   it("collapses only the toggled section, never the rest", () => {
-    const next = toggleExpandedSection(ALL_SIDEBAR_SECTION_IDS, "coaching");
+    const next = toggleExpandedSection(ALL_SIDEBAR_SECTION_IDS, "research");
 
-    expect(next).not.toContain("coaching");
-    expect(next).toContain("research");
+    expect(next).not.toContain("research");
     expect(next).toContain(VIDEOS_SECTION_ID);
   });
 

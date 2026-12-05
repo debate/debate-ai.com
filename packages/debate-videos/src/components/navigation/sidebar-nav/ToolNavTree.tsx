@@ -1,21 +1,21 @@
 /**
- * @fileoverview The Research / Debates portion of the videos
- * sidebar — the h1 sections that follow "Videos" in the
- * tree — factored out of `VideoSidebarTree` so it can also render on the
- * non-video tool pages those sections link to (`/coaching`, `/research`,
- * `/practice`, etc.) — those pages otherwise render no sidebar at all
- * once you navigate off `/videos`, which reads as the sidebar disappearing.
- * `AppSidebarShell` (app-local) mounts this on every page whose path matches
- * one of the links below so the nav stays visible everywhere it points to,
- * not just on `/videos`.
+ * @fileoverview The Research portion of the videos sidebar — the h1
+ * section that follows "Videos" in the tree — factored out of
+ * `VideoSidebarTree` so it can also render on the non-video tool pages those
+ * sections link to (`/coaching`, `/research`, `/practice`, etc.) — those
+ * pages otherwise render no sidebar at all once you navigate off `/videos`,
+ * which reads as the sidebar disappearing. `AppSidebarShell` (app-local)
+ * mounts this on every page whose path matches one of the links below so the
+ * nav stays visible everywhere it points to, not just on `/videos`.
  *
  * There is no "Apps" node above the sections any more: it was the app dock's
  * own five icons spelled out as text immediately below the dock, so the
  * column said everything twice. The dock is still right there, and its
  * Settings menu still carries the same list for phones.
  *
- * The glossary and statistics pages used to hang off the end of Practice as
- * `VIDEO_REFERENCE_LINKS`. They are ordinary Debates tools now.
+ * Debates merged into Videos (`VIDEOS_SECTION_DEBATE_LINKS`); statistics and
+ * rankings ride there too. This tree only renders {@link SIDEBAR_TOOL_SECTIONS}
+ * (Research).
  *
  * Each section heading is a grouping rather than a destination: it renders
  * without an `href`, so clicking it does nothing but toggle the section. Its
