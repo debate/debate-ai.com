@@ -23,6 +23,15 @@
  * a saved paradigm's "Get AI judge decision →" link, mirroring
  * `debate-card-search`'s `EvidenceLibraryPanel`/`?checkUrl=` convention.
  *
+ * Under the side names, a saved-round picker (`listJudgeDecisionRoundOptions`)
+ * lists every round with a saved flow summary or judge paradigm (both stores
+ * are mirrored to the account's `saved_tool_records`), ready rounds first, and
+ * fills the Round ID on click. Once a Round ID is set, "Judge paradigm for
+ * this round" saves that round's paradigm (`saveJudgeParadigmSelection`), which
+ * nothing else in the app does, so a saved round no longer dead-ends on a
+ * missing paradigm. A `storage` event for either key (another tab, or the
+ * account merge) refreshes the picker.
+ *
  * A `?decision=` query param (`buildJudgeDecisionOpenHref`) names one
  * decision by its own `id` — the link Settings → Saved to your account puts
  * on each judge-decision row. The matching card (or the multi-judge panel
@@ -42,9 +51,15 @@ import { Button } from "@debate-ai/round/src/ui/primitives/button"
 import { Input } from "@debate-ai/round/src/ui/primitives/input"
 import { Label } from "@debate-ai/round/src/ui/primitives/label"
 import { EmptyState, PanelSection, PanelShell } from "@debate-ai/round/src/ui/panels/panel-shell"
-import { listJudgeParadigms } from "@debate-ai/speech-writer/src/judge/judge-paradigms"
+import { getJudgeParadigm, listJudgeParadigms } from "@debate-ai/speech-writer/src/judge/judge-paradigms"
 import { requestJudgeDecision } from "../round/judge-decision-client"
-import { buildJudgeDecisionInputForParadigm, buildJudgeDecisionInputFromStores } from "../round/judge-decision-store-wiring"
+import {
+  buildJudgeDecisionInputForParadigm,
+  buildJudgeDecisionInputFromStores,
+  listJudgeDecisionRoundOptions,
+  type JudgeDecisionRoundOption,
+} from "../round/judge-decision-store-wiring"
+import { getJudgeParadigmSelection, saveJudgeParadigmSelection } from "../state/judgeParadigmSelections"
 import { JUDGE_DECISION_LINK_PARAM, generateJudgeDecisionBatchId, type JudgeDecisionRecord } from "../state/judgeDecisions"
 import { useJudgeDecisions } from "../hooks/useJudgeDecisions"
 import { SpeechJudgeSection } from "./SpeechJudgeSection"
@@ -59,7 +74,20 @@ const EMPTY_FORM: FormState = { roundId: "", primarySideName: "Affirmative", sec
 
 const MISSING_SOURCE_LABEL: Record<string, string> = {
   flowSummary: "a saved flow summary (Speech Transcript Summaries)",
-  judgeParadigm: "a saved judge paradigm for that round",
+  judgeParadigm: "a saved judge paradigm for that round (pick one under Judge paradigm for this round)",
+}
+
+/** Where a round's flow summary is saved, linked from the picker when one is missing. */
+const FLOW_SUMMARIES_HREF = "/summaries"
+
+/** The localStorage keys the saved-round picker reads; an account merge or another tab writing them refreshes it. */
+const ROUND_SOURCE_STORAGE_KEYS = new Set(["flowSummaries", "judgeParadigmSelections"])
+
+/** The short status line under a round in the saved-round picker. */
+function describeRoundOption(option: JudgeDecisionRoundOption): string {
+  if (option.ready) return `Ready · ${option.paradigm?.name}`
+  if (!option.hasFlowSummary) return "Needs a flow summary"
+  return "Needs a judge paradigm"
 }
 
 const PANEL_PARADIGMS = listJudgeParadigms()
@@ -81,6 +109,16 @@ export function JudgeDecisionPanel() {
   const [selectedParadigmIds, setSelectedParadigmIds] = useState<string[]>([])
   const [panelLoading, setPanelLoading] = useState(false)
   const [panelError, setPanelError] = useState<string | null>(null)
+  // Bumped when a round's saved sources change; the re-render re-reads them for the picker.
+  const [, setSourcesVersion] = useState(0)
+
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || ROUND_SOURCE_STORAGE_KEYS.has(event.key)) setSourcesVersion((v) => v + 1)
+    }
+    window.addEventListener("storage", onStorage)
+    return () => window.removeEventListener("storage", onStorage)
+  }, [])
 
   useEffect(() => {
     const roundId = searchParams?.get("roundId")
@@ -192,6 +230,23 @@ export function JudgeDecisionPanel() {
     return <div className="p-6 text-sm text-muted-foreground">Loading judge decisions…</div>
   }
 
+  const decisionCounts: Record<string, number> = {}
+  for (const group of groups) decisionCounts[group.roundId] = group.decisions.length
+  const roundOptions = listJudgeDecisionRoundOptions(decisionCounts)
+  const typedRoundId = form.roundId.trim()
+  const savedSelection = typedRoundId ? getJudgeParadigmSelection(typedRoundId) : undefined
+  const savedParadigm = savedSelection?.paradigm
+  const savedIsCustom = savedParadigm !== undefined && !PANEL_PARADIGMS.some((p) => p.id === savedParadigm.id)
+
+  const handleParadigmChange = (paradigmId: string) => {
+    if (!typedRoundId || !paradigmId) return
+    const paradigm = paradigmId === savedParadigm?.id ? savedParadigm : getJudgeParadigm(paradigmId)
+    if (!paradigm) return
+    saveJudgeParadigmSelection({ roundId: typedRoundId, paradigm })
+    setError(null)
+    setSourcesVersion((v) => v + 1)
+  }
+
   return (
     <PanelShell
       title="AI Judge Decision"
@@ -233,6 +288,42 @@ export function JudgeDecisionPanel() {
             />
           </div>
         </div>
+
+        <SavedRoundPicker
+          options={roundOptions}
+          selectedRoundId={typedRoundId}
+          onPick={(roundId) => {
+            setForm((prev) => ({ ...prev, roundId }))
+            setError(null)
+          }}
+        />
+
+        {typedRoundId && (
+          <div className="space-y-1.5">
+            <Label htmlFor="judge-decision-round-paradigm">Judge paradigm for this round</Label>
+            <select
+              id="judge-decision-round-paradigm"
+              className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm sm:w-72"
+              value={savedParadigm?.id ?? ""}
+              onChange={(e) => handleParadigmChange(e.target.value)}
+            >
+              <option value="" disabled>
+                Choose a paradigm…
+              </option>
+              {savedIsCustom && savedParadigm && <option value={savedParadigm.id}>{savedParadigm.name}</option>}
+              {PANEL_PARADIGMS.map((paradigm) => (
+                <option key={paradigm.id} value={paradigm.id}>
+                  {paradigm.name}
+                </option>
+              ))}
+            </select>
+            <p className="text-xs text-muted-foreground">
+              {savedParadigm
+                ? `Saved for round "${typedRoundId}"${synced ? " and synced to your account" : ""}.`
+                : `No paradigm saved for round "${typedRoundId}" yet. Your choice is saved with the round.`}
+            </p>
+          </div>
+        )}
 
         {error && <p className="text-sm text-destructive">{error}</p>}
 
@@ -444,6 +535,67 @@ function DecisionCard({
         <h3 className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Rationale</h3>
         <p className="text-sm text-foreground">{record.result.rationale}</p>
       </div>
+    </div>
+  )
+}
+
+/**
+ * The saved rounds a decision can be requested for, as one-click buttons that
+ * fill the Round ID field. Each shows what the round still needs; a round
+ * missing its flow summary links to Speech Transcript Summaries.
+ */
+function SavedRoundPicker({
+  options,
+  selectedRoundId,
+  onPick,
+}: {
+  options: JudgeDecisionRoundOption[]
+  selectedRoundId: string
+  onPick: (roundId: string) => void
+}) {
+  if (options.length === 0) {
+    return (
+      <p className="text-xs text-muted-foreground" data-testid="saved-round-picker-empty">
+        No saved rounds yet. Save a round&apos;s flow summary in{" "}
+        <a className="underline underline-offset-2" href={FLOW_SUMMARIES_HREF}>
+          Speech Transcript Summaries
+        </a>{" "}
+        to pick it here.
+      </p>
+    )
+  }
+  return (
+    <div className="space-y-1.5" data-testid="saved-round-picker">
+      <p className="text-xs font-medium text-muted-foreground">Saved rounds</p>
+      <ul className="flex flex-wrap gap-2">
+        {options.map((option) => {
+          const selected = option.roundId === selectedRoundId
+          return (
+            <li key={option.roundId} className="flex flex-col gap-0.5">
+              <button
+                type="button"
+                aria-pressed={selected}
+                onClick={() => onPick(option.roundId)}
+                className={`rounded-md border px-2.5 py-1.5 text-left text-xs transition-colors ${
+                  selected ? "border-primary bg-primary/10" : "border-border hover:bg-muted"
+                }`}
+              >
+                <span className="block font-medium text-foreground">Round {option.roundId}</span>
+                <span className={`block ${option.ready ? "text-muted-foreground" : "text-amber-700 dark:text-amber-400"}`}>
+                  {describeRoundOption(option)}
+                  {option.decisionCount > 0 &&
+                    ` · ${option.decisionCount} decision${option.decisionCount === 1 ? "" : "s"}`}
+                </span>
+              </button>
+              {!option.hasFlowSummary && (
+                <a className="px-1 text-xs underline underline-offset-2" href={FLOW_SUMMARIES_HREF}>
+                  Add a flow summary
+                </a>
+              )}
+            </li>
+          )
+        })}
+      </ul>
     </div>
   )
 }
