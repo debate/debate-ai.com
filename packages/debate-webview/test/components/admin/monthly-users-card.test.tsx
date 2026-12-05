@@ -53,7 +53,7 @@ describe("MonthlyUsersCard", () => {
     await flush();
     expect(bodyText()).not.toContain("Loading Amplitude data");
     const svg = document.querySelector("svg[role=img]")!;
-    expect(svg.getAttribute("aria-label")).toBe("Active users per 30 days");
+    expect(svg.getAttribute("aria-label")).toBe("Active users per day");
     expect(svg.querySelectorAll("circle")).toHaveLength(3);
     expect(svg.querySelector("polyline")!.getAttribute("points")!.split(" ")).toHaveLength(3);
     expect([...svg.querySelectorAll("title")].map((title) => title.textContent)).toEqual([
@@ -61,7 +61,7 @@ describe("MonthlyUsersCard", () => {
       "Feb 14, 2026: 1,500 users",
       "Mar 16, 2026: 900 users",
     ]);
-    expect(svg.textContent).toContain("Jan 26");
+    expect(svg.textContent).toContain("Jan 15");
     expect(svg.textContent).toContain("2,000");
   });
 
@@ -76,7 +76,7 @@ describe("MonthlyUsersCard", () => {
     await flush();
     expect(query(calls[1].url)).toEqual({ metric: "new", months: "12" });
     expect(button("New").getAttribute("aria-pressed")).toBe("true");
-    expect(document.querySelector("svg[role=img]")!.getAttribute("aria-label")).toBe("New users per 30 days");
+    expect(document.querySelector("svg[role=img]")!.getAttribute("aria-label")).toBe("New users per day");
 
     selectOption(document.querySelector("[aria-label=Months]")!, "36 months");
     await flush();
