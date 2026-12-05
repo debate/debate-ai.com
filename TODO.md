@@ -1,3 +1,20 @@
+# Account data & tool integration (scheduled run, 2026-12-05)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Audit: the core already ships — `user_settings`, `saved_flows`, `saved_rounds`, `documents`,
+`practice_vs_ai_debates`, `saved_tool_records` and Settings → **Saved to your account**. Earlier slices of this
+idea are open as PRs #2431–#2439 and keep their own notes there. This run's slice:
+
+- [x] **Topic board notes** in Settings → Saved to your account → More saved work: the user's `topic_notes`
+      rows are counted, listed in a read-only **Manage** list (search, open the note's board, export one), exported
+      per table and in **Export all** (`moreSavedWork.topicNotes`); reads answer "nothing saved" before the
+      lazily created table exists (`apps/debate-web/lib/saved-data/saved-topic-notes.ts`, branch
+      `claude/gifted-babbage-xoae6d`).
+- [ ] Follow-up: **Restore from export…** for topic notes (insert-only by note id; needs the topic tables
+      ensured first, and the per-day note cap decided for restores).
+- [ ] Follow-up: the other per-user SQL work Settings still leaves out — `judge_own_paradigms`,
+      `practice_challenges`, rebuttal drills/redos as a student.
+
 # Site fixes (Alexa, 2026-11-21)
 
 Worked through one at a time; ticked when done on master. The daily school precompute was already on master (school_rankings_snapshots + school seasons); the school directory now rebuilds daily with it.
