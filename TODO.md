@@ -30,6 +30,17 @@ Worked through one at a time; ticked when done on master. The daily school preco
 - [x] Docs features sections: merge small pages into one page per section (keep Tournament admin as is)
 - [x] High schools: Niche 2027 position as the only academics rank
 
+# Account data & tool integration (scheduled run, 2026-12-05)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Audit: the core already ships — `user_settings`, `saved_flows`, `saved_rounds`, `documents`,
+`practice_vs_ai_debates`, `saved_tool_records` (every synced tool) and Settings → **Saved to your account**
+(counts, Manage, export, restore). Remaining work is taken as small slices:
+
+- [x] Settings → Saved to your account → Drill sets → **Manage** search ignored the query and listed every drill set; it now filters by the shown title and pages the matches (`apps/debate-web/lib/saved-data/saved-data-items.ts`, regression test in `saved-data-items.test.ts`). Branch `claude/gifted-babbage-al1mns`.
+- [ ] Follow-up: show account-linked tables outside `SAVED_SQL_TOOLS` in **More saved work** — topic-board notes (`topic_notes`), rebuttal drills (`rebuttal_drills`) and rebuttal redos. They have no `data`/`client_id` columns and are created on first use by their `ensure-tables.ts`, so counting them needs the table guard first and its own title/export shape.
+- [ ] Follow-up: audit tool pages for any that still save only to `localStorage` and are missing from `TOOL_RECORD_COLLECTIONS` (needs a per-tool product check before adding sync).
+
 # Ideas for New Contributors
 
 
