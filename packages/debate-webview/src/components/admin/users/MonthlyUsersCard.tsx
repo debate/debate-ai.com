@@ -35,14 +35,13 @@ const MONTH_OPTIONS = [6, 12, 24, 36];
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})/;
 
-/** "2026-04-16" as `short` ("Apr 26") for the axis and in full ("Apr 16, 2026") for tooltips; other labels pass through. */
+/** "2026-04-16" as `short` ("Apr 16") for the axis and in full ("Apr 16, 2026") for tooltips; other labels pass through. */
 function formatLabel(label: string, style: "short" | "full"): string {
   const match = ISO_DATE.exec(label);
   const month = match ? MONTH_NAMES[Number(match[2]) - 1] : undefined;
   if (!match || !month) return label;
-  return style === "short"
-    ? `${month} ${match[1].slice(2)}`
-    : `${month} ${Number(match[3])}, ${match[1]}`;
+  const day = Number(match[3]);
+  return style === "short" ? `${month} ${day}` : `${month} ${day}, ${match[1]}`;
 }
 
 const WIDTH = 640;
@@ -71,7 +70,7 @@ function LineChart({ points, metricLabel }: { points: MonthlyUsersPoint[]; metri
     <svg
       viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
       role="img"
-      aria-label={`${metricLabel} users per 30 days`}
+      aria-label={`${metricLabel} users per day`}
       className="h-auto w-full"
     >
       {ticks.map((tick) => (
@@ -206,8 +205,8 @@ function AmplitudeConnectionDebug({
 }
 
 /**
- * Admin → Users: monthly active (or new) users from Amplitude, as a line
- * chart with an Active / New toggle and a 6 / 12 / 24 / 36 month window. The
+ * Admin → Users: daily active (or new) users from Amplitude, as a line chart
+ * with an Active / New toggle and a 6 / 12 / 24 / 36 month lookback. The
  * numbers come from `/api/admin/amplitude/monthly-users`, which needs the
  * AMPLITUDE_API_KEY and AMPLITUDE_SECRET_KEY Worker secrets; without them (or
  * when Amplitude rejects the call) a live connection debug checklist replaces
@@ -272,8 +271,8 @@ export function MonthlyUsersCard() {
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex flex-col gap-1.5">
-            <CardTitle>Monthly users</CardTitle>
-            <CardDescription>{metricLabel} users per 30 days, from Amplitude.</CardDescription>
+            <CardTitle>Daily users</CardTitle>
+            <CardDescription>{metricLabel} users per day, from Amplitude.</CardDescription>
           </div>
           <div className="flex items-center gap-2">
             <div role="group" aria-label="Metric" className="flex gap-1">

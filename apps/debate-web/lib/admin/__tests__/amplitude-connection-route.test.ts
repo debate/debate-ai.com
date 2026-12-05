@@ -124,7 +124,7 @@ describe("probe", () => {
     const [url, init] = fetchMock.mock.calls[0];
     const parsed = new URL(url);
     expect(parsed.origin + parsed.pathname).toBe("https://amplitude.com/api/2/users");
-    expect(parsed.searchParams.get("i")).toBe("30");
+    expect(parsed.searchParams.get("i")).toBe("1");
     expect(parsed.searchParams.get("m")).toBe("active");
     expect(init.headers.Authorization).toBe(`Basic ${btoa("key-123:secret-456")}`);
     expect(JSON.stringify(body)).not.toMatch(/key-123|secret-456|Basic/);

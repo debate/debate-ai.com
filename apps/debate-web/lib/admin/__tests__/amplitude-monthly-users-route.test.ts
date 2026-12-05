@@ -77,7 +77,7 @@ describe("configuration", () => {
 });
 
 describe("success", () => {
-  it("maps the first series to label/users points and sends Basic auth with 30-day windows", async () => {
+  it("maps the first series to label/users points and sends Basic auth with daily windows", async () => {
     fetchMock.mockResolvedValue(amplitude(payload));
     const res = await call();
     expect(res.status).toBe(200);
@@ -92,7 +92,7 @@ describe("success", () => {
     const [url, init] = fetchMock.mock.calls[0];
     const parsed = new URL(url);
     expect(parsed.origin + parsed.pathname).toBe("https://amplitude.com/api/2/users");
-    expect(Object.fromEntries(parsed.searchParams)).toEqual({ start: "20250620", end: "20260615", i: "30", m: "active" });
+    expect(Object.fromEntries(parsed.searchParams)).toEqual({ start: "20250620", end: "20260615", i: "1", m: "active" });
     expect(init.headers.Authorization).toBe(`Basic ${btoa("key-123:secret-456")}`);
   });
 

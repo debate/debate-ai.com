@@ -44,8 +44,8 @@ export interface AmplitudeConnectionStatus {
 }
 
 /**
- * Monthly active (or new) users from `/api/admin/amplitude/monthly-users`,
- * which reads Amplitude's Dashboard REST API server-side. Throws
+ * Daily active (or new) users from `/api/admin/amplitude/monthly-users`,
+ * which reads Amplitude's Dashboard REST API server-side (`i=1`). Throws
  * {@link AmplitudeNotConfiguredError} while the keys are unset and an `Error`
  * carrying the server's message for any other failure.
  */
@@ -72,7 +72,7 @@ export async function fetchMonthlyUsers(
 }
 
 /**
- * Connection debug for the Monthly users card: which Amplitude bindings this
+ * Connection debug for the Daily users card: which Amplitude bindings this
  * Worker has and whether a short Dashboard REST probe succeeds.
  */
 export async function fetchAmplitudeConnection(signal?: AbortSignal): Promise<AmplitudeConnectionStatus> {
