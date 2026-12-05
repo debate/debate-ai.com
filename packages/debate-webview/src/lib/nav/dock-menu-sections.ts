@@ -5,7 +5,7 @@
  * The sidebar (`AppSidebarShell`'s `<aside>`, and `/videos`'s own) is `md+`
  * only, so on a phone the dock's Settings menu is the whole navigation. It
  * used to carry the `/tools` catalog and the footer links but not the
- * sidebar's Videos section or its glossary/rankings pair, which left those
+ * sidebar's Debates section or its glossary/rankings pair, which left those
  * destinations reachable on a desktop and nowhere on a phone. Building the
  * menu out of `debate-videos`' sidebar data instead of a hand-kept copy is
  * what keeps that from happening again — a link added to the tree is in the
@@ -29,6 +29,7 @@ import { BookOpen, Clapperboard, type LucideIcon } from "lucide-react"
 // Deep imports rather than the package root: these three modules are plain
 // data (no React, no image assets), which is what lets the Vitest project for
 // `lib/` load them in a Node environment.
+import { VIDEOS_SECTION_TITLE } from "@debate-ai/videos/src/components/navigation/sidebar-nav/sidebar-active-section"
 import {
   ALL_LEARNING_LINKS,
   SIDEBAR_TOOL_SECTIONS,
@@ -45,7 +46,7 @@ import {
 export interface DockMenuLink {
   href: string
   title: string
-  /** The row's sidebar icon. Every link carries one, Videos included. */
+  /** The row's sidebar icon. Every link carries one, Debates included. */
   icon: LucideIcon
 }
 
@@ -59,7 +60,7 @@ export interface DockMenuSection {
 }
 
 /**
- * One submenu per sidebar section, in tree order: Videos (library rows plus
+ * One submenu per sidebar section, in tree order: Debates (library rows plus
  * the former Debates tools), then the tool sections, then Learning.
  * Learning's docs pages are loaded at runtime, so this submenu carries only
  * the pinned links (Strategy Lectures, Overview Home) and the two reference
@@ -69,7 +70,7 @@ export interface DockMenuSection {
 export const SIDEBAR_MENU_SECTIONS: DockMenuSection[] = [
   {
     id: "videos",
-    title: "Videos",
+    title: VIDEOS_SECTION_TITLE,
     icon: Clapperboard,
     links: [
       ...SIDEBAR_VIDEO_LINKS.map(({ href, title, glyph }) => ({

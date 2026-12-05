@@ -3,8 +3,8 @@
  * icon rail (`SidebarIconRail`): one square icon per section, each opening a
  * flyout of that section's links.
  *
- * Nothing here restates a link. Videos reads the same
- * `sidebar-video-links` the tree's "Videos" node renders, every tool section
+ * Nothing here restates a link. Debates reads the same
+ * `sidebar-video-links` the tree's Debates node renders, every tool section
  * is {@link SIDEBAR_TOOL_SECTIONS} itself (so a section added, renamed or
  * reordered there shows up in the rail with no change here), and Learning is
  * {@link ALL_LEARNING_LINKS} plus the link to the docs home, whose page tree the
@@ -15,7 +15,11 @@
 
 import { BookOpen, Clapperboard, type LucideIcon } from "lucide-react";
 import { isTopicStarterDocsPath } from "./sidebar-routes";
-import { VIDEOS_SECTION_ID, sidebarSectionForPath } from "./sidebar-active-section";
+import {
+  VIDEOS_SECTION_ID,
+  VIDEOS_SECTION_TITLE,
+  sidebarSectionForPath,
+} from "./sidebar-active-section";
 import {
   ALL_LEARNING_LINKS,
   SIDEBAR_TOOL_SECTIONS,
@@ -49,7 +53,7 @@ export interface SidebarRailSection {
   links: SidebarRailLink[];
 }
 
-/** The rows under the sidebar tree's "Videos" node, in the same order. */
+/** The rows under the sidebar tree's Debates node, in the same order. */
 function videoLinks(): SidebarRailLink[] {
   const link = (
     { href, title, glyph }: SidebarVideoLink,
@@ -64,11 +68,11 @@ function videoLinks(): SidebarRailLink[] {
 
 /**
  * Every top-level section, in the order the expanded sidebar shows them:
- * Videos, the tool sections, then Learning.
+ * Debates, the tool sections, then Learning.
  */
 export function getSidebarRailSections(): SidebarRailSection[] {
   return [
-    { id: VIDEOS_SECTION_ID, title: "Videos", icon: Clapperboard, links: videoLinks() },
+    { id: VIDEOS_SECTION_ID, title: VIDEOS_SECTION_TITLE, icon: Clapperboard, links: videoLinks() },
     ...SIDEBAR_TOOL_SECTIONS.map((section) => ({
       id: section.id,
       title: section.title,
@@ -120,7 +124,7 @@ export function railSectionForPath(pathname: string | null | undefined): string 
   if (!pathname) return null;
   // A topic starter's `/docs/<topic>/...` address is the editor, not the help docs.
   if (isTopicStarterDocsPath(pathname)) return null;
-  // Formats categories under `/lectures` stay Videos (Round Videos), even
+  // Formats categories under `/lectures` stay Debates (Round Videos), even
   // though Strategy Lectures — also under `/lectures` — is a Learning row.
   if (isLectureFormatsPath(pathname)) return VIDEOS_SECTION_ID;
   const learning =

@@ -4,7 +4,7 @@
  *
  * Below `md` the sidebar does not render at all, so that menu is the whole
  * navigation. It used to be a hand-kept list, which is how the sidebar's
- * Videos section and its glossary/rankings pair ended up on desktop only.
+ * Debates section and its glossary/rankings pair ended up on desktop only.
  * These tests fail if a link is ever added to the sidebar tree without
  * reaching the menu.
  *
@@ -64,8 +64,9 @@ describe("SIDEBAR_MENU_SECTIONS", () => {
     }
   })
 
-  it("lists the former Debates tools under Videos, Round Videos first", () => {
+  it("lists the former Debates tools under Debates, Round Videos first", () => {
     const videos = SIDEBAR_MENU_SECTIONS.find((section) => section.id === "videos")!
+    expect(videos.title).toBe("Debates")
     expect(videos.links.map((link) => [link.title, link.href])).toEqual([
       ...SIDEBAR_VIDEO_LINKS.map((link) => [link.title, link.href]),
       ...VIDEOS_SECTION_DEBATE_LINKS.map((link) => [link.title, link.href]),
@@ -109,7 +110,7 @@ describe("SIDEBAR_MENU_SECTIONS", () => {
 
   it("drops the rows the menu deliberately no longer carries", () => {
     // `/tools` and its groups: the menu is navigation, and every tool it used
-    // to list is already under Videos or Research.
+    // to list is already under Debates or Research.
     expect(DOCK_MENU_HREFS.has(TOOLS_ROOT_HREF)).toBe(false)
   })
 

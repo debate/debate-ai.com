@@ -24,12 +24,12 @@ describe("SiteFooter", () => {
 
   it("prints its link sections", () => {
     expect(html).toContain(`aria-label="Apps"`);
-    expect(html).toContain(`aria-label="Videos"`);
+    expect(html).toContain(`aria-label="Debates"`);
     for (const section of SIDEBAR_TOOL_SECTIONS) {
       expect(html).toContain(`aria-label="${escaped(section.title)}"`);
     }
     expect(html).toContain(`aria-label="Learning"`);
-    expect(html).not.toContain(`aria-label="Debates"`);
+    expect(html).not.toContain(`aria-label="Videos"`);
     expect(html).not.toContain(`aria-label="Help and Support"`);
     expect(html).toContain(`aria-label="Legal"`);
     expect(html).toContain(`aria-label="Site"`);
@@ -207,7 +207,7 @@ describe("SiteFooter", () => {
   it("puts a Lucide icon before every labelled footer link, including the legal row", () => {
     const labelledNavs = [
       html.match(/<nav aria-label="Legal">[\s\S]*?<\/nav>/)?.[0] ?? "",
-      ...["Apps", "Videos", "Research", "Learning"].map(
+      ...["Apps", "Debates", "Research", "Learning"].map(
         (name) => html.match(new RegExp(`<nav aria-label="${name}">[\\s\\S]*?<\\/nav>`))?.[0] ?? "",
       ),
     ];
@@ -224,13 +224,12 @@ describe("SiteFooter", () => {
     expect(legal).toMatch(/href="\/legal\/privacy"[^>]*>[\s\S]*<svg[\s\S]*Privacy<\/a>/);
   });
 
-  it("orders the link columns Apps, Videos, Research, Learning: two across on mobile, one row on desktop", () => {
-    // Debates merged into Videos; the footer mirrors that with a Videos column
-    // instead of a Debates column.
+  it("orders the link columns Apps, Debates, Research, Learning: two across on mobile, one row on desktop", () => {
+    // Debates is the merged Videos+Debates section column.
     const names = [...html.matchAll(/<nav aria-label="([^"]*)">/g)].map((m) => m[1]);
     const columns = names.slice(names.indexOf("Apps"));
-    expect(columns).toEqual(["Apps", "Videos", "Research", "Learning"]);
-    expect(html).not.toContain(`aria-label="Debates"`);
+    expect(columns).toEqual(["Apps", "Debates", "Research", "Learning"]);
+    expect(html).not.toContain(`aria-label="Videos"`);
     expect(html.lastIndexOf(`<nav aria-label="`)).toBe(html.indexOf(`<nav aria-label="Learning">`));
     expect(html).toContain("grid-cols-2");
     expect(html).toContain("sm:grid-cols-4");

@@ -320,7 +320,11 @@ export { PersistentVideoPlayer } from "./components/videos/player/PersistentVide
 export { SlowSpreadButton, SLOW_SPREAD_RATE } from "./components/videos/player/SlowSpreadButton";
 export { ToolNavTree } from "./components/navigation/sidebar-nav/ToolNavTree";
 export { DocsNavTree, DOCS_TREE_URL, type DocsTreeNode } from "./components/navigation/sidebar-nav/DocsNavTree";
-export { sidebarSectionForPath } from "./components/navigation/sidebar-nav/sidebar-active-section";
+export {
+  sidebarSectionForPath,
+  VIDEOS_SECTION_ID,
+  VIDEOS_SECTION_TITLE,
+} from "./components/navigation/sidebar-nav/sidebar-active-section";
 export { QuickLinksGrid } from "./components/navigation/category-gallery/QuickLinksGrid";
 export {
   SIDEBAR_TOOL_SECTIONS,

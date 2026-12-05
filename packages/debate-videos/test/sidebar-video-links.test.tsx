@@ -69,7 +69,7 @@ function htmlEscaped(title: string): string {
 }
 
 describe("SIDEBAR_VIDEO_LINKS", () => {
-  it("is the library rows under Videos, Round Videos first", () => {
+  it("is the library rows under Debates, Round Videos first", () => {
     // Strategy Lectures moved under Learning; My Playlists / Watch History are
     // toolbar controls, not sidebar rows. Former Debates tools follow these
     // library rows via VIDEOS_SECTION_DEBATE_LINKS.
@@ -144,7 +144,7 @@ describe("the surfaces that render them", () => {
     }
   });
 
-  it("lists the former Debates rows under Videos, not as tiles", () => {
+  it("lists the former Debates rows under Debates, not as tiles", () => {
     const html = sidebarHtml();
     const hrefs = hrefsIn(html);
     const tiles = hrefsIn(renderToStaticMarkup(createElement(QuickLinksGrid, {})));

@@ -16,10 +16,10 @@ import {
 } from "../src/components/navigation/sidebar-nav/sidebar-active-section";
 
 describe("sidebarSectionForPath", () => {
-  it("puts every videos route in the Videos section", () => {
+  it("puts every videos route in the Debates section", () => {
     expect(sidebarSectionForPath("/videos")).toBe(VIDEOS_SECTION_ID);
     expect(sidebarSectionForPath("/videos/pf")).toBe(VIDEOS_SECTION_ID);
-    // Formats-section `/lectures/...` pages still reopen Videos; bare
+    // Formats-section `/lectures/...` pages still reopen Debates; bare
     // `/lectures` is a Learning row (`railSectionForPath` / DocsNavTree).
     expect(sidebarSectionForPath("/lectures")).toBe(VIDEOS_SECTION_ID);
     expect(sidebarSectionForPath("/lectures/wsd")).toBe(VIDEOS_SECTION_ID);
@@ -45,7 +45,7 @@ describe("sidebarSectionForPath", () => {
     // `/practice/debates` is a dock button and Videos' "Practice vs AI" row
     // (which also covers `/practice/versus-ai`); `/research/cards` is the dock's
     // Shared button and Research's "Shared Cites". With Debates merged into
-    // Videos, the Videos section holds the practice row.
+    // Debates, the Debates section holds the practice row.
     expect(sidebarSectionForPath("/practice/debates")).toBe(VIDEOS_SECTION_ID);
     expect(sidebarSectionForPath("/practice/versus-ai")).toBe(VIDEOS_SECTION_ID);
     expect(sidebarSectionForPath("/research/cards")).toBe("research");

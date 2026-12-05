@@ -1,7 +1,7 @@
 /**
  * @fileoverview Collapsible navigation tree shown in the persistent left
  * sidebar on the videos pages. Structure:
- *   Videos (h1, expandable, heading-only)
+ *   Debates (h1, expandable, heading-only)
  *     -> Round Videos / Greatest of All-Time
  *        (h2, plain links), then the former Debates rows (Tournaments,
  *        Practice vs AI, rankings, statistics, prediction markets).
@@ -25,7 +25,7 @@
  *
  * The h1 sections are groupings, not destinations: a plain click on one only
  * toggles it (a ctrl/shift/middle-click still opens its flagship page in a
- * new tab, via `TreeItem`'s `sectionHref`). "Videos" and the `ToolNavTree`
+ * new tab, via `TreeItem`'s `sectionHref`). Debates and the `ToolNavTree`
  * sections form one accordion — exactly one is open and a closed section
  * renders none of its links. The open one follows the route, which is what
  * makes clicking an app dock button load that destination's section and
@@ -48,7 +48,11 @@ import {
   VIDEO_GOAT_LINK,
 } from "./sidebar-video-links";
 import { VIDEOS_SECTION_DEBATE_LINKS } from "./sidebar-tool-sections";
-import { VIDEOS_SECTION_ID, sidebarSectionForPath } from "./sidebar-active-section";
+import {
+  VIDEOS_SECTION_ID,
+  VIDEOS_SECTION_TITLE,
+  sidebarSectionForPath,
+} from "./sidebar-active-section";
 import {
   ALL_SIDEBAR_SECTION_IDS,
   toggleExpandedSection,
@@ -75,9 +79,9 @@ export function VideoSidebarTree({
   activeId,
 }: VideoSidebarTreeProps) {
   const pathname = usePathname();
-  // "Videos" and the tool sections are one accordion: this component owns
+  // Debates and the tool sections are one accordion: this component owns
   // which of them is open and hands the same state down to `ToolNavTree`, so
-  // opening a tool section closes Videos rather than stacking on top of it.
+  // opening a tool section closes Debates rather than stacking on top of it.
   const routeSectionId = sidebarSectionForPath(pathname);
   const [expandedSectionIds, setExpandedSectionIds] =
     useState<readonly string[]>(ALL_SIDEBAR_SECTION_IDS);
@@ -101,10 +105,10 @@ export function VideoSidebarTree({
     activeId === VIDEO_STRATEGY_LECTURES_LINK.id || browsingLectures;
 
   return (
-    <nav className="flex flex-col gap-3 text-sm" aria-label="Videos">
+    <nav className="flex flex-col gap-3 text-sm" aria-label={VIDEOS_SECTION_TITLE}>
       <TreeItem
         level={1}
-        title="Videos"
+        title={VIDEOS_SECTION_TITLE}
         icon={Clapperboard}
         sectionHref={VIDEO_ROUNDS_LINK.href}
         expanded={videosExpanded}
