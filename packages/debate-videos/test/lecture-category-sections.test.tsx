@@ -78,6 +78,26 @@ describe("lecture category sections", () => {
     }
   });
 
+  it("links the GOAT trophy on the rounds gallery to /videos/goat", () => {
+    // `/videos/rounds` renders LectureCategoryGridGallery with scope "rounds",
+    // which mounts FormatBadgeCards; the GOAT card must match VIDEO_GOAT_LINK.
+    const html = renderToStaticMarkup(
+      createElement(LectureCategoryGridGallery, {
+        categories,
+        scope: "rounds",
+        formatCounts: { topPicks: 253 },
+      }),
+    );
+    const goat = html.indexOf('href="/videos/goat"');
+    const college = html.indexOf('href="/videos/college"');
+    expect(goat).toBeGreaterThan(-1);
+    expect(college).toBeGreaterThan(-1);
+    expect(goat).toBeLessThan(college);
+    expect(html).toContain('aria-label="Greatest of All-Time"');
+    expect(html).toContain('alt="Greatest of All-Time trophy"');
+    expect(html).toContain(">253<");
+  });
+
   it("leaves the Formats section and the format badges off the lectures scope", () => {
     const html = renderToStaticMarkup(
       createElement(LectureCategoryGridGallery, { categories, scope: "lectures", formatCounts: { college: 4 } }),
