@@ -44,7 +44,7 @@ const render: DigestDeps["render"] = async (props) => {
   renderCalls.push(props);
   return {
     subject: `Digest ${props.periodLabel}`,
-    html: `<p>${props.videos?.length ?? 0} videos</p><a href="${UNSUBSCRIBE_URL_PLACEHOLDER}">Unsubscribe</a>`,
+    html: `<p>${props.videos?.length ?? 0} videos, ${props.rounds?.length ?? 0} rounds</p><a href="${UNSUBSCRIBE_URL_PLACEHOLDER}">Unsubscribe</a>`,
     text: "digest text",
   };
 };
@@ -52,7 +52,7 @@ const render: DigestDeps["render"] = async (props) => {
 const withNewVideo: DigestCollectors = {
   files: async () => [],
   videos: async () => [
-    { videoId: "v1", title: "A new round", path: "/videos/v1", publishedMs: NOW - DAY_MS },
+    { videoId: "v1", title: "A new round", path: "/videos/v1", publishedMs: NOW - DAY_MS, isRound: true },
   ],
   drills: () => [],
 };
@@ -127,7 +127,11 @@ describe("scheduled run", () => {
     expect(sent.map((message) => message.to).sort()).toEqual(["a@example.com", "b@example.com"]);
     expect(sent[0].html).not.toContain(UNSUBSCRIBE_URL_PLACEHOLDER);
     expect(sent[0].headers["List-Unsubscribe"]).toContain("https://staging.example.com");
-    expect(renderCalls[0]).toMatchObject({ baseUrl: "https://staging.example.com", videos: [{ title: "A new round", href: "/videos/v1" }] });
+    expect(renderCalls[0]).toMatchObject({
+      baseUrl: "https://staging.example.com",
+      videos: [],
+      rounds: [{ title: "A new round", href: "/videos/v1" }],
+    });
 
     const state = await getDigestState(db);
     expect(state).toMatchObject({ enabled: true, lastSentAt: NOW, lastRunAt: NOW, lastStatus: "sent", lastRecipientCount: 2 });
@@ -145,7 +149,7 @@ describe("scheduled run", () => {
       ...withNewVideo,
       videos: async (_db, since) => {
         seenSince.push(since);
-        return [{ videoId: "v2", title: "Newer", path: "/videos/v2", publishedMs: later - DAY_MS }];
+        return [{ videoId: "v2", title: "Newer", path: "/videos/v2", publishedMs: later - DAY_MS, isRound: true }];
       },
     };
     expect(await runWeeklyDigest(deps(next, later))).toMatchObject({ status: "sent", sent: 2 });
@@ -195,8 +199,9 @@ describe("preview and test send", () => {
   it("previews the next digest and the schedule without sending", async () => {
     const preview = await previewDigest(deps(withNewVideo));
     expect(preview.state.enabled).toBe(false);
-    expect(preview.content?.totals.videos).toBe(1);
-    expect(preview.rendered?.html).toContain("1 videos");
+    expect(preview.content?.totals.rounds).toBe(1);
+    expect(preview.content?.totals.videos).toBe(0);
+    expect(preview.rendered?.html).toContain("0 videos, 1 rounds");
     expect(preview.nextSendAt).toBe(NOW);
     expect(sent).toHaveLength(0);
     expect((await previewDigest(deps(withNothing))).rendered).toBeNull();
@@ -254,8 +259,8 @@ describe("collectors", () => {
       style: 0,
     });
     await db.insert(schema.videos).values([
-      row(playlistVideo, NOW - 2 * DAY_MS),
-      row("plain-new", NOW - DAY_MS),
+      { ...row(playlistVideo, NOW - 2 * DAY_MS), style: 1 },
+      { ...row("plain-new", NOW - DAY_MS), style: null },
       row("too-old", NOW - 40 * DAY_MS),
       row("unavailable", NOW - DAY_MS, "unavailable"),
     ]);
@@ -264,6 +269,8 @@ describe("collectors", () => {
     expect(found.map((video) => video.videoId)).toEqual(["plain-new", playlistVideo]);
     expect(found[0].title).toBe("Title of plain-new");
     expect(found[0].path).toContain("/videos");
+    expect(found[0].isRound).toBe(false);
+    expect(found[1].isRound).toBe(true);
 
     const drills = collectNewDrills(found);
     expect(drills.length).toBeGreaterThanOrEqual(1);

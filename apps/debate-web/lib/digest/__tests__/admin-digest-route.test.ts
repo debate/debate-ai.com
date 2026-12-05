@@ -26,9 +26,19 @@ vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db, get
 vi.mock("@/lib/auth/admin", () => ({ getAdminAccess: async () => admin }));
 vi.mock("@/lib/env", () => ({ getEnv: (key: string) => env[key] }));
 vi.mock("@/lib/emails/render", () => ({
-  renderEmail: async (id: string, props: { baseUrl?: string; periodLabel?: string; videos?: Array<{ title: string; href: string }> }) => ({
+  renderEmail: async (
+    id: string,
+    props: {
+      baseUrl?: string;
+      periodLabel?: string;
+      videos?: Array<{ title: string; href: string }>;
+      rounds?: Array<{ title: string; href: string }>;
+    },
+  ) => ({
     subject: `Subject of ${id} (${props.periodLabel})`,
-    html: `<p>${props.videos?.map((video) => `${video.title} -> ${props.baseUrl}${video.href}`).join("; ")}</p><a href="${UNSUBSCRIBE_URL_PLACEHOLDER}">Unsubscribe</a>`,
+    html: `<p>${[...(props.videos ?? []), ...(props.rounds ?? [])]
+      .map((video) => `${video.title} -> ${props.baseUrl}${video.href}`)
+      .join("; ")}</p><a href="${UNSUBSCRIBE_URL_PLACEHOLDER}">Unsubscribe</a>`,
     text: `${id} text`,
   }),
 }));
@@ -68,7 +78,7 @@ async function addVideo(videoId: string, daysAgo: number) {
     publishedMs: Date.now() - daysAgo * DAY_MS,
     availability: "available",
     computedTitle: `Round ${videoId}`,
-    style: 0,
+    style: 1,
   });
 }
 
@@ -120,7 +130,7 @@ describe("GET", () => {
     env.RESEND_API_KEY = "re_test";
     const body = await (await get()).json();
     expect(body.nothingNew).toBe(false);
-    expect(body.counts).toMatchObject({ videos: 1 });
+    expect(body.counts).toMatchObject({ videos: 0, rounds: 1 });
     expect(body.canSend).toBe(true);
     expect(body.preview.html).toContain("Round new1 -> https://debate-ai.com/videos");
     expect(body.preview.html).not.toContain("old1");
