@@ -185,7 +185,8 @@ describe("lecture category sections", () => {
   it("draws the top badges as just a small logo, label and count, with no padding", () => {
     const html = renderToStaticMarkup(createElement(LectureCategoryGridGallery, { categories }));
     const badges = html.slice(0, html.indexOf('<section aria-label="General"'));
-    expect(badges.match(/h-24 w-24/g)).toHaveLength(4);
+    // Four format logos plus the GOAT trophy button ahead of College Policy.
+    expect(badges.match(/h-24 w-24/g)).toHaveLength(5);
     expect(html).not.toContain("h-40 w-40");
     expect(badges).not.toMatch(/class="[^"]*\bp-\d/);
   });
@@ -211,8 +212,12 @@ describe("lecture category sections", () => {
 
   it("draws the format cards without any category facets, none selected by default", () => {
     const html = renderToStaticMarkup(createElement(LectureCategoryGridGallery, { scope: "formats" }));
-    expect(html.match(/<li/g)).toHaveLength(4);
+    // GOAT trophy plus the four format cards.
+    expect(html.match(/<li/g)).toHaveLength(5);
     expect(html).not.toContain("aria-current");
+    expect(html.indexOf('aria-label="Celebrate the Greatest of All-Time trophy"')).toBeLessThan(
+      html.indexOf('href="/videos/college"'),
+    );
   });
 
   it("maps a debate style to its division card", () => {
