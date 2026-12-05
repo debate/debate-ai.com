@@ -4,7 +4,7 @@
  * open the lecture library's category bar and sit at the top of every
  * division page (`/videos/college`, `/videos/policy`, `/videos/pf`,
  * `/videos/ld`), the open one drawn selected. The Greatest of All-Time trophy
- * button sits in front of the College Policy badge.
+ * sits in the same bordered card frame before College Policy.
  */
 
 import React from "react";
@@ -34,6 +34,10 @@ export const MAIN_FORMAT_BADGES: MainFormatBadge[] = [
   { id: "ld", title: "Individual", href: "/videos/ld", division: "VLD", style: 3 },
 ];
 
+/** Shared frame for GOAT and the four format badges. */
+export const FORMAT_BADGE_CARD_CLASS =
+  "group flex h-full flex-col items-center gap-0.5 overflow-hidden rounded-lg border-[0.75px] border-border bg-background text-center shadow-sm transition-colors hover:border-primary/50 hover:bg-accent";
+
 const DIVISION_LOGOS: Record<string, string> = Object.fromEntries(
   DIVISION_CONFIG.map((config) => [config.value, config.logoSrc]),
 );
@@ -45,19 +49,17 @@ export function formatBadgeIdForStyle(style: DebateStyle | "" | null | undefined
 }
 
 interface FormatBadgeCardsProps {
-  /** Video totals keyed by card id (`college`, `policy`, `pf`, `ld`). */
+  /** Video totals keyed by card id (`college`, `policy`, `pf`, `ld`, `topPicks`). */
   counts?: Record<string, number | undefined>;
   /** Id of the card to draw selected: the division page being viewed. */
   activeId?: string;
 }
 
-/** The row of four format cards, with the GOAT trophy before College Policy. */
+/** The row of four format cards, with the GOAT trophy card before College Policy. */
 export function FormatBadgeCards({ counts, activeId }: FormatBadgeCardsProps) {
   return (
     <ul aria-label="Main categories" className="flex flex-wrap items-start gap-2">
-      <li className="list-none flex items-center self-center">
-        <GoatTrophyButton className="relative z-20 h-24 w-24 shrink-0 cursor-pointer rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400" />
-      </li>
+      <GoatTrophyBadgeCard count={counts?.topPicks} />
       {MAIN_FORMAT_BADGES.map((badge) => (
         <FormatBadgeLink
           key={badge.id}
@@ -67,6 +69,25 @@ export function FormatBadgeCards({ counts, activeId }: FormatBadgeCardsProps) {
         />
       ))}
     </ul>
+  );
+}
+
+/** GOAT celebrate trophy in the same bordered card frame as the format badges. */
+function GoatTrophyBadgeCard({ count }: { count?: number }) {
+  return (
+    <li className="list-none">
+      <div className={FORMAT_BADGE_CARD_CLASS}>
+        <GoatTrophyButton className="relative z-20 h-24 w-24 shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400" />
+        <span className="whitespace-nowrap text-sm font-semibold leading-tight text-foreground">
+          GOAT
+        </span>
+        {count !== undefined && (
+          <span className="rounded-full bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
+            {count}
+          </span>
+        )}
+      </div>
+    </li>
   );
 }
 
@@ -89,7 +110,7 @@ function FormatBadgeLink({
         prefetch={false}
         aria-current={isActive ? "page" : undefined}
         className={cn(
-          "group flex h-full flex-col items-center gap-0.5 overflow-hidden rounded-lg border-[0.75px] border-border bg-background text-center shadow-sm transition-colors hover:border-primary/50 hover:bg-accent",
+          FORMAT_BADGE_CARD_CLASS,
           isActive && "border-primary bg-primary/10 hover:bg-primary/15",
         )}
       >
