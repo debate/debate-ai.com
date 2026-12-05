@@ -31,9 +31,11 @@ describe("GoatSparklesHeading", () => {
     expect(html).toMatch(/<img[^>]*alt="Greatest of All-Time trophy"[^>]*src="data:image\/svg/);
   });
 
-  it("wraps the trophy in a button and stops its effects for reduced motion", () => {
+  it("links the trophy to /videos/goat and stops its effects for reduced motion", () => {
     const html = renderToStaticMarkup(<GoatSparklesHeading />);
-    expect(html).toMatch(/<button[^>]*aria-label="Celebrate the Greatest of All-Time trophy"/);
+    expect(html).toMatch(
+      /<a[^>]*href="\/videos\/goat"[^>]*aria-label="Greatest of All-Time"|<a[^>]*aria-label="Greatest of All-Time"[^>]*href="\/videos\/goat"/,
+    );
     expect(html).toContain("@keyframes goat-fx-spin");
     expect(html).toMatch(/prefers-reduced-motion: reduce\)\s*\{\s*\.goat-trophy-fx, \.goat-trophy-confetti \{ animation: none !important; \}/);
   });

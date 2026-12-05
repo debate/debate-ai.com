@@ -13,6 +13,7 @@ import { Landmark } from "lucide-react";
 import { DIVISION_CONFIG, type Division } from "@debate-ai/rankings/src/leaderboard/leaderboardUtils";
 import { cn } from "../../../ui/lib/utils";
 import type { DebateStyle } from "../../../types/videos";
+import { VIDEO_GOAT_LINK } from "../sidebar-nav/sidebar-video-links";
 import { GoatTrophyButton } from "./GoatTrophyButton";
 
 /** One of the main round collections shown as a card at the top of the bar. */
@@ -72,12 +73,22 @@ export function FormatBadgeCards({ counts, activeId }: FormatBadgeCardsProps) {
   );
 }
 
-/** GOAT celebrate trophy in the same bordered card frame as the format badges. */
+/** GOAT card: same frame as the format badges; opens the sidebar GOAT list. */
 function GoatTrophyBadgeCard({ count }: { count?: number }) {
   return (
     <li className="list-none">
-      <div className={FORMAT_BADGE_CARD_CLASS}>
-        <GoatTrophyButton className="relative z-20 h-24 w-24 shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400" />
+      <Link
+        href={VIDEO_GOAT_LINK.href}
+        scroll={false}
+        prefetch={false}
+        aria-label={VIDEO_GOAT_LINK.title}
+        className={FORMAT_BADGE_CARD_CLASS}
+      >
+        {/* Parent Link owns navigation; trophy only celebrates on hover. */}
+        <GoatTrophyButton
+          href={false}
+          className="relative z-20 h-24 w-24 shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+        />
         <span className="whitespace-nowrap text-sm font-semibold leading-tight text-foreground">
           GOAT
         </span>
@@ -86,7 +97,7 @@ function GoatTrophyBadgeCard({ count }: { count?: number }) {
             {count}
           </span>
         )}
-      </div>
+      </Link>
     </li>
   );
 }
