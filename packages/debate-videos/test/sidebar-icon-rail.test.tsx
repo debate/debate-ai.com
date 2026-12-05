@@ -116,7 +116,7 @@ describe("SidebarIconRail", () => {
   it("opens no flyout until an icon is hovered or focused", async () => {
     const container = await render();
     expect(container.querySelectorAll("nav[aria-label] nav")).toHaveLength(0);
-    expect(button(container, "Videos").getAttribute("aria-expanded")).toBe("false");
+    expect(button(container, "Debates").getAttribute("aria-expanded")).toBe("false");
   });
 });
 
@@ -143,68 +143,68 @@ describe("SidebarIconRail flyout", () => {
 
   it("opens on keyboard focus and lets Tab reach its links without closing", async () => {
     const container = await render();
-    await focusKeyboard(button(container, "Videos"));
-    const menu = flyout(container, "Videos")!;
+    await focusKeyboard(button(container, "Debates"));
+    const menu = flyout(container, "Debates")!;
     expect(menu).not.toBeNull();
 
     const first = menu.querySelector("a")!;
     await focusKeyboard(first);
-    expect(flyout(container, "Videos")).not.toBeNull();
+    expect(flyout(container, "Debates")).not.toBeNull();
   });
 
   it("closes on Escape and hands focus back to the icon", async () => {
     const container = await render();
-    await focusKeyboard(button(container, "Videos"));
-    const first = flyout(container, "Videos")!.querySelector("a")!;
+    await focusKeyboard(button(container, "Debates"));
+    const first = flyout(container, "Debates")!.querySelector("a")!;
     await focusKeyboard(first);
 
     await flush(() => {
       first.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     });
-    expect(flyout(container, "Videos")).toBeNull();
-    expect(document.activeElement).toBe(button(container, "Videos"));
+    expect(flyout(container, "Debates")).toBeNull();
+    expect(document.activeElement).toBe(button(container, "Debates"));
   });
 
   it("closes when focus moves out of the item", async () => {
     const container = await render();
-    await focusKeyboard(button(container, "Videos"));
-    expect(flyout(container, "Videos")).not.toBeNull();
+    await focusKeyboard(button(container, "Debates"));
+    expect(flyout(container, "Debates")).not.toBeNull();
     await focusKeyboard(button(container, sections[1].title));
-    expect(flyout(container, "Videos")).toBeNull();
+    expect(flyout(container, "Debates")).toBeNull();
   });
 
   it("lingers briefly after the pointer leaves, and stays if it comes back", async () => {
     vi.useFakeTimers();
     const container = await render();
-    const icon = button(container, "Videos");
+    const icon = button(container, "Debates");
     await enter(icon);
     await leave(icon);
-    expect(flyout(container, "Videos")).not.toBeNull();
+    expect(flyout(container, "Debates")).not.toBeNull();
 
     await flush(() => vi.advanceTimersByTime(RAIL_FLYOUT_CLOSE_DELAY_MS - 10));
     await enter(icon);
     await flush(() => vi.advanceTimersByTime(RAIL_FLYOUT_CLOSE_DELAY_MS * 2));
-    expect(flyout(container, "Videos")).not.toBeNull();
+    expect(flyout(container, "Debates")).not.toBeNull();
 
     await leave(icon);
     await flush(() => vi.advanceTimersByTime(RAIL_FLYOUT_CLOSE_DELAY_MS + 10));
-    expect(flyout(container, "Videos")).toBeNull();
+    expect(flyout(container, "Debates")).toBeNull();
   });
 
   it("opens on click too, for pointers that cannot hover", async () => {
     const container = await render();
-    await click(button(container, "Videos"));
-    expect(flyout(container, "Videos")).not.toBeNull();
+    await click(button(container, "Debates"));
+    expect(flyout(container, "Debates")).not.toBeNull();
   });
 
   it("closes when the route changes", async () => {
     const container = await render();
-    await enter(button(container, "Videos"));
-    expect(flyout(container, "Videos")).not.toBeNull();
+    await enter(button(container, "Debates"));
+    expect(flyout(container, "Debates")).not.toBeNull();
 
     nav.pathname = "/videos/goat";
     await view!.rerender(<SidebarIconRail />);
-    expect(flyout(container, "Videos")).toBeNull();
+    expect(flyout(container, "Debates")).toBeNull();
   });
 
   it("opens the docs home with a plain page-load link under Learning", async () => {
@@ -248,8 +248,8 @@ describe("SidebarIconRail active section", () => {
   it("marks the current link in an open flyout", async () => {
     nav.pathname = "/tournament";
     const container = await render();
-    await enter(button(container, "Videos"));
-    const current = flyout(container, "Videos")!.querySelectorAll('a[aria-current="page"]');
+    await enter(button(container, "Debates"));
+    const current = flyout(container, "Debates")!.querySelectorAll('a[aria-current="page"]');
     expect([...current].map((a) => a.getAttribute("href"))).toEqual(["/tournament"]);
   });
 });

@@ -16,7 +16,7 @@ import { VIDEOS_SECTION_ID } from "./sidebar-active-section";
 import { SIDEBAR_TOOL_SECTIONS } from "./sidebar-tool-sections";
 
 /**
- * Every h1 node `VideoSidebarTree` owns the expanded state of — "Videos" and
+ * Every h1 node `VideoSidebarTree` owns the expanded state of — Debates and
  * the tool sections — all of which start open. The "Apps" node is gone; the
  * dock renders those five destinations itself.
  */

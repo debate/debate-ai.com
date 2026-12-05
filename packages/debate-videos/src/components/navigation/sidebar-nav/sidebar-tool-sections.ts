@@ -1,9 +1,9 @@
 /**
  * @fileoverview The Research tool section rendered in the videos sidebar
- * underneath the "Videos" node, plus the former Debates rows that now live
- * inside Videos ({@link VIDEOS_SECTION_DEBATE_LINKS}). Research Agents, the
+ * underneath the Debates node, plus the former Debates rows that now live
+ * inside Debates ({@link VIDEOS_SECTION_DEBATE_LINKS}). Research Agents, the
  * Research Workspace (which also holds the former Prep Workspace's tabs), the
- * Coach Workspace and News & Forums sit under Research. The merged Videos
+ * Coach Workspace and News & Forums sit under Research. The merged Debates
  * section leads with Round Videos, then Greatest of All-Time, then the Debates
  * tools (Tournaments, Practice vs AI, rankings, statistics, prediction
  * markets). Practice vs AI covers the Practice debates page at
@@ -119,14 +119,14 @@ export const RESEARCH_SECTION_ID = "research";
 
 /**
  * Former id of the Debates / Coaching section. That section merged into
- * Videos; the constant remains so remembered expansion state and older
+ * Debates; the constant remains so remembered expansion state and older
  * callers that named it do not break.
  */
 export const PRACTICE_DEBATES_SECTION_ID = "coaching";
 
 /**
- * Former Debates tool rows, now listed under the Videos section after Round
- * Videos and Greatest of All-Time. Kept as its own list so the Videos tree,
+ * Former Debates tool rows, now listed under the Debates section after Round
+ * Videos and Greatest of All-Time. Kept as its own list so the Debates tree,
  * icon rail, dock menu and route map all share one source.
  */
 export const VIDEOS_SECTION_DEBATE_LINKS: readonly SidebarToolLink[] = [

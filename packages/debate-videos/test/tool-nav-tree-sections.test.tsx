@@ -116,7 +116,7 @@ describe("ToolNavTree sectionIds", () => {
     expect(html).not.toContain("Practice vs AI");
   });
 
-  it("no longer renders a Debates section; those links live under Videos", () => {
+  it("does not render Debates; those links live under VideoSidebarTree", () => {
     const html = render({});
     expect(html).not.toMatch(/<h1[^>]*>Debates<\/h1>/);
     expect(html).not.toContain("/rank");
@@ -139,7 +139,7 @@ describe("ToolNavTree sectionIds", () => {
 });
 
 describe("SIDEBAR_TOOL_SECTIONS", () => {
-  it("is Research alone; Debates merged into Videos", async () => {
+  it("is Research alone; Debates merged into the Debates section", async () => {
     const { SIDEBAR_TOOL_SECTIONS } = await import(
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );

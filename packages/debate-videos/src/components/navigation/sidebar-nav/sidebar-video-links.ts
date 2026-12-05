@@ -1,6 +1,6 @@
 /**
- * @fileoverview The Videos portion of the sidebar tree — the destinations
- * under its "Videos" heading (Round Videos and Greatest of All-Time). The
+ * @fileoverview The Debates portion of the sidebar tree — the destinations
+ * under its Debates heading (Round Videos and Greatest of All-Time). The
  * former Debates tool rows (Tournaments, Practice vs AI, rankings, …) follow
  * those library rows in the same section
  * ({@link VIDEOS_SECTION_DEBATE_LINKS} in `sidebar-tool-sections`). Strategy
@@ -59,7 +59,7 @@ export interface SidebarVideoLink {
 /** Round Videos — the round videos of every format combined (no per-format
  *  split), with the lecture library's Formats section (Worlds, NSDA Speech,
  *  Demo Debates, Open Public, Parli …) listed on its page. First child
- *  under "Videos" (and of the merged Videos+Debates section). The per-format
+ *  under Debates (the merged Videos+Debates section). The per-format
  *  pages (`/videos/college`, `/videos/policy`, `/videos/ld`, `/videos/pf`) and
  *  bare `/videos` still render; the page links to them from its format badges. */
 export const VIDEO_ROUNDS_LINK: SidebarVideoLink = {
@@ -118,14 +118,14 @@ export const VIDEO_COLLEGE_FILTER_LINKS: SidebarVideoLink[] = VIDEO_ALL_VIDEOS_F
   (link) => link.id === "acc" || link.id === "parli",
 );
 
-/** Topics & Statistics also appears under Videos via the former Debates
+/** Topics & Statistics also appears under Debates via the former Debates
  *  rows in `sidebar-tool-sections`. Kept here so quick-link tiles can still
  *  filter the reference pair out. */
 export const VIDEO_REFERENCE_LINKS: SidebarVideoLink[] = [
   { id: "statistics", href: "/practice/statistics", title: "Topics & Statistics", glyph: BarChart3 },
 ];
 
-/** Every library destination the Videos section lists before the former
+/** Every library destination the Debates section lists before the former
  *  Debates rows, in tree order. */
 export const SIDEBAR_VIDEO_LINKS: SidebarVideoLink[] = [
   VIDEO_ROUNDS_LINK,

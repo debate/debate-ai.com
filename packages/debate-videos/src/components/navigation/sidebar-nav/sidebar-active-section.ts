@@ -15,9 +15,13 @@ import {
   VIDEOS_SECTION_DEBATE_LINKS,
 } from "./sidebar-tool-sections";
 
-/** Id of the tree's "Videos" node — library rows plus the former Debates
- *  tools. */
+/** Id of the tree's Debates node — library rows plus the former Debates
+ *  tools. Stable for route→section mapping; the user-facing title is
+ *  {@link VIDEOS_SECTION_TITLE}. */
 export const VIDEOS_SECTION_ID = "videos";
+
+/** User-facing title of the merged Videos+Debates sidebar section. */
+export const VIDEOS_SECTION_TITLE = "Debates";
 
 /** Matches a route against a link, counting nested paths as that link's. */
 function matchesHref(href: string, pathname: string): boolean {
@@ -31,14 +35,14 @@ interface SectionHref {
 }
 
 /**
- * Every route the tree covers, in tie-break order: Videos first (including
+ * Every route the tree covers, in tie-break order: Debates first (including
  * the former Debates tools), then the tool sections. Order only decides
  * ties — a longer match always wins, so `/videos/pf` resolves to the video
  * library rather than to a tool that happens to sit at `/videos`.
  *
  * The app dock's destinations used to be listed here too, for an "Apps" node
  * the tree no longer renders. Dropping them is what lets `/practice/versus-ai`
- * open the Videos section that lists it ("Practice vs AI") instead of a
+ * open the Debates section that lists it ("Practice vs AI") instead of a
  * section with no links left to show. Two more lost their rows with them:
  * `/doc` ("Debate Docs") and `/reason-editor`, which no section lists now, so
  * both land in the no-section case above like `/debate` does.
@@ -46,7 +50,7 @@ interface SectionHref {
 const SECTION_HREFS: SectionHref[] = [
   { sectionId: VIDEOS_SECTION_ID, href: "/videos" },
   // Formats-section lecture categories under `/lectures` still belong to
-  // Round Videos (Videos). Strategy Lectures itself is a Learning row, so
+  // Round Videos (Debates). Strategy Lectures itself is a Learning row, so
   // `railSectionForPath` / `DocsNavTree` claim `/lectures` before this map.
   { sectionId: VIDEOS_SECTION_ID, href: "/lectures" },
   ...VIDEOS_SECTION_DEBATE_LINKS.flatMap((tool) =>

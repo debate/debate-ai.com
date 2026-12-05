@@ -58,6 +58,7 @@ import {
   SIDEBAR_TOOL_SECTIONS,
   SIDEBAR_VIDEO_LINKS,
   VIDEOS_SECTION_DEBATE_LINKS,
+  VIDEOS_SECTION_TITLE,
   type FooterLink,
 } from "@debate-ai/videos";
 
@@ -166,14 +167,14 @@ const FINE_PRINT_CLASS = "text-xs font-normal text-muted-foreground";
 
 /**
  * The footer's link columns, laid out the way the sidebar is: the apps, then
- * Videos (library rows plus the former Debates tools), then each remaining
+ * Debates (library rows plus the former Debates tools), then each remaining
  * nav-tree section (Research), then Learning, which heads its column with a
  * link to `/docs`.
  */
 const SECTIONS: { title: string; href?: string; links: FooterSectionLink[] }[] = [
   { title: "Apps", links: APPS_LINKS },
   {
-    title: "Videos",
+    title: VIDEOS_SECTION_TITLE,
     links: [
       ...SIDEBAR_VIDEO_LINKS.map((link) => ({
         href: link.href,
