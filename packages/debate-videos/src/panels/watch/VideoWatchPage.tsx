@@ -58,7 +58,7 @@
 import type React from "react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { AlertCircle, Clock, Eye, ListChecks, ListOrdered, ListPlus, Loader2 } from "lucide-react"
+import { AlertCircle, Eye, ListChecks, ListOrdered, ListPlus, Loader2 } from "lucide-react"
 import { CommentSection } from "@debate-ai/comments"
 import { SpeechStartsDialog, type SpeechDetectionControl } from "@debate-ai/timer"
 import { ViewCount } from "@debate-ai/rankings/src/view-count"
@@ -126,11 +126,7 @@ import {
 import { savePlayerState } from "../../state/videoPlayerPersistence"
 import { recordWatchProgress } from "../../state/videoWatchHistory"
 import { anotherTabIsPlaying, mayAutoplayInThisTab } from "../../state/oneTabPlayback"
-import {
-  formatVideoDuration,
-  useVideoDuration,
-  useVideoDurationTotal,
-} from "../../state/videoDurations"
+import { useVideoDuration } from "../../state/videoDurations"
 import { videoWatchHref } from "../../lib/video-slug"
 import { videoRouteHref } from "../../lib/video-route"
 import { miniPlayerHref, openMiniPlayerWindow } from "../../lib/mini-player-window"
@@ -387,11 +383,8 @@ export function VideoWatchPage({
     [searchFeed.videos, videoId],
   )
   const listedVideos = relatedQuery ? searchResults : related
-  // Lengths come from the stored `video_durations` table, so a video the
-  // admin backfill has not reached yet simply shows none (the player's own
-  // reading fills in for the video on screen once it loads).
-  const listedIds = useMemo(() => listedVideos.map((candidate) => candidate[0]), [listedVideos])
-  const listedDurationTotal = useVideoDurationTotal(listedIds)
+  // Stored length feeds Chicago-style citations; the title meta no longer
+  // surfaces it (the player's scrubber still shows progress).
   const storedDuration = useVideoDuration(videoId)
   const unqueuedListed = useMemo(() => {
     const queued = new Set(queue.map((item) => item.videoId))
@@ -1097,9 +1090,9 @@ export function VideoWatchPage({
 
   // The upload month, shown as a colored badge under the year.
   const monthLabel = formatVideoDate(date, "month")
-  // Style, views and length stack vertically in the title area — after the
-  // year column, before Aff. With no year to stack the month badge under,
-  // the month leads this cluster (four items: month, style, views, length).
+  // Style and views stack vertically in the title area — after the year
+  // column, before Aff. With no year to stack the month badge under, the
+  // month leads this cluster (three items: month, style, views).
   const affRowMeta = (
     <div className="flex flex-col items-start gap-1 text-xs text-muted-foreground">
       {!year && monthLabel && (
@@ -1129,12 +1122,6 @@ export function VideoWatchPage({
           </div>
         </TooltipContent>
       </Tooltip>
-      {(storedDuration || duration > 0) && (
-        <span className="inline-flex items-center gap-1 tabular-nums" title="Duration">
-          <Clock className="h-3 w-3" />
-          {formatVideoDuration(storedDuration || duration)}
-        </span>
-      )}
     </div>
   )
 
@@ -1167,8 +1154,8 @@ export function VideoWatchPage({
                   />
                 )}
                 {/* The tournament and year lead; round level stacks under the
-                    tournament so style / views / duration can stack after the
-                    year, before Aff. */}
+                    tournament so style / views can stack after the year,
+                    before Aff. */}
                 {(tournament || year || roundLabel) && (
                   <div className="flex items-start gap-1.5">
                     <div className="flex flex-col items-start gap-0">
@@ -1259,8 +1246,8 @@ export function VideoWatchPage({
                     )}
                   </div>
                 )}
-                {/* Style, views and duration — stacked vertically after the
-                    year (before Aff). */}
+                {/* Style and views — stacked vertically after the year
+                    (before Aff). */}
                 {affRowMeta}
                 {/* The two teams sit right after the stacked meta: aff blue, neg red,
                     the winner ringed in gold once the decision is revealed.
@@ -1543,15 +1530,6 @@ export function VideoWatchPage({
                   <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
                     {relatedQuery ? `Results for “${relatedQuery}”` : "Related videos"}
                   </h2>
-                  {listedVideos.length > 0 && listedDurationTotal > 0 && (
-                    <span
-                      className="inline-flex items-center gap-1 text-xs tabular-nums text-muted-foreground"
-                      title="Combined length of the listed videos with a stored duration"
-                    >
-                      <Clock className="h-3 w-3" aria-hidden="true" />
-                      {formatVideoDuration(listedDurationTotal)} total
-                    </span>
-                  )}
                   {relatedQuery && searchFeed.isLoading && (
                     <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" aria-label="Searching" />
                   )}
