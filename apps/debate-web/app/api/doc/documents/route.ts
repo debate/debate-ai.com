@@ -15,6 +15,9 @@ import { loadDocumentTreeRow } from "@/lib/api/document-tree"
  * user (or anonymous/local documents when signed out). POST creates one —
  * either a blank document (HTML) or an uploaded file the sidebar has already
  * converted to Debate Editor's native `.cmir` (`format: "cmir"`).
+ * A caller saving account data into a new file (Practice vs AI's **Open as
+ * doc**) sends `requireAccount: true`, which answers 401 when signed out
+ * instead of creating a shared anonymous row.
  * Ported from quick search's /api/doc/documents, adapted to debate-ai.com's
  * D1 binding and auth session helpers.
  *
@@ -61,11 +64,17 @@ export async function POST(req: NextRequest) {
     /** The original author, when the file is a copy of someone else's (a
      *  Topic Starter saved to My Files). Defaults to the signed-in user. */
     author?: string | null
+    /** Answer 401 rather than create an anonymous (`userId` null) row when
+     *  the session is gone — for content that must only land in an account. */
+    requireAccount?: boolean
   }
   try {
     body = await req.json()
   } catch {
     body = {}
+  }
+  if (body?.requireAccount === true && !userId) {
+    return NextResponse.json({ error: "Sign in to save this to your files." }, { status: 401 })
   }
 
   // The same type checks as a PUT (a non-string title used to throw on

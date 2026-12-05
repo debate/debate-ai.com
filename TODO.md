@@ -1,3 +1,25 @@
+# Integrate tools with user accounts: Open flow as doc (scheduled routine, 2026-12-05)
+
+Slice of "integrate the tools with user settings and SQL-saved flows, docs and debates": a tool-to-tool action in the round workspace. Flows live in the `/debate` store (synced to `flows`) and docs in `documents`; nothing turned a flow into a doc. Picked from the follow-ups of PR #2437 ("Same action for a `/debate` round's flow"). Independent of the open routine PRs #2431–#2437; its only shared change is the `requireAccount` flag on `POST /api/doc/documents`, written identically to #2437's so either can land first.
+
+## In Progress
+
+- [ ] **Open flow as doc** in the round workspace's Tools for this round menu (branch `claude/gifted-babbage-fpl41c`; In Progress until reviewed and merged)
+  - [x] `flowDocHtml` / `flowDocTitle` / `findFlowRound` (`debate-round/src/round/flow-doc.ts`): pocket / hats / blocks, responses labelled by speech, crossed cells struck, round details, escaped text; checked against the editor's own `htmlToDoc`
+  - [x] `saveFlowAsDoc` (`round/save-flow-doc.ts`): `POST /api/doc/documents` with `format: "html"`, `requireAccount: true`; readable errors for 401, server error, bad reply, network failure
+  - [x] `POST /api/doc/documents` answers 401 and writes nothing for `requireAccount: true` when signed out
+  - [x] Menu item: disabled without a flow, keeps the menu open while saving, error under the item, no double save, opens `/reason-editor?doc=<id>`
+  - [x] Vitest: `flow-doc.test.ts`, `save-flow-doc.test.ts`, `FlowToolsMenu.open-doc.test.tsx`, `document-require-account-route.test.ts`
+  - [x] Docs: `features/flow.mdx`, `dev-docs/packages/debate-round.mdx` (Known gaps)
+  - [ ] Review and merge; then move to Completed
+
+## Ideas (follow-ups)
+
+- Remember the doc a flow was saved as (`Flow.docId`) and offer "Open doc" instead of a second copy
+- "Open round as doc": every flow of a round in one doc, one pocket per flow
+- Write box tags (`argumentType`, `evidenceStatus`) as small labels
+- Responses as an editor table, one column per speech
+
 # Site fixes (Alexa, 2026-11-21)
 
 Worked through one at a time; ticked when done on master. The daily school precompute was already on master (school_rankings_snapshots + school seasons); the school directory now rebuilds daily with it.
