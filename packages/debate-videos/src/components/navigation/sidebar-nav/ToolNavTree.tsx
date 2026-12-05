@@ -1,6 +1,6 @@
 /**
  * @fileoverview The Research portion of the videos sidebar — the h1
- * section that follows "Videos" in the tree — factored out of
+ * section that follows Debates in the tree — factored out of
  * `VideoSidebarTree` so it can also render on the non-video tool pages those
  * sections link to (`/coaching`, `/research`, `/practice`, etc.) — those
  * pages otherwise render no sidebar at all once you navigate off `/videos`,
@@ -13,9 +13,9 @@
  * column said everything twice. The dock is still right there, and its
  * Settings menu still carries the same list for phones.
  *
- * Debates merged into Videos (`VIDEOS_SECTION_DEBATE_LINKS`); statistics and
- * rankings ride there too. This tree only renders {@link SIDEBAR_TOOL_SECTIONS}
- * (Research).
+ * Debates rows live under the Debates heading (`VIDEOS_SECTION_DEBATE_LINKS`);
+ * statistics and rankings ride there too. This tree only renders
+ * {@link SIDEBAR_TOOL_SECTIONS} (Research).
  *
  * Each section heading is a grouping rather than a destination: it renders
  * without an `href`, so clicking it does nothing but toggle the section. Its
@@ -99,8 +99,8 @@ export interface ToolNavTreeProps {
   defaultExpanded?: boolean;
   /**
    * Id of the open section, when a parent owns the accordion. `VideoSidebarTree`
-   * passes this so its own "Videos" node takes part: opening a tool
-   * section there closes Videos, and vice versa.
+   * passes this so its own Debates node takes part: opening a tool
+   * section there closes Debates, and vice versa.
    */
   expandedSectionIds?: readonly string[];
   /** Present together with {@link ToolNavTreeProps.expandedSectionIds}. */

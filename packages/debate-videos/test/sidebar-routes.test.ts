@@ -381,7 +381,7 @@ describe("a round's short /<topic code>/… address", () => {
   });
 });
 
-describe("former Debates rows under Videos", () => {
+describe("former Debates rows under Debates", () => {
   it("has one Practice vs AI row, with Practice vs AI folded into it", () => {
     const hrefs = VIDEOS_SECTION_DEBATE_LINKS.map((tool) => tool.href);
     const row = VIDEOS_SECTION_DEBATE_LINKS.find((tool) => tool.href === "/practice/debates");

@@ -1,9 +1,10 @@
 /**
- * @fileoverview The Greatest of All-Time trophy as a playful button. Hovering
- * or clicking plays a randomly chosen effect (spin, bounce, wobble, flip,
- * glow, confetti…), never the same one twice in a row. Reduced motion turns
- * the effects off. Used on the GOAT banner and in front of the College Policy
- * format badge.
+ * @fileoverview The Greatest of All-Time trophy. Primary click opens the same
+ * `/videos/goat` list as the sidebar "Greatest of All-Time" link. Hovering
+ * (and click, without blocking navigation) plays a randomly chosen effect
+ * (spin, bounce, wobble, flip, glow, confetti…), never the same one twice in
+ * a row. Reduced motion turns the effects off. Used on the GOAT banner and in
+ * front of the College Policy format badge.
  *
  * @module components/category-gallery/GoatTrophyButton
  */
@@ -12,7 +13,9 @@
 
 import React, { useCallback, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { IconTrophyGoat } from "../../../ui/icons";
+import { VIDEO_GOAT_LINK } from "../sidebar-nav/sidebar-video-links";
 
 /** The effects the trophy can play on hover or click. */
 export const TROPHY_EFFECTS = [
@@ -171,18 +174,27 @@ function TrophyConfetti() {
 }
 
 /**
- * The trophy-goat icon as a button. Each hover or click picks a fresh random
- * effect; `run` bumps on every trigger so the same element restarts its
- * animation even when React would otherwise reuse it.
+ * The trophy-goat icon. By default it links to {@link VIDEO_GOAT_LINK} (the
+ * sidebar Greatest of All-Time route). Each hover or click picks a fresh
+ * random effect without calling `preventDefault`, so navigation stays primary;
+ * `run` bumps on every trigger so the same element restarts its animation
+ * even when React would otherwise reuse it. Pass `href={false}` when a parent
+ * link already owns navigation (e.g. the format-badge GOAT card).
  */
 export function GoatTrophyButton({
   className = "relative z-20 h-24 w-24 shrink-0 cursor-pointer rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 sm:h-32 sm:w-32",
   injectStyles = true,
+  href = VIDEO_GOAT_LINK.href,
 }: {
   /** Button class; defaults to the GOAT banner size. */
   className?: string;
   /** Whether to inject the trophy FX stylesheet (omit when a parent already has it). */
   injectStyles?: boolean;
+  /**
+   * Destination for the trophy. Defaults to the sidebar Greatest of All-Time
+   * href (`/videos/goat`). Pass `false` when a parent link owns navigation.
+   */
+  href?: string | false;
 } = {}) {
   const [fx, setFx] = useState<{ effect: TrophyEffect | null; run: number }>({
     effect: null,
@@ -192,27 +204,41 @@ export function GoatTrophyButton({
     setFx((prev) => ({ effect: pickTrophyEffect(prev.effect), run: prev.run + 1 }));
   }, []);
 
+  const trophy = (
+    <>
+      <Image
+        key={fx.run}
+        src={IconTrophyGoat}
+        alt="Greatest of All-Time trophy"
+        width={128}
+        height={128}
+        className={`goat-trophy-fx h-full w-full object-contain${fx.effect ? ` goat-trophy-fx-${fx.effect}` : ""}`}
+        unoptimized
+      />
+      {fx.effect === "confetti" && <TrophyConfetti key={`c${fx.run}`} />}
+    </>
+  );
+
   return (
     <>
       {injectStyles && <style>{TROPHY_FX_CSS}</style>}
-      <button
-        type="button"
-        onMouseEnter={play}
-        onClick={play}
-        aria-label="Celebrate the Greatest of All-Time trophy"
-        className={className}
-      >
-        <Image
-          key={fx.run}
-          src={IconTrophyGoat}
-          alt="Greatest of All-Time trophy"
-          width={128}
-          height={128}
-          className={`goat-trophy-fx h-full w-full object-contain${fx.effect ? ` goat-trophy-fx-${fx.effect}` : ""}`}
-          unoptimized
-        />
-        {fx.effect === "confetti" && <TrophyConfetti key={`c${fx.run}`} />}
-      </button>
+      {href === false ? (
+        <span onMouseEnter={play} className={className} aria-hidden>
+          {trophy}
+        </span>
+      ) : (
+        <Link
+          href={href}
+          scroll={false}
+          prefetch={false}
+          onMouseEnter={play}
+          onClick={play}
+          aria-label={VIDEO_GOAT_LINK.title}
+          className={className}
+        >
+          {trophy}
+        </Link>
+      )}
     </>
   );
 }

@@ -74,7 +74,8 @@ describe("GoatSparklesHeading rankings links", () => {
     }
     expect(html.match(/<a [^>]*href="\/rank\//g)).toHaveLength(4);
 
-    expect(html).toContain('aria-label="Celebrate the Greatest of All-Time trophy"');
+    expect(html).toContain('aria-label="Greatest of All-Time"');
+    expect(html).toContain('href="/videos/goat"');
   });
 
   it("puts the left pair before the right pair in the same row as the trophy", () => {

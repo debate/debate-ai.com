@@ -123,8 +123,8 @@ describe("VideoSidebarTree", () => {
         expect(match![1]).not.toMatch(/font-(bold|semibold|medium)/);
       }
     }
-    // The Videos heading itself keeps its weight.
-    expect(renderSidebar()).toMatch(/<h1 class="[^"]*font-semibold[^"]*">Videos/);
+    // The Debates heading itself keeps its weight.
+    expect(renderSidebar()).toMatch(/<h1 class="[^"]*font-semibold[^"]*">Debates/);
   });
 
   it("does not select Strategy Lectures while Round Videos is active", () => {
@@ -135,13 +135,13 @@ describe("VideoSidebarTree", () => {
 });
 
 describe("the sidebar's heading structure", () => {
-  it("puts Round Videos under Videos and Strategy Lectures under Learning", () => {
+  it("puts Round Videos under Debates and Strategy Lectures under Learning", () => {
     const html = renderSidebar();
-    expect(html).toMatch(/<h1[^>]*>Videos<\/h1>/);
+    expect(html).toMatch(/<h1[^>]*>Debates<\/h1>/);
     expect(html).toMatch(/<h2[^>]*>Round Videos<\/h2>/);
     expect(html).toMatch(/<h1[^>]*>Learning<\/h1>/);
     expect(html).toContain("Strategy Lectures");
-    expect(html.indexOf(">Videos<")).toBeLessThan(html.indexOf(">Round Videos<"));
+    expect(html.indexOf(">Debates<")).toBeLessThan(html.indexOf(">Round Videos<"));
     expect(html.indexOf(">Learning<")).toBeLessThan(html.indexOf("Strategy Lectures"));
     expect(html.indexOf("Strategy Lectures")).toBeLessThan(html.indexOf("Overview Home"));
     // My Playlists / Watch History moved to the library toolbar.
@@ -149,21 +149,21 @@ describe("the sidebar's heading structure", () => {
     expect(html).not.toContain("Watch History");
   });
 
-  it("keeps every video link on one level under Videos", () => {
+  it("keeps every video link on one level under Debates", () => {
     const html = renderSidebar();
     for (const title of ["Round Videos", "Greatest of All-Time"]) {
       expect(html).toMatch(new RegExp(`<h2[^>]*>${title}</h2>`));
       expect(html).not.toMatch(new RegExp(`<span[^>]*>${title}</span>`));
     }
-    // One expand control in the section — the Videos heading itself.
+    // One expand control in the section — the Debates heading itself.
     expect(html).not.toContain("Collapse Round Videos");
     expect(html).not.toContain("Expand Round Videos");
   });
 
-  it("lists Round Videos and GOAT under Videos, Strategy Lectures under Learning", () => {
+  it("lists Round Videos and GOAT under Debates, Strategy Lectures under Learning", () => {
     // The lecture categories live on the lectures page as a card bar; the
     // sidebar carries Strategy Lectures first under Learning, and no All
-    // Videos or per-format rows under Videos.
+    // Videos or per-format rows under Debates.
     const html = renderSidebar();
     expect(html).toContain("Strategy Lectures");
     expect(html).not.toMatch(/<h1[^>]*>Strategy Lectures<\/h1>/);
@@ -176,10 +176,11 @@ describe("the sidebar's heading structure", () => {
     }
   });
 
-  it("renders Research as an h1 section and no Debates heading", () => {
+  it("renders Research and Debates as h1 sections", () => {
     const html = renderSidebar();
     expect(html).toMatch(/<h1[^>]*>Research<\/h1>/);
-    expect(html).not.toMatch(/<h1[^>]*>Debates<\/h1>/);
+    expect(html).toMatch(/<h1[^>]*>Debates<\/h1>/);
+    expect(html).not.toMatch(/<h1[^>]*>Videos<\/h1>/);
   });
 
   it("gives every h1 section a destination a modifier-click can open", () => {
@@ -191,7 +192,7 @@ describe("the sidebar's heading structure", () => {
     // "open in a new tab" silently did nothing on the five rows that happened
     // to be sections.
     const html = renderSidebar();
-    for (const title of ["Videos", "Research"]) {
+    for (const title of ["Debates", "Research"]) {
       expect(html).toMatch(
         new RegExp(
           `<a[^>]*href="/[^"]*"[^>]*aria-expanded="(?:true|false)"[^>]*>(?:(?!</a>)[\\s\\S])*<h1[^>]*>${title}</h1>`,
@@ -201,10 +202,10 @@ describe("the sidebar's heading structure", () => {
   });
 
   it("opens only the section that holds the current route", () => {
-    // `usePathname` is mocked to `/videos`, so Videos is the open section.
+    // `usePathname` is mocked to `/videos`, so Debates is the open section.
     const html = renderSidebar();
     expect(html).toMatch(
-      /<a[^>]*aria-expanded="true"[^>]*>(?:(?!<\/a>)[\s\S])*<h1[^>]*>Videos<\/h1>/,
+      /<a[^>]*aria-expanded="true"[^>]*>(?:(?!<\/a>)[\s\S])*<h1[^>]*>Debates<\/h1>/,
     );
     for (const title of ["Research"]) {
       expect(html).toMatch(
@@ -233,7 +234,7 @@ describe("the sidebar's heading structure", () => {
     expect(html).toContain("Research Workspace");
     expect(html).toContain("Research Agents");
     expect(html).not.toContain("Prep Workspace");
-    // ...alongside the Videos node's own links and Learning's Strategy Lectures.
+    // ...alongside the Debates node's own links and Learning's Strategy Lectures.
     expect(html).toContain("Round Videos");
     expect(html).toContain("Strategy Lectures");
     expect(html).toContain("Greatest of All-Time");
@@ -247,9 +248,9 @@ describe("the sidebar's heading structure", () => {
     expect(html).not.toContain("1400");
   });
 
-  it("lists former Debates tools under Videos and Strategy Lectures first under Learning", () => {
+  it("lists former Debates tools under Debates and Strategy Lectures first under Learning", () => {
     const html = renderSidebar();
-    const videos = html.indexOf(">Videos<");
+    const videos = html.indexOf(">Debates<");
     const rounds = html.indexOf(">Round Videos<");
     const rank = html.indexOf("Team &amp; School Rank");
     const statistics = html.indexOf("Topics &amp; Statistics");
@@ -262,7 +263,8 @@ describe("the sidebar's heading structure", () => {
     expect(statistics).toBeGreaterThan(rank);
     expect(learning).toBeGreaterThan(statistics);
     expect(html).not.toContain("Introduction");
-    expect(html).not.toMatch(/<h1[^>]*>Debates<\/h1>/);
+    expect(html).toMatch(/<h1[^>]*>Debates<\/h1>/);
+    expect(html).not.toMatch(/<h1[^>]*>Videos<\/h1>/);
     expect(lectures).toBeGreaterThan(learning);
     expect(features).toBeGreaterThan(lectures);
     expect(html).not.toContain("Rules &amp; Glossary");
