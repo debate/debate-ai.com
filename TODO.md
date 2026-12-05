@@ -10,7 +10,7 @@ paradigm (`saveJudgeParadigmSelection` had no caller), so a saved-round decision
 
 ## In Progress
 
-- [ ] AI Judge Decision saved-round picker — branch `claude/gifted-babbage-hyccpa` (PR pending review)
+- [ ] AI Judge Decision saved-round picker — branch `claude/gifted-babbage-hyccpa`, PR #2435 (awaiting review)
   - [x] `listJudgeDecisionRoundOptions`: one entry per round from the account-synced `flowSummaries` and
         `judgeParadigmSelections` tool records, ready rounds first
   - [x] **Saved rounds** buttons fill the Round ID and show what each round still needs, linking to
