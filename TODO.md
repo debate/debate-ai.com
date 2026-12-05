@@ -30,6 +30,19 @@ Worked through one at a time; ticked when done on master. The daily school preco
 - [x] Docs features sections: merge small pages into one page per section (keep Tournament admin as is)
 - [x] High schools: Niche 2027 position as the only academics rank
 
+# Account data & tools (scheduled request, 2026-12-05)
+
+Request: integrate the tools, user settings and the user SQL database so flows, docs and debates save to SQL linked to users, with tools placed where users need them.
+
+Audit: most of this already ships. `user_settings` holds account settings; documents, flows, rounds, word-count rounds, practice debates vs AI, judge decisions, sent speeches and drill sets each have a per-user table; ~80 browser tool stores sync through `saved_tool_records` (catalog: `toolRecordCollections.ts`, guarded by `storage-key-coverage.test.ts`); Settings → Saved to your account counts, lists, exports and restores them. The gaps are per-user SQL tables Settings never shows, plus two stores awaiting a product call. Done one slice per PR:
+
+- [x] Online debates (`debate_challenges`, as challenger or opponent) counted under Settings → Saved to your account, linked to Practice Debates → Challenges; reads 0 rather than failing when the lazily created table is missing (`countOwnOnlineDebates`, branch `claude/gifted-babbage-34fz15`)
+- [ ] Online debates: a read-only **Manage** list (topic, opponent, status, opening the round) and a per-round export
+- [ ] Online debates in **Export all**; Restore needs a product call first, since a round belongs to two debaters
+- [ ] Admin users table: an Online debates column, once `debate_challenges` is created at bootstrap rather than on first use (a missing table would fail the whole usage query)
+- [ ] Show the other per-user SQL work Settings leaves out: `topic_notes`, `judge_own_paradigms`, `practice_challenges`, rebuttal drills/redos as a student
+- [ ] Product call: sync the QwkSearch chat model pick (`chatModelKey`) and Debate Editor plugin settings (`plugin:*`), listed in `AWAITING_DECISION`
+
 # Ideas for New Contributors
 
 
