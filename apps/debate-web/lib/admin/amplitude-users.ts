@@ -1,14 +1,16 @@
 /**
- * @fileoverview Server side of Admin → Users' "Monthly users" chart: reads the
- * Amplitude Dashboard REST API's `/api/2/users` endpoint with the project's
- * API key and secret and maps it to chart points.
+ * @fileoverview Server side of Admin → Users' users chart: reads the Amplitude
+ * Dashboard REST API's `/api/2/users` endpoint with the project's API key and
+ * secret and maps it to chart points.
  *
- * `i=30` asks Amplitude for 30-day windows, not calendar months, and it
- * buckets by the project's timezone, so counts can differ slightly from a
- * calendar-month chart inside Amplitude. Results are cached per request URL
- * for an hour in this isolate's memory — best effort on Workers, where each
- * isolate keeps its own copy. The key and secret are only ever put in the
- * outgoing `Authorization` header; they are never logged or returned.
+ * `i=1` asks Amplitude for daily windows (DAU / new users per day). The
+ * lookback still uses ~30-day months (`months * 30`) so a "12 months" window
+ * spans about a year of daily points. Buckets follow the project's timezone,
+ * so counts can differ slightly from a calendar chart inside Amplitude.
+ * Results are cached per request URL for an hour in this isolate's memory —
+ * best effort on Workers, where each isolate keeps its own copy. The key and
+ * secret are only ever put in the outgoing `Authorization` header; they are
+ * never logged or returned.
  */
 
 import { getEnv } from "../env";
@@ -30,7 +32,10 @@ export const MAX_MONTHS = 36;
 export const DEFAULT_AMPLITUDE_HOST = "https://amplitude.com";
 export const CACHE_TTL_MS = 60 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 64;
-const WINDOW_DAYS = 30;
+/** Days per Amplitude `/api/2/users` interval — `1` = daily granularity. */
+const INTERVAL_DAYS = 1;
+/** Approximate calendar-month length used to turn the months selector into a lookback. */
+const LOOKBACK_DAYS_PER_MONTH = 30;
 const DAY_MS = 86_400_000;
 
 export type MonthlyUsersResult =
@@ -50,7 +55,7 @@ export type AmplitudeApiProbeStatus =
   | "skipped";
 
 /**
- * Admin debug payload for the Monthly users card: which Amplitude pieces the
+ * Admin debug payload for the Daily users card: which Amplitude pieces the
  * Worker has, and whether a short Dashboard REST call succeeds. Never includes
  * key or secret values.
  */
@@ -169,9 +174,9 @@ export async function getMonthlyUsers(
   }
 
   const params = new URLSearchParams({
-    start: formatAmplitudeDate(new Date(now.getTime() - months * WINDOW_DAYS * DAY_MS)),
+    start: formatAmplitudeDate(new Date(now.getTime() - months * LOOKBACK_DAYS_PER_MONTH * DAY_MS)),
     end: formatAmplitudeDate(now),
-    i: String(WINDOW_DAYS),
+    i: String(INTERVAL_DAYS),
     m: metric,
   });
   const url = `${trimHost(getEnv("AMPLITUDE_API_HOST"))}/api/2/users?${params}`;
@@ -240,9 +245,9 @@ export async function getAmplitudeConnectionStatus(now = new Date()): Promise<Am
   if (!apiKey || !secretKey) return base;
 
   const params = new URLSearchParams({
-    start: formatAmplitudeDate(new Date(now.getTime() - WINDOW_DAYS * DAY_MS)),
+    start: formatAmplitudeDate(new Date(now.getTime() - LOOKBACK_DAYS_PER_MONTH * DAY_MS)),
     end: formatAmplitudeDate(now),
-    i: String(WINDOW_DAYS),
+    i: String(INTERVAL_DAYS),
     m: "active",
   });
   const url = `${hostValue}/api/2/users?${params}`;

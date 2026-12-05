@@ -3,7 +3,7 @@ import { getAdminAccess } from "@/lib/auth/admin";
 import { getAmplitudeConnectionStatus } from "@/lib/admin/amplitude-users";
 
 /**
- * Admin debug for the Monthly users card: which Amplitude env bindings this
+ * Admin debug for the Daily users card: which Amplitude env bindings this
  * Worker has and whether a short Dashboard REST probe succeeds. Never returns
  * key or secret values — only presence flags and the probe outcome.
  */

@@ -100,7 +100,7 @@ interface Env extends TurnstileEnv {
   AUTH_LINKEDIN_ID?: string;
   AUTH_LINKEDIN_SECRET?: string;
   RESEND_API_KEY?: string;
-  // Amplitude Dashboard REST API credentials for Admin → Users' "Monthly
+  // Amplitude Dashboard REST API credentials for Admin → Users' "Daily
   // users" chart (lib/admin/amplitude-users.ts). Secrets; the chart shows a
   // setup hint while either is unset. AMPLITUDE_API_HOST is optional:
   // https://analytics.eu.amplitude.com for EU projects, else amplitude.com.
