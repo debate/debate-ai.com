@@ -25,7 +25,7 @@ import {
 } from "./history-filter"
 
 /** The result as the exported file states it. */
-const RESULT_LABELS: Record<DebateHistoryResult, string> = {
+export const RESULT_LABELS: Record<DebateHistoryResult, string> = {
   won: "Won",
   lost: "Lost",
   draw: "Draw",
@@ -34,7 +34,7 @@ const RESULT_LABELS: Record<DebateHistoryResult, string> = {
 }
 
 /** The judged phases, in round order, with the headings the scorecard uses. */
-const JUDGED_PHASES: ReadonlyArray<{ key: keyof Omit<JudgmentData, "total" | "verdict">; label: string }> = [
+export const JUDGED_PHASES: ReadonlyArray<{ key: keyof Omit<JudgmentData, "total" | "verdict">; label: string }> = [
   { key: "opening_statement", label: "Opening statement" },
   { key: "cross_examination", label: "Cross-examination" },
   { key: "answers", label: "Answers" },
@@ -42,7 +42,7 @@ const JUDGED_PHASES: ReadonlyArray<{ key: keyof Omit<JudgmentData, "total" | "ve
 ]
 
 /** The side the user argued: the opposite of the bot's stored stance. */
-function userStance(botStance: string | undefined): string | null {
+export function userStance(botStance: string | undefined): string | null {
   const stance = (botStance ?? "").trim().toLowerCase()
   if (stance === "for") return "Against"
   if (stance === "against") return "For"
@@ -50,7 +50,7 @@ function userStance(botStance: string | undefined): string | null {
 }
 
 /** Capitalizes a stance for display ("for" → "For"); blank stays blank. */
-function displayStance(stance: string | undefined): string {
+export function displayStance(stance: string | undefined): string {
   const text = (stance ?? "").trim()
   return text ? text[0].toUpperCase() + text.slice(1) : ""
 }
@@ -74,14 +74,14 @@ function block(text: string | undefined): string {
 }
 
 /** Who said a transcript line: "You" for the user, the opponent's name for the bot. */
-function speakerName(sender: string, botName: string): string {
+export function speakerName(sender: string, botName: string): string {
   if (sender === "User") return "You"
   if (sender === "Bot") return botName || "Opponent"
   return sender || "Unknown"
 }
 
 /** UTC timestamp for the file, so the same round exports the same text on every device. */
-function formatSavedAt(createdAt: number): string {
+export function formatSavedAt(createdAt: number): string {
   if (!Number.isFinite(createdAt) || createdAt <= 0) return "Unknown"
   const iso = new Date(createdAt * 1000).toISOString()
   return `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`

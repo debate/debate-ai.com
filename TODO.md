@@ -1,3 +1,24 @@
+# Integrate tools with user accounts: Practice vs AI round → REASON doc (scheduled task, 2026-12-05)
+
+Slice 4 of "Integrate tools with user accounts" (tracking item in PR #2431): a tool-to-tool action. Practice debates vs AI already live per user in `practice_vs_ai_debates` and docs in `documents`; this links the two. Independent of the open PRs from earlier runs (#2431–#2436); no shared files apart from this tracker.
+
+## In Progress
+
+- [ ] Open a saved Practice vs AI round as a REASON doc (branch `claude/gifted-babbage-f7uwe9`; In Progress until reviewed and merged)
+  - [x] `debateHistoryDocHtml` / `debateHistoryDocTitle` (`ui/history-doc.ts`): the round as Debate Editor HTML (pocket / hats / blocks, escaped text), checked against the editor's own HTML parser
+  - [x] `saveRoundAsDoc` (`client/`): `POST /api/doc/documents` with `format: "html"`, returns `/reason-editor?doc=<id>`
+  - [x] `POST /api/doc/documents` takes `requireAccount: true` → 401 and no write when signed out (no anonymous row for account data)
+  - [x] **Open as doc** on an expanded Debate History round: disabled while saving, error under the round, opens the editor on success
+  - [x] Vitest: HTML builder, client, Debate History button, route flag
+  - [x] Docs: `features/rounds.mdx`, `dev-docs/packages/debate-round-practice-ai.mdx`, `dev-docs/packages/debate-reason-docs.mdx`
+
+## Ideas (follow-ups)
+
+- Remember the doc a round was saved as and offer "Open doc" instead of making a second copy
+- "Open N rounds as one doc" beside **Download N rounds**
+- Scores as an editor table instead of paragraphs
+- Same action for a `/debate` round's flow summary ("Open flow as doc")
+
 # Site fixes (Alexa, 2026-11-21)
 
 Worked through one at a time; ticked when done on master. The daily school precompute was already on master (school_rankings_snapshots + school seasons); the school directory now rebuilds daily with it.
