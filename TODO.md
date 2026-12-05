@@ -1,3 +1,33 @@
+# Integrate tools with user accounts: AI Judge Decision round picker (scheduled routine, 2026-12-05)
+
+Part of the "integrate the tools with user settings and SQL-saved flows, docs and debates" request.
+Earlier slices are in open PRs #2431 (homepage "Continue where you left off"), #2432 (Ctrl/Cmd-K
+"Saved work") and #2433 (Settings → Recent work); their tracker entries live on those branches.
+
+Problem: AI Judge Decision asks for a free-text Round ID, and nothing in the app saves a round's judge
+paradigm (`saveJudgeParadigmSelection` had no caller), so a saved-round decision always failed with
+"missing judge paradigm".
+
+## In Progress
+
+- [ ] AI Judge Decision saved-round picker — branch `claude/gifted-babbage-hyccpa` (PR pending review)
+  - [x] `listJudgeDecisionRoundOptions`: one entry per round from the account-synced `flowSummaries` and
+        `judgeParadigmSelections` tool records, ready rounds first
+  - [x] **Saved rounds** buttons fill the Round ID and show what each round still needs, linking to
+        Speech Transcript Summaries when the flow summary is missing
+  - [x] **Judge paradigm for this round** saves the round's paradigm (synced through `saved_tool_records`)
+  - [x] Refreshes on `storage` events (another tab, account merge)
+  - [x] Vitest: `judge-decision-store-wiring.test.ts`, `JudgeDecisionPanel.round-picker.test.tsx`
+  - [x] Docs: `features/rounds.mdx`, `dev-docs/packages/debate-practice-drills.mdx` (Known gaps)
+  - [ ] Review and merge; then move to Completed
+
+## Ideas (follow-ups)
+
+- "Get AI judge decision" from a round in `/debate`: create the round's flow summary from its flow and
+  open `/practice/judge-decision?roundId=` in one step
+- Show the `/debate` round title next to its id in the picker
+- Build a custom judge paradigm inside the picker (today: built-in paradigms only)
+
 # Site fixes (Alexa, 2026-11-21)
 
 Worked through one at a time; ticked when done on master. The daily school precompute was already on master (school_rankings_snapshots + school seasons); the school directory now rebuilds daily with it.
