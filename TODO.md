@@ -9,7 +9,7 @@ idea are open as PRs #2431–#2439 and keep their own notes there. This run's sl
       rows are counted, listed in a read-only **Manage** list (search, open the note's board, export one), exported
       per table and in **Export all** (`moreSavedWork.topicNotes`); reads answer "nothing saved" before the
       lazily created table exists (`apps/debate-web/lib/saved-data/saved-topic-notes.ts`, branch
-      `claude/gifted-babbage-xoae6d`).
+      `claude/gifted-babbage-xoae6d`, PR #2440).
 - [ ] Follow-up: **Restore from export…** for topic notes (insert-only by note id; needs the topic tables
       ensured first, and the per-day note cap decided for restores).
 - [ ] Follow-up: the other per-user SQL work Settings still leaves out — `judge_own_paradigms`,
