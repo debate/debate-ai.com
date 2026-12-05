@@ -40,9 +40,9 @@ surfacing that saved work where users start, and tying tools together in the UI.
 
 ## In Progress
 
-- [ ] Integrate tools with user accounts — tracking item (branch `claude/gifted-babbage-4b8uhs`, PR #2431)
+- [ ] Integrate tools with user accounts — tracking item (slice 1: branch `claude/gifted-babbage-4b8uhs`, PR #2431; slice 2: branch `claude/gifted-babbage-gohemd`, stacked on #2431)
   - [x] Slice 1: "Continue where you left off" on the homepage — newest docs, flows, rounds and practice debates from SQL (`GET /api/settings/saved-data/recent`, `ContinueWork`), Vitest coverage, docs
-  - [ ] Slice 2: same recent-work list in the Ctrl/Cmd-K command palette (`GlobalCommandPalette`), beside starred/recent tools
+  - [x] Slice 2 (2026-12-05): "Saved work" group in the Ctrl/Cmd-K command palette (`GlobalCommandPalette`) — five newest items in the browse view, title matches when typing; shared helpers in `lib/ui/features/recent-work.ts`; Vitest coverage; docs
   - [ ] Slice 3: "Save to account" status chip in `/debate` and `/reason-editor` headers linking to Settings → Saved to your account
   - [ ] Slice 4: tool-to-tool actions where users need them (send a saved flow to AI Judge Decision; open a practice debate's transcript as a doc)
 
@@ -50,10 +50,11 @@ surfacing that saved work where users start, and tying tools together in the UI.
 
 - Merge word-count rounds, drills, judge decisions and sent speeches into the recent-work feed (opt-in per kind in Settings)
 - Live-refresh the recent-work strip when work is saved in another tab (BroadcastChannel)
+- Search every saved item (not just the five newest) from the Ctrl/Cmd-K palette — needs a server-side title search over the saved-data kinds
 
 ## Completed
 
-- (none yet — slice 1 is in PR #2431, awaiting review)
+- (none yet — slice 1 is in PR #2431 and slice 2 in its stacked PR, both awaiting review; the tracking item completes after slices 3–4)
 
 # Ideas for New Contributors
 
