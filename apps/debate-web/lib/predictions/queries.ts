@@ -501,9 +501,9 @@ export async function settleMarket(
 
 /**
  * Raw reads over the vendored Tabroom tables. They are not in this app's
- * drizzle schema (they are `debate-tournaments`' migration), and a database
- * without them — a local one that never ran that migration — reads as "no
- * hosted data" rather than an error.
+ * drizzle schema; deploy applies `packages/debate-tournaments/migrations/` via
+ * `db:migrate:d1`. A local database that never ran that migration still reads
+ * as "no hosted data" rather than an error.
  */
 async function tabroomRows<T>(db: Db, query: ReturnType<typeof sql>): Promise<T[]> {
   try {

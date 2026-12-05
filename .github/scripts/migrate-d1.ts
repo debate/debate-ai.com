@@ -49,6 +49,8 @@ const PACKAGE_MIGRATION_DIRS: Record<string, string> = {
   // a CI deploy applies them: the auth schema `getAuth()` used to create at
   // runtime on every cold isolate.
   "debate-web": join(APP_ROOT, "migrations"),
+  // Tracked in git (see root .gitignore exceptions) so CI deploy creates the
+  // hosted Tabroom tournament tables on every fresh checkout.
   "debate-tournaments": join(REPO_ROOT, "packages/debate-tournaments/migrations"),
   "debate-predictions": join(REPO_ROOT, "packages/debate-predictions/migrations"),
   // The video sync migrations moved from debate-data-sync to debate-videos-admin;

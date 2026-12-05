@@ -11,8 +11,8 @@ import { codegenSchemaStatements } from "./codegen-schema";
 export const pkgPath = (rel: string) => resolve(import.meta.dirname, "../..", rel);
 
 /**
- * The Tabroom schema migration. `migrations/` is gitignored, so a fresh
- * checkout (CI) has none and the suites that need it skip.
+ * The Tabroom schema migration (tracked under
+ * `packages/debate-tournaments/migrations/`, applied by `db:migrate:d1`).
  */
 export const TABROOM_SCHEMA = pkgPath("migrations/0001_tabroom_schema.sql");
 export const hasTabroomMigration = existsSync(TABROOM_SCHEMA);

@@ -3,13 +3,13 @@
  * better-auth passkey and two-factor plugins (./security-plugins) read and
  * write, on a live D1.
  *
- * Same approach as lib/organizations/ensure-tables.ts: the app ships no
- * migrations folder (`drizzle/` and `packages/*\/migrations` are gitignored,
- * so a deploy applies none), except `apps/debate-web/migrations/`, whose
- * `0001_auth_schema.sql` creates these tables. `getAuth()` still checks once
- * per isolate before auth handles anything, sending DDL only for a missing
- * object. The `user.two_factor_enabled` column is added by
- * `ensureTableColumns(db, user)`, which ./index already runs.
+ * Same approach as lib/organizations/ensure-tables.ts: most package
+ * `migrations/` folders are gitignored, but `apps/debate-web/migrations/`
+ * (including `0001_auth_schema.sql`) and `packages/debate-tournaments/migrations/`
+ * are tracked and applied by deploy. `getAuth()` still checks once per isolate
+ * before auth handles anything, sending DDL only for a missing object. The
+ * `user.two_factor_enabled` column is added by `ensureTableColumns(db, user)`,
+ * which ./index already runs.
  *
  * The DDL matches the `passkey` and `twoFactor` definitions in
  * lib/database/schema.ts; an operator can also run {@link SECURITY_DDL} by hand
