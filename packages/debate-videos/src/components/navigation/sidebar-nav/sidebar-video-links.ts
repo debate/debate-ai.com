@@ -1,7 +1,9 @@
 /**
  * @fileoverview The Videos portion of the sidebar tree — the destinations
- * under its "Videos" heading (Debate Rounds and Strategy Lectures first) plus the glossary/statistics
- * pair pinned below the tree — as plain data.
+ * under its "Videos" heading (Debate Rounds and Greatest of All-Time) plus the glossary/statistics
+ * pair pinned below the tree — as plain data. Strategy Lectures lives under
+ * Learning (`LEARNING_LINKS`), not here; {@link VIDEO_STRATEGY_LECTURES_LINK}
+ * remains for the lectures page tiles and route metadata.
  *
  * Three surfaces render these links and used to each restate them: the
  * sidebar tree (`VideoSidebarTree`), the mobile quick-link tiles
@@ -125,9 +127,18 @@ export const VIDEO_REFERENCE_LINKS: SidebarVideoLink[] = [
 /** Every videos destination the sidebar links to, in tree order. */
 export const SIDEBAR_VIDEO_LINKS: SidebarVideoLink[] = [
   VIDEO_ROUNDS_LINK,
-  VIDEO_STRATEGY_LECTURES_LINK,
   VIDEO_GOAT_LINK,
   ...VIDEO_REFERENCE_LINKS,
+];
+
+/**
+ * Library destinations the lectures-page quick-link tiles still show, including
+ * Strategy Lectures (which the sidebar tree moved under Learning).
+ */
+export const VIDEO_LIBRARY_QUICK_LINKS: SidebarVideoLink[] = [
+  VIDEO_ROUNDS_LINK,
+  VIDEO_STRATEGY_LECTURES_LINK,
+  VIDEO_GOAT_LINK,
 ];
 
 /** Lookup by {@link SidebarVideoLink.id}, for surfaces that carry their own

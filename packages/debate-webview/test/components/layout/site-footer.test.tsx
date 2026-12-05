@@ -54,7 +54,7 @@ describe("SiteFooter", () => {
     expect(html).not.toContain("Rules &amp; Glossary");
   });
 
-  it("closes with a Learning column: heading linked to /docs, then its five links", () => {
+  it("closes with a Learning column: heading linked to /docs, then its links", () => {
     const learning = html.match(/<nav aria-label="Learning">[\s\S]*?<\/nav>/)?.[0] ?? "";
     expect(learning).toMatch(/<h2 [^>]*><a href="\/docs"[^>]*>Learning<\/a><\/h2>/);
     const links = [...learning.matchAll(/<li><a [^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a><\/li>/g)].map(
@@ -62,6 +62,7 @@ describe("SiteFooter", () => {
     );
     expect(links).toEqual([
       ["Introduction", "/docs"],
+      ["Strategy Lectures", "/lectures"],
       ["Debate AI Journal", "/journal"],
       ["Debate Resources", "/docs/debate-basics/debate-resource-links"],
       ["Features", "/docs/features/app-ui"],
@@ -74,10 +75,11 @@ describe("SiteFooter", () => {
     expect(learning).not.toContain('target="_blank"');
   });
 
-  it("replaces the single Overview Home row with Debate AI Journal", () => {
-    // The sidebar's Learning list has one row, "Overview Home", not separate
-    // Overview and Home links. The footer keeps that one slot.
+  it("replaces the Overview Home row with Debate AI Journal after Strategy Lectures", () => {
+    // The sidebar pins Strategy Lectures then Overview Home; the footer keeps
+    // Strategy Lectures and prints Overview Home as Debate AI Journal.
     const learning = html.match(/<nav aria-label="Learning">[\s\S]*?<\/nav>/)?.[0] ?? "";
+    expect(learning).toMatch(/<a [^>]*href="\/lectures"[^>]*>[\s\S]*Strategy Lectures<\/a>/);
     expect(learning).toMatch(/<a [^>]*href="\/journal"[^>]*>[\s\S]*Debate AI Journal<\/a>/);
     expect(learning).toContain('href="/journal" target="_self"');
     expect(html.match(/Debate AI Journal/g)).toHaveLength(1);

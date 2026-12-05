@@ -2,12 +2,12 @@
  * @fileoverview The video library's sidebar tree, for pages that are not in
  * the video library.
  *
- * The app has one sidebar: the one the video pages draw — Videos (with
- * Lectures as one of its rows), then the Research / Practice / Coaching / Inference
- * tool sections (`VideoSidebarTree`). The library pages feed that tree from
- * their own feed state; every other page (the tool pages, /docs, the mobile
- * drawer) mounts it through this wrapper, which reads the same counts itself
- * (`useVideoMeta`, cached, so it costs one request at most).
+ * The app has one sidebar: the one the video pages draw — Videos, then the
+ * Research / Practice / Coaching / Inference tool sections, then Learning
+ * (Strategy Lectures first) via `VideoSidebarTree`. The library pages feed
+ * that tree from their own feed state; every other page (the tool pages,
+ * /docs, the mobile drawer) mounts it through this wrapper, which reads the
+ * same counts itself (`useVideoMeta`, cached, so it costs one request at most).
  *
  * @module components/sidebar-nav/LibrarySidebarTree
  */

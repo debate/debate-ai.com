@@ -19,7 +19,10 @@ describe("sidebarSectionForPath", () => {
   it("puts every videos route in the Videos section", () => {
     expect(sidebarSectionForPath("/videos")).toBe(VIDEOS_SECTION_ID);
     expect(sidebarSectionForPath("/videos/pf")).toBe(VIDEOS_SECTION_ID);
+    // Formats-section `/lectures/...` pages still reopen Videos; bare
+    // `/lectures` is a Learning row (`railSectionForPath` / DocsNavTree).
     expect(sidebarSectionForPath("/lectures")).toBe(VIDEOS_SECTION_ID);
+    expect(sidebarSectionForPath("/lectures/wsd")).toBe(VIDEOS_SECTION_ID);
     expect(sidebarSectionForPath("/videos/philosophy___ir_theory")).toBe(VIDEOS_SECTION_ID);
   });
 

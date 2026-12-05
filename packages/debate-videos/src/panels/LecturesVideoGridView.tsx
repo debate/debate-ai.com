@@ -514,7 +514,11 @@ export function LecturesVideoGridView({
               the video grid off the screen. */}
           <nav className="mb-6 flex flex-col gap-3 text-sm" aria-label="Tools">
             <ToolNavTree defaultExpanded={false} />
-            <DocsNavTree defaultExpanded={false} />
+            <DocsNavTree
+              defaultExpanded={false}
+              strategyLecturesActive={browsingLectures || activeQuickLinkId === "lectures"}
+              lectureCount={quickLinkCounts.lectures}
+            />
           </nav>
 
           <Footer />

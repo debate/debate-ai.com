@@ -38,9 +38,10 @@ describe("SIDEBAR_MENU_SECTIONS", () => {
     ])
   })
 
-  it("lists Overview Home, Formats & Rules and Glossary under Learning, in that order", () => {
+  it("lists Strategy Lectures, Overview Home, Formats & Rules and Glossary under Learning, in that order", () => {
     const learning = SIDEBAR_MENU_SECTIONS.find((section) => section.id === "learning")!
     expect(learning.links.map((link) => [link.title, link.href])).toEqual([
+      ["Strategy Lectures", "/lectures"],
       ["Overview Home", "/practice/features"],
       ["Formats & Rules", "/practice/rules"],
       ["Glossary", "/practice/glossary"],
@@ -49,6 +50,8 @@ describe("SIDEBAR_MENU_SECTIONS", () => {
     const debates = SIDEBAR_MENU_SECTIONS.find((section) => section.id === "coaching")!
     expect(debates.links.map((link) => link.href)).not.toContain("/practice/rules")
     expect(debates.links.map((link) => link.href)).not.toContain("/practice/features")
+    const videos = SIDEBAR_MENU_SECTIONS.find((section) => section.id === "videos")!
+    expect(videos.links.map((link) => link.href)).not.toContain("/lectures")
   })
 
   it("reaches every videos destination the sidebar links to", () => {

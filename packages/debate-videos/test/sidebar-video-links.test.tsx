@@ -21,6 +21,7 @@ import {
   VIDEO_STRATEGY_LECTURES_LINK,
   VIDEO_GOAT_LINK,
   VIDEO_LIBRARY_LINKS,
+  VIDEO_LIBRARY_QUICK_LINKS,
   VIDEO_REFERENCE_LINKS,
   VIDEO_ALL_VIDEOS_FILTER_LINKS,
   VIDEO_COLLEGE_FILTER_LINKS,
@@ -70,19 +71,20 @@ function htmlEscaped(title: string): string {
 
 describe("SIDEBAR_VIDEO_LINKS", () => {
   it("is the concatenation of the tree's groups", () => {
-    // My Playlists / Watch History are toolbar controls, not sidebar rows.
+    // Strategy Lectures moved under Learning; My Playlists / Watch History are
+    // toolbar controls, not sidebar rows.
     expect(SIDEBAR_VIDEO_LINKS).toEqual([
       VIDEO_ROUNDS_LINK,
-      VIDEO_STRATEGY_LECTURES_LINK,
       VIDEO_GOAT_LINK,
       ...VIDEO_REFERENCE_LINKS,
     ]);
     expect(VIDEO_LIBRARY_LINKS.map((link) => link.id)).toEqual(["favorites", "history"]);
   });
 
-  it("leads with Debate Rounds and Strategy Lectures", () => {
+  it("leads with Debate Rounds, and keeps Strategy Lectures for the library tiles", () => {
     expect(SIDEBAR_VIDEO_LINKS[0]).toMatchObject({ href: "/videos/rounds", title: "Debate Rounds" });
-    expect(SIDEBAR_VIDEO_LINKS[1]).toMatchObject({ href: "/lectures", title: "Strategy Lectures" });
+    expect(SIDEBAR_VIDEO_LINKS.map((link) => link.href)).not.toContain("/lectures");
+    expect(VIDEO_STRATEGY_LECTURES_LINK).toMatchObject({ href: "/lectures", title: "Strategy Lectures" });
   });
 
   it("no longer lists All Videos, Lectures or the per-format pages", () => {
@@ -120,7 +122,7 @@ describe("SIDEBAR_VIDEO_LINKS", () => {
 describe("the surfaces that render them", () => {
   it("gives the sidebar tree a link for every video destination", () => {
     // Every entry but the reference pair, which moved into the tool tree's
-    // Debates section — see the test below.
+    // Debates section — see the test below. Strategy Lectures is under Learning.
     const html = sidebarHtml();
     const hrefs = hrefsIn(html);
     const referenceHrefs = new Set(VIDEO_REFERENCE_LINKS.map((link) => link.href));
@@ -129,17 +131,17 @@ describe("the surfaces that render them", () => {
       expect(hrefs).toContain(link.href);
       expect(html).toContain(htmlEscaped(link.title));
     }
+    expect(hrefs).toContain("/lectures");
+    expect(html).toContain("Strategy Lectures");
   });
 
-  it("gives the mobile quick-link tiles one per entry but the reference pair", () => {
-    // The tiles are the sidebar's stand-in on `/videos` below `md`. The
-    // reference pair has no tile; it stays reachable from Debates.
+  it("gives the mobile quick-link tiles one per library destination", () => {
+    // The tiles are the sidebar's stand-in on `/videos` below `md`, and still
+    // include Strategy Lectures even though Learning owns that sidebar row.
     const html = renderToStaticMarkup(createElement(QuickLinksGrid, {}));
     const hrefs = hrefsIn(html);
-    const referenceHrefs = new Set(VIDEO_REFERENCE_LINKS.map((link) => link.href));
-    const tiled = SIDEBAR_VIDEO_LINKS.filter((link) => !referenceHrefs.has(link.href));
-    expect(hrefs).toHaveLength(tiled.length);
-    for (const link of tiled) {
+    expect(hrefs).toHaveLength(VIDEO_LIBRARY_QUICK_LINKS.length);
+    for (const link of VIDEO_LIBRARY_QUICK_LINKS) {
       expect(hrefs).toContain(link.href);
       expect(html).toContain(htmlEscaped(link.title));
     }

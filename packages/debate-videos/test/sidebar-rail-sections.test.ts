@@ -19,7 +19,6 @@ import {
 import {
   VIDEO_GOAT_LINK,
   VIDEO_ROUNDS_LINK,
-  VIDEO_STRATEGY_LECTURES_LINK,
 } from "../src/components/navigation/sidebar-nav/sidebar-video-links";
 
 describe("getSidebarRailSections", () => {
@@ -53,10 +52,7 @@ describe("getSidebarRailSections", () => {
   it("lists the rows under the tree's Videos node", () => {
     const videos = sections.find((section) => section.id === "videos")!;
     expect(videos.links.map((link) => [link.title, link.href])).toEqual(
-      [VIDEO_ROUNDS_LINK, VIDEO_STRATEGY_LECTURES_LINK, VIDEO_GOAT_LINK].map((link) => [
-        link.title,
-        link.href,
-      ]),
+      [VIDEO_ROUNDS_LINK, VIDEO_GOAT_LINK].map((link) => [link.title, link.href]),
     );
   });
 
@@ -65,6 +61,7 @@ describe("getSidebarRailSections", () => {
     expect(learning.links.slice(0, LEARNING_LINKS.length).map((link) => link.href)).toEqual(
       LEARNING_LINKS.map((link) => link.href),
     );
+    expect(learning.links[0]).toMatchObject({ href: "/lectures", title: "Strategy Lectures" });
     const docs = learning.links.at(-1)!;
     expect(docs.href).toBe(RAIL_DOCS_HOME_HREF);
     expect(docs.reloadDocument).toBe(true);
@@ -74,7 +71,7 @@ describe("getSidebarRailSections", () => {
 describe("railSectionForPath", () => {
   it("follows the tree's own matching", () => {
     expect(railSectionForPath("/videos/rounds")).toBe("videos");
-    expect(railSectionForPath("/lectures")).toBe("videos");
+    expect(railSectionForPath("/lectures/wsd")).toBe("videos");
     const holdingTournaments = SIDEBAR_TOOL_SECTIONS.find((section) =>
       section.tools.some((tool) => tool.href === "/tournament"),
     )!;
@@ -84,6 +81,8 @@ describe("railSectionForPath", () => {
   it("puts the docs and the pinned learning pages in Learning", () => {
     expect(railSectionForPath("/docs")).toBe(LEARNING_SECTION_ID);
     expect(railSectionForPath("/docs/features/timers")).toBe(LEARNING_SECTION_ID);
+    expect(railSectionForPath("/lectures")).toBe(LEARNING_SECTION_ID);
+    expect(railSectionForPath("/lectures/topic_lectures")).toBe(LEARNING_SECTION_ID);
     expect(railSectionForPath("/practice/rules")).toBe(LEARNING_SECTION_ID);
     expect(railSectionForPath("/practice/glossary")).toBe(LEARNING_SECTION_ID);
   });

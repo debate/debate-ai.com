@@ -211,8 +211,13 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
  * these rows live here only as the list those two trees render first. Both
  * trees leave the docs tree's own `/docs` page out: that landing page stays at
  * `/docs`, and the sidebar does not list it.
+ *
+ * Strategy Lectures leads the section: the lecture library at `/lectures`
+ * (General, Strategy, Topics & ideas), kept out of the Videos node so Learning
+ * is the place to start studying.
  */
 export const LEARNING_LINKS: readonly SidebarToolLink[] = [
+  { href: "/lectures", title: "Strategy Lectures", icon: Presentation },
   { href: "/practice/features", title: "Overview Home", icon: Sparkles },
 ];
 
