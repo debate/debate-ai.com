@@ -40,7 +40,7 @@ surfacing that saved work where users start, and tying tools together in the UI.
 
 ## In Progress
 
-- [ ] Integrate tools with user accounts — tracking item (branch `claude/gifted-babbage-4b8uhs`)
+- [ ] Integrate tools with user accounts — tracking item (branch `claude/gifted-babbage-4b8uhs`, PR #2431)
   - [x] Slice 1: "Continue where you left off" on the homepage — newest docs, flows, rounds and practice debates from SQL (`GET /api/settings/saved-data/recent`, `ContinueWork`), Vitest coverage, docs
   - [ ] Slice 2: same recent-work list in the Ctrl/Cmd-K command palette (`GlobalCommandPalette`), beside starred/recent tools
   - [ ] Slice 3: "Save to account" status chip in `/debate` and `/reason-editor` headers linking to Settings → Saved to your account
@@ -53,7 +53,7 @@ surfacing that saved work where users start, and tying tools together in the UI.
 
 ## Completed
 
-- (none yet — slice 1 is in a PR awaiting review)
+- (none yet — slice 1 is in PR #2431, awaiting review)
 
 # Ideas for New Contributors
 
