@@ -14,7 +14,11 @@ import { Clapperboard, type LucideIcon } from "lucide-react";
 import { IconTrophyGoat, IconLeaderboard, IconLectures } from "../../../ui/icons";
 import { isImageIcon } from "../sidebar-nav/tree-item-icon";
 import { formatCount } from "@debate-ai/rankings/src/format-count";
-import { SIDEBAR_VIDEO_LINKS, VIDEO_REFERENCE_LINKS, type SidebarVideoLink } from "../sidebar-nav/sidebar-video-links";
+import {
+  VIDEO_LIBRARY_QUICK_LINKS,
+  VIDEO_REFERENCE_LINKS,
+  type SidebarVideoLink,
+} from "../sidebar-nav/sidebar-video-links";
 
 interface QuickLinkStyle {
   icon?: React.ReactNode;
@@ -33,9 +37,9 @@ type QuickLink = SidebarVideoLink & QuickLinkStyle;
 
 /**
  * Per-tile artwork, keyed by {@link SidebarVideoLink.id}. Only the visuals
- * live here — the href and title come from `SIDEBAR_VIDEO_LINKS`, the same
- * list the sidebar tree and the dock's Settings menu read, so a destination
- * cannot exist on one surface and be missing from another.
+ * live here — the href and title come from `VIDEO_LIBRARY_QUICK_LINKS` (rounds,
+ * Strategy Lectures, GOAT), which keeps Strategy Lectures on the lectures page
+ * tiles after it moved under Learning in the sidebar tree.
  */
 const QUICK_LINK_STYLES: Record<string, QuickLinkStyle> = {
   rounds: {
@@ -56,11 +60,8 @@ const QUICK_LINK_STYLES: Record<string, QuickLinkStyle> = {
 };
 
 /**
- * Tile order, which is the grid's own (rounds and lectures first, then GOAT)
- * rather than the tree's nesting order. Any id without an entry here still
- * renders, appended in list order, so a link added to `SIDEBAR_VIDEO_LINKS`
- * shows up on this grid too. My Playlists and Watch History are toolbar
- * controls, not tiles.
+ * Tile order, which is the grid's own (rounds and lectures first, then GOAT).
+ * My Playlists and Watch History are toolbar controls, not tiles.
  */
 const QUICK_LINK_ORDER = [
   "rounds",
@@ -72,7 +73,7 @@ const QUICK_LINK_ORDER = [
  *  section, so it gets no tile. */
 const REFERENCE_IDS = new Set(VIDEO_REFERENCE_LINKS.map((link) => link.id));
 
-const QUICK_LINKS: QuickLink[] = SIDEBAR_VIDEO_LINKS.filter((link) => !REFERENCE_IDS.has(link.id))
+const QUICK_LINKS: QuickLink[] = VIDEO_LIBRARY_QUICK_LINKS.filter((link) => !REFERENCE_IDS.has(link.id))
   .sort((a, b) => {
     const rank = (id: string) => {
       const index = QUICK_LINK_ORDER.indexOf(id);

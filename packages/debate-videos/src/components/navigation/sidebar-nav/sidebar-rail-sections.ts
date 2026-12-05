@@ -25,7 +25,6 @@ import {
 import {
   VIDEO_GOAT_LINK,
   VIDEO_ROUNDS_LINK,
-  VIDEO_STRATEGY_LECTURES_LINK,
   type SidebarVideoLink,
 } from "./sidebar-video-links";
 
@@ -55,12 +54,7 @@ function videoLinks(): SidebarRailLink[] {
     { href, title, glyph }: SidebarVideoLink,
     aliases?: string[],
   ): SidebarRailLink => ({ href, title, icon: glyph, aliases });
-  return [
-    link(VIDEO_ROUNDS_LINK),
-    // Lights up on every lecture-library page, as the tree's row does.
-    link(VIDEO_STRATEGY_LECTURES_LINK, ["/lectures"]),
-    link(VIDEO_GOAT_LINK),
-  ];
+  return [link(VIDEO_ROUNDS_LINK), link(VIDEO_GOAT_LINK)];
 }
 
 /**
@@ -89,6 +83,30 @@ export function getSidebarRailSections(): SidebarRailSection[] {
 }
 
 /**
+ * Lecture-library Formats keys under `/lectures` that belong to Debate Rounds
+ * (Videos), not Strategy Lectures (Learning). Kept as path segments so the
+ * rail can decide without loading category labels.
+ */
+const LECTURE_FORMATS_PATH_KEYS = new Set([
+  "wsd",
+  "demo_debates",
+  "open_public",
+  "congress",
+  "speech",
+  "mock_trial",
+  "open_super_debates",
+  "parli",
+  "acc",
+]);
+
+/** True when `pathname` is a Formats-section page still listed under `/lectures`. */
+function isLectureFormatsPath(pathname: string): boolean {
+  if (!pathname.startsWith("/lectures/")) return false;
+  const key = pathname.slice("/lectures/".length).split("/")[0]?.toLowerCase();
+  return !!key && LECTURE_FORMATS_PATH_KEYS.has(key);
+}
+
+/**
  * The rail section holding `pathname`, or `null` when it is in none (the
  * editor, the flow workspace). Follows the sidebar tree's own matching, plus
  * Learning, which the tree handles inside `DocsNavTree`.
@@ -97,6 +115,9 @@ export function railSectionForPath(pathname: string | null | undefined): string 
   if (!pathname) return null;
   // A topic starter's `/docs/<topic>/...` address is the editor, not the help docs.
   if (isTopicStarterDocsPath(pathname)) return null;
+  // Formats categories under `/lectures` stay Videos (Debate Rounds), even
+  // though Strategy Lectures — also under `/lectures` — is a Learning row.
+  if (isLectureFormatsPath(pathname)) return VIDEOS_SECTION_ID;
   const learning =
     pathname === RAIL_DOCS_HOME_HREF ||
     pathname.startsWith(`${RAIL_DOCS_HOME_HREF}/`) ||

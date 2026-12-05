@@ -1,7 +1,7 @@
 /**
  * @fileoverview The "Learning" section at the end of the sidebar tree:
- * Overview Home first, then every other help docs page, as an ordinary
- * section that scrolls with the rest of the column.
+ * Strategy Lectures first, then Overview Home, then every other help docs
+ * page, as an ordinary section that scrolls with the rest of the column.
  * It starts expanded to the second level: the section is open and so are its
  * top-level folders (Blog, Features, Learn), while folders nested deeper start
  * collapsed. Any of them can still be collapsed by hand.
@@ -67,7 +67,21 @@ function loadDocsTree(): Promise<DocsTreeNode[]> {
   return treeRequest;
 }
 
-export function DocsNavTree({ defaultExpanded = true }: { defaultExpanded?: boolean } = {}) {
+export function DocsNavTree({
+  defaultExpanded = true,
+  strategyLecturesActive,
+  lectureCount,
+}: {
+  defaultExpanded?: boolean;
+  /**
+   * When set by the videos sidebar, overrides pathname matching for Strategy
+   * Lectures so Formats-section categories under `/lectures` do not light it
+   * (those belong to Debate Rounds).
+   */
+  strategyLecturesActive?: boolean;
+  /** Optional lecture-library total shown beside Strategy Lectures. */
+  lectureCount?: number;
+} = {}) {
   const pathname = usePathname();
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [tree, setTree] = useState<DocsTreeNode[] | null>(null);
@@ -76,10 +90,13 @@ export function DocsNavTree({ defaultExpanded = true }: { defaultExpanded?: bool
 
   // Following a pinned link, or a page in the Argument Overviews folder, re-opens Learning if it was collapsed.
   useEffect(() => {
-    if (ALL_LEARNING_LINKS.some((link) => matchesLearningLink(pathname, link))) {
+    if (
+      strategyLecturesActive ||
+      ALL_LEARNING_LINKS.some((link) => matchesLearningLink(pathname, link))
+    ) {
       setExpanded(true);
     }
-  }, [pathname]);
+  }, [pathname, strategyLecturesActive]);
 
   // Load once the section is open; a failed request is retried when reopened.
   useEffect(() => {
@@ -106,17 +123,25 @@ export function DocsNavTree({ defaultExpanded = true }: { defaultExpanded?: bool
       expanded={expanded}
       onToggleExpand={() => setExpanded((value) => !value)}
     >
-      {LEARNING_LINKS.map((link) => (
-        <TreeItem
-          key={link.href}
-          level={3}
-          href={link.href}
-          title={link.title}
-          icon={link.icon}
-          isActive={matchesLearningLink(pathname, link)}
-          reloadDocument={isDocsRoute(link.href)}
-        />
-      ))}
+      {LEARNING_LINKS.map((link) => {
+        const isLectures = link.href === "/lectures";
+        const isActive = isLectures
+          ? (strategyLecturesActive ?? matchesLearningLink(pathname, link))
+          : matchesLearningLink(pathname, link);
+        return (
+          <TreeItem
+            key={link.href}
+            level={2}
+            plain
+            href={link.href}
+            title={link.title}
+            icon={link.icon}
+            count={isLectures ? lectureCount : undefined}
+            isActive={isActive}
+            reloadDocument={isDocsRoute(link.href)}
+          />
+        );
+      })}
       {tree ? (
         tree
           // The landing page (`/docs`, titled Introduction) is not a sidebar row.

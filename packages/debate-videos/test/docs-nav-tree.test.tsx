@@ -80,24 +80,27 @@ function headingToggle(container: HTMLElement): HTMLElement {
 describe("DocsNavTree", () => {
   async function loaded(): Promise<Mounted> {
     const mounted = await mount(<DocsNavTree />);
-    for (let i = 0; i < 20 && !mounted.container.textContent?.includes("Overview Home"); i++) {
+    for (let i = 0; i < 20 && !mounted.container.textContent?.includes("Strategy Lectures"); i++) {
       await flush(() => new Promise((r) => setTimeout(r, 5)));
     }
     return mounted;
   }
 
-  it("pins Overview Home above the rest of the tree and leaves Introduction out", async () => {
+  it("pins Strategy Lectures then Overview Home above the rest of the tree and leaves Introduction out", async () => {
     view = await loaded();
     const text = view.container.textContent ?? "";
+    const lectures = text.indexOf("Strategy Lectures");
     const features = text.indexOf("Overview Home");
     const overviews = text.indexOf("Argument Overviews");
     const docsFeatures = text.indexOf("Features");
     expect(text).toContain("Learning");
     expect(text).not.toContain("Introduction");
-    expect(features).toBeGreaterThanOrEqual(0);
+    expect(lectures).toBeGreaterThanOrEqual(0);
+    expect(features).toBeGreaterThan(lectures);
     expect(overviews).toBeGreaterThan(features);
     expect(docsFeatures).toBeGreaterThan(overviews);
     expect(text).not.toContain("Rules & Glossary");
+    expect(view.container.querySelector('a[href="/lectures"]')).not.toBeNull();
     expect(view.container.querySelector('a[href="/practice/features"]')).not.toBeNull();
     expect(view.container.querySelector('a[href="/docs"]:not([aria-expanded])')).toBeNull();
   });
@@ -117,6 +120,7 @@ describe("DocsNavTree", () => {
     view = await loaded();
     expect(headingToggle(view.container).getAttribute("aria-expanded")).toBe("true");
     expect(fetchMock).toHaveBeenCalledWith(DOCS_TREE_URL);
+    expect(view.container.textContent).toContain("Strategy Lectures");
     expect(view.container.textContent).toContain("Overview Home");
     expect(view.container.textContent).not.toContain("Introduction");
     expect(view.container.textContent).not.toContain("Loading");

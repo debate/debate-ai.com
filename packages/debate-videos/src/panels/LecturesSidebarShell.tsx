@@ -91,7 +91,11 @@ export function LecturesSidebarShell({
 
         <nav className="mb-6 flex flex-col gap-3 text-sm" aria-label="Tools">
           <ToolNavTree defaultExpanded={false} />
-          <DocsNavTree defaultExpanded={false} />
+          <DocsNavTree
+            defaultExpanded={false}
+            strategyLecturesActive={activeId === "lectures"}
+            lectureCount={counts?.lectures}
+          />
         </nav>
 
         <Footer />

@@ -2,22 +2,24 @@
  * @fileoverview Collapsible navigation tree shown in the persistent left
  * sidebar on the videos pages. Structure:
  *   Videos (h1, expandable, heading-only)
- *     -> Debate Rounds / Strategy Lectures / Greatest of All-Time
+ *     -> Debate Rounds / Greatest of All-Time
  *        (h2, plain links, all peers). My Playlists and Watch History live
  *        beside the library search bar (`LibraryToolbarControls`).
  *   Apps / Coaching / Research / Practice (h1, expandable) -> tool links
  *     — this trailing portion is `ToolNavTree`, shared with the non-video
  *       tool pages those links point to (see `ToolNavTree`'s file comment).
- *   Docs (h1, starts collapsed) -> every help docs page (`DocsNavTree`)
+ *   Learning (h1) -> Strategy Lectures first, then Overview Home and the
+ *     docs tree (`DocsNavTree`)
  *
  * Debate Rounds is every format's round videos in one listing, with the
  * lecture library's Formats section (Worlds, NSDA Speech, Parli …) on its
- * page; Strategy Lectures is the rest of the lecture library. The per-format
- * round pages (`/videos/college`, `/policy`, `/ld`, `/pf`) have no row of
- * their own but still render, and light up Debate Rounds. Lecture categories
- * live only on the lectures page itself, as a bar of category cards
- * (`LectureCategoryGridGallery`). The Strategy Lectures row lights up on the
- * lecture-library pages outside the Formats section (`browsingLectures`).
+ * page; Strategy Lectures is the rest of the lecture library and lives under
+ * Learning. The per-format round pages (`/videos/college`, `/policy`, `/ld`,
+ * `/pf`) have no row of their own but still render, and light up Debate
+ * Rounds. Lecture categories live only on the lectures page itself, as a bar
+ * of category cards (`LectureCategoryGridGallery`). Strategy Lectures lights
+ * up on the lecture-library pages outside the Formats section
+ * (`browsingLectures`), via `DocsNavTree`.
  *
  * The h1 sections are groupings, not destinations: a plain click on one only
  * toggles it (a ctrl/shift/middle-click still opens its flagship page in a
@@ -55,8 +57,9 @@ interface VideoSidebarTreeProps {
   counts?: Record<string, number>;
   /**
    * Whether the page is browsing the lecture library outside its Formats
-   * section (`/lectures` or one of its other categories). Lights the Strategy
-   * Lectures row even when `activeId` is unset, as it is on a category page.
+   * section (`/lectures` or one of its other categories). Lights Strategy
+   * Lectures under Learning even when `activeId` is unset, as it is on a
+   * category page.
    */
   browsingLectures?: boolean;
   /** Id of the currently active nav item, used for highlighting. */
@@ -91,6 +94,8 @@ export function VideoSidebarTree({
   }, [routeSectionId, expandSection]);
 
   const videosExpanded = expandedSectionIds.includes(VIDEOS_SECTION_ID);
+  const strategyLecturesActive =
+    activeId === VIDEO_STRATEGY_LECTURES_LINK.id || browsingLectures;
 
   return (
     <nav className="flex flex-col gap-3 text-sm" aria-label="Videos">
@@ -116,16 +121,6 @@ export function VideoSidebarTree({
         <TreeItem
           level={2}
           plain
-          href={VIDEO_STRATEGY_LECTURES_LINK.href}
-          title={VIDEO_STRATEGY_LECTURES_LINK.title}
-          icon={VIDEO_STRATEGY_LECTURES_LINK.glyph}
-          count={counts?.[VIDEO_STRATEGY_LECTURES_LINK.id]}
-          isActive={activeId === VIDEO_STRATEGY_LECTURES_LINK.id || browsingLectures}
-        />
-
-        <TreeItem
-          level={2}
-          plain
           href={VIDEO_GOAT_LINK.href}
           title={VIDEO_GOAT_LINK.title}
           icon={VIDEO_GOAT_LINK.glyph}
@@ -137,9 +132,12 @@ export function VideoSidebarTree({
 
       <ToolNavTree expandedSectionIds={expandedSectionIds} onToggleSection={toggleSection} />
 
-      {/* Every docs page, collapsed until opened; on /docs the docs layout
-          portals its own tree in below the column instead. */}
-      <DocsNavTree />
+      {/* Strategy Lectures first, then Overview Home and the docs tree; on
+          /docs the docs layout portals its own tree in below the column. */}
+      <DocsNavTree
+        strategyLecturesActive={strategyLecturesActive}
+        lectureCount={counts?.[VIDEO_STRATEGY_LECTURES_LINK.id]}
+      />
     </nav>
   );
 }

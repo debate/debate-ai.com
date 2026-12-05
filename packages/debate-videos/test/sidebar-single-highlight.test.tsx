@@ -64,7 +64,7 @@ describe("VideoSidebarTree highlighting", () => {
     expect(rows).not.toContain("Strategy Lectures");
   });
 
-  it("highlights Strategy Lectures while the lecture library is what is open", () => {
+  it("highlights Strategy Lectures under Learning while the lecture library is what is open", () => {
     expect(activeRows(render({ browsingLectures: true }))).toEqual(["Strategy Lectures"]);
     expect(activeRows(render({ activeId: "lectures" }))).toEqual(["Strategy Lectures"]);
   });
