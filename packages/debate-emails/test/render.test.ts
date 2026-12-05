@@ -76,17 +76,23 @@ describe("email templates", () => {
     const email = await renderEmail("digest", {
       baseUrl: "https://staging.example.com",
       periodLabel: "Nov 24 – Dec 1",
-      videos: [{ title: "A <b>round</b>", href: "/videos/2026/toc/finals", detail: "Policy" }],
+      videos: [{ title: "PF case construction", href: "/videos/lectures/pf-case", detail: "Lecture" }],
+      rounds: [{ title: "A <b>round</b>", href: "/videos/2026/toc/finals", detail: "Policy" }],
       files: [],
       drills: [],
     });
     expect(email.subject).toBe("What's new on Debate AI: Nov 24 – Dec 1");
     expect(email.html).toContain("New videos");
+    expect(email.html).toContain("New rounds");
+    expect(email.html).toContain("Add more emails");
+    expect(email.html).toContain('href="https://staging.example.com/settings?category=notifications"');
     expect(email.html).not.toContain("New files");
     expect(email.html).not.toContain("Practice drills from these videos");
     expect(email.html).toContain('href="https://staging.example.com/videos/2026/toc/finals"');
     expect(email.html).not.toContain("<b>round</b>");
     expect(email.text).toContain("New videos");
+    expect(email.text).toContain("New rounds");
+    expect(email.text).toContain("Add more emails");
   });
 
   it("recognizes template ids", () => {

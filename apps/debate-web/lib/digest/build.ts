@@ -5,8 +5,9 @@
  *
  * Only items created in `(since, now]` count; each section is ordered newest
  * first, then capped, and a section with nothing in it is left empty (the
- * template drops it). When all three are empty `buildDigest` returns `null`,
- * which the sender treats as "nothing new, skip the send".
+ * template drops it). Videos are split into lecture videos and round videos
+ * (by `isRound`). When every content section is empty `buildDigest` returns
+ * `null`, which the sender treats as "nothing new, skip the send".
  */
 
 import type { DigestEmailItem } from "@debate-ai/emails";
@@ -70,17 +71,22 @@ export function buildDigest(input: BuildDigestInput): DigestContent | null {
   const untilMs = input.nowMs;
   const window = { sinceMs, untilMs };
 
+  const lectureVideos = input.videos.filter((video) => !video.isRound);
+  const roundVideos = input.videos.filter((video) => video.isRound);
+
   const files = pickNew(input.files, { ...window, key: (f) => String(f.id), time: (f) => f.createdAtMs, cap: caps.files });
-  const videos = pickNew(input.videos, { ...window, key: (v) => v.videoId, time: (v) => v.publishedMs, cap: caps.videos });
+  const videos = pickNew(lectureVideos, { ...window, key: (v) => v.videoId, time: (v) => v.publishedMs, cap: caps.videos });
+  const rounds = pickNew(roundVideos, { ...window, key: (v) => v.videoId, time: (v) => v.publishedMs, cap: caps.rounds });
   const drills = pickNew(input.drills, { ...window, key: (d) => d.key, time: (d) => d.sortMs, cap: caps.drills });
 
-  if (files.total + videos.total + drills.total === 0) return null;
+  if (files.total + videos.total + rounds.total + drills.total === 0) return null;
   return {
     periodLabel: digestPeriodLabel(sinceMs, untilMs),
     files: files.picked.map(toItem),
     videos: videos.picked.map(toItem),
+    rounds: rounds.picked.map(toItem),
     drills: drills.picked.map(toItem),
-    totals: { files: files.total, videos: videos.total, drills: drills.total },
+    totals: { files: files.total, videos: videos.total, rounds: rounds.total, drills: drills.total },
     sinceMs,
     untilMs,
   };

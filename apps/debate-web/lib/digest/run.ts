@@ -73,6 +73,7 @@ export async function renderDigest(deps: DigestDeps, content: DigestContent): Pr
     periodLabel: content.periodLabel,
     files: content.files,
     videos: content.videos,
+    rounds: content.rounds,
     drills: content.drills,
   });
 }

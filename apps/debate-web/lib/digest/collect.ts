@@ -85,12 +85,15 @@ export async function collectNewFiles(db: Database, sinceMs: number): Promise<Di
 async function videoCandidate(row: VideoRow): Promise<DigestVideoCandidate> {
   const video = videoRowToTuple(row) as unknown as VideoType;
   const title = videoComputedTitle(video) ?? videoPageTitle(video, await loadVideoTeamRanks(video));
+  // Non-null `style` is what the Rounds shelf uses (`lecturesOnly` keeps style null).
+  const isRound = row.style !== null;
   return {
     videoId: row.videoId,
     title,
     path: videoRouteHref(video),
     publishedMs: row.publishedMs,
     detail: [row.channel, shortDate.format(row.publishedMs)].filter(Boolean).join(" · "),
+    isRound,
   };
 }
 
