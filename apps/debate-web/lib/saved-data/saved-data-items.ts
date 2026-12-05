@@ -283,14 +283,15 @@ export async function listOwnSavedItems(db: AccountDB, userId: string, kind: Ite
     }
     case "drills": {
       // Reads `data` only to count drills for the title; the content is never sent to the list.
-      const rows: Array<{ id: number; roundId: string; data: string; updatedAt: Date | null }> = await db
+      // The title is derived, so a search filters it in memory like judge decisions and speeches.
+      const paged = !query.trim();
+      const base = db
         .select({ id: savedDrillSets.id, roundId: savedDrillSets.clientId, data: savedDrillSets.data, updatedAt: savedDrillSets.updatedAt })
         .from(savedDrillSets)
         .where(eq(savedDrillSets.userId, userId))
-        .orderBy(desc(savedDrillSets.updatedAt), desc(savedDrillSets.id))
-        .limit(limit)
-        .offset(offset);
-      return rows.map((r) => ({ id: r.id, title: drillSetTitle(r.roundId, r.data), updatedAt: iso(r.updatedAt), href: drillSetHref(r.roundId) }));
+        .orderBy(desc(savedDrillSets.updatedAt), desc(savedDrillSets.id));
+      const rows: Array<{ id: number; roundId: string; data: string; updatedAt: Date | null }> = paged ? await base.limit(limit).offset(offset) : await base;
+      return pageDerivedTitles(rows, (r) => drillSetTitle(r.roundId, r.data), (r) => drillSetHref(r.roundId), query, limit, offset, paged);
     }
     case "judgeDecisions": {
       const paged = !query.trim();

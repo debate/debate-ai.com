@@ -183,6 +183,30 @@ describe("saved drill sets", () => {
     expect((await listOwnSavedItemsPage(db, "a", "flows")).deletable).toBe(true);
   });
 
+  it("searches drill sets by the derived title and pages the matches", async () => {
+    const db = await freshDb();
+    await db.insert(savedDrillSets).values([
+      { userId: "a", clientId: "10", data: drillSet("10", 2), updatedAt: new Date("2024-01-01") },
+      { userId: "a", clientId: "11", data: drillSet("11", 1), updatedAt: new Date("2024-02-01") },
+      { userId: "a", clientId: "12", data: drillSet("12", 3), updatedAt: new Date("2024-03-01") },
+      { userId: "a", clientId: "20", data: drillSet("20", 2), updatedAt: new Date("2024-04-01") },
+      { userId: "b", clientId: "13", data: drillSet("13", 1) },
+    ]);
+    // Regression: the query used to be ignored, so every drill set came back.
+    const matches = await listOwnSavedItemsPage(db, "a", "drills", 50, 0, "round 1");
+    expect(matches.items.map((i) => i.title)).toEqual(["Round 12 · 3 drills", "Round 11 · 1 drill", "Round 10 · 2 drills"]);
+    expect((await listOwnSavedItemsPage(db, "a", "drills", 50, 0, "3 DRILLS")).items.map((i) => i.title)).toEqual(["Round 12 · 3 drills"]);
+    expect((await listOwnSavedItemsPage(db, "a", "drills", 50, 0, "Round 13")).items).toEqual([]);
+    const first = await listOwnSavedItemsPage(db, "a", "drills", 2, 0, "round 1");
+    expect(first.items.map((i) => i.title)).toEqual(["Round 12 · 3 drills", "Round 11 · 1 drill"]);
+    expect(first.hasMore).toBe(true);
+    const second = await listOwnSavedItemsPage(db, "a", "drills", 2, 2, "round 1");
+    expect(second.items.map((i) => i.title)).toEqual(["Round 10 · 2 drills"]);
+    expect(second.hasMore).toBe(false);
+    // A blank query still pages from SQL.
+    expect((await listOwnSavedItemsPage(db, "a", "drills", 2, 0, "  ")).items.map((i) => i.title)).toEqual(["Round 20 · 2 drills", "Round 12 · 3 drills"]);
+  });
+
   it("exports a drill set's parsed record by row id, and refuses another user's", async () => {
     const db = await freshDb();
     await db.insert(savedDrillSets).values([
