@@ -9,7 +9,7 @@ What already exists on master: `user_settings` (`/api/settings`); per-user SQL t
 guarded by `storage-key-coverage.test.ts`); and Settings → Saved to your account (counts, Manage, export,
 restore). So this request is split into small slices:
 
-- [x] **Recent work** (branch `claude/gifted-babbage-dp3luv`): one newest-first list of a user's documents,
+- [x] **Recent work** (branch `claude/gifted-babbage-dp3luv`, PR #2433): one newest-first list of a user's documents,
       flows, rounds and practice debates in Settings → Saved to your account, each linked back into its tool
       (`GET /api/settings/saved-data/recent`, `lib/saved-data/saved-recent-work.ts`, `RecentWork.tsx`).
 - [ ] Follow-up: show Recent work outside Settings (the home page or the app sidebar) so returning users
