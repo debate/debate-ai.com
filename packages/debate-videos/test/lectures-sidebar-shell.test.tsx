@@ -97,14 +97,15 @@ describe("the md:hidden block, which is what a phone sees", () => {
     expect(mobile).not.toContain('href="/practice/statistics"');
   });
 
-  it("carries the tool sections, collapsed so the page stays in view", () => {
+  it("carries the Research tool section, collapsed so the page stays in view", () => {
     const mobile = mobileMarkup();
-    for (const heading of ["Debates", "Research"]) {
-      expect(mobile).toMatch(new RegExp(`<h1[^>]*>${heading}</h1>`));
-      expect(mobile).toMatch(
-        new RegExp(`<a[^>]*aria-expanded="false"[^>]*>(?:(?!</a>)[\\s\\S])*<h1[^>]*>${heading}</h1>`),
-      );
-    }
+    // Debates merged into Videos; on a phone those rows live in the dock
+    // Settings menu and the desktop Videos tree, not this ToolNavTree.
+    expect(mobile).not.toMatch(/<h1[^>]*>Debates<\/h1>/);
+    expect(mobile).toMatch(/<h1[^>]*>Research<\/h1>/);
+    expect(mobile).toMatch(
+      /<a[^>]*aria-expanded="false"[^>]*>(?:(?!<\/a>)[\s\S])*<h1[^>]*>Research<\/h1>/,
+    );
   });
 
   it("still renders the page after it", () => {

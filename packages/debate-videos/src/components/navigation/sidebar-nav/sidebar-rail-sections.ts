@@ -19,6 +19,7 @@ import { VIDEOS_SECTION_ID, sidebarSectionForPath } from "./sidebar-active-secti
 import {
   ALL_LEARNING_LINKS,
   SIDEBAR_TOOL_SECTIONS,
+  VIDEOS_SECTION_DEBATE_LINKS,
   matchesLearningLink,
   type SidebarToolLink,
 } from "./sidebar-tool-sections";
@@ -54,7 +55,11 @@ function videoLinks(): SidebarRailLink[] {
     { href, title, glyph }: SidebarVideoLink,
     aliases?: string[],
   ): SidebarRailLink => ({ href, title, icon: glyph, aliases });
-  return [link(VIDEO_ROUNDS_LINK), link(VIDEO_GOAT_LINK)];
+  return [
+    link(VIDEO_ROUNDS_LINK),
+    link(VIDEO_GOAT_LINK),
+    ...VIDEOS_SECTION_DEBATE_LINKS,
+  ];
 }
 
 /**
@@ -83,7 +88,7 @@ export function getSidebarRailSections(): SidebarRailSection[] {
 }
 
 /**
- * Lecture-library Formats keys under `/lectures` that belong to Debate Rounds
+ * Lecture-library Formats keys under `/lectures` that belong to Round Videos
  * (Videos), not Strategy Lectures (Learning). Kept as path segments so the
  * rail can decide without loading category labels.
  */
@@ -115,7 +120,7 @@ export function railSectionForPath(pathname: string | null | undefined): string 
   if (!pathname) return null;
   // A topic starter's `/docs/<topic>/...` address is the editor, not the help docs.
   if (isTopicStarterDocsPath(pathname)) return null;
-  // Formats categories under `/lectures` stay Videos (Debate Rounds), even
+  // Formats categories under `/lectures` stay Videos (Round Videos), even
   // though Strategy Lectures — also under `/lectures` — is a Learning row.
   if (isLectureFormatsPath(pathname)) return VIDEOS_SECTION_ID;
   const learning =

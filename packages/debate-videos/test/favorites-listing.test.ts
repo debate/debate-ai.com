@@ -33,7 +33,7 @@ describe("isLecturesOnlyListing", () => {
 });
 
 describe("isRoundsListing", () => {
-  it("marks only the Debate Rounds route as rounds-only", () => {
+  it("marks only the Round Videos route as rounds-only", () => {
     expect(isRoundsListing("rounds")).toBe(true);
     expect(isRoundsListing("lectures")).toBe(false);
     expect(isRoundsListing(undefined)).toBe(false);

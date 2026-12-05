@@ -248,9 +248,8 @@ describe("SidebarIconRail active section", () => {
   it("marks the current link in an open flyout", async () => {
     nav.pathname = "/tournament";
     const container = await render();
-    const holding = SIDEBAR_TOOL_SECTIONS.find((s) => s.tools.some((t) => t.href === "/tournament"))!;
-    await enter(button(container, holding.title));
-    const current = flyout(container, holding.title)!.querySelectorAll('a[aria-current="page"]');
+    await enter(button(container, "Videos"));
+    const current = flyout(container, "Videos")!.querySelectorAll('a[aria-current="page"]');
     expect([...current].map((a) => a.getAttribute("href"))).toEqual(["/tournament"]);
   });
 });

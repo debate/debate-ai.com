@@ -1,6 +1,6 @@
 /**
  * @fileoverview The sidebar collapsed into a narrow rail of square icon
- * buttons, one per top-level section (Videos, Research, Debates, Learning).
+ * buttons, one per top-level section (Videos, Research, Learning).
  *
  * It stands in for the wide sidebar tree where a page carries a wide sidebar
  * of its own — the Debate Editor's files — so the two sit side by side: the

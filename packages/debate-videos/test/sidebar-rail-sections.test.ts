@@ -15,6 +15,7 @@ import {
 import {
   LEARNING_LINKS,
   SIDEBAR_TOOL_SECTIONS,
+  VIDEOS_SECTION_DEBATE_LINKS,
 } from "../src/components/navigation/sidebar-nav/sidebar-tool-sections";
 import {
   VIDEO_GOAT_LINK,
@@ -51,9 +52,10 @@ describe("getSidebarRailSections", () => {
 
   it("lists the rows under the tree's Videos node", () => {
     const videos = sections.find((section) => section.id === "videos")!;
-    expect(videos.links.map((link) => [link.title, link.href])).toEqual(
-      [VIDEO_ROUNDS_LINK, VIDEO_GOAT_LINK].map((link) => [link.title, link.href]),
-    );
+    expect(videos.links.map((link) => [link.title, link.href])).toEqual([
+      ...[VIDEO_ROUNDS_LINK, VIDEO_GOAT_LINK].map((link) => [link.title, link.href]),
+      ...VIDEOS_SECTION_DEBATE_LINKS.map((link) => [link.title, link.href]),
+    ]);
   });
 
   it("lists Learning's pinned links and the docs home, opened with a page load", () => {
@@ -72,10 +74,10 @@ describe("railSectionForPath", () => {
   it("follows the tree's own matching", () => {
     expect(railSectionForPath("/videos/rounds")).toBe("videos");
     expect(railSectionForPath("/lectures/wsd")).toBe("videos");
-    const holdingTournaments = SIDEBAR_TOOL_SECTIONS.find((section) =>
-      section.tools.some((tool) => tool.href === "/tournament"),
-    )!;
-    expect(railSectionForPath("/tournament")).toBe(holdingTournaments.id);
+    // Former Debates tools now open the merged Videos section.
+    expect(railSectionForPath("/tournament")).toBe("videos");
+    expect(railSectionForPath("/practice/debates")).toBe("videos");
+    expect(railSectionForPath("/rank")).toBe("videos");
   });
 
   it("puts the docs and the pinned learning pages in Learning", () => {

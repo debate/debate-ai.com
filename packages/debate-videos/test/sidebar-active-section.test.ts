@@ -41,26 +41,24 @@ describe("sidebarSectionForPath", () => {
     expect(sidebarSectionForPath("/research/docs/cp-answer-to-states")).toBe("research");
   });
 
-  it("resolves a dock destination to the tool section that lists it", () => {
-    // `/practice/debates` is a dock button and the Debates section's "Practice versus AI"
-    // row (which also covers `/practice/versus-ai`); `/research/cards` is the dock's
-    // Shared button and Research's "Shared Cites". With the Apps node gone, the
-    // section holding the link wins outright.
-    expect(sidebarSectionForPath("/practice/debates")).toBe("coaching");
-    expect(sidebarSectionForPath("/practice/versus-ai")).toBe("coaching");
+  it("resolves a dock destination to the section that lists it", () => {
+    // `/practice/debates` is a dock button and Videos' "Practice vs AI" row
+    // (which also covers `/practice/versus-ai`); `/research/cards` is the dock's
+    // Shared button and Research's "Shared Cites". With Debates merged into
+    // Videos, the Videos section holds the practice row.
+    expect(sidebarSectionForPath("/practice/debates")).toBe(VIDEOS_SECTION_ID);
+    expect(sidebarSectionForPath("/practice/versus-ai")).toBe(VIDEOS_SECTION_ID);
     expect(sidebarSectionForPath("/research/cards")).toBe("research");
   });
 
-  it("finds the tool section holding a tool route", () => {
+  it("finds the section holding a tool route", () => {
     expect(sidebarSectionForPath("/coaching/progress")).toBe("research");
     expect(sidebarSectionForPath("/research/cards/library")).toBe("research");
-    // Practice Debates (challenges, drills and partners, one tabbed page) is
-    // the Practice Debates section's — the renamed Coaching section, which
-    // keeps the `coaching` id — old addresses included. Practice vs AI is
-    // part of that row; the former Prep Workspace's addresses stay under Research.
-    expect(sidebarSectionForPath("/practice/debates")).toBe("coaching");
-    expect(sidebarSectionForPath("/practice/challenges")).toBe("coaching");
-    expect(sidebarSectionForPath("/practice/drills")).toBe("coaching");
+    // Former Debates tools now open Videos. Practice vs AI aliases and the
+    // former Prep Workspace's addresses stay under Research.
+    expect(sidebarSectionForPath("/practice/debates")).toBe(VIDEOS_SECTION_ID);
+    expect(sidebarSectionForPath("/practice/challenges")).toBe(VIDEOS_SECTION_ID);
+    expect(sidebarSectionForPath("/practice/drills")).toBe(VIDEOS_SECTION_ID);
     expect(sidebarSectionForPath("/practice/prep")).toBe("research");
     expect(sidebarSectionForPath("/research/agents")).toBe("research");
     expect(sidebarSectionForPath("/practice/judge-decision")).toBeNull();
@@ -69,19 +67,20 @@ describe("sidebarSectionForPath", () => {
     expect(sidebarSectionForPath("/coaching")).toBe("research");
     expect(sidebarSectionForPath("/news")).toBe("research");
     expect(sidebarSectionForPath("/practice/forums/t1")).toBe("research");
-    // Team & School Rank is Inference's first link. Rules & Glossary and
-    // Overview Home sits in Learning, which is the docs tree rather than a
-    // tool section, so this map does not claim them.
-    expect(sidebarSectionForPath("/rank")).toBe("coaching");
-    expect(sidebarSectionForPath("/rank/VCX")).toBe("coaching");
-    expect(sidebarSectionForPath("/practice/statistics")).toBe("coaching");
-    expect(sidebarSectionForPath("/practice/predictions")).toBe("coaching");
+    // Team & School Rank and the other former Debates links open Videos.
+    // Rules & Glossary and Overview Home sit in Learning, which is the docs
+    // tree rather than a tool section, so this map does not claim them.
+    expect(sidebarSectionForPath("/rank")).toBe(VIDEOS_SECTION_ID);
+    expect(sidebarSectionForPath("/rank/VCX")).toBe(VIDEOS_SECTION_ID);
+    expect(sidebarSectionForPath("/practice/statistics")).toBe(VIDEOS_SECTION_ID);
+    expect(sidebarSectionForPath("/practice/predictions")).toBe(VIDEOS_SECTION_ID);
+    expect(sidebarSectionForPath("/tournament")).toBe(VIDEOS_SECTION_ID);
     expect(sidebarSectionForPath("/practice/rules")).toBeNull();
     expect(sidebarSectionForPath("/practice/features")).toBeNull();
   });
 
   it("matches nested paths under a link", () => {
-    expect(sidebarSectionForPath("/practice/partners/setup")).toBe("coaching");
+    expect(sidebarSectionForPath("/practice/partners/setup")).toBe(VIDEOS_SECTION_ID);
   });
 
   it("returns null for a route the tree does not cover", () => {

@@ -47,8 +47,7 @@ vi.mock("next/navigation", () => ({
 
 const { VideoSidebarTree } = await import("../src/components/navigation/sidebar-nav/VideoSidebarTree");
 const { QuickLinksGrid } = await import("../src/components/navigation/category-gallery/QuickLinksGrid");
-const { ToolNavTree } = await import("../src/components/navigation/sidebar-nav/ToolNavTree");
-const { PRACTICE_DEBATES_SECTION_ID } = await import(
+const { VIDEOS_SECTION_DEBATE_LINKS } = await import(
   "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
 );
 
@@ -70,19 +69,19 @@ function htmlEscaped(title: string): string {
 }
 
 describe("SIDEBAR_VIDEO_LINKS", () => {
-  it("is the concatenation of the tree's groups", () => {
+  it("is the library rows under Videos, Round Videos first", () => {
     // Strategy Lectures moved under Learning; My Playlists / Watch History are
-    // toolbar controls, not sidebar rows.
+    // toolbar controls, not sidebar rows. Former Debates tools follow these
+    // library rows via VIDEOS_SECTION_DEBATE_LINKS.
     expect(SIDEBAR_VIDEO_LINKS).toEqual([
       VIDEO_ROUNDS_LINK,
       VIDEO_GOAT_LINK,
-      ...VIDEO_REFERENCE_LINKS,
     ]);
     expect(VIDEO_LIBRARY_LINKS.map((link) => link.id)).toEqual(["favorites", "history"]);
   });
 
-  it("leads with Debate Rounds, and keeps Strategy Lectures for the library tiles", () => {
-    expect(SIDEBAR_VIDEO_LINKS[0]).toMatchObject({ href: "/videos/rounds", title: "Debate Rounds" });
+  it("leads with Round Videos, and keeps Strategy Lectures for the library tiles", () => {
+    expect(SIDEBAR_VIDEO_LINKS[0]).toMatchObject({ href: "/videos/rounds", title: "Round Videos" });
     expect(SIDEBAR_VIDEO_LINKS.map((link) => link.href)).not.toContain("/lectures");
     expect(VIDEO_STRATEGY_LECTURES_LINK).toMatchObject({ href: "/lectures", title: "Strategy Lectures" });
   });
@@ -121,13 +120,11 @@ describe("SIDEBAR_VIDEO_LINKS", () => {
 
 describe("the surfaces that render them", () => {
   it("gives the sidebar tree a link for every video destination", () => {
-    // Every entry but the reference pair, which moved into the tool tree's
-    // Debates section — see the test below. Strategy Lectures is under Learning.
+    // Strategy Lectures is under Learning; former Debates tools follow the
+    // library rows under Videos.
     const html = sidebarHtml();
     const hrefs = hrefsIn(html);
-    const referenceHrefs = new Set(VIDEO_REFERENCE_LINKS.map((link) => link.href));
     for (const link of SIDEBAR_VIDEO_LINKS) {
-      if (referenceHrefs.has(link.href)) continue;
       expect(hrefs).toContain(link.href);
       expect(html).toContain(htmlEscaped(link.title));
     }
@@ -147,16 +144,20 @@ describe("the surfaces that render them", () => {
     }
   });
 
-  it("keeps the rankings and statistics in Debates, not as tiles", () => {
-    // Reachable from the tool tree's Debates section; no longer tiles.
-    const inference = hrefsIn(
-      renderToStaticMarkup(<ToolNavTree sectionIds={[PRACTICE_DEBATES_SECTION_ID]} />),
-    );
+  it("lists the former Debates rows under Videos, not as tiles", () => {
+    const html = sidebarHtml();
+    const hrefs = hrefsIn(html);
     const tiles = hrefsIn(renderToStaticMarkup(createElement(QuickLinksGrid, {})));
+    for (const link of VIDEOS_SECTION_DEBATE_LINKS) {
+      expect(hrefs).toContain(link.href);
+      expect(html).toContain(htmlEscaped(link.title));
+    }
     for (const link of VIDEO_REFERENCE_LINKS) {
-      expect(inference).toContain(link.href);
+      expect(hrefs).toContain(link.href);
       expect(tiles).not.toContain(link.href);
     }
+    expect(html.indexOf(">Round Videos<")).toBeLessThan(html.indexOf(">Greatest of All-Time<"));
+    expect(html.indexOf(">Greatest of All-Time<")).toBeLessThan(html.indexOf(">Tournaments<"));
   });
 });
 

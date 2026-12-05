@@ -16,6 +16,7 @@ import {
   ALL_LEARNING_LINKS,
   SIDEBAR_TOOL_SECTIONS,
   TOOLS_ROOT_HREF,
+  VIDEOS_SECTION_DEBATE_LINKS,
 } from "./sidebar-tool-sections";
 import { isVideoRoundPath } from "../../../lib/video-topic-path";
 
@@ -89,6 +90,7 @@ export const TOOL_SIDEBAR_HREFS: ReadonlySet<string> = new Set<string>([
   TOOLS_ROOT_HREF,
   ...EXTRA_SIDEBAR_HREFS,
   ...APP_DOCK_LINKS.map((link) => link.href),
+  ...VIDEOS_SECTION_DEBATE_LINKS.flatMap((tool) => [tool.href, ...(tool.aliases ?? [])]),
   ...SIDEBAR_TOOL_SECTIONS.flatMap((section) => [
     section.href,
     ...section.tools.flatMap((tool) => [tool.href, ...(tool.aliases ?? [])]),
@@ -130,9 +132,9 @@ export const OWN_SIDEBAR_DOCK_HREFS: readonly string[] = ["/doc", "/research/doc
 /**
  * Routes that render the video library page (`LecturesPage`), which draws
  * its own full sidebar, dock included: the round archive under `/videos`,
- * the lecture library under `/lectures`, and the two reference views the
- * Debates category lists — the rankings and the statistics. (The glossary
- * used to be a third; it is its own page, `/practice/glossary`, now.)
+ * the lecture library under `/lectures`, and the statistics page listed under
+ * the merged Videos section. (The glossary used to be here too; it is its
+ * own page, `/practice/glossary`, now.)
  */
 export const VIDEO_LIBRARY_HREFS: readonly string[] = [
   "/videos",
