@@ -25,7 +25,7 @@ import {
 describe("getSidebarRailSections", () => {
   const sections = getSidebarRailSections();
 
-  it("is Videos, then every tool section in its own order, then Learning", () => {
+  it("is Debates, then every tool section in its own order, then Learning", () => {
     expect(sections.map((section) => section.id)).toEqual([
       "videos",
       ...SIDEBAR_TOOL_SECTIONS.map((section) => section.id),
@@ -50,8 +50,9 @@ describe("getSidebarRailSections", () => {
     }
   });
 
-  it("lists the rows under the tree's Videos node", () => {
+  it("lists the rows under the tree's Debates node", () => {
     const videos = sections.find((section) => section.id === "videos")!;
+    expect(videos.title).toBe("Debates");
     expect(videos.links.map((link) => [link.title, link.href])).toEqual([
       ...[VIDEO_ROUNDS_LINK, VIDEO_GOAT_LINK].map((link) => [link.title, link.href]),
       ...VIDEOS_SECTION_DEBATE_LINKS.map((link) => [link.title, link.href]),
@@ -74,7 +75,7 @@ describe("railSectionForPath", () => {
   it("follows the tree's own matching", () => {
     expect(railSectionForPath("/videos/rounds")).toBe("videos");
     expect(railSectionForPath("/lectures/wsd")).toBe("videos");
-    // Former Debates tools now open the merged Videos section.
+    // Former Debates tools now open the merged Debates section.
     expect(railSectionForPath("/tournament")).toBe("videos");
     expect(railSectionForPath("/practice/debates")).toBe("videos");
     expect(railSectionForPath("/rank")).toBe("videos");

@@ -99,8 +99,8 @@ describe("the md:hidden block, which is what a phone sees", () => {
 
   it("carries the Research tool section, collapsed so the page stays in view", () => {
     const mobile = mobileMarkup();
-    // Debates merged into Videos; on a phone those rows live in the dock
-    // Settings menu and the desktop Videos tree, not this ToolNavTree.
+    // Debates rows live under Debates in the desktop tree; on a phone those
+    // rows live in the dock Settings menu, not this ToolNavTree.
     expect(mobile).not.toMatch(/<h1[^>]*>Debates<\/h1>/);
     expect(mobile).toMatch(/<h1[^>]*>Research<\/h1>/);
     expect(mobile).toMatch(
