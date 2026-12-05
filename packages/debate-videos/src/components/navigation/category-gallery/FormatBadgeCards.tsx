@@ -3,7 +3,8 @@
  * Forum and Individual — each just a logo, a label and a video count. They
  * open the lecture library's category bar and sit at the top of every
  * division page (`/videos/college`, `/videos/policy`, `/videos/pf`,
- * `/videos/ld`), the open one drawn selected.
+ * `/videos/ld`), the open one drawn selected. The Greatest of All-Time trophy
+ * button sits in front of the College Policy badge.
  */
 
 import React from "react";
@@ -12,6 +13,7 @@ import { Landmark } from "lucide-react";
 import { DIVISION_CONFIG, type Division } from "@debate-ai/rankings/src/leaderboard/leaderboardUtils";
 import { cn } from "../../../ui/lib/utils";
 import type { DebateStyle } from "../../../types/videos";
+import { GoatTrophyButton } from "./GoatTrophyButton";
 
 /** One of the main round collections shown as a card at the top of the bar. */
 export interface MainFormatBadge {
@@ -49,10 +51,13 @@ interface FormatBadgeCardsProps {
   activeId?: string;
 }
 
-/** The row of four format cards. */
+/** The row of four format cards, with the GOAT trophy before College Policy. */
 export function FormatBadgeCards({ counts, activeId }: FormatBadgeCardsProps) {
   return (
-    <ul aria-label="Main categories" className="flex flex-wrap gap-2">
+    <ul aria-label="Main categories" className="flex flex-wrap items-start gap-2">
+      <li className="list-none flex items-center self-center">
+        <GoatTrophyButton className="relative z-20 h-24 w-24 shrink-0 cursor-pointer rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400" />
+      </li>
       {MAIN_FORMAT_BADGES.map((badge) => (
         <FormatBadgeLink
           key={badge.id}
