@@ -46,6 +46,7 @@ import { ReferenceSuggestionsPanel } from "./docs/ReferenceSuggestionsPanel";
 import { DocsEditSuggestionsPanel } from "./docs/DocsEditSuggestionsPanel";
 import { EmailsPanel } from "./users/EmailsPanel";
 import { DebateCardParquetUpload } from "./data/DebateCardParquetUpload";
+import { GuestWatchesCard } from "./users/GuestWatchesCard";
 import { MonthlyUsersCard } from "./users/MonthlyUsersCard";
 import { ModeratorsPanel } from "./users/ModeratorsPanel";
 import { SchoolClaimsPanel } from "./users/SchoolClaimsPanel";
@@ -507,6 +508,8 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
           {isAdmin && (
             <>
               <MonthlyUsersCard />
+
+              <GuestWatchesCard />
 
               <UsersTable />
 

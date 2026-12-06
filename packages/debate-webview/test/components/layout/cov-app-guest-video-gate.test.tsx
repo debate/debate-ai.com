@@ -21,6 +21,9 @@ vi.mock("../../../src/components/layout/auth/LoginDialog", () => ({
     return <div data-testid="login-dialog">{props.title}</div>;
   },
 }));
+vi.mock("../../../src/lib/videos/guest-watch-beacon", () => ({
+  reportGuestVideoWatch: vi.fn(),
+}));
 
 import { useVideoPlayerStore } from "@debate-ai/videos";
 import { GuestVideoLimitGate } from "../../../src/components/layout/auth/GuestVideoLimitGate";
