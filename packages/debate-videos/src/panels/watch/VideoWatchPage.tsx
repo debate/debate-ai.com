@@ -1115,6 +1115,8 @@ export function VideoWatchPage({
       {channel.trim() !== "" && <FollowChannelButton channel={channel} showLabel />}
     </>
   )
+  const followChannel =
+    channel.trim() !== "" ? <FollowChannelButton channel={channel} showLabel /> : null
 
   const page = (
       <div className={cn("min-h-screen bg-background space-y-6", isEmbed ? "p-2 sm:p-3" : "p-3 sm:p-6")}>
@@ -1242,6 +1244,7 @@ export function VideoWatchPage({
                           topics={videoLibraryMeta?.topics}
                         />
                         {viewsUnderSeason}
+                        {followChannel}
                       </div>
                     )}
                   </div>
@@ -1261,6 +1264,7 @@ export function VideoWatchPage({
                       </span>
                     )}
                     {viewsUnderSeason}
+                    {followChannel}
                   </div>
                 )}
                 {/* The two teams sit right after the stacked meta: aff blue, neg red,
