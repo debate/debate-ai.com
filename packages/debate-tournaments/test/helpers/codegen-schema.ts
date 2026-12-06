@@ -1,6 +1,6 @@
 /**
  * A SQLite schema for the Tabroom tables, derived from the kysely-codegen
- * types upstream ships (`vendor/tabroom-build/indexcards/api/data/schema.ts`).
+ * types upstream ships (`@debate-ai/tabroom` → `indexcards/api/data/schema.ts`).
  *
  * Stand-in for when `migrations/0001_tabroom_schema.sql` is missing (e.g. a
  * partial checkout). Prefer the real migration — it is tracked in git and
@@ -13,7 +13,10 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const CODEGEN = resolve(import.meta.dirname, "../../vendor/tabroom-build/indexcards/api/data/schema.ts");
+const CODEGEN = resolve(
+  import.meta.dirname,
+  "../../../debate-tabroom/src/indexcards/api/data/schema.ts",
+);
 
 /** One column's SQLite declaration from its codegen type, e.g. `Generated<number | null>`. */
 export function columnDeclaration(name: string, type: string): string {

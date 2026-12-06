@@ -273,14 +273,24 @@ sidebar's Timer section and the browser extension's timer window, and the live r
 radio protocol (`recorder/live-radio.ts`) shared by `debate-round`'s broadcaster and
 `debate-videos`' player.
 
+## debate-tabroom
+
+Package name `@debate-ai/tabroom`. Vendored [Tabroom](https://github.com/debate/debate-tournaments)
+(also `debate-tournament-tabroom`) — the reachable API subset Debate AI imports — as a
+first-class `packages/` tree with `src/` (synced upstream) and `test/` outside that source
+tree so Codecov maps coverage like every other package. `@debate-ai/tournaments` depends on
+it. Refresh with `packages/debate-tournaments`'s `bun run sync-upstream` (writes
+`packages/debate-tabroom/src/`).
+
 ## debate-tournaments
 
-Upstream [Tabroom](https://github.com/debate/debate-tournaments) vendored and adapted
-to Cloudflare Workers + D1: its public API as a fetch handler (`debate-tournaments/server`,
-mounted at `/api/tabroom`), a React port of its invite/pairings/results pages (mounted at
-`/tournament`), the route table, its `@tabroom/types` Zod schemas and inferred types
-(`debate-tournaments/types`, with `tabroomSchemas` — every schema keyed by record name — and
-a non-throwing `parseTabroom(schema, data)`), and the D1 schema. Its own `/host` API creates
+Upstream [Tabroom](https://github.com/debate/debate-tournaments) adapted to Cloudflare
+Workers + D1 via `@debate-ai/tabroom`: its public API as a fetch handler
+(`debate-tournaments/server`, mounted at `/api/tabroom`), a React port of its
+invite/pairings/results pages (mounted at `/tournament`), the route table, its
+`@tabroom/types` Zod schemas and inferred types (`debate-tournaments/types`, with
+`tabroomSchemas` — every schema keyed by record name — and a non-throwing
+`parseTabroom(schema, data)`), and the D1 schema. Its own `/host` API creates
 tournaments on this site (never on Tabroom) and serves each one's admin web view, and a demo
 tournament loads itself for anyone to browse as the mock admin `demo.admin`.
 Pairings and results take optional host lookups (`lookupTeamRating`,
@@ -291,10 +301,10 @@ dialog with their paradigm and voting record. `@debate-ai/tournaments/paradigms`
 paradigm and judging-record answers, and `fetchTabroomJudge` (in `/server`) reads them from
 Tabroom's API with a signed-in session. A judge's own hosted paradigm lives here as well: its
 types, Markdown rendering and browser calls (`@debate-ai/tournaments/judge-paradigms/*`) and the
-`/practice/paradigm` editor (`@debate-ai/tournaments/paradigm-editor`). The package itself still
-depends on no other `debate-*` package.
+`/practice/paradigm` editor (`@debate-ai/tournaments/paradigm-editor`). Depends on
+`@debate-ai/tabroom`.
 `scripts/sync-upstream.mjs` re-clones upstream and re-applies this package's patches and
-overlays, so upstream changes keep flowing in.
+overlays into `packages/debate-tabroom/src/`, so upstream changes keep flowing in.
 
 ## debate-tournaments-tabroom (optional local clone)
 
@@ -302,8 +312,8 @@ overlays, so upstream changes keep flowing in.
 Tabroom ([debate/debate-tournaments](https://github.com/debate/debate-tournaments)). It is
 only the source `debate-tournaments`'s `scripts/sync-upstream.mjs` patches and vendors from;
 nothing imports it at runtime, and CI must not require it. The committed tree under
-`packages/debate-tournaments/vendor/tabroom-build/` is what the app and tests use. Running
-the sync script clones the path on demand when it is missing.
+`packages/debate-tabroom/src/` is what the app and tests use. Running the sync script clones
+the path on demand when it is missing.
 
 ## debate-videos
 

@@ -10,9 +10,11 @@
  * debater ranking lists only college NDT debaters with points (a debater
  * known only from the high school TOC and NDCA results is left out). The list
  * scrolls all the way down, loading more rows as it nears the end. Teams
- * link to their past-team pages, schools to their school pages. The school
- * whose page it is is highlighted. The same ranking also sits inline on the
- * Schools rankings page ({@link NdtAllSeasonsSection}).
+ * link to their past-team pages, schools to their school pages. A school with
+ * a wordmark shows the logo alone (not the name again); each row's year is
+ * its latest NDT season, not a first–last span. The school whose page it is
+ * is highlighted. The same ranking also sits inline on the Schools rankings
+ * page ({@link NdtAllSeasonsSection}).
  * @module leaderboard/profile/NdtAllSeasonsDialog
  */
 
@@ -23,6 +25,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { Medal, X } from "lucide-react"
 import type { NdtSchoolHistory } from "../../sync/ndt-school-history"
 import { Button } from "../ui/primitives/button"
+import { useSchoolLogo } from "../lib/school-art-settings"
 import { SchoolLogo } from "../SchoolLogo"
 import { TeamSpeakerAwards } from "../TeamSpeakerAwards"
 import { highSchoolPairHref } from "./nationalsHistory"
@@ -99,9 +102,46 @@ function modeRows(table: NdtAllSeasonsTable, mode: NdtRankingMode): NdtPointsRow
   return mode === "debaters" ? table.debaters : mode === "strict" ? table.strictTeams : table.teams
 }
 
-const years = (row: Pick<NdtPointsRow, "firstYear" | "lastYear">) => (row.firstYear === row.lastYear ? `${row.firstYear}` : `${row.firstYear}–${row.lastYear}`)
+/** Latest NDT year only — career spans are not shown as ranges. */
+const years = (row: Pick<NdtPointsRow, "lastYear">) => `${row.lastYear}`
 
 const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`
+
+/**
+ * School link as its wordmark alone when one is available (and logos are on),
+ * otherwise the display name. Matches {@link SchoolCell} / {@link EliteChipMark}.
+ */
+function NdtSchoolLink({
+  school,
+  className,
+  logoClassName,
+}: {
+  school: string
+  className?: string
+  logoClassName?: string
+}) {
+  const name = ndtSchoolDisplayName(school)
+  const logo = useSchoolLogo(name)
+  return (
+    <Link
+      href={schoolHref(name)}
+      aria-label={logo ? name : undefined}
+      className={className}
+    >
+      {logo ? <SchoolLogo school={name} className={logoClassName} /> : name}
+    </Link>
+  )
+}
+
+/** Header school mark: wordmark alone when available, else the display name. */
+function NdtSchoolHeaderMark({ school }: { school: string }) {
+  const name = ndtSchoolDisplayName(school)
+  const logo = useSchoolLogo(name)
+  if (logo) {
+    return <SchoolLogo school={name} className="mr-1.5 inline-block h-5 w-auto align-text-bottom" />
+  }
+  return <>{name}</>
+}
 
 /** A row's points by part, with compact counts; each stat's `title` spells it out. */
 function Breakdown({ row }: { row: NdtPointsRow }) {
@@ -224,22 +264,18 @@ function RankedRows({
                     >
                       {row.team}
                     </Link>
-                    <Link
-                      href={schoolHref(ndtSchoolDisplayName(row.school))}
+                    <NdtSchoolLink
+                      school={row.school}
                       className="inline-flex items-center gap-1 self-center text-sm text-muted-foreground hover:underline underline-offset-4"
-                    >
-                      <SchoolLogo school={ndtSchoolDisplayName(row.school)} className="h-4 w-auto shrink-0" />
-                      {ndtSchoolDisplayName(row.school)}
-                    </Link>
+                      logoClassName="h-4 w-auto shrink-0"
+                    />
                   </>
                 ) : (
-                  <Link
-                    href={schoolHref(ndtSchoolDisplayName(row.school))}
+                  <NdtSchoolLink
+                    school={row.school}
                     className="inline-flex items-center gap-1.5 self-center font-medium text-foreground hover:underline underline-offset-4"
-                  >
-                    <SchoolLogo school={ndtSchoolDisplayName(row.school)} className="h-5 w-auto shrink-0" />
-                    {ndtSchoolDisplayName(row.school)}
-                  </Link>
+                    logoClassName="h-5 w-auto shrink-0"
+                  />
                 )}
                 <span className="text-xs tabular-nums text-muted-foreground/80">{years(row)}</span>
               </div>
@@ -507,11 +543,7 @@ export function NdtAllSeasonsRankings({
         </div>
         {school !== null && (
           <p className="mt-2 text-sm">
-            <SchoolLogo
-              school={ndtSchoolDisplayName(school)}
-              className="mr-1.5 inline-block h-5 w-auto align-text-bottom"
-            />
-            {ndtSchoolDisplayName(school)}:{" "}
+            <NdtSchoolHeaderMark school={school} />:{" "}
             {view.ownSchoolRank ? (
               <>
                 school <span className="font-semibold tabular-nums">#{view.ownSchoolRank}</span> of{" "}

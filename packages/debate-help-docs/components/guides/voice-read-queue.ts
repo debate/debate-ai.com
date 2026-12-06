@@ -5,18 +5,18 @@
  * engines racing each other, and the first to answer wins that paragraph.
  *
  * - **Kokoro in the browser** works through the whole page in order, one
- *   Kokoro-sized piece (`speechChunks`) at a time, running up to
- *   `kokoroAhead` paragraphs ahead of the one playing, so it is fed all the
- *   text and never sits idle while a clip plays.
+ *   sentence at a time (`speechChunks` with no neighbour packing), running up
+ *   to `kokoroAhead` paragraphs ahead of the one playing. Each sentence is
+ *   pushed as soon as it is ready so playback starts after the first sentence
+ *   without waiting for the rest of the paragraph or document.
  * - **Cloudflare Workers AI** (`/api/tts`, Deepgram Aura) is asked for the
  *   paragraph playing and the next `cloudAhead`, one request per paragraph.
  *
  * - **The shared cache** (`cached`, R2 behind `/api/tts/cache`) is asked
  *   first for each paragraph Cloudflare would be asked for. A hit plays at
  *   once and neither engine works on that paragraph; a miss hands it to
- *   Cloudflare as before. Kokoro, meanwhile, makes whole paragraphs (the
- *   button passes `kokoroChunks: (t) => [t]`) so each finished one can be
- *   uploaded to that cache for the next reader.
+ *   Cloudflare as before. Kokoro streams sentences locally; the button joins
+ *   a finished paragraph's clips and uploads them for the next reader.
  *
  * A paragraph belongs to whichever engine delivers audio for it first; the
  * other's work on it is dropped (Kokoro skips it, Cloudflare's request is
@@ -35,10 +35,14 @@ export interface VoiceClip {
 }
 
 export interface VoiceEngines {
-  /** One Kokoro clip for a piece of at most Kokoro's size; throws when Kokoro can't. Null: no Kokoro. */
-  kokoro: ((text: string) => Promise<Blob>) | null
-  /** `text` cut into Kokoro-sized pieces. */
-  kokoroChunks: (text: string) => string[]
+  /**
+   * One Kokoro clip for a sentence (or piece) of `paragraph`. `sentence` is
+   * what to generate; `paragraph` is the full unit (for voice/cache lookup).
+   * Throws when Kokoro can't. Null: no Kokoro.
+   */
+  kokoro: ((sentence: string, paragraph: string) => Promise<Blob>) | null
+  /** `paragraph` cut into one sentence (or long-sentence piece) at a time. */
+  kokoroChunks: (paragraph: string) => string[]
   /** Cloudflare's speech for a whole paragraph, or null when it gave none. Null: no Cloudflare. */
   cloud: ((text: string, signal: AbortSignal) => Promise<Blob | null>) | null
   /** A paragraph someone already voiced, from the shared cache, or null on a miss. Omitted: no cache. */
@@ -184,19 +188,20 @@ export class VoiceQueue {
     }
   }
 
-  private async runKokoro(generate: (text: string) => Promise<Blob>): Promise<void> {
+  private async runKokoro(generate: (sentence: string, paragraph: string) => Promise<Blob>): Promise<void> {
     for (let i = 0; i < this.units.length; i++) {
       await this.inWindow(i)
       if (this.signal.aborted) return
       const unit = this.units[i]!
-      if (unit.source === "cloudflare" || unit.done) continue
+      if (unit.source === "cloudflare" || unit.source === "cache" || unit.done) continue
       const pieces = this.engines.kokoroChunks(unit.text)
       for (let p = 0; p < pieces.length; p++) {
         if (this.signal.aborted) return
-        if (unit.owner() === "cloudflare") break
+        if (unit.owner() === "cloudflare" || unit.owner() === "cache") break
         let blob: Blob
         try {
-          blob = await generate(pieces[p]!)
+          // Generate this sentence only; the player starts as soon as it is pushed.
+          blob = await generate(pieces[p]!, unit.text)
         } catch (error) {
           if (this.signal.aborted) return
           console.warn("[voice] Kokoro stopped; Cloudflare or the browser reads the rest.", error)
