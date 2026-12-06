@@ -5,7 +5,7 @@ Skipped follow-ups already open as PRs #2510–#2519 (Manage naming and links, O
 notifications, account-merge tests) and the ones waiting on product calls. This run takes the dev-docs Known gap
 "Practice vs AI **Open as doc** makes a new file every click (no 'already saved as doc' link back)":
 
-- [ ] **Practice vs AI rounds remember the doc they were opened as** (branch `claude/gifted-babbage-12xu39`, PR pending):
+- [ ] **Practice vs AI rounds remember the doc they were opened as** (branch `claude/gifted-babbage-12xu39`, PR #2521):
       `PATCH /api/vsbot/history` `{ debateId, docId }` (`linkDebateDoc` in `debate-round-practice-ai`'s handlers,
       `linkRoundDoc` client) keeps the doc id as `DebateVsBotRecord.savedDocId` in the `practice_vs_ai_debates.data`
       blob (no schema change). The D1 store only links the caller's own round to a file (not a folder) in the caller's
