@@ -5,7 +5,7 @@ Skipped the follow-ups already open as PRs (#2510 storage-key coverage, #2511 Ma
 on product/design calls. This run takes the 2026-12-06 e follow-up "10 tests in `RebuttalPlaylistsPanel.flows` fail
 on master". (Also synced the tracker: #2489 and #2503 have merged.)
 
-- [ ] **Bring the Rebuttal Playlists flow tests up to date with redo-on-the-video-page** (branch
+- [ ] **Bring the Rebuttal Playlists flow tests up to date with redo-on-the-video-page** (PR #2512, branch
       `claude/gifted-babbage-8nk4m0`): the jsdom "not a valid instance of HTMLInputElement" error was a
       misdiagnosis — the drill card no longer has a textarea, coach or Turn in button (the redo moved to the round's
       video page), so `type(null, …)` threw. The 10 stale tests in
