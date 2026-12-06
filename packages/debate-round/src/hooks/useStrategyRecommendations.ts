@@ -99,6 +99,12 @@ function ensureRemoteMerged(): Promise<boolean> {
 export type UseStrategyRecommendationsResult = {
   /** `null` until the initial local read (and, if signed in, account merge) completes. */
   groups: StrategyRecommendationMatchupGroup[] | null;
+  /**
+   * `true` once the one-time account merge has finished — whether it adopted
+   * records, found the browser signed out, or failed. Deep links wait for it
+   * before saying an item isn't here.
+   */
+  settled: boolean;
   /** Whether this browser is signed in and syncing recommendation history to the account. */
   synced: boolean;
   appendRecommendation: (input: Omit<StrategyRecommendationRecord, "id">) => void;
@@ -117,11 +123,13 @@ export type UseStrategyRecommendationsResult = {
 export function useStrategyRecommendations(): UseStrategyRecommendationsResult {
   const [groups, setGroups] = useState<StrategyRecommendationMatchupGroup[] | null>(null);
   const [synced, setSynced] = useState(false);
+  const [settled, setSettled] = useState(false);
 
   useEffect(() => {
     setGroups(buildStrategyRecommendationsPanelView());
     ensureRemoteMerged().then((changed) => {
       setSynced(remoteAvailable);
+      setSettled(true);
       if (changed) setGroups(buildStrategyRecommendationsPanelView());
     });
   }, []);
@@ -193,5 +201,5 @@ export function useStrategyRecommendations(): UseStrategyRecommendationsResult {
     }
   }, []);
 
-  return { groups, synced, appendRecommendation, deleteRecommendation, deleteMatchupHistory, setAiCaseChoice };
+  return { groups, settled, synced, appendRecommendation, deleteRecommendation, deleteMatchupHistory, setAiCaseChoice };
 }

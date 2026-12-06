@@ -1,27 +1,27 @@
-# Account data & tool integration (scheduled run, 2026-12-06 j)
+# Account data & tool integration (scheduled run, 2026-12-06 n)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Every open integration follow-up is already an open PR (#2510 storage-key coverage, #2511 Manage links, #2512 drill
-flow tests, #2513 Manage titles, #2514 merged flow summaries) or is waiting on a product or design call (rebuttal
-redos, Restore rules for shared records, a header link to Manage or to the settings export). Building on the open PRs'
-files would conflict with them. So this run takes the flaky-test follow-up that PR #2512's branch records. It is a
-reliability fix, it is independent of those PRs, and CI hits it:
+Open PRs #2504–#2521 already hold the other open follow-ups, so this run takes the debate-round dev-docs Known gap
+"the note shows before the account merge settles" (pairing schedule and strategy history deep links).
 
-- [ ] **Make the Voice menu test wait for its settings** (branch `claude/gifted-babbage-znm93w`, PR #2515):
-      `apps/debate-web/lib/__tests__/docs-voice-reader.test.tsx` "opens one menu with play, the options and every
-      part's voice and speed" (and "changes a part's voice and speed") read the menu's voice settings after a fixed
-      60 ms `settle()`. But `VoiceSettings` (`debate-help-docs/components/guides/voice-read-settings.tsx`) renders
-      them only after its own dynamic `import("@debate-ai/editor/read-voice")` resolves, and the first test pays
-      for the cold import. A new `voiceSettingsLoaded()` helper waits inside `act` until `[data-voice-settings]` is
-      rendered, for up to ~4 s.
-      - [x] Acceptance: with a 300 ms delay injected into that import (a temporary `vi.mock`, not committed), the
-            old test fails 2/2 and the new one passes 2/2. The real file passes on repeated runs.
-      - [x] Test-only change; no app code or docs behaviour changes.
+- [ ] **Deep links wait for the account merge before saying "not here"** (branch `claude/gifted-babbage-i6ylis`, PR #2522):
+      `useRoundPairings` / `useStrategyRecommendations` report `settled` once their one-time account merge has
+      finished (signed out and failed loads included); `useLinkedItem(param, ids, settled)` adds `pending` and only
+      reports `missing` after that. `PreRoundBriefingsPanel` and `StrategyPanel` show "Looking for the linked … in
+      your account…" while pending, and the final note says whether the account was checked.
+      - [x] Acceptance: a `?pairing=` / `?strategy=` id that the merge brings in never flashes the missing note; an
+            id nowhere shows the note only after the merge; signed-out/failed merge says the account wasn't checked.
+      - [x] Tests: four "while the account merge runs" cases in each of `PreRoundBriefingsPanel.deep-link.test.tsx`
+            and `StrategyPanel.deep-link.test.tsx` (6 of them fail without the fix), `settled` cases in
+            `useStrategyRecommendations.hook.test.ts`. `packages/debate-round/test`: 160 files, 2337 tests pass.
+      - [x] Docs: dev-docs `packages/debate-round.mdx` (Known gap removed for pairings and strategies),
+            `features/tournaments-debaters.mdx` (briefings), `features/ai-coach.mdx` (Scout-to-Strategy).
+      - [x] `bun run typecheck` (33/33) and `bun run build` (5/5) pass; `bun run test` has the same 55 pre-existing
+            failures in 31 files as master (none in `debate-round`).
       - [ ] Reviewed and merged (In Progress until then).
-- [ ] Follow-up: one other test in `docs-voice-reader.test.tsx` failed once in 1 of ~40 runs, while the full suite
-      was running in parallel. The output wasn't captured and later runs, including concurrent ones, didn't
-      reproduce it. A 300 ms delay injected into `@debate-ai/editor/kokoro-paragraphs` didn't break the "Read this
-      page" tests either. Capture the failing test name the next time CI shows it before changing anything.
+- [ ] Follow-up: the same "note before the merge settles" Known gap remains for `CoachMaterialsPanel`
+      (`debate-speech-writer`) and the outcome-chart / practice-rounds deep links, which keep their own
+      `useLinkedItem` copies; each needs its hook to expose `settled` the same way.
 
 # Account data & tool integration (scheduled run, 2026-12-06 g)
 
