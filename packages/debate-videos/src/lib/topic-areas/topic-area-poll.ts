@@ -1,6 +1,6 @@
 /**
  * @fileoverview The next-season topic-area poll on the Topic Areas section of
- * `/practice/statistics`: which research area debaters would most like the
+ * `/topics`: which research area debaters would most like the
  * coming season's resolutions to come from.
  *
  * Shared by both halves — the explorer's poll panel and the app's

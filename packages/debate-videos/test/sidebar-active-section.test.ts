@@ -72,6 +72,7 @@ describe("sidebarSectionForPath", () => {
     // tree rather than a tool section, so this map does not claim them.
     expect(sidebarSectionForPath("/rank")).toBe(VIDEOS_SECTION_ID);
     expect(sidebarSectionForPath("/rank/VCX")).toBe(VIDEOS_SECTION_ID);
+    expect(sidebarSectionForPath("/topics")).toBe(VIDEOS_SECTION_ID);
     expect(sidebarSectionForPath("/practice/statistics")).toBe(VIDEOS_SECTION_ID);
     // Prediction Markets left the Debates tree; the standalone page aliases
     // Coach Workspace under Research.

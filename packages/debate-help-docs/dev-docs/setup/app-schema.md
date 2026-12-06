@@ -1224,7 +1224,7 @@ _Drizzle export `topicAreaVotes`, `schema.ts:2500`._
 
 ### topic_area_rankings
 
-Ranked ballots for the next-season topic-area poll on `/practice/statistics`, up to five rows per (season, user). From `debate-videos` migration 0003.
+Ranked ballots for the next-season topic-area poll on `/topics`, up to five rows per (season, user). From `debate-videos` migration 0003.
 
 _Drizzle export `topicAreaRankings`, `schema.ts:2528`._
 
