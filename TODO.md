@@ -6,7 +6,7 @@ redos, Restore rules for shared records, where account-wide actions live). This 
 `setup/app-schema.md`: **Online debates** was the only work kind in Saved to your account with a count and no
 Manage list, and Export all left the user's Online Challenges rounds out.
 
-- [ ] **Manage and export Online debates** (branch `claude/gifted-babbage-ji4qgt`): new
+- [ ] **Manage and export Online debates** (branch `claude/gifted-babbage-ji4qgt`, PR #2517): new
       `apps/debate-web/lib/saved-data/saved-online-debates.ts` lists (searchable, paged, newest first) and exports
       the `debate_challenges` a user sent **or received**; titles read `<format>: <resolution> · <your side> ·
       <Waiting for a reply | Challenge received | In progress | Judging | Won | Lost | Declined | Cancelled |
@@ -19,6 +19,8 @@ Manage list, and Export all left the user's Online Challenges rounds out.
       - [x] Tests: new `saved-online-debates.test.ts`, `saved-data-kind-route.test.ts` (onlineDebates cases),
             webview `saved-data-section.test.tsx`.
       - [x] Docs: `features/app-ui.mdx`, dev-docs `setup/app-schema.md`.
+      - [x] Verified: `bun run typecheck` (33/33), `bun run build` (5/5), affected Vitest files (209/209). The full
+            suite's 55 failures in 31 files fail the same way with master's version of every changed file.
       - [ ] Reviewed and merged (In Progress until then).
 - [ ] Follow-up: each Online debates row opens the challenges board, not that challenge. Add a deep link
       (`?section=challenges&challenge=<id>`) that `ChallengesPanel` outlines and scrolls to via `useLinkedItem`,
