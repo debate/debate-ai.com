@@ -447,6 +447,29 @@ describe("SavedDataSection More saved work manage", () => {
     expect(host.textContent).toContain('No saved flashcard decks match "econ"')
   })
 
+  it("lists topic board notes by their text ids, telling the user to delete a note on its board", async () => {
+    const noteSummary = { total: 1, items: [], sqlTools: [{ key: "topicNotes", label: "Topic board notes", count: 1, href: "/practice/debates?section=topics", restorable: false }] }
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === "/api/settings/saved-data/more/topicNotes") {
+        return {
+          ok: true,
+          json: async () => ({ items: [{ id: "a1b2-c3", title: "Evidence: Rail costs · Tariffs", updatedAt: "2026-12-01T00:00:00.000Z", href: "/practice/debates?section=topics&topic=Tariffs" }], hasMore: false, deletable: false }),
+        }
+      }
+      return { ok: true, json: async () => noteSummary }
+    })
+    vi.stubGlobal("fetch", fetchMock)
+    const host = await mount()
+    const tableExport = host.querySelector('a[aria-label="Export Topic board notes as JSON"]')!
+    expect(tableExport.getAttribute("href")).toBe("/api/settings/saved-data?export=sql&key=topicNotes")
+    expect(tableExport.getAttribute("title")).toContain("doesn't read these back yet")
+    await act(async () => [...host.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Manage saved topic board notes")!.click())
+    expect([...host.querySelectorAll("a")].find((a) => a.textContent === "Evidence: Rail costs · Tariffs")!.getAttribute("href")).toBe("/practice/debates?section=topics&topic=Tariffs")
+    expect(host.querySelector('a[aria-label="Export Evidence: Rail costs · Tariffs as JSON"]')!.getAttribute("href")).toBe("/api/settings/saved-data/more/topicNotes?id=a1b2-c3")
+    expect(host.textContent).toContain("To remove a topic board note, open its board and use Delete on the note.")
+    expect(host.textContent).not.toContain("open them in their tool")
+  })
+
   it("builds More saved work list URLs under their own base", async () => {
     const { manageListUrl, MORE_SAVED_WORK_BASE } = await import("../../../src/components/settings/sections/SavedDataSection")
     expect(manageListUrl("quickCards", 25, " heg ", MORE_SAVED_WORK_BASE)).toBe("/api/settings/saved-data/more/quickCards?offset=25&q=heg")
