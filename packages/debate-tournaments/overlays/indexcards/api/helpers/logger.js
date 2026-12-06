@@ -5,7 +5,7 @@
  * none of which exist on Workers. Same exports over `console`, which Workers
  * Logs captures.
  */
-import { tabroomConfig } from '../../../../../src/config.js';
+import { tabroomConfig } from '../../../../../debate-tournaments/src/config.js';
 
 const LEVELS = ['error', 'warn', 'info', 'http', 'verbose', 'debug', 'silly'];
 

@@ -4,10 +4,10 @@
  * Upstream's Sequelize handle, reduced to the calls the vendored routes make
  * (`db.sequelize.query`, `db.Sequelize.QueryTypes`, `db.<table>.findOne/All`,
  * `db.summon`) and bound to the current request's D1 database. See
- * `src/db/sequelize-shim.ts`.
+ * debate-tournaments `src/db/sequelize-shim.ts`.
  */
-import { createSequelizeShim } from '../../../../../src/db/sequelize-shim.js';
-import { getTabroomD1 } from '../../../../../src/db/runtime.js';
+import { createSequelizeShim } from '../../../../../debate-tournaments/src/db/sequelize-shim.js';
+import { getTabroomD1 } from '../../../../../debate-tournaments/src/db/runtime.js';
 
 const db = createSequelizeShim(getTabroomD1);
 

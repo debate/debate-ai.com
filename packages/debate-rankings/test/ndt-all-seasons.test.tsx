@@ -542,11 +542,16 @@ describe("NdtAllSeasonsButton", () => {
 
     const schoolsTab = [...dialog.querySelectorAll('[role="tab"]')].find((t) => t.textContent?.startsWith("Schools"))!;
     await click(schoolsTab);
-    expect(dialog.textContent).toContain("Georgetown University");
     expect(dialog.textContent).toContain(`${georgetownTotal} pts`);
-    // School rows carry the school's logo beside the name; the name stays the link text.
-    const georgetown = [...dialog.querySelectorAll("a")].find((a) => a.textContent === "Georgetown University")!;
+    // School rows with a wordmark show the logo alone (name on aria-label); no wordmark keeps the name.
+    const georgetown = [...dialog.querySelectorAll("a")].find(
+      (a) => a.getAttribute("aria-label") === "Georgetown University" || a.textContent === "Georgetown University",
+    )!;
     expect(georgetown.querySelector("img, svg")).not.toBeNull();
+    expect(georgetown.textContent).toBe("");
+    // Career years show the latest season only, not a first–last range.
+    expect(dialog.textContent).toContain("2013");
+    expect(dialog.textContent).not.toContain("2012–2013");
     // Each school row ends with its momentum stat, with a tooltip defining it.
     const momentum = dialog.querySelector<HTMLElement>("[data-momentum]")!;
     expect(momentum.textContent).toContain("Momentum");

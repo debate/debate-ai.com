@@ -17,7 +17,7 @@
  *
  * `src/` is generated then committed (font binaries git-ignored): upstream's
  * `src/` at the pinned commit, the patch applied, the overlay copied on top.
- * Committing it mirrors `debate-tournaments/vendor/tabroom-build/` so Codecov
+ * Committing it mirrors `packages/debate-tabroom/src/` so Codecov
  * can map coverage to tracked files without a submodule checkout. The package's
  * exports point into it; it is rebuilt on `postinstall`, `build` and `test`.
  * `typecheck` does not assemble: turbo runs it after this package's `build`, so

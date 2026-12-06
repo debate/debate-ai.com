@@ -11,7 +11,7 @@ The parts Debate AI runs are assembled into `../src/` by
 2. `../patches/debate-ai.patch`
 3. `../overlay/`
 
-`../src/` is committed (like `debate-tournaments/vendor/tabroom-build/`) so
-coverage and CI do not depend on a submodule checkout to map executed lines to
-tracked files. Re-run `bun run assemble` after moving the submodule, then
-commit the refreshed `src/`.
+`../src/` is committed (like `packages/debate-tabroom/src/`) so coverage and CI
+do not depend on a submodule checkout to map executed lines to tracked files.
+Re-run `bun run assemble` after moving the submodule, then commit the refreshed
+`src/`.
