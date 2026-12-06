@@ -137,6 +137,38 @@ there is no `.docx` or PDF. The file holds the rounds loaded so far (see
 "Paging Debate History" below), so a round on a page not yet loaded isn't in
 it — Export all covers every round as JSON.
 
+## Opening a round as a doc
+
+An expanded round also has **Open as doc**, a tool-to-tool action from
+Practice vs AI into REASON. `ui/history-doc.ts` builds the same content as the
+Markdown download as Debate Editor HTML:
+
+- `debateHistoryDocHtml(debate)` writes the topic as a pocket
+  (`h1.pmd-pocket`), each section as a hat (`h2.pmd-hat`), each sub-section
+  (judge's reasons per phase, arguments per side, transcript phase) as a block
+  (`h3.pmd-block`) and the rest as `<p>` with a `<strong>` label. Those are
+  the classes the editor schema parses; a bare `<h1>` would be demoted to a
+  paragraph. Multi-line text becomes one paragraph per non-blank line. Every
+  user and model string goes through `escapeHtml`. It reuses
+  `history-export.ts`'s `RESULT_LABELS`, `JUDGED_PHASES`, `userStance`,
+  `displayStance`, `speakerName` and `formatSavedAt`.
+- `debateHistoryDocTitle(debate)` is `Practice round: <topic>`, on one line
+  and cut to `DEBATE_DOC_TITLE_MAX` (120) characters.
+
+`saveRoundAsDoc({ title, html }, { docsUrl? })` in `client/` posts it to
+`POST /api/doc/documents` with `format: "html"` and `requireAccount: true`. That
+flag makes the route answer 401 when signed out instead of creating a shared
+anonymous (`userId` null) row, so a session that ended after the list loaded
+can't leak a transcript into the signed-out file pool. It resolves
+`{ id, href: "/reason-editor?doc=<id>" }` and throws with the server's reason
+otherwise (including a 2xx without a numeric id). `DebateHistory` then calls
+`onOpenDoc(href)` (default: `window.location.assign`). The button is disabled
+while saving, so a double click makes one file; a failure shows under the round.
+
+Known gaps: each click makes a new file (no "already saved as doc" link back);
+the scores are paragraphs rather than a table; there is no bulk "open N rounds
+as one doc".
+
 ## Paging Debate History
 
 `GET /vsbot/history` answers one page, `{ debates, nextCursor? }`, of

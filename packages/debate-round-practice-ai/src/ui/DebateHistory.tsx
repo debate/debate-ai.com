@@ -35,6 +35,12 @@
  * account holds older ones, **Load older rounds** under the list adds the
  * next page, and the count line says "loaded".
  *
+ * An expanded round can also be opened as a REASON doc (**Open as doc**,
+ * `history-doc.ts` + `saveRoundAsDoc`): the same content is saved as a new
+ * file in the user's own files (`documents`) and the editor opens on it, so
+ * the transcript can be annotated and cut like any other doc. A failure says
+ * why under the round; nothing is navigated to.
+ *
  * An expanded round can be removed from the account (**Remove from
  * account** → confirm → `DELETE /api/vsbot/history`). A failed removal says
  * why under the round and keeps it listed; points already earned stay.
@@ -51,7 +57,7 @@ import { Button } from "@debate-ai/speech-writer/src/ui/primitives/button"
 import { RoundPlanView } from "./RoundPlanView"
 import { DebateHistoryProgress } from "./DebateHistoryProgress"
 import { FallacyFrequencySummary } from "@debate-ai/speech-writer/src/ui/FallacyFrequencySummary"
-import { deleteDebateFromHistory, listDebateHistoryPage } from "../client"
+import { deleteDebateFromHistory, listDebateHistoryPage, saveRoundAsDoc } from "../client"
 import { practiceDebateUserSpeeches } from "./history-fallacy-speeches"
 import {
   debateHistoryCollectionFilename,
@@ -59,6 +65,7 @@ import {
   debateHistoryFilename,
   debateHistoryMarkdown,
 } from "./history-export"
+import { debateHistoryDocHtml, debateHistoryDocTitle } from "./history-doc"
 import {
   DEBATE_HISTORY_RESULT_OPTIONS,
   debateHistoryCountLabel,
@@ -78,6 +85,14 @@ export interface DebateHistoryProps {
   onBack: () => void
   /** A round to open expanded on arrival (a `?debate=` deep link). */
   initialExpandedId?: string | null
+  /** Where the REASON document collection is mounted. Defaults to `/api/doc/documents`. */
+  docsUrl?: string
+  /** Opens a saved doc's editor link. Defaults to a full-page navigation. */
+  onOpenDoc?: (href: string) => void
+}
+
+function navigateTo(href: string) {
+  window.location.assign(href)
 }
 
 const RESULT_BADGES: Record<DebateHistoryResult, { label: string; className: string }> = {
@@ -167,7 +182,13 @@ function SavedDebrief({ debrief }: { debrief: NonNullable<DebateVsBotRecord["deb
   )
 }
 
-export function DebateHistory({ apiBaseUrl, onBack, initialExpandedId = null }: DebateHistoryProps) {
+export function DebateHistory({
+  apiBaseUrl,
+  onBack,
+  initialExpandedId = null,
+  docsUrl,
+  onOpenDoc = navigateTo,
+}: DebateHistoryProps) {
   const [debates, setDebates] = useState<DebateVsBotRecord[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [expandedId, setExpandedId] = useState<string | null>(initialExpandedId)
@@ -186,6 +207,8 @@ export function DebateHistory({ apiBaseUrl, onBack, initialExpandedId = null }: 
   const [statusNotice, setStatusNotice] = useState("")
   const [downloadErrors, setDownloadErrors] = useState<Record<string, string>>({})
   const [downloadAllError, setDownloadAllError] = useState<string | null>(null)
+  const [openingDocId, setOpeningDocId] = useState<string | null>(null)
+  const [docErrors, setDocErrors] = useState<Record<string, string>>({})
   // Set while the account holds rounds older than the ones loaded.
   const [nextCursor, setNextCursor] = useState<string | null>(null)
   const [loadingOlder, setLoadingOlder] = useState(false)
@@ -219,6 +242,26 @@ export function DebateHistory({ apiBaseUrl, onBack, initialExpandedId = null }: 
       setStatusNotice(`Downloaded “${debate.topic}”.`)
     } else {
       setDownloadErrors((current) => ({ ...current, [debate.id]: DOWNLOAD_FAILED }))
+    }
+  }
+
+  /** Saves the round as a new doc in the user's files, then opens it in the editor. */
+  async function handleOpenAsDoc(debate: DebateVsBotRecord) {
+    if (openingDocId) return
+    setOpeningDocId(debate.id)
+    setDocErrors(({ [debate.id]: _dropped, ...rest }) => rest)
+    try {
+      const saved = await saveRoundAsDoc(
+        { title: debateHistoryDocTitle(debate), html: debateHistoryDocHtml(debate) },
+        { docsUrl },
+      )
+      setStatusNotice(`Saved “${debate.topic}” to your files. Opening it…`)
+      onOpenDoc(saved.href)
+    } catch (err) {
+      const message = err instanceof Error && err.message ? err.message : "Couldn't save this round to your files."
+      setDocErrors((current) => ({ ...current, [debate.id]: message }))
+    } finally {
+      setOpeningDocId(null)
     }
   }
 
@@ -469,6 +512,17 @@ export function DebateHistory({ apiBaseUrl, onBack, initialExpandedId = null }: 
                       <Button
                         variant="outline"
                         size="sm"
+                        disabled={openingDocId !== null}
+                        aria-busy={openingDocId === debate.id}
+                        aria-label={`Open “${debate.topic}” as a doc in the REASON editor`}
+                        title="Save this round to your files as a doc and open it in the editor"
+                        onClick={() => void handleOpenAsDoc(debate)}
+                      >
+                        {openingDocId === debate.id ? "Saving…" : "Open as doc"}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
                         aria-label={`Remove “${debate.topic}” from your account`}
                         onClick={() => setConfirmingId(debate.id)}
                       >
@@ -479,6 +533,11 @@ export function DebateHistory({ apiBaseUrl, onBack, initialExpandedId = null }: 
                   {downloadErrors[debate.id] && (
                     <p role="alert" className="w-full text-sm text-red-500">
                       {downloadErrors[debate.id]}
+                    </p>
+                  )}
+                  {docErrors[debate.id] && (
+                    <p role="alert" className="w-full text-sm text-red-500">
+                      {docErrors[debate.id]}
                     </p>
                   )}
                   {removeErrors[debate.id] && (

@@ -229,6 +229,61 @@ export async function deleteDebateFromHistory(debateId: string, options: VsBotCl
   }
 }
 
+/** Where the host app's REASON document collection is mounted. */
+export const DEFAULT_DOCS_URL = "/api/doc/documents"
+
+/** Where a new REASON document opens, by row id (the same link Settings uses). */
+export function reasonDocHref(id: number): string {
+  return `/reason-editor?doc=${id}`
+}
+
+export interface SaveRoundDocOptions {
+  /** Defaults to {@link DEFAULT_DOCS_URL}. */
+  docsUrl?: string
+  signal?: AbortSignal
+}
+
+/** A round saved to the user's files: its row id and the editor link. */
+export interface SavedRoundDoc {
+  id: number
+  href: string
+}
+
+/**
+ * Saves one round as a new HTML document in the signed-in user's files
+ * (Debate History's **Open as doc**). Sends `requireAccount: true`, so a
+ * session that expired since the list loaded answers 401 rather than leaving
+ * the transcript in the shared signed-out file pool. Throws an `Error` whose
+ * message says why on any failure, including a reply without a numeric id.
+ */
+export async function saveRoundAsDoc(
+  doc: { title: string; html: string },
+  options: SaveRoundDocOptions = {},
+): Promise<SavedRoundDoc> {
+  const response = await fetch(options.docsUrl ?? DEFAULT_DOCS_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ title: doc.title, content: doc.html, format: "html", requireAccount: true }),
+    signal: options.signal,
+  })
+  let payload: { id?: unknown; error?: unknown } | null = null
+  try {
+    payload = (await response.json()) as { id?: unknown; error?: unknown }
+  } catch {
+    // A non-JSON body adds nothing beyond the status.
+  }
+  if (!response.ok) {
+    const detail = typeof payload?.error === "string" && payload.error ? `: ${payload.error}` : ""
+    throw new Error(`Couldn't save this round to your files${detail}`)
+  }
+  const id = payload?.id
+  if (typeof id !== "number" || !Number.isSafeInteger(id) || id <= 0) {
+    throw new Error("Couldn't save this round to your files: the server didn't return the new file.")
+  }
+  return { id, href: reasonDocHref(id) }
+}
+
 /**
  * Ask the opponent to prep: turns the cards and caselist outlines found for
  * the topic into a case brief for both sides.
