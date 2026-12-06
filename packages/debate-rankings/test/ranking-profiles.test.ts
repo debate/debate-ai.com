@@ -52,7 +52,7 @@ const datasets = [
     entry(2, "University", "Chan & Chhabra"),
     entry(5, "College Prep", "Lee & Park", { matches: 6 }),
   ]),
-  dataset("hsld", "HS Lincoln-Douglas", [entry(3, "College Prep", "Jane Doe")]),
+  dataset("hsld", "HS Individual", [entry(3, "College Prep", "Jane Doe")]),
 ];
 
 describe("profileHandleKind", () => {

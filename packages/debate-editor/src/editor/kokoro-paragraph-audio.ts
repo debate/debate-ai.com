@@ -149,7 +149,7 @@ export async function kokoroParagraphAudio(
     }
   }
   const tts = await load();
-  const pieces = speechChunks(paragraph);
+  const pieces = speechChunks(paragraph, undefined, { packNeighbors: false });
   const total = pieces.reduce((sum, piece) => sum + piece.length, 0) || 1;
   const clips: Blob[] = [];
   let done = 0;
@@ -256,7 +256,8 @@ export async function* streamKokoroParagraphs(
 
       tts ??= await load();
       if (signal?.aborted) return;
-      const pieces = speechChunks(paragraph);
+      // One sentence at a time (no packing) so playback starts after the first.
+      const pieces = speechChunks(paragraph, undefined, { packNeighbors: false });
       const total = pieces.reduce((sum, piece) => sum + piece.length, 0) || 1;
       const clips: Blob[] = [];
       let done = 0;

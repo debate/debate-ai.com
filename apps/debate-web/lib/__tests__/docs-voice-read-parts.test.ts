@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from "vitest"
 import { citeRanges, voiceParts } from "../../../../packages/debate-help-docs/components/guides/voice-read-parts"
-import { voicePieces } from "../../../../packages/debate-help-docs/components/guides/voice-read-button"
+import { readingOutlineTarget, voicePieces } from "../../../../packages/debate-help-docs/components/guides/voice-read-button"
 import { collectVoiceBlocks } from "../../../../packages/debate-help-docs/components/guides/voice-read-text"
 
 const cites = (text: string) => citeRanges(text).map(([s, e]) => text.slice(s, e))
@@ -70,5 +70,19 @@ describe("voicePieces parts", () => {
       ["text", '"deterrence fails"', 3],
       ["tag", "today.", 5],
     ])
+  })
+})
+
+describe("readingOutlineTarget", () => {
+  it("prefers the data-sentence wrapper around the word, else the passage", () => {
+    const root = document.createElement("div")
+    root.innerHTML = `<p id="p"><span data-sentence="1" id="s1">First sentence here.</span> <span data-sentence="2" id="s2">Second one.</span></p>`
+    document.body.appendChild(root)
+    const s1 = root.querySelector("#s1")!
+    const text = s1.firstChild as Text
+    const fallback = root.querySelector("#p")!
+    expect(readingOutlineTarget({ start: { node: text } }, fallback).id).toBe("s1")
+    expect(readingOutlineTarget(undefined, fallback).id).toBe("p")
+    root.remove()
   })
 })

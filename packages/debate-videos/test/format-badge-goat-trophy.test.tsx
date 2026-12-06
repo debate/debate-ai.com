@@ -61,6 +61,8 @@ describe("GOAT trophy before College Policy badge", () => {
     expect(html).toContain(">GOAT<");
     expect(html).toContain(">88<");
     expect(html).not.toContain("rounded-full focus:outline-none");
+    // Badge trophy keeps h-24; inline-block makes those dimensions stick.
+    expect(html).toContain("inline-block h-24 w-24");
     const goat = html.indexOf(`href="${VIDEO_GOAT_LINK.href}"`);
     const goatLabel = html.indexOf(">GOAT<");
     const college = html.indexOf('href="/videos/college"');
