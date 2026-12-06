@@ -22,7 +22,7 @@ Earlier slices are open as PRs #2431–#2443, each tracking its own follow-ups. 
 Takes the 2026-12-05 follow-up "show account-linked tables outside `SAVED_SQL_TOOLS` in More saved work", rebuttal
 drills slice (topic-board notes already shipped):
 
-- [ ] **Rebuttal drills in Settings → More saved work** (branch `claude/gifted-babbage-eva58h`):
+- [ ] **Rebuttal drills in Settings → More saved work** (branch `claude/gifted-babbage-eva58h`, PR #2462):
       `apps/debate-web/lib/saved-data/saved-rebuttal-drills.ts` counts, lists (searchable, paged, newest first) and
       exports the `rebuttal_drills` a user started **or joined**; titles read `<format>: <round> · <your side> ·
       <status | Won | Lost>[ vs AI]`. Exports carry only the caller's seat (never the partner's id or rebuttal).
