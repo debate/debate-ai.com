@@ -19,16 +19,22 @@
  * lists the newest documents, flows, rounds and practice debates together, each
  * linked back to its tool.
  *
+ * `manage` (the page's `?manage=` value, see `lib/settings/saved-data-manage-link`)
+ * opens one Manage list as soon as the counts load and scrolls the section
+ * into view, so a link can lead straight to one tool's saved records; when
+ * nothing is saved under that key, a short note says so instead.
+ *
  * @module components/settings/sections/SavedDataSection
  */
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Database } from "lucide-react"
 import { useSession } from "../../../lib/hooks/useSession"
+import { parseSavedDataManageParam, type SavedDataManageTarget } from "../../../lib/settings/saved-data-manage-link"
 import { RestoreSavedData } from "./RestoreSavedData"
 import { RecentWork } from "./RecentWork"
 
-interface SavedDataItem {
+export interface SavedDataItem {
   key: string
   label: string
   count: number
@@ -36,7 +42,7 @@ interface SavedDataItem {
   href?: string | null
 }
 
-interface SavedToolCollection {
+export interface SavedToolCollection {
   collection: string
   label: string
   count: number
@@ -60,7 +66,7 @@ function SavedLabel({ label, href }: { label: string; href?: string | null }) {
 }
 
 /** A tool's own SQL table with saved rows (`SAVED_SQL_TOOLS` on the server). */
-interface SavedSqlTool {
+export interface SavedSqlTool {
   key: string
   label: string
   count: number
@@ -69,7 +75,7 @@ interface SavedSqlTool {
   restorable?: boolean
 }
 
-interface SavedDataSummary {
+export interface SavedDataSummary {
   items: SavedDataItem[]
   /** Absent from servers that predate tool-record counts. */
   tools?: SavedToolCollection[]
@@ -78,8 +84,11 @@ interface SavedDataSummary {
   total: number
 }
 
-/** Kinds the server lets a user list one by one (`ITEM_KINDS` in `saved-data-items.ts`). */
-const MANAGEABLE_KINDS = new Set(["docs", "flows", "rounds", "practiceRounds", "wordCountRounds", "drills", "judgeDecisions", "speeches"])
+/**
+ * Kinds the server lets a user list one by one (`ITEM_KINDS` in
+ * `saved-data-items.ts`, plus `onlineDebates` from `saved-online-debates.ts`).
+ */
+const MANAGEABLE_KINDS = new Set(["docs", "flows", "rounds", "practiceRounds", "wordCountRounds", "drills", "judgeDecisions", "speeches", "onlineDebates"])
 
 /** Where to remove rows of a kind Settings can't delete, shown in place of Delete. */
 const REMOVE_ELSEWHERE_HINTS: Record<string, string> = {
@@ -87,6 +96,8 @@ const REMOVE_ELSEWHERE_HINTS: Record<string, string> = {
   drills: "To remove a drill set, use Clear on the Drill Sets page — that clears it on this device and in your account.",
   judgeDecisions: "To remove a judge decision, use Clear on the AI Judge Decision page — that clears it on this device and in your account.",
   speeches: "To remove a sent speech, use the trash button or Clear history on the Speech Documents page — that clears it on this device and in your account.",
+  onlineDebates:
+    "Online debates are shared with your opponent, so they stay on both records. Cancel, decline or concede one on the challenges board. Exports hold only your own side and speeches.",
 }
 
 interface ManagedPage {
@@ -119,7 +130,7 @@ export function normalizeRenameTitle(input: string | null, current: string): str
 }
 
 interface ManagedItem {
-  /** A row id; topic-board notes (`topicNotes`) and rebuttal drills (`rebuttalDrills`) use their own text id. */
+  /** A row id; topic-board notes (`topicNotes`), rebuttal drills (`rebuttalDrills`) and online debates (`onlineDebates`) use their own text id. */
   id: number | string
   title: string
   updatedAt: string
@@ -358,7 +369,27 @@ type LoadState =
   | { status: "error" }
   | { status: "ready"; summary: SavedDataSummary }
 
-export function SavedDataSection() {
+/**
+ * Whether the loaded summary has a Manage list for `target`: the row exists,
+ * has records, and (for work kinds) is one Settings can list one by one.
+ */
+export function hasSavedDataManageList(summary: SavedDataSummary, target: SavedDataManageTarget): boolean {
+  switch (target.section) {
+    case "items":
+      return MANAGEABLE_KINDS.has(target.key) && summary.items.some((item) => item.key === target.key && item.count > 0)
+    case "more":
+      return (summary.sqlTools ?? []).some((tool) => tool.key === target.key && tool.count > 0)
+    case "tools":
+      return (summary.tools ?? []).some((tool) => tool.collection === target.key && tool.count > 0)
+  }
+}
+
+/**
+ * @param manage The page's `?manage=` value (`<section>:<key>`), which opens
+ *   that Manage list once the counts load. Each distinct value is applied once,
+ *   so closing the list afterwards sticks.
+ */
+export function SavedDataSection({ manage = null }: { manage?: string | null } = {}) {
   const { user, isLoading } = useSession()
   const signedIn = Boolean(user)
   const [state, setState] = useState<LoadState>({ status: "loading" })
@@ -369,6 +400,25 @@ export function SavedDataSection() {
   const [managingTool, setManagingTool] = useState<string | null>(null)
   /** Bumped after a restore so the counts (and any open Manage list) reload. */
   const [reloadKey, setReloadKey] = useState(0)
+  /** The `manage` value already acted on, so a reload or re-render doesn't reopen a list the user closed. */
+  const appliedManage = useRef<string | null>(null)
+  /** Set when `manage` names a list with nothing saved, to say so instead of opening nothing silently. */
+  const [manageMissing, setManageMissing] = useState(false)
+
+  useEffect(() => {
+    if (state.status !== "ready" || !manage || appliedManage.current === manage) return
+    appliedManage.current = manage
+    const target = parseSavedDataManageParam(manage)
+    if (!target || !hasSavedDataManageList(state.summary, target)) {
+      setManageMissing(true)
+    } else {
+      setManageMissing(false)
+      if (target.section === "items") setManaging(target.key)
+      else if (target.section === "more") setManagingSql(target.key)
+      else setManagingTool(target.key)
+    }
+    document.getElementById("saved-data")?.scrollIntoView?.({ block: "start" })
+  }, [state, manage])
 
   useEffect(() => {
     if (!signedIn) return
@@ -405,6 +455,12 @@ export function SavedDataSection() {
       ) : state.status === "error" ? (
         <p className="text-sm text-muted-foreground">Couldn't load your saved data. Try again later.</p>
       ) : (
+        <>
+        {manageMissing && (
+          <p className="mb-2 text-xs text-muted-foreground" role="status" data-saved-data-manage-missing>
+            Nothing from that tool is saved to your account yet.
+          </p>
+        )}
         <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
           {state.summary.items.map((item) => (
             <div key={item.key} className="col-span-2 sm:col-span-1">
@@ -448,6 +504,7 @@ export function SavedDataSection() {
             </div>
           ))}
         </dl>
+        </>
       )}
       {state.status === "ready" && signedIn && state.summary.total > 0 && <RecentWork reloadKey={reloadKey} />}
       {state.status === "ready" && signedIn && (state.summary.sqlTools?.length ?? 0) > 0 && (
