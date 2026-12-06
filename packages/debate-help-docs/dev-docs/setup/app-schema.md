@@ -87,7 +87,12 @@ opens `/videos/watch/<videoId>` when the id is a well-formed YouTube id; a
 playlist opens `/videos/playlists/<id>` only when `isPublic` is `true` (the page
 reads the share snapshot, which a never-shared playlist doesn't have); a docs
 page flow chart opens its `pageKey` when that is a same-site path (no `//`,
-`/\`, scheme or whitespace). Known gaps: every other collection's records link
+`/\`, scheme or whitespace); a pinned debate opens `/debate?roundId=<roundId>`,
+a prep note with a `flowId` opens `/debate?flowId=<flowId>` and a speech
+document link opens `/reason-editor?doc=<docId>` (`LINKED_RECORD_COLLECTIONS`;
+positive safe-integer ids only, else the tool page). A round-wide prep note
+keeps the tool page, since its `roundId` is a Practice Rounds id, not a
+`/debate` round. Known gaps: every other collection's records link
 to the tool's page, not to the record itself, since those tools have no URL that
 opens one record; and a collection whose records have none of the title fields
 lists them by id. **Restore from

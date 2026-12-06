@@ -9,8 +9,14 @@ Earlier slices are open as PRs #2431–#2440, each with its own notes. This run 
       favorites, hidden videos, video reports, speech outcome runs and video flow charts open their video
       (`/videos/watch/<videoId>`, well-formed YouTube ids only); a public playlist opens `/videos/playlists/<id>`;
       a docs page flow chart opens its docs page (same-site paths only). Everything else still opens its tool.
-- [ ] Follow-up: give the other tool-record collections a per-record URL in their tools (e.g. judge profiles,
-      prep notes, pinned debates), then link them here. Needs each tool to read an id from the URL first.
+- [ ] **Link records that already have a URL** (`LINKED_RECORD_COLLECTIONS` in the same file, branch
+      `claude/gifted-babbage-npoh28`, stacked on #2441; scheduled run 2026-12-06 b): a pinned debate opens
+      `/debate?roundId=<id>`, a prep note on a flow argument opens `/debate?flowId=<id>`, a speech document link
+      opens `/reason-editor?doc=<id>`. Positive safe-integer ids only. In Progress until reviewed and merged.
+- [ ] Follow-up: give the remaining tool-record collections a per-record URL in their tools (e.g. judge profiles,
+      opponent team profiles, flow annotations), then link them here. Needs each tool to read an id from the URL first.
+- [ ] Follow-up: a round-wide prep note (Practice Rounds `roundId`) has no page that opens one round's summary;
+      `/summaries` would need to read a `?roundId=` first.
 - [ ] Follow-up: a private playlist has no page of its own; linking it needs My Playlists to open one playlist
       from a query param (e.g. `/videos/favorites?playlist=<id>`).
 
