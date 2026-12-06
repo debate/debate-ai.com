@@ -14,7 +14,7 @@
 
 import { PrepNotesPanel } from "@debate-ai/team-collaboration"
 import { deriveContributorIdFromSessionIdentity } from "@debate-ai/research-evidence"
-import { buildFlowSummaryOpenHref } from "@debate-ai/practice-rounds"
+import { buildFlowSummaryOpenHref } from "@debate-ai/practice-rounds/src/state/flowSummaries"
 import { useSession } from "../../../lib/hooks/useSession"
 
 export function PrepNotesWithIdentity() {
