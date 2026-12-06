@@ -119,6 +119,48 @@ function sameSitePath(value: unknown): string | null {
 }
 
 /**
+ * A record's positive integer id (a `Date.now()`-based round, flow or doc id),
+ * or `null`. Takes a number or an all-digit string, so a malformed record can
+ * never put anything but digits into the link.
+ */
+function positiveId(value: unknown): number | null {
+  const raw = typeof value === "string" ? value.trim() : value;
+  if (typeof raw === "string" && !/^\d+$/.test(raw)) return null;
+  const id = typeof raw === "string" ? Number(raw) : raw;
+  return typeof id === "number" && Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+/**
+ * Collections whose records each name one round, flow or doc that already has
+ * a URL of its own, mapped to that URL. The paths mirror `buildRoundOpenHref`
+ * and `buildFlowOpenHref` in `@debate-ai/round` (`flow/strategy-sync-notes.ts`)
+ * and the documents link in `saved-data-items.ts`.
+ *
+ * - A pinned debate (`pinnedDebates`, `{ roundId, pinnedAt }`) opens its round:
+ *   the round id is the round's `saved_rounds.client_id`, so it resolves on
+ *   any device the round is saved from.
+ * - A prep note attached to a flow argument (`prepNotes` with a `flowId`) opens
+ *   that flow. A note attached to a whole round keeps the tool's page: its
+ *   `roundId` comes from Practice Rounds' flow summaries, not from `/debate`.
+ * - A speech document link (`speechDocLinks`, `{ docId, title, linkedAt }`)
+ *   opens the linked REASON document.
+ */
+export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<string, unknown>, clientId: string) => string | null>> = {
+  pinnedDebates: (data, clientId) => {
+    const roundId = positiveId(data.roundId) ?? positiveId(clientId);
+    return roundId === null ? null : `/debate?roundId=${roundId}`;
+  },
+  prepNotes: (data) => {
+    const flowId = positiveId(data.flowId);
+    return flowId === null ? null : `/debate?flowId=${flowId}`;
+  },
+  speechDocLinks: (data) => {
+    const docId = positiveId(data.docId);
+    return docId === null ? null : `/reason-editor?doc=${docId}`;
+  },
+};
+
+/**
  * Where one synced record opens from its Manage row: the record itself when
  * its collection has a page for one, else the tool's page (`toolHref`).
  *
@@ -130,6 +172,8 @@ function sameSitePath(value: unknown): string | null {
  *   the playlist was made public, so a private one stays on My Playlists.
  * - A docs-page flow chart (`pageFlowCharts`) opens the docs page it charts;
  *   its `pageKey` is that page's path, used only when it is a same-site path.
+ * - A pinned debate, a prep note on a flow argument or a speech document link
+ *   opens its round, flow or document ({@link LINKED_RECORD_COLLECTIONS}).
  *
  * Anything else — every other collection, or a record missing the id the
  * link needs — opens `toolHref`. Ids are read from the stored JSON (the
@@ -151,7 +195,8 @@ export function toolRecordItemHref(collection: string, toolHref: string, rawData
   if (collection === "pageFlowCharts") {
     return sameSitePath(data.pageKey) ?? sameSitePath(clientId) ?? toolHref;
   }
-  return toolHref;
+  const linked = Object.hasOwn(LINKED_RECORD_COLLECTIONS, collection) ? LINKED_RECORD_COLLECTIONS[collection] : undefined;
+  return linked?.(data, clientId) ?? toolHref;
 }
 
 /**
