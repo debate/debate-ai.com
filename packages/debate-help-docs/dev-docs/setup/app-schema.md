@@ -134,7 +134,11 @@ links (`toolRecordItemHref`): a video record (`VIDEO_RECORD_COLLECTIONS`:
 favorites, hidden videos, video reports, speech outcome runs, video flow charts)
 opens `/videos/watch/<videoId>` when the id is a well-formed YouTube id; a
 playlist opens `/videos/playlists/<id>` only when `isPublic` is `true` (the page
-reads the share snapshot, which a never-shared playlist doesn't have); a docs
+reads the share snapshot, which a never-shared playlist doesn't have), and any
+other playlist opens My Playlists at `/videos/favorites?playlist=<id>`
+(`videoPlaylistLibraryPath`; the record's `id`, else its client id, trimmed;
+blank, over `PLAYLIST_ID_MAX` (100) characters or with control characters → the
+tool page); a docs
 page flow chart opens its `pageKey` when that is a same-site path (no `//`,
 `/\`, scheme or whitespace); a pinned debate opens `/debate?roundId=<roundId>`,
 a prep note with a `flowId` opens `/debate?flowId=<flowId>` and a speech

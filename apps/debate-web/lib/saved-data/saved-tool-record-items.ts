@@ -16,6 +16,7 @@
 import { and, desc, eq } from "drizzle-orm";
 import { buildFlowSummaryOpenHref } from "@debate-ai/practice-rounds/src/state/flowSummaries";
 import { findToolRecordCollection } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
+import { videoPlaylistLibraryPath } from "@debate-ai/videos/src/state/videoPlaylists";
 import type { getDBFromContext } from "@/lib/database/context";
 import { savedToolRecords } from "../database/schema";
 import { UNLINKED_TOOL_COLLECTIONS } from "./saved-data";
@@ -221,6 +222,20 @@ export const SUMMARY_ROUND_ID_MAX = 200;
  * round-wide prep notes are keyed by), trimmed, or `null` when blank, too long
  * or holding control characters. The link encodes it, so any other text is safe.
  */
+/**
+ * Longest playlist id linked from Manage. Ids made on My Playlists are
+ * `pl_` plus 16 characters; anything far longer is not one.
+ */
+export const PLAYLIST_ID_MAX = 100;
+
+/** A record's playlist id, trimmed, or `null` when blank, too long or holding control characters. */
+function playlistId(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const id = value.trim();
+  if (!id || id.length > PLAYLIST_ID_MAX || /[\u0000-\u001f\u007f]/.test(id)) return null;
+  return id;
+}
+
 function summaryRoundId(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const id = value.trim();
@@ -279,7 +294,11 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
  *   `/videos/watch/<videoId>`, which redirects to its canonical address.
  * - A playlist (`debateVideoPlaylists`) opens `/videos/playlists/<id>` once it
  *   is public: that page reads the share snapshot, which only exists after
- *   the playlist was made public, so a private one stays on My Playlists.
+ *   the playlist was made public. A private one opens on My Playlists at
+ *   `/videos/favorites?playlist=<id>` (`videoPlaylistLibraryPath`), which
+ *   selects the user's own copy, waiting for the sign-in merge when the
+ *   playlist isn't on this device yet. An id that is blank, longer than
+ *   {@link PLAYLIST_ID_MAX} or holds control characters opens the tool page.
  * - A docs-page flow chart (`pageFlowCharts`) opens the docs page it charts;
  *   its `pageKey` is that page's path, used only when it is a same-site path.
  * - A pinned debate, a prep note, a flow summary or a speech document link
@@ -300,8 +319,9 @@ export function toolRecordItemHref(collection: string, toolHref: string, rawData
     return VIDEO_ID.test(videoId) ? `/videos/watch/${videoId}` : toolHref;
   }
   if (collection === "debateVideoPlaylists") {
-    const id = typeof data.id === "string" && data.id.trim() ? data.id.trim() : clientId.trim();
-    return data.isPublic === true && id ? `/videos/playlists/${encodeURIComponent(id)}` : toolHref;
+    const id = playlistId(data.id) ?? playlistId(clientId);
+    if (id === null) return toolHref;
+    return data.isPublic === true ? `/videos/playlists/${encodeURIComponent(id)}` : videoPlaylistLibraryPath(id);
   }
   if (collection === "pageFlowCharts") {
     return sameSitePath(data.pageKey) ?? sameSitePath(clientId) ?? toolHref;
