@@ -4,6 +4,9 @@
  * rows that used to live under the Videos sidebar node: picking a playlist
  * opens My Playlists on that selection, and Watch History is a direct link.
  *
+ * Both controls are icon-only (matching the rest of the sticky toolbar) so they
+ * stay on the same row as Submit and the search-bar icon buttons.
+ *
  * @module components/videos/search/LibraryToolbarControls
  */
 
@@ -12,7 +15,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { History } from "lucide-react"
+import { History, ListVideo } from "lucide-react"
 import { Button } from "../../../ui/primitives/button"
 import {
   Select,
@@ -24,6 +27,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../../../ui/primitives/select"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "../../../ui/primitives/tooltip"
 import { useVideoPlaylists } from "../../../hooks/useVideoPlaylists"
 import {
   CREATE_PLAYLIST_VALUE,
@@ -72,56 +80,72 @@ export function LibraryToolbarControls() {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2 shrink-0">
-      <Button
-        asChild
-        variant={onHistory ? "secondary" : "outline"}
-        size="sm"
-        className={cn("shrink-0", onHistory && "pointer-events-none")}
-        data-testid="watch-history-toolbar"
-      >
-        <Link href={HISTORY_HREF} aria-current={onHistory ? "page" : undefined}>
-          <History className="h-4 w-4" aria-hidden />
-          Watch history
-        </Link>
-      </Button>
-
-      <div className="w-[11.5rem] sm:w-52">
-        <Select value={selected.id} onValueChange={handleValueChange}>
-          <SelectTrigger
-            className="h-8"
-            aria-label="Playlists"
-            data-testid="playlists-toolbar-select"
+    <div className="flex items-center gap-1 shrink-0">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            asChild
+            variant={onHistory ? "secondary" : "outline"}
+            size="icon"
+            className={cn("shrink-0", onHistory && "pointer-events-none")}
           >
-            <SelectValue placeholder="Playlists" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              <SelectLabel>My playlists</SelectLabel>
-              <SelectItem value={FAVORITES_PLAYLIST_ID}>{FAVORITES_PLAYLIST_NAME}</SelectItem>
-              {userPlaylists.map((playlist) => (
-                <SelectItem key={playlist.id} value={playlist.id}>
-                  {playlist.name}
-                  {playlist.isPublic ? " (public)" : ""}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-            <SelectSeparator />
-            <SelectGroup>
-              <SelectLabel>Pre-made playlists</SelectLabel>
-              {premade.map((playlist) => (
-                <SelectItem key={playlist.id} value={playlist.id}>
-                  {playlist.name}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-            <SelectSeparator />
-            <SelectItem value={CREATE_PLAYLIST_VALUE} disabled={atLimit}>
-              + Create new playlist
-            </SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+            <Link
+              href={HISTORY_HREF}
+              aria-label="Watch history"
+              aria-current={onHistory ? "page" : undefined}
+              data-testid="watch-history-toolbar"
+            >
+              <History className="h-4 w-4" aria-hidden />
+            </Link>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">Watch history</TooltipContent>
+      </Tooltip>
+
+      <Select value={selected.id} onValueChange={handleValueChange}>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <SelectTrigger
+              aria-label="Playlists"
+              data-testid="playlists-toolbar-select"
+              className={cn(
+                "size-9 shrink-0 justify-center gap-0 px-0 shadow-xs",
+                // Icon-only: hide the selected name and the built-in chevron.
+                "[&_[data-slot=select-value]]:hidden [&>svg:last-child]:hidden",
+              )}
+            >
+              <ListVideo className="h-4 w-4" aria-hidden />
+              <SelectValue placeholder="Playlists" />
+            </SelectTrigger>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">Playlists</TooltipContent>
+        </Tooltip>
+        <SelectContent>
+          <SelectGroup>
+            <SelectLabel>My playlists</SelectLabel>
+            <SelectItem value={FAVORITES_PLAYLIST_ID}>{FAVORITES_PLAYLIST_NAME}</SelectItem>
+            {userPlaylists.map((playlist) => (
+              <SelectItem key={playlist.id} value={playlist.id}>
+                {playlist.name}
+                {playlist.isPublic ? " (public)" : ""}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+          <SelectSeparator />
+          <SelectGroup>
+            <SelectLabel>Pre-made playlists</SelectLabel>
+            {premade.map((playlist) => (
+              <SelectItem key={playlist.id} value={playlist.id}>
+                {playlist.name}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+          <SelectSeparator />
+          <SelectItem value={CREATE_PLAYLIST_VALUE} disabled={atLimit}>
+            + Create new playlist
+          </SelectItem>
+        </SelectContent>
+      </Select>
 
       <PlaylistNameDialog
         open={creating}
