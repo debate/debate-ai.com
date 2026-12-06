@@ -1,7 +1,7 @@
 /// <reference path="../router.d.ts" />
 /**
  * The tournaments API as a fetch handler: upstream Tabroom's public `/rest`
- * and `/pages` routers (vendored under `vendor/tabroom-build`, see README) running
+ * and `/pages` routers (from `@debate-ai/tabroom`, see README) running
  * on D1.
  *
  * ```ts
@@ -26,15 +26,15 @@
  */
 
 import Router from "router";
-import restRouter from "../../vendor/tabroom-build/indexcards/api/routes/routers/v1/rest/restRouter";
-import pagesRouter from "../../vendor/tabroom-build/indexcards/api/routes/routers/v1/pages/pagesRouter";
-import tabCategoriesRouter from "../../vendor/tabroom-build/indexcards/api/routes/routers/v1/tab/tourns/categoriesRouter";
-import tabSchoolsRouter from "../../vendor/tabroom-build/indexcards/api/routes/routers/v1/tab/tourns/schoolsRouter";
-import tabSitesRouter from "../../vendor/tabroom-build/indexcards/api/routes/routers/v1/tab/tourns/sitesRouter";
-import tabTimeslotsRouter from "../../vendor/tabroom-build/indexcards/api/routes/routers/v1/tab/tourns/timeslotsRouter";
+import restRouter from "@debate-ai/tabroom/indexcards/api/routes/routers/v1/rest/restRouter";
+import pagesRouter from "@debate-ai/tabroom/indexcards/api/routes/routers/v1/pages/pagesRouter";
+import tabCategoriesRouter from "@debate-ai/tabroom/indexcards/api/routes/routers/v1/tab/tourns/categoriesRouter";
+import tabSchoolsRouter from "@debate-ai/tabroom/indexcards/api/routes/routers/v1/tab/tourns/schoolsRouter";
+import tabSitesRouter from "@debate-ai/tabroom/indexcards/api/routes/routers/v1/tab/tourns/sitesRouter";
+import tabTimeslotsRouter from "@debate-ai/tabroom/indexcards/api/routes/routers/v1/tab/tourns/timeslotsRouter";
 import type { D1DatabaseLike } from "../db/d1-types";
 import { runWithTabroomDb } from "../db/runtime";
-import legacyDb from "../../vendor/tabroom-build/indexcards/api/data/db.js";
+import legacyDb from "@debate-ai/tabroom/indexcards/api/data/db.js";
 import { tabroomConfig } from "../config";
 import { actorForHostUser, anonymousActor, type HostUser, type TabroomActor } from "./actor";
 import { runExpressRouter, type ExpressLikeRouter } from "./express-adapter";

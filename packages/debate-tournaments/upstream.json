@@ -3,7 +3,7 @@
   "repository": "https://github.com/debate/debate-tournaments.git",
   "branch": "main",
   "commit": "c8535f9ef133a18dca5283133e2bd69e8e4a4cbe",
-  "vendorDir": "vendor/tabroom-build",
+  "vendorDir": "../debate-tabroom/src",
   "entries": [
     "indexcards/api/routes/routers/v1/rest/restRouter.ts",
     "indexcards/api/routes/routers/v1/pages/pagesRouter.ts",

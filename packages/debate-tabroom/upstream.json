@@ -1,0 +1,7 @@
+{
+  "$comment": "Pinned upstream for packages/debate-tournaments/scripts/sync-upstream.mjs, which writes the reachable Tabroom subset into this package's src/. Bump `commit` (or run the sync script with --latest) to take new upstream changes.",
+  "repository": "https://github.com/debate/debate-tournaments.git",
+  "branch": "main",
+  "commit": "c8535f9ef133a18dca5283133e2bd69e8e4a4cbe",
+  "srcDir": "src"
+}
