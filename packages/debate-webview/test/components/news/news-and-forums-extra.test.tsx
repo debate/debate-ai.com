@@ -13,6 +13,7 @@ vi.mock("@debate-ai/comments/forums/ui", () => ({
   ForumsHub: ({ isAuthenticated }: { isAuthenticated: boolean }) => <div data-testid="forums" data-auth={String(isAuthenticated)} />,
 }))
 vi.mock("../../../src/routes/news/NewsPageContent", () => ({ NewsPageContent: () => <div data-testid="news-content" /> }))
+vi.mock("../../../src/components/news/NewsfeedPanel", () => ({ NewsfeedPanel: () => <div data-testid="newsfeed-content" /> }))
 
 import { NEWS_AND_FORUMS_SECTIONS, NewsAndForums, newsAndForumsHref } from "../../../src/components/news/NewsAndForums"
 import { cleanup, installDomShims, mount } from "../../helpers/dom"
@@ -30,14 +31,24 @@ afterEach(cleanup)
 describe("NewsAndForums", () => {
   it("links the news section at /news and the others by query", () => {
     expect(newsAndForumsHref("news")).toBe("/news")
+    expect(newsAndForumsHref("newsfeed")).toBe("/news?section=newsfeed")
     expect(newsAndForumsHref("forums")).toBe("/news?section=forums")
-    expect(NEWS_AND_FORUMS_SECTIONS.map((section) => section.id)).toEqual(["news", "forums"])
+    expect(NEWS_AND_FORUMS_SECTIONS.map((section) => section.id)).toEqual(["news", "newsfeed", "forums"])
   })
 
-  it("opens on the news stream by default", () => {
-    mount(<NewsAndForums />)
+  it("opens on the news stream by default without a section title card", () => {
+    const view = mount(<NewsAndForums />)
     expect(document.querySelector('[data-testid="news-content"]')).not.toBeNull()
     expect(document.querySelector('[data-testid="forums"]')).toBeNull()
+    expect(view.container.querySelector("h2")?.textContent).not.toBe("News")
+    expect(view.container.textContent).not.toContain("New rounds, new files, forum activity")
+  })
+
+  it("opens the newsfeed tab from the URL", () => {
+    state.search = new URLSearchParams("section=newsfeed")
+    mount(<NewsAndForums />)
+    expect(document.querySelector('[data-testid="newsfeed-content"]')).not.toBeNull()
+    expect(document.querySelector('[data-testid="news-content"]')).toBeNull()
   })
 
   it("opens on forums from the URL and passes the sign-in state", () => {

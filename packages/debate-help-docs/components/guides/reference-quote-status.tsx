@@ -1,13 +1,15 @@
 "use client"
 /**
  * @file reference-quote-status.tsx
- * @description The small icon on each References entry that says whether the
- * entry's quoted card text is on the page, and the dialog for filling a gap:
+ * @description The small icon on each References entry when the quoted card
+ * text is still a gap, and the dialog for filling it:
  *
- * - underlined — full text with NSDA-style underlining (green underline icon)
- * - full — full text, no underlining (file icon)
- * - ellipses — only `…` gaps so far (amber ellipsis, clickable)
+ * - ellipses — only `…` / `[...]` gaps so far (amber ellipsis, clickable)
  * - missing — no text at all (small red X, clickable)
+ *
+ * When the full text is already on the page (`underlined` or `full`), no icon
+ * is shown — the card itself is enough; the underline / file icons would only
+ * restate what the reader can already see.
  *
  * Clicking the red X, or the ellipsis, opens a modal where anyone — signed in
  * or not — can paste the full text. It posts
@@ -23,7 +25,7 @@
  *   leaves it to reach the modal.
  */
 import { useId, useState, type FormEvent, type MouseEvent } from "react"
-import { CircleX, Ellipsis, FileText, Underline } from "lucide-react"
+import { CircleX, Ellipsis } from "lucide-react"
 import { Button } from "../ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog"
 import { Textarea } from "../ui/textarea"
@@ -44,9 +46,8 @@ import {
 /** Where suggestions are posted. */
 export const REFERENCE_SUGGESTIONS_ENDPOINT = "/api/reference-quote-suggestions"
 
-const STATUS_STYLE: Record<Status, { Icon: typeof FileText; className: string }> = {
-  underlined: { Icon: Underline, className: "text-emerald-600 dark:text-emerald-400" },
-  full: { Icon: FileText, className: "text-sky-600 dark:text-sky-400" },
+/** Icons only for statuses that still need text; full / underlined render nothing. */
+const GAP_STATUS_STYLE: Record<"ellipses" | "missing", { Icon: typeof Ellipsis; className: string }> = {
   ellipses: { Icon: Ellipsis, className: "text-amber-600 dark:text-amber-400" },
   missing: { Icon: CircleX, className: "text-red-600 dark:text-red-500" },
 }
@@ -60,11 +61,13 @@ interface IconProps {
   className?: string
 }
 
-/** The status icon with its tooltip; a button for the statuses a reader can fill in. */
+/** The gap icon with its tooltip; omitted when the full card text is already on the page. */
 export function ReferenceQuoteIcon({ status, title, onSuggest, className }: IconProps) {
-  const { Icon, className: tone } = STATUS_STYLE[status]
+  // Full text (with or without underlining) needs no badge — only [...] / missing do.
+  if (!canSuggestText(status)) return null
+  const { Icon, className: tone } = GAP_STATUS_STYLE[status]
   const info = REFERENCE_QUOTE_STATUS_INFO[status]
-  const clickable = canSuggestText(status) && !!onSuggest
+  const clickable = !!onSuggest
   const label = clickable ? `${info.label}: suggest the full text${title ? ` for ${title}` : ""}` : info.label
   const common = {
     "data-reference-quote-status": status,
@@ -246,15 +249,18 @@ interface StatusProps {
   title?: string
 }
 
-/** The icon, and its dialog, for one entry of a References page. */
+/** The gap icon, and its dialog, for one entry of a References page. */
 export function ReferenceQuoteStatus({ href, status, title = "" }: StatusProps) {
   const [open, setOpen] = useState(false)
   const target = splitReferenceHref(href)
   if (!isReferenceQuoteStatus(status)) return null
+  const needsSuggestion = canSuggestText(status)
   return (
     <>
-      <ReferenceQuoteIcon status={status} title={title} onSuggest={target ? () => setOpen(true) : undefined} />
-      {target && <SuggestTextDialog open={open} onOpenChange={setOpen} page={target.page} refId={target.refId} title={title} />}
+      <ReferenceQuoteIcon status={status} title={title} onSuggest={needsSuggestion && target ? () => setOpen(true) : undefined} />
+      {needsSuggestion && target && (
+        <SuggestTextDialog open={open} onOpenChange={setOpen} page={target.page} refId={target.refId} title={title} />
+      )}
     </>
   )
 }

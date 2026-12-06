@@ -14,6 +14,7 @@
  */
 
 import { useEffect, useRef } from "react";
+import type { FollowedChannel } from "../state/videoFollowedChannels";
 import { playlistIdFromQuery, type VideoPlaylist } from "../state/videoPlaylists";
 
 /** Options for {@link usePlaylistFromQuery}. */
@@ -24,7 +25,9 @@ export interface PlaylistFromQueryOptions {
   enabled: boolean;
   /** The user's own playlists on this device. */
   userPlaylists: readonly VideoPlaylist[];
-  /** Selects a playlist (writes the stored selection). */
+  /** Channels the user follows on this device. */
+  followedChannels?: readonly FollowedChannel[];
+  /** Selects a playlist or followed channel (writes the stored selection). */
   select: (id: string) => void;
   /** Called once the link's playlist is selected, to drop the parameter. */
   onApplied: () => void;
@@ -35,7 +38,14 @@ export interface PlaylistFromQueryOptions {
  *
  * @param options - See {@link PlaylistFromQueryOptions}.
  */
-export function usePlaylistFromQuery({ raw, enabled, userPlaylists, select, onApplied }: PlaylistFromQueryOptions): void {
+export function usePlaylistFromQuery({
+  raw,
+  enabled,
+  userPlaylists,
+  followedChannels = [],
+  select,
+  onApplied,
+}: PlaylistFromQueryOptions): void {
   const appliedRef = useRef<string | null>(null);
   const selectRef = useRef(select);
   const onAppliedRef = useRef(onApplied);
@@ -44,10 +54,10 @@ export function usePlaylistFromQuery({ raw, enabled, userPlaylists, select, onAp
 
   useEffect(() => {
     if (!enabled || raw === null || appliedRef.current === raw) return;
-    const id = playlistIdFromQuery(raw, userPlaylists);
+    const id = playlistIdFromQuery(raw, userPlaylists, followedChannels);
     if (!id) return;
     appliedRef.current = raw;
     selectRef.current(id);
     onAppliedRef.current();
-  }, [enabled, raw, userPlaylists]);
+  }, [enabled, raw, userPlaylists, followedChannels]);
 }

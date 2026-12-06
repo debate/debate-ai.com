@@ -30,13 +30,14 @@ function row(spec: {
   topPick?: boolean;
   description?: string;
   tournament?: string | null;
+  channel?: string;
 }): VideoRow {
   return tupleToVideoRow(
     [
       spec.id,
       spec.title ?? spec.id,
       spec.date,
-      "Channel",
+      spec.channel ?? "Channel",
       spec.views ?? 0,
       spec.description ?? "",
       spec.style ?? spec.category ?? null,
@@ -134,6 +135,23 @@ describe("filterVideoRows", () => {
 
   it("filters by lecture category slug", () => {
     expect(ids({ categoryKey: "demo_debates" })).toEqual(["lecture-demo"]);
+  });
+
+  it("filters by exact channel name, case-insensitively", () => {
+    const rows = [
+      row({ id: "a", date: "2025-09-01", style: 1, channel: "Victory Briefs" }),
+      row({ id: "b", date: "2025-09-02", style: 1, channel: "victory briefs" }),
+      row({ id: "c", date: "2025-09-03", style: 1, channel: "Other Channel" }),
+      row({ id: "d", date: "2025-09-04", style: 1, title: "Victory Briefs mention", channel: "Elsewhere" }),
+    ];
+    expect(filterVideoRows(rows, { channel: "Victory Briefs" }).map((r) => r.videoId)).toEqual([
+      "a",
+      "b",
+    ]);
+    expect(filterVideoRows(rows, { channel: "  VICTORY BRIEFS " }).map((r) => r.videoId)).toEqual([
+      "a",
+      "b",
+    ]);
   });
 
   it("lists a style's rounds under the collection that shares its name, as the SQL backend does", () => {

@@ -2,7 +2,7 @@
 /**
  * @fileoverview The past college team page: the hook that gathers
  * debatedata's tables, the NDT history and CEDA titles for a handle, and the
- * view that lists seasons, nationals results, high school results and the
+ * view that lists seasons, high school seasons, nationals results and the
  * all-time rank.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -149,11 +149,41 @@ describe("PastTeamProfileView", () => {
     expect(ndtLinks[0].href).toBe("https://nationaldebatetournament.org/tournament-results/2012-ndt-results/");
   });
 
+  it("lists high school seasons under Past seasons, including a different HS partner", async () => {
+    const root = await view({
+      ...team(),
+      school: "Georgetown University",
+      name: "Andrew Arsht & Andrew Markoff",
+      slug: "georgetown-arsht-markoff",
+      seasons: [{ season: 2013, entry: row(1, "Georgetown", "Arsht & Markoff") }],
+      ndt: [{ year: 2012, kind: "Championship" as const, team: "Andrew Arsht & Andrew Markoff" }],
+      ceda: [],
+    });
+    const text = root.textContent ?? "";
+    const past = text.indexOf("Past seasons");
+    const hs = text.indexOf("High school seasons");
+    const nationals = text.indexOf("National tournaments");
+    expect(past).toBeGreaterThanOrEqual(0);
+    expect(hs).toBeGreaterThan(past);
+    expect(nationals).toBeGreaterThan(hs);
+    expect(text).toContain("Andrew Markoff");
+    expect(text).toContain("with Zack Elias");
+    expect(text).toContain("Andrew Arsht");
+    expect(root.querySelector('[data-testid="past-team-hs-seasons"]')).toBeTruthy();
+  });
+
   it("omits sections that have no records", async () => {
-    const root = await view({ ...team(), seasons: [], ndt: [], ceda: [] });
+    const root = await view({
+      ...team(),
+      name: "Nobody & Nowhere",
+      seasons: [],
+      ndt: [],
+      ceda: [],
+    });
     const text = root.textContent ?? "";
     expect(text).not.toContain("Past seasons");
     expect(text).not.toContain("National tournaments");
+    expect(text).not.toContain("High school seasons");
   });
 
   it("shows the all-time NDT rank when the team has one", async () => {

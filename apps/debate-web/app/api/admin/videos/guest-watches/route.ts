@@ -1,0 +1,35 @@
+import { NextResponse } from "next/server";
+import { getAdminAccess } from "@/lib/auth/admin";
+import { getDBFromContext } from "@/lib/database/context";
+import {
+  ensureGuestWatchTable,
+  loadGuestWatchTotals,
+  loadTopGuestsByIp,
+  MAX_TOP_GUEST_IPS,
+} from "@/lib/videos/guest-watch-store";
+
+/**
+ * Admin analytics for signed-out video watching.
+ *
+ * GET — site-wide guest watch totals plus a leaderboard of guest IPs ranked
+ * by distinct videos watched. Addresses are salted hashes only.
+ */
+export async function GET(request: Request) {
+  const { isAdmin } = await getAdminAccess();
+  if (!isAdmin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
+  const limitParam = Number(new URL(request.url).searchParams.get("limit"));
+  const limit = Number.isFinite(limitParam) ? limitParam : MAX_TOP_GUEST_IPS;
+
+  const db = await getDBFromContext();
+  await ensureGuestWatchTable(db);
+  const [totals, topGuests] = await Promise.all([
+    loadGuestWatchTotals(db),
+    loadTopGuestsByIp(db, limit),
+  ]);
+
+  return NextResponse.json(
+    { totals, topGuests },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}

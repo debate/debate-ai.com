@@ -45,6 +45,8 @@ export interface FullDebate {
   year: number
   tournament: string
   round: string
+  /** openCaselist round `created_at` (ISO-ish text), when either side has one. */
+  createdAt: string | null
   aff: FullDebateSide
   neg: FullDebateSide
   /** Document ids that can be card-imported (stored with a positive cardCount or any stored HTML doc). */
@@ -151,6 +153,7 @@ export async function listFullDebates(
       year: first.year,
       tournament: affRound.tournament || negRound.tournament,
       round: affRound.round || negRound.round,
+      createdAt: affRound.createdAt || negRound.createdAt || null,
       aff,
       neg,
       importableDocumentIds,

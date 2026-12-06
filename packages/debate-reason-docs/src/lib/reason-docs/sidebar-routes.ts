@@ -59,15 +59,11 @@ export function showsReasonDocsPanels(pathname: string | null | undefined): bool
 }
 
 /**
- * True in the `/research/cards` subtree (the Research Workspace), where the
- * docs panels are the whole app sidebar — the same as `/reason-editor` — and
- * the sidebar is opened on arrival even if the reader had hidden it, so the
- * workspace always starts with Topic Starters and My Personal Documents on
- * screen (`AppSidebarShell`).
- *
- * The panels used to open as a second column inside the page, beside the
- * full Videos / tool tree; two sidebars side by side crowded the search, so
- * the tree now gives way to the documents here.
+ * True in the `/research/cards` subtree (Shared Cites / Research Workspace).
+ * The sidebar opens on arrival even if the reader had hidden it
+ * (`AppSidebarShell`), and the docs panels stack above the library tree so
+ * Shared Cites does not unmount the original sidebar. `/reason-editor` still
+ * replaces the tree with the panels alone.
  */
 export function isCardsWorkspacePath(pathname: string | null | undefined): boolean {
   if (!pathname) return false
