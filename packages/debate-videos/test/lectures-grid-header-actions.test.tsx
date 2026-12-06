@@ -133,12 +133,16 @@ describe("LecturesVideoGridView sticky search row", () => {
     expect(tail.indexOf('placeholder="Search..."')).toBeGreaterThan(-1);
   });
 
-  it("puts Watch history and Playlists beside Add to the library", () => {
+  it("puts icon-only Watch history and Playlists beside Add to the library", () => {
     const html = render();
     expect(html).toContain('aria-label="Submit a video or channel"');
     expect(html).toContain('data-testid="watch-history-toolbar"');
-    expect(html).toContain("Watch history");
+    expect(html).toContain('aria-label="Watch history"');
     expect(html).toContain('data-testid="playlists-toolbar-select"');
+    expect(html).toContain('aria-label="Playlists"');
+    expect(html).not.toMatch(/>Watch history</);
+    // Search flexes so these stay on the sticky row with the other controls.
+    expect(html).toContain("min-w-0 flex-1 max-w-2xl");
     // Order in the sticky row: submit, then history, then playlists.
     expect(html.indexOf('aria-label="Submit a video or channel"')).toBeLessThan(
       html.indexOf('data-testid="watch-history-toolbar"'),
