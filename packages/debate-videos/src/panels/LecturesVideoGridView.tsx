@@ -604,7 +604,9 @@ export function LecturesVideoGridView({
               : "border-transparent bg-transparent",
           )}
         >
-          <div className="w-full max-w-2xl">{searchBarNode}</div>
+          {/* flex-1 (not w-full) so Submit / history / playlists stay on this
+              row with the search bar instead of wrapping under it. */}
+          <div className="min-w-0 flex-1 max-w-2xl">{searchBarNode}</div>
           {/* Submit a video or channel to the moderators' review queue. */}
           <SubmitToLibraryButton />
           {/* Watch history + playlist picker — moved here from the Videos sidebar. */}

@@ -148,6 +148,7 @@ import {
   savedWordCountRounds,
 } from "../database/schema";
 import { SAVED_SQL_TOOLS } from "./saved-data";
+import { REBUTTAL_DRILLS_KEY, REBUTTAL_DRILLS_TOOL } from "./saved-rebuttal-drills";
 import { TOPIC_NOTES_KEY, TOPIC_NOTES_TOOL } from "./saved-topic-notes";
 import { ITEM_KINDS, type ItemKind } from "./saved-data-items";
 import { restoreOwnSettings } from "./saved-data-settings";
@@ -837,6 +838,10 @@ export async function restoreOwnSqlTools(
     const tool = Object.hasOwn(RESTORABLE_SQL_TOOLS, key) ? RESTORABLE_SQL_TOOLS[key] : undefined;
     if (key === TOPIC_NOTES_KEY) {
       skip(TOPIC_NOTES_TOOL.label, rows.length, "Restore doesn't bring these back yet; they stay in the file.");
+      continue;
+    }
+    if (key === REBUTTAL_DRILLS_KEY) {
+      skip(REBUTTAL_DRILLS_TOOL.label, rows.length, "Restore doesn't bring these back yet; they stay in the file.");
       continue;
     }
     if (!known) {

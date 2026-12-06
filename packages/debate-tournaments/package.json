@@ -1,7 +1,7 @@
 {
   "name": "@debate-ai/tournaments",
   "version": "0.1.0",
-  "description": "Tournament tabulation, invites, pairings, results and judge paradigms — upstream Tabroom (debate/debate-tournament-tabroom) vendored and adapted to Cloudflare Workers + D1, exporting its API handler, React UI and route table",
+  "description": "Tournament tabulation, invites, pairings, results and judge paradigms — upstream Tabroom via @debate-ai/tabroom, adapted to Cloudflare Workers + D1, exporting its API handler, React UI and route table",
   "type": "module",
   "author": "vtempest",
   "license": "RPL-1.5",
@@ -53,6 +53,7 @@
     "coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@debate-ai/tabroom": "workspace:*",
     "@radix-ui/react-label": "2.1.17",
     "@radix-ui/react-slot": "1.5.0",
     "@radix-ui/react-tabs": "^1.2.1",

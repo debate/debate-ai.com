@@ -92,7 +92,7 @@ export interface SideWeights {
 /** Static description of a dataset, available without loading its CSVs. */
 export interface RankingDatasetInfo {
   id: RankingDatasetId;
-  /** Human label, e.g. "HS Lincoln-Douglas". */
+  /** Human label, e.g. "HS Individual". */
   label: string;
   /** Narrower scope note, e.g. "Sep–Oct topic", when the dataset is a slice. */
   scope?: string;

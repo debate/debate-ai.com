@@ -3,6 +3,7 @@ import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import type { getDBFromContext } from "@/lib/database/context";
 import { findToolRecordCollection } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import { SAVED_SQL_TOOLS } from "./saved-data";
+import { exportOwnRebuttalDrillRows, exportOwnRebuttalDrills, REBUTTAL_DRILLS_KEY } from "./saved-rebuttal-drills";
 import { exportOwnTopicNoteRows, exportOwnTopicNotes, TOPIC_NOTES_KEY } from "./saved-topic-notes";
 import { exportOwnSettings } from "./saved-data-settings";
 import { documents, practiceVsAiDebates, savedCoachMaterialVersions, savedDrillSets, savedFlows, savedJudgeDecisions, savedRounds, savedSpeechSendLog, savedToolRecords, savedWordCountRounds } from "../database/schema";
@@ -688,8 +689,9 @@ export async function exportOwnSqlTools(
  * shape of **Export all**'s `moreSavedWork` part
  * (`{ exportedAt, moreSavedWork: { <key>: [...] }, moreSavedWorkTruncated }`)
  * with only that table, owner-scoped and oldest first. Returns `null` for a
- * key that is not in `SAVED_SQL_TOOLS` or `topicNotes` (topic-board notes,
- * `exportOwnTopicNotes`, which Restore doesn't read back yet). A table with no rows still gets a
+ * key that is not in `SAVED_SQL_TOOLS`, `topicNotes` (topic-board notes,
+ * `exportOwnTopicNotes`) or `rebuttalDrills` (`exportOwnRebuttalDrills`); Restore
+ * doesn't read those two back yet. A table with no rows still gets a
  * file, with an empty list. Coach materials carry their earlier versions
  * ({@link attachCoachMaterialVersions}). **Restore from export…** reads it
  * back for the tables in `RESTORABLE_SQL_TOOLS` (all of them today).
@@ -702,6 +704,7 @@ export async function exportOwnSqlTool(
   maxRows = EXPORT_MAX_ITEMS,
 ): Promise<SavedDataArchive | null> {
   if (key === TOPIC_NOTES_KEY) return exportOwnTopicNotes(db, userId, now, maxRows);
+  if (key === REBUTTAL_DRILLS_KEY) return exportOwnRebuttalDrills(db, userId, now, maxRows);
   if (!SAVED_SQL_TOOLS.some((tool) => tool.key === key)) return null;
   const { moreSavedWork, truncated } = await exportOwnSqlTools(db, userId, maxRows, key);
   const file = { exportedAt: now.toISOString(), moreSavedWork: { [key]: moreSavedWork[key] ?? [] }, moreSavedWorkTruncated: truncated };
@@ -729,10 +732,16 @@ export async function exportAllOwnSavedData(db: AccountDB, userId: string, now =
   archive.toolRecords = tools.toolRecords;
   archive.toolRecordsTruncated = tools.truncated;
   const sqlTools = await exportOwnSqlTools(db, userId, maxPerKind);
-  // Topic-board notes ride along under `moreSavedWork.topicNotes` (`saved-topic-notes.ts`); Restore skips them for now.
+  // Topic-board notes and rebuttal drills ride along under `moreSavedWork.topicNotes` /
+  // `moreSavedWork.rebuttalDrills` (`saved-topic-notes.ts`, `saved-rebuttal-drills.ts`); Restore skips them for now.
   const notes = await exportOwnTopicNoteRows(db, userId, maxPerKind);
-  archive.moreSavedWork = { ...sqlTools.moreSavedWork, [TOPIC_NOTES_KEY]: notes.rows };
-  archive.moreSavedWorkTruncated = notes.truncated ? [...sqlTools.truncated, TOPIC_NOTES_KEY] : sqlTools.truncated;
+  const drills = await exportOwnRebuttalDrillRows(db, userId, maxPerKind);
+  archive.moreSavedWork = { ...sqlTools.moreSavedWork, [TOPIC_NOTES_KEY]: notes.rows, [REBUTTAL_DRILLS_KEY]: drills.rows };
+  archive.moreSavedWorkTruncated = [
+    ...sqlTools.truncated,
+    ...(notes.truncated ? [TOPIC_NOTES_KEY] : []),
+    ...(drills.truncated ? [REBUTTAL_DRILLS_KEY] : []),
+  ];
   archive.settings = await exportOwnSettings(db, userId);
   return { filename: `debate-ai-saved-data-${now.toISOString().slice(0, 10)}.json`, body: JSON.stringify(archive, null, 2) };
 }

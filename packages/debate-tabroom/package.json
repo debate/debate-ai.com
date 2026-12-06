@@ -1,0 +1,53 @@
+{
+  "name": "@debate-ai/tabroom",
+  "version": "0.1.0",
+  "description": "Vendored Tabroom (debate/debate-tournaments) API subset Debate AI runs on Cloudflare Workers + D1 — reachable routers, helpers, controllers, and @tabroom/types",
+  "type": "module",
+  "author": "vtempest",
+  "license": "RPL-1.5",
+  "homepage": "https://github.com/debate/debate-ai.com/tree/master/packages/debate-tabroom#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/debate/debate-ai.com.git",
+    "directory": "packages/debate-tabroom"
+  },
+  "bugs": {
+    "url": "https://github.com/debate/debate-ai.com/issues"
+  },
+  "main": "./src/types/index.ts",
+  "types": "./src/types/index.ts",
+  "exports": {
+    "./package.json": "./package.json",
+    "./types": "./src/types/index.ts",
+    "./types/*": "./src/types/*",
+    "./*": "./src/*"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "upstream.json"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "html-to-text": "^10.0.1",
+    "kysely": "^0.29.9",
+    "luxon": "^3.7.2",
+    "router": "^2.3.0",
+    "sanitize-html": "^2.18.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@vitest/coverage-v8": "^5.1.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1"
+  }
+}
