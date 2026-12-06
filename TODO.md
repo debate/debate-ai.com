@@ -4,7 +4,7 @@ Idea: "integrate all the tools, user settings, link flows/docs/debates to users 
 Takes the first part of PR #2522's follow-up: the dev-docs `debate-speech-writer` Known gap "the 'not on this device'
 note shows before the account merge settles" for coach materials. (Also synced: PR #2522 has merged.)
 
-- [ ] **Coach material deep links wait for the account merge** (branch `claude/gifted-babbage-3wle3f`):
+- [ ] **Coach material deep links wait for the account merge** (branch `claude/gifted-babbage-3wle3f`, PR #2528):
       `CoachMaterialsPanel` uses `useCoachMaterialsSync`'s existing `ready` / `synced` flags. While the one-time
       merge runs, a `?material=<id>` that isn't here yet shows "Looking for the linked material in your account…";
       after it settles the note says the material isn't on this device or in your account, or that the account
