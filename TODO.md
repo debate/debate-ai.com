@@ -4,7 +4,7 @@ Idea: "integrate all the tools, user settings, link flows/docs/debates to users 
 Earlier slices are open as PRs #2431–#2443, each tracking its own follow-ups. This run takes PR #2443's follow-up
 "a round-wide prep note has no page that opens one round's summary":
 
-- [ ] **Open `/summaries` on one round** (branch `claude/gifted-babbage-ozlfel`, based on master, not stacked):
+- [ ] **Open `/summaries` on one round** (branch `claude/gifted-babbage-ozlfel`, PR #2447, based on master, not stacked):
       `buildFlowSummaryOpenHref` / `FLOW_SUMMARY_LINK_PARAM` in `debate-practice-drills/src/state/flowSummaries.ts`;
       `/summaries?round=<roundId>` outlines and scrolls to that round's card (via `useLinkedItem`), and a round with
       no summary on this device shows a note and starts the "Generate from raw speech text" Round ID on it.
