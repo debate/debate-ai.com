@@ -1,3 +1,23 @@
+# Account data & tool integration (scheduled run, 2026-12-06 p)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the dev-docs `debate-videos.mdx` Known gap "Settings → Tool data → Manage does not link private playlists
+yet" — unblocked now that the per-record links (`toolRecordItemHref`) are on master. (Open follow-ups of PRs
+#2511, #2513, #2517, #2521 and #2522 wait on those PRs, so they were skipped.)
+
+- [ ] **Manage opens private playlists on My Playlists** (branch `claude/gifted-babbage-gvd10d`):
+      `toolRecordItemHref` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts` links a
+      `debateVideoPlaylists` record that isn't public to `videoPlaylistLibraryPath(id)` →
+      `/videos/favorites?playlist=<id>`, which `usePlaylistFromQuery` selects (and waits for the sign-in merge
+      when the playlist isn't on the device yet). Public playlists still open `/videos/playlists/<id>`.
+      - [x] Acceptance: private / no `isPublic` / non-boolean `isPublic` → My Playlists link, id URL-encoded and
+            trimmed; record `id` first, else the row's client id; blank, over `PLAYLIST_ID_MAX` (100) or
+            control-character ids keep the tool page.
+      - [x] Tests: `lib/saved-data/__tests__/saved-tool-record-items.test.ts` (two new cases, one updated).
+      - [x] Docs: `features/app-ui.mdx`, dev-docs `setup/app-schema.md`, `packages/debate-videos.mdx` (Known gap
+            removed).
+      - [ ] Reviewed and merged (In Progress until then).
+
 # Account data & tool integration (scheduled run, 2026-12-06 g)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
