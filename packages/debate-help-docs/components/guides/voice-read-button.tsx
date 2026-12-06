@@ -3,7 +3,7 @@
  * @file voice-read-button.tsx
  * @description The "Voice" button on the Synergy Slayer of Critiques pages,
  * after the Underlining toggle. It reads the page aloud top to bottom,
- * paragraph by paragraph, scrolling to and outlining the passage being read.
+ * sentence by sentence, scrolling to and faintly outlining the sentence being read.
  * With the Underlining toggle on it reads every underlined/highlighted word
  * on the page; off, it reads all the text. Figures are never read
  * (`voice-read-text.ts` picks the text). Escape or leaving the page stops it.
@@ -46,9 +46,11 @@
  * **Shared Kokoro cache.** Every paragraph is first looked up in the site's
  * R2 cache of Kokoro paragraphs (`/api/tts/cache`, in the Settings Kokoro
  * voice), which anyone can play, signed in or not. With Local Kokoro on,
- * Kokoro makes one whole paragraph at a time, the button shows
- * "Kokoro 3/12 42%" with a fill bar while it does, and a signed-in
- * reader's finished paragraphs are uploaded there for everyone after them.
+ * Kokoro synthesizes one sentence at a time so reading starts as soon as the
+ * first sentence is ready; the button shows "Kokoro 3/12 42%" with a fill
+ * bar while a paragraph is in progress, and a signed-in reader's finished
+ * paragraphs (sentences joined) are uploaded there for everyone after them.
+ * While speaking, the active sentence gets a faint outline box.
  *
  * **Nothing is dropped.** A paragraph neither engine could voice, or a clip
  * that won't play, is spoken by the browser's own voice. All clips play
@@ -74,8 +76,10 @@ import { activeWordIndex, locateWord, sentenceStart, wordAtCharacter } from "./v
 
 /** The page content Voice reads (`SYNERGY_SLAYER_CLASS` in routes/docs-page.tsx). */
 const CONTENT_SELECTOR = ".synergy-slayer-doc"
-/** Set on the passage being read; `styles/docs.css` outlines it. */
+/** Set on the sentence (or passage) being read; `styles/docs.css` outlines it faintly. */
 const READING_ATTRIBUTE = "data-voice-reading"
+/** Sentence wrappers from `rehype-sentences` (`data-sentence="N"`). */
+const SENTENCE_SELECTOR = "[data-sentence]"
 /** Set on `<html>` by the Marks menu's Show annotations switch (`highlight-toggle.tsx`); "off" means read everything. */
 const HIGHLIGHT_ATTRIBUTE = "data-debate-highlights"
 
@@ -146,6 +150,19 @@ function wordsIn(text: string): string[] {
 function wordsBefore(text: string, index: number): number {
   const before = wordsIn(text.slice(0, index)).length
   return before > 0 && /\S/.test(text[index - 1] ?? "") && /\S/.test(text[index] ?? "") ? before - 1 : before
+}
+
+/**
+ * The sentence element on the page for `word` (`[data-sentence]`), else the
+ * passage `fallback` so reading still has something to outline.
+ */
+export function readingOutlineTarget(
+  word: { start: { node: Node } | null } | undefined,
+  fallback: Element,
+): Element {
+  const node = word?.start?.node
+  const el = node instanceof Element ? node : node?.parentElement
+  return el?.closest(SENTENCE_SELECTOR) ?? fallback
 }
 
 /**
@@ -527,10 +544,11 @@ export function VoiceReadButton({
     let speedListener: [event: string, listener: () => void] | null = null
     let onSpeed: (() => void) | null = null
     try {
-      const [voice, kokoro, paragraphs] = await Promise.all([
+      const [voice, kokoro, paragraphs, cacheKey] = await Promise.all([
         import("@debate-ai/editor/read-voice"),
         import("@debate-ai/editor/kokoro"),
         import("@debate-ai/editor/kokoro-paragraphs"),
+        import("@debate-ai/editor/kokoro-cache-key"),
       ])
       const sharedCache = paragraphs.defaultKokoroAudioCache()
       // Read at each paragraph, so a voice picked in the menu takes over from the next one.
@@ -592,27 +610,33 @@ export function VoiceReadButton({
         }
         return kokoroAt
       }
+      // How many sentences of the paragraph Kokoro has finished (for the fill bar).
+      const sentenceDone = new Map<string, number>()
+      let kokoroModel: Awaited<ReturnType<typeof kokoro.loadKokoro>> | null = null
       const queue = new VoiceQueue(
         texts,
         {
-          // Whole paragraphs, with a percentage each, uploaded to the shared cache when done.
+          // One sentence at a time; playback starts after the first. Finished
+          // paragraphs are joined and uploaded after the unit is read below.
           kokoro: kokoroSupported
-            ? async (text) => {
-                const index = kokoroIndex(text)
-                const blob = await paragraphs.kokoroParagraphAudio(text, pieceVoice(text), {
-                  signal,
-                  cache: sharedCache,
-                  lookup: false,
-                  onProgress: (fraction) => {
-                    if (signal.aborted) return
-                    setParagraphProgress(fraction < 1 ? { index, count: texts.length, fraction } : null)
-                  },
-                })
-                if (!blob) throw new Error("Voice stopped")
-                return blob
+            ? async (sentence, paragraph) => {
+                const index = kokoroIndex(paragraph)
+                const voiceId = pieceVoice(paragraph)
+                const chunks = kokoro.speechChunks(paragraph, undefined, { packNeighbors: false })
+                kokoroModel ??= await kokoro.loadKokoro()
+                if (signal.aborted) throw new Error("Voice stopped")
+                const audioClip = await kokoroModel.generate(sentence, voiceId ? { voice: voiceId } : {})
+                if (signal.aborted) throw new Error("Voice stopped")
+                const done = (sentenceDone.get(paragraph) ?? 0) + 1
+                sentenceDone.set(paragraph, done)
+                const fraction = Math.min(1, done / Math.max(1, chunks.length))
+                if (!signal.aborted) {
+                  setParagraphProgress(fraction < 1 ? { index, count: texts.length, fraction } : null)
+                }
+                return audioClip.toBlob()
               }
             : null,
-          kokoroChunks: (text) => [text],
+          kokoroChunks: (text) => kokoro.speechChunks(text, undefined, { packNeighbors: false }),
           // The site speaks for a part set to Cloudflare, when local Kokoro is off or unsupported, and while the model is still downloading.
           cloud: (text, cloudSignal) =>
             kokoroSupported && kokoroReady
@@ -631,7 +655,7 @@ export function VoiceReadButton({
         marked?.removeAttribute(READING_ATTRIBUTE)
         element.setAttribute(READING_ATTRIBUTE, "")
         marked = element
-        element.scrollIntoView({ block: "center", behavior: "smooth" })
+        element.scrollIntoView({ block: "nearest", behavior: "smooth" })
       }
 
       for (let i = 0; i < pieces.length && !signal.aborted; i++) {
@@ -644,21 +668,25 @@ export function VoiceReadButton({
         }
         /** Index in the passage's words of the next word to be spoken. */
         let cursor = piece.firstWord
-        /** Words of `text` are the next ones spoken; the ball follows them. */
+        /** Words of `text` are the next ones spoken; the ball follows them and the sentence is outlined. */
         const follow = (text: string) => {
           const words = wordsIn(text)
           const first = cursor
           cursor += words.length
+          const track = (word: (typeof piece.block.words)[number] | undefined) => {
+            ball.show(word)
+            outline(readingOutlineTarget(word, piece.element))
+          }
           return {
-            onProgress: (fraction: number) => ball.show(piece.block.words[first + activeWordIndex(words, fraction)]),
-            onBoundary: (charIndex: number) => ball.show(piece.block.words[first + wordAtCharacter(words, charIndex)]),
+            onProgress: (fraction: number) => track(piece.block.words[first + activeWordIndex(words, fraction)]),
+            onBoundary: (charIndex: number) => track(piece.block.words[first + wordAtCharacter(words, charIndex)]),
           }
         }
         let shown = false
         for await (const clip of unit.read(signal)) {
           if (!shown) {
             shown = true
-            outline(piece.element)
+            outline(readingOutlineTarget(piece.block.words[piece.firstWord], piece.element))
             setEngine(clip.source)
             setStatus("reading")
           }
@@ -668,10 +696,23 @@ export function VoiceReadButton({
             await speakWithBrowser(clip.text, speed, signal, hooks)
           }
         }
+        // A paragraph Kokoro finished here: join its sentences and share them.
+        if (
+          unit.source === "kokoro" &&
+          unit.clips.length > 0 &&
+          piece.text.length <= cacheKey.MAX_CACHED_TEXT_CHARS
+        ) {
+          void cacheKey
+            .concatWavs(unit.clips.map((c) => c.blob))
+            .then((joined) => {
+              if (joined) void sharedCache.put(piece.text, pieceVoice(piece.text), joined)
+            })
+            .catch(() => {})
+        }
         // Text neither engine voiced is spoken by the browser: nothing is skipped.
         for (const text of unit.missing) {
           if (signal.aborted) break
-          outline(piece.element)
+          outline(readingOutlineTarget(piece.block.words[piece.firstWord], piece.element))
           setStatus("reading")
           await speakWithBrowser(text, speed, signal, { pause, ...follow(text) })
         }

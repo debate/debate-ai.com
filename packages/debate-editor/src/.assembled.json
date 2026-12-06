@@ -1,5 +1,5 @@
 {
-  "inputs": "76a54d09670827d314b14bb2754ed4b7a373eebbdd1856bba627098c9304124b",
+  "inputs": "2143f7ef358e56d7c6871ae2417329716b9b2fe0ca745a0d2335f1d5ed635a87",
   "commit": "caf5a5b08e75f3775959a9c7d7c102f4083ac267",
   "files": {
     "anchor-docx.ts": "34b27935de777e67276f75545b08245439af6fd5b576b86b3bf6383693e96ad8",
@@ -175,8 +175,8 @@
     "editor/keybindings-editor.ts": "406042bace8da972be468cfa4290296efdb6926768155b38e467e6c1afeeb03b",
     "editor/keyboard-macros.ts": "be9b24042f6822c80b412f5941c2b9a1b2603761aac52b06fece01e1be9becbd",
     "editor/kokoro-audio-key.ts": "afa255f34bf3633b2b053ca87b1a03034efc8631064cbdeeecafa9121f83e69c",
-    "editor/kokoro-browser-tts.ts": "8b145b02802fb0a93187db0c632c79da03865e2a03674e955a19d2ecadf3cab0",
-    "editor/kokoro-paragraph-audio.ts": "7e88b5d8d0ea7fda7f5737df909f2c70ac05af980278f3111c5153444a6d3e53",
+    "editor/kokoro-browser-tts.ts": "7cbba8c47707b9277837842624179ac7399ea81e622d9767e0276278eb76d8c7",
+    "editor/kokoro-paragraph-audio.ts": "48441763ebd222da1ccff74b2f9fd8a7c6b4e94caa8838300c4cdc5e90c0966f",
     "editor/kokoro-worker.ts": "990595397694f7dc28bb74042b1cdca7e24bf9643f5f8f1e7fdf3b5a76c7bef1",
     "editor/learn-anchor.ts": "74957f521225a71432cfcc9aec8ed946529ab8ef164b1e4a52ee34ada885e2a7",
     "editor/learn-cards-client.ts": "e353bf74146ae0ec7b48e1f2d42c27c8be78f36bbf332acfb8864c6f66181ec6",

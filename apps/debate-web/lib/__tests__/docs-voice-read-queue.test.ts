@@ -163,4 +163,50 @@ describe("VoiceQueue", () => {
     expect(out.map((u) => u.clips.map((c) => c.source))).toEqual([[], ["cache"], []])
     expect(out.map((u) => u.missing)).toEqual([["miss"], [], ["miss again"]])
   })
+
+  it("yields the first sentence before later sentences of the same paragraph finish", async () => {
+    const signal = new AbortController().signal
+    let releaseRest!: () => void
+    const restGate = new Promise<void>((resolve) => {
+      releaseRest = resolve
+    })
+    let calls = 0
+    const seenParagraphs: string[] = []
+    const queue = new VoiceQueue(
+      ["First sentence. Second sentence. Third."],
+      {
+        kokoro: async (sentence, paragraph) => {
+          calls += 1
+          seenParagraphs.push(paragraph)
+          if (calls > 1) await restGate
+          return blob(sentence)
+        },
+        kokoroChunks: (text) => text.split(/(?<=\.)\s+/),
+        cloud: async () => null,
+      },
+      signal,
+    )
+    queue.start()
+    queue.playing(0)
+    const iter = queue.units[0]!.read(signal)[Symbol.asyncIterator]()
+    const first = await iter.next()
+    expect(first.done).toBe(false)
+    expect(first.value?.text).toBe("First sentence.")
+    expect(seenParagraphs[0]).toBe("First sentence. Second sentence. Third.")
+    let secondDone = false
+    const secondPromise = iter.next().then((result) => {
+      secondDone = true
+      return result
+    })
+    await sleep(15)
+    expect(secondDone).toBe(false)
+    releaseRest()
+    const second = await secondPromise
+    expect(second.done).toBe(false)
+    expect(second.value?.text).toBe("Second sentence.")
+    // Drain the rest.
+    while (!(await iter.next()).done) {
+      /* continue */
+    }
+  })
 })

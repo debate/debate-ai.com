@@ -6,7 +6,7 @@
  *
  * Tabroom serves a judge two ways, both behind a signed-in Tabroom session:
  *
- * - **The API** (`indexcards`, vendored under `vendor/tabroom-build`):
+ * - **The API** (`indexcards`, in `@debate-ai/tabroom`):
  *   `GET /v1/rest/paradigms/:personId` answers `ParadigmDetails`
  *   (`{ id, name, lastReviewed, paradigm, certifications }`, `paradigm`
  *   being HTML) and `GET /v1/rest/paradigms/:personId/record` answers

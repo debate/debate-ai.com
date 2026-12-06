@@ -258,6 +258,18 @@ function assertNoIdLessKv(cfg, path = "") {
 }
 assertNoIdLessKv(config);
 
+// Drop Observability destinations (Sentry OTLP, …). They are dashboard
+// resources that production uses; remote preview does not need them and they
+// have caused noisy startup failures when missing in the account.
+if (config.observability && typeof config.observability === "object") {
+  for (const key of ["logs", "traces"]) {
+    const section = config.observability[key];
+    if (section && typeof section === "object" && Array.isArray(section.destinations)) {
+      delete section.destinations;
+    }
+  }
+}
+
 writeFileSync(dest, `${JSON.stringify(config, null, 2)}\n`);
 console.log(`Smoke wrangler config → ${dest}`);
 NODE
@@ -298,8 +310,47 @@ prepare_smoke_wrangler_config
 log_has_fatal_wrangler_error() {
   [[ -f "${WRANGLER_LOG}" ]] || return 1
   # Fail fast instead of waiting out the readiness timeout when wrangler aborts
-  # on missing KV id or similar UserErrors.
-  grep -Eq 'must have an "id" field|UserError:|ERROR.*DB_BACKUPS_KV|Missing entry-point|Could not resolve entry' "${WRANGLER_LOG}" 2>/dev/null
+  # on missing KV id or similar UserErrors. Keep this narrow — a broad
+  # "✘ [ERROR]" match can false-positive on retryable remote upload noise.
+  grep -Eq 'must have an "id" field|UserError:|ERROR.*DB_BACKUPS_KV|Missing entry-point|Could not resolve entry|Would you like to continue|Authentication error|login with `wrangler login`|In a non-interactive environment' "${WRANGLER_LOG}" 2>/dev/null
+}
+
+log_shows_wrangler_ready() {
+  [[ -f "${WRANGLER_LOG}" ]] || return 1
+  # Wrangler 3/4 prints "Ready on http://127.0.0.1:PORT" once the proxy listens.
+  grep -Eq "Ready on https?://(127\.0\.0\.1|localhost):${PORT}\b|Ready on https?://\[::1\]:${PORT}\b" "${WRANGLER_LOG}" 2>/dev/null
+}
+
+# Readiness probe MUST use connect/max timeouts. Master Build run 47514432104
+# hung ~6h on Critical deploy tests: first curl got connection-refused, then a
+# later attempt connected to a half-ready wrangler/workerd proxy and blocked
+# forever (no --max-time). Orphan curl was still alive at cancel. Without a
+# deadline we never fall back from --remote to local.
+curl_probe() {
+  local url="$1"
+  # Plain UA for readiness — Googlebot triggers vinext's HTML-limited-bots
+  # prerender path (next.config.mjs), which is heavier than we need just to
+  # prove the listener is up. Puppeteer checks still use the crawler UA.
+  curl -sS \
+    --connect-timeout "${SMOKE_CURL_CONNECT_TIMEOUT:-2}" \
+    --max-time "${SMOKE_CURL_MAX_TIME:-8}" \
+    -A "debate-deploy-smoke-ready/1.0" \
+    -o /dev/null \
+    -w "%{http_code}" \
+    "${url}" 2>/dev/null
+}
+
+http_ready() {
+  local code
+  code="$(curl_probe "${BASE_URL}/" || true)"
+  # Any HTTP response means the Worker accepted the connection. 5xx during
+  # cold start still counts as "up" for the gate; Puppeteer enforces real OK.
+  [[ "${code}" =~ ^[1-5][0-9][0-9]$ ]]
+}
+
+tcp_listening() {
+  # Bash /dev/tcp: cheap "is anything bound?" check without hanging on HTTP.
+  (exec 3<>"/dev/tcp/127.0.0.1/${PORT}") 2>/dev/null
 }
 
 start_wrangler() {
@@ -312,6 +363,9 @@ start_wrangler() {
   echo "  --config ${SMOKE_WRANGLER}"
   (
     cd "${APP_ABS}"
+    # CI/non-interactive: never block on wrangler prompts (telemetry, migrations).
+    export CI="${CI:-true}"
+    export WRANGLER_SEND_METRICS="${WRANGLER_SEND_METRICS:-false}"
     # New session so cleanup can kill the whole tree (bunx → wrangler → workerd).
     if command -v setsid >/dev/null 2>&1; then
       setsid bunx wrangler "${args[@]}" >"${WRANGLER_LOG}" 2>&1 &
@@ -323,14 +377,36 @@ start_wrangler() {
 }
 
 wait_for_ready() {
-  local attempts="${1:-60}"
-  local ready=0
-  echo "Waiting for ${BASE_URL} to accept connections…"
-  for _ in $(seq 1 "${attempts}"); do
-    if curl -fsS -A "Googlebot/2.1" "${BASE_URL}/" -o /dev/null; then
-      ready=1
+  # Wall-clock deadline so a hung HTTP proxy cannot stall the deploy gate.
+  # Default 90s matches the old ~45×2s remote budget; override via SMOKE_READY_TIMEOUT_SEC.
+  local deadline_sec="${1:-${SMOKE_READY_TIMEOUT_SEC:-90}}"
+  local started ready=0
+  local last_log_dump=0
+  local noted_ready_without_http=0
+  started="$(date +%s)"
+  echo "Waiting for ${BASE_URL} to accept connections (deadline ${deadline_sec}s)…"
+  while true; do
+    local now elapsed
+    now="$(date +%s)"
+    elapsed=$((now - started))
+    if (( elapsed >= deadline_sec )); then
+      echo "Smoke gate: readiness deadline (${deadline_sec}s) reached"
       break
     fi
+
+    if http_ready; then
+      ready=1
+      echo "Smoke gate: ${BASE_URL} responded over HTTP after ${elapsed}s"
+      break
+    fi
+
+    # Ready-on-log alone is not success (proxy can print Ready then hang on
+    # fetch). Note it once for the Actions log; keep probing until deadline.
+    if [[ "${noted_ready_without_http}" -eq 0 ]] && log_shows_wrangler_ready; then
+      noted_ready_without_http=1
+      echo "Smoke gate: wrangler reported Ready but HTTP not responding yet (${elapsed}s)"
+    fi
+
     if log_has_fatal_wrangler_error; then
       echo "Smoke gate: wrangler log shows a fatal config/startup error — stopping wait early"
       return 3
@@ -338,8 +414,18 @@ wait_for_ready() {
     if [[ -f "${PID_FILE}" ]]; then
       pid="$(cat "${PID_FILE}")"
       if ! kill -0 "${pid}" 2>/dev/null; then
+        echo "Smoke gate: wrangler process exited before becoming ready"
         return 2
       fi
+    fi
+
+    # Progress breadcrumb so Actions logs are not a single refused curl then silence.
+    if (( elapsed - last_log_dump >= 15 )); then
+      last_log_dump="${elapsed}"
+      local tcp="no"
+      if tcp_listening; then tcp="yes"; fi
+      echo "Smoke gate: still waiting (${elapsed}s, tcp=${tcp}). Wrangler log tail:"
+      tail -n 15 "${WRANGLER_LOG}" 2>/dev/null || true
     fi
     sleep 2
   done
@@ -363,14 +449,16 @@ fi
 if [[ "${TRY_REMOTE}" -eq 1 ]]; then
   echo "Smoke gate: trying wrangler dev --remote (D1 sql preferred)"
   start_wrangler "${WRANGLER_BASE[@]}" --remote
-  if wait_for_ready 45; then
+  # 90s wall clock (was 45 attempts × 2s). Curl probes now have --max-time so a
+  # half-open remote proxy cannot stall past this and block the local fallback.
+  if wait_for_ready "${SMOKE_REMOTE_READY_TIMEOUT_SEC:-90}"; then
     REQUIRE_SQL="true"
     echo "Smoke gate: remote Worker is up (SMOKE_REQUIRE_SQL=true)"
   else
     echo "::warning::Smoke gate: remote wrangler did not become ready; falling back to local."
-    tail -n 40 "${WRANGLER_LOG}" || true
+    tail -n 80 "${WRANGLER_LOG}" || true
     start_wrangler "${WRANGLER_BASE[@]}"
-    if ! wait_for_ready 60; then
+    if ! wait_for_ready "${SMOKE_LOCAL_READY_TIMEOUT_SEC:-120}"; then
       echo "::error::Smoke gate: local wrangler also failed to become ready. Last log lines:"
       tail -n 80 "${WRANGLER_LOG}" || true
       exit 1
@@ -379,7 +467,7 @@ if [[ "${TRY_REMOTE}" -eq 1 ]]; then
 else
   echo "Smoke gate: wrangler dev local (JSON data-path fallback allowed)"
   start_wrangler "${WRANGLER_BASE[@]}"
-  if ! wait_for_ready 60; then
+  if ! wait_for_ready "${SMOKE_LOCAL_READY_TIMEOUT_SEC:-120}"; then
     echo "::error::Smoke gate: timed out waiting for ${BASE_URL}. Last log lines:"
     tail -n 80 "${WRANGLER_LOG}" || true
     exit 1

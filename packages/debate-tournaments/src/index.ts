@@ -1,5 +1,5 @@
 /**
- * @debate-ai/tournaments — upstream Tabroom (debate/debate-tournaments, vendored via `vendor/tabroom-build`) as
+ * @debate-ai/tournaments — upstream Tabroom (debate/debate-tournaments, via `@debate-ai/tabroom`) as
  * a debate-ai.com package.
  *
  *  - `debate-tournaments`         route table + React UI (client-safe)

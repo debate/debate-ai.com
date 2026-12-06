@@ -244,12 +244,26 @@ function pack(parts: string[], max: number, joiner: string): string[] {
   return out;
 }
 
+export interface SpeechChunkOptions {
+  /**
+   * When true (default), neighbouring short sentences are packed into one
+   * piece up to `max`. When false, each sentence (or clause of a long one) is
+   * its own piece so playback can start after the first sentence without
+   * waiting on the next.
+   */
+  packNeighbors?: boolean;
+}
+
 /**
  * `text` cut into pieces of at most `max` characters for the model:
  * sentences first, then clauses at commas or semicolons, then words. A
  * single word longer than `max` stays whole.
  */
-export function speechChunks(text: string, max = KOKORO_CHUNK_CHARS): string[] {
+export function speechChunks(
+  text: string,
+  max = KOKORO_CHUNK_CHARS,
+  options: SpeechChunkOptions = {},
+): string[] {
   const clean = text.replace(/\s+/g, ' ').trim();
   if (!clean) return [];
   const sentences = clean.split(/(?<=[.!?…])\s+/);
@@ -264,13 +278,13 @@ export function speechChunks(text: string, max = KOKORO_CHUNK_CHARS): string[] {
       else pieces.push(...pack(clause.split(' '), max, ' '));
     }
   }
-  return pack(pieces, max, ' ');
+  return options.packNeighbors === false ? pieces : pack(pieces, max, ' ');
 }
 
 /**
- * Speaks `text` in the Kokoro `voice`, yielding one WAV blob per piece of
- * `speechChunks`. Stops (without throwing) once `signal` aborts; a model
- * download or generation error is thrown to the caller.
+ * Speaks `text` in the Kokoro `voice`, yielding one WAV blob per sentence
+ * (or piece of a long sentence). Stops (without throwing) once `signal`
+ * aborts; a model download or generation error is thrown to the caller.
  */
 export async function* streamKokoroSpeech(
   text: string,
@@ -278,7 +292,8 @@ export async function* streamKokoroSpeech(
   signal?: AbortSignal,
   load: () => Promise<KokoroModel> = loadKokoro,
 ): AsyncGenerator<Blob, void, void> {
-  const chunks = speechChunks(text);
+  // One sentence at a time so the first clip is ready without packing in more.
+  const chunks = speechChunks(text, KOKORO_CHUNK_CHARS, { packNeighbors: false });
   if (!chunks.length) return;
   const tts = await load();
   for (const chunk of chunks) {
