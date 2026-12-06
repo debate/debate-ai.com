@@ -13,6 +13,11 @@ default is the current HS policy topic (national health insurance, single-payer
 aff, neg disads). Prep is the one non-Go-ported backend piece: `backend/case-prep.ts`
 builds a case brief from cards the client found via the host's `/api/search`,
 and must keep working with `model: null` (it falls back to the cards alone).
+Debate History's **Open as doc** (`ui/history-doc.ts` + `client/saveRoundAsDoc`)
+is the package's one call outside `/api/vsbot` besides `/api/search`: it posts a
+round as Debate Editor HTML to the host's `/api/doc/documents` with
+`requireAccount: true`. It talks HTTP only — don't import `@debate-ai/reason-docs`
+or `@debate-ai/editor` for it.
 
 A full timed debate round against an AI opponent: a Node/TypeScript port of the
 Go `arguehub` vs-bot backend — 13 bot personalities, prompt construction, AI

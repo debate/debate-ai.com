@@ -27,7 +27,10 @@ drops out of My Files. `lib/reason-docs/doc-parent.ts` holds the rule:
 answers 400 with the reason and writes nothing; someone else's folder reads as
 missing so the answer doesn't confirm it exists. `parseDocumentPatch`
 type-checks `title` / `content` / `parentId` first, so a wrong type is a 400
-rather than a 500. The walk up the tree reads one row at a time through
+rather than a 500. `POST` also takes `requireAccount: true` from callers
+saving account data into a new file (Practice vs AI's **Open as doc**): with
+no session it answers 401 and writes nothing, instead of creating an anonymous
+row. The walk up the tree reads one row at a time through
 `apps/debate-web/lib/api/document-tree.ts` and stops at `MAX_FOLDER_DEPTH`
 or on a cycle already in the data.
 
