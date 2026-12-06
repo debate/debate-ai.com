@@ -1,8 +1,10 @@
 /**
- * @fileoverview The stacked date badge: the two-digit year in a filled orange
- * badge, the upload month in a smaller outlined badge colored per month under
- * it, and the topic season ("25-26") in small type under that. The watch
- * page header and the list rows share it so the date reads the same in both.
+ * @fileoverview The stacked date badge: topic emoji + season years (publish
+ * year large, the other half small) in a filled orange badge, then the upload
+ * month in a smaller outlined badge under it. The watch page header and the
+ * list rows share it so the date reads the same in both.
+ *
+ * @module components/videos/card/VideoDateBadge
  */
 
 "use client"
@@ -35,9 +37,19 @@ export function VideoDateBadge({
 
   return (
     <span className={cn("flex flex-col items-center gap-0.5", className)} data-testid="video-date-badge">
-      <span className="text-sm font-bold text-orange-300 backdrop-blur-md bg-orange-900/80 border border-orange-400/90 px-2 py-1 rounded shadow-lg">
-        &apos;{String(year).slice(-2)}
-      </span>
+      {seasonYear ? (
+        <WatchSeasonTopic
+          seasonYear={seasonYear}
+          style={style}
+          topics={topics}
+          activeYear={year}
+          monthShort={monthLabel || undefined}
+        />
+      ) : (
+        <span className="text-sm font-bold text-orange-300 backdrop-blur-md bg-orange-900/80 border border-orange-400/90 px-2 py-1 rounded shadow-lg">
+          &apos;{String(year).slice(-2)}
+        </span>
+      )}
       {/* The year already says when, so the upload date under it is just the
           month, colored per month. */}
       {monthLabel && (
@@ -51,8 +63,6 @@ export function VideoDateBadge({
           {monthLabel}
         </span>
       )}
-      {/* The topic season, with the resolution debated that season on hover. */}
-      <WatchSeasonTopic seasonYear={seasonYear} style={style} topics={topics} />
     </span>
   )
 }

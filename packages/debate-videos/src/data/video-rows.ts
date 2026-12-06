@@ -298,9 +298,35 @@ export function stripTournamentYear(value: string | null | undefined): string | 
  */
 export function formatSeasonLabel(seasonYear: number): string {
   if (!seasonYear) return "Legacy";
-  const end = seasonYear % 100;
-  const start = (seasonYear - 1) % 100;
-  return `${String(start).padStart(2, "0")}-${String(end).padStart(2, "0")}`;
+  const { startDigits, endDigits } = seasonYearDigits(seasonYear);
+  return `${startDigits}-${endDigits}`;
+}
+
+/**
+ * The two-digit halves of a competition season, and which half matches the
+ * publish calendar year (the "active" / big digit in the date badge).
+ *
+ * A season ending in 2027 is `26-27`. A November 2026 round emphasizes `26`;
+ * a February 2027 round emphasizes `27`. When the publish year falls outside
+ * the span, the season's end year stays big (the year the season is named for).
+ */
+export function seasonYearDigits(
+  seasonYear: number,
+  activeYear?: number,
+): {
+  startDigits: string
+  endDigits: string
+  /** Which half of the season label uses the larger type. */
+  emphasize: "start" | "end"
+} {
+  const end = seasonYear % 100
+  const start = (seasonYear - 1) % 100
+  const startDigits = String(start).padStart(2, "0")
+  const endDigits = String(end).padStart(2, "0")
+  const seasonStart = seasonYear - 1
+  const emphasize: "start" | "end" =
+    activeYear !== undefined && activeYear === seasonStart ? "start" : "end"
+  return { startDigits, endDigits, emphasize }
 }
 
 /**
