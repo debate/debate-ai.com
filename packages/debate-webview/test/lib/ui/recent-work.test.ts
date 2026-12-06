@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import {
   RECENT_WORK_PATH,
   RECENT_WORK_URL,
+  RECENT_WORK_REFRESH_MIN_MS,
   fetchRecentWork,
+  isRecentWorkRefreshDue,
+  loadRecentWork,
   matchRecentWork,
   recentKindIcon,
   recentWorkUrl,
@@ -87,5 +90,62 @@ describe("fetchRecentWork", () => {
     const controller = new AbortController()
     controller.abort()
     await expect(fetchRecentWork(RECENT_WORK_URL, controller.signal)).resolves.toEqual([])
+  })
+})
+
+describe("loadRecentWork", () => {
+  it("returns the parsed items on success", async () => {
+    mockFetch([{ match: "saved-data/recent", respond: { items: ITEMS } }])
+    await expect(loadRecentWork(RECENT_WORK_URL)).resolves.toEqual(ITEMS)
+  })
+
+  it("returns [] when signed out, so the strip goes away", async () => {
+    mockFetch([{ match: "saved-data/recent", respond: { error: "Sign in" }, status: 401 }])
+    await expect(loadRecentWork(RECENT_WORK_URL)).resolves.toEqual([])
+    mockFetch([{ match: "saved-data/recent", respond: { error: "Forbidden" }, status: 403 }])
+    await expect(loadRecentWork(RECENT_WORK_URL)).resolves.toEqual([])
+  })
+
+  it("returns null when it couldn't load: server error, bad JSON, network failure or abort", async () => {
+    mockFetch([{ match: "saved-data/recent", respond: { error: "boom" }, status: 500 }])
+    await expect(loadRecentWork(RECENT_WORK_URL)).resolves.toBeNull()
+
+    globalThis.fetch = vi.fn(async () => new Response("<html>", { status: 200 })) as unknown as typeof fetch
+    await expect(loadRecentWork(RECENT_WORK_URL)).resolves.toBeNull()
+
+    globalThis.fetch = vi.fn(async () => {
+      throw new Error("offline")
+    }) as unknown as typeof fetch
+    await expect(loadRecentWork(RECENT_WORK_URL)).resolves.toBeNull()
+
+    const controller = new AbortController()
+    controller.abort()
+    globalThis.fetch = vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.signal?.aborted) throw new DOMException("Aborted", "AbortError")
+      return new Response("{}")
+    }) as unknown as typeof fetch
+    await expect(loadRecentWork(RECENT_WORK_URL, controller.signal)).resolves.toBeNull()
+  })
+
+  it("is what fetchRecentWork wraps: a failed load still reads as []", async () => {
+    mockFetch([{ match: "saved-data/recent", respond: { error: "boom" }, status: 502 }])
+    await expect(fetchRecentWork(RECENT_WORK_URL)).resolves.toEqual([])
+  })
+})
+
+describe("isRecentWorkRefreshDue", () => {
+  const LAST = 1_000_000
+
+  it("is due once the tab is visible and the minimum gap has passed", () => {
+    expect(isRecentWorkRefreshDue(LAST, LAST + RECENT_WORK_REFRESH_MIN_MS, "visible")).toBe(true)
+    expect(isRecentWorkRefreshDue(LAST, LAST + RECENT_WORK_REFRESH_MIN_MS - 1, "visible")).toBe(false)
+  })
+
+  it("is never due while the tab is hidden", () => {
+    expect(isRecentWorkRefreshDue(LAST, LAST + 10 * RECENT_WORK_REFRESH_MIN_MS, "hidden")).toBe(false)
+  })
+
+  it("treats a clock that went backwards as due", () => {
+    expect(isRecentWorkRefreshDue(LAST, LAST - 1, "visible")).toBe(true)
   })
 })
