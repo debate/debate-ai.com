@@ -57,11 +57,13 @@ export function MobileSidebarDrawer({
         >
           <DialogPrimitive.Title className="sr-only">Sidebar</DialogPrimitive.Title>
           <ChromeErrorBoundary label="MobileSidebarDrawer">
-            {kind === "editor" && <ReasonDocsSidebarPanels className="shrink-0" />}
+            {(kind === "editor" || kind === "cards") && (
+              <ReasonDocsSidebarPanels className="shrink-0" />
+            )}
             {/* The same tree as the desktop column: Videos (Lectures
-                included) and the tool sections. Not beside the document
-                panels, which are the whole sidebar there as on desktop;
-                the bottom dock is the way back out. */}
+                included) and the tool sections. Shared Cites keeps this tree
+                under the document panels; the editor route still swaps it
+                out so documents own the drawer. */}
             {kind !== "own" && kind !== "editor" && (
               <>
                 <LibrarySidebarTree />
