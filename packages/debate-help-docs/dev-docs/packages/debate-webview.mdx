@@ -72,6 +72,27 @@ Known gaps:
 
 - A tool with no `ToolPageHeader` (no catalog page header) can't be starred anywhere.
 
+## Continue where you left off
+
+`ContinueWork` (`src/lib/ui/features/ContinueWork.tsx`), mounted at the top of
+`FeaturesPanel`, reads `GET /api/settings/saved-data/recent?limit=8` and shows
+the signed-in user's newest docs, flows, rounds and practice debates vs AI as
+one row of tiles, each linking to the same deep link Settings → Saved to your
+account → Manage uses. The route merges `listOwnSavedItems` for the four
+`RECENT_ITEM_KINDS` by `updatedAt` (`mergeRecentItems` /
+`listOwnRecentItems` in `apps/debate-web/lib/saved-data/saved-data-items.ts`),
+reading at most `limit` rows per kind; `limit` is 1–24. A 401 (signed out), an
+empty list or any failed fetch renders nothing, so a guest's homepage still
+opens with the Latest videos marquee. This is saved work, not the removed
+"Your tools" strip above.
+
+Known gaps:
+
+- Only the four working-file kinds are merged; word-count rounds, drills,
+  judge decisions and sent speeches stay in Settings.
+- The list is fetched once per page load; work saved in another tab shows on
+  the next visit.
+
 ## Dependency graph
 
 Every file in the package, grouped by folder, with an arrow for each local import. Built from the
