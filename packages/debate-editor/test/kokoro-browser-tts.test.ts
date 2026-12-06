@@ -16,6 +16,14 @@ describe("speechChunks", () => {
     expect(speechChunks("One two. Three four. Five six.", 20)).toEqual(["One two. Three four.", "Five six."]);
   });
 
+  it("keeps each sentence separate when packNeighbors is false", () => {
+    expect(speechChunks("One two. Three four. Five six.", 20, { packNeighbors: false })).toEqual([
+      "One two.",
+      "Three four.",
+      "Five six.",
+    ]);
+  });
+
   it("cuts unpunctuated highlighted text at words, never over the limit", () => {
     const text = Array.from({ length: 200 }, (_, i) => `word${i}`).join(" ");
     const chunks = speechChunks(text, 100);
