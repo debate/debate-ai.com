@@ -59,7 +59,7 @@ async function type(element: HTMLTextAreaElement | HTMLInputElement, value: stri
 }
 
 describe("ReferenceQuoteStatus icons", () => {
-  it("shows a distinct icon per status, and a button only where text can be suggested", async () => {
+  it("hides the icon when full text is present, and shows a suggest button for gaps", async () => {
     await mount(
       <>
         {["underlined", "full", "ellipses", "missing"].map((status) => (
@@ -67,19 +67,18 @@ describe("ReferenceQuoteStatus icons", () => {
         ))}
       </>,
     );
-    const icons = Object.fromEntries(
-      ["underlined", "full", "ellipses", "missing"].map((s) => [s, iconFor(s)!]),
-    );
-    expect(icons.underlined!.tagName).toBe("SPAN");
-    expect(icons.full!.tagName).toBe("SPAN");
-    expect(icons.ellipses!.tagName).toBe("BUTTON");
-    expect(icons.missing!.tagName).toBe("BUTTON");
+    expect(iconFor("underlined")).toBeNull();
+    expect(iconFor("full")).toBeNull();
 
-    const shapes = Object.values(icons).map((el) => el.querySelector("svg")?.getAttribute("class"));
-    expect(new Set(shapes.map((c) => c?.match(/lucide-[a-z-]+/)?.[0])).size).toBe(4);
-    expect(icons.missing!.className).toContain("text-red-600");
-    expect(icons.missing!.getAttribute("aria-label")).toContain("suggest the full text");
-    expect(icons.underlined!.getAttribute("aria-label")).toBe("Full text, underlined");
+    const ellipses = iconFor("ellipses")!;
+    const missing = iconFor("missing")!;
+    expect(ellipses.tagName).toBe("BUTTON");
+    expect(missing.tagName).toBe("BUTTON");
+
+    const shapes = [ellipses, missing].map((el) => el.querySelector("svg")?.getAttribute("class"));
+    expect(new Set(shapes.map((c) => c?.match(/lucide-[a-z-]+/)?.[0])).size).toBe(2);
+    expect(missing.className).toContain("text-red-600");
+    expect(missing.getAttribute("aria-label")).toContain("suggest the full text");
   });
 
   it("renders nothing for an unknown status", async () => {
