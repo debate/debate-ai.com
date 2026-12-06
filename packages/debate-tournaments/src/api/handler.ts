@@ -26,12 +26,12 @@
  */
 
 import Router from "router";
-import restRouter from "@debate-ai/tabroom/indexcards/api/routes/routers/v1/rest/restRouter";
-import pagesRouter from "@debate-ai/tabroom/indexcards/api/routes/routers/v1/pages/pagesRouter";
-import tabCategoriesRouter from "@debate-ai/tabroom/indexcards/api/routes/routers/v1/tab/tourns/categoriesRouter";
-import tabSchoolsRouter from "@debate-ai/tabroom/indexcards/api/routes/routers/v1/tab/tourns/schoolsRouter";
-import tabSitesRouter from "@debate-ai/tabroom/indexcards/api/routes/routers/v1/tab/tourns/sitesRouter";
-import tabTimeslotsRouter from "@debate-ai/tabroom/indexcards/api/routes/routers/v1/tab/tourns/timeslotsRouter";
+import restRouter from "@debate-ai/tabroom/indexcards/api/routes/routers/v1/rest/restRouter.js";
+import pagesRouter from "@debate-ai/tabroom/indexcards/api/routes/routers/v1/pages/pagesRouter.js";
+import tabCategoriesRouter from "@debate-ai/tabroom/indexcards/api/routes/routers/v1/tab/tourns/categoriesRouter.js";
+import tabSchoolsRouter from "@debate-ai/tabroom/indexcards/api/routes/routers/v1/tab/tourns/schoolsRouter.js";
+import tabSitesRouter from "@debate-ai/tabroom/indexcards/api/routes/routers/v1/tab/tourns/sitesRouter.js";
+import tabTimeslotsRouter from "@debate-ai/tabroom/indexcards/api/routes/routers/v1/tab/tourns/timeslotsRouter.js";
 import type { D1DatabaseLike } from "../db/d1-types";
 import { runWithTabroomDb } from "../db/runtime";
 import legacyDb from "@debate-ai/tabroom/indexcards/api/data/db.js";
