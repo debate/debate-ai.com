@@ -22,7 +22,6 @@ import { Badge, cn } from "../primitives";
 import { ErrorNote, Loading, useApi, useTournaments, type LinkLike } from "../shared";
 import { pickResultSets } from "../top-formats";
 import type { TournamentHrefs } from "../../routes";
-import { TournamentRegisterButton } from "../TournamentRegisterButton";
 import { ElimBracket } from "./ElimBracket";
 import { ResultSetView } from "./ResultSetPage";
 import { Schematic } from "./RoundPage";
@@ -208,13 +207,6 @@ export function UpcomingTournamentRow({
             {tourn.schoolCount ? <p>{tourn.schoolCount} schools</p> : null}
           </div>
         </Link>
-        {!past && (
-          <TournamentRegisterButton
-            target={{ tournId: tourn.tournId, tournName: tourn.name, tournSource: tourn.source }}
-            stopRowNavigate
-            className="shrink-0 self-center"
-          />
-        )}
       </div>
       {open && expandable && probe.status === "ready" ? (
         <div className="border-t bg-background px-4 py-3" data-upcoming-preview="">
