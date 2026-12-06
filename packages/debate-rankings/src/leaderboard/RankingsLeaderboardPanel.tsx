@@ -422,23 +422,28 @@ export function LeaderboardPanel({
 
 return (
     <TooltipProvider>
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Filter controls — hidden when the parent supplies division/year */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        {/* Filter controls stay visible while the rankings below scroll. */}
         {showInternalFilters && (
-          <LeaderboardFilterBar
-            division={division}
-            view={view}
-            year={allTime ? ALL_TIME_SEASON : parli ? parliYear : year}
-            years={parli ? NPDL_SEASON_YEARS : years}
-            onChangeDivision={changeDivision}
-            onChangeView={changeView}
-            onChangeYear={setYear}
-            parli={parli}
-            onSelectParli={selectParli}
-          />
+          <div
+            data-testid="rankings-filter-bar"
+            className="sticky top-0 z-40 shrink-0 border-b bg-background/95 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/80"
+          >
+            <LeaderboardFilterBar
+              division={division}
+              view={view}
+              year={allTime ? ALL_TIME_SEASON : parli ? parliYear : year}
+              years={parli ? NPDL_SEASON_YEARS : years}
+              onChangeDivision={changeDivision}
+              onChangeView={changeView}
+              onChangeYear={setYear}
+              parli={parli}
+              onSelectParli={selectParli}
+            />
+          </div>
         )}
 
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="min-h-0 flex-1 overflow-y-auto p-4">
           <div className="max-w-[1600px] mx-auto">
             {parli && allTime && showInternalFilters ? (
               <ParliAllTimeRankings view={view} />

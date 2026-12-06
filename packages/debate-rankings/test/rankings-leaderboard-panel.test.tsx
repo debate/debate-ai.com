@@ -122,6 +122,20 @@ afterEach(async () => {
 });
 
 describe("LeaderboardPanel", () => {
+  it("keeps the filter bar sticky above the scrolling rankings", async () => {
+    view = await mount(<LeaderboardPanel />);
+    await flush();
+    const bar = view.container.querySelector('[data-testid="rankings-filter-bar"]');
+    expect(bar).not.toBeNull();
+    expect(bar!.className).toContain("sticky");
+    expect(bar!.className).toContain("top-0");
+    expect(bar!.className).toContain("z-40");
+    // Event tabs, Teams/Schools, and the season select live inside the sticky bar.
+    expect(bar!.querySelector('[aria-label="Debate event"]')).not.toBeNull();
+    expect(bar!.querySelector('[aria-label="Rankings view"]')).not.toBeNull();
+    expect(bar!.querySelector('[aria-label="Season"]')).not.toBeNull();
+  });
+
   it("loads the PF dataset with the champion banner and field summary", async () => {
     view = await mount(<LeaderboardPanel />);
     await flush();
