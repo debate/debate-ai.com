@@ -5,7 +5,16 @@ import { UpcomingTournamentsPage } from "../src/ui/pages/UpcomingTournamentsPage
 import { UNKNOWN_STATE, normalizeUsState, stateCounts, stateKeyOf, unplacedRows, usStateOf } from "../src/ui/us-states";
 import { clientWith, click, contextValue, render, settle, text, type, unmountAll } from "./helpers/dom";
 
+vi.mock("../src/ui/heatmap/TournamentHeatmap", () => ({
+  TournamentHeatmap: ({ tourns }: { tourns: unknown[] }) => (
+    <div data-tournament-heatmap="" data-tourn-count={tourns?.length ?? 0} />
+  ),
+}));
+
 afterEach(unmountAll);
+
+const stateGroup = (el: HTMLElement) => el.querySelector('[role="group"][aria-label="Filter by state"]') as HTMLElement;
+const stateButtons = (el: HTMLElement) => [...stateGroup(el).querySelectorAll("button[aria-pressed]")] as HTMLButtonElement[];
 
 describe("placing tournaments in a US state", () => {
   it("reads postal codes and full names in any case", () => {
@@ -65,7 +74,7 @@ describe("StatePicker accessibility", () => {
 
   it("renders each state as a real button with aria-pressed, a hidden icon and the name as text", async () => {
     const el = await render(<StatePicker options={options} selected={["TX"]} onChange={() => {}} defaultOpen />, null);
-    const buttons = [...el.querySelectorAll("button[aria-pressed]")] as HTMLButtonElement[];
+    const buttons = stateButtons(el);
     expect(buttons.map((b) => b.tagName)).toEqual(["BUTTON", "BUTTON", "BUTTON"]);
     expect(buttons.map((b) => text(b.querySelector(".sr-only")))).toEqual(["New York, 1 tournament", "Texas, 2 tournaments", "Other / unknown, 1 tournament"]);
     expect(buttons.map((b) => b.getAttribute("aria-pressed"))).toEqual(["false", "true", "false"]);
@@ -74,13 +83,14 @@ describe("StatePicker accessibility", () => {
       expect(b.querySelector("[aria-hidden]")).not.toBeNull();
       expect(b.querySelector(".sr-only")?.hasAttribute("aria-hidden")).toBe(false);
     }
-    expect(el.querySelector('[role="group"]')?.getAttribute("aria-label")).toBe("Filter by state");
+    expect(stateGroup(el)?.getAttribute("aria-label")).toBe("Filter by state");
+    expect(el.querySelector("[data-tournament-heatmap]")).not.toBeNull();
   });
 
   it("selects several states and clears them with the reset button", async () => {
     const onChange = vi.fn();
     const el = await render(<StatePicker options={options} selected={["NY"]} onChange={onChange} defaultOpen />, null);
-    const tx = [...el.querySelectorAll("button[aria-pressed]")].find((b) => text(b).includes("Texas"));
+    const tx = stateButtons(el).find((b) => text(b).includes("Texas"));
     await click(tx!);
     expect(onChange).toHaveBeenLastCalledWith(["NY", "TX"]);
     const clear = [...el.querySelectorAll("button")].find((b) => text(b).includes("Clear states"));
@@ -91,7 +101,7 @@ describe("StatePicker accessibility", () => {
   it("offers no reset when nothing is selected and leaves buttons keyboard-focusable", async () => {
     const el = await render(<StatePicker options={options} selected={[]} onChange={() => {}} defaultOpen />, null);
     expect([...el.querySelectorAll("button")].some((b) => text(b).includes("Clear states"))).toBe(false);
-    for (const b of el.querySelectorAll("button")) expect((b as HTMLButtonElement).tabIndex).toBeGreaterThanOrEqual(0);
+    for (const b of stateButtons(el)) expect(b.tabIndex).toBeGreaterThanOrEqual(0);
   });
 });
 
@@ -120,13 +130,15 @@ describe("state picker on the Tournaments list", () => {
 
   const names = (el: HTMLElement) => [...el.querySelectorAll("li a p.font-medium")].map((n) => n.firstChild?.textContent?.trim());
   const openPicker = (el: HTMLElement) => click([...el.querySelectorAll("button[aria-expanded]")].find((b) => text(b).startsWith("States"))!);
-  const press = async (el: HTMLElement, label: string) => click([...el.querySelectorAll("button[aria-pressed]")].find((b) => text(b.querySelector(".sr-only")).startsWith(label))!);
+  const press = async (el: HTMLElement, label: string) =>
+    click(stateButtons(el).find((b) => text(b.querySelector(".sr-only")).startsWith(label))!);
 
   it("filters the list by one or several states and resets", async () => {
     const el = await page();
     await settle();
     expect(names(el)).toEqual(["Alamo Classic", "Empire Open", "Lone Star Swing", "Mystery Meet"]);
     await openPicker(el);
+    expect(el.querySelector("[data-tournament-heatmap]")).not.toBeNull();
     await press(el, "Texas");
     expect(names(el)).toEqual(["Alamo Classic", "Lone Star Swing"]);
     await press(el, "New York");
@@ -134,7 +146,7 @@ describe("state picker on the Tournaments list", () => {
     await press(el, "Other / unknown");
     expect(names(el)).toHaveLength(4);
     await click([...el.querySelectorAll("button")].find((b) => text(b).includes("Clear states"))!);
-    expect(el.querySelectorAll("button[aria-pressed='true']")).toHaveLength(0);
+    expect(stateButtons(el).filter((b) => b.getAttribute("aria-pressed") === "true")).toHaveLength(0);
     expect(names(el)).toHaveLength(4);
   });
 
@@ -143,7 +155,7 @@ describe("state picker on the Tournaments list", () => {
     await settle();
     await openPicker(el);
     await type(el.querySelector('input[aria-label="Search tournaments"]'), "alamo");
-    const labels = [...el.querySelectorAll("button[aria-pressed] .sr-only")].map(text);
+    const labels = stateButtons(el).map((b) => text(b.querySelector(".sr-only")));
     expect(labels).toEqual(["Texas, 1 tournament"]);
   });
 });

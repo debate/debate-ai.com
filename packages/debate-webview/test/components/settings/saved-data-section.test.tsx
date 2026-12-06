@@ -65,6 +65,17 @@ describe("SavedDataSection", () => {
     expect((await mount()).querySelector('a[href*="export=all"]')).toBeNull()
   })
 
+  it("links to Export settings whenever signed in, even with nothing else saved", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ total: 0, items: [{ key: "docs", label: "Documents", count: 0 }] }) }))
+    const link = (await mount()).querySelector<HTMLAnchorElement>('a[href="/api/settings/saved-data?export=settings"]')
+    expect(link?.textContent).toBe("Export settings")
+    expect(link?.hasAttribute("download")).toBe(true)
+    document.body.innerHTML = ""
+    user = null
+    vi.stubGlobal("fetch", vi.fn())
+    expect((await mount()).querySelector('a[href*="export=settings"]')).toBeNull()
+  })
+
   it("lists synced tool collections under a Tool data heading when present", async () => {
     vi.stubGlobal(
       "fetch",
