@@ -391,14 +391,18 @@ describe("former Debates rows under Debates", () => {
     expect(matchesToolSidebarHref("/practice/versus-ai")).toBe(true);
   });
 
-  it("carries the former Inference links, and no Inference or Debates section remains", () => {
+  it("carries the former Inference links without Prediction Markets, and no Inference or Debates section remains", () => {
     expect(VIDEOS_SECTION_DEBATE_LINKS.map((tool) => [tool.title, tool.href])).toEqual(
       expect.arrayContaining([
         ["Team & School Rank", "/rank"],
-        ["Topics & Statistics", "/topics"],
-        ["Prediction Markets", "/practice/predictions"],
+        ["Topics & Statistics", "/practice/statistics"],
       ]),
     );
+    expect(VIDEOS_SECTION_DEBATE_LINKS.map((tool) => tool.href)).not.toContain("/practice/predictions");
+    const coach = SIDEBAR_TOOL_SECTIONS.find((section) => section.id === "research")?.tools.find(
+      (tool) => tool.href === "/coaching",
+    );
+    expect(coach?.aliases).toContain("/practice/predictions");
     expect(SIDEBAR_TOOL_SECTIONS.map((section) => section.id)).not.toContain("insights");
     expect(SIDEBAR_TOOL_SECTIONS.map((section) => section.id)).not.toContain("coaching");
   });

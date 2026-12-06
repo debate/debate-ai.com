@@ -74,7 +74,9 @@ describe("sidebarSectionForPath", () => {
     expect(sidebarSectionForPath("/rank/VCX")).toBe(VIDEOS_SECTION_ID);
     expect(sidebarSectionForPath("/topics")).toBe(VIDEOS_SECTION_ID);
     expect(sidebarSectionForPath("/practice/statistics")).toBe(VIDEOS_SECTION_ID);
-    expect(sidebarSectionForPath("/practice/predictions")).toBe(VIDEOS_SECTION_ID);
+    // Prediction Markets left the Debates tree; the standalone page aliases
+    // Coach Workspace under Research.
+    expect(sidebarSectionForPath("/practice/predictions")).toBe("research");
     expect(sidebarSectionForPath("/tournament")).toBe(VIDEOS_SECTION_ID);
     expect(sidebarSectionForPath("/practice/rules")).toBeNull();
     expect(sidebarSectionForPath("/practice/features")).toBeNull();

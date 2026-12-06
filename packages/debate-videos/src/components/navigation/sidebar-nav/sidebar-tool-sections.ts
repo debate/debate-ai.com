@@ -5,15 +5,17 @@
  * Research Workspace (which also holds the former Prep Workspace's tabs), the
  * Coach Workspace and News & Forums sit under Research. The merged Debates
  * section leads with Round Videos, then Greatest of All-Time, then the Debates
- * tools (Tournaments, Practice vs AI, rankings, statistics, prediction
- * markets). Practice vs AI covers the Practice debates page at
- * `/practice/debates` (Online Challenges, Practice Drills and Practice
- * Partners); `/practice/versus-ai` is an alias of that row. Mirrors the
- * entries of the app's `/tools` catalog (`app/tools/tool-groups.ts`),
- * regrouped into the headings the sidebar shows and trimmed to the label,
- * href and icon the tree needs — the sidebar lives in this package, which
- * cannot import app-local modules, so the links are restated here rather
- * than derived.
+ * tools (Tournaments, Practice vs AI, rankings, statistics). Prediction
+ * Markets left the Debates tree for the tournaments toolbar and a Coach
+ * Workspace tab; `/practice/predictions` remains an alias of Coach
+ * Workspace so the page keeps the tool sidebar. Practice vs AI covers the
+ * Practice debates page at `/practice/debates` (Online Challenges, Practice
+ * Drills and Practice Partners); `/practice/versus-ai` is an alias of that
+ * row. Mirrors the entries of the app's `/tools` catalog
+ * (`app/tools/tool-groups.ts`), regrouped into the headings the sidebar
+ * shows and trimmed to the label, href and icon the tree needs — the
+ * sidebar lives in this package, which cannot import app-local modules, so
+ * the links are restated here rather than derived.
  *
  * @module components/sidebar-nav/sidebar-tool-sections
  */
@@ -36,7 +38,6 @@ import {
   Sparkles,
   Swords,
   Trophy,
-  Coins,
   type LucideIcon,
 } from "lucide-react";
 
@@ -146,16 +147,11 @@ export const VIDEOS_SECTION_DEBATE_LINKS: readonly SidebarToolLink[] = [
     icon: Award,
     aliases: ["/practice/challenges", "/practice/drills", "/practice/partners", "/practice/versus-ai"],
   },
-  // Team and school standings, then debate-wide data and prediction markets
-  // (the former Inference section).
+  // Team and school standings, then debate-wide data (the former Inference
+  // section). Prediction Markets is reached from the tournaments toolbar and
+  // the Coach Workspace tab, not as its own Debates row.
   { href: "/rank", title: "Team & School Rank", icon: Medal },
-  {
-    href: "/topics",
-    title: "Topics & Statistics",
-    icon: BarChart3,
-    aliases: ["/practice/statistics", "/research/topics"],
-  },
-  { href: "/practice/predictions", title: "Prediction Markets", icon: Coins },
+  { href: "/practice/statistics", title: "Topics & Statistics", icon: BarChart3 },
 ];
 
 export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
@@ -193,10 +189,18 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
       },
       { href: "/research/cards", title: "Shared Cites", icon: Search },
       // Coach Workspace, AI Coach Mode, Coaching Programs, Team Calendar, Coach
-      // Materials and the Laptop-less Debating guide, one tab each. The old
-      // `/practice/prep-notes` address redirects to the Coach Workspace's Prep
-      // stage, which holds the Prep Notes panel.
-      { href: "/coaching", title: "Coach Workspace", icon: Presentation, aliases: ["/practice/prep-notes"] },
+      // Materials, Prediction Markets and the Laptop-less Debating guide, one
+      // tab each. The old `/practice/prep-notes` address redirects to the Coach
+      // Workspace's Prep stage, which holds the Prep Notes panel.
+      // `/practice/predictions` keeps its standalone page (tournaments toolbar,
+      // /tools) and is also a Coach Workspace tab; the alias keeps that page
+      // inside the tool sidebar without a Debates row of its own.
+      {
+        href: "/coaching",
+        title: "Coach Workspace",
+        icon: Presentation,
+        aliases: ["/practice/prep-notes", "/practice/predictions"],
+      },
       // The community's news feed and forums, one tabbed page. Forum threads
       // keep their `/practice/forums/<id>` addresses, so that prefix is this
       // row's too.
