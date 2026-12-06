@@ -1,3 +1,19 @@
+# Account data & tool integration (scheduled run, 2026-12-06)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Earlier slices are open as PRs #2431–#2440, each with its own notes. This run takes the follow-up
+"per-record deep links for tool-record collections" from PR #2433:
+
+- [x] **Per-record links in Settings → Tool data → Manage** (`toolRecordItemHref` in
+      `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`, branch `claude/gifted-babbage-mybyab`): video
+      favorites, hidden videos, video reports, speech outcome runs and video flow charts open their video
+      (`/videos/watch/<videoId>`, well-formed YouTube ids only); a public playlist opens `/videos/playlists/<id>`;
+      a docs page flow chart opens its docs page (same-site paths only). Everything else still opens its tool.
+- [ ] Follow-up: give the other tool-record collections a per-record URL in their tools (e.g. judge profiles,
+      prep notes, pinned debates), then link them here. Needs each tool to read an id from the URL first.
+- [ ] Follow-up: a private playlist has no page of its own; linking it needs My Playlists to open one playlist
+      from a query param (e.g. `/videos/favorites?playlist=<id>`).
+
 # Site fixes (Alexa, 2026-11-21)
 
 Worked through one at a time; ticked when done on master. The daily school precompute was already on master (school_rankings_snapshots + school seasons); the school directory now rebuilds daily with it.
