@@ -2,10 +2,11 @@
 /**
  * @file page-info.tsx
  * @description The "Info" button at the end of every docs page's toolbar. It
- * opens a small panel of stats about the page: words, reading time,
+ * opens a small two-column panel of stats about the page: words, reading time,
  * sections, paragraphs, sentences, links, figures, citations, difficulty (100 minus the Flesch
- * Reading Ease score, out of 100, and its label) and, where known, when it was
- * last updated, each with an icon. The counts and score are worked out on the server
+ * Reading Ease score, out of 100, and its label), highlighted words and their
+ * read time where shown, and, where known, when it was last updated, each with
+ * an icon. The counts and score are worked out on the server
  * (`lib/fumadocs/page-stats.ts`, `lib/fumadocs/readability.ts`) from the page's
  * processed Markdown, so the button costs no work in the browser.
  */
@@ -26,11 +27,12 @@ import {
   Pilcrow,
   Quote,
   Table,
+  Timer,
   Type,
   type LucideIcon,
 } from "lucide-react"
 import { cn } from "../../lib/utils"
-import type { PageStats } from "../../lib/fumadocs/page-stats"
+import { WORDS_PER_MINUTE, type PageStats } from "../../lib/fumadocs/page-stats"
 import { difficultyBand } from "../../lib/fumadocs/readability"
 import { buttonVariants } from "../ui/button"
 import { matchReadingHotkey, readingHotkeyLabel } from "./reading-tool-hotkeys"
@@ -46,6 +48,13 @@ export interface PageInfoButtonProps {
 const number = new Intl.NumberFormat("en-US")
 
 const DASH = "\u2014"
+
+/** Format a reading-time estimate from a word count (same rate as full-page reading time). */
+export function formatReadingMinutes(words: number): string {
+  if (words < 1) return "under a minute"
+  const minutes = Math.max(1, Math.round(words / WORDS_PER_MINUTE))
+  return `${minutes} min`
+}
 
 /** The rows the panel shows, skipping counts that are zero (except words and reading time). */
 export function pageInfoRows({ stats, lastUpdated, showHighlights }: PageInfoButtonProps): [string, string][] {
@@ -68,6 +77,9 @@ export function pageInfoRows({ stats, lastUpdated, showHighlights }: PageInfoBut
   ]
   if (showHighlights) optional.push(["Words highlighted", stats.highlightedWords])
   for (const [label, value] of optional) if (value > 0) rows.push([label, number.format(value)])
+  if (showHighlights && stats.highlightedWords > 0) {
+    rows.push(["Highlighted read time", formatReadingMinutes(stats.highlightedWords)])
+  }
   if (lastUpdated) {
     const date = new Date(lastUpdated)
     if (!Number.isNaN(date.getTime())) {
@@ -92,6 +104,7 @@ const ROW_ICONS: Record<string, LucideIcon> = {
   "Code blocks": Code,
   Citations: Quote,
   "Words highlighted": Highlighter,
+  "Highlighted read time": Timer,
   "Last updated": History,
 }
 
@@ -101,16 +114,16 @@ export function PageInfoPanel(props: PageInfoButtonProps) {
   return (
     <>
       <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-fd-muted-foreground">Doc Metrics</p>
-      <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
         {rows.map(([label, value]) => {
           const Icon = ROW_ICONS[label]
           return (
-            <div key={label} className="contents">
-              <dt className="flex items-center gap-2 text-fd-muted-foreground">
+            <div key={label} className="min-w-0">
+              <dt className="flex min-w-0 items-center gap-1.5 truncate text-xs text-fd-muted-foreground">
                 {Icon && <Icon aria-hidden="true" className="size-3.5 shrink-0" />}
                 {label}
               </dt>
-              <dd className="text-right font-medium tabular-nums">{value}</dd>
+              <dd className="mt-0.5 pl-5 font-medium tabular-nums">{value}</dd>
             </div>
           )
         })}
@@ -167,7 +180,7 @@ export function PageInfoButton(props: PageInfoButtonProps) {
         <div
           role="dialog"
           aria-label="Doc Metrics"
-          className="absolute right-0 top-full z-50 mt-1 w-72 rounded-lg border bg-fd-popover p-3 text-sm text-fd-popover-foreground shadow-lg"
+          className="absolute right-0 top-full z-50 mt-1 w-80 rounded-lg border bg-fd-popover p-3 text-sm text-fd-popover-foreground shadow-lg"
         >
           <PageInfoPanel {...props} />
         </div>

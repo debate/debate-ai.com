@@ -13,7 +13,7 @@ import {
   IconFlowFlower,
   IconRoundsYoutube,
   IconVsAi,
-} from "../ui/icons"
+} from "@debate-ai/icons/app-icons"
 
 export interface DockNavItem {
   href: string

@@ -160,11 +160,11 @@ export function TreeItem({
     return () => clearTimeout(timer);
   }, [pending]);
   const Heading = level === 1 ? "h1" : level === 2 ? "h2" : "span";
-  // The icon set in `ui/icons` arrives as image sources for `next/image`;
-  // Lucide icons as components. `isImageIcon` is the discriminator — a
-  // `typeof icon === "function"` test does not work, because Lucide builds
-  // every icon with `forwardRef` and those are objects. See
-  // `./tree-item-icon`.
+  // App icons from `@debate-ai/icons/app-icons` arrive as image sources for
+  // `next/image`; Lucide icons as components. `isImageIcon` is the
+  // discriminator — a `typeof icon === "function"` test does not work,
+  // because Lucide builds every icon with `forwardRef` and those are
+  // objects. See `./tree-item-icon`.
   const imageSrc = isImageIcon(icon) ? icon : null;
   const Glyph = isComponentIcon(icon) ? icon : null;
 

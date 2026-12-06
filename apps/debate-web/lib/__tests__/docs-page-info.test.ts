@@ -79,8 +79,11 @@ describe("pageInfoRows", () => {
     expect(rows["Reading time"]).toBe("1 min")
     expect(rows.Headings).toBe("1")
     expect(rows["Words highlighted"]).toBeUndefined()
+    expect(rows["Highlighted read time"]).toBeUndefined()
     expect(rows).not.toHaveProperty("Highlights")
-    expect(Object.fromEntries(pageInfoRows({ stats, showHighlights: true }))["Words highlighted"]).toBe("4")
+    const withHighlights = Object.fromEntries(pageInfoRows({ stats, showHighlights: true }))
+    expect(withHighlights["Words highlighted"]).toBe("4")
+    expect(withHighlights["Highlighted read time"]).toBe("1 min")
     expect(Object.fromEntries(pageInfoRows({ stats: pageStats("One word") }))).not.toHaveProperty("Links")
   })
 
