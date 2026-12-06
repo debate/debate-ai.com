@@ -48,7 +48,7 @@ session too (`apps/debate-web/next.config.mjs`).
 ## Round-wide prep note links
 
 `PrepNotesPanel` takes an optional `roundNoteHref(roundId)`. When it is set, a
-round-wide note's "Round <id>" badge becomes a **Round <id> summary** link;
+round-wide note's "Round `<id>`" badge becomes a **Round `<id>` summary** link;
 without it the badge stays plain. The app layer supplies it
 (`debate-webview`'s `PrepNotesWithIdentity` passes `debate-practice-drills`'
 `buildFlowSummaryOpenHref`), so this package gains no dependency on the
