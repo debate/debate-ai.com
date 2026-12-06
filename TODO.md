@@ -10,8 +10,14 @@ Earlier slices are open as PRs #2431–#2443, each tracking its own follow-ups. 
       no summary on this device shows a note and starts the "Generate from raw speech text" Round ID on it.
       `PrepNotesPanel` takes an optional `roundNoteHref`, and `PrepNotesWithIdentity` uses it so a round-wide prep
       note links back to **Round <id> summary**.
-- [ ] Follow-up: once #2443 merges, link `flowSummaries` tool records and round-wide `prepNotes` in Settings → Tool
-      data → Manage with `buildFlowSummaryOpenHref` (add them to `LINKED_RECORD_COLLECTIONS`).
+- [ ] **Link flow summaries and round-wide prep notes in Settings → Tool data → Manage** (scheduled run 2026-12-06 e,
+      branch `claude/gifted-babbage-b6wbki`): #2443 merged, so `LINKED_RECORD_COLLECTIONS` in
+      `apps/debate-web/lib/saved-data/saved-tool-record-items.ts` now sends a `flowSummaries` record (its `roundId`,
+      else the row's client id) and a `prepNotes` record with a `roundId` and no `flowId` to
+      `buildFlowSummaryOpenHref` (`/summaries?round=<roundId>`). Blank, over-200-character or control-character ids
+      and a malformed `flowId` keep the tool page. Tests: `saved-tool-record-items.test.ts`. Docs: `app-ui.mdx`,
+      dev-docs `app-schema.md` and `debate-practice-drills.mdx` (Known gap removed). In Progress until reviewed and
+      merged.
 - [x] Follow-up: `FlowSummariesPanel` reads summaries on mount and on cross-tab `storage` events only; a summary the
       account merge brings in mid-visit needs a reload before a `?round=` link finds it. **No change needed** (checked
       2026-12-06 d): the merge's `writeLocalToolRecords` dispatches a same-tab `storage` event keyed `flowSummaries`,
@@ -22,14 +28,14 @@ Earlier slices are open as PRs #2431–#2443, each tracking its own follow-ups. 
 Takes the 2026-12-05 follow-up "show account-linked tables outside `SAVED_SQL_TOOLS` in More saved work", rebuttal
 drills slice (topic-board notes already shipped):
 
-- [ ] **Rebuttal drills in Settings → More saved work** (branch `claude/gifted-babbage-eva58h`, PR #2462):
+- [x] **Rebuttal drills in Settings → More saved work** (branch `claude/gifted-babbage-eva58h`, PR #2462, merged):
       `apps/debate-web/lib/saved-data/saved-rebuttal-drills.ts` counts, lists (searchable, paged, newest first) and
       exports the `rebuttal_drills` a user started **or joined**; titles read `<format>: <round> · <your side> ·
       <status | Won | Lost>[ vs AI]`. Exports carry only the caller's seat (never the partner's id or rebuttal).
       Wired into the summary, Export all, per-table Export, `GET /api/settings/saved-data/more/rebuttalDrills`
       (text `?id=`), a Restore skip with a reason, and a Settings remove hint. Missing table → "nothing saved".
       Tests: `saved-rebuttal-drills.test.ts`, `settings-saved-data-more-route.test.ts`. Docs: `app-ui.mdx`,
-      `rounds.mdx`, dev-docs `app-schema.md`. In Progress until reviewed and merged.
+      `rounds.mdx`, dev-docs `app-schema.md`.
 - [ ] Follow-up: list **rebuttal redos** (`rebuttal_redos`) the same way. Needs a product call on ownership — a redo
       belongs to a judge and a student, and the student is matched by `student_email` before they have an account —
       and on whether the judge's instructions/feedback belong in the student's export.
