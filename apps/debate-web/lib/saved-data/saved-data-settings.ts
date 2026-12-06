@@ -312,6 +312,19 @@ export async function exportOwnSettings(db: AccountDB, userId: string): Promise<
   return out;
 }
 
+/**
+ * **Export settings** in Settings → Saved to your account
+ * (`GET /api/settings/saved-data?export=settings`): just the caller's account
+ * settings, as `{ exportedAt, settings }` — the `settings` object of
+ * **Export all**, so Restore reads it back the same way (filling in only what
+ * the account lacks). Works with nothing else saved; with no settings saved,
+ * `settings` is `{}`.
+ */
+export async function exportOwnSettingsFile(db: AccountDB, userId: string, now = new Date()): Promise<{ filename: string; body: string }> {
+  const file = { exportedAt: now.toISOString(), settings: await exportOwnSettings(db, userId) };
+  return { filename: `debate-ai-settings-${now.toISOString().slice(0, 10)}.json`, body: JSON.stringify(file, null, 2) };
+}
+
 /** One exported setting left alone by restore, and why. */
 export interface SettingSkip {
   label: string;
