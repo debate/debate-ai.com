@@ -6,7 +6,7 @@ records, a settings export in the page header), so this run takes the dev-docs `
 collection whose records have none of the title fields lists them by id". An audit of the ~87 synced collections
 found 40+ whose Settings → Tool data → **Manage** rows read only `<Tool> · <id>`.
 
-- [ ] **Name Tool data → Manage records by what they are** (branch `claude/gifted-babbage-2dn09e`, PR pending):
+- [ ] **Name Tool data → Manage records by what they are** (branch `claude/gifted-babbage-2dn09e`, PR #2513):
       `RECORD_TITLE_BUILDERS` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts` titles 24 collections
       from their own fields before the generic `TOOL_RECORD_TITLE_FIELDS` — AI outcome responses, pre-round
       briefings, judge paradigms, opponent personas, flow annotations, the personal dictionary, flow edits, AI card
@@ -17,7 +17,8 @@ found 40+ whose Settings → Tool data → **Manage** rows read only `<Tool> · 
       - [x] Acceptance: each builder's title; a builder that finds nothing falls through to the generic fields
             and then `<label> · <id>`; built titles are clipped; prototype keys never resolve to a builder; every
             builder names a real catalog collection.
-      - [x] Tests: `apps/debate-web/lib/saved-data/__tests__/saved-tool-record-items.test.ts` (31/31).
+      - [x] Tests: `apps/debate-web/lib/saved-data/__tests__/saved-tool-record-items.test.ts` (31/31); typecheck and build pass;
+            the full suite's 55 failures in 31 files are identical at the base commit.
       - [x] Docs: `features/app-ui.mdx`, dev-docs `setup/app-schema.md` (Known gap narrowed).
       - [ ] Reviewed and merged (In Progress until then).
 - [ ] Follow-up: video favorites, hidden videos and video flow charts store only a `videoId`, so their Manage rows
