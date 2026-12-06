@@ -125,6 +125,21 @@ describe("HeadToHeadNetworkChart", () => {
     expect(links.every((a) => a.target === "_blank")).toBe(true)
   })
 
+  it("shows city and state under the school name once the school lookup loads", async () => {
+    const container = render()
+    click(nodeGroup(container, "Emory"))
+    let location: Element | null = null
+    for (let i = 0; i < 20 && !location; i++) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 25))
+      })
+      location = container.querySelector("[data-school-location]")
+    }
+    expect(location?.textContent).toBe("Atlanta, GA")
+    expect(container.textContent?.indexOf("Emory")).toBeLessThan(container.textContent!.indexOf("Atlanta, GA"))
+    expect(container.textContent?.indexOf("Atlanta, GA")).toBeLessThan(container.textContent!.indexOf("Gallagher & Young"))
+  })
+
   it("keeps the pinned card while another entry is hovered, until another is clicked", () => {
     const container = render()
     click(nodeGroup(container, "Emory"))

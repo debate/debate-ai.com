@@ -68,15 +68,30 @@ export function colorByState(states: readonly (string | null)[]): StateColoring 
 /** Finds an entry's state: the one its data carries, else a lookup by school. */
 export type EntryState = (entry: RankingEntry) => string | null
 
+/** City and state under a node's school name in the hover/pinned card, or `null` when unknown. */
+export type EntryLocation = (entry: RankingEntry) => string | null
+
 /** The state lookup and the states' full names, for the legend's tooltips. */
 export interface StateLookup {
   stateOf: EntryState
+  /** Compact `"City, ST"` (or whichever part is known) for Who-debated tooltips. */
+  locationOf: EntryLocation
   names: Readonly<Record<string, string>>
 }
 
 /**
+ * Compact location for a Who-debated tooltip: `"Atlanta, GA"`, `"GA"`, or
+ * `"Atlanta"`. Full state names are left to school pages.
+ */
+export function formatTooltipLocation(location: { city: string | null; state: string | null }): string | null {
+  const parts = [location.city?.trim() || null, location.state || null].filter(Boolean)
+  return parts.length ? parts.join(", ") : null
+}
+
+/**
  * The default lookup: `entry.state`, else the school info lookup, loaded on
- * first use so the graph's chunk does not carry the school lists.
+ * first use so the graph's chunk does not carry the school lists. Also
+ * builds the city/state line the graph cards show under the school name.
  */
 export async function loadEntryState(): Promise<StateLookup> {
   const [{ schoolInfo }, { normalizeStateCode, US_STATE_NAMES }] = await Promise.all([
@@ -85,6 +100,8 @@ export async function loadEntryState(): Promise<StateLookup> {
   ])
   return {
     stateOf: (entry) => normalizeStateCode(entry.state) ?? schoolInfo(entry.school).state,
+    locationOf: (entry) =>
+      formatTooltipLocation(schoolInfo(entry.school, entry.state ? { state: entry.state } : undefined)),
     names: US_STATE_NAMES,
   }
 }
