@@ -39,12 +39,7 @@ export function ContinueWorkStrip({ items, now }: { items: readonly RecentWorkIt
   if (items.length === 0) return null;
   return (
     <section className="mb-6 w-full" aria-label="Continue where you left off" data-testid="continue-work">
-      <div className="mb-2 flex justify-end">
-        <a href={RECENT_WORK_MANAGE_HREF} className="text-xs text-muted-foreground hover:text-foreground hover:underline">
-          Manage saved work
-        </a>
-      </div>
-      <h2 className="sr-only">Continue where you left off</h2>
+     
       <Marquee durationSeconds={48}>
         {items.map((item) => {
           const label = recentKindLabel(item.kind);

@@ -37,6 +37,13 @@ export {
   type DetectRunProgress,
   type DetectSpeechesVideoResult,
 } from "./components/DetectSpeechesBatchPanel";
+export {
+  ClosingSpeechSummariesPanel,
+  describeClosingSpeechSummariesResult,
+  formatClosingSpeechSummariesProgress,
+  type ClosingSpeechSummariesRunProgress,
+  type ClosingSpeechSummariesVideoResult,
+} from "./components/ClosingSpeechSummariesPanel";
 export { SpeechAudioSplitter, type SpeechAudioSplit } from "./components/SpeechAudioSplitter";
 export { TranscriptScraperPanel } from "./components/TranscriptScraperPanel";
 export {

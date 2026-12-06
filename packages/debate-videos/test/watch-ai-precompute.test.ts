@@ -85,6 +85,7 @@ describe("closingSpeeches", () => {
     const speeches = buildWatchSpeeches({ documents: [], style: 1, segmentation: null, starts: {} });
     const labels = closingSpeeches(speeches).map((speech) => speech.label);
     expect(labels).toEqual(["1AR", "2NR", "2AR"]);
+    expect(closingSpeeches(speeches, 2).map((speech) => speech.label)).toEqual(["2NR", "2AR"]);
     expect(closingSpeeches(speeches, 0)).toEqual([]);
   });
 });
@@ -118,6 +119,24 @@ describe("precomputeWatchAi", () => {
     expect(result.status).toBe("skipped");
     expect(deps.loadCaptions).not.toHaveBeenCalled();
     expect(deps.ask).not.toHaveBeenCalled();
+  });
+
+  it("can summarize only the last two closing speeches (no Alternatives)", async () => {
+    const { deps, shared } = fakeDeps();
+    const result = await precomputeWatchAi(video, documents, EMPTY_SHARED_VIDEO_AI, deps, {
+      speechCount: 2,
+      summariesOnly: true,
+    });
+    expect(result.status).toBe("done");
+    expect(result.speeches).toEqual(["2NR", "2AR"]);
+    expect(result.summaries).toEqual(["2NR", "2AR"]);
+    expect(result.outcomes).toEqual([]);
+    expect(shared.filter((item) => item.kind === "summary").map((item) => item.key)).toEqual(["2NR#1", "2AR#1"]);
+    expect(shared.some((item) => item.kind === "outcome")).toBe(false);
+    expect(precomputeNeeded(video, documents, {
+      ...EMPTY_SHARED_VIDEO_AI,
+      summaries: { "2NR#1": "- a", "2AR#1": "- b" },
+    }, { speechCount: 2, summariesOnly: true })).toBe(false);
   });
 
   it("only fills what is missing", async () => {
