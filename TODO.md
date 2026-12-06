@@ -1,34 +1,27 @@
-# Account data & tool integration (scheduled run, 2026-12-06 h)
+# Account data & tool integration (scheduled run, 2026-12-06 n)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Takes the 2026-12-05 follow-up "audit tool pages for any that still save only to `localStorage`". That audit is
-automated by `packages/debate-search-evidence/test/account-sync/storage-key-coverage.test.ts`, which was failing on
-master with 25 unclassified keys, so the audit could not report a new device-only store. (Also synced the tracker:
-#2503 has merged.)
+Open PRs #2504–#2521 already hold the other open follow-ups, so this run takes the debate-round dev-docs Known gap
+"the note shows before the account merge settles" (pairing schedule and strategy history deep links).
 
-- [ ] **Classify every browser store again** (branch `claude/gifted-babbage-gofr7s`, PR #2510): the 25 keys added since the
-      guard last passed are now each filed with a reason. None is tool data a user owns that should sync:
-      - Device-local: `rebuttalDrillPaidRedos` (XP-paid flags, like `rebuttalDrillPaidWins`), the desktop app's
-        local-folder keys (`debate-ai:local-folders-show-hidden`, `debate-ai:local-folder-imports` — paths on this
-        disk), the three `debate-ai.referral.*` handoff flags (the claim itself is in D1),
-        `admin:closing-speech-summaries-cursor`, and the forum's `debate-forum-reply-layout` view toggle.
-      - Not `localStorage`: ten D1 `GUARD_KEY` schema-guard ids, the `rebuttalDrills` / `topicNotes` More saved work
-        export keys, the Speech Decider's `as_given` prompt key, and four Amplitude Worker env-var names that the
-        scan mistakes for keys because another file's `readKey` is a storage wrapper.
-      - [x] Acceptance: the guard passes, with no stale or overlapping entries; no runtime code changed.
-      - [x] Tests: `storage-key-coverage.test.ts` (14/14); `test/account-sync/` 476/476.
-      - [x] Verification: `bun run build` passes. `bun run typecheck` fails only in `@debate-ai/rankings` (the
-            `debate-rankings-sync-data` submodule isn't checked out in the run's container). `bun run test`: 215
-            failing tests in 312 files with the change vs 217 in 314 files without it, the same list minus
-            `storage-key-coverage` and a `docs-voice-reader` timing flake that passes alone; most of the rest need the
-            uninitialised submodules.
-      - [x] Docs: none needed (test-only; no store changed where it saves).
+- [ ] **Deep links wait for the account merge before saying "not here"** (branch `claude/gifted-babbage-i6ylis`, PR #2522):
+      `useRoundPairings` / `useStrategyRecommendations` report `settled` once their one-time account merge has
+      finished (signed out and failed loads included); `useLinkedItem(param, ids, settled)` adds `pending` and only
+      reports `missing` after that. `PreRoundBriefingsPanel` and `StrategyPanel` show "Looking for the linked … in
+      your account…" while pending, and the final note says whether the account was checked.
+      - [x] Acceptance: a `?pairing=` / `?strategy=` id that the merge brings in never flashes the missing note; an
+            id nowhere shows the note only after the merge; signed-out/failed merge says the account wasn't checked.
+      - [x] Tests: four "while the account merge runs" cases in each of `PreRoundBriefingsPanel.deep-link.test.tsx`
+            and `StrategyPanel.deep-link.test.tsx` (6 of them fail without the fix), `settled` cases in
+            `useStrategyRecommendations.hook.test.ts`. `packages/debate-round/test`: 160 files, 2337 tests pass.
+      - [x] Docs: dev-docs `packages/debate-round.mdx` (Known gap removed for pairings and strategies),
+            `features/tournaments-debaters.mdx` (briefings), `features/ai-coach.mdx` (Scout-to-Strategy).
+      - [x] `bun run typecheck` (33/33) and `bun run build` (5/5) pass; `bun run test` has the same 55 pre-existing
+            failures in 31 files as master (none in `debate-round`).
       - [ ] Reviewed and merged (In Progress until then).
-- [ ] Follow-up: the scan resolves wrappers by bare function name across files, so any `readKey(...)` call is
-      audited as a store (the Amplitude false positive above). Resolving wrappers per import would drop that class
-      of entry from `NOT_LOCAL_STORAGE`.
-- [ ] Follow-up: forum reply layout (threaded / flat) is filed device-local like `argumentTreeViewMode`; if it should
-      follow the user, it fits a single-value `user_settings` column or codec collection like the recorder's speed.
+- [ ] Follow-up: the same "note before the merge settles" Known gap remains for `CoachMaterialsPanel`
+      (`debate-speech-writer`) and the outcome-chart / practice-rounds deep links, which keep their own
+      `useLinkedItem` copies; each needs its hook to expose `settled` the same way.
 
 # Account data & tool integration (scheduled run, 2026-12-06 g)
 
@@ -36,7 +29,7 @@ Idea: "integrate all the tools, user settings, link flows/docs/debates to users 
 Takes the 2026-12-06 e follow-up unblocked by PR #2487 merging: board notifications open the drill they're about.
 (Also synced the tracker: #2481, #2487 and #2489 have merged.)
 
-- [x] **Rebuttal drill notifications open that drill** (branch `claude/gifted-babbage-hpm41l`, PR #2503):
+- [x] **Rebuttal drill notifications open that drill** (branch `claude/gifted-babbage-hpm41l`, PR #2503, merged):
       `notifyDrillPlayers(db, drillId, recipients, title, body)` in `apps/debate-web/lib/rebuttal-drills/store.ts`
       stores `buildRebuttalDrillOpenHref(drillId)` (`/practice/debates?section=drills&rebuttalDrill=<id>`) as each
       `rebuttal_drill` notification's link — partner joined, rebuttal turned in, drill judged — instead of the bare
@@ -151,9 +144,9 @@ Takes the 2026-12-06 c follow-up unblocked by #2443 merging:
       text: any non-blank string ≤ `FLOW_SUMMARY_ROUND_ID_MAX` (200) without control characters, or a positive
       integer; a malformed `flowId` keeps the tool page. Tests: `saved-tool-record-items.test.ts`. Docs:
       `app-ui.mdx`, dev-docs `app-schema.md` and `packages/debate-practice-drills.mdx` (Known gap removed).
-- [ ] Follow-up: dev-docs `debate-practice-drills.mdx` Known gaps still says a summary the account merge brings in
+- [x] Follow-up: dev-docs `debate-practice-drills.mdx` Known gaps still says a summary the account merge brings in
       mid-visit needs a reload; 2026-12-06 d found the merge dispatches a same-tab `storage` event the panel accepts.
-      Correct or remove that bullet after confirming in a browser.
+      Correct or remove that bullet after confirming in a browser. Taken by the 2026-12-06 k run above.
 
 # Site fixes (Alexa, 2026-11-21)
 
