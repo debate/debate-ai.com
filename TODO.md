@@ -70,7 +70,7 @@ Skipped the open follow-ups already taken by PRs #2481 / #2486 (flow summaries i
 link), and the two waiting on product calls (rebuttal redos, Restore rules for shared records). This run takes the
 dev-docs Known gap "account settings are only in Export all":
 
-- [ ] **Export settings on their own** (branch `claude/gifted-babbage-1j7vq6`, PR #2489): `GET /api/settings/saved-data?export=settings`
+- [x] **Export settings on their own** (branch `claude/gifted-babbage-1j7vq6`, PR #2489): `GET /api/settings/saved-data?export=settings`
       (`exportOwnSettingsFile` in `apps/debate-web/lib/saved-data/saved-data-settings.ts`) downloads only the caller's
       portable settings as `{ exportedAt, settings }` (`debate-ai-settings-<date>.json`), which Restore already reads
       back (fill-only). Settings → Saved to your account shows an **Export settings** link for every signed-in user —
@@ -143,12 +143,13 @@ so it was skipped.)
       `settings-saved-data-more-route.test.ts`. Docs: `rounds.mdx`, `app-ui.mdx`, dev-docs `debate-practice-drills.mdx`
       and `app-schema.md`. Verified with `bun run typecheck`, `bun run build` and the affected Vitest files (37/37);
       the full suite's 51 failures are identical on master.
-- [ ] Follow-up: board notifications (`REBUTTAL_DRILLS_LINK` in `apps/debate-web/lib/rebuttal-drills/store.ts`)
-      could open the drill they are about with `buildRebuttalDrillOpenHref`. Taken by the 2026-12-06 g run above.
+- [x] Follow-up: board notifications (`REBUTTAL_DRILLS_LINK` in `apps/debate-web/lib/rebuttal-drills/store.ts`)
+      could open the drill they are about with `buildRebuttalDrillOpenHref`. Done by the 2026-12-06 g run (PR #2503).
 - [ ] Follow-up (pre-existing, not caused by this run): 10 tests in
       `debate-practice-drills/test/rebuttal-playlists/RebuttalPlaylistsPanel.flows.test.tsx` fail on master with
       jsdom 31's `'set value' called on an object that is not a valid instance of HTMLInputElement` from the
-      `type()` helper in `test/helpers/mount.tsx` (it calls the prototype setter of a different realm).
+      `type()` helper in `test/helpers/mount.tsx`. Taken by the 2026-12-06 h run above: the tests were stale (the
+      card's textarea is gone), not a realm bug.
 
 # Account data & tool integration (scheduled run, 2026-12-06 e)
 
