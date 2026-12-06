@@ -85,12 +85,127 @@ export function toolRecordItemTitle(label: string, rawData: string, clientId: st
   return clip(id ? `${label} · ${id}` : label);
 }
 
+/** A YouTube video id: what every video collection stores and `/videos/watch/<id>` resolves. */
+const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+
+/** Collections whose records each name one library video (`videoId`). */
+export const VIDEO_RECORD_COLLECTIONS: ReadonlySet<string> = new Set([
+  "debateVideosFavorites",
+  "debateVideosHidden",
+  "debateVideoReports",
+  "speechOutcomeRuns",
+  "videoFlowCharts",
+]);
+
+const parseObject = (raw: string): Record<string, unknown> => {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+};
+
+/**
+ * A same-site path, or `null`: one leading `/`, never `//` or `/\` (which a
+ * browser reads as another host), no control characters or whitespace.
+ */
+function sameSitePath(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const path = value.trim();
+  if (!path.startsWith("/") || path.startsWith("//") || path.startsWith("/\\")) return null;
+  if (/[\s\u0000-\u001f\u007f]/.test(path)) return null;
+  return path;
+}
+
+/**
+ * A record's positive integer id (a `Date.now()`-based round, flow or doc id),
+ * or `null`. Takes a number or an all-digit string, so a malformed record can
+ * never put anything but digits into the link.
+ */
+function positiveId(value: unknown): number | null {
+  const raw = typeof value === "string" ? value.trim() : value;
+  if (typeof raw === "string" && !/^\d+$/.test(raw)) return null;
+  const id = typeof raw === "string" ? Number(raw) : raw;
+  return typeof id === "number" && Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+/**
+ * Collections whose records each name one round, flow or doc that already has
+ * a URL of its own, mapped to that URL. The paths mirror `buildRoundOpenHref`
+ * and `buildFlowOpenHref` in `@debate-ai/round` (`flow/strategy-sync-notes.ts`)
+ * and the documents link in `saved-data-items.ts`.
+ *
+ * - A pinned debate (`pinnedDebates`, `{ roundId, pinnedAt }`) opens its round:
+ *   the round id is the round's `saved_rounds.client_id`, so it resolves on
+ *   any device the round is saved from.
+ * - A prep note attached to a flow argument (`prepNotes` with a `flowId`) opens
+ *   that flow. A note attached to a whole round keeps the tool's page: its
+ *   `roundId` comes from Practice Rounds' flow summaries, not from `/debate`.
+ * - A speech document link (`speechDocLinks`, `{ docId, title, linkedAt }`)
+ *   opens the linked REASON document.
+ */
+export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<string, unknown>, clientId: string) => string | null>> = {
+  pinnedDebates: (data, clientId) => {
+    const roundId = positiveId(data.roundId) ?? positiveId(clientId);
+    return roundId === null ? null : `/debate?roundId=${roundId}`;
+  },
+  prepNotes: (data) => {
+    const flowId = positiveId(data.flowId);
+    return flowId === null ? null : `/debate?flowId=${flowId}`;
+  },
+  speechDocLinks: (data) => {
+    const docId = positiveId(data.docId);
+    return docId === null ? null : `/reason-editor?doc=${docId}`;
+  },
+};
+
+/**
+ * Where one synced record opens from its Manage row: the record itself when
+ * its collection has a page for one, else the tool's page (`toolHref`).
+ *
+ * - A video record ({@link VIDEO_RECORD_COLLECTIONS}: a favorite, a hidden
+ *   video, a report, a speech outcome run, a flow chart) opens that video at
+ *   `/videos/watch/<videoId>`, which redirects to its canonical address.
+ * - A playlist (`debateVideoPlaylists`) opens `/videos/playlists/<id>` once it
+ *   is public: that page reads the share snapshot, which only exists after
+ *   the playlist was made public, so a private one stays on My Playlists.
+ * - A docs-page flow chart (`pageFlowCharts`) opens the docs page it charts;
+ *   its `pageKey` is that page's path, used only when it is a same-site path.
+ * - A pinned debate, a prep note on a flow argument or a speech document link
+ *   opens its round, flow or document ({@link LINKED_RECORD_COLLECTIONS}).
+ *
+ * Anything else — every other collection, or a record missing the id the
+ * link needs — opens `toolHref`. Ids are read from the stored JSON (the
+ * record's own `videoId`, falling back to the row's client id), and only a
+ * well-formed YouTube id is linked, so a malformed record can't make a link
+ * to somewhere else.
+ */
+export function toolRecordItemHref(collection: string, toolHref: string, rawData: string, clientId: string): string {
+  const data = parseObject(rawData);
+  if (VIDEO_RECORD_COLLECTIONS.has(collection)) {
+    const fromData = typeof data.videoId === "string" ? data.videoId.trim() : "";
+    const videoId = fromData || (collection === "debateVideosFavorites" || collection === "debateVideosHidden" || collection === "videoFlowCharts" ? clientId.trim() : "");
+    return VIDEO_ID.test(videoId) ? `/videos/watch/${videoId}` : toolHref;
+  }
+  if (collection === "debateVideoPlaylists") {
+    const id = typeof data.id === "string" && data.id.trim() ? data.id.trim() : clientId.trim();
+    return data.isPublic === true && id ? `/videos/playlists/${encodeURIComponent(id)}` : toolHref;
+  }
+  if (collection === "pageFlowCharts") {
+    return sameSitePath(data.pageKey) ?? sameSitePath(clientId) ?? toolHref;
+  }
+  const linked = Object.hasOwn(LINKED_RECORD_COLLECTIONS, collection) ? LINKED_RECORD_COLLECTIONS[collection] : undefined;
+  return linked?.(data, clientId) ?? toolHref;
+}
+
 /**
  * One newest-first page of the caller's records in the synced tool collection
  * `collection` (titles only, never content), in the same shape as the other
  * Manage lists: `{ items, hasMore, deletable: false }`. Each item opens the
- * tool's page (the collection's catalog `href`, or no link when that page is
- * gone — {@link UNLINKED_TOOL_COLLECTIONS}). A non-blank `query` keeps only
+ * record itself where it has a page of its own, else the tool's page
+ * ({@link toolRecordItemHref}), or has no link when that page is gone —
+ * {@link UNLINKED_TOOL_COLLECTIONS}. A non-blank `query` keeps only
  * records whose title contains it; titles are read from JSON, so a search
  * scans the newest {@link SQL_TOOL_SEARCH_SCAN_MAX} records. Returns `null`
  * for a collection not in the catalog, or one in
@@ -115,13 +230,13 @@ export async function listOwnToolRecordItemsPage(
   const rows: Array<{ id: number; clientId: string; data: string; updatedAt: Date | null }> = q
     ? await base.limit(SQL_TOOL_SEARCH_SCAN_MAX)
     : await base.limit(limit + 1).offset(offset);
-  const href = UNLINKED_TOOL_COLLECTIONS.has(collection) ? null : meta.href;
+  const unlinked = UNLINKED_TOOL_COLLECTIONS.has(collection);
   const items = rows
     .map((row) => ({
       id: Number(row.id),
       title: toolRecordItemTitle(meta.label, String(row.data ?? ""), String(row.clientId ?? "")),
       updatedAt: (row.updatedAt instanceof Date ? row.updatedAt : new Date(0)).toISOString(),
-      href,
+      href: unlinked ? null : toolRecordItemHref(collection, meta.href, String(row.data ?? ""), String(row.clientId ?? "")),
     }))
     .filter((item) => !q || item.title.toLowerCase().includes(q));
   const window = q ? items.slice(offset, offset + limit + 1) : items;

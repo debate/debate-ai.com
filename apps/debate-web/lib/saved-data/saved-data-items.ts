@@ -3,6 +3,7 @@ import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import type { getDBFromContext } from "@/lib/database/context";
 import { findToolRecordCollection } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import { SAVED_SQL_TOOLS } from "./saved-data";
+import { exportOwnTopicNoteRows, exportOwnTopicNotes, TOPIC_NOTES_KEY } from "./saved-topic-notes";
 import { exportOwnSettings } from "./saved-data-settings";
 import { documents, practiceVsAiDebates, savedCoachMaterialVersions, savedDrillSets, savedFlows, savedJudgeDecisions, savedRounds, savedSpeechSendLog, savedToolRecords, savedWordCountRounds } from "../database/schema";
 
@@ -283,14 +284,15 @@ export async function listOwnSavedItems(db: AccountDB, userId: string, kind: Ite
     }
     case "drills": {
       // Reads `data` only to count drills for the title; the content is never sent to the list.
-      const rows: Array<{ id: number; roundId: string; data: string; updatedAt: Date | null }> = await db
+      // The title is derived, so a search filters it in memory like judge decisions and speeches.
+      const paged = !query.trim();
+      const base = db
         .select({ id: savedDrillSets.id, roundId: savedDrillSets.clientId, data: savedDrillSets.data, updatedAt: savedDrillSets.updatedAt })
         .from(savedDrillSets)
         .where(eq(savedDrillSets.userId, userId))
-        .orderBy(desc(savedDrillSets.updatedAt), desc(savedDrillSets.id))
-        .limit(limit)
-        .offset(offset);
-      return rows.map((r) => ({ id: r.id, title: drillSetTitle(r.roundId, r.data), updatedAt: iso(r.updatedAt), href: drillSetHref(r.roundId) }));
+        .orderBy(desc(savedDrillSets.updatedAt), desc(savedDrillSets.id));
+      const rows: Array<{ id: number; roundId: string; data: string; updatedAt: Date | null }> = paged ? await base.limit(limit).offset(offset) : await base;
+      return pageDerivedTitles(rows, (r) => drillSetTitle(r.roundId, r.data), (r) => drillSetHref(r.roundId), query, limit, offset, paged);
     }
     case "judgeDecisions": {
       const paged = !query.trim();
@@ -313,50 +315,6 @@ export async function listOwnSavedItems(db: AccountDB, userId: string, kind: Ite
       return pageDerivedTitles(rows, (r) => speechSendTitle(r.data), (r) => speechSendHref(r.clientId), query, limit, offset, paged);
     }
   }
-}
-
-/**
- * Kinds merged into the "Continue where you left off" feed on the homepage:
- * the four that are real working files a debater reopens (docs, flows,
- * rounds, practice debates vs. AI). Logs and history kinds (word-count
- * rounds, drills, judge decisions, sent speeches) stay in Settings only.
- */
-export const RECENT_ITEM_KINDS = ["docs", "flows", "rounds", "practiceRounds"] as const satisfies readonly ItemKind[];
-export type RecentItemKind = (typeof RECENT_ITEM_KINDS)[number];
-
-/** Default and largest number of items in the recent-work feed. */
-export const RECENT_DEFAULT_LIMIT = 8;
-export const RECENT_MAX_LIMIT = 24;
-
-/** One row of the recent-work feed: a {@link SavedItem} tagged with its kind. */
-export interface RecentSavedItem extends SavedItem {
-  kind: RecentItemKind;
-}
-
-/**
- * Merges per-kind lists (each already newest first) into one list, newest
- * first, keeping at most `limit`. Ties on `updatedAt` keep the order of
- * {@link RECENT_ITEM_KINDS} so the result is deterministic.
- */
-export function mergeRecentItems(lists: Partial<Record<RecentItemKind, readonly SavedItem[]>>, limit: number): RecentSavedItem[] {
-  if (!Number.isFinite(limit) || limit <= 0) return [];
-  const tagged = RECENT_ITEM_KINDS.flatMap((kind, kindIndex) => (lists[kind] ?? []).map((item, index) => ({ item: { ...item, kind }, kindIndex, index })));
-  tagged.sort((a, b) => {
-    const diff = Date.parse(b.item.updatedAt) - Date.parse(a.item.updatedAt);
-    return diff || a.kindIndex - b.kindIndex || a.index - b.index;
-  });
-  return tagged.slice(0, Math.floor(limit)).map((t) => t.item);
-}
-
-/**
- * The caller's most recently updated docs, flows, rounds and practice debates
- * in one list, newest first. Reads at most `limit` rows per kind, which is
- * always enough to fill the merged list.
- */
-export async function listOwnRecentItems(db: AccountDB, userId: string, limit = RECENT_DEFAULT_LIMIT): Promise<RecentSavedItem[]> {
-  const capped = Math.min(Math.max(1, Math.floor(limit)), RECENT_MAX_LIMIT);
-  const lists = await Promise.all(RECENT_ITEM_KINDS.map((kind) => listOwnSavedItems(db, userId, kind, capped, 0)));
-  return mergeRecentItems(Object.fromEntries(RECENT_ITEM_KINDS.map((kind, i) => [kind, lists[i]])), capped);
 }
 
 export interface SavedItemsPage {
@@ -730,7 +688,8 @@ export async function exportOwnSqlTools(
  * shape of **Export all**'s `moreSavedWork` part
  * (`{ exportedAt, moreSavedWork: { <key>: [...] }, moreSavedWorkTruncated }`)
  * with only that table, owner-scoped and oldest first. Returns `null` for a
- * key that is not in `SAVED_SQL_TOOLS`. A table with no rows still gets a
+ * key that is not in `SAVED_SQL_TOOLS` or `topicNotes` (topic-board notes,
+ * `exportOwnTopicNotes`, which Restore doesn't read back yet). A table with no rows still gets a
  * file, with an empty list. Coach materials carry their earlier versions
  * ({@link attachCoachMaterialVersions}). **Restore from export…** reads it
  * back for the tables in `RESTORABLE_SQL_TOOLS` (all of them today).
@@ -742,6 +701,7 @@ export async function exportOwnSqlTool(
   now = new Date(),
   maxRows = EXPORT_MAX_ITEMS,
 ): Promise<SavedDataArchive | null> {
+  if (key === TOPIC_NOTES_KEY) return exportOwnTopicNotes(db, userId, now, maxRows);
   if (!SAVED_SQL_TOOLS.some((tool) => tool.key === key)) return null;
   const { moreSavedWork, truncated } = await exportOwnSqlTools(db, userId, maxRows, key);
   const file = { exportedAt: now.toISOString(), moreSavedWork: { [key]: moreSavedWork[key] ?? [] }, moreSavedWorkTruncated: truncated };
@@ -769,8 +729,10 @@ export async function exportAllOwnSavedData(db: AccountDB, userId: string, now =
   archive.toolRecords = tools.toolRecords;
   archive.toolRecordsTruncated = tools.truncated;
   const sqlTools = await exportOwnSqlTools(db, userId, maxPerKind);
-  archive.moreSavedWork = sqlTools.moreSavedWork;
-  archive.moreSavedWorkTruncated = sqlTools.truncated;
+  // Topic-board notes ride along under `moreSavedWork.topicNotes` (`saved-topic-notes.ts`); Restore skips them for now.
+  const notes = await exportOwnTopicNoteRows(db, userId, maxPerKind);
+  archive.moreSavedWork = { ...sqlTools.moreSavedWork, [TOPIC_NOTES_KEY]: notes.rows };
+  archive.moreSavedWorkTruncated = notes.truncated ? [...sqlTools.truncated, TOPIC_NOTES_KEY] : sqlTools.truncated;
   archive.settings = await exportOwnSettings(db, userId);
   return { filename: `debate-ai-saved-data-${now.toISOString().slice(0, 10)}.json`, body: JSON.stringify(archive, null, 2) };
 }

@@ -79,9 +79,9 @@ Known gaps:
 the signed-in user's newest docs, flows, rounds and practice debates vs AI as
 one row of tiles, each linking to the same deep link Settings → Saved to your
 account → Manage uses. The route merges `listOwnSavedItems` for the four
-`RECENT_ITEM_KINDS` by `updatedAt` (`mergeRecentItems` /
-`listOwnRecentItems` in `apps/debate-web/lib/saved-data/saved-data-items.ts`),
-reading at most `limit` rows per kind; `limit` is 1–24. A 401 (signed out), an
+`RECENT_WORK_KINDS` by `updatedAt` (`listRecentSavedWork` in
+`apps/debate-web/lib/saved-data/saved-recent-work.ts`, shared with Settings →
+Saved to your account → Recent work), reading at most `limit` rows per kind; `limit` is 1–25. A 401 (signed out), an
 empty list or any failed fetch renders nothing, so a guest's homepage still
 opens with the Latest videos marquee. This is saved work, not the removed
 "Your tools" strip above.

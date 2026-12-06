@@ -78,6 +78,29 @@ Known gaps:
   the assessment. A round whose assessment is in the account but whose chart
   never reached this device shows the note, not the assessment.
 
+## Flow summary deep links
+
+`/summaries?round=<roundId>` opens the Speech Transcript Summaries page on
+one round — `FLOW_SUMMARIES_PAGE_PATH`, `FLOW_SUMMARY_LINK_PARAM` and
+`buildFlowSummaryOpenHref` in `src/state/flowSummaries.ts`, exported from the
+package entry. `FlowSummariesPanel` passes its round ids to
+`hooks/useLinkedItem.ts`, outlines the linked round's card (`data-linked`,
+`aria-current`) and scrolls it into view once. A round with no summary on this
+device shows a `role="status"` note, and the "Generate from raw speech text"
+form's Round ID starts as the linked id (once; anything typed is kept).
+`debate-webview`'s `PrepNotesWithIdentity` hands `buildFlowSummaryOpenHref` to
+`PrepNotesPanel`'s `roundNoteHref`, so a round-wide prep note sent from this
+page links back to its round's summary.
+
+Known gaps:
+
+- Settings → Tool data → **Manage** doesn't link `flowSummaries` records or
+  round-wide `prepNotes` here yet; that list's per-record links live on an
+  open PR branch (`LINKED_RECORD_COLLECTIONS`).
+- The panel reads summaries on mount and on cross-tab `storage` events only.
+  A summary that the account merge brings in during the visit shows after a
+  reload, so the note can stay up until then.
+
 ## Opponent persona deep links
 
 Settings → More saved work → **Opponent personas** → **Manage** links each
@@ -107,6 +130,46 @@ Known gaps:
   link always goes to the practice page.
 - A persona shared with the team appears under **Shared by your team** for
   teammates; the link only targets the owner's own library.
+
+## AI Judge Decision: saved-round picker and per-round paradigm
+
+`JudgeDecisionPanel` decides a saved round from two per-round tool records:
+the round's flow summary (`state/flowSummaries.ts`, collection
+`flowSummaries`) and its judge-paradigm selection
+(`state/judgeParadigmSelections.ts`, collection `judgeParadigmSelections`).
+Both are mirrored to the account's `saved_tool_records` rows. Until this
+picker, nothing in the app called `saveJudgeParadigmSelection`, so
+**Get AI judge decision** for a saved round always failed with a missing
+paradigm, and the user had to know the round id by heart.
+
+`listJudgeDecisionRoundOptions` in `src/round/judge-decision-store-wiring.ts`
+merges both stores into one entry per round id: `hasFlowSummary` (an empty
+summary list doesn't count, matching `buildJudgeDecisionInputFromStores`),
+`paradigm` (`{ id, name }` or `null`), `decisionCount` (passed in from the
+history groups the panel already holds) and `ready`. Ready rounds sort
+first, then ids numerically. Rows with a blank id or no paradigm are skipped.
+
+The panel renders those as one-click buttons under the side names (filling
+the Round ID; `aria-pressed` on the current one), with the status line
+"Ready · paradigm", "Needs a judge paradigm" or "Needs a flow summary" and
+an **Add a flow summary** link to `/summaries`. With nothing saved it shows
+a pointer to Speech Transcript Summaries instead. Once a Round ID is set,
+the **Judge paradigm for this round** select saves that round's selection
+(a stored custom paradigm stays listed under its own name). A `storage`
+event for either key, from another tab or `writeLocalToolRecords` during the
+account merge, re-renders the picker. Tests:
+`test/judge-decision-store-wiring.test.ts` (`listJudgeDecisionRoundOptions`)
+and `test/JudgeDecisionPanel.round-picker.test.tsx`.
+
+Known gaps:
+
+- The picker only lists rounds that already have a flow summary or a
+  paradigm. A round saved in `/debate` with neither doesn't appear; the
+  summary still has to be made in Speech Transcript Summaries.
+- Round ids are the summaries' free-text ids, not the `/debate` round's
+  title, so the buttons show the id.
+- The select offers the built-in paradigms only; a custom paradigm can be
+  kept but not built here.
 
 ## Dependency graph
 

@@ -6,7 +6,7 @@
 
 import Image from "next/image"
 import { Calendar, Eye, Trophy, LayoutGrid, Rows3, Layers } from "lucide-react"
-import { IconTopRounds } from "../../../ui/icons"
+import { IconTopRounds } from "@debate-ai/icons/app-icons"
 import { Button } from "../../../ui/primitives/button"
 import {
   Tooltip,

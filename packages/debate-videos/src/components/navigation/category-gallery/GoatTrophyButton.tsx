@@ -14,7 +14,7 @@
 import React, { useCallback, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { IconTrophyGoat } from "../../../ui/icons";
+import { IconTrophyGoat } from "@debate-ai/icons/app-icons";
 import { VIDEO_GOAT_LINK } from "../sidebar-nav/sidebar-video-links";
 
 /** The effects the trophy can play on hover or click. */

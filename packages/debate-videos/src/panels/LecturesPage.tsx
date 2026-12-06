@@ -44,7 +44,8 @@ import { useYouTubeStats } from "../hooks/useYouTubeStats"
 import { useVideoPlayerStore } from "../state/videoPlayerStore"
 import { useWatchHistory } from "../hooks/useWatchHistory"
 import { useVideoPlaylists } from "../hooks/useVideoPlaylists"
-import { resolvePlaylistFeed } from "../state/videoPlaylists"
+import { usePlaylistFromQuery } from "../hooks/usePlaylistFromQuery"
+import { PLAYLIST_QUERY_PARAM, resolvePlaylistFeed } from "../state/videoPlaylists"
 import { PlaylistManager } from "../components/videos/playlists/PlaylistManager"
 
 // The statistics view's charts (recharts, ~270 kB) load only when it opens.
@@ -250,6 +251,22 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
     [state.showFavoritesOnly, playlists.selected, playlists.favoriteIds],
   )
   const favoriteIds = playlistFeed?.ids ?? null
+
+  // `/videos/favorites?playlist=<id>` (e.g. a shared playlist's owner link)
+  // opens that playlist once, then drops the parameter so the dropdown
+  // stays the user's choice across reloads.
+  usePlaylistFromQuery({
+    raw: searchParams.get(PLAYLIST_QUERY_PARAM),
+    enabled: state.showFavoritesOnly,
+    userPlaylists: playlists.userPlaylists,
+    select: playlists.select,
+    onApplied: () => {
+      const params = new URLSearchParams(searchParams.toString())
+      params.delete(PLAYLIST_QUERY_PARAM)
+      const query = params.toString()
+      router.replace(query ? `?${query}` : pathname, { scroll: false })
+    },
+  })
 
   // Watch history. The listing is the library filtered to an explicit id
   // allow-list — the same mechanism as My Favorites — because the history

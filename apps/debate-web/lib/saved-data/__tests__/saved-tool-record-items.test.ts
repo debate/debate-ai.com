@@ -11,9 +11,12 @@ import { SQL_TOOL_TITLE_MAX } from "../saved-sql-tool-items";
 import {
   exportOwnToolRecordItem,
   findListableToolCollection,
+  LINKED_RECORD_COLLECTIONS,
   listOwnToolRecordItemsPage,
+  toolRecordItemHref,
   toolRecordItemTitle,
   UNLISTED_TOOL_COLLECTIONS,
+  VIDEO_RECORD_COLLECTIONS,
 } from "../saved-tool-record-items";
 
 async function freshDb() {
@@ -45,6 +48,96 @@ describe("toolRecordItemTitle", () => {
     const title = toolRecordItemTitle("Notes", JSON.stringify({ title: "x".repeat(300) }), "n");
     expect(title).toHaveLength(SQL_TOOL_TITLE_MAX);
     expect(title.endsWith("…")).toBe(true);
+  });
+});
+
+describe("toolRecordItemHref", () => {
+  const VIDEO = "dQw4w9WgXcQ";
+  const href = (collection: string, data: unknown, clientId = "") =>
+    toolRecordItemHref(collection, "/tool", typeof data === "string" ? data : JSON.stringify(data), clientId);
+
+  it("opens each video record's video", () => {
+    expect(href("debateVideosFavorites", { videoId: VIDEO, addedAt: 1 }, VIDEO)).toBe(`/videos/watch/${VIDEO}`);
+    expect(href("debateVideosHidden", { videoId: VIDEO }, VIDEO)).toBe(`/videos/watch/${VIDEO}`);
+    expect(href("debateVideoReports", { id: "rep-1", videoId: VIDEO, title: "Bad audio", report: "x" }, "rep-1")).toBe(`/videos/watch/${VIDEO}`);
+    expect(href("speechOutcomeRuns", { id: `${VIDEO}::1AC::judge`, videoId: VIDEO }, `${VIDEO}::1AC::judge`)).toBe(`/videos/watch/${VIDEO}`);
+    expect(href("videoFlowCharts", { videoId: VIDEO, chart: "{}" }, VIDEO)).toBe(`/videos/watch/${VIDEO}`);
+    // Every collection in the set links somewhere other than the tool page.
+    for (const collection of VIDEO_RECORD_COLLECTIONS) expect(href(collection, { videoId: VIDEO }, VIDEO)).not.toBe("/tool");
+  });
+
+  it("falls back to the client id only where it is the video id", () => {
+    expect(href("debateVideosFavorites", "not json", VIDEO)).toBe(`/videos/watch/${VIDEO}`);
+    expect(href("videoFlowCharts", {}, ` ${VIDEO} `)).toBe(`/videos/watch/${VIDEO}`);
+    // A report's client id is the report's own id, never a video.
+    expect(href("debateVideoReports", {}, VIDEO)).toBe("/tool");
+  });
+
+  it("opens the tool page for a missing or malformed video id", () => {
+    expect(href("debateVideosFavorites", {}, "")).toBe("/tool");
+    expect(href("debateVideosFavorites", { videoId: "short" }, "short")).toBe("/tool");
+    expect(href("debateVideosFavorites", { videoId: "../../evil/x" }, "x")).toBe("/tool");
+    expect(href("debateVideosFavorites", { videoId: 42 }, "abc")).toBe("/tool");
+  });
+
+  it("opens a public playlist's page, and My Playlists for a private one", () => {
+    expect(href("debateVideoPlaylists", { id: "pl_abc", name: "Neg prep", isPublic: true }, "pl_abc")).toBe("/videos/playlists/pl_abc");
+    expect(href("debateVideoPlaylists", { id: "pl a/b", isPublic: true }, "pl a/b")).toBe("/videos/playlists/pl%20a%2Fb");
+    expect(href("debateVideoPlaylists", { id: "pl_abc", isPublic: false }, "pl_abc")).toBe("/tool");
+    expect(href("debateVideoPlaylists", { id: "pl_abc" }, "pl_abc")).toBe("/tool");
+    expect(href("debateVideoPlaylists", { isPublic: "true" }, "pl_abc")).toBe("/tool");
+    expect(href("debateVideoPlaylists", { isPublic: true }, " ")).toBe("/tool");
+  });
+
+  it("opens a docs page flow chart's page, but only on this site", () => {
+    expect(href("pageFlowCharts", { pageKey: "/docs/features/flow" }, "/docs/features/flow")).toBe("/docs/features/flow");
+    expect(href("pageFlowCharts", "garbage", "/docs/x")).toBe("/docs/x");
+    for (const pageKey of ["//evil.example", "/\\evil.example", "https://evil.example/", "javascript:alert(1)", "docs/x", "/docs/x y", "/docs/\nx", ""]) {
+      expect(href("pageFlowCharts", { pageKey }, pageKey)).toBe("/tool");
+    }
+  });
+
+  it("opens a pinned debate's round", () => {
+    expect(href("pinnedDebates", { roundId: "1733500000000", pinnedAt: 1 }, "1733500000000")).toBe("/debate?roundId=1733500000000");
+    expect(href("pinnedDebates", { roundId: 42 }, "")).toBe("/debate?roundId=42");
+    // Falls back to the row's client id, which is the round id.
+    expect(href("pinnedDebates", "not json", " 17 ")).toBe("/debate?roundId=17");
+  });
+
+  it("opens the tool page for a pinned debate without a usable round id", () => {
+    for (const roundId of ["r1", "0", "-3", "1.5", "1e3", "12abc", " ", "9007199254740993", "1&flowId=2"]) {
+      expect(href("pinnedDebates", { roundId, isPublic: true }, roundId)).toBe("/tool");
+    }
+    expect(href("pinnedDebates", { roundId: Number.NaN }, "")).toBe("/tool");
+    expect(href("pinnedDebates", { roundId: { id: 5 } }, "")).toBe("/tool");
+  });
+
+  it("opens a prep note's flow when it is attached to a flow argument", () => {
+    expect(href("prepNotes", { id: "n1", flowId: 1733500000001, boxPath: [0, 1], text: "Extend" }, "n1")).toBe("/debate?flowId=1733500000001");
+    expect(href("prepNotes", { id: "n1", flowId: "88", boxPath: [] }, "n1")).toBe("/debate?flowId=88");
+  });
+
+  it("keeps a round-wide prep note on the tool page", () => {
+    // A round-anchored note's roundId is a Practice Rounds id, not a /debate round.
+    expect(href("prepNotes", { id: "n2", roundId: "1733500000000", text: "Read the K" }, "n2")).toBe("/tool");
+    expect(href("prepNotes", { id: "n3", flowId: "abc" }, "123")).toBe("/tool");
+  });
+
+  it("opens a speech document link's document", () => {
+    expect(href("speechDocLinks", { docId: 314, title: "1AC", linkedAt: 1 }, "314")).toBe("/reason-editor?doc=314");
+    expect(href("speechDocLinks", { docId: 0, title: "x" }, "0")).toBe("/tool");
+    expect(href("speechDocLinks", { title: "x" }, "314")).toBe("/tool");
+  });
+
+  it("opens the tool page for every other collection", () => {
+    expect(href("judgeProfiles", { judgeId: "j1", videoId: VIDEO, pageKey: "/x", roundId: 5, flowId: 6, docId: 7 }, "j1")).toBe("/tool");
+    // Inherited object keys never count as a linked collection.
+    expect(href("constructor", { roundId: 5 }, "5")).toBe("/tool");
+    expect(href("__proto__", { roundId: 5 }, "5")).toBe("/tool");
+  });
+
+  it("links every collection it names to a real catalog entry", () => {
+    for (const collection of Object.keys(LINKED_RECORD_COLLECTIONS)) expect(findListableToolCollection(collection)).toBeDefined();
   });
 });
 
@@ -97,6 +190,16 @@ describe("listOwnToolRecordItemsPage", () => {
     const page = await listOwnToolRecordItemsPage(db, "a", "judgeProfiles", 25, 0, "  LEE ");
     expect(page!.items.map((item) => item.title)).toEqual(["Judge Lee"]);
     expect((await listOwnToolRecordItemsPage(db, "a", "judgeProfiles", 25, 0, "zzz"))!.items).toEqual([]);
+  });
+
+  it("links a record to its own page where it has one", async () => {
+    const db = await freshDb();
+    await db.insert(savedToolRecords).values([
+      { userId: "a", collection: "debateVideosFavorites", clientId: "dQw4w9WgXcQ", data: JSON.stringify({ videoId: "dQw4w9WgXcQ" }), updatedAt: new Date("2026-11-02") },
+      { userId: "a", collection: "debateVideosFavorites", clientId: "bad", data: JSON.stringify({ videoId: "bad" }), updatedAt: new Date("2026-11-01") },
+    ]);
+    const page = await listOwnToolRecordItemsPage(db, "a", "debateVideosFavorites");
+    expect(page!.items.map((item) => item.href)).toEqual(["/videos/watch/dQw4w9WgXcQ", "/videos"]);
   });
 
   it("returns null for an unknown or unlisted collection", async () => {

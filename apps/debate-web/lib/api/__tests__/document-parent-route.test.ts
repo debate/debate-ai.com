@@ -3,7 +3,9 @@
  * against a real in-memory SQLite database: a `parentId` that would drop the
  * file out of the sidebar's tree (itself, one of its own sub-folders, a plain
  * file, someone else's or a missing folder) answers 400 and writes nothing;
- * a good move still saves; a field of the wrong type is a 400, not a crash.
+ * a good move still saves; a field of the wrong type is a 400, not a crash;
+ * `requireAccount: true` answers 401 when signed out instead of creating an
+ * anonymous file.
  */
 
 import { createClient } from "@libsql/client"
@@ -162,5 +164,35 @@ describe("POST /api/doc/documents with a parent", () => {
     const res = await post({})
     expect(res.status).toBe(201)
     expect((await res.json()).parentId).toBeNull()
+  })
+})
+
+describe("POST /api/doc/documents with requireAccount", () => {
+  const countRows = async () => (await db.select({ id: documents.id }).from(documents)).length
+
+  it("answers 401 and writes nothing when signed out", async () => {
+    session.userId = null
+    const before = await countRows()
+    const res = await post({ title: "Practice round: x", content: "<p>transcript</p>", format: "html", requireAccount: true })
+    expect(res.status).toBe(401)
+    expect(await res.json()).toEqual({ error: "Sign in to save this to your files." })
+    expect(await countRows()).toBe(before)
+  })
+
+  it("creates the file in the signed-in user's account", async () => {
+    const res = await post({ title: "Practice round: x", content: "<p>transcript</p>", format: "html", requireAccount: true })
+    expect(res.status).toBe(201)
+    const created = (await res.json()) as { id: number; userId: string | null; format: string; title: string }
+    expect(created).toMatchObject({ userId: "u1", format: "html", title: "Practice round: x" })
+    expect(Number.isSafeInteger(created.id)).toBe(true)
+  })
+
+  it("still creates a signed-out file when the flag is absent or not exactly true", async () => {
+    session.userId = null
+    for (const requireAccount of [undefined, "true", 1]) {
+      const res = await post({ title: "Scratch", requireAccount })
+      expect(res.status).toBe(201)
+      expect(((await res.json()) as { userId: string | null }).userId).toBeNull()
+    }
   })
 })

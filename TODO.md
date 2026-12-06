@@ -1,3 +1,20 @@
+# Account data & tool integration (scheduled run, 2026-12-06 c)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Earlier slices are open as PRs #2431–#2443, each tracking its own follow-ups. This run takes PR #2443's follow-up
+"a round-wide prep note has no page that opens one round's summary":
+
+- [ ] **Open `/summaries` on one round** (branch `claude/gifted-babbage-ozlfel`, PR #2447, based on master, not stacked):
+      `buildFlowSummaryOpenHref` / `FLOW_SUMMARY_LINK_PARAM` in `debate-practice-drills/src/state/flowSummaries.ts`;
+      `/summaries?round=<roundId>` outlines and scrolls to that round's card (via `useLinkedItem`), and a round with
+      no summary on this device shows a note and starts the "Generate from raw speech text" Round ID on it.
+      `PrepNotesPanel` takes an optional `roundNoteHref`, and `PrepNotesWithIdentity` uses it so a round-wide prep
+      note links back to **Round <id> summary**. In Progress until reviewed and merged.
+- [ ] Follow-up: once #2443 merges, link `flowSummaries` tool records and round-wide `prepNotes` in Settings → Tool
+      data → Manage with `buildFlowSummaryOpenHref` (add them to `LINKED_RECORD_COLLECTIONS`).
+- [ ] Follow-up: `FlowSummariesPanel` reads summaries on mount and on cross-tab `storage` events only; a summary the
+      account merge brings in mid-visit needs a reload before a `?round=` link finds it.
+
 # Site fixes (Alexa, 2026-11-21)
 
 Worked through one at a time; ticked when done on master. The daily school precompute was already on master (school_rankings_snapshots + school seasons); the school directory now rebuilds daily with it.
@@ -30,31 +47,17 @@ Worked through one at a time; ticked when done on master. The daily school preco
 - [x] Docs features sections: merge small pages into one page per section (keep Tournament admin as is)
 - [x] High schools: Niche 2027 position as the only academics rank
 
-# Integrate tools with user accounts (scheduled task, started 2026-12-05)
+# Account data & tool integration (scheduled run, 2026-12-05)
 
-Audit: user settings (`user_settings`), account-linked flows (`saved_flows`),
-rounds (`saved_rounds`), docs (`documents`), practice debates
-(`practice_vs_ai_debates`) and per-tool records (`saved_tool_records`) are
-already in D1 and managed from Settings → Saved to your account. The gap is
-surfacing that saved work where users start, and tying tools together in the UI.
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Audit: the core already ships — `user_settings`, `saved_flows`, `saved_rounds`, `documents`,
+`practice_vs_ai_debates`, `saved_tool_records` (every synced tool) and Settings → **Saved to your account**
+(counts, Manage, export, restore). Remaining work is taken as small slices:
 
-## In Progress
-
-- [ ] Integrate tools with user accounts — tracking item (slice 1: branch `claude/gifted-babbage-4b8uhs`, PR #2431; slice 2: branch `claude/gifted-babbage-gohemd`, PR #2432, stacked on #2431)
-  - [x] Slice 1: "Continue where you left off" on the homepage — newest docs, flows, rounds and practice debates from SQL (`GET /api/settings/saved-data/recent`, `ContinueWork`), Vitest coverage, docs
-  - [x] Slice 2 (2026-12-05): "Saved work" group in the Ctrl/Cmd-K command palette (`GlobalCommandPalette`) — five newest items in the browse view, title matches when typing; shared helpers in `lib/ui/features/recent-work.ts`; Vitest coverage; docs
-  - [ ] Slice 3: "Save to account" status chip in `/debate` and `/reason-editor` headers linking to Settings → Saved to your account
-  - [ ] Slice 4: tool-to-tool actions where users need them (send a saved flow to AI Judge Decision; open a practice debate's transcript as a doc)
-
-## Ideas
-
-- Merge word-count rounds, drills, judge decisions and sent speeches into the recent-work feed (opt-in per kind in Settings)
-- Live-refresh the recent-work strip when work is saved in another tab (BroadcastChannel)
-- Search every saved item (not just the five newest) from the Ctrl/Cmd-K palette — needs a server-side title search over the saved-data kinds
-
-## Completed
-
-- (none yet — slice 1 is in PR #2431 and slice 2 in PR #2432, both awaiting review; the tracking item completes after slices 3–4)
+- [x] Settings → Saved to your account → Drill sets → **Manage** search ignored the query and listed every drill set; it now filters by the shown title and pages the matches (`apps/debate-web/lib/saved-data/saved-data-items.ts`, regression test in `saved-data-items.test.ts`). Branch `claude/gifted-babbage-al1mns`.
+- [x] Homepage **Continue where you left off** (`ContinueWork` in `debate-webview`) shows the signed-in user's newest docs, flows, rounds and practice debates from `GET /api/settings/saved-data/recent`. PR #2431 (merged). A follow-up removed the duplicate `listOwnRecentItems` helper and its tests that the merge left beside `saved-recent-work.ts`. Branch `claude/gifted-babbage-4b8uhs`.
+- [ ] Follow-up: show account-linked tables outside `SAVED_SQL_TOOLS` in **More saved work** — topic-board notes (`topic_notes`), rebuttal drills (`rebuttal_drills`) and rebuttal redos. They have no `data`/`client_id` columns and are created on first use by their `ensure-tables.ts`, so counting them needs the table guard first and its own title/export shape.
+- [ ] Follow-up: audit tool pages for any that still save only to `localStorage` and are missing from `TOOL_RECORD_COLLECTIONS` (needs a per-tool product check before adding sync).
 
 # Ideas for New Contributors
 
