@@ -5,7 +5,7 @@ Every open follow-up is taken by an open PR (#2504, #2510–#2515) or waiting on
 on those PRs' files would conflict with them. This run takes the dev-docs `debate-webview.mdx` Known gap "the
 homepage strip is fetched once per page load; work saved in another tab shows on the next visit".
 
-- [ ] **Continue where you left off refreshes when the tab is shown again** (branch `claude/gifted-babbage-2viypr`):
+- [ ] **Continue where you left off refreshes when the tab is shown again** (branch `claude/gifted-babbage-2viypr`, PR #2516):
       `ContinueWork` (`packages/debate-webview/src/lib/ui/features/ContinueWork.tsx`) reloads on `visibilitychange`
       once the tab is visible and the last load is at least `RECENT_WORK_REFRESH_MIN_MS` (30 s) old
       (`isRecentWorkRefreshDue`). New `loadRecentWork` in `recent-work.ts` tells "couldn't load" (`null`: 5xx, bad
