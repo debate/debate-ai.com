@@ -1,10 +1,30 @@
+# Account data & tool integration (scheduled run, 2026-12-06 h)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Skipped the follow-ups already open as PRs (#2510 storage-key coverage, #2511 Manage deep link) and the three waiting
+on product/design calls. This run takes the 2026-12-06 e follow-up "10 tests in `RebuttalPlaylistsPanel.flows` fail
+on master". (Also synced the tracker: #2489 and #2503 have merged.)
+
+- [ ] **Bring the Rebuttal Playlists flow tests up to date with redo-on-the-video-page** (branch
+      `claude/gifted-babbage-8nk4m0`): the jsdom "not a valid instance of HTMLInputElement" error was a
+      misdiagnosis — the drill card no longer has a textarea, coach or Turn in button (the redo moved to the round's
+      video page), so `type(null, …)` threw. The 10 stale tests in
+      `debate-practice-drills/test/rebuttal-playlists/RebuttalPlaylistsPanel.flows.test.tsx` now check the current
+      card: the redo-era status lines, the "Drill started against the AI" notice, Watch round / Redo on the video page
+      links (with `?redo=<id>` only while it's the viewer's turn, ids URL-encoded), a typed rebuttal folded away as
+      "turned in", a recorded redo's transcript, a failed `use_ai`/`cancel` update, and an update moving its drill to
+      the top. No component change; the `type()` helper is unchanged (it works on real inputs).
+      - [x] Acceptance: `RebuttalPlaylistsPanel.flows.test.tsx` passes (all 6 rebuttal-playlists files, 115 tests).
+      - [x] `bun run typecheck` passes (33/33, with the `debate-rankings-sync-data` submodule initialised).
+      - [ ] Reviewed and merged (In Progress until then).
+
 # Account data & tool integration (scheduled run, 2026-12-06 g)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
 Takes the 2026-12-06 e follow-up unblocked by PR #2487 merging: board notifications open the drill they're about.
 (Also synced the tracker: #2481, #2487 and #2489 have merged.)
 
-- [ ] **Rebuttal drill notifications open that drill** (branch `claude/gifted-babbage-hpm41l`, PR #2503):
+- [x] **Rebuttal drill notifications open that drill** (branch `claude/gifted-babbage-hpm41l`, PR #2503):
       `notifyDrillPlayers(db, drillId, recipients, title, body)` in `apps/debate-web/lib/rebuttal-drills/store.ts`
       stores `buildRebuttalDrillOpenHref(drillId)` (`/practice/debates?section=drills&rebuttalDrill=<id>`) as each
       `rebuttal_drill` notification's link — partner joined, rebuttal turned in, drill judged — instead of the bare
@@ -15,7 +35,7 @@ Takes the 2026-12-06 e follow-up unblocked by PR #2487 merging: board notificati
             `notifyDrillPlayers` case).
       - [x] Docs: `features/rounds.mdx` (Rebuttal Playlists), dev-docs `packages/debate-practice-drills.mdx` (Known gap
             replaced: old notifications keep the bare board link).
-      - [ ] Reviewed and merged (In Progress until then).
+      - [x] Reviewed and merged (PR #2503).
 - [ ] Follow-up (pre-existing on master, not caused by this run): `bun run test` has 54 failing tests in 30 files —
       mostly `ENOENT … packages/debate-help-docs/content/journal` (the journal content folder is absent from the
       checkout while ~20 docs/journal tests still read it), plus the jsdom realm failures already tracked below and
@@ -28,7 +48,7 @@ Skipped the open follow-ups already taken by PRs #2481 / #2486 (flow summaries i
 link), and the two waiting on product calls (rebuttal redos, Restore rules for shared records). This run takes the
 dev-docs Known gap "account settings are only in Export all":
 
-- [ ] **Export settings on their own** (branch `claude/gifted-babbage-1j7vq6`, PR #2489): `GET /api/settings/saved-data?export=settings`
+- [x] **Export settings on their own** (branch `claude/gifted-babbage-1j7vq6`, PR #2489): `GET /api/settings/saved-data?export=settings`
       (`exportOwnSettingsFile` in `apps/debate-web/lib/saved-data/saved-data-settings.ts`) downloads only the caller's
       portable settings as `{ exportedAt, settings }` (`debate-ai-settings-<date>.json`), which Restore already reads
       back (fill-only). Settings → Saved to your account shows an **Export settings** link for every signed-in user —
@@ -101,12 +121,13 @@ so it was skipped.)
       `settings-saved-data-more-route.test.ts`. Docs: `rounds.mdx`, `app-ui.mdx`, dev-docs `debate-practice-drills.mdx`
       and `app-schema.md`. Verified with `bun run typecheck`, `bun run build` and the affected Vitest files (37/37);
       the full suite's 51 failures are identical on master.
-- [ ] Follow-up: board notifications (`REBUTTAL_DRILLS_LINK` in `apps/debate-web/lib/rebuttal-drills/store.ts`)
-      could open the drill they are about with `buildRebuttalDrillOpenHref`. Taken by the 2026-12-06 g run above.
+- [x] Follow-up: board notifications (`REBUTTAL_DRILLS_LINK` in `apps/debate-web/lib/rebuttal-drills/store.ts`)
+      could open the drill they are about with `buildRebuttalDrillOpenHref`. Done by the 2026-12-06 g run (PR #2503).
 - [ ] Follow-up (pre-existing, not caused by this run): 10 tests in
       `debate-practice-drills/test/rebuttal-playlists/RebuttalPlaylistsPanel.flows.test.tsx` fail on master with
       jsdom 31's `'set value' called on an object that is not a valid instance of HTMLInputElement` from the
-      `type()` helper in `test/helpers/mount.tsx` (it calls the prototype setter of a different realm).
+      `type()` helper in `test/helpers/mount.tsx`. Taken by the 2026-12-06 h run above: the tests were stale (the
+      card's textarea is gone), not a realm bug.
 
 # Account data & tool integration (scheduled run, 2026-12-06 e)
 
