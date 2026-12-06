@@ -101,7 +101,7 @@ const COLUMNS = {
 };
 
 /** Keyset condition for "after `cursorId`" in {@link DETECT_ORDER}. */
-async function afterDetectCursor(db: any, cursorId: string) {
+export async function afterDetectCursor(db: any, cursorId: string) {
   const [cursor] = await db
     .select({ publishedMs: videos.publishedMs })
     .from(videos)
