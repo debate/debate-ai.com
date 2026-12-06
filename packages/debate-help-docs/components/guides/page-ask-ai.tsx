@@ -4,7 +4,9 @@
  * @description The docs toolbar's Ask AI dropdown, in two columns: the
  * message box and the chat/search buttons (`AskAIPanel` from `ask-ai-button`)
  * on the left, the page's suggested questions (`QuestionsPanel`) on the
- * right. The columns stack on a narrow screen.
+ * right. The columns stack on a narrow screen. On Synergy Slayer pages the
+ * panel's bottom action row also gets PDF / Word / Markdown / Google Doc
+ * export icons after "Copy page".
  *
  * A switch in the right column, "Auto-Suggest", decides whether the questions
  * load as soon as the dropdown opens. It is kept in this browser
@@ -18,12 +20,14 @@
  * Opened once, the panel stays mounted (hidden) while closed, so closing and
  * reopening doesn't ask the AI for new questions.
  */
-import { useCallback, useEffect, useId, useRef, useState } from "react"
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react"
+import { createPortal } from "react-dom"
 import { AskAIPanel, useAskAIStyles, type AskAIPanelProps } from "ask-ai-button"
 import { ChevronDown, MessageCircleQuestion, Sparkles } from "lucide-react"
 import { cn } from "../../lib/utils"
 import { ToolbarItem } from "../fumadocs/layout/header-toolbar"
 import { readableText } from "./docs-ai"
+import { PageExportActions } from "./export-menu"
 import { savedAnswersPageKey } from "./saved-answers"
 import { QuestionsPanel, useSuggestQuestionsSetting } from "./suggest-questions"
 
@@ -33,10 +37,39 @@ const PAGE_CONTENT_SELECTOR = ".synergy-slayer-doc"
 export interface PageAskAIProps extends Pick<AskAIPanelProps, "markdownUrl" | "title" | "githubUrl" | "providers"> {
   /** Offer the page's suggested questions beside the message box. */
   questions?: boolean
+  /**
+   * Put PDF / Word / Markdown / Google Doc export icons after the panel's
+   * "Copy page" action (Synergy Slayer pages).
+   */
+  exports?: boolean
+}
+
+/** Portals `children` into the Ask AI panel's bottom action row when it mounts. */
+function AskAIActionsSlot({ root, children }: { root: HTMLElement | null; children: ReactNode }) {
+  const [host, setHost] = useState<HTMLElement | null>(null)
+  useEffect(() => {
+    if (!root) {
+      setHost(null)
+      return
+    }
+    const actions = root.querySelector<HTMLElement>(".aai-actions")
+    setHost(actions)
+    if (actions) return
+    const observer = new MutationObserver(() => {
+      const next = root.querySelector<HTMLElement>(".aai-actions")
+      if (next) {
+        setHost(next)
+        observer.disconnect()
+      }
+    })
+    observer.observe(root, { childList: true, subtree: true })
+    return () => observer.disconnect()
+  }, [root])
+  return host ? createPortal(children, host) : null
 }
 
 /** The Ask AI toolbar button and its two-column dropdown (see the module doc). */
-export function PageAskAI({ questions = false, ...panelProps }: PageAskAIProps) {
+export function PageAskAI({ questions = false, exports = false, ...panelProps }: PageAskAIProps) {
   useAskAIStyles()
   const [open, setOpen] = useState(false)
   // Mounted on first open and kept, so the questions survive closing.
@@ -111,9 +144,12 @@ export function PageAskAI({ questions = false, ...panelProps }: PageAskAIProps) 
           >
             <div className="page-ask-ai-main">
               <AskAIPanel {...panelProps} heading={null} inline autoFocus injectStyles={false} />
-            </div>
-            {questions && (
-              <div className="page-ask-ai-questions" data-suggested-questions="">
+              {exports && panelProps.title ? (
+                <AskAIActionsSlot root={root.current}>
+                  <PageExportActions title={panelProps.title} />
+                </AskAIActionsSlot>
+              ) : null}
+              {questions && (
                 <label htmlFor={switchId} className="page-ask-ai-switch">
                   <input
                     id={switchId}

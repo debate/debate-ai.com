@@ -661,7 +661,7 @@ html[data-references-resizing] * {
   height: 1.25rem;
   color: var(--color-fd-muted-foreground);
 }
-/* A dropdown chevron after the label (Export, Ask AI) would sit on a third row. */
+/* A dropdown chevron after the label (Ask AI) would sit on a third row. */
 .docs-header-toolbar [data-toolbar-item] > button > svg:last-child:not(:first-child),
 .docs-header-toolbar [data-toolbar-item] > div > button > svg:last-child:not(:first-child),
 .docs-header-toolbar [data-toolbar-item] > .aai-root > .aai-btn > svg:last-child:not(:first-child) {
@@ -772,6 +772,49 @@ html[data-references-resizing] * {
 .page-ask-ai-reveal svg {
   width: 1rem;
   height: 1rem;
+}
+/* PDF / Word / Markdown / Google Doc icons after Copy page in Ask AI. */
+.page-ask-ai-exports {
+  display: inline-flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem;
+}
+.page-ask-ai-export {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--color-fd-muted-foreground);
+  cursor: pointer;
+}
+.page-ask-ai-export:hover:not(:disabled) {
+  background: var(--color-fd-accent);
+  color: var(--color-fd-accent-foreground);
+}
+.page-ask-ai-export:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.page-ask-ai-export:focus-visible {
+  outline: 2px solid var(--color-fd-primary);
+  outline-offset: 2px;
+}
+.page-ask-ai-export svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+.page-ask-ai-export-notice {
+  flex: 1 1 100%;
+  min-height: 1rem;
+  font-size: 0.75rem;
+  color: var(--color-fd-muted-foreground);
 }
 
 /*

@@ -45,6 +45,16 @@ and `/practice/prep` permanently redirects there with its query string, so an
 old `/practice/prep?section=sprint&sprintSession=<id>` link lands on the
 session too (`apps/debate-web/next.config.mjs`).
 
+## Round-wide prep note links
+
+`PrepNotesPanel` takes an optional `roundNoteHref(roundId)`. When it is set, a
+round-wide note's "Round <id>" badge becomes a **Round <id> summary** link;
+without it the badge stays plain. The app layer supplies it
+(`debate-webview`'s `PrepNotesWithIdentity` passes `debate-practice-drills`'
+`buildFlowSummaryOpenHref`), so this package gains no dependency on the
+summaries page. Round-wide notes are only created by that page's **Send to
+Prep Notes** action, so the link always names a summaries round.
+
 ## Package layout
 
 Logic lives under `src/`, grouped by role; tests live under `test/`.
