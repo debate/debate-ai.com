@@ -79,3 +79,21 @@ export function deleteFlowSummary(roundId: string): void {
 export function buildFlowSummariesPanelView(): FlowSummaryRecord[] {
   return [...listFlowSummaries()].sort((a, b) => a.roundId.localeCompare(b.roundId));
 }
+
+/** The Speech Transcript Summaries page's path. */
+export const FLOW_SUMMARIES_PAGE_PATH = "/summaries";
+
+/**
+ * Query param naming one round (its `roundId`) to scroll to and outline on
+ * the summaries page — the same `round` name the Word Count page uses.
+ */
+export const FLOW_SUMMARY_LINK_PARAM = "round";
+
+/**
+ * Deep link to one round's flow summary: `/summaries?round=<roundId>`. A
+ * round-wide prep note sent from this page keeps the same `roundId`, so it can
+ * link back to the summary it came from.
+ */
+export function buildFlowSummaryOpenHref(roundId: string): string {
+  return `${FLOW_SUMMARIES_PAGE_PATH}?${FLOW_SUMMARY_LINK_PARAM}=${encodeURIComponent(roundId)}`;
+}
