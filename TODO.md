@@ -5,7 +5,7 @@ Skipped follow-ups already open as PRs (#2510 storage-key audit, #2511 Manage li
 #2513 Manage titles) and the ones waiting on product or design calls. Takes the 2026-12-06 e follow-up "dev-docs
 still says a summary the account merge brings in mid-visit needs a reload". (Also synced: #2503 has merged.)
 
-- [ ] **Account-merged flow summaries show on the open `/summaries` page** (branch `claude/gifted-babbage-9i3not`):
+- [ ] **Account-merged flow summaries show on the open `/summaries` page** (branch `claude/gifted-babbage-9i3not`, PR #2514):
       no app code change — the behaviour already ships. New `packages/debate-practice-drills/test/
       FlowSummariesPanel.account-merge.test.tsx` writes through the real `writeLocalToolRecords` and checks the
       panel re-reads, a `?round=` link's "no saved summary" note clears and the card is outlined and scrolled to
