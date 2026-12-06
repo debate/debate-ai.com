@@ -155,6 +155,20 @@ describe("WatchToolbar", () => {
     const queueButton = markup.match(/<button aria-label="In queue"[^>]*>/)?.[0] ?? "";
     expect(queueButton).toContain("disabled");
   });
+
+  it("places the follow-channel control immediately after Watch on YouTube", () => {
+    const markup = renderWatchToolbar({
+      followChannelControl: createElement("button", {
+        "aria-label": "Follow NDT",
+        "data-testid": "follow-channel",
+      }),
+    });
+    const youtubeIndex = markup.indexOf('aria-label="Watch on YouTube"');
+    const followIndex = markup.indexOf('data-testid="follow-channel"');
+    expect(youtubeIndex).toBeGreaterThan(-1);
+    expect(followIndex).toBeGreaterThan(youtubeIndex);
+    expect(labels(markup)).toContain("Follow NDT");
+  });
 });
 
 describe("PlayerControls", () => {

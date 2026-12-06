@@ -53,6 +53,7 @@ import { SchoolClaimsPanel } from "./users/SchoolClaimsPanel";
 import { TopicStartersAdminPanel } from "./topic-starters/TopicStartersAdminPanel";
 import { UsersTable } from "./users/UsersTable";
 import {
+  ClosingSpeechSummariesPanel,
   DetectSpeechesBatchPanel,
   IncompleteVideosPanel,
   RoundQueuePanel,
@@ -205,7 +206,7 @@ const ADMIN_SECTIONS: AdminSection[] = [
       { key: "library", name: "Video library", description: "Edit the published video library and review video reports", adminOnly: false },
       { key: "incomplete", name: "Incomplete videos", description: "Videos missing details like the tournament, teams, winner or arguments, with auto-fill for one or all of them", adminOnly: false },
       { key: "youtube", name: "YouTube sync", description: "Channel scans, view counts, video seeding and stacked playlists", adminOnly: false },
-      { key: "speech-ai", name: "Speech AI", description: "Hourly round flows (the newest round's last four speech summaries and flow chart, one round an hour), detect speeches on every round (newest first), pre-generate every round's watch page summaries and alternatives for its last three speeches, and split transcripts into speeches with a summary and an alternative for each", adminOnly: true },
+      { key: "speech-ai", name: "Speech AI", description: "Hourly round flows (the newest round's last four speech summaries and flow chart, one round an hour), detect speeches on every round (newest first), detect and summarize each round's last two closing speeches (newest first), pre-generate every round's watch page summaries and alternatives for its last three speeches, and split transcripts into speeches with a summary and an alternative for each", adminOnly: true },
     ],
   },
 ];
@@ -527,6 +528,7 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
         <>
           <RoundFlowPanel />
           <DetectSpeechesBatchPanel />
+          <ClosingSpeechSummariesPanel />
           <WatchAiPrecomputePanel />
           <SpeechAnalysisPanel />
         </>
