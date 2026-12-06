@@ -31,7 +31,7 @@ import {
 import { HeadToHeadVideos } from "./HeadToHeadVideosSlot"
 import { loadHeadToHeadRounds } from "./loadHeadToHeadRounds"
 import { wheelZoomFactor, zoomAbout, type NetworkView } from "./networkZoom"
-import { colorByState, loadEntryState, type EntryState, type StateLookup } from "./networkStateColors"
+import { colorByState, loadEntryState, type EntryLocation, type EntryState, type StateLookup } from "./networkStateColors"
 import { currentSeasonYear } from "../leaderboardUtils"
 import { HEAD_TO_HEAD_FORMAT_BY_DATASET, headToHeadSeasonYears } from "./headToHeadSeasons"
 import { HeadToHeadSeasonGraph } from "./HeadToHeadSeasonGraph"
@@ -156,6 +156,7 @@ function FocusCard({
   entryDetail = defaultEntryDetail,
   entryHref = teamHref,
   nodeColor = rankColor,
+  locationOf,
 }: {
   network: HeadToHeadNetwork
   focus: Focus
@@ -165,6 +166,8 @@ function FocusCard({
   nodeColor?: NodeColor
   /** Debate styles for the active rankings format (empty skips the videos slot). */
   videoStyles?: readonly DebateStyle[]
+  /** City and state under the school name, when the school lookup has loaded. */
+  locationOf?: EntryLocation | null
 }) {
   if (focus.kind === "node") {
     const node = network.nodes[focus.index]
@@ -172,6 +175,7 @@ function FocusCard({
     const shown = interactive ? opponents : opponents.slice(0, 10)
     const competitors = videoStyles.length > 0 ? teamSearchNames(node.entry) : []
     const href = interactive ? entryHref(node.entry) : null
+    const location = locationOf?.(node.entry) ?? null
     return (
       <>
         <p className="font-semibold">
@@ -184,6 +188,11 @@ function FocusCard({
             node.entry.school
           )}
         </p>
+        {location ? (
+          <p className="text-muted-foreground" data-school-location="">
+            {location}
+          </p>
+        ) : null}
         <p className="mb-1.5 text-muted-foreground">
           {node.entry.name} · {entryDetail(node.entry)}
         </p>
@@ -350,9 +359,13 @@ export function HeadToHeadNetworkChart({
   const setColorMode = onColorModeChange ?? setOwnColorMode
   const [loadedState, setLoadedState] = useState<StateLookup | null>(null)
   const stateOf = entryState ?? loadedState?.stateOf ?? null
+  const locationOf = loadedState?.locationOf ?? null
 
+  // School city/state for tooltips (and Color-by-State). Loaded on mount so
+  // the first hover already has a location line; the school lists stay out of
+  // the graph's initial chunk via the dynamic import inside loadEntryState.
   useEffect(() => {
-    if (colorMode !== "state" || entryState || loadedState) return
+    if (loadedState) return
     let live = true
     loadEntryState().then(
       (lookup) => live && setLoadedState(lookup),
@@ -361,7 +374,7 @@ export function HeadToHeadNetworkChart({
     return () => {
       live = false
     }
-  }, [colorMode, entryState, loadedState])
+  }, [loadedState])
 
   /** State colors of the nodes; `null` in rank mode or while the lookup loads. */
   const stateColoring = useMemo(
@@ -697,6 +710,7 @@ export function HeadToHeadNetworkChart({
               entryDetail={entryDetail}
               entryHref={entryHref}
               nodeColor={nodeColor}
+              locationOf={locationOf}
             />
           </div>
         )}
@@ -705,7 +719,14 @@ export function HeadToHeadNetworkChart({
             className="pointer-events-none absolute z-30 w-[250px] rounded-lg border bg-background/95 p-2.5 text-xs shadow-lg"
             style={tooltipStyle}
           >
-            <FocusCard network={network} focus={hovered} entryDetail={entryDetail} entryHref={entryHref} nodeColor={nodeColor} />
+            <FocusCard
+              network={network}
+              focus={hovered}
+              entryDetail={entryDetail}
+              entryHref={entryHref}
+              nodeColor={nodeColor}
+              locationOf={locationOf}
+            />
           </div>
         )}
       </div>
