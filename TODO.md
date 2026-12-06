@@ -41,7 +41,7 @@ drills slice (topic-board notes already shipped):
 
 Takes the 2026-12-06 c follow-up unblocked by #2443 merging:
 
-- [ ] **Manage links speech summaries and round-wide prep notes** (branch `claude/gifted-babbage-40izdy`):
+- [ ] **Manage links speech summaries and round-wide prep notes** (branch `claude/gifted-babbage-40izdy`, PR #2486):
       `LINKED_RECORD_COLLECTIONS` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts` now opens a
       `flowSummaries` record (its `roundId`, else the row's client id) and a round-wide `prepNotes` record (a
       `roundId`, no `flowId`) at `buildFlowSummaryOpenHref(roundId)` → `/summaries?round=<id>`. Round ids are free
