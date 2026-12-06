@@ -71,6 +71,11 @@ interface WatchToolbarProps {
   /** What the copy button puts on the clipboard; see `lib/copy-format`. */
   copyFormat: CopyFormat
   youtubeUrl: string
+  /**
+   * Follow / unfollow the video's channel. Rendered right after Watch on
+   * YouTube. Left out when the channel name is empty.
+   */
+  followChannelControl?: ReactNode
   /** Host-supplied buttons, rendered right after play/pause — see `SlowSpreadButton`. */
   extraControls?: ReactNode
   /**
@@ -126,6 +131,7 @@ export function WatchToolbar({
   canCopyLink,
   copyFormat,
   youtubeUrl,
+  followChannelControl,
   extraControls,
   onRevealDecision,
   isDecisionRevealed = false,
@@ -243,6 +249,8 @@ export function WatchToolbar({
           target="_blank"
           rel="noopener noreferrer"
         />
+
+        {followChannelControl}
 
         <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
 
