@@ -4,7 +4,7 @@ Idea: "integrate all the tools, user settings, link flows/docs/debates to users 
 Takes the 2026-12-06 e follow-up unblocked by PR #2487 merging: board notifications open the drill they're about.
 (Also synced the tracker: #2481, #2487 and #2489 have merged.)
 
-- [ ] **Rebuttal drill notifications open that drill** (branch `claude/gifted-babbage-hpm41l`):
+- [ ] **Rebuttal drill notifications open that drill** (branch `claude/gifted-babbage-hpm41l`, PR #2503):
       `notifyDrillPlayers(db, drillId, recipients, title, body)` in `apps/debate-web/lib/rebuttal-drills/store.ts`
       stores `buildRebuttalDrillOpenHref(drillId)` (`/practice/debates?section=drills&rebuttalDrill=<id>`) as each
       `rebuttal_drill` notification's link — partner joined, rebuttal turned in, drill judged — instead of the bare
