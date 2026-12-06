@@ -13,6 +13,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "../../../ui/primitives/tooltip"
+import { cn } from "../../../ui/lib/utils"
 import { useIsChannelFollowed, useVideoPlaylists } from "../../../hooks/useVideoPlaylists"
 
 /** Props for {@link FollowChannelButton}. */
@@ -47,6 +48,7 @@ export function FollowChannelButton({ channel, className, showLabel = false }: F
           type="button"
           disabled={disabled}
           data-testid="follow-channel"
+          data-followed={followed ? "true" : "false"}
           aria-pressed={followed}
           aria-label={label}
           title={disabled ? "Channel follow limit reached" : label}
@@ -55,14 +57,13 @@ export function FollowChannelButton({ channel, className, showLabel = false }: F
             event.stopPropagation()
             setChannelFollowed(name, !followed)
           }}
-          className={
-            className ??
-            `inline-flex items-center gap-1 p-0.5 rounded transition-colors ${
-              followed
-                ? "text-sky-600 dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300"
-                : "text-muted-foreground hover:text-foreground disabled:opacity-40 disabled:pointer-events-none"
-            }`
-          }
+          className={cn(
+            "inline-flex items-center gap-1 p-0.5 rounded transition-colors",
+            followed
+              ? "text-sky-600 dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300"
+              : "text-muted-foreground hover:text-foreground disabled:opacity-40 disabled:pointer-events-none",
+            className,
+          )}
         >
           {followed ? <BellOff className="w-4 h-4" aria-hidden /> : <Bell className="w-4 h-4" aria-hidden />}
           {showLabel && <span className="text-xs">{followed ? "Following" : "Follow"}</span>}
