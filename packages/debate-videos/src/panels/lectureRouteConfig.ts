@@ -62,16 +62,16 @@ export const SLUG_MAP: Record<string, SlugState> = {
 /**
  * Routes outside `/videos/[category]` that render the same page, and the slug
  * each one stands for. The lecture library and the two reference views live
- * under their sidebar category (`/lectures`, `/practice/...`) rather than as
- * `/videos/<slug>`, so there is no `category` param to read the view from.
+ * under their sidebar category (`/lectures`, `/topics`, `/practice/...`) rather
+ * than as `/videos/<slug>`, so there is no `category` param to read the view from.
  */
 export const PATH_SLUGS: Record<string, string> = {
   "/lectures": "lectures",
   "/practice/rankings": "rankings",
+  "/topics": "statistics",
+  // Older Topics & Statistics addresses, kept rendering the same view — see
+  // `redirects()` in `apps/debate-web/next.config.mjs`, which 308s them under Next.
   "/practice/statistics": "statistics",
-  // The Topics Explorer's old address, kept rendering the statistics view —
-  // its research-area explorer is that page's first section now. See
-  // `redirects()` in `apps/debate-web/next.config.mjs`, which 308s here under Next.
   "/research/topics": "statistics",
 }
 

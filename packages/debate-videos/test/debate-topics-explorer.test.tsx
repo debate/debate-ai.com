@@ -1,5 +1,5 @@
 /**
- * @fileoverview Guards the `/practice/statistics` topics grid: it must sort
+ * @fileoverview Guards the `/topics` topics grid: it must sort
  * newest-year-first, show every style's resolution as its own badged line,
  * skip a style with no resolution for that year, and tell a genuinely empty
  * catalog apart from a search with no matches. `entryMatches` (the filter

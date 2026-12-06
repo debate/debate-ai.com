@@ -122,7 +122,7 @@ export const VIDEO_COLLEGE_FILTER_LINKS: SidebarVideoLink[] = VIDEO_ALL_VIDEOS_F
  *  rows in `sidebar-tool-sections`. Kept here so quick-link tiles can still
  *  filter the reference pair out. */
 export const VIDEO_REFERENCE_LINKS: SidebarVideoLink[] = [
-  { id: "statistics", href: "/practice/statistics", title: "Topics & Statistics", glyph: BarChart3 },
+  { id: "statistics", href: "/topics", title: "Topics & Statistics", glyph: BarChart3 },
 ];
 
 /** Every library destination the Debates section lists before the former

@@ -1,8 +1,9 @@
 "use client"
 
 /**
- * @fileoverview News & Forums — the News Stream and the community forums on
- * one tabbed page at `/news`, behind one sidebar row.
+ * @fileoverview News & Forums — the News Stream, the format-grouped Newsfeed,
+ * and the community forums on one tabbed page at `/news`, behind one sidebar
+ * row.
  *
  * They used to be two pages: the News Stream at `/news` (product updates,
  * Daily Best Card winners, Contributor Awards, followed teams) and the forums
@@ -12,25 +13,27 @@
  * thread still lives at `/practice/forums/<id>`.
  *
  * Navigation only, on the same tab strip and `?section=` URL sync as the Prep
- * Workspace (`components/hubs/HubSectionNav.tsx`).
+ * Workspace (`components/hubs/HubSectionNav.tsx`). The section title card is
+ * omitted so the tabs and feed are the first thing on the page.
  *
  * @module components/news/NewsAndForums
  */
 
-import { MessagesSquare, Rss } from "lucide-react"
+import { Newspaper, MessagesSquare, Rss } from "lucide-react"
 import { ForumsHub } from "@debate-ai/comments/forums/ui"
 import { useSession } from "../../lib/hooks/useSession"
 import { NewsPageContent } from "../../routes/news/NewsPageContent"
 import { panel, type HubSection } from "../hubs/hub-sections"
-import { HubSectionIntro, HubSectionNav, HubSectionPanel, useHubSection } from "../hubs/HubSectionNav"
+import { HubSectionNav, HubSectionPanel, useHubSection } from "../hubs/HubSectionNav"
+import { NewsfeedPanel } from "./NewsfeedPanel"
 
 /** localStorage key remembering the last open tab. */
 const SECTION_KEY = "newsAndForumsSection"
 
 /** One tab per feed. Also the `?section=` values. */
-export type NewsAndForumsSectionId = "news" | "forums"
+export type NewsAndForumsSectionId = "news" | "newsfeed" | "forums"
 
-/** The page's tabs: the announcement feed first, then the discussion threads. */
+/** The page's tabs: the announcement feed, the format-grouped research feed, then forums. */
 export const NEWS_AND_FORUMS_SECTIONS: readonly HubSection<NewsAndForumsSectionId>[] = [
   {
     id: "news",
@@ -39,6 +42,14 @@ export const NEWS_AND_FORUMS_SECTIONS: readonly HubSection<NewsAndForumsSectionI
     description: "New rounds, new files, forum activity, and the teams you follow.",
     guide: "research-collaboration",
     panels: [panel("News Stream")],
+  },
+  {
+    id: "newsfeed",
+    label: "Newsfeed",
+    icon: Newspaper,
+    description: "Latest caselist files and full Aff/Neg debates, grouped by format.",
+    guide: "research-collaboration",
+    panels: [panel("Newsfeed")],
   },
   {
     id: "forums",
@@ -66,13 +77,12 @@ export interface NewsAndForumsProps {
 }
 
 /**
- * Tabbed page over the News Stream and the forums.
+ * Tabbed page over the News Stream, Newsfeed, and the forums.
  *
  * @param props - See {@link NewsAndForumsProps}.
  */
 export function NewsAndForums({ initialSection }: NewsAndForumsProps) {
   const [section, setSection] = useHubSection(NEWS_AND_FORUMS_SECTIONS, SECTION_KEY, initialSection)
-  const active = NEWS_AND_FORUMS_SECTIONS.find((entry) => entry.id === section) ?? NEWS_AND_FORUMS_SECTIONS[0]
   const { isAuthenticated } = useSession()
 
   return (
@@ -84,11 +94,15 @@ export function NewsAndForums({ initialSection }: NewsAndForumsProps) {
         label="News and forums"
         showPanelCounts={false}
       />
-      <HubSectionIntro section={active} />
       <HubSectionPanel id={section}>
         {section === "news" ? (
           <div className="mx-auto w-full max-w-2xl">
             <NewsPageContent />
+          </div>
+        ) : null}
+        {section === "newsfeed" ? (
+          <div className="mx-auto w-full max-w-3xl">
+            <NewsfeedPanel />
           </div>
         ) : null}
         {section === "forums" ? <ForumsHub isAuthenticated={isAuthenticated} /> : null}

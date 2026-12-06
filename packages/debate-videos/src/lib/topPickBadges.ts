@@ -1919,3 +1919,53 @@ export function getTopPickBadgeInfo(
 export function isTopPickVideo(video: readonly unknown[], topPicks?: Set<string>): boolean {
   return video[15] === true || !!topPicks?.has(video[0] as string);
 }
+
+/** A curated GOAT round that names a given team as Aff or Neg. */
+export interface TeamTopPickRound {
+  /** YouTube video id. */
+  videoId: string
+  /** Hall of Fame badge info for the round. */
+  info: TopPickBadgeInfo
+  /** Which side the team debated. */
+  side: "aff" | "neg"
+}
+
+/** `"Northwestern MV"` and `"northwestern vm"` compare equal. */
+function normalizeTeamCode(label: string): string {
+  return label
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ")
+}
+
+/** Initials reversed (`"MV"` → `"VM"`) so either order matches. */
+function withReversedInitials(label: string): string[] {
+  const trimmed = label.trim().replace(/\s+/g, " ")
+  const match = /^(.+?)\s+([A-Za-z]{1,4})$/.exec(trimmed)
+  if (!match) return [trimmed]
+  const school = match[1]
+  const code = match[2].toUpperCase()
+  const reversed = [...code].reverse().join("")
+  return reversed === code ? [trimmed] : [trimmed, `${school} ${reversed}`]
+}
+
+/**
+ * Curated GOAT rounds where `teamLabel` (e.g. `"Iowa LR"`, `"Northwestern MV"`)
+ * is Aff or Neg. Initials match in either order. Newest badge first.
+ */
+export function findTopPickRoundsForTeam(teamLabel: string | null | undefined): TeamTopPickRound[] {
+  const raw = (teamLabel ?? "").trim()
+  if (!raw) return []
+  const targets = new Set(withReversedInitials(raw).map(normalizeTeamCode))
+  const hits: TeamTopPickRound[] = []
+  for (const [videoId, info] of Object.entries(TOP_PICK_BADGES)) {
+    const aff = info.affTeam ? normalizeTeamCode(info.affTeam) : ""
+    const neg = info.negTeam ? normalizeTeamCode(info.negTeam) : ""
+    if (aff && targets.has(aff)) hits.push({ videoId, info, side: "aff" })
+    else if (neg && targets.has(neg)) hits.push({ videoId, info, side: "neg" })
+  }
+  return hits.sort((a, b) => (b.info.badgeIndex ?? 0) - (a.info.badgeIndex ?? 0))
+}

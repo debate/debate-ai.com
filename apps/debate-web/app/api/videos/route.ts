@@ -20,6 +20,7 @@ import type { VideoQueryParams } from "@debate-ai/videos/src/data/video-query";
  * - `style` — numeric debate style, 1–4
  * - `year` — season year (`2026`) or `legacy`
  * - `q` — free-text search over title, channel and description
+ * - `channel` — exact channel display name (case-insensitive)
  * - `competitors` — `|`-separated school or team phrases; keeps rounds whose
  *   aff/neg team (or, with no teams recorded, title) contains one as whole words
  * - `styles` — comma-separated numeric debate styles; keeps rounds in any of them
@@ -53,6 +54,7 @@ export async function GET(request: NextRequest) {
     style: Number.isFinite(styleParam) ? styleParam : null,
     year: searchParams.get("year"),
     q: searchParams.get("q"),
+    channel: searchParams.get("channel"),
     competitors: competitorsParam ? competitorsParam.split("|") : null,
     styles: stylesParam
       ? stylesParam.split(",").map((s) => Number.parseInt(s, 10)).filter(Number.isFinite)
