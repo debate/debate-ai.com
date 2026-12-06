@@ -12,7 +12,8 @@ import {
   relativeTime,
   type RecentWorkItem,
 } from "../../../src/lib/ui/features/ContinueWork";
-import { cleanup, flush, installDomShims, mockFetch, mount } from "../../helpers/dom";
+import { RECENT_WORK_REFRESH_MIN_MS } from "../../../src/lib/ui/features/recent-work";
+import { cleanup, flush, installDomShims, jsonResponse, mockFetch, mount } from "../../helpers/dom";
 
 const NOW = Date.parse("2024-06-10T12:00:00.000Z");
 const ITEMS: RecentWorkItem[] = [
@@ -24,7 +25,35 @@ beforeAll(() => installDomShims());
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  setVisibility("visible");
 });
+
+/** jsdom's `document.visibilityState` is read-only; shadow it on the instance. */
+function setVisibility(state: DocumentVisibilityState) {
+  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
+}
+
+/** Shows the tab again at `at` ms (Date.now), firing `visibilitychange`. */
+async function showTabAt(at: number) {
+  vi.spyOn(Date, "now").mockReturnValue(at);
+  setVisibility("visible");
+  document.dispatchEvent(new Event("visibilitychange"));
+  await flush();
+}
+
+function tileTitles(): string[] {
+  return Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-testid="continue-work"] .da-marquee-track > a')).map(
+    (a) => a.title,
+  );
+}
+
+const NEWER: RecentWorkItem = {
+  id: 11,
+  kind: "rounds",
+  title: "Semis round",
+  updatedAt: "2024-06-10T11:59:00.000Z",
+  href: "/debate?roundId=11",
+};
 
 describe("relativeTime", () => {
   it("covers minutes, hours, yesterday, days and falls back to a date", () => {
@@ -59,18 +88,21 @@ describe("ContinueWorkStrip", () => {
     expect(renderToStaticMarkup(<ContinueWorkStrip items={[]} />)).toBe("");
   });
 
-  it("renders one linked tile per item with its kind, title and age, plus a Manage link", () => {
+  it("renders one linked tile per item with its kind, title and age", () => {
     const html = renderToStaticMarkup(<ContinueWorkStrip items={ITEMS} now={NOW} />);
-    // Heading is screen-reader only (no visible section label).
-    expect(html).toMatch(/<h2[^>]*class="[^"]*sr-only[^"]*"[^>]*>Continue where you left off<\/h2>/);
-    expect(html).not.toMatch(/text-sm font-semibold[^"]*"[^>]*>Continue where you left off/);
+    // The section is named for screen readers only; there is no visible label or heading.
+    expect(html).toContain('aria-label="Continue where you left off"');
+    expect(html).not.toMatch(/>Continue where you left off</);
     expect(html).toContain("da-marquee");
     expect(html).toContain('href="/debate?flowId=7"');
     expect(html).toContain('href="/reason-editor?doc=3"');
     expect(html).toContain(recentKindLabel("flows"));
     expect(html).toContain("5 min ago");
     expect(html).toContain("2 days ago");
-    expect(html).toContain(`href="${RECENT_WORK_MANAGE_HREF}"`);
+  });
+
+  it("keeps the Manage saved work link target exported for older callers", () => {
+    expect(RECENT_WORK_MANAGE_HREF).toBe("/settings#saved-data");
   });
 
   it("auto-scrolls tiles in a marquee (children drawn twice for the loop)", () => {
@@ -109,5 +141,103 @@ describe("ContinueWork", () => {
     mount(<ContinueWork />);
     await flush();
     expect(document.querySelector('[data-testid="continue-work"]')).toBeNull();
+  });
+
+  it("reloads when the tab is shown again, so work saved in another tab appears", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(NOW);
+    let feed: RecentWorkItem[] = ITEMS;
+    const { calls } = mockFetch([{ match: "saved-data/recent", respond: () => ({ items: feed }) }]);
+    mount(<ContinueWork />);
+    await flush();
+    expect(tileTitles()).toEqual(["Octas flow", "Aff case"]);
+
+    feed = [NEWER, ...ITEMS];
+    setVisibility("hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+    await flush();
+    expect(calls).toHaveLength(1);
+
+    await showTabAt(NOW + RECENT_WORK_REFRESH_MIN_MS);
+    expect(calls).toHaveLength(2);
+    expect(calls[1].url).toBe(RECENT_WORK_URL);
+    expect(tileTitles()).toEqual(["Semis round", "Octas flow", "Aff case"]);
+  });
+
+  it("doesn't refetch when the tab comes back within the minimum gap", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(NOW);
+    const { calls } = mockFetch([{ match: "saved-data/recent", respond: { items: ITEMS } }]);
+    mount(<ContinueWork />);
+    await flush();
+    await showTabAt(NOW + RECENT_WORK_REFRESH_MIN_MS - 1);
+    expect(calls).toHaveLength(1);
+    await showTabAt(NOW + RECENT_WORK_REFRESH_MIN_MS);
+    expect(calls).toHaveLength(2);
+    // The gap restarts from the last load.
+    await showTabAt(NOW + RECENT_WORK_REFRESH_MIN_MS + 1_000);
+    expect(calls).toHaveLength(2);
+  });
+
+  it("keeps the tiles when a refresh fails, and hides them once signed out", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(NOW);
+    let answer: () => Response | Promise<Response> = () => jsonResponse({ items: ITEMS });
+    globalThis.fetch = vi.fn(async () => answer()) as unknown as typeof fetch;
+    mount(<ContinueWork />);
+    await flush();
+    expect(tileTitles()).toHaveLength(2);
+
+    answer = () => jsonResponse({ error: "boom" }, 500);
+    await showTabAt(NOW + RECENT_WORK_REFRESH_MIN_MS);
+    expect(tileTitles()).toEqual(["Octas flow", "Aff case"]);
+
+    answer = () => {
+      throw new Error("offline");
+    };
+    await showTabAt(NOW + 2 * RECENT_WORK_REFRESH_MIN_MS);
+    expect(tileTitles()).toEqual(["Octas flow", "Aff case"]);
+
+    answer = () => jsonResponse({ error: "Sign in" }, 401);
+    await showTabAt(NOW + 3 * RECENT_WORK_REFRESH_MIN_MS);
+    expect(document.querySelector('[data-testid="continue-work"]')).toBeNull();
+  });
+
+  it("lets only the newest request update the tiles and aborts the one it replaces", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(NOW);
+    const pending: Array<{ signal?: AbortSignal | null; resolve: (r: Response) => void }> = [];
+    globalThis.fetch = vi.fn(
+      (_url: string, init?: RequestInit) =>
+        new Promise<Response>((resolve) => {
+          pending.push({ signal: init?.signal, resolve });
+        }),
+    ) as unknown as typeof fetch;
+    mount(<ContinueWork />);
+    await flush();
+    await showTabAt(NOW + RECENT_WORK_REFRESH_MIN_MS);
+    expect(pending).toHaveLength(2);
+    expect(pending[0].signal?.aborted).toBe(true);
+    expect(pending[1].signal?.aborted).toBe(false);
+
+    pending[1].resolve(jsonResponse({ items: [NEWER] }));
+    await flush();
+    pending[0].resolve(jsonResponse({ items: ITEMS }));
+    await flush();
+    expect(tileTitles()).toEqual(["Semis round"]);
+  });
+
+  it("stops listening and aborts its request when unmounted", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(NOW);
+    let signal: AbortSignal | null | undefined;
+    const fetchMock = vi.fn(
+      (_url: string, init?: RequestInit) =>
+        new Promise<Response>(() => {
+          signal = init?.signal;
+        }),
+    );
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    mount(<ContinueWork />);
+    await flush();
+    cleanup();
+    expect(signal?.aborted).toBe(true);
+    await showTabAt(NOW + RECENT_WORK_REFRESH_MIN_MS);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
