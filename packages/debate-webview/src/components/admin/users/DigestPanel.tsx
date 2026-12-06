@@ -24,7 +24,7 @@ interface DigestStatus {
   canSend: boolean;
   nothingNew: boolean;
   since: string | null;
-  counts: { files: number; videos: number; drills: number };
+  counts: { files: number; videos: number; rounds: number; drills: number };
   preview: { subject: string; html: string; text: string } | null;
   recipients: DigestRecipient[];
 }
@@ -35,10 +35,11 @@ const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefin
 
 /**
  * The admin Emails section's Digest tab: a preview of the next weekly digest
- * (the newest files, videos and the practice drills from those videos), when
- * the last one went out and the next is due, checkbox recipient controls plus
- * extra addresses, a send to the selected list, and the switch that turns
- * scheduled sending on. Sending is off until an admin turns it on here.
+ * (the newest files, lecture videos, round videos and the practice drills from
+ * those videos), when the last one went out and the next is due, checkbox
+ * recipient controls plus extra addresses, a send to the selected list, and
+ * the switch that turns scheduled sending on. Sending is off until an admin
+ * turns it on here.
  */
 export function DigestPanel() {
   const [status, setStatus] = useState<DigestStatus | null>(null);
@@ -211,8 +212,8 @@ export function DigestPanel() {
           </CardTitle>
           <CardDescription>
             Every week, members who opted in (Settings → Notifications → Digest) and have a verified address get the
-            newest files, videos and the practice drills those videos open up. Nothing is sent while this is off, and a
-            digest with nothing new is skipped. Subjects look like{" "}
+            newest files, lecture videos, round videos and the practice drills those videos open up. Nothing is sent
+            while this is off, and a digest with nothing new is skipped. Subjects look like{" "}
             <span className="text-foreground">What&apos;s new on Debate AI: …</span>
           </CardDescription>
         </CardHeader>
@@ -240,7 +241,7 @@ export function DigestPanel() {
                 <dd>
                   {status.nothingNew
                     ? "Nothing new since the last send, so the next run would skip."
-                    : `${counts?.files ?? 0} files, ${counts?.videos ?? 0} videos, ${counts?.drills ?? 0} drills since ${when(status.since)}`}
+                    : `${counts?.files ?? 0} files, ${counts?.videos ?? 0} videos, ${counts?.rounds ?? 0} rounds, ${counts?.drills ?? 0} drills since ${when(status.since)}`}
                 </dd>
               </dl>
               <div className="flex flex-wrap items-center gap-2">

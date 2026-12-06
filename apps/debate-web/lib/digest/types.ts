@@ -19,6 +19,11 @@ export interface DigestVideoCandidate {
   path: string;
   publishedMs: number;
   detail?: string;
+  /**
+   * Round shelf membership: a non-null debate `style` (Policy, PF, LD, …).
+   * Lectures stay under New videos; rounds under New rounds.
+   */
+  isRound: boolean;
 }
 
 /** A practice drill that can be started from a video. */
@@ -35,18 +40,22 @@ export interface DigestDrillCandidate {
 export interface DigestCaps {
   files: number;
   videos: number;
+  rounds: number;
   drills: number;
 }
 
-export const DEFAULT_DIGEST_CAPS: DigestCaps = { files: 8, videos: 8, drills: 5 };
+export const DEFAULT_DIGEST_CAPS: DigestCaps = { files: 8, videos: 8, rounds: 8, drills: 5 };
 
 export interface DigestContent {
   periodLabel: string;
   files: DigestEmailItem[];
+  /** Lecture / non-round videos. */
   videos: DigestEmailItem[];
+  /** Debate round videos. */
+  rounds: DigestEmailItem[];
   drills: DigestEmailItem[];
   /** How many items each section had before it was capped. */
-  totals: { files: number; videos: number; drills: number };
+  totals: { files: number; videos: number; rounds: number; drills: number };
   /** Window the digest covers, in epoch ms. */
   sinceMs: number;
   untilMs: number;

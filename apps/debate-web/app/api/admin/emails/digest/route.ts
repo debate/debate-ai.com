@@ -51,7 +51,7 @@ export async function GET(req: NextRequest) {
         canSend: defaultDigestTransport() !== null,
         nothingNew: content === null,
         since: iso(content?.sinceMs ?? state.lastSentAt),
-        counts: content ? content.totals : { files: 0, videos: 0, drills: 0 },
+        counts: content ? content.totals : { files: 0, videos: 0, rounds: 0, drills: 0 },
         preview: rendered ? { subject: rendered.subject, html: rendered.html, text: rendered.text } : null,
         recipients,
       },

@@ -23,6 +23,7 @@ const video = (videoId: string, daysAgo: number, extra: Partial<DigestVideoCandi
   title: `Video ${videoId}`,
   path: `/videos/${videoId}`,
   publishedMs: NOW - daysAgo * DAY_MS,
+  isRound: false,
   ...extra,
 });
 
@@ -71,14 +72,28 @@ describe("buildDigest", () => {
       lastSentAtMs: SINCE,
       nowMs: NOW,
     })!;
-    expect(digest.totals).toEqual({ files: 1, videos: 1, drills: 0 });
+    expect(digest.totals).toEqual({ files: 1, videos: 1, rounds: 0, drills: 0 });
   });
 
   it("leaves a section with nothing new empty instead of failing", () => {
     const digest = buildDigest({ files: [], videos: [video("a", 1)], drills: [], lastSentAtMs: SINCE, nowMs: NOW })!;
     expect(digest.files).toEqual([]);
     expect(digest.drills).toEqual([]);
+    expect(digest.rounds).toEqual([]);
     expect(digest.videos).toEqual([{ title: "Video a", href: "/videos/a" }]);
+  });
+
+  it("splits lecture videos and round videos into separate sections", () => {
+    const digest = buildDigest({
+      files: [],
+      videos: [video("lecture", 1), video("round", 2, { isRound: true, title: "TOC Finals" })],
+      drills: [],
+      lastSentAtMs: SINCE,
+      nowMs: NOW,
+    })!;
+    expect(digest.videos).toEqual([{ title: "Video lecture", href: "/videos/lecture" }]);
+    expect(digest.rounds).toEqual([{ title: "TOC Finals", href: "/videos/round" }]);
+    expect(digest.totals).toEqual({ files: 0, videos: 1, rounds: 1, drills: 0 });
   });
 
   it("carries each item's page and detail line", () => {

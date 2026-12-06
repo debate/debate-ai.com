@@ -18,8 +18,13 @@ export interface DigestEmailProps {
   baseUrl?: string;
   /** Newest Topic Starter files. An empty list drops the section. */
   files?: DigestEmailItem[];
-  /** Newest videos. An empty list drops the section. */
+  /**
+   * Newest lecture / non-round videos. An empty list drops the section.
+   * Round recordings go in {@link DigestEmailProps.rounds}.
+   */
   videos?: DigestEmailItem[];
+  /** Newest debate round videos. An empty list drops the section. */
+  rounds?: DigestEmailItem[];
   /** Practice drills that can be started from those videos. An empty list drops the section. */
   drills?: DigestEmailItem[];
   /** What the digest covers, e.g. "Nov 24 – Dec 1". */
@@ -55,21 +60,33 @@ function DigestSection({ heading, items, baseUrl }: { heading: string; items: Di
 }
 
 /**
- * The weekly digest: the newest files, videos and the practice drills those
- * videos open up, each linked to its page. A section with no items is left
- * out, so the sender only has to skip the email when all three are empty.
+ * The weekly digest: newest files, lecture videos, round videos, and the
+ * practice drills those videos open up — each linked to its page — plus a
+ * prompt to add more digest emails under Settings → Notifications. A section
+ * with no items is left out (except Add more emails, which always shows), so
+ * the sender only has to skip the email when every content section is empty.
  */
-export function DigestEmail({ name, baseUrl, files = [], videos = [], drills = [], periodLabel }: DigestEmailProps) {
+export function DigestEmail({
+  name,
+  baseUrl,
+  files = [],
+  videos = [],
+  rounds = [],
+  drills = [],
+  periodLabel,
+}: DigestEmailProps) {
   const firstName = name?.trim().split(/\s+/)[0];
   const sections = [
     { heading: "New files", items: files },
     { heading: "New videos", items: videos },
+    { heading: "New rounds", items: rounds },
     { heading: "Practice drills from these videos", items: drills },
   ].filter((section) => section.items.length > 0);
+  const notificationsHref = siteUrl(baseUrl, "/settings?category=notifications");
 
   return (
     <EmailLayout
-      preview="The newest files, videos and practice drills on Debate AI."
+      preview="The newest videos and rounds on Debate AI, plus how to add more digest emails."
       baseUrl={baseUrl}
       footerNote="You get this digest every week. Turn it off any time under Settings → Notifications → Digest."
     >
@@ -84,6 +101,15 @@ export function DigestEmail({ name, baseUrl, files = [], videos = [], drills = [
         </Fragment>
       ))}
       <EmailButton href={siteUrl(baseUrl, "/videos")}>Browse the library</EmailButton>
+      <EmailDivider />
+      <EmailText>
+        <strong>Add more emails</strong>
+      </EmailText>
+      <EmailText>
+        Want a coach or teammate on this digest too? Ask them to turn on Digest under Settings → Notifications, or open
+        your notification settings to manage Debate AI email.
+      </EmailText>
+      <EmailButton href={notificationsHref}>Manage digest emails</EmailButton>
     </EmailLayout>
   );
 }
@@ -96,8 +122,12 @@ DigestEmail.PreviewProps = {
     { title: "Neg — Spending Disadvantage", href: "/vcx27/neg/spending-da", detail: "Policy · 18 pages" },
   ],
   videos: [
-    { title: "2026 TOC Finals: Greenhill CL vs Northview CT", href: "/videos", detail: "Policy · Nov 28" },
-    { title: "PF case construction: claims, warrants, impacts", href: "/videos", detail: "Lecture · Nov 24" },
+    { title: "PF case construction: claims, warrants, impacts", href: "/videos/lectures/pf-case", detail: "Lecture · Nov 24" },
+    { title: "How to flow cross-ex without missing warrants", href: "/videos/lectures/flow-cx", detail: "Lecture · Nov 25" },
+  ],
+  rounds: [
+    { title: "2026 TOC Finals: Greenhill CL vs Northview CT", href: "/videos/rounds/toc-finals", detail: "Policy · Nov 28" },
+    { title: "Harvard Round Robin: Emory GY vs Iowa EW", href: "/videos/rounds/harvard-rr", detail: "Policy · Nov 26" },
   ],
   drills: [
     {
