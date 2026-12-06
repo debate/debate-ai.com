@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   applyFontFamily: vi.fn(),
   readLocalFontFamily: vi.fn(() => "serif"),
   installListener: vi.fn(() => vi.fn()),
+  installNotifications: vi.fn(() => vi.fn()),
+  setDebaterXpToast: vi.fn(),
   toolRecordSync: vi.fn(),
   routeLoading: vi.fn(),
   overlayProps: [] as Array<Record<string, unknown>>,
@@ -28,7 +30,12 @@ vi.mock("@debate-ai/round", () => ({
   applyFontFamily: mocks.applyFontFamily,
   readLocalFontFamily: mocks.readLocalFontFamily,
 }))
-vi.mock("@debate-ai/community", () => ({ installDebaterActivityListener: mocks.installListener }))
+vi.mock("@debate-ai/community", () => ({
+  installDebaterActivityListener: mocks.installListener,
+  installDebaterXpNotifications: mocks.installNotifications,
+  setDebaterXpToast: mocks.setDebaterXpToast,
+}))
+vi.mock("sonner", () => ({ toast: { success: vi.fn() } }))
 vi.mock("../../../../src/lib/hooks/useToolRecordSync", () => ({ useToolRecordSync: mocks.toolRecordSync }))
 vi.mock("../../../../src/lib/ui/use-route-loading", () => ({ useRouteLoading: mocks.routeLoading }))
 vi.mock("../../../../src/components/ui/RouteProgressBar", () => ({ RouteProgressBar: () => <i data-stub="progress" /> }))

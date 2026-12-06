@@ -44,6 +44,7 @@ import {
 import { buildPathHash } from "@debate-ai/research-evidence/src/caselist/caselist-document-sql"
 import type { getDBFromContext } from "@/lib/database/context"
 import { chunkBoundParams } from "@/lib/database/bound-params"
+import { grantWikiTeamCardXp } from "@/lib/debater-level/grants"
 import {
   caselistDocuments,
   caselistTeamCites,
@@ -460,6 +461,15 @@ export async function savePage(
     createdAt: cite.created_at ?? null,
   }))
   await insertChunked(citeRows, 11, (chunk) => db.insert(caselistTeamCites).values(chunk).onConflictDoNothing())
+
+  // Debater Level: both partners get a pending +1 XP grant when wiki cites land.
+  await grantWikiTeamCardXp(db, {
+    pageId: id,
+    school: school.display_name ?? school.name,
+    teamLabel: team.display_name || `${school.display_name ?? school.name} ${team.name}`,
+    debaters,
+    citeCount: cites.length,
+  })
 }
 
 /**
