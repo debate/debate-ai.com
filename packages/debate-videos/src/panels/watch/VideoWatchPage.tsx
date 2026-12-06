@@ -1094,6 +1094,8 @@ export function VideoWatchPage({
   // there is no year badge to stack under).
   const monthLabel = formatVideoDate(date, "month")
   // Views sit under the month/season column (year → month → season → views).
+  // The channel's Follow button (#2479) sits just above the views, so views
+  // stay last in the column.
   const viewsUnderSeason = (
     <Tooltip>
       <TooltipTrigger asChild>
