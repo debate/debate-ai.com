@@ -61,7 +61,7 @@ describe("LecturesSidebarShell", () => {
     expect(html).toContain('href="/lectures"');
     expect(html).toContain('href="/coaching"');
     expect(html).toContain('href="/practice/features"');
-    expect(html).toContain('href="/practice/statistics"');
+    expect(html).toContain('href="/topics"');
   });
 
   it("renders the site footer links", () => {
@@ -94,7 +94,7 @@ describe("the md:hidden block, which is what a phone sees", () => {
     expect(mobile).toContain('href="/lectures"');
     expect(mobile).not.toContain('href="/videos/college"');
     expect(mobile).not.toContain('href="/practice/rules"');
-    expect(mobile).not.toContain('href="/practice/statistics"');
+    expect(mobile).not.toContain('href="/topics"');
   });
 
   it("carries the Research tool section, collapsed so the page stays in view", () => {

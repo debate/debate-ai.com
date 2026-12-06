@@ -19,14 +19,14 @@ describe("librarySlug", () => {
   });
 
   it("falls back to the path for the routes that carry no category param", () => {
-    expect(librarySlug(undefined, "/practice/statistics")).toBe("statistics");
+    expect(librarySlug(undefined, "/topics")).toBe("statistics");
     expect(librarySlug(undefined, "/practice/rankings/")).toBe("rankings");
     expect(librarySlug(undefined, "/lectures")).toBe("lectures");
   });
 
-  it("sends the old Topics Explorer address to the statistics view", () => {
-    // Its research-area explorer is that page's first section now. Without
-    // this the old URL would resolve to no slug and render the lectures grid.
+  it("sends older Topics & Statistics addresses to the statistics view", () => {
+    // Without these the old URLs would resolve to no slug and render lectures.
+    expect(librarySlug(undefined, "/practice/statistics")).toBe("statistics");
     expect(librarySlug(undefined, "/research/topics")).toBe("statistics");
   });
 

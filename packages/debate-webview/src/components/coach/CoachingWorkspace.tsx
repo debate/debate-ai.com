@@ -5,12 +5,12 @@
  * `/coaching`.
  *
  * The Coach Workspace, AI Coach Mode, Coaching Programs, the Team Calendar,
- * Coach Materials and the Laptop-less Debating guide used to be six separate
- * pages and sidebar entries (`/coaching`, `/coaching/ai-coach`,
+ * Coach Materials, Prediction Markets and the Laptop-less Debating guide used
+ * to be separate pages and sidebar entries (`/coaching`, `/coaching/ai-coach`,
  * `/coaching/programs`, `/coaching/calendar`, `/coaching/materials`,
- * `/coaching/laptopless`). They now sit side by side as
- * one tab each; the old addresses redirect here with `?section=` set to the
- * matching tab.
+ * `/practice/predictions`, `/coaching/laptopless`). They now sit side by side
+ * as one tab each; the old addresses redirect here with `?section=` set to the
+ * matching tab (Prediction Markets also keeps `/practice/predictions`).
  *
  * The Coach Workspace tab is {@link CoachHub}, which keeps its own stage
  * strip (Flow, Coaching, Prep, Scouting, Practice) under `?stage=`. Links
@@ -32,11 +32,11 @@
  */
 
 import { useSearchParams } from "next/navigation"
-import { Bot, CalendarCheck, CalendarDays, FolderOpen, Presentation, Smartphone, Trophy, Users } from "lucide-react"
+import { Bot, CalendarCheck, CalendarDays, Coins, FolderOpen, Presentation, Smartphone, Users } from "lucide-react"
 import { CoachingSessionsPanel, RoundToolsCrossLinks } from "@debate-ai/practice-rounds"
+import { PredictionMarketsPanel } from "@debate-ai/predictions/ui"
 import { CoachingProgramsPanel, TeamCalendarPanel } from "@debate-ai/team-collaboration"
 import { COACH_MATERIAL_LINK_PARAM, CoachMaterialsPanel } from "@debate-ai/speech-writer"
-import { TournamentsApp } from "@debate-ai/tournaments/ui"
 import { panel, type HubSection } from "../hubs/hub-sections"
 import { HubSectionIntro, HubSectionNav, HubSectionPanel, useHubSection } from "../hubs/HubSectionNav"
 import { CoachingProgramRosterAnalyticsWithDrills } from "../../routes/coaching-programs/CoachingProgramRosterAnalyticsWithDrills"
@@ -48,7 +48,15 @@ import MobileSetupPage from "../../routes/coaching/laptopless/page"
 const SECTION_KEY = "coachingSection"
 
 /** One tab per tool. Also the `?section=` values the old routes redirect to. */
-export type CoachingSectionId = "workspace" | "ai-coach" | "programs" | "calendar" | "materials" | "tournaments" | "laptopless" | "institute"
+export type CoachingSectionId =
+  | "workspace"
+  | "ai-coach"
+  | "programs"
+  | "calendar"
+  | "materials"
+  | "predictions"
+  | "laptopless"
+  | "institute"
 
 /** Coaching's tabs, Coach Workspace first. */
 export const COACHING_SECTIONS: readonly HubSection<CoachingSectionId>[] = [
@@ -91,6 +99,14 @@ export const COACHING_SECTIONS: readonly HubSection<CoachingSectionId>[] = [
     description: "Upload grounding materials for the team coach AI and preview which ones answer a question.",
     guide: "training-tools",
     panels: [panel("Coach Materials")],
+  },
+  {
+    id: "predictions",
+    label: "Prediction Markets",
+    icon: Coins,
+    description: "Bet play-money points on who wins a debate, who wins a tournament, and whose team rating goes up.",
+    guide: "practice-tools",
+    panels: [panel("Prediction Markets", "/practice/predictions")],
   },
   {
     id: "laptopless",
@@ -172,6 +188,7 @@ export function CoachingWorkspace({ initialSection }: CoachingWorkspaceProps) {
         {section === "materials" ? (
           <CoachMaterialsPanel linkedMaterialId={params?.get(COACH_MATERIAL_LINK_PARAM)} />
         ) : null}
+        {section === "predictions" ? <PredictionMarketsPanel /> : null}
         {section === "laptopless" ? <MobileSetupPage embedded /> : null}
         {section === "institute" ? <DebateInstitutePanel /> : null}
       </HubSectionPanel>

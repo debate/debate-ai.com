@@ -24,8 +24,9 @@ Worker serves from R2 (the `BUILD_ARCHIVE` bucket, under `brand-assets/`), and
 the deploy workflow uploads new files with
 `.github/scripts/upload-brand-assets.mjs`. The same applies to the school
 wordmarks in `@debate-ai/school-rank`. A file that has not been uploaded yet is
-redirected to this folder on jsDelivr, so adding an icon needs no manual step.
-See `apps/debate-web/lib/brand-assets/index.ts`.
+proxied from this folder on jsDelivr and re-served same-origin (a redirect
+would fail the site's `img-src 'self'` CSP), so adding an icon needs no
+manual step. See `apps/debate-web/lib/brand-assets/index.ts`.
 
 ## Layout
 

@@ -13,10 +13,11 @@
  *
  * Keys carry a content hash (`debate-icons/brand/logo.3f2a9c1b.png`), so an
  * object never changes and is cached for a year. A key that is not in the
- * bucket (the upload has not run yet) is redirected to the same file in the
- * public repository on jsDelivr, or, for a badge that only exists inside its
- * npm package, answered with a transparent placeholder, so a missing object
- * never breaks a page.
+ * bucket (the upload has not run yet) is answered with the same file fetched
+ * from the public repository on jsDelivr and re-served same-origin — a
+ * redirect would break under the site's `img-src 'self'` CSP — or, for a
+ * badge that only exists inside its npm package, answered with a transparent
+ * placeholder, so a missing object never breaks a page.
  *
  *     const brand = await brandAssetResponse(request, env.BUILD_ARCHIVE);
  *     if (brand) return brand;
@@ -122,31 +123,59 @@ async function readObject(key: string, bucket: BrandAssetBucket | undefined): Pr
 }
 
 /**
- * The response for a GET or HEAD of `/brand-assets/<key>`, or `null` for every
- * other request. Served from the bucket when the object is there; otherwise a
- * short-lived redirect to the repository copy, or a transparent placeholder.
+ * Repository copy of a key that is not in R2 yet, re-served at the
+ * `/brand-assets/…` URL so `img-src 'self'` (and the vinext optimizer) can
+ * load it. Placeholder when the key has no repo source or the CDN miss fails.
  */
-export async function brandAssetResponse(request: Request, bucket: BrandAssetBucket | undefined): Promise<Response | null> {
+async function fallbackObject(
+  key: string,
+  head: boolean,
+  fetcher: (url: string) => Promise<Response>,
+): Promise<Response> {
+  const source = brandAssetSourcePath(key);
+  if (!source) return placeholder(head);
+  let fallback: Response;
+  try {
+    fallback = await fetcher(BRAND_ASSET_FALLBACK_ORIGIN + source);
+  } catch (error) {
+    console.error("brand-assets: fallback fetch failed", key, error);
+    return placeholder(head);
+  }
+  if (!fallback.ok || (!head && !fallback.body)) return placeholder(head);
+  const headers = new Headers({
+    "content-type": contentTypeOf(key),
+    "cache-control": SHORT,
+    "x-brand-asset": "fallback",
+    "x-content-type-options": "nosniff",
+  });
+  return new Response(head ? null : fallback.body, { headers });
+}
+
+/**
+ * The response for a GET or HEAD of `/brand-assets/<key>`, or `null` for every
+ * other request. Served from the bucket when the object is there; otherwise
+ * the repository copy proxied same-origin, or a transparent placeholder.
+ */
+export async function brandAssetResponse(
+  request: Request,
+  bucket: BrandAssetBucket | undefined,
+  fetcher: (url: string) => Promise<Response> = (url) => fetch(url),
+): Promise<Response | null> {
   if (request.method !== "GET" && request.method !== "HEAD") return null;
   const key = brandAssetKeyFromPath(new URL(request.url).pathname);
   if (key === null) {
     if (!new URL(request.url).pathname.startsWith(BRAND_ASSET_PATH_PREFIX)) return null;
     return new Response("Not found\n", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
   }
+  const head = request.method === "HEAD";
   const stored = await readObject(key, bucket);
-  if (stored) return request.method === "HEAD" ? new Response(null, { headers: stored.headers }) : stored;
-  const source = brandAssetSourcePath(key);
-  if (!source) return placeholder(request.method === "HEAD");
-  return new Response(null, {
-    status: 302,
-    headers: { location: BRAND_ASSET_FALLBACK_ORIGIN + source, "cache-control": SHORT },
-  });
+  if (stored) return head ? new Response(null, { headers: stored.headers }) : stored;
+  return fallbackObject(key, head, fetcher);
 }
 
 /**
  * The image bytes for a `/brand-assets/…` path, for the `/_vinext/image`
- * optimizer, which cannot follow the route's redirect. `null` when `path` is
- * not a brand asset.
+ * optimizer. `null` when `path` is not a brand asset.
  */
 export async function fetchBrandAsset(
   path: string,
@@ -157,9 +186,5 @@ export async function fetchBrandAsset(
   if (key === null) return null;
   const stored = await readObject(key, bucket);
   if (stored) return stored;
-  const source = brandAssetSourcePath(key);
-  if (!source) return placeholder(false);
-  const fallback = await fetcher(BRAND_ASSET_FALLBACK_ORIGIN + source);
-  if (!fallback.ok || !fallback.body) return placeholder(false);
-  return new Response(fallback.body, { headers: { "content-type": contentTypeOf(key), "cache-control": SHORT } });
+  return fallbackObject(key, false, fetcher);
 }

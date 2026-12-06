@@ -1,6 +1,6 @@
 /**
  * @fileoverview The resolutions behind the Topic Areas explorer, the middle
- * section of the Topics & Statistics page (`/practice/statistics`): every
+ * section of the Topics & Statistics page (`/topics`): every
  * NDT, Policy, LD and PF resolution since 1927-28, each filed under one of 40
  * research-domain "topic areas", plus the counting the explorer's bar chart
  * and year-by-year trend line need.
