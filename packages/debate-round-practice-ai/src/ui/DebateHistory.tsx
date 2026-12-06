@@ -39,7 +39,9 @@
  * `history-doc.ts` + `saveRoundAsDoc`): the same content is saved as a new
  * file in the user's own files (`documents`) and the editor opens on it, so
  * the transcript can be annotated and cut like any other doc. A failure says
- * why under the round; nothing is navigated to.
+ * why under the round; nothing is navigated to. The new doc's id is linked
+ * to the round in the account (`linkRoundDoc` → `savedDocId`), so the round
+ * then offers **Open saved doc** (no new file) and **Save new copy**.
  *
  * An expanded round can be removed from the account (**Remove from
  * account** → confirm → `DELETE /api/vsbot/history`). A failed removal says
@@ -57,7 +59,7 @@ import { Button } from "@debate-ai/speech-writer/src/ui/primitives/button"
 import { RoundPlanView } from "./RoundPlanView"
 import { DebateHistoryProgress } from "./DebateHistoryProgress"
 import { FallacyFrequencySummary } from "@debate-ai/speech-writer/src/ui/FallacyFrequencySummary"
-import { deleteDebateFromHistory, listDebateHistoryPage, saveRoundAsDoc } from "../client"
+import { deleteDebateFromHistory, linkRoundDoc, listDebateHistoryPage, reasonDocHref, saveRoundAsDoc } from "../client"
 import { practiceDebateUserSpeeches } from "./history-fallacy-speeches"
 import {
   debateHistoryCollectionFilename,
@@ -245,7 +247,20 @@ export function DebateHistory({
     }
   }
 
-  /** Saves the round as a new doc in the user's files, then opens it in the editor. */
+  /** Opens the doc this round was already saved as (`savedDocId`), without saving another. */
+  function openSavedDoc(debate: DebateVsBotRecord, docId: number) {
+    if (openingDocId) return
+    setDocErrors(({ [debate.id]: _dropped, ...rest }) => rest)
+    setStatusNotice(`Opening the doc saved from “${debate.topic}”…`)
+    onOpenDoc(reasonDocHref(docId))
+  }
+
+  /**
+   * Saves the round as a new doc in the user's files, links it to the round
+   * in the account (so the next visit offers **Open saved doc**), then opens
+   * it in the editor. A failed link still opens the new doc: the file is
+   * saved either way, and the next click would just make another.
+   */
   async function handleOpenAsDoc(debate: DebateVsBotRecord) {
     if (openingDocId) return
     setOpeningDocId(debate.id)
@@ -255,6 +270,12 @@ export function DebateHistory({
         { title: debateHistoryDocTitle(debate), html: debateHistoryDocHtml(debate) },
         { docsUrl },
       )
+      const linked = await linkRoundDoc(debate.id, saved.id, { baseUrl: apiBaseUrl }).catch(() => false)
+      if (linked) {
+        setDebates((current) =>
+          (current ?? []).map((item) => (item.id === debate.id ? { ...item, savedDocId: saved.id } : item)),
+        )
+      }
       setStatusNotice(`Saved “${debate.topic}” to your files. Opening it…`)
       onOpenDoc(saved.href)
     } catch (err) {
@@ -509,17 +530,44 @@ export function DebateHistory({
                       >
                         Download
                       </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={openingDocId !== null}
-                        aria-busy={openingDocId === debate.id}
-                        aria-label={`Open “${debate.topic}” as a doc in the REASON editor`}
-                        title="Save this round to your files as a doc and open it in the editor"
-                        onClick={() => void handleOpenAsDoc(debate)}
-                      >
-                        {openingDocId === debate.id ? "Saving…" : "Open as doc"}
-                      </Button>
+                      {debate.savedDocId ? (
+                        <>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={openingDocId !== null}
+                            data-testid="debate-history-open-saved-doc"
+                            aria-label={`Open the doc saved from “${debate.topic}” in the REASON editor`}
+                            title="Open the doc you saved this round as"
+                            onClick={() => openSavedDoc(debate, debate.savedDocId!)}
+                          >
+                            Open saved doc
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={openingDocId !== null}
+                            aria-busy={openingDocId === debate.id}
+                            aria-label={`Save “${debate.topic}” as a new doc and open it in the REASON editor`}
+                            title="Save this round to your files as another doc — for when the saved one was deleted or you want a fresh copy"
+                            onClick={() => void handleOpenAsDoc(debate)}
+                          >
+                            {openingDocId === debate.id ? "Saving…" : "Save new copy"}
+                          </Button>
+                        </>
+                      ) : (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={openingDocId !== null}
+                          aria-busy={openingDocId === debate.id}
+                          aria-label={`Open “${debate.topic}” as a doc in the REASON editor`}
+                          title="Save this round to your files as a doc and open it in the editor"
+                          onClick={() => void handleOpenAsDoc(debate)}
+                        >
+                          {openingDocId === debate.id ? "Saving…" : "Open as doc"}
+                        </Button>
+                      )}
                       <Button
                         variant="outline"
                         size="sm"

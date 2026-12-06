@@ -1,26 +1,27 @@
-# Account data & tool integration (scheduled run, 2026-12-06 m)
+# Account data & tool integration (scheduled run, 2026-12-06 n)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Takes the part of PR #2517's follow-up ("every Online debates row opens the board, not the one challenge") that
-doesn't wait on #2517: the board's `?challenge=<id>` deep link and the notifications that use it.
+Open PRs #2504–#2521 already hold the other open follow-ups, so this run takes the debate-round dev-docs Known gap
+"the note shows before the account merge settles" (pairing schedule and strategy history deep links).
 
-- [ ] **Challenge notifications open that challenge** (branch `claude/gifted-babbage-1bazl0`, PR #2519):
-      new `debate-practice-drills/src/debate-challenges/links.ts` (`CHALLENGES_BOARD_HREF`,
-      `CHALLENGE_LINK_PARAM = "challenge"`, `buildChallengeOpenHref` →
-      `/practice/debates?section=challenges&challenge=<id>`; `section` is explicit because the hub otherwise falls
-      back to the last-opened tab). `ChallengesPanel` outlines, expands and scrolls to the linked row (via
-      `useLinkedItem`), lists a linked finished round older than the newest 20, and shows a note when the id isn't
-      on the viewer's board. `notify(db, challengeId, …)` in `apps/debate-web/lib/debate-challenges/store.ts` stores
-      that link on every `debate_challenge` notification (challenged, answered, judged, forfeit/out of time).
-      - [x] Acceptance: every notification links to its challenge (ids URL-encoded); the AI is never notified;
-            linked row outlined/expanded/scrolled once; no note when signed out or on a load error.
-      - [x] Tests: new `test/debate-challenges/ChallengesPanel.deep-link.test.tsx`;
-            `lib/debate-challenges/__tests__/debate-challenges-routes.test.ts` (PvP, vs-AI and forfeit links).
-      - [x] Docs: `features/rounds.mdx` (Online Challenges), dev-docs `packages/debate-practice-drills.mdx` (new
-            section with Known gaps).
+- [ ] **Deep links wait for the account merge before saying "not here"** (branch `claude/gifted-babbage-i6ylis`, PR #2522):
+      `useRoundPairings` / `useStrategyRecommendations` report `settled` once their one-time account merge has
+      finished (signed out and failed loads included); `useLinkedItem(param, ids, settled)` adds `pending` and only
+      reports `missing` after that. `PreRoundBriefingsPanel` and `StrategyPanel` show "Looking for the linked … in
+      your account…" while pending, and the final note says whether the account was checked.
+      - [x] Acceptance: a `?pairing=` / `?strategy=` id that the merge brings in never flashes the missing note; an
+            id nowhere shows the note only after the merge; signed-out/failed merge says the account wasn't checked.
+      - [x] Tests: four "while the account merge runs" cases in each of `PreRoundBriefingsPanel.deep-link.test.tsx`
+            and `StrategyPanel.deep-link.test.tsx` (6 of them fail without the fix), `settled` cases in
+            `useStrategyRecommendations.hook.test.ts`. `packages/debate-round/test`: 160 files, 2337 tests pass.
+      - [x] Docs: dev-docs `packages/debate-round.mdx` (Known gap removed for pairings and strategies),
+            `features/tournaments-debaters.mdx` (briefings), `features/ai-coach.mdx` (Scout-to-Strategy).
+      - [x] `bun run typecheck` (33/33) and `bun run build` (5/5) pass; `bun run test` has the same 55 pre-existing
+            failures in 31 files as master (none in `debate-round`).
       - [ ] Reviewed and merged (In Progress until then).
-- [ ] Follow-up (after #2517 merges): `listOwnOnlineDebatesPage` in `saved-online-debates.ts` should link each
-      Manage row to `buildChallengeOpenHref(id)` instead of the board.
+- [ ] Follow-up: the same "note before the merge settles" Known gap remains for `CoachMaterialsPanel`
+      (`debate-speech-writer`) and the outcome-chart / practice-rounds deep links, which keep their own
+      `useLinkedItem` copies; each needs its hook to expose `settled` the same way.
 
 # Account data & tool integration (scheduled run, 2026-12-06 g)
 
