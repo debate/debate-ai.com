@@ -82,9 +82,13 @@ describe("staticSitemapEntries", () => {
     // The paths that moved under their sidebar category are 308s (see
     // lib/redirects/category-paths.ts); a sitemap carrying one spends crawl
     // budget on a URL that can only forward.
-    for (const moved of ["/cards", "/topics", "/rules", "/versus-ai", "/coach"]) {
+    for (const moved of ["/cards", "/practice/statistics", "/research/topics", "/rules", "/versus-ai", "/coach"]) {
       expect(paths).not.toContain(moved);
     }
+  });
+
+  it("lists the Topics & Statistics page at /topics", () => {
+    expect(paths).toContain("/topics");
   });
 });
 

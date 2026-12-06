@@ -2,7 +2,7 @@
 
 /**
  * @fileoverview The one resolutions list of the Topics & Statistics page
- * (`/practice/statistics`): 700 value resolutions in 28 categories, each with
+ * (`/topics`): 700 value resolutions in 28 categories, each with
  * its `Prefix.Number` id, a Pro and a Con starting point, and a link to sign
  * up to debate it in Practice Debates — followed by the topic-area
  * (policy, PF, LD and NDT) resolutions, grouped under the research domain

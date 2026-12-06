@@ -345,7 +345,7 @@ export function VideoListRow({
                 </div>
               )}
               <div className={cn("flex", !hasCoreRoundInfo && "mt-0.5", "items-center gap-1.5 overflow-hidden text-xs text-muted-foreground")}>
-                {/* The same 🎖️ medal a GOAT round's card wears on its
+                {/* The same GOAT trophy a curated round's card wears on its
                     thumbnail, leading the details line so it reads as the
                     round's status rather than one more action icon. */}
                 {isTopPick && (

@@ -215,9 +215,9 @@ describe("LecturesPage branches", () => {
   })
 
   it("shows the statistics view with the topics and the host's explorer slot", async () => {
-    window.history.replaceState({}, "", "/practice/statistics")
+    window.history.replaceState({}, "", "/topics")
     nav.params = {}
-    nav.pathname = "/practice/statistics/"
+    nav.pathname = "/topics/"
     const stats = await mount(<LecturesPage topicAreasSlot={<b>areas</b>} />)
     await flush()
     expect(stats.container.querySelector('[data-testid="statistics"]')).not.toBeNull()
