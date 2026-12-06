@@ -180,6 +180,8 @@ describe("Tournaments top bar", () => {
     expect(html).toContain('aria-label="Filter by circuit"');
     expect(html).toContain("All circuits");
     expect(html).toContain("Results");
+    expect(html).toContain('href="/practice/predictions"');
+    expect(html).toContain("Prediction Markets");
     expect(html).not.toContain(">Tournaments</h1>");
     expect(html).not.toContain("Invitations, pairings and results from Tabroom");
   });

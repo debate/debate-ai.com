@@ -330,6 +330,7 @@ export function VideoWatchPage({
   const categoryLabel = typeof style === "string" ? lectureCategoryDisplayLabel(style) : undefined
   const roundLabel = displayRoundLevel(roundLevel)
   const formatStyle = videoFormat(video)
+  const isTopPick = isTopPickVideo(video)
   const year = useMemo(() => new Date(date).getFullYear(), [date])
   // The competition season the round belongs to ("25-26"): the tuple's own
   // season when the feed sent one, else the one its publish date falls in.
@@ -1089,22 +1090,15 @@ export function VideoWatchPage({
       </>
     ) : null
 
-  // The upload month, shown as a colored badge under the year.
+  // The upload month, shown as a colored badge under the year (or alone when
+  // there is no year badge to stack under).
   const monthLabel = formatVideoDate(date, "month")
-  // Style and views stack vertically in the title area — after the year
-  // column, before Aff. With no year to stack the month badge under, the
-  // month leads this cluster (three items: month, style, views).
-  const affRowMeta = (
-    <div className="flex flex-col items-start gap-1 text-xs text-muted-foreground">
-      {!year && monthLabel && (
-        <span
-          title={formatVideoDate(date, "full")}
-          className={cn(
-            "text-[11px] font-semibold leading-none border px-1.5 py-0.5 rounded shadow-sm",
-            getMonthBadgeColor(date),
-          )}
-        >
-          {monthLabel}
+  // Views sit under the month/season column (year → month → season → views).
+  const viewsUnderSeason = (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium tabular-nums cursor-default">
+          <ViewCount views={viewCount} icon={<Eye className="h-3 w-3" />} />
         </span>
       )}
       <FormatBadge style={formatStyle} />
@@ -1143,21 +1137,27 @@ export function VideoWatchPage({
                     {categoryLabel}
                   </span>
                 )}
-                {isTopPickVideo(video) && (
-                  <TopPickBadge
-                    videoId={videoId}
-                    affTeam={affTeam}
-                    negTeam={negTeam}
-                    title={title}
-                    tournament={tournament}
-                    year={year}
-                    roundLevel={roundLevel}
-                    size="lg"
-                  />
+                {/* Format stacks under the Top Pick badge (e.g. Policy under
+                    "Top 23 doubles"). Alone when the round is not a top pick. */}
+                {(isTopPick || formatStyle !== undefined) && (
+                  <div className="flex flex-col items-start gap-1" data-testid="watch-format-stack">
+                    {isTopPick && (
+                      <TopPickBadge
+                        videoId={videoId}
+                        affTeam={affTeam}
+                        negTeam={negTeam}
+                        title={title}
+                        tournament={tournament}
+                        year={year}
+                        roundLevel={roundLevel}
+                        size="lg"
+                      />
+                    )}
+                    <FormatBadge style={formatStyle} />
+                  </div>
                 )}
-                {/* The tournament and year lead; round level stacks under the
-                    tournament so style / views can stack after the year,
-                    before Aff. */}
+                {/* Tournament + round level stack; year/month/season is a
+                    sibling column with views under it, before Aff. */}
                 {(tournament || year || roundLabel) && (
                   <div className="flex items-start gap-1.5">
                     <div className="flex flex-col items-start gap-0">
@@ -1239,18 +1239,35 @@ export function VideoWatchPage({
                       )}
                     </div>
                     {year && (
-                      <VideoDateBadge
-                        date={date}
-                        seasonYear={seasonYear}
-                        style={formatStyle}
-                        topics={videoLibraryMeta?.topics}
-                      />
+                      <div className="flex flex-col items-center gap-1" data-testid="watch-season-views-stack">
+                        <VideoDateBadge
+                          date={date}
+                          seasonYear={seasonYear}
+                          style={formatStyle}
+                          topics={videoLibraryMeta?.topics}
+                        />
+                        {viewsUnderSeason}
+                      </div>
                     )}
                   </div>
                 )}
-                {/* Style and views — stacked vertically after the year
-                    (before Aff). */}
-                {affRowMeta}
+                {/* No year badge: month + views still stack before Aff. */}
+                {!year && (
+                  <div className="flex flex-col items-start gap-1 text-xs text-muted-foreground">
+                    {monthLabel && (
+                      <span
+                        title={formatVideoDate(date, "full")}
+                        className={cn(
+                          "text-[11px] font-semibold leading-none border px-1.5 py-0.5 rounded shadow-sm",
+                          getMonthBadgeColor(date),
+                        )}
+                      >
+                        {monthLabel}
+                      </span>
+                    )}
+                    {viewsUnderSeason}
+                  </div>
+                )}
                 {/* The two teams sit right after the stacked meta: aff blue, neg red,
                     the winner ringed in gold once the decision is revealed.
                     Each team's argument (the 1AC for aff, the 2NR for neg)
@@ -1358,8 +1375,8 @@ export function VideoWatchPage({
                />
             </div>
 
-            {/* The decision sits above the player; style, views and length
-                stack after the year in the title row (see affRowMeta). */}
+            {/* The decision sits above the player; format stacks under Top
+                Pick and views stack under the season/month column. */}
             {isRound && decisionRevealed && (
               <WatchDecision
                 affTeam={affTeam}
