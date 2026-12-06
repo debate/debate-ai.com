@@ -132,7 +132,7 @@ export const PAGE_ROUTES: AppRoute[] = [
   // Footer Unsubscribe link in every transactional email (`EmailLayout`).
   { pattern: "/unsubscribe", load: () => import("./unsubscribe/page") },
   { pattern: "/speech-documents", load: () => import("./speech-documents/page") },
-  { pattern: "/practice/statistics", load: () => import("./videos/page") },
+  { pattern: "/topics", load: () => import("./videos/page") },
   { pattern: "/practice/strategy", load: () => import("./strategy/page") },
   { pattern: "/summaries", load: () => import("./summaries/page") },
   { pattern: "/practice/tabroom/[[...slug]]", load: () => import("./tabroom/[[...slug]]/page") },
@@ -141,9 +141,9 @@ export const PAGE_ROUTES: AppRoute[] = [
   { pattern: "/@[team]", load: () => import("./teams/[team]/page") },
   { pattern: "/teams/[team]", load: () => import("./teams/[team]/page") },
   { pattern: "/coaching/laptopless", load: () => import("./coach-laptopless/page") },
-  // `/research/topics` was the standalone Topics Explorer. Its research-area
-  // explorer is now the first section of `/practice/statistics`, so this old
-  // address loads the same merged page rather than a second copy of it.
+  // Older Topics & Statistics addresses. Their research-area explorer is the
+  // first section of `/topics`; hosts without the 308 still render that page.
+  { pattern: "/practice/statistics", load: () => import("./videos/page") },
   { pattern: "/research/topics", load: () => import("./videos/page") },
   { pattern: "/tournament/[[...slug]]", load: () => import("./tournament/[[...slug]]/page") },
   { pattern: "/videos", load: () => import("./videos/page") },

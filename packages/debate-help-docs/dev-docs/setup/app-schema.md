@@ -92,7 +92,9 @@ the same way as **Rebuttal drills** (key `rebuttalDrills`,
 `lib/saved-data/saved-rebuttal-drills.ts`): a drill counts for the user on
 either seat (`creator_id` or `partner_id`), the Manage title is `<format>:
 <round title> · <your side> · <Waiting for a partner | Writing | Judging | Won |
-Lost | Cancelled>[ vs AI]`, every row opens `/practice/debates?section=drills`,
+Lost | Cancelled>[ vs AI]`, every row opens that drill on the board
+(`/practice/debates?section=drills&rebuttalDrill=<id>`, from
+`buildRebuttalDrillOpenHref` in `@debate-ai/practice-rounds`' `rebuttal-playlists/links.ts`),
 and an export row carries only the caller's seat (`yourSide`, `yourText`,
 `yourCoachUses`, `startedByYou`) plus the shared outcome — never the other
 debater's id or rebuttal. Same known gaps as topic notes: Restore skips them and
@@ -1224,7 +1226,7 @@ _Drizzle export `topicAreaVotes`, `schema.ts:2500`._
 
 ### topic_area_rankings
 
-Ranked ballots for the next-season topic-area poll on `/practice/statistics`, up to five rows per (season, user). From `debate-videos` migration 0003.
+Ranked ballots for the next-season topic-area poll on `/topics`, up to five rows per (season, user). From `debate-videos` migration 0003.
 
 _Drizzle export `topicAreaRankings`, `schema.ts:2528`._
 

@@ -16,6 +16,7 @@
 import { and, desc, eq } from "drizzle-orm";
 import { buildFlowSummaryOpenHref } from "@debate-ai/practice-rounds/src/state/flowSummaries";
 import { findToolRecordCollection } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
+import { buildFlowSummaryOpenHref } from "@debate-ai/practice-rounds/src/state/flowSummaries";
 import type { getDBFromContext } from "@/lib/database/context";
 import { savedToolRecords } from "../database/schema";
 import { UNLINKED_TOOL_COLLECTIONS } from "./saved-data";
@@ -147,10 +148,25 @@ function summaryRoundId(value: unknown): string | null {
 }
 
 /**
- * Collections whose records each name one round, flow or doc that already has
- * a URL of its own, mapped to that URL. The paths mirror `buildRoundOpenHref`
- * and `buildFlowOpenHref` in `@debate-ai/round` (`flow/strategy-sync-notes.ts`)
- * and the documents link in `saved-data-items.ts`.
+ * A Practice Rounds round id (a flow summary's or a round-wide prep note's
+ * `roundId`), or `null`. These are free text typed into "Generate from raw
+ * speech text", so any non-blank string up to {@link FLOW_SUMMARY_ROUND_ID_MAX}
+ * characters without control characters counts, as does a positive integer.
+ * The value is returned untrimmed because `/summaries?round=` matches it
+ * exactly; `buildFlowSummaryOpenHref` URL-encodes it.
+ */
+function practiceRoundId(value: unknown): string | null {
+  if (typeof value === "number") return Number.isSafeInteger(value) && value > 0 ? String(value) : null;
+  if (typeof value !== "string" || !value.trim() || value.length > FLOW_SUMMARY_ROUND_ID_MAX) return null;
+  return /[\u0000-\u001f\u007f]/.test(value) ? null : value;
+}
+
+/**
+ * Collections whose records each name one round, flow, doc or round summary
+ * that already has a URL of its own, mapped to that URL. The paths mirror
+ * `buildRoundOpenHref` and `buildFlowOpenHref` in `@debate-ai/round`
+ * (`flow/strategy-sync-notes.ts`), `buildFlowSummaryOpenHref` in
+ * `@debate-ai/practice-rounds` and the documents link in `saved-data-items.ts`.
  *
  * - A pinned debate (`pinnedDebates`, `{ roundId, pinnedAt }`) opens its round:
  *   the round id is the round's `saved_rounds.client_id`, so it resolves on

@@ -133,7 +133,7 @@ describe("TopicSignupsPanel: active topics", () => {
     mockFetch([{ match: "/api/topic-signups", respond: { topics: [] } }]);
     mount(<TopicSignupsPanel />);
     await flush();
-    expect(document.querySelector('a[href="/practice/statistics"]')?.textContent).toBe("Browse every topic");
+    expect(document.querySelector('a[href="/topics"]')?.textContent).toBe("Browse every topic");
   });
 
   it("treats a missing search-params object as no topic", async () => {
@@ -175,7 +175,7 @@ describe("TopicSignupsPanel: a topic board", () => {
     expect(document.querySelector("header h2")?.textContent).toBe("Resolved: Society should go nuclear.");
     expect(document.querySelector("header")!.textContent).toContain("LD");
     expect(document.querySelector("header")!.textContent).toContain("2024-25 LD");
-    expect(document.querySelector('header a[href="/practice/statistics"]')?.textContent).toBe("All topics");
+    expect(document.querySelector('header a[href="/topics"]')?.textContent).toBe("All topics");
     cleanup();
 
     mockFetch([{ match: BOARD_URL, respond: board() }]);

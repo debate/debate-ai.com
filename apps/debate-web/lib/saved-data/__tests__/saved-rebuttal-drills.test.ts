@@ -136,7 +136,15 @@ describe("rebuttal drill reads", () => {
     const page = await listOwnRebuttalDrillsPage(db, "a", 10);
     expect(page.items.map((i) => i.id)).toEqual(["joined", "started"]);
     expect(page).toMatchObject({ hasMore: false, deletable: false });
-    expect(page.items[0]).toMatchObject({ title: "Public Forum: Round joined · Neg · Waiting for a partner", href: "/practice/debates?section=drills" });
+    expect(page.items[0]).toMatchObject({ title: "Public Forum: Round joined · Neg · Waiting for a partner", href: "/practice/debates?section=drills&rebuttalDrill=joined" });
+    expect(page.items[1].href).toBe("/practice/debates?section=drills&rebuttalDrill=started");
+  });
+
+  it("encodes the drill id in each row's board link", async () => {
+    const db = await freshDb();
+    await db.insert(rebuttalDrills).values([drill("a&b c", "a", 1)]);
+    const page = await listOwnRebuttalDrillsPage(db, "a", 10);
+    expect(page.items[0].href).toBe("/practice/debates?section=drills&rebuttalDrill=a%26b%20c");
   });
 
   it("pages and searches by title", async () => {

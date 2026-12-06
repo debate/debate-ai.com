@@ -53,7 +53,7 @@ import {
 } from "../types"
 
 /** Where readers pick a resolution from. */
-export const TOPIC_LISTS_HREF = "/practice/statistics"
+export const TOPIC_LISTS_HREF = "/topics"
 
 type LoadState = "loading" | "ready" | "signed-out" | "error"
 

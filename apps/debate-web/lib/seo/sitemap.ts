@@ -61,6 +61,8 @@ const STATIC_PAGES: ReadonlyArray<{ path: string; priority: number; changeFreque
   { path: "/videos/policy", priority: 0.8, changeFrequency: "weekly" },
   { path: "/videos/ld", priority: 0.8, changeFrequency: "weekly" },
   { path: "/videos/pf", priority: 0.8, changeFrequency: "weekly" },
+  // Topics & Statistics — formerly `/practice/statistics`.
+  { path: "/topics", priority: 0.8, changeFrequency: "weekly" },
   { path: "/docs", priority: 0.8, changeFrequency: "weekly" },
   { path: "/authors", priority: 0.6, changeFrequency: "monthly" },
   { path: "/about", priority: 0.3, changeFrequency: "yearly" },
