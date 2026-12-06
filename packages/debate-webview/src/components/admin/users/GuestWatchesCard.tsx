@@ -2,8 +2,9 @@
 
 /**
  * @fileoverview Admin → Users card for guest (signed-out) video watching:
- * how many videos guests have opened, and a leaderboard of guest IPs by
- * watch activity. Data from `GET /api/admin/videos/guest-watches`.
+ * how many videos guests have opened, and a leaderboard of guest visitors by
+ * watch activity with coarse city from Cloudflare edge metadata. Data from
+ * `GET /api/admin/videos/guest-watches`.
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -26,6 +27,9 @@ interface TopGuestByIp {
   ipHash: string;
   watches: number;
   lastWatchedAt: number;
+  city: string | null;
+  region: string | null;
+  country: string | null;
 }
 
 interface GuestWatchesResponse {
@@ -50,8 +54,25 @@ function formatWatchedAt(seconds: number): string {
 }
 
 /** Short label for a salted IP hash — never the raw address. */
-function guestLabel(ipHash: string): string {
-  return ipHash.slice(0, 12);
+function guestHashLabel(ipHash: string): string {
+  return `${ipHash.slice(0, 12)}…`;
+}
+
+/**
+ * Human place label for a guest row. Prefers city, then region, then country;
+ * falls back to the salted hash when Cloudflare had nothing to report (local
+ * dev, or rows written before location columns existed).
+ */
+function guestPlaceLabel(guest: TopGuestByIp): string {
+  const parts = [guest.city, guest.region, guest.country].filter(
+    (part): part is string => typeof part === "string" && part.trim().length > 0,
+  );
+  if (parts.length === 0) return guestHashLabel(guest.ipHash);
+  if (guest.city && guest.region) return `${guest.city}, ${guest.region}`;
+  if (guest.city && guest.country) return `${guest.city}, ${guest.country}`;
+  if (guest.city) return guest.city;
+  if (guest.region && guest.country) return `${guest.region}, ${guest.country}`;
+  return parts[0]!;
 }
 
 const SUMMARY_TILES: Array<{ key: keyof GuestWatchTotals; label: string; hint: string }> = [
@@ -123,7 +144,7 @@ export function GuestWatchesCard() {
                   <thead className="border-b bg-muted/40 text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 font-medium">#</th>
-                      <th className="px-3 py-2 font-medium">Guest IP</th>
+                      <th className="px-3 py-2 font-medium">City</th>
                       <th className="px-3 py-2 font-medium text-right">Videos</th>
                       <th className="px-3 py-2 font-medium">Last watch</th>
                     </tr>
@@ -132,8 +153,13 @@ export function GuestWatchesCard() {
                     {state.data.topGuests.map((guest, index) => (
                       <tr key={guest.ipHash}>
                         <td className="px-3 py-2 tabular-nums text-muted-foreground">{index + 1}</td>
-                        <td className="px-3 py-2 font-mono text-xs" title={guest.ipHash}>
-                          {guestLabel(guest.ipHash)}…
+                        <td className="px-3 py-2" title={guest.ipHash}>
+                          <div>{guestPlaceLabel(guest)}</div>
+                          {(guest.city || guest.region || guest.country) && (
+                            <div className="font-mono text-xs text-muted-foreground">
+                              {guestHashLabel(guest.ipHash)}
+                            </div>
+                          )}
                         </td>
                         <td className="px-3 py-2 text-right tabular-nums font-medium">
                           {guest.watches.toLocaleString()}
