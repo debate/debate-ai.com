@@ -26,7 +26,7 @@ vi.mock("@debate-ai/round", async () => {
   };
 });
 
-import { THEME_NAMES } from "@debate-ai/round";
+import { APP_FONT_VAR, THEME_NAMES } from "@debate-ai/round";
 import { themeNames } from "@debate-ai/webview/components/theme/ThemeDropdown";
 import { ThemesMenu, readActiveColorTheme, THEME_MODE_OPTIONS } from "../components/fumadocs/layout/themes-menu";
 import { TooltipProvider } from "../components/ui/tooltip";
@@ -118,17 +118,13 @@ describe("ThemesMenu trigger", () => {
 });
 
 describe("ThemesMenu items", () => {
-  it("offers Zoom, fonts, Light/Dark/System, then every colour theme the app registers", async () => {
+  it("offers Zoom, Light/Dark/System, colour themes, then fonts", async () => {
     await mount(<ThemesMenu />);
     await openWithKeyboard();
     expect(menu()).not.toBeNull();
 
     const zoom = [...document.querySelectorAll("[data-zoom-action]")].map((el) => el.getAttribute("data-zoom-action"));
     expect(zoom).toEqual(["in", "out", "reset"]);
-
-    const fonts = [...document.querySelectorAll("[data-font-family]")].map((el) => el.getAttribute("data-font-family"));
-    expect(fonts[0]).toBe("system-default");
-    expect(fonts.length).toBeGreaterThan(10);
 
     const modes = [...document.querySelectorAll("[data-theme-mode]")].map((el) => el.getAttribute("data-theme-mode"));
     expect(modes).toEqual(["light", "dark", "system"]);
@@ -139,14 +135,18 @@ describe("ThemesMenu items", () => {
     expect(colors).toEqual([...themeNames]);
     expect(colors.length).toBeGreaterThan(20);
 
-    // Order: zoom, fonts, theme mode, colour themes.
+    const fonts = [...document.querySelectorAll("[data-font-family]")].map((el) => el.getAttribute("data-font-family"));
+    expect(fonts[0]).toBe("system-default");
+    expect(fonts.length).toBeGreaterThan(10);
+
+    // Order: zoom, theme mode, colour themes, fonts.
     const zoomEl = document.querySelector("[data-zoom-action]")!;
-    const fontEl = document.querySelector("[data-font-family]")!;
     const modeEl = document.querySelector("[data-theme-mode]")!;
     const colorEl = document.querySelector("[data-color-theme]")!;
-    expect(zoomEl.compareDocumentPosition(fontEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(fontEl.compareDocumentPosition(modeEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const fontEl = document.querySelector("[data-font-family]")!;
+    expect(zoomEl.compareDocumentPosition(modeEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(modeEl.compareDocumentPosition(colorEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(colorEl.compareDocumentPosition(fontEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("marks the current mode, colour theme, and font", async () => {
@@ -160,11 +160,11 @@ describe("ThemesMenu items", () => {
     expect(
       checked.map(
         (el) =>
-          el.getAttribute("data-font-family") ??
           el.getAttribute("data-theme-mode") ??
-          el.getAttribute("data-color-theme"),
+          el.getAttribute("data-color-theme") ??
+          el.getAttribute("data-font-family"),
       ),
-    ).toEqual(["Inter", "light", "cyberpunk"]);
+    ).toEqual(["light", "cyberpunk", "Inter"]);
   });
 
   it("is reachable and operable from the keyboard", async () => {
@@ -332,6 +332,76 @@ describe("ThemesMenu hover preview", () => {
     expect(themeClasses()).toEqual(["theme-bubblegum"]);
     await act(async () => item("bubblegum").blur());
     expect(themeClasses()).toEqual(["theme-twitter"]);
+  });
+});
+
+describe("ThemesMenu font hover preview", () => {
+  const item = (value: string) => document.querySelector<HTMLElement>(`[data-font-family="${value}"]`)!;
+  const appFont = () => document.documentElement.style.getPropertyValue(APP_FONT_VAR);
+  const hover = (el: HTMLElement) => act(async () => void el.dispatchEvent(new MouseEvent("pointerover", { bubbles: true })));
+  const unhover = (el: HTMLElement) => act(async () => void el.dispatchEvent(new MouseEvent("pointerout", { bubbles: true, relatedTarget: document.body })));
+
+  async function mountWithFont(value: string) {
+    localStorage.setItem("fontFamily", value);
+    document.documentElement.style.setProperty(APP_FONT_VAR, value === "system-default" ? "" : value);
+    if (value === "system-default") document.documentElement.style.removeProperty(APP_FONT_VAR);
+    await mount(<ThemesMenu />);
+    await openWithKeyboard();
+  }
+
+  it("applies a font on hover without committing it", async () => {
+    await mountWithFont("Inter");
+    await hover(item("Lato"));
+    expect(appFont()).toBe("Lato");
+    expect(localStorage.getItem("fontFamily")).toBe("Inter");
+    expect(mocks.saveUserSettings).not.toHaveBeenCalled();
+  });
+
+  it("keeps the checkmark on the current font while previewing", async () => {
+    await mountWithFont("Inter");
+    await hover(item("Lato"));
+    expect(document.querySelector('[data-font-family][aria-checked="true"]')?.getAttribute("data-font-family")).toBe("Inter");
+  });
+
+  it("follows the pointer from item to item and reverts when it leaves", async () => {
+    await mountWithFont("Inter");
+    await hover(item("Lato"));
+    await unhover(item("Lato"));
+    expect(appFont()).toBe("Inter");
+    await hover(item("Roboto"));
+    expect(appFont()).toBe("Roboto");
+    await unhover(item("Roboto"));
+    expect(appFont()).toBe("Inter");
+  });
+
+  it("reverts when the menu closes while previewing", async () => {
+    await mountWithFont("Inter");
+    await hover(item("Lato"));
+    await act(async () => {
+      menu()!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    expect(menu()).toBeNull();
+    expect(appFont()).toBe("Inter");
+    expect(localStorage.getItem("fontFamily")).toBe("Inter");
+  });
+
+  it("commits on click and keeps the font after leave", async () => {
+    await mountWithFont("Inter");
+    await hover(item("Lato"));
+    await act(async () => item("Lato").click());
+    expect(localStorage.getItem("fontFamily")).toBe("Lato");
+    expect(appFont()).toBe("Lato");
+    expect(menu()).not.toBeNull();
+    await unhover(item("Lato"));
+    expect(appFont()).toBe("Lato");
+  });
+
+  it("previews on keyboard focus and reverts on blur", async () => {
+    await mountWithFont("Inter");
+    await act(async () => item("Merriweather").focus());
+    expect(appFont()).toBe("Merriweather");
+    await act(async () => item("Merriweather").blur());
+    expect(appFont()).toBe("Inter");
   });
 });
 

@@ -4,16 +4,17 @@
  * @description The docs header's "Appearance" dropdown, in place of Fumadocs'
  * own light/dark switch (and of the old standalone Zoom toolbar button).
  *
- * Order inside the menu: Zoom, fonts, light/dark/system, then every colour
- * theme in the app's registry (`THEME_NAMES`, via `themeNames` in
- * debate-webview's `ThemeDropdown`). Theme and font choices go through the
- * app's own storage (`useThemeState`, `setLocalFontFamily`), so docs and app
- * always agree. Zoom uses `lib/docs-zoom.ts` and scales only `[data-docs-zoom]`.
+ * Order inside the menu: Zoom, light/dark/system, every colour theme in the
+ * app's registry (`THEME_NAMES`, via `themeNames` in debate-webview's
+ * `ThemeDropdown`), then fonts. Theme and font choices go through the app's
+ * own storage (`useThemeState`, `setLocalFontFamily`), so docs and app always
+ * agree. Zoom uses `lib/docs-zoom.ts` and scales only `[data-docs-zoom]`.
  *
  * Hovering (or keyboard-highlighting) a colour theme previews it live through
  * the hook's `handleThemePreview` / `handlePreviewEnd` — the same pair the
- * app's dock and sidebar theme menus use. The preview reverts when the pointer
- * or focus leaves the item or the menu closes; only a click commits.
+ * app's dock and sidebar theme menus use. Font items preview the same way via
+ * `applyFontFamily` (without writing localStorage); only a click commits.
+ * Previews revert when the pointer or focus leaves the item or the menu closes.
  *
  * Two looks: `toolbar` (a large icon over a small label, for the header's
  * button group, wrapped by the caller in a `ToolbarItem` tooltip) and `icon`
@@ -25,6 +26,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Check, Monitor, Moon, Sun, SwatchBook } from 'lucide-react';
 import {
+  applyFontFamily,
   DEFAULT_FONT_FAMILY,
   FONT_OPTIONS,
   fetchUserSettings,
@@ -124,6 +126,9 @@ export function ThemesMenu({
   // The theme in force when the menu opened. <html> carries the previewed theme
   // while hovering, so the checkmark must not follow it.
   const [committedTheme, setCommittedTheme] = useState<string | null>(null);
+  // The font in force when the menu opened (updated on click). `--app-font` is
+  // overwritten while hovering a font option, so leave/close must restore this.
+  const committedFontRef = useRef(DEFAULT_FONT_FAMILY);
   const currentMode = mounted ? (mode ?? 'light') : '';
   const currentColor = mounted ? (committedTheme ?? colorTheme) : '';
   const currentFont = mounted ? fontFamily : '';
@@ -146,20 +151,32 @@ export function ThemesMenu({
   const handleOpenChange = (open: boolean) => {
     if (open) {
       setCommittedTheme(readActiveColorTheme(document.documentElement));
+      committedFontRef.current = readLocalFontFamily();
     } else {
       handlePreviewEnd();
+      applyFontFamily(committedFontRef.current);
       setCommittedTheme(null);
     }
     onOpenChange?.(open);
   };
 
   const handleFontChange = (value: string) => {
+    committedFontRef.current = value;
     setLocalFontFamily(value);
     if (remoteAvailable.current) {
       saveUserSettings({ fontFamily: value }).catch(() => {
         // Best-effort — the change already applied locally.
       });
     }
+  };
+
+  /** Live-preview a font without writing storage — only a click commits. */
+  const handleFontPreview = (value: string) => {
+    applyFontFamily(value);
+  };
+
+  const handleFontPreviewEnd = () => {
+    applyFontFamily(committedFontRef.current);
   };
 
   return (
@@ -196,25 +213,6 @@ export function ThemesMenu({
         >
           <DocsZoomMenuItems />
           <DropdownMenu.Separator className="-mx-1 my-1 h-px bg-border" />
-          <DropdownMenu.Label className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Font</DropdownMenu.Label>
-          <DropdownMenu.RadioGroup value={currentFont} onValueChange={handleFontChange}>
-            {FONT_OPTIONS.map(({ name, value }) => (
-              <DropdownMenu.RadioItem
-                key={value}
-                value={value}
-                className={itemClass}
-                data-font-family={value}
-                style={{ fontFamily: value === DEFAULT_FONT_FAMILY ? undefined : value }}
-                onSelect={(event) => event.preventDefault()}
-              >
-                <span className="flex-1 truncate">{name}</span>
-                <DropdownMenu.ItemIndicator>
-                  <Check aria-hidden className="size-4" />
-                </DropdownMenu.ItemIndicator>
-              </DropdownMenu.RadioItem>
-            ))}
-          </DropdownMenu.RadioGroup>
-          <DropdownMenu.Separator className="-mx-1 my-1 h-px bg-border" />
           <DropdownMenu.Label className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Theme mode</DropdownMenu.Label>
           <DropdownMenu.RadioGroup value={currentMode} onValueChange={(value) => setMode(value as 'light' | 'dark' | 'system')}>
             {THEME_MODE_OPTIONS.map(({ value, label, Icon }) => (
@@ -249,6 +247,29 @@ export function ThemesMenu({
               >
                 <Swatches name={name} />
                 <span className="flex-1">{formatThemeName(name)}</span>
+                <DropdownMenu.ItemIndicator>
+                  <Check aria-hidden className="size-4" />
+                </DropdownMenu.ItemIndicator>
+              </DropdownMenu.RadioItem>
+            ))}
+          </DropdownMenu.RadioGroup>
+          <DropdownMenu.Separator className="-mx-1 my-1 h-px bg-border" />
+          <DropdownMenu.Label className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Font</DropdownMenu.Label>
+          <DropdownMenu.RadioGroup value={currentFont} onValueChange={handleFontChange}>
+            {FONT_OPTIONS.map(({ name, value }) => (
+              <DropdownMenu.RadioItem
+                key={value}
+                value={value}
+                className={itemClass}
+                data-font-family={value}
+                style={{ fontFamily: value === DEFAULT_FONT_FAMILY ? undefined : value }}
+                onSelect={(event) => event.preventDefault()}
+                onPointerEnter={() => handleFontPreview(value)}
+                onFocus={() => handleFontPreview(value)}
+                onPointerLeave={handleFontPreviewEnd}
+                onBlur={handleFontPreviewEnd}
+              >
+                <span className="flex-1 truncate">{name}</span>
                 <DropdownMenu.ItemIndicator>
                   <Check aria-hidden className="size-4" />
                 </DropdownMenu.ItemIndicator>
