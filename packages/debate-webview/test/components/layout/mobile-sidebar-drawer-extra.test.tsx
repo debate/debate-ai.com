@@ -53,6 +53,16 @@ describe("MobileSidebarDrawer", () => {
     expect(text).toContain("account-row")
   })
 
+  it("keeps the library tree under the document panels on Shared Cites", () => {
+    state.kind = "cards"
+    mount(<MobileSidebarDrawer open onOpenChange={() => {}} />)
+    const text = bodyText()
+    expect(text).toContain("docs-panels")
+    expect(text).toContain("library-tree")
+    expect(text).toContain("tool-footer")
+    expect(text).toContain("account-row")
+  })
+
   it("shows no tree for a view that owns its sidebar", () => {
     state.kind = "own"
     mount(<MobileSidebarDrawer open onOpenChange={() => {}} />)

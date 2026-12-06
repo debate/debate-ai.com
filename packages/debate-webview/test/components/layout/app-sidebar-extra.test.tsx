@@ -1,16 +1,27 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
-const state = vi.hoisted(() => ({ pathname: "/tools" as string | null, docsRoute: false }))
+const state = vi.hoisted(() => ({
+  pathname: "/tools" as string | null,
+  docsRoute: false,
+  cardsWorkspace: false,
+}))
 
 vi.mock("next/navigation", () => ({ usePathname: () => state.pathname }))
 vi.mock("@debate-ai/videos", () => ({ LibrarySidebarTree: () => <div data-stub="tree" /> }))
-vi.mock("@debate-ai/reason-docs/lib/reason-docs/sidebar-routes", () => ({ showsReasonDocsPanels: () => state.docsRoute }))
+vi.mock("@debate-ai/reason-docs/lib/reason-docs/sidebar-routes", () => ({
+  showsReasonDocsPanels: () => state.docsRoute,
+  isCardsWorkspacePath: () => state.cardsWorkspace,
+}))
 vi.mock("@debate-ai/reason-docs/docs/ReasonDocsSidebarPanels", () => ({
-  ReasonDocsSidebarPanels: ({ fill }: { fill?: boolean }) => <div data-stub="panels" data-fill={String(!!fill)} />,
+  ReasonDocsSidebarPanels: ({ fill }: { fill?: boolean }) => (
+    <div data-stub="panels" data-fill={String(!!fill)} />
+  ),
 }))
 vi.mock("../../../src/components/layout/CategoryDock", () => ({
-  CategoryDock: ({ embedded }: { embedded?: boolean }) => <div data-stub="dock" data-embedded={String(!!embedded)} />,
+  CategoryDock: ({ embedded }: { embedded?: boolean }) => (
+    <div data-stub="dock" data-embedded={String(!!embedded)} />
+  ),
 }))
 
 import { AppSidebar, DOCS_SIDEBAR_SLOT_ID } from "../../../src/components/layout/app-sidebar/app-sidebar"
@@ -22,6 +33,7 @@ beforeAll(installDomShims)
 beforeEach(() => {
   state.pathname = "/tools"
   state.docsRoute = false
+  state.cardsWorkspace = false
 })
 afterEach(cleanup)
 
@@ -40,6 +52,15 @@ describe("AppSidebar", () => {
     mount(<AppSidebar />)
     expect(stub("panels")?.getAttribute("data-fill")).toBe("true")
     expect(stub("tree")).toBeNull()
+  })
+
+  it("keeps the library tree under the document panels on Shared Cites", () => {
+    state.pathname = "/research/cards"
+    state.docsRoute = true
+    state.cardsWorkspace = true
+    mount(<AppSidebar />)
+    expect(stub("panels")?.getAttribute("data-fill")).toBe("false")
+    expect(stub("tree")).not.toBeNull()
   })
 
   it("keeps the tree on an editor route when the panels are switched off", () => {
