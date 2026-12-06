@@ -4,7 +4,7 @@ Idea: "integrate all the tools, user settings, link flows/docs/debates to users 
 Open PRs #2504–#2521 already hold the other open follow-ups, so this run takes the debate-round dev-docs Known gap
 "the note shows before the account merge settles" (pairing schedule and strategy history deep links).
 
-- [ ] **Deep links wait for the account merge before saying "not here"** (branch `claude/gifted-babbage-i6ylis`):
+- [ ] **Deep links wait for the account merge before saying "not here"** (branch `claude/gifted-babbage-i6ylis`, PR #2522):
       `useRoundPairings` / `useStrategyRecommendations` report `settled` once their one-time account merge has
       finished (signed out and failed loads included); `useLinkedItem(param, ids, settled)` adds `pending` and only
       reports `missing` after that. `PreRoundBriefingsPanel` and `StrategyPanel` show "Looking for the linked … in
