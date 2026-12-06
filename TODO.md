@@ -1,3 +1,20 @@
+# Account data & tool integration (scheduled run, 2026-12-06, playlist links)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Earlier slices are open as PRs #2431–#2441. This run takes the follow-up from #2441: "a private
+playlist has no page of its own; linking it needs My Playlists to open one playlist from a query param".
+
+- [x] **My Playlists opens one playlist from a link**: `/videos/favorites?playlist=<id>` works for
+      Favorites, pre-made and the user's own playlists, private ones included. It applies once, only
+      on My Playlists, and then drops the parameter. An id that has not synced yet waits for the
+      sign-in merge. The public playlist page gives its owner an **Open in My Playlists** link.
+      Code: `videoPlaylistLibraryPath`, `playlistIdFromQuery` and `usePlaylistFromQuery` in
+      `packages/debate-videos`. Branch `claude/gifted-babbage-v0nist`.
+- [ ] Follow-up (after #2441 merges): in Settings → Tool data → Manage, link a private playlist to
+      `videoPlaylistLibraryPath(id)` instead of the My Playlists landing page.
+- [ ] Follow-up: when a `?playlist=` id never resolves (deleted, or another account's), show a short
+      "This playlist isn't in your account" notice and drop the parameter.
+
 # Site fixes (Alexa, 2026-11-21)
 
 Worked through one at a time; ticked when done on master. The daily school precompute was already on master (school_rankings_snapshots + school seasons); the school directory now rebuilds daily with it.

@@ -85,6 +85,43 @@ export function videoPlaylistSharePath(id: string): string {
   return `/videos/playlists/${encodeURIComponent(id)}`;
 }
 
+/** The My Playlists query parameter that picks the playlist to show. */
+export const PLAYLIST_QUERY_PARAM = "playlist";
+
+/** Longest `?playlist=` value read; real ids are far shorter. */
+const MAX_PLAYLIST_QUERY_LENGTH = 200;
+
+/**
+ * My Playlists with one playlist selected (relative path). Unlike
+ * {@link videoPlaylistSharePath} it works for private playlists too, because it
+ * opens the signed-in user's own copy rather than a public snapshot.
+ *
+ * @param id - Favorites, a pre-made or a user playlist id.
+ */
+export function videoPlaylistLibraryPath(id: string): string {
+  return `/videos/favorites?${PLAYLIST_QUERY_PARAM}=${encodeURIComponent(id)}`;
+}
+
+/**
+ * The playlist a `?playlist=` value names, or `null` when it names none this
+ * device knows (yet — a playlist from another device appears once the account
+ * merge lands). Unlike {@link resolvePlaylistSelection} it never falls back to
+ * Favorites, so an unknown id does not change the user's selection.
+ *
+ * @param raw - The raw query value (`URLSearchParams.get` already decoded it).
+ * @param userPlaylists - The user's own playlists on this device.
+ */
+export function playlistIdFromQuery(
+  raw: string | null | undefined,
+  userPlaylists: readonly VideoPlaylist[],
+): string | null {
+  const id = raw?.trim();
+  if (!id || id.length > MAX_PLAYLIST_QUERY_LENGTH) return null;
+  if (id === FAVORITES_PLAYLIST_ID) return FAVORITES_PLAYLIST_ID;
+  const selection = resolvePlaylistSelection(id, userPlaylists);
+  return selection.kind === "favorites" ? null : selection.id;
+}
+
 /** A playlist the dropdown can select, whichever group it belongs to. */
 export type PlaylistSelection =
   | { kind: "favorites"; id: typeof FAVORITES_PLAYLIST_ID; name: string }
