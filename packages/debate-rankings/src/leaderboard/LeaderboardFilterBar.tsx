@@ -58,7 +58,9 @@ function steppedSeason(years: string[], year: string, direction: "older" | "newe
  * Renders a responsive row with the four event tabs (plus Parli), a Teams/Schools toggle,
  * and a season `<Select>` whose first option, "All time", shows the greatest
  * of all time for the division in place of a season; the Teams/Schools
- * toggle then picks the greatest teams or the greatest schools.
+ * toggle then picks the greatest teams or the greatest schools. On `/rank`
+ * the panel keeps this bar outside the scrolling rankings (and sticky) so the
+ * controls stay put while the list moves.
  *
  * @param props - See {@link LeaderboardFilterBarProps}.
  */
