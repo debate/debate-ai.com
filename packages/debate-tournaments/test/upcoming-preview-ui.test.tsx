@@ -1,0 +1,122 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from "vitest";
+import { UpcomingTournamentsPage } from "../src/ui/pages/UpcomingTournamentsPage";
+import { click, clientWith, contextValue, render, settle, text, unmountAll } from "./helpers/dom";
+
+afterEach(() => unmountAll());
+
+const day = 86_400_000;
+const iso = (ms: number) => new Date(ms).toISOString();
+
+describe("upcoming expandable rows", () => {
+  it("expands a row with pairings and shows the latest schematic", async () => {
+    const client = clientWith((path) => {
+      if (path.includes("/host/demo")) return { tournId: 1, username: "demo" };
+      if (path.includes("/rest/circuits/active")) return [];
+      if (path.includes("/rest/tourns?")) return [];
+      if (path.endsWith("/pages/invite/upcoming")) {
+        return [
+          {
+            id: "9",
+            tournId: 9,
+            webname: null,
+            name: "Live Classic",
+            location: "Austin",
+            state: "TX",
+            country: null,
+            start: iso(Date.now() - day),
+            end: iso(Date.now() + day),
+          },
+        ];
+      }
+      if (path.includes("/host/tourns")) return new Response("{}", { status: 401 });
+      if (path.endsWith("/rounds")) {
+        return [
+          {
+            id: 1,
+            type: "prelim",
+            name: 1,
+            label: "Round 1",
+            Event: { id: 2, name: "Lincoln Douglas", abbr: "LD", type: "debate" },
+          },
+          {
+            id: 2,
+            type: "prelim",
+            name: 2,
+            label: "Round 2",
+            Event: { id: 2, name: "Lincoln Douglas", abbr: "LD", type: "debate" },
+          },
+        ];
+      }
+      if (path.endsWith("/results")) return {};
+      if (path.includes("/pages/invite/9/LD/2")) {
+        return {
+          id: 2,
+          name: 2,
+          label: "Round 2",
+          type: "prelim",
+          tz: "America/Chicago",
+          startTime: iso(Date.now() - 3_600_000),
+          Event: { id: 2, name: "Lincoln Douglas", abbr: "LD", type: "debate" },
+          Sections: {
+            "1": {
+              id: 11,
+              letter: "A",
+              flight: null,
+              Room: { id: 1, name: "Room 1" },
+              Entries: {
+                "1": { id: 101, code: "Alpha", name: "Alpha", side: 1 },
+                "2": { id: 102, code: "Beta", name: "Beta", side: 2 },
+              },
+              Judges: {},
+            },
+          },
+        };
+      }
+      return [];
+    });
+
+    const el = await render(<UpcomingTournamentsPage />, contextValue({ client }));
+    await settle(20);
+    expect(text(el)).toContain("Live Classic");
+    const expand = el.querySelector<HTMLButtonElement>("[data-upcoming-expand]");
+    expect(expand).toBeTruthy();
+    await click(expand);
+    await settle(20);
+    expect(el.querySelector("[data-upcoming-pairings]")).toBeTruthy();
+    expect(text(el)).toContain("Lincoln Douglas");
+    expect(text(el)).toContain("Room 1");
+  });
+
+  it("does not offer expand when neither pairings nor results exist", async () => {
+    const client = clientWith((path) => {
+      if (path.includes("/host/demo")) return { tournId: 1, username: "demo" };
+      if (path.includes("/rest/circuits/active")) return [];
+      if (path.includes("/rest/tourns?")) return [];
+      if (path.endsWith("/pages/invite/upcoming")) {
+        return [
+          {
+            id: "11",
+            tournId: 11,
+            webname: null,
+            name: "Quiet Invitational",
+            location: null,
+            state: "CA",
+            country: null,
+            start: iso(Date.now() + 5 * day),
+            end: iso(Date.now() + 6 * day),
+          },
+        ];
+      }
+      if (path.includes("/host/tourns")) return new Response("{}", { status: 401 });
+      if (path.endsWith("/rounds")) return [];
+      if (path.endsWith("/results")) return {};
+      return [];
+    });
+
+    const el = await render(<UpcomingTournamentsPage />, contextValue({ client }));
+    await settle(20);
+    expect(text(el)).toContain("Quiet Invitational");
+    expect(el.querySelector("[data-upcoming-expand]")).toBeNull();
+  });
+});

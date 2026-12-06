@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarDays, ListOrdered, MapPin, Trophy } from "lucide-react";
-import { RECENT_RESULTS_DAYS, type PublishedRound, type ResultSet, type ResultsIndexEvent, type UpcomingTournament } from "../client";
+import { RECENT_RESULTS_DAYS, shortRangeDates, type PublishedRound, type ResultSet, type ResultsIndexEvent, type UpcomingTournament } from "../client";
 import { isElimRound } from "../bracket";
 import { ExpandableDetailRow, ExpandableGroupRow } from "../expandable-rows";
 import { Badge, Card } from "../primitives";
@@ -101,7 +101,7 @@ function TournamentResultsRows({ tourn }: { tourn: UpcomingTournament }) {
           <td className="whitespace-nowrap px-3 py-2 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1">
               <CalendarDays className="h-3.5 w-3.5" aria-hidden />
-              {tourn.fullDates || tourn.dates || "—"}
+              {shortRangeDates(tourn.start, tourn.end) || tourn.dates || "—"}
             </span>
           </td>
           <td className="px-3 py-2 text-xs text-muted-foreground">

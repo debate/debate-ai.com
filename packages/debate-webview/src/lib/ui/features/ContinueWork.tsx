@@ -7,7 +7,8 @@
  * top of the homepage. Signed-out visitors (401), an empty account, or any
  * failed fetch render nothing, so the homepage looks the same as before.
  *
- * Data helpers live in `./recent-work` (shared with the command palette).
+ * Shared helpers live in `./recent-work` (also used by the command palette);
+ * this module re-exports the ones older tests still import from here.
  */
 
 import { useEffect, useState } from "react";
