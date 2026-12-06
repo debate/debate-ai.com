@@ -106,7 +106,15 @@ interface Env extends TurnstileEnv {
   // https://analytics.eu.amplitude.com for EU projects, else amplitude.com.
   AMPLITUDE_API_KEY?: string;
   AMPLITUDE_SECRET_KEY?: string;
+  /** Shorter alias for AMPLITUDE_SECRET_KEY on some Workers. */
+  AMPLITUDE_SECRET?: string;
   AMPLITUDE_API_HOST?: string;
+  /**
+   * Browser Amplitude project API key. Inlined at build when set in the deploy
+   * env; also read at runtime by `/api/amplitude/config` when the client bundle
+   * was built without it (Workers Builds / missing GitHub variable).
+   */
+  NEXT_PUBLIC_AMPLITUDE_API_KEY?: string;
   // Cloudflare Email Service binding for Admin → Emails' "Cloudflare Worker"
   // provider (lib/emails/campaign.ts). Optional; see wrangler.jsonc.
   EMAIL?: { send(message: Record<string, unknown>): Promise<unknown> };
