@@ -1,19 +1,19 @@
-# Account data & tool integration (scheduled run, 2026-12-05)
+# Account data & tool integration (scheduled run, 2026-12-06 c)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Audit: the core already ships — `user_settings`, `saved_flows`, `saved_rounds`, `documents`,
-`practice_vs_ai_debates`, `saved_tool_records` and Settings → **Saved to your account**. Earlier slices of this
-idea are open as PRs #2431–#2439 and keep their own notes there. This run's slice:
+Earlier slices are open as PRs #2431–#2443, each tracking its own follow-ups. This run takes PR #2443's follow-up
+"a round-wide prep note has no page that opens one round's summary":
 
-- [x] **Topic board notes** in Settings → Saved to your account → More saved work: the user's `topic_notes`
-      rows are counted, listed in a read-only **Manage** list (search, open the note's board, export one), exported
-      per table and in **Export all** (`moreSavedWork.topicNotes`); reads answer "nothing saved" before the
-      lazily created table exists (`apps/debate-web/lib/saved-data/saved-topic-notes.ts`, branch
-      `claude/gifted-babbage-xoae6d`, PR #2440).
-- [ ] Follow-up: **Restore from export…** for topic notes (insert-only by note id; needs the topic tables
-      ensured first, and the per-day note cap decided for restores).
-- [ ] Follow-up: the other per-user SQL work Settings still leaves out — `judge_own_paradigms`,
-      `practice_challenges`, rebuttal drills/redos as a student.
+- [ ] **Open `/summaries` on one round** (branch `claude/gifted-babbage-ozlfel`, PR #2447, based on master, not stacked):
+      `buildFlowSummaryOpenHref` / `FLOW_SUMMARY_LINK_PARAM` in `debate-practice-drills/src/state/flowSummaries.ts`;
+      `/summaries?round=<roundId>` outlines and scrolls to that round's card (via `useLinkedItem`), and a round with
+      no summary on this device shows a note and starts the "Generate from raw speech text" Round ID on it.
+      `PrepNotesPanel` takes an optional `roundNoteHref`, and `PrepNotesWithIdentity` uses it so a round-wide prep
+      note links back to **Round <id> summary**. In Progress until reviewed and merged.
+- [ ] Follow-up: once #2443 merges, link `flowSummaries` tool records and round-wide `prepNotes` in Settings → Tool
+      data → Manage with `buildFlowSummaryOpenHref` (add them to `LINKED_RECORD_COLLECTIONS`).
+- [ ] Follow-up: `FlowSummariesPanel` reads summaries on mount and on cross-tab `storage` events only; a summary the
+      account merge brings in mid-visit needs a reload before a `?round=` link finds it.
 
 # Site fixes (Alexa, 2026-11-21)
 

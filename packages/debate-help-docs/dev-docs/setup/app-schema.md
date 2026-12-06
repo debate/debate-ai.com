@@ -90,10 +90,17 @@ JSON, falling back to `<tool label> · <client_id>`; search scans the newest
 `{ exportedAt, toolRecords: { <collection>: [record] }, toolRecordsTruncated: false }`,
 which Restore reads back. A collection not in `TOOL_RECORD_COLLECTIONS`, or
 `debateVideoWatchHistory` (`UNLISTED_TOOL_COLLECTIONS`, history), is a 404. No
-delete: each tool's localStorage copy would push the record back. Known gaps:
-every record links to its tool's page, not to the record itself (no tool-record
-collection has a per-record deep link yet), and a collection whose records have
-none of the title fields lists them by id. **Restore from
+delete: each tool's localStorage copy would push the record back. Per-record
+links (`toolRecordItemHref`): a video record (`VIDEO_RECORD_COLLECTIONS`:
+favorites, hidden videos, video reports, speech outcome runs, video flow charts)
+opens `/videos/watch/<videoId>` when the id is a well-formed YouTube id; a
+playlist opens `/videos/playlists/<id>` only when `isPublic` is `true` (the page
+reads the share snapshot, which a never-shared playlist doesn't have); a docs
+page flow chart opens its `pageKey` when that is a same-site path (no `//`,
+`/\`, scheme or whitespace). Known gaps: every other collection's records link
+to the tool's page, not to the record itself, since those tools have no URL that
+opens one record; and a collection whose records have none of the title fields
+lists them by id. **Restore from
   export…** reads back the tables marked `restorable` (`RESTORABLE_SQL_TOOLS` in
   `lib/saved-data/saved-data-restore.ts`: briefings, strategies, outcome charts,
   topic sprints, best-card comments, quick cards, flashcard decks, flashcards,
