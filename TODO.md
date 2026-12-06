@@ -5,7 +5,7 @@ Earlier slices are open as PRs #2431–#2440, each with its own notes. This run 
 "per-record deep links for tool-record collections" from PR #2433:
 
 - [x] **Per-record links in Settings → Tool data → Manage** (`toolRecordItemHref` in
-      `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`, branch `claude/gifted-babbage-mybyab`): video
+      `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`, branch `claude/gifted-babbage-mybyab`, PR #2441): video
       favorites, hidden videos, video reports, speech outcome runs and video flow charts open their video
       (`/videos/watch/<videoId>`, well-formed YouTube ids only); a public playlist opens `/videos/playlists/<id>`;
       a docs page flow chart opens its docs page (same-site paths only). Everything else still opens its tool.
