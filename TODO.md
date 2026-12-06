@@ -1,10 +1,29 @@
+# Account data & tool integration (scheduled run, 2026-12-06 k)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Skipped follow-ups already open as PRs (#2510 storage-key audit, #2511 Manage links, #2512 drill flow tests,
+#2513 Manage titles) and the ones waiting on product or design calls. Takes the 2026-12-06 e follow-up "dev-docs
+still says a summary the account merge brings in mid-visit needs a reload". (Also synced: #2503 has merged.)
+
+- [ ] **Account-merged flow summaries show on the open `/summaries` page** (branch `claude/gifted-babbage-9i3not`):
+      no app code change — the behaviour already ships. New `packages/debate-practice-drills/test/
+      FlowSummariesPanel.account-merge.test.tsx` writes through the real `writeLocalToolRecords` and checks the
+      panel re-reads, a `?round=` link's "no saved summary" note clears and the card is outlined and scrolled to
+      once, the prefilled Round ID is kept, and another collection's write is ignored. Removing the merge's
+      same-tab `storage` dispatch fails 3 of its 6 tests.
+      - [x] Docs: dev-docs `packages/debate-practice-drills.mdx` (Known gap replaced by how it works),
+            `features/flow.mdx` (synced summaries appear without a reload).
+      - [ ] Reviewed and merged (In Progress until then).
+- Not checked in a real browser: the test runs the panel and the merge's write in jsdom, but not a signed-in
+  session against D1.
+
 # Account data & tool integration (scheduled run, 2026-12-06 g)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
 Takes the 2026-12-06 e follow-up unblocked by PR #2487 merging: board notifications open the drill they're about.
 (Also synced the tracker: #2481, #2487 and #2489 have merged.)
 
-- [ ] **Rebuttal drill notifications open that drill** (branch `claude/gifted-babbage-hpm41l`, PR #2503):
+- [x] **Rebuttal drill notifications open that drill** (branch `claude/gifted-babbage-hpm41l`, PR #2503, merged):
       `notifyDrillPlayers(db, drillId, recipients, title, body)` in `apps/debate-web/lib/rebuttal-drills/store.ts`
       stores `buildRebuttalDrillOpenHref(drillId)` (`/practice/debates?section=drills&rebuttalDrill=<id>`) as each
       `rebuttal_drill` notification's link — partner joined, rebuttal turned in, drill judged — instead of the bare
@@ -15,7 +34,7 @@ Takes the 2026-12-06 e follow-up unblocked by PR #2487 merging: board notificati
             `notifyDrillPlayers` case).
       - [x] Docs: `features/rounds.mdx` (Rebuttal Playlists), dev-docs `packages/debate-practice-drills.mdx` (Known gap
             replaced: old notifications keep the bare board link).
-      - [ ] Reviewed and merged (In Progress until then).
+      - [x] Reviewed and merged (PR #2503).
 - [ ] Follow-up (pre-existing on master, not caused by this run): `bun run test` has 54 failing tests in 30 files —
       mostly `ENOENT … packages/debate-help-docs/content/journal` (the journal content folder is absent from the
       checkout while ~20 docs/journal tests still read it), plus the jsdom realm failures already tracked below and
@@ -119,9 +138,9 @@ Takes the 2026-12-06 c follow-up unblocked by #2443 merging:
       text: any non-blank string ≤ `FLOW_SUMMARY_ROUND_ID_MAX` (200) without control characters, or a positive
       integer; a malformed `flowId` keeps the tool page. Tests: `saved-tool-record-items.test.ts`. Docs:
       `app-ui.mdx`, dev-docs `app-schema.md` and `packages/debate-practice-drills.mdx` (Known gap removed).
-- [ ] Follow-up: dev-docs `debate-practice-drills.mdx` Known gaps still says a summary the account merge brings in
+- [x] Follow-up: dev-docs `debate-practice-drills.mdx` Known gaps still says a summary the account merge brings in
       mid-visit needs a reload; 2026-12-06 d found the merge dispatches a same-tab `storage` event the panel accepts.
-      Correct or remove that bullet after confirming in a browser.
+      Correct or remove that bullet after confirming in a browser. Taken by the 2026-12-06 k run above.
 
 # Site fixes (Alexa, 2026-11-21)
 
