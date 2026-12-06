@@ -211,7 +211,7 @@ This package is an adapter over upstream Debate Editor, the
 [`debate-editor-cm`](../debate-editor-cm) git submodule
 ([debate/debate-editor](https://github.com/debate/debate-editor)). Git tracks
 debate-ai.com's changes to it, plus the assembled `src/` tree used at runtime
-and in coverage (same idea as Tabroom's `vendor/tabroom-build/`), in two edit
+and in coverage (same idea as Tabroom's `packages/debate-tabroom/src/`), in two edit
 forms:
 
 - **Edits to upstream files**, recorded in `patches/debate-ai.patch`: the single

@@ -142,10 +142,17 @@ component_management:
     - component_id: debate-timer
       paths:
         - packages/debate-timer/src/**
+    - component_id: debate-tabroom
+      paths:
+        - packages/debate-tabroom/src/**
+      statuses:
+        - type: project
+          target: 80%
+          threshold: 2%
+          informational: true
     - component_id: debate-tournaments
       paths:
         - packages/debate-tournaments/src/**
-        - packages/debate-tournaments/vendor/tabroom-build/**
       statuses:
         - type: project
           target: 80%
@@ -191,7 +198,7 @@ flag_management:
         - apps/debate-native-wrapper/src-tauri/src/**
       carryforward: true
 
-# debate-editor's assembled `src/` and debate-tournaments' Tabroom vendor tree
+# debate-editor's assembled `src/` and debate-tabroom's vendored Tabroom `src/`
 # are committed and measured directly (see apps/debate-web/vitest.config.ts).
 
 comment:

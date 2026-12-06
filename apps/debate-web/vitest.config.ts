@@ -2,8 +2,8 @@ import { readdirSync } from "node:fs";
 import path from "node:path";
 import { defineConfig } from "vitest/config";
 
-// Note: debate-editor's assembled `src/` and debate-tournaments'
-// `vendor/tabroom-build/` are included in coverage (see `coverage.include`).
+// Note: debate-editor's assembled `src/` and debate-tabroom's vendored
+// Tabroom `src/` are included via measuredPackageSources (coverage.include).
 
 /**
  * Monorepo-wide Vitest config, kept here alongside the web app rather than at
@@ -25,8 +25,8 @@ const repoRoot = path.resolve(import.meta.dirname, "../..");
  * Every package's `src/`, except git submodules of full upstream apps (their
  * own toolchains) and packages whose measured trees are listed explicitly
  * below: debate-editor commits its assembled `src/` (upstream Debate Editor +
- * patch + overlay), and debate-tournaments also measures its Tabroom vendor
- * tree under `vendor/tabroom-build/`.
+ * patch + overlay); Tabroom lives in `packages/debate-tabroom/src/` and is
+ * picked up by the per-package `src` glob like every other package.
  */
 const EXCLUDED_PACKAGE_DIRS = new Set([
   "debate-editor-cm",
@@ -47,13 +47,11 @@ export default defineConfig({
     projects: [
       "packages/*",
       "!packages/README.md",
-      // Git submodules of upstream Debate Editor and Tabroom. Each is its own
-      // app with its own toolchain and test setup; Debate Editor is rebased into
-      // @debate-ai/editor, Tabroom is
-      // vendored into debate-tournaments, and those test the parts the app uses.
+      // Git submodule of upstream Debate Editor. Own toolchain; Debate Editor is
+      // assembled into @debate-ai/editor. Tabroom is vendored into
+      // @debate-ai/tabroom (not a submodule).
       "!packages/debate-editor-cm",
-      // Upstream Tabroom (github.com/debate/debate-tournaments): its tests need
-      // its own toolchain and MariaDB; @debate-ai/tournaments tests what it vendors.
+      // Optional local clone of upstream Tabroom used only by sync-upstream.mjs.
       "!packages/debate-tournaments-tabroom",
       // The browser extension carries its own config (jsdom, its own `@`
       // alias), so it's registered by path and runs under that config.
@@ -91,8 +89,8 @@ export default defineConfig({
       reporter: ["text", "lcov", "html"],
       include: [
         ...measuredPackageSources,
-        // Upstream Tabroom copy Debate AI actually imports (synced subset).
-        "packages/debate-tournaments/vendor/tabroom-build/**/*.{ts,tsx,js}",
+        // debate-tabroom ships .js helpers alongside .ts; include them too.
+        "packages/debate-tabroom/src/**/*.js",
         // The web app's routes, server libraries and Worker entry.
         "apps/debate-web/{app,lib,worker}/**/*.{ts,tsx}",
         // The browser extension's source, entrypoints and UI.

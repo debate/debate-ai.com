@@ -2,23 +2,23 @@
  * @fileoverview Web UI entry point for upstream Tabroom's record types.
  *
  * Re-exports the vendored `@tabroom/types` — the Zod schemas Tabroom's own API
- * validates with (pulled in under `vendor/tabroom-build` by `scripts/sync-upstream.mjs`,
- * so this needs no submodule checkout), and the types inferred from them — so a
+ * validates with (package `@debate-ai/tabroom`, refreshed by
+ * `scripts/sync-upstream.mjs`), and the types inferred from them — so a
  * page showing tournaments, entries, judges or results can check the data it
  * gets against the same contract Tabroom does, instead of a hand-copied type.
  *
  * This lived in the separate `debate-tournaments-tabroom-adapter` package,
  * which reached into the `debate-tournaments-tabroom` submodule instead; the
- * vendored copy makes the adapter's extra package, its `postinstall` link
- * script and its dependency-resolution aliases unnecessary.
+ * `@debate-ai/tabroom` package makes the adapter's extra package, its
+ * `postinstall` link script and its dependency-resolution aliases unnecessary.
  *
  * @module @debate-ai/tournaments/types
  */
 
 import type { z } from "zod";
-import * as upstream from "../vendor/tabroom-build/types/index";
+import * as upstream from "@debate-ai/tabroom/types";
 
-export * from "../vendor/tabroom-build/types/index";
+export * from "@debate-ai/tabroom/types";
 
 /** Any Zod schema upstream exports. */
 type AnySchema = z.ZodType;

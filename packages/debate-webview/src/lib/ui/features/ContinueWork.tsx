@@ -8,8 +8,16 @@
  * failed fetch render nothing, so the homepage looks the same as before.
  */
 
-import { useEffect, useState, type ComponentType } from "react";
-import { Bot, FileText, Network, Swords } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  RECENT_WORK_MANAGE_HREF,
+  RECENT_WORK_URL,
+  fetchRecentWork,
+  recentKindIcon,
+  recentKindLabel,
+  relativeTime,
+  type RecentWorkItem,
+} from "./recent-work";
 
 /** Kinds the recent feed returns; mirrors `RECENT_WORK_KINDS` in the app's `lib/saved-data/saved-recent-work.ts`. */
 export type RecentWorkKind = "docs" | "flows" | "rounds" | "practiceRounds";
@@ -89,7 +97,8 @@ export function ContinueWorkStrip({ items, now }: { items: readonly RecentWorkIt
       </div>
       <ul className="flex gap-3 overflow-x-auto pb-1">
         {items.map((item) => {
-          const { label, icon: Icon } = KIND_META[item.kind];
+          const label = recentKindLabel(item.kind);
+          const Icon = recentKindIcon(item.kind);
           return (
             <li key={`${item.kind}-${item.id}`} className="shrink-0">
               <a
@@ -117,14 +126,10 @@ export function ContinueWork() {
   const [items, setItems] = useState<RecentWorkItem[]>([]);
   useEffect(() => {
     let cancelled = false;
-    fetch(RECENT_WORK_URL, { credentials: "same-origin" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((body) => {
-        if (!cancelled) setItems(parseRecentWork(body));
-      })
-      .catch(() => {
-        // Signed out, offline or a server error: the strip just stays hidden.
-      });
+    // Signed out, offline or a server error all resolve to [], so the strip just stays hidden.
+    void fetchRecentWork(RECENT_WORK_URL).then((next) => {
+      if (!cancelled) setItems(next);
+    });
     return () => {
       cancelled = true;
     };

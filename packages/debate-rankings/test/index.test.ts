@@ -26,6 +26,8 @@ describe("@debate-ai/rankings", () => {
   it("lists the submodule's datasets", () => {
     expect(RANKING_DATASETS.map((dataset) => dataset.id)).toContain("hspf");
     expect(getRankingDatasetInfo("cpd")?.label).toBe("College Policy");
+    expect(getRankingDatasetInfo("hsld")?.label).toBe("HS Individual");
+    expect(getRankingDatasetInfo("hsld_sepoct")?.label).toBe("HS Individual");
   });
 
   it("splits a video team label into school and code", () => {

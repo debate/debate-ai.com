@@ -11,6 +11,10 @@ import {
   TROPHY_EFFECTS,
   pickTrophyEffect,
 } from "../src/components/navigation/category-gallery/GoatSparklesHeading";
+import {
+  GOAT_BANNER_TROPHY_CLASS,
+  GOAT_BANNER_TROPHY_PX,
+} from "../src/components/navigation/category-gallery/GoatTrophyButton";
 
 describe("GoatSparklesHeading", () => {
   it("renders the All Time Greatest Legends title as the page heading", () => {
@@ -29,6 +33,17 @@ describe("GoatSparklesHeading", () => {
   it("shows the trophy-goat icon in the header", () => {
     const html = renderToStaticMarkup(<GoatSparklesHeading />);
     expect(html).toMatch(/<img[^>]*alt="Greatest of All-Time trophy"[^>]*src="data:image\/svg/);
+  });
+
+  it("sizes the banner trophy to 200×200 with inline-block so h/w apply", () => {
+    expect(GOAT_BANNER_TROPHY_PX).toBe(200);
+    expect(GOAT_BANNER_TROPHY_CLASS).toContain("inline-block");
+    expect(GOAT_BANNER_TROPHY_CLASS).toContain("h-[200px]");
+    expect(GOAT_BANNER_TROPHY_CLASS).toContain("w-[200px]");
+    const html = renderToStaticMarkup(<GoatSparklesHeading />);
+    expect(html).toContain("inline-block h-[200px] w-[200px]");
+    expect(html).toMatch(/width="200"/);
+    expect(html).toMatch(/height="200"/);
   });
 
   it("links the trophy to /videos/goat and stops its effects for reduced motion", () => {

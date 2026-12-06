@@ -87,7 +87,7 @@ function GoatTrophyBadgeCard({ count }: { count?: number }) {
         {/* Parent Link owns navigation; trophy only celebrates on hover. */}
         <GoatTrophyButton
           href={false}
-          className="relative z-20 h-24 w-24 shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+          className="relative z-20 inline-block h-24 w-24 shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
         />
         <span className="whitespace-nowrap text-sm font-semibold leading-tight text-foreground">
           GOAT
