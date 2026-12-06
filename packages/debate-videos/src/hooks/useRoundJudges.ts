@@ -22,8 +22,20 @@ function loadJudges(videoId: string): Promise<RoundJudges> {
   let pending = cache.get(videoId);
   if (!pending) {
     pending = fetch(`/api/videos/judges?id=${encodeURIComponent(videoId)}`)
-      .then((res) => (res.ok ? (res.json() as Promise<RoundJudges>) : NONE))
-      .then((data) => ({ judges: data?.judges ?? null, squirrels: data?.squirrels ?? null }))
+      .then(async (res) => {
+        if (!res.ok) {
+          cache.delete(videoId);
+          return NONE;
+        }
+        const data = (await res.json()) as RoundJudges;
+        const panel = { judges: data?.judges ?? null, squirrels: data?.squirrels ?? null };
+        // Unsettled Tabroom/CDR answers are no-store; don't freeze an empty
+        // panel in the tab after a blip (common for HS rounds).
+        if (res.headers.get("cache-control")?.includes("no-store")) {
+          cache.delete(videoId);
+        }
+        return panel;
+      })
       .catch(() => {
         cache.delete(videoId);
         return NONE;

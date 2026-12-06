@@ -53,6 +53,9 @@ export function WatchDecision({
   })
   const known = summary !== null
   const waiting = loading && !known
+  // A stored winner/ballots can paint before Tabroom/CDR finishes the panel —
+  // especially HS rounds, which need a signed-in Tabroom lookup for names.
+  const waitingForJudges = loading && known && decision.judges.length === 0
   const judgesBySide = {
     aff: decision.judges.filter((judge) => judge.side === "aff"),
     neg: decision.judges.filter((judge) => judge.side === "neg"),
@@ -81,6 +84,13 @@ export function WatchDecision({
             ?
           </span>
           <span>Decision unknown</span>
+        </span>
+      )}
+
+      {waitingForJudges && (
+        <span className="flex items-center gap-1.5 text-muted-foreground" role="status" data-testid="decision-judges-loading">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          Looking up judges…
         </span>
       )}
 

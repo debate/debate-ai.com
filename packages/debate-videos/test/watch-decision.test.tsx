@@ -53,11 +53,16 @@ describe("WatchDecision", () => {
     expect(html).not.toContain("Error");
   });
 
-  it("shows a progress line while looking up, but not for a stored decision", () => {
+  it("shows a progress line while looking up, and keeps looking up judges under a stored decision", () => {
     expect(render({ loading: true })).toContain("Looking up the decision");
     const stored = render({ loading: true, storedAffWin: false, storedDecision: "3-0 Neg" });
     expect(stored).toContain("Gunn AB (Neg)  3-0");
-    expect(stored).not.toContain("Looking up");
+    expect(stored).not.toContain("Looking up the decision");
+    expect(stored).toContain("Looking up judges");
+    expect(stored).toContain('data-testid="decision-judges-loading"');
+    expect(render({ loading: true, storedAffWin: false, storedDecision: "3-0 Neg", decision: known })).not.toContain(
+      "Looking up judges",
+    );
   });
 
   it("lists a judge whose side the ballots don't say apart from the teams, never under one", () => {
