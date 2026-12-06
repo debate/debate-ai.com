@@ -6,7 +6,7 @@ automated by `packages/debate-search-evidence/test/account-sync/storage-key-cove
 master with 25 unclassified keys, so the audit could not report a new device-only store. (Also synced the tracker:
 #2503 has merged.)
 
-- [ ] **Classify every browser store again** (branch `claude/gifted-babbage-gofr7s`): the 25 keys added since the
+- [ ] **Classify every browser store again** (branch `claude/gifted-babbage-gofr7s`, PR #2510): the 25 keys added since the
       guard last passed are now each filed with a reason. None is tool data a user owns that should sync:
       - Device-local: `rebuttalDrillPaidRedos` (XP-paid flags, like `rebuttalDrillPaidWins`), the desktop app's
         local-folder keys (`debate-ai:local-folders-show-hidden`, `debate-ai:local-folder-imports` — paths on this
