@@ -21,7 +21,8 @@ import { sendYouTubeCommand, useVideoPlayerStore } from "@debate-ai/videos"
 
 import { LoginDialog } from "./LoginDialog"
 import { useSession } from "../../../lib/hooks/useSession"
-import { GUEST_VIDEO_LIMIT, admitGuestVideo } from "../../../lib/videos/guest-video-limit"
+import { reportGuestVideoWatch } from "../../../lib/videos/guest-watch-beacon"
+import { GUEST_VIDEO_LIMIT, admitGuestVideo, readGuestVideos } from "../../../lib/videos/guest-video-limit"
 
 /** How often a blocked embed is told to pause again, in ms (it may still be loading, or autoplay). */
 const PAUSE_INTERVAL_MS = 500
@@ -42,10 +43,14 @@ export function GuestVideoLimitGate() {
       return
     }
     for (const videoId of [theaterVideoId, activeVideoId]) {
-      if (videoId && !admitGuestVideo(videoId)) {
+      if (!videoId) continue
+      // Count only first opens toward the limit *and* admin guest analytics.
+      const wasNew = !readGuestVideos().includes(videoId)
+      if (!admitGuestVideo(videoId)) {
         setBlockedVideoId(videoId)
         return
       }
+      if (wasNew) reportGuestVideoWatch(videoId)
     }
   }, [activeVideoId, theaterVideoId, isAuthenticated, isLoading])
 
