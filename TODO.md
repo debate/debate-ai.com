@@ -10,7 +10,7 @@ Earlier slices are open as PRs #2431–#2440, each with its own notes. This run 
       (`/videos/watch/<videoId>`, well-formed YouTube ids only); a public playlist opens `/videos/playlists/<id>`;
       a docs page flow chart opens its docs page (same-site paths only). Everything else still opens its tool.
 - [ ] **Link records that already have a URL** (`LINKED_RECORD_COLLECTIONS` in the same file, branch
-      `claude/gifted-babbage-npoh28`, stacked on #2441; scheduled run 2026-12-06 b): a pinned debate opens
+      `claude/gifted-babbage-npoh28`, PR #2443, stacked on #2441; scheduled run 2026-12-06 b): a pinned debate opens
       `/debate?roundId=<id>`, a prep note on a flow argument opens `/debate?flowId=<id>`, a speech document link
       opens `/reason-editor?doc=<id>`. Positive safe-integer ids only. In Progress until reviewed and merged.
 - [ ] Follow-up: give the remaining tool-record collections a per-record URL in their tools (e.g. judge profiles,
