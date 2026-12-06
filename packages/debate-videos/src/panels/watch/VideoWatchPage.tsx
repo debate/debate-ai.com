@@ -1106,9 +1106,7 @@ export function VideoWatchPage({
         <TooltipContent>
           <div className="text-sm space-y-1">
             <p className="font-medium">{channel}</p>
-            <p className="text-muted-foreground">
-              {formatVideoDate(date, "full")}
-            </p>
+            <p className="text-muted-foreground">{formatVideoDate(date, "full")}</p>
           </div>
         </TooltipContent>
       </Tooltip>
