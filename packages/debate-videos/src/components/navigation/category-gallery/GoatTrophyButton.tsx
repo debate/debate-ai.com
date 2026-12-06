@@ -181,12 +181,23 @@ function TrophyConfetti() {
  * even when React would otherwise reuse it. Pass `href={false}` when a parent
  * link already owns navigation (e.g. the format-badge GOAT card).
  */
+/** Banner trophy box in px — fixed so the SVG cannot balloon past this. */
+export const GOAT_BANNER_TROPHY_PX = 200;
+
+/**
+ * Default classes for the `/videos/goat` banner trophy. `inline-block` is
+ * required so Tailwind `h-[200px]` / `w-[200px]` apply on the `<a>`/`<span>`
+ * (otherwise the 512 SVG fills the grid column and renders ~450px wide).
+ */
+export const GOAT_BANNER_TROPHY_CLASS =
+  "relative z-20 inline-block h-[200px] w-[200px] shrink-0 cursor-pointer rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400";
+
 export function GoatTrophyButton({
-  className = "relative z-20 h-24 w-24 shrink-0 cursor-pointer rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 sm:h-32 sm:w-32",
+  className = GOAT_BANNER_TROPHY_CLASS,
   injectStyles = true,
   href = VIDEO_GOAT_LINK.href,
 }: {
-  /** Button class; defaults to the GOAT banner size. */
+  /** Button class; defaults to the GOAT banner size (200×200). */
   className?: string;
   /** Whether to inject the trophy FX stylesheet (omit when a parent already has it). */
   injectStyles?: boolean;
@@ -210,8 +221,8 @@ export function GoatTrophyButton({
         key={fx.run}
         src={IconTrophyGoat}
         alt="Greatest of All-Time trophy"
-        width={128}
-        height={128}
+        width={GOAT_BANNER_TROPHY_PX}
+        height={GOAT_BANNER_TROPHY_PX}
         className={`goat-trophy-fx h-full w-full object-contain${fx.effect ? ` goat-trophy-fx-${fx.effect}` : ""}`}
         unoptimized
       />

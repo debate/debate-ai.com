@@ -31,8 +31,8 @@ vi.mock("next/image", () => ({
 }));
 
 vi.mock("next/link", () => ({
-  default: ({ href, children }: { href: string; children?: unknown }) =>
-    createElement("a", { href }, children as never),
+  default: ({ href, children, ...rest }: { href: string; children?: unknown }) =>
+    createElement("a", { href, ...rest }, children as never),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -86,10 +86,15 @@ describe("the watch history's place in the chrome", () => {
     expect(html).not.toContain('href="/videos/favorites"');
   });
 
-  it("renders beside the library search bar as a Watch history control", () => {
+  it("renders beside the library search bar as icon-only Watch history + Playlists", () => {
     const html = renderToStaticMarkup(createElement(LibraryToolbarControls));
-    expect(html).toContain("Watch history");
+    expect(html).toContain('aria-label="Watch history"');
     expect(html).toContain('href="/videos/history"');
+    expect(html).toContain('data-testid="watch-history-toolbar"');
     expect(html).toContain('data-testid="playlists-toolbar-select"');
+    expect(html).toContain('aria-label="Playlists"');
+    // Visible trigger copy stays off the icon buttons (labels are aria/tooltip).
+    expect(html).not.toMatch(/>Watch history</);
+    expect(html).not.toMatch(/w-\[11\.5rem\]|sm:w-52/);
   });
 });
