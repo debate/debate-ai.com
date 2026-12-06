@@ -131,6 +131,46 @@ Known gaps:
 - A persona shared with the team appears under **Shared by your team** for
   teammates; the link only targets the owner's own library.
 
+## AI Judge Decision: saved-round picker and per-round paradigm
+
+`JudgeDecisionPanel` decides a saved round from two per-round tool records:
+the round's flow summary (`state/flowSummaries.ts`, collection
+`flowSummaries`) and its judge-paradigm selection
+(`state/judgeParadigmSelections.ts`, collection `judgeParadigmSelections`).
+Both are mirrored to the account's `saved_tool_records` rows. Until this
+picker, nothing in the app called `saveJudgeParadigmSelection`, so
+**Get AI judge decision** for a saved round always failed with a missing
+paradigm, and the user had to know the round id by heart.
+
+`listJudgeDecisionRoundOptions` in `src/round/judge-decision-store-wiring.ts`
+merges both stores into one entry per round id: `hasFlowSummary` (an empty
+summary list doesn't count, matching `buildJudgeDecisionInputFromStores`),
+`paradigm` (`{ id, name }` or `null`), `decisionCount` (passed in from the
+history groups the panel already holds) and `ready`. Ready rounds sort
+first, then ids numerically. Rows with a blank id or no paradigm are skipped.
+
+The panel renders those as one-click buttons under the side names (filling
+the Round ID; `aria-pressed` on the current one), with the status line
+"Ready · paradigm", "Needs a judge paradigm" or "Needs a flow summary" and
+an **Add a flow summary** link to `/summaries`. With nothing saved it shows
+a pointer to Speech Transcript Summaries instead. Once a Round ID is set,
+the **Judge paradigm for this round** select saves that round's selection
+(a stored custom paradigm stays listed under its own name). A `storage`
+event for either key, from another tab or `writeLocalToolRecords` during the
+account merge, re-renders the picker. Tests:
+`test/judge-decision-store-wiring.test.ts` (`listJudgeDecisionRoundOptions`)
+and `test/JudgeDecisionPanel.round-picker.test.tsx`.
+
+Known gaps:
+
+- The picker only lists rounds that already have a flow summary or a
+  paradigm. A round saved in `/debate` with neither doesn't appear; the
+  summary still has to be made in Speech Transcript Summaries.
+- Round ids are the summaries' free-text ids, not the `/debate` round's
+  title, so the buttons show the id.
+- The select offers the built-in paradigms only; a custom paradigm can be
+  kept but not built here.
+
 ## Dependency graph
 
 Every file in the package, grouped by folder, with an arrow for each local import. Built from the

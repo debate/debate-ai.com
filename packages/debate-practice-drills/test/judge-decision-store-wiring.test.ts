@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { buildJudgeDecisionInputFromStores } from "../src/round/judge-decision-store-wiring";
+import { buildJudgeDecisionInputFromStores, listJudgeDecisionRoundOptions } from "../src/round/judge-decision-store-wiring";
 import { saveFlowSummary } from "../src/state/flowSummaries";
 import { saveJudgeParadigmSelection } from "../src/state/judgeParadigmSelections";
 import { judgeParadigms } from "@debate-ai/speech-writer/src/judge/judge-paradigms";
@@ -82,5 +82,65 @@ describe("buildJudgeDecisionInputFromStores", () => {
 
     const result = buildJudgeDecisionInputFromStores("round-1", SIDE_NAMES);
     expect(result).toEqual({ ok: false, missing: ["judgeParadigm"] });
+  });
+});
+
+describe("listJudgeDecisionRoundOptions", () => {
+  it("is empty when nothing is saved", () => {
+    expect(listJudgeDecisionRoundOptions()).toEqual([]);
+  });
+
+  it("merges both stores per round and marks a round ready only when both are saved", () => {
+    saveFlowSummary({ roundId: "round-1", summaries: [ROW] });
+    saveJudgeParadigmSelection({ roundId: "round-1", paradigm: judgeParadigms.critic });
+    saveFlowSummary({ roundId: "round-2", summaries: [ROW] });
+    saveJudgeParadigmSelection({ roundId: "round-3", paradigm: judgeParadigms.policymaker });
+
+    expect(listJudgeDecisionRoundOptions({ "round-1": 2 })).toEqual([
+      {
+        roundId: "round-1",
+        hasFlowSummary: true,
+        paradigm: { id: "critic", name: judgeParadigms.critic.name },
+        decisionCount: 2,
+        ready: true,
+      },
+      { roundId: "round-2", hasFlowSummary: true, paradigm: null, decisionCount: 0, ready: false },
+      {
+        roundId: "round-3",
+        hasFlowSummary: false,
+        paradigm: { id: "policymaker", name: judgeParadigms.policymaker.name },
+        decisionCount: 0,
+        ready: false,
+      },
+    ]);
+  });
+
+  it("sorts ready rounds first, then round ids numerically", () => {
+    for (const id of ["round-10", "round-2", "round-1"]) saveFlowSummary({ roundId: id, summaries: [ROW] });
+    saveJudgeParadigmSelection({ roundId: "round-10", paradigm: judgeParadigms.critic });
+
+    expect(listJudgeDecisionRoundOptions().map((option) => option.roundId)).toEqual(["round-10", "round-1", "round-2"]);
+  });
+
+  it("ignores empty summaries, blank ids and malformed stored rows", () => {
+    saveFlowSummary({ roundId: "empty", summaries: [] });
+    localStorage.setItem(
+      "judgeParadigmSelections",
+      JSON.stringify([{ roundId: " ", paradigm: judgeParadigms.critic }, { roundId: "no-paradigm" }, null]),
+    );
+    localStorage.setItem(
+      "flowSummaries",
+      JSON.stringify([{ roundId: "empty", summaries: [] }, { roundId: "no-rows" }, { summaries: [ROW] }]),
+    );
+
+    expect(listJudgeDecisionRoundOptions()).toEqual([]);
+  });
+
+  it("ignores non-positive or non-numeric decision counts", () => {
+    saveFlowSummary({ roundId: "round-1", summaries: [ROW] });
+    expect(listJudgeDecisionRoundOptions({ "round-1": -3 })[0].decisionCount).toBe(0);
+    expect(
+      listJudgeDecisionRoundOptions({ "round-1": "4" as unknown as number })[0].decisionCount,
+    ).toBe(0);
   });
 });

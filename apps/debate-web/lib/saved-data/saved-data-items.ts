@@ -317,6 +317,50 @@ export async function listOwnSavedItems(db: AccountDB, userId: string, kind: Ite
   }
 }
 
+/**
+ * Kinds merged into the "Continue where you left off" feed on the homepage:
+ * the four that are real working files a debater reopens (docs, flows,
+ * rounds, practice debates vs. AI). Logs and history kinds (word-count
+ * rounds, drills, judge decisions, sent speeches) stay in Settings only.
+ */
+export const RECENT_ITEM_KINDS = ["docs", "flows", "rounds", "practiceRounds"] as const satisfies readonly ItemKind[];
+export type RecentItemKind = (typeof RECENT_ITEM_KINDS)[number];
+
+/** Default and largest number of items in the recent-work feed. */
+export const RECENT_DEFAULT_LIMIT = 8;
+export const RECENT_MAX_LIMIT = 24;
+
+/** One row of the recent-work feed: a {@link SavedItem} tagged with its kind. */
+export interface RecentSavedItem extends SavedItem {
+  kind: RecentItemKind;
+}
+
+/**
+ * Merges per-kind lists (each already newest first) into one list, newest
+ * first, keeping at most `limit`. Ties on `updatedAt` keep the order of
+ * {@link RECENT_ITEM_KINDS} so the result is deterministic.
+ */
+export function mergeRecentItems(lists: Partial<Record<RecentItemKind, readonly SavedItem[]>>, limit: number): RecentSavedItem[] {
+  if (!Number.isFinite(limit) || limit <= 0) return [];
+  const tagged = RECENT_ITEM_KINDS.flatMap((kind, kindIndex) => (lists[kind] ?? []).map((item, index) => ({ item: { ...item, kind }, kindIndex, index })));
+  tagged.sort((a, b) => {
+    const diff = Date.parse(b.item.updatedAt) - Date.parse(a.item.updatedAt);
+    return diff || a.kindIndex - b.kindIndex || a.index - b.index;
+  });
+  return tagged.slice(0, Math.floor(limit)).map((t) => t.item);
+}
+
+/**
+ * The caller's most recently updated docs, flows, rounds and practice debates
+ * in one list, newest first. Reads at most `limit` rows per kind, which is
+ * always enough to fill the merged list.
+ */
+export async function listOwnRecentItems(db: AccountDB, userId: string, limit = RECENT_DEFAULT_LIMIT): Promise<RecentSavedItem[]> {
+  const capped = Math.min(Math.max(1, Math.floor(limit)), RECENT_MAX_LIMIT);
+  const lists = await Promise.all(RECENT_ITEM_KINDS.map((kind) => listOwnSavedItems(db, userId, kind, capped, 0)));
+  return mergeRecentItems(Object.fromEntries(RECENT_ITEM_KINDS.map((kind, i) => [kind, lists[i]])), capped);
+}
+
 export interface SavedItemsPage {
   items: SavedItem[];
   /** True when rows exist past this page, so the client should offer "Load more". */

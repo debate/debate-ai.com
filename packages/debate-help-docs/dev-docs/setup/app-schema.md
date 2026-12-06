@@ -26,12 +26,19 @@ Locally the same schema runs on SQLite through libSQL.
 - **Shown to the user:** Settings → General → "Saved to your account"
   (`GET /api/settings/saved-data`, `apps/debate-ai.com/lib/saved-data/saved-data.ts`)
   counts a user's rows per table. Work kinds (`SAVED_DATA_KINDS`) get a row each and
-  a **Manage** list; tools' own tables (`SAVED_SQL_TOOLS`: briefings, strategies,
+  a **Manage** list (except **Online debates**, `debate_challenges` rows where the user
+  is `challenger_id` or `opponent_id`, which is a linked count only and is counted
+  outside the admin usage query by `countOwnOnlineDebates`, since that table is created
+  on first use and may not exist yet); tools' own tables (`SAVED_SQL_TOOLS`: briefings, strategies,
   outcome charts, opponent personas, coach materials, topic sprints, quick cards,
   flashcard decks, flashcards, best-card comments, tournament results) are counted
   under "More saved work", linked to their page; `saved_tool_records` is counted per
   collection under "Tool data". A new per-user `saved_*` table should join one of
-  these lists. Not counted: `saved_learn_review_log` (history) and
+  these lists. **Recent work** (`GET /api/settings/saved-data/recent?limit=<1–25>`,
+  default 8; `lib/saved-data/saved-recent-work.ts`) merges the newest
+  `documents`, `saved_flows`, `saved_rounds` and `practice_vs_ai_debates` rows
+  newest first, reusing each kind's `listOwnSavedItems` query (titles and links
+  only); ties keep `RECENT_WORK_KINDS` order. Not counted: `saved_learn_review_log` (history) and
   `saved_coach_material_versions` (earlier versions). **Export all**
   carries the "More saved work" tables' rows under `moreSavedWork` (keyed like
   `SAVED_SQL_TOOLS`, `exportOwnSqlTools` in `lib/saved-data/saved-data-items.ts`;

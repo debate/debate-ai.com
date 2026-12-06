@@ -163,6 +163,35 @@ Known gaps: as with pairings, the note shows before the account merge
 settles. A link names one recommendation, not a matchup, so there is no
 "open this matchup's history" link.
 
+## Open flow as doc
+
+**Tools for this round** (`layout/FlowToolsMenu.tsx`) starts with an action,
+**Open flow as doc**, ahead of the tool links. `round/flow-doc.ts` writes the
+selected flow as Debate Editor HTML (`flowDocHtml`, `flowDocTitle`,
+`findFlowRound`): the flow name is a pocket (`h1.pmd-pocket`), a heading row a
+hat (`h2.pmd-hat`), an argument row a block (`h3.pmd-block`), and every
+response under it a `<p>` labelled with its column, walked depth-first.
+Blank cells are skipped but their children are kept; crossed cells are wrapped
+in `<s>`; all user text is escaped. The round's title (or tournament and
+level), teams, judges and decision come from `useFlowStore().rounds` via
+`flow.roundId`.
+
+`round/save-flow-doc.ts` (`saveFlowAsDoc`) posts it to the app's
+`POST /api/doc/documents` with `format: "html"` and `requireAccount: true`,
+and the menu navigates to `/reason-editor?doc=<id>`. With that flag the route
+answers 401 and writes nothing when signed out, so a flow never lands in the
+shared signed-out file pool. The item keeps the menu open while saving
+(`onSelect` → `preventDefault`) and shows any error under itself
+(`role="alert"`); a ref guards against a double save. Tests:
+`test/flow-doc.test.ts`, `test/save-flow-doc.test.ts`,
+`test/FlowToolsMenu.open-doc.test.tsx`, and the app's
+`lib/api/__tests__/document-require-account-route.test.ts`.
+
+Known gaps: every click makes a new file (the flow doesn't remember the doc it
+was saved as). The doc is a one-way copy; edits don't flow back to the flow.
+Box tags (`argumentType`, `evidenceStatus`) are not written. Responses are
+paragraphs, not an editor table.
+
 ## Tests
 
 ```bash

@@ -85,6 +85,7 @@ import {
   type DesktopPlatform,
 } from "./desktop-downloads";
 import { LATEST_VIDEOS, type RecentVideo } from "./recent-media";
+import { ContinueWork } from "./ContinueWork";
 import type { LatestOutlineFile } from "@debate-ai/reason-docs/lib/topic-starters/latest-files";
 import {
   CARDS_CAPABILITIES,
@@ -674,6 +675,10 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
         <AuroraBackdrop />
 
         <div className="mx-auto max-w-6xl">
+          {/* Signed-in users' latest docs, flows, rounds and practice debates;
+              renders nothing when signed out or when nothing is saved. */}
+          <ContinueWork />
+
           <Reveal>
             <section className="mb-6 w-full" aria-label="Latest videos">
               <h2 className="sr-only">
