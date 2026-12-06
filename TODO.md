@@ -21,7 +21,7 @@ Takes the dev-docs Known gap "Practice vs AI **Open as doc** makes a new file ev
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
 Takes the 2026-12-06 h follow-up above (no open PR held it).
 
-- [ ] **Debate History forgets a saved doc that was deleted** (branch `claude/gifted-babbage-mj3z71`, PR pending):
+- [ ] **Debate History forgets a saved doc that was deleted** (branch `claude/gifted-babbage-mj3z71`, PR #2529):
       `dropMissingSavedDocs(db, userId, records)` in `apps/debate-web/lib/practice-vs-ai/store.ts` runs one
       `documents` lookup per page (`id IN (…)`, the caller's own, not a folder; skipped when nothing is linked) from
       `listDebatePage` / `listDebates` and removes a `savedDocId` whose file is gone, so the round shows **Open as
