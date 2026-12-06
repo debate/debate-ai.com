@@ -3,7 +3,7 @@
  * `/api/videos` fetch that backs the tooltip trophy link.
  */
 
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it } from "vitest"
 import {
   loadTeamGoatRound,
   teamGoatCompetitors,
@@ -33,17 +33,17 @@ describe("teamGoatCompetitors", () => {
 
 describe("loadTeamGoatRound", () => {
   it("returns the newest GOAT round href from the videos API", async () => {
-    const fetchImpl = vi.fn(async () =>
-      Response.json({
+    let requested = ""
+    const fetchImpl: typeof fetch = async (input) => {
+      requested = String(input)
+      return Response.json({
         videos: [["abc123", "TOC Finals", "2024-01-01", "Ch", 1, "", 1, "TOC", "Finals", "A", "B", true, null, null, null, true, null, 2024]],
         total: 1,
-      }),
-    )
-    const round = await loadTeamGoatRound({ label: "Iowa LR" }, fetchImpl as unknown as typeof fetch)
-    expect(fetchImpl).toHaveBeenCalled()
-    const url = String(fetchImpl.mock.calls[0]?.[0])
-    expect(url).toContain("topPicks=1")
-    expect(url).toContain("competitors=")
+      })
+    }
+    const round = await loadTeamGoatRound({ label: "Iowa LR" }, fetchImpl)
+    expect(requested).toContain("topPicks=1")
+    expect(requested).toContain("competitors=")
     expect(round).toEqual({
       videoId: "abc123",
       href: "/videos/watch/abc123",
@@ -52,14 +52,14 @@ describe("loadTeamGoatRound", () => {
   })
 
   it("settles null when the API has no match", async () => {
-    const fetchImpl = vi.fn(async () => Response.json({ videos: [], total: 0 }))
-    expect(await loadTeamGoatRound({ label: "Iowa LR" }, fetchImpl as unknown as typeof fetch)).toBeNull()
+    const fetchImpl: typeof fetch = async () => Response.json({ videos: [], total: 0 })
+    expect(await loadTeamGoatRound({ label: "Iowa LR" }, fetchImpl)).toBeNull()
   })
 
   it("settles null when fetch throws", async () => {
-    const fetchImpl = vi.fn(async () => {
+    const fetchImpl: typeof fetch = async () => {
       throw new Error("offline")
-    })
-    expect(await loadTeamGoatRound({ label: "Iowa LR" }, fetchImpl as unknown as typeof fetch)).toBeNull()
+    }
+    expect(await loadTeamGoatRound({ label: "Iowa LR" }, fetchImpl)).toBeNull()
   })
 })
