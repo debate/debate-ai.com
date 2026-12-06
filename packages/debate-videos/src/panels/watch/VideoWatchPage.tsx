@@ -1094,14 +1094,9 @@ export function VideoWatchPage({
   // there is no year badge to stack under).
   const monthLabel = formatVideoDate(date, "month")
   // Views sit under the month/season column (year → month → season → views).
+  // Follow sits under views so channel filter stays one click from the badge.
   const viewsUnderSeason = (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium tabular-nums cursor-default">
-          <ViewCount views={viewCount} icon={<Eye className="h-3 w-3" />} />
-        </span>
-      )}
-      <FormatBadge style={formatStyle} />
+    <>
       <Tooltip>
         <TooltipTrigger asChild>
           <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium tabular-nums cursor-default">
@@ -1118,7 +1113,7 @@ export function VideoWatchPage({
         </TooltipContent>
       </Tooltip>
       {channel.trim() !== "" && <FollowChannelButton channel={channel} showLabel />}
-    </div>
+    </>
   )
 
   const page = (

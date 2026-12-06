@@ -432,8 +432,9 @@ describe("VideoWatchPage header stacks", () => {
     const seasonStack = container.querySelector('[data-testid="watch-season-views-stack"]')
     expect(seasonStack).toBeTruthy()
     expect(seasonStack!.querySelector('[data-testid="video-date-badge"]')).toBeTruthy()
-    // ViewCount shortens 9876 → "9.9k" under the season/month badges.
-    expect(seasonStack!.lastElementChild?.textContent).toMatch(/9\.9k/)
+    // ViewCount shortens 9876 → "9.9k" under the season/month badges; Follow
+    // may sit after it when the channel is non-empty.
+    expect(seasonStack!.textContent).toMatch(/9\.9k/)
 
     unmount()
   })
