@@ -67,6 +67,7 @@ import { WatchToolbar } from "../../components/videos/watch/WatchToolbar"
 import { GetEmbedCodeDialog } from "../../components/videos/watch/GetEmbedCodeDialog"
 import { PlayerIconButton } from "../../components/videos/player/PlayerIconButton"
 import { AddToPlaylistButton, addToPlaylistLabel } from "../../components/videos/playlists/AddToPlaylistButton"
+import { FollowChannelButton } from "../../components/videos/playlists/FollowChannelButton"
 import { VideoDateBadge } from "../../components/videos/card/VideoDateBadge"
 import { seasonYearForDate } from "../../data/video-rows"
 import { WatchSidePanel, type WatchSideTab } from "../../components/videos/watch/WatchSidePanel"
@@ -1122,6 +1123,7 @@ export function VideoWatchPage({
           </div>
         </TooltipContent>
       </Tooltip>
+      {channel.trim() !== "" && <FollowChannelButton channel={channel} showLabel />}
     </div>
   )
 
