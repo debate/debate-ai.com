@@ -17,6 +17,10 @@ on master". (Also synced the tracker: #2489 and #2503 have merged.)
       - [x] Acceptance: `RebuttalPlaylistsPanel.flows.test.tsx` passes (all 6 rebuttal-playlists files, 115 tests).
       - [x] `bun run typecheck` passes (33/33, with the `debate-rankings-sync-data` submodule initialised).
       - [ ] Reviewed and merged (In Progress until then).
+- [ ] Follow-up (pre-existing, not caused by this run): `apps/debate-web/lib/__tests__/docs-voice-reader.test.tsx`
+      "opens one menu with play, the options and every part's voice and speed" is flaky — it failed on PR #2512's CI
+      and 1 of 3 isolated local runs (`expected [] to deeply equal [ 'Tag', 'Author & year', … ]`), passing otherwise.
+      Likely a timing race in the menu render; needs a deterministic wait, not a retry.
 
 # Account data & tool integration (scheduled run, 2026-12-06 g)
 
