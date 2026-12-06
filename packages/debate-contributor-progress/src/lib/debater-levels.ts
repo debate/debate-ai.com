@@ -1,8 +1,9 @@
 /**
  * @fileoverview Pure XP-and-level logic for "Debater Levels" — a video-game
  * style progression where a debater earns experience points (XP) for real
- * practice work (cutting cards, redoing a rebuttal, delivering a speech,
- * finishing a drill or a practice round) and levels up as that XP adds up.
+ * practice work (cutting cards, watching a library video past 20%, redoing a
+ * rebuttal, delivering a speech, finishing a drill or a practice round) and
+ * levels up as that XP adds up.
  *
  * Two XP sources stack:
  *
@@ -31,7 +32,9 @@ export type DebaterActivityKind =
   | "practice_win"
   | "challenge_played"
   | "challenge_won"
-  | "challenge_boost";
+  | "challenge_boost"
+  | "video_watched"
+  | "wiki_card_synced";
 
 /** Every activity kind, in display order. */
 export const DEBATER_ACTIVITY_KINDS: DebaterActivityKind[] = [
@@ -44,6 +47,8 @@ export const DEBATER_ACTIVITY_KINDS: DebaterActivityKind[] = [
   "challenge_played",
   "challenge_won",
   "challenge_boost",
+  "video_watched",
+  "wiki_card_synced",
 ];
 
 /** Human-readable labels, singular, for logs and buttons. */
@@ -57,6 +62,8 @@ export const DEBATER_ACTIVITY_LABELS: Record<DebaterActivityKind, string> = {
   challenge_played: "Finished an online challenge",
   challenge_won: "Won an online challenge",
   challenge_boost: "Win-streak boost",
+  video_watched: "Watched a video",
+  wiki_card_synced: "Wiki cards synced for your team",
 };
 
 /** Flat XP each single activity earns, before any challenge bonus. */
@@ -73,6 +80,10 @@ export const ACTIVITY_XP: Record<DebaterActivityKind, number> = {
   challenge_played: 20,
   challenge_won: 40,
   challenge_boost: 10,
+  // Watching past 20% of a library video, once per video.
+  video_watched: 1,
+  // Wiki / openCaselist cards synced for a debate team — one XP per partner grant.
+  wiki_card_synced: 1,
 };
 
 /** Whether a challenge resets every UTC day or pays out once ever. */

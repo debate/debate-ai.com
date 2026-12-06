@@ -53,6 +53,14 @@ export {
   type WatchStatus,
 } from "./state/videoWatchHistory";
 export {
+  PAID_VIDEO_WATCH_XP_KEY,
+  VIDEO_WATCHED_ACTIVITY_KIND,
+  VIDEO_WATCH_XP_PERCENT,
+  hasPaidVideoWatchXp,
+  maybeAwardVideoWatchXp,
+  resetPaidVideoWatchXp,
+} from "./state/videoWatchXp";
+export {
   useWatchHistory,
   useWatchHistoryEntry,
   useWatchStatus,

@@ -57,10 +57,24 @@ import { DEBATE_STYLE_LABELS, type DebateStyle } from "../types/videos"
 export const PRECOMPUTE_SPEECH_COUNT = 3
 
 /**
+ * Closing speeches the admin "Detect & summarize last two" job fills —
+ * in a policy round the 2NR and 2AR.
+ */
+export const CLOSING_SUMMARY_SPEECH_COUNT = 2
+
+/**
  * The judge panel the batch runs Alternatives for: the watch page's default,
  * so a reader who never changed their panel sees the saved run.
  */
 export const PRECOMPUTE_PANEL: JudgeLens[] = [DEFAULT_JUDGE_LENS]
+
+/** Options for {@link precomputeWatchAi} / {@link precomputeNeeded}. */
+export interface PrecomputeOptions {
+  /** Closing speeches to fill; defaults to {@link PRECOMPUTE_SPEECH_COUNT}. */
+  speechCount?: number
+  /** When true, only write summaries (skip Alternatives). */
+  summariesOnly?: boolean
+}
 
 /** Room for one speech outline, as the watch page asks. */
 const SUMMARY_MAX_TOKENS = 1800
@@ -170,7 +184,14 @@ export interface PrecomputeVideoResult {
 }
 
 /** A quick look, without captions or model calls, at whether a video needs a run. */
-export function precomputeNeeded(video: PrecomputeVideo, documents: VideoDocument[], shared: SharedVideoAi): boolean {
+export function precomputeNeeded(
+  video: PrecomputeVideo,
+  documents: VideoDocument[],
+  shared: SharedVideoAi,
+  options: PrecomputeOptions = {},
+): boolean {
+  const speechCount = options.speechCount ?? PRECOMPUTE_SPEECH_COUNT
+  const summariesOnly = options.summariesOnly === true
   const speeches = buildWatchSpeeches({
     documents,
     style: video.style,
@@ -180,21 +201,25 @@ export function precomputeNeeded(video: PrecomputeVideo, documents: VideoDocumen
   if (speeches.length === 0) return false
   // Untimed speeches still need a detection, which can re-key the round.
   if (!shared.segmentation && !hasSpeechTiming(speeches)) return true
-  const gaps = watchAiGaps(shared, closingSpeeches(speeches))
-  return gaps.summaries.length > 0 || gaps.outcomes.length > 0
+  const gaps = watchAiGaps(shared, closingSpeeches(speeches, speechCount))
+  return gaps.summaries.length > 0 || (!summariesOnly && gaps.outcomes.length > 0)
 }
 
 /**
  * Runs whatever a video is missing: the speech detection when nothing times
- * its speeches, then a summary and an Alternatives run for each of its last
- * three speeches that has none. One failed speech doesn't stop the others.
+ * its speeches, then a summary and (unless `summariesOnly`) an Alternatives
+ * run for each of its last closing speeches that has none. One failed speech
+ * doesn't stop the others.
  */
 export async function precomputeWatchAi(
   video: PrecomputeVideo,
   documents: VideoDocument[],
   shared: SharedVideoAi,
   deps: PrecomputeDeps,
+  options: PrecomputeOptions = {},
 ): Promise<PrecomputeVideoResult> {
+  const speechCount = options.speechCount ?? PRECOMPUTE_SPEECH_COUNT
+  const summariesOnly = options.summariesOnly === true
   const result: PrecomputeVideoResult = {
     status: "done",
     speeches: [],
@@ -203,13 +228,13 @@ export async function precomputeWatchAi(
     outcomes: [],
     errors: [],
   }
-  if (!precomputeNeeded(video, documents, shared)) {
+  if (!precomputeNeeded(video, documents, shared, options)) {
     const speeches = buildWatchSpeeches({ documents, style: video.style, segmentation: shared.segmentation, starts: shared.starts })
     return {
       ...result,
       status: "skipped",
       reason: speeches.length === 0 ? "Not a round." : "Already pre-generated.",
-      speeches: closingSpeeches(speeches).map((speech) => speech.label),
+      speeches: closingSpeeches(speeches, speechCount).map((speech) => speech.label),
     }
   }
 
@@ -228,7 +253,7 @@ export async function precomputeWatchAi(
   }
 
   const speeches = buildWatchSpeeches({ documents, style: video.style, segmentation, starts: shared.starts, captions })
-  const targets = closingSpeeches(speeches)
+  const targets = closingSpeeches(speeches, speechCount)
   result.speeches = targets.map((speech) => speech.label)
   const roundTranscript = captionText(groupIntoSentences(captions))
   const written = speeches.some((speech) => Object.keys(speech.parts).length > 0)
@@ -257,7 +282,7 @@ export async function precomputeWatchAi(
         result.errors.push(`${speech.label} summary: ${message(error)}`)
       }
     }
-    if (gaps.outcomes.includes(speech.key)) {
+    if (!summariesOnly && gaps.outcomes.includes(speech.key)) {
       try {
         const index = speeches.findIndex((other) => other.key === speech.key)
         const reply = await deps.ask(
