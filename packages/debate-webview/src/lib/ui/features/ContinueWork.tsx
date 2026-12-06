@@ -6,7 +6,10 @@
  * rows by `GET /api/settings/saved-data/recent`, as an auto-scrolling marquee
  * of tiles at the top of the homepage (same ticker as Latest videos / Latest
  * outline files). Signed-out visitors (401), an empty account, or any failed
- * fetch render nothing, so the homepage looks the same as before.
+ * fetch render nothing, so the homepage looks the same as before. The strip
+ * reloads when the tab is shown again (at most every
+ * `RECENT_WORK_REFRESH_MIN_MS`), so work saved in another tab appears without
+ * a page reload; a refresh that fails keeps the tiles already shown.
  *
  * Shared helpers live in `./recent-work` (also used by the command palette);
  * this module re-exports the ones older tests still import from here.
@@ -15,9 +18,9 @@
 import { useEffect, useState } from "react";
 import { Marquee } from "./effects";
 import {
-  RECENT_WORK_MANAGE_HREF,
   RECENT_WORK_URL,
-  fetchRecentWork,
+  isRecentWorkRefreshDue,
+  loadRecentWork,
   recentKindIcon,
   recentKindLabel,
   relativeTime,
@@ -39,7 +42,6 @@ export function ContinueWorkStrip({ items, now }: { items: readonly RecentWorkIt
   if (items.length === 0) return null;
   return (
     <section className="mb-6 w-full" aria-label="Continue where you left off" data-testid="continue-work">
-     
       <Marquee durationSeconds={48}>
         {items.map((item) => {
           const label = recentKindLabel(item.kind);
@@ -65,17 +67,39 @@ export function ContinueWorkStrip({ items, now }: { items: readonly RecentWorkIt
   );
 }
 
-/** Fetches the signed-in user's recent work and renders {@link ContinueWorkStrip}. */
+/**
+ * Fetches the signed-in user's recent work and renders {@link ContinueWorkStrip}.
+ * Loads once on mount and again whenever the tab becomes visible after at least
+ * `RECENT_WORK_REFRESH_MIN_MS`. Only the newest request may update the tiles;
+ * a refresh that couldn't load (`null`) leaves them as they were, while a
+ * signed-out answer (`[]`) hides the strip.
+ */
 export function ContinueWork() {
   const [items, setItems] = useState<RecentWorkItem[]>([]);
   useEffect(() => {
-    let cancelled = false;
-    // Signed out, offline or a server error all resolve to [], so the strip just stays hidden.
-    void fetchRecentWork(RECENT_WORK_URL).then((next) => {
-      if (!cancelled) setItems(next);
-    });
+    let disposed = false;
+    let controller: AbortController | null = null;
+    let lastLoadAt = 0;
+    const load = () => {
+      controller?.abort();
+      const current = new AbortController();
+      controller = current;
+      lastLoadAt = Date.now();
+      void loadRecentWork(RECENT_WORK_URL, current.signal).then((next) => {
+        // Only the newest request counts; `null` (couldn't load) keeps the tiles shown so far.
+        if (disposed || controller !== current || next === null) return;
+        setItems(next);
+      });
+    };
+    const onVisibilityChange = () => {
+      if (isRecentWorkRefreshDue(lastLoadAt, Date.now(), document.visibilityState)) load();
+    };
+    load();
+    document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
-      cancelled = true;
+      disposed = true;
+      controller?.abort();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, []);
   return <ContinueWorkStrip items={items} />;

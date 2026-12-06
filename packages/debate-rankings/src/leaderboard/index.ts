@@ -29,12 +29,14 @@ export {
   TEAM_SIDE_CLASS,
   TEAM_SIDE_SURFACE_CLASS,
   TeamCodeLabel,
+  TeamHoverCard,
   TeamRankBadge,
   rankBadgeScale,
   teamRankStats,
   TeamLabel,
   type TeamCodeLabelProps,
   type TeamLabelProps,
+  type TeamRankingRow,
   type TeamSide,
 } from "./team-label/TeamLabel";
 export { RatingBadge, RATING_BADGE_CLASS, ratingBadgeTitle } from "./RatingBadge";
@@ -83,6 +85,7 @@ export {
   type HeadToHeadVideosProps,
 } from "./network/HeadToHeadVideosSlot";
 export { formatCount } from "../format-count";
+export { ViewCount } from "../view-count";
 export {
   TournamentResultsPanel,
   TOURNAMENT_FINISH_LABELS,

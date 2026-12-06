@@ -64,14 +64,93 @@ const clip = (value: string): string => (value.length > SQL_TOOL_TITLE_MAX ? `${
 const plain = (value: unknown): string =>
   typeof value === "string" ? value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() : "";
 
+/** A nested object field, or `{}` when it is missing or not an object. */
+const child = (value: unknown): Record<string, unknown> =>
+  value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+
+/** The non-blank parts, each made plain, joined with " · " — `""` when none hold text. */
+const joinParts = (...parts: unknown[]): string =>
+  parts
+    .map(plain)
+    .filter(Boolean)
+    .join(" · ");
+
+/** The first of `values` that holds text, made plain, else `""`. */
+const firstText = (...values: unknown[]): string => values.map(plain).find(Boolean) ?? "";
+
+/** `"aff"` / `"neg"` as the side label tools show ("Aff", "Neg"); anything else is left out. */
+const sideLabel = (value: unknown): string => (value === "aff" ? "Aff" : value === "neg" ? "Neg" : "");
+
 /**
- * Title for one synced record: the first of {@link TOOL_RECORD_TITLE_FIELDS}
- * that holds text, clipped to {@link SQL_TOOL_TITLE_MAX}. A record with none of
- * them (or malformed JSON) falls back to the tool's label and the record's own
- * id ("Pinned Debates · d-12"), so every row gets a title and two rows never
- * look alike for lack of one.
+ * Titles for collections whose records hold none of
+ * {@link TOOL_RECORD_TITLE_FIELDS} — or hold only a `topic` every record of
+ * that tool shares — read from the fields that do say what a record is
+ * (record shapes from each tool's store; audited 2026-12-06). A builder that
+ * returns `""` (a malformed or older record) falls through to the generic
+ * fields, then to `<label> · <id>`.
+ *
+ * - **AI Outcome Responses** `{ speechName, side, judgeLabel }` → "1AC · Aff · Jane Doe (Tabula Rasa)".
+ * - **Pre-Round Briefings** `{ briefing: { event } }` → "Glenbrooks · Round 3 · Neg vs Lexington AB".
+ * - **Judge Paradigms** `{ paradigm: { name } }`, **Opponent Personas** `{ persona: { name } }`.
+ * - **Flow Annotations** `{ note, tag, videoTitle, speechId }` → the note, else its tag or video, with the speech.
+ * - **Personal Dictionary** `{ word }`, **Flow Edit Log** `{ content }`, **AI Card Assessments** `{ verdict }`,
+ *   **Card Reuse Checks** `{ url }`, **Prep Note Notifications** `{ noteText }`, **Daily Quests** `{ description }`,
+ *   **Contributor Award Nominations** `{ note }`.
+ * - **Speech Outcome Runs** `{ speechKey, lens }` → "2NR · flow+lay".
+ * - **Docs Page Flow Charts** `{ pageKey }` → the docs page's path.
+ * - Records filed under a shared `topic` read their own text first: the argument (`argBlock`) for the
+ *   Argument Library, Evidence Library and Contributions Feed, the note for Sprint Notes, the Sprint Whiteboard
+ *   and the Prep Room checklist, and the task's argument for completed and pending research tasks.
+ * - **Daily Best Card Announcements** `{ dayKey, contribution }` → "2026-12-06 · <argument or topic>".
  */
-export function toolRecordItemTitle(label: string, rawData: string, clientId: string): string {
+export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string, unknown>) => string>> = {
+  aiOutcomeResponses: (data) => (plain(data.speechName) ? joinParts(data.speechName, sideLabel(data.side), data.judgeLabel) : ""),
+  preRoundBriefings: (data) => {
+    const event = child(child(data.briefing).event);
+    const side = sideLabel(event.side);
+    const opponent = plain(event.opponentLabel);
+    const matchup = opponent ? (side ? `${side} vs ${opponent}` : `vs ${opponent}`) : side;
+    return plain(event.tournamentName) || plain(event.roundLabel) ? joinParts(event.tournamentName, event.roundLabel, matchup) : "";
+  },
+  judgeParadigmSelections: (data) => plain(child(data.paradigm).name),
+  opponentPersonaSelections: (data) => plain(child(data.persona).name),
+  flowAnnotations: (data) => {
+    const what = firstText(data.note, data.tag, data.videoTitle);
+    return what ? joinParts(what, data.speechId) : "";
+  },
+  spellcheckDictionary: (data) => plain(data.word),
+  flowEdits: (data) => plain(data.content),
+  aiCardAssessments: (data) => plain(data.verdict),
+  reuseCheckHistory: (data) => plain(data.url),
+  prepNoteNotifications: (data) => plain(data.noteText),
+  dailyQuestTemplates: (data) => plain(data.description),
+  contributorAwardNominations: (data) => plain(data.note),
+  speechOutcomeRuns: (data) => (plain(data.speechKey) ? joinParts(data.speechKey, data.lens) : ""),
+  pageFlowCharts: (data) => sameSitePath(data.pageKey) ?? "",
+  trackedArguments: (data) => plain(data.argBlock),
+  evidenceLibraryEntries: (data) => plain(data.argBlock),
+  contributions: (data) => plain(data.argBlock),
+  sprintNotes: (data) => plain(data.text),
+  sprintWhiteboardNotes: (data) => plain(data.text),
+  prepRoomChecklist: (data) => plain(data.text),
+  completedResearchTasks: (data) => plain(child(child(data.assignment).task).argBlock),
+  pendingTaskVerifications: (data) => plain(child(child(data.assignment).task).argBlock),
+  dailyBestCardAnnouncements: (data) => {
+    const contribution = child(data.contribution);
+    const what = firstText(contribution.argBlock, contribution.topic);
+    return what ? joinParts(data.dayKey, what) : "";
+  },
+};
+
+/**
+ * Title for one synced record, clipped to {@link SQL_TOOL_TITLE_MAX}: the
+ * collection's own builder ({@link RECORD_TITLE_BUILDERS}) when it has one and
+ * it finds text, else the first of {@link TOOL_RECORD_TITLE_FIELDS} that holds
+ * text. A record with none of them (or malformed JSON) falls back to the
+ * tool's label and the record's own id ("Pinned Debates · d-12"), so every row
+ * gets a title and two rows never look alike for lack of one.
+ */
+export function toolRecordItemTitle(label: string, rawData: string, clientId: string, collection = ""): string {
   let data: Record<string, unknown> = {};
   try {
     const parsed: unknown = JSON.parse(rawData);
@@ -79,6 +158,9 @@ export function toolRecordItemTitle(label: string, rawData: string, clientId: st
   } catch {
     data = {};
   }
+  const build = Object.hasOwn(RECORD_TITLE_BUILDERS, collection) ? RECORD_TITLE_BUILDERS[collection] : undefined;
+  const built = build ? plain(build(data)) : "";
+  if (built) return clip(built);
   for (const field of TOOL_RECORD_TITLE_FIELDS) {
     const value = plain(data[field]);
     if (value) return clip(value);
@@ -283,7 +365,7 @@ export async function listOwnToolRecordItemsPage(
   const items = rows
     .map((row) => ({
       id: Number(row.id),
-      title: toolRecordItemTitle(meta.label, String(row.data ?? ""), String(row.clientId ?? "")),
+      title: toolRecordItemTitle(meta.label, String(row.data ?? ""), String(row.clientId ?? ""), collection),
       updatedAt: (row.updatedAt instanceof Date ? row.updatedAt : new Date(0)).toISOString(),
       href: unlinked ? null : toolRecordItemHref(collection, meta.href, String(row.data ?? ""), String(row.clientId ?? "")),
     }))
