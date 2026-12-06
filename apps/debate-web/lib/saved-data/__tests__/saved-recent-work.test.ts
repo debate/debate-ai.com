@@ -1,0 +1,101 @@
+/** @fileoverview Settings → Recent work: merging docs, flows, rounds and practice debates newest first, against in-memory SQLite. */
+import { createClient } from "@libsql/client";
+import { drizzle } from "drizzle-orm/libsql";
+import { describe, expect, it } from "vitest";
+import * as schema from "../../database/schema";
+import { applySchema } from "../../database/__tests__/schema-sql";
+import { documents, practiceVsAiDebates, savedFlows, savedRounds, user } from "../../database/schema";
+import { listRecentSavedWork, mergeRecentWork, parseRecentWorkLimit, RECENT_WORK_DEFAULT_LIMIT, RECENT_WORK_MAX_LIMIT } from "../saved-recent-work";
+
+async function freshDb() {
+  const client = createClient({ url: ":memory:" });
+  await applySchema(client);
+  const db = drizzle(client, { schema });
+  const row = (id: string) => ({ id, name: id, email: `${id}@example.com`, createdAt: new Date("2024-09-01"), updatedAt: new Date("2024-09-01") });
+  await db.insert(user).values([row("a"), row("b")]);
+  return db;
+}
+
+const item = (id: number, title: string, updatedAt: string) => ({ id, title, updatedAt, href: null });
+
+describe("parseRecentWorkLimit", () => {
+  it("defaults when absent or blank", () => {
+    expect(parseRecentWorkLimit(null)).toBe(RECENT_WORK_DEFAULT_LIMIT);
+    expect(parseRecentWorkLimit("  ")).toBe(RECENT_WORK_DEFAULT_LIMIT);
+  });
+
+  it("accepts whole numbers in range and rejects everything else", () => {
+    expect(parseRecentWorkLimit("1")).toBe(1);
+    expect(parseRecentWorkLimit(String(RECENT_WORK_MAX_LIMIT))).toBe(RECENT_WORK_MAX_LIMIT);
+    for (const bad of ["0", String(RECENT_WORK_MAX_LIMIT + 1), "-3", "2.5", "1e1", "ten"]) {
+      expect(parseRecentWorkLimit(bad)).toBeNull();
+    }
+  });
+});
+
+describe("mergeRecentWork", () => {
+  it("interleaves kinds newest first and caps at the limit", () => {
+    const merged = mergeRecentWork(
+      [
+        ["docs", [item(1, "Doc new", "2024-05-01T00:00:00.000Z"), item(2, "Doc old", "2024-01-01T00:00:00.000Z")]],
+        ["flows", [item(3, "Flow", "2024-03-01T00:00:00.000Z")]],
+        ["practiceRounds", [item(4, "Practice", "2024-04-01T00:00:00.000Z")]],
+      ],
+      3,
+    );
+    expect(merged.map((m) => [m.kind, m.title])).toEqual([
+      ["docs", "Doc new"],
+      ["practiceRounds", "Practice"],
+      ["flows", "Flow"],
+    ]);
+  });
+
+  it("breaks ties by kind order, then each kind's own order", () => {
+    const at = "2024-01-01T00:00:00.000Z";
+    const merged = mergeRecentWork(
+      [
+        ["rounds", [item(1, "Round", at)]],
+        ["docs", [item(2, "Doc A", at), item(3, "Doc B", at)]],
+      ],
+      10,
+    );
+    expect(merged.map((m) => m.title)).toEqual(["Doc A", "Doc B", "Round"]);
+  });
+
+  it("returns nothing for an empty input or a zero limit", () => {
+    expect(mergeRecentWork([], 5)).toEqual([]);
+    expect(mergeRecentWork([["docs", [item(1, "Doc", "2024-01-01T00:00:00.000Z")]]], 0)).toEqual([]);
+  });
+});
+
+describe("listRecentSavedWork", () => {
+  it("merges only the caller's docs, flows, rounds and practice debates, with open links", async () => {
+    const db = await freshDb();
+    await db.insert(documents).values([
+      { title: "Aff case", userId: "a", updatedAt: new Date("2024-06-01") },
+      { title: "A folder", userId: "a", isFolder: true, updatedAt: new Date("2024-07-01") },
+      { title: "Theirs", userId: "b", updatedAt: new Date("2024-08-01") },
+    ]);
+    await db.insert(savedFlows).values({ userId: "a", clientId: 5, label: "Octos flow", data: "{}", updatedAt: new Date("2024-05-01") });
+    await db.insert(savedRounds).values({ userId: "a", clientId: 9, label: "Finals", data: "{}", updatedAt: new Date("2024-04-01") });
+    await db.insert(practiceVsAiDebates).values({ userId: "a", topic: "Tariffs", botName: "Bot", data: "{}", updatedAt: new Date("2024-07-15") });
+
+    const recent = await listRecentSavedWork(db, "a");
+    expect(recent.map((r) => [r.kind, r.title])).toEqual([
+      ["practiceRounds", "Tariffs"],
+      ["docs", "Aff case"],
+      ["flows", "Octos flow"],
+      ["rounds", "Finals"],
+    ]);
+    expect(recent.find((r) => r.kind === "flows")?.href).toBe("/debate?flowId=5");
+    expect(recent.find((r) => r.kind === "rounds")?.href).toBe("/debate?roundId=9");
+    expect(await listRecentSavedWork(db, "nobody")).toEqual([]);
+  });
+
+  it("honours the limit across kinds", async () => {
+    const db = await freshDb();
+    await db.insert(savedFlows).values([1, 2, 3].map((n) => ({ userId: "a", clientId: n, label: `F${n}`, data: "{}", updatedAt: new Date(2024, 0, n) })));
+    await db.insert(documents).values([1, 2, 3].map((n) => ({ title: `D${n}`, userId: "a", updatedAt: new Date(2024, 1, n) })));
+    expect((await listRecentSavedWork(db, "a", 4)).map((r) => r.title)).toEqual(["D3", "D2", "D1", "F3"]);
+  });
+});

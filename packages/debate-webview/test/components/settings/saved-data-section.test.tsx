@@ -43,6 +43,20 @@ describe("SavedDataSection", () => {
     expect(host.textContent).toContain("Flows")
   })
 
+  it("shows Recent work from its own route once something is saved", async () => {
+    const fetchMock = vi.fn(async (url: string) => ({
+      ok: true,
+      json: async () =>
+        url === "/api/settings/saved-data/recent"
+          ? { items: [{ kind: "docs", id: 7, title: "Neg blocks", updatedAt: new Date().toISOString(), href: "/reason-editor?doc=7" }] }
+          : { total: 1, items: [{ key: "docs", label: "Documents", count: 1 }] },
+    }))
+    vi.stubGlobal("fetch", fetchMock)
+    const host = await mount()
+    expect(fetchMock).toHaveBeenCalledWith("/api/settings/saved-data/recent")
+    expect(host.querySelector('ul[aria-label="Recent work"] a[href="/reason-editor?doc=7"]')?.textContent).toBe("Neg blocks")
+  })
+
   it("links to the bulk export only when something is saved", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ total: 1, items: [{ key: "docs", label: "Documents", count: 1 }] }) }))
     expect((await mount()).querySelector('a[href="/api/settings/saved-data?export=all"]')).not.toBeNull()
