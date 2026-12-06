@@ -25,8 +25,22 @@ function loadDecision(videoId: string): Promise<RoundDecision> {
   let pending = cache.get(videoId);
   if (!pending) {
     pending = fetch(`/api/videos/decision?id=${encodeURIComponent(videoId)}`)
-      .then((res) => (res.ok ? res.json() : UNKNOWN_DECISION))
-      .then(parseRoundDecision)
+      .then(async (res) => {
+        if (!res.ok) {
+          // Failed lookups (lost Tabroom session, Worker error) must not stick
+          // for the tab — a later Reveal should try again.
+          cache.delete(videoId);
+          return UNKNOWN_DECISION;
+        }
+        const decision = parseRoundDecision(await res.json());
+        // Server marks unsettled answers no-store (e.g. Tabroom auth blip while
+        // a stored HS decision still paints). Keep them out of the session cache
+        // so the next reveal can still fetch judge names.
+        if (res.headers.get("cache-control")?.includes("no-store")) {
+          cache.delete(videoId);
+        }
+        return decision;
+      })
       .catch(() => {
         cache.delete(videoId);
         return UNKNOWN_DECISION;

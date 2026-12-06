@@ -4,6 +4,7 @@ import { getSession, getUserId } from "@/lib/auth/session"
 import { loadOwnSavedData } from "@/lib/saved-data/saved-data"
 import { exportAllOwnSavedData, exportOwnSqlTool, exportOwnToolCollection } from "@/lib/saved-data/saved-data-items"
 import { MAX_RESTORE_FILE_CHARS, parseRestoreFile, restoreOwnSavedData } from "@/lib/saved-data/saved-data-restore"
+import { exportOwnSettingsFile } from "@/lib/saved-data/saved-data-settings"
 
 /**
  * GET — per-kind counts of the signed-in user's work saved in SQL (documents,
@@ -20,6 +21,9 @@ import { MAX_RESTORE_FILE_CHARS, parseRestoreFile, restoreOwnSavedData } from "@
  *     Restore reads back the briefings, strategies, outcome charts, quick
  *     cards, flashcard decks, flashcards and opponent personas (always as
  *     private, never shared) in it.
+ *     ?export=settings — downloads only the caller's account settings, as
+ *     `{ exportedAt, settings }` (Export all's `settings` object), so Restore
+ *     reads them back. `settings` is `{}` when none are saved.
  * POST — restores documents, flows, rounds, practice debates vs AI, word-count
  *     rounds, drill sets, judge decisions, sent speeches, tool data and the
  *     restorable "More saved work" tables (`RESTORABLE_SQL_TOOLS`) from an
@@ -51,6 +55,12 @@ export async function GET(req: NextRequest) {
   if (req.nextUrl.searchParams.get("export") === "sql") {
     const file = await exportOwnSqlTool(db, userId, req.nextUrl.searchParams.get("key") ?? "")
     if (!file) return NextResponse.json({ error: "That isn't a kind of saved work in your account." }, { status: 400 })
+    return new NextResponse(file.body, {
+      headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="${file.filename}"` },
+    })
+  }
+  if (req.nextUrl.searchParams.get("export") === "settings") {
+    const file = await exportOwnSettingsFile(db, userId)
     return new NextResponse(file.body, {
       headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="${file.filename}"` },
     })
