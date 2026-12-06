@@ -34,7 +34,29 @@ drills slice (topic-board notes already shipped):
       belongs to a judge and a student, and the student is matched by `student_email` before they have an account —
       and on whether the judge's instructions/feedback belong in the student's export.
 - [ ] Follow-up: Restore doesn't write topic-board notes or rebuttal drills back (both are shared/live records,
-      so a restore needs its own rules); Manage has no deep link to one drill (the board has no `?drill=` param).
+      so a restore needs its own rules). The Manage deep link to one drill is taken by the 2026-12-06 e run below.
+
+# Account data & tool integration (scheduled run, 2026-12-06 e)
+
+Takes the 2026-12-06 d follow-up "Manage has no deep link to one rebuttal drill". (The 2026-12-06 c follow-up —
+flow summaries and round-wide prep notes in Tool data → Manage — is already open twice, as PRs #2481 and #2486,
+so it was skipped.)
+
+- [ ] **Open one rebuttal drill from Settings → Manage** (branch `claude/gifted-babbage-wh7ld3`): new
+      `debate-practice-drills/src/rebuttal-playlists/links.ts` (`REBUTTAL_DRILL_LINK_PARAM = "rebuttalDrill"`,
+      `buildRebuttalDrillOpenHref`); `listOwnRebuttalDrillsPage` links each row to
+      `/practice/debates?section=drills&rebuttalDrill=<id>`; `RebuttalPlaylistsPanel` outlines and scrolls to that
+      drill via `useLinkedItem`, adds it to **Your drills** when the board would leave it out (cancelled, or judged
+      but older than the newest 15), and shows a note when it isn't on the viewer's board. Tests:
+      `RebuttalPlaylistsPanel.deep-link.test.tsx`, `saved-rebuttal-drills.test.ts`,
+      `settings-saved-data-more-route.test.ts`. Docs: `rounds.mdx`, `app-ui.mdx`, dev-docs `debate-practice-drills.mdx`
+      and `app-schema.md`. In Progress until reviewed and merged.
+- [ ] Follow-up: board notifications (`REBUTTAL_DRILLS_LINK` in `apps/debate-web/lib/rebuttal-drills/store.ts`)
+      could open the drill they are about with `buildRebuttalDrillOpenHref`.
+- [ ] Follow-up (pre-existing, not caused by this run): 10 tests in
+      `debate-practice-drills/test/rebuttal-playlists/RebuttalPlaylistsPanel.flows.test.tsx` fail on master with
+      jsdom 31's `'set value' called on an object that is not a valid instance of HTMLInputElement` from the
+      `type()` helper in `test/helpers/mount.tsx` (it calls the prototype setter of a different realm).
 
 # Site fixes (Alexa, 2026-11-21)
 
