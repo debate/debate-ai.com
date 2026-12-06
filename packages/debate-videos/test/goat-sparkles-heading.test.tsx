@@ -35,15 +35,15 @@ describe("GoatSparklesHeading", () => {
     expect(html).toMatch(/<img[^>]*alt="Greatest of All-Time trophy"[^>]*src="data:image\/svg/);
   });
 
-  it("sizes the banner trophy to 200×200 with inline-block so h/w apply", () => {
-    expect(GOAT_BANNER_TROPHY_PX).toBe(200);
+  it("sizes the banner trophy to 160×160 with inline-block so h/w apply", () => {
+    expect(GOAT_BANNER_TROPHY_PX).toBe(160);
     expect(GOAT_BANNER_TROPHY_CLASS).toContain("inline-block");
-    expect(GOAT_BANNER_TROPHY_CLASS).toContain("h-[200px]");
-    expect(GOAT_BANNER_TROPHY_CLASS).toContain("w-[200px]");
+    expect(GOAT_BANNER_TROPHY_CLASS).toContain("h-[160px]");
+    expect(GOAT_BANNER_TROPHY_CLASS).toContain("w-[160px]");
     const html = renderToStaticMarkup(<GoatSparklesHeading />);
-    expect(html).toContain("inline-block h-[200px] w-[200px]");
-    expect(html).toMatch(/width="200"/);
-    expect(html).toMatch(/height="200"/);
+    expect(html).toContain("inline-block h-[160px] w-[160px]");
+    expect(html).toMatch(/width="160"/);
+    expect(html).toMatch(/height="160"/);
   });
 
   it("links the trophy to /videos/goat and stops its effects for reduced motion", () => {
