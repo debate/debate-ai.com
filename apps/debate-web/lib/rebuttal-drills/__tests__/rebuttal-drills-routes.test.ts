@@ -119,9 +119,28 @@ describe("/api/rebuttal-drills", () => {
     expect(done.body.drill.aff.text).toBe(REBUTTAL);
 
     const notes = await db.select().from(schema.notifications);
-    expect(notes.every((note) => note.type === "rebuttal_drill" && note.link === "/practice/debates?section=drills")).toBe(true);
+    // Every notification opens this drill on the board, not just the board.
+    expect(notes.every((note) => note.type === "rebuttal_drill")).toBe(true);
+    expect(new Set(notes.map((note) => note.link))).toEqual(
+      new Set([`/practice/debates?section=drills&rebuttalDrill=${encodeURIComponent(id)}`]),
+    );
     // Alice: Bob joined, Bob turned in, the decision. Bob: the decision.
     expect(notes.map((note) => note.userId).sort()).toEqual(["alice", "alice", "alice", "bob"]);
+  });
+
+  it("links a drill notification to that drill and never notifies the AI partner", async () => {
+    const { notifyDrillPlayers } = await import("@/lib/rebuttal-drills/store");
+    const { AI_PARTNER_ID } = await import("@debate-ai/practice-rounds/src/rebuttal-playlists/types");
+    await notifyDrillPlayers(db as never, "d&1 x", ["alice", AI_PARTNER_ID, ""], "Judged", "Topic");
+    await notifyDrillPlayers(db as never, "d2", [AI_PARTNER_ID, ""], "Nobody", "Topic");
+    const notes = await db.select().from(schema.notifications);
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatchObject({
+      userId: "alice",
+      type: "rebuttal_drill",
+      title: "Judged",
+      link: "/practice/debates?section=drills&rebuttalDrill=d%261%20x",
+    });
   });
 
   it("runs a drill against the AI, with coach help, straight to the judge", async () => {
