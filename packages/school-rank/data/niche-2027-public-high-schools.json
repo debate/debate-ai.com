@@ -13,1128 +13,6129 @@
   "metadata": {
     "complete": false,
     "firstRank": 1,
-    "lastRank": 1001,
-    "entryCount": 200,
+    "lastRank": 1000,
+    "entryCount": 999,
     "rankRangesPresent": [
       {
         "from": 1,
-        "to": 50
-      },
-      {
-        "from": 76,
-        "to": 100
-      },
-      {
-        "from": 126,
-        "to": 150
-      },
-      {
-        "from": 176,
         "to": 250
       },
       {
-        "from": 601,
-        "to": 625
+        "from": 252,
+        "to": 1000
       }
     ],
     "knownGaps": [
       {
-        "from": 51,
-        "to": 75,
-        "reason": "Not compiled yet (Niche page timed out or was not retrieved); rank unknown, not unranked."
-      },
-      {
-        "from": 101,
-        "to": 125,
-        "reason": "Not compiled yet (Niche page timed out or was not retrieved); rank unknown, not unranked."
-      },
-      {
-        "from": 151,
-        "to": 175,
-        "reason": "Not compiled yet (Niche page timed out or was not retrieved); rank unknown, not unranked."
-      },
-      {
         "from": 251,
-        "to": 600,
-        "reason": "Not compiled yet (Niche page timed out or was not retrieved); rank unknown, not unranked."
-      },
-      {
-        "from": 626,
-        "to": 1001,
-        "reason": "Not compiled yet (Niche page timed out or was not retrieved); rank unknown, not unranked."
+        "to": 251,
+        "reason": "Not present in the Alexa 2026-11-21 Niche upload (source skip); rank unknown, not unranked."
       }
     ],
     "notes": [
-      "Partial list: only the rank ranges in rankRangesPresent are compiled. Every rank in knownGaps is unknown, never guessed.",
-      "Location is stored as city and/or state only where the source states it. A lone two-letter code is read as a state, except Girls Academic Leadership Academy, whose source shows \"(LA)\" (Los Angeles); it is kept as locationRaw with no state.",
-      "The Niche order is for all schools; U.S. News ranks for the 42 U.S. News-ranked public schools are not tabulated against it."
+      "Compiled from the Niche 2027 public list Alexa supplied on 2026-11-21 (same rows as @debate-ai/rankings academic-category-data).",
+      "The source skips public rank 251; every other rank through 1000 is present.",
+      "City is filled from PrepReview's Niche public CSV only when the location is a City, ST pair (district names omitted)."
     ]
   },
   "entries": [
     {
       "rank": 1,
       "tie": false,
-      "name": "NC School of Science and Mathematics",
-      "city": "Durham",
-      "state": "NC"
+      "name": "North Carolina School of Science and Mathematics",
+      "state": "NC",
+      "city": "Durham"
     },
     {
       "rank": 2,
       "tie": false,
       "name": "The Davidson Academy",
-      "city": "Reno",
-      "state": "NV"
+      "state": "NV",
+      "city": "Reno"
     },
     {
       "rank": 3,
       "tie": false,
-      "name": "SC Governor's School for Science and Mathematics",
-      "city": "Hartsville",
+      "name": "South Carolina Governor's School for Science and Mathematics",
       "state": "SC"
     },
     {
       "rank": 4,
       "tie": false,
-      "name": "MA Academy for Math & Science",
-      "city": "Worcester",
-      "state": "MA"
+      "name": "MA Academy for Math & Science School",
+      "state": "MA",
+      "city": "Worcester"
     },
     {
       "rank": 5,
       "tie": false,
-      "name": "Stuyvesant HS",
-      "state": "NY"
+      "name": "Stuyvesant High School",
+      "state": "NY",
+      "city": "New York"
     },
     {
       "rank": 6,
       "tie": false,
       "name": "Pine View School",
-      "city": "Osprey",
-      "state": "FL"
+      "state": "FL",
+      "city": "Osprey"
     },
     {
       "rank": 7,
       "tie": false,
-      "name": "Payton College Prep",
+      "name": "Payton College Preparatory High School",
+      "state": "IL",
       "city": "Chicago"
     },
     {
       "rank": 8,
       "tie": false,
-      "name": "Northside College Prep",
+      "name": "Northside College Preparatory High School",
+      "state": "IL",
       "city": "Chicago"
     },
     {
       "rank": 9,
       "tie": false,
       "name": "Oklahoma School of Science and Mathematics",
+      "state": "OK",
       "city": "Oklahoma City"
     },
     {
       "rank": 10,
       "tie": false,
       "name": "International Academy",
-      "city": "Bloomfield Hills",
-      "state": "MI"
+      "state": "MI",
+      "city": "Bloomfield Hills"
     },
     {
       "rank": 11,
       "tie": false,
       "name": "School for the Talented & Gifted",
+      "state": "TX",
       "city": "Dallas"
     },
     {
       "rank": 12,
       "tie": false,
       "name": "Bronx High School of Science",
-      "state": "NY"
+      "state": "NY",
+      "city": "Bronx"
     },
     {
       "rank": 13,
       "tie": false,
       "name": "Illinois Mathematics and Science Academy",
+      "state": "IL",
       "city": "Aurora"
     },
     {
       "rank": 14,
       "tie": false,
-      "name": "Whitney M. Young Magnet",
+      "name": "Whitney M. Young Magnet High School",
+      "state": "IL",
       "city": "Chicago"
     },
     {
       "rank": 15,
       "tie": false,
-      "name": "A.D. Henderson University School & FAU HS",
+      "name": "A.D. Henderson University School & FAU High School",
+      "state": "FL",
       "city": "Boca Raton"
     },
     {
       "rank": 16,
       "tie": false,
-      "name": "Indiana Academy for Science, Mathematics, and Humanities",
-      "city": "Muncie"
+      "name": "Indiana Academy for Science Mathematics and Humanities",
+      "state": "IN"
     },
     {
       "rank": 17,
       "tie": false,
-      "name": "HS Math Science & Engineering at CCNY",
+      "name": "High School Math Science & Engineering at CCNY",
       "state": "NY"
     },
     {
       "rank": 18,
       "tie": false,
-      "name": "Gwinnett School of Mathematics, Science & Technology",
-      "city": "Lawrenceville",
+      "name": "Gwinnett School of Mathematics Science & Technology",
       "state": "GA"
     },
     {
       "rank": 19,
       "tie": false,
       "name": "School of Science & Engineering",
+      "state": "TX",
       "city": "Dallas"
     },
     {
       "rank": 20,
       "tie": false,
-      "name": "Academy for Mathematics, Science & Engineering",
-      "city": "Rockaway",
+      "name": "The Academy for Mathematics Science & Engineering",
       "state": "NJ"
     },
     {
       "rank": 21,
       "tie": false,
       "name": "Alabama School of Mathematics and Science",
+      "state": "AL",
       "city": "Mobile"
     },
     {
       "rank": 22,
       "tie": false,
       "name": "Signature School",
-      "city": "Evansville",
-      "state": "IN"
+      "state": "IN",
+      "city": "Evansville"
     },
     {
       "rank": 23,
       "tie": false,
-      "name": "Thomas Jefferson HS for Science & Technology",
-      "city": "Alexandria",
-      "state": "VA"
+      "name": "Thomas Jefferson High School for Science & Technology",
+      "state": "VA",
+      "city": "Alexandria"
     },
     {
       "rank": 24,
       "tie": false,
       "name": "California Academy of Mathematics & Science",
+      "state": "CA",
       "city": "Carson"
     },
     {
       "rank": 25,
       "tie": false,
       "name": "BASIS Scottsdale",
-      "state": "AZ"
+      "state": "AZ",
+      "city": "Scottsdale"
     },
     {
       "rank": 26,
       "tie": false,
-      "name": "Lane Tech College Prep",
+      "name": "Lane Tech College Prep High School",
+      "state": "IL",
       "city": "Chicago"
     },
     {
       "rank": 27,
       "tie": false,
       "name": "BASIS Ahwatukee",
+      "state": "AZ",
       "city": "Phoenix"
     },
     {
       "rank": 28,
       "tie": false,
       "name": "NeoCity Academy",
-      "city": "Kissimmee",
-      "state": "FL"
+      "state": "FL",
+      "city": "Kissimmee"
     },
     {
       "rank": 29,
       "tie": false,
       "name": "The Early College at Guilford",
+      "state": "NC",
       "city": "Greensboro"
     },
     {
       "rank": 30,
       "tie": false,
-      "name": "Townsend Harris HS",
-      "city": "Flushing",
-      "state": "NY"
+      "name": "Townsend Harris High School",
+      "state": "NY",
+      "city": "Flushing"
     },
     {
       "rank": 31,
       "tie": false,
-      "name": "Staten Island Technical HS",
-      "state": "NY"
+      "name": "Staten Island Technical High School",
+      "state": "NY",
+      "city": "Staten Island"
     },
     {
       "rank": 32,
       "tie": false,
-      "name": "Half Hollow Hills HS West",
-      "city": "Dix Hills",
-      "state": "NY"
+      "name": "Half Hollow Hills High School West",
+      "state": "NY",
+      "city": "Dix Hills"
     },
     {
       "rank": 33,
       "tie": false,
-      "name": "Syosset Senior HS",
-      "state": "NY"
+      "name": "Syosset Senior High School",
+      "state": "NY",
+      "city": "Syosset"
     },
     {
       "rank": 34,
       "tie": false,
       "name": "Girls Academic Leadership Academy",
-      "locationRaw": "LA"
+      "state": "CA"
     },
     {
       "rank": 35,
       "tie": false,
       "name": "Spring Branch Academic Institute",
-      "city": "Houston"
+      "state": "TX"
     },
     {
       "rank": 36,
       "tie": false,
-      "name": "Carnegie Vanguard HS",
+      "name": "Carnegie Vanguard High School",
+      "state": "TX",
       "city": "Houston"
     },
     {
       "rank": 37,
       "tie": false,
-      "name": "HS of American Studies at Lehman College",
+      "name": "High School of American Studies at Lehman College",
+      "state": "NY",
       "city": "Bronx"
     },
     {
       "rank": 38,
       "tie": false,
-      "name": "Adlai E. Stevenson HS",
-      "city": "Lincolnshire",
-      "state": "IL"
+      "name": "Adlai E. Stevenson High School",
+      "state": "IL",
+      "city": "Lincolnshire"
     },
     {
       "rank": 39,
       "tie": false,
       "name": "Alexander W. Dreyfoos Jr. School of the Arts",
+      "state": "FL",
       "city": "West Palm Beach"
     },
     {
       "rank": 40,
       "tie": false,
       "name": "Marine Academy of Technology & Environmental Science",
-      "city": "Manahawkin",
-      "state": "NJ"
+      "state": "NJ",
+      "city": "Manahawkin"
     },
     {
       "rank": 41,
       "tie": false,
-      "name": "Jones College Prep",
+      "name": "Jones College Prep High School",
+      "state": "IL",
       "city": "Chicago"
     },
     {
       "rank": 42,
       "tie": false,
       "name": "Liberal Arts & Science Academy",
+      "state": "TX",
       "city": "Austin"
     },
     {
       "rank": 43,
       "tie": false,
       "name": "Bergen County Academies",
+      "state": "NJ",
       "city": "Hackensack"
     },
     {
       "rank": 44,
       "tie": false,
       "name": "Stanton College Preparatory",
+      "state": "FL",
       "city": "Jacksonville"
     },
     {
       "rank": 45,
       "tie": false,
-      "name": "California School of the Arts-San Gabriel Valley",
+      "name": "California School of the Arts - San Gabriel Valley",
+      "state": "CA",
       "city": "Duarte"
     },
     {
       "rank": 46,
       "tie": false,
-      "name": "Loveless Academic Magnet Program HS",
+      "name": "Loveless Academic Magnet Program High School",
+      "state": "AL",
       "city": "Montgomery"
     },
     {
       "rank": 47,
       "tie": false,
-      "name": "School for Advanced Studies-North",
+      "name": "School for Advanced Studies - North",
+      "state": "FL",
       "city": "Miami"
     },
     {
       "rank": 48,
       "tie": false,
-      "name": "Poolesville HS",
-      "state": "MD"
+      "name": "Poolesville High School",
+      "state": "MD",
+      "city": "Poolesville"
     },
     {
       "rank": 49,
       "tie": false,
-      "name": "Scarsdale Senior HS",
-      "state": "NY"
+      "name": "Scarsdale Senior High School",
+      "state": "NY",
+      "city": "Scarsdale"
     },
     {
       "rank": 50,
       "tie": false,
-      "name": "Jericho Senior HS",
-      "state": "NY"
+      "name": "Jericho Senior High School",
+      "state": "NY",
+      "city": "Jericho"
+    },
+    {
+      "rank": 51,
+      "tie": false,
+      "name": "Suncoast Community High School",
+      "state": "FL",
+      "city": "Riviera Beach"
+    },
+    {
+      "rank": 52,
+      "tie": false,
+      "name": "Union County Magnet High School",
+      "state": "NJ",
+      "city": "Scotch Plains"
+    },
+    {
+      "rank": 53,
+      "tie": false,
+      "name": "Louisiana School for Math Science & The Arts",
+      "state": "LA"
+    },
+    {
+      "rank": 54,
+      "tie": false,
+      "name": "High Technology High School",
+      "state": "NJ",
+      "city": "Lincroft"
+    },
+    {
+      "rank": 55,
+      "tie": false,
+      "name": "Westlake High School",
+      "state": "TX",
+      "city": "Austin"
+    },
+    {
+      "rank": 56,
+      "tie": false,
+      "name": "Academy for Information Technology",
+      "state": "NJ",
+      "city": "Scotch Plains"
+    },
+    {
+      "rank": 57,
+      "tie": false,
+      "name": "Dr. Ronald E. McNair Academic High School",
+      "state": "NJ",
+      "city": "Jersey City"
+    },
+    {
+      "rank": 58,
+      "tie": false,
+      "name": "Arkansas School for Mathematics Sciences and the Arts",
+      "state": "AR"
+    },
+    {
+      "rank": 59,
+      "tie": false,
+      "name": "BASIS Oro Valley",
+      "state": "AZ",
+      "city": "Oro Valley"
+    },
+    {
+      "rank": 60,
+      "tie": false,
+      "name": "Conestoga Senior High School",
+      "state": "PA",
+      "city": "Berwyn"
+    },
+    {
+      "rank": 61,
+      "tie": false,
+      "name": "FCS Innovation Academy",
+      "state": "GA"
+    },
+    {
+      "rank": 62,
+      "tie": false,
+      "name": "University High School",
+      "state": "AZ"
+    },
+    {
+      "rank": 63,
+      "tie": false,
+      "name": "Troy High School",
+      "state": "CA",
+      "city": "Fullerton"
+    },
+    {
+      "rank": 64,
+      "tie": false,
+      "name": "Alliance Academy for Innovation",
+      "state": "GA",
+      "city": "Cumming"
+    },
+    {
+      "rank": 65,
+      "tie": false,
+      "name": "Manhasset Secondary School",
+      "state": "NY",
+      "city": "Manhasset"
+    },
+    {
+      "rank": 66,
+      "tie": false,
+      "name": "DuPont Manual High School",
+      "state": "KY",
+      "city": "Louisville"
+    },
+    {
+      "rank": 67,
+      "tie": false,
+      "name": "Benjamin Franklin High School",
+      "state": "LA",
+      "city": "New Orleans"
+    },
+    {
+      "rank": 68,
+      "tie": false,
+      "name": "Canyon Crest Academy",
+      "state": "CA",
+      "city": "San Diego"
+    },
+    {
+      "rank": 69,
+      "tie": false,
+      "name": "School for Advanced Studies - Wolfson",
+      "state": "FL",
+      "city": "Miami"
+    },
+    {
+      "rank": 70,
+      "tie": false,
+      "name": "New Trier Township High School",
+      "state": "IL",
+      "city": "Winnetka"
+    },
+    {
+      "rank": 71,
+      "tie": false,
+      "name": "Glenbrook South High School",
+      "state": "IL",
+      "city": "Glenview"
+    },
+    {
+      "rank": 72,
+      "tie": false,
+      "name": "Lowell High School",
+      "state": "CA",
+      "city": "San Francisco"
+    },
+    {
+      "rank": 73,
+      "tie": false,
+      "name": "School for Advanced Studies - Homestead",
+      "state": "FL",
+      "city": "Homestead"
+    },
+    {
+      "rank": 74,
+      "tie": false,
+      "name": "Glenbrook North High School",
+      "state": "IL"
+    },
+    {
+      "rank": 75,
+      "tie": false,
+      "name": "Winston Churchill High School",
+      "state": "MD",
+      "city": "Potomac"
     },
     {
       "rank": 76,
       "tie": false,
-      "name": "The College Academy at Broward College"
+      "name": "The College Academy at Broward College",
+      "state": "FL",
+      "city": "Davie"
     },
     {
       "rank": 77,
       "tie": false,
-      "name": "Neuqua Valley HS"
+      "name": "Neuqua Valley High School",
+      "state": "IL"
     },
     {
       "rank": 78,
       "tie": false,
-      "name": "River Hill HS"
+      "name": "River Hill High School",
+      "state": "MD",
+      "city": "Clarksville"
     },
     {
       "rank": 79,
       "tie": false,
-      "name": "The Mississippi School for Mathematics and Science"
+      "name": "The Mississippi School for Mathematics and Science",
+      "state": "MS",
+      "city": "Columbus"
     },
     {
       "rank": 80,
       "tie": false,
-      "name": "School for Advanced Studies-South"
+      "name": "School for Advanced Studies - South",
+      "state": "FL",
+      "city": "Miami"
     },
     {
       "rank": 81,
       "tie": false,
-      "name": "Orange County School of the Arts"
+      "name": "Orange County School of the Arts",
+      "state": "CA",
+      "city": "Santa Ana"
     },
     {
       "rank": 82,
       "tie": false,
-      "name": "Independence HS"
+      "name": "Independence High School",
+      "state": "VA"
     },
     {
       "rank": 83,
       "tie": false,
-      "name": "Weston HS"
+      "name": "Weston High School",
+      "state": "MA"
     },
     {
       "rank": 84,
       "tie": false,
-      "name": "Hinsdale Central HS"
+      "name": "Hinsdale Central High School",
+      "state": "IL",
+      "city": "Hinsdale"
     },
     {
       "rank": 85,
       "tie": false,
-      "name": "Roslyn HS"
+      "name": "Roslyn High School",
+      "state": "NY",
+      "city": "Roslyn Heights"
     },
     {
       "rank": 86,
       "tie": false,
-      "name": "McFatter Technical HS"
+      "name": "McFatter Technical High School",
+      "state": "FL"
     },
     {
       "rank": 87,
       "tie": false,
-      "name": "The School Without Walls HS"
+      "name": "The School Without Walls High School",
+      "state": "DC",
+      "city": "Washington"
     },
     {
       "rank": 88,
       "tie": false,
-      "name": "Seven Lakes HS"
+      "name": "Seven Lakes High School",
+      "state": "TX"
     },
     {
       "rank": 89,
       "tie": false,
-      "name": "Columbus HS"
+      "name": "Columbus High School",
+      "state": "GA",
+      "city": "Columbus"
     },
     {
       "rank": 90,
       "tie": false,
-      "name": "Palo Alto HS"
+      "name": "Palo Alto High School",
+      "state": "CA",
+      "city": "Palo Alto"
     },
     {
       "rank": 91,
       "tie": false,
-      "name": "Brooklyn Latin School"
+      "name": "Brooklyn Latin School",
+      "state": "NY"
     },
     {
       "rank": 92,
       "tie": false,
-      "name": "Westwood HS IB World School"
+      "name": "Westwood High IB World School",
+      "state": "TX",
+      "city": "Austin"
     },
     {
       "rank": 93,
       "tie": false,
-      "name": "DeBakey HS for Health Professions"
+      "name": "Debakey H.S. for Health Prof",
+      "state": "TX"
     },
     {
       "rank": 94,
       "tie": false,
-      "name": "St. Petersburg Collegiate HS"
+      "name": "St. Petersburg Collegiate High School",
+      "state": "FL"
     },
     {
       "rank": 95,
       "tie": false,
-      "name": "Clayton HS"
+      "name": "Clayton High School",
+      "state": "MO"
     },
     {
       "rank": 96,
       "tie": false,
-      "name": "Julia R. Masterman Laboratory and Demonstration School"
+      "name": "Julia R. Masterman Laboratory and Demonstration School",
+      "state": "PA",
+      "city": "Philadelphia"
     },
     {
       "rank": 97,
       "tie": false,
-      "name": "Eleanor Roosevelt HS"
+      "name": "Eleanor Roosevelt High School",
+      "state": "NY"
     },
     {
       "rank": 98,
       "tie": false,
-      "name": "Novi HS"
+      "name": "Novi High School",
+      "state": "MI",
+      "city": "Novi"
     },
     {
       "rank": 99,
       "tie": false,
-      "name": "Radnor Senior HS"
+      "name": "Radnor Senior High School",
+      "state": "PA"
     },
     {
       "rank": 100,
       "tie": false,
-      "name": "Bergen County Technical HS-Teterboro"
+      "name": "Bergen County Technical High School - Teterboro",
+      "state": "NJ"
+    },
+    {
+      "rank": 101,
+      "tie": false,
+      "name": "Castro Valley Virtual Academy",
+      "state": "CA"
+    },
+    {
+      "rank": 102,
+      "tie": false,
+      "name": "The Gatton Academy of Mathematics and Science",
+      "state": "KY",
+      "city": "Bowling Green"
+    },
+    {
+      "rank": 103,
+      "tie": false,
+      "name": "BASIS Tucson North",
+      "state": "AZ",
+      "city": "Tucson"
+    },
+    {
+      "rank": 104,
+      "tie": false,
+      "name": "Kerr High School",
+      "state": "TX"
+    },
+    {
+      "rank": 105,
+      "tie": false,
+      "name": "University High School",
+      "state": "CA",
+      "city": "Fresno"
+    },
+    {
+      "rank": 106,
+      "tie": false,
+      "name": "Kinder High School for the Performing and Visual Arts",
+      "state": "TX"
+    },
+    {
+      "rank": 107,
+      "tie": false,
+      "name": "St. Petersburg Collegiate High School North Pinellas",
+      "state": "FL"
+    },
+    {
+      "rank": 108,
+      "tie": false,
+      "name": "Henry M. Gunn High School",
+      "state": "CA",
+      "city": "Palo Alto"
+    },
+    {
+      "rank": 109,
+      "tie": false,
+      "name": "Vandegrift High School",
+      "state": "TX"
+    },
+    {
+      "rank": 110,
+      "tie": false,
+      "name": "Vernon Hills High School",
+      "state": "IL"
+    },
+    {
+      "rank": 111,
+      "tie": false,
+      "name": "BASIS Mesa",
+      "state": "AZ",
+      "city": "Mesa"
+    },
+    {
+      "rank": 112,
+      "tie": false,
+      "name": "Langley High School",
+      "state": "VA"
+    },
+    {
+      "rank": 113,
+      "tie": false,
+      "name": "Brooklyn Technical High School",
+      "state": "NY"
+    },
+    {
+      "rank": 114,
+      "tie": false,
+      "name": "New Explorations into Science Technology & Math School",
+      "state": "NY"
+    },
+    {
+      "rank": 115,
+      "tie": false,
+      "name": "Academy of the Canyons",
+      "state": "CA",
+      "city": "Santa Clarita"
+    },
+    {
+      "rank": 116,
+      "tie": false,
+      "name": "Boston Latin School",
+      "state": "MA",
+      "city": "Boston"
+    },
+    {
+      "rank": 117,
+      "tie": false,
+      "name": "Riverside STEM Academy",
+      "state": "CA"
+    },
+    {
+      "rank": 118,
+      "tie": false,
+      "name": "Biotechnology High School",
+      "state": "NJ",
+      "city": "Freehold"
+    },
+    {
+      "rank": 119,
+      "tie": false,
+      "name": "William Fremd High School",
+      "state": "IL"
+    },
+    {
+      "rank": 120,
+      "tie": false,
+      "name": "Tempe Preparatory Academy",
+      "state": "AZ",
+      "city": "Tempe"
+    },
+    {
+      "rank": 121,
+      "tie": false,
+      "name": "Academy for Allied Health Science",
+      "state": "NJ"
+    },
+    {
+      "rank": 122,
+      "tie": false,
+      "name": "Carroll Senior High School",
+      "state": "TX",
+      "city": "Southlake"
+    },
+    {
+      "rank": 123,
+      "tie": false,
+      "name": "New Canaan High School",
+      "state": "CT"
+    },
+    {
+      "rank": 124,
+      "tie": false,
+      "name": "Alabama School of Cyber Technology and Engineering",
+      "state": "AL",
+      "city": "Huntsville"
+    },
+    {
+      "rank": 125,
+      "tie": false,
+      "name": "Alief Early College High School",
+      "state": "TX"
     },
     {
       "rank": 126,
       "tie": false,
-      "name": "Peak to Peak Charter School"
+      "name": "Peak to Peak Charter School",
+      "state": "CO"
     },
     {
       "rank": 127,
       "tie": false,
-      "name": "South Texas ISD Science Academy"
+      "name": "South Texas ISD Science Academy",
+      "state": "TX"
     },
     {
       "rank": 128,
       "tie": false,
-      "name": "Wake STEM Early College HS"
+      "name": "Wake STEM Early College High School",
+      "state": "NC"
     },
     {
       "rank": 129,
       "tie": false,
-      "name": "West Lafayette Junior/Senior HS"
+      "name": "West Lafayette Junior/Senior High School",
+      "state": "IN",
+      "city": "West Lafayette"
     },
     {
       "rank": 130,
       "tie": false,
-      "name": "Evanston Township HS"
+      "name": "Evanston Township High School",
+      "state": "IL"
     },
     {
       "rank": 131,
       "tie": false,
-      "name": "Lexington HS"
+      "name": "Lexington High School",
+      "state": "MA"
     },
     {
       "rank": 132,
       "tie": false,
-      "name": "Coppell HS"
+      "name": "Coppell High School",
+      "state": "TX"
     },
     {
       "rank": 133,
       "tie": false,
-      "name": "Hume-Fogg HS"
+      "name": "Hume-Fogg High School",
+      "state": "TN"
     },
     {
       "rank": 134,
       "tie": false,
-      "name": "South Pasadena Senior HS"
+      "name": "South Pasadena Senior High School",
+      "state": "CA"
     },
     {
       "rank": 135,
       "tie": false,
-      "name": "Obra D. Tompkins HS"
+      "name": "Obra D. Tompkins High School",
+      "state": "TX"
     },
     {
       "rank": 136,
       "tie": false,
-      "name": "Great Hearts-Chandler Prep"
+      "name": "Great Hearts Academies - Chandler Prep",
+      "state": "AZ",
+      "city": "Chandler"
     },
     {
       "rank": 137,
       "tie": false,
-      "name": "Northern Valley Regional HS Demarest"
+      "name": "Northern Valley Regional High School Demarest",
+      "state": "NJ"
     },
     {
       "rank": 138,
       "tie": false,
-      "name": "MAST@FIU-Biscayne Bay"
+      "name": "MAST@FIU - Biscayne Bay Campus",
+      "state": "FL"
     },
     {
       "rank": 139,
       "tie": false,
-      "name": "Troy HS"
+      "name": "Troy High School",
+      "state": "MI"
     },
     {
       "rank": 140,
       "tie": false,
-      "name": "Raleigh Charter HS"
+      "name": "Raleigh Charter High School",
+      "state": "NC",
+      "city": "Raleigh"
     },
     {
       "rank": 141,
       "tie": false,
-      "name": "Torrey Pines HS"
+      "name": "Torrey Pines High School",
+      "state": "CA"
     },
     {
       "rank": 142,
       "tie": false,
-      "name": "Metea Valley HS"
+      "name": "Metea Valley High School",
+      "state": "IL"
     },
     {
       "rank": 143,
       "tie": false,
-      "name": "Pompano Beach HS"
+      "name": "Pompano Beach High School",
+      "state": "FL"
     },
     {
       "rank": 144,
       "tie": false,
-      "name": "McLean HS"
+      "name": "McLean High School",
+      "state": "VA"
     },
     {
       "rank": 145,
       "tie": false,
-      "name": "Onslow Early College HS"
+      "name": "Onslow Early College High School",
+      "state": "NC"
     },
     {
       "rank": 146,
       "tie": false,
-      "name": "Archimedean Upper Conservatory"
+      "name": "Archimedean Upper Conservatory (AUC)",
+      "state": "FL"
     },
     {
       "rank": 147,
       "tie": false,
-      "name": "Los Altos HS"
+      "name": "Los Altos High School",
+      "state": "CA"
     },
     {
       "rank": 148,
       "tie": false,
-      "name": "BASIS Flagstaff"
+      "name": "BASIS Flagstaff",
+      "state": "AZ"
     },
     {
       "rank": 149,
       "tie": false,
-      "name": "Lambert HS"
+      "name": "Lambert High School",
+      "state": "GA"
     },
     {
       "rank": 150,
       "tie": false,
-      "name": "Marriotts Ridge HS"
+      "name": "Marriotts Ridge High School",
+      "state": "MD"
+    },
+    {
+      "rank": 151,
+      "tie": false,
+      "name": "Soar High (Students on Academic Rise)",
+      "state": "CA"
+    },
+    {
+      "rank": 152,
+      "tie": false,
+      "name": "Northville High School",
+      "state": "MI"
+    },
+    {
+      "rank": 153,
+      "tie": false,
+      "name": "Brookline High School",
+      "state": "MA"
+    },
+    {
+      "rank": 154,
+      "tie": false,
+      "name": "Herricks High School",
+      "state": "NY"
+    },
+    {
+      "rank": 155,
+      "tie": false,
+      "name": "Half Hollow Hills High School East",
+      "state": "NY"
+    },
+    {
+      "rank": 156,
+      "tie": false,
+      "name": "Pittsford-Mendon High School",
+      "state": "NY"
+    },
+    {
+      "rank": 157,
+      "tie": false,
+      "name": "Alpharetta High School",
+      "state": "GA"
+    },
+    {
+      "rank": 158,
+      "tie": false,
+      "name": "Walt Whitman High School",
+      "state": "MD",
+      "city": "Bethesda"
+    },
+    {
+      "rank": 159,
+      "tie": false,
+      "name": "Staples High School",
+      "state": "CT"
+    },
+    {
+      "rank": 160,
+      "tie": false,
+      "name": "La Canada High School",
+      "state": "CA"
+    },
+    {
+      "rank": 161,
+      "tie": false,
+      "name": "Clements High School",
+      "state": "TX"
+    },
+    {
+      "rank": 162,
+      "tie": false,
+      "name": "Wake Early College of Health & Sciences",
+      "state": "NC"
+    },
+    {
+      "rank": 163,
+      "tie": false,
+      "name": "University High School",
+      "state": "CA",
+      "city": "Fresno"
+    },
+    {
+      "rank": 164,
+      "tie": false,
+      "name": "Green Level High School",
+      "state": "NC"
+    },
+    {
+      "rank": 165,
+      "tie": false,
+      "name": "Saratoga High School",
+      "state": "CA"
+    },
+    {
+      "rank": 166,
+      "tie": false,
+      "name": "Downingtown STEM Academy",
+      "state": "PA"
+    },
+    {
+      "rank": 167,
+      "tie": false,
+      "name": "Ladue Horton Watkins High School",
+      "state": "MO",
+      "city": "St Louis"
+    },
+    {
+      "rank": 168,
+      "tie": false,
+      "name": "BASIS Phoenix",
+      "state": "AZ",
+      "city": "Phoenix"
+    },
+    {
+      "rank": 169,
+      "tie": false,
+      "name": "Sunny Hills High School",
+      "state": "CA"
+    },
+    {
+      "rank": 170,
+      "tie": false,
+      "name": "West Shore Junior/Senior High School",
+      "state": "FL",
+      "city": "Melbourne"
+    },
+    {
+      "rank": 171,
+      "tie": false,
+      "name": "Grossmont Middle College High School",
+      "state": "CA"
+    },
+    {
+      "rank": 172,
+      "tie": false,
+      "name": "North Allegheny High School",
+      "state": "PA"
+    },
+    {
+      "rank": 173,
+      "tie": false,
+      "name": "Highland Park High School",
+      "state": "IL"
+    },
+    {
+      "rank": 174,
+      "tie": false,
+      "name": "Whitney High School",
+      "state": "CA"
+    },
+    {
+      "rank": 175,
+      "tie": false,
+      "name": "Arizona College Prep High School",
+      "state": "AZ"
     },
     {
       "rank": 176,
       "tie": false,
-      "name": "Rochester Adams HS"
+      "name": "Rochester Adams High School",
+      "state": "MI"
     },
     {
       "rank": 177,
       "tie": false,
-      "name": "Newport HS"
+      "name": "Newport High School",
+      "state": "WA"
     },
     {
       "rank": 178,
       "tie": false,
-      "name": "Palos Verdes Peninsula HS"
+      "name": "Palos Verdes Peninsula High School",
+      "state": "CA"
     },
     {
       "rank": 179,
       "tie": false,
-      "name": "John Hersey HS"
+      "name": "John Hersey High School",
+      "state": "IL"
     },
     {
       "rank": 180,
       "tie": false,
-      "name": "Naperville North HS"
+      "name": "Naperville North High School",
+      "state": "IL"
     },
     {
       "rank": 181,
       "tie": false,
-      "name": "Carmel HS"
+      "name": "Carmel High School",
+      "state": "CA"
     },
     {
       "rank": 182,
       "tie": false,
-      "name": "Bronxville HS"
+      "name": "Bronxville High School",
+      "state": "NY"
     },
     {
       "rank": 183,
       "tie": false,
-      "name": "iUniversity Prep"
+      "name": "iUniversity Prep",
+      "state": "TX"
     },
     {
       "rank": 184,
       "tie": false,
-      "name": "Campolindo HS"
+      "name": "Campolindo High School",
+      "state": "CA"
     },
     {
       "rank": 185,
       "tie": false,
-      "name": "The Science Academy STEM Magnet"
+      "name": "The Science Academy STEM Magnet",
+      "state": "CA"
     },
     {
       "rank": 186,
       "tie": false,
-      "name": "Minnetonka Senior HS"
+      "name": "Minnetonka Senior High School",
+      "state": "MN"
     },
     {
       "rank": 187,
       "tie": false,
-      "name": "Westview HS"
+      "name": "Westview High School",
+      "state": "CA"
     },
     {
       "rank": 188,
       "tie": false,
-      "name": "Darien HS"
+      "name": "Darien High School",
+      "state": "CT"
     },
     {
       "rank": 189,
       "tie": false,
-      "name": "Oakton HS"
+      "name": "Oakton High School",
+      "state": "VA"
     },
     {
       "rank": 190,
       "tie": false,
-      "name": "Del Norte HS"
+      "name": "Del Norte High School",
+      "state": "CA"
     },
     {
       "rank": 191,
       "tie": false,
-      "name": "Valley International Preparatory HS"
+      "name": "Valley International Preparatory High School",
+      "state": "CA"
     },
     {
       "rank": 192,
       "tie": false,
-      "name": "North Gwinnett HS"
+      "name": "North Gwinnett High School",
+      "state": "GA"
     },
     {
       "rank": 193,
       "tie": false,
-      "name": "Early College HS"
+      "name": "Early College High School",
+      "state": "CA"
     },
     {
       "rank": 194,
       "tie": false,
-      "name": "Helix Charter HS"
+      "name": "Helix Charter High School",
+      "state": "CA"
     },
     {
       "rank": 195,
       "tie": false,
-      "name": "iPrep Academy"
+      "name": "iPrep Academy",
+      "state": "FL"
     },
     {
       "rank": 196,
       "tie": false,
-      "name": "University HS"
+      "name": "University High School",
+      "state": "AZ"
     },
     {
       "rank": 197,
       "tie": false,
-      "name": "Baton Rouge Magnet HS"
+      "name": "Baton Rouge Magnet High School",
+      "state": "LA"
     },
     {
       "rank": 198,
       "tie": false,
-      "name": "Tenafly HS"
+      "name": "Tenafly High School",
+      "state": "NJ"
     },
     {
       "rank": 199,
       "tie": false,
-      "name": "Coral Reef Senior HS"
+      "name": "Coral Reef Senior High School",
+      "state": "FL"
     },
     {
       "rank": 200,
       "tie": false,
-      "name": "Rye HS"
+      "name": "Rye High School",
+      "state": "NY"
     },
     {
       "rank": 201,
       "tie": false,
-      "name": "Tesla STEM HS"
+      "name": "Tesla STEM High School",
+      "state": "WA"
     },
     {
       "rank": 202,
       "tie": false,
-      "name": "Mayo HS for Math, Science & Technology"
+      "name": "Mayo High School for Math Science & Technology",
+      "state": "SC"
     },
     {
       "rank": 203,
       "tie": false,
-      "name": "Da Vinci Science"
+      "name": "Da Vinci Science",
+      "state": "CA"
     },
     {
       "rank": 204,
       "tie": false,
-      "name": "Barrington HS"
+      "name": "Barrington High School",
+      "state": "IL"
     },
     {
       "rank": 205,
       "tie": false,
-      "name": "Central Magnet School"
+      "name": "Central Magnet School",
+      "state": "TN"
     },
     {
       "rank": 206,
       "tie": false,
-      "name": "Mosaic Digital Academy"
+      "name": "Mosaic Digital Academy",
+      "state": "FL"
     },
     {
       "rank": 207,
       "tie": false,
-      "name": "Eastern Technical HS"
+      "name": "Eastern Technical High School",
+      "state": "MD"
     },
     {
       "rank": 208,
       "tie": false,
-      "name": "Haas Hall Academy Jones Center"
+      "name": "Haas Hall Academy Jones Center (Springdale)",
+      "state": "AR",
+      "city": "Haas Hall Academy"
     },
     {
       "rank": 209,
       "tie": false,
-      "name": "Eunice Sato Academy of Math & Science"
+      "name": "Eunice Sato Academy of Math & Science",
+      "state": "CA"
     },
     {
       "rank": 210,
       "tie": false,
-      "name": "Piedmont HS"
+      "name": "Piedmont High School",
+      "state": "CA"
     },
     {
       "rank": 211,
       "tie": false,
-      "name": "Buford HS"
+      "name": "Buford High School",
+      "state": "GA"
     },
     {
       "rank": 212,
       "tie": false,
-      "name": "Indian Hill HS"
+      "name": "Indian Hill High School",
+      "state": "OH"
     },
     {
       "rank": 213,
       "tie": false,
-      "name": "James B. Conant HS"
+      "name": "James B. Conant High School",
+      "state": "IL"
     },
     {
       "rank": 214,
       "tie": false,
-      "name": "Clear Horizons Early College HS"
+      "name": "Clear Horizons Early College High School",
+      "state": "TX"
     },
     {
       "rank": 215,
       "tie": false,
-      "name": "West Windsor-Plainsboro HS South"
+      "name": "West Windsor-Plainsboro High School South",
+      "state": "NJ"
     },
     {
       "rank": 216,
       "tie": false,
-      "name": "Dublin Jerome HS"
+      "name": "Dublin Jerome High School",
+      "state": "OH"
     },
     {
       "rank": 217,
       "tie": false,
-      "name": "Northern Valley Regional HS-Old Tappan"
+      "name": "Northern Valley Regional High School - Old Tappan",
+      "state": "NJ"
     },
     {
       "rank": 218,
       "tie": false,
-      "name": "Millennium Brooklyn HS"
+      "name": "Millennium Brooklyn High School",
+      "state": "NY"
     },
     {
       "rank": 219,
       "tie": false,
-      "name": "Waxahachie Global HS"
+      "name": "Waxahachie Global High School",
+      "state": "TX"
     },
     {
       "rank": 220,
       "tie": false,
-      "name": "Burlingame HS"
+      "name": "Burlingame High School",
+      "state": "CA"
     },
     {
       "rank": 221,
       "tie": false,
-      "name": "Centennial HS"
+      "name": "Centennial High School",
+      "state": "MD"
     },
     {
       "rank": 222,
       "tie": false,
-      "name": "Shasta Collegiate Academy"
+      "name": "Shasta Collegiate Academy",
+      "state": "CA"
     },
     {
       "rank": 223,
       "tie": false,
-      "name": "Judge Barefoot Sanders Law Magnet"
+      "name": "Judge Barefoot Sanders Law Magnet School",
+      "state": "TX"
     },
     {
       "rank": 224,
       "tie": false,
-      "name": "Ravenwood HS"
+      "name": "Ravenwood High School",
+      "state": "TN"
     },
     {
       "rank": 225,
       "tie": false,
-      "name": "Mountain View HS"
+      "name": "Mountain View High School",
+      "state": "CA"
     },
     {
       "rank": 226,
       "tie": false,
-      "name": "Baccalaureate School for Global Education"
+      "name": "Baccalaureate School for Global Education",
+      "state": "NY"
     },
     {
       "rank": 227,
       "tie": false,
-      "name": "BASIS Peoria"
+      "name": "BASIS Peoria",
+      "state": "AZ",
+      "city": "Peoria"
     },
     {
       "rank": 228,
       "tie": false,
-      "name": "Walton HS"
+      "name": "Walton High School",
+      "state": "GA"
     },
     {
       "rank": 229,
       "tie": false,
-      "name": "The Charter School of Wilmington"
+      "name": "The Charter School of Wilmington",
+      "state": "DE",
+      "city": "Wilmington"
     },
     {
       "rank": 230,
       "tie": false,
-      "name": "Miramonte HS"
+      "name": "Miramonte High School",
+      "state": "CA"
     },
     {
       "rank": 231,
       "tie": false,
-      "name": "Caddo Parish Magnet HS"
+      "name": "Caddo Parish Magnet High School",
+      "state": "LA"
     },
     {
       "rank": 232,
       "tie": false,
-      "name": "Palos Verdes HS"
+      "name": "Palos Verdes High School",
+      "state": "CA"
     },
     {
       "rank": 233,
       "tie": false,
-      "name": "Chattahoochee HS"
+      "name": "Chattahoochee High School",
+      "state": "GA"
     },
     {
       "rank": 234,
       "tie": false,
-      "name": "Waubonsie Valley HS"
+      "name": "Waubonsie Valley High School",
+      "state": "IL"
     },
     {
       "rank": 235,
       "tie": false,
-      "name": "Open HS"
+      "name": "Open High School",
+      "state": "VA"
     },
     {
       "rank": 236,
       "tie": false,
-      "name": "Hopkinton HS"
+      "name": "Hopkinton High School",
+      "state": "MA"
     },
     {
       "rank": 237,
       "tie": false,
-      "name": "Bard HS Early College Queens"
+      "name": "Bard High School Early College Queens",
+      "state": "NY"
     },
     {
       "rank": 238,
       "tie": false,
-      "name": "BASIS Chandler"
+      "name": "BASIS Chandler",
+      "state": "AZ",
+      "city": "Chandler"
     },
     {
       "rank": 239,
       "tie": false,
-      "name": "State College of Florida Collegiate School-Bradenton"
+      "name": "State College of Florida Collegiate School - Bradenton",
+      "state": "FL"
     },
     {
       "rank": 240,
       "tie": false,
-      "name": "Union County Vocational-Technical HS"
+      "name": "Union County Vocational-Technical High School",
+      "state": "NJ"
     },
     {
       "rank": 241,
       "tie": false,
-      "name": "Wayzata HS"
+      "name": "Wayzata High School",
+      "state": "MN"
     },
     {
       "rank": 242,
       "tie": false,
-      "name": "Allen HS"
+      "name": "Allen High School",
+      "state": "TX"
     },
     {
       "rank": 243,
       "tie": false,
-      "name": "Belmont HS"
+      "name": "Belmont High School",
+      "state": "MA"
     },
     {
       "rank": 244,
       "tie": false,
-      "name": "Naperville Central HS"
+      "name": "Naperville Central High School",
+      "state": "IL"
     },
     {
       "rank": 245,
       "tie": false,
-      "name": "Great Neck South HS"
+      "name": "Great Neck South High School",
+      "state": "NY"
     },
     {
       "rank": 246,
       "tie": false,
-      "name": "Cypress Bay HS"
+      "name": "Cypress Bay High School",
+      "state": "FL"
     },
     {
       "rank": 247,
       "tie": false,
-      "name": "South Forsyth HS"
+      "name": "South Forsyth High School",
+      "state": "GA"
     },
     {
       "rank": 248,
       "tie": false,
-      "name": "Meridian World School"
+      "name": "Meridian World School",
+      "state": "TX"
     },
     {
       "rank": 249,
       "tie": false,
-      "name": "Johns Creek HS"
+      "name": "Johns Creek High School",
+      "state": "GA"
     },
     {
       "rank": 250,
       "tie": false,
-      "name": "Early College of Forsyth"
+      "name": "Early College of Forsyth",
+      "state": "NC"
+    },
+    {
+      "rank": 252,
+      "tie": false,
+      "name": "Mast Academy",
+      "state": "FL"
+    },
+    {
+      "rank": 253,
+      "tie": false,
+      "name": "Granada Hills Charter",
+      "state": "CA"
+    },
+    {
+      "rank": 254,
+      "tie": false,
+      "name": "Math & Science Academy",
+      "state": "MN"
+    },
+    {
+      "rank": 255,
+      "tie": false,
+      "name": "Wheatley School",
+      "state": "NY"
+    },
+    {
+      "rank": 256,
+      "tie": false,
+      "name": "Cinco Ranch High School",
+      "state": "TX"
+    },
+    {
+      "rank": 257,
+      "tie": false,
+      "name": "Greenwich High School",
+      "state": "CT"
+    },
+    {
+      "rank": 258,
+      "tie": false,
+      "name": "Cypress Woods High School",
+      "state": "TX"
+    },
+    {
+      "rank": 259,
+      "tie": false,
+      "name": "Florida State University School",
+      "state": "FL",
+      "city": "Tallahassee"
+    },
+    {
+      "rank": 260,
+      "tie": false,
+      "name": "Haas Hall Academy",
+      "state": "AR"
+    },
+    {
+      "rank": 261,
+      "tie": false,
+      "name": "Edina Senior High School",
+      "state": "MN"
+    },
+    {
+      "rank": 262,
+      "tie": false,
+      "name": "Blue Valley North High School",
+      "state": "KS"
+    },
+    {
+      "rank": 263,
+      "tie": false,
+      "name": "Aragon High School",
+      "state": "CA"
+    },
+    {
+      "rank": 264,
+      "tie": false,
+      "name": "Lake Forest High School",
+      "state": "IL",
+      "city": "Lake Forest"
+    },
+    {
+      "rank": 265,
+      "tie": false,
+      "name": "Tomball Star Academy",
+      "state": "TX"
+    },
+    {
+      "rank": 266,
+      "tie": false,
+      "name": "Advanced Technologies Academy",
+      "state": "NV"
+    },
+    {
+      "rank": 267,
+      "tie": false,
+      "name": "Carmel High School",
+      "state": "IN"
+    },
+    {
+      "rank": 268,
+      "tie": false,
+      "name": "West Ranch High School",
+      "state": "CA"
+    },
+    {
+      "rank": 269,
+      "tie": false,
+      "name": "Dover-Sherborn Regional High School",
+      "state": "MA"
+    },
+    {
+      "rank": 270,
+      "tie": false,
+      "name": "Lightridge High School",
+      "state": "VA"
+    },
+    {
+      "rank": 271,
+      "tie": false,
+      "name": "Cherry Creek High School",
+      "state": "CO"
+    },
+    {
+      "rank": 272,
+      "tie": false,
+      "name": "BASIS San Antonio Shavano",
+      "state": "TX"
+    },
+    {
+      "rank": 273,
+      "tie": false,
+      "name": "Edgewood Junior/Senior High School",
+      "state": "FL"
+    },
+    {
+      "rank": 274,
+      "tie": false,
+      "name": "Monte Vista High School",
+      "state": "CA"
+    },
+    {
+      "rank": 275,
+      "tie": false,
+      "name": "Newton North High School",
+      "state": "MA"
+    },
+    {
+      "rank": 276,
+      "tie": false,
+      "name": "Arnold O. Beckman High School",
+      "state": "CA"
+    },
+    {
+      "rank": 277,
+      "tie": false,
+      "name": "Northview High School",
+      "state": "GA"
+    },
+    {
+      "rank": 278,
+      "tie": false,
+      "name": "Milton High School",
+      "state": "GA"
+    },
+    {
+      "rank": 279,
+      "tie": false,
+      "name": "Carlmont High School",
+      "state": "CA"
+    },
+    {
+      "rank": 280,
+      "tie": false,
+      "name": "Nassau Virtual Franchise",
+      "state": "FL"
+    },
+    {
+      "rank": 281,
+      "tie": false,
+      "name": "Los Gatos High School",
+      "state": "CA"
+    },
+    {
+      "rank": 282,
+      "tie": false,
+      "name": "Bellevue High School",
+      "state": "WA"
+    },
+    {
+      "rank": 283,
+      "tie": false,
+      "name": "Deep Run High School",
+      "state": "VA"
+    },
+    {
+      "rank": 284,
+      "tie": false,
+      "name": "Pioneer High School",
+      "state": "MI"
+    },
+    {
+      "rank": 285,
+      "tie": false,
+      "name": "York Community High School",
+      "state": "IL"
+    },
+    {
+      "rank": 286,
+      "tie": false,
+      "name": "PCTI Stem Academy",
+      "state": "NJ"
+    },
+    {
+      "rank": 287,
+      "tie": false,
+      "name": "Liberty High School",
+      "state": "TX"
+    },
+    {
+      "rank": 288,
+      "tie": false,
+      "name": "Blue Valley West High School",
+      "state": "KS"
+    },
+    {
+      "rank": 289,
+      "tie": false,
+      "name": "Solon High School",
+      "state": "OH"
+    },
+    {
+      "rank": 290,
+      "tie": false,
+      "name": "Capistrano Valley High School",
+      "state": "CA"
+    },
+    {
+      "rank": 291,
+      "tie": false,
+      "name": "International School",
+      "state": "WA"
+    },
+    {
+      "rank": 292,
+      "tie": false,
+      "name": "Mt. Everest Academy",
+      "state": "CA"
+    },
+    {
+      "rank": 293,
+      "tie": false,
+      "name": "Lynbrook High School",
+      "state": "CA"
+    },
+    {
+      "rank": 294,
+      "tie": false,
+      "name": "Livingston Senior High School",
+      "state": "NJ"
+    },
+    {
+      "rank": 295,
+      "tie": false,
+      "name": "Interlake High School",
+      "state": "WA"
+    },
+    {
+      "rank": 296,
+      "tie": false,
+      "name": "Flower Mound High School",
+      "state": "TX"
+    },
+    {
+      "rank": 297,
+      "tie": false,
+      "name": "Prospect High School",
+      "state": "IL"
+    },
+    {
+      "rank": 298,
+      "tie": false,
+      "name": "Woodbridge High School",
+      "state": "CA"
+    },
+    {
+      "rank": 299,
+      "tie": false,
+      "name": "Don Soffer Aventura High School",
+      "state": "FL"
+    },
+    {
+      "rank": 300,
+      "tie": false,
+      "name": "Davis Senior High School",
+      "state": "CA"
+    },
+    {
+      "rank": 301,
+      "tie": false,
+      "name": "Skyline High School",
+      "state": "MI"
+    },
+    {
+      "rank": 302,
+      "tie": false,
+      "name": "Walter Johnson High School",
+      "state": "MD"
+    },
+    {
+      "rank": 303,
+      "tie": false,
+      "name": "Nicolet Union High School",
+      "state": "WI"
+    },
+    {
+      "rank": 304,
+      "tie": false,
+      "name": "Homewood High School",
+      "state": "AL"
+    },
+    {
+      "rank": 305,
+      "tie": false,
+      "name": "Deerfield High School",
+      "state": "IL"
+    },
+    {
+      "rank": 306,
+      "tie": false,
+      "name": "Terra Environmental Research Institute",
+      "state": "FL"
+    },
+    {
+      "rank": 307,
+      "tie": false,
+      "name": "Chaparral Star Academy",
+      "state": "TX"
+    },
+    {
+      "rank": 308,
+      "tie": false,
+      "name": "Bethpage Senior High School",
+      "state": "NY"
+    },
+    {
+      "rank": 309,
+      "tie": false,
+      "name": "Reedy High School",
+      "state": "TX"
+    },
+    {
+      "rank": 310,
+      "tie": false,
+      "name": "Irma Lerma Rangel Young Women's Leadership School",
+      "state": "TX"
+    },
+    {
+      "rank": 311,
+      "tie": false,
+      "name": "Hudson High School",
+      "state": "OH"
+    },
+    {
+      "rank": 312,
+      "tie": false,
+      "name": "Amador Valley High School",
+      "state": "CA"
+    },
+    {
+      "rank": 313,
+      "tie": false,
+      "name": "Oak Park High School",
+      "state": "CA"
+    },
+    {
+      "rank": 314,
+      "tie": false,
+      "name": "Northern Highlands Regional High School",
+      "state": "NJ",
+      "city": "Allendale"
+    },
+    {
+      "rank": 315,
+      "tie": false,
+      "name": "Great Neck North High School",
+      "state": "NY"
+    },
+    {
+      "rank": 316,
+      "tie": false,
+      "name": "Harriton Senior High School",
+      "state": "PA"
+    },
+    {
+      "rank": 317,
+      "tie": false,
+      "name": "McIntosh High School",
+      "state": "GA"
+    },
+    {
+      "rank": 318,
+      "tie": false,
+      "name": "San Juan College High School",
+      "state": "NM"
+    },
+    {
+      "rank": 319,
+      "tie": false,
+      "name": "Williamsville East High School",
+      "state": "NY"
+    },
+    {
+      "rank": 320,
+      "tie": false,
+      "name": "Lower Merion High School",
+      "state": "PA"
+    },
+    {
+      "rank": 321,
+      "tie": false,
+      "name": "Huron High School",
+      "state": "MI"
+    },
+    {
+      "rank": 322,
+      "tie": false,
+      "name": "Newark Charter School",
+      "state": "DE"
+    },
+    {
+      "rank": 323,
+      "tie": false,
+      "name": "Palm Beach Virtual School",
+      "state": "FL"
+    },
+    {
+      "rank": 324,
+      "tie": false,
+      "name": "Middle College High School",
+      "state": "CA"
+    },
+    {
+      "rank": 325,
+      "tie": false,
+      "name": "Denmark High School",
+      "state": "GA"
+    },
+    {
+      "rank": 326,
+      "tie": false,
+      "name": "Bethesda-Chevy Chase High School",
+      "state": "MD"
+    },
+    {
+      "rank": 327,
+      "tie": false,
+      "name": "Memorial High School",
+      "state": "TX"
+    },
+    {
+      "rank": 328,
+      "tie": false,
+      "name": "Sharon High School",
+      "state": "MA"
+    },
+    {
+      "rank": 329,
+      "tie": false,
+      "name": "Middle College High School",
+      "state": "CA"
+    },
+    {
+      "rank": 330,
+      "tie": false,
+      "name": "Alabama School of Fine Arts",
+      "state": "AL"
+    },
+    {
+      "rank": 331,
+      "tie": false,
+      "name": "North Oconee High School",
+      "state": "GA"
+    },
+    {
+      "rank": 332,
+      "tie": false,
+      "name": "Arcadia High School",
+      "state": "CA"
+    },
+    {
+      "rank": 333,
+      "tie": false,
+      "name": "Washtenaw International High School",
+      "state": "MI"
+    },
+    {
+      "rank": 334,
+      "tie": false,
+      "name": "Northwood High School",
+      "state": "CA"
+    },
+    {
+      "rank": 335,
+      "tie": false,
+      "name": "New Century Technology High School",
+      "state": "AL"
+    },
+    {
+      "rank": 336,
+      "tie": false,
+      "name": "Haynes Academy School for Advanced Studies",
+      "state": "LA"
+    },
+    {
+      "rank": 337,
+      "tie": false,
+      "name": "Centennial High School",
+      "state": "TX"
+    },
+    {
+      "rank": 338,
+      "tie": false,
+      "name": "Oxford Academy",
+      "state": "CA"
+    },
+    {
+      "rank": 339,
+      "tie": false,
+      "name": "STEM Academy at Svt",
+      "state": "WA"
+    },
+    {
+      "rank": 340,
+      "tie": false,
+      "name": "Manhattan Hunter Science High School",
+      "state": "NY"
+    },
+    {
+      "rank": 341,
+      "tie": false,
+      "name": "Cambridge Virtual Academy",
+      "state": "CA",
+      "city": "Anaheim"
+    },
+    {
+      "rank": 342,
+      "tie": false,
+      "name": "Princeton High School",
+      "state": "NJ"
+    },
+    {
+      "rank": 343,
+      "tie": false,
+      "name": "Granite Bay High School",
+      "state": "CA"
+    },
+    {
+      "rank": 344,
+      "tie": false,
+      "name": "L&N STEM Academy",
+      "state": "TN"
+    },
+    {
+      "rank": 345,
+      "tie": false,
+      "name": "Edgemont Junior/Senior High School",
+      "state": "NY"
+    },
+    {
+      "rank": 346,
+      "tie": false,
+      "name": "Naples Classical Academy",
+      "state": "FL"
+    },
+    {
+      "rank": 347,
+      "tie": false,
+      "name": "Telra Institute",
+      "state": "NC"
+    },
+    {
+      "rank": 348,
+      "tie": false,
+      "name": "Escambia Virtual Academy Franchise",
+      "state": "FL"
+    },
+    {
+      "rank": 349,
+      "tie": false,
+      "name": "Blue Valley High School",
+      "state": "KS"
+    },
+    {
+      "rank": 350,
+      "tie": false,
+      "name": "Blue Valley Northwest High School",
+      "state": "KS"
+    },
+    {
+      "rank": 351,
+      "tie": false,
+      "name": "Mira Costa High School",
+      "state": "CA"
+    },
+    {
+      "rank": 352,
+      "tie": false,
+      "name": "BASIS Goodyear",
+      "state": "AZ"
+    },
+    {
+      "rank": 353,
+      "tie": false,
+      "name": "Yorba Linda High School",
+      "state": "CA"
+    },
+    {
+      "rank": 354,
+      "tie": false,
+      "name": "Wakeland High School",
+      "state": "TX"
+    },
+    {
+      "rank": 355,
+      "tie": false,
+      "name": "Okemos High School",
+      "state": "MI"
+    },
+    {
+      "rank": 356,
+      "tie": false,
+      "name": "Tomball Memorial High School",
+      "state": "TX"
+    },
+    {
+      "rank": 357,
+      "tie": false,
+      "name": "Mt. Lebanon Senior High School",
+      "state": "PA"
+    },
+    {
+      "rank": 358,
+      "tie": false,
+      "name": "Vista Alternative School",
+      "state": "CA"
+    },
+    {
+      "rank": 359,
+      "tie": false,
+      "name": "San Marino High School",
+      "state": "CA"
+    },
+    {
+      "rank": 360,
+      "tie": false,
+      "name": "Renaissance High School",
+      "state": "ID"
+    },
+    {
+      "rank": 361,
+      "tie": false,
+      "name": "Brookfield East High School",
+      "state": "WI"
+    },
+    {
+      "rank": 362,
+      "tie": false,
+      "name": "Millburn High School",
+      "state": "NJ"
+    },
+    {
+      "rank": 363,
+      "tie": false,
+      "name": "Westborough High School",
+      "state": "MA"
+    },
+    {
+      "rank": 364,
+      "tie": false,
+      "name": "Mountain Lakes High School",
+      "state": "NJ"
+    },
+    {
+      "rank": 365,
+      "tie": false,
+      "name": "West Campus",
+      "state": "CA"
+    },
+    {
+      "rank": 366,
+      "tie": false,
+      "name": "Bexley High School",
+      "state": "OH"
+    },
+    {
+      "rank": 367,
+      "tie": false,
+      "name": "Jordan High School",
+      "state": "TX"
+    },
+    {
+      "rank": 368,
+      "tie": false,
+      "name": "Cupertino High School",
+      "state": "CA"
+    },
+    {
+      "rank": 369,
+      "tie": false,
+      "name": "William Mason High School",
+      "state": "OH"
+    },
+    {
+      "rank": 370,
+      "tie": false,
+      "name": "Pelham Memorial High School",
+      "state": "NY"
+    },
+    {
+      "rank": 371,
+      "tie": false,
+      "name": "Hanover High School",
+      "state": "NH"
+    },
+    {
+      "rank": 372,
+      "tie": false,
+      "name": "James Madison High School",
+      "state": "VA"
+    },
+    {
+      "rank": 373,
+      "tie": false,
+      "name": "Mariemont High School",
+      "state": "OH"
+    },
+    {
+      "rank": 374,
+      "tie": false,
+      "name": "Niles North High School",
+      "state": "IL"
+    },
+    {
+      "rank": 375,
+      "tie": false,
+      "name": "Maine School of Science & Mathematics",
+      "state": "ME"
+    },
+    {
+      "rank": 376,
+      "tie": false,
+      "name": "Martin Luther King Jr. Magnet High School",
+      "state": "TN"
+    },
+    {
+      "rank": 377,
+      "tie": false,
+      "name": "Utah County Academy of Sciences (UCAS)",
+      "state": "UT"
+    },
+    {
+      "rank": 378,
+      "tie": false,
+      "name": "Booker T. Washington HS for the Performing and Visual Arts",
+      "state": "TX"
+    },
+    {
+      "rank": 379,
+      "tie": false,
+      "name": "Crescenta Valley High School",
+      "state": "CA"
+    },
+    {
+      "rank": 380,
+      "tie": false,
+      "name": "Academy of Health Sciences at PGCC",
+      "state": "MD"
+    },
+    {
+      "rank": 381,
+      "tie": false,
+      "name": "Mission Early College High",
+      "state": "CA"
+    },
+    {
+      "rank": 382,
+      "tie": false,
+      "name": "The Beacon School",
+      "state": "NY"
+    },
+    {
+      "rank": 383,
+      "tie": false,
+      "name": "P.K. Yonge Developmental Research School",
+      "state": "FL"
+    },
+    {
+      "rank": 384,
+      "tie": false,
+      "name": "Arizona Agribusiness & Equine Center - Estrella",
+      "state": "AZ"
+    },
+    {
+      "rank": 385,
+      "tie": false,
+      "name": "Mt. Brook High School",
+      "state": "AL"
+    },
+    {
+      "rank": 386,
+      "tie": false,
+      "name": "Orlando Science Middle/High Charter School",
+      "state": "FL"
+    },
+    {
+      "rank": 387,
+      "tie": false,
+      "name": "The Middle College at GTCC - Jamestown",
+      "state": "NC"
+    },
+    {
+      "rank": 388,
+      "tie": false,
+      "name": "Meridian Medical Arts Charter School",
+      "state": "ID"
+    },
+    {
+      "rank": 389,
+      "tie": false,
+      "name": "Avon High School",
+      "state": "CT"
+    },
+    {
+      "rank": 390,
+      "tie": false,
+      "name": "Doral Academy Charter High School",
+      "state": "FL"
+    },
+    {
+      "rank": 391,
+      "tie": false,
+      "name": "Da Vinci Communications High School",
+      "state": "CA"
+    },
+    {
+      "rank": 392,
+      "tie": false,
+      "name": "Bard High School Early College",
+      "state": "NY"
+    },
+    {
+      "rank": 393,
+      "tie": false,
+      "name": "Cypress Ranch High School",
+      "state": "TX"
+    },
+    {
+      "rank": 394,
+      "tie": false,
+      "name": "Summit Senior High School",
+      "state": "NJ"
+    },
+    {
+      "rank": 395,
+      "tie": false,
+      "name": "Sage Creek High School",
+      "state": "CA"
+    },
+    {
+      "rank": 396,
+      "tie": false,
+      "name": "West Windsor-Plainsboro High School North",
+      "state": "NJ"
+    },
+    {
+      "rank": 397,
+      "tie": false,
+      "name": "West Springfield High School",
+      "state": "VA"
+    },
+    {
+      "rank": 398,
+      "tie": false,
+      "name": "Glenda Dawson High School",
+      "state": "TX"
+    },
+    {
+      "rank": 399,
+      "tie": false,
+      "name": "Alameda Science and Technology Institute",
+      "state": "CA"
+    },
+    {
+      "rank": 400,
+      "tie": false,
+      "name": "Needham High School",
+      "state": "MA"
+    },
+    {
+      "rank": 401,
+      "tie": false,
+      "name": "Glenbard West High School",
+      "state": "IL"
+    },
+    {
+      "rank": 402,
+      "tie": false,
+      "name": "Edison Academy Magnet School",
+      "state": "NJ"
+    },
+    {
+      "rank": 403,
+      "tie": false,
+      "name": "Stockton Unified Early College Academy",
+      "state": "CA"
+    },
+    {
+      "rank": 404,
+      "tie": false,
+      "name": "International Studies Preparatory Academy",
+      "state": "FL"
+    },
+    {
+      "rank": 405,
+      "tie": false,
+      "name": "Ward Melville Senior High School",
+      "state": "NY"
+    },
+    {
+      "rank": 406,
+      "tie": false,
+      "name": "Santa Monica High School",
+      "state": "CA"
+    },
+    {
+      "rank": 407,
+      "tie": false,
+      "name": "Whitefish Bay High School",
+      "state": "WI"
+    },
+    {
+      "rank": 408,
+      "tie": false,
+      "name": "Westlake High School",
+      "state": "CA"
+    },
+    {
+      "rank": 409,
+      "tie": false,
+      "name": "Toledo Pre-Medical and Health Science Academy",
+      "state": "OH"
+    },
+    {
+      "rank": 410,
+      "tie": false,
+      "name": "Tesoro High School",
+      "state": "CA"
+    },
+    {
+      "rank": 411,
+      "tie": false,
+      "name": "Keller Collegiate Academy",
+      "state": "TX"
+    },
+    {
+      "rank": 412,
+      "tie": false,
+      "name": "Lyons Township High School",
+      "state": "IL"
+    },
+    {
+      "rank": 413,
+      "tie": false,
+      "name": "Marine Academy of Science & Technology",
+      "state": "NJ"
+    },
+    {
+      "rank": 414,
+      "tie": false,
+      "name": "Acton-Boxborough Regional High School",
+      "state": "MA"
+    },
+    {
+      "rank": 415,
+      "tie": false,
+      "name": "John Champe High School",
+      "state": "VA"
+    },
+    {
+      "rank": 416,
+      "tie": false,
+      "name": "Lincoln-Sudbury Regional High School",
+      "state": "MA"
+    },
+    {
+      "rank": 417,
+      "tie": false,
+      "name": "Patrick F. Taylor Science & Technology Academy",
+      "state": "LA"
+    },
+    {
+      "rank": 418,
+      "tie": false,
+      "name": "Hill Country College Prep H.S.",
+      "state": "TX"
+    },
+    {
+      "rank": 419,
+      "tie": false,
+      "name": "Academic Magnet High School",
+      "state": "SC",
+      "city": "North Charleston"
+    },
+    {
+      "rank": 420,
+      "tie": false,
+      "name": "Great Hearts Academies - Veritas Preparatory",
+      "state": "AZ"
+    },
+    {
+      "rank": 421,
+      "tie": false,
+      "name": "Round Rock High School",
+      "state": "TX"
+    },
+    {
+      "rank": 422,
+      "tie": false,
+      "name": "Ponte Vedra High School",
+      "state": "FL"
+    },
+    {
+      "rank": 423,
+      "tie": false,
+      "name": "Clear Lake High School",
+      "state": "TX"
+    },
+    {
+      "rank": 424,
+      "tie": false,
+      "name": "Lincoln High School",
+      "state": "WA"
+    },
+    {
+      "rank": 425,
+      "tie": false,
+      "name": "Middleton High School",
+      "state": "WI"
+    },
+    {
+      "rank": 426,
+      "tie": false,
+      "name": "Spanish River Community High School",
+      "state": "FL"
+    },
+    {
+      "rank": 427,
+      "tie": false,
+      "name": "Connecting Waters Charter - East Bay",
+      "state": "CA"
+    },
+    {
+      "rank": 428,
+      "tie": false,
+      "name": "Fox Chapel Area High School",
+      "state": "PA"
+    },
+    {
+      "rank": 429,
+      "tie": false,
+      "name": "Downtown Magnets High School",
+      "state": "CA"
+    },
+    {
+      "rank": 430,
+      "tie": false,
+      "name": "Gilbert Classical Academy High School",
+      "state": "AZ"
+    },
+    {
+      "rank": 431,
+      "tie": false,
+      "name": "Walnut Hills High School",
+      "state": "OH"
+    },
+    {
+      "rank": 432,
+      "tie": false,
+      "name": "Laguna Beach High School",
+      "state": "CA"
+    },
+    {
+      "rank": 433,
+      "tie": false,
+      "name": "Design Science Middle College High School",
+      "state": "CA"
+    },
+    {
+      "rank": 434,
+      "tie": false,
+      "name": "Haas Hall Academy at the Lane (Rogers)",
+      "state": "AR"
+    },
+    {
+      "rank": 435,
+      "tie": false,
+      "name": "Research Triangle High School",
+      "state": "NC"
+    },
+    {
+      "rank": 436,
+      "tie": false,
+      "name": "Sheridan Technical Center - High School",
+      "state": "FL"
+    },
+    {
+      "rank": 437,
+      "tie": false,
+      "name": "The Woodlands High School",
+      "state": "TX"
+    },
+    {
+      "rank": 438,
+      "tie": false,
+      "name": "Ridgefield High School",
+      "state": "CT"
+    },
+    {
+      "rank": 439,
+      "tie": false,
+      "name": "Redwood High School",
+      "state": "CA"
+    },
+    {
+      "rank": 440,
+      "tie": false,
+      "name": "Henderson Collegiate",
+      "state": "NC"
+    },
+    {
+      "rank": 441,
+      "tie": false,
+      "name": "Highland Park High School",
+      "state": "TX"
+    },
+    {
+      "rank": 442,
+      "tie": false,
+      "name": "New Hope-Solebury High School",
+      "state": "PA"
+    },
+    {
+      "rank": 443,
+      "tie": false,
+      "name": "Haas Hall Academy Bentonville",
+      "state": "AR"
+    },
+    {
+      "rank": 444,
+      "tie": false,
+      "name": "The High School at Moorpark College",
+      "state": "CA"
+    },
+    {
+      "rank": 445,
+      "tie": false,
+      "name": "Paul Duke STEM High School",
+      "state": "GA"
+    },
+    {
+      "rank": 446,
+      "tie": false,
+      "name": "Ardrey Kell High School",
+      "state": "NC"
+    },
+    {
+      "rank": 447,
+      "tie": false,
+      "name": "Wilson Early College Academy",
+      "state": "NC"
+    },
+    {
+      "rank": 448,
+      "tie": false,
+      "name": "Cold Spring Harbor High School",
+      "state": "NY"
+    },
+    {
+      "rank": 449,
+      "tie": false,
+      "name": "International Academy of Macomb",
+      "state": "MI"
+    },
+    {
+      "rank": 450,
+      "tie": false,
+      "name": "Briarcliff High School",
+      "state": "NY"
+    },
+    {
+      "rank": 451,
+      "tie": false,
+      "name": "Great Oak High School",
+      "state": "CA"
+    },
+    {
+      "rank": 452,
+      "tie": false,
+      "name": "State College Area High School",
+      "state": "PA"
+    },
+    {
+      "rank": 453,
+      "tie": false,
+      "name": "University High School",
+      "state": "IL"
+    },
+    {
+      "rank": 454,
+      "tie": false,
+      "name": "Chantilly High School",
+      "state": "VA"
+    },
+    {
+      "rank": 455,
+      "tie": false,
+      "name": "Booker T. Washington High School",
+      "state": "OK"
+    },
+    {
+      "rank": 456,
+      "tie": false,
+      "name": "Great Hearts Academies - Anthem",
+      "state": "AZ"
+    },
+    {
+      "rank": 457,
+      "tie": false,
+      "name": "Pacific Collegiate Charter School",
+      "state": "CA"
+    },
+    {
+      "rank": 458,
+      "tie": false,
+      "name": "The Willow School New Orleans",
+      "state": "LA"
+    },
+    {
+      "rank": 459,
+      "tie": false,
+      "name": "Sandhoke Early College",
+      "state": "NC"
+    },
+    {
+      "rank": 460,
+      "tie": false,
+      "name": "HCS Early College High School",
+      "state": "SC"
+    },
+    {
+      "rank": 461,
+      "tie": false,
+      "name": "Hamilton High School",
+      "state": "AZ"
+    },
+    {
+      "rank": 462,
+      "tie": false,
+      "name": "Foothill High School",
+      "state": "CA"
+    },
+    {
+      "rank": 463,
+      "tie": false,
+      "name": "Karl G. Maeser Preparatory Academy",
+      "state": "UT"
+    },
+    {
+      "rank": 464,
+      "tie": false,
+      "name": "Mills High School",
+      "state": "CA"
+    },
+    {
+      "rank": 465,
+      "tie": false,
+      "name": "Olentangy High School",
+      "state": "OH"
+    },
+    {
+      "rank": 466,
+      "tie": false,
+      "name": "Cambridge Rindge & Latin School",
+      "state": "MA"
+    },
+    {
+      "rank": 467,
+      "tie": false,
+      "name": "Farmington High School",
+      "state": "CT"
+    },
+    {
+      "rank": 468,
+      "tie": false,
+      "name": "Wyoming High School",
+      "state": "OH"
+    },
+    {
+      "rank": 469,
+      "tie": false,
+      "name": "Ardsley High School",
+      "state": "NY"
+    },
+    {
+      "rank": 470,
+      "tie": false,
+      "name": "George W. Hewlett High School",
+      "state": "NY"
+    },
+    {
+      "rank": 471,
+      "tie": false,
+      "name": "Fiorello H. LaGuardia High School",
+      "state": "NY"
+    },
+    {
+      "rank": 472,
+      "tie": false,
+      "name": "Tappan Zee High School",
+      "state": "NY"
+    },
+    {
+      "rank": 473,
+      "tie": false,
+      "name": "Libertyville High School",
+      "state": "IL"
+    },
+    {
+      "rank": 474,
+      "tie": false,
+      "name": "Wheaton Warrenville South High School",
+      "state": "IL"
+    },
+    {
+      "rank": 475,
+      "tie": false,
+      "name": "Sturgis Charter Public School",
+      "state": "MA"
+    },
+    {
+      "rank": 476,
+      "tie": false,
+      "name": "Mercer Island High School",
+      "state": "WA"
+    },
+    {
+      "rank": 477,
+      "tie": false,
+      "name": "Escondido Charter High School",
+      "state": "CA"
+    },
+    {
+      "rank": 478,
+      "tie": false,
+      "name": "Herron High School",
+      "state": "IN"
+    },
+    {
+      "rank": 479,
+      "tie": false,
+      "name": "City High Middle School",
+      "state": "MI"
+    },
+    {
+      "rank": 480,
+      "tie": false,
+      "name": "Marvin Ridge High School",
+      "state": "NC"
+    },
+    {
+      "rank": 481,
+      "tie": false,
+      "name": "Western Center Academy",
+      "state": "CA"
+    },
+    {
+      "rank": 482,
+      "tie": false,
+      "name": "Adrian Wilcox High School",
+      "state": "CA"
+    },
+    {
+      "rank": 483,
+      "tie": false,
+      "name": "Community High School",
+      "state": "MI"
+    },
+    {
+      "rank": 484,
+      "tie": false,
+      "name": "Wilton High School",
+      "state": "CT"
+    },
+    {
+      "rank": 485,
+      "tie": false,
+      "name": "Briar Woods High School",
+      "state": "VA"
+    },
+    {
+      "rank": 486,
+      "tie": false,
+      "name": "The Preuss School UC San Diego",
+      "state": "CA"
+    },
+    {
+      "rank": 487,
+      "tie": false,
+      "name": "Corona Del Mar High School",
+      "state": "CA"
+    },
+    {
+      "rank": 488,
+      "tie": false,
+      "name": "Walt Whitman High School",
+      "state": "NY"
+    },
+    {
+      "rank": 489,
+      "tie": false,
+      "name": "W. T. Woodson High School",
+      "state": "VA"
+    },
+    {
+      "rank": 490,
+      "tie": false,
+      "name": "NYC Lab High School for Collaborative Studies",
+      "state": "NY"
+    },
+    {
+      "rank": 491,
+      "tie": false,
+      "name": "Central Bucks High School - East",
+      "state": "PA"
+    },
+    {
+      "rank": 492,
+      "tie": false,
+      "name": "Rock Ridge High School",
+      "state": "VA"
+    },
+    {
+      "rank": 493,
+      "tie": false,
+      "name": "Rancho Cucamonga High School",
+      "state": "CA"
+    },
+    {
+      "rank": 494,
+      "tie": false,
+      "name": "Thomas Edison EnergySmart Charter School",
+      "state": "NJ"
+    },
+    {
+      "rank": 495,
+      "tie": false,
+      "name": "Homestead High School",
+      "state": "CA"
+    },
+    {
+      "rank": 496,
+      "tie": false,
+      "name": "Brookwood High School",
+      "state": "GA"
+    },
+    {
+      "rank": 497,
+      "tie": false,
+      "name": "San Dieguito High Academy",
+      "state": "CA"
+    },
+    {
+      "rank": 498,
+      "tie": false,
+      "name": "School for Advanced Studies",
+      "state": "FL"
+    },
+    {
+      "rank": 499,
+      "tie": false,
+      "name": "Academy of the Redwoods Early College High School",
+      "state": "CA"
+    },
+    {
+      "rank": 500,
+      "tie": false,
+      "name": "Collegiate High School at Northwest Florida State College",
+      "state": "FL"
+    },
+    {
+      "rank": 501,
+      "tie": false,
+      "name": "Garden City High School",
+      "state": "NY"
+    },
+    {
+      "rank": 502,
+      "tie": false,
+      "name": "Connecticut International Baccalaureate Academy",
+      "state": "CT"
+    },
+    {
+      "rank": 503,
+      "tie": false,
+      "name": "Scholars' Academy",
+      "state": "NY"
+    },
+    {
+      "rank": 504,
+      "tie": false,
+      "name": "Grapevine High School",
+      "state": "TX"
+    },
+    {
+      "rank": 505,
+      "tie": false,
+      "name": "Brentwood High School",
+      "state": "TN"
+    },
+    {
+      "rank": 506,
+      "tie": false,
+      "name": "Wellington C. Mepham High School",
+      "state": "NY"
+    },
+    {
+      "rank": 507,
+      "tie": false,
+      "name": "East Mountain High School",
+      "state": "NM"
+    },
+    {
+      "rank": 508,
+      "tie": false,
+      "name": "Newton South High School",
+      "state": "MA"
+    },
+    {
+      "rank": 509,
+      "tie": false,
+      "name": "James Clemens High School",
+      "state": "AL"
+    },
+    {
+      "rank": 510,
+      "tie": false,
+      "name": "Clovis North High School",
+      "state": "CA"
+    },
+    {
+      "rank": 511,
+      "tie": false,
+      "name": "Metro High School",
+      "state": "MO"
+    },
+    {
+      "rank": 512,
+      "tie": false,
+      "name": "Wheaton North High School",
+      "state": "IL"
+    },
+    {
+      "rank": 513,
+      "tie": false,
+      "name": "Broward Virtual School",
+      "state": "FL"
+    },
+    {
+      "rank": 514,
+      "tie": false,
+      "name": "Niles West High School",
+      "state": "IL"
+    },
+    {
+      "rank": 515,
+      "tie": false,
+      "name": "Talkington School for Young Women Leaders",
+      "state": "TX"
+    },
+    {
+      "rank": 516,
+      "tie": false,
+      "name": "Urbana High School",
+      "state": "MD"
+    },
+    {
+      "rank": 517,
+      "tie": false,
+      "name": "Paxon School for Advanced Studies",
+      "state": "FL"
+    },
+    {
+      "rank": 518,
+      "tie": false,
+      "name": "Oak Park & River Forest High School",
+      "state": "IL"
+    },
+    {
+      "rank": 519,
+      "tie": false,
+      "name": "Munster High School",
+      "state": "IN"
+    },
+    {
+      "rank": 520,
+      "tie": false,
+      "name": "Westfield High School",
+      "state": "IN"
+    },
+    {
+      "rank": 521,
+      "tie": false,
+      "name": "Appoquinimink High School",
+      "state": "DE"
+    },
+    {
+      "rank": 522,
+      "tie": false,
+      "name": "El Segundo High School",
+      "state": "CA"
+    },
+    {
+      "rank": 523,
+      "tie": false,
+      "name": "Harlem Village Academies East",
+      "state": "NY"
+    },
+    {
+      "rank": 524,
+      "tie": false,
+      "name": "Santa Susana High School",
+      "state": "CA"
+    },
+    {
+      "rank": 525,
+      "tie": false,
+      "name": "High Tech High School",
+      "state": "NJ"
+    },
+    {
+      "rank": 526,
+      "tie": false,
+      "name": "Midtown High School",
+      "state": "GA"
+    },
+    {
+      "rank": 527,
+      "tie": false,
+      "name": "Jose Marti MAST 6-12 Academy",
+      "state": "FL"
+    },
+    {
+      "rank": 528,
+      "tie": false,
+      "name": "Lemont Township High School",
+      "state": "IL"
+    },
+    {
+      "rank": 529,
+      "tie": false,
+      "name": "Sycamore High School",
+      "state": "OH"
+    },
+    {
+      "rank": 530,
+      "tie": false,
+      "name": "Bridgeland High School",
+      "state": "TX"
+    },
+    {
+      "rank": 531,
+      "tie": false,
+      "name": "Sanford H. Calhoun High School",
+      "state": "NY"
+    },
+    {
+      "rank": 532,
+      "tie": false,
+      "name": "Central Coast New Tech High School",
+      "state": "CA"
+    },
+    {
+      "rank": 533,
+      "tie": false,
+      "name": "Windermere High School",
+      "state": "FL"
+    },
+    {
+      "rank": 534,
+      "tie": false,
+      "name": "Scripps Ranch High School",
+      "state": "CA"
+    },
+    {
+      "rank": 535,
+      "tie": false,
+      "name": "Brighton High School",
+      "state": "NY"
+    },
+    {
+      "rank": 536,
+      "tie": false,
+      "name": "Cooper City High School",
+      "state": "FL"
+    },
+    {
+      "rank": 537,
+      "tie": false,
+      "name": "Chatham High School",
+      "state": "NJ"
+    },
+    {
+      "rank": 538,
+      "tie": false,
+      "name": "Westlake Academy",
+      "state": "TX"
+    },
+    {
+      "rank": 539,
+      "tie": false,
+      "name": "Concord Carlisle High School",
+      "state": "MA"
+    },
+    {
+      "rank": 540,
+      "tie": false,
+      "name": "Lovejoy High School",
+      "state": "TX"
+    },
+    {
+      "rank": 541,
+      "tie": false,
+      "name": "Fairfield Warde High School",
+      "state": "CT"
+    },
+    {
+      "rank": 542,
+      "tie": false,
+      "name": "San Mateo High School",
+      "state": "CA"
+    },
+    {
+      "rank": 543,
+      "tie": false,
+      "name": "Lemoore Middle College High School",
+      "state": "CA"
+    },
+    {
+      "rank": 544,
+      "tie": false,
+      "name": "Horace Greeley High School",
+      "state": "NY"
+    },
+    {
+      "rank": 545,
+      "tie": false,
+      "name": "San Juan Hills High School",
+      "state": "CA"
+    },
+    {
+      "rank": 546,
+      "tie": false,
+      "name": "Zionsville Community High School",
+      "state": "IN"
+    },
+    {
+      "rank": 547,
+      "tie": false,
+      "name": "Eden Prairie High School",
+      "state": "MN"
+    },
+    {
+      "rank": 548,
+      "tie": false,
+      "name": "Foothill Technology High School",
+      "state": "CA"
+    },
+    {
+      "rank": 549,
+      "tie": false,
+      "name": "Middle College High School",
+      "state": "CA"
+    },
+    {
+      "rank": 550,
+      "tie": false,
+      "name": "Blind Brook High School",
+      "state": "NY"
+    },
+    {
+      "rank": 551,
+      "tie": false,
+      "name": "Shorewood High School",
+      "state": "WI"
+    },
+    {
+      "rank": 552,
+      "tie": false,
+      "name": "Brookfield Central High School",
+      "state": "WI"
+    },
+    {
+      "rank": 553,
+      "tie": false,
+      "name": "Winchester High School",
+      "state": "MA"
+    },
+    {
+      "rank": 554,
+      "tie": false,
+      "name": "Stargate Charter School",
+      "state": "CO"
+    },
+    {
+      "rank": 555,
+      "tie": false,
+      "name": "Los Angeles Center for Enriched Studies",
+      "state": "CA"
+    },
+    {
+      "rank": 556,
+      "tie": false,
+      "name": "Renaissance Arts Academy",
+      "state": "CA"
+    },
+    {
+      "rank": 557,
+      "tie": false,
+      "name": "Health Careers High School",
+      "state": "TX"
+    },
+    {
+      "rank": 558,
+      "tie": false,
+      "name": "Reagan High School",
+      "state": "TX"
+    },
+    {
+      "rank": 559,
+      "tie": false,
+      "name": "Portola High School",
+      "state": "CA"
+    },
+    {
+      "rank": 560,
+      "tie": false,
+      "name": "Richland Collegiate High School",
+      "state": "TX"
+    },
+    {
+      "rank": 561,
+      "tie": false,
+      "name": "Great Hearts - Scottsdale Preparatory Academy",
+      "state": "AZ"
+    },
+    {
+      "rank": 562,
+      "tie": false,
+      "name": "Baruch College Campus High School",
+      "state": "NY"
+    },
+    {
+      "rank": 563,
+      "tie": false,
+      "name": "D'Evelyn Junior/Senior High School",
+      "state": "CO"
+    },
+    {
+      "rank": 564,
+      "tie": false,
+      "name": "Metuchen High School",
+      "state": "NJ"
+    },
+    {
+      "rank": 565,
+      "tie": false,
+      "name": "West Boca Raton High School",
+      "state": "FL"
+    },
+    {
+      "rank": 566,
+      "tie": false,
+      "name": "Excel Academy Charter School",
+      "state": "CA"
+    },
+    {
+      "rank": 567,
+      "tie": false,
+      "name": "Western School of Technology & Environmental Science",
+      "state": "MD"
+    },
+    {
+      "rank": 568,
+      "tie": false,
+      "name": "Lake Norman Charter School",
+      "state": "NC"
+    },
+    {
+      "rank": 569,
+      "tie": false,
+      "name": "William G. Enloe High School",
+      "state": "NC"
+    },
+    {
+      "rank": 570,
+      "tie": false,
+      "name": "Jenks High School",
+      "state": "OK"
+    },
+    {
+      "rank": 571,
+      "tie": false,
+      "name": "Aiken Scholars Academy",
+      "state": "SC"
+    },
+    {
+      "rank": 572,
+      "tie": false,
+      "name": "Washtenaw Technical Middle College",
+      "state": "MI"
+    },
+    {
+      "rank": 573,
+      "tie": false,
+      "name": "Wylie E. Groves High School",
+      "state": "MI"
+    },
+    {
+      "rank": 574,
+      "tie": false,
+      "name": "Harbor Teacher Preparation Academy",
+      "state": "CA"
+    },
+    {
+      "rank": 575,
+      "tie": false,
+      "name": "Heritage High School",
+      "state": "TX"
+    },
+    {
+      "rank": 576,
+      "tie": false,
+      "name": "Highland School of Technology",
+      "state": "NC"
+    },
+    {
+      "rank": 577,
+      "tie": false,
+      "name": "New Albany High School",
+      "state": "OH"
+    },
+    {
+      "rank": 578,
+      "tie": false,
+      "name": "Independence High School",
+      "state": "TX"
+    },
+    {
+      "rank": 579,
+      "tie": false,
+      "name": "La Jolla High School",
+      "state": "CA"
+    },
+    {
+      "rank": 580,
+      "tie": false,
+      "name": "Upper St. Clair High School",
+      "state": "PA"
+    },
+    {
+      "rank": 581,
+      "tie": false,
+      "name": "Millennium 6-12 Collegiate Academy",
+      "state": "FL"
+    },
+    {
+      "rank": 582,
+      "tie": false,
+      "name": "Walnut Grove High School",
+      "state": "TX"
+    },
+    {
+      "rank": 583,
+      "tie": false,
+      "name": "Wayland High School",
+      "state": "MA"
+    },
+    {
+      "rank": 584,
+      "tie": false,
+      "name": "Plainview-Old Bethpage John F. Kennedy High School",
+      "state": "NY"
+    },
+    {
+      "rank": 585,
+      "tie": false,
+      "name": "Beachwood High School",
+      "state": "OH"
+    },
+    {
+      "rank": 586,
+      "tie": false,
+      "name": "Chapel Hill High School",
+      "state": "NC"
+    },
+    {
+      "rank": 587,
+      "tie": false,
+      "name": "Vista Ridge High School",
+      "state": "TX"
+    },
+    {
+      "rank": 588,
+      "tie": false,
+      "name": "Community H.S. District 99 - North H.S.",
+      "state": "IL"
+    },
+    {
+      "rank": 589,
+      "tie": false,
+      "name": "Strath Haven High School",
+      "state": "PA"
+    },
+    {
+      "rank": 590,
+      "tie": false,
+      "name": "Early College High School",
+      "state": "TX"
+    },
+    {
+      "rank": 591,
+      "tie": false,
+      "name": "Isaac Bear Early College High School",
+      "state": "NC"
+    },
+    {
+      "rank": 592,
+      "tie": false,
+      "name": "Spring Hill High School",
+      "state": "SC"
+    },
+    {
+      "rank": 593,
+      "tie": false,
+      "name": "Dayton Regional STEM School",
+      "state": "OH"
+    },
+    {
+      "rank": 594,
+      "tie": false,
+      "name": "Wellesley Senior High School",
+      "state": "MA"
+    },
+    {
+      "rank": 595,
+      "tie": false,
+      "name": "Atlanta Classical Academy",
+      "state": "GA"
+    },
+    {
+      "rank": 596,
+      "tie": false,
+      "name": "Glastonbury High School",
+      "state": "CT"
+    },
+    {
+      "rank": 597,
+      "tie": false,
+      "name": "Mansfield Frontier High School",
+      "state": "TX"
+    },
+    {
+      "rank": 598,
+      "tie": false,
+      "name": "Phoenix Union Bioscience High School",
+      "state": "AZ"
+    },
+    {
+      "rank": 599,
+      "tie": false,
+      "name": "Mt. Carmel High School",
+      "state": "CA"
+    },
+    {
+      "rank": 600,
+      "tie": false,
+      "name": "Orange High School",
+      "state": "OH"
     },
     {
       "rank": 601,
       "tie": false,
-      "name": "Mission Vista HS"
+      "name": "Lassiter High School",
+      "state": "GA"
     },
     {
       "rank": 602,
       "tie": false,
-      "name": "Argyle HS"
+      "name": "Mission Vista High School",
+      "state": "CA"
     },
     {
       "rank": 603,
       "tie": false,
-      "name": "Walnut HS"
+      "name": "Argyle High School",
+      "state": "TX"
     },
     {
       "rank": 604,
       "tie": false,
-      "name": "Speedway Senior HS"
+      "name": "Walnut High School",
+      "state": "CA"
     },
     {
       "rank": 605,
       "tie": false,
-      "name": "Lincoln HS"
+      "name": "Speedway Senior High School",
+      "state": "IN"
     },
     {
       "rank": 606,
       "tie": false,
-      "name": "Catawba Ridge HS"
+      "name": "Lincoln High School",
+      "state": "OR"
     },
     {
       "rank": 607,
       "tie": false,
-      "name": "Olentangy Berlin HS"
+      "name": "Catawba Ridge High School",
+      "state": "SC"
     },
     {
       "rank": 608,
       "tie": false,
-      "name": "Redmond HS"
+      "name": "Olentangy Berlin High School",
+      "state": "OH"
     },
     {
       "rank": 609,
       "tie": false,
-      "name": "Albany HS"
+      "name": "Redmond High School",
+      "state": "WA"
     },
     {
       "rank": 610,
       "tie": false,
-      "name": "Manhattan Center for Science & Mathematics"
+      "name": "Albany High School",
+      "state": "CA"
     },
     {
       "rank": 611,
       "tie": false,
-      "name": "Plano East Senior HS"
+      "name": "Manhattan Center for Science & Mathematics",
+      "state": "NY"
     },
     {
       "rank": 612,
       "tie": false,
-      "name": "College Park HS"
+      "name": "Plano East Senior High School",
+      "state": "TX"
     },
     {
       "rank": 613,
       "tie": false,
-      "name": "North Shore Senior HS"
+      "name": "College Park High School",
+      "state": "TX"
     },
     {
       "rank": 614,
       "tie": false,
-      "name": "Founders Classical Academy-Lewisville"
+      "name": "North Shore Senior High School",
+      "state": "NY"
     },
     {
       "rank": 615,
       "tie": false,
-      "name": "Lake Travis HS"
+      "name": "Founders Classical Academy - Lewisville",
+      "state": "TX"
     },
     {
       "rank": 616,
       "tie": false,
-      "name": "Plymouth-Whitemarsh Senior HS"
+      "name": "Lake Travis High School",
+      "state": "TX"
     },
     {
       "rank": 617,
       "tie": false,
-      "name": "Cabarrus-Kannapolis Early College HS"
+      "name": "Plymouth-Whitemarsh Senior High School",
+      "state": "PA"
     },
     {
       "rank": 618,
       "tie": false,
-      "name": "Paul D. Schreiber Senior HS"
+      "name": "Cabarrus-Kannapolis Early College High School",
+      "state": "NC"
     },
     {
       "rank": 619,
       "tie": false,
-      "name": "La Cueva HS"
+      "name": "Paul D. Schreiber Senior High School",
+      "state": "NY"
     },
     {
       "rank": 620,
       "tie": false,
-      "name": "School of Health Professions"
+      "name": "La Cueva High School",
+      "state": "NM"
     },
     {
       "rank": 621,
       "tie": false,
-      "name": "Diamond Bar HS"
+      "name": "School of Health Professions",
+      "state": "TX"
     },
     {
       "rank": 622,
       "tie": false,
-      "name": "Communications HS"
+      "name": "Diamond Bar High School",
+      "state": "CA"
     },
     {
       "rank": 623,
       "tie": false,
-      "name": "Hillsdale HS"
+      "name": "Communications High School",
+      "state": "NJ"
     },
     {
       "rank": 624,
       "tie": false,
-      "name": "Byram Hills HS"
+      "name": "Hillsdale High School",
+      "state": "CA"
     },
     {
       "rank": 625,
       "tie": false,
-      "name": "Riverside HS"
+      "name": "Byram Hills High School",
+      "state": "NY"
+    },
+    {
+      "rank": 626,
+      "tie": false,
+      "name": "Riverside High School",
+      "state": "VA"
+    },
+    {
+      "rank": 627,
+      "tie": false,
+      "name": "Central High School",
+      "state": "PA"
+    },
+    {
+      "rank": 628,
+      "tie": false,
+      "name": "International Community School",
+      "state": "WA"
+    },
+    {
+      "rank": 629,
+      "tie": false,
+      "name": "Lebanon Trail High School",
+      "state": "TX"
+    },
+    {
+      "rank": 630,
+      "tie": false,
+      "name": "Lynbrook Senior High School",
+      "state": "NY"
+    },
+    {
+      "rank": 631,
+      "tie": false,
+      "name": "La Quinta High School",
+      "state": "CA"
+    },
+    {
+      "rank": 632,
+      "tie": false,
+      "name": "Mt. Sac Early College Academy at West Covina",
+      "state": "CA"
+    },
+    {
+      "rank": 633,
+      "tie": false,
+      "name": "Brooke Charter Schools",
+      "state": "MA"
+    },
+    {
+      "rank": 634,
+      "tie": false,
+      "name": "Madison Central High School",
+      "state": "MS"
+    },
+    {
+      "rank": 635,
+      "tie": false,
+      "name": "Cedar Park High School",
+      "state": "TX"
+    },
+    {
+      "rank": 636,
+      "tie": false,
+      "name": "International School of the Americas",
+      "state": "TX"
+    },
+    {
+      "rank": 637,
+      "tie": false,
+      "name": "Design & Architecture Senior High School",
+      "state": "FL"
+    },
+    {
+      "rank": 638,
+      "tie": false,
+      "name": "John F. Kennedy High School",
+      "state": "NY"
+    },
+    {
+      "rank": 639,
+      "tie": false,
+      "name": "P.S. 195 - City Honors School",
+      "state": "NY"
+    },
+    {
+      "rank": 640,
+      "tie": false,
+      "name": "Wheeler High School",
+      "state": "GA"
+    },
+    {
+      "rank": 641,
+      "tie": false,
+      "name": "Irvington High School",
+      "state": "NY"
+    },
+    {
+      "rank": 642,
+      "tie": false,
+      "name": "Marquette Senior High School",
+      "state": "MO"
+    },
+    {
+      "rank": 643,
+      "tie": false,
+      "name": "Weddington High School",
+      "state": "NC"
+    },
+    {
+      "rank": 644,
+      "tie": false,
+      "name": "Boca Raton Community High School",
+      "state": "FL"
+    },
+    {
+      "rank": 645,
+      "tie": false,
+      "name": "Chain of Lakes Collegiate High School",
+      "state": "FL"
+    },
+    {
+      "rank": 646,
+      "tie": false,
+      "name": "BASIS Washington D.C.",
+      "state": "DC"
+    },
+    {
+      "rank": 647,
+      "tie": false,
+      "name": "Riverside Brookfield Township High School",
+      "state": "IL"
+    },
+    {
+      "rank": 648,
+      "tie": false,
+      "name": "Westmont High School",
+      "state": "IL"
+    },
+    {
+      "rank": 649,
+      "tie": false,
+      "name": "Irvine High School",
+      "state": "CA"
+    },
+    {
+      "rank": 650,
+      "tie": false,
+      "name": "Charleston School of the Arts",
+      "state": "SC"
+    },
+    {
+      "rank": 651,
+      "tie": false,
+      "name": "City of Pembroke Pines Charter High School",
+      "state": "FL"
+    },
+    {
+      "rank": 652,
+      "tie": false,
+      "name": "Applied Technology High School",
+      "state": "NJ"
+    },
+    {
+      "rank": 653,
+      "tie": false,
+      "name": "Iprep North",
+      "state": "FL"
+    },
+    {
+      "rank": 654,
+      "tie": false,
+      "name": "Mount Hebron High School",
+      "state": "MD"
+    },
+    {
+      "rank": 655,
+      "tie": false,
+      "name": "Innovation Early College High",
+      "state": "NC"
+    },
+    {
+      "rank": 656,
+      "tie": false,
+      "name": "Buffalo Grove High School",
+      "state": "IL"
+    },
+    {
+      "rank": 657,
+      "tie": false,
+      "name": "Green Hope High School",
+      "state": "NC"
+    },
+    {
+      "rank": 658,
+      "tie": false,
+      "name": "Unionville High School",
+      "state": "PA"
+    },
+    {
+      "rank": 659,
+      "tie": false,
+      "name": "Acalanes High School",
+      "state": "CA"
+    },
+    {
+      "rank": 660,
+      "tie": false,
+      "name": "East Village High School",
+      "state": "CA"
+    },
+    {
+      "rank": 661,
+      "tie": false,
+      "name": "Ridgewood High School",
+      "state": "NJ"
+    },
+    {
+      "rank": 662,
+      "tie": false,
+      "name": "St. Charles North High School",
+      "state": "IL"
+    },
+    {
+      "rank": 663,
+      "tie": false,
+      "name": "Young Women's Preparatory Academy",
+      "state": "FL"
+    },
+    {
+      "rank": 664,
+      "tie": false,
+      "name": "PSRC Early College at RCC",
+      "state": "NC"
+    },
+    {
+      "rank": 665,
+      "tie": false,
+      "name": "Montgomery County Early College",
+      "state": "NC"
+    },
+    {
+      "rank": 666,
+      "tie": false,
+      "name": "St. Petersburg Collegiate STEM High School",
+      "state": "FL"
+    },
+    {
+      "rank": 667,
+      "tie": false,
+      "name": "Eastlake High School",
+      "state": "WA"
+    },
+    {
+      "rank": 668,
+      "tie": false,
+      "name": "Montgomery High School",
+      "state": "NJ"
+    },
+    {
+      "rank": 669,
+      "tie": false,
+      "name": "Vestavia Hills High School",
+      "state": "AL"
+    },
+    {
+      "rank": 670,
+      "tie": false,
+      "name": "James E. Taylor High School",
+      "state": "TX"
+    },
+    {
+      "rank": 671,
+      "tie": false,
+      "name": "Literacy First Charter School",
+      "state": "CA"
+    },
+    {
+      "rank": 672,
+      "tie": false,
+      "name": "Redondo Union High School",
+      "state": "CA"
+    },
+    {
+      "rank": 673,
+      "tie": false,
+      "name": "Davidson Fine Arts Magnet School",
+      "state": "GA"
+    },
+    {
+      "rank": 674,
+      "tie": false,
+      "name": "West Senior High School",
+      "state": "IA"
+    },
+    {
+      "rank": 675,
+      "tie": false,
+      "name": "Collierville High School",
+      "state": "TN"
+    },
+    {
+      "rank": 676,
+      "tie": false,
+      "name": "Middle College High School",
+      "state": "CA"
+    },
+    {
+      "rank": 677,
+      "tie": false,
+      "name": "Dougherty Valley High School",
+      "state": "CA"
+    },
+    {
+      "rank": 678,
+      "tie": false,
+      "name": "Cambridge High School",
+      "state": "GA"
+    },
+    {
+      "rank": 679,
+      "tie": false,
+      "name": "Center For International Education",
+      "state": "FL"
+    },
+    {
+      "rank": 680,
+      "tie": false,
+      "name": "L.A. County High School for the Arts",
+      "state": "CA"
+    },
+    {
+      "rank": 681,
+      "tie": false,
+      "name": "Monta Vista High School",
+      "state": "CA"
+    },
+    {
+      "rank": 682,
+      "tie": false,
+      "name": "Westford Academy",
+      "state": "MA"
+    },
+    {
+      "rank": 683,
+      "tie": false,
+      "name": "Westwood High School",
+      "state": "MA"
+    },
+    {
+      "rank": 684,
+      "tie": false,
+      "name": "Moorestown High School",
+      "state": "NJ"
+    },
+    {
+      "rank": 685,
+      "tie": false,
+      "name": "Kingwood High School",
+      "state": "TX"
+    },
+    {
+      "rank": 686,
+      "tie": false,
+      "name": "Raisbeck Aviation High School",
+      "state": "WA"
+    },
+    {
+      "rank": 687,
+      "tie": false,
+      "name": "Valley Stream Central High School",
+      "state": "NY"
+    },
+    {
+      "rank": 688,
+      "tie": false,
+      "name": "Glenelg High School",
+      "state": "MD"
+    },
+    {
+      "rank": 689,
+      "tie": false,
+      "name": "Scotland Early College High School",
+      "state": "NC"
+    },
+    {
+      "rank": 690,
+      "tie": false,
+      "name": "Skyline High School",
+      "state": "WA"
+    },
+    {
+      "rank": 691,
+      "tie": false,
+      "name": "Hershey High School",
+      "state": "PA"
+    },
+    {
+      "rank": 692,
+      "tie": false,
+      "name": "Wylie High School",
+      "state": "TX"
+    },
+    {
+      "rank": 693,
+      "tie": false,
+      "name": "Florida Southwestern Collegiate High School - Lee Campus",
+      "state": "FL"
+    },
+    {
+      "rank": 694,
+      "tie": false,
+      "name": "Mill Creek High School",
+      "state": "GA"
+    },
+    {
+      "rank": 695,
+      "tie": false,
+      "name": "Colleyville Heritage High School",
+      "state": "TX"
+    },
+    {
+      "rank": 696,
+      "tie": false,
+      "name": "Berkeley High School",
+      "state": "CA"
+    },
+    {
+      "rank": 697,
+      "tie": false,
+      "name": "Central Bucks High School - South",
+      "state": "PA"
+    },
+    {
+      "rank": 698,
+      "tie": false,
+      "name": "Jackson-Reed High School",
+      "state": "DC"
+    },
+    {
+      "rank": 699,
+      "tie": false,
+      "name": "Carl Sandburg High School",
+      "state": "IL"
+    },
+    {
+      "rank": 700,
+      "tie": false,
+      "name": "Central Academy of Technology & Arts",
+      "state": "NC"
+    },
+    {
+      "rank": 701,
+      "tie": false,
+      "name": "Northgate High School",
+      "state": "CA"
+    },
+    {
+      "rank": 702,
+      "tie": false,
+      "name": "Grandview High School",
+      "state": "CO"
+    },
+    {
+      "rank": 703,
+      "tie": false,
+      "name": "Marine Science Magnet High School of Southeastern Connecticut",
+      "state": "CT"
+    },
+    {
+      "rank": 704,
+      "tie": false,
+      "name": "Baltimore Polytechnic Institute",
+      "state": "MD"
+    },
+    {
+      "rank": 705,
+      "tie": false,
+      "name": "New World School of the Arts",
+      "state": "FL"
+    },
+    {
+      "rank": 706,
+      "tie": false,
+      "name": "Ottawa Hills High School",
+      "state": "OH"
+    },
+    {
+      "rank": 707,
+      "tie": false,
+      "name": "Hcs Scholars Academy High School",
+      "state": "SC"
+    },
+    {
+      "rank": 708,
+      "tie": false,
+      "name": "Harborfields High School",
+      "state": "NY"
+    },
+    {
+      "rank": 709,
+      "tie": false,
+      "name": "Ridge High School",
+      "state": "NJ"
+    },
+    {
+      "rank": 710,
+      "tie": false,
+      "name": "Fairview High School",
+      "state": "CO"
+    },
+    {
+      "rank": 711,
+      "tie": false,
+      "name": "Thomas S. Wootton High School",
+      "state": "MD"
+    },
+    {
+      "rank": 712,
+      "tie": false,
+      "name": "Valle Verde Early College High School",
+      "state": "TX"
+    },
+    {
+      "rank": 713,
+      "tie": false,
+      "name": "Freedom High School",
+      "state": "VA"
+    },
+    {
+      "rank": 714,
+      "tie": false,
+      "name": "Burleson Collegiate High School",
+      "state": "TX"
+    },
+    {
+      "rank": 715,
+      "tie": false,
+      "name": "Greenville Technical Charter High School",
+      "state": "SC"
+    },
+    {
+      "rank": 716,
+      "tie": false,
+      "name": "Dr. TJ Owens Gilroy Early College Academy",
+      "state": "CA"
+    },
+    {
+      "rank": 717,
+      "tie": false,
+      "name": "Toledo Early College High School",
+      "state": "OH"
+    },
+    {
+      "rank": 718,
+      "tie": false,
+      "name": "District of Columbia International School",
+      "state": "DC"
+    },
+    {
+      "rank": 719,
+      "tie": false,
+      "name": "West Career & Technical Academy",
+      "state": "NV"
+    },
+    {
+      "rank": 720,
+      "tie": false,
+      "name": "Academy for Science & Design High School",
+      "state": "NH"
+    },
+    {
+      "rank": 721,
+      "tie": false,
+      "name": "Uplift North Hills Preparatory - High School",
+      "state": "TX"
+    },
+    {
+      "rank": 722,
+      "tie": false,
+      "name": "Bloomfield Hills High School",
+      "state": "MI"
+    },
+    {
+      "rank": 723,
+      "tie": false,
+      "name": "Arrowhead Park Early College High School",
+      "state": "NM"
+    },
+    {
+      "rank": 724,
+      "tie": false,
+      "name": "Richards School for Young Women Leaders",
+      "state": "TX"
+    },
+    {
+      "rank": 725,
+      "tie": false,
+      "name": "Middle College at Gtcc-Greensboro",
+      "state": "NC"
+    },
+    {
+      "rank": 726,
+      "tie": false,
+      "name": "STEM Innovation Academy of the Oranges",
+      "state": "NJ"
+    },
+    {
+      "rank": 727,
+      "tie": false,
+      "name": "Dublin High School",
+      "state": "CA"
+    },
+    {
+      "rank": 728,
+      "tie": false,
+      "name": "Horizon Honors Secondary School",
+      "state": "AZ"
+    },
+    {
+      "rank": 729,
+      "tie": false,
+      "name": "Meridian High School",
+      "state": "VA"
+    },
+    {
+      "rank": 730,
+      "tie": false,
+      "name": "Ernest S. McBride Senior High School",
+      "state": "CA"
+    },
+    {
+      "rank": 731,
+      "tie": false,
+      "name": "Polk State College Collegiate High School",
+      "state": "FL"
+    },
+    {
+      "rank": 732,
+      "tie": false,
+      "name": "New Orleans Center for Creative Arts",
+      "state": "LA"
+    },
+    {
+      "rank": 733,
+      "tie": false,
+      "name": "Midway High School",
+      "state": "TX"
+    },
+    {
+      "rank": 734,
+      "tie": false,
+      "name": "John F. Kennedy High School",
+      "state": "CA"
+    },
+    {
+      "rank": 735,
+      "tie": false,
+      "name": "Charlotte Engineering Early College",
+      "state": "NC"
+    },
+    {
+      "rank": 736,
+      "tie": false,
+      "name": "Bentonville High School",
+      "state": "AR"
+    },
+    {
+      "rank": 737,
+      "tie": false,
+      "name": "Arrowhead High School",
+      "state": "WI"
+    },
+    {
+      "rank": 738,
+      "tie": false,
+      "name": "Savannah Arts Academy",
+      "state": "GA"
+    },
+    {
+      "rank": 739,
+      "tie": false,
+      "name": "Melissa High School",
+      "state": "TX"
+    },
+    {
+      "rank": 740,
+      "tie": false,
+      "name": "Grayslake Central High School",
+      "state": "IL"
+    },
+    {
+      "rank": 741,
+      "tie": false,
+      "name": "Tccse Early College H S At Timberview",
+      "state": "TX"
+    },
+    {
+      "rank": 742,
+      "tie": false,
+      "name": "New Tech High School at Coppell",
+      "state": "TX"
+    },
+    {
+      "rank": 743,
+      "tie": false,
+      "name": "Starrs Mill High School",
+      "state": "GA"
+    },
+    {
+      "rank": 744,
+      "tie": false,
+      "name": "Timber Creek High School",
+      "state": "FL"
+    },
+    {
+      "rank": 745,
+      "tie": false,
+      "name": "Millennium High School",
+      "state": "NY"
+    },
+    {
+      "rank": 746,
+      "tie": false,
+      "name": "Marcus High School",
+      "state": "TX"
+    },
+    {
+      "rank": 747,
+      "tie": false,
+      "name": "InTech Collegiate Academy",
+      "state": "UT"
+    },
+    {
+      "rank": 748,
+      "tie": false,
+      "name": "Cerritos High School",
+      "state": "CA"
+    },
+    {
+      "rank": 749,
+      "tie": false,
+      "name": "Queens High School for the Sciences at York College",
+      "state": "NY"
+    },
+    {
+      "rank": 750,
+      "tie": false,
+      "name": "Parkway West High School",
+      "state": "MO"
+    },
+    {
+      "rank": 751,
+      "tie": false,
+      "name": "Marjory Stoneman Douglas High School",
+      "state": "FL"
+    },
+    {
+      "rank": 752,
+      "tie": false,
+      "name": "Haddonfield Memorial High School",
+      "state": "NJ"
+    },
+    {
+      "rank": 753,
+      "tie": false,
+      "name": "Plano West Senior High School",
+      "state": "TX"
+    },
+    {
+      "rank": 754,
+      "tie": false,
+      "name": "Olympian High School",
+      "state": "CA"
+    },
+    {
+      "rank": 755,
+      "tie": false,
+      "name": "Jasper High School",
+      "state": "TX"
+    },
+    {
+      "rank": 756,
+      "tie": false,
+      "name": "Peachtree Ridge High School",
+      "state": "GA"
+    },
+    {
+      "rank": 757,
+      "tie": false,
+      "name": "Great Hearts Arete Preparatory Academy",
+      "state": "AZ"
+    },
+    {
+      "rank": 758,
+      "tie": false,
+      "name": "San Diego Metro Career & Tech",
+      "state": "CA"
+    },
+    {
+      "rank": 759,
+      "tie": false,
+      "name": "Palisades Charter High School",
+      "state": "CA"
+    },
+    {
+      "rank": 760,
+      "tie": false,
+      "name": "Issaquah High School",
+      "state": "WA"
+    },
+    {
+      "rank": 761,
+      "tie": false,
+      "name": "Hall High School",
+      "state": "CT"
+    },
+    {
+      "rank": 762,
+      "tie": false,
+      "name": "Blue Valley Southwest High School",
+      "state": "KS"
+    },
+    {
+      "rank": 763,
+      "tie": false,
+      "name": "Spain Park High School",
+      "state": "AL"
+    },
+    {
+      "rank": 764,
+      "tie": false,
+      "name": "Northport Senior High School",
+      "state": "NY"
+    },
+    {
+      "rank": 765,
+      "tie": false,
+      "name": "ASU Prep Digital",
+      "state": "AZ"
+    },
+    {
+      "rank": 766,
+      "tie": false,
+      "name": "South High School",
+      "state": "CA"
+    },
+    {
+      "rank": 767,
+      "tie": false,
+      "name": "Eastview Senior High School",
+      "state": "MN"
+    },
+    {
+      "rank": 768,
+      "tie": false,
+      "name": "Rancho Campana High School",
+      "state": "CA"
+    },
+    {
+      "rank": 769,
+      "tie": false,
+      "name": "Woodinville High School",
+      "state": "WA"
+    },
+    {
+      "rank": 770,
+      "tie": false,
+      "name": "Great Hearts Academies - Trivium Prep",
+      "state": "AZ"
+    },
+    {
+      "rank": 771,
+      "tie": false,
+      "name": "Friendswood High School",
+      "state": "TX"
+    },
+    {
+      "rank": 772,
+      "tie": false,
+      "name": "Middle College of Forsyth County",
+      "state": "NC"
+    },
+    {
+      "rank": 773,
+      "tie": false,
+      "name": "Rolling Meadows High School",
+      "state": "IL"
+    },
+    {
+      "rank": 774,
+      "tie": false,
+      "name": "Homestead High School",
+      "state": "WI"
+    },
+    {
+      "rank": 775,
+      "tie": false,
+      "name": "Francis W. Parker Charter Essential School",
+      "state": "MA"
+    },
+    {
+      "rank": 776,
+      "tie": false,
+      "name": "Menlo-Atherton High School",
+      "state": "CA"
+    },
+    {
+      "rank": 777,
+      "tie": false,
+      "name": "Doral Performing Arts & Entertainment Academy",
+      "state": "FL"
+    },
+    {
+      "rank": 778,
+      "tie": false,
+      "name": "Vista Del Lago High School",
+      "state": "CA"
+    },
+    {
+      "rank": 779,
+      "tie": false,
+      "name": "Hoffman Estates High School",
+      "state": "IL"
+    },
+    {
+      "rank": 780,
+      "tie": false,
+      "name": "Madison Academic Magnet High School",
+      "state": "TN"
+    },
+    {
+      "rank": 781,
+      "tie": false,
+      "name": "University Preparatory High School",
+      "state": "CA"
+    },
+    {
+      "rank": 782,
+      "tie": false,
+      "name": "Harmony School of Innovation - Sugar Land",
+      "state": "TX"
+    },
+    {
+      "rank": 783,
+      "tie": false,
+      "name": "Shrewsbury Senior High School",
+      "state": "MA"
+    },
+    {
+      "rank": 784,
+      "tie": false,
+      "name": "Northwest Career & Technical Academy High School",
+      "state": "NV"
+    },
+    {
+      "rank": 785,
+      "tie": false,
+      "name": "Middle College High School at DTCC",
+      "state": "NC"
+    },
+    {
+      "rank": 786,
+      "tie": false,
+      "name": "Lafayette High School",
+      "state": "MO"
+    },
+    {
+      "rank": 787,
+      "tie": false,
+      "name": "South Brunswick High School",
+      "state": "NJ"
+    },
+    {
+      "rank": 788,
+      "tie": false,
+      "name": "Ernest W. Seaholm High School",
+      "state": "MI"
+    },
+    {
+      "rank": 789,
+      "tie": false,
+      "name": "Wissahickon Senior High School",
+      "state": "PA"
+    },
+    {
+      "rank": 790,
+      "tie": false,
+      "name": "Rumson Fair Haven Regional High School",
+      "state": "NJ"
+    },
+    {
+      "rank": 791,
+      "tie": false,
+      "name": "Berkeley County Middle College High School",
+      "state": "SC"
+    },
+    {
+      "rank": 792,
+      "tie": false,
+      "name": "Crofton High School",
+      "state": "MD"
+    },
+    {
+      "rank": 793,
+      "tie": false,
+      "name": "West High School",
+      "state": "CA"
+    },
+    {
+      "rank": 794,
+      "tie": false,
+      "name": "Buchanan High School",
+      "state": "CA"
+    },
+    {
+      "rank": 795,
+      "tie": false,
+      "name": "Academy for Technology Engineering Math & Science (ATEMS)",
+      "state": "TX"
+    },
+    {
+      "rank": 796,
+      "tie": false,
+      "name": "Larchmont Charter School",
+      "state": "CA"
+    },
+    {
+      "rank": 797,
+      "tie": false,
+      "name": "Valencia High School",
+      "state": "CA"
+    },
+    {
+      "rank": 798,
+      "tie": false,
+      "name": "Albuquerque School of Excellence",
+      "state": "NM"
+    },
+    {
+      "rank": 799,
+      "tie": false,
+      "name": "Northern High School",
+      "state": "MI"
+    },
+    {
+      "rank": 800,
+      "tie": false,
+      "name": "Commack High School",
+      "state": "NY"
+    },
+    {
+      "rank": 801,
+      "tie": false,
+      "name": "SC Governor's School for Arts & Humanities",
+      "state": "SC"
+    },
+    {
+      "rank": 802,
+      "tie": false,
+      "name": "Sickles High School",
+      "state": "FL"
+    },
+    {
+      "rank": 803,
+      "tie": false,
+      "name": "Lakeridge High School",
+      "state": "OR"
+    },
+    {
+      "rank": 804,
+      "tie": false,
+      "name": "Miami Arts Studio 6-12 at Zelda Glazer",
+      "state": "FL"
+    },
+    {
+      "rank": 805,
+      "tie": false,
+      "name": "County Prep High School",
+      "state": "NJ"
+    },
+    {
+      "rank": 806,
+      "tie": false,
+      "name": "Hillgrove High School",
+      "state": "GA"
+    },
+    {
+      "rank": 807,
+      "tie": false,
+      "name": "Maine East High School",
+      "state": "IL"
+    },
+    {
+      "rank": 808,
+      "tie": false,
+      "name": "South Fayette Township High School",
+      "state": "PA"
+    },
+    {
+      "rank": 809,
+      "tie": false,
+      "name": "Steele Early College High School",
+      "state": "TX"
+    },
+    {
+      "rank": 810,
+      "tie": false,
+      "name": "Bentonville West High School",
+      "state": "AR"
+    },
+    {
+      "rank": 811,
+      "tie": false,
+      "name": "Mililani High School",
+      "state": "HI"
+    },
+    {
+      "rank": 812,
+      "tie": false,
+      "name": "Im Terrell Academy for STEM & Vpa",
+      "state": "TX"
+    },
+    {
+      "rank": 813,
+      "tie": false,
+      "name": "San Luis Obispo High School",
+      "state": "CA"
+    },
+    {
+      "rank": 814,
+      "tie": false,
+      "name": "Kennesaw Mountain High School",
+      "state": "GA"
+    },
+    {
+      "rank": 815,
+      "tie": false,
+      "name": "Parkway Central High School",
+      "state": "MO"
+    },
+    {
+      "rank": 816,
+      "tie": false,
+      "name": "Harrison High School",
+      "state": "NY"
+    },
+    {
+      "rank": 817,
+      "tie": false,
+      "name": "Rock Canyon High School",
+      "state": "CO"
+    },
+    {
+      "rank": 818,
+      "tie": false,
+      "name": "Panther Creek High School",
+      "state": "NC"
+    },
+    {
+      "rank": 819,
+      "tie": false,
+      "name": "Ruth Asawa San Francisco School of the Arts",
+      "state": "CA"
+    },
+    {
+      "rank": 820,
+      "tie": false,
+      "name": "Center for Global Studies",
+      "state": "CT"
+    },
+    {
+      "rank": 821,
+      "tie": false,
+      "name": "Liberty Senior High School",
+      "state": "WA"
+    },
+    {
+      "rank": 822,
+      "tie": false,
+      "name": "Garnet Valley High School",
+      "state": "PA"
+    },
+    {
+      "rank": 823,
+      "tie": false,
+      "name": "Leland High School",
+      "state": "CA"
+    },
+    {
+      "rank": 824,
+      "tie": false,
+      "name": "Dr. Kiran C. Patel High School",
+      "state": "FL"
+    },
+    {
+      "rank": 825,
+      "tie": false,
+      "name": "No. Ut. Academy for Math Engineering & Science",
+      "state": "UT"
+    },
+    {
+      "rank": 826,
+      "tie": false,
+      "name": "Richmond Community High School",
+      "state": "VA"
+    },
+    {
+      "rank": 827,
+      "tie": false,
+      "name": "Rosa Scott School",
+      "state": "MS"
+    },
+    {
+      "rank": 828,
+      "tie": false,
+      "name": "West Morris Mendham High School",
+      "state": "NJ"
+    },
+    {
+      "rank": 829,
+      "tie": false,
+      "name": "Elite Scholars Academy School",
+      "state": "GA"
+    },
+    {
+      "rank": 830,
+      "tie": false,
+      "name": "BASIS Cedar Park",
+      "state": "TX"
+    },
+    {
+      "rank": 831,
+      "tie": false,
+      "name": "Genesee Early College",
+      "state": "MI"
+    },
+    {
+      "rank": 832,
+      "tie": false,
+      "name": "El Dorado High School",
+      "state": "CA"
+    },
+    {
+      "rank": 833,
+      "tie": false,
+      "name": "Whitney High School",
+      "state": "CA"
+    },
+    {
+      "rank": 834,
+      "tie": false,
+      "name": "Special Music School",
+      "state": "NY"
+    },
+    {
+      "rank": 835,
+      "tie": false,
+      "name": "Schaumburg High School",
+      "state": "IL"
+    },
+    {
+      "rank": 836,
+      "tie": false,
+      "name": "North High School",
+      "state": "CA"
+    },
+    {
+      "rank": 837,
+      "tie": false,
+      "name": "Fountain Valley High School",
+      "state": "CA"
+    },
+    {
+      "rank": 838,
+      "tie": false,
+      "name": "Northfield High School",
+      "state": "CO"
+    },
+    {
+      "rank": 839,
+      "tie": false,
+      "name": "Dr Wright L. Lassiter Jr Early College H.S.",
+      "state": "TX"
+    },
+    {
+      "rank": 840,
+      "tie": false,
+      "name": "Grafton High School",
+      "state": "VA"
+    },
+    {
+      "rank": 841,
+      "tie": false,
+      "name": "Westchester Academy for International Studies",
+      "state": "TX"
+    },
+    {
+      "rank": 842,
+      "tie": false,
+      "name": "College Station High School",
+      "state": "TX"
+    },
+    {
+      "rank": 843,
+      "tie": false,
+      "name": "Carl Wunsche Senior High School",
+      "state": "TX"
+    },
+    {
+      "rank": 844,
+      "tie": false,
+      "name": "Dos Pueblos Senior High School",
+      "state": "CA"
+    },
+    {
+      "rank": 845,
+      "tie": false,
+      "name": "Montgomery Blair High School",
+      "state": "MD"
+    },
+    {
+      "rank": 846,
+      "tie": false,
+      "name": "Trinidad Garza Early College High School",
+      "state": "TX"
+    },
+    {
+      "rank": 847,
+      "tie": false,
+      "name": "Folsom High School",
+      "state": "CA"
+    },
+    {
+      "rank": 848,
+      "tie": false,
+      "name": "California Pacific Charter Schools - San Diego",
+      "state": "CA"
+    },
+    {
+      "rank": 849,
+      "tie": false,
+      "name": "Vista Murrieta High School",
+      "state": "CA"
+    },
+    {
+      "rank": 850,
+      "tie": false,
+      "name": "Johnson High School",
+      "state": "TX"
+    },
+    {
+      "rank": 851,
+      "tie": false,
+      "name": "Classen School of Advanced Studies",
+      "state": "OK"
+    },
+    {
+      "rank": 852,
+      "tie": false,
+      "name": "Jose Marti Freshman Academy",
+      "state": "NJ"
+    },
+    {
+      "rank": 853,
+      "tie": false,
+      "name": "Q.I. Roberts Middle School",
+      "state": "FL"
+    },
+    {
+      "rank": 854,
+      "tie": false,
+      "name": "Secondary Lighthouse",
+      "state": "MN"
+    },
+    {
+      "rank": 855,
+      "tie": false,
+      "name": "Pacific Grove High School",
+      "state": "CA"
+    },
+    {
+      "rank": 856,
+      "tie": false,
+      "name": "North Hollywood Senior High School",
+      "state": "CA"
+    },
+    {
+      "rank": 857,
+      "tie": false,
+      "name": "Albuquerque Institute of Math & Science",
+      "state": "NM"
+    },
+    {
+      "rank": 858,
+      "tie": false,
+      "name": "Richard Montgomery High School",
+      "state": "MD"
+    },
+    {
+      "rank": 859,
+      "tie": false,
+      "name": "Itineris Early College High School",
+      "state": "UT"
+    },
+    {
+      "rank": 860,
+      "tie": false,
+      "name": "Aurora High School",
+      "state": "OH"
+    },
+    {
+      "rank": 861,
+      "tie": false,
+      "name": "East Grand Rapids High School",
+      "state": "MI"
+    },
+    {
+      "rank": 862,
+      "tie": false,
+      "name": "JCS - Live Virtual",
+      "state": "CA"
+    },
+    {
+      "rank": 863,
+      "tie": false,
+      "name": "La Costa Canyon High School",
+      "state": "CA"
+    },
+    {
+      "rank": 864,
+      "tie": false,
+      "name": "Severna Park High School",
+      "state": "MD"
+    },
+    {
+      "rank": 865,
+      "tie": false,
+      "name": "Jupiter High School",
+      "state": "FL"
+    },
+    {
+      "rank": 866,
+      "tie": false,
+      "name": "Valencia High School",
+      "state": "CA"
+    },
+    {
+      "rank": 867,
+      "tie": false,
+      "name": "Alamo Heights High School",
+      "state": "TX"
+    },
+    {
+      "rank": 868,
+      "tie": false,
+      "name": "Henry Ford Early College",
+      "state": "MI"
+    },
+    {
+      "rank": 869,
+      "tie": false,
+      "name": "Watchung Hills Regional High School",
+      "state": "NJ"
+    },
+    {
+      "rank": 870,
+      "tie": false,
+      "name": "Holmdel High School",
+      "state": "NJ"
+    },
+    {
+      "rank": 871,
+      "tie": false,
+      "name": "Cottonwood Classical Preparatory School",
+      "state": "NM"
+    },
+    {
+      "rank": 872,
+      "tie": false,
+      "name": "Ocean Lakes High School",
+      "state": "VA"
+    },
+    {
+      "rank": 873,
+      "tie": false,
+      "name": "Olentangy Liberty High School",
+      "state": "OH"
+    },
+    {
+      "rank": 874,
+      "tie": false,
+      "name": "Hebron High School",
+      "state": "TX"
+    },
+    {
+      "rank": 875,
+      "tie": false,
+      "name": "Mamaroneck High School",
+      "state": "NY"
+    },
+    {
+      "rank": 876,
+      "tie": false,
+      "name": "Hendrickson High School",
+      "state": "TX"
+    },
+    {
+      "rank": 877,
+      "tie": false,
+      "name": "Lake Park High School",
+      "state": "IL"
+    },
+    {
+      "rank": 878,
+      "tie": false,
+      "name": "Coweta Intermediate High School",
+      "state": "OK"
+    },
+    {
+      "rank": 879,
+      "tie": false,
+      "name": "Lincoln-Way East High School",
+      "state": "IL"
+    },
+    {
+      "rank": 880,
+      "tie": false,
+      "name": "Ridge Point High School",
+      "state": "TX"
+    },
+    {
+      "rank": 881,
+      "tie": false,
+      "name": "Newbury Park High School",
+      "state": "CA"
+    },
+    {
+      "rank": 882,
+      "tie": false,
+      "name": "Cross Creek Early College High School",
+      "state": "NC"
+    },
+    {
+      "rank": 883,
+      "tie": false,
+      "name": "Coronado High School",
+      "state": "CA"
+    },
+    {
+      "rank": 884,
+      "tie": false,
+      "name": "Weaver Academy for Performing & Visual Arts",
+      "state": "NC"
+    },
+    {
+      "rank": 885,
+      "tie": false,
+      "name": "Marvin E. Robinson School of Business and Management",
+      "state": "TX"
+    },
+    {
+      "rank": 886,
+      "tie": false,
+      "name": "North Creek High School",
+      "state": "WA"
+    },
+    {
+      "rank": 887,
+      "tie": false,
+      "name": "High Tech High North County",
+      "state": "CA"
+    },
+    {
+      "rank": 888,
+      "tie": false,
+      "name": "River City Science Academy Middle - High",
+      "state": "FL"
+    },
+    {
+      "rank": 889,
+      "tie": false,
+      "name": "Pass Christian High School",
+      "state": "MS"
+    },
+    {
+      "rank": 890,
+      "tie": false,
+      "name": "St. Joseph High School",
+      "state": "MI"
+    },
+    {
+      "rank": 891,
+      "tie": false,
+      "name": "Rocky River High School",
+      "state": "OH"
+    },
+    {
+      "rank": 892,
+      "tie": false,
+      "name": "University Preparatory Academy Charter School",
+      "state": "CA"
+    },
+    {
+      "rank": 893,
+      "tie": false,
+      "name": "Fayetteville-Manlius Senior High School",
+      "state": "NY"
+    },
+    {
+      "rank": 894,
+      "tie": false,
+      "name": "HARMONY VIRTUAL ACADEMY",
+      "state": "TX"
+    },
+    {
+      "rank": 895,
+      "tie": false,
+      "name": "Fishers High School",
+      "state": "IN"
+    },
+    {
+      "rank": 896,
+      "tie": false,
+      "name": "Elkhorn South High School",
+      "state": "NE"
+    },
+    {
+      "rank": 897,
+      "tie": false,
+      "name": "Cab Calloway School of the Arts",
+      "state": "DE"
+    },
+    {
+      "rank": 898,
+      "tie": false,
+      "name": "East Meadow High School",
+      "state": "NY"
+    },
+    {
+      "rank": 899,
+      "tie": false,
+      "name": "Lone Star High School",
+      "state": "TX"
+    },
+    {
+      "rank": 900,
+      "tie": false,
+      "name": "Silva Health Magnet School",
+      "state": "TX"
+    },
+    {
+      "rank": 901,
+      "tie": false,
+      "name": "Cypress High School",
+      "state": "CA"
+    },
+    {
+      "rank": 902,
+      "tie": false,
+      "name": "Bellaire High School",
+      "state": "TX"
+    },
+    {
+      "rank": 903,
+      "tie": false,
+      "name": "Academy of Allied Health & Science",
+      "state": "NJ"
+    },
+    {
+      "rank": 904,
+      "tie": false,
+      "name": "Saline High School",
+      "state": "MI"
+    },
+    {
+      "rank": 905,
+      "tie": false,
+      "name": "Washington Liberty High School",
+      "state": "VA"
+    },
+    {
+      "rank": 906,
+      "tie": false,
+      "name": "Fairhope High School",
+      "state": "AL"
+    },
+    {
+      "rank": 907,
+      "tie": false,
+      "name": "George W. Carver Center for Arts & Technology",
+      "state": "MD"
+    },
+    {
+      "rank": 908,
+      "tie": false,
+      "name": "Esperanza High School",
+      "state": "CA"
+    },
+    {
+      "rank": 909,
+      "tie": false,
+      "name": "Clark Advanced Learning Center",
+      "state": "FL"
+    },
+    {
+      "rank": 910,
+      "tie": false,
+      "name": "Columbia Secondary School",
+      "state": "NY"
+    },
+    {
+      "rank": 911,
+      "tie": false,
+      "name": "New Hyde Park Memorial High School",
+      "state": "NY"
+    },
+    {
+      "rank": 912,
+      "tie": false,
+      "name": "Clear Springs High School",
+      "state": "TX"
+    },
+    {
+      "rank": 913,
+      "tie": false,
+      "name": "Osceola County School for the Arts",
+      "state": "FL"
+    },
+    {
+      "rank": 914,
+      "tie": false,
+      "name": "Great Hearts Academies - Glendale Prep",
+      "state": "AZ"
+    },
+    {
+      "rank": 915,
+      "tie": false,
+      "name": "Wayne Early Middle College High School",
+      "state": "NC"
+    },
+    {
+      "rank": 916,
+      "tie": false,
+      "name": "Chamblee High School",
+      "state": "GA"
+    },
+    {
+      "rank": 917,
+      "tie": false,
+      "name": "East Chapel Hill High School",
+      "state": "NC"
+    },
+    {
+      "rank": 918,
+      "tie": false,
+      "name": "Challenge Early College High School",
+      "state": "TX"
+    },
+    {
+      "rank": 919,
+      "tie": false,
+      "name": "Washington Latin Public Charter School - High School",
+      "state": "DC"
+    },
+    {
+      "rank": 920,
+      "tie": false,
+      "name": "Shaker High School",
+      "state": "NY"
+    },
+    {
+      "rank": 921,
+      "tie": false,
+      "name": "Plano ISD Academy High School",
+      "state": "TX"
+    },
+    {
+      "rank": 922,
+      "tie": false,
+      "name": "Atholton High School",
+      "state": "MD"
+    },
+    {
+      "rank": 923,
+      "tie": false,
+      "name": "Auburn High School",
+      "state": "AL"
+    },
+    {
+      "rank": 924,
+      "tie": false,
+      "name": "Trinity High School",
+      "state": "TX"
+    },
+    {
+      "rank": 925,
+      "tie": false,
+      "name": "Croton-Harmon High School",
+      "state": "NY"
+    },
+    {
+      "rank": 926,
+      "tie": false,
+      "name": "The Bromfield School",
+      "state": "MA"
+    },
+    {
+      "rank": 927,
+      "tie": false,
+      "name": "Early College High School at Midland College",
+      "state": "TX"
+    },
+    {
+      "rank": 928,
+      "tie": false,
+      "name": "Lucy Garrett Beckham High School",
+      "state": "SC"
+    },
+    {
+      "rank": 929,
+      "tie": false,
+      "name": "Granville Early College High School",
+      "state": "NC"
+    },
+    {
+      "rank": 930,
+      "tie": false,
+      "name": "Haverford Senior High School",
+      "state": "PA"
+    },
+    {
+      "rank": 931,
+      "tie": false,
+      "name": "Kearny College Connections",
+      "state": "CA"
+    },
+    {
+      "rank": 932,
+      "tie": false,
+      "name": "Lewisburg High School",
+      "state": "MS"
+    },
+    {
+      "rank": 933,
+      "tie": false,
+      "name": "Reagan College Preparatory High School",
+      "state": "WI"
+    },
+    {
+      "rank": 934,
+      "tie": false,
+      "name": "STEM School Highlands Ranch",
+      "state": "CO"
+    },
+    {
+      "rank": 935,
+      "tie": false,
+      "name": "Dunlap High School",
+      "state": "IL"
+    },
+    {
+      "rank": 936,
+      "tie": false,
+      "name": "Pacifica High School",
+      "state": "CA"
+    },
+    {
+      "rank": 937,
+      "tie": false,
+      "name": "F.W. Buchholz High School",
+      "state": "FL"
+    },
+    {
+      "rank": 938,
+      "tie": false,
+      "name": "North High School",
+      "state": "OK"
+    },
+    {
+      "rank": 939,
+      "tie": false,
+      "name": "Winter Park High School",
+      "state": "FL"
+    },
+    {
+      "rank": 940,
+      "tie": false,
+      "name": "Spackenkill High School",
+      "state": "NY"
+    },
+    {
+      "rank": 941,
+      "tie": false,
+      "name": "Los Alamitos High School",
+      "state": "CA"
+    },
+    {
+      "rank": 942,
+      "tie": false,
+      "name": "Collegiate High School",
+      "state": "TX"
+    },
+    {
+      "rank": 943,
+      "tie": false,
+      "name": "Rye Neck Senior High School",
+      "state": "NY"
+    },
+    {
+      "rank": 944,
+      "tie": false,
+      "name": "Dublin Coffman High School",
+      "state": "OH"
+    },
+    {
+      "rank": 945,
+      "tie": false,
+      "name": "St. Croix Preparatory Academy Upper School",
+      "state": "MN"
+    },
+    {
+      "rank": 946,
+      "tie": false,
+      "name": "Port of Los Angeles High School",
+      "state": "CA"
+    },
+    {
+      "rank": 947,
+      "tie": false,
+      "name": "High Tech High Mesa",
+      "state": "CA"
+    },
+    {
+      "rank": 948,
+      "tie": false,
+      "name": "WISH Academy High School",
+      "state": "CA"
+    },
+    {
+      "rank": 949,
+      "tie": false,
+      "name": "International Polytechnic High School",
+      "state": "CA"
+    },
+    {
+      "rank": 950,
+      "tie": false,
+      "name": "Grosse Pointe South High School",
+      "state": "MI"
+    },
+    {
+      "rank": 951,
+      "tie": false,
+      "name": "Eagan Senior High School",
+      "state": "MN"
+    },
+    {
+      "rank": 952,
+      "tie": false,
+      "name": "Frisco High School",
+      "state": "TX"
+    },
+    {
+      "rank": 953,
+      "tie": false,
+      "name": "George Ranch High School",
+      "state": "TX"
+    },
+    {
+      "rank": 954,
+      "tie": false,
+      "name": "North Rock Creek High School",
+      "state": "OK"
+    },
+    {
+      "rank": 955,
+      "tie": false,
+      "name": "University City High School",
+      "state": "CA"
+    },
+    {
+      "rank": 956,
+      "tie": false,
+      "name": "Hewitt-Trussville High School",
+      "state": "AL"
+    },
+    {
+      "rank": 957,
+      "tie": false,
+      "name": "Stephen F. Austin High School",
+      "state": "TX"
+    },
+    {
+      "rank": 958,
+      "tie": false,
+      "name": "Sunnyvale High School",
+      "state": "TX"
+    },
+    {
+      "rank": 959,
+      "tie": false,
+      "name": "Early College Academy",
+      "state": "NM"
+    },
+    {
+      "rank": 960,
+      "tie": false,
+      "name": "Beverly Hills High School",
+      "state": "CA"
+    },
+    {
+      "rank": 961,
+      "tie": false,
+      "name": "Maine South High School",
+      "state": "IL"
+    },
+    {
+      "rank": 962,
+      "tie": false,
+      "name": "Katy High School",
+      "state": "TX"
+    },
+    {
+      "rank": 963,
+      "tie": false,
+      "name": "Aerospace and Natural Science Academy of Toledo",
+      "state": "OH"
+    },
+    {
+      "rank": 964,
+      "tie": false,
+      "name": "Grand Prairie Fine Arts Academy",
+      "state": "TX"
+    },
+    {
+      "rank": 965,
+      "tie": false,
+      "name": "Warner High School",
+      "state": "OK"
+    },
+    {
+      "rank": 966,
+      "tie": false,
+      "name": "John F. Kennedy High School",
+      "state": "CA"
+    },
+    {
+      "rank": 967,
+      "tie": false,
+      "name": "Piedmont Hills High School",
+      "state": "CA"
+    },
+    {
+      "rank": 968,
+      "tie": false,
+      "name": "Ridgeview Global Studies Academy",
+      "state": "FL"
+    },
+    {
+      "rank": 969,
+      "tie": false,
+      "name": "Newport Harbor High School",
+      "state": "CA"
+    },
+    {
+      "rank": 970,
+      "tie": false,
+      "name": "Milton High School",
+      "state": "MA"
+    },
+    {
+      "rank": 971,
+      "tie": false,
+      "name": "Nova Classical Academy Upper School",
+      "state": "MN"
+    },
+    {
+      "rank": 972,
+      "tie": false,
+      "name": "Prosper High School",
+      "state": "TX"
+    },
+    {
+      "rank": 973,
+      "tie": false,
+      "name": "Science Leadership Academy",
+      "state": "PA"
+    },
+    {
+      "rank": 974,
+      "tie": false,
+      "name": "Glen A. Wilson High School",
+      "state": "CA"
+    },
+    {
+      "rank": 975,
+      "tie": false,
+      "name": "Rancho Bernardo High School",
+      "state": "CA"
+    },
+    {
+      "rank": 976,
+      "tie": false,
+      "name": "Mission Bay High School",
+      "state": "CA"
+    },
+    {
+      "rank": 977,
+      "tie": false,
+      "name": "Sumner Academy of Arts & Science",
+      "state": "KS"
+    },
+    {
+      "rank": 978,
+      "tie": false,
+      "name": "Elite Academic Academy - Mountain Empire",
+      "state": "CA"
+    },
+    {
+      "rank": 979,
+      "tie": false,
+      "name": "East Lansing High School",
+      "state": "MI"
+    },
+    {
+      "rank": 980,
+      "tie": false,
+      "name": "Carlsbad High School",
+      "state": "CA"
+    },
+    {
+      "rank": 981,
+      "tie": false,
+      "name": "Memorial High School",
+      "state": "OK"
+    },
+    {
+      "rank": 982,
+      "tie": false,
+      "name": "Oakwood High School",
+      "state": "OH"
+    },
+    {
+      "rank": 983,
+      "tie": false,
+      "name": "Wilmington Early College High School",
+      "state": "NC"
+    },
+    {
+      "rank": 984,
+      "tie": false,
+      "name": "Early College High School",
+      "state": "NC"
+    },
+    {
+      "rank": 985,
+      "tie": false,
+      "name": "Mount Sinai High School",
+      "state": "NY"
+    },
+    {
+      "rank": 986,
+      "tie": false,
+      "name": "Florida Southwestern Collegiate High School",
+      "state": "FL"
+    },
+    {
+      "rank": 987,
+      "tie": false,
+      "name": "Harding Charter Preparatory High School",
+      "state": "OK"
+    },
+    {
+      "rank": 988,
+      "tie": false,
+      "name": "Wilson Academy of Applied Technology",
+      "state": "NC"
+    },
+    {
+      "rank": 989,
+      "tie": false,
+      "name": "Hamilton Southeastern High School",
+      "state": "IN"
+    },
+    {
+      "rank": 990,
+      "tie": false,
+      "name": "Leigh High School",
+      "state": "CA"
+    },
+    {
+      "rank": 991,
+      "tie": false,
+      "name": "Simsbury High School",
+      "state": "CT"
+    },
+    {
+      "rank": 992,
+      "tie": false,
+      "name": "Mahomet-Seymour High School",
+      "state": "IL"
+    },
+    {
+      "rank": 993,
+      "tie": false,
+      "name": "Pacific Law Academy",
+      "state": "CA"
+    },
+    {
+      "rank": 994,
+      "tie": false,
+      "name": "Yorktown High School",
+      "state": "VA"
+    },
+    {
+      "rank": 995,
+      "tie": false,
+      "name": "Gateway College Preparatory School",
+      "state": "TX"
+    },
+    {
+      "rank": 996,
+      "tie": false,
+      "name": "Arlington High School",
+      "state": "MA"
+    },
+    {
+      "rank": 997,
+      "tie": false,
+      "name": "Guy M. Sconzo Early College High School",
+      "state": "TX"
+    },
+    {
+      "rank": 998,
+      "tie": false,
+      "name": "Smithtown High School - Western Campus",
+      "state": "NY"
+    },
+    {
+      "rank": 999,
+      "tie": false,
+      "name": "Killeen Isd Early College High School",
+      "state": "TX"
+    },
+    {
+      "rank": 1000,
+      "tie": false,
+      "name": "North Tahoe High School",
+      "state": "CA"
     }
   ]
 }

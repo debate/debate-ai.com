@@ -43,16 +43,18 @@ describe("getSchoolLogo", () => {
     expect(getHighSchoolWordmark("Stuyvesant")).toBeTruthy();
     expect(getHighSchoolWordmark("Berkeley")).toBe(getSchoolLogo("Berkeley High School"));
     expect(getHighSchoolWordmark("Berkeley")).not.toBe(getSchoolLogo("Berkeley"));
-    expect(getHighSchoolWordmark("Berkeley Prep")).toBeNull();
+    expect(getHighSchoolWordmark("Berkeley Prep")).toBe(getSchoolLogo("Berkeley Preparatory School"));
+    expect(getHighSchoolWordmark("Berkeley Prep")).not.toBe(getSchoolLogo("Berkeley"));
     for (const college of ["Redlands", "Liberty", "Kansas", "Georgia", "Menlo-Atherton", ""]) {
       expect(getHighSchoolWordmark(college), college).toBeNull();
     }
     expect(getHighSchoolWordmark(null)).toBeNull();
   });
 
-  it("doesn't give Berkeley Preparatory School Cal's logo", () => {
-    expect(getSchoolLogo("Berkeley Preparatory School")).toBeNull();
-    expect(getSchoolLogo("Berkeley Prep")).toBeNull();
+  it("gives Berkeley Preparatory School its own logo, not Cal's", () => {
+    expect(getSchoolLogo("Berkeley Preparatory School")).toBeTruthy();
+    expect(getSchoolLogo("Berkeley Prep")).toBe(getSchoolLogo("Berkeley Preparatory School"));
+    expect(getSchoolLogo("Berkeley Preparatory School")).not.toBe(getSchoolLogo("Berkeley"));
     expect(getSchoolLogo("Berkeley")).not.toBeNull();
   });
 
