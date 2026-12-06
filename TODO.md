@@ -1,32 +1,19 @@
-# Integrate tools with user accounts: AI Judge Decision round picker (scheduled routine, 2026-12-05)
+# Account data & tool integration (scheduled run, 2026-12-06 c)
 
-Part of the "integrate the tools with user settings and SQL-saved flows, docs and debates" request.
-Earlier slices are in open PRs #2431 (homepage "Continue where you left off"), #2432 (Ctrl/Cmd-K
-"Saved work") and #2433 (Settings → Recent work); their tracker entries live on those branches.
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Earlier slices are open as PRs #2431–#2443, each tracking its own follow-ups. This run takes PR #2443's follow-up
+"a round-wide prep note has no page that opens one round's summary":
 
-Problem: AI Judge Decision asks for a free-text Round ID, and nothing in the app saves a round's judge
-paradigm (`saveJudgeParadigmSelection` had no caller), so a saved-round decision always failed with
-"missing judge paradigm".
-
-## In Progress
-
-- [ ] AI Judge Decision saved-round picker — branch `claude/gifted-babbage-hyccpa`, PR #2435 (awaiting review)
-  - [x] `listJudgeDecisionRoundOptions`: one entry per round from the account-synced `flowSummaries` and
-        `judgeParadigmSelections` tool records, ready rounds first
-  - [x] **Saved rounds** buttons fill the Round ID and show what each round still needs, linking to
-        Speech Transcript Summaries when the flow summary is missing
-  - [x] **Judge paradigm for this round** saves the round's paradigm (synced through `saved_tool_records`)
-  - [x] Refreshes on `storage` events (another tab, account merge)
-  - [x] Vitest: `judge-decision-store-wiring.test.ts`, `JudgeDecisionPanel.round-picker.test.tsx`
-  - [x] Docs: `features/rounds.mdx`, `dev-docs/packages/debate-practice-drills.mdx` (Known gaps)
-  - [ ] Review and merge; then move to Completed
-
-## Ideas (follow-ups)
-
-- "Get AI judge decision" from a round in `/debate`: create the round's flow summary from its flow and
-  open `/practice/judge-decision?roundId=` in one step
-- Show the `/debate` round title next to its id in the picker
-- Build a custom judge paradigm inside the picker (today: built-in paradigms only)
+- [ ] **Open `/summaries` on one round** (branch `claude/gifted-babbage-ozlfel`, PR #2447, based on master, not stacked):
+      `buildFlowSummaryOpenHref` / `FLOW_SUMMARY_LINK_PARAM` in `debate-practice-drills/src/state/flowSummaries.ts`;
+      `/summaries?round=<roundId>` outlines and scrolls to that round's card (via `useLinkedItem`), and a round with
+      no summary on this device shows a note and starts the "Generate from raw speech text" Round ID on it.
+      `PrepNotesPanel` takes an optional `roundNoteHref`, and `PrepNotesWithIdentity` uses it so a round-wide prep
+      note links back to **Round <id> summary**. In Progress until reviewed and merged.
+- [ ] Follow-up: once #2443 merges, link `flowSummaries` tool records and round-wide `prepNotes` in Settings → Tool
+      data → Manage with `buildFlowSummaryOpenHref` (add them to `LINKED_RECORD_COLLECTIONS`).
+- [ ] Follow-up: `FlowSummariesPanel` reads summaries on mount and on cross-tab `storage` events only; a summary the
+      account merge brings in mid-visit needs a reload before a `?round=` link finds it.
 
 # Site fixes (Alexa, 2026-11-21)
 
@@ -59,6 +46,17 @@ Worked through one at a time; ticked when done on master. The daily school preco
 - [x] Synergy docs reading mode: export as PDF, .docx, Markdown or Google Doc
 - [x] Docs features sections: merge small pages into one page per section (keep Tournament admin as is)
 - [x] High schools: Niche 2027 position as the only academics rank
+
+# Account data & tool integration (scheduled run, 2026-12-05)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Audit: the core already ships — `user_settings`, `saved_flows`, `saved_rounds`, `documents`,
+`practice_vs_ai_debates`, `saved_tool_records` (every synced tool) and Settings → **Saved to your account**
+(counts, Manage, export, restore). Remaining work is taken as small slices:
+
+- [x] Settings → Saved to your account → Drill sets → **Manage** search ignored the query and listed every drill set; it now filters by the shown title and pages the matches (`apps/debate-web/lib/saved-data/saved-data-items.ts`, regression test in `saved-data-items.test.ts`). Branch `claude/gifted-babbage-al1mns`.
+- [ ] Follow-up: show account-linked tables outside `SAVED_SQL_TOOLS` in **More saved work** — topic-board notes (`topic_notes`), rebuttal drills (`rebuttal_drills`) and rebuttal redos. They have no `data`/`client_id` columns and are created on first use by their `ensure-tables.ts`, so counting them needs the table guard first and its own title/export shape.
+- [ ] Follow-up: audit tool pages for any that still save only to `localStorage` and are missing from `TOOL_RECORD_COLLECTIONS` (needs a per-tool product check before adding sync).
 
 # Ideas for New Contributors
 

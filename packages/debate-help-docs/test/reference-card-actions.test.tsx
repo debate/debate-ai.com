@@ -6,7 +6,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 vi.mock("../components/guides/voice-read-button", () => ({ VoiceReadButton: () => null }));
-vi.mock("../components/guides/export-menu", () => ({ ExportMenu: () => null }));
+vi.mock("../components/guides/export-menu", () => ({ PageExportActions: () => null }));
 vi.mock("../components/guides/card-voice", () => ({
   readCardsAloud: async () => {},
   readCardAloud: async () => {},

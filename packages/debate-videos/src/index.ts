@@ -15,6 +15,12 @@ export {
   type VideoReport,
 } from "./state/videoLibrary";
 export {
+  PLAYLIST_QUERY_PARAM,
+  playlistIdFromQuery,
+  videoPlaylistLibraryPath,
+  videoPlaylistSharePath,
+} from "./state/videoPlaylists";
+export {
   MOSTLY_WATCHED_PERCENT,
   PARTLY_WATCHED_PERCENT,
   VIDEO_WATCH_HISTORY_KEY,
