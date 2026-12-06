@@ -187,6 +187,10 @@ export const VIDEO_PLAYLIST_MAX_RECORDS = 50;
 const VIDEO_PLAYLIST_MAX_NAME_LENGTH = 60;
 const VIDEO_PLAYLIST_MAX_VIDEOS = 2000;
 
+/** Mirrors `MAX_FOLLOWED_CHANNELS` in `@debate-ai/videos`'s `videoFollowedChannels.ts`. */
+export const VIDEO_FOLLOWED_CHANNEL_MAX_RECORDS = 50;
+const VIDEO_FOLLOWED_CHANNEL_MAX_NAME_LENGTH = 120;
+
 /** Shape check for a synced video playlist: a short name and a bounded id list. */
 function validateVideoPlaylistRecord(record: Record<string, unknown>): string | null {
   const { name, videoIds, isPublic } = record;
@@ -198,6 +202,22 @@ function validateVideoPlaylistRecord(record: Record<string, unknown>): string | 
   }
   if (isPublic !== undefined && typeof isPublic !== "boolean") {
     return `A playlist's "isPublic" must be true or false when set.`;
+  }
+  return null;
+}
+
+/** Shape check for a synced followed channel: id + display name. */
+function validateFollowedChannelRecord(record: Record<string, unknown>): string | null {
+  const { id, name } = record;
+  if (typeof id !== "string" || !id.startsWith("ch_") || id.length > 100) {
+    return `A followed channel's "id" must be a short ch_… string.`;
+  }
+  if (
+    typeof name !== "string" ||
+    name.trim().length === 0 ||
+    name.length > VIDEO_FOLLOWED_CHANNEL_MAX_NAME_LENGTH
+  ) {
+    return `A followed channel's "name" must be 1 to ${VIDEO_FOLLOWED_CHANNEL_MAX_NAME_LENGTH} characters.`;
   }
   return null;
 }
@@ -904,6 +924,20 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     section: "Videos",
     maxRecords: VIDEO_PLAYLIST_MAX_RECORDS,
     validate: validateVideoPlaylistRecord,
+  },
+  {
+    key: "debateVideoFollowedChannels",
+    storageKey: "debateVideoFollowedChannels",
+    idField: "id",
+    // Channels followed from video cards / watch / My Playlists
+    // (`@debate-ai/videos/src/state/videoFollowedChannels.ts`):
+    // `{ id: ch_<slug>, name, followedAt }`. Selecting one on My Playlists
+    // filters the feed to that channel's videos.
+    label: "Followed Video Channels",
+    href: "/videos/favorites",
+    section: "Videos",
+    maxRecords: VIDEO_FOLLOWED_CHANNEL_MAX_RECORDS,
+    validate: validateFollowedChannelRecord,
   },
   {
     key: "debateVideosFavorites",

@@ -21,6 +21,18 @@ export {
   videoPlaylistSharePath,
 } from "./state/videoPlaylists";
 export {
+  CHANNEL_FOLLOW_LIMIT_MESSAGE,
+  MAX_FOLLOWED_CHANNELS,
+  VIDEO_FOLLOWED_CHANNELS_KEY,
+  channelFollowId,
+  followChannel,
+  isChannelFollowed,
+  listFollowedChannels,
+  setChannelFollowed,
+  unfollowChannel,
+  type FollowedChannel,
+} from "./state/videoFollowedChannels";
+export {
   MOSTLY_WATCHED_PERCENT,
   PARTLY_WATCHED_PERCENT,
   VIDEO_WATCH_HISTORY_KEY,
