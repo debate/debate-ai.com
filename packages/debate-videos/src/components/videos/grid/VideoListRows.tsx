@@ -77,14 +77,6 @@ interface VideoListRowsProps {
    */
   onMaxCollapseDepthChange?: (maxDepth: number | null) => void
   /**
-   * Pins the column header to the top of the window, this many px down — the
-   * height of the sticky toolbar above, so the two stack instead of overlap.
-   * Omit to leave the header scrolling with the table. It only pins while the
-   * table fits its container: a table scrolling sideways is its own scroll
-   * container, which a sticky header cannot escape.
-   */
-  stickyHeaderTop?: number
-  /**
    * Which layout to draw: `"round"` for the season → tournament tree,
    * `"lecture"` for flat rows. Omit to infer it from the videos, which a
    * single stray round in a lecture feed tips over into the tree — so a page
@@ -216,7 +208,6 @@ export function VideoListRows({
   defaultCollapseDepth,
   collapseDepth: controlledCollapseDepth,
   onMaxCollapseDepthChange,
-  stickyHeaderTop,
   layout,
   grouped = true,
   defaultSort,
@@ -378,13 +369,6 @@ export function VideoListRows({
     [twoColumns, sortedTree, effectiveCollapseDepth],
   )
 
-  // The header can only pin to the window when no ancestor is a scroll
-  // container. A table wider than its box needs `overflow-x-auto`, which is
-  // one, so it pins only while it fits (`overflow-clip` rounds the corners
-  // without becoming a scroller).
-  const tableFits = containerWidth >= tableWidth + TABLE_BORDER_WIDTH
-  const pinHeader = stickyHeaderTop !== undefined && tableFits
-
   const renderTable = (nodes: VideoTreeNode[]) => (
     <table
       // Every column shows at every width; on a phone the wrapper scrolls
@@ -407,13 +391,10 @@ export function VideoListRows({
               style={
                 {
                   "--col-width": `${widths[column.key]}px`,
-                  ...(pinHeader ? { top: stickyHeaderTop } : null),
                 } as React.CSSProperties
               }
               className={cn(
-                // Opaque when pinned, so rows scrolling underneath don't show through.
-                pinHeader ? "sticky z-20 bg-muted" : "relative",
-                "py-2 select-none sm:w-[var(--col-width)] sm:min-w-[var(--col-width)]",
+                "relative py-2 select-none sm:w-[var(--col-width)] sm:min-w-[var(--col-width)]",
                 // Date and Views share a narrow edge so the count sits next
                 // to the date instead of across a wide gap.
                 column.key === "date" ? "pl-2 pr-1" : column.key === "views" ? "pl-1 pr-2" : "px-3",
@@ -490,8 +471,7 @@ export function VideoListRows({
             <div
               key={column}
               className={cn(
-                "rounded-md border border-border",
-                pinHeader ? "overflow-clip" : "overflow-x-auto",
+                "overflow-x-auto rounded-md border border-border",
                 twoColumns ? "shrink-0" : "w-full",
               )}
             >

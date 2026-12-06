@@ -8,7 +8,7 @@
 
 "use client"
 
-import React, { useEffect, useMemo, useRef, useState } from "react"
+import React, { useMemo, useRef, useState } from "react"
 import { useParams, usePathname } from "next/navigation"
 import { isRoundCollection, isRoundsListing, librarySlug } from "./lectureRouteConfig"
 import type { CategoryType, TopicType, VideoFacets, VideoSuggestions } from "../types/videos"
@@ -418,23 +418,9 @@ export function LecturesVideoGridView({
       />
     ) : undefined
 
-  // The grid's column header pins directly under the toolbar, so it needs the
-  // toolbar's height; the toolbar wraps onto more rows as the window narrows.
   const toolbarRef = useRef<HTMLDivElement>(null)
-  const [toolbarHeight, setToolbarHeight] = useState(0)
-  useEffect(() => {
-    const element = toolbarRef.current
-    if (!element) return
-    const measure = () => setToolbarHeight(element.offsetHeight)
-    measure()
-    if (typeof ResizeObserver === "undefined") return
-    const observer = new ResizeObserver(measure)
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
   const listPinning = {
     collapseDepth,
-    stickyHeaderTop: toolbarHeight,
   }
 
   // One row: the season dropdown and sort/layout buttons sit to the right of
