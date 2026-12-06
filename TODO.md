@@ -1,18 +1,19 @@
-# Account data & tool integration (scheduled run, 2026-12-06)
+# Account data & tool integration (scheduled run, 2026-12-06 c)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Earlier slices are open as PRs #2431–#2440, each with its own notes. This run takes the follow-up
-"per-record deep links for tool-record collections" from PR #2433:
+Earlier slices are open as PRs #2431–#2443, each tracking its own follow-ups. This run takes PR #2443's follow-up
+"a round-wide prep note has no page that opens one round's summary":
 
-- [x] **Per-record links in Settings → Tool data → Manage** (`toolRecordItemHref` in
-      `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`, branch `claude/gifted-babbage-mybyab`, PR #2441): video
-      favorites, hidden videos, video reports, speech outcome runs and video flow charts open their video
-      (`/videos/watch/<videoId>`, well-formed YouTube ids only); a public playlist opens `/videos/playlists/<id>`;
-      a docs page flow chart opens its docs page (same-site paths only). Everything else still opens its tool.
-- [ ] Follow-up: give the other tool-record collections a per-record URL in their tools (e.g. judge profiles,
-      prep notes, pinned debates), then link them here. Needs each tool to read an id from the URL first.
-- [ ] Follow-up: a private playlist has no page of its own; linking it needs My Playlists to open one playlist
-      from a query param (e.g. `/videos/favorites?playlist=<id>`).
+- [ ] **Open `/summaries` on one round** (branch `claude/gifted-babbage-ozlfel`, PR #2447, based on master, not stacked):
+      `buildFlowSummaryOpenHref` / `FLOW_SUMMARY_LINK_PARAM` in `debate-practice-drills/src/state/flowSummaries.ts`;
+      `/summaries?round=<roundId>` outlines and scrolls to that round's card (via `useLinkedItem`), and a round with
+      no summary on this device shows a note and starts the "Generate from raw speech text" Round ID on it.
+      `PrepNotesPanel` takes an optional `roundNoteHref`, and `PrepNotesWithIdentity` uses it so a round-wide prep
+      note links back to **Round <id> summary**. In Progress until reviewed and merged.
+- [ ] Follow-up: once #2443 merges, link `flowSummaries` tool records and round-wide `prepNotes` in Settings → Tool
+      data → Manage with `buildFlowSummaryOpenHref` (add them to `LINKED_RECORD_COLLECTIONS`).
+- [ ] Follow-up: `FlowSummariesPanel` reads summaries on mount and on cross-tab `storage` events only; a summary the
+      account merge brings in mid-visit needs a reload before a `?round=` link finds it.
 
 # Site fixes (Alexa, 2026-11-21)
 
