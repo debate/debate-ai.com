@@ -432,9 +432,18 @@ describe("VideoWatchPage header stacks", () => {
     const seasonStack = container.querySelector('[data-testid="watch-season-views-stack"]')
     expect(seasonStack).toBeTruthy()
     expect(seasonStack!.querySelector('[data-testid="video-date-badge"]')).toBeTruthy()
-    // ViewCount shortens 9876 → "9.9k" under the season/month badges; Follow
-    // may sit after it when the channel is non-empty.
-    expect(seasonStack!.textContent).toMatch(/9\.9k/)
+    // ViewCount shortens 9876 → "9.9k" under the season/month badges.
+    expect(seasonStack!.lastElementChild?.textContent).toMatch(/9\.9k/)
+    // Follow lives in the toolbar (after Watch on YouTube), not the header.
+    expect(seasonStack!.querySelector('[data-testid="follow-channel"]')).toBeNull()
+
+    const follow = container.querySelector('[data-testid="follow-channel"]')
+    expect(follow).toBeTruthy()
+    expect(follow!.textContent?.trim()).toBe("")
+    expect(follow!.getAttribute("aria-label")).toMatch(/Follow NDT/)
+    const youtube = container.querySelector('a[aria-label="Watch on YouTube"]')
+    expect(youtube).toBeTruthy()
+    expect(youtube!.nextElementSibling).toBe(follow)
 
     unmount()
   })
