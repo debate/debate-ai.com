@@ -15,18 +15,25 @@
  *    response clock.
  * 5. **Waiting on your opponent** and **Finished** rounds.
  *
+ * A `?challenge=<id>` link (`../links.ts`; every challenge notification
+ * carries one) outlines, expands and scrolls to that challenge, listing it
+ * under **Finished** even when it is older than the newest twenty; an id that
+ * isn't on the viewer's board shows a note instead.
+ *
  * Finished rounds pay out automatically: each uncollected reward is claimed
  * (`PATCH … { action: "claim" }`, which the server allows once per debater, so
  * a second device can't collect it again) and then recorded as Debater Level
  * activity (`rewardActivities`).
  */
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Bot, ChevronDown, Clock, Flag, Inbox, Loader2, Medal, Send, Sparkles, Swords, Trophy, X } from "lucide-react";
 
 import { recordDebaterActivity } from "@debate-ai/community";
 import { cn } from "@debate-ai/round/src/ui/lib/utils";
+import { useLinkedItem } from "../../hooks/useLinkedItem";
 import { fetchChallengeBoard, sendDebateChallenge, updateDebateChallenge } from "../client";
+import { CHALLENGE_LINK_PARAM } from "../links";
 import { formatBoost, rewardActivities } from "../rewards";
 import {
   CHALLENGE_FORMATS,
@@ -113,13 +120,19 @@ function ChallengeRow({
   viewerId,
   nowSeconds,
   onAction,
+  linked = false,
+  itemRef,
 }: {
   challenge: DebateChallenge;
   viewerId: string;
   nowSeconds: number;
   onAction: (id: string, action: DebateChallengeAction, text?: string) => Promise<void>;
+  /** True when the page's `?challenge=` link names this challenge: outlined and opened. */
+  linked?: boolean;
+  /** Attached to the linked challenge's row so the page can scroll it into view. */
+  itemRef?: RefObject<HTMLLIElement | null>;
 }) {
-  const [open, setOpen] = useState(challenge.turnId === viewerId);
+  const [open, setOpen] = useState(linked || challenge.turnId === viewerId);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState<DebateChallengeAction | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -141,7 +154,13 @@ function ChallengeRow({
   }
 
   return (
-    <li className="rounded-lg border border-border">
+    <li
+      ref={itemRef}
+      data-testid="debate-challenge"
+      data-linked={linked || undefined}
+      aria-current={linked ? "true" : undefined}
+      className={cn("rounded-lg border", linked ? "border-primary ring-2 ring-primary/30" : "border-border")}
+    >
       <button
         type="button"
         aria-expanded={open}
@@ -276,6 +295,11 @@ export function ChallengesPanel(props: ChallengesPanelProps) {
   const [board, setBoard] = useState<ChallengeBoardResponse | null>(null);
   const [collected, setCollected] = useState<number>(0);
   const [nowSeconds, setNowSeconds] = useState(() => Math.floor(Date.now() / 1000));
+  const challengeIds = useMemo(
+    () => (loadState === "ready" && board ? board.challenges.map((challenge) => challenge.id) : null),
+    [loadState, board],
+  );
+  const linked = useLinkedItem<HTMLLIElement>(CHALLENGE_LINK_PARAM, challengeIds);
 
   const load = useCallback(async () => {
     const { loadBoard = fetchChallengeBoard, updateChallenge = updateDebateChallenge, recordActivity = defaultRecordActivity } =
@@ -361,9 +385,11 @@ export function ChallengesPanel(props: ChallengesPanelProps) {
   const viewerId = board.viewer.id;
   const yourTurn = board.challenges.filter((c) => c.turnId === viewerId);
   const waiting = board.challenges.filter((c) => c.turnId !== viewerId && (c.status === "pending" || c.status === "active" || c.status === "judging"));
-  const finished = board.challenges
-    .filter((c) => !["pending", "active", "judging"].includes(c.status))
-    .slice(0, FINISHED_SHOWN);
+  const allFinished = board.challenges.filter((c) => !["pending", "active", "judging"].includes(c.status));
+  const finished = allFinished.slice(0, FINISHED_SHOWN);
+  // A linked finished round older than the newest twenty is shown last.
+  const linkedFinished = linked.linkedId ? allFinished.find((c) => c.id === linked.linkedId) : undefined;
+  if (linkedFinished && !finished.includes(linkedFinished)) finished.push(linkedFinished);
   const { stats } = board;
 
   const list = (items: DebateChallenge[], empty: string) =>
@@ -371,14 +397,30 @@ export function ChallengesPanel(props: ChallengesPanelProps) {
       <p className="text-sm text-muted-foreground">{empty}</p>
     ) : (
       <ul className="flex flex-col gap-2">
-        {items.map((challenge) => (
-          <ChallengeRow key={challenge.id} challenge={challenge} viewerId={viewerId} nowSeconds={nowSeconds} onAction={handleAction} />
-        ))}
+        {items.map((challenge) => {
+          const isLinked = challenge.id === linked.linkedId;
+          return (
+            <ChallengeRow
+              key={challenge.id}
+              challenge={challenge}
+              viewerId={viewerId}
+              nowSeconds={nowSeconds}
+              onAction={handleAction}
+              linked={isLinked}
+              itemRef={isLinked ? linked.ref : undefined}
+            />
+          );
+        })}
       </ul>
     );
 
   return (
     <div className="flex flex-col gap-4">
+      {linked.missing ? (
+        <p className="rounded-md border border-border bg-muted/50 px-3 py-2 text-sm text-muted-foreground" role="status">
+          The linked challenge isn't on your board. It may belong to another account you're not signed in to.
+        </p>
+      ) : null}
       <Block title="Your record" icon={<Medal className="size-4" />}>
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           {[
