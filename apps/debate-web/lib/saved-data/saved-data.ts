@@ -1,8 +1,10 @@
-import { count, eq } from "drizzle-orm";
+import { count, eq, or } from "drizzle-orm";
 import type { AnySQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import { findToolRecordCollection } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import type { getDBFromContext } from "@/lib/database/context";
+import { ensureDebateChallengeTables } from "@/lib/debate-challenges/ensure-tables";
 import {
+  debateChallenges,
   savedCoachMaterials,
   savedCounselPanelAssessments,
   savedCustomOpponentPersonas,
@@ -19,6 +21,18 @@ import {
 import { loadUserUsage, type UsageKey } from "../admin/user-usage";
 import { countOwnTopicNotes, TOPIC_NOTES_TOOL } from "./saved-topic-notes";
 
+/**
+ * Work kinds Settings counts on its own rather than through the admin usage
+ * query: today only Online Challenges (`debate_challenges`), whose table is
+ * created on first use by its routes, so it may not exist yet on a live D1 —
+ * and one missing table inside `loadUserUsage`'s single select would fail the
+ * whole summary.
+ */
+export type OwnOnlyKey = "onlineDebates";
+
+/** A {@link SAVED_DATA_KINDS} key: an admin usage counter or an {@link OwnOnlyKey}. */
+export type SavedDataKey = UsageKey | OwnOnlyKey;
+
 type AccountDB = Awaited<ReturnType<typeof getDBFromContext>>;
 
 /**
@@ -29,12 +43,13 @@ type AccountDB = Awaited<ReturnType<typeof getDBFromContext>>;
  * Settings links straight to where the work lives (`saved-data.test.ts`
  * checks every one against the app's route table).
  */
-export const SAVED_DATA_KINDS: ReadonlyArray<{ key: UsageKey; label: string; href: string }> = [
+export const SAVED_DATA_KINDS: ReadonlyArray<{ key: SavedDataKey; label: string; href: string }> = [
   { key: "docs", label: "Documents", href: "/reason-editor" },
   { key: "flows", label: "Flows", href: "/debate" },
   { key: "rounds", label: "Rounds", href: "/debate" },
   { key: "wordCountRounds", label: "Word-count rounds", href: "/word-count" },
   { key: "practiceRounds", label: "Practice debates vs AI", href: "/practice/versus-ai" },
+  { key: "onlineDebates", label: "Online debates", href: "/practice/debates?section=challenges" },
   { key: "judgeDecisions", label: "Judge decisions", href: "/practice/judge-decision" },
   { key: "speeches", label: "Sent speeches", href: "/speech-documents" },
   { key: "drills", label: "Drill sets", href: "/practice/drills" },
@@ -90,7 +105,7 @@ export interface SavedSqlTool {
 }
 
 export interface SavedDataItem {
-  key: UsageKey;
+  key: SavedDataKey;
   label: string;
   count: number;
   /** The tool page where this kind of work is opened. */
@@ -170,13 +185,37 @@ async function loadOwnSqlTools(db: AccountDB, userId: string): Promise<SavedSqlT
 }
 
 /**
+ * How many Online Challenges rounds the user is a debater in — ones they
+ * started and ones they were challenged into (`challenger_id` or
+ * `opponent_id`), whatever their status, since the board lists them all. Both
+ * columns are indexed. The table is created first when this isolate hasn't
+ * yet (as every challenge route does); if that or the count still fails, the
+ * kind reads 0 rather than failing the rest of the summary.
+ */
+export async function countOwnOnlineDebates(db: AccountDB, userId: string): Promise<number> {
+  try {
+    await ensureDebateChallengeTables(db);
+    const [row] = await db
+      .select({ value: count() })
+      .from(debateChallenges)
+      .where(or(eq(debateChallenges.challengerId, userId), eq(debateChallenges.opponentId, userId)));
+    return Number(row?.value ?? 0);
+  } catch {
+    return 0;
+  }
+}
+
+/**
  * Per-kind counts of the caller's own saved work. Reuses the admin usage
  * query (one correlated subquery per table) narrowed to a single user id, so
- * the user and admin views can never disagree. Returns zeros for an unknown id.
+ * the user and admin views can never disagree; the {@link OwnOnlyKey} kinds
+ * are counted beside it. Returns zeros for an unknown id.
  */
 export async function loadOwnSavedData(db: AccountDB, userId: string): Promise<SavedDataSummary> {
-  const usage = await loadUserUsage(db, userId);
-  const items = SAVED_DATA_KINDS.map(({ key, label, href }) => ({ key, label, count: Number(usage?.[key] ?? 0), href }));
+  const [usage, onlineDebates] = await Promise.all([loadUserUsage(db, userId), countOwnOnlineDebates(db, userId)]);
+  const own: Record<OwnOnlyKey, number> = { onlineDebates };
+  const countOf = (key: SavedDataKey): number => Number((key in own ? own[key as OwnOnlyKey] : usage?.[key as UsageKey]) ?? 0);
+  const items = SAVED_DATA_KINDS.map(({ key, label, href }) => ({ key, label, count: countOf(key), href }));
   const [tools, sqlTools] = await Promise.all([loadOwnToolCollections(db, userId), loadOwnSqlTools(db, userId)]);
   const sum = (rows: ReadonlyArray<{ count: number }>) => rows.reduce((total, row) => total + row.count, 0);
   const total = sum(items) + sum(tools) + sum(sqlTools);

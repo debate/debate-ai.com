@@ -6,14 +6,15 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { createClient } from "@libsql/client";
+import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
 import { describe, expect, it } from "vitest";
 import * as schema from "../../database/schema";
 import { applySchema } from "../../database/__tests__/schema-sql";
-import { documents, savedFlows, savedLearnDecks, savedQuickCards, savedRoundPairings, savedRounds, savedToolRecords, user } from "../../database/schema";
+import { debateChallenges, documents, savedFlows, savedLearnDecks, savedQuickCards, savedRoundPairings, savedRounds, savedToolRecords, user } from "../../database/schema";
 import { TOOL_RECORD_COLLECTIONS } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import { APP_ROUTES } from "@debate-ai/webview/routes/index";
-import { loadOwnSavedData, SAVED_DATA_KINDS, SAVED_SQL_TOOLS, UNLINKED_TOOL_COLLECTIONS } from "../saved-data";
+import { countOwnOnlineDebates, loadOwnSavedData, SAVED_DATA_KINDS, SAVED_SQL_TOOLS, UNLINKED_TOOL_COLLECTIONS } from "../saved-data";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -94,6 +95,48 @@ describe("loadOwnSavedData", () => {
     const other = await loadOwnSavedData(db, "b");
     expect(other.sqlTools).toEqual([expect.objectContaining({ key: "roundPairings", count: 1 })]);
     expect(other.total).toBe(1);
+  });
+
+  it("counts Online Challenges rounds the caller started or was challenged into, linked to the board", async () => {
+    const db = await freshDb();
+    await db.insert(user).values([userRow("a"), userRow("b"), userRow("c")]);
+    const round = (id: string, challengerId: string, opponentId: string | null, status = "active") => ({
+      id,
+      challengerId,
+      opponentId,
+      opponentKind: opponentId ? "user" : "ai",
+      format: "pf",
+      topic: "Resolved: something",
+      challengerSide: "aff",
+      status,
+    });
+    await db.insert(debateChallenges).values([
+      round("r1", "a", "b"),
+      round("r2", "b", "a", "complete"),
+      round("r3", "a", null, "pending"),
+      round("r4", "b", "c"),
+    ]);
+
+    const summary = await loadOwnSavedData(db, "a");
+    const online = summary.items.find((item) => item.key === "onlineDebates");
+    expect(online).toEqual({ key: "onlineDebates", label: "Online debates", count: 3, href: "/practice/debates?section=challenges" });
+    expect(summary.total).toBe(3);
+    expect(await countOwnOnlineDebates(db, "c")).toBe(1);
+    expect(await countOwnOnlineDebates(db, "missing")).toBe(0);
+  });
+
+  it("reads 0 online debates instead of failing the summary when the challenges table can't be read", async () => {
+    const db = await freshDb();
+    await db.insert(user).values(userRow("a"));
+    await db.insert(documents).values({ title: "One", userId: "a" });
+    // The schema guard has already run in this isolate, so the table stays missing.
+    await countOwnOnlineDebates(db, "a");
+    await db.run(sql`DROP TABLE debate_challenges`);
+
+    const summary = await loadOwnSavedData(db, "a");
+    expect(summary.items.find((item) => item.key === "onlineDebates")?.count).toBe(0);
+    expect(summary.items.find((item) => item.key === "docs")?.count).toBe(1);
+    expect(summary.total).toBe(1);
   });
 
   it("returns zeros for an account with nothing saved or an unknown id", async () => {
