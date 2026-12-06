@@ -91,19 +91,54 @@ export function parseRecentWork(body: unknown): RecentWorkItem[] {
 }
 
 /**
+ * Fetches and parses the recent feed, telling "nothing to show" apart from
+ * "couldn't load". Resolves to the parsed items when the request succeeds, to
+ * `[]` when the reader is signed out (401/403) — the strip should go away —
+ * and to `null` when the server errors, the body isn't JSON, the network fails
+ * or the request is aborted, so a refresh can keep what it already shows.
+ * Never rejects.
+ */
+export async function loadRecentWork(url: string, signal?: AbortSignal): Promise<RecentWorkItem[] | null> {
+  try {
+    const res = await fetch(url, { credentials: "same-origin", signal })
+    if (res.status === 401 || res.status === 403) return []
+    if (!res.ok) return null
+    return parseRecentWork(await res.json())
+  } catch {
+    return null
+  }
+}
+
+/**
  * Fetches and parses the recent feed. Resolves to `[]` — never rejects — when
  * the reader is signed out (401), the server errors, the body is malformed or
  * the network fails, so callers can treat "nothing saved" and "couldn't load"
  * alike and simply show nothing. An aborted request also resolves to `[]`.
  */
 export async function fetchRecentWork(url: string, signal?: AbortSignal): Promise<RecentWorkItem[]> {
-  try {
-    const res = await fetch(url, { credentials: "same-origin", signal })
-    if (!res.ok) return []
-    return parseRecentWork(await res.json())
-  } catch {
-    return []
-  }
+  return (await loadRecentWork(url, signal)) ?? []
+}
+
+/**
+ * Shortest gap between two refreshes of the homepage strip when the tab is
+ * shown again, so flicking between tabs doesn't refetch every time.
+ */
+export const RECENT_WORK_REFRESH_MIN_MS = 30_000
+
+/**
+ * Whether the homepage strip should refetch now that the tab is visible again:
+ * the page is visible and the last load started at least
+ * {@link RECENT_WORK_REFRESH_MIN_MS} ago (a clock that went backwards counts
+ * as due, so a changed system time can't freeze the strip).
+ */
+export function isRecentWorkRefreshDue(
+  lastLoadAt: number,
+  now: number,
+  visibility: DocumentVisibilityState | string,
+): boolean {
+  if (visibility !== "visible") return false
+  const elapsed = now - lastLoadAt
+  return elapsed < 0 || elapsed >= RECENT_WORK_REFRESH_MIN_MS
 }
 
 /**

@@ -78,6 +78,12 @@ function ensureRemoteMerged(): Promise<boolean> {
 export type UseRoundPairingsResult = {
   /** `null` until the initial local read (and, if signed in, account merge) completes. */
   pairings: RoundPairingRecord[] | null;
+  /**
+   * `true` once the one-time account merge has finished — whether it adopted
+   * records, found the browser signed out, or failed. Deep links wait for it
+   * before saying an item isn't here.
+   */
+  settled: boolean;
   /** Whether this browser is signed in and syncing pairings to the account. */
   synced: boolean;
   savePairing: (record: RoundPairingRecord) => void;
@@ -92,11 +98,13 @@ export type UseRoundPairingsResult = {
 export function useRoundPairings(): UseRoundPairingsResult {
   const [pairings, setPairings] = useState<RoundPairingRecord[] | null>(null);
   const [synced, setSynced] = useState(false);
+  const [settled, setSettled] = useState(false);
 
   useEffect(() => {
     setPairings(buildRoundPairingsPanelView());
     ensureRemoteMerged().then((changed) => {
       setSynced(remoteAvailable);
+      setSettled(true);
       if (changed) setPairings(buildRoundPairingsPanelView());
     });
   }, []);
@@ -138,5 +146,5 @@ export function useRoundPairings(): UseRoundPairingsResult {
     }
   }, []);
 
-  return { pairings, synced, savePairing, deletePairing };
+  return { pairings, settled, synced, savePairing, deletePairing };
 }

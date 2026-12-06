@@ -18,6 +18,7 @@ import { resolveCoachPersona } from "@debate-ai/speech-writer/src/coach/coach-pe
 import { prepareCaseBrief, type CaseBrief, type PrepareCaseInput } from "./case-prep"
 import {
   isDebriefWrittenAt,
+  isSavedDocId,
   MAX_ROUND_DEBRIEF_CHARS,
   MAX_ROUND_DEBRIEF_PERSONA_CHARS,
   shouldReplaceDebrief,
@@ -42,6 +43,8 @@ import type {
   DeleteDebateResponse,
   HandlerResult,
   JudgeRequestBody,
+  LinkDebateDocRequestBody,
+  LinkDebateDocResponse,
   JudgeResponse,
   PhaseTiming,
   RoundDebriefRecord,
@@ -433,6 +436,37 @@ export function createPracticeVsAiBackend(options: PracticeVsAiBackendOptions) {
   }
 
   /**
+   * PATCH /vsbot/history — remember the REASON doc a round was saved as, so
+   * Debate History's **Open as doc** reopens that file next time instead of
+   * making another. Not a Go-ported route. 400 for a missing round id or a
+   * doc id that isn't a positive integer; 404 when the caller has no such
+   * round (or, for a host store that checks, no such file); `{ linked: false }`
+   * for a store without `setSavedDoc` (a signed-out player's).
+   */
+  async function linkDebateDoc(
+    actor: DebateActor,
+    body: Partial<LinkDebateDocRequestBody> | null | undefined,
+  ): Promise<HandlerResult<LinkDebateDocResponse>> {
+    const id = typeof body?.debateId === "string" ? body.debateId.trim() : ""
+    if (!id) return { status: 400, body: { error: "Invalid request: debateId is required" } }
+    const docId = body?.docId
+    if (!isSavedDocId(docId)) {
+      return { status: 400, body: { error: "Invalid request: docId must be a positive integer" } }
+    }
+    if (!store.setSavedDoc) return { status: 200, body: { linked: false } }
+
+    let linked: boolean
+    try {
+      linked = await store.setSavedDoc(id, docId, actor.email)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      return { status: 500, body: { error: `Failed to link the doc: ${message}` } }
+    }
+    if (!linked) return { status: 404, body: { error: "This round or file is no longer in your account." } }
+    return { status: 200, body: { linked: true, docId } }
+  }
+
+  /**
    * POST /vsbot/prep — the opponent's pre-round prep: turn the cards and
    * caselist outlines the page found into a case brief for both sides. Not a
    * Go-ported route; see `case-prep.ts`. Always 200 with a brief once the
@@ -517,7 +551,7 @@ export function createPracticeVsAiBackend(options: PracticeVsAiBackendOptions) {
     return { status: 200, body: { saved: true, debrief } }
   }
 
-  return { createDebate, sendDebateMessage, judgeDebate: judge, concedeDebate, listDebates, deleteDebate, prepareCase, saveDebrief }
+  return { createDebate, sendDebateMessage, judgeDebate: judge, concedeDebate, listDebates, deleteDebate, linkDebateDoc, prepareCase, saveDebrief }
 }
 
 export type PracticeVsAiBackend = ReturnType<typeof createPracticeVsAiBackend>

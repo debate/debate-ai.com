@@ -26,6 +26,14 @@ export const MAX_PRACTICE_DEBATE_MESSAGES = 500
  */
 export const MAX_ROUND_DEBRIEF_CHARS = 8_000
 
+/**
+ * True when `value` can be a round's `savedDocId`: a positive safe integer,
+ * the shape of a `documents` row id.
+ */
+export function isSavedDocId(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0
+}
+
 /** Longest coaching-style id a saved debrief may name. */
 export const MAX_ROUND_DEBRIEF_PERSONA_CHARS = 64
 
