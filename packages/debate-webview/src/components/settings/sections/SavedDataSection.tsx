@@ -15,7 +15,9 @@
  * open / per-row export links; they are deleted in the tool that made them.
  * "Tool data" counts each synced tool's records (`saved_tool_records`), with a
  * per-tool **Export** and the same read-only **Manage** list of its records
- * (`/api/settings/saved-data/tools/[collection]`).
+ * (`/api/settings/saved-data/tools/[collection]`). **Recent work** (`RecentWork`)
+ * lists the newest documents, flows, rounds and practice debates together, each
+ * linked back to its tool.
  *
  * @module components/settings/sections/SavedDataSection
  */
@@ -24,6 +26,7 @@ import { useEffect, useState } from "react"
 import { Database } from "lucide-react"
 import { useSession } from "../../../lib/hooks/useSession"
 import { RestoreSavedData } from "./RestoreSavedData"
+import { RecentWork } from "./RecentWork"
 
 interface SavedDataItem {
   key: string
@@ -444,6 +447,7 @@ export function SavedDataSection() {
           ))}
         </dl>
       )}
+      {state.status === "ready" && signedIn && state.summary.total > 0 && <RecentWork reloadKey={reloadKey} />}
       {state.status === "ready" && signedIn && (state.summary.sqlTools?.length ?? 0) > 0 && (
         <>
           <h5 className="mb-1 mt-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
