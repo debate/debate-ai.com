@@ -36,12 +36,15 @@ and `CoachMaterialsPanel`.
 `id` as `client_id` in `saved_coach_materials`, so Settings → More saved work →
 Coach materials → **Manage** links each row there. The linked material is
 outlined (`aria-current`, `data-linked`) and scrolled into view once, also
-when it only arrives with the account merge. An id with no material shows a
-`role="status"` note, and so does a material the search or tag filter hides.
+when it only arrives with the account merge. Until `useCoachMaterialsSync`
+reports `ready` (its one-time merge has finished — signed out or a failed load
+count as finished), an id that isn't here yet shows "Looking for the linked
+material in your account…" instead of the "not here" note; after that the
+`role="status"` note says whether the account was checked (`synced`). A
+material the search or tag filter hides shows its own note.
 Tests: `test/CoachMaterialsPanel.deep-link.test.tsx`.
 
-Known gaps: the "not on this device" note shows before the account merge
-settles. The Coach Workspace hub (`CoachHub`, `/coaching`) mounts the same
+Known gaps: the Coach Workspace hub (`CoachHub`, `/coaching`) mounts the same
 panel without the prop, so a link only works on the Materials tab. A material
 waiting for review is outlined in the main list, not in **Pending review**.
 
