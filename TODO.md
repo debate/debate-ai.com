@@ -1,3 +1,32 @@
+# Account data & tool integration (scheduled run, 2026-12-06 j)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Open follow-ups are taken by PRs #2510–#2512 or wait on product/design calls (rebuttal redos, Restore for shared
+records, a settings export in the page header), so this run takes the dev-docs `app-schema.md` Known gap "a
+collection whose records have none of the title fields lists them by id". An audit of the ~87 synced collections
+found 40+ whose Settings → Tool data → **Manage** rows read only `<Tool> · <id>`.
+
+- [ ] **Name Tool data → Manage records by what they are** (branch `claude/gifted-babbage-2dn09e`, PR pending):
+      `RECORD_TITLE_BUILDERS` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts` titles 24 collections
+      from their own fields before the generic `TOOL_RECORD_TITLE_FIELDS` — AI outcome responses, pre-round
+      briefings, judge paradigms, opponent personas, flow annotations, the personal dictionary, flow edits, AI card
+      assessments, reuse checks, prep-note notifications, daily quests, award nominations, speech outcome runs,
+      docs-page flow charts, daily best-card announcements, and the topic-shared Argument Library, Evidence
+      Library, Contributions, sprint, whiteboard, prep-room and research-task records (their argument/note, not
+      the shared topic). `toolRecordItemTitle` takes the collection; search matches the new titles.
+      - [x] Acceptance: each builder's title; a builder that finds nothing falls through to the generic fields
+            and then `<label> · <id>`; built titles are clipped; prototype keys never resolve to a builder; every
+            builder names a real catalog collection.
+      - [x] Tests: `apps/debate-web/lib/saved-data/__tests__/saved-tool-record-items.test.ts` (31/31).
+      - [x] Docs: `features/app-ui.mdx`, dev-docs `setup/app-schema.md` (Known gap narrowed).
+      - [ ] Reviewed and merged (In Progress until then).
+- [ ] Follow-up: video favorites, hidden videos and video flow charts store only a `videoId`, so their Manage rows
+      still read `<Tool> · <videoId>`. Titling them needs a server-side video title lookup (the video index lives
+      client-side in `debate-videos/src/state/videoIndexCache.ts`) or the client to resolve titles for the list.
+- [ ] Follow-up: records keyed only by an id (practice rounds, flow summaries, argument trees/filters, opponent
+      team and judge profiles, coaching sessions, vulnerability reports, award announcements…) still list by id;
+      several could be named from the round they belong to with a join on `saved_rounds` or the practice round.
+
 # Account data & tool integration (scheduled run, 2026-12-06 g)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."

@@ -12,6 +12,7 @@ import {
   exportOwnToolRecordItem,
   findListableToolCollection,
   LINKED_RECORD_COLLECTIONS,
+  RECORD_TITLE_BUILDERS,
   SUMMARY_ROUND_ID_MAX,
   listOwnToolRecordItemsPage,
   toolRecordItemHref,
@@ -49,6 +50,68 @@ describe("toolRecordItemTitle", () => {
     const title = toolRecordItemTitle("Notes", JSON.stringify({ title: "x".repeat(300) }), "n");
     expect(title).toHaveLength(SQL_TOOL_TITLE_MAX);
     expect(title.endsWith("…")).toBe(true);
+  });
+});
+
+describe("toolRecordItemTitle per-collection builders", () => {
+  const title = (collection: string, data: unknown, clientId = "x") => toolRecordItemTitle("Tool", JSON.stringify(data), clientId, collection);
+
+  it("titles records that hold no generic title field from their own fields", () => {
+    expect(title("aiOutcomeResponses", { id: "s:1AC", speechName: "1AC", side: "aff", judgeLabel: "Jane Doe (Tabula Rasa)" })).toBe("1AC · Aff · Jane Doe (Tabula Rasa)");
+    expect(title("aiOutcomeResponses", { speechName: "2NR", side: "both", judgeLabel: " " })).toBe("2NR");
+    expect(
+      title("preRoundBriefings", { roundId: "r1", briefing: { event: { tournamentName: "Glenbrooks", roundLabel: "Round 3", side: "neg", opponentLabel: "Lexington AB" } } }),
+    ).toBe("Glenbrooks · Round 3 · Neg vs Lexington AB");
+    expect(title("preRoundBriefings", { briefing: { event: { roundLabel: "Octas", opponentLabel: "Lex AB" } } })).toBe("Octas · vs Lex AB");
+    expect(title("preRoundBriefings", { briefing: { event: { tournamentName: "TOC", side: "aff" } } })).toBe("TOC · Aff");
+    expect(title("judgeParadigmSelections", { roundId: "r1", paradigm: { id: "tab", name: "Tabula Rasa" } })).toBe("Tabula Rasa");
+    expect(title("opponentPersonaSelections", { sessionId: "s1", persona: { name: "The Speed Demon" } })).toBe("The Speed Demon");
+    expect(title("flowAnnotations", { id: "a1", note: "Drop on T", speechId: "2NC" })).toBe("Drop on T · 2NC");
+    expect(title("flowAnnotations", { id: "a1", videoTitle: "TOC Finals", speechId: "1AR" })).toBe("TOC Finals · 1AR");
+    expect(title("spellcheckDictionary", { id: "w1", word: "solvency" })).toBe("solvency");
+    expect(title("flowEdits", { id: "e1", content: "<p>Extend <b>Smith</b></p>" })).toBe("Extend Smith");
+    expect(title("aiCardAssessments", { cardId: "c1", verdict: "Strong, recent card." })).toBe("Strong, recent card.");
+    expect(title("reuseCheckHistory", { id: "u1", url: "https://example.com/article" })).toBe("https://example.com/article");
+    expect(title("prepNoteNotifications", { id: "n1", noteText: "Cut a new link card" })).toBe("Cut a new link card");
+    expect(title("dailyQuestTemplates", { id: "q1", description: "Submit 3 cards" })).toBe("Submit 3 cards");
+    expect(title("contributorAwardNominations", { id: "n1", note: "Great cards all week" })).toBe("Great cards all week");
+    expect(title("speechOutcomeRuns", { id: "v::2NR::flow+lay", videoId: "dQw4w9WgXcQ", speechKey: "2NR", lens: "flow+lay" })).toBe("2NR · flow+lay");
+    expect(title("pageFlowCharts", { pageKey: "/docs/topics/nato" })).toBe("/docs/topics/nato");
+    expect(title("dailyBestCardAnnouncements", { dayKey: "2026-12-06", contribution: { argBlock: "Heg good", topic: "NATO" } })).toBe("2026-12-06 · Heg good");
+  });
+
+  it("prefers a record's own text over the topic every record of the tool shares", () => {
+    expect(title("trackedArguments", { id: "t1", topic: "NATO", argBlock: "Deterrence DA" })).toBe("Deterrence DA");
+    expect(title("evidenceLibraryEntries", { id: "e1", topic: "NATO", argBlock: "Heg good", text: "card body" })).toBe("Heg good");
+    expect(title("contributions", { id: "c1", argBlock: "Econ DA" })).toBe("Econ DA");
+    expect(title("sprintNotes", { id: "s1", topic: "NATO", text: "Find 2AC answers" })).toBe("Find 2AC answers");
+    expect(title("sprintWhiteboardNotes", { id: "s1", topic: "NATO", text: "Perms" })).toBe("Perms");
+    expect(title("prepRoomChecklist", { id: "p1", topic: "NATO", text: "Update the T shell" })).toBe("Update the T shell");
+    expect(title("completedResearchTasks", { id: "c1", topic: "NATO", assignment: { task: { argBlock: "Russia DA" } } })).toBe("Russia DA");
+    expect(title("pendingTaskVerifications", { id: "p1", assignment: { task: { argBlock: "Cap K" } } })).toBe("Cap K");
+  });
+
+  it("falls through to the generic fields, then the id, when a builder finds nothing", () => {
+    expect(title("trackedArguments", { id: "t1", topic: "NATO" })).toBe("NATO");
+    expect(title("contributions", { id: "c1", argBlock: "  ", topic: "NATO" })).toBe("NATO");
+    expect(title("judgeParadigmSelections", { roundId: "r1", paradigm: "tab" }, "r1")).toBe("Tool · r1");
+    expect(title("opponentPersonaSelections", { persona: ["not", "an", "object"] }, "s1")).toBe("Tool · s1");
+    expect(title("speechOutcomeRuns", { lens: "flow" }, "v::x")).toBe("Tool · v::x");
+    expect(title("pageFlowCharts", { pageKey: "//evil.example/x" }, "k")).toBe("Tool · k");
+    expect(title("dailyBestCardAnnouncements", { dayKey: "2026-12-06" }, "2026-12-06")).toBe("Tool · 2026-12-06");
+    expect(toolRecordItemTitle("Tool", "not json", "d1", "spellcheckDictionary")).toBe("Tool · d1");
+  });
+
+  it("clips a built title and never reads a builder off the object prototype", () => {
+    const long = title("spellcheckDictionary", { word: "w".repeat(300) });
+    expect(long).toHaveLength(SQL_TOOL_TITLE_MAX);
+    expect(long.endsWith("…")).toBe(true);
+    expect(title("toString", { name: "Generic" })).toBe("Generic");
+    expect(title("constructor", {}, "c")).toBe("Tool · c");
+  });
+
+  it("names only real catalog collections", () => {
+    for (const collection of Object.keys(RECORD_TITLE_BUILDERS)) expect(findListableToolCollection(collection), collection).toBeDefined();
   });
 });
 
@@ -215,6 +278,18 @@ describe("listOwnToolRecordItemsPage", () => {
     ]);
     const page = await listOwnToolRecordItemsPage(db, "a", "debateVideosFavorites");
     expect(page!.items.map((item) => item.href)).toEqual(["/videos/watch/dQw4w9WgXcQ", "/videos"]);
+  });
+
+  it("titles rows with their collection's own builder", async () => {
+    const db = await freshDb();
+    await db.insert(savedToolRecords).values([
+      { userId: "a", collection: "spellcheckDictionary", clientId: "w1", data: JSON.stringify({ id: "w1", word: "solvency" }), updatedAt: new Date("2026-11-02") },
+      { userId: "a", collection: "spellcheckDictionary", clientId: "w2", data: JSON.stringify({ id: "w2" }), updatedAt: new Date("2026-11-01") },
+    ]);
+    const page = await listOwnToolRecordItemsPage(db, "a", "spellcheckDictionary");
+    expect(page!.items.map((item) => item.title)).toEqual(["solvency", "Personal Dictionary · w2"]);
+    const searched = await listOwnToolRecordItemsPage(db, "a", "spellcheckDictionary", 25, 0, "SOLV");
+    expect(searched!.items.map((item) => item.title)).toEqual(["solvency"]);
   });
 
   it("returns null for an unknown or unlisted collection", async () => {
