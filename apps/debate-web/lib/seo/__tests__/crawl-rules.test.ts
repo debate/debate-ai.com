@@ -17,7 +17,7 @@ import { buildSitemap } from "../sitemap";
  *
  * Models the real rule rather than a naive prefix scan: when an `Allow` and a
  * `Disallow` both match, the *more specific* one wins. So `/practice` being
- * disallowed does not stop `/practice/statistics` once that exact path is allowed
+ * disallowed does not stop `/topics` once that exact path is allowed
  * — a test that only checked prefixes would pass a broken rule and fail a
  * correct one.
  */
@@ -47,7 +47,7 @@ describe("DISALLOWED_PATHS", () => {
       "/practice/versus-ai",
       "/practice/forums",
       "/practice/rules",
-      "/practice/statistics",
+      "/topics",
       "/coaching",
       "/news",
       "/tournament",

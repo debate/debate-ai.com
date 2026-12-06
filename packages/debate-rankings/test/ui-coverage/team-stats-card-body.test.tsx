@@ -72,6 +72,29 @@ afterEach(async () => {
 
 const settle = () => flush(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
+describe("TeamStatsCardBody GOAT round trophy", () => {
+  it("links a GOAT trophy to the team's curated round outside the team-page link", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      Response.json({
+        videos: [["goatVid", "TOC Finals Iowa LR vs Kansas EM"]],
+        total: 1,
+      }) as Response,
+    );
+    view = await mount(
+      <TeamStatsCardBody href="/@iowa-lr" query={{ label: "Iowa LR", school: "Iowa" }} />,
+    );
+    await settle();
+    await settle();
+    const goat = view.container.querySelector("a[data-team-goat-round]");
+    expect(goat?.getAttribute("href")).toBe("/videos/watch/goatVid");
+    expect(goat?.getAttribute("aria-label")).toMatch(/GOAT round/i);
+    const teamLink = view.container.querySelector("a[data-team-page-link]");
+    expect(teamLink).not.toBeNull();
+    expect(teamLink?.contains(goat)).toBe(false);
+    fetchMock.mockRestore();
+  });
+});
+
 describe("TeamStatsCardBody", () => {
   it("shows the empty note once records settle with nothing found", async () => {
     view = await mount(<TeamStatsCardBody query={{ school: "Harker" }} />);

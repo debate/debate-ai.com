@@ -2,13 +2,13 @@
 
 /**
  * @fileoverview The topic-areas section of the Topics & Statistics page
- * (`/practice/statistics`): every resolution since 1927-28, split into 40
+ * (`/topics`): every resolution since 1927-28, split into 40
  * focused research areas and ranked by how often each area has been
  * debated — overall and within each format. Picking an area lists its
  * resolutions newest first and draws its year-by-year trend.
  *
  * Shown inside the combined resolutions section of the Topics & Statistics
- * page (`/practice/statistics`), below {@link ResolutionsSummary} (which holds
+ * page (`/topics`), below {@link ResolutionsSummary} (which holds
  * the totals and intro) and the shared resolutions list. It used to be a
  * standalone page at `/research/topics`, now a redirect.
  *

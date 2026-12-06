@@ -14,6 +14,7 @@
  */
 
 import { and, desc, eq } from "drizzle-orm";
+import { buildFlowSummaryOpenHref } from "@debate-ai/practice-rounds/src/state/flowSummaries";
 import { findToolRecordCollection } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import { buildFlowSummaryOpenHref } from "@debate-ai/practice-rounds/src/state/flowSummaries";
 import type { getDBFromContext } from "@/lib/database/context";
@@ -131,8 +132,20 @@ function positiveId(value: unknown): number | null {
   return typeof id === "number" && Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
-/** Longest Practice Rounds round id linked; a longer one keeps the tool page. */
-export const FLOW_SUMMARY_ROUND_ID_MAX = 200;
+/** Longest Practice Rounds round id linked; a longer one is treated as malformed. */
+export const SUMMARY_ROUND_ID_MAX = 200;
+
+/**
+ * A Practice Rounds round id (the free-text `roundId` flow summaries and
+ * round-wide prep notes are keyed by), trimmed, or `null` when blank, too long
+ * or holding control characters. The link encodes it, so any other text is safe.
+ */
+function summaryRoundId(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const id = value.trim();
+  if (!id || id.length > SUMMARY_ROUND_ID_MAX || /[\u0000-\u001f\u007f]/.test(id)) return null;
+  return id;
+}
 
 /**
  * A Practice Rounds round id (a flow summary's or a round-wide prep note's
@@ -159,12 +172,12 @@ function practiceRoundId(value: unknown): string | null {
  *   the round id is the round's `saved_rounds.client_id`, so it resolves on
  *   any device the round is saved from.
  * - A prep note attached to a flow argument (`prepNotes` with a `flowId`) opens
- *   that flow. A note attached to a whole round opens that round's summary at
- *   `/summaries?round=<roundId>`: its `roundId` comes from Practice Rounds'
- *   flow summaries, not from `/debate` — the same link the Prep Notes panel
- *   shows as "Round <id> summary".
- * - A flow summary (`flowSummaries`, `{ roundId, summaries }`) opens its round's
- *   card on `/summaries`, falling back to the row's client id (the round id).
+ *   that flow. A note attached to a whole round (a `roundId`, no `flowId`)
+ *   opens that round's flow summary, `/summaries?round=<roundId>`
+ *   (`buildFlowSummaryOpenHref`): its `roundId` comes from Practice Rounds'
+ *   flow summaries, not from `/debate`.
+ * - A flow summary (`flowSummaries`, `{ roundId, summaries }`) opens its own
+ *   card on `/summaries` the same way.
  * - A speech document link (`speechDocLinks`, `{ docId, title, linkedAt }`)
  *   opens the linked REASON document.
  */
@@ -176,12 +189,12 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
   prepNotes: (data) => {
     const flowId = positiveId(data.flowId);
     if (flowId !== null) return `/debate?flowId=${flowId}`;
-    if (data.flowId !== undefined && data.flowId !== null) return null;
-    const roundId = practiceRoundId(data.roundId);
+    if (data.flowId !== undefined) return null;
+    const roundId = summaryRoundId(data.roundId);
     return roundId === null ? null : buildFlowSummaryOpenHref(roundId);
   },
   flowSummaries: (data, clientId) => {
-    const roundId = practiceRoundId(data.roundId) ?? practiceRoundId(clientId);
+    const roundId = summaryRoundId(data.roundId) ?? summaryRoundId(clientId);
     return roundId === null ? null : buildFlowSummaryOpenHref(roundId);
   },
   speechDocLinks: (data) => {

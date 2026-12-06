@@ -55,19 +55,38 @@ describe("brandAssetResponse", () => {
     expect(await response.text()).toBe("png");
   });
 
-  it("redirects a key that is not uploaded yet to the repository copy", async () => {
+  it("proxies a key that is not uploaded yet from the repository copy (same-origin for CSP)", async () => {
+    const fetcher = vi.fn(async () => new Response("from-cdn", { status: 200 }));
     for (const bucket of [bucketWith({}), undefined]) {
-      const response = (await brandAssetResponse(get(`/brand-assets/${KEY}`), bucket))!;
-      expect(response.status).toBe(302);
-      expect(response.headers.get("location")).toBe(`${BRAND_ASSET_FALLBACK_ORIGIN}school-rank/colleges/yale.png`);
+      const response = (await brandAssetResponse(get(`/brand-assets/${KEY}`), bucket, fetcher))!;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
       expect(response.headers.get("cache-control")).toBe("public, max-age=300");
+      expect(response.headers.get("x-brand-asset")).toBe("fallback");
+      expect(response.headers.get("content-type")).toBe("image/png");
+      expect(await response.text()).toBe("from-cdn");
     }
+    expect(fetcher).toHaveBeenCalledWith(`${BRAND_ASSET_FALLBACK_ORIGIN}school-rank/colleges/yale.png`);
   });
 
   it("falls back when the bucket read throws", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const failing: BrandAssetBucket = { get: async () => { throw new Error("R2 down"); } };
-    expect((await brandAssetResponse(get(`/brand-assets/${KEY}`), failing))!.status).toBe(302);
+    const fetcher = vi.fn(async () => new Response("from-cdn"));
+    const response = (await brandAssetResponse(get(`/brand-assets/${KEY}`), failing, fetcher))!;
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-brand-asset")).toBe("fallback");
+    expect(await response.text()).toBe("from-cdn");
+  });
+
+  it("uses the placeholder when the repository fallback fetch fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const fetcher = vi.fn(async () => {
+      throw new Error("cdn down");
+    });
+    const response = (await brandAssetResponse(get(`/brand-assets/${KEY}`), bucketWith({}), fetcher))!;
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-brand-asset")).toBe("placeholder");
   });
 
   it("answers a missing npm-extracted image with a transparent placeholder", async () => {

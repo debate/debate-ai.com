@@ -92,7 +92,9 @@ the same way as **Rebuttal drills** (key `rebuttalDrills`,
 `lib/saved-data/saved-rebuttal-drills.ts`): a drill counts for the user on
 either seat (`creator_id` or `partner_id`), the Manage title is `<format>:
 <round title> · <your side> · <Waiting for a partner | Writing | Judging | Won |
-Lost | Cancelled>[ vs AI]`, every row opens `/practice/debates?section=drills`,
+Lost | Cancelled>[ vs AI]`, every row opens that drill on the board
+(`/practice/debates?section=drills&rebuttalDrill=<id>`, from
+`buildRebuttalDrillOpenHref` in `@debate-ai/practice-rounds`' `rebuttal-playlists/links.ts`),
 and an export row carries only the caller's seat (`yourSide`, `yourText`,
 `yourCoachUses`, `startedByYou`) plus the shared outcome — never the other
 debater's id or rebuttal. Same known gaps as topic notes: Restore skips them and
@@ -116,14 +118,12 @@ page flow chart opens its `pageKey` when that is a same-site path (no `//`,
 `/\`, scheme or whitespace); a pinned debate opens `/debate?roundId=<roundId>`,
 a prep note with a `flowId` opens `/debate?flowId=<flowId>` and a speech
 document link opens `/reason-editor?doc=<docId>` (`LINKED_RECORD_COLLECTIONS`;
-positive safe-integer ids only, else the tool page). A flow summary
-(`flowSummaries`, falling back to the row's client id) and a round-wide prep
-note (a `roundId` and no `flowId`) open `buildFlowSummaryOpenHref(roundId)` —
-`/summaries?round=<roundId>`, URL-encoded — since that `roundId` is a Practice
-Rounds id, not a `/debate` round; it is free text, so any non-blank string up
-to `FLOW_SUMMARY_ROUND_ID_MAX` (200) characters without control characters, or
-a positive integer, counts. A prep note whose `flowId` is malformed keeps the
-tool page rather than falling back to its round. Known gaps: every other collection's records link
+positive safe-integer ids only, else the tool page). A round-wide prep note
+(a `roundId`, no `flowId`) and a flow summary (`flowSummaries`, its `roundId`
+or the row's client id) open `/summaries?round=<roundId>`
+(`buildFlowSummaryOpenHref`), since that `roundId` is a Practice Rounds id, not
+a `/debate` round; a blank id, one over `SUMMARY_ROUND_ID_MAX` (200) characters
+or one with control characters opens the tool page. Known gaps: every other collection's records link
 to the tool's page, not to the record itself, since those tools have no URL that
 opens one record; and a collection whose records have none of the title fields
 lists them by id. **Restore from
@@ -1226,7 +1226,7 @@ _Drizzle export `topicAreaVotes`, `schema.ts:2500`._
 
 ### topic_area_rankings
 
-Ranked ballots for the next-season topic-area poll on `/practice/statistics`, up to five rows per (season, user). From `debate-videos` migration 0003.
+Ranked ballots for the next-season topic-area poll on `/topics`, up to five rows per (season, user). From `debate-videos` migration 0003.
 
 _Drizzle export `topicAreaRankings`, `schema.ts:2528`._
 

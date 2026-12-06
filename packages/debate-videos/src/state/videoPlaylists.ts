@@ -38,6 +38,7 @@ import {
 } from "../data/premade-playlists";
 import type { DebateStyle } from "../types/videos";
 import { notifyLocalRecordChange, readLocalRecords, writeLocalRecords } from "./localRecordStore";
+import type { FollowedChannel } from "./videoFollowedChannels";
 import { listVideoFavorites, toggleVideoFavorite } from "./videoLibrary";
 
 /** The `localStorage` key and sync collection for the user's own playlists. */
@@ -114,11 +115,12 @@ export function videoPlaylistLibraryPath(id: string): string {
 export function playlistIdFromQuery(
   raw: string | null | undefined,
   userPlaylists: readonly VideoPlaylist[],
+  followedChannels: readonly FollowedChannel[] = [],
 ): string | null {
   const id = raw?.trim();
   if (!id || id.length > MAX_PLAYLIST_QUERY_LENGTH) return null;
   if (id === FAVORITES_PLAYLIST_ID) return FAVORITES_PLAYLIST_ID;
-  const selection = resolvePlaylistSelection(id, userPlaylists);
+  const selection = resolvePlaylistSelection(id, userPlaylists, followedChannels);
   return selection.kind === "favorites" ? null : selection.id;
 }
 
@@ -126,7 +128,8 @@ export function playlistIdFromQuery(
 export type PlaylistSelection =
   | { kind: "favorites"; id: typeof FAVORITES_PLAYLIST_ID; name: string }
   | { kind: "user"; id: string; name: string; playlist: VideoPlaylist }
-  | { kind: "premade"; id: string; name: string; premade: PremadePlaylist };
+  | { kind: "premade"; id: string; name: string; premade: PremadePlaylist }
+  | { kind: "channel"; id: string; name: string; channel: FollowedChannel };
 
 /** Outcome of an operation that can be refused. */
 export type PlaylistResult<T = object> = ({ ok: true } & T) | { ok: false; error: string };
@@ -479,21 +482,29 @@ export function playlistIdsContaining(videoId: string): string[] {
 }
 
 /**
- * Resolves a stored id to a playlist, falling back to Favorites for an id that
- * no longer exists (deleted on another device, say).
+ * Resolves a stored id to a playlist or followed channel, falling back to
+ * Favorites for an id that no longer exists (deleted on another device, say).
+ *
+ * @param id - Stored selection id.
+ * @param userPlaylists - The user's own playlists on this device.
+ * @param followedChannels - Channels the user follows (optional for callers
+ *   that only care about playlists).
  */
 export function resolvePlaylistSelection(
   id: string | null | undefined,
   userPlaylists: readonly VideoPlaylist[],
+  followedChannels: readonly FollowedChannel[] = [],
 ): PlaylistSelection {
   const premade = findPremadePlaylist(id);
   if (premade) return { kind: "premade", id: premade.id, name: premade.name, premade };
   const playlist = id ? userPlaylists.find((entry) => entry.id === id) : undefined;
   if (playlist) return { kind: "user", id: playlist.id, name: playlist.name, playlist };
+  const channel = id ? followedChannels.find((entry) => entry.id === id) : undefined;
+  if (channel) return { kind: "channel", id: channel.id, name: channel.name, channel };
   return { kind: "favorites", id: FAVORITES_PLAYLIST_ID, name: FAVORITES_PLAYLIST_NAME };
 }
 
-/** The library filters that make up a pre-made playlist's query. */
+/** The library filters that make up a pre-made playlist's or channel's query. */
 export interface PlaylistQuery {
   /** Keep only Greatest of All-Time top picks. */
   topPicksOnly?: true;
@@ -505,6 +516,11 @@ export interface PlaylistQuery {
   source?: "lecture";
   /** Fixes the order, whatever the page's sort. */
   sort?: "Views";
+  /**
+   * Exact channel display name (case-insensitive). Used for followed channels
+   * so the feed matches the badge click without free-text false positives.
+   */
+  channel?: string;
 }
 
 /** What the video feed needs to list a playlist. */
@@ -529,6 +545,9 @@ export interface PlaylistFeed {
 export function resolvePlaylistFeed(selection: PlaylistSelection, favoriteIds: Iterable<string>): PlaylistFeed {
   if (selection.kind === "favorites") return { ids: [...favoriteIds], query: null, limit: null };
   if (selection.kind === "user") return { ids: [...selection.playlist.videoIds], query: null, limit: null };
+  if (selection.kind === "channel") {
+    return { ids: null, query: { channel: selection.channel.name }, limit: null };
+  }
   const { premade } = selection;
   const limit = premade.limit ?? null;
   if (premade.videoIds) {

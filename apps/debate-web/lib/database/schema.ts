@@ -3758,7 +3758,7 @@ export const predictionBets = sqliteTable(
 export type PredictionBetRow = typeof predictionBets.$inferSelect;
 
 // One signed-in user's pick in the next-season topic-area poll on
-// /practice/statistics. Keyed on (season, user), so a user holds one vote per
+// /topics. Keyed on (season, user), so a user holds one vote per
 // season and voting again overwrites it rather than adding a second row. `area`
 // is a topic-area name from @debate-ai/videos' areas.json, checked by the
 // API before it is written. Created by packages/debate-videos/migrations.
@@ -3786,7 +3786,7 @@ export const topicAreaVotes = sqliteTable(
 
 export type TopicAreaVoteRow = typeof topicAreaVotes.$inferSelect;
 
-// Ranked ballots in the next-season topic-area poll (/practice/statistics):
+// Ranked ballots in the next-season topic-area poll (/topics):
 // one row per choice, so a ballot is up to five rows (rank 1 = first choice)
 // for one (season, user). Casting a new ballot deletes the user's rows for
 // that season and writes the new ones. `area` is a topic-area name checked by

@@ -91,10 +91,9 @@ form's Round ID starts as the linked id (once; anything typed is kept).
 `debate-webview`'s `PrepNotesWithIdentity` hands `buildFlowSummaryOpenHref` to
 `PrepNotesPanel`'s `roundNoteHref`, so a round-wide prep note sent from this
 page links back to its round's summary. Settings → Tool data → **Manage**
-uses the same helper (`LINKED_RECORD_COLLECTIONS` in
-`apps/debate-web/lib/saved-data/saved-tool-record-items.ts`): each synced
-`flowSummaries` record and each round-wide `prepNotes` record opens its
-round's summary.
+links each `flowSummaries` record and each round-wide `prepNotes` record here
+too (`LINKED_RECORD_COLLECTIONS` in
+`apps/debate-web/lib/saved-data/saved-tool-record-items.ts`).
 
 Known gaps:
 
@@ -131,6 +130,31 @@ Known gaps:
   link always goes to the practice page.
 - A persona shared with the team appears under **Shared by your team** for
   teammates; the link only targets the owner's own library.
+
+## Rebuttal Playlists: `?rebuttalDrill=` deep links
+
+Settings → More saved work → **Rebuttal drills** → **Manage** links each drill
+the user started or joined (`rebuttal_drills`, text `id`) to
+`/practice/debates?section=drills&rebuttalDrill=<id>` —
+`REBUTTAL_DRILLS_PAGE_HREF`, `REBUTTAL_DRILL_LINK_PARAM` and
+`buildRebuttalDrillOpenHref` in `src/rebuttal-playlists/links.ts` (React-free,
+imported by `apps/debate-web/lib/saved-data/saved-rebuttal-drills.ts`).
+`RebuttalPlaylistsPanel` passes the board's drill ids to
+`hooks/useLinkedItem.ts` once `GET /api/rebuttal-drills` has loaded. The linked
+drill's card is outlined (`data-linked`, `aria-current`) and scrolled into view
+once. **Your drills** normally shows open drills and the newest fifteen judged
+ones; a linked drill outside that (cancelled, or an older judged one) is added
+at the end. An id that isn't on the viewer's board shows a `role="status"`
+note; signed out or on a load error there is no note. The param isn't `drill`
+or `drillSet` (the Practice Drills panel on the same tab owns `?drillSet=`).
+
+Known gaps:
+
+- The board reads at most the viewer's newest 300 drills (`DRILL_LIMIT` in
+  `apps/debate-web/lib/rebuttal-drills/store.ts`); a link to an older one shows
+  the "isn't on your board" note.
+- Board notifications (`REBUTTAL_DRILLS_LINK`) still open the board without
+  naming the drill.
 
 ## AI Judge Decision: saved-round picker and per-round paradigm
 

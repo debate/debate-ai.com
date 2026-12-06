@@ -49,7 +49,7 @@ const { ALL_SIDEBAR_SECTION_IDS, toggleExpandedSection, withSectionExpanded } = 
 /** One href per section, to assert that section's links are mounted. */
 const SAMPLE_HREF_BY_SECTION: Record<string, string> = {
   research: "/research/cards",
-  insights: "/practice/statistics",
+  insights: "/topics",
 };
 
 describe("ToolNavTree expansion", () => {

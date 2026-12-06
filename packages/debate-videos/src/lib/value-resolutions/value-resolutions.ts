@@ -1,6 +1,6 @@
 /**
  * @fileoverview The 700 philosophical resolutions shown in their own section
- * of the Topics & Statistics page (`/practice/statistics`). Each states a
+ * of the Topics & Statistics page (`/topics`). Each states a
  * value question both sides can defend ("Society should go nuclear.", "God
  * exists.") and carries one Pro and one Con starting point.
  *

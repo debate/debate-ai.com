@@ -27,7 +27,9 @@ vi.mock("@debate-ai/speech-writer", () => ({
     <div data-testid="materials" data-linked={linkedMaterialId ?? ""} />
   ),
 }))
-vi.mock("@debate-ai/tournaments/ui", () => ({ TournamentsApp: () => null }))
+vi.mock("@debate-ai/predictions/ui", () => ({
+  PredictionMarketsPanel: () => <div data-testid="predictions" />,
+}))
 vi.mock("../../../src/routes/coaching-programs/CoachingProgramRosterAnalyticsWithDrills", () => ({
   CoachingProgramRosterAnalyticsWithDrills: () => null,
 }))
@@ -80,15 +82,24 @@ describe("CoachingWorkspace — Other round tools", () => {
     expect(row!.compareDocumentPosition(panel!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it.each(["materials", "calendar", "programs", "laptopless", "institute"])("does not show the row on the %s tab", (section) => {
-    const el = mount(`section=${section}`)
-    expect(el.querySelector('[data-testid="cross-links"]')).toBeNull()
-  })
+  it.each(["materials", "calendar", "programs", "predictions", "laptopless", "institute"])(
+    "does not show the row on the %s tab",
+    (section) => {
+      const el = mount(`section=${section}`)
+      expect(el.querySelector('[data-testid="cross-links"]')).toBeNull()
+    },
+  )
 
   it("does not show the row on the Coach Workspace tab", () => {
     const el = mount("")
     expect(el.querySelector('[data-testid="coach-hub"]')).not.toBeNull()
     expect(el.querySelector('[data-testid="cross-links"]')).toBeNull()
+  })
+
+  it("mounts Prediction Markets on its tab", () => {
+    const el = mount("section=predictions")
+    expect(el.querySelector('[data-testid="predictions"]')).not.toBeNull()
+    expect(el.textContent).toContain("Prediction Markets")
   })
 })
 
