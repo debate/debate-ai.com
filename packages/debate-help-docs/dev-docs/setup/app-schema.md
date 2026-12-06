@@ -87,7 +87,16 @@ store (text `id`, no `client_id` / `data`, created on first use by
 `moreSavedWork.topicNotes` in **Export all**; every read answers "nothing saved"
 when the table doesn't exist yet. Known gap: **Restore from export…** skips
 topic notes ("Restore doesn't bring these back yet"), and Manage has no Delete
-for them (a note is deleted on its board). Each "Tool data" row (one `saved_tool_records`
+for them (a note is deleted on its board). Rebuttal Playlists drills (`rebuttal_drills`) are listed
+the same way as **Rebuttal drills** (key `rebuttalDrills`,
+`lib/saved-data/saved-rebuttal-drills.ts`): a drill counts for the user on
+either seat (`creator_id` or `partner_id`), the Manage title is `<format>:
+<round title> · <your side> · <Waiting for a partner | Writing | Judging | Won |
+Lost | Cancelled>[ vs AI]`, every row opens `/practice/debates?section=drills`,
+and an export row carries only the caller's seat (`yourSide`, `yourText`,
+`yourCoachUses`, `startedByYou`) plus the shared outcome — never the other
+debater's id or rebuttal. Same known gaps as topic notes: Restore skips them and
+Manage has no Delete (a waiting drill is cancelled on the board). Each "Tool data" row (one `saved_tool_records`
 collection) gets the same read-only **Manage** list
 (`GET /api/settings/saved-data/tools/[collection]`,
 `lib/saved-data/saved-tool-record-items.ts`): titles are the first non-blank of

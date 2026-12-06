@@ -139,14 +139,18 @@ describe("GlobalCommandPalette file search", () => {
       ),
     )
     vi.stubGlobal("fetch", fetchMock)
+    // Opening the palette also asks for the reader's saved work; only the
+    // video search is debounced, so count just its requests.
+    const videoCalls = () =>
+      fetchMock.mock.calls.map((c) => String((c as unknown[])[0])).filter((url) => !url.includes("saved-data/recent"))
     try {
       act(() => openGlobalCommandPalette())
       type("flow")
-      expect(fetchMock).not.toHaveBeenCalled()
+      expect(videoCalls()).toHaveLength(0)
       await act(async () => {
         await vi.advanceTimersByTimeAsync(250)
       })
-      expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toContain("q=flow")
+      expect(videoCalls()[0]).toContain("q=flow")
       const group = [...document.querySelectorAll("[cmdk-group]")].find(
         (g) => g.querySelector("[cmdk-group-heading]")?.textContent === "Videos & Lectures",
       )
