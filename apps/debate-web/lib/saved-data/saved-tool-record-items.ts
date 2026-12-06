@@ -16,7 +16,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import { buildFlowSummaryOpenHref } from "@debate-ai/practice-rounds/src/state/flowSummaries";
 import { findToolRecordCollection } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
-import { buildFlowSummaryOpenHref } from "@debate-ai/practice-rounds/src/state/flowSummaries";
 import type { getDBFromContext } from "@/lib/database/context";
 import { savedToolRecords } from "../database/schema";
 import { UNLINKED_TOOL_COLLECTIONS } from "./saved-data";
@@ -145,20 +144,6 @@ function summaryRoundId(value: unknown): string | null {
   const id = value.trim();
   if (!id || id.length > SUMMARY_ROUND_ID_MAX || /[\u0000-\u001f\u007f]/.test(id)) return null;
   return id;
-}
-
-/**
- * A Practice Rounds round id (a flow summary's or a round-wide prep note's
- * `roundId`), or `null`. These are free text typed into "Generate from raw
- * speech text", so any non-blank string up to {@link FLOW_SUMMARY_ROUND_ID_MAX}
- * characters without control characters counts, as does a positive integer.
- * The value is returned untrimmed because `/summaries?round=` matches it
- * exactly; `buildFlowSummaryOpenHref` URL-encodes it.
- */
-function practiceRoundId(value: unknown): string | null {
-  if (typeof value === "number") return Number.isSafeInteger(value) && value > 0 ? String(value) : null;
-  if (typeof value !== "string" || !value.trim() || value.length > FLOW_SUMMARY_ROUND_ID_MAX) return null;
-  return /[\u0000-\u001f\u007f]/.test(value) ? null : value;
 }
 
 /**
