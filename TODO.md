@@ -190,7 +190,7 @@ Audit: the core already ships — `user_settings`, `saved_flows`, `saved_rounds`
 - [x] Settings → Saved to your account → Drill sets → **Manage** search ignored the query and listed every drill set; it now filters by the shown title and pages the matches (`apps/debate-web/lib/saved-data/saved-data-items.ts`, regression test in `saved-data-items.test.ts`). Branch `claude/gifted-babbage-al1mns`.
 - [x] Homepage **Continue where you left off** (`ContinueWork` in `debate-webview`) shows the signed-in user's newest docs, flows, rounds and practice debates from `GET /api/settings/saved-data/recent`. PR #2431 (merged). A follow-up removed the duplicate `listOwnRecentItems` helper and its tests that the merge left beside `saved-recent-work.ts`. Branch `claude/gifted-babbage-4b8uhs`.
 - [ ] Follow-up: show account-linked tables outside `SAVED_SQL_TOOLS` in **More saved work** — topic-board notes (`topic_notes`), rebuttal drills (`rebuttal_drills`) and rebuttal redos. They have no `data`/`client_id` columns and are created on first use by their `ensure-tables.ts`, so counting them needs the table guard first and its own title/export shape.
-- [ ] Follow-up: audit tool pages for any that still save only to `localStorage` and are missing from `TOOL_RECORD_COLLECTIONS` (needs a per-tool product check before adding sync).
+- [x] Follow-up: audit tool pages for any that still save only to `localStorage` and are missing from `TOOL_RECORD_COLLECTIONS`. Done by the 2026-12-06 h run: `storage-key-coverage.test.ts` is the audit; it passes again, and none of the stores added since needed sync (the two still awaiting a product call stay in its `AWAITING_DECISION`).
 
 # Ideas for New Contributors
 
