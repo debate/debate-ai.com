@@ -29,6 +29,7 @@ import {
   standaloneHtmlDocument,
 } from "@debate-ai/reading-mode/export"
 import { cn } from "../../lib/utils"
+import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip"
 
 type ExportKind = "pdf" | "docx" | "md" | "gdoc"
 
@@ -89,11 +90,31 @@ async function copyRichText(html: string, text: string) {
   }
 }
 
-const ITEMS: { kind: ExportKind; label: string; icon: typeof FileText }[] = [
-  { kind: "pdf", label: "Export as PDF", icon: Printer },
-  { kind: "docx", label: "Export as Word (.docx)", icon: FileType },
-  { kind: "md", label: "Export as Markdown (.md)", icon: FileText },
-  { kind: "gdoc", label: "Export as Google Doc", icon: FileDown },
+const ITEMS: { kind: ExportKind; label: string; tip: string; icon: typeof FileText }[] = [
+  {
+    kind: "pdf",
+    label: "Export as PDF",
+    tip: "Print a clean copy of this page and choose Save as PDF in the print dialog.",
+    icon: Printer,
+  },
+  {
+    kind: "docx",
+    label: "Export as Word (.docx)",
+    tip: "Download a .docx that opens in Word or Verbatim with underlining and highlights.",
+    icon: FileType,
+  },
+  {
+    kind: "md",
+    label: "Export as Markdown (.md)",
+    tip: "Download Markdown that keeps ==highlights== and <u>underlining</u>.",
+    icon: FileText,
+  },
+  {
+    kind: "gdoc",
+    label: "Export as Google Doc",
+    tip: "Copy the formatted page and open a new Google Doc to paste it into.",
+    icon: FileDown,
+  },
 ]
 
 /**
@@ -153,19 +174,25 @@ export function ExportActions({
 
   return (
     <div className={cn("page-ask-ai-exports", className)} role="group" aria-label="Export page">
-      {ITEMS.map(({ kind, label, icon: Icon }) => (
-        <button
-          key={kind}
-          type="button"
-          className="page-ask-ai-export"
-          title={label}
-          aria-label={label}
-          disabled={busy !== null}
-          aria-busy={busy === kind}
-          onClick={() => void run(kind)}
-        >
-          <Icon aria-hidden />
-        </button>
+      {ITEMS.map(({ kind, label, tip, icon: Icon }) => (
+        <Tooltip key={kind} delayDuration={200}>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              className="page-ask-ai-export"
+              aria-label={label}
+              disabled={busy !== null}
+              aria-busy={busy === kind}
+              onClick={() => void run(kind)}
+            >
+              <Icon aria-hidden />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="top" className="z-[75] max-w-64">
+            <span className="block font-semibold">{label}</span>
+            <span className="block whitespace-pre-line text-slate-300">{tip}</span>
+          </TooltipContent>
+        </Tooltip>
       ))}
       {notice ? (
         <span className="page-ask-ai-export-notice" role="status">
