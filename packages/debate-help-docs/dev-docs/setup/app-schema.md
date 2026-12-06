@@ -118,7 +118,13 @@ collection) gets the same read-only **Manage** list
 (`GET /api/settings/saved-data/tools/[collection]`,
 `lib/saved-data/saved-tool-record-items.ts`): titles are the first non-blank of
 `TOOL_RECORD_TITLE_FIELDS` (`title`, `name`, `label`, `topic`…) in the record's
-JSON, falling back to `<tool label> · <client_id>`; search scans the newest
+JSON, falling back to `<tool label> · <client_id>`. Collections whose records
+hold none of those fields, or only a `topic` every record shares, are titled by
+their own builder first (`RECORD_TITLE_BUILDERS`): e.g. an AI outcome response
+reads `<speech> · <Aff|Neg> · <judge>`, a pre-round briefing `<tournament> ·
+<round> · <side> vs <opponent>`, a dictionary word its `word`, a speech outcome
+run `<speech> · <lens>`, and Argument Library, sprint and prep-room records
+their own argument or note before the topic; search scans the newest
 `SQL_TOOL_SEARCH_SCAN_MAX` records; `?id=` downloads one record as
 `{ exportedAt, toolRecords: { <collection>: [record] }, toolRecordsTruncated: false }`,
 which Restore reads back. A collection not in `TOOL_RECORD_COLLECTIONS`, or
@@ -128,7 +134,11 @@ links (`toolRecordItemHref`): a video record (`VIDEO_RECORD_COLLECTIONS`:
 favorites, hidden videos, video reports, speech outcome runs, video flow charts)
 opens `/videos/watch/<videoId>` when the id is a well-formed YouTube id; a
 playlist opens `/videos/playlists/<id>` only when `isPublic` is `true` (the page
-reads the share snapshot, which a never-shared playlist doesn't have); a docs
+reads the share snapshot, which a never-shared playlist doesn't have), and any
+other playlist opens My Playlists at `/videos/favorites?playlist=<id>`
+(`videoPlaylistLibraryPath`; the record's `id`, else its client id, trimmed;
+blank, over `PLAYLIST_ID_MAX` (100) characters or with control characters → the
+tool page); a docs
 page flow chart opens its `pageKey` when that is a same-site path (no `//`,
 `/\`, scheme or whitespace); a pinned debate opens `/debate?roundId=<roundId>`,
 a prep note with a `flowId` opens `/debate?flowId=<flowId>` and a speech
@@ -140,8 +150,12 @@ or the row's client id) open `/summaries?round=<roundId>`
 a `/debate` round; a blank id, one over `SUMMARY_ROUND_ID_MAX` (200) characters
 or one with control characters opens the tool page. Known gaps: every other collection's records link
 to the tool's page, not to the record itself, since those tools have no URL that
-opens one record; and a collection whose records have none of the title fields
-lists them by id. **Restore from
+opens one record; and a collection whose records have no title field and no builder
+lists them by id — notably video favorites, hidden videos and video flow
+charts (they store only a `videoId`; a title needs a lookup in the video
+index), and records keyed only by a round, team, judge or day id (practice
+rounds, flow summaries, argument trees, opponent and judge profiles, award
+announcements). **Restore from
   export…** reads back the tables marked `restorable` (`RESTORABLE_SQL_TOOLS` in
   `lib/saved-data/saved-data-restore.ts`: briefings, strategies, outcome charts,
   topic sprints, best-card comments, quick cards, flashcard decks, flashcards,
