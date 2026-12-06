@@ -43,6 +43,20 @@ describe("SavedDataSection", () => {
     expect(host.textContent).toContain("Flows")
   })
 
+  it("shows Recent work from its own route once something is saved", async () => {
+    const fetchMock = vi.fn(async (url: string) => ({
+      ok: true,
+      json: async () =>
+        url === "/api/settings/saved-data/recent"
+          ? { items: [{ kind: "docs", id: 7, title: "Neg blocks", updatedAt: new Date().toISOString(), href: "/reason-editor?doc=7" }] }
+          : { total: 1, items: [{ key: "docs", label: "Documents", count: 1 }] },
+    }))
+    vi.stubGlobal("fetch", fetchMock)
+    const host = await mount()
+    expect(fetchMock).toHaveBeenCalledWith("/api/settings/saved-data/recent")
+    expect(host.querySelector('ul[aria-label="Recent work"] a[href="/reason-editor?doc=7"]')?.textContent).toBe("Neg blocks")
+  })
+
   it("links to the bulk export only when something is saved", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ total: 1, items: [{ key: "docs", label: "Documents", count: 1 }] }) }))
     expect((await mount()).querySelector('a[href="/api/settings/saved-data?export=all"]')).not.toBeNull()
@@ -431,6 +445,29 @@ describe("SavedDataSection More saved work manage", () => {
     await act(async () => input.form!.requestSubmit())
     expect(fetchMock).toHaveBeenCalledWith("/api/settings/saved-data/more/learnDecks?q=econ")
     expect(host.textContent).toContain('No saved flashcard decks match "econ"')
+  })
+
+  it("lists topic board notes by their text ids, telling the user to delete a note on its board", async () => {
+    const noteSummary = { total: 1, items: [], sqlTools: [{ key: "topicNotes", label: "Topic board notes", count: 1, href: "/practice/debates?section=topics", restorable: false }] }
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === "/api/settings/saved-data/more/topicNotes") {
+        return {
+          ok: true,
+          json: async () => ({ items: [{ id: "a1b2-c3", title: "Evidence: Rail costs · Tariffs", updatedAt: "2026-12-01T00:00:00.000Z", href: "/practice/debates?section=topics&topic=Tariffs" }], hasMore: false, deletable: false }),
+        }
+      }
+      return { ok: true, json: async () => noteSummary }
+    })
+    vi.stubGlobal("fetch", fetchMock)
+    const host = await mount()
+    const tableExport = host.querySelector('a[aria-label="Export Topic board notes as JSON"]')!
+    expect(tableExport.getAttribute("href")).toBe("/api/settings/saved-data?export=sql&key=topicNotes")
+    expect(tableExport.getAttribute("title")).toContain("doesn't read these back yet")
+    await act(async () => [...host.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Manage saved topic board notes")!.click())
+    expect([...host.querySelectorAll("a")].find((a) => a.textContent === "Evidence: Rail costs · Tariffs")!.getAttribute("href")).toBe("/practice/debates?section=topics&topic=Tariffs")
+    expect(host.querySelector('a[aria-label="Export Evidence: Rail costs · Tariffs as JSON"]')!.getAttribute("href")).toBe("/api/settings/saved-data/more/topicNotes?id=a1b2-c3")
+    expect(host.textContent).toContain("To remove a topic board note, open its board and use Delete on the note.")
+    expect(host.textContent).not.toContain("open them in their tool")
   })
 
   it("builds More saved work list URLs under their own base", async () => {

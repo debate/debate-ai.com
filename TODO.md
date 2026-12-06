@@ -1,24 +1,19 @@
-# Account data & tool integration (scheduled run, 2026-12-06)
+# Account data & tool integration (scheduled run, 2026-12-06 c)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Earlier slices are open as PRs #2431–#2440, each with its own notes. This run takes the follow-up
-"per-record deep links for tool-record collections" from PR #2433:
+Earlier slices are open as PRs #2431–#2443, each tracking its own follow-ups. This run takes PR #2443's follow-up
+"a round-wide prep note has no page that opens one round's summary":
 
-- [x] **Per-record links in Settings → Tool data → Manage** (`toolRecordItemHref` in
-      `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`, branch `claude/gifted-babbage-mybyab`, PR #2441): video
-      favorites, hidden videos, video reports, speech outcome runs and video flow charts open their video
-      (`/videos/watch/<videoId>`, well-formed YouTube ids only); a public playlist opens `/videos/playlists/<id>`;
-      a docs page flow chart opens its docs page (same-site paths only). Everything else still opens its tool.
-- [ ] **Link records that already have a URL** (`LINKED_RECORD_COLLECTIONS` in the same file, branch
-      `claude/gifted-babbage-npoh28`, PR #2443, stacked on #2441; scheduled run 2026-12-06 b): a pinned debate opens
-      `/debate?roundId=<id>`, a prep note on a flow argument opens `/debate?flowId=<id>`, a speech document link
-      opens `/reason-editor?doc=<id>`. Positive safe-integer ids only. In Progress until reviewed and merged.
-- [ ] Follow-up: give the remaining tool-record collections a per-record URL in their tools (e.g. judge profiles,
-      opponent team profiles, flow annotations), then link them here. Needs each tool to read an id from the URL first.
-- [ ] Follow-up: a round-wide prep note (Practice Rounds `roundId`) has no page that opens one round's summary;
-      `/summaries` would need to read a `?roundId=` first.
-- [ ] Follow-up: a private playlist has no page of its own; linking it needs My Playlists to open one playlist
-      from a query param (e.g. `/videos/favorites?playlist=<id>`).
+- [ ] **Open `/summaries` on one round** (branch `claude/gifted-babbage-ozlfel`, PR #2447, based on master, not stacked):
+      `buildFlowSummaryOpenHref` / `FLOW_SUMMARY_LINK_PARAM` in `debate-practice-drills/src/state/flowSummaries.ts`;
+      `/summaries?round=<roundId>` outlines and scrolls to that round's card (via `useLinkedItem`), and a round with
+      no summary on this device shows a note and starts the "Generate from raw speech text" Round ID on it.
+      `PrepNotesPanel` takes an optional `roundNoteHref`, and `PrepNotesWithIdentity` uses it so a round-wide prep
+      note links back to **Round <id> summary**. In Progress until reviewed and merged.
+- [ ] Follow-up: once #2443 merges, link `flowSummaries` tool records and round-wide `prepNotes` in Settings → Tool
+      data → Manage with `buildFlowSummaryOpenHref` (add them to `LINKED_RECORD_COLLECTIONS`).
+- [ ] Follow-up: `FlowSummariesPanel` reads summaries on mount and on cross-tab `storage` events only; a summary the
+      account merge brings in mid-visit needs a reload before a `?round=` link finds it.
 
 # Site fixes (Alexa, 2026-11-21)
 
@@ -51,6 +46,17 @@ Worked through one at a time; ticked when done on master. The daily school preco
 - [x] Synergy docs reading mode: export as PDF, .docx, Markdown or Google Doc
 - [x] Docs features sections: merge small pages into one page per section (keep Tournament admin as is)
 - [x] High schools: Niche 2027 position as the only academics rank
+
+# Account data & tool integration (scheduled run, 2026-12-05)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Audit: the core already ships — `user_settings`, `saved_flows`, `saved_rounds`, `documents`,
+`practice_vs_ai_debates`, `saved_tool_records` (every synced tool) and Settings → **Saved to your account**
+(counts, Manage, export, restore). Remaining work is taken as small slices:
+
+- [x] Settings → Saved to your account → Drill sets → **Manage** search ignored the query and listed every drill set; it now filters by the shown title and pages the matches (`apps/debate-web/lib/saved-data/saved-data-items.ts`, regression test in `saved-data-items.test.ts`). Branch `claude/gifted-babbage-al1mns`.
+- [ ] Follow-up: show account-linked tables outside `SAVED_SQL_TOOLS` in **More saved work** — topic-board notes (`topic_notes`), rebuttal drills (`rebuttal_drills`) and rebuttal redos. They have no `data`/`client_id` columns and are created on first use by their `ensure-tables.ts`, so counting them needs the table guard first and its own title/export shape.
+- [ ] Follow-up: audit tool pages for any that still save only to `localStorage` and are missing from `TOOL_RECORD_COLLECTIONS` (needs a per-tool product check before adding sync).
 
 # Ideas for New Contributors
 

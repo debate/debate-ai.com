@@ -15,7 +15,9 @@
  * open / per-row export links; they are deleted in the tool that made them.
  * "Tool data" counts each synced tool's records (`saved_tool_records`), with a
  * per-tool **Export** and the same read-only **Manage** list of its records
- * (`/api/settings/saved-data/tools/[collection]`).
+ * (`/api/settings/saved-data/tools/[collection]`). **Recent work** (`RecentWork`)
+ * lists the newest documents, flows, rounds and practice debates together, each
+ * linked back to its tool.
  *
  * @module components/settings/sections/SavedDataSection
  */
@@ -24,6 +26,7 @@ import { useEffect, useState } from "react"
 import { Database } from "lucide-react"
 import { useSession } from "../../../lib/hooks/useSession"
 import { RestoreSavedData } from "./RestoreSavedData"
+import { RecentWork } from "./RecentWork"
 
 interface SavedDataItem {
   key: string
@@ -116,7 +119,8 @@ export function normalizeRenameTitle(input: string | null, current: string): str
 }
 
 interface ManagedItem {
-  id: number
+  /** A row id; topic-board notes (`topicNotes`) use their own text id. */
+  id: number | string
   title: string
   updatedAt: string
   href: string | null
@@ -147,6 +151,15 @@ export function manageListUrl(kind: string, offset: number, query: string, base:
 /** Hint shown under a More saved work Manage list, which has no Delete. */
 export function removeInToolHint(label: string): string {
   return `To remove ${label.toLowerCase()}, open them in their tool — a delete here would come back from any device that still has them.`
+}
+
+/**
+ * More saved work tables whose rows aren't pushed back from a device, so the
+ * generic {@link removeInToolHint} would be wrong: a topic-board note lives
+ * only in the account and is deleted on its board.
+ */
+export const MORE_SAVED_WORK_REMOVE_HINTS: Readonly<Record<string, string>> = {
+  topicNotes: "To remove a topic board note, open its board and use Delete on the note.",
 }
 
 /** Hint shown under a Tool data Manage list: each tool keeps a copy on every device, so records are removed in the tool. */
@@ -307,7 +320,7 @@ function ManageKind({ kind, label, onDeleted, base = ITEMS_BASE, removeHint }: {
           ) : (
             <span className="truncate">{item.title}</span>
           )}
-          <a href={`${base}/${encodeURIComponent(kind)}?id=${item.id}`} download className="shrink-0 underline" aria-label={`Export ${item.title} as JSON`}>
+          <a href={`${base}/${encodeURIComponent(kind)}?id=${encodeURIComponent(String(item.id))}`} download className="shrink-0 underline" aria-label={`Export ${item.title} as JSON`}>
             Export
           </a>
           {RENAMABLE_KINDS.has(kind) && (
@@ -434,6 +447,7 @@ export function SavedDataSection() {
           ))}
         </dl>
       )}
+      {state.status === "ready" && signedIn && state.summary.total > 0 && <RecentWork reloadKey={reloadKey} />}
       {state.status === "ready" && signedIn && (state.summary.sqlTools?.length ?? 0) > 0 && (
         <>
           <h5 className="mb-1 mt-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -478,7 +492,7 @@ export function SavedDataSection() {
                   kind={tool.key}
                   label={tool.label}
                   base={MORE_SAVED_WORK_BASE}
-                  removeHint={removeInToolHint(tool.label)}
+                  removeHint={MORE_SAVED_WORK_REMOVE_HINTS[tool.key] ?? removeInToolHint(tool.label)}
                   onDeleted={() => {}}
                 />
               )}

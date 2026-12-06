@@ -179,9 +179,15 @@ export interface PrepNotesPanelProps {
    * visitor's own edit.
    */
   signedInContributorId?: string
+  /**
+   * Where a round-wide note's "Round <id>" label links to. Supplied by the app
+   * layer (the summaries page owns these rounds and this package doesn't
+   * depend on it); the label stays a plain badge when omitted.
+   */
+  roundNoteHref?: (roundId: string) => string
 }
 
-export function PrepNotesPanel({ signedInContributorId }: PrepNotesPanelProps = {}) {
+export function PrepNotesPanel({ signedInContributorId, roundNoteHref }: PrepNotesPanelProps = {}) {
   const [groups, setGroups] = useState<PrepNotesPanelGroup[] | null>(null)
   const [assigneeDrafts, setAssigneeDrafts] = useState<Record<string, string>>({})
   const [expandedReplyNoteIds, setExpandedReplyNoteIds] = useState<Record<string, boolean>>({})
@@ -301,6 +307,14 @@ export function PrepNotesPanel({ signedInContributorId }: PrepNotesPanelProps = 
                           className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
                         >
                           Jump to argument
+                          <ArrowUpRight className="h-3 w-3" />
+                        </Link>
+                      ) : roundNoteHref ? (
+                        <Link
+                          href={roundNoteHref(note.roundId)}
+                          className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-primary hover:underline"
+                        >
+                          Round {note.roundId} summary
                           <ArrowUpRight className="h-3 w-3" />
                         </Link>
                       ) : (
