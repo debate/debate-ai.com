@@ -137,7 +137,7 @@ describe("GET /api/settings/saved-data/more/[key]", () => {
         hasMore: false,
         deletable: false,
         items: [
-          { id: "drill-joined", title: "Public Forum: Glenbrooks Semis · Neg · Won", href: "/practice/debates?section=drills" },
+          { id: "drill-joined", title: "Public Forum: Glenbrooks Semis · Neg · Won", href: "/practice/debates?section=drills&rebuttalDrill=drill-joined" },
           { id: "drill-started", title: "Public Forum: Harvard Finals · Aff · Writing" },
         ],
       });
