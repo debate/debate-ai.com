@@ -85,6 +85,20 @@ export function UpcomingTournamentsPage() {
     const listed = rows.status === "ready" ? rows.data.filter((t) => t.tournId !== DEMO_TOURN_ID) : [];
     return stateCounts(filterTournaments(listed, { query, circuit: showResults ? "" : circuit }), states);
   }, [rows, query, circuit, showResults, states]);
+  // Heatmap when the state picker is open: recent results plus upcoming,
+  // deduped by tournId, narrowed by the same search/circuit as the list.
+  const heatmapTourns = useMemo(() => {
+    const merged = new Map<number, UpcomingTournament>();
+    const add = (list: UpcomingTournament[]) => {
+      for (const t of list) {
+        if (t.tournId === DEMO_TOURN_ID) continue;
+        if (!merged.has(t.tournId)) merged.set(t.tournId, t);
+      }
+    };
+    if (recent.status === "ready") add(recent.data);
+    if (upcoming.status === "ready") add(upcoming.data);
+    return filterTournaments([...merged.values()], { query, circuit });
+  }, [recent, upcoming, query, circuit]);
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-6">
@@ -159,7 +173,7 @@ export function UpcomingTournamentsPage() {
             />
           </label>
         </div>
-        <StatePicker options={stateOptions} selected={states} onChange={setStates} />
+        <StatePicker options={stateOptions} selected={states} onChange={setStates} heatmapTourns={heatmapTourns} />
       </div>
       {showResults ? null : <RecentResultsSection tourns={recentRows} state={recent.status === "ready" ? "ready" : "loading"} onShowArchive={() => setShowResults(true)} />}
       {showResults ? (
