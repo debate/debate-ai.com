@@ -7,7 +7,7 @@
  *
  * - The tool rows used to render with no glyph at all — a column of 35 bare
  *   text links under three sections that each had one.
- * - The glossary/rankings pair at the end of Practice drew `ui/icons` images
+ * - The glossary/rankings pair at the end of Practice drew app-icon images
  *   (`icon-book.svg`, `icon-leaderboard.png`). An image cannot take a text
  *   color, so those two were the only rows in the tree whose icons did not
  *   match `TREE_ITEM_ICON_CLASS`.
