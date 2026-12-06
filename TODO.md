@@ -4,7 +4,7 @@ Idea: "integrate all the tools, user settings, link flows/docs/debates to users 
 Takes the part of PR #2517's follow-up ("every Online debates row opens the board, not the one challenge") that
 doesn't wait on #2517: the board's `?challenge=<id>` deep link and the notifications that use it.
 
-- [ ] **Challenge notifications open that challenge** (branch `claude/gifted-babbage-1bazl0`):
+- [ ] **Challenge notifications open that challenge** (branch `claude/gifted-babbage-1bazl0`, PR #2519):
       new `debate-practice-drills/src/debate-challenges/links.ts` (`CHALLENGES_BOARD_HREF`,
       `CHALLENGE_LINK_PARAM = "challenge"`, `buildChallengeOpenHref` →
       `/practice/debates?section=challenges&challenge=<id>`; `section` is explicit because the hub otherwise falls
