@@ -148,7 +148,7 @@ export function limitMessage(metric: DailyMetric, check: UsageCheck, tier: TierI
   return `You've used all ${check.limit} of today's ${METRIC_NAMES[metric]} on your plan.${upgrade}${ownKey}`;
 }
 
-/** Headers for a refused use's `429`, so the client shows the inline plan-limit error. */
+/** Headers for a refused use's `429`, so the client shows the plan-limit modal. */
 export function planLimitHeaders(metric: DailyMetric): Record<string, string> {
   return { [PLAN_LIMIT_HEADER]: metric };
 }

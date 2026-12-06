@@ -91,7 +91,7 @@ Takes the 2026-12-06 d follow-up "Manage has no deep link to one rebuttal drill"
 flow summaries and round-wide prep notes in Tool data → Manage — is already open twice, as PRs #2481 and #2486,
 so it was skipped.)
 
-- [x] **Open one rebuttal drill from Settings → Manage** (branch `claude/gifted-babbage-wh7ld3`, PR #2487, merged): new
+- [x] **Open one rebuttal drill from Settings → Manage** (branch `claude/gifted-babbage-wh7ld3`, PR #2487, merged to master): new
       `debate-practice-drills/src/rebuttal-playlists/links.ts` (`REBUTTAL_DRILL_LINK_PARAM = "rebuttalDrill"`,
       `buildRebuttalDrillOpenHref`); `listOwnRebuttalDrillsPage` links each row to
       `/practice/debates?section=drills&rebuttalDrill=<id>`; `RebuttalPlaylistsPanel` outlines and scrolls to that
@@ -99,7 +99,8 @@ so it was skipped.)
       but older than the newest 15), and shows a note when it isn't on the viewer's board. Tests:
       `RebuttalPlaylistsPanel.deep-link.test.tsx`, `saved-rebuttal-drills.test.ts`,
       `settings-saved-data-more-route.test.ts`. Docs: `rounds.mdx`, `app-ui.mdx`, dev-docs `debate-practice-drills.mdx`
-      and `app-schema.md`.
+      and `app-schema.md`. Verified with `bun run typecheck`, `bun run build` and the affected Vitest files (37/37);
+      the full suite's 51 failures are identical on master.
 - [ ] Follow-up: board notifications (`REBUTTAL_DRILLS_LINK` in `apps/debate-web/lib/rebuttal-drills/store.ts`)
       could open the drill they are about with `buildRebuttalDrillOpenHref`. Taken by the 2026-12-06 g run above.
 - [ ] Follow-up (pre-existing, not caused by this run): 10 tests in
