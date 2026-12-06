@@ -374,6 +374,9 @@ function buildConditions(
   if (params.tournament) {
     conditions.push(sql`${videos.tournament} LIKE ${likePattern(params.tournament)} ESCAPE '\\'`);
   }
+  if (params.channel?.trim()) {
+    conditions.push(sql`lower(${videos.channel}) = ${params.channel.trim().toLowerCase()}`);
+  }
   if (params.styles && params.styles.length) {
     conditions.push(
       isDemoScope(params)

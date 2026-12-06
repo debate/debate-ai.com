@@ -5,7 +5,10 @@ import { ChevronsLeft } from "lucide-react"
 import { LibrarySidebarTree } from "@debate-ai/videos"
 
 import { ChromeErrorBoundary } from "../../../lib/ui/layout/chrome-error-boundary"
-import { showsReasonDocsPanels } from "@debate-ai/reason-docs/lib/reason-docs/sidebar-routes"
+import {
+  isCardsWorkspacePath,
+  showsReasonDocsPanels,
+} from "@debate-ai/reason-docs/lib/reason-docs/sidebar-routes"
 import { isDocsPath } from "../../../lib/layout/frame-navigation"
 import { CategoryDock } from "../CategoryDock"
 import { ReasonDocsSidebarPanels } from "@debate-ai/reason-docs/docs/ReasonDocsSidebarPanels"
@@ -26,17 +29,18 @@ export const DOCS_SIDEBAR_SLOT_ID = "app-sidebar-docs-slot"
  *
  * - **The embedded dock** at the top, sticky as the column scrolls.
  * - **The REASON docs panels** on `/reason-editor` and the `/research/cards`
- *   Research Workspace (`showsReasonDocsPanels`). There they are the whole
- *   column below the dock: Topic Starters and My Personal Documents fill its
- *   height and the library tree is not drawn, so the documents are all the
- *   sidebar shows. The dock above stays as the way back to every other
- *   destination, whose sidebar is the full tree again.
+ *   Research Workspace (`showsReasonDocsPanels`). On `/reason-editor` they
+ *   fill the column below the dock and replace the library tree. On Shared
+ *   Cites (`/research/cards`) they stack above the library tree so the
+ *   original sidebar stays mounted while the document panels show. The dock
+ *   above stays as the way back to every other destination.
  * - **The library tree** — Videos (Lectures is one of its rows) and the tool
- *   sections — on every route but those two. The site links that used to sit under it as a footer
- *   row are a submenu of the account menu now (`nav-user.tsx`).
+ *   sections — on every route but the editor docs rail. The site links that
+ *   used to sit under it as a footer row are a submenu of the account menu
+ *   now (`nav-user.tsx`).
  * - **The help docs' page tree** on `/docs` ({@link DOCS_SIDEBAR_SLOT_ID}),
-  *   at the bottom of the column, below the tool sections' Debates
-  *   category. Off /docs the tree ends in a collapsed "Learning" section listing
+ *   at the bottom of the column, below the tool sections' Debates
+ *   category. Off /docs the tree ends in a collapsed "Learning" section listing
  *   every docs page instead (`DocsNavTree`); Settings is a button beside the
  *   hide-sidebar button (`SidebarSettingsButton`).
  */
@@ -51,6 +55,10 @@ export function AppSidebar({
 } = {}) {
   const pathname = usePathname()
   const docsPanels = allowDocsPanels && showsReasonDocsPanels(pathname)
+  const cardsWorkspace = isCardsWorkspacePath(pathname)
+  // Shared Cites keeps the tool tree under the docs panels; editor routes
+  // still swap the tree out so documents own the column.
+  const showLibraryTree = !docsPanels || cardsWorkspace
 
   return (
     <>
@@ -69,10 +77,13 @@ export function AppSidebar({
       )}
       {docsPanels && (
         <ChromeErrorBoundary label="ReasonDocsSidebarPanels">
-          <ReasonDocsSidebarPanels className="min-h-0 flex-1" fill />
+          <ReasonDocsSidebarPanels
+            className={cardsWorkspace ? "shrink-0" : "min-h-0 flex-1"}
+            fill={!cardsWorkspace}
+          />
         </ChromeErrorBoundary>
       )}
-      {!docsPanels && (
+      {showLibraryTree && (
         <ChromeErrorBoundary label="LibrarySidebarTree">
           <LibrarySidebarTree />
         </ChromeErrorBoundary>

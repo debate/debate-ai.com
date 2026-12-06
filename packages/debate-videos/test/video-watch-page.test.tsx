@@ -405,6 +405,40 @@ describe("VideoWatchPage reveal decision", () => {
   });
 });
 
+describe("VideoWatchPage header stacks", () => {
+  it("puts the format badge under the top-pick column and views under the season/month column", () => {
+    // A known Top Pick id from TOP_PICK_BADGES so the header renders the medal.
+    const topPickId = "V9MaoDDhLjs"
+    const video = [
+      topPickId,
+      "Round",
+      "2026-11-14",
+      "NDT",
+      9876,
+      "A debate round.",
+      1,
+      "Harvard",
+      "Doubles",
+      "Harker LL",
+      "Damien AS",
+    ] as unknown as VideoType
+    mount(createElement(VideoWatchPage, { video }))
+
+    const formatStack = container.querySelector('[data-testid="watch-format-stack"]')
+    expect(formatStack).toBeTruthy()
+    expect(formatStack!.querySelector('[data-testid="format-badge"]')?.textContent).toMatch(/Policy/i)
+    expect(formatStack!.lastElementChild?.getAttribute("data-testid")).toBe("format-badge")
+
+    const seasonStack = container.querySelector('[data-testid="watch-season-views-stack"]')
+    expect(seasonStack).toBeTruthy()
+    expect(seasonStack!.querySelector('[data-testid="video-date-badge"]')).toBeTruthy()
+    // ViewCount shortens 9876 → "9.9k" under the season/month badges.
+    expect(seasonStack!.lastElementChild?.textContent).toMatch(/9\.9k/)
+
+    unmount()
+  })
+})
+
 describe("VideoWatchPage title", () => {
   it("does not repeat the title under the player, leaving only a screen-reader heading", () => {
     const titled = [

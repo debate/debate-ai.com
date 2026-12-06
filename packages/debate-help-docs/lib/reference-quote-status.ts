@@ -7,10 +7,10 @@
  * (see `mdx/citation-cards.ts`). Only the quote after the rule counts:
  *
  * - `underlined` — real text with NSDA-style underlining (`<u>`) marking what
- *   is read aloud.
- * - `full` — real text, no underlining.
- * - `ellipses` — the quote holds only gap markers (`...`, `[…]`).
- * - `missing` — no quote at all.
+ *   is read aloud. (No status icon — the card text is already visible.)
+ * - `full` — real text, no underlining. (No status icon.)
+ * - `ellipses` — the quote holds only gap markers (`...`, `[…]`). Shows icon.
+ * - `missing` — no quote at all. Shows icon.
  *
  * Pure string work with no DOM, so it runs in the MDX build (the rehype
  * plugin passes the status to the page) and in the browser (the citation hover
@@ -55,7 +55,7 @@ export function referenceQuoteStatus(cardHtml: string | undefined | null): Refer
   return /<u[\s>]/i.test(quote) ? 'underlined' : 'full';
 }
 
-/** Statuses a reader can fill in by suggesting text. */
-export function canSuggestText(status: ReferenceQuoteStatus): boolean {
+/** Statuses a reader can fill in by suggesting text (icon shown only for these). */
+export function canSuggestText(status: ReferenceQuoteStatus): status is 'missing' | 'ellipses' {
   return status === 'missing' || status === 'ellipses';
 }
