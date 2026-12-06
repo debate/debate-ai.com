@@ -11,7 +11,7 @@ import Image, { StaticImageData } from "next/image";
 import { GlowingEffect } from "../../../ui/effects/glowing-effect";
 import { cn } from "../../../ui/lib/utils";
 import { Clapperboard, type LucideIcon } from "lucide-react";
-import { IconTrophyGoat, IconLeaderboard, IconLectures } from "../../../ui/icons";
+import { IconTrophyGoat, IconLeaderboard, IconLectures } from "@debate-ai/icons/app-icons";
 import { isImageIcon } from "../sidebar-nav/tree-item-icon";
 import { formatCount } from "@debate-ai/rankings/src/format-count";
 import {

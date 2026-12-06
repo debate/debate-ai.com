@@ -11,6 +11,7 @@ import { SQL_TOOL_TITLE_MAX } from "../saved-sql-tool-items";
 import {
   exportOwnToolRecordItem,
   findListableToolCollection,
+  LINKED_RECORD_COLLECTIONS,
   listOwnToolRecordItemsPage,
   toolRecordItemHref,
   toolRecordItemTitle,
@@ -96,9 +97,47 @@ describe("toolRecordItemHref", () => {
     }
   });
 
+  it("opens a pinned debate's round", () => {
+    expect(href("pinnedDebates", { roundId: "1733500000000", pinnedAt: 1 }, "1733500000000")).toBe("/debate?roundId=1733500000000");
+    expect(href("pinnedDebates", { roundId: 42 }, "")).toBe("/debate?roundId=42");
+    // Falls back to the row's client id, which is the round id.
+    expect(href("pinnedDebates", "not json", " 17 ")).toBe("/debate?roundId=17");
+  });
+
+  it("opens the tool page for a pinned debate without a usable round id", () => {
+    for (const roundId of ["r1", "0", "-3", "1.5", "1e3", "12abc", " ", "9007199254740993", "1&flowId=2"]) {
+      expect(href("pinnedDebates", { roundId, isPublic: true }, roundId)).toBe("/tool");
+    }
+    expect(href("pinnedDebates", { roundId: Number.NaN }, "")).toBe("/tool");
+    expect(href("pinnedDebates", { roundId: { id: 5 } }, "")).toBe("/tool");
+  });
+
+  it("opens a prep note's flow when it is attached to a flow argument", () => {
+    expect(href("prepNotes", { id: "n1", flowId: 1733500000001, boxPath: [0, 1], text: "Extend" }, "n1")).toBe("/debate?flowId=1733500000001");
+    expect(href("prepNotes", { id: "n1", flowId: "88", boxPath: [] }, "n1")).toBe("/debate?flowId=88");
+  });
+
+  it("keeps a round-wide prep note on the tool page", () => {
+    // A round-anchored note's roundId is a Practice Rounds id, not a /debate round.
+    expect(href("prepNotes", { id: "n2", roundId: "1733500000000", text: "Read the K" }, "n2")).toBe("/tool");
+    expect(href("prepNotes", { id: "n3", flowId: "abc" }, "123")).toBe("/tool");
+  });
+
+  it("opens a speech document link's document", () => {
+    expect(href("speechDocLinks", { docId: 314, title: "1AC", linkedAt: 1 }, "314")).toBe("/reason-editor?doc=314");
+    expect(href("speechDocLinks", { docId: 0, title: "x" }, "0")).toBe("/tool");
+    expect(href("speechDocLinks", { title: "x" }, "314")).toBe("/tool");
+  });
+
   it("opens the tool page for every other collection", () => {
-    expect(href("judgeProfiles", { judgeId: "j1", videoId: VIDEO, pageKey: "/x" }, "j1")).toBe("/tool");
-    expect(href("pinnedDebates", { roundId: "r1", isPublic: true }, "r1")).toBe("/tool");
+    expect(href("judgeProfiles", { judgeId: "j1", videoId: VIDEO, pageKey: "/x", roundId: 5, flowId: 6, docId: 7 }, "j1")).toBe("/tool");
+    // Inherited object keys never count as a linked collection.
+    expect(href("constructor", { roundId: 5 }, "5")).toBe("/tool");
+    expect(href("__proto__", { roundId: 5 }, "5")).toBe("/tool");
+  });
+
+  it("links every collection it names to a real catalog entry", () => {
+    for (const collection of Object.keys(LINKED_RECORD_COLLECTIONS)) expect(findListableToolCollection(collection)).toBeDefined();
   });
 });
 
