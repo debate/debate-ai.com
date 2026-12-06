@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as schema from "@/lib/database/schema";
 import { freshSchemaClient } from "@/lib/database/__tests__/schema-sql";
 import { DEBATE_CHALLENGES_DDL, resetEnsuredDebateChallengeTables } from "@/lib/debate-challenges/ensure-tables";
+import { buildChallengeOpenHref } from "@debate-ai/practice-rounds/src/debate-challenges/links";
 
 let db: ReturnType<typeof drizzle<typeof schema>>;
 let signedInAs: string | null = "alice";
@@ -106,7 +107,9 @@ describe("/api/debate-challenges", () => {
     expect(last.body.challenge.decision).toContain("weighing");
 
     const notes = await db.select().from(schema.notifications);
-    expect(notes.every((note) => note.type === "debate_challenge" && note.link === "/practice/challenges")).toBe(true);
+    // Every notice opens this challenge on the board, not the bare board.
+    expect(buildChallengeOpenHref(id)).toBe(`/practice/debates?section=challenges&challenge=${encodeURIComponent(id)}`);
+    expect(notes.every((note) => note.type === "debate_challenge" && note.link === buildChallengeOpenHref(id))).toBe(true);
     // Bob: the challenge, Alice's rebuttal, his win. Alice: each of Bob's two
     // speeches before the last, then the decision.
     expect(notes.map((note) => note.userId).sort()).toEqual(["alice", "alice", "alice", "bob", "bob", "bob"]);
@@ -144,6 +147,10 @@ describe("/api/debate-challenges", () => {
     expect(done.body.challenge).toMatchObject({ status: "complete", winnerSide: "aff" });
     const after = await board("alice");
     expect(after.body.trophies.find((t: { id: string }) => t.id === "beat-the-ai").earned).toBe(true);
+    // Only Alice hears about it (the AI is never notified), linked to this challenge.
+    const notes = await db.select().from(schema.notifications);
+    expect(notes.length).toBeGreaterThan(0);
+    expect(notes.every((note) => note.userId === "alice" && note.link === buildChallengeOpenHref(id))).toBe(true);
   });
 
   it("retries the AI on the next board read when the model was down", async () => {
@@ -166,6 +173,11 @@ describe("/api/debate-challenges", () => {
     expect(byId.get(ignored.body.challenge.id)).toMatchObject({ status: "expired", winnerSide: null });
     // Losing on time pays nothing.
     expect((byId.get(live.body.challenge.id) as { reward: { xp: number } }).reward.xp).toBe(0);
+    // The forfeit notices link to the forfeited round.
+    const notes = await db.select().from(schema.notifications);
+    const forfeitNotes = notes.filter((note) => note.title.includes("forfeit") || note.title.includes("ran out of time"));
+    expect(forfeitNotes.map((note) => note.userId).sort()).toEqual(["alice", "bob"]);
+    expect(forfeitNotes.every((note) => note.link === buildChallengeOpenHref(live.body.challenge.id))).toBe(true);
   });
 
   it("refuses self-challenges, guests, unknown players and duplicate challenges", async () => {

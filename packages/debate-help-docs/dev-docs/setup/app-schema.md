@@ -26,10 +26,25 @@ Locally the same schema runs on SQLite through libSQL.
 - **Shown to the user:** Settings → General → "Saved to your account"
   (`GET /api/settings/saved-data`, `apps/debate-ai.com/lib/saved-data/saved-data.ts`)
   counts a user's rows per table. Work kinds (`SAVED_DATA_KINDS`) get a row each and
-  a **Manage** list (except **Online debates**, `debate_challenges` rows where the user
-  is `challenger_id` or `opponent_id`, which is a linked count only and is counted
-  outside the admin usage query by `countOwnOnlineDebates`, since that table is created
-  on first use and may not exist yet); tools' own tables (`SAVED_SQL_TOOLS`: briefings, strategies,
+  a **Manage** list. **Online debates** (`debate_challenges` rows where the user
+  is `challenger_id` or `opponent_id`) is counted outside the admin usage query by
+  `countOwnOnlineDebates`, since that table is created on first use and may not exist
+  yet; its Manage list is served by the same `/api/settings/saved-data/[kind]` route
+  under `onlineDebates` (`lib/saved-data/saved-online-debates.ts`): titles are
+  `<format>: <resolution> · <your side> · <Waiting for a reply | Challenge received |
+  In progress | Judging | Won | Lost | Declined | Cancelled | Expired>[ vs AI]`,
+  search scans the newest `ONLINE_DEBATE_SEARCH_SCAN_MAX`, `?id=` takes the
+  challenge's text id and downloads `{ exportedAt, onlineDebates: [row] }`, and
+  DELETE is a 405 (a challenge is cancelled, declined or conceded on the board).
+  An export row carries only the caller's seat — `yourSide`, `yourSpeeches` (their
+  own entries from `speeches`), `note` only when they sent the challenge — plus the
+  shared outcome, never the other debater's id or speeches. **Export all** puts
+  them under a top-level `onlineDebates` list (`onlineDebates` joins `truncated`
+  past the ceiling); Restore ignores them, and a file holding only online debates
+  answers "Online debates can't be restored; they stay in the file." Every read
+  answers "nothing saved" when the table can't be created or read. Known gap: every
+  row links to the challenges board, not to the one challenge, since the board has
+  no link that opens one. Tools' own tables (`SAVED_SQL_TOOLS`: briefings, strategies,
   outcome charts, opponent personas, coach materials, topic sprints, quick cards,
   flashcard decks, flashcards, best-card comments, tournament results) are counted
   under "More saved work", linked to their page; `saved_tool_records` is counted per
@@ -905,7 +920,7 @@ _Drizzle export `practiceVsAiDebates`, `schema.ts:1628`._
 | `topic` | text | no | `` | Resolution debated. |
 | `outcome` | text | no | `` | Free-text outcome: "User conceded", or the judge's raw JSON reply. |
 | `result` | text | no | `pending` | Judged status — "win" \| "loss" \| "draw" \| "pending". |
-| `data` | text | no |  | The full `DebateVsBotRecord`, JSON-encoded. |
+| `data` | text | no |  | The full `DebateVsBotRecord`, JSON-encoded. Includes `savedDocId` — the caller's own `documents` row the round was last opened as (Debate History's **Open as doc**, `PATCH /api/vsbot/history`); dropped on Restore, since it names a file in the exporting account. |
 | `created_at` | integer | no | _(SQL expr)_ | When the row was created. |
 | `updated_at` | integer | no | _(SQL expr)_ | When the row was last changed. |
 
