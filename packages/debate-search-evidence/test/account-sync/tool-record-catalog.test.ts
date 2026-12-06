@@ -109,6 +109,7 @@ const EXPECTED_ID_FIELDS: Record<string, string> = {
   dailyBestCardAnnouncements: "dayKey",
   contributorAwardAnnouncements: "dayKey",
   debateVideoPlaylists: "id",
+  debateVideoFollowedChannels: "id",
   debateVideosFavorites: "videoId",
   debateVideosHidden: "videoId",
   debateVideoReports: "id",
@@ -447,9 +448,18 @@ describe("the synced collection catalog", () => {
     expect(toolRecordProblem(playlists, { id: "a", name: "ok", videoIds: Array(2001).fill("v") })).not.toBeNull();
   });
 
+  it("caps followed video channels at 50 per account and checks each channel's shape", () => {
+    const channels = findToolRecordCollection("debateVideoFollowedChannels")!;
+    expect(channels.maxRecords).toBe(50);
+    expect(toolRecordProblem(channels, { id: "ch_victory-briefs", name: "Victory Briefs" })).toBeNull();
+    expect(toolRecordProblem(channels, { id: "nope", name: "Victory Briefs" })).not.toBeNull();
+    expect(toolRecordProblem(channels, { id: "ch_ok", name: " " })).not.toBeNull();
+    expect(toolRecordProblem(channels, { id: "ch_ok", name: "x".repeat(121) })).not.toBeNull();
+  });
+
   it("leaves every other collection uncapped and unvalidated", () => {
     for (const collection of TOOL_RECORD_COLLECTIONS) {
-      if (collection.key === "debateVideoPlaylists") continue;
+      if (collection.key === "debateVideoPlaylists" || collection.key === "debateVideoFollowedChannels") continue;
       expect(collection.maxRecords).toBeUndefined();
       expect(toolRecordProblem(collection, { [collection.idField]: "x" })).toBeNull();
     }
