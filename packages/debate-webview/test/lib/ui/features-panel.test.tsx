@@ -359,7 +359,7 @@ describe("FeaturesPanel hero layout", () => {
     expect(html).toMatch(/class="[^"]*items-center[^"]*lg:items-start[^"]*"[^>]*data-testid="hero-badges"/);
   });
 
-  it("renders the homepage badge rows in order, with the Docs shield and one DOI", () => {
+  it("renders the homepage badges on one row in order, with the Docs shield and one DOI", () => {
     const row = html.slice(html.indexOf('data-testid="readme-badges"'));
 
     expect(row).toContain("badge/Docs-blue");
@@ -376,11 +376,27 @@ describe("FeaturesPanel hero layout", () => {
       cursor = at + 1;
     }
 
+    expect(HOMEPAGE_BADGE_ROWS).toHaveLength(1);
     expect(HOMEPAGE_BADGE_ROWS.map((badges) => badges.map((badge) => badge.alt))).toEqual([
-      ["Website", "DOI", "Reddit Forum", "Tournaments", "Documentation", "API", "YouTube"],
-      ["Production uptime", "Ask DeepWiki", "CI status", "Contributors", "Open Pull Requests", "Join Discord"],
-      ["100k lines", "Coverage", "GitHub last commit", "Commit activity", "GitHub commits"],
       [
+        "Website",
+        "DOI",
+        "Reddit Forum",
+        "Tournaments",
+        "Documentation",
+        "API",
+        "YouTube",
+        "Production uptime",
+        "Ask DeepWiki",
+        "CI status",
+        "Contributors",
+        "Open Pull Requests",
+        "Join Discord",
+        "100k lines",
+        "Coverage",
+        "GitHub last commit",
+        "Commit activity",
+        "GitHub commits",
         "PRs Welcome",
         "Deploy to Cloudflare Workers",
         "Claude",
