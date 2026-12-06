@@ -1,3 +1,20 @@
+# Account data & tool integration (scheduled run, 2026-12-06 h)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the dev-docs Known gap "Practice vs AI **Open as doc** makes a new file every click".
+
+- [x] **Practice vs AI rounds remember the doc they were opened as** (branch `claude/gifted-babbage-12xu39`, PR #2521,
+      merged 2026-12-06 as `11cd8cba9`): `PATCH /api/vsbot/history` `{ debateId, docId }` (`linkDebateDoc`,
+      `linkRoundDoc`) keeps `DebateVsBotRecord.savedDocId` in `practice_vs_ai_debates.data` (no schema change); the
+      D1 store links only the caller's own round to a file in the caller's own `documents`. Debate History shows
+      **Open saved doc** and **Save new copy**; Restore strips `savedDocId`. Tests: `debate-history-open-doc`,
+      `handlers` (`linkDebateDoc`), `export-and-client-edge-cases`, app `practice-vs-ai/store`, `history-route`,
+      `saved-data-restore`. Docs: `features/rounds.mdx`, dev-docs `debate-round-practice-ai.mdx`, `app-schema.md`.
+      Verified with `bun run typecheck` and `bun run build`; CI's 55 Vitest failures in 31 files are identical on
+      master, and Workers Builds was red on every open PR at the time (see #2509).
+- [ ] Follow-up: a linked doc that was later deleted still shows **Open saved doc** (the editor then can't find it).
+      `GET /vsbot/history` could drop a `savedDocId` whose `documents` row is gone (one `IN (…)` lookup per page).
+
 # Account data & tool integration (scheduled run, 2026-12-06 n)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
