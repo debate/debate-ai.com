@@ -1,6 +1,6 @@
 /**
- * These components render inside a Next.js app and pull in this package's own
- * local icon assets (`src/ui/icons`). Referencing Next's ambient types here —
+ * These components render inside a Next.js app and pull in image assets from
+ * `@debate-ai/icons/app-icons`. Referencing Next's ambient types here —
  * exactly as an app's generated next-env.d.ts does — keeps this package
  * type-checkable on its own.
  */
