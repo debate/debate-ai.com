@@ -5,7 +5,7 @@ Skipped the open follow-ups already taken by PRs #2481 / #2486 (flow summaries i
 link), and the two waiting on product calls (rebuttal redos, Restore rules for shared records). This run takes the
 dev-docs Known gap "account settings are only in Export all":
 
-- [ ] **Export settings on their own** (branch `claude/gifted-babbage-1j7vq6`): `GET /api/settings/saved-data?export=settings`
+- [ ] **Export settings on their own** (branch `claude/gifted-babbage-1j7vq6`, PR #2489): `GET /api/settings/saved-data?export=settings`
       (`exportOwnSettingsFile` in `apps/debate-web/lib/saved-data/saved-data-settings.ts`) downloads only the caller's
       portable settings as `{ exportedAt, settings }` (`debate-ai-settings-<date>.json`), which Restore already reads
       back (fill-only). Settings → Saved to your account shows an **Export settings** link for every signed-in user —
