@@ -169,9 +169,14 @@ lists them by id. **Restore from
   `recent_tools`, `news_read`, `news_liked` (history), `quest_streak_sync` and
   `practice_vs_ai_*` (earned progress), `brainstorm_session_timer`, and
   `welcome_dismissed_at`, `recording_privacy`, `push_notifications_enabled`,
-  `notification_preferences` (consent and onboarding). Known gaps: settings are only in **Export all**,
-  not in a single item's or table's export; a map merge isn't atomic with a
-  concurrent `PUT /api/settings` from another device.
+  `notification_preferences` (consent and onboarding). **Export settings**
+  (`GET /api/settings/saved-data?export=settings`, `exportOwnSettingsFile`)
+  downloads only this object as `{ exportedAt, settings }`
+  (`debate-ai-settings-<date>.json`); the link shows for every signed-in user,
+  since **Export all** is hidden until an item is saved. With nothing saved,
+  `settings` is `{}` and Restore answers "nothing to restore". Known gaps: a
+  single item's or table's export doesn't carry settings; a map merge isn't
+  atomic with a concurrent `PUT /api/settings` from another device.
 
 See [Database setup](../setup/database.md) for how these tables
 get created.
