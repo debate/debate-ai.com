@@ -142,6 +142,7 @@ export const POST = withRouteErrors("POST /api/debate-challenges", async (req: N
   } else {
     await notifyChallengePlayers(
       db,
+      row.id,
       [input.opponentId],
       `${viewer.name} challenged you to a debate`,
       `${challengeOptionLabel(CHALLENGE_FORMATS, input.format)} — ${input.topic}. You have ${RESPONSE_WINDOW_DAYS} days to answer.`,

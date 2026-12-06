@@ -32,6 +32,7 @@ import {
   currentDisplayStreak,
   DEBATE_HISTORY_PAGE_SIZE,
   InvalidDebateCursorError,
+  isSavedDocId,
   isValidJudgeFeedbackStyle,
   isValidRoundDebrief,
   isValidSavedRoundPlan,
@@ -40,7 +41,7 @@ import {
   utcDayKey,
 } from "@debate-ai/practice-vs-ai"
 import { getDBFromContext } from "@/lib/database/context"
-import { practiceVsAiDebates, userSettings } from "@/lib/database/schema"
+import { documents, practiceVsAiDebates, userSettings } from "@/lib/database/schema"
 
 /** Badge ids earned so far, tolerating a corrupt or missing blob. */
 function parseBadges(raw: string | null | undefined): string[] {
@@ -84,6 +85,8 @@ function rowToRecord(row: {
     ...(isValidJudgeFeedbackStyle(parsed.judgeFeedbackStyle) ? { judgeFeedbackStyle: parsed.judgeFeedbackStyle } : {}),
     // The setup wizard's chosen arguments; a malformed plan is dropped too.
     ...(isValidSavedRoundPlan(parsed.plan) ? { plan: parsed.plan } : {}),
+    // The REASON doc it was last opened as; anything but a row id is dropped.
+    ...(isSavedDocId(parsed.savedDocId) ? { savedDocId: parsed.savedDocId } : {}),
     createdAt: parsed.createdAt ?? Math.floor(row.createdAt.getTime() / 1000),
   }
 }
@@ -220,6 +223,33 @@ export function createPracticeVsAiStore(userId: string): DebateStore {
         .where(and(eq(practiceVsAiDebates.id, numericId), eq(practiceVsAiDebates.userId, userId)))
         .returning({ id: practiceVsAiDebates.id })
       return removed.length > 0
+    },
+
+    async setSavedDoc(id, docId) {
+      // Scoped to this store's user on both sides: the round must be theirs
+      // and the doc a file (not a folder) in their own files, so a forged
+      // request can't point a round at someone else's document.
+      const numericId = Number(id)
+      if (!Number.isInteger(numericId) || !isSavedDocId(docId)) return false
+      const db = await getDBFromContext()
+      const [doc] = await db
+        .select({ id: documents.id })
+        .from(documents)
+        .where(and(eq(documents.id, docId), eq(documents.userId, userId), eq(documents.isFolder, false)))
+        .limit(1)
+      if (!doc) return false
+      const mine = and(eq(practiceVsAiDebates.id, numericId), eq(practiceVsAiDebates.userId, userId))
+      const [row] = await db.select(SELECTED).from(practiceVsAiDebates).where(mine).limit(1)
+      if (!row) return false
+
+      // Kept in the `data` blob like the debrief, so no schema change.
+      const record = rowToRecord(row)
+      record.savedDocId = docId
+      await db
+        .update(practiceVsAiDebates)
+        .set({ data: JSON.stringify(record), updatedAt: new Date() })
+        .where(mine)
+      return true
     },
 
     async appendMessage(id: string, message: DebateMessage) {

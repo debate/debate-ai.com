@@ -222,11 +222,11 @@ export function PreRoundBriefingsPanel() {
   const [roundLogDraft, setRoundLogDraft] = useState<RoundLogDraft>(EMPTY_ROUND_LOG_DRAFT)
   const [roundLogError, setRoundLogError] = useState<string | null>(null)
   const [savedFlows, setSavedFlows] = useState<SavedFlowSummary[]>([])
-  const { pairings, synced: pairingsSynced, savePairing, deletePairing } = useRoundPairings()
+  const { pairings, settled: pairingsSettled, synced: pairingsSynced, savePairing, deletePairing } = useRoundPairings()
   const [pairingDraft, setPairingDraft] = useState<PairingDraft>(EMPTY_PAIRING_DRAFT)
   const [pairingError, setPairingError] = useState<string | null>(null)
   const pairingIds = useMemo(() => pairings?.map((pairing) => pairing.roundId) ?? null, [pairings])
-  const linkedPairing = useLinkedItem<HTMLLIElement>(ROUND_PAIRING_LINK_PARAM, pairingIds)
+  const linkedPairing = useLinkedItem<HTMLLIElement>(ROUND_PAIRING_LINK_PARAM, pairingIds, pairingsSettled)
 
   useEffect(() => {
     setBriefings(buildPreRoundBriefingsPanelView())
@@ -635,12 +635,16 @@ export function PreRoundBriefingsPanel() {
           Save pairing
         </Button>
 
-        {linkedPairing.missing && (
+        {(linkedPairing.pending || linkedPairing.missing) && (
           <p
             role="status"
             className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
           >
-            The linked pairing isn't on this device. It may still be syncing from your account, or it was removed.
+            {linkedPairing.pending
+              ? "Looking for the linked pairing in your account…"
+              : pairingsSynced
+                ? "The linked pairing isn't on this device or in your account. It may have been removed."
+                : "The linked pairing isn't on this device, and your account couldn't be checked (signed out or offline)."}
           </p>
         )}
 
