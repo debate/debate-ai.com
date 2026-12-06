@@ -331,13 +331,14 @@ html[data-debate-auto-summary-tag="on"] .synergy-slayer-doc ::selection {
 }
 
 /*
- * The passage the Voice button is reading aloud
+ * The sentence the Voice button is reading aloud
  * (components/guides/voice-read-button.tsx), Synergy Slayer pages only.
+ * Faint outline so the active sentence is visible without overpowering the text.
  */
 .synergy-slayer-doc [data-voice-reading] {
-  outline: 2px solid var(--color-fd-primary);
-  outline-offset: 4px;
-  border-radius: 4px;
+  outline: 1px solid color-mix(in srgb, var(--color-fd-primary) 40%, transparent);
+  outline-offset: 3px;
+  border-radius: 3px;
 }
 
 /*
