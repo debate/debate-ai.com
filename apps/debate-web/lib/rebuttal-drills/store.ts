@@ -23,6 +23,7 @@ import { notifications, rebuttalDrills, user, type RebuttalDrillRow } from "@/li
 import type { ChallengeTextGenerator } from "@/lib/debate-challenges/ai";
 import { isChallengeFormat } from "@debate-ai/practice-rounds/src/debate-challenges/validation";
 import { otherSide } from "@debate-ai/practice-rounds/src/debate-challenges/types";
+import { buildRebuttalDrillOpenHref, REBUTTAL_DRILLS_PAGE_HREF } from "@debate-ai/practice-rounds/src/rebuttal-playlists/links";
 import { findPlaylistVideo } from "@debate-ai/practice-rounds/src/rebuttal-playlists/playlists";
 import {
   aiRebuttalPrompt,
@@ -63,8 +64,12 @@ import {
 
 type Db = Awaited<ReturnType<typeof getDBFromContext>>;
 
-/** Where every drill notification sends its reader. */
-export const REBUTTAL_DRILLS_LINK = "/practice/debates?section=drills";
+/**
+ * The Rebuttal Playlists board (the Drills tab of Practice Debates). Settings
+ * lists drills against it; a drill notification opens one drill on it via
+ * `buildRebuttalDrillOpenHref`.
+ */
+export const REBUTTAL_DRILLS_LINK = REBUTTAL_DRILLS_PAGE_HREF;
 
 /** The most of the viewer's drills one board read returns. */
 const DRILL_LIMIT = 300;
@@ -131,12 +136,27 @@ export async function writeDrillState(
   return result[0] ?? null;
 }
 
-export async function notifyDrillPlayers(db: Db, recipients: string[], title: string, body: string): Promise<void> {
+/**
+ * Notifies the drill's human debaters (the AI partner and blank ids are
+ * skipped). The notification links to that drill on the board
+ * (`?section=drills&rebuttalDrill=<id>`), which outlines it and scrolls it into
+ * view even when **Your drills** would otherwise leave it out.
+ *
+ * @param drillId - The drill the notification is about (`rebuttal_drills.id`).
+ */
+export async function notifyDrillPlayers(
+  db: Db,
+  drillId: string,
+  recipients: string[],
+  title: string,
+  body: string,
+): Promise<void> {
   const ids = recipients.filter((id) => id && id !== AI_PARTNER_ID);
   if (ids.length === 0) return;
   const now = new Date();
+  const link = buildRebuttalDrillOpenHref(drillId);
   await db.insert(notifications).values(
-    ids.map((userId) => ({ userId, type: "rebuttal_drill", title, body, link: REBUTTAL_DRILLS_LINK, createdAt: now })),
+    ids.map((userId) => ({ userId, type: "rebuttal_drill", title, body, link, createdAt: now })),
   );
 }
 
@@ -251,6 +271,7 @@ export async function advanceDrill(
     current = written;
     await notifyDrillPlayers(
       db,
+      current.id,
       [state.creatorId, state.partnerId ?? ""],
       "Your rebuttal drill was judged",
       current.topic,
