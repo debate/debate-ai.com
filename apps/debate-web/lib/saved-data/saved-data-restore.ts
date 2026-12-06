@@ -352,7 +352,9 @@ async function restorePracticeRound(db: AccountDB, userId: string, email: string
   const record = doc.data;
   if (!isValidDebateVsBotRecord(record)) return { restored: false, reason: "Not a valid practice debate." };
   const outcome = record.outcome ?? "";
-  const stored = { ...record, email, outcome: outcome || undefined };
+  // A `savedDocId` names a file in the exporting account, so it never travels.
+  const { savedDocId: _savedDocId, ...portable } = record;
+  const stored = { ...portable, email, outcome: outcome || undefined };
   const data = JSON.stringify(stored);
   if (data.length > MAX_SAVED_PRACTICE_DEBATE_BYTES) return { restored: false, reason: "Too large to save to your account." };
   const startedAt = new Date(record.createdAt * 1000);

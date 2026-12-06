@@ -277,6 +277,16 @@ describe("restoreOwnSavedData", () => {
     expect(bad.skipped.map((s) => s.reason)).toEqual(["Not a valid practice debate."]);
   });
 
+  it("drops a practice debate's linked doc id on Restore, since it names a file in the exporting account", async () => {
+    const db = await freshDb();
+    const report = await restoreOwnSavedData(db, "a", [{ kind: "practiceRounds", doc: { data: vsBot({ savedDocId: 42 }) } }], { now: NOW });
+    expect(report.restored.practiceRounds).toBe(1);
+    const [restored] = await db.select().from(practiceVsAiDebates);
+    const data = JSON.parse(restored.data);
+    expect(data).not.toHaveProperty("savedDocId");
+    expect(data.topic).toBe("Tariffs do more harm than good");
+  });
+
   it("skips a practice debate still in the account, by id or by topic, opponent and start time", async () => {
     const db = await freshDb();
     const [kept] = await db

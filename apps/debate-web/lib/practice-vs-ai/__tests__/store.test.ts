@@ -608,3 +608,87 @@ describe("createPracticeVsAiStore saved round plan", () => {
     expect(read.plan).toBeUndefined()
   })
 })
+
+describe("createPracticeVsAiStore setSavedDoc", () => {
+  let db: Awaited<ReturnType<typeof freshDb>>
+
+  beforeEach(async () => {
+    db = await freshDb()
+    // Only the `documents` columns the ownership check reads.
+    await db.$client.execute(`
+      CREATE TABLE documents (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id TEXT REFERENCES user(id) ON DELETE CASCADE,
+        is_folder INTEGER NOT NULL DEFAULT 0
+      )
+    `)
+    await db.$client.execute(`INSERT INTO documents (id, user_id, is_folder) VALUES (10, 'user-1', 0)`)
+    await db.$client.execute(`INSERT INTO documents (id, user_id, is_folder) VALUES (11, 'user-1', 0)`)
+    await db.$client.execute(`INSERT INTO documents (id, user_id, is_folder) VALUES (20, 'user-2', 0)`)
+    await db.$client.execute(`INSERT INTO documents (id, user_id, is_folder) VALUES (30, 'user-1', 1)`)
+    await db.$client.execute(`INSERT INTO documents (id, user_id, is_folder) VALUES (40, NULL, 0)`)
+    getDBFromContext.mockResolvedValue(db)
+  })
+
+  const round = {
+    email: "debater@example.com",
+    botName: "Yoda",
+    botLevel: "Legends",
+    topic: "Tariffs",
+    stance: "for",
+    history: [{ sender: "User", text: "Tariffs raise prices." }],
+    phaseTimings: [],
+    createdAt: 100,
+  }
+
+  it("keeps the user's own doc id in the round's data and reads it back, replacing an earlier one", async () => {
+    const store = createPracticeVsAiStore("user-1")
+    const id = await store.createDebate(round)
+    await expect(store.setSavedDoc!(id, 10, round.email)).resolves.toBe(true)
+    expect((await store.getDebate(id))?.savedDocId).toBe(10)
+    expect((await store.getDebate(id))?.history).toEqual(round.history)
+
+    await expect(store.setSavedDoc!(id, 11, round.email)).resolves.toBe(true)
+    const [row] = await db.select().from(practiceVsAiDebates).where(eq(practiceVsAiDebates.id, Number(id)))
+    expect(JSON.parse(row.data).savedDocId).toBe(11)
+    expect((await store.listDebates!(round.email))[0].savedDocId).toBe(11)
+    // Later writes to the round keep the link.
+    await store.setOutcome(id, "User conceded")
+    expect((await store.getDebate(id))?.savedDocId).toBe(11)
+  })
+
+  it("refuses another user's doc, a folder, a signed-out file or a missing doc", async () => {
+    const store = createPracticeVsAiStore("user-1")
+    const id = await store.createDebate(round)
+    for (const docId of [20, 30, 40, 999]) {
+      await expect(store.setSavedDoc!(id, docId, round.email)).resolves.toBe(false)
+    }
+    expect((await store.getDebate(id))?.savedDocId).toBeUndefined()
+  })
+
+  it("never links another user's round, and ignores a non-numeric id or a malformed doc id", async () => {
+    const theirs = await createPracticeVsAiStore("user-2").createDebate(round)
+    const store = createPracticeVsAiStore("user-1")
+    await expect(store.setSavedDoc!(theirs, 10, round.email)).resolves.toBe(false)
+    expect((await createPracticeVsAiStore("user-2").getDebate(theirs))?.savedDocId).toBeUndefined()
+    await expect(store.setSavedDoc!("guest_x", 10, round.email)).resolves.toBe(false)
+    const mine = await store.createDebate(round)
+    await expect(store.setSavedDoc!(mine, 0, round.email)).resolves.toBe(false)
+    await expect(store.setSavedDoc!(mine, 1.5, round.email)).resolves.toBe(false)
+  })
+
+  it("drops a malformed stored doc id instead of failing the round", async () => {
+    await db.insert(practiceVsAiDebates).values({
+      userId: "user-1",
+      email: round.email,
+      botName: round.botName,
+      topic: round.topic,
+      outcome: "",
+      result: "pending",
+      data: JSON.stringify({ ...round, savedDocId: "10" }),
+    })
+    const [read] = await createPracticeVsAiStore("user-1").listDebates!(round.email)
+    expect(read.topic).toBe("Tariffs")
+    expect(read.savedDocId).toBeUndefined()
+  })
+})

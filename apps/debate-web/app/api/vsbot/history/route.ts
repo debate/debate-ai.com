@@ -48,3 +48,29 @@ export async function DELETE(request: Request) {
   const result = await backend.deleteDebate(actor, new URL(request.url).searchParams.get("id"))
   return NextResponse.json(result.body, { status: result.status })
 }
+
+/**
+ * PATCH /api/vsbot/history — `{ debateId, docId }`: remember the REASON doc
+ * (a `documents` row in the caller's own files) one of their rounds was
+ * saved as, so Debate History's **Open as doc** reopens it instead of making
+ * another file. 400 for a bad body, 404 when the round or the file isn't the
+ * caller's. Same `createPracticeVsAiBackend` path as `GET`.
+ */
+export async function PATCH(request: Request) {
+  const session = await getSession()
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Sign in to manage your debate history." }, { status: 401 })
+  }
+
+  let body: unknown
+  try {
+    body = await request.json()
+  } catch {
+    return NextResponse.json({ error: "Invalid request: expected a JSON body" }, { status: 400 })
+  }
+
+  const actor: DebateActor = { userId: session.user.id, email: session.user.email ?? "" }
+  const backend = createPracticeVsAiBackend({ store: createPracticeVsAiStore(session.user.id), model: null })
+  const result = await backend.linkDebateDoc(actor, typeof body === "object" && body !== null ? body : null)
+  return NextResponse.json(result.body, { status: result.status })
+}
