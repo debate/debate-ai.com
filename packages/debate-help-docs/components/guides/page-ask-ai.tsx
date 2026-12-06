@@ -6,11 +6,10 @@
  * on the left, the page's suggested questions (`QuestionsPanel`) on the
  * right. The columns stack on a narrow screen.
  *
- * A switch under the left column, "Show suggested questions automatically",
- * decides whether the questions load as soon as the dropdown opens. It is
- * kept in this browser (`useSuggestQuestionsSetting`). With it off the right
- * column offers a button to show them for this opening, so no AI request is
- * made unasked.
+ * A switch in the right column, "Auto-Suggest", decides whether the questions
+ * load as soon as the dropdown opens. It is kept in this browser
+ * (`useSuggestQuestionsSetting`). With it off the right column offers a
+ * button to show them for this opening, so no AI request is made unasked.
  *
  * Questions are only offered where the page has text to read them from
  * (`getText`), which today is the Synergy Slayer pages. Elsewhere the
@@ -112,7 +111,9 @@ export function PageAskAI({ questions = false, ...panelProps }: PageAskAIProps) 
           >
             <div className="page-ask-ai-main">
               <AskAIPanel {...panelProps} heading={null} inline autoFocus injectStyles={false} />
-              {questions && (
+            </div>
+            {questions && (
+              <div className="page-ask-ai-questions" data-suggested-questions="">
                 <label htmlFor={switchId} className="page-ask-ai-switch">
                   <input
                     id={switchId}
@@ -121,12 +122,8 @@ export function PageAskAI({ questions = false, ...panelProps }: PageAskAIProps) 
                     checked={auto}
                     onChange={(event) => setAuto(event.target.checked)}
                   />
-                  <span>Show suggested questions automatically</span>
+                  <span>Auto-Suggest</span>
                 </label>
-              )}
-            </div>
-            {questions && (
-              <div className="page-ask-ai-questions" data-suggested-questions="">
                 {showQuestions ? (
                   <QuestionsPanel
                     heading="Suggested questions"
