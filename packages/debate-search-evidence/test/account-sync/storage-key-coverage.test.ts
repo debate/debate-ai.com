@@ -143,6 +143,8 @@ const DEVICE_LOCAL = new Set([
   "dai-chunk-reload-at",
   // Drill ids whose win already paid Debater Level XP on this device; the drills themselves live in D1.
   "rebuttalDrillPaidWins",
+  // Drill ids whose recorded redo already paid Debater Level XP on this device (same rule as the wins above).
+  "rebuttalDrillPaidRedos",
   // Video ids whose ≥20% watch already paid Debater Level XP on this device.
   "debaterLevelPaidVideoWatches",
   "accountNotifications:lastSeenId",
@@ -209,6 +211,8 @@ const DEVICE_LOCAL = new Set([
   "coachHubSection",
   "coachingSection",
   "debate-videos:mini-player-on-top",
+  // Forum threads: threaded or flat replies in this window, a view toggle like `argumentTreeViewMode`.
+  "debate-forum-reply-layout",
   "newsAndForumsSection",
   "practiceDebatesSection",
   "researchHubSection",
@@ -229,6 +233,17 @@ const DEVICE_LOCAL = new Set([
   "ebb-idb-migrated",
   // Admin tools: a resume cursor for one admin's browser.
   "admin:card-sources-cursor",
+  // packages/debate-videos-admin Closing speech summaries: a resume cursor for one admin's browser.
+  "admin:closing-speech-summaries-cursor",
+  // Desktop app local folders (packages/debate-reason-docs): whether this window lists hidden files, and which
+  // document each file on this disk was imported as. Both describe this machine's file system, not the user.
+  "debate-ai:local-folders-show-hidden",
+  "debate-ai:local-folder-imports",
+  // Referral `?ref=` code held across sign-up until `ReferralClaimer` posts it to `/api/referrals/claim` (the
+  // claim lives in D1), plus this browser's "has seen an invite" and "invite modal shown" flags.
+  "debate-ai.referral.pending-code",
+  "debate-ai.referral.invite-aware",
+  "debate-ai.referral.invite-modal-shown-for",
   // Debate Editor (upstream): a feature flag, a save-repair diagnostic log, the
   // navigation pane's width / depth, and collab identity / relay settings, which
   // stay per device like the flow editor's `collab*` settings.
@@ -269,6 +284,30 @@ const NOT_LOCAL_STORAGE = new Set([
   "open_super_debates",
   // D1 schema-guard id for `debater_xp_grants` (`ensureSchemaOnce`), not a browser store.
   "debater-xp-grants",
+  // More D1 schema-guard ids (`GUARD_KEY` in each `ensure-tables.ts` / store), not browser stores.
+  "author-tables",
+  "card-ratings-tables",
+  "debate-challenge-tables",
+  "forum-tables",
+  "qwksearch-connection-table",
+  "rebuttal-drill-tables",
+  "rebuttal-redo-tables",
+  "referral-tables",
+  "topic-signup-tables",
+  "video-playlist-tables",
+  // Settings → Saved to your account → More saved work kinds (`REBUTTAL_DRILLS_KEY`, `TOPIC_NOTES_KEY`): the export
+  // and route key for rows in the `rebuttal_drills` / `topic_notes` D1 tables, not stores.
+  "rebuttalDrills",
+  "topicNotes",
+  // Speech Decider prompt section key (`AS_GIVEN_KEY` in packages/debate-videos/src/lib/speech-decider.ts), not a store.
+  "as_given",
+  // Worker env-var names read through `readKey` → `getEnv` in apps/debate-web/lib/admin/amplitude-users.ts. The scan
+  // takes `readKey` for a storage wrapper because another file has a `readKey` that is one; these are secrets'
+  // names, never stored in the browser.
+  "AMPLITUDE_API_HOST",
+  "AMPLITUDE_API_KEY",
+  "AMPLITUDE_SECRET",
+  "AMPLITUDE_SECRET_KEY",
 ]);
 
 /**

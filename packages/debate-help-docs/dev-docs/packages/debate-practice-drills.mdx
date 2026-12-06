@@ -95,11 +95,14 @@ links each `flowSummaries` record and each round-wide `prepNotes` record here
 too (`LINKED_RECORD_COLLECTIONS` in
 `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`).
 
-Known gaps:
-
-- The panel reads summaries on mount and on cross-tab `storage` events only.
-  A summary that the account merge brings in during the visit shows after a
-  reload, so the note can stay up until then.
+A summary that the account merge brings in during the visit shows without a
+reload: the merge writes through `writeLocalToolRecords`
+(`debate-search-evidence`'s `account-sync/tool-record-mirror.ts`), which
+dispatches a same-tab `storage` event keyed `flowSummaries`, and the panel
+re-reads on it (`isFlowSummariesPanelLiveUpdateStorageEvent`). A `?round=`
+link opened before the summary arrived then drops its note and outlines and
+scrolls to the card, once. The Round ID the note started the form on is kept.
+`test/FlowSummariesPanel.account-merge.test.tsx` drives that real write path.
 
 ## Opponent persona deep links
 
