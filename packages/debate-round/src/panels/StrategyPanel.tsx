@@ -135,13 +135,13 @@ function parseCaseOptions(raw: string): CaseOption[] {
  * SSR/hydration rather than throwing.
  */
 export function StrategyPanel() {
-  const { groups, synced, appendRecommendation, deleteRecommendation, deleteMatchupHistory, setAiCaseChoice } =
+  const { groups, settled, synced, appendRecommendation, deleteRecommendation, deleteMatchupHistory, setAiCaseChoice } =
     useStrategyRecommendations()
   const recommendationIds = useMemo(
     () => groups?.flatMap((group) => group.recommendations.map((record) => record.id)) ?? null,
     [groups],
   )
-  const linkedRecommendation = useLinkedItem<HTMLDivElement>(STRATEGY_RECOMMENDATION_LINK_PARAM, recommendationIds)
+  const linkedRecommendation = useLinkedItem<HTMLDivElement>(STRATEGY_RECOMMENDATION_LINK_PARAM, recommendationIds, settled)
   const [draft, setDraft] = useState<StrategyDraft>(EMPTY_DRAFT)
   const [error, setError] = useState<string | null>(null)
   const [caseChoiceLoadingId, setCaseChoiceLoadingId] = useState<string | null>(null)
@@ -309,12 +309,16 @@ export function StrategyPanel() {
         <Button onClick={handleSubmit}>Build recommendation</Button>
       </div>
 
-      {linkedRecommendation.missing && (
+      {(linkedRecommendation.pending || linkedRecommendation.missing) && (
         <p
           role="status"
           className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
         >
-          The linked strategy isn't on this device. It may still be syncing from your account, or it was removed.
+          {linkedRecommendation.pending
+            ? "Looking for the linked strategy in your account…"
+            : synced
+              ? "The linked strategy isn't on this device or in your account. It may have been removed."
+              : "The linked strategy isn't on this device, and your account couldn't be checked (signed out or offline)."}
         </p>
       )}
 

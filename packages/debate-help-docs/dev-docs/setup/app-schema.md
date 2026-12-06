@@ -26,10 +26,25 @@ Locally the same schema runs on SQLite through libSQL.
 - **Shown to the user:** Settings → General → "Saved to your account"
   (`GET /api/settings/saved-data`, `apps/debate-ai.com/lib/saved-data/saved-data.ts`)
   counts a user's rows per table. Work kinds (`SAVED_DATA_KINDS`) get a row each and
-  a **Manage** list (except **Online debates**, `debate_challenges` rows where the user
-  is `challenger_id` or `opponent_id`, which is a linked count only and is counted
-  outside the admin usage query by `countOwnOnlineDebates`, since that table is created
-  on first use and may not exist yet); tools' own tables (`SAVED_SQL_TOOLS`: briefings, strategies,
+  a **Manage** list. **Online debates** (`debate_challenges` rows where the user
+  is `challenger_id` or `opponent_id`) is counted outside the admin usage query by
+  `countOwnOnlineDebates`, since that table is created on first use and may not exist
+  yet; its Manage list is served by the same `/api/settings/saved-data/[kind]` route
+  under `onlineDebates` (`lib/saved-data/saved-online-debates.ts`): titles are
+  `<format>: <resolution> · <your side> · <Waiting for a reply | Challenge received |
+  In progress | Judging | Won | Lost | Declined | Cancelled | Expired>[ vs AI]`,
+  search scans the newest `ONLINE_DEBATE_SEARCH_SCAN_MAX`, `?id=` takes the
+  challenge's text id and downloads `{ exportedAt, onlineDebates: [row] }`, and
+  DELETE is a 405 (a challenge is cancelled, declined or conceded on the board).
+  An export row carries only the caller's seat — `yourSide`, `yourSpeeches` (their
+  own entries from `speeches`), `note` only when they sent the challenge — plus the
+  shared outcome, never the other debater's id or speeches. **Export all** puts
+  them under a top-level `onlineDebates` list (`onlineDebates` joins `truncated`
+  past the ceiling); Restore ignores them, and a file holding only online debates
+  answers "Online debates can't be restored; they stay in the file." Every read
+  answers "nothing saved" when the table can't be created or read. Known gap: every
+  row links to the challenges board, not to the one challenge, since the board has
+  no link that opens one. Tools' own tables (`SAVED_SQL_TOOLS`: briefings, strategies,
   outcome charts, opponent personas, coach materials, topic sprints, quick cards,
   flashcard decks, flashcards, best-card comments, tournament results) are counted
   under "More saved work", linked to their page; `saved_tool_records` is counted per
@@ -103,7 +118,13 @@ collection) gets the same read-only **Manage** list
 (`GET /api/settings/saved-data/tools/[collection]`,
 `lib/saved-data/saved-tool-record-items.ts`): titles are the first non-blank of
 `TOOL_RECORD_TITLE_FIELDS` (`title`, `name`, `label`, `topic`…) in the record's
-JSON, falling back to `<tool label> · <client_id>`; search scans the newest
+JSON, falling back to `<tool label> · <client_id>`. Collections whose records
+hold none of those fields, or only a `topic` every record shares, are titled by
+their own builder first (`RECORD_TITLE_BUILDERS`): e.g. an AI outcome response
+reads `<speech> · <Aff|Neg> · <judge>`, a pre-round briefing `<tournament> ·
+<round> · <side> vs <opponent>`, a dictionary word its `word`, a speech outcome
+run `<speech> · <lens>`, and Argument Library, sprint and prep-room records
+their own argument or note before the topic; search scans the newest
 `SQL_TOOL_SEARCH_SCAN_MAX` records; `?id=` downloads one record as
 `{ exportedAt, toolRecords: { <collection>: [record] }, toolRecordsTruncated: false }`,
 which Restore reads back. A collection not in `TOOL_RECORD_COLLECTIONS`, or
@@ -113,7 +134,11 @@ links (`toolRecordItemHref`): a video record (`VIDEO_RECORD_COLLECTIONS`:
 favorites, hidden videos, video reports, speech outcome runs, video flow charts)
 opens `/videos/watch/<videoId>` when the id is a well-formed YouTube id; a
 playlist opens `/videos/playlists/<id>` only when `isPublic` is `true` (the page
-reads the share snapshot, which a never-shared playlist doesn't have); a docs
+reads the share snapshot, which a never-shared playlist doesn't have), and any
+other playlist opens My Playlists at `/videos/favorites?playlist=<id>`
+(`videoPlaylistLibraryPath`; the record's `id`, else its client id, trimmed;
+blank, over `PLAYLIST_ID_MAX` (100) characters or with control characters → the
+tool page); a docs
 page flow chart opens its `pageKey` when that is a same-site path (no `//`,
 `/\`, scheme or whitespace); a pinned debate opens `/debate?roundId=<roundId>`,
 a prep note with a `flowId` opens `/debate?flowId=<flowId>` and a speech
@@ -125,8 +150,12 @@ or the row's client id) open `/summaries?round=<roundId>`
 a `/debate` round; a blank id, one over `SUMMARY_ROUND_ID_MAX` (200) characters
 or one with control characters opens the tool page. Known gaps: every other collection's records link
 to the tool's page, not to the record itself, since those tools have no URL that
-opens one record; and a collection whose records have none of the title fields
-lists them by id. **Restore from
+opens one record; and a collection whose records have no title field and no builder
+lists them by id — notably video favorites, hidden videos and video flow
+charts (they store only a `videoId`; a title needs a lookup in the video
+index), and records keyed only by a round, team, judge or day id (practice
+rounds, flow summaries, argument trees, opponent and judge profiles, award
+announcements). **Restore from
   export…** reads back the tables marked `restorable` (`RESTORABLE_SQL_TOOLS` in
   `lib/saved-data/saved-data-restore.ts`: briefings, strategies, outcome charts,
   topic sprints, best-card comments, quick cards, flashcard decks, flashcards,
@@ -895,7 +924,7 @@ _Drizzle export `practiceVsAiDebates`, `schema.ts:1628`._
 | `topic` | text | no | `` | Resolution debated. |
 | `outcome` | text | no | `` | Free-text outcome: "User conceded", or the judge's raw JSON reply. |
 | `result` | text | no | `pending` | Judged status — "win" \| "loss" \| "draw" \| "pending". |
-| `data` | text | no |  | The full `DebateVsBotRecord`, JSON-encoded. |
+| `data` | text | no |  | The full `DebateVsBotRecord`, JSON-encoded. Includes `savedDocId` — the caller's own `documents` row the round was last opened as (Debate History's **Open as doc**, `PATCH /api/vsbot/history`); dropped on Restore, since it names a file in the exporting account. |
 | `created_at` | integer | no | _(SQL expr)_ | When the row was created. |
 | `updated_at` | integer | no | _(SQL expr)_ | When the row was last changed. |
 

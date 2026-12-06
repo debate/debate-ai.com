@@ -65,6 +65,32 @@ describe("buildToolStorageOverview", () => {
     })
   })
 
+  it("links a signed-in single-collection tool to its Manage list, and nothing else", () => {
+    const catalog = [
+      {
+        heading: "Mixed",
+        tools: [
+          { href: "/summaries", label: "Summaries" },
+          { href: "/research", label: "Prep" },
+          { href: "/word-count", label: "Word Count" },
+        ],
+      },
+    ]
+    const [single] = resolveToolStorage("/summaries")?.kind === "synced"
+      ? (resolveToolStorage("/summaries") as { collections: string[] }).collections
+      : []
+    expect(single).toBeTruthy()
+    const rows = buildToolStorageOverview(catalog, synced)[0].rows
+    expect(rows[0].manageHref).toBe(`/settings?manage=tools%3A${single}#saved-data`)
+    // Several collections (one link each would be noise) and SQL tables get none.
+    expect((resolveToolStorage("/research") as { collections: string[] }).collections.length).toBeGreaterThan(1)
+    expect(rows[1].manageHref).toBeUndefined()
+    expect(rows[2].manageHref).toBeUndefined()
+    // Signed out there is nothing in the account to manage yet.
+    const signedOut = buildToolStorageOverview(catalog, { ...synced, enabled: false })[0].rows
+    expect(signedOut.every((row) => row.manageHref === undefined)).toBe(true)
+  })
+
   it("reports a failure in a collection filed under the tool's parent route", () => {
     const results: ToolRecordHydrationResult[] = [
       { collection: "evidenceLibraryEntries", adopted: 0, pushed: 0, synced: false, error: "Record too large" },

@@ -23,9 +23,13 @@ const nav = vi.hoisted(() => ({ params: new URLSearchParams() }))
 vi.mock("next/navigation", () => ({ useSearchParams: () => nav.params }))
 vi.mock("../src/ui/primitives/select", () => import("./select-mock"))
 
-const account = vi.hoisted(() => ({ records: null as StrategyRecommendationRecord[] | null }))
+const account = vi.hoisted(() => ({
+  records: null as StrategyRecommendationRecord[] | null,
+  /** When set, the account load returns this promise instead of `records` (to hold the merge open). */
+  load: null as (() => Promise<StrategyRecommendationRecord[] | null>) | null,
+}))
 vi.mock("../src/round/strategy-recommendations-client", () => ({
-  listSavedStrategyRecommendations: vi.fn(async () => account.records),
+  listSavedStrategyRecommendations: vi.fn(() => (account.load ? account.load() : Promise.resolve(account.records))),
   saveStrategyRecommendationToAccount: vi.fn(async () => undefined),
   deleteSavedStrategyRecommendationFromAccount: vi.fn(async () => undefined),
 }))
@@ -66,6 +70,7 @@ beforeEach(() => {
   localStorage.clear()
   vi.resetModules()
   account.records = null
+  account.load = null
   scrolled.length = 0
   Element.prototype.scrollIntoView = function (this: Element) {
     scrolled.push(this)
@@ -128,5 +133,70 @@ describe("StrategyPanel ?strategy= deep link", () => {
     expect(document.querySelector('[aria-current="true"]')).toBeNull()
     expect(linkedNote()).toBeNull()
     expect(scrolled).toEqual([])
+  })
+})
+
+describe("StrategyPanel ?strategy= deep link while the account merge runs", () => {
+  /** Holds the account load open until `resolve` / `reject` is called. */
+  function holdAccount() {
+    let resolve!: (records: StrategyRecommendationRecord[] | null) => void
+    let reject!: (error: Error) => void
+    account.load = () =>
+      new Promise((res, rej) => {
+        resolve = res
+        reject = rej
+      })
+    return {
+      resolve: async (records: StrategyRecommendationRecord[] | null) => {
+        resolve(records)
+        await flush(5)
+      },
+      reject: async () => {
+        reject(new Error("offline"))
+        await flush(5)
+      },
+    }
+  }
+
+  it("says it is looking, not missing, until the merge brings the strategy in", async () => {
+    const account = holdAccount()
+    await open("strategy=late", [record("a")])
+    expect(linkedNote()?.textContent).toBe("Looking for the linked strategy in your account…")
+    expect(document.body.textContent).not.toContain("isn't on this device")
+    await account.resolve([record("late")])
+    const linked = card("late")!
+    expect(linked.getAttribute("aria-current")).toBe("true")
+    expect(scrolled).toEqual([linked])
+    expect(linkedNote()).toBeNull()
+  })
+
+  it("shows no looking note when the linked strategy is already on this device", async () => {
+    holdAccount()
+    await open("strategy=a", [record("a")])
+    expect(card("a")!.getAttribute("aria-current")).toBe("true")
+    expect(linkedNote()).toBeNull()
+  })
+
+  it("says it isn't in the account either once a signed-in merge finds nothing", async () => {
+    const account = holdAccount()
+    await open("strategy=gone", [record("a")])
+    await account.resolve([])
+    expect(linkedNote()?.textContent).toBe(
+      "The linked strategy isn't on this device or in your account. It may have been removed.",
+    )
+    expect(scrolled).toEqual([])
+  })
+
+  it("says the account couldn't be checked when signed out or the load fails", async () => {
+    const signedOut = holdAccount()
+    await open("strategy=gone", [record("a")])
+    await signedOut.resolve(null)
+    expect(linkedNote()?.textContent).toContain("your account couldn't be checked")
+    cleanup()
+    vi.resetModules()
+    const failed = holdAccount()
+    await open("strategy=gone", [record("a")])
+    await failed.reject()
+    expect(linkedNote()?.textContent).toContain("your account couldn't be checked")
   })
 })

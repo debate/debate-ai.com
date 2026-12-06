@@ -95,6 +95,14 @@ export interface DebateVsBotRecord {
    * on rounds from before it was stored.
    */
   plan?: RoundPlan;
+  /**
+   * The REASON doc (a `documents` row id in the user's own files) this round
+   * was last saved to with Debate History's **Open as doc**, so the button
+   * reopens that file instead of making a new one each click. Set by
+   * `PATCH /vsbot/history`; missing on rounds never opened as a doc. Never
+   * restored from an export, since a doc id names a file in one account.
+   */
+  savedDocId?: number;
   /** Unix seconds. */
   createdAt: number;
 }
@@ -161,6 +169,25 @@ export interface DeleteDebateResponse {
    * round). A debate the user doesn't have answers 404 instead.
    */
   deleted: boolean;
+}
+
+/** PATCH /vsbot/history body: link a round to the doc it was saved as. */
+export interface LinkDebateDocRequestBody {
+  /** The round that was saved as a doc. */
+  debateId: string;
+  /** The `documents` row id the round was saved to. */
+  docId: number;
+}
+
+/** PATCH /vsbot/history response. */
+export interface LinkDebateDocResponse {
+  /**
+   * False when the store keeps nothing to link (a signed-out player's
+   * round). A round or doc the user doesn't have answers 404 instead.
+   */
+  linked: boolean;
+  /** The linked doc id, when `linked`. */
+  docId?: number;
 }
 
 /** POST /vsbot/debrief response. */
