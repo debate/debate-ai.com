@@ -1,8 +1,11 @@
 "use client"
 /**
  * @file export-menu.tsx
- * @description The "Export" menu on the Synergy Slayer pages: saves what the
- * reader sees (the page) as a PDF, a Word `.docx`, Markdown, or a Google Doc.
+ * @description Export actions for Synergy Slayer pages: saves what the reader
+ * sees (the page) as a PDF, a Word `.docx`, Markdown, or a Google Doc.
+ *
+ * Shown as Lucide icon-only buttons in the Ask AI dropdown (after Copy page),
+ * not as a standalone toolbar Export menu.
  *
  * - **PDF** prints a clean copy of the text from a hidden frame; the browser's
  *   print dialog saves it ("Save as PDF").
@@ -17,8 +20,8 @@
  *
  * The conversions live in `@debate-ai/reading-mode/export`.
  */
-import { useEffect, useRef, useState } from "react"
-import { Check, ChevronDown, Download, FileDown, FileText, FileType, Printer } from "lucide-react"
+import { useEffect, useState } from "react"
+import { FileDown, FileText, FileType, Printer } from "lucide-react"
 import {
   exportFileName,
   exportableHtml,
@@ -26,7 +29,6 @@ import {
   standaloneHtmlDocument,
 } from "@debate-ai/reading-mode/export"
 import { cn } from "../../lib/utils"
-import { buttonVariants } from "../ui/button"
 
 type ExportKind = "pdf" | "docx" | "md" | "gdoc"
 
@@ -87,40 +89,28 @@ async function copyRichText(html: string, text: string) {
   }
 }
 
+const ITEMS: { kind: ExportKind; label: string; icon: typeof FileText }[] = [
+  { kind: "pdf", label: "Export as PDF", icon: Printer },
+  { kind: "docx", label: "Export as Word (.docx)", icon: FileType },
+  { kind: "md", label: "Export as Markdown (.md)", icon: FileText },
+  { kind: "gdoc", label: "Export as Google Doc", icon: FileDown },
+]
+
 /**
- * The Export button and its menu. `getRoot` returns the element holding the
- * text to export (looked up on click, so it can be content loaded later).
+ * Icon-only export actions. `getRoot` returns the element holding the text to
+ * export (looked up on click, so it can be content loaded later).
  */
-export function ExportMenu({
+export function ExportActions({
   title,
   getRoot,
+  className,
 }: {
   title: string
   getRoot: () => Element | null
+  className?: string
 }) {
-  const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState<ExportKind | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  const wrapperRef = useRef<HTMLDivElement | null>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const onPointer = (event: PointerEvent) => {
-      if (!wrapperRef.current?.contains(event.target as Node)) setOpen(false)
-    }
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault()
-        setOpen(false)
-      }
-    }
-    document.addEventListener("pointerdown", onPointer)
-    document.addEventListener("keydown", onKey, true)
-    return () => {
-      document.removeEventListener("pointerdown", onPointer)
-      document.removeEventListener("keydown", onKey, true)
-    }
-  }, [open])
 
   useEffect(() => {
     if (!notice) return
@@ -129,7 +119,6 @@ export function ExportMenu({
   }, [notice])
 
   const run = async (kind: ExportKind) => {
-    setOpen(false)
     const root = getRoot()
     if (!root) {
       setNotice("Nothing to export yet")
@@ -162,52 +151,32 @@ export function ExportMenu({
     }
   }
 
-  const items: { kind: ExportKind; label: string; icon: typeof FileText }[] = [
-    { kind: "pdf", label: "PDF", icon: Printer },
-    { kind: "docx", label: "Word (.docx)", icon: FileType },
-    { kind: "md", label: "Markdown (.md)", icon: FileText },
-    { kind: "gdoc", label: "Google Doc", icon: FileDown },
-  ]
-
   return (
-    <div ref={wrapperRef} className="relative">
-      <button
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        disabled={busy !== null}
-        title="Export as PDF, Word, Markdown or a Google Doc"
-        className={cn(buttonVariants({ size: "sm", className: "gap-2 [&_svg]:size-3.5 [&_svg]:text-fd-muted-foreground" }))}
-        onClick={() => setOpen((value) => !value)}
-      >
-        {notice ? <Check /> : <Download />}
-        {notice ?? "Export"}
-        <ChevronDown />
-      </button>
-      {open && (
-        <div
-          role="menu"
-          className="absolute top-full left-0 z-50 mt-1 min-w-44 rounded-md border bg-fd-popover p-1 text-sm text-fd-popover-foreground shadow-md"
+    <div className={cn("page-ask-ai-exports", className)} role="group" aria-label="Export page">
+      {ITEMS.map(({ kind, label, icon: Icon }) => (
+        <button
+          key={kind}
+          type="button"
+          className="page-ask-ai-export"
+          title={label}
+          aria-label={label}
+          disabled={busy !== null}
+          aria-busy={busy === kind}
+          onClick={() => void run(kind)}
         >
-          {items.map(({ kind, label, icon: Icon }) => (
-            <button
-              key={kind}
-              type="button"
-              role="menuitem"
-              className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left hover:bg-fd-accent hover:text-fd-accent-foreground"
-              onClick={() => void run(kind)}
-            >
-              <Icon className="size-3.5 text-fd-muted-foreground" aria-hidden />
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
+          <Icon aria-hidden />
+        </button>
+      ))}
+      {notice ? (
+        <span className="page-ask-ai-export-notice" role="status">
+          {notice}
+        </span>
+      ) : null}
     </div>
   )
 }
 
-/** The page toolbar's Export menu: exports this page's text (`.synergy-slayer-doc`). */
-export function PageExportMenu({ title }: { title: string }) {
-  return <ExportMenu title={title} getRoot={() => document.querySelector(".synergy-slayer-doc")} />
+/** Synergy Slayer page export actions: exports this page's text (`.synergy-slayer-doc`). */
+export function PageExportActions({ title, className }: { title: string; className?: string }) {
+  return <ExportActions title={title} getRoot={() => document.querySelector(".synergy-slayer-doc")} className={className} />
 }
