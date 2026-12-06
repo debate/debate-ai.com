@@ -28,10 +28,10 @@ function sepOctTournaments(): string[] {
 /** Every dataset `src/main.py` writes to `output/`, in display order. */
 export const RANKING_DATASETS: readonly RankingDatasetInfo[] = [
   { id: "hspf", label: "HS Public Forum", tournaments: hspfConfig.tournaments, majors: hspfConfig.majors },
-  { id: "hsld", label: "HS Lincoln-Douglas", tournaments: hsldConfig.tournaments, majors: hsldConfig.majors },
+  { id: "hsld", label: "HS Individual", tournaments: hsldConfig.tournaments, majors: hsldConfig.majors },
   {
     id: "hsld_sepoct",
-    label: "HS Lincoln-Douglas",
+    label: "HS Individual",
     scope: "Sep–Oct topic",
     tournaments: sepOctTournaments(),
     majors: hsldConfig.majors,

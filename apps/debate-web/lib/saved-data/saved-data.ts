@@ -19,6 +19,7 @@ import {
   savedTournamentResults,
 } from "../database/schema";
 import { loadUserUsage, type UsageKey } from "../admin/user-usage";
+import { countOwnRebuttalDrills, REBUTTAL_DRILLS_TOOL } from "./saved-rebuttal-drills";
 import { countOwnTopicNotes, TOPIC_NOTES_TOOL } from "./saved-topic-notes";
 
 /**
@@ -163,11 +164,12 @@ async function loadOwnToolCollections(db: AccountDB, userId: string): Promise<Sa
  * Row counts of the caller's {@link SAVED_SQL_TOOLS} tables, one indexed
  * `count(*)` per table (each has a `user_id` index), plus their topic-board
  * notes (`topic_notes`, {@link TOPIC_NOTES_TOOL}; not restorable yet, and 0
- * before the table exists — see `saved-topic-notes.ts`). Empty tables are
- * dropped.
+ * before the table exists — see `saved-topic-notes.ts`) and the rebuttal
+ * drills they started or joined (`rebuttal_drills`, {@link REBUTTAL_DRILLS_TOOL};
+ * same rules — see `saved-rebuttal-drills.ts`). Empty tables are dropped.
  */
 async function loadOwnSqlTools(db: AccountDB, userId: string): Promise<SavedSqlTool[]> {
-  const [counts, topicNotes] = await Promise.all([
+  const [counts, topicNotes, rebuttalDrills] = await Promise.all([
     Promise.all(
       SAVED_SQL_TOOLS.map(async ({ table, userId: column }) => {
         const [row] = await db.select({ value: count() }).from(table).where(eq(column, userId));
@@ -175,10 +177,12 @@ async function loadOwnSqlTools(db: AccountDB, userId: string): Promise<SavedSqlT
       }),
     ),
     countOwnTopicNotes(db, userId),
+    countOwnRebuttalDrills(db, userId),
   ]);
   return [
     ...SAVED_SQL_TOOLS.map(({ key, label, href, restorable }, i) => ({ key, label, href, restorable: restorable === true, count: counts[i] })),
     { key: TOPIC_NOTES_TOOL.key, label: TOPIC_NOTES_TOOL.label, href: TOPIC_NOTES_TOOL.href, restorable: false, count: topicNotes },
+    { key: REBUTTAL_DRILLS_TOOL.key, label: REBUTTAL_DRILLS_TOOL.label, href: REBUTTAL_DRILLS_TOOL.href, restorable: false, count: rebuttalDrills },
   ]
     .filter((tool) => tool.count > 0)
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
