@@ -46,10 +46,11 @@ export interface SidebarToolLink {
   title: string;
   /**
    * The row's glyph. A Lucide component rather than one of the imported
-   * images in `ui/icons`, and required rather than optional, so every row in
-   * the tool tree draws with `currentColor` and therefore picks up the one
-   * icon color `TreeItem` sets. An image icon would render at its own
-   * baked-in colors next to them; see `TreeItem`'s `TREE_ITEM_ICON_CLASS`.
+   * images in `@debate-ai/icons/app-icons`, and required rather than
+   * optional, so every row in the tool tree draws with `currentColor` and
+   * therefore picks up the one icon color `TreeItem` sets. An image icon
+   * would render at its own baked-in colors next to them; see `TreeItem`'s
+   * `TREE_ITEM_ICON_CLASS`.
    */
   icon: LucideIcon;
   /**

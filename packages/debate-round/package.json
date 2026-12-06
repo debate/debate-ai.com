@@ -47,6 +47,7 @@
     "clsx": "^2.1.1",
     "@debate-ai/editor": "workspace:*",
     "@debate-ai/flow-ebb": "workspace:*",
+    "@debate-ai/icons": "workspace:*",
     "@debate-ai/rankings": "workspace:*",
     "@debate-ai/research-evidence": "workspace:*",
     "@debate-ai/speech-writer": "workspace:*",

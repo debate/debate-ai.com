@@ -2,9 +2,10 @@
  * @fileoverview Tells an image icon apart from a React component icon.
  *
  * The sidebar accepts both kinds in a single `icon` prop: entries from
- * `ui/icons` are bundler-resolved image assets (a URL string, or a
- * `StaticImageData` object carrying `src`), while `sidebar-tool-sections`
- * uses Lucide components. Only the first kind may be handed to `next/image`
+ * `@debate-ai/icons/app-icons` are bundler-resolved image assets (a URL
+ * string, or a `StaticImageData` object carrying `src`), while
+ * `sidebar-tool-sections` uses Lucide components. Only the first kind may
+ * be handed to `next/image`
  * — passing a component makes it read `src.src` as undefined and throw
  * "Cannot read properties of undefined (reading 'startsWith')", which took
  * the whole /videos route down.

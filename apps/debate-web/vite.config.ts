@@ -394,10 +394,6 @@ const BRAND_ASSET_DIRS = [
   "debate-icons",
   "school-rank/colleges",
   "school-rank/high-schools",
-  // Copies of the app icon set kept by individual packages.
-  "debate-videos/src/ui/icons",
-  "debate-round/src/ui/icons",
-  "debate-webview/src/lib/ui/icons",
 ].map(
   (dir) => path.join(PACKAGES_DIR, dir) + path.sep,
 );
