@@ -43,7 +43,7 @@ import { mobileSidebarKind, OPEN_OWN_SIDEBAR_EVENT } from "../../lib/mobile-side
 import { settingsHrefForPath } from "@debate-ai/qwksearch/lib/settings-paths"
 import { openGlobalCommandPalette } from "./command-palette/GlobalCommandPalette"
 import { toggleDockHidden, useDockHidden } from "../../lib/nav/dock-hidden"
-import { IconSettings } from "../../lib/ui/icons"
+import { IconSettings } from "@debate-ai/icons/app-icons"
 
 // No Timer button here on purpose: the round timers live in the rounds
 // sidebar, on the selected round (`LiveRoundGroup`, in @debate-ai/round's
