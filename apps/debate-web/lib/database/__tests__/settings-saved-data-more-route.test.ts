@@ -2,7 +2,8 @@
  * @fileoverview `GET /api/settings/saved-data/more/[key]` (Settings → More
  * saved work → Manage) against a real SQLite database: unknown keys and
  * signed-out callers rejected, bad paging and search rejected, only the
- * caller's rows listed, and one row downloaded by id.
+ * caller's rows listed, and one row downloaded by id — including the
+ * text-id tables, topic-board notes and rebuttal drills.
  */
 
 import { drizzle } from "drizzle-orm/libsql";
@@ -114,6 +115,46 @@ describe("GET /api/settings/saved-data/more/[key]", () => {
     it("rejects a signed-out caller", async () => {
       signedInAs = null;
       expect((await get("topicNotes")).status).toBe(401);
+    });
+  });
+
+  describe("rebuttalDrills (rebuttal drills)", () => {
+    beforeEach(async () => {
+      const at = (minutes: number) => new Date(Date.UTC(2026, 11, 1, 12, minutes));
+      const base = { playlistId: "pl", videoId: "v1", format: "pf", creatorSide: "aff", partnerKind: "user" };
+      await db.insert(schema.rebuttalDrills).values([
+        { ...base, id: "drill-started", topic: "Harvard Finals", creatorId: "user-1", partnerId: "user-2", status: "writing", creatorText: "Mine", partnerText: "Partner secret", createdAt: at(1), updatedAt: at(1) },
+        { ...base, id: "drill-joined", topic: "Glenbrooks Semis", creatorId: "user-2", partnerId: "user-1", status: "complete", winnerSide: "neg", createdAt: at(2), updatedAt: at(2) },
+        { ...base, id: "drill-theirs", topic: "Secret Round", creatorId: "user-2", partnerKind: "none", status: "waiting", createdAt: at(3), updatedAt: at(3) },
+      ]);
+    });
+
+    it("lists the drills the caller started or joined, newest first, read-only", async () => {
+      const res = await get("rebuttalDrills");
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(body).toMatchObject({
+        hasMore: false,
+        deletable: false,
+        items: [
+          { id: "drill-joined", title: "Public Forum: Glenbrooks Semis · Neg · Won", href: "/practice/debates?section=drills" },
+          { id: "drill-started", title: "Public Forum: Harvard Finals · Aff · Writing" },
+        ],
+      });
+      expect(JSON.stringify(body)).not.toContain("Secret Round");
+      expect((await (await get("rebuttalDrills", "?q=harvard")).json()).items.map((i: { id: string }) => i.id)).toEqual(["drill-started"]);
+    });
+
+    it("downloads only the caller's seat of a drill, and 404s a drill they aren't on", async () => {
+      const res = await get("rebuttalDrills", "?id=drill-started");
+      expect(res.status).toBe(200);
+      expect(res.headers.get("Content-Disposition")).toBe('attachment; filename="moreSavedWork-rebuttaldrills-drill-started.json"');
+      const text = await res.text();
+      expect(JSON.parse(text).moreSavedWork.rebuttalDrills).toMatchObject([{ id: "drill-started", yourText: "Mine", yourSide: "aff" }]);
+      expect(text).not.toContain("Partner secret");
+      expect(text).not.toContain("user-2");
+      expect((await get("rebuttalDrills", "?id=drill-theirs")).status).toBe(404);
+      expect((await get("rebuttalDrills", "?id=")).status).toBe(400);
     });
   });
 });
