@@ -11,6 +11,7 @@ import type { StaticImageData } from "next/image";
 
 import {
   IconSchoolBellarmine,
+  IconSchoolBerkeleyPrepSchool,
   IconSchoolBerkeley,
   IconSchoolBlake,
   IconSchoolBronx,
@@ -37,6 +38,7 @@ import {
   IconSchoolHarvard,
   IconSchoolHarvardWestlake,
   IconSchoolHouston,
+  IconSchoolImmaculateHeart,
   IconSchoolIowa,
   IconSchoolKansas,
   IconSchoolKentucky,
@@ -69,6 +71,7 @@ import {
   IconSchoolStMarksSchoolOfTexas,
   IconSchoolStrakeJesuit,
   IconSchoolStuyvesant,
+  IconSchoolTaipeiAmerican,
   IconSchoolTexas,
   IconSchoolTowson,
   IconSchoolUtDallas,
@@ -106,6 +109,8 @@ const logoSrc = (img: unknown): SchoolLogo =>
  */
 export const SCHOOL_LOGO_MAP: Record<string, SchoolLogo> = {
   "bellarmine": logoSrc(IconSchoolBellarmine),
+  // Berkeley Preparatory School (FL); NOT_THE_SHORT_NAME keeps it off UC Berkeley.
+  "berkeley-prep-school": logoSrc(IconSchoolBerkeleyPrepSchool),
   // Berkeley High School (CA); plain "berkeley" stays UC Berkeley (see the aliases).
   "berkeley-high": logoSrc(IconSchoolBerkeley),
   "blake": logoSrc(IconSchoolBlake),
@@ -133,6 +138,7 @@ export const SCHOOL_LOGO_MAP: Record<string, SchoolLogo> = {
   "harvard": logoSrc(IconSchoolHarvard),
   "harvard-westlake": logoSrc(IconSchoolHarvardWestlake),
   "houston": logoSrc(IconSchoolHouston),
+  "immaculate-heart": logoSrc(IconSchoolImmaculateHeart),
   "iowa": logoSrc(IconSchoolIowa),
   "kansas": logoSrc(IconSchoolKansas),
   "kentucky": logoSrc(IconSchoolKentucky),
@@ -166,6 +172,7 @@ export const SCHOOL_LOGO_MAP: Record<string, SchoolLogo> = {
   "st-marks": logoSrc(IconSchoolStMarksSchoolOfTexas),
   "strake-jesuit": logoSrc(IconSchoolStrakeJesuit),
   "stuyvesant": logoSrc(IconSchoolStuyvesant),
+  "taipei-american": logoSrc(IconSchoolTaipeiAmerican),
   "texas": logoSrc(IconSchoolTexas),
   "towson": logoSrc(IconSchoolTowson),
   "ut-dallas": logoSrc(IconSchoolUtDallas),
@@ -195,6 +202,10 @@ const SCHOOL_LOGO_ALIASES: Record<string, string> = {
   "bellarmine-college-preparatory": "bellarmine",
   "bellarmine-prep": "bellarmine",
   bcp: "bellarmine",
+  // Berkeley Preparatory School (FL)
+  "berkeley-prep": "berkeley-prep-school",
+  "berkeley-preparatory": "berkeley-prep-school",
+  "berkeley-preparatory-school": "berkeley-prep-school",
   // Berkeley High School (CA)
   "berkeley-high-school": "berkeley-high",
   "berkeley-hs": "berkeley-high",
@@ -365,15 +376,25 @@ const SCHOOL_LOGO_ALIASES: Record<string, string> = {
   "whitney-young-magnet": "whitney-young",
   "whitney-m-young": "whitney-young",
   "whitney-m-young-magnet": "whitney-young",
+  // Immaculate Heart (CA) — handleOf drops "&" to a hyphen; slugify uses "and".
+  "immaculate-heart-middle-and-high-school": "immaculate-heart",
+  "immaculate-heart-middle-high-school": "immaculate-heart",
+  "immaculate-heart-high-school": "immaculate-heart",
+  // Taipei American School (TW)
+  "taipei-american-school": "taipei-american",
+  tas: "taipei-american",
 };
 
 /**
- * Schools whose name trims down to another school's short name, so they
- * would borrow its logo: Berkeley Preparatory School (Tampa) is not Cal, and
+ * Schools whose name must not resolve at all via short-name trimming:
  * Louisville High School (Woodland Hills, CA) is not the University of Louisville.
+ * Berkeley Preparatory School has its own map entry; see
+ * {@link BERKELEY_PREP_SLUG} so it never falls through to Cal's `berkeley` alias.
  */
-const NOT_THE_SHORT_NAME =
-  /^(?:the-)?(?:berkeley-prep(?:aratory)?(?:-school)?|louisville-(?:high-school|hs))$/;
+const NOT_THE_SHORT_NAME = /^(?:the-)?louisville-(?:high-school|hs)$/;
+
+/** Slug forms of Berkeley Preparatory School (FL), which owns `berkeley-prep-school.png`. */
+const BERKELEY_PREP_SLUG = /^(?:the-)?berkeley-prep(?:aratory)?(?:-school)?$/;
 
 /** Trailing words a school name can carry that never change the school. */
 const SCHOOL_SUFFIXES =
@@ -442,8 +463,11 @@ export const getSchoolLogo = (school: string | undefined | null): SchoolLogo | n
  */
 export function findSchoolAsset<T>(map: Readonly<Record<string, T>>, school: string | undefined | null): T | null {
   if (!school) return null;
-  if (NOT_THE_SHORT_NAME.test(slugify(school))) return null;
+  const slug = slugify(school);
+  if (NOT_THE_SHORT_NAME.test(slug)) return null;
   for (const key of schoolLogoKeys(school)) {
+    // Berkeley Prep must use its own png, never Cal's `berkeley` → uc-berkeley alias.
+    if (key === "berkeley" && BERKELEY_PREP_SLUG.test(slug)) continue;
     const found = map[key] ?? map[SCHOOL_LOGO_ALIASES[key] ?? ""];
     if (found) return found;
   }
@@ -457,6 +481,7 @@ export function findSchoolAsset<T>(map: Readonly<Record<string, T>>, school: str
  */
 export const HIGH_SCHOOL_LOGO_KEYS: ReadonlySet<string> = new Set([
   "bellarmine",
+  "berkeley-prep-school",
   "berkeley-high",
   "blake",
   "bronx",
@@ -472,6 +497,7 @@ export const HIGH_SCHOOL_LOGO_KEYS: ReadonlySet<string> = new Set([
   "harker",
   "harrison",
   "harvard-westlake",
+  "immaculate-heart",
   "kinkaid",
   "lexington",
   "liberal-arts-and-science",
@@ -489,6 +515,7 @@ export const HIGH_SCHOOL_LOGO_KEYS: ReadonlySet<string> = new Set([
   "st-marks",
   "strake-jesuit",
   "stuyvesant",
+  "taipei-american",
   "walter-payton",
   "westminster",
   "westwood",

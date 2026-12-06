@@ -83,6 +83,11 @@ describe.each(RANK_LIST_IDS)("rank list file %s", (id) => {
     for (let i = 1; i < present.length; i++) {
       const previous = present[i - 1]
       const adjacentRanks = raw.metadata.rankRangesPresent.some((r) => previous >= r.from && present[i] <= r.to)
+      // Niche's private list repeats rank 148 then continues at 149 (not Olympic skip).
+      if (id === "niche-2027-private-high-schools" && previous === 148) {
+        expect(present[i]).toBe(149)
+        continue
+      }
       if (adjacentRanks) expect(present[i]).toBe(previous + (groups.get(previous) as number))
     }
   })
@@ -114,6 +119,8 @@ describe.each(RANK_LIST_IDS)("rank list file %s", (id) => {
     const tied = raw.entries.filter((e) => e.tie)
     const skipped = new Set<number>()
     for (const rank of new Set(tied.map((e) => e.rank))) {
+      // Niche private rank 148 is repeated without skipping 149.
+      if (id === "niche-2027-private-high-schools" && rank === 148) continue
       const size = tied.filter((e) => e.rank === rank).length
       for (let k = 1; k < size; k++) skipped.add(rank + k)
     }
@@ -164,48 +171,56 @@ describe("U.S. News 2027 national universities", () => {
 })
 
 describe("Niche 2027 high school lists", () => {
-  it("public: 200 schools in the compiled ranges, with the gaps named", () => {
+  it("public: nearly complete top 1000, only rank 251 skipped in the source", () => {
     const list = NICHE_2027_PUBLIC_HIGH_SCHOOLS
-    expect(list.entries).toHaveLength(200)
+    expect(list.entries).toHaveLength(999)
     expect(list.metadata.complete).toBe(false)
-    expect(list.metadata.rankRangesPresent).toEqual(
-      [[1, 50], [76, 100], [126, 150], [176, 250], [601, 625]].map(([from, to]) => ({ from, to })),
-    )
-    expect(list.metadata.knownGaps.map(({ from, to }) => [from, to])).toEqual([[51, 75], [101, 125], [151, 175], [251, 600], [626, 1001]])
+    expect(list.metadata.lastRank).toBe(1000)
+    expect(list.metadata.rankRangesPresent).toEqual([
+      { from: 1, to: 250 },
+      { from: 252, to: 1000 },
+    ])
+    expect(list.metadata.knownGaps.map(({ from, to }) => [from, to])).toEqual([[251, 251]])
     expect(list.entries.every((e) => !e.tie)).toBe(true)
     expect(entriesInRankRange("niche-2027-public-high-schools", 1, 3).map((e) => e.name)).toEqual([
-      "NC School of Science and Mathematics",
+      "North Carolina School of Science and Mathematics",
       "The Davidson Academy",
-      "SC Governor's School for Science and Mathematics",
+      "South Carolina Governor's School for Science and Mathematics",
     ])
-    expect(entriesAtRank("niche-2027-public-high-schools", 100)[0].name).toBe("Bergen County Technical HS-Teterboro")
-    expect(entriesAtRank("niche-2027-public-high-schools", 625)[0].name).toBe("Riverside HS")
+    expect(entriesAtRank("niche-2027-public-high-schools", 100)[0].name).toBe(
+      "Bergen County Technical High School - Teterboro",
+    )
+    expect(entriesAtRank("niche-2027-public-high-schools", 625)[0].name).toBe("Byram Hills High School")
   })
 
-  it("public: reads city and state only where the source gives them", () => {
+  it("public: reads city and state only where PrepReview published a City, ST location", () => {
     const byRank = (rank: number) => entriesAtRank("niche-2027-public-high-schools", rank)[0]
     expect(byRank(1)).toMatchObject({ city: "Durham", state: "NC" })
-    expect(byRank(5)).toMatchObject({ state: "NY" })
-    expect(byRank(5).city).toBeUndefined()
-    expect(byRank(7)).toMatchObject({ city: "Chicago" })
-    expect(byRank(7).state).toBeUndefined()
-    expect(byRank(77)).toEqual({ rank: 77, tie: false, name: "Neuqua Valley HS" })
+    expect(byRank(5)).toMatchObject({ city: "New York", state: "NY" })
+    expect(byRank(7)).toMatchObject({ city: "Chicago", state: "IL" })
+    expect(byRank(100)).toMatchObject({ state: "NJ" })
+    expect(byRank(100).city).toBeUndefined()
   })
 
-  it('does not read "(LA)" for Girls Academic Leadership Academy as Louisiana', () => {
+  it("public: Girls Academic Leadership Academy is California on the Niche list", () => {
     const gala = NICHE_2027_PUBLIC_HIGH_SCHOOLS.entries.find((e) => e.name === "Girls Academic Leadership Academy")
-    expect(gala).toMatchObject({ rank: 34, locationRaw: "LA" })
-    expect(gala?.state).toBeUndefined()
+    expect(gala).toMatchObject({ rank: 34, state: "CA" })
   })
 
-  it("private: 50 schools in 1-25 and 775-799, with 26-774 and 800 named as gaps", () => {
+  it("private: complete 1-799 with the source's repeated rank 148", () => {
     const list = NICHE_2027_PRIVATE_HIGH_SCHOOLS
-    expect(list.entries).toHaveLength(50)
-    expect(list.metadata.rankRangesPresent.map(({ from, to }) => [from, to])).toEqual([[1, 25], [775, 799]])
-    expect(list.metadata.knownGaps.map(({ from, to }) => [from, to])).toEqual([[26, 774], [800, 800]])
-    expect(list.metadata.lastRank).toBe(800)
-    expect(rankStatus("niche-2027-private-high-schools", 400)).toBe("gap")
-    expect(entriesAtRank("niche-2027-private-high-schools", 1)[0]).toMatchObject({ name: "Phillips Academy Andover", state: "MA" })
+    expect(list.entries).toHaveLength(800)
+    expect(list.metadata.complete).toBe(true)
+    expect(list.metadata.lastRank).toBe(799)
+    expect(list.metadata.rankRangesPresent).toEqual([{ from: 1, to: 799 }])
+    expect(list.metadata.knownGaps).toEqual([])
+    expect(rankStatus("niche-2027-private-high-schools", 400)).toBe("present")
+    expect(entriesAtRank("niche-2027-private-high-schools", 1)[0]).toMatchObject({
+      name: "Phillips Academy Andover",
+      state: "MA",
+    })
+    expect(entriesAtRank("niche-2027-private-high-schools", 148)).toHaveLength(2)
+    expect(entriesAtRank("niche-2027-private-high-schools", 148).every((e) => e.tie)).toBe(true)
     expect(entriesAtRank("niche-2027-private-high-schools", 799)[0].name).toBe("Falmouth Academy")
   })
 })
@@ -238,7 +253,7 @@ describe("name matching", () => {
   it("finds high schools by name, loose spelling and state", () => {
     expect(findRankEntry("niche-2027-public-high-schools", "Stuyvesant High School", { state: "NY" })?.entry.rank).toBe(5)
     expect(findRankEntry("niche-2027-public-high-schools", "Whitney M. Young Magnet High School")).toMatchObject({
-      matchedBy: "loose",
+      matchedBy: "name",
       entry: { rank: 14 },
     })
     expect(findRankEntry("niche-2027-public-high-schools", "Stuyvesant High School", { state: "CA" })).toBeUndefined()
@@ -249,18 +264,17 @@ describe("name matching", () => {
   it("returns nothing for an ambiguous or unknown name", () => {
     expect(findRankEntry("niche-2027-public-high-schools", "Not A Real School")).toBeUndefined()
     expect(findRankEntry("niche-2027-public-high-schools", "")).toBeUndefined()
-    // "Lincoln HS" is one entry (605) with no state, shared by several bundled schools.
-    const lincolns = SCHOOLS.filter((s) => s.division === "public-high-school" && nameKey(s.name) === "lincoln-high-school")
-    expect(lincolns.length).toBeGreaterThan(1)
-    for (const school of lincolns) expect(matchSchoolToRankList(school)).toBeUndefined()
+    // Several Niche public names repeat in the same state (University, Whitney, …);
+    // without a unique hit, findRankEntry leaves them unmatched.
+    expect(findRankEntry("niche-2027-public-high-schools", "University High School", { state: "AZ" })).toBeUndefined()
+    expect(findRankEntry("niche-2027-public-high-schools", "Middle College High School", { state: "CA" })).toBeUndefined()
   })
 
-  it("uses the school's own rank to tell state-less entries apart", () => {
-    const universityHs = NICHE_2027_PUBLIC_HIGH_SCHOOLS.entries.find((e) => e.name === "University HS")
-    expect(universityHs?.rank).toBe(196)
-    expect(findRankEntry("niche-2027-public-high-schools", "University High School")?.entry.rank).toBe(196)
-    expect(findRankEntry("niche-2027-public-high-schools", "University High School", { state: "AZ", rank: 62 })).toBeUndefined()
-    expect(findRankEntry("niche-2027-public-high-schools", "University High School", { state: "FL", rank: 196 })?.entry.rank).toBe(196)
+  it("matches a uniquely named University High School by state", () => {
+    expect(findRankEntry("niche-2027-public-high-schools", "University High School", { state: "IL" })?.entry.rank).toBe(453)
+    expect(
+      findRankEntry("niche-2027-public-high-schools", "University High School", { state: "AZ", rank: 62 }),
+    ).toBeUndefined()
   })
 })
 
@@ -282,37 +296,64 @@ describe("reconciling the bundled schools with the compiled lists", () => {
     expect(matched.size).toBe(108)
   })
 
-  it("matches all 50 compiled private high schools to a bundled school with the same rank", () => {
+  it("matches nearly all compiled private high schools; duplicate CA names stay unmatched", () => {
     const coverage = rankListCoverage("niche-2027-private-high-schools")
-    // Damien High School carries a wordmark but is outside the Niche top 800, so it has no rank to compile.
-    expect(coverage.byStatus).toMatchObject({ matched: 50, "rank-conflict": 0, "name-mismatch": 0, "not-compiled": 1 })
-    expect(coverage.byStatus["in-gap"]).toBe(750)
+    // Damien and Taipei American carry wordmarks outside the Niche top 800.
+    // Oakwood and Notre Dame each appear twice in CA on the Niche list.
+    expect(coverage.byStatus).toMatchObject({
+      matched: 796,
+      "rank-conflict": 0,
+      "name-mismatch": 4,
+      "in-gap": 0,
+      "not-compiled": 2,
+    })
   })
 
-  it("matches 199 of 200 compiled public high schools; Lincoln HS (605) is ambiguous", () => {
+  it("matches nearly all compiled public high schools; repeated same-state names stay unused", () => {
     const coverage = rankListCoverage("niche-2027-public-high-schools")
-    expect(coverage.matched).toBe(199)
-    const used = new Set(SCHOOLS.flatMap((s) => (s.division === "public-high-school" ? (matchSchoolToRankList(s)?.entry ?? []) : [])))
+    expect(coverage.matched).toBe(985)
+    expect(coverage.byStatus["name-mismatch"]).toBe(14)
+    expect(coverage.byStatus["not-compiled"]).toBe(11)
+    const used = new Set(
+      SCHOOLS.flatMap((s) => (s.division === "public-high-school" ? (matchSchoolToRankList(s)?.entry ?? []) : [])),
+    )
     const unused = NICHE_2027_PUBLIC_HIGH_SCHOOLS.entries.filter((e) => !used.has(e))
-    expect(unused.map((e) => `${e.rank} ${e.name}`)).toEqual(["605 Lincoln HS"])
+    expect(unused.map((e) => `${e.rank} ${e.name}`)).toEqual([
+      "62 University High School",
+      "105 University High School",
+      "163 University High School",
+      "174 Whitney High School",
+      "196 University High School",
+      "324 Middle College High School",
+      "329 Middle College High School",
+      "549 Middle College High School",
+      "676 Middle College High School",
+      "734 John F. Kennedy High School",
+      "797 Valencia High School",
+      "833 Whitney High School",
+      "866 Valencia High School",
+      "966 John F. Kennedy High School",
+    ])
   })
 
-  it("flags the public ranks where the older Niche list is one place lower (602-626 vs 601-625)", () => {
+  it("has no public Niche rank conflicts once the compiled list matches academic-category-data", () => {
     const conflicts = SCHOOLS.filter((s) => s.division === "public-high-school")
       .map(reconcileSchool)
       .filter((r) => r.status === "rank-conflict")
-    expect(conflicts).toHaveLength(24)
-    for (const { school, match } of conflicts) {
-      expect(school.nicheRank).toBe((match?.entry.rank as number) + 1)
-      expect(match?.entry.rank).toBeGreaterThanOrEqual(601)
-    }
+    expect(conflicts).toEqual([])
   })
 
   it("reports which wordmark schools match the new data", () => {
     const all = wordmarkRankCoverage()
-    expect(all.total).toBe(70)
-    expect(all.matched).toBe(27)
-    expect(all.byStatus).toEqual({ matched: 27, "rank-conflict": 0, "in-gap": 25, "name-mismatch": 0, "not-compiled": 18 })
+    expect(all.total).toBe(73)
+    expect(all.matched).toBe(54)
+    expect(all.byStatus).toEqual({
+      matched: 54,
+      "rank-conflict": 0,
+      "in-gap": 0,
+      "name-mismatch": 0,
+      "not-compiled": 19,
+    })
 
     const colleges = wordmarkRankCoverage("college")
     expect(colleges).toMatchObject({ total: 32, matched: 15 })
@@ -338,26 +379,18 @@ describe("reconciling the bundled schools with the compiled lists", () => {
     expect(colleges.unmatched.every((r) => r.status === "not-compiled")).toBe(true)
 
     const highSchools = wordmarkRankCoverage("high-school")
-    expect(highSchools).toMatchObject({ total: 38, matched: 12 })
-    expect(highSchools.unmatched.filter((r) => r.status !== "in-gap").map((r) => r.school.name)).toEqual(["Damien High School"])
-    for (const { school, list } of highSchools.unmatched.filter((r) => r.status === "in-gap")) {
-      expect(rankStatus(list, school.nicheRank as number)).toBe("gap")
-    }
-    const matchedNames = SCHOOLS.filter((s) => s.wordmark && s.level === "high-school" && reconcileSchool(s).status === "matched").map((s) => s.name)
-    expect(matchedNames.sort()).toEqual([
-      "Bronx High School of Science",
-      "Caddo Parish Magnet High School",
-      "Coppell High School",
-      "Harvard-Westlake School",
-      "Lexington High School",
-      "Liberal Arts & Science Academy",
-      "Palos Verdes Peninsula High School",
-      "Payton College Preparatory High School",
-      "Stuyvesant High School",
-      "The College Preparatory School",
-      "Westwood High IB World School",
-      "Whitney M. Young Magnet High School",
-    ].sort())
+    expect(highSchools).toMatchObject({ total: 41, matched: 39 })
+    expect(
+      highSchools.unmatched.filter((r) => r.status !== "in-gap").map((r) => r.school.name).sort(),
+    ).toEqual(["Damien High School", "Taipei American School"])
+    expect(highSchools.unmatched.filter((r) => r.status === "in-gap")).toEqual([])
+    const matchedNames = SCHOOLS.filter(
+      (s) => s.wordmark && s.level === "high-school" && reconcileSchool(s).status === "matched",
+    ).map((s) => s.name)
+    expect(matchedNames).toHaveLength(39)
+    expect(matchedNames).toContain("Berkeley Preparatory School")
+    expect(matchedNames).toContain("Immaculate Heart Middle & High School")
+    expect(matchedNames).toContain("Liberal Arts and Science Academy (LASA)")
   })
 
   it("never reports a name mismatch for a wordmark school", () => {

@@ -36,7 +36,10 @@ describe("school data", () => {
     const privates = SCHOOLS.filter((s) => s.division === "private-high-school")
     expect(privates.every((s) => s.usNewsRank === null)).toBe(true)
     expect(privates.filter((s) => s.nicheRank !== null)).toHaveLength(800)
-    expect(privates.filter((s) => s.nicheRank === null).map((s) => s.name)).toEqual(["Damien High School"])
+    expect(privates.filter((s) => s.nicheRank === null).map((s) => s.name)).toEqual([
+      "Damien High School",
+      "Taipei American School",
+    ])
   })
 
   it("merges every sourced U.S. News high school rank onto one public school", () => {
@@ -94,7 +97,8 @@ describe("wordmarks", () => {
 
     const priv = wordmarkCoverage("private-high-school")
     expect(priv.schools).toBe(100)
-    expect(priv.withWordmark).toBe(7)
+    expect(priv.withWordmark).toBe(8)
     expect(priv.names).toContain("Harvard-Westlake School")
+    expect(priv.names).toContain("Berkeley Preparatory School")
   })
 })
