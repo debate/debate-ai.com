@@ -31,14 +31,15 @@ import { SidebarAccount } from "./app-sidebar/sidebar-account"
  * tree entry (`isGenericToolSidebarRoute`); `/docs` passes `always`.
  *
  * What the column holds beyond the shared tree is merged in as sections of
- * it (`AppSidebar`): the REASON docs panels on `/reason-editor`, the help
- * docs' page tree on `/docs`, and the account menu pinned at its foot beside
- * the hide button. On `/reason-editor` and the `/research/cards` Research
- * Workspace the docs panels replace the tree instead.
+ * it (`AppSidebar`): the REASON docs panels on `/reason-editor` and Shared
+ * Cites, the help docs' page tree on `/docs`, and the account menu pinned at
+ * its foot beside the hide button. On `/reason-editor` the docs panels
+ * replace the tree; on `/research/cards` they stack above it so the library
+ * tree stays mounted.
  *
- * Arriving in the Research Workspace opens the column if it was hidden
- * (`isCardsWorkspacePath`): Topic Starters and My Personal Documents are the
- * workspace's navigation, so it starts with them on screen. The reader can
+ * Arriving in Shared Cites opens the column if it was hidden
+ * (`isCardsWorkspacePath`): Topic Starters and My Personal Documents sit
+ * above the tool tree, so it starts with both on screen. The reader can
  * still hide it again while there.
  *
  * `/docs` and `/journal` do the same (`always`, from `DocsAppChrome`):
