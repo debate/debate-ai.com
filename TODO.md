@@ -9,7 +9,7 @@ playlist has no page of its own; linking it needs My Playlists to open one playl
       on My Playlists, and then drops the parameter. An id that has not synced yet waits for the
       sign-in merge. The public playlist page gives its owner an **Open in My Playlists** link.
       Code: `videoPlaylistLibraryPath`, `playlistIdFromQuery` and `usePlaylistFromQuery` in
-      `packages/debate-videos`. Branch `claude/gifted-babbage-v0nist`.
+      `packages/debate-videos`. Branch `claude/gifted-babbage-v0nist`, PR #2442.
 - [ ] Follow-up (after #2441 merges): in Settings → Tool data → Manage, link a private playlist to
       `videoPlaylistLibraryPath(id)` instead of the My Playlists landing page.
 - [ ] Follow-up: when a `?playlist=` id never resolves (deleted, or another account's), show a short
