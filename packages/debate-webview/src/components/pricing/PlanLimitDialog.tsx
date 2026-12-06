@@ -1,10 +1,9 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { XIcon } from "lucide-react"
 import type { DailyMetric } from "../../lib/stripe/limits"
 import { subscribeToPlanLimits, watchPlanLimits } from "../../lib/stripe/plan-limit"
-import { Button } from "../../ui/primitives/button"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../../ui/primitives/dialog"
 import { PricingPlans, type SubscriptionInfo } from "./PricingPlans"
 import { OwnAiKeyForm } from "../settings/sections/OwnAiKeySection"
 
@@ -15,12 +14,12 @@ const METRIC_NAMES: Record<DailyMetric, string> = {
 }
 
 /**
- * Inline on-page error shown when a metered API route refuses a use for
- * hitting the plan's daily limit (see `lib/stripe/plan-limit.ts`). Fetches
+ * Modal shown when a metered API route refuses a use for hitting the plan's
+ * daily limit (see `lib/stripe/plan-limit.ts`). Fetches
  * `/api/stripe/subscription` at that moment so the cards show the caller's
  * current plan, today's usage and account-tagged Payment Links. Mounted once
- * by `AppShell` in the main content column — not a modal, so it does not
- * auto-pop over the page.
+ * by `AppShell` next to the other pricing dialogs — overlays the main page
+ * rather than replacing the content column.
  */
 export function PlanLimitDialog() {
   const [metric, setMetric] = useState<DailyMetric | null>(null)
@@ -58,51 +57,40 @@ export function PlanLimitDialog() {
 
   // Nothing to sell without the plans, so a failed fetch leaves the caller's
   // own 429 message as the only signal.
-  if (!metric || !info || info.plans.length === 0) return null
+  const open = !!metric && !!info && info.plans.length > 0
+  const usage = info?.usage
 
-  const usage = info.usage
   return (
-    <section
-      role="alert"
-      data-plan-limit-panel
-      aria-labelledby="plan-limit-title"
-      className="relative mx-auto my-3 w-full max-w-5xl rounded-lg border border-destructive/30 bg-destructive/5 p-4 sm:p-6"
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) dismiss()
+      }}
     >
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        className="absolute top-3 right-3"
-        onClick={dismiss}
-        aria-label="Dismiss"
-      >
-        <XIcon />
-        <span className="sr-only">Dismiss</span>
-      </Button>
-      <div className="pr-10 text-center sm:text-left">
-        <h2 id="plan-limit-title" className="text-xl font-semibold text-foreground sm:text-2xl">
-          You&apos;ve reached today&apos;s {METRIC_NAMES[metric]} limit
-        </h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Limits reset at midnight UTC. Upgrade for a higher daily limit and keep researching.
-          {usage && (
-            <>
-              {" "}
-              Today: {usage.llmRequests} AI requests · {usage.cardAiAnalyses} card AI analyses ·{" "}
-              {usage.cardSearches} card searches.
-            </>
+      {open && metric && info ? (
+        <DialogContent data-plan-limit-panel className="max-h-[90vh] overflow-y-auto sm:max-w-5xl">
+          <DialogHeader>
+            <DialogTitle>You&apos;ve reached today&apos;s {METRIC_NAMES[metric]} limit</DialogTitle>
+            <DialogDescription>
+              Limits reset at midnight UTC. Upgrade for a higher daily limit and keep researching.
+              {usage && (
+                <>
+                  {" "}
+                  Today: {usage.llmRequests} AI requests · {usage.cardAiAnalyses} card AI analyses ·{" "}
+                  {usage.cardSearches} card searches.
+                </>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          {metric !== "cardSearches" && (
+            <div className="rounded-lg border border-border bg-background p-4">
+              <p className="mb-2 text-sm font-semibold text-foreground">Or use your own AI key, with your own limit</p>
+              <OwnAiKeyForm onSaved={dismiss} />
+            </div>
           )}
-        </p>
-      </div>
-      {metric !== "cardSearches" && (
-        <div className="mt-4 rounded-lg border border-border bg-background p-4">
-          <p className="mb-2 text-sm font-semibold text-foreground">Or use your own AI key, with your own limit</p>
-          <OwnAiKeyForm onSaved={dismiss} />
-        </div>
-      )}
-      <div className="mt-4">
-        <PricingPlans info={info} />
-      </div>
-    </section>
+          <PricingPlans info={info} />
+        </DialogContent>
+      ) : null}
+    </Dialog>
   )
 }

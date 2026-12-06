@@ -7,7 +7,7 @@ import { PLAN_LIMIT_HEADER, type DailyMetric } from "./limits";
  * mark a refused use with the `x-plan-limit` header. Rather than teach every
  * caller of those routes to render upgrade UI, `watchPlanLimits` wraps
  * `window.fetch` once and reports any response carrying the header, and
- * `PlanLimitDialog` subscribes to show an inline on-page error with the
+ * `PlanLimitDialog` subscribes to show a modal with the
  * pricing cards. Callers still get the `429` back and handle it as before.
  * No React here, so it tests without a DOM.
  */
@@ -17,7 +17,7 @@ const METRICS: readonly DailyMetric[] = ["llmRequests", "cardAiAnalyses", "cardS
 type Listener = (metric: DailyMetric) => void;
 const listeners = new Set<Listener>();
 
-/** Shows the inline plan-limit error for `metric`, for a caller that learns of a limit some other way. */
+/** Opens the plan-limit modal for `metric`, for a caller that learns of a limit some other way. */
 export function raisePlanLimit(metric: DailyMetric): void {
   for (const listener of listeners) listener(metric);
 }
