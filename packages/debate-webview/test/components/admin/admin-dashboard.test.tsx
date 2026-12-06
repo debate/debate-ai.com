@@ -379,6 +379,12 @@ describe("AdminDashboard", () => {
       { method: "GET", match: "/api/admin/school-claims", respond: { claims: [] } },
       { method: "GET", match: "/api/admin/users", respond: { error: "nope" }, status: 500 },
       { method: "GET", match: "/api/admin/moderators", respond: { admins: [], moderators: [] } },
+      {
+        method: "GET",
+        match: "/api/admin/videos/guest-watches",
+        respond: { totals: { totalWatches: 0, uniqueGuests: 0, uniqueVideos: 0 }, topGuests: [] },
+      },
+      { method: "GET", match: "/api/admin/amplitude/monthly-users", respond: { points: [] } },
     ]);
     window.history.replaceState(null, "", "/admin#schools");
     mount(<AdminDashboard />);
@@ -391,7 +397,9 @@ describe("AdminDashboard", () => {
     expect(claims.textContent).toContain("School claims");
     expect(section.lastElementChild).toBe(claims);
     expect(bodyText()).toContain("Daily users");
-    expect(section.textContent!.indexOf("Daily users")).toBeLessThan(section.textContent!.indexOf("School claims"));
+    expect(bodyText()).toContain("Guest video watches");
+    expect(section.textContent!.indexOf("Daily users")).toBeLessThan(section.textContent!.indexOf("Guest video watches"));
+    expect(section.textContent!.indexOf("Guest video watches")).toBeLessThan(section.textContent!.indexOf("School claims"));
   });
 
   it("shows moderators only the school claims under Users", async () => {
@@ -404,7 +412,9 @@ describe("AdminDashboard", () => {
     expect(calls.some((c) => c.url.includes("/api/admin/users"))).toBe(false);
     expect(calls.some((c) => c.url.includes("/api/admin/moderators"))).toBe(false);
     expect(bodyText()).not.toContain("Daily users");
+    expect(bodyText()).not.toContain("Guest video watches");
     expect(calls.some((c) => c.url.includes("/api/admin/amplitude"))).toBe(false);
+    expect(calls.some((c) => c.url.includes("/api/admin/videos/guest-watches"))).toBe(false);
   });
 
   it("gives moderators the YouTube channel sync but not the other YouTube jobs", async () => {
