@@ -1,3 +1,26 @@
+# Account data & tool integration (scheduled run, 2026-12-06 g)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the 2026-12-06 e follow-up unblocked by PR #2487 merging: board notifications open the drill they're about.
+(Also synced the tracker: #2481, #2487 and #2489 have merged.)
+
+- [ ] **Rebuttal drill notifications open that drill** (branch `claude/gifted-babbage-hpm41l`, PR #2503):
+      `notifyDrillPlayers(db, drillId, recipients, title, body)` in `apps/debate-web/lib/rebuttal-drills/store.ts`
+      stores `buildRebuttalDrillOpenHref(drillId)` (`/practice/debates?section=drills&rebuttalDrill=<id>`) as each
+      `rebuttal_drill` notification's link — partner joined, rebuttal turned in, drill judged — instead of the bare
+      board. `REBUTTAL_DRILLS_LINK` is now an alias of `REBUTTAL_DRILLS_PAGE_HREF` (still used by Settings).
+      - [x] Acceptance: every notification of a paired drill links to that drill (ids URL-encoded); the AI partner
+            and blank ids are still never notified; nothing is written when no human is left.
+      - [x] Tests: `lib/rebuttal-drills/__tests__/rebuttal-drills-routes.test.ts` (paired-drill links, new
+            `notifyDrillPlayers` case).
+      - [x] Docs: `features/rounds.mdx` (Rebuttal Playlists), dev-docs `packages/debate-practice-drills.mdx` (Known gap
+            replaced: old notifications keep the bare board link).
+      - [ ] Reviewed and merged (In Progress until then).
+- [ ] Follow-up (pre-existing on master, not caused by this run): `bun run test` has 54 failing tests in 30 files —
+      mostly `ENOENT … packages/debate-help-docs/content/journal` (the journal content folder is absent from the
+      checkout while ~20 docs/journal tests still read it), plus the jsdom realm failures already tracked below and
+      `workspace-imports`, `storage-key-coverage`, school/tournament logo and sidebar tests. Needs triage per file.
+
 # Account data & tool integration (scheduled run, 2026-12-06 f)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -15,7 +38,7 @@ dev-docs Known gap "account settings are only in Export all":
       - [x] Tests: `saved-data-settings.test.ts` (`exportOwnSettingsFile`), new
             `settings-saved-data-settings-export-route.test.ts`, `saved-data-section.test.tsx`.
       - [x] Docs: `features/app-ui.mdx`, dev-docs `setup/app-schema.md` (Known gap narrowed).
-      - [ ] Reviewed and merged (In Progress until then).
+      - [x] Reviewed and merged (PR #2489).
 - [ ] Follow-up: a settings-only export could be offered from the Settings page header (next to theme/fonts) as
       well as from Saved to your account; needs a design call on where account-wide actions live.
 
@@ -31,14 +54,13 @@ Earlier slices are open as PRs #2431–#2443, each tracking its own follow-ups. 
       no summary on this device shows a note and starts the "Generate from raw speech text" Round ID on it.
       `PrepNotesPanel` takes an optional `roundNoteHref`, and `PrepNotesWithIdentity` uses it so a round-wide prep
       note links back to **Round <id> summary**.
-- [ ] **Link flow summaries and round-wide prep notes in Settings → Tool data → Manage** (scheduled run 2026-12-06 e,
+- [x] **Link flow summaries and round-wide prep notes in Settings → Tool data → Manage** (scheduled run 2026-12-06 e,
       branch `claude/gifted-babbage-b6wbki`, PR #2481): #2443 merged, so `LINKED_RECORD_COLLECTIONS` in
       `apps/debate-web/lib/saved-data/saved-tool-record-items.ts` now sends a `flowSummaries` record (its `roundId`,
       else the row's client id) and a `prepNotes` record with a `roundId` and no `flowId` to
       `buildFlowSummaryOpenHref` (`/summaries?round=<roundId>`). Blank, over-200-character or control-character ids
       and a malformed `flowId` keep the tool page. Tests: `saved-tool-record-items.test.ts`. Docs: `app-ui.mdx`,
-      dev-docs `app-schema.md` and `debate-practice-drills.mdx` (Known gap removed). In Progress until reviewed and
-      merged.
+      dev-docs `app-schema.md` and `debate-practice-drills.mdx` (Known gap removed). Merged (PR #2481).
 - [x] Follow-up: `FlowSummariesPanel` reads summaries on mount and on cross-tab `storage` events only; a summary the
       account merge brings in mid-visit needs a reload before a `?round=` link finds it. **No change needed** (checked
       2026-12-06 d): the merge's `writeLocalToolRecords` dispatches a same-tab `storage` event keyed `flowSummaries`,
@@ -80,7 +102,7 @@ so it was skipped.)
       and `app-schema.md`. Verified with `bun run typecheck`, `bun run build` and the affected Vitest files (37/37);
       the full suite's 51 failures are identical on master.
 - [ ] Follow-up: board notifications (`REBUTTAL_DRILLS_LINK` in `apps/debate-web/lib/rebuttal-drills/store.ts`)
-      could open the drill they are about with `buildRebuttalDrillOpenHref`.
+      could open the drill they are about with `buildRebuttalDrillOpenHref`. Taken by the 2026-12-06 g run above.
 - [ ] Follow-up (pre-existing, not caused by this run): 10 tests in
       `debate-practice-drills/test/rebuttal-playlists/RebuttalPlaylistsPanel.flows.test.tsx` fail on master with
       jsdom 31's `'set value' called on an object that is not a valid instance of HTMLInputElement` from the

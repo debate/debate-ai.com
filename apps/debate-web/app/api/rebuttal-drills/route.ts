@@ -111,6 +111,7 @@ export const POST = withRouteErrors("POST /api/rebuttal-drills", async (req: Nex
     if (joined) {
       await notifyDrillPlayers(
         db,
+        joined.id,
         [joined.creatorId],
         `${viewer.name} joined your rebuttal drill`,
         `They're redoing the ${lastRebuttalName(input.video.format, input.side)} on “${joined.topic}”.`,
