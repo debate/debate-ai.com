@@ -575,3 +575,80 @@ describe("saveDebrief", () => {
     expect(result).toEqual({ status: 500, body: { error: "Failed to save the debrief: disk full" } })
   })
 })
+
+describe("linkDebateDoc", () => {
+  const base = {
+    email: actor.email,
+    botName: "Yoda",
+    botLevel: "Legends",
+    topic: "Tariffs",
+    stance: "for",
+    history: [],
+    phaseTimings: [],
+    createdAt: 100,
+  }
+
+  it("keeps the doc id with the actor's round, replacing an earlier one", async () => {
+    const { backend, store } = setup()
+    const id = await store.createDebate(base)
+    expect(await backend.linkDebateDoc(actor, { debateId: id, docId: 9 })).toEqual({
+      status: 200,
+      body: { linked: true, docId: 9 },
+    })
+    expect((await store.getDebate(id))?.savedDocId).toBe(9)
+    await backend.linkDebateDoc(actor, { debateId: ` ${id} `, docId: 12 })
+    const listed = await backend.listDebates(actor)
+    expect((listed.body as { debates: { savedDocId?: number }[] }).debates[0].savedDocId).toBe(12)
+  })
+
+  it("answers 404 for an unknown id or another user's round, leaving theirs unlinked", async () => {
+    const { backend, store } = setup()
+    const theirs = await store.createDebate({ ...base, email: "someone@example.com" })
+    for (const debateId of ["nope", theirs]) {
+      const result = await backend.linkDebateDoc(actor, { debateId, docId: 3 })
+      expect(result).toEqual({ status: 404, body: { error: "This round or file is no longer in your account." } })
+    }
+    expect((await store.getDebate(theirs))?.savedDocId).toBeUndefined()
+  })
+
+  it("rejects a missing round id or a doc id that isn't a positive integer", async () => {
+    const { backend, store } = setup()
+    const id = await store.createDebate(base)
+    for (const body of [null, undefined, {}, { debateId: "  ", docId: 1 }, { debateId: 4, docId: 1 }]) {
+      expect((await backend.linkDebateDoc(actor, body as never)).status).toBe(400)
+    }
+    for (const docId of [0, -1, 1.5, "9", null, Number.MAX_SAFE_INTEGER + 1, Number.NaN]) {
+      const result = await backend.linkDebateDoc(actor, { debateId: id, docId: docId as never })
+      expect(result).toEqual({ status: 400, body: { error: "Invalid request: docId must be a positive integer" } })
+    }
+    expect((await store.getDebate(id))?.savedDocId).toBeUndefined()
+  })
+
+  it("answers { linked: false } for a store that keeps nothing, and 500 when the store throws", async () => {
+    const bareStore = {
+      async createDebate() {
+        return "id-1"
+      },
+      async getDebate() {
+        return null
+      },
+      async getLatestDebate() {
+        return null
+      },
+      async setOutcome() {},
+    }
+    const bare = createPracticeVsAiBackend({ store: bareStore, model: null })
+    expect(await bare.linkDebateDoc(actor, { debateId: "id-1", docId: 2 })).toEqual({
+      status: 200,
+      body: { linked: false },
+    })
+    const failing = createPracticeVsAiBackend({
+      store: { ...bareStore, setSavedDoc: async () => Promise.reject(new Error("db down")) },
+      model: null,
+    })
+    expect(await failing.linkDebateDoc(actor, { debateId: "id-1", docId: 2 })).toEqual({
+      status: 500,
+      body: { error: "Failed to link the doc: db down" },
+    })
+  })
+})

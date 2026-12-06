@@ -895,7 +895,7 @@ _Drizzle export `practiceVsAiDebates`, `schema.ts:1628`._
 | `topic` | text | no | `` | Resolution debated. |
 | `outcome` | text | no | `` | Free-text outcome: "User conceded", or the judge's raw JSON reply. |
 | `result` | text | no | `pending` | Judged status — "win" \| "loss" \| "draw" \| "pending". |
-| `data` | text | no |  | The full `DebateVsBotRecord`, JSON-encoded. |
+| `data` | text | no |  | The full `DebateVsBotRecord`, JSON-encoded. Includes `savedDocId` — the caller's own `documents` row the round was last opened as (Debate History's **Open as doc**, `PATCH /api/vsbot/history`); dropped on Restore, since it names a file in the exporting account. |
 | `created_at` | integer | no | _(SQL expr)_ | When the row was created. |
 | `updated_at` | integer | no | _(SQL expr)_ | When the row was last changed. |
 

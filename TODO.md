@@ -1,3 +1,30 @@
+# Account data & tool integration (scheduled run, 2026-12-06 h)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Skipped follow-ups already open as PRs #2510–#2519 (Manage naming and links, Online debates, challenge
+notifications, account-merge tests) and the ones waiting on product calls. This run takes the dev-docs Known gap
+"Practice vs AI **Open as doc** makes a new file every click (no 'already saved as doc' link back)":
+
+- [ ] **Practice vs AI rounds remember the doc they were opened as** (branch `claude/gifted-babbage-12xu39`, PR pending):
+      `PATCH /api/vsbot/history` `{ debateId, docId }` (`linkDebateDoc` in `debate-round-practice-ai`'s handlers,
+      `linkRoundDoc` client) keeps the doc id as `DebateVsBotRecord.savedDocId` in the `practice_vs_ai_debates.data`
+      blob (no schema change). The D1 store only links the caller's own round to a file (not a folder) in the caller's
+      own `documents`. Debate History then shows **Open saved doc** (no new file) and **Save new copy** (saves and
+      re-links). Restore strips `savedDocId`, since it names a file in the exporting account.
+      - [x] Acceptance: second visit (any device) reopens the same doc; another user's doc, a folder, a signed-out
+            file or another user's round → 404; bad ids → 400; signed out → 401; guest store → `{ linked: false }`;
+            a failed link still opens the new doc and keeps **Open as doc**.
+      - [x] Tests: `debate-history-open-doc.test.tsx`, `handlers.test.ts` (`linkDebateDoc`),
+            `export-and-client-edge-cases.test.ts` (`linkRoundDoc`), app `practice-vs-ai/__tests__/store.test.ts`
+            (`setSavedDoc`), new `history-route.test.ts`, `saved-data-restore.test.ts`.
+      - [x] Docs: `features/rounds.mdx`, dev-docs `packages/debate-round-practice-ai.mdx` (Known gap replaced) and
+            `setup/app-schema.md` (`practice_vs_ai_debates.data`).
+      - [x] Verified: `bun run typecheck` (33/33), `bun run build` (5/5), affected Vitest files pass; the full suite's
+            55 failures in 31 files fail the same way on clean master (journal content, rankings/logos, jsdom realm).
+      - [ ] Reviewed and merged (In Progress until then).
+- [ ] Follow-up: a linked doc that was later deleted still shows **Open saved doc** (the editor then can't find it).
+      `GET /vsbot/history` could drop a `savedDocId` whose `documents` row is gone (one `IN (…)` lookup per page).
+
 # Account data & tool integration (scheduled run, 2026-12-06 g)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."

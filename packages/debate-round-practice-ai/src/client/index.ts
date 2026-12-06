@@ -20,6 +20,7 @@ import type {
   DebateRequestBody,
   DebateVsBotRecord,
   JudgeResponse,
+  LinkDebateDocRequestBody,
   PhaseTiming,
   RoundDebriefRecord,
   SaveDebriefRequestBody,
@@ -227,6 +228,40 @@ export async function deleteDebateFromHistory(debateId: string, options: VsBotCl
     }
     throw new Error(`Couldn't remove this round${detail}`)
   }
+}
+
+/**
+ * Remember the REASON doc a round was saved as, so Debate History's **Open
+ * as doc** reopens it next time (`PATCH /vsbot/history`). Resolves `false`
+ * when nothing keeps the link (a signed-out player's round); rejects with
+ * the server's message otherwise, including when the round or file is no
+ * longer in the account.
+ */
+export async function linkRoundDoc(
+  debateId: string,
+  docId: number,
+  options: VsBotClientOptions = {},
+): Promise<boolean> {
+  const baseUrl = options.baseUrl ?? DEFAULT_VSBOT_BASE_URL
+  const body: LinkDebateDocRequestBody = { debateId, docId }
+  const response = await fetch(`${baseUrl}/history`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(body),
+    signal: options.signal,
+  })
+  let payload: { linked?: unknown; error?: unknown } | null = null
+  try {
+    payload = (await response.json()) as { linked?: unknown; error?: unknown }
+  } catch {
+    // A non-JSON body adds nothing beyond the status.
+  }
+  if (!response.ok) {
+    const detail = typeof payload?.error === "string" && payload.error ? `: ${payload.error}` : ""
+    throw new Error(`Couldn't link this round to its doc${detail}`)
+  }
+  return payload?.linked === true
 }
 
 /** Where the host app's REASON document collection is mounted. */
