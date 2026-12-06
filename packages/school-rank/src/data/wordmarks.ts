@@ -46,6 +46,7 @@ export const WORDMARK_ROWS: readonly WordmarkRow[] = [
   ["colleges/yale.png", "college", "Yale University", "CT"],
   // High schools (names as the Niche lists spell them)
   ["high-schools/bellarmine.png", "high-school", "Bellarmine College Preparatory", "CA"],
+  ["high-schools/berkeley-prep-school.png", "high-school", "Berkeley Preparatory School", "FL"],
   ["high-schools/berkeley.png", "high-school", "Berkeley High School", "CA"],
   ["high-schools/blake.png", "high-school", "The Blake School", "MN"],
   ["high-schools/bronx.png", "high-school", "Bronx High School of Science", "NY"],
@@ -61,6 +62,7 @@ export const WORDMARK_ROWS: readonly WordmarkRow[] = [
   ["high-schools/harker.png", "high-school", "The Harker School", "CA"],
   ["high-schools/harrison.png", "high-school", "Harrison High School", "NY"],
   ["high-schools/harvard-westlake.png", "high-school", "Harvard-Westlake School", "CA"],
+  ["high-schools/immaculate-heart.png", "high-school", "Immaculate Heart Middle & High School", "CA"],
   ["high-schools/kinkaid.png", "high-school", "The Kinkaid School", "TX"],
   ["high-schools/lexington.png", "high-school", "Lexington High School", "MA"],
   ["high-schools/liberal-arts-and-science.png", "high-school", "Liberal Arts & Science Academy", "TX"],
@@ -78,6 +80,7 @@ export const WORDMARK_ROWS: readonly WordmarkRow[] = [
   ["high-schools/st-marks-school-of-texas.png", "high-school", "St. Mark's School of Texas", "TX"],
   ["high-schools/strake-jesuit.png", "high-school", "Strake Jesuit College Preparatory", "TX"],
   ["high-schools/stuyvesant.png", "high-school", "Stuyvesant High School", "NY"],
+  ["high-schools/taipei-american.png", "high-school", "Taipei American School", "TW"],
   ["high-schools/walter-payton.png", "high-school", "Payton College Preparatory High School", "IL"],
   ["high-schools/westminster.png", "high-school", "The Westminster Schools", "GA"],
   ["high-schools/westwood.png", "high-school", "Westwood High IB World School", "TX"],
@@ -91,6 +94,7 @@ export const WORDMARK_ROWS: readonly WordmarkRow[] = [
  */
 export const PRIVATE_HIGH_SCHOOLS_OUTSIDE_NICHE: readonly (readonly [name: string, state: string])[] = [
   ["Damien High School", "CA"],
+  ["Taipei American School", "TW"],
 ]
 
 /** Debate-circuit nicknames for the wordmark high schools, added to their search aliases. */
@@ -129,4 +133,7 @@ export const HIGH_SCHOOL_ALIASES: Readonly<Record<string, readonly string[]>> = 
   "Harrison High School": ["Harrison"],
   "Bergen County Academies": ["Bergen", "BCA"],
   "Stuyvesant High School": ["Stuy"],
+  "Berkeley Preparatory School": ["Berkeley Prep"],
+  "Immaculate Heart Middle & High School": ["Immaculate Heart"],
+  "Taipei American School": ["Taipei American", "TAS"],
 }

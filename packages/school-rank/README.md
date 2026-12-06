@@ -24,25 +24,26 @@ wordmarkSrc(searchSchools("yale")[0].school)                      // "/assets/ya
 | Division | Schools bundled | Ranked by | Source |
 | --- | --- | --- | --- |
 | Colleges | 108 in the top 100 (ties), plus 15 colleges with a wordmark outside it | U.S. News **2027 Best National Universities** | Released 2026-09-22. Ranks copied from [Poets & Quants' top-100 table](https://poetsandquantsforundergrads.com/news/u-s-news-best-colleges-ranking-2027-mit-ends-princetons-long-run-at-the-top/2/), 1–11 checked against [Master Grad Schools](https://mastergradschools.com/master-rankings/us-news-best-national-universities-rankings-2027) |
-| Public high schools | 1,001 | U.S. News **2026-2027 Best High Schools** where sourced (42 schools), Niche **2027** public rank for all | U.S. News [press release](https://aijourn.com/u-s-news-reveals-2026-2027-best-high-schools-rankings/) (1–10), [Black America Web](https://blackamericaweb.com/2026/10/16/top-20-high-schools-in-america-for-2026-27/) (11–20), [AZFamily](https://www.azfamily.com/2026/08/18/report-13-arizona-charter-public-high-schools-rank-among-top-100-nationwide/) (Arizona), [FOX 5 NY](https://www.fox5ny.com/news/best-public-high-schools-ny-nj-2026-us-news) (NY, NJ). Niche lists are the ones `@debate-ai/rankings` already bundles for school pages |
-| Private high schools | 800 | Niche **2027** private rank | U.S. News does not rank private high schools, so `usNewsRank` is always `null` here |
+| Public high schools | ~1,010 | U.S. News **2026-2027 Best High Schools** national top 100 (plus 187, 201), Niche **2027** public rank for the top ~1,000 | U.S. News top 100 from [HighSchoolTrends](https://highschooltrends.org/rankings) (checked against the [PR Newswire](https://www.prnewswire.com/news-releases/us-news-reveals-2026-2027-best-high-schools-rankings-302853368.html) top 10); ranks 187 and 201 from [FOX 5 NY](https://www.fox5ny.com/news/best-public-high-schools-ny-nj-2026-us-news). Niche lists are the ones `@debate-ai/rankings` already bundles for school pages |
+| Private high schools | 802 (800 Niche + Damien, Taipei American) | Niche **2027** private rank | U.S. News does not rank private high schools, so `usNewsRank` is always `null` here |
 
-**1,924 schools** in all, **63** with a wordmark.
+**About 1,935 schools** in all, **73** with a wordmark.
 
 ### Gaps, stated plainly
 
-- **Public high schools:** U.S. News ranks 1–20 are complete. Past 20, only
-  ranks published in the news articles above are bundled (ranks 28–84 for
-  Arizona, New York and New Jersey schools, plus 187 and 201), so 40 of the
-  U.S. News top 100 are known. Every other public school's `usNewsRank` is
-  `null` because it wasn't sourced, not because the school is unranked.
+- **Public high schools:** U.S. News national ranks **1–100 are complete**, plus
+  sourced ranks 187 and 201 (New York). Every other public school's
+  `usNewsRank` is `null` because it wasn't sourced, not because the school is
+  unranked. A handful of top-100 U.S. News schools are not on Niche's public
+  top 1,000, so they ship with a U.S. News rank only.
 - **Colleges outside the top 100** (Kansas, Kentucky, Houston, Oklahoma, …)
   are included only because they have a wordmark. Their `usNewsRank` is `null`.
   Macalester (National Liberal Arts Colleges) and Redlands (Regional
   Universities West) are on different U.S. News lists entirely.
 - **College states and public/private control** are filled in from each
   school's location and control, because the ranking tables don't include
-  them. **High school cities** appear only where a source gives one.
+  them. **High school cities** appear only where a source gives one (PrepReview
+  cities for some Niche public rows; U.S. News cities where merged).
 - The Niche lists came from Alexa's 2026-11-21 upload. That source skips
   public rank 251 and repeats private rank 148.
 
@@ -71,8 +72,8 @@ each other.
 | File | List | Entries | Ranks compiled | Known gaps |
 | --- | --- | ---: | --- | --- |
 | `data/us-news-2027-national-universities.json` | U.S. News 2027 Best National Universities | 108 | 1-100 (complete, 9-way tie at No. 100) | none; ranks past 100 are out of scope |
-| `data/niche-2027-public-high-schools.json` | Niche 2027 public high schools, national | 200 | 1-50, 76-100, 126-150, 176-250, 601-625 | 51-75, 101-125, 151-175, 251-600, 626-1001 |
-| `data/niche-2027-private-high-schools.json` | Niche 2027 private high schools, national | 50 | 1-25, 775-799 | 26-774, 800 |
+| `data/niche-2027-public-high-schools.json` | Niche 2027 public high schools, national | 999 | 1-250, 252-1000 | 251 only (source skip) |
+| `data/niche-2027-private-high-schools.json` | Niche 2027 private high schools, national | 800 | 1-799 (complete; rank 148 repeated) | none |
 
 Schema (`RankList`, exported as a type; `schemaVersion` 1):
 
@@ -86,9 +87,9 @@ Schema (`RankList`, exported as a type; `schemaVersion` 1):
   "schoolType": "public" | "private",             // high school lists only
   "metadata": {
     "complete": false,                            // true only when knownGaps is empty
-    "firstRank": 1, "lastRank": 1001, "entryCount": 200,
-    "rankRangesPresent": [{ "from": 1, "to": 50 }],
-    "knownGaps": [{ "from": 51, "to": 75, "reason": "…" }],
+    "firstRank": 1, "lastRank": 1000, "entryCount": 999,
+    "rankRangesPresent": [{ "from": 1, "to": 250 }, { "from": 252, "to": 1000 }],
+    "knownGaps": [{ "from": 251, "to": 251, "reason": "…" }],
     "notes": ["…"]
   },
   "entries": [
@@ -97,12 +98,12 @@ Schema (`RankList`, exported as a type; `schemaVersion` 1):
 }
 ```
 
-- `tie` is `true` when another entry shares the rank; the next rank skips
-  the tied schools (5, 5, 7).
+- `tie` is `true` when another entry shares the rank; the next rank usually
+  skips the tied schools (5, 5, 7). Niche's private list is an exception: it
+  repeats rank 148 then continues at 149.
 - `city` and `state` appear only where the source states them. The college
-  list has neither. `locationRaw` keeps text that could not be read safely:
-  the source's "(LA)" for Girls Academic Leadership Academy means Los
-  Angeles, so it is not stored as Louisiana.
+  list has neither. PrepReview city fill is kept only when it looks like a
+  real city (district names like "Brevard Public Schools" are dropped).
 - A rank inside a `knownGaps` range is **unknown, not unranked**. Nothing is
   guessed; `rankStatus(id, rank)` returns `"present"`, `"gap"` or `"outside"`.
 
@@ -112,12 +113,13 @@ import {
   findRankEntry, rankStatus, reconcileSchool, wordmarkRankCoverage,
 } from "@debate-ai/school-rank"
 
-rankStatus("niche-2027-public-high-schools", 300)            // "gap"
+rankStatus("niche-2027-public-high-schools", 251)            // "gap"
+rankStatus("niche-2027-public-high-schools", 300)            // "present"
 entriesAtRank("us-news-2027-national-universities", 5)       // Caltech and Stanford
 findRankEntry("us-news-2027-national-universities", "University of California, Berkeley")
 // → { list, entry: { rank: 20, tie: true, … }, matchedBy: "name" }
 reconcileSchool(searchSchools("bronx science")[0].school).status // "matched"
-wordmarkRankCoverage("college")                              // { total: 30, matched: 15, unmatched: [15 colleges] }
+wordmarkRankCoverage("college")                              // { total: 32, matched: 15, unmatched: [17 colleges] }
 ```
 
 | Export | What it does |
@@ -132,25 +134,17 @@ wordmarkRankCoverage("college")                              // { total: 30, mat
 ### Match coverage
 
 - **Colleges:** all 108 compiled schools match a bundled college with the
-  same rank. 15 of the 30 wordmark colleges match; the other **15 are outside
-  the top 100 and not compiled yet**: Cal State Long Beach, George Mason,
-  Houston, Kansas, Kentucky, Liberty, Louisville, Loyola Chicago, Macalester,
-  North Texas, Oklahoma, Redlands, Towson, UT Dallas and Western Kentucky.
-- **Private high schools:** all 50 compiled entries match a bundled school
-  with the same Niche rank. Of the bundled private schools, 750 sit in
-  ranges that are not compiled.
-- **Public high schools:** 199 of 200 entries match. "Lincoln HS" (605) has no
-  state and several bundled Lincolns, so it stays unmatched.
-- **Wordmark high schools:** 11 of 33 match (Bronx Science, Payton, Whitney
-  Young, LASA, Westwood, Caddo Magnet, Palos Verdes Peninsula, Harvard-Westlake,
-  Coppell, Lexington, The College Preparatory School). The other **22 are in uncompiled rank
-  ranges** (for example New Trier 70, Westminster 69, Harker 218), so they are
-  gaps, not mismatches. No wordmark school has a name mismatch.
-- **Rank disagreement:** 24 bundled public schools sit one place lower in the
-  older Niche list than in the compiled one (602-626 vs 601-625, Mission Vista
-  to Riverside). The older list has Lassiter High School at 601. The compiled
-  lists do not change the bundled ranks; check the two sources before
-  trusting either side of that range.
+  same rank. 15 of the 32 wordmark colleges match; the other **17 are outside
+  the top 100 and not compiled yet** (including CSU Fullerton and West Georgia).
+- **Private high schools:** 796 of 800 Niche rows match. Four CA duplicates
+  (Oakwood ×2, Notre Dame ×2) stay unmatched because the same name+state
+  appears twice. Damien and Taipei American are wordmark-only (`not-compiled`).
+- **Public high schools:** 985 bundled schools match a compiled entry. Repeated
+  same-state names (University High School, Middle College, Whitney, JFK,
+  Valencia) leave 14 compiled rows unused; 11 U.S. News top-100 schools are
+  outside Niche's public top 1,000 (`not-compiled`).
+- **Wordmark high schools:** 39 of 41 match. Damien and Taipei American are
+  outside Niche. No wordmark school has a name mismatch or sits in a gap.
 
 ## Top 10 in each division
 
@@ -215,8 +209,8 @@ School of Science and Mathematics, and International Academy (MI).
   the most (15), then New York (12), Massachusetts (9), Pennsylvania (7),
   New Jersey (6) and Texas (6).
 - **Public high school top 100 (Niche):** New York has 14, Florida 13,
-  Illinois 12, Texas 9, New Jersey 9 and California 8. Of the 40 known U.S.
-  News top-100 public schools, 13 are Arizona charters (11 of them BASIS).
+  Illinois 12, Texas 9, New Jersey 9 and California 8. Of the U.S. News
+  top-100 public schools, a large share are Arizona BASIS/charter campuses.
 - **Private high school top 100 (Niche):** New York has 19, California 17,
   Massachusetts 11, New Jersey 9, Texas 9 and Connecticut 7.
 - **The two high school rankings disagree a lot.** U.S. News's No. 1, Central
@@ -230,26 +224,26 @@ School of Science and Mathematics, and International Academy (MI).
 | --- | --- | ---: | ---: | ---: |
 | Colleges | U.S. News | 108 | 15 | **13.9%** |
 | Public high schools | Niche | 100 | 9 | **9.0%** |
-| Private high schools | Niche | 100 | 5 | **5.0%** |
+| Private high schools | Niche | 100 | 8 | **8.0%** |
 
-High schools use Niche's top 100, because the U.S. News public top 100 is
-only 40% sourced and U.S. News has no private list. `wordmarkCoverage()`
-recomputes these numbers, and a test pins them to the data.
+High schools use Niche's top 100 for this table (U.S. News has no private
+list). The U.S. News public top 100 is now fully sourced in
+`high-schools-usnews.ts`. `wordmarkCoverage()` recomputes these numbers, and
+a test pins them to the data.
 
 - **Colleges with one (U.S. News rank):** Harvard 3, Yale 4, Northwestern 9,
   Dartmouth 12, UC Berkeley 20, Emory 23, Georgetown 23, Michigan 25, USC 27,
   Texas 34, Wake Forest 34, Georgia 52, Michigan State 69, Baylor 90, Iowa 100.
-  Outside the top 100: CSU Long Beach, George Mason, Houston, Kansas,
-  Kentucky, Liberty, Louisville, Loyola Chicago, Macalester, North Texas,
-  Oklahoma, Redlands, Towson, UT Dallas, Western Kentucky.
+  Outside the top 100: CSU Fullerton, CSU Long Beach, George Mason, Houston,
+  Kansas, Kentucky, Liberty, Louisville, Loyola Chicago, Macalester, North
+  Texas, Oklahoma, Redlands, Towson, UT Dallas, West Georgia, Western Kentucky.
 - **Public high schools (Niche public rank):** Stuyvesant 5, Payton 7, Bronx Science 12,
   Whitney Young 14, LASA 42, New Trier 70, Glenbrook South 71, Glenbrook
   North 74, Westwood (TX) 92. Lynbrook (293) and Plano West (753) fall outside
   the top 100.
 - **Private high schools (Niche private rank):** Harvard-Westlake 7, College
-  Prep 20, Marlborough 49, Westminster (GA) 69, St. Mark's (TX) 99. Greenhill
-  (108), Strake Jesuit (131), Harker (218), Loyola (LA) (265), Woodward (431),
-  Blake (506) and Montgomery Bell (542) fall outside the top 100.
+  Prep 20, Quarry Lane, Nueva, Marlborough 49, Berkeley Prep (FL), Westminster
+  (GA) 69, St. Mark's (TX) 99. Damien and Taipei American are outside Niche.
 
 ### Wordmark to-do, highest-ranked first
 
