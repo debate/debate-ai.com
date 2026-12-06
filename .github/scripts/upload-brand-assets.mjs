@@ -6,9 +6,10 @@
  * The build no longer ships these files: `brandAssetsToR2` in
  * apps/debate-web/vite.config.ts points every import at its `/brand-assets/`
  * URL and stages the file under `dist/brand-assets/`. Until a key is uploaded
- * the Worker redirects it to the repository copy on jsDelivr (or, for an
- * image that only exists inside an npm package, a transparent placeholder),
- * so pages keep working, just without the year-long cache.
+ * the Worker proxies the repository copy from jsDelivr same-origin (or, for
+ * an image that only exists inside an npm package, a transparent placeholder),
+ * so pages keep working under `img-src 'self'`, just without the year-long
+ * cache.
  *
  * Runs from apps/debate-web after `bun run build`:
  *
