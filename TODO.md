@@ -11,7 +11,7 @@ Earlier slices are open as PRs #2431–#2443, each tracking its own follow-ups. 
       `PrepNotesPanel` takes an optional `roundNoteHref`, and `PrepNotesWithIdentity` uses it so a round-wide prep
       note links back to **Round <id> summary**.
 - [ ] **Link flow summaries and round-wide prep notes in Settings → Tool data → Manage** (scheduled run 2026-12-06 e,
-      branch `claude/gifted-babbage-b6wbki`): #2443 merged, so `LINKED_RECORD_COLLECTIONS` in
+      branch `claude/gifted-babbage-b6wbki`, PR #2481): #2443 merged, so `LINKED_RECORD_COLLECTIONS` in
       `apps/debate-web/lib/saved-data/saved-tool-record-items.ts` now sends a `flowSummaries` record (its `roundId`,
       else the row's client id) and a `prepNotes` record with a `roundId` and no `flowId` to
       `buildFlowSummaryOpenHref` (`/summaries?round=<roundId>`). Blank, over-200-character or control-character ids
