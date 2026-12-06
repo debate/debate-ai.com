@@ -217,7 +217,8 @@ const nextConfig = {
         // lib/redirects/rankings.ts answers first and also moves `?format=`
         // into the path.
         "/coaching/rankings": "/rank",
-        "/research/topics": "/practice/statistics",
+        "/research/topics": "/topics",
+        "/practice/statistics": "/topics",
         "/research/cards/brainstorm": "/research?section=sprint",
         "/research/cards/contributions": "/research?section=rewards",
         "/research/cards/coverage": "/research?section=coverage",

@@ -110,7 +110,7 @@ function totals(row: GroupRow): ViewTotals {
  * Computes the library's YouTube view statistics from the `videos` table.
  *
  * @param db - Drizzle handle (D1 in production, libSQL in development).
- * @returns The stats the `/practice/statistics` charts and the videos-page
+ * @returns The stats the `/topics` charts and the videos-page
  *   stats modal read.
  */
 export async function getYouTubeStats(db: any): Promise<YouTubeStats> {

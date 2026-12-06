@@ -1,6 +1,6 @@
 /**
  * @fileoverview The one summary shared by the combined resolutions section of
- * the Topics & Statistics page (`/practice/statistics`): the philosophical
+ * the Topics & Statistics page (`/topics`): the philosophical
  * resolution counts and the research-domain totals side by side, above the
  * single searchable list and the by-format research-domain panels.
  *

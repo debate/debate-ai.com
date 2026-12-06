@@ -149,7 +149,12 @@ export const VIDEOS_SECTION_DEBATE_LINKS: readonly SidebarToolLink[] = [
   // Team and school standings, then debate-wide data and prediction markets
   // (the former Inference section).
   { href: "/rank", title: "Team & School Rank", icon: Medal },
-  { href: "/practice/statistics", title: "Topics & Statistics", icon: BarChart3 },
+  {
+    href: "/topics",
+    title: "Topics & Statistics",
+    icon: BarChart3,
+    aliases: ["/practice/statistics", "/research/topics"],
+  },
   { href: "/practice/predictions", title: "Prediction Markets", icon: Coins },
 ];
 

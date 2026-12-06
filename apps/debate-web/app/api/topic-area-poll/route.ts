@@ -6,7 +6,7 @@ import { castTopicAreaVote, getTopicAreaPoll } from "@/lib/topic-area-poll/queri
 import { nextPollSeason, parseVoteBody } from "@debate-ai/videos/src/lib/topic-areas/topic-area-poll"
 
 /**
- * The next-season topic-area poll on /practice/statistics.
+ * The next-season topic-area poll on /topics.
  *
  * GET — the ranked-choice tally for `?season=` (defaults to next season),
  * readable signed out; a signed-in reader also gets their own ballot back as

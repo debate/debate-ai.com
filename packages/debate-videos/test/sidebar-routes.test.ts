@@ -395,7 +395,7 @@ describe("former Debates rows under Debates", () => {
     expect(VIDEOS_SECTION_DEBATE_LINKS.map((tool) => [tool.title, tool.href])).toEqual(
       expect.arrayContaining([
         ["Team & School Rank", "/rank"],
-        ["Topics & Statistics", "/practice/statistics"],
+        ["Topics & Statistics", "/topics"],
         ["Prediction Markets", "/practice/predictions"],
       ]),
     );
