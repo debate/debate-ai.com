@@ -160,6 +160,37 @@ Known gaps:
 - Notifications written before drill links shipped still carry the bare board
   link (`REBUTTAL_DRILLS_LINK`); they aren't rewritten.
 
+## Online Challenges: `?challenge=` deep links
+
+Every `debate_challenge` notification (challenged, speech answered, judged,
+forfeited or ran out of time) links to the one challenge it is about:
+`/practice/debates?section=challenges&challenge=<id>` — `CHALLENGES_BOARD_HREF`,
+`CHALLENGE_LINK_PARAM` and `buildChallengeOpenHref` in
+`src/debate-challenges/links.ts` (React-free, imported by
+`apps/debate-web/lib/debate-challenges/store.ts`, whose
+`notify(db, challengeId, recipients, title, body)` — exported as
+`notifyChallengePlayers` — stores it as each notification's `link`). The
+`section=challenges` is explicit because `useHubSection` falls back to the last
+tab the reader opened when the URL has no `?section=`.
+
+`ChallengesPanel` passes the board's challenge ids to `hooks/useLinkedItem.ts`
+once `GET /api/debate-challenges` has loaded. The linked row is outlined
+(`data-linked`, `aria-current`), starts expanded (speeches, decision and moves
+visible) and is scrolled into view once. **Finished** normally lists the
+newest twenty; a linked finished round older than that is added at the end.
+An id that isn't on the viewer's board shows a `role="status"` note above the
+record; signed out or on a load error there is no note.
+
+Known gaps:
+
+- The board reads at most the viewer's newest 200 challenges
+  (`CHALLENGE_LIMIT` in `apps/debate-web/lib/debate-challenges/store.ts`); a
+  link to an older one shows the "isn't on your board" note.
+- Notifications written before challenge links shipped still carry the bare
+  `/practice/challenges` link; they aren't rewritten.
+- Settings → Saved to your account → Online debates → **Manage** rows still
+  open the board, not the one challenge.
+
 ## AI Judge Decision: saved-round picker and per-round paradigm
 
 `JudgeDecisionPanel` decides a saved round from two per-round tool records:

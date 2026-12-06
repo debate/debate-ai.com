@@ -42,12 +42,10 @@ import {
   type DebateChallengeAction,
   type DecisionMethod,
 } from "@debate-ai/practice-rounds/src/debate-challenges/types";
+import { buildChallengeOpenHref } from "@debate-ai/practice-rounds/src/debate-challenges/links";
 import { judgeRound, writeAiSpeech, type ChallengeTextGenerator } from "./ai";
 
 type Db = Awaited<ReturnType<typeof getDBFromContext>>;
-
-/** Where every challenge notification sends its reader. */
-export const CHALLENGES_LINK = "/practice/challenges";
 
 /** The most of the viewer's challenges one board read returns. */
 const CHALLENGE_LIMIT = 200;
@@ -108,12 +106,18 @@ async function writeState(
   return result[0] ?? null;
 }
 
-async function notify(db: Db, recipients: string[], title: string, body: string): Promise<void> {
+/**
+ * Tells each human recipient about a challenge, linking to that challenge on
+ * the board. The AI opponent and blank ids are skipped; nothing is written
+ * when no one is left.
+ */
+async function notify(db: Db, challengeId: string, recipients: string[], title: string, body: string): Promise<void> {
   const ids = recipients.filter((id) => id && id !== AI_OPPONENT_ID);
   if (ids.length === 0) return;
   const now = new Date();
+  const link = buildChallengeOpenHref(challengeId);
   await db.insert(notifications).values(
-    ids.map((userId) => ({ userId, type: "debate_challenge", title, body, link: CHALLENGES_LINK, createdAt: now })),
+    ids.map((userId) => ({ userId, type: "debate_challenge", title, body, link, createdAt: now })),
   );
 }
 
@@ -142,8 +146,8 @@ export async function settleRow(db: Db, row: DebateChallengeRow, nowSeconds: num
   if (settled.status === "complete") {
     const loser = playerOnSide(settled, otherSide(settled.winnerSide!));
     const winner = playerOnSide(settled, settled.winnerSide!);
-    await notify(db, [winner], "You won an online challenge on a forfeit", row.topic);
-    await notify(db, [loser], "You ran out of time in an online challenge", row.topic);
+    await notify(db, row.id, [winner], "You won an online challenge on a forfeit", row.topic);
+    await notify(db, row.id, [loser], "You ran out of time in an online challenge", row.topic);
   }
   return written;
 }
@@ -186,8 +190,8 @@ export async function advanceRow(
     current = written;
     const winner = playerOnSide(next, decision.winner);
     const loser = playerOnSide(next, otherSide(decision.winner));
-    await notify(db, [winner], "You won an online challenge", current.topic);
-    await notify(db, [loser], "The judge decided your online challenge", current.topic);
+    await notify(db, current.id, [winner], "You won an online challenge", current.topic);
+    await notify(db, current.id, [loser], "The judge decided your online challenge", current.topic);
   }
   return current;
 }
@@ -401,7 +405,7 @@ export async function writeMove(
   notice: { title: string; body: string },
 ): Promise<DebateChallengeRow | null> {
   const written = await writeState(db, row, next);
-  if (written) await notify(db, recipients, notice.title, notice.body);
+  if (written) await notify(db, written.id, recipients, notice.title, notice.body);
   return written;
 }
 

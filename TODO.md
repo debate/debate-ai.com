@@ -1,3 +1,27 @@
+# Account data & tool integration (scheduled run, 2026-12-06 m)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the part of PR #2517's follow-up ("every Online debates row opens the board, not the one challenge") that
+doesn't wait on #2517: the board's `?challenge=<id>` deep link and the notifications that use it.
+
+- [ ] **Challenge notifications open that challenge** (branch `claude/gifted-babbage-1bazl0`):
+      new `debate-practice-drills/src/debate-challenges/links.ts` (`CHALLENGES_BOARD_HREF`,
+      `CHALLENGE_LINK_PARAM = "challenge"`, `buildChallengeOpenHref` →
+      `/practice/debates?section=challenges&challenge=<id>`; `section` is explicit because the hub otherwise falls
+      back to the last-opened tab). `ChallengesPanel` outlines, expands and scrolls to the linked row (via
+      `useLinkedItem`), lists a linked finished round older than the newest 20, and shows a note when the id isn't
+      on the viewer's board. `notify(db, challengeId, …)` in `apps/debate-web/lib/debate-challenges/store.ts` stores
+      that link on every `debate_challenge` notification (challenged, answered, judged, forfeit/out of time).
+      - [x] Acceptance: every notification links to its challenge (ids URL-encoded); the AI is never notified;
+            linked row outlined/expanded/scrolled once; no note when signed out or on a load error.
+      - [x] Tests: new `test/debate-challenges/ChallengesPanel.deep-link.test.tsx`;
+            `lib/debate-challenges/__tests__/debate-challenges-routes.test.ts` (PvP, vs-AI and forfeit links).
+      - [x] Docs: `features/rounds.mdx` (Online Challenges), dev-docs `packages/debate-practice-drills.mdx` (new
+            section with Known gaps).
+      - [ ] Reviewed and merged (In Progress until then).
+- [ ] Follow-up (after #2517 merges): `listOwnOnlineDebatesPage` in `saved-online-debates.ts` should link each
+      Manage row to `buildChallengeOpenHref(id)` instead of the board.
+
 # Account data & tool integration (scheduled run, 2026-12-06 g)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
