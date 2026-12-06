@@ -4,6 +4,7 @@ import {
   canonicalCategoryLabel,
   categoryKeyAliases,
   formatSeasonLabel,
+  seasonYearDigits,
   normalizeCategoryKey,
   publishedMsForDate,
   seasonYearForDate,
@@ -109,6 +110,17 @@ describe("formatSeasonLabel", () => {
 
   it("labels the legacy sentinel", () => {
     expect(formatSeasonLabel(LEGACY_SEASON)).toBe("Legacy");
+  });
+});
+
+describe("seasonYearDigits", () => {
+  it("names both halves and which one is active", () => {
+    expect(seasonYearDigits(2027, 2026)).toMatchObject({
+      startDigits: "26",
+      endDigits: "27",
+      emphasize: "start",
+    });
+    expect(seasonYearDigits(2027, 2027).emphasize).toBe("end");
   });
 });
 

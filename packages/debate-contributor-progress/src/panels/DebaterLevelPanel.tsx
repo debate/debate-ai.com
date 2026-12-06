@@ -138,7 +138,7 @@ export function DebaterLevelPanel() {
   return (
     <PanelShell
       title="Debater Level"
-      description="Earn XP for every card you cut, rebuttal you redo, and round you practice — and level up."
+      description="Earn XP for every card you cut, video you watch past 20%, rebuttal you redo, and round you practice — and level up."
       actions={
         <>
           <Button

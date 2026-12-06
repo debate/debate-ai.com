@@ -9,47 +9,70 @@ import { resolveAmplitudeKey } from "@debate-ai/webview/lib/analytics/amplitude/
 
 /**
  * Amplitude starts once, in the browser, before anything else can emit an
- * event. The Analytics project API key is public and ingestion-scoped — it
- * ships in the client bundle by design — so `NEXT_PUBLIC_` is correct here, and
- * being `NEXT_PUBLIC_` means it is inlined at build time: adding it to
- * `.env.local` while the dev server is already running needs a restart.
+ * event. Prefer `NEXT_PUBLIC_AMPLITUDE_API_KEY` inlined at build time; when
+ * that is missing (Cloudflare Workers Builds / a deploy without the GitHub
+ * repo variable), fetch `/api/amplitude/config` so the Worker’s runtime
+ * `NEXT_PUBLIC_AMPLITUDE_API_KEY` or `AMPLITUDE_API_KEY` still starts the SDK.
  *
- * The guard matters because without a key `initAll` fails silently and the
- * first real event looks like an SDK bug rather than missing configuration.
+ * The Analytics project API key is public and ingestion-scoped — it may ship
+ * in the client by design. Without a well-formed key `initAll` is skipped so
+ * a missing config does not look like an SDK bug.
  *
  * Once initialised, the signed-in user's database id is set as Amplitude's
- * user id (see @debate-ai/webview/lib/analytics/amplitude/identity.ts) so their events and Session Replay
- * recordings are attributed to them. `useSession` re-renders on sign-in,
- * sign-up, a restored session on page load, and sign-out, which covers every
- * point the identity has to change.
+ * user id (see @debate-ai/webview/lib/analytics/amplitude/identity.ts) so their
+ * events and Session Replay recordings are attributed to them.
  */
+async function loadAmplitudeApiKey(): Promise<{ key: string | null; source: "build" | "runtime" | "missing"; rawBuild?: string }> {
+  const buildKey = process.env.NEXT_PUBLIC_AMPLITUDE_API_KEY
+  const fromBuild = resolveAmplitudeKey(buildKey)
+  if (fromBuild) return { key: fromBuild, source: "build" }
+
+  try {
+    const response = await fetch("/api/amplitude/config", { credentials: "same-origin" })
+    if (response.ok) {
+      const body = (await response.json()) as { apiKey?: unknown }
+      const fromRuntime = resolveAmplitudeKey(typeof body.apiKey === "string" ? body.apiKey : undefined)
+      if (fromRuntime) return { key: fromRuntime, source: "runtime" }
+    }
+  } catch (error) {
+    console.error("[amplitude] could not load runtime API key", error)
+  }
+
+  return { key: null, source: "missing", rawBuild: buildKey }
+}
+
 export function Amplitude() {
   const [ready, setReady] = useState(false)
   const { user, isLoading } = useSession()
 
   useEffect(() => {
-    const buildKey = process.env.NEXT_PUBLIC_AMPLITUDE_API_KEY
-    const key = resolveAmplitudeKey(buildKey)
-    if (!key) {
-      if (buildKey?.trim()) {
-        console.warn("[amplitude] NEXT_PUBLIC_AMPLITUDE_API_KEY is not a 32-character project API key — analytics disabled")
-      } else if (process.env.NODE_ENV !== "production") {
-        console.info("[amplitude] NEXT_PUBLIC_AMPLITUDE_API_KEY is not set — no events will be sent")
-      }
-      return
-    }
     let cancelled = false
-    amplitude
-      .initAll(key, {
-        serverZone: "US",
-        analytics: { autocapture: true },
-        // The card editor is blocked from replay; see @debate-ai/webview/lib/analytics/amplitude/replay-config.ts.
-        sessionReplay: SESSION_REPLAY_OPTIONS,
-      })
-      .then(() => {
+    void (async () => {
+      const { key, source, rawBuild } = await loadAmplitudeApiKey()
+      if (cancelled) return
+      if (!key) {
+        if (rawBuild?.trim()) {
+          console.warn("[amplitude] NEXT_PUBLIC_AMPLITUDE_API_KEY is not a 32-character project API key — analytics disabled")
+        } else if (process.env.NODE_ENV !== "production") {
+          console.info("[amplitude] Amplitude API key is not set (build or /api/amplitude/config) — no events will be sent")
+        }
+        return
+      }
+      if (source === "runtime" && process.env.NODE_ENV !== "production") {
+        console.info("[amplitude] using runtime API key from /api/amplitude/config")
+      }
+      try {
+        await amplitude.initAll(key, {
+          serverZone: "US",
+          analytics: { autocapture: true },
+          // The card editor is blocked from replay; see @debate-ai/webview/lib/analytics/amplitude/replay-config.ts.
+          sessionReplay: SESSION_REPLAY_OPTIONS,
+        })
         if (!cancelled) setReady(true)
-      })
-      .catch((error: unknown) => console.error("[amplitude] init failed", error))
+      } catch (error) {
+        console.error("[amplitude] init failed", error)
+      }
+    })()
     return () => {
       cancelled = true
     }

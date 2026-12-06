@@ -1,9 +1,10 @@
 "use client";
 
 /**
- * Site-side Register control for any tournament listing or detail page.
- * Posts interest to Debate AI (`/api/tournament-registrations`), distinct from
- * Tabroom entry registration. Signed-out visitors are pointed at `/login`.
+ * Site-side Register control for tournament detail / invite surfaces (not the
+ * main upcoming list). Posts interest to Debate AI
+ * (`/api/tournament-registrations`), distinct from Tabroom entry registration.
+ * Signed-out visitors are pointed at `/login`.
  */
 
 import { useCallback, useEffect, useId, useState, type FormEvent, type MouseEvent } from "react";
@@ -39,9 +40,9 @@ async function readStatus(tournId: number, signal?: AbortSignal): Promise<{ stat
 }
 
 /**
- * Compact Register / Registered button. On listing rows pass `stopRowNavigate`
- * so the parent link is not followed. Opens a small form for optional school
- * and note, then saves to Debate AI.
+ * Compact Register / Registered button. Pass `stopRowNavigate` when nested
+ * inside a parent link so clicks do not navigate away. Opens a small form for
+ * optional school and note, then saves to Debate AI.
  */
 export function TournamentRegisterButton({
   target,

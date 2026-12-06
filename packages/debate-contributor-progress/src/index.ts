@@ -84,6 +84,12 @@ export {
   settleDebaterChallenges,
 } from "./state/debaterLevel";
 export {
+  claimPendingDebaterXpGrants,
+  installDebaterXpNotifications,
+  installDebaterXpToastListener,
+  setDebaterXpToast,
+} from "./state/debaterXpToast";
+export {
   isJudgeAwardKind,
   JUDGE_AWARD_BY_KIND,
   JUDGE_AWARD_KINDS,

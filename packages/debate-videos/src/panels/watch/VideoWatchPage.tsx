@@ -1097,22 +1097,19 @@ export function VideoWatchPage({
   // The channel's Follow button (#2479) sits just above the views, so views
   // stay last in the column.
   const viewsUnderSeason = (
-    <>
-      {channel.trim() !== "" && <FollowChannelButton channel={channel} showLabel />}
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium tabular-nums cursor-default">
-            <ViewCount views={viewCount} icon={<Eye className="h-3 w-3" />} />
-          </span>
-        </TooltipTrigger>
-        <TooltipContent>
-          <div className="text-sm space-y-1">
-            <p className="font-medium">{channel}</p>
-            <p className="text-muted-foreground">{formatVideoDate(date, "full")}</p>
-          </div>
-        </TooltipContent>
-      </Tooltip>
-    </>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium tabular-nums cursor-default">
+          <ViewCount views={viewCount} icon={<Eye className="h-3 w-3" />} />
+        </span>
+      </TooltipTrigger>
+      <TooltipContent>
+        <div className="text-sm space-y-1">
+          <p className="font-medium">{channel}</p>
+          <p className="text-muted-foreground">{formatVideoDate(date, "full")}</p>
+        </div>
+      </TooltipContent>
+    </Tooltip>
   )
 
   const page = (
@@ -1337,6 +1334,11 @@ export function VideoWatchPage({
                  canCopyLink={canCopyLink}
                  copyFormat={copyFormat}
                  youtubeUrl={watchUrl(videoId)}
+                 followChannelControl={
+                   channel.trim() !== "" ? (
+                     <FollowChannelButton channel={channel} className="p-1.5 hover:bg-accent" />
+                   ) : undefined
+                 }
                  onRevealDecision={isRound ? revealDecision : undefined}
                  isDecisionRevealed={decisionRevealed}
                  extraControls={

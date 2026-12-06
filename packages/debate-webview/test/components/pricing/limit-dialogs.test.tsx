@@ -102,12 +102,11 @@ describe("PlanLimitDialog", () => {
     expect(bus.watchPlanLimits).toHaveBeenCalledTimes(1);
   });
 
-  it("shows an inline error with the plans, today's usage and the own-key option when an AI limit is hit", async () => {
+  it("shows a modal with the plans, today's usage and the own-key option when an AI limit is hit", async () => {
     subscriptionRoute(info());
     mount(<PlanLimitDialog />);
     await fire(bus.state.planLimit, "llmRequests");
-    expect(document.querySelector("[role=dialog]")).toBeNull();
-    expect(document.querySelector("[data-plan-limit-panel][role=alert]")).not.toBeNull();
+    expect(document.querySelector("[role=dialog][data-plan-limit-panel]")).not.toBeNull();
     expect(bodyText()).toContain("You've reached today's AI requests limit");
     expect(bodyText()).toContain("Today: 12 AI requests · 3 card AI analyses · 7 card searches.");
     expect(testId("plans")?.textContent).toBe("2 plans");
@@ -150,13 +149,14 @@ describe("PlanLimitDialog", () => {
     expect(document.querySelector("[role=dialog]")).toBeNull();
   });
 
-  it("dismisses from the panel's close button", async () => {
+  it("dismisses from the dialog close button", async () => {
     subscriptionRoute(info());
     mount(<PlanLimitDialog />);
     await fire(bus.state.planLimit, "llmRequests");
-    click(document.querySelector<HTMLButtonElement>("[data-plan-limit-panel] button[aria-label=Dismiss]")!);
+    click(document.querySelector<HTMLButtonElement>('[data-plan-limit-panel] button[data-slot="dialog-close"]')!);
     await flush();
     expect(document.querySelector("[data-plan-limit-panel]")).toBeNull();
+    expect(document.querySelector("[role=dialog]")).toBeNull();
   });
 });
 

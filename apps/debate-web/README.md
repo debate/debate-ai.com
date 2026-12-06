@@ -125,7 +125,8 @@ Secrets survive either way.
 
 | Variable | Enables | Where to get it |
 | --- | --- | --- |
-| `AMPLITUDE_API_KEY` / `AMPLITUDE_SECRET_KEY` | The **Daily users** chart on Admin → Users (daily active or new users from Amplitude's Dashboard REST API, read server-side behind the admin check). Without both the card shows a live connection debug checklist (`/api/admin/amplitude/connection`). Set them as Worker secrets on the Worker for the hostname you use — `debate-ai-com` for debate-ai.com (`bunx wrangler secret put AMPLITUDE_API_KEY --name debate-ai-com`) and `d-ebate-app` for d.ebate.app (`bunx wrangler secret put AMPLITUDE_API_KEY`). Prefers `AMPLITUDE_SECRET_KEY`; also accepts `AMPLITUDE_SECRET`. Separate from `NEXT_PUBLIC_AMPLITUDE_API_KEY`. Never commit them. | Amplitude → Settings → Projects → your project → General (API key and secret key). |
+| `NEXT_PUBLIC_AMPLITUDE_API_KEY` | Browser Amplitude for the **debate** project. Set as a GitHub Actions repo variable (inlined at build) **and** as a Worker Variable/secret so `/api/amplitude/config` can start the SDK when the bundle was built without it. | Amplitude → Settings → Projects → **debate** → API key. |
+| `AMPLITUDE_API_KEY` / `AMPLITUDE_SECRET_KEY` | The **Daily users** chart on Admin → Users (Dashboard REST). `AMPLITUDE_API_KEY` is also a runtime fallback for browser analytics via `/api/amplitude/config`. Without both API key + secret the card shows a connection debug checklist (`/api/admin/amplitude/connection`). Set on `debate-ai-com` (debate-ai.com) and `d-ebate-app` (d.ebate.app). Prefers `AMPLITUDE_SECRET_KEY`; also accepts `AMPLITUDE_SECRET`. Never commit them. | Amplitude → Settings → Projects → **debate** → General (API key and secret key). |
 | `AMPLITUDE_API_HOST` | Optional. US / default: `https://amplitude.com`. EU: `https://analytics.eu.amplitude.com`. Setting the US host explicitly is fine. | — |
 
 ### D1 read replication
