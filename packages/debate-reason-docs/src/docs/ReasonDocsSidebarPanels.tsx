@@ -13,11 +13,11 @@
  * Debate Editor (`EditorTabStrip`), whose right-click menu closes and reopens
  * them. Each section remembers whether it was collapsed, per device.
  *
- * It is mounted only where the documents are the subject — `/reason-editor`,
- * in the app sidebar, and `/research/cards`, as a second column inside the page
- * beside it (`lib/reason-docs/sidebar-routes.ts`). Elsewhere the
- * sidebar is that page's own nav: `/videos`, which renders its own sidebar
- * rather than the shell, shows the video library and nothing else.
+ * It is mounted only where the documents are the subject — `/reason-editor`
+ * (replacing the library tree) and `/research/cards` (stacked above that
+ * tree) in the app sidebar (`lib/reason-docs/sidebar-routes.ts`). Elsewhere
+ * the sidebar is that page's own nav: `/videos`, which renders its own
+ * sidebar rather than the shell, shows the video library and nothing else.
  *
  * Picking a file anywhere routes to `/<username>/<file path>` for one of the
  * reader's own files (`/reason-editor?doc=<file path>` before the username is

@@ -10,7 +10,10 @@
  */
 
 import { isVideoLibraryPath, ownsItsLayout } from "@debate-ai/videos"
-import { showsReasonDocsPanels } from "@debate-ai/reason-docs/lib/reason-docs/sidebar-routes"
+import {
+  isCardsWorkspacePath,
+  showsReasonDocsPanels,
+} from "@debate-ai/reason-docs/lib/reason-docs/sidebar-routes"
 
 /** Window event a view that owns its sidebar (`/debate`) listens for. */
 export { OPEN_OWN_SIDEBAR_EVENT } from "@debate-ai/qwksearch/lib/open-sidebar-event"
@@ -18,8 +21,10 @@ export { OPEN_OWN_SIDEBAR_EVENT } from "@debate-ai/qwksearch/lib/open-sidebar-ev
 export type MobileSidebarKind =
   /** The view draws its own sidebar; the dock only asks it to open. */
   | "own"
-  /** `/reason-editor` and `/research/cards`: the document panels alone, no tool tree. */
+  /** `/reason-editor` (and topic/personal doc paths): document panels alone, no tool tree. */
   | "editor"
+  /** `/research/cards`: document panels stacked above the tool tree. */
+  | "cards"
   /** The video library: video links above the tool tree. */
   | "videos"
   /** Every other view: the tool tree and footer. */
@@ -28,6 +33,7 @@ export type MobileSidebarKind =
 export function mobileSidebarKind(pathname: string | null | undefined): MobileSidebarKind {
   if (!pathname) return "tools"
   if (ownsItsLayout(pathname)) return "own"
+  if (isCardsWorkspacePath(pathname)) return "cards"
   if (showsReasonDocsPanels(pathname)) return "editor"
   if (isVideoLibraryPath(pathname)) return "videos"
   return "tools"

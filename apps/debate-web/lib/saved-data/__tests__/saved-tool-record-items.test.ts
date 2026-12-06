@@ -12,6 +12,7 @@ import {
   exportOwnToolRecordItem,
   findListableToolCollection,
   LINKED_RECORD_COLLECTIONS,
+  SUMMARY_ROUND_ID_MAX,
   listOwnToolRecordItemsPage,
   toolRecordItemHref,
   toolRecordItemTitle,
@@ -117,10 +118,24 @@ describe("toolRecordItemHref", () => {
     expect(href("prepNotes", { id: "n1", flowId: "88", boxPath: [] }, "n1")).toBe("/debate?flowId=88");
   });
 
-  it("keeps a round-wide prep note on the tool page", () => {
+  it("opens a round-wide prep note's flow summary", () => {
     // A round-anchored note's roundId is a Practice Rounds id, not a /debate round.
-    expect(href("prepNotes", { id: "n2", roundId: "1733500000000", text: "Read the K" }, "n2")).toBe("/tool");
-    expect(href("prepNotes", { id: "n3", flowId: "abc" }, "123")).toBe("/tool");
+    expect(href("prepNotes", { id: "n2", roundId: "1733500000000", text: "Read the K" }, "n2")).toBe("/summaries?round=1733500000000");
+    expect(href("prepNotes", { id: "n4", roundId: "  Quarters / Aff #2 " }, "n4")).toBe("/summaries?round=Quarters%20%2F%20Aff%20%232");
+    // A malformed flowId never falls through to the round link.
+    expect(href("prepNotes", { id: "n3", flowId: "abc", roundId: "r1" }, "123")).toBe("/tool");
+    expect(href("prepNotes", { id: "n5", roundId: "   " }, "n5")).toBe("/tool");
+    expect(href("prepNotes", { id: "n6", roundId: 42 }, "n6")).toBe("/tool");
+    expect(href("prepNotes", { id: "n7", roundId: "a\nb" }, "n7")).toBe("/tool");
+    expect(href("prepNotes", { id: "n8", roundId: "x".repeat(SUMMARY_ROUND_ID_MAX + 1) }, "n8")).toBe("/tool");
+  });
+
+  it("opens a flow summary's card on /summaries", () => {
+    expect(href("flowSummaries", { roundId: "round-1", summaries: [] }, "round-1")).toBe("/summaries?round=round-1");
+    // Falls back to the row's client id (the collection's idField is roundId).
+    expect(href("flowSummaries", { summaries: [] }, "Semis?x=1&y")).toBe("/summaries?round=Semis%3Fx%3D1%26y");
+    expect(href("flowSummaries", { roundId: "" }, " ")).toBe("/tool");
+    expect(href("flowSummaries", "not json", "r9")).toBe("/summaries?round=r9");
   });
 
   it("opens a speech document link's document", () => {
