@@ -17,7 +17,7 @@ vi.mock("../../database/context", () => ({
   getDBFromContext: () => getDBFromContext(),
 }))
 
-const { createPracticeVsAiStore, formatDebateCursor, parseDebateCursor } = await import("../store")
+const { createPracticeVsAiStore, dropMissingSavedDocs, formatDebateCursor, parseDebateCursor } = await import("../store")
 const { InvalidDebateCursorError } = await import("@debate-ai/practice-vs-ai")
 
 /** A fresh in-memory database with just the columns this store touches. */
@@ -675,6 +675,51 @@ describe("createPracticeVsAiStore setSavedDoc", () => {
     const mine = await store.createDebate(round)
     await expect(store.setSavedDoc!(mine, 0, round.email)).resolves.toBe(false)
     await expect(store.setSavedDoc!(mine, 1.5, round.email)).resolves.toBe(false)
+  })
+
+  it("Debate History forgets a linked doc that was deleted, and keeps the rest", async () => {
+    const store = createPracticeVsAiStore("user-1")
+    const gone = await store.createDebate(round)
+    const kept = await store.createDebate(round)
+    const unlinked = await store.createDebate(round)
+    await store.setSavedDoc!(gone, 10, round.email)
+    await store.setSavedDoc!(kept, 11, round.email)
+    await db.$client.execute(`DELETE FROM documents WHERE id = 10`)
+
+    const page = await store.listDebatePage!(round.email, { limit: 10 })
+    const byId = new Map(page.debates.map((debate) => [debate.id, debate]))
+    expect(byId.get(gone)?.savedDocId).toBeUndefined()
+    expect(byId.get(gone)?.history).toEqual(round.history)
+    expect(byId.get(kept)?.savedDocId).toBe(11)
+    expect(byId.get(unlinked)?.savedDocId).toBeUndefined()
+    expect((await store.listDebates!(round.email)).find((debate) => debate.id === gone)?.savedDocId).toBeUndefined()
+    // Only the response changes; the stored blob still names the old doc.
+    const [row] = await db.select().from(practiceVsAiDebates).where(eq(practiceVsAiDebates.id, Number(gone)))
+    expect(JSON.parse(row.data).savedDocId).toBe(10)
+  })
+
+  it("forgets a link to a doc that is now a folder or another user's", async () => {
+    const records = [
+      { ...round, id: "1", savedDocId: 11 },
+      { ...round, id: "2", savedDocId: 20 },
+      { ...round, id: "3", savedDocId: 30 },
+      { ...round, id: "4", savedDocId: 11 },
+    ]
+    const read = await dropMissingSavedDocs(db, "user-1", records)
+    expect(read.map((record) => record.savedDocId)).toEqual([11, undefined, undefined, 11])
+  })
+
+  it("skips the lookup when no round is linked, and keeps links when the lookup fails", async () => {
+    const select = vi.fn(() => {
+      throw new Error("no such table: documents")
+    })
+    const broken = { select } as unknown as typeof db
+    const plain = [{ ...round, id: "1" }]
+    await expect(dropMissingSavedDocs(broken, "user-1", plain)).resolves.toBe(plain)
+    expect(select).not.toHaveBeenCalled()
+    const linked = [{ ...round, id: "2", savedDocId: 999 }]
+    await expect(dropMissingSavedDocs(broken, "user-1", linked)).resolves.toEqual(linked)
+    expect(select).toHaveBeenCalledTimes(1)
   })
 
   it("drops a malformed stored doc id instead of failing the round", async () => {

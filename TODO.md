@@ -14,6 +14,25 @@ Takes the dev-docs Known gap "Practice vs AI **Open as doc** makes a new file ev
       master, and Workers Builds was red on every open PR at the time (see #2509).
 - [ ] Follow-up: a linked doc that was later deleted still shows **Open saved doc** (the editor then can't find it).
       `GET /vsbot/history` could drop a `savedDocId` whose `documents` row is gone (one `IN (…)` lookup per page).
+      → Taken by the 2026-12-06 q run below.
+
+# Account data & tool integration (scheduled run, 2026-12-06 q)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the 2026-12-06 h follow-up above (no open PR held it).
+
+- [ ] **Debate History forgets a saved doc that was deleted** (branch `claude/gifted-babbage-mj3z71`, PR pending):
+      `dropMissingSavedDocs(db, userId, records)` in `apps/debate-web/lib/practice-vs-ai/store.ts` runs one
+      `documents` lookup per page (`id IN (…)`, the caller's own, not a folder; skipped when nothing is linked) from
+      `listDebatePage` / `listDebates` and removes a `savedDocId` whose file is gone, so the round shows **Open as
+      doc** again. Only the response changes; a failed lookup keeps every link.
+      - [x] Acceptance: deleted doc → no `savedDocId`; still-present doc keeps it; folder / another user's doc dropped;
+            no lookup when nothing is linked; lookup error keeps links; stored blob untouched.
+      - [x] Tests: four new cases in `lib/practice-vs-ai/__tests__/store.test.ts`.
+      - [x] Docs: `features/rounds.mdx`, dev-docs `packages/debate-round-practice-ai.mdx` (Known gap replaced).
+      - [x] Also fixes master's typecheck: `saved-tool-record-items.test.ts` used `PLAYLIST_ID_MAX` without importing it.
+      - [ ] Reviewed and merged (In Progress until then).
+- [ ] Follow-up: `getDebate` (a single round) doesn't check the linked doc; only Debate History's list does.
 
 # Account data & tool integration (scheduled run, 2026-12-06 n)
 
