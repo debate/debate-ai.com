@@ -222,7 +222,8 @@ export async function buildNewsfeed(db: Database, now = Date.now()): Promise<New
     .orderBy(desc(caselistDocuments.ingestedAt))
     .limit(NEWSFEED_FILES_LIMIT)
 
-  const files = fileRows
+  type NewsfeedFileRow = Parameters<typeof buildNewsfeedFile>[0]
+  const files = (fileRows as NewsfeedFileRow[])
     .map(buildNewsfeedFile)
     .filter((item): item is NewsfeedFile => item !== null && item.timestamp >= since)
 
