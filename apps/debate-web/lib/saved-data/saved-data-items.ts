@@ -4,6 +4,7 @@ import type { getDBFromContext } from "@/lib/database/context";
 import { findToolRecordCollection } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import { SAVED_SQL_TOOLS } from "./saved-data";
 import { exportOwnRebuttalDrillRows, exportOwnRebuttalDrills, REBUTTAL_DRILLS_KEY } from "./saved-rebuttal-drills";
+import { exportOwnOnlineDebateRows, ONLINE_DEBATES_KEY } from "./saved-online-debates";
 import { exportOwnTopicNoteRows, exportOwnTopicNotes, TOPIC_NOTES_KEY } from "./saved-topic-notes";
 import { exportOwnSettings } from "./saved-data-settings";
 import { documents, practiceVsAiDebates, savedCoachMaterialVersions, savedDrillSets, savedFlows, savedJudgeDecisions, savedRounds, savedSpeechSendLog, savedToolRecords, savedWordCountRounds } from "../database/schema";
@@ -726,7 +727,11 @@ export async function exportAllOwnSavedData(db: AccountDB, userId: string, now =
     if (docs.length >= maxPerKind && (await selectExportDocs(db, userId, kind, { limit: 1, offset: maxPerKind })).length > 0) truncated.push(kind);
     archive[kind] = docs;
   }
-  archive.truncated = truncated;
+  // Online debates (`debate_challenges`) ride along as their own work kind, only the caller's seat
+  // (`saved-online-debates.ts`); Restore doesn't write them back.
+  const online = await exportOwnOnlineDebateRows(db, userId, maxPerKind);
+  archive[ONLINE_DEBATES_KEY] = online.rows;
+  archive.truncated = online.truncated ? [...truncated, ONLINE_DEBATES_KEY] : truncated;
   archive.limitPerKind = maxPerKind;
   const tools = await exportOwnToolRecords(db, userId);
   archive.toolRecords = tools.toolRecords;
