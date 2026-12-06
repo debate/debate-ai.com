@@ -126,15 +126,18 @@ describe("HeadToHeadNetworkChart", () => {
   })
 
   it("shows city and state under the school name once the school lookup loads", async () => {
+    const { loadEntryState } = await import("../src/leaderboard/network/networkStateColors")
+    await loadEntryState()
     const container = render()
+    // Let the chart's mount effect resolve the same lookup (already warm).
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
     click(nodeGroup(container, "Emory"))
-    let location: Element | null = null
-    for (let i = 0; i < 20 && !location; i++) {
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 25))
-      })
-      location = container.querySelector("[data-school-location]")
-    }
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    const location = container.querySelector("[data-school-location]")
     expect(location?.textContent).toBe("Atlanta, GA")
     expect(container.textContent?.indexOf("Emory")).toBeLessThan(container.textContent!.indexOf("Atlanta, GA"))
     expect(container.textContent?.indexOf("Atlanta, GA")).toBeLessThan(container.textContent!.indexOf("Gallagher & Young"))

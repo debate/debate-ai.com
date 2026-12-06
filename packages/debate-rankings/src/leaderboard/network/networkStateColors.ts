@@ -100,8 +100,15 @@ export async function loadEntryState(): Promise<StateLookup> {
   ])
   return {
     stateOf: (entry) => normalizeStateCode(entry.state) ?? schoolInfo(entry.school).state,
-    locationOf: (entry) =>
-      formatTooltipLocation(schoolInfo(entry.school, entry.state ? { state: entry.state } : undefined)),
+    // Keep the school's city even when the entry carries a state code — that
+    // code is the school region, not an owner override that should blank the city.
+    locationOf: (entry) => {
+      const info = schoolInfo(entry.school)
+      return formatTooltipLocation({
+        city: info.city,
+        state: normalizeStateCode(entry.state) ?? info.state,
+      })
+    },
     names: US_STATE_NAMES,
   }
 }

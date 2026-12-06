@@ -361,8 +361,9 @@ export function HeadToHeadNetworkChart({
   const stateOf = entryState ?? loadedState?.stateOf ?? null
   const locationOf = loadedState?.locationOf ?? null
 
-  // School city/state for tooltips (and Color-by-State) — loaded once so the
-  // graph chunk does not carry the school lists until a card needs them.
+  // School city/state for tooltips (and Color-by-State). Loaded on mount so
+  // the first hover already has a location line; the school lists stay out of
+  // the graph's initial chunk via the dynamic import inside loadEntryState.
   useEffect(() => {
     if (loadedState) return
     let live = true
