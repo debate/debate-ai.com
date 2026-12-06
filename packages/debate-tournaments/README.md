@@ -5,9 +5,9 @@ pairings and results, read judge paradigms, and host your own.**
 
 This package is the [Tabroom](https://github.com/debate/debate-tournaments)
 code that real speech and debate tournaments run on (the speechanddebate/Tabroom
-v4 rewrite), brought into this monorepo and adapted to run on
-**Cloudflare Workers + D1**. It gives the app three pieces: an API server, the
-React pages, and the database schema.
+v4 rewrite), brought into this monorepo as `@debate-ai/tabroom` plus this
+adapter and adapted to run on **Cloudflare Workers + D1**. It gives the app
+three pieces: an API server, the React pages, and the database schema.
 
 - [Quick start](#quick-start)
 - [What you can do](#what-you-can-do)
@@ -287,7 +287,7 @@ What `scripts/sync-upstream.mjs` does:
 3. Layers `overlays/`: whole-file replacements for the modules that cannot
    run on Workers.
 4. Walks the import graph from `upstream.json`'s `entries` and copies exactly
-   the reachable files into `vendor/tabroom-build/` (new upstream files come
+   the reachable files into `packages/debate-tabroom/src/` (new upstream files come
    along automatically; a new npm dependency is reported).
 5. Regenerates `migrations/0001_tabroom_schema.sql` and
    `src/db/generated/columns.ts` from upstream's schema dump
@@ -303,13 +303,13 @@ What `scripts/sync-upstream.mjs` does:
    (`scripts/lib/schema-doc.mjs`), and `--seed` nulls the sentinels,
    credentials and personal contact details in the sample data.
 
-**The local clone vs `vendor/tabroom-build/`.** Sync patches a disposable clone of
+**The local clone vs `packages/debate-tabroom/src/`.** Sync patches a disposable clone of
 upstream ([debate/debate-tournaments](https://github.com/debate/debate-tournaments))
 under `packages/debate-tournaments-tabroom/`. Upstream's files import `express` and
 `@tabroom/types` and pull in Node-only modules, so the app imports
-`vendor/tabroom-build/`: the generated copy of just the reachable files, with
+`packages/debate-tabroom/src/`: the generated copy of just the reachable files, with
 those imports rewritten to the in-package shims. Commit `upstream.json` and
-`vendor/tabroom-build/` after a sync — not the local clone.
+`packages/debate-tabroom/src/` after a sync — not the local clone.
 
 **Tournament admin.** Besides the public `/rest` and `/pages` trees, the handler
 mounts upstream's tournament-admin routers at
@@ -388,5 +388,5 @@ are ported by hand.
 ## License
 
 Upstream Tabroom is © the National Speech & Debate Association under the
-RPL-1.5 (see `vendor/tabroom-build/LICENSE.md`); this package is distributed
+RPL-1.5 (see `packages/debate-tabroom/src/LICENSE.md`); this package is distributed
 under the same terms.
