@@ -84,8 +84,11 @@ export interface SavedDataSummary {
   total: number
 }
 
-/** Kinds the server lets a user list one by one (`ITEM_KINDS` in `saved-data-items.ts`). */
-const MANAGEABLE_KINDS = new Set(["docs", "flows", "rounds", "practiceRounds", "wordCountRounds", "drills", "judgeDecisions", "speeches"])
+/**
+ * Kinds the server lets a user list one by one (`ITEM_KINDS` in
+ * `saved-data-items.ts`, plus `onlineDebates` from `saved-online-debates.ts`).
+ */
+const MANAGEABLE_KINDS = new Set(["docs", "flows", "rounds", "practiceRounds", "wordCountRounds", "drills", "judgeDecisions", "speeches", "onlineDebates"])
 
 /** Where to remove rows of a kind Settings can't delete, shown in place of Delete. */
 const REMOVE_ELSEWHERE_HINTS: Record<string, string> = {
@@ -93,6 +96,8 @@ const REMOVE_ELSEWHERE_HINTS: Record<string, string> = {
   drills: "To remove a drill set, use Clear on the Drill Sets page — that clears it on this device and in your account.",
   judgeDecisions: "To remove a judge decision, use Clear on the AI Judge Decision page — that clears it on this device and in your account.",
   speeches: "To remove a sent speech, use the trash button or Clear history on the Speech Documents page — that clears it on this device and in your account.",
+  onlineDebates:
+    "Online debates are shared with your opponent, so they stay on both records. Cancel, decline or concede one on the challenges board. Exports hold only your own side and speeches.",
 }
 
 interface ManagedPage {
@@ -125,7 +130,7 @@ export function normalizeRenameTitle(input: string | null, current: string): str
 }
 
 interface ManagedItem {
-  /** A row id; topic-board notes (`topicNotes`) and rebuttal drills (`rebuttalDrills`) use their own text id. */
+  /** A row id; topic-board notes (`topicNotes`), rebuttal drills (`rebuttalDrills`) and online debates (`onlineDebates`) use their own text id. */
   id: number | string
   title: string
   updatedAt: string

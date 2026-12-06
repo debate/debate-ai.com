@@ -106,7 +106,18 @@ account → Manage uses. The route merges `listOwnSavedItems` for the four
 Saved to your account → Recent work), reading at most `limit` rows per kind; `limit` is 1–25. A 401 (signed out), an
 empty list or any failed fetch renders nothing, so a guest's homepage still
 opens with the Latest videos marquee. This is saved work, not the removed
-"Your tools" strip above.
+"Your tools" strip above. The section has no visible heading or Manage link;
+it is named by `aria-label` only.
+
+The strip reloads on `visibilitychange` when the tab is visible again and the
+last load started at least `RECENT_WORK_REFRESH_MIN_MS` (30 s) ago
+(`isRecentWorkRefreshDue`; a clock that went backwards counts as due). It reads
+through `loadRecentWork`, which tells the cases apart: parsed items on success,
+`[]` on a 401/403 (signed out in another tab — the strip hides), and `null` on
+a server error, bad JSON, a network failure or an abort — a refresh that gets
+`null` keeps the tiles already shown. Each load aborts the one before it and
+only the newest may set the tiles; unmounting aborts the request and removes
+the listener.
 
 The fetch, parsing, kind labels/icons and title matching live in
 `src/lib/ui/features/recent-work.ts` (`fetchRecentWork` never rejects: a 401,
@@ -122,8 +133,9 @@ Known gaps:
 
 - Only the four working-file kinds are merged; word-count rounds, drills,
   judge decisions and sent speeches stay in Settings.
-- The homepage strip is fetched once per page load; work saved in another tab
-  shows on the next visit (the palette refetches on every opening).
+- The homepage strip refreshes only when the tab is shown again; work saved in
+  another window that stays visible side by side shows on the next tab switch
+  or visit (the palette refetches on every opening).
 - The palette only searches the five newest saved items by title, not every
   saved item or their contents.
 

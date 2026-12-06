@@ -330,6 +330,30 @@ describe("SavedDataSection manage", () => {
     expect(host.textContent).toContain(hint)
   })
 
+  it("lists online debates by their text ids, read-only, pointing to the challenges board", async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === "/api/settings/saved-data/onlineDebates") {
+        return {
+          ok: true,
+          json: async () => ({
+            items: [{ id: "c-1a2b", title: "Public Forum: Resolved: tariffs · Neg · Won", updatedAt: "2026-12-01T00:00:00.000Z", href: "/practice/debates?section=challenges" }],
+            hasMore: false,
+            deletable: false,
+          }),
+        }
+      }
+      return { ok: true, json: async () => ({ total: 1, items: [{ key: "onlineDebates", label: "Online debates", count: 1, href: "/practice/debates?section=challenges" }] }) }
+    })
+    vi.stubGlobal("fetch", fetchMock)
+    const host = await mount()
+    await act(async () => [...host.querySelectorAll("button")].find((b) => b.textContent === "Manage")!.click())
+    expect(fetchMock).toHaveBeenCalledWith("/api/settings/saved-data/onlineDebates")
+    expect([...host.querySelectorAll("a")].find((a) => a.textContent === "Public Forum: Resolved: tariffs · Neg · Won")!.getAttribute("href")).toBe("/practice/debates?section=challenges")
+    expect([...host.querySelectorAll("a")].find((a) => a.textContent === "Export")!.getAttribute("href")).toBe("/api/settings/saved-data/onlineDebates?id=c-1a2b")
+    expect([...host.querySelectorAll("button")].some((b) => b.textContent === "Delete" || b.textContent === "Rename")).toBe(false)
+    expect(host.textContent).toContain("Cancel, decline or concede one on the challenges board")
+  })
+
   it("keeps Delete for servers that predate the deletable flag", async () => {
     vi.stubGlobal(
       "fetch",
