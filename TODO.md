@@ -7,7 +7,7 @@ redos, Restore rules for shared records, a header link to Manage or to the setti
 files would conflict with them. So this run takes the flaky-test follow-up that PR #2512's branch records. It is a
 reliability fix, it is independent of those PRs, and CI hits it:
 
-- [ ] **Make the Voice menu test wait for its settings** (branch `claude/gifted-babbage-znm93w`):
+- [ ] **Make the Voice menu test wait for its settings** (branch `claude/gifted-babbage-znm93w`, PR #2515):
       `apps/debate-web/lib/__tests__/docs-voice-reader.test.tsx` "opens one menu with play, the options and every
       part's voice and speed" (and "changes a part's voice and speed") read the menu's voice settings after a fixed
       60 ms `settle()`. But `VoiceSettings` (`debate-help-docs/components/guides/voice-read-settings.tsx`) renders
