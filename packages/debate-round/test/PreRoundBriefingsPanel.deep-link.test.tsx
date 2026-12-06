@@ -18,9 +18,13 @@ const nav = vi.hoisted(() => ({ params: new URLSearchParams() }))
 vi.mock("next/navigation", () => ({ useSearchParams: () => nav.params }))
 vi.mock("../src/ui/primitives/select", () => import("./select-mock"))
 
-const accountPairings = vi.hoisted(() => ({ records: null as RoundPairingRecord[] | null }))
+const accountPairings = vi.hoisted(() => ({
+  records: null as RoundPairingRecord[] | null,
+  /** When set, the account load returns this promise instead of `records` (to hold the merge open). */
+  load: null as (() => Promise<RoundPairingRecord[] | null>) | null,
+}))
 vi.mock("../src/round/round-pairings-client", () => ({
-  listSavedRoundPairings: vi.fn(async () => accountPairings.records),
+  listSavedRoundPairings: vi.fn(() => (accountPairings.load ? accountPairings.load() : Promise.resolve(accountPairings.records))),
   saveRoundPairingToAccount: vi.fn(async () => undefined),
   deleteSavedRoundPairingFromAccount: vi.fn(async () => undefined),
 }))
@@ -60,6 +64,7 @@ beforeEach(() => {
   localStorage.clear()
   vi.resetModules()
   accountPairings.records = null
+  accountPairings.load = null
   scrolled.length = 0
   Element.prototype.scrollIntoView = function (this: Element) {
     scrolled.push(this)
@@ -117,5 +122,70 @@ describe("PreRoundBriefingsPanel ?pairing= deep link", () => {
     expect(document.querySelector('[aria-current="true"]')).toBeNull()
     expect(linkedNote()).toBeNull()
     expect(scrolled).toEqual([])
+  })
+})
+
+describe("PreRoundBriefingsPanel ?pairing= deep link while the account merge runs", () => {
+  /** Holds the account load open until `resolve` / `reject` is called. */
+  function holdAccount() {
+    let resolve!: (records: RoundPairingRecord[] | null) => void
+    let reject!: (error: Error) => void
+    accountPairings.load = () =>
+      new Promise((res, rej) => {
+        resolve = res
+        reject = rej
+      })
+    return {
+      resolve: async (records: RoundPairingRecord[] | null) => {
+        resolve(records)
+        await flush(5)
+      },
+      reject: async () => {
+        reject(new Error("offline"))
+        await flush(5)
+      },
+    }
+  }
+
+  it("says it is looking, not missing, until the merge brings the pairing in", async () => {
+    const account = holdAccount()
+    await open("pairing=late", [pairing("a")])
+    expect(linkedNote()?.textContent).toBe("Looking for the linked pairing in your account…")
+    expect(document.body.textContent).not.toContain("isn't on this device")
+    await account.resolve([pairing("late")])
+    const linked = row("late")!
+    expect(linked.getAttribute("aria-current")).toBe("true")
+    expect(scrolled).toEqual([linked])
+    expect(linkedNote()).toBeNull()
+  })
+
+  it("shows no looking note when the linked pairing is already on this device", async () => {
+    holdAccount()
+    await open("pairing=a", [pairing("a")])
+    expect(row("a")!.getAttribute("aria-current")).toBe("true")
+    expect(linkedNote()).toBeNull()
+  })
+
+  it("says it isn't in the account either once a signed-in merge finds nothing", async () => {
+    const account = holdAccount()
+    await open("pairing=gone", [pairing("a")])
+    await account.resolve([])
+    expect(linkedNote()?.textContent).toBe(
+      "The linked pairing isn't on this device or in your account. It may have been removed.",
+    )
+    expect(scrolled).toEqual([])
+  })
+
+  it("says the account couldn't be checked when signed out or the load fails", async () => {
+    const signedOut = holdAccount()
+    await open("pairing=gone", [pairing("a")])
+    await signedOut.resolve(null)
+    expect(linkedNote()?.textContent).toContain("your account couldn't be checked")
+    cleanup()
+    vi.resetModules()
+    const failed = holdAccount()
+    await open("pairing=gone", [pairing("a")])
+    await failed.reject()
+    expect(linkedNote()?.textContent).toContain("your account couldn't be checked")
   })
 })

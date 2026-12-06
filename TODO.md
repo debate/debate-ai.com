@@ -1,3 +1,28 @@
+# Account data & tool integration (scheduled run, 2026-12-06 n)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Open PRs #2504–#2521 already hold the other open follow-ups, so this run takes the debate-round dev-docs Known gap
+"the note shows before the account merge settles" (pairing schedule and strategy history deep links).
+
+- [ ] **Deep links wait for the account merge before saying "not here"** (branch `claude/gifted-babbage-i6ylis`, PR #2522):
+      `useRoundPairings` / `useStrategyRecommendations` report `settled` once their one-time account merge has
+      finished (signed out and failed loads included); `useLinkedItem(param, ids, settled)` adds `pending` and only
+      reports `missing` after that. `PreRoundBriefingsPanel` and `StrategyPanel` show "Looking for the linked … in
+      your account…" while pending, and the final note says whether the account was checked.
+      - [x] Acceptance: a `?pairing=` / `?strategy=` id that the merge brings in never flashes the missing note; an
+            id nowhere shows the note only after the merge; signed-out/failed merge says the account wasn't checked.
+      - [x] Tests: four "while the account merge runs" cases in each of `PreRoundBriefingsPanel.deep-link.test.tsx`
+            and `StrategyPanel.deep-link.test.tsx` (6 of them fail without the fix), `settled` cases in
+            `useStrategyRecommendations.hook.test.ts`. `packages/debate-round/test`: 160 files, 2337 tests pass.
+      - [x] Docs: dev-docs `packages/debate-round.mdx` (Known gap removed for pairings and strategies),
+            `features/tournaments-debaters.mdx` (briefings), `features/ai-coach.mdx` (Scout-to-Strategy).
+      - [x] `bun run typecheck` (33/33) and `bun run build` (5/5) pass; `bun run test` has the same 55 pre-existing
+            failures in 31 files as master (none in `debate-round`).
+      - [ ] Reviewed and merged (In Progress until then).
+- [ ] Follow-up: the same "note before the merge settles" Known gap remains for `CoachMaterialsPanel`
+      (`debate-speech-writer`) and the outcome-chart / practice-rounds deep links, which keep their own
+      `useLinkedItem` copies; each needs its hook to expose `settled` the same way.
+
 # Account data & tool integration (scheduled run, 2026-12-06 g)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
