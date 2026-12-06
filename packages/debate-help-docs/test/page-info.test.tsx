@@ -24,7 +24,21 @@ describe("PageInfoPanel", () => {
   const html = render(MARKDOWN, { lastUpdated: "2026-11-23T12:00:00.000Z", showHighlights: true })
 
   it("puts a decorative icon beside every stat", () => {
-    const labels = ["Words", "Reading time", "Characters", "Difficulty", "Sections", "Headings", "Paragraphs", "Sentences", "Figures", "Citations", "Words highlighted", "Last updated"]
+    const labels = [
+      "Words",
+      "Reading time",
+      "Characters",
+      "Difficulty",
+      "Sections",
+      "Headings",
+      "Paragraphs",
+      "Sentences",
+      "Figures",
+      "Citations",
+      "Words highlighted",
+      "Highlighted read time",
+      "Last updated",
+    ]
     const icons = new Set<string>()
     for (const label of labels) {
       const row = html.match(new RegExp(`<dt[^>]*>(?:(?!</dt>).)*${label}</dt>`))?.[0]
@@ -34,6 +48,17 @@ describe("PageInfoPanel", () => {
       icons.add(icon!)
     }
     expect(icons.size).toBe(labels.length)
+  })
+
+  it("lays metrics out in two columns", () => {
+    expect(html).toMatch(/<dl class="grid grid-cols-2 /)
+  })
+
+  it("shows highlighted read time from the highlighted word count", () => {
+    expect(html).toMatch(/>Highlighted read time<\/dt><dd[^>]*>1 min</)
+    expect(html.indexOf("Highlighted read time</dt>")).toBeGreaterThan(html.indexOf("Words highlighted</dt>"))
+    expect(render(MARKDOWN, { showHighlights: false })).not.toContain("Highlighted read time")
+    expect(render("No marks here", { showHighlights: true })).not.toContain("Highlighted read time")
   })
 
   it("shows the sentence count, from the sentence splitter, after the paragraph count", () => {
