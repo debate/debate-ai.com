@@ -86,6 +86,15 @@ export interface DebateStore {
    * `{ deleted: false }`. Points and badges a round already earned stay.
    */
   deleteDebate?(id: string, email: string): Promise<boolean>
+  /**
+   * Remember the REASON doc a round was saved as (`DebateVsBotRecord.savedDocId`),
+   * replacing any earlier one. Resolves `true` when it was linked, `false`
+   * when the user has no round with that id — and, for a host that can
+   * check, when `docId` isn't a file in the user's own files. Same ownership
+   * rule as `deleteDebate`. Not part of the Go port, and optional: without it
+   * (the guest store) `PATCH /vsbot/history` answers `{ linked: false }`.
+   */
+  setSavedDoc?(id: string, docId: number, email: string): Promise<boolean>
   /** Append the bot's turn to a debate's history. Go: `SaveDebateVsBot`. */
   appendMessage?(id: string, message: DebateMessage): Promise<void>
   /**
@@ -186,6 +195,12 @@ export function createInMemoryDebateStore(): DebateStore {
       const debate = debates.get(id)
       if (!debate || debate.email !== email) return false
       return debates.delete(id)
+    },
+    async setSavedDoc(id, docId, email) {
+      const debate = debates.get(id)
+      if (!debate || debate.email !== email) return false
+      debate.savedDocId = docId
+      return true
     },
     async appendMessage(id, message) {
       const debate = debates.get(id)

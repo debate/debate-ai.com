@@ -1,30 +1,27 @@
-# Account data & tool integration (scheduled run, 2026-12-06 l)
+# Account data & tool integration (scheduled run, 2026-12-06 n)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Every open follow-up is taken by an open PR (#2504, #2510–#2515) or waiting on a product/design call, and building
-on those PRs' files would conflict with them. This run takes the dev-docs `debate-webview.mdx` Known gap "the
-homepage strip is fetched once per page load; work saved in another tab shows on the next visit".
+Open PRs #2504–#2521 already hold the other open follow-ups, so this run takes the debate-round dev-docs Known gap
+"the note shows before the account merge settles" (pairing schedule and strategy history deep links).
 
-- [ ] **Continue where you left off refreshes when the tab is shown again** (branch `claude/gifted-babbage-2viypr`, PR #2516):
-      `ContinueWork` (`packages/debate-webview/src/lib/ui/features/ContinueWork.tsx`) reloads on `visibilitychange`
-      once the tab is visible and the last load is at least `RECENT_WORK_REFRESH_MIN_MS` (30 s) old
-      (`isRecentWorkRefreshDue`). New `loadRecentWork` in `recent-work.ts` tells "couldn't load" (`null`: 5xx, bad
-      JSON, network, abort) apart from "signed out" (`[]`: 401/403), so a failed refresh keeps the tiles and signing
-      out in another tab hides them; `fetchRecentWork` now wraps it (unchanged behaviour). Each load aborts the one
-      before it, only the newest sets the tiles, and unmounting aborts and unlistens.
-      - [x] Acceptance: reload on show after the gap; no reload while hidden or inside the gap; failed refresh keeps
-            tiles; 401 hides; stale responses ignored; unmount aborts and stops listening.
-      - [x] Tests: `packages/debate-webview/test/lib/ui/continue-work.test.tsx` (5 new cases) and `recent-work.test.ts`
-            (`loadRecentWork`, `isRecentWorkRefreshDue`). Also brought the stale strip test in line with commit
-            `0cb9ac7b`, which removed the visible heading and the Manage saved work link on purpose (it failed on master).
-      - [x] Docs: `features/app-ui.mdx` (also dropped its mention of the removed **Manage saved work** link), dev-docs
-            `packages/debate-webview.mdx` (how the refresh works; Known gap narrowed).
-      - [x] `bun run typecheck` (33/33) and `bun run build` pass. `bun run test`: 54 failing tests in 30 files vs 55 in
-            31 on the base commit — the same list minus `continue-work.test.tsx`; none touch this change.
+- [ ] **Deep links wait for the account merge before saying "not here"** (branch `claude/gifted-babbage-i6ylis`, PR #2522):
+      `useRoundPairings` / `useStrategyRecommendations` report `settled` once their one-time account merge has
+      finished (signed out and failed loads included); `useLinkedItem(param, ids, settled)` adds `pending` and only
+      reports `missing` after that. `PreRoundBriefingsPanel` and `StrategyPanel` show "Looking for the linked … in
+      your account…" while pending, and the final note says whether the account was checked.
+      - [x] Acceptance: a `?pairing=` / `?strategy=` id that the merge brings in never flashes the missing note; an
+            id nowhere shows the note only after the merge; signed-out/failed merge says the account wasn't checked.
+      - [x] Tests: four "while the account merge runs" cases in each of `PreRoundBriefingsPanel.deep-link.test.tsx`
+            and `StrategyPanel.deep-link.test.tsx` (6 of them fail without the fix), `settled` cases in
+            `useStrategyRecommendations.hook.test.ts`. `packages/debate-round/test`: 160 files, 2337 tests pass.
+      - [x] Docs: dev-docs `packages/debate-round.mdx` (Known gap removed for pairings and strategies),
+            `features/tournaments-debaters.mdx` (briefings), `features/ai-coach.mdx` (Scout-to-Strategy).
+      - [x] `bun run typecheck` (33/33) and `bun run build` (5/5) pass; `bun run test` has the same 55 pre-existing
+            failures in 31 files as master (none in `debate-round`).
       - [ ] Reviewed and merged (In Progress until then).
-- [ ] Follow-up (pre-existing on master, not caused by this run): `packages/debate-webview/test/lib/ui/readme-media.test.ts`
-      fails 2 tests — the root README's badge block now has 30 badges (the test expects 25) and the DOI badge links to
-      `d.ebate.app/journal`, not `doi.org`. Needs the README mirror (`readme-media`) brought up to date.
+- [ ] Follow-up: the same "note before the merge settles" Known gap remains for `CoachMaterialsPanel`
+      (`debate-speech-writer`) and the outcome-chart / practice-rounds deep links, which keep their own
+      `useLinkedItem` copies; each needs its hook to expose `settled` the same way.
 
 # Account data & tool integration (scheduled run, 2026-12-06 g)
 
