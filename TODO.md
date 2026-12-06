@@ -14,6 +14,10 @@ note shows before the account merge settles" for coach materials. (Also synced: 
       - [x] Tests: four "while the account merge runs" cases in `CoachMaterialsPanel.deep-link.test.tsx` (3 of them,
             plus the updated signed-out case, fail without the fix).
       - [x] Docs: dev-docs `packages/debate-speech-writer.mdx` (Known gap removed), `features/ai-coach.mdx`.
+      - [x] `bun run build` (5/5) and `turbo typecheck --filter=@debate-ai/speech-writer` (5/5) pass. The full
+            `bun run typecheck` / `bun run test` fail in this checkout only because the
+            `packages/debate-rankings-sync-data` git submodule isn't initialized (every typecheck error is a missing
+            `debate-rankings-sync-data/config/*.json` import); no failure is in `debate-speech-writer`.
       - [ ] Reviewed and merged (In Progress until then).
 - [ ] Follow-up (remaining from #2522's follow-up): the outcome-chart (`VulnerabilityChartsPanel`) and
       practice-rounds deep links in `debate-practice-drills` keep their own `useLinkedItem` copy without
