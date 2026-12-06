@@ -42,7 +42,7 @@ Takes the 2026-12-06 d follow-up "Manage has no deep link to one rebuttal drill"
 flow summaries and round-wide prep notes in Tool data → Manage — is already open twice, as PRs #2481 and #2486,
 so it was skipped.)
 
-- [ ] **Open one rebuttal drill from Settings → Manage** (branch `claude/gifted-babbage-wh7ld3`): new
+- [ ] **Open one rebuttal drill from Settings → Manage** (branch `claude/gifted-babbage-wh7ld3`, PR #2487): new
       `debate-practice-drills/src/rebuttal-playlists/links.ts` (`REBUTTAL_DRILL_LINK_PARAM = "rebuttalDrill"`,
       `buildRebuttalDrillOpenHref`); `listOwnRebuttalDrillsPage` links each row to
       `/practice/debates?section=drills&rebuttalDrill=<id>`; `RebuttalPlaylistsPanel` outlines and scrolls to that
