@@ -28,6 +28,7 @@ import { and, asc, count, desc, eq, or } from "drizzle-orm";
 import type { getDBFromContext } from "@/lib/database/context";
 import { rebuttalDrills, type RebuttalDrillRow } from "@/lib/database/schema";
 import { CHALLENGE_FORMATS } from "@debate-ai/practice-rounds/src/debate-challenges/types";
+import { buildRebuttalDrillOpenHref, REBUTTAL_DRILLS_PAGE_HREF } from "@debate-ai/practice-rounds/src/rebuttal-playlists/links";
 import type { SavedItem, SavedItemExport, SavedItemsPage } from "./saved-data-items";
 
 type AccountDB = Awaited<ReturnType<typeof getDBFromContext>>;
@@ -42,7 +43,7 @@ export const REBUTTAL_DRILLS_KEY = "rebuttalDrills";
 export const REBUTTAL_DRILLS_TOOL = {
   key: REBUTTAL_DRILLS_KEY,
   label: "Rebuttal drills",
-  href: "/practice/debates?section=drills",
+  href: REBUTTAL_DRILLS_PAGE_HREF,
 } as const;
 
 /** Longest list title for a drill; longer text is clipped with "…" (matches `SQL_TOOL_TITLE_MAX`). */
@@ -174,7 +175,8 @@ export async function countOwnRebuttalDrills(db: AccountDB, userId: string): Pro
  * One most-recently-updated-first page of the caller's drills for the Manage
  * list, in the shape of the other More saved work lists (`{ items, hasMore,
  * deletable: false }`). Each item's `id` is the drill's own (text) id and its
- * link opens the drills board. A non-blank `query` keeps drills whose title
+ * link opens the drills board on that drill (`?rebuttalDrill=<id>`, which
+ * outlines and scrolls to it). A non-blank `query` keeps drills whose title
  * contains it, scanning the newest {@link REBUTTAL_DRILL_SEARCH_SCAN_MAX}.
  * Drills the caller isn't on are never read.
  */
@@ -195,7 +197,7 @@ export async function listOwnRebuttalDrillsPage(
       id: row.id,
       title: rebuttalDrillTitle(row, userId),
       updatedAt: (row.updatedAt instanceof Date ? row.updatedAt : new Date(0)).toISOString(),
-      href: REBUTTAL_DRILLS_TOOL.href,
+      href: buildRebuttalDrillOpenHref(row.id),
     }))
     .filter((item) => !q || item.title.toLowerCase().includes(q));
   const window = q ? items.slice(offset, offset + limit + 1) : items;
