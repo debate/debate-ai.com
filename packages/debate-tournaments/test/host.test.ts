@@ -246,6 +246,17 @@ describe("POST /host/tourns", () => {
     expect(online).toEqual([{ name: "Online", online: 1 }]);
   });
 
+  it("keeps a hybrid tournament's site on a physical venue", async () => {
+    const { status } = await post(
+      "/host/tourns",
+      tournament({ name: "Hybrid Classic", scheduledType: "hybrid", venue: "Main Gym" }),
+      "owner@example.com",
+    );
+    expect(status).toBe(201);
+    const sites = await rows("SELECT name, online FROM site WHERE name = 'Main Gym'");
+    expect(sites).toEqual([{ name: "Main Gym", online: 0 }]);
+  });
+
   it("gives a duplicate name a free webname rather than failing", async () => {
     const first = await post("/host/tourns", tournament({ name: "Clash Cup" }), "owner@example.com");
     const second = await post("/host/tourns", tournament({ name: "Clash Cup" }), "owner@example.com");

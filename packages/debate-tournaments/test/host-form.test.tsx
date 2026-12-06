@@ -47,10 +47,11 @@ describe("HostTournamentPage form", () => {
     await type(field(el, "Ends"), "2031-04-12T17:00");
     await type(field(el, "Registration closes"), "2031-04-01T12:00");
     await type(field(el, "Entry fees are charged in"), "EUR");
-    await click(byText(el, "button", /Virtual/));
-    expect(byText(el, "button", /Virtual/)?.getAttribute("aria-pressed")).toBe("true");
+    await click(byText(el, "button", /Hybrid/));
+    expect(byText(el, "button", /Hybrid/)?.getAttribute("aria-pressed")).toBe("true");
     expect(byText(el, "button", /In-Person/)?.getAttribute("aria-pressed")).toBe("false");
-    await type(field(el, "Venue"), " Online ");
+    expect(byText(el, "button", /Virtual/)?.getAttribute("aria-pressed")).toBe("false");
+    await type(field(el, "Venue"), " Main Gym ");
     await type(field(el, "City"), "Oakland");
     await type(field(el, "State / region"), "CA");
     await type(field(el, "Country"), "US");
@@ -71,8 +72,8 @@ describe("HostTournamentPage form", () => {
     const body = posts[0].body;
     expect(body).toMatchObject({
       name: "Golden Gate Invitational",
-      scheduledType: "virtual",
-      venue: "Online",
+      scheduledType: "hybrid",
+      venue: "Main Gym",
       city: "Oakland",
       state: "CA",
       country: "us",
