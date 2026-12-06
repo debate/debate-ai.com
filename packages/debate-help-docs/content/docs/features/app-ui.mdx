@@ -91,7 +91,10 @@ Hover or focus the Chrome button to see what the extension adds. Find it at
 
 Signed in, the page opens with ==Continue where you left off==: your most
 recently edited documents, flows, rounds and practice debates vs AI, newest
-first, each one click from where you left it. **Manage saved work** jumps to
+first, each one click from where you left it. Come back to the tab after
+saving something in another tab and the row updates on its own (it checks
+again at most every 30 seconds); if that check can't reach the server, the
+tiles you already had stay. Everything you've saved is listed in
 [Saved to your account](#user-settings-saved-to-your-account). The row is
 hidden when you are signed out or have nothing saved yet.
 
@@ -227,7 +230,14 @@ every message on the admin page's Feedback tab and reply by email.
 account== (documents, flows, rounds, practice debates, drill sets and more).
 **Online debates** ==counts the Online Challenges rounds you started or were
 challenged into== and links to Practice Debates → Challenges, where you open
-and manage them.
+and manage them. Its **Manage** list names each one by format, resolution,
+your side and where it stands (==Waiting for a reply==, ==Challenge
+received==, ==In progress==, ==Won==, ==Lost==…), with a search box and an
+**Export** link for each. An export ==holds only your side: your own speeches,
+and your note if you sent the challenge==, never your opponent's speeches.
+There is no Delete: an online debate stays on both debaters' records, so you
+cancel, decline or concede it on the board. **Export all** includes them too,
+but **Restore from export…** doesn't bring them back.
 Signed out, a tool that saves only to your account shows ==Sign in to save==
 in **Where each tool saves** instead of **Saved to account**, and each row's
 line says what happens now: items are saved ==once you sign in==, and synced
@@ -277,9 +287,13 @@ in Coaching → Coach Materials, the next time you open it. Under **Tool data**,
 each synced tool (judge profiles, pinned debates, prep notes…) has an
 **Export** link and a read-only **Manage** list of ==its records, one by one==:
 search them by title, open the tool, or ==export one record== — a file
-**Restore from export…** reads back. A video favorite, hidden video, video
+**Restore from export…** reads back. Each record is named by what it is — a
+dictionary word, an argument, a briefing's tournament and round, a speech
+outcome run's speech — and only a record with nothing to name it by shows its
+tool and id. A video favorite, hidden video, video
 report, speech outcome run or video flow chart ==opens its video==, a public
-playlist opens its playlist page, a docs page flow chart opens that docs
+playlist opens its playlist page, a ==private playlist opens on My Playlists==
+(even on a device that hasn't synced it yet), a docs page flow chart opens that docs
 page, a pinned debate ==opens its round==, a prep note on a flow argument opens
 that flow, a speech summary or a prep note on a whole round ==opens that
 round's summary==, and a speech document link opens its document; every other record
