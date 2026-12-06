@@ -934,7 +934,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     // `{ id: ch_<slug>, name, followedAt }`. Selecting one on My Playlists
     // filters the feed to that channel's videos.
     label: "Followed Video Channels",
-    href: "/videos/favorites",
+    href: "/videos",
     section: "Videos",
     maxRecords: VIDEO_FOLLOWED_CHANNEL_MAX_RECORDS,
     validate: validateFollowedChannelRecord,

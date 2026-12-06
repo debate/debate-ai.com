@@ -204,9 +204,9 @@ export function filterVideoRows(rows: VideoRow[], params: VideoQueryParams): Vid
     }
     if (phrases.length && !competitorMatches(row, phrases)) return false;
     if (tokens.length && !tokens.every((token) => row.searchText.includes(token))) return false;
-    if (params.channel) {
-      const wanted = params.channel.trim().toLowerCase();
-      if (!wanted || row.channel.trim().toLowerCase() !== wanted) return false;
+    const channelFilter = params.channel?.trim();
+    if (channelFilter && row.channel.trim().toLowerCase() !== channelFilter.toLowerCase()) {
+      return false;
     }
     if (
       params.tournament &&
