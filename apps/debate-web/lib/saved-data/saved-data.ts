@@ -19,6 +19,7 @@ import {
   savedTournamentResults,
 } from "../database/schema";
 import { loadUserUsage, type UsageKey } from "../admin/user-usage";
+import { countOwnTopicNotes, TOPIC_NOTES_TOOL } from "./saved-topic-notes";
 
 /**
  * Work kinds Settings counts on its own rather than through the admin usage
@@ -160,16 +161,25 @@ async function loadOwnToolCollections(db: AccountDB, userId: string): Promise<Sa
 
 /**
  * Row counts of the caller's {@link SAVED_SQL_TOOLS} tables, one indexed
- * `count(*)` per table (each has a `user_id` index). Empty tables are dropped.
+ * `count(*)` per table (each has a `user_id` index), plus their topic-board
+ * notes (`topic_notes`, {@link TOPIC_NOTES_TOOL}; not restorable yet, and 0
+ * before the table exists — see `saved-topic-notes.ts`). Empty tables are
+ * dropped.
  */
 async function loadOwnSqlTools(db: AccountDB, userId: string): Promise<SavedSqlTool[]> {
-  const counts = await Promise.all(
-    SAVED_SQL_TOOLS.map(async ({ table, userId: column }) => {
-      const [row] = await db.select({ value: count() }).from(table).where(eq(column, userId));
-      return Number(row?.value ?? 0);
-    }),
-  );
-  return SAVED_SQL_TOOLS.map(({ key, label, href, restorable }, i) => ({ key, label, href, restorable: restorable === true, count: counts[i] }))
+  const [counts, topicNotes] = await Promise.all([
+    Promise.all(
+      SAVED_SQL_TOOLS.map(async ({ table, userId: column }) => {
+        const [row] = await db.select({ value: count() }).from(table).where(eq(column, userId));
+        return Number(row?.value ?? 0);
+      }),
+    ),
+    countOwnTopicNotes(db, userId),
+  ]);
+  return [
+    ...SAVED_SQL_TOOLS.map(({ key, label, href, restorable }, i) => ({ key, label, href, restorable: restorable === true, count: counts[i] })),
+    { key: TOPIC_NOTES_TOOL.key, label: TOPIC_NOTES_TOOL.label, href: TOPIC_NOTES_TOOL.href, restorable: false, count: topicNotes },
+  ]
     .filter((tool) => tool.count > 0)
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 }

@@ -1,3 +1,20 @@
+# Account data & tool integration (scheduled run, 2026-12-06 c)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Earlier slices are open as PRs #2431–#2443, each tracking its own follow-ups. This run takes PR #2443's follow-up
+"a round-wide prep note has no page that opens one round's summary":
+
+- [ ] **Open `/summaries` on one round** (branch `claude/gifted-babbage-ozlfel`, PR #2447, based on master, not stacked):
+      `buildFlowSummaryOpenHref` / `FLOW_SUMMARY_LINK_PARAM` in `debate-practice-drills/src/state/flowSummaries.ts`;
+      `/summaries?round=<roundId>` outlines and scrolls to that round's card (via `useLinkedItem`), and a round with
+      no summary on this device shows a note and starts the "Generate from raw speech text" Round ID on it.
+      `PrepNotesPanel` takes an optional `roundNoteHref`, and `PrepNotesWithIdentity` uses it so a round-wide prep
+      note links back to **Round <id> summary**. In Progress until reviewed and merged.
+- [ ] Follow-up: once #2443 merges, link `flowSummaries` tool records and round-wide `prepNotes` in Settings → Tool
+      data → Manage with `buildFlowSummaryOpenHref` (add them to `LINKED_RECORD_COLLECTIONS`).
+- [ ] Follow-up: `FlowSummariesPanel` reads summaries on mount and on cross-tab `storage` events only; a summary the
+      account merge brings in mid-visit needs a reload before a `?round=` link finds it.
+
 # Site fixes (Alexa, 2026-11-21)
 
 Worked through one at a time; ticked when done on master. The daily school precompute was already on master (school_rankings_snapshots + school seasons); the school directory now rebuilds daily with it.
@@ -30,18 +47,16 @@ Worked through one at a time; ticked when done on master. The daily school preco
 - [x] Docs features sections: merge small pages into one page per section (keep Tournament admin as is)
 - [x] High schools: Niche 2027 position as the only academics rank
 
-# Account data & tools (scheduled request, 2026-12-05)
+# Account data & tool integration (scheduled run, 2026-12-05)
 
-Request: integrate the tools, user settings and the user SQL database so flows, docs and debates save to SQL linked to users, with tools placed where users need them.
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Audit: the core already ships — `user_settings`, `saved_flows`, `saved_rounds`, `documents`,
+`practice_vs_ai_debates`, `saved_tool_records` (every synced tool) and Settings → **Saved to your account**
+(counts, Manage, export, restore). Remaining work is taken as small slices:
 
-Audit: most of this already ships. `user_settings` holds account settings; documents, flows, rounds, word-count rounds, practice debates vs AI, judge decisions, sent speeches and drill sets each have a per-user table; ~80 browser tool stores sync through `saved_tool_records` (catalog: `toolRecordCollections.ts`, guarded by `storage-key-coverage.test.ts`); Settings → Saved to your account counts, lists, exports and restores them. The gaps are per-user SQL tables Settings never shows, plus two stores awaiting a product call. Done one slice per PR:
-
-- [x] Online debates (`debate_challenges`, as challenger or opponent) counted under Settings → Saved to your account, linked to Practice Debates → Challenges; reads 0 rather than failing when the lazily created table is missing (`countOwnOnlineDebates`, branch `claude/gifted-babbage-34fz15`)
-- [ ] Online debates: a read-only **Manage** list (topic, opponent, status, opening the round) and a per-round export
-- [ ] Online debates in **Export all**; Restore needs a product call first, since a round belongs to two debaters
-- [ ] Admin users table: an Online debates column, once `debate_challenges` is created at bootstrap rather than on first use (a missing table would fail the whole usage query)
-- [ ] Show the other per-user SQL work Settings leaves out: `topic_notes`, `judge_own_paradigms`, `practice_challenges`, rebuttal drills/redos as a student
-- [ ] Product call: sync the QwkSearch chat model pick (`chatModelKey`) and Debate Editor plugin settings (`plugin:*`), listed in `AWAITING_DECISION`
+- [x] Settings → Saved to your account → Drill sets → **Manage** search ignored the query and listed every drill set; it now filters by the shown title and pages the matches (`apps/debate-web/lib/saved-data/saved-data-items.ts`, regression test in `saved-data-items.test.ts`). Branch `claude/gifted-babbage-al1mns`.
+- [ ] Follow-up: show account-linked tables outside `SAVED_SQL_TOOLS` in **More saved work** — topic-board notes (`topic_notes`), rebuttal drills (`rebuttal_drills`) and rebuttal redos. They have no `data`/`client_id` columns and are created on first use by their `ensure-tables.ts`, so counting them needs the table guard first and its own title/export shape.
+- [ ] Follow-up: audit tool pages for any that still save only to `localStorage` and are missing from `TOOL_RECORD_COLLECTIONS` (needs a per-tool product check before adding sync).
 
 # Ideas for New Contributors
 

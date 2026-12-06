@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
+import { videoPlaylistLibraryPath } from "@debate-ai/videos"
 import { getDBFromContext } from "@/lib/database/context"
 import { getUserId } from "@/lib/auth/session"
 import { resolvePlaylistAccess } from "@/lib/video-playlists/queries"
@@ -66,6 +67,17 @@ export default async function SharedPlaylistPage({ params }: PageProps) {
           {playlist.ownerName ? ` · by ${playlist.ownerName}` : ""}
           {isOwner ? " · you own this playlist" : ""}
         </p>
+        {isOwner ? (
+          <p className="text-sm">
+            <Link
+              href={videoPlaylistLibraryPath(playlist.id)}
+              className="font-medium text-primary underline-offset-2 hover:underline"
+            >
+              Open in My Playlists
+            </Link>
+            <span className="text-muted-foreground"> to rename it, change its videos or its sharing.</span>
+          </p>
+        ) : null}
       </header>
 
       <section className="mt-8" aria-labelledby="shared-playlist-videos">

@@ -128,6 +128,26 @@ chart is dropped; `savedAt` comes from each device's clock; a page past 48,000 c
 off at that point; there is no summarize-first step, so a very long page relies on the model
 reading the raw sections.
 
+## Opening one playlist by link
+
+`/videos/favorites?playlist=<id>` opens My Playlists on that playlist. Favorites, a pre-made
+playlist and the user's own playlists all work, private ones included, because the link opens the
+user's own copy rather than a public snapshot. Use `videoPlaylistLibraryPath(id)` to build the link
+and `playlistIdFromQuery(raw, userPlaylists)` to read it (both in `src/state/videoPlaylists.ts` and
+exported from the package root). `playlistIdFromQuery` returns `null` for an id this device does not
+know. It never falls back to Favorites, so a bad link does not change the stored selection.
+`usePlaylistFromQuery` (`src/hooks/usePlaylistFromQuery.ts`), mounted in `LecturesPage`, selects
+the playlist once per link and only on My Playlists. It then removes the parameter with
+`router.replace`, so a later dropdown pick survives a reload. An id that is not known yet keeps the
+parameter, and the hook tries again when the playlists change. That is how a playlist made on
+another device opens once the sign-in merge brings it here. The public page
+`/videos/playlists/<id>` shows its owner an **Open in My Playlists** link built this way. Tests:
+`test/playlist-from-query.test.tsx`.
+
+Known gaps: an id that never arrives (a deleted playlist, a link from another account) leaves the
+parameter in the URL with no message. Settings → Tool data → Manage does not link private playlists
+yet. That waits for the per-record links in PR #2441.
+
 ## Package layout
 
 Logic lives under `src/`, grouped by role; tests live under `test/`.
