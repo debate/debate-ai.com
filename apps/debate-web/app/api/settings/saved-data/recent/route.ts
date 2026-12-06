@@ -1,23 +1,24 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getDBFromContext } from "@/lib/database/context"
 import { getUserId } from "@/lib/auth/session"
-import { listOwnRecentItems, RECENT_DEFAULT_LIMIT, RECENT_MAX_LIMIT } from "@/lib/saved-data/saved-data-items"
+import { listRecentSavedWork, parseRecentWorkLimit, RECENT_WORK_MAX_LIMIT } from "@/lib/saved-data/saved-recent-work"
 
 /**
- * GET — the signed-in user's most recently updated docs, flows, rounds and
- *       practice debates in one list, newest first (titles and links only,
- *       no content). Feeds the homepage's "Continue where you left off" strip.
- *       ?limit=<n> — 1..24, default 8.
- *       401 when signed out, so the strip stays hidden.
+ * GET — the signed-in user's newest documents, flows, rounds and practice
+ *       debates in one newest-first list (`{ items: [{ kind, id, title,
+ *       updatedAt, href }] }`), titles and open links only, never content.
+ *     ?limit=<1–25> — how many rows (default 8).
+ *
+ * A static segment, so it wins over the sibling `[kind]` route; `recent` is
+ * not an item kind.
  */
 export async function GET(req: NextRequest) {
-  const rawLimit = req.nextUrl.searchParams.get("limit")
-  const limit = rawLimit === null ? RECENT_DEFAULT_LIMIT : Number(rawLimit)
-  if (!Number.isInteger(limit) || limit < 1 || limit > RECENT_MAX_LIMIT) {
-    return NextResponse.json({ error: `limit must be 1 to ${RECENT_MAX_LIMIT}.` }, { status: 400 })
+  const limit = parseRecentWorkLimit(req.nextUrl.searchParams.get("limit"))
+  if (limit === null) {
+    return NextResponse.json({ error: `Limit must be a whole number from 1 to ${RECENT_WORK_MAX_LIMIT}.` }, { status: 400 })
   }
   const userId = await getUserId()
   if (!userId) return NextResponse.json({ error: "Sign in to see your recent work." }, { status: 401 })
   const db = await getDBFromContext()
-  return NextResponse.json({ items: await listOwnRecentItems(db, userId, limit) })
+  return NextResponse.json({ items: await listRecentSavedWork(db, userId, limit) })
 }

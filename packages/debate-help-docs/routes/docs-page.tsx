@@ -12,7 +12,6 @@ import { MarksMenu } from '../components/guides/highlight-toggle';
 import { VoiceReadButton } from '../components/guides/voice-read-button';
 import { PageAskAI } from '../components/guides/page-ask-ai';
 import { ReferencesPanelButton } from '../components/guides/references-panel';
-import { PageExportMenu } from '../components/guides/export-menu';
 import { DOCS_AI_PROVIDERS } from '../lib/fumadocs/ask-ai-providers';
 import { isSynergySlayerPage, SYNERGY_SLAYER_CLASS } from '../lib/mdx/remark-debate-highlight';
 import { docsConfig } from '../lib/fumadocs/customize-docs';
@@ -178,6 +177,7 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
               providers={DOCS_AI_PROVIDERS}
               githubUrl={githubSourceUrl(page.path)}
               questions={synergySlayer}
+              exports={synergySlayer}
             />
             <SuggestEditsToolbarItem />
             {synergySlayer && (
@@ -190,9 +190,6 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
                 </ToolbarItem>
                 <ToolbarItem label="References">
                   <ReferencesPanelButton />
-                </ToolbarItem>
-                <ToolbarItem label="Export">
-                  <PageExportMenu title={data.title} />
                 </ToolbarItem>
               </>
             )}
