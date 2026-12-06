@@ -219,26 +219,12 @@ describe("pinned toolbar and grid header", () => {
     expect(classes).not.toMatch(/transition-\[padding/)
   })
 
-  it("keeps the header in a sideways-scrolling table, which a sticky header cannot escape", async () => {
-    // jsdom has no layout: the table is wider than its zero-width box.
-    const container = await render()
-    expect(container.querySelector("thead th")!.className).not.toContain("sticky")
-    expect(container.querySelector("table")!.parentElement!.className).toContain("overflow-x-auto")
-  })
-
-  it("pins the column header directly under the toolbar once the table fits", async () => {
+  it("lets column headers scroll with the table instead of sticking under the toolbar", async () => {
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1600)
-    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(52)
     const container = await render()
     const header = container.querySelector<HTMLElement>("thead th")!
-    expect(header.className).toContain("sticky")
-    expect(header.style.top).toBe("52px")
-    // Opaque, and stacked under the toolbar (z-30).
-    expect(header.className).toContain("bg-muted")
-    expect(header.className).toContain("z-20")
-    // No scroll container between the header and the window.
-    const wrapper = container.querySelector("table")!.parentElement!
-    expect(wrapper.className).not.toContain("overflow-x-auto")
-    expect(wrapper.className).toContain("overflow-clip")
+    expect(header.className).not.toContain("sticky")
+    expect(header.style.top).toBe("")
+    expect(container.querySelector("table")!.parentElement!.className).toContain("overflow-x-auto")
   })
 })
