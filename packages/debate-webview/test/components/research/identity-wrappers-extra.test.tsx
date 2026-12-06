@@ -31,7 +31,12 @@ vi.mock("@debate-ai/community", () => {
 
 vi.mock("@debate-ai/team-collaboration", () => {
   const panel = (name: string) => (props: Record<string, unknown>) => (
-    <div data-panel={name} data-id={String(props.signedInContributorId)} data-contributor={String(props.contributorId)} />
+    <div
+      data-panel={name}
+      data-id={String(props.signedInContributorId)}
+      data-contributor={String(props.contributorId)}
+      data-round-href={typeof props.roundNoteHref === "function" ? props.roundNoteHref("Quarters / Aff") : undefined}
+    />
   )
   return {
     BrainstormBoardPanel: panel("BrainstormBoardPanel"),
@@ -96,5 +101,12 @@ describe("research identity wrappers", () => {
   it("ContributorProfileWithIdentity forwards the profile being viewed", () => {
     session.user = null
     expect(renderToStaticMarkup(<ContributorProfileWithIdentity contributorId="c-9" />)).toContain('data-contributor="c-9"')
+  })
+
+  it("PrepNotesWithIdentity links round-wide notes to their flow summary", () => {
+    session.user = null
+    expect(renderToStaticMarkup(<PrepNotesWithIdentity />)).toContain(
+      'data-round-href="/summaries?round=Quarters%20%2F%20Aff"',
+    )
   })
 })

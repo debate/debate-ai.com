@@ -73,4 +73,47 @@ describe("GET /api/settings/saved-data/more/[key]", () => {
     expect((await get("learnDecks", `?id=${theirsId}`)).status).toBe(404);
     expect((await get("learnDecks", "?id=abc")).status).toBe(400);
   });
+
+  describe("topicNotes (topic board notes)", () => {
+    beforeEach(async () => {
+      const at = (minutes: number) => new Date(Date.UTC(2026, 11, 1, 12, minutes));
+      const base = { topicKey: "tariffs", topicText: "Tariffs", kind: "evidence", body: "" };
+      await db.insert(schema.topicNotes).values([
+        { ...base, id: "note-old", userId: "user-1", title: "Rail costs", createdAt: at(1) },
+        { ...base, id: "note-new", userId: "user-1", title: "Heg good", createdAt: at(2) },
+        { ...base, id: "note-theirs", userId: "user-2", title: "Secret", createdAt: at(3) },
+      ]);
+    });
+
+    it("lists only the caller's notes, newest first, read-only, each opening its board", async () => {
+      const res = await get("topicNotes");
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(body).toMatchObject({
+        hasMore: false,
+        deletable: false,
+        items: [
+          { id: "note-new", title: "Evidence: Heg good · Tariffs", href: "/practice/debates?section=topics&topic=Tariffs" },
+          { id: "note-old", title: "Evidence: Rail costs · Tariffs" },
+        ],
+      });
+      expect(JSON.stringify(body)).not.toContain("Secret");
+      expect((await (await get("topicNotes", "?q=rail")).json()).items.map((i: { id: string }) => i.id)).toEqual(["note-old"]);
+    });
+
+    it("downloads one of the caller's notes by its text id, and 404s anyone else's", async () => {
+      const res = await get("topicNotes", "?id=note-old");
+      expect(res.status).toBe(200);
+      expect(res.headers.get("Content-Disposition")).toBe('attachment; filename="moreSavedWork-topicnotes-note-old.json"');
+      expect((await res.json()).moreSavedWork.topicNotes).toMatchObject([{ id: "note-old", title: "Rail costs" }]);
+      expect((await get("topicNotes", "?id=note-theirs")).status).toBe(404);
+      expect((await get("topicNotes", "?id=")).status).toBe(400);
+      expect((await get("topicNotes", `?id=${"x".repeat(65)}`)).status).toBe(400);
+    });
+
+    it("rejects a signed-out caller", async () => {
+      signedInAs = null;
+      expect((await get("topicNotes")).status).toBe(401);
+    });
+  });
 });

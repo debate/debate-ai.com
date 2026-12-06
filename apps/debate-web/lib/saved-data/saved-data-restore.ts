@@ -148,6 +148,7 @@ import {
   savedWordCountRounds,
 } from "../database/schema";
 import { SAVED_SQL_TOOLS } from "./saved-data";
+import { TOPIC_NOTES_KEY, TOPIC_NOTES_TOOL } from "./saved-topic-notes";
 import { ITEM_KINDS, type ItemKind } from "./saved-data-items";
 import { restoreOwnSettings } from "./saved-data-settings";
 
@@ -834,6 +835,10 @@ export async function restoreOwnSqlTools(
   for (const { key, rows } of groups) {
     const known = SAVED_SQL_TOOLS.find((tool) => tool.key === key);
     const tool = Object.hasOwn(RESTORABLE_SQL_TOOLS, key) ? RESTORABLE_SQL_TOOLS[key] : undefined;
+    if (key === TOPIC_NOTES_KEY) {
+      skip(TOPIC_NOTES_TOOL.label, rows.length, "Restore doesn't bring these back yet; they stay in the file.");
+      continue;
+    }
     if (!known) {
       skip(key, rows.length, "This kind of saved work isn't in your account anymore.");
       continue;

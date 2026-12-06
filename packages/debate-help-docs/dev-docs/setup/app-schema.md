@@ -70,7 +70,17 @@ flashcard deck (`learnDecks`) opens `/reason-editor?flashcardDeck=<client_id>`
 `@debate-ai/editor/flashcard-deck-link`), and a flashcard (`learnCards`) opens
 `/reason-editor?flashcard=<client_id>` (mirrors `buildFlashcardOpenHref` in
 `@debate-ai/editor/flashcard-link`). Every table has a per-row link; a row with
-a blank id opens the tool's page. Each "Tool data" row (one `saved_tool_records`
+a blank id opens the tool's page. Topic-board notes (`topic_notes`) are listed
+under "More saved work" too, as **Topic board notes** (key `topicNotes`,
+`lib/saved-data/saved-topic-notes.ts`): they aren't a `SAVED_SQL_TOOLS` record
+store (text `id`, no `client_id` / `data`, created on first use by
+`ensureTopicSignupTables`), so they have their own count, Manage list (title
+`<kind>: <title, body or link> · <resolution>`, link from `topicSignupHref` in
+`@debate-ai/rankings`, `?id=` takes the note's text id), per-table export and
+`moreSavedWork.topicNotes` in **Export all**; every read answers "nothing saved"
+when the table doesn't exist yet. Known gap: **Restore from export…** skips
+topic notes ("Restore doesn't bring these back yet"), and Manage has no Delete
+for them (a note is deleted on its board). Each "Tool data" row (one `saved_tool_records`
 collection) gets the same read-only **Manage** list
 (`GET /api/settings/saved-data/tools/[collection]`,
 `lib/saved-data/saved-tool-record-items.ts`): titles are the first non-blank of
@@ -80,10 +90,17 @@ JSON, falling back to `<tool label> · <client_id>`; search scans the newest
 `{ exportedAt, toolRecords: { <collection>: [record] }, toolRecordsTruncated: false }`,
 which Restore reads back. A collection not in `TOOL_RECORD_COLLECTIONS`, or
 `debateVideoWatchHistory` (`UNLISTED_TOOL_COLLECTIONS`, history), is a 404. No
-delete: each tool's localStorage copy would push the record back. Known gaps:
-every record links to its tool's page, not to the record itself (no tool-record
-collection has a per-record deep link yet), and a collection whose records have
-none of the title fields lists them by id. **Restore from
+delete: each tool's localStorage copy would push the record back. Per-record
+links (`toolRecordItemHref`): a video record (`VIDEO_RECORD_COLLECTIONS`:
+favorites, hidden videos, video reports, speech outcome runs, video flow charts)
+opens `/videos/watch/<videoId>` when the id is a well-formed YouTube id; a
+playlist opens `/videos/playlists/<id>` only when `isPublic` is `true` (the page
+reads the share snapshot, which a never-shared playlist doesn't have); a docs
+page flow chart opens its `pageKey` when that is a same-site path (no `//`,
+`/\`, scheme or whitespace). Known gaps: every other collection's records link
+to the tool's page, not to the record itself, since those tools have no URL that
+opens one record; and a collection whose records have none of the title fields
+lists them by id. **Restore from
   export…** reads back the tables marked `restorable` (`RESTORABLE_SQL_TOOLS` in
   `lib/saved-data/saved-data-restore.ts`: briefings, strategies, outcome charts,
   topic sprints, best-card comments, quick cards, flashcard decks, flashcards,
@@ -913,7 +930,7 @@ _Drizzle export `practiceChallenges`, `schema.ts:2354`._
 
 ### topic_signups
 
-Topic Sign-ups: one account's sign-up to debate or research one resolution. Created on first use by `lib/topic-signups/ensure-tables.ts`. `topic_squads`, `topic_squad_members` and `topic_notes` (research squads, their members, and research added to a topic) share the same `topic_key`.
+Topic Sign-ups: one account's sign-up to debate or research one resolution. Created on first use by `lib/topic-signups/ensure-tables.ts`. `topic_squads`, `topic_squad_members` and `topic_notes` (research squads, their members, and research added to a topic) share the same `topic_key`. A user's own `topic_notes` rows are counted, listed and exported under Settings → Saved to your account → More saved work → Topic board notes (`lib/saved-data/saved-topic-notes.ts`).
 
 _Drizzle exports `topicSignups`, `topicSquads`, `topicSquadMembers`, `topicNotes`._
 
