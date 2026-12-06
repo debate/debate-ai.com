@@ -43,8 +43,8 @@ import {
   type TournamentFormatId,
 } from "./formats";
 
-/** How the rounds are held. Kept in step with the host page's three cards. */
-export const scheduledTypes = ["virtual", "in-person", "long-term-online"] as const;
+/** How the rounds are held. Kept in step with the host page's type cards. */
+export const scheduledTypes = ["virtual", "in-person", "long-term-online", "hybrid"] as const;
 export type ScheduledType = (typeof scheduledTypes)[number];
 
 const eventLevels = ["open", "novice", "jv"] as const;
@@ -228,8 +228,11 @@ function settingsForEvent(
   return settings;
 }
 
-/** Whether a tournament with this shape has any rounds to run online. */
-const isOnline = (type: ScheduledType) => type !== "in-person";
+/**
+ * Whether the site row is marked online. Fully remote types are online;
+ * in-person and hybrid keep a physical venue (hybrid still uses city/venue UI).
+ */
+const isOnline = (type: ScheduledType) => type === "virtual" || type === "long-term-online";
 
 /**
  * Creates a tournament owned by `person`, with one category and event per

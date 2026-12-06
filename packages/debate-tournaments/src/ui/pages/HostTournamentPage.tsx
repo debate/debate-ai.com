@@ -18,7 +18,7 @@
  */
 
 import { useState, type ComponentType, type FormEvent, type ReactNode } from "react";
-import { CalendarRange, Check, Computer, MapPin, Plus, ShieldCheck } from "lucide-react";
+import { CalendarRange, Check, Computer, MapPin, MonitorSmartphone, Plus, ShieldCheck } from "lucide-react";
 import {
   Badge,
   Button,
@@ -37,7 +37,7 @@ import { BackLink, Section, useTournaments } from "../shared";
 import { TOURNAMENT_FORMATS, formatSummary, type TournamentFormat } from "../../host/formats";
 import type { CreateEventInput } from "../client";
 
-export type ScheduledType = "virtual" | "in-person" | "long-term-online";
+export type ScheduledType = "virtual" | "in-person" | "long-term-online" | "hybrid";
 
 interface TournamentTypeOption {
   type: ScheduledType;
@@ -69,7 +69,19 @@ const TOURNAMENT_TYPES: TournamentTypeOption[] = [
     icon: CalendarRange,
     details: "Schedule rounds over an extended period — ideal for online leagues and mail-in style rounds.",
   },
+  {
+    type: "hybrid",
+    title: "Hybrid",
+    description: "Some rounds in person, others online — same tournament.",
+    icon: MonitorSmartphone,
+    details: "Mix of on-site and remote rounds. Use the venue and city for the physical site.",
+  },
 ];
+
+/** Venue placeholder: physical for in-person and hybrid, Online for remote types. */
+function venuePlaceholder(type: ScheduledType): string {
+  return type === "in-person" || type === "hybrid" ? "Glenbrook High School" : "Online";
+}
 
 /** The per-format settings a host can change. */
 interface EventDraft {
@@ -260,7 +272,7 @@ export function HostTournamentPage() {
         </Section>
 
         <Section title="How it is held">
-          <div className="grid gap-4 p-4 md:grid-cols-3">
+          <div className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-4">
             {TOURNAMENT_TYPES.map((option) => {
               const { icon: Icon } = option;
               const active = scheduledType === option.type;
@@ -288,7 +300,7 @@ export function HostTournamentPage() {
               <Input
                 value={venue}
                 onChange={(e) => setVenue(e.target.value)}
-                placeholder={scheduledType === "in-person" ? "Glenbrook High School" : "Online"}
+                placeholder={venuePlaceholder(scheduledType)}
                 maxLength={63}
               />
             </Field>

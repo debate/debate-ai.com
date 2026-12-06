@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CalendarDays, History, MapPin, Plus, Search, ShieldCheck, Trophy } from "lucide-react";
+import { History, Plus, Search, ShieldCheck, Trophy } from "lucide-react";
 import { DEMO_TOURN_ID } from "../../host/demo-account";
 import { FramedOverlay } from "../FramedOverlay";
 import { DebateMajorsCalendar } from "../majors";
@@ -11,8 +11,8 @@ import { Empty, Loaded, useApi, useTournaments, type LinkLike } from "../shared"
 import { RECENT_RESULTS_DAYS, csvParts, csvText, type ActiveCircuit, type OwnedTournament, type UpcomingTournament } from "../client";
 import type { TournamentHrefs } from "../../routes";
 import { RecentResultsSection } from "./RecentResults";
+import { UpcomingTournamentRow } from "./UpcomingTournamentPreview";
 import { StatePicker } from "./StatePicker";
-import { TournamentRegisterButton } from "../TournamentRegisterButton";
 import { UNKNOWN_STATE, normalizeUsState, stateCounts, stateKeyOf } from "../us-states";
 
 /**
@@ -23,13 +23,15 @@ import { UNKNOWN_STATE, normalizeUsState, stateCounts, stateKeyOf } from "../us-
  * while it is underway. Tabroom's own site has its own sidebar row, so it is not
  * framed from here.
  *
- * Above the list, in upcoming mode, sits "Recent results": the tournaments
- * whose results finished in the last week, as expandable rows (see
- * `RecentResults`). The top bar filters by circuit, a collapsible state picker
- * below it by one or more states (see `StatePicker`), and its Results button swaps
- * the list for past tournaments with published results (the last 60 days).
- * Upcoming rows carry their circuits, so that filter runs here; past rows do
- * not, so a circuit there is sent upstream by id (see `pastTournaments`).
+ * Controls live in a sticky floating top bar (actions, circuit, Results, search,
+ * state picker) — no page title or description. Above the list, in upcoming
+ * mode, sits "Recent results": tournaments whose results finished in the last
+ * {@link RECENT_RESULTS_DAYS} days (see `RecentResults`). The bar's Results
+ * button swaps the list for past tournaments with published results (last 60
+ * days). Upcoming rows expand when pairings or elim results are posted (see
+ * `UpcomingTournamentPreview`). Upcoming rows carry their circuits, so that
+ * filter runs here; past rows do not, so a circuit there is sent upstream by id
+ * (see `pastTournaments`).
  */
 export function UpcomingTournamentsPage() {
   const { client, hrefs, Link } = useTournaments();
@@ -83,13 +85,10 @@ export function UpcomingTournamentsPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Tournaments</h1>
-          <p className="text-sm text-muted-foreground">
-            Invitations, pairings and results from Tabroom, plus the tournaments hosted here.
-          </p>
-        </div>
+      <div
+        data-tournaments-toolbar=""
+        className="sticky top-0 z-20 -mx-4 space-y-3 border-b bg-background/90 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/75 md:-mx-6 md:px-6"
+      >
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -111,46 +110,46 @@ export function UpcomingTournamentsPage() {
             Host Tournament
           </Link>
         </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
-        <div className="flex min-w-0 items-center gap-2">
-          <Select value={circuit || ALL} onValueChange={(v) => setCircuit(v === ALL ? "" : v)}>
-            <SelectTrigger aria-label="Filter by circuit" className="w-[11rem] min-w-0 sm:w-[14rem]">
-              <SelectValue>{circuitLabel(circuit, circuitOptions)}</SelectValue>
-            </SelectTrigger>
-            <SelectContent className="max-w-[22rem]">
-              <SelectItem value={ALL}>All circuits</SelectItem>
-              {circuitOptions.length > 0 && <SelectSeparator />}
-              {circuitOptions.map((c) => (
-                <SelectItem key={c.abbr} value={c.abbr} title={c.name}>
-                  {c.name && c.name !== c.abbr ? `${c.abbr} — ${c.name}` : c.abbr}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+          <div className="flex min-w-0 items-center gap-2">
+            <Select value={circuit || ALL} onValueChange={(v) => setCircuit(v === ALL ? "" : v)}>
+              <SelectTrigger aria-label="Filter by circuit" className="w-[11rem] min-w-0 sm:w-[14rem]">
+                <SelectValue>{circuitLabel(circuit, circuitOptions)}</SelectValue>
+              </SelectTrigger>
+              <SelectContent className="max-w-[22rem]">
+                <SelectItem value={ALL}>All circuits</SelectItem>
+                {circuitOptions.length > 0 && <SelectSeparator />}
+                {circuitOptions.map((c) => (
+                  <SelectItem key={c.abbr} value={c.abbr} title={c.name}>
+                    {c.name && c.name !== c.abbr ? `${c.abbr} — ${c.name}` : c.abbr}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowResults((on) => !on)}
+            aria-pressed={showResults}
+            title={showResults ? "Back to upcoming tournaments" : "Past tournaments with published results"}
+            className={buttonVariants({ variant: showResults ? "default" : "outline", className: "h-9 shrink-0" })}
+          >
+            <History aria-hidden />
+            Results
+          </button>
+          <label className="relative w-full min-w-0 sm:flex-1">
+            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" aria-hidden />
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search tournaments, states, circuits…"
+              aria-label="Search tournaments"
+              className="pl-8"
+            />
+          </label>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowResults((on) => !on)}
-          aria-pressed={showResults}
-          title={showResults ? "Back to upcoming tournaments" : "Past tournaments with published results"}
-          className={buttonVariants({ variant: showResults ? "default" : "outline", className: "h-9 shrink-0" })}
-        >
-          <History aria-hidden />
-          Results
-        </button>
-        <label className="relative w-full min-w-0 sm:flex-1">
-          <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" aria-hidden />
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search tournaments, states, circuits…"
-            aria-label="Search tournaments"
-            className="pl-8"
-          />
-        </label>
+        <StatePicker options={stateOptions} selected={states} onChange={setStates} />
       </div>
-      <StatePicker options={stateOptions} selected={states} onChange={setStates} />
       {showResults ? null : <RecentResultsSection tourns={recentRows} state={recent.status === "ready" ? "ready" : "loading"} onShowArchive={() => setShowResults(true)} />}
       {showResults ? (
         <h2 className="text-sm font-medium text-muted-foreground">Results · past tournaments, last 60 days</h2>
@@ -328,53 +327,9 @@ function UpcomingList({
   return (
     <Card className="overflow-hidden">
       <ul className="divide-y">
-        {filtered.map((t) => {
-          const circuitAbbrs = circuitsOf(t);
-          const eventsLabel = csvText(t.events);
-          return (
-            <li key={t.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 p-4 transition-colors hover:bg-accent/60">
-              <Link href={past ? hrefs.results(t.tournId) : hrefs.tournament(t.tournId)} className="flex min-w-0 flex-1 flex-wrap items-start gap-x-4 gap-y-1">
-                <div className="min-w-0 flex-1">
-                  <p className="flex flex-wrap items-center gap-2 font-medium">
-                    {t.name}
-                    {t.source === "hosted" ? <Badge variant="outline">Hosted here</Badge> : null}
-                  </p>
-                  <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
-                    <span className="inline-flex items-center gap-1">
-                      <CalendarDays className="h-3.5 w-3.5" aria-hidden />
-                      {t.fullDates || t.dates}
-                    </span>
-                    {(t.location || t.state) && (
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="h-3.5 w-3.5" aria-hidden />
-                        {[t.location, t.state].filter(Boolean).join(", ")}
-                      </span>
-                    )}
-                    {t.modes && <Badge variant="outline">{t.modes.trim()}</Badge>}
-                  </p>
-                </div>
-                <div className="flex flex-col items-end gap-1 text-right text-xs text-muted-foreground">
-                  {circuitAbbrs.length > 0 && (
-                    <span className="flex flex-wrap justify-end gap-1">
-                      {circuitAbbrs.map((c) => (
-                        <Badge key={c}>{c}</Badge>
-                      ))}
-                    </span>
-                  )}
-                  {eventsLabel && <p className="max-w-[16rem] truncate">{eventsLabel}</p>}
-                  {t.schoolCount ? <p>{t.schoolCount} schools</p> : null}
-                </div>
-              </Link>
-              {!past && (
-                <TournamentRegisterButton
-                  target={{ tournId: t.tournId, tournName: t.name, tournSource: t.source }}
-                  stopRowNavigate
-                  className="shrink-0 self-center"
-                />
-              )}
-            </li>
-          );
-        })}
+        {filtered.map((t) => (
+          <UpcomingTournamentRow key={t.id} tourn={t} past={past} hrefs={hrefs} Link={Link} circuitsLabel={circuitsOf(t)} />
+        ))}
       </ul>
     </Card>
   );

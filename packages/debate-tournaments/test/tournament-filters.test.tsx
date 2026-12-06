@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToString } from "react-dom/server";
 import { TournamentsApp } from "../src/ui";
-import { createTournamentsClient, csvParts, csvText, pastDates, type UpcomingCsvField } from "../src/ui/client";
+import { createTournamentsClient, csvParts, csvText, pastDates, shortRangeDates, type UpcomingCsvField } from "../src/ui/client";
 import { circuitChoices, circuitsOf, filterTournaments } from "../src/ui/pages/UpcomingTournamentsPage";
 
 const row = (name: string, state: string | null, circuits: UpcomingCsvField, events: UpcomingCsvField = null) => ({
@@ -161,14 +161,26 @@ describe("past tournaments and circuits", () => {
     expect(pastDates("2026-10-20 14:00:00", "2026-10-20 23:00:00")).toBe("Oct 20, 2026");
     expect(pastDates(null, null)).toBe("");
   });
+
+  it("formats short recent-results ranges", () => {
+    expect(shortRangeDates("2026-12-02 14:00:00", "2026-12-04 23:00:00")).toBe("Dec 2-4");
+    expect(shortRangeDates("2026-12-02 14:00:00", "2026-12-02 23:00:00")).toBe("Dec 2");
+    expect(shortRangeDates("2026-12-28 14:00:00", "2027-01-02 23:00:00")).toBe("Dec 28, 2026 – Jan 2, 2027");
+    expect(shortRangeDates("2026-11-28 14:00:00", "2026-12-02 23:00:00")).toBe("Nov 28 – Dec 2");
+    expect(shortRangeDates(null, null)).toBe("");
+  });
 });
 
 describe("Tournaments top bar", () => {
-  it("server-renders the state picker, the circuit dropdown and the Results button", () => {
+  it("server-renders a sticky toolbar with filters and no page title", () => {
     const html = renderToString(<TournamentsApp segments={[]} />);
+    expect(html).toContain('data-tournaments-toolbar=""');
+    expect(html).toContain("sticky top-0");
     expect(html).toContain("All states");
     expect(html).toContain('aria-label="Filter by circuit"');
     expect(html).toContain("All circuits");
     expect(html).toContain("Results");
+    expect(html).not.toContain(">Tournaments</h1>");
+    expect(html).not.toContain("Invitations, pairings and results from Tabroom");
   });
 });

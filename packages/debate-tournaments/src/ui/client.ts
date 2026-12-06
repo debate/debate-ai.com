@@ -237,7 +237,7 @@ export interface CreateEventInput {
 export interface CreateTournamentInput {
   name: string;
   webname?: string;
-  scheduledType?: "virtual" | "in-person" | "long-term-online";
+  scheduledType?: "virtual" | "in-person" | "long-term-online" | "hybrid";
   venue?: string;
   city?: string;
   state?: string;
@@ -345,6 +345,8 @@ export interface TournamentsClientOptions {
 const trimBase = (base: string) => base.replace(/\/+$/, "");
 
 const DATE_LABEL = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+const MONTH_DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const DAY_ONLY = new Intl.DateTimeFormat("en-US", { day: "numeric", timeZone: "UTC" });
 
 /** "Oct 3, 2026" or "Oct 3, 2026 – Oct 5, 2026" from a past tournament's start and end. */
 export function pastDates(start?: string | null, end?: string | null): string {
@@ -355,6 +357,26 @@ export function pastDates(start?: string | null, end?: string | null): string {
   const a = fmt(start);
   const b = fmt(end);
   return a && b && a !== b ? `${a} – ${b}` : a || b;
+}
+
+/**
+ * Compact range for Recent results: "Dec 2", "Dec 2-4", "Dec 28 – Jan 2",
+ * or "Dec 28, 2025 – Jan 2, 2026" when the year changes.
+ */
+export function shortRangeDates(start?: string | null, end?: string | null): string {
+  const startMs = tournamentTime(start);
+  const endMs = tournamentTime(end);
+  if (Number.isNaN(startMs) && Number.isNaN(endMs)) return "";
+  if (Number.isNaN(endMs) || startMs === endMs || Number.isNaN(startMs)) {
+    const only = Number.isNaN(startMs) ? endMs : startMs;
+    return MONTH_DAY.format(only);
+  }
+  const a = new Date(startMs);
+  const b = new Date(endMs);
+  if (a.getUTCFullYear() !== b.getUTCFullYear()) return `${DATE_LABEL.format(a)} – ${DATE_LABEL.format(b)}`;
+  if (a.getUTCMonth() !== b.getUTCMonth()) return `${MONTH_DAY.format(a)} – ${MONTH_DAY.format(b)}`;
+  if (a.getUTCDate() === b.getUTCDate()) return MONTH_DAY.format(a);
+  return `${MONTH_DAY.format(a)}-${DAY_ONLY.format(b)}`;
 }
 
 /** The homepage "Recent results" window, in days, measured back from today by a tournament's end date (its start when it has none). */

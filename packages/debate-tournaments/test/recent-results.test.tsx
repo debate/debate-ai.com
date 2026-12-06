@@ -205,7 +205,7 @@ describe("RecentResultsSection", () => {
     const el = await render(<RecentResultsSection tourns={[tourn()]} state="ready" />, contextValue({ client: clientWith(handler(requested)) }));
     expect(text(el)).toContain("Recent results");
     expect(text(el)).toContain("UCLA Invitational");
-    expect(text(el)).toContain("Nov 20, 2026 – Nov 22, 2026");
+    expect(text(el)).toContain("Nov 20-22");
     expect(toggle(el, "Expand tournament UCLA Invitational").getAttribute("aria-expanded")).toBe("false");
     expect(requested).toEqual([]);
   });

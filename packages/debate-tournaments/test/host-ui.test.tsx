@@ -66,6 +66,7 @@ describe("HostTournamentPage", () => {
     expect(html).toContain("Virtual");
     expect(html).toContain("In-Person");
     expect(html).toContain("Long-Term Online");
+    expect(html).toContain("Hybrid");
     expect(html).toContain("Registration closes");
   });
 
