@@ -85,3 +85,26 @@ describe("PrepNotesPanel reply 'Your name' prefill", () => {
     expect(view.container.textContent).toContain("Sounds good");
   });
 });
+
+describe("PrepNotesPanel round-wide note link", () => {
+  it("links a round-wide note's round label when roundNoteHref is supplied", async () => {
+    view = await mount(
+      <PrepNotesPanel roundNoteHref={(roundId) => `/summaries?round=${encodeURIComponent(roundId)}`} />,
+    );
+
+    const link = Array.from(view.container.querySelectorAll("a")).find((a) =>
+      a.textContent?.includes("Round round-1 summary"),
+    );
+    expect(link?.getAttribute("href")).toBe("/summaries?round=round-1");
+  });
+
+  it("keeps a plain round badge without roundNoteHref", async () => {
+    view = await mount(createElement(PrepNotesPanel));
+
+    expect(view.container.textContent).toContain("Round round-1");
+    expect(view.container.textContent).not.toContain("Round round-1 summary");
+    expect(
+      Array.from(view.container.querySelectorAll("a")).some((a) => a.textContent?.includes("Round round-1")),
+    ).toBe(false);
+  });
+});
