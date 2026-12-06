@@ -26,7 +26,7 @@ const repoRoot = path.resolve(import.meta.dirname, "../..");
  * own toolchains) and packages whose measured trees are listed explicitly
  * below: debate-editor commits its assembled `src/` (upstream Debate Editor +
  * patch + overlay); Tabroom lives in `packages/debate-tabroom/src/` and is
- * picked up by the packages/*/src glob like every other package.
+ * picked up by the per-package `src` glob like every other package.
  */
 const EXCLUDED_PACKAGE_DIRS = new Set([
   "debate-editor-cm",
