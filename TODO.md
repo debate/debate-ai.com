@@ -10,14 +10,20 @@ Earlier slices are open as PRs #2431–#2443, each tracking its own follow-ups. 
       no summary on this device shows a note and starts the "Generate from raw speech text" Round ID on it.
       `PrepNotesPanel` takes an optional `roundNoteHref`, and `PrepNotesWithIdentity` uses it so a round-wide prep
       note links back to **Round <id> summary**.
-- [ ] **Link flow summaries and round-wide prep notes in Settings → Tool data → Manage** (scheduled run 2026-12-06 e,
-      branch `claude/gifted-babbage-b6wbki`, PR #2481): #2443 merged, so `LINKED_RECORD_COLLECTIONS` in
+- [x] **Link flow summaries and round-wide prep notes in Settings → Tool data → Manage** (scheduled run 2026-12-06 e,
+      branch `claude/gifted-babbage-b6wbki`, PR #2481, merged): #2443 merged, so `LINKED_RECORD_COLLECTIONS` in
       `apps/debate-web/lib/saved-data/saved-tool-record-items.ts` now sends a `flowSummaries` record (its `roundId`,
       else the row's client id) and a `prepNotes` record with a `roundId` and no `flowId` to
       `buildFlowSummaryOpenHref` (`/summaries?round=<roundId>`). Blank, over-200-character or control-character ids
       and a malformed `flowId` keep the tool page. Tests: `saved-tool-record-items.test.ts`. Docs: `app-ui.mdx`,
-      dev-docs `app-schema.md` and `debate-practice-drills.mdx` (Known gap removed). In Progress until reviewed and
-      merged.
+      dev-docs `app-schema.md` and `debate-practice-drills.mdx` (Known gap removed). Verified: focused tests 25/25,
+      `bun run typecheck` and `bun run build` pass; `bun run test` shows only the 51 failures already on master.
+- [ ] Follow-up (found 2026-12-06 e): master's `bun run test` fails 51 tests in 27 files. These are journal/docs content
+      tests (`docs-*`, `journal-route`, help-docs references/figures/authors), `@debate-ai/tabroom` export paths in
+      `workspace-imports.test.ts`, `RESERVED_USERNAMES` missing `org` in `user-handles.test.ts`, school/tournament logo
+      data, webview routes/README media, `storage-key-coverage` and `RebuttalPlaylistsPanel.flows`. Separately, PR
+      preview builds (**Workers Builds: d-ebate-app**) fail within seconds on every PR while master's passes; the
+      Cloudflare log needs someone with dashboard access. Both make every PR's CI red.
 - [x] Follow-up: `FlowSummariesPanel` reads summaries on mount and on cross-tab `storage` events only; a summary the
       account merge brings in mid-visit needs a reload before a `?round=` link finds it. **No change needed** (checked
       2026-12-06 d): the merge's `writeLocalToolRecords` dispatches a same-tab `storage` event keyed `flowSummaries`,
