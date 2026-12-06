@@ -244,7 +244,14 @@ export function parseRestoreFile(value: unknown): ParsedRestoreFile {
   }
   const toolRecordCount = toolRecords.reduce((sum, group) => sum + group.records.length, 0);
   const sqlToolRowCount = moreSavedWork.reduce((sum, group) => sum + group.rows.length, 0);
-  if (entries.length === 0 && toolRecordCount === 0 && sqlToolRowCount === 0 && settings === null) return { ok: false, error: "This export file has nothing to restore." };
+  if (entries.length === 0 && toolRecordCount === 0 && sqlToolRowCount === 0 && settings === null) {
+    // Online debates (`onlineDebates`, `saved-online-debates.ts`) are exported but never written back.
+    const onlineDebates = value.onlineDebates;
+    if (Array.isArray(onlineDebates) && onlineDebates.length > 0) {
+      return { ok: false, error: "Online debates can't be restored; they stay in the file." };
+    }
+    return { ok: false, error: "This export file has nothing to restore." };
+  }
   if (entries.length > MAX_RESTORE_ITEMS) return { ok: false, error: `This export has more than ${MAX_RESTORE_ITEMS} items; restore it in smaller files.` };
   if (toolRecordCount > MAX_RESTORE_TOOL_RECORDS) return { ok: false, error: `This export has more than ${MAX_RESTORE_TOOL_RECORDS} tool data records; restore it in smaller files.` };
   if (sqlToolRowCount > MAX_RESTORE_SQL_TOOL_ROWS) return { ok: false, error: `This export has more than ${MAX_RESTORE_SQL_TOOL_ROWS} saved work rows; restore it in smaller files.` };
@@ -345,7 +352,9 @@ async function restorePracticeRound(db: AccountDB, userId: string, email: string
   const record = doc.data;
   if (!isValidDebateVsBotRecord(record)) return { restored: false, reason: "Not a valid practice debate." };
   const outcome = record.outcome ?? "";
-  const stored = { ...record, email, outcome: outcome || undefined };
+  // A `savedDocId` names a file in the exporting account, so it never travels.
+  const { savedDocId: _savedDocId, ...portable } = record;
+  const stored = { ...portable, email, outcome: outcome || undefined };
   const data = JSON.stringify(stored);
   if (data.length > MAX_SAVED_PRACTICE_DEBATE_BYTES) return { restored: false, reason: "Too large to save to your account." };
   const startedAt = new Date(record.createdAt * 1000);

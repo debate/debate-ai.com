@@ -12,6 +12,7 @@ import {
 import {
   deleteDebateFromHistory,
   findPrepEvidence,
+  linkRoundDoc,
   listDebateHistoryPage,
   prepareCase,
   saveRoundDebrief,
@@ -259,6 +260,25 @@ describe("browser client error paths and search", () => {
     await expect(deleteDebateFromHistory("d")).rejects.toThrow(/^Couldn't remove this round$/)
     fetchMock.mockResolvedValueOnce(ok({ deleted: true }))
     await expect(deleteDebateFromHistory("d")).resolves.toBeUndefined()
+  })
+
+  it("links a round to its doc with a PATCH, and rejects with the server's message", async () => {
+    fetchMock.mockResolvedValueOnce(ok({ linked: true, docId: 9 }))
+    await expect(linkRoundDoc("d 1", 9, { baseUrl: "/api/vsbot" })).resolves.toBe(true)
+    const [url, init] = fetchMock.mock.lastCall as [string, RequestInit]
+    expect(url).toBe("/api/vsbot/history")
+    expect(init.method).toBe("PATCH")
+    expect(JSON.parse(String(init.body))).toEqual({ debateId: "d 1", docId: 9 })
+    fetchMock.mockResolvedValueOnce(ok({ linked: false }))
+    await expect(linkRoundDoc("d", 9)).resolves.toBe(false)
+    fetchMock.mockResolvedValueOnce(ok(null))
+    await expect(linkRoundDoc("d", 9)).resolves.toBe(false)
+    fetchMock.mockResolvedValueOnce(fail({ error: "This round or file is no longer in your account." }))
+    await expect(linkRoundDoc("d", 9)).rejects.toThrow(
+      "Couldn't link this round to its doc: This round or file is no longer in your account.",
+    )
+    fetchMock.mockResolvedValueOnce(fail(new Error("bad body")))
+    await expect(linkRoundDoc("d", 9)).rejects.toThrow(/^Couldn't link this round to its doc$/)
   })
 
   it("prepareCase posts to /prep and unwraps the brief, or throws with the server's reason", async () => {

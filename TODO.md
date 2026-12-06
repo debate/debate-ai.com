@@ -1,21 +1,27 @@
-# Account data & tool integration (scheduled run, 2026-12-06 k)
+# Account data & tool integration (scheduled run, 2026-12-06 n)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Skipped follow-ups already open as PRs (#2510 storage-key audit, #2511 Manage links, #2512 drill flow tests,
-#2513 Manage titles) and the ones waiting on product or design calls. Takes the 2026-12-06 e follow-up "dev-docs
-still says a summary the account merge brings in mid-visit needs a reload". (Also synced: #2503 has merged.)
+Open PRs #2504–#2521 already hold the other open follow-ups, so this run takes the debate-round dev-docs Known gap
+"the note shows before the account merge settles" (pairing schedule and strategy history deep links).
 
-- [ ] **Account-merged flow summaries show on the open `/summaries` page** (branch `claude/gifted-babbage-9i3not`, PR #2514):
-      no app code change — the behaviour already ships. New `packages/debate-practice-drills/test/
-      FlowSummariesPanel.account-merge.test.tsx` writes through the real `writeLocalToolRecords` and checks the
-      panel re-reads, a `?round=` link's "no saved summary" note clears and the card is outlined and scrolled to
-      once, the prefilled Round ID is kept, and another collection's write is ignored. Removing the merge's
-      same-tab `storage` dispatch fails 3 of its 6 tests.
-      - [x] Docs: dev-docs `packages/debate-practice-drills.mdx` (Known gap replaced by how it works),
-            `features/flow.mdx` (synced summaries appear without a reload).
+- [ ] **Deep links wait for the account merge before saying "not here"** (branch `claude/gifted-babbage-i6ylis`, PR #2522):
+      `useRoundPairings` / `useStrategyRecommendations` report `settled` once their one-time account merge has
+      finished (signed out and failed loads included); `useLinkedItem(param, ids, settled)` adds `pending` and only
+      reports `missing` after that. `PreRoundBriefingsPanel` and `StrategyPanel` show "Looking for the linked … in
+      your account…" while pending, and the final note says whether the account was checked.
+      - [x] Acceptance: a `?pairing=` / `?strategy=` id that the merge brings in never flashes the missing note; an
+            id nowhere shows the note only after the merge; signed-out/failed merge says the account wasn't checked.
+      - [x] Tests: four "while the account merge runs" cases in each of `PreRoundBriefingsPanel.deep-link.test.tsx`
+            and `StrategyPanel.deep-link.test.tsx` (6 of them fail without the fix), `settled` cases in
+            `useStrategyRecommendations.hook.test.ts`. `packages/debate-round/test`: 160 files, 2337 tests pass.
+      - [x] Docs: dev-docs `packages/debate-round.mdx` (Known gap removed for pairings and strategies),
+            `features/tournaments-debaters.mdx` (briefings), `features/ai-coach.mdx` (Scout-to-Strategy).
+      - [x] `bun run typecheck` (33/33) and `bun run build` (5/5) pass; `bun run test` has the same 55 pre-existing
+            failures in 31 files as master (none in `debate-round`).
       - [ ] Reviewed and merged (In Progress until then).
-- Not checked in a real browser: the test runs the panel and the merge's write in jsdom, but not a signed-in
-  session against D1.
+- [ ] Follow-up: the same "note before the merge settles" Known gap remains for `CoachMaterialsPanel`
+      (`debate-speech-writer`) and the outcome-chart / practice-rounds deep links, which keep their own
+      `useLinkedItem` copies; each needs its hook to expose `settled` the same way.
 
 # Account data & tool integration (scheduled run, 2026-12-06 g)
 

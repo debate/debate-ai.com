@@ -165,9 +165,26 @@ otherwise (including a 2xx without a numeric id). `DebateHistory` then calls
 `onOpenDoc(href)` (default: `window.location.assign`). The button is disabled
 while saving, so a double click makes one file; a failure shows under the round.
 
-Known gaps: each click makes a new file (no "already saved as doc" link back);
-the scores are paragraphs rather than a table; there is no bulk "open N rounds
-as one doc".
+After a save, `linkRoundDoc(debateId, docId, { baseUrl })` sends
+`PATCH /vsbot/history` with `{ debateId, docId }`. The handler
+(`linkDebateDoc`) answers 400 for a blank round id or a doc id that isn't a
+positive safe integer (`isSavedDocId`), 404 when the store says no, and
+`{ linked: false }` for a store without `setSavedDoc` (the guest store). The
+app's D1 store only links the caller's own round to a file (not a folder) in
+the caller's own `documents`, and keeps the id in the row's `data` blob as
+`DebateVsBotRecord.savedDocId` (no schema change; a malformed stored value is
+dropped on read). Restore strips `savedDocId`, since a doc id names a file in
+the exporting account. A round with `savedDocId` shows **Open saved doc**,
+which navigates to `reasonDocHref(savedDocId)` without saving, and **Save new
+copy**, which saves and re-links. A failed or refused link still opens the new
+doc — the file is saved either way — and the round keeps **Open as doc**.
+Tests: `test/debate-history-open-doc.test.tsx`, `test/handlers.test.ts`
+(`linkDebateDoc`), the app's `lib/practice-vs-ai/__tests__/store.test.ts`
+(`setSavedDoc`) and `history-route.test.ts`.
+
+Known gaps: a linked doc that was later deleted still shows **Open saved doc**
+(the editor then can't find it; **Save new copy** re-links); the scores are
+paragraphs rather than a table; there is no bulk "open N rounds as one doc".
 
 ## Paging Debate History
 

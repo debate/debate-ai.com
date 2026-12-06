@@ -55,6 +55,31 @@ afterEach(async () => {
   cleanup()
 })
 
+describe("useStrategyRecommendations settled", () => {
+  it("is not settled until the account merge finishes, then settled whatever it found", async () => {
+    let finish!: (records: StrategyRecommendationRecord[] | null) => void
+    list.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    const { renderHook, flush, run, useStrategyRecommendations } = await load()
+    const hook = await renderHook(() => useStrategyRecommendations())
+    await flush()
+    expect(hook.result.current.groups).toEqual([])
+    expect(hook.result.current.settled).toBe(false)
+    await run(() => finish(null))
+    await flush()
+    expect(hook.result.current.settled).toBe(true)
+    expect(hook.result.current.synced).toBe(false)
+  })
+
+  it("is settled after a failed account load", async () => {
+    list.mockRejectedValue(new Error("offline"))
+    const { renderHook, flush, useStrategyRecommendations } = await load()
+    const hook = await renderHook(() => useStrategyRecommendations())
+    await flush()
+    expect(hook.result.current.settled).toBe(true)
+    expect(hook.result.current.synced).toBe(false)
+  })
+})
+
 describe("useStrategyRecommendations signed out", () => {
   it("groups stored history by matchup, newest first, and is not synced", async () => {
     localStorage.setItem(KEY, JSON.stringify([rec("a", "m2", 1), rec("b", "m1", 1), rec("c", "m1", 5)]))
