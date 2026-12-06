@@ -1,3 +1,20 @@
+# Account data & tool integration (scheduled run, 2026-12-06 h)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the dev-docs Known gap "Practice vs AI **Open as doc** makes a new file every click".
+
+- [x] **Practice vs AI rounds remember the doc they were opened as** (branch `claude/gifted-babbage-12xu39`, PR #2521,
+      merged 2026-12-06 as `11cd8cba9`): `PATCH /api/vsbot/history` `{ debateId, docId }` (`linkDebateDoc`,
+      `linkRoundDoc`) keeps `DebateVsBotRecord.savedDocId` in `practice_vs_ai_debates.data` (no schema change); the
+      D1 store links only the caller's own round to a file in the caller's own `documents`. Debate History shows
+      **Open saved doc** and **Save new copy**; Restore strips `savedDocId`. Tests: `debate-history-open-doc`,
+      `handlers` (`linkDebateDoc`), `export-and-client-edge-cases`, app `practice-vs-ai/store`, `history-route`,
+      `saved-data-restore`. Docs: `features/rounds.mdx`, dev-docs `debate-round-practice-ai.mdx`, `app-schema.md`.
+      Verified with `bun run typecheck` and `bun run build`; CI's 55 Vitest failures in 31 files are identical on
+      master, and Workers Builds was red on every open PR at the time (see #2509).
+- [ ] Follow-up: a linked doc that was later deleted still shows **Open saved doc** (the editor then can't find it).
+      `GET /vsbot/history` could drop a `savedDocId` whose `documents` row is gone (one `IN (…)` lookup per page).
+
 # Account data & tool integration (scheduled run, 2026-12-06 n)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -191,7 +208,7 @@ Audit: the core already ships — `user_settings`, `saved_flows`, `saved_rounds`
 - [x] Settings → Saved to your account → Drill sets → **Manage** search ignored the query and listed every drill set; it now filters by the shown title and pages the matches (`apps/debate-web/lib/saved-data/saved-data-items.ts`, regression test in `saved-data-items.test.ts`). Branch `claude/gifted-babbage-al1mns`.
 - [x] Homepage **Continue where you left off** (`ContinueWork` in `debate-webview`) shows the signed-in user's newest docs, flows, rounds and practice debates from `GET /api/settings/saved-data/recent`. PR #2431 (merged). A follow-up removed the duplicate `listOwnRecentItems` helper and its tests that the merge left beside `saved-recent-work.ts`. Branch `claude/gifted-babbage-4b8uhs`.
 - [ ] Follow-up: show account-linked tables outside `SAVED_SQL_TOOLS` in **More saved work** — topic-board notes (`topic_notes`), rebuttal drills (`rebuttal_drills`) and rebuttal redos. They have no `data`/`client_id` columns and are created on first use by their `ensure-tables.ts`, so counting them needs the table guard first and its own title/export shape.
-- [ ] Follow-up: audit tool pages for any that still save only to `localStorage` and are missing from `TOOL_RECORD_COLLECTIONS` (needs a per-tool product check before adding sync).
+- [x] Follow-up: audit tool pages for any that still save only to `localStorage` and are missing from `TOOL_RECORD_COLLECTIONS`. Done by the 2026-12-06 h run: `storage-key-coverage.test.ts` is the audit; it passes again, and none of the stores added since needed sync (the two still awaiting a product call stay in its `AWAITING_DECISION`).
 
 # Ideas for New Contributors
 
