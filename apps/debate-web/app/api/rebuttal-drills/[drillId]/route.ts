@@ -109,7 +109,7 @@ export const PATCH = withRouteErrors(
     const written = await writeDrillState(db, found, result.next);
     if (!written) return NextResponse.json({ error: "This drill just changed — reload and try again." }, { status: 409 });
     if (result.notify.length > 0) {
-      await notifyDrillPlayers(db, result.notify, `${viewer.name} turned in their rebuttal`, `The AI judge is deciding “${found.topic}”.`);
+      await notifyDrillPlayers(db, found.id, result.notify, `${viewer.name} turned in their rebuttal`, `The AI judge is deciding “${found.topic}”.`);
     }
     const row = await advanceDrill(db, written, generate, nowSeconds);
     const [view] = await drillViewsFor(db, [row], userId, nowSeconds);
