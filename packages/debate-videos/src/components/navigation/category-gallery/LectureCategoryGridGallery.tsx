@@ -391,7 +391,7 @@ function GalleryPill({
         aria-current={isSelected ? "page" : undefined}
         className={cn(
           "flex h-full min-w-0 items-center rounded-full border-[0.75px] border-border bg-background shadow-sm transition-colors hover:border-primary/50 hover:bg-accent focus-visible:bg-accent",
-          compact ? "gap-1 px-1.5 py-0.5" : "gap-1.5 px-2 py-1",
+          compact ? "gap-0.5 px-1 py-0.5" : "gap-1.5 px-2 py-1",
           isSelected && "border-primary bg-primary/10 hover:bg-primary/15",
         )}
       >
@@ -404,7 +404,7 @@ function GalleryPill({
         <span
           className={cn(
             "shrink-0 rounded-full bg-muted text-xs font-medium text-muted-foreground",
-            compact ? "px-1 py-px text-[11px] leading-tight" : "px-1.5 py-0.5",
+            compact ? "px-0.5 py-px text-[11px] leading-tight" : "px-1.5 py-0.5",
           )}
         >
           {videoCount}
