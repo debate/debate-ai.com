@@ -1,3 +1,29 @@
+# Account data & tool integration (scheduled run, 2026-12-06 h)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Skipped every follow-up already open as a PR (#2504, #2510–#2516) and the ones waiting on product calls (rebuttal
+redos, Restore rules for shared records, where account-wide actions live). This run takes a gap from dev-docs
+`setup/app-schema.md`: **Online debates** was the only work kind in Saved to your account with a count and no
+Manage list, and Export all left the user's Online Challenges rounds out.
+
+- [ ] **Manage and export Online debates** (branch `claude/gifted-babbage-ji4qgt`): new
+      `apps/debate-web/lib/saved-data/saved-online-debates.ts` lists (searchable, paged, newest first) and exports
+      the `debate_challenges` a user sent **or received**; titles read `<format>: <resolution> · <your side> ·
+      <Waiting for a reply | Challenge received | In progress | Judging | Won | Lost | Declined | Cancelled |
+      Expired>[ vs AI]`. Served by `GET /api/settings/saved-data/onlineDebates` (text `?id=`, DELETE → 405).
+      Exports carry only the caller's seat (`yourSide`, `yourSpeeches`, `note` only when they sent it), never the
+      other debater's id or speeches. Export all adds a top-level `onlineDebates` list; Restore ignores it and
+      says so for a file holding only online debates. Settings → Manage now shows for Online debates, read-only.
+      - [x] Acceptance: owner-scoped on either seat; signed-out → 401; bad/over-long id → 400; someone else's → 404;
+            missing table → nothing saved; truncation reported in Export all.
+      - [x] Tests: new `saved-online-debates.test.ts`, `saved-data-kind-route.test.ts` (onlineDebates cases),
+            webview `saved-data-section.test.tsx`.
+      - [x] Docs: `features/app-ui.mdx`, dev-docs `setup/app-schema.md`.
+      - [ ] Reviewed and merged (In Progress until then).
+- [ ] Follow-up: each Online debates row opens the challenges board, not that challenge. Add a deep link
+      (`?section=challenges&challenge=<id>`) that `ChallengesPanel` outlines and scrolls to via `useLinkedItem`,
+      like `buildRebuttalDrillOpenHref`, then use it in `listOwnOnlineDebatesPage` and the challenge notifications.
+
 # Account data & tool integration (scheduled run, 2026-12-06 g)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."

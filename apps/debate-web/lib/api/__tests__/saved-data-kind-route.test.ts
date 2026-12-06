@@ -85,6 +85,46 @@ describe("/api/settings/saved-data/[kind]", () => {
     });
   });
 
+  describe("onlineDebates", () => {
+    const addChallenge = (id: string, challengerId: string, opponentId: string) =>
+      db.insert(schema.debateChallenges).values({ id, challengerId, opponentId, format: "pf", topic: `Resolved: ${id}`, challengerSide: "aff" });
+
+    it("lists the caller's challenges on either seat, never anyone else's", async () => {
+      await db.insert(schema.user).values({ id: "kai", name: "kai", email: "kai@example.com", createdAt: new Date(), updatedAt: new Date() });
+      await addChallenge("sent", "alex", "sam");
+      await addChallenge("received", "sam", "alex");
+      await addChallenge("theirs", "sam", "kai");
+      const page = await (await get("onlineDebates")).json();
+      expect(page.items.map((i: { id: string }) => i.id).sort()).toEqual(["received", "sent"]);
+      expect(page).toMatchObject({ hasMore: false, deletable: false });
+      const found = await (await get("onlineDebates", "?q=received")).json();
+      expect(found.items.map((i: { id: string }) => i.id)).toEqual(["received"]);
+      signedInAs = null;
+      expect((await get("onlineDebates")).status).toBe(401);
+    });
+
+    it("exports one challenge by its text id, and validates or 404s the rest", async () => {
+      await addChallenge("c-1", "alex", "sam");
+      const file = await get("onlineDebates", "?id=c-1");
+      expect(file.status).toBe(200);
+      expect(file.headers.get("Content-Disposition")).toBe('attachment; filename="onlineDebates-c-1.json"');
+      expect((await file.json()).onlineDebates).toMatchObject([{ id: "c-1", yourSide: "aff", startedByYou: true }]);
+      expect((await get("onlineDebates", "?id=%20")).status).toBe(400);
+      expect((await get("onlineDebates", `?id=${"x".repeat(65)}`)).status).toBe(400);
+      expect((await get("onlineDebates", "?id=nope")).status).toBe(404);
+      signedInAs = "sam";
+      expect((await (await get("onlineDebates", "?id=c-1")).json()).onlineDebates).toMatchObject([{ yourSide: "neg", startedByYou: false }]);
+    });
+
+    it("refuses DELETE with an Allow header and leaves the challenge alone", async () => {
+      await addChallenge("c-1", "alex", "sam");
+      const res = await del("onlineDebates", "?id=c-1");
+      expect(res.status).toBe(405);
+      expect(res.headers.get("Allow")).toBe("GET");
+      expect(await db.select().from(schema.debateChallenges)).toHaveLength(1);
+    });
+  });
+
   describe("DELETE", () => {
     it("404s an unknown kind, refuses read-only kinds with an Allow header, and validates the id", async () => {
       expect((await del("passwords", "?id=1")).status).toBe(404);
