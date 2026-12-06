@@ -11,6 +11,7 @@ import { SQL_TOOL_TITLE_MAX } from "../saved-sql-tool-items";
 import {
   exportOwnToolRecordItem,
   findListableToolCollection,
+  FLOW_SUMMARY_ROUND_ID_MAX,
   LINKED_RECORD_COLLECTIONS,
   listOwnToolRecordItemsPage,
   toolRecordItemHref,
@@ -117,10 +118,37 @@ describe("toolRecordItemHref", () => {
     expect(href("prepNotes", { id: "n1", flowId: "88", boxPath: [] }, "n1")).toBe("/debate?flowId=88");
   });
 
-  it("keeps a round-wide prep note on the tool page", () => {
-    // A round-anchored note's roundId is a Practice Rounds id, not a /debate round.
-    expect(href("prepNotes", { id: "n2", roundId: "1733500000000", text: "Read the K" }, "n2")).toBe("/tool");
+  it("opens a round-wide prep note's round summary", () => {
+    // A round-anchored note's roundId is a Practice Rounds id, so it opens /summaries, not /debate.
+    expect(href("prepNotes", { id: "n2", roundId: "1733500000000", text: "Read the K" }, "n2")).toBe("/summaries?round=1733500000000");
+    expect(href("prepNotes", { id: "n2", roundId: "Round 3 vs. Lex", text: "x" }, "n2")).toBe("/summaries?round=Round%203%20vs.%20Lex");
+    expect(href("prepNotes", { id: "n2", roundId: "a&b=c#d" }, "n2")).toBe("/summaries?round=a%26b%3Dc%23d");
+    expect(href("prepNotes", { id: "n2", roundId: 7 }, "n2")).toBe("/summaries?round=7");
+  });
+
+  it("keeps a prep note on the tool page when it has no usable flow or round id", () => {
     expect(href("prepNotes", { id: "n3", flowId: "abc" }, "123")).toBe("/tool");
+    // A malformed flowId never falls through to the round link.
+    expect(href("prepNotes", { id: "n3", flowId: "abc", roundId: "r1" }, "n3")).toBe("/tool");
+    for (const roundId of ["", "   ", "a\nb", "x".repeat(FLOW_SUMMARY_ROUND_ID_MAX + 1), 0, -1, 1.5, { id: 1 }]) {
+      expect(href("prepNotes", { id: "n4", roundId }, "n4")).toBe("/tool");
+    }
+    // A note's client id is its own id, never a round id.
+    expect(href("prepNotes", { id: "n5" }, "1733500000000")).toBe("/tool");
+  });
+
+  it("opens a flow summary's round on the summaries page", () => {
+    expect(href("flowSummaries", { roundId: "1733500000000", summaries: [] }, "1733500000000")).toBe("/summaries?round=1733500000000");
+    expect(href("flowSummaries", { roundId: " padded ", summaries: [] }, " padded ")).toBe("/summaries?round=%20padded%20");
+    // Falls back to the row's client id, which is the round id.
+    expect(href("flowSummaries", "not json", "r-12")).toBe("/summaries?round=r-12");
+    expect(href("flowSummaries", { summaries: [] }, "r-12")).toBe("/summaries?round=r-12");
+  });
+
+  it("opens the tool page for a flow summary without a usable round id", () => {
+    expect(href("flowSummaries", { summaries: [] }, "  ")).toBe("/tool");
+    expect(href("flowSummaries", { roundId: "a\u0000b" }, "")).toBe("/tool");
+    expect(href("flowSummaries", { roundId: "x".repeat(FLOW_SUMMARY_ROUND_ID_MAX + 1) }, "")).toBe("/tool");
   });
 
   it("opens a speech document link's document", () => {

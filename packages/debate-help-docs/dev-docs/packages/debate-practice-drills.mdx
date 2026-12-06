@@ -90,13 +90,14 @@ device shows a `role="status"` note, and the "Generate from raw speech text"
 form's Round ID starts as the linked id (once; anything typed is kept).
 `debate-webview`'s `PrepNotesWithIdentity` hands `buildFlowSummaryOpenHref` to
 `PrepNotesPanel`'s `roundNoteHref`, so a round-wide prep note sent from this
-page links back to its round's summary.
+page links back to its round's summary. Settings → Tool data → **Manage**
+uses the same helper (`LINKED_RECORD_COLLECTIONS` in
+`apps/debate-web/lib/saved-data/saved-tool-record-items.ts`): each synced
+`flowSummaries` record and each round-wide `prepNotes` record opens its
+round's summary.
 
 Known gaps:
 
-- Settings → Tool data → **Manage** doesn't link `flowSummaries` records or
-  round-wide `prepNotes` here yet; that list's per-record links live on an
-  open PR branch (`LINKED_RECORD_COLLECTIONS`).
 - The panel reads summaries on mount and on cross-tab `storage` events only.
   A summary that the account merge brings in during the visit shows after a
   reload, so the note can stay up until then.

@@ -116,9 +116,14 @@ page flow chart opens its `pageKey` when that is a same-site path (no `//`,
 `/\`, scheme or whitespace); a pinned debate opens `/debate?roundId=<roundId>`,
 a prep note with a `flowId` opens `/debate?flowId=<flowId>` and a speech
 document link opens `/reason-editor?doc=<docId>` (`LINKED_RECORD_COLLECTIONS`;
-positive safe-integer ids only, else the tool page). A round-wide prep note
-keeps the tool page, since its `roundId` is a Practice Rounds id, not a
-`/debate` round. Known gaps: every other collection's records link
+positive safe-integer ids only, else the tool page). A flow summary
+(`flowSummaries`, falling back to the row's client id) and a round-wide prep
+note (a `roundId` and no `flowId`) open `buildFlowSummaryOpenHref(roundId)` —
+`/summaries?round=<roundId>`, URL-encoded — since that `roundId` is a Practice
+Rounds id, not a `/debate` round; it is free text, so any non-blank string up
+to `FLOW_SUMMARY_ROUND_ID_MAX` (200) characters without control characters, or
+a positive integer, counts. A prep note whose `flowId` is malformed keeps the
+tool page rather than falling back to its round. Known gaps: every other collection's records link
 to the tool's page, not to the record itself, since those tools have no URL that
 opens one record; and a collection whose records have none of the title fields
 lists them by id. **Restore from
