@@ -142,10 +142,20 @@ Prep tab sync (`useHubSection`) only rewrites the URL when the user changes
 tab, so the param survives the first render. Tests:
 `test/PreRoundBriefingsPanel.deep-link.test.tsx`.
 
-Known gaps: the note shows before the account merge settles, so a pairing
-that is still syncing reads as missing until it arrives (the note says it may
-still be syncing). The briefing cards themselves (`preRoundBriefings`,
-synced as a tool-record collection) have no per-card link.
+The note waits for the account merge. `useRoundPairings` (and
+`useStrategyRecommendations`, below) return `settled`, which turns `true` once
+the module-level one-time merge resolves — after adopting records, on a 401
+(signed out) or on a failed load. `useLinkedItem(param, ids, settled)` reports
+`pending` (an id not found yet while the merge runs; the panel shows "Looking
+for the linked pairing in your account…") and only reports `missing` after it
+has settled. The missing note then uses the hook's `synced` flag: signed in,
+it says the pairing isn't on this device or in the account; signed out or
+offline, it says the account couldn't be checked. `settled` defaults to
+`true`, for a list with no account merge. Tests: the "while the account merge
+runs" cases in both deep-link test files and `test/useStrategyRecommendations.hook.test.ts`.
+
+Known gaps: the briefing cards themselves (`preRoundBriefings`, synced as a
+tool-record collection) have no per-card link.
 
 ## Strategy history deep links
 
@@ -159,8 +169,10 @@ card is outlined (`aria-current`, `data-linked`) and scrolled into view once;
 an id with no card shows a `role="status"` note. Tests:
 `test/StrategyPanel.deep-link.test.tsx`.
 
-Known gaps: as with pairings, the note shows before the account merge
-settles. A link names one recommendation, not a matchup, so there is no
+The note waits for the account merge the same way as pairings (`settled`
+from `useStrategyRecommendations`).
+
+Known gaps: a link names one recommendation, not a matchup, so there is no
 "open this matchup's history" link.
 
 ## Open flow as doc

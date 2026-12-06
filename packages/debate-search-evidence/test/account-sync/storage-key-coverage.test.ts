@@ -143,6 +143,8 @@ const DEVICE_LOCAL = new Set([
   "dai-chunk-reload-at",
   // Drill ids whose win already paid Debater Level XP on this device; the drills themselves live in D1.
   "rebuttalDrillPaidWins",
+  // Video ids whose ≥20% watch already paid Debater Level XP on this device.
+  "debaterLevelPaidVideoWatches",
   "accountNotifications:lastSeenId",
   "admin:detect-speeches-cursor",
   "admin:speech-analysis-prompt",
@@ -265,6 +267,8 @@ const NOT_LOCAL_STORAGE = new Set([
   // in packages/debate-videos/src/data/open-public.ts, the `/lectures/open_public` URLs), not stores.
   "open_public",
   "open_super_debates",
+  // D1 schema-guard id for `debater_xp_grants` (`ensureSchemaOnce`), not a browser store.
+  "debater-xp-grants",
 ]);
 
 /**

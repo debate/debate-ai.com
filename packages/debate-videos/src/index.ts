@@ -21,6 +21,18 @@ export {
   videoPlaylistSharePath,
 } from "./state/videoPlaylists";
 export {
+  CHANNEL_FOLLOW_LIMIT_MESSAGE,
+  MAX_FOLLOWED_CHANNELS,
+  VIDEO_FOLLOWED_CHANNELS_KEY,
+  channelFollowId,
+  followChannel,
+  isChannelFollowed,
+  listFollowedChannels,
+  setChannelFollowed,
+  unfollowChannel,
+  type FollowedChannel,
+} from "./state/videoFollowedChannels";
+export {
   MOSTLY_WATCHED_PERCENT,
   PARTLY_WATCHED_PERCENT,
   VIDEO_WATCH_HISTORY_KEY,
@@ -40,6 +52,14 @@ export {
   type WatchHistoryEntry,
   type WatchStatus,
 } from "./state/videoWatchHistory";
+export {
+  PAID_VIDEO_WATCH_XP_KEY,
+  VIDEO_WATCHED_ACTIVITY_KIND,
+  VIDEO_WATCH_XP_PERCENT,
+  hasPaidVideoWatchXp,
+  maybeAwardVideoWatchXp,
+  resetPaidVideoWatchXp,
+} from "./state/videoWatchXp";
 export {
   useWatchHistory,
   useWatchHistoryEntry,

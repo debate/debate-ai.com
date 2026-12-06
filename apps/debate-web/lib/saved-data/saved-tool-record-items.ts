@@ -147,10 +147,11 @@ function summaryRoundId(value: unknown): string | null {
 }
 
 /**
- * Collections whose records each name one round, flow or doc that already has
- * a URL of its own, mapped to that URL. The paths mirror `buildRoundOpenHref`
- * and `buildFlowOpenHref` in `@debate-ai/round` (`flow/strategy-sync-notes.ts`)
- * and the documents link in `saved-data-items.ts`.
+ * Collections whose records each name one round, flow, doc or round summary
+ * that already has a URL of its own, mapped to that URL. The paths mirror
+ * `buildRoundOpenHref` and `buildFlowOpenHref` in `@debate-ai/round`
+ * (`flow/strategy-sync-notes.ts`), `buildFlowSummaryOpenHref` in
+ * `@debate-ai/practice-rounds` and the documents link in `saved-data-items.ts`.
  *
  * - A pinned debate (`pinnedDebates`, `{ roundId, pinnedAt }`) opens its round:
  *   the round id is the round's `saved_rounds.client_id`, so it resolves on

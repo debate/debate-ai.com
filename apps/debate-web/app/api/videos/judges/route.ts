@@ -5,14 +5,14 @@ import { ensureTableColumns } from "@/lib/database/ensure-columns";
 import { videos } from "@/lib/database/schema";
 import { tabroomFetch } from "@/lib/judge-paradigms/tabroom";
 import { cacheDecision, cachedDecision, liveDecisionLookup, resolveRoundDecision } from "@/lib/videos/round-decision";
-import { judgesListedInDecision } from "@debate-ai/videos/src/lib/decision-summary";
 import type { RoundDecision } from "@debate-ai/videos/src/lib/round-decision";
 
 /**
  * The judges of one round and which of them squirreled, for video-card
- * "Reveal decision". Same sources as `/api/videos/decision`: the
- * `results_judges` column, names embedded in `judge_decision`, or a live
- * Tabroom / College Debate Results lookup when the round is lookable.
+ * "Reveal decision". Same sources as `/api/videos/decision` via
+ * `resolveRoundDecision`: the `results_judges` column, names embedded in
+ * `judge_decision`, or a live Tabroom / College Debate Results lookup when
+ * the round is lookable (HS Policy / PF / LD need Tabroom for names).
  *
  * Query parameters:
  * - `id` — the YouTube video id
@@ -50,15 +50,10 @@ export async function GET(request: NextRequest) {
       .limit(1);
     if (!row) return respondPanel({ judges: null, squirrels: null }, true);
 
-    if (row.resultsJudges?.trim()) {
-      return respondPanel({ judges: row.resultsJudges, squirrels: row.resultsSquirrels ?? null }, true);
-    }
-
-    const fromDecision = judgesListedInDecision(row.judgeDecision);
-    if (fromDecision.judges) {
-      return respondPanel(fromDecision, true);
-    }
-
+    // Always settle through resolveRoundDecision so lookable HS rounds still
+    // hit Tabroom for judge names when results_judges is empty (even if
+    // judge_decision text already embeds a partial panel). Stored
+    // results_judges short-circuit inside resolveRoundDecision itself.
     const { decision, settled } = await resolveRoundDecision(
       { ...row, seasonYear: row.seasonYear || null },
       liveDecisionLookup({ tabroomFetch: () => tabroomFetch() as never }),

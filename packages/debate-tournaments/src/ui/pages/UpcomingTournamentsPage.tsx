@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { History, Plus, Search, ShieldCheck, Trophy } from "lucide-react";
+import { Coins, History, Plus, Search, ShieldCheck, Trophy } from "lucide-react";
 import { DEMO_TOURN_ID } from "../../host/demo-account";
 import { FramedOverlay } from "../FramedOverlay";
 import { DebateMajorsCalendar } from "../majors";
@@ -23,16 +23,19 @@ import { UNKNOWN_STATE, normalizeUsState, stateCounts, stateKeyOf } from "../us-
  * while it is underway. Tabroom's own site has its own sidebar row, so it is not
  * framed from here.
  *
- * Controls live in a sticky floating top bar (actions, circuit, Results, search,
- * state picker) — no page title or description. Above the list, in upcoming
- * mode, sits "Recent results": tournaments whose results finished in the last
- * {@link RECENT_RESULTS_DAYS} days (see `RecentResults`). The bar's Results
- * button swaps the list for past tournaments with published results (last 60
- * days). Upcoming rows expand when pairings or elim results are posted (see
- * `UpcomingTournamentPreview`). Upcoming rows carry their circuits, so that
- * filter runs here; past rows do not, so a circuit there is sent upstream by id
- * (see `pastTournaments`).
+ * Controls live in a sticky floating top bar (actions including Prediction
+ * Markets, circuit, Results, search, state picker) — no page title or
+ * description. Above the list, in upcoming mode, sits "Recent results":
+ * tournaments whose results finished in the last {@link RECENT_RESULTS_DAYS}
+ * days (see `RecentResults`). The bar's Results button swaps the list for past
+ * tournaments with published results (last 60 days). Upcoming rows expand when
+ * pairings or elim results are posted (see `UpcomingTournamentPreview`).
+ * Upcoming rows carry their circuits, so that filter runs here; past rows do
+ * not, so a circuit there is sent upstream by id (see `pastTournaments`).
  */
+
+/** Play-money prediction markets board (also a Coach Workspace tab). */
+export const PREDICTION_MARKETS_HREF = "/practice/predictions";
 export function UpcomingTournamentsPage() {
   const { client, hrefs, Link } = useTournaments();
   const upcoming = useApi("upcoming", (signal) => client.upcoming(signal));
@@ -82,6 +85,20 @@ export function UpcomingTournamentsPage() {
     const listed = rows.status === "ready" ? rows.data.filter((t) => t.tournId !== DEMO_TOURN_ID) : [];
     return stateCounts(filterTournaments(listed, { query, circuit: showResults ? "" : circuit }), states);
   }, [rows, query, circuit, showResults, states]);
+  // Heatmap when the state picker is open: recent results plus upcoming,
+  // deduped by tournId, narrowed by the same search/circuit as the list.
+  const heatmapTourns = useMemo(() => {
+    const merged = new Map<number, UpcomingTournament>();
+    const add = (list: UpcomingTournament[]) => {
+      for (const t of list) {
+        if (t.tournId === DEMO_TOURN_ID) continue;
+        if (!merged.has(t.tournId)) merged.set(t.tournId, t);
+      }
+    };
+    if (recent.status === "ready") add(recent.data);
+    if (upcoming.status === "ready") add(upcoming.data);
+    return filterTournaments([...merged.values()], { query, circuit });
+  }, [recent, upcoming, query, circuit]);
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-6">
@@ -108,6 +125,14 @@ export function UpcomingTournamentsPage() {
           <Link href={hrefs.host()} className={buttonVariants({ size: "sm" })}>
             <Plus className="mr-1.5 h-4 w-4" />
             Host Tournament
+          </Link>
+          <Link
+            href={PREDICTION_MARKETS_HREF}
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+            title="Bet play-money points on debates, tournament winners and rating moves"
+          >
+            <Coins aria-hidden />
+            Prediction Markets
           </Link>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
@@ -148,7 +173,7 @@ export function UpcomingTournamentsPage() {
             />
           </label>
         </div>
-        <StatePicker options={stateOptions} selected={states} onChange={setStates} />
+        <StatePicker options={stateOptions} selected={states} onChange={setStates} heatmapTourns={heatmapTourns} />
       </div>
       {showResults ? null : <RecentResultsSection tourns={recentRows} state={recent.status === "ready" ? "ready" : "loading"} onShowArchive={() => setShowResults(true)} />}
       {showResults ? (

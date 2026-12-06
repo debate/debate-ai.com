@@ -1,12 +1,12 @@
 /**
  * Which Amplitude key the browser starts with, if any.
  *
- * The key comes only from `NEXT_PUBLIC_AMPLITUDE_API_KEY`, inlined at build
- * time; the GitHub deploy workflow passes the repo variable of the same name.
- * There is no fallback key in the code: a key baked into the bundle outlives
- * the project it belongs to, and Amplitude then answers every batch and the
- * Session Replay config request with "Invalid API key" errors. Without a
- * well-formed key the SDK is never started, so nothing touches the network.
+ * Prefer `NEXT_PUBLIC_AMPLITUDE_API_KEY` inlined at build time (GitHub Actions
+ * passes the repo variable). When the bundle was built without it, the client
+ * loads the same project API key at runtime from `/api/amplitude/config`
+ * (Worker `NEXT_PUBLIC_AMPLITUDE_API_KEY` or `AMPLITUDE_API_KEY`). Only a
+ * well-formed 32-character hex project API key is accepted — a rotated or
+ * placeholder value must not start the SDK.
  */
 const AMPLITUDE_API_KEY_PATTERN = /^[0-9a-f]{32}$/i
 

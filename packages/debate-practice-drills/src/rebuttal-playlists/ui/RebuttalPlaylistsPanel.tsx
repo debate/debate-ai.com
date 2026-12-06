@@ -14,6 +14,11 @@
  *
  * 1. **Your progress** — rank, rebuttals turned in, wins, and the chart.
  * 2. **Your drills** — open drills first (each links to its video page to redo), then judged ones.
+ *    A `?rebuttalDrill=<id>` link (Settings → More saved work → Rebuttal
+ *    drills → Manage, built by `../links.ts`) outlines that drill and scrolls
+ *    to it, adding it to the list when the board would leave it out (cancelled,
+ *    or judged but older than the newest fifteen); an id that isn't on the
+ *    viewer's board shows a note instead.
  * 3. **Playlists** — filterable cards; opening one lists its ten rounds with
  *    Redo Aff / Redo Neg and how many students are waiting on each side.
  *
@@ -23,12 +28,14 @@
  * @module debate-practice-rounds/rebuttal-playlists/ui/RebuttalPlaylistsPanel
  */
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode, type Ref } from "react";
 import { Bot, CheckCircle2, ChevronLeft, ListVideo, Loader2, Mic, PlayCircle, Trophy, Users, X } from "lucide-react";
 
 import { recordDebaterActivity } from "@debate-ai/community";
 import { cn } from "@debate-ai/round/src/ui/lib/utils";
+import { useLinkedItem } from "../../hooks/useLinkedItem";
 import { fetchRebuttalBoard, startRebuttalDrill, updateRebuttalDrill } from "../client";
+import { REBUTTAL_DRILL_LINK_PARAM } from "../links";
 import { PLAYLIST_LEVEL_LABELS, REBUTTAL_PLAYLISTS, findPlaylist, findPlaylistVideo } from "../playlists";
 import { allPlaylistProgress, rebuttalRank, totalRebuttals } from "../progress";
 import { lastRebuttalName } from "../prompts";
@@ -118,9 +125,13 @@ export function drillVideoHref(drill: Pick<RebuttalDrill, "id" | "videoId">, red
 interface DrillCardProps {
   drill: RebuttalDrill;
   onUpdate: (id: string, update: RebuttalDrillUpdate) => Promise<string | null>;
+  /** True when the page's `?rebuttalDrill=` link names this drill: outlined and marked `aria-current`. */
+  linked?: boolean;
+  /** Attached to the linked drill's row so the page can scroll it into view. */
+  itemRef?: Ref<HTMLLIElement>;
 }
 
-function DrillCard({ drill, onUpdate }: DrillCardProps) {
+function DrillCard({ drill, onUpdate, linked = false, itemRef }: DrillCardProps) {
   const playlist = findPlaylist(drill.playlistId);
   const mine = drill.viewerSide === "aff" ? drill.aff : drill.neg;
   const [busy, setBusy] = useState<string | null>(null);
@@ -142,7 +153,13 @@ function DrillCard({ drill, onUpdate }: DrillCardProps) {
   };
 
   return (
-    <li className="flex flex-col gap-3 rounded-lg border border-border p-3" data-testid="rebuttal-drill">
+    <li
+      ref={itemRef}
+      data-testid="rebuttal-drill"
+      data-linked={linked || undefined}
+      aria-current={linked ? "true" : undefined}
+      className={cn("flex flex-col gap-3 rounded-lg border p-3", linked ? "border-primary ring-2 ring-primary/30" : "border-border")}
+    >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-xs text-muted-foreground">
@@ -418,6 +435,8 @@ export function RebuttalPlaylistsPanel({
   }, [refresh]);
 
   const drills = useMemo(() => board?.drills ?? [], [board]);
+  const drillIds = useMemo(() => (load === "ready" ? drills.map((drill) => drill.id) : null), [load, drills]);
+  const linked = useLinkedItem<HTMLLIElement>(REBUTTAL_DRILL_LINK_PARAM, drillIds);
 
   // Pay Debater Level XP once for each newly seen win.
   useEffect(() => {
@@ -479,6 +498,10 @@ export function RebuttalPlaylistsPanel({
 
   const openDrills = drills.filter((drill) => drill.status === "waiting" || drill.status === "writing" || drill.status === "judging");
   const judged = drills.filter((drill) => drill.status === "complete").slice(0, 15);
+  const listed = [...openDrills, ...judged];
+  // A linked drill the list would leave out (cancelled, or an older judged one) is shown last.
+  const linkedDrill = linked.linkedId ? drills.find((drill) => drill.id === linked.linkedId) : undefined;
+  if (linkedDrill && !listed.includes(linkedDrill)) listed.push(linkedDrill);
   const openPlaylist = openId ? findPlaylist(openId) : undefined;
   const openProgress = openPlaylist ? progress.find((entry) => entry.playlistId === openPlaylist.id) : undefined;
   const waitingFor = (videoId: string, side: DrillSide) =>
@@ -543,6 +566,11 @@ export function RebuttalPlaylistsPanel({
             <PlaylistProgressChart playlists={REBUTTAL_PLAYLISTS} progress={progress} onOpen={setOpenId} />
           </div>
         ) : null}
+        {linked.missing ? (
+          <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground" role="status">
+            The linked rebuttal drill isn't on your board. It may belong to another account you're not signed in to.
+          </p>
+        ) : null}
         {notice ? (
           <p className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm" role="status">
             {notice}
@@ -550,12 +578,21 @@ export function RebuttalPlaylistsPanel({
         ) : null}
       </Block>
 
-      {openDrills.length > 0 || judged.length > 0 ? (
+      {listed.length > 0 ? (
         <Block title="Your drills" icon={<Users className="h-4 w-4" />}>
           <ul className="flex flex-col gap-3">
-            {[...openDrills, ...judged].map((drill) => (
-              <DrillCard key={drill.id} drill={drill} onUpdate={onUpdate} />
-            ))}
+            {listed.map((drill) => {
+              const isLinked = drill.id === linked.linkedId;
+              return (
+                <DrillCard
+                  key={drill.id}
+                  drill={drill}
+                  onUpdate={onUpdate}
+                  linked={isLinked}
+                  itemRef={isLinked ? linked.ref : undefined}
+                />
+              );
+            })}
           </ul>
         </Block>
       ) : null}

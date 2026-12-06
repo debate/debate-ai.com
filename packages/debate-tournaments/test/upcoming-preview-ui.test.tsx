@@ -88,6 +88,40 @@ describe("upcoming expandable rows", () => {
     expect(text(el)).toContain("Room 1");
   });
 
+  it("does not show Register on the main upcoming list (detail keeps it)", async () => {
+    const client = clientWith((path) => {
+      if (path.includes("/host/demo")) return { tournId: 1, username: "demo" };
+      if (path.includes("/rest/circuits/active")) return [];
+      if (path.includes("/rest/tourns?")) return [];
+      if (path.endsWith("/pages/invite/upcoming")) {
+        return [
+          {
+            id: "12",
+            tournId: 12,
+            webname: null,
+            name: "List Only Invite",
+            location: null,
+            state: "NY",
+            country: null,
+            start: iso(Date.now() + 2 * day),
+            end: iso(Date.now() + 3 * day),
+          },
+        ];
+      }
+      if (path.includes("/host/tourns")) return new Response("{}", { status: 401 });
+      if (path.endsWith("/rounds")) return [];
+      if (path.endsWith("/results")) return {};
+      return [];
+    });
+
+    const el = await render(<UpcomingTournamentsPage />, contextValue({ client }));
+    await settle(20);
+    expect(text(el)).toContain("List Only Invite");
+    const row = el.querySelector("[data-upcoming-row]");
+    expect(row).toBeTruthy();
+    expect(row!.textContent).not.toMatch(/\bRegister(?:ed)?\b/);
+  });
+
   it("does not offer expand when neither pairings nor results exist", async () => {
     const client = clientWith((path) => {
       if (path.includes("/host/demo")) return { tournId: 1, username: "demo" };

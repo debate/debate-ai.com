@@ -513,6 +513,16 @@ export function SavedDataSection() {
           Export all as JSON
         </a>
       )}
+      {state.status === "ready" && signedIn && (
+        <a
+          href="/api/settings/saved-data?export=settings"
+          download
+          title="Only your account settings (theme, fonts, editor and flow settings, presets…), to restore on another account"
+          className={`mt-3 inline-block text-xs underline${state.summary.total > 0 ? " ml-3" : ""}`}
+        >
+          Export settings
+        </a>
+      )}
       {state.status === "ready" && signedIn && <RestoreSavedData onRestored={() => setReloadKey((k) => k + 1)} />}
       {state.status === "ready" && signedIn && (state.summary.tools?.length ?? 0) > 0 && (
         <>

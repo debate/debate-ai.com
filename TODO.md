@@ -1,3 +1,72 @@
+# Account data & tool integration (scheduled run, 2026-12-06 n)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Open PRs #2504–#2521 already hold the other open follow-ups, so this run takes the debate-round dev-docs Known gap
+"the note shows before the account merge settles" (pairing schedule and strategy history deep links).
+
+- [ ] **Deep links wait for the account merge before saying "not here"** (branch `claude/gifted-babbage-i6ylis`, PR #2522):
+      `useRoundPairings` / `useStrategyRecommendations` report `settled` once their one-time account merge has
+      finished (signed out and failed loads included); `useLinkedItem(param, ids, settled)` adds `pending` and only
+      reports `missing` after that. `PreRoundBriefingsPanel` and `StrategyPanel` show "Looking for the linked … in
+      your account…" while pending, and the final note says whether the account was checked.
+      - [x] Acceptance: a `?pairing=` / `?strategy=` id that the merge brings in never flashes the missing note; an
+            id nowhere shows the note only after the merge; signed-out/failed merge says the account wasn't checked.
+      - [x] Tests: four "while the account merge runs" cases in each of `PreRoundBriefingsPanel.deep-link.test.tsx`
+            and `StrategyPanel.deep-link.test.tsx` (6 of them fail without the fix), `settled` cases in
+            `useStrategyRecommendations.hook.test.ts`. `packages/debate-round/test`: 160 files, 2337 tests pass.
+      - [x] Docs: dev-docs `packages/debate-round.mdx` (Known gap removed for pairings and strategies),
+            `features/tournaments-debaters.mdx` (briefings), `features/ai-coach.mdx` (Scout-to-Strategy).
+      - [x] `bun run typecheck` (33/33) and `bun run build` (5/5) pass; `bun run test` has the same 55 pre-existing
+            failures in 31 files as master (none in `debate-round`).
+      - [ ] Reviewed and merged (In Progress until then).
+- [ ] Follow-up: the same "note before the merge settles" Known gap remains for `CoachMaterialsPanel`
+      (`debate-speech-writer`) and the outcome-chart / practice-rounds deep links, which keep their own
+      `useLinkedItem` copies; each needs its hook to expose `settled` the same way.
+
+# Account data & tool integration (scheduled run, 2026-12-06 g)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the 2026-12-06 e follow-up unblocked by PR #2487 merging: board notifications open the drill they're about.
+(Also synced the tracker: #2481, #2487 and #2489 have merged.)
+
+- [ ] **Rebuttal drill notifications open that drill** (branch `claude/gifted-babbage-hpm41l`, PR #2503):
+      `notifyDrillPlayers(db, drillId, recipients, title, body)` in `apps/debate-web/lib/rebuttal-drills/store.ts`
+      stores `buildRebuttalDrillOpenHref(drillId)` (`/practice/debates?section=drills&rebuttalDrill=<id>`) as each
+      `rebuttal_drill` notification's link — partner joined, rebuttal turned in, drill judged — instead of the bare
+      board. `REBUTTAL_DRILLS_LINK` is now an alias of `REBUTTAL_DRILLS_PAGE_HREF` (still used by Settings).
+      - [x] Acceptance: every notification of a paired drill links to that drill (ids URL-encoded); the AI partner
+            and blank ids are still never notified; nothing is written when no human is left.
+      - [x] Tests: `lib/rebuttal-drills/__tests__/rebuttal-drills-routes.test.ts` (paired-drill links, new
+            `notifyDrillPlayers` case).
+      - [x] Docs: `features/rounds.mdx` (Rebuttal Playlists), dev-docs `packages/debate-practice-drills.mdx` (Known gap
+            replaced: old notifications keep the bare board link).
+      - [ ] Reviewed and merged (In Progress until then).
+- [ ] Follow-up (pre-existing on master, not caused by this run): `bun run test` has 54 failing tests in 30 files —
+      mostly `ENOENT … packages/debate-help-docs/content/journal` (the journal content folder is absent from the
+      checkout while ~20 docs/journal tests still read it), plus the jsdom realm failures already tracked below and
+      `workspace-imports`, `storage-key-coverage`, school/tournament logo and sidebar tests. Needs triage per file.
+
+# Account data & tool integration (scheduled run, 2026-12-06 f)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Skipped the open follow-ups already taken by PRs #2481 / #2486 (flow summaries in Manage) and #2487 (drill deep
+link), and the two waiting on product calls (rebuttal redos, Restore rules for shared records). This run takes the
+dev-docs Known gap "account settings are only in Export all":
+
+- [ ] **Export settings on their own** (branch `claude/gifted-babbage-1j7vq6`, PR #2489): `GET /api/settings/saved-data?export=settings`
+      (`exportOwnSettingsFile` in `apps/debate-web/lib/saved-data/saved-data-settings.ts`) downloads only the caller's
+      portable settings as `{ exportedAt, settings }` (`debate-ai-settings-<date>.json`), which Restore already reads
+      back (fill-only). Settings → Saved to your account shows an **Export settings** link for every signed-in user —
+      Export all is hidden until an item is saved, so a settings-only account had no way to export before.
+      - [x] Acceptance: signed-out → 401; only the caller's settings; `{}` when none saved; round-trips into another
+            account without overwriting its values; link shows signed in with nothing saved, hidden signed out.
+      - [x] Tests: `saved-data-settings.test.ts` (`exportOwnSettingsFile`), new
+            `settings-saved-data-settings-export-route.test.ts`, `saved-data-section.test.tsx`.
+      - [x] Docs: `features/app-ui.mdx`, dev-docs `setup/app-schema.md` (Known gap narrowed).
+      - [x] Reviewed and merged (PR #2489).
+- [ ] Follow-up: a settings-only export could be offered from the Settings page header (next to theme/fonts) as
+      well as from Saved to your account; needs a design call on where account-wide actions live.
+
 # Account data & tool integration (scheduled run, 2026-12-06 c)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -11,19 +80,12 @@ Earlier slices are open as PRs #2431–#2443, each tracking its own follow-ups. 
       `PrepNotesPanel` takes an optional `roundNoteHref`, and `PrepNotesWithIdentity` uses it so a round-wide prep
       note links back to **Round <id> summary**.
 - [x] **Link flow summaries and round-wide prep notes in Settings → Tool data → Manage** (scheduled run 2026-12-06 e,
-      branch `claude/gifted-babbage-b6wbki`, PR #2481, merged): #2443 merged, so `LINKED_RECORD_COLLECTIONS` in
+      branch `claude/gifted-babbage-b6wbki`, PR #2481): #2443 merged, so `LINKED_RECORD_COLLECTIONS` in
       `apps/debate-web/lib/saved-data/saved-tool-record-items.ts` now sends a `flowSummaries` record (its `roundId`,
       else the row's client id) and a `prepNotes` record with a `roundId` and no `flowId` to
       `buildFlowSummaryOpenHref` (`/summaries?round=<roundId>`). Blank, over-200-character or control-character ids
       and a malformed `flowId` keep the tool page. Tests: `saved-tool-record-items.test.ts`. Docs: `app-ui.mdx`,
-      dev-docs `app-schema.md` and `debate-practice-drills.mdx` (Known gap removed). Verified: focused tests 25/25,
-      `bun run typecheck` and `bun run build` pass; `bun run test` shows only the 51 failures already on master.
-- [ ] Follow-up (found 2026-12-06 e): master's `bun run test` fails 51 tests in 27 files. These are journal/docs content
-      tests (`docs-*`, `journal-route`, help-docs references/figures/authors), `@debate-ai/tabroom` export paths in
-      `workspace-imports.test.ts`, `RESERVED_USERNAMES` missing `org` in `user-handles.test.ts`, school/tournament logo
-      data, webview routes/README media, `storage-key-coverage` and `RebuttalPlaylistsPanel.flows`. Separately, PR
-      preview builds (**Workers Builds: d-ebate-app**) fail within seconds on every PR while master's passes; the
-      Cloudflare log needs someone with dashboard access. Both make every PR's CI red.
+      dev-docs `app-schema.md` and `debate-practice-drills.mdx` (Known gap removed). Merged (PR #2481).
 - [x] Follow-up: `FlowSummariesPanel` reads summaries on mount and on cross-tab `storage` events only; a summary the
       account merge brings in mid-visit needs a reload before a `?round=` link finds it. **No change needed** (checked
       2026-12-06 d): the merge's `writeLocalToolRecords` dispatches a same-tab `storage` event keyed `flowSummaries`,
@@ -46,7 +108,45 @@ drills slice (topic-board notes already shipped):
       belongs to a judge and a student, and the student is matched by `student_email` before they have an account —
       and on whether the judge's instructions/feedback belong in the student's export.
 - [ ] Follow-up: Restore doesn't write topic-board notes or rebuttal drills back (both are shared/live records,
-      so a restore needs its own rules); Manage has no deep link to one drill (the board has no `?drill=` param).
+      so a restore needs its own rules). The Manage deep link to one drill is taken by the 2026-12-06 e run below.
+
+# Account data & tool integration (scheduled run, 2026-12-06 e)
+
+Takes the 2026-12-06 d follow-up "Manage has no deep link to one rebuttal drill". (The 2026-12-06 c follow-up —
+flow summaries and round-wide prep notes in Tool data → Manage — is already open twice, as PRs #2481 and #2486,
+so it was skipped.)
+
+- [x] **Open one rebuttal drill from Settings → Manage** (branch `claude/gifted-babbage-wh7ld3`, PR #2487, merged to master): new
+      `debate-practice-drills/src/rebuttal-playlists/links.ts` (`REBUTTAL_DRILL_LINK_PARAM = "rebuttalDrill"`,
+      `buildRebuttalDrillOpenHref`); `listOwnRebuttalDrillsPage` links each row to
+      `/practice/debates?section=drills&rebuttalDrill=<id>`; `RebuttalPlaylistsPanel` outlines and scrolls to that
+      drill via `useLinkedItem`, adds it to **Your drills** when the board would leave it out (cancelled, or judged
+      but older than the newest 15), and shows a note when it isn't on the viewer's board. Tests:
+      `RebuttalPlaylistsPanel.deep-link.test.tsx`, `saved-rebuttal-drills.test.ts`,
+      `settings-saved-data-more-route.test.ts`. Docs: `rounds.mdx`, `app-ui.mdx`, dev-docs `debate-practice-drills.mdx`
+      and `app-schema.md`. Verified with `bun run typecheck`, `bun run build` and the affected Vitest files (37/37);
+      the full suite's 51 failures are identical on master.
+- [ ] Follow-up: board notifications (`REBUTTAL_DRILLS_LINK` in `apps/debate-web/lib/rebuttal-drills/store.ts`)
+      could open the drill they are about with `buildRebuttalDrillOpenHref`. Taken by the 2026-12-06 g run above.
+- [ ] Follow-up (pre-existing, not caused by this run): 10 tests in
+      `debate-practice-drills/test/rebuttal-playlists/RebuttalPlaylistsPanel.flows.test.tsx` fail on master with
+      jsdom 31's `'set value' called on an object that is not a valid instance of HTMLInputElement` from the
+      `type()` helper in `test/helpers/mount.tsx` (it calls the prototype setter of a different realm).
+
+# Account data & tool integration (scheduled run, 2026-12-06 e)
+
+Takes the 2026-12-06 c follow-up unblocked by #2443 merging:
+
+- [x] **Manage links speech summaries and round-wide prep notes** (branch `claude/gifted-babbage-40izdy`, PR #2486, merged):
+      `LINKED_RECORD_COLLECTIONS` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts` now opens a
+      `flowSummaries` record (its `roundId`, else the row's client id) and a round-wide `prepNotes` record (a
+      `roundId`, no `flowId`) at `buildFlowSummaryOpenHref(roundId)` → `/summaries?round=<id>`. Round ids are free
+      text: any non-blank string ≤ `FLOW_SUMMARY_ROUND_ID_MAX` (200) without control characters, or a positive
+      integer; a malformed `flowId` keeps the tool page. Tests: `saved-tool-record-items.test.ts`. Docs:
+      `app-ui.mdx`, dev-docs `app-schema.md` and `packages/debate-practice-drills.mdx` (Known gap removed).
+- [ ] Follow-up: dev-docs `debate-practice-drills.mdx` Known gaps still says a summary the account merge brings in
+      mid-visit needs a reload; 2026-12-06 d found the merge dispatches a same-tab `storage` event the panel accepts.
+      Correct or remove that bullet after confirming in a browser.
 
 # Site fixes (Alexa, 2026-11-21)
 
