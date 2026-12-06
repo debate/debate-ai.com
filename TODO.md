@@ -64,6 +64,22 @@ so it was skipped.)
       jsdom 31's `'set value' called on an object that is not a valid instance of HTMLInputElement` from the
       `type()` helper in `test/helpers/mount.tsx` (it calls the prototype setter of a different realm).
 
+# Account data & tool integration (scheduled run, 2026-12-06 e)
+
+Takes the 2026-12-06 c follow-up unblocked by #2443 merging:
+
+- [ ] **Manage links speech summaries and round-wide prep notes** (branch `claude/gifted-babbage-40izdy`, PR #2486):
+      `LINKED_RECORD_COLLECTIONS` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts` now opens a
+      `flowSummaries` record (its `roundId`, else the row's client id) and a round-wide `prepNotes` record (a
+      `roundId`, no `flowId`) at `buildFlowSummaryOpenHref(roundId)` → `/summaries?round=<id>`. Round ids are free
+      text: any non-blank string ≤ `FLOW_SUMMARY_ROUND_ID_MAX` (200) without control characters, or a positive
+      integer; a malformed `flowId` keeps the tool page. Tests: `saved-tool-record-items.test.ts`. Docs:
+      `app-ui.mdx`, dev-docs `app-schema.md` and `packages/debate-practice-drills.mdx` (Known gap removed).
+      In Progress until reviewed and merged.
+- [ ] Follow-up: dev-docs `debate-practice-drills.mdx` Known gaps still says a summary the account merge brings in
+      mid-visit needs a reload; 2026-12-06 d found the merge dispatches a same-tab `storage` event the panel accepts.
+      Correct or remove that bullet after confirming in a browser.
+
 # Site fixes (Alexa, 2026-11-21)
 
 Worked through one at a time; ticked when done on master. The daily school precompute was already on master (school_rankings_snapshots + school seasons); the school directory now rebuilds daily with it.
