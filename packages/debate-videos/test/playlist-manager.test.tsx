@@ -22,6 +22,7 @@ import {
   readSelectedPlaylistId,
   writeSelectedPlaylistId,
 } from "../src/state/videoPlaylists";
+import { followChannel } from "../src/state/videoFollowedChannels";
 import { listVideoFavorites } from "../src/state/videoLibrary";
 import { resetSignInPrompts, subscribeToSignInPrompts } from "@debate-ai/research-evidence/src/account-sync/sign-in-prompt";
 import { setToolRecordSyncEnabled } from "@debate-ai/research-evidence/src/account-sync/tool-record-mirror";
@@ -158,6 +159,33 @@ describe("PlaylistManager dropdown", () => {
   it("falls back to Favorites when the stored playlist no longer exists", async () => {
     localStorage.setItem(VIDEO_SELECTED_PLAYLIST_KEY, "pl_deleted_elsewhere");
     mounted = await mount(<PlaylistManager />);
+    expect(trigger().textContent).toContain("Favorites");
+  });
+
+  it("lists followed channels and can unfollow the selected one", async () => {
+    followChannel("Victory Briefs");
+    mounted = await mount(<PlaylistManager videoCount={2} />);
+    await openDropdown();
+
+    const labels = optionLabels();
+    expect(labels).toContain("Victory Briefs");
+    const groupNames = [...document.querySelectorAll('[role="listbox"] [role="group"]')].map((group) =>
+      group.getAttribute("aria-labelledby")
+        ? document.getElementById(group.getAttribute("aria-labelledby")!)?.textContent
+        : null,
+    );
+    expect(groupNames).toEqual(["My playlists", "Followed channels", "Pre-made playlists"]);
+
+    await choose("Victory Briefs");
+    expect(readSelectedPlaylistId()).toBe("ch_victory-briefs");
+    expect(document.querySelector('[data-testid="playlist-summary"]')?.textContent).toContain(
+      "1 of 50 followed channels",
+    );
+    expect(document.querySelector('[data-testid="unfollow-channel"]')).not.toBeNull();
+
+    await click(document.querySelector<HTMLButtonElement>('[data-testid="unfollow-channel"]')!);
+    await click(document.querySelector<HTMLButtonElement>('[data-testid="confirm-unfollow-channel"]')!);
+    expect(readSelectedPlaylistId()).toBe(FAVORITES_PLAYLIST_ID);
     expect(trigger().textContent).toContain("Favorites");
   });
 });

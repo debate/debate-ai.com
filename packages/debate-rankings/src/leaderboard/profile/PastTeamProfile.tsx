@@ -4,8 +4,10 @@
  * debatedata table, the NDT's history or the CEDA champions list. The data is
  * limited to what those sources kept — each season's rank and rating on
  * debatedata's own scale, NDT results, CEDA titles — then each debater's
- * high school TOC and NDCA policy results with their partner and level, and
- * the library's videos of the team. See `pastTeamHelpers.ts` for the matching.
+ * high school Policy season ranks (Extinction.GG, 2015-16 on) and TOC/NDCA
+ * policy results with their partner and level, including different high
+ * school partners, and the library's videos of the team. See
+ * `pastTeamHelpers.ts` and `pastTeamHsSeasons.ts` for the matching.
  * @module leaderboard/profile/PastTeamProfile
  */
 
@@ -42,6 +44,13 @@ import { schoolHref } from "./rankingProfileHelpers"
 import { ProfileCaselistTeam } from "./ProfileCaselistTeam"
 import { findPastTeamProfile, pastTeamVideoSearch, type PastTeamProfile } from "./pastTeamHelpers"
 import { highSchoolIndex, highSchoolPlaceLabel, type NdtHighSchoolResult } from "./ndtAllSeasons"
+import {
+  collegePartnerNames,
+  loadPastTeamHsSeasons,
+  pastTeamHsNationals,
+  pastTeamHsSeasonYears,
+  type PastTeamHsSeason,
+} from "./pastTeamHsSeasons"
 
 let highSchoolOf: ((debater: string) => NdtHighSchoolResult[]) | null = null
 
@@ -144,6 +153,113 @@ function SeasonsTable({ team }: { team: PastTeamProfile }) {
   )
 }
 
+/**
+ * Each college partner's Extinction.GG HS Policy ranks for their high school
+ * years, including seasons with a different partner.
+ */
+function usePastTeamHsSeasons(team: PastTeamProfile, nationals: readonly NdtHighSchoolResult[]): PastTeamHsSeason[] {
+  const yearsKey = useMemo(
+    () => pastTeamHsSeasonYears(nationals, team.seasons).join(","),
+    [nationals, team.seasons],
+  )
+  const debatersKey = useMemo(() => collegePartnerNames(team).join("|"), [team.name, team.ndt, team.ceda])
+  const [rows, setRows] = useState<PastTeamHsSeason[]>([])
+
+  useEffect(() => {
+    const debaters = collegePartnerNames(team)
+    const years = yearsKey ? yearsKey.split(",").map(Number) : []
+    if (debaters.length === 0 || years.length === 0) {
+      setRows([])
+      return
+    }
+    let cancelled = false
+    loadPastTeamHsSeasons(debaters, years).then((loaded) => {
+      if (!cancelled) setRows(loaded)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [debatersKey, yearsKey, team])
+
+  return rows
+}
+
+/**
+ * High school Policy seasons (ranks) and TOC/NDCA nationals for both partners,
+ * placed under the college Past seasons table.
+ */
+function HighSchoolSeasons({ team }: { team: PastTeamProfile }) {
+  const nationals = useMemo(() => {
+    highSchoolOf ??= highSchoolIndex()
+    return pastTeamHsNationals(team, highSchoolOf)
+  }, [team.name, team.ndt, team.ceda])
+  const ranks = usePastTeamHsSeasons(team, nationals)
+  if (ranks.length === 0 && nationals.length === 0) return null
+  return (
+    <section className="mt-6" data-testid="past-team-hs-seasons">
+      <h2 className="mb-1 text-lg font-semibold text-foreground">High school seasons</h2>
+      <p className="mb-2 text-sm text-muted-foreground">
+        Each partner&apos;s high school Policy ranks (2015-16 on) and Tournament of Champions / NDCA national
+        championship policy results, including seasons with a different partner.
+      </p>
+      {ranks.length > 0 && (
+        <div className="mb-4 overflow-x-auto rounded-lg border bg-card shadow-sm">
+          <Table className="text-sm">
+            <TableHeader className="bg-muted/50">
+              <TableRow>
+                <TableHead>Season</TableHead>
+                <TableHead>Debater</TableHead>
+                <TableHead>Partners</TableHead>
+                <TableHead>School</TableHead>
+                <TableHead className="text-right">Rank</TableHead>
+                <TableHead className="text-right">TOC bids</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {ranks.map((row) => (
+                <TableRow key={`${row.year}-${row.debater}-${row.name}-${row.rank}`}>
+                  <TableCell className="tabular-nums">{seasonLabel(String(row.year))}</TableCell>
+                  <TableCell>{row.debater}</TableCell>
+                  <TableCell>{row.partners.length > 0 ? row.partners.join(" & ") : "—"}</TableCell>
+                  <TableCell>{row.school}</TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    #{row.rank}
+                    <span className="text-muted-foreground"> / {row.fieldSize}</span>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">{row.bids}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+      {nationals.length > 0 && (
+        <ul className="space-y-0.5 text-sm">
+          {nationals.map((result) => (
+            <li
+              key={`${result.tournament}-${result.year}-${result.place}-${result.rank ?? ""}-${result.debater}-${result.partners.join("&")}`}
+              className="flex flex-wrap items-baseline gap-x-2"
+            >
+              <span className="tabular-nums text-foreground">{result.year}</span>
+              <Badge
+                variant={result.place === "Champion" || result.place === "Co-champion" ? "default" : "secondary"}
+                className="text-xs"
+              >
+                {result.tournament} {highSchoolPlaceLabel(result)}
+              </Badge>
+              <span className="text-foreground">
+                {result.debater}
+                {result.partners.length > 0 && <> with {result.partners.join(" & ")}</>}
+              </span>
+              <span className="text-xs text-muted-foreground">{result.school}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
 /** The team's NDT results and CEDA titles. */
 function NationalsResults({ team }: { team: PastTeamProfile }) {
   if (team.ndt.length === 0 && team.ceda.length === 0) return null
@@ -177,51 +293,6 @@ function NationalsResults({ team }: { team: PastTeamProfile }) {
                 .filter(Boolean)
                 .join(" · ")}
             </span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
-/** Each debater's high school TOC and NDCA policy results, with their partner then and how far they got. */
-function HighSchoolResults({ team }: { team: PastTeamProfile }) {
-  const results = useMemo(() => {
-    highSchoolOf ??= highSchoolIndex()
-    const lookup = highSchoolOf
-    return team.name
-      .split(/\s*(?:&|\/| and )\s*/i)
-      .map((name) => name.trim())
-      .filter(Boolean)
-      .flatMap((name) => lookup(name))
-      .sort((a, b) => a.year - b.year || a.debater.localeCompare(b.debater))
-  }, [team.name])
-  if (results.length === 0) return null
-  return (
-    <section className="mt-6">
-      <h2 className="mb-1 text-lg font-semibold text-foreground">High school</h2>
-      <p className="mb-2 text-sm text-muted-foreground">
-        Tournament of Champions and NDCA national championship policy results, with each debater&apos;s partner
-        and how far they got, matched by full name.
-      </p>
-      <ul className="space-y-0.5 text-sm">
-        {results.map((result) => (
-          <li
-            key={`${result.tournament}-${result.year}-${result.place}-${result.rank ?? ""}-${result.debater}`}
-            className="flex flex-wrap items-baseline gap-x-2"
-          >
-            <span className="tabular-nums text-foreground">{result.year}</span>
-            <Badge
-              variant={result.place === "Champion" || result.place === "Co-champion" ? "default" : "secondary"}
-              className="text-xs"
-            >
-              {result.tournament} {highSchoolPlaceLabel(result)}
-            </Badge>
-            <span className="text-foreground">
-              {result.debater}
-              {result.partners.length > 0 && <> with {result.partners.join(" & ")}</>}
-            </span>
-            <span className="text-xs text-muted-foreground">{result.school}</span>
           </li>
         ))}
       </ul>
@@ -285,8 +356,8 @@ export function PastTeamProfileView({ team }: { team: PastTeamProfile }) {
         </header>
       </div>
       <SeasonsTable team={team} />
+      <HighSchoolSeasons team={team} />
       <NationalsResults team={team} />
-      <HighSchoolResults team={team} />
       <ProfileVideos search={pastTeamVideoSearch(team)} />
       {/* Past teams are college policy: the NDT/CEDA caselist, every season it covers. */}
       <ProfileCaselistTeam dataset="cpd" school={team.school} team={team.name} />

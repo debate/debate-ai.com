@@ -67,6 +67,7 @@ import { WatchToolbar } from "../../components/videos/watch/WatchToolbar"
 import { GetEmbedCodeDialog } from "../../components/videos/watch/GetEmbedCodeDialog"
 import { PlayerIconButton } from "../../components/videos/player/PlayerIconButton"
 import { AddToPlaylistButton, addToPlaylistLabel } from "../../components/videos/playlists/AddToPlaylistButton"
+import { FollowChannelButton } from "../../components/videos/playlists/FollowChannelButton"
 import { VideoDateBadge } from "../../components/videos/card/VideoDateBadge"
 import { seasonYearForDate } from "../../data/video-rows"
 import { WatchSidePanel, type WatchSideTab } from "../../components/videos/watch/WatchSidePanel"
@@ -1099,14 +1100,25 @@ export function VideoWatchPage({
         <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium tabular-nums cursor-default">
           <ViewCount views={viewCount} icon={<Eye className="h-3 w-3" />} />
         </span>
-      </TooltipTrigger>
-      <TooltipContent>
-        <div className="text-sm space-y-1">
-          <p className="font-medium">{channel}</p>
-          <p className="text-muted-foreground">{formatVideoDate(date, "full")}</p>
-        </div>
-      </TooltipContent>
-    </Tooltip>
+      )}
+      <FormatBadge style={formatStyle} />
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium tabular-nums cursor-default">
+            <ViewCount views={viewCount} icon={<Eye className="h-3 w-3" />} />
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>
+          <div className="text-sm space-y-1">
+            <p className="font-medium">{channel}</p>
+            <p className="text-muted-foreground">
+              {formatVideoDate(date, "full")}
+            </p>
+          </div>
+        </TooltipContent>
+      </Tooltip>
+      {channel.trim() !== "" && <FollowChannelButton channel={channel} showLabel />}
+    </div>
   )
 
   const page = (

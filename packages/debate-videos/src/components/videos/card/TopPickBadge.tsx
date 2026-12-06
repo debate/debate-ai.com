@@ -6,6 +6,8 @@
 "use client"
 
 import * as React from "react"
+import Image from "next/image"
+import { IconTrophyGoat } from "@debate-ai/icons/app-icons"
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../../ui/primitives/tooltip"
 import { getTopPickBadgeInfo, type TopPickBadgeInfo } from "../../../lib/topPickBadges"
 import { getTournamentBadge, getTournamentLogo } from "./tournamentLogos"
@@ -17,6 +19,9 @@ import {
   useNdtAllTimeRanks,
   type NdtAllTimeRankLookup,
 } from "@debate-ai/rankings/src/leaderboard/profile/useNdtAllTimeRanks"
+
+/** Pixel size of the default GOAT trophy trigger by {@link TopPickBadgeProps.size}. */
+const TROPHY_PX = { xs: 14, sm: 16, md: 20, lg: 24 } as const
 
 export interface TopPickBadgeProps {
   /** YouTube video ID used for badge lookup. */
@@ -37,12 +42,12 @@ export interface TopPickBadgeProps {
   size?: "xs" | "sm" | "md" | "lg"
   /** Additional CSS class names for the trigger element. */
   className?: string
-  /** Optional custom trigger content (defaults to 🎖️ emoji). */
+  /** Optional custom trigger content (defaults to the GOAT trophy SVG). */
   children?: React.ReactNode
 }
 
 /**
- * Top Pick badge that renders a medal icon and shows a rich tooltip on hover
+ * Top Pick badge that renders the GOAT trophy and shows a rich tooltip on hover
  * declaring the video as "Greatest of All Time" and listing its teams as
  * "Hall of Fame Debaters" with their chronological badge number (#001 onwards).
  * Each college team also shows its all-time NDT ranks (the "All seasons: NDT
@@ -87,11 +92,12 @@ export function TopPickBadge({
     : null
 
   const sizeClasses = {
-    xs: "px-1 py-0.5 rounded text-xs leading-none bg-amber-500/80 border border-amber-300/90 shadow-sm hover:scale-105",
-    sm: "p-1 text-sm rounded hover:bg-amber-500/20",
-    md: "px-2 py-1 rounded text-base backdrop-blur-md bg-amber-500/80 border border-amber-300/90 shadow-lg hover:scale-105",
-    lg: "px-2.5 py-1.5 rounded text-xl backdrop-blur-md bg-amber-500/80 border border-amber-300/90 shadow-lg hover:scale-105",
+    xs: "p-0.5 rounded bg-amber-500/80 border border-amber-300/90 shadow-sm hover:scale-105",
+    sm: "p-0.5 rounded hover:bg-amber-500/20",
+    md: "p-1 rounded backdrop-blur-md bg-amber-500/80 border border-amber-300/90 shadow-lg hover:scale-105",
+    lg: "p-1.5 rounded backdrop-blur-md bg-amber-500/80 border border-amber-300/90 shadow-lg hover:scale-105",
   }
+  const trophyPx = TROPHY_PX[size]
 
   return (
     <Tooltip delayDuration={150} open={open} onOpenChange={setOpen}>
@@ -108,7 +114,17 @@ export function TopPickBadge({
             e.stopPropagation()
           }}
         >
-          {children ?? "🎖️"}
+          {children ?? (
+            <Image
+              src={IconTrophyGoat}
+              alt=""
+              width={trophyPx}
+              height={trophyPx}
+              className="object-contain"
+              unoptimized
+              aria-hidden
+            />
+          )}
         </span>
       </TooltipTrigger>
       <TooltipContent

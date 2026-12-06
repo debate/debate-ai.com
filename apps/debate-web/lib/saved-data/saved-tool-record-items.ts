@@ -14,6 +14,7 @@
  */
 
 import { and, desc, eq } from "drizzle-orm";
+import { buildFlowSummaryOpenHref } from "@debate-ai/practice-rounds/src/state/flowSummaries";
 import { findToolRecordCollection } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import type { getDBFromContext } from "@/lib/database/context";
 import { savedToolRecords } from "../database/schema";
@@ -130,6 +131,21 @@ function positiveId(value: unknown): number | null {
   return typeof id === "number" && Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
+/** Longest Practice Rounds round id linked; a longer one is treated as malformed. */
+export const SUMMARY_ROUND_ID_MAX = 200;
+
+/**
+ * A Practice Rounds round id (the free-text `roundId` flow summaries and
+ * round-wide prep notes are keyed by), trimmed, or `null` when blank, too long
+ * or holding control characters. The link encodes it, so any other text is safe.
+ */
+function summaryRoundId(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const id = value.trim();
+  if (!id || id.length > SUMMARY_ROUND_ID_MAX || /[\u0000-\u001f\u007f]/.test(id)) return null;
+  return id;
+}
+
 /**
  * Collections whose records each name one round, flow or doc that already has
  * a URL of its own, mapped to that URL. The paths mirror `buildRoundOpenHref`
@@ -140,8 +156,12 @@ function positiveId(value: unknown): number | null {
  *   the round id is the round's `saved_rounds.client_id`, so it resolves on
  *   any device the round is saved from.
  * - A prep note attached to a flow argument (`prepNotes` with a `flowId`) opens
- *   that flow. A note attached to a whole round keeps the tool's page: its
- *   `roundId` comes from Practice Rounds' flow summaries, not from `/debate`.
+ *   that flow. A note attached to a whole round (a `roundId`, no `flowId`)
+ *   opens that round's flow summary, `/summaries?round=<roundId>`
+ *   (`buildFlowSummaryOpenHref`): its `roundId` comes from Practice Rounds'
+ *   flow summaries, not from `/debate`.
+ * - A flow summary (`flowSummaries`, `{ roundId, summaries }`) opens its own
+ *   card on `/summaries` the same way.
  * - A speech document link (`speechDocLinks`, `{ docId, title, linkedAt }`)
  *   opens the linked REASON document.
  */
@@ -152,7 +172,14 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
   },
   prepNotes: (data) => {
     const flowId = positiveId(data.flowId);
-    return flowId === null ? null : `/debate?flowId=${flowId}`;
+    if (flowId !== null) return `/debate?flowId=${flowId}`;
+    if (data.flowId !== undefined) return null;
+    const roundId = summaryRoundId(data.roundId);
+    return roundId === null ? null : buildFlowSummaryOpenHref(roundId);
+  },
+  flowSummaries: (data, clientId) => {
+    const roundId = summaryRoundId(data.roundId) ?? summaryRoundId(clientId);
+    return roundId === null ? null : buildFlowSummaryOpenHref(roundId);
   },
   speechDocLinks: (data) => {
     const docId = positiveId(data.docId);
@@ -172,8 +199,9 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
  *   the playlist was made public, so a private one stays on My Playlists.
  * - A docs-page flow chart (`pageFlowCharts`) opens the docs page it charts;
  *   its `pageKey` is that page's path, used only when it is a same-site path.
- * - A pinned debate, a prep note on a flow argument or a speech document link
- *   opens its round, flow or document ({@link LINKED_RECORD_COLLECTIONS}).
+ * - A pinned debate, a prep note, a flow summary or a speech document link
+ *   opens its round, flow, round summary or document
+ *   ({@link LINKED_RECORD_COLLECTIONS}).
  *
  * Anything else — every other collection, or a record missing the id the
  * link needs — opens `toolHref`. Ids are read from the stored JSON (the
