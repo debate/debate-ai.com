@@ -149,7 +149,9 @@ export function PageAskAI({ questions = false, exports = false, ...panelProps }:
                   <PageExportActions title={panelProps.title} />
                 </AskAIActionsSlot>
               ) : null}
-              {questions && (
+            </div>
+            {questions && (
+              <div className="page-ask-ai-questions" data-suggested-questions="">
                 <label htmlFor={switchId} className="page-ask-ai-switch">
                   <input
                     id={switchId}
