@@ -141,12 +141,13 @@ the playlist once per link and only on My Playlists. It then removes the paramet
 `router.replace`, so a later dropdown pick survives a reload. An id that is not known yet keeps the
 parameter, and the hook tries again when the playlists change. That is how a playlist made on
 another device opens once the sign-in merge brings it here. The public page
-`/videos/playlists/<id>` shows its owner an **Open in My Playlists** link built this way. Tests:
-`test/playlist-from-query.test.tsx`.
+`/videos/playlists/<id>` shows its owner an **Open in My Playlists** link built this way, and
+Settings → Saved to your account → Tool data → **Manage** links each private playlist record to it
+(`toolRecordItemHref` in the app's `lib/saved-data/saved-tool-record-items.ts`). Tests:
+`test/playlist-from-query.test.tsx` and the app's `saved-tool-record-items.test.ts`.
 
 Known gaps: an id that never arrives (a deleted playlist, a link from another account) leaves the
-parameter in the URL with no message. Settings → Tool data → Manage does not link private playlists
-yet. That waits for the per-record links in PR #2441.
+parameter in the URL with no message.
 
 ## Package layout
 

@@ -11,35 +11,20 @@
   "level": "high-school",
   "schoolType": "private",
   "metadata": {
-    "complete": false,
+    "complete": true,
     "firstRank": 1,
-    "lastRank": 800,
-    "entryCount": 50,
+    "lastRank": 799,
+    "entryCount": 800,
     "rankRangesPresent": [
       {
         "from": 1,
-        "to": 25
-      },
-      {
-        "from": 775,
         "to": 799
       }
     ],
-    "knownGaps": [
-      {
-        "from": 26,
-        "to": 774,
-        "reason": "Not compiled yet (Niche page timed out or was not retrieved); rank unknown, not unranked."
-      },
-      {
-        "from": 800,
-        "to": 800,
-        "reason": "Not compiled yet (Niche page timed out or was not retrieved); rank unknown, not unranked."
-      }
-    ],
+    "knownGaps": [],
     "notes": [
-      "Partial list: only the rank ranges in rankRangesPresent are compiled. Every rank in knownGaps is unknown, never guessed.",
-      "Location is stored as city and/or state only where the source states it (ranks 775-799 carry none)."
+      "Compiled from the Niche 2027 private list Alexa supplied on 2026-11-21 (same rows as @debate-ai/rankings academic-category-data).",
+      "Niche's source repeats private rank 148 (The Meadows School and Suffield Academy) and then continues at 149 — not Olympic-style skipping. Both entries are kept with tie=true."
     ]
   },
   "entries": [
@@ -83,28 +68,24 @@
       "rank": 7,
       "tie": false,
       "name": "Harvard-Westlake School",
-      "city": "Studio City",
       "state": "CA"
     },
     {
       "rank": 8,
       "tie": false,
       "name": "Horace Mann School",
-      "city": "Bronx",
       "state": "NY"
     },
     {
       "rank": 9,
       "tie": false,
       "name": "The Hotchkiss School",
-      "city": "Lakeville",
       "state": "CT"
     },
     {
       "rank": 10,
       "tie": false,
       "name": "Stanford Online High School",
-      "city": "Redwood City",
       "state": "CA"
     },
     {
@@ -117,7 +98,6 @@
       "rank": 12,
       "tie": false,
       "name": "St. Paul's School",
-      "city": "Concord",
       "state": "NH"
     },
     {
@@ -136,42 +116,36 @@
       "rank": 15,
       "tie": false,
       "name": "Riverdale Country School",
-      "city": "Bronx",
       "state": "NY"
     },
     {
       "rank": 16,
       "tie": false,
       "name": "Noble and Greenough School",
-      "city": "Dedham",
       "state": "MA"
     },
     {
       "rank": 17,
       "tie": false,
       "name": "Cate School",
-      "city": "Carpinteria",
       "state": "CA"
     },
     {
       "rank": 18,
       "tie": false,
       "name": "Dwight Global Online School",
-      "city": "West Palm Beach",
       "state": "FL"
     },
     {
       "rank": 19,
       "tie": false,
       "name": "The Loomis Chaffee School",
-      "city": "Windsor",
       "state": "CT"
     },
     {
       "rank": 20,
       "tie": false,
       "name": "The College Preparatory School",
-      "city": "Oakland",
       "state": "CA"
     },
     {
@@ -184,14 +158,12 @@
       "rank": 22,
       "tie": false,
       "name": "St. Andrew's School",
-      "city": "Middletown",
       "state": "DE"
     },
     {
       "rank": 23,
       "tie": false,
-      "name": "Crimson Global Academy, USA",
-      "city": "Orlando",
+      "name": "Crimson Global Academy USA",
       "state": "FL"
     },
     {
@@ -207,129 +179,4654 @@
       "state": "MA"
     },
     {
+      "rank": 26,
+      "tie": false,
+      "name": "The Spence School",
+      "state": "NY"
+    },
+    {
+      "rank": 27,
+      "tie": false,
+      "name": "St. John's School",
+      "state": "TX"
+    },
+    {
+      "rank": 28,
+      "tie": false,
+      "name": "Head-Royce School",
+      "state": "CA"
+    },
+    {
+      "rank": 29,
+      "tie": false,
+      "name": "Ideaventions Academy for Math and Science",
+      "state": "VA"
+    },
+    {
+      "rank": 30,
+      "tie": false,
+      "name": "British International School of Washington",
+      "state": "DC"
+    },
+    {
+      "rank": 31,
+      "tie": false,
+      "name": "Commonwealth School",
+      "state": "MA"
+    },
+    {
+      "rank": 32,
+      "tie": false,
+      "name": "Castilleja School",
+      "state": "CA"
+    },
+    {
+      "rank": 33,
+      "tie": false,
+      "name": "Regis High School",
+      "state": "NY"
+    },
+    {
+      "rank": 34,
+      "tie": false,
+      "name": "Lick-Wilmerding High School",
+      "state": "CA"
+    },
+    {
+      "rank": 35,
+      "tie": false,
+      "name": "Avenues The World School",
+      "state": "NY"
+    },
+    {
+      "rank": 36,
+      "tie": false,
+      "name": "Veritas Collegiate Academy",
+      "state": "VA"
+    },
+    {
+      "rank": 37,
+      "tie": false,
+      "name": "Milton Academy",
+      "state": "MA"
+    },
+    {
+      "rank": 38,
+      "tie": false,
+      "name": "Hopkins School",
+      "state": "CT"
+    },
+    {
+      "rank": 39,
+      "tie": false,
+      "name": "The Taft School",
+      "state": "CT"
+    },
+    {
+      "rank": 40,
+      "tie": false,
+      "name": "The Bishop's School",
+      "state": "CA"
+    },
+    {
+      "rank": 41,
+      "tie": false,
+      "name": "The Nightingale-Bamford School",
+      "state": "NY"
+    },
+    {
+      "rank": 42,
+      "tie": false,
+      "name": "Ransom Everglades School",
+      "state": "FL"
+    },
+    {
+      "rank": 43,
+      "tie": false,
+      "name": "The Peddie School",
+      "state": "NJ"
+    },
+    {
+      "rank": 44,
+      "tie": false,
+      "name": "American Heritage Schools Broward Campus",
+      "state": "FL"
+    },
+    {
+      "rank": 45,
+      "tie": false,
+      "name": "Concord Academy",
+      "state": "MA"
+    },
+    {
+      "rank": 46,
+      "tie": false,
+      "name": "The Quarry Lane School",
+      "state": "CA"
+    },
+    {
+      "rank": 47,
+      "tie": false,
+      "name": "Middlesex School",
+      "state": "MA"
+    },
+    {
+      "rank": 48,
+      "tie": false,
+      "name": "The Nueva School",
+      "state": "CA"
+    },
+    {
+      "rank": 49,
+      "tie": false,
+      "name": "Marlborough School",
+      "state": "CA"
+    },
+    {
+      "rank": 50,
+      "tie": false,
+      "name": "Gravitas A Global Extension of The Stony Brook School",
+      "state": "NY"
+    },
+    {
+      "rank": 51,
+      "tie": false,
+      "name": "Lake Forest Academy",
+      "state": "IL"
+    },
+    {
+      "rank": 52,
+      "tie": false,
+      "name": "The Village School",
+      "state": "TX"
+    },
+    {
+      "rank": 53,
+      "tie": false,
+      "name": "Newark Academy",
+      "state": "NJ"
+    },
+    {
+      "rank": 54,
+      "tie": false,
+      "name": "Posnack Jewish Day School",
+      "state": "FL"
+    },
+    {
+      "rank": 55,
+      "tie": false,
+      "name": "Sidwell Friends School",
+      "state": "DC"
+    },
+    {
+      "rank": 56,
+      "tie": false,
+      "name": "Pierrepont School",
+      "state": "CT"
+    },
+    {
+      "rank": 57,
+      "tie": false,
+      "name": "Cranbrook Schools",
+      "state": "MI"
+    },
+    {
+      "rank": 58,
+      "tie": false,
+      "name": "The Hockaday School",
+      "state": "TX"
+    },
+    {
+      "rank": 59,
+      "tie": false,
+      "name": "Berkeley Preparatory School",
+      "state": "FL"
+    },
+    {
+      "rank": 60,
+      "tie": false,
+      "name": "The Dalton School",
+      "state": "NY"
+    },
+    {
+      "rank": 61,
+      "tie": false,
+      "name": "Convent of the Sacred Heart",
+      "state": "NY"
+    },
+    {
+      "rank": 62,
+      "tie": false,
+      "name": "Brentwood School",
+      "state": "CA"
+    },
+    {
+      "rank": 63,
+      "tie": false,
+      "name": "Windward School",
+      "state": "CA"
+    },
+    {
+      "rank": 64,
+      "tie": false,
+      "name": "Elite Preparatory Academy",
+      "state": "NJ"
+    },
+    {
+      "rank": 65,
+      "tie": false,
+      "name": "Menlo School",
+      "state": "CA"
+    },
+    {
+      "rank": 66,
+      "tie": false,
+      "name": "British International School of Chicago South Loop",
+      "state": "IL"
+    },
+    {
+      "rank": 67,
+      "tie": false,
+      "name": "Miss Porter's School",
+      "state": "CT"
+    },
+    {
+      "rank": 68,
+      "tie": false,
+      "name": "Washington Preparatory School",
+      "state": "WA"
+    },
+    {
+      "rank": 69,
+      "tie": false,
+      "name": "The Westminster Schools",
+      "state": "GA"
+    },
+    {
+      "rank": 70,
+      "tie": false,
+      "name": "Princeton Day School",
+      "state": "NJ"
+    },
+    {
+      "rank": 71,
+      "tie": false,
+      "name": "Davidson Academy Online",
+      "state": "NV"
+    },
+    {
+      "rank": 72,
+      "tie": false,
+      "name": "BASIS Independent McLean",
+      "state": "VA"
+    },
+    {
+      "rank": 73,
+      "tie": false,
+      "name": "Ethical Culture Fieldston School",
+      "state": "NY"
+    },
+    {
+      "rank": 74,
+      "tie": false,
+      "name": "Collegiate School",
+      "state": "NY"
+    },
+    {
+      "rank": 75,
+      "tie": false,
+      "name": "Aeon School",
+      "state": "NY"
+    },
+    {
+      "rank": 76,
+      "tie": false,
+      "name": "St. Stephen's Episcopal School",
+      "state": "TX"
+    },
+    {
+      "rank": 77,
+      "tie": false,
+      "name": "The Awty International School",
+      "state": "TX"
+    },
+    {
+      "rank": 78,
+      "tie": false,
+      "name": "Crystal Springs Uplands School",
+      "state": "CA"
+    },
+    {
+      "rank": 79,
+      "tie": false,
+      "name": "United World College-USA",
+      "state": "NM"
+    },
+    {
+      "rank": 80,
+      "tie": false,
+      "name": "Delbarton School",
+      "state": "NJ"
+    },
+    {
+      "rank": 81,
+      "tie": false,
+      "name": "The Branson School",
+      "state": "CA"
+    },
+    {
+      "rank": 82,
+      "tie": false,
+      "name": "The Pingry School",
+      "state": "NJ"
+    },
+    {
+      "rank": 83,
+      "tie": false,
+      "name": "Crossroads School for Arts & Sciences",
+      "state": "CA"
+    },
+    {
+      "rank": 84,
+      "tie": false,
+      "name": "Blair Academy",
+      "state": "NJ"
+    },
+    {
+      "rank": 85,
+      "tie": false,
+      "name": "TCS",
+      "state": "TX"
+    },
+    {
+      "rank": 86,
+      "tie": false,
+      "name": "Durham Academy",
+      "state": "NC"
+    },
+    {
+      "rank": 87,
+      "tie": false,
+      "name": "The Bryn Mawr School",
+      "state": "MD"
+    },
+    {
+      "rank": 88,
+      "tie": false,
+      "name": "John Burroughs School",
+      "state": "MO"
+    },
+    {
+      "rank": 89,
+      "tie": false,
+      "name": "The Overlake School",
+      "state": "WA"
+    },
+    {
+      "rank": 90,
+      "tie": false,
+      "name": "St. Mark's School",
+      "state": "MA"
+    },
+    {
+      "rank": 91,
+      "tie": false,
+      "name": "Hackley School",
+      "state": "NY"
+    },
+    {
+      "rank": 92,
+      "tie": false,
+      "name": "The Hill School",
+      "state": "PA"
+    },
+    {
+      "rank": 93,
+      "tie": false,
+      "name": "Saint Ann's School",
+      "state": "NY"
+    },
+    {
+      "rank": 94,
+      "tie": false,
+      "name": "The John Cooper School",
+      "state": "TX"
+    },
+    {
+      "rank": 95,
+      "tie": false,
+      "name": "Eastside Preparatory School",
+      "state": "WA"
+    },
+    {
+      "rank": 96,
+      "tie": false,
+      "name": "Woodberry Forest School",
+      "state": "VA"
+    },
+    {
+      "rank": 97,
+      "tie": false,
+      "name": "The Roxbury Latin School",
+      "state": "MA"
+    },
+    {
+      "rank": 98,
+      "tie": false,
+      "name": "French-American School of New York",
+      "state": "NY"
+    },
+    {
+      "rank": 99,
+      "tie": false,
+      "name": "St. Mark's School of Texas",
+      "state": "TX"
+    },
+    {
+      "rank": 100,
+      "tie": false,
+      "name": "Cistercian Preparatory School",
+      "state": "TX"
+    },
+    {
+      "rank": 101,
+      "tie": false,
+      "name": "Georgetown Day School",
+      "state": "DC"
+    },
+    {
+      "rank": 102,
+      "tie": false,
+      "name": "Friends Academy",
+      "state": "NY"
+    },
+    {
+      "rank": 103,
+      "tie": false,
+      "name": "North Shore Country Day",
+      "state": "IL"
+    },
+    {
+      "rank": 104,
+      "tie": false,
+      "name": "Polytechnic School",
+      "state": "CA"
+    },
+    {
+      "rank": 105,
+      "tie": false,
+      "name": "Mercersburg Academy",
+      "state": "PA"
+    },
+    {
+      "rank": 106,
+      "tie": false,
+      "name": "Westridge School",
+      "state": "CA"
+    },
+    {
+      "rank": 107,
+      "tie": false,
+      "name": "Pine Crest School - Fort Lauderdale Campus",
+      "state": "FL"
+    },
+    {
+      "rank": 108,
+      "tie": false,
+      "name": "Greenhill School",
+      "state": "TX"
+    },
+    {
+      "rank": 109,
+      "tie": false,
+      "name": "NSU University School",
+      "state": "FL"
+    },
+    {
+      "rank": 110,
+      "tie": false,
+      "name": "Veritas Collegiate Academy Chesapeake",
+      "state": "VA"
+    },
+    {
+      "rank": 111,
+      "tie": false,
+      "name": "Lakeside School",
+      "state": "WA"
+    },
+    {
+      "rank": 112,
+      "tie": false,
+      "name": "British International School of New York",
+      "state": "NY"
+    },
+    {
+      "rank": 113,
+      "tie": false,
+      "name": "The Thacher School",
+      "state": "CA"
+    },
+    {
+      "rank": 114,
+      "tie": false,
+      "name": "The Madeira School",
+      "state": "VA"
+    },
+    {
+      "rank": 115,
+      "tie": false,
+      "name": "St. Albans School",
+      "state": "DC"
+    },
+    {
+      "rank": 116,
+      "tie": false,
+      "name": "Washington International School",
+      "state": "DC"
+    },
+    {
+      "rank": 117,
+      "tie": false,
+      "name": "Chadwick School",
+      "state": "CA"
+    },
+    {
+      "rank": 118,
+      "tie": false,
+      "name": "National Cathedral School",
+      "state": "DC"
+    },
+    {
+      "rank": 119,
+      "tie": false,
+      "name": "The Browning School",
+      "state": "NY"
+    },
+    {
+      "rank": 120,
+      "tie": false,
+      "name": "Georgetown Preparatory School",
+      "state": "MD"
+    },
+    {
+      "rank": 121,
+      "tie": false,
+      "name": "Fulton Science Academy Private School",
+      "state": "GA"
+    },
+    {
+      "rank": 122,
+      "tie": false,
+      "name": "Gilman School",
+      "state": "MD"
+    },
+    {
+      "rank": 123,
+      "tie": false,
+      "name": "Episcopal High School",
+      "state": "VA"
+    },
+    {
+      "rank": 124,
+      "tie": false,
+      "name": "Montclair Kimberley Academy",
+      "state": "NJ"
+    },
+    {
+      "rank": 125,
+      "tie": false,
+      "name": "Elite Open School",
+      "state": "CA"
+    },
+    {
+      "rank": 126,
+      "tie": false,
+      "name": "Sierra Canyon School",
+      "state": "CA"
+    },
+    {
+      "rank": 127,
+      "tie": false,
+      "name": "Waterford School",
+      "state": "UT"
+    },
+    {
+      "rank": 128,
+      "tie": false,
+      "name": "Sage Hill School",
+      "state": "CA"
+    },
+    {
+      "rank": 129,
+      "tie": false,
+      "name": "Trinity School",
+      "state": "NY"
+    },
+    {
+      "rank": 130,
+      "tie": false,
+      "name": "TMI Episcopal",
+      "state": "TX"
+    },
+    {
+      "rank": 131,
+      "tie": false,
+      "name": "Strake Jesuit College Preparatory",
+      "state": "TX"
+    },
+    {
+      "rank": 132,
+      "tie": false,
+      "name": "Indian Springs School",
+      "state": "AL"
+    },
+    {
+      "rank": 133,
+      "tie": false,
+      "name": "Woodside Priory School",
+      "state": "CA"
+    },
+    {
+      "rank": 134,
+      "tie": false,
+      "name": "Greenhills School",
+      "state": "MI"
+    },
+    {
+      "rank": 135,
+      "tie": false,
+      "name": "San Francisco High School of the Arts",
+      "state": "CA"
+    },
+    {
+      "rank": 136,
+      "tie": false,
+      "name": "Moravian Academy",
+      "state": "PA"
+    },
+    {
+      "rank": 137,
+      "tie": false,
+      "name": "Pace Academy",
+      "state": "GA"
+    },
+    {
+      "rank": 138,
+      "tie": false,
+      "name": "Bentley School",
+      "state": "CA"
+    },
+    {
+      "rank": 139,
+      "tie": false,
+      "name": "San Francisco University High School",
+      "state": "CA"
+    },
+    {
+      "rank": 140,
+      "tie": false,
+      "name": "Lycée Français de New York",
+      "state": "NY"
+    },
+    {
+      "rank": 141,
+      "tie": false,
+      "name": "Marymount School of New York",
+      "state": "NY"
+    },
+    {
+      "rank": 142,
+      "tie": false,
+      "name": "Maharishi School",
+      "state": "IA"
+    },
+    {
+      "rank": 143,
+      "tie": false,
+      "name": "The Frederick Gunn School",
+      "state": "CT"
+    },
+    {
+      "rank": 144,
+      "tie": false,
+      "name": "The Hewitt School",
+      "state": "NY"
+    },
+    {
+      "rank": 145,
+      "tie": false,
+      "name": "Oakwood School",
+      "state": "CA"
+    },
+    {
+      "rank": 146,
+      "tie": false,
+      "name": "Springfield Commonwealth Academy",
+      "state": "MA"
+    },
+    {
+      "rank": 147,
+      "tie": false,
+      "name": "The Webb Schools",
+      "state": "CA"
+    },
+    {
+      "rank": 148,
+      "tie": true,
+      "name": "The Meadows School",
+      "state": "NV"
+    },
+    {
+      "rank": 148,
+      "tie": true,
+      "name": "Suffield Academy",
+      "state": "CT"
+    },
+    {
+      "rank": 149,
+      "tie": false,
+      "name": "Pilgrim School",
+      "state": "CA"
+    },
+    {
+      "rank": 150,
+      "tie": false,
+      "name": "Léman Manhattan Preparatory School",
+      "state": "NY"
+    },
+    {
+      "rank": 151,
+      "tie": false,
+      "name": "The Stony Brook School",
+      "state": "NY"
+    },
+    {
+      "rank": 152,
+      "tie": false,
+      "name": "Asia Pacific International School",
+      "state": "HI"
+    },
+    {
+      "rank": 153,
+      "tie": false,
+      "name": "Maret School",
+      "state": "DC"
+    },
+    {
+      "rank": 154,
+      "tie": false,
+      "name": "Francis Parker School",
+      "state": "CA"
+    },
+    {
+      "rank": 155,
+      "tie": false,
+      "name": "British International School of Boston",
+      "state": "MA"
+    },
+    {
+      "rank": 156,
+      "tie": false,
+      "name": "Pomfret School",
+      "state": "CT"
+    },
+    {
+      "rank": 157,
+      "tie": false,
+      "name": "Gulliver Preparatory School",
+      "state": "FL"
+    },
+    {
+      "rank": 158,
+      "tie": false,
+      "name": "Prestige STEM Academy",
+      "state": "CA"
+    },
+    {
+      "rank": 159,
+      "tie": false,
+      "name": "Khan Lab School",
+      "state": "CA"
+    },
+    {
+      "rank": 160,
+      "tie": false,
+      "name": "Cary Academy",
+      "state": "NC"
+    },
+    {
+      "rank": 161,
+      "tie": false,
+      "name": "Flintridge Preparatory School",
+      "state": "CA"
+    },
+    {
+      "rank": 162,
+      "tie": false,
+      "name": "The Cambridge School",
+      "state": "CA"
+    },
+    {
+      "rank": 163,
+      "tie": false,
+      "name": "Primoris Academy",
+      "state": "NJ"
+    },
+    {
+      "rank": 164,
+      "tie": false,
+      "name": "The Baldwin School",
+      "state": "PA"
+    },
+    {
+      "rank": 165,
+      "tie": false,
+      "name": "Northfield Mount Hermon",
+      "state": "MA"
+    },
+    {
+      "rank": 166,
+      "tie": false,
+      "name": "Sagemont Preparatory School",
+      "state": "FL"
+    },
+    {
+      "rank": 167,
+      "tie": false,
+      "name": "The Athenian School",
+      "state": "CA"
+    },
+    {
+      "rank": 168,
+      "tie": false,
+      "name": "Holton-Arms School",
+      "state": "MD"
+    },
+    {
+      "rank": 169,
+      "tie": false,
+      "name": "The Episcopal Academy",
+      "state": "PA"
+    },
+    {
+      "rank": 170,
+      "tie": false,
+      "name": "Stuart Country Day School of the Sacred Heart",
+      "state": "NJ"
+    },
+    {
+      "rank": 171,
+      "tie": false,
+      "name": "Alcuin School",
+      "state": "TX"
+    },
+    {
+      "rank": 172,
+      "tie": false,
+      "name": "Marin Academy",
+      "state": "CA"
+    },
+    {
+      "rank": 173,
+      "tie": false,
+      "name": "TVT Community Day School",
+      "state": "CA"
+    },
+    {
+      "rank": 174,
+      "tie": false,
+      "name": "Saddle River Day School",
+      "state": "NJ"
+    },
+    {
+      "rank": 175,
+      "tie": false,
+      "name": "Saint Mary's Hall",
+      "state": "TX"
+    },
+    {
+      "rank": 176,
+      "tie": false,
+      "name": "The Potomac School",
+      "state": "VA"
+    },
+    {
+      "rank": 177,
+      "tie": false,
+      "name": "Houston Quran Academy",
+      "state": "TX"
+    },
+    {
+      "rank": 178,
+      "tie": false,
+      "name": "Berkshire School",
+      "state": "MA"
+    },
+    {
+      "rank": 179,
+      "tie": false,
+      "name": "The University of Chicago Laboratory Schools",
+      "state": "IL"
+    },
+    {
+      "rank": 180,
+      "tie": false,
+      "name": "EF Academy New York",
+      "state": "NY"
+    },
+    {
+      "rank": 181,
+      "tie": false,
+      "name": "The Paideia School",
+      "state": "GA"
+    },
+    {
+      "rank": 182,
+      "tie": false,
+      "name": "The Winsor School",
+      "state": "MA"
+    },
+    {
+      "rank": 183,
+      "tie": false,
+      "name": "Pacific Academy - Irvine",
+      "state": "CA"
+    },
+    {
+      "rank": 184,
+      "tie": false,
+      "name": "LIH International School of Houston",
+      "state": "TX"
+    },
+    {
+      "rank": 185,
+      "tie": false,
+      "name": "Brooks School",
+      "state": "MA"
+    },
+    {
+      "rank": 186,
+      "tie": false,
+      "name": "St. Anselm's Abbey School",
+      "state": "DC"
+    },
+    {
+      "rank": 187,
+      "tie": false,
+      "name": "Catlin Gabel School",
+      "state": "OR"
+    },
+    {
+      "rank": 188,
+      "tie": false,
+      "name": "Austin Peace Academy",
+      "state": "TX"
+    },
+    {
+      "rank": 189,
+      "tie": false,
+      "name": "Sacred Heart Schools Atherton",
+      "state": "CA"
+    },
+    {
+      "rank": 190,
+      "tie": false,
+      "name": "Loyola School",
+      "state": "NY"
+    },
+    {
+      "rank": 191,
+      "tie": false,
+      "name": "Donna Klein Jewish Academy",
+      "state": "FL"
+    },
+    {
+      "rank": 192,
+      "tie": false,
+      "name": "The Wardlaw + Hartridge School",
+      "state": "NJ"
+    },
+    {
+      "rank": 193,
+      "tie": false,
+      "name": "The Geneva School of Manhattan",
+      "state": "NY"
+    },
+    {
+      "rank": 194,
+      "tie": false,
+      "name": "American Heritage Schools Palm Beach Campus",
+      "state": "FL"
+    },
+    {
+      "rank": 195,
+      "tie": false,
+      "name": "Belmont Hill School",
+      "state": "MA"
+    },
+    {
+      "rank": 196,
+      "tie": false,
+      "name": "Rutgers Preparatory School",
+      "state": "NJ"
+    },
+    {
+      "rank": 197,
+      "tie": false,
+      "name": "The Kinkaid School",
+      "state": "TX"
+    },
+    {
+      "rank": 198,
+      "tie": false,
+      "name": "Franklin School",
+      "state": "NJ"
+    },
+    {
+      "rank": 199,
+      "tie": false,
+      "name": "Buckingham Browne & Nichols School",
+      "state": "MA"
+    },
+    {
+      "rank": 200,
+      "tie": false,
+      "name": "Rowland Hall",
+      "state": "UT"
+    },
+    {
+      "rank": 201,
+      "tie": false,
+      "name": "Trevor Day School",
+      "state": "NY"
+    },
+    {
+      "rank": 202,
+      "tie": false,
+      "name": "British International School of Houston",
+      "state": "TX"
+    },
+    {
+      "rank": 203,
+      "tie": false,
+      "name": "The International School of Minnesota",
+      "state": "MN"
+    },
+    {
+      "rank": 204,
+      "tie": false,
+      "name": "Atlanta International School",
+      "state": "GA"
+    },
+    {
+      "rank": 205,
+      "tie": false,
+      "name": "Pacific Ridge School",
+      "state": "CA"
+    },
+    {
+      "rank": 206,
+      "tie": false,
+      "name": "Villa Walsh Academy",
+      "state": "NJ"
+    },
+    {
+      "rank": 207,
+      "tie": false,
+      "name": "Annie Wright Schools",
+      "state": "WA"
+    },
+    {
+      "rank": 208,
+      "tie": false,
+      "name": "Kent School",
+      "state": "CT"
+    },
+    {
+      "rank": 209,
+      "tie": false,
+      "name": "Pioneer Academy",
+      "state": "NJ"
+    },
+    {
+      "rank": 210,
+      "tie": false,
+      "name": "Lake Mary Preparatory School",
+      "state": "FL"
+    },
+    {
+      "rank": 211,
+      "tie": false,
+      "name": "Poly Prep Country Day School",
+      "state": "NY"
+    },
+    {
+      "rank": 212,
+      "tie": false,
+      "name": "Carrollton School of the Sacred Heart",
+      "state": "FL"
+    },
+    {
+      "rank": 213,
+      "tie": false,
+      "name": "McCallie School",
+      "state": "TN"
+    },
+    {
+      "rank": 214,
+      "tie": false,
+      "name": "Westminster School",
+      "state": "CT"
+    },
+    {
+      "rank": 215,
+      "tie": false,
+      "name": "Palmer Trinity School",
+      "state": "FL"
+    },
+    {
+      "rank": 216,
+      "tie": false,
+      "name": "St. Margaret's Episcopal School",
+      "state": "CA"
+    },
+    {
+      "rank": 217,
+      "tie": false,
+      "name": "Scheck Hillel Community School",
+      "state": "FL"
+    },
+    {
+      "rank": 218,
+      "tie": false,
+      "name": "The Harker School",
+      "state": "CA"
+    },
+    {
+      "rank": 219,
+      "tie": false,
+      "name": "Cambrian Academy",
+      "state": "CA"
+    },
+    {
+      "rank": 220,
+      "tie": false,
+      "name": "Dwight-Englewood School",
+      "state": "NJ"
+    },
+    {
+      "rank": 221,
+      "tie": false,
+      "name": "Francis W. Parker School",
+      "state": "IL"
+    },
+    {
+      "rank": 222,
+      "tie": false,
+      "name": "Culver Academies",
+      "state": "IN"
+    },
+    {
+      "rank": 223,
+      "tie": false,
+      "name": "Friends' Central School",
+      "state": "PA"
+    },
+    {
+      "rank": 224,
+      "tie": false,
+      "name": "Thomas Jefferson School",
+      "state": "MO"
+    },
+    {
+      "rank": 225,
+      "tie": false,
+      "name": "Keystone School",
+      "state": "TX"
+    },
+    {
+      "rank": 226,
+      "tie": false,
+      "name": "St. Sebastian's School",
+      "state": "MA"
+    },
+    {
+      "rank": 227,
+      "tie": false,
+      "name": "'Iolani School",
+      "state": "HI"
+    },
+    {
+      "rank": 228,
+      "tie": false,
+      "name": "Stone Ridge School of the Sacred Heart",
+      "state": "MD"
+    },
+    {
+      "rank": 229,
+      "tie": false,
+      "name": "Silicon Valley International School",
+      "state": "CA"
+    },
+    {
+      "rank": 230,
+      "tie": false,
+      "name": "La Jolla Country Day School",
+      "state": "CA"
+    },
+    {
+      "rank": 231,
+      "tie": false,
+      "name": "Detroit Country Day School",
+      "state": "MI"
+    },
+    {
+      "rank": 232,
+      "tie": false,
+      "name": "Western Reserve Academy",
+      "state": "OH"
+    },
+    {
+      "rank": 233,
+      "tie": false,
+      "name": "Christ School",
+      "state": "NC"
+    },
+    {
+      "rank": 234,
+      "tie": false,
+      "name": "Campbell Hall",
+      "state": "CA"
+    },
+    {
+      "rank": 235,
+      "tie": false,
+      "name": "Interlochen Arts Academy",
+      "state": "MI"
+    },
+    {
+      "rank": 236,
+      "tie": false,
+      "name": "The Field School",
+      "state": "DC"
+    },
+    {
+      "rank": 237,
+      "tie": false,
+      "name": "The Agnes Irwin School",
+      "state": "PA"
+    },
+    {
+      "rank": 238,
+      "tie": false,
+      "name": "Dwight School",
+      "state": "NY"
+    },
+    {
+      "rank": 239,
+      "tie": false,
+      "name": "Moorestown Friends School",
+      "state": "NJ"
+    },
+    {
+      "rank": 240,
+      "tie": false,
+      "name": "Saint Andrew's School",
+      "state": "FL"
+    },
+    {
+      "rank": 241,
+      "tie": false,
+      "name": "Portledge School",
+      "state": "NY"
+    },
+    {
+      "rank": 242,
+      "tie": false,
+      "name": "Punahou School",
+      "state": "HI"
+    },
+    {
+      "rank": 243,
+      "tie": false,
+      "name": "The Williston Northampton School",
+      "state": "MA"
+    },
+    {
+      "rank": 244,
+      "tie": false,
+      "name": "Montverde Academy",
+      "state": "FL"
+    },
+    {
+      "rank": 245,
+      "tie": false,
+      "name": "Oregon Episcopal School",
+      "state": "OR"
+    },
+    {
+      "rank": 246,
+      "tie": false,
+      "name": "The Rivers School",
+      "state": "MA"
+    },
+    {
+      "rank": 247,
+      "tie": false,
+      "name": "Columbia Grammar & Preparatory School",
+      "state": "NY"
+    },
+    {
+      "rank": 248,
+      "tie": false,
+      "name": "George School",
+      "state": "PA"
+    },
+    {
+      "rank": 249,
+      "tie": false,
+      "name": "The Haverford School",
+      "state": "PA"
+    },
+    {
+      "rank": 250,
+      "tie": false,
+      "name": "Miami Country Day School",
+      "state": "FL"
+    },
+    {
+      "rank": 251,
+      "tie": false,
+      "name": "Lycée Français de San Francisco",
+      "state": "CA"
+    },
+    {
+      "rank": 252,
+      "tie": false,
+      "name": "Windermere Preparatory School",
+      "state": "FL"
+    },
+    {
+      "rank": 253,
+      "tie": false,
+      "name": "Grace Church School",
+      "state": "NY"
+    },
+    {
+      "rank": 254,
+      "tie": false,
+      "name": "The Shipley School",
+      "state": "PA"
+    },
+    {
+      "rank": 255,
+      "tie": false,
+      "name": "Boca Prep International School",
+      "state": "FL"
+    },
+    {
+      "rank": 256,
+      "tie": false,
+      "name": "Viewpoint School",
+      "state": "CA"
+    },
+    {
+      "rank": 257,
+      "tie": false,
+      "name": "Woodlands Academy of the Sacred Heart",
+      "state": "IL"
+    },
+    {
+      "rank": 258,
+      "tie": false,
+      "name": "Southwestern Academy",
+      "state": "CA"
+    },
+    {
+      "rank": 259,
+      "tie": false,
+      "name": "United Nations International School",
+      "state": "NY"
+    },
+    {
+      "rank": 260,
+      "tie": false,
+      "name": "The Walker School",
+      "state": "GA"
+    },
+    {
+      "rank": 261,
+      "tie": false,
+      "name": "St. Agnes Academy",
+      "state": "TX"
+    },
+    {
+      "rank": 262,
+      "tie": false,
+      "name": "Episcopal High School",
+      "state": "TX"
+    },
+    {
+      "rank": 263,
+      "tie": false,
+      "name": "Lausanne Collegiate School",
+      "state": "TN"
+    },
+    {
+      "rank": 264,
+      "tie": false,
+      "name": "Rochambeau The French International School",
+      "state": "MD"
+    },
+    {
+      "rank": 265,
+      "tie": false,
+      "name": "Loyola High School of Los Angeles",
+      "state": "CA"
+    },
+    {
+      "rank": 266,
+      "tie": false,
+      "name": "The Wheeler School",
+      "state": "RI"
+    },
+    {
+      "rank": 267,
+      "tie": false,
+      "name": "South Hills Academy",
+      "state": "CA"
+    },
+    {
+      "rank": 268,
+      "tie": false,
+      "name": "Jesuit College Preparatory School of Dallas",
+      "state": "TX"
+    },
+    {
+      "rank": 269,
+      "tie": false,
+      "name": "The Cambridge School of Dallas",
+      "state": "TX"
+    },
+    {
+      "rank": 270,
+      "tie": false,
+      "name": "Gill St. Bernard's School",
+      "state": "NJ"
+    },
+    {
+      "rank": 271,
+      "tie": false,
+      "name": "Shorecrest Preparatory School",
+      "state": "FL"
+    },
+    {
+      "rank": 272,
+      "tie": false,
+      "name": "Santa Catalina School",
+      "state": "CA"
+    },
+    {
+      "rank": 273,
+      "tie": false,
+      "name": "MICDS",
+      "state": "MO"
+    },
+    {
+      "rank": 274,
+      "tie": false,
+      "name": "BASIS Independent Fremont",
+      "state": "CA"
+    },
+    {
+      "rank": 275,
+      "tie": false,
+      "name": "Mayfield Senior School of the Holy Child Jesus",
+      "state": "CA"
+    },
+    {
+      "rank": 276,
+      "tie": false,
+      "name": "Ramaz School",
+      "state": "NY"
+    },
+    {
+      "rank": 277,
+      "tie": false,
+      "name": "Moses Brown School",
+      "state": "RI"
+    },
+    {
+      "rank": 278,
+      "tie": false,
+      "name": "Marymount High School",
+      "state": "CA"
+    },
+    {
+      "rank": 279,
+      "tie": false,
+      "name": "Sacred Heart Greenwich",
+      "state": "CT"
+    },
+    {
+      "rank": 280,
+      "tie": false,
+      "name": "The Brearley School",
+      "state": "NY"
+    },
+    {
+      "rank": 281,
+      "tie": false,
+      "name": "Laurel School",
+      "state": "OH"
+    },
+    {
+      "rank": 282,
+      "tie": false,
+      "name": "Wildwood School",
+      "state": "CA"
+    },
+    {
+      "rank": 283,
+      "tie": false,
+      "name": "Friends Select School",
+      "state": "PA"
+    },
+    {
+      "rank": 284,
+      "tie": false,
+      "name": "University School of Nashville",
+      "state": "TN"
+    },
+    {
+      "rank": 285,
+      "tie": false,
+      "name": "Children's Creative & Performing Arts Academy of San Diego",
+      "state": "CA"
+    },
+    {
+      "rank": 286,
+      "tie": false,
+      "name": "Stevenson School",
+      "state": "CA"
+    },
+    {
+      "rank": 287,
+      "tie": false,
+      "name": "Saint James School",
+      "state": "MD"
+    },
+    {
+      "rank": 288,
+      "tie": false,
+      "name": "Verde Valley School",
+      "state": "AZ"
+    },
+    {
+      "rank": 289,
+      "tie": false,
+      "name": "The Putney School",
+      "state": "VT"
+    },
+    {
+      "rank": 290,
+      "tie": false,
+      "name": "Providence Day School",
+      "state": "NC"
+    },
+    {
+      "rank": 291,
+      "tie": false,
+      "name": "The Episcopal School of Dallas",
+      "state": "TX"
+    },
+    {
+      "rank": 292,
+      "tie": false,
+      "name": "Belen Jesuit Preparatory School",
+      "state": "FL"
+    },
+    {
+      "rank": 293,
+      "tie": false,
+      "name": "Salem Academy",
+      "state": "NC"
+    },
+    {
+      "rank": 294,
+      "tie": false,
+      "name": "Mount Saint Mary Academy",
+      "state": "NJ"
+    },
+    {
+      "rank": 295,
+      "tie": false,
+      "name": "Albuquerque Academy",
+      "state": "NM"
+    },
+    {
+      "rank": 296,
+      "tie": false,
+      "name": "Kent Denver School",
+      "state": "CO"
+    },
+    {
+      "rank": 297,
+      "tie": false,
+      "name": "The Kehillah School",
+      "state": "CA"
+    },
+    {
+      "rank": 298,
+      "tie": false,
+      "name": "Notre Dame Academy High School",
+      "state": "CA"
+    },
+    {
+      "rank": 299,
+      "tie": false,
+      "name": "Pinnacle Academy",
+      "state": "VA"
+    },
+    {
+      "rank": 300,
+      "tie": false,
+      "name": "Athens Academy",
+      "state": "GA"
+    },
+    {
+      "rank": 301,
+      "tie": false,
+      "name": "Avon Old Farms School",
+      "state": "CT"
+    },
+    {
+      "rank": 302,
+      "tie": false,
+      "name": "The Masters School",
+      "state": "NY"
+    },
+    {
+      "rank": 303,
+      "tie": false,
+      "name": "University School",
+      "state": "OH"
+    },
+    {
+      "rank": 304,
+      "tie": false,
+      "name": "Midland School",
+      "state": "CA"
+    },
+    {
+      "rank": 305,
+      "tie": false,
+      "name": "German International School New York",
+      "state": "NY"
+    },
+    {
+      "rank": 306,
+      "tie": false,
+      "name": "Beaver Country Day School",
+      "state": "MA"
+    },
+    {
+      "rank": 307,
+      "tie": false,
+      "name": "The Governor's Academy",
+      "state": "MA"
+    },
+    {
+      "rank": 308,
+      "tie": false,
+      "name": "Vistamar School",
+      "state": "CA"
+    },
+    {
+      "rank": 309,
+      "tie": false,
+      "name": "Kent Place School",
+      "state": "NJ"
+    },
+    {
+      "rank": 310,
+      "tie": false,
+      "name": "International School of Boston",
+      "state": "MA"
+    },
+    {
+      "rank": 311,
+      "tie": false,
+      "name": "BASIS Independent Silicon Valley",
+      "state": "CA"
+    },
+    {
+      "rank": 312,
+      "tie": false,
+      "name": "Hathaway Brown School",
+      "state": "OH"
+    },
+    {
+      "rank": 313,
+      "tie": false,
+      "name": "The Archer School for Girls",
+      "state": "CA"
+    },
+    {
+      "rank": 314,
+      "tie": false,
+      "name": "New England Innovation Academy",
+      "state": "MA"
+    },
+    {
+      "rank": 315,
+      "tie": false,
+      "name": "Trinity Preparatory School of Florida",
+      "state": "FL"
+    },
+    {
+      "rank": 316,
+      "tie": false,
+      "name": "Lycée Français de Chicago",
+      "state": "IL"
+    },
+    {
+      "rank": 317,
+      "tie": false,
+      "name": "Birch Wathen Lenox School",
+      "state": "NY"
+    },
+    {
+      "rank": 318,
+      "tie": false,
+      "name": "North Broward Preparatory School",
+      "state": "FL"
+    },
+    {
+      "rank": 319,
+      "tie": false,
+      "name": "The Pennington School",
+      "state": "NJ"
+    },
+    {
+      "rank": 320,
+      "tie": false,
+      "name": "Westover School",
+      "state": "CT"
+    },
+    {
+      "rank": 321,
+      "tie": false,
+      "name": "The MacDuffie School",
+      "state": "MA"
+    },
+    {
+      "rank": 322,
+      "tie": false,
+      "name": "Bryn Mawr Online School",
+      "state": "MD"
+    },
+    {
+      "rank": 323,
+      "tie": false,
+      "name": "Columbus Academy",
+      "state": "OH"
+    },
+    {
+      "rank": 324,
+      "tie": false,
+      "name": "The Northwest School",
+      "state": "WA"
+    },
+    {
+      "rank": 325,
+      "tie": false,
+      "name": "The Roeper School",
+      "state": "MI"
+    },
+    {
+      "rank": 326,
+      "tie": false,
+      "name": "The Kew-Forest School",
+      "state": "NY"
+    },
+    {
+      "rank": 327,
+      "tie": false,
+      "name": "Hamden Hall Country Day School",
+      "state": "CT"
+    },
+    {
+      "rank": 328,
+      "tie": false,
+      "name": "Pinecrest Academy",
+      "state": "GA"
+    },
+    {
+      "rank": 329,
+      "tie": false,
+      "name": "Sacramento Country Day School",
+      "state": "CA"
+    },
+    {
+      "rank": 330,
+      "tie": false,
+      "name": "Greens Farms Academy",
+      "state": "CT"
+    },
+    {
+      "rank": 331,
+      "tie": false,
+      "name": "Saint Mary's School",
+      "state": "NC"
+    },
+    {
+      "rank": 332,
+      "tie": false,
+      "name": "Salisbury School",
+      "state": "CT"
+    },
+    {
+      "rank": 333,
+      "tie": false,
+      "name": "St. Andrew's Episcopal School",
+      "state": "TX"
+    },
+    {
+      "rank": 334,
+      "tie": false,
+      "name": "Sequoyah School",
+      "state": "CA"
+    },
+    {
+      "rank": 335,
+      "tie": false,
+      "name": "Colorado Academy",
+      "state": "CO"
+    },
+    {
+      "rank": 336,
+      "tie": false,
+      "name": "Ida Crown Jewish Academy",
+      "state": "IL"
+    },
+    {
+      "rank": 337,
+      "tie": false,
+      "name": "The Emery/Weiner School",
+      "state": "TX"
+    },
+    {
+      "rank": 338,
+      "tie": false,
+      "name": "Carrollwood Day School",
+      "state": "FL"
+    },
+    {
+      "rank": 339,
+      "tie": false,
+      "name": "The Westwood School",
+      "state": "TX"
+    },
+    {
+      "rank": 340,
+      "tie": false,
+      "name": "Rudolf Steiner School New York City",
+      "state": "NY"
+    },
+    {
+      "rank": 341,
+      "tie": false,
+      "name": "The Buckley School",
+      "state": "CA"
+    },
+    {
+      "rank": 342,
+      "tie": false,
+      "name": "St. Thomas High School",
+      "state": "TX"
+    },
+    {
+      "rank": 343,
+      "tie": false,
+      "name": "Miss Hall's School",
+      "state": "MA"
+    },
+    {
+      "rank": 344,
+      "tie": false,
+      "name": "Madison Country Day School",
+      "state": "WI"
+    },
+    {
+      "rank": 345,
+      "tie": false,
+      "name": "Notre Dame Academy",
+      "state": "GA"
+    },
+    {
+      "rank": 346,
+      "tie": false,
+      "name": "Saint Ignatius College Prep",
+      "state": "IL"
+    },
+    {
+      "rank": 347,
+      "tie": false,
+      "name": "The Bush School",
+      "state": "WA"
+    },
+    {
+      "rank": 348,
+      "tie": false,
+      "name": "Greenwich Academy",
+      "state": "CT"
+    },
+    {
+      "rank": 349,
+      "tie": false,
+      "name": "The Seven Hills School",
+      "state": "OH"
+    },
+    {
+      "rank": 350,
+      "tie": false,
+      "name": "The Lovett School",
+      "state": "GA"
+    },
+    {
+      "rank": 351,
+      "tie": false,
+      "name": "Griffin School",
+      "state": "TX"
+    },
+    {
+      "rank": 352,
+      "tie": false,
+      "name": "St. Andrew's Episcopal School",
+      "state": "MS"
+    },
+    {
+      "rank": 353,
+      "tie": false,
+      "name": "St. Luke's School",
+      "state": "CT"
+    },
+    {
+      "rank": 354,
+      "tie": false,
+      "name": "Duchesne Academy of the Sacred Heart",
+      "state": "TX"
+    },
+    {
+      "rank": 355,
+      "tie": false,
+      "name": "Vanguard College Preparatory School",
+      "state": "TX"
+    },
+    {
+      "rank": 356,
+      "tie": false,
+      "name": "Blue Ridge School",
+      "state": "VA"
+    },
+    {
+      "rank": 357,
+      "tie": false,
+      "name": "Rising Star Academy",
+      "state": "NJ"
+    },
+    {
+      "rank": 358,
+      "tie": false,
+      "name": "Pembroke Hill School",
+      "state": "MO"
+    },
+    {
+      "rank": 359,
+      "tie": false,
+      "name": "Rancho Solano Preparatory School",
+      "state": "AZ"
+    },
+    {
+      "rank": 360,
+      "tie": false,
+      "name": "Notre Dame High School",
+      "state": "CA"
+    },
+    {
+      "rank": 361,
+      "tie": false,
+      "name": "Lexington Christian Academy",
+      "state": "MA"
+    },
+    {
+      "rank": 362,
+      "tie": false,
+      "name": "Fairmont Preparatory Academy",
+      "state": "CA"
+    },
+    {
+      "rank": 363,
+      "tie": false,
+      "name": "Emma Willard School",
+      "state": "NY"
+    },
+    {
+      "rank": 364,
+      "tie": false,
+      "name": "Shady Side Academy",
+      "state": "PA"
+    },
+    {
+      "rank": 365,
+      "tie": false,
+      "name": "Washington Waldorf School",
+      "state": "MD"
+    },
+    {
+      "rank": 366,
+      "tie": false,
+      "name": "Newton Country Day School of the Sacred Heart",
+      "state": "MA"
+    },
+    {
+      "rank": 367,
+      "tie": false,
+      "name": "ICL Academy",
+      "state": "CA"
+    },
+    {
+      "rank": 368,
+      "tie": false,
+      "name": "St. George's School",
+      "state": "RI"
+    },
+    {
+      "rank": 369,
+      "tie": false,
+      "name": "Flintridge Sacred Heart Academy",
+      "state": "CA"
+    },
+    {
+      "rank": 370,
+      "tie": false,
+      "name": "Dallas International School",
+      "state": "TX"
+    },
+    {
+      "rank": 371,
+      "tie": false,
+      "name": "Naperville Christian Academy",
+      "state": "IL"
+    },
+    {
+      "rank": 372,
+      "tie": false,
+      "name": "Glenelg Country School",
+      "state": "MD"
+    },
+    {
+      "rank": 373,
+      "tie": false,
+      "name": "Olney Friends School",
+      "state": "OH"
+    },
+    {
+      "rank": 374,
+      "tie": false,
+      "name": "Living Wisdom School of Palo Alto",
+      "state": "CA"
+    },
+    {
+      "rank": 375,
+      "tie": false,
+      "name": "Key School",
+      "state": "MD"
+    },
+    {
+      "rank": 376,
+      "tie": false,
+      "name": "Fort Worth Country Day",
+      "state": "TX"
+    },
+    {
+      "rank": 377,
+      "tie": false,
+      "name": "King School",
+      "state": "CT"
+    },
+    {
+      "rank": 378,
+      "tie": false,
+      "name": "Arroyo Pacific Academy",
+      "state": "CA"
+    },
+    {
+      "rank": 379,
+      "tie": false,
+      "name": "William Penn Charter School",
+      "state": "PA"
+    },
+    {
+      "rank": 380,
+      "tie": false,
+      "name": "The Wilberforce School",
+      "state": "NJ"
+    },
+    {
+      "rank": 381,
+      "tie": false,
+      "name": "The Bay School of San Francisco",
+      "state": "CA"
+    },
+    {
+      "rank": 382,
+      "tie": false,
+      "name": "The Storm King School",
+      "state": "NY"
+    },
+    {
+      "rank": 383,
+      "tie": false,
+      "name": "The Berkeley Carroll School",
+      "state": "NY"
+    },
+    {
+      "rank": 384,
+      "tie": false,
+      "name": "Tampa Preparatory School",
+      "state": "FL"
+    },
+    {
+      "rank": 385,
+      "tie": false,
+      "name": "Ross School",
+      "state": "NY"
+    },
+    {
+      "rank": 386,
+      "tie": false,
+      "name": "Hebrew Academy RASG",
+      "state": "FL"
+    },
+    {
+      "rank": 387,
+      "tie": false,
+      "name": "Mount Pisgah Christian School",
+      "state": "GA"
+    },
+    {
+      "rank": 388,
+      "tie": false,
+      "name": "St. Jeanne de Lestonnac School",
+      "state": "CA"
+    },
+    {
+      "rank": 389,
+      "tie": false,
+      "name": "St. Timothy's School",
+      "state": "MD"
+    },
+    {
+      "rank": 390,
+      "tie": false,
+      "name": "Landon School",
+      "state": "MD"
+    },
+    {
+      "rank": 391,
+      "tie": false,
+      "name": "Tabor Academy",
+      "state": "MA"
+    },
+    {
+      "rank": 392,
+      "tie": false,
+      "name": "The Cambridge School of Weston",
+      "state": "MA"
+    },
+    {
+      "rank": 393,
+      "tie": false,
+      "name": "New Covenant Academy",
+      "state": "CA"
+    },
+    {
+      "rank": 394,
+      "tie": false,
+      "name": "The Hudson School",
+      "state": "NJ"
+    },
+    {
+      "rank": 395,
+      "tie": false,
+      "name": "Oaks Christian School",
+      "state": "CA"
+    },
+    {
+      "rank": 396,
+      "tie": false,
+      "name": "Garrison Forest School",
+      "state": "MD"
+    },
+    {
+      "rank": 397,
+      "tie": false,
+      "name": "Wilbraham & Monson Academy",
+      "state": "MA"
+    },
+    {
+      "rank": 398,
+      "tie": false,
+      "name": "Second Baptist School - Woodway",
+      "state": "TX"
+    },
+    {
+      "rank": 399,
+      "tie": false,
+      "name": "The Prairie School",
+      "state": "WI"
+    },
+    {
+      "rank": 400,
+      "tie": false,
+      "name": "The Highlands School",
+      "state": "TX"
+    },
+    {
+      "rank": 401,
+      "tie": false,
+      "name": "Mount Vernon School",
+      "state": "GA"
+    },
+    {
+      "rank": 402,
+      "tie": false,
+      "name": "Brophy College Preparatory",
+      "state": "AZ"
+    },
+    {
+      "rank": 403,
+      "tie": false,
+      "name": "Wayland Academy",
+      "state": "WI"
+    },
+    {
+      "rank": 404,
+      "tie": false,
+      "name": "Canterbury School",
+      "state": "FL"
+    },
+    {
+      "rank": 405,
+      "tie": false,
+      "name": "Dana Hall School",
+      "state": "MA"
+    },
+    {
+      "rank": 406,
+      "tie": false,
+      "name": "Morristown Beard School",
+      "state": "NJ"
+    },
+    {
+      "rank": 407,
+      "tie": false,
+      "name": "Marin Christian Academy",
+      "state": "CA"
+    },
+    {
+      "rank": 408,
+      "tie": false,
+      "name": "Qualia: The School for Deeper Learning",
+      "state": "CA"
+    },
+    {
+      "rank": 409,
+      "tie": false,
+      "name": "Drew School",
+      "state": "CA"
+    },
+    {
+      "rank": 410,
+      "tie": false,
+      "name": "The Ensworth School",
+      "state": "TN"
+    },
+    {
+      "rank": 411,
+      "tie": false,
+      "name": "Torah High Schools of San Diego",
+      "state": "CA"
+    },
+    {
+      "rank": 412,
+      "tie": false,
+      "name": "Academy of the Holy Angels",
+      "state": "NJ"
+    },
+    {
+      "rank": 413,
+      "tie": false,
+      "name": "Rivermont Collegiate",
+      "state": "IA"
+    },
+    {
+      "rank": 414,
+      "tie": false,
+      "name": "Rolling Hills Preparatory School",
+      "state": "CA"
+    },
+    {
+      "rank": 415,
+      "tie": false,
+      "name": "The International School of San Francisco",
+      "state": "CA"
+    },
+    {
+      "rank": 416,
+      "tie": false,
+      "name": "British International School of Charlotte",
+      "state": "NC"
+    },
+    {
+      "rank": 417,
+      "tie": false,
+      "name": "Academy of the Sacred Heart",
+      "state": "MI"
+    },
+    {
+      "rank": 418,
+      "tie": false,
+      "name": "Xavier High School",
+      "state": "NY"
+    },
+    {
+      "rank": 419,
+      "tie": false,
+      "name": "High Bluff Academy",
+      "state": "CA"
+    },
+    {
+      "rank": 420,
+      "tie": false,
+      "name": "The Kiski School",
+      "state": "PA"
+    },
+    {
+      "rank": 421,
+      "tie": false,
+      "name": "The Hun School of Princeton",
+      "state": "NJ"
+    },
+    {
+      "rank": 422,
+      "tie": false,
+      "name": "Ursuline Academy of Dallas",
+      "state": "TX"
+    },
+    {
+      "rank": 423,
+      "tie": false,
+      "name": "Collegiate School",
+      "state": "VA"
+    },
+    {
+      "rank": 424,
+      "tie": false,
+      "name": "Garden School",
+      "state": "NY"
+    },
+    {
+      "rank": 425,
+      "tie": false,
+      "name": "The Brook Hill School",
+      "state": "TX"
+    },
+    {
+      "rank": 426,
+      "tie": false,
+      "name": "St. Andrew's Episcopal School",
+      "state": "MD"
+    },
+    {
+      "rank": 427,
+      "tie": false,
+      "name": "Tower Hill School",
+      "state": "DE"
+    },
+    {
+      "rank": 428,
+      "tie": false,
+      "name": "St. Michael's Catholic Preparatory School",
+      "state": "TX"
+    },
+    {
+      "rank": 429,
+      "tie": false,
+      "name": "NuVu High School",
+      "state": "MA"
+    },
+    {
+      "rank": 430,
+      "tie": false,
+      "name": "Orinda Academy",
+      "state": "CA"
+    },
+    {
+      "rank": 431,
+      "tie": false,
+      "name": "Woodward Academy - College Park",
+      "state": "GA"
+    },
+    {
+      "rank": 432,
+      "tie": false,
+      "name": "Headwaters School",
+      "state": "TX"
+    },
+    {
+      "rank": 433,
+      "tie": false,
+      "name": "International School of Indiana",
+      "state": "IN"
+    },
+    {
+      "rank": 434,
+      "tie": false,
+      "name": "Selwyn School",
+      "state": "TX"
+    },
+    {
+      "rank": 435,
+      "tie": false,
+      "name": "Rabun Gap-Nacoochee School",
+      "state": "GA"
+    },
+    {
+      "rank": 436,
+      "tie": false,
+      "name": "Our Lady of Good Counsel High School",
+      "state": "MD"
+    },
+    {
+      "rank": 437,
+      "tie": false,
+      "name": "Cincinnati Country Day School",
+      "state": "OH"
+    },
+    {
+      "rank": 438,
+      "tie": false,
+      "name": "Linden Hall School for Girls",
+      "state": "PA"
+    },
+    {
+      "rank": 439,
+      "tie": false,
+      "name": "Sandy Spring Friends School",
+      "state": "MD"
+    },
+    {
+      "rank": 440,
+      "tie": false,
+      "name": "The Ethel Walker School",
+      "state": "CT"
+    },
+    {
+      "rank": 441,
+      "tie": false,
+      "name": "The Whitfield School",
+      "state": "MO"
+    },
+    {
+      "rank": 442,
+      "tie": false,
+      "name": "Bullis School",
+      "state": "MD"
+    },
+    {
+      "rank": 443,
+      "tie": false,
+      "name": "Norfolk Academy",
+      "state": "VA"
+    },
+    {
+      "rank": 444,
+      "tie": false,
+      "name": "Riverside Military Academy",
+      "state": "GA"
+    },
+    {
+      "rank": 445,
+      "tie": false,
+      "name": "Sewickley Academy",
+      "state": "PA"
+    },
+    {
+      "rank": 446,
+      "tie": false,
+      "name": "Mounds Park Academy",
+      "state": "MN"
+    },
+    {
+      "rank": 447,
+      "tie": false,
+      "name": "Villanova Preparatory School",
+      "state": "CA"
+    },
+    {
+      "rank": 448,
+      "tie": false,
+      "name": "Greater Atlanta Christian School",
+      "state": "GA"
+    },
+    {
+      "rank": 449,
+      "tie": false,
+      "name": "Phoenix Country Day School",
+      "state": "AZ"
+    },
+    {
+      "rank": 450,
+      "tie": false,
+      "name": "Bella Vista College Preparatory School",
+      "state": "AZ"
+    },
+    {
+      "rank": 451,
+      "tie": false,
+      "name": "Latin School of Chicago",
+      "state": "IL"
+    },
+    {
+      "rank": 452,
+      "tie": false,
+      "name": "Spring Creek Academy",
+      "state": "TX"
+    },
+    {
+      "rank": 453,
+      "tie": false,
+      "name": "Foxcroft School",
+      "state": "VA"
+    },
+    {
+      "rank": 454,
+      "tie": false,
+      "name": "York School",
+      "state": "CA"
+    },
+    {
+      "rank": 455,
+      "tie": false,
+      "name": "Northern Academy of the Arts",
+      "state": "NY"
+    },
+    {
+      "rank": 456,
+      "tie": false,
+      "name": "St. Mary's Episcopal School",
+      "state": "TN"
+    },
+    {
+      "rank": 457,
+      "tie": false,
+      "name": "Dominion Christian School - North Campus",
+      "state": "VA"
+    },
+    {
+      "rank": 458,
+      "tie": false,
+      "name": "Seton Hall Preparatory School",
+      "state": "NJ"
+    },
+    {
+      "rank": 459,
+      "tie": false,
+      "name": "Marist School",
+      "state": "GA"
+    },
+    {
+      "rank": 460,
+      "tie": false,
+      "name": "Saint Thomas' Episcopal School",
+      "state": "TX"
+    },
+    {
+      "rank": 461,
+      "tie": false,
+      "name": "Germantown Friends School",
+      "state": "PA"
+    },
+    {
+      "rank": 462,
+      "tie": false,
+      "name": "Kimball Union Academy",
+      "state": "NH"
+    },
+    {
+      "rank": 463,
+      "tie": false,
+      "name": "The Newman School",
+      "state": "MA"
+    },
+    {
+      "rank": 464,
+      "tie": false,
+      "name": "Brownell Talbot College Preparatory School",
+      "state": "NE"
+    },
+    {
+      "rank": 465,
+      "tie": false,
+      "name": "Alsion Middle/High School",
+      "state": "CA"
+    },
+    {
+      "rank": 466,
+      "tie": false,
+      "name": "Beacon Academy",
+      "state": "IL"
+    },
+    {
+      "rank": 467,
+      "tie": false,
+      "name": "Universal Academy of Florida",
+      "state": "FL"
+    },
+    {
+      "rank": 468,
+      "tie": false,
+      "name": "Dominican Academy",
+      "state": "NY"
+    },
+    {
+      "rank": 469,
+      "tie": false,
+      "name": "Fairfax Christian School",
+      "state": "VA"
+    },
+    {
+      "rank": 470,
+      "tie": false,
+      "name": "St. Stephen's and St. Agnes School",
+      "state": "VA"
+    },
+    {
+      "rank": 471,
+      "tie": false,
+      "name": "St. Catherine's Montessori",
+      "state": "TX"
+    },
+    {
+      "rank": 472,
+      "tie": false,
+      "name": "The Altamont School",
+      "state": "AL"
+    },
+    {
+      "rank": 473,
+      "tie": false,
+      "name": "Casady School",
+      "state": "OK"
+    },
+    {
+      "rank": 474,
+      "tie": false,
+      "name": "Incarnate Word Academy",
+      "state": "TX"
+    },
+    {
+      "rank": 475,
+      "tie": false,
+      "name": "St. Mary's Academy",
+      "state": "CO"
+    },
+    {
+      "rank": 476,
+      "tie": false,
+      "name": "Augusta Preparatory Day School",
+      "state": "GA"
+    },
+    {
+      "rank": 477,
+      "tie": false,
+      "name": "Sage Ridge School",
+      "state": "NV"
+    },
+    {
+      "rank": 478,
+      "tie": false,
+      "name": "Sanford School",
+      "state": "DE"
+    },
+    {
+      "rank": 479,
+      "tie": false,
+      "name": "Prestans Online Academy",
+      "state": "MA"
+    },
+    {
+      "rank": 480,
+      "tie": false,
+      "name": "Westminster Christian School",
+      "state": "FL"
+    },
+    {
+      "rank": 481,
+      "tie": false,
+      "name": "Dawson School",
+      "state": "CO"
+    },
+    {
+      "rank": 482,
+      "tie": false,
+      "name": "St. John's Northwestern",
+      "state": "WI"
+    },
+    {
+      "rank": 483,
+      "tie": false,
+      "name": "Heritage Preparatory School",
+      "state": "GA"
+    },
+    {
+      "rank": 484,
+      "tie": false,
+      "name": "Darlington School",
+      "state": "GA"
+    },
+    {
+      "rank": 485,
+      "tie": false,
+      "name": "The Wellington School",
+      "state": "OH"
+    },
+    {
+      "rank": 486,
+      "tie": false,
+      "name": "La Lumiere School",
+      "state": "IN"
+    },
+    {
+      "rank": 487,
+      "tie": false,
+      "name": "Stoneleigh-Burnham School",
+      "state": "MA"
+    },
+    {
+      "rank": 488,
+      "tie": false,
+      "name": "Packer Collegiate Institute",
+      "state": "NY"
+    },
+    {
+      "rank": 489,
+      "tie": false,
+      "name": "Saint Peter's Prep",
+      "state": "NJ"
+    },
+    {
+      "rank": 490,
+      "tie": false,
+      "name": "McDonogh School",
+      "state": "MD"
+    },
+    {
+      "rank": 491,
+      "tie": false,
+      "name": "Don Bosco Preparatory High School",
+      "state": "NJ"
+    },
+    {
+      "rank": 492,
+      "tie": false,
+      "name": "Pacifica Christian High School",
+      "state": "CA"
+    },
+    {
+      "rank": 493,
+      "tie": false,
+      "name": "The Waldorf School of Garden City",
+      "state": "NY"
+    },
+    {
+      "rank": 494,
+      "tie": false,
+      "name": "Cascia Hall Preparatory School",
+      "state": "OK"
+    },
+    {
+      "rank": 495,
+      "tie": false,
+      "name": "Lyndon Academy",
+      "state": "GA"
+    },
+    {
+      "rank": 496,
+      "tie": false,
+      "name": "Queen of All Saints Online Academy",
+      "state": "FL"
+    },
+    {
+      "rank": 497,
+      "tie": false,
+      "name": "Fenwick High School",
+      "state": "IL"
+    },
+    {
+      "rank": 498,
+      "tie": false,
+      "name": "Edmund Burke School",
+      "state": "DC"
+    },
+    {
+      "rank": 499,
+      "tie": false,
+      "name": "Abington Friends School",
+      "state": "PA"
+    },
+    {
+      "rank": 500,
+      "tie": false,
+      "name": "Southlands Christian Schools",
+      "state": "CA"
+    },
+    {
+      "rank": 501,
+      "tie": false,
+      "name": "Winchester Thurston School",
+      "state": "PA"
+    },
+    {
+      "rank": 502,
+      "tie": false,
+      "name": "Asheville School",
+      "state": "NC"
+    },
+    {
+      "rank": 503,
+      "tie": false,
+      "name": "Bishop O'Dowd High School",
+      "state": "CA"
+    },
+    {
+      "rank": 504,
+      "tie": false,
+      "name": "Averroes Institute",
+      "state": "CA"
+    },
+    {
+      "rank": 505,
+      "tie": false,
+      "name": "Maclay School",
+      "state": "FL"
+    },
+    {
+      "rank": 506,
+      "tie": false,
+      "name": "The Blake School",
+      "state": "MN"
+    },
+    {
+      "rank": 507,
+      "tie": false,
+      "name": "The Cushman School",
+      "state": "FL"
+    },
+    {
+      "rank": 508,
+      "tie": false,
+      "name": "Holderness School",
+      "state": "NH"
+    },
+    {
+      "rank": 509,
+      "tie": false,
+      "name": "Trinity School of Durham & Chapel Hill",
+      "state": "NC"
+    },
+    {
+      "rank": 510,
+      "tie": false,
+      "name": "Convent & Stuart Hall",
+      "state": "CA"
+    },
+    {
+      "rank": 511,
+      "tie": false,
+      "name": "Archmere Academy",
+      "state": "DE"
+    },
+    {
+      "rank": 512,
+      "tie": false,
+      "name": "Academy of the Holy Names",
+      "state": "FL"
+    },
+    {
+      "rank": 513,
+      "tie": false,
+      "name": "Rochelle Zell Jewish High School",
+      "state": "IL"
+    },
+    {
+      "rank": 514,
+      "tie": false,
+      "name": "Christ Church Episcopal School",
+      "state": "SC"
+    },
+    {
+      "rank": 515,
+      "tie": false,
+      "name": "Wolcott College Prep",
+      "state": "IL"
+    },
+    {
+      "rank": 516,
+      "tie": false,
+      "name": "Chapel Hill-Chauncy Hall School",
+      "state": "MA"
+    },
+    {
+      "rank": 517,
+      "tie": false,
+      "name": "Professional Children's School",
+      "state": "NY"
+    },
+    {
+      "rank": 518,
+      "tie": false,
+      "name": "The Bear Creek School",
+      "state": "WA"
+    },
+    {
+      "rank": 519,
+      "tie": false,
+      "name": "The Savannah Country Day School",
+      "state": "GA"
+    },
+    {
+      "rank": 520,
+      "tie": false,
+      "name": "Bergen Catholic High School",
+      "state": "NJ"
+    },
+    {
+      "rank": 521,
+      "tie": false,
+      "name": "St. Thomas Aquinas High School",
+      "state": "FL"
+    },
+    {
+      "rank": 522,
+      "tie": false,
+      "name": "IMG Academy",
+      "state": "FL"
+    },
+    {
+      "rank": 523,
+      "tie": false,
+      "name": "Christopher Columbus High School",
+      "state": "FL"
+    },
+    {
+      "rank": 524,
+      "tie": false,
+      "name": "UPrep",
+      "state": "WA"
+    },
+    {
+      "rank": 525,
+      "tie": false,
+      "name": "Gonzaga College High School",
+      "state": "DC"
+    },
+    {
+      "rank": 526,
+      "tie": false,
+      "name": "Miftaahul Uloom Academy",
+      "state": "NJ"
+    },
+    {
+      "rank": 527,
+      "tie": false,
+      "name": "Brooklyn School of Excellence",
+      "state": "NY"
+    },
+    {
+      "rank": 528,
+      "tie": false,
+      "name": "E.A. Young Academy",
+      "state": "TX"
+    },
+    {
+      "rank": 529,
+      "tie": false,
+      "name": "Academy High",
+      "state": "IL"
+    },
+    {
+      "rank": 530,
+      "tie": false,
+      "name": "Wilmington Friends School",
+      "state": "DE"
+    },
+    {
+      "rank": 531,
+      "tie": false,
+      "name": "Lawrence Academy",
+      "state": "MA"
+    },
+    {
+      "rank": 532,
+      "tie": false,
+      "name": "Principia School",
+      "state": "MO"
+    },
+    {
+      "rank": 533,
+      "tie": false,
+      "name": "Barrie School",
+      "state": "MD"
+    },
+    {
+      "rank": 534,
+      "tie": false,
+      "name": "Villa Victoria Academy",
+      "state": "NJ"
+    },
+    {
+      "rank": 535,
+      "tie": false,
+      "name": "Bennett Day School",
+      "state": "IL"
+    },
+    {
+      "rank": 536,
+      "tie": false,
+      "name": "Archbishop Mitty High School",
+      "state": "CA"
+    },
+    {
+      "rank": 537,
+      "tie": false,
+      "name": "Portsmouth Abbey School",
+      "state": "RI"
+    },
+    {
+      "rank": 538,
+      "tie": false,
+      "name": "Parish Episcopal School",
+      "state": "TX"
+    },
+    {
+      "rank": 539,
+      "tie": false,
+      "name": "Cheshire Academy",
+      "state": "CT"
+    },
+    {
+      "rank": 540,
+      "tie": false,
+      "name": "Seattle Academy",
+      "state": "WA"
+    },
+    {
+      "rank": 541,
+      "tie": false,
+      "name": "Nichols School",
+      "state": "NY"
+    },
+    {
+      "rank": 542,
+      "tie": false,
+      "name": "Montgomery Bell Academy",
+      "state": "TN"
+    },
+    {
+      "rank": 543,
+      "tie": false,
+      "name": "Wakefield Country Day School",
+      "state": "VA"
+    },
+    {
+      "rank": 544,
+      "tie": false,
+      "name": "Jesuit High School",
+      "state": "FL"
+    },
+    {
+      "rank": 545,
+      "tie": false,
+      "name": "The Oakridge School",
+      "state": "TX"
+    },
+    {
+      "rank": 546,
+      "tie": false,
+      "name": "The Chicago Academy for the Arts",
+      "state": "IL"
+    },
+    {
+      "rank": 547,
+      "tie": false,
+      "name": "Saint Louis Priory School",
+      "state": "MO"
+    },
+    {
+      "rank": 548,
+      "tie": false,
+      "name": "Sugar Bowl Academy",
+      "state": "CA"
+    },
+    {
+      "rank": 549,
+      "tie": false,
+      "name": "Wichita Collegiate School",
+      "state": "KS"
+    },
+    {
+      "rank": 550,
+      "tie": false,
+      "name": "Brunswick School",
+      "state": "CT"
+    },
+    {
+      "rank": 551,
+      "tie": false,
+      "name": "St. Paul Academy and Summit School",
+      "state": "MN"
+    },
+    {
+      "rank": 552,
+      "tie": false,
+      "name": "Saint Stephen's Episcopal School",
+      "state": "FL"
+    },
+    {
+      "rank": 553,
+      "tie": false,
+      "name": "Providence Country Day School",
+      "state": "RI"
+    },
+    {
+      "rank": 554,
+      "tie": false,
+      "name": "Le Jardin Academy",
+      "state": "HI"
+    },
+    {
+      "rank": 555,
+      "tie": false,
+      "name": "Kingswood Oxford School",
+      "state": "CT"
+    },
+    {
+      "rank": 556,
+      "tie": false,
+      "name": "Breck School",
+      "state": "MN"
+    },
+    {
+      "rank": 557,
+      "tie": false,
+      "name": "St. Andrew's School",
+      "state": "RI"
+    },
+    {
+      "rank": 558,
+      "tie": false,
+      "name": "Randolph-Macon Academy",
+      "state": "VA"
+    },
+    {
+      "rank": 559,
+      "tie": false,
+      "name": "US Performance Academy",
+      "state": "VA"
+    },
+    {
+      "rank": 560,
+      "tie": false,
+      "name": "Academy at the Lakes",
+      "state": "FL"
+    },
+    {
+      "rank": 561,
+      "tie": false,
+      "name": "Episcopal School of Baton Rouge",
+      "state": "LA"
+    },
+    {
+      "rank": 562,
+      "tie": false,
+      "name": "Lakeview Academy",
+      "state": "GA"
+    },
+    {
+      "rank": 563,
+      "tie": false,
+      "name": "The Knox School",
+      "state": "NY"
+    },
+    {
+      "rank": 564,
+      "tie": false,
+      "name": "Peace Academy",
+      "state": "OK"
+    },
+    {
+      "rank": 565,
+      "tie": false,
+      "name": "Roland Park Country School",
+      "state": "MD"
+    },
+    {
+      "rank": 566,
+      "tie": false,
+      "name": "St. John's College High School",
+      "state": "DC"
+    },
+    {
+      "rank": 567,
+      "tie": false,
+      "name": "Holy Spirit Preparatory School",
+      "state": "GA"
+    },
+    {
+      "rank": 568,
+      "tie": false,
+      "name": "Wyoming Seminary College Preparatory School",
+      "state": "PA"
+    },
+    {
+      "rank": 569,
+      "tie": false,
+      "name": "The King's Academy",
+      "state": "FL"
+    },
+    {
+      "rank": 570,
+      "tie": false,
+      "name": "Greenwich Country Day School",
+      "state": "CT"
+    },
+    {
+      "rank": 571,
+      "tie": false,
+      "name": "Chatham Hall",
+      "state": "VA"
+    },
+    {
+      "rank": 572,
+      "tie": false,
+      "name": "The Benjamin School",
+      "state": "FL"
+    },
+    {
+      "rank": 573,
+      "tie": false,
+      "name": "The Downtown School",
+      "state": "WA"
+    },
+    {
+      "rank": 574,
+      "tie": false,
+      "name": "The Summit Country Day School",
+      "state": "OH"
+    },
+    {
+      "rank": 575,
+      "tie": false,
+      "name": "Memorial Private School",
+      "state": "TX"
+    },
+    {
+      "rank": 576,
+      "tie": false,
+      "name": "Instilling Goodness Developing Virtue School",
+      "state": "CA"
+    },
+    {
+      "rank": 577,
+      "tie": false,
+      "name": "Cushing Academy",
+      "state": "MA"
+    },
+    {
+      "rank": 578,
+      "tie": false,
+      "name": "San Diego Jewish Academy",
+      "state": "CA"
+    },
+    {
+      "rank": 579,
+      "tie": false,
+      "name": "The Clariden School",
+      "state": "TX"
+    },
+    {
+      "rank": 580,
+      "tie": false,
+      "name": "Prisma",
+      "state": "FL"
+    },
+    {
+      "rank": 581,
+      "tie": false,
+      "name": "University School of the Lowcountry",
+      "state": "SC"
+    },
+    {
+      "rank": 582,
+      "tie": false,
+      "name": "The Beekman School",
+      "state": "NY"
+    },
+    {
+      "rank": 583,
+      "tie": false,
+      "name": "Laguna Blanca School",
+      "state": "CA"
+    },
+    {
+      "rank": 584,
+      "tie": false,
+      "name": "Crean Lutheran High School",
+      "state": "CA"
+    },
+    {
+      "rank": 585,
+      "tie": false,
+      "name": "Wasatch Academy",
+      "state": "UT"
+    },
+    {
+      "rank": 586,
+      "tie": false,
+      "name": "Trinity-Pawling School",
+      "state": "NY"
+    },
+    {
+      "rank": 587,
+      "tie": false,
+      "name": "Bellarmine College Preparatory",
+      "state": "CA"
+    },
+    {
+      "rank": 588,
+      "tie": false,
+      "name": "Westbury Christian School",
+      "state": "TX"
+    },
+    {
+      "rank": 589,
+      "tie": false,
+      "name": "Episcopal School of Jacksonville Munnerlyn Campus",
+      "state": "FL"
+    },
+    {
+      "rank": 590,
+      "tie": false,
+      "name": "Oak Knoll School of the Holy Child - Upper School",
+      "state": "NJ"
+    },
+    {
+      "rank": 591,
+      "tie": false,
+      "name": "Scattergood Friends School",
+      "state": "IA"
+    },
+    {
+      "rank": 592,
+      "tie": false,
+      "name": "Maumee Valley Country Day School",
+      "state": "OH"
+    },
+    {
+      "rank": 593,
+      "tie": false,
+      "name": "The Calverton School",
+      "state": "MD"
+    },
+    {
+      "rank": 594,
+      "tie": false,
+      "name": "Germantown Academy",
+      "state": "PA"
+    },
+    {
+      "rank": 595,
+      "tie": false,
+      "name": "Watkinson School",
+      "state": "CT"
+    },
+    {
+      "rank": 596,
+      "tie": false,
+      "name": "Michigan Islamic Academy",
+      "state": "MI"
+    },
+    {
+      "rank": 597,
+      "tie": false,
+      "name": "San Antonio Christian School",
+      "state": "TX"
+    },
+    {
+      "rank": 598,
+      "tie": false,
+      "name": "Fountain Valley School",
+      "state": "CO"
+    },
+    {
+      "rank": 599,
+      "tie": false,
+      "name": "Oak Hall School",
+      "state": "FL"
+    },
+    {
+      "rank": 600,
+      "tie": false,
+      "name": "Georgetown Visitation Preparatory School",
+      "state": "DC"
+    },
+    {
+      "rank": 601,
+      "tie": false,
+      "name": "The Out-of-Door Academy",
+      "state": "FL"
+    },
+    {
+      "rank": 602,
+      "tie": false,
+      "name": "Detroit Catholic Central High School",
+      "state": "MI"
+    },
+    {
+      "rank": 603,
+      "tie": false,
+      "name": "Arizona Cultural Academy & College Prep",
+      "state": "AZ"
+    },
+    {
+      "rank": 604,
+      "tie": false,
+      "name": "Forest Ridge School of the Sacred Heart",
+      "state": "WA"
+    },
+    {
+      "rank": 605,
+      "tie": false,
+      "name": "Dublin School",
+      "state": "NH"
+    },
+    {
+      "rank": 606,
+      "tie": false,
+      "name": "Mission College Preparatory Catholic High School",
+      "state": "CA"
+    },
+    {
+      "rank": 607,
+      "tie": false,
+      "name": "Calvary Episcopal Preparatory",
+      "state": "TX"
+    },
+    {
+      "rank": 608,
+      "tie": false,
+      "name": "Mater Dei High School",
+      "state": "CA"
+    },
+    {
+      "rank": 609,
+      "tie": false,
+      "name": "Lacordaire Academy Upper School",
+      "state": "NJ"
+    },
+    {
+      "rank": 610,
+      "tie": false,
+      "name": "Grier School",
+      "state": "PA"
+    },
+    {
+      "rank": 611,
+      "tie": false,
+      "name": "Kentucky Country Day School",
+      "state": "KY"
+    },
+    {
+      "rank": 612,
+      "tie": false,
+      "name": "Saint John's Preparatory School",
+      "state": "MN"
+    },
+    {
+      "rank": 613,
+      "tie": false,
+      "name": "Lakehill Preparatory School",
+      "state": "TX"
+    },
+    {
+      "rank": 614,
+      "tie": false,
+      "name": "The Waldorf School of San Diego",
+      "state": "CA"
+    },
+    {
+      "rank": 615,
+      "tie": false,
+      "name": "Park Tudor School",
+      "state": "IN"
+    },
+    {
+      "rank": 616,
+      "tie": false,
+      "name": "Baylor School",
+      "state": "TN"
+    },
+    {
+      "rank": 617,
+      "tie": false,
+      "name": "Brookfield Academy",
+      "state": "WI"
+    },
+    {
+      "rank": 618,
+      "tie": false,
+      "name": "Virginia Episcopal School",
+      "state": "VA"
+    },
+    {
+      "rank": 619,
+      "tie": false,
+      "name": "Shelton Academy",
+      "state": "FL"
+    },
+    {
+      "rank": 620,
+      "tie": false,
+      "name": "Santa Fe Preparatory School",
+      "state": "NM"
+    },
+    {
+      "rank": 621,
+      "tie": false,
+      "name": "Louisville High School",
+      "state": "CA"
+    },
+    {
+      "rank": 622,
+      "tie": false,
+      "name": "Morgan Park Academy",
+      "state": "IL"
+    },
+    {
+      "rank": 623,
+      "tie": false,
+      "name": "Staten Island Academy",
+      "state": "NY"
+    },
+    {
+      "rank": 624,
+      "tie": false,
+      "name": "Trinity Valley School",
+      "state": "TX"
+    },
+    {
+      "rank": 625,
+      "tie": false,
+      "name": "Oxford Academy",
+      "state": "CT"
+    },
+    {
+      "rank": 626,
+      "tie": false,
+      "name": "Oratory Preparatory School",
+      "state": "NJ"
+    },
+    {
+      "rank": 627,
+      "tie": false,
+      "name": "Delphian School",
+      "state": "OR"
+    },
+    {
+      "rank": 628,
+      "tie": false,
+      "name": "University of Detroit Jesuit High School and Academy",
+      "state": "MI"
+    },
+    {
+      "rank": 629,
+      "tie": false,
+      "name": "Springside Chestnut Hill Academy",
+      "state": "PA"
+    },
+    {
+      "rank": 630,
+      "tie": false,
+      "name": "Riviera Schools",
+      "state": "FL"
+    },
+    {
+      "rank": 631,
+      "tie": false,
+      "name": "Ojai Valley School",
+      "state": "CA"
+    },
+    {
+      "rank": 632,
+      "tie": false,
+      "name": "The Park School of Baltimore",
+      "state": "MD"
+    },
+    {
+      "rank": 633,
+      "tie": false,
+      "name": "Saint Francis High School",
+      "state": "CA"
+    },
+    {
+      "rank": 634,
+      "tie": false,
+      "name": "Bishop O'Connell High School",
+      "state": "VA"
+    },
+    {
+      "rank": 635,
+      "tie": false,
+      "name": "Village Christian School",
+      "state": "CA"
+    },
+    {
+      "rank": 636,
+      "tie": false,
+      "name": "St. Anne's - Belfield School",
+      "state": "VA"
+    },
+    {
+      "rank": 637,
+      "tie": false,
+      "name": "Regina Dominican High School",
+      "state": "IL"
+    },
+    {
+      "rank": 638,
+      "tie": false,
+      "name": "Marshall Christian Academy",
+      "state": "TX"
+    },
+    {
+      "rank": 639,
+      "tie": false,
+      "name": "Holy Innocents' Episcopal School",
+      "state": "GA"
+    },
+    {
+      "rank": 640,
+      "tie": false,
+      "name": "Loyola Academy",
+      "state": "IL"
+    },
+    {
+      "rank": 641,
+      "tie": false,
+      "name": "King's Ridge Christian School",
+      "state": "GA"
+    },
+    {
+      "rank": 642,
+      "tie": false,
+      "name": "Charles Wright Academy",
+      "state": "WA"
+    },
+    {
+      "rank": 643,
+      "tie": false,
+      "name": "Grand River Academy",
+      "state": "OH"
+    },
+    {
+      "rank": 644,
+      "tie": false,
+      "name": "Covenant Christian Academy",
+      "state": "TX"
+    },
+    {
+      "rank": 645,
+      "tie": false,
+      "name": "Bancroft School",
+      "state": "MA"
+    },
+    {
+      "rank": 646,
+      "tie": false,
+      "name": "St. Joseph School - Hilo",
+      "state": "HI"
+    },
+    {
+      "rank": 647,
+      "tie": false,
+      "name": "Millbrook School",
+      "state": "NY"
+    },
+    {
+      "rank": 648,
+      "tie": false,
+      "name": "Cardinal Newman High School",
+      "state": "FL"
+    },
+    {
+      "rank": 649,
+      "tie": false,
+      "name": "Sun Valley Community School",
+      "state": "ID"
+    },
+    {
+      "rank": 650,
+      "tie": false,
+      "name": "Calvary Christian Academy Fort Lauderdale",
+      "state": "FL"
+    },
+    {
+      "rank": 651,
+      "tie": false,
+      "name": "Bosque School",
+      "state": "NM"
+    },
+    {
+      "rank": 652,
+      "tie": false,
+      "name": "John Paul II High School",
+      "state": "TX"
+    },
+    {
+      "rank": 653,
+      "tie": false,
+      "name": "South Kent School",
+      "state": "CT"
+    },
+    {
+      "rank": 654,
+      "tie": false,
+      "name": "Randolph School",
+      "state": "AL"
+    },
+    {
+      "rank": 655,
+      "tie": false,
+      "name": "St. Thomas More School",
+      "state": "CT"
+    },
+    {
+      "rank": 656,
+      "tie": false,
+      "name": "Forsyth Country Day School",
+      "state": "NC"
+    },
+    {
+      "rank": 657,
+      "tie": false,
+      "name": "All Saints Episcopal School",
+      "state": "TX"
+    },
+    {
+      "rank": 658,
+      "tie": false,
+      "name": "St. Christopher's School",
+      "state": "VA"
+    },
+    {
+      "rank": 659,
+      "tie": false,
+      "name": "Westminster Academy",
+      "state": "FL"
+    },
+    {
+      "rank": 660,
+      "tie": false,
+      "name": "Bishop Seabury Academy",
+      "state": "KS"
+    },
+    {
+      "rank": 661,
+      "tie": false,
+      "name": "Minnehaha Academy",
+      "state": "MN"
+    },
+    {
+      "rank": 662,
+      "tie": false,
+      "name": "Friends School of Baltimore",
+      "state": "MD"
+    },
+    {
+      "rank": 663,
+      "tie": false,
+      "name": "Miller School of Albemarle",
+      "state": "VA"
+    },
+    {
+      "rank": 664,
+      "tie": false,
+      "name": "Bethel Baptist School",
+      "state": "CA"
+    },
+    {
+      "rank": 665,
+      "tie": false,
+      "name": "Providence Classical School",
+      "state": "TX"
+    },
+    {
+      "rank": 666,
+      "tie": false,
+      "name": "Sacred Heart Cathedral Preparatory",
+      "state": "CA"
+    },
+    {
+      "rank": 667,
+      "tie": false,
+      "name": "Hawthorne Christian Academy",
+      "state": "NJ"
+    },
+    {
+      "rank": 668,
+      "tie": false,
+      "name": "Ranney School",
+      "state": "NJ"
+    },
+    {
+      "rank": 669,
+      "tie": false,
+      "name": "St. Mary's School",
+      "state": "OR"
+    },
+    {
+      "rank": 670,
+      "tie": false,
+      "name": "Christchurch School",
+      "state": "VA"
+    },
+    {
+      "rank": 671,
+      "tie": false,
+      "name": "Pinewood School",
+      "state": "CA"
+    },
+    {
+      "rank": 672,
+      "tie": false,
+      "name": "Charlotte Christian School",
+      "state": "NC"
+    },
+    {
+      "rank": 673,
+      "tie": false,
+      "name": "University School of Milwaukee",
+      "state": "WI"
+    },
+    {
+      "rank": 674,
+      "tie": false,
+      "name": "Seabury Hall",
+      "state": "HI"
+    },
+    {
+      "rank": 675,
+      "tie": false,
+      "name": "Oldfields School",
+      "state": "MD"
+    },
+    {
+      "rank": 676,
+      "tie": false,
+      "name": "Tremont School",
+      "state": "MA"
+    },
+    {
+      "rank": 677,
+      "tie": false,
+      "name": "Loudoun School for Advanced Studies",
+      "state": "VA"
+    },
+    {
+      "rank": 678,
+      "tie": false,
+      "name": "The Montgomery Academy",
+      "state": "AL"
+    },
+    {
+      "rank": 679,
+      "tie": false,
+      "name": "Charlotte Country Day School",
+      "state": "NC"
+    },
+    {
+      "rank": 680,
+      "tie": false,
+      "name": "Northstar School",
+      "state": "TX"
+    },
+    {
+      "rank": 681,
+      "tie": false,
+      "name": "The Grauer School",
+      "state": "CA"
+    },
+    {
+      "rank": 682,
+      "tie": false,
+      "name": "Shining Mountain Waldorf School",
+      "state": "CO"
+    },
+    {
+      "rank": 683,
+      "tie": false,
+      "name": "Crescent View Academy",
+      "state": "CO"
+    },
+    {
+      "rank": 684,
+      "tie": false,
+      "name": "Green Mountain Valley School",
+      "state": "VT"
+    },
+    {
+      "rank": 685,
+      "tie": false,
+      "name": "Education without Walls",
+      "state": "CT"
+    },
+    {
+      "rank": 686,
+      "tie": false,
+      "name": "Academy of Our Lady of Mercy - Lauralton Hall",
+      "state": "CT"
+    },
+    {
+      "rank": 687,
+      "tie": false,
+      "name": "The Steward School",
+      "state": "VA"
+    },
+    {
+      "rank": 688,
+      "tie": false,
+      "name": "Columbus School for Girls",
+      "state": "OH"
+    },
+    {
+      "rank": 689,
+      "tie": false,
+      "name": "Visitation Academy",
+      "state": "MO"
+    },
+    {
+      "rank": 690,
+      "tie": false,
+      "name": "Immaculate Heart Middle & High School",
+      "state": "CA"
+    },
+    {
+      "rank": 691,
+      "tie": false,
+      "name": "Hawai'i Preparatory Academy",
+      "state": "HI"
+    },
+    {
+      "rank": 692,
+      "tie": false,
+      "name": "Crespi Carmelite High School",
+      "state": "CA"
+    },
+    {
+      "rank": 693,
+      "tie": false,
+      "name": "Notre Dame de Sion High School",
+      "state": "MO"
+    },
+    {
+      "rank": 694,
+      "tie": false,
+      "name": "Gary K. Herberger Young Scholars Academy",
+      "state": "AZ"
+    },
+    {
+      "rank": 695,
+      "tie": false,
+      "name": "Waynflete School",
+      "state": "ME"
+    },
+    {
+      "rank": 696,
+      "tie": false,
+      "name": "Canterbury School",
+      "state": "IN"
+    },
+    {
+      "rank": 697,
+      "tie": false,
+      "name": "Our Lady of Lourdes Academy",
+      "state": "FL"
+    },
+    {
+      "rank": 698,
+      "tie": false,
+      "name": "Saint James School",
+      "state": "AL"
+    },
+    {
+      "rank": 699,
+      "tie": false,
+      "name": "School of the Woods",
+      "state": "TX"
+    },
+    {
+      "rank": 700,
+      "tie": false,
+      "name": "American Renaissance Academy",
+      "state": "HI"
+    },
+    {
+      "rank": 701,
+      "tie": false,
+      "name": "The Oakwood School",
+      "state": "NC"
+    },
+    {
+      "rank": 702,
+      "tie": false,
+      "name": "St. Anthony High School",
+      "state": "CA"
+    },
+    {
+      "rank": 703,
+      "tie": false,
+      "name": "Manlius Pebble Hill School",
+      "state": "NY"
+    },
+    {
+      "rank": 704,
+      "tie": false,
+      "name": "Seattle Preparatory School",
+      "state": "WA"
+    },
+    {
+      "rank": 705,
+      "tie": false,
+      "name": "Stuart Hall School",
+      "state": "VA"
+    },
+    {
+      "rank": 706,
+      "tie": false,
+      "name": "San Fernando Valley Academy",
+      "state": "CA"
+    },
+    {
+      "rank": 707,
+      "tie": false,
+      "name": "NewGate School",
+      "state": "FL"
+    },
+    {
+      "rank": 708,
+      "tie": false,
+      "name": "Stratford Academy",
+      "state": "GA"
+    },
+    {
+      "rank": 709,
+      "tie": false,
+      "name": "Brother Rice High School",
+      "state": "MI"
+    },
+    {
+      "rank": 710,
+      "tie": false,
+      "name": "Hoover Christian School",
+      "state": "AL"
+    },
+    {
+      "rank": 711,
+      "tie": false,
+      "name": "The Tatnall School",
+      "state": "DE"
+    },
+    {
+      "rank": 712,
+      "tie": false,
+      "name": "The Barstow School",
+      "state": "MO"
+    },
+    {
+      "rank": 713,
+      "tie": false,
+      "name": "The Post Oak School",
+      "state": "TX"
+    },
+    {
+      "rank": 714,
+      "tie": false,
+      "name": "Bishop Moore Catholic High School",
+      "state": "FL"
+    },
+    {
+      "rank": 715,
+      "tie": false,
+      "name": "Trinity School of Midland",
+      "state": "TX"
+    },
+    {
+      "rank": 716,
+      "tie": false,
+      "name": "Brimmer and May School",
+      "state": "MA"
+    },
+    {
+      "rank": 717,
+      "tie": false,
+      "name": "Cathedral Catholic High School",
+      "state": "CA"
+    },
+    {
+      "rank": 718,
+      "tie": false,
+      "name": "Hyla School",
+      "state": "WA"
+    },
+    {
+      "rank": 719,
+      "tie": false,
+      "name": "Valley Christian Schools",
+      "state": "CA"
+    },
+    {
+      "rank": 720,
+      "tie": false,
+      "name": "Cathedral High School",
+      "state": "IN"
+    },
+    {
+      "rank": 721,
+      "tie": false,
+      "name": "Riverstone International School",
+      "state": "ID"
+    },
+    {
+      "rank": 722,
+      "tie": false,
+      "name": "Chaminade College Preparatory",
+      "state": "CA"
+    },
+    {
+      "rank": 723,
+      "tie": false,
+      "name": "Lancaster Country Day School",
+      "state": "PA"
+    },
+    {
+      "rank": 724,
+      "tie": false,
+      "name": "Noor-Ul-Iman School",
+      "state": "NJ"
+    },
+    {
+      "rank": 725,
+      "tie": false,
+      "name": "Canterbury School",
+      "state": "CT"
+    },
+    {
+      "rank": 726,
+      "tie": false,
+      "name": "Presentation High School",
+      "state": "CA"
+    },
+    {
+      "rank": 727,
+      "tie": false,
+      "name": "Church Farm School",
+      "state": "PA"
+    },
+    {
+      "rank": 728,
+      "tie": false,
+      "name": "Archbishop Edward A. McCarthy High School",
+      "state": "FL"
+    },
+    {
+      "rank": 729,
+      "tie": false,
+      "name": "Trinity Presbyterian School",
+      "state": "AL"
+    },
+    {
+      "rank": 730,
+      "tie": false,
+      "name": "Harpeth Hall School",
+      "state": "TN"
+    },
+    {
+      "rank": 731,
+      "tie": false,
+      "name": "The Galloway School",
+      "state": "GA"
+    },
+    {
+      "rank": 732,
+      "tie": false,
+      "name": "Le Lycée Français de Los Angeles Kabbaz High School",
+      "state": "CA"
+    },
+    {
+      "rank": 733,
+      "tie": false,
+      "name": "Christian Heritage Academy",
+      "state": "IL"
+    },
+    {
+      "rank": 734,
+      "tie": false,
+      "name": "Memphis University School",
+      "state": "TN"
+    },
+    {
+      "rank": 735,
+      "tie": false,
+      "name": "Isidore Newman School",
+      "state": "LA"
+    },
+    {
+      "rank": 736,
+      "tie": false,
+      "name": "Greensboro Day School",
+      "state": "NC"
+    },
+    {
+      "rank": 737,
+      "tie": false,
+      "name": "St. Paul's School for Boys",
+      "state": "MD"
+    },
+    {
+      "rank": 738,
+      "tie": false,
+      "name": "Daystar Academy",
+      "state": "IL"
+    },
+    {
+      "rank": 739,
+      "tie": false,
+      "name": "Dunn School",
+      "state": "CA"
+    },
+    {
+      "rank": 740,
+      "tie": false,
+      "name": "Garces Memorial High School",
+      "state": "CA"
+    },
+    {
+      "rank": 741,
+      "tie": false,
+      "name": "The Pine School",
+      "state": "FL"
+    },
+    {
+      "rank": 742,
+      "tie": false,
+      "name": "Trinity School of Texas",
+      "state": "TX"
+    },
+    {
+      "rank": 743,
+      "tie": false,
+      "name": "Fordham Preparatory School",
+      "state": "NY"
+    },
+    {
+      "rank": 744,
+      "tie": false,
+      "name": "Oxbridge Academy",
+      "state": "FL"
+    },
+    {
+      "rank": 745,
+      "tie": false,
+      "name": "Thornton-Donovan School",
+      "state": "NY"
+    },
+    {
+      "rank": 746,
+      "tie": false,
+      "name": "The Covenant Preparatory School",
+      "state": "TX"
+    },
+    {
+      "rank": 747,
+      "tie": false,
+      "name": "The Montfort Academy",
+      "state": "NY"
+    },
+    {
+      "rank": 748,
+      "tie": false,
+      "name": "Mid-Pacific Institute",
+      "state": "HI"
+    },
+    {
+      "rank": 749,
+      "tie": false,
+      "name": "Colorado Rocky Mountain School",
+      "state": "CO"
+    },
+    {
+      "rank": 750,
+      "tie": false,
+      "name": "Pingree School",
+      "state": "MA"
+    },
+    {
+      "rank": 751,
+      "tie": false,
+      "name": "ATA College Prep",
+      "state": "TX"
+    },
+    {
+      "rank": 752,
+      "tie": false,
+      "name": "Houston Christian High School",
+      "state": "TX"
+    },
+    {
+      "rank": 753,
+      "tie": false,
+      "name": "Benet Academy",
+      "state": "IL"
+    },
+    {
+      "rank": 754,
+      "tie": false,
+      "name": "Ascension Academy",
+      "state": "TX"
+    },
+    {
+      "rank": 755,
+      "tie": false,
+      "name": "St. Francis High School",
+      "state": "CA"
+    },
+    {
+      "rank": 756,
+      "tie": false,
+      "name": "Willows Preparatory School",
+      "state": "WA"
+    },
+    {
+      "rank": 757,
+      "tie": false,
+      "name": "St. Pius X High School",
+      "state": "TX"
+    },
+    {
+      "rank": 758,
+      "tie": false,
+      "name": "Long Island Lutheran Middle & High School",
+      "state": "NY"
+    },
+    {
+      "rank": 759,
+      "tie": false,
+      "name": "Mount Paran Christian School",
+      "state": "GA"
+    },
+    {
+      "rank": 760,
+      "tie": false,
+      "name": "Notre Dame High School",
+      "state": "CA"
+    },
+    {
+      "rank": 761,
+      "tie": false,
+      "name": "St. Ignatius College Preparatory School",
+      "state": "CA"
+    },
+    {
+      "rank": 762,
+      "tie": false,
+      "name": "Eastside Catholic School",
+      "state": "WA"
+    },
+    {
+      "rank": 763,
+      "tie": false,
+      "name": "Salisbury Academy",
+      "state": "NC"
+    },
+    {
+      "rank": 764,
+      "tie": false,
+      "name": "Thayer Academy",
+      "state": "MA"
+    },
+    {
+      "rank": 765,
+      "tie": false,
+      "name": "Melbourne Central Catholic High School",
+      "state": "FL"
+    },
+    {
+      "rank": 766,
+      "tie": false,
+      "name": "Steiner School of Ann Arbor",
+      "state": "MI"
+    },
+    {
+      "rank": 767,
+      "tie": false,
+      "name": "Al-Noor Academy - Mansfield",
+      "state": "MA"
+    },
+    {
+      "rank": 768,
+      "tie": false,
+      "name": "Fort Bend Christian Academy",
+      "state": "TX"
+    },
+    {
+      "rank": 769,
+      "tie": false,
+      "name": "Christ the King Diocesan Schools",
+      "state": "TX"
+    },
+    {
+      "rank": 770,
+      "tie": false,
+      "name": "University Lake School",
+      "state": "WI"
+    },
+    {
+      "rank": 771,
+      "tie": false,
+      "name": "Friends Meeting School",
+      "state": "MD"
+    },
+    {
+      "rank": 772,
+      "tie": false,
+      "name": "Little Red School House & Elisabeth Irwin High School (LREI)",
+      "state": "NY"
+    },
+    {
+      "rank": 773,
+      "tie": false,
+      "name": "Oakdale Academy",
+      "state": "MI"
+    },
+    {
+      "rank": 774,
+      "tie": false,
+      "name": "Pillars Preparatory Academy",
+      "state": "NJ"
+    },
+    {
       "rank": 775,
       "tie": false,
-      "name": "Santa Fe Christian Schools"
+      "name": "Santa Fe Christian Schools",
+      "state": "CA"
     },
     {
       "rank": 776,
       "tie": false,
-      "name": "Oakwood School"
+      "name": "Oakwood School",
+      "state": "CA"
     },
     {
       "rank": 777,
       "tie": false,
-      "name": "Parker School"
+      "name": "Parker School",
+      "state": "HI"
     },
     {
       "rank": 778,
       "tie": false,
-      "name": "Hyde Park Schools"
+      "name": "Hyde Park Schools",
+      "state": "TX"
     },
     {
       "rank": 779,
       "tie": false,
-      "name": "Mercy High School"
+      "name": "Mercy High School",
+      "state": "MI"
     },
     {
       "rank": 780,
       "tie": false,
-      "name": "St. Paul VI Catholic High School"
+      "name": "St. Paul VI Catholic High School",
+      "state": "VA"
     },
     {
       "rank": 781,
       "tie": false,
-      "name": "St. Joseph's Preparatory School"
+      "name": "St. Joseph's Preparatory School",
+      "state": "PA"
     },
     {
       "rank": 782,
       "tie": false,
-      "name": "German International School of Silicon Valley-Mountain View"
+      "name": "German International School of Silicon Valley - Mountain View",
+      "state": "CA"
     },
     {
       "rank": 783,
       "tie": false,
-      "name": "Torrington Christian Academy"
+      "name": "Torrington Christian Academy",
+      "state": "CT"
     },
     {
       "rank": 784,
       "tie": false,
-      "name": "Bishop Lynch High School"
+      "name": "Bishop Lynch High School",
+      "state": "TX"
     },
     {
       "rank": 785,
       "tie": false,
-      "name": "University Liggett School"
+      "name": "University Liggett School",
+      "state": "MI"
     },
     {
       "rank": 786,
       "tie": false,
-      "name": "San Francisco Waldorf School"
+      "name": "San Francisco Waldorf School",
+      "state": "CA"
     },
     {
       "rank": 787,
       "tie": false,
-      "name": "Grace Christian Academy"
+      "name": "Grace Christian Academy",
+      "state": "NY"
     },
     {
       "rank": 788,
       "tie": false,
-      "name": "Flint Hill School"
+      "name": "Flint Hill School",
+      "state": "VA"
     },
     {
       "rank": 789,
       "tie": false,
-      "name": "Laurel Springs School"
+      "name": "Laurel Springs School",
+      "state": "CA"
     },
     {
       "rank": 790,
       "tie": false,
-      "name": "Wesleyan School"
+      "name": "Wesleyan School",
+      "state": "GA"
     },
     {
       "rank": 791,
       "tie": false,
-      "name": "Paideia Classical Christian School"
+      "name": "Paideia Classical Christian School",
+      "state": "FL"
     },
     {
       "rank": 792,
       "tie": false,
-      "name": "Trinity Academy Meadow View"
+      "name": "Trinity Academy Meadow View",
+      "state": "VA"
     },
     {
       "rank": 793,
       "tie": false,
-      "name": "Solebury School"
+      "name": "Solebury School",
+      "state": "PA"
     },
     {
       "rank": 794,
       "tie": false,
-      "name": "Governor French Academy"
+      "name": "Governor French Academy",
+      "state": "IL"
     },
     {
       "rank": 795,
       "tie": false,
-      "name": "International School of Los Angeles-Burbank"
+      "name": "International School of Los Angeles - Burbank",
+      "state": "CA"
     },
     {
       "rank": 796,
       "tie": false,
-      "name": "Juan Diego Catholic High School"
+      "name": "Juan Diego Catholic High School",
+      "state": "UT"
     },
     {
       "rank": 797,
       "tie": false,
-      "name": "Seacrest Country Day School"
+      "name": "Seacrest Country Day School",
+      "state": "FL"
     },
     {
       "rank": 798,
       "tie": false,
-      "name": "Abraham Joshua Heschel School"
+      "name": "Abraham Joshua Heschel School",
+      "state": "NY"
     },
     {
       "rank": 799,
       "tie": false,
-      "name": "Falmouth Academy"
+      "name": "Falmouth Academy",
+      "state": "MA"
     }
   ]
 }

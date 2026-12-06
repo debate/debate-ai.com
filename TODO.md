@@ -28,6 +28,23 @@ note shows before the account merge settles" for coach materials. (Also synced: 
       deps 404'd) and installs failed; this run installed with `minimumReleaseAge` in `~/.bunfig.toml` (outside
       the repo). Committing a lockfile or a `minimumReleaseAge` in a repo `bunfig.toml` needs a maintainer call.
 
+# Account data & tool integration (scheduled run, 2026-12-06 h)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the dev-docs Known gap "Practice vs AI **Open as doc** makes a new file every click".
+
+- [x] **Practice vs AI rounds remember the doc they were opened as** (branch `claude/gifted-babbage-12xu39`, PR #2521,
+      merged 2026-12-06 as `11cd8cba9`): `PATCH /api/vsbot/history` `{ debateId, docId }` (`linkDebateDoc`,
+      `linkRoundDoc`) keeps `DebateVsBotRecord.savedDocId` in `practice_vs_ai_debates.data` (no schema change); the
+      D1 store links only the caller's own round to a file in the caller's own `documents`. Debate History shows
+      **Open saved doc** and **Save new copy**; Restore strips `savedDocId`. Tests: `debate-history-open-doc`,
+      `handlers` (`linkDebateDoc`), `export-and-client-edge-cases`, app `practice-vs-ai/store`, `history-route`,
+      `saved-data-restore`. Docs: `features/rounds.mdx`, dev-docs `debate-round-practice-ai.mdx`, `app-schema.md`.
+      Verified with `bun run typecheck` and `bun run build`; CI's 55 Vitest failures in 31 files are identical on
+      master, and Workers Builds was red on every open PR at the time (see #2509).
+- [ ] Follow-up: a linked doc that was later deleted still shows **Open saved doc** (the editor then can't find it).
+      `GET /vsbot/history` could drop a `savedDocId` whose `documents` row is gone (one `IN (…)` lookup per page).
+
 # Account data & tool integration (scheduled run, 2026-12-06 n)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -83,7 +100,7 @@ Skipped the open follow-ups already taken by PRs #2481 / #2486 (flow summaries i
 link), and the two waiting on product calls (rebuttal redos, Restore rules for shared records). This run takes the
 dev-docs Known gap "account settings are only in Export all":
 
-- [ ] **Export settings on their own** (branch `claude/gifted-babbage-1j7vq6`, PR #2489): `GET /api/settings/saved-data?export=settings`
+- [x] **Export settings on their own** (branch `claude/gifted-babbage-1j7vq6`, PR #2489): `GET /api/settings/saved-data?export=settings`
       (`exportOwnSettingsFile` in `apps/debate-web/lib/saved-data/saved-data-settings.ts`) downloads only the caller's
       portable settings as `{ exportedAt, settings }` (`debate-ai-settings-<date>.json`), which Restore already reads
       back (fill-only). Settings → Saved to your account shows an **Export settings** link for every signed-in user —
@@ -156,12 +173,13 @@ so it was skipped.)
       `settings-saved-data-more-route.test.ts`. Docs: `rounds.mdx`, `app-ui.mdx`, dev-docs `debate-practice-drills.mdx`
       and `app-schema.md`. Verified with `bun run typecheck`, `bun run build` and the affected Vitest files (37/37);
       the full suite's 51 failures are identical on master.
-- [ ] Follow-up: board notifications (`REBUTTAL_DRILLS_LINK` in `apps/debate-web/lib/rebuttal-drills/store.ts`)
-      could open the drill they are about with `buildRebuttalDrillOpenHref`. Taken by the 2026-12-06 g run above.
+- [x] Follow-up: board notifications (`REBUTTAL_DRILLS_LINK` in `apps/debate-web/lib/rebuttal-drills/store.ts`)
+      could open the drill they are about with `buildRebuttalDrillOpenHref`. Done by the 2026-12-06 g run (PR #2503).
 - [ ] Follow-up (pre-existing, not caused by this run): 10 tests in
       `debate-practice-drills/test/rebuttal-playlists/RebuttalPlaylistsPanel.flows.test.tsx` fail on master with
       jsdom 31's `'set value' called on an object that is not a valid instance of HTMLInputElement` from the
-      `type()` helper in `test/helpers/mount.tsx` (it calls the prototype setter of a different realm).
+      `type()` helper in `test/helpers/mount.tsx`. Taken by the 2026-12-06 h run above: the tests were stale (the
+      card's textarea is gone), not a realm bug.
 
 # Account data & tool integration (scheduled run, 2026-12-06 e)
 
