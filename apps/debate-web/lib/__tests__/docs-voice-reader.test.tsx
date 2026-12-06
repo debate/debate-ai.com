@@ -209,11 +209,26 @@ describe("the Voice menu and reading", () => {
   const press = (el: Element | undefined) => act(async () => el!.dispatchEvent(new MouseEvent("click", { bubbles: true })))
   const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 60))))
   const ball = () => document.querySelector("[data-voice-ball]")
+  /**
+   * The menu's voice settings (`VoiceSettings`) render only after their own
+   * dynamic `import("@debate-ai/editor/read-voice")` resolves. The first test
+   * to open the menu pays for the cold import, which can outlast `settle`'s
+   * fixed delay (above all while the whole suite loads the machine), so wait
+   * inside `act` until they have rendered — up to ~4 s, under Vitest's 5 s
+   * default test timeout.
+   */
+  const voiceSettingsLoaded = async () => {
+    for (let tries = 0; tries < 200 && !toolbar.querySelector("[data-voice-settings]"); tries++) {
+      await act(async () => void (await new Promise((r) => setTimeout(r, 20))))
+    }
+    expect(toolbar.querySelector("[data-voice-settings]")).toBeTruthy()
+  }
 
   it("opens one menu with play, the options and every part's voice and speed", async () => {
     expect(toolbar.querySelectorAll("button")).toHaveLength(1)
     await press(trigger())
     await settle()
+    await voiceSettingsLoaded()
     expect(menuButton("Read this page")).toBeTruthy()
     expect(menuButton("Local Kokoro")).toBeTruthy()
     expect(menuButton("Fast speech")).toBeUndefined()
@@ -228,6 +243,7 @@ describe("the Voice menu and reading", () => {
   it("changes a part's voice and speed in the shared settings", async () => {
     await press(trigger())
     await settle()
+    await voiceSettingsLoaded()
     const voice = toolbar.querySelector<HTMLSelectElement>("#voice-settings-author-voice")!
     await act(async () => {
       const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!
