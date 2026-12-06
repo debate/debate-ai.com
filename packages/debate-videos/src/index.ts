@@ -398,7 +398,9 @@ export { TopPickBadge, type TopPickBadgeProps } from "./components/videos/card/T
 export {
   TOP_PICK_BADGES,
   getTopPickBadgeInfo,
+  findTopPickRoundsForTeam,
   type TopPickBadgeInfo,
+  type TeamTopPickRound,
 } from "./lib/topPickBadges";
 export * from "./types/videos";
 export { LiveRoundsStrip, LiveRadioPanel, LiveRoundPage } from "./components/videos/live";

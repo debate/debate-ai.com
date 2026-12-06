@@ -11,7 +11,9 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import Image from "next/image"
 import Link from "next/link"
+import { IconTrophyGoat } from "@debate-ai/icons/app-icons"
 import { cn } from "../ui/lib/utils"
 import { RatingBadge } from "../RatingBadge"
 import { loadNdtAllTimeRankMaps, loadNdtAllTimeRanks, type NdtAllTimeRank, type NdtTeamAllTimeRanks } from "../profile/ndtAllTimeRanks"
@@ -19,6 +21,7 @@ import { loadHsAllTimeTeams, type HsAllTimeEvent, type HsAllTimeTeam } from "../
 import { schoolHref } from "../profile/rankingProfileHelpers"
 import { TeamRadarChart } from "../profile/TeamRadarChart"
 import { teamRankStats, type TeamSide } from "./TeamLabel"
+import { loadTeamGoatRound, type TeamGoatRound } from "./teamGoatRound"
 import {
   findHsAllTimeTeam,
   teamHoverBadges,
@@ -147,9 +150,14 @@ export default function TeamStatsCardBody({ query, side, href }: TeamStatsCardBo
     () => loadHsAllTimeTeams().then((lists) => findHsAllTimeTeam(lists, query)),
     [code, year, school],
   )
+  const goatRound = useLoaded<TeamGoatRound>(
+    () => loadTeamGoatRound(query),
+    [code, year, school, ranking?.school, ranking?.name, query.label, query.debaters],
+  )
 
   const ndtValue = ndt.status === "done" ? ndt.value : null
   const hsValue = hs.status === "done" ? hs.value : null
+  const goat = goatRound.status === "done" ? goatRound.value : null
   const loading = ndt.status === "loading" || hs.status === "loading"
   const badges = teamHoverBadges({ ranking, ndt: ndtValue, hs: hsValue })
   const seasonRadar = ranking ? teamHoverRadarData(ranking) : null
@@ -160,32 +168,49 @@ export default function TeamStatsCardBody({ query, side, href }: TeamStatsCardBo
   const fullNames = ranking?.debaters?.length ? ranking.debaters.join(" & ") : hsValue?.debaters || null
   const debaters = ranking?.name?.trim() || query.debaters?.trim() || null
 
-  const body = (
+  const textBadges =
+    badges.length > 0 ? (
+      <>
+        {badges.map((b) => (
+          <li
+            key={b.label}
+            title={b.title}
+            className={cn(
+              "rounded-full border px-1.5 py-px text-[10px] font-semibold leading-4",
+              b.tone === "side" ? SIDE_BADGE[side ?? "aff"] : BADGE_TONE[b.tone],
+            )}
+          >
+            {b.label}
+          </li>
+        ))}
+      </>
+    ) : null
+
+  const goatTrophy = goat ? (
+    <li>
+      <Link
+        href={goat.href}
+        data-team-goat-round=""
+        aria-label={goat.title ? `GOAT round: ${goat.title}` : "Open this team's GOAT round"}
+        title={goat.title ?? "Greatest of All Time round"}
+        className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-amber-400/70 bg-amber-100 p-0.5 hover:bg-amber-200 dark:bg-amber-400/15 dark:hover:bg-amber-400/25"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <Image
+          src={IconTrophyGoat}
+          alt=""
+          width={16}
+          height={16}
+          className="h-full w-full object-contain"
+          unoptimized
+          aria-hidden
+        />
+      </Link>
+    </li>
+  ) : null
+
+  const stats = (
     <>
-      <header>
-        {school && <div className="font-semibold leading-tight">{school}</div>}
-        {debaters && <div className="leading-tight text-muted-foreground">{fullNames ?? debaters}</div>}
-      </header>
-
-      {typeof ranking?.season !== "number" && <RatingBadge rating={ranking?.adjustedRating} className="w-fit" />}
-
-      {badges.length > 0 && (
-        <ul className="flex flex-wrap gap-1" aria-label="Badges">
-          {badges.map((b) => (
-            <li
-              key={b.label}
-              title={b.title}
-              className={cn(
-                "rounded-full border px-1.5 py-px text-[10px] font-semibold leading-4",
-                b.tone === "side" ? SIDE_BADGE[side ?? "aff"] : BADGE_TONE[b.tone],
-              )}
-            >
-              {b.label}
-            </li>
-          ))}
-        </ul>
-      )}
-
       {seasonRadar && (
         <Section title="This season">
           <TeamRadarChart
@@ -221,23 +246,60 @@ export default function TeamStatsCardBody({ query, side, href }: TeamStatsCardBo
       {!loading && !hasSeason && allTime.length === 0 && (
         <p className="text-[11px] text-muted-foreground">No rankings or all-time records found for this team yet.</p>
       )}
-      {href && <p className="border-t pt-2 text-[11px] font-medium text-primary">Team page →</p>}
+    </>
+  )
+
+  const headerBlock = (
+    <>
+      <header>
+        {school && <div className="font-semibold leading-tight">{school}</div>}
+        {debaters && <div className="leading-tight text-muted-foreground">{fullNames ?? debaters}</div>}
+      </header>
+      {typeof ranking?.season !== "number" && <RatingBadge rating={ranking?.adjustedRating} className="w-fit" />}
     </>
   )
 
   return (
     <div className="space-y-2" data-team-stats-card="">
       {href ? (
-        <Link
-          href={href}
-          data-team-page-link=""
-          aria-label={`Open ${school ?? debaters ?? "this team"}'s team page`}
-          className="block space-y-2 rounded-sm outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {body}
-        </Link>
+        <>
+          <Link
+            href={href}
+            data-team-page-link=""
+            aria-label={`Open ${school ?? debaters ?? "this team"}'s team page`}
+            className="block space-y-2 rounded-sm outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {headerBlock}
+          </Link>
+          {/* Badge row sits between header and stats so the GOAT trophy Link
+              is not nested inside the team-page Link. */}
+          {(textBadges || goatTrophy) && (
+            <ul className="flex flex-wrap items-center gap-1" aria-label="Badges">
+              {textBadges}
+              {goatTrophy}
+            </ul>
+          )}
+          <Link
+            href={href}
+            data-team-page-link=""
+            aria-label={`Open ${school ?? debaters ?? "this team"}'s team page`}
+            className="block space-y-2 rounded-sm outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {stats}
+            <p className="border-t pt-2 text-[11px] font-medium text-primary">Team page →</p>
+          </Link>
+        </>
       ) : (
-        body
+        <>
+          {headerBlock}
+          {(textBadges || goatTrophy) && (
+            <ul className="flex flex-wrap items-center gap-1" aria-label="Badges">
+              {textBadges}
+              {goatTrophy}
+            </ul>
+          )}
+          {stats}
+        </>
       )}
       {school && (
         <footer className="border-t pt-2 text-[11px] font-medium">

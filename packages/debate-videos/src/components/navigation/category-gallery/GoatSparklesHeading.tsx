@@ -79,7 +79,7 @@ export function GoatSparklesHeading() {
       </h1>
       <div className="relative w-full max-w-[40rem]">
         {/* Sparkle strip behind the trophy row. */}
-        <div className="absolute inset-x-0 top-0 h-[200px]" aria-hidden>
+        <div className="absolute inset-x-0 top-0 h-[160px]" aria-hidden>
           {/* Gradients */}
           <div className="absolute inset-x-[12.5%] top-0 h-[2px] w-3/4 bg-gradient-to-r from-transparent via-indigo-500 to-transparent blur-sm" />
           <div className="absolute inset-x-[12.5%] top-0 h-px w-3/4 bg-gradient-to-r from-transparent via-indigo-500 to-transparent" />

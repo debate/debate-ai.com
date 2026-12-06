@@ -196,7 +196,8 @@ describe("lecture category sections", () => {
     expect(formats).toContain('<ul class="grid grid-cols-3 gap-1"');
     expect(formats).not.toContain("sm:grid-cols-3");
     expect(formats).not.toContain("lg:grid-cols-4");
-    expect(formats).toContain("gap-1 px-1.5 py-0.5");
+    expect(formats).toContain("gap-0.5 px-1 py-0.5");
+    expect(formats).not.toContain("px-1.5 py-0.5");
     expect(formats).not.toContain("px-2 py-1");
     expect(formats).toContain("truncate");
     expect(formats.match(/<li/g)).toHaveLength(formats.match(/rounded-full border-\[0\.75px\]/g)!.length);
