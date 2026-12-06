@@ -11,7 +11,7 @@
 import { useEffect, useState, type ComponentType } from "react";
 import { Bot, FileText, Network, Swords } from "lucide-react";
 
-/** Kinds the recent feed returns; mirrors `RECENT_ITEM_KINDS` in the app's `lib/saved-data/saved-data-items.ts`. */
+/** Kinds the recent feed returns; mirrors `RECENT_WORK_KINDS` in the app's `lib/saved-data/saved-recent-work.ts`. */
 export type RecentWorkKind = "docs" | "flows" | "rounds" | "practiceRounds";
 
 /** One item of the recent feed, as the route returns it. */
