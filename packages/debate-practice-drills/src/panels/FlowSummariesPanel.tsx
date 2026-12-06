@@ -69,12 +69,18 @@
  * `prep-notes.mdx`'s Known gaps entry noting the field was free-form with
  * no link to a real identity.
  *
+ * A `?round=<roundId>` deep link (see `buildFlowSummaryOpenHref`) outlines
+ * that round's card, marks it `aria-current`, and scrolls it into view via
+ * `hooks/useLinkedItem.ts`. When no summary for that round is on this device
+ * a note says so, and the "Generate from raw speech text" form's Round ID
+ * starts as the linked id, so the summary can be made right there.
+ *
  * @module panels/FlowSummariesPanel
  */
 
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Badge } from "@debate-ai/round/src/ui/primitives/badge"
 import { Button } from "@debate-ai/round/src/ui/primitives/button"
 import { Input } from "@debate-ai/round/src/ui/primitives/input"
@@ -89,10 +95,12 @@ import {
 import {
   buildFlowSummariesPanelView,
   deleteFlowSummary,
+  FLOW_SUMMARY_LINK_PARAM,
   getFlowSummary,
   saveFlowSummary,
   type FlowSummaryRecord,
 } from "../state/flowSummaries"
+import { useLinkedItem } from "../hooks/useLinkedItem"
 import {
   buildFlowSummaryTextFromRows,
   rankUnansweredRowsByStrength,
@@ -151,6 +159,20 @@ export function FlowSummariesPanel({ onSendToPrepNotes, signedInContributorId }:
   const [sendAuthorId, setSendAuthorId] = useState("")
   const [hasEditedSendAuthorId, setHasEditedSendAuthorId] = useState(false)
   const [sentToPrepNotesRoundIds, setSentToPrepNotesRoundIds] = useState<Set<string>>(new Set())
+  const linked = useLinkedItem<HTMLDivElement>(
+    FLOW_SUMMARY_LINK_PARAM,
+    records === null ? null : records.map((record) => record.roundId),
+  )
+
+  // A link to a round with no summary here starts the extraction form on that
+  // round, once; anything typed afterwards is kept.
+  const prefilledRoundId = useRef<string | null>(null)
+  useEffect(() => {
+    if (!linked.missing || !linked.linkedId || prefilledRoundId.current === linked.linkedId) return
+    prefilledRoundId.current = linked.linkedId
+    const linkedId = linked.linkedId
+    setExtractRoundId((current) => (current.trim() ? current : linkedId))
+  }, [linked.missing, linked.linkedId])
 
   useEffect(() => {
     if (!hasEditedSendAuthorId && signedInContributorId) {
@@ -376,6 +398,16 @@ export function FlowSummariesPanel({ onSendToPrepNotes, signedInContributorId }:
         </Button>
       </PanelSection>
 
+      {linked.missing && (
+        <p
+          role="status"
+          className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+        >
+          There's no saved summary for round {linked.linkedId} on this device yet. Generate one above, or open
+          the round's flow and derive it there.
+        </p>
+      )}
+
       {records.length === 0 ? (
         <EmptyState
           title="No flow summaries yet."
@@ -388,8 +420,16 @@ export function FlowSummariesPanel({ onSendToPrepNotes, signedInContributorId }:
           const crossExamQuestions = suggestCrossExamQuestions(unanswered)
           const extensionIdeas = suggestExtensionIdeas(unanswered)
 
+          const isLinked = record.roundId === linked.linkedId
+
           return (
-            <div key={record.roundId} className="rounded-lg border border-border p-4">
+            <div
+              key={record.roundId}
+              ref={isLinked ? linked.ref : undefined}
+              data-linked={isLinked || undefined}
+              aria-current={isLinked ? "true" : undefined}
+              className={`rounded-lg border p-4 ${isLinked ? "border-primary ring-2 ring-primary/30" : "border-border"}`}
+            >
               <div className="mb-3 flex items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold text-foreground">Round {record.roundId}</h2>
                 <div className="flex items-center gap-2">
