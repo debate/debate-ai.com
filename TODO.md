@@ -5,7 +5,7 @@ Every open follow-up below is either taken by an open PR (#2504, #2510) or waiti
 redos ownership, Restore rules for shared records, where account-wide actions live, the forum reply layout). This run
 takes a new slice of "surface tools in the UI": a tool's storage row had no path to the records it keeps in the account.
 
-- [ ] **Open one Saved to your account Manage list from a link** (branch `claude/gifted-babbage-gv344y`):
+- [ ] **Open one Saved to your account Manage list from a link** (branch `claude/gifted-babbage-gv344y`, PR #2511):
       new `packages/debate-webview/src/lib/settings/saved-data-manage-link.ts` builds/parses
       `/settings?manage=<items|more|tools>:<key>#saved-data` (a bare key = a work kind; malformed keys build the plain
       `#saved-data` link). `EditorSettingsPanel` passes `?manage=` to `SavedDataSection`, which opens that list once
