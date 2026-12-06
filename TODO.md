@@ -5,7 +5,7 @@ Takes the dev-docs `debate-videos.mdx` Known gap "Settings → Tool data → Man
 yet" — unblocked now that the per-record links (`toolRecordItemHref`) are on master. (Open follow-ups of PRs
 #2511, #2513, #2517, #2521 and #2522 wait on those PRs, so they were skipped.)
 
-- [ ] **Manage opens private playlists on My Playlists** (branch `claude/gifted-babbage-gvd10d`):
+- [ ] **Manage opens private playlists on My Playlists** (branch `claude/gifted-babbage-gvd10d`, PR #2523):
       `toolRecordItemHref` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts` links a
       `debateVideoPlaylists` record that isn't public to `videoPlaylistLibraryPath(id)` →
       `/videos/favorites?playlist=<id>`, which `usePlaylistFromQuery` selects (and waits for the sign-in merge
