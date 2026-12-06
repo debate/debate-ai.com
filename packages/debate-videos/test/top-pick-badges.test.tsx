@@ -55,15 +55,16 @@ describe("topPickBadges", () => {
 })
 
 describe("TopPickBadge component", () => {
-  it("renders trigger element with top pick aria-label and medal", () => {
+  it("renders trigger element with top pick aria-label and GOAT trophy", () => {
     const html = renderToStaticMarkup(
       createElement(TopPickBadge, {
         videoId: "m5x5KhnWbx4",
       }),
     )
 
-    expect(html).toContain("🎖️")
+    expect(html).toMatch(/icon-trophy-goat|TrophyGoat|alt=""/i)
     expect(html).toContain("Top pick #001: Greatest of All Time")
+    expect(html).not.toContain("🎖️")
   })
 
   it("supports size variants", () => {
@@ -73,7 +74,8 @@ describe("TopPickBadge component", () => {
         size: "sm",
       }),
     )
-    expect(htmlSm).toContain("p-1")
+    expect(htmlSm).toContain("p-0.5")
+    expect(htmlSm).toContain('width="16"')
 
     const htmlLg = renderToStaticMarkup(
       createElement(TopPickBadge, {
@@ -81,7 +83,8 @@ describe("TopPickBadge component", () => {
         size: "lg",
       }),
     )
-    expect(htmlLg).toContain("text-xl")
+    expect(htmlLg).toContain("p-1.5")
+    expect(htmlLg).toContain('width="24"')
   })
 
   it("overrides metadata when explicit props are provided", () => {
@@ -93,6 +96,23 @@ describe("TopPickBadge component", () => {
       }),
     )
     expect(html).toContain("Top pick #GOAT: Greatest of All Time")
+  })
+})
+
+describe("findTopPickRoundsForTeam", () => {
+  it("finds curated GOAT rounds for a team code in either initials order", async () => {
+    const { findTopPickRoundsForTeam } = await import("../src/lib/topPickBadges")
+    const iowa = findTopPickRoundsForTeam("Iowa LR")
+    expect(iowa.length).toBeGreaterThan(0)
+    expect(iowa[0]?.info.affTeam === "Iowa LR" || iowa[0]?.info.negTeam === "Iowa LR").toBe(true)
+
+    const reversed = findTopPickRoundsForTeam("Iowa RL")
+    expect(reversed.map((r) => r.videoId).sort()).toEqual(iowa.map((r) => r.videoId).sort())
+  })
+
+  it("returns nothing for an unknown team", async () => {
+    const { findTopPickRoundsForTeam } = await import("../src/lib/topPickBadges")
+    expect(findTopPickRoundsForTeam("Not A Real Team ZZ")).toEqual([])
   })
 })
 
