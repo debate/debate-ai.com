@@ -1,8 +1,9 @@
 /**
  * @fileoverview The playlist manager at the top of My Playlists: a dropdown to
- * pick the playlist being shown (Favorites, the user's own, then the pre-made
- * "Greatest …" group), a "Create new playlist" entry that asks for a name, and
- * rename / delete for the user's own playlists.
+ * pick the playlist being shown (Favorites, the user's own, followed channels,
+ * then the pre-made "Greatest …" group), a "Create new playlist" entry that
+ * asks for a name, and rename / delete for the user's own playlists (or
+ * unfollow for a selected channel).
  *
  * Favorites and the pre-made playlists are read-only here: no rename, no
  * delete, and the pre-made group says so. At the 50-playlist limit the create
@@ -14,7 +15,7 @@
 "use client"
 
 import { useEffect, useId, useState, type FormEvent } from "react"
-import { Check, Copy, Lock, Pencil, Trash2 } from "lucide-react"
+import { Check, Copy, Lock, Pencil, Trash2, UserMinus } from "lucide-react"
 import { Button } from "../../../ui/primitives/button"
 import {
   Dialog,
@@ -36,6 +37,10 @@ import {
   SelectValue,
 } from "../../../ui/primitives/select"
 import { useVideoPlaylists } from "../../../hooks/useVideoPlaylists"
+import {
+  CHANNEL_FOLLOW_LIMIT_MESSAGE,
+  MAX_FOLLOWED_CHANNELS,
+} from "../../../state/videoFollowedChannels"
 import {
   FAVORITES_PLAYLIST_ID,
   FAVORITES_PLAYLIST_NAME,
@@ -149,18 +154,21 @@ interface PlaylistManagerProps {
  */
 export function PlaylistManager({ videoCount, className }: PlaylistManagerProps) {
   const playlists = useVideoPlaylists()
-  const { selected, userPlaylists, premade, atLimit } = playlists
+  const { selected, userPlaylists, followedChannels, premade, atLimit, atChannelLimit } = playlists
   const [creating, setCreating] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [unfollowing, setUnfollowing] = useState(false)
   const [shareBusy, setShareBusy] = useState(false)
   const [shareError, setShareError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const labelId = useId()
   const limitId = useId()
+  const channelLimitId = useId()
   const shareErrorId = useId()
 
   const selectedUser = selected.kind === "user" ? selected.playlist : null
+  const selectedChannel = selected.kind === "channel" ? selected.channel : null
   const isPublic = selectedUser?.isPublic === true
   const sharePath = selectedUser ? videoPlaylistSharePath(selectedUser.id) : null
 
@@ -237,6 +245,19 @@ export function PlaylistManager({ videoCount, className }: PlaylistManagerProps)
                   </SelectItem>
                 ))}
               </SelectGroup>
+              {followedChannels.length > 0 && (
+                <>
+                  <SelectSeparator />
+                  <SelectGroup>
+                    <SelectLabel>Followed channels</SelectLabel>
+                    {followedChannels.map((channel) => (
+                      <SelectItem key={channel.id} value={channel.id}>
+                        {channel.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </>
+              )}
               <SelectSeparator />
               <SelectGroup>
                 <SelectLabel>Pre-made playlists</SelectLabel>
@@ -265,6 +286,21 @@ export function PlaylistManager({ videoCount, className }: PlaylistManagerProps)
           </div>
         )}
 
+        {selectedChannel && (
+          <div className="flex items-center gap-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label="Unfollow channel"
+              data-testid="unfollow-channel"
+              onClick={() => setUnfollowing(true)}
+            >
+              <UserMinus />
+            </Button>
+          </div>
+        )}
+
         <p className="text-sm text-muted-foreground" data-testid="playlist-summary">
           {selected.kind === "favorites" && "Default playlist"}
           {selected.kind === "premade" && (
@@ -274,6 +310,8 @@ export function PlaylistManager({ videoCount, className }: PlaylistManagerProps)
             </span>
           )}
           {selected.kind === "user" && `${userPlaylists.length} of ${MAX_USER_PLAYLISTS} playlists`}
+          {selected.kind === "channel" &&
+            `${followedChannels.length} of ${MAX_FOLLOWED_CHANNELS} followed channels`}
           {typeof videoCount === "number" && ` · ${videoCount} ${videoCount === 1 ? "video" : "videos"}`}
         </p>
       </div>
@@ -325,11 +363,17 @@ export function PlaylistManager({ videoCount, className }: PlaylistManagerProps)
         </p>
       )}
 
+      {atChannelLimit && (
+        <p id={channelLimitId} role="status" className="mt-2 text-sm text-amber-700 dark:text-amber-400">
+          {CHANNEL_FOLLOW_LIMIT_MESSAGE}
+        </p>
+      )}
+
       <PlaylistNameDialog
         open={creating}
         onOpenChange={setCreating}
         title="Create new playlist"
-        description="Give your playlist a name. You can add videos to it from any video row or watch page."
+        description="Give your playlist a name. You can add videos to it from any video row or watch page. Follow channels from a video’s channel badge to list them here too."
         submitLabel="Create playlist"
         onSubmit={createPlaylist}
       />
@@ -372,6 +416,36 @@ export function PlaylistManager({ videoCount, className }: PlaylistManagerProps)
             </DialogContent>
           </Dialog>
         </>
+      )}
+
+      {selectedChannel && (
+        <Dialog open={unfollowing} onOpenChange={setUnfollowing}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Unfollow “{selectedChannel.name}”?</DialogTitle>
+              <DialogDescription>
+                This channel leaves your Followed channels list. Its videos stay in the library.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setUnfollowing(false)}>
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                data-testid="confirm-unfollow-channel"
+                onClick={() => {
+                  playlists.unfollowChannel(selectedChannel.id)
+                  playlists.select(FAVORITES_PLAYLIST_ID)
+                  setUnfollowing(false)
+                }}
+              >
+                Unfollow channel
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )}
     </section>
   )

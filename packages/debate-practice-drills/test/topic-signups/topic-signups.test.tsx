@@ -44,7 +44,7 @@ describe("TopicSignupsPanel", () => {
   it("without a topic, points to every topic list", () => {
     const html = renderToStaticMarkup(createElement(TopicSignupsPanel))
     expect(html).toContain("Sign up to debate a topic")
-    expect(html).toContain('href="/practice/statistics"')
+    expect(html).toContain('href="/topics"')
   })
 
   it("with a topic, heads the board with the resolution", () => {

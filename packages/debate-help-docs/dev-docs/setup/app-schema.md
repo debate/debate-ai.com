@@ -117,8 +117,11 @@ page flow chart opens its `pageKey` when that is a same-site path (no `//`,
 a prep note with a `flowId` opens `/debate?flowId=<flowId>` and a speech
 document link opens `/reason-editor?doc=<docId>` (`LINKED_RECORD_COLLECTIONS`;
 positive safe-integer ids only, else the tool page). A round-wide prep note
-keeps the tool page, since its `roundId` is a Practice Rounds id, not a
-`/debate` round. Known gaps: every other collection's records link
+(a `roundId`, no `flowId`) and a flow summary (`flowSummaries`, its `roundId`
+or the row's client id) open `/summaries?round=<roundId>`
+(`buildFlowSummaryOpenHref`), since that `roundId` is a Practice Rounds id, not
+a `/debate` round; a blank id, one over `SUMMARY_ROUND_ID_MAX` (200) characters
+or one with control characters opens the tool page. Known gaps: every other collection's records link
 to the tool's page, not to the record itself, since those tools have no URL that
 opens one record; and a collection whose records have none of the title fields
 lists them by id. **Restore from
@@ -1226,7 +1229,7 @@ _Drizzle export `topicAreaVotes`, `schema.ts:2500`._
 
 ### topic_area_rankings
 
-Ranked ballots for the next-season topic-area poll on `/practice/statistics`, up to five rows per (season, user). From `debate-videos` migration 0003.
+Ranked ballots for the next-season topic-area poll on `/topics`, up to five rows per (season, user). From `debate-videos` migration 0003.
 
 _Drizzle export `topicAreaRankings`, `schema.ts:2528`._
 

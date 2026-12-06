@@ -61,13 +61,23 @@ describe("ContinueWorkStrip", () => {
 
   it("renders one linked tile per item with its kind, title and age, plus a Manage link", () => {
     const html = renderToStaticMarkup(<ContinueWorkStrip items={ITEMS} now={NOW} />);
-    expect(html).toContain("Continue where you left off");
+    // Heading is screen-reader only (no visible section label).
+    expect(html).toMatch(/<h2[^>]*class="[^"]*sr-only[^"]*"[^>]*>Continue where you left off<\/h2>/);
+    expect(html).not.toMatch(/text-sm font-semibold[^"]*"[^>]*>Continue where you left off/);
+    expect(html).toContain("da-marquee");
     expect(html).toContain('href="/debate?flowId=7"');
     expect(html).toContain('href="/reason-editor?doc=3"');
     expect(html).toContain(recentKindLabel("flows"));
     expect(html).toContain("5 min ago");
     expect(html).toContain("2 days ago");
     expect(html).toContain(`href="${RECENT_WORK_MANAGE_HREF}"`);
+  });
+
+  it("auto-scrolls tiles in a marquee (children drawn twice for the loop)", () => {
+    const html = renderToStaticMarkup(<ContinueWorkStrip items={ITEMS} now={NOW} />);
+    expect(html).toContain("da-marquee-track");
+    // Marquee duplicates the track so the loop can wrap; two Aff case links.
+    expect(html.match(/href="\/reason-editor\?doc=3"/g)?.length).toBe(2);
   });
 
   it("labels every kind", () => {
@@ -82,7 +92,7 @@ describe("ContinueWork", () => {
     await flush();
     expect(calls[0].url).toBe(RECENT_WORK_URL);
     expect(document.querySelector('[data-testid="continue-work"]')).not.toBeNull();
-    expect(document.querySelectorAll('[data-testid="continue-work"] li')).toHaveLength(2);
+    expect(document.querySelectorAll('[data-testid="continue-work"] .da-marquee-track a')).toHaveLength(4);
   });
 
   it("stays hidden when signed out", async () => {

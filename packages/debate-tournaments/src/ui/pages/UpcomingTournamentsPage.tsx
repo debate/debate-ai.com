@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { History, Plus, Search, ShieldCheck, Trophy } from "lucide-react";
+import { Coins, History, Plus, Search, ShieldCheck, Trophy } from "lucide-react";
 import { DEMO_TOURN_ID } from "../../host/demo-account";
 import { FramedOverlay } from "../FramedOverlay";
 import { DebateMajorsCalendar } from "../majors";
@@ -23,16 +23,19 @@ import { UNKNOWN_STATE, normalizeUsState, stateCounts, stateKeyOf } from "../us-
  * while it is underway. Tabroom's own site has its own sidebar row, so it is not
  * framed from here.
  *
- * Controls live in a sticky floating top bar (actions, circuit, Results, search,
- * state picker) — no page title or description. Above the list, in upcoming
- * mode, sits "Recent results": tournaments whose results finished in the last
- * {@link RECENT_RESULTS_DAYS} days (see `RecentResults`). The bar's Results
- * button swaps the list for past tournaments with published results (last 60
- * days). Upcoming rows expand when pairings or elim results are posted (see
- * `UpcomingTournamentPreview`). Upcoming rows carry their circuits, so that
- * filter runs here; past rows do not, so a circuit there is sent upstream by id
- * (see `pastTournaments`).
+ * Controls live in a sticky floating top bar (actions including Prediction
+ * Markets, circuit, Results, search, state picker) — no page title or
+ * description. Above the list, in upcoming mode, sits "Recent results":
+ * tournaments whose results finished in the last {@link RECENT_RESULTS_DAYS}
+ * days (see `RecentResults`). The bar's Results button swaps the list for past
+ * tournaments with published results (last 60 days). Upcoming rows expand when
+ * pairings or elim results are posted (see `UpcomingTournamentPreview`).
+ * Upcoming rows carry their circuits, so that filter runs here; past rows do
+ * not, so a circuit there is sent upstream by id (see `pastTournaments`).
  */
+
+/** Play-money prediction markets board (also a Coach Workspace tab). */
+export const PREDICTION_MARKETS_HREF = "/practice/predictions";
 export function UpcomingTournamentsPage() {
   const { client, hrefs, Link } = useTournaments();
   const upcoming = useApi("upcoming", (signal) => client.upcoming(signal));
@@ -108,6 +111,14 @@ export function UpcomingTournamentsPage() {
           <Link href={hrefs.host()} className={buttonVariants({ size: "sm" })}>
             <Plus className="mr-1.5 h-4 w-4" />
             Host Tournament
+          </Link>
+          <Link
+            href={PREDICTION_MARKETS_HREF}
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+            title="Bet play-money points on debates, tournament winners and rating moves"
+          >
+            <Coins aria-hidden />
+            Prediction Markets
           </Link>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">

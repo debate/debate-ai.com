@@ -259,6 +259,7 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
     raw: searchParams.get(PLAYLIST_QUERY_PARAM),
     enabled: state.showFavoritesOnly,
     userPlaylists: playlists.userPlaylists,
+    followedChannels: playlists.followedChannels,
     select: playlists.select,
     onApplied: () => {
       const params = new URLSearchParams(searchParams.toString())
@@ -413,6 +414,12 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
       return {
         title: `${selected.name} is empty.`,
         hint: "Use the add to playlist button on any video to put it here.",
+      }
+    }
+    if (selected.kind === "channel") {
+      return {
+        title: `No videos from ${selected.name} yet.`,
+        hint: "Videos from this channel will show up here when they are in the library.",
       }
     }
     return undefined

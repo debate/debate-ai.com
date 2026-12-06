@@ -1,5 +1,5 @@
 /**
- * @fileoverview The Topics & Statistics page (`/practice/statistics`) —
+ * @fileoverview The Topics & Statistics page (`/topics`) —
  * stacked sections over the same subject: the debate topics by year (first,
  * from `topics` plus the pre-2000 legacy seasons), one combined resolutions
  * section, and the YouTube channel statistics charts (the totals charts four

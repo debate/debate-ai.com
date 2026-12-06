@@ -206,6 +206,22 @@ describe("PageAskAI", () => {
     }
   })
 
+  it("shows a descriptive tooltip for each export icon", async () => {
+    await mount(false, true)
+    await open()
+
+    const pdf = dialog()!.querySelector<HTMLButtonElement>('button[aria-label="Export as PDF"]')!
+    await act(async () => {
+      pdf.focus()
+      pdf.dispatchEvent(new PointerEvent("pointermove", { bubbles: true }))
+    })
+    await flush()
+
+    const tip = document.querySelector<HTMLElement>('[data-slot="tooltip-content"]')
+    expect(tip?.textContent).toContain("Export as PDF")
+    expect(tip?.textContent).toContain("Save as PDF")
+  })
+
   it("does not show export icons when exports are off", async () => {
     await mount(false, false)
     await open()

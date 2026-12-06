@@ -128,7 +128,7 @@ const STATIC_APP_ROUTES = findAppPageRoutes(APP_DIR, "").filter((route) => !rout
  *
  * `/research/topics` is the one route that no longer renders a page of its
  * own: the Topics Explorer's research-area explorer is now the first section
- * of `/practice/statistics`, so `/research/topics` only redirects there.
+ * of `/topics`, so `/research/topics` only redirects there.
  * `/practice` is the same: the Practice Round Simulator was merged into
  * Practice vs AI, so it only redirects to `/practice/versus-ai`. So are
  * `/practice/briefings`, `/practice/strategy`, `/practice/opponents`,
@@ -148,9 +148,10 @@ const STATIC_APP_ROUTES = findAppPageRoutes(APP_DIR, "").filter((route) => !rout
  * `/coaching/materials`: merged into Coaching, each redirects to its tab of
  * `/coaching`.
  *
- * `/lectures`, `/practice/rankings` and `/practice/statistics` are views of the video library page (the same page
+ * `/lectures`, `/practice/rankings` and `/topics` are views of the video library page (the same page
  * `/videos` renders), given their own routes under their sidebar category.
  * `/videos` is listed through its dock entry; these are its sidebar rows.
+ * `/practice/statistics` only redirects to `/topics`.
  *
  * `/import/docx` is where the browser extension's "Open in Debate AI editor"
  * (on a `.docx` link) lands: it imports the file and moves on to the editor.
@@ -212,6 +213,8 @@ const ROUTES_WITHOUT_A_CATALOG_ENTRY = new Set([
   "/lectures",
   "/practice/glossary",
   "/practice/rankings",
+  "/topics",
+  // Older Topics & Statistics address; redirects to `/topics`.
   "/practice/statistics",
   // The blog: a content page, not a tool.
   "/blog",

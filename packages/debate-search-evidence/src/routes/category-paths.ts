@@ -36,9 +36,9 @@ export const LEGACY_PATH_PREFIXES: ReadonlyArray<readonly [from: string, to: str
   ["/cards/leaderboard", "/coaching/leaderboard"],
   ["/cards/level", "/practice/level"],
   ["/cards", "/research/cards"],
-  // The topics explorer is a section of the Topics & Statistics page now.
-  ["/topics", "/practice/statistics"],
-  ["/research/topics", "/practice/statistics"],
+  // Topics & Statistics lives at `/topics`. Older addresses still land there.
+  ["/practice/statistics", "/topics"],
+  ["/research/topics", "/topics"],
   // The dock's fifth tab, the qwksearch research workspace, was "Docs" at /doc.
   ["/doc", "/research/docs"],
   // Practice
@@ -68,8 +68,8 @@ export const LEGACY_PATH_PREFIXES: ReadonlyArray<readonly [from: string, to: str
   ["/videos/rankings", "/rank"],
   ["/practice/rankings", "/rank"],
   ["/coaching/rankings", "/rank"],
-  ["/videos/statistics", "/practice/statistics"],
-  ["/videos/stats", "/practice/statistics"],
+  ["/videos/statistics", "/topics"],
+  ["/videos/stats", "/topics"],
   // Top Picks ("Greatest of All-Time") was renamed after its sidebar title.
   ["/videos/topPicks", "/videos/goat"],
   ["/videos/toppicks", "/videos/goat"],

@@ -35,7 +35,7 @@ import { cn } from "../../ui/lib/utils"
 const OLDER_GROUP_LABEL = "Older"
 
 /** Where the dropdown sends readers for topics before the cutoff. */
-export const OLDER_TOPICS_HREF = "/practice/statistics"
+export const OLDER_TOPICS_HREF = "/topics"
 
 /** The dropdown option value that opens {@link OLDER_TOPICS_HREF}. */
 const OLDER_TOPICS_VALUE = "__older-topics__"

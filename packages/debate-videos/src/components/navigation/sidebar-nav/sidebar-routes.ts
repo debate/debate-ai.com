@@ -140,6 +140,8 @@ export const VIDEO_LIBRARY_HREFS: readonly string[] = [
   "/videos",
   "/lectures",
   "/practice/rankings",
+  "/topics",
+  // Older Topics & Statistics addresses still render the same library page.
   "/practice/statistics",
 ];
 
