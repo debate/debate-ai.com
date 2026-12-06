@@ -1,3 +1,24 @@
+# Account data & tool integration (scheduled run, 2026-12-06 f)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Skipped the open follow-ups already taken by PRs #2481 / #2486 (flow summaries in Manage) and #2487 (drill deep
+link), and the two waiting on product calls (rebuttal redos, Restore rules for shared records). This run takes the
+dev-docs Known gap "account settings are only in Export all":
+
+- [ ] **Export settings on their own** (branch `claude/gifted-babbage-1j7vq6`, PR #2489): `GET /api/settings/saved-data?export=settings`
+      (`exportOwnSettingsFile` in `apps/debate-web/lib/saved-data/saved-data-settings.ts`) downloads only the caller's
+      portable settings as `{ exportedAt, settings }` (`debate-ai-settings-<date>.json`), which Restore already reads
+      back (fill-only). Settings → Saved to your account shows an **Export settings** link for every signed-in user —
+      Export all is hidden until an item is saved, so a settings-only account had no way to export before.
+      - [x] Acceptance: signed-out → 401; only the caller's settings; `{}` when none saved; round-trips into another
+            account without overwriting its values; link shows signed in with nothing saved, hidden signed out.
+      - [x] Tests: `saved-data-settings.test.ts` (`exportOwnSettingsFile`), new
+            `settings-saved-data-settings-export-route.test.ts`, `saved-data-section.test.tsx`.
+      - [x] Docs: `features/app-ui.mdx`, dev-docs `setup/app-schema.md` (Known gap narrowed).
+      - [ ] Reviewed and merged (In Progress until then).
+- [ ] Follow-up: a settings-only export could be offered from the Settings page header (next to theme/fonts) as
+      well as from Saved to your account; needs a design call on where account-wide actions live.
+
 # Account data & tool integration (scheduled run, 2026-12-06 c)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."

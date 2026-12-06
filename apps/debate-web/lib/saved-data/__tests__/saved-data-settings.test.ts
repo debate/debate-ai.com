@@ -9,7 +9,7 @@ import { applySchema } from "../../database/__tests__/schema-sql";
 import { user, userSettings } from "../../database/schema";
 import { exportAllOwnSavedData } from "../saved-data-items";
 import { parseRestoreFile, restoreOwnSavedData } from "../saved-data-restore";
-import { exportOwnSettings, planSettingsRestore, PORTABLE_SETTINGS, restoreOwnSettings } from "../saved-data-settings";
+import { exportOwnSettings, exportOwnSettingsFile, planSettingsRestore, PORTABLE_SETTINGS, restoreOwnSettings } from "../saved-data-settings";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -80,6 +80,39 @@ describe("exportOwnSettings", () => {
     await seed(db, "a", { themeMode: "light" });
     const archive = JSON.parse((await exportAllOwnSavedData(db, "a", now)).body);
     expect(archive.settings).toEqual({ themeMode: "light" });
+  });
+});
+
+describe("exportOwnSettingsFile", () => {
+  it("downloads only the caller's settings as { exportedAt, settings }, dated", async () => {
+    const db = await freshDb();
+    await seed(db, "a", { themeMode: "dark", recentTools: JSON.stringify(["/news"]) });
+    await seed(db, "b", { colorTheme: "elegant-luxury" });
+    const file = await exportOwnSettingsFile(db, "a", now);
+    expect(file.filename).toBe("debate-ai-settings-2026-11-30.json");
+    expect(JSON.parse(file.body)).toEqual({ exportedAt: now.toISOString(), settings: { themeMode: "dark" } });
+  });
+
+  it("has an empty settings object when nothing is saved, which Restore reports as nothing to restore", async () => {
+    const db = await freshDb();
+    const body = JSON.parse((await exportOwnSettingsFile(db, "a", now)).body);
+    expect(body.settings).toEqual({});
+    expect(parseRestoreFile(body)).toEqual({ ok: false, error: "This export file has nothing to restore." });
+  });
+
+  it("round-trips into another account, filling only what it lacks", async () => {
+    const db = await freshDb();
+    await seed(db, "a", { colorTheme: "cyberpunk", fontSize: 18 });
+    await seed(db, "b", { fontSize: 14 });
+    const parsed = parseRestoreFile(JSON.parse((await exportOwnSettingsFile(db, "a", now)).body));
+    if (!parsed.ok) throw new Error(parsed.error);
+    expect(parsed.entries).toEqual([]);
+    const report = await restoreOwnSavedData(db, "b", parsed.entries, { now, settings: parsed.settings });
+    expect(report.restoredSettings).toEqual(["Color theme"]);
+    expect(report.skipped).toContainEqual({ kind: "settings", title: "Font size", reason: "Already set in your account." });
+    const row = await settingsOf(db, "b");
+    expect(row?.fontSize).toBe(14);
+    expect(row?.colorTheme).toBe("cyberpunk");
   });
 });
 
