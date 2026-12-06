@@ -2,8 +2,8 @@
 /**
  * The toolbar's Ask AI dropdown (`components/guides/page-ask-ai.tsx`): no
  * heading or page-title line, the message box and chat buttons on the left, the
- * page's suggested questions on the right, and a switch that decides whether
- * the questions load as soon as the dropdown opens.
+ * page's suggested questions and Auto-Suggest switch on the right, and that
+ * switch decides whether the questions load as soon as the dropdown opens.
  */
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
@@ -95,12 +95,14 @@ describe("PageAskAI", () => {
     expect(dialog()!.querySelector(".aai-heading")).toBeNull()
 
     const main = dialog()!.querySelector(".page-ask-ai-main")!
+    const questionsCol = dialog()!.querySelector("[data-suggested-questions]")!
     expect(main.querySelector("textarea")).not.toBeNull()
     expect(main.textContent).toContain("Claude")
     expect(main.textContent).toContain("ChatGPT")
-    expect(main.contains(toggle())).toBe(true)
-    expect(dialog()!.querySelector("[data-suggested-questions]")).not.toBeNull()
-    expect(main.contains(dialog()!.querySelector("[data-suggested-questions]"))).toBe(false)
+    expect(main.contains(toggle())).toBe(false)
+    expect(questionsCol.contains(toggle())).toBe(true)
+    expect(questionsCol.textContent).toContain("Auto-Suggest")
+    expect(main.contains(questionsCol)).toBe(false)
   })
 
   it("does not ask the AI for questions until asked, when the switch is off (the default)", async () => {

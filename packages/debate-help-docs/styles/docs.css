@@ -743,7 +743,10 @@ html[data-references-resizing] * {
   gap: 0.75rem;
 }
 .page-ask-ai-questions {
+  display: flex;
   min-width: 0;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 .page-ask-ai-switch {
   display: flex;
