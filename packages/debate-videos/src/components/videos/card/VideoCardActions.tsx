@@ -30,6 +30,7 @@ import { WatchPageLink } from "../watch/WatchPageLink"
 import { WatchProgressBadge } from "./WatchProgressBadge"
 import { FormatBadge } from "../grid/FormatBadge"
 import { AddToPlaylistButton, addToPlaylistLabel } from "../playlists/AddToPlaylistButton"
+import { FollowChannelButton } from "../playlists/FollowChannelButton"
 import { demoStyleOfTuple } from "../../../data/demo-style"
 import { VideoDuration } from "./VideoDuration"
 import { useWatchHistoryEntry } from "../../../hooks/useWatchHistory"
@@ -324,6 +325,9 @@ export function VideoCardActions({
               </div>
             </TooltipContent>
           </Tooltip>
+
+          {/* Follow channel — appears under My Playlists → Followed channels */}
+          {channel.trim() !== "" && <FollowChannelButton channel={channel} />}
 
           {/* Judge decision: a recorded winner alone is enough for the button */}
           {hasDecision(affWin, judgeDecision) && !decisionRevealed && (

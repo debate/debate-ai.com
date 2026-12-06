@@ -122,6 +122,12 @@ export interface VideoQueryParams {
   /** Free-text search over title, channel and description. */
   q?: string | null;
   /**
+   * Restrict to rows whose `channel` equals this string (case-insensitive).
+   * Used by followed channels on My Playlists so the feed matches the channel
+   * badge without free-text false positives from `q`.
+   */
+  channel?: string | null;
+  /**
    * Restrict to rows whose `tournament` field contains this substring
    * (case-insensitive) — a narrower match than `q`, which also scans
    * the title, channel and description and so can pull in videos that merely
