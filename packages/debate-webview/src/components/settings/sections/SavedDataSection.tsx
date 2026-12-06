@@ -119,7 +119,7 @@ export function normalizeRenameTitle(input: string | null, current: string): str
 }
 
 interface ManagedItem {
-  /** A row id; topic-board notes (`topicNotes`) use their own text id. */
+  /** A row id; topic-board notes (`topicNotes`) and rebuttal drills (`rebuttalDrills`) use their own text id. */
   id: number | string
   title: string
   updatedAt: string
@@ -156,10 +156,12 @@ export function removeInToolHint(label: string): string {
 /**
  * More saved work tables whose rows aren't pushed back from a device, so the
  * generic {@link removeInToolHint} would be wrong: a topic-board note lives
- * only in the account and is deleted on its board.
+ * only in the account and is deleted on its board, and a rebuttal drill is
+ * shared with its partner, so only a waiting one can be cancelled.
  */
 export const MORE_SAVED_WORK_REMOVE_HINTS: Readonly<Record<string, string>> = {
   topicNotes: "To remove a topic board note, open its board and use Delete on the note.",
+  rebuttalDrills: "A waiting rebuttal drill is cancelled on the drills board; started and finished drills stay on your record.",
 }
 
 /** Hint shown under a Tool data Manage list: each tool keeps a copy on every device, so records are removed in the tool. */
