@@ -4508,3 +4508,43 @@ export const tournamentRegistrations = sqliteTable(
 );
 
 export type TournamentRegistrationRow = typeof tournamentRegistrations.$inferSelect;
+
+// ── Debater Level pending XP grants ──────────────────────────────────────
+// Wiki / openCaselist team sync credits both partners by name. Grants wait
+// here until a signed-in user whose display name matches `recipient_name_key`
+// claims them into their local Debater Level store. Created on demand by
+// `lib/debater-level/ensure-tables.ts`.
+export const debaterXpGrants = sqliteTable(
+  "debater_xp_grants",
+  {
+    id: text("id").primaryKey(),
+    /** Folded partner name key (see `foldDebaterNameKey`). */
+    recipientNameKey: text("recipient_name_key").notNull(),
+    /** Optional folded school key for tighter matching; empty when unknown. */
+    schoolKey: text("school_key").notNull().default(""),
+    /** e.g. `wiki_team_sync`. */
+    source: text("source").notNull(),
+    /** Idempotency id within `source` (e.g. caselist team page id). */
+    sourceId: text("source_id").notNull(),
+    /** Debater Level activity kind to record on claim (`wiki_card_synced`). */
+    activityKind: text("activity_kind").notNull(),
+    xp: integer("xp").notNull().default(1),
+    label: text("label").notNull().default(""),
+    claimedByUserId: text("claimed_by_user_id").references(() => user.id, { onDelete: "set null" }),
+    claimedAt: integer("claimed_at", { mode: "timestamp" }),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (table) => ({
+    sourceRecipientIdx: uniqueIndex("idx_debater_xp_grants_source_recipient").on(
+      table.source,
+      table.sourceId,
+      table.recipientNameKey,
+    ),
+    recipientIdx: index("idx_debater_xp_grants_recipient").on(table.recipientNameKey, table.claimedByUserId),
+    claimedIdx: index("idx_debater_xp_grants_claimed").on(table.claimedByUserId),
+  }),
+);
+
+export type DebaterXpGrantRow = typeof debaterXpGrants.$inferSelect;
