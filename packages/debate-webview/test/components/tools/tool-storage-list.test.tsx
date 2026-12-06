@@ -85,6 +85,22 @@ describe("ToolStorageList", () => {
     expect(host.textContent).not.toContain("once you sign in")
   })
 
+  it("links a single-collection tool to its Manage list in Saved to your account, signed in only", async () => {
+    const signedOutHost = await mount()
+    expect(signedOutHost.querySelector("[data-tool-storage-manage]")).toBeNull()
+    document.body.innerHTML = ""
+
+    act(() => publishToolSyncSnapshot({ enabled: true, reconciled: true, results: noResults, resync }))
+    const host = await mount()
+    const manage = row(host, "/summaries")?.querySelector<HTMLAnchorElement>("[data-tool-storage-manage]")
+    expect(manage?.textContent).toBe("Manage")
+    expect(manage?.getAttribute("href")).toBe("/settings?manage=tools%3AflowSummaries#saved-data")
+    expect(manage?.getAttribute("aria-label")).toBe("Manage Speech Transcript Summaries records saved to your account")
+    // Prep keeps many collections and Contacts its own SQL tables: no single list to open.
+    expect(row(host, "/research")?.querySelector("[data-tool-storage-manage]")).toBeNull()
+    expect(row(host, "/contacts")?.querySelector("[data-tool-storage-manage]")).toBeNull()
+  })
+
   it("is collapsed, groups rows like the sidebar and lists each tool once", async () => {
     const host = await mount()
     const details = host.querySelector("details[data-tool-storage-list]")

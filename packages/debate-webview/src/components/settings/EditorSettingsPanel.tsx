@@ -18,6 +18,7 @@ import { MySchoolSettings } from "@debate-ai/rankings/src/schools/ui/MySchoolSet
 import { OwnAiKeySection } from "./sections/OwnAiKeySection"
 import { SoundEffectsSection } from "./sections/SoundEffectsSection"
 import { SavedDataSection } from "./sections/SavedDataSection"
+import { SAVED_DATA_MANAGE_PARAM } from "../../lib/settings/saved-data-manage-link"
 import { CoachingStylesSection } from "./sections/CoachingStylesSection"
 import { ToolSyncStatusPanel } from "../tools/sync/ToolSyncStatusPanel"
 import { ToolStorageList } from "../tools/sync/ToolStorageList"
@@ -486,7 +487,8 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
             <>
               <SettingsGroup title="Account & display">
                 <UserSettingsPanel embedded />
-                <SavedDataSection />
+                {/* `?manage=` opens one Saved to your account list (lib/settings/saved-data-manage-link). */}
+                <SavedDataSection manage={searchParams.get(SAVED_DATA_MANAGE_PARAM)} />
                 <ToolSyncStatusPanel />
                 <ToolStorageList />
                 <CoachingStylesSection />

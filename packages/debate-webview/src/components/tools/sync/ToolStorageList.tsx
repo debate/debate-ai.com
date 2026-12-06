@@ -17,6 +17,10 @@
  * (`/debate`) have no catalog entry, so they are added as their own "Rounds"
  * group (`withStoragePagesOutsideCatalog`).
  *
+ * A signed-in row for a tool with one synced collection also links
+ * **Manage**, which opens that collection's list in "Saved to your account"
+ * (`row.manageHref`, `/settings?manage=tools:<collection>#saved-data`).
+ *
  * Collapsed by default under a `<details>` so it doesn't push the rest of
  * General down. Reads sync state through `useToolSyncSnapshot` (never the
  * driving `useToolRecordSync`, whose cleanups stop the auto-sync watcher).
@@ -109,7 +113,19 @@ export function ToolStorageList() {
                         </p>
                       )}
                     </div>
-                    <StatusPill status={row.status} />
+                    <div className="flex shrink-0 items-center gap-2">
+                      {row.manageHref && (
+                        <Link
+                          href={row.manageHref}
+                          className="text-xs text-muted-foreground underline hover:text-foreground"
+                          aria-label={`Manage ${row.label} records saved to your account`}
+                          data-tool-storage-manage
+                        >
+                          Manage
+                        </Link>
+                      )}
+                      <StatusPill status={row.status} />
+                    </div>
                   </li>
                 ))}
               </ul>

@@ -1,3 +1,33 @@
+# Account data & tool integration (scheduled run, 2026-12-06 i)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Every open follow-up below is either taken by an open PR (#2504, #2510) or waiting on a product/design call (rebuttal
+redos ownership, Restore rules for shared records, where account-wide actions live, the forum reply layout). This run
+takes a new slice of "surface tools in the UI": a tool's storage row had no path to the records it keeps in the account.
+
+- [ ] **Open one Saved to your account Manage list from a link** (branch `claude/gifted-babbage-gv344y`):
+      new `packages/debate-webview/src/lib/settings/saved-data-manage-link.ts` builds/parses
+      `/settings?manage=<items|more|tools>:<key>#saved-data` (a bare key = a work kind; malformed keys build the plain
+      `#saved-data` link). `EditorSettingsPanel` passes `?manage=` to `SavedDataSection`, which opens that list once
+      the counts load (`hasSavedDataManageList`), scrolls to it, applies each value once, and says "Nothing from that
+      tool is saved to your account yet." for an empty/unknown target. "Where each tool saves" (`ToolStorageList`)
+      shows a **Manage** link for a signed-in tool backed by exactly one synced collection (`row.manageHref` from
+      `buildToolStorageOverview`).
+      - [x] Acceptance: each section opens from its link; empty, unknown, malformed or unknown-section targets open
+            nothing and show the note; no `manage` → no list opens; Manage links only signed in, only for
+            single-collection synced tools (none for multi-collection or SQL tools).
+      - [x] Tests: new `test/lib/settings/saved-data-manage-link.test.ts`; `saved-data-section.test.tsx`
+            (`?manage=` deep link, `hasSavedDataManageList`), `tool-storage-overview.test.ts`,
+            `tool-storage-list.test.tsx` (all in `packages/debate-webview`).
+      - [x] Docs: `features/app-ui.mdx` (Saved to your account), dev-docs `packages/debate-webview.mdx` (new
+            "Opening one Manage list from a link" with Known gaps).
+      - [ ] Reviewed and merged (In Progress until then).
+- [ ] Follow-up: tool pages (e.g. `ToolPageHeader`) could link to their own Manage list with
+      `buildSavedDataManageHref`; needs a design call on where in the header it sits.
+- [ ] Follow-up: multi-collection tools (Prep, the video library, Coaching) and SQL-table tools get no Manage link.
+      Mapping a tool href to its More saved work keys (`SAVED_SQL_TOOLS` hrefs on the server) or opening several Tool
+      data lists at once would cover them.
+
 # Account data & tool integration (scheduled run, 2026-12-06 g)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."

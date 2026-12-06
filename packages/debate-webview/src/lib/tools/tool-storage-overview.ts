@@ -25,6 +25,7 @@
 import type { ToolRecordHydrationResult } from "@debate-ai/research-evidence/src/account-sync/tool-record-mirror"
 import { STORAGE_PAGES_OUTSIDE_CATALOG, describeToolStorage, resolveToolStorage } from "./tool-storage"
 import { toolSyncBadgeState } from "./tool-sync-status"
+import { buildSavedDataManageHref } from "../settings/saved-data-manage-link"
 
 /**
  * Row status: a synced collection's state, `"account"` for a tool with its own
@@ -45,6 +46,13 @@ export interface ToolStorageRow {
   /** `describeToolStorage`'s plain-language line for the current sign-in state. */
   where: string
   status: ToolStorageRowStatus
+  /**
+   * Settings → Saved to your account → Tool data → **Manage** for this tool's
+   * records (`/settings?manage=tools:<collection>#saved-data`). Set only while
+   * signed in, for a tool backed by exactly one synced collection — a tool with
+   * several would need one link per collection, so it keeps its tool link only.
+   */
+  manageHref?: string
 }
 
 export interface ToolStorageGroup {
@@ -110,7 +118,11 @@ export function buildToolStorageOverview(
         // dropped as unknown; treat it as kept on this device.
         status = badge.kind === "none" ? { kind: "local" } : badge
       }
-      rows.push({ href: tool.href, label: tool.label, where, status })
+      const row: ToolStorageRow = { href: tool.href, label: tool.label, where, status }
+      if (sync.enabled && storage.kind === "synced" && storage.collections.length === 1) {
+        row.manageHref = buildSavedDataManageHref({ section: "tools", key: storage.collections[0] })
+      }
+      rows.push(row)
     }
     if (rows.length > 0) out.push({ heading: group.heading, rows })
   }
