@@ -1,0 +1,124 @@
+/**
+ * Turn upcoming/recent tournament rows into state totals and city markers
+ * for the tournaments heatmap. Size values come from Tabroom's `schoolCount`
+ * (registered schools — the list's available size metric for "how big").
+ */
+
+import { csvParts, type UpcomingTournament } from "../client";
+import { topFormatOf, type TopFormat } from "../top-formats";
+import { UNKNOWN_STATE, stateKeyOf, type UsStateCode } from "../us-states";
+import { coordinatesFor, loadCityCoordinates, STATE_CENTROIDS } from "./city-coordinates";
+
+export { loadCityCoordinates, STATE_CENTROIDS };
+
+export interface HeatmapCity {
+  /** Stable key: `city|ST`. */
+  id: string;
+  city: string;
+  state: UsStateCode;
+  coordinates: [number, number];
+  /** Summed school/team counts at this city. */
+  value: number;
+  tournaments: number;
+}
+
+export interface HeatmapData {
+  /** State postal code → summed school counts (US states only). */
+  stateTotals: Map<string, number>;
+  cities: HeatmapCity[];
+  maxCityValue: number;
+  maxStateValue: number;
+}
+
+/** School/team size for one tournament: `schoolCount`, or 1 when unknown so it still plots. */
+export function tournamentTeamCount(t: Pick<UpcomingTournament, "schoolCount">): number {
+  const n = Number(t.schoolCount);
+  return Number.isFinite(n) && n > 0 ? n : 1;
+}
+
+/**
+ * Whether a tournament runs a top format, read from its `events` abbreviations
+ * (and names when the token is verbose). No filter → every tournament matches.
+ */
+export function tournamentMatchesFormat(
+  t: Pick<UpcomingTournament, "events" | "name">,
+  format: TopFormat | null | undefined,
+): boolean {
+  if (!format) return true;
+  for (const abbr of csvParts(t.events)) {
+    if (topFormatOf({ abbr, name: abbr }) === format) return true;
+    if (topFormatOf({ abbr, name: t.name }) === format) return true;
+  }
+  // Fall back to scanning the tournament name when events are missing.
+  if (csvParts(t.events).length === 0 && topFormatOf({ abbr: "", name: t.name }) === format) return true;
+  return false;
+}
+
+type CitiesByState = Record<string, Record<string, [number, number]>>;
+
+/**
+ * Aggregate `tourns` into state fills and city markers. Rows that cannot be
+ * placed in a US state are dropped (they stay in the picker's "Other" bucket).
+ */
+export function aggregateHeatmapData(
+  tourns: readonly UpcomingTournament[],
+  {
+    format = null,
+    gazetteer = {},
+  }: { format?: TopFormat | null; gazetteer?: CitiesByState } = {},
+): HeatmapData {
+  const stateTotals = new Map<string, number>();
+  const byCity = new Map<string, HeatmapCity>();
+
+  for (const t of tourns) {
+    if (!tournamentMatchesFormat(t, format)) continue;
+    if (stateKeyOf(t) === UNKNOWN_STATE) continue;
+    const placed = coordinatesFor(t, gazetteer);
+    if (!placed) continue;
+    const value = tournamentTeamCount(t);
+    stateTotals.set(placed.state, (stateTotals.get(placed.state) ?? 0) + value);
+    const id = `${placed.city.toLowerCase()}|${placed.state}`;
+    const existing = byCity.get(id);
+    if (existing) {
+      existing.value += value;
+      existing.tournaments += 1;
+    } else {
+      byCity.set(id, {
+        id,
+        city: placed.city,
+        state: placed.state,
+        coordinates: placed.coordinates,
+        value,
+        tournaments: 1,
+      });
+    }
+  }
+
+  const cities = [...byCity.values()].sort((a, b) => b.value - a.value);
+  const maxCityValue = cities.reduce((m, c) => Math.max(m, c.value), 0);
+  const maxStateValue = [...stateTotals.values()].reduce((m, v) => Math.max(m, v), 0);
+  return { stateTotals, cities, maxCityValue, maxStateValue };
+}
+
+/** Marker radius from a value: `min + (max-min) * sqrt(value/maxValue)`. */
+export function bubbleRadius(value: number, maxValue: number, min = 3, max = 14): number {
+  if (maxValue <= 0 || value <= 0) return min;
+  return min + (max - min) * Math.sqrt(value / maxValue);
+}
+
+/** Choropleth fill from a state total; empty states use `empty`. */
+export function stateFill(value: number | undefined, maxValue: number, empty = "#e8eef5"): string {
+  if (value == null || value <= 0 || maxValue <= 0) return empty;
+  const t = Math.min(1, value / maxValue);
+  // Steel blue ramp — avoids the purple/indigo AI-default look.
+  const stops = ["#d7e4f2", "#a8c4e0", "#6f9bc7", "#3d6fa0", "#1f4e7a"];
+  const i = Math.min(stops.length - 1, Math.floor(t * stops.length));
+  return stops[i];
+}
+
+/** City label helper kept next to aggregation for tests. */
+export function heatmapCityLabel(city: HeatmapCity): string {
+  const teams = `${city.value} ${city.value === 1 ? "team" : "teams"}`;
+  const tourns = `${city.tournaments} ${city.tournaments === 1 ? "tournament" : "tournaments"}`;
+  return `${city.city}, ${city.state}: ${teams} · ${tourns}`;
+}
