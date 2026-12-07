@@ -182,39 +182,8 @@ jobs:
           done
           bun install
 
-      # Full Vitest suite — informational only. Failures are reported as
-      # warnings and never block migrate/deploy. The hard gate is the
-      # "Critical deploy tests (10)" step below (Puppeteer smokes).
-      - name: Run full test suite (non-blocking)
-        working-directory: .
-        continue-on-error: true
-        run: |
-          set -o pipefail
-          log="${RUNNER_TEMP}/vitest.log"
-          status=0
-          bun run --if-present test 2>&1 | tee "${log}" || status=$?
-
-          {
-            echo "### Full test suite (non-blocking)"
-            echo
-            echo "These results do **not** block deploy. Only the 10 critical"
-            echo "Puppeteer checks can hold the build."
-            echo
-            echo '```'
-            grep -E '^ *(Test Files|Tests) ' "${log}" || echo "(no Vitest summary found)"
-            echo '```'
-          } >> "${GITHUB_STEP_SUMMARY}"
-
-          if [[ "${status}" -eq 0 ]]; then
-            echo "All tests passed."
-            exit 0
-          fi
-
-          echo "::warning::Full test suite failed (exit ${status}). Deploy continues; only the 10 critical checks can block."
-          echo "**Full suite failed; deploy continues (critical gate is separate).**" >> "${GITHUB_STEP_SUMMARY}"
-          # Exit 0 so the step itself is green even without continue-on-error;
-          # continue-on-error remains as a belt-and-suspenders for shell quirks.
-          exit 0
+      # Build does not run the full Vitest suite (see the Tests workflow).
+      # The only Build gate is "Critical deploy tests (5)" below.
 
       # `--if-present` has to precede the script name: after it, bun stops
       # parsing flags and forwards the rest to the script, so the app's build
@@ -263,10 +232,10 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: bash .github/scripts/configure-cloudflare-auth.sh
 
-      # Only hard test gate before migrate/deploy: ten critical Puppeteer
-      # checks against the built Worker. Full Vitest above is non-blocking.
-      # Expands the #2386/#2390 smoke gate. Script: run-deploy-smoke.sh
-      - name: Critical deploy tests (10)
+      # Only test gate before migrate/deploy: the top five Puppeteer checks
+      # against the built Worker (homepage, key APIs, DB path, videos page,
+      # developer docs). Full Vitest is not run in Build. Script: run-deploy-smoke.sh
+      - name: Critical deploy tests (5)
         working-directory: .
         env:
           SMOKE_APP: ${{ matrix.app }}
