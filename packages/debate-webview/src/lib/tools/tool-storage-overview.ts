@@ -1,6 +1,6 @@
 /**
  * @fileoverview Pure model for the "Where each tool saves" list in Settings →
- * General's Account sync panel (`components/tools/sync/ToolSyncStatusPanel`).
+ * General (`components/tools/sync/ToolStorageList`).
  *
  * The per-tool header line and badge were removed from `ToolPageHeader` on
  * purpose (auto-sync is the model; no per-page Save now), which left
@@ -23,48 +23,8 @@
  */
 
 import type { ToolRecordHydrationResult } from "@debate-ai/research-evidence/src/account-sync/tool-record-mirror"
-import { STORAGE_PAGES_OUTSIDE_CATALOG, describeToolStorage, resolveToolStorage, type ToolStorage } from "./tool-storage"
+import { STORAGE_PAGES_OUTSIDE_CATALOG, describeToolStorage, resolveToolStorage } from "./tool-storage"
 import { toolSyncBadgeState } from "./tool-sync-status"
-import { buildSavedDataManageHref, type SavedDataManageTarget } from "../settings/saved-data-manage-link"
-
-/**
- * The one Settings → Saved to your account list that holds a tool's main
- * account items, for tools whose items live in a SQL table (`kind: "sql"`, or
- * `TOOL_SQL_ALONGSIDE`). Keyed by exact `href`. `items` keys are
- * `SAVED_DATA_KINDS` work kinds and `more` keys are `SAVED_SQL_TOOLS` tables
- * (both in the app's `lib/saved-data/saved-data.ts`); the app's
- * `saved-data-tool-storage.test.ts` fails when a key or its tool drifts.
- *
- * Tools whose SQL items span several lists — flows *and* rounds on `/debate`,
- * challenges, drill sets and profiles on `/practice/debates` — and tables with
- * no Manage list (contacts, notifications, wallets) are left out, so they keep
- * their tool link only.
- */
-export const TOOL_SQL_MANAGE_TARGETS: Readonly<Record<string, SavedDataManageTarget>> = {
-  "/reason-editor": { section: "items", key: "docs" },
-  "/word-count": { section: "items", key: "wordCountRounds" },
-  "/practice/versus-ai": { section: "items", key: "practiceRounds" },
-  "/practice/judge-decision": { section: "items", key: "judgeDecisions" },
-  "/speech-documents": { section: "items", key: "speeches" },
-  "/coaching/standings": { section: "more", key: "tournamentResults" },
-}
-
-/**
- * Settings → Saved to your account **Manage** link for the tool at `href`, or
- * `undefined`. A tool's main SQL items ({@link TOOL_SQL_MANAGE_TARGETS}) win;
- * otherwise a synced tool backed by exactly one collection opens that Tool data
- * list. Several collections and no declared SQL list get none.
- */
-export function toolManageHref(href: string, storage: ToolStorage): string | undefined {
-  const target = TOOL_SQL_MANAGE_TARGETS[href.split("?")[0]]
-  if (target && (storage.kind === "sql" || (storage.kind === "synced" && storage.sql))) {
-    return buildSavedDataManageHref(target)
-  }
-  if (storage.kind === "synced" && storage.collections.length === 1) {
-    return buildSavedDataManageHref({ section: "tools", key: storage.collections[0] })
-  }
-  return undefined
-}
 
 /**
  * Row status: a synced collection's state, `"account"` for a tool with its own
@@ -85,15 +45,6 @@ export interface ToolStorageRow {
   /** `describeToolStorage`'s plain-language line for the current sign-in state. */
   where: string
   status: ToolStorageRowStatus
-  /**
-   * Settings → Saved to your account **Manage** for this tool's records
-   * ({@link toolManageHref}): its main SQL list (`?manage=items:docs`,
-   * `more:tournamentResults`…) when {@link TOOL_SQL_MANAGE_TARGETS} names one,
-   * else its Tool data list (`tools:<collection>`) when it is backed by exactly
-   * one synced collection. Set only while signed in; a tool with several lists
-   * keeps its tool link only.
-   */
-  manageHref?: string
 }
 
 export interface ToolStorageGroup {
@@ -159,10 +110,7 @@ export function buildToolStorageOverview(
         // dropped as unknown; treat it as kept on this device.
         status = badge.kind === "none" ? { kind: "local" } : badge
       }
-      const row: ToolStorageRow = { href: tool.href, label: tool.label, where, status }
-      const manageHref = sync.enabled ? toolManageHref(tool.href, storage) : undefined
-      if (manageHref) row.manageHref = manageHref
-      rows.push(row)
+      rows.push({ href: tool.href, label: tool.label, where, status })
     }
     if (rows.length > 0) out.push({ heading: group.heading, rows })
   }
@@ -172,8 +120,7 @@ export function buildToolStorageOverview(
 /**
  * The groups "Where each tool saves" lists: pages outside the `/tools` catalog
  * that save to the account (flows and rounds on `/debate`) first, then the
- * catalog. `ToolStorageList` and `ToolSyncStatusPanel` both use it so the list
- * and the panel's account-tool count agree.
+ * catalog.
  */
 export function withStoragePagesOutsideCatalog(
   groups: readonly ToolStorageCatalogGroup[],
