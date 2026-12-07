@@ -32,6 +32,7 @@ export {
   expandShortYear,
   formatParsedCite,
   parseCaselistCites,
+  shortCiteFromBlob,
   splitQuote,
   unescapeCaselistMarkdown,
 } from "./extractors/caselist-cites";

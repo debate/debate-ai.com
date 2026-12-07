@@ -42,7 +42,19 @@ describe("export catalog", () => {
     for (const banned of ["debate_cards", "caselist_documents", "evidence_reuse_index", "card_ai_analyses", "user", "session", "account", "person", "saved_rounds"]) {
       expect(names).not.toContain(banned);
     }
-    expect(names).toEqual(expect.arrayContaining(["videos", "school_profiles", "tourn", "result_set", "judge_paradigms"]));
+    expect(names).toEqual(
+      expect.arrayContaining([
+        "videos",
+        "school_profiles",
+        "tourn",
+        "result_set",
+        "judge_paradigms",
+        "tabroom_historical_seasons",
+        "tabroom_historical_tournaments",
+        "tabroom_historical_payloads",
+        "tabroom_historical_sync",
+      ]),
+    );
   });
 
   it("parses picked tables, dropping unknown and disallowed names", () => {

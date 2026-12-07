@@ -16,6 +16,7 @@
 
 import { type SQL, and, asc, desc, or, sql } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
+import { shortCiteFromBlob } from "@debate-ai/card-parser/src/extractors/caselist-cites";
 import { debateCards, type CaselistDocumentRow, type YoutubeRoundVideo } from "@/lib/database/schema";
 import { DUPLICATE_COUNT_INDEX, READ_COUNT_INDEX, RECENT_POPULAR_INDEX } from "./card-search-indexes";
 
@@ -246,9 +247,12 @@ export function mapDebateCardToSearchResult(card: any): any {
   const wordCount = card.textLength > 0 ? Math.round(card.textLength / 5) : 0;
   const highlightLength = (markup.match(/<mark>/gi) || []).length * 50;
 
-  const citeShort = card.cite
-    ? card.cite.split(".")[0]?.substring(0, 80) || card.cite.substring(0, 80)
-    : "";
+  // Prefer a real short cite (`Author YY`) from the Verbatim / curly-brace
+  // parser so list rows and the quote panel do not dump the whole bracket.
+  const citeBlob = card.cite || card.fullcite || "";
+  const citeShort =
+    shortCiteFromBlob(citeBlob) ||
+    (citeBlob ? citeBlob.split(".")[0]?.substring(0, 80) || citeBlob.substring(0, 80) : "");
 
   const caselist = card.caselistDisplayName || "";
   const school = caselist || "Unknown";
