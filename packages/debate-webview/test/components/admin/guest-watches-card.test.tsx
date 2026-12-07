@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 describe("GuestWatchesCard", () => {
-  it("shows guest totals and the IP leaderboard", async () => {
+  it("shows guest totals and cities on the leaderboard", async () => {
     mockFetch([
       {
         method: "GET",
@@ -22,8 +22,22 @@ describe("GuestWatchesCard", () => {
         respond: {
           totals: { totalWatches: 12, uniqueGuests: 3, uniqueVideos: 8 },
           topGuests: [
-            { ipHash: "abcdef0123456789ffff", watches: 5, lastWatchedAt: 1_700_000_000 },
-            { ipHash: "fedcba9876543210aaaa", watches: 2, lastWatchedAt: 1_700_000_100 },
+            {
+              ipHash: "abcdef0123456789ffff",
+              watches: 5,
+              lastWatchedAt: 1_700_000_000,
+              city: "Austin",
+              region: "Texas",
+              country: "US",
+            },
+            {
+              ipHash: "fedcba9876543210aaaa",
+              watches: 2,
+              lastWatchedAt: 1_700_000_100,
+              city: null,
+              region: null,
+              country: null,
+            },
           ],
         },
       },
@@ -34,7 +48,9 @@ describe("GuestWatchesCard", () => {
     expect(bodyText()).toContain("12");
     expect(bodyText()).toContain("3");
     expect(bodyText()).toContain("8");
+    expect(bodyText()).toContain("Austin, Texas");
     expect(bodyText()).toContain("abcdef012345");
+    expect(bodyText()).toContain("fedcba987654");
     expect(bodyText()).toContain("5");
   });
 
