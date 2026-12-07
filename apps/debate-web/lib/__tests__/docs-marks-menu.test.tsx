@@ -90,7 +90,7 @@ describe("Marks menu", () => {
       "Show annotations",
       "Auto underline",
       "Auto highlight",
-      "Auto short highlight",
+      "Auto lowlight",
       "Auto emphasize words",
       "Summary tag",
       "Minimize unread",
@@ -324,7 +324,7 @@ describe("Minimize unread", () => {
     for (const [label, selector] of [
       ["Auto underline", "u.reader-underline"],
       ["Auto highlight", "mark.reader-highlight"],
-      ["Auto short highlight", "mark.reader-highlight-short"],
+      ["Auto lowlight", "mark.reader-highlight-short"],
       ["Auto emphasize words", "strong.reader-emphasis"],
     ] as const) {
       click(item(label))
@@ -385,7 +385,7 @@ describe("Auto modes in the Marks menu", () => {
 
   it("long and short auto highlighting are either-or, long by default", () => {
     click(item("Auto highlight"))
-    click(item("Auto short highlight"))
+    click(item("Auto lowlight"))
     expect(html.getAttribute("data-debate-auto-short-highlight")).toBe("on")
     expect(html.getAttribute("data-debate-auto-highlight")).toBe("off")
     click(item("Auto underline"))
@@ -404,7 +404,7 @@ describe("Auto modes in the Marks menu", () => {
   })
 
   it("short-highlights a selection over the page's highlight, and Reset drops it", async () => {
-    click(item("Auto short highlight"))
+    click(item("Auto lowlight"))
     await selectAndRelease(page.querySelector("mark.debate-hl")!.firstChild!, 0, 6)
     expect(page.querySelector("mark.debate-hl mark.reader-highlight-short")?.textContent).toBe("solves")
     click(item("Reset to default highlighting"))
@@ -680,8 +680,8 @@ describe("Auto highlight swoosh", () => {
   it("stays quiet when the pen is already there, when turning a mode off, and for the pencil", () => {
     click(item("Auto highlight"))
     swoosh.mockClear()
-    click(item("Auto short highlight"))
-    click(item("Auto short highlight"))
+    click(item("Auto lowlight"))
+    click(item("Auto lowlight"))
     expect(swoosh).not.toHaveBeenCalled()
     click(item("Auto emphasize words"))
     expect(swoosh).not.toHaveBeenCalled()
@@ -746,7 +746,7 @@ describe("Auto mode cursors", () => {
 
   afterEach(() => vi.useRealTimers())
 
-  it("is a pen for auto highlight and short highlight, animated at the .ani's rate", () => {
+  it("is a pen for auto highlight and lowlight, animated at the .ani's rate", () => {
     vi.useFakeTimers()
     expect(cursor()).toBeNull()
     click(item("Auto highlight"))
@@ -755,9 +755,9 @@ describe("Auto mode cursors", () => {
     expect(frame()).toBe("1")
     act(() => vi.advanceTimersByTime(67 * 3))
     expect(frame()).toBe("0")
-    click(item("Auto short highlight"))
+    click(item("Auto lowlight"))
     expect(cursor()).toBe("pen")
-    click(item("Auto short highlight"))
+    click(item("Auto lowlight"))
     expect([cursor(), frame()]).toEqual([null, null])
     act(() => vi.advanceTimersByTime(500))
     expect(frame()).toBeNull()
@@ -818,7 +818,7 @@ describe("Marks reading hotkeys", () => {
     click(trigger())
     expect(item("Auto underline").querySelector("kbd")?.textContent).toBe("Alt Shift U")
     expect(item("Auto highlight").querySelector("kbd")?.textContent).toBe("Alt Shift H")
-    expect(item("Auto short highlight").querySelector("kbd")?.textContent).toBe("Alt Shift S")
+    expect(item("Auto lowlight").querySelector("kbd")?.textContent).toBe("Alt Shift S")
     expect(item("Auto emphasize words").querySelector("kbd")?.textContent).toBe("Alt Shift E")
     expect(item("Minimize unread").querySelector("kbd")?.textContent).toBe("Ctrl/⌘ 8")
     expect(item("AI highlight & underline").querySelector("kbd")?.textContent).toBe("Alt Shift G")
