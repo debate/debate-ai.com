@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { getDBFromContext } from "@/lib/database/context"
 import { getSession, getUserId } from "@/lib/auth/session"
 import { loadOwnSavedData } from "@/lib/saved-data/saved-data"
-import { exportAllOwnSavedData, exportOwnSqlTool, exportOwnToolCollection } from "@/lib/saved-data/saved-data-items"
+import { exportAllOwnSavedData, exportOwnSqlTool, exportOwnToolCollections } from "@/lib/saved-data/saved-data-items"
 import { MAX_RESTORE_FILE_CHARS, parseRestoreFile, restoreOwnSavedData } from "@/lib/saved-data/saved-data-restore"
 import { exportOwnSettingsFile } from "@/lib/saved-data/saved-data-settings"
 
@@ -13,8 +13,10 @@ import { exportOwnSettingsFile } from "@/lib/saved-data/saved-data-settings"
  *     ?export=all — instead downloads every saved item with its content as one JSON file.
  *     The archive also carries the caller's synced tool data (`toolRecords`).
  *     ?export=tool&collection=<key> — downloads one tool's synced data, in the
- *     same shape (only that collection), so Restore reads it back. 400 for a
- *     key that is not a synced tool collection.
+ *     same shape (only that collection), so Restore reads it back. Repeat
+ *     `collection` for a tool that owns several (one file, one list each);
+ *     `&name=<tool>` names the file. 400 when any key is not a synced tool
+ *     collection. A tool page's header links here (`ToolDataDownloadLink`).
  *     ?export=sql&key=<key> — downloads one "More saved work" table
  *     (`SAVED_SQL_TOOLS`: briefings, flashcard decks…), only the caller's rows,
  *     in the shape of Export all's `moreSavedWork`. 400 for an unknown key.
@@ -46,7 +48,8 @@ export async function GET(req: NextRequest) {
     })
   }
   if (req.nextUrl.searchParams.get("export") === "tool") {
-    const file = await exportOwnToolCollection(db, userId, req.nextUrl.searchParams.get("collection") ?? "")
+    const params = req.nextUrl.searchParams
+    const file = await exportOwnToolCollections(db, userId, params.getAll("collection"), undefined, undefined, params.get("name") ?? undefined)
     if (!file) return NextResponse.json({ error: "That isn't a tool that saves to your account." }, { status: 400 })
     return new NextResponse(file.body, {
       headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="${file.filename}"` },
