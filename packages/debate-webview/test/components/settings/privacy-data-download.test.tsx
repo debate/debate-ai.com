@@ -72,7 +72,7 @@ describe("PrivacySettingsSection download your data", () => {
 
     expect(downloadSection()).not.toBeNull()
     expect(exportLinks()).toEqual([])
-    expect(bodyText()).toContain("to download a copy of the data saved to your account.")
+    expect(bodyText()).toContain("to download a copy of the data saved to your account, or restore one.")
     const signIn = Array.from(downloadSection()!.querySelectorAll("a")).find((a) => a.textContent === "Sign in")
     expect(signIn?.getAttribute("href")).toBe("/login")
   })

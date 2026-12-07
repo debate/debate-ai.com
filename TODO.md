@@ -1,3 +1,30 @@
+# Account data & tool integration (scheduled run, 2026-12-07 g)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the 2026-12-07 f follow-up "no Restore UI since #2542". Its blocker was "where do account-wide actions live";
+#2586 has since put the account downloads in Settings → Privacy, so Restore goes in the same box as the files it
+reads back. The server route is unchanged and only adds. (Tracker sync: #2586 merged; the admin-dashboard tests and
+per-tool export follow-ups are open as PRs #2596 / #2595, so this run leaves them alone.)
+
+- [ ] **Restore from a download in Settings → Privacy** (branch `claude/gifted-babbage-wsvp0z`, started 2026-12-07):
+      new `RestoreFromDownload` (`debate-webview/src/components/settings/sections/RestoreFromDownload.tsx`) under the
+      Download your data links, signed in only. It posts a picked JSON file to `POST /api/settings/saved-data` and
+      shows what came back, notes on where it shows up, and a **Skipped N** list. When tool records come back it
+      re-runs the tool-record merge. `lib/settings/restore-report.ts` normalizes and words the answer, with nouns for
+      every `RESTORABLE_SQL_TOOLS` table (the removed component only knew 7 of 11) and a fallback for new ones.
+      The settings search matches "restore" / "import" to Privacy.
+      - [x] Acceptance: signed in, a **Restore from a download…** button sits in Download your data; signed out, there's
+            no file input. A good file shows "Restored …", an all-present file shows "Nothing new to restore." with
+            the skips, a route error shows its message, and a network or non-JSON failure shows a generic one.
+            `resync` runs only when tool records came back; mounting makes no request.
+      - [x] Tests: new `test/lib/settings/restore-report.test.ts`, new
+            `test/components/settings/privacy-restore.test.tsx`, updated `privacy-data-download.test.tsx` and
+            `settings-search.test.ts`.
+      - [x] Docs: `features/app-ui.mdx` (Privacy), dev-docs `packages/debate-webview.mdx` (new paragraph; the "no
+            Restore UI" Known gap is replaced by what Restore still skips).
+      - [ ] Verification: `bun run typecheck`, `bun run build`, `bun run test`.
+      - [ ] PR review.
+
 # Account data & tool integration (scheduled run, 2026-12-07 f)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -8,7 +35,7 @@ Restore. (Tracker sync: the Manage-link follow-ups below are obsolete now that #
 `JudgeDecisionPanel` / `storage-key-coverage` follow-ups were done by #2552 / #2559; the submodule note is open as
 PR #2577.)
 
-- [ ] **Download your data from Settings → Privacy** (branch `claude/gifted-babbage-i10tat`, PR #2586, started 2026-12-07):
+- [x] **Download your data from Settings → Privacy** (branch `claude/gifted-babbage-i10tat`, PR #2586, started 2026-12-07, merged 2026-12-07 as `5a59d503`):
       `DataDownloadBox` in `packages/debate-webview/src/components/settings/sections/PrivacySettingsSection.tsx`
       lists `DATA_EXPORT_LINKS`, which are `download` links to **Download everything** (`?export=all`) and **Download
       settings only** (`?export=settings`). `EditorSettingsPanel` passes `signedIn`; signed out, the box only links
@@ -28,14 +55,14 @@ PR #2577.)
             `debate-webview/test/components/admin/admin-dashboard.test.tsx` (3 tests), which fails on master too: the admin
             code and tests are identical there, and this diff doesn't touch them. CI's Workers Builds is red on every open
             PR, including docs-only #2577.
-      - [ ] PR review (PR #2586).
-- [ ] Follow-up (needs a product call): no Restore UI since #2542, although `POST /api/settings/saved-data` still
+      - [x] Reviewed and merged (PR #2586).
+- [ ] Follow-up (taken by the 2026-12-07 g run above): no Restore UI since #2542, although `POST /api/settings/saved-data` still
       reads an export back (fill-only). It needs a decision on where account-wide actions live, the same open question
       as the 2026-12-06 f follow-up.
-- [ ] Follow-up (pre-existing on master): `admin-dashboard.test.tsx` expects the "Accounts, videos, the debate card
+- [ ] Follow-up (pre-existing on master, open as PR #2596): `admin-dashboard.test.tsx` expects the "Accounts, videos, the debate card
       library and imports" intro, the "Moderation" heading and the "YouTube channel sync" label, but the dashboard no longer
       renders any of them. The tests need updating to the current admin layout, or the copy needs restoring.
-- [ ] Follow-up: per-tool (`?export=tool`) and per-table (`?export=sql`) exports have no link. A tool page could
+- [ ] Follow-up (open as PR #2595): per-tool (`?export=tool`) and per-table (`?export=sql`) exports have no link. A tool page could
       offer its own export from `ToolPageHeader`, which needs a design call on where that sits.
 
 # Account data & tool integration (scheduled run, 2026-12-07 e)
