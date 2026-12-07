@@ -1,36 +1,34 @@
-# Account data & tool integration (scheduled run, 2026-12-07 j)
+# Account data & tool integration (scheduled run, 2026-12-07 g)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-The feature follow-ups are taken (PR #2595 per-tool export, PR #2596 admin tests, PR #2591 Settings docs, PR #2577
-submodule note) or waiting on a product call (Restore UI). This run takes the `/org` follow-up from the 2026-12-07 g entry
-(PR #2591): `test/host/routes.test.ts` fails, and News links (`site-news.ts`) to organization pages that the extension
-host showed as Not found. (Tracker sync: PR #2586 merged as `5a59d503`.)
+The open follow-ups either need a product call (Restore UI, rebuttal redos, where account-wide actions live) or are
+already open as PRs (#2595 per-tool export, #2596 admin tests, #2597 `/org` routes, #2598–#2600). This run takes the
+"videos sidebar" / "dock menu" failures every run since 2026-12-06 has listed as pre-existing: they are one real
+navigation bug, so a tool was linked wrong everywhere the app lists it. (Synced: PR #2586 has merged.)
 
-- [ ] **Organization pages open in the extension** (branch `claude/gifted-babbage-5k4oy8`, PR #2597, started 2026-12-07):
-      `/org/[slug]`, `/org/[slug]/posts/[postSlug]` and `/org/[slug]/manage` are now `CLIENT_ROUTES` in
-      `debate-webview` (`routes/_client/OrgHomeRoute.tsx`, `OrgPostRoute.tsx`, `OrgManageRoute.tsx`). They read
-      `GET /api/organizations/blog/<slug>` and its `posts` endpoints with the session cookie
-      (`lib/organizations/client.ts`). The shared views (`components/organizations/OrgPages.tsx`, `OrgUi.tsx`,
-      `PostBody.tsx`, `OrgManager.tsx`) and the pure `lib/organizations/blog.ts`, now including the
-      `OrganizationPage` / `PostSummary` / `PostDetail` / `NetworkPost` shapes, moved from `apps/debate-web` into
-      the package. The web app's server pages render the same views. The API, its queries and the D1 tables are unchanged.
-      - [x] Acceptance: the extension resolves all three paths. The home page shows About, the RSS link, Manage / Write
-            for people who can publish, News and pagination (`?page=`). A members-only page shows its notice. A post
-            renders its Markdown with raw HTML escaped, plus the draft notice and Edit for authors. A 404 says "not found",
-            and a network or server error shows an alert. The web pages render the same markup as before.
-      - [x] Tests: new `debate-webview/test/lib/organizations/client.test.ts` (12) and
-            `test/routes/_client/org-routes.test.tsx` (9). `blog.test.ts` moved to `debate-webview/test/lib/organizations/`.
-            `test/host/routes.test.ts` passes again (62/62). The app's `organizations-blog-routes.test.ts` passes.
-      - [x] Docs: `features/team-collaboration.mdx` (Organizations), dev-docs `packages/debate-webview.mdx` (new
-            "Organization pages" section + Known gaps).
-      - [x] `bun run typecheck` (36/36) and `bun run build` (6/6) pass. No lint script is configured.
-      - [x] `bun run test`: 39 failed tests in 29 files, none in changed files. These are the known journal/docs and help-docs ones,
-            the videos sidebar and team label, admin dashboard (app and webview-admin, fixed by PR #2596), dock menu,
-            readme-media, topic picker, `profile-program-strength`, `workspace-imports` (tabroom exports) and
-            `docs-dev-code-graph` (no `debate-tabroom.mdx`). `routes.test.ts` has dropped off the list.
-      - [ ] PR review (PR #2597).
-- [ ] Follow-up: in the extension the RSS link (`/org/<slug>/rss.xml`) is a server route, and the org pages have no
-      per-page `<title>`. A host-side title hook would cover every client route, not only these.
+- [ ] **Topics & Statistics links `/topics` again in the sidebar, icon rail and dock menu** (branch
+      `claude/gifted-babbage-aycybm`, PR #2601, started 2026-12-07): `f0a64651` moved the page to `/topics`, but the
+      #2441 merge (`de4aa08f`) put back the old `{ href: "/practice/statistics" }` row in
+      `VIDEOS_SECTION_DEBATE_LINKS` (`debate-videos` `sidebar-tool-sections.ts`). Every surface derived from it (the
+      desktop Debates tree, the icon rail, the mobile dock menu) linked a 301 redirect, and on `/topics` the
+      sidebar opened no section. The row is `/topics` again, with `/practice/statistics` and `/research/topics` as
+      aliases so the old addresses still light it.
+      - [x] Acceptance: the Debates row links `/topics`; `/topics` and both old addresses open the Debates section;
+            the dock menu lists `/topics` under Debates; `VIDEO_REFERENCE_LINKS` and the tree agree again.
+      - [x] Tests: new case in `debate-videos/test/sidebar-routes.test.ts` (fails without the fix); the stale
+            `/practice/statistics` expectations in `sidebar-routes.test.ts` / `tool-nav-tree-sections.test.tsx` now
+            say `/topics`. Fixes 4 failing tests: `sidebar-active-section`, `sidebar-video-links`,
+            `lectures-sidebar-shell` (`debate-videos`) and `dock-menu-sections` (`debate-webview`).
+      - [x] Docs: none needed; the help docs already say `/topics` (from `f0a64651`).
+      - [x] `bun run typecheck` and `bun run build` pass. `bun run test`: 36 failed tests in 26 files (down from 28),
+            none in the changed files: the known journal/docs, help-docs, `workspace-imports`, rankings
+            `profile-program-strength`, webview `routes` (`/org`, PR #2597) / `readme-media`, `admin-dashboard`
+            (PR #2596), `team-label` (below), and `debate-round-practice-ai` `topic-picker` (a well-known resolution
+            missing from `TOPIC_CATALOG`, catalog data; not navigation). No lint script is configured.
+      - [ ] PR review (PR #2601).
+- [ ] Follow-up (pre-existing on master): `debate-videos/test/team-label.test.tsx` "lists the team's stats for the
+      tooltip" fails on master (expects `"60% / 55.5%"`, gets `"60% / 56%"`: the win-rate rounding changed or
+      the test is stale); unrelated to navigation, needs the owner of the rank badge to say which is intended.
 
 # Account data & tool integration (scheduled run, 2026-12-07 f)
 
@@ -42,7 +40,7 @@ Restore. (Tracker sync: the Manage-link follow-ups below are obsolete now that #
 `JudgeDecisionPanel` / `storage-key-coverage` follow-ups were done by #2552 / #2559; the submodule note is open as
 PR #2577.)
 
-- [ ] **Download your data from Settings → Privacy** (branch `claude/gifted-babbage-i10tat`, PR #2586, started 2026-12-07):
+- [x] **Download your data from Settings → Privacy** (branch `claude/gifted-babbage-i10tat`, PR #2586, started 2026-12-07, merged 2026-12-07 as `5a59d503`):
       `DataDownloadBox` in `packages/debate-webview/src/components/settings/sections/PrivacySettingsSection.tsx`
       lists `DATA_EXPORT_LINKS`, which are `download` links to **Download everything** (`?export=all`) and **Download
       settings only** (`?export=settings`). `EditorSettingsPanel` passes `signedIn`; signed out, the box only links
@@ -62,14 +60,14 @@ PR #2577.)
             `debate-webview/test/components/admin/admin-dashboard.test.tsx` (3 tests), which fails on master too: the admin
             code and tests are identical there, and this diff doesn't touch them. CI's Workers Builds is red on every open
             PR, including docs-only #2577.
-      - [ ] PR review (PR #2586).
+      - [x] Reviewed and merged (PR #2586).
 - [ ] Follow-up (needs a product call): no Restore UI since #2542, although `POST /api/settings/saved-data` still
       reads an export back (fill-only). It needs a decision on where account-wide actions live, the same open question
       as the 2026-12-06 f follow-up.
-- [ ] Follow-up (pre-existing on master): `admin-dashboard.test.tsx` expects the "Accounts, videos, the debate card
+- [ ] Follow-up (pre-existing on master, open as PR #2596): `admin-dashboard.test.tsx` expects the "Accounts, videos, the debate card
       library and imports" intro, the "Moderation" heading and the "YouTube channel sync" label, but the dashboard no longer
       renders any of them. The tests need updating to the current admin layout, or the copy needs restoring.
-- [ ] Follow-up: per-tool (`?export=tool`) and per-table (`?export=sql`) exports have no link. A tool page could
+- [ ] Follow-up (per-tool part open as PR #2595): per-tool (`?export=tool`) and per-table (`?export=sql`) exports have no link. A tool page could
       offer its own export from `ToolPageHeader`, which needs a design call on where that sits.
 
 # Account data & tool integration (scheduled run, 2026-12-07 e)
@@ -388,8 +386,9 @@ dev-docs Known gap "account settings are only in Export all":
             `settings-saved-data-settings-export-route.test.ts`, `saved-data-section.test.tsx`.
       - [x] Docs: `features/app-ui.mdx`, dev-docs `setup/app-schema.md` (Known gap narrowed).
       - [x] Reviewed and merged (PR #2489).
-- [ ] Follow-up: a settings-only export could be offered from the Settings page header (next to theme/fonts) as
-      well as from Saved to your account; needs a design call on where account-wide actions live.
+- [x] Follow-up (covered by PR #2586, see the 2026-12-07 f entry: Settings → Privacy → **Download settings only**): a
+      settings-only export could be offered from the Settings page header (next to theme/fonts) as well as from Saved
+      to your account; needs a design call on where account-wide actions live.
 
 # Account data & tool integration (scheduled run, 2026-12-06 c)
 

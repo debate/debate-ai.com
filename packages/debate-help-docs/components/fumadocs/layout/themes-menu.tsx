@@ -28,6 +28,7 @@ import { Check, Monitor, Moon, Sun, SwatchBook } from 'lucide-react';
 import {
   applyFontFamily,
   DEFAULT_FONT_FAMILY,
+  DEFAULT_THEME_SETTINGS,
   FONT_OPTIONS,
   fetchUserSettings,
   readLocalFontFamily,
@@ -43,8 +44,8 @@ import {
 import { DocsZoomMenuItems } from '../../guides/zoom-button';
 import { cn } from '../../../lib/utils';
 
-/** The colour theme the app falls back to when <html> carries no `theme-*` class. */
-export const DEFAULT_COLOR_THEME = 'modern-minimal';
+/** The colour theme the app falls back to when <html> carries no `theme-*` class (guest default). */
+export const DEFAULT_COLOR_THEME = DEFAULT_THEME_SETTINGS.colorTheme;
 
 /** The modes the menu offers, in order: next-themes' `light`, `dark` and `system`. */
 export const THEME_MODE_OPTIONS = [
