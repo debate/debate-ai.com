@@ -1,3 +1,32 @@
+# Account data & tool integration (scheduled run, 2026-12-07 h)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+The open follow-ups are either product calls (Restore UI is open as PR #2602, per-tool export as #2595) or need an
+owner (`team-label` rounding). This run takes the `debate-round-practice-ai` `topic-picker` failure every run since
+2026-12-07 g has listed as pre-existing. It isn't catalog data: picking the topic list's spelling of the current
+policy topic in Practice vs AI didn't turn on the topic's ready-made arguments. (Synced: PRs #2596 and #2601 have merged.)
+
+- [ ] **Practice vs AI: the topic list's spelling of the policy topic gets its preset** (branch
+      `claude/gifted-babbage-t5z5or`, started 2026-12-07): `TOPIC_CATALOG` lists "The United States Federal
+      Government should establish national health insurance in the United States." (no "Resolved:", capital
+      "Federal"), and `findTopicPreset` compared exact lower-cased text, so that pick (and the same wording from the
+      live `topicsUrl` list) ran as a custom topic, in the wizard and in server-side case prep. It now compares
+      `normalizeResolution` forms (no leading "Resolved:" / "That", no trailing period, case and spaces collapsed).
+      - [x] Acceptance: picking the catalog wording selects the National health insurance preset (Aff/Neg labels,
+            preset highlighted); an empty topic, a bare "Resolved:" and the older "guarantee comprehensive national
+            health insurance" topic still match nothing.
+      - [x] Tests: `round-plan.test.ts` (3 new cases), `topic-picker.test.tsx` (catalog assertion now checks the
+            catalog has an entry that resolves to the preset; new wizard case). 4 of them fail without the fix.
+      - [x] Docs: `features/rounds.mdx` (Practice vs AI setup), dev-docs `packages/debate-round-practice-ai.mdx`
+            (new "Topic presets" section + Known gaps).
+      - [x] `bun run typecheck` (36/36) and `bun run build` (6/6) pass. `bun run test`: 38 failed (39 on master),
+            none in the changed package: the known journal/docs and help-docs tests, `workspace-imports`, rankings
+            data tests, `team-label` (below) and `apps/debate-browser-ext` (the extension isn't a workspace, so a
+            root `bun install` doesn't install its dependencies). No lint script is configured.
+      - [ ] PR review.
+- [ ] Follow-up: presets still match by wording, so a reworded resolution of a preset topic is treated as custom.
+      If more presets are added, give each catalog entry an id (or a preset alias list) instead of matching text.
+
 # Account data & tool integration (scheduled run, 2026-12-07 g)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
