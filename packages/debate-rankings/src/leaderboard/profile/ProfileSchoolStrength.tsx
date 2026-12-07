@@ -22,8 +22,10 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { ListOrdered, TrendingUp, Trophy, X } from "lucide-react"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 import {
+  HS_STRENGTH_WEIGHTS,
   SCHOOL_SEASON_FIRST_YEAR,
   SCHOOL_SEASON_FORMATS,
+  SCHOOL_SEASON_TEAMS_PER_EVENT,
   SCHOOL_STRENGTH_COMPONENTS,
   currentRankingSeasonYear,
   fetchSchoolSeasons,
@@ -390,7 +392,6 @@ function rankTile(
       key={label}
       label={label}
       title={title}
-      note={rank ? `${rank.score} pts` : pending ? "still counting" : "no results"}
       value={
         rank ? (
           <>
