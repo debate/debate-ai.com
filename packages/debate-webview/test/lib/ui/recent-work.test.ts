@@ -8,8 +8,12 @@ import {
   isRecentWorkRefreshDue,
   loadRecentWork,
   matchRecentWork,
+  mergeSavedWorkResults,
   recentKindIcon,
+  recentWorkKey,
   recentWorkUrl,
+  SAVED_WORK_SEARCH_MAX,
+  savedWorkSearchUrl,
   type RecentWorkItem,
 } from "../../../src/lib/ui/features/recent-work"
 import { mockFetch } from "../../helpers/dom"
@@ -147,5 +151,34 @@ describe("isRecentWorkRefreshDue", () => {
 
   it("treats a clock that went backwards as due", () => {
     expect(isRecentWorkRefreshDue(LAST, LAST - 1, "visible")).toBe(true)
+  })
+})
+
+describe("savedWorkSearchUrl", () => {
+  it("adds the trimmed, encoded query to the clamped newest-first URL", () => {
+    expect(savedWorkSearchUrl("  aff & neg ", 8)).toBe(`${RECENT_WORK_PATH}?limit=8&q=aff%20%26%20neg`)
+    expect(savedWorkSearchUrl("x", 99)).toBe(`${RECENT_WORK_PATH}?limit=24&q=x`)
+  })
+
+  it("gives the plain URL for a blank query and clips a long one to the route's limit", () => {
+    expect(savedWorkSearchUrl("   ", 5)).toBe(recentWorkUrl(5))
+    const url = savedWorkSearchUrl("y".repeat(SAVED_WORK_SEARCH_MAX + 40), 5)
+    expect(new URL(url, "https://x.test").searchParams.get("q")).toBe("y".repeat(SAVED_WORK_SEARCH_MAX))
+  })
+})
+
+describe("mergeSavedWorkResults", () => {
+  const older: RecentWorkItem = { id: 1, kind: "docs", title: "Old aff case", updatedAt: "2023-01-01T00:00:00.000Z", href: "/reason-editor?doc=1" }
+
+  it("keeps the local matches first, then adds account-wide matches not already listed", () => {
+    const merged = mergeSavedWorkResults([ITEMS[1]], [ITEMS[1], older], 8)
+    expect(merged.map(recentWorkKey)).toEqual(["docs:3", "docs:1"])
+  })
+
+  it("tells kinds apart by key and caps the list", () => {
+    const flowOne: RecentWorkItem = { ...older, kind: "flows", href: "/debate?flowId=1" }
+    expect(mergeSavedWorkResults([older], [flowOne], 8).map(recentWorkKey)).toEqual(["docs:1", "flows:1"])
+    expect(mergeSavedWorkResults(ITEMS, [older], 2)).toHaveLength(2)
+    expect(mergeSavedWorkResults([], [], 8)).toEqual([])
   })
 })

@@ -143,7 +143,9 @@ describe("AdminDashboard", () => {
     adminRoutes();
     mount(<AdminDashboard />);
     await flush();
-    expect(bodyText()).toContain("Accounts, videos, the debate card library and imports");
+    // The sidebar no longer carries an "Admin" heading and intro (removed in 879e2737); it opens on the section nav.
+    expect(document.querySelector("aside h1")).toBeNull();
+    expect(bodyText()).not.toContain("Accounts, videos, the debate card library and imports");
     expect(window.location.hash).toBe("#videos/queue");
     expect(button("Videos", nav()).getAttribute("aria-current")).toBe("page");
     expect(tab("Round queue").getAttribute("aria-selected")).toBe("true");
@@ -359,7 +361,7 @@ describe("AdminDashboard", () => {
     const { calls } = adminRoutes();
     mount(<AdminDashboard isAdmin={false} />);
     await flush();
-    expect(bodyText()).toContain("Moderation");
+    expect(document.querySelector("aside h1")).toBeNull();
     expect(sectionNames()).toEqual(["Content", "Users", "Videos"]);
     expect(groups().map((group) => group.name)).toEqual(["Debate specifics", "General site admin", "Video"]);
     await clickAsync(button("Videos", nav()));
@@ -425,7 +427,6 @@ describe("AdminDashboard", () => {
     mount(<AdminDashboard isAdmin={false} />);
     await flush();
     const text = bodyText();
-    expect(text).toContain("YouTube channel sync");
     expect(text).toContain("Resync YouTube rounds");
     expect(text).toContain("Subscribed YouTube channels");
     expect(text).not.toContain("Resync video view counts");

@@ -1,43 +1,34 @@
-# Account data & tool integration (scheduled run, 2026-12-07 h)
+# Account data & tool integration (scheduled run, 2026-12-07 g)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Takes the 2026-12-07 f follow-up "per-tool (`?export=tool`) and per-table (`?export=sql`) exports have no link".
-Each tool page now offers its own download in its header, next to **Docs**. (PR #2591, entry "g", is in review on its own branch;
-this run doesn't touch the files it changes.)
+The open follow-ups either need a product call (Restore UI, rebuttal redos, where account-wide actions live) or are
+already open as PRs (#2595 per-tool export, #2596 admin tests, #2597 `/org` routes, #2598–#2600). This run takes the
+"videos sidebar" / "dock menu" failures every run since 2026-12-06 has listed as pre-existing: they are one real
+navigation bug, so a tool was linked wrong everywhere the app lists it. (Synced: PR #2586 has merged.)
 
-- [ ] **Tool pages offer a Download of what they saved** (branch `claude/gifted-babbage-mdycis`, PR #2595, started
-      2026-12-07): `toolDataExportHref` in `packages/debate-webview/src/lib/tools/tool-data-export.ts`;
-      `ToolPageHeader` mounts the new `ToolDataDownloadLink`, which shows only while signed in (published sync
-      snapshot). A synced tool links `?export=tool` with every collection it owns plus `name`; Standings links
-      `?export=sql&key=tournamentResults` (`TOOL_SQL_EXPORT_KEYS`). `GET /api/settings/saved-data?export=tool` now
-      takes repeated `collection` params (`exportOwnToolCollections`, one file, a list per key, 400 if any key is
-      unknown). Tools that also keep SQL rows (`TOOL_SQL_ALONGSIDE`, `TOOLS_WITH_UNEXPORTED_SQL`: Reason Editor,
-      Prep, Coaching, outcome charts, Practice vs AI, AI Judge Decision, best-card comments) get no link, so a file
-      never holds only part of a tool's data. Headers showing it: Argument Tree Outline, Flow Annotations, Speech
-      Transcript Summaries, Leaderboard, Research Progress, Standings.
-      - [x] Acceptance: signed in, those headers link the export as a `download`; signed out, no link (appears on
-            sign-in without reload); no link for SQL-backed, derived or unknown tools; the multi-collection file
-            restores through `POST`; an unknown key in the list is a 400.
-      - [x] Tests: new `debate-webview/test/lib/tools/tool-data-export.test.ts` (8) and
-            `test/components/tools/tool-data-download-link.test.tsx` (4); `saved-data-items.test.ts`
-            (`exportOwnToolCollections`, 3); `settings-saved-data-tool-export-route.test.ts` (2); app
-            `saved-data-tool-storage.test.ts` guard: no tool owning a `SAVED_DATA_KINDS` / `SAVED_SQL_TOOLS` entry gets a
-            download that leaves those rows out (it caught `/coaching/outcomes` during this run).
-      - [x] Docs: `features/app-ui.mdx` (Privacy: Download one tool's data), dev-docs `packages/debate-webview.mdx`
-            (new "Tool page downloads" paragraph, Known gap replaced).
-      - [x] `bun run typecheck` (36/36) and `bun run build` (6/6) pass. `bun run test`: 40 failed tests in 30 files,
-            none in changed files: the known journal/docs, help-docs, videos sidebar / team label, admin dashboard
-            (app and webview-admin), webview `routes` / dock menu / readme-media, topic picker, rankings
-            `profile-program-strength` and `workspace-imports`. Five of the webview/videos files were re-run on the base
-            commit: same 8 failures. No lint script is configured.
-      - [ ] PR review (PR #2595).
-- [ ] Follow-up: tools with SQL rows besides their synced collections (see `TOOLS_WITH_UNEXPORTED_SQL` /
-      `TOOL_SQL_ALONGSIDE`) have no header download. One file would need an export that mixes `toolRecords` with
-      `moreSavedWork` tables and work kinds (documents, practice debates, judge decisions), which Restore already
-      reads from Export all; needs the route to take both in one request.
-- [ ] Follow-up: SQL-only tools other than Standings (Word Count, Speech Documents, contacts, notifications,
-      predictions, `/practice/debates`) have no single-table export to link; Word Count and Speech Documents could
-      reuse the work-kind export Export all already builds.
+- [ ] **Topics & Statistics links `/topics` again in the sidebar, icon rail and dock menu** (branch
+      `claude/gifted-babbage-aycybm`, PR #2601, started 2026-12-07): `f0a64651` moved the page to `/topics`, but the
+      #2441 merge (`de4aa08f`) put back the old `{ href: "/practice/statistics" }` row in
+      `VIDEOS_SECTION_DEBATE_LINKS` (`debate-videos` `sidebar-tool-sections.ts`). Every surface derived from it (the
+      desktop Debates tree, the icon rail, the mobile dock menu) linked a 301 redirect, and on `/topics` the
+      sidebar opened no section. The row is `/topics` again, with `/practice/statistics` and `/research/topics` as
+      aliases so the old addresses still light it.
+      - [x] Acceptance: the Debates row links `/topics`; `/topics` and both old addresses open the Debates section;
+            the dock menu lists `/topics` under Debates; `VIDEO_REFERENCE_LINKS` and the tree agree again.
+      - [x] Tests: new case in `debate-videos/test/sidebar-routes.test.ts` (fails without the fix); the stale
+            `/practice/statistics` expectations in `sidebar-routes.test.ts` / `tool-nav-tree-sections.test.tsx` now
+            say `/topics`. Fixes 4 failing tests: `sidebar-active-section`, `sidebar-video-links`,
+            `lectures-sidebar-shell` (`debate-videos`) and `dock-menu-sections` (`debate-webview`).
+      - [x] Docs: none needed; the help docs already say `/topics` (from `f0a64651`).
+      - [x] `bun run typecheck` and `bun run build` pass. `bun run test`: 36 failed tests in 26 files (down from 28),
+            none in the changed files: the known journal/docs, help-docs, `workspace-imports`, rankings
+            `profile-program-strength`, webview `routes` (`/org`, PR #2597) / `readme-media`, `admin-dashboard`
+            (PR #2596), `team-label` (below), and `debate-round-practice-ai` `topic-picker` (a well-known resolution
+            missing from `TOPIC_CATALOG`, catalog data; not navigation). No lint script is configured.
+      - [ ] PR review (PR #2601).
+- [ ] Follow-up (pre-existing on master): `debate-videos/test/team-label.test.tsx` "lists the team's stats for the
+      tooltip" fails on master (expects `"60% / 55.5%"`, gets `"60% / 56%"`: the win-rate rounding changed or
+      the test is stale); unrelated to navigation, needs the owner of the rank badge to say which is intended.
 
 # Account data & tool integration (scheduled run, 2026-12-07 f)
 
@@ -49,7 +40,7 @@ Restore. (Tracker sync: the Manage-link follow-ups below are obsolete now that #
 `JudgeDecisionPanel` / `storage-key-coverage` follow-ups were done by #2552 / #2559; the submodule note is open as
 PR #2577.)
 
-- [ ] **Download your data from Settings → Privacy** (branch `claude/gifted-babbage-i10tat`, PR #2586, started 2026-12-07):
+- [x] **Download your data from Settings → Privacy** (branch `claude/gifted-babbage-i10tat`, PR #2586, started 2026-12-07, merged 2026-12-07 as `5a59d503`):
       `DataDownloadBox` in `packages/debate-webview/src/components/settings/sections/PrivacySettingsSection.tsx`
       lists `DATA_EXPORT_LINKS`, which are `download` links to **Download everything** (`?export=all`) and **Download
       settings only** (`?export=settings`). `EditorSettingsPanel` passes `signedIn`; signed out, the box only links
@@ -69,15 +60,15 @@ PR #2577.)
             `debate-webview/test/components/admin/admin-dashboard.test.tsx` (3 tests), which fails on master too: the admin
             code and tests are identical there, and this diff doesn't touch them. CI's Workers Builds is red on every open
             PR, including docs-only #2577.
-      - [ ] PR review (PR #2586).
+      - [x] Reviewed and merged (PR #2586).
 - [ ] Follow-up (needs a product call): no Restore UI since #2542, although `POST /api/settings/saved-data` still
       reads an export back (fill-only). It needs a decision on where account-wide actions live, the same open question
       as the 2026-12-06 f follow-up.
-- [ ] Follow-up (pre-existing on master): `admin-dashboard.test.tsx` expects the "Accounts, videos, the debate card
+- [ ] Follow-up (pre-existing on master, open as PR #2596): `admin-dashboard.test.tsx` expects the "Accounts, videos, the debate card
       library and imports" intro, the "Moderation" heading and the "YouTube channel sync" label, but the dashboard no longer
       renders any of them. The tests need updating to the current admin layout, or the copy needs restoring.
-- [x] Follow-up: per-tool (`?export=tool`) and per-table (`?export=sql`) exports have no link. Taken by the
-      2026-12-07 h run: a **Download** button in `ToolPageHeader`, next to **Docs**.
+- [ ] Follow-up (per-tool part open as PR #2595): per-tool (`?export=tool`) and per-table (`?export=sql`) exports have no link. A tool page could
+      offer its own export from `ToolPageHeader`, which needs a design call on where that sits.
 
 # Account data & tool integration (scheduled run, 2026-12-07 e)
 
@@ -395,8 +386,9 @@ dev-docs Known gap "account settings are only in Export all":
             `settings-saved-data-settings-export-route.test.ts`, `saved-data-section.test.tsx`.
       - [x] Docs: `features/app-ui.mdx`, dev-docs `setup/app-schema.md` (Known gap narrowed).
       - [x] Reviewed and merged (PR #2489).
-- [ ] Follow-up: a settings-only export could be offered from the Settings page header (next to theme/fonts) as
-      well as from Saved to your account; needs a design call on where account-wide actions live.
+- [x] Follow-up (covered by PR #2586, see the 2026-12-07 f entry: Settings → Privacy → **Download settings only**): a
+      settings-only export could be offered from the Settings page header (next to theme/fonts) as well as from Saved
+      to your account; needs a design call on where account-wide actions live.
 
 # Account data & tool integration (scheduled run, 2026-12-06 c)
 
