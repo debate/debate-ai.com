@@ -177,3 +177,74 @@ export function getSeasonTopicItems(
   const entry = topics.find((t) => Number(t.year) === seasonYear);
   return getStyleTopicItems(entry, style);
 }
+
+const MONTH_NAMES = [
+  "january",
+  "february",
+  "march",
+  "april",
+  "may",
+  "june",
+  "july",
+  "august",
+  "september",
+  "october",
+  "november",
+  "december",
+] as const;
+
+/** Calendar month index (0–11) for a label like `"Sep"`, `"November"`, or `"Sep/Oct"`. */
+function parseMonthToken(label: string): number {
+  const token = label.trim().toLowerCase().split(/[/\-–,]/)[0]?.trim() ?? "";
+  if (!token) return -1;
+  return MONTH_NAMES.findIndex(
+    (month) => month.startsWith(token) || token.startsWith(month.slice(0, 3)),
+  );
+}
+
+/** Where a month falls in a debate season (July→June): July is 0. */
+function seasonMonthPosition(monthIndex: number): number {
+  return (monthIndex + 6) % 12;
+}
+
+/**
+ * The monthly LD/PF topic in force for a publish month (`"Nov"`, `"September"`):
+ * the last topic whose start month has begun by then. Without a month — or when
+ * none of the items name a month — returns the first item.
+ */
+export function pickSeasonalTopicItem(
+  items: TopicItem[],
+  monthShort?: string,
+): TopicItem | undefined {
+  if (items.length === 0) return undefined;
+  if (!monthShort) return items[0];
+  const publishIndex = parseMonthToken(monthShort);
+  if (publishIndex < 0) return items[0];
+  const publishPos = seasonMonthPosition(publishIndex);
+  let chosen = 0;
+  let found = false;
+  items.forEach((item, index) => {
+    if (!item.month) return;
+    const start = parseMonthToken(item.month);
+    if (start < 0) return;
+    if (seasonMonthPosition(start) <= publishPos) {
+      chosen = index;
+      found = true;
+    }
+  });
+  return found ? items[chosen] : items[0];
+}
+
+/**
+ * One seasonal topic as tooltip / "T" button text: emoji, month, short name,
+ * then the resolution under it when the name is distinct.
+ */
+export function formatTopicItemTooltip(item: TopicItem): string {
+  const name = item.title?.trim() || item.text;
+  const labeled = item.month ? `${item.month}: ${name}` : name;
+  const headline = item.emoji ? `${item.emoji} ${labeled}` : labeled;
+  if (item.title?.trim() && item.text && item.title.trim() !== item.text) {
+    return `${headline}<br>${item.text}`;
+  }
+  return headline;
+}

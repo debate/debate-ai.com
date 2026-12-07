@@ -172,10 +172,12 @@ describe("past tournaments and circuits", () => {
 });
 
 describe("Tournaments top bar", () => {
-  it("server-renders a sticky toolbar with filters and no page title", () => {
+  it("server-renders a sticky one-row toolbar with filters and no page title", () => {
     const html = renderToString(<TournamentsApp segments={[]} />);
     expect(html).toContain('data-tournaments-toolbar=""');
+    expect(html).toContain('data-tournaments-controls=""');
     expect(html).toContain("sticky top-0");
+    expect(html).toContain("flex-nowrap");
     expect(html).toContain("All states");
     expect(html).toContain('aria-label="Filter by circuit"');
     expect(html).toContain("All circuits");

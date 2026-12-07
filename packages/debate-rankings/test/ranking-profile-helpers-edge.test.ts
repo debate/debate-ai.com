@@ -105,20 +105,20 @@ describe("schoolDivisionRadarData averages", () => {
     entry: entry(rank, "Harker", `Team ${rank}`, { matches, ...extra }),
   })
 
-  it("scores matches 0 when nobody played and shows a fractional average with one decimal", () => {
+  it("scores matches 0 when nobody played and rounds the average match count", () => {
     const radar = schoolDivisionRadarData([row(2, 0), row(3, 1)])
     const matches = radar.find((p) => p.metric === "Matches")!
-    expect(matches).toEqual({ metric: "Matches", score: 0, display: "0.5 of 0 max" })
+    expect(matches).toEqual({ metric: "Matches", score: 0, display: "1 of 0 max" })
     expect(radar.find((p) => p.metric === "Ranking")!.display).toBe("#2 of 11")
   })
 
-  it("shows an integer average without decimals and a fractional win rate with one", () => {
+  it("shows rounded averages for matches and win rates", () => {
     const radar = schoolDivisionRadarData([
       { ...row(1, 4), maxMatches: 8, entry: entry(1, "Harker", "A", { matches: 4, affWinRate: 60 }) },
       { ...row(2, 6), maxMatches: 8, entry: entry(2, "Harker", "B", { matches: 6, affWinRate: 65 }) },
     ])
     expect(radar.find((p) => p.metric === "Matches")!.display).toBe("5 of 8 max")
-    expect(radar.find((p) => p.metric === "Aff win")!.display).toBe("62.5%")
+    expect(radar.find((p) => p.metric === "Aff win")!.display).toBe("63%")
     expect(radar.find((p) => p.metric === "Neg win")!.display).toBe("50%")
   })
 

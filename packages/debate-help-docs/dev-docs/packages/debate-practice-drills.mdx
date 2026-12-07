@@ -177,11 +177,15 @@ without the change), `debate-search-evidence`'s
 `test/account-sync/tool-record-pull-state.test.ts`, and the pull cases in
 `debate-webview`'s `test/lib/hooks/useToolRecordSync.test.tsx`.
 
-Known gaps:
-
-- `JudgeDecisionPanel`'s deep link and `debate-webview`'s `SpeechSendLogPanel`
-  still show "may still be syncing" before the sync settles; they could read
-  `useToolRecordPullStatus` the same way.
+`JudgeDecisionPanel` (`?decision=`) has its own merge too: `useJudgeDecisions`
+returns `settled` the same way, and the panel passes the ids of every decision
+it shows (across rounds and multi-judge runs) to `useLinkedItem`. The note says
+"Looking for the linked judge decision in your account…" until the merge
+settles, then uses `synced` to say whether the account was checked. The ref
+lands on the single decision's card, or on the multi-judge run holding it.
+`debate-webview`'s `SpeechSendLogPanel` does the same with
+`useSpeechSendLogSync`'s `settled`. Tests: `test/JudgeDecisionPanel.account-merge.test.tsx`
+and the `settled` cases in `test/useJudgeDecisions.test.tsx`.
 
 ## Rebuttal Playlists: `?rebuttalDrill=` deep links
 

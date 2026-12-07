@@ -154,7 +154,7 @@ describe("format edge cases", () => {
     expect(describeSource({ type: "tabroom-panel" } as never)).toMatch(/ballots/);
     expect(describeSource({ type: "tabroom-event" } as never)).toMatch(/final results/);
     expect(describeSource({ type: "rating", name: "Ann", school: "Lex", baseline: 1500 } as never)).toBe(
-      "Settles itself at close against Ann (Lex)'s rating of 1500.0 when it opened.",
+      "Settles itself at close against Ann (Lex)'s rating of 1500 when it opened.",
     );
     expect(describeSource({ type: "argument" } as never)).toMatch(/no wager/);
     expect(describeSource({ type: "manual" } as never)).toMatch(/creator or a moderator/);

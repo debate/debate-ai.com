@@ -49,7 +49,7 @@ import { formatCount } from "../../format-count"
 import { formatSiteRating } from "../../rating-offset"
 import { TeamLabel } from "../team-label/TeamLabel"
 
-const pct = (p: number) => `${(p * 100).toFixed(1)}%`
+const pct = (p: number) => `${Math.round(p * 100)}%`
 const SIM_ROUNDS = 1000
 const selectClass =
   "border-input h-9 w-full rounded-md border bg-transparent px-2 text-sm shadow-xs dark:bg-input/30"
@@ -473,7 +473,7 @@ export function MatchupSimulator({ lockedTeamSlug, initialDatasetId, title = "Ma
                 <span key={label} className="mr-3 inline-block">
                   <strong>{label}:</strong>{" "}
                   {rec
-                    ? `${a.name} should take ${sideName(rec.side)} (+${rec.margin.toFixed(1)} pts)`
+                    ? `${a.name} should take ${sideName(rec.side)} (+${Math.round(rec.margin)} pts)`
                     : "no real side preference"}
                 </span>
               ))}
