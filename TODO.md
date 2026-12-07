@@ -1,18 +1,36 @@
-# Account data & tool integration (scheduled run, 2026-12-06 p)
+# Account data & tool integration (scheduled run, 2026-12-06 i)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Takes the dev-docs `debate-videos.mdx` Known gap "Settings → Tool data → Manage does not link private playlists yet".
-(This entry was dropped when master was merged into the PR branch; re-added after the merge.)
+At the time, every open follow-up was either taken by an open PR (#2504, #2510) or waiting on a product/design call (rebuttal
+redos ownership, Restore rules for shared records, where account-wide actions live, the forum reply layout). This run
+takes a new slice of "surface tools in the UI": a tool's storage row had no path to the records it keeps in the account.
 
-- [x] **Manage opens private playlists on My Playlists** (branch `claude/gifted-babbage-gvd10d`, PR #2523, merged):
-      `toolRecordItemHref` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts` links a
-      `debateVideoPlaylists` record that isn't public to `videoPlaylistLibraryPath(id)` →
-      `/videos/favorites?playlist=<id>`, which `usePlaylistFromQuery` selects (waiting for the sign-in merge when the
-      playlist isn't on the device yet). Public playlists still open `/videos/playlists/<id>`. Blank, over
-      `PLAYLIST_ID_MAX` (100) or control-character ids keep the tool page.
-      Tests: `saved-tool-record-items.test.ts`. Docs: `features/app-ui.mdx`, dev-docs `setup/app-schema.md`,
-      `packages/debate-videos.mdx` (Known gap removed). Verified with `bun run typecheck`, `bun run build` and the
-      saved-data/settings Vitest files (239/239); the full suite's 55 failures in 31 files match master.
+- [x] **Open one Saved to your account Manage list from a link** (branch `claude/gifted-babbage-gv344y`, PR #2511,
+      merged 2026-12-06 as `8ef95b701`):
+      new `packages/debate-webview/src/lib/settings/saved-data-manage-link.ts` builds/parses
+      `/settings?manage=<items|more|tools>:<key>#saved-data` (a bare key = a work kind; malformed keys build the plain
+      `#saved-data` link). `EditorSettingsPanel` passes `?manage=` to `SavedDataSection`, which opens that list once
+      the counts load (`hasSavedDataManageList`), scrolls to it, applies each value once, and says "Nothing from that
+      tool is saved to your account yet." for an empty/unknown target. "Where each tool saves" (`ToolStorageList`)
+      shows a **Manage** link for a signed-in tool backed by exactly one synced collection (`row.manageHref` from
+      `buildToolStorageOverview`).
+      - [x] Acceptance: each section opens from its link; empty, unknown, malformed or unknown-section targets open
+            nothing and show the note; no `manage` → no list opens; Manage links only signed in, only for
+            single-collection synced tools (none for multi-collection or SQL tools).
+      - [x] Tests: new `test/lib/settings/saved-data-manage-link.test.ts`; `saved-data-section.test.tsx`
+            (`?manage=` deep link, `hasSavedDataManageList`), `tool-storage-overview.test.ts`,
+            `tool-storage-list.test.tsx` (all in `packages/debate-webview`).
+      - [x] Docs: `features/app-ui.mdx` (Saved to your account), dev-docs `packages/debate-webview.mdx` (new
+            "Opening one Manage list from a link" with Known gaps).
+      - [x] Verified: the affected webview Vitest files (304/304) and `bun run build` pass. CI's 30 failing test files
+            and the Workers build failure are the same on `master`.
+      - [x] Reviewed and merged (PR #2511). The tracker entry was lost in the branch's master merge (34f48e16) and is
+            restored here.
+- [ ] Follow-up: tool pages (e.g. `ToolPageHeader`) could link to their own Manage list with
+      `buildSavedDataManageHref`; needs a design call on where in the header it sits.
+- [ ] Follow-up: multi-collection tools (Prep, the video library, Coaching) and SQL-table tools get no Manage link.
+      Mapping a tool href to its More saved work keys (`SAVED_SQL_TOOLS` hrefs on the server) or opening several Tool
+      data lists at once would cover them.
 
 # Account data & tool integration (scheduled run, 2026-12-06 h)
 
@@ -30,6 +48,25 @@ Takes the dev-docs Known gap "Practice vs AI **Open as doc** makes a new file ev
       master, and Workers Builds was red on every open PR at the time (see #2509).
 - [ ] Follow-up: a linked doc that was later deleted still shows **Open saved doc** (the editor then can't find it).
       `GET /vsbot/history` could drop a `savedDocId` whose `documents` row is gone (one `IN (…)` lookup per page).
+      → Taken by the 2026-12-06 q run below.
+
+# Account data & tool integration (scheduled run, 2026-12-06 q)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the 2026-12-06 h follow-up above (no open PR held it).
+
+- [ ] **Debate History forgets a saved doc that was deleted** (branch `claude/gifted-babbage-mj3z71`, PR #2529):
+      `dropMissingSavedDocs(db, userId, records)` in `apps/debate-web/lib/practice-vs-ai/store.ts` runs one
+      `documents` lookup per page (`id IN (…)`, the caller's own, not a folder; skipped when nothing is linked) from
+      `listDebatePage` / `listDebates` and removes a `savedDocId` whose file is gone, so the round shows **Open as
+      doc** again. Only the response changes; a failed lookup keeps every link.
+      - [x] Acceptance: deleted doc → no `savedDocId`; still-present doc keeps it; folder / another user's doc dropped;
+            no lookup when nothing is linked; lookup error keeps links; stored blob untouched.
+      - [x] Tests: four new cases in `lib/practice-vs-ai/__tests__/store.test.ts`.
+      - [x] Docs: `features/rounds.mdx`, dev-docs `packages/debate-round-practice-ai.mdx` (Known gap replaced).
+      - [x] Also fixes master's typecheck: `saved-tool-record-items.test.ts` used `PLAYLIST_ID_MAX` without importing it.
+      - [ ] Reviewed and merged (In Progress until then).
+- [ ] Follow-up: `getDebate` (a single round) doesn't check the linked doc; only Debate History's list does.
 
 # Account data & tool integration (scheduled run, 2026-12-06 n)
 
@@ -86,7 +123,7 @@ Skipped the open follow-ups already taken by PRs #2481 / #2486 (flow summaries i
 link), and the two waiting on product calls (rebuttal redos, Restore rules for shared records). This run takes the
 dev-docs Known gap "account settings are only in Export all":
 
-- [ ] **Export settings on their own** (branch `claude/gifted-babbage-1j7vq6`, PR #2489): `GET /api/settings/saved-data?export=settings`
+- [x] **Export settings on their own** (branch `claude/gifted-babbage-1j7vq6`, PR #2489): `GET /api/settings/saved-data?export=settings`
       (`exportOwnSettingsFile` in `apps/debate-web/lib/saved-data/saved-data-settings.ts`) downloads only the caller's
       portable settings as `{ exportedAt, settings }` (`debate-ai-settings-<date>.json`), which Restore already reads
       back (fill-only). Settings → Saved to your account shows an **Export settings** link for every signed-in user —
@@ -159,12 +196,13 @@ so it was skipped.)
       `settings-saved-data-more-route.test.ts`. Docs: `rounds.mdx`, `app-ui.mdx`, dev-docs `debate-practice-drills.mdx`
       and `app-schema.md`. Verified with `bun run typecheck`, `bun run build` and the affected Vitest files (37/37);
       the full suite's 51 failures are identical on master.
-- [ ] Follow-up: board notifications (`REBUTTAL_DRILLS_LINK` in `apps/debate-web/lib/rebuttal-drills/store.ts`)
-      could open the drill they are about with `buildRebuttalDrillOpenHref`. Taken by the 2026-12-06 g run above.
+- [x] Follow-up: board notifications (`REBUTTAL_DRILLS_LINK` in `apps/debate-web/lib/rebuttal-drills/store.ts`)
+      could open the drill they are about with `buildRebuttalDrillOpenHref`. Done by the 2026-12-06 g run (PR #2503).
 - [ ] Follow-up (pre-existing, not caused by this run): 10 tests in
       `debate-practice-drills/test/rebuttal-playlists/RebuttalPlaylistsPanel.flows.test.tsx` fail on master with
       jsdom 31's `'set value' called on an object that is not a valid instance of HTMLInputElement` from the
-      `type()` helper in `test/helpers/mount.tsx` (it calls the prototype setter of a different realm).
+      `type()` helper in `test/helpers/mount.tsx`. Taken by the 2026-12-06 h run above: the tests were stale (the
+      card's textarea is gone), not a realm bug.
 
 # Account data & tool integration (scheduled run, 2026-12-06 e)
 
