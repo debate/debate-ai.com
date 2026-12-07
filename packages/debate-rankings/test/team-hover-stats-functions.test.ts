@@ -208,7 +208,7 @@ describe("teamHoverRadarData", () => {
       "Elim aff": 100,
     })
     expect(data!.find((d) => d.metric === "Elim neg")?.display).toBe("no rounds")
-    expect(data!.find((d) => d.metric === "Rating")?.display).toBe("9")
+    expect(data!.find((d) => d.metric === "Rating")?.display).toBe("9.2")
     expect(data!.find((d) => d.metric === "Neg win")?.display).toBe("63%")
     expect(data!.find((d) => d.metric === "Bids")?.display).toBe("3")
   })

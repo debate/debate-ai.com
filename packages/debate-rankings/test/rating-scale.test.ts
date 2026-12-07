@@ -75,19 +75,19 @@ describe("two-piece site scale", () => {
 });
 
 describe("formatSiteRating", () => {
-  it("prints a whole number on the 0–10 scale", () => {
-    expect(formatSiteRating(0)).toBe("0");
-    expect(formatSiteRating(96)).toBe("9");
-    expect(formatSiteRating(81.25)).toBe("8");
-    expect(formatSiteRating(-4)).toBe("0");
+  it("prints one decimal on the 0–10 scale", () => {
+    expect(formatSiteRating(0)).toBe("0.0");
+    expect(formatSiteRating(96)).toBe("9.6");
+    expect(formatSiteRating(81.25)).toBe("8.1");
+    expect(formatSiteRating(-4)).toBe("0.0");
   });
 
-  it("prints 10 only for a rating at the cap", () => {
-    expect(formatSiteRating(100)).toBe("10");
-    expect(formatSiteRating(250)).toBe("10");
-    expect(formatSiteRating(99.96)).toBe("9");
-    expect(formatSiteRating(99.6)).toBe("9");
-    expect(formatSiteRating(99.99999)).toBe("9");
-    expect(formatSiteRating(99.4)).toBe("9");
+  it("prints 10.0 only for a rating at the cap", () => {
+    expect(formatSiteRating(100)).toBe("10.0");
+    expect(formatSiteRating(250)).toBe("10.0");
+    expect(formatSiteRating(99.96)).toBe("9.9");
+    expect(formatSiteRating(99.6)).toBe("9.9");
+    expect(formatSiteRating(99.99999)).toBe("9.9");
+    expect(formatSiteRating(99.4)).toBe("9.9");
   });
 });

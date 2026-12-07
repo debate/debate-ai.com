@@ -96,7 +96,7 @@ describe("10.0 needs balance and a higher threshold", () => {
     const e = offsetEntryRatings(entry({ rating: top, adjustedRating: top, ...lopsidedSides }));
     expect(e.balanced).toBe(false);
     expect(e.rating).toBe(UNBALANCED_RATING_MAX);
-    expect(formatSiteRating(e.rating)).toBe("9");
+    expect(formatSiteRating(e.rating)).toBe("9.9");
     expect(ratingBadgeTier(e.rating)).toBe("gold");
   });
 
@@ -104,7 +104,7 @@ describe("10.0 needs balance and a higher threshold", () => {
     const e = offsetEntryRatings(entry({ rating: top, adjustedRating: top, ...balancedSides }));
     expect(e.balanced).toBe(true);
     expect(e.rating).toBe(RATING_MAX);
-    expect(formatSiteRating(e.rating)).toBe("10");
+    expect(formatSiteRating(e.rating)).toBe("10.0");
     expect(ratingBadgeTier(e.rating)).toBe("diamond");
   });
 
@@ -112,7 +112,7 @@ describe("10.0 needs balance and a higher threshold", () => {
     const e = offsetEntryRatings(entry({ rating: elo(99.5), adjustedRating: elo(99.5), ...balancedSides }));
     expect(e.balanced).toBe(true);
     expect(e.rating).toBeLessThan(RATING_MAX);
-    expect(formatSiteRating(e.rating)).toBe("9");
+    expect(formatSiteRating(e.rating)).toBe("9.9");
     expect(elo(RATING_MAX)).toBeGreaterThan(elo(98.5));
   });
 
@@ -165,9 +165,9 @@ describe("rankBySiteRating", () => {
   it("never leaves a 9.9 above a 10.0: ranks follow the printed rating and are renumbered", () => {
     const ranked = rankBySiteRating([at(1, UNBALANCED_RATING_MAX), at(2, RATING_MAX), at(3, 97.4)]);
     expect(ranked.map((e) => [e.name, formatSiteRating(e.adjustedRating), e.rank])).toEqual([
-      ["T2", "10", 1],
-      ["T1", "9", 2],
-      ["T3", "9", 3],
+      ["T2", "10.0", 1],
+      ["T1", "9.9", 2],
+      ["T3", "9.7", 3],
     ]);
   });
 
