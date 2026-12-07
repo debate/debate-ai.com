@@ -103,6 +103,12 @@ function pushToAccount(roundId: string): void {
 export type UseDrillSetsResult = {
   /** `null` until the initial local read (and, if signed in, account merge) completes. */
   drillSets: DrillSetRecord[] | null;
+  /**
+   * `true` once the one-time account merge has finished — whether it adopted
+   * drill sets, found the browser signed out, or failed. Deep links wait for
+   * it before saying a drill set isn't here.
+   */
+  settled: boolean;
   /** Whether this browser is signed in and syncing drill sets to the account. */
   synced: boolean;
   saveDrillSet: (record: DrillSetRecord) => void;
@@ -126,11 +132,13 @@ export type UseDrillSetsResult = {
 export function useDrillSets(): UseDrillSetsResult {
   const [drillSets, setDrillSets] = useState<DrillSetRecord[] | null>(null);
   const [synced, setSynced] = useState(false);
+  const [settled, setSettled] = useState(false);
 
   useEffect(() => {
     setDrillSets(buildDrillSetsPanelView());
     ensureRemoteMerged().then((changed) => {
       setSynced(remoteAvailable);
+      setSettled(true);
       if (changed) setDrillSets(buildDrillSetsPanelView());
     });
   }, []);
@@ -205,6 +213,7 @@ export function useDrillSets(): UseDrillSetsResult {
 
   return {
     drillSets,
+    settled,
     synced,
     saveDrillSet,
     buildAndSaveDrillSet,

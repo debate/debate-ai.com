@@ -244,10 +244,11 @@ export function PracticeRoundSimulatorPanel() {
   const [feedbackSideKeyByRound, setFeedbackSideKeyByRound] = useState<Record<string, string>>({})
   const [replayStepByRound, setReplayStepByRound] = useState<Record<string, number>>({})
   const [mounted, setMounted] = useState(false)
-  const { library, synced, sharedByTeam, saveEntry } = useCustomOpponentPersonaLibrary()
+  const { library, settled: librarySettled, synced, sharedByTeam, saveEntry } = useCustomOpponentPersonaLibrary()
   const linkedPersona = useLinkedItem<HTMLDivElement>(
     OPPONENT_PERSONA_LINK_PARAM,
     library === null ? null : library.map((entry) => entry.id),
+    librarySettled,
   )
   const personaSectionRef = useRef<HTMLDivElement | null>(null)
   const roundsLoaded = rounds !== null
@@ -667,13 +668,16 @@ export function PracticeRoundSimulatorPanel() {
           </div>
         )}
 
-        {linkedPersona.missing && (
+        {(linkedPersona.pending || linkedPersona.missing) && (
           <p
             role="status"
             className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
           >
-            The linked persona isn't in your persona library on this device. It may still be syncing from your
-            account, or it was removed — write it again under Custom opponent persona.
+            {linkedPersona.pending
+              ? "Looking for the linked persona in your account…"
+              : synced
+                ? "The linked persona isn't in your persona library on this device or in your account. It may have been removed — write it again under Custom opponent persona."
+                : "The linked persona isn't in your persona library on this device, and your account couldn't be checked (signed out or offline)."}
           </p>
         )}
 

@@ -161,6 +161,7 @@ function todayLocalDayKey(): string {
 export function DrillSetsPanel() {
   const {
     drillSets,
+    settled,
     synced,
     buildAndSaveDrillSet,
     deleteDrillSet,
@@ -177,6 +178,7 @@ export function DrillSetsPanel() {
   const linked = useLinkedItem<HTMLDivElement>(
     DRILL_SET_LINK_PARAM,
     drillSets === null ? null : drillSets.map((set) => set.roundId),
+    settled,
   )
 
   const flows = useFlowStore((state) => state.flows)
@@ -277,12 +279,16 @@ export function DrillSetsPanel() {
         {generateError && <p className="text-sm text-destructive">{generateError}</p>}
       </div>
 
-      {linked.missing && (
+      {(linked.pending || linked.missing) && (
         <p
           role="status"
           className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
         >
-          The linked drill set isn't on this device. It may still be syncing from your account, or it was cleared.
+          {linked.pending
+            ? "Looking for the linked drill set in your account…"
+            : synced
+              ? "The linked drill set isn't on this device or in your account. It may have been cleared."
+              : "The linked drill set isn't on this device, and your account couldn't be checked (signed out or offline)."}
         </p>
       )}
 

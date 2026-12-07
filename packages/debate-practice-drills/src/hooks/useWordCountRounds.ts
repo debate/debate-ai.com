@@ -190,6 +190,12 @@ function deleteFromAccount(roundIds: readonly string[]): Promise<string[]> {
 export type UseWordCountRoundsResult = {
   /** `null` until the initial local read completes. */
   rounds: WordCountRoundRecord[] | null;
+  /**
+   * `true` once the first account merge has finished — whether it adopted
+   * rounds, found the browser signed out, or failed. Deep links wait for it
+   * before saying a round isn't here. A later refocus re-merge doesn't reset it.
+   */
+  settled: boolean;
   /** Whether this browser is signed in and saving rounds to the account. */
   synced: boolean;
   /** "Synced round … from another device." after the merge adopted rounds; empty otherwise. */
@@ -210,6 +216,7 @@ export type UseWordCountRoundsResult = {
 export function useWordCountRounds(): UseWordCountRoundsResult {
   const [rounds, setRounds] = useState<WordCountRoundRecord[] | null>(null);
   const [synced, setSynced] = useState(false);
+  const [settled, setSettled] = useState(false);
   const [syncNotice, setSyncNotice] = useState("");
   const [failedDeleteIds, setFailedDeleteIds] = useState<string[]>([]);
   const mounted = useRef(true);
@@ -237,6 +244,7 @@ export function useWordCountRounds(): UseWordCountRoundsResult {
       merge.then(({ adoptedRoundIds, attemptedDeleteIds, failedDeleteIds: failed }) => {
         if (!active) return;
         setSynced(remoteAvailable);
+        setSettled(true);
         settleDeletes(attemptedDeleteIds, failed);
         if (adoptedRoundIds.length > 0) {
           setRounds(buildWordCountRoundsPanelView());
@@ -316,6 +324,7 @@ export function useWordCountRounds(): UseWordCountRoundsResult {
 
   return {
     rounds,
+    settled,
     synced,
     syncNotice,
     dismissSyncNotice,
