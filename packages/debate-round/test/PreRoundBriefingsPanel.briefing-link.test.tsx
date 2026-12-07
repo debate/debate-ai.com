@@ -8,7 +8,7 @@
  * that the briefing is missing.
  */
 
-import { createElement } from "react"
+import { act, createElement } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { PreRoundBriefingRecord } from "../src/state/preRoundBriefings"
 import {
@@ -64,7 +64,9 @@ const linkedNote = () =>
 
 /** Runs a pull-state change and lets the panel re-render. */
 async function step(change: (state: PullState) => void) {
-  change(pull)
+  await act(async () => {
+    change(pull)
+  })
   await flush(3)
 }
 
@@ -76,7 +78,9 @@ async function mergeFromAccount(records: PreRoundBriefingRecord[]) {
   const { writeLocalToolRecords } = await import("@debate-ai/research-evidence/src/account-sync/tool-record-mirror")
   const collection = findToolRecordCollection("preRoundBriefings")
   if (!collection) throw new Error("preRoundBriefings is not a synced tool collection")
-  writeLocalToolRecords(collection, records)
+  await act(async () => {
+    writeLocalToolRecords(collection, records)
+  })
   await flush(3)
 }
 
