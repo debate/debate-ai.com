@@ -71,13 +71,22 @@ your data** (`DataDownloadBox` in `PrivacySettingsSection`): plain `download`
 links to `GET /api/settings/saved-data?export=all` and `?export=settings`
 (`DATA_EXPORT_LINKS`). `EditorSettingsPanel` passes `signedIn`; signed out the
 box only links to sign in (the route answers 401 anyway). The settings search
-index (`settings-search.ts`) matches "download" / "export" to the Privacy tab.
+index (`settings-search.ts`) matches "download" / "export" / "restore" /
+"import" to the Privacy tab.
+
+Under the links, `RestoreFromDownload` (signed in only) posts a picked JSON
+file to `POST /api/settings/saved-data`, which only adds (items and settings
+already in the account are skipped). `lib/settings/restore-report.ts` keeps the
+well-formed parts of the answer (`normalizeRestoreReport`), words it
+(`describeRestored`, with a noun for every `RESTORABLE_SQL_TOOLS` key and a
+fallback for new ones) and adds notes on where restored work appears
+(`restoreFollowUpNotes`). When tool records come back it calls
+`getToolSyncSnapshot().resync()` so this device adopts them without a reload.
 
 Known gaps:
 
-- There is no Restore UI: `POST /api/settings/saved-data` still reads an export
-  back (fill-only), but nothing in Settings calls it since #2542. Bringing it
-  back needs a product call on where account-wide actions live.
+- Restore doesn't write topic-board notes, rebuttal drills or online debates
+  back (shared/live records; the server skips them).
 - Per-tool and per-table exports (`?export=tool`, `?export=sql`) have no link.
 
 ## Starred and recently opened tools
