@@ -136,3 +136,27 @@ describe("useSpeechSendLogSync signed in", () => {
     expect(store.speechSendLogStore.clear).toHaveBeenCalled()
   })
 })
+
+describe("useSpeechSendLogSync settled", () => {
+  it("is false while the account merge runs and true once it resolves", async () => {
+    let resolve: (entries: Entry[] | null) => void = () => {}
+    client.listSavedSpeechSendLog.mockReturnValue(new Promise((r) => (resolve = r)))
+    const result = await render()
+    expect(result.current.settled).toBe(false)
+    await flush(() => resolve([]))
+    for (let i = 0; i < 3; i++) await flush()
+    expect(result.current.settled).toBe(true)
+    expect(result.current.synced).toBe(true)
+  })
+
+  it("is true after a failed merge, and a later mount starts out settled", async () => {
+    client.listSavedSpeechSendLog.mockRejectedValue(new Error("offline"))
+    const result = await render()
+    expect(result.current.settled).toBe(true)
+    expect(result.current.synced).toBe(false)
+
+    const second = await renderHook(() => hookModule.useSpeechSendLogSync())
+    expect(second.result.current.settled).toBe(true)
+    await second.unmount()
+  })
+})
