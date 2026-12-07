@@ -1,3 +1,36 @@
+# Account data & tool integration (scheduled run, 2026-12-07 f)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+PR #2542 merged and removed Settings → Saved to your account, which also took away the only links to the account
+exports (`GET /api/settings/saved-data?export=all|settings`). This run puts the two account-wide downloads in
+Settings → Privacy, next to the deletion request form. It doesn't bring back counts, Manage, per-tool exports or
+Restore. (Tracker sync: the Manage-link follow-ups below are obsolete now that #2542 removed those lists; the
+`JudgeDecisionPanel` / `storage-key-coverage` follow-ups were done by #2552 / #2559; the submodule note is open as
+PR #2577.)
+
+- [ ] **Download your data from Settings → Privacy** (branch `claude/gifted-babbage-i10tat`, started 2026-12-07):
+      `DataDownloadBox` in `packages/debate-webview/src/components/settings/sections/PrivacySettingsSection.tsx`
+      lists `DATA_EXPORT_LINKS`, which are `download` links to **Download everything** (`?export=all`) and **Download
+      settings only** (`?export=settings`). `EditorSettingsPanel` passes `signedIn`; signed out, the box only links
+      to sign in. The settings search matches "download" / "export" to the Privacy tab.
+      - [x] Acceptance: signed in, both links are shown and point at the existing exports; signed out, there's no
+            link, just a sign-in prompt; the box sits between the privacy policy and the deletion request; the
+            section makes no fetch of its own.
+      - [x] Tests: new `debate-webview/test/components/settings/privacy-data-download.test.tsx` (6),
+            `editor-settings-panel-extra.test.tsx` (`signedIn` / `accountName` passed, 1 new case),
+            `settings-search.test.ts`.
+      - [x] Docs: `features/app-ui.mdx` (Privacy), dev-docs `packages/debate-webview.mdx` (new paragraph + Known gaps).
+      - [x] `bun run typecheck` (35/35) and `bun run build` (6/6) pass. `bun run test`: 35 failed tests in 28 files,
+            none in the changed files: the known journal/docs (`content/journal`, `ld-ethics.mdx` missing), help-docs,
+            videos sidebar, webview `routes` / dock menu / readme-media, `workspace-imports` and two rankings tests
+            (`package-exports`, `profile-program-strength`). No lint script is configured.
+      - [ ] PR review.
+- [ ] Follow-up (needs a product call): no Restore UI since #2542, although `POST /api/settings/saved-data` still
+      reads an export back (fill-only). It needs a decision on where account-wide actions live, the same open question
+      as the 2026-12-06 f follow-up.
+- [ ] Follow-up: per-tool (`?export=tool`) and per-table (`?export=sql`) exports have no link. A tool page could
+      offer its own export from `ToolPageHeader`, which needs a design call on where that sits.
+
 # Account data & tool integration (scheduled run, 2026-12-07 e)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -75,7 +108,7 @@ is closed as not needed, see that entry.)
             the changed files — the pre-existing journal-content, docs, videos sidebar, routes, readme-media and
             `storage-key-coverage` failures (spot-checked two on the base commit: same failures).
       - [x] Reviewed and merged (PR #2537). Workers Builds and Vitest were red on the PR and on `master` alike.
-- [ ] Follow-up (remaining from the 2026-12-06 i follow-up): multi-collection tools (Prep, the video library,
+- [x] Follow-up (obsolete, closed 2026-12-07 f: PR #2542 removed the Manage lists): multi-collection tools (Prep, the video library,
       Coaching) and SQL items across several lists (`/debate` flows + rounds, `/practice/debates`) still get no
       Manage link; needs either a per-tool "primary list" choice (product call) or opening several lists at once.
 
@@ -107,10 +140,10 @@ master was merged into the branch and is restored here.)
       - [x] `bun run typecheck` (33/33) and `bun run build` (5/5) pass. CI's Vitest failures (26 files) are the same
             list as on the base `82389cd`, and Workers Builds is red there too.
       - [x] Reviewed and merged (PR #2536).
-- [ ] Follow-up: `JudgeDecisionPanel`'s deep link (`debate-practice-drills`) and `SpeechSendLogPanel`
+- [x] Follow-up (done by PR #2552, see the 2026-12-07 d entry): `JudgeDecisionPanel`'s deep link (`debate-practice-drills`) and `SpeechSendLogPanel`
       (`debate-webview`) still say "may still be syncing" before the sync settles; each can read
       `useToolRecordPullStatus` / `tool-record-pull-state` the same way.
-- [ ] Follow-up (pre-existing on master): `storage-key-coverage.test.ts` fails on `onlineDebates`, which isn't
+- [x] Follow-up (done by PR #2559, see the 2026-12-07 e entry): `storage-key-coverage.test.ts` fails on `onlineDebates`, which isn't
       classified as synced or device-local; needs an owner's call on where that store belongs.
 
 # Account data & tool integration (scheduled run, 2026-12-07)
@@ -137,7 +170,7 @@ PR #2528 has `CoachMaterialsPanel`, and PR #2529 the deleted-doc follow-up.
 - [x] Follow-up (done by PR #2536, see the 2026-12-07 c entry): `VulnerabilityChartsPanel` (`?outcomeRound=`) and `FlowSummariesPanel` (`/summaries?round=`) still
       show their note before the shared tool-record sync (`debate-search-evidence` `account-sync`) settles — it has
       no completion signal a panel can read. Needs that sync to expose a "first pull finished" event or promise.
-- [ ] Follow-up: `bun run test` needs `git submodule update --init` (`packages/debate-rankings-sync-data`), else
+- [ ] Follow-up (open as PR #2577): `bun run test` needs `git submodule update --init` (`packages/debate-rankings-sync-data`), else
       ~280 more files fail to resolve `debate-rankings` imports; worth a note in the dev-docs setup page.
 
 # Account data & tool integration (scheduled run, 2026-12-06 o)
@@ -162,7 +195,7 @@ note shows before the account merge settles" for coach materials. (Also synced: 
             `packages/debate-rankings-sync-data` git submodule isn't initialized (every typecheck error is a missing
             `debate-rankings-sync-data/config/*.json` import); no failure is in `debate-speech-writer`.
       - [x] Reviewed and merged (PR #2528).
-- [ ] Follow-up (remaining from #2522's follow-up): the outcome-chart (`VulnerabilityChartsPanel`) and
+- [x] Follow-up (done by PRs #2532 / #2536): the outcome-chart (`VulnerabilityChartsPanel`) and
       practice-rounds deep links in `debate-practice-drills` keep their own `useLinkedItem` copy without
       `settled` / `pending`; each needs its sync hook to expose `settled` and the hook copy to take it, as
       `debate-round`'s does.
@@ -201,9 +234,9 @@ takes a new slice of "surface tools in the UI": a tool's storage row had no path
             and the Workers build failure are the same on `master`.
       - [x] Reviewed and merged (PR #2511). The tracker entry was lost in the branch's master merge (34f48e16) and is
             restored here.
-- [ ] Follow-up: tool pages (e.g. `ToolPageHeader`) could link to their own Manage list with
+- [x] Follow-up (obsolete since PR #2542 removed the Manage lists; see the 2026-12-07 f per-tool export follow-up): tool pages (e.g. `ToolPageHeader`) could link to their own Manage list with
       `buildSavedDataManageHref`; needs a design call on where in the header it sits.
-- [ ] Follow-up: multi-collection tools (Prep, the video library, Coaching) and SQL-table tools get no Manage link.
+- [x] Follow-up (obsolete since PR #2542): multi-collection tools (Prep, the video library, Coaching) and SQL-table tools get no Manage link.
       → SQL tools with one list taken by the 2026-12-07 b run; the rest is tracked there.
       Mapping a tool href to its More saved work keys (`SAVED_SQL_TOOLS` hrefs on the server) or opening several Tool
       data lists at once would cover them.
@@ -222,7 +255,7 @@ Takes the dev-docs Known gap "Practice vs AI **Open as doc** makes a new file ev
       `saved-data-restore`. Docs: `features/rounds.mdx`, dev-docs `debate-round-practice-ai.mdx`, `app-schema.md`.
       Verified with `bun run typecheck` and `bun run build`; CI's 55 Vitest failures in 31 files are identical on
       master, and Workers Builds was red on every open PR at the time (see #2509).
-- [ ] Follow-up: a linked doc that was later deleted still shows **Open saved doc** (the editor then can't find it).
+- [x] Follow-up (done by PR #2529): a linked doc that was later deleted still shows **Open saved doc** (the editor then can't find it).
       `GET /vsbot/history` could drop a `savedDocId` whose `documents` row is gone (one `IN (…)` lookup per page).
       → Taken by the 2026-12-06 q run below.
 
@@ -269,7 +302,7 @@ Open PRs #2504–#2521 already hold the other open follow-ups, so this run takes
       - [x] `bun run typecheck` (33/33) and `bun run build` (5/5) pass; `bun run test` has the same 55 pre-existing
             failures in 31 files as master (none in `debate-round`).
       - [x] Reviewed and merged (PR #2522).
-- [ ] Follow-up (coach materials taken by run 2026-12-06 o; the rest is tracked there): the same "note before
+- [x] Follow-up (done by PRs #2528 / #2532 / #2536): the same "note before
       the merge settles" Known gap remains for `CoachMaterialsPanel` (`debate-speech-writer`) and the outcome-chart / practice-rounds deep links, which keep their own
       `useLinkedItem` copies; each needs its hook to expose `settled` the same way.
 

@@ -66,6 +66,20 @@ saved work, Tool data exports) or **Account sync**. Manage / export / restore
 UI that lived there is gone; tools still save and sync in the background, and
 **Where each tool saves** remains on General.
 
+The two account-wide exports are reachable again from **Privacy → Download
+your data** (`DataDownloadBox` in `PrivacySettingsSection`): plain `download`
+links to `GET /api/settings/saved-data?export=all` and `?export=settings`
+(`DATA_EXPORT_LINKS`). `EditorSettingsPanel` passes `signedIn`; signed out the
+box only links to sign in (the route answers 401 anyway). The settings search
+index (`settings-search.ts`) matches "download" / "export" to the Privacy tab.
+
+Known gaps:
+
+- There is no Restore UI: `POST /api/settings/saved-data` still reads an export
+  back (fill-only), but nothing in Settings calls it since #2542. Bringing it
+  back needs a product call on where account-wide actions live.
+- Per-tool and per-table exports (`?export=tool`, `?export=sql`) have no link.
+
 ## Starred and recently opened tools
 
 Starred tools (`user_settings.favorite_tools`, `useFavoriteTools`) and recently opened

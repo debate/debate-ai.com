@@ -36,13 +36,17 @@ for (const name of [
   "ReadAloudVoiceSection",
   "SidebarIconAnimationsSection",
   "SchoolArtSection",
-  "PrivacySettingsSection",
   "NotificationsSettingsSection",
   "CoachingStylesSection",
   "McpServerSection",
 ]) {
   vi.doMock(`../../../src/components/settings/sections/${name}`, () => ({ [name]: () => <div data-testid={name} /> }))
 }
+vi.doMock("../../../src/components/settings/sections/PrivacySettingsSection", () => ({
+  PrivacySettingsSection: ({ accountName, signedIn }: { accountName: string | null; signedIn: boolean }) => (
+    <div data-testid="PrivacySettingsSection" data-account-name={String(accountName)} data-signed-in={String(signedIn)} />
+  ),
+}))
 vi.doMock("../../../src/components/settings/sections/AccountSecuritySection", () => ({
   PasskeysSection: ({ signedIn }: { signedIn: boolean }) => <div data-testid="PasskeysSection" data-signed-in={String(signedIn)} />,
   TwoFactorSection: ({ signedIn, enabled }: { signedIn: boolean; enabled: boolean }) => (
@@ -187,6 +191,18 @@ describe("EditorSettingsPanel interactions", () => {
     state.user = { name: "Ada" }
     const host = await mount()
     expect(selected(host)).toBe("Privacy")
+    const privacy = host.querySelector('[data-testid="PrivacySettingsSection"]')!
+    expect(privacy.getAttribute("data-account-name")).toBe("Ada")
+    expect(privacy.getAttribute("data-signed-in")).toBe("true")
+  })
+
+  it("tells the privacy tab when nobody is signed in", async () => {
+    state.search = "category=privacy"
+    state.user = null
+    const host = await mount()
+    const privacy = host.querySelector('[data-testid="PrivacySettingsSection"]')!
+    expect(privacy.getAttribute("data-account-name")).toBe("null")
+    expect(privacy.getAttribute("data-signed-in")).toBe("false")
   })
 
   it("follows a changed ?category= under a mounted panel", async () => {
