@@ -10,6 +10,7 @@ import {
   removeBulkItem,
   resetBulkStorageForTests,
   setBulkItem,
+  settleBulkWrites,
   type BulkStorageBackend,
 } from "../../src/account-sync/bulk-storage"
 
@@ -150,6 +151,42 @@ describe("bulk storage over IndexedDB", () => {
     const status = await getBulkStorageStatus()
     expect(status.backend).toBe("indexeddb")
     expect(status.extensionConnected).toBe(true)
+  })
+})
+
+describe("settleBulkWrites", () => {
+  it("resolves at once when nothing is being written", async () => {
+    await expect(settleBulkWrites()).resolves.toBeUndefined()
+  })
+
+  it("waits for a slow primary write to land", async () => {
+    const { backend, data } = memoryBackend()
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    const slowSet = backend.set
+    backend.set = async (key, value) => {
+      await gate
+      await slowSet(key, value)
+    }
+    configureBulkStorage({ primary: backend })
+    await hydrateBulkStorage()
+    setBulkItem("flows", "[linked]")
+    let settled = false
+    const waiting = settleBulkWrites().then(() => (settled = true))
+    await flush()
+    expect(settled).toBe(false)
+    release()
+    await waiting
+    expect(data.get("flows")).toBe("[linked]")
+  })
+
+  it("resolves, without rejecting, when the backend refuses the write", async () => {
+    const { backend } = memoryBackend({}, true)
+    configureBulkStorage({ primary: backend })
+    await hydrateBulkStorage()
+    setBulkItem("flows", "[x]")
+    await expect(settleBulkWrites()).resolves.toBeUndefined()
+    expect(localStorage.getItem("flows")).toBe("[x]")
   })
 })
 
