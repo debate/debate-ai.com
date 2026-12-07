@@ -13,11 +13,10 @@
 
 import Link from "next/link"
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Button } from "@debate-ai/webview/ui/primitives/button"
-import { Input } from "@debate-ai/webview/ui/primitives/input"
-import { renderPostMarkdown, slugify } from "@/lib/organizations/blog"
-import type { OrganizationPage, PostDetail, PostSummary } from "@/lib/organizations/blog-queries"
-import { PostBody } from "../../../_components/post-body"
+import { Button } from "../../ui/primitives/button"
+import { Input } from "../../ui/primitives/input"
+import { renderPostMarkdown, slugify, type OrganizationPage, type PostDetail, type PostSummary } from "../../lib/organizations/blog"
+import { PostBody } from "./PostBody"
 
 interface Viewer {
   signedIn: boolean

@@ -1,5 +1,5 @@
 import { getDBFromContext } from "@/lib/database/context"
-import { buildOrganizationRss } from "@/lib/organizations/blog"
+import { buildOrganizationRss } from "@debate-ai/webview/lib/organizations/blog"
 import { listOrganizationPosts, resolveOrganizationAccess } from "@/lib/organizations/blog-queries"
 import { siteOrigin } from "@/lib/seo/site-url"
 

@@ -15,6 +15,7 @@ import {
   NATIONAL_HEALTHCARE_TOPIC,
   constructRoundPlanInstructions,
   findTopicPreset,
+  normalizeResolution,
   sanitizeRoundPlan,
   savedRoundPlan,
 } from "../src/backend/round-plan"
@@ -48,6 +49,33 @@ describe("topic presets", () => {
       NATIONAL_HEALTHCARE_PRESET,
     )
     expect(findTopicPreset("Resolved: Pineapple belongs on pizza.")).toBeNull()
+  })
+
+  it("matches the catalog's spelling: no \"Resolved:\", a leading \"That\", other capitals, no period", () => {
+    const bare = NATIONAL_HEALTHCARE_TOPIC.replace(/^Resolved:\s*/, "")
+    expect(findTopicPreset(bare)).toBe(NATIONAL_HEALTHCARE_PRESET)
+    expect(
+      findTopicPreset("The United States Federal Government should establish national health insurance in the United States."),
+    ).toBe(NATIONAL_HEALTHCARE_PRESET)
+    expect(findTopicPreset(`That ${bare.replace(/\.$/, "")}`)).toBe(NATIONAL_HEALTHCARE_PRESET)
+    expect(findTopicPreset(`resolved, ${bare}`)).toBe(NATIONAL_HEALTHCARE_PRESET)
+  })
+
+  it("does not match an empty topic, a bare prefix or a different health topic", () => {
+    expect(findTopicPreset("")).toBeNull()
+    expect(findTopicPreset("   ")).toBeNull()
+    expect(findTopicPreset("Resolved:")).toBeNull()
+    expect(
+      findTopicPreset("That the federal government should guarantee comprehensive national health insurance to all United States citizens."),
+    ).toBeNull()
+  })
+})
+
+describe("normalizeResolution", () => {
+  it("strips the prefix and trailing period and collapses case and spaces", () => {
+    expect(normalizeResolution("  Resolved:  The  USFG should ACT. ")).toBe("the usfg should act")
+    expect(normalizeResolution("That the USFG should act.")).toBe("the usfg should act")
+    expect(normalizeResolution("Thatcher was right.")).toBe("thatcher was right")
   })
 })
 

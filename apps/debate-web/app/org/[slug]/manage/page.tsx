@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { OrgManager } from "./_components/org-manager"
+import { OrgManager } from "@debate-ai/webview/components/organizations/OrgManager"
 
 export const metadata: Metadata = {
   title: "Manage organization page | Debate AI",
