@@ -91,6 +91,12 @@ function pushToAccount(id: string): void {
 export type UseCustomOpponentPersonaLibraryResult = {
   /** `null` until the initial local read (and, if signed in, account merge) completes. */
   library: SavedCustomOpponentPersona[] | null;
+  /**
+   * `true` once the one-time account merge has finished — whether it adopted
+   * entries, found the browser signed out, or failed. Deep links wait for it
+   * before saying an entry isn't here.
+   */
+  settled: boolean;
   /** Whether this browser is signed in and syncing the library to the account. */
   synced: boolean;
   /** Every other user's `shared: true` entries. `null` until the first fetch resolves (or fails). */
@@ -109,6 +115,7 @@ export type UseCustomOpponentPersonaLibraryResult = {
 export function useCustomOpponentPersonaLibrary(): UseCustomOpponentPersonaLibraryResult {
   const [library, setLibrary] = useState<SavedCustomOpponentPersona[] | null>(null);
   const [synced, setSynced] = useState(false);
+  const [settled, setSettled] = useState(false);
   const [sharedByTeam, setSharedByTeam] = useState<SavedCustomOpponentPersona[] | null>(null);
 
   const refreshSharedByTeam = useCallback(() => {
@@ -121,6 +128,7 @@ export function useCustomOpponentPersonaLibrary(): UseCustomOpponentPersonaLibra
     setLibrary(buildCustomOpponentPersonaLibraryPanelView());
     ensureRemoteMerged().then((changed) => {
       setSynced(remoteAvailable);
+      setSettled(true);
       if (changed) setLibrary(buildCustomOpponentPersonaLibraryPanelView());
     });
     refreshSharedByTeam();
@@ -143,5 +151,5 @@ export function useCustomOpponentPersonaLibrary(): UseCustomOpponentPersonaLibra
     }
   }, []);
 
-  return { library, synced, sharedByTeam, saveEntry, deleteEntry, refreshSharedByTeam };
+  return { library, settled, synced, sharedByTeam, saveEntry, deleteEntry, refreshSharedByTeam };
 }

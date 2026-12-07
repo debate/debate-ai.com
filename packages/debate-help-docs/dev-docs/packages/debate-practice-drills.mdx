@@ -122,8 +122,10 @@ the library entry's `id`) to
 scroll; the user can close it again. The linked entry is outlined
 (`data-linked`, `aria-current`) and scrolled into view once, also when it
 only arrives with the account merge. An id not in the library shows a
-`role="status"` note. The param isn't `persona` (it reads like a built-in
-persona id) or `debate` (Debate History's link).
+`role="status"` note once the library's account merge has settled (see
+"Deep links that wait for the account merge" below).
+The param isn't `persona` (it reads like a built-in persona id) or `debate`
+(Debate History's link).
 
 Known gaps:
 
@@ -133,6 +135,34 @@ Known gaps:
   link always goes to the practice page.
 - A persona shared with the team appears under **Shared by your team** for
   teammates; the link only targets the owner's own library.
+
+## Deep links that wait for the account merge
+
+Three panels run their own one-time account merge and link straight to one
+item: `DrillSetsPanel` (`?drillSet=`), `WordCountRoundsPanel` (`?round=` on
+`/word-count`) and `PracticeRoundSimulatorPanel`'s persona library
+(`?personaEntry=`). `useDrillSets`, `useWordCountRounds` and
+`useCustomOpponentPersonaLibrary` return `settled`, which turns `true` once
+the module-level merge resolves — after adopting records, on a 401 (signed
+out) or on a failed load. `useWordCountRounds` sets it on the first merge
+only; a refocus re-merge doesn't reset it. Each panel passes it as
+`hooks/useLinkedItem.ts`'s third argument: an id not found yet while the merge
+runs is `pending` (the panel shows "Looking for the linked … in your
+account…"), and it is only `missing` after the merge has settled. The missing
+note then uses the hook's `synced` flag: signed in, it says the item isn't on
+this device or in the account; signed out or offline, it says the account
+couldn't be checked. `settled` defaults to `true`, for a panel with no merge
+of its own. This mirrors `debate-round`'s copy of the hook. Tests:
+`test/deep-link-account-merge.test.tsx` and `test/useLinkedItem.settled.test.tsx`.
+
+Known gaps:
+
+- `VulnerabilityChartsPanel` (`?outcomeRound=`) and `FlowSummariesPanel`
+  (`?round=` on `/summaries`) read tool records that the shared tool-record
+  sync (`debate-search-evidence`'s `account-sync`) brings in, and that sync
+  doesn't tell the panel when it has finished. Their notes can still show
+  before the sync settles. A summary that arrives later still replaces the
+  note, because the panel re-reads on the same-tab `storage` event.
 
 ## Rebuttal Playlists: `?rebuttalDrill=` deep links
 
