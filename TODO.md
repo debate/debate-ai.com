@@ -7,8 +7,8 @@ shared tool-record pull, so each hook now reports `settled` like `useWordCountRo
 merged (#2538 / #2539 mark them); PR #2542 removes Settings → Saved to your account, so the Manage-link follow-up
 stays on hold; PR #2546 (shared playlists) is in review.
 
-- [ ] **Judge-decision and sent-speech deep links wait for the account merge** (branch
-      `claude/gifted-babbage-p8vjob`, PR #2552, started 2026-12-07): `useJudgeDecisions` and `useSpeechSendLogSync` return
+- [x] **Judge-decision and sent-speech deep links wait for the account merge** (branch
+      `claude/gifted-babbage-p8vjob`, PR #2552, started 2026-12-07, merged 2026-12-07 as `de1537448`): `useJudgeDecisions` and `useSpeechSendLogSync` return
       `settled`. `JudgeDecisionPanel` (`?decision=`) now uses `useLinkedItem(param, ids, settled)`;
       `SpeechSendLogPanel` (`?entry=`) reads `settled` directly. While the merge runs the note says "Looking for the
       linked … in your account…", then "isn't on this device or in your account" (signed in) or "your account couldn't
@@ -26,7 +26,7 @@ stays on hold; PR #2546 (shared playlists) is in review.
             none in `debate-practice-drills` or the Speech Documents tests — the known journal/docs, help-docs,
             videos sidebar, `routes`, dock menu, readme-media and `storage-key-coverage` failures (the 18 docs files fail
             identically with the base commit's docs).
-      - [ ] Reviewed and merged (In Progress until then).
+      - [x] Reviewed and merged (PR #2552). Workers Builds was red on every open PR at the time, not from this diff.
 
 # Account data & tool integration (scheduled run, 2026-12-07 b)
 
