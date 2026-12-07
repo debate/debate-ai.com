@@ -13,6 +13,7 @@ import {
 } from "@debate-ai/videos"
 import { isCardsWorkspacePath, showsReasonDocsPanels } from "@debate-ai/reason-docs/lib/reason-docs/sidebar-routes"
 import { isEditorPathname } from "@debate-ai/reason-docs/lib/reason-docs/route-selection"
+import { managesOwnDockClearance } from "../../lib/layout/dock-clearance"
 import { isGenericToolSidebarRoute, ownsItsLayout } from "../../lib/sidebar-routes"
 import { AppSidebar } from "./app-sidebar/app-sidebar"
 import { SidebarAccount } from "./app-sidebar/sidebar-account"
@@ -81,6 +82,9 @@ export function AppSidebarShell({
   const ownLayout = ownsItsLayout(pathname)
   const cardsWorkspace = isCardsWorkspacePath(pathname)
   const editorOpen = isEditorPathname(pathname)
+  // `/settings` fills the viewport and scrolls inside its pane — don't force
+  // a second min-h-screen on the content column that can outgrow the shell.
+  const settingsViewport = managesOwnDockClearance(pathname)
   const railExpanded = useSidebarRailExpanded()
   const columnHidden = useSidebarCollapsed()
 
@@ -113,11 +117,17 @@ export function AppSidebarShell({
     <ResizableSidebarLayout
       appChrome
       autoCollapse={ownLayout}
-      className="bg-background"
+      className={settingsViewport ? "bg-background max-[640px]:min-h-screen min-[641px]:h-screen min-[641px]:min-h-0 min-[641px]:overflow-hidden" : "bg-background"}
       // `relative` (from the layout) makes the column the containing block for
       // the page's absolutely positioned bits; a column flex box at least a
-      // viewport high is what the pages were laid out against before.
-      contentClassName="flex min-h-screen flex-col"
+      // viewport high is what the pages were laid out against before. Settings
+      // caps the column to the shell above 640px so blank page scroll cannot
+      // open under the pane.
+      contentClassName={
+        settingsViewport
+          ? "flex min-h-0 flex-col max-[640px]:min-h-screen min-[641px]:h-full min-[641px]:overflow-hidden"
+          : "flex min-h-screen flex-col"
+      }
       rail={rail}
       sidebar={
         <AppSidebar

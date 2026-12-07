@@ -347,6 +347,11 @@ describe("FeaturesPanel hero layout", () => {
     expect(html).toMatch(/class="[^"]*min-w-0[^"]*"[^>]*data-testid="hero-copy"/);
   });
 
+  it("keeps the beta under-development badge out of SSR markup (host-gated to d.ebate.app)", () => {
+    expect(html).not.toContain('data-testid="beta-development-badge"');
+    expect(html).not.toContain("beta — under development");
+  });
+
   it("keeps the Fiat dream brand on one line with a smaller hero size, and a slightly smaller slogan", () => {
     expect(html).toMatch(
       /class="[^"]*text-2xl[^"]*tracking-tighter[^"]*sm:text-3xl[^"]*lg:text-4xl[^"]*"/,
