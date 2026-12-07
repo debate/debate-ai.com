@@ -21,7 +21,7 @@ type AngleTickProps = {
   y?: number | string
   cx?: number | string
   cy?: number | string
-  textAnchor?: string
+  textAnchor?: "start" | "middle" | "end" | "inherit"
   payload?: { value?: string | number }
 }
 
