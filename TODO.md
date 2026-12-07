@@ -5,7 +5,7 @@ Takes the `storage-key-coverage` failure that every run since a16ff3b has listed
 guard that every tool store reaches the user's account, so while it was red it couldn't flag a new browser-only store.
 PR #2542 (removes Settings → Saved to your account) is still open, so this run doesn't touch the Settings UI.
 
-- [ ] **Account-sync audit passes again** (branch `claude/gifted-babbage-p41l99`, started 2026-12-07): the scan
+- [ ] **Account-sync audit passes again** (branch `claude/gifted-babbage-p41l99`, PR #2559, started 2026-12-07): the scan
       flagged `onlineDebates`, but that string is `ONLINE_DEBATES_KEY` in
       `apps/debate-web/lib/saved-data/saved-online-debates.ts`. It is the Saved to your account work kind (Manage
       route / Export all key) for Online Challenges rows in the D1 `debate_challenges` table, not a `localStorage`
