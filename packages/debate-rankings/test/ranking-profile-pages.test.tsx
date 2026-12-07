@@ -132,7 +132,7 @@ beforeEach(() => {
     if (path.startsWith("/api/rankings/elo-history")) return eloMock(url, init);
     if (path.startsWith("/api/follows")) return followMock(url, init);
     if (path.startsWith("/api/settings")) return Promise.resolve({ ok: false, status: 401, json: async () => ({}) });
-    // The admin-only "Sync from openCaselist" button asks who is viewing: a guest here.
+    // The admin-only "Sync" button asks who is viewing: a guest here.
     if (path.startsWith("/api/admin/")) return adminMock(url, init);
     return fetchMock(url, init);
   });
@@ -545,7 +545,7 @@ describe("TeamProfilePage caselist section", () => {
     expect(root.textContent).toContain("Stored card");
   });
 
-  it("offers admins a Sync from openCaselist button", async () => {
+  it("offers admins a Sync button", async () => {
     adminMock.mockImplementation(async (url: string) =>
       String(url).startsWith("/api/admin/me")
         ? { ok: true, json: async () => ({ isAdmin: true }) }

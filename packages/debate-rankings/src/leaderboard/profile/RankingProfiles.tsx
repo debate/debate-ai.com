@@ -2,7 +2,7 @@
  * @fileoverview Team and school profile pages opened from the Team Rankings
  * table. A team profile shows its ranking stats in every division it is
  * ranked in; a school profile aggregates all of that school's ranked entries.
- * Both list the library videos matching the team or school below the stats,
+ * Both list the library round videos matching the team or school below the stats,
  * carry a Follow button in the header, and (for teams) header buttons that
  * open the matchup simulator and, when the host supplies
  * {@link ProfileTeamMarketsProvider}, related prediction markets in modals.
