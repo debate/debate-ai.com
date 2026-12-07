@@ -20,7 +20,12 @@ navigation bug, so a tool was linked wrong everywhere the app lists it. (Synced:
             say `/topics`. Fixes 4 failing tests: `sidebar-active-section`, `sidebar-video-links`,
             `lectures-sidebar-shell` (`debate-videos`) and `dock-menu-sections` (`debate-webview`).
       - [x] Docs: none needed; the help docs already say `/topics` (from `f0a64651`).
-      - [ ] Verification and PR review.
+      - [x] `bun run typecheck` and `bun run build` pass. `bun run test`: 36 failed tests in 26 files (down from 28),
+            none in the changed files: the known journal/docs, help-docs, `workspace-imports`, rankings
+            `profile-program-strength`, webview `routes` (`/org`, PR #2597) / `readme-media`, `admin-dashboard`
+            (PR #2596), `team-label` (below), and `debate-round-practice-ai` `topic-picker` (a well-known resolution
+            missing from `TOPIC_CATALOG`, catalog data; not navigation). No lint script is configured.
+      - [ ] PR review.
 - [ ] Follow-up (pre-existing on master): `debate-videos/test/team-label.test.tsx` "lists the team's stats for the
       tooltip" fails on master (expects `"60% / 55.5%"`, gets `"60% / 56%"`: the win-rate rounding changed or
       the test is stale); unrelated to navigation, needs the owner of the rank badge to say which is intended.
