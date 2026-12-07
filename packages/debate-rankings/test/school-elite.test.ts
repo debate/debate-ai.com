@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildHsAllTimeSchools,
+  buildHsDecadeSchools,
   buildHsEliteSchools,
   hsEliteAccomplishments,
   hsEliteKeys,
@@ -154,5 +155,29 @@ describe("buildHsAllTimeSchools", () => {
       expect(list[0]!.rank).toBe(1);
       expect(list[0]!.titles).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("buildHsDecadeSchools", () => {
+  it("ranks programs over the decade window the same way school-page decade tiles do", () => {
+    const records = tocRecordsBySchool([
+      toc(1990, "Alpha High School (TX)", "Champion"),
+      toc(2021, "Beta Prep (CA)", "Runner-up"),
+    ]);
+    const rows: SchoolSeasonPoints[] = [
+      { school: "alpha", year: 2022, points: 5, event: "Policy" },
+      { school: "gamma", year: 2022, points: 40, event: "Policy" },
+    ];
+    const { ranks } = hsProgramStrength(rows, "Policy", 2022, { decadeFrom: 2014, records });
+    const list = buildHsDecadeSchools(rows, "Policy", 2022, 2014, { records });
+    expect(list.length).toBeGreaterThan(0);
+    for (const row of list) {
+      expect(ranks.get(row.handle ?? `toc:${row.school}`)?.decade, row.school).toMatchObject({
+        rank: row.rank,
+        score: row.score,
+      });
+    }
+    // Alpha's 1990 TOC is outside the decade window, so decade titles stay 0.
+    expect(list.find((row) => row.handle === "alpha")?.titles).toBe(0);
   });
 });
