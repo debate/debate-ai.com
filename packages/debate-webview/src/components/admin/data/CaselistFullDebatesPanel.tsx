@@ -26,6 +26,8 @@ interface DebateSide {
 
 interface FullDebate {
   id: string;
+  caselistSlug?: string;
+  caselistLabel?: string;
   tournament: string;
   round: string;
   aff: DebateSide;
@@ -49,11 +51,14 @@ const fileName = (path: string) => path.split("/").pop() ?? path;
 
 const sideLabel = (side: DebateSide) => `${side.school} ${side.team.replace(side.school, "").trim() || side.team}`;
 
+const debateKey = (debate: FullDebate) =>
+  debate.caselistSlug ? `${debate.caselistSlug}:${debate.id}` : debate.id;
+
 /**
- * "Full debates": lists reconstructed rounds (both sides stored via ranked
- * scrape / team sync / opponent coverage), stores any still-missing open-source
- * files, and imports cards from those documents into the card library so they
- * show up in card search. Caselists are newest season first.
+ * "Full debates": rounds where both Aff and Neg have speech docs (opensource
+ * disclosed and/or stored). Lists per caselist or finds them across every
+ * synced caselist, stores still-missing open-source files, and imports cards
+ * into card search. Caselists are newest season first.
  */
 export function CaselistFullDebatesPanel() {
   const [caselists, setCaselists] = useState<CoverageCaselist[]>([]);
@@ -64,6 +69,7 @@ export function CaselistFullDebatesPanel() {
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tally, setTally] = useState<{ imported: number; docs: number } | null>(null);
+  const [scannedCaselists, setScannedCaselists] = useState<number | null>(null);
   const stopRef = useRef(false);
 
   const post = async (body: Record<string, unknown>) => {
@@ -94,24 +100,6 @@ export function CaselistFullDebatesPanel() {
   useEffect(() => {
     void loadCaselists();
   }, [loadCaselists]);
-
-  const loadDebates = async (slug: string) => {
-    setSelected(slug);
-    setError(null);
-    setTally(null);
-    setBusy(true);
-    try {
-      const result = await post({ action: "full-debates", caselist: slug });
-      if (!result.ok) throw new Error(String(result.data.error ?? `HTTP ${result.status}`));
-      setDebates((result.data.debates as FullDebate[]) ?? []);
-    } catch (err) {
-      setDebates([]);
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setBusy(false);
-      setStatus(null);
-    }
-  };
 
   const syncFiles = async (paths: string[]) => {
     for (const [index, path] of paths.entries()) {
@@ -157,25 +145,71 @@ export function CaselistFullDebatesPanel() {
     }
   };
 
-  const refreshDebates = async (slug: string) => {
-    const refreshed = await post({ action: "full-debates", caselist: slug });
+  const loadDebates = async (slug: string) => {
+    setSelected(slug);
+    setScannedCaselists(null);
+    setError(null);
+    setTally(null);
+    setBusy(true);
+    try {
+      const result = await post({ action: "full-debates", caselist: slug });
+      if (!result.ok) throw new Error(String(result.data.error ?? `HTTP ${result.status}`));
+      setDebates((result.data.debates as FullDebate[]) ?? []);
+    } catch (err) {
+      setDebates([]);
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+      setStatus(null);
+    }
+  };
+
+  const findAllOpen = () =>
+    run(async () => {
+      setSelected(null);
+      setTally(null);
+      setStatus("Scanning synced caselists for open full debates…");
+      const result = await post({ action: "full-debates", openAll: true });
+      if (!result.ok) throw new Error(String(result.data.error ?? `HTTP ${result.status}`));
+      setDebates((result.data.debates as FullDebate[]) ?? []);
+      setScannedCaselists(Number(result.data.scannedCaselists ?? 0));
+    });
+
+  const refreshDebates = async (): Promise<FullDebate[]> => {
+    if (selected) {
+      const refreshed = await post({ action: "full-debates", caselist: selected });
+      if (!refreshed.ok) throw new Error(String(refreshed.data.error ?? `HTTP ${refreshed.status}`));
+      const list = (refreshed.data.debates as FullDebate[]) ?? [];
+      setDebates(list);
+      return list;
+    }
+    const refreshed = await post({ action: "full-debates", openAll: true });
     if (!refreshed.ok) throw new Error(String(refreshed.data.error ?? `HTTP ${refreshed.status}`));
     const list = (refreshed.data.debates as FullDebate[]) ?? [];
     setDebates(list);
+    setScannedCaselists(Number(refreshed.data.scannedCaselists ?? 0));
     return list;
   };
 
   const storePending = (debate: FullDebate) =>
     run(async () => {
       await syncFiles(debate.pendingFiles);
-      if (selected) await refreshDebates(selected);
+      await refreshDebates();
+    });
+
+  const storeAllPending = () =>
+    run(async () => {
+      const pending = [...new Set(debates.flatMap((debate) => debate.pendingFiles))];
+      if (pending.length === 0) throw new Error("No pending speech docs to store.");
+      await syncFiles(pending);
+      await refreshDebates();
     });
 
   const importOne = (debate: FullDebate) =>
     run(async () => {
       if (debate.pendingFiles.length > 0) await syncFiles(debate.pendingFiles);
-      const list = selected ? await refreshDebates(selected) : [debate];
-      const updated = list.find((row) => row.id === debate.id) ?? debate;
+      const list = await refreshDebates();
+      const updated = list.find((row) => debateKey(row) === debateKey(debate)) ?? debate;
       if (updated.importableDocumentIds.length === 0) {
         throw new Error("No stored speech docs with cards on this debate yet.");
       }
@@ -186,7 +220,7 @@ export function CaselistFullDebatesPanel() {
     run(async () => {
       const pending = [...new Set(debates.flatMap((debate) => debate.pendingFiles))];
       if (pending.length > 0) await syncFiles(pending);
-      const list = selected ? await refreshDebates(selected) : debates;
+      const list = await refreshDebates();
       const ids = [...new Set(list.flatMap((debate) => debate.importableDocumentIds))];
       if (ids.length === 0) throw new Error("No stored speech docs with cards to import yet.");
       await importDocumentIds(ids);
@@ -194,15 +228,16 @@ export function CaselistFullDebatesPanel() {
 
   const importableCount = debates.reduce((sum, debate) => sum + debate.importableDocumentIds.length, 0);
   const pendingCount = debates.reduce((sum, debate) => sum + debate.pendingFiles.length, 0);
+  const showingList = selected !== null || scannedCaselists !== null;
 
   return (
     <Card className="mb-6">
       <CardHeader>
         <CardTitle>Full debates</CardTitle>
         <CardDescription>
-          Reconstructed rounds where both sides are already on a synced caselist (from ranked scrape, team sync, or
-          opponent coverage). Current season caselists are listed first, then earlier seasons. Store missing open-source
-          files under openCaselist&apos;s download limit, then import their cards into card search.
+          A full debate exists only when both Aff and Neg have speech docs. Find them across every synced caselist
+          (or one season at a time), store missing open-source files under openCaselist&apos;s download limit, then
+          import their cards into card search. Current season caselists are listed first.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -224,6 +259,30 @@ export function CaselistFullDebatesPanel() {
             search.
           </p>
         )}
+
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="sm"
+            disabled={busy || caselists.length === 0}
+            onClick={() => void findAllOpen()}
+            data-testid="find-all-open-full-debates"
+          >
+            {busy && selected === null && scannedCaselists === null ? "Finding…" : "Find all open full debates"}
+          </Button>
+          {busy && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                stopRef.current = true;
+              }}
+            >
+              Stop
+            </Button>
+          )}
+        </div>
 
         <ul className="space-y-2">
           {caselists.map((entry) => (
@@ -251,15 +310,23 @@ export function CaselistFullDebatesPanel() {
           ))}
         </ul>
 
-        {selected && (
+        {showingList && (
           <div className="space-y-2" data-testid="full-debates-list">
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-sm font-medium">
-                {debates.length.toLocaleString()} full debate{debates.length === 1 ? "" : "s"}
+                {debates.length.toLocaleString()} open full debate{debates.length === 1 ? "" : "s"}
+                {scannedCaselists !== null
+                  ? ` across ${scannedCaselists.toLocaleString()} caselist${scannedCaselists === 1 ? "" : "s"}`
+                  : ""}
                 {importableCount > 0 ? ` · ${importableCount.toLocaleString()} docs ready to import` : ""}
                 {pendingCount > 0 ? ` · ${pendingCount.toLocaleString()} files still to store` : ""}
               </p>
               <div className="ml-auto flex gap-2">
+                {pendingCount > 0 && (
+                  <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void storeAllPending()}>
+                    Store all pending files
+                  </Button>
+                )}
                 <Button type="button" size="sm" disabled={busy || debates.length === 0} onClick={() => void importAll()}>
                   Import all cards
                 </Button>
@@ -279,17 +346,20 @@ export function CaselistFullDebatesPanel() {
             </div>
             {debates.length === 0 && !busy && (
               <p className="text-sm text-muted-foreground">
-                No paired full debates yet for this caselist. Find missing opponents under Opponent coverage after
-                scraping top teams.
+                No open full debates yet (both Aff and Neg speech docs). Find missing opponents under Opponent coverage
+                after scraping top teams, then store disclosed opensource files.
               </p>
             )}
             <ul className="max-h-[28rem] space-y-2 overflow-y-auto">
               {debates.map((debate) => (
-                <li key={debate.id} className="rounded border p-2 text-sm" data-testid={`full-debate-${debate.id}`}>
+                <li key={debateKey(debate)} className="rounded border p-2 text-sm" data-testid={`full-debate-${debate.id}`}>
                   <div className="flex flex-wrap items-start gap-2">
                     <div className="min-w-0 flex-1">
                       <p className="font-medium">
                         {debate.tournament || "Tournament"} · Round {debate.round || "?"}
+                        {debate.caselistLabel ? (
+                          <span className="ml-2 text-xs font-normal text-muted-foreground">{debate.caselistLabel}</span>
+                        ) : null}
                       </p>
                       <p className="text-xs text-muted-foreground">
                         Aff: {sideLabel(debate.aff)}

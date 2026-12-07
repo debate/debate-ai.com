@@ -84,7 +84,7 @@ import {
   EXTENSION_DOWNLOAD_FEATURES,
   type DesktopPlatform,
 } from "./desktop-downloads";
-import { LATEST_VIDEOS, type RecentVideo } from "./recent-media";
+import { LATEST_VIDEOS, type RecentFullDebate, type RecentVideo } from "./recent-media";
 import { ContinueWork } from "./ContinueWork";
 import type { LatestOutlineFile } from "@debate-ai/reason-docs/lib/topic-starters/latest-files";
 import {
@@ -499,6 +499,53 @@ export function LatestOutlinesStrip({ files, now }: { files: readonly LatestOutl
   );
 }
 
+/** Relative age for a full-debate tile (same buckets as outline meta). */
+export function fullDebateWhen(timestamp: number, now = Date.now()): string {
+  const days = Math.max(0, Math.floor((now - timestamp) / 86_400_000));
+  if (days === 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days < 30) return `${days} days ago`;
+  return new Date(timestamp).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+}
+
+/**
+ * The "Latest full debates" marquee: Aff vs Neg tiles where both speech docs
+ * are stored. Hidden until `/api/homepage/latest-full-debates` returns rows.
+ *
+ * @param props.debates - From `/api/homepage/latest-full-debates`.
+ */
+export function LatestFullDebatesStrip({ debates, now }: { debates: readonly RecentFullDebate[]; now?: number }) {
+  return (
+    <section className="mb-6 w-full" aria-label="Latest full debates" data-testid="latest-full-debates">
+      <h2 className="sr-only">Latest full debates</h2>
+      <Marquee durationSeconds={52}>
+        {debates.map((debate) => (
+          <a
+            key={debate.id}
+            href={debate.href}
+            title={debate.title}
+            className="flex flex-col gap-1 w-[220px] shrink-0 rounded-lg border border-border bg-card p-3 text-left hover:bg-accent transition-colors"
+          >
+            <span className="flex items-center gap-1.5">
+              <span className="da-chip text-[10px]">{debate.formatLabel}</span>
+              <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                {debate.round ? `R${debate.round}` : "Round"}
+              </span>
+            </span>
+            <span className="line-clamp-2 text-sm font-semibold text-foreground leading-snug">{debate.title}</span>
+            <span className="line-clamp-1 text-xs text-muted-foreground">
+              {debate.tournament || debate.caselistLabel}
+            </span>
+            <span className="text-xs font-medium text-muted-foreground">
+              {fullDebateWhen(debate.timestamp, now)}
+            </span>
+          </a>
+        ))}
+      </Marquee>
+    </section>
+  );
+}
+
 /**
  * Renders the features page: a searchable, category-grouped outline of every
  * surface in the app.
@@ -510,9 +557,10 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
   const [query, setQuery] = useState("");
   const [hueOffset, setHueOffset] = useState(0);
   const [latestVideos, setLatestVideos] = useState<RecentVideo[]>(LATEST_VIDEOS);
-  // No placeholder: the outline strip stays hidden until real files arrive,
-  // rather than linking made-up titles.
+  // No placeholder: the outline and full-debate strips stay hidden until real
+  // rows arrive, rather than linking made-up titles.
   const [latestOutlines, setLatestOutlines] = useState<LatestOutlineFile[]>([]);
+  const [latestFullDebates, setLatestFullDebates] = useState<RecentFullDebate[]>([]);
 
   useEffect(() => {
     setHueOffset(Math.floor(Math.random() * 360));
@@ -521,9 +569,10 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
   useEffect(() => {
     let cancelled = false;
     const fetchHomepage = async () => {
-      const [videosRes, outlinesRes] = await Promise.allSettled([
+      const [videosRes, outlinesRes, debatesRes] = await Promise.allSettled([
         fetch("/api/homepage/latest-videos?limit=10"),
         fetch("/api/homepage/latest-outlines?limit=12"),
+        fetch("/api/homepage/latest-full-debates?limit=12"),
       ]);
       if (cancelled) return;
       if (videosRes.status === "fulfilled") {
@@ -533,6 +582,10 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
       if (outlinesRes.status === "fulfilled") {
         const data = await outlinesRes.value.json().catch(() => null);
         if (Array.isArray(data) && data.length > 0) setLatestOutlines(data);
+      }
+      if (debatesRes.status === "fulfilled") {
+        const data = await debatesRes.value.json().catch(() => null);
+        if (Array.isArray(data) && data.length > 0) setLatestFullDebates(data);
       }
     };
     fetchHomepage();
@@ -747,6 +800,12 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
           {latestOutlines.length > 0 ? (
             <Reveal>
               <LatestOutlinesStrip files={latestOutlines} />
+            </Reveal>
+          ) : null}
+
+          {latestFullDebates.length > 0 ? (
+            <Reveal>
+              <LatestFullDebatesStrip debates={latestFullDebates} />
             </Reveal>
           ) : null}
 
