@@ -84,15 +84,15 @@ describe("email templates", () => {
     expect(email.subject).toBe("What's new on Debate AI: Nov 24 – Dec 1");
     expect(email.html).toContain("New videos");
     expect(email.html).toContain("New rounds");
-    expect(email.html).toContain("Add more emails");
-    expect(email.html).toContain('href="https://staging.example.com/settings?category=notifications"');
+    expect(email.html).not.toContain("Add more emails");
+    expect(email.html).not.toContain("Manage digest emails");
+    expect(email.html).not.toContain("coach or teammate");
     expect(email.html).not.toContain("New files");
     expect(email.html).not.toContain("Practice drills from these videos");
     expect(email.html).toContain('href="https://staging.example.com/videos/2026/toc/finals"');
     expect(email.html).not.toContain("<b>round</b>");
     expect(email.text).toContain("New videos");
     expect(email.text).toContain("New rounds");
-    expect(email.text).toContain("Add more emails");
   });
 
   it("recognizes template ids", () => {

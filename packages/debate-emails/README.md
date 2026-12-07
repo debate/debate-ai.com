@@ -8,7 +8,7 @@ Debate AI's transactional emails, written with [React Email](https://react.email
 | `file-invite` | Someone invited you to collaborate on a file | `POST /api/card-shares` |
 | `round-invite` | Someone invited you to a debate round | `POST /api/rounds/invite` |
 | `coach-features` | What coaches get: managing a research team, coaching programs and more | nothing yet |
-| `digest` | Every week: new files, lecture videos, round videos and the practice drills from those videos, plus a prompt to add more digest emails | the weekly cron (`apps/debate-web/lib/digest/`) |
+| `digest` | Every week: new files, lecture videos, round videos and the practice drills from those videos | the weekly cron (`apps/debate-web/lib/digest/`) |
 
 ```ts
 import { renderEmail } from "@debate-ai/emails";
