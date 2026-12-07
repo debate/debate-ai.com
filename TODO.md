@@ -1,3 +1,38 @@
+# Account data & tool integration (scheduled run, 2026-12-07 k)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the dev-docs `debate-round` Known gap "the briefing cards themselves (`preRoundBriefings`) have no per-card
+link". Pre-round briefings already sync to the user's `saved_tool_records` rows, but nothing could open one briefing.
+Since #2542 removed the Manage lists, a deep link needs its own way in from the UI, so each card also gets **Copy link**.
+Tracker sync: #2586 (entry f) merged as `5a59d503`. Open PRs #2591, #2595–#2598 (entries g–j) are left alone; none
+touch `debate-round`.
+
+- [ ] **Open and share one saved pre-round briefing** (branch `claude/gifted-babbage-k3g5a4`, started 2026-12-07):
+      `?briefing=<roundId>` (`PRE_ROUND_BRIEFING_LINK_PARAM`, `buildPreRoundBriefingOpenHref` in the new pure
+      `debate-round/src/state/preRoundBriefingLinks.ts`) outlines, marks `aria-current` and scrolls to that card in
+      `PreRoundBriefingsPanel`. The "not here" note waits for the shared tool-record pull of `preRoundBriefings`
+      (new `hooks/useToolRecordPullStatus.ts`, copied from practice-drills). Each card has **Copy link** (full URL;
+      shows the URL in an alert when the clipboard is missing or refuses). The app's
+      `LINKED_RECORD_COLLECTIONS.preRoundBriefings` links saved-data rows to the card.
+      - [x] Acceptance: the linked card is the only one outlined and scrolled to; a card brought in by the pull is
+            outlined once it lands; while the pull runs the note says it is looking; afterwards it says not in the
+            account (`checked`) or account not checked (`unchecked` / signed out); no note or outline without the
+            param; the pairing schedule's `?pairing=` is unaffected; Copy link copies
+            `origin + /research?section=briefings&briefing=<id>` and confirms on that card only.
+      - [x] Tests: new `debate-round/test/PreRoundBriefingsPanel.briefing-link.test.tsx` (15), app
+            `saved-tool-record-items.test.ts` (new briefing href case, incl. blank / overlong / control-char ids).
+      - [x] Docs: `features/tournaments-debaters.mdx` (Pre-Round Briefings), dev-docs `packages/debate-round.mdx` (new
+            "Briefing card deep links" section replacing the Known gap), `setup/app-schema.md`.
+      - [x] `bun run typecheck` (36/36) and `bun run build` (6/6) pass. `bun run test`: 40 failed tests in 30 files,
+            none in changed files (the known journal/docs, help-docs, videos sidebar / team label, admin dashboard
+            (#2596), webview `routes` (#2597) / dock menu / readme-media, topic picker, `profile-program-strength`,
+            `workspace-imports`, `docs-dev-code-graph`). The five docs test files re-run with this diff stashed fail
+            the same 2 tests. No lint script is configured.
+      - [ ] PR review.
+- [ ] Follow-up: a copied briefing link only opens on the owner's own devices; a teammate sees the "not here" note.
+      Sharing a briefing with a team (e.g. through `debate-team-collaboration`'s prep room) needs a product call on
+      who may read it.
+
 # Account data & tool integration (scheduled run, 2026-12-07 f)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
