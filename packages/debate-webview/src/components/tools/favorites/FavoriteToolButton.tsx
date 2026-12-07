@@ -3,8 +3,9 @@
 /**
  * @fileoverview Star toggle for pinning/unpinning a tool as a favorite —
  * TODO.md idea #17, "integrate tools into user settings" follow-up. Used in
- * every tool page's header (`ToolPageHeader`), which is where a tool is
- * starred; the starred list shows in the command palette's Favorites group.
+ * every tool page's header (`ToolPageHeader`); the command palette has its own
+ * row star (`PaletteFavoriteStar`) for tools without that header, and lists
+ * the starred tools in its Favorites group.
  *
  * Render it as a sibling of any `<Link>`, not nested inside one — a
  * `<button>` inside an `<a>` is invalid HTML and confuses screen readers.

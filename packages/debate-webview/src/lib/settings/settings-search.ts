@@ -271,6 +271,9 @@ const PRIVACY_ITEM_SEARCH = joinSearchParts([
   "Download everything",
   "Download settings only",
   "Export",
+  "Restore from a download",
+  "Restore",
+  "Import",
   "Delete your data",
   "Privacy policy",
 ])

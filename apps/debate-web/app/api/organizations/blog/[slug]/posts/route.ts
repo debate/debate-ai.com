@@ -12,7 +12,7 @@ import {
   writeWaitSeconds,
   getOrganizationPost,
 } from "@/lib/organizations/blog-queries"
-import { parseBody, parseSlug, parseStatus, parseTitle, parseWebUrl, slugify } from "@/lib/organizations/blog"
+import { parseBody, parseSlug, parseStatus, parseTitle, parseWebUrl, slugify } from "@debate-ai/webview/lib/organizations/blog"
 
 /**
  * An organization's blog.
