@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest"
 import {
   describeClose,
   describeSource,
+  formatCents,
   formatPercent,
   formatPoints,
+  formatStake,
   KIND_LABELS,
 } from "../src/format"
 
@@ -39,6 +41,19 @@ describe("formatPoints", () => {
 
   it("floors fractional points", () => {
     expect(formatPoints(99.9)).toBe("99 pts")
+  })
+})
+
+describe("formatCents / formatStake", () => {
+  it("formats whole US cents", () => {
+    expect(formatCents(0)).toBe("$0.00")
+    expect(formatCents(1000)).toBe("$10.00")
+    expect(formatCents(125)).toBe("$1.25")
+  })
+
+  it("picks points or dollars from the currency", () => {
+    expect(formatStake(50, "play")).toBe("50 pts")
+    expect(formatStake(1000, "usd")).toBe("$10.00")
   })
 })
 

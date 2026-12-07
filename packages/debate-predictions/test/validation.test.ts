@@ -10,8 +10,18 @@ describe("parseNewMarket", () => {
 
   it("accepts a hand-written debate with exactly two sides", () => {
     const parsed = parseNewMarket({ ...base, kind: "debate", outcomes: [" Aff ", "Neg", ""] }, NOW);
-    expect(parsed).toMatchObject({ ok: true, value: { kind: "debate", outcomes: ["Aff", "Neg"], tabroomPanelId: null } });
+    expect(parsed).toMatchObject({
+      ok: true,
+      value: { kind: "debate", outcomes: ["Aff", "Neg"], tabroomPanelId: null, currency: "play" },
+    });
     expect(parseNewMarket({ ...base, kind: "debate", outcomes: ["Aff", "Neg", "Bye"] }, NOW).ok).toBe(false);
+  });
+
+  it("accepts an explicit real-money currency", () => {
+    expect(parseNewMarket({ ...base, kind: "debate", outcomes: ["A", "B"], currency: "usd" }, NOW)).toMatchObject({
+      ok: true,
+      value: { currency: "usd" },
+    });
   });
 
   it("accepts a debate tied to a hosted round without outcomes", () => {
