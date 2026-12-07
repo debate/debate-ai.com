@@ -365,10 +365,10 @@ export function LectureCategoryGridGallery({
 }
 
 /**
- * The Formats pills sit three to a row at every width, so six of them make
- * two rows; `grid-cols-3` columns are equal and `min-w-0` pills truncate.
+ * Formats pills sit four to a row so long labels (Demo Debates, Open Public,
+ * Mock Trial …) share narrower columns; `min-w-0` pills truncate.
  */
-const FORMATS_PILL_LIST_CLASS = "grid-cols-3 gap-1";
+const FORMATS_PILL_LIST_CLASS = "grid-cols-4 gap-0.5";
 
 /** A compact pill linking to one category or collection in the bottom lists. */
 function GalleryPill({
@@ -379,7 +379,7 @@ function GalleryPill({
   href,
   compact = false,
 }: Pick<GridItemProps, "icon" | "title" | "videoCount" | "isSelected" | "href"> & {
-  /** Tighter padding and gaps, for the three-column Formats pills. */
+  /** Tighter padding and gaps, for the four-column Formats pills. */
   compact?: boolean;
 }) {
   return (
@@ -391,20 +391,30 @@ function GalleryPill({
         aria-current={isSelected ? "page" : undefined}
         className={cn(
           "flex h-full min-w-0 items-center rounded-full border-[0.75px] border-border bg-background shadow-sm transition-colors hover:border-primary/50 hover:bg-accent focus-visible:bg-accent",
-          compact ? "gap-0.5 px-1 py-0.5" : "gap-1.5 px-2 py-1",
+          compact ? "gap-0.5 px-0.5 py-0.5" : "gap-1.5 px-2 py-1",
           isSelected && "border-primary bg-primary/10 hover:bg-primary/15",
         )}
       >
-        <span className={cn("shrink-0 text-muted-foreground", compact && "[&>svg]:h-3.5 [&>svg]:w-3.5 [&>img]:h-3.5 [&>img]:w-3.5")}>
+        <span
+          className={cn(
+            "shrink-0 text-muted-foreground",
+            compact && "[&>svg]:h-3 [&>svg]:w-3 [&>img]:h-3 [&>img]:w-3",
+          )}
+        >
           {icon}
         </span>
-        <span className="min-w-0 flex-1 truncate text-xs font-medium leading-tight text-foreground">
+        <span
+          className={cn(
+            "min-w-0 flex-1 truncate font-medium leading-tight text-foreground",
+            compact ? "text-[11px]" : "text-xs",
+          )}
+        >
           {title}
         </span>
         <span
           className={cn(
-            "shrink-0 rounded-full bg-muted text-xs font-medium text-muted-foreground",
-            compact ? "px-0.5 py-px text-[11px] leading-tight" : "px-1.5 py-0.5",
+            "shrink-0 rounded-full bg-muted font-medium text-muted-foreground",
+            compact ? "px-0.5 py-px text-[10px] leading-tight" : "px-1.5 py-0.5 text-xs",
           )}
         >
           {videoCount}
