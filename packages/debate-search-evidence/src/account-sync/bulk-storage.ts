@@ -78,6 +78,8 @@ type LegacyStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">
 // the legacy `localStorage` copy without resurrecting a removed key.
 const cache = new Map<string, string | null>()
 const listeners = new Set<() => void>()
+// Primary-backend writes still in flight; see `settleBulkWrites`.
+const pendingWrites = new Set<Promise<void>>()
 
 let primary: BulkStorageBackend | null = null
 let mirror: BulkStorageBackend | null = null
@@ -128,11 +130,23 @@ export function setBulkItem(key: string, value: string): void {
   cache.set(key, value)
   void mirror?.set(key, value).catch(() => {})
   if (primary) {
-    primary.set(key, value).then(
+    const write = primary.set(key, value).then(
       () => dropLegacy(key),
       () => void writeLegacy(key, value),
     )
+    pendingWrites.add(write)
+    void write.finally(() => pendingWrites.delete(write))
   }
+}
+
+/**
+ * Resolves once every primary-backend write started so far has finished
+ * (or fallen back to `localStorage`). Call it before a full-page navigation
+ * that must not lose a value just passed to {@link setBulkItem}. Never
+ * rejects; resolves at once with no write in flight.
+ */
+export async function settleBulkWrites(): Promise<void> {
+  await Promise.all([...pendingWrites])
 }
 
 /** Deletes a value from every place it may be kept. Never throws. */
@@ -187,6 +201,7 @@ export function configureBulkStorage(options: {
 export function resetBulkStorageForTests(): void {
   cache.clear()
   listeners.clear()
+  pendingWrites.clear()
   primary = null
   mirror = null
   insideExtension = false

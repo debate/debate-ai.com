@@ -41,7 +41,7 @@ describe("applyStoredAppearance", () => {
   it("applies the default theme and clears the font", () => {
     document.documentElement.style.setProperty("--app-font", "Old")
     applyStoredAppearance()
-    expect(document.documentElement.classList.contains("theme-modern-minimal")).toBe(true)
+    expect(document.documentElement.classList.contains("theme-nature")).toBe(true)
     expect(document.documentElement.style.getPropertyValue("--app-font")).toBe("")
     expect(document.body.classList.contains("theme-root")).toBe(true)
     expect(mocks.loadWebFonts).toHaveBeenCalledWith(document)
@@ -61,7 +61,7 @@ describe("applyStoredAppearance", () => {
     localStorage.setItem("fontFamily", "system-default")
     const root = document.createElement("div")
     applyStoredAppearance(root)
-    expect(root.classList.contains("theme-modern-minimal")).toBe(true)
+    expect(root.classList.contains("theme-nature")).toBe(true)
     expect(root.style.getPropertyValue("--app-font")).toBe("")
   })
 
@@ -71,7 +71,7 @@ describe("applyStoredAppearance", () => {
     })
     const root = document.createElement("div")
     applyStoredAppearance(root)
-    expect(root.classList.contains("theme-modern-minimal")).toBe(true)
+    expect(root.classList.contains("theme-nature")).toBe(true)
   })
 
   it("copes with a document that has no body", () => {
