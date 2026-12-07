@@ -11,13 +11,12 @@ BASE_URL="${SMOKE_BASE_URL:-http://127.0.0.1:${PORT}}"
 SMOKE_DIR="${RUNNER_TEMP:-/tmp}/debate-deploy-smoke"
 WRANGLER_LOG="${RUNNER_TEMP:-/tmp}/wrangler-smoke.log"
 PID_FILE="${RUNNER_TEMP:-/tmp}/wrangler-smoke.pid"
-# Written next to the real config so relative paths (main, assets) still resolve.
-SMOKE_WRANGLER_REL="${APP_DIR}/wrangler.smoke.json"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
-# Absolute paths avoid cwd ambiguity when bunx/wrangler resolve --config.
-SMOKE_WRANGLER="${REPO_ROOT}/${SMOKE_WRANGLER_REL}"
 APP_ABS="${REPO_ROOT}/${APP_DIR}"
+# Absolute path; set by prepare_smoke_wrangler_config next to the config it
+# patches (Vite build output preferred) so relative main/assets still resolve.
+SMOKE_WRANGLER=""
 
 if [[ ! -d "${APP_ABS}" ]]; then
   echo "::error::Smoke gate: ${APP_DIR} does not exist."
@@ -44,7 +43,11 @@ cleanup() {
     fi
     rm -f "${PID_FILE}"
   fi
-  rm -f "${SMOKE_WRANGLER}"
+  if [[ -n "${SMOKE_WRANGLER}" ]]; then
+    rm -f "${SMOKE_WRANGLER}"
+  fi
+  # Legacy path from older smoke runs (app-root wrangler.smoke.json).
+  rm -f "${APP_ABS}/wrangler.smoke.json"
 }
 trap cleanup EXIT
 
@@ -144,21 +147,84 @@ fi
 # deploy-smoke.mjs also re-resolves via SMOKE_DIR as a belt-and-suspenders fallback.
 cp "${SCRIPT_DIR}/deploy-smoke.mjs" "${SMOKE_DIR}/deploy-smoke.mjs"
 
-# Build a smoke-only Wrangler config: drop ALL kv_namespaces (and any leftover
-# id-less entries). Production wrangler.jsonc intentionally omits
-# DB_BACKUPS_KV.id (provisioned on first deploy); `wrangler dev --remote`
-# refuses to start without one. Smoke tests never touch KV — omitting the
-# whole block keeps both remote and local paths startable.
+# Build a smoke-only Wrangler config from the Vite/vinext build output when
+# present. The Cloudflare Vite plugin emits e.g. dist/server/wrangler.json with
+# `main` pointing at the already-bundled Worker (`no_bundle: true`). Pointing
+# smoke at apps/*/wrangler.jsonc instead re-bundles worker/index.ts, which
+# imports vinext/server/app-router-entry and hits Vite-only virtuals
+# (virtual:vinext-rsc-entry / image-adapters / cache-adapters). Do not alias
+# those virtuals in Wrangler — use the build-generated config.
+#
+# Still drop ALL kv_namespaces (incl. id-less DB_BACKUPS_KV). Production
+# wrangler.jsonc omits DB_BACKUPS_KV.id (provisioned on first deploy);
+# `wrangler dev --remote` refuses to start without one. Smoke never needs KV.
 prepare_smoke_wrangler_config() {
   local src=""
-  if [[ -f "${APP_ABS}/wrangler.jsonc" ]]; then
-    src="${APP_ABS}/wrangler.jsonc"
-  elif [[ -f "${APP_ABS}/wrangler.json" ]]; then
-    src="${APP_ABS}/wrangler.json"
-  else
-    echo "::error::Smoke gate: no wrangler.json(c) to patch for smoke."
-    exit 1
+  local src_kind=""
+
+  # Prefer the Cloudflare Vite plugin deploy pointer written during build.
+  if [[ -f "${APP_ABS}/.wrangler/deploy/config.json" ]]; then
+    local deploy_ptr
+    deploy_ptr="$(
+      node --input-type=module - "${APP_ABS}/.wrangler/deploy/config.json" <<'NODE'
+import { readFileSync } from "node:fs";
+import path from "node:path";
+const deployPath = process.argv[2];
+const deploy = JSON.parse(readFileSync(deployPath, "utf8"));
+if (typeof deploy.configPath !== "string" || !deploy.configPath) process.exit(2);
+process.stdout.write(path.resolve(path.dirname(deployPath), deploy.configPath));
+NODE
+    )" || deploy_ptr=""
+    if [[ -n "${deploy_ptr}" && -f "${deploy_ptr}" ]]; then
+      src="${deploy_ptr}"
+      src_kind="vite-deploy-config"
+    fi
   fi
+
+  # Common vinext / Cloudflare Vite plugin output locations.
+  if [[ -z "${src}" ]]; then
+    local candidate
+    for candidate in \
+      "${APP_ABS}/dist/server/wrangler.json" \
+      "${APP_ABS}/dist/rsc/wrangler.json" \
+      "${APP_ABS}/dist/client/wrangler.json" \
+      "${APP_ABS}/dist/wrangler.json"
+    do
+      if [[ -f "${candidate}" ]]; then
+        src="${candidate}"
+        src_kind="vite-build-output"
+        break
+      fi
+    done
+  fi
+
+  # Last resort: source Wrangler config (non-Vite apps only). vinext apps must
+  # use the Vite-emitted config — re-bundling worker/index.ts cannot resolve
+  # virtual:vinext-* modules that only Vite generates.
+  if [[ -z "${src}" ]]; then
+    local uses_vinext=0
+    if [[ -f "${APP_ABS}/package.json" ]] && grep -Eq '"vinext"|"@vinext/' "${APP_ABS}/package.json"; then
+      uses_vinext=1
+    fi
+    if [[ "${uses_vinext}" -eq 1 ]]; then
+      echo "::error::Smoke gate: vinext app ${APP_DIR} has no Vite-generated wrangler.json (expected dist/server/wrangler.json or .wrangler/deploy/config.json). Run the production vinext/Vite build first; do not point smoke at node_modules/vinext or source wrangler.jsonc."
+      exit 1
+    fi
+    if [[ -f "${APP_ABS}/wrangler.jsonc" ]]; then
+      src="${APP_ABS}/wrangler.jsonc"
+      src_kind="source-jsonc"
+    elif [[ -f "${APP_ABS}/wrangler.json" ]]; then
+      src="${APP_ABS}/wrangler.json"
+      src_kind="source-json"
+    else
+      echo "::error::Smoke gate: no wrangler.json(c) or Vite-generated wrangler.json to patch for smoke."
+      exit 1
+    fi
+  fi
+
+  # Keep relative main/assets rooted next to the patched config.
+  SMOKE_WRANGLER="$(dirname "${src}")/wrangler.smoke.json"
+  echo "Smoke wrangler: source=${src} (${src_kind})"
 
   node --input-type=module - "${src}" "${SMOKE_WRANGLER}" <<'NODE'
 import { readFileSync, writeFileSync } from "node:fs";
@@ -270,12 +336,19 @@ if (config.observability && typeof config.observability === "object") {
   }
 }
 
+if (config.main) {
+  console.log(`Smoke wrangler: main=${config.main}${config.no_bundle ? " (no_bundle)" : ""}`);
+}
+if (config.assets && typeof config.assets === "object" && config.assets.directory) {
+  console.log(`Smoke wrangler: assets.directory=${config.assets.directory}`);
+}
+
 writeFileSync(dest, `${JSON.stringify(config, null, 2)}\n`);
 console.log(`Smoke wrangler config → ${dest}`);
 NODE
 
-  if [[ ! -f "${SMOKE_WRANGLER}" ]]; then
-    echo "::error::Smoke gate: failed to write ${SMOKE_WRANGLER}"
+  if [[ -z "${SMOKE_WRANGLER}" || ! -f "${SMOKE_WRANGLER}" ]]; then
+    echo "::error::Smoke gate: failed to write ${SMOKE_WRANGLER:-wrangler.smoke.json}"
     exit 1
   fi
   if node --input-type=module - "${SMOKE_WRANGLER}" <<'NODE'
@@ -312,7 +385,9 @@ log_has_fatal_wrangler_error() {
   # Fail fast instead of waiting out the readiness timeout when wrangler aborts
   # on missing KV id or similar UserErrors. Keep this narrow — a broad
   # "✘ [ERROR]" match can false-positive on retryable remote upload noise.
-  grep -Eq 'must have an "id" field|UserError:|ERROR.*DB_BACKUPS_KV|Missing entry-point|Could not resolve entry|Would you like to continue|Authentication error|login with `wrangler login`|In a non-interactive environment' "${WRANGLER_LOG}" 2>/dev/null
+  # virtual:vinext-* means smoke is still pointing at the raw vinext entry
+  # instead of the Vite-built Worker (dist/*/wrangler.json).
+  grep -Eq 'must have an "id" field|UserError:|ERROR.*DB_BACKUPS_KV|Missing entry-point|Could not resolve entry|Could not resolve "virtual:vinext|Would you like to continue|Authentication error|login with `wrangler login`|In a non-interactive environment' "${WRANGLER_LOG}" 2>/dev/null
 }
 
 log_shows_wrangler_ready() {
@@ -358,9 +433,11 @@ start_wrangler() {
   cleanup
   # cleanup removes the smoke config; recreate it after stopping the prior process.
   prepare_smoke_wrangler_config
+  # Always pass the freshly prepared absolute --config (path can sit under
+  # dist/server/ when using the Vite-emitted wrangler.json).
+  args+=(--config "${SMOKE_WRANGLER}")
   : >"${WRANGLER_LOG}"
   echo "Starting Worker: bunx wrangler ${args[*]} (cwd=${APP_DIR})"
-  echo "  --config ${SMOKE_WRANGLER}"
   (
     cd "${APP_ABS}"
     # CI/non-interactive: never block on wrangler prompts (telemetry, migrations).
@@ -436,8 +513,10 @@ wait_for_ready() {
 # the environment (Configure Cloudflare auth step). Fall back to local if
 # remote does not come up — the videos API still returns library data via its
 # JSON fallback, which is enough for the data-path check.
-# Always pass an absolute --config so wrangler cannot fall back to wrangler.jsonc.
-WRANGLER_BASE=(dev --ip 127.0.0.1 --port "${PORT}" --config "${SMOKE_WRANGLER}")
+# --config is appended inside start_wrangler after prepare (absolute path).
+# Local paths must pass --local: with the Vite-emitted no_bundle Worker config,
+# bare `wrangler dev` tries a remote proxy session and fails without a token.
+WRANGLER_BASE=(dev --ip 127.0.0.1 --port "${PORT}")
 REQUIRE_SQL="false"
 TRY_REMOTE=0
 if [[ "${DEPLOY_PRODUCTION:-}" == "true" && -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]]; then
@@ -457,7 +536,7 @@ if [[ "${TRY_REMOTE}" -eq 1 ]]; then
   else
     echo "::warning::Smoke gate: remote wrangler did not become ready; falling back to local."
     tail -n 80 "${WRANGLER_LOG}" || true
-    start_wrangler "${WRANGLER_BASE[@]}"
+    start_wrangler "${WRANGLER_BASE[@]}" --local
     if ! wait_for_ready "${SMOKE_LOCAL_READY_TIMEOUT_SEC:-120}"; then
       echo "::error::Smoke gate: local wrangler also failed to become ready. Last log lines:"
       tail -n 80 "${WRANGLER_LOG}" || true
@@ -465,8 +544,8 @@ if [[ "${TRY_REMOTE}" -eq 1 ]]; then
     fi
   fi
 else
-  echo "Smoke gate: wrangler dev local (JSON data-path fallback allowed)"
-  start_wrangler "${WRANGLER_BASE[@]}"
+  echo "Smoke gate: wrangler dev --local (JSON data-path fallback allowed)"
+  start_wrangler "${WRANGLER_BASE[@]}" --local
   if ! wait_for_ready "${SMOKE_LOCAL_READY_TIMEOUT_SEC:-120}"; then
     echo "::error::Smoke gate: timed out waiting for ${BASE_URL}. Last log lines:"
     tail -n 80 "${WRANGLER_LOG}" || true

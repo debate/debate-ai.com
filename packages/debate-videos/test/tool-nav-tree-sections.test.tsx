@@ -125,7 +125,7 @@ describe("ToolNavTree sectionIds", () => {
       "/tournament",
       "/practice/debates",
       "/rank",
-      "/practice/statistics",
+      "/topics",
     ]);
   });
 

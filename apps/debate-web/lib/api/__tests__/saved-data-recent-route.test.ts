@@ -37,6 +37,29 @@ describe("/api/settings/saved-data/recent", () => {
     for (const q of ["?limit=0", "?limit=26", "?limit=abc"]) expect((await get(q)).status).toBe(400);
   });
 
+  it("rejects an over-long or control-character search before the session check", async () => {
+    signedInAs = null;
+    expect((await get(`?q=${"x".repeat(101)}`)).status).toBe(400);
+    expect((await get("?q=a%00b")).status).toBe(400);
+  });
+
+  it("filters the caller's work by title with ?q=", async () => {
+    await db.insert(schema.documents).values([
+      { title: "Aff case", userId: "alex", updatedAt: new Date("2024-02-01") },
+      { title: "Neg blocks", userId: "alex", updatedAt: new Date("2024-03-01") },
+      { title: "Sam's aff", userId: "sam", updatedAt: new Date("2024-04-01") },
+    ]);
+    await db.insert(schema.savedFlows).values({ userId: "alex", clientId: 3, label: "Aff flow", data: "{}", updatedAt: new Date("2024-01-01") });
+
+    const res = await get("?limit=5&q=%20AFF%20");
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { items: Array<{ kind: string; title: string }> };
+    expect(body.items.map((i) => [i.kind, i.title])).toEqual([
+      ["docs", "Aff case"],
+      ["flows", "Aff flow"],
+    ]);
+  });
+
   it("lists only the caller's recent work, newest first", async () => {
     await db.insert(schema.documents).values([
       { title: "Aff case", userId: "alex", updatedAt: new Date("2024-02-01") },

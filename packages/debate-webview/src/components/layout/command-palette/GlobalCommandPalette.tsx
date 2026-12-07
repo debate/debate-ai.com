@@ -37,7 +37,10 @@
  * same feed as the homepage's "Continue where you left off") — under "Saved
  * work": in the browse view, and filtered by title once something is typed.
  * The feed is fetched each time the palette opens; signed out or on any error
- * the group simply isn't there.
+ * the group simply isn't there. When the reader has more saved work than the
+ * newest few, a typed query (two characters or more) also asks the same route
+ * to search every saved title (`?q=`), a beat after typing stops, and those
+ * matches follow the newest ones in the group.
  *
  * Two views: with an empty query it browses (Favorites, Recent, Saved work,
  * Go to, then the catalog by group); once something is typed it switches to one flat
@@ -95,9 +98,11 @@ import { fetchPaletteVideos, type PaletteVideo } from "../../../lib/videos/video
 import {
   fetchRecentWork,
   matchRecentWork,
+  mergeSavedWorkResults,
   recentKindIcon,
   recentKindLabel,
   recentWorkUrl,
+  savedWorkSearchUrl,
   relativeTime,
   type RecentWorkItem,
 } from "../../../lib/ui/features/recent-work"
@@ -215,12 +220,15 @@ export const PALETTE_RECENT_WORK_LIMIT = 5
 /** Heading for the signed-in reader's saved docs, flows, rounds and practice debates. */
 export const SAVED_WORK_GROUP = "Saved work"
 
+/** Most rows the Saved work group shows for a typed query. */
+export const PALETTE_SAVED_WORK_SEARCH_LIMIT = 8
+
 /** cmdk value of one saved-work row. */
 function savedWorkValue(item: RecentWorkItem): string {
   return `saved-${item.kind}-${item.id}`
 }
 
-/** How long typing must pause before the palette asks for videos. */
+/** How long typing must pause before the palette asks for videos or searches saved work. */
 const VIDEO_SEARCH_DELAY_MS = 200
 
 /** Heading for {@link QUICK_ACTIONS} — both as a browse-view group and as
@@ -504,7 +512,34 @@ export function GlobalCommandPalette() {
     })
     return () => controller.abort()
   }, [open])
-  const savedWorkResults = useMemo(() => matchRecentWork(savedWork, query), [savedWork, query])
+  // Fewer items than asked for means the newest list already holds all of the
+  // reader's saved work (or they're signed out), so only a full list is worth
+  // searching past. Like videos, one request a beat after the typing stops.
+  const canSearchSavedWork = savedWork.length >= PALETTE_RECENT_WORK_LIMIT
+  const [savedWorkSearch, setSavedWorkSearch] = useState<{ query: string; items: RecentWorkItem[] }>({ query: "", items: [] })
+  useEffect(() => {
+    if (!open || !canSearchSavedWork || query.length < 2) return
+    const controller = new AbortController()
+    const timer = setTimeout(() => {
+      void fetchRecentWork(savedWorkSearchUrl(query, PALETTE_SAVED_WORK_SEARCH_LIMIT), controller.signal).then((items) => {
+        if (!controller.signal.aborted) setSavedWorkSearch({ query, items })
+      })
+    }, VIDEO_SEARCH_DELAY_MS)
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [open, canSearchSavedWork, query])
+  const savedWorkResults = useMemo(
+    () =>
+      mergeSavedWorkResults(
+        matchRecentWork(savedWork, query),
+        // Results for an older query are dropped rather than shown under a new one.
+        open && canSearchSavedWork && savedWorkSearch.query === query ? savedWorkSearch.items : [],
+        PALETTE_SAVED_WORK_SEARCH_LIMIT,
+      ),
+    [savedWork, query, open, canSearchSavedWork, savedWorkSearch],
+  )
 
   const openFile = useCallback(
     (entry: FileSearchEntry) => {
