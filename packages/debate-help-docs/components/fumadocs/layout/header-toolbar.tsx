@@ -14,8 +14,9 @@
  * docs) the toolbar stays in the page body instead, under the title.
  *
  * On wide docs pages with an "On this page" column, `styles/docs.css` parks
- * `#nd-subnav` in that right column across the two grid rows above `#nd-toc`
- * so the tools stay sticky above the outline while the article scrolls.
+ * `#nd-subnav` in that right sidebar across the two grid rows above `#nd-toc`
+ * and lays Search + page tools + Appearance in exactly two rows, so the
+ * tools stay sticky above the outline and never float over the article.
  *
  * Each button sits in a `ToolbarItem`: a shadcn tooltip that names the button
  * and, when the button has a native `title`, shows that text instead (the
@@ -50,10 +51,10 @@ export const HEADER_TOOLBAR_QUERY = '(min-width: 1024px)';
  * The layout's `searchTrigger.full` slot: a Search button styled like the
  * toolbar's buttons (icon over a label, named again with its hotkey in a
  * tooltip), then the toolbar's spot, then the Appearance menu, so Appearance
- * sits in the same button group. One wrapping flex root keeps Search, page
- * tools, and Appearance packing together when the header sits in the TOC
- * column. Like fumadocs' own search box it shows from `md` up; below that the
- * header keeps its icons (`SearchWithThemesIcon`).
+ * sits in the same button group. On xl with a TOC, `docs.css` flattens this
+ * root (via `display: contents` on the portal host) into a 5×2 grid in the
+ * right sidebar. Like fumadocs' own search box it shows from `md` up; below
+ * that the header keeps its icons (`SearchWithThemesIcon`).
  */
 export function SearchWithToolbarSlot({ hideIfDisabled }: ComponentProps<typeof FullSearchTrigger>) {
   const { enabled, hotKey, setOpenSearch } = useSearchContext();
@@ -62,6 +63,8 @@ export function SearchWithToolbarSlot({ hideIfDisabled }: ComponentProps<typeof 
   return (
     <div
       ref={toolbarIconAnimationRef}
+      role="toolbar"
+      aria-label="Page tools"
       className="docs-header-toolbar my-auto flex min-w-0 flex-1 flex-wrap items-center gap-1.5 max-md:hidden"
     >
       {showSearch && (
@@ -152,8 +155,10 @@ export function HeaderToolbar({ children }: { children: ReactNode }) {
       </div>
     );
   }
+  // No role here: the layout slot already exposes one toolbar; `docs.css` may
+  // also flatten this node with `display: contents` into the 5×2 sidebar grid.
   return createPortal(
-    <div ref={toolbarIconAnimationRef} role="toolbar" aria-label="Page tools" className="docs-header-toolbar flex flex-row flex-wrap items-center gap-1.5">
+    <div ref={toolbarIconAnimationRef} className="docs-header-toolbar flex flex-row flex-wrap items-center gap-1.5">
       {children}
     </div>,
     host,
