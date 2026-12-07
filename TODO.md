@@ -7,7 +7,7 @@ already open as PRs (#2595 per-tool export, #2596 admin tests, #2597 `/org` rout
 navigation bug, so a tool was linked wrong everywhere the app lists it. (Synced: PR #2586 has merged.)
 
 - [ ] **Topics & Statistics links `/topics` again in the sidebar, icon rail and dock menu** (branch
-      `claude/gifted-babbage-aycybm`, started 2026-12-07): `f0a64651` moved the page to `/topics`, but the
+      `claude/gifted-babbage-aycybm`, PR #2601, started 2026-12-07): `f0a64651` moved the page to `/topics`, but the
       #2441 merge (`de4aa08f`) put back the old `{ href: "/practice/statistics" }` row in
       `VIDEOS_SECTION_DEBATE_LINKS` (`debate-videos` `sidebar-tool-sections.ts`). Every surface derived from it (the
       desktop Debates tree, the icon rail, the mobile dock menu) linked a 301 redirect, and on `/topics` the
@@ -25,7 +25,7 @@ navigation bug, so a tool was linked wrong everywhere the app lists it. (Synced:
             `profile-program-strength`, webview `routes` (`/org`, PR #2597) / `readme-media`, `admin-dashboard`
             (PR #2596), `team-label` (below), and `debate-round-practice-ai` `topic-picker` (a well-known resolution
             missing from `TOPIC_CATALOG`, catalog data; not navigation). No lint script is configured.
-      - [ ] PR review.
+      - [ ] PR review (PR #2601).
 - [ ] Follow-up (pre-existing on master): `debate-videos/test/team-label.test.tsx` "lists the team's stats for the
       tooltip" fails on master (expects `"60% / 55.5%"`, gets `"60% / 56%"`: the win-rate rounding changed or
       the test is stale); unrelated to navigation, needs the owner of the rank badge to say which is intended.
