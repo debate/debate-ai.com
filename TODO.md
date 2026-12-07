@@ -1,3 +1,35 @@
+# Account data & tool integration (scheduled run, 2026-12-07 c)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Synced: PRs #2536 and #2537 have merged (#2538 / #2539 mark them complete). PR #2542 removes Settings → Saved to
+your account, so the Manage-link follow-ups are on hold until it lands. This run makes a shared-tool page reachable in the
+extension and native wrapper instead: `test/host/routes.test.ts` (failing on master) showed four web pages missing from
+`debate-webview`'s route table.
+
+- [ ] **Shared playlists open outside the web app** (branch `claude/gifted-babbage-69bt40`, PR #2546, started
+      2026-12-07): `debate-videos` adds `SharedPlaylistView` / `SharedPlaylistVideos` (moved from the app) and
+      `fetchSharedPlaylist` / `fetchSharedPlaylistVideos` (`src/state/sharedPlaylist.ts`, reads
+      `GET /api/video-playlists/<id>` with the session cookie, answers `ok` / `not-found` / `error`).
+      `debate-webview`'s `SharedPlaylistRoute` serves `/videos/playlists/[id]` from the API, and the app's server page renders the
+      same view.
+      - [x] Acceptance: public playlist renders read-only; the owner sees their private one with **Open in My
+            Playlists**; a missing or someone else's private playlist says not found; a network error says so; a non-`pl_` id
+            is never fetched; the route table resolves `/videos/playlists/<id>`.
+      - [x] Tests: `debate-videos/test/shared-playlist.test.tsx` (16), `debate-webview/test/routes/_client/shared-playlist-route.test.tsx`
+            (4), `test/host/routes.test.ts` (playlist resolution).
+      - [x] Docs: `features/videos.mdx`, dev-docs `packages/debate-videos.mdx` (new section) and
+            `packages/debate-webview.mdx` ("Pages outside Next", with the org-pages Known gap).
+      - [x] `bun run typecheck` (33/33) and `bun run build` (5/5) pass. The videos/webview/help-docs suites have 13 failing files,
+            all failing on the base commit `9b58e1c` before this change.
+      - [ ] Reviewed and merged (In Progress until then).
+- [ ] Follow-up: the organization pages (`/org/[slug]`, `/org/[slug]/posts/[postSlug]`, `/org/[slug]/manage`) have no
+      client route, so `routes.test.ts` still fails on them. `renderPostMarkdown` (`apps/debate-web/lib/organizations/blog.ts`),
+      `org-ui.tsx` / `post-body.tsx` and `OrgManager` live in the app, so they need to move into a package before
+      `debate-webview` can render them from `GET /api/organizations/blog/<slug>` and its posts endpoints.
+- [ ] Follow-up (pre-existing on master, seen in this run): all 37 `apps/debate-browser-ext` test files fail with
+      `Failed to load tsconfig 'apps/debate-browser-ext/.wxt/tsconfig.json'`. The extension is outside the workspace,
+      so a root `bun install` never runs `wxt prepare`. Either the Vitest project or the setup docs should handle that.
+
 # Account data & tool integration (scheduled run, 2026-12-07 b)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
