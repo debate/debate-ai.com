@@ -12,6 +12,7 @@
 import type { DebateSide } from "@debate-ai/rankings/src/sync/opponent-team-profile";
 import { appendNoteToPreRoundBriefing, buildPreRoundBriefingFromStores } from "../round/pre-round-briefing";
 import type { PreRoundBriefing } from "../round/pre-round-briefing";
+export { buildPreRoundBriefingOpenHref, PRE_ROUND_BRIEFING_LINK_PARAM } from "./preRoundBriefingLinks";
 
 import {
   mirrorToolRecordDelete,

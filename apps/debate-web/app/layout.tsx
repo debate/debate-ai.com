@@ -7,8 +7,12 @@ import { Amplitude } from "@/app/amplitude"
 import { LoadingProvider } from "@debate-ai/webview/components/layout/providers/LoadingProvider"
 import { FontProvider } from "@debate-ai/webview/components/layout/providers/FontProvider"
 import { webFontsBootstrapScript } from "@debate-ai/webview/styles/web-fonts"
+import { DEFAULT_THEME_SETTINGS } from "@debate-ai/round"
 import { siteOrigin } from "@/lib/seo/site-url"
 import { chunkReloadScript } from "@/lib/chunk-reload/script"
+
+/** Guest fallback colour theme when localStorage has no valid `color-theme`. */
+const DEFAULT_COLOR_THEME = DEFAULT_THEME_SETTINGS.colorTheme
 
 export const metadata: Metadata = {
   // Every relative `alternates.canonical` and Open Graph URL in the app
@@ -64,7 +68,7 @@ export default function RootLayout({
             being turned into a class. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('color-theme');if(!t||!/^[a-z0-9-]+$/.test(t))t='modern-minimal';document.documentElement.classList.add('theme-'+t);}catch(e){document.documentElement.classList.add('theme-modern-minimal');}})();`,
+            __html: `(function(){try{var t=localStorage.getItem('color-theme');if(!t||!/^[a-z0-9-]+$/.test(t))t='${DEFAULT_COLOR_THEME}';document.documentElement.classList.add('theme-'+t);}catch(e){document.documentElement.classList.add('theme-${DEFAULT_COLOR_THEME}');}})();`,
           }}
         />
         {/* Applies the persisted font-family override (the `--app-font`

@@ -1,24 +1,34 @@
-# Account data & tool integration (scheduled run, 2026-12-07 i)
+# Account data & tool integration (scheduled run, 2026-12-07 g)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-The open feature follow-ups are either taken (PR #2595 has the per-tool export, PR #2591 the Settings docs, PR #2577
-the submodule note) or waiting on a product call (Restore UI, rebuttal redos). So this run takes the broken-test
-follow-up from the 2026-12-07 f entry, which CI has listed as red on every PR since.
+The open follow-ups either need a product call (Restore UI, rebuttal redos, where account-wide actions live) or are
+already open as PRs (#2595 per-tool export, #2596 admin tests, #2597 `/org` routes, #2598–#2600). This run takes the
+"videos sidebar" / "dock menu" failures every run since 2026-12-06 has listed as pre-existing: they are one real
+navigation bug, so a tool was linked wrong everywhere the app lists it. (Synced: PR #2586 has merged.)
 
-- [ ] **Admin dashboard tests match the current layout** (branch `claude/gifted-babbage-k3c56g`, PR #2596, started 2026-12-07):
-      vtempest's commits `879e2737` (`debate-webview`) and `92f42834` (`debate-webview-admin`) deliberately removed
-      the sidebar's "Admin" / "Moderation" heading and its intro line. The YouTube sync panel still renders "Resync
-      YouTube rounds" and "Subscribed YouTube channels". The only place "YouTube channel sync" ever appeared was the
-      removed moderator intro. The tests now check that no page heading is rendered, and they keep every other
-      assertion. The component code is unchanged.
-      - [x] Acceptance: both `admin-dashboard.test.tsx` files pass (83/83). Bringing a heading back fails them, so
-            restoring the heading would mean updating the tests on purpose.
-      - [x] Docs: none needed (no behaviour change, and no doc quotes the removed copy).
-      - [x] `bun run typecheck` (36/36) and `bun run build` (6/6) pass. No lint script is configured.
-      - [x] `bun run test`: 35 failed tests in 28 files, none of them admin. That leaves the known journal/docs, help-docs,
-            videos sidebar / team label, webview `routes` / dock menu / readme-media, topic picker,
-            `profile-program-strength` and `workspace-imports` failures.
-      - [ ] PR review (PR #2596).
+- [ ] **Topics & Statistics links `/topics` again in the sidebar, icon rail and dock menu** (branch
+      `claude/gifted-babbage-aycybm`, PR #2601, started 2026-12-07): `f0a64651` moved the page to `/topics`, but the
+      #2441 merge (`de4aa08f`) put back the old `{ href: "/practice/statistics" }` row in
+      `VIDEOS_SECTION_DEBATE_LINKS` (`debate-videos` `sidebar-tool-sections.ts`). Every surface derived from it (the
+      desktop Debates tree, the icon rail, the mobile dock menu) linked a 301 redirect, and on `/topics` the
+      sidebar opened no section. The row is `/topics` again, with `/practice/statistics` and `/research/topics` as
+      aliases so the old addresses still light it.
+      - [x] Acceptance: the Debates row links `/topics`; `/topics` and both old addresses open the Debates section;
+            the dock menu lists `/topics` under Debates; `VIDEO_REFERENCE_LINKS` and the tree agree again.
+      - [x] Tests: new case in `debate-videos/test/sidebar-routes.test.ts` (fails without the fix); the stale
+            `/practice/statistics` expectations in `sidebar-routes.test.ts` / `tool-nav-tree-sections.test.tsx` now
+            say `/topics`. Fixes 4 failing tests: `sidebar-active-section`, `sidebar-video-links`,
+            `lectures-sidebar-shell` (`debate-videos`) and `dock-menu-sections` (`debate-webview`).
+      - [x] Docs: none needed; the help docs already say `/topics` (from `f0a64651`).
+      - [x] `bun run typecheck` and `bun run build` pass. `bun run test`: 36 failed tests in 26 files (down from 28),
+            none in the changed files: the known journal/docs, help-docs, `workspace-imports`, rankings
+            `profile-program-strength`, webview `routes` (`/org`, PR #2597) / `readme-media`, `admin-dashboard`
+            (PR #2596), `team-label` (below), and `debate-round-practice-ai` `topic-picker` (a well-known resolution
+            missing from `TOPIC_CATALOG`, catalog data; not navigation). No lint script is configured.
+      - [ ] PR review (PR #2601).
+- [ ] Follow-up (pre-existing on master): `debate-videos/test/team-label.test.tsx` "lists the team's stats for the
+      tooltip" fails on master (expects `"60% / 55.5%"`, gets `"60% / 56%"`: the win-rate rounding changed or
+      the test is stale); unrelated to navigation, needs the owner of the rank badge to say which is intended.
 
 # Account data & tool integration (scheduled run, 2026-12-07 f)
 
@@ -54,10 +64,10 @@ PR #2577.)
 - [ ] Follow-up (needs a product call): no Restore UI since #2542, although `POST /api/settings/saved-data` still
       reads an export back (fill-only). It needs a decision on where account-wide actions live, the same open question
       as the 2026-12-06 f follow-up.
-- [x] Follow-up (taken by the 2026-12-07 i run, PR below): `admin-dashboard.test.tsx` expects the "Accounts, videos, the debate card
+- [ ] Follow-up (pre-existing on master, open as PR #2596): `admin-dashboard.test.tsx` expects the "Accounts, videos, the debate card
       library and imports" intro, the "Moderation" heading and the "YouTube channel sync" label, but the dashboard no longer
       renders any of them. The tests need updating to the current admin layout, or the copy needs restoring.
-- [ ] Follow-up: per-tool (`?export=tool`) and per-table (`?export=sql`) exports have no link. A tool page could
+- [ ] Follow-up (per-tool part open as PR #2595): per-tool (`?export=tool`) and per-table (`?export=sql`) exports have no link. A tool page could
       offer its own export from `ToolPageHeader`, which needs a design call on where that sits.
 
 # Account data & tool integration (scheduled run, 2026-12-07 e)
@@ -376,8 +386,9 @@ dev-docs Known gap "account settings are only in Export all":
             `settings-saved-data-settings-export-route.test.ts`, `saved-data-section.test.tsx`.
       - [x] Docs: `features/app-ui.mdx`, dev-docs `setup/app-schema.md` (Known gap narrowed).
       - [x] Reviewed and merged (PR #2489).
-- [ ] Follow-up: a settings-only export could be offered from the Settings page header (next to theme/fonts) as
-      well as from Saved to your account; needs a design call on where account-wide actions live.
+- [x] Follow-up (covered by PR #2586, see the 2026-12-07 f entry: Settings → Privacy → **Download settings only**): a
+      settings-only export could be offered from the Settings page header (next to theme/fonts) as well as from Saved
+      to your account; needs a design call on where account-wide actions live.
 
 # Account data & tool integration (scheduled run, 2026-12-06 c)
 
