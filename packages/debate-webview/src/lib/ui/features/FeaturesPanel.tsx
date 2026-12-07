@@ -662,6 +662,32 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
     </div>
   );
 
+  /**
+   * Nested items under a category sub-group heading (e.g. AI Judge Decision
+   * under Pre-Round Intelligence). Kept as a compact list so the child is an
+   * item of that group, not a peer feature card that reads like its own section.
+   */
+  const renderNestedItems = (cards: FeatureEntry[]) => (
+    <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card/60">
+      {cards.map((entry) => (
+        <li key={entry.id}>
+          <a
+            href={entry.href}
+            className="group/nested flex flex-col gap-0.5 px-4 py-3 transition-colors hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+            data-testid={`features-nested-${entry.id}`}
+          >
+            <span className="text-sm font-medium text-foreground transition-colors group-hover/nested:text-[var(--da-accent)]">
+              {entry.title}
+            </span>
+            <span className="text-xs leading-relaxed text-muted-foreground">
+              {entry.description}
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
     <div className={cn("da-features relative min-w-0 max-w-full", className)} data-testid="features-panel">
       {/* `Reveal` renders its hidden state during SSR too, so without this the
@@ -1022,7 +1048,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
                 <p className="mt-1 mb-4 text-sm leading-relaxed text-pretty text-muted-foreground">
                   {group.description}
                 </p>
-                {renderCards(group.entries)}
+                {renderNestedItems(group.entries)}
               </div>
             ))}
 
