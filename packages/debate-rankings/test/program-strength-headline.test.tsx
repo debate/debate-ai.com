@@ -22,7 +22,8 @@ describe("ProfileProgramStrengthHeadline", () => {
     await settle(mounted.container);
     const buttons = [...mounted.container.querySelectorAll<HTMLButtonElement>('button[aria-label^="Full ranking"]')];
     expect(buttons).toHaveLength(3);
-    expect(buttons[0].parentElement!.textContent).toMatch(/Last 3 seasons, \d{4}–\d{2} to \d{4}–\d{2}/);
+    expect(buttons[0].parentElement!.textContent).toContain("Last 3 seasons");
+    expect(buttons[0].parentElement!.getAttribute("title")).toMatch(/Last 3 seasons, \d{4}–\d{2} to \d{4}–\d{2}/);
 
     const allTimeCard = buttons[2].parentElement!;
     const [, ownRank, of] = allTimeCard.textContent!.match(/#(\d+) of (\d+)/)!;

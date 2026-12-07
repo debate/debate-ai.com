@@ -130,7 +130,10 @@ describe("ProfileNdtHeadline", () => {
     expect(text).toContain("Finalists");
     expect(text).toContain("Top speakers");
     const decadeStart = latestNdtYear(mocks.schools) - 9;
-    expect(text).toContain(`Elim qualifiers, ${decadeStart}–${decadeStart + 9}`);
+    expect(text).toContain(`Elims · ${decadeStart}–${decadeStart + 9}`);
+    expect(
+      view.container.querySelector(`[title="Elim qualifiers, ${decadeStart}–${decadeStart + 9}"]`),
+    ).not.toBeNull();
 
     const open = view.container.querySelector<HTMLButtonElement>(`button[aria-label="Full ranking: Elim finish rank, all years"]`);
     expect(open).not.toBeNull();
@@ -150,7 +153,7 @@ describe("ProfileNdtHeadline", () => {
     view = await mount(<ProfileNdtHeadline school="Quiet College" />);
     const text = view.container.textContent ?? "";
     expect(text).toContain("—");
-    expect(text).toContain("no elims");
+    expect(view.container.querySelector('[title="no elims"]')).not.toBeNull();
     expect(text).not.toContain("NDT pts");
   });
 
@@ -158,6 +161,7 @@ describe("ProfileNdtHeadline", () => {
     const year = 2024;
     mocks.schools = [school("Solo College", { elims: [{ year, team: "A & B", round: "Octas" }] })];
     view = await mount(<ProfileNdtHeadline school="Solo College" />);
-    expect(view.container.textContent).toMatch(/of 1 schools · \d+(\.\d+)? pts · 1 elim(?!s)/);
+    const tip = [...view.container.querySelectorAll("[title]")].map((el) => el.getAttribute("title") ?? "").join("\n");
+    expect(tip).toMatch(/of 1 schools · \d+(\.\d+)? pts · 1 elim(?!s)/);
   });
 });

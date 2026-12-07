@@ -136,7 +136,7 @@ describe("ProfileProgramStrength", () => {
     expect(view.container.innerHTML).toBe("")
   })
 
-  it("charts every season, lists the best ranked teams and prints the formula", async () => {
+  it("charts every season and lists the best ranked teams", async () => {
     view = await mount(<ProfileProgramStrength school="Georgetown University" />)
     await settle(view.container, "svg[data-bars]")
     const root = view.container
@@ -146,8 +146,8 @@ describe("ProfileProgramStrength", () => {
     expect(root.textContent).toContain("Best ranked teams by season")
     const teamLink = root.querySelector("section ul a") as HTMLAnchorElement
     expect(teamLink.getAttribute("href")).toMatch(/^\/@/)
-    expect(root.querySelector("details summary")?.textContent).toBe("How the score works")
-    expect(root.textContent).toContain("Copeland Award")
+    expect(root.querySelector("details summary")).toBeNull()
+    expect(root.textContent).not.toContain("How the score works")
   })
 
   it("explains each season's points in the tooltip, and says when a season has none", async () => {
