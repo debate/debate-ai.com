@@ -6,11 +6,11 @@ import type { UpcomingTournament } from "../client";
 import { TournamentHeatmap } from "../heatmap/TournamentHeatmap";
 import { UNKNOWN_STATE, stateName, type StateCount } from "../us-states";
 
-/** What the toggle says about the selection: "All states", one name, or a count. */
+/** What the toggle says about the selection: "All", one name, or a count. */
 export function stateSummary(selected: readonly string[]): string {
-  if (selected.length === 0) return "All states";
+  if (selected.length === 0) return "All";
   if (selected.length === 1) return stateName(selected[0]);
-  return `${selected.length} states`;
+  return String(selected.length);
 }
 
 /** The new selection after `code` is pressed: added when absent, removed when present. */
@@ -63,10 +63,12 @@ export function StatePicker({
           <button
             type="button"
             onClick={() => onChange([])}
+            title="Clear states"
+            aria-label="Clear states"
             className="inline-flex h-9 items-center gap-1 rounded-md px-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
             <X aria-hidden className="size-3.5" />
-            Clear states
+            Clear
           </button>
         )}
       </div>
