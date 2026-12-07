@@ -24,10 +24,17 @@ PR #2577.)
             none in the changed files: the known journal/docs (`content/journal`, `ld-ethics.mdx` missing), help-docs,
             videos sidebar, webview `routes` / dock menu / readme-media, `workspace-imports` and two rankings tests
             (`package-exports`, `profile-program-strength`). No lint script is configured.
+      - [x] CI Vitest on the PR (merged with master `ab8eeb5`): 38 failed in 29 files. That's the list above plus
+            `debate-webview/test/components/admin/admin-dashboard.test.tsx` (3 tests), which fails on master too: the admin
+            code and tests are identical there, and this diff doesn't touch them. CI's Workers Builds is red on every open
+            PR, including docs-only #2577.
       - [ ] PR review (PR #2586).
 - [ ] Follow-up (needs a product call): no Restore UI since #2542, although `POST /api/settings/saved-data` still
       reads an export back (fill-only). It needs a decision on where account-wide actions live, the same open question
       as the 2026-12-06 f follow-up.
+- [ ] Follow-up (pre-existing on master): `admin-dashboard.test.tsx` expects the "Accounts, videos, the debate card
+      library and imports" intro, the "Moderation" heading and the "YouTube channel sync" label, but the dashboard no longer
+      renders any of them. The tests need updating to the current admin layout, or the copy needs restoring.
 - [ ] Follow-up: per-tool (`?export=tool`) and per-table (`?export=sql`) exports have no link. A tool page could
       offer its own export from `ToolPageHeader`, which needs a design call on where that sits.
 
