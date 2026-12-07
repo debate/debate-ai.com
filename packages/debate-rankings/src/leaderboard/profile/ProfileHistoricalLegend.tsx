@@ -2,10 +2,12 @@
  * @fileoverview The "Historical legend" section of a school profile: every
  * record of a school's past, under one heading. A college lists its program
  * strength by season and its NDT and CEDA record; a high school lists its
- * program strength by season (each event's best ranked entries since
- * 2015-16), then its Tournament of Champions and NDCA national championship
- * finishes in one year-sorted list, then the greatest high school teams of
- * all time in Policy, LD and PF with this school's own highlighted.
+ * program strength by season beside one merged list of championship finishes
+ * (TOC, NDCA, Barkley, Cal, Glenbrooks) and each event's best ranked entries
+ * since 2015-16, then the greatest high school teams of all time in Policy,
+ * LD and PF with this school's own highlighted. Schools with nationals only
+ * (no strength series) still get the standalone nationals card from
+ * {@link ProfileSchoolStrength}.
  * @module leaderboard/profile/ProfileHistoricalLegend
  */
 
@@ -14,7 +16,6 @@
 import { History } from "lucide-react"
 import { ProfileCollegeHistory } from "./ProfileCollegeHistory"
 import { ProfileHsAllTimeTeams } from "./ProfileHsAllTimeTeams"
-import { ProfileNationalsHistory } from "./ProfileNationalsHistory"
 import { ProfileSchoolStrength } from "./ProfileSchoolStrength"
 import type { ProfileEntry, SchoolLevels } from "./rankingProfileHelpers"
 
@@ -43,7 +44,6 @@ export function ProfileHistoricalLegend({
       {levels.highSchool && (
         <>
           <ProfileSchoolStrength school={school} entries={entries} />
-          <ProfileNationalsHistory school={school} />
           <ProfileHsAllTimeTeams school={school} />
         </>
       )}
