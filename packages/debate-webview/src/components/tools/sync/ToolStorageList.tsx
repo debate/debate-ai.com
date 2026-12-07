@@ -17,9 +17,10 @@
  * (`/debate`) have no catalog entry, so they are added as their own "Rounds"
  * group (`withStoragePagesOutsideCatalog`).
  *
- * A signed-in row for a tool with one synced collection also links
- * **Manage**, which opens that collection's list in "Saved to your account"
- * (`row.manageHref`, `/settings?manage=tools:<collection>#saved-data`).
+ * A signed-in row also links **Manage** when one list in "Saved to your
+ * account" holds the tool's records (`row.manageHref`): its SQL items
+ * (`/settings?manage=items:docs#saved-data`, `more:tournamentResults`…) or its
+ * one synced collection (`tools:<collection>`).
  *
  * Collapsed by default under a `<details>` so it doesn't push the rest of
  * General down. Reads sync state through `useToolSyncSnapshot` (never the

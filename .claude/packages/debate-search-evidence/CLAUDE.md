@@ -88,6 +88,11 @@ needs `OPENCASELIST_API_KEY` or `CASELIST_USERNAME`/`CASELIST_PASSWORD`; in the 
   import `toolRecordCollections.ts`, and `sign-in-prompt.ts` is imported by tool
   packages that have no DOM in their tests. No React, no `next/*`, and no
   `fetch` outside `tool-records-client.ts`.
+- **`tool-record-pull-state.ts` is the "first pull finished" signal.** The app's
+  `useToolRecordSync` reports each collection's merge there; deep-linked panels
+  in other packages read it before calling a record missing. Its idle default
+  is `"unchecked"`, never `"pending"`, so a panel with no sync running never
+  waits forever — keep it that way.
 - **Never let a sync failure block a local write.** A mirror call returns
   immediately and swallows its error; a store applies locally first, always.
 - **Sample records never sync.** `sampleRecords.ts` seeds the demo "Load

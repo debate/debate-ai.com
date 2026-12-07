@@ -1,3 +1,32 @@
+# Account data & tool integration (scheduled run, 2026-12-07 b)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the SQL-tool part of the 2026-12-06 i follow-up: SQL-table tools get no Manage link. (Synced the tracker:
+PR #2528 merged 2026-12-07; PR #2536 holds the outcome-chart / flow-summaries follow-up; the `getDebate` follow-up
+is closed as not needed, see that entry.)
+
+- [ ] **SQL tools link to their Saved to your account list** (branch `claude/gifted-babbage-73ep3p`, PR #2537, started
+      2026-12-07): `TOOL_SQL_MANAGE_TARGETS` + `toolManageHref` in
+      `packages/debate-webview/src/lib/tools/tool-storage-overview.ts`. Signed in, "Where each tool saves" shows
+      **Manage** for the Reason Editor (`items:docs`), Word Count (`items:wordCountRounds`), Practice vs AI
+      (`items:practiceRounds`), AI Judge Decision (`items:judgeDecisions`), Speech Documents (`items:speeches`) and
+      Standings (`more:tournamentResults`). A tool's main SQL list wins over its synced collections; single-collection
+      synced tools keep `tools:<collection>`.
+      - [x] Acceptance: each listed tool links its list while signed in; nothing signed out; `/debate`,
+            `/practice/debates`, contacts and notifications (several lists / no list) get none; a target is only used
+            for a tool the storage map backs with SQL.
+      - [x] Tests: `tool-storage-overview.test.ts` (4 new cases, 1 updated); app `saved-data-tool-storage.test.ts`
+            checks every target's key exists in `SAVED_DATA_KINDS` / `SAVED_SQL_TOOLS` for the same tool, and that
+            every single-list work kind in the catalog has a target (4 fail without the change).
+      - [x] Docs: `features/app-ui.mdx`, dev-docs `packages/debate-webview.mdx` (Known gap narrowed).
+      - [x] `bun run typecheck` (33/33) and `bun run build` pass. `bun run test`: 33 failed tests in 26 files, none in
+            the changed files — the pre-existing journal-content, docs, videos sidebar, routes, readme-media and
+            `storage-key-coverage` failures (spot-checked two on the base commit: same failures).
+      - [ ] Reviewed and merged (In Progress until then).
+- [ ] Follow-up (remaining from the 2026-12-06 i follow-up): multi-collection tools (Prep, the video library,
+      Coaching) and SQL items across several lists (`/debate` flows + rounds, `/practice/debates`) still get no
+      Manage link; needs either a per-tool "primary list" choice (product call) or opening several lists at once.
+
 # Account data & tool integration (scheduled run, 2026-12-07)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -19,7 +48,7 @@ PR #2528 has `CoachMaterialsPanel`, and PR #2529 the deleted-doc follow-up.
             and `bun run build` (5/5) pass; `bun run test` has 31 failing files, none in `debate-practice-drills`
             (missing `content/journal` and `ld-ethics.mdx`, rankings, videos sidebar, webview — tracked below).
       - [x] Reviewed and merged (PR #2532). This entry was lost in the merge and is restored here.
-- [ ] Follow-up: `VulnerabilityChartsPanel` (`?outcomeRound=`) and `FlowSummariesPanel` (`/summaries?round=`) still
+- [ ] Follow-up (taken by PR #2536): `VulnerabilityChartsPanel` (`?outcomeRound=`) and `FlowSummariesPanel` (`/summaries?round=`) still
       show their note before the shared tool-record sync (`debate-search-evidence` `account-sync`) settles — it has
       no completion signal a panel can read. Needs that sync to expose a "first pull finished" event or promise.
 - [ ] Follow-up: `bun run test` needs `git submodule update --init` (`packages/debate-rankings-sync-data`), else
@@ -31,7 +60,8 @@ Idea: "integrate all the tools, user settings, link flows/docs/debates to users 
 Takes the first part of PR #2522's follow-up: the dev-docs `debate-speech-writer` Known gap "the 'not on this device'
 note shows before the account merge settles" for coach materials. (Also synced: PR #2522 has merged.)
 
-- [ ] **Coach material deep links wait for the account merge** (branch `claude/gifted-babbage-3wle3f`, PR #2528):
+- [x] **Coach material deep links wait for the account merge** (branch `claude/gifted-babbage-3wle3f`, PR #2528,
+      merged 2026-12-07):
       `CoachMaterialsPanel` uses `useCoachMaterialsSync`'s existing `ready` / `synced` flags. While the one-time
       merge runs, a `?material=<id>` that isn't here yet shows "Looking for the linked material in your account…";
       after it settles the note says the material isn't on this device or in your account, or that the account
@@ -45,7 +75,7 @@ note shows before the account merge settles" for coach materials. (Also synced: 
             `bun run typecheck` / `bun run test` fail in this checkout only because the
             `packages/debate-rankings-sync-data` git submodule isn't initialized (every typecheck error is a missing
             `debate-rankings-sync-data/config/*.json` import); no failure is in `debate-speech-writer`.
-      - [ ] Reviewed and merged (In Progress until then).
+      - [x] Reviewed and merged (PR #2528).
 - [ ] Follow-up (remaining from #2522's follow-up): the outcome-chart (`VulnerabilityChartsPanel`) and
       practice-rounds deep links in `debate-practice-drills` keep their own `useLinkedItem` copy without
       `settled` / `pending`; each needs its sync hook to expose `settled` and the hook copy to take it, as
@@ -88,6 +118,7 @@ takes a new slice of "surface tools in the UI": a tool's storage row had no path
 - [ ] Follow-up: tool pages (e.g. `ToolPageHeader`) could link to their own Manage list with
       `buildSavedDataManageHref`; needs a design call on where in the header it sits.
 - [ ] Follow-up: multi-collection tools (Prep, the video library, Coaching) and SQL-table tools get no Manage link.
+      → SQL tools with one list taken by the 2026-12-07 b run; the rest is tracked there.
       Mapping a tool href to its More saved work keys (`SAVED_SQL_TOOLS` hrefs on the server) or opening several Tool
       data lists at once would cover them.
 
@@ -127,7 +158,9 @@ Takes the 2026-12-06 h follow-up above (no open PR held it).
       - [x] Also fixes master's typecheck: `saved-tool-record-items.test.ts` used `PLAYLIST_ID_MAX` without importing it.
       - [x] Reviewed and merged (PR #2529). CI's 26 failing Vitest files and the Workers Builds failure are identical
             on master (see the 2026-12-06 g follow-up).
-- [ ] Follow-up: `getDebate` (a single round) doesn't check the linked doc; only Debate History's list does.
+- [x] Follow-up: `getDebate` (a single round) doesn't check the linked doc; only Debate History's list does.
+      Closed as not needed (2026-12-07 b run): `getDebate` is only read by the judge, concede and debrief handlers,
+      none of which return `savedDocId` to the browser, so a stale link there is never shown.
 
 # Account data & tool integration (scheduled run, 2026-12-06 n)
 

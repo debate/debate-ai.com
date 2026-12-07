@@ -26,6 +26,11 @@
  *    watcher as it finishes.
  * 3. Only then does the watcher start, so it cannot race the merge's writes.
  *
+ * Alongside, it reports each collection's pull to `tool-record-pull-state`, so
+ * a panel opened from a deep link can wait for its collection before saying
+ * the linked record isn't here: pending while the session loads and the merge
+ * runs, then "checked" or "unchecked" per collection; signed out resets it.
+ *
  * @module lib/hooks/useToolRecordSync
  */
 
@@ -46,6 +51,12 @@ import {
   type ToolRecordFlushResult,
 } from "@debate-ai/research-evidence/src/account-sync/tool-record-auto-sync"
 import { setSignedIn } from "@debate-ai/research-evidence/src/account-sync/sign-in-prompt"
+import {
+  beginToolRecordPull,
+  finishToolRecordPull,
+  markToolRecordCollectionPulled,
+  resetToolRecordPull,
+} from "@debate-ai/research-evidence/src/account-sync/tool-record-pull-state"
 import { useSession } from "./useSession"
 import { publishToolSyncSnapshot, resetToolSyncSnapshot } from "../tools/tool-sync-store"
 import { TOOL_SYNC_HYDRATED_KEY } from "../tools/tool-sync-last-merge"
@@ -156,16 +167,29 @@ export function useToolRecordSync(): ToolRecordSyncState {
   }, [isAuthenticated])
 
   useEffect(() => {
-    if (isLoading || !isAuthenticated) return
+    // A session still loading may yet be signed in, so deep-linked panels wait
+    // rather than call their record missing a moment before the merge starts.
+    if (isLoading) {
+      beginToolRecordPull()
+      return
+    }
+    if (!isAuthenticated) {
+      resetToolRecordPull()
+      return
+    }
 
     const now = Date.now()
     const forced = resyncNonce > 0
     if (!forced && hydratedRecently(now)) {
+      // Another document in this tab (the shell or a dock frame) reconciled
+      // within the TTL, so what is in local storage already includes the account.
+      finishToolRecordPull(true)
       setReconciled(true)
       return
     }
     if (runningRef.current) return
     runningRef.current = true
+    beginToolRecordPull()
 
     let cancelled = false
     void (async () => {
@@ -180,7 +204,9 @@ export function useToolRecordSync(): ToolRecordSyncState {
       // merging cached responses rather than making a request per collection.
       for (const collection of TOOL_RECORD_COLLECTIONS) {
         if (cancelled) return
-        merged.push(await hydrateToolRecords(collection.key, { accountId: accountIdRef.current }))
+        const result = await hydrateToolRecords(collection.key, { accountId: accountIdRef.current })
+        merged.push(result)
+        markToolRecordCollectionPulled(collection.key, result.synced)
         // Baseline the watcher per collection, as soon as that collection is
         // reconciled: everything in the store at this moment either came from
         // the account or was just pushed to it, so the first flush sends only
@@ -195,6 +221,7 @@ export function useToolRecordSync(): ToolRecordSyncState {
       // failing) is not current: leaving it unmarked lets the next page load
       // try again instead of skipping the account for the next ten minutes.
       if (!merged.some(serverFailed)) markHydrated(Date.now())
+      finishToolRecordPull(false)
       setResults(merged)
       setReconciled(true)
       runningRef.current = false
@@ -204,7 +231,10 @@ export function useToolRecordSync(): ToolRecordSyncState {
       // only catches something unexpected, and a browser that can't reach the
       // account still has every tool working against its local store.
       runningRef.current = false
-      if (!cancelled) setReconciled(true)
+      if (!cancelled) {
+        finishToolRecordPull(false)
+        setReconciled(true)
+      }
     })
 
     return () => {
@@ -274,6 +304,7 @@ export function useToolRecordSync(): ToolRecordSyncState {
     publishToolSyncSnapshot({ enabled: isAuthenticated, reconciled, results, resync })
   }, [isAuthenticated, reconciled, results, resync])
   useEffect(() => resetToolSyncSnapshot, [])
+  useEffect(() => resetToolRecordPull, [])
 
   return { enabled: isAuthenticated, reconciled, results, resync }
 }
