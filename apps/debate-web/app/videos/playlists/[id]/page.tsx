@@ -1,11 +1,9 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 import { notFound } from "next/navigation"
-import { videoPlaylistLibraryPath } from "@debate-ai/videos"
+import { SharedPlaylistView } from "@debate-ai/videos"
 import { getDBFromContext } from "@/lib/database/context"
 import { getUserId } from "@/lib/auth/session"
 import { resolvePlaylistAccess } from "@/lib/video-playlists/queries"
-import { SharedPlaylistVideos } from "./_components/SharedPlaylistVideos"
 
 /** Live playlist + session, so it is rendered per request. */
 export const dynamic = "force-dynamic"
@@ -46,46 +44,7 @@ export default async function SharedPlaylistPage({ params }: PageProps) {
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-10">
-      {!playlist.isPublic ? (
-        <p role="status" className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-          This playlist is private. Only you can see it.
-          {isOwner ? " Turn on “Make this playlist public” on My Playlists to share the link." : ""}
-        </p>
-      ) : null}
-
-      <header className="space-y-2">
-        <p className="text-sm text-muted-foreground">
-          <Link href="/videos/favorites" className="underline-offset-2 hover:underline">
-            My Playlists
-          </Link>
-          {" · "}
-          Shared playlist
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight">{playlist.name}</h1>
-        <p className="text-sm text-muted-foreground">
-          {playlist.videoIds.length} {playlist.videoIds.length === 1 ? "video" : "videos"}
-          {playlist.ownerName ? ` · by ${playlist.ownerName}` : ""}
-          {isOwner ? " · you own this playlist" : ""}
-        </p>
-        {isOwner ? (
-          <p className="text-sm">
-            <Link
-              href={videoPlaylistLibraryPath(playlist.id)}
-              className="font-medium text-primary underline-offset-2 hover:underline"
-            >
-              Open in My Playlists
-            </Link>
-            <span className="text-muted-foreground"> to rename it, change its videos or its sharing.</span>
-          </p>
-        ) : null}
-      </header>
-
-      <section className="mt-8" aria-labelledby="shared-playlist-videos">
-        <h2 id="shared-playlist-videos" className="sr-only">
-          Videos in this playlist
-        </h2>
-        <SharedPlaylistVideos videoIds={playlist.videoIds} />
-      </section>
+      <SharedPlaylistView playlist={playlist} isOwner={isOwner} />
     </main>
   )
 }

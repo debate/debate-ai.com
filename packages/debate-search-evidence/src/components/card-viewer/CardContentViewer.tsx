@@ -1,6 +1,7 @@
 /**
  * @fileoverview Full content viewer for research evidence cards.
- * Supports an Embiggen toggle (highlighting only, or the whole card) and year-based color coding.
+ * Supports an Embiggen toggle (highlighting only, or the whole card) and
+ * References-style structured cite chrome (authors yy — quals + full citation).
  */
 
 "use client"
@@ -12,7 +13,13 @@ import { Card, CardContent } from "../../ui/primitives/card"
 import { Button } from "../../ui/primitives/button"
 import { Eye, ExternalLink, FileText } from "lucide-react"
 import { SourceArticlePanel } from "./SourceArticlePanel"
-import { MIN_HIGHLIGHTED_WORDS, citationDetail, countHighlightedWords, extractAuthor, extractYear, stripDuplicateHeader, stripAuthorFromBody } from "../../lib/card-content"
+import {
+  MIN_HIGHLIGHTED_WORDS,
+  countHighlightedWords,
+  stripDuplicateHeader,
+  stripAuthorFromBody,
+  structureCardCite,
+} from "../../lib/card-content"
 import { findCardSourceUrl } from "../../lib/card-source-url"
 import { describeSourceUrlStatus, type SourceUrlCheck } from "../../lib/source-url-status"
 import { SourceUrlStatusIcon } from "./SourceUrlStatusIcon"
@@ -102,12 +109,17 @@ interface CardContentViewerProps {
  * citation information, view mode controls, and formatted content.
  * Renders a short prompt when no card is selected.
  *
+ * Cite chrome follows the Synergy References panel shape: authors + year tick,
+ * an em-dash qualification, then the full citation and DOI/source link. The
+ * regex parser in `@debate-ai/card-parser` turns Verbatim `[…]` / `{…}` dumps
+ * into those fields so the panel no longer prints the raw author block.
+ *
  * The stored card markup opens with its own tag heading and citation line, so
  * the header here and the body below it were showing the same two lines twice
  * — the second time in bold, as the card's own heading. The header is treated
- * as the one place those belong: {@link citationDetail} drops a full citation
- * that only repeats the author line, and {@link stripDuplicateHeader} removes
- * the opening blocks of the body that the header already says.
+ * as the one place those belong: {@link structureCardCite} builds the lines,
+ * and {@link stripDuplicateHeader} removes the opening blocks of the body that
+ * the header already says.
  *
  * When the card names a source web page ({@link findCardSourceUrl}), the header
  * offers to open it in a new tab — the button leads with a
@@ -155,16 +167,17 @@ export function CardContentViewer({
     )
   }
 
-  // Extract author and year from citation
-  const author = extractAuthor(selectedResult.cite_short)
-  const year = extractYear(selectedResult.year, selectedResult.cite_short)
-  const authorLine = [author, year].filter(Boolean).join(" ")
-  const cite = citationDetail(selectedResult.cite, authorLine)
+  const structured = structureCardCite(selectedResult.cite, selectedResult.cite_short, selectedResult.year)
+  const author = structured.authors
+  const year = structured.yearTick
+  const authorLine = structured.who
+  const citeForDedup = [structured.qualification, structured.citation].filter(Boolean).join(" — ")
   const html = stripAuthorFromBody(
-    stripDuplicateHeader(selectedResult.html, [selectedResult.tag, authorLine, cite]),
+    stripDuplicateHeader(selectedResult.html, [selectedResult.tag, authorLine, citeForDedup, selectedResult.cite, selectedResult.cite_short]),
     author,
   )
   const sourceUrl = showSourceControls ? findCardSourceUrl(selectedResult) : null
+  const citeHref = structured.url || sourceUrl
   const showArticle = sourceUrl !== null && articleUrl === sourceUrl
   // Embiggen on shows only the highlighting; underlining stands in only for a
   // card with next to no highlighting. Embiggen off shows the whole card.
@@ -185,13 +198,14 @@ export function CardContentViewer({
         <Card>
           <CardContent className="p-6 space-y-4">
             {/* Header with tag and view mode selector */}
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold">{selectedResult.tag}</h3>
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-lg font-semibold leading-snug">{selectedResult.tag}</h3>
               <Button
                 variant={embiggen ? "secondary" : "outline"}
                 size="sm"
                 role="switch"
                 aria-checked={embiggen}
+                className="shrink-0"
                 title={embiggen ? "Embiggen on: only the highlighting is shown" : "Embiggen off: the whole card is shown"}
                 onClick={() => {
                   playUISoundEffect("shutter")
@@ -203,12 +217,14 @@ export function CardContentViewer({
               </Button>
             </div>
 
-            {/* Citation info */}
-            <div className="space-y-2">
-              <p className="text-sm">
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
-                  {author}
-                </span>
+            {/* References-style cite: Authors yy — quals, then full citation + DOI */}
+            <div className="space-y-1.5" data-testid="structured-cite" title={`${wordCount} words`}>
+              <p className="text-sm leading-snug" data-reference-byline="">
+                {author && (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                    {author}
+                  </span>
+                )}
                 {year && (
                   <>
                     {" "}
@@ -219,10 +235,31 @@ export function CardContentViewer({
                     </span>
                   </>
                 )}
+                {structured.qualification && (
+                  <span className="text-muted-foreground">
+                    {" — "}
+                    {structured.qualification.replace(/\.$/, "")}.
+                  </span>
+                )}
               </p>
-              {cite && <p className="text-sm text-muted-foreground">{cite}</p>}
-              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <span className="mr-auto">{wordCount} words</span>
+              {(structured.citation || citeHref) && (
+                <p className="text-sm text-muted-foreground" data-reference-citation="">
+                  {structured.citation}
+                  {structured.citation && citeHref ? " " : null}
+                  {citeHref && (
+                    <a
+                      href={citeHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="break-all underline hover:text-foreground"
+                      title={citeHref}
+                    >
+                      {structured.linkLabel || citeHref.replace(/^https?:\/\//, "")}
+                    </a>
+                  )}
+                </p>
+              )}
+              <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-muted-foreground">
                 <CardStarRating cardId={selectedResult.id} />
                 {sourceUrl && (
                   <>

@@ -44,22 +44,24 @@ ProseMirror engine, Verbatim `.docx` interop (lossless round-trip, encrypted-fil
 decryption, the native `.cmir` format, the `cardmirror-read` headless CLI/MCP server), and
 a React editor shell sized for the site's speech-doc and `/reason-editor` surfaces.
 
-Its engine is assembled from the `debate-editor-cm` submodule (upstream Debate Editor),
-`patches/debate-ai.patch`, and `overlay/` into a committed `src/` (font binaries
-git-ignored) so Codecov can map executed lines without a submodule checkout.
-`upstream.json` pins the upstream commit; `bun run assemble` / `scripts/sync-upstream.mjs`
-refreshes `src/`, `bun run sync-upstream:save` records edits made in `src/`, and
-`bun run sync-upstream` rebases onto a newer submodule commit.
+Its engine is assembled from the vendored CardMirror package `debate-editor-cm`
+(`@debate-ai/cardmirror`), `patches/debate-ai.patch`, and `overlay/` into a committed
+`src/` (font binaries git-ignored) so Codecov can map executed lines. `upstream.json`
+pins the upstream commit; `bun run assemble` / `scripts/sync-upstream.mjs` refreshes
+`src/`, `bun run sync-upstream:save` records edits made in `src/`, and
+`bun run sync-upstream` rebases onto a newer vendored commit.
 
-## debate-editor-cm (git submodule)
+## debate-editor-cm (`@debate-ai/cardmirror`)
 
-`debate-editor-cm` is a git submodule of upstream Debate Editor,
-[debate/debate-editor](https://github.com/debate/debate-editor), kept as upstream ships it
-and outside the bun workspace (it is a Vite app with its own toolchain). `debate-editor` is
-its only adapter: the former `debate-editor-cm-adapter` package was merged into it, so
-Debate Editor's schema, `.docx` import/export and native `.cmir` format, plus
-`importDocx(file)`, `exportDocxBlob(doc)`, `outlineOf(doc)` and `cardsOf(doc)`, all come
-from `@debate-ai/editor/engine`.
+`debate-editor-cm` is the vendored [CardMirror](https://github.com/ant981228/cardmirror)
+source (also forked as [debate/debate-editor](https://github.com/debate/debate-editor)),
+committed in-tree as workspace package `@debate-ai/cardmirror`. It used to be a git
+submodule; ingesting it removed the external checkout. `debate-editor` is its adapter:
+the former `debate-editor-cm-adapter` package was merged into it, so Debate Editor's
+schema, `.docx` import/export and native `.cmir` format, plus `importDocx(file)`,
+`exportDocxBlob(doc)`, `outlineOf(doc)` and `cardsOf(doc)`, all come from
+`@debate-ai/editor/engine`. Codecov reports `packages/debate-editor-cm/src/**` under the
+`debate-editor-cm` component.
 
 ## debate-emails
 

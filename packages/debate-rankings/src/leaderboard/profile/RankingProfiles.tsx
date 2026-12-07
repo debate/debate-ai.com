@@ -104,8 +104,7 @@ function SchoolMascot({ school, className = "h-[230px] w-auto" }: { school: stri
 }
 
 const rating = formatSiteRating
-const percent = (n: number | null) =>
-  n === null ? "—" : `${Number.isInteger(n) ? n : n.toFixed(1)}%`
+const percent = (n: number | null) => (n === null ? "—" : `${Math.round(n)}%`)
 
 /** One labelled number tile. */
 function Stat({ label, value }: { label: string; value: ReactNode }) {
@@ -242,14 +241,28 @@ function RecordStat({ label, value }: { label: string; value: ReactNode }) {
 }
 
 /** One category of record stats: a caption over a row of cells split by dividers. */
-function StatBand({ title, tone, children }: { title: string; tone: "light" | "dark"; children: ReactNode }) {
+function StatBand({
+  title,
+  tone,
+  columns = 4,
+  children,
+}: {
+  title: string
+  tone: "light" | "dark"
+  columns?: 3 | 4
+  children: ReactNode
+}) {
   return (
     <section
       aria-label={title}
       className={`border-t ${tone === "dark" ? "bg-muted/40" : ""}`}
     >
       <h3 className="px-4 pt-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{title}</h3>
-      <div className="grid grid-cols-2 divide-border sm:grid-cols-4 sm:divide-x [&>*]:border-border max-sm:[&>*:nth-child(odd)]:border-r max-sm:[&>*:nth-child(n+3)]:border-t">
+      <div
+        className={`grid grid-cols-2 divide-border sm:divide-x [&>*]:border-border max-sm:[&>*:nth-child(odd)]:border-r max-sm:[&>*:nth-child(n+3)]:border-t ${
+          columns === 3 ? "sm:grid-cols-3" : "sm:grid-cols-4"
+        }`}
+      >
         {children}
       </div>
     </section>
@@ -362,7 +375,7 @@ function TeamRecordCard({
       <h2 className="sr-only">
         {datasetLabel} · rank {entry.rank} of {fieldSize}
       </h2>
-      <StatBand title="Standing" tone="light">
+      <StatBand title="Standing" tone="light" columns={3}>
         <RecordStat
           label={`Rating · ${datasetLabel}`}
           value={
@@ -374,7 +387,6 @@ function TeamRecordCard({
         />
         <RecordStat label={`Rank of ${fieldSize}`} value={`#${entry.rank}`} />
         <RecordStat label="Rank Nationally" value={topPercent === null ? "—" : `Top ${percent(Math.max(topPercent, 0.1))}`} />
-        <RecordStat label="Matches" value={entry.matches} />
       </StatBand>
       {/* The monthly snapshots' line; hidden until the team has a saved month. */}
       {monthly && (

@@ -262,3 +262,22 @@ describe("useJudgeDecisions live update", () => {
     expect(result.current.groups).toHaveLength(1);
   });
 });
+
+describe("useJudgeDecisions settled", () => {
+  it("is false while the account merge runs and true once it resolves", async () => {
+    let resolve: (records: JudgeDecisionRecord[] | null) => void = () => {};
+    listOverride.current = () => new Promise((r) => (resolve = r));
+    const result = await render();
+    expect(result.current.settled).toBe(false);
+    await flush(() => resolve([]));
+    expect(result.current.settled).toBe(true);
+    expect(result.current.synced).toBe(true);
+  });
+
+  it("is true after a failed or signed-out merge", async () => {
+    listOverride.current = () => Promise.reject(new Error("offline"));
+    const result = await render();
+    expect(result.current.settled).toBe(true);
+    expect(result.current.synced).toBe(false);
+  });
+});

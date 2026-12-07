@@ -299,6 +299,10 @@ const NOT_LOCAL_STORAGE = new Set([
   // and route key for rows in the `rebuttal_drills` / `topic_notes` D1 tables, not stores.
   "rebuttalDrills",
   "topicNotes",
+  // Settings → Saved to your account work kind for Online Challenges rounds (`ONLINE_DEBATES_KEY` in
+  // apps/debate-web/lib/saved-data/saved-online-debates.ts): the Manage route / Export all key for rows the caller
+  // sent or was challenged to in the `debate_challenges` D1 table, never written to the browser.
+  "onlineDebates",
   // Speech Decider prompt section key (`AS_GIVEN_KEY` in packages/debate-videos/src/lib/speech-decider.ts), not a store.
   "as_given",
   // Worker env-var names read through `readKey` → `getEnv` in apps/debate-web/lib/admin/amplitude-users.ts. The scan
@@ -325,10 +329,11 @@ const AWAITING_DECISION = new Set([
 ]);
 
 /**
- * Keys that only exist in the Debate Editor's upstream source: the
- * `debate-editor-cm` submodule and the `debate-editor/src` that
- * `sync-upstream.mjs` assembles from it. CI has both; a checkout without the
- * submodule does not, so these are not called stale when that source is absent.
+ * Keys that only exist in the Debate Editor's upstream source: vendored
+ * CardMirror in `debate-editor-cm` and the `debate-editor/src` that
+ * `sync-upstream.mjs` assembles from it. CI has both; a checkout that somehow
+ * lacks the vendored tree does not, so these are not called stale when that
+ * source is absent.
  */
 const EDITOR_ONLY = new Set([
   "cm-save-heal-log",

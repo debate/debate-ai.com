@@ -19,8 +19,11 @@
  * A `?entry=` query param (`buildSpeechSendOpenHref`) names one entry by its
  * own `id` — the link Settings → Saved to your account puts on each
  * sent-speech row. That entry is outlined and scrolled into view once it
- * renders (possibly after the account merge adopts it); while no entry on
- * this device has that id, a short note says so.
+ * renders (possibly after the account merge adopts it). Until
+ * `useSpeechSendLogSync`'s one-time account merge has settled, an id that
+ * isn't here yet shows "Looking for the linked sent speech in your account…";
+ * once settled the note says it isn't on this device or in your account, or
+ * that the account couldn't be checked (signed out / offline).
  *
  * Above the list, "Fallacy hints across your sent speeches" runs the offline
  * fallacy heuristic (`FallacyFrequencySummary` from `debate-speech-writer`)
@@ -56,7 +59,7 @@ function formatSentAt(sentAt: number): string {
 export function SpeechSendLogPanel() {
   const [entries, setEntries] = useState<SpeechSendLogEntry[]>([])
   const [loaded, setLoaded] = useState(false)
-  const { synced, removeEntry, clearAll } = useSpeechSendLogSync()
+  const { synced, settled, removeEntry, clearAll } = useSpeechSendLogSync()
 
   useEffect(() => {
     let cancelled = false
@@ -122,7 +125,11 @@ export function SpeechSendLogPanel() {
 
       {loaded && linkedEntryId !== null && !linkedEntryFound && (
         <p role="status" className="mb-4 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
-          The linked sent speech isn't on this device. It may still be syncing from your account, or it was removed.
+          {!settled
+            ? "Looking for the linked sent speech in your account…"
+            : synced
+              ? "The linked sent speech isn't on this device or in your account. It may have been removed."
+              : "The linked sent speech isn't on this device, and your account couldn't be checked (signed out or offline)."}
         </p>
       )}
 

@@ -235,9 +235,9 @@ describe("loadRankingDataset", () => {
     });
     const { entries } = await loadRankingDataset("hscx", 2020);
     expect(entries.map((e) => [e.school, formatSiteRating(e.adjustedRating), e.rank])).toEqual([
-      ["Balanced", "10.0", 1],
-      ["Lopsided", "9.9", 2],
-      ["Weak", "6.6", 3],
+      ["Balanced", "10", 1],
+      ["Lopsided", "9", 2],
+      ["Weak", "7", 3],
     ]);
   });
 
