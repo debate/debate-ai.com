@@ -1,0 +1,2393 @@
+diff --git a/node_modules/loro-prosemirror/dist/index.cjs b/node_modules/loro-prosemirror/dist/index.cjs
+index 74c4b30..84cebde 100644
+--- a/node_modules/loro-prosemirror/dist/index.cjs
++++ b/node_modules/loro-prosemirror/dist/index.cjs
+@@ -28,6 +28,82 @@ function updateLoroToPmState(doc, mapping, editorState, containerId) {
+ 	if (isInit) doc.commit({ origin: "sys:init" });
+ 	else doc.commit({ origin: "loroSyncPlugin" });
+ }
++/**
++ * CardMirror patch: heal schema-invalid containers at materialization
++ * instead of silently dropping them. Concurrent CRDT merges can hollow
++ * a container's children list (e.g. a card that lost its tag element
++ * but kept its bodies) — the upstream catch dropped the ENTIRE node,
++ * silently deleting surviving content on every reconstructing peer.
++ * Deterministic by construction: the synthesized head derives its id
++ * from the stable container id, so every peer heals identically; the
++ * session's leader-gated repair pass then canonicalizes the sentinel
++ * id, and that ordinary synced transaction writes the head back into
++ * the CRDT. Empty required-content containers stay dropped — the
++ * union of concurrent deletes reads as "gone", and there is nothing
++ * inside to lose. Anything the narrow heal can't fix falls back to
++ * the upstream drop.
++ */
++const CARDMIRROR_HEAL_ID_PREFIX = "crdt-heal-";
++function cardmirrorHealInvalidNode(schema, nodeName, attrs, children, containerId) {
++	const HEAD_OF = { card: "tag", analytic_unit: "analytic" };
++	const head = HEAD_OF[nodeName];
++	if (head) {
++		if (children.length === 0) return null;
++		try {
++			const hasHead = children[0].type.name === head;
++			const first = hasHead
++				? children[0]
++				: schema.node(head, { id: CARDMIRROR_HEAL_ID_PREFIX + String(containerId) });
++			const tail = [];
++			for (let i = hasHead ? 1 : 0; i < children.length; i++) {
++				const child = children[i];
++				if (child.type.name === head) {
++					// Duplicate mid-tail head — the degraded-leader corner:
++					// with presence down, several "leaders" can each write
++					// their blank head back concurrently and the merged list
++					// carries two. An EMPTY duplicate is dropped (it holds
++					// nothing); one that somehow carries text is demoted to
++					// a body so nothing typed is ever lost. Deterministic,
++					// so every peer converges on the same single-head node.
++					if (child.content.size === 0) continue;
++					tail.push(schema.node("card_body", null, child.content));
++					continue;
++				}
++				tail.push(child);
++			}
++			return schema.node(nodeName, attrs, [first, ...tail]);
++		} catch {
++			return null;
++		}
++	}
++	if (nodeName === "table_cell" || nodeName === "table_header") {
++		try {
++			return schema.node(nodeName, attrs, [schema.node("paragraph")]);
++		} catch {
++			return null;
++		}
++	}
++	if (nodeName === "table_row" || nodeName === "table") {
++		// Ragged-table command detonation (seed-51 soak, 2026-08-15): a
++		// client without the table-guard runs addRowAfter on a ragged
++		// table and nests an empty table_row INSIDE the trailing row;
++		// the invalid state lands in the CRDT. Dropping the whole node
++		// (the pre-heal behavior) threw away the row's legitimate cells
++		// on every remote peer; salvaging the type-legal children keeps
++		// them, renders deterministically on every patched peer, and
++		// leaves healing the CRDT itself to doc-repair's structural
++		// pass on the originating peer.
++		const allow = nodeName === "table" ? ["table_row"] : ["table_cell", "table_header"];
++		try {
++			const kept = children.filter((c) => allow.includes(c.type.name));
++			if (kept.length === 0) return null;
++			return schema.node(nodeName, attrs, kept);
++		} catch {
++			return null;
++		}
++	}
++	return null;
++}
+ function createNodeFromLoroObj(schema, obj, mapping) {
+ 	let retval = mapping.get(obj.id) ?? null;
+ 	if (retval != null) return retval;
+@@ -41,7 +117,9 @@ function createNodeFromLoroObj(schema, obj, mapping) {
+ 			retval = schema.node(nodeName, attributes.toJSON(), mappedChildren);
+ 			WEAK_NODE_TO_LORO_CONTAINER_MAPPING.set(retval, obj.id);
+ 		} catch (e) {
+-			console.error(e);
++			retval = cardmirrorHealInvalidNode(schema, nodeName, attributes.toJSON(), mappedChildren, obj.id);
++			if (retval != null) { WEAK_NODE_TO_LORO_CONTAINER_MAPPING.set(retval, obj.id); cardmirrorHealedNodes.add(retval); }
++			else console.error(e);
+ 		}
+ 	} else if (obj instanceof loro_crdt.LoroText) {
+ 		retval = [];
+@@ -83,23 +161,87 @@ function createLoroText(parentList, pos, nodes, mapping) {
+ function updateLoroText(obj, nodes, mapping) {
+ 	mapping.set(obj.id, nodes);
+ 	let str = obj.toString();
+-	const attrs = {};
+-	for (const delta of obj.toDelta()) for (const key of Object.keys(delta.attributes ?? {})) attrs[key] = null;
+ 	const content = nodes.map((p) => ({
+ 		insert: p.text,
+-		attributes: Object.assign({}, attrs, nodeMarksToAttributes(p.marks))
++		attributes: nodeMarksToAttributes(p.marks)
+ 	}));
+-	const { insert, remove, index } = (0, lib0_diff.simpleDiff)(str, content.map((c) => c.insert).join(""));
++	const { insert, remove, index } = simpleDiff(str, content.map((c) => c.insert).join(""));
+ 	if (remove > 0) obj.delete(index, remove);
+ 	if (insert.length) obj.insert(index, insert);
+-	obj.applyDelta(content.map((c) => ({
+-		retain: c.insert.length,
+-		attributes: c.attributes
+-	})));
++	// PATCHED (cardmirror): per-run attribute DIFF against the post-edit
++	// layout instead of blanket `key: null` retains over every run. The
++	// blanket form emits REAL unmark ops for unchanged unmarked ranges;
++	// locally they are no-ops, but they LWW-kill CONCURRENT marks from
++	// other peers (observed: two users highlighting disjoint ranges of
++	// one paragraph while offline -> one side's highlights vanish on
++	// merge). Normalization must not generate ops where nothing changed.
++	cardmirrorReconcileTextAttrs(obj, content);
++}
++/** Per-run attribute diff against the post-edit layout (split out of
++ *  updateLoroText so the exact-edit path can reuse it). */
++function cardmirrorReconcileTextAttrs(obj, content) {
++	const layout = [];
++	{
++		let off = 0;
++		for (const d of obj.toDelta()) {
++			const len = (d.insert ?? "").length;
++			layout.push({ start: off, end: off + len, attributes: d.attributes ?? {} });
++			off += len;
++		}
++	}
++	const overlapping = (start, end) => {
++		const out = [];
++		for (const seg of layout) {
++			const s = Math.max(seg.start, start);
++			const e = Math.min(seg.end, end);
++			if (s < e) out.push({ len: e - s, attributes: seg.attributes });
++		}
++		return out;
++	};
++	const deltas = [];
++	let pos = 0;
++	let pending = 0;
++	const flush = () => {
++		if (pending > 0) {
++			deltas.push({ retain: pending });
++			pending = 0;
++		}
++	};
++	for (const run of content) {
++		const len = run.insert.length;
++		if (len === 0) continue;
++		for (const seg of overlapping(pos, pos + len)) {
++			const diff = {};
++			const keys = new Set([...Object.keys(seg.attributes), ...Object.keys(run.attributes)]);
++			for (const key of keys) {
++				const oldV = seg.attributes[key] ?? null;
++				const newV = run.attributes[key] ?? null;
++				// PATCHED (cardmirror): canonical comparison. JSON.stringify
++				// was key-order-sensitive, and the wasm round-trip reorders
++				// keys — every null-default-carrying mark re-emitted on every
++				// pass (the 2026-08-14 mass-highlight burst).
++				if (!cardmirrorCanonicalAttrsEqual(oldV, newV)) diff[key] = newV;
++			}
++			if (Object.keys(diff).length === 0) pending += seg.len;
++			else {
++				flush();
++				deltas.push({ retain: seg.len, attributes: diff });
++			}
++		}
++		pos += len;
++	}
++	if (deltas.some((d) => d.attributes !== void 0)) {
++		while (deltas.length && deltas[deltas.length - 1].attributes === void 0) deltas.pop();
++		obj.applyDelta(deltas);
++	}
+ }
+ function nodeMarksToAttributes(marks) {
+ 	const pattrs = {};
+-	for (const mark of marks) pattrs[mark.type.name] = mark.attrs;
++	// PATCHED (cardmirror): canonical writes — nullish attr keys dropped
++	// (schema defaults reconstruct them on read), so stored values stop
++	// carrying representational variance forward. Existing stored values
++	// are handled by canonical COMPARISON; they are never migrated.
++	for (const mark of marks) pattrs[mark.type.name] = cardmirrorCanonicalizeAttrs(mark.attrs);
+ 	return pattrs;
+ }
+ function valueToAttrs(value) {
+@@ -107,11 +249,52 @@ function valueToAttrs(value) {
+ 	return null;
+ }
+ function eqLoroTextNodes(obj, nodes) {
++	// PATCHED (cardmirror): segmentation-insensitive. Peritext leaves
++	// permanent split points behind mark-boundary history (verified:
++	// mark+unmark fragments "ccccdddd" into "cccc","dddd" with equal
++	// attributes), while PM normalizes adjacent identical runs — so the
++	// old delta.length === nodes.length precondition false-negatived
++	// FOREVER on any text that ever had a mark edited, sending
++	// unchanged texts into updateLoroText on every reconciliation walk.
++	// Compare flattened content + canonical attrs at every offset
++	// instead; segmentation differences no longer matter.
+ 	const delta = obj.toDelta();
+-	return delta.length === nodes.length && delta.every((delta, i) => delta.insert === nodes[i].text && Object.keys(delta.attributes || {}).length === nodes[i].marks.length && nodes[i].marks.every((mark) => {
+-		const attrs = valueToAttrs((delta.attributes || {})[mark.type.name]);
+-		return attrs != null && eqAttrs(attrs, mark.attrs);
+-	}));
++	let di = 0;
++	let dOff = 0;
++	for (const node of nodes) {
++		const text = node.text ?? "";
++		const nAttrs = nodeMarksToAttributes(node.marks);
++		let remaining = text.length;
++		let tOff = 0;
++		while (remaining > 0) {
++			if (di >= delta.length) return false;
++			const seg = delta[di];
++			const segText = seg.insert ?? "";
++			const avail = segText.length - dOff;
++			if (avail <= 0) {
++				di++;
++				dOff = 0;
++				continue;
++			}
++			const take = Math.min(avail, remaining);
++			if (segText.slice(dOff, dOff + take) !== text.slice(tOff, tOff + take)) return false;
++			if (!cardmirrorCanonicalAttrsEqual(seg.attributes ?? {}, nAttrs)) return false;
++			remaining -= take;
++			tOff += take;
++			dOff += take;
++			if (dOff >= segText.length) {
++				di++;
++				dOff = 0;
++			}
++		}
++	}
++	// Any leftover NON-EMPTY delta content means loro has more text.
++	while (di < delta.length) {
++		if (((delta[di].insert ?? "").length - dOff) > 0) return false;
++		di++;
++		dOff = 0;
++	}
++	return true;
+ }
+ /**
+ * Whether the loro object is equal to the node.
+@@ -125,16 +308,57 @@ function eqLoroObjNode(obj, node) {
+ 	}
+ 	return obj instanceof loro_crdt.LoroText && Array.isArray(node) && eqLoroTextNodes(obj, node);
+ }
+-function eqAttrs(attrs1, attrs2) {
+-	const keys = Object.keys(attrs1).filter((key) => attrs1[key] !== null);
+-	let eq = keys.length === Object.keys(attrs2).filter((key) => attrs2[key] !== null).length;
+-	for (let i = 0; eq && i < keys.length; i++) {
+-		const key = keys[i];
+-		const l = attrs1[key];
+-		const r = attrs2[key];
+-		eq = l === r || typeof l === "object" && l !== null && typeof r === "object" && r !== null && eqAttrs(l, r);
++/**
++ * CardMirror patch: canonical mark/attr equality.
++ *
++ * The wasm round-trip does not preserve JS object key order (verified:
++ * {halfPoints,origin} in -> {origin,halfPoints} out), and null-valued
++ * attr keys are semantically identical to absent ones (schema defaults
++ * reconstruct them; updateLoroMapAttributes already DELETES null attrs
++ * on the map path). Any representation-sensitive comparison over these
++ * values therefore false-negatives forever — and every comparison in
++ * this file feeds a WRITE path, so a false negative doesn't waste
++ * cycles, it emits real ops that LWW-stomp concurrent peers (observed
++ * live 2026-08-14: a doc-wide re-emission painted 74% of a session's
++ * document yellow). Canonical rules: key order irrelevant; null and
++ * undefined values count as absent; arrays ordered; primitives strict.
++ *
++ * Companion commitment: compare canonically, WRITE canonically
++ * (nodeMarksToAttributes drops nullish keys), but NEVER migrate stored
++ * legacy representations — a normalize-on-read pass would be an op
++ * storm into old rooms and would fight unfixed clients forever.
++ */
++function cardmirrorCanonicalAttrsEqual(a, b) {
++	const av = a ?? null;
++	const bv = b ?? null;
++	if (av === bv) return true;
++	if (av === null || bv === null) return false;
++	if (typeof av !== "object" || typeof bv !== "object") return false;
++	const aArr = Array.isArray(av);
++	if (aArr !== Array.isArray(bv)) return false;
++	if (aArr) {
++		if (av.length !== bv.length) return false;
++		for (let i = 0; i < av.length; i++) if (!cardmirrorCanonicalAttrsEqual(av[i], bv[i])) return false;
++		return true;
++	}
++	const keys = new Set([...Object.keys(av), ...Object.keys(bv)]);
++	for (const key of keys) {
++		if (!cardmirrorCanonicalAttrsEqual(av[key] ?? null, bv[key] ?? null)) return false;
++	}
++	return true;
++}
++function cardmirrorCanonicalizeAttrs(attrs) {
++	const out = {};
++	for (const key of Object.keys(attrs ?? {})) {
++		const v = attrs[key];
++		if (v !== null && v !== undefined) out[key] = v;
+ 	}
+-	return eq;
++	return out;
++}
++// PATCHED (cardmirror): canonical equality — the old form counted
++// undefined-valued keys and was shape-sensitive for nested values.
++function eqAttrs(attrs1, attrs2) {
++	return cardmirrorCanonicalAttrsEqual(attrs1 ?? {}, attrs2 ?? {});
+ }
+ function eqNodeName(obj, node) {
+ 	return !Array.isArray(node) && obj.get("nodeName") === node.type.name;
+@@ -156,6 +380,11 @@ function eqMappedNode(mapped, node) {
+ 	return false;
+ }
+ function normalizeNodeContent(node) {
++	// PATCHED (cardmirror): a live view (self_ref) holds its mirrored children
++	// as LOCAL, derived content — never a CRDT value. Syncing it childless lets
++	// each peer re-derive it from the shared source instead of merging two
++	// concurrent re-projections (which would duplicate/garble).
++	if (node.type && node.type.name === "self_ref") return [];
+ 	const res = [];
+ 	let textNodes = null;
+ 	node.content.forEach((node, _offset, _i) => {
+@@ -226,13 +455,560 @@ function updateLoroMapAttributes(obj, node, _mapping) {
+ 	for (const [key, value] of Object.entries(pAttrs)) {
+ 		if (value !== null) {
+ 			if (!(0, lib0_function.equalityDeep)(attrs.get(key), value)) attrs.set(key, value);
+-		} else attrs.delete(key);
++		} else if (attrs.get(key) !== void 0) attrs.delete(key);
+ 		keys.delete(key);
+ 	}
+-	for (const key of keys) attrs.delete(key);
++	for (const key of keys) {
++		if (attrs.get(key) !== void 0) attrs.delete(key);
++	}
++}
++/**
++ * CardMirror patch: move-aware child diffing.
++ *
++ * `updateLoroMapChildren` skips a matching prefix and suffix, then
++ * delete-and-recreates every misaligned pair in between. Relocating
++ * children past N siblings misaligns the whole span, so all N are
++ * destroyed and rebuilt — ~0.65 KiB of permanent oplog per position
++ * traversed, a fresh container identity for every card passed over,
++ * and (measured) silent loss / text fusion / twins under concurrent
++ * partitioned moves. cardmirrorDetectReorder below intercepts pure
++ * permutations before that path can run.
++ *
++ * `globalThis.__CM_DISABLE_MOVE_DIFF__` restores upstream behaviour
++ * (used by the regression harness to demonstrate the failure mode).
++ */
++/**
++ * CardMirror patch: general reorder detection (both list kinds).
++ *
++ * Upstream reconciles a reordered children list by index-aligned
++ * delete-and-recreate: every misaligned child is destroyed and
++ * rebuilt, so relocating children rewrites innocent neighbors. Under
++ * CONCURRENT reorders that merges catastrophically — both peers
++ * rewrite the same surviving text containers (concurrent
++ * same-position inserts BOTH survive = doubled text) and both
++ * recreate the relocated child (= twins/loss). Observed live
++ * 2026-08-13 on the first real movable-room session: a nav-pane drag
++ * of a section header relocates a SPAN of siblings (header +
++ * everything under it in the flat indent model), a shape the earlier
++ * single-rotation detector (which this replaces) did not cover.
++ *
++ * This detector recognizes ANY pure permutation of untouched children
++ * (identity through the container→node mapping) and turns it into
++ * per-child relocations of exactly the DRAGGED children (see the
++ * emission comment inside). Every step is simulated first and the
++ * result must equal the target order, or the detection returns null
++ * and the caller falls through — a wrong answer degrades to upstream
++ * behaviour, never corrupts.
++ *
++ * The caller applies each relocation as:
++ *  - MovableList: a real move() — identity-preserving, no content
++ *    ops, so concurrent same-child moves resolve position by LWW and
++ *    neither fusion nor twins is expressible.
++ *  - Plain list (rooms seeded before v1.0): delete+recreate of ONLY
++ *    the moved child — passed-over neighbors keep their containers,
++ *    which is what prevents the concurrent rewrite fusion; same-child
++ *    contention can still leave a visible duplicate (both
++ *    recreations survive), the documented list-room semantics.
++ */
++function cardmirrorDetectReorder(loroChildren, nodeChildren, left, right, loroLen, nodeLen, mapping) {
++	if (loroLen !== nodeLen) return null;
++	const span = loroLen - left - right;
++	if (span < 2) return null;
++	// Identify each PM child's Loro container. PRIMARY: the weak
++	// node→container-id map, which rides the PM node object itself and
++	// survives the sync-plugin's mapping-table invalidation (a remote
++	// update clears `mapping` for changed subtrees; a drag dispatched
++	// right after then failed the old object-identity check here and
++	// fell through to the upstream rewrite — seed 25 of the span fuzz
++	// caught the resulting concurrent loss). FALLBACK: the mapping
++	// table, for nodes the weak map has not seen.
++	const idToOld = new Map();
++	const objToOld = new Map();
++	for (let i = 0; i < span; i++) {
++		const child = loroChildren.get(left + i);
++		if (!loro_crdt.isContainer(child)) return null;
++		const id = String(child.id);
++		if (idToOld.has(id)) return null;
++		idToOld.set(id, i);
++		const mapped = mapping.get(child.id);
++		if (mapped != null && !Array.isArray(mapped) && !objToOld.has(mapped)) objToOld.set(mapped, i);
++	}
++	const nodeMid = nodeChildren.slice(left, left + span);
++	const oldIdx = new Array(span).fill(-1);
++	const used = new Set();
++	const unmatched = [];
++	for (let j = 0; j < span; j++) {
++		const n = nodeMid[j];
++		if (n == null || Array.isArray(n)) return null;
++		const wid = WEAK_NODE_TO_LORO_CONTAINER_MAPPING.get(n);
++		let i = wid != null ? idToOld.get(String(wid)) : undefined;
++		if (i === undefined) i = objToOld.get(n);
++		if (i !== undefined) {
++			if (used.has(i)) return null;
++			used.add(i);
++			oldIdx[j] = i;
++		} else unmatched.push(j);
++	}
++	// Residue: a container recreated by a REMOTE peer's list-mode move
++	// gets its PM node object REUSED by the Loro→PM diff, leaving both
++	// identity channels stale (weak map → the dead container; mapping
++	// table → a discarded node object). Seed 25 of the span fuzz: the
++	// resulting fall-through to the upstream rewrite, concurrent with
++	// other peers' moves, silently lost a card. Match the residue by
++	// CONTENT equality — an ambiguous residue (two identical unmatched
++	// cards) means we cannot know which moved, so bail to upstream.
++	// Each match repairs the weak map for the next dispatch.
++	for (const j of unmatched) {
++		const n = nodeMid[j];
++		let found = -1;
++		for (let i = 0; i < span; i++) {
++			if (used.has(i)) continue;
++			if (eqLoroObjNode(loroChildren.get(left + i), n)) {
++				if (found !== -1) return null;
++				found = i;
++			}
++		}
++		if (found === -1) return null;
++		used.add(found);
++		oldIdx[j] = found;
++		WEAK_NODE_TO_LORO_CONTAINER_MAPPING.set(n, loroChildren.get(left + found).id);
++	}
++	let identical = true;
++	for (let j = 0; j < span; j++) if (oldIdx[j] !== j) { identical = false; break; }
++	if (identical) return null;
++	// MINIMAL emission: children on a longest increasing subsequence of
++	// the permutation stay put; each remaining child gets ONE move,
++	// processed in ascending target order and inserted directly AFTER
++	// its final left-hand neighbor (which, having a smaller target, is
++	// already positioned). This keeps the dragged children — not their
++	// neighbors — as the moved elements, so concurrent drags of the
++	// SAME child contend on the same element (position LWW, exactly
++	// once), and a classic long drag stays ONE op. Every step is
++	// simulated with move()'s delete-then-insert index semantics over
++	// old-index tokens; if the result does not reproduce the target
++	// order, the greedy settle-the-prefix scheme below is used instead
++	// — provably correct, at worst span-1 moves. Only if BOTH disagree
++	// (impossible, but this code must never corrupt) does the caller
++	// fall through to upstream.
++	const lisPrev = new Array(span).fill(-1);
++	const lisLen = new Array(span).fill(1);
++	let bestEnd = 0;
++	for (let j = 1; j < span; j++) {
++		for (let i = 0; i < j; i++) {
++			if (oldIdx[i] < oldIdx[j] && lisLen[i] + 1 > lisLen[j]) {
++				lisLen[j] = lisLen[i] + 1;
++				lisPrev[j] = i;
++			}
++		}
++		if (lisLen[j] > lisLen[bestEnd]) bestEnd = j;
++	}
++	const kept = new Array(span).fill(false);
++	for (let j = bestEnd; j >= 0; j = lisPrev[j]) {
++		kept[j] = true;
++		if (lisPrev[j] === -1) break;
++	}
++	{
++		const cur = Array.from({ length: span }, (_, i) => i);
++		const moves = [];
++		for (let j = 0; j < span; j++) {
++			if (kept[j]) continue;
++			const want = oldIdx[j];
++			const k = cur.indexOf(want);
++			if (k < 0) return null;
++			cur.splice(k, 1);
++			const ins = j === 0 ? 0 : cur.indexOf(oldIdx[j - 1]) + 1;
++			moves.push({ from: left + k, to: left + ins, node: nodeMid[j] });
++			cur.splice(ins, 0, want);
++		}
++		let ok = true;
++		for (let j = 0; j < span; j++) if (cur[j] !== oldIdx[j]) { ok = false; break; }
++		if (ok) return moves;
++	}
++	{
++		const cur = Array.from({ length: span }, (_, i) => i);
++		const moves = [];
++		for (let j = 0; j < span; j++) {
++			const want = oldIdx[j];
++			if (cur[j] === want) continue;
++			const k = cur.indexOf(want, j + 1);
++			if (k < 0) return null;
++			moves.push({ from: left + k, to: left + j, node: nodeMid[j] });
++			cur.splice(k, 1);
++			cur.splice(j, 0, want);
++		}
++		for (let j = 0; j < span; j++) if (cur[j] !== oldIdx[j]) return null;
++		return moves;
++	}
+ }
+ function getLoroMapChildren(obj) {
+-	return obj.getOrCreateContainer(CHILDREN_KEY, new loro_crdt.LoroList());
++	return obj.getOrCreateContainer(CHILDREN_KEY, cardmirrorChildrenKind(obj) === "movable" ? new loro_crdt.LoroMovableList() : new loro_crdt.LoroList());
++}
++/**
++ * CardMirror patch: per-ROOM container format. A new children container
++ * inherits the kind of the doc ROOT's children, so a room stays
++ * homogeneous no matter which build creates a node inside it — the
++ * v1.0 movable-list migration without a flag day (old rooms remain
++ * LoroList forever; rooms seeded by a movable-capable build are
++ * LoroMovableList throughout). The global flag decides only the ROOT's
++ * own children, i.e. the format of a freshly seeded doc.
++ */
++function cardmirrorChildrenKind(obj) {
++	try {
++		let cur = obj;
++		for (let i = 0; i < 64; i++) {
++			const up = cur.parent && cur.parent();
++			if (!up) break;
++			cur = up;
++		}
++		const rootKids = cur && cur.get && cur.get(CHILDREN_KEY);
++		if (rootKids instanceof loro_crdt.LoroMovableList) return "movable";
++		if (rootKids instanceof loro_crdt.LoroList) return "list";
++	} catch (e) {
++		/* detached/odd shape — fall through to the seed flag */
++	}
++	return globalThis.__CM_MOVABLE_LIST__ ? "movable" : "list";
++}
++/**
++ * CardMirror patch: identity-preserving reconcile for MOVABLE lists when
++ * the span is NOT a pure permutation — a child was inserted or removed
++ * alongside a relocation, or a relocated child's content changed
++ * concurrently so cardmirrorDetectReorder could not plan. Upstream's
++ * index-aligned loop below would delete-and-recreate every misaligned
++ * child: a partner's concurrent edit inside it is orphaned (lost
++ * content), and two peers rebuilding the same child leave twins
++ * (duplicated heads). Real-relay chaos rig + live-interleave fuzz,
++ * 2026-09-04: every lost token sat in a card another peer had moved or
++ * split in the same round.
++ *
++ * Here every PM child that can be identified with an existing container
++ * KEEPS it: unmatched containers are deleted, unmatched PM children
++ * created, matched ones moved into place (identity-preserving move())
++ * and updated in place. Identification: the weak node→container map,
++ * then the mapping table, then the residue rules inside (unique content
++ * equality → unique head id → upstream's similarity measure → positional
++ * same-type pairing, upstream's own rule; similarity ties are never
++ * guessed). Returns
++ * false (nothing touched) to fall through to upstream when the list
++ * cannot move() or the span holds non-container children.
++ */
++function cardmirrorReconcileMovable(loroChildren, nodeChildren, left, right, loroLen, nodeLen, mapping) {
++	if (typeof loroChildren.move !== "function") return false;
++	const loroSpan = loroLen - left - right;
++	const nodeSpan = nodeLen - left - right;
++	if (loroSpan <= 0 || nodeSpan <= 0) return false; // pure tail insert/delete: upstream is exact there
++	const olds = [];
++	const idToOld = new Map();
++	const objToOld = new Map();
++	for (let i = 0; i < loroSpan; i++) {
++		const child = loroChildren.get(left + i);
++		if (!loro_crdt.isContainer(child) || !(child instanceof loro_crdt.LoroMap)) return false;
++		olds.push(child);
++		idToOld.set(String(child.id), i);
++		const mapped = mapping.get(child.id);
++		if (mapped != null && !Array.isArray(mapped) && !objToOld.has(mapped)) objToOld.set(mapped, i);
++	}
++	const news = nodeChildren.slice(left, left + nodeSpan);
++	const matchOf = new Array(nodeSpan).fill(-1);
++	const used = new Set();
++	const residue = [];
++	for (let j = 0; j < nodeSpan; j++) {
++		const n = news[j];
++		if (n == null || Array.isArray(n)) return false;
++		const wid = WEAK_NODE_TO_LORO_CONTAINER_MAPPING.get(n);
++		let i = wid != null ? idToOld.get(String(wid)) : undefined;
++		if (i === undefined) i = objToOld.get(n);
++		if (i !== undefined && !used.has(i) && eqNodeName(olds[i], n)) {
++			used.add(i);
++			matchOf[j] = i;
++		} else residue.push(j);
++	}
++	// Residue, in order of confidence — never a guess between equals:
++	//   a. strict content equality, unique;
++	//   b. the head's heading id, when that id is unique on BOTH sides of
++	//      the span (a pasted copy still carrying its original's id is
++	//      ambiguous and falls through);
++	//   c. upstream's own similarity measure (equal children at the
++	//      prefix/suffix, or a mapped child object) — the best unused
++	//      candidate, ties left unmatched. This is what upstream's loop
++	//      would have used to decide an in-place update anyway; here it
++	//      keeps the container's IDENTITY as well.
++	const headId = (n) => {
++		if (!n || Array.isArray(n)) return null;
++		const first = n.firstChild;
++		const id = first && first.attrs ? first.attrs.id : null;
++		return typeof id === "string" && id ? id : null;
++	};
++	const loroHeadId = (obj) => {
++		try {
++			const kids = getLoroMapChildren(obj);
++			const head = kids.length > 0 ? kids.get(0) : null;
++			if (!head || !(head instanceof loro_crdt.LoroMap)) return null;
++			const id = getLoroMapAttributes(head).get("id");
++			return typeof id === "string" && id ? id : null;
++		} catch (e) {
++			return null;
++		}
++	};
++	const pending = [];
++	for (const j of residue) {
++		const n = news[j];
++		let found = -1;
++		for (let i = 0; i < loroSpan; i++) {
++			if (used.has(i)) continue;
++			if (eqLoroObjNode(olds[i], n)) {
++				if (found !== -1) { found = -2; break; }
++				found = i;
++			}
++		}
++		if (found >= 0) { used.add(found); matchOf[j] = found; } else pending.push(j);
++	}
++	if (pending.length) {
++		const oldIds = new Map();
++		for (let i = 0; i < loroSpan; i++) {
++			if (used.has(i)) continue;
++			const id = loroHeadId(olds[i]);
++			if (id) oldIds.set(id, oldIds.has(id) ? -1 : i);
++		}
++		const newIds = new Map();
++		for (const j of pending) {
++			const id = headId(news[j]);
++			if (id) newIds.set(id, newIds.has(id) ? -1 : j);
++		}
++		for (const j of pending.slice()) {
++			const id = headId(news[j]);
++			if (!id || newIds.get(id) !== j) continue;
++			const i = oldIds.get(id);
++			if (i === undefined || i < 0 || used.has(i) || !eqNodeName(olds[i], news[j])) continue;
++			used.add(i); matchOf[j] = i; pending.splice(pending.indexOf(j), 1);
++		}
++	}
++	if (pending.length) {
++		const scored = [];
++		for (const j of pending) {
++			for (let i = 0; i < loroSpan; i++) {
++				if (used.has(i) || !eqNodeName(olds[i], news[j])) continue;
++				const f = computeChildEqualityFactor(olds[i], news[j], mapping);
++				const score = (f.foundMappedChild ? 1000 : 0) + f.factor;
++				if (score > 0) scored.push({ j, i, score });
++			}
++		}
++		scored.sort((a, b) => b.score - a.score);
++		const takenJ = new Set();
++		for (let k = 0; k < scored.length; k++) {
++			const c = scored[k];
++			if (takenJ.has(c.j) || used.has(c.i)) continue;
++			// A tie for this PM child among unused candidates is ambiguous: skip it.
++			const tie = scored.some((o, m) => m !== k && o.j === c.j && !used.has(o.i) && o.score === c.score);
++			if (tie) { takenJ.add(c.j); continue; }
++			used.add(c.i); matchOf[c.j] = c.i; takenJ.add(c.j);
++		}
++	}
++	// d. Positional pairing by node type for whatever is still unmatched —
++	//    upstream's own rule (an index-aligned child of the same type is
++	//    updated in place). Monotone so relative order is kept; this is
++	//    what keeps a paragraph's or head's identity through ordinary
++	//    typing, which the tiers above cannot see as "the same".
++	{
++		let i = 0;
++		for (let j = 0; j < nodeSpan; j++) {
++			if (matchOf[j] >= 0) continue;
++			while (i < loroSpan && (used.has(i) || !eqNodeName(olds[i], news[j]))) i++;
++			if (i >= loroSpan) break;
++			used.add(i); matchOf[j] = i; i++;
++		}
++	}
++	// 1. Containers with no PM counterpart go (descending keeps indexes valid).
++	for (let i = loroSpan - 1; i >= 0; i--) {
++		if (used.has(i)) continue;
++		const doomed = loroChildren.get(left + i);
++		if (loro_crdt.isContainer(doomed)) mapping.delete(doomed.id);
++		loroChildren.delete(left + i, 1);
++	}
++	// 2. Survivors into PM order: settle the prefix with identity-preserving
++	//    moves (delete-then-insert index semantics, k > t always).
++	const cur = [];
++	for (let i = 0; i < loroSpan; i++) if (used.has(i)) cur.push(i);
++	const target = matchOf.filter((i) => i >= 0);
++	for (let t = 0; t < target.length; t++) {
++		if (cur[t] === target[t]) continue;
++		const k = cur.indexOf(target[t], t + 1);
++		if (k < 0) continue; // impossible (target is a permutation of cur); never corrupt
++		loroChildren.move(left + k, left + t);
++		cur.splice(k, 1);
++		cur.splice(t, 0, target[t]);
++	}
++	// 3. New PM children at their final positions (ascending: everything
++	//    before index j is already in place).
++	for (let j = 0; j < nodeSpan; j++) {
++		if (matchOf[j] >= 0) continue;
++		createLoroChild(loroChildren, left + j, news[j], mapping);
++	}
++	// 4. Matched containers updated in place — attrs, children, identity kept.
++	for (let j = 0; j < nodeSpan; j++) {
++		if (matchOf[j] < 0) continue;
++		updateLoroMap(loroChildren.get(left + j), news[j], mapping);
++	}
++	return true;
++}
++/**
++ * CardMirror patch: EXACT text ops for local edits.
++ *
++ * Upstream turns a local edit into CRDT ops by diffing the paragraph's
++ * before/after STRINGS (lib0 simpleDiff: common prefix, common suffix,
++ * replace the middle). When inserted text shares characters with its
++ * neighbour, the diff reuses the neighbour's existing characters as part
++ * of the new text and inserts a different slice as "new": visually
++ * right, but the character identities are shuffled. A partner's
++ * concurrent split or delete addressed to the ORIGINAL characters then
++ * removes the wrong visual content and the merge converges on the damage
++ * — "golf «tk16» «tk3»" with a concurrent split before «tk3» came out as
++ * "golf 16» «tk" / "«tk3» end" (chaos rig + deterministic repro,
++ * 2026-09-04). In prose that is any word sharing its first or last
++ * letters with its neighbour.
++ *
++ * The ProseMirror transaction already says what changed. Every inline
++ * plain replace confined to one textblock with text-only content (typing,
++ * deleting, inline paste, a command rewriting a head) and every split is
++ * recorded per FINAL textblock node (offset, delete length, inserted
++ * text) and applied as exact Loro delete/insert ops. A replace is first
++ * trimmed to its changed middle WITHIN its own range (a whole-head
++ * rewrite that keeps the tail is a prefix delete): that is the only
++ * place existing identity may be reused. Block-level steps in the same
++ * batch (container inserts, moves, attr rewrites) are the container
++ * diff's business and coexist. Any other step (marks, joins, structure
++ * around text, plugin repairs) sends the whole batch to the diff, exactly
++ * as before; and every exact result is checked against the PM text
++ * before anything is written, falling back to the diff on mismatch.
++ */
++let cardmirrorExactEdits = null;
++/** Diagnostics (read from a console as __CM_TEXT_SYNC_STATS__): exact =
++ *  paragraphs synced by exact ops; mismatch = exact edits that did not
++ *  reproduce the PM text (fell back to the diff — a classifier bug if
++ *  it ever moves); diffBatches = doc-changing batches with no exact
++ *  edits at all (marks, joins, structure, plugin repairs). */
++const cardmirrorTextSyncStats = (globalThis.__CM_TEXT_SYNC_STATS__ = globalThis.__CM_TEXT_SYNC_STATS__ || { exact: 0, mismatch: 0, diffBatches: 0 });
++
++function cardmirrorStepIsPlainReplace(step) {
++	return step && typeof step.from === "number" && typeof step.to === "number" && step.slice != null && !("gapFrom" in step) && !("mark" in step) && !("attr" in step);
++}
++
++function cardmirrorExactTextEdits(transactions, finalDoc) {
++	const edits = new Map();
++	let any = false;
++	for (let t = 0; t < transactions.length; t++) {
++		const tr = transactions[t];
++		if (!tr.docChanged) continue;
++		for (let i = 0; i < tr.steps.length; i++) {
++			const step = tr.steps[i];
++			const before = tr.docs[i];
++			if (!before) return null;
++			let $from, $to;
++			try {
++				$from = before.resolve(step.from);
++				$to = before.resolve(step.to);
++			} catch (e) {
++				return null;
++			}
++			// Block-level steps (container inserts/moves, attr rewrites) never
++			// touch text inside an existing textblock: the container diff owns
++			// them and they coexist with exact text edits in the same batch.
++			if (!$from.parent.isTextblock && !$to.parent.isTextblock) continue;
++			if (!cardmirrorStepIsPlainReplace(step)) return null;
++			if (!$from.parent.isTextblock || !$from.sameParent($to)) return null;
++			const slice = step.slice;
++			let offset = step.from - $from.start();
++			let deleteLen = step.to - step.from;
++			let insert = "";
++			if (slice.openStart === 1 && slice.openEnd === 1 && slice.content.childCount === 2 && step.from === step.to) {
++				// A split: the first block keeps [0, offset), the tail moves to
++				// a NEW block the container diff creates (a copy — unavoidable
++				// without a text move). Exact for the first block: delete the
++				// tail by identity, never by diff.
++				deleteLen = $from.end() - step.from;
++			} else {
++				if (slice.openStart !== 0 || slice.openEnd !== 0) return null;
++				let textOnly = true;
++				const runs = [];
++				slice.content.forEach((n) => {
++					if (!n.isText) textOnly = false;
++					else runs.push(n.text);
++				});
++				if (!textOnly) return null;
++				insert = runs.join("");
++				if (deleteLen > 0) {
++					// Trim the replace to what actually changed, WITHIN the
++					// step's own range: a command that rewrites a whole head
++					// to drop its first word (enterMidTag) must not re-mint
++					// the words it kept — two peers doing that to the same
++					// head would each re-insert the kept text. Characters
++					// outside the range are never candidates, so this cannot
++					// borrow a neighbour's identity the way the paragraph
++					// diff did. Surrogate pairs are never cut.
++					const deleted = $from.parent.textBetween(offset, offset + deleteLen, undefined, "￼");
++					if (deleted.indexOf("￼") >= 0 || deleted.length !== deleteLen) return null;
++					let pre = 0;
++					while (pre < deleted.length && pre < insert.length && deleted.charCodeAt(pre) === insert.charCodeAt(pre)) pre++;
++					if (pre > 0 && (deleted.charCodeAt(pre - 1) & 0xfc00) === 0xd800) pre--;
++					let suf = 0;
++					while (suf < deleted.length - pre && suf < insert.length - pre && deleted.charCodeAt(deleted.length - 1 - suf) === insert.charCodeAt(insert.length - 1 - suf)) suf++;
++					if (suf > 0 && (deleted.charCodeAt(deleted.length - suf) & 0xfc00) === 0xdc00) suf--;
++					offset += pre;
++					deleteLen -= pre + suf;
++					insert = insert.slice(pre, insert.length - suf);
++					if (deleteLen === 0 && insert.length === 0) continue;
++				}
++			}
++			// The textblock in the FINAL doc: map its start through the rest
++			// of this transaction and every later one. A textblock that a
++			// later step removes or replaces (join, container delete) is not
++			// ours to edit — the whole batch takes the diff.
++			let pos = $from.before();
++			try {
++				let r = tr.mapping.slice(i).mapResult(pos, 1);
++				if (r.deletedAfter) return null;
++				pos = r.pos;
++				for (let u = t + 1; u < transactions.length; u++) {
++					r = transactions[u].mapping.mapResult(pos, 1);
++					if (r.deletedAfter) return null;
++					pos = r.pos;
++				}
++			} catch (e) {
++				return null;
++			}
++			const finalNode = finalDoc.nodeAt(pos);
++			if (!finalNode || !finalNode.isTextblock || finalNode.type !== $from.parent.type) return null;
++			const list = edits.get(finalNode) || [];
++			list.push({ offset, deleteLen, insert });
++			edits.set(finalNode, list);
++			any = true;
++		}
++	}
++	return any ? edits : null;
++}
++
++/** Apply exact edits to one paragraph's LoroText — only if replaying them
++ *  on the current Loro string reproduces the PM text; else false (caller
++ *  falls back to the diff). Attributes are reconciled afterwards by the
++ *  same per-run diff the string path uses. */
++function cardmirrorApplyExactText(obj, edits, nodes, mapping) {
++	const target = nodes.map((n) => n.text).join("");
++	let s = obj.toString();
++	for (const e of edits) {
++		if (e.offset < 0 || e.offset + e.deleteLen > s.length) return false;
++		s = s.slice(0, e.offset) + e.insert + s.slice(e.offset + e.deleteLen);
++	}
++	if (s !== target) {
++		cardmirrorTextSyncStats.mismatch++;
++		return false;
++	}
++	cardmirrorTextSyncStats.exact++;
++	mapping.set(obj.id, nodes);
++	for (const e of edits) {
++		if (e.deleteLen > 0) obj.delete(e.offset, e.deleteLen);
++		if (e.insert.length > 0) obj.insert(e.offset, e.insert);
++	}
++	cardmirrorReconcileTextAttrs(obj, nodes.map((p) => ({ insert: p.text, attributes: nodeMarksToAttributes(p.marks) })));
++	return true;
+ }
+ function updateLoroMapChildren(obj, node, mapping) {
+ 	const loroChildren = getLoroMapChildren(obj);
+@@ -258,13 +1034,35 @@ function updateLoroMapChildren(obj, node, mapping) {
+ 			if (!Array.isArray(rightNode)) updateLoroMap(rightLoro, rightNode, mapping);
+ 		} else break;
+ 	}
++	// CardMirror patch: a pure relocation is per-child moves, never a
++	// span rewrite (see cardmirrorDetectReorder).
++	if (!globalThis.__CM_DISABLE_MOVE_DIFF__) {
++		const moves = cardmirrorDetectReorder(loroChildren, nodeChildren, left, right, loroChildLength, nodeChildLength, mapping);
++		if (moves != null) {
++			const movable = typeof loroChildren.move === "function";
++			for (const m of moves) if (movable) loroChildren.move(m.from, m.to);
++			else {
++				// Plain list: rebuild ONLY the moved child (new identity);
++				// passed-over children keep theirs, which is the loss fix.
++				const doomed = loroChildren.get(m.from);
++				if (loro_crdt.isContainer(doomed)) mapping.delete(doomed.id);
++				loroChildren.delete(m.from, 1);
++				createLoroChild(loroChildren, m.to, m.node, mapping);
++			}
++			return;
++		}
++		// Not a pure permutation: keep every identifiable container anyway.
++		if (cardmirrorReconcileMovable(loroChildren, nodeChildren, left, right, loroChildLength, nodeChildLength, mapping)) return;
++	}
+ 	while (loroChildLength - left - right > 0 && nodeChildLength - left - right > 0) {
+ 		const leftLoro = loroChildren.get(left);
+ 		const leftNode = nodeChildren[left];
+ 		const rightLoro = loroChildren.get(loroChildLength - right - 1);
+ 		const rightNode = nodeChildren[nodeChildLength - right - 1];
+ 		if (leftLoro instanceof loro_crdt.LoroText && Array.isArray(leftNode)) {
+-			if (!eqLoroTextNodes(leftLoro, leftNode)) updateLoroText(leftLoro, leftNode, mapping);
++			const exact = cardmirrorExactEdits ? cardmirrorExactEdits.get(node) : undefined;
++			if (exact && cardmirrorApplyExactText(leftLoro, exact, leftNode, mapping)) { /* exact ops applied */ }
++			else if (!eqLoroTextNodes(leftLoro, leftNode)) updateLoroText(leftLoro, leftNode, mapping);
+ 			left += 1;
+ 		} else {
+ 			let updateLeft = leftLoro instanceof loro_crdt.LoroMap && eqNodeName(leftLoro, leftNode);
+@@ -422,27 +1220,29 @@ function createDecorations(state, store, _plugin, createSelection, createCursor)
+ 	for (const [peer, cursor] of Object.entries(all)) {
+ 		if (peer === thisPeer) continue;
+ 		if (!cursor.anchor || !cursor.focus) continue;
+-		const [focus, focusCursorUpdate] = cursorToAbsolutePosition(cursor.focus, doc, loroState.mapping);
+-		d.push(prosemirror_view.Decoration.widget(focus, createCursor(peer)));
+-		if (!cursorEq(cursor.anchor, cursor.focus)) {
+-			const [anchor, anchorCursorUpdate] = cursorToAbsolutePosition(cursor.anchor, doc, loroState.mapping);
+-			d.push(prosemirror_view.Decoration.inline(Math.min(anchor, focus), Math.max(anchor, focus), createSelection(peer)));
+-			if (focusCursorUpdate || anchorCursorUpdate) {
+-				const existingLocalState = store.getLocal();
+-				store.setLocal({
+-					...existingLocalState?.user && { user: existingLocalState.user },
+-					anchor: anchorCursorUpdate || cursor.anchor,
+-					focus: focusCursorUpdate || cursor.focus
+-				});
++		// PATCHED (cardmirror): per-peer error containment. A cursor can
++		// reference a container this replica doesn't have — the block was
++		// deleted here concurrently, or the presence frame outran the doc
++		// frame that creates it (separate channels, no cross-ordering) —
++		// and the resolver then throws "The container does not exist in
++		// the doc". Unconfined, ONE such cursor killed the whole redraw
++		// and the presence transaction with it, storming on every frame.
++		// Skip that peer instead: their next frame or the arriving doc
++		// update heals it, and everyone else still renders.
++		try {
++			const [focus, focusCursorUpdate] = cursorToAbsolutePosition(cursor.focus, doc, loroState.mapping);
++			d.push(prosemirror_view.Decoration.widget(focus, createCursor(peer)));
++			if (!cursorEq(cursor.anchor, cursor.focus)) {
++				const [anchor] = cursorToAbsolutePosition(cursor.anchor, doc, loroState.mapping);
++				d.push(prosemirror_view.Decoration.inline(Math.min(anchor, focus), Math.max(anchor, focus), createSelection(peer)));
+ 			}
+-		} else if (focusCursorUpdate) {
+-			const existingLocalState = store.getLocal();
+-			store.setLocal({
+-				...existingLocalState?.user && { user: existingLocalState.user },
+-				focus: focusCursorUpdate,
+-				anchor: focusCursorUpdate
+-			});
++		} catch (e) {
++			continue;
+ 		}
++		// PATCHED (cardmirror): dropped the stale-cursor "update" writes —
++		// they stored the REMOTE peer's re-encoded positions under the
++		// LOCAL peer's key (setLocal), teleporting this peer's advertised
++		// cursor to wherever the partner's stale cursor resolved.
+ 	}
+ 	return prosemirror_view.DecorationSet.create(state.doc, d);
+ }
+@@ -506,7 +1306,7 @@ function cursorToAbsolutePosition(cursor, doc, mapping) {
+ 	}
+ 	while (loroNode != null) {
+ 		const children = loroNode.get(CHILDREN_KEY);
+-		if (children instanceof loro_crdt.LoroList) {
++		if (children instanceof loro_crdt.LoroList || children instanceof loro_crdt.LoroMovableList) {
+ 			const childIds = children.toArray();
+ 			for (const iter of childIds) {
+ 				if (iter.id === targetChildId) break;
+@@ -573,7 +1373,15 @@ const LoroSyncPlugin = (props) => {
+ 				else state.changedBy = "local";
+ 				switch (meta?.type) {
+ 					case "doc-changed":
+-						if (!undoState?.isUndoing.current) updateLoroToPmState(state.doc, state.mapping, newEditorState, props.containerId);
++						if (!undoState?.isUndoing.current) {
++							cardmirrorExactEdits = meta.cmExact || null;
++							if (!cardmirrorExactEdits) cardmirrorTextSyncStats.diffBatches++;
++							try {
++								updateLoroToPmState(state.doc, state.mapping, newEditorState, props.containerId);
++							} finally {
++								cardmirrorExactEdits = null;
++							}
++						}
+ 						break;
+ 					case "update-state":
+ 						state = {
+@@ -587,11 +1395,37 @@ const LoroSyncPlugin = (props) => {
+ 						break;
+ 					default: break;
+ 				}
++				// PATCHED (cardmirror): stash the selection as loro cursors
++				// while PM and loro AGREE. Capturing at import time (upstream)
++				// anchors the caret against text the remote ops already
++				// shifted — the caret drifts by the inserted length on every
++				// imported batch. Agreement holds on the appended doc-changed
++				// transaction (the sync above just ran) and on transactions
++				// that didn't touch the doc (selection moves); a raw
++				// doc-changing keystroke tr runs BEFORE its doc-changed
++				// follow-up, so capturing there both misses (loro lags one
++				// step) and spams "Cannot find the loroNode" per keystroke.
++				// CardMirror patch: only against a document the binding has
++				// synced. The stash exists to capture the selection while PM and
++				// Loro AGREE; two windows break that: before init has bound the
++				// document (init runs on a setTimeout(0) after the view is
++				// built), and a selection-only transaction appended AFTER
++				// another plugin's doc-changing one in the same batch, whose
++				// doc the PM→Loro sync has not seen yet. Both only logged
++				// "Cannot find the loroNode" for nothing. A synced doc is in the
++				// node→container weak map (set by every sync and every render).
++				if (state.changedBy === "local" && WEAK_NODE_TO_LORO_CONTAINER_MAPPING.has(newEditorState.doc) && (meta?.type === "doc-changed" || !tr.docChanged)) {
++					try {
++						state.selectionCursors = convertPmSelectionToCursors(newEditorState.doc, newEditorState.selection, state);
++					} catch (e) {
++						state.selectionCursors = void 0;
++					}
++				}
+ 				return state;
+ 			}
+ 		},
+ 		appendTransaction: (transactions, _oldEditorState, newEditorState) => {
+-			if (transactions.some((tr) => tr.docChanged)) return newEditorState.tr.setMeta(loroSyncPluginKey, { type: "doc-changed" });
++			if (transactions.some((tr) => tr.docChanged)) return newEditorState.tr.setMeta(loroSyncPluginKey, { type: "doc-changed", cmExact: cardmirrorExactTextEdits(transactions, newEditorState.doc) });
+ 			return null;
+ 		},
+ 		view: (view) => {
+@@ -642,6 +1476,50 @@ function init(view) {
+ 		view.dispatch(tr);
+ 	}
+ }
++/**
++ * CardMirror patch: re-map after the bounded replace above.
++ *
++ * `createNodeFromLoroObj` maps every container id to the node objects it
++ * just built. Upstream then replaced the WHOLE document with that tree,
++ * so those exact objects became the document and the mapping held. The
++ * bounded replace splices only the changed span in, and ProseMirror
++ * rebuilds the ancestors around the splice boundary as NEW node objects
++ * — the card and the paragraph being edited, typically — leaving the
++ * mapping (and the node→container weak map) pointing at objects that
++ * never entered the document. Every cursor conversion under the caret
++ * then fails ("Cannot find the loroNode", one per transaction) until a
++ * local edit happens to re-map that textblock; the undo path, which
++ * always renders this way, was the loudest (field report 2026-09-05).
++ *
++ * The bounded replace is verified structurally equal to the built tree,
++ * so walk both in parallel and point the mapping at the document's own
++ * objects wherever they differ; identical subtrees are skipped, which
++ * bounds the walk to the splice boundary's ancestors.
++ *
++ * One deliberate exception: a container the display-layer heal
++ * synthesized (a missing head, a padded table cell) is left UNMAPPED.
++ * The heal is display-only until the next sync writes it back into the
++ * CRDT — "all-peer write-back" is what makes every peer, old clients
++ * included, converge on the same healed head — and that write-back only
++ * happens when the sync sees the container as changed. Before this
++ * re-map the stale mapping produced that by accident for every
++ * boundary container; now it is explicit and scoped to healed ones.
++ */
++const cardmirrorHealedNodes = new WeakSet();
++function cardmirrorRemapRendered(built, actual, mapping) {
++	if (built === actual || built.isText || actual.isText) return;
++	const id = WEAK_NODE_TO_LORO_CONTAINER_MAPPING.get(built);
++	if (cardmirrorHealedNodes.has(built)) {
++		if (id != null && mapping.get(id) === built) mapping.delete(id);
++		return;
++	}
++	if (id != null) {
++		if (mapping.get(id) === built) mapping.set(id, actual);
++		WEAK_NODE_TO_LORO_CONTAINER_MAPPING.set(actual, id);
++	}
++	if (built.childCount !== actual.childCount) return;
++	for (let i = 0; i < built.childCount; i++) cardmirrorRemapRendered(built.child(i), actual.child(i), mapping);
++}
+ function updateNodeOnLoroEvent(view, event) {
+ 	if (view.isDestroyed) return;
+ 	const state = loroSyncPluginKey.getState(view.state);
+@@ -650,14 +1528,68 @@ function updateNodeOnLoroEvent(view, event) {
+ 	const mapping = state.mapping;
+ 	clearChangedNodes(state.doc, event, mapping);
+ 	const node = createNodeFromLoroObj(view.state.schema, state.containerId ? state.doc.getContainerById(state.containerId) : state.doc.getMap(ROOT_DOC_KEY), mapping);
+-	const { anchor, focus } = convertPmSelectionToCursors(view.state.doc, view.state.selection, state);
+-	let tr = view.state.tr.replace(0, view.state.doc.content.size, new prosemirror_model.Slice(prosemirror_model.Fragment.from(node), 0, 0));
++	// PATCHED (cardmirror): restore from the cursors stashed on the
++	// last LOCAL transaction (PM and loro agreed then) — capturing here,
++	// after the import, anchors against already-shifted text.
++	const { anchor, focus } = state.selectionCursors ?? { anchor: null, focus: null };
++	// PATCHED (cardmirror): MINIMAL-DIFF replace instead of replacing the
++	// whole document (see the ESM build for the full rationale).
++	let tr = view.state.tr;
++	{
++		const prevDoc = view.state.doc;
++		const nextNode = node;
++		const diffStart = prevDoc.content.findDiffStart(nextNode.content);
++		if (diffStart != null) {
++			// Try the bounded replace; structural changes (table shape
++			// edits) can produce open-depth mismatches the slice fit
++			// rejects or mangles — VERIFY the result and fall back to the
++			// whole-doc replace when it isn't byte-faithful.
++			let applied = false;
++			try {
++				let { a: endA, b: endB } = prevDoc.content.findDiffEnd(nextNode.content);
++				const overlap = diffStart - Math.min(endA, endB);
++				if (overlap > 0) {
++					endA += overlap;
++					endB += overlap;
++				}
++				tr = tr.replace(diffStart, endA, nextNode.slice(diffStart, endB));
++				applied = tr.doc.content.eq(nextNode.content);
++			} catch (e) {
++				applied = false;
++			}
++			if (!applied) tr = view.state.tr.replace(0, view.state.doc.content.size, new prosemirror_model.Slice(prosemirror_model.Fragment.from(nextNode), 0, 0));
++		}
++	}
++	// PATCHED (cardmirror): restore the local selection ON THIS
++	// TRANSACTION instead of a follow-up setTimeout dispatch (see the
++	// ESM build for the full rationale — bogus-selection window makes
++	// caret/nav indicators flicker and keystrokes land at the remote
++	// edit's position).
++	if (anchor != null && tr.docChanged) {
++		const anchorPos = cursorToAbsolutePosition(anchor, state.doc, mapping)[0];
++		const focusPos = focus ? cursorToAbsolutePosition(focus, state.doc, mapping)[0] : anchorPos;
++		if (anchorPos != null) {
++			const size = tr.doc.content.size;
++			const a = Math.max(0, Math.min(anchorPos, size));
++			const h = Math.max(0, Math.min(focusPos != null ? focusPos : anchorPos, size));
++			const $a = tr.doc.resolve(a);
++			const $h = tr.doc.resolve(h);
++			// Restore only when both endpoints land in inline content —
++			// TextSelection.between "fixes" other spots with a console
++			// warning and a surprise caret hop (field: table edits). The
++			// minimal-diff mapping already placed the selection sanely.
++			if ($a.parent.inlineContent && $h.parent.inlineContent) {
++				tr = tr.setSelection(prosemirror_state.TextSelection.between($a, $h));
++			}
++		}
++	}
++	// Always — a render with NO visible change (the remote batch produced
++	// what this peer already showed, e.g. both peers moved the same card
++	// the same way) still rebuilt the changed containers' mapping entries
++	// as fresh objects the document never adopts.
++	cardmirrorRemapRendered(node, tr.docChanged ? tr.doc : view.state.doc, mapping);
+ 	tr.setMeta(loroSyncPluginKey, { type: "non-local-updates" });
+ 	view.dispatch(tr);
+-	if (anchor == null) return;
+-	setTimeout(() => {
+-		syncCursorsToPmSelection(view, anchor, focus);
+-	});
+ }
+ /**
+ * Update ProseMirror selection based on the given Loro cursors.
+@@ -848,7 +1780,14 @@ const LoroUndoPlugin = (props) => {
+ 				if (!undoState || !loroState) return state;
+ 				const canUndo = undoState.undoManager.canUndo();
+ 				const canRedo = undoState.undoManager.canRedo();
+-				{
++				// CardMirror patch: only against a document the binding has
++				// synced (upstream converts on EVERY transaction). In a batch
++				// where another plugin appends a doc-changing transaction after
++				// a raw edit, this old document is one the sync has not seen —
++				// its root is unmapped — and a whole-card node selection logged
++				// "Cannot find the loroNode" for nothing. The next transaction's
++				// old document is the synced one, so nothing is lost.
++				if (WEAK_NODE_TO_LORO_CONTAINER_MAPPING.has(oldEditorState.doc)) {
+ 					const { anchor, focus } = convertPmSelectionToCursors(oldEditorState.doc, oldEditorState.selection, loroState);
+ 					lastSelection = {
+ 						anchor: anchor ?? null,
+diff --git a/node_modules/loro-prosemirror/dist/index.js b/node_modules/loro-prosemirror/dist/index.js
+index e41095d..3ea475a 100644
+--- a/node_modules/loro-prosemirror/dist/index.js
++++ b/node_modules/loro-prosemirror/dist/index.js
+@@ -1,6 +1,185 @@
+ import { Fragment, Node, Schema, Slice } from "prosemirror-model";
+ import { EditorState, Plugin, PluginKey, Selection, TextSelection } from "prosemirror-state";
+-import { Awareness, Cursor, EphemeralStore, LoroDoc, LoroList, LoroMap, LoroText, LoroTree, UndoManager, isContainer } from "loro-crdt";
++import { Awareness, Cursor, EphemeralStore, LoroDoc, LoroList, LoroMap, LoroMovableList, LoroText, LoroTree, UndoManager, isContainer } from "loro-crdt";
++
++/**
++ * CardMirror patch: move-aware child diffing.
++ *
++ * `updateLoroMapChildren` skips a matching prefix and suffix, then
++ * delete-and-recreates every misaligned pair in between. Relocating
++ * children past N siblings misaligns the whole span, so all N are
++ * destroyed and rebuilt — ~0.65 KiB of permanent oplog per position
++ * traversed, a fresh container identity for every card passed over,
++ * and (measured) silent loss / text fusion / twins under concurrent
++ * partitioned moves. cardmirrorDetectReorder below intercepts pure
++ * permutations before that path can run.
++ *
++ * `globalThis.__CM_DISABLE_MOVE_DIFF__` restores upstream behaviour
++ * (used by the regression harness to demonstrate the failure mode).
++ */
++/**
++ * CardMirror patch: general reorder detection (both list kinds).
++ *
++ * Upstream reconciles a reordered children list by index-aligned
++ * delete-and-recreate: every misaligned child is destroyed and
++ * rebuilt, so relocating children rewrites innocent neighbors. Under
++ * CONCURRENT reorders that merges catastrophically — both peers
++ * rewrite the same surviving text containers (concurrent
++ * same-position inserts BOTH survive = doubled text) and both
++ * recreate the relocated child (= twins/loss). Observed live
++ * 2026-08-13 on the first real movable-room session: a nav-pane drag
++ * of a section header relocates a SPAN of siblings (header +
++ * everything under it in the flat indent model), a shape the earlier
++ * single-rotation detector (which this replaces) did not cover.
++ *
++ * This detector recognizes ANY pure permutation of untouched children
++ * (identity through the container→node mapping) and turns it into
++ * per-child relocations of exactly the DRAGGED children (see the
++ * emission comment inside). Every step is simulated first and the
++ * result must equal the target order, or the detection returns null
++ * and the caller falls through — a wrong answer degrades to upstream
++ * behaviour, never corrupts.
++ *
++ * The caller applies each relocation as:
++ *  - MovableList: a real move() — identity-preserving, no content
++ *    ops, so concurrent same-child moves resolve position by LWW and
++ *    neither fusion nor twins is expressible.
++ *  - Plain list (rooms seeded before v1.0): delete+recreate of ONLY
++ *    the moved child — passed-over neighbors keep their containers,
++ *    which is what prevents the concurrent rewrite fusion; same-child
++ *    contention can still leave a visible duplicate (both
++ *    recreations survive), the documented list-room semantics.
++ */
++function cardmirrorDetectReorder(loroChildren, nodeChildren, left, right, loroLen, nodeLen, mapping) {
++	if (loroLen !== nodeLen) return null;
++	const span = loroLen - left - right;
++	if (span < 2) return null;
++	// Identify each PM child's Loro container. PRIMARY: the weak
++	// node→container-id map, which rides the PM node object itself and
++	// survives the sync-plugin's mapping-table invalidation (a remote
++	// update clears `mapping` for changed subtrees; a drag dispatched
++	// right after then failed the old object-identity check here and
++	// fell through to the upstream rewrite — seed 25 of the span fuzz
++	// caught the resulting concurrent loss). FALLBACK: the mapping
++	// table, for nodes the weak map has not seen.
++	const idToOld = new Map();
++	const objToOld = new Map();
++	for (let i = 0; i < span; i++) {
++		const child = loroChildren.get(left + i);
++		if (!isContainer(child)) return null;
++		const id = String(child.id);
++		if (idToOld.has(id)) return null;
++		idToOld.set(id, i);
++		const mapped = mapping.get(child.id);
++		if (mapped != null && !Array.isArray(mapped) && !objToOld.has(mapped)) objToOld.set(mapped, i);
++	}
++	const nodeMid = nodeChildren.slice(left, left + span);
++	const oldIdx = new Array(span).fill(-1);
++	const used = new Set();
++	const unmatched = [];
++	for (let j = 0; j < span; j++) {
++		const n = nodeMid[j];
++		if (n == null || Array.isArray(n)) return null;
++		const wid = WEAK_NODE_TO_LORO_CONTAINER_MAPPING.get(n);
++		let i = wid != null ? idToOld.get(String(wid)) : undefined;
++		if (i === undefined) i = objToOld.get(n);
++		if (i !== undefined) {
++			if (used.has(i)) return null;
++			used.add(i);
++			oldIdx[j] = i;
++		} else unmatched.push(j);
++	}
++	// Residue: a container recreated by a REMOTE peer's list-mode move
++	// gets its PM node object REUSED by the Loro→PM diff, leaving both
++	// identity channels stale (weak map → the dead container; mapping
++	// table → a discarded node object). Seed 25 of the span fuzz: the
++	// resulting fall-through to the upstream rewrite, concurrent with
++	// other peers' moves, silently lost a card. Match the residue by
++	// CONTENT equality — an ambiguous residue (two identical unmatched
++	// cards) means we cannot know which moved, so bail to upstream.
++	// Each match repairs the weak map for the next dispatch.
++	for (const j of unmatched) {
++		const n = nodeMid[j];
++		let found = -1;
++		for (let i = 0; i < span; i++) {
++			if (used.has(i)) continue;
++			if (eqLoroObjNode(loroChildren.get(left + i), n)) {
++				if (found !== -1) return null;
++				found = i;
++			}
++		}
++		if (found === -1) return null;
++		used.add(found);
++		oldIdx[j] = found;
++		WEAK_NODE_TO_LORO_CONTAINER_MAPPING.set(n, loroChildren.get(left + found).id);
++	}
++	let identical = true;
++	for (let j = 0; j < span; j++) if (oldIdx[j] !== j) { identical = false; break; }
++	if (identical) return null;
++	// MINIMAL emission: children on a longest increasing subsequence of
++	// the permutation stay put; each remaining child gets ONE move,
++	// processed in ascending target order and inserted directly AFTER
++	// its final left-hand neighbor (which, having a smaller target, is
++	// already positioned). This keeps the dragged children — not their
++	// neighbors — as the moved elements, so concurrent drags of the
++	// SAME child contend on the same element (position LWW, exactly
++	// once), and a classic long drag stays ONE op. Every step is
++	// simulated with move()'s delete-then-insert index semantics over
++	// old-index tokens; if the result does not reproduce the target
++	// order, the greedy settle-the-prefix scheme below is used instead
++	// — provably correct, at worst span-1 moves. Only if BOTH disagree
++	// (impossible, but this code must never corrupt) does the caller
++	// fall through to upstream.
++	const lisPrev = new Array(span).fill(-1);
++	const lisLen = new Array(span).fill(1);
++	let bestEnd = 0;
++	for (let j = 1; j < span; j++) {
++		for (let i = 0; i < j; i++) {
++			if (oldIdx[i] < oldIdx[j] && lisLen[i] + 1 > lisLen[j]) {
++				lisLen[j] = lisLen[i] + 1;
++				lisPrev[j] = i;
++			}
++		}
++		if (lisLen[j] > lisLen[bestEnd]) bestEnd = j;
++	}
++	const kept = new Array(span).fill(false);
++	for (let j = bestEnd; j >= 0; j = lisPrev[j]) {
++		kept[j] = true;
++		if (lisPrev[j] === -1) break;
++	}
++	{
++		const cur = Array.from({ length: span }, (_, i) => i);
++		const moves = [];
++		for (let j = 0; j < span; j++) {
++			if (kept[j]) continue;
++			const want = oldIdx[j];
++			const k = cur.indexOf(want);
++			if (k < 0) return null;
++			cur.splice(k, 1);
++			const ins = j === 0 ? 0 : cur.indexOf(oldIdx[j - 1]) + 1;
++			moves.push({ from: left + k, to: left + ins, node: nodeMid[j] });
++			cur.splice(ins, 0, want);
++		}
++		let ok = true;
++		for (let j = 0; j < span; j++) if (cur[j] !== oldIdx[j]) { ok = false; break; }
++		if (ok) return moves;
++	}
++	{
++		const cur = Array.from({ length: span }, (_, i) => i);
++		const moves = [];
++		for (let j = 0; j < span; j++) {
++			const want = oldIdx[j];
++			if (cur[j] === want) continue;
++			const k = cur.indexOf(want, j + 1);
++			if (k < 0) return null;
++			moves.push({ from: left + k, to: left + j, node: nodeMid[j] });
++			cur.splice(k, 1);
++			cur.splice(j, 0, want);
++		}
++		for (let j = 0; j < span; j++) if (cur[j] !== oldIdx[j]) return null;
++		return moves;
++	}
++}
+ import { Decoration, DecorationSet, EditorView } from "prosemirror-view";
+ import { simpleDiff } from "lib0/diff";
+ import { equalityDeep } from "lib0/function";
+@@ -27,6 +206,82 @@ function updateLoroToPmState(doc, mapping, editorState, containerId) {
+ 	if (isInit) doc.commit({ origin: "sys:init" });
+ 	else doc.commit({ origin: "loroSyncPlugin" });
+ }
++/**
++ * CardMirror patch: heal schema-invalid containers at materialization
++ * instead of silently dropping them. Concurrent CRDT merges can hollow
++ * a container's children list (e.g. a card that lost its tag element
++ * but kept its bodies) — the upstream catch dropped the ENTIRE node,
++ * silently deleting surviving content on every reconstructing peer.
++ * Deterministic by construction: the synthesized head derives its id
++ * from the stable container id, so every peer heals identically; the
++ * session's leader-gated repair pass then canonicalizes the sentinel
++ * id, and that ordinary synced transaction writes the head back into
++ * the CRDT. Empty required-content containers stay dropped — the
++ * union of concurrent deletes reads as "gone", and there is nothing
++ * inside to lose. Anything the narrow heal can't fix falls back to
++ * the upstream drop.
++ */
++const CARDMIRROR_HEAL_ID_PREFIX = "crdt-heal-";
++function cardmirrorHealInvalidNode(schema, nodeName, attrs, children, containerId) {
++	const HEAD_OF = { card: "tag", analytic_unit: "analytic" };
++	const head = HEAD_OF[nodeName];
++	if (head) {
++		if (children.length === 0) return null;
++		try {
++			const hasHead = children[0].type.name === head;
++			const first = hasHead
++				? children[0]
++				: schema.node(head, { id: CARDMIRROR_HEAL_ID_PREFIX + String(containerId) });
++			const tail = [];
++			for (let i = hasHead ? 1 : 0; i < children.length; i++) {
++				const child = children[i];
++				if (child.type.name === head) {
++					// Duplicate mid-tail head — the degraded-leader corner:
++					// with presence down, several "leaders" can each write
++					// their blank head back concurrently and the merged list
++					// carries two. An EMPTY duplicate is dropped (it holds
++					// nothing); one that somehow carries text is demoted to
++					// a body so nothing typed is ever lost. Deterministic,
++					// so every peer converges on the same single-head node.
++					if (child.content.size === 0) continue;
++					tail.push(schema.node("card_body", null, child.content));
++					continue;
++				}
++				tail.push(child);
++			}
++			return schema.node(nodeName, attrs, [first, ...tail]);
++		} catch {
++			return null;
++		}
++	}
++	if (nodeName === "table_cell" || nodeName === "table_header") {
++		try {
++			return schema.node(nodeName, attrs, [schema.node("paragraph")]);
++		} catch {
++			return null;
++		}
++	}
++	if (nodeName === "table_row" || nodeName === "table") {
++		// Ragged-table command detonation (seed-51 soak, 2026-08-15): a
++		// client without the table-guard runs addRowAfter on a ragged
++		// table and nests an empty table_row INSIDE the trailing row;
++		// the invalid state lands in the CRDT. Dropping the whole node
++		// (the pre-heal behavior) threw away the row's legitimate cells
++		// on every remote peer; salvaging the type-legal children keeps
++		// them, renders deterministically on every patched peer, and
++		// leaves healing the CRDT itself to doc-repair's structural
++		// pass on the originating peer.
++		const allow = nodeName === "table" ? ["table_row"] : ["table_cell", "table_header"];
++		try {
++			const kept = children.filter((c) => allow.includes(c.type.name));
++			if (kept.length === 0) return null;
++			return schema.node(nodeName, attrs, kept);
++		} catch {
++			return null;
++		}
++	}
++	return null;
++}
+ function createNodeFromLoroObj(schema, obj, mapping) {
+ 	let retval = mapping.get(obj.id) ?? null;
+ 	if (retval != null) return retval;
+@@ -40,7 +295,9 @@ function createNodeFromLoroObj(schema, obj, mapping) {
+ 			retval = schema.node(nodeName, attributes.toJSON(), mappedChildren);
+ 			WEAK_NODE_TO_LORO_CONTAINER_MAPPING.set(retval, obj.id);
+ 		} catch (e) {
+-			console.error(e);
++			retval = cardmirrorHealInvalidNode(schema, nodeName, attributes.toJSON(), mappedChildren, obj.id);
++			if (retval != null) { WEAK_NODE_TO_LORO_CONTAINER_MAPPING.set(retval, obj.id); cardmirrorHealedNodes.add(retval); }
++			else console.error(e);
+ 		}
+ 	} else if (obj instanceof LoroText) {
+ 		retval = [];
+@@ -82,23 +339,87 @@ function createLoroText(parentList, pos, nodes, mapping) {
+ function updateLoroText(obj, nodes, mapping) {
+ 	mapping.set(obj.id, nodes);
+ 	let str = obj.toString();
+-	const attrs = {};
+-	for (const delta of obj.toDelta()) for (const key of Object.keys(delta.attributes ?? {})) attrs[key] = null;
+ 	const content = nodes.map((p) => ({
+ 		insert: p.text,
+-		attributes: Object.assign({}, attrs, nodeMarksToAttributes(p.marks))
++		attributes: nodeMarksToAttributes(p.marks)
+ 	}));
+ 	const { insert, remove, index } = simpleDiff(str, content.map((c) => c.insert).join(""));
+ 	if (remove > 0) obj.delete(index, remove);
+ 	if (insert.length) obj.insert(index, insert);
+-	obj.applyDelta(content.map((c) => ({
+-		retain: c.insert.length,
+-		attributes: c.attributes
+-	})));
++	// PATCHED (cardmirror): per-run attribute DIFF against the post-edit
++	// layout instead of blanket `key: null` retains over every run. The
++	// blanket form emits REAL unmark ops for unchanged unmarked ranges;
++	// locally they are no-ops, but they LWW-kill CONCURRENT marks from
++	// other peers (observed: two users highlighting disjoint ranges of
++	// one paragraph while offline -> one side's highlights vanish on
++	// merge). Normalization must not generate ops where nothing changed.
++	cardmirrorReconcileTextAttrs(obj, content);
++}
++/** Per-run attribute diff against the post-edit layout (split out of
++ *  updateLoroText so the exact-edit path can reuse it). */
++function cardmirrorReconcileTextAttrs(obj, content) {
++	const layout = [];
++	{
++		let off = 0;
++		for (const d of obj.toDelta()) {
++			const len = (d.insert ?? "").length;
++			layout.push({ start: off, end: off + len, attributes: d.attributes ?? {} });
++			off += len;
++		}
++	}
++	const overlapping = (start, end) => {
++		const out = [];
++		for (const seg of layout) {
++			const s = Math.max(seg.start, start);
++			const e = Math.min(seg.end, end);
++			if (s < e) out.push({ len: e - s, attributes: seg.attributes });
++		}
++		return out;
++	};
++	const deltas = [];
++	let pos = 0;
++	let pending = 0;
++	const flush = () => {
++		if (pending > 0) {
++			deltas.push({ retain: pending });
++			pending = 0;
++		}
++	};
++	for (const run of content) {
++		const len = run.insert.length;
++		if (len === 0) continue;
++		for (const seg of overlapping(pos, pos + len)) {
++			const diff = {};
++			const keys = new Set([...Object.keys(seg.attributes), ...Object.keys(run.attributes)]);
++			for (const key of keys) {
++				const oldV = seg.attributes[key] ?? null;
++				const newV = run.attributes[key] ?? null;
++				// PATCHED (cardmirror): canonical comparison. JSON.stringify
++				// was key-order-sensitive, and the wasm round-trip reorders
++				// keys — every null-default-carrying mark re-emitted on every
++				// pass (the 2026-08-14 mass-highlight burst).
++				if (!cardmirrorCanonicalAttrsEqual(oldV, newV)) diff[key] = newV;
++			}
++			if (Object.keys(diff).length === 0) pending += seg.len;
++			else {
++				flush();
++				deltas.push({ retain: seg.len, attributes: diff });
++			}
++		}
++		pos += len;
++	}
++	if (deltas.some((d) => d.attributes !== void 0)) {
++		while (deltas.length && deltas[deltas.length - 1].attributes === void 0) deltas.pop();
++		obj.applyDelta(deltas);
++	}
+ }
+ function nodeMarksToAttributes(marks) {
+ 	const pattrs = {};
+-	for (const mark of marks) pattrs[mark.type.name] = mark.attrs;
++	// PATCHED (cardmirror): canonical writes — nullish attr keys dropped
++	// (schema defaults reconstruct them on read), so stored values stop
++	// carrying representational variance forward. Existing stored values
++	// are handled by canonical COMPARISON; they are never migrated.
++	for (const mark of marks) pattrs[mark.type.name] = cardmirrorCanonicalizeAttrs(mark.attrs);
+ 	return pattrs;
+ }
+ function valueToAttrs(value) {
+@@ -106,11 +427,52 @@ function valueToAttrs(value) {
+ 	return null;
+ }
+ function eqLoroTextNodes(obj, nodes) {
++	// PATCHED (cardmirror): segmentation-insensitive. Peritext leaves
++	// permanent split points behind mark-boundary history (verified:
++	// mark+unmark fragments "ccccdddd" into "cccc","dddd" with equal
++	// attributes), while PM normalizes adjacent identical runs — so the
++	// old delta.length === nodes.length precondition false-negatived
++	// FOREVER on any text that ever had a mark edited, sending
++	// unchanged texts into updateLoroText on every reconciliation walk.
++	// Compare flattened content + canonical attrs at every offset
++	// instead; segmentation differences no longer matter.
+ 	const delta = obj.toDelta();
+-	return delta.length === nodes.length && delta.every((delta, i) => delta.insert === nodes[i].text && Object.keys(delta.attributes || {}).length === nodes[i].marks.length && nodes[i].marks.every((mark) => {
+-		const attrs = valueToAttrs((delta.attributes || {})[mark.type.name]);
+-		return attrs != null && eqAttrs(attrs, mark.attrs);
+-	}));
++	let di = 0;
++	let dOff = 0;
++	for (const node of nodes) {
++		const text = node.text ?? "";
++		const nAttrs = nodeMarksToAttributes(node.marks);
++		let remaining = text.length;
++		let tOff = 0;
++		while (remaining > 0) {
++			if (di >= delta.length) return false;
++			const seg = delta[di];
++			const segText = seg.insert ?? "";
++			const avail = segText.length - dOff;
++			if (avail <= 0) {
++				di++;
++				dOff = 0;
++				continue;
++			}
++			const take = Math.min(avail, remaining);
++			if (segText.slice(dOff, dOff + take) !== text.slice(tOff, tOff + take)) return false;
++			if (!cardmirrorCanonicalAttrsEqual(seg.attributes ?? {}, nAttrs)) return false;
++			remaining -= take;
++			tOff += take;
++			dOff += take;
++			if (dOff >= segText.length) {
++				di++;
++				dOff = 0;
++			}
++		}
++	}
++	// Any leftover NON-EMPTY delta content means loro has more text.
++	while (di < delta.length) {
++		if (((delta[di].insert ?? "").length - dOff) > 0) return false;
++		di++;
++		dOff = 0;
++	}
++	return true;
+ }
+ /**
+ * Whether the loro object is equal to the node.
+@@ -124,16 +486,57 @@ function eqLoroObjNode(obj, node) {
+ 	}
+ 	return obj instanceof LoroText && Array.isArray(node) && eqLoroTextNodes(obj, node);
+ }
+-function eqAttrs(attrs1, attrs2) {
+-	const keys = Object.keys(attrs1).filter((key) => attrs1[key] !== null);
+-	let eq = keys.length === Object.keys(attrs2).filter((key) => attrs2[key] !== null).length;
+-	for (let i = 0; eq && i < keys.length; i++) {
+-		const key = keys[i];
+-		const l = attrs1[key];
+-		const r = attrs2[key];
+-		eq = l === r || typeof l === "object" && l !== null && typeof r === "object" && r !== null && eqAttrs(l, r);
++/**
++ * CardMirror patch: canonical mark/attr equality.
++ *
++ * The wasm round-trip does not preserve JS object key order (verified:
++ * {halfPoints,origin} in -> {origin,halfPoints} out), and null-valued
++ * attr keys are semantically identical to absent ones (schema defaults
++ * reconstruct them; updateLoroMapAttributes already DELETES null attrs
++ * on the map path). Any representation-sensitive comparison over these
++ * values therefore false-negatives forever — and every comparison in
++ * this file feeds a WRITE path, so a false negative doesn't waste
++ * cycles, it emits real ops that LWW-stomp concurrent peers (observed
++ * live 2026-08-14: a doc-wide re-emission painted 74% of a session's
++ * document yellow). Canonical rules: key order irrelevant; null and
++ * undefined values count as absent; arrays ordered; primitives strict.
++ *
++ * Companion commitment: compare canonically, WRITE canonically
++ * (nodeMarksToAttributes drops nullish keys), but NEVER migrate stored
++ * legacy representations — a normalize-on-read pass would be an op
++ * storm into old rooms and would fight unfixed clients forever.
++ */
++function cardmirrorCanonicalAttrsEqual(a, b) {
++	const av = a ?? null;
++	const bv = b ?? null;
++	if (av === bv) return true;
++	if (av === null || bv === null) return false;
++	if (typeof av !== "object" || typeof bv !== "object") return false;
++	const aArr = Array.isArray(av);
++	if (aArr !== Array.isArray(bv)) return false;
++	if (aArr) {
++		if (av.length !== bv.length) return false;
++		for (let i = 0; i < av.length; i++) if (!cardmirrorCanonicalAttrsEqual(av[i], bv[i])) return false;
++		return true;
++	}
++	const keys = new Set([...Object.keys(av), ...Object.keys(bv)]);
++	for (const key of keys) {
++		if (!cardmirrorCanonicalAttrsEqual(av[key] ?? null, bv[key] ?? null)) return false;
+ 	}
+-	return eq;
++	return true;
++}
++function cardmirrorCanonicalizeAttrs(attrs) {
++	const out = {};
++	for (const key of Object.keys(attrs ?? {})) {
++		const v = attrs[key];
++		if (v !== null && v !== undefined) out[key] = v;
++	}
++	return out;
++}
++// PATCHED (cardmirror): canonical equality — the old form counted
++// undefined-valued keys and was shape-sensitive for nested values.
++function eqAttrs(attrs1, attrs2) {
++	return cardmirrorCanonicalAttrsEqual(attrs1 ?? {}, attrs2 ?? {});
+ }
+ function eqNodeName(obj, node) {
+ 	return !Array.isArray(node) && obj.get("nodeName") === node.type.name;
+@@ -155,6 +558,11 @@ function eqMappedNode(mapped, node) {
+ 	return false;
+ }
+ function normalizeNodeContent(node) {
++	// PATCHED (cardmirror): a live view (self_ref) holds its mirrored children
++	// as LOCAL, derived content — never a CRDT value. Syncing it childless lets
++	// each peer re-derive it from the shared source instead of merging two
++	// concurrent re-projections (which would duplicate/garble).
++	if (node.type && node.type.name === "self_ref") return [];
+ 	const res = [];
+ 	let textNodes = null;
+ 	node.content.forEach((node, _offset, _i) => {
+@@ -225,13 +633,382 @@ function updateLoroMapAttributes(obj, node, _mapping) {
+ 	for (const [key, value] of Object.entries(pAttrs)) {
+ 		if (value !== null) {
+ 			if (!equalityDeep(attrs.get(key), value)) attrs.set(key, value);
+-		} else attrs.delete(key);
++		} else if (attrs.get(key) !== void 0) attrs.delete(key);
+ 		keys.delete(key);
+ 	}
+-	for (const key of keys) attrs.delete(key);
++	for (const key of keys) {
++		if (attrs.get(key) !== void 0) attrs.delete(key);
++	}
+ }
+ function getLoroMapChildren(obj) {
+-	return obj.getOrCreateContainer(CHILDREN_KEY, new LoroList());
++	return obj.getOrCreateContainer(CHILDREN_KEY, cardmirrorChildrenKind(obj) === "movable" ? new LoroMovableList() : new LoroList());
++}
++/**
++ * CardMirror patch: per-ROOM container format. A new children container
++ * inherits the kind of the doc ROOT's children, so a room stays
++ * homogeneous no matter which build creates a node inside it — the
++ * v1.0 movable-list migration without a flag day (old rooms remain
++ * LoroList forever; rooms seeded by a movable-capable build are
++ * LoroMovableList throughout). The global flag decides only the ROOT's
++ * own children, i.e. the format of a freshly seeded doc.
++ */
++function cardmirrorChildrenKind(obj) {
++	try {
++		let cur = obj;
++		for (let i = 0; i < 64; i++) {
++			const up = cur.parent && cur.parent();
++			if (!up) break;
++			cur = up;
++		}
++		const rootKids = cur && cur.get && cur.get(CHILDREN_KEY);
++		if (rootKids instanceof LoroMovableList) return "movable";
++		if (rootKids instanceof LoroList) return "list";
++	} catch (e) {
++		/* detached/odd shape — fall through to the seed flag */
++	}
++	return globalThis.__CM_MOVABLE_LIST__ ? "movable" : "list";
++}
++/**
++ * CardMirror patch: identity-preserving reconcile for MOVABLE lists when
++ * the span is NOT a pure permutation — a child was inserted or removed
++ * alongside a relocation, or a relocated child's content changed
++ * concurrently so cardmirrorDetectReorder could not plan. Upstream's
++ * index-aligned loop below would delete-and-recreate every misaligned
++ * child: a partner's concurrent edit inside it is orphaned (lost
++ * content), and two peers rebuilding the same child leave twins
++ * (duplicated heads). Real-relay chaos rig + live-interleave fuzz,
++ * 2026-09-04: every lost token sat in a card another peer had moved or
++ * split in the same round.
++ *
++ * Here every PM child that can be identified with an existing container
++ * KEEPS it: unmatched containers are deleted, unmatched PM children
++ * created, matched ones moved into place (identity-preserving move())
++ * and updated in place. Identification: the weak node→container map,
++ * then the mapping table, then the residue rules inside (unique content
++ * equality → unique head id → upstream's similarity measure → positional
++ * same-type pairing, upstream's own rule; similarity ties are never
++ * guessed). Returns
++ * false (nothing touched) to fall through to upstream when the list
++ * cannot move() or the span holds non-container children.
++ */
++function cardmirrorReconcileMovable(loroChildren, nodeChildren, left, right, loroLen, nodeLen, mapping) {
++	if (typeof loroChildren.move !== "function") return false;
++	const loroSpan = loroLen - left - right;
++	const nodeSpan = nodeLen - left - right;
++	if (loroSpan <= 0 || nodeSpan <= 0) return false; // pure tail insert/delete: upstream is exact there
++	const olds = [];
++	const idToOld = new Map();
++	const objToOld = new Map();
++	for (let i = 0; i < loroSpan; i++) {
++		const child = loroChildren.get(left + i);
++		if (!isContainer(child) || !(child instanceof LoroMap)) return false;
++		olds.push(child);
++		idToOld.set(String(child.id), i);
++		const mapped = mapping.get(child.id);
++		if (mapped != null && !Array.isArray(mapped) && !objToOld.has(mapped)) objToOld.set(mapped, i);
++	}
++	const news = nodeChildren.slice(left, left + nodeSpan);
++	const matchOf = new Array(nodeSpan).fill(-1);
++	const used = new Set();
++	const residue = [];
++	for (let j = 0; j < nodeSpan; j++) {
++		const n = news[j];
++		if (n == null || Array.isArray(n)) return false;
++		const wid = WEAK_NODE_TO_LORO_CONTAINER_MAPPING.get(n);
++		let i = wid != null ? idToOld.get(String(wid)) : undefined;
++		if (i === undefined) i = objToOld.get(n);
++		if (i !== undefined && !used.has(i) && eqNodeName(olds[i], n)) {
++			used.add(i);
++			matchOf[j] = i;
++		} else residue.push(j);
++	}
++	// Residue, in order of confidence — never a guess between equals:
++	//   a. strict content equality, unique;
++	//   b. the head's heading id, when that id is unique on BOTH sides of
++	//      the span (a pasted copy still carrying its original's id is
++	//      ambiguous and falls through);
++	//   c. upstream's own similarity measure (equal children at the
++	//      prefix/suffix, or a mapped child object) — the best unused
++	//      candidate, ties left unmatched. This is what upstream's loop
++	//      would have used to decide an in-place update anyway; here it
++	//      keeps the container's IDENTITY as well.
++	const headId = (n) => {
++		if (!n || Array.isArray(n)) return null;
++		const first = n.firstChild;
++		const id = first && first.attrs ? first.attrs.id : null;
++		return typeof id === "string" && id ? id : null;
++	};
++	const loroHeadId = (obj) => {
++		try {
++			const kids = getLoroMapChildren(obj);
++			const head = kids.length > 0 ? kids.get(0) : null;
++			if (!head || !(head instanceof LoroMap)) return null;
++			const id = getLoroMapAttributes(head).get("id");
++			return typeof id === "string" && id ? id : null;
++		} catch (e) {
++			return null;
++		}
++	};
++	const pending = [];
++	for (const j of residue) {
++		const n = news[j];
++		let found = -1;
++		for (let i = 0; i < loroSpan; i++) {
++			if (used.has(i)) continue;
++			if (eqLoroObjNode(olds[i], n)) {
++				if (found !== -1) { found = -2; break; }
++				found = i;
++			}
++		}
++		if (found >= 0) { used.add(found); matchOf[j] = found; } else pending.push(j);
++	}
++	if (pending.length) {
++		const oldIds = new Map();
++		for (let i = 0; i < loroSpan; i++) {
++			if (used.has(i)) continue;
++			const id = loroHeadId(olds[i]);
++			if (id) oldIds.set(id, oldIds.has(id) ? -1 : i);
++		}
++		const newIds = new Map();
++		for (const j of pending) {
++			const id = headId(news[j]);
++			if (id) newIds.set(id, newIds.has(id) ? -1 : j);
++		}
++		for (const j of pending.slice()) {
++			const id = headId(news[j]);
++			if (!id || newIds.get(id) !== j) continue;
++			const i = oldIds.get(id);
++			if (i === undefined || i < 0 || used.has(i) || !eqNodeName(olds[i], news[j])) continue;
++			used.add(i); matchOf[j] = i; pending.splice(pending.indexOf(j), 1);
++		}
++	}
++	if (pending.length) {
++		const scored = [];
++		for (const j of pending) {
++			for (let i = 0; i < loroSpan; i++) {
++				if (used.has(i) || !eqNodeName(olds[i], news[j])) continue;
++				const f = computeChildEqualityFactor(olds[i], news[j], mapping);
++				const score = (f.foundMappedChild ? 1000 : 0) + f.factor;
++				if (score > 0) scored.push({ j, i, score });
++			}
++		}
++		scored.sort((a, b) => b.score - a.score);
++		const takenJ = new Set();
++		for (let k = 0; k < scored.length; k++) {
++			const c = scored[k];
++			if (takenJ.has(c.j) || used.has(c.i)) continue;
++			// A tie for this PM child among unused candidates is ambiguous: skip it.
++			const tie = scored.some((o, m) => m !== k && o.j === c.j && !used.has(o.i) && o.score === c.score);
++			if (tie) { takenJ.add(c.j); continue; }
++			used.add(c.i); matchOf[c.j] = c.i; takenJ.add(c.j);
++		}
++	}
++	// d. Positional pairing by node type for whatever is still unmatched —
++	//    upstream's own rule (an index-aligned child of the same type is
++	//    updated in place). Monotone so relative order is kept; this is
++	//    what keeps a paragraph's or head's identity through ordinary
++	//    typing, which the tiers above cannot see as "the same".
++	{
++		let i = 0;
++		for (let j = 0; j < nodeSpan; j++) {
++			if (matchOf[j] >= 0) continue;
++			while (i < loroSpan && (used.has(i) || !eqNodeName(olds[i], news[j]))) i++;
++			if (i >= loroSpan) break;
++			used.add(i); matchOf[j] = i; i++;
++		}
++	}
++	// 1. Containers with no PM counterpart go (descending keeps indexes valid).
++	for (let i = loroSpan - 1; i >= 0; i--) {
++		if (used.has(i)) continue;
++		const doomed = loroChildren.get(left + i);
++		if (isContainer(doomed)) mapping.delete(doomed.id);
++		loroChildren.delete(left + i, 1);
++	}
++	// 2. Survivors into PM order: settle the prefix with identity-preserving
++	//    moves (delete-then-insert index semantics, k > t always).
++	const cur = [];
++	for (let i = 0; i < loroSpan; i++) if (used.has(i)) cur.push(i);
++	const target = matchOf.filter((i) => i >= 0);
++	for (let t = 0; t < target.length; t++) {
++		if (cur[t] === target[t]) continue;
++		const k = cur.indexOf(target[t], t + 1);
++		if (k < 0) continue; // impossible (target is a permutation of cur); never corrupt
++		loroChildren.move(left + k, left + t);
++		cur.splice(k, 1);
++		cur.splice(t, 0, target[t]);
++	}
++	// 3. New PM children at their final positions (ascending: everything
++	//    before index j is already in place).
++	for (let j = 0; j < nodeSpan; j++) {
++		if (matchOf[j] >= 0) continue;
++		createLoroChild(loroChildren, left + j, news[j], mapping);
++	}
++	// 4. Matched containers updated in place — attrs, children, identity kept.
++	for (let j = 0; j < nodeSpan; j++) {
++		if (matchOf[j] < 0) continue;
++		updateLoroMap(loroChildren.get(left + j), news[j], mapping);
++	}
++	return true;
++}
++/**
++ * CardMirror patch: EXACT text ops for local edits.
++ *
++ * Upstream turns a local edit into CRDT ops by diffing the paragraph's
++ * before/after STRINGS (lib0 simpleDiff: common prefix, common suffix,
++ * replace the middle). When inserted text shares characters with its
++ * neighbour, the diff reuses the neighbour's existing characters as part
++ * of the new text and inserts a different slice as "new": visually
++ * right, but the character identities are shuffled. A partner's
++ * concurrent split or delete addressed to the ORIGINAL characters then
++ * removes the wrong visual content and the merge converges on the damage
++ * — "golf «tk16» «tk3»" with a concurrent split before «tk3» came out as
++ * "golf 16» «tk" / "«tk3» end" (chaos rig + deterministic repro,
++ * 2026-09-04). In prose that is any word sharing its first or last
++ * letters with its neighbour.
++ *
++ * The ProseMirror transaction already says what changed. Every inline
++ * plain replace confined to one textblock with text-only content (typing,
++ * deleting, inline paste, a command rewriting a head) and every split is
++ * recorded per FINAL textblock node (offset, delete length, inserted
++ * text) and applied as exact Loro delete/insert ops. A replace is first
++ * trimmed to its changed middle WITHIN its own range (a whole-head
++ * rewrite that keeps the tail is a prefix delete): that is the only
++ * place existing identity may be reused. Block-level steps in the same
++ * batch (container inserts, moves, attr rewrites) are the container
++ * diff's business and coexist. Any other step (marks, joins, structure
++ * around text, plugin repairs) sends the whole batch to the diff, exactly
++ * as before; and every exact result is checked against the PM text
++ * before anything is written, falling back to the diff on mismatch.
++ */
++let cardmirrorExactEdits = null;
++/** Diagnostics (read from a console as __CM_TEXT_SYNC_STATS__): exact =
++ *  paragraphs synced by exact ops; mismatch = exact edits that did not
++ *  reproduce the PM text (fell back to the diff — a classifier bug if
++ *  it ever moves); diffBatches = doc-changing batches with no exact
++ *  edits at all (marks, joins, structure, plugin repairs). */
++const cardmirrorTextSyncStats = (globalThis.__CM_TEXT_SYNC_STATS__ = globalThis.__CM_TEXT_SYNC_STATS__ || { exact: 0, mismatch: 0, diffBatches: 0 });
++
++function cardmirrorStepIsPlainReplace(step) {
++	return step && typeof step.from === "number" && typeof step.to === "number" && step.slice != null && !("gapFrom" in step) && !("mark" in step) && !("attr" in step);
++}
++
++function cardmirrorExactTextEdits(transactions, finalDoc) {
++	const edits = new Map();
++	let any = false;
++	for (let t = 0; t < transactions.length; t++) {
++		const tr = transactions[t];
++		if (!tr.docChanged) continue;
++		for (let i = 0; i < tr.steps.length; i++) {
++			const step = tr.steps[i];
++			const before = tr.docs[i];
++			if (!before) return null;
++			let $from, $to;
++			try {
++				$from = before.resolve(step.from);
++				$to = before.resolve(step.to);
++			} catch (e) {
++				return null;
++			}
++			// Block-level steps (container inserts/moves, attr rewrites) never
++			// touch text inside an existing textblock: the container diff owns
++			// them and they coexist with exact text edits in the same batch.
++			if (!$from.parent.isTextblock && !$to.parent.isTextblock) continue;
++			if (!cardmirrorStepIsPlainReplace(step)) return null;
++			if (!$from.parent.isTextblock || !$from.sameParent($to)) return null;
++			const slice = step.slice;
++			let offset = step.from - $from.start();
++			let deleteLen = step.to - step.from;
++			let insert = "";
++			if (slice.openStart === 1 && slice.openEnd === 1 && slice.content.childCount === 2 && step.from === step.to) {
++				// A split: the first block keeps [0, offset), the tail moves to
++				// a NEW block the container diff creates (a copy — unavoidable
++				// without a text move). Exact for the first block: delete the
++				// tail by identity, never by diff.
++				deleteLen = $from.end() - step.from;
++			} else {
++				if (slice.openStart !== 0 || slice.openEnd !== 0) return null;
++				let textOnly = true;
++				const runs = [];
++				slice.content.forEach((n) => {
++					if (!n.isText) textOnly = false;
++					else runs.push(n.text);
++				});
++				if (!textOnly) return null;
++				insert = runs.join("");
++				if (deleteLen > 0) {
++					// Trim the replace to what actually changed, WITHIN the
++					// step's own range: a command that rewrites a whole head
++					// to drop its first word (enterMidTag) must not re-mint
++					// the words it kept — two peers doing that to the same
++					// head would each re-insert the kept text. Characters
++					// outside the range are never candidates, so this cannot
++					// borrow a neighbour's identity the way the paragraph
++					// diff did. Surrogate pairs are never cut.
++					const deleted = $from.parent.textBetween(offset, offset + deleteLen, undefined, "￼");
++					if (deleted.indexOf("￼") >= 0 || deleted.length !== deleteLen) return null;
++					let pre = 0;
++					while (pre < deleted.length && pre < insert.length && deleted.charCodeAt(pre) === insert.charCodeAt(pre)) pre++;
++					if (pre > 0 && (deleted.charCodeAt(pre - 1) & 0xfc00) === 0xd800) pre--;
++					let suf = 0;
++					while (suf < deleted.length - pre && suf < insert.length - pre && deleted.charCodeAt(deleted.length - 1 - suf) === insert.charCodeAt(insert.length - 1 - suf)) suf++;
++					if (suf > 0 && (deleted.charCodeAt(deleted.length - suf) & 0xfc00) === 0xdc00) suf--;
++					offset += pre;
++					deleteLen -= pre + suf;
++					insert = insert.slice(pre, insert.length - suf);
++					if (deleteLen === 0 && insert.length === 0) continue;
++				}
++			}
++			// The textblock in the FINAL doc: map its start through the rest
++			// of this transaction and every later one. A textblock that a
++			// later step removes or replaces (join, container delete) is not
++			// ours to edit — the whole batch takes the diff.
++			let pos = $from.before();
++			try {
++				let r = tr.mapping.slice(i).mapResult(pos, 1);
++				if (r.deletedAfter) return null;
++				pos = r.pos;
++				for (let u = t + 1; u < transactions.length; u++) {
++					r = transactions[u].mapping.mapResult(pos, 1);
++					if (r.deletedAfter) return null;
++					pos = r.pos;
++				}
++			} catch (e) {
++				return null;
++			}
++			const finalNode = finalDoc.nodeAt(pos);
++			if (!finalNode || !finalNode.isTextblock || finalNode.type !== $from.parent.type) return null;
++			const list = edits.get(finalNode) || [];
++			list.push({ offset, deleteLen, insert });
++			edits.set(finalNode, list);
++			any = true;
++		}
++	}
++	return any ? edits : null;
++}
++
++/** Apply exact edits to one paragraph's LoroText — only if replaying them
++ *  on the current Loro string reproduces the PM text; else false (caller
++ *  falls back to the diff). Attributes are reconciled afterwards by the
++ *  same per-run diff the string path uses. */
++function cardmirrorApplyExactText(obj, edits, nodes, mapping) {
++	const target = nodes.map((n) => n.text).join("");
++	let s = obj.toString();
++	for (const e of edits) {
++		if (e.offset < 0 || e.offset + e.deleteLen > s.length) return false;
++		s = s.slice(0, e.offset) + e.insert + s.slice(e.offset + e.deleteLen);
++	}
++	if (s !== target) {
++		cardmirrorTextSyncStats.mismatch++;
++		return false;
++	}
++	cardmirrorTextSyncStats.exact++;
++	mapping.set(obj.id, nodes);
++	for (const e of edits) {
++		if (e.deleteLen > 0) obj.delete(e.offset, e.deleteLen);
++		if (e.insert.length > 0) obj.insert(e.offset, e.insert);
++	}
++	cardmirrorReconcileTextAttrs(obj, nodes.map((p) => ({ insert: p.text, attributes: nodeMarksToAttributes(p.marks) })));
++	return true;
+ }
+ function updateLoroMapChildren(obj, node, mapping) {
+ 	const loroChildren = getLoroMapChildren(obj);
+@@ -257,13 +1034,35 @@ function updateLoroMapChildren(obj, node, mapping) {
+ 			if (!Array.isArray(rightNode)) updateLoroMap(rightLoro, rightNode, mapping);
+ 		} else break;
+ 	}
++	// CardMirror patch: a pure relocation is per-child moves, never a
++	// span rewrite (see cardmirrorDetectReorder).
++	if (!globalThis.__CM_DISABLE_MOVE_DIFF__) {
++		const moves = cardmirrorDetectReorder(loroChildren, nodeChildren, left, right, loroChildLength, nodeChildLength, mapping);
++		if (moves != null) {
++			const movable = typeof loroChildren.move === "function";
++			for (const m of moves) if (movable) loroChildren.move(m.from, m.to);
++			else {
++				// Plain list: rebuild ONLY the moved child (new identity);
++				// passed-over children keep theirs, which is the loss fix.
++				const doomed = loroChildren.get(m.from);
++				if (isContainer(doomed)) mapping.delete(doomed.id);
++				loroChildren.delete(m.from, 1);
++				createLoroChild(loroChildren, m.to, m.node, mapping);
++			}
++			return;
++		}
++		// Not a pure permutation: keep every identifiable container anyway.
++		if (cardmirrorReconcileMovable(loroChildren, nodeChildren, left, right, loroChildLength, nodeChildLength, mapping)) return;
++	}
+ 	while (loroChildLength - left - right > 0 && nodeChildLength - left - right > 0) {
+ 		const leftLoro = loroChildren.get(left);
+ 		const leftNode = nodeChildren[left];
+ 		const rightLoro = loroChildren.get(loroChildLength - right - 1);
+ 		const rightNode = nodeChildren[nodeChildLength - right - 1];
+ 		if (leftLoro instanceof LoroText && Array.isArray(leftNode)) {
+-			if (!eqLoroTextNodes(leftLoro, leftNode)) updateLoroText(leftLoro, leftNode, mapping);
++			const exact = cardmirrorExactEdits ? cardmirrorExactEdits.get(node) : undefined;
++			if (exact && cardmirrorApplyExactText(leftLoro, exact, leftNode, mapping)) { /* exact ops applied */ }
++			else if (!eqLoroTextNodes(leftLoro, leftNode)) updateLoroText(leftLoro, leftNode, mapping);
+ 			left += 1;
+ 		} else {
+ 			let updateLeft = leftLoro instanceof LoroMap && eqNodeName(leftLoro, leftNode);
+@@ -421,27 +1220,29 @@ function createDecorations(state, store, _plugin, createSelection, createCursor)
+ 	for (const [peer, cursor] of Object.entries(all)) {
+ 		if (peer === thisPeer) continue;
+ 		if (!cursor.anchor || !cursor.focus) continue;
+-		const [focus, focusCursorUpdate] = cursorToAbsolutePosition(cursor.focus, doc, loroState.mapping);
+-		d.push(Decoration.widget(focus, createCursor(peer)));
+-		if (!cursorEq(cursor.anchor, cursor.focus)) {
+-			const [anchor, anchorCursorUpdate] = cursorToAbsolutePosition(cursor.anchor, doc, loroState.mapping);
+-			d.push(Decoration.inline(Math.min(anchor, focus), Math.max(anchor, focus), createSelection(peer)));
+-			if (focusCursorUpdate || anchorCursorUpdate) {
+-				const existingLocalState = store.getLocal();
+-				store.setLocal({
+-					...existingLocalState?.user && { user: existingLocalState.user },
+-					anchor: anchorCursorUpdate || cursor.anchor,
+-					focus: focusCursorUpdate || cursor.focus
+-				});
++		// PATCHED (cardmirror): per-peer error containment. A cursor can
++		// reference a container this replica doesn't have — the block was
++		// deleted here concurrently, or the presence frame outran the doc
++		// frame that creates it (separate channels, no cross-ordering) —
++		// and the resolver then throws "The container does not exist in
++		// the doc". Unconfined, ONE such cursor killed the whole redraw
++		// and the presence transaction with it, storming on every frame.
++		// Skip that peer instead: their next frame or the arriving doc
++		// update heals it, and everyone else still renders.
++		try {
++			const [focus, focusCursorUpdate] = cursorToAbsolutePosition(cursor.focus, doc, loroState.mapping);
++			d.push(Decoration.widget(focus, createCursor(peer)));
++			if (!cursorEq(cursor.anchor, cursor.focus)) {
++				const [anchor] = cursorToAbsolutePosition(cursor.anchor, doc, loroState.mapping);
++				d.push(Decoration.inline(Math.min(anchor, focus), Math.max(anchor, focus), createSelection(peer)));
+ 			}
+-		} else if (focusCursorUpdate) {
+-			const existingLocalState = store.getLocal();
+-			store.setLocal({
+-				...existingLocalState?.user && { user: existingLocalState.user },
+-				focus: focusCursorUpdate,
+-				anchor: focusCursorUpdate
+-			});
++		} catch (e) {
++			continue;
+ 		}
++		// PATCHED (cardmirror): dropped the stale-cursor "update" writes —
++		// they stored the REMOTE peer's re-encoded positions under the
++		// LOCAL peer's key (setLocal), teleporting this peer's advertised
++		// cursor to wherever the partner's stale cursor resolved.
+ 	}
+ 	return DecorationSet.create(state.doc, d);
+ }
+@@ -505,7 +1306,7 @@ function cursorToAbsolutePosition(cursor, doc, mapping) {
+ 	}
+ 	while (loroNode != null) {
+ 		const children = loroNode.get(CHILDREN_KEY);
+-		if (children instanceof LoroList) {
++		if (children instanceof LoroList || children instanceof LoroMovableList) {
+ 			const childIds = children.toArray();
+ 			for (const iter of childIds) {
+ 				if (iter.id === targetChildId) break;
+@@ -572,7 +1373,15 @@ const LoroSyncPlugin = (props) => {
+ 				else state.changedBy = "local";
+ 				switch (meta?.type) {
+ 					case "doc-changed":
+-						if (!undoState?.isUndoing.current) updateLoroToPmState(state.doc, state.mapping, newEditorState, props.containerId);
++						if (!undoState?.isUndoing.current) {
++							cardmirrorExactEdits = meta.cmExact || null;
++							if (!cardmirrorExactEdits) cardmirrorTextSyncStats.diffBatches++;
++							try {
++								updateLoroToPmState(state.doc, state.mapping, newEditorState, props.containerId);
++							} finally {
++								cardmirrorExactEdits = null;
++							}
++						}
+ 						break;
+ 					case "update-state":
+ 						state = {
+@@ -586,11 +1395,37 @@ const LoroSyncPlugin = (props) => {
+ 						break;
+ 					default: break;
+ 				}
++				// PATCHED (cardmirror): stash the selection as loro cursors
++				// while PM and loro AGREE. Capturing at import time (upstream)
++				// anchors the caret against text the remote ops already
++				// shifted — the caret drifts by the inserted length on every
++				// imported batch. Agreement holds on the appended doc-changed
++				// transaction (the sync above just ran) and on transactions
++				// that didn't touch the doc (selection moves); a raw
++				// doc-changing keystroke tr runs BEFORE its doc-changed
++				// follow-up, so capturing there both misses (loro lags one
++				// step) and spams "Cannot find the loroNode" per keystroke.
++				// CardMirror patch: only against a document the binding has
++				// synced. The stash exists to capture the selection while PM and
++				// Loro AGREE; two windows break that: before init has bound the
++				// document (init runs on a setTimeout(0) after the view is
++				// built), and a selection-only transaction appended AFTER
++				// another plugin's doc-changing one in the same batch, whose
++				// doc the PM→Loro sync has not seen yet. Both only logged
++				// "Cannot find the loroNode" for nothing. A synced doc is in the
++				// node→container weak map (set by every sync and every render).
++				if (state.changedBy === "local" && WEAK_NODE_TO_LORO_CONTAINER_MAPPING.has(newEditorState.doc) && (meta?.type === "doc-changed" || !tr.docChanged)) {
++					try {
++						state.selectionCursors = convertPmSelectionToCursors(newEditorState.doc, newEditorState.selection, state);
++					} catch (e) {
++						state.selectionCursors = void 0;
++					}
++				}
+ 				return state;
+ 			}
+ 		},
+ 		appendTransaction: (transactions, _oldEditorState, newEditorState) => {
+-			if (transactions.some((tr) => tr.docChanged)) return newEditorState.tr.setMeta(loroSyncPluginKey, { type: "doc-changed" });
++			if (transactions.some((tr) => tr.docChanged)) return newEditorState.tr.setMeta(loroSyncPluginKey, { type: "doc-changed", cmExact: cardmirrorExactTextEdits(transactions, newEditorState.doc) });
+ 			return null;
+ 		},
+ 		view: (view) => {
+@@ -641,6 +1476,50 @@ function init(view) {
+ 		view.dispatch(tr);
+ 	}
+ }
++/**
++ * CardMirror patch: re-map after the bounded replace above.
++ *
++ * `createNodeFromLoroObj` maps every container id to the node objects it
++ * just built. Upstream then replaced the WHOLE document with that tree,
++ * so those exact objects became the document and the mapping held. The
++ * bounded replace splices only the changed span in, and ProseMirror
++ * rebuilds the ancestors around the splice boundary as NEW node objects
++ * — the card and the paragraph being edited, typically — leaving the
++ * mapping (and the node→container weak map) pointing at objects that
++ * never entered the document. Every cursor conversion under the caret
++ * then fails ("Cannot find the loroNode", one per transaction) until a
++ * local edit happens to re-map that textblock; the undo path, which
++ * always renders this way, was the loudest (field report 2026-09-05).
++ *
++ * The bounded replace is verified structurally equal to the built tree,
++ * so walk both in parallel and point the mapping at the document's own
++ * objects wherever they differ; identical subtrees are skipped, which
++ * bounds the walk to the splice boundary's ancestors.
++ *
++ * One deliberate exception: a container the display-layer heal
++ * synthesized (a missing head, a padded table cell) is left UNMAPPED.
++ * The heal is display-only until the next sync writes it back into the
++ * CRDT — "all-peer write-back" is what makes every peer, old clients
++ * included, converge on the same healed head — and that write-back only
++ * happens when the sync sees the container as changed. Before this
++ * re-map the stale mapping produced that by accident for every
++ * boundary container; now it is explicit and scoped to healed ones.
++ */
++const cardmirrorHealedNodes = new WeakSet();
++function cardmirrorRemapRendered(built, actual, mapping) {
++	if (built === actual || built.isText || actual.isText) return;
++	const id = WEAK_NODE_TO_LORO_CONTAINER_MAPPING.get(built);
++	if (cardmirrorHealedNodes.has(built)) {
++		if (id != null && mapping.get(id) === built) mapping.delete(id);
++		return;
++	}
++	if (id != null) {
++		if (mapping.get(id) === built) mapping.set(id, actual);
++		WEAK_NODE_TO_LORO_CONTAINER_MAPPING.set(actual, id);
++	}
++	if (built.childCount !== actual.childCount) return;
++	for (let i = 0; i < built.childCount; i++) cardmirrorRemapRendered(built.child(i), actual.child(i), mapping);
++}
+ function updateNodeOnLoroEvent(view, event) {
+ 	if (view.isDestroyed) return;
+ 	const state = loroSyncPluginKey.getState(view.state);
+@@ -649,14 +1528,77 @@ function updateNodeOnLoroEvent(view, event) {
+ 	const mapping = state.mapping;
+ 	clearChangedNodes(state.doc, event, mapping);
+ 	const node = createNodeFromLoroObj(view.state.schema, state.containerId ? state.doc.getContainerById(state.containerId) : state.doc.getMap(ROOT_DOC_KEY), mapping);
+-	const { anchor, focus } = convertPmSelectionToCursors(view.state.doc, view.state.selection, state);
+-	let tr = view.state.tr.replace(0, view.state.doc.content.size, new Slice(Fragment.from(node), 0, 0));
++	// PATCHED (cardmirror): restore from the cursors stashed on the
++	// last LOCAL transaction (PM and loro agreed then) — capturing here,
++	// after the import, anchors against already-shifted text.
++	const { anchor, focus } = state.selectionCursors ?? { anchor: null, focus: null };
++	// PATCHED (cardmirror): MINIMAL-DIFF replace instead of replacing the
++	// whole document. replace(0, size) destroys the transaction mapping —
++	// every plugin position (AI-lease regions, decorations, the default
++	// selection remap) collapses to the replace boundary on EVERY remote
++	// batch (field: "card moved — cut not applied" whenever the partner
++	// typed above a running AI routine). Diffing bounds the replace to
++	// the changed span, so tr.mapping is real and everything downstream
++	// tracks remote edits exactly like local ones.
++	let tr = view.state.tr;
++	{
++		const prevDoc = view.state.doc;
++		const nextNode = node;
++		const diffStart = prevDoc.content.findDiffStart(nextNode.content);
++		if (diffStart != null) {
++			// Try the bounded replace; structural changes (table shape
++			// edits) can produce open-depth mismatches the slice fit
++			// rejects or mangles — VERIFY the result and fall back to the
++			// whole-doc replace when it isn't byte-faithful.
++			let applied = false;
++			try {
++				let { a: endA, b: endB } = prevDoc.content.findDiffEnd(nextNode.content);
++				const overlap = diffStart - Math.min(endA, endB);
++				if (overlap > 0) {
++					endA += overlap;
++					endB += overlap;
++				}
++				tr = tr.replace(diffStart, endA, nextNode.slice(diffStart, endB));
++				applied = tr.doc.content.eq(nextNode.content);
++			} catch (e) {
++				applied = false;
++			}
++			if (!applied) tr = view.state.tr.replace(0, view.state.doc.content.size, new Slice(Fragment.from(nextNode), 0, 0));
++		}
++	}
++	// PATCHED (cardmirror): restore the local selection ON THIS
++	// TRANSACTION instead of a follow-up setTimeout dispatch. The
++	// whole-doc replace remaps the selection to the replace boundary;
++	// leaving that bogus selection live until a macrotask later makes
++	// caret/nav indicators flicker to wherever the remote edit landed
++	// on EVERY imported batch, and a keystroke arriving inside the
++	// window lands — and scrolls — at the wrong position (field:
++	// viewport ping-pong while both peers type).
++	if (anchor != null && tr.docChanged) {
++		const anchorPos = cursorToAbsolutePosition(anchor, state.doc, mapping)[0];
++		const focusPos = focus ? cursorToAbsolutePosition(focus, state.doc, mapping)[0] : anchorPos;
++		if (anchorPos != null) {
++			const size = tr.doc.content.size;
++			const a = Math.max(0, Math.min(anchorPos, size));
++			const h = Math.max(0, Math.min(focusPos != null ? focusPos : anchorPos, size));
++			const $a = tr.doc.resolve(a);
++			const $h = tr.doc.resolve(h);
++			// Restore only when both endpoints land in inline content —
++			// TextSelection.between "fixes" other spots with a console
++			// warning and a surprise caret hop (field: table edits). The
++			// minimal-diff mapping already placed the selection sanely.
++			if ($a.parent.inlineContent && $h.parent.inlineContent) {
++				tr = tr.setSelection(TextSelection.between($a, $h));
++			}
++		}
++	}
++	// Always — a render with NO visible change (the remote batch produced
++	// what this peer already showed, e.g. both peers moved the same card
++	// the same way) still rebuilt the changed containers' mapping entries
++	// as fresh objects the document never adopts.
++	cardmirrorRemapRendered(node, tr.docChanged ? tr.doc : view.state.doc, mapping);
+ 	tr.setMeta(loroSyncPluginKey, { type: "non-local-updates" });
+ 	view.dispatch(tr);
+-	if (anchor == null) return;
+-	setTimeout(() => {
+-		syncCursorsToPmSelection(view, anchor, focus);
+-	});
+ }
+ /**
+ * Update ProseMirror selection based on the given Loro cursors.
+@@ -847,7 +1789,14 @@ const LoroUndoPlugin = (props) => {
+ 				if (!undoState || !loroState) return state;
+ 				const canUndo = undoState.undoManager.canUndo();
+ 				const canRedo = undoState.undoManager.canRedo();
+-				{
++				// CardMirror patch: only against a document the binding has
++				// synced (upstream converts on EVERY transaction). In a batch
++				// where another plugin appends a doc-changing transaction after
++				// a raw edit, this old document is one the sync has not seen —
++				// its root is unmapped — and a whole-card node selection logged
++				// "Cannot find the loroNode" for nothing. The next transaction's
++				// old document is the synced one, so nothing is lost.
++				if (WEAK_NODE_TO_LORO_CONTAINER_MAPPING.has(oldEditorState.doc)) {
+ 					const { anchor, focus } = convertPmSelectionToCursors(oldEditorState.doc, oldEditorState.selection, loroState);
+ 					lastSelection = {
+ 						anchor: anchor ?? null,

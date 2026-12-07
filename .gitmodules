@@ -1,11 +1,4 @@
-[submodule "debate-editor"]
-	path = packages/debate-editor-cm
-	url = https://github.com/ant981228/cardmirror.git
-	branch = main
-	ignore = untracked
-
 [submodule "debate-rankings"]
 	path = packages/debate-rankings-sync-data
 	url = https://github.com/shreerammodi/debate-rankings.git
 	branch = main
-

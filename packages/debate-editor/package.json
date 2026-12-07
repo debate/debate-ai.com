@@ -1,7 +1,7 @@
 {
   "name": "@debate-ai/editor",
   "version": "0.1.0",
-  "description": "Adapter over upstream Debate Editor (the packages/debate-editor-cm submodule) for debate-ai.com. Tracks patches/debate-ai.patch (edits to upstream files: embed hooks, account sync, settings sidebar), overlay/ (the React shell with its dropdown menu bar above the single scrolling toolbar strip, sized for small embedded panels — Flow speech docs, the /reason-editor route — plus site-only engine modules and the web .docx helpers merged in from the former editor-cm-adapter package), and the assembled src/ (upstream + patch + overlay, committed so coverage maps to tracked files); scripts/sync-upstream.mjs refreshes src/ from the submodule.",
+  "description": "Adapter over vendored CardMirror (@debate-ai/cardmirror in packages/debate-editor-cm) for debate-ai.com. Tracks patches/debate-ai.patch (edits to upstream files: embed hooks, account sync, settings sidebar), overlay/ (the React shell with its dropdown menu bar above the single scrolling toolbar strip, sized for small embedded panels — Flow speech docs, the /reason-editor route — plus site-only engine modules and the web .docx helpers merged in from the former editor-cm-adapter package), and the assembled src/ (upstream + patch + overlay, committed so coverage maps to tracked files); scripts/sync-upstream.mjs refreshes src/ from the vendored tree.",
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
   "homepage": "https://github.com/debate/debate-ai.com/tree/master/packages/debate-editor#readme",
@@ -81,7 +81,8 @@
     "prosemirror-view": "^1.42.9",
     "tailwind-merge": "^3.7.0",
     "tinyld": "^1.3.4",
-    "@debate-ai/research-evidence": "workspace:*"
+    "@debate-ai/research-evidence": "workspace:*",
+    "@debate-ai/cardmirror": "workspace:*"
   },
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0",

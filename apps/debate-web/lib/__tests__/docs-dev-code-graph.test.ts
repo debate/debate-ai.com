@@ -73,12 +73,13 @@ describe('code graph analyser', () => {
 describe('dev docs package pages', () => {
   const packages = listCodeGraphPackages(packagesRoot);
 
-  it('covers the @debate-ai packages and leaves out upstream submodules', () => {
+  it('covers the @debate-ai packages and leaves out upstream trees', () => {
     const dirs = packages.map((p) => p.dir);
     expect(dirs).toContain('debate-round');
     expect(dirs).toContain('debate-webview');
-    for (const submodule of ['debate-editor-cm', 'debate-tournaments-tabroom', 'debate-rankings-sync-data']) {
-      expect(dirs).not.toContain(submodule);
+    // Vendored CardMirror, rankings submodule, optional Tabroom clone — not graphed here.
+    for (const upstream of ['debate-editor-cm', 'debate-tournaments-tabroom', 'debate-rankings-sync-data']) {
+      expect(dirs).not.toContain(upstream);
     }
   });
 

@@ -325,10 +325,11 @@ const AWAITING_DECISION = new Set([
 ]);
 
 /**
- * Keys that only exist in the Debate Editor's upstream source: the
- * `debate-editor-cm` submodule and the `debate-editor/src` that
- * `sync-upstream.mjs` assembles from it. CI has both; a checkout without the
- * submodule does not, so these are not called stale when that source is absent.
+ * Keys that only exist in the Debate Editor's upstream source: vendored
+ * CardMirror in `debate-editor-cm` and the `debate-editor/src` that
+ * `sync-upstream.mjs` assembles from it. CI has both; a checkout that somehow
+ * lacks the vendored tree does not, so these are not called stale when that
+ * source is absent.
  */
 const EDITOR_ONLY = new Set([
   "cm-save-heal-log",
