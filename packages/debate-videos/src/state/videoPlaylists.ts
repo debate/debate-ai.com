@@ -95,7 +95,9 @@ const MAX_PLAYLIST_QUERY_LENGTH = 200;
 /**
  * My Playlists with one playlist selected (relative path). Unlike
  * {@link videoPlaylistSharePath} it works for private playlists too, because it
- * opens the signed-in user's own copy rather than a public snapshot.
+ * opens the signed-in user's own copy rather than a public snapshot. The same
+ * query is kept in the address bar while that playlist is selected, so a
+ * reload reopens it.
  *
  * @param id - Favorites, a pre-made or a user playlist id.
  */
