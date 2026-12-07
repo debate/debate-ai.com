@@ -29,7 +29,7 @@ vi.mock("@debate-ai/editor/engine", () => ({
   },
 }));
 vi.mock("../../../src/lib/hooks/useSpeechSendLogSync", () => ({
-  useSpeechSendLogSync: () => ({ synced: state.synced, removeEntry: state.removeEntry, clearAll: state.clearAll }),
+  useSpeechSendLogSync: () => ({ synced: state.synced, settled: true, removeEntry: state.removeEntry, clearAll: state.clearAll }),
 }));
 
 const { SpeechSendLogPanel } = await import("../../../src/routes/speech-documents/SpeechSendLogPanel");
