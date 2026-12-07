@@ -154,6 +154,19 @@ Known gaps:
 - The palette only searches the five newest saved items by title, not every
   saved item or their contents.
 
+## Sent-speech deep links
+
+`/speech-documents?entry=<id>` (`buildSpeechSendOpenHref`) outlines one entry in
+`SpeechSendLogPanel` and scrolls it into view. `useSpeechSendLogSync` returns
+`settled`, which turns `true` once its module-level account merge resolves
+(after adopting entries, signed out, or on a failed load); a later mount starts
+out settled. Until then an id that isn't on this device shows "Looking for the
+linked sent speech in your account…". Afterwards the note uses `synced`: signed
+in, the entry isn't on this device or in your account; otherwise the account
+couldn't be checked. An entry the merge adopts replaces the note and is
+outlined. Tests: `test/routes/speech-documents/speech-send-log-account-merge.test.tsx`
+and the `settled` cases in `test/lib/hooks/useSpeechSendLogSync.test.tsx`.
+
 ## Dependency graph
 
 Every file in the package, grouped by folder, with an arrow for each local import. Built from the

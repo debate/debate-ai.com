@@ -43,6 +43,8 @@ import {
 // entry ids are already known to be synced — mirrors useJudgeDecisions.
 let remoteAvailable = false
 let remoteMergePromise: Promise<void> | null = null
+/** True once `remoteMergePromise` has resolved, so a later mount starts out settled. */
+let remoteMergeSettled = false
 const knownSyncedIds = new Set<string>()
 
 function ensureRemoteMerged(): Promise<void> {
@@ -77,6 +79,9 @@ function ensureRemoteMerged(): Promise<void> {
         // Signed in but the load failed (network/server error), or signed
         // out — either way this browser falls back to local-only history.
       })
+      .finally(() => {
+        remoteMergeSettled = true
+      })
   }
   return remoteMergePromise
 }
@@ -84,6 +89,12 @@ function ensureRemoteMerged(): Promise<void> {
 export type UseSpeechSendLogSyncResult = {
   /** Whether this browser is signed in and syncing speech-document history to the account. */
   synced: boolean
+  /**
+   * Whether the one-time account merge has finished (signed out or failed
+   * counts as finished). Until then an `?entry=` id that isn't on this device
+   * may still be on its way from the account.
+   */
+  settled: boolean
   /** Removes one entry both locally and (best-effort) from the account. */
   removeEntry: (id: string) => void
   /** Clears every entry both locally and (best-effort) from the account. */
@@ -99,11 +110,14 @@ export type UseSpeechSendLogSyncResult = {
  */
 export function useSpeechSendLogSync(): UseSpeechSendLogSyncResult {
   const [synced, setSynced] = useState(remoteAvailable)
+  const [settled, setSettled] = useState(remoteMergeSettled)
 
   useEffect(() => {
     let cancelled = false
     ensureRemoteMerged().then(() => {
-      if (!cancelled) setSynced(remoteAvailable)
+      if (cancelled) return
+      setSynced(remoteAvailable)
+      setSettled(true)
     })
 
     const unsubscribe = speechSendLogStore.subscribe((entries: SpeechSendLogEntry[]) => {
@@ -149,5 +163,5 @@ export function useSpeechSendLogSync(): UseSpeechSendLogSyncResult {
     }
   }, [])
 
-  return { synced, removeEntry, clearAll }
+  return { synced, settled, removeEntry, clearAll }
 }
