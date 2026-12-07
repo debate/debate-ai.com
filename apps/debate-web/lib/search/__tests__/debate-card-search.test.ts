@@ -234,6 +234,14 @@ describe("mapDebateCardToSearchResult", () => {
     const result = mapDebateCardToSearchResult(card({ pocket: "", hat: "", block: "" }));
     expect(result.argBlock).toBe("Nuclear deterrence solves existential threats");
   });
+
+  it("projects only the short cite from a curly-brace Verbatim dump", () => {
+    const dump =
+      'Munevar 14 {Gonzalo Munevar, philosopher of science, 2014, Space Press} - ("Space exploration") rory';
+    const result = mapDebateCardToSearchResult(card({ cite: dump, fullcite: dump }));
+    expect(result.cite_short).toBe("Munevar 14");
+    expect(result.cite).toBe(dump);
+  });
 });
 
 describe("buildCardSearchOrderBy", () => {
