@@ -5,7 +5,7 @@ Every open follow-up above is already taken by an open PR (#2595 / #2596 / #2602
 this run takes the dev-docs `debate-speech-writer` Known gap "the Coach Workspace hub mounts Coach Materials without
 the link prop, so a link only works on the Materials tab". (Tracker sync: PR #2586 has merged.)
 
-- [ ] **Coach material links work from the Coach Workspace** (branch `claude/gifted-babbage-yq7kfc`, started
+- [ ] **Coach material links work from the Coach Workspace** (branch `claude/gifted-babbage-yq7kfc`, PR #2604, started
       2026-12-07): `CoachHub` passes `?material=<id>` to its Coaching stage's `CoachMaterialsPanel` and opens that
       stage when a material link names no `?stage=`. `CoachingWorkspace` picks the tab for a URL with no `?section=`
       through the new `preferredCoachingSection`: a stage (`?stage=` or a legacy stage in `?section=`) opens the
@@ -22,7 +22,7 @@ the link prop, so a link only works on the Materials tab". (Tracker sync: PR #25
             team-label, admin dashboard (both copies), webview `routes` / dock menu / readme-media,
             `workspace-imports`, rankings `profile-program-strength` and practice-vs-ai `topic-picker` (topic data).
             No lint script is configured.
-      - [ ] PR review.
+      - [ ] PR review (PR #2604).
 
 # Account data & tool integration (scheduled run, 2026-12-07 f)
 
