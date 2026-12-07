@@ -61,6 +61,15 @@
  * by its `roundId`: that row is outlined, marked `aria-current` and scrolled
  * into view, and an id that isn't on this device gets a note instead.
  *
+ * A `?briefing=` query param (`buildPreRoundBriefingOpenHref`) does the same
+ * for a saved briefing card. Briefings sync through the shared tool-record
+ * catalog rather than a merge of their own, so the "not here" note waits for
+ * that sync to pull `preRoundBriefings` (`useToolRecordPullStatus`): until
+ * then it says it is looking in the account, and afterwards whether the
+ * account was checked. Each card's **Copy link** button copies that link as
+ * a full URL, so a briefing can be reopened on any device signed in to the
+ * same account.
+ *
  * @module panels/PreRoundBriefingsPanel
  */
 
@@ -86,7 +95,9 @@ import type { DebateSide } from "@debate-ai/rankings/src/sync/opponent-team-prof
 import {
   buildPreRoundBriefingRecordFromDraft,
   buildPreRoundBriefingsPanelView,
+  buildPreRoundBriefingOpenHref,
   deletePreRoundBriefing,
+  PRE_ROUND_BRIEFING_LINK_PARAM,
   savePreRoundBriefing,
 } from "../state/preRoundBriefings"
 import type { PreRoundBriefingRecord } from "../state/preRoundBriefings"
@@ -108,6 +119,7 @@ import { buildRoundPairingRecordFromDraft } from "../state/roundPairings"
 import type { RoundPairingRecord } from "../state/roundPairings"
 import { useRoundPairings } from "../hooks/useRoundPairings"
 import { useLinkedItem } from "../hooks/useLinkedItem"
+import { useToolRecordPullStatus } from "../hooks/useToolRecordPullStatus"
 import { ROUND_PAIRING_LINK_PARAM } from "../state/savedRoundPairings"
 import { buildFlowOpenHref } from "../flow/strategy-sync-notes"
 import { countFlowWordsForSide } from "../flow/flow-word-count"
@@ -227,6 +239,15 @@ export function PreRoundBriefingsPanel() {
   const [pairingError, setPairingError] = useState<string | null>(null)
   const pairingIds = useMemo(() => pairings?.map((pairing) => pairing.roundId) ?? null, [pairings])
   const linkedPairing = useLinkedItem<HTMLLIElement>(ROUND_PAIRING_LINK_PARAM, pairingIds, pairingsSettled)
+  const briefingsPull = useToolRecordPullStatus("preRoundBriefings")
+  const briefingIds = useMemo(() => briefings?.map((record) => record.roundId) ?? null, [briefings])
+  const linkedBriefing = useLinkedItem<HTMLDivElement>(
+    PRE_ROUND_BRIEFING_LINK_PARAM,
+    briefingIds,
+    briefingsPull !== "pending",
+  )
+  /** The card whose link was just copied, or whose copy failed (with the URL to copy by hand). */
+  const [linkCopy, setLinkCopy] = useState<{ roundId: string; ok: true } | { roundId: string; ok: false; url: string } | null>(null)
 
   useEffect(() => {
     setBriefings(buildPreRoundBriefingsPanelView())
@@ -261,6 +282,22 @@ export function PreRoundBriefingsPanel() {
   const handleClear = (roundId: string) => {
     deletePreRoundBriefing(roundId)
     refresh()
+  }
+
+  /**
+   * Copies the card's deep link as a full URL. Where the Clipboard API is
+   * missing or refuses (no permission, insecure context), the card shows the
+   * URL in an alert so it can be copied by hand.
+   */
+  const handleCopyLink = (roundId: string) => {
+    const url = `${window.location.origin}${buildPreRoundBriefingOpenHref(roundId)}`
+    const fail = () => setLinkCopy({ roundId, ok: false, url })
+    const clipboard = typeof navigator === "undefined" ? undefined : navigator.clipboard
+    if (!clipboard?.writeText) {
+      fail()
+      return
+    }
+    clipboard.writeText(url).then(() => setLinkCopy({ roundId, ok: true }), fail)
   }
 
   /** Mirrors `VulnerabilityChartsPanel.tsx`'s anchor+Blob download pattern. */
@@ -883,6 +920,18 @@ export function PreRoundBriefingsPanel() {
         )}
       </PanelSection>
 
+      {(linkedBriefing.pending || linkedBriefing.missing) && (
+        <p
+          role="status"
+          className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+        >
+          {linkedBriefing.pending
+            ? `Looking for round ${linkedBriefing.linkedId}'s briefing in your account…`
+            : briefingsPull === "checked"
+              ? `There's no saved briefing for round ${linkedBriefing.linkedId} on this device or in your account. It may have been cleared.`
+              : `There's no saved briefing for round ${linkedBriefing.linkedId} on this device, and your account couldn't be checked (signed out or offline).`}
+        </p>
+      )}
       {briefings.length === 0 && (
         <EmptyState
           title="No pre-round briefings yet."
@@ -892,9 +941,17 @@ export function PreRoundBriefingsPanel() {
       {briefings.map(({ roundId, briefing, updatedAt }) => {
         const ageHours = getBriefingAgeHours(updatedAt)
         const stale = isBriefingStale(updatedAt)
+        const isLinked = roundId === linkedBriefing.linkedId
+        const copy = linkCopy?.roundId === roundId ? linkCopy : null
 
         return (
-          <div key={roundId} className="rounded-lg border border-border p-4">
+          <div
+            key={roundId}
+            ref={isLinked ? linkedBriefing.ref : undefined}
+            data-linked={isLinked || undefined}
+            aria-current={isLinked ? "true" : undefined}
+            className={`rounded-lg border p-4 ${isLinked ? "border-primary ring-2 ring-primary/30" : "border-border"}`}
+          >
             <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-foreground">
                 Round {roundId}{" "}
@@ -922,6 +979,9 @@ export function PreRoundBriefingsPanel() {
                     ? "No prior meetings"
                     : `${briefing.priorMeetings.wins}-${briefing.priorMeetings.losses} vs. opponent`}
                 </Badge>
+                <Button size="sm" variant="outline" onClick={() => handleCopyLink(roundId)}>
+                  Copy link
+                </Button>
                 <Button size="sm" variant="outline" onClick={() => handleDownload(roundId, briefing)}>
                   Download
                 </Button>
@@ -930,6 +990,16 @@ export function PreRoundBriefingsPanel() {
                 </Button>
               </div>
             </div>
+            {copy?.ok === true && (
+              <p role="status" className="mb-2 text-xs text-muted-foreground">
+                Link copied. It opens this briefing on any device signed in to your account.
+              </p>
+            )}
+            {copy?.ok === false && (
+              <p role="alert" className="mb-2 break-all text-xs text-destructive">
+                Couldn't copy the link. Copy it from here: {copy.url}
+              </p>
+            )}
             <div className="space-y-2">
               {briefing.sections.map((section) => (
                 <div

@@ -1,28 +1,34 @@
 # Account data & tool integration (scheduled run, 2026-12-07 g)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PR #2542 (merged) removed Settings → Saved to your account (counts, Recent work, More saved work, Tool data, Manage,
-Restore) and Account sync, but the docs still sent readers to those sections. (Tracker sync: PR #2586 merged as
-`5a59d503b`; the follow-ups the 2026-12-07 f run didn't close are closed below with a note.)
+The open follow-ups either need a product call (Restore UI, rebuttal redos, where account-wide actions live) or are
+already open as PRs (#2595 per-tool export, #2596 admin tests, #2597 `/org` routes, #2598–#2600). This run takes the
+"videos sidebar" / "dock menu" failures every run since 2026-12-06 has listed as pre-existing: they are one real
+navigation bug, so a tool was linked wrong everywhere the app lists it. (Synced: PR #2586 has merged.)
 
-- [x] **Docs stop sending readers to the removed Settings sections** (branch `claude/gifted-babbage-m7y7rm`, PR #2591,
-      started 2026-12-07): 6 feature pages (`ai-coach`, `app-ui`, `gamification`, `rounds`, `team-collaboration`,
-      `tournaments-debaters`) now describe the deep link itself ("A link to one … opens it outlined"); 9 dev-docs
-      package notes and `setup/app-schema.md` name the saved-data API lists (`/api/settings/saved-data/more/<key>`,
-      `/tools/<collection>`) that still return those links; 12 code comments in `debate-practice-drills`,
-      `debate-rankings`, `debate-round` and `debate-webview` say "the account's saved-data API" instead.
-      - [x] Acceptance: no feature page or dev note names More saved work, Tool data, Recent work, Account sync or
-            "Saved to your account →" as a place to go; the changelog (`history.mdx`) and sentences saying a section
-            is "no longer" there are exempt.
-      - [x] Tests: new `debate-help-docs/test/removed-settings-sections.test.ts` (94: matcher cases plus one per
-            doc file; it found 31 stale passages in 18 files before the fix).
-      - [x] `bun run typecheck` (36/36) and `bun run build` (6/6) pass. `bun run test`: 39 failed tests in 24 files, the
-            same 39 as on the base commit; the failures are the known help-docs/journal, videos sidebar, `routes` (`/org` pages), dock menu,
-            admin dashboard, rankings and readme-media ones, none in the changed files.
-- [ ] Follow-up (pre-existing on master): `test/host/routes.test.ts` fails because `/org/[slug]`,
-      `/org/[slug]/manage` and `/org/[slug]/posts/[postSlug]` (PR #2446) live only in `apps/debate-web/app` and
-      have no `debate-webview` route; `site-news.ts` links `/org/<slug>`, so the extension host shows Not found.
-      Needs client versions (the API exists at `/api/organizations/blog/<slug>`) or a call that they're web-only.
+- [ ] **Topics & Statistics links `/topics` again in the sidebar, icon rail and dock menu** (branch
+      `claude/gifted-babbage-aycybm`, PR #2601, started 2026-12-07): `f0a64651` moved the page to `/topics`, but the
+      #2441 merge (`de4aa08f`) put back the old `{ href: "/practice/statistics" }` row in
+      `VIDEOS_SECTION_DEBATE_LINKS` (`debate-videos` `sidebar-tool-sections.ts`). Every surface derived from it (the
+      desktop Debates tree, the icon rail, the mobile dock menu) linked a 301 redirect, and on `/topics` the
+      sidebar opened no section. The row is `/topics` again, with `/practice/statistics` and `/research/topics` as
+      aliases so the old addresses still light it.
+      - [x] Acceptance: the Debates row links `/topics`; `/topics` and both old addresses open the Debates section;
+            the dock menu lists `/topics` under Debates; `VIDEO_REFERENCE_LINKS` and the tree agree again.
+      - [x] Tests: new case in `debate-videos/test/sidebar-routes.test.ts` (fails without the fix); the stale
+            `/practice/statistics` expectations in `sidebar-routes.test.ts` / `tool-nav-tree-sections.test.tsx` now
+            say `/topics`. Fixes 4 failing tests: `sidebar-active-section`, `sidebar-video-links`,
+            `lectures-sidebar-shell` (`debate-videos`) and `dock-menu-sections` (`debate-webview`).
+      - [x] Docs: none needed; the help docs already say `/topics` (from `f0a64651`).
+      - [x] `bun run typecheck` and `bun run build` pass. `bun run test`: 36 failed tests in 26 files (down from 28),
+            none in the changed files: the known journal/docs, help-docs, `workspace-imports`, rankings
+            `profile-program-strength`, webview `routes` (`/org`, PR #2597) / `readme-media`, `admin-dashboard`
+            (PR #2596), `team-label` (below), and `debate-round-practice-ai` `topic-picker` (a well-known resolution
+            missing from `TOPIC_CATALOG`, catalog data; not navigation). No lint script is configured.
+      - [ ] PR review (PR #2601).
+- [ ] Follow-up (pre-existing on master): `debate-videos/test/team-label.test.tsx` "lists the team's stats for the
+      tooltip" fails on master (expects `"60% / 55.5%"`, gets `"60% / 56%"`: the win-rate rounding changed or
+      the test is stale); unrelated to navigation, needs the owner of the rank badge to say which is intended.
 
 # Account data & tool integration (scheduled run, 2026-12-07 f)
 
@@ -34,7 +40,7 @@ Restore. (Tracker sync: the Manage-link follow-ups below are obsolete now that #
 `JudgeDecisionPanel` / `storage-key-coverage` follow-ups were done by #2552 / #2559; the submodule note is open as
 PR #2577.)
 
-- [x] **Download your data from Settings → Privacy** (branch `claude/gifted-babbage-i10tat`, PR #2586, started 2026-12-07):
+- [x] **Download your data from Settings → Privacy** (branch `claude/gifted-babbage-i10tat`, PR #2586, started 2026-12-07, merged 2026-12-07 as `5a59d503`):
       `DataDownloadBox` in `packages/debate-webview/src/components/settings/sections/PrivacySettingsSection.tsx`
       lists `DATA_EXPORT_LINKS`, which are `download` links to **Download everything** (`?export=all`) and **Download
       settings only** (`?export=settings`). `EditorSettingsPanel` passes `signedIn`; signed out, the box only links
@@ -54,14 +60,14 @@ PR #2577.)
             `debate-webview/test/components/admin/admin-dashboard.test.tsx` (3 tests), which fails on master too: the admin
             code and tests are identical there, and this diff doesn't touch them. CI's Workers Builds is red on every open
             PR, including docs-only #2577.
-      - [x] Reviewed and merged (PR #2586, `5a59d503b`).
+      - [x] Reviewed and merged (PR #2586).
 - [ ] Follow-up (needs a product call): no Restore UI since #2542, although `POST /api/settings/saved-data` still
       reads an export back (fill-only). It needs a decision on where account-wide actions live, the same open question
       as the 2026-12-06 f follow-up.
-- [ ] Follow-up (pre-existing on master): `admin-dashboard.test.tsx` expects the "Accounts, videos, the debate card
+- [ ] Follow-up (pre-existing on master, open as PR #2596): `admin-dashboard.test.tsx` expects the "Accounts, videos, the debate card
       library and imports" intro, the "Moderation" heading and the "YouTube channel sync" label, but the dashboard no longer
       renders any of them. The tests need updating to the current admin layout, or the copy needs restoring.
-- [ ] Follow-up: per-tool (`?export=tool`) and per-table (`?export=sql`) exports have no link. A tool page could
+- [ ] Follow-up (per-tool part open as PR #2595): per-tool (`?export=tool`) and per-table (`?export=sql`) exports have no link. A tool page could
       offer its own export from `ToolPageHeader`, which needs a design call on where that sits.
 
 # Account data & tool integration (scheduled run, 2026-12-07 e)
@@ -380,9 +386,9 @@ dev-docs Known gap "account settings are only in Export all":
             `settings-saved-data-settings-export-route.test.ts`, `saved-data-section.test.tsx`.
       - [x] Docs: `features/app-ui.mdx`, dev-docs `setup/app-schema.md` (Known gap narrowed).
       - [x] Reviewed and merged (PR #2489).
-- [x] Follow-up: a settings-only export could be offered from the Settings page header (next to theme/fonts) as
-      well as from Saved to your account; needs a design call on where account-wide actions live.
-      → Done by PR #2586 (Settings → Privacy → Download settings only).
+- [x] Follow-up (covered by PR #2586, see the 2026-12-07 f entry: Settings → Privacy → **Download settings only**): a
+      settings-only export could be offered from the Settings page header (next to theme/fonts) as well as from Saved
+      to your account; needs a design call on where account-wide actions live.
 
 # Account data & tool integration (scheduled run, 2026-12-06 c)
 

@@ -70,8 +70,8 @@ describe("useThemeState", () => {
   it("starts on the default theme class when nothing is saved", async () => {
     const { result } = await mountHook();
     expect(result.current.mounted).toBe(true);
-    expect(result.current.colorTheme).toBe("modern-minimal");
-    expect(document.documentElement.classList.contains("theme-modern-minimal")).toBe(true);
+    expect(result.current.colorTheme).toBe("nature");
+    expect(document.documentElement.classList.contains("theme-nature")).toBe(true);
   });
 
   it("restores a saved theme and ignores an unknown one", async () => {
@@ -84,29 +84,29 @@ describe("useThemeState", () => {
     document.documentElement.className = "";
     localStorage.setItem("color-theme", "no-such-theme");
     const second = await mountHook();
-    expect(second.result.current.colorTheme).toBe("modern-minimal");
+    expect(second.result.current.colorTheme).toBe("nature");
   });
 
   it("adopts the account's theme and mode when they differ from this device", async () => {
-    mocks.fetchUserSettings.mockResolvedValue({ colorTheme: "nature", themeMode: "dark" });
+    mocks.fetchUserSettings.mockResolvedValue({ colorTheme: "cyberpunk", themeMode: "dark" });
     const { result } = await mountHook();
-    expect(result.current.colorTheme).toBe("nature");
-    expect(localStorage.getItem("color-theme")).toBe("nature");
-    expect(document.cookie).toContain("color-theme=nature");
-    expect(document.documentElement.classList.contains("theme-nature")).toBe(true);
+    expect(result.current.colorTheme).toBe("cyberpunk");
+    expect(localStorage.getItem("color-theme")).toBe("cyberpunk");
+    expect(document.cookie).toContain("color-theme=cyberpunk");
+    expect(document.documentElement.classList.contains("theme-cyberpunk")).toBe(true);
     expect(mocks.setTheme).toHaveBeenCalledWith("dark");
   });
 
   it("ignores invalid values from the account and survives a failed load", async () => {
     mocks.fetchUserSettings.mockResolvedValue({ colorTheme: "bogus", themeMode: "sepia" });
     const { result } = await mountHook();
-    expect(result.current.colorTheme).toBe("modern-minimal");
+    expect(result.current.colorTheme).toBe("nature");
     expect(mocks.setTheme).not.toHaveBeenCalled();
     await rendered!.unmount();
 
     mocks.fetchUserSettings.mockRejectedValue(new Error("offline"));
     const again = await mountHook();
-    expect(again.result.current.colorTheme).toBe("modern-minimal");
+    expect(again.result.current.colorTheme).toBe("nature");
   });
 
   it("picks a theme: saves locally, swaps the root class, and does not sync when signed out", async () => {
@@ -115,7 +115,7 @@ describe("useThemeState", () => {
     expect(result.current.colorTheme).toBe("bubblegum");
     expect(localStorage.getItem("color-theme")).toBe("bubblegum");
     expect(document.documentElement.classList.contains("theme-bubblegum")).toBe(true);
-    expect(document.documentElement.classList.contains("theme-modern-minimal")).toBe(false);
+    expect(document.documentElement.classList.contains("theme-nature")).toBe(false);
     expect(mocks.saveUserSettings).not.toHaveBeenCalled();
   });
 
@@ -144,7 +144,7 @@ describe("useThemeState", () => {
     expect(document.documentElement.classList.contains("theme-cyberpunk")).toBe(true);
     await flush(() => result.current.handlePreviewEnd());
     expect(document.documentElement.classList.contains("theme-cyberpunk")).toBe(false);
-    expect(document.documentElement.classList.contains("theme-modern-minimal")).toBe(true);
+    expect(document.documentElement.classList.contains("theme-nature")).toBe(true);
   });
 
   it("keeps a committed theme when a stale handler ends the preview afterwards", async () => {

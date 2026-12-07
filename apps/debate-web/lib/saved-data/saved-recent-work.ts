@@ -12,7 +12,11 @@
  *
  * Tool-record collections, drill sets, judge decisions and sent speeches are
  * deliberately left out: they are byproducts of a tool, not documents a user
- * returns to edit, and each already has its own Manage list.
+ * returns to edit.
+ *
+ * An optional title search (`?q=`, {@link parseRecentWorkQuery}) narrows every
+ * kind with the same `LIKE` match the per-kind lists use, so the Ctrl/Cmd-K
+ * palette can find any saved item by title, not just the newest few.
  *
  * @module lib/saved-data/saved-recent-work
  */
@@ -31,6 +35,25 @@ export const RECENT_WORK_DEFAULT_LIMIT = 8;
 
 /** Most rows one request may ask for; the list is a shortcut, not a browser. */
 export const RECENT_WORK_MAX_LIMIT = 25;
+
+/** Longest title search `?q=` accepts; a title search, not a full-text query. */
+export const RECENT_WORK_QUERY_MAX = 100;
+
+/**
+ * Parses the `?q=` of `GET /api/settings/saved-data/recent`: absent or blank
+ * gives `""` (no filter); otherwise the trimmed text, or `null` (a 400) when it
+ * is longer than {@link RECENT_WORK_QUERY_MAX} characters or holds a control
+ * character.
+ */
+export function parseRecentWorkQuery(raw: string | null): string | null {
+  const q = (raw ?? "").trim();
+  if (q.length > RECENT_WORK_QUERY_MAX) return null;
+  for (const ch of q) {
+    const code = ch.charCodeAt(0);
+    if (code < 0x20 || code === 0x7f) return null;
+  }
+  return q;
+}
 
 /** One row of Recent work: a {@link SavedItem} tagged with the kind it came from. */
 export interface RecentWorkItem extends SavedItem {
@@ -66,8 +89,12 @@ export function mergeRecentWork(lists: ReadonlyArray<readonly [RecentWorkKind, r
   return tagged.slice(0, Math.max(0, limit)).map((t) => t.item);
 }
 
-/** The caller's newest documents, flows, rounds and practice debates, merged; at most `limit` rows. */
-export async function listRecentSavedWork(db: AccountDB, userId: string, limit = RECENT_WORK_DEFAULT_LIMIT): Promise<RecentWorkItem[]> {
-  const lists = await Promise.all(RECENT_WORK_KINDS.map(async (kind) => [kind, await listOwnSavedItems(db, userId, kind, limit, 0)] as const));
+/**
+ * The caller's newest documents, flows, rounds and practice debates, merged; at
+ * most `limit` rows. A non-blank `query` keeps only rows whose title contains it
+ * (a practice debate matches on its topic or its opponent's name).
+ */
+export async function listRecentSavedWork(db: AccountDB, userId: string, limit = RECENT_WORK_DEFAULT_LIMIT, query = ""): Promise<RecentWorkItem[]> {
+  const lists = await Promise.all(RECENT_WORK_KINDS.map(async (kind) => [kind, await listOwnSavedItems(db, userId, kind, limit, 0, query)] as const));
   return mergeRecentWork(lists, limit);
 }

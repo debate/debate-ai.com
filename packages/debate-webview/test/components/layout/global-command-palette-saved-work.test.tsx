@@ -12,6 +12,7 @@ vi.mock("next/navigation", () => ({
 import {
   GlobalCommandPalette,
   PALETTE_RECENT_WORK_LIMIT,
+  PALETTE_SAVED_WORK_SEARCH_LIMIT,
   SAVED_WORK_GROUP,
   openGlobalCommandPalette,
 } from "../../../src/components/layout/command-palette/GlobalCommandPalette"
@@ -122,5 +123,82 @@ describe("GlobalCommandPalette — saved work", () => {
     }) as unknown as typeof fetch
     await openPalette()
     expect(headings()).not.toContain(SAVED_WORK_GROUP)
+  })
+
+  describe("searching past the newest items", () => {
+    const FULL: RecentWorkItem[] = Array.from({ length: PALETTE_RECENT_WORK_LIMIT }, (_, i) => ({
+      id: 100 + i,
+      kind: "docs" as const,
+      title: `Newest doc ${i}`,
+      updatedAt: `2024-06-${String(20 - i).padStart(2, "0")}T00:00:00.000Z`,
+      href: `/reason-editor?doc=${100 + i}`,
+    }))
+    const OLD_DOC: RecentWorkItem = { id: 4, kind: "docs", title: "Old Lexington doc", updatedAt: "2023-01-01T00:00:00.000Z", href: "/reason-editor?doc=4" }
+    const searchCalls = (calls: Array<{ url: string }>) => calls.filter((c) => c.url.includes("&q="))
+    const wait = (ms: number) => act(async () => new Promise((r) => setTimeout(r, ms)))
+    /** The route's title search over the reader's whole account. */
+    const accountSearch = ({ url }: { url: string }) => {
+      const q = new URL(url, "https://x.test").searchParams.get("q")!.toLowerCase()
+      return { items: [...FULL, OLD_DOC].filter((i) => i.title.toLowerCase().includes(q)) }
+    }
+
+    it("asks the account for every matching title once typing pauses, and lists the matches after the newest ones", async () => {
+      const { calls } = mockFetch([
+        { match: "&q=", respond: accountSearch },
+        { match: "saved-data/recent", respond: { items: FULL } },
+      ])
+      await openPalette()
+      type("l")
+      type("le")
+      type("lex")
+      expect(searchCalls(calls)).toHaveLength(0)
+      await wait(260)
+      await flush()
+      expect(searchCalls(calls).map((c) => c.url)).toEqual([`/api/settings/saved-data/recent?limit=${PALETTE_SAVED_WORK_SEARCH_LIMIT}&q=lex`])
+      expect(savedRows().map((r) => r.getAttribute("data-value"))).toEqual(["saved-docs-4"])
+
+      type("doc")
+      await wait(260)
+      await flush()
+      // The newest list's matches come first; the account's copies of them aren't repeated.
+      expect(savedRows().map((r) => r.getAttribute("data-value"))).toEqual([...FULL.map((i) => `saved-docs-${i.id}`), "saved-docs-4"])
+      act(() => savedRows()[PALETTE_RECENT_WORK_LIMIT].click())
+      expect(push).toHaveBeenCalledWith("/reason-editor?doc=4")
+    })
+
+    it("drops an older query's account results instead of showing them under a new one", async () => {
+      mockFetch([
+        { match: /&q=lex$/, respond: accountSearch },
+        { match: "&q=", respond: new Promise(() => {}) },
+        { match: "saved-data/recent", respond: { items: FULL } },
+      ])
+      await openPalette()
+      type("lex")
+      await wait(260)
+      await flush()
+      expect(savedRows()).toHaveLength(1)
+      type("lexi")
+      expect(savedRows()).toHaveLength(0)
+    })
+
+    it("doesn't search the account when the newest list already holds everything", async () => {
+      const { calls } = mockFetch([{ match: "saved-data/recent", respond: { items: ITEMS } }])
+      await openPalette()
+      type("lexington")
+      await wait(260)
+      await flush()
+      expect(searchCalls(calls)).toHaveLength(0)
+      expect(savedRows()).toHaveLength(1)
+    })
+
+    it("doesn't search signed out", async () => {
+      const { calls } = mockFetch([{ match: "saved-data/recent", respond: { error: "Sign in" }, status: 401 }])
+      await openPalette()
+      type("lexington")
+      await wait(260)
+      await flush()
+      expect(searchCalls(calls)).toHaveLength(0)
+      expect(headings()).not.toContain(SAVED_WORK_GROUP)
+    })
   })
 })
