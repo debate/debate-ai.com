@@ -13,7 +13,17 @@
 import type { ReactNode } from "react"
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart } from "recharts"
 import { ChartContainer, ChartTooltip, type ChartConfig } from "../ui/charts/chart"
-import { type TeamRadarPoint } from "./rankingProfileHelpers"
+import { radarAxisInteger, type TeamRadarPoint } from "./rankingProfileHelpers"
+
+/** Recharts polar-angle tick props we read for two-line axis labels. */
+type AngleTickProps = {
+  x?: number | string
+  y?: number | string
+  cx?: number | string
+  cy?: number | string
+  textAnchor?: "start" | "middle" | "end" | "inherit"
+  payload?: { value?: string | number }
+}
 
 const chartConfig = {
   score: { label: "Score", color: "var(--primary)" },
@@ -70,9 +80,64 @@ function RadarTooltip({
 }
 
 /**
+ * Metric name with its integer value on the line below, nudged slightly
+ * outward from the spoke tip so the two lines clear the polygon.
+ */
+function RadarAngleTick({
+  x = 0,
+  y = 0,
+  cx = 0,
+  cy = 0,
+  textAnchor = "middle",
+  payload,
+  displayByMetric,
+  fontSize,
+}: AngleTickProps & {
+  displayByMetric: Map<string, string>
+  fontSize: number
+}) {
+  const metric = String(payload?.value ?? "")
+  const value = radarAxisInteger(displayByMetric.get(metric) ?? "—")
+  const px = Number(x)
+  const py = Number(y)
+  const dx = px - Number(cx)
+  const dy = py - Number(cy)
+  const len = Math.hypot(dx, dy) || 1
+  const outward = fontSize <= 9 ? 6 : 8
+  const tx = px + (dx / len) * outward
+  const ty = py + (dy / len) * outward
+  return (
+    <text
+      x={tx}
+      y={ty}
+      textAnchor={textAnchor}
+      fill="var(--muted-foreground)"
+      fontSize={fontSize}
+      style={{ dominantBaseline: "central" }}
+    >
+      <tspan x={tx} dy="-0.35em">
+        {metric}
+      </tspan>
+      <tspan
+        x={tx}
+        dy="1.15em"
+        className="tabular-nums"
+        fill="var(--foreground)"
+        fontSize={fontSize}
+        fontWeight={600}
+        data-radar-axis-value={metric}
+      >
+        {value}
+      </tspan>
+    </text>
+  )
+}
+
+/**
  * Six-spoke radar for a ranking profile. Every spoke runs 0–100 with better
- * toward the edge; see {@link teamRadarData} for the scaling. The stat tiles
- * beside it carry the exact numbers.
+ * toward the edge; see {@link teamRadarData} for the scaling. Each polar axis
+ * label shows the metric name with {@link radarAxisInteger} on the line under
+ * it; the tooltip still carries the full {@link TeamRadarPoint.display} text.
  *
  * @param props.data - The six spokes to render.
  * @param props.caption - Sub-caption under the chart; omit in compact mode to
@@ -110,6 +175,8 @@ export function TeamRadarChart({
     })
     return out
   })
+  const displayByMetric = new Map(data.map((point) => [point.metric, point.display]))
+  const tickFontSize = compact ? 9 : 11
   return (
     <figure className={compact ? "rounded-md bg-muted/30 p-1" : "rounded-lg border bg-card p-2"}>
       {caption ? <figcaption className="px-1 text-xs text-muted-foreground">{caption}</figcaption> : null}
@@ -124,12 +191,14 @@ export function TeamRadarChart({
         aria-label={ariaLabel}
         data-team-radar={compact ? "compact" : "full"}
       >
-        <RadarChart data={points} outerRadius={compact ? "68%" : "72%"}>
+        <RadarChart data={points} outerRadius={compact ? "58%" : "64%"}>
           <PolarGrid />
           <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
           <PolarAngleAxis
             dataKey="metric"
-            tick={{ fontSize: compact ? 9 : 11, fill: "var(--muted-foreground)" }}
+            tick={(props) => (
+              <RadarAngleTick {...props} displayByMetric={displayByMetric} fontSize={tickFontSize} />
+            )}
           />
           <ChartTooltip cursor={false} content={<RadarTooltip compareLabels={comparisons.map((c) => c.label)} />} />
           {comparisons.map((c, j) => (

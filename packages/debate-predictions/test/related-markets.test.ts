@@ -11,6 +11,7 @@ const market = (over: Partial<PredictionMarket> = {}): PredictionMarket => ({
   title: "Test market",
   kind: "debate",
   status: "open",
+  currency: "play",
   closesAt: 100,
   description: "",
   createdAt: 0,
