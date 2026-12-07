@@ -8,7 +8,7 @@ palette's account-wide title search. The homepage strip is unchanged: the earlie
 "Continue where you left off", and that still holds. Open PRs #2595, #2597, #2602, #2604, #2605, #2607 and #2608
 cover other slices; none touches the recent-work route or the palette's Saved work group.
 
-- [ ] **Find saved tool results from the Ctrl/Cmd-K palette** (branch `claude/gifted-babbage-5km9gv`, started
+- [ ] **Find saved tool results from the Ctrl/Cmd-K palette** (branch `claude/gifted-babbage-5km9gv`, PR #2609, started
       2026-12-07): `recentWorkKindsFor(q)` in `apps/debate-web/lib/saved-data/saved-recent-work.ts` adds
       `SAVED_WORK_SEARCH_KINDS` (`wordCountRounds`, `drills`, `judgeDecisions`, `speeches`) to the four working-file
       kinds whenever `GET /api/settings/saved-data/recent` gets a non-blank `?q=`. `debate-webview`'s
@@ -30,7 +30,7 @@ cover other slices; none touches the recent-work route or the palette's Saved wo
       - [x] `bun run test`: 31 failed tests in 24 files, the same count as on the base `72cc2285` (31), none in the
             changed files: the known journal/docs, help-docs, `workspace-imports` (PR #2608), `topic-picker` (PR #2607),
             rankings `profile-program-strength`, `team-label`, webview `routes` (`/org`, PR #2597) and `readme-media`.
-      - [ ] PR review.
+      - [ ] PR review (PR #2609).
 - [ ] Follow-up (product call): should the homepage strip or the palette's empty-box list ever show tool results
       (e.g. a judge decision saved in the last hour)? Today they're search-only.
 - [ ] Follow-up (perf, only if it matters): the derived-title kinds are filtered in memory per search; a title
