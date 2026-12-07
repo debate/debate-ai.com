@@ -40,6 +40,7 @@ import {
 import {
   FAVORITES_PLAYLIST_ID,
   FAVORITES_PLAYLIST_NAME,
+  videoPlaylistLibraryPath,
 } from "../../../state/videoPlaylists"
 import { cn } from "../../../ui/lib/utils"
 
@@ -61,7 +62,9 @@ export function LibraryToolbarControls() {
 
   function goToPlaylist(id: string) {
     playlists.select(id)
-    if (!onFavoritesPage) router.push(FAVORITES_HREF)
+    const href = videoPlaylistLibraryPath(id)
+    if (onFavoritesPage) router.replace(href)
+    else router.push(href)
   }
 
   function handleValueChange(value: string) {
