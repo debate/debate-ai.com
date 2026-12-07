@@ -75,14 +75,18 @@ export async function listSchoolMessages(db: Db, schoolSlug: string, limit = SCH
     .where(eq(schoolMessages.schoolSlug, schoolSlug))
     .orderBy(desc(schoolMessages.createdAt), desc(schoolMessages.id))
     .limit(limit)
-  return rows.map((row) => ({
-    id: row.id,
-    body: row.body,
-    senderId: row.senderId,
-    senderName: row.senderName?.trim() || "Someone",
-    createdAt: row.createdAt.getTime(),
-    readAt: row.readAt ? row.readAt.getTime() : null,
-  }))
+  const listed: SchoolMessageView[] = []
+  for (const row of rows) {
+    listed.push({
+      id: row.id,
+      body: row.body,
+      senderId: row.senderId,
+      senderName: row.senderName?.trim() || "Someone",
+      createdAt: row.createdAt.getTime(),
+      readAt: row.readAt ? row.readAt.getTime() : null,
+    })
+  }
+  return listed
 }
 
 /** Marks every unread message on the school as read. */
