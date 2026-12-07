@@ -14,24 +14,30 @@ describe("docs.css app chrome", () => {
     expect(css).toMatch(/display:\s*flex\s*!important/)
   })
 
-  it("parks the MDX topbar two grid rows above the right TOC sidebar", () => {
+  it("parks the MDX controls in the right TOC sidebar above the outline", () => {
     expect(css).toMatch(/#nd-notebook-layout:has\(>\s*#nd-toc\)/)
     expect(css).toMatch(/"sidebar sidebar main header \."/)
     expect(css).toMatch(/"sidebar sidebar main toc \."/)
-    expect(css).toMatch(/--fd-header-height:\s*7rem/)
+    expect(css).toMatch(/--fd-header-height:\s*6\.75rem/)
     expect(css).toMatch(/\.docs-header-toolbar\s*\{/)
     expect(css).toMatch(/min-width:\s*3\.35rem/)
     expect(css).toMatch(/padding:\s*0\.4rem 0\.55rem 0\.35rem/)
   })
 
+  it("lays MDX controls in exactly two rows in the right sidebar", () => {
+    expect(css).toMatch(/grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/)
+    expect(css).toMatch(/grid-template-rows:\s*repeat\(2,\s*auto\)/)
+    expect(css).toMatch(/#docs-header-toolbar[\s\S]*?display:\s*contents/)
+    expect(css).toMatch(/#docs-header-toolbar\s*>\s*\.docs-header-toolbar[\s\S]*?display:\s*contents/)
+  })
+
   it("keeps MDX topbar menus from clipping inside the parked header", () => {
     expect(css).toMatch(
-      /#nd-notebook-layout:has\(>\s*#nd-toc\)\s*>\s*#nd-subnav\s*\[data-header-body\][\s\S]*?overflow:\s*visible/,
+      /#nd-notebook-layout:has\(>\s*#nd-toc\)[\s\S]*?>\s*#nd-subnav\s*\[data-header-body\][\s\S]*?overflow:\s*visible/,
     )
-    expect(css).toMatch(/#nd-notebook-layout:has\(>\s*#nd-toc\)\s*>\s*#nd-subnav[\s\S]*?overflow:\s*visible/)
+    expect(css).toMatch(/#nd-notebook-layout:has\(>\s*#nd-toc\)[\s\S]*?>\s*#nd-subnav[\s\S]*?overflow:\s*visible/)
     expect(css).toMatch(/\.docs-header-toolbar\s*\{[\s\S]*?overflow:\s*visible/)
     expect(css).toMatch(/width:\s*1\.35rem/)
     expect(css).toMatch(/font-size:\s*0\.6875rem/)
-    expect(css).toMatch(/gap:\s*0\.35rem/)
   })
 })

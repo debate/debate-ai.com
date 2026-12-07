@@ -518,6 +518,15 @@ const radarPercent = (n: number | null) =>
   n === null ? "no rounds" : `${Math.round(n)}%`;
 
 /**
+ * Rank Nationally "Top X%" label: one decimal when ≤ 1% (floored at 0.1% so
+ * elite ranks never print `Top 0%`), whole number when above 1%.
+ */
+export function formatNationalTopPercent(n: number): string {
+  const shown = Math.max(n, 0.1);
+  return shown <= 1 ? `${shown.toFixed(1)}%` : `${Math.round(shown)}%`;
+}
+
+/**
  * The six spokes of a team's radar chart, each scaled to 0–100 so they share
  * one axis: the four win rates as-is (a side with no rounds sits at 0), rank as
  * a field percentile (1st is 100, last is 0), and matches relative to the

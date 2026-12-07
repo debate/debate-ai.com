@@ -3,10 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SchoolPageData } from "../../src/schools/school-claims";
 import { flush, mount, renderHook, type Mounted } from "../helpers/mount";
 
-const api = vi.hoisted(() => ({ fetchSchoolPage: vi.fn() }));
+const api = vi.hoisted(() => ({ fetchSchoolPage: vi.fn(), fetchSchoolMessages: vi.fn() }));
 vi.mock("../../src/schools/school-claims", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../src/schools/school-claims")>()),
-  ...api,
+  fetchSchoolPage: api.fetchSchoolPage,
+}));
+vi.mock("../../src/schools/school-messages", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/schools/school-messages")>()),
+  fetchSchoolMessages: api.fetchSchoolMessages,
 }));
 
 const { SchoolOwnerPanel, useSchoolPageData } = await import("../../src/schools/ui/SchoolOwnerPanel");
@@ -28,6 +32,8 @@ afterEach(async () => {
 });
 beforeEach(() => {
   api.fetchSchoolPage.mockReset();
+  api.fetchSchoolMessages.mockReset();
+  api.fetchSchoolMessages.mockResolvedValue([]);
 });
 
 describe("SchoolOwnerPanel", () => {
@@ -47,10 +53,29 @@ describe("SchoolOwnerPanel", () => {
     ["has a logo", { logo: "data:image/png;base64,AAAA" }],
     ["has an owner", { owners: [{ name: "Pat", role: "coach" as const }] }],
     ["has roster members", { members: [{ id: "1", kind: "team" as const, name: "AW" }] }],
-    ["can be managed by the viewer", { canManage: true }],
   ])("shows nothing once the school %s", async (_label, over) => {
     view = await mount(<SchoolOwnerPanel data={page(over as Partial<SchoolPageData>)} />);
     expect(view.container.innerHTML).toBe("");
+  });
+
+  it("shows the coach message inbox when the viewer can manage the school", async () => {
+    api.fetchSchoolMessages.mockResolvedValue([
+      {
+        id: 1,
+        body: "Looking for a novice coach.",
+        senderName: "Alex",
+        senderId: "u1",
+        createdAt: Date.UTC(2026, 0, 15, 12),
+        readAt: null,
+      },
+    ]);
+    view = await mount(<SchoolOwnerPanel data={page({ canManage: true })} />);
+    await flush();
+    expect(api.fetchSchoolMessages).toHaveBeenCalledWith("nueva");
+    const inbox = view.container.querySelector('[data-testid="school-messages-inbox"]');
+    expect(inbox?.textContent).toContain("Messages for coaches");
+    expect(inbox?.textContent).toContain("Looking for a novice coach.");
+    expect(inbox?.textContent).toContain("Alex");
   });
 });
 
