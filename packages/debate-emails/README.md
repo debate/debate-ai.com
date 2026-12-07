@@ -4,7 +4,8 @@ Debate AI's transactional emails, written with [React Email](https://react.email
 
 | Template id | Email | Sent by |
 | --- | --- | --- |
-| `welcome` | Welcome to Debate AI, with the tools most people start with | nothing yet |
+| `welcome` | Welcome to Debate AI, with the tools most people start with | admin list send |
+| `welcome-digest` | Welcome tools plus tip rounds and top files from the weekly digest | admin list send |
 | `file-invite` | Someone invited you to collaborate on a file | `POST /api/card-shares` |
 | `round-invite` | Someone invited you to a debate round | `POST /api/rounds/invite` |
 | `coach-features` | What coaches get: managing a research team, coaching programs and more | nothing yet |

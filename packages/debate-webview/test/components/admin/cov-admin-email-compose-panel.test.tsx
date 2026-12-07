@@ -212,7 +212,7 @@ describe("EmailComposePanel template editing", () => {
     await clickAsync(button(/News/));
     await clickAsync(button("New template"));
     expect(field("Template name").value).toBe("");
-    expect(bodyText()).toContain("Save or pick a template above");
+    expect((field("Template") as HTMLSelectElement).value).toBe("");
   });
 
   it("starting from the Welcome email names the copy and leaves it unsaved", async () => {

@@ -355,11 +355,14 @@ describe("SchoolProfilePage", () => {
     expect(website.querySelector("svg")).not.toBeNull();
     expect(website.textContent).toBe("harker.org");
     expect(root.querySelector("header p")?.textContent).toBe("Label hsld · Label hspf");
-    // The info block shares one row with the division (format) list, which comes first.
+    // Divisions, school info, then Follow (inline span) and Message (sign-in link when guest).
     const row = root.querySelector("header [data-school-header-row]")!;
-    expect([...row.children].map((el) => el.tagName)).toEqual(["P", "DIV"]);
+    expect([...row.children].map((el) => el.tagName)).toEqual(["P", "DIV", "SPAN", "A"]);
     expect(row.children[0].textContent).toBe("Label hsld · Label hspf");
     expect(row.children[1].hasAttribute("data-school-info")).toBe(true);
+    expect(row.children[2].hasAttribute("data-follow-inline")).toBe(true);
+    expect(row.children[3].getAttribute("href")).toBe("/login");
+    expect(row.children[3].textContent).toContain("Sign in to message");
     expect(root.querySelectorAll("[data-school-info]")).toHaveLength(1);
     expect(root.textContent).toContain("Ranked entries");
     expect(root.textContent).toContain("Label hspf · 2 teams");
