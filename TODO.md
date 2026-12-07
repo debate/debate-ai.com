@@ -1,3 +1,44 @@
+# Account data & tool integration (scheduled run, 2026-12-07 h)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the 2026-12-07 f follow-up "per-tool (`?export=tool`) and per-table (`?export=sql`) exports have no link".
+Each tool page now offers its own download in its header, next to **Docs**. (PR #2591, entry "g", is in review on its own branch;
+this run doesn't touch the files it changes.)
+
+- [ ] **Tool pages offer a Download of what they saved** (branch `claude/gifted-babbage-mdycis`, PR pending, started
+      2026-12-07): `toolDataExportHref` in `packages/debate-webview/src/lib/tools/tool-data-export.ts`;
+      `ToolPageHeader` mounts the new `ToolDataDownloadLink`, which shows only while signed in (published sync
+      snapshot). A synced tool links `?export=tool` with every collection it owns plus `name`; Standings links
+      `?export=sql&key=tournamentResults` (`TOOL_SQL_EXPORT_KEYS`). `GET /api/settings/saved-data?export=tool` now
+      takes repeated `collection` params (`exportOwnToolCollections`, one file, a list per key, 400 if any key is
+      unknown). Tools that also keep SQL rows (`TOOL_SQL_ALONGSIDE`, `TOOLS_WITH_UNEXPORTED_SQL`: Reason Editor,
+      Prep, Coaching, outcome charts, Practice vs AI, AI Judge Decision, best-card comments) get no link, so a file
+      never holds only part of a tool's data. Headers showing it: Argument Tree Outline, Flow Annotations, Speech
+      Transcript Summaries, Leaderboard, Research Progress, Standings.
+      - [x] Acceptance: signed in, those headers link the export as a `download`; signed out, no link (appears on
+            sign-in without reload); no link for SQL-backed, derived or unknown tools; the multi-collection file
+            restores through `POST`; an unknown key in the list is a 400.
+      - [x] Tests: new `debate-webview/test/lib/tools/tool-data-export.test.ts` (8) and
+            `test/components/tools/tool-data-download-link.test.tsx` (4); `saved-data-items.test.ts`
+            (`exportOwnToolCollections`, 3); `settings-saved-data-tool-export-route.test.ts` (2); app
+            `saved-data-tool-storage.test.ts` guard: no tool owning a `SAVED_DATA_KINDS` / `SAVED_SQL_TOOLS` entry gets a
+            download that leaves those rows out (it caught `/coaching/outcomes` during this run).
+      - [x] Docs: `features/app-ui.mdx` (Privacy: Download one tool's data), dev-docs `packages/debate-webview.mdx`
+            (new "Tool page downloads" paragraph, Known gap replaced).
+      - [x] `bun run typecheck` (36/36) and `bun run build` (6/6) pass. `bun run test`: 40 failed tests in 30 files,
+            none in changed files: the known journal/docs, help-docs, videos sidebar / team label, admin dashboard
+            (app and webview-admin), webview `routes` / dock menu / readme-media, topic picker, rankings
+            `profile-program-strength` and `workspace-imports`. Five of the webview/videos files were re-run on the base
+            commit: same 8 failures. No lint script is configured.
+      - [ ] PR review.
+- [ ] Follow-up: tools with SQL rows besides their synced collections (see `TOOLS_WITH_UNEXPORTED_SQL` /
+      `TOOL_SQL_ALONGSIDE`) have no header download. One file would need an export that mixes `toolRecords` with
+      `moreSavedWork` tables and work kinds (documents, practice debates, judge decisions), which Restore already
+      reads from Export all; needs the route to take both in one request.
+- [ ] Follow-up: SQL-only tools other than Standings (Word Count, Speech Documents, contacts, notifications,
+      predictions, `/practice/debates`) have no single-table export to link; Word Count and Speech Documents could
+      reuse the work-kind export Export all already builds.
+
 # Account data & tool integration (scheduled run, 2026-12-07 f)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -35,8 +76,8 @@ PR #2577.)
 - [ ] Follow-up (pre-existing on master): `admin-dashboard.test.tsx` expects the "Accounts, videos, the debate card
       library and imports" intro, the "Moderation" heading and the "YouTube channel sync" label, but the dashboard no longer
       renders any of them. The tests need updating to the current admin layout, or the copy needs restoring.
-- [ ] Follow-up: per-tool (`?export=tool`) and per-table (`?export=sql`) exports have no link. A tool page could
-      offer its own export from `ToolPageHeader`, which needs a design call on where that sits.
+- [x] Follow-up: per-tool (`?export=tool`) and per-table (`?export=sql`) exports have no link. Taken by the
+      2026-12-07 h run: a **Download** button in `ToolPageHeader`, next to **Docs**.
 
 # Account data & tool integration (scheduled run, 2026-12-07 e)
 

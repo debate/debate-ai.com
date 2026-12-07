@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, getTableColumns, gt, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, gt, inArray, or, sql, type SQL } from "drizzle-orm";
 import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import type { getDBFromContext } from "@/lib/database/context";
 import { findToolRecordCollection } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
@@ -517,13 +517,14 @@ export const TOOL_RECORD_EXPORT_PAGE_SIZE = 500;
  * longer in `TOOL_RECORD_COLLECTIONS` are left out, as they are from the
  * Settings counts: nothing can read them back. Reads by row id in pages
  * (keyset, so a page costs one query however deep it is) and stops after
- * `max` records, saying whether more were left.
+ * `max` records, saying whether more were left. `collection` narrows it to
+ * one key or a list of keys.
  */
 export async function exportOwnToolRecords(
   db: AccountDB,
   userId: string,
   max = EXPORT_MAX_TOOL_RECORDS,
-  collection?: string,
+  collection?: string | readonly string[],
 ): Promise<{ toolRecords: Record<string, unknown[]>; truncated: boolean }> {
   const toolRecords: Record<string, unknown[]> = {};
   let exported = 0;
@@ -536,7 +537,11 @@ export async function exportOwnToolRecords(
         and(
           eq(savedToolRecords.userId, userId),
           gt(savedToolRecords.id, afterId),
-          collection === undefined ? undefined : eq(savedToolRecords.collection, collection),
+          collection === undefined
+            ? undefined
+            : typeof collection === "string"
+              ? eq(savedToolRecords.collection, collection)
+              : inArray(savedToolRecords.collection, [...collection]),
         ),
       )
       .orderBy(asc(savedToolRecords.id))
@@ -553,13 +558,13 @@ export async function exportOwnToolRecords(
 }
 
 /**
- * One tool's synced data as a downloadable file, for the **Export** link on a
- * Settings → Tool data row. The file has the same shape as **Export all**
- * (`{ exportedAt, toolRecords: { <collection>: [...] }, toolRecordsTruncated }`)
- * with only that collection, so **Restore from export…** reads it back
- * unchanged. Returns `null` for a key not in `TOOL_RECORD_COLLECTIONS`, the
- * same rule that keeps retired keys out of the counts. A tool with no records
- * still gets a file, with an empty list.
+ * One tool's synced data as a downloadable file, for the **Download** link in
+ * a tool page's header (`ToolDataDownloadLink`). The file has the same shape
+ * as **Export all** (`{ exportedAt, toolRecords: { <collection>: [...] },
+ * toolRecordsTruncated }`) with only that collection, so **Restore** reads it
+ * back unchanged. Returns `null` for a key not in `TOOL_RECORD_COLLECTIONS`,
+ * the same rule that keeps retired keys out of the counts. A tool with no
+ * records still gets a file, with an empty list.
  */
 export async function exportOwnToolCollection(
   db: AccountDB,
@@ -568,10 +573,36 @@ export async function exportOwnToolCollection(
   now = new Date(),
   max = EXPORT_MAX_TOOL_RECORDS,
 ): Promise<SavedDataArchive | null> {
-  if (!findToolRecordCollection(collection)) return null;
-  const { toolRecords, truncated } = await exportOwnToolRecords(db, userId, max, collection);
-  const file = { exportedAt: now.toISOString(), toolRecords: { [collection]: toolRecords[collection] ?? [] }, toolRecordsTruncated: truncated };
-  return { filename: `toolRecords-${slug(collection)}-${now.toISOString().slice(0, 10)}.json`, body: JSON.stringify(file, null, 2) };
+  return exportOwnToolCollections(db, userId, [collection], now, max);
+}
+
+/**
+ * Several synced collections in one file — what a tool that owns more than
+ * one (Prep, Coaching, the shared cards hub…) offers from its header. Same
+ * shape as {@link exportOwnToolCollection}, with one list per key (empty when
+ * the key has no records), in the order given. Duplicate keys count once.
+ * Returns `null` when the list is empty or any key isn't a synced tool
+ * collection. The file is named after `name` (slugged) when given, else the
+ * single key or the keys joined.
+ */
+export async function exportOwnToolCollections(
+  db: AccountDB,
+  userId: string,
+  collections: readonly string[],
+  now = new Date(),
+  max = EXPORT_MAX_TOOL_RECORDS,
+  name?: string,
+): Promise<SavedDataArchive | null> {
+  const keys = [...new Set(collections)];
+  if (keys.length === 0 || keys.some((key) => !findToolRecordCollection(key))) return null;
+  const { toolRecords, truncated } = await exportOwnToolRecords(db, userId, max, keys.length === 1 ? keys[0] : keys);
+  const file = {
+    exportedAt: now.toISOString(),
+    toolRecords: Object.fromEntries(keys.map((key) => [key, toolRecords[key] ?? []])),
+    toolRecordsTruncated: truncated,
+  };
+  const label = name?.trim() ? name : keys.join("-");
+  return { filename: `toolRecords-${slug(label)}-${now.toISOString().slice(0, 10)}.json`, body: JSON.stringify(file, null, 2) };
 }
 
 /**

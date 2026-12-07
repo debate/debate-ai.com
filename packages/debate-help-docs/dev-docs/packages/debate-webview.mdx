@@ -73,12 +73,28 @@ links to `GET /api/settings/saved-data?export=all` and `?export=settings`
 box only links to sign in (the route answers 401 anyway). The settings search
 index (`settings-search.ts`) matches "download" / "export" to the Privacy tab.
 
+Tool page downloads: `ToolPageHeader` mounts `ToolDataDownloadLink` when
+`toolDataExportHref(href, title)` (`lib/tools/tool-data-export.ts`) returns a
+link, and the link renders only while the published sync snapshot says signed
+in. A synced tool links `?export=tool` with one `collection` param per
+collection it owns plus `name` (the route now takes repeated `collection`
+params, via `exportOwnToolCollections`, and still 400s if any key is unknown);
+Standings links its `?export=sql&key=tournamentResults` table
+(`TOOL_SQL_EXPORT_KEYS`). The app's `saved-data-tool-storage.test.ts` fails
+when a tool owning a `SAVED_DATA_KINDS` or `SAVED_SQL_TOOLS` entry would get a
+download that leaves those rows out.
+
 Known gaps:
 
 - There is no Restore UI: `POST /api/settings/saved-data` still reads an export
   back (fill-only), but nothing in Settings calls it since #2542. Bringing it
   back needs a product call on where account-wide actions live.
-- Per-tool and per-table exports (`?export=tool`, `?export=sql`) have no link.
+- Tools that also own SQL rows (`TOOL_SQL_ALONGSIDE`, `TOOLS_WITH_UNEXPORTED_SQL`:
+  the Reason Editor, Prep, Coaching, outcome charts, Practice vs AI, AI Judge
+  Decision, best-card comments) get no header **Download**; one file mixing
+  `?export=tool` collections with SQL tables would need a new export shape.
+  SQL tools other than Standings (word count, contacts, speech documents…)
+  have no single-table export to link either.
 
 ## Starred and recently opened tools
 

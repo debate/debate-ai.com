@@ -6,7 +6,7 @@ import * as schema from "../../database/schema";
 import { applySchema } from "../../database/__tests__/schema-sql";
 import { documents, practiceVsAiDebates, savedCustomOpponentPersonas, savedLearnCards, savedQuickCards, savedStrategyRecommendations, savedDrillSets, savedFlows, savedJudgeDecisions, savedRounds, savedSpeechSendLog, savedToolRecords, savedWordCountRounds, user } from "../../database/schema";
 import { SAVED_SQL_TOOLS } from "../saved-data";
-import { exportOwnSqlTool, exportOwnSqlTools, DRILL_SETS_HREF, EXPORT_MAX_ITEMS, exportOwnToolCollection, exportOwnToolRecords, TOOL_RECORD_EXPORT_PAGE_SIZE, JUDGE_DECISIONS_HREF, SPEECHES_HREF, WORD_COUNT_HREF, judgeDecisionTitle, speechSendTitle, EXPORT_PAGE_SIZE, MAX_ITEMS, deleteOwnSavedItem, drillSetTitle, exportAllOwnSavedData, exportOwnSavedItem, isDeletableItemKind, isItemKind, listOwnSavedItems, listOwnSavedItemsPage, titleContains, wordCountRoundTitle, WORD_COUNT_TITLE_ROUND_ID_MAX } from "../saved-data-items";
+import { exportOwnSqlTool, exportOwnSqlTools, DRILL_SETS_HREF, EXPORT_MAX_ITEMS, exportOwnToolCollection, exportOwnToolCollections, exportOwnToolRecords, TOOL_RECORD_EXPORT_PAGE_SIZE, JUDGE_DECISIONS_HREF, SPEECHES_HREF, WORD_COUNT_HREF, judgeDecisionTitle, speechSendTitle, EXPORT_PAGE_SIZE, MAX_ITEMS, deleteOwnSavedItem, drillSetTitle, exportAllOwnSavedData, exportOwnSavedItem, isDeletableItemKind, isItemKind, listOwnSavedItems, listOwnSavedItemsPage, titleContains, wordCountRoundTitle, WORD_COUNT_TITLE_ROUND_ID_MAX } from "../saved-data-items";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -609,6 +609,49 @@ describe("exportOwnSqlTool", () => {
     const cut = JSON.parse((await exportOwnSqlTool(db, "a", "quickCards", NOW, 2))!.body);
     expect(cut.moreSavedWork.quickCards).toHaveLength(2);
     expect(cut.moreSavedWorkTruncated).toEqual(["quickCards"]);
+  });
+});
+
+describe("exportOwnToolCollections", () => {
+  const NOW = new Date("2026-11-21T12:00:00.000Z");
+
+  it("returns null for an empty list or when any key isn't a synced tool collection", async () => {
+    const db = await freshDb();
+    expect(await exportOwnToolCollections(db, "a", [], NOW)).toBeNull();
+    expect(await exportOwnToolCollections(db, "a", ["pinnedDebates", "retiredTool"], NOW)).toBeNull();
+  });
+
+  it("holds one list per key for the caller, in the order given, counting a repeated key once", async () => {
+    const db = await freshDb();
+    await db.insert(savedToolRecords).values([
+      { userId: "a", collection: "pinnedDebates", clientId: "r1", data: JSON.stringify({ roundId: "r1" }) },
+      { userId: "a", collection: "flowKeymap", clientId: "next", data: JSON.stringify({ id: "next" }) },
+      { userId: "b", collection: "flowKeymap", clientId: "other", data: JSON.stringify({ id: "other" }) },
+      { userId: "a", collection: "flowSummaries", clientId: "s1", data: JSON.stringify({ id: "s1" }) },
+    ]);
+    const file = await exportOwnToolCollections(db, "a", ["flowKeymap", "pinnedDebates", "flowKeymap", "flowAnnotations"], NOW);
+    const body = JSON.parse(file!.body);
+    expect(Object.keys(body.toolRecords)).toEqual(["flowKeymap", "pinnedDebates", "flowAnnotations"]);
+    expect(body.toolRecords).toEqual({ flowKeymap: [{ id: "next" }], pinnedDebates: [{ roundId: "r1" }], flowAnnotations: [] });
+    expect(body.toolRecordsTruncated).toBe(false);
+    expect(file!.filename).toBe("toolRecords-flowkeymap-pinneddebates-flowannotations-2026-11-21.json");
+  });
+
+  it("names the file after `name` when given, and flags a cut-off export across keys", async () => {
+    const db = await freshDb();
+    await db.insert(savedToolRecords).values([
+      { userId: "a", collection: "pinnedDebates", clientId: "r1", data: "{}" },
+      { userId: "a", collection: "flowKeymap", clientId: "k1", data: "{}" },
+      { userId: "a", collection: "pinnedDebates", clientId: "r2", data: "{}" },
+    ]);
+    const file = await exportOwnToolCollections(db, "a", ["pinnedDebates", "flowKeymap"], NOW, 2, "Argument Tree Outline");
+    expect(file!.filename).toBe("toolRecords-argument-tree-outline-2026-11-21.json");
+    const body = JSON.parse(file!.body);
+    expect(body.toolRecords.pinnedDebates.length + body.toolRecords.flowKeymap.length).toBe(2);
+    expect(body.toolRecordsTruncated).toBe(true);
+    expect((await exportOwnToolCollections(db, "a", ["pinnedDebates"], NOW, undefined, "  "))!.filename).toBe(
+      "toolRecords-pinneddebates-2026-11-21.json",
+    );
   });
 });
 
