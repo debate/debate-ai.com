@@ -181,14 +181,52 @@ describe("GlobalCommandPalette — saved work", () => {
       expect(savedRows()).toHaveLength(0)
     })
 
-    it("doesn't search the account when the newest list already holds everything", async () => {
-      const { calls } = mockFetch([{ match: "saved-data/recent", respond: { items: ITEMS } }])
+    const DECISION: RecentWorkItem = {
+      id: 31,
+      kind: "judgeDecisions",
+      title: "Lexington wins · Tabula Rasa",
+      updatedAt: "2024-05-01T00:00:00.000Z",
+      href: "/practice/judge-decision?decision=jd-31",
+    }
+
+    it("searches the account even when the newest list is short, finding tool results that list never holds", async () => {
+      const { calls } = mockFetch([
+        { match: "&q=", respond: { items: [ITEMS[0], DECISION] } },
+        { match: "saved-data/recent", respond: { items: ITEMS } },
+      ])
+      await openPalette()
+      type("lexington")
+      await wait(260)
+      await flush()
+      expect(searchCalls(calls)).toHaveLength(1)
+      // The local match first, then the decision; the flow isn't listed twice.
+      expect(savedRows().map((r) => r.getAttribute("data-value"))).toEqual(["saved-flows-7", "saved-judgeDecisions-31"])
+      expect(savedRows()[1].textContent).toContain("Decision")
+      act(() => savedRows()[1].click())
+      expect(push).toHaveBeenCalledWith("/practice/judge-decision?decision=jd-31")
+    })
+
+    it("searches a signed-in account with nothing in the newest list", async () => {
+      const { calls } = mockFetch([
+        { match: "&q=", respond: { items: [DECISION] } },
+        { match: "saved-data/recent", respond: { items: [] } },
+      ])
+      await openPalette()
+      expect(headings()).not.toContain(SAVED_WORK_GROUP)
+      type("tabula")
+      await wait(260)
+      await flush()
+      expect(searchCalls(calls)).toHaveLength(1)
+      expect(savedRows().map((r) => r.getAttribute("data-value"))).toEqual(["saved-judgeDecisions-31"])
+    })
+
+    it("doesn't search after a failed opening read", async () => {
+      const { calls } = mockFetch([{ match: "saved-data/recent", respond: { error: "boom" }, status: 500 }])
       await openPalette()
       type("lexington")
       await wait(260)
       await flush()
       expect(searchCalls(calls)).toHaveLength(0)
-      expect(savedRows()).toHaveLength(1)
     })
 
     it("doesn't search signed out", async () => {

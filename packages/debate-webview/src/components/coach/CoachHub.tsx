@@ -27,6 +27,10 @@
  * the flow currently selected in the round workspace plus whatever edits
  * {@link FlowEditLogPanel} has logged for it via `state/flowEdits.ts`, and
  * applies an accepted merge straight back into the round workspace's store.
+ *
+ * A coach material deep link (`?material=<id>`) is handed to the Coaching
+ * stage's {@link CoachMaterialsPanel}, which outlines that material; with no
+ * `?stage=` the link opens the Coaching stage.
  */
 
 import { useEffect, useMemo, useState } from "react"
@@ -57,7 +61,7 @@ import {
   WordCountRoundsPanel,
 } from "@debate-ai/practice-rounds"
 import { CoachingProgramsPanel } from "@debate-ai/team-collaboration"
-import { CoachMaterialsPanel, JudgeProfilesPanel } from "@debate-ai/speech-writer"
+import { COACH_MATERIAL_LINK_PARAM, CoachMaterialsPanel, JudgeProfilesPanel } from "@debate-ai/speech-writer"
 import { PrepNotesWithIdentity } from "../research/identity/PrepNotesWithIdentity"
 import { NewsStreamPanel } from "@debate-ai/community"
 import { coachingSessionNews } from "@debate-ai/practice-rounds/src/state/coachingSessions"
@@ -196,10 +200,11 @@ export function isCoachStageId(value: string | null | undefined): value is Coach
 export function CoachHub() {
   const params = useSearchParams()
   const legacyStage = params?.get("section")
+  const linkedMaterialId = params?.get(COACH_MATERIAL_LINK_PARAM)
   const [section, setSection] = useHubSection(
     COACH_SECTIONS,
     SECTION_KEY,
-    isCoachStageId(legacyStage) ? legacyStage : undefined,
+    isCoachStageId(legacyStage) ? legacyStage : linkedMaterialId?.trim() ? "coaching" : undefined,
     COACH_STAGE_PARAM,
   )
   const [mounted, setMounted] = useState(false)
@@ -312,7 +317,7 @@ export function CoachHub() {
               <DrillSetsPanel />
             </HubPanelAnchor>
             <HubPanelAnchor anchor={ANCHORS["Coach Materials"]}>
-              <CoachMaterialsPanel />
+              <CoachMaterialsPanel linkedMaterialId={linkedMaterialId} />
             </HubPanelAnchor>
             <HubPanelAnchor anchor={ANCHORS["News & Forums"]}>
               <NewsStreamPanel extraItems={coachingSessionNews()} />
