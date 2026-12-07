@@ -46,7 +46,7 @@ export const SCHOOL_INFO_ROWS: readonly SchoolInfoRow[] = [
   ["Fairmont Prep", "Anaheim", "CA", "Private", "fairmontschools.com"],
   ["Flintridge Prep", "La Cañada Flintridge", "CA", "Private", "flintridgeprep.org"],
   ["Georgetown Day", "Washington", "DC", "Private", "gds.org"],
-  ["Glenbrook North", "Northbrook", "IL", "Public", "glenbrook225.org/gbn"],
+  ["Glenbrook North", "Northbrook", "IL", "Public", "gbn.glenbrook225.org"],
   ["Glenbrook South", "Glenview", "IL", "Public", "glenbrook225.org/gbs"],
   ["Greenhill", "Addison", "TX", "Private", "greenhill.org"],
   ["Gunn", "Palo Alto", "CA", "Public", "gunn.pausd.org"],

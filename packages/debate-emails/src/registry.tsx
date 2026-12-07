@@ -3,11 +3,17 @@ import { CoachFeaturesEmail, coachFeaturesSubject, type CoachFeaturesEmailProps 
 import { DigestEmail, digestSubject, type DigestEmailProps } from "./templates/DigestEmail";
 import { FileInviteEmail, fileInviteSubject, type FileInviteEmailProps } from "./templates/FileInviteEmail";
 import { RoundInviteEmail, roundInviteSubject, type RoundInviteEmailProps } from "./templates/RoundInviteEmail";
+import {
+  WelcomeDigestEmail,
+  welcomeDigestSubject,
+  type WelcomeDigestEmailProps,
+} from "./templates/WelcomeDigestEmail";
 import { WelcomeEmail, welcomeSubject, type WelcomeEmailProps } from "./templates/WelcomeEmail";
 
 /** Props every template accepts, mapped by template id. */
 export interface EmailTemplateProps {
   welcome: WelcomeEmailProps;
+  "welcome-digest": WelcomeDigestEmailProps;
   "file-invite": FileInviteEmailProps;
   "round-invite": RoundInviteEmailProps;
   "coach-features": CoachFeaturesEmailProps;
@@ -38,6 +44,16 @@ const welcome: EmailTemplate<"welcome"> = {
   subject: welcomeSubject,
   element: (props) => <WelcomeEmail {...props} />,
   sampleProps: WelcomeEmail.PreviewProps,
+};
+
+const welcomeDigest: EmailTemplate<"welcome-digest"> = {
+  id: "welcome-digest",
+  name: "Welcome + digest",
+  description: "Welcome tools plus tip rounds and top files from the weekly digest — for admin list sends.",
+  sentFrom: null,
+  subject: welcomeDigestSubject,
+  element: (props) => <WelcomeDigestEmail {...props} />,
+  sampleProps: WelcomeDigestEmail.PreviewProps,
 };
 
 const fileInvite: EmailTemplate<"file-invite"> = {
@@ -81,10 +97,11 @@ const digest: EmailTemplate<"digest"> = {
 };
 
 /** Every template, in the order the admin Emails section lists them. */
-export const EMAIL_TEMPLATES = [welcome, fileInvite, roundInvite, coachFeatures, digest] as const;
+export const EMAIL_TEMPLATES = [welcome, welcomeDigest, fileInvite, roundInvite, coachFeatures, digest] as const;
 
 export const EMAIL_TEMPLATES_BY_ID: { [Id in EmailTemplateId]: EmailTemplate<Id> } = {
   welcome,
+  "welcome-digest": welcomeDigest,
   "file-invite": fileInvite,
   "round-invite": roundInvite,
   "coach-features": coachFeatures,
