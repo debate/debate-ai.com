@@ -64,10 +64,9 @@ function YearLink({ year }: { year: number }) {
 
 function Stat({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
   return (
-    <div className="rounded-md border bg-muted/30 px-3 py-2">
-      <div className="text-lg font-semibold tabular-nums text-foreground">{value}</div>
-      <div className="text-xs text-muted-foreground">{label}</div>
-      {hint && <div className="text-xs tabular-nums text-muted-foreground/80">{hint}</div>}
+    <div className="rounded border bg-muted/30 px-1.5 py-1" title={hint}>
+      <div className="text-[10px] leading-tight text-muted-foreground">{label}</div>
+      <div className="text-sm font-semibold leading-tight tabular-nums text-foreground">{value}</div>
     </div>
   )
 }
@@ -87,15 +86,14 @@ function ElimRankStat({
   rank: NdtElimRank | undefined
   onShowAll?: () => void
 }) {
+  const tip =
+    rank && result
+      ? `of ${rank.of} schools · ${result.score} pts · ${result.elims} elim${result.elims === 1 ? "" : "s"}`
+      : "no elims"
   return (
-    <div className="relative rounded-md border bg-muted/30 px-3 py-2 pr-9">
-      <div className="text-lg font-semibold tabular-nums text-foreground">{rank ? `#${rank.rank}` : "—"}</div>
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="text-xs tabular-nums text-muted-foreground/80">
-        {rank && result
-          ? `of ${rank.of} schools · ${result.score} pts · ${result.elims} elim${result.elims === 1 ? "" : "s"}`
-          : "no elims"}
-      </div>
+    <div className="relative rounded border bg-muted/30 px-1.5 py-1 pr-7" title={tip}>
+      <div className="text-[10px] leading-tight text-muted-foreground">{label}</div>
+      <div className="text-sm font-semibold leading-tight tabular-nums text-foreground">{rank ? `#${rank.rank}` : "—"}</div>
       {onShowAll && (
         <Button
           type="button"
@@ -105,7 +103,7 @@ function ElimRankStat({
           aria-haspopup="dialog"
           aria-label={`Full ranking: ${label}`}
           title="Show the full ranking"
-          className="absolute right-1 top-1 h-7 w-7 text-muted-foreground hover:text-foreground"
+          className="absolute right-0.5 top-0.5 h-6 w-6 text-muted-foreground hover:text-foreground"
         >
           <ListOrdered aria-hidden />
         </Button>
@@ -253,16 +251,16 @@ export function ProfileNdtHeadline({ school, className = "" }: { school: string;
 
   return (
     <section className={className} aria-label="College NDT and CEDA record">
-      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
         <Stat label="Championships" value={honors.championships.total} hint={honorHint(honors.championships)} />
         <Stat
-          label="Recent Championships"
+          label="Recent titles"
           value={recentTitles.total}
           hint={[recentLabel, honorHint(recentTitles)].filter(Boolean).join(" · ")}
         />
         <Stat label="Finalists" value={honors.finalists.total} hint={honorHint(honors.finalists)} />
         <Stat label="Top speakers" value={honors.topSpeakers.total} hint={honorHint(honors.topSpeakers)} />
-        <Stat label={`Elim qualifiers, ${decadeLabel}`} value={decadeElims} />
+        <Stat label={`Elims · ${decadeLabel}`} value={decadeElims} hint={`Elim qualifiers, ${decadeLabel}`} />
         <ElimRankStat
           label={`Elim finish rank, ${decadeLabel}`}
           result={ndtElimScore(history, decadeStart, decadeStart)}

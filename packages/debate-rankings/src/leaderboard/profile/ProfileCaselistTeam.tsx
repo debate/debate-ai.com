@@ -1,11 +1,12 @@
 /**
- * @fileoverview The Caselist section of a team profile, under the videos: the
- * team's openCaselist page, modelled on openCaselist's own team page — a
- * rounds table (tournament, round, side, opponent, judge, round report and
- * the open-source `.docx`) and the wiki "Cites" list (argument titles that
- * expand to their cite text, parsed into cards with a "Recut" button that
- * rebuilds each abbreviated quote from its original source), both filterable
- * by side.
+ * @fileoverview The Caselist section of a team profile, under the round
+ * videos: openCaselist rounds and wiki cites, modelled on openCaselist's own
+ * team page.
+ *
+ * Layout under the Videos section: metric tiles, then **Full debates**
+ * (paired Aff+Neg rounds where both sides disclosed speech docs — the same
+ * rule as `isOpenFullDebate` on the server), then the standard one-side
+ * caselist table. Wiki cites stay on their own tab.
  *
  * Data comes from `/api/caselist-team` (the host resolves the ranked team to
  * its caselist page). When the server has no openCaselist session, or no
@@ -14,7 +15,8 @@
  *
  * A round whose opponent's page is synced too gets a "Full debate" view with
  * both sides — aff and neg round reports and speech docs, each importable;
- * a round whose opponent is not in the caselist yet says so.
+ * a round whose opponent is not in the caselist yet says so. Caselist
+ * `video` links (when openCaselist recorded one) show beside the round.
  *
  * A team an admin synced from openCaselist (admin → Imports → "Sync team
  * from openCaselist") comes back with every season it was found in; a season
@@ -29,13 +31,14 @@
 "use client"
 
 import { Fragment, useEffect, useMemo, useState } from "react"
-import { ChevronDown, ChevronRight, Copy, Download, ExternalLink, FileText } from "lucide-react"
+import { ChevronDown, ChevronRight, Copy, Download, ExternalLink, FileText, Video } from "lucide-react"
 import { Badge } from "../ui/primitives/badge"
 import { Button } from "../ui/primitives/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/primitives/tabs"
 import { CitedArgumentBody, useRecutStore } from "./CaselistCiteCards"
 import { ProfileCaselistDocuments } from "./ProfileCaselistDocuments"
 import { CaselistSyncButton } from "./CaselistSyncButton"
+import { StatTile } from "./StatTile"
 
 /** One round, as `/api/caselist-team` returns it. */
 export interface CaselistTeamRound {
@@ -289,10 +292,41 @@ function FileActions({
 }
 
 /** The round's opponent status, which a payload from before pairing existed leaves out. */
-function statusOf(round: CaselistTeamRound): CaselistOpponentStatus | null {
+export function statusOf(round: CaselistTeamRound): CaselistOpponentStatus | null {
   if (round.opponentRound) return "paired";
   if (round.opponentStatus) return round.opponentStatus;
   return null;
+}
+
+/**
+ * Client mirror of server `sideHasSpeechDoc`: the caselist payload only sets
+ * `file` when openCaselist disclosed an opensource path (and maybe we stored it).
+ */
+export function hasSpeechDoc(file: CaselistTeamFile | null | undefined): boolean {
+  return Boolean(file)
+}
+
+/**
+ * Full debate = paired Aff+Neg where both sides have speech docs — same product
+ * rule as server `isOpenFullDebate`.
+ */
+export function isFullSpeechDocDebate(round: CaselistTeamRound): boolean {
+  return statusOf(round) === "paired" && hasSpeechDoc(round.file) && hasSpeechDoc(round.opponentRound?.file)
+}
+
+/** openCaselist recorded a round video URL/id on this disclosure. */
+export function hasCaselistRoundVideo(round: CaselistTeamRound): boolean {
+  return Boolean(round.video?.trim())
+}
+
+/** Turns a caselist `video` value into an href when it looks like a URL or YouTube id. */
+export function caselistVideoHref(video: string): string | null {
+  const value = video.trim()
+  if (!value) return null
+  if (/^https?:\/\//i.test(value)) return value
+  if (/^[\w-]{11}$/.test(value)) return `https://www.youtube.com/watch?v=${value}`
+  if (/youtube\.com|youtu\.be/i.test(value)) return value.startsWith("http") ? value : `https://${value}`
+  return null
 }
 
 /** "Emory GaYo": the school in front of the team unless the team name already has it. */
@@ -428,19 +462,47 @@ function FullDebate({ round, school, team }: { round: CaselistTeamRound; school:
   );
 }
 
+/** Link to the caselist-recorded round video, when openCaselist stored one. */
+function RoundVideoLink({ video }: { video: string | null }) {
+  if (!video?.trim()) return null
+  const href = caselistVideoHref(video)
+  const label = "Round video"
+  if (!href) {
+    return (
+      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" title={video}>
+        <Video className="h-3 w-3" aria-hidden />
+        {label}
+      </span>
+    )
+  }
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground hover:underline"
+      data-testid="caselist-round-video"
+    >
+      <Video className="h-3 w-3" aria-hidden />
+      {label}
+    </a>
+  )
+}
+
 /** The "Full debate" column: a both-sides chip and the button that opens the combined view. */
 function FullDebateCell({ round, open, onToggle }: { round: CaselistTeamRound; open: boolean; onToggle: () => void }) {
   const status = statusOf(round);
   if (!status || status === "none") return <span className="text-xs text-muted-foreground">—</span>;
   const paired = status === "paired";
+  const bothDocs = isFullSpeechDocDebate(round)
   return (
     <div className="flex flex-col items-start gap-1">
       <Badge
         variant="outline"
-        className={`text-xs ${paired ? "border-green-600/50 text-green-700 dark:text-green-400" : "text-muted-foreground"}`}
+        className={`text-xs ${bothDocs ? "border-green-600/50 text-green-700 dark:text-green-400" : paired ? "border-amber-600/50 text-amber-700 dark:text-amber-400" : "text-muted-foreground"}`}
         data-testid="opponent-status"
       >
-        {paired ? "Both sides found" : "Opponent not in caselist yet"}
+        {bothDocs ? "Both speech docs" : paired ? "Both sides found" : "Opponent not in caselist yet"}
       </Badge>
       <button
         type="button"
@@ -451,12 +513,136 @@ function FullDebateCell({ round, open, onToggle }: { round: CaselistTeamRound; o
         {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
         Full debate
       </button>
+      <RoundVideoLink video={round.video} />
     </div>
   );
 }
 
+/**
+ * Full debates with both Aff and Neg speech docs, listed above one-side
+ * caselist rows. Each card opens the side-by-side view.
+ */
+function FullDebatesSection({
+  rounds,
+  school,
+  team,
+}: {
+  rounds: CaselistTeamRound[]
+  school: string
+  team: string
+}) {
+  const roundKey = rounds.map((round) => round.id).join(",")
+  const [openDebates, setOpenDebates] = useState<Set<number>>(() => new Set(rounds.map((round) => round.id)))
+  useEffect(() => {
+    setOpenDebates(new Set(rounds.map((round) => round.id)))
+  }, [roundKey])
+  const toggleDebate = (id: number) =>
+    setOpenDebates((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+
+  if (rounds.length === 0) return null
+
+  return (
+    <div className="mb-6" data-testid="full-debates-section" aria-label="Full debates">
+      <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <h3 className="text-base font-semibold text-foreground">Full debates</h3>
+        <span className="text-sm text-muted-foreground">
+          {rounds.length} round{rounds.length === 1 ? "" : "s"} where both sides disclosed speech docs
+        </span>
+      </div>
+      <ul className="space-y-3">
+        {rounds.map((round) => {
+          const open = openDebates.has(round.id)
+          const opponent = round.opponentRound
+          return (
+            <li key={round.id} className="rounded-lg border bg-card p-3" data-testid="full-debate-card">
+              <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => toggleDebate(round.id)}
+                  className="inline-flex items-center gap-1 text-sm font-medium hover:underline"
+                >
+                  {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                  {round.tournament} · {round.roundLabel}
+                </button>
+                <SideBadge side={round.side} label={round.sideLabel} />
+                {round.opponent && <span className="text-sm text-muted-foreground">vs {round.opponent}</span>}
+                {opponent && (
+                  <Badge variant="outline" className="text-xs border-green-600/50 text-green-700 dark:text-green-400">
+                    Both speech docs
+                  </Badge>
+                )}
+                <RoundVideoLink video={round.video} />
+              </div>
+              {open && <FullDebate round={round} school={school} team={team} />}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
+/** Caselist-recorded round video links, when openCaselist stored them on disclosures. */
+function CaselistRoundVideosSection({ rounds }: { rounds: CaselistTeamRound[] }) {
+  if (rounds.length === 0) return null
+  return (
+    <div className="mb-6" data-testid="caselist-round-videos-section" aria-label="Caselist round videos">
+      <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <h3 className="text-base font-semibold text-foreground">Caselist round videos</h3>
+        <span className="text-sm text-muted-foreground">
+          {rounds.length} openCaselist link{rounds.length === 1 ? "" : "s"} (library rounds are in Round videos above)
+        </span>
+      </div>
+      <ul className="divide-y rounded-lg border">
+        {rounds.map((round) => {
+          const href = round.video ? caselistVideoHref(round.video) : null
+          return (
+            <li key={round.id} className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
+              <span className="font-medium">
+                {round.tournament} · {round.roundLabel}
+              </span>
+              <SideBadge side={round.side} label={round.sideLabel} />
+              {round.opponent && <span className="text-muted-foreground">vs {round.opponent}</span>}
+              {href ? (
+                <a
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ml-auto inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground hover:underline"
+                >
+                  <Video className="h-3 w-3" aria-hidden />
+                  Watch
+                  <ExternalLink className="h-3 w-3" aria-hidden />
+                </a>
+              ) : (
+                <span className="ml-auto text-xs text-muted-foreground">{round.video}</span>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
 /** The rounds table: one row per disclosed round, with its report and files (and the opponent's, when synced). */
-function RoundsTable({ rounds, school, team }: { rounds: CaselistTeamRound[]; school: string; team: string }) {
+function RoundsTable({
+  rounds,
+  school,
+  team,
+  emptyLabel = "No rounds disclosed for this side.",
+}: {
+  rounds: CaselistTeamRound[]
+  school: string
+  team: string
+  emptyLabel?: string
+}) {
   const [openReports, setOpenReports] = useState<Set<number>>(new Set())
   const [openDebates, setOpenDebates] = useState<Set<number>>(new Set())
   const toggleDebate = (id: number) =>
@@ -476,7 +662,7 @@ function RoundsTable({ rounds, school, team }: { rounds: CaselistTeamRound[]; sc
     })
 
   if (rounds.length === 0) {
-    return <p className="py-6 text-center text-sm text-muted-foreground">No rounds disclosed for this side.</p>
+    return <p className="py-6 text-center text-sm text-muted-foreground">{emptyLabel}</p>
   }
   return (
     <div className="overflow-x-auto rounded-lg border">
@@ -706,6 +892,9 @@ export function ProfileCaselistTeam({ dataset, school, team }: ProfileCaselistTe
     () => (view?.rounds ?? []).filter((round) => side === "all" || round.side === side),
     [view, side],
   )
+  const fullDebateRounds = useMemo(() => rounds.filter(isFullSpeechDocDebate), [rounds])
+  const oneSideRounds = useMemo(() => rounds.filter((round) => !isFullSpeechDocDebate(round)), [rounds])
+  const caselistVideoRounds = useMemo(() => rounds.filter(hasCaselistRoundVideo), [rounds])
   const cites = useMemo(
     () => (view?.cites ?? []).filter((cite) => side === "all" || cite.side === side),
     [view, side],
@@ -739,8 +928,13 @@ export function ProfileCaselistTeam({ dataset, school, team }: ProfileCaselistTe
   }
 
   const fileCount = view.rounds.filter((round) => round.file).length
-  const bothSides = view.rounds.filter((round) => statusOf(round) === "paired").length
+  const fullDebateCount = view.rounds.filter(isFullSpeechDocDebate).length
+  const bothSidesPaired = view.rounds.filter((round) => statusOf(round) === "paired").length
+  const caselistVideoCount = view.rounds.filter(hasCaselistRoundVideo).length
+  const oneSideCount = view.rounds.length - fullDebateCount
   const seasons = payload.seasons ?? []
+  const teamName = view.team.displayName
+  const schoolName = view.school?.displayName ?? school
   return (
     <section className="mt-8" aria-label="Caselist">
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -775,6 +969,37 @@ export function ProfileCaselistTeam({ dataset, school, team }: ProfileCaselistTe
         )}
       </div>
 
+      <div
+        className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4"
+        data-testid="caselist-round-metrics"
+        aria-label="Round metrics"
+      >
+        <StatTile
+          label="Round videos"
+          value={caselistVideoCount}
+          note="openCaselist links · library rounds above"
+          title="Videos recorded on openCaselist disclosures. The Round videos section above lists library rounds for this team."
+        />
+        <StatTile
+          label="Full debates"
+          value={fullDebateCount}
+          note="both sides' speech docs"
+          title="Paired Aff and Neg rounds where both sides disclosed speech docs."
+        />
+        <StatTile
+          label="One-side entries"
+          value={oneSideCount}
+          note="standard caselist rows"
+          title="Disclosed rounds that are not full debates with both speech docs."
+        />
+        <StatTile
+          label="Open-source files"
+          value={fileCount}
+          note={bothSidesPaired > 0 ? `${bothSidesPaired} paired round${bothSidesPaired === 1 ? "" : "s"}` : undefined}
+          title="This team's disclosed opensource documents."
+        />
+      </div>
+
       <Tabs defaultValue="rounds">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <TabsList>
@@ -787,10 +1012,36 @@ export function ProfileCaselistTeam({ dataset, school, team }: ProfileCaselistTe
           <SideFilterChips value={side} onChange={setSide} labels={sideLabels} />
         </div>
         <TabsContent value="rounds">
-          <RoundsTable rounds={rounds} school={view.school?.displayName ?? school} team={view.team.displayName} />
+          <CaselistRoundVideosSection rounds={caselistVideoRounds} />
+          <FullDebatesSection rounds={fullDebateRounds} school={schoolName} team={teamName} />
+          <div data-testid="one-side-caselist-section" aria-label="One-side caselist entries">
+            {(fullDebateRounds.length > 0 || caselistVideoRounds.length > 0) && (
+              <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <h3 className="text-base font-semibold text-foreground">One-side caselist entries</h3>
+                <span className="text-sm text-muted-foreground">
+                  {oneSideRounds.length} disclosure{oneSideRounds.length === 1 ? "" : "s"} with only this team&apos;s side
+                  (or without both speech docs)
+                </span>
+              </div>
+            )}
+            <RoundsTable
+              rounds={oneSideRounds}
+              school={schoolName}
+              team={teamName}
+              emptyLabel={
+                fullDebateRounds.length > 0
+                  ? "No one-side-only disclosures for this side — every listed round is a full debate above."
+                  : "No rounds disclosed for this side."
+              }
+            />
+          </div>
           <p className="mt-2 text-xs text-muted-foreground">
             {fileCount} open-source document{fileCount === 1 ? "" : "s"} disclosed.
-            {bothSides > 0 ? ` ${bothSides} round${bothSides === 1 ? "" : "s"} with both sides found.` : ""}
+            {fullDebateCount > 0
+              ? ` ${fullDebateCount} full debate${fullDebateCount === 1 ? "" : "s"} with both speech docs.`
+              : bothSidesPaired > 0
+                ? ` ${bothSidesPaired} round${bothSidesPaired === 1 ? "" : "s"} with both sides found.`
+                : ""}
             {payload.stored && payload.syncedAt
               ? ` Synced from openCaselist ${new Date(payload.syncedAt * 1000).toLocaleDateString()}.`
               : ""}

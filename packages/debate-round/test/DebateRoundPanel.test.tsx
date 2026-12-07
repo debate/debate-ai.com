@@ -224,19 +224,29 @@ describe("DebateFlowPage — start screen", () => {
     expect(settings.data.debateStyle.value).toBeGreaterThan(0)
   })
 
-  it("reports a featured round that fails to load, and reopens an already-built one without refetching", async () => {
+  it("still opens a featured round when every speech doc failed, and reopens a built one without refetching", async () => {
     const f = FEATURED_ROUNDS[0]
-    featured.loadFeaturedSpeechDocs.mockRejectedValueOnce(new Error("None of the docs could be loaded."))
+    const allMissing = f.speechDocs.map((doc) => doc.speech)
+    featured.loadFeaturedSpeechDocs.mockResolvedValueOnce({ docs: {}, missing: allMissing })
     await renderPage()
     await run(() => P().DebateStartPanel.onOpenFeatured(f))
     await flush()
-    expect(P().DebateStartPanel.featuredError).toBe("None of the docs could be loaded.")
-    expect(P().DebateStartPanel.loadingFeaturedKey).toBeNull()
+    // Prefer an empty debate view over a hard-fail: the round is built even
+    // when every cataloged speech doc failed to load.
+    expect(useFlowStore.getState().rounds[0]?.slug).toBe(f.slug)
+    expect(useFlowStore.getState().flows[0]?.speechDocs).toEqual({})
+    expect(useFlowStore.getState().selected).toBe(0)
 
+    // Unexpected loader failures still surface on the start screen.
     featured.loadFeaturedSpeechDocs.mockRejectedValueOnce("plain string")
+    await run(() => {
+      useFlowStore.setState({ flows: [], rounds: [], selected: 0 })
+    })
+    await flush()
     await run(() => P().DebateStartPanel.onOpenFeatured(f))
     await flush()
     expect(P().DebateStartPanel.featuredError).toBe("plain string")
+    expect(P().DebateStartPanel.loadingFeaturedKey).toBeNull()
 
     // A local round already built from this featured round is simply reopened.
     const built = makeRound(50, { slug: f.slug, flowIds: [60] })
