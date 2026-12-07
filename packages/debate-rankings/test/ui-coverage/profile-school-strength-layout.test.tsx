@@ -68,10 +68,25 @@ describe("ProfileSchoolStrength layout", () => {
     expect(view.container.textContent).toContain("Program strength by season")
     expect(chart.textContent).toContain("Bars are labeled by the year the season ends.")
     expect(chart.textContent).toContain("Public Forum")
-    expect(history.querySelector("h3")?.textContent).toBe("Best ranked entries by season")
+    expect(history.querySelector("h3")?.textContent).toBe("Championships & best ranked entries")
     expect(history.textContent).toContain("2024–25")
     expect(history.textContent).toContain("#3")
     expect(chart.contains(history)).toBe(false)
+  })
+
+  it("merges championship finishes into the same sidebar list as best ranked entries", async () => {
+    stubSeasons([{ year: 2024, event: "Policy", teams: [team] }])
+    view = await mount(<ProfileSchoolStrength school="St. Mark's School of Texas (TX)" entries={[]} />)
+    await settle(view.container)
+
+    const layout = view.container.querySelector<HTMLElement>('[data-testid="school-strength-layout"]')!
+    const history = layout.querySelector<HTMLElement>('[data-testid="school-strength-history"]')!
+    expect(history.querySelector("h3")?.textContent).toBe("Championships & best ranked entries")
+    expect(history.textContent).toMatch(/TOC/)
+    expect(history.textContent).toMatch(/Barkley|NDCA/)
+    expect(history.textContent).toContain("#3")
+    // Standalone nationals card is absorbed into the sidebar — title appears once as the stats context, not as a second card heading.
+    expect(view.container.textContent?.match(/TOC, NDCA, Barkley, Cal & Glenbrooks nationals/g) ?? []).toHaveLength(0)
   })
 
   it("caps the history list height and scrolls it inside, never clipping the chart column", async () => {

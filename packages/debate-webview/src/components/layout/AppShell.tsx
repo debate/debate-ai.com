@@ -158,7 +158,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           data-app-scroller
           className={
             managesOwnDockClearance(pathname)
-              ? "h-screen w-full min-w-0 overflow-x-clip overflow-y-auto"
+              ? // `/settings` fills the viewport and scrolls inside its pane;
+                // lock outer Y overflow so a tall child cannot open blank
+                // page scroll. Below 640px the settings sidebar stacks and
+                // the page grows, so outer scroll is allowed again there.
+                "h-screen w-full min-w-0 overflow-x-clip overflow-y-hidden max-[640px]:overflow-y-auto"
               : "h-screen w-full min-w-0 overflow-x-clip overflow-y-auto pb-[calc(88px+env(safe-area-inset-bottom))] md:pb-0"
           }
         >
