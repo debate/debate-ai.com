@@ -64,6 +64,7 @@ import { TeamLabel } from "../team-label/TeamLabel"
 import { TeamRadarChart } from "./TeamRadarChart"
 import { ProfileTeamActions } from "./ProfileTeamActions"
 import { FollowButton } from "./FollowButton"
+import { SchoolMessageButton } from "./SchoolMessageButton"
 import { EloSparkline, eloLookupKey, useEloHistory, type EloHistoryRequest } from "./EloSparkline"
 import { eloTeamKey } from "../eloHistory"
 import { fetchSchoolDirectoryEntry, type SchoolDirectoryEntry } from "../../schools/school-directory"
@@ -624,14 +625,17 @@ export function SchoolProfilePage({
           <SchoolMascot school={pastName} className={MASCOT_CLASS} />
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-semibold text-foreground">{pastName}</h1>
-            <SchoolInfoSection school={pastName} saved={savedLocation} college={knownLevels.college && !knownLevels.highSchool} className="mt-1" />
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5" data-school-header-row>
+              <SchoolInfoSection school={pastName} saved={savedLocation} college={knownLevels.college && !knownLevels.highSchool} />
+              <FollowButton kind="school" slug={slug} name={pastName} inline />
+              <SchoolMessageButton slug={slug} name={pastName} />
+            </div>
             <p className="text-sm text-muted-foreground">
               {seasons ? `${seasons} · not in this season's rankings` : "No ranked entries yet"}
             </p>
             {aliases.length > 0 && (
               <p className="text-xs text-muted-foreground">Also listed as {aliases.join(", ")}</p>
             )}
-            <FollowButton kind="school" slug={slug} name={pastName} />
             {knownLevels.college && <ProfileProgramStrengthHeadline school={pastName} className="mt-4" />}
             {knownLevels.college && <ProfileNdtHeadline school={pastName} className="mt-4" />}
           </div>
@@ -674,14 +678,15 @@ export function SchoolProfilePage({
               <h1 className={schoolLogo ? "sr-only" : "text-2xl font-semibold text-foreground"}>
                 {summary.school}
               </h1>
-              {/* The info pill sits in line with the division (format) list under the logo. */}
+              {/* Meta row: divisions, location/type/site, then Follow and Message. */}
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5" data-school-header-row>
                 <p className="text-sm text-muted-foreground">
                   {summary.divisions.map((d) => d.datasetLabel).join(" · ")}
                 </p>
                 <SchoolInfoSection school={summary.school} saved={savedLocation} college={levels.college && !levels.highSchool} />
+                <FollowButton kind="school" slug={schoolHandle(summary.school)} name={summary.school} inline />
+                <SchoolMessageButton slug={schoolHandle(summary.school)} name={summary.school} />
               </div>
-              <FollowButton kind="school" slug={schoolHandle(summary.school)} name={summary.school} />
 
               {/* Header stats match the mascot height; overflow scrolls instead of stretching the row. */}
               <div className="mt-2 max-h-[200px] space-y-1.5 overflow-y-auto sm:max-h-[250px]" data-testid="school-header-stats">
