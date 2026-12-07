@@ -47,10 +47,15 @@
  * list ranked by fuse.js with the matched characters marked, and starred
  * tools rank like any other rather than being pinned or re-listed.
  *
+ * Every catalog tool row carries a star (`PaletteFavoriteStar`), and Ctrl/Cmd-D
+ * stars or unstars the selected one (`palette-favorites.ts`), so a tool whose
+ * page has no `ToolPageHeader` can still be made a favorite. A polite live
+ * region says what the toggle did.
+ *
  * @module components/layout/command-palette/GlobalCommandPalette
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react"
 import { useRouter, usePathname } from "next/navigation"
 import { BookOpen, Clock, CornerDownLeft, FileText, GraduationCap, LayoutGrid, PlayCircle, Rss, SearchX, Settings as SettingsIcon, Star } from "lucide-react"
 import { playUISoundEffect } from "@debate-ai/timer"
@@ -67,6 +72,14 @@ import { cn } from "../../../ui/lib/utils"
 import { TOOL_GROUPS, ALL_TOOLS, type Tool } from "../../../routes/tools/tool-groups"
 import { useFavoriteTools } from "../../../lib/hooks/useFavoriteTools"
 import { useRecentTools } from "../../../lib/hooks/useRecentTools"
+import { PaletteFavoriteStar } from "./PaletteFavoriteStar"
+import {
+  favoriteToggleMessage,
+  favoriteToggleOutcome,
+  isFavoriteShortcut,
+  starrableToolHrefs,
+  toolHrefFromPaletteValue,
+} from "./palette-favorites"
 import { onQuickLaunchText } from "../../../lib/native/tauri"
 import { useOptionalReasonDocs } from "@debate-ai/reason-docs/docs/ReasonDocsProvider"
 import type { TopicStarterItem } from "@debate-ai/reason-docs/docs/topic-starters/TopicStarterTree"
@@ -241,6 +254,9 @@ function Highlighted({ text, ranges }: { text: string; ranges: MatchRange[] }) {
   )
 }
 
+/** Catalog hrefs that can be starred from the palette (plain paths only). */
+const STARRABLE_TOOL_HREFS = starrableToolHrefs(ALL_TOOLS.map((tool) => tool.href))
+
 /** One palette row: icon tile, label + description, an optional trailing
  *  badge, and an Enter hint that appears on the selected row. */
 function PaletteRow({
@@ -291,7 +307,8 @@ export function GlobalCommandPalette() {
   const [selected, setSelected] = useState("")
   const router = useRouter()
   const pathname = usePathname()
-  const { favorites } = useFavoriteTools()
+  const { favorites, toggleFavorite } = useFavoriteTools()
+  const [starAnnouncement, setStarAnnouncement] = useState("")
   const { recent, recordVisit } = useRecentTools()
   const docs = useOptionalReasonDocs()
   const [engine, setEngine] = useState<StoredCmir | null>(storedCmirIfLoaded)
@@ -354,6 +371,40 @@ export function GlobalCommandPalette() {
     },
     [router, recordVisit],
   )
+
+  // Stars or unstars a catalog tool without leaving the palette; the live
+  // region reports it, including the one case that does nothing (a full list).
+  const toggleStar = useCallback(
+    (href: string) => {
+      if (!STARRABLE_TOOL_HREFS.has(href)) return
+      const label = ALL_TOOLS.find((t) => t.href === href)?.label ?? href
+      const outcome = favoriteToggleOutcome(favorites, href)
+      if (outcome !== "full") toggleFavorite(href)
+      setStarAnnouncement(favoriteToggleMessage(label, outcome))
+    },
+    [favorites, toggleFavorite],
+  )
+
+  useEffect(() => {
+    if (!open) setStarAnnouncement("")
+  }, [open])
+
+  const onPaletteKeyDown = useCallback(
+    (e: ReactKeyboardEvent<HTMLDivElement>) => {
+      if (!isFavoriteShortcut(e)) return
+      const href = toolHrefFromPaletteValue(selected, STARRABLE_TOOL_HREFS)
+      if (!href) return
+      // Ctrl/Cmd-D is also the browser's "bookmark this page".
+      e.preventDefault()
+      toggleStar(href)
+    },
+    [selected, toggleStar],
+  )
+
+  const starFor = (href: string, label: string) =>
+    STARRABLE_TOOL_HREFS.has(href) ? (
+      <PaletteFavoriteStar label={label} active={favorites.includes(href)} onToggle={() => toggleStar(href)} />
+    ) : undefined
 
   const favoriteTools = useMemo(
     () => favorites.map((href) => ALL_TOOLS.find((t) => t.href === href)).filter((t): t is Tool => t !== undefined),
@@ -558,6 +609,7 @@ export function GlobalCommandPalette() {
       icon={icon}
       label={tool.label}
       description={tool.description}
+      trailing={starFor(tool.href, tool.label)}
       onSelect={() => go(tool.href)}
     />
   )
@@ -570,7 +622,7 @@ export function GlobalCommandPalette() {
       description="Jump to any tool, workspace, settings page, saved work, file, or video"
       showCloseButton={false}
       className="top-[12%] translate-y-0 gap-0 rounded-xl border shadow-2xl sm:max-w-2xl"
-      commandProps={{ shouldFilter: false, loop: true, value: selected, onValueChange: setSelected }}
+      commandProps={{ shouldFilter: false, loop: true, value: selected, onValueChange: setSelected, onKeyDown: onPaletteKeyDown }}
     >
       <div className="relative">
         <CommandInput
@@ -602,9 +654,12 @@ export function GlobalCommandPalette() {
                       label={<Highlighted text={entry.label} ranges={labelRanges} />}
                       description={<Highlighted text={entry.description} ranges={descriptionRanges} />}
                       trailing={
-                        <span className="hidden shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium text-muted-foreground sm:inline">
-                          {entry.group}
-                        </span>
+                        <>
+                          <span className="hidden shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium text-muted-foreground sm:inline">
+                            {entry.group}
+                          </span>
+                          {starFor(entry.href, entry.label)}
+                        </>
                       }
                       onSelect={() => go(entry.href)}
                     />
@@ -695,6 +750,13 @@ export function GlobalCommandPalette() {
         </span>
         <span className="flex items-center gap-1">
           <Kbd>↵</Kbd> open
+        </span>
+        <span className="hidden items-center gap-1 sm:flex">
+          <Kbd>Ctrl</Kbd>
+          <Kbd>D</Kbd> star
+        </span>
+        <span role="status" aria-live="polite" className="sr-only" data-testid="palette-star-status">
+          {starAnnouncement}
         </span>
         <span className="ml-auto hidden items-center gap-1 sm:flex">
           <Kbd>Ctrl</Kbd>
