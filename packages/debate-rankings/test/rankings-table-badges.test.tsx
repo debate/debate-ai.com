@@ -95,7 +95,7 @@ describe("RankingsTable rating badges", () => {
     entry(2, "College Prep", "Falk & Sabnani", 99.6),
     entry(3, "Harker", "Kim & Park", 80),
     entry(4, "Lex", "Ng & Ho", 74),
-    entry(5, "Lex", "Ro & Wu", 54),
+    entry(5, "Lex", "Ro & Wu", 59),
   ];
   const html = renderToStaticMarkup(
     createElement(RankingsTable, {
@@ -108,7 +108,7 @@ describe("RankingsTable rating badges", () => {
     }),
   );
 
-  it("gives a 10 the diamond Perfect 10 badge, 9 gold Legend, 8 silver Top, 7 plain Elite, and 5 none", () => {
+  it("gives a 10.0 the diamond Perfect 10 badge, 9.9 gold Legend, 8.0 silver Top, 7.4 plain Elite, and 5.9 none", () => {
     expect(html.match(/data-rating-tier="diamond"/g)).toHaveLength(1);
     expect(html.match(/data-rating-tier="gold"/g)).toHaveLength(1);
     expect(html.match(/data-rating-tier="silver"/g)).toHaveLength(1);
@@ -117,9 +117,9 @@ describe("RankingsTable rating badges", () => {
     expect(html).toContain(">Perfect 10<");
     expect(html).toContain(">Legend<");
     expect(html).toContain(">Top<");
-    expect(html).toContain('aria-label="10"');
-    expect(html).toContain('aria-label="9"');
-    expect(html).toContain('aria-label="7"');
-    expect(html).toContain('aria-label="5"');
+    expect(html).toContain('aria-label="10.0"');
+    expect(html).toContain('aria-label="9.9"');
+    expect(html).toContain('aria-label="7.4"');
+    expect(html).toContain('aria-label="5.9"');
   });
 });
