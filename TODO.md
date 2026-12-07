@@ -27,7 +27,9 @@ cover other slices; none touches the recent-work route or the palette's Saved wo
       - [x] Docs: `features/app-ui.mdx` (palette search), dev-docs `packages/debate-webview.mdx` (new paragraph;
             Known gaps reworded, plus a gap about in-memory filtering of derived titles).
       - [x] `bun run typecheck` (36/36) and `bun run build` (6/6) pass. No lint script is configured.
-      - [ ] `bun run test`: see the PR for the full-suite result against the 31-failure baseline on this commit's base.
+      - [x] `bun run test`: 31 failed tests in 24 files, the same count as on the base `72cc2285` (31), none in the
+            changed files: the known journal/docs, help-docs, `workspace-imports` (PR #2608), `topic-picker` (PR #2607),
+            rankings `profile-program-strength`, `team-label`, webview `routes` (`/org`, PR #2597) and `readme-media`.
       - [ ] PR review.
 - [ ] Follow-up (product call): should the homepage strip or the palette's empty-box list ever show tool results
       (e.g. a judge decision saved in the last hour)? Today they're search-only.
