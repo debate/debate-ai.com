@@ -16,7 +16,11 @@
  * strip (Flow, Coaching, Prep, Scouting, Practice) under `?stage=`. Links
  * from before this page had tabs put the stage in `?section=`
  * (`/coaching?section=practice`); those open the Coach Workspace tab on that
- * stage.
+ * stage, as do `?stage=` links that name no tab.
+ *
+ * A coach material deep link (`?material=<id>`) is read by both tabs that
+ * mount Coach Materials: this page's Materials tab and the Coach Workspace's
+ * Coaching stage. Without a `?section=` it opens the Materials tab.
  *
  * AI Coach Mode is also one of the round workspace's "Tools for this round"
  * (`FLOW_TOOL_LINKS` in `debate-round`), so its tab carries the same
@@ -40,7 +44,7 @@ import { COACH_MATERIAL_LINK_PARAM, CoachMaterialsPanel } from "@debate-ai/speec
 import { panel, type HubSection } from "../hubs/hub-sections"
 import { HubSectionIntro, HubSectionNav, HubSectionPanel, useHubSection } from "../hubs/HubSectionNav"
 import { CoachingProgramRosterAnalyticsWithDrills } from "../../routes/coaching-programs/CoachingProgramRosterAnalyticsWithDrills"
-import { CoachHub, isCoachStageId } from "./CoachHub"
+import { COACH_STAGE_PARAM, CoachHub, isCoachStageId } from "./CoachHub"
 import { DebateInstitutePanel } from "./DebateInstitutePanel"
 import MobileSetupPage from "../../routes/coaching/laptopless/page"
 
@@ -135,6 +139,31 @@ export function coachingHref(section: CoachingSectionId): string {
   return section === "workspace" ? "/coaching" : `/coaching?section=${section}`
 }
 
+/**
+ * The tab a URL without `?section=` should open, ahead of the remembered one.
+ *
+ * - A pre-tabs stage link (`/coaching?section=practice`) or a `?stage=` link
+ *   (`/coaching?stage=coaching`) names a Coach Workspace stage, so it opens
+ *   the Coach Workspace tab.
+ * - A coach material deep link (`?material=<id>`, see
+ *   `buildCoachMaterialOpenHref`) with neither opens Coach Materials, so the
+ *   link lands on the material wherever the page was last left.
+ * - Otherwise the route's own tab (`initialSection`), if any.
+ *
+ * A valid `?section=` tab still wins over all of these (`useHubSection`).
+ *
+ * @param params - The page's query string.
+ * @param initialSection - The route's tab, when it has one.
+ */
+export function preferredCoachingSection(
+  params: Pick<URLSearchParams, "get"> | null | undefined,
+  initialSection?: CoachingSectionId,
+): CoachingSectionId | undefined {
+  if (isCoachStageId(params?.get("section")) || isCoachStageId(params?.get(COACH_STAGE_PARAM))) return "workspace"
+  if (params?.get(COACH_MATERIAL_LINK_PARAM)?.trim()) return "materials"
+  return initialSection
+}
+
 /** Props for {@link CoachingWorkspace}. */
 export interface CoachingWorkspaceProps {
   /** Tab to open when the URL names none (the old route's tab, outside Next). */
@@ -148,13 +177,12 @@ export interface CoachingWorkspaceProps {
  */
 export function CoachingWorkspace({ initialSection }: CoachingWorkspaceProps) {
   const params = useSearchParams()
-  // `/coaching?section=practice` and friends predate these tabs: they name a
-  // Coach Workspace stage, so they open that tab.
-  const legacyStage = isCoachStageId(params?.get("section"))
+  // Stage links open the Coach Workspace tab and material links Coach
+  // Materials; see `preferredCoachingSection`.
   const [section, setSection] = useHubSection(
     COACHING_SECTIONS,
     SECTION_KEY,
-    legacyStage ? "workspace" : initialSection,
+    preferredCoachingSection(params, initialSection),
   )
   const active = COACHING_SECTIONS.find((entry) => entry.id === section) ?? COACHING_SECTIONS[0]
 
