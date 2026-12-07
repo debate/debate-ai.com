@@ -188,11 +188,11 @@ describe("rank badge helpers", () => {
     expect(rankBadgeStyle(1)).toMatchObject({ fontSize: "12px", lineHeight: "17px" });
   });
 
-  it("lists current-season stats including win rates, formatting integer and fractional percents", () => {
+  it("lists current-season stats including win rates, rounded to whole percents", () => {
     expect(teamRankStats({ school: "a", name: "b", rank: 2, matches: 40, affWinRate: 50, negWinRate: 66.66, affElimWinRate: null, negElimWinRate: 80 })).toEqual([
       ["Rank", "#2"],
       ["Rounds", "40"],
-      ["Win % aff / neg", "50% / 66.7%"],
+      ["Win % aff / neg", "50% / 67%"],
       ["Elim win % aff / neg", "— / 80%"],
     ]);
     expect(teamRankStats({ school: "a", name: "b", rank: 2, adjustedRating: 1500 })[1][0]).toBe("Rating");
@@ -202,7 +202,7 @@ describe("rank badge helpers", () => {
     expect(teamRankStats({ school: "a", name: "b", rank: 3, season: 2016, rating: 1234.567 })).toEqual([
       ["Season", "2015-16"],
       ["Rank", "#3"],
-      ["Rating", "1234.57"],
+      ["Rating", "1235"],
     ]);
     expect(teamRankStats({ school: "a", name: "b", rank: 3, season: 2016 })).toHaveLength(2);
   });

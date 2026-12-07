@@ -4,6 +4,7 @@ import {
   expandShortYear,
   formatParsedCite,
   parseCaselistCites,
+  shortCiteFromBlob,
   splitQuote,
   unescapeCaselistMarkdown,
 } from "../src/extractors/caselist-cites";
@@ -129,6 +130,30 @@ describe("parseCaselistCites", () => {
         "https://um.fi/documents/35732/48132/existential_risk_diplo_report_2017.pdf]",
     );
   });
+
+  it("parses curly-brace cites with a trailing title and bare cutter", () => {
+    const [cite] = parseCaselistCites(
+      'Munevar 14 {Gonzalo Munevar, philosopher of science, 2014, Space exploration} - ("Space exploration and human destiny") rory',
+    ).cites;
+    expect(cite).toBeDefined();
+    expect(cite!.shortCite).toBe("Munevar 14");
+    expect(cite!.authors).toBe("Munevar");
+    expect(cite!.shortYear).toBe("14");
+    expect(cite!.authorFull).toBe("Gonzalo Munevar");
+    expect(cite!.qualifications).toBe("philosopher of science");
+    expect(cite!.source).toBe("Space exploration and human destiny. Space exploration");
+    expect(cite!.cutter).toBe("rory");
+    expect(cite!.quote.segments).toEqual([]);
+  });
+
+  it("parses a curly-brace cite that keeps its quote after the title", () => {
+    const [cite] = parseCaselistCites(
+      'Lee 18 {Ann Lee, MIT, 2018, Journal of Risk} - ("Extinction risks") Prefer magnitude AND timeframe.',
+    ).cites;
+    expect(cite!.shortCite).toBe("Lee 18");
+    expect(cite!.source).toBe("Extinction risks. Journal of Risk");
+    expect(cite!.quote.segments).toEqual(["Prefer magnitude", "timeframe."]);
+  });
 });
 
 describe("splitQuote", () => {
@@ -163,5 +188,14 @@ describe("helpers", () => {
     expect(expandShortYear("'99")).toBe("1999");
     expect(expandShortYear("2021")).toBe("2021");
     expect(expandShortYear("x")).toBeUndefined();
+  });
+
+  it("pulls only the short cite from a messy blob", () => {
+    expect(
+      shortCiteFromBlob(
+        'Munevar 14 {Gonzalo Munevar, philosopher of science, 2014} - ("Space exploration") rory',
+      ),
+    ).toBe("Munevar 14");
+    expect(shortCiteFromBlob("just a tag")).toBeUndefined();
   });
 });

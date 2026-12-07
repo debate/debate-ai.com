@@ -116,12 +116,14 @@ export function collegeSeasonDetails(year: string | number): CollegeSeasonDetail
  */
 export const COLLEGE_RATING_DISPLAY_DIVISOR = 5;
 
-/** Highest college history rating shown. This TrueSkill table has its own 9.9 cap, separate from the team ratings' 10.0 (it never earns a rating badge). */
-export const COLLEGE_RATING_DISPLAY_MAX = 9.9;
+/** Highest college history rating shown. This TrueSkill table has its own 9 cap, separate from the team ratings' 10 (it never earns a rating badge). */
+export const COLLEGE_RATING_DISPLAY_MAX = 9;
 
-/** A debatedata rating as shown: divided by {@link COLLEGE_RATING_DISPLAY_DIVISOR}, capped at 9.9, one decimal (`43.84` → `"8.8"`). */
+/** A debatedata rating as shown: divided by {@link COLLEGE_RATING_DISPLAY_DIVISOR}, capped at 9, rounded to a whole number (`43.84` → `"9"`). */
 export function formatCollegeHistoryRating(rating: number): string {
-  return Math.min(COLLEGE_RATING_DISPLAY_MAX, Math.max(0, rating / COLLEGE_RATING_DISPLAY_DIVISOR)).toFixed(1);
+  return String(
+    Math.min(COLLEGE_RATING_DISPLAY_MAX, Math.max(0, Math.round(rating / COLLEGE_RATING_DISPLAY_DIVISOR))),
+  );
 }
 
 /**

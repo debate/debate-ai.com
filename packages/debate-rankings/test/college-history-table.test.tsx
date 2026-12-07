@@ -44,7 +44,7 @@ describe("CollegeHistoryTable", () => {
     expect(stats.querySelectorAll("h4")).toHaveLength(1);
     expect(stats.textContent).toContain("All divisions");
     expect(stats.textContent).toContain("5671");
-    expect(stats.textContent).toContain("40.5%");
+    expect(stats.textContent).toContain("41%");
     expect(stats.textContent).not.toContain("Junior Varsity");
     expect(stats.textContent).not.toContain("Novice");
     expect(el.textContent).toContain("Rated from 27 tournaments: ASU, Bing");

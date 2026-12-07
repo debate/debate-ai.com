@@ -3,18 +3,18 @@
  * the Worker and the tests can share it with the badge component.
  *
  * The tier is read off the rating as it is *printed* ({@link formatSiteRating}:
- * one decimal, and only a team at the cap prints 10.0), never off the raw number,
+ * a whole number, and only a team at the cap prints 10), never off the raw number,
  * so the tier and the digits on screen cannot disagree:
  *
- * - printed 10.0 (a team that reached the cap): **diamond**, "Perfect 10";
- * - printed 9.0 through 9.9: **gold**, "Legend";
- * - printed 7.5 through 8.9: **silver**, "Top";
- * - printed 6.0 through 7.4: **bronze**, "Elite" (plain small text, no fill);
+ * - printed 10 (a team that reached the cap): **diamond**, "Perfect 10";
+ * - printed 9: **gold**, "Legend";
+ * - printed 8: **silver**, "Top";
+ * - printed 6 or 7: **bronze**, "Elite" (plain small text, no fill);
  * - anything lower: no badge.
  *
- * Each lower bound is inclusive. A raw 59.96 prints 6.0 and is bronze; a raw
- * 74.96 prints 7.5 and is silver; a raw
- * 89.96 prints 9.0 and is gold; a raw 99.6 prints 9.9 (not 10.0) and is gold.
+ * Each lower bound is inclusive. A raw 59.96 prints 6 and is bronze; a raw
+ * 75 prints 8 and is silver; a raw 89.96 prints 9 and is gold; a raw 99.6
+ * prints 9 (not 10) and is gold.
  * @module @debate-ai/rankings/rating-tier
  */
 
@@ -35,15 +35,15 @@ export const RATING_BADGE_LABEL: Record<RatingBadgeTier, string> = {
 export const ELITE_BRONZE_MIN = 6;
 
 /** Lowest printed rating that earns the silver "Top" badge (inclusive). */
-export const TOP_SILVER_MIN = 7.5;
+export const TOP_SILVER_MIN = 8;
 
 /** Lowest printed rating that earns the gold "Legend" badge (inclusive). */
 export const LEGEND_GOLD_MIN = 9;
 
-/** Printed rating that earns the diamond "Perfect 10" badge: the 10.0 cap. */
+/** Printed rating that earns the diamond "Perfect 10" badge: the 10 cap. */
 export const PERFECT_DIAMOND_MIN = 10;
 
-/** The rating as printed, as a number (`99.6` → `9.9`, `74.96` → `7.5`). */
+/** The rating as printed, as a number (`99.6` → `9`, `75` → `8`). */
 export function displayedRating(siteRating: number): number {
   return Number(formatSiteRating(siteRating));
 }
