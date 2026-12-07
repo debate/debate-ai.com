@@ -188,6 +188,32 @@ describe("EmailComposePanel", () => {
     expect(bodyText()).toContain("c@x.com (skipped): Unsubscribed from Debate AI emails");
   });
 
+  it("sends a premade Welcome + digest template without composing a draft", async () => {
+    const { calls } = routes(() => ({
+      results: [{ email: "a@x.com", status: "sent" }],
+      totals: { sent: 1, failed: 0, skipped: 0 },
+      total: 3,
+      nextOffset: null,
+    }));
+    mount(<EmailComposePanel />);
+    await flush();
+    change(field("Template"), "premade:welcome-digest");
+    change(field("List"), "l1");
+    await flush();
+    expect(bodyText()).toContain("Welcome tools plus tip rounds and top files");
+    expect(button("Review and send").disabled).toBe(false);
+    await clickAsync(button("Review and send"));
+    expect(bodyText()).toContain("Send Welcome + digest to 3 addresses");
+    await clickAsync(button("Send to 3 addresses"));
+    await flush();
+    expect(calls.find((c) => c.url.includes("/campaign") && c.method === "POST")?.body).toEqual({
+      premadeTemplate: "welcome-digest",
+      listId: "l1",
+      provider: "resend",
+      offset: 0,
+    });
+  });
+
   it("keeps sending off for a provider that is not set up and when the template has unsaved edits", async () => {
     routes(() => ({}));
     mount(<EmailComposePanel />);

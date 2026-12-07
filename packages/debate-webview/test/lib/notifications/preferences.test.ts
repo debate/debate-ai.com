@@ -27,6 +27,7 @@ describe("notification categories", () => {
     expect(categoryForEmailKind("round-invite")).toBe("round-invites");
     expect(categoryForEmailKind("file-invite")).toBe("shared-cards-contacts");
     expect(categoryForEmailKind("welcome")).toBe("product-updates");
+    expect(categoryForEmailKind("welcome-digest")).toBe("product-updates");
     expect(categoryForEmailKind("digest")).toBe("digest");
     expect(categoryForEmailKind("sign-in")).toBeNull();
     expect(categoryForEmailKind("magic-link")).toBeNull();

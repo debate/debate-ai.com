@@ -34,7 +34,7 @@ interface RenderedEmail {
 type View = "html" | "text";
 
 /** Templates POST /api/admin/emails/send will send to a list. */
-const LIST_SENDABLE = new Set(["welcome"]);
+const LIST_SENDABLE = new Set(["welcome", "welcome-digest"]);
 
 /** One address's outcome, as POST /api/admin/emails/send reports it. */
 interface RecipientResult {
