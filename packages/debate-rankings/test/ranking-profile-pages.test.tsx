@@ -172,7 +172,7 @@ describe("TeamProfilePage", () => {
     expect(root.querySelector('section[aria-label="Rating model"]')).toBeNull();
     expect(root.textContent).toContain("Rank Nationally");
     expect(root.textContent).not.toContain("Field percentile");
-    expect(root.textContent).toContain("Top 33.3%");
+    expect(root.textContent).toContain("Top 33%");
     expect(root.querySelector('section[aria-label="Standing"]')?.textContent).not.toContain("Matches");
     expect(caselistTeamMock.mock.calls[0][0]).toBe(
       "/api/caselist-team?dataset=hspf&school=Harker&team=Kim+%26+Lee",

@@ -29,6 +29,7 @@ import {
   findSchoolDivisionEntries,
   findSchoolEntries,
   findTeamEntries,
+  formatNationalTopPercent,
   canonicalSchoolHandle,
   profileHandleKind,
   schoolDivisionRadarData,
@@ -106,8 +107,6 @@ function SchoolMascot({ school, className = "h-[230px] w-auto" }: { school: stri
 const rating = formatSiteRating
 /** Win rates and other whole percents (aff/neg, elim). */
 const percent = (n: number | null) => (n === null ? "—" : `${Math.round(n)}%`)
-/** Field percentile for Rank Nationally: one decimal, never prints `Top 0%`. */
-const topPercentLabel = (n: number) => `${Math.max(n, 0.1).toFixed(1)}%`
 
 /** One labelled number tile. */
 function Stat({ label, value }: { label: string; value: ReactNode }) {
@@ -389,7 +388,10 @@ function TeamRecordCard({
           }
         />
         <RecordStat label={`Rank of ${fieldSize}`} value={`#${entry.rank}`} />
-        <RecordStat label="Rank Nationally" value={topPercent === null ? "—" : `Top ${topPercentLabel(topPercent)}`} />
+        <RecordStat
+          label="Rank Nationally"
+          value={topPercent === null ? "—" : `Top ${formatNationalTopPercent(topPercent)}`}
+        />
       </StatBand>
       {/* The monthly snapshots' line; hidden until the team has a saved month. */}
       {monthly && (
