@@ -15,6 +15,9 @@ follow-up from the 2026-12-07 f entry, which CI has listed as red on every PR si
             restoring the heading would mean updating the tests on purpose.
       - [x] Docs: none needed (no behaviour change, and no doc quotes the removed copy).
       - [x] `bun run typecheck` (36/36) and `bun run build` (6/6) pass. No lint script is configured.
+      - [x] `bun run test`: 35 failed tests in 28 files, none of them admin. That leaves the known journal/docs, help-docs,
+            videos sidebar / team label, webview `routes` / dock menu / readme-media, topic picker,
+            `profile-program-strength` and `workspace-imports` failures.
       - [ ] PR review.
 
 # Account data & tool integration (scheduled run, 2026-12-07 f)
