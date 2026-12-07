@@ -8,7 +8,7 @@ Restore. (Tracker sync: the Manage-link follow-ups below are obsolete now that #
 `JudgeDecisionPanel` / `storage-key-coverage` follow-ups were done by #2552 / #2559; the submodule note is open as
 PR #2577.)
 
-- [ ] **Download your data from Settings → Privacy** (branch `claude/gifted-babbage-i10tat`, started 2026-12-07):
+- [ ] **Download your data from Settings → Privacy** (branch `claude/gifted-babbage-i10tat`, PR #2586, started 2026-12-07):
       `DataDownloadBox` in `packages/debate-webview/src/components/settings/sections/PrivacySettingsSection.tsx`
       lists `DATA_EXPORT_LINKS`, which are `download` links to **Download everything** (`?export=all`) and **Download
       settings only** (`?export=settings`). `EditorSettingsPanel` passes `signedIn`; signed out, the box only links
@@ -24,7 +24,7 @@ PR #2577.)
             none in the changed files: the known journal/docs (`content/journal`, `ld-ethics.mdx` missing), help-docs,
             videos sidebar, webview `routes` / dock menu / readme-media, `workspace-imports` and two rankings tests
             (`package-exports`, `profile-program-strength`). No lint script is configured.
-      - [ ] PR review.
+      - [ ] PR review (PR #2586).
 - [ ] Follow-up (needs a product call): no Restore UI since #2542, although `POST /api/settings/saved-data` still
       reads an export back (fill-only). It needs a decision on where account-wide actions live, the same open question
       as the 2026-12-06 f follow-up.
