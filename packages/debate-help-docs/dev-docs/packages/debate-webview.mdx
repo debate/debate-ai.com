@@ -154,6 +154,21 @@ Known gaps:
 - The palette only searches the five newest saved items by title, not every
   saved item or their contents.
 
+## Pages outside Next
+
+`src/routes/index.ts` is the route table for hosts without Next (the browser extension, the native
+wrapper). `PAGE_ROUTES` load the same page modules the web app re-exports; `CLIENT_ROUTES` give a
+client version of pages the web app renders on the server from D1 or the session, each asking the
+API instead (`src/routes/_client`). `/videos/playlists/[id]` is one: `SharedPlaylistRoute` reads
+`GET /api/video-playlists/<id>` through `@debate-ai/videos`' `fetchSharedPlaylist` and renders the
+same `SharedPlaylistView` as the server page. `test/host/routes.test.ts` fails when `app/` has a
+page this table lacks.
+
+Known gaps: the organization pages (`/org/[slug]`, `/org/[slug]/posts/[postSlug]`,
+`/org/[slug]/manage`) have no client version yet, so `routes.test.ts` still lists them. Their
+Markdown renderer (`renderPostMarkdown`) and the manager UI live in the app's `lib/organizations`
+and `app/org`, which this package can't import; they need to move to a package first.
+
 ## Dependency graph
 
 Every file in the package, grouped by folder, with an arrow for each local import. Built from the
