@@ -10,7 +10,7 @@ import { Card } from "../../../ui/primitives/card"
 import { GlowingEffect } from "../../../ui/effects/glowing-effect"
 import { TooltipProvider } from "../../../ui/primitives/tooltip"
 import { useVideoPlayerStore } from "../../../state/videoPlayerStore"
-import { getYearTopic } from "./videoCardUtils"
+import { formatVideoDate, getYearTopic } from "./videoCardUtils"
 import { videoDisplayTitle } from "../../../lib/computed-title"
 import { VideoCardThumbnail } from "./VideoCardThumbnail"
 import { useDecisionReveal } from "../../../hooks/useDecisionReveal"
@@ -110,7 +110,11 @@ function VideoCardComponent({
   const hasFullMetadata = Boolean(tournament && affTeam && negTeam)
   const styleSuffix = styleNumber === 1 ? " (Policy)" : styleNumber === 2 ? " (PF)" : styleNumber === 3 ? " (LD)" : ""
   const cleanTournament = tournament ? tournament.replace(/\d+/g, "").trim() + styleSuffix : undefined
-  const yearTopic = getYearTopic(year, styleNumber, topics)
+  // Prefer the competition season on the tuple so Sep/Nov LD/PF topics resolve
+  // under e.g. 2027 (26-27), not the publish calendar year alone.
+  const seasonYear = typeof video[17] === "number" && video[17] > 0 ? video[17] : year
+  const monthShort = formatVideoDate(date, "month") || undefined
+  const yearTopic = getYearTopic(seasonYear, styleNumber, topics, monthShort)
 
   return (
     <TooltipProvider>
