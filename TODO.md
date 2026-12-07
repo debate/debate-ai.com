@@ -1,3 +1,33 @@
+# Account data & tool integration (scheduled run, 2026-12-06 o)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the first part of PR #2522's follow-up: the dev-docs `debate-speech-writer` Known gap "the 'not on this device'
+note shows before the account merge settles" for coach materials. (Also synced: PR #2522 has merged.)
+
+- [ ] **Coach material deep links wait for the account merge** (branch `claude/gifted-babbage-3wle3f`, PR #2528):
+      `CoachMaterialsPanel` uses `useCoachMaterialsSync`'s existing `ready` / `synced` flags. While the one-time
+      merge runs, a `?material=<id>` that isn't here yet shows "Looking for the linked material in your account…";
+      after it settles the note says the material isn't on this device or in your account, or that the account
+      couldn't be checked (signed out / offline). A material already on the device is outlined without waiting.
+      - [x] Acceptance: an id the merge brings in never shows the "not here" note; an id nowhere shows it only after
+            the merge; signed-out / failed merge says the account wasn't checked.
+      - [x] Tests: four "while the account merge runs" cases in `CoachMaterialsPanel.deep-link.test.tsx` (3 of them,
+            plus the updated signed-out case, fail without the fix).
+      - [x] Docs: dev-docs `packages/debate-speech-writer.mdx` (Known gap removed), `features/ai-coach.mdx`.
+      - [x] `bun run build` (5/5) and `turbo typecheck --filter=@debate-ai/speech-writer` (5/5) pass. The full
+            `bun run typecheck` / `bun run test` fail in this checkout only because the
+            `packages/debate-rankings-sync-data` git submodule isn't initialized (every typecheck error is a missing
+            `debate-rankings-sync-data/config/*.json` import); no failure is in `debate-speech-writer`.
+      - [ ] Reviewed and merged (In Progress until then).
+- [ ] Follow-up (remaining from #2522's follow-up): the outcome-chart (`VulnerabilityChartsPanel`) and
+      practice-rounds deep links in `debate-practice-drills` keep their own `useLinkedItem` copy without
+      `settled` / `pending`; each needs its sync hook to expose `settled` and the hook copy to take it, as
+      `debate-round`'s does.
+- [ ] Follow-up (environment, not caused by this run): the repo has no `bun.lock`, so a fresh `bun install` picks
+      up whatever was published last. On 2026-12-06 `radix-ui@1.8.3` was partly published (its `@radix-ui/*`
+      deps 404'd) and installs failed; this run installed with `minimumReleaseAge` in `~/.bunfig.toml` (outside
+      the repo). Committing a lockfile or a `minimumReleaseAge` in a repo `bunfig.toml` needs a maintainer call.
+
 # Account data & tool integration (scheduled run, 2026-12-06 i)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -76,7 +106,7 @@ Idea: "integrate all the tools, user settings, link flows/docs/debates to users 
 Open PRs #2504–#2521 already hold the other open follow-ups, so this run takes the debate-round dev-docs Known gap
 "the note shows before the account merge settles" (pairing schedule and strategy history deep links).
 
-- [ ] **Deep links wait for the account merge before saying "not here"** (branch `claude/gifted-babbage-i6ylis`, PR #2522):
+- [x] **Deep links wait for the account merge before saying "not here"** (branch `claude/gifted-babbage-i6ylis`, PR #2522):
       `useRoundPairings` / `useStrategyRecommendations` report `settled` once their one-time account merge has
       finished (signed out and failed loads included); `useLinkedItem(param, ids, settled)` adds `pending` and only
       reports `missing` after that. `PreRoundBriefingsPanel` and `StrategyPanel` show "Looking for the linked … in
@@ -90,9 +120,9 @@ Open PRs #2504–#2521 already hold the other open follow-ups, so this run takes
             `features/tournaments-debaters.mdx` (briefings), `features/ai-coach.mdx` (Scout-to-Strategy).
       - [x] `bun run typecheck` (33/33) and `bun run build` (5/5) pass; `bun run test` has the same 55 pre-existing
             failures in 31 files as master (none in `debate-round`).
-      - [ ] Reviewed and merged (In Progress until then).
-- [ ] Follow-up: the same "note before the merge settles" Known gap remains for `CoachMaterialsPanel`
-      (`debate-speech-writer`) and the outcome-chart / practice-rounds deep links, which keep their own
+      - [x] Reviewed and merged (PR #2522).
+- [ ] Follow-up (coach materials taken by run 2026-12-06 o; the rest is tracked there): the same "note before
+      the merge settles" Known gap remains for `CoachMaterialsPanel` (`debate-speech-writer`) and the outcome-chart / practice-rounds deep links, which keep their own
       `useLinkedItem` copies; each needs its hook to expose `settled` the same way.
 
 # Account data & tool integration (scheduled run, 2026-12-06 g)

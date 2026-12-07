@@ -31,10 +31,15 @@ function material(id: string, overrides: Partial<CoachMaterial> = {}): CoachMate
   return { id, kind: "lecture_transcript", title: `Title ${id}`, tags: [], text: `Lecture text for ${id}`, ...overrides };
 }
 
-async function load({ account = null as CoachMaterial[] | null } = {}) {
+async function load({
+  account = null as CoachMaterial[] | null,
+  gate = null as Promise<void> | null,
+} = {}) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     if (init?.method) return new Response("{}");
+    // Holds the mount-time account merge open until the test releases it.
+    if (gate) await gate;
     if (account === null) return new Response(null, { status: 401 });
     if (url === "/api/coach-materials") return new Response(JSON.stringify(account));
     return new Response("[]");
@@ -104,14 +109,16 @@ describe("CoachMaterialsPanel deep link", () => {
     view = await mount(createElement(CoachMaterialsPanel));
   });
 
-  it("says when the linked material isn't on this device", async () => {
+  it("says when the linked material isn't on this device (signed out, so the account wasn't checked)", async () => {
     const { CoachMaterialsPanel, materials } = await load();
     materials.saveCoachMaterial(material("m1"));
     view = await mount(<CoachMaterialsPanel linkedMaterialId="gone" />);
     await flush();
 
     expect(linked()).toHaveLength(0);
-    expect(status().join(" ")).toContain("The linked material isn't on this device.");
+    expect(status()).toEqual([
+      "The linked material isn't on this device, and your account couldn't be checked (signed out or offline).",
+    ]);
     expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
@@ -144,5 +151,88 @@ describe("CoachMaterialsPanel deep link", () => {
     expect(rows[0].textContent).toContain("Title remote");
     expect(status()).toEqual([]);
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
+  describe("while the account merge runs", () => {
+    /** A merge the test finishes by calling `release()`. */
+    function heldMerge() {
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return { gate, release };
+    }
+
+    it("says it is looking instead of 'not here', then finds a material the merge brings in", async () => {
+      const { gate, release } = heldMerge();
+      const { CoachMaterialsPanel } = await load({
+        account: [{ ...material("remote"), updatedAt: Date.now() } as CoachMaterial],
+        gate,
+      });
+      view = await mount(<CoachMaterialsPanel linkedMaterialId="remote" />);
+      await flush();
+
+      expect(status()).toEqual(["Looking for the linked material in your account…"]);
+      expect(text()).not.toContain("isn't on this device");
+      expect(scrollIntoView).not.toHaveBeenCalled();
+
+      release();
+      await flush();
+      await flush();
+
+      expect(linked()).toHaveLength(1);
+      expect(status()).toEqual([]);
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows the 'not here' note only after the merge, saying the account was checked", async () => {
+      const { gate, release } = heldMerge();
+      const { CoachMaterialsPanel, materials } = await load({ account: [], gate });
+      materials.saveCoachMaterial(material("m1"));
+      view = await mount(<CoachMaterialsPanel linkedMaterialId="gone" />);
+      await flush();
+      expect(status()).toEqual(["Looking for the linked material in your account…"]);
+
+      release();
+      await flush();
+      await flush();
+
+      expect(status()).toEqual([
+        "The linked material isn't on this device or in your account. It may have been removed.",
+      ]);
+      expect(linked()).toHaveLength(0);
+    });
+
+    it("says the account couldn't be checked when the merge finds the browser signed out", async () => {
+      const { gate, release } = heldMerge();
+      const { CoachMaterialsPanel } = await load({ account: null, gate });
+      view = await mount(<CoachMaterialsPanel linkedMaterialId="gone" />);
+      await flush();
+      expect(status()).toEqual(["Looking for the linked material in your account…"]);
+
+      release();
+      await flush();
+      await flush();
+
+      expect(status()).toEqual([
+        "The linked material isn't on this device, and your account couldn't be checked (signed out or offline).",
+      ]);
+    });
+
+    it("outlines a material already on this device without waiting for the merge", async () => {
+      const { gate, release } = heldMerge();
+      const { CoachMaterialsPanel, materials } = await load({ account: [], gate });
+      materials.saveCoachMaterial(material("m1"));
+      view = await mount(<CoachMaterialsPanel linkedMaterialId="m1" />);
+      await flush();
+
+      expect(status()).toEqual([]);
+      expect(linked()).toHaveLength(1);
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+
+      release();
+      await flush();
+      expect(status()).toEqual([]);
+    });
   });
 });
