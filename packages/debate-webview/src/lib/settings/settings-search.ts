@@ -208,7 +208,12 @@ const GENERAL_ITEM_SEARCH = joinSearchParts([
   "dark",
   "system",
   "Reset to defaults",
-  "Saved to your account",
+  "Where each tool saves",
+  "Your tools save to your account automatically.",
+  "Filter tools",
+  "Saved to account",
+  "Sign in to save",
+  "This device only",
   "My team",
   "My school",
   "Account & display",
@@ -216,7 +221,6 @@ const GENERAL_ITEM_SEARCH = joinSearchParts([
   "Show school mascots",
   "Show school logos with team names",
   "Coaching styles",
-  "Tool data",
 ])
 
 const ACCOUNT_ITEM_SEARCH = joinSearchParts([
