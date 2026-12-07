@@ -15,7 +15,7 @@ import type { TeamRadarPoint } from "../profile/rankingProfileHelpers"
 import type { TeamRankingRow } from "./TeamLabel"
 
 /**
- * TOC bids that fill the Bids spoke on the hover radar (5+ sits at the edge).
+ * TOC bids that fill the Matches spoke on the hover radar (5+ sits at the edge).
  * Five is a strong season of qualification; more still displays the real count.
  */
 export const HOVER_RADAR_BIDS_FULL = 5
@@ -29,8 +29,8 @@ const hoverRadarPercent = (n: number | null | undefined) =>
  * stored (0–100), and TOC bids relative to {@link HOVER_RADAR_BIDS_FULL}.
  *
  * Spokes run clockwise from the top: Rating on top, the neg spokes on the
- * right, Bids at the bottom and the aff spokes on the left — the same layout
- * as the profile radar, with Rating/Bids in place of Ranking/Matches.
+ * right, Matches at the bottom and the aff spokes on the left — the same layout
+ * as the profile radar, with Rating in place of Ranking.
  *
  * Returns `null` for past-season rows (they keep text stats) or when there is
  * no rank to hang a season chart on.
@@ -57,7 +57,7 @@ export function teamHoverRadarData(ranking: TeamRankingRow): TeamRadarPoint[] | 
       display: hoverRadarPercent(ranking.negWinRate),
     },
     {
-      metric: "Bids",
+      metric: "Matches",
       score: clamp((bids / HOVER_RADAR_BIDS_FULL) * 100),
       display: String(bids),
     },

@@ -18,9 +18,20 @@ describe("docs.css app chrome", () => {
     expect(css).toMatch(/#nd-notebook-layout:has\(>\s*#nd-toc\)/)
     expect(css).toMatch(/"sidebar sidebar main header \."/)
     expect(css).toMatch(/"sidebar sidebar main toc \."/)
-    expect(css).toMatch(/--fd-header-height:\s*4\.25rem/)
+    expect(css).toMatch(/--fd-header-height:\s*7rem/)
     expect(css).toMatch(/\.docs-header-toolbar\s*\{/)
-    expect(css).toMatch(/min-width:\s*2\.25rem/)
-    expect(css).toMatch(/padding:\s*0\.15rem 0\.2rem 0\.1rem/)
+    expect(css).toMatch(/min-width:\s*3\.35rem/)
+    expect(css).toMatch(/padding:\s*0\.4rem 0\.55rem 0\.35rem/)
+  })
+
+  it("keeps MDX topbar menus from clipping inside the parked header", () => {
+    expect(css).toMatch(
+      /#nd-notebook-layout:has\(>\s*#nd-toc\)\s*>\s*#nd-subnav\s*\[data-header-body\][\s\S]*?overflow:\s*visible/,
+    )
+    expect(css).toMatch(/#nd-notebook-layout:has\(>\s*#nd-toc\)\s*>\s*#nd-subnav[\s\S]*?overflow:\s*visible/)
+    expect(css).toMatch(/\.docs-header-toolbar\s*\{[\s\S]*?overflow:\s*visible/)
+    expect(css).toMatch(/width:\s*1\.35rem/)
+    expect(css).toMatch(/font-size:\s*0\.6875rem/)
+    expect(css).toMatch(/gap:\s*0\.35rem/)
   })
 })
