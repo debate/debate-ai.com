@@ -178,12 +178,18 @@ the exporting account. A round with `savedDocId` shows **Open saved doc**,
 which navigates to `reasonDocHref(savedDocId)` without saving, and **Save new
 copy**, which saves and re-links. A failed or refused link still opens the new
 doc — the file is saved either way — and the round keeps **Open as doc**.
+The D1 store's `listDebatePage` / `listDebates` pass each page through
+`dropMissingSavedDocs`: one `documents` lookup (`id IN (…)`, the caller's own,
+not a folder) per page, skipped when no round on it is linked, that removes a
+`savedDocId` whose file is gone, so a deleted doc's round shows **Open as doc**
+again. Only the response changes — the blob keeps the stale id until the next
+link overwrites it — and a failed lookup keeps every link.
 Tests: `test/debate-history-open-doc.test.tsx`, `test/handlers.test.ts`
 (`linkDebateDoc`), the app's `lib/practice-vs-ai/__tests__/store.test.ts`
-(`setSavedDoc`) and `history-route.test.ts`.
+(`setSavedDoc`, `dropMissingSavedDocs`) and `history-route.test.ts`.
 
-Known gaps: a linked doc that was later deleted still shows **Open saved doc**
-(the editor then can't find it; **Save new copy** re-links); the scores are
+Known gaps: `getDebate` (one round) does not check the linked doc, only the
+Debate History list does; the scores are
 paragraphs rather than a table; there is no bulk "open N rounds as one doc".
 
 ## Paging Debate History

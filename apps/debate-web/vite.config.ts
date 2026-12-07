@@ -379,6 +379,134 @@ function appStaticFiles(): Plugin {
 }
 
 /**
+ * vinext's `optimize-imports` prefers the package `"node"` export condition.
+ * lucide-react points that at its CJS barrel (`exports.X = …`), which the
+ * ESM barrel walker cannot parse, so every `import { Icon } from "lucide-react"`
+ * is skipped and the RSC/SSR graph keeps pulling the full package.
+ *
+ * Rewrite those imports to per-icon ESM files before vinext runs (same
+ * environments vinext optimizes: rsc + ssr). No bun patch of lucide-react.
+ */
+function lucideDeepImports(): Plugin {
+  type LucideExport = { file: string; isNamespace: boolean };
+  let byExport: Map<string, LucideExport> | null = null;
+  const lucideInNodeModules = /[\\/](?:\.bun[\\/][^\\/]+[\\/]node_modules[\\/])?lucide-react[\\/]/;
+
+  const loadMap = (): Map<string, LucideExport> => {
+    if (byExport) return byExport;
+    const pkgDir = path.dirname(require.resolve("lucide-react/package.json"));
+    const barrelPath = path.join(pkgDir, "dist/esm/lucide-react.mjs");
+    const barrel = fs.readFileSync(barrelPath, "utf8");
+    const map = new Map<string, LucideExport>();
+    const nsImport = barrel.match(/import\s*\*\s*as\s+(\w+)\s+from\s*["'](\.\/icons\/[^"']+)["']/);
+    const nsExport = barrel.match(/export\s*\{\s*(\w+)\s+as\s+icons\s*\}/);
+    if (nsImport && nsExport && nsImport[1] === nsExport[1]) {
+      map.set("icons", {
+        file: path.join(pkgDir, "dist/esm", nsImport[2].replace(/^\.\//, "")),
+        isNamespace: true,
+      });
+    }
+    for (const match of barrel.matchAll(/export\s*\{([^}]+)\}\s*from\s*["'](\.\/icons\/[^"']+)["']/g)) {
+      const file = path.join(pkgDir, "dist/esm", match[2].replace(/^\.\//, ""));
+      for (const part of match[1].split(",")) {
+        const alias = part.trim().match(/^default\s+as\s+(\w+)$/);
+        if (alias) map.set(alias[1], { file, isNamespace: false });
+      }
+    }
+    byExport = map;
+    return map;
+  };
+
+  const parserLang = (id: string): "ts" | "tsx" | "jsx" => {
+    const clean = id.split(/[?#]/, 1)[0].toLowerCase();
+    if (clean.endsWith(".tsx")) return "tsx";
+    if (clean.endsWith(".ts") || clean.endsWith(".mts") || clean.endsWith(".cts")) return "ts";
+    return "jsx";
+  };
+
+  return {
+    name: "debate:lucide-deep-imports",
+    enforce: "pre",
+    applyToEnvironment: (env) => env.name === "rsc" || env.name === "ssr",
+    transform: {
+      filter: {
+        id: {
+          include: /\.(?:[cm]?[jt]sx?|mjs)$/,
+          exclude: lucideInNodeModules,
+        },
+        code: /lucide-react/,
+      },
+      handler(code, id) {
+        if (!code.includes("lucide-react") || !code.includes("from")) return null;
+        let ast: ReturnType<typeof parseAst>;
+        try {
+          ast = parseAst(code, { lang: parserLang(id) });
+        } catch {
+          return null;
+        }
+        const map = loadMap();
+        const replacements: { start: number; end: number; text: string }[] = [];
+        for (const node of ast.body) {
+          if (node.type !== "ImportDeclaration") continue;
+          const source = typeof node.source?.value === "string" ? node.source.value : null;
+          if (source !== "lucide-react") continue;
+          if (node.importKind === "type") continue;
+
+          const lines: string[] = [];
+          const typeNames: string[] = [];
+          let ok = true;
+          for (const spec of node.specifiers) {
+            if (spec.type !== "ImportSpecifier") {
+              ok = false;
+              break;
+            }
+            const imported =
+              spec.imported.type === "Identifier"
+                ? spec.imported.name
+                : typeof (spec.imported as { value?: string }).value === "string"
+                  ? (spec.imported as { value: string }).value
+                  : null;
+            if (imported === null) {
+              ok = false;
+              break;
+            }
+            const local = spec.local.name;
+            if (spec.importKind === "type") {
+              typeNames.push(imported === local ? imported : `${imported} as ${local}`);
+              continue;
+            }
+            const entry = map.get(imported);
+            if (!entry) {
+              ok = false;
+              break;
+            }
+            if (entry.isNamespace) {
+              lines.push(`import * as ${local} from ${JSON.stringify(entry.file)}`);
+            } else {
+              lines.push(`import ${local} from ${JSON.stringify(entry.file)}`);
+            }
+          }
+          if (!ok) continue;
+          if (typeNames.length > 0) {
+            lines.push(`import type { ${typeNames.join(", ")} } from "lucide-react"`);
+          }
+          if (lines.length === 0) continue;
+          const start = (node as { start: number }).start;
+          const end = (node as { end: number }).end;
+          replacements.push({ start, end, text: lines.join(";\n") + ";" });
+        }
+        if (replacements.length === 0) return null;
+        let next = code;
+        for (const { start, end, text } of replacements.sort((a, b) => b.start - a.start)) {
+          next = next.slice(0, start) + text + next.slice(end);
+        }
+        return next === code ? null : { code: next, map: null };
+      },
+    },
+  };
+}
+
+/**
  * Logos, wordmarks and icon sets are served from R2 rather than shipped in the
  * build (lib/brand-assets). Every image imported from these folders becomes a
  * `/brand-assets/<path>.<hash>.<ext>` URL string, the shape a plain Vite asset
@@ -509,6 +637,8 @@ export default defineConfig({
     helpDocsMdx(),
     // Scans packages/* at build time into the /docs/dev/packages code graphs.
     devDocsCodeGraph(),
+    // Before vinext optimize-imports: rewrite lucide barrels to ESM icon files.
+    lucideDeepImports(),
     vinext(),
     cloudflare({
       viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
