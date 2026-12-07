@@ -5,7 +5,7 @@ Takes the 2026-12-07 follow-up below: the outcome-chart and flow-summary deep li
 signal from the shared tool-record sync. (Also synced: PR #2528 has merged.)
 
 - [ ] **Outcome-chart and flow-summary deep links wait for the account pull** (branch `claude/gifted-babbage-zkcsge`,
-      started 2026-12-07): new framework-free `debate-search-evidence/src/account-sync/tool-record-pull-state.ts`
+      PR #2536, started 2026-12-07): new framework-free `debate-search-evidence/src/account-sync/tool-record-pull-state.ts`
       (`"pending" | "checked" | "unchecked"` per collection, idle reads `"unchecked"`); `debate-webview`'s
       `useToolRecordSync` reports to it (pending while the session loads and during the first merge, one report per
       collection from `hydrateToolRecords`' `synced`, checked when the tab merged within the TTL, reset on sign-out /
@@ -21,12 +21,15 @@ signal from the shared tool-record sync. (Also synced: PR #2528 has merged.)
             `debate-webview/test/lib/hooks/useToolRecordSync.test.tsx`. Existing panel deep-link tests unchanged.
       - [x] Docs: dev-docs `packages/debate-practice-drills.mdx` (Known gap replaced), `packages/debate-webview.mdx`,
             `features/ai-coach.mdx`, `features/flow.mdx`; `.claude/packages/debate-search-evidence/CLAUDE.md`.
-      - [x] `bun run typecheck` (33/33) passes.
-      - [ ] `bun run test` / `bun run build` results, PR link (filled in below once run).
+      - [x] `bun run typecheck` (33/33) and `bun run build` (5/5) pass. `bun run test`: 26 failing files / 33 tests,
+            none in this diff (missing `content/journal`, videos sidebar, webview routes/dock-menu/readme-media, and
+            `storage-key-coverage`'s unclassified `onlineDebates` key — this commit adds no storage keys).
       - [ ] Reviewed and merged (In Progress until then).
 - [ ] Follow-up: `JudgeDecisionPanel`'s deep link (`debate-practice-drills`) and `SpeechSendLogPanel`
       (`debate-webview`) still say "may still be syncing" before the sync settles; each can read
       `useToolRecordPullStatus` / `tool-record-pull-state` the same way.
+- [ ] Follow-up (pre-existing on master): `storage-key-coverage.test.ts` fails on `onlineDebates`, which isn't
+      classified as synced or device-local; needs an owner's call on where that store belongs.
 
 # Account data & tool integration (scheduled run, 2026-12-07)
 
