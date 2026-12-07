@@ -7,7 +7,7 @@ run takes the dev-docs `debate-round` Known gap "every click makes a new file (t
 saved as)", the flow → doc half of linking flows and docs, the same way Practice vs AI rounds already link their doc.
 (Tracker sync: PR #2586 merged 2026-12-07 as `5a59d503`.)
 
-- [ ] **Open flow as doc remembers its doc** (branch `claude/gifted-babbage-tsc1qm`, started 2026-12-07):
+- [ ] **Open flow as doc remembers its doc** (branch `claude/gifted-babbage-tsc1qm`, PR #2600, started 2026-12-07):
       `Flow.savedDocId` holds the REASON file the flow was last saved as. It lives in the flow itself, so it reaches
       the account's `saved_flows` blob with the flow's next save. Tools for this round shows **Open saved doc** (opens
       the file without saving) and **Save new copy** for a linked flow, and **Open flow as doc** otherwise.
@@ -24,7 +24,7 @@ saved as)", the flow → doc half of linking flows and docs, the same way Practi
             none in a changed file. They're the same set the open PRs report: journal/docs, help-docs, videos
             sidebar / team label, admin dashboard (#2596), webview `routes` (#2597) / dock menu / readme-media, topic
             picker, `profile-program-strength`, `workspace-imports`, `docs-dev-code-graph`. No lint script is configured.
-      - [ ] PR review.
+      - [ ] PR review (PR #2600).
 - [ ] Follow-up: a flow restored from Flow History or duplicated keeps its source's `savedDocId`, so **Open saved doc**
       opens the source flow's file. Restore could drop the link (as Practice vs AI's Restore strips `savedDocId`).
 - [ ] Follow-up: the link reaches the account only with the flow's next save, so with Flow auto-save off it stays on the
