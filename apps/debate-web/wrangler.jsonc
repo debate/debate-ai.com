@@ -10,6 +10,31 @@
 	"compatibility_flags": [
 		"nodejs_compat"
 	],
+	// Wrangler/esbuild only ships default Text (*.txt|html|sql) and Data (*.bin)
+	// rules. The smoke gate (`wrangler.smoke.json` / `wrangler dev`) re-bundles
+	// the Worker graph and hits three non-default imports:
+	// - Vite `?raw` on `.sql` / `.csv` (demo seed, rankings CSVs) — the query
+	//   string does not match `**/*.sql`, so those need an explicit Text rule
+	// - CSS `url(...font-timer-digits.woff)` from debate-timer — needs Data
+	// Keep `fallthrough: true` so Wrangler's built-in defaults still apply.
+	"rules": [
+		{
+			"type": "Text",
+			"globs": [
+				"**/*?raw",
+				"**/*.csv"
+			],
+			"fallthrough": true
+		},
+		{
+			"type": "Data",
+			"globs": [
+				"**/*.woff",
+				"**/*.woff2"
+			],
+			"fallthrough": true
+		}
+	],
 	// Without keep_vars, every `wrangler deploy` deletes plaintext Variables
 	// entered in the CF dashboard (API keys, BETTER_AUTH_SECRET, …) that are
 	// not listed in `vars` below. Secrets survive either way.
