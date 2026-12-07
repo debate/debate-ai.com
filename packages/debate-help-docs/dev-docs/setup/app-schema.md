@@ -148,7 +148,10 @@ positive safe-integer ids only, else the tool page). A round-wide prep note
 or the row's client id) open `/summaries?round=<roundId>`
 (`buildFlowSummaryOpenHref`), since that `roundId` is a Practice Rounds id, not
 a `/debate` round; a blank id, one over `SUMMARY_ROUND_ID_MAX` (200) characters
-or one with control characters opens the tool page. Known gaps: every other collection's records link
+or one with control characters opens the tool page. A pre-round briefing
+(`preRoundBriefings`, its `roundId` or the row's client id) opens its card at
+`/research?section=briefings&briefing=<roundId>` (`buildPreRoundBriefingOpenHref`),
+with the same id checks. Known gaps: every other collection's records link
 to the tool's page, not to the record itself, since those tools have no URL that
 opens one record; and a collection whose records have no title field and no builder
 lists them by id — notably video favorites, hidden videos and video flow

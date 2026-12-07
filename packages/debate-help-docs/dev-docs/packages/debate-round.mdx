@@ -154,8 +154,39 @@ offline, it says the account couldn't be checked. `settled` defaults to
 `true`, for a list with no account merge. Tests: the "while the account merge
 runs" cases in both deep-link test files and `test/useStrategyRecommendations.hook.test.ts`.
 
-Known gaps: the briefing cards themselves (`preRoundBriefings`, synced as a
-tool-record collection) have no per-card link.
+## Briefing card deep links
+
+The saved briefing cards (`preRoundBriefings`, a tool-record collection keyed
+by `roundId`) read a `?briefing=<roundId>` param
+(`PRE_ROUND_BRIEFING_LINK_PARAM`, `buildPreRoundBriefingOpenHref` in
+`state/preRoundBriefingLinks.ts`, re-exported by `state/preRoundBriefings.ts`).
+The links module has no browser access, so the app's server-side saved-data
+list imports it: `LINKED_RECORD_COLLECTIONS.preRoundBriefings` in
+`lib/saved-data/saved-tool-record-items.ts` links each row to its card, with
+the same round-id checks as a flow summary. The card is outlined, marked
+`aria-current` / `data-linked` and scrolled into view through
+`useLinkedItem`.
+
+Briefings have no account merge of their own, so `settled` comes from the
+shared tool-record pull: `hooks/useToolRecordPullStatus.ts` (a copy of the
+practice package's hook) reads `preRoundBriefings`' status from
+`account-sync/tool-record-pull-state`. While it is `pending` the note says
+`Looking for round <id>'s briefing in your account…`; afterwards it says the
+briefing isn't on this device or in the account (`checked`) or that the
+account couldn't be checked (`unchecked`: signed out, offline, or no sync
+mounted). A briefing the pull brings in shows up through the in-tab
+`storage` event `writeLocalToolRecords` fires, which the panel already
+listens for.
+
+Each card has **Copy link**: it writes `location.origin` plus the deep link
+with `navigator.clipboard.writeText` and confirms under that card
+(`role="status"`). With no Clipboard API, or when it refuses, the card shows
+the URL in a `role="alert"` line instead. Tests:
+`test/PreRoundBriefingsPanel.briefing-link.test.tsx`.
+
+Known gaps: the link opens the card on the user's own devices only; a
+teammate opening it sees the "not here" note, since briefings aren't shared
+between accounts.
 
 ## Strategy history deep links
 
