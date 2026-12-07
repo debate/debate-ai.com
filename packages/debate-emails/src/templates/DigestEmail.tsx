@@ -59,10 +59,9 @@ function DigestSection({ heading, items, baseUrl }: { heading: string; items: Di
 
 /**
  * The weekly digest: newest files, lecture videos, round videos, and the
- * practice drills those videos open up — each linked to its page — plus a
- * prompt to add more digest emails under Settings → Notifications. A section
- * with no items is left out (except Add more emails, which always shows), so
- * the sender only has to skip the email when every content section is empty.
+ * practice drills those videos open up — each linked to its page. A section
+ * with no items is left out, so the sender only has to skip the email when
+ * every content section is empty.
  */
 export function DigestEmail({
   baseUrl,
@@ -78,11 +77,10 @@ export function DigestEmail({
     { heading: "New rounds", items: rounds },
     { heading: "Practice drills from these videos", items: drills },
   ].filter((section) => section.items.length > 0);
-  const notificationsHref = siteUrl(baseUrl, "/settings?category=notifications");
 
   return (
     <EmailLayout
-      preview="The newest videos and rounds on Debate AI, plus how to add more digest emails."
+      preview="The newest videos and rounds on Debate AI."
       baseUrl={baseUrl}
       footerNote="You get this digest every week. Turn it off any time under Settings → Notifications → Digest."
     >
@@ -97,15 +95,6 @@ export function DigestEmail({
         </Fragment>
       ))}
       <EmailButton href={siteUrl(baseUrl, "/videos")}>Browse the library</EmailButton>
-      <EmailDivider />
-      <EmailText>
-        <strong>Add more emails</strong>
-      </EmailText>
-      <EmailText>
-        Want a coach or teammate on this digest too? Ask them to turn on Digest under Settings → Notifications, or open
-        your notification settings to manage Debate AI email.
-      </EmailText>
-      <EmailButton href={notificationsHref}>Manage digest emails</EmailButton>
     </EmailLayout>
   );
 }

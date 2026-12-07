@@ -128,10 +128,11 @@ describe("rendering edge cases", () => {
     expect(email.html).not.toMatch(/,\s*here(?:&#x27;|')s what(?:&#x27;|')s new/);
   });
 
-  it("digest with no content still renders the browse and add-more sections", async () => {
+  it("digest with no content still renders the browse CTA", async () => {
     const email = await renderEmail("digest", {});
     expect(email.html).toContain("Browse the library");
-    expect(email.html).toContain("Add more emails");
+    expect(email.html).not.toContain("Add more emails");
+    expect(email.html).not.toContain("Manage digest emails");
     expect(email.html).not.toContain("New files");
     expect(email.html).not.toContain("New videos");
     expect(email.html).toContain("recently");
