@@ -1,3 +1,30 @@
+# Account data & tool integration (scheduled run, 2026-12-07)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the rest of the 2026-12-06 n follow-up ("note before the merge settles") for this package's own merges;
+PR #2528 has `CoachMaterialsPanel`, and PR #2529 the deleted-doc follow-up.
+
+- [x] **Practice-rounds deep links wait for the account merge** (branch `claude/gifted-babbage-sczgcj`, PR #2532,
+      started 2026-12-07, merged 2026-12-07 as `9f9285209`): `useDrillSets`, `useWordCountRounds` and `useCustomOpponentPersonaLibrary` return
+      `settled`; `debate-practice-drills`' `useLinkedItem(param, ids, settled)` adds `pending`. `DrillSetsPanel`
+      (`?drillSet=`), `WordCountRoundsPanel` (`?round=`) and the persona library (`?personaEntry=`) say "Looking for
+      the linked … in your account…" while pending, and the final note says whether the account was checked.
+      - [x] Acceptance: an id the merge brings in never flashes the missing note; an id nowhere shows the note only
+            after the merge; signed-out/failed merge says the account wasn't checked; panels with no merge unchanged.
+      - [x] Tests: `test/deep-link-account-merge.test.tsx` (12; 9 fail without the fix), `test/useLinkedItem.settled.test.tsx`
+            (5; 5 fail without the fix).
+      - [x] Docs: dev-docs `packages/debate-practice-drills.mdx` (new section + Known gap), `features/rounds.mdx`,
+            `features/tournaments-debaters.mdx`.
+      - [x] `bun run typecheck` (33/33, after importing the missing `PLAYLIST_ID_MAX` in `saved-tool-record-items.test.ts`)
+            and `bun run build` (5/5) pass; `bun run test` has 31 failing files, none in `debate-practice-drills`
+            (missing `content/journal` and `ld-ethics.mdx`, rankings, videos sidebar, webview — tracked below).
+      - [x] Reviewed and merged (PR #2532). This entry was lost in the merge and is restored here.
+- [ ] Follow-up: `VulnerabilityChartsPanel` (`?outcomeRound=`) and `FlowSummariesPanel` (`/summaries?round=`) still
+      show their note before the shared tool-record sync (`debate-search-evidence` `account-sync`) settles — it has
+      no completion signal a panel can read. Needs that sync to expose a "first pull finished" event or promise.
+- [ ] Follow-up: `bun run test` needs `git submodule update --init` (`packages/debate-rankings-sync-data`), else
+      ~280 more files fail to resolve `debate-rankings` imports; worth a note in the dev-docs setup page.
+
 # Account data & tool integration (scheduled run, 2026-12-06 o)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -23,6 +50,8 @@ note shows before the account merge settles" for coach materials. (Also synced: 
       practice-rounds deep links in `debate-practice-drills` keep their own `useLinkedItem` copy without
       `settled` / `pending`; each needs its sync hook to expose `settled` and the hook copy to take it, as
       `debate-round`'s does.
+      Drill sets, word-count rounds and the persona library are done by the 2026-12-07 run (PR #2532, merged); the
+      outcome chart and flow summaries remain (see that run's follow-up).
 - [ ] Follow-up (environment, not caused by this run): the repo has no `bun.lock`, so a fresh `bun install` picks
       up whatever was published last. On 2026-12-06 `radix-ui@1.8.3` was partly published (its `@radix-ui/*`
       deps 404'd) and installs failed; this run installed with `minimumReleaseAge` in `~/.bunfig.toml` (outside
