@@ -1,3 +1,24 @@
+# Account data & tool integration (scheduled run, 2026-12-07 e)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the `storage-key-coverage` failure that every run since a16ff3b has listed as pre-existing. That test is the
+guard that every tool store reaches the user's account, so while it was red it couldn't flag a new browser-only store.
+PR #2542 (removes Settings → Saved to your account) is still open, so this run doesn't touch the Settings UI.
+
+- [ ] **Account-sync audit passes again** (branch `claude/gifted-babbage-p41l99`, PR #2559, started 2026-12-07): the scan
+      flagged `onlineDebates`, but that string is `ONLINE_DEBATES_KEY` in
+      `apps/debate-web/lib/saved-data/saved-online-debates.ts`. It is the Saved to your account work kind (Manage
+      route / Export all key) for Online Challenges rows in the D1 `debate_challenges` table, not a `localStorage`
+      store. Now listed in `NOT_LOCAL_STORAGE` with that reason, next to its siblings `rebuttalDrills` / `topicNotes`.
+      - [x] Acceptance: `storage-key-coverage.test.ts` passes, and the guard still fails for the next unclassified
+            store. No real browser-only store was found, so no tool needed new SQL sync.
+      - [x] Tests: `packages/debate-search-evidence/test/account-sync/` passes 23 files / 482 tests (1 failed before).
+      - [x] Docs: none needed (test classification only, no behaviour change).
+      - [x] `bun run typecheck` (33/33) and `bun run build` (5/5) pass. `bun run test`: 32 failed tests in 25 files,
+            down from 33 in 26. The rest are the known journal/docs, help-docs, videos sidebar, `routes`, dock menu,
+            readme-media and `workspace-imports` failures.
+      - [ ] Reviewed and merged (In Progress until then).
+
 # Account data & tool integration (scheduled run, 2026-12-07 d)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
