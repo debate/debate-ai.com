@@ -193,7 +193,7 @@ function CityBubble({
   city: HeatmapCity;
   radius: number;
   hrefs: HeatmapHrefs;
-  Link: HeatmapLink;
+  Link: LinkLike;
 }) {
   const [open, setOpen] = useState(false);
   const [pinned, setPinned] = useState(false);
@@ -269,7 +269,7 @@ function CityTournamentList({
 }: {
   city: HeatmapCity;
   hrefs: HeatmapHrefs;
-  Link: HeatmapLink;
+  Link: LinkLike;
 }) {
   return (
     <div className="max-h-64 overflow-y-auto">
@@ -295,7 +295,7 @@ function CityTournamentRow({
 }: {
   item: HeatmapCityTournament;
   hrefs: HeatmapHrefs;
-  Link: HeatmapLink;
+  Link: LinkLike;
 }) {
   const href = heatmapTournamentHref(item, hrefs);
   const teams = `${item.schoolCount} ${item.schoolCount === 1 ? "team" : "teams"}`;
