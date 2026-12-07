@@ -1,3 +1,39 @@
+# Account data & tool integration (scheduled run, 2026-12-07 h)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Since #2542 removed Settings → Saved to your account, saved word-count rounds, drill sets, judge decisions and
+sent speeches (all SQL rows linked to the user, all with per-item deep links) showed up nowhere in the UI. The
+`debate-webview` Known gap still said they "stay in Settings". This run makes them findable from the Ctrl/Cmd-K
+palette's account-wide title search. The homepage strip is unchanged: the earlier call kept tool byproducts out of
+"Continue where you left off", and that still holds. Open PRs #2595, #2597, #2602, #2604, #2605, #2607 and #2608
+cover other slices; none touches the recent-work route or the palette's Saved work group.
+
+- [ ] **Find saved tool results from the Ctrl/Cmd-K palette** (branch `claude/gifted-babbage-5km9gv`, started
+      2026-12-07): `recentWorkKindsFor(q)` in `apps/debate-web/lib/saved-data/saved-recent-work.ts` adds
+      `SAVED_WORK_SEARCH_KINDS` (`wordCountRounds`, `drills`, `judgeDecisions`, `speeches`) to the four working-file
+      kinds whenever `GET /api/settings/saved-data/recent` gets a non-blank `?q=`. `debate-webview`'s
+      `recent-work.ts` accepts the four kinds (labels "Word count", "Drills", "Decision", "Sent speech", own icons)
+      and adds `loadRecentWorkFeed` (`account: true` for any 2xx list). `GlobalCommandPalette` searches whenever the
+      opening read answered as an account, not only when the newest five came back full.
+      - [x] Acceptance: a typed query finds a judge decision, word-count round, drill set or sent speech by title and
+            opens its deep link; working files sort first on a tie; the empty-box list and homepage strip stay
+            docs/flows/rounds/vs AI; a signed-in reader with a short or empty newest list still gets the search;
+            signed out or a failed opening read, no search request; other users' rows are never returned.
+      - [x] Tests: `saved-recent-work.test.ts` (5 new: `recentWorkKindsFor`, tie order, newest list leaves tools out,
+            search finds all four with deep links, other user excluded), `recent-work.test.ts` (labels, icons,
+            `parseRecentWork`, `loadRecentWorkFeed`), `global-command-palette-saved-work.test.tsx` (3 cases replace
+            "doesn't search when the newest list holds everything"), `continue-work.test.tsx` (its "unknown kind"
+            example was `drills`, now `toolRecords`). 13 of the new/changed cases fail without the source change.
+      - [x] Docs: `features/app-ui.mdx` (palette search), dev-docs `packages/debate-webview.mdx` (new paragraph;
+            Known gaps reworded, plus a gap about in-memory filtering of derived titles).
+      - [x] `bun run typecheck` (36/36) and `bun run build` (6/6) pass. No lint script is configured.
+      - [ ] `bun run test`: see the PR for the full-suite result against the 31-failure baseline on this commit's base.
+      - [ ] PR review.
+- [ ] Follow-up (product call): should the homepage strip or the palette's empty-box list ever show tool results
+      (e.g. a judge decision saved in the last hour)? Today they're search-only.
+- [ ] Follow-up (perf, only if it matters): the derived-title kinds are filtered in memory per search; a title
+      column (or a capped scan) would bound the cost for a user with very many sent speeches.
+
 # Account data & tool integration (scheduled run, 2026-12-07 g)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
