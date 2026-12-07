@@ -128,7 +128,16 @@ fetches `?limit=5` (`PALETTE_RECENT_WORK_LIMIT`) every time it opens, lists
 the items after Favorites/Recent in the browse view, and once a query is typed
 shows the items whose title or kind label contains every word
 (`matchRecentWork`) between the tool results and Files. Picking one pushes its
-deep link.
+deep link. When the opening fetch came back full (`PALETTE_RECENT_WORK_LIMIT`
+items, so there may be more), a query of two characters or more also asks
+`?limit=8&q=<query>` (`savedWorkSearchUrl`) once typing pauses for 200 ms,
+like the video search; the account's title matches follow the local ones,
+de-duplicated by kind and id (`mergeSavedWorkResults`), up to
+`PALETTE_SAVED_WORK_SEARCH_LIMIT` (8) rows. Results for an older query are
+dropped; signed out, or with fewer saved items than the opening fetch asked
+for, no search request is made. Tests:
+`test/components/layout/global-command-palette-saved-work.test.tsx`,
+`test/lib/ui/recent-work.test.ts`.
 
 Known gaps:
 
@@ -137,8 +146,9 @@ Known gaps:
 - The homepage strip refreshes only when the tab is shown again; work saved in
   another window that stays visible side by side shows on the next tab switch
   or visit (the palette refetches on every opening).
-- The palette only searches the five newest saved items by title, not every
-  saved item or their contents.
+- The palette's account-wide search matches titles as one phrase (SQL `LIKE`),
+  while its match over the newest five needs every word; it doesn't search
+  contents.
 
 ## Sent-speech deep links
 

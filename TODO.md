@@ -386,8 +386,9 @@ dev-docs Known gap "account settings are only in Export all":
             `settings-saved-data-settings-export-route.test.ts`, `saved-data-section.test.tsx`.
       - [x] Docs: `features/app-ui.mdx`, dev-docs `setup/app-schema.md` (Known gap narrowed).
       - [x] Reviewed and merged (PR #2489).
-- [ ] Follow-up: a settings-only export could be offered from the Settings page header (next to theme/fonts) as
-      well as from Saved to your account; needs a design call on where account-wide actions live.
+- [x] Follow-up (covered by PR #2586, see the 2026-12-07 f entry: Settings → Privacy → **Download settings only**): a
+      settings-only export could be offered from the Settings page header (next to theme/fonts) as well as from Saved
+      to your account; needs a design call on where account-wide actions live.
 
 # Account data & tool integration (scheduled run, 2026-12-06 c)
 

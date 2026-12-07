@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import * as schema from "../../database/schema";
 import { applySchema } from "../../database/__tests__/schema-sql";
 import { documents, practiceVsAiDebates, savedFlows, savedRounds, user } from "../../database/schema";
-import { listRecentSavedWork, mergeRecentWork, parseRecentWorkLimit, RECENT_WORK_DEFAULT_LIMIT, RECENT_WORK_MAX_LIMIT } from "../saved-recent-work";
+import { listRecentSavedWork, mergeRecentWork, parseRecentWorkLimit, parseRecentWorkQuery, RECENT_WORK_DEFAULT_LIMIT, RECENT_WORK_MAX_LIMIT, RECENT_WORK_QUERY_MAX } from "../saved-recent-work";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -30,6 +30,20 @@ describe("parseRecentWorkLimit", () => {
     for (const bad of ["0", String(RECENT_WORK_MAX_LIMIT + 1), "-3", "2.5", "1e1", "ten"]) {
       expect(parseRecentWorkLimit(bad)).toBeNull();
     }
+  });
+});
+
+describe("parseRecentWorkQuery", () => {
+  it("treats absent or blank as no filter and trims the rest", () => {
+    expect(parseRecentWorkQuery(null)).toBe("");
+    expect(parseRecentWorkQuery("   ")).toBe("");
+    expect(parseRecentWorkQuery("  aff case ")).toBe("aff case");
+    expect(parseRecentWorkQuery("x".repeat(RECENT_WORK_QUERY_MAX))).toBe("x".repeat(RECENT_WORK_QUERY_MAX));
+  });
+
+  it("rejects over-long text and control characters", () => {
+    expect(parseRecentWorkQuery("x".repeat(RECENT_WORK_QUERY_MAX + 1))).toBeNull();
+    for (const bad of ["a\u0000b", "tab\there", "del\u007f"]) expect(parseRecentWorkQuery(bad)).toBeNull();
   });
 });
 
@@ -97,5 +111,31 @@ describe("listRecentSavedWork", () => {
     await db.insert(savedFlows).values([1, 2, 3].map((n) => ({ userId: "a", clientId: n, label: `F${n}`, data: "{}", updatedAt: new Date(2024, 0, n) })));
     await db.insert(documents).values([1, 2, 3].map((n) => ({ title: `D${n}`, userId: "a", updatedAt: new Date(2024, 1, n) })));
     expect((await listRecentSavedWork(db, "a", 4)).map((r) => r.title)).toEqual(["D3", "D2", "D1", "F3"]);
+  });
+
+  it("searches every saved item by title, not just the newest", async () => {
+    const db = await freshDb();
+    await db.insert(documents).values([
+      { title: "Old aff case", userId: "a", updatedAt: new Date("2023-01-01") },
+      ...[1, 2, 3, 4, 5].map((n) => ({ title: `Newer doc ${n}`, userId: "a", updatedAt: new Date(2024, 0, n) })),
+      { title: "Their aff", userId: "b", updatedAt: new Date("2024-08-01") },
+    ]);
+    await db.insert(savedFlows).values({ userId: "a", clientId: 5, label: "AFF flow", data: "{}", updatedAt: new Date("2022-05-01") });
+    await db.insert(savedRounds).values({ userId: "a", clientId: 9, label: "Finals", data: "{}", updatedAt: new Date("2024-04-01") });
+    await db.insert(practiceVsAiDebates).values([
+      { userId: "a", topic: "Tariffs", botName: "Affable Bot", data: "{}", updatedAt: new Date("2024-07-15") },
+      { userId: "a", topic: "NATO", botName: "Bot", data: "{}", updatedAt: new Date("2024-07-16") },
+    ]);
+
+    // The five newer docs would fill a plain list of 5; the search still reaches the old ones.
+    expect((await listRecentSavedWork(db, "a", 5, "aff")).map((r) => [r.kind, r.title])).toEqual([
+      ["practiceRounds", "Tariffs"],
+      ["docs", "Old aff case"],
+      ["flows", "AFF flow"],
+    ]);
+    expect(await listRecentSavedWork(db, "a", 5, "zzz")).toEqual([]);
+    // LIKE wildcards in the search are literal.
+    expect(await listRecentSavedWork(db, "a", 5, "%")).toEqual([]);
+    expect((await listRecentSavedWork(db, "a", 2, "")).map((r) => r.title)).toEqual(["NATO", "Tariffs"]);
   });
 });
