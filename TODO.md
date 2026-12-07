@@ -5,7 +5,7 @@ The open feature follow-ups are either taken (PR #2595 has the per-tool export, 
 the submodule note) or waiting on a product call (Restore UI, rebuttal redos). So this run takes the broken-test
 follow-up from the 2026-12-07 f entry, which CI has listed as red on every PR since.
 
-- [ ] **Admin dashboard tests match the current layout** (branch `claude/gifted-babbage-k3c56g`, started 2026-12-07):
+- [ ] **Admin dashboard tests match the current layout** (branch `claude/gifted-babbage-k3c56g`, PR #2596, started 2026-12-07):
       vtempest's commits `879e2737` (`debate-webview`) and `92f42834` (`debate-webview-admin`) deliberately removed
       the sidebar's "Admin" / "Moderation" heading and its intro line. The YouTube sync panel still renders "Resync
       YouTube rounds" and "Subscribed YouTube channels". The only place "YouTube channel sync" ever appeared was the
@@ -18,7 +18,7 @@ follow-up from the 2026-12-07 f entry, which CI has listed as red on every PR si
       - [x] `bun run test`: 35 failed tests in 28 files, none of them admin. That leaves the known journal/docs, help-docs,
             videos sidebar / team label, webview `routes` / dock menu / readme-media, topic picker,
             `profile-program-strength` and `workspace-imports` failures.
-      - [ ] PR review.
+      - [ ] PR review (PR #2596).
 
 # Account data & tool integration (scheduled run, 2026-12-07 f)
 
