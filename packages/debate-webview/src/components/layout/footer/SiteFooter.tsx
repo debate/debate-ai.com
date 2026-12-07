@@ -9,12 +9,15 @@
  * under a nav tree. It is not the right shape for the bottom of a full-width
  * page: on the homepage there is no sidebar to hang it from, and the page ends
  * at the catalog with nothing after it. This is that footer: a brand block
- * (wordmark and slogan) beside the sidebar's apps and tool
- * sections, each a column holding every item the sidebar lists under it, then
- * a last Learning column for the docs. The brand block also carries, under the slogan, one row of icon
- * buttons for the site and community links and then the copyright with a row
- * of labelled links (each with a Lucide icon): Terms, Privacy, Docs and Support. The column fills the space
- * beside the taller link columns. There is no bottom bar.
+ * (wordmark and slogan) beside three columns that mirror the sidebar's
+ * sections — Debates, Research, then Learning — each holding every item the
+ * sidebar lists under that heading. There is no Apps column: the dock's five
+ * destinations are the dock icons themselves, not a restated catalog. The
+ * brand block also carries, under the slogan, one row of icon buttons for the
+ * site and community links and then the copyright with a row of labelled
+ * links (each with a Lucide icon): Terms, Privacy, Docs and Support. The
+ * column fills the space beside the taller link columns. There is no bottom
+ * bar.
  *
  * Its colors are theme tokens (`background`, `foreground`, `muted-foreground`,
  * `border`, `primary`, `accent`), the same ones the page and sidebar use, so it
@@ -24,10 +27,11 @@
  * renders rather than restated, so the footer cannot drift from the app:
  * `FOOTER_LINKS` is the same one list the app dock's Settings menu shows under
  * Site Links, and
- * `APP_DOCK_LINKS`/`SIDEBAR_VIDEO_LINKS`/`VIDEOS_SECTION_DEBATE_LINKS`/
- * `SIDEBAR_TOOL_SECTIONS` are the dock's icons and the nav tree's sections and
- * tools. Adding a link in `debate-videos` puts it in the sidebar footer, the
- * dock menu and here at once.
+ * `SIDEBAR_VIDEO_LINKS`/`VIDEOS_SECTION_DEBATE_LINKS`/
+ * `SIDEBAR_TOOL_SECTIONS` are the nav tree's sections and tools (the same
+ * sources `dock-menu-sections` uses for Debates / Research / Learning). Adding
+ * a link in `debate-videos` puts it in the sidebar, the dock menu and here at
+ * once.
  *
  * In-app routes are followed in place through the router, so the sidebar and
  * the persistent player survive the hop; an outside site opens in a new tab.
@@ -52,7 +56,6 @@ import {
 import { SiFacebook, SiYoutube } from "@icons-pack/react-simple-icons";
 
 import {
-  APP_DOCK_LINKS,
   FOOTER_LINKS,
   LEARNING_LINKS,
   SIDEBAR_TOOL_SECTIONS,
@@ -73,19 +76,6 @@ interface FooterSectionLink {
   /** Forces a full page load for an in-app-looking URL. See {@link FooterLink}. */
   hardNavigate?: boolean;
 }
-
-/**
- * The dock's destinations, in the order the sidebar's apps group lists them,
- * plus Lectures, which has no other entry point in the chrome.
- */
-const APPS_LINKS: FooterSectionLink[] = [
-  ...APP_DOCK_LINKS.map((link) => ({
-    href: link.href,
-    label: link.title,
-    icon: link.icon,
-  })),
-  { href: "/lectures", label: "Lectures", icon: BookOpen },
-];
 
 /** The site's own links, in the order `FOOTER_LINKS` lists them. */
 const toLinks = (links: FooterLink[]): FooterSectionLink[] =>
@@ -166,13 +156,12 @@ const LEGAL_LINKS: FooterSectionLink[] = [
 const FINE_PRINT_CLASS = "text-xs font-normal text-muted-foreground";
 
 /**
- * The footer's link columns, laid out the way the sidebar is: the apps, then
- * Debates (library rows plus the former Debates tools), then each remaining
- * nav-tree section (Research), then Learning, which heads its column with a
- * link to `/docs`.
+ * The footer's three link columns, laid out the way the sidebar is: Debates
+ * (library rows plus the former Debates tools), then each remaining nav-tree
+ * section (Research), then Learning, which heads its column with a link to
+ * `/docs`. Matches `SIDEBAR_MENU_SECTIONS` in `dock-menu-sections`.
  */
 const SECTIONS: { title: string; href?: string; links: FooterSectionLink[] }[] = [
-  { title: "Apps", links: APPS_LINKS },
   {
     title: VIDEOS_SECTION_TITLE,
     links: [
@@ -302,7 +291,7 @@ export function SiteFooter() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-4 lg:grid-cols-none lg:grid-flow-col lg:gap-x-12">
+          <div className="grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-3 lg:grid-cols-none lg:grid-flow-col lg:gap-x-12">
             {SECTIONS.map((section) => (
               <nav key={section.title} aria-label={section.title}>
                 <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-foreground">
