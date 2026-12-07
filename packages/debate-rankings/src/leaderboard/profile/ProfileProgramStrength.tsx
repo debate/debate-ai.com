@@ -407,12 +407,6 @@ export function ProfileProgramStrength({ school }: { school: string }) {
 
   return (
     <Card className="mt-4">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <TrendingUp className="h-4 w-4" aria-hidden />
-          Program strength by season
-        </CardTitle>
-      </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig} className="h-[220px] w-full">
           <BarChart data={view.series} margin={{ top: 5, right: 5, left: 0, bottom: 5 }}>

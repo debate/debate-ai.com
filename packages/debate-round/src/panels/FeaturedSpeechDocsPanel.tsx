@@ -35,12 +35,21 @@ interface FeaturedSpeechDocsPanelProps {
 /** Decoded docs per featured round, kept for the page's lifetime. */
 const docsCache = new Map<string, Promise<FeaturedSpeechDocsResult>>()
 
+/** Drops cached featured-doc loads — used by tests between cases. */
+export function clearFeaturedSpeechDocsCache(): void {
+  docsCache.clear()
+}
+
 function loadDocs(featured: FeaturedRound): Promise<FeaturedSpeechDocsResult> {
   let pending = docsCache.get(featured.key)
   if (!pending) {
-    pending = loadFeaturedSpeechDocs(featured)
-    // A failed load should be retried by the next mount, not cached.
-    pending.catch(() => docsCache.delete(featured.key))
+    // Partial / empty results are success: callers render whatever docs arrived.
+    // Only unexpected loader failures are dropped from the cache so the next
+    // mount can retry.
+    pending = loadFeaturedSpeechDocs(featured).catch((error: unknown) => {
+      docsCache.delete(featured.key)
+      throw error
+    })
     docsCache.set(featured.key, pending)
   }
   return pending
@@ -177,6 +186,12 @@ export function FeaturedSpeechDocsPanel({ featuredKey }: FeaturedSpeechDocsPanel
           // Library HTML produced by Debate Editor's own serializer from a
           // parsed document, so text is already escaped.
           <div className={DOC_CLASSES} dangerouslySetInnerHTML={{ __html: html }} />
+        ) : result.missing.includes(speech) ? (
+          <p className="text-xs text-muted-foreground">
+            {result.missing.length === featured.speechDocs.length
+              ? "None of this round's speech docs could be loaded right now."
+              : `The ${speech} doc could not be loaded.`}
+          </p>
         ) : (
           <p className="text-xs text-muted-foreground">No {speech} doc was shared for this round.</p>
         )}

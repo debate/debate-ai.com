@@ -178,12 +178,14 @@ describe("Tournaments top bar", () => {
     expect(html).toContain('data-tournaments-controls=""');
     expect(html).toContain("sticky top-0");
     expect(html).toContain("flex-nowrap");
-    expect(html).toContain("All states");
+    expect(html).toContain("All");
     expect(html).toContain('aria-label="Filter by circuit"');
-    expect(html).toContain("All circuits");
     expect(html).toContain("Results");
     expect(html).toContain('href="/practice/predictions"');
     expect(html).toContain("Prediction Markets");
+    expect(html).toContain(">Majors<");
+    expect(html).toContain(">Host<");
+    expect(html).toContain(">Markets<");
     expect(html).not.toContain(">Tournaments</h1>");
     expect(html).not.toContain("Invitations, pairings and results from Tabroom");
   });

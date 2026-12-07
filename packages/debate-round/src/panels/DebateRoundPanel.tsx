@@ -9,6 +9,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { usePathname } from "next/navigation"
+import { toast } from "sonner"
 import { EbbFlowEmbed, type EbbFlowToolAction } from "@debate-ai/flow-ebb"
 import { useFlowStore } from "../state/store"
 import { newFlow } from "../utils/flow-utils"
@@ -63,6 +64,7 @@ import {
   buildFeaturedRound,
   featuredRoundBySlug,
   featuredRoundStyleIndex,
+  featuredSpeechDocsMissingMessage,
   findLocalFeaturedRound,
   loadFeaturedSpeechDocs,
   FEATURED_ROUNDS,
@@ -226,9 +228,9 @@ export function DebateFlowPage({
       setFlows(nextFlows)
       setSelected(nextFlows.length - 1)
       setEbbActive(false)
-      if (missing.length > 0) {
-        setFeaturedError(`Opened ${featured.title}, but the ${missing.join(", ")} doc could not be loaded.`)
-      }
+      // Soft notice: the round is open, so toast instead of the start-screen alert.
+      const notice = featuredSpeechDocsMissingMessage(featured, missing)
+      if (notice) toast(notice)
     } catch (error) {
       setFeaturedError(error instanceof Error ? error.message : String(error))
     } finally {
