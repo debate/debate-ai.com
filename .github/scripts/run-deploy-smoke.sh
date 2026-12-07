@@ -48,11 +48,11 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "### Critical deploy tests (10)" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+echo "### Critical deploy tests (5)" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 echo >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 echo "- App: \`${APP}\`" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 echo "- Base URL: \`${BASE_URL}\`" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
-echo "- Gate: only these 10 checks block migrate/deploy; full Vitest does not." >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+echo "- Gate: Build runs only these 5 checks (full Vitest is the Tests workflow)." >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
 find_system_chrome() {
   local candidate
@@ -474,7 +474,7 @@ else
   fi
 fi
 
-echo "Running 10 critical Puppeteer deploy tests…"
+echo "Running 5 critical Puppeteer deploy tests…"
 export SMOKE_BASE_URL="${BASE_URL}"
 export SMOKE_REQUIRE_SQL="${REQUIRE_SQL}"
 # Keep Chromium resolution pointed at the cache we populated above.
@@ -499,5 +499,5 @@ if [[ "${status}" -ne 0 ]]; then
   exit "${status}"
 fi
 
-echo "**Critical deploy tests: all 10 checks passed.**" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+echo "**Critical deploy tests: all 5 checks passed.**" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 echo "Critical deploy gate passed."
