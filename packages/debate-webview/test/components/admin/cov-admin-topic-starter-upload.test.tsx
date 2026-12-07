@@ -122,7 +122,7 @@ describe("TopicStarterUpload sync start", () => {
       return jsonResponse({ items: [] });
     }) as unknown as typeof fetch;
     mount(<TopicStarterUpload />);
-    await clickAsync(button("Sync from openCaselist"));
+    await clickAsync(button("Sync"));
     expect(button("Uploading…").disabled).toBe(true);
     await act(async () => release(jsonResponse({ job: job() })));
     await flush();
@@ -137,9 +137,9 @@ describe("TopicStarterUpload sync start", () => {
       { method: "GET", match: LIST, respond: { items: [] } },
     ]);
     mount(<TopicStarterUpload />);
-    await clickAsync(button("Sync from openCaselist"));
+    await clickAsync(button("Sync"));
     expect(bodyText()).toContain("The sync could not start (HTTP 200).");
-    await clickAsync(button("Sync from openCaselist"));
+    await clickAsync(button("Sync"));
     expect(bodyText()).toContain("The sync could not start (HTTP 500).");
     expect(statusBoxes()).toHaveLength(1);
   });
@@ -151,9 +151,9 @@ describe("TopicStarterUpload sync start", () => {
       { method: "GET", match: LIST, respond: { items: [] } },
     ]);
     mount(<TopicStarterUpload />);
-    await clickAsync(button("Sync from openCaselist"));
+    await clickAsync(button("Sync"));
     expect(bodyText()).toContain("Archive missing");
-    await clickAsync(button("Sync from openCaselist"));
+    await clickAsync(button("Sync"));
     expect(bodyText()).not.toContain("Archive missing");
   });
 });
@@ -169,7 +169,7 @@ describe("TopicStarterUpload job tracking", () => {
       { method: "GET", match: LIST, respond: { items: [] } },
     ]);
     mount(<TopicStarterUpload onImported={onImported} />);
-    await clickAsync(button("Sync from openCaselist"));
+    await clickAsync(button("Sync"));
     expect(bodyText()).toContain("hspolicy26-all.zip is stored in R2. Waiting for a background pass to convert it.");
     expect(bodyText()).toContain("HS Policy 2026-27 · queued");
     const treeLoads = () => calls.filter((c) => c.method === "GET" && c.url === LIST).length;
@@ -188,7 +188,7 @@ describe("TopicStarterUpload job tracking", () => {
     expect(bodyText()).toContain("HS Policy 2026-27 · succeeded · ");
     expect(onImported).toHaveBeenCalledTimes(1);
     expect(treeLoads()).toBe(before + 1);
-    expect(button("Sync from openCaselist").disabled).toBe(false);
+    expect(button("Sync").disabled).toBe(false);
 
     // A finished job is no longer polled.
     await tick();
@@ -203,7 +203,7 @@ describe("TopicStarterUpload job tracking", () => {
       { method: "GET", match: LIST, respond: { items: [] } },
     ]);
     mount(<TopicStarterUpload />);
-    await clickAsync(button("Sync from openCaselist"));
+    await clickAsync(button("Sync"));
     expect(bodyText()).toContain("Converting hspolicy26-all.zip.");
   });
 
@@ -215,10 +215,10 @@ describe("TopicStarterUpload job tracking", () => {
     ]);
     const onImported = vi.fn();
     mount(<TopicStarterUpload onImported={onImported} />);
-    await clickAsync(button("Sync from openCaselist"));
+    await clickAsync(button("Sync"));
     expect(statusBoxes()[0].textContent).toContain("R2 write failed");
     expect(statusBoxes()[0].className).toContain("destructive");
-    await clickAsync(button("Sync from openCaselist"));
+    await clickAsync(button("Sync"));
     expect(bodyText()).toContain("The sync failed.");
     expect(onImported).not.toHaveBeenCalled();
   });
@@ -234,7 +234,7 @@ describe("TopicStarterUpload job tracking", () => {
       { method: "GET", match: LIST, respond: { items: [] } },
     ]);
     mount(<TopicStarterUpload onImported={onImported} />);
-    await clickAsync(button("Sync from openCaselist"));
+    await clickAsync(button("Sync"));
     const box = statusBoxes()[0];
     expect(box.textContent).toContain("1 of 2 files imported; 1 failed.");
     expect(box.textContent).toContain("a/bad.docx");
@@ -250,10 +250,10 @@ describe("TopicStarterUpload job tracking", () => {
       { method: "GET", match: LIST, respond: { items: [] } },
     ]);
     mount(<TopicStarterUpload />);
-    await clickAsync(button("Sync from openCaselist"));
+    await clickAsync(button("Sync"));
     await clickAsync(button("Clear"));
     expect(statusBoxes()).toHaveLength(0);
-    expect(button("Sync from openCaselist").disabled).toBe(false);
+    expect(button("Sync").disabled).toBe(false);
     await tick();
     expect(calls.filter((c) => c.url.includes("jobId="))).toHaveLength(0);
   });
@@ -276,7 +276,7 @@ describe("TopicStarterUpload job tracking", () => {
       { method: "GET", match: LIST, respond: { items: [] } },
     ]);
     mount(<TopicStarterUpload />);
-    await clickAsync(button("Sync from openCaselist"));
+    await clickAsync(button("Sync"));
     for (let i = 0; i < 3; i++) {
       await tick();
       expect(bodyText()).toContain("Waiting for a background pass");

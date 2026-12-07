@@ -1,5 +1,5 @@
 /**
- * @fileoverview "Sync from openCaselist" — the admin-only button on team,
+ * @fileoverview "Sync" — the admin-only button on team,
  * past-team and school pages. It runs the same two-step sync as the admin
  * panel's "Sync team from openCaselist" card (`/api/admin/caselist-team-sync`):
  * for each team, find its pages in this season and every earlier season of its
@@ -87,7 +87,7 @@ async function post(body: Record<string, unknown>) {
  *
  * @param props.targets - The teams to sync (one on a team page, every ranked
  *   entry on a school page).
- * @param props.label - Button text; defaults to "Sync from openCaselist".
+ * @param props.label - Button text; defaults to "Sync".
  * @param props.onSynced - Called after a run that stored anything, so the
  *   Caselist section can reload.
  */
@@ -222,7 +222,7 @@ export function CaselistSyncButton({
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void run()}>
             <RefreshCw className={`mr-1 h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} />
-            {busy ? "Syncing…" : (label ?? "Sync from openCaselist")}
+            {busy ? "Syncing…" : (label ?? "Sync")}
           </Button>
           {busy && (
             <Button type="button" size="sm" variant="ghost" onClick={() => (stopRef.current = true)}>
