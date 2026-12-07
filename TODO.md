@@ -6,7 +6,7 @@ Takes the 2026-12-07 f follow-up "no Restore UI since #2542". Its blocker was "w
 reads back. The server route is unchanged and only adds. (Tracker sync: #2586 merged; the admin-dashboard tests and
 per-tool export follow-ups are open as PRs #2596 / #2595, so this run leaves them alone.)
 
-- [ ] **Restore from a download in Settings → Privacy** (branch `claude/gifted-babbage-wsvp0z`, started 2026-12-07):
+- [ ] **Restore from a download in Settings → Privacy** (branch `claude/gifted-babbage-wsvp0z`, PR #2602, started 2026-12-07):
       new `RestoreFromDownload` (`debate-webview/src/components/settings/sections/RestoreFromDownload.tsx`) under the
       Download your data links, signed in only. It posts a picked JSON file to `POST /api/settings/saved-data` and
       shows what came back, notes on where it shows up, and a **Skipped N** list. When tool records come back it
@@ -27,7 +27,7 @@ per-tool export follow-ups are open as PRs #2596 / #2595, so this run leaves the
             videos sidebar, webview `routes` / dock menu / readme-media / admin-dashboard, `workspace-imports` and
             rankings `profile-program-strength`, plus `practice-vs-ai` `topic-picker`, videos `team-label` and
             `webview-admin` `admin-dashboard`, none of which import anything this diff touches. No lint script is configured.
-      - [ ] PR review.
+      - [ ] PR review (PR #2602).
 
 # Account data & tool integration (scheduled run, 2026-12-07 f)
 
