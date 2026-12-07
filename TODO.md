@@ -1,29 +1,66 @@
-# Account data & tool integration (scheduled run, 2026-12-07)
+# Account data & tool integration (scheduled run, 2026-12-06 o)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Takes the rest of the 2026-12-06 n follow-up ("note before the merge settles") for this package's own merges;
-PR #2528 has `CoachMaterialsPanel`, and PR #2529 the deleted-doc follow-up.
+Takes the first part of PR #2522's follow-up: the dev-docs `debate-speech-writer` Known gap "the 'not on this device'
+note shows before the account merge settles" for coach materials. (Also synced: PR #2522 has merged.)
 
-- [ ] **Practice-rounds deep links wait for the account merge** (branch `claude/gifted-babbage-sczgcj`, PR #2532,
-      started 2026-12-07): `useDrillSets`, `useWordCountRounds` and `useCustomOpponentPersonaLibrary` return
-      `settled`; `debate-practice-drills`' `useLinkedItem(param, ids, settled)` adds `pending`. `DrillSetsPanel`
-      (`?drillSet=`), `WordCountRoundsPanel` (`?round=`) and the persona library (`?personaEntry=`) say "Looking for
-      the linked … in your account…" while pending, and the final note says whether the account was checked.
-      - [x] Acceptance: an id the merge brings in never flashes the missing note; an id nowhere shows the note only
-            after the merge; signed-out/failed merge says the account wasn't checked; panels with no merge unchanged.
-      - [x] Tests: `test/deep-link-account-merge.test.tsx` (12; 9 fail without the fix), `test/useLinkedItem.settled.test.tsx`
-            (5; 5 fail without the fix).
-      - [x] Docs: dev-docs `packages/debate-practice-drills.mdx` (new section + Known gap), `features/rounds.mdx`,
-            `features/tournaments-debaters.mdx`.
-      - [x] `bun run typecheck` (33/33, after importing the missing `PLAYLIST_ID_MAX` in `saved-tool-record-items.test.ts`)
-            and `bun run build` (5/5) pass; `bun run test` has 31 failing files, none in `debate-practice-drills`
-            (missing `content/journal` and `ld-ethics.mdx`, rankings, videos sidebar, webview — tracked below).
+- [ ] **Coach material deep links wait for the account merge** (branch `claude/gifted-babbage-3wle3f`, PR #2528):
+      `CoachMaterialsPanel` uses `useCoachMaterialsSync`'s existing `ready` / `synced` flags. While the one-time
+      merge runs, a `?material=<id>` that isn't here yet shows "Looking for the linked material in your account…";
+      after it settles the note says the material isn't on this device or in your account, or that the account
+      couldn't be checked (signed out / offline). A material already on the device is outlined without waiting.
+      - [x] Acceptance: an id the merge brings in never shows the "not here" note; an id nowhere shows it only after
+            the merge; signed-out / failed merge says the account wasn't checked.
+      - [x] Tests: four "while the account merge runs" cases in `CoachMaterialsPanel.deep-link.test.tsx` (3 of them,
+            plus the updated signed-out case, fail without the fix).
+      - [x] Docs: dev-docs `packages/debate-speech-writer.mdx` (Known gap removed), `features/ai-coach.mdx`.
+      - [x] `bun run build` (5/5) and `turbo typecheck --filter=@debate-ai/speech-writer` (5/5) pass. The full
+            `bun run typecheck` / `bun run test` fail in this checkout only because the
+            `packages/debate-rankings-sync-data` git submodule isn't initialized (every typecheck error is a missing
+            `debate-rankings-sync-data/config/*.json` import); no failure is in `debate-speech-writer`.
       - [ ] Reviewed and merged (In Progress until then).
-- [ ] Follow-up: `VulnerabilityChartsPanel` (`?outcomeRound=`) and `FlowSummariesPanel` (`/summaries?round=`) still
-      show their note before the shared tool-record sync (`debate-search-evidence` `account-sync`) settles — it has
-      no completion signal a panel can read. Needs that sync to expose a "first pull finished" event or promise.
-- [ ] Follow-up: `bun run test` needs `git submodule update --init` (`packages/debate-rankings-sync-data`), else
-      ~280 more files fail to resolve `debate-rankings` imports; worth a note in the dev-docs setup page.
+- [ ] Follow-up (remaining from #2522's follow-up): the outcome-chart (`VulnerabilityChartsPanel`) and
+      practice-rounds deep links in `debate-practice-drills` keep their own `useLinkedItem` copy without
+      `settled` / `pending`; each needs its sync hook to expose `settled` and the hook copy to take it, as
+      `debate-round`'s does.
+- [ ] Follow-up (environment, not caused by this run): the repo has no `bun.lock`, so a fresh `bun install` picks
+      up whatever was published last. On 2026-12-06 `radix-ui@1.8.3` was partly published (its `@radix-ui/*`
+      deps 404'd) and installs failed; this run installed with `minimumReleaseAge` in `~/.bunfig.toml` (outside
+      the repo). Committing a lockfile or a `minimumReleaseAge` in a repo `bunfig.toml` needs a maintainer call.
+
+# Account data & tool integration (scheduled run, 2026-12-06 i)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+At the time, every open follow-up was either taken by an open PR (#2504, #2510) or waiting on a product/design call (rebuttal
+redos ownership, Restore rules for shared records, where account-wide actions live, the forum reply layout). This run
+takes a new slice of "surface tools in the UI": a tool's storage row had no path to the records it keeps in the account.
+
+- [x] **Open one Saved to your account Manage list from a link** (branch `claude/gifted-babbage-gv344y`, PR #2511,
+      merged 2026-12-06 as `8ef95b701`):
+      new `packages/debate-webview/src/lib/settings/saved-data-manage-link.ts` builds/parses
+      `/settings?manage=<items|more|tools>:<key>#saved-data` (a bare key = a work kind; malformed keys build the plain
+      `#saved-data` link). `EditorSettingsPanel` passes `?manage=` to `SavedDataSection`, which opens that list once
+      the counts load (`hasSavedDataManageList`), scrolls to it, applies each value once, and says "Nothing from that
+      tool is saved to your account yet." for an empty/unknown target. "Where each tool saves" (`ToolStorageList`)
+      shows a **Manage** link for a signed-in tool backed by exactly one synced collection (`row.manageHref` from
+      `buildToolStorageOverview`).
+      - [x] Acceptance: each section opens from its link; empty, unknown, malformed or unknown-section targets open
+            nothing and show the note; no `manage` → no list opens; Manage links only signed in, only for
+            single-collection synced tools (none for multi-collection or SQL tools).
+      - [x] Tests: new `test/lib/settings/saved-data-manage-link.test.ts`; `saved-data-section.test.tsx`
+            (`?manage=` deep link, `hasSavedDataManageList`), `tool-storage-overview.test.ts`,
+            `tool-storage-list.test.tsx` (all in `packages/debate-webview`).
+      - [x] Docs: `features/app-ui.mdx` (Saved to your account), dev-docs `packages/debate-webview.mdx` (new
+            "Opening one Manage list from a link" with Known gaps).
+      - [x] Verified: the affected webview Vitest files (304/304) and `bun run build` pass. CI's 30 failing test files
+            and the Workers build failure are the same on `master`.
+      - [x] Reviewed and merged (PR #2511). The tracker entry was lost in the branch's master merge (34f48e16) and is
+            restored here.
+- [ ] Follow-up: tool pages (e.g. `ToolPageHeader`) could link to their own Manage list with
+      `buildSavedDataManageHref`; needs a design call on where in the header it sits.
+- [ ] Follow-up: multi-collection tools (Prep, the video library, Coaching) and SQL-table tools get no Manage link.
+      Mapping a tool href to its More saved work keys (`SAVED_SQL_TOOLS` hrefs on the server) or opening several Tool
+      data lists at once would cover them.
 
 # Account data & tool integration (scheduled run, 2026-12-06 h)
 
@@ -41,6 +78,27 @@ Takes the dev-docs Known gap "Practice vs AI **Open as doc** makes a new file ev
       master, and Workers Builds was red on every open PR at the time (see #2509).
 - [ ] Follow-up: a linked doc that was later deleted still shows **Open saved doc** (the editor then can't find it).
       `GET /vsbot/history` could drop a `savedDocId` whose `documents` row is gone (one `IN (…)` lookup per page).
+      → Taken by the 2026-12-06 q run below.
+
+# Account data & tool integration (scheduled run, 2026-12-06 q)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the 2026-12-06 h follow-up above (no open PR held it).
+
+- [x] **Debate History forgets a saved doc that was deleted** (branch `claude/gifted-babbage-mj3z71`, PR #2529,
+      merged 2026-12-07 as `ebd34e026`):
+      `dropMissingSavedDocs(db, userId, records)` in `apps/debate-web/lib/practice-vs-ai/store.ts` runs one
+      `documents` lookup per page (`id IN (…)`, the caller's own, not a folder; skipped when nothing is linked) from
+      `listDebatePage` / `listDebates` and removes a `savedDocId` whose file is gone, so the round shows **Open as
+      doc** again. Only the response changes; a failed lookup keeps every link.
+      - [x] Acceptance: deleted doc → no `savedDocId`; still-present doc keeps it; folder / another user's doc dropped;
+            no lookup when nothing is linked; lookup error keeps links; stored blob untouched.
+      - [x] Tests: four new cases in `lib/practice-vs-ai/__tests__/store.test.ts`.
+      - [x] Docs: `features/rounds.mdx`, dev-docs `packages/debate-round-practice-ai.mdx` (Known gap replaced).
+      - [x] Also fixes master's typecheck: `saved-tool-record-items.test.ts` used `PLAYLIST_ID_MAX` without importing it.
+      - [x] Reviewed and merged (PR #2529). CI's 26 failing Vitest files and the Workers Builds failure are identical
+            on master (see the 2026-12-06 g follow-up).
+- [ ] Follow-up: `getDebate` (a single round) doesn't check the linked doc; only Debate History's list does.
 
 # Account data & tool integration (scheduled run, 2026-12-06 n)
 
@@ -48,7 +106,7 @@ Idea: "integrate all the tools, user settings, link flows/docs/debates to users 
 Open PRs #2504–#2521 already hold the other open follow-ups, so this run takes the debate-round dev-docs Known gap
 "the note shows before the account merge settles" (pairing schedule and strategy history deep links).
 
-- [ ] **Deep links wait for the account merge before saying "not here"** (branch `claude/gifted-babbage-i6ylis`, PR #2522):
+- [x] **Deep links wait for the account merge before saying "not here"** (branch `claude/gifted-babbage-i6ylis`, PR #2522):
       `useRoundPairings` / `useStrategyRecommendations` report `settled` once their one-time account merge has
       finished (signed out and failed loads included); `useLinkedItem(param, ids, settled)` adds `pending` and only
       reports `missing` after that. `PreRoundBriefingsPanel` and `StrategyPanel` show "Looking for the linked … in
@@ -62,9 +120,9 @@ Open PRs #2504–#2521 already hold the other open follow-ups, so this run takes
             `features/tournaments-debaters.mdx` (briefings), `features/ai-coach.mdx` (Scout-to-Strategy).
       - [x] `bun run typecheck` (33/33) and `bun run build` (5/5) pass; `bun run test` has the same 55 pre-existing
             failures in 31 files as master (none in `debate-round`).
-      - [ ] Reviewed and merged (In Progress until then).
-- [ ] Follow-up: the same "note before the merge settles" Known gap remains for `CoachMaterialsPanel`
-      (`debate-speech-writer`) and the outcome-chart / practice-rounds deep links, which keep their own
+      - [x] Reviewed and merged (PR #2522).
+- [ ] Follow-up (coach materials taken by run 2026-12-06 o; the rest is tracked there): the same "note before
+      the merge settles" Known gap remains for `CoachMaterialsPanel` (`debate-speech-writer`) and the outcome-chart / practice-rounds deep links, which keep their own
       `useLinkedItem` copies; each needs its hook to expose `settled` the same way.
 
 # Account data & tool integration (scheduled run, 2026-12-06 g)

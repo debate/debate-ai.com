@@ -81,9 +81,11 @@
  * link Settings → More saved work → **Manage** puts on each saved coach
  * material, `saved_coach_materials`, whose `client_id` is the material's `id`)
  * names one material: it is outlined, marked `aria-current` and scrolled into
- * view once, also when it only arrives with the account merge. An id that
- * isn't on this device, or a material the search/tag filter hides, shows a
- * note instead. The prop keeps this package free of `next/navigation`.
+ * view once, also when it only arrives with the account merge. While that
+ * merge is still running, an id that isn't here yet shows "Looking for the
+ * linked material in your account…"; once it settles, an id still missing
+ * shows a note saying whether the account was checked. A material the
+ * search/tag filter hides shows a note too. The prop keeps this package free of `next/navigation`.
  *
  * @module panels/CoachMaterialsPanel
  */
@@ -295,6 +297,12 @@ export function CoachMaterialsPanel({ linkedMaterialId }: CoachMaterialsPanelPro
 
   const linkedId = linkedMaterialId?.trim() || null
   const linkedOnDevice = linkedId !== null && allMaterialIds !== null && allMaterialIds.includes(linkedId)
+  // Until the mount-time account merge settles, a linked id that isn't here
+  // yet may still be on its way from the account — say so instead of
+  // flashing the "not on this device" note.
+  const linkedNotFound = linkedId !== null && allMaterialIds !== null && !linkedOnDevice
+  const linkedPending = linkedNotFound && !syncReady
+  const linkedMissing = linkedNotFound && syncReady
   const linkedShown =
     linkedOnDevice &&
     (library?.groups.some((group) => group.materials.some((material) => material.id === linkedId)) ?? false)
@@ -706,12 +714,16 @@ export function CoachMaterialsPanel({ linkedMaterialId }: CoachMaterialsPanelPro
         </div>
       )}
 
-      {linkedId !== null && allMaterialIds !== null && !linkedOnDevice && (
+      {(linkedPending || linkedMissing) && (
         <p
           role="status"
           className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
         >
-          The linked material isn't on this device. It may still be syncing from your account, or it was removed.
+          {linkedPending
+            ? "Looking for the linked material in your account…"
+            : synced
+              ? "The linked material isn't on this device or in your account. It may have been removed."
+              : "The linked material isn't on this device, and your account couldn't be checked (signed out or offline)."}
         </p>
       )}
       {linkedOnDevice && !linkedShown && (
