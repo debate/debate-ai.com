@@ -126,10 +126,8 @@ export interface FeaturedSpeechDocsResult {
 
 /**
  * Fetches and decodes every speech doc of `featured`. A doc that fails to
- * load is reported in `missing` rather than failing the round, so one
- * unpublished file still leaves the other speeches readable.
- *
- * @throws When not a single doc loaded.
+ * load is reported in `missing` rather than failing the round, so a partial
+ * (or even empty) set of docs still leaves the debate view open.
  */
 export async function loadFeaturedSpeechDocs(
   featured: FeaturedRound,
@@ -157,10 +155,20 @@ export async function loadFeaturedSpeechDocs(
     if (html) docs[speech] = html
     else missing.push(speech)
   }
-  if (Object.keys(docs).length === 0) {
-    throw new Error(`None of the ${featured.title} speech docs could be loaded.`)
-  }
   return { docs, missing }
+}
+
+/** Soft notice after opening a featured round when some speech docs are missing. */
+export function featuredSpeechDocsMissingMessage(
+  featured: FeaturedRound,
+  missing: string[],
+): string | null {
+  if (missing.length === 0) return null
+  if (missing.length === featured.speechDocs.length) {
+    return `Opened ${featured.title} without speech docs — none of them could be loaded.`
+  }
+  const noun = missing.length === 1 ? "doc" : "docs"
+  return `Opened ${featured.title}, but the ${missing.join(", ")} ${noun} could not be loaded.`
 }
 
 /**

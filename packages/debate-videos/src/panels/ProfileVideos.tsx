@@ -1,11 +1,11 @@
 /**
- * @fileoverview Videos section of a team or school profile: the rounds the
- * team or school debated in, newest first. A round counts when its aff or neg
- * team names the school (or, for a round with no teams recorded, its title
+ * @fileoverview Round videos section of a team or school profile: the rounds
+ * the team or school debated in, newest first. A round counts when its aff or
+ * neg team names the school (or, for a round with no teams recorded, its title
  * does), limited to the divisions the profile is ranked in. Hosts hand it to
  * `ProfileVideosProvider` from `@debate-ai/rankings/leaderboard`, whose
- * profile pages render it. Videos of one debate (one upload per speech, a
- * re-upload) show as one stacked card, as on the Videos page.
+ * profile pages render it above the caselist. Videos of one debate (one upload
+ * per speech, a re-upload) show as one stacked card, as on the Videos page.
  * @module panels/ProfileVideos
  */
 
@@ -56,9 +56,9 @@ function ProfileVideosGrid({ search }: { search: ProfileVideoSearch }) {
   const onBadgeClick = useCallback((text: string) => setRefinement(text), [])
 
   return (
-    <section className="mt-8">
+    <section className="mt-8" aria-label="Round videos" data-testid="profile-round-videos">
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <h2 className="text-lg font-semibold text-foreground">Videos</h2>
+        <h2 className="text-lg font-semibold text-foreground">Round videos</h2>
         <span className="text-sm text-muted-foreground">
           {feed.isLoading ? "Searching…" : `${feed.total} matching “${search.label}”`}
         </span>

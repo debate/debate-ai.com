@@ -2,7 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, createElement } from "react"
 import { createRoot, type Root } from "react-dom/client"
-import { FeaturedSpeechDocsPanel } from "../src/panels/FeaturedSpeechDocsPanel"
+import {
+  FeaturedSpeechDocsPanel,
+  clearFeaturedSpeechDocsCache,
+} from "../src/panels/FeaturedSpeechDocsPanel"
 import { featuredSpeechDocsTabs } from "../src/panels/featuredSpeechDocsTabs"
 import { featuredRoundForVideo } from "../src/round/featured-rounds"
 
@@ -45,6 +48,7 @@ describe("FeaturedSpeechDocsPanel", () => {
   afterEach(() => {
     act(() => root.unmount())
     container.remove()
+    clearFeaturedSpeechDocsCache()
     vi.unstubAllGlobals()
   })
 
@@ -74,5 +78,23 @@ describe("FeaturedSpeechDocsPanel", () => {
     act(() => speechButton("2NR").click())
     expect(container.textContent).toContain("doc 44")
     expect(container.querySelector<HTMLButtonElement>('[aria-label="Next speech"]')!.disabled).toBe(true)
+  })
+
+  it("keeps the panel usable when every speech doc fails to load", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("offline")
+      }),
+    )
+    await act(async () => {
+      root.render(createElement(FeaturedSpeechDocsPanel, { featuredKey: "ndt-2015-finals" }))
+    })
+    await vi.waitFor(
+      () => expect(container.textContent).toContain("None of this round's speech docs could be loaded right now."),
+      { timeout: 10_000 },
+    )
+    expect(container.querySelector('[role="alert"]')).toBeNull()
+    expect(container.querySelector('a[href="/debate/2015-ndt/northwestern-mv-michigan-ap"]')).not.toBeNull()
   })
 })

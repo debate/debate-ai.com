@@ -53,9 +53,9 @@ describe("selection helpers", () => {
   it("toggles a state in and out and summarises the selection", () => {
     expect(toggleState([], "TX")).toEqual(["TX"]);
     expect(toggleState(["TX", "NY"], "TX")).toEqual(["NY"]);
-    expect(stateSummary([])).toBe("All states");
+    expect(stateSummary([])).toBe("All");
     expect(stateSummary(["NY"])).toBe("New York");
-    expect(stateSummary(["NY", "TX", "CA"])).toBe("3 states");
+    expect(stateSummary(["NY", "TX", "CA"])).toBe("3");
   });
 });
 
@@ -93,14 +93,14 @@ describe("StatePicker accessibility", () => {
     const tx = stateButtons(el).find((b) => text(b).includes("Texas"));
     await click(tx!);
     expect(onChange).toHaveBeenLastCalledWith(["NY", "TX"]);
-    const clear = [...el.querySelectorAll("button")].find((b) => text(b).includes("Clear states"));
+    const clear = [...el.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Clear states");
     await click(clear!);
     expect(onChange).toHaveBeenLastCalledWith([]);
   });
 
   it("offers no reset when nothing is selected and leaves buttons keyboard-focusable", async () => {
     const el = await render(<StatePicker options={options} selected={[]} onChange={() => {}} defaultOpen />, null);
-    expect([...el.querySelectorAll("button")].some((b) => text(b).includes("Clear states"))).toBe(false);
+    expect([...el.querySelectorAll("button")].some((b) => b.getAttribute("aria-label") === "Clear states")).toBe(false);
     for (const b of stateButtons(el)) expect(b.tabIndex).toBeGreaterThanOrEqual(0);
   });
 });
@@ -145,7 +145,7 @@ describe("state picker on the Tournaments list", () => {
     expect(names(el)).toEqual(["Alamo Classic", "Empire Open", "Lone Star Swing"]);
     await press(el, "Other / unknown");
     expect(names(el)).toHaveLength(4);
-    await click([...el.querySelectorAll("button")].find((b) => text(b).includes("Clear states"))!);
+    await click([...el.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Clear states")!);
     expect(stateButtons(el).filter((b) => b.getAttribute("aria-pressed") === "true")).toHaveLength(0);
     expect(names(el)).toHaveLength(4);
   });
