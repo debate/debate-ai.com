@@ -21,6 +21,9 @@
  * The caselist speech docs behind card search's Outlines toggle live here
  * too, as `caselist-docs/<id>.html`: `caselist_documents.html` is emptied
  * by the same admin button and read back by {@link hydrateCaselistDocHtml}.
+ * Debate Editor `.cmir` mirrors of those docs are stored as
+ * `caselist-cmir/<id>.cmir` by the admin CardMirror cache + cites index walk
+ * ({@link caselistCmirKey}).
  * @module lib/search/card-text-store
  */
 
@@ -49,6 +52,8 @@ export interface StoredCardText {
 
 const PREFIX = "cards";
 const CASELIST_DOC_PREFIX = "caselist-docs";
+/** Debate Editor `.cmir` cache of caselist speech docs (parallel to HTML). */
+const CASELIST_CMIR_PREFIX = "caselist-cmir";
 
 /** R2 calls in flight at once, so a 200-card page doesn't open 200 requests together. */
 const R2_CONCURRENCY = 16;
@@ -163,6 +168,38 @@ export function extractHighlightedText(markup: string): string {
 
 export function caselistDocKey(id: number): string {
   return `${CASELIST_DOC_PREFIX}/${id}.html`;
+}
+
+/** R2 key for a caselist speech doc cached as Debate Editor `.cmir`. */
+export function caselistCmirKey(id: number): string {
+  return `${CASELIST_CMIR_PREFIX}/${id}.cmir`;
+}
+
+/** Writes each caselist document's `.cmir` bytes to R2. */
+export async function putCaselistCmir(
+  bucket: CardTextBucket,
+  docs: readonly { id: number; bytes: Uint8Array | ArrayBuffer }[],
+): Promise<number> {
+  const withBytes = docs.filter((doc) => doc.bytes && (doc.bytes as ArrayBuffer | Uint8Array).byteLength > 0);
+  await forEachLimited(withBytes, R2_CONCURRENCY, async (doc) => {
+    await bucket.put(caselistCmirKey(doc.id), doc.bytes, {
+      httpMetadata: { contentType: "application/octet-stream" },
+    });
+  });
+  return withBytes.length;
+}
+
+/** Whether a caselist document already has a `.cmir` object in R2. */
+export async function hasCaselistCmir(bucket: CardTextBucket, id: number): Promise<boolean> {
+  try {
+    if (typeof bucket.head === "function") {
+      return Boolean(await bucket.head(caselistCmirKey(id)));
+    }
+    return Boolean(await bucket.get(caselistCmirKey(id)));
+  } catch (error) {
+    console.error(`card-text-store: could not head caselist cmir ${id}`, error);
+    return false;
+  }
 }
 
 /** Writes each caselist document's HTML to R2, skipping empty ones. */
