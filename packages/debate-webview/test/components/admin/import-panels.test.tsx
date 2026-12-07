@@ -97,9 +97,9 @@ describe("TopicStarterUpload", () => {
     ]);
     mount(<TopicStarterUpload />);
     const posts = () => calls.filter((c) => c.method === "POST");
-    expect(button("Sync from openCaselist").disabled).toBe(false);
+    expect(button("Sync").disabled).toBe(false);
     toggle(document.querySelector<HTMLInputElement>("input[type=checkbox]")!);
-    await clickAsync(button("Sync from openCaselist"));
+    await clickAsync(button("Sync"));
 
     expect(posts()).toHaveLength(1);
     expect(posts()[0]!.body).toMatchObject({
@@ -124,7 +124,7 @@ describe("TopicStarterUpload", () => {
       },
     ]);
     mount(<TopicStarterUpload />);
-    await clickAsync(button("Sync from openCaselist"));
+    await clickAsync(button("Sync"));
     const text = bodyText();
     expect(text).toContain("1 of 2 files imported; 1 failed.");
     expect(text).toContain("camp/bad.docx");
@@ -142,10 +142,10 @@ describe("TopicStarterUpload", () => {
       { method: "POST", match: "/api/admin/topic-starters/sync", respond: { error: "Too large", code: "download-failed" }, status: 413 },
     ]);
     mount(<TopicStarterUpload />);
-    await clickAsync(button("Sync from openCaselist"));
+    await clickAsync(button("Sync"));
     expect(bodyText()).toContain("The server returned 503 Service Unavailable instead of a result: openCaselist refused");
 
-    await clickAsync(button("Sync from openCaselist"));
+    await clickAsync(button("Sync"));
     expect(bodyText()).toContain("Too large");
   });
 
@@ -154,7 +154,7 @@ describe("TopicStarterUpload", () => {
       throw new Error("Failed to fetch");
     }) as unknown as typeof fetch;
     mount(<TopicStarterUpload />);
-    await clickAsync(button("Sync from openCaselist"));
+    await clickAsync(button("Sync"));
     expect(bodyText()).toContain("The sync request never reached the server: Failed to fetch.");
   });
 });

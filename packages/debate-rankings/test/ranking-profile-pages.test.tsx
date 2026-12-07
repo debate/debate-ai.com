@@ -132,7 +132,7 @@ beforeEach(() => {
     if (path.startsWith("/api/rankings/elo-history")) return eloMock(url, init);
     if (path.startsWith("/api/follows")) return followMock(url, init);
     if (path.startsWith("/api/settings")) return Promise.resolve({ ok: false, status: 401, json: async () => ({}) });
-    // The admin-only "Sync from openCaselist" button asks who is viewing: a guest here.
+    // The admin-only "Sync" button asks who is viewing: a guest here.
     if (path.startsWith("/api/admin/")) return adminMock(url, init);
     return fetchMock(url, init);
   });
@@ -172,7 +172,7 @@ describe("TeamProfilePage", () => {
     expect(root.querySelector('section[aria-label="Rating model"]')).toBeNull();
     expect(root.textContent).toContain("Rank Nationally");
     expect(root.textContent).not.toContain("Field percentile");
-    expect(root.textContent).toContain("Top 33%");
+    expect(root.textContent).toContain("Top 33.3%");
     expect(root.querySelector('section[aria-label="Standing"]')?.textContent).not.toContain("Matches");
     expect(caselistTeamMock.mock.calls[0][0]).toBe(
       "/api/caselist-team?dataset=hspf&school=Harker&team=Kim+%26+Lee",
@@ -190,7 +190,7 @@ describe("TeamProfilePage", () => {
     expect(root.querySelector('a[href="/login"]')?.textContent).toContain("Sign in to follow");
   });
 
-  it("shows rating badges: diamond for a 10 division, silver for an 8 one", async () => {
+  it("shows rating badges: diamond for a 10.0 division, silver for an 8.4 one", async () => {
     m.loadRankingDataset.mockImplementation(async (id: string) => {
       if (id === "hspf") return ds(id, [entry(1, "Kim & Lee", "Harker", { adjustedRating: 100 })]);
       if (id === "hsld") return ds(id, [entry(4, "Kim & Lee", "Harker", { adjustedRating: 84 })]);
@@ -424,7 +424,7 @@ describe("SchoolProfilePage", () => {
       id === "hspf"
         ? ds(id, [
             entry(1, "Kim & Lee", "Harker", { adjustedRating: 95 }),
-            entry(2, "Ng & Oh", "Harker", { adjustedRating: 80 }),
+            entry(2, "Ng & Oh", "Harker", { adjustedRating: 85 }),
             entry(3, "Ro & Su", "Harker", { adjustedRating: 40 }),
           ])
         : ds(id, []),
@@ -545,7 +545,7 @@ describe("TeamProfilePage caselist section", () => {
     expect(root.textContent).toContain("Stored card");
   });
 
-  it("offers admins a Sync from openCaselist button", async () => {
+  it("offers admins a Sync button", async () => {
     adminMock.mockImplementation(async (url: string) =>
       String(url).startsWith("/api/admin/me")
         ? { ok: true, json: async () => ({ isAdmin: true }) }
