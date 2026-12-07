@@ -7,7 +7,13 @@ import { drizzle } from "drizzle-orm/libsql"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { applySchema } from "@/lib/database/__tests__/schema-sql"
 import { caselistDocuments, caselistTeamPages, caselistTeamRounds, debateCards } from "@/lib/database/schema"
-import { listFullDebates } from "../full-debates"
+import {
+  isOpenFullDebate,
+  isStoredFullDebate,
+  listAllOpenFullDebates,
+  listFullDebates,
+  listLatestStoredFullDebates,
+} from "../full-debates"
 import { importCardsFromCaselistDocuments } from "../import-debate-cards"
 import { ensureCaselistTeamTables, resetCaselistTeamTables } from "../team-caselist-sync"
 import type { CardTextBucket } from "@/lib/search/card-text-store"
@@ -194,6 +200,70 @@ describe("listFullDebates", () => {
     const listed = await listFullDebates(db, "hspolicy26")
     expect(listed?.debates[0].pendingFiles).toHaveLength(2)
     expect(listed?.debates[0].importableDocumentIds).toEqual([])
+    expect(isOpenFullDebate(listed!.debates[0])).toBe(true)
+    expect(isStoredFullDebate(listed!.debates[0])).toBe(false)
+  })
+
+  it("requires both Aff and Neg speech docs by default", async () => {
+    const db = await freshDb()
+    state.db = db
+    await ensureCaselistTeamTables(db)
+    await db.insert(caselistTeamPages).values([payton, westwood])
+    await db.insert(caselistTeamRounds).values([
+      round(payton.id, "A", "Glenbrooks", "1", "Westwood GL"),
+      round(westwood.id, "N", "Glenbrooks", "1", "Walter Payton BR"),
+    ])
+    expect((await listFullDebates(db, "hspolicy26"))?.debates).toHaveLength(0)
+    const paired = await listFullDebates(db, "hspolicy26", { requireSpeechDocs: false })
+    expect(paired?.debates).toHaveLength(1)
+    expect(isOpenFullDebate(paired!.debates[0])).toBe(false)
+  })
+
+  it("finds open full debates across caselists and stored ones for the homepage", async () => {
+    const db = await freshDb()
+    state.db = db
+    await ensureCaselistTeamTables(db)
+    await db.insert(caselistTeamPages).values([payton, westwood])
+    const affPath = "hspolicy26/WalterPayton/BeRo/aff.docx"
+    const negPath = "hspolicy26/Westwood/GoLe/neg.docx"
+    await db.insert(caselistDocuments).values([
+      {
+        id: 201,
+        pathHash: "stored-a",
+        caselistSlug: "hspolicy26",
+        caselistLabel: "HS Policy 2026-27",
+        school: "WalterPayton",
+        team: "BeRo",
+        side: "Aff",
+        fileName: "aff.docx",
+        archivePath: affPath,
+        html: "",
+        cardCount: 2,
+      },
+      {
+        id: 202,
+        pathHash: "stored-b",
+        caselistSlug: "hspolicy26",
+        caselistLabel: "HS Policy 2026-27",
+        school: "Westwood",
+        team: "GoLe",
+        side: "Neg",
+        fileName: "neg.docx",
+        archivePath: negPath,
+        html: "",
+        cardCount: 3,
+      },
+    ])
+    await db.insert(caselistTeamRounds).values([
+      round(payton.id, "A", "Glenbrooks", "1", "Westwood GL", { opensource: affPath, documentId: 201 }),
+      round(westwood.id, "N", "Glenbrooks", "1", "Walter Payton BR", { opensource: negPath, documentId: 202 }),
+    ])
+    const open = await listAllOpenFullDebates(db)
+    expect(open.scannedCaselists).toBe(1)
+    expect(open.debates).toHaveLength(1)
+    const latest = await listLatestStoredFullDebates(db, { limit: 5 })
+    expect(latest).toHaveLength(1)
+    expect(isStoredFullDebate(latest[0])).toBe(true)
   })
 })
 
@@ -265,13 +335,20 @@ describe("POST full-debates / import-cards", () => {
     await ensureCaselistTeamTables(db)
     await db.insert(caselistTeamPages).values([payton, westwood])
     await db.insert(caselistTeamRounds).values([
-      round(payton.id, "A", "Glenbrooks", "1", "Westwood GL"),
-      round(westwood.id, "N", "Glenbrooks", "1", "Walter Payton BR"),
+      round(payton.id, "A", "Glenbrooks", "1", "Westwood GL", {
+        opensource: "hspolicy26/WalterPayton/BeRo/aff.docx",
+      }),
+      round(westwood.id, "N", "Glenbrooks", "1", "Walter Payton BR", {
+        opensource: "hspolicy26/Westwood/GoLe/neg.docx",
+      }),
     ])
     const list = await (await post({ action: "full-debates" })).json()
     expect(list.caselists[0].slug).toBe("hspolicy26")
     const detail = await (await post({ action: "full-debates", caselist: "hspolicy26" })).json()
     expect(detail.debates).toHaveLength(1)
+    const allOpen = await (await post({ action: "full-debates", openAll: true })).json()
+    expect(allOpen.debates).toHaveLength(1)
+    expect(allOpen.scannedCaselists).toBe(1)
   })
 
   it("imports cards from document ids", async () => {
