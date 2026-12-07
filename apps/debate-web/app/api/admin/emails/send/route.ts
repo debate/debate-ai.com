@@ -1,17 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { Resend } from "resend";
-import { renderEmail } from "@/lib/emails/render";
+import { LIST_SENDABLE_EMAIL_TEMPLATES } from "@debate-ai/emails";
 import { getAdminAccess } from "@/lib/auth/admin";
 import { resolveResendKey } from "@/lib/emails/settings";
 import { getDBFromContext } from "@/lib/database/context";
 import { filterEmailsForKind } from "@/lib/emails/notification-settings";
+import { isListSendableEmailTemplate, renderListSendableEmail } from "@/lib/emails/list-sendable";
 import { applyUnsubscribeUrl, unsubscribeUrlFor } from "@/lib/emails/unsubscribe";
 import { APP_EMAIL, APP_NAME } from "@debate-ai/webview/lib/config/site";
 import { MAX_BULK_RECIPIENTS, parseRecipientList } from "@debate-ai/webview/lib/admin/email-recipients";
-
-/** Templates an admin may send to a list. Others need per-recipient data (a file, a round). */
-const LIST_SENDABLE_TEMPLATES = ["welcome"] as const;
-type ListSendableTemplate = (typeof LIST_SENDABLE_TEMPLATES)[number];
 
 /** Resend's batch endpoint takes at most 100 emails per call. */
 const RESEND_BATCH_SIZE = 100;
@@ -24,16 +21,13 @@ interface RecipientResult {
   error?: string;
 }
 
-function isListSendable(value: unknown): value is ListSendableTemplate {
-  return LIST_SENDABLE_TEMPLATES.includes(value as ListSendableTemplate);
-}
-
 /**
- * POST { template: "welcome", recipients } — admins only. Sends the template
- * to every address in `recipients` (a string of comma / newline separated
- * addresses, or an array), one email per address so nobody sees anyone
- * else's address. Addresses are validated and deduplicated first; any invalid
- * entry rejects the whole request so nothing goes out half-checked.
+ * POST { template: "welcome" | "welcome-digest", recipients } — admins only.
+ * Sends the premade template to every address in `recipients` (a string of
+ * comma / newline separated addresses, or an array), one email per address so
+ * nobody sees anyone else's address. Addresses are validated and deduplicated
+ * first; any invalid entry rejects the whole request so nothing goes out
+ * half-checked.
  *
  * Emails go through Resend's batch endpoint in groups of 100 with permissive
  * validation, so one address Resend refuses doesn't stop the others, and the
@@ -50,9 +44,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
   const template = body?.template ?? "welcome";
-  if (!isListSendable(template)) {
+  if (!isListSendableEmailTemplate(template)) {
     return NextResponse.json(
-      { error: `Only ${LIST_SENDABLE_TEMPLATES.join(", ")} can be sent to a list.` },
+      { error: `Only ${LIST_SENDABLE_EMAIL_TEMPLATES.join(", ")} can be sent to a list.` },
       { status: 400 },
     );
   }
@@ -87,7 +81,7 @@ export async function POST(req: NextRequest) {
 
   let rendered;
   try {
-    rendered = await renderEmail(template, { baseUrl: req.nextUrl.origin });
+    rendered = await renderListSendableEmail(template, req.nextUrl.origin, db);
   } catch (error) {
     console.error(`Failed to render the "${template}" email:`, error);
     return NextResponse.json({ error: `Failed to render the "${template}" email.` }, { status: 500 });

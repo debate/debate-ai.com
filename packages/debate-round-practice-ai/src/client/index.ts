@@ -415,3 +415,24 @@ export async function findPrepEvidence(
     .slice(0, maxCases)
   return { cards, cases }
 }
+
+/**
+ * Fetch the topic catalog from the host's topics endpoint. Returns the array
+ * of resolution strings on success, or `null` when the request fails or the
+ * response is not a JSON array of strings, so the caller can fall back to the
+ * built-in catalog without surfacing an error.
+ */
+export async function fetchPracticeTopics(
+  topicsUrl: string,
+  signal?: AbortSignal,
+): Promise<string[] | null> {
+  try {
+    const response = await fetch(topicsUrl, { credentials: "include", signal })
+    if (!response.ok) return null
+    const payload = await response.json()
+    if (!Array.isArray(payload)) return null
+    return payload.filter((t): t is string => typeof t === "string" && t.trim().length > 0)
+  } catch {
+    return null
+  }
+}
