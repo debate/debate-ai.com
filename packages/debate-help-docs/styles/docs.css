@@ -128,18 +128,18 @@
 }
 
 /*
- * MDX page tools topbar (`#nd-subnav` + `.docs-header-toolbar`): on wide
- * viewports with an "On this page" column, park the sticky topbar in that
- * right column across the two grid rows above `#nd-toc`. Main content then
- * starts at the top of its column; the tools stay put while the page scrolls.
- * Below `xl` (no TOC column) the default notebook header spanning is kept.
- *
- * Overflow stays visible so Navigation / Ask AI / Info / Appearance menus can
- * open past the topbar box (portaled menus also keep a high z-index).
+ * MDX page tools (`#nd-subnav` + `.docs-header-toolbar`): on wide viewports
+ * with an "On this page" column, park the sticky controls in that right
+ * sidebar above `#nd-toc` — never spanning the article. Tools lay out in
+ * exactly two rows (5 columns). Overflow stays visible so Navigation /
+ * Ask AI / Info / Appearance menus can open past the box.
+ * Below `xl` the default notebook header spanning + inline mobile toolbar
+ * are kept.
  */
 @media (min-width: 80rem) {
-  #nd-notebook-layout:has(> #nd-toc) {
-    --fd-header-height: 7rem;
+  #nd-notebook-layout:has(> #nd-toc),
+  #nd-notebook-layout:has(> #nd-toc-placeholder) {
+    --fd-header-height: 6.75rem;
     grid-template:
       "sidebar sidebar main header ."
       "sidebar sidebar main header ."
@@ -155,34 +155,38 @@
         var(--fd-toc-col) minmax(min-content, 1fr) !important;
   }
 
-  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav {
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav,
+  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav {
     width: var(--fd-toc-width);
     max-width: var(--fd-toc-width);
+    min-width: 0;
+    justify-self: stretch;
     align-self: start;
     border-inline-start: 1px solid var(--color-fd-border);
     overflow: visible;
     z-index: 40;
   }
 
-  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-header-body] {
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-header-body],
+  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav [data-header-body] {
     height: auto;
     min-height: 0;
     max-height: none;
-    flex-wrap: wrap;
-    align-content: center;
+    flex-wrap: nowrap;
+    align-content: start;
     justify-content: flex-start;
-    gap: 0.35rem 0.25rem;
-    padding-inline: 0.45rem;
-    padding-block: 0.35rem;
+    gap: 0;
+    padding-inline: 0.35rem;
+    padding-block: 0.3rem;
     overflow: visible;
   }
 
   /*
    * Drop empty flex grow slots from the notebook header chrome so the tools
-   * pack into the TOC width. Leave non-empty flex children (the tools root)
-   * alone.
+   * fill only the TOC width. Leave the tools root alone.
    */
-  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-header-body] > .flex-1:empty {
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-header-body] > .flex-1:empty,
+  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav [data-header-body] > .flex-1:empty {
     flex: 0 0 auto;
     width: 0;
     min-width: 0;
@@ -191,21 +195,85 @@
     overflow: hidden;
   }
 
-  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-header-body] > .docs-header-toolbar {
+  /*
+   * Flatten Search + portaled page tools + Appearance into one 5×2 grid so
+   * every control sits in the right sidebar in exactly two rows, without
+   * spilling over the article.
+   */
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-header-body] > .docs-header-toolbar,
+  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav [data-header-body] > .docs-header-toolbar {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-rows: repeat(2, auto);
+    grid-auto-flow: row;
     flex: 1 1 auto;
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    gap: 0.2rem 0.15rem;
+    align-content: start;
+    justify-items: stretch;
     overflow: visible;
+  }
+
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav #docs-header-toolbar,
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav #docs-header-toolbar > .docs-header-toolbar,
+  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav #docs-header-toolbar,
+  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav #docs-header-toolbar > .docs-header-toolbar {
+    display: contents;
+  }
+
+  /* Parked cells: fit five across the 268px TOC column. */
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav .docs-header-toolbar [data-toolbar-item],
+  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav .docs-header-toolbar [data-toolbar-item] {
+    min-width: 0;
+    width: 100%;
+    justify-content: center;
+  }
+
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > button,
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > div > button,
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > .aai-root > .aai-btn,
+  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > button,
+  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > div > button,
+  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > .aai-root > .aai-btn {
+    width: 100%;
+    min-width: 0;
+    padding: 0.3rem 0.2rem 0.25rem;
+    gap: 0.15rem;
+    font-size: 0.625rem;
+  }
+
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > button > svg,
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > div > button > svg,
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > .aai-root > .aai-btn > svg,
+  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > button > svg,
+  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > div > button > svg,
+  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > .aai-root > .aai-btn > svg {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > button > span,
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > div > button > span,
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > .aai-root > .aai-btn > span,
+  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > button > span,
+  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > div > button > span,
+  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > .aai-root > .aai-btn > span {
+    max-width: 100%;
   }
 
   /*
    * Navigation hangs off the right-column topbar: open the main panel toward
    * the article, and open row submenus to the left so they stay on-screen.
    */
-  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-toolbar-item="Navigation"] > div.absolute {
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-toolbar-item="Navigation"] > div.absolute,
+  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav [data-toolbar-item="Navigation"] > div.absolute {
     inset-inline-start: auto;
     inset-inline-end: 0;
   }
-  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-toolbar-item="Navigation"] li.relative > div.absolute {
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-toolbar-item="Navigation"] li.relative > div.absolute,
+  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav [data-toolbar-item="Navigation"] li.relative > div.absolute {
     inset-inline-start: auto;
     inset-inline-end: 100%;
     padding-inline-start: 0;
@@ -215,7 +283,10 @@
   /* Ask AI / Info / Voice panels: grow into the article, not past the viewport edge. */
   #nd-notebook-layout:has(> #nd-toc) > #nd-subnav .page-ask-ai-panel,
   #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-toolbar-item="Info"] [role="dialog"],
-  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-voice-menu] {
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-voice-menu],
+  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav .page-ask-ai-panel,
+  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav [data-toolbar-item="Info"] [role="dialog"],
+  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav [data-voice-menu] {
     left: auto;
     right: 0;
   }
@@ -226,7 +297,8 @@
   }
 
   /* Toc-popover is unused on xl; keep it out of the way when the grid omits its area. */
-  #nd-notebook-layout:has(> #nd-toc) > [data-toc-popover] {
+  #nd-notebook-layout:has(> #nd-toc) > [data-toc-popover],
+  #nd-notebook-layout:has(> #nd-toc-placeholder) > [data-toc-popover] {
     display: none;
   }
 }
