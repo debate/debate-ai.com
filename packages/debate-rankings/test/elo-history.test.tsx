@@ -73,7 +73,7 @@ describe("EloSparkline", () => {
     const html = renderToStaticMarkup(createElement(EloSparkline, { points }))
     expect(html).toContain("<path")
     expect(html).toContain("text-emerald-600")
-    expect(eloSparklineLabel(points)).toBe("Rating 9 (#4) in Oct 2026 to 10 (#2) in Nov 2026, +1 over 2 months")
+    expect(eloSparklineLabel(points)).toBe("Rating 9.0 (#4) in Oct 2026 to 9.5 (#2) in Nov 2026, +0.5 over 2 months")
   })
 
   it("shows a single saved month as a dot", () => {
