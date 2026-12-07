@@ -22,7 +22,12 @@ wait on a product call (Restore UI, rebuttal redos, Restore rules for shared rec
             `mergeSavedWorkResults`), `test/components/layout/global-command-palette-saved-work.test.tsx` (4 new).
       - [x] Docs: `features/app-ui.mdx`, dev-docs `packages/debate-webview.mdx` (Known gap replaced),
             `setup/app-schema.md`.
-      - [ ] Verification and PR (see the PR for the commands and results).
+      - [x] `bun run typecheck` (36/36) and `bun run build` (6/6) pass. `bun run test`: 40 failed tests in 30 files,
+            none in the changed files: the known journal/docs, help-docs, videos sidebar, webview `routes` / dock menu /
+            readme-media / admin dashboard, `workspace-imports` and rankings `profile-program-strength` failures, plus
+            practice-vs-ai `topic-picker`, videos `team-label` and webview-admin `admin-dashboard`. Those 4 also fail with
+            master's `apps/` and `debate-webview` sources checked out. No lint script is configured.
+      - [ ] PR review.
 - [ ] Follow-up: the account-wide search matches the query as one phrase (`titleContains`), while the local match
       needs every word; a word-wise SQL match (`AND` of one `LIKE` per word) would make them agree. Contents still
       aren't searched.
