@@ -9,8 +9,8 @@ import { drizzle } from "drizzle-orm/libsql";
 import { describe, expect, it } from "vitest";
 import * as schema from "../../database/schema";
 import { applySchema } from "../../database/__tests__/schema-sql";
-import { user } from "../../database/schema";
-import { loadUserUsagePage } from "../user-usage";
+import { user, userSettings } from "../../database/schema";
+import { loadUserUsage, loadUserUsagePage } from "../user-usage";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -58,5 +58,27 @@ describe("loadUserUsagePage", () => {
 
     const byName = await loadUserUsagePage(db, { page: 1, limit: 10, search: "harvard" });
     expect(byName.users.map((r: any) => r.id).sort()).toEqual(["a", "b"]);
+  });
+
+  it("includes synced theme settings from user_settings when present", async () => {
+    const db = await freshDb();
+    const now = new Date("2024-09-01");
+    await db.insert(user).values([userRow("a"), userRow("b")]);
+    await db.insert(userSettings).values({
+      userId: "a",
+      colorTheme: "cyberpunk",
+      themeMode: "dark",
+      fontFamily: "inter",
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    const { users } = await loadUserUsagePage(db, { page: 1, limit: 10, sort: "name", dir: "asc" });
+    const byId = Object.fromEntries(users.map((row: { id: string }) => [row.id, row]));
+    expect(byId.a).toMatchObject({ colorTheme: "cyberpunk", themeMode: "dark", fontFamily: "inter" });
+    expect(byId.b).toMatchObject({ colorTheme: null, themeMode: null, fontFamily: null });
+
+    const detail = await loadUserUsage(db, "a");
+    expect(detail).toMatchObject({ colorTheme: "cyberpunk", themeMode: "dark", fontFamily: "inter" });
   });
 });

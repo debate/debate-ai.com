@@ -8,8 +8,19 @@
  * @module debate-predictions/validation
  */
 
-import { MARKET_KINDS, MAX_OUTCOMES, MIN_STAKE } from "./types";
-import type { ArgumentSettlement, ArgumentWager, MarketKind, MarketOutcome, MarketSource, MarketStatus, NewBet, NewMarket, ResolveRequest } from "./types";
+import { MARKET_CURRENCIES, MARKET_KINDS, MAX_OUTCOMES, MIN_STAKE } from "./types";
+import type {
+  ArgumentSettlement,
+  ArgumentWager,
+  MarketCurrency,
+  MarketKind,
+  MarketOutcome,
+  MarketSource,
+  MarketStatus,
+  NewBet,
+  NewMarket,
+  ResolveRequest,
+} from "./types";
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -42,6 +53,7 @@ export interface ParsedNewMarket {
   /** Manual outcome labels, already de-duplicated; empty when the source supplies them. */
   outcomes: string[];
   closesAt: number;
+  currency: MarketCurrency;
   tabroomPanelId: number | null;
   tabroomEventId: number | null;
   rating: { dataset: string; hash: string } | null;
@@ -54,6 +66,12 @@ export function parseNewMarket(payload: unknown, now: number): Parsed<ParsedNewM
 
   if (!MARKET_KINDS.includes(input.kind as MarketKind)) return fail("Pick a market type: debate, tournament or rating.");
   const kind = input.kind as MarketKind;
+
+  const currencyRaw = input.currency ?? "play";
+  if (!MARKET_CURRENCIES.includes(currencyRaw as MarketCurrency)) {
+    return fail("Pick play money or real money for this market.");
+  }
+  const currency = currencyRaw as MarketCurrency;
 
   const title = typeof input.title === "string" ? input.title.trim().replace(/\s+/g, " ") : "";
   if (title.length < 3) return fail("Give the market a title.");
@@ -112,6 +130,7 @@ export function parseNewMarket(payload: unknown, now: number): Parsed<ParsedNewM
       description,
       outcomes,
       closesAt: Math.floor(closesAt),
+      currency,
       tabroomPanelId: kind === "debate" ? tabroomPanelId : null,
       tabroomEventId: kind === "tournament" ? tabroomEventId : null,
       rating,
@@ -125,16 +144,29 @@ export function manualOutcomes(labels: readonly string[]): MarketOutcome[] {
 }
 
 /** Validates a bet against the market's outcomes and the bettor's balance. */
-export function parseNewBet(payload: unknown, outcomes: readonly MarketOutcome[], balance: number): Parsed<NewBet> {
+export function parseNewBet(
+  payload: unknown,
+  outcomes: readonly MarketOutcome[],
+  balance: number,
+  currency: MarketCurrency = "play",
+): Parsed<NewBet> {
   if (!isRecord(payload)) return fail("Send the bet as a JSON object.");
   const outcomeId = payload.outcomeId;
   if (typeof outcomeId !== "string" || !outcomes.some((o) => o.id === outcomeId)) {
     return fail("Pick an outcome to bet on.");
   }
   const stake = Number(payload.stake);
-  if (!Number.isInteger(stake) || stake < MIN_STAKE) return fail("Stake a whole number of points, at least 1.");
-  if (stake > balance) return fail(`You only have ${balance} points.`);
+  const unit = currency === "usd" ? "cents" : "points";
+  if (!Number.isInteger(stake) || stake < MIN_STAKE) {
+    return fail(currency === "usd" ? "Stake a whole number of cents, at least 1." : "Stake a whole number of points, at least 1.");
+  }
+  if (stake > balance) return fail(`You only have ${balance} ${unit}.`);
   return { ok: true, value: { outcomeId, stake } };
+}
+
+/** Reads `?currency=` (or a create payload) into a known currency, defaulting to play. */
+export function parseMarketCurrency(value: unknown): MarketCurrency {
+  return value === "usd" ? "usd" : "play";
 }
 
 /** Validates a manual resolution: an outcome id, or `null` to void. */
