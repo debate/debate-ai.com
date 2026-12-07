@@ -30,8 +30,11 @@ gaps: touch screens get no hover, so phones don't see the card; labels without a
 The rankings UI lives here too, under its own entry point `@debate-ai/rankings/leaderboard`
 (the root stays React-free for the Worker): the `/practice/rankings` leaderboard, team and school
 profile pages, the matchup simulator, team labels and school logos, follows and "my ranked
-teams". Profile pages get their Videos section from the host through `ProfileVideosProvider`
-(the grid itself is `ProfileVideos` in `debate-videos`, which depends on this package). Also owns
+teams". Profile pages get their Round videos section from the host through `ProfileVideosProvider`
+(the grid itself is `ProfileVideos` in `debate-videos`, which depends on this package).
+Team caselist (`ProfileCaselistTeam`) puts metric tiles and a **Full debates** block
+(paired Aff+Neg where both sides have speech docs — same rule as server
+`isOpenFullDebate`) above the standard one-side disclosure table. Also owns
 what used to be `debate-data-sync`'s rankings half: the ranking/results sync scripts
 (`src/sync/`, including `OpponentTeamProfile`), the qualification and tournament-results
 stores (`src/state/`), the topic formatters (`src/topics/`) and the bundled topics, champions,
