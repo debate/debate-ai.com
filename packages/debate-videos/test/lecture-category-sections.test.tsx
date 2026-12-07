@@ -188,15 +188,16 @@ describe("lecture category sections", () => {
     expect(html).not.toContain("minmax(9.5rem,12rem)");
   });
 
-  it("lays the Formats pills out in three equal columns with tight padding", () => {
+  it("lays the Formats pills out in four narrow columns with tight padding", () => {
     const html = renderToStaticMarkup(
       createElement(LectureCategoryGridGallery, { categories, formatCounts: { parli: 15 } }),
     );
     const formats = sectionOf(html, "Formats");
-    expect(formats).toContain('<ul class="grid grid-cols-3 gap-1"');
+    expect(formats).toContain('<ul class="grid grid-cols-4 gap-0.5"');
     expect(formats).not.toContain("sm:grid-cols-3");
     expect(formats).not.toContain("lg:grid-cols-4");
-    expect(formats).toContain("gap-0.5 px-1 py-0.5");
+    expect(formats).toContain("gap-0.5 px-0.5 py-0.5");
+    expect(formats).toContain("text-[11px]");
     expect(formats).not.toContain("px-1.5 py-0.5");
     expect(formats).not.toContain("px-2 py-1");
     expect(formats).toContain("truncate");
