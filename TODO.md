@@ -22,7 +22,10 @@ stays on hold; PR #2546 (shared playlists) is in review.
             change); two panel-test mocks gain `settled: true`.
       - [x] Docs: dev-docs `packages/debate-practice-drills.mdx` (Known gap replaced) and `packages/debate-webview.mdx`
             (new "Sent-speech deep links"), `features/rounds.mdx`, `features/flow.mdx`.
-      - [x] `bun run typecheck` (33/33) and `bun run build` (5/5) pass.
+      - [x] `bun run typecheck` (33/33) and `bun run build` (5/5) pass. `bun run test`: 33 failed tests in 26 files,
+            none in `debate-practice-drills` or the Speech Documents tests — the known journal/docs, help-docs,
+            videos sidebar, `routes`, dock menu, readme-media and `storage-key-coverage` failures (the 18 docs files fail
+            identically with the base commit's docs).
       - [ ] Reviewed and merged (In Progress until then).
 
 # Account data & tool integration (scheduled run, 2026-12-07 b)
