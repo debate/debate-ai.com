@@ -1,0 +1,302 @@
+/**
+ * Search text for `/settings`: tab names, tab descriptions, and the copy of
+ * each settings item (labels, descriptions/helper text, option names), so a
+ * query like "zoom" finds the Accessibility tab that hosts Default document
+ * zoom rather than returning "No settings match".
+ *
+ * Editor categories pull from Debate Editor's `SETTING_METADATA` (and
+ * cyclable option labels). Site-owned tabs pull from the same constants the
+ * React sections render, plus a small static list for inline copy that is
+ * not exported.
+ */
+
+import {
+  CYCLABLE_SETTINGS,
+  SETTING_METADATA,
+  type SettingMeta,
+  type SettingsCategory,
+} from "@debate-ai/editor/settings"
+import {
+  READ_VOICE_ENGINES,
+  READ_VOICE_OPTIONS,
+  READ_VOICE_PARTS,
+} from "@debate-ai/editor/read-voice"
+import { debateStyleNames } from "@debate-ai/timer/src/formats/debate-format-times"
+import { NOTIFICATION_CATEGORIES } from "../notifications/preferences"
+
+/** Font family picker names from `UserSettingsPanel` / `FONT_OPTIONS`. */
+const FONT_FAMILY_NAMES = [
+  "Theme Default",
+  "Arial",
+  "Courier New",
+  "Garamond",
+  "Georgia",
+  "Inter",
+  "Lato",
+  "Merriweather",
+  "Montserrat",
+  "Nunito",
+  "Open Sans",
+  "Oswald",
+  "Playfair Display",
+  "Poppins",
+  "PT Sans",
+  "Raleway",
+  "Roboto",
+  "Roboto Mono",
+  "Roboto Slab",
+  "Source Code Pro",
+  "Source Sans 3",
+  "Times New Roman",
+  "Trebuchet MS",
+  "Ubuntu",
+  "Verdana",
+] as const
+
+/** Color theme ids from `THEME_NAMES` (search matches the slug text users type). */
+const COLOR_THEME_NAMES = [
+  "modern-minimal",
+  "elegant-luxury",
+  "cyberpunk",
+  "twitter",
+  "mocha-mousse",
+  "amethyst-haze",
+  "notebook",
+  "doom-64",
+  "catppuccin",
+  "graphite",
+  "perpetuity",
+  "kodama-grove",
+  "cosmic-night",
+  "tangerine",
+  "nature",
+  "bold-tech",
+  "amber-minimal",
+  "supabase",
+  "neo-brutalism",
+  "quantum-rose",
+  "solar-dusk",
+  "bubblegum",
+  "pink-lemonade",
+  "claymorphism",
+  "pastel-dreams",
+] as const
+
+/** Join parts into one lowercased haystack (empty strings dropped). */
+function joinSearchParts(parts: Iterable<string | null | undefined>): string {
+  return [...parts]
+    .filter((part): part is string => typeof part === "string" && part.trim().length > 0)
+    .join("\n")
+    .toLowerCase()
+}
+
+/** Label, description, section, aliases, and (when present) dynamic description. */
+function settingItemSearchText(meta: SettingMeta): string {
+  const parts: Array<string | null | undefined> = [
+    meta.label,
+    meta.description,
+    meta.section,
+    ...(meta.aliases ?? []),
+  ]
+  if (meta.descriptionFn) {
+    try {
+      parts.push(meta.descriptionFn())
+    } catch {
+      // Host-dependent copy can throw before a host is configured; skip it.
+    }
+  }
+  return joinSearchParts(parts)
+}
+
+/**
+ * Whether a metadata row is visible on the web Settings page (same host
+ * gates as the embedded editor panel; `revealWhen` is ignored so a
+ * currently-collapsed dependent row can still surface its tab).
+ */
+function isWebVisibleSetting(meta: SettingMeta): boolean {
+  if (meta.electronOnly || meta.windowsOnly) return false
+  return true
+}
+
+/** Per editor category: concatenated item labels, descriptions, sections, aliases, option names. */
+function buildEditorCategoryItemSearch(): ReadonlyMap<string, string> {
+  const byCategory = new Map<string, string[]>()
+  const push = (category: SettingsCategory, text: string) => {
+    if (!text) return
+    const list = byCategory.get(category)
+    if (list) list.push(text)
+    else byCategory.set(category, [text])
+  }
+
+  for (const meta of SETTING_METADATA) {
+    if (!isWebVisibleSetting(meta)) continue
+    push(meta.category, settingItemSearchText(meta))
+  }
+
+  const metaByKey = new Map(SETTING_METADATA.map((meta) => [meta.key, meta]))
+  for (const cycle of CYCLABLE_SETTINGS) {
+    const meta = metaByKey.get(cycle.key)
+    if (!meta || !isWebVisibleSetting(meta)) continue
+    push(meta.category, joinSearchParts(cycle.values.map((value) => value.label)))
+  }
+
+  const out = new Map<string, string>()
+  for (const [category, parts] of byCategory) {
+    out.set(category, joinSearchParts(parts))
+  }
+  return out
+}
+
+const EDITOR_CATEGORY_ITEM_SEARCH = buildEditorCategoryItemSearch()
+
+/** Sound-effects picker labels + helper text (mirrors `SoundEffectsSection`). */
+const SOUND_EFFECT_ITEM_SEARCH = joinSearchParts([
+  "Sound effects",
+  "UI sound effects",
+  "All effects",
+  "Every interaction plays a sound — the sidebar and drawers opening and closing, the search palette, and the timers.",
+  "Minimal",
+  "Only the sounds that confirm a change or alert you — a sidebar or drawer opening, a timer finishing. The decorative blips and bounces stay silent.",
+  "Off",
+  "No sound effects at all.",
+])
+
+const READ_ALOUD_ITEM_SEARCH = joinSearchParts([
+  "Read aloud voice & speed",
+  "How fast, and with which engine and voice, the card editor's Read aloud button speaks",
+  "Speed",
+  "Engine",
+  "Voice",
+  ...READ_VOICE_PARTS.flatMap((part) => [part.label, part.description]),
+  ...READ_VOICE_ENGINES.flatMap((engine) => [engine.label, engine.description]),
+  ...READ_VOICE_OPTIONS.map((option) => option.label),
+])
+
+const ON_DEVICE_MODELS_ITEM_SEARCH = joinSearchParts([
+  "On-device speech models",
+  "Kokoro voice",
+  "Reads cards aloud in the card editor (Read aloud), with no server and no daily limit.",
+  "Moonshine transcription",
+  "Transcribes captions for a joined round recording on this device.",
+])
+
+const GENERAL_ITEM_SEARCH = joinSearchParts([
+  "Debate style",
+  "Already-created flows won't be affected by this setting.",
+  ...debateStyleNames,
+  "Font size",
+  "12px",
+  "13px",
+  "14px",
+  "15px",
+  "16px",
+  "18px",
+  "20px",
+  "Font family",
+  ...FONT_FAMILY_NAMES,
+  "Applies immediately in this browser",
+  "Flow auto-save",
+  "Flows already on my account",
+  "All flows",
+  "Off",
+  "Saves edits to your account a few seconds after you stop typing",
+  "Color theme",
+  ...COLOR_THEME_NAMES,
+  "The same picker as the dock's palette icon",
+  "Light / dark mode",
+  "light",
+  "dark",
+  "system",
+  "Reset to defaults",
+  "Saved to your account",
+  "My team",
+  "My school",
+  "Account & display",
+  "Animate sidebar icons",
+  "Show school mascots",
+  "Show school logos with team names",
+  "Coaching styles",
+  "Tool data",
+])
+
+const ACCOUNT_ITEM_SEARCH = joinSearchParts([
+  "Sign-in & security",
+  "Passkeys",
+  "Sign in with your fingerprint, face, screen lock or a security key",
+  "Two-factor authentication",
+  "Authenticator app",
+  "API & MCP server",
+  "MCP",
+  "API keys",
+  "Your AI key",
+  "OpenRouter",
+  "Anthropic",
+  "Subscription",
+  "Upgrade subscription",
+  "Refer friends",
+  "Give $10, get $10",
+  "referral",
+])
+
+const NOTIFICATIONS_ITEM_SEARCH = joinSearchParts([
+  "Email notifications",
+  "Unsubscribe from all Debate AI emails",
+  "Push notifications",
+  "Notices",
+  "Emails",
+  ...NOTIFICATION_CATEGORIES.flatMap((category) => [category.label, category.description]),
+])
+
+const PRIVACY_ITEM_SEARCH = joinSearchParts([
+  "Recording release",
+  "I agree: publish my recordings and video with the choices below",
+  "Don't publish my recordings",
+  "Nothing you record is shared. This is the default.",
+  "What is published",
+  "Audio and video",
+  "Audio only",
+  "Your camera is left out; only your voice is published.",
+  "How you are credited",
+  "Anonymous contributor",
+  "Your name is hidden.",
+  "Username",
+  "Public username",
+  "Real name",
+  "Full name",
+  "Delete your data",
+  "Privacy policy",
+])
+
+/** Site-owned tab ids → item copy (labels, helpers, option names). */
+const SITE_CATEGORY_ITEM_SEARCH: ReadonlyMap<string, string> = new Map([
+  ["preferences", GENERAL_ITEM_SEARCH],
+  ["account", ACCOUNT_ITEM_SEARCH],
+  [
+    "sound-speech",
+    joinSearchParts([SOUND_EFFECT_ITEM_SEARCH, READ_ALOUD_ITEM_SEARCH, ON_DEVICE_MODELS_ITEM_SEARCH]),
+  ],
+  ["notifications", NOTIFICATIONS_ITEM_SEARCH],
+  ["privacy", PRIVACY_ITEM_SEARCH],
+])
+
+/** Item-level search text for a settings category id, or empty when unknown. */
+export function settingsCategoryItemSearchText(categoryId: string): string {
+  return EDITOR_CATEGORY_ITEM_SEARCH.get(categoryId) ?? SITE_CATEGORY_ITEM_SEARCH.get(categoryId) ?? ""
+}
+
+/**
+ * True when `query` (already trimmed; case-insensitive) matches the tab
+ * label, tab description, or any settings-item copy under that tab.
+ */
+export function settingsCategoryMatchesQuery(
+  categoryId: string,
+  label: string,
+  description: string | undefined,
+  query: string,
+): boolean {
+  const q = query.trim().toLowerCase()
+  if (!q) return true
+  if (label.toLowerCase().includes(q)) return true
+  if (description?.toLowerCase().includes(q)) return true
+  return settingsCategoryItemSearchText(categoryId).includes(q)
+}
