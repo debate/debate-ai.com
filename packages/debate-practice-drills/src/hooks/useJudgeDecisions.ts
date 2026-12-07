@@ -150,6 +150,12 @@ export type UseJudgeDecisionsResult = {
   groups: JudgeDecisionRoundGroup[] | null;
   /** Whether this browser is signed in and syncing decision history to the account. */
   synced: boolean;
+  /**
+   * Whether the one-time account merge has finished (signed out or failed counts
+   * as finished). Until then a `?decision=` id that isn't on this device may
+   * still be on its way from the account.
+   */
+  settled: boolean;
   appendDecision: (input: Omit<JudgeDecisionRecord, "id">) => void;
   deleteDecision: (id: string) => void;
   /** Clears every decision for one round at once ("Clear all history for this round"). */
@@ -164,6 +170,7 @@ export type UseJudgeDecisionsResult = {
 export function useJudgeDecisions(): UseJudgeDecisionsResult {
   const [groups, setGroups] = useState<JudgeDecisionRoundGroup[] | null>(null);
   const [synced, setSynced] = useState(false);
+  const [settled, setSettled] = useState(false);
 
   useEffect(() => {
     const refresh = () => setGroups(buildJudgeDecisionsPanelView());
@@ -178,6 +185,7 @@ export function useJudgeDecisions(): UseJudgeDecisionsResult {
     ensureRemoteMerged().then((changed) => {
       setSynced(remoteAvailable);
       if (changed) setGroups(buildJudgeDecisionsPanelView());
+      setSettled(true);
     });
   }, []);
 
@@ -232,5 +240,5 @@ export function useJudgeDecisions(): UseJudgeDecisionsResult {
     }
   }, []);
 
-  return { groups, synced, appendDecision, deleteDecision, deleteRoundHistory };
+  return { groups, synced, settled, appendDecision, deleteDecision, deleteRoundHistory };
 }
