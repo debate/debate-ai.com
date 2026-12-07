@@ -53,7 +53,10 @@ Locally the same schema runs on SQLite through libSQL.
   default 8; `lib/saved-data/saved-recent-work.ts`) merges the newest
   `documents`, `saved_flows`, `saved_rounds` and `practice_vs_ai_debates` rows
   newest first, reusing each kind's `listOwnSavedItems` query (titles and links
-  only); ties keep `RECENT_WORK_KINDS` order. Not counted: `saved_learn_review_log` (history) and
+  only); ties keep `RECENT_WORK_KINDS` order. `?q=<text>` (trimmed, at most
+  100 characters, no control characters — else 400; `parseRecentWorkQuery`)
+  narrows every kind with the same `titleContains` `LIKE` match as the per-kind
+  lists before merging, so the palette can search past the newest rows. Not counted: `saved_learn_review_log` (history) and
   `saved_coach_material_versions` (earlier versions). **Export all**
   carries the "More saved work" tables' rows under `moreSavedWork` (keyed like
   `SAVED_SQL_TOOLS`, `exportOwnSqlTools` in `lib/saved-data/saved-data-items.ts`;

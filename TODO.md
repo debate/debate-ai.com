@@ -1,3 +1,32 @@
+# Account data & tool integration (scheduled run, 2026-12-07 g)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the dev-docs `debate-webview` Known gap "the palette only searches the five newest saved items by title". The
+open follow-ups are taken by open PRs (#2595 per-tool export, #2596 admin dashboard tests, #2577 submodule note) or
+wait on a product call (Restore UI, rebuttal redos, Restore rules for shared records). (Tracker sync: PR #2586 merged
+2026-12-07 as `5a59d503`; the 2026-12-06 f "settings-only export from the Settings header" follow-up is covered by
+#2586's **Download settings only** in Settings → Privacy.)
+
+- [ ] **The Ctrl/Cmd-K palette searches every saved title in the account** (branch `claude/gifted-babbage-dn68qp`,
+      started 2026-12-07): `GET /api/settings/saved-data/recent` takes `?q=` (`parseRecentWorkQuery`: trimmed, ≤ 100
+      characters, no control characters, else 400), passed to each kind's `listOwnSavedItems` title search before the
+      merge. `GlobalCommandPalette` asks `?limit=8&q=<query>` (`savedWorkSearchUrl`) 200 ms after typing stops, only
+      when the opening fetch came back full (5 items) and the query has 2+ characters; matches follow the newest-five
+      matches, de-duplicated by kind + id (`mergeSavedWorkResults`), up to 8; an older query's results are dropped.
+      - [x] Acceptance: an old item outside the newest five is found by title; LIKE wildcards are literal; other users'
+            rows never appear; no request signed out or when everything is already in the newest list; stale results
+            never show under a new query; a bad `?q=` is a 400 before the session check.
+      - [x] Tests: `apps/debate-web/lib/saved-data/__tests__/saved-recent-work.test.ts` (`parseRecentWorkQuery`, search
+            across kinds), `apps/debate-web/lib/api/__tests__/saved-data-recent-route.test.ts` (2 new),
+            `packages/debate-webview/test/lib/ui/recent-work.test.ts` (`savedWorkSearchUrl`,
+            `mergeSavedWorkResults`), `test/components/layout/global-command-palette-saved-work.test.tsx` (4 new).
+      - [x] Docs: `features/app-ui.mdx`, dev-docs `packages/debate-webview.mdx` (Known gap replaced),
+            `setup/app-schema.md`.
+      - [ ] Verification and PR (see the PR for the commands and results).
+- [ ] Follow-up: the account-wide search matches the query as one phrase (`titleContains`), while the local match
+      needs every word; a word-wise SQL match (`AND` of one `LIKE` per word) would make them agree. Contents still
+      aren't searched.
+
 # Account data & tool integration (scheduled run, 2026-12-07 f)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -8,7 +37,7 @@ Restore. (Tracker sync: the Manage-link follow-ups below are obsolete now that #
 `JudgeDecisionPanel` / `storage-key-coverage` follow-ups were done by #2552 / #2559; the submodule note is open as
 PR #2577.)
 
-- [ ] **Download your data from Settings → Privacy** (branch `claude/gifted-babbage-i10tat`, PR #2586, started 2026-12-07):
+- [x] **Download your data from Settings → Privacy** (branch `claude/gifted-babbage-i10tat`, PR #2586, started 2026-12-07, merged 2026-12-07 as `5a59d503`):
       `DataDownloadBox` in `packages/debate-webview/src/components/settings/sections/PrivacySettingsSection.tsx`
       lists `DATA_EXPORT_LINKS`, which are `download` links to **Download everything** (`?export=all`) and **Download
       settings only** (`?export=settings`). `EditorSettingsPanel` passes `signedIn`; signed out, the box only links
@@ -28,7 +57,7 @@ PR #2577.)
             `debate-webview/test/components/admin/admin-dashboard.test.tsx` (3 tests), which fails on master too: the admin
             code and tests are identical there, and this diff doesn't touch them. CI's Workers Builds is red on every open
             PR, including docs-only #2577.
-      - [ ] PR review (PR #2586).
+      - [x] Reviewed and merged (PR #2586).
 - [ ] Follow-up (needs a product call): no Restore UI since #2542, although `POST /api/settings/saved-data` still
       reads an export back (fill-only). It needs a decision on where account-wide actions live, the same open question
       as the 2026-12-06 f follow-up.
@@ -354,8 +383,9 @@ dev-docs Known gap "account settings are only in Export all":
             `settings-saved-data-settings-export-route.test.ts`, `saved-data-section.test.tsx`.
       - [x] Docs: `features/app-ui.mdx`, dev-docs `setup/app-schema.md` (Known gap narrowed).
       - [x] Reviewed and merged (PR #2489).
-- [ ] Follow-up: a settings-only export could be offered from the Settings page header (next to theme/fonts) as
-      well as from Saved to your account; needs a design call on where account-wide actions live.
+- [x] Follow-up (covered by PR #2586, see the 2026-12-07 f entry: Settings → Privacy → **Download settings only**): a
+      settings-only export could be offered from the Settings page header (next to theme/fonts) as well as from Saved
+      to your account; needs a design call on where account-wide actions live.
 
 # Account data & tool integration (scheduled run, 2026-12-06 c)
 
