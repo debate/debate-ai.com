@@ -1,3 +1,29 @@
+# Account data & tool integration (scheduled run, 2026-12-07 h)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+The open follow-ups are either waiting on a product call or already open as PRs (#2595, #2597, #2602, #2604, #2605,
+#2607). This run takes the `workspace-imports` failure that every run since 2026-12-06 has listed as pre-existing.
+That test checks that every tool's `@debate-ai/*` import resolves, so while it's red a really broken import can't show
+up. (Synced: PR #2601 merged 2026-12-07.)
+
+- [ ] **The workspace import check accepts `.js` specifiers for `.ts` files** (branch `claude/gifted-babbage-r9d48i`,
+      started 2026-12-07): `54de6dbb` gave `debate-tournaments`' `@debate-ai/tabroom/...Router.js` deep imports a
+      `.js` extension so tsc can resolve them. The files are `.ts`, and tsc and Vite both resolve them, but
+      `.github/scripts/workspace-links.mjs` only probed the exact path and paths with an extension added, so it
+      flagged all 7 imports. `withExtensions` now also tries the TypeScript siblings (`.js` → `.ts`/`.tsx`, `.jsx` →
+      `.tsx`, `.mjs` → `.mts`, `.cjs` → `.cts`).
+      - [x] Acceptance: the repo scan reports nothing; a `.js` specifier whose `.ts` file exists passes; one with
+            neither file is still flagged.
+      - [x] Tests: new case in `apps/debate-web/lib/__tests__/workspace-imports.test.ts` (fails without the fix);
+            the repo-wide case passes again (7/7).
+      - [x] Docs: none needed (CI helper; no user-facing or documented behavior changes).
+      - [x] `bun run typecheck` and `bun run build` pass. `bun run test` before the fix: 32 failed tests in 65 files,
+            and this change fixes one of them. The rest are the known journal/docs and help-docs tests, `topic-picker`
+            (PR #2607), `profile-program-strength`, `team-label` (2026-12-07 g follow-up), and 26
+            `apps/debate-browser-ext` suites that fail to load in a fresh clone: `apps/debate-browser-ext/.wxt/tsconfig.json`
+            is missing, and only the extension's own `wxt prepare` generates it (environment, not code). No lint script is configured.
+      - [ ] PR review.
+
 # Account data & tool integration (scheduled run, 2026-12-07 g)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
