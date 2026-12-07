@@ -1,3 +1,22 @@
+# Account data & tool integration (scheduled run, 2026-12-07 i)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+The open feature follow-ups are either taken (PR #2595 has the per-tool export, PR #2591 the Settings docs, PR #2577
+the submodule note) or waiting on a product call (Restore UI, rebuttal redos). So this run takes the broken-test
+follow-up from the 2026-12-07 f entry, which CI has listed as red on every PR since.
+
+- [ ] **Admin dashboard tests match the current layout** (branch `claude/gifted-babbage-k3c56g`, started 2026-12-07):
+      vtempest's commits `879e2737` (`debate-webview`) and `92f42834` (`debate-webview-admin`) deliberately removed
+      the sidebar's "Admin" / "Moderation" heading and its intro line. The YouTube sync panel still renders "Resync
+      YouTube rounds" and "Subscribed YouTube channels". The only place "YouTube channel sync" ever appeared was the
+      removed moderator intro. The tests now check that no page heading is rendered, and they keep every other
+      assertion. The component code is unchanged.
+      - [x] Acceptance: both `admin-dashboard.test.tsx` files pass (83/83). Bringing a heading back fails them, so
+            restoring the heading would mean updating the tests on purpose.
+      - [x] Docs: none needed (no behaviour change, and no doc quotes the removed copy).
+      - [x] `bun run typecheck` (36/36) and `bun run build` (6/6) pass. No lint script is configured.
+      - [ ] PR review.
+
 # Account data & tool integration (scheduled run, 2026-12-07 f)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -8,7 +27,7 @@ Restore. (Tracker sync: the Manage-link follow-ups below are obsolete now that #
 `JudgeDecisionPanel` / `storage-key-coverage` follow-ups were done by #2552 / #2559; the submodule note is open as
 PR #2577.)
 
-- [ ] **Download your data from Settings → Privacy** (branch `claude/gifted-babbage-i10tat`, PR #2586, started 2026-12-07):
+- [x] **Download your data from Settings → Privacy** (branch `claude/gifted-babbage-i10tat`, PR #2586, started 2026-12-07, merged 2026-12-07 as `5a59d503`):
       `DataDownloadBox` in `packages/debate-webview/src/components/settings/sections/PrivacySettingsSection.tsx`
       lists `DATA_EXPORT_LINKS`, which are `download` links to **Download everything** (`?export=all`) and **Download
       settings only** (`?export=settings`). `EditorSettingsPanel` passes `signedIn`; signed out, the box only links
@@ -28,11 +47,11 @@ PR #2577.)
             `debate-webview/test/components/admin/admin-dashboard.test.tsx` (3 tests), which fails on master too: the admin
             code and tests are identical there, and this diff doesn't touch them. CI's Workers Builds is red on every open
             PR, including docs-only #2577.
-      - [ ] PR review (PR #2586).
+      - [x] Reviewed and merged (PR #2586).
 - [ ] Follow-up (needs a product call): no Restore UI since #2542, although `POST /api/settings/saved-data` still
       reads an export back (fill-only). It needs a decision on where account-wide actions live, the same open question
       as the 2026-12-06 f follow-up.
-- [ ] Follow-up (pre-existing on master): `admin-dashboard.test.tsx` expects the "Accounts, videos, the debate card
+- [x] Follow-up (taken by the 2026-12-07 i run, PR below): `admin-dashboard.test.tsx` expects the "Accounts, videos, the debate card
       library and imports" intro, the "Moderation" heading and the "YouTube channel sync" label, but the dashboard no longer
       renders any of them. The tests need updating to the current admin layout, or the copy needs restoring.
 - [ ] Follow-up: per-tool (`?export=tool`) and per-table (`?export=sql`) exports have no link. A tool page could
