@@ -33,8 +33,8 @@ and `CoachMaterialsPanel`.
 `next/navigation`. `buildCoachMaterialOpenHref` in
 `state/savedCoachMaterials.ts` builds
 `/coaching?section=materials&material=<id>`; the account stores the material's
-`id` as `client_id` in `saved_coach_materials`, so Settings → More saved work →
-Coach materials → **Manage** links each row there. The linked material is
+`id` as `client_id` in `saved_coach_materials`, so `GET /api/settings/saved-data/more/<key>`
+links each row there. The linked material is
 outlined (`aria-current`, `data-linked`) and scrolled into view once, also
 when it only arrives with the account merge. Until `useCoachMaterialsSync`
 reports `ready` (its one-time merge has finished — signed out or a failed load

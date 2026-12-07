@@ -131,9 +131,8 @@ if the flow is saved again.
 `PreRoundBriefingsPanel`'s pairing schedule (`hooks/useRoundPairings.ts`,
 synced to `saved_round_pairings` with the pairing's `roundId` as `client_id`)
 reads a `?pairing=<roundId>` param (`ROUND_PAIRING_LINK_PARAM`,
-`buildRoundPairingOpenHref` in `state/savedRoundPairings.ts`). Settings → More
-saved work → Briefings → **Manage** links each row there
-(`sqlToolItemHref` in the app's `lib/saved-data/saved-sql-tool-items.ts`
+`buildRoundPairingOpenHref` in `state/savedRoundPairings.ts`). `GET /api/settings/saved-data/more/<key>`
+links each row there (`sqlToolItemHref` in the app's `lib/saved-data/saved-sql-tool-items.ts`
 builds the same URL). `hooks/useLinkedItem.ts` — a copy of the practice
 package's hook — trims the id, outlines the matching row (`aria-current`,
 `data-linked`) and scrolls it into view once, also when the row only arrives
@@ -163,8 +162,8 @@ tool-record collection) have no per-card link.
 synced to `saved_strategy_recommendations` with the recommendation's `id` as
 `client_id`) reads a `?strategy=<id>` param the same way
 (`STRATEGY_RECOMMENDATION_LINK_PARAM`, `buildStrategyRecommendationOpenHref` in
-`state/savedStrategyRecommendations.ts`, `hooks/useLinkedItem.ts`). Settings →
-More saved work → Strategies → **Manage** links each row there. The linked
+`state/savedStrategyRecommendations.ts`, `hooks/useLinkedItem.ts`). `GET /api/settings/saved-data/more/<key>`
+links each row there. The linked
 card is outlined (`aria-current`, `data-linked`) and scrolled into view once;
 an id with no card shows a `role="status"` note. Tests:
 `test/StrategyPanel.deep-link.test.tsx`.

@@ -1,3 +1,30 @@
+# Account data & tool integration (scheduled run, 2026-12-07 f)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+PR #2542 (merged) removed Settings → Saved to your account (counts, Recent work, More saved work, Tool data, Manage,
+Restore) and Account sync, which left most open follow-ups below with nothing to point into; they are closed with a
+note. The remaining ones need a product or maintainer call (rebuttal redos, `bun.lock`), or are open as PRs
+(#2577 submodule setup note, #2586 settings-only export). The docs still sent readers to the removed sections.
+
+- [x] **Docs stop sending readers to the removed Settings sections** (branch `claude/gifted-babbage-m7y7rm`,
+      started 2026-12-07): 6 feature pages (`ai-coach`, `app-ui`, `gamification`, `rounds`, `team-collaboration`,
+      `tournaments-debaters`) now describe the deep link itself ("A link to one … opens it outlined"); 9 dev-docs
+      package notes and `setup/app-schema.md` name the saved-data API lists (`/api/settings/saved-data/more/<key>`,
+      `/tools/<collection>`) that still return those links; 12 code comments in `debate-practice-drills`,
+      `debate-rankings`, `debate-round` and `debate-webview` say "the account's saved-data API" instead.
+      - [x] Acceptance: no feature page or dev note names More saved work, Tool data, Recent work, Account sync or
+            "Saved to your account →" as a place to go; the changelog (`history.mdx`) and sentences saying a section
+            is "no longer" there are exempt.
+      - [x] Tests: new `debate-help-docs/test/removed-settings-sections.test.ts` (94: matcher cases plus one per
+            doc file; it found 31 stale passages in 18 files before the fix).
+      - [x] `bun run typecheck` (36/36) and `bun run build` (6/6) pass. `bun run test`: 39 failed tests in 24 files, the
+            same 39 as on the base commit; the failures are the known help-docs/journal, videos sidebar, `routes` (`/org` pages), dock menu,
+            admin dashboard, rankings and readme-media ones, none in the changed files.
+- [ ] Follow-up (pre-existing on master): `test/host/routes.test.ts` fails because `/org/[slug]`,
+      `/org/[slug]/manage` and `/org/[slug]/posts/[postSlug]` (PR #2446) live only in `apps/debate-web/app` and
+      have no `debate-webview` route; `site-news.ts` links `/org/<slug>`, so the extension host shows Not found.
+      Needs client versions (the API exists at `/api/organizations/blog/<slug>`) or a call that they're web-only.
+
 # Account data & tool integration (scheduled run, 2026-12-07 e)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -75,9 +102,10 @@ is closed as not needed, see that entry.)
             the changed files — the pre-existing journal-content, docs, videos sidebar, routes, readme-media and
             `storage-key-coverage` failures (spot-checked two on the base commit: same failures).
       - [x] Reviewed and merged (PR #2537). Workers Builds and Vitest were red on the PR and on `master` alike.
-- [ ] Follow-up (remaining from the 2026-12-06 i follow-up): multi-collection tools (Prep, the video library,
+- [x] Follow-up (remaining from the 2026-12-06 i follow-up): multi-collection tools (Prep, the video library,
       Coaching) and SQL items across several lists (`/debate` flows + rounds, `/practice/debates`) still get no
       Manage link; needs either a per-tool "primary list" choice (product call) or opening several lists at once.
+      → Closed 2026-12-07 f: PR #2542 removed the Manage lists these links pointed into; nothing to link to.
 
 # Account data & tool integration (scheduled run, 2026-12-07 c)
 
@@ -107,11 +135,13 @@ master was merged into the branch and is restored here.)
       - [x] `bun run typecheck` (33/33) and `bun run build` (5/5) pass. CI's Vitest failures (26 files) are the same
             list as on the base `82389cd`, and Workers Builds is red there too.
       - [x] Reviewed and merged (PR #2536).
-- [ ] Follow-up: `JudgeDecisionPanel`'s deep link (`debate-practice-drills`) and `SpeechSendLogPanel`
+- [x] Follow-up: `JudgeDecisionPanel`'s deep link (`debate-practice-drills`) and `SpeechSendLogPanel`
       (`debate-webview`) still say "may still be syncing" before the sync settles; each can read
       `useToolRecordPullStatus` / `tool-record-pull-state` the same way.
-- [ ] Follow-up (pre-existing on master): `storage-key-coverage.test.ts` fails on `onlineDebates`, which isn't
+      → Done by PR #2552 (see the 2026-12-07 d entry).
+- [x] Follow-up (pre-existing on master): `storage-key-coverage.test.ts` fails on `onlineDebates`, which isn't
       classified as synced or device-local; needs an owner's call on where that store belongs.
+      → Done by PR #2559 (see the 2026-12-07 e entry).
 
 # Account data & tool integration (scheduled run, 2026-12-07)
 
@@ -162,12 +192,13 @@ note shows before the account merge settles" for coach materials. (Also synced: 
             `packages/debate-rankings-sync-data` git submodule isn't initialized (every typecheck error is a missing
             `debate-rankings-sync-data/config/*.json` import); no failure is in `debate-speech-writer`.
       - [x] Reviewed and merged (PR #2528).
-- [ ] Follow-up (remaining from #2522's follow-up): the outcome-chart (`VulnerabilityChartsPanel`) and
+- [x] Follow-up (remaining from #2522's follow-up): the outcome-chart (`VulnerabilityChartsPanel`) and
       practice-rounds deep links in `debate-practice-drills` keep their own `useLinkedItem` copy without
       `settled` / `pending`; each needs its sync hook to expose `settled` and the hook copy to take it, as
       `debate-round`'s does.
       Drill sets, word-count rounds and the persona library are done by the 2026-12-07 run (PR #2532, merged); the
       outcome chart and flow summaries remain (see that run's follow-up).
+      → Done by PRs #2532 and #2536.
 - [ ] Follow-up (environment, not caused by this run): the repo has no `bun.lock`, so a fresh `bun install` picks
       up whatever was published last. On 2026-12-06 `radix-ui@1.8.3` was partly published (its `@radix-ui/*`
       deps 404'd) and installs failed; this run installed with `minimumReleaseAge` in `~/.bunfig.toml` (outside
@@ -201,12 +232,14 @@ takes a new slice of "surface tools in the UI": a tool's storage row had no path
             and the Workers build failure are the same on `master`.
       - [x] Reviewed and merged (PR #2511). The tracker entry was lost in the branch's master merge (34f48e16) and is
             restored here.
-- [ ] Follow-up: tool pages (e.g. `ToolPageHeader`) could link to their own Manage list with
+- [x] Follow-up: tool pages (e.g. `ToolPageHeader`) could link to their own Manage list with
       `buildSavedDataManageHref`; needs a design call on where in the header it sits.
-- [ ] Follow-up: multi-collection tools (Prep, the video library, Coaching) and SQL-table tools get no Manage link.
+      → Closed 2026-12-07 f: PR #2542 removed the Manage lists; the per-tool header line was removed on purpose earlier.
+- [x] Follow-up: multi-collection tools (Prep, the video library, Coaching) and SQL-table tools get no Manage link.
       → SQL tools with one list taken by the 2026-12-07 b run; the rest is tracked there.
       Mapping a tool href to its More saved work keys (`SAVED_SQL_TOOLS` hrefs on the server) or opening several Tool
       data lists at once would cover them.
+      → Closed 2026-12-07 f: obsolete after PR #2542 (no Manage lists).
 
 # Account data & tool integration (scheduled run, 2026-12-06 h)
 
@@ -222,9 +255,10 @@ Takes the dev-docs Known gap "Practice vs AI **Open as doc** makes a new file ev
       `saved-data-restore`. Docs: `features/rounds.mdx`, dev-docs `debate-round-practice-ai.mdx`, `app-schema.md`.
       Verified with `bun run typecheck` and `bun run build`; CI's 55 Vitest failures in 31 files are identical on
       master, and Workers Builds was red on every open PR at the time (see #2509).
-- [ ] Follow-up: a linked doc that was later deleted still shows **Open saved doc** (the editor then can't find it).
+- [x] Follow-up: a linked doc that was later deleted still shows **Open saved doc** (the editor then can't find it).
       `GET /vsbot/history` could drop a `savedDocId` whose `documents` row is gone (one `IN (…)` lookup per page).
       → Taken by the 2026-12-06 q run below.
+      → Done by PR #2529 (2026-12-06 q).
 
 # Account data & tool integration (scheduled run, 2026-12-06 q)
 
@@ -269,9 +303,10 @@ Open PRs #2504–#2521 already hold the other open follow-ups, so this run takes
       - [x] `bun run typecheck` (33/33) and `bun run build` (5/5) pass; `bun run test` has the same 55 pre-existing
             failures in 31 files as master (none in `debate-round`).
       - [x] Reviewed and merged (PR #2522).
-- [ ] Follow-up (coach materials taken by run 2026-12-06 o; the rest is tracked there): the same "note before
+- [x] Follow-up (coach materials taken by run 2026-12-06 o; the rest is tracked there): the same "note before
       the merge settles" Known gap remains for `CoachMaterialsPanel` (`debate-speech-writer`) and the outcome-chart / practice-rounds deep links, which keep their own
       `useLinkedItem` copies; each needs its hook to expose `settled` the same way.
+      → Done by PRs #2528, #2532 and #2536.
 
 # Account data & tool integration (scheduled run, 2026-12-06 g)
 
@@ -357,8 +392,9 @@ drills slice (topic-board notes already shipped):
 - [ ] Follow-up: list **rebuttal redos** (`rebuttal_redos`) the same way. Needs a product call on ownership — a redo
       belongs to a judge and a student, and the student is matched by `student_email` before they have an account —
       and on whether the judge's instructions/feedback belong in the student's export.
-- [ ] Follow-up: Restore doesn't write topic-board notes or rebuttal drills back (both are shared/live records,
+- [x] Follow-up: Restore doesn't write topic-board notes or rebuttal drills back (both are shared/live records,
       so a restore needs its own rules). The Manage deep link to one drill is taken by the 2026-12-06 e run below.
+      → Closed 2026-12-07 f: PR #2542 removed the Restore UI; the restore API rules stay a product call if it returns.
 
 # Account data & tool integration (scheduled run, 2026-12-06 e)
 
@@ -378,11 +414,12 @@ so it was skipped.)
       the full suite's 51 failures are identical on master.
 - [x] Follow-up: board notifications (`REBUTTAL_DRILLS_LINK` in `apps/debate-web/lib/rebuttal-drills/store.ts`)
       could open the drill they are about with `buildRebuttalDrillOpenHref`. Done by the 2026-12-06 g run (PR #2503).
-- [ ] Follow-up (pre-existing, not caused by this run): 10 tests in
+- [x] Follow-up (pre-existing, not caused by this run): 10 tests in
       `debate-practice-drills/test/rebuttal-playlists/RebuttalPlaylistsPanel.flows.test.tsx` fail on master with
       jsdom 31's `'set value' called on an object that is not a valid instance of HTMLInputElement` from the
       `type()` helper in `test/helpers/mount.tsx`. Taken by the 2026-12-06 h run above: the tests were stale (the
       card's textarea is gone), not a realm bug.
+      → Done by the 2026-12-06 h run.
 
 # Account data & tool integration (scheduled run, 2026-12-06 e)
 
@@ -440,7 +477,8 @@ Audit: the core already ships — `user_settings`, `saved_flows`, `saved_rounds`
 
 - [x] Settings → Saved to your account → Drill sets → **Manage** search ignored the query and listed every drill set; it now filters by the shown title and pages the matches (`apps/debate-web/lib/saved-data/saved-data-items.ts`, regression test in `saved-data-items.test.ts`). Branch `claude/gifted-babbage-al1mns`.
 - [x] Homepage **Continue where you left off** (`ContinueWork` in `debate-webview`) shows the signed-in user's newest docs, flows, rounds and practice debates from `GET /api/settings/saved-data/recent`. PR #2431 (merged). A follow-up removed the duplicate `listOwnRecentItems` helper and its tests that the merge left beside `saved-recent-work.ts`. Branch `claude/gifted-babbage-4b8uhs`.
-- [ ] Follow-up: show account-linked tables outside `SAVED_SQL_TOOLS` in **More saved work** — topic-board notes (`topic_notes`), rebuttal drills (`rebuttal_drills`) and rebuttal redos. They have no `data`/`client_id` columns and are created on first use by their `ensure-tables.ts`, so counting them needs the table guard first and its own title/export shape.
+- [x] Follow-up: show account-linked tables outside `SAVED_SQL_TOOLS` in **More saved work** — topic-board notes (`topic_notes`), rebuttal drills (`rebuttal_drills`) and rebuttal redos. They have no `data`/`client_id` columns and are created on first use by their `ensure-tables.ts`, so counting them needs the table guard first and its own title/export shape.
+      → Closed 2026-12-07 f: PR #2542 removed More saved work; topic notes and rebuttal drills are in the saved-data API's `more` list.
 - [x] Follow-up: audit tool pages for any that still save only to `localStorage` and are missing from `TOOL_RECORD_COLLECTIONS`. Done by the 2026-12-06 h run: `storage-key-coverage.test.ts` is the audit; it passes again, and none of the stores added since needed sync (the two still awaiting a product call stay in its `AWAITING_DECISION`).
 
 # Ideas for New Contributors
