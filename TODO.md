@@ -1,3 +1,34 @@
+# Account data & tool integration (scheduled run, 2026-12-07 g)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the dev-docs `debate-webview` Known gap "a tool with no `ToolPageHeader` can't be starred anywhere": six catalog
+tools (`/rank`, `/news`, `/reason-editor`, `/research/docs`, `/research/agents`, `/research/market`) skip the header
+on purpose, so they could never reach the account-synced Favorites list (`user_settings.favorite_tools`). (Tracker
+sync: #2586 has merged; its follow-ups are open as PR #2602 (Restore), #2596 (admin-dashboard tests) and #2595
+(per-tool export). PR #2598 also edits `GlobalCommandPalette`, in the Saved work code, not the tool rows.)
+
+- [ ] **Star any tool from the Ctrl/Cmd-K palette** (branch `claude/gifted-babbage-4whty8`, started 2026-12-07):
+      every catalog tool row (Favorites, Recent, catalog groups, typed results) ends with `PaletteFavoriteStar`;
+      clicking it toggles the favorite without opening the tool, and Ctrl/Cmd-D toggles the selected row. A polite
+      status region says what happened, including "Favorites are full" at `MAX_FAVORITE_TOOLS`. Pure helpers in
+      `packages/debate-webview/src/components/layout/command-palette/palette-favorites.ts`.
+      - [x] Acceptance: a header-less tool (`/rank`) can be starred from its row and lands in `favorite-tools` /
+            the account op; the click doesn't navigate; unstarring from Favorites removes the row; Ctrl/Cmd-D toggles
+            the selected tool and prevents the browser bookmark chord; rows that aren't starrable (Go to → Settings,
+            `?section=` tools, saved work, files, videos) get no star and Ctrl/Cmd-D leaves them (and the browser) alone.
+      - [x] Tests: new `debate-webview/test/components/layout/palette-favorites.test.ts` (9) and
+            `global-command-palette-star.test.tsx` (5); the existing palette tests still pass (35 files / 373 tests).
+      - [x] Docs: `features/app-ui.mdx` (new paragraph), dev-docs `packages/debate-webview.mdx` (new paragraph; the
+            Known gap now covers only `?section=` tools).
+      - [ ] Verification and PR: see below.
+- [ ] Follow-up: tools whose catalog href has a query (`/coaching?section=ai-coach|calendar|laptopless|materials|programs`,
+      `/research?section=level`) still can't be starred, because `isValidToolHref` (client and `/api/settings`) accepts
+      plain paths only. Allowing one `?section=<slug>` needs the validator, the server patch and `filterKnownFavoriteTools`
+      to agree, which is a settings-schema change worth its own PR.
+- [ ] Follow-up: nothing calls `useFavoriteTools().pruneUnknown` since the Features page's "Your tools" strip was
+      removed, so a star whose tool left the catalog stays in the account row (the palette just skips it). The palette
+      knows the catalog and could prune once per opening.
+
 # Account data & tool integration (scheduled run, 2026-12-07 f)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
