@@ -5,7 +5,7 @@ Takes the 2026-12-07 f follow-up "per-tool (`?export=tool`) and per-table (`?exp
 Each tool page now offers its own download in its header, next to **Docs**. (PR #2591, entry "g", is in review on its own branch;
 this run doesn't touch the files it changes.)
 
-- [ ] **Tool pages offer a Download of what they saved** (branch `claude/gifted-babbage-mdycis`, PR pending, started
+- [ ] **Tool pages offer a Download of what they saved** (branch `claude/gifted-babbage-mdycis`, PR #2595, started
       2026-12-07): `toolDataExportHref` in `packages/debate-webview/src/lib/tools/tool-data-export.ts`;
       `ToolPageHeader` mounts the new `ToolDataDownloadLink`, which shows only while signed in (published sync
       snapshot). A synced tool links `?export=tool` with every collection it owns plus `name`; Standings links
@@ -30,7 +30,7 @@ this run doesn't touch the files it changes.)
             (app and webview-admin), webview `routes` / dock menu / readme-media, topic picker, rankings
             `profile-program-strength` and `workspace-imports`. Five of the webview/videos files were re-run on the base
             commit: same 8 failures. No lint script is configured.
-      - [ ] PR review.
+      - [ ] PR review (PR #2595).
 - [ ] Follow-up: tools with SQL rows besides their synced collections (see `TOOLS_WITH_UNEXPORTED_SQL` /
       `TOOL_SQL_ALONGSIDE`) have no header download. One file would need an export that mixes `toolRecords` with
       `moreSavedWork` tables and work kinds (documents, practice debates, judge decisions), which Restore already
