@@ -3940,6 +3940,33 @@ export const schoolMembers = sqliteTable(
 
 export type SchoolMemberRow = typeof schoolMembers.$inferSelect;
 
+// Messages left on a school page for its coaches/owners. Any signed-in user
+// may POST one; owners (approved claims) and staff read them on the school
+// page. DDL also ships as `migrations/0009_school_messages.sql` and
+// `lib/school-claims/ensure-message-tables.ts` for live D1.
+export const schoolMessages = sqliteTable(
+  "school_messages",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    schoolSlug: text("school_slug").notNull(),
+    senderId: text("sender_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    /** When an owner first opened/read this message. */
+    readAt: integer("read_at", { mode: "timestamp" }),
+  },
+  (table) => ({
+    schoolCreatedIdx: index("idx_school_messages_school_created").on(table.schoolSlug, table.createdAt),
+    schoolUnreadIdx: index("idx_school_messages_school_unread").on(table.schoolSlug, table.readAt),
+  }),
+);
+
+export type SchoolMessageRow = typeof schoolMessages.$inferSelect;
+
 // ── File market (packages/debate-file-market) ─────────────────────────────
 // Selling research files for real-money wallet balance. All four tables are
 // created by packages/debate-file-market/migrations; lib/market/__tests__
