@@ -8,7 +8,7 @@ merged (#2538 / #2539 mark them); PR #2542 removes Settings → Saved to your ac
 stays on hold; PR #2546 (shared playlists) is in review.
 
 - [ ] **Judge-decision and sent-speech deep links wait for the account merge** (branch
-      `claude/gifted-babbage-p8vjob`, started 2026-12-07): `useJudgeDecisions` and `useSpeechSendLogSync` return
+      `claude/gifted-babbage-p8vjob`, PR #2552, started 2026-12-07): `useJudgeDecisions` and `useSpeechSendLogSync` return
       `settled`. `JudgeDecisionPanel` (`?decision=`) now uses `useLinkedItem(param, ids, settled)`;
       `SpeechSendLogPanel` (`?entry=`) reads `settled` directly. While the merge runs the note says "Looking for the
       linked … in your account…", then "isn't on this device or in your account" (signed in) or "your account couldn't
