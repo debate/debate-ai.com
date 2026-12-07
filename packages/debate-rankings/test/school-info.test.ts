@@ -5,6 +5,12 @@ import { SCHOOL_INFO_ROWS } from "../src/schools/school-info-data"
 describe("school info", () => {
   it("gives a top-50 school's city, state, type and website", () => {
     expect(schoolInfo("Greenhill")).toEqual({ city: "Addison", state: "TX", type: "Private", website: "https://greenhill.org" })
+    expect(schoolInfo("Glenbrook North")).toEqual({
+      city: "Northbrook",
+      state: "IL",
+      type: "Public",
+      website: "https://gbn.glenbrook225.org",
+    })
     expect(schoolInfo("Michigan State")).toMatchObject({ city: "East Lansing", state: "MI", type: "Public" })
   })
 
