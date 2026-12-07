@@ -4,18 +4,36 @@
  * stage (one judge in prelims, a 3- or 5-judge panel in elims), with a
  * seeded 1,000-round simulation and, when the decision is recorded, whether
  * the favorite won (hidden until the viewer clicks "Reveal decision", like
- * every other place that names the winner). A team no ranking names plays as a stand-in, said under
- * the bar. Math in `lib/watch-matchup-prediction`.
+ * every other place that names the winner). Once revealed it also loads the
+ * round's judges from `/api/videos/decision` (shared with the scales button
+ * above the player) so the team-rankings sidebar lists the panel too. A team
+ * no ranking names plays as a stand-in, said under the bar. Math in
+ * `lib/watch-matchup-prediction`.
  * @module components/watch/WatchMatchupPrediction
  */
 
 "use client"
 
 import type { ReactNode } from "react"
+import { Loader2 } from "lucide-react"
 import { cn } from "../../../ui/lib/utils"
 import { useDecisionReveal } from "../../../hooks/useDecisionReveal"
+import { useRoundDecision } from "../../../hooks/useRoundDecision"
+import type { RoundDecision } from "../../../lib/round-decision"
 import type { WatchMatchupPrediction as Prediction } from "../../../lib/watch-matchup-prediction"
 import { seasonLabel } from "../../../lib/watch-team-history"
+import { JudgeVotes } from "./JudgeVotes"
+
+/** Compact panel strings {@link JudgeVotes} already understands. */
+function panelFromDecision(decision: RoundDecision): { judges: string | null; squirrels: string | null } {
+  if (decision.judges.length === 0) return { judges: null, squirrels: null }
+  const sidesKnown = decision.judges.every((judge) => judge.side !== null)
+  const squirrels = decision.judges.filter((judge) => judge.squirreled).map((judge) => judge.name)
+  return {
+    judges: decision.judges.map((judge) => (judge.squirreled ? `${judge.name}*` : judge.name)).join(", "),
+    squirrels: sidesKnown ? (squirrels.length > 0 ? squirrels.join(", ") : "") : null,
+  }
+}
 
 const pct = (p: number) => `${(p * 100).toFixed(1)}%`
 
@@ -64,8 +82,23 @@ export function WatchMatchupPrediction({
   videoId: string
 }) {
   const [revealed, reveal] = useDecisionReveal(videoId)
+  // Same `/api/videos/decision` fetch as WatchDecision — one request per video
+  // for the tab, so the sidebar judges arrive with (or reuse) the header panel.
+  const roundDecision = useRoundDecision(videoId, revealed)
+  const panel = panelFromDecision(roundDecision.decision)
+  const waitingForJudges = revealed && roundDecision.loading && panel.judges === null
   const favoriteLabel = p.favorite === "aff" ? affLabel : p.favorite === "neg" ? negLabel : null
   const favoriteWin = p.favorite === "neg" ? p.negWin : p.affWin
+  // Only color votes when the API named each judge's side; otherwise leave
+  // names uncolored rather than guessing from the winner alone.
+  const judgesAffWin =
+    panel.squirrels === null
+      ? null
+      : p.actual === "aff"
+        ? true
+        : p.actual === "neg"
+          ? false
+          : null
   return (
     <div className="rounded-lg border bg-card p-3 space-y-2.5" aria-label="Simulated matchup">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
@@ -127,15 +160,31 @@ export function WatchMatchupPrediction({
       )}
 
       {p.actual && revealed && (
-        <p className="text-xs">
-          Actual decision:{" "}
-          <span className={cn("font-semibold", p.actual === "aff" ? "text-blue-400" : "text-red-400")}>
-            {p.actual === "aff" ? affLabel : negLabel} ({p.actual})
-          </span>
-          {decision ? ` ${decision}` : ""}
-          {p.upset === true && " — an upset."}
-          {p.upset === false && " — the favorite won."}
-        </p>
+        <div className="space-y-1" data-testid="matchup-revealed-decision">
+          <p className="text-xs">
+            Actual decision:{" "}
+            <span className={cn("font-semibold", p.actual === "aff" ? "text-blue-400" : "text-red-400")}>
+              {p.actual === "aff" ? affLabel : negLabel} ({p.actual})
+            </span>
+            {decision ? ` ${decision}` : ""}
+            {p.upset === true && " — an upset."}
+            {p.upset === false && " — the favorite won."}
+          </p>
+          {waitingForJudges && (
+            <span className="flex items-center gap-1.5 text-xs text-muted-foreground" role="status" data-testid="matchup-judges-loading">
+              <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+              Looking up judges…
+            </span>
+          )}
+          {panel.judges && (
+            <JudgeVotes
+              className="block text-xs text-muted-foreground"
+              judges={panel.judges}
+              squirrels={panel.squirrels}
+              affWin={judgesAffWin}
+            />
+          )}
+        </div>
       )}
 
       {p.standIn && (
