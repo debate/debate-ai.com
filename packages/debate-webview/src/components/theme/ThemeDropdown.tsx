@@ -15,6 +15,7 @@ import { useState, useEffect, useRef } from "react"
 import { useTheme } from "next-themes"
 import {
   THEME_NAMES,
+  DEFAULT_THEME_SETTINGS,
   isValidColorTheme,
   isValidThemeMode,
   fetchUserSettings,
@@ -22,6 +23,9 @@ import {
   resetFontFamilyToTheme,
   type ThemeMode,
 } from "@debate-ai/round"
+
+/** Guest / unsigned fallback when nothing is stored locally or on the account. */
+const DEFAULT_COLOR_THEME = DEFAULT_THEME_SETTINGS.colorTheme
 
 /** Registry of all available colour theme names — re-exported from `debate-round`'s `THEME_NAMES`, the same list `/api/settings` validates against. */
 export const themeNames: readonly string[] = THEME_NAMES
@@ -70,14 +74,14 @@ export function formatThemeName(name: string) {
  */
 export function useThemeState() {
   const { theme, setTheme, resolvedTheme } = useTheme()
-  const [colorTheme, setColorTheme] = useState("modern-minimal")
+  const [colorTheme, setColorTheme] = useState(DEFAULT_COLOR_THEME)
   const [mounted, setMounted] = useState(false)
   const [previewTheme, setPreviewTheme] = useState<string | null>(null)
   // Mirrors of `previewTheme`/`colorTheme` for handlers that run from a stale
   // closure — e.g. a menu's close callback firing in the same event as a click
   // that has just committed a theme, which must not be reverted.
   const previewRef = useRef<string | null>(null)
-  const colorThemeRef = useRef("modern-minimal")
+  const colorThemeRef = useRef(DEFAULT_COLOR_THEME)
   // Whether `/api/settings` resolved (i.e. the user is signed in) rather than
   // 401ing, so change handlers below know whether a sync push is worth
   // attempting instead of firing a doomed request on every theme change.
@@ -96,7 +100,7 @@ export function useThemeState() {
       colorThemeRef.current = saved
       applyColorTheme(saved)
     } else {
-      document.documentElement.classList.add("theme-modern-minimal")
+      document.documentElement.classList.add(`theme-${DEFAULT_COLOR_THEME}`)
     }
 
     let cancelled = false
@@ -104,7 +108,10 @@ export function useThemeState() {
       .then((remote) => {
         if (cancelled || !remote) return
         remoteAvailable.current = true
-        if (isValidColorTheme(remote.colorTheme) && remote.colorTheme !== (saved ?? "modern-minimal")) {
+        // Account theme wins when present; guests (401 → null) keep the local
+        // / default above. Never overwrite a signed-in user's saved theme with
+        // the guest default.
+        if (isValidColorTheme(remote.colorTheme) && remote.colorTheme !== (saved ?? DEFAULT_COLOR_THEME)) {
           setColorTheme(remote.colorTheme)
           colorThemeRef.current = remote.colorTheme
           localStorage.setItem("color-theme", remote.colorTheme)

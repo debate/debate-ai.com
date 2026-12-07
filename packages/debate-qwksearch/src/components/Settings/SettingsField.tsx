@@ -90,7 +90,7 @@ const SettingsThemeSelect = ({
   titleAddon,
 }: SettingsFieldRenderProps) => {
   const { theme, setTheme } = useTheme();
-  const [colorTheme, setColorTheme] = useState("modern-minimal");
+  const [colorTheme, setColorTheme] = useState("nature");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
