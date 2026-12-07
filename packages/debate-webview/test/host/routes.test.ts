@@ -41,6 +41,8 @@ describe("route table", () => {
     expect(resolveRoute(APP_ROUTES, "/videos")?.route.pattern).toBe("/videos")
     expect(resolveRoute(APP_ROUTES, "/videos/2022")?.route.pattern).toBe("/videos/[category]")
     expect(resolveRoute(APP_ROUTES, "/videos/mini/OXdffJy8HIs")?.route.pattern).toBe("/videos/mini/[id]")
+    expect(resolveRoute(APP_ROUTES, "/videos/playlists/pl_abc123")?.route.pattern).toBe("/videos/playlists/[id]")
+    expect(resolveRoute(APP_ROUTES, "/videos/playlists/pl_abc123")?.params).toEqual({ id: "pl_abc123" })
     expect(resolveRoute(APP_ROUTES, "/coaching/leaderboard")?.route.pattern).toBe("/coaching/leaderboard")
     expect(resolveRoute(APP_ROUTES, "/tournament/2026/yale-invitational/rounds")?.params).toEqual({ slug: ["2026", "yale-invitational", "rounds"] })
     expect(resolveRoute(APP_ROUTES, "/practice/tabroom")?.route.pattern).toBe("/practice/tabroom/[[...slug]]")

@@ -149,6 +149,21 @@ Settings → Saved to your account → Tool data → **Manage** links each priva
 Known gaps: an id that never arrives (a deleted playlist, a link from another account) leaves the
 parameter in the URL with no message.
 
+## The shared playlist page
+
+`/videos/playlists/<id>` renders `SharedPlaylistView`
+(`src/components/videos/playlists/SharedPlaylistView.tsx`, exported from the package root): the
+private notice, the header (name, video count, owner, **Open in My Playlists** for the owner) and
+`SharedPlaylistVideos`, the read-only list that loads titles from `/api/videos?ids=…` 100 ids at a
+time, keeps playlist order and drops ids the library no longer has. The web app's server page reads
+the playlist from D1 and passes it in. A host without the Worker (the browser extension, the native
+wrapper) uses `fetchSharedPlaylist(id)` (`src/state/sharedPlaylist.ts`), which calls
+`GET /api/video-playlists/<id>` with the session cookie and answers `ok`, `not-found` (a 404 — the
+API gives one for a private playlist the viewer doesn't own too) or `error`; `debate-webview`'s
+`SharedPlaylistRoute` renders the result. Ids that don't match `pl_<letters/digits>` are never
+fetched (`isSharedPlaylistId`). Tests: `test/shared-playlist.test.tsx`, and `debate-webview`'s
+`test/routes/_client/shared-playlist-route.test.tsx`.
+
 ## Package layout
 
 Logic lives under `src/`, grouped by role; tests live under `test/`.
