@@ -20,6 +20,7 @@ describe("greatest high school teams of all time", () => {
     const lists = buildHsAllTimeTeams({
       barkley: [],
       cal: [],
+      harvard: [],
       glenbrooks: [],
       toc: [
         { year: 2021, event: "Policy", place: "Champion", school: "Bellarmine College Preparatory (CA)", competitors: "Adarsh Hiremath & Surya Midha" },
@@ -39,6 +40,7 @@ describe("greatest high school teams of all time", () => {
     const lists = buildHsAllTimeTeams({
       barkley: [],
       cal: [],
+      harvard: [],
       glenbrooks: [],
       toc: [
         { year: 2007, event: "Policy", place: "Runner-up", school: "The Westminster Schools (GA)", competitors: "Stephen Weil & Sanjena Anshu Sathian" },
@@ -63,6 +65,7 @@ describe("greatest high school teams of all time", () => {
     const lists = buildHsAllTimeTeams({
       barkley: [],
       cal: [],
+      harvard: [],
       glenbrooks: [],
       ndca: [],
       toc: [
@@ -87,7 +90,7 @@ describe("greatest high school teams of all time", () => {
       expect(list[0].rank).toBe(1)
       for (let i = 1; i < list.length; i++) expect(list[i].total).toBeLessThanOrEqual(list[i - 1].total)
     }
-    expect(lists["Lincoln-Douglas"].slice(0, 3).map((t) => t.debaters)).toContain("Ansh Sheth")
+    expect(lists["Lincoln-Douglas"].slice(0, 3).map((t) => t.debaters)).toContain("Zion Dixon")
   })
 
   it("matches a school page and highlights its teams", () => {
@@ -174,7 +177,7 @@ describe("greatest high school teams of all time", () => {
   })
 
   it("counts Barkley Forum titles", () => {
-    const lists = buildHsAllTimeTeams({ toc: [], ndca: [], glenbrooks: [] })
+    const lists = buildHsAllTimeTeams({ toc: [], ndca: [], harvard: [], glenbrooks: [] })
     const krishnan = lists["Lincoln-Douglas"].find((t) => t.debaters === "Shruthi Krishnan")
     expect(krishnan?.finishes.map((f) => f.tournament)).toEqual(["Barkley"])
     expect(lists.Policy.find((t) => t.lastNames === "Howard & Li")?.total).toBe(15)
@@ -185,7 +188,7 @@ describe("greatest high school teams of all time", () => {
   })
 
   it("counts Glenbrooks Policy, LD and PF finals, merging name variants with the TOC", () => {
-    const lists = buildHsAllTimeTeams({ ndca: [], barkley: [], cal: [] })
+    const lists = buildHsAllTimeTeams({ ndca: [], barkley: [], cal: [], harvard: [] })
     // "Anshu Sathian" at the Glenbrooks is "Sanjena Anshu Sathian" at the TOC: one team.
     const westminster = lists.Policy.filter((t) => t.lastNames === "Jegadeesh & Sathian" || t.lastNames === "Sathian & Jegadeesh")
     expect(westminster).toHaveLength(1)
@@ -200,12 +203,26 @@ describe("greatest high school teams of all time", () => {
   })
 
   it("counts Cal Invitational (UC Berkeley) LD and PF finals", () => {
-    const lists = buildHsAllTimeTeams({ toc: [], ndca: [], barkley: [], glenbrooks: [] })
+    const lists = buildHsAllTimeTeams({ toc: [], ndca: [], barkley: [], harvard: [], glenbrooks: [] })
     const wang = lists["Lincoln-Douglas"].find((t) => t.debaters === "Chris Wang")
     expect(wang?.finishes.map((f) => `${f.year} ${f.tournament} ${f.place}`)).toEqual(["2017 Cal Champion"])
     const cisse = lists["Lincoln-Douglas"].find((t) => t.debaters === "Sekou Cisse")
     expect(cisse?.finishes.map((f) => f.place).sort()).toEqual(["Finalist", "Top speaker"])
     expect(lists["Public Forum"].some((t) => t.lastNames === "Zhu & Chen")).toBe(true)
+    expect(lists.Policy).toHaveLength(0)
+  })
+
+  it("counts Harvard National LD and PF finals", () => {
+    const lists = buildHsAllTimeTeams({ toc: [], ndca: [], barkley: [], cal: [], glenbrooks: [] })
+    const dixon = lists["Lincoln-Douglas"].find((t) => t.debaters === "Zion Dixon")
+    expect(dixon?.finishes.map((f) => `${f.year} ${f.tournament} ${f.place}`)).toEqual(
+      expect.arrayContaining(["2022 Harvard Champion", "2022 Harvard Top speaker", "2021 Harvard Top speaker"]),
+    )
+    const cisse = lists["Lincoln-Douglas"].find((t) => t.debaters === "Sekou Cisse")
+    expect(cisse?.finishes.map((f) => `${f.year} ${f.tournament} ${f.place}`)).toEqual(
+      expect.arrayContaining(["2018 Harvard Co-champion", "2018 Harvard Top speaker"]),
+    )
+    expect(lists["Public Forum"].some((t) => t.lastNames === "Appan & Bai")).toBe(true)
     expect(lists.Policy).toHaveLength(0)
   })
 
@@ -219,6 +236,7 @@ describe("greatest high school teams of all time", () => {
       toc: [],
       barkley: [],
       cal: [],
+      harvard: [],
       glenbrooks: [],
       ndca: [{ year: 2006, place: "Quarterfinalist", school: "Glenbrook North High School (IL)", competitors: "Matt Fisher & Stephanie Spies" }],
       college,
@@ -234,6 +252,7 @@ describe("greatest high school teams of all time", () => {
     const lists = buildHsAllTimeTeams({
       barkley: [],
       cal: [],
+      harvard: [],
       glenbrooks: [],
       ndca: [],
       toc: [{ year: 1997, event: "Policy", place: "Champion", school: "Caddo Magnet (LA)", competitors: "Andy Ryan & Kamal Ghali" }],
@@ -248,6 +267,7 @@ describe("greatest high school teams of all time", () => {
     const lists = buildHsAllTimeTeams({
       barkley: [],
       cal: [],
+      harvard: [],
       glenbrooks: [],
       ndca: [],
       toc: [
@@ -306,6 +326,7 @@ describe("college participation point", () => {
     ndca: [],
     barkley: [],
     cal: [],
+    harvard: [],
     glenbrooks: [],
   })
   const years = { firstYear: 2015, lastYear: 2015 }
@@ -338,6 +359,7 @@ describe("college participation point", () => {
       ndca: [],
       barkley: [],
       cal: [],
+      harvard: [],
       glenbrooks: [],
       participation: participationLookupFromResults([person("Ann One", 2016, 2018)]),
     })
@@ -354,6 +376,7 @@ describe("college participation point", () => {
       ndca: [],
       barkley: [],
       cal: [],
+      harvard: [],
       glenbrooks: [],
       participation: participationLookupFromResults([person("Ann One", 2016, 2018)]),
     })
@@ -400,6 +423,7 @@ describe("college participation point", () => {
       ndca: [],
       barkley: [],
       cal: [],
+      harvard: [],
       glenbrooks: [],
       participation: participationLookupFromResults([person("Ann One", 2016, 2018), person("Cal Three", 2019, 2021)]),
     })
@@ -430,6 +454,7 @@ describe("college participation point", () => {
       ndca: [],
       barkley: [],
       cal: [],
+      harvard: [],
       glenbrooks: [],
     })
     for (const event of ["Policy", "Public Forum", "Lincoln-Douglas"] as const) {
@@ -449,6 +474,7 @@ describe("college participation point", () => {
       ndca: [],
       barkley: [],
       cal: [],
+      harvard: [],
       glenbrooks: [],
       participation: participationLookupFromResults([person("Ann One", 2019, 2020), person("Bea Two", 2019, 2020)]),
     })
