@@ -133,10 +133,13 @@
  * right column across the two grid rows above `#nd-toc`. Main content then
  * starts at the top of its column; the tools stay put while the page scrolls.
  * Below `xl` (no TOC column) the default notebook header spanning is kept.
+ *
+ * Overflow stays visible so Navigation / Ask AI / Info / Appearance menus can
+ * open past the topbar box (portaled menus also keep a high z-index).
  */
 @media (min-width: 80rem) {
   #nd-notebook-layout:has(> #nd-toc) {
-    --fd-header-height: 4.25rem;
+    --fd-header-height: 7rem;
     grid-template:
       "sidebar sidebar main header ."
       "sidebar sidebar main header ."
@@ -157,25 +160,27 @@
     max-width: var(--fd-toc-width);
     align-self: start;
     border-inline-start: 1px solid var(--color-fd-border);
+    overflow: visible;
+    z-index: 40;
   }
 
   #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-header-body] {
     height: auto;
     min-height: 0;
-    max-height: var(--fd-header-height);
+    max-height: none;
     flex-wrap: wrap;
     align-content: center;
     justify-content: flex-start;
-    gap: 0.15rem 0.1rem;
-    padding-inline: 0.35rem;
-    padding-block: 0.2rem;
-    overflow: hidden;
+    gap: 0.35rem 0.25rem;
+    padding-inline: 0.45rem;
+    padding-block: 0.35rem;
+    overflow: visible;
   }
 
   /*
-   * Drop empty flex grow slots from the notebook header chrome so the compact
-   * tools pack into the TOC width. Leave non-empty flex children (the tools
-   * root) alone.
+   * Drop empty flex grow slots from the notebook header chrome so the tools
+   * pack into the TOC width. Leave non-empty flex children (the tools root)
+   * alone.
    */
   #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-header-body] > .flex-1:empty {
     flex: 0 0 auto;
@@ -189,6 +194,30 @@
   #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-header-body] > .docs-header-toolbar {
     flex: 1 1 auto;
     width: 100%;
+    overflow: visible;
+  }
+
+  /*
+   * Navigation hangs off the right-column topbar: open the main panel toward
+   * the article, and open row submenus to the left so they stay on-screen.
+   */
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-toolbar-item="Navigation"] > div.absolute {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+  }
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-toolbar-item="Navigation"] li.relative > div.absolute {
+    inset-inline-start: auto;
+    inset-inline-end: 100%;
+    padding-inline-start: 0;
+    padding-inline-end: 0.25rem;
+  }
+
+  /* Ask AI / Info / Voice panels: grow into the article, not past the viewport edge. */
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav .page-ask-ai-panel,
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-toolbar-item="Info"] [role="dialog"],
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-voice-menu] {
+    left: auto;
+    right: 0;
   }
 
   #nd-notebook-layout:has(> #nd-toc) > #nd-toc {
@@ -693,10 +722,11 @@ html[data-references-resizing] * {
 /*
  * The docs page toolbar (components/fumadocs/layout/header-toolbar.tsx), in
  * the header after the search box: toolbar buttons with a larger icon over a
- * tiny label. Each `[data-toolbar-item]` holds one of the page's own buttons
- * (Copy, Ask AI, Underlining, … Info), restyled here so they keep their own
- * markup; only those trigger buttons are matched, not their menus or panels.
- * Sized compact so the sticky topbar fits the TOC column above `#nd-toc`.
+ * readable label. Each `[data-toolbar-item]` holds one of the page's own
+ * buttons (Copy, Ask AI, Underlining, … Info), restyled here so they keep
+ * their own markup; only those trigger buttons are matched, not their menus
+ * or panels. Roomier than the TOC-column squeeze so icons/labels stay usable
+ * while the sticky topbar still wraps in that column.
  */
 .docs-header-toolbar [data-toolbar-item] > button,
 .docs-header-toolbar [data-toolbar-item] > div > button,
@@ -706,18 +736,18 @@ html[data-references-resizing] * {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.1rem;
+  gap: 0.25rem;
   height: auto;
-  min-width: 2.25rem;
-  padding: 0.15rem 0.2rem 0.1rem;
+  min-width: 3.35rem;
+  padding: 0.4rem 0.55rem 0.35rem;
   border: 1px solid transparent;
-  border-radius: 0.35rem;
+  border-radius: 0.5rem;
   background: transparent;
   box-shadow: none;
   color: var(--color-fd-foreground);
-  font-size: 0.5rem;
+  font-size: 0.6875rem;
   font-weight: 500;
-  line-height: 1;
+  line-height: 1.15;
 }
 .docs-header-toolbar [data-toolbar-item] > button:hover,
 .docs-header-toolbar [data-toolbar-item] > div > button:hover,
@@ -734,8 +764,8 @@ html[data-references-resizing] * {
 .docs-header-toolbar [data-toolbar-item] > button > svg,
 .docs-header-toolbar [data-toolbar-item] > div > button > svg,
 .docs-header-toolbar [data-toolbar-item] > .aai-root > .aai-btn > svg {
-  width: 0.95rem;
-  height: 0.95rem;
+  width: 1.35rem;
+  height: 1.35rem;
   color: var(--color-fd-muted-foreground);
 }
 /* A dropdown chevron after the label (Ask AI) would sit on a third row. */
@@ -747,17 +777,17 @@ html[data-references-resizing] * {
 /* Voice's options chevron: a slim button beside the Voice button. */
 .docs-header-toolbar [data-toolbar-item] > div > button:has(> svg:only-child) {
   min-width: 0;
-  padding-inline: 0.1rem;
+  padding-inline: 0.2rem;
 }
 .docs-header-toolbar [data-toolbar-item] > div > button:has(> svg:only-child) > svg {
-  width: 0.75rem;
-  height: 0.75rem;
+  width: 0.9rem;
+  height: 0.9rem;
 }
 .docs-header-toolbar [data-toolbar-item] > button > span,
 .docs-header-toolbar [data-toolbar-item] > div > button > span,
 .docs-header-toolbar [data-toolbar-item] > .aai-root > .aai-btn > span {
   position: relative;
-  max-width: 4.5rem;
+  max-width: 6.5rem;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -766,7 +796,24 @@ html[data-references-resizing] * {
 .docs-header-toolbar {
   flex-wrap: wrap;
   align-content: center;
-  gap: 0.05rem;
+  gap: 0.35rem;
+  overflow: visible;
+}
+
+/*
+ * Absolute menus hanging off toolbar items (Navigation, Ask AI, Info, Voice)
+ * must paint above the article and the On this page column.
+ */
+.docs-header-toolbar [data-toolbar-item],
+.docs-header-toolbar .aai-root {
+  position: relative;
+  z-index: 1;
+  overflow: visible;
+}
+.docs-header-toolbar [data-toolbar-item]:hover,
+.docs-header-toolbar [data-toolbar-item]:focus-within,
+.docs-header-toolbar .aai-root.aai-open {
+  z-index: 60;
 }
 /* Voice's progress bar fills the button behind the icon and label. */
 .docs-header-toolbar [data-toolbar-item] > div > button > span[role="progressbar"] {
@@ -782,7 +829,7 @@ html[data-references-resizing] * {
  */
 .page-ask-ai-panel {
   position: absolute;
-  z-index: 50;
+  z-index: 70;
   top: calc(100% + 0.5rem);
   left: 0;
   display: grid;
