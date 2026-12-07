@@ -51,7 +51,7 @@ documents, `/practice/versus-ai` → practice debates vs AI,
 `/practice/judge-decision` → judge decisions), so the row reads "Saved to your
 account: … " before the synced-settings line, while its status pill still
 follows the collections' sync state. `apps/debate-web`'s
-`saved-data-tool-storage.test.ts` fails when a Settings → Saved data kind
+`saved-data-tool-storage.test.ts` fails when a Settings → saved-data kind
 (`SAVED_DATA_KINDS`) points at a catalog tool that is described as neither a
 `sql` tool nor a synced one with `sql`.
 
@@ -61,37 +61,10 @@ through `STORAGE_PAGES_OUTSIDE_CATALOG` under a **Rounds** group, first
 "This device only" pill next to a line saying the items were already saved to
 the account; the line now follows the sign-in state.)
 
-### Opening one Manage list from a link
-
-`lib/settings/saved-data-manage-link.ts` builds and parses
-`/settings?manage=<section>:<key>#saved-data`, where `section` is `items` (a
-work kind such as `docs`; a bare `?manage=docs` means the same), `more` (a
-More saved work table) or `tools` (a Tool data collection). Keys must look like
-a saved-data key (`/^[A-Za-z][A-Za-z0-9_-]{0,63}$/`); a malformed one builds the
-plain `/settings#saved-data` link. `EditorSettingsPanel` passes the page's
-`?manage=` value to `SavedDataSection`, which opens that list once the counts
-load (`hasSavedDataManageList`: the row exists, has records and, for a work
-kind, is in `MANAGEABLE_KINDS`), scrolls the section into view, and applies
-each distinct value once so closing the list sticks. A target with nothing
-saved, or an unknown or malformed one, opens nothing and shows "Nothing from
-that tool is saved to your account yet."
-
-"Where each tool saves" uses it: `buildToolStorageOverview` sets a row's
-`manageHref` while signed in (`toolManageHref`), and `ToolStorageList` shows it
-as a **Manage** link. A tool whose main items are SQL rows opens that one list
-from `TOOL_SQL_MANAGE_TARGETS` — the Reason Editor `items:docs`, Word Count
-`items:wordCountRounds`, Practice vs AI `items:practiceRounds`, AI Judge
-Decision `items:judgeDecisions`, Speech Documents `items:speeches`, Standings
-`more:tournamentResults` — even when it also owns synced collections; any
-other synced tool backed by exactly one collection opens `tools:<collection>`.
-The app's `saved-data-tool-storage.test.ts` checks every target against
-`SAVED_DATA_KINDS` / `SAVED_SQL_TOOLS` (key exists, same tool) and that every
-single-list work kind in the catalog has one.
-Known gaps: a tool with several collections (Prep, the video library…) or SQL
-items across several lists (flows and rounds on `/debate`, `/practice/debates`)
-gets no Manage link, since there is no single list to open; tables without a
-Manage list (contacts, notifications, wallets) get none either; and tool pages
-themselves don't link to their Manage list yet.
+Settings no longer mounts **Saved to your account** (counts, Recent work, More
+saved work, Tool data exports) or **Account sync**. Manage / export / restore
+UI that lived there is gone; tools still save and sync in the background, and
+**Where each tool saves** remains on General.
 
 ## Starred and recently opened tools
 
@@ -114,15 +87,14 @@ Known gaps:
 `ContinueWork` (`src/lib/ui/features/ContinueWork.tsx`), mounted at the top of
 `FeaturesPanel`, reads `GET /api/settings/saved-data/recent?limit=8` and shows
 the signed-in user's newest docs, flows, rounds and practice debates vs AI as
-one row of tiles, each linking to the same deep link Settings → Saved to your
-account → Manage uses. The route merges `listOwnSavedItems` for the four
-`RECENT_WORK_KINDS` by `updatedAt` (`listRecentSavedWork` in
-`apps/debate-web/lib/saved-data/saved-recent-work.ts`, shared with Settings →
-Saved to your account → Recent work), reading at most `limit` rows per kind; `limit` is 1–25. A 401 (signed out), an
+one row of tiles, each linking into its tool. The route merges
+`listOwnSavedItems` for the four `RECENT_WORK_KINDS` by `updatedAt`
+(`listRecentSavedWork` in `apps/debate-web/lib/saved-data/saved-recent-work.ts`),
+reading at most `limit` rows per kind; `limit` is 1–25. A 401 (signed out), an
 empty list or any failed fetch renders nothing, so a guest's homepage still
 opens with the Latest videos marquee. This is saved work, not the removed
-"Your tools" strip above. The section has no visible heading or Manage link;
-it is named by `aria-label` only.
+"Your tools" strip above. The section has no visible heading; it is named by
+`aria-label` only.
 
 The strip reloads on `visibilitychange` when the tab is visible again and the
 last load started at least `RECENT_WORK_REFRESH_MIN_MS` (30 s) ago
