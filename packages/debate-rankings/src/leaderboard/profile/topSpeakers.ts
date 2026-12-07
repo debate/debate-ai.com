@@ -3,10 +3,10 @@
  * debater's speaker awards, shown inline on the rows of the teams they debated
  * on ({@link hsTeamSpeakers}, {@link ndtTeamSpeakers}), ranked per format.
  * It reuses the speaker data the team lists already score: TOC, NDCA,
- * Barkley Forum, Cal Invitational and Glenbrooks top speakers (plus the TOC's
- * and NDCA's lower speaker places) for the high school events
- * ({@link buildHsTopSpeakers}), and the NDT's published speaker awards for
- * College Policy ({@link buildNdtTopSpeakers}).
+ * Barkley Forum, Cal Invitational, Harvard National and Glenbrooks top
+ * speakers (plus the TOC's and NDCA's lower speaker places) for the high
+ * school events ({@link buildHsTopSpeakers}), and the NDT's published speaker
+ * awards for College Policy ({@link buildNdtTopSpeakers}).
  *
  * Ranking: most top speaker (first place) awards, then most speaker points
  * (every speaker place scored by the same tiers the all-time lists use, so a
@@ -24,6 +24,7 @@
 import { BARKLEY_RESULTS, type BarkleyResult } from "../../sync/barkley-champions"
 import { CAL_RESULTS, type CalResult } from "../../sync/berkeley-champions"
 import { GLENBROOKS_RESULTS, type GlenbrooksResult } from "../../sync/glenbrooks-champions"
+import { HARVARD_RESULTS, type HarvardResult } from "../../sync/harvard-champions"
 import { NDCA_HISTORY, ndcaEvent, ordinal, type NdcaResult } from "../../sync/ndca-champions"
 import type { NdtSchoolHistory } from "../../sync/ndt-school-history"
 import { TOC_HISTORY, tocSchoolKey, type TocResult } from "../../sync/toc-champions"
@@ -39,7 +40,7 @@ import { speakerPoints } from "./programStrength"
 import { profileSlug } from "./rankingProfileHelpers"
 
 /** Where a speaker award was won. */
-export type SpeakerTournament = "TOC" | "NDCA" | "Barkley" | "Cal" | "Glenbrooks" | "NDT"
+export type SpeakerTournament = "TOC" | "NDCA" | "Barkley" | "Cal" | "Harvard" | "Glenbrooks" | "NDT"
 
 /** One speaker award. */
 export interface SpeakerAward {
@@ -140,6 +141,7 @@ export interface HsTopSpeakerSources {
   ndca?: readonly NdcaResult[]
   barkley?: readonly BarkleyResult[]
   cal?: readonly CalResult[]
+  harvard?: readonly HarvardResult[]
   glenbrooks?: readonly GlenbrooksResult[]
   limit?: number
 }
@@ -152,8 +154,8 @@ function hsAwardPoints(source: HsSource): number {
 
 /**
  * The top speakers of each high school event: Policy, Lincoln-Douglas and
- * Public Forum, from the TOC, NDCA, Barkley Forum, Cal Invitational and
- * Glenbrooks. An event with no awards is left out.
+ * Public Forum, from the TOC, NDCA, Barkley Forum, Cal Invitational, Harvard
+ * National and Glenbrooks. An event with no awards is left out.
  */
 export function buildHsTopSpeakers(input: HsTopSpeakerSources = {}): Partial<Record<HsAllTimeEvent, TopSpeaker[]>> {
   const {
@@ -161,6 +163,7 @@ export function buildHsTopSpeakers(input: HsTopSpeakerSources = {}): Partial<Rec
     ndca = NDCA_HISTORY,
     barkley = BARKLEY_RESULTS,
     cal = CAL_RESULTS,
+    harvard = HARVARD_RESULTS,
     glenbrooks = GLENBROOKS_RESULTS,
     limit,
   } = input
@@ -169,6 +172,7 @@ export function buildHsTopSpeakers(input: HsTopSpeakerSources = {}): Partial<Rec
     ...ndca.map((r) => ({ tournament: "NDCA" as const, ...r, event: ndcaEvent(r) })),
     ...barkley.map((r) => ({ tournament: "Barkley" as const, ...r })),
     ...cal.map((r) => ({ tournament: "Cal" as const, ...r })),
+    ...harvard.map((r) => ({ tournament: "Harvard" as const, ...r })),
     ...glenbrooks.map((r) => ({ tournament: "Glenbrooks" as const, ...r })),
   ]
   const events = new Set<string>(HS_ALL_TIME_EVENTS)
