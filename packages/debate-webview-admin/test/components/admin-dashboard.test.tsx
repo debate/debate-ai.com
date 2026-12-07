@@ -87,7 +87,8 @@ const wait = (ms: number) => act(() => new Promise((r) => setTimeout(r, ms)));
 describe("AdminDashboard navigation", () => {
   it("opens on Users for admins and mirrors the section into the hash", async () => {
     await render([]);
-    expect(bodyText()).toContain("Admin");
+    // No "Admin" page heading any more (removed in 92f42834); the sidebar opens on the section nav.
+    expect(document.querySelector("h1")).toBeNull();
     expect(document.querySelector('[data-testid="UsersTable"]')).not.toBeNull();
     expect(window.location.hash).toBe("#users");
     click(nav("Video library"));
@@ -112,7 +113,7 @@ describe("AdminDashboard navigation", () => {
 
   it("shows moderators only the content sections and skips admin-only fetches", async () => {
     const { calls } = await render([], { isAdmin: false });
-    expect(bodyText()).toContain("Moderation");
+    expect(document.querySelector("h1")).toBeNull();
     expect(document.querySelector('[data-testid="VideoLibraryTable"]')).not.toBeNull();
     expect([...document.querySelectorAll("nav button")].map((b) => b.textContent)).toEqual(["Video library", "Round queue"]);
     expect(calls.some((c) => c.url.includes("/resync"))).toBe(false);

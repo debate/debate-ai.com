@@ -39,6 +39,12 @@ export type Flow = {
   roundId?: number
   speechNumber?: number
   winner?: "aff" | "neg" | "undecided"
+  /**
+   * The REASON file (`documents.id`) this flow was last saved as by **Open
+   * flow as doc**; see `round/flow-doc-link.ts`. Read it through
+   * `readFlowSavedDocId`, which ignores a malformed value.
+   */
+  savedDocId?: number
 }
 
 export type Round = {
