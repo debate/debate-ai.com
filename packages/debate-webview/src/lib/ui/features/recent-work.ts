@@ -34,6 +34,21 @@ export function recentWorkUrl(limit: number): string {
   return `${RECENT_WORK_PATH}?limit=${n}`
 }
 
+/** Longest search the route accepts (`RECENT_WORK_QUERY_MAX` in the app); longer text is clipped. */
+export const SAVED_WORK_SEARCH_MAX = 100
+
+/**
+ * URL for up to `limit` saved items whose title contains `query`, searched
+ * across everything in the account rather than just the newest few. The query
+ * is trimmed and clipped to {@link SAVED_WORK_SEARCH_MAX} characters; a blank
+ * one gives the plain newest-first URL.
+ */
+export function savedWorkSearchUrl(query: string, limit: number): string {
+  const q = query.trim().slice(0, SAVED_WORK_SEARCH_MAX).trim()
+  const base = recentWorkUrl(limit)
+  return q ? `${base}&q=${encodeURIComponent(q)}` : base
+}
+
 /** Endpoint the homepage strip reads from (eight tiles). */
 export const RECENT_WORK_URL = recentWorkUrl(8)
 
@@ -151,4 +166,32 @@ export function matchRecentWork(items: readonly RecentWorkItem[], query: string)
     const haystack = `${item.title} ${recentKindLabel(item.kind)}`.toLowerCase()
     return words.every((w) => haystack.includes(w))
   })
+}
+
+/** Stable identity of a saved item across lists: its kind plus its id. */
+export function recentWorkKey(item: Pick<RecentWorkItem, "kind" | "id">): string {
+  return `${item.kind}:${item.id}`
+}
+
+/**
+ * The palette's Saved work results for a query: the matches among the newest
+ * items it already has (`local`, from {@link matchRecentWork}) first, then the
+ * account-wide title search (`remote`) without the ones already listed, at
+ * most `max` rows.
+ */
+export function mergeSavedWorkResults(
+  local: readonly RecentWorkItem[],
+  remote: readonly RecentWorkItem[],
+  max: number,
+): RecentWorkItem[] {
+  const seen = new Set<string>()
+  const out: RecentWorkItem[] = []
+  for (const item of [...local, ...remote]) {
+    if (out.length >= max) break
+    const key = recentWorkKey(item)
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(item)
+  }
+  return out
 }

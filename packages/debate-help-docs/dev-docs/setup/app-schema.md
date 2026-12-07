@@ -53,7 +53,10 @@ Locally the same schema runs on SQLite through libSQL.
   default 8; `lib/saved-data/saved-recent-work.ts`) merges the newest
   `documents`, `saved_flows`, `saved_rounds` and `practice_vs_ai_debates` rows
   newest first, reusing each kind's `listOwnSavedItems` query (titles and links
-  only); ties keep `RECENT_WORK_KINDS` order. Not counted: `saved_learn_review_log` (history) and
+  only); ties keep `RECENT_WORK_KINDS` order. `?q=<text>` (trimmed, at most
+  100 characters, no control characters — else 400; `parseRecentWorkQuery`)
+  narrows every kind with the same `titleContains` `LIKE` match as the per-kind
+  lists before merging, so the palette can search past the newest rows. Not counted: `saved_learn_review_log` (history) and
   `saved_coach_material_versions` (earlier versions). **Export all**
   carries the "More saved work" tables' rows under `moreSavedWork` (keyed like
   `SAVED_SQL_TOOLS`, `exportOwnSqlTools` in `lib/saved-data/saved-data-items.ts`;
@@ -148,7 +151,10 @@ positive safe-integer ids only, else the tool page). A round-wide prep note
 or the row's client id) open `/summaries?round=<roundId>`
 (`buildFlowSummaryOpenHref`), since that `roundId` is a Practice Rounds id, not
 a `/debate` round; a blank id, one over `SUMMARY_ROUND_ID_MAX` (200) characters
-or one with control characters opens the tool page. Known gaps: every other collection's records link
+or one with control characters opens the tool page. A pre-round briefing
+(`preRoundBriefings`, its `roundId` or the row's client id) opens its card at
+`/research?section=briefings&briefing=<roundId>` (`buildPreRoundBriefingOpenHref`),
+with the same id checks. Known gaps: every other collection's records link
 to the tool's page, not to the record itself, since those tools have no URL that
 opens one record; and a collection whose records have no title field and no builder
 lists them by id — notably video favorites, hidden videos and video flow
