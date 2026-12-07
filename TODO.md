@@ -5,8 +5,8 @@ Takes the SQL-tool part of the 2026-12-06 i follow-up: SQL-table tools get no Ma
 PR #2528 merged 2026-12-07; PR #2536 holds the outcome-chart / flow-summaries follow-up; the `getDebate` follow-up
 is closed as not needed, see that entry.)
 
-- [ ] **SQL tools link to their Saved to your account list** (branch `claude/gifted-babbage-73ep3p`, PR #2537, started
-      2026-12-07): `TOOL_SQL_MANAGE_TARGETS` + `toolManageHref` in
+- [x] **SQL tools link to their Saved to your account list** (branch `claude/gifted-babbage-73ep3p`, PR #2537, started
+      2026-12-07, merged 2026-12-07 as `90ba47ea5`): `TOOL_SQL_MANAGE_TARGETS` + `toolManageHref` in
       `packages/debate-webview/src/lib/tools/tool-storage-overview.ts`. Signed in, "Where each tool saves" shows
       **Manage** for the Reason Editor (`items:docs`), Word Count (`items:wordCountRounds`), Practice vs AI
       (`items:practiceRounds`), AI Judge Decision (`items:judgeDecisions`), Speech Documents (`items:speeches`) and
@@ -22,7 +22,7 @@ is closed as not needed, see that entry.)
       - [x] `bun run typecheck` (33/33) and `bun run build` pass. `bun run test`: 33 failed tests in 26 files, none in
             the changed files — the pre-existing journal-content, docs, videos sidebar, routes, readme-media and
             `storage-key-coverage` failures (spot-checked two on the base commit: same failures).
-      - [ ] Reviewed and merged (In Progress until then).
+      - [x] Reviewed and merged (PR #2537). Workers Builds and Vitest were red on the PR and on `master` alike.
 - [ ] Follow-up (remaining from the 2026-12-06 i follow-up): multi-collection tools (Prep, the video library,
       Coaching) and SQL items across several lists (`/debate` flows + rounds, `/practice/debates`) still get no
       Manage link; needs either a per-tool "primary list" choice (product call) or opening several lists at once.
