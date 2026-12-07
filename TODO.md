@@ -6,7 +6,7 @@ Restore) and Account sync, which left most open follow-ups below with nothing to
 note. The remaining ones need a product or maintainer call (rebuttal redos, `bun.lock`), or are open as PRs
 (#2577 submodule setup note, #2586 settings-only export). The docs still sent readers to the removed sections.
 
-- [x] **Docs stop sending readers to the removed Settings sections** (branch `claude/gifted-babbage-m7y7rm`,
+- [x] **Docs stop sending readers to the removed Settings sections** (branch `claude/gifted-babbage-m7y7rm`, PR #2591,
       started 2026-12-07): 6 feature pages (`ai-coach`, `app-ui`, `gamification`, `rounds`, `team-collaboration`,
       `tournaments-debaters`) now describe the deep link itself ("A link to one … opens it outlined"); 9 dev-docs
       package notes and `setup/app-schema.md` name the saved-data API lists (`/api/settings/saved-data/more/<key>`,
