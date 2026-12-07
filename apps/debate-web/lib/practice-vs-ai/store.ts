@@ -19,7 +19,7 @@
  * and a second copy would just be a redundant write.
  */
 
-import { and, desc, eq, lt, or } from "drizzle-orm"
+import { and, desc, eq, inArray, lt, or } from "drizzle-orm"
 import type {
   DebateMessage,
   DebateStore,
@@ -119,6 +119,38 @@ const SELECTED = {
 }
 
 /**
+ * Forget the saved doc of every round whose linked file is gone — deleted,
+ * moved to a folder row, or no longer the user's — so Debate History offers
+ * **Save as doc** again instead of an **Open saved doc** that can't open.
+ * One `IN (…)` lookup per page, skipped when no round on it has a link. Only
+ * the returned records change; the stored blob is left alone, so a lookup that
+ * fails keeps every link rather than failing the list.
+ */
+export async function dropMissingSavedDocs(
+  db: Awaited<ReturnType<typeof getDBFromContext>>,
+  userId: string,
+  records: DebateVsBotRecord[],
+): Promise<DebateVsBotRecord[]> {
+  const linked = [...new Set(records.flatMap((record) => (record.savedDocId === undefined ? [] : [record.savedDocId])))]
+  if (linked.length === 0) return records
+  let found: Set<number>
+  try {
+    const rows = await db
+      .select({ id: documents.id })
+      .from(documents)
+      .where(and(inArray(documents.id, linked), eq(documents.userId, userId), eq(documents.isFolder, false)))
+    found = new Set(rows.map((row: { id: number }) => row.id))
+  } catch {
+    return records
+  }
+  return records.map((record) => {
+    if (record.savedDocId === undefined || found.has(record.savedDocId)) return record
+    const { savedDocId: _gone, ...rest } = record
+    return rest
+  })
+}
+
+/**
  * Build a store scoped to one signed-in user. Scoping at construction is what
  * keeps every read and write in the handlers from reaching another account's
  * rows — the Go server relied on the same thing via the token's email.
@@ -175,7 +207,7 @@ export function createPracticeVsAiStore(userId: string): DebateStore {
         .where(eq(practiceVsAiDebates.userId, userId))
         .orderBy(desc(practiceVsAiDebates.createdAt), desc(practiceVsAiDebates.id))
         .limit(DEBATE_HISTORY_PAGE_SIZE)
-      return rows.map(rowToRecord)
+      return dropMissingSavedDocs(db, userId, rows.map(rowToRecord))
     },
 
     async listDebatePage(_email, { cursor, limit }) {
@@ -207,9 +239,10 @@ export function createPracticeVsAiStore(userId: string): DebateStore {
         .limit(pageSize + 1)
       const page = rows.slice(0, pageSize)
       const last = page[page.length - 1]
+      const debates = await dropMissingSavedDocs(db, userId, page.map(rowToRecord))
       return rows.length > pageSize && last
-        ? { debates: page.map(rowToRecord), nextCursor: formatDebateCursor(last) }
-        : { debates: page.map(rowToRecord) }
+        ? { debates, nextCursor: formatDebateCursor(last) }
+        : { debates }
     },
 
     async deleteDebate(id) {
