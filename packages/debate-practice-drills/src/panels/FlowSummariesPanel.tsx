@@ -73,7 +73,10 @@
  * that round's card, marks it `aria-current`, and scrolls it into view via
  * `hooks/useLinkedItem.ts`. When no summary for that round is on this device
  * a note says so, and the "Generate from raw speech text" form's Round ID
- * starts as the linked id, so the summary can be made right there.
+ * starts as the linked id, so the summary can be made right there. Both wait
+ * for the shared tool-record sync to pull `flowSummaries`
+ * (`useToolRecordPullStatus`): until then the note says it is looking in your
+ * account, and afterwards whether the account was checked.
  *
  * @module panels/FlowSummariesPanel
  */
@@ -101,6 +104,7 @@ import {
   type FlowSummaryRecord,
 } from "../state/flowSummaries"
 import { useLinkedItem } from "../hooks/useLinkedItem"
+import { useToolRecordPullStatus } from "../hooks/useToolRecordPullStatus"
 import {
   buildFlowSummaryTextFromRows,
   rankUnansweredRowsByStrength,
@@ -159,9 +163,11 @@ export function FlowSummariesPanel({ onSendToPrepNotes, signedInContributorId }:
   const [sendAuthorId, setSendAuthorId] = useState("")
   const [hasEditedSendAuthorId, setHasEditedSendAuthorId] = useState(false)
   const [sentToPrepNotesRoundIds, setSentToPrepNotesRoundIds] = useState<Set<string>>(new Set())
+  const pull = useToolRecordPullStatus("flowSummaries")
   const linked = useLinkedItem<HTMLDivElement>(
     FLOW_SUMMARY_LINK_PARAM,
     records === null ? null : records.map((record) => record.roundId),
+    pull !== "pending",
   )
 
   // A link to a round with no summary here starts the extraction form on that
@@ -398,13 +404,16 @@ export function FlowSummariesPanel({ onSendToPrepNotes, signedInContributorId }:
         </Button>
       </PanelSection>
 
-      {linked.missing && (
+      {(linked.pending || linked.missing) && (
         <p
           role="status"
           className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
         >
-          There's no saved summary for round {linked.linkedId} on this device yet. Generate one above, or open
-          the round's flow and derive it there.
+          {linked.pending
+            ? `Looking for round ${linked.linkedId}'s saved summary in your account…`
+            : pull === "checked"
+              ? `There's no saved summary for round ${linked.linkedId} on this device or in your account. Generate one above, or open the round's flow and derive it there.`
+              : `There's no saved summary for round ${linked.linkedId} on this device yet, and your account couldn't be checked (signed out or offline). Generate one above, or open the round's flow and derive it there.`}
         </p>
       )}
 
