@@ -7,7 +7,7 @@ wait on a product call (Restore UI, rebuttal redos, Restore rules for shared rec
 2026-12-07 as `5a59d503`; the 2026-12-06 f "settings-only export from the Settings header" follow-up is covered by
 #2586's **Download settings only** in Settings → Privacy.)
 
-- [ ] **The Ctrl/Cmd-K palette searches every saved title in the account** (branch `claude/gifted-babbage-dn68qp`,
+- [ ] **The Ctrl/Cmd-K palette searches every saved title in the account** (branch `claude/gifted-babbage-dn68qp`, PR #2598,
       started 2026-12-07): `GET /api/settings/saved-data/recent` takes `?q=` (`parseRecentWorkQuery`: trimmed, ≤ 100
       characters, no control characters, else 400), passed to each kind's `listOwnSavedItems` title search before the
       merge. `GlobalCommandPalette` asks `?limit=8&q=<query>` (`savedWorkSearchUrl`) 200 ms after typing stops, only
@@ -27,7 +27,7 @@ wait on a product call (Restore UI, rebuttal redos, Restore rules for shared rec
             readme-media / admin dashboard, `workspace-imports` and rankings `profile-program-strength` failures, plus
             practice-vs-ai `topic-picker`, videos `team-label` and webview-admin `admin-dashboard`. Those 4 also fail with
             master's `apps/` and `debate-webview` sources checked out. No lint script is configured.
-      - [ ] PR review.
+      - [ ] PR review (PR #2598).
 - [ ] Follow-up: the account-wide search matches the query as one phrase (`titleContains`), while the local match
       needs every word; a word-wise SQL match (`AND` of one `LIKE` per word) would make them agree. Contents still
       aren't searched.
