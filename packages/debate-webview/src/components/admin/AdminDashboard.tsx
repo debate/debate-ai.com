@@ -884,14 +884,6 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
   return (
     <main className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-6 px-4 py-10 lg:flex-row lg:gap-8">
       <aside className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-6 lg:w-[220px] lg:shrink-0 lg:self-start">
-        <div>
-          <h1 className="text-2xl font-semibold">{isAdmin ? "Admin" : "Moderation"}</h1>
-          <p className="text-muted-foreground text-sm">
-            {isAdmin
-              ? "Accounts, videos, the debate card library and imports"
-              : "The published video library, video reports, the round queue, YouTube channel sync and school claims"}
-          </p>
-        </div>
         {/* Narrow screens get a dropdown, as the settings sidebar does. */}
         <div className="lg:hidden">
           <Select value={currentSection.key} onValueChange={(value) => setActiveTab(visibleSections.find((section) => section.key === value)!.tabs[0].key)}>
