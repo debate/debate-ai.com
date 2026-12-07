@@ -102,4 +102,32 @@ describe("CaselistFullDebatesPanel", () => {
     await flush();
     expect(bodyText()).toContain("No synced team pages yet");
   });
+
+  it("finds open full debates across every synced caselist", async () => {
+    const openDebate = {
+      ...DEBATE,
+      caselistSlug: "hspolicy26",
+      caselistLabel: "HS Policy 2026-27",
+      aff: { ...DEBATE.aff, documentId: null, stored: false, cardCount: 0 },
+      neg: { ...DEBATE.neg, documentId: null, stored: false, cardCount: 0 },
+      importableDocumentIds: [],
+      pendingFiles: ["hspolicy26/a.docx", "hspolicy26/n.docx"],
+    };
+    const bodies = install((body) => {
+      if (body.action === "full-debates" && body.openAll) {
+        return jsonResponse({ debates: [openDebate], scannedCaselists: 2 });
+      }
+      if (body.action === "full-debates" && !body.caselist) return jsonResponse({ caselists: LIST });
+      return jsonResponse({ error: "no" }, 500);
+    });
+    mount(<CaselistFullDebatesPanel />);
+    await flush();
+    await clickAsync(button("Find all open full debates"));
+    await flush();
+    expect(bodies.some((body) => body.openAll === true)).toBe(true);
+    expect(bodyText()).toContain("across 2 caselists");
+    expect(bodyText()).toContain("Glenbrooks");
+    expect(bodyText()).toContain("Store all pending files");
+    expect(bodyText()).toContain("HS Policy 2026-27");
+  });
 });
