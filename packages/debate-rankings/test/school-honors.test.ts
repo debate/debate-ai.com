@@ -7,6 +7,7 @@ import { findCedaSchoolTitles } from "../src/sync/ceda-champions";
 import { findBarkleySchoolResults } from "../src/sync/barkley-champions";
 import { CAL_RESULTS, findCalSchoolResults } from "../src/sync/berkeley-champions";
 import { GLENBROOKS_RESULTS, findGlenbrooksSchoolResults, isGlenbrooksTitle } from "../src/sync/glenbrooks-champions";
+import { findHarvardSchoolResults, isHarvardTitle } from "../src/sync/harvard-champions";
 import type { NdtSchoolHistory } from "../src/sync/ndt-school-history";
 import { collegeChampionshipsSince, collegeHonors, highSchoolHonors, honorHint } from "../src/leaderboard/profile/schoolHonors";
 
@@ -20,19 +21,33 @@ describe("highSchoolHonors", () => {
     const glenbrooks = findGlenbrooksSchoolResults(school);
     const barkley = findBarkleySchoolResults(school);
     const cal = findCalSchoolResults(school);
+    const harvard = findHarvardSchoolResults(school);
     const honors = highSchoolHonors(school);
     const g = (place: string) => glenbrooks.filter((r) => r.place === place).length;
     const b = (place: string) => barkley.filter((r) => r.place === place).length;
     const c = (place: string) => cal.filter((r) => r.place === place).length;
+    const h = (place: string) => harvard.filter((r) => r.place === place).length;
     expect(honors.championships.total).toBe(
-      toc.titles + ndca.titles + b("Champion") + c("Champion") + glenbrooks.filter(isGlenbrooksTitle).length,
+      toc.titles +
+        ndca.titles +
+        b("Champion") +
+        c("Champion") +
+        harvard.filter(isHarvardTitle).length +
+        glenbrooks.filter(isGlenbrooksTitle).length,
     );
     expect(honors.finalists.total).toBe(
-      toc.runnerUps + ndca.results.filter((r) => r.place === "Finalist").length + b("Finalist") + c("Finalist") + g("Finalist"),
+      toc.runnerUps +
+        ndca.results.filter((r) => r.place === "Finalist").length +
+        b("Finalist") +
+        c("Finalist") +
+        h("Finalist") +
+        g("Finalist"),
     );
-    expect(honors.topSpeakers.total).toBe(toc.topSpeakers + ndca.topSpeakers + b("Top speaker") + c("Top speaker") + g("Top speaker"));
+    expect(honors.topSpeakers.total).toBe(
+      toc.topSpeakers + ndca.topSpeakers + b("Top speaker") + c("Top speaker") + h("Top speaker") + g("Top speaker"),
+    );
     for (const total of [honors.championships, honors.finalists, honors.topSpeakers]) {
-      expect(total.parts.map((p) => p.label)).toEqual(["TOC", "NDCA", "Barkley", "Cal", "Glenbrooks"]);
+      expect(total.parts.map((p) => p.label)).toEqual(["TOC", "NDCA", "Barkley", "Cal", "Harvard", "Glenbrooks"]);
       expect(total.total).toBe(total.parts.reduce((sum, p) => sum + p.count, 0));
     }
   });
@@ -44,10 +59,19 @@ describe("highSchoolHonors", () => {
     const honors = highSchoolHonors(school);
     expect(honors.championships.parts.find((p) => p.label === "Cal")?.count).toBe(3);
     const barkleyTitles = findBarkleySchoolResults(school).filter((r) => r.place === "Champion").length;
-    expect(honors.championships.total).toBe((toc?.titles ?? 0) + (ndca?.titles ?? 0) + barkleyTitles + 3 + 1);
+    const harvardTitles = findHarvardSchoolResults(school).filter(isHarvardTitle).length;
+    expect(honors.championships.total).toBe((toc?.titles ?? 0) + (ndca?.titles ?? 0) + barkleyTitles + 3 + harvardTitles + 1);
     expect(honorHint(honors.championships)).toContain("3 Cal");
     const nueva = highSchoolHonors("Nueva School");
     expect(nueva.championships.parts.find((p) => p.label === "Cal")?.count).toBe(2);
+  });
+
+  it("counts Harvard National LD and PF wins as championships", () => {
+    const plano = highSchoolHonors("Plano West Senior High School");
+    expect(plano.championships.parts.find((p) => p.label === "Harvard")?.count).toBeGreaterThanOrEqual(3);
+    expect(honorHint(plano.championships)).toContain("Harvard");
+    const durham = highSchoolHonors("Durham Academy");
+    expect(durham.championships.parts.find((p) => p.label === "Harvard")?.count).toBe(3);
   });
 
   it("is all zeros for a school with no national results", () => {
@@ -124,7 +148,7 @@ describe("Barkley Forum honors", () => {
   it("lists the breakdown in tournament order and omits tournaments with none", () => {
     const hint = honorHint(highSchoolHonors("Harvard-Westlake School").championships)!;
     const labels = hint.split(" · ").map((part) => part.split(" ")[1]);
-    const order = ["TOC", "NDCA", "Barkley", "Cal", "Glenbrooks"];
+    const order = ["TOC", "NDCA", "Barkley", "Cal", "Harvard", "Glenbrooks"];
     expect(labels.map((l) => order.indexOf(l))).toEqual([...labels.map((l) => order.indexOf(l))].sort((x, y) => x - y));
     expect(labels).toContain("Barkley");
     expect(highSchoolHonors("Greenhill").championships.parts.map((p) => p.label)).toContain("Barkley");

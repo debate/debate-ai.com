@@ -137,14 +137,23 @@ validation, rules and rewards the app's API routes import by path. Composes `deb
 
 ## debate-predictions
 
-Play-money prediction markets on debates, tournament winners and team rating moves, mounted at
-`/practice/predictions`. The framework-free core: the LMSR pricing engine (`lmsr.ts`), payouts and the rules
-that settle a market from hosted Tabroom ballots, hosted event results or a `debate-rankings-sync-data` rating
-(`settle.ts`), the markets the site opens itself — each division's top five and the season's major tournaments
-(`presets.ts`) — request validation and wire types, a browser client (`debate-predictions/client`), and the D1
-migration for its three tables (`migrations/`, applied by `.github/scripts/migrate-d1.ts`). The page itself
-(`debate-predictions/ui`) is here too and reads team ratings from `debate-rankings`; `debate-webview`
-mounts it and the routes and queries are in `apps/debate-ai.com`.
+Play-money and real-money prediction markets on debates, tournament winners and team rating moves, mounted at
+`/practice/predictions`. The framework-free core: LMSR price discovery (`lmsr.ts`), the Kuest-backed order
+engine facade (`engine.ts`, depending on `kuest-prediction-market`), payouts and the rules that settle a market
+from hosted Tabroom ballots, hosted event results or a `debate-rankings-sync-data` rating (`settle.ts`), the
+markets the site opens itself — each division's top five and the season's major tournaments (`presets.ts`) —
+request validation and wire types, a browser client (`debate-predictions/client`), and the D1 migration for its
+tables (`migrations/`, applied by `.github/scripts/migrate-d1.ts`). The page itself (`debate-predictions/ui`) is
+here too and reads team ratings from `debate-rankings`; `debate-webview` mounts it and the routes and queries
+are in `apps/debate-ai.com`.
+
+## kuest-prediction-market
+
+Package name `@debate-ai/kuest-prediction-market`. Vendored
+[kuest/prediction-market](https://github.com/kuest/prediction-market) engine modules (order amounts, micro-unit
+money math, binary outcome helpers) pinned by `upstream.json`. Used by `debate-predictions` for play and
+real-money fills; Debate AI does not run Kuest's on-chain CLOB. See that package's `LICENSE` (Modified MIT with
+Commons Clause).
 
 ## debate-qwksearch
 

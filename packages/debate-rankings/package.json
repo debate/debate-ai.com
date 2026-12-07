@@ -379,6 +379,8 @@
     "./src/sync/college-participants.ts": "./src/sync/college-participants.ts",
     "./src/sync/glenbrooks-champions": "./src/sync/glenbrooks-champions.ts",
     "./src/sync/glenbrooks-champions.ts": "./src/sync/glenbrooks-champions.ts",
+    "./src/sync/harvard-champions": "./src/sync/harvard-champions.ts",
+    "./src/sync/harvard-champions.ts": "./src/sync/harvard-champions.ts",
     "./src/sync/head-to-head-history-cli": "./src/sync/head-to-head-history-cli.ts",
     "./src/sync/head-to-head-history-cli.ts": "./src/sync/head-to-head-history-cli.ts",
     "./src/sync/head-to-head-history": "./src/sync/head-to-head-history.ts",

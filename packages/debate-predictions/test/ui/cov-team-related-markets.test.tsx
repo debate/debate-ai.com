@@ -22,6 +22,7 @@ const ratingMarket = (over: Partial<PredictionMarket> = {}): PredictionMarket =>
   title: "Will Falk & Sabnani's rating rise?",
   kind: "rating",
   status: "open",
+  currency: "play",
   closesAt: Math.floor(Date.now() / 1000) + 86400,
   description: "",
   createdAt: 0,
@@ -45,7 +46,10 @@ const ratingMarket = (over: Partial<PredictionMarket> = {}): PredictionMarket =>
 
 const board = (markets: PredictionMarket[]): PredictionBoardResponse => ({
   viewer: null,
-  wallet: { balance: 100, grantedAt: 0 },
+  currency: "play",
+  wallet: { balance: 100, grantedAt: 0, currency: "play" },
+  topUps: [],
+  topUpsEnabled: false,
   markets,
   leaders: [],
 })

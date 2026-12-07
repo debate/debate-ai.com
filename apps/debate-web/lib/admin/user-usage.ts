@@ -13,6 +13,7 @@ import {
   savedWordCountRounds,
   session,
   user,
+  userSettings,
 } from "@/lib/database/schema";
 
 type AdminDB = Awaited<ReturnType<typeof getDBFromContext>>;
@@ -97,6 +98,9 @@ const SORT_EXPRESSIONS: Record<string, SQL | AnySQLiteColumn> = {
   lastActive: lastActiveExpression,
   sessions: sessionsExpression,
   total: totalExpression,
+  colorTheme: userSettings.colorTheme,
+  themeMode: userSettings.themeMode,
+  fontFamily: userSettings.fontFamily,
   ...usageExpressions,
 };
 
@@ -146,9 +150,13 @@ export async function loadUserUsagePage(db: AdminDB, options: UserUsageQuery) {
         lastActiveSeconds: lastActiveExpression,
         sessions: sessionsExpression,
         total: totalExpression,
+        colorTheme: userSettings.colorTheme,
+        themeMode: userSettings.themeMode,
+        fontFamily: userSettings.fontFamily,
         ...usageExpressions,
       })
       .from(user)
+      .leftJoin(userSettings, eq(userSettings.userId, user.id))
       .where(where)
       // `user.id` breaks ties so pagination stays stable when many rows share
       // a sort value — every usage counter is 0 for a brand-new account.
@@ -186,9 +194,13 @@ export async function loadUserUsage(db: AdminDB, id: string) {
       lastActiveSeconds: lastActiveExpression,
       sessions: sessionsExpression,
       total: totalExpression,
+      colorTheme: userSettings.colorTheme,
+      themeMode: userSettings.themeMode,
+      fontFamily: userSettings.fontFamily,
       ...usageExpressions,
     })
     .from(user)
+    .leftJoin(userSettings, eq(userSettings.userId, user.id))
     .where(eq(user.id, id))
     .limit(1);
 

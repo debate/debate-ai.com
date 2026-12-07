@@ -8,13 +8,14 @@ import { FeaturedMarkets } from "../../src/ui/FeaturedMarkets"
 import { bodyText, button, cleanup, mount } from "../helpers/dom"
 import type { PredictionMarket, PredictionWallet } from "../../src/types"
 
-const wallet: PredictionWallet | null = { balance: 1000, grantedAt: 0 }
+const wallet: PredictionWallet | null = { balance: 1000, grantedAt: 0, currency: "play" }
 
 const market = (over: Partial<PredictionMarket> = {}): PredictionMarket => ({
   id: "m1",
   title: "Test market",
   kind: "debate",
   status: "open",
+  currency: "play",
   closesAt: Date.now() / 1000 + 3600,
   description: "",
   createdAt: 0,

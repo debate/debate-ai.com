@@ -4,12 +4,14 @@
  * `lib/database/schema.ts`. Pricing, payouts, validation and the settlement
  * rules are the `debate-predictions` package; this file only moves rows.
  *
- * ## Points are play money
+ * ## Play money and real money
  *
- * Every account gets `STARTING_BALANCE` points once, the first time it opens
- * the markets. Nothing buys more and nothing cashes out; a balance moves only
- * by a bet, a payout or a refund. Guest (anonymous) accounts can browse but
- * get no wallet.
+ * Every market is currency-scoped (`play` or `usd`). Play-money markets use
+ * `prediction_wallets`: every account gets `STARTING_BALANCE` points once on
+ * first visit; nothing buys more and nothing cashes out. Real-money markets
+ * debit and credit the shared file-market `wallets` balance in US cents,
+ * funded with the site's $10 Stripe Payment Link. Guest accounts can browse
+ * but get no wallet.
  *
  * ## Why every write is guarded
  *
@@ -45,9 +47,9 @@ import {
   decidePanel,
   decideRating,
   entryOutcomeId,
+  fillMarketBuy,
   lmsrPrices,
   majorSourcePrefix,
-  lmsrSharesForStake,
   parsePresetId,
   positionsFromBets,
   readStoredArray,
@@ -55,6 +57,7 @@ import {
   settlePayouts,
   type Decision,
   type EventResultSet,
+  type MarketCurrency,
   type MarketOutcome,
   type MarketPerson,
   type MarketSource,
@@ -66,6 +69,7 @@ import {
   type TabroomEventOption,
   type TabroomPanelOption,
 } from "@debate-ai/predictions";
+import { credit as creditCashWallet, debit as debitCashWallet, ensureWallet as ensureCashWallet } from "@/lib/market/queries";
 
 import type { getDBFromContext } from "@/lib/database/context";
 import { findChampion, loadChampionResults, type ChampionResult } from "./champions";
@@ -75,6 +79,7 @@ import {
   predictionMarkets,
   predictionWallets,
   user,
+  wallets,
   type PredictionMarketRow,
 } from "@/lib/database/schema";
 
@@ -144,8 +149,16 @@ async function hydratePeople(db: Db, ids: Iterable<string | null>): Promise<Map<
 // Wallets
 // ---------------------------------------------------------------------------
 
-/** The account's wallet, granting the starting balance the first time. */
-export async function ensureWallet(db: Db, userId: string): Promise<PredictionWallet> {
+/** The account's wallet for `currency`, granting play-money points the first time. */
+export async function ensureWallet(
+  db: Db,
+  userId: string,
+  currency: MarketCurrency = "play",
+): Promise<PredictionWallet> {
+  if (currency === "usd") {
+    const cash = await ensureCashWallet(db, userId);
+    return { balance: cash.balanceCents, grantedAt: 0, currency: "usd" };
+  }
   const read = async () =>
     (
       await db
@@ -163,11 +176,12 @@ export async function ensureWallet(db: Db, userId: string): Promise<PredictionWa
       .onConflictDoNothing();
     row = await read();
   }
-  return { balance: row!.balance, grantedAt: toWireTime(row!.grantedAt) };
+  return { balance: row!.balance, grantedAt: toWireTime(row!.grantedAt), currency: "play" };
 }
 
-/** Takes `amount` from the wallet if it holds that much; `false` when it does not. */
-async function debitWallet(db: Db, userId: string, amount: number): Promise<boolean> {
+/** Takes `amount` from the wallet for `currency`; `false` when it does not cover it. */
+async function debitWallet(db: Db, userId: string, amount: number, currency: MarketCurrency): Promise<boolean> {
+  if (currency === "usd") return debitCashWallet(db, userId, amount);
   const rows = await db
     .update(predictionWallets)
     .set({ balance: sql`${predictionWallets.balance} - ${amount}`, updatedAt: new Date() })
@@ -176,16 +190,34 @@ async function debitWallet(db: Db, userId: string, amount: number): Promise<bool
   return rows.length > 0;
 }
 
-async function creditWallet(db: Db, userId: string, amount: number): Promise<void> {
+async function creditWallet(db: Db, userId: string, amount: number, currency: MarketCurrency): Promise<void> {
   if (amount <= 0) return;
+  if (currency === "usd") {
+    await creditCashWallet(db, userId, amount);
+    return;
+  }
   await db
     .update(predictionWallets)
     .set({ balance: sql`${predictionWallets.balance} + ${amount}`, updatedAt: new Date() })
     .where(eq(predictionWallets.userId, userId));
 }
 
-/** The richest wallets, highest first. */
-export async function listLeaders(db: Db): Promise<PredictionLeader[]> {
+function marketCurrency(row: Pick<PredictionMarketRow, "currency">): MarketCurrency {
+  return row.currency === "usd" ? "usd" : "play";
+}
+
+/** The richest wallets for `currency`, highest first. */
+export async function listLeaders(db: Db, currency: MarketCurrency = "play"): Promise<PredictionLeader[]> {
+  if (currency === "usd") {
+    const rows: { id: string; name: string; image: string | null; balance: number }[] = await db
+      .select({ id: user.id, name: user.name, image: user.image, balance: wallets.balanceCents })
+      .from(wallets)
+      .innerJoin(user, eq(user.id, wallets.userId))
+      .where(sql`${wallets.balanceCents} > 0`)
+      .orderBy(desc(wallets.balanceCents), asc(wallets.userId))
+      .limit(LEADER_LIMIT);
+    return rows.map((row) => ({ id: row.id, name: row.name, imageUrl: row.image ?? null, balance: row.balance }));
+  }
   const rows: { id: string; name: string; image: string | null; balance: number }[] = await db
     .select({ id: user.id, name: user.name, image: user.image, balance: predictionWallets.balance })
     .from(predictionWallets)
@@ -225,6 +257,7 @@ function toMarket(
     title: row.title,
     description: row.description,
     status: row.status as PredictionMarket["status"],
+    currency: marketCurrency(row),
     outcomes: outcomes.map((outcome, index) => ({ ...outcome, price: prices[index] ?? 0, shares: shares[index] ?? 0 })),
     liquidity: row.liquidity,
     closesAt: toWireTime(row.closesAt),
@@ -280,19 +313,23 @@ async function toMarkets(db: Db, rows: PredictionMarketRow[], viewer: MarketView
   return rows.map((row) => toMarket(row, people, viewer, bets.filter((bet) => bet.marketId === row.id)));
 }
 
-/** Open markets (closing soonest first), then recently settled ones. */
-export async function listMarkets(db: Db, viewer: MarketViewer | null): Promise<PredictionMarket[]> {
+/** Open markets (closing soonest first), then recently settled ones, for one currency. */
+export async function listMarkets(
+  db: Db,
+  viewer: MarketViewer | null,
+  currency: MarketCurrency = "play",
+): Promise<PredictionMarket[]> {
   const [open, settled] = await Promise.all([
     db
       .select()
       .from(predictionMarkets)
-      .where(eq(predictionMarkets.status, "open"))
+      .where(and(eq(predictionMarkets.status, "open"), eq(predictionMarkets.currency, currency)))
       .orderBy(asc(predictionMarkets.closesAt))
       .limit(OPEN_LIMIT),
     db
       .select()
       .from(predictionMarkets)
-      .where(ne(predictionMarkets.status, "open"))
+      .where(and(ne(predictionMarkets.status, "open"), eq(predictionMarkets.currency, currency)))
       .orderBy(desc(predictionMarkets.resolvedAt))
       .limit(SETTLED_LIMIT),
   ]);
@@ -310,12 +347,22 @@ export async function getMarket(db: Db, marketId: string, viewer: MarketViewer |
   return row ? (await toMarkets(db, [row], viewer))[0] : null;
 }
 
-/** How many open markets an account has created. */
-export async function countOpenMarketsBy(db: Db, creatorId: string): Promise<number> {
+/** How many open markets an account has created in `currency`. */
+export async function countOpenMarketsBy(
+  db: Db,
+  creatorId: string,
+  currency: MarketCurrency = "play",
+): Promise<number> {
   const [row] = await db
     .select({ count: sql<number>`count(*)` })
     .from(predictionMarkets)
-    .where(and(eq(predictionMarkets.creatorId, creatorId), eq(predictionMarkets.status, "open")));
+    .where(
+      and(
+        eq(predictionMarkets.creatorId, creatorId),
+        eq(predictionMarkets.status, "open"),
+        eq(predictionMarkets.currency, currency),
+      ),
+    );
   return Number(row?.count ?? 0);
 }
 
@@ -332,6 +379,7 @@ export async function insertMarket(
     outcomes: MarketOutcome[];
     source: MarketSource;
     closesAt: number;
+    currency?: MarketCurrency;
   },
 ): Promise<void> {
   await db.insert(predictionMarkets).values({
@@ -341,6 +389,7 @@ export async function insertMarket(
     description: input.description,
     creatorId: input.creatorId,
     status: "open",
+    currency: input.currency ?? "play",
     outcomes: JSON.stringify(input.outcomes),
     shares: JSON.stringify(input.outcomes.map(() => 0)),
     liquidity: DEFAULT_LIQUIDITY,
@@ -379,11 +428,16 @@ export async function placeBet(
   const index = outcomes.findIndex((outcome) => outcome.id === outcomeId);
   if (index === -1) throw new BetRefused("Pick an outcome to bet on.", 400);
   const shares = readStoredArray<number>(market.shares, outcomes.map(() => 0));
-  const bought = lmsrSharesForStake(shares, market.liquidity, index, stake);
+  const currency = marketCurrency(market);
+  const fill = fillMarketBuy(shares, market.liquidity, index, stake, currency);
+  const bought = fill.shares;
   if (!(bought > 0) || !Number.isFinite(bought)) throw new BetRefused("That bet is too small to buy any shares.", 400);
 
-  if (!(await debitWallet(db, userId, stake))) {
-    throw new BetRefused("You don't have enough points for that bet.", 409);
+  if (!(await debitWallet(db, userId, stake, currency))) {
+    throw new BetRefused(
+      currency === "usd" ? "You don't have enough wallet balance for that bet." : "You don't have enough points for that bet.",
+      409,
+    );
   }
 
   const next = shares.slice();
@@ -404,7 +458,7 @@ export async function placeBet(
     )
     .returning({ id: predictionMarkets.id });
   if (moved.length === 0) {
-    await creditWallet(db, userId, stake);
+    await creditWallet(db, userId, stake, currency);
     throw new BetRefused("The odds moved while you were betting. Check the new price and try again.", 409);
   }
 
@@ -440,9 +494,10 @@ export async function settleMarket(
       resolutionNote: note || null,
     })
     .where(and(eq(predictionMarkets.id, marketId), eq(predictionMarkets.status, "open")))
-    .returning({ title: predictionMarkets.title, outcomes: predictionMarkets.outcomes });
+    .returning({ title: predictionMarkets.title, outcomes: predictionMarkets.outcomes, currency: predictionMarkets.currency });
   if (claimed.length === 0) return false;
 
+  const currency = marketCurrency(claimed[0]);
   const bets: { id: string; userId: string; outcomeId: string; stake: number; shares: number }[] = await db
     .select({
       id: predictionBets.id,
@@ -455,7 +510,7 @@ export async function settleMarket(
     .where(eq(predictionBets.marketId, marketId));
 
   const owed = settlePayouts(bets, winner);
-  for (const [userId, amount] of owed) await creditWallet(db, userId, amount);
+  for (const [userId, amount] of owed) await creditWallet(db, userId, amount, currency);
 
   // Record each bet's share of its owner's payout: the per-person total is
   // what was credited, so the remainder lands on that person's last bet.
@@ -475,6 +530,7 @@ export async function settleMarket(
   const bettors = [...new Set(bets.map((bet) => bet.userId))];
   if (bettors.length > 0) {
     const now = new Date();
+    const unit = currency === "usd" ? "cents" : "points";
     await db.insert(notifications).values(
       bettors.map((userId) => {
         const amount = owed.get(userId) ?? 0;
@@ -484,8 +540,8 @@ export async function settleMarket(
           title: winner === null ? `Market voided: ${title}` : `Market settled: ${title}`,
           body:
             winner === null
-              ? `Your ${amount} points were refunded.`
-              : `${winnerLabel ?? "The result is in"}. ${amount > 0 ? `You won ${amount} points.` : "Your bet didn't pay out."}`,
+              ? `Your ${amount} ${unit} were refunded.`
+              : `${winnerLabel ?? "The result is in"}. ${amount > 0 ? `You won ${amount} ${unit}.` : "Your bet didn't pay out."}`,
           link: PREDICTIONS_LINK,
           createdAt: now,
         };
