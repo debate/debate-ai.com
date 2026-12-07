@@ -72,7 +72,7 @@ describe("relativeTime", () => {
 
 describe("parseRecentWork", () => {
   it("keeps well-formed items and drops malformed ones", () => {
-    const body = { items: [...ITEMS, { id: "x", kind: "docs", title: "t", updatedAt: "", href: "/" }, { id: 1, kind: "drills", title: "t", updatedAt: "", href: "/" }, { id: 2, kind: "docs", title: "t", updatedAt: "", href: null }, null] };
+    const body = { items: [...ITEMS, { id: "x", kind: "docs", title: "t", updatedAt: "", href: "/" }, { id: 1, kind: "toolRecords", title: "t", updatedAt: "", href: "/" }, { id: 2, kind: "docs", title: "t", updatedAt: "", href: null }, null] };
     expect(parseRecentWork(body)).toEqual(ITEMS);
   });
 

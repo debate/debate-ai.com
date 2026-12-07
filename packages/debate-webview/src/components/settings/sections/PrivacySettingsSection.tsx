@@ -12,7 +12,8 @@
  * before sharing a recording. Deletion requests go to
  * `/api/settings/privacy/deletion-requests`, where an admin works them.
  * Downloads are plain links to `GET /api/settings/saved-data?export=…`
- * (`DATA_EXPORT_LINKS`), which answers 401 when signed out.
+ * (`DATA_EXPORT_LINKS`), which answers 401 when signed out; under them,
+ * `RestoreFromDownload` posts a downloaded file back to Restore.
  *
  * @module components/settings/sections/PrivacySettingsSection
  */
@@ -31,6 +32,7 @@ import {
   type DeletionScope,
   type RecordingPrivacy,
 } from "../../../lib/privacy/recording-release"
+import { RestoreFromDownload } from "./RestoreFromDownload"
 
 interface DeletionRequest {
   id: number
@@ -484,8 +486,9 @@ export const DATA_EXPORT_LINKS: readonly DataExportLink[] = [
 ]
 
 /**
- * Links to download a copy of the data saved to the account. Signed out it
- * only says to sign in: the exports need a session.
+ * Links to download a copy of the data saved to the account, and a control
+ * to restore one of those files. Signed out it only says to sign in: the
+ * exports and Restore need a session.
  */
 function DataDownloadBox({ signedIn }: { signedIn: boolean }) {
   return (
@@ -506,13 +509,14 @@ function DataDownloadBox({ signedIn }: { signedIn: boolean }) {
               </li>
             ))}
           </ul>
+          <RestoreFromDownload />
         </>
       ) : (
         <p style={{ margin: 0, fontSize: 13 }}>
           <Link href="/login" style={{ textDecoration: "underline" }}>
             Sign in
           </Link>{" "}
-          to download a copy of the data saved to your account.
+          to download a copy of the data saved to your account, or restore one.
         </p>
       )}
     </section>

@@ -161,6 +161,10 @@ export const CLIENT_ROUTES: AppRoute[] = [
   { pattern: "/videos/mini/[id]", load: () => import("./_client/VideoMiniRoute") },
   { pattern: "/videos/live/[id]", load: () => import("./_client/LiveRoundRoute") },
   { pattern: "/videos/playlists/[id]", load: () => import("./_client/SharedPlaylistRoute") },
+  // Organization pages and posts (`/org/<slug>`, linked from News).
+  { pattern: "/org/[slug]", load: () => import("./_client/OrgHomeRoute") },
+  { pattern: "/org/[slug]/posts/[postSlug]", load: () => import("./_client/OrgPostRoute") },
+  { pattern: "/org/[slug]/manage", load: () => import("./_client/OrgManageRoute") },
   // A round's short address is served by `/[username]/[...path]` below, which
   // hands it to the same watch page; this is the web app's own server route.
   { pattern: "/videos/code/[code]/[...segments]", load: () => import("./_client/VideoWatchRoute") },

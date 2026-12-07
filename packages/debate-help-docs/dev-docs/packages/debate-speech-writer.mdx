@@ -44,9 +44,18 @@ material in your account…" instead of the "not here" note; after that the
 material the search or tag filter hides shows its own note.
 Tests: `test/CoachMaterialsPanel.deep-link.test.tsx`.
 
-Known gaps: the Coach Workspace hub (`CoachHub`, `/coaching`) mounts the same
-panel without the prop, so a link only works on the Materials tab. A material
-waiting for review is outlined in the main list, not in **Pending review**.
+The Coach Workspace hub (`CoachHub`, the Coaching page's first tab) mounts the
+same panel on its Coaching stage and passes the same `?material=`, so
+`/coaching?stage=coaching&material=<id>` works too; a material link with no
+`?stage=` opens that stage. On the page itself, `preferredCoachingSection`
+picks the tab for a URL with no `?section=`: a stage (`?stage=` or a legacy
+stage in `?section=`) opens the Coach Workspace, a bare `?material=` opens
+Materials, ahead of the remembered tab. Tests:
+`@debate-ai/webview`'s `test/components/coach/coaching-material-deep-link.test.tsx`
+and the "coach material deep link" cases in `cov-app-coach-hub.test.tsx`.
+
+Known gaps: a material waiting for review is outlined in the main list, not in
+**Pending review**.
 
 ## Package layout
 
