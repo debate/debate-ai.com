@@ -1,3 +1,30 @@
+# Account data & tool integration (scheduled run, 2026-12-07)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the rest of the 2026-12-06 n follow-up ("note before the merge settles") for this package's own merges;
+PR #2528 has `CoachMaterialsPanel`, and PR #2529 the deleted-doc follow-up.
+
+- [ ] **Practice-rounds deep links wait for the account merge** (branch `claude/gifted-babbage-sczgcj`, PR #2532,
+      started 2026-12-07): `useDrillSets`, `useWordCountRounds` and `useCustomOpponentPersonaLibrary` return
+      `settled`; `debate-practice-drills`' `useLinkedItem(param, ids, settled)` adds `pending`. `DrillSetsPanel`
+      (`?drillSet=`), `WordCountRoundsPanel` (`?round=`) and the persona library (`?personaEntry=`) say "Looking for
+      the linked … in your account…" while pending, and the final note says whether the account was checked.
+      - [x] Acceptance: an id the merge brings in never flashes the missing note; an id nowhere shows the note only
+            after the merge; signed-out/failed merge says the account wasn't checked; panels with no merge unchanged.
+      - [x] Tests: `test/deep-link-account-merge.test.tsx` (12; 9 fail without the fix), `test/useLinkedItem.settled.test.tsx`
+            (5; 5 fail without the fix).
+      - [x] Docs: dev-docs `packages/debate-practice-drills.mdx` (new section + Known gap), `features/rounds.mdx`,
+            `features/tournaments-debaters.mdx`.
+      - [x] `bun run typecheck` (33/33, after importing the missing `PLAYLIST_ID_MAX` in `saved-tool-record-items.test.ts`)
+            and `bun run build` (5/5) pass; `bun run test` has 31 failing files, none in `debate-practice-drills`
+            (missing `content/journal` and `ld-ethics.mdx`, rankings, videos sidebar, webview — tracked below).
+      - [ ] Reviewed and merged (In Progress until then).
+- [ ] Follow-up: `VulnerabilityChartsPanel` (`?outcomeRound=`) and `FlowSummariesPanel` (`/summaries?round=`) still
+      show their note before the shared tool-record sync (`debate-search-evidence` `account-sync`) settles — it has
+      no completion signal a panel can read. Needs that sync to expose a "first pull finished" event or promise.
+- [ ] Follow-up: `bun run test` needs `git submodule update --init` (`packages/debate-rankings-sync-data`), else
+      ~280 more files fail to resolve `debate-rankings` imports; worth a note in the dev-docs setup page.
+
 # Account data & tool integration (scheduled run, 2026-12-06 h)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
