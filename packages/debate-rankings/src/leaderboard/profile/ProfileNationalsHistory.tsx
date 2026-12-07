@@ -8,6 +8,10 @@
  * top speakers and NDCA titles, elim finishes and top speakers; zero counts
  * are left out. Speaker places below first aren't listed: they only score in
  * the all-seasons NDT points. Renders nothing for a school with neither record.
+ *
+ * When the school also has a program-strength chart, {@link ProfileSchoolStrength}
+ * folds this list into the sidebar beside the chart; this card is only the
+ * fallback for schools with nationals finishes but no strength series.
  * @module leaderboard/profile/ProfileNationalsHistory
  */
 
@@ -19,26 +23,11 @@ import { Trophy } from "lucide-react"
 import { isGlenbrooksTitle } from "../../sync/glenbrooks-champions"
 import { Badge } from "../ui/primitives/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/primitives/card"
-import { schoolNationals } from "./nationalsHistory"
+import { schoolNationals, type NationalsRow, type SchoolNationals } from "./nationalsHistory"
 import { teamHref } from "./rankingProfileHelpers"
 
-type Tournament = "TOC" | "NDCA" | "Barkley" | "Cal" | "Glenbrooks"
-
-/** One listed finish, from either tournament. */
-interface NationalsRow {
-  tournament: Tournament
-  year: number
-  event: string
-  place: string
-  label: string
-  competitors: string
-  formerName?: string
-  /** The source doesn't settle the result (Glenbrooks rows marked probable). */
-  probable?: boolean
-}
-
 /** Short event names for the row tag. */
-const EVENT_SHORT: Record<string, string> = {
+export const NATIONALS_EVENT_SHORT: Record<string, string> = {
   Policy: "Policy",
   "Lincoln-Douglas": "LD",
   "Public Forum": "PF",
@@ -60,7 +49,7 @@ function placeVariant(place: string): "default" | "secondary" | "outline" {
   return "secondary"
 }
 
-const TOURNAMENT_TAG: Record<Tournament, string> = {
+export const NATIONALS_TOURNAMENT_TAG: Record<NationalsRow["tournament"], string> = {
   TOC: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
   NDCA: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
   Barkley: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
@@ -77,14 +66,11 @@ function count(n: number, one: string, many: string): string | null {
 }
 
 /**
- * @param props.school - School name as the rankings spell it.
+ * Compact title / runner-up / speaker counts for the school's nationals card
+ * and the merged program-strength sidebar. Zero counts are left out.
  */
-export function ProfileNationalsHistory({ school }: { school: string }) {
-  const { toc, ndca, barkley, cal, glenbrooks, rows } = useMemo(() => schoolNationals(school), [school])
-
-  if (rows.length === 0) return null
-
-  const showEvent = new Set(rows.map((r) => r.event)).size > 1
+export function nationalsStatsLine(nationals: SchoolNationals): string | null {
+  const { toc, ndca, barkley, cal, glenbrooks } = nationals
   const barkleyTitles = barkley.filter((r) => r.place === "Champion").length
   const calTitles = cal.filter((r) => r.place === "Champion").length
   const glenbrooksTitles = glenbrooks.filter(isGlenbrooksTitle).length
@@ -99,6 +85,67 @@ export function ProfileNationalsHistory({ school }: { school: string }) {
     count(calTitles, "Cal title", "Cal titles"),
     count(glenbrooksTitles, "Glenbrooks title", "Glenbrooks titles"),
   ].filter((s): s is string => s !== null)
+  return stats.length ? stats.join(" · ") : null
+}
+
+/**
+ * One nationals finish row. When `showYear` is false (grouped under a season
+ * heading), the year column is omitted.
+ */
+export function NationalsFinishRow({
+  row,
+  school,
+  showEvent,
+  showYear = true,
+}: {
+  row: NationalsRow
+  school: string
+  showEvent: boolean
+  showYear?: boolean
+}) {
+  return (
+    <li className="flex flex-wrap items-baseline gap-x-2">
+      {showYear && <span className="w-10 shrink-0 tabular-nums text-foreground">{row.year}</span>}
+      <span
+        className={`rounded px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide ${NATIONALS_TOURNAMENT_TAG[row.tournament]}`}
+      >
+        {row.tournament}
+      </span>
+      {showEvent && (
+        <span className="text-xs text-muted-foreground">{NATIONALS_EVENT_SHORT[row.event] ?? row.event}</span>
+      )}
+      <Badge variant={placeVariant(row.place)} className="text-xs">
+        {row.label}
+      </Badge>
+      {row.competitors.trim() ? (
+        <Link
+          href={teamHref({ school, name: row.competitors })}
+          className="text-foreground hover:underline underline-offset-4"
+        >
+          {row.competitors}
+        </Link>
+      ) : null}
+      {row.formerName && <span className="text-xs text-muted-foreground">as {row.formerName}</span>}
+      {row.probable && (
+        <span className="text-xs italic text-muted-foreground" title="Inferred from the source, not confirmed">
+          probable
+        </span>
+      )}
+    </li>
+  )
+}
+
+/**
+ * @param props.school - School name as the rankings spell it.
+ */
+export function ProfileNationalsHistory({ school }: { school: string }) {
+  const nationals = useMemo(() => schoolNationals(school), [school])
+  const { rows } = nationals
+
+  if (rows.length === 0) return null
+
+  const showEvent = new Set(rows.map((r) => r.event)).size > 1
+  const stats = nationalsStatsLine(nationals)
 
   return (
     <Card className="mt-4">
@@ -107,40 +154,17 @@ export function ProfileNationalsHistory({ school }: { school: string }) {
           <Trophy className="h-4 w-4" aria-hidden />
           {NATIONALS_SECTION_TITLE}
         </CardTitle>
-        {stats.length > 0 && <p className="text-sm tabular-nums text-foreground">{stats.join(" · ")}</p>}
+        {stats && <p className="text-sm tabular-nums text-foreground">{stats}</p>}
       </CardHeader>
       <CardContent>
         <ul className="space-y-0.5 text-sm">
           {rows.map((row, i) => (
-            <li
+            <NationalsFinishRow
               key={`${row.tournament}-${row.year}-${row.event}-${row.label}-${row.competitors}-${i}`}
-              className="flex flex-wrap items-baseline gap-x-2"
-            >
-              <span className="w-10 shrink-0 tabular-nums text-foreground">{row.year}</span>
-              <span
-                className={`rounded px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide ${TOURNAMENT_TAG[row.tournament]}`}
-              >
-                {row.tournament}
-              </span>
-              {showEvent && <span className="text-xs text-muted-foreground">{EVENT_SHORT[row.event] ?? row.event}</span>}
-              <Badge variant={placeVariant(row.place)} className="text-xs">
-                {row.label}
-              </Badge>
-              {row.competitors.trim() ? (
-                <Link
-                  href={teamHref({ school, name: row.competitors })}
-                  className="text-foreground hover:underline underline-offset-4"
-                >
-                  {row.competitors}
-                </Link>
-              ) : null}
-              {row.formerName && <span className="text-xs text-muted-foreground">as {row.formerName}</span>}
-              {row.probable && (
-                <span className="text-xs italic text-muted-foreground" title="Inferred from the source, not confirmed">
-                  probable
-                </span>
-              )}
-            </li>
+              row={row}
+              school={school}
+              showEvent={showEvent}
+            />
           ))}
         </ul>
       </CardContent>

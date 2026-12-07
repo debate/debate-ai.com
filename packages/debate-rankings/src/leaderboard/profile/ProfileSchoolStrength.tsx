@@ -4,11 +4,14 @@
  * chart of the school's score for every season from its first TOC, NDCA, Cal
  * or Glenbrooks finish (or
  * 2015-16, when ranked seasons begin) to now (by event), and
- * the best one or two ranked entries per event behind each season's score.
- * Finished seasons come from `/api/rankings/school-seasons`; the current one
+ * one sidebar list that merges national championship finishes (TOC, NDCA,
+ * Barkley, Cal, Glenbrooks) with the best one or two ranked entries per event
+ * behind each season's score. Finished seasons come from
+ * `/api/rankings/school-seasons`; the current one
  * from the rankings the page has loaded. Scoring is
- * {@link HS_STRENGTH_WEIGHTS}, printed under the chart. Renders nothing for a
- * school with no ranked season and no national finish since 2015-16.
+ * {@link HS_STRENGTH_WEIGHTS}, printed under the chart. Renders the standalone
+ * nationals card when the school has championship finishes but no strength
+ * series; otherwise nothing.
  * @module leaderboard/profile/ProfileSchoolStrength
  */
 
@@ -28,9 +31,7 @@ import {
   fetchSchoolSeasons,
   schoolSeasonScores,
   schoolSeasonsFromEntries,
-  type SchoolSeasonEvent,
   type SchoolSeasonsResult,
-  type SchoolStrengthEventRanks,
   type SchoolStrengthRank,
   type SchoolStrengthSeason,
 } from "../../index"
@@ -41,6 +42,12 @@ import { StatTile } from "./StatTile"
 import { CaselistSyncButton, type CaselistSyncTarget } from "./CaselistSyncButton"
 import { seasonLabel } from "./programStrength"
 import { highSchoolHonors, honorHint } from "./schoolHonors"
+import { schoolNationals, type NationalsRow } from "./nationalsHistory"
+import {
+  NationalsFinishRow,
+  ProfileNationalsHistory,
+  nationalsStatsLine,
+} from "./ProfileNationalsHistory"
 import { teamHref, type ProfileEntry } from "./rankingProfileHelpers"
 
 const DEBATE_EVENTS = new Set<string>(SCHOOL_SEASON_FORMATS.map((f) => f.event))
@@ -106,51 +113,98 @@ function TeamEntry({ href, children }: { href: string; children: ReactNode }) {
   )
 }
 
-/** The seasons the history list shows, newest first. */
-function historySeasons(series: readonly SchoolStrengthSeason[]): SchoolStrengthSeason[] {
+/** One year in the merged sidebar: championships and/or best ranked entries. */
+interface HistoryYear {
+  year: number
+  season: SchoolStrengthSeason | null
+  nationals: NationalsRow[]
+}
+
+/** Seasons the strength series already surfaces (ranked entries or points). */
+function strengthHistorySeasons(series: readonly SchoolStrengthSeason[]): SchoolStrengthSeason[] {
   return series.filter((season) => season.seasons.length || season.total > 0).reverse()
 }
 
 /**
- * Each season's best entries per event, newest first, each linked to its team
- * page. The list scrolls inside a height cap (shorter on wide screens, where it
- * sits beside the chart) so a long history never outgrows the chart.
+ * Newest-first years that have championship finishes and/or best ranked
+ * entries — the union of the strength series and the nationals list.
  */
-function BestEntriesBySeason({
-  seasons,
+function mergeHistoryYears(
+  series: readonly SchoolStrengthSeason[],
+  nationals: readonly NationalsRow[],
+): HistoryYear[] {
+  const byYear = new Map<number, HistoryYear>()
+  for (const season of strengthHistorySeasons(series)) {
+    byYear.set(season.year, { year: season.year, season, nationals: [] })
+  }
+  for (const row of nationals) {
+    const existing = byYear.get(row.year)
+    if (existing) existing.nationals.push(row)
+    else byYear.set(row.year, { year: row.year, season: null, nationals: [row] })
+  }
+  return [...byYear.values()].sort((a, b) => b.year - a.year)
+}
+
+/**
+ * Championships (TOC, NDCA, Barkley, Cal, Glenbrooks) and best ranked entries
+ * in one scrollable list beside the chart. Years with only nationals finishes
+ * (before ranked seasons, or with no Elo top-100) still appear.
+ */
+function SeasonHistoryList({
+  years,
   school,
+  nationalsSummary,
+  showNationalsEvent,
   className = "",
 }: {
-  seasons: readonly SchoolStrengthSeason[]
+  years: readonly HistoryYear[]
   school: string
+  nationalsSummary: string | null
+  showNationalsEvent: boolean
   className?: string
 }) {
-  const pastTeams = pastSeasonTargets(seasons, school)
+  const pastTeams = pastSeasonTargets(
+    years.flatMap((y) => (y.season ? [y.season] : [])),
+    school,
+  )
   return (
     <section className={`min-w-0 ${className}`} data-testid="school-strength-history">
-      <h3 className="mb-1 text-sm font-medium text-muted-foreground">Best ranked entries by season</h3>
+      <h3 className="mb-1 text-sm font-medium text-muted-foreground">Championships &amp; best ranked entries</h3>
+      {nationalsSummary && <p className="mb-1.5 text-xs tabular-nums text-muted-foreground">{nationalsSummary}</p>}
       <ul
         className="max-h-72 space-y-1.5 overflow-y-auto pr-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:max-h-64"
         tabIndex={0}
-        aria-label="Best ranked entries by season"
+        aria-label="Championships and best ranked entries by season"
       >
-        {seasons.map((season) => (
-          <li key={season.year} className="flex gap-3">
-            <span className="w-16 shrink-0 tabular-nums text-muted-foreground">{seasonLabel(season.year)}</span>
+        {years.map((year) => (
+          <li key={year.year} className="flex gap-3">
+            <span className="w-16 shrink-0 tabular-nums text-muted-foreground">{seasonLabel(year.year)}</span>
             <div className="min-w-0 flex-1 space-y-0.5">
-              {season.seasons.length === 0 && (
+              {year.nationals.length > 0 && (
+                <ul className="space-y-0.5">
+                  {year.nationals.map((row, i) => (
+                    <NationalsFinishRow
+                      key={`${row.tournament}-${row.year}-${row.event}-${row.label}-${row.competitors}-${i}`}
+                      row={row}
+                      school={school}
+                      showEvent={showNationalsEvent}
+                      showYear={false}
+                    />
+                  ))}
+                </ul>
+              )}
+              {year.season && year.season.seasons.length === 0 && year.nationals.length === 0 && (
                 <div className="text-muted-foreground">
-                  {season.parts.toc + season.parts.nationals > 0 ? "National finishes only (no rankings this season)" : "No ranked entries"}
+                  {year.season.parts.toc + year.season.parts.nationals > 0
+                    ? "National finishes only (no rankings this season)"
+                    : "No ranked entries"}
                 </div>
               )}
-              {season.seasons.map(({ event, teams }) => (
+              {year.season?.seasons.map(({ event, teams }) => (
                 <div key={event} className="flex flex-wrap items-baseline gap-x-3">
                   <span className="w-12 shrink-0 text-xs text-muted-foreground">{EVENT_SHORT[event]}</span>
                   {teams.map((team) => (
-                    <TeamEntry
-                      key={`${team.rank}-${team.name}`}
-                      href={teamHref({ school, name: team.name })}
-                    >
+                    <TeamEntry key={`${team.rank}-${team.name}`} href={teamHref({ school, name: team.name })}>
                       <span className="tabular-nums font-medium">#{team.rank}</span> {team.name}
                       {team.bids > 0 && (
                         <span className="text-xs text-muted-foreground">
@@ -162,8 +216,13 @@ function BestEntriesBySeason({
                   ))}
                 </div>
               ))}
+              {!year.season && year.nationals.length === 0 && (
+                <div className="text-muted-foreground">No ranked entries</div>
+              )}
             </div>
-            <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{season.total} pts</span>
+            {year.season && (
+              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{year.season.total} pts</span>
+            )}
           </li>
         ))}
       </ul>
@@ -203,12 +262,12 @@ function StrengthFormula() {
     <details className="mt-3 text-xs text-muted-foreground">
       <summary className="cursor-pointer text-sm text-foreground">How the score works</summary>
       <p className="mt-2">
-        A season's score adds up, in Policy, Lincoln-Douglas and Public Forum, the school's best{" "}
+        A season&apos;s score adds up, in Policy, Lincoln-Douglas and Public Forum, the school&apos;s best{" "}
         {SCHOOL_SEASON_TEAMS_PER_EVENT} entries in each event and its national championship results:
       </p>
       <ul className="mt-1 list-disc space-y-0.5 pl-5">
         <li>
-          Each counted entry in that season's Elo top 100: (101 − rank) ÷ {w.rankingDivisor}, so #1 is 5
+          Each counted entry in that season&apos;s Elo top 100: (101 − rank) ÷ {w.rankingDivisor}, so #1 is 5
           and #100 is 0.05
         </li>
         <li>
@@ -222,11 +281,11 @@ function StrengthFormula() {
       </ul>
       <p className="mt-2">
         Ranks are among every entry rated that season ({seasonLabel(SCHOOL_SEASON_FIRST_YEAR)} on), so
-        earlier seasons, back to the school's first national finish, score those results only. The current season counts
+        earlier seasons, back to the school&apos;s first national finish, score those results only. The current season counts
         the rankings so far.
       </p>
       <p className="mt-2">
-        The all-time rank is the school's place on the Greatest of all time list for the event, the same points over every
+        The all-time rank is the school&apos;s place on the Greatest of all time list for the event, the same points over every
         finished season among every program with a TOC, NDCA, Cal or Glenbrooks finish or a ranked entry; the last decade
         ranks those points over its seasons alone.
       </p>
@@ -335,9 +394,17 @@ export function SchoolStrengthTiles({ school, entries }: { school: string; entri
  */
 export function ProfileSchoolStrength({ school, entries }: { school: string; entries: readonly ProfileEntry[] }) {
   const { past, view } = useSchoolStrengthView(school, entries)
+  const nationals = useMemo(() => schoolNationals(school), [school])
 
-  if (!view) return null
-  const seasons = historySeasons(view.series)
+  // No strength series yet (still loading, or none): show the standalone nationals
+  // card so championship finishes aren't delayed or dropped.
+  if (!view) {
+    return nationals.rows.length > 0 ? <ProfileNationalsHistory school={school} /> : null
+  }
+
+  const years = mergeHistoryYears(view.series, nationals.rows)
+  const nationalsSummary = nationalsStatsLine(nationals)
+  const showNationalsEvent = new Set(nationals.rows.map((r) => r.event)).size > 1
 
   return (
     <Card className="mt-3">
@@ -355,7 +422,7 @@ export function ProfileSchoolStrength({ school, entries }: { school: string; ent
       </CardHeader>
       <CardContent className="p-4 pt-2">
         <div
-          className={`mt-4 grid gap-x-6 gap-y-4 ${seasons.length ? "lg:grid-cols-2 lg:items-start" : ""}`}
+          className={`mt-4 grid gap-x-6 gap-y-4 ${years.length ? "lg:grid-cols-2 lg:items-start" : ""}`}
           data-testid="school-strength-layout"
         >
           <div className="order-1 min-w-0 lg:order-2 lg:sticky lg:top-4" data-testid="school-strength-chart">
@@ -401,7 +468,15 @@ export function ProfileSchoolStrength({ school, entries }: { school: string; ent
             )}
           </div>
 
-          {seasons.length > 0 && <BestEntriesBySeason seasons={seasons} school={school} className="order-2 lg:order-1" />}
+          {years.length > 0 && (
+            <SeasonHistoryList
+              years={years}
+              school={school}
+              nationalsSummary={nationalsSummary}
+              showNationalsEvent={showNationalsEvent}
+              className="order-2 lg:order-1"
+            />
+          )}
         </div>
 
         <StrengthFormula />
