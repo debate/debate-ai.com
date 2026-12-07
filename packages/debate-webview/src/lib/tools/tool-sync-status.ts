@@ -1,13 +1,9 @@
 /**
- * @fileoverview Pure helpers for the `/tools` account-sync status panel
- * (`components/tools/sync/ToolSyncStatusPanel.tsx`).
+ * @fileoverview Pure helpers for account tool-record sync status.
  *
  * `useToolRecordSync`'s `results` are keyed by the collection's raw string
- * key, with no label or link a person would recognize. This turns them into
- * the one thing worth surfacing without asking someone to read every row: which
- * tools, if any, failed to sync and need a manual retry — closing the
- * "a collection whose merge failed has no Sync now to retry with" Known gap
- * in `packages/debate-help-docs/content/docs/internals/tool-data-sync.mdx`.
+ * key. These helpers turn them into tool-level badges and failure summaries
+ * for "Where each tool saves" (`tool-storage-overview` / `ToolStorageList`).
  *
  * @module lib/tools/tool-sync-status
  */
