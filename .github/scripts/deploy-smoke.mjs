@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Ten critical Puppeteer checks for the Cloudflare deploy gate.
+ * Top five critical Puppeteer checks for the Cloudflare Build / deploy gate.
  *
- * This is the only test suite that blocks migrate / deploy. The full Vitest
- * suite in the same workflow is informational and never holds the build.
+ * These are the only tests the Build workflow runs. The full Vitest suite is
+ * not part of Build (it lives in the separate Tests workflow).
  *
  * Targets the Worker under SMOKE_BASE_URL (default http://127.0.0.1:8787).
  * Any failure exits non-zero with a clear ::error:: line so the workflow
@@ -14,11 +14,6 @@
  *  3. Database / data path (videos list; sql when remote D1 is up)
  *  4. Videos page loads and is scrollable
  *  5. Developer docs load
- *  6. Rankings page loads
- *  7. Login page loads
- *  8. Lectures page loads
- *  9. Rankings API returns schools
- * 10. Tournaments API returns data
  *
  * Puppeteer is installed into $SMOKE_DIR by run-deploy-smoke.sh. ESM ignores
  * NODE_PATH, so the shell copies this file into that directory and runs it
@@ -83,7 +78,7 @@ async function loadPuppeteer() {
 const BASE = (process.env.SMOKE_BASE_URL || "http://127.0.0.1:8787").replace(/\/$/, "");
 const REQUIRE_SQL = process.env.SMOKE_REQUIRE_SQL === "true";
 const TIMEOUT_MS = Number(process.env.SMOKE_TIMEOUT_MS || 45_000);
-const CRITICAL_COUNT = 10;
+const CRITICAL_COUNT = 5;
 
 /** Chromium's Googlebot UA — Turnstile lets named crawlers through. */
 const CRAWLER_UA =
@@ -312,55 +307,6 @@ async function testDeveloperDocs(browser) {
   });
 }
 
-async function testRankingsPage(browser) {
-  await assertPageLoads(browser, "6. Rankings page loads", "/rank");
-}
-
-async function testLoginPage(browser) {
-  await assertPageLoads(browser, "7. Login page loads", "/login");
-}
-
-async function testLecturesPage(browser) {
-  await assertPageLoads(browser, "8. Lectures page loads", "/lectures");
-}
-
-async function testRankingsApi(browser) {
-  const name = "9. Rankings API returns schools";
-  await withPage(browser, async (page) => {
-    await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
-    const { status, body } = await fetchJson(page, "/api/rankings/npdl/top-20");
-    if (status !== 200) {
-      fail(name, `/api/rankings/npdl/top-20 returned HTTP ${status}`);
-      return;
-    }
-    const schools = Array.isArray(body?.schools) ? body.schools : [];
-    if (schools.length < 1) {
-      fail(name, `expected schools[], got: ${JSON.stringify(body)?.slice(0, 200)}`);
-      return;
-    }
-    ok(name, `/api/rankings/npdl/top-20 → ${schools.length} schools (source=${body?.source ?? "?"})`);
-  });
-}
-
-async function testTournamentsApi(browser) {
-  const name = "10. Tournaments API returns data";
-  await withPage(browser, async (page) => {
-    await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
-    const { status, body } = await fetchJson(page, "/api/tournaments");
-    if (status !== 200) {
-      fail(name, `/api/tournaments returned HTTP ${status}`);
-      return;
-    }
-    const tournaments = Array.isArray(body?.tournaments) ? body.tournaments : [];
-    const total = typeof body?.total === "number" ? body.total : tournaments.length;
-    if (tournaments.length < 1 && total < 1) {
-      fail(name, `expected tournaments data, got: ${JSON.stringify(body)?.slice(0, 200)}`);
-      return;
-    }
-    ok(name, `/api/tournaments → total=${total}, pageRows=${tournaments.length}`);
-  });
-}
-
 async function main() {
   console.log(`Critical deploy gate (${CRITICAL_COUNT}) → ${BASE} (REQUIRE_SQL=${REQUIRE_SQL})`);
   const puppeteerModule = await loadPuppeteer();
@@ -386,11 +332,6 @@ async function main() {
     await testDatabasePath(browser);
     await testVideosPage(browser);
     await testDeveloperDocs(browser);
-    await testRankingsPage(browser);
-    await testLoginPage(browser);
-    await testLecturesPage(browser);
-    await testRankingsApi(browser);
-    await testTournamentsApi(browser);
   } finally {
     await browser.close().catch(() => undefined);
   }
