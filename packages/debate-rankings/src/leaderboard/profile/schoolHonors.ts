@@ -4,7 +4,8 @@
  * every national tournament on file. High schools count the Tournament of
  * Champions and the NDCA (every event), the Barkley Forum at Emory (Policy,
  * Lincoln-Douglas and Public Forum), the Cal Invitational at UC Berkeley
- * ("the Cal", Lincoln-Douglas and Public Forum) and the Glenbrooks (Policy,
+ * ("the Cal", Lincoln-Douglas and Public Forum), the Harvard National
+ * (Lincoln-Douglas and Public Forum) and the Glenbrooks (Policy,
  * Lincoln-Douglas and Public Forum), in that order; colleges count the NDT,
  * CEDA nationals and the Shirley. Each total carries its per-tournament split so
  * the card can show where the number comes from.
@@ -15,6 +16,7 @@ import { findBarkleySchoolResults } from "../../sync/barkley-champions"
 import { findCalSchoolResults } from "../../sync/berkeley-champions"
 import { findCedaSchoolTitles } from "../../sync/ceda-champions"
 import { findGlenbrooksSchoolResults, isGlenbrooksTitle } from "../../sync/glenbrooks-champions"
+import { findHarvardSchoolResults, isHarvardTitle } from "../../sync/harvard-champions"
 import { findNdcaSchoolRecord } from "../../sync/ndca-champions"
 import type { NdtSchoolHistory } from "../../sync/ndt-school-history"
 import { findListedShirleyResults, shirleySeasonYear } from "../../sync/shirley-results"
@@ -52,10 +54,11 @@ export function honorHint({ parts }: HonorTotal): string | undefined {
 /**
  * A high school's TOC and NDCA honors in every event, plus its Barkley Forum
  * Policy, LD and PF finals, its Cal Invitational (UC Berkeley) LD and PF
- * finals and its Glenbrooks Policy, LD and PF finals. A TOC runner-up and an
- * NDCA, Barkley, Cal or Glenbrooks finalist are all second place; a
- * Glenbrooks close-out counts each co-champion, as the TOC does. Parts are
- * always in the order TOC, NDCA, Barkley, Cal, Glenbrooks.
+ * finals, its Harvard National LD and PF finals and its Glenbrooks Policy, LD
+ * and PF finals. A TOC runner-up and an NDCA, Barkley, Cal, Harvard or
+ * Glenbrooks finalist are all second place; a Harvard or Glenbrooks close-out
+ * counts each co-champion, as the TOC does. Parts are always in the order TOC,
+ * NDCA, Barkley, Cal, Harvard, Glenbrooks.
  *
  * @param school - School name as the rankings spell it.
  */
@@ -67,6 +70,8 @@ export function highSchoolHonors(school: string): SchoolHonors {
   const barkleyCount = (place: string) => barkley.filter((r) => r.place === place).length
   const cal = findCalSchoolResults(school)
   const calCount = (place: string) => cal.filter((r) => r.place === place).length
+  const harvard = findHarvardSchoolResults(school)
+  const harvardCount = (place: string) => harvard.filter((r) => r.place === place).length
   const glenbrooks = findGlenbrooksSchoolResults(school)
   const glenbrooksCount = (place: string) => glenbrooks.filter((r) => r.place === place).length
   return {
@@ -75,6 +80,7 @@ export function highSchoolHonors(school: string): SchoolHonors {
       { label: "NDCA", count: ndca?.titles ?? 0 },
       { label: "Barkley", count: barkleyCount("Champion") },
       { label: "Cal", count: calCount("Champion") },
+      { label: "Harvard", count: harvard.filter(isHarvardTitle).length },
       { label: "Glenbrooks", count: glenbrooks.filter(isGlenbrooksTitle).length },
     ]),
     finalists: total([
@@ -82,6 +88,7 @@ export function highSchoolHonors(school: string): SchoolHonors {
       { label: "NDCA", count: ndcaFinalists },
       { label: "Barkley", count: barkleyCount("Finalist") },
       { label: "Cal", count: calCount("Finalist") },
+      { label: "Harvard", count: harvardCount("Finalist") },
       { label: "Glenbrooks", count: glenbrooksCount("Finalist") },
     ]),
     topSpeakers: total([
@@ -89,6 +96,7 @@ export function highSchoolHonors(school: string): SchoolHonors {
       { label: "NDCA", count: ndca?.topSpeakers ?? 0 },
       { label: "Barkley", count: barkleyCount("Top speaker") },
       { label: "Cal", count: calCount("Top speaker") },
+      { label: "Harvard", count: harvardCount("Top speaker") },
       { label: "Glenbrooks", count: glenbrooksCount("Top speaker") },
     ]),
   }
