@@ -33,7 +33,7 @@
  * account merge) refreshes the picker.
  *
  * A `?decision=` query param (`buildJudgeDecisionOpenHref`) names one
- * decision by its own `id` — the link Settings → Saved to your account puts
+ * decision by its own `id` — the link the account's saved-data API puts
  * on each judge-decision row. The matching card (or the multi-judge panel
  * run that holds it) is outlined and scrolled into view once it renders,
  * which may be after the account merge adopts it. Until `useJudgeDecisions`'

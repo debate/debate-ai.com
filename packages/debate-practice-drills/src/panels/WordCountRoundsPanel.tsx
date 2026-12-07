@@ -31,7 +31,7 @@
  * has history.
  *
  * A `?round=` query param (`buildWordCountRoundOpenHref`) names one saved
- * round — the link Settings → Saved to your account puts on each word-count
+ * round — the link the account's saved-data API puts on each word-count
  * round. That round is outlined, marked `aria-current` and scrolled into view
  * once it renders (possibly after the account merge adopts it); while no round
  * on this device has that id, a short note says so.

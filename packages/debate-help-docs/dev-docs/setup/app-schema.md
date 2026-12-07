@@ -23,9 +23,10 @@ Locally the same schema runs on SQLite through libSQL.
   on delete, so deleting an account removes its data. The many `saved_*` tables share
   one shape: account sync for a client-side store, one row per record, upserted on
   `(user_id, client_id)`, with the record itself JSON-encoded in `data`.
-- **Shown to the user:** Settings → General → "Saved to your account"
-  (`GET /api/settings/saved-data`, `apps/debate-ai.com/lib/saved-data/saved-data.ts`)
-  counts a user's rows per table. Work kinds (`SAVED_DATA_KINDS`) get a row each and
+- **Saved-data API:** `GET /api/settings/saved-data`
+  (`apps/debate-ai.com/lib/saved-data/saved-data.ts`) counts a user's rows per table.
+  Settings → General no longer shows these lists; the homepage's Continue work, the
+  command palette and the account export read them. Work kinds (`SAVED_DATA_KINDS`) get a row each and
   a **Manage** list. **Online debates** (`debate_challenges` rows where the user
   is `challenger_id` or `opponent_id`) is counted outside the admin usage query by
   `countOwnOnlineDebates`, since that table is created on first use and may not exist
@@ -47,8 +48,8 @@ Locally the same schema runs on SQLite through libSQL.
   no link that opens one. Tools' own tables (`SAVED_SQL_TOOLS`: briefings, strategies,
   outcome charts, opponent personas, coach materials, topic sprints, quick cards,
   flashcard decks, flashcards, best-card comments, tournament results) are counted
-  under "More saved work", linked to their page; `saved_tool_records` is counted per
-  collection under "Tool data". A new per-user `saved_*` table should join one of
+  in the `more` list (`GET /api/settings/saved-data/more/<key>`), linked to their page;
+  `saved_tool_records` is counted per collection in the `tools` list. A new per-user `saved_*` table should join one of
   these lists. **Recent work** (`GET /api/settings/saved-data/recent?limit=<1–25>`,
   default 8; `lib/saved-data/saved-recent-work.ts`) merges the newest
   `documents`, `saved_flows`, `saved_rounds` and `practice_vs_ai_debates` rows
@@ -58,10 +59,10 @@ Locally the same schema runs on SQLite through libSQL.
   narrows every kind with the same `titleContains` `LIKE` match as the per-kind
   lists before merging, so the palette can search past the newest rows. Not counted: `saved_learn_review_log` (history) and
   `saved_coach_material_versions` (earlier versions). **Export all**
-  carries the "More saved work" tables' rows under `moreSavedWork` (keyed like
+  carries the `more` list's tables' rows under `moreSavedWork` (keyed like
   `SAVED_SQL_TOOLS`, `exportOwnSqlTools` in `lib/saved-data/saved-data-items.ts`;
-  tables past the per-kind ceiling named in `moreSavedWorkTruncated`). Each "More
-  saved work" row's **Export** link downloads one table in the same shape
+  tables past the per-kind ceiling named in `moreSavedWorkTruncated`). Each `more`
+  table's export link downloads one table in the same shape
   (`GET /api/settings/saved-data?export=sql&key=<key>`, `exportOwnSqlTool`; 400 for
   a key not in `SAVED_SQL_TOOLS`). Each also has a read-only **Manage** list
 (`GET /api/settings/saved-data/more/[key]`, `lib/saved-data/saved-sql-tool-items.ts`:
@@ -96,7 +97,7 @@ flashcard deck (`learnDecks`) opens `/reason-editor?flashcardDeck=<client_id>`
 `/reason-editor?flashcard=<client_id>` (mirrors `buildFlashcardOpenHref` in
 `@debate-ai/editor/flashcard-link`). Every table has a per-row link; a row with
 a blank id opens the tool's page. Topic-board notes (`topic_notes`) are listed
-under "More saved work" too, as **Topic board notes** (key `topicNotes`,
+in the `more` list too, as **Topic board notes** (key `topicNotes`,
 `lib/saved-data/saved-topic-notes.ts`): they aren't a `SAVED_SQL_TOOLS` record
 store (text `id`, no `client_id` / `data`, created on first use by
 `ensureTopicSignupTables`), so they have their own count, Manage list (title
@@ -116,7 +117,7 @@ Lost | Cancelled>[ vs AI]`, every row opens that drill on the board
 and an export row carries only the caller's seat (`yourSide`, `yourText`,
 `yourCoachUses`, `startedByYou`) plus the shared outcome — never the other
 debater's id or rebuttal. Same known gaps as topic notes: Restore skips them and
-Manage has no Delete (a waiting drill is cancelled on the board). Each "Tool data" row (one `saved_tool_records`
+Manage has no Delete (a waiting drill is cancelled on the board). Each `tools` list entry (one `saved_tool_records`
 collection) gets the same read-only **Manage** list
 (`GET /api/settings/saved-data/tools/[collection]`,
 `lib/saved-data/saved-tool-record-items.ts`): titles are the first non-blank of
@@ -548,7 +549,7 @@ Account sync for logged or imported tournament results used by team standings.
 Opened by Coaching → Tournament results (`/coaching/standings`,
 `TournamentResultsPanel` in `@debate-ai/rankings/leaderboard`), which adopts the
 account's rows on load and uploads the browser's unsynced ones; counted, exported
-and restored by Settings → Saved to your account as `tournamentResults`.
+and restored by the saved-data API as `tournamentResults`.
 
 _Drizzle export `savedTournamentResults`, `schema.ts:595`._
 
@@ -996,7 +997,7 @@ _Drizzle export `practiceChallenges`, `schema.ts:2354`._
 
 ### topic_signups
 
-Topic Sign-ups: one account's sign-up to debate or research one resolution. Created on first use by `lib/topic-signups/ensure-tables.ts`. `topic_squads`, `topic_squad_members` and `topic_notes` (research squads, their members, and research added to a topic) share the same `topic_key`. A user's own `topic_notes` rows are counted, listed and exported under Settings → Saved to your account → More saved work → Topic board notes (`lib/saved-data/saved-topic-notes.ts`).
+Topic Sign-ups: one account's sign-up to debate or research one resolution. Created on first use by `lib/topic-signups/ensure-tables.ts`. `topic_squads`, `topic_squad_members` and `topic_notes` (research squads, their members, and research added to a topic) share the same `topic_key`. A user's own `topic_notes` rows are counted, listed and exported by the saved-data API's `more` list as Topic board notes (key `topicNotes`, `lib/saved-data/saved-topic-notes.ts`).
 
 _Drizzle exports `topicSignups`, `topicSquads`, `topicSquadMembers`, `topicNotes`._
 
