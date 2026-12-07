@@ -14,7 +14,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Loader2, Plus } from "lucide-react";
 import { RANKING_DATASETS, loadRankingDataset, type RankingEntry, type RankingDatasetId } from "@debate-ai/rankings";
-import { KIND_LABELS, MARKET_KINDS, type MarketKind, type NewMarket, type PredictionSourcesResponse } from "../index";
+import {
+  KIND_LABELS,
+  MARKET_KINDS,
+  type MarketCurrency,
+  type MarketKind,
+  type NewMarket,
+  type PredictionSourcesResponse,
+} from "../index";
 import { createMarket, fetchPredictionSources } from "../client";
 
 import { cn } from "./cn";
@@ -29,7 +36,16 @@ function localDateTime(days: number): string {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
-export function NewMarketForm({ onCreated, onCancel }: { onCreated: () => void; onCancel: () => void }) {
+export function NewMarketForm({
+  onCreated,
+  onCancel,
+  currency = "play",
+}: {
+  onCreated: () => void;
+  onCancel: () => void;
+  /** Play points or real-money cents — matches the board toggle. */
+  currency?: MarketCurrency;
+}) {
   const [kind, setKind] = useState<MarketKind>("debate");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -86,7 +102,7 @@ export function NewMarketForm({ onCreated, onCancel }: { onCreated: () => void; 
     setSending(true);
     setError(null);
     const closesAt = Math.floor(new Date(closes).getTime() / 1000);
-    const request: NewMarket = { kind, title, description, closesAt };
+    const request: NewMarket = { kind, title, description, closesAt, currency };
     if (kind === "rating") {
       request.rating = team ? { dataset: datasetId, hash: team.hash } : null;
       if (!title.trim() && team) request.title = `Will ${team.name} (${team.school}) gain rating?`;
