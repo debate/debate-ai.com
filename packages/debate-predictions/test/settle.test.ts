@@ -120,8 +120,8 @@ describe("decideRating", () => {
 
   it("resolves yes on a rise and no on a fall or no change", () => {
     expect(decideRating(50, 60, true)).toMatchObject({ outcomeId: "yes" });
-    expect(decideRating(50, 40, true)).toMatchObject({ outcomeId: "no", note: "Rating fell from 50.0 to 40.0." });
-    expect(decideRating(50, 50, true)).toMatchObject({ outcomeId: "no", note: "Rating held at 50.0." });
+    expect(decideRating(50, 40, true)).toMatchObject({ outcomeId: "no", note: "Rating fell from 50 to 40." });
+    expect(decideRating(50, 50, true)).toMatchObject({ outcomeId: "no", note: "Rating held at 50." });
   });
 
   it("voids when the team left the rankings", () => {

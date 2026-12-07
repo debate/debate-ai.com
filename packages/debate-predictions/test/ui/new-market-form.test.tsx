@@ -118,7 +118,7 @@ describe("NewMarketForm", () => {
     const teamSelect = selects()[2];
     expect(Array.from(teamSelect.options).map((option) => option.textContent)).toEqual([
       "Pick a team…",
-      "#2 Chan & Chhabra — Dougherty (rating 90.3)",
+      "#2 Chan & Chhabra — Dougherty (rating 90)",
     ]);
     change(teamSelect, "def");
     submit(form());

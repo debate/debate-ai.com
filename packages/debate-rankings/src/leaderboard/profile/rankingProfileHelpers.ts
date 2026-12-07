@@ -496,7 +496,7 @@ export interface TeamRadarPoint {
 }
 
 const radarPercent = (n: number | null) =>
-  n === null ? "no rounds" : `${Number.isInteger(n) ? n : n.toFixed(1)}%`;
+  n === null ? "no rounds" : `${Math.round(n)}%`;
 
 /**
  * The six spokes of a team's radar chart, each scaled to 0–100 so they share
@@ -555,7 +555,7 @@ function averagedWinRate(
   const avg = raw.reduce<number>((sum, v) => sum + (v ?? 0), 0) / items.length;
   return {
     score: clamp(avg),
-    display: allNull ? "no rounds" : `${Number.isInteger(avg) ? avg : avg.toFixed(1)}%`,
+    display: allNull ? "no rounds" : `${Math.round(avg)}%`,
   };
 }
 
@@ -616,7 +616,7 @@ export function schoolDivisionRadarData(items: ProfileEntry[]): TeamRadarPoint[]
     {
       metric: "Matches",
       score: clamp(averagedMatchesScore(items, maxMatches)),
-      display: `${Number.isInteger(avgMatches) ? avgMatches : avgMatches.toFixed(1)} of ${maxMatches} max`,
+      display: `${Math.round(avgMatches)} of ${maxMatches} max`,
     },
     { metric: "Aff win", score: aff.score, display: aff.display },
     { metric: "Elim aff", score: elimAff.score, display: elimAff.display },

@@ -172,7 +172,7 @@ export function NewMarketForm({ onCreated, onCancel }: { onCreated: () => void; 
               <option value="">{entries.length ? "Pick a team…" : "Loading the rankings…"}</option>
               {matches.map((entry) => (
                 <option key={entry.hash} value={entry.hash}>
-                  #{entry.rank} {entry.name} — {entry.school} (rating {entry.rating.toFixed(1)})
+                  #{entry.rank} {entry.name} — {entry.school} (rating {Math.round(entry.rating)})
                 </option>
               ))}
             </select>

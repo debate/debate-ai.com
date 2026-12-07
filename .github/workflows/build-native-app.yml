@@ -145,7 +145,7 @@ jobs:
       BUILD_DIR: .output/chrome-mv3
 
     steps:
-      # Workspace dependencies need both submodules before bun install.
+      # Rankings sync-data submodule is needed before bun install; CardMirror is vendored.
       - name: Check out repository
         uses: actions/checkout@v4
         with:
@@ -274,7 +274,7 @@ jobs:
       - name: Build the offline source
         continue-on-error: true
         run: |
-          git submodule update --init --depth 1 packages/debate-rankings-sync-data packages/debate-editor-cm
+          git submodule update --init --depth 1 packages/debate-rankings-sync-data
           bun install
           cd apps/debate-native-wrapper && bun scripts/build-offline.mjs
 
@@ -393,7 +393,7 @@ jobs:
       - name: Build the offline source
         continue-on-error: true
         run: |
-          git submodule update --init --depth 1 packages/debate-rankings-sync-data packages/debate-editor-cm
+          git submodule update --init --depth 1 packages/debate-rankings-sync-data
           bun install
           cd apps/debate-native-wrapper && bun scripts/build-offline.mjs
 
@@ -490,7 +490,7 @@ jobs:
       - name: Build the offline source
         continue-on-error: true
         run: |
-          git submodule update --init --depth 1 packages/debate-rankings-sync-data packages/debate-editor-cm
+          git submodule update --init --depth 1 packages/debate-rankings-sync-data
           bun install
           cd apps/debate-native-wrapper && bun scripts/build-offline.mjs
 
@@ -616,7 +616,7 @@ jobs:
       - name: Build the offline source
         continue-on-error: true
         run: |
-          git submodule update --init --depth 1 packages/debate-rankings-sync-data packages/debate-editor-cm
+          git submodule update --init --depth 1 packages/debate-rankings-sync-data
           bun install
           cd apps/debate-native-wrapper && bun scripts/build-offline.mjs
 

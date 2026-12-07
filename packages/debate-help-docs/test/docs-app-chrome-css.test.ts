@@ -13,4 +13,14 @@ describe("docs.css app chrome", () => {
     expect(css).toMatch(/aside\[data-app-chrome\]\[data-peek\]/)
     expect(css).toMatch(/display:\s*flex\s*!important/)
   })
+
+  it("parks the MDX topbar two grid rows above the right TOC sidebar", () => {
+    expect(css).toMatch(/#nd-notebook-layout:has\(>\s*#nd-toc\)/)
+    expect(css).toMatch(/"sidebar sidebar main header \."/)
+    expect(css).toMatch(/"sidebar sidebar main toc \."/)
+    expect(css).toMatch(/--fd-header-height:\s*4\.25rem/)
+    expect(css).toMatch(/\.docs-header-toolbar\s*\{/)
+    expect(css).toMatch(/min-width:\s*2\.25rem/)
+    expect(css).toMatch(/padding:\s*0\.15rem 0\.2rem 0\.1rem/)
+  })
 })

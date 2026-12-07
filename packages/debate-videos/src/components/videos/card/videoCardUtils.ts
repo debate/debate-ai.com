@@ -3,7 +3,12 @@
  */
 
 import { IconSchoolToc } from "@debate-ai/icons/schools";
-import { getStyleTopicText } from "@debate-ai/rankings/src/topics/debate-topics";
+import {
+  formatTopicItemTooltip,
+  getStyleTopicItems,
+  getStyleTopicText,
+  pickSeasonalTopicItem,
+} from "@debate-ai/rankings/src/topics/debate-topics";
 import type { TopicType } from "../../../types/videos";
 import { DEBATE_STYLE_LABELS } from "../../../types/videos";
 
@@ -97,13 +102,33 @@ export function getRoundBadgeColor(roundLevel: string) {
   return "border-amber-100 bg-amber-50/50 text-amber-700 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40";
 }
 
+/**
+ * Topic text for a video's "T" tooltip.
+ *
+ * For LD/PF, pass `monthShort` (e.g. `"Nov"` from the publish date) so the
+ * tooltip floats only the monthly topic in force — with its emoji — instead of
+ * the full multi-month season list.
+ *
+ * @param year - Competition season end year (or calendar year for legacy lookups).
+ * @param style - Debate style number.
+ * @param topics - Loaded `debate-topics.json` rows.
+ * @param monthShort - Optional short/full publish month for LD/PF selection.
+ */
 export function getYearTopic(
   year: number,
   style: number | undefined,
   topics?: TopicType[],
+  monthShort?: string,
 ): string | undefined {
   if (!year || !topics) return undefined;
   const topicEntry = topics.find((t) => Number(t.year) === year);
+  if (!topicEntry) return undefined;
+  if ((style === 2 || style === 3) && monthShort) {
+    const items = getStyleTopicItems(topicEntry, style);
+    if (items.length === 0) return undefined;
+    const item = pickSeasonalTopicItem(items, monthShort);
+    return item ? formatTopicItemTooltip(item) : undefined;
+  }
   return getStyleTopicText(topicEntry, style);
 }
 

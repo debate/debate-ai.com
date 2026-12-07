@@ -63,6 +63,14 @@ describe("getYearTopic", () => {
     );
   });
 
+  it("floats only the LD/PF topic in force for the publish month", () => {
+    expect(getYearTopic(2024, 2, topics, "Sep")).toBe("September: AI<br>AI regulation");
+    expect(getYearTopic(2024, 2, topics, "Jan")).toBe("January: NATO<br>NATO expansion");
+    expect(getYearTopic(2024, 2, topics, "Oct")).toBe("September: AI<br>AI regulation");
+    // Title matches the resolution text, so the tooltip stays on one line.
+    expect(getYearTopic(2024, 3, topics, "Sep")).toBe("September: Wealth tax");
+  });
+
   it("falls back to legacy ld_topic/pf_topic strings", () => {
     const legacy = [
       {

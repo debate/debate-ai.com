@@ -21,7 +21,7 @@ import type { TeamRankingRow } from "./TeamLabel"
 export const HOVER_RADAR_BIDS_FULL = 5
 
 const hoverRadarPercent = (n: number | null | undefined) =>
-  typeof n !== "number" ? "no rounds" : `${Number.isInteger(n) ? n : n.toFixed(1)}%`
+  typeof n !== "number" ? "no rounds" : `${Math.round(n)}%`
 
 /**
  * Six spokes for the team hover card's season radar, scaled to 0–100: Aff/Neg

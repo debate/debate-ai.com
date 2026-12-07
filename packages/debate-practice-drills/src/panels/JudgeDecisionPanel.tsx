@@ -36,15 +36,18 @@
  * decision by its own `id` — the link Settings → Saved to your account puts
  * on each judge-decision row. The matching card (or the multi-judge panel
  * run that holds it) is outlined and scrolled into view once it renders,
- * which may be after the account merge adopts it. While no decision on this
- * device has that id, a short note says so instead of failing silently.
+ * which may be after the account merge adopts it. Until `useJudgeDecisions`'
+ * one-time account merge has settled, an id that isn't here yet reads as
+ * pending (`useLinkedItem`): the note says it is looking in your account,
+ * then — once settled — that the decision isn't on this device or in your
+ * account, or that the account couldn't be checked (signed out / offline).
  *
  * @module panels/JudgeDecisionPanel
  */
 
 "use client"
 
-import { useEffect, useRef, useState, type Ref } from "react"
+import { useEffect, useMemo, useState, type Ref } from "react"
 import { useSearchParams } from "next/navigation"
 import { Badge } from "@debate-ai/round/src/ui/primitives/badge"
 import { Button } from "@debate-ai/round/src/ui/primitives/button"
@@ -62,6 +65,7 @@ import {
 import { getJudgeParadigmSelection, saveJudgeParadigmSelection } from "../state/judgeParadigmSelections"
 import { JUDGE_DECISION_LINK_PARAM, generateJudgeDecisionBatchId, type JudgeDecisionRecord } from "../state/judgeDecisions"
 import { useJudgeDecisions } from "../hooks/useJudgeDecisions"
+import { useLinkedItem } from "../hooks/useLinkedItem"
 import { SpeechJudgeSection } from "./SpeechJudgeSection"
 
 type FormState = {
@@ -102,7 +106,7 @@ const PANEL_PARADIGMS = listJudgeParadigms()
  */
 export function JudgeDecisionPanel() {
   const searchParams = useSearchParams()
-  const { groups, synced, appendDecision, deleteDecision, deleteRoundHistory } = useJudgeDecisions()
+  const { groups, synced, settled, appendDecision, deleteDecision, deleteRoundHistory } = useJudgeDecisions()
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -125,20 +129,15 @@ export function JudgeDecisionPanel() {
     if (roundId) setForm((prev) => ({ ...prev, roundId }))
   }, [searchParams])
 
-  const linkedDecisionId = searchParams?.get(JUDGE_DECISION_LINK_PARAM)?.trim() || null
+  const decisionIds = useMemo(
+    () => (groups === null ? null : groups.flatMap((group) => group.decisions.map((decision) => decision.id))),
+    [groups],
+  )
+  const linked = useLinkedItem<HTMLDivElement>(JUDGE_DECISION_LINK_PARAM, decisionIds, settled)
+  const linkedDecisionId = linked.linkedId
+  const linkedRef = linked.ref
   const holdsLinked = (decisions: readonly JudgeDecisionRecord[]) =>
     linkedDecisionId !== null && decisions.some((decision) => decision.id === linkedDecisionId)
-  const linkedDecisionFound = (groups ?? []).some((group) => holdsLinked(group.decisions))
-  const linkedRef = useRef<HTMLDivElement | null>(null)
-  const scrolledToRef = useRef<string | null>(null)
-
-  useEffect(() => {
-    if (!linkedDecisionFound || !linkedDecisionId || scrolledToRef.current === linkedDecisionId) return
-    const node = linkedRef.current
-    if (!node) return
-    scrolledToRef.current = linkedDecisionId
-    node.scrollIntoView?.({ block: "center" })
-  }, [linkedDecisionFound, linkedDecisionId])
 
   const handleGetDecision = async () => {
     const roundId = form.roundId.trim()
@@ -358,9 +357,13 @@ export function JudgeDecisionPanel() {
         </Button>
       </PanelSection>
 
-      {linkedDecisionId !== null && !linkedDecisionFound && (
+      {(linked.pending || linked.missing) && (
         <p role="status" className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
-          The linked judge decision isn't on this device. It may still be syncing from your account, or it was cleared.
+          {linked.pending
+            ? "Looking for the linked judge decision in your account…"
+            : synced
+              ? "The linked judge decision isn't on this device or in your account. It may have been cleared."
+              : "The linked judge decision isn't on this device, and your account couldn't be checked (signed out or offline)."}
         </p>
       )}
 

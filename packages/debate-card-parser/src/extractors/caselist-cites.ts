@@ -89,8 +89,8 @@ const CONNECTOR = String.raw`(?:,?\s+(?:and|&)\s+|,\s+)`
 const AUTHORS = String.raw`${NAME}(?:${CONNECTOR}${NAME}){0,3}(?:\s+et\s+al\.?)?`
 const YEAR = String.raw`['’]?\d{2}|\d{4}`
 
-/** `Farquhar 17 [`, `Ord and Hillebrand 2021 [`, `Smith et al. '21 [`. */
-const HEADER = new RegExp(String.raw`(?<![\p{L}\p{N}'’-])(${AUTHORS})\s+(${YEAR})\s*\[`, "gu")
+/** `Farquhar 17 [`, `Munevar 14 {`, `Ord and Hillebrand 2021 [`, `Smith et al. '21 [`. */
+const HEADER = new RegExp(String.raw`(?<![\p{L}\p{N}'’-])(${AUTHORS})\s+(${YEAR})\s*([\[{])`, "gu")
 const SUFFIX_AUTHORS = new RegExp(String.raw`(?:${NAME}${CONNECTOR})*${NAME}(?:\s+et\s+al\.?)?$`, "u")
 const LEAD_WORDS = /^(?:The|A|An|In|On|At|And|But|See|Also|Or|For|Because|This|That|Yet|So|If|As|By|To|Of|Even|Thus|Then|Prefer|First|Second|Third)\s+/u
 
@@ -98,8 +98,12 @@ const NUMBERED_POINT = /^\s*(\d{1,2})[.)]\s+(.*)$/u
 const MARKDOWN_ESCAPE = /\\([\\`*_{}[\]()#+\-.!|~<>&"'])/g
 /** `//Lunde`, `//JS`, ` // J.S.` — not the `//` of `https://`. */
 const CUTTER = /(?:^|[\s,;])\/\/\s*(\p{L}[\p{L}.'’-]*)/u
-const URL_IN_TEXT = /https?:\/\/[^\s<>"\]]+/i
+const URL_IN_TEXT = /https?:\/\/[^\s<>"\]}]+/i
 const ELISION = /(?<![\p{L}\p{N}])AND(?![\p{L}\p{N}])|\[\s*(?:\.{3}|…)\s*\]|\.{3,}|…/gu
+/** `- ("Title")`, `— "Title"`, or `- (Title)` after a curly-brace cite. */
+const TRAILING_TITLE = /^\s*[-–—]\s*(?:\("((?:\\.|[^"\\])*)"\)|"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|\(([^)]+)\))/u
+/** A lone cutter name left after the title (`rory`), not a full quote sentence. */
+const BARE_CUTTER = /^\s*(\p{L}[\p{L}.'’-]{0,24})\s*$/u
 const MAX_BRACKET = 1200
 
 /** Removes the markdown escapes (`\_`, `\[`, `1\.`) and bold markers from cite text. */
@@ -150,8 +154,10 @@ export function splitQuote(raw: string): CiteQuote {
 
 interface Header {
   start: number
-  /** Index just after the opening `[`. */
+  /** Index just after the opening `[` or `{`. */
   open: number
+  /** Bracket that opened this cite (`[` or `{`). */
+  opener: "[" | "{"
   authors: string
   shortYear: string
   shortCite: string
@@ -177,10 +183,12 @@ function findHeaders(text: string): Header[] {
       start += lead[0].length
     }
     const shortYear = match[2]!.replace(/^['’]/, "")
+    const opener = (match[3] === "{" ? "{" : "[") as "[" | "{"
     const open = (match.index ?? 0) + match[0].length
     headers.push({
       start,
       open,
+      opener,
       authors: authors.replace(/\s*,\s*/g, ", ").replace(/\s*&\s*/g, " and ").replace(/\s+/g, " ").trim(),
       shortYear,
       shortCite: `${authors.replace(/\s+/g, " ").trim()} ${match[2]!}`,
@@ -189,15 +197,26 @@ function findHeaders(text: string): Header[] {
   return headers
 }
 
+/** Matching closer for a cite bracket opener. */
+function closerFor(opener: "[" | "{"): "]" | "}" {
+  return opener === "{" ? "}" : "]"
+}
+
 /** Where a cite's bracket ends and its quote begins. */
-function bracketEnd(text: string, open: number, limit: number): { content: string; quoteStart: number } {
+function bracketEnd(
+  text: string,
+  open: number,
+  limit: number,
+  opener: "[" | "{" = "[",
+): { content: string; quoteStart: number } {
+  const closer = closerFor(opener)
   const windowEnd = Math.min(limit, open + MAX_BRACKET)
   let depth = 1
   let close = -1
   for (let i = open; i < windowEnd; i++) {
     const ch = text[i]
-    if (ch === "[") depth++
-    else if (ch === "]" && --depth === 0) {
+    if (ch === opener) depth++
+    else if (ch === closer && --depth === 0) {
       close = i
       break
     }
@@ -219,6 +238,37 @@ function bracketEnd(text: string, open: number, limit: number): { content: strin
   const lineEnd = text.indexOf("\n", open)
   const end = lineEnd >= 0 && lineEnd < limit ? lineEnd : limit
   return { content: text.slice(open, end), quoteStart: end }
+}
+
+/**
+ * Peels a trailing `- ("Title") cutter` (or `//cutter`) off the text that
+ * follows a closed bracket, so curly-brace dumps do not swallow title/cutter
+ * into the quote.
+ */
+function peelTitleAndCutter(quoteText: string): { title?: string; cutter?: string; quote: string } {
+  let rest = quoteText
+  let title: string | undefined
+  let cutter: string | undefined
+
+  const titled = rest.match(TRAILING_TITLE)
+  if (titled) {
+    title = (titled[1] ?? titled[2] ?? titled[3] ?? titled[4] ?? "").replace(/\s+/g, " ").trim() || undefined
+    rest = rest.slice(titled[0].length)
+  }
+
+  const trailingCutter = rest.match(/(?:^|[\s,;])\/\/\s*(\p{L}[\p{L}.'’-]*)\s*$/u)
+  if (trailingCutter) {
+    cutter = trailingCutter[1]!.replace(/[.,;]+$/, "")
+    rest = rest.slice(0, trailingCutter.index ?? 0)
+  } else {
+    const bare = rest.match(BARE_CUTTER)
+    if (bare) {
+      cutter = bare[1]!.replace(/[.,;]+$/, "")
+      rest = ""
+    }
+  }
+
+  return { title, cutter, quote: rest }
 }
 
 const MONTH = String.raw`(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?`
@@ -331,7 +381,7 @@ export function parseCaselistCites(blob: string): ParsedCitedArgument {
       lastTag = lastArgumentLine(chunk) || lastTag
 
       const nextStart = headers[index + 1]?.start ?? text.length
-      const { content, quoteStart } = bracketEnd(text, header.open, nextStart)
+      const { content, quoteStart } = bracketEnd(text, header.open, nextStart, header.opener)
       let quoteText = text.slice(quoteStart, nextStart)
       const trailingCutter = quoteText.match(/^\s*\/\/\s*(\p{L}[\p{L}.'’-]*)/u)
       let cutter: string | undefined
@@ -342,10 +392,18 @@ export function parseCaselistCites(blob: string): ParsedCitedArgument {
 
       // The quote ends where the next numbered point, heading or tag block starts.
       const stop = quoteText.search(/\n\s*(?:\d{1,2}[.)]\s+|#{1,6}\s)/)
-      const quoteOwn = stop >= 0 ? quoteText.slice(0, stop) : quoteText
-      cursor = quoteStart + (trailingCutter?.[0].length ?? 0) + quoteOwn.length
+      let quoteOwn = stop >= 0 ? quoteText.slice(0, stop) : quoteText
+      // Curly-brace dumps often put `- ("Title") cutter` after the braces.
+      const peeled = peelTitleAndCutter(quoteOwn)
+      quoteOwn = peeled.quote
+      if (peeled.cutter) cutter ??= peeled.cutter
+      cursor = quoteStart + (trailingCutter?.[0].length ?? 0) + (stop >= 0 ? stop : quoteText.length)
 
       const fields = readBracket(content, header.shortYear)
+      const source =
+        fields.source && peeled.title && peeled.title !== fields.source
+          ? `${peeled.title}. ${fields.source}`
+          : (fields.source ?? peeled.title)
       result.cites.push({
         tag: lastTag,
         shortCite: header.shortCite,
@@ -354,7 +412,7 @@ export function parseCaselistCites(blob: string): ParsedCitedArgument {
         year: fields.year,
         authorFull: fields.authorFull,
         qualifications: fields.qualifications,
-        source: fields.source,
+        source,
         url: fields.url,
         cutter: fields.cutter ?? cutter,
         bracket: content.replace(/\s+/g, " ").trim(),
@@ -374,4 +432,13 @@ export function parseCaselistCites(blob: string): ParsedCitedArgument {
 export function formatParsedCite(cite: ParsedCite): string {
   const bits = [cite.authorFull, cite.qualifications, cite.year, cite.source, cite.url].filter(Boolean)
   return bits.length ? `${cite.shortCite} [${bits.join(", ")}]` : cite.shortCite
+}
+
+/**
+ * The short cite alone (`Farquhar 17`, `Munevar 14`) from a cite blob, or
+ * `undefined` when the regex parser finds none.
+ */
+export function shortCiteFromBlob(blob: string | null | undefined): string | undefined {
+  if (typeof blob !== "string" || !blob.trim()) return undefined
+  return parseCaselistCites(blob).cites[0]?.shortCite
 }
