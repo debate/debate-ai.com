@@ -67,8 +67,9 @@ export function MarketCard({ market, wallet, now, onChanged }: MarketCardProps) 
       market.liquidity,
       index,
       stakeValue,
+      currency,
     );
-  }, [market.outcomes, market.liquidity, outcomeId, stakeValue]);
+  }, [market.outcomes, market.liquidity, outcomeId, stakeValue, currency]);
 
   const winner = market.outcomes.find((outcome) => outcome.id === market.resolvedOutcome);
 

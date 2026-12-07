@@ -47,9 +47,9 @@ import {
   decidePanel,
   decideRating,
   entryOutcomeId,
+  fillMarketBuy,
   lmsrPrices,
   majorSourcePrefix,
-  lmsrSharesForStake,
   parsePresetId,
   positionsFromBets,
   readStoredArray,
@@ -428,10 +428,11 @@ export async function placeBet(
   const index = outcomes.findIndex((outcome) => outcome.id === outcomeId);
   if (index === -1) throw new BetRefused("Pick an outcome to bet on.", 400);
   const shares = readStoredArray<number>(market.shares, outcomes.map(() => 0));
-  const bought = lmsrSharesForStake(shares, market.liquidity, index, stake);
+  const currency = marketCurrency(market);
+  const fill = fillMarketBuy(shares, market.liquidity, index, stake, currency);
+  const bought = fill.shares;
   if (!(bought > 0) || !Number.isFinite(bought)) throw new BetRefused("That bet is too small to buy any shares.", 400);
 
-  const currency = marketCurrency(market);
   if (!(await debitWallet(db, userId, stake, currency))) {
     throw new BetRefused(
       currency === "usd" ? "You don't have enough wallet balance for that bet." : "You don't have enough points for that bet.",

@@ -5,6 +5,8 @@
  * @module debate-predictions/format
  */
 
+import { formatUsdCents, toCents } from "@debate-ai/kuest-prediction-market";
+
 import type { MarketCurrency, MarketKind, MarketSource } from "./types";
 
 /** A price (0–1) as a whole percentage, never showing a live outcome as 0% or 100%. */
@@ -20,11 +22,16 @@ export function formatPoints(points: number): string {
   return `${Math.floor(points).toLocaleString("en-US")} pts`;
 }
 
-/** Whole US cents as `$12.50`. */
+/** Whole US cents as `$12.50` (Kuest money formatter). */
 export function formatCents(cents: number): string {
-  const sign = cents < 0 ? "-" : "";
-  const abs = Math.abs(Math.floor(cents));
-  return `${sign}$${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, "0")}`;
+  return formatUsdCents(cents);
+}
+
+/** Unit price (0–1) as whole cents with one decimal, via Kuest `toCents`. */
+export function formatPriceCents(price: number): string {
+  const cents = toCents(price);
+  if (cents == null) return "—";
+  return `${cents}¢`;
 }
 
 /** Stake / balance / volume in the market's units. */
