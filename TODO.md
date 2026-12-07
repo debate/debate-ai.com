@@ -22,7 +22,11 @@ per-tool export follow-ups are open as PRs #2596 / #2595, so this run leaves the
             `settings-search.test.ts`.
       - [x] Docs: `features/app-ui.mdx` (Privacy), dev-docs `packages/debate-webview.mdx` (new paragraph; the "no
             Restore UI" Known gap is replaced by what Restore still skips).
-      - [ ] Verification: `bun run typecheck`, `bun run build`, `bun run test`.
+      - [x] `bun run typecheck` (36/36) and `bun run build` (6/6) pass. Focused Vitest: 5 files, 47 tests pass.
+            `bun run test`: 40 failed tests in 30 files, none in the changed files: the known journal/docs, help-docs,
+            videos sidebar, webview `routes` / dock menu / readme-media / admin-dashboard, `workspace-imports` and
+            rankings `profile-program-strength`, plus `practice-vs-ai` `topic-picker`, videos `team-label` and
+            `webview-admin` `admin-dashboard`, none of which import anything this diff touches. No lint script is configured.
       - [ ] PR review.
 
 # Account data & tool integration (scheduled run, 2026-12-07 f)
