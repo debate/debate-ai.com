@@ -5,7 +5,7 @@ Takes the SQL-tool part of the 2026-12-06 i follow-up: SQL-table tools get no Ma
 PR #2528 merged 2026-12-07; PR #2536 holds the outcome-chart / flow-summaries follow-up; the `getDebate` follow-up
 is closed as not needed, see that entry.)
 
-- [ ] **SQL tools link to their Saved to your account list** (branch `claude/gifted-babbage-73ep3p`, started
+- [ ] **SQL tools link to their Saved to your account list** (branch `claude/gifted-babbage-73ep3p`, PR #2537, started
       2026-12-07): `TOOL_SQL_MANAGE_TARGETS` + `toolManageHref` in
       `packages/debate-webview/src/lib/tools/tool-storage-overview.ts`. Signed in, "Where each tool saves" shows
       **Manage** for the Reason Editor (`items:docs`), Word Count (`items:wordCountRounds`), Practice vs AI
