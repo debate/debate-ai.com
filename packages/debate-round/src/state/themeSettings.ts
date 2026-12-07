@@ -51,9 +51,9 @@ export type ThemeSettingsPayload = {
   themeMode: ThemeMode;
 };
 
-/** Mirrors `app/layout.tsx`'s `<ThemeProvider defaultTheme="light">` and `ThemeDropdown.tsx`'s local-storage fallback. */
+/** Mirrors `app/layout.tsx`'s `<ThemeProvider defaultTheme="light">` and `ThemeDropdown.tsx`'s guest/local-storage fallback. */
 export const DEFAULT_THEME_SETTINGS: ThemeSettingsPayload = {
-  colorTheme: "modern-minimal",
+  colorTheme: "nature",
   themeMode: "light",
 };
 

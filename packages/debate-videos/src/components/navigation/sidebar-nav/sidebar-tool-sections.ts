@@ -151,7 +151,14 @@ export const VIDEOS_SECTION_DEBATE_LINKS: readonly SidebarToolLink[] = [
   // section). Prediction Markets is reached from the tournaments toolbar and
   // the Coach Workspace tab, not as its own Debates row.
   { href: "/rank", title: "Team & School Rank", icon: Medal },
-  { href: "/practice/statistics", title: "Topics & Statistics", icon: BarChart3 },
+  // `/topics` is the page's address; the older ones redirect to it, so they
+  // still light this row up.
+  {
+    href: "/topics",
+    title: "Topics & Statistics",
+    icon: BarChart3,
+    aliases: ["/practice/statistics", "/research/topics"],
+  },
 ];
 
 export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [

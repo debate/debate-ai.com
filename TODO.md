@@ -1,34 +1,34 @@
-# Account data & tool integration (scheduled run, 2026-12-07 l)
+# Account data & tool integration (scheduled run, 2026-12-07 g)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-The open follow-ups are taken by open PRs (#2591 Settings docs, #2595 per-tool export, #2596 admin tests, #2597 `/org`
-routes, #2598 palette search, #2599 briefing links, #2577 submodule note) or wait on a product call (Restore UI). This
-run takes the dev-docs `debate-round` Known gap "every click makes a new file (the flow doesn't remember the doc it was
-saved as)", the flow → doc half of linking flows and docs, the same way Practice vs AI rounds already link their doc.
-(Tracker sync: PR #2586 merged 2026-12-07 as `5a59d503`.)
+The open follow-ups either need a product call (Restore UI, rebuttal redos, where account-wide actions live) or are
+already open as PRs (#2595 per-tool export, #2596 admin tests, #2597 `/org` routes, #2598–#2600). This run takes the
+"videos sidebar" / "dock menu" failures every run since 2026-12-06 has listed as pre-existing: they are one real
+navigation bug, so a tool was linked wrong everywhere the app lists it. (Synced: PR #2586 has merged.)
 
-- [ ] **Open flow as doc remembers its doc** (branch `claude/gifted-babbage-tsc1qm`, PR #2600, started 2026-12-07):
-      `Flow.savedDocId` holds the REASON file the flow was last saved as. It lives in the flow itself, so it reaches
-      the account's `saved_flows` blob with the flow's next save. Tools for this round shows **Open saved doc** (opens
-      the file without saving) and **Save new copy** for a linked flow, and **Open flow as doc** otherwise.
-      - Non-goals: writing doc edits back to the flow; updating the existing doc in place; a server-side link
-        check on `GET /api/flows` (the menu checks the one file it opens).
-      - [x] Acceptance: saving links the flow (store + on-device copy written before navigating); a linked flow opens
-            its doc without a new `POST`; **Save new copy** saves and re-links; a doc that's gone (404) is unlinked
-            with a note and the item falls back to **Open flow as doc**; another account's doc (403) is not opened and
-            not unlinked; a malformed stored id is ignored; signed out / failed save behaves as before.
-      - [x] Tests: new `debate-round/test/flow-doc-link.test.ts` (14), 9 new cases in `FlowToolsMenu.open-doc.test.tsx`,
-            3 `settleBulkWrites` cases in `debate-search-evidence/test/account-sync/bulk-storage.test.ts`.
-      - [x] Docs: `features/flow.mdx`, dev-docs `packages/debate-round.mdx` (Known gap narrowed).
-      - [x] `bun run typecheck` (36/36) and `bun run build` (6/6) pass. `bun run test`: 40 failed tests in 30 files,
-            none in a changed file. They're the same set the open PRs report: journal/docs, help-docs, videos
-            sidebar / team label, admin dashboard (#2596), webview `routes` (#2597) / dock menu / readme-media, topic
-            picker, `profile-program-strength`, `workspace-imports`, `docs-dev-code-graph`. No lint script is configured.
-      - [ ] PR review (PR #2600).
-- [ ] Follow-up: a flow restored from Flow History or duplicated keeps its source's `savedDocId`, so **Open saved doc**
-      opens the source flow's file. Restore could drop the link (as Practice vs AI's Restore strips `savedDocId`).
-- [ ] Follow-up: the link reaches the account only with the flow's next save, so with Flow auto-save off it stays on the
-      device. Saving the link straight away would need a decision on uploading a flow the user hasn't saved.
+- [ ] **Topics & Statistics links `/topics` again in the sidebar, icon rail and dock menu** (branch
+      `claude/gifted-babbage-aycybm`, PR #2601, started 2026-12-07): `f0a64651` moved the page to `/topics`, but the
+      #2441 merge (`de4aa08f`) put back the old `{ href: "/practice/statistics" }` row in
+      `VIDEOS_SECTION_DEBATE_LINKS` (`debate-videos` `sidebar-tool-sections.ts`). Every surface derived from it (the
+      desktop Debates tree, the icon rail, the mobile dock menu) linked a 301 redirect, and on `/topics` the
+      sidebar opened no section. The row is `/topics` again, with `/practice/statistics` and `/research/topics` as
+      aliases so the old addresses still light it.
+      - [x] Acceptance: the Debates row links `/topics`; `/topics` and both old addresses open the Debates section;
+            the dock menu lists `/topics` under Debates; `VIDEO_REFERENCE_LINKS` and the tree agree again.
+      - [x] Tests: new case in `debate-videos/test/sidebar-routes.test.ts` (fails without the fix); the stale
+            `/practice/statistics` expectations in `sidebar-routes.test.ts` / `tool-nav-tree-sections.test.tsx` now
+            say `/topics`. Fixes 4 failing tests: `sidebar-active-section`, `sidebar-video-links`,
+            `lectures-sidebar-shell` (`debate-videos`) and `dock-menu-sections` (`debate-webview`).
+      - [x] Docs: none needed; the help docs already say `/topics` (from `f0a64651`).
+      - [x] `bun run typecheck` and `bun run build` pass. `bun run test`: 36 failed tests in 26 files (down from 28),
+            none in the changed files: the known journal/docs, help-docs, `workspace-imports`, rankings
+            `profile-program-strength`, webview `routes` (`/org`, PR #2597) / `readme-media`, `admin-dashboard`
+            (PR #2596), `team-label` (below), and `debate-round-practice-ai` `topic-picker` (a well-known resolution
+            missing from `TOPIC_CATALOG`, catalog data; not navigation). No lint script is configured.
+      - [ ] PR review (PR #2601).
+- [ ] Follow-up (pre-existing on master): `debate-videos/test/team-label.test.tsx` "lists the team's stats for the
+      tooltip" fails on master (expects `"60% / 55.5%"`, gets `"60% / 56%"`: the win-rate rounding changed or
+      the test is stale); unrelated to navigation, needs the owner of the rank badge to say which is intended.
 
 # Account data & tool integration (scheduled run, 2026-12-07 f)
 
@@ -64,10 +64,10 @@ PR #2577.)
 - [ ] Follow-up (needs a product call): no Restore UI since #2542, although `POST /api/settings/saved-data` still
       reads an export back (fill-only). It needs a decision on where account-wide actions live, the same open question
       as the 2026-12-06 f follow-up.
-- [ ] Follow-up (pre-existing on master): `admin-dashboard.test.tsx` expects the "Accounts, videos, the debate card
+- [ ] Follow-up (pre-existing on master, open as PR #2596): `admin-dashboard.test.tsx` expects the "Accounts, videos, the debate card
       library and imports" intro, the "Moderation" heading and the "YouTube channel sync" label, but the dashboard no longer
       renders any of them. The tests need updating to the current admin layout, or the copy needs restoring.
-- [ ] Follow-up: per-tool (`?export=tool`) and per-table (`?export=sql`) exports have no link. A tool page could
+- [ ] Follow-up (per-tool part open as PR #2595): per-tool (`?export=tool`) and per-table (`?export=sql`) exports have no link. A tool page could
       offer its own export from `ToolPageHeader`, which needs a design call on where that sits.
 
 # Account data & tool integration (scheduled run, 2026-12-07 e)
