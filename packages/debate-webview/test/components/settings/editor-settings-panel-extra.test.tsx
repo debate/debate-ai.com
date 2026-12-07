@@ -110,11 +110,14 @@ describe("EditorSettingsPanel interactions", () => {
     expect(host.querySelector('[data-testid="PrivacySettingsSection"]')).not.toBeNull()
   })
 
-  it("filters the sidebar by label or description and says when nothing matches", async () => {
+  it("filters the sidebar by label, description, or settings-item copy and says when nothing matches", async () => {
     const host = await mount()
     const search = host.querySelector<HTMLInputElement>('input[aria-label="Search settings"]')!
     typeInto(search, "passkeys")
     expect([...host.querySelectorAll('[role="tab"]')].map((el) => el.textContent)).toContain("Debate Account")
+    typeInto(search, "zoom")
+    expect([...host.querySelectorAll('[role="tab"]')].map((el) => el.textContent)).toContain("Accessibility")
+    expect(host.textContent).not.toContain("No settings match")
     typeInto(search, "  zzzz-no-such-setting ")
     expect(host.querySelectorAll('[role="tab"]')).toHaveLength(0)
     expect(host.textContent).toContain("No settings match")

@@ -18,8 +18,8 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useMemo, useState, type ReactNode } from "react"
-import { TrendingUp } from "lucide-react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { ListOrdered, TrendingUp, Trophy, X } from "lucide-react"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 import {
   HS_STRENGTH_WEIGHTS,
@@ -31,11 +31,13 @@ import {
   fetchSchoolSeasons,
   schoolSeasonScores,
   schoolSeasonsFromEntries,
+  type SchoolSeasonEvent,
   type SchoolSeasonsResult,
   type SchoolStrengthRank,
   type SchoolStrengthSeason,
 } from "../../index"
 import { findHsProgramRecord } from "../../sync/hs-program-records"
+import { Button } from "../ui/primitives/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/primitives/card"
 import { ChartContainer, ChartTooltip, type ChartConfig } from "../ui/charts/chart"
 import { StatTile } from "./StatTile"
@@ -48,6 +50,11 @@ import {
   ProfileNationalsHistory,
   nationalsStatsLine,
 } from "./ProfileNationalsHistory"
+import {
+  SchoolStrengthRankDialog,
+  type SchoolStrengthSpan,
+  type SchoolStrengthSpanId,
+} from "./SchoolStrengthRankDialog"
 import { teamHref, type ProfileEntry } from "./rankingProfileHelpers"
 
 const DEBATE_EVENTS = new Set<string>(SCHOOL_SEASON_FORMATS.map((f) => f.event))
@@ -328,10 +335,60 @@ function useSchoolStrengthView(school: string, entries: readonly ProfileEntry[])
   return { past, view }
 }
 
-/** One compact rank box: `#3 of 198` over its points, or why there is none. */
-function rankTile(label: string, title: string, rank: SchoolStrengthRank | null, pending: boolean) {
+/**
+ * Compact rank / honor tile with an optional corner list icon that opens the
+ * full ranking or championships list (same pattern as college program-strength
+ * and NDT elim-rank cards).
+ */
+function ListStatTile({
+  label,
+  title,
+  value,
+  note,
+  onShowAll,
+  listLabel,
+}: {
+  label: string
+  title?: string
+  value: ReactNode
+  note?: ReactNode
+  onShowAll?: () => void
+  listLabel?: string
+}) {
   return (
-    <StatTile
+    <div className={`relative rounded-md border bg-card px-2.5 py-1.5 ${onShowAll ? "pr-9" : ""}`} title={title}>
+      <div className="text-xs leading-tight text-muted-foreground">{label}</div>
+      <div className="text-base font-semibold leading-snug tabular-nums">{value}</div>
+      {note ? <div className="text-xs leading-tight tabular-nums text-muted-foreground/80">{note}</div> : null}
+      {onShowAll && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          onClick={onShowAll}
+          aria-haspopup="dialog"
+          aria-label={listLabel ?? `Full list: ${label}`}
+          title="Show the full list"
+          className="absolute right-0.5 top-0.5 h-7 w-7 text-muted-foreground hover:text-foreground"
+          data-testid="school-tile-full-list"
+        >
+          <ListOrdered aria-hidden />
+        </Button>
+      )}
+    </div>
+  )
+}
+
+/** One compact rank box: `#3 of 198` over its points, or why there is none. */
+function rankTile(
+  label: string,
+  title: string,
+  rank: SchoolStrengthRank | null,
+  pending: boolean,
+  onShowAll?: () => void,
+) {
+  return (
+    <ListStatTile
       key={label}
       label={label}
       title={title}
@@ -346,7 +403,86 @@ function rankTile(label: string, title: string, rank: SchoolStrengthRank | null,
         )
       }
       note={rank ? `${rank.score} pts` : pending ? "still counting" : "no results"}
+      onShowAll={onShowAll}
+      listLabel={`Full ranking: ${label}`}
     />
+  )
+}
+
+/** Dialog with this school's TOC / NDCA / Barkley / Cal / Glenbrooks finishes. */
+function SchoolChampionshipsDialog({
+  school,
+  open,
+  onClose,
+}: {
+  school: string
+  open: boolean
+  onClose: () => void
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const nationals = useMemo(() => schoolNationals(school), [school])
+  const stats = nationalsStatsLine(nationals)
+  const showEvent = new Set(nationals.rows.map((r) => r.event)).size > 1
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    if (open && !dialog.open) {
+      if (typeof dialog.showModal === "function") dialog.showModal()
+      else dialog.setAttribute("open", "")
+    } else if (!open && dialog.open) {
+      if (typeof dialog.close === "function") dialog.close()
+      else dialog.removeAttribute("open")
+    }
+  }, [open])
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="school-championships-title"
+      onClose={onClose}
+      onClick={(event) => event.target === event.currentTarget && onClose()}
+      className="m-auto w-[min(40rem,calc(100vw-2rem))] max-h-[85vh] overflow-hidden rounded-lg border bg-background p-0 text-foreground shadow-xl backdrop:bg-black/50"
+      data-testid="school-championships-dialog"
+    >
+      {open && (
+        <div className="flex max-h-[85vh] flex-col">
+          <header className="border-b px-4 pb-3 pt-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 id="school-championships-title" className="flex items-center gap-2 text-lg font-semibold">
+                  <Trophy className="h-4 w-4" aria-hidden />
+                  Championships
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  {school}&apos;s TOC, NDCA, Barkley, Cal and Glenbrooks finishes, newest first.
+                </p>
+                {stats && <p className="mt-1 text-sm tabular-nums text-foreground">{stats}</p>}
+              </div>
+              <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label="Close">
+                <X aria-hidden />
+              </Button>
+            </div>
+          </header>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">
+            {nationals.rows.length === 0 ? (
+              <p className="py-6 text-center text-sm text-muted-foreground">No championship finishes on file.</p>
+            ) : (
+              <ul className="space-y-0.5 text-sm">
+                {nationals.rows.map((row, i) => (
+                  <NationalsFinishRow
+                    key={`${row.tournament}-${row.year}-${row.event}-${row.label}-${row.competitors}-${i}`}
+                    row={row}
+                    school={school}
+                    showEvent={showEvent}
+                  />
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+    </dialog>
   )
 }
 
@@ -354,19 +490,23 @@ function rankTile(label: string, title: string, rank: SchoolStrengthRank | null,
  * The school's program-strength numbers as stat boxes, for the grid of tiles
  * under its name: its rank in each event over the last decade and all time
  * (among every program in that event, by the greatest-of-all-time program
- * points), then its championships, finalists and top speakers. Programs are
- * ranked per event (the #1 Policy school, the #1 PF school), never across
- * events combined. Renders nothing until the seasons load.
+ * points), then its championships, finalists and top speakers. Decade, all-time
+ * and Championships tiles carry a corner list icon that opens the full list.
+ * Programs are ranked per event (the #1 Policy school, the #1 PF school), never
+ * across events combined. Renders nothing until the seasons load.
  *
  * @param props.school - School name as the rankings spell it.
  * @param props.entries - The school's rows in the current rankings, for the current season.
  */
 export function SchoolStrengthTiles({ school, entries }: { school: string; entries: readonly ProfileEntry[] }) {
   const { past, view } = useSchoolStrengthView(school, entries)
+  const [rankOpen, setRankOpen] = useState<{ event: SchoolSeasonEvent; span: SchoolStrengthSpanId } | null>(null)
+  const [championshipsOpen, setChampionshipsOpen] = useState(false)
   if (!view) return null
   const ranks = past?.ranks?.byEvent ?? null
   const pending = !past?.ranks
-  const decadeLabel = `Last decade, ${seasonLabel(past?.ranks?.decadeFrom ?? view.current - 9)} on`
+  const decadeFrom = past?.ranks?.decadeFrom ?? view.current - 9
+  const decadeLabel = `Last decade, ${seasonLabel(decadeFrom)} on`
   const allTimeLabel = `All time, since ${seasonLabel(view.first)}`
   const rows = SCHOOL_SEASON_FORMATS.map(({ event }) => {
     const best = view.series.reduce<SchoolStrengthSeason | null>(
@@ -375,15 +515,40 @@ export function SchoolStrengthTiles({ school, entries }: { school: string; entri
     )
     return { event, best, ranks: ranks?.[event] ?? null }
   }).filter(({ best, ranks: own }) => best || own?.allTime)
+  const openEvent = rankOpen?.event ?? rows[0]?.event ?? "Policy"
+  const spans: SchoolStrengthSpan[] = [
+    { id: "decade", label: `${EVENT_SHORT[openEvent]} · last decade`, short: "Last decade", title: decadeLabel },
+    { id: "allTime", label: `${EVENT_SHORT[openEvent]} · all time`, short: "All time", title: allTimeLabel },
+  ]
   return (
     <>
       {rows.flatMap(({ event, ranks: own }) => [
-        rankTile(`${EVENT_SHORT[event]} · last decade`, decadeLabel, own?.decade ?? null, pending),
-        rankTile(`${EVENT_SHORT[event]} · all time`, allTimeLabel, own?.allTime ?? null, pending),
+        rankTile(`${EVENT_SHORT[event]} · last decade`, decadeLabel, own?.decade ?? null, pending, () =>
+          setRankOpen({ event, span: "decade" }),
+        ),
+        rankTile(`${EVENT_SHORT[event]} · all time`, allTimeLabel, own?.allTime ?? null, pending, () =>
+          setRankOpen({ event, span: "allTime" }),
+        ),
       ])}
-      <StatTile label="Championships" value={view.honors.championships.total} note={honorHint(view.honors.championships)} />
+      <ListStatTile
+        label="Championships"
+        value={view.honors.championships.total}
+        note={honorHint(view.honors.championships)}
+        onShowAll={() => setChampionshipsOpen(true)}
+        listLabel="Full championships list"
+      />
       <StatTile label="Finalists" value={view.honors.finalists.total} note={honorHint(view.honors.finalists)} />
       <StatTile label="Top speakers" value={view.honors.topSpeakers.total} note={honorHint(view.honors.topSpeakers)} />
+      <SchoolStrengthRankDialog
+        school={school}
+        event={openEvent}
+        spans={spans}
+        spanId={rankOpen?.span ?? null}
+        decadeFrom={decadeFrom}
+        onSpan={(span) => setRankOpen((current) => (current ? { ...current, span } : { event: openEvent, span }))}
+        onClose={() => setRankOpen(null)}
+      />
+      <SchoolChampionshipsDialog school={school} open={championshipsOpen} onClose={() => setChampionshipsOpen(false)} />
     </>
   )
 }

@@ -158,6 +158,7 @@ export {
   SCHOOL_ELITE_PATH,
   HS_ALL_TIME_SCHOOLS,
   buildHsAllTimeSchools,
+  buildHsDecadeSchools,
   buildHsEliteSchools,
   fetchSchoolElite,
   hsEliteAccomplishments,
