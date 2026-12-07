@@ -8,7 +8,7 @@ import { hsAllTimeTeams } from "../src/leaderboard/profile/hsAllTimeTeams"
 import { buildHsTopSpeakers, buildNdtTopSpeakers, hsTeamSpeakers, hsTopSpeakers, ndtTeamSpeakers } from "../src/leaderboard/profile/topSpeakers"
 import type { NdtSchoolHistory } from "../src/sync/ndt-school-history"
 
-const none = { toc: [], ndca: [], barkley: [], cal: [], glenbrooks: [] }
+const none = { toc: [], ndca: [], barkley: [], cal: [], harvard: [], glenbrooks: [] }
 
 describe("high school top speaker awards", () => {
   it("ranks debaters by top speaker awards across tournaments, matching name variants", () => {

@@ -200,7 +200,7 @@ export function teamHoverBadges({
   if (hs && hs.rank <= GOAT_ALL_TIME_RANK)
     badges.push({ label: `🎖️ GOAT #${hs.rank} HS`, title: `#${hs.rank} all-time high school ${hs.event} team`, tone: "gold" })
   if (hs && hs.titles > 0)
-    badges.push({ label: `🏆 ${hs.titles} title${hs.titles === 1 ? "" : "s"}`, title: "National titles (TOC, NDCA, Barkley, Cal)", tone: "gold" })
+    badges.push({ label: `🏆 ${hs.titles} title${hs.titles === 1 ? "" : "s"}`, title: "National titles (TOC, NDCA, Barkley, Cal, Harvard)", tone: "gold" })
 
   const bids = ranking?.tocBids?.length ?? 0
   if (bids > 0) badges.push({ label: `${bids} TOC bid${bids === 1 ? "" : "s"}`, tone: "side" })

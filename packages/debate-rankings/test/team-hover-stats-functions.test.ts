@@ -160,10 +160,10 @@ describe("teamHoverBadges", () => {
     const hs = hsTeam({ school: "Harker", lastNames: "Le & Luo", rank: 3, titles: 1, event: "Policy" })
     expect(teamHoverBadges({ hs })).toEqual([
       { label: "🎖️ GOAT #3 HS", title: "#3 all-time high school Policy team", tone: "gold" },
-      { label: "🏆 1 title", title: "National titles (TOC, NDCA, Barkley, Cal)", tone: "gold" },
+      { label: "🏆 1 title", title: "National titles (TOC, NDCA, Barkley, Cal, Harvard)", tone: "gold" },
     ])
     expect(teamHoverBadges({ hs: { ...hs, rank: 99, titles: 2 } })).toEqual([
-      { label: "🏆 2 titles", title: "National titles (TOC, NDCA, Barkley, Cal)", tone: "gold" },
+      { label: "🏆 2 titles", title: "National titles (TOC, NDCA, Barkley, Cal, Harvard)", tone: "gold" },
     ])
     expect(teamHoverBadges({ hs: { ...hs, rank: 99, titles: 0 } })).toEqual([])
   })
