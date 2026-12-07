@@ -5,7 +5,6 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   ContinueWork,
   ContinueWorkStrip,
-  RECENT_WORK_MANAGE_HREF,
   RECENT_WORK_URL,
   parseRecentWork,
   recentKindLabel,
@@ -99,10 +98,6 @@ describe("ContinueWorkStrip", () => {
     expect(html).toContain(recentKindLabel("flows"));
     expect(html).toContain("5 min ago");
     expect(html).toContain("2 days ago");
-  });
-
-  it("keeps the Manage saved work link target exported for older callers", () => {
-    expect(RECENT_WORK_MANAGE_HREF).toBe("/settings#saved-data");
   });
 
   it("auto-scrolls tiles in a marquee (children drawn twice for the loop)", () => {

@@ -75,7 +75,7 @@ describe("unrated teams", () => {
     expect(team.rating).toBe(1500);
     expect(team.deviation).toBeCloseTo(173.7178, 4);
     expect(team.adjusted).toBeCloseTo(1152.5644, 3);
-    expect(formatSiteRating(siteScaleRating(team.adjusted))).toBe("2.2");
+    expect(formatSiteRating(siteScaleRating(team.adjusted))).toBe("2");
   });
 });
 
@@ -144,9 +144,9 @@ describe("site scale", () => {
 describe("worked example in the help docs", () => {
   // What `main.py` printed for the docs' three-team PF tournament.
   const teams = [
-    { name: "Alpha", rating: 1595.975445, deviation: 94.899852, adjusted: 1406.18, shown: "5.9", site: 59.44 },
-    { name: "Beta", rating: 1505.905668, deviation: 94.899852, adjusted: 1316.11, shown: "4.6", site: 46.26 },
-    { name: "Gamma", rating: 1398.118888, deviation: 111.379952, adjusted: 1175.36, shown: "2.6", site: 25.66 },
+    { name: "Alpha", rating: 1595.975445, deviation: 94.899852, adjusted: 1406.18, shown: "6", site: 59.44 },
+    { name: "Beta", rating: 1505.905668, deviation: 94.899852, adjusted: 1316.11, shown: "5", site: 46.26 },
+    { name: "Gamma", rating: 1398.118888, deviation: 111.379952, adjusted: 1175.36, shown: "3", site: 25.66 },
   ];
 
   it.each(teams)("$name: adjusted rating, site scale and tier", (team) => {

@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 /**
  * Makes sure the workspace is installed and the git submodules the web build
- * imports from are checked out, then assembles debate-editor's `src/` from them.
+ * imports from are checked out, then assembles debate-editor's `src/` from the
+ * vendored CardMirror tree.
  *
  * A checkout that skips submodules (Cloudflare Workers Builds, or a plain
- * `git clone`) leaves `packages/debate-editor-cm` and `packages/debate-rankings-sync-data`
- * empty, and the build then fails to resolve `debate-editor/engine`. This
- * fetches them when they are missing and is a no-op when they are present.
+ * `git clone`) leaves `packages/debate-rankings-sync-data` empty. CardMirror
+ * (`packages/debate-editor-cm`) is vendored in-tree — no submodule checkout.
+ * Without rankings data some pages degrade; without an assembled editor
+ * `src/` the build fails to resolve `debate-editor/engine`. This fetches the
+ * rankings submodule when it is missing and is a no-op when it is present.
  *
  * It also catches a stale `node_modules`: after a `git pull` that adds a
  * `workspace:*` dependency (e.g. help-docs -> @debate-ai/videos) the symlink is
@@ -25,8 +28,8 @@ import { findMissingWorkspaceLinks } from "./workspace-links.mjs";
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 // Each submodule with a file that exists only once it is checked out.
 // debate-rankings-sync-data ships no package.json — it is a Python pipeline and its CSVs.
+// CardMirror was ingested into packages/debate-editor-cm (no longer a submodule).
 const SUBMODULES = {
-  "packages/debate-editor-cm": "package.json",
   "packages/debate-rankings-sync-data": "config/hspf-config.json",
 };
 
@@ -54,7 +57,7 @@ if (missing.length > 0) {
 }
 
 // debate-editor's exports point into a generated src/ that its postinstall
-// skips when the submodule was missing at install time.
+// skips when the vendored CardMirror tree was missing at install time.
 execFileSync("node", [join(REPO_ROOT, "packages/debate-editor/scripts/sync-upstream.mjs")], {
   cwd: join(REPO_ROOT, "packages/debate-editor"),
   stdio: "inherit",

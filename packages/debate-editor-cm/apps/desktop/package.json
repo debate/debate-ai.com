@@ -1,0 +1,167 @@
+{
+  "name": "@cardmirror/desktop",
+  "version": "1.13.0",
+  "description": "CardMirror — Electron desktop wrapper",
+  "author": "Anthony Trufanov",
+  "homepage": "https://github.com/ant981228/cardmirror",
+  "private": true,
+  "type": "commonjs",
+  "main": "dist/main.js",
+  "scripts": {
+    "build:main": "tsc -p tsconfig.json",
+    "build:service": "node scripts/build-file-index-service.cjs",
+    "build": "tsc -p tsconfig.json",
+    "build:renderer": "npm --prefix ../.. run build -- --base=./",
+    "start:web": "npm --prefix ../.. run dev",
+    "start:electron": "wait-on http://localhost:5173 && electron .",
+    "dev": "npm run build:native && npm run build:main && npm run build:service && concurrently --kill-others-on-fail --names \"vite,electron\" --prefix-colors \"cyan,magenta\" \"npm:start:web\" \"npm:start:electron\"",
+    "build:native": "node scripts/build-ax-suppress.cjs",
+    "pack": "npm run fetch:koffi-cross && npm run build:native && npm run build:renderer && npm run build:main && npm run build:service && electron-builder --dir",
+    "dist": "npm run fetch:koffi-cross && npm run build:native && npm run build:renderer && npm run build:main && npm run build:service && electron-builder",
+    "release": "npm run fetch:koffi-cross && npm run build:native && npm run build:renderer && npm run build:main && npm run build:service && electron-builder --publish always",
+    "fetch:koffi-cross": "bash scripts/fetch-koffi-cross.sh",
+    "pack:lite": "node scripts/inject-lite-build.cjs 1 && VITE_LITE=1 npm run pack -- -c.productName=\"CardMirror Lite\" -c.appId=com.cardmirror.lite -c.executableName=\"CardMirror Lite\"; node scripts/inject-lite-build.cjs 0",
+    "dist:lite": "node scripts/inject-lite-build.cjs 1 && VITE_LITE=1 npm run dist -- -c.appId=com.cardmirror.lite -c.productName=\"CardMirror Lite\" -c.mac.artifactName=\"CardMirror-Lite-${version}-${arch}.${ext}\" -c.win.artifactName=\"CardMirror-Lite-Setup-${version}.${ext}\" -c.linux.artifactName=\"cardmirror-lite-${version}.${ext}\" -c.executableName=\"CardMirror Lite\" -c.linux.executableName=cardmirror-lite; node scripts/inject-lite-build.cjs 0"
+  },
+  "build": {
+    "appId": "com.cardmirror.app",
+    "productName": "CardMirror",
+    "executableName": "cardmirror",
+    "electronVersion": "42.2.0",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "dist/voice/**",
+      "node_modules/koffi/**",
+      "node_modules/@koromix/**"
+    ],
+    "extraResources": [
+      {
+        "from": "../../dist",
+        "to": "renderer",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "resources/new-template.cmir",
+        "to": "new-template.cmir"
+      },
+      {
+        "from": "resources/native",
+        "to": "native"
+      },
+      {
+        "from": "resources/flow",
+        "to": "flow"
+      },
+      {
+        "from": "build/docx.ico",
+        "to": "docx.ico"
+      }
+    ],
+    "fileAssociations": [
+      {
+        "ext": "cmir",
+        "name": "CardMirror Document",
+        "description": "CardMirror native document",
+        "role": "Editor"
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "extendInfo": {
+        "NSAppSleepDisabled": true,
+        "NSMicrophoneUsageDescription": "CardMirror uses the microphone for voice control and dictation."
+      },
+      "hardenedRuntime": true,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "x64ArchFiles": "**/node_modules/@koromix/**"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "linux": {
+      "category": "Office",
+      "maintainer": "Anthony Trufanov <ant981228@gmail.com>",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "pacman",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "cardmirror-${version}.${ext}"
+    },
+    "pacman": {
+      "depends": [
+        "c-ares",
+        "ffmpeg",
+        "gtk3",
+        "libevent",
+        "libnotify",
+        "libvpx",
+        "libxslt",
+        "libxss",
+        "minizip",
+        "nss",
+        "re2",
+        "snappy",
+        "libxcrypt-compat"
+      ]
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "ant981228",
+      "repo": "cardmirror"
+    },
+    "afterSign": "scripts/sign-mac.js"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.3",
+    "koffi": "^3.0.2"
+  },
+  "devDependencies": {
+    "sherpa-onnx-node": "1.13.7",
+    "concurrently": "^9.1.0",
+    "electron": "^42.2.0",
+    "electron-builder": "^26.8.1",
+    "typescript": "^5.7.2",
+    "wait-on": "^8.0.1"
+  }
+}

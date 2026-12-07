@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * Assembles `src/` from the upstream Debate Editor submodule plus this adapter.
+ * Assembles `src/` from the vendored CardMirror tree plus this adapter.
  *
- * This package holds no copy of the editor. Upstream Debate Editor is the git
- * submodule at `packages/debate-editor-cm` (github.com/debate/debate-editor);
+ * This package holds no independent copy of the editor. Upstream CardMirror is
+ * the committed tree at `packages/debate-editor-cm` (`@debate-ai/cardmirror`,
+ * formerly a git submodule of ant981228/cardmirror / debate/debate-editor);
  * what this package tracks is only what debate-ai.com adds to it:
  *
  *  - `patches/debate-ai.patch` — edits to upstream files, as a unified diff
@@ -18,32 +19,34 @@
  * `src/` is generated then committed (font binaries git-ignored): upstream's
  * `src/` at the pinned commit, the patch applied, the overlay copied on top.
  * Committing it mirrors `packages/debate-tabroom/src/` so Codecov
- * can map coverage to tracked files without a submodule checkout. The package's
- * exports point into it; it is rebuilt on `postinstall`, `build` and `test`.
- * `typecheck` does not assemble: turbo runs it after this package's `build`, so
- * tsc never reads a half-rebuilt `src/`.
+ * can map coverage to tracked files. The package's exports point into it; it is
+ * rebuilt on `postinstall`, `build` and `test`. `typecheck` does not assemble:
+ * turbo runs it after this package's `build`, so tsc never reads a half-rebuilt
+ * `src/`.
  *
  *   node scripts/sync-upstream.mjs               # assemble src/ (no-op when current)
  *   node scripts/sync-upstream.mjs --save        # record edits made in src/ into patches/ + overlay/
  *   node scripts/sync-upstream.mjs --check       # CI: the patch applies and src/ has no unrecorded edits
  *   node scripts/sync-upstream.mjs --force       # re-assemble, discarding unrecorded edits in src/
- *   node scripts/sync-upstream.mjs --if-available  # postinstall: skip, not fail, without the submodule
+ *   node scripts/sync-upstream.mjs --if-available  # postinstall: skip, not fail, without upstream
  *
  * Edit `src/` as usual and run `--save`, or edit `overlay/` directly. An
  * assemble never overwrites unrecorded edits in `src/`; it stops and says so.
  *
- * To take new upstream commits, move the submodule and rebase onto it:
+ * To take new upstream commits, refresh the vendored tree and rebase onto it.
+ * A local git checkout of CardMirror at `packages/debate-editor-cm` (with `.git`)
+ * still works for git-based rebase; otherwise replace the tree and pin
+ * `upstream.json` / `debate-editor-cm/upstream.json` to the new commit first:
  *
- *   git -C ../debate-editor-cm pull origin main
- *   node scripts/sync-upstream.mjs --rebase             # onto the submodule's HEAD
- *   node scripts/sync-upstream.mjs --rebase --ref <sha> # …or onto a specific upstream commit
+ *   # after refreshing packages/debate-editor-cm to the new commit:
+ *   node scripts/sync-upstream.mjs --rebase --ref <sha>
  *
  * A rebase three-way merges every upstream file (base: the old pin, ours:
  * src/, theirs: the new commit) with `git merge-file`, adds files upstream
  * added, drops files upstream deleted, then rewrites the patch and the pin.
  * Conflicts are left in `src/` with `<<<<<<< src` markers and listed; resolve
  * them, run `--save`, and commit `patches/`, `overlay/` and `upstream.json`
- * together with the submodule bump.
+ * together with the vendored-tree bump.
  */
 
 import { createHash } from "node:crypto";
@@ -60,6 +63,8 @@ const SUBMODULE = resolve(PKG, config.submodule);
 const SRC = join(PKG, config.srcDir);
 const OVERLAY = join(PKG, config.overlayDir);
 const PATCH = join(PKG, config.patch);
+const VENDOR_UPSTREAM = join(SUBMODULE, "upstream.json");
+const VENDOR_SRC = join(SUBMODULE, config.upstreamSrcDir);
 /** What the last assemble wrote to src/, so later runs can tell our output from hand edits. */
 const MANIFEST = join(SRC, ".assembled.json");
 
@@ -84,39 +89,90 @@ function git(gitArgs, opts = {}) {
   return r;
 }
 
-const submoduleCheckedOut = () => existsSync(join(SUBMODULE, ".git"));
+/** True when CardMirror still has its own `.git` (optional local clone for rebase). */
+const isGitUpstream = () => existsSync(join(SUBMODULE, ".git"));
+/** True when the vendored (or cloned) CardMirror tree is present. */
+const submoduleCheckedOut = () =>
+  isGitUpstream() || (existsSync(join(SUBMODULE, "package.json")) && existsSync(VENDOR_SRC));
+
+function readVendorPin() {
+  try {
+    return JSON.parse(readFileSync(VENDOR_UPSTREAM, "utf8")).commit ?? null;
+  } catch {
+    return null;
+  }
+}
 
 function requireSubmodule() {
   if (!submoduleCheckedOut()) {
-    fail(`${relative(PKG, SUBMODULE)} is not checked out — run \`git submodule update --init packages/debate-editor-cm\`.`);
+    fail(
+      `${relative(PKG, SUBMODULE)} is missing — restore the vendored CardMirror package ` +
+        `(\`packages/debate-editor-cm\`, @debate-ai/cardmirror).`,
+    );
   }
 }
 
 function resolveCommit(ref) {
-  return git(["-C", SUBMODULE, "rev-parse", "--verify", `${ref}^{commit}`]).stdout.trim();
+  if (isGitUpstream()) {
+    return git(["-C", SUBMODULE, "rev-parse", "--verify", `${ref}^{commit}`]).stdout.trim();
+  }
+  const pin = readVendorPin();
+  if (ref === "HEAD" || ref === pin || ref === config.commit) {
+    if (!pin) fail(`${relative(PKG, VENDOR_UPSTREAM)} has no commit pin.`);
+    return pin;
+  }
+  fail(
+    `vendored CardMirror has no git history — cannot resolve ref ${ref}. ` +
+      `Refresh packages/debate-editor-cm to that commit (and its upstream.json), then retry.`,
+  );
 }
 
 function hasCommit(ref) {
-  return git(["-C", SUBMODULE, "cat-file", "-e", `${ref}^{commit}`], { allowFail: true }).status === 0;
+  if (isGitUpstream()) {
+    return git(["-C", SUBMODULE, "cat-file", "-e", `${ref}^{commit}`], { allowFail: true }).status === 0;
+  }
+  const pin = readVendorPin();
+  return Boolean(pin && (ref === pin || ref === config.commit));
 }
 
 function requirePinnedCommit() {
-  if (!hasCommit(config.commit)) {
-    // A shallow submodule checkout (CI's `submodules: true`) has only the
-    // gitlink's commit; fetch the pinned one on its own when they differ.
-    log(`fetching the pinned upstream commit ${config.commit.slice(0, 8)} into ${relative(PKG, SUBMODULE)}`);
-    git(["-C", SUBMODULE, "fetch", "--quiet", "--depth=1", "--no-tags", "origin", config.commit], { allowFail: true });
+  if (isGitUpstream()) {
+    if (!hasCommit(config.commit)) {
+      log(`fetching the pinned upstream commit ${config.commit.slice(0, 8)} into ${relative(PKG, SUBMODULE)}`);
+      git(["-C", SUBMODULE, "fetch", "--quiet", "--depth=1", "--no-tags", "origin", config.commit], { allowFail: true });
+    }
+    if (!hasCommit(config.commit)) {
+      fail(
+        `the pinned upstream commit ${config.commit} is missing from ${relative(PKG, SUBMODULE)} — ` +
+          `fetch it into a CardMirror checkout there, or refresh the vendored tree.`,
+      );
+    }
+    return;
   }
-  if (!hasCommit(config.commit)) {
+  const pin = readVendorPin();
+  if (!pin) {
+    fail(`${relative(PKG, VENDOR_UPSTREAM)} is missing a commit pin for the vendored CardMirror tree.`);
+  }
+  if (pin !== config.commit) {
     fail(
-      `the pinned upstream commit ${config.commit} is missing from ${relative(PKG, SUBMODULE)} — ` +
-        `run \`git submodule update --init packages/debate-editor-cm\` (or fetch its history).`,
+      `vendored CardMirror is pinned to ${pin} in ${relative(PKG, VENDOR_UPSTREAM)}, but ` +
+        `${relative(PKG, CONFIG_PATH)} expects ${config.commit}. Refresh the tree or bump the pin, then --rebase.`,
     );
+  }
+  if (!existsSync(VENDOR_SRC)) {
+    fail(`${relative(PKG, VENDOR_SRC)} is missing — the vendored CardMirror package is incomplete.`);
   }
 }
 
 /** Every file under upstream's src dir at `commit`, relative to it. */
 function upstreamFiles(commit) {
+  if (!isGitUpstream()) {
+    requirePinnedCommit();
+    if (commit !== config.commit) {
+      fail(`vendored CardMirror can only read the pinned commit ${config.commit} (asked for ${commit}).`);
+    }
+    return listFiles(VENDOR_SRC);
+  }
   const out = git(["-C", SUBMODULE, "ls-tree", "-r", "--name-only", commit, "--", `${config.upstreamSrcDir}/`]).stdout;
   const prefix = `${config.upstreamSrcDir}/`;
   return out.split("\n").filter(Boolean).map((p) => p.slice(prefix.length));
@@ -124,6 +180,13 @@ function upstreamFiles(commit) {
 
 /** Upstream's copy of one file at `commit`, as bytes. */
 function upstreamBlob(commit, path) {
+  if (!isGitUpstream()) {
+    requirePinnedCommit();
+    if (commit !== config.commit) {
+      fail(`vendored CardMirror can only read the pinned commit ${config.commit} (asked for ${commit}).`);
+    }
+    return readFileSync(join(VENDOR_SRC, path));
+  }
   return git(["-C", SUBMODULE, "show", `${commit}:${config.upstreamSrcDir}/${path}`], { encoding: "buffer" }).stdout;
 }
 
@@ -246,10 +309,13 @@ function writeManifest() {
 function assemble({ force = false, quiet = false } = {}) {
   if (!submoduleCheckedOut()) {
     if (existsSync(MANIFEST) || flag("--if-available")) {
-      log(`${relative(PKG, SUBMODULE)} is not checked out — keeping the existing src/.`);
+      log(`${relative(PKG, SUBMODULE)} is missing — keeping the existing src/.`);
       return;
     }
-    fail(`${relative(PKG, SUBMODULE)} is not checked out — run \`git submodule update --init packages/debate-editor-cm\`.`);
+    fail(
+      `${relative(PKG, SUBMODULE)} is missing — restore the vendored CardMirror package ` +
+        `(\`packages/debate-editor-cm\`, @debate-ai/cardmirror).`,
+    );
   }
   requirePinnedCommit();
   const inputs = inputsKey();
@@ -270,7 +336,9 @@ function assemble({ force = false, quiet = false } = {}) {
   writeManifest();
   const head = resolveCommit("HEAD");
   if (head !== config.commit) {
-    log(`note: the submodule is at ${head.slice(0, 8)}, the patch is pinned to ${config.commit.slice(0, 8)} — run --rebase to take it.`);
+    log(
+      `note: vendored CardMirror is at ${head.slice(0, 8)}, the patch is pinned to ${config.commit.slice(0, 8)} — run --rebase to take it.`,
+    );
   }
   log(`assembled src/ from upstream ${config.commit.slice(0, 8)} + ${relative(PKG, PATCH)} + ${relative(PKG, OVERLAY)}/`);
 }
@@ -343,11 +411,11 @@ function save() {
 
 function check() {
   if (!submoduleCheckedOut()) {
-    log(`${relative(PKG, SUBMODULE)} not checked out — skipping the check.`);
+    log(`${relative(PKG, SUBMODULE)} missing — skipping the check.`);
     return;
   }
   if (!hasCommit(config.commit)) {
-    log(`pinned commit ${config.commit} is not in the submodule's history — skipping the check.`);
+    log(`pinned commit ${config.commit} is not available in ${relative(PKG, SUBMODULE)} — skipping the check.`);
     return;
   }
   // The patch applies cleanly and the overlay shadows nothing (both fail() inside).
@@ -449,11 +517,24 @@ if (flag("--check")) {
   save();
 } else if (flag("--rebase")) {
   requireSubmodule();
+  if (!isGitUpstream() && !option("--ref")) {
+    fail(
+      `--rebase on the vendored CardMirror tree needs --ref <sha> after you refresh ` +
+        `packages/debate-editor-cm to that commit (and update its upstream.json). ` +
+        `A local git checkout at packages/debate-editor-cm also works without --ref.`,
+    );
+  }
   requirePinnedCommit();
   assemble({ quiet: true });
   const target = resolveCommit(option("--ref") ?? "HEAD");
   if (target === config.commit) {
     log(`already at ${target.slice(0, 8)} — nothing to rebase`);
+  } else if (!isGitUpstream()) {
+    fail(
+      `cannot three-way rebase onto ${target.slice(0, 8)} without git history in ` +
+        `${relative(PKG, SUBMODULE)}. Refresh the vendored tree to ${target}, set both ` +
+        `upstream.json pins, then re-assemble (or keep a temporary CardMirror git checkout for --rebase).`,
+    );
   } else {
     log(`rebasing src/ from upstream ${config.commit.slice(0, 8)} onto ${target.slice(0, 8)}`);
     const conflicts = rebase(config.commit, target);
