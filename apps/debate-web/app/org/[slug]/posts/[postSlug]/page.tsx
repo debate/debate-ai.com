@@ -1,13 +1,11 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 import { notFound } from "next/navigation"
 import { getDBFromContext } from "@/lib/database/context"
 import { getUserId } from "@/lib/auth/session"
 import { getOrganizationPost, mayModifyPost, resolveOrganizationAccess } from "@/lib/organizations/blog-queries"
-import { renderPostMarkdown } from "@/lib/organizations/blog"
 import { absoluteUrl } from "@/lib/seo/site-url"
-import { formatPostDate, jsonLd, OrgLogo } from "../../../_components/org-ui"
-import { PostBody } from "../../../_components/post-body"
+import { jsonLd } from "@debate-ai/webview/components/organizations/OrgUi"
+import { OrgPostView } from "@debate-ai/webview/components/organizations/OrgPages"
 
 export const dynamic = "force-dynamic"
 
@@ -79,40 +77,7 @@ export default async function OrganizationPostPage({ params }: PageProps) {
   return (
     <main className="mx-auto max-w-3xl px-4 py-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }} />
-      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-muted-foreground">
-        <OrgLogo name={org.name} logo={org.logo} size={24} />
-        <Link href={`/org/${org.slug}`} className="underline">
-          {org.name}
-        </Link>
-      </nav>
-
-      {post.status === "draft" ? (
-        <p role="status" className="mt-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-          This post is a draft. Only people who can edit it see this page.
-        </p>
-      ) : null}
-
-      <article className="mt-4">
-        {post.coverImage ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={post.coverImage} alt="" className="mb-6 max-h-80 w-full rounded-xl object-cover" />
-        ) : null}
-        <h1 className="text-3xl font-semibold leading-tight sm:text-4xl">{post.title}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {post.publishedAt ? <time dateTime={new Date(post.publishedAt * 1000).toISOString()}>{formatPostDate(post.publishedAt)}</time> : "Not published"}
-          {" · "}
-          {post.author.name}
-        </p>
-        <PostBody html={renderPostMarkdown(post.body)} className="mt-6" />
-      </article>
-
-      {canEdit ? (
-        <p className="mt-8 text-sm">
-          <Link href={`/org/${org.slug}/manage?post=${encodeURIComponent(post.slug)}`} className="font-medium underline">
-            Edit this post
-          </Link>
-        </p>
-      ) : null}
+      <OrgPostView org={org} post={post} canEdit={canEdit} />
     </main>
   )
 }
