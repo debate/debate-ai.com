@@ -7,6 +7,9 @@ import {
   fetchRecentWork,
   isRecentWorkRefreshDue,
   loadRecentWork,
+  loadRecentWorkFeed,
+  parseRecentWork,
+  recentKindLabel,
   matchRecentWork,
   mergeSavedWorkResults,
   recentKindIcon,
@@ -40,11 +43,41 @@ describe("recentWorkUrl", () => {
   })
 })
 
+const ALL_KINDS = ["docs", "flows", "rounds", "practiceRounds", "wordCountRounds", "drills", "judgeDecisions", "speeches"] as const
+
 describe("recentKindIcon", () => {
   it("has a distinct icon for every kind", () => {
-    const icons = (["docs", "flows", "rounds", "practiceRounds"] as const).map(recentKindIcon)
+    const icons = ALL_KINDS.map(recentKindIcon)
     expect(icons.every(Boolean)).toBe(true)
-    expect(new Set(icons).size).toBe(4)
+    expect(new Set(icons).size).toBe(ALL_KINDS.length)
+  })
+})
+
+describe("recentKindLabel", () => {
+  it("labels the tool results a title search returns", () => {
+    expect(ALL_KINDS.map(recentKindLabel)).toEqual(["Doc", "Flow", "Round", "vs AI", "Word count", "Drills", "Decision", "Sent speech"])
+  })
+})
+
+describe("parseRecentWork", () => {
+  const TOOL_ITEMS: RecentWorkItem[] = [
+    { id: 1, kind: "wordCountRounds", title: "Round 12 · 3 speeches", updatedAt: "2024-06-01T00:00:00.000Z", href: "/word-count?round=12" },
+    { id: 2, kind: "drills", title: "Round 4 · 6 drills", updatedAt: "2024-06-01T00:00:00.000Z", href: "/practice/debates?section=drills&drillSet=4" },
+    { id: 3, kind: "judgeDecisions", title: "Aff wins · Tabula Rasa", updatedAt: "2024-06-01T00:00:00.000Z", href: "/practice/judge-decision?decision=d3" },
+    { id: 4, kind: "speeches", title: "1AC — water", updatedAt: "2024-06-01T00:00:00.000Z", href: "/speech-documents?entry=s4" },
+  ]
+
+  it("keeps word-count rounds, drill sets, judge decisions and sent speeches", () => {
+    expect(parseRecentWork({ items: TOOL_ITEMS })).toEqual(TOOL_ITEMS)
+  })
+
+  it("still drops an unknown kind", () => {
+    expect(parseRecentWork({ items: [{ ...TOOL_ITEMS[0], kind: "toolRecords" }] })).toEqual([])
+  })
+
+  it("matches a tool result by its kind label", () => {
+    expect(matchRecentWork(TOOL_ITEMS, "decision").map((i) => i.id)).toEqual([3])
+    expect(matchRecentWork(TOOL_ITEMS, "word count").map((i) => i.id)).toEqual([1])
   })
 })
 
@@ -134,6 +167,36 @@ describe("loadRecentWork", () => {
   it("is what fetchRecentWork wraps: a failed load still reads as []", async () => {
     mockFetch([{ match: "saved-data/recent", respond: { error: "boom" }, status: 502 }])
     await expect(fetchRecentWork(RECENT_WORK_URL)).resolves.toEqual([])
+  })
+})
+
+describe("loadRecentWorkFeed", () => {
+  it("returns the items and marks the account as answered", async () => {
+    mockFetch([{ match: "saved-data/recent", respond: { items: ITEMS } }])
+    await expect(loadRecentWorkFeed(RECENT_WORK_URL)).resolves.toEqual({ items: ITEMS, account: true })
+  })
+
+  it("counts an empty list as an account that answered", async () => {
+    mockFetch([{ match: "saved-data/recent", respond: { items: [] } }])
+    await expect(loadRecentWorkFeed(RECENT_WORK_URL)).resolves.toEqual({ items: [], account: true })
+  })
+
+  it("is not an account when signed out, on a server error, a bad body or a network failure", async () => {
+    for (const status of [401, 403, 500]) {
+      mockFetch([{ match: "saved-data/recent", respond: { error: "no" }, status }])
+      await expect(loadRecentWorkFeed(RECENT_WORK_URL)).resolves.toEqual({ items: [], account: false })
+    }
+
+    mockFetch([{ match: "saved-data/recent", respond: { nope: true } }])
+    await expect(loadRecentWorkFeed(RECENT_WORK_URL)).resolves.toEqual({ items: [], account: false })
+
+    globalThis.fetch = vi.fn(async () => new Response("<html>", { status: 200 })) as unknown as typeof fetch
+    await expect(loadRecentWorkFeed(RECENT_WORK_URL)).resolves.toEqual({ items: [], account: false })
+
+    globalThis.fetch = vi.fn(async () => {
+      throw new Error("offline")
+    }) as unknown as typeof fetch
+    await expect(loadRecentWorkFeed(RECENT_WORK_URL)).resolves.toEqual({ items: [], account: false })
   })
 })
 
