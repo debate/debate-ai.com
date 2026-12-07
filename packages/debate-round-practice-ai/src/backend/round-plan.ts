@@ -174,10 +174,32 @@ export const TOPIC_PRESETS: TopicPreset[] = [NATIONAL_HEALTHCARE_PRESET]
 /** The topic the wizard opens on. */
 export const DEFAULT_PRACTICE_TOPIC = NATIONAL_HEALTHCARE_TOPIC
 
-/** The preset for a topic, matched case- and space-insensitively, or `null` for a custom topic. */
+/**
+ * A resolution reduced to the words that identify it: lower-cased, spaces
+ * collapsed, and without a leading "Resolved:" / "That" or a trailing period.
+ * Catalog entries (`TOPIC_CATALOG`, the live `topicsUrl` list) drop the
+ * "Resolved:" prefix and vary in capitalization, so the same topic arrives in
+ * several spellings.
+ */
+export function normalizeResolution(topic: string): string {
+  return topic
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .replace(/^resolved\s*[:,]?\s*/, "")
+    .replace(/^that\s+/, "")
+    .replace(/[.\s]+$/, "")
+}
+
+/**
+ * The preset for a topic, or `null` for a custom topic. Matching ignores case,
+ * spacing, a leading "Resolved:" / "That" and a trailing period, so picking the
+ * catalog's spelling of a preset topic still gets the preset's arguments.
+ */
 export function findTopicPreset(topic: string): TopicPreset | null {
-  const key = topic.trim().toLowerCase().replace(/\s+/g, " ")
-  return TOPIC_PRESETS.find((p) => p.topic.toLowerCase() === key) ?? null
+  const key = normalizeResolution(topic)
+  if (!key) return null
+  return TOPIC_PRESETS.find((p) => normalizeResolution(p.topic) === key) ?? null
 }
 
 /** A preset's arguments for one side ("for"/"against", any case). */

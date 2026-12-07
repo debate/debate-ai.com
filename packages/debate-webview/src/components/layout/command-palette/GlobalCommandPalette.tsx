@@ -97,6 +97,7 @@ import { loadStoredCmir, storedCmirIfLoaded, type StoredCmir } from "@debate-ai/
 import { fetchPaletteVideos, type PaletteVideo } from "../../../lib/videos/video-palette-search"
 import {
   fetchRecentWork,
+  loadRecentWorkFeed,
   matchRecentWork,
   mergeSavedWorkResults,
   recentKindIcon,
@@ -217,7 +218,7 @@ function buildFileEntries(
 /** How many saved items the palette asks for each time it opens. */
 export const PALETTE_RECENT_WORK_LIMIT = 5
 
-/** Heading for the signed-in reader's saved docs, flows, rounds and practice debates. */
+/** Heading for the signed-in reader's saved docs, flows, rounds and practice debates (and, in a search, tool results). */
 export const SAVED_WORK_GROUP = "Saved work"
 
 /** Most rows the Saved work group shows for a typed query. */
@@ -504,18 +505,23 @@ export function GlobalCommandPalette() {
   // minute ago in another tab is there. Signed out (401) or any failure
   // resolves to [] and the group is simply left out.
   const [savedWork, setSavedWork] = useState<RecentWorkItem[]>([])
+  const [savedWorkAccount, setSavedWorkAccount] = useState(false)
   useEffect(() => {
     if (!open) return
     const controller = new AbortController()
-    void fetchRecentWork(recentWorkUrl(PALETTE_RECENT_WORK_LIMIT), controller.signal).then((items) => {
-      if (!controller.signal.aborted) setSavedWork(items)
+    void loadRecentWorkFeed(recentWorkUrl(PALETTE_RECENT_WORK_LIMIT), controller.signal).then((feed) => {
+      if (controller.signal.aborted) return
+      setSavedWork(feed.items)
+      setSavedWorkAccount(feed.account)
     })
     return () => controller.abort()
   }, [open])
-  // Fewer items than asked for means the newest list already holds all of the
-  // reader's saved work (or they're signed out), so only a full list is worth
-  // searching past. Like videos, one request a beat after the typing stops.
-  const canSearchSavedWork = savedWork.length >= PALETTE_RECENT_WORK_LIMIT
+  // Any signed-in reader's account is worth searching, even when the newest
+  // list is short or empty: a search also reaches word-count rounds, drill
+  // sets, judge decisions and sent speeches, which that list never holds.
+  // Signed out or a failed opening read, no request is made. Like videos, one
+  // request a beat after the typing stops.
+  const canSearchSavedWork = savedWorkAccount
   const [savedWorkSearch, setSavedWorkSearch] = useState<{ query: string; items: RecentWorkItem[] }>({ query: "", items: [] })
   useEffect(() => {
     if (!open || !canSearchSavedWork || query.length < 2) return

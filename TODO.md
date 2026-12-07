@@ -1,38 +1,40 @@
 # Account data & tool integration (scheduled run, 2026-12-07 h)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Takes the dev-docs `debate-webview` Known gap "a tool with no `ToolPageHeader` can't be starred anywhere": six catalog
-tools (`/rank`, `/news`, `/reason-editor`, `/research/docs`, `/research/agents`, `/research/market`) skip the header
-on purpose, so they could never reach the account-synced Favorites list (`user_settings.favorite_tools`). (Tracker
-sync: #2586 has merged; its follow-ups are open as PR #2602 (Restore), #2596 (admin-dashboard tests) and #2595
-(per-tool export). PR #2598 also edits `GlobalCommandPalette`, in the Saved work code, not the tool rows.)
+Since #2542 removed Settings → Saved to your account, saved word-count rounds, drill sets, judge decisions and
+sent speeches (all SQL rows linked to the user, all with per-item deep links) showed up nowhere in the UI. The
+`debate-webview` Known gap still said they "stay in Settings". This run makes them findable from the Ctrl/Cmd-K
+palette's account-wide title search. The homepage strip is unchanged: the earlier call kept tool byproducts out of
+"Continue where you left off", and that still holds. Open PRs #2595, #2597, #2602, #2604, #2605, #2607 and #2608
+cover other slices; none touches the recent-work route or the palette's Saved work group.
 
-- [ ] **Star any tool from the Ctrl/Cmd-K palette** (branch `claude/gifted-babbage-4whty8`, PR #2605, started 2026-12-07):
-      every catalog tool row (Favorites, Recent, catalog groups, typed results) ends with `PaletteFavoriteStar`;
-      clicking it toggles the favorite without opening the tool, and Ctrl/Cmd-D toggles the selected row. A polite
-      status region says what happened, including "Favorites are full" at `MAX_FAVORITE_TOOLS`. Pure helpers in
-      `packages/debate-webview/src/components/layout/command-palette/palette-favorites.ts`.
-      - [x] Acceptance: a header-less tool (`/rank`) can be starred from its row and lands in `favorite-tools` /
-            the account op; the click doesn't navigate; unstarring from Favorites removes the row; Ctrl/Cmd-D toggles
-            the selected tool and prevents the browser bookmark chord; rows that aren't starrable (Go to → Settings,
-            `?section=` tools, saved work, files, videos) get no star and Ctrl/Cmd-D leaves them (and the browser) alone.
-      - [x] Tests: new `debate-webview/test/components/layout/palette-favorites.test.ts` (9) and
-            `global-command-palette-star.test.tsx` (5); the existing palette tests still pass (35 files / 373 tests).
-      - [x] Docs: `features/app-ui.mdx` (new paragraph), dev-docs `packages/debate-webview.mdx` (new paragraph; the
-            Known gap now covers only `?section=` tools).
-      - [x] `bun run typecheck` (36/36) and `bun run build` (6/6) pass. `bun run test`: 40 failed tests in 30 files,
-            none in the changed files: the known journal/docs, help-docs, videos sidebar, webview `routes` / dock menu /
-            readme-media / admin-dashboard, `workspace-imports` and rankings failures, plus `practice-vs-ai`
-            `topic-picker`, videos `team-label` and `webview-admin` `admin-dashboard`, which also fail on `origin/master`
-            (`5a59d503b`). No lint script is configured.
-      - [ ] PR review (PR #2605).
-- [ ] Follow-up: tools whose catalog href has a query (`/coaching?section=ai-coach|calendar|laptopless|materials|programs`,
-      `/research?section=level`) still can't be starred, because `isValidToolHref` (client and `/api/settings`) accepts
-      plain paths only. Allowing one `?section=<slug>` needs the validator, the server patch and `filterKnownFavoriteTools`
-      to agree, which is a settings-schema change worth its own PR.
-- [ ] Follow-up: nothing calls `useFavoriteTools().pruneUnknown` since the Features page's "Your tools" strip was
-      removed, so a star whose tool left the catalog stays in the account row (the palette just skips it). The palette
-      knows the catalog and could prune once per opening.
+- [ ] **Find saved tool results from the Ctrl/Cmd-K palette** (branch `claude/gifted-babbage-5km9gv`, PR #2609, started
+      2026-12-07): `recentWorkKindsFor(q)` in `apps/debate-web/lib/saved-data/saved-recent-work.ts` adds
+      `SAVED_WORK_SEARCH_KINDS` (`wordCountRounds`, `drills`, `judgeDecisions`, `speeches`) to the four working-file
+      kinds whenever `GET /api/settings/saved-data/recent` gets a non-blank `?q=`. `debate-webview`'s
+      `recent-work.ts` accepts the four kinds (labels "Word count", "Drills", "Decision", "Sent speech", own icons)
+      and adds `loadRecentWorkFeed` (`account: true` for any 2xx list). `GlobalCommandPalette` searches whenever the
+      opening read answered as an account, not only when the newest five came back full.
+      - [x] Acceptance: a typed query finds a judge decision, word-count round, drill set or sent speech by title and
+            opens its deep link; working files sort first on a tie; the empty-box list and homepage strip stay
+            docs/flows/rounds/vs AI; a signed-in reader with a short or empty newest list still gets the search;
+            signed out or a failed opening read, no search request; other users' rows are never returned.
+      - [x] Tests: `saved-recent-work.test.ts` (5 new: `recentWorkKindsFor`, tie order, newest list leaves tools out,
+            search finds all four with deep links, other user excluded), `recent-work.test.ts` (labels, icons,
+            `parseRecentWork`, `loadRecentWorkFeed`), `global-command-palette-saved-work.test.tsx` (3 cases replace
+            "doesn't search when the newest list holds everything"), `continue-work.test.tsx` (its "unknown kind"
+            example was `drills`, now `toolRecords`). 13 of the new/changed cases fail without the source change.
+      - [x] Docs: `features/app-ui.mdx` (palette search), dev-docs `packages/debate-webview.mdx` (new paragraph;
+            Known gaps reworded, plus a gap about in-memory filtering of derived titles).
+      - [x] `bun run typecheck` (36/36) and `bun run build` (6/6) pass. No lint script is configured.
+      - [x] `bun run test`: 31 failed tests in 24 files, the same count as on the base `72cc2285` (31), none in the
+            changed files: the known journal/docs, help-docs, `workspace-imports` (PR #2608), `topic-picker` (PR #2607),
+            rankings `profile-program-strength`, `team-label`, webview `routes` (`/org`, PR #2597) and `readme-media`.
+      - [ ] PR review (PR #2609).
+- [ ] Follow-up (product call): should the homepage strip or the palette's empty-box list ever show tool results
+      (e.g. a judge decision saved in the last hour)? Today they're search-only.
+- [ ] Follow-up (perf, only if it matters): the derived-title kinds are filtered in memory per search; a title
+      column (or a capped scan) would bound the cost for a user with very many sent speeches.
 
 # Account data & tool integration (scheduled run, 2026-12-07 g)
 
