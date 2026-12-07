@@ -15,6 +15,7 @@
 
 import { and, desc, eq } from "drizzle-orm";
 import { buildFlowSummaryOpenHref } from "@debate-ai/practice-rounds/src/state/flowSummaries";
+import { buildPreRoundBriefingOpenHref } from "@debate-ai/round/src/state/preRoundBriefingLinks";
 import { findToolRecordCollection } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import { videoPlaylistLibraryPath } from "@debate-ai/videos/src/state/videoPlaylists";
 import type { getDBFromContext } from "@/lib/database/context";
@@ -262,6 +263,11 @@ function summaryRoundId(value: unknown): string | null {
  *   card on `/summaries` the same way.
  * - A speech document link (`speechDocLinks`, `{ docId, title, linkedAt }`)
  *   opens the linked REASON document.
+ * - A pre-round briefing (`preRoundBriefings`, `{ roundId, briefing }`) opens
+ *   its own card in the Pre-Round Briefings tab,
+ *   `/research?section=briefings&briefing=<roundId>`
+ *   (`buildPreRoundBriefingOpenHref`). Its round id is free text, so it gets
+ *   the same checks as a flow summary's.
  */
 export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<string, unknown>, clientId: string) => string | null>> = {
   pinnedDebates: (data, clientId) => {
@@ -278,6 +284,10 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
   flowSummaries: (data, clientId) => {
     const roundId = summaryRoundId(data.roundId) ?? summaryRoundId(clientId);
     return roundId === null ? null : buildFlowSummaryOpenHref(roundId);
+  },
+  preRoundBriefings: (data, clientId) => {
+    const roundId = summaryRoundId(data.roundId) ?? summaryRoundId(clientId);
+    return roundId === null ? null : buildPreRoundBriefingOpenHref(roundId);
   },
   speechDocLinks: (data) => {
     const docId = positiveId(data.docId);
@@ -301,8 +311,9 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
  *   {@link PLAYLIST_ID_MAX} or holds control characters opens the tool page.
  * - A docs-page flow chart (`pageFlowCharts`) opens the docs page it charts;
  *   its `pageKey` is that page's path, used only when it is a same-site path.
- * - A pinned debate, a prep note, a flow summary or a speech document link
- *   opens its round, flow, round summary or document
+ * - A pinned debate, a prep note, a flow summary, a pre-round briefing or a
+ *   speech document link opens its round, flow, round summary, briefing card
+ *   or document
  *   ({@link LINKED_RECORD_COLLECTIONS}).
  *
  * Anything else — every other collection, or a record missing the id the
