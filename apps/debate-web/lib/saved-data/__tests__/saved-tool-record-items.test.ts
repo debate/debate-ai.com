@@ -222,6 +222,19 @@ describe("toolRecordItemHref", () => {
     expect(href("flowSummaries", "not json", "r9")).toBe("/summaries?round=r9");
   });
 
+  it("opens a pre-round briefing's card in the Briefings tab", () => {
+    expect(href("preRoundBriefings", { roundId: "r1", briefing: {} }, "r1")).toBe("/research?section=briefings&briefing=r1");
+    // Falls back to the row's client id (the collection's idField is roundId).
+    expect(href("preRoundBriefings", { briefing: {} }, "Semis & Finals")).toBe(
+      "/research?section=briefings&briefing=Semis%20%26%20Finals",
+    );
+    expect(href("preRoundBriefings", "not json", "r9")).toBe("/research?section=briefings&briefing=r9");
+    // A blank, overlong or control-character id opens the tool page instead.
+    expect(href("preRoundBriefings", { roundId: "" }, " ")).toBe("/tool");
+    expect(href("preRoundBriefings", { roundId: "x".repeat(SUMMARY_ROUND_ID_MAX + 1) }, "")).toBe("/tool");
+    expect(href("preRoundBriefings", { roundId: "a\u0000b" }, "")).toBe("/tool");
+  });
+
   it("opens a speech document link's document", () => {
     expect(href("speechDocLinks", { docId: 314, title: "1AC", linkedAt: 1 }, "314")).toBe("/reason-editor?doc=314");
     expect(href("speechDocLinks", { docId: 0, title: "x" }, "0")).toBe("/tool");
