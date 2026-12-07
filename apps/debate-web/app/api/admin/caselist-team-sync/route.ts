@@ -27,8 +27,11 @@
  *   paces these calls under openCaselist's ten-downloads-a-minute limit; a
  *   429 from openCaselist is passed through so it can wait and retry.
  * - `POST { action: "full-debates", caselist }` → `{ caselist, debates }`:
- *   reconstructed full debates (paired rounds) for that caselist, newest
- *   first. Needs no openCaselist session.
+ *   open full debates (both Aff and Neg have speech docs) for that caselist,
+ *   newest first. Pass `requireSpeechDocs: false` to include paired rounds
+ *   that still lack opensource. Needs no openCaselist session.
+ * - `POST { action: "full-debates", openAll: true }` → `{ debates,
+ *   scannedCaselists }`: find open full debates across every synced caselist.
  * - `POST { action: "import-cards", documentIds }` → parses stored team
  *   documents and upserts their cards into `debate_cards` / card search.
  *
@@ -41,7 +44,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { CaselistApiError } from "@debate-ai/research-evidence/src/caselist/caselist-api"
 import { authorizeCardImport } from "@/lib/admin/debate-card-import"
-import { listFullDebates } from "@/lib/caselist/full-debates"
+import { listAllOpenFullDebates, listFullDebates } from "@/lib/caselist/full-debates"
 import { IMPORT_DOCUMENT_BATCH, importCardsFromCaselistDocuments } from "@/lib/caselist/import-debate-cards"
 import { caselistOpponentCoverage, listCoverageCaselists, planCaselistOpponentSync } from "@/lib/caselist/opponent-coverage"
 import { MAX_OPPONENT_BATCH, planOpponentSync, syncOpponentRounds } from "@/lib/caselist/opponent-sync"
@@ -106,8 +109,13 @@ export async function POST(request: NextRequest) {
       : NextResponse.json({ error: "No synced pages for that caselist." }, { status: 404 })
   }
   if (body.action === "full-debates") {
+    if (body.openAll === true) {
+      return NextResponse.json(await listAllOpenFullDebates(db))
+    }
     if (!text("caselist")) return NextResponse.json({ caselists: await listCoverageCaselists(db) })
-    const listed = await listFullDebates(db, text("caselist"))
+    const listed = await listFullDebates(db, text("caselist"), {
+      requireSpeechDocs: body.requireSpeechDocs !== false,
+    })
     return listed
       ? NextResponse.json(listed)
       : NextResponse.json({ error: "No synced pages for that caselist." }, { status: 404 })

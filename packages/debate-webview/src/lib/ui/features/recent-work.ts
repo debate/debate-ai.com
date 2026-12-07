@@ -37,9 +37,6 @@ export function recentWorkUrl(limit: number): string {
 /** Endpoint the homepage strip reads from (eight tiles). */
 export const RECENT_WORK_URL = recentWorkUrl(8)
 
-/** Where "Manage saved work" points: Settings' saved-data section. */
-export const RECENT_WORK_MANAGE_HREF = "/settings#saved-data"
-
 const KIND_META: Record<RecentWorkKind, { label: string; icon: ComponentType<{ className?: string }> }> = {
   docs: { label: "Doc", icon: FileText },
   flows: { label: "Flow", icon: Network },

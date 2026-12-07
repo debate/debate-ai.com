@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { FeaturesPanel, LatestOutlinesStrip, outlineFileMeta } from "../../../src/lib/ui/features/FeaturesPanel";
+import {
+  FeaturesPanel,
+  LatestFullDebatesStrip,
+  LatestOutlinesStrip,
+  fullDebateWhen,
+  outlineFileMeta,
+} from "../../../src/lib/ui/features/FeaturesPanel";
 import type { LatestOutlineFile } from "@debate-ai/reason-docs/lib/topic-starters/latest-files";
 import { SpotlightCard, cardHueShift } from "../../../src/lib/ui/features/effects";
 import { APP_FEATURES, buildFeatureSections } from "../../../src/lib/feature-catalog";
@@ -18,8 +24,9 @@ import { EXTENSION_ID } from "../../../src/lib/config/site";
 describe("FeaturesPanel", () => {
   const html = renderToStaticMarkup(<FeaturesPanel />);
 
-  it("renders no outline-file strip until real files load, and no popular-cards strip", () => {
+  it("renders no outline or full-debate strips until real rows load, and no popular-cards strip", () => {
     expect(html).not.toContain('data-testid="latest-outlines"');
+    expect(html).not.toContain('data-testid="latest-full-debates"');
     expect(html).not.toContain("Popular cards this week");
   });
 
@@ -121,17 +128,28 @@ describe("FeaturesPanel", () => {
     }
   });
 
-  it("shows Pre-Round Intelligence as a titled sub-group inside the Practice & Coaching tab", () => {
+  it("nests AI Judge Decision under Pre-Round Intelligence inside Practice & Coaching, not as its own section", () => {
     const practice = APP_FEATURES.filter((feature) => feature.category === "practice");
     const single = renderToStaticMarkup(<FeaturesPanel entries={practice} cards={false} />);
     expect(single).toContain('data-testid="features-tabpanel-practice"');
     expect(single).toContain('data-testid="features-subgroup-intelligence"');
     expect(single).toMatch(/<h3[^>]*>Pre-Round Intelligence<\/h3>/);
     expect(single).toContain("What you know about the opponent and judge before the round starts.");
+    expect(single).toContain('data-testid="features-nested-ai-judge-decision"');
     expect(single).toContain('href="/practice/judge-decision"');
+    expect(single).toContain("AI Judge Decision");
+    expect(single).toContain(
+      "AI-generated round decisions under a round&#x27;s saved judge paradigm and flow summary",
+    );
     const groupStart = single.indexOf('data-testid="features-subgroup-intelligence"');
+    const nestedStart = single.indexOf('data-testid="features-nested-ai-judge-decision"');
+    expect(nestedStart).toBeGreaterThan(groupStart);
     expect(single.indexOf('href="/practice/judge-decision"')).toBeGreaterThan(groupStart);
     expect(single.indexOf('href="/practice/debates"')).toBeLessThan(groupStart);
+    // Nested item, not a peer SpotlightCard section under the group heading.
+    const groupHtml = single.slice(groupStart);
+    expect(groupHtml).toContain("<ul");
+    expect(groupHtml.indexOf("AI Judge Decision")).toBeGreaterThan(groupHtml.indexOf("<ul"));
     expect(html).not.toContain('id="features-tab-intelligence"');
   });
 
@@ -551,5 +569,40 @@ describe("LatestOutlinesStrip", () => {
     expect(outlineFileMeta({ ...base, quoteCount: null, pageCount: 3, updatedAt: null }, now)).toBe("3 pages");
     expect(outlineFileMeta({ ...base, quoteCount: null, pageCount: null, updatedAt: "not a date" }, now)).toBe("Outline file");
     expect(outlineFileMeta({ ...base, quoteCount: null, pageCount: null, updatedAt: "2026-01-02T12:00:00Z" }, now)).toMatch(/2026/);
+  });
+});
+
+describe("LatestFullDebatesStrip", () => {
+  const now = Date.parse("2026-12-07T12:00:00Z");
+  const debate = {
+    id: "debate-hspolicy26-1-2",
+    title: "Walter Payton BeRo vs Westwood GoLe",
+    body: "Glenbrooks · Round 1 · HS Policy 2026-27",
+    href: "/@walter-payton",
+    format: "policy",
+    formatLabel: "HS Policy",
+    tournament: "Glenbrooks",
+    round: "1",
+    timestamp: Date.parse("2026-12-04T12:00:00Z"),
+    caselistLabel: "HS Policy 2026-27",
+    aff: { school: "Walter Payton", team: "BeRo", cardCount: 4 },
+    neg: { school: "Westwood", team: "GoLe", cardCount: 7 },
+  };
+
+  it("renders Aff vs Neg tiles with format chip and age", () => {
+    const html = renderToStaticMarkup(<LatestFullDebatesStrip debates={[debate]} now={now} />);
+    expect(html).toContain('data-testid="latest-full-debates"');
+    expect(html).toContain('aria-label="Latest full debates"');
+    expect(html).toContain('href="/@walter-payton"');
+    expect(html).toContain("Walter Payton BeRo vs Westwood GoLe");
+    expect(html).toContain("HS Policy");
+    expect(html).toContain("Glenbrooks");
+    expect(html).toContain("3 days ago");
+  });
+
+  it("formats relative ages for full-debate tiles", () => {
+    expect(fullDebateWhen(now, now)).toBe("today");
+    expect(fullDebateWhen(now - 86_400_000, now)).toBe("yesterday");
+    expect(fullDebateWhen(now - 3 * 86_400_000, now)).toBe("3 days ago");
   });
 });

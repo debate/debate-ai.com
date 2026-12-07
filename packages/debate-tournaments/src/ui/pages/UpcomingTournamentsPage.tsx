@@ -23,15 +23,17 @@ import { UNKNOWN_STATE, normalizeUsState, stateCounts, stateKeyOf } from "../us-
  * while it is underway. Tabroom's own site has its own sidebar row, so it is not
  * framed from here.
  *
- * Controls live in a sticky floating top bar (actions including Prediction
- * Markets, circuit, Results, search, state picker) — no page title or
- * description. Above the list, in upcoming mode, sits "Recent results":
- * tournaments whose results finished in the last {@link RECENT_RESULTS_DAYS}
- * days (see `RecentResults`). The bar's Results button swaps the list for past
- * tournaments with published results (last 60 days). Upcoming rows expand when
- * pairings or elim results are posted (see `UpcomingTournamentPreview`).
- * Upcoming rows carry their circuits, so that filter runs here; past rows do
- * not, so a circuit there is sent upstream by id (see `pastTournaments`).
+ * Controls live in a sticky floating top bar — one compact row for actions
+ * (Prediction Markets, Host, …), circuit, Results, and search — with the
+ * States picker (sticky multi-select + Clear + heatmap) directly under it.
+ * No page title or description. Above the list, in upcoming mode, sits
+ * "Recent results": tournaments whose results finished in the last
+ * {@link RECENT_RESULTS_DAYS} days (see `RecentResults`). The bar's Results
+ * button swaps the list for past tournaments with published results (last 60
+ * days). Upcoming rows expand when pairings or elim results are posted (see
+ * `UpcomingTournamentPreview`). Upcoming rows carry their circuits, so that
+ * filter runs here; past rows do not, so a circuit there is sent upstream by
+ * id (see `pastTournaments`).
  */
 
 /** Play-money prediction markets board (also a Coach Workspace tab). */
@@ -104,54 +106,57 @@ export function UpcomingTournamentsPage() {
     <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-6">
       <div
         data-tournaments-toolbar=""
-        className="sticky top-0 z-20 -mx-4 space-y-3 border-b bg-background/90 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/75 md:-mx-6 md:px-6"
+        className="sticky top-0 z-20 -mx-4 space-y-2 border-b bg-background/90 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/75 md:-mx-6 md:px-6"
       >
-        <div className="flex flex-wrap items-center gap-2">
+        <div
+          data-tournaments-controls=""
+          className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto sm:gap-2"
+        >
           <button
             type="button"
             onClick={() => setMajorsOpen(true)}
-            className={buttonVariants({ variant: "outline", size: "sm" })}
+            className={buttonVariants({ variant: "outline", size: "sm", className: "shrink-0" })}
           >
             <Trophy aria-hidden />
-            Debate Majors
+            <span className="hidden xl:inline">Debate Majors</span>
+            <span className="xl:hidden">Majors</span>
           </button>
-          <Link href={hrefs.admin(DEMO_TOURN_ID)} className={buttonVariants({ variant: "outline", size: "sm" })}>
+          <Link href={hrefs.admin(DEMO_TOURN_ID)} className={buttonVariants({ variant: "outline", size: "sm", className: "shrink-0" })}>
             <ShieldCheck aria-hidden />
-            Demo admin
+            <span className="hidden xl:inline">Demo admin</span>
+            <span className="xl:hidden">Demo</span>
           </Link>
           {hosted.status === "ready" && hosted.data.tournaments.length > 0 && (
             <HostedTournamentButton tournaments={hosted.data.tournaments} hrefs={hrefs} Link={Link} />
           )}
-          <Link href={hrefs.host()} className={buttonVariants({ size: "sm" })}>
-            <Plus className="mr-1.5 h-4 w-4" />
-            Host Tournament
+          <Link href={hrefs.host()} className={buttonVariants({ size: "sm", className: "shrink-0" })}>
+            <Plus className="h-4 w-4" />
+            <span className="hidden xl:inline">Host Tournament</span>
+            <span className="xl:hidden">Host</span>
           </Link>
           <Link
             href={PREDICTION_MARKETS_HREF}
-            className={buttonVariants({ variant: "outline", size: "sm" })}
+            className={buttonVariants({ variant: "outline", size: "sm", className: "shrink-0" })}
             title="Bet play-money points on debates, tournament winners and rating moves"
           >
             <Coins aria-hidden />
-            Prediction Markets
+            <span className="hidden xl:inline">Prediction Markets</span>
+            <span className="xl:hidden">Markets</span>
           </Link>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
-          <div className="flex min-w-0 items-center gap-2">
-            <Select value={circuit || ALL} onValueChange={(v) => setCircuit(v === ALL ? "" : v)}>
-              <SelectTrigger aria-label="Filter by circuit" className="w-[11rem] min-w-0 sm:w-[14rem]">
-                <SelectValue>{circuitLabel(circuit, circuitOptions)}</SelectValue>
-              </SelectTrigger>
-              <SelectContent className="max-w-[22rem]">
-                <SelectItem value={ALL}>All circuits</SelectItem>
-                {circuitOptions.length > 0 && <SelectSeparator />}
-                {circuitOptions.map((c) => (
-                  <SelectItem key={c.abbr} value={c.abbr} title={c.name}>
-                    {c.name && c.name !== c.abbr ? `${c.abbr} — ${c.name}` : c.abbr}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <Select value={circuit || ALL} onValueChange={(v) => setCircuit(v === ALL ? "" : v)}>
+            <SelectTrigger aria-label="Filter by circuit" className="h-9 w-[9.5rem] shrink-0 sm:w-[11rem]">
+              <SelectValue>{circuitLabel(circuit, circuitOptions)}</SelectValue>
+            </SelectTrigger>
+            <SelectContent className="max-w-[22rem]">
+              <SelectItem value={ALL}>All circuits</SelectItem>
+              {circuitOptions.length > 0 && <SelectSeparator />}
+              {circuitOptions.map((c) => (
+                <SelectItem key={c.abbr} value={c.abbr} title={c.name}>
+                  {c.name && c.name !== c.abbr ? `${c.abbr} — ${c.name}` : c.abbr}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <button
             type="button"
             onClick={() => setShowResults((on) => !on)}
@@ -162,14 +167,14 @@ export function UpcomingTournamentsPage() {
             <History aria-hidden />
             Results
           </button>
-          <label className="relative w-full min-w-0 sm:flex-1">
+          <label className="relative min-w-[8rem] flex-1">
             <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" aria-hidden />
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search tournaments, states, circuits…"
               aria-label="Search tournaments"
-              className="pl-8"
+              className="h-9 pl-8"
             />
           </label>
         </div>
@@ -226,7 +231,7 @@ export function HostedTournamentButton({
   return (
     <Link
       href={hrefs.admin(newest.id)}
-      className={buttonVariants({ variant: "outline", size: "sm" })}
+      className={buttonVariants({ variant: "outline", size: "sm", className: "max-w-[10rem] shrink-0 truncate sm:max-w-[14rem]" })}
       title={
         hosting
           ? `Hosting ${tournaments.length} tournaments — opens the newest one's admin view`
@@ -239,7 +244,7 @@ export function HostedTournamentButton({
       }
     >
       <ShieldCheck aria-hidden />
-      {newest.name}
+      <span className="truncate">{newest.name}</span>
       {hosting ? <Badge variant="outline">{tournaments.length}</Badge> : null}
     </Link>
   );

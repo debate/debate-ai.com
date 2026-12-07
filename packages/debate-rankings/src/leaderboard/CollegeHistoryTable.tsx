@@ -41,11 +41,11 @@ function SeasonStatsCard({ stats }: { stats: CollegeSeasonStats }) {
     ["Teams", String(stats.teams)],
     ["Debaters", String(stats.participants)],
     ["Rounds", String(stats.rounds)],
-    ["Aff win", `${stats.affWinPct.toFixed(1)}%`],
-    ["Elim aff win", `${stats.elimAffWinPct.toFixed(1)}%`],
+    ["Aff win", `${Math.round(stats.affWinPct)}%`],
+    ["Elim aff win", `${Math.round(stats.elimAffWinPct)}%`],
   ]
-  if (stats.medianPoints !== undefined) rows.push(["Median points", stats.medianPoints.toFixed(1)])
-  if (stats.pointsIqr) rows.push(["Points IQR", `${stats.pointsIqr[0].toFixed(1)}–${stats.pointsIqr[1].toFixed(1)}`])
+  if (stats.medianPoints !== undefined) rows.push(["Median points", String(Math.round(stats.medianPoints))])
+  if (stats.pointsIqr) rows.push(["Points IQR", `${Math.round(stats.pointsIqr[0])}–${Math.round(stats.pointsIqr[1])}`])
   return (
     <div className="rounded-lg border p-3">
       <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{stats.division}</h4>

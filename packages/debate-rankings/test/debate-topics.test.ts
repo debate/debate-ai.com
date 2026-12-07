@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   formatNamedTopic,
   formatSeasonalTopics,
+  formatTopicItemTooltip,
   getSeasonTopicItems,
   getStyleTopicItems,
   getStyleTopicText,
+  pickSeasonalTopicItem,
   shortTopicName,
   topicDisplayLines,
   type DebateTopicYear,
@@ -124,5 +126,43 @@ describe("getSeasonTopicItems", () => {
     expect(getSeasonTopicItems(undefined, 2025, 4)).toEqual([]);
     expect(getSeasonTopicItems(topics, undefined, 4)).toEqual([]);
     expect(getSeasonTopicItems(topics, 1999, 4)).toEqual([]);
+  });
+});
+
+describe("pickSeasonalTopicItem", () => {
+  const ld = [
+    { month: "September", title: "Outer Space Colonization", emoji: "🚀", text: "Resolved: Outer space." },
+    { month: "November", title: "De-Extinction", emoji: "🧬", text: "Resolved: De-extinction." },
+  ];
+
+  it("picks the topic in force for the publish month", () => {
+    expect(pickSeasonalTopicItem(ld, "Sep")?.title).toBe("Outer Space Colonization");
+    expect(pickSeasonalTopicItem(ld, "Oct")?.emoji).toBe("🚀");
+    expect(pickSeasonalTopicItem(ld, "Nov")?.title).toBe("De-Extinction");
+    expect(pickSeasonalTopicItem(ld, "Feb")?.emoji).toBe("🧬");
+  });
+
+  it("falls back to the first item without a month", () => {
+    expect(pickSeasonalTopicItem(ld)?.title).toBe("Outer Space Colonization");
+    expect(pickSeasonalTopicItem([])).toBeUndefined();
+  });
+});
+
+describe("formatTopicItemTooltip", () => {
+  it("floats emoji, month, title and the resolution", () => {
+    expect(
+      formatTopicItemTooltip({
+        month: "September",
+        title: "Outer Space Colonization",
+        emoji: "🚀",
+        text: "Resolved: Outer space colonization is a moral imperative.",
+      }),
+    ).toBe(
+      "🚀 September: Outer Space Colonization<br>Resolved: Outer space colonization is a moral imperative.",
+    );
+  });
+
+  it("keeps a title-less topic on one line", () => {
+    expect(formatTopicItemTooltip({ month: "March", text: "PF one" })).toBe("March: PF one");
   });
 });

@@ -2,8 +2,9 @@ import { readdirSync } from "node:fs";
 import path from "node:path";
 import { defineConfig } from "vitest/config";
 
-// Note: debate-editor's assembled `src/` and debate-tabroom's vendored
-// Tabroom `src/` are included via measuredPackageSources (coverage.include).
+// Note: debate-editor's assembled `src/`, debate-editor-cm's vendored CardMirror
+// `src/`, and debate-tabroom's vendored Tabroom `src/` are included via
+// measuredPackageSources (coverage.include).
 
 /**
  * Monorepo-wide Vitest config, kept here alongside the web app rather than at
@@ -22,14 +23,13 @@ import { defineConfig } from "vitest/config";
 const repoRoot = path.resolve(import.meta.dirname, "../..");
 
 /**
- * Every package's `src/`, except git submodules of full upstream apps (their
- * own toolchains) and packages whose measured trees are listed explicitly
- * below: debate-editor commits its assembled `src/` (upstream Debate Editor +
- * patch + overlay); Tabroom lives in `packages/debate-tabroom/src/` and is
- * picked up by the per-package `src` glob like every other package.
+ * Every package's `src/`, except git submodules / optional local clones of full
+ * upstream apps (their own toolchains). debate-editor commits its assembled
+ * `src/` (vendored CardMirror + patch + overlay); CardMirror itself lives in
+ * `packages/debate-editor-cm/src/` and is measured for Codecov; Tabroom lives
+ * in `packages/debate-tabroom/src/`.
  */
 const EXCLUDED_PACKAGE_DIRS = new Set([
-  "debate-editor-cm",
   "debate-rankings-sync-data",
   "debate-tournaments-tabroom",
 ]);
@@ -47,9 +47,9 @@ export default defineConfig({
     projects: [
       "packages/*",
       "!packages/README.md",
-      // Git submodule of upstream Debate Editor. Own toolchain; Debate Editor is
-      // assembled into @debate-ai/editor. Tabroom is vendored into
-      // @debate-ai/tabroom (not a submodule).
+      // Vendored CardMirror (@debate-ai/cardmirror): own upstream Vitest config
+      // and tests; Debate AI runs coverage against its src/ via include globs
+      // and exercises the assembled engine through @debate-ai/editor.
       "!packages/debate-editor-cm",
       // Optional local clone of upstream Tabroom used only by sync-upstream.mjs.
       "!packages/debate-tournaments-tabroom",
@@ -111,8 +111,10 @@ export default defineConfig({
         "packages/debate-rankings/data/**",
         // Editor font binaries / license text under src (not executable).
         "packages/debate-editor/src/editor/fonts/**",
+        "packages/debate-editor-cm/src/editor/fonts/**",
         // Editor CLI/MCP entrypoints — not imported by the Debate AI embed.
         "packages/debate-editor/src/tools/**",
+        "packages/debate-editor-cm/src/tools/**",
       ],
     },
   },

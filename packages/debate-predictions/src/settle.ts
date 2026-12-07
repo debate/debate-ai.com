@@ -161,7 +161,7 @@ export function decideRating(baseline: number, current: number | null, closed: b
   if (current === null || !Number.isFinite(current)) {
     return { status: "void", note: "The team is no longer in the rankings." };
   }
-  const shown = (value: number) => value.toFixed(1);
+  const shown = (value: number) => String(Math.round(value));
   if (current > baseline + 1e-9) {
     return { status: "winner", outcomeId: "yes", note: `Rating rose from ${shown(baseline)} to ${shown(current)}.` };
   }

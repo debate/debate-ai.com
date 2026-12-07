@@ -13,12 +13,16 @@
  * into it. On narrow screens (and wherever the slot is missing, e.g. the dev
  * docs) the toolbar stays in the page body instead, under the title.
  *
+ * On wide docs pages with an "On this page" column, `styles/docs.css` parks
+ * `#nd-subnav` in that right column across the two grid rows above `#nd-toc`
+ * so the compact tools stay sticky above the outline while the article scrolls.
+ *
  * Each button sits in a `ToolbarItem`: a shadcn tooltip that names the button
  * and, when the button has a native `title`, shows that text instead (the
  * attribute is lifted off, so the browser's own tooltip doesn't show twice).
  * Each button's icon plays the sidebar's random animation on hover, focus and
  * click (`lib/toolbar-icon-animation.ts`).
- * The large icon + tiny label look comes from `.docs-header-toolbar` in
+ * The icon + tiny label look comes from `.docs-header-toolbar` in
  * `styles/docs.css`, so the buttons keep their own markup.
  */
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
@@ -44,34 +48,38 @@ export const HEADER_TOOLBAR_QUERY = '(min-width: 1024px)';
 
 /**
  * The layout's `searchTrigger.full` slot: a Search button styled like the
- * toolbar's buttons (large icon over a tiny label, named again with its
- * hotkey in a tooltip), then the toolbar's spot, then the Appearance menu, so
- * Appearance sits in the same button group. Like fumadocs' own search box it
- * shows from `md` up; below that the header keeps its icons (`SearchWithThemesIcon`).
+ * toolbar's buttons (icon over a tiny label, named again with its hotkey in a
+ * tooltip), then the toolbar's spot, then the Appearance menu, so Appearance
+ * sits in the same button group. One wrapping flex root keeps Search, page
+ * tools, and Appearance packing together when the header sits in the TOC
+ * column. Like fumadocs' own search box it shows from `md` up; below that the
+ * header keeps its icons (`SearchWithThemesIcon`).
  */
 export function SearchWithToolbarSlot({ hideIfDisabled }: ComponentProps<typeof FullSearchTrigger>) {
   const { enabled, hotKey, setOpenSearch } = useSearchContext();
   const shortcut = hotKey.map((key) => (typeof key.display === 'string' ? key.display : '')).join('');
+  const showSearch = !(hideIfDisabled && !enabled);
   return (
-    <>
-      {!(hideIfDisabled && !enabled) && (
-        <div ref={toolbarIconAnimationRef} className="docs-header-toolbar my-auto flex shrink-0 items-center max-md:hidden">
-          <ToolbarItem label="Search" tip={shortcut ? `Search the docs (${shortcut})` : 'Search the docs'}>
-            <button
-              type="button"
-              data-search-full=""
-              className={buttonVariants({ size: 'sm', className: 'gap-2 [&_svg]:size-3.5 [&_svg]:text-fd-muted-foreground' })}
-              onClick={() => setOpenSearch(true)}
-            >
-              <Search aria-hidden />
-              <span>Search</span>
-            </button>
-          </ToolbarItem>
-        </div>
+    <div
+      ref={toolbarIconAnimationRef}
+      className="docs-header-toolbar my-auto flex min-w-0 flex-1 flex-wrap items-center gap-0.5 max-md:hidden"
+    >
+      {showSearch && (
+        <ToolbarItem label="Search" tip={shortcut ? `Search the docs (${shortcut})` : 'Search the docs'}>
+          <button
+            type="button"
+            data-search-full=""
+            className={buttonVariants({ size: 'sm', className: 'gap-2 [&_svg]:size-3.5 [&_svg]:text-fd-muted-foreground' })}
+            onClick={() => setOpenSearch(true)}
+          >
+            <Search aria-hidden />
+            <span>Search</span>
+          </button>
+        </ToolbarItem>
       )}
-      <div id={HEADER_TOOLBAR_ID} className="flex shrink-0 items-center max-lg:hidden" />
+      <div id={HEADER_TOOLBAR_ID} className="flex min-w-0 flex-wrap items-center gap-0.5 max-lg:hidden" />
       <ThemesToolbarButton />
-    </>
+    </div>
   );
 }
 
@@ -79,11 +87,9 @@ export function SearchWithToolbarSlot({ hideIfDisabled }: ComponentProps<typeof 
 function ThemesToolbarButton() {
   const [open, setOpen] = useState(false);
   return (
-    <div ref={toolbarIconAnimationRef} className="docs-header-toolbar my-auto flex shrink-0 items-center max-md:hidden">
-      <ToolbarItem label="Appearance" tip="Zoom, fonts, light/dark and color themes" suppressTip={open}>
-        <ThemesMenu variant="toolbar" onOpenChange={setOpen} />
-      </ToolbarItem>
-    </div>
+    <ToolbarItem label="Appearance" tip="Zoom, fonts, light/dark and color themes" suppressTip={open}>
+      <ThemesMenu variant="toolbar" onOpenChange={setOpen} />
+    </ToolbarItem>
   );
 }
 
@@ -96,7 +102,9 @@ export function SearchWithThemesSlot(props: FullSearchTriggerProps) {
   return (
     <>
       <FullSearchTrigger {...props} />
-      <ThemesToolbarButton />
+      <div className="docs-header-toolbar my-auto flex shrink-0 items-center max-md:hidden">
+        <ThemesToolbarButton />
+      </div>
     </>
   );
 }
@@ -139,13 +147,13 @@ export function HeaderToolbar({ children }: { children: ReactNode }) {
   }
   if (host === 'inline') {
     return (
-      <div ref={toolbarIconAnimationRef} role="toolbar" aria-label="Page tools" className="docs-header-toolbar flex flex-row flex-wrap items-center gap-0.5 border-b pt-1 pb-2">
+      <div ref={toolbarIconAnimationRef} role="toolbar" aria-label="Page tools" className="docs-header-toolbar flex flex-row flex-wrap items-center gap-0.5 border-b py-1">
         {children}
       </div>
     );
   }
   return createPortal(
-    <div ref={toolbarIconAnimationRef} role="toolbar" aria-label="Page tools" className="docs-header-toolbar flex flex-row items-center gap-0.5 ps-2">
+    <div ref={toolbarIconAnimationRef} role="toolbar" aria-label="Page tools" className="docs-header-toolbar flex flex-row flex-wrap items-center gap-0.5">
       {children}
     </div>,
     host,

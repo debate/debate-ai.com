@@ -21,6 +21,17 @@ export {
   videoPlaylistSharePath,
 } from "./state/videoPlaylists";
 export {
+  fetchSharedPlaylist,
+  fetchSharedPlaylistVideos,
+  isSharedPlaylistId,
+  parseSharedPlaylistBody,
+  type SharedPlaylist,
+  type SharedPlaylistResult,
+  type SharedPlaylistVideo,
+  type SharedPlaylistViewer,
+} from "./state/sharedPlaylist";
+export { SharedPlaylistView, SharedPlaylistVideos } from "./components/videos/playlists/SharedPlaylistView";
+export {
   CHANNEL_FOLLOW_LIMIT_MESSAGE,
   MAX_FOLLOWED_CHANNELS,
   VIDEO_FOLLOWED_CHANNELS_KEY,

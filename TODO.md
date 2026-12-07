@@ -1,3 +1,55 @@
+# Account data & tool integration (scheduled run, 2026-12-07 e)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the `storage-key-coverage` failure that every run since a16ff3b has listed as pre-existing. That test is the
+guard that every tool store reaches the user's account, so while it was red it couldn't flag a new browser-only store.
+PR #2542 (removes Settings → Saved to your account) is still open, so this run doesn't touch the Settings UI.
+
+- [x] **Account-sync audit passes again** (branch `claude/gifted-babbage-p41l99`, PR #2559, started 2026-12-07, merged 2026-12-07 as `9a6e53ee8`): the scan
+      flagged `onlineDebates`, but that string is `ONLINE_DEBATES_KEY` in
+      `apps/debate-web/lib/saved-data/saved-online-debates.ts`. It is the Saved to your account work kind (Manage
+      route / Export all key) for Online Challenges rows in the D1 `debate_challenges` table, not a `localStorage`
+      store. Now listed in `NOT_LOCAL_STORAGE` with that reason, next to its siblings `rebuttalDrills` / `topicNotes`.
+      - [x] Acceptance: `storage-key-coverage.test.ts` passes, and the guard still fails for the next unclassified
+            store. No real browser-only store was found, so no tool needed new SQL sync.
+      - [x] Tests: `packages/debate-search-evidence/test/account-sync/` passes 23 files / 482 tests (1 failed before).
+      - [x] Docs: none needed (test classification only, no behaviour change).
+      - [x] `bun run typecheck` (33/33) and `bun run build` (5/5) pass. `bun run test`: 32 failed tests in 25 files,
+            down from 33 in 26. The rest are the known journal/docs, help-docs, videos sidebar, `routes`, dock menu,
+            readme-media and `workspace-imports` failures.
+      - [x] Reviewed and merged (PR #2559). Workers Builds and the tournaments typecheck (fix open as #2557) were red on
+            master at the time, not from this diff.
+
+# Account data & tool integration (scheduled run, 2026-12-07 d)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the judge-decision / sent-speech follow-up from the 2026-12-07 c run (PR #2536, tracked in PR #2539). Both
+stores turned out to have their own SQL-backed account merge (`useJudgeDecisions`, `useSpeechSendLogSync`), not the
+shared tool-record pull, so each hook now reports `settled` like `useWordCountRounds`. Synced: #2536 and #2537 have
+merged (#2538 / #2539 mark them); PR #2542 removes Settings → Saved to your account, so the Manage-link follow-up
+stays on hold; PR #2546 (shared playlists) is in review.
+
+- [x] **Judge-decision and sent-speech deep links wait for the account merge** (branch
+      `claude/gifted-babbage-p8vjob`, PR #2552, started 2026-12-07, merged 2026-12-07 as `de1537448`): `useJudgeDecisions` and `useSpeechSendLogSync` return
+      `settled`. `JudgeDecisionPanel` (`?decision=`) now uses `useLinkedItem(param, ids, settled)`;
+      `SpeechSendLogPanel` (`?entry=`) reads `settled` directly. While the merge runs the note says "Looking for the
+      linked … in your account…", then "isn't on this device or in your account" (signed in) or "your account couldn't
+      be checked (signed out or offline)".
+      - [x] Acceptance: an id the merge brings in never shows the "not here" note and is outlined once adopted; an id
+            nowhere shows it only after the merge; signed out / failed merge says the account wasn't checked; an item
+            already on the device is outlined without waiting; no note without the param.
+      - [x] Tests: new `debate-practice-drills/test/JudgeDecisionPanel.account-merge.test.tsx` (6) and
+            `debate-webview/test/routes/speech-documents/speech-send-log-account-merge.test.tsx` (5), 2 `settled` cases
+            each in `useJudgeDecisions.test.tsx` / `useSpeechSendLogSync.test.tsx` (12 of the 15 fail without the
+            change); two panel-test mocks gain `settled: true`.
+      - [x] Docs: dev-docs `packages/debate-practice-drills.mdx` (Known gap replaced) and `packages/debate-webview.mdx`
+            (new "Sent-speech deep links"), `features/rounds.mdx`, `features/flow.mdx`.
+      - [x] `bun run typecheck` (33/33) and `bun run build` (5/5) pass. `bun run test`: 33 failed tests in 26 files,
+            none in `debate-practice-drills` or the Speech Documents tests — the known journal/docs, help-docs,
+            videos sidebar, `routes`, dock menu, readme-media and `storage-key-coverage` failures (the 18 docs files fail
+            identically with the base commit's docs).
+      - [x] Reviewed and merged (PR #2552). Workers Builds was red on every open PR at the time, not from this diff.
+
 # Account data & tool integration (scheduled run, 2026-12-07 b)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -5,8 +57,8 @@ Takes the SQL-tool part of the 2026-12-06 i follow-up: SQL-table tools get no Ma
 PR #2528 merged 2026-12-07; PR #2536 (merged, see the 2026-12-07 c entry) took the outcome-chart / flow-summaries follow-up; the `getDebate` follow-up
 is closed as not needed, see that entry.)
 
-- [ ] **SQL tools link to their Saved to your account list** (branch `claude/gifted-babbage-73ep3p`, PR #2537, started
-      2026-12-07): `TOOL_SQL_MANAGE_TARGETS` + `toolManageHref` in
+- [x] **SQL tools link to their Saved to your account list** (branch `claude/gifted-babbage-73ep3p`, PR #2537, started
+      2026-12-07, merged 2026-12-07 as `90ba47ea5`): `TOOL_SQL_MANAGE_TARGETS` + `toolManageHref` in
       `packages/debate-webview/src/lib/tools/tool-storage-overview.ts`. Signed in, "Where each tool saves" shows
       **Manage** for the Reason Editor (`items:docs`), Word Count (`items:wordCountRounds`), Practice vs AI
       (`items:practiceRounds`), AI Judge Decision (`items:judgeDecisions`), Speech Documents (`items:speeches`) and
@@ -22,7 +74,7 @@ is closed as not needed, see that entry.)
       - [x] `bun run typecheck` (33/33) and `bun run build` pass. `bun run test`: 33 failed tests in 26 files, none in
             the changed files — the pre-existing journal-content, docs, videos sidebar, routes, readme-media and
             `storage-key-coverage` failures (spot-checked two on the base commit: same failures).
-      - [ ] Reviewed and merged (In Progress until then).
+      - [x] Reviewed and merged (PR #2537). Workers Builds and Vitest were red on the PR and on `master` alike.
 - [ ] Follow-up (remaining from the 2026-12-06 i follow-up): multi-collection tools (Prep, the video library,
       Coaching) and SQL items across several lists (`/debate` flows + rounds, `/practice/debates`) still get no
       Manage link; needs either a per-tool "primary list" choice (product call) or opening several lists at once.

@@ -22,7 +22,7 @@ const row = (extra: Record<string, unknown> = {}) =>
 
 describe("TeamLabel rating badge", () => {
   it.each([
-    [85, "silver", "Top"],
+    [80, "silver", "Top"],
     [95, "gold", "Legend"],
     [100, "diamond", "Perfect 10"],
   ])("draws the %s rating's %s tier as %s", (rating, tier, word) => {
@@ -64,7 +64,7 @@ describe("TeamLabel rating badge", () => {
 describe("TeamCodeLabel rating badge", () => {
   it("reads the current rating off the team's rankings row", () => {
     expect(code({ ranking: row({ adjustedRating: 95 }) })).toContain('data-rating-tier="gold"')
-    expect(code({ ranking: row({ adjustedRating: 85 }) })).toContain('data-rating-tier="silver"')
+    expect(code({ ranking: row({ adjustedRating: 80 }) })).toContain('data-rating-tier="silver"')
     expect(code({ ranking: row({ adjustedRating: 100 }) })).toContain('data-rating-tier="diamond"')
   })
 

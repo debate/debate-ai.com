@@ -4,12 +4,23 @@
  * (registered schools — the list's available size metric for "how big").
  */
 
-import { csvParts, type UpcomingTournament } from "../client";
+import { csvParts, resultsCompletedAt, shortRangeDates, type UpcomingTournament } from "../client";
 import { topFormatOf, type TopFormat } from "../top-formats";
 import { UNKNOWN_STATE, stateKeyOf, type UsStateCode } from "../us-states";
 import { coordinatesFor, loadCityCoordinates, STATE_CENTROIDS } from "./city-coordinates";
 
 export { loadCityCoordinates, STATE_CENTROIDS };
+
+/** One tournament plotted under a city bubble (for hover list + links). */
+export interface HeatmapCityTournament {
+  tournId: number;
+  name: string;
+  /** Compact date label for the hover list. */
+  dates: string;
+  /** True when the tournament has already finished → link to results. */
+  past: boolean;
+  schoolCount: number;
+}
 
 export interface HeatmapCity {
   /** Stable key: `city|ST`. */
@@ -20,6 +31,8 @@ export interface HeatmapCity {
   /** Summed school/team counts at this city. */
   value: number;
   tournaments: number;
+  /** Tournaments at this city, largest first. */
+  items: HeatmapCityTournament[];
 }
 
 export interface HeatmapData {
@@ -56,6 +69,20 @@ export function tournamentMatchesFormat(
 
 type CitiesByState = Record<string, Record<string, [number, number]>>;
 
+/** Whether a heatmap row should deep-link to results (finished) vs the invite page. */
+export function heatmapTournamentIsPast(
+  t: Pick<UpcomingTournament, "start" | "end">,
+  now = Date.now(),
+): boolean {
+  const at = resultsCompletedAt(t);
+  return !Number.isNaN(at) && at < now;
+}
+
+/** Compact label for a tournament row in the city hover list. */
+export function heatmapTournamentDates(t: Pick<UpcomingTournament, "fullDates" | "dates" | "start" | "end">): string {
+  return t.fullDates || t.dates || shortRangeDates(t.start, t.end) || "";
+}
+
 /**
  * Aggregate `tourns` into state fills and city markers. Rows that cannot be
  * placed in a US state are dropped (they stay in the picker's "Other" bucket).
@@ -65,7 +92,8 @@ export function aggregateHeatmapData(
   {
     format = null,
     gazetteer = {},
-  }: { format?: TopFormat | null; gazetteer?: CitiesByState } = {},
+    now = Date.now(),
+  }: { format?: TopFormat | null; gazetteer?: CitiesByState; now?: number } = {},
 ): HeatmapData {
   const stateTotals = new Map<string, number>();
   const byCity = new Map<string, HeatmapCity>();
@@ -78,10 +106,18 @@ export function aggregateHeatmapData(
     const value = tournamentTeamCount(t);
     stateTotals.set(placed.state, (stateTotals.get(placed.state) ?? 0) + value);
     const id = `${placed.city.toLowerCase()}|${placed.state}`;
+    const item: HeatmapCityTournament = {
+      tournId: t.tournId,
+      name: t.name,
+      dates: heatmapTournamentDates(t),
+      past: heatmapTournamentIsPast(t, now),
+      schoolCount: value,
+    };
     const existing = byCity.get(id);
     if (existing) {
       existing.value += value;
       existing.tournaments += 1;
+      existing.items.push(item);
     } else {
       byCity.set(id, {
         id,
@@ -90,11 +126,17 @@ export function aggregateHeatmapData(
         coordinates: placed.coordinates,
         value,
         tournaments: 1,
+        items: [item],
       });
     }
   }
 
-  const cities = [...byCity.values()].sort((a, b) => b.value - a.value);
+  const cities = [...byCity.values()]
+    .map((city) => ({
+      ...city,
+      items: [...city.items].sort((a, b) => b.schoolCount - a.schoolCount || a.name.localeCompare(b.name)),
+    }))
+    .sort((a, b) => b.value - a.value);
   const maxCityValue = cities.reduce((m, c) => Math.max(m, c.value), 0);
   const maxStateValue = [...stateTotals.values()].reduce((m, v) => Math.max(m, v), 0);
   return { stateTotals, cities, maxCityValue, maxStateValue };
@@ -116,9 +158,17 @@ export function stateFill(value: number | undefined, maxValue: number, empty = "
   return stops[i];
 }
 
-/** City label helper kept next to aggregation for tests. */
+/** City label helper kept next to aggregation for tests / aria. */
 export function heatmapCityLabel(city: HeatmapCity): string {
   const teams = `${city.value} ${city.value === 1 ? "team" : "teams"}`;
   const tourns = `${city.tournaments} ${city.tournaments === 1 ? "tournament" : "tournaments"}`;
   return `${city.city}, ${city.state}: ${teams} · ${tourns}`;
+}
+
+/** Href target for a city-bubble tournament: results when past, invite otherwise. */
+export function heatmapTournamentHref(
+  item: Pick<HeatmapCityTournament, "tournId" | "past">,
+  hrefs: { tournament: (id: number) => string; results: (id: number) => string },
+): string {
+  return item.past ? hrefs.results(item.tournId) : hrefs.tournament(item.tournId);
 }

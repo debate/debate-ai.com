@@ -377,7 +377,7 @@ export function rankBadgeStyle(rank: number, side?: TeamSide | null): CSSPropert
 
 /** Win rates arrive as percentages (`54.5`), as on the team profile. */
 const percent = (rate?: number | null) =>
-  typeof rate === "number" ? `${Number.isInteger(rate) ? rate : rate.toFixed(1)}%` : "—"
+  typeof rate === "number" ? `${Math.round(rate)}%` : "—"
 
 /** The tooltip's stat lines for a ranked team, also used as its spoken label. */
 export function teamRankStats(ranking: TeamRankingRow) {
@@ -387,7 +387,7 @@ export function teamRankStats(ranking: TeamRankingRow) {
       ["Season", `${end - 1}-${String(end % 100).padStart(2, "0")}`],
       ["Rank", `#${ranking.rank}`],
     ]
-    if (typeof ranking.rating === "number") lines.push(["Rating", ranking.rating.toFixed(2)])
+    if (typeof ranking.rating === "number") lines.push(["Rating", String(Math.round(ranking.rating))])
     return lines
   }
   const lines: [string, string][] = [["Rank", `#${ranking.rank}`]]
