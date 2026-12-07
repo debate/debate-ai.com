@@ -46,7 +46,7 @@ export function describeSource(source: MarketSource): string {
     case "tabroom-event":
       return "Settles itself from the hosted event's final results.";
     case "rating":
-      return `Settles itself at close against ${source.name} (${source.school})'s rating of ${source.baseline.toFixed(1)} when it opened.`;
+      return `Settles itself at close against ${source.name} (${source.school})'s rating of ${Math.round(source.baseline)} when it opened.`;
     case "argument":
       return "Settled after the later speech by someone in the round who holds no wager on it, or a moderator.";
     default:
