@@ -86,7 +86,7 @@ describe("ProfileSchoolStrength layout", () => {
     expect(history.textContent).toMatch(/Barkley|NDCA/)
     expect(history.textContent).toContain("#3")
     // Standalone nationals card is absorbed into the sidebar — title appears once as the stats context, not as a second card heading.
-    expect(view.container.textContent?.match(/TOC, NDCA, Barkley, Cal & Glenbrooks nationals/g) ?? []).toHaveLength(0)
+    expect(view.container.textContent?.match(/TOC, NDCA, Barkley, Cal, Harvard & Glenbrooks nationals/g) ?? []).toHaveLength(0)
   })
 
   it("caps the history list height and scrolls it inside, never clipping the chart column", async () => {
