@@ -5,7 +5,7 @@
  * or Glenbrooks finish (or
  * 2015-16, when ranked seasons begin) to now (by event), and
  * one sidebar list that merges national championship finishes (TOC, NDCA,
- * Barkley, Cal, Glenbrooks) with the best one or two ranked entries per event
+ * Barkley, Cal, Harvard, Glenbrooks) with the best one or two ranked entries per event
  * behind each season's score. Finished seasons come from
  * `/api/rankings/school-seasons`; the current one
  * from the rankings the page has loaded. Scoring is
@@ -153,7 +153,7 @@ function mergeHistoryYears(
 }
 
 /**
- * Championships (TOC, NDCA, Barkley, Cal, Glenbrooks) and best ranked entries
+ * Championships (TOC, NDCA, Barkley, Cal, Harvard, Glenbrooks) and best ranked entries
  * in one scrollable list beside the chart. Years with only nationals finishes
  * (before ranked seasons, or with no Elo top-100) still appear.
  */
@@ -455,7 +455,7 @@ function SchoolChampionshipsDialog({
                   Championships
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  {school}&apos;s TOC, NDCA, Barkley, Cal and Glenbrooks finishes, newest first.
+                  {school}&apos;s TOC, NDCA, Barkley, Cal, Harvard and Glenbrooks finishes, newest first.
                 </p>
                 {stats && <p className="mt-1 text-sm tabular-nums text-foreground">{stats}</p>}
               </div>

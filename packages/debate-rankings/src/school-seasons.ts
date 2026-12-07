@@ -212,7 +212,7 @@ export type SchoolStrengthComponent = "rankings" | "qualified" | "toc" | "nation
 /** Components in the order the page lists them, with their labels. */
 export const SCHOOL_STRENGTH_COMPONENTS: { key: SchoolStrengthComponent; label: string }[] = [
   { key: "toc", label: "TOC finishes" },
-  { key: "nationals", label: "NDCA, Cal & Glenbrooks finishes" },
+  { key: "nationals", label: "NDCA, Cal, Harvard & Glenbrooks finishes" },
   { key: "qualified", label: "TOC qualifiers" },
   { key: "rankings", label: "Top-100 entries" },
 ];

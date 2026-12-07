@@ -42,6 +42,9 @@ function user(overrides: Record<string, unknown> = {}) {
     isAnonymous: false,
     createdAt: "2024-03-05T12:00:00.000Z",
     lastActiveAt: ago(3),
+    colorTheme: "cyberpunk",
+    themeMode: "dark",
+    fontFamily: "inter",
     sessions: 4,
     total: 12,
     docs: 2,
@@ -101,10 +104,26 @@ describe("UsersTable", () => {
     expect(text).toContain("1mo ago");
     expect(text).toContain("2y ago");
     expect(text).toContain("today");
+    expect(text).toContain("Cyberpunk");
+    expect(text).toContain("Dark · Inter");
     expect(text).toContain("Page 1 of 2");
     expect(document.querySelector("img[src='https://img/bob.png']")).not.toBeNull();
     // The initial-letter avatar for a user without a picture.
     expect(text).toContain("A");
+  });
+
+  it("shows an em dash when theme settings were never synced", async () => {
+    mockFetch([
+      {
+        match: "/api/admin/users?",
+        respond: usersBody([
+          user({ colorTheme: null, themeMode: null, fontFamily: null }),
+        ]),
+      },
+    ]);
+    mount(<UsersTable />);
+    await flush();
+    expect(bodyText()).toContain("—");
   });
 
   it("toggles sort direction, filters anonymous and pages", async () => {

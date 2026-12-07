@@ -3,7 +3,7 @@
  * record of a school's past, under one heading. A college lists its program
  * strength by season and its NDT and CEDA record; a high school lists its
  * program strength by season beside one merged list of championship finishes
- * (TOC, NDCA, Barkley, Cal, Glenbrooks) and each event's best ranked entries
+ * (TOC, NDCA, Barkley, Cal, Harvard, Glenbrooks) and each event's best ranked entries
  * since 2015-16, then the greatest high school teams of all time in Policy,
  * LD and PF with this school's own highlighted. Schools with nationals only
  * (no strength series) still get the standalone nationals card from

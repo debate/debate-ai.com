@@ -46,6 +46,7 @@ import type { CollegeParticipant } from "../../sync/college-participants"
 import { BARKLEY_RESULTS, type BarkleyResult } from "../../sync/barkley-champions"
 import { CAL_RESULTS, type CalResult } from "../../sync/berkeley-champions"
 import { GLENBROOKS_RESULTS, type GlenbrooksResult } from "../../sync/glenbrooks-champions"
+import { HARVARD_RESULTS, type HarvardResult } from "../../sync/harvard-champions"
 import { NDCA_HISTORY, NDCA_NAME_ALIASES, ndcaEvent, type NdcaResult } from "../../sync/ndca-champions"
 import {
   HS_NDCA_FINISH_POINTS,
@@ -62,7 +63,7 @@ export type HsAllTimeEvent = "Policy" | "Lincoln-Douglas" | "Public Forum"
 export const HS_ALL_TIME_EVENTS: readonly HsAllTimeEvent[] = ["Policy", "Lincoln-Douglas", "Public Forum"]
 
 /** The national championships a team's finishes come from. */
-export type HsAllTimeTournament = "TOC" | "NDCA" | "Barkley" | "Cal" | "Glenbrooks"
+export type HsAllTimeTournament = "TOC" | "NDCA" | "Barkley" | "Cal" | "Harvard" | "Glenbrooks"
 
 /**
  * What each debater's college NDT points are multiplied by when added to their
@@ -93,10 +94,10 @@ export const HS_COLLEGE_MAX_GAP_YEARS = 3
 export const HS_COLLEGE_MAX_CAREER_YEARS = 6
 
 /**
- * Base points per national finish, TOC, NDCA, Barkley Forum, Cal and Glenbrooks alike: the
- * college all-seasons list's high school points ({@link HS_TOC_POINTS},
- * {@link HS_NDCA_FINISH_POINTS}), before {@link HS_ALL_TIME_MULTIPLIER} and
- * the era multiplier.
+ * Base points per national finish, TOC, NDCA, Barkley Forum, Cal, Harvard and
+ * Glenbrooks alike: the college all-seasons list's high school points
+ * ({@link HS_TOC_POINTS}, {@link HS_NDCA_FINISH_POINTS}), before
+ * {@link HS_ALL_TIME_MULTIPLIER} and the era multiplier.
  */
 export const HS_ALL_TIME_POINTS: Record<string, number> = {
   Champion: HS_TOC_POINTS.Champion,
@@ -206,7 +207,15 @@ export function compareHsAllTimeTeams(a: HsAllTimeTeam, b: HsAllTimeTeam): numbe
   return b.total - a.total || a.firstYear - b.firstYear || a.lastYear - b.lastYear || b.titles - a.titles || b.lastYear - a.lastYear
 }
 
-type Source = { tournament: HsAllTimeTournament; event: string; year: number; place: string; school: string; competitors: string; partialNames?: boolean }
+type Source = {
+  tournament: HsAllTimeTournament
+  event: string
+  year: number
+  place: string
+  school: string
+  competitors: string
+  partialNames?: boolean
+}
 
 /** Canonical spelling for a high school name (Desphande → Deshpande, Rishee → Rishi). */
 export function canonicalHsDebater(name: string): string {
@@ -253,6 +262,7 @@ function sources(
   ndca: readonly NdcaResult[],
   barkley: readonly BarkleyResult[],
   cal: readonly CalResult[],
+  harvard: readonly HarvardResult[],
   glenbrooks: readonly GlenbrooksResult[],
 ): Source[] {
   return [
@@ -260,6 +270,7 @@ function sources(
     ...ndca.map((r) => ({ tournament: "NDCA" as const, ...r, event: ndcaEvent(r) })),
     ...barkley.map((r) => ({ tournament: "Barkley" as const, ...r })),
     ...cal.map((r) => ({ tournament: "Cal" as const, ...r })),
+    ...harvard.map((r) => ({ tournament: "Harvard" as const, ...r })),
     ...glenbrooks.map((r) => ({ tournament: "Glenbrooks" as const, ...r })),
   ]
 }
@@ -319,6 +330,7 @@ export interface HsAllTimeSources {
   ndca?: readonly NdcaResult[]
   barkley?: readonly BarkleyResult[]
   cal?: readonly CalResult[]
+  harvard?: readonly HarvardResult[]
   glenbrooks?: readonly GlenbrooksResult[]
   college?: HsCollegeLookup | null
   /** The college debaters College Debate Results lists; each gets {@link HS_ALL_TIME_PARTICIPATION_POINTS}. */
@@ -343,9 +355,18 @@ interface Building {
  * @param input - The results to score and the college lookup ({@link HsAllTimeSources}).
  */
 export function buildHsAllTimeTeams(input: HsAllTimeSources = {}): Record<HsAllTimeEvent, HsAllTimeTeam[]> {
-  const { toc = TOC_HISTORY, ndca = NDCA_HISTORY, barkley = BARKLEY_RESULTS, cal = CAL_RESULTS, glenbrooks = GLENBROOKS_RESULTS, college = null, participation = null } = input
+  const {
+    toc = TOC_HISTORY,
+    ndca = NDCA_HISTORY,
+    barkley = BARKLEY_RESULTS,
+    cal = CAL_RESULTS,
+    harvard = HARVARD_RESULTS,
+    glenbrooks = GLENBROOKS_RESULTS,
+    college = null,
+    participation = null,
+  } = input
   const events = new Set<string>(HS_ALL_TIME_EVENTS)
-  const rows = sources(toc, ndca, barkley, cal, glenbrooks).filter(
+  const rows = sources(toc, ndca, barkley, cal, harvard, glenbrooks).filter(
     (r) => events.has(r.event) && !r.partialNames && HS_ALL_TIME_POINTS[r.place] !== undefined,
   )
   // Teams bucketed by event, school and surnames; within a bucket a row joins

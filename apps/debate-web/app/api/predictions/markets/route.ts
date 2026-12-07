@@ -68,7 +68,7 @@ export const POST = withRouteErrors("POST /api/predictions/markets", async (req:
   if (viewer.isAnonymous) {
     return NextResponse.json({ error: "Create an account to open a market." }, { status: 403 });
   }
-  if ((await countOpenMarketsBy(db, userId)) >= MAX_OPEN_MARKETS_PER_CREATOR) {
+  if ((await countOpenMarketsBy(db, userId, market.currency)) >= MAX_OPEN_MARKETS_PER_CREATOR) {
     return NextResponse.json(
       { error: `You already have ${MAX_OPEN_MARKETS_PER_CREATOR} markets open. Wait for one to settle first.` },
       { status: 429 },
@@ -118,6 +118,7 @@ export const POST = withRouteErrors("POST /api/predictions/markets", async (req:
     outcomes,
     source,
     closesAt: market.closesAt,
+    currency: market.currency,
   });
 
   const isStaff = (await getStaffAccess()).canEditContent;

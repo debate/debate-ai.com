@@ -3,14 +3,25 @@
  * accepts, shared by the routes in `apps/debate-ai.com` and the page in
  * `debate-webview`.
  *
- * Every amount is in **points**: play money with no cash value. Each account
- * is granted {@link STARTING_BALANCE} once, the first time it opens the
- * markets; nothing buys more and nothing cashes out.
+ * Markets are currency-scoped ({@link MarketCurrency}):
+ *
+ * - `play` — amounts are **points** (play money with no cash value). Each
+ *   account is granted {@link STARTING_BALANCE} once on first visit; nothing
+ *   buys more and nothing cashes out.
+ * - `usd` — amounts are whole **US cents**, drawn from the same real-money
+ *   wallet the file market uses, funded with the site's $10 Stripe Payment
+ *   Link.
  *
  * Times on the wire are Unix seconds.
  *
  * @module debate-predictions/types
  */
+
+/** How a market's stakes and payouts are denominated. */
+export type MarketCurrency = "play" | "usd";
+
+/** Currencies the board and create form accept. */
+export const MARKET_CURRENCIES: readonly MarketCurrency[] = ["play", "usd"];
 
 /**
  * What a market is about.
@@ -169,6 +180,8 @@ export interface PredictionMarket {
   description: string;
   /** Whether it takes bets, paid out, or was refunded. */
   status: MarketStatus;
+  /** Play-money points or real-money cents — stakes never mix on one market. */
+  currency: MarketCurrency;
   /** The ways it can resolve, with live prices. */
   outcomes: MarketOutcomeView[];
   /** The LMSR liquidity `b`; larger means prices move less per point staked. */
@@ -181,7 +194,7 @@ export interface PredictionMarket {
   creator: MarketPerson | null;
   /** Where the result comes from. */
   source: MarketSource;
-  /** Total points staked. */
+  /** Total stake volume (points for `play`, cents for `usd`). */
   volume: number;
   /** The winning outcome id once `resolved`. */
   resolvedOutcome: string | null;
@@ -199,12 +212,21 @@ export interface PredictionMarket {
   preset: PresetInfo | null;
 }
 
-/** An account's points balance. */
+/** An account's spendable balance for the board's active currency. */
 export interface PredictionWallet {
-  /** Points available to stake. */
+  /** Units available to stake (points for play, cents for usd). */
   balance: number;
-  /** When the starting grant landed (Unix seconds). */
+  /** When the starting play-money grant landed (Unix seconds); 0 for usd. */
   grantedAt: number;
+  /** Which wallet this is. */
+  currency: MarketCurrency;
+}
+
+/** The $10 (or other) Stripe top-up option the board offers in real-money mode. */
+export interface PredictionTopUpOption {
+  id: "usd-10";
+  amountCents: number;
+  label: string;
 }
 
 /** A leaderboard row: a person and their balance. */
@@ -217,11 +239,17 @@ export interface PredictionLeader extends MarketPerson {
 export interface PredictionBoardResponse {
   /** Null when signed out. */
   viewer: (MarketPerson & { isAnonymous: boolean }) | null;
+  /** The currency this board was loaded for (`?currency=`). */
+  currency: MarketCurrency;
   /** Null when signed out or a guest account. */
   wallet: PredictionWallet | null;
-  /** Markets on the board. */
+  /** Stripe top-up options for real-money mode (empty in play mode). */
+  topUps: PredictionTopUpOption[];
+  /** False when payments aren't configured, so a top-up could never credit. */
+  topUpsEnabled: boolean;
+  /** Markets on the board (filtered to {@link currency}). */
   markets: PredictionMarket[];
-  /** The richest wallets, highest first. */
+  /** The richest wallets for this currency, highest first. */
   leaders: PredictionLeader[];
 }
 
@@ -237,6 +265,8 @@ export interface NewMarket {
   outcomes?: string[];
   /** When betting closes (Unix seconds). */
   closesAt: number;
+  /** Play points or real-money cents; defaults to `play`. */
+  currency?: MarketCurrency;
   /** A hosted Tabroom round to resolve a `debate` market from. */
   tabroomPanelId?: number | null;
   /** A hosted Tabroom event to resolve a `tournament` market from. */
@@ -254,7 +284,7 @@ export interface NewMarket {
 export interface NewBet {
   /** The outcome backed. */
   outcomeId: string;
-  /** Points staked. */
+  /** Stake in the market's units (points or cents). */
   stake: number;
 }
 
@@ -321,7 +351,7 @@ export interface PredictionSourcesResponse {
 /** Points granted to every account, once, on its first visit. */
 export const STARTING_BALANCE = 1000;
 
-/** The smallest stake a bet may carry. */
+/** The smallest stake a bet may carry (points or cents). */
 export const MIN_STAKE = 1;
 
 /** The most outcomes one market may list (a tournament's field, say). */
