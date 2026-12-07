@@ -91,4 +91,9 @@ describe("DEFAULT_THEME_SETTINGS", () => {
     expect(isValidColorTheme(DEFAULT_THEME_SETTINGS.colorTheme)).toBe(true);
     expect(isValidThemeMode(DEFAULT_THEME_SETTINGS.themeMode)).toBe(true);
   });
+
+  it("defaults guests to the nature colour theme", () => {
+    expect(DEFAULT_THEME_SETTINGS.colorTheme).toBe("nature");
+    expect(DEFAULT_THEME_SETTINGS.themeMode).toBe("light");
+  });
 });
