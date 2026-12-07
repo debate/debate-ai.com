@@ -1409,6 +1409,15 @@ _Drizzle export `caselistDocuments`, `schema.ts:1903`._
 
 - Indexes: `idx_caselist_documents_school` on (school); `idx_caselist_documents_team` on (team); `idx_caselist_documents_caselist_slug` on (caselist_slug); `idx_caselist_documents_path_hash` (unique) on (path_hash)
 
+Original open-source bytes for these rows live in the `CARD_TEXT` R2 bucket as
+`caselist-files/<archive_path>`; converted HTML as `caselist-docs/<id>.html`.
+The admin **Cache caselist as CardMirror + index cites** walk
+(`lib/caselist/cmir-cache-index.ts`) also writes Debate Editor `.cmir` bytes
+to `caselist-cmir/<id>.cmir` and upserts cards into [`debate_cards`](#debate_cards).
+Progress is bookkept in runtime tables `caselist_cmir_state` (key/value cursor
+and pause) and `caselist_cmir_docs` (per-document status / card tally), created
+on demand — not Drizzle exports.
+
 ### debate_card_imports
 
 One row per Parquet shard imported into `debate_cards`, for the admin panel's import history.
