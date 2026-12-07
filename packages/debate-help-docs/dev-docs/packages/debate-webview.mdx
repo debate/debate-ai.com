@@ -137,17 +137,44 @@ fetches `?limit=5` (`PALETTE_RECENT_WORK_LIMIT`) every time it opens, lists
 the items after Favorites/Recent in the browse view, and once a query is typed
 shows the items whose title or kind label contains every word
 (`matchRecentWork`) between the tool results and Files. Picking one pushes its
-deep link.
+deep link. When the opening read answered as an account (`loadRecentWorkFeed`
+returns `account: true` for any 2xx list, even an empty one), a query of two
+characters or more also asks `?limit=8&q=<query>` (`savedWorkSearchUrl`) once
+typing pauses for 200 ms, like the video search; the account's title matches
+follow the local ones, de-duplicated by kind and id (`mergeSavedWorkResults`),
+up to `PALETTE_SAVED_WORK_SEARCH_LIMIT` (8) rows. Results for an older query
+are dropped; signed out or after a failed opening read, no search request is
+made.
+
+A title search reaches more kinds than the newest list: the route's
+`recentWorkKindsFor(q)` (`apps/debate-web/lib/saved-data/saved-recent-work.ts`)
+adds `SAVED_WORK_SEARCH_KINDS`' word-count rounds, drill sets, judge decisions
+and sent speeches to the four working-file kinds whenever `q` is non-blank, so
+the palette is where a signed-in user finds those by name now that Settings no
+longer lists saved work. Each comes back with its existing per-item deep link
+(`wordCountRoundHref`, `drillSetHref`, `judgeDecisionHref`, `speechSendHref`)
+and a chip label ("Word count", "Drills", "Decision", "Sent speech",
+`recentKindLabel`). Ties on `updatedAt` put working files first. The homepage
+strip and the palette's empty-box list are unchanged. Tests:
+`test/components/layout/global-command-palette-saved-work.test.tsx`,
+`test/lib/ui/recent-work.test.ts`, `test/lib/ui/continue-work.test.tsx`, and
+the app's `lib/saved-data/__tests__/saved-recent-work.test.ts`.
 
 Known gaps:
 
-- Only the four working-file kinds are merged; word-count rounds, drills,
-  judge decisions and sent speeches stay in Settings.
+- The homepage strip and the palette's empty-box list only merge the four
+  working-file kinds; word-count rounds, drills, judge decisions and sent
+  speeches are reachable only through a typed search.
+- Searching those four kinds reads all of the caller's rows of each (titles
+  are derived from the stored JSON) and filters in memory, once per paused
+  query. Fine for the few rows a user has; a user with thousands of sent
+  speeches would make each search slower.
 - The homepage strip refreshes only when the tab is shown again; work saved in
   another window that stays visible side by side shows on the next tab switch
   or visit (the palette refetches on every opening).
-- The palette only searches the five newest saved items by title, not every
-  saved item or their contents.
+- The palette's account-wide search matches titles as one phrase (SQL `LIKE`),
+  while its match over the newest five needs every word; it doesn't search
+  contents.
 
 ## Sent-speech deep links
 

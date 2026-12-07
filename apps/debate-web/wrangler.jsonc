@@ -11,8 +11,11 @@
 		"nodejs_compat"
 	],
 	// Wrangler/esbuild only ships default Text (*.txt|html|sql) and Data (*.bin)
-	// rules. The smoke gate (`wrangler.smoke.json` / `wrangler dev`) re-bundles
-	// the Worker graph and hits non-default imports:
+	// rules. Keep these for any path that still bundles from this source
+	// config (manual `wrangler deploy` without the Vite-emitted
+	// dist/server/wrangler.json). The Build smoke gate patches the
+	// Vite-generated config instead (`no_bundle: true`), so it does not
+	// re-resolve vinext virtual:* modules or these asset imports:
 	// - Vite `?raw` on `.sql` / `.csv` (demo seed, rankings CSVs) — the query
 	//   string does not match `**/*.sql`, so those need an explicit Text rule
 	// - CSS `url(...font-timer-digits.woff)` from debate-timer — needs Data

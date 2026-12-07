@@ -9,16 +9,18 @@
  *
  * The first item, **Open flow as doc**, is an action rather than a link: it
  * saves the selected flow to the signed-in user's files as a REASON
- * document (`round/flow-doc.ts`, `round/save-flow-doc.ts`) and opens the
- * editor on it. The menu stays open while it saves so a failure (signed
- * out, offline) shows under the item instead of vanishing.
+ * document (`round/flow-doc.ts`, `round/save-flow-doc.ts`), links the flow
+ * to that file (`round/flow-doc-link.ts`) and opens the editor on it. A
+ * linked flow shows **Open saved doc** and **Save new copy** instead. The
+ * menu stays open while it works so a failure (signed out, offline) shows
+ * under the item instead of vanishing.
  *
  * @module layout/FlowToolsMenu
  */
 
 import Link from "next/link"
 import { useRef, useState } from "react"
-import { FileText, Loader2, Wrench } from "lucide-react"
+import { FilePlus, FileText, Loader2, Wrench } from "lucide-react"
 import { Button } from "../ui/primitives/button"
 import {
   DropdownMenu,
@@ -32,7 +34,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/primitives/toolti
 import type { Flow } from "../types/flow"
 import { buildFlowToolsMenuItems } from "../round/flow-tool-links"
 import { findFlowRound, flowDocHtml, flowDocTitle } from "../round/flow-doc"
-import { saveFlowAsDoc } from "../round/save-flow-doc"
+import { reasonDocHref, saveFlowAsDoc } from "../round/save-flow-doc"
+import { checkFlowDoc, readFlowSavedDocId, storeFlowSavedDoc } from "../round/flow-doc-link"
 import { useFlowStore } from "../state/store"
 
 /** Props for the FlowToolsMenu component. */
@@ -47,67 +50,156 @@ const defaultNavigate = (href: string) => {
   window.location.assign(href)
 }
 
-/**
- * **Open flow as doc**: saves the current flow to the user's files and
- * opens it in the REASON editor. Disabled (but visible) without a flow and
- * while a save is in flight.
- */
-function OpenFlowAsDocItem({ currentFlow, navigate }: { currentFlow: Flow | null; navigate: (href: string) => void }) {
-  const rounds = useFlowStore((state) => state.rounds)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  // A ref as well as state: two selects in one tick must not save twice.
-  const inFlight = useRef(false)
+type DocAction = "open" | "copy"
 
-  const open = async () => {
+/**
+ * **Open flow as doc** and, once the flow remembers a doc
+ * (`round/flow-doc-link.ts`), **Open saved doc** / **Save new copy**.
+ * Saving links the flow to the new file before navigating; opening a linked
+ * doc checks the file first, unlinks one that was deleted and refuses one
+ * that isn't the user's. Disabled (but visible) without a flow and while
+ * either action runs.
+ */
+function OpenFlowAsDocItems({ currentFlow, navigate }: { currentFlow: Flow | null; navigate: (href: string) => void }) {
+  const rounds = useFlowStore((state) => state.rounds)
+  const [busy, setBusy] = useState<DocAction | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  // A ref as well as state: two selects in one tick must not run twice.
+  const inFlight = useRef(false)
+  const linkedDocId = readFlowSavedDocId(currentFlow)
+
+  const run = async (action: DocAction, work: () => Promise<void>) => {
     if (!currentFlow || inFlight.current) return
     inFlight.current = true
-    setSaving(true)
+    setBusy(action)
     setError(null)
-    const round = findFlowRound(currentFlow, rounds)
+    setNotice(null)
     try {
-      const saved = await saveFlowAsDoc({ title: flowDocTitle(currentFlow, round), html: flowDocHtml(currentFlow, round) })
-      navigate(saved.href)
+      await work()
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't save this flow to your files.")
     } finally {
       inFlight.current = false
-      setSaving(false)
+      setBusy(null)
     }
   }
 
-  const hint = !currentFlow
-    ? "Select a flow first"
-    : saving
-      ? "Saving to your files…"
-      : "Save this flow to your files and open it in the REASON editor."
+  const saveNew = (flow: Flow) =>
+    run(linkedDocId === null ? "open" : "copy", async () => {
+      const round = findFlowRound(flow, rounds)
+      const saved = await saveFlowAsDoc({ title: flowDocTitle(flow, round), html: flowDocHtml(flow, round) })
+      await storeFlowSavedDoc(flow.id, saved.id)
+      navigate(saved.href)
+    })
+
+  const openLinked = (flow: Flow, docId: number) =>
+    run("open", async () => {
+      const found = await checkFlowDoc(docId)
+      if (found === "missing") {
+        await storeFlowSavedDoc(flow.id, null)
+        setNotice("The doc this flow was saved as was deleted. Open flow as doc saves a new one.")
+        return
+      }
+      if (found === "forbidden") {
+        throw new Error("The saved doc isn't in your files. Save a new copy to get your own.")
+      }
+      navigate(reasonDocHref(docId))
+    })
+
+  const disabled = !currentFlow || busy !== null
+  const messages = (
+    <>
+      {error ? (
+        <span role="alert" className="text-xs text-destructive">
+          {error}
+        </span>
+      ) : null}
+      {notice ? (
+        <span role="status" className="text-xs text-muted-foreground">
+          {notice}
+        </span>
+      ) : null}
+    </>
+  )
+
+  if (linkedDocId === null) {
+    const hint = !currentFlow
+      ? "Select a flow first"
+      : busy
+        ? "Saving to your files…"
+        : "Save this flow to your files and open it in the REASON editor."
+    return (
+      <DropdownMenuItem
+        disabled={disabled}
+        onSelect={(event) => {
+          // Keep the menu open so the saving state and any error stay visible.
+          event.preventDefault()
+          if (currentFlow) void saveNew(currentFlow)
+        }}
+      >
+        <div className="flex items-start gap-2 py-1">
+          {busy ? (
+            <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin" aria-hidden />
+          ) : (
+            <FileText className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          )}
+          <div className="flex flex-col items-start gap-0.5">
+            <span className="text-sm">Open flow as doc</span>
+            <span className="text-xs text-muted-foreground">{hint}</span>
+            {messages}
+          </div>
+        </div>
+      </DropdownMenuItem>
+    )
+  }
 
   return (
-    <DropdownMenuItem
-      disabled={!currentFlow || saving}
-      onSelect={(event) => {
-        // Keep the menu open so the saving state and any error stay visible.
-        event.preventDefault()
-        void open()
-      }}
-    >
-      <div className="flex items-start gap-2 py-1">
-        {saving ? (
-          <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin" aria-hidden />
-        ) : (
-          <FileText className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-        )}
-        <div className="flex flex-col items-start gap-0.5">
-          <span className="text-sm">Open flow as doc</span>
-          <span className="text-xs text-muted-foreground">{hint}</span>
-          {error ? (
-            <span role="alert" className="text-xs text-destructive">
-              {error}
+    <>
+      <DropdownMenuItem
+        disabled={disabled}
+        onSelect={(event) => {
+          event.preventDefault()
+          if (currentFlow) void openLinked(currentFlow, linkedDocId)
+        }}
+      >
+        <div className="flex items-start gap-2 py-1">
+          {busy === "open" ? (
+            <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin" aria-hidden />
+          ) : (
+            <FileText className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          )}
+          <div className="flex flex-col items-start gap-0.5">
+            <span className="text-sm">Open saved doc</span>
+            <span className="text-xs text-muted-foreground">
+              {busy === "open" ? "Opening…" : "Open the doc this flow was saved as. Later flow edits aren't in it."}
             </span>
-          ) : null}
+            {messages}
+          </div>
         </div>
-      </div>
-    </DropdownMenuItem>
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        disabled={disabled}
+        onSelect={(event) => {
+          event.preventDefault()
+          if (currentFlow) void saveNew(currentFlow)
+        }}
+      >
+        <div className="flex items-start gap-2 py-1">
+          {busy === "copy" ? (
+            <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin" aria-hidden />
+          ) : (
+            <FilePlus className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          )}
+          <div className="flex flex-col items-start gap-0.5">
+            <span className="text-sm">Save new copy</span>
+            <span className="text-xs text-muted-foreground">
+              {busy === "copy" ? "Saving to your files…" : "Save the flow as it is now as a new doc and open it."}
+            </span>
+          </div>
+        </div>
+      </DropdownMenuItem>
+    </>
   )
 }
 
@@ -141,7 +233,7 @@ export function FlowToolsMenu({ currentFlow, navigate = defaultNavigate }: FlowT
       <DropdownMenuContent align="start" className="w-72">
         <DropdownMenuLabel>Tools for this round</DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <OpenFlowAsDocItem currentFlow={currentFlow} navigate={navigate} />
+        <OpenFlowAsDocItems currentFlow={currentFlow} navigate={navigate} />
         <DropdownMenuSeparator />
         {items.map((item) => (
           <DropdownMenuItem key={item.href} disabled={item.disabled} asChild={!item.disabled}>

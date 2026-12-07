@@ -37,7 +37,10 @@
  * same feed as the homepage's "Continue where you left off") — under "Saved
  * work": in the browse view, and filtered by title once something is typed.
  * The feed is fetched each time the palette opens; signed out or on any error
- * the group simply isn't there.
+ * the group simply isn't there. When the reader has more saved work than the
+ * newest few, a typed query (two characters or more) also asks the same route
+ * to search every saved title (`?q=`), a beat after typing stops, and those
+ * matches follow the newest ones in the group.
  *
  * Two views: with an empty query it browses (Favorites, Recent, Saved work,
  * Go to, then the catalog by group); once something is typed it switches to one flat
@@ -81,10 +84,13 @@ import { loadStoredCmir, storedCmirIfLoaded, type StoredCmir } from "@debate-ai/
 import { fetchPaletteVideos, type PaletteVideo } from "../../../lib/videos/video-palette-search"
 import {
   fetchRecentWork,
+  loadRecentWorkFeed,
   matchRecentWork,
+  mergeSavedWorkResults,
   recentKindIcon,
   recentKindLabel,
   recentWorkUrl,
+  savedWorkSearchUrl,
   relativeTime,
   type RecentWorkItem,
 } from "../../../lib/ui/features/recent-work"
@@ -199,15 +205,18 @@ function buildFileEntries(
 /** How many saved items the palette asks for each time it opens. */
 export const PALETTE_RECENT_WORK_LIMIT = 5
 
-/** Heading for the signed-in reader's saved docs, flows, rounds and practice debates. */
+/** Heading for the signed-in reader's saved docs, flows, rounds and practice debates (and, in a search, tool results). */
 export const SAVED_WORK_GROUP = "Saved work"
+
+/** Most rows the Saved work group shows for a typed query. */
+export const PALETTE_SAVED_WORK_SEARCH_LIMIT = 8
 
 /** cmdk value of one saved-work row. */
 function savedWorkValue(item: RecentWorkItem): string {
   return `saved-${item.kind}-${item.id}`
 }
 
-/** How long typing must pause before the palette asks for videos. */
+/** How long typing must pause before the palette asks for videos or searches saved work. */
 const VIDEO_SEARCH_DELAY_MS = 200
 
 /** Heading for {@link QUICK_ACTIONS} — both as a browse-view group and as
@@ -445,15 +454,47 @@ export function GlobalCommandPalette() {
   // minute ago in another tab is there. Signed out (401) or any failure
   // resolves to [] and the group is simply left out.
   const [savedWork, setSavedWork] = useState<RecentWorkItem[]>([])
+  const [savedWorkAccount, setSavedWorkAccount] = useState(false)
   useEffect(() => {
     if (!open) return
     const controller = new AbortController()
-    void fetchRecentWork(recentWorkUrl(PALETTE_RECENT_WORK_LIMIT), controller.signal).then((items) => {
-      if (!controller.signal.aborted) setSavedWork(items)
+    void loadRecentWorkFeed(recentWorkUrl(PALETTE_RECENT_WORK_LIMIT), controller.signal).then((feed) => {
+      if (controller.signal.aborted) return
+      setSavedWork(feed.items)
+      setSavedWorkAccount(feed.account)
     })
     return () => controller.abort()
   }, [open])
-  const savedWorkResults = useMemo(() => matchRecentWork(savedWork, query), [savedWork, query])
+  // Any signed-in reader's account is worth searching, even when the newest
+  // list is short or empty: a search also reaches word-count rounds, drill
+  // sets, judge decisions and sent speeches, which that list never holds.
+  // Signed out or a failed opening read, no request is made. Like videos, one
+  // request a beat after the typing stops.
+  const canSearchSavedWork = savedWorkAccount
+  const [savedWorkSearch, setSavedWorkSearch] = useState<{ query: string; items: RecentWorkItem[] }>({ query: "", items: [] })
+  useEffect(() => {
+    if (!open || !canSearchSavedWork || query.length < 2) return
+    const controller = new AbortController()
+    const timer = setTimeout(() => {
+      void fetchRecentWork(savedWorkSearchUrl(query, PALETTE_SAVED_WORK_SEARCH_LIMIT), controller.signal).then((items) => {
+        if (!controller.signal.aborted) setSavedWorkSearch({ query, items })
+      })
+    }, VIDEO_SEARCH_DELAY_MS)
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [open, canSearchSavedWork, query])
+  const savedWorkResults = useMemo(
+    () =>
+      mergeSavedWorkResults(
+        matchRecentWork(savedWork, query),
+        // Results for an older query are dropped rather than shown under a new one.
+        open && canSearchSavedWork && savedWorkSearch.query === query ? savedWorkSearch.items : [],
+        PALETTE_SAVED_WORK_SEARCH_LIMIT,
+      ),
+    [savedWork, query, open, canSearchSavedWork, savedWorkSearch],
+  )
 
   const openFile = useCallback(
     (entry: FileSearchEntry) => {
