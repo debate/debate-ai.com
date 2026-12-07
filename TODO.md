@@ -5,7 +5,7 @@ Takes the `storage-key-coverage` failure that every run since a16ff3b has listed
 guard that every tool store reaches the user's account, so while it was red it couldn't flag a new browser-only store.
 PR #2542 (removes Settings → Saved to your account) is still open, so this run doesn't touch the Settings UI.
 
-- [ ] **Account-sync audit passes again** (branch `claude/gifted-babbage-p41l99`, PR #2559, started 2026-12-07): the scan
+- [x] **Account-sync audit passes again** (branch `claude/gifted-babbage-p41l99`, PR #2559, started 2026-12-07, merged 2026-12-07 as `9a6e53ee8`): the scan
       flagged `onlineDebates`, but that string is `ONLINE_DEBATES_KEY` in
       `apps/debate-web/lib/saved-data/saved-online-debates.ts`. It is the Saved to your account work kind (Manage
       route / Export all key) for Online Challenges rows in the D1 `debate_challenges` table, not a `localStorage`
@@ -17,7 +17,8 @@ PR #2542 (removes Settings → Saved to your account) is still open, so this run
       - [x] `bun run typecheck` (33/33) and `bun run build` (5/5) pass. `bun run test`: 32 failed tests in 25 files,
             down from 33 in 26. The rest are the known journal/docs, help-docs, videos sidebar, `routes`, dock menu,
             readme-media and `workspace-imports` failures.
-      - [ ] Reviewed and merged (In Progress until then).
+      - [x] Reviewed and merged (PR #2559). Workers Builds and the tournaments typecheck (fix open as #2557) were red on
+            master at the time, not from this diff.
 
 # Account data & tool integration (scheduled run, 2026-12-07 d)
 
