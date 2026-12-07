@@ -54,7 +54,7 @@ stays on hold; PR #2546 (shared playlists) is in review.
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
 Takes the SQL-tool part of the 2026-12-06 i follow-up: SQL-table tools get no Manage link. (Synced the tracker:
-PR #2528 merged 2026-12-07; PR #2536 holds the outcome-chart / flow-summaries follow-up; the `getDebate` follow-up
+PR #2528 merged 2026-12-07; PR #2536 (merged, see the 2026-12-07 c entry) took the outcome-chart / flow-summaries follow-up; the `getDebate` follow-up
 is closed as not needed, see that entry.)
 
 - [x] **SQL tools link to their Saved to your account list** (branch `claude/gifted-babbage-73ep3p`, PR #2537, started
@@ -79,6 +79,40 @@ is closed as not needed, see that entry.)
       Coaching) and SQL items across several lists (`/debate` flows + rounds, `/practice/debates`) still get no
       Manage link; needs either a per-tool "primary list" choice (product call) or opening several lists at once.
 
+# Account data & tool integration (scheduled run, 2026-12-07 c)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the 2026-12-07 follow-up below: the outcome-chart and flow-summary deep links had no "first pull finished"
+signal from the shared tool-record sync. (Ran alongside the 2026-12-07 b run above; this entry was dropped when
+master was merged into the branch and is restored here.)
+
+- [x] **Outcome-chart and flow-summary deep links wait for the account pull** (branch `claude/gifted-babbage-zkcsge`,
+      PR #2536, started 2026-12-07, merged 2026-12-07 as `0eb6b0818`): new framework-free
+      `debate-search-evidence/src/account-sync/tool-record-pull-state.ts` (`"pending" | "checked" | "unchecked"` per
+      collection, idle reads `"unchecked"`); `debate-webview`'s `useToolRecordSync` reports to it (pending while the
+      session loads and during the first merge, one report per collection from `hydrateToolRecords`' `synced`,
+      checked when the tab merged within the TTL, reset on sign-out / unmount, a re-sync keeps the first answers).
+      `debate-practice-drills`' new `useToolRecordPullStatus` feeds `useLinkedItem`'s `settled` in
+      `VulnerabilityChartsPanel` (`vulnerabilityReports`) and `FlowSummariesPanel` (`flowSummaries`): "Looking for …
+      in your account…" while pending, then "not on this device or in your account" or "your account couldn't be
+      checked". The summary form is prefilled only once settled.
+      - [x] Acceptance: a record the pull brings in never shows the "not here" note; a record nowhere shows it only
+            after its own collection is pulled; failed pull / signed out says the account wasn't checked; a record
+            already on the device is outlined without waiting; panels with no sync running behave as before.
+      - [x] Tests: new `debate-practice-drills/test/deep-link-tool-record-pull.test.tsx` (11; 10 fail without the
+            fix), new `debate-search-evidence/test/account-sync/tool-record-pull-state.test.ts` (6), 8 new cases in
+            `debate-webview/test/lib/hooks/useToolRecordSync.test.tsx`.
+      - [x] Docs: dev-docs `packages/debate-practice-drills.mdx` (Known gap replaced), `packages/debate-webview.mdx`,
+            `features/ai-coach.mdx`, `features/flow.mdx`; `.claude/packages/debate-search-evidence/CLAUDE.md`.
+      - [x] `bun run typecheck` (33/33) and `bun run build` (5/5) pass. CI's Vitest failures (26 files) are the same
+            list as on the base `82389cd`, and Workers Builds is red there too.
+      - [x] Reviewed and merged (PR #2536).
+- [ ] Follow-up: `JudgeDecisionPanel`'s deep link (`debate-practice-drills`) and `SpeechSendLogPanel`
+      (`debate-webview`) still say "may still be syncing" before the sync settles; each can read
+      `useToolRecordPullStatus` / `tool-record-pull-state` the same way.
+- [ ] Follow-up (pre-existing on master): `storage-key-coverage.test.ts` fails on `onlineDebates`, which isn't
+      classified as synced or device-local; needs an owner's call on where that store belongs.
+
 # Account data & tool integration (scheduled run, 2026-12-07)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -100,7 +134,7 @@ PR #2528 has `CoachMaterialsPanel`, and PR #2529 the deleted-doc follow-up.
             and `bun run build` (5/5) pass; `bun run test` has 31 failing files, none in `debate-practice-drills`
             (missing `content/journal` and `ld-ethics.mdx`, rankings, videos sidebar, webview — tracked below).
       - [x] Reviewed and merged (PR #2532). This entry was lost in the merge and is restored here.
-- [ ] Follow-up (taken by PR #2536): `VulnerabilityChartsPanel` (`?outcomeRound=`) and `FlowSummariesPanel` (`/summaries?round=`) still
+- [x] Follow-up (done by PR #2536, see the 2026-12-07 c entry): `VulnerabilityChartsPanel` (`?outcomeRound=`) and `FlowSummariesPanel` (`/summaries?round=`) still
       show their note before the shared tool-record sync (`debate-search-evidence` `account-sync`) settles — it has
       no completion signal a panel can read. Needs that sync to expose a "first pull finished" event or promise.
 - [ ] Follow-up: `bun run test` needs `git submodule update --init` (`packages/debate-rankings-sync-data`), else
