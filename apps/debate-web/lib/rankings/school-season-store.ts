@@ -26,6 +26,7 @@ import {
   bestTeamsBySchool,
   schoolNamesBySeasonKey,
   buildHsAllTimeSchools,
+  buildHsDecadeSchools,
   buildHsEliteSchools,
   combineDebateData,
   hsEliteKeys,
@@ -499,7 +500,7 @@ export async function getSchoolElite(
 ): Promise<SchoolEliteResponse> {
   const { pending } = await buildMissingSchoolSeasons(db, options.budget ?? SCHOOL_SEASON_BUILD_BUDGET, options);
   const points = await loadStrengthPoints(db);
-  const { last } = rankSpans(options.now);
+  const { last, decadeFrom } = rankSpans(options.now);
   const format = SCHOOL_SEASON_FORMATS.find((f) => f.event === event)!.format;
   const keys = hsEliteKeys(points, event, last).filter((key) => !key.startsWith("toc:"));
   const teams = new Map<string, SchoolSeason[]>();
@@ -520,5 +521,7 @@ export async function getSchoolElite(
     pending,
     ...buildHsEliteSchools(points, event, last, teams),
     allTime: buildHsAllTimeSchools(points, event, last),
+    decade: buildHsDecadeSchools(points, event, last, decadeFrom),
+    decadeFrom,
   };
 }

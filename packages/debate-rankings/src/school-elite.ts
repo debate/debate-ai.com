@@ -59,6 +59,13 @@ export interface SchoolEliteResponse extends EliteSchoolsChart {
   pending: number;
   /** The event's top programs of all time ({@link buildHsAllTimeSchools}), for the rankings page's All time Schools view. */
   allTime?: HsAllTimeSchool[];
+  /**
+   * The event's top programs over the school-page "last decade" window
+   * ({@link buildHsDecadeSchools}), same span as each school page's decade tile.
+   */
+  decade?: HsAllTimeSchool[];
+  /** First season year of {@link decade}; omitted when `decade` is absent. */
+  decadeFrom?: number;
 }
 
 /** How many programs the all-time Schools list shows per event. */
@@ -289,20 +296,31 @@ export function hsProgramStrength(
 }
 
 /**
- * The event's top programs of all time up to `lastYear`, by
- * {@link hsProgramStrength} (the same rank and points as each school page),
- * #1 first.
+ * Top programs in one event over a span, by {@link hsProgramStrength} (the
+ * same rank and points as each school page's tiles), #1 first.
  */
-export function buildHsAllTimeSchools(
+function buildHsSpanSchools(
   rows: readonly SchoolSeasonPoints[],
   event: SchoolSeasonEvent,
   lastYear: number,
-  { count = HS_ALL_TIME_SCHOOLS, records = bundledHsProgramRecords() }: { count?: number; records?: TocSchoolRecord[] } = {},
+  span: "allTime" | "decade",
+  {
+    count = HS_ALL_TIME_SCHOOLS,
+    decadeFrom,
+    records = bundledHsProgramRecords(),
+  }: { count?: number; decadeFrom?: number; records?: TocSchoolRecord[] } = {},
 ): HsAllTimeSchool[] {
-  const { table, ranks } = hsProgramStrength(rows, event, lastYear, { records });
+  const { table, ranks } = hsProgramStrength(rows, event, lastYear, {
+    decadeFrom: span === "decade" ? decadeFrom : undefined,
+    records,
+  });
   const byKey = recordsByKey(table, records);
+  const titleFrom = span === "decade" && decadeFrom !== undefined ? decadeFrom : -Infinity;
   return [...ranks]
-    .map(([key, own]) => [key, own.allTime!] as const)
+    .flatMap(([key, own]) => {
+      const rank = span === "decade" ? own.decade : own.allTime;
+      return rank ? ([[key, rank]] as const) : [];
+    })
     .sort((a, b) => a[1].rank - b[1].rank || a[0].localeCompare(b[0]))
     .slice(0, count)
     .map(([key, rank]) => {
@@ -313,10 +331,43 @@ export function buildHsAllTimeSchools(
         handle: key.startsWith("toc:") ? undefined : key,
         score: rank.score,
         titles: (record?.results ?? []).filter(
-          (r) => r.event === event && r.year <= lastYear && (r.place === "Champion" || r.place === "Co-champion"),
+          (r) =>
+            r.event === event &&
+            r.year >= titleFrom &&
+            r.year <= lastYear &&
+            (r.place === "Champion" || r.place === "Co-champion"),
         ).length,
       };
     });
+}
+
+/**
+ * The event's top programs of all time up to `lastYear`, by
+ * {@link hsProgramStrength} (the same rank and points as each school page),
+ * #1 first.
+ */
+export function buildHsAllTimeSchools(
+  rows: readonly SchoolSeasonPoints[],
+  event: SchoolSeasonEvent,
+  lastYear: number,
+  { count = HS_ALL_TIME_SCHOOLS, records = bundledHsProgramRecords() }: { count?: number; records?: TocSchoolRecord[] } = {},
+): HsAllTimeSchool[] {
+  return buildHsSpanSchools(rows, event, lastYear, "allTime", { count, records });
+}
+
+/**
+ * The event's top programs over the school-page "last decade" window
+ * (`decadeFrom` through `lastYear`), by {@link hsProgramStrength} — the same
+ * rank and points as each school page's decade tile — #1 first.
+ */
+export function buildHsDecadeSchools(
+  rows: readonly SchoolSeasonPoints[],
+  event: SchoolSeasonEvent,
+  lastYear: number,
+  decadeFrom: number,
+  { count = HS_ALL_TIME_SCHOOLS, records = bundledHsProgramRecords() }: { count?: number; records?: TocSchoolRecord[] } = {},
+): HsAllTimeSchool[] {
+  return buildHsSpanSchools(rows, event, lastYear, "decade", { count, decadeFrom, records });
 }
 
 const loads = new Map<SchoolSeasonEvent, Promise<SchoolEliteResponse>>();

@@ -40,6 +40,7 @@ import { openSubscriptionDialog } from "../../lib/stripe/subscription-dialog"
 import { openReferralDialog } from "../../lib/referrals/referral-dialog"
 import { UsageMeter } from "../pricing/UsageMeter"
 import { FeedbackDialog } from "./FeedbackDialog"
+import { settingsCategoryMatchesQuery } from "../../lib/settings/settings-search"
 
 // The General tab (id kept as `preferences` so old links still land on it):
 // the app's own account-linked preferences (debate style, font size, font
@@ -348,11 +349,13 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
   const { ready, noteRenderedKeys } = useEditorPreferencesSync()
   const { user } = useSession()
 
+  // Match tab labels/descriptions and every settings item's copy (labels,
+  // descriptions/helper text, option names) so e.g. "zoom" finds Accessibility.
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    const q = query.trim()
     if (!q) return categories
-    return categories.filter(
-      ({ id, label }) => label.toLowerCase().includes(q) || details[id]?.description.toLowerCase().includes(q),
+    return categories.filter(({ id, label }) =>
+      settingsCategoryMatchesQuery(id, label, details[id]?.description, q),
     )
   }, [query, categories, details])
   const activeCategory = categories.find((category) => category.id === active)

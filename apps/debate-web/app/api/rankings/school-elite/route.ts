@@ -10,7 +10,8 @@ import { getSchoolElite } from "@/lib/rankings/school-season-store";
  * years (ordered by them, so #1 leads that window) and where each ranked
  * season by season over those same twenty years (`buildHsEliteSchools`), plus
  * the event's top 100 programs of all time (`allTime`, `buildHsAllTimeSchools`)
- * for the rankings page's All time Schools view.
+ * for the rankings page's All time Schools view, and the top 100 over the
+ * school-page last-decade window (`decade` / `decadeFrom`, `buildHsDecadeSchools`).
  *
  * Built from the stored season rows (`lib/rankings/school-season-store.ts`);
  * while seasons are still unbuilt the response says how many (`pending`) and

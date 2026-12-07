@@ -205,11 +205,13 @@ export function ThemesMenu({
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           align="end"
-          sideOffset={6}
-          collisionPadding={8}
+          side="bottom"
+          sideOffset={8}
+          collisionPadding={12}
+          avoidCollisions
           aria-label="Appearance"
           data-themes-menu=""
-          className="z-[100] max-h-[min(34rem,var(--radix-dropdown-menu-content-available-height))] w-56 overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+          className="z-[100] max-h-[min(34rem,var(--radix-dropdown-menu-content-available-height,calc(100dvh-1.5rem)))] w-56 overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
         >
           <DocsZoomMenuItems />
           <DropdownMenu.Separator className="-mx-1 my-1 h-px bg-border" />
