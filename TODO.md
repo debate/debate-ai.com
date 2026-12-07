@@ -1,3 +1,33 @@
+# Account data & tool integration (scheduled run, 2026-12-07 b)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the 2026-12-07 follow-up below: the outcome-chart and flow-summary deep links had no "first pull finished"
+signal from the shared tool-record sync. (Also synced: PR #2528 has merged.)
+
+- [ ] **Outcome-chart and flow-summary deep links wait for the account pull** (branch `claude/gifted-babbage-zkcsge`,
+      started 2026-12-07): new framework-free `debate-search-evidence/src/account-sync/tool-record-pull-state.ts`
+      (`"pending" | "checked" | "unchecked"` per collection, idle reads `"unchecked"`); `debate-webview`'s
+      `useToolRecordSync` reports to it (pending while the session loads and during the first merge, one report per
+      collection from `hydrateToolRecords`' `synced`, checked when the tab merged within the TTL, reset on sign-out /
+      unmount, a re-sync keeps the first answers). `debate-practice-drills`' new `useToolRecordPullStatus` feeds
+      `useLinkedItem`'s `settled` in `VulnerabilityChartsPanel` (`vulnerabilityReports`) and `FlowSummariesPanel`
+      (`flowSummaries`): "Looking for … in your account…" while pending, then "not on this device or in your account"
+      or "your account couldn't be checked". The summary form is prefilled only once settled.
+      - [x] Acceptance: a record the pull brings in never shows the "not here" note; a record nowhere shows it only
+            after its own collection is pulled; failed pull / signed out says the account wasn't checked; a record
+            already on the device is outlined without waiting; panels with no sync running behave as before.
+      - [x] Tests: new `debate-practice-drills/test/deep-link-tool-record-pull.test.tsx` (11; 10 fail without the
+            fix), new `debate-search-evidence/test/account-sync/tool-record-pull-state.test.ts` (6), 8 new cases in
+            `debate-webview/test/lib/hooks/useToolRecordSync.test.tsx`. Existing panel deep-link tests unchanged.
+      - [x] Docs: dev-docs `packages/debate-practice-drills.mdx` (Known gap replaced), `packages/debate-webview.mdx`,
+            `features/ai-coach.mdx`, `features/flow.mdx`; `.claude/packages/debate-search-evidence/CLAUDE.md`.
+      - [x] `bun run typecheck` (33/33) passes.
+      - [ ] `bun run test` / `bun run build` results, PR link (filled in below once run).
+      - [ ] Reviewed and merged (In Progress until then).
+- [ ] Follow-up: `JudgeDecisionPanel`'s deep link (`debate-practice-drills`) and `SpeechSendLogPanel`
+      (`debate-webview`) still say "may still be syncing" before the sync settles; each can read
+      `useToolRecordPullStatus` / `tool-record-pull-state` the same way.
+
 # Account data & tool integration (scheduled run, 2026-12-07)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -19,7 +49,7 @@ PR #2528 has `CoachMaterialsPanel`, and PR #2529 the deleted-doc follow-up.
             and `bun run build` (5/5) pass; `bun run test` has 31 failing files, none in `debate-practice-drills`
             (missing `content/journal` and `ld-ethics.mdx`, rankings, videos sidebar, webview — tracked below).
       - [x] Reviewed and merged (PR #2532). This entry was lost in the merge and is restored here.
-- [ ] Follow-up: `VulnerabilityChartsPanel` (`?outcomeRound=`) and `FlowSummariesPanel` (`/summaries?round=`) still
+- [ ] Follow-up (taken by the 2026-12-07 b run above): `VulnerabilityChartsPanel` (`?outcomeRound=`) and `FlowSummariesPanel` (`/summaries?round=`) still
       show their note before the shared tool-record sync (`debate-search-evidence` `account-sync`) settles — it has
       no completion signal a panel can read. Needs that sync to expose a "first pull finished" event or promise.
 - [ ] Follow-up: `bun run test` needs `git submodule update --init` (`packages/debate-rankings-sync-data`), else
@@ -31,7 +61,7 @@ Idea: "integrate all the tools, user settings, link flows/docs/debates to users 
 Takes the first part of PR #2522's follow-up: the dev-docs `debate-speech-writer` Known gap "the 'not on this device'
 note shows before the account merge settles" for coach materials. (Also synced: PR #2522 has merged.)
 
-- [ ] **Coach material deep links wait for the account merge** (branch `claude/gifted-babbage-3wle3f`, PR #2528):
+- [x] **Coach material deep links wait for the account merge** (branch `claude/gifted-babbage-3wle3f`, PR #2528):
       `CoachMaterialsPanel` uses `useCoachMaterialsSync`'s existing `ready` / `synced` flags. While the one-time
       merge runs, a `?material=<id>` that isn't here yet shows "Looking for the linked material in your account…";
       after it settles the note says the material isn't on this device or in your account, or that the account
@@ -45,7 +75,7 @@ note shows before the account merge settles" for coach materials. (Also synced: 
             `bun run typecheck` / `bun run test` fail in this checkout only because the
             `packages/debate-rankings-sync-data` git submodule isn't initialized (every typecheck error is a missing
             `debate-rankings-sync-data/config/*.json` import); no failure is in `debate-speech-writer`.
-      - [ ] Reviewed and merged (In Progress until then).
+      - [x] Reviewed and merged (PR #2528, merged as `9b39424aa`).
 - [ ] Follow-up (remaining from #2522's follow-up): the outcome-chart (`VulnerabilityChartsPanel`) and
       practice-rounds deep links in `debate-practice-drills` keep their own `useLinkedItem` copy without
       `settled` / `pending`; each needs its sync hook to expose `settled` and the hook copy to take it, as

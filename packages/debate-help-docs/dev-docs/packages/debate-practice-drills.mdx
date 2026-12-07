@@ -155,14 +155,33 @@ couldn't be checked. `settled` defaults to `true`, for a panel with no merge
 of its own. This mirrors `debate-round`'s copy of the hook. Tests:
 `test/deep-link-account-merge.test.tsx` and `test/useLinkedItem.settled.test.tsx`.
 
+Two more panels read stores that the shared tool-record sync
+(`debate-search-evidence`'s `account-sync`) brings in rather than a merge of
+their own: `VulnerabilityChartsPanel` (`?outcomeRound=`, collection
+`vulnerabilityReports`) and `FlowSummariesPanel` (`?round=` on `/summaries`,
+collection `flowSummaries`). They read `account-sync/tool-record-pull-state.ts`
+through `hooks/useToolRecordPullStatus.ts`, which returns `"pending"` until the
+sync has pulled that collection, then `"checked"` (the account was read) or
+`"unchecked"` (signed out, offline, or no sync running). `pending` is passed to
+`useLinkedItem` as `settled`, so the note says "Looking for … in your account…"
+first, then whether the account was checked. `FlowSummariesPanel` starts its
+extraction form on the linked round only after that. A record that arrives
+still replaces the note, because both panels re-read on the same-tab `storage`
+event. `debate-webview`'s `useToolRecordSync` drives the store: pending while
+the session loads and during the first merge, one report per collection as it
+is merged, checked when another document in the tab merged within the TTL, and
+reset on sign-out. A later re-sync keeps the first answers. Outside the app
+shell nothing drives it, so it reads `"unchecked"` and the panels act as
+before. Tests: `test/deep-link-tool-record-pull.test.tsx` (10 of 11 fail
+without the change), `debate-search-evidence`'s
+`test/account-sync/tool-record-pull-state.test.ts`, and the pull cases in
+`debate-webview`'s `test/lib/hooks/useToolRecordSync.test.tsx`.
+
 Known gaps:
 
-- `VulnerabilityChartsPanel` (`?outcomeRound=`) and `FlowSummariesPanel`
-  (`?round=` on `/summaries`) read tool records that the shared tool-record
-  sync (`debate-search-evidence`'s `account-sync`) brings in, and that sync
-  doesn't tell the panel when it has finished. Their notes can still show
-  before the sync settles. A summary that arrives later still replaces the
-  note, because the panel re-reads on the same-tab `storage` event.
+- `JudgeDecisionPanel`'s deep link and `debate-webview`'s `SpeechSendLogPanel`
+  still show "may still be syncing" before the sync settles; they could read
+  `useToolRecordPullStatus` the same way.
 
 ## Rebuttal Playlists: `?rebuttalDrill=` deep links
 

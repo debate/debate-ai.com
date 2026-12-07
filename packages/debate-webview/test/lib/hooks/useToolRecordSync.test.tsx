@@ -44,6 +44,10 @@ vi.mock("@debate-ai/research-evidence/src/account-sync/sign-in-prompt", () => si
 
 import { useToolRecordSync } from "../../../src/lib/hooks/useToolRecordSync"
 import { getToolSyncSnapshot } from "../../../src/lib/tools/tool-sync-store"
+import {
+  getToolRecordPullStatus,
+  resetToolRecordPull,
+} from "@debate-ai/research-evidence/src/account-sync/tool-record-pull-state"
 
 let rendered: RenderedHook<ReturnType<typeof useToolRecordSync>, undefined> | null = null
 let onFlush: ((results: Flushed[]) => void) | null = null
@@ -69,6 +73,7 @@ afterEach(async () => {
   await rendered?.unmount()
   rendered = null
   onFlush = null
+  resetToolRecordPull()
 })
 
 async function render() {
@@ -231,5 +236,96 @@ describe("useToolRecordSync", () => {
     expect(stopWatcher).toHaveBeenCalled()
     expect(autoSync.stopToolRecordAutoSync).toHaveBeenCalled()
     expect(sessionStorage.getItem("toolRecordSyncHydratedAt")).toBeNull()
+  })
+})
+
+describe("useToolRecordSync reports each collection's pull (tool-record-pull-state)", () => {
+  it("leaves every collection unchecked, not pending, while signed out", async () => {
+    await render()
+    expect(getToolRecordPullStatus("drillSets")).toBe("unchecked")
+  })
+
+  it("holds collections pending while the session loads", async () => {
+    session.current = { isAuthenticated: true, isLoading: true }
+    await render()
+    expect(getToolRecordPullStatus("drillSets")).toBe("pending")
+  })
+
+  it("resets to unchecked when the loaded session is signed out", async () => {
+    session.current = { isAuthenticated: false, isLoading: true }
+    const hook = await render()
+    expect(getToolRecordPullStatus("drillSets")).toBe("pending")
+    session.current = { isAuthenticated: false, isLoading: false }
+    await hook.rerender(undefined)
+    await flush()
+    expect(getToolRecordPullStatus("drillSets")).toBe("unchecked")
+  })
+
+  it("marks each collection as it is merged, checked or not by its own result", async () => {
+    let releaseSecond: () => void = () => {}
+    mirror.hydrateToolRecords.mockImplementation(async (collection: string) => {
+      if (collection === "judgeDecisions") {
+        await new Promise<void>((resolve) => {
+          releaseSecond = resolve
+        })
+        return { collection, adopted: 0, pushed: 0, synced: false, error: "offline" }
+      }
+      return { collection, adopted: 0, pushed: 0, synced: true }
+    })
+    session.current = { isAuthenticated: true, isLoading: false }
+    await render()
+
+    expect(getToolRecordPullStatus("drillSets")).toBe("checked")
+    expect(getToolRecordPullStatus("judgeDecisions")).toBe("pending")
+
+    await flush(() => releaseSecond())
+    expect(getToolRecordPullStatus("judgeDecisions")).toBe("unchecked")
+    // Not in the catalog, so the merge never reported it.
+    expect(getToolRecordPullStatus("flowSummaries")).toBe("unchecked")
+  })
+
+  it("counts a tab that reconciled recently as checked", async () => {
+    sessionStorage.setItem("toolRecordSyncHydratedAt", String(Date.now()))
+    session.current = { isAuthenticated: true, isLoading: false }
+    await render()
+    expect(mirror.hydrateToolRecords).not.toHaveBeenCalled()
+    expect(getToolRecordPullStatus("drillSets")).toBe("checked")
+  })
+
+  it("settles as unchecked when the merge throws", async () => {
+    mirror.hydrateToolRecords.mockImplementation(() => {
+      const failure = Promise.reject(new Error("boom"))
+      failure.catch(() => {})
+      return failure
+    })
+    session.current = { isAuthenticated: true, isLoading: false }
+    await render()
+    expect(getToolRecordPullStatus("drillSets")).toBe("unchecked")
+  })
+
+  it("keeps the first pull's answers during a resync", async () => {
+    session.current = { isAuthenticated: true, isLoading: false }
+    const { result } = await render()
+    mirror.hydrateToolRecords.mockImplementation(() => new Promise(() => {}))
+    await flush(() => result.current.resync())
+    expect(getToolRecordPullStatus("drillSets")).toBe("checked")
+  })
+
+  it("forgets the pull on sign-out and on unmount", async () => {
+    session.current = { isAuthenticated: true, isLoading: false }
+    const hook = await render()
+    expect(getToolRecordPullStatus("drillSets")).toBe("checked")
+    session.current = { isAuthenticated: false, isLoading: false }
+    await hook.rerender(undefined)
+    await flush()
+    expect(getToolRecordPullStatus("drillSets")).toBe("unchecked")
+
+    session.current = { isAuthenticated: true, isLoading: false }
+    await hook.rerender(undefined)
+    await flush()
+    expect(getToolRecordPullStatus("drillSets")).toBe("checked")
+    await hook.unmount()
+    rendered = null
+    expect(getToolRecordPullStatus("drillSets")).toBe("unchecked")
   })
 })
