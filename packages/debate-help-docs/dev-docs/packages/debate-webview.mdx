@@ -72,11 +72,21 @@ saved, or an unknown or malformed one, opens nothing and shows "Nothing from
 that tool is saved to your account yet."
 
 "Where each tool saves" uses it: `buildToolStorageOverview` sets a row's
-`manageHref` (`tools:<collection>`) while signed in for a synced tool backed by
-exactly one collection, and `ToolStorageList` shows it as a **Manage** link.
-Known gaps: a tool with several collections (Prep, the video library…) or its
-own SQL table gets no Manage link, since there is no single list to open; and
-tool pages themselves don't link to their Manage list yet.
+`manageHref` while signed in (`toolManageHref`), and `ToolStorageList` shows it
+as a **Manage** link. A tool whose main items are SQL rows opens that one list
+from `TOOL_SQL_MANAGE_TARGETS` — the Reason Editor `items:docs`, Word Count
+`items:wordCountRounds`, Practice vs AI `items:practiceRounds`, AI Judge
+Decision `items:judgeDecisions`, Speech Documents `items:speeches`, Standings
+`more:tournamentResults` — even when it also owns synced collections; any
+other synced tool backed by exactly one collection opens `tools:<collection>`.
+The app's `saved-data-tool-storage.test.ts` checks every target against
+`SAVED_DATA_KINDS` / `SAVED_SQL_TOOLS` (key exists, same tool) and that every
+single-list work kind in the catalog has one.
+Known gaps: a tool with several collections (Prep, the video library…) or SQL
+items across several lists (flows and rounds on `/debate`, `/practice/debates`)
+gets no Manage link, since there is no single list to open; tables without a
+Manage list (contacts, notifications, wallets) get none either; and tool pages
+themselves don't link to their Manage list yet.
 
 ## Starred and recently opened tools
 
