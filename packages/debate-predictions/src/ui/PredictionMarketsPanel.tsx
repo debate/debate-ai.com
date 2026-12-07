@@ -1,27 +1,33 @@
 "use client";
 
 /**
- * @fileoverview Prediction markets — bet play-money points on who wins a
- * debate, who wins a tournament, and whose team rating goes up.
+ * @fileoverview Prediction markets — bet play-money points or real US cents on
+ * who wins a debate, who wins a tournament, and whose team rating goes up.
  *
- * One read (`GET /api/predictions`) fills the page: the viewer's wallet (the
- * 1000 starting points are granted on the first visit), the open markets,
- * recently settled ones, and the richest wallets. Every bet, new market or
- * settlement refreshes the whole board, since one bet moves every price in
- * its market.
+ * One read (`GET /api/predictions?currency=`) fills the page for the chosen
+ * currency: the viewer's wallet, the open markets, recently settled ones, and
+ * the richest wallets. Play money grants 1,000 points on first visit; real
+ * money uses the shared file-market wallet, funded with the site's $10 Stripe
+ * Payment Link. Every bet, new market or settlement refreshes the board.
  *
- * The site's own markets come first — each division's top five teams on a
- * monthly rating market, then the season's major tournaments — and the open
- * list below them holds the markets people opened.
- *
- * Pricing and settlement are the `debate-predictions` package; the routes are
+ * The site's own (play-money) preset markets come first. Pricing and
+ * settlement are the `debate-predictions` package; the routes are
  * `apps/debate-ai.com/app/api/predictions`.
  */
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { Coins, History, Loader2, Plus, TrendingUp, Trophy } from "lucide-react";
-import { KIND_LABELS, PRESET_DIVISIONS, formatPoints, type MarketKind, type PredictionBoardResponse } from "../index";
-import { fetchPredictionBoard } from "../client";
+import { Coins, DollarSign, History, Loader2, Plus, TrendingUp, Trophy } from "lucide-react";
+import {
+  KIND_LABELS,
+  PRESET_DIVISIONS,
+  formatCents,
+  formatPoints,
+  formatStake,
+  type MarketCurrency,
+  type MarketKind,
+  type PredictionBoardResponse,
+} from "../index";
+import { fetchPredictionBoard, startPredictionTopUp } from "../client";
 
 import { cn } from "./cn";
 import { FeaturedMarkets } from "./FeaturedMarkets";
@@ -63,26 +69,28 @@ function Block({
 }
 
 export function PredictionMarketsPanel({ className }: { className?: string }) {
+  const [currency, setCurrency] = useState<MarketCurrency>("play");
   const [board, setBoard] = useState<PredictionBoardResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
   const [division, setDivision] = useState(PRESET_DIVISIONS[0].dataset);
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
+  const [topUpPending, setTopUpPending] = useState(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (nextCurrency: MarketCurrency = currency) => {
     try {
-      setBoard(await fetchPredictionBoard());
+      setBoard(await fetchPredictionBoard(nextCurrency));
       setNow(Math.floor(Date.now() / 1000));
       setError(null);
     } catch (cause: unknown) {
       setError(cause instanceof Error ? cause.message : "Could not load the markets.");
     }
-  }, []);
+  }, [currency]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    void load(currency);
+  }, [currency, load]);
 
   const { featured, open, settled } = useMemo(() => {
     const all = board?.markets ?? [];
@@ -93,6 +101,18 @@ export function PredictionMarketsPanel({ className }: { className?: string }) {
       settled: markets.filter((market) => market.status !== "open"),
     };
   }, [board?.markets, filter]);
+
+  async function handleTopUp(id: "usd-10") {
+    setTopUpPending(true);
+    try {
+      const back = `${window.location.pathname}${window.location.search}`.replace(/[?&]topup=[^&]*/g, "");
+      const { url } = await startPredictionTopUp(id, back);
+      window.location.assign(url);
+    } catch (cause: unknown) {
+      setError(cause instanceof Error ? cause.message : "Could not start the payment.");
+      setTopUpPending(false);
+    }
+  }
 
   if (!board) {
     return error ? (
@@ -110,17 +130,51 @@ export function PredictionMarketsPanel({ className }: { className?: string }) {
   }
 
   const { viewer, wallet } = board;
+  const isUsd = currency === "usd";
 
   return (
     <div className={cn("flex flex-col gap-4", className)}>
+      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Money type">
+        {(
+          [
+            { id: "play" as const, label: "Play money", icon: <Coins className="h-3.5 w-3.5" aria-hidden="true" /> },
+            { id: "usd" as const, label: "Real money", icon: <DollarSign className="h-3.5 w-3.5" aria-hidden="true" /> },
+          ] as const
+        ).map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            role="tab"
+            aria-selected={currency === option.id}
+            onClick={() => {
+              setCreating(false);
+              setCurrency(option.id);
+            }}
+            className={cn(
+              "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium",
+              currency === option.id
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-background hover:bg-accent",
+            )}
+          >
+            {option.icon}
+            {option.label}
+          </button>
+        ))}
+      </div>
+
       <Block
-        title="Your points"
-        icon={<Coins className="h-4 w-4" />}
-        description="Points are play money: everyone starts with 1,000, and they can't be bought or cashed out."
+        title={isUsd ? "Your wallet" : "Your points"}
+        icon={isUsd ? <DollarSign className="h-4 w-4" /> : <Coins className="h-4 w-4" />}
+        description={
+          isUsd
+            ? "Real-money stakes use your Debate AI wallet (US cents). Fund it with the $10 Stripe credit — the same link as the file market."
+            : "Points are play money: everyone starts with 1,000, and they can't be bought or cashed out."
+        }
         action={
           wallet ? (
             <span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold tabular-nums text-primary">
-              {formatPoints(wallet.balance)}
+              {formatStake(wallet.balance, currency)}
             </span>
           ) : null
         }
@@ -130,33 +184,60 @@ export function PredictionMarketsPanel({ className }: { className?: string }) {
             <a href="/login" className="font-medium text-primary hover:underline">
               Sign in
             </a>{" "}
-            to get your 1,000 points and start betting.
+            {isUsd ? "to fund a wallet and start betting with real money." : "to get your 1,000 points and start betting."}
           </p>
         ) : viewer.isAnonymous ? (
           <p className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-            Guest accounts can watch the markets. Create an account to get your 1,000 points.
+            Guest accounts can watch the markets. Create an account to{" "}
+            {isUsd ? "use real money." : "get your 1,000 points."}
           </p>
         ) : (
-          <p className="text-sm text-muted-foreground">
-            Buy shares in an outcome; each share pays 1 point if it happens. Prices are the market's odds and move
-            with every bet.
-          </p>
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-muted-foreground">
+              {isUsd
+                ? "Buy shares in an outcome; each share pays $0.01 if it happens. Prices are the market's odds and move with every bet."
+                : "Buy shares in an outcome; each share pays 1 point if it happens. Prices are the market's odds and move with every bet."}
+            </p>
+            {isUsd ? (
+              <div className="flex flex-wrap gap-2">
+                {board.topUps.map((option) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    disabled={!board.topUpsEnabled || topUpPending}
+                    onClick={() => void handleTopUp(option.id)}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-background px-3 text-xs font-medium hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    {topUpPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : null}
+                    Add {option.label}
+                  </button>
+                ))}
+                <p className="w-full text-xs text-muted-foreground">
+                  {board.topUpsEnabled
+                    ? "Pay securely with Stripe. The same $10 credit funds file purchases and real-money prediction stakes."
+                    : "Adding money isn't available on this site yet."}
+                </p>
+              </div>
+            ) : null}
+          </div>
         )}
       </Block>
 
-      <FeaturedMarkets
-        markets={featured}
-        wallet={wallet}
-        now={now}
-        division={division}
-        onDivisionChange={setDivision}
-        onChanged={() => void load()}
-        section={({ title, icon, description, action, children }) => (
-          <Block key={title} title={title} icon={icon} description={description} action={action}>
-            {children}
-          </Block>
-        )}
-      />
+      {!isUsd ? (
+        <FeaturedMarkets
+          markets={featured}
+          wallet={wallet}
+          now={now}
+          division={division}
+          onDivisionChange={setDivision}
+          onChanged={() => void load()}
+          section={({ title, icon, description, action, children }) => (
+            <Block key={title} title={title} icon={icon} description={description} action={action}>
+              {children}
+            </Block>
+          )}
+        />
+      ) : null}
 
       <Block
         title="More open markets"
@@ -175,6 +256,7 @@ export function PredictionMarketsPanel({ className }: { className?: string }) {
       >
         {creating ? (
           <NewMarketForm
+            currency={currency}
             onCancel={() => setCreating(false)}
             onCreated={() => {
               setCreating(false);
@@ -208,7 +290,9 @@ export function PredictionMarketsPanel({ className }: { className?: string }) {
         ) : null}
 
         {open.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No markets opened by members here yet.{wallet ? " Open the first one." : ""}</p>
+          <p className="text-sm text-muted-foreground">
+            No {isUsd ? "real-money " : ""}markets opened by members here yet.{wallet ? " Open the first one." : ""}
+          </p>
         ) : (
           <div className="grid gap-3 lg:grid-cols-2">
             {open.map((market) => (
@@ -233,7 +317,9 @@ export function PredictionMarketsPanel({ className }: { className?: string }) {
 
         <Block title="Top forecasters" icon={<Trophy className="h-4 w-4" />}>
           {board.leaders.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No one has a wallet yet.</p>
+            <p className="text-sm text-muted-foreground">
+              {isUsd ? "No funded wallets yet." : "No one has a wallet yet."}
+            </p>
           ) : (
             <ol className="flex flex-col gap-1.5 text-sm">
               {board.leaders.map((leader, index) => (
@@ -245,7 +331,9 @@ export function PredictionMarketsPanel({ className }: { className?: string }) {
                     <span className="mr-2 tabular-nums text-muted-foreground">{index + 1}.</span>
                     {leader.id === viewer?.id ? "You" : null}
                   </span>
-                  <span className="shrink-0 tabular-nums">{formatPoints(leader.balance)}</span>
+                  <span className="shrink-0 tabular-nums">
+                    {isUsd ? formatCents(leader.balance) : formatPoints(leader.balance)}
+                  </span>
                 </li>
               ))}
             </ol>
