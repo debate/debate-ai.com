@@ -115,36 +115,45 @@ export function UpcomingTournamentsPage() {
           <button
             type="button"
             onClick={() => setMajorsOpen(true)}
+            title="Debate Majors"
+            aria-label="Debate Majors"
             className={buttonVariants({ variant: "outline", size: "sm", className: "shrink-0" })}
           >
             <Trophy aria-hidden />
-            <span className="hidden xl:inline">Debate Majors</span>
-            <span className="xl:hidden">Majors</span>
+            Majors
           </button>
-          <Link href={hrefs.admin(DEMO_TOURN_ID)} className={buttonVariants({ variant: "outline", size: "sm", className: "shrink-0" })}>
+          <Link
+            href={hrefs.admin(DEMO_TOURN_ID)}
+            title="Demo admin"
+            aria-label="Demo admin"
+            className={buttonVariants({ variant: "outline", size: "sm", className: "shrink-0" })}
+          >
             <ShieldCheck aria-hidden />
-            <span className="hidden xl:inline">Demo admin</span>
-            <span className="xl:hidden">Demo</span>
+            Demo
           </Link>
           {hosted.status === "ready" && hosted.data.tournaments.length > 0 && (
             <HostedTournamentButton tournaments={hosted.data.tournaments} hrefs={hrefs} Link={Link} />
           )}
-          <Link href={hrefs.host()} className={buttonVariants({ size: "sm", className: "shrink-0" })}>
+          <Link
+            href={hrefs.host()}
+            title="Host Tournament"
+            aria-label="Host Tournament"
+            className={buttonVariants({ size: "sm", className: "shrink-0" })}
+          >
             <Plus className="h-4 w-4" />
-            <span className="hidden xl:inline">Host Tournament</span>
-            <span className="xl:hidden">Host</span>
+            Host
           </Link>
           <Link
             href={PREDICTION_MARKETS_HREF}
             className={buttonVariants({ variant: "outline", size: "sm", className: "shrink-0" })}
-            title="Bet play-money points on debates, tournament winners and rating moves"
+            title="Prediction Markets — bet play-money points on debates, winners and ratings"
+            aria-label="Prediction Markets"
           >
             <Coins aria-hidden />
-            <span className="hidden xl:inline">Prediction Markets</span>
-            <span className="xl:hidden">Markets</span>
+            Markets
           </Link>
           <Select value={circuit || ALL} onValueChange={(v) => setCircuit(v === ALL ? "" : v)}>
-            <SelectTrigger aria-label="Filter by circuit" className="h-9 w-[9.5rem] shrink-0 sm:w-[11rem]">
+            <SelectTrigger aria-label="Filter by circuit" title="Filter by circuit" className="h-9 w-[7.5rem] shrink-0 sm:w-[9rem]">
               <SelectValue>{circuitLabel(circuit, circuitOptions)}</SelectValue>
             </SelectTrigger>
             <SelectContent className="max-w-[22rem]">
@@ -167,12 +176,12 @@ export function UpcomingTournamentsPage() {
             <History aria-hidden />
             Results
           </button>
-          <label className="relative min-w-[8rem] flex-1">
+          <label className="relative min-w-[6rem] flex-1">
             <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" aria-hidden />
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search tournaments, states, circuits…"
+              placeholder="Search…"
               aria-label="Search tournaments"
               className="h-9 pl-8"
             />
@@ -253,9 +262,9 @@ export function HostedTournamentButton({
 /** Radix Select items need a non-empty value, so "no filter" is this sentinel. */
 const ALL = "__all__";
 
-/** The circuit trigger's text: the chosen abbreviation, or "All circuits". */
+/** The circuit trigger's text: the chosen abbreviation, or "All". */
 function circuitLabel(circuit: string, options: { abbr: string }[]): string {
-  if (!circuit) return "All circuits";
+  if (!circuit) return "All";
   return options.find((c) => c.abbr.toUpperCase() === circuit.toUpperCase())?.abbr ?? circuit;
 }
 
