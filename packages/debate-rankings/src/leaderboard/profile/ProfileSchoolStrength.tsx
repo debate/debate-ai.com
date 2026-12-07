@@ -396,7 +396,7 @@ function rankTile(
         rank ? (
           <>
             #{rank.rank}
-            <span className="text-xs font-normal text-muted-foreground"> of {rank.of}</span>
+            <span className="text-[10px] font-normal text-muted-foreground"> of {rank.of}</span>
           </>
         ) : (
           "—"
@@ -644,7 +644,6 @@ export function ProfileSchoolStrength({ school, entries }: { school: string; ent
           )}
         </div>
 
-        <StrengthFormula />
       </CardContent>
     </Card>
   )
