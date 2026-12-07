@@ -6,7 +6,7 @@ submodule note) or waiting on a product call (Restore UI). This run takes the `/
 (PR #2591): `test/host/routes.test.ts` fails, and News links (`site-news.ts`) to organization pages that the extension
 host showed as Not found. (Tracker sync: PR #2586 merged as `5a59d503`.)
 
-- [ ] **Organization pages open in the extension** (branch `claude/gifted-babbage-5k4oy8`, started 2026-12-07):
+- [ ] **Organization pages open in the extension** (branch `claude/gifted-babbage-5k4oy8`, PR #2597, started 2026-12-07):
       `/org/[slug]`, `/org/[slug]/posts/[postSlug]` and `/org/[slug]/manage` are now `CLIENT_ROUTES` in
       `debate-webview` (`routes/_client/OrgHomeRoute.tsx`, `OrgPostRoute.tsx`, `OrgManageRoute.tsx`). They read
       `GET /api/organizations/blog/<slug>` and its `posts` endpoints with the session cookie
@@ -28,7 +28,7 @@ host showed as Not found. (Tracker sync: PR #2586 merged as `5a59d503`.)
             the videos sidebar and team label, admin dashboard (app and webview-admin, fixed by PR #2596), dock menu,
             readme-media, topic picker, `profile-program-strength`, `workspace-imports` (tabroom exports) and
             `docs-dev-code-graph` (no `debate-tabroom.mdx`). `routes.test.ts` has dropped off the list.
-      - [ ] PR review.
+      - [ ] PR review (PR #2597).
 - [ ] Follow-up: in the extension the RSS link (`/org/<slug>/rss.xml`) is a server route, and the org pages have no
       per-page `<title>`. A host-side title hook would cover every client route, not only these.
 
