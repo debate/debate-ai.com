@@ -29,10 +29,18 @@ const IGNORE_EVERYWHERE = ["node_modules", "dist", "coverage", "test", "tests", 
 const IGNORE_BY_PACKAGE: Record<string, string[]> = {
   // Hundreds of MDX pages, not code.
   "debate-help-docs": ["content", "dev-docs"],
-  // `src/` is assembled on install from the upstream submodule plus
-  // `overlay/` and is git-ignored; the package's own files are the rest.
+  // `src/` is assembled on install from vendored CardMirror plus
+  // `overlay/`; the package's own files are the rest.
   "debate-editor": ["src"],
 };
+
+/** Upstream / optional local clones — not covered by the package code graphs. */
+const SKIP_CODE_GRAPH = new Set([
+  // Vendored CardMirror (`@debate-ai/cardmirror`); graphs live under debate-editor.
+  "debate-editor-cm",
+  "debate-rankings-sync-data",
+  "debate-tournaments-tabroom",
+]);
 
 /** A package the dev docs draw a code graph for. */
 export interface CodeGraphPackage {
@@ -45,13 +53,13 @@ export interface CodeGraphPackage {
 /**
  * Every workspace package under `packagesRoot` that the dev docs cover: the
  * ones published as `@debate-ai/*`. Upstream trees
- * (`debate-editor-cm`, `debate-rankings-sync-data`, and an optional local
- * `debate-tournaments-tabroom` clone) are not ours and are left out.
+ * (`debate-editor-cm` vendored CardMirror, `debate-rankings-sync-data`, and an
+ * optional local `debate-tournaments-tabroom` clone) are not ours and are left out.
  */
 export function listCodeGraphPackages(packagesRoot: string): CodeGraphPackage[] {
   const result: CodeGraphPackage[] = [];
   for (const entry of fs.readdirSync(packagesRoot, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
+    if (!entry.isDirectory() || SKIP_CODE_GRAPH.has(entry.name)) continue;
     const pkgJson = path.join(packagesRoot, entry.name, "package.json");
     if (!fs.existsSync(pkgJson)) continue;
     try {

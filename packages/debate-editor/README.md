@@ -205,11 +205,12 @@ debate-editor/
 └── test/             # Vitest suites for editor data-model helpers
 ```
 
-## Upstream Debate Editor
+## Upstream Debate Editor (CardMirror)
 
-This package is an adapter over upstream Debate Editor, the
-[`debate-editor-cm`](../debate-editor-cm) git submodule
-([debate/debate-editor](https://github.com/debate/debate-editor)). Git tracks
+This package is an adapter over upstream CardMirror, the vendored
+[`debate-editor-cm`](../debate-editor-cm) package (`@debate-ai/cardmirror`, from
+[ant981228/cardmirror](https://github.com/ant981228/cardmirror) /
+[debate/debate-editor](https://github.com/debate/debate-editor)). Git tracks
 debate-ai.com's changes to it, plus the assembled `src/` tree used at runtime
 and in coverage (same idea as Tabroom's `packages/debate-tabroom/src/`), in two edit
 forms:
@@ -238,10 +239,10 @@ and listed in the site's Settings sidebars.
 
 `scripts/sync-upstream.mjs` assembles upstream's `src/` at the commit in `upstream.json`,
 the patch and the overlay into `src/`, which the package exports point at. It runs on
-`bun install` and before `build` and `test`, so check out the submodule first
-(`git submodule update --init packages/debate-editor-cm`). `typecheck`
-only runs `tsc`: turbo orders it after this package's `build`, so the two never rewrite
-`src/` at the same time.
+`bun install` and before `build` and `test` against the vendored
+`packages/debate-editor-cm` tree (no submodule checkout). `typecheck` only runs `tsc`:
+turbo orders it after this package's `build`, so the two never rewrite `src/` at the
+same time.
 
 Edit `src/` as usual, then record the change (CI fails otherwise, via
 `test/upstream-sync.test.ts`, and an assemble refuses to overwrite unrecorded edits):
@@ -251,11 +252,12 @@ bun run sync-upstream:save    # upstream files → patches/debate-ai.patch, ours
 bun run assemble              # rebuild src/ (a no-op when current; --force discards edits)
 ```
 
-To take new upstream releases, move the submodule and rebase:
+To take new upstream releases, refresh the vendored CardMirror tree and rebase (a
+temporary git checkout at `packages/debate-editor-cm` helps three-way merge):
 
 ```bash
-git -C ../debate-editor-cm pull origin main
-bun run sync-upstream         # three-way merge src/ onto the submodule's HEAD
+# refresh packages/debate-editor-cm to the new commit, update its upstream.json
+bun run sync-upstream -- --rebase --ref <sha>
 ```
 
 Conflicts are left in `src/` with `<<<<<<< src` markers and listed; resolve them, run

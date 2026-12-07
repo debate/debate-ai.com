@@ -1,12 +1,11 @@
 /**
  * @fileoverview Recent media surfaces for the features page.
  *
- * Two compact horizontal lists sit on the homepage: `LATEST_VIDEOS` — the ten
- * most recently uploaded videos — and the latest Topic Starter outline files
- * across every format, which come only from `/api/homepage/latest-outlines`
- * (`@debate-ai/reason-docs/lib/topic-starters/latest-files`) and have no
- * placeholder. Both scroll left-to-right through a `Marquee` track so they
- * stay a single line tall and never crowd the homepage.
+ * Compact horizontal lists on the homepage: `LATEST_VIDEOS` — the ten most
+ * recently uploaded videos — plus Topic Starter outline files and full debates
+ * (Aff + Neg speech docs stored) from `/api/homepage/latest-outlines` and
+ * `/api/homepage/latest-full-debates`. They scroll left-to-right through a
+ * `Marquee` track so they stay a single line tall and never crowd the homepage.
  *
  * @module features/recent-media
  */
@@ -120,3 +119,19 @@ export const LATEST_VIDEOS: RecentVideo[] = [
     duration: "12:30",
   },
 ];
+
+/** One tile in the homepage "Latest full debates" marquee. */
+export interface RecentFullDebate {
+  id: string;
+  title: string;
+  body: string;
+  href: string;
+  format: string;
+  formatLabel: string;
+  tournament: string;
+  round: string;
+  timestamp: number;
+  caselistLabel: string;
+  aff: { school: string; team: string; cardCount: number };
+  neg: { school: string; team: string; cardCount: number };
+}

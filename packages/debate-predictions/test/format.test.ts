@@ -77,7 +77,7 @@ describe("describeSource", () => {
 
   it("describes a rating source", () => {
     expect(describeSource({ type: "rating", dataset: "hspf", hash: "h", name: "Harvard", school: "MA", baseline: 85.5 })).toBe(
-      "Settles itself at close against Harvard (MA)'s rating of 85.5 when it opened.",
+      "Settles itself at close against Harvard (MA)'s rating of 86 when it opened.",
     )
   })
 
