@@ -5,7 +5,7 @@ import { ComposableMap, Geographies, Geography, Marker } from "react-simple-maps
 import { tournamentHrefs } from "../../routes";
 import type { UpcomingTournament } from "../client";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "../hover-card";
-import { defaultLink, useOptionalTournaments } from "../shared";
+import { defaultLink, useOptionalTournaments, type LinkLike } from "../shared";
 import { TOP_FORMATS, type TopFormat } from "../top-formats";
 import { US_STATES, normalizeUsState, type UsStateCode } from "../us-states";
 import {
@@ -178,7 +178,6 @@ function FormatChip({
 }
 
 type HeatmapHrefs = { tournament: (id: number) => string; results: (id: number) => string };
-type HeatmapLink = typeof defaultLink;
 
 /**
  * City marker: hover (and click-to-pin) lists tournaments at that spot. Does not
@@ -193,7 +192,7 @@ function CityBubble({
   city: HeatmapCity;
   radius: number;
   hrefs: HeatmapHrefs;
-  Link: HeatmapLink;
+  Link: LinkLike;
 }) {
   const [open, setOpen] = useState(false);
   const [pinned, setPinned] = useState(false);
@@ -269,7 +268,7 @@ function CityTournamentList({
 }: {
   city: HeatmapCity;
   hrefs: HeatmapHrefs;
-  Link: HeatmapLink;
+  Link: LinkLike;
 }) {
   return (
     <div className="max-h-64 overflow-y-auto">
@@ -295,7 +294,7 @@ function CityTournamentRow({
 }: {
   item: HeatmapCityTournament;
   hrefs: HeatmapHrefs;
-  Link: HeatmapLink;
+  Link: LinkLike;
 }) {
   const href = heatmapTournamentHref(item, hrefs);
   const teams = `${item.schoolCount} ${item.schoolCount === 1 ? "team" : "teams"}`;
