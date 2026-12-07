@@ -164,7 +164,12 @@ export function findBot(name: string | null | undefined): PracticeBot {
   return ALL_BOTS.find((bot) => bot.name === name) ?? ALL_BOTS[0]
 }
 
-/** Topics the picker offers alongside a free-text box. Ported from upstream. */
+/**
+ * Topics the picker offers alongside a free-text box. The first five entries
+ * are the original upstream defaults; the full set comes from TOPIC_CATALOG in
+ * `./topic-catalog` (all competition resolutions up to the current season).
+ * The wizard also fetches a live list when the host provides `topicsUrl`.
+ */
 export const PREDEFINED_TOPICS: string[] = [
   "Should AI rule the world?",
   "Is space exploration worth the cost?",
@@ -172,6 +177,8 @@ export const PREDEFINED_TOPICS: string[] = [
   "Is climate change humanity's fault?",
   "Should college education be free?",
 ]
+
+export { TOPIC_CATALOG } from "./topic-catalog"
 
 /** Default per-phase clocks in seconds. Ported from upstream. */
 export const DEFAULT_PHASE_TIMINGS: { name: string; time: number }[] = [
