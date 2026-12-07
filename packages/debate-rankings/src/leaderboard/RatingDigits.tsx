@@ -1,15 +1,15 @@
 /**
  * @fileoverview The rating number shown in the rankings tables. Site ratings
- * run 0–100 and are printed divided by 10 as a whole number (0–10), so the
- * printed value (`0` through `9`, or `10` for a team at the cap) names a team's
- * tier and is shaded from a rich gold at the top tier down to a muted gray at
- * the bottom.
+ * run 0–100 and are printed divided by 10 with one decimal (0.0–10.0), so the
+ * whole part (`0` through `9`, or `10` for a team at the cap) names a team's tier and is shaded from a rich
+ * gold at the top tier down to a muted gray at the bottom; the decimal is set
+ * smaller beside it.
  * @module leaderboard/RatingDigits
  */
 
 import { formatSiteRating } from "../rating-offset"
 
-/** Highest tier the digits are shaded for (ratings 90 and up, the 10 cap included). */
+/** Highest tier the leading digits are shaded for (ratings 90 and up, the 10.0 cap included). */
 const TOP_TIER = 9
 
 /**
@@ -22,7 +22,7 @@ export function ratingTier(value: number): number {
 }
 
 /**
- * Color for a tier's digits: gold at {@link TOP_TIER}, fading
+ * Color for a tier's leading digits: gold at {@link TOP_TIER}, fading
  * step by step toward a warm gray at tier 0. Mid lightness keeps it legible
  * on both light and dark backgrounds.
  */
@@ -35,17 +35,22 @@ export function ratingTierColor(tier: number): string {
 }
 
 /**
- * A rating divided by 10 and rounded to a whole number ({@link formatSiteRating}),
- * bold and tier-colored so the tier reads at a glance: **9**, **1**. The printed
- * value, not the raw rating, is what the rating badge reads (see `rating-tier.ts`).
+ * A rating divided by 10 to one decimal ({@link formatSiteRating}), with the
+ * whole part bold, large and tier-colored and the decimal smaller, so the
+ * tier reads at a glance: **9**.4, **0**.7. The printed value, not the raw
+ * rating, is what the rating badge reads (see `rating-tier.ts`).
  */
 export function RatingDigits({ value }: { value: number }) {
   const text = formatSiteRating(value)
+  const dot = text.indexOf(".")
+  const head = text.slice(0, dot)
+  const tail = text.slice(dot)
   return (
     <span className="text-foreground" aria-label={text}>
       <span className="text-base font-bold" style={{ color: ratingTierColor(ratingTier(value)) }}>
-        {text}
+        {head}
       </span>
+      <span className="text-xs font-medium text-muted-foreground">{tail}</span>
     </span>
   )
 }

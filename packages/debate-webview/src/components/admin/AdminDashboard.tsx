@@ -28,6 +28,7 @@ import { useAdminUserCount } from "../../lib/admin/use-admin-user-count";
 import { UserCountBadge } from "./UserCountBadge";
 import { CardSourceExtractionPanel } from "./data/CardSourceExtractionPanel";
 import { CardTextR2Panel } from "./data/CardTextR2Panel";
+import { CaselistCmirIndexPanel } from "./data/CaselistCmirIndexPanel";
 import { CaselistFullDebatesPanel } from "./data/CaselistFullDebatesPanel";
 import { CaselistRankedScrapePanel } from "./data/CaselistRankedScrapePanel";
 import { CaselistSyncPanel } from "./data/CaselistSyncPanel";
@@ -859,6 +860,8 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
           <CaselistOpponentCoveragePanel />
 
           <CaselistFullDebatesPanel />
+
+          <CaselistCmirIndexPanel />
 
           <TabroomHistoricalScrapePanel />
         </>

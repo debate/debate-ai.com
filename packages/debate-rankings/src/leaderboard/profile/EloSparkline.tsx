@@ -81,12 +81,12 @@ const monthLabel = (month: string) => {
 export function eloSparklineLabel(points: readonly EloHistoryPoint[]): string {
   const first = points[0]!
   const last = points[points.length - 1]!
-  if (points.length === 1) return `Rating ${Math.round(last.rating)} (#${last.rank}) in ${monthLabel(last.month)}`
+  if (points.length === 1) return `Rating ${last.rating.toFixed(1)} (#${last.rank}) in ${monthLabel(last.month)}`
   const change = last.rating - first.rating
   const sign = change > 0 ? "+" : change < 0 ? "−" : "±"
   return (
-    `Rating ${Math.round(first.rating)} (#${first.rank}) in ${monthLabel(first.month)} to ` +
-    `${Math.round(last.rating)} (#${last.rank}) in ${monthLabel(last.month)}, ${sign}${Math.round(Math.abs(change))} ` +
+    `Rating ${first.rating.toFixed(1)} (#${first.rank}) in ${monthLabel(first.month)} to ` +
+    `${last.rating.toFixed(1)} (#${last.rank}) in ${monthLabel(last.month)}, ${sign}${Math.abs(change).toFixed(1)} ` +
     `over ${points.length} months`
   )
 }
