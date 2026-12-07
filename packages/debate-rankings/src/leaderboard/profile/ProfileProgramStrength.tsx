@@ -6,8 +6,7 @@
  * ranked list for that span. {@link ProfileProgramStrength} is the card
  * further down: a bar chart of the program's weighted strength score for
  * every season back to its first NDT, with the formula
- * ({@link STRENGTH_WEIGHTS}) printed under it. Both render nothing for a
- * school with no college record.
+ * season scores. Both render nothing for a school with no college record.
  * @module panels/leaderboard/profile/ProfileProgramStrength
  */
 
@@ -39,7 +38,6 @@ import {
   rankPrograms,
   seasonLabel,
   STRENGTH_COMPONENTS,
-  STRENGTH_WEIGHTS,
   type ProgramRank,
   type ProgramSeason,
   type ProgramStrength,
@@ -104,15 +102,15 @@ interface Span {
 }
 
 function RankStat({ span, onShowAll }: { span: Span; onShowAll: () => void }) {
-  const { rank, label } = span
+  const { rank, label, short } = span
+  const tip = rank ? `${label} · ${rank.score} pts` : `${label} · no results`
   return (
-    <div className="relative rounded-md border bg-muted/30 px-3 py-2 pr-9">
-      <div className="text-lg font-semibold tabular-nums text-foreground">
+    <div className="relative rounded border bg-muted/30 px-1.5 py-1 pr-7" title={tip}>
+      <div className="text-[10px] leading-tight text-muted-foreground">{short}</div>
+      <div className="text-sm font-semibold leading-tight tabular-nums text-foreground">
         {rank ? `#${rank.rank}` : "—"}
-        {rank && <span className="text-sm font-normal text-muted-foreground"> of {rank.of}</span>}
+        {rank && <span className="text-xs font-normal text-muted-foreground"> of {rank.of}</span>}
       </div>
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="text-xs tabular-nums text-muted-foreground/80">{rank ? `${rank.score} pts` : "no results"}</div>
       <Button
         type="button"
         variant="ghost"
@@ -121,7 +119,7 @@ function RankStat({ span, onShowAll }: { span: Span; onShowAll: () => void }) {
         aria-haspopup="dialog"
         aria-label={`Full ranking: ${label}`}
         title="Show the full ranking"
-        className="absolute right-1 top-1 h-7 w-7 text-muted-foreground hover:text-foreground"
+        className="absolute right-0.5 top-0.5 h-6 w-6 text-muted-foreground hover:text-foreground"
       >
         <ListOrdered aria-hidden />
       </Button>
@@ -272,9 +270,6 @@ function ProgramRankingDialog({
                 </Button>
               </div>
             )}
-            <div className="px-2 pb-2">
-              <StrengthFormula />
-            </div>
           </div>
         </div>
       )}
@@ -325,46 +320,6 @@ function RankedTeamsBySeason({ series }: { series: ProgramSeason[] }) {
         ))}
       </ul>
     </section>
-  )
-}
-
-const ELIM_ROUNDS = ["Champion", "Finals", "Semis", "Quarters", "Octas", "Doubles"]
-
-/** The formula, as printed under the chart. */
-function StrengthFormula() {
-  const w = STRENGTH_WEIGHTS
-  return (
-    <details className="mt-3 text-xs text-muted-foreground">
-      <summary className="cursor-pointer text-sm text-foreground">How the score works</summary>
-      <p className="mt-2">A season's score adds up what the program's teams did that year:</p>
-      <ul className="mt-1 list-disc space-y-0.5 pl-5">
-        <li>
-          NDT elims, per team by the round it reached:{" "}
-          {ELIM_ROUNDS.map((round) => `${round} ${w.ndtElim[round]}`).join(", ")}
-        </li>
-        <li>Copeland Award (the NDT's top first-round seed): {w.copeland}</li>
-        <li>CEDA national championship: {w.ceda}</li>
-        <li>
-          Wake Forest&apos;s Shirley Classic: champion {w.shirley.Champion}, second place {w.shirley["Second place"]}
-        </li>
-        <li>
-          NDT speaker awards: top speaker {w.speaker[0].points}, 2nd–5th {w.speaker[1].points}, 6th–10th{" "}
-          {w.speaker[2].points}, 11th–20th {w.speaker[3].points}
-        </li>
-        <li>First-round at-large bid, per team: {w.firstRoundBid}</li>
-        <li>
-          The program's best {w.rankedTeamsPerSeason} teams in debatedata's top 100 (
-          {seasonLabel(COLLEGE_HISTORY_FIRST_YEAR)} on), each: (101 − rank) ÷ {w.rankingDivisor}, so #1 is 5 and
-          #100 is 0.05
-        </li>
-        <li>Attending the NDT: {w.ndtAttendance}</li>
-      </ul>
-      <p className="mt-2">
-        Ranks compare every college program that scored in the span. Seasons before{" "}
-        {seasonLabel(COLLEGE_HISTORY_FIRST_YEAR)} have no top-100 table, CEDA titles start in 1986, Shirley finals in 1956, and the newest
-        season counts only the sources that already cover it.
-      </p>
-    </details>
   )
 }
 
@@ -425,7 +380,7 @@ export function ProfileProgramStrengthHeadline({ school, className = "" }: { sch
   if (!view) return null
   return (
     <section className={className} aria-label="Program strength rank">
-      <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-3 gap-1">
         {view.spans.map((span) => (
           <RankStat key={span.id} span={span} onShowAll={() => setOpenSpan(span.id)} />
         ))}
@@ -480,8 +435,6 @@ export function ProfileProgramStrength({ school }: { school: string }) {
         )}
 
         <RankedTeamsBySeason series={view.series} />
-
-        <StrengthFormula />
       </CardContent>
     </Card>
   )

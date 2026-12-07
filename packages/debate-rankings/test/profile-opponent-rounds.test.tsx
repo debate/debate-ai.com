@@ -173,12 +173,12 @@ describe("full debate view", () => {
 });
 
 describe("StatTile", () => {
-  it("renders label, value and note in one box", async () => {
+  it("renders label and value, with note folded into the hover title", async () => {
     view = await mount(<StatTile label="Policy · all time" value="#7 of 278" note="285.5 pts" title="since 2011" />);
     const text = view.container.textContent ?? "";
     expect(text).toContain("Policy · all time");
     expect(text).toContain("#7 of 278");
-    expect(text).toContain("285.5 pts");
-    expect(view.container.querySelector("[title='since 2011']")).not.toBeNull();
+    expect(text).not.toContain("285.5 pts");
+    expect(view.container.querySelector("div[title]")?.getAttribute("title")).toBe("since 2011\n285.5 pts");
   });
 });

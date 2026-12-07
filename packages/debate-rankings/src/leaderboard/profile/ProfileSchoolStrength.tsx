@@ -7,8 +7,8 @@
  * the best one or two ranked entries per event behind each season's score.
  * Finished seasons come from `/api/rankings/school-seasons`; the current one
  * from the rankings the page has loaded. Scoring is
- * {@link HS_STRENGTH_WEIGHTS}, printed under the chart. Renders nothing for a
- * school with no ranked season and no national finish since 2015-16.
+ * school-season weights. Renders nothing for a school with no ranked season
+ * and no national finish since 2015-16.
  * @module leaderboard/profile/ProfileSchoolStrength
  */
 
@@ -19,10 +19,8 @@ import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { TrendingUp } from "lucide-react"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 import {
-  HS_STRENGTH_WEIGHTS,
   SCHOOL_SEASON_FIRST_YEAR,
   SCHOOL_SEASON_FORMATS,
-  SCHOOL_SEASON_TEAMS_PER_EVENT,
   SCHOOL_STRENGTH_COMPONENTS,
   currentRankingSeasonYear,
   fetchSchoolSeasons,
@@ -196,44 +194,6 @@ function pastSeasonTargets(
   return [...targets.values()]
 }
 
-/** The formula, as printed under the chart. */
-function StrengthFormula() {
-  const w = HS_STRENGTH_WEIGHTS
-  return (
-    <details className="mt-3 text-xs text-muted-foreground">
-      <summary className="cursor-pointer text-sm text-foreground">How the score works</summary>
-      <p className="mt-2">
-        A season's score adds up, in Policy, Lincoln-Douglas and Public Forum, the school's best{" "}
-        {SCHOOL_SEASON_TEAMS_PER_EVENT} entries in each event and its national championship results:
-      </p>
-      <ul className="mt-1 list-disc space-y-0.5 pl-5">
-        <li>
-          Each counted entry in that season's Elo top 100: (101 − rank) ÷ {w.rankingDivisor}, so #1 is 5
-          and #100 is 0.05
-        </li>
-        <li>
-          Each counted entry that qualified for the TOC ({w.qualifyingBids}+ bids): {w.tocQualified}
-        </li>
-        <li>
-          TOC finishes: champion {w.toc.Champion}, runner-up {w.toc["Runner-up"]}, semifinalist{" "}
-          {w.toc.Semifinalist}, top speaker {w.toc["Top speaker"]}
-        </li>
-        <li>NDCA, Cal Invitational and Glenbrooks finishes score the same, a finalist as a runner-up</li>
-      </ul>
-      <p className="mt-2">
-        Ranks are among every entry rated that season ({seasonLabel(SCHOOL_SEASON_FIRST_YEAR)} on), so
-        earlier seasons, back to the school's first national finish, score those results only. The current season counts
-        the rankings so far.
-      </p>
-      <p className="mt-2">
-        The all-time rank is the school's place on the Greatest of all time list for the event, the same points over every
-        finished season among every program with a TOC, NDCA, Cal or Glenbrooks finish or a ranked entry; the last decade
-        ranks those points over its seasons alone.
-      </p>
-    </details>
-  )
-}
-
 /** The strength series and honors for a school, once its past seasons have loaded; `null` view until then or when there is nothing to chart. */
 function useSchoolStrengthView(school: string, entries: readonly ProfileEntry[]) {
   const past = usePastSeasons(school)
@@ -269,24 +229,24 @@ function useSchoolStrengthView(school: string, entries: readonly ProfileEntry[])
   return { past, view }
 }
 
-/** One compact rank box: `#3 of 198` over its points, or why there is none. */
+/** One compact rank box: `#3 of 198`; points and span detail live in the tooltip. */
 function rankTile(label: string, title: string, rank: SchoolStrengthRank | null, pending: boolean) {
   return (
     <StatTile
       key={label}
       label={label}
       title={title}
+      note={rank ? `${rank.score} pts` : pending ? "still counting" : "no results"}
       value={
         rank ? (
           <>
             #{rank.rank}
-            <span className="text-xs font-normal text-muted-foreground"> of {rank.of}</span>
+            <span className="text-[10px] font-normal text-muted-foreground"> of {rank.of}</span>
           </>
         ) : (
           "—"
         )
       }
-      note={rank ? `${rank.score} pts` : pending ? "still counting" : "no results"}
     />
   )
 }
@@ -322,7 +282,11 @@ export function SchoolStrengthTiles({ school, entries }: { school: string; entri
         rankTile(`${EVENT_SHORT[event]} · last decade`, decadeLabel, own?.decade ?? null, pending),
         rankTile(`${EVENT_SHORT[event]} · all time`, allTimeLabel, own?.allTime ?? null, pending),
       ])}
-      <StatTile label="Championships" value={view.honors.championships.total} note={honorHint(view.honors.championships)} />
+      <StatTile
+        label="Championships"
+        value={view.honors.championships.total}
+        note={honorHint(view.honors.championships)}
+      />
       <StatTile label="Finalists" value={view.honors.finalists.total} note={honorHint(view.honors.finalists)} />
       <StatTile label="Top speakers" value={view.honors.topSpeakers.total} note={honorHint(view.honors.topSpeakers)} />
     </>
@@ -404,7 +368,6 @@ export function ProfileSchoolStrength({ school, entries }: { school: string; ent
           {seasons.length > 0 && <BestEntriesBySeason seasons={seasons} school={school} className="order-2 lg:order-1" />}
         </div>
 
-        <StrengthFormula />
       </CardContent>
     </Card>
   )
