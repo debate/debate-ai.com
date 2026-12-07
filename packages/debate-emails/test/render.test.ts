@@ -41,6 +41,18 @@ describe("email templates", () => {
     expect(email.text).toContain("is one place for competitive debaters");
   });
 
+  it("combines welcome tools with tip rounds and top files", async () => {
+    const email = await renderEmailPreview("welcome-digest", "https://staging.example.com");
+    expect(email.subject).toBe("Welcome to Debate AI — here's what's new");
+    expect(email.text).toContain("Welcome!");
+    expect(email.text).toContain("Here's what's new");
+    expect(email.text).toContain("Top files");
+    expect(email.text).toContain("Tip rounds");
+    expect(email.text).toContain("Tax Reform Advantage");
+    expect(email.text).toContain("TOC Finals");
+    expect(email.html).toContain('href="https://staging.example.com/research"');
+  });
+
   it("fills a round invite from its props and escapes them", async () => {
     const email = await renderEmail("round-invite", {
       inviterName: "Pat <script>",

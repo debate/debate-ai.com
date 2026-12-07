@@ -30,6 +30,12 @@ interface Starter {
   body: string;
 }
 
+interface PremadeTemplate {
+  id: "welcome" | "welcome-digest";
+  name: string;
+  description: string;
+}
+
 interface Rendered {
   subject: string;
   html: string;
@@ -43,19 +49,35 @@ const selectClass =
 
 const BODY_HELP = "Blank lines separate paragraphs. “# Title” is a heading, “[Label](/docs)” a link, and a line of only a link is a button.";
 
+const DEFAULT_PREMADES: PremadeTemplate[] = [
+  {
+    id: "welcome",
+    name: "Welcome",
+    description: "Greets a new account and links the tools most people start with.",
+  },
+  {
+    id: "welcome-digest",
+    name: "Welcome + digest",
+    description: "Welcome tools plus tip rounds and top files from the weekly digest.",
+  },
+];
+
 /**
  * Compose and send: write and save a template (subject and body, starting from
- * the Welcome email if you like, with a preview), then pick a saved list and a
- * provider. Sending asks for confirmation with the recipient count, goes out
- * in batches with progress, and ends with each address's result.
+ * the Welcome email if you like, with a preview), or pick a premade Welcome /
+ * Welcome + digest template, then pick a saved list and a provider. Sending
+ * asks for confirmation with the recipient count, goes out in batches with
+ * progress, and ends with each address's result.
  */
 export function EmailComposePanel() {
   const [templates, setTemplates] = useState<SavedTemplate[]>([]);
   const [starter, setStarter] = useState<Starter | null>(null);
+  const [premades, setPremades] = useState<PremadeTemplate[]>(DEFAULT_PREMADES);
   const [lists, setLists] = useState<EmailListSummary[]>([]);
   const [providers, setProviders] = useState<ProviderInfo | null>(null);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [premadeId, setPremadeId] = useState<PremadeTemplate["id"] | null>(null);
   const [name, setName] = useState("");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
@@ -76,19 +98,23 @@ export function EmailComposePanel() {
   const stopRef = useRef(false);
 
   const selected = templates.find((template) => template.id === selectedId) ?? null;
-  const dirty = !selected || selected.name !== name || selected.subject !== subject || selected.body !== body;
+  const selectedPremade = premades.find((template) => template.id === premadeId) ?? null;
+  const dirty = Boolean(selected) && (selected!.name !== name || selected!.subject !== subject || selected!.body !== body);
   const list = lists.find((candidate) => candidate.id === listId) ?? null;
   const providerReady = providers?.[provider]?.ready ?? false;
-  const canReview = Boolean(selected) && !dirty && Boolean(list) && providerReady && !sending;
+  const sendSelectionReady = Boolean(selectedPremade) || (Boolean(selected) && !dirty);
+  const canReview = sendSelectionReady && Boolean(list) && providerReady && !sending;
+  const templateSelectValue = premadeId ? `premade:${premadeId}` : selectedId ? `saved:${selectedId}` : "";
 
   const load = useCallback(async () => {
     const [templateData, listData, campaignData] = await Promise.all([
       adminEmailApi<{ templates: SavedTemplate[]; starter: Starter }>("/api/admin/emails/templates"),
       adminEmailApi<{ lists: EmailListSummary[] }>("/api/admin/emails/lists"),
-      adminEmailApi<{ providers: ProviderInfo }>("/api/admin/emails/campaign"),
+      adminEmailApi<{ providers: ProviderInfo; premades?: PremadeTemplate[] }>("/api/admin/emails/campaign"),
     ]);
     setTemplates(templateData.templates);
     setStarter(templateData.starter);
+    if (campaignData.premades?.length) setPremades(campaignData.premades);
     setLists(listData.lists);
     setProviders(campaignData.providers);
     setProvider((current) =>
@@ -118,6 +144,7 @@ export function EmailComposePanel() {
   };
 
   const open = (template: SavedTemplate | null) => {
+    setPremadeId(null);
     setSelectedId(template?.id ?? null);
     setName(template?.name ?? "");
     setSubject(template?.subject ?? "");
@@ -126,6 +153,33 @@ export function EmailComposePanel() {
     setError(null);
     setNotice(null);
     resetSend();
+  };
+
+  const pickPremade = (id: PremadeTemplate["id"]) => {
+    setSelectedId(null);
+    setPremadeId(id);
+    setName("");
+    setSubject("");
+    setBody("");
+    setPreview(null);
+    setError(null);
+    setNotice(null);
+    resetSend();
+  };
+
+  const onTemplateSelect = (value: string) => {
+    if (!value) {
+      open(null);
+      return;
+    }
+    if (value.startsWith("premade:")) {
+      pickPremade(value.slice("premade:".length) as PremadeTemplate["id"]);
+      return;
+    }
+    if (value.startsWith("saved:")) {
+      const template = templates.find((entry) => entry.id === value.slice("saved:".length)) ?? null;
+      open(template);
+    }
   };
 
   const startFromWelcome = () => {
@@ -210,7 +264,7 @@ export function EmailComposePanel() {
   };
 
   const runSend = async (startOffset: number, previous: SendResult[]) => {
-    if (!selected || !list) return;
+    if ((!selected && !selectedPremade) || !list) return;
     stopRef.current = false;
     setSending(true);
     setConfirming(false);
@@ -218,11 +272,14 @@ export function EmailComposePanel() {
     setResumeFrom(null);
     setResults(previous);
     setProgress({ done: previous.length, total: list.count });
+    const payload = selectedPremade
+      ? { premadeTemplate: selectedPremade.id, listId: list.id, provider }
+      : { templateId: selected!.id, listId: list.id, provider };
     const run = await sendInBatches(
       (offset) =>
         adminEmailApi<BatchResponse>("/api/admin/emails/campaign", {
           method: "POST",
-          body: JSON.stringify({ templateId: selected.id, listId: list.id, provider, offset }),
+          body: JSON.stringify({ ...payload, offset }),
         }),
       {
         startOffset,
@@ -334,9 +391,30 @@ export function EmailComposePanel() {
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="flex flex-col gap-1 text-sm">
               Template
-              <span className="border-input bg-muted/40 flex h-9 items-center truncate rounded-md border px-3">
-                {selected ? selected.name : "Save or pick a template above"}
-              </span>
+              <select
+                className={selectClass}
+                value={templateSelectValue}
+                onChange={(e) => onTemplateSelect(e.target.value)}
+                aria-label="Template"
+              >
+                <option value="">Choose a template…</option>
+                <optgroup label="Premade">
+                  {premades.map((entry) => (
+                    <option key={entry.id} value={`premade:${entry.id}`}>
+                      {entry.name}
+                    </option>
+                  ))}
+                </optgroup>
+                {templates.length > 0 && (
+                  <optgroup label="Saved">
+                    {templates.map((entry) => (
+                      <option key={entry.id} value={`saved:${entry.id}`}>
+                        {entry.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </select>
             </label>
             <label className="flex flex-col gap-1 text-sm">
               List
@@ -377,6 +455,9 @@ export function EmailComposePanel() {
               </select>
             </label>
           </div>
+          {selectedPremade && (
+            <p className="text-muted-foreground text-sm">{selectedPremade.description}</p>
+          )}
           {providers && !providerReady && (
             <p className="text-muted-foreground text-sm">
               {provider === "resend"
@@ -395,19 +476,19 @@ export function EmailComposePanel() {
                 size="sm"
                 variant="outline"
                 onClick={reviewSendToCustomers}
-                disabled={!selected || dirty || !providerReady || sending || refreshingCustomers}
+                disabled={!sendSelectionReady || !providerReady || sending || refreshingCustomers}
               >
                 {refreshingCustomers ? "Refreshing customers…" : "Send to all current customers"}
               </Button>
             </div>
           )}
 
-          {confirming && selected && list && (
+          {confirming && (selected || selectedPremade) && list && (
             <div className="bg-muted/40 flex flex-col gap-3 rounded-md border p-4 text-sm" role="alertdialog" aria-label="Confirm send">
               <p>
-                Send <strong>{selected.subject}</strong> to <strong>{list.count}</strong>{" "}
-                {list.count === 1 ? "address" : "addresses"} in <strong>{list.name}</strong> through{" "}
-                {EMAIL_PROVIDER_LABELS[provider]}, in batches of {providers?.[provider].batchSize}? Unsubscribed
+                Send <strong>{selectedPremade ? selectedPremade.name : selected!.subject}</strong> to{" "}
+                <strong>{list.count}</strong> {list.count === 1 ? "address" : "addresses"} in <strong>{list.name}</strong>{" "}
+                through {EMAIL_PROVIDER_LABELS[provider]}, in batches of {providers?.[provider].batchSize}? Unsubscribed
                 addresses are skipped. This can't be undone.
               </p>
               <div className="flex gap-2">

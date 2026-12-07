@@ -6,6 +6,7 @@ import {
   findTeamEntries,
   findVideoTeamProfile,
   findVideoTeamRanking,
+  formatNationalTopPercent,
   profileSlug,
   schoolAliases,
   schoolDivisionRadarData,
@@ -93,6 +94,21 @@ describe("video team lookups", () => {
     expect(findVideoTeamProfile([pf], 2, "Harker LL")).toMatchObject({ datasetId: "hspf", datasetLabel: "HS Public Forum", fieldSize: 2, maxMatches: 30 })
     expect(findVideoTeamProfile([pf], 1, "Harker LL")).toBeNull()
     expect(findVideoTeamProfile([pf], 2, " ")).toBeNull()
+  })
+})
+
+describe("formatNationalTopPercent", () => {
+  it("keeps one decimal at or below 1%, floored at 0.1%", () => {
+    expect(formatNationalTopPercent(0)).toBe("0.1%")
+    expect(formatNationalTopPercent(0.05)).toBe("0.1%")
+    expect(formatNationalTopPercent(0.5)).toBe("0.5%")
+    expect(formatNationalTopPercent(1)).toBe("1.0%")
+  })
+
+  it("rounds to a whole percent above 1%", () => {
+    expect(formatNationalTopPercent(1.4)).toBe("1%")
+    expect(formatNationalTopPercent(2)).toBe("2%")
+    expect(formatNationalTopPercent(33.333)).toBe("33%")
   })
 })
 
