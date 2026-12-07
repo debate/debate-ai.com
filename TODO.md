@@ -13,14 +13,22 @@ saved as)", the flow → doc half of linking flows and docs, the same way Practi
       the file without saving) and **Save new copy** for a linked flow, and **Open flow as doc** otherwise.
       - Non-goals: writing doc edits back to the flow; updating the existing doc in place; a server-side link
         check on `GET /api/flows` (the menu checks the one file it opens).
-      - [ ] Acceptance: saving links the flow (store + on-device copy written before navigating); a linked flow opens
+      - [x] Acceptance: saving links the flow (store + on-device copy written before navigating); a linked flow opens
             its doc without a new `POST`; **Save new copy** saves and re-links; a doc that's gone (404) is unlinked
             with a note and the item falls back to **Open flow as doc**; another account's doc (403) is not opened and
             not unlinked; a malformed stored id is ignored; signed out / failed save behaves as before.
-      - [ ] Tests: `flow-doc-link.test.ts` (new), `FlowToolsMenu.open-doc.test.tsx`, bulk-storage `settleBulkWrites`.
-      - [ ] Docs: `features/flow.mdx`, dev-docs `packages/debate-round.mdx` (Known gap narrowed).
-      - [ ] `bun run typecheck`, `bun run test`, `bun run build`.
-      - [ ] PR opened and reviewed.
+      - [x] Tests: new `debate-round/test/flow-doc-link.test.ts` (14), 9 new cases in `FlowToolsMenu.open-doc.test.tsx`,
+            3 `settleBulkWrites` cases in `debate-search-evidence/test/account-sync/bulk-storage.test.ts`.
+      - [x] Docs: `features/flow.mdx`, dev-docs `packages/debate-round.mdx` (Known gap narrowed).
+      - [x] `bun run typecheck` (36/36) and `bun run build` (6/6) pass. `bun run test`: 40 failed tests in 30 files,
+            none in a changed file. They're the same set the open PRs report: journal/docs, help-docs, videos
+            sidebar / team label, admin dashboard (#2596), webview `routes` (#2597) / dock menu / readme-media, topic
+            picker, `profile-program-strength`, `workspace-imports`, `docs-dev-code-graph`. No lint script is configured.
+      - [ ] PR review.
+- [ ] Follow-up: a flow restored from Flow History or duplicated keeps its source's `savedDocId`, so **Open saved doc**
+      opens the source flow's file. Restore could drop the link (as Practice vs AI's Restore strips `savedDocId`).
+- [ ] Follow-up: the link reaches the account only with the flow's next save, so with Flow auto-save off it stays on the
+      device. Saving the link straight away would need a decision on uploading a flow the user hasn't saved.
 
 # Account data & tool integration (scheduled run, 2026-12-07 f)
 
