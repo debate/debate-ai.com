@@ -1,3 +1,37 @@
+# Account data & tool integration (scheduled run, 2026-12-07 j)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+The feature follow-ups are taken (PR #2595 per-tool export, PR #2596 admin tests, PR #2591 Settings docs, PR #2577
+submodule note) or waiting on a product call (Restore UI). This run takes the `/org` follow-up from the 2026-12-07 g entry
+(PR #2591): `test/host/routes.test.ts` fails, and News links (`site-news.ts`) to organization pages that the extension
+host showed as Not found. (Tracker sync: PR #2586 merged as `5a59d503`.)
+
+- [ ] **Organization pages open in the extension** (branch `claude/gifted-babbage-5k4oy8`, started 2026-12-07):
+      `/org/[slug]`, `/org/[slug]/posts/[postSlug]` and `/org/[slug]/manage` are now `CLIENT_ROUTES` in
+      `debate-webview` (`routes/_client/OrgHomeRoute.tsx`, `OrgPostRoute.tsx`, `OrgManageRoute.tsx`). They read
+      `GET /api/organizations/blog/<slug>` and its `posts` endpoints with the session cookie
+      (`lib/organizations/client.ts`). The shared views (`components/organizations/OrgPages.tsx`, `OrgUi.tsx`,
+      `PostBody.tsx`, `OrgManager.tsx`) and the pure `lib/organizations/blog.ts`, now including the
+      `OrganizationPage` / `PostSummary` / `PostDetail` / `NetworkPost` shapes, moved from `apps/debate-web` into
+      the package. The web app's server pages render the same views. The API, its queries and the D1 tables are unchanged.
+      - [x] Acceptance: the extension resolves all three paths. The home page shows About, the RSS link, Manage / Write
+            for people who can publish, News and pagination (`?page=`). A members-only page shows its notice. A post
+            renders its Markdown with raw HTML escaped, plus the draft notice and Edit for authors. A 404 says "not found",
+            and a network or server error shows an alert. The web pages render the same markup as before.
+      - [x] Tests: new `debate-webview/test/lib/organizations/client.test.ts` (12) and
+            `test/routes/_client/org-routes.test.tsx` (9). `blog.test.ts` moved to `debate-webview/test/lib/organizations/`.
+            `test/host/routes.test.ts` passes again (62/62). The app's `organizations-blog-routes.test.ts` passes.
+      - [x] Docs: `features/team-collaboration.mdx` (Organizations), dev-docs `packages/debate-webview.mdx` (new
+            "Organization pages" section + Known gaps).
+      - [x] `bun run typecheck` (36/36) and `bun run build` (6/6) pass. No lint script is configured.
+      - [x] `bun run test`: 39 failed tests in 29 files, none in changed files. These are the known journal/docs and help-docs ones,
+            the videos sidebar and team label, admin dashboard (app and webview-admin, fixed by PR #2596), dock menu,
+            readme-media, topic picker, `profile-program-strength`, `workspace-imports` (tabroom exports) and
+            `docs-dev-code-graph` (no `debate-tabroom.mdx`). `routes.test.ts` has dropped off the list.
+      - [ ] PR review.
+- [ ] Follow-up: in the extension the RSS link (`/org/<slug>/rss.xml`) is a server route, and the org pages have no
+      per-page `<title>`. A host-side title hook would cover every client route, not only these.
+
 # Account data & tool integration (scheduled run, 2026-12-07 f)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."

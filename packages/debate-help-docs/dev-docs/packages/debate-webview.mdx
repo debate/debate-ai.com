@@ -153,6 +153,32 @@ couldn't be checked. An entry the merge adopts replaces the note and is
 outlined. Tests: `test/routes/speech-documents/speech-send-log-account-merge.test.tsx`
 and the `settled` cases in `test/lib/hooks/useSpeechSendLogSync.test.tsx`.
 
+## Organization pages
+
+`/org/<slug>`, `/org/<slug>/posts/<postSlug>` and `/org/<slug>/manage` render the
+same views in both hosts. `components/organizations/OrgPages.tsx` holds
+`OrgHomeView` (About, RSS, Manage link, one page of News) and `OrgPostView`;
+`OrgManager.tsx` is the publishing desk. The web app's server pages
+(`apps/debate-web/app/org`) read D1 and add metadata and JSON-LD around them.
+The extension routes (`routes/_client/OrgHomeRoute.tsx`, `OrgPostRoute.tsx`,
+`OrgManageRoute.tsx`, in `CLIENT_ROUTES`) call `fetchOrganizationHome` /
+`fetchOrganizationPost` (`lib/organizations/client.ts`). Those read
+`GET /api/organizations/blog/<slug>` and its `posts` endpoints with the session
+cookie, so members still see a members-only page and authors their drafts. A 404
+from either call shows "not found", and any other failure shows an error.
+`lib/organizations/blog.ts` (the publishing rules, field validation, safe Markdown, RSS and
+the `OrganizationPage` / `PostSummary` / `PostDetail` shapes) moved here from
+the app so both hosts render posts identically. The app's queries and API routes
+import it from `@debate-ai/webview/lib/organizations/blog`. Tests:
+`test/lib/organizations/`, `test/routes/_client/org-routes.test.tsx`.
+
+Known gaps:
+
+- The RSS link (`/org/<slug>/rss.xml`) is a server route, so in the extension
+  it only works when the host proxies it to the web app.
+- The extension pages have no JSON-LD or per-page `<title>`; those are only for
+  search engines, which index the web app.
+
 ## Dependency graph
 
 Every file in the package, grouped by folder, with an arrow for each local import. Built from the

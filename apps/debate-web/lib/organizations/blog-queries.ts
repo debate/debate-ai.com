@@ -21,55 +21,18 @@ import {
   makeExcerpt,
   postWriteWait,
   readProfileLinks,
+  type NetworkPost,
+  type OrganizationPage,
+  type PostDetail,
+  type PostSummary,
   type PostStatus,
   type ProfileLink,
-} from "./blog"
+} from "@debate-ai/webview/lib/organizations/blog"
+
+export type { NetworkPost, OrganizationPage, PostDetail, PostSummary }
 import { ensureOrganizationBlogTables } from "./ensure-tables"
 
 const seconds = (date: Date | null | undefined): number | null => (date ? Math.floor(date.getTime() / 1000) : null)
-
-export interface OrganizationPage {
-  id: string
-  name: string
-  slug: string
-  logo: string | null
-  description: string
-  website: string | null
-  location: string | null
-  links: ProfileLink[]
-  isPublic: boolean
-  membersCanPublish: boolean
-  /** Whether an owner has ever saved the About form (a row exists). */
-  hasProfile: boolean
-  memberCount: number
-  /** Epoch seconds the organization was created. */
-  createdAt: number
-  /** Epoch seconds the About section last changed, or the creation time. */
-  updatedAt: number
-}
-
-export interface PostSummary {
-  id: string
-  slug: string
-  title: string
-  excerpt: string
-  coverImage: string | null
-  status: PostStatus
-  /** Epoch seconds; `null` while a draft. */
-  publishedAt: number | null
-  createdAt: number
-  updatedAt: number
-  author: { id: string; name: string; image: string | null }
-}
-
-export interface PostDetail extends PostSummary {
-  body: string
-}
-
-/** A published post with the organization that published it, for the News tab. */
-export interface NetworkPost extends PostSummary {
-  organization: { name: string; slug: string; logo: string | null }
-}
 
 /** The organization behind `slug`, with its About fields and member count, or `null`. */
 export async function getOrganizationPage(db: DB, slug: string): Promise<OrganizationPage | null> {

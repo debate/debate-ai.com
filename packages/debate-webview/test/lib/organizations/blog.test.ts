@@ -23,7 +23,7 @@ import {
   readProfileLinks,
   renderPostMarkdown,
   slugify,
-} from "../blog";
+} from "../../../src/lib/organizations/blog";
 
 describe("roles", () => {
   it("treats owners and admins as managers, including in a multi-role string", () => {
