@@ -1,7 +1,7 @@
 /**
- * @fileoverview Boundaries of the rating badge tiers: none below a printed 6,
- * plain-text bronze "Elite" from 6 through 7, silver "Top" at 8, gold "Legend" at 9, diamond
- * "Perfect 10" at 10, and the tier always agrees with the printed digits.
+ * @fileoverview Boundaries of the rating badge tiers: none below a printed 6.0,
+ * plain-text bronze "Elite" from 6.0 through 7.4, silver "Top" from 7.5 through 8.9, gold "Legend" from 9.0 through 9.9, diamond
+ * "Perfect 10" at 10.0, and the tier always agrees with the printed digits.
  */
 
 import { describe, expect, it } from "vitest";
@@ -17,36 +17,39 @@ import {
 } from "../src/index";
 
 describe("ratingBadgeTier", () => {
-  it("has no tier below 6, bronze 6-7, silver 8, gold 9, diamond at 10", () => {
-    expect(ratingBadgeTier(54)).toBeNull(); // 5
-    expect(ratingBadgeTier(55)).toBe("bronze"); // 6, inclusive after rounding
-    expect(ratingBadgeTier(74)).toBe("bronze"); // 7
-    expect(ratingBadgeTier(75)).toBe("silver"); // 8, inclusive
-    expect(ratingBadgeTier(84)).toBe("silver"); // 8
-    expect(ratingBadgeTier(85)).toBe("gold"); // 9
-    expect(ratingBadgeTier(90)).toBe("gold"); // 9
-    expect(ratingBadgeTier(99)).toBe("gold"); // 9
-    expect(ratingBadgeTier(100)).toBe("diamond"); // 10
+  it("has no tier below 6.0, bronze 6.0-7.4, silver 7.5-8.9, gold 9.0-9.9, diamond at 10.0", () => {
+    expect(ratingBadgeTier(59)).toBeNull(); // 5.9
+    expect(ratingBadgeTier(60)).toBe("bronze"); // 6.0, inclusive
+    expect(ratingBadgeTier(74)).toBe("bronze"); // 7.4
+    expect(ratingBadgeTier(75)).toBe("silver"); // 7.5, inclusive
+    expect(ratingBadgeTier(79)).toBe("silver"); // 7.9
+    expect(ratingBadgeTier(80)).toBe("silver"); // 8.0
+    expect(ratingBadgeTier(89)).toBe("silver"); // 8.9
+    expect(ratingBadgeTier(90)).toBe("gold"); // 9.0, inclusive
+    expect(ratingBadgeTier(99)).toBe("gold"); // 9.9
+    expect(ratingBadgeTier(100)).toBe("diamond"); // 10.0
   });
 
   it("agrees with the printed value when a rating rounds across a boundary", () => {
-    expect(formatSiteRating(74.96)).toBe("7");
-    expect(ratingBadgeTier(74.96)).toBe("bronze");
-    expect(formatSiteRating(75)).toBe("8");
-    expect(ratingBadgeTier(75)).toBe("silver");
-    expect(formatSiteRating(74.4)).toBe("7");
+    expect(formatSiteRating(74.96)).toBe("7.5");
+    expect(ratingBadgeTier(74.96)).toBe("silver");
+    expect(formatSiteRating(74.9)).toBe("7.5"); // a 7.49 prints as 7.5
+    expect(ratingBadgeTier(74.9)).toBe("silver");
+    expect(formatSiteRating(74.4)).toBe("7.4");
     expect(ratingBadgeTier(74.4)).toBe("bronze");
-    expect(formatSiteRating(54.4)).toBe("5");
-    expect(ratingBadgeTier(54.4)).toBeNull();
-    expect(formatSiteRating(55)).toBe("6");
-    expect(ratingBadgeTier(55)).toBe("bronze");
-    expect(formatSiteRating(79.96)).toBe("8");
+    expect(ratingBadgeTier(74.49)).toBe("bronze");
+    expect(formatSiteRating(59.96)).toBe("6.0");
+    expect(ratingBadgeTier(59.96)).toBe("bronze");
+    expect(formatSiteRating(59.4)).toBe("5.9");
+    expect(ratingBadgeTier(59.4)).toBeNull();
+    expect(formatSiteRating(79.96)).toBe("8.0");
     expect(ratingBadgeTier(79.96)).toBe("silver");
-    expect(formatSiteRating(84.4)).toBe("8");
-    expect(ratingBadgeTier(84.4)).toBe("silver");
-    expect(formatSiteRating(85)).toBe("9");
-    expect(ratingBadgeTier(85)).toBe("gold");
-    expect(formatSiteRating(99.96)).toBe("9");
+    expect(ratingBadgeTier(79.4)).toBe("silver");
+    expect(formatSiteRating(89.96)).toBe("9.0");
+    expect(ratingBadgeTier(89.96)).toBe("gold");
+    expect(formatSiteRating(89.4)).toBe("8.9");
+    expect(ratingBadgeTier(89.4)).toBe("silver");
+    expect(formatSiteRating(99.96)).toBe("9.9");
     expect(ratingBadgeTier(99.96)).toBe("gold");
     expect(ratingBadgeTier(99.6)).toBe("gold");
     expect(ratingBadgeTier(99.999)).toBe("gold");
@@ -77,7 +80,7 @@ describe("ratingBadgeTier", () => {
 
   it("exposes the thresholds and the labels", () => {
     expect(ELITE_BRONZE_MIN).toBe(6);
-    expect(TOP_SILVER_MIN).toBe(8);
+    expect(TOP_SILVER_MIN).toBe(7.5);
     expect(LEGEND_GOLD_MIN).toBe(9);
     expect(PERFECT_DIAMOND_MIN).toBe(10);
     expect(RATING_BADGE_LABEL).toEqual({ bronze: "Elite", silver: "Top", gold: "Legend", diamond: "Perfect 10" });

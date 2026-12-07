@@ -71,29 +71,25 @@ export const RATING_KNEE_ELO = RATING_OFFSET + RATING_KNEE * RATING_DIVISOR;
 
 /**
  * What a site rating is divided by when it is printed, so the 0–{@link RATING_MAX}
- * scale reads 0–10 (a 96 shows as `10` after rounding, clamped to `9` unless
- * at the cap). Display only: stored ratings, sorting, tiers and simulations
- * all stay on the 0–{@link RATING_MAX} scale.
+ * scale reads 0.0–10.0 (a 96 shows as `9.6`). Display only: stored ratings,
+ * sorting, tiers and simulations all stay on the 0–{@link RATING_MAX} scale.
  */
 export const RATING_DISPLAY_DIVISOR = 10;
 
-/** The highest whole-number value a rating short of the cap can print: 9. */
-export const RATING_DISPLAY_BELOW_MAX = (RATING_MAX - RATING_DISPLAY_DIVISOR) / RATING_DISPLAY_DIVISOR;
+/** The highest one-decimal value a rating short of the cap can print: 9.9. */
+export const RATING_DISPLAY_BELOW_MAX = (RATING_MAX - 1) / RATING_DISPLAY_DIVISOR;
 
 /**
- * A site rating as shown to users: divided by {@link RATING_DISPLAY_DIVISOR}
- * and rounded to a whole number (`92` → `"9"`), floored at 0. Only a rating at
- * the cap ({@link RATING_MAX}) prints `10`; anything under it that would round
- * up to 10 (`95` → 9.5) prints `9`, so 10 always means a team that really
+ * A site rating as shown to users: divided by {@link RATING_DISPLAY_DIVISOR},
+ * one decimal (`96` → `"9.6"`), floored at 0.0. Only a rating at the cap
+ * ({@link RATING_MAX}) prints `10.0`; anything under it that would round up to
+ * 10.0 (`99.6` → 9.96) prints `9.9`, so 10.0 always means a team that really
  * reached the top.
  */
 export function formatSiteRating(rating: number): string {
-  if (rating >= RATING_MAX) return String(RATING_MAX / RATING_DISPLAY_DIVISOR);
-  const shown = Math.min(
-    RATING_DISPLAY_BELOW_MAX,
-    Math.max(0, Math.round(rating / RATING_DISPLAY_DIVISOR)),
-  );
-  return String(shown);
+  if (rating >= RATING_MAX) return (RATING_MAX / RATING_DISPLAY_DIVISOR).toFixed(1);
+  const shown = Math.min(RATING_DISPLAY_BELOW_MAX, Math.max(0, rating / RATING_DISPLAY_DIVISOR));
+  return Number(shown.toFixed(1)).toFixed(1);
 }
 
 /** The site-scale rating of an Elo-scale rating before the 0–100 clamp. */

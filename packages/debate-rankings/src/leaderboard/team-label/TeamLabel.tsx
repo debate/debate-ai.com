@@ -387,7 +387,7 @@ export function teamRankStats(ranking: TeamRankingRow) {
       ["Season", `${end - 1}-${String(end % 100).padStart(2, "0")}`],
       ["Rank", `#${ranking.rank}`],
     ]
-    if (typeof ranking.rating === "number") lines.push(["Rating", String(Math.round(ranking.rating))])
+    if (typeof ranking.rating === "number") lines.push(["Rating", ranking.rating.toFixed(2)])
     return lines
   }
   const lines: [string, string][] = [["Rank", `#${ranking.rank}`]]
