@@ -12,10 +12,12 @@
 	],
 	// Wrangler/esbuild only ships default Text (*.txt|html|sql) and Data (*.bin)
 	// rules. The smoke gate (`wrangler.smoke.json` / `wrangler dev`) re-bundles
-	// the Worker graph and hits three non-default imports:
+	// the Worker graph and hits non-default imports:
 	// - Vite `?raw` on `.sql` / `.csv` (demo seed, rankings CSVs) — the query
 	//   string does not match `**/*.sql`, so those need an explicit Text rule
 	// - CSS `url(...font-timer-digits.woff)` from debate-timer — needs Data
+	// - static PNGs (and sibling image types) from debate-icons organizations
+	//   (nsda/toc/ceda/…) and school-rank wordmarks — needs Data
 	// Keep `fallthrough: true` so Wrangler's built-in defaults still apply.
 	"rules": [
 		{
@@ -30,7 +32,13 @@
 			"type": "Data",
 			"globs": [
 				"**/*.woff",
-				"**/*.woff2"
+				"**/*.woff2",
+				"**/*.png",
+				"**/*.svg",
+				"**/*.jpg",
+				"**/*.jpeg",
+				"**/*.gif",
+				"**/*.webp"
 			],
 			"fallthrough": true
 		}
