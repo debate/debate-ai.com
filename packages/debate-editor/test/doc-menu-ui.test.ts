@@ -65,7 +65,7 @@ describe("openDocMenu", () => {
 
     openDocMenu(anchor, mockView(), sections());
 
-    const menu = document.querySelector(".pmd-doc-menu")!;
+    const menu = document.querySelector<HTMLElement>(".pmd-doc-menu")!;
     expect(menu).not.toBeNull();
     expect([...menu.querySelectorAll(".pmd-doc-menu-section-title")].map((el) => el.textContent)).toEqual([
       "Cleanup",
