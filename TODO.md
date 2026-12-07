@@ -5,7 +5,7 @@ PR #2542 (merged 2026-12-07) removed Settings → Saved to your account and its 
 follow-ups are closed below as moot rather than rebuilt. This run takes the open dev-setup follow-up from the
 2026-12-07 entry: a fresh clone's `bun run typecheck` / `bun run test` fail until the rankings submodule is fetched.
 
-- [x] **Setup docs fetch the rankings submodule** (branch `claude/gifted-babbage-7dfa7w`, started 2026-12-07):
+- [x] **Setup docs fetch the rankings submodule** (branch `claude/gifted-babbage-7dfa7w`, PR #2577, started 2026-12-07):
       dev-docs `setup/local-development.md` gets a first step (`git submodule update --init`, then `bun install`)
       that says why `packages/debate-rankings-sync-data` is needed, what fails without it, `--recurse-submodules`,
       and that a `git0` snapshot can't fetch it. `CONTRIBUTING.md`'s clone block gets the same line.
