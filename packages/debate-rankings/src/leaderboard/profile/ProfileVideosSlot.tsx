@@ -3,7 +3,8 @@
  * video grid lives in `@debate-ai/videos`, which depends on this package, so
  * the profile pages cannot import it; the host hands the grid in through
  * {@link ProfileVideosProvider} instead, and a profile rendered without one
- * simply has no Videos section.
+ * simply has no Round videos section. Team pages place this above the caselist
+ * (full debates, then one-side disclosures).
  * @module leaderboard/profile/ProfileVideosSlot
  */
 

@@ -195,10 +195,11 @@ export function PastHighSchoolTeamView({
         </div>
       </section>
       )}
+      {/* Round videos above caselist: full debates and one-side disclosures follow. */}
+      <ProfileVideos search={search} />
       {caselistFormats.map((format) => (
         <ProfileCaselistTeam key={format.datasetId} dataset={format.datasetId} school={school} team={team.name} />
       ))}
-      <ProfileVideos search={search} />
     </>
   )
 }

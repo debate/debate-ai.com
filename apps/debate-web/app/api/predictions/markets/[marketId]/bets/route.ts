@@ -49,8 +49,9 @@ export const POST = withRouteErrors(
       return NextResponse.json({ error: "That market doesn't exist." }, { status: 404 });
     }
 
-    const wallet = await ensureWallet(db, userId);
-    const parsed = parseNewBet(payload, readStoredArray<MarketOutcome>(market.outcomes), wallet.balance);
+    const currency = market.currency === "usd" ? "usd" : "play";
+    const wallet = await ensureWallet(db, userId, currency);
+    const parsed = parseNewBet(payload, readStoredArray<MarketOutcome>(market.outcomes), wallet.balance, currency);
     if (!parsed.ok) {
       return NextResponse.json({ error: parsed.error }, { status: 400 });
     }
@@ -74,7 +75,7 @@ export const POST = withRouteErrors(
     const isStaff = (await getStaffAccess()).canEditContent;
     const body: BetResult = {
       market: (await getMarket(db, marketId, { id: userId, isStaff }))!,
-      wallet: await ensureWallet(db, userId),
+      wallet: await ensureWallet(db, userId, currency),
       shares,
     };
     return NextResponse.json(body, { status: 201 });

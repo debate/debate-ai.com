@@ -495,6 +495,25 @@ export interface TeamRadarPoint {
   display: string;
 }
 
+/**
+ * Integer (or em dash) to print under a radar axis label, taken from
+ * {@link TeamRadarPoint.display}: rank `#3 of 11` → `3`, `80%` → `80`,
+ * `30 of 40 max` → `30`, a plain number such as a rating or match count →
+ * rounded, and `no rounds` / `—` → `—`.
+ */
+export function radarAxisInteger(display: string): string {
+  if (display === "no rounds" || display === "—") return "—";
+  const rank = /^#(\d+)\b/.exec(display);
+  if (rank) return rank[1]!;
+  const percent = /^(-?[\d.]+)%$/.exec(display);
+  if (percent) return String(Math.round(Number(percent[1])));
+  const ofMax = /^(\d+)\s+of\s/.exec(display);
+  if (ofMax) return ofMax[1]!;
+  const plain = Number(display);
+  if (Number.isFinite(plain)) return String(Math.round(plain));
+  return "—";
+}
+
 const radarPercent = (n: number | null) =>
   n === null ? "no rounds" : `${Math.round(n)}%`;
 
