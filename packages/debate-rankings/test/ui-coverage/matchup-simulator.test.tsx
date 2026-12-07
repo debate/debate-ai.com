@@ -118,7 +118,7 @@ describe("MatchupSimulator free pairing", () => {
     expect(rows).toHaveLength(2)
     expect(rows[0].textContent).toMatch(/Aff vs Lexington|Aff.*vs Ed Fox & Flo Gil neg/)
     expect(rows[0].querySelectorAll("td")).toHaveLength(4)
-    for (const td of [...rows[0].querySelectorAll("td")].slice(1)) expect(td.textContent).toMatch(/^\d+\.\d%$/)
+    for (const td of [...rows[0].querySelectorAll("td")].slice(1)) expect(td.textContent).toMatch(/^\d+%$/)
     expect(text()).toContain("Prelims:")
     expect(text()).toContain("Elims:")
     expect(text()).toContain("Team")

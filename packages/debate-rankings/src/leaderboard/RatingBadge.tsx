@@ -2,8 +2,8 @@
  * @fileoverview The rating badge, the one component every place that shows a
  * team's rating uses (rankings tables, team profile, hover cards). Which tier a
  * rating earns comes from `ratingBadgeTier` in `rating-tier.ts`: a silver "Top"
- * badge for 7.5 through 8.9, a gold "Legend" badge for 9.0 through 9.9 and a
- * diamond "Perfect 10" badge for 10.0. An "Elite" mark for 6.0 through 7.4 is
+ * badge for a printed 8, a gold "Legend" badge for a printed 9 and a
+ * diamond "Perfect 10" badge for 10. An "Elite" mark for a printed 6 or 7 is
  * plain text (no fill, border or icon) in a smaller font. The three badges pair
  * a dark text color with a light solid background (about 9:1 contrast or better), so they read the same
  * in light and dark mode; the diamond uses an icy cyan-to-violet gradient and a
@@ -37,7 +37,7 @@ const RATING_BADGE_BASE: Record<RatingBadgeTier, string> = {
   diamond: BADGE_BOX,
 }
 
-/** Spoken and hover label for a tier at a site-scale rating, e.g. "Perfect 10 (diamond), rating 10.0". */
+/** Spoken and hover label for a tier at a site-scale rating, e.g. "Perfect 10 (diamond), rating 10". */
 export function ratingBadgeTitle(tier: RatingBadgeTier, rating: number): string {
   return `${RATING_BADGE_LABEL[tier]} (${tier}), rating ${formatSiteRating(rating)}`
 }

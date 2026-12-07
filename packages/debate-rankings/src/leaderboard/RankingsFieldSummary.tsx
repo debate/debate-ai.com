@@ -56,7 +56,7 @@ function BiasLine({
             ? "font-medium text-blue-600 dark:text-blue-400"
             : "font-medium text-red-600 dark:text-red-400"
       }`}
-      title={`${label || "Overall"}: ${affName.toLowerCase()} ${aff.toFixed(2)}%, ${negName.toLowerCase()} ${neg.toFixed(2)}%`}
+      title={`${label || "Overall"}: ${affName.toLowerCase()} ${Math.round(aff)}%, ${negName.toLowerCase()} ${Math.round(neg)}%`}
     >
       {points === 0 ? `No ${name}` : `${skew > 0 ? affName : negName} ${name} +${points}`}
     </div>
