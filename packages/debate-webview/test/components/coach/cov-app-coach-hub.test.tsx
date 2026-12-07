@@ -170,6 +170,49 @@ describe("CoachHub sections", () => {
   });
 });
 
+describe("CoachHub coach material deep link", () => {
+  const materialProps = () =>
+    JSON.parse(document.querySelector("[data-stub='CoachMaterialsPanel']")?.getAttribute("data-props") ?? "{}");
+
+  it("hands ?material= to the Coaching stage's Coach Materials panel", async () => {
+    mocks.search = new URLSearchParams({ stage: "coaching", material: "mat-7" });
+    mount(<CoachHub />);
+    await flush();
+    expect(materialProps()).toEqual({ linkedMaterialId: "mat-7" });
+  });
+
+  it("opens the Coaching stage for a material link that names no stage, over the remembered one", async () => {
+    localStorage.setItem("coachHubSection", "prep");
+    mocks.search = new URLSearchParams({ material: "mat-7" });
+    mount(<CoachHub />);
+    await flush();
+    expect(stubs()).toContain("CoachMaterialsPanel");
+    expect(stubs()).not.toContain("PreRoundBriefingsPanel");
+    expect(materialProps()).toEqual({ linkedMaterialId: "mat-7" });
+  });
+
+  it("keeps the stage a link names, even with ?material=", async () => {
+    mocks.search = new URLSearchParams({ stage: "scouting", material: "mat-7" });
+    mount(<CoachHub />);
+    await flush();
+    expect(stubs()).toContain("JudgeProfilesPanel");
+    expect(stubs()).not.toContain("CoachMaterialsPanel");
+  });
+
+  it("passes no link without the parameter, and ignores a blank one", async () => {
+    mocks.search = new URLSearchParams({ stage: "coaching" });
+    mount(<CoachHub />);
+    await flush();
+    expect(materialProps()).toEqual({ linkedMaterialId: null });
+    cleanup();
+
+    mocks.search = new URLSearchParams({ material: "  " });
+    mount(<CoachHub />);
+    await flush();
+    expect(stubs()).toContain("ArgumentTreePanel");
+  });
+});
+
 describe("CoachHub current round bar", () => {
   it("invites the user to flow a round when none exists", async () => {
     mount(<CoachHub />);

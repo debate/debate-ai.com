@@ -1,3 +1,29 @@
+# Account data & tool integration (scheduled run, 2026-12-07 g)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Every open follow-up above is already taken by an open PR (#2595 / #2596 / #2602) or waits on a product call, so
+this run takes the dev-docs `debate-speech-writer` Known gap "the Coach Workspace hub mounts Coach Materials without
+the link prop, so a link only works on the Materials tab". (Tracker sync: PR #2586 has merged.)
+
+- [ ] **Coach material links work from the Coach Workspace** (branch `claude/gifted-babbage-yq7kfc`, started
+      2026-12-07): `CoachHub` passes `?material=<id>` to its Coaching stage's `CoachMaterialsPanel` and opens that
+      stage when a material link names no `?stage=`. `CoachingWorkspace` picks the tab for a URL with no `?section=`
+      through the new `preferredCoachingSection`: a stage (`?stage=` or a legacy stage in `?section=`) opens the
+      Coach Workspace, a bare `?material=` opens Coach Materials, both ahead of the remembered tab.
+      - [x] Acceptance: `/coaching?stage=coaching&material=<id>` outlines the material in the hub;
+            `/coaching?material=<id>` opens Coach Materials on it whatever tab was remembered; an explicit
+            `?section=` tab or `?stage=` still wins; no param or a blank one changes nothing.
+      - [x] Tests: new `debate-webview/test/components/coach/coaching-material-deep-link.test.tsx` (7) and 4 new
+            cases in `cov-app-coach-hub.test.tsx`; all 8 behaviour tests fail without the fix.
+      - [x] Docs: `features/ai-coach.mdx` (Coach Materials), dev-docs `packages/debate-speech-writer.mdx` (Known gap
+            removed).
+      - [x] `bun run typecheck` (36/36) and `bun run build` pass. `bun run test`: 40 failed tests in 30 files, none in
+            the changed files: the known journal/docs (`content/journal` missing), help-docs, videos sidebar /
+            team-label, admin dashboard (both copies), webview `routes` / dock menu / readme-media,
+            `workspace-imports`, rankings `profile-program-strength` and practice-vs-ai `topic-picker` (topic data).
+            No lint script is configured.
+      - [ ] PR review.
+
 # Account data & tool integration (scheduled run, 2026-12-07 f)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -8,7 +34,7 @@ Restore. (Tracker sync: the Manage-link follow-ups below are obsolete now that #
 `JudgeDecisionPanel` / `storage-key-coverage` follow-ups were done by #2552 / #2559; the submodule note is open as
 PR #2577.)
 
-- [ ] **Download your data from Settings → Privacy** (branch `claude/gifted-babbage-i10tat`, PR #2586, started 2026-12-07):
+- [x] **Download your data from Settings → Privacy** (branch `claude/gifted-babbage-i10tat`, PR #2586, started 2026-12-07, merged 2026-12-07 as `5a59d503`):
       `DataDownloadBox` in `packages/debate-webview/src/components/settings/sections/PrivacySettingsSection.tsx`
       lists `DATA_EXPORT_LINKS`, which are `download` links to **Download everything** (`?export=all`) and **Download
       settings only** (`?export=settings`). `EditorSettingsPanel` passes `signedIn`; signed out, the box only links
@@ -28,14 +54,14 @@ PR #2577.)
             `debate-webview/test/components/admin/admin-dashboard.test.tsx` (3 tests), which fails on master too: the admin
             code and tests are identical there, and this diff doesn't touch them. CI's Workers Builds is red on every open
             PR, including docs-only #2577.
-      - [ ] PR review (PR #2586).
-- [ ] Follow-up (needs a product call): no Restore UI since #2542, although `POST /api/settings/saved-data` still
+      - [x] Reviewed and merged (PR #2586).
+- [ ] Follow-up (open as PR #2602): no Restore UI since #2542, although `POST /api/settings/saved-data` still
       reads an export back (fill-only). It needs a decision on where account-wide actions live, the same open question
       as the 2026-12-06 f follow-up.
-- [ ] Follow-up (pre-existing on master): `admin-dashboard.test.tsx` expects the "Accounts, videos, the debate card
+- [ ] Follow-up (open as PR #2596): `admin-dashboard.test.tsx` expects the "Accounts, videos, the debate card
       library and imports" intro, the "Moderation" heading and the "YouTube channel sync" label, but the dashboard no longer
       renders any of them. The tests need updating to the current admin layout, or the copy needs restoring.
-- [ ] Follow-up: per-tool (`?export=tool`) and per-table (`?export=sql`) exports have no link. A tool page could
+- [ ] Follow-up (open as PR #2595): per-tool (`?export=tool`) and per-table (`?export=sql`) exports have no link. A tool page could
       offer its own export from `ToolPageHeader`, which needs a design call on where that sits.
 
 # Account data & tool integration (scheduled run, 2026-12-07 e)
