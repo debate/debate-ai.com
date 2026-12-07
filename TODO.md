@@ -1,3 +1,27 @@
+# Account data & tool integration (scheduled run, 2026-12-07 l)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+The open follow-ups are taken by open PRs (#2591 Settings docs, #2595 per-tool export, #2596 admin tests, #2597 `/org`
+routes, #2598 palette search, #2599 briefing links, #2577 submodule note) or wait on a product call (Restore UI). This
+run takes the dev-docs `debate-round` Known gap "every click makes a new file (the flow doesn't remember the doc it was
+saved as)", the flow → doc half of linking flows and docs, the same way Practice vs AI rounds already link their doc.
+(Tracker sync: PR #2586 merged 2026-12-07 as `5a59d503`.)
+
+- [ ] **Open flow as doc remembers its doc** (branch `claude/gifted-babbage-tsc1qm`, started 2026-12-07):
+      `Flow.savedDocId` holds the REASON file the flow was last saved as. It lives in the flow itself, so it reaches
+      the account's `saved_flows` blob with the flow's next save. Tools for this round shows **Open saved doc** (opens
+      the file without saving) and **Save new copy** for a linked flow, and **Open flow as doc** otherwise.
+      - Non-goals: writing doc edits back to the flow; updating the existing doc in place; a server-side link
+        check on `GET /api/flows` (the menu checks the one file it opens).
+      - [ ] Acceptance: saving links the flow (store + on-device copy written before navigating); a linked flow opens
+            its doc without a new `POST`; **Save new copy** saves and re-links; a doc that's gone (404) is unlinked
+            with a note and the item falls back to **Open flow as doc**; another account's doc (403) is not opened and
+            not unlinked; a malformed stored id is ignored; signed out / failed save behaves as before.
+      - [ ] Tests: `flow-doc-link.test.ts` (new), `FlowToolsMenu.open-doc.test.tsx`, bulk-storage `settleBulkWrites`.
+      - [ ] Docs: `features/flow.mdx`, dev-docs `packages/debate-round.mdx` (Known gap narrowed).
+      - [ ] `bun run typecheck`, `bun run test`, `bun run build`.
+      - [ ] PR opened and reviewed.
+
 # Account data & tool integration (scheduled run, 2026-12-07 f)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -8,7 +32,7 @@ Restore. (Tracker sync: the Manage-link follow-ups below are obsolete now that #
 `JudgeDecisionPanel` / `storage-key-coverage` follow-ups were done by #2552 / #2559; the submodule note is open as
 PR #2577.)
 
-- [ ] **Download your data from Settings → Privacy** (branch `claude/gifted-babbage-i10tat`, PR #2586, started 2026-12-07):
+- [x] **Download your data from Settings → Privacy** (branch `claude/gifted-babbage-i10tat`, PR #2586, started 2026-12-07, merged 2026-12-07 as `5a59d503`):
       `DataDownloadBox` in `packages/debate-webview/src/components/settings/sections/PrivacySettingsSection.tsx`
       lists `DATA_EXPORT_LINKS`, which are `download` links to **Download everything** (`?export=all`) and **Download
       settings only** (`?export=settings`). `EditorSettingsPanel` passes `signedIn`; signed out, the box only links
@@ -28,7 +52,7 @@ PR #2577.)
             `debate-webview/test/components/admin/admin-dashboard.test.tsx` (3 tests), which fails on master too: the admin
             code and tests are identical there, and this diff doesn't touch them. CI's Workers Builds is red on every open
             PR, including docs-only #2577.
-      - [ ] PR review (PR #2586).
+      - [x] Reviewed and merged (PR #2586).
 - [ ] Follow-up (needs a product call): no Restore UI since #2542, although `POST /api/settings/saved-data` still
       reads an export back (fill-only). It needs a decision on where account-wide actions live, the same open question
       as the 2026-12-06 f follow-up.
