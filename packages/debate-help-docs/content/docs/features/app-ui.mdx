@@ -94,9 +94,9 @@ recently edited documents, flows, rounds and practice debates vs AI, newest
 first, each one click from where you left it. Come back to the tab after
 saving something in another tab and the row updates on its own (it checks
 again at most every 30 seconds); if that check can't reach the server, the
-tiles you already had stay. Everything you've saved is listed in
-[Saved to your account](#user-settings-saved-to-your-account). The row is
-hidden when you are signed out or have nothing saved yet.
+tiles you already had stay. The row is hidden when you are signed out or have
+nothing saved yet. Settings → General → **Where each tool saves** still says
+where each tool keeps its data.
 
 The same list is in the **Ctrl/Cmd-K** search palette under **Saved work**:
 your five newest items when the box is empty, and any saved item whose name
@@ -224,91 +224,18 @@ a message box with ==no practical length limit==. You can send ==one message an
 hour==; a second one inside the hour says when you can send again. Admins read
 every message on the admin page's Feedback tab and reply by email.
 
-### Saved to your account [#user-settings-saved-to-your-account]
+### Where each tool saves [#user-settings-where-each-tool-saves]
 
-**General → Saved to your account** ==counts everything stored under your
-account== (documents, flows, rounds, practice debates, drill sets and more).
-**Online debates** ==counts the Online Challenges rounds you started or were
-challenged into== and links to Practice Debates → Challenges, where you open
-and manage them. Its **Manage** list names each one by format, resolution,
-your side and where it stands (==Waiting for a reply==, ==Challenge
-received==, ==In progress==, ==Won==, ==Lost==…), with a search box and an
-**Export** link for each. An export ==holds only your side: your own speeches,
-and your note if you sent the challenge==, never your opponent's speeches.
-There is no Delete: an online debate stays on both debaters' records, so you
-cancel, decline or concede it on the board. **Export all** includes them too,
-but **Restore from export…** doesn't bring them back.
-Signed out, a tool that saves only to your account shows ==Sign in to save==
-in **Where each tool saves** instead of **Saved to account**, and each row's
-line says what happens now: items are saved ==once you sign in==, and synced
-tools are kept on this device until you sign in.
-**Recent work** lists your ==newest documents, flows, rounds and practice
-debates together==, each with its tool's icon and a link straight back into
-it, so you can pick up where you left off on any device.
-**Manage** lists, searches, exports and deletes items; **Export settings**
-downloads ==just your account settings== (theme, fonts, editor and flow
-settings, presets…) even when nothing else is saved, and **Restore from
-export…** fills them into another account without overwriting what it already
-has; **Export all as JSON**
-downloads everything, including the **More saved work** rows (briefings,
-flashcards, opponent personas…), and each More saved work row has its own
-**Export** link that downloads just that kind and a read-only **Manage** list
-of its items (search, open, export one; you remove them in their tool). A
-briefing in that list ==opens its own pairing in Prep → Briefings== and a
-strategy ==opens its own recommendation in Prep → Strategy== and a coach
-material ==opens that material in Coaching → Coach Materials== and an
-outcome chart ==opens its round's chart in AI Response-Outcome Charts== and a
-best-card comment ==opens that comment on the Daily Best Card page== and an
-opponent persona ==opens it in the Round simulator's persona library== and a
-topic sprint ==opens that scheduled session on the Research Sprint tab== and a
-quick card ==opens it in the Reason Editor's Quick Cards window== and a
-flashcard deck ==opens the Reason Editor's Decks window on that deck, with its
-cards shown== and a flashcard ==opens the Reason Editor's Flashcards window
-with that card outlined== and a tournament result ==opens Coaching → Tournament
-results with that result highlighted== and a ==topic board note== (research you added
-to a resolution's board in Practice Debates → Topic Sign-ups) ==opens that
-topic's board== (delete a note on its board; Restore doesn't bring notes back
-yet, but every export keeps them) and a ==rebuttal drill== (a Rebuttal Playlists
-drill you started or joined) ==opens the drills board with that drill outlined==
-(even a cancelled one), titled with your side
-and whether you won (an export holds only your own side's rebuttal, never your
-partner's; Restore doesn't bring drills back); **Restore from export…** adds
-items and tool data back without duplicating, including ==briefings,
-strategies, outcome charts, topic sprints, best-card comments, quick cards,
-flashcard decks, flashcards, opponent personas, coach materials and tournament
-results== from More saved work. A coach material ==comes back with its earlier versions== (up to
-the 10 the Coaching page keeps), and a material still in your account gets back
-any earlier versions it was missing. A restored
-opponent persona ==comes back private==: if it was shared with your team, share
-it again from the persona library. A restored briefing shows up in Prep →
-Briefings, a restored topic sprint on the Research Sprint tab, a restored
-persona in the Round simulator's persona library, and a restored coach material
-in Coaching → Coach Materials, the next time you open it. Under **Tool data**,
-each synced tool (judge profiles, pinned debates, prep notes…) has an
-**Export** link and a read-only **Manage** list of ==its records, one by one==:
-search them by title, open the tool, or ==export one record== — a file
-**Restore from export…** reads back. Each record is named by what it is — a
-dictionary word, an argument, a briefing's tournament and round, a speech
-outcome run's speech — and only a record with nothing to name it by shows its
-tool and id. A video favorite, hidden video, video
-report, speech outcome run or video flow chart ==opens its video==, a public
-playlist opens its playlist page, a ==private playlist opens on My Playlists==
-(even on a device that hasn't synced it yet), a docs page flow chart opens that docs
-page, a pinned debate ==opens its round==, a prep note on a flow argument opens
-that flow, a speech summary or a prep note on a whole round ==opens that
-round's summary==, and a speech document link opens its document; every other record
-opens its tool. You remove a record in its tool, since
-every device that has it would sync it back. **Account sync** shows any tool that couldn't sync, and **Where
-each tool saves** lists where every tool keeps its data. Signed in, a tool
-that keeps one kind of synced record (Speech Summaries, flow shortcuts…) has a
-==**Manage** link that opens its records' list== right here in Saved to your
-account; the same list opens from any link to
-`/settings?manage=tools:<collection>`. A tool that keeps
-both, such as Practice vs AI, the Reason Editor or AI Judge Decision, ==names
-the items saved to your account== (practice debates, documents, judge
-decisions) before its synced settings. ==Its **Manage** link opens the list of
-those items==, as it does for Word Count, Speech Documents and Standings, whose
-rounds, sent speeches and tournament results are saved only to your account.
+**General → Where each tool saves** ==lists every tool that keeps data of its
+own==, grouped like the sidebar, with a short line on where it is saved and a
+status pill (**Saved to account** / **Sign in to save** for tools with their
+own SQL table; **This device only**, **Syncing…**, **Synced**, or **Couldn't
+sync** for synced collections). Signed out, a tool that saves only to your
+account shows ==Sign in to save== instead of **Saved to account**, and each
+row's line says what happens now: items are saved ==once you sign in==, and
+synced tools are kept on this device until you sign in. Open a tool from its
+name to manage or remove that tool's records there — Settings no longer lists
+counts, Recent work, More saved work, Tool data exports, or Account sync.
 
 ## MCP server [#mcp-server]
 

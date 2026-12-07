@@ -351,7 +351,8 @@ export const APP_FEATURES: FeatureEntry[] = [
     tags: ["feedback", "prompts", "weighing"],
   },
 
-  // Pre-Round Intelligence sub-group, shown under Practice & Coaching.
+  // Nested under the Pre-Round Intelligence sub-group of Practice & Coaching
+  // (not a category or peer section of its own).
   {
     id: "ai-judge-decision",
     title: "AI Judge Decision",

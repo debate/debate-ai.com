@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import {
   citationDetail,
+  citeLinkLabel,
   countHighlightedWords,
   extractAuthor,
   extractYear,
   normalizeText,
   plainText,
   stripDuplicateHeader,
+  structureCardCite,
 } from "../src/lib/card-content";
 
 describe("plainText", () => {
@@ -147,5 +149,55 @@ describe("countHighlightedWords", () => {
 
   it("is zero when nothing is highlighted", () => {
     expect(countHighlightedWords("<p><u>underlined</u> only</p>")).toBe(0)
+  })
+})
+
+describe("structureCardCite", () => {
+  it("structures a Verbatim square-bracket cite like References bylines", () => {
+    const structured = structureCardCite(
+      "Farquhar 17 [Sebastian Farquhar, Research scientist at DeepMind, 2017, Global Priorities Project, https://doi.org/10.1287/isre.2021.0615]",
+      "Farquhar 17",
+      "2017",
+    )
+
+    expect(structured.parsed).toBe(true)
+    expect(structured.authors).toBe("Farquhar")
+    expect(structured.yearTick).toBe("17")
+    expect(structured.who).toBe("Farquhar 17")
+    expect(structured.qualification).toBe("Research scientist at DeepMind")
+    expect(structured.citation).toContain("Sebastian Farquhar")
+    expect(structured.citation).toContain("Global Priorities Project")
+    expect(structured.url).toBe("https://doi.org/10.1287/isre.2021.0615")
+    expect(structured.linkLabel).toBe("doi.org/10.1287/isre.2021.0615")
+  })
+
+  it("structures a curly-brace dump without leaving the raw braces in the citation", () => {
+    const blob =
+      'Munevar 14 {Gonzalo Munevar, philosopher of science, 2014, Space Press} - ("Space exploration") rory'
+    const structured = structureCardCite(blob, blob.slice(0, 80), "2014")
+
+    expect(structured.parsed).toBe(true)
+    expect(structured.who).toBe("Munevar 14")
+    expect(structured.qualification).toBe("philosopher of science")
+    expect(structured.citation).toContain("Gonzalo Munevar")
+    expect(structured.citation).not.toContain("{")
+    expect(structured.citation).not.toContain("rory")
+  })
+
+  it("falls back to the author/year split when the parser finds no cite", () => {
+    const structured = structureCardCite("Birhane and van Dijk", "Birhane and van Dijk", "")
+    expect(structured.parsed).toBe(false)
+    expect(structured.who).toBe("Birhane and van Dijk")
+    expect(structured.citation).toBe("")
+  })
+})
+
+describe("citeLinkLabel", () => {
+  it("keeps the doi.org path for DOI links", () => {
+    expect(citeLinkLabel("https://doi.org/10.1287/isre.2021.0615")).toBe("doi.org/10.1287/isre.2021.0615")
+  })
+
+  it("uses the hostname for ordinary source pages", () => {
+    expect(citeLinkLabel("https://www.foreignaffairs.com/articles/deterrence-2024")).toBe("foreignaffairs.com")
   })
 })

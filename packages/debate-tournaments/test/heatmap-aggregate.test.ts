@@ -3,6 +3,8 @@ import {
   aggregateHeatmapData,
   bubbleRadius,
   heatmapCityLabel,
+  heatmapTournamentHref,
+  heatmapTournamentIsPast,
   stateFill,
   tournamentMatchesFormat,
   tournamentTeamCount,
@@ -81,6 +83,8 @@ describe("aggregateHeatmapData", () => {
       ["dallas|TX", 50, 2],
       ["new york|NY", 25, 1],
     ]);
+    expect(data.cities[0].items.map((i) => i.tournId)).toEqual([1, 2]);
+    expect(data.cities[0].items[0]).toMatchObject({ name: "Dallas Open", schoolCount: 40 });
     expect(data.maxCityValue).toBe(50);
     expect(data.maxStateValue).toBe(50);
   });
@@ -95,6 +99,50 @@ describe("aggregateHeatmapData", () => {
     );
     expect(data.cities).toHaveLength(1);
     expect(data.cities[0]).toMatchObject({ city: "Austin", value: 10 });
+    expect(data.cities[0].items).toHaveLength(1);
+  });
+
+  it("marks finished tournaments as past for results links", () => {
+    const now = Date.parse("2026-03-01T00:00:00Z");
+    const data = aggregateHeatmapData(
+      [
+        row({
+          tournId: 1,
+          name: "Past Dallas",
+          location: "Dallas",
+          state: "TX",
+          schoolCount: 12,
+          events: "PF",
+          start: "2026-02-01 00:00:00",
+          end: "2026-02-02 00:00:00",
+        }),
+        row({
+          tournId: 2,
+          name: "Future Dallas",
+          location: "Dallas",
+          state: "TX",
+          schoolCount: 8,
+          events: "LD",
+          start: "2026-04-01 00:00:00",
+          end: "2026-04-02 00:00:00",
+        }),
+      ],
+      { gazetteer, now },
+    );
+    expect(data.cities[0].items.map((i) => [i.tournId, i.past])).toEqual([
+      [1, true],
+      [2, false],
+    ]);
+  });
+});
+
+describe("heatmapTournamentIsPast / href", () => {
+  it("routes past rows to results and upcoming to the invite page", () => {
+    expect(heatmapTournamentIsPast({ start: "2020-01-01", end: "2020-01-02" }, Date.parse("2021-01-01"))).toBe(true);
+    expect(heatmapTournamentIsPast({ start: "2030-01-01", end: "2030-01-02" }, Date.parse("2021-01-01"))).toBe(false);
+    const hrefs = { tournament: (id: number) => `/t/${id}`, results: (id: number) => `/t/${id}/results` };
+    expect(heatmapTournamentHref({ tournId: 9, past: true }, hrefs)).toBe("/t/9/results");
+    expect(heatmapTournamentHref({ tournId: 9, past: false }, hrefs)).toBe("/t/9");
   });
 });
 
@@ -105,8 +153,8 @@ describe("bubble and fill scales", () => {
     expect(bubbleRadius(0, 100)).toBe(3);
     expect(stateFill(undefined, 10)).toBe("#e8eef5");
     expect(stateFill(10, 10)).toBe("#1f4e7a");
-    expect(heatmapCityLabel({ id: "a", city: "Dallas", state: "TX", coordinates: [0, 0], value: 2, tournaments: 1 })).toContain(
-      "2 teams",
-    );
+    expect(
+      heatmapCityLabel({ id: "a", city: "Dallas", state: "TX", coordinates: [0, 0], value: 2, tournaments: 1, items: [] }),
+    ).toContain("2 teams");
   });
 });

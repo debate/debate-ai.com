@@ -32,7 +32,6 @@ for (const name of [
   "TeamCoachingSection",
   "OwnAiKeySection",
   "SoundEffectsSection",
-  "SavedDataSection",
   "OnDeviceModelsSection",
   "ReadAloudVoiceSection",
   "SidebarIconAnimationsSection",
@@ -49,9 +48,6 @@ vi.doMock("../../../src/components/settings/sections/AccountSecuritySection", ()
   TwoFactorSection: ({ signedIn, enabled }: { signedIn: boolean; enabled: boolean }) => (
     <div data-testid="TwoFactorSection" data-signed-in={String(signedIn)} data-enabled={String(enabled)} />
   ),
-}))
-vi.doMock("../../../src/components/tools/sync/ToolSyncStatusPanel", () => ({
-  ToolSyncStatusPanel: () => <div data-testid="ToolSyncStatusPanel" />,
 }))
 vi.doMock("../../../src/components/tools/sync/ToolStorageList", () => ({
   ToolStorageList: () => <div data-testid="ToolStorageList" />,

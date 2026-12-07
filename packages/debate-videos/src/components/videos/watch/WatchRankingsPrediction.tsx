@@ -16,13 +16,9 @@ import type { VideoType } from "../../../types/videos"
 import { TeamCodeLabel } from "@debate-ai/rankings/src/leaderboard/team-label/TeamLabel"
 
 const DEFAULT_WEIGHTS: MatchupWeights = { school: 0.2, individual: 0.2 }
-const pct = (p: number) => `${(p * 100).toFixed(1)}%`
+const pct = (p: number) => `${Math.round(p * 100)}%`
 const sideLabel = (side: "aff" | "neg") => (side === "aff" ? "Aff" : "Neg")
 const otherSide = (side: "aff" | "neg"): "aff" | "neg" => (side === "aff" ? "neg" : "aff")
-
-function formatRating(r: number): string {
-  return r.toFixed(1)
-}
 
 function Stat({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -109,8 +105,6 @@ export function WatchRankingsPrediction({ video }: { video: VideoType }) {
           probability={aSide.prelim}
           elim3={aSide.elim3}
           elim5={aSide.elim5}
-          rating={matchup.a.blended}
-          deviation={aEntry.deviation}
           matches={aEntry.matches}
           opponent={negTeam}
         />
@@ -120,8 +114,6 @@ export function WatchRankingsPrediction({ video }: { video: VideoType }) {
           probability={bSide.prelim}
           elim3={bSide.elim3}
           elim5={bSide.elim5}
-          rating={matchup.b.blended}
-          deviation={bEntry.deviation}
           matches={bEntry.matches}
           opponent={affTeam}
         />
@@ -131,13 +123,13 @@ export function WatchRankingsPrediction({ video }: { video: VideoType }) {
             {recP && (
               <div className="flex items-center gap-1">
                 <span className="font-medium text-foreground">Prelims:</span>{" "}
-                {affTeam} should take {sideLabel(recP.side)} (+{recP.margin.toFixed(1)}%)
+                {affTeam} should take {sideLabel(recP.side)} (+{Math.round(recP.margin)}%)
               </div>
             )}
             {recE && (
               <div className="flex items-center gap-1">
                 <span className="font-medium text-foreground">Elims:</span>{" "}
-                {affTeam} should take {sideLabel(recE.side)} (+{recE.margin.toFixed(1)}%)
+                {affTeam} should take {sideLabel(recE.side)} (+{Math.round(recE.margin)}%)
               </div>
             )}
           </div>
@@ -153,8 +145,6 @@ function MiniCard({
   probability,
   elim3,
   elim5,
-  rating,
-  deviation,
   matches,
   opponent,
 }: {
@@ -163,8 +153,6 @@ function MiniCard({
   probability: number
   elim3: number
   elim5: number
-  rating: number
-  deviation: number
   matches: number
   opponent: string
 }) {
@@ -196,11 +184,9 @@ function MiniCard({
         <span className="font-semibold tabular-nums">{pct(probability)}</span>
       </div>
 
-      <div className="grid grid-cols-4 gap-1">
+      <div className="grid grid-cols-2 gap-1">
         <Stat label="Elim 3" value={pct(elim3)} />
         <Stat label="Elim 5" value={pct(elim5)} />
-        <Stat label="Rating" value={formatRating(rating)} />
-        <Stat label="±Dev" value={formatRating(deviation)} />
       </div>
     </div>
   )

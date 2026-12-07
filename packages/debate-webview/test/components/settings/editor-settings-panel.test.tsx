@@ -26,7 +26,6 @@ for (const name of [
   "TeamCoachingSection",
   "OwnAiKeySection",
   "SoundEffectsSection",
-  "SavedDataSection",
   "OnDeviceModelsSection",
   "ReadAloudVoiceSection",
   "SidebarIconAnimationsSection",
@@ -39,9 +38,6 @@ for (const name of [
 vi.doMock("../../../src/components/settings/sections/AccountSecuritySection", () => ({
   PasskeysSection: () => <div data-testid="PasskeysSection" />,
   TwoFactorSection: () => <div data-testid="TwoFactorSection" />,
-}))
-vi.doMock("../../../src/components/tools/sync/ToolSyncStatusPanel", () => ({
-  ToolSyncStatusPanel: () => <div data-testid="ToolSyncStatusPanel" />,
 }))
 vi.doMock("../../../src/components/tools/sync/ToolStorageList", () => ({
   ToolStorageList: () => <div data-testid="ToolStorageList" />,
@@ -129,17 +125,10 @@ describe("EditorSettingsPanel", () => {
     expect(host.querySelector("[data-editor-category='general']")).toBeNull()
   })
 
-  it("shows the account tool-sync panel right after Saved to your account in General", async () => {
+  it("shows the per-tool storage list in General", async () => {
     const host = await mount()
     const ids = [...host.querySelectorAll("[data-testid]")].map((el) => el.getAttribute("data-testid"))
-    expect(ids).toContain("ToolSyncStatusPanel")
-    expect(ids.indexOf("ToolSyncStatusPanel")).toBe(ids.indexOf("SavedDataSection") + 1)
-  })
-
-  it("shows the per-tool storage list right after the account tool-sync panel", async () => {
-    const host = await mount()
-    const ids = [...host.querySelectorAll("[data-testid]")].map((el) => el.getAttribute("data-testid"))
-    expect(ids.indexOf("ToolStorageList")).toBe(ids.indexOf("ToolSyncStatusPanel") + 1)
+    expect(ids).toContain("ToolStorageList")
   })
 
   it("opens the editor's General rows on their own Editor prefs tab for ?category=general", async () => {

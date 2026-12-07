@@ -8,9 +8,10 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
-  APP_DOCK_LINKS,
   FOOTER_LINKS,
   SIDEBAR_TOOL_SECTIONS,
+  SIDEBAR_VIDEO_LINKS,
+  VIDEOS_SECTION_DEBATE_LINKS,
 } from "@debate-ai/videos";
 
 import { APP_EMAIL } from "../../../src/lib/config/site";
@@ -23,7 +24,7 @@ describe("SiteFooter", () => {
   const html = renderToStaticMarkup(<SiteFooter />);
 
   it("prints its link sections", () => {
-    expect(html).toContain(`aria-label="Apps"`);
+    expect(html).not.toContain(`aria-label="Apps"`);
     expect(html).toContain(`aria-label="Debates"`);
     for (const section of SIDEBAR_TOOL_SECTIONS) {
       expect(html).toContain(`aria-label="${escaped(section.title)}"`);
@@ -38,9 +39,14 @@ describe("SiteFooter", () => {
     expect(html).toContain("<footer");
   });
 
-  it("mirrors the sidebar: the dock's apps and every tool in every nav-tree section", () => {
-    for (const link of APP_DOCK_LINKS) {
+  it("mirrors the sidebar: Debates library rows, Debates tools, and every Research tool", () => {
+    for (const link of SIDEBAR_VIDEO_LINKS) {
       expect(html).toContain(`href="${link.href}"`);
+      expect(html).toContain(escaped(link.title));
+    }
+    for (const tool of VIDEOS_SECTION_DEBATE_LINKS) {
+      expect(html).toContain(`href="${tool.href}"`);
+      expect(html).toContain(escaped(tool.title));
     }
     for (const section of SIDEBAR_TOOL_SECTIONS) {
       for (const tool of section.tools) {
@@ -140,9 +146,10 @@ describe("SiteFooter", () => {
   });
 
   it("groups links under uppercase bold headings, with no Help and Support column", () => {
-    expect(html).toMatch(/<h2 class="[^"]*font-bold uppercase[^"]*text-foreground">Apps<\/h2>/);
+    expect(html).toMatch(/<h2 class="[^"]*font-bold uppercase[^"]*text-foreground">Debates<\/h2>/);
     expect(html).not.toContain("Help and Support");
     expect(html).not.toMatch(/<h2[^>]*>Legal<\/h2>/);
+    expect(html).not.toMatch(/<h2[^>]*>Apps<\/h2>/);
     expect(APP_EMAIL).toBe("support@debate-ai.com");
   });
 
@@ -154,12 +161,13 @@ describe("SiteFooter", () => {
       `<nav aria-label="Site"`,
       "© 2026 Debate AI Institute. All rights reserved.",
       `<nav aria-label="Legal">`,
-      `<nav aria-label="Apps">`,
+      `<nav aria-label="Debates">`,
     ].map(at);
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((p, q) => p - q)).toEqual(order);
-    const columns = html.slice(at(`<nav aria-label="Apps">`));
+    const columns = html.slice(at(`<nav aria-label="Debates">`));
     expect(columns.indexOf(`<nav aria-label="Help and Support">`)).toBe(-1);
+    expect(columns.indexOf(`<nav aria-label="Apps">`)).toBe(-1);
     expect(columns.lastIndexOf(`<nav aria-label="`)).toBe(
       columns.indexOf(`<nav aria-label="Learning">`),
     );
@@ -174,7 +182,7 @@ describe("SiteFooter", () => {
   });
 
   it("has no bottom bar: the icons, copyright and legal links all live in the brand column", () => {
-    const columns = html.indexOf(`<nav aria-label="Apps">`);
+    const columns = html.indexOf(`<nav aria-label="Debates">`);
     const brand = html.slice(0, columns);
     expect(brand).toContain(`<nav aria-label="Site"`);
     expect(brand).toContain("© 2026 Debate AI Institute");
@@ -207,7 +215,7 @@ describe("SiteFooter", () => {
   it("puts a Lucide icon before every labelled footer link, including the legal row", () => {
     const labelledNavs = [
       html.match(/<nav aria-label="Legal">[\s\S]*?<\/nav>/)?.[0] ?? "",
-      ...["Apps", "Debates", "Research", "Learning"].map(
+      ...["Debates", "Research", "Learning"].map(
         (name) => html.match(new RegExp(`<nav aria-label="${name}">[\\s\\S]*?<\\/nav>`))?.[0] ?? "",
       ),
     ];
@@ -224,15 +232,17 @@ describe("SiteFooter", () => {
     expect(legal).toMatch(/href="\/legal\/privacy"[^>]*>[\s\S]*<svg[\s\S]*Privacy<\/a>/);
   });
 
-  it("orders the link columns Apps, Debates, Research, Learning: two across on mobile, one row on desktop", () => {
-    // Debates is the merged Videos+Debates section column.
+  it("orders the link columns Debates, Research, Learning: two across on mobile, one row on desktop", () => {
+    // Three columns mirroring the sidebar (no Apps column).
     const names = [...html.matchAll(/<nav aria-label="([^"]*)">/g)].map((m) => m[1]);
-    const columns = names.slice(names.indexOf("Apps"));
-    expect(columns).toEqual(["Apps", "Debates", "Research", "Learning"]);
+    const columns = names.slice(names.indexOf("Debates"));
+    expect(columns).toEqual(["Debates", "Research", "Learning"]);
     expect(html).not.toContain(`aria-label="Videos"`);
+    expect(html).not.toContain(`aria-label="Apps"`);
     expect(html.lastIndexOf(`<nav aria-label="`)).toBe(html.indexOf(`<nav aria-label="Learning">`));
     expect(html).toContain("grid-cols-2");
-    expect(html).toContain("sm:grid-cols-4");
+    expect(html).toContain("sm:grid-cols-3");
+    expect(html).not.toContain("sm:grid-cols-4");
     expect(html).toContain("lg:grid-flow-col");
   });
 
@@ -264,13 +274,13 @@ describe("SiteFooter", () => {
 
   it("follows in-app routes in place, so the sidebar and player survive the hop", () => {
     // An absolute `origin + url` href is what tore the whole app down before.
-    expect(html).toContain('href="/videos"');
+    // Round Videos is the Debates section's lead library row (`SIDEBAR_VIDEO_LINKS`).
+    expect(html).toContain('href="/videos/rounds"');
     expect(html).not.toContain('href="http://localhost:3000/');
   });
 
   it("sends outside sites to a new tab", () => {
-    // `APP_DOCK_LINKS` are in-app routes; the external rows live in
-    // `FOOTER_LINKS`, all in the one Site section.
+    // External rows live in `FOOTER_LINKS`, all in the one Site section.
     const outside = FOOTER_LINKS.filter((link) => link.url.startsWith("http"));
     expect(outside.length).toBeGreaterThan(0);
     for (const link of outside) {

@@ -10,18 +10,6 @@
  * narrows the list by tool name or group. Shown signed in or out, so a guest
  * can see what stays on this device until they sign in.
  *
- * This is the only copy of the list. Settings used to render two of them back
- * to back — a grouped one inside `ToolSyncStatusPanel` and a flat, filterable
- * one here, from two parallel changes — so the grouping and the filter now
- * live together here, built from `buildToolStorageOverview`. Flows and rounds
- * (`/debate`) have no catalog entry, so they are added as their own "Rounds"
- * group (`withStoragePagesOutsideCatalog`).
- *
- * A signed-in row also links **Manage** when one list in "Saved to your
- * account" holds the tool's records (`row.manageHref`): its SQL items
- * (`/settings?manage=items:docs#saved-data`, `more:tournamentResults`…) or its
- * one synced collection (`tools:<collection>`).
- *
  * Collapsed by default under a `<details>` so it doesn't push the rest of
  * General down. Reads sync state through `useToolSyncSnapshot` (never the
  * driving `useToolRecordSync`, whose cleanups stop the auto-sync watcher).
@@ -114,19 +102,7 @@ export function ToolStorageList() {
                         </p>
                       )}
                     </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      {row.manageHref && (
-                        <Link
-                          href={row.manageHref}
-                          className="text-xs text-muted-foreground underline hover:text-foreground"
-                          aria-label={`Manage ${row.label} records saved to your account`}
-                          data-tool-storage-manage
-                        >
-                          Manage
-                        </Link>
-                      )}
-                      <StatusPill status={row.status} />
-                    </div>
+                    <StatusPill status={row.status} />
                   </li>
                 ))}
               </ul>

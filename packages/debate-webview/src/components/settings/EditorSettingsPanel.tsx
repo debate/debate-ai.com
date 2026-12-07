@@ -17,10 +17,7 @@ import { TeamCoachingSection } from "./sections/TeamCoachingSection"
 import { MySchoolSettings } from "@debate-ai/rankings/src/schools/ui/MySchoolSettings"
 import { OwnAiKeySection } from "./sections/OwnAiKeySection"
 import { SoundEffectsSection } from "./sections/SoundEffectsSection"
-import { SavedDataSection } from "./sections/SavedDataSection"
-import { SAVED_DATA_MANAGE_PARAM } from "../../lib/settings/saved-data-manage-link"
 import { CoachingStylesSection } from "./sections/CoachingStylesSection"
-import { ToolSyncStatusPanel } from "../tools/sync/ToolSyncStatusPanel"
 import { ToolStorageList } from "../tools/sync/ToolStorageList"
 import { OnDeviceModelsSection } from "./sections/OnDeviceModelsSection"
 import { ReadAloudVoiceSection } from "./sections/ReadAloudVoiceSection"
@@ -151,7 +148,7 @@ const CATEGORY_DETAILS: Record<string, { icon: ComponentType<{ size?: number }>;
   preferences: {
     icon: SlidersHorizontal,
     description:
-      "Your plan, debate style, font, theme, tool data sync, sidebar animations; your team and school claims.",
+      "Your plan, debate style, font, theme, where tools save, sidebar animations; your team and school claims.",
   },
   [SOUND_SPEECH_TAB]: {
     icon: Volume2,
@@ -490,9 +487,6 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
             <>
               <SettingsGroup title="Account & display">
                 <UserSettingsPanel embedded />
-                {/* `?manage=` opens one Saved to your account list (lib/settings/saved-data-manage-link). */}
-                <SavedDataSection manage={searchParams.get(SAVED_DATA_MANAGE_PARAM)} />
-                <ToolSyncStatusPanel />
                 <ToolStorageList />
                 <CoachingStylesSection />
                 <SidebarIconAnimationsSection />

@@ -28,7 +28,6 @@ import {
 } from "./recent-work";
 
 export {
-  RECENT_WORK_MANAGE_HREF,
   RECENT_WORK_URL,
   parseRecentWork,
   recentKindLabel,

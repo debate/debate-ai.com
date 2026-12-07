@@ -80,6 +80,12 @@ component_management:
           target: 80%
           threshold: 2%
           informational: true
+    # Vendored CardMirror upstream (packages/debate-editor-cm). Assembled runtime
+    # coverage still lands under debate-editor; this component keeps the ingested
+    # upstream src/ visible in Codecov's package tree.
+    - component_id: debate-editor-cm
+      paths:
+        - packages/debate-editor-cm/src/**
     - component_id: debate-file-market
       paths:
         - packages/debate-file-market/src/**
@@ -198,8 +204,9 @@ flag_management:
         - apps/debate-native-wrapper/src-tauri/src/**
       carryforward: true
 
-# debate-editor's assembled `src/` and debate-tabroom's vendored Tabroom `src/`
-# are committed and measured directly (see apps/debate-web/vitest.config.ts).
+# debate-editor's assembled `src/`, debate-editor-cm's vendored CardMirror `src/`,
+# and debate-tabroom's vendored Tabroom `src/` are committed and measured
+# directly (see apps/debate-web/vitest.config.ts).
 
 comment:
   layout: "header, diff, components, files, footer"
