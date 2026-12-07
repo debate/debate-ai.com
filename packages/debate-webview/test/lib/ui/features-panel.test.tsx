@@ -121,17 +121,28 @@ describe("FeaturesPanel", () => {
     }
   });
 
-  it("shows Pre-Round Intelligence as a titled sub-group inside the Practice & Coaching tab", () => {
+  it("nests AI Judge Decision under Pre-Round Intelligence inside Practice & Coaching, not as its own section", () => {
     const practice = APP_FEATURES.filter((feature) => feature.category === "practice");
     const single = renderToStaticMarkup(<FeaturesPanel entries={practice} cards={false} />);
     expect(single).toContain('data-testid="features-tabpanel-practice"');
     expect(single).toContain('data-testid="features-subgroup-intelligence"');
     expect(single).toMatch(/<h3[^>]*>Pre-Round Intelligence<\/h3>/);
     expect(single).toContain("What you know about the opponent and judge before the round starts.");
+    expect(single).toContain('data-testid="features-nested-ai-judge-decision"');
     expect(single).toContain('href="/practice/judge-decision"');
+    expect(single).toContain("AI Judge Decision");
+    expect(single).toContain(
+      "AI-generated round decisions under a round&#x27;s saved judge paradigm and flow summary",
+    );
     const groupStart = single.indexOf('data-testid="features-subgroup-intelligence"');
+    const nestedStart = single.indexOf('data-testid="features-nested-ai-judge-decision"');
+    expect(nestedStart).toBeGreaterThan(groupStart);
     expect(single.indexOf('href="/practice/judge-decision"')).toBeGreaterThan(groupStart);
     expect(single.indexOf('href="/practice/debates"')).toBeLessThan(groupStart);
+    // Nested item, not a peer SpotlightCard section under the group heading.
+    const groupHtml = single.slice(groupStart);
+    expect(groupHtml).toContain("<ul");
+    expect(groupHtml.indexOf("AI Judge Decision")).toBeGreaterThan(groupHtml.indexOf("<ul"));
     expect(html).not.toContain('id="features-tab-intelligence"');
   });
 
