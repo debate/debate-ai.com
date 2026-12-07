@@ -42,6 +42,7 @@ export { default as IconSchoolYale } from "../school-rank/colleges/yale.png";
 
 // High schools (owned by @debate-ai/school-rank)
 export { default as IconSchoolBellarmine } from "../school-rank/high-schools/bellarmine.png";
+export { default as IconSchoolBerkeleyPrepSchool } from "../school-rank/high-schools/berkeley-prep-school.png";
 export { default as IconSchoolBerkeley } from "../school-rank/high-schools/berkeley.png";
 export { default as IconSchoolBlake } from "../school-rank/high-schools/blake.png";
 export { default as IconSchoolBronx } from "../school-rank/high-schools/bronx.png";
@@ -57,6 +58,7 @@ export { default as IconSchoolGreenhill } from "../school-rank/high-schools/gree
 export { default as IconSchoolHarker } from "../school-rank/high-schools/harker.png";
 export { default as IconSchoolHarrison } from "../school-rank/high-schools/harrison.png";
 export { default as IconSchoolHarvardWestlake } from "../school-rank/high-schools/harvard-westlake.png";
+export { default as IconSchoolImmaculateHeart } from "../school-rank/high-schools/immaculate-heart.png";
 export { default as IconSchoolKinkaid } from "../school-rank/high-schools/kinkaid.png";
 export { default as IconSchoolLexington } from "../school-rank/high-schools/lexington.png";
 export { default as IconSchoolLiberalArtsAndScience } from "../school-rank/high-schools/liberal-arts-and-science.png";
@@ -74,6 +76,7 @@ export { default as IconSchoolQuarryLane } from "../school-rank/high-schools/qua
 export { default as IconSchoolStMarksSchoolOfTexas } from "../school-rank/high-schools/st-marks-school-of-texas.png";
 export { default as IconSchoolStrakeJesuit } from "../school-rank/high-schools/strake-jesuit.png";
 export { default as IconSchoolStuyvesant } from "../school-rank/high-schools/stuyvesant.png";
+export { default as IconSchoolTaipeiAmerican } from "../school-rank/high-schools/taipei-american.png";
 export { default as IconSchoolWalterPayton } from "../school-rank/high-schools/walter-payton.png";
 export { default as IconSchoolWestminster } from "../school-rank/high-schools/westminster.png";
 export { default as IconSchoolWestwood } from "../school-rank/high-schools/westwood.png";
