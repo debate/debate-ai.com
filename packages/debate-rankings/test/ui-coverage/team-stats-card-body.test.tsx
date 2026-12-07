@@ -160,7 +160,7 @@ describe("TeamStatsCardBody", () => {
     expect(text).toContain("This season");
     expect(view.container.querySelector('[data-team-radar="compact"]')).not.toBeNull();
     expect(view.container.querySelector('[data-team-radar="compact"]')?.getAttribute("aria-label")).toMatch(
-      /Aff win|Neg win|Elim aff|Elim neg|Rating|Bids/,
+      /Aff win|Neg win|Elim aff|Elim neg|Rating|Matches/,
     );
     expect(text).not.toContain("Rounds");
     expect(text).toContain("NDT team (together)");
