@@ -1,3 +1,37 @@
+# Account data & tool integration (scheduled run, 2026-12-07 k)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the dev-docs `debate-round` Known gap "the briefing cards themselves (`preRoundBriefings`) have no per-card
+link". Pre-round briefings already synced to the user's `saved_tool_records` rows, but nothing could open one briefing.
+Since #2542 removed the Manage lists, each card also gets **Copy link** as the way in from the UI. (This entry was left
+out when #2599 merged, probably while resolving the `TODO.md` conflict with the other entries; it is put back here.)
+
+- [x] **Open and share one saved pre-round briefing** (branch `claude/gifted-babbage-k3g5a4`, PR #2599, started
+      2026-12-07, merged 2026-12-07 as `a18ca77ed`): `?briefing=<roundId>` (`PRE_ROUND_BRIEFING_LINK_PARAM`,
+      `buildPreRoundBriefingOpenHref` in the pure `debate-round/src/state/preRoundBriefingLinks.ts`) outlines, marks
+      `aria-current` and scrolls to that card in `PreRoundBriefingsPanel`. The "not here" note waits for the shared
+      tool-record pull of `preRoundBriefings` (`hooks/useToolRecordPullStatus.ts`). Each card has **Copy link** (full
+      URL; shows the URL in an alert when the clipboard is missing or refuses). The app's
+      `LINKED_RECORD_COLLECTIONS.preRoundBriefings` links saved-data rows to the card.
+      - [x] Acceptance: only the linked card is outlined and scrolled to, including one the pull brings in; the note
+            says "looking" while the pull runs, then not in the account (`checked`) or account not checked
+            (`unchecked` / signed out); nothing without the param; `?pairing=` unaffected; Copy link confirms on that
+            card only.
+      - [x] Tests: `debate-round/test/PreRoundBriefingsPanel.briefing-link.test.tsx` (15), app
+            `saved-tool-record-items.test.ts` (briefing href case).
+      - [x] Docs: `features/tournaments-debaters.mdx`, dev-docs `packages/debate-round.mdx` ("Briefing card deep
+            links"), `setup/app-schema.md`.
+      - [x] `bun run typecheck` (36/36) and `bun run build` (6/6) pass. CI Vitest on `4eac0e1`: 30 failed files, all
+            also red on master (`5a59d503`); the new tests pass. One earlier run also failed `docs-voice-reader.test.tsx`
+            once (sentence order); it passed on the next run and 3/3 locally. Workers Builds is red on every open PR,
+            docs-only ones included; its log is only on the Cloudflare dashboard.
+      - [x] Reviewed and merged (PR #2599).
+- [ ] Follow-up: a copied briefing link only opens on the owner's own devices; a teammate sees the "not here" note.
+      Sharing a briefing with a team (e.g. through `debate-team-collaboration`'s prep room) needs a product call on
+      who may read it.
+- [ ] Follow-up: the Workers Builds check (`d-ebate-app`) fails on every PR but passes on master. Someone with
+      Cloudflare dashboard access needs to read a failing PR build's log (e.g. build `5530f904`).
+
 # Account data & tool integration (scheduled run, 2026-12-07 g)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
