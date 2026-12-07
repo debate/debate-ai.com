@@ -101,6 +101,44 @@ describe("CardContentViewer", () => {
     expect(markup).not.toContain("bg-yellow")
   })
 
+  it("parses curly-brace dumps into Authors yy — quals + citation, without the raw dump", () => {
+    const dump =
+      'Munevar 14 {Gonzalo Munevar, philosopher of science, 2014, Space Press} - ("Space exploration") rory'
+    const markup = render(
+      result({
+        cite: dump,
+        cite_short: dump.slice(0, 80),
+        year: "2014",
+        html: "<p>Body of the card.</p>",
+      }),
+    )
+
+    expect(markup).toContain('data-testid="structured-cite"')
+    expect(markup).toContain("Munevar")
+    expect(markup).toContain(">14<")
+    expect(markup).toContain("philosopher of science")
+    expect(markup).toContain("Gonzalo Munevar")
+    expect(markup).not.toContain("{Gonzalo")
+    expect(markup).not.toContain("rory")
+    // Word count stays off the cite chrome (title-only), not a visible "{N} words" row.
+    expect(markup).not.toMatch(/>\s*\d+\s+words\s*</)
+  })
+
+  it("links a DOI from a parsed Verbatim cite", () => {
+    const markup = render(
+      result({
+        cite_short: "Farquhar 17",
+        cite: "Farquhar 17 [Sebastian Farquhar, Research scientist at DeepMind, 2017, Global Priorities Project, https://doi.org/10.1287/isre.2021.0615]",
+        year: "2017",
+        html: "<p>Body.</p>",
+      }),
+    )
+
+    expect(markup).toContain('href="https://doi.org/10.1287/isre.2021.0615"')
+    expect(markup).toContain("doi.org/10.1287/isre.2021.0615")
+    expect(markup).toContain("Research scientist at DeepMind")
+  })
+
   it("offers to open the source page and pull its full article when the cite has a URL", () => {
     const url = "https://www.foreignaffairs.com/articles/deterrence-2024"
     const markup = render(result({ cite: `Smith, John. 2024. Example Title. Foreign Affairs. ${url}, accessed 7-12-24` }))

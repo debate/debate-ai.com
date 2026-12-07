@@ -81,6 +81,11 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
   { name: "result", group: "records" },
   { name: "result_key", group: "records" },
   { name: "result_value", group: "records" },
+  // Historical Tabroom scrape cache (Admin → Imports → Scrape Tabroom history).
+  { name: "tabroom_historical_seasons", group: "records" },
+  { name: "tabroom_historical_tournaments", group: "records" },
+  { name: "tabroom_historical_payloads", group: "records", pageSize: 50 },
+  { name: "tabroom_historical_sync", group: "records" },
 
   // Judges — scraped paradigms and the Tabroom judge rows.
   { name: "judge_paradigms", group: "judges", pageSize: 100 },

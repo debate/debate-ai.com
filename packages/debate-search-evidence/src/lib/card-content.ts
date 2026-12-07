@@ -12,8 +12,18 @@
  * exactly once. They are React-free so the de-duplication rules can be unit
  * tested without rendering the panel.
  *
+ * Cite chrome mirrors the Synergy References panel layout as closely as this
+ * surface allows: short authors + year tick, an em-dash qualification, then a
+ * full citation line with a DOI/source link — not the raw Verbatim dump with
+ * braces, cutters and word-count clutter.
+ *
  * @module lib/card-content
  */
+
+import {
+  parseCaselistCites,
+  type ParsedCite,
+} from "@debate-ai/card-parser/src/extractors/caselist-cites"
 
 /** Block-level tags a card's markup opens with before its body begins. */
 const LEADING_BLOCK_TAGS = ["h1", "h2", "h3", "h4", "h5", "h6", "p", "div", "section", "header"];
@@ -107,6 +117,103 @@ export function citationDetail(cite: string | undefined, authorLine: string): st
   const normalizedAuthor = normalizeText(authorLine);
   if (!normalizedAuthor) return trimmed;
   return normalizedAuthor.includes(normalizedCite) ? "" : trimmed;
+}
+
+/** Structured cite chrome for the Shared Cites quote panel. */
+export interface StructuredCardCite {
+  /** Surname(s) from the short cite, e.g. `Wambsganss et al.`. */
+  authors: string
+  /** Two-digit year tick shown beside the authors (`24`). */
+  yearTick: string
+  /** `Authors yy` line used for de-duplicating the card body. */
+  who: string
+  /** Qualification after the em dash, without a trailing period. */
+  qualification: string
+  /** Full citation prose (author, year, source) without the raw short-cite dump. */
+  citation: string
+  /** Source URL when the parser found one. */
+  url?: string
+  /** Compact label for a DOI link (`doi.org/10.…`), else the hostname. */
+  linkLabel?: string
+  /** Whether the regex parser produced this structure. */
+  parsed: boolean
+}
+
+/** Host label for a cite URL; DOI links keep the `doi.org/10.…` path. */
+export function citeLinkLabel(url: string): string {
+  try {
+    const parsed = new URL(url)
+    const host = parsed.hostname.replace(/^www\./, "")
+    if (/doi\.org$/i.test(host)) {
+      const path = parsed.pathname.replace(/\/+$/, "")
+      return path && path !== "/" ? `doi.org${path}` : host
+    }
+    return host
+  } catch {
+    return url
+  }
+}
+
+function structuredFromParsed(cite: ParsedCite, yearHint?: string): StructuredCardCite {
+  const yearTick =
+    extractYear(yearHint, cite.shortYear, cite.year) ||
+    (cite.shortYear.length === 4 ? cite.shortYear.slice(2) : cite.shortYear)
+  const who = [cite.authors, yearTick].filter(Boolean).join(" ")
+  const qualification = (cite.qualifications ?? "").replace(/\.$/, "").trim()
+  const citationBits = [
+    cite.authorFull && normalizeText(cite.authorFull) !== normalizeText(cite.authors) ? cite.authorFull : undefined,
+    cite.year,
+    cite.source,
+  ].filter(Boolean) as string[]
+  // Fall back to a cleaned bracket when nothing else structured out.
+  const citation =
+    citationBits.join(". ").replace(/\.\s*\./g, ".") ||
+    (cite.bracket && normalizeText(cite.bracket) !== normalizeText(who) ? cite.bracket : "")
+  return {
+    authors: cite.authors,
+    yearTick,
+    who,
+    qualification,
+    citation,
+    url: cite.url,
+    linkLabel: cite.url ? citeLinkLabel(cite.url) : undefined,
+    parsed: true,
+  }
+}
+
+/**
+ * Turns a Shared Cites `cite` / `cite_short` pair into References-style lines.
+ *
+ * Prefers {@link parseCaselistCites} so Verbatim `[…]` and curly-brace `{…}`
+ * dumps become `Authors yy — quals` plus a full citation + DOI link. Unparseable
+ * strings fall back to the older author/year split so the panel still renders.
+ *
+ * @param cite - Full citation from the index (may be a Verbatim dump).
+ * @param citeShort - Short citation already projected for the list row.
+ * @param year - Indexed year when present.
+ */
+export function structureCardCite(
+  cite: string | undefined,
+  citeShort: string | undefined,
+  year?: string | number | null,
+): StructuredCardCite {
+  const full = (cite ?? "").trim()
+  const short = (citeShort ?? "").trim()
+  const parsed = parseCaselistCites(full || short).cites[0]
+  if (parsed) return structuredFromParsed(parsed, year == null ? undefined : String(year))
+
+  const authors = extractAuthor(short || full)
+  const yearTick = extractYear(year, short, full)
+  const who = [authors, yearTick].filter(Boolean).join(" ")
+  const detail = citationDetail(full || short, who)
+  return {
+    authors: authors || who,
+    yearTick,
+    who,
+    qualification: "",
+    citation: detail,
+    parsed: false,
+  }
 }
 
 /**
