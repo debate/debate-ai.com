@@ -122,15 +122,10 @@ describe("rendering edge cases", () => {
     expect(email.text).not.toContain("TOC —");
   });
 
-  it("digest greets by first name only and trims whitespace", async () => {
-    const email = await renderEmail("digest", { name: "  Morgan   Patel ", videos: [{ title: "v", href: "/v" }] });
-    expect(email.html).toContain("Morgan, here&#x27;s what&#x27;s new");
-    expect(email.html).not.toContain("Patel");
-  });
-
-  it("digest falls back to a generic greeting for a blank name", async () => {
-    const email = await renderEmail("digest", { name: "   " });
+  it("digest uses a name-free opener", async () => {
+    const email = await renderEmail("digest", { videos: [{ title: "v", href: "/v" }] });
     expect(email.text).toContain("Here's what's new");
+    expect(email.html).not.toMatch(/,\s*here(?:&#x27;|')s what(?:&#x27;|')s new/);
   });
 
   it("digest with no content still renders the browse and add-more sections", async () => {

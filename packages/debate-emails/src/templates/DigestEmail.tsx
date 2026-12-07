@@ -13,8 +13,6 @@ export interface DigestEmailItem {
 }
 
 export interface DigestEmailProps {
-  /** The reader's display name. */
-  name?: string;
   baseUrl?: string;
   /** Newest Topic Starter files. An empty list drops the section. */
   files?: DigestEmailItem[];
@@ -67,7 +65,6 @@ function DigestSection({ heading, items, baseUrl }: { heading: string; items: Di
  * the sender only has to skip the email when every content section is empty.
  */
 export function DigestEmail({
-  name,
   baseUrl,
   files = [],
   videos = [],
@@ -75,7 +72,6 @@ export function DigestEmail({
   drills = [],
   periodLabel,
 }: DigestEmailProps) {
-  const firstName = name?.trim().split(/\s+/)[0];
   const sections = [
     { heading: "New files", items: files },
     { heading: "New videos", items: videos },
@@ -90,7 +86,7 @@ export function DigestEmail({
       baseUrl={baseUrl}
       footerNote="You get this digest every week. Turn it off any time under Settings → Notifications → Digest."
     >
-      <EmailHeading>{firstName ? `${firstName}, here's what's new` : "Here's what's new"}</EmailHeading>
+      <EmailHeading>Here's what's new</EmailHeading>
       <EmailText>
         {periodLabel ? `What was added to ${APP_NAME} (${periodLabel}).` : `What was added to ${APP_NAME} recently.`}
       </EmailText>
@@ -115,7 +111,6 @@ export function DigestEmail({
 }
 
 DigestEmail.PreviewProps = {
-  name: "Morgan Patel",
   periodLabel: "Nov 24 – Dec 1",
   files: [
     { title: "Aff — Tax Reform Advantage", href: "/vcx27/aff/tax-reform-advantage", detail: "Policy · 42 cards" },
