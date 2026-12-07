@@ -36,7 +36,7 @@ import { EditorSettingsPanel } from "../EditorSettingsPanel"
  */
 export function DebateEditorSettingsPanel() {
   return (
-    <div className="h-full bg-background">
+    <div className="h-full min-h-0 overflow-hidden bg-background">
       <EditorSettingsPanel
         sidebarHeader={
           <div className="flex items-center gap-1.5 mb-3">
