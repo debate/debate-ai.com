@@ -83,7 +83,7 @@ export function TournamentHeatmap({
           Recent &amp; upcoming · marker size scales with teams (registered schools)
         </p>
         <div role="group" aria-label="Filter heatmap by format" className="flex flex-wrap gap-1">
-          <FormatChip label="All formats" pressed={format === null} onClick={() => setFormat(null)} />
+          <FormatChip label="All" pressed={format === null} onClick={() => setFormat(null)} />
           {TOP_FORMATS.map((f) => (
             <FormatChip key={f.id} label={f.label} pressed={format === f.id} onClick={() => setFormat(f.id)} />
           ))}
