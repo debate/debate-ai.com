@@ -74,7 +74,7 @@ describe("loadUserUsagePage", () => {
     });
 
     const { users } = await loadUserUsagePage(db, { page: 1, limit: 10, sort: "name", dir: "asc" });
-    const byId = Object.fromEntries(users.map((row) => [row.id, row]));
+    const byId = Object.fromEntries(users.map((row: { id: string }) => [row.id, row]));
     expect(byId.a).toMatchObject({ colorTheme: "cyberpunk", themeMode: "dark", fontFamily: "inter" });
     expect(byId.b).toMatchObject({ colorTheme: null, themeMode: null, fontFamily: null });
 
