@@ -7,7 +7,7 @@ on purpose, so they could never reach the account-synced Favorites list (`user_s
 sync: #2586 has merged; its follow-ups are open as PR #2602 (Restore), #2596 (admin-dashboard tests) and #2595
 (per-tool export). PR #2598 also edits `GlobalCommandPalette`, in the Saved work code, not the tool rows.)
 
-- [ ] **Star any tool from the Ctrl/Cmd-K palette** (branch `claude/gifted-babbage-4whty8`, started 2026-12-07):
+- [ ] **Star any tool from the Ctrl/Cmd-K palette** (branch `claude/gifted-babbage-4whty8`, PR #2605, started 2026-12-07):
       every catalog tool row (Favorites, Recent, catalog groups, typed results) ends with `PaletteFavoriteStar`;
       clicking it toggles the favorite without opening the tool, and Ctrl/Cmd-D toggles the selected row. A polite
       status region says what happened, including "Favorites are full" at `MAX_FAVORITE_TOOLS`. Pure helpers in
@@ -20,7 +20,12 @@ sync: #2586 has merged; its follow-ups are open as PR #2602 (Restore), #2596 (ad
             `global-command-palette-star.test.tsx` (5); the existing palette tests still pass (35 files / 373 tests).
       - [x] Docs: `features/app-ui.mdx` (new paragraph), dev-docs `packages/debate-webview.mdx` (new paragraph; the
             Known gap now covers only `?section=` tools).
-      - [ ] Verification and PR: see below.
+      - [x] `bun run typecheck` (36/36) and `bun run build` (6/6) pass. `bun run test`: 40 failed tests in 30 files,
+            none in the changed files: the known journal/docs, help-docs, videos sidebar, webview `routes` / dock menu /
+            readme-media / admin-dashboard, `workspace-imports` and rankings failures, plus `practice-vs-ai`
+            `topic-picker`, videos `team-label` and `webview-admin` `admin-dashboard`, which also fail on `origin/master`
+            (`5a59d503b`). No lint script is configured.
+      - [ ] PR review (PR #2605).
 - [ ] Follow-up: tools whose catalog href has a query (`/coaching?section=ai-coach|calendar|laptopless|materials|programs`,
       `/research?section=level`) still can't be starred, because `isValidToolHref` (client and `/api/settings`) accepts
       plain paths only. Allowing one `?section=<slug>` needs the validator, the server patch and `filterKnownFavoriteTools`
