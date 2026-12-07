@@ -1,3 +1,28 @@
+# Account data & tool integration (scheduled run, 2026-12-07 f)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+PR #2542 (merged 2026-12-07) removed Settings → Saved to your account and its Manage links, so the open Manage-link
+follow-ups are closed below as moot rather than rebuilt. This run takes the open dev-setup follow-up from the
+2026-12-07 entry: a fresh clone's `bun run typecheck` / `bun run test` fail until the rankings submodule is fetched.
+
+- [x] **Setup docs fetch the rankings submodule** (branch `claude/gifted-babbage-7dfa7w`, started 2026-12-07):
+      dev-docs `setup/local-development.md` gets a first step (`git submodule update --init`, then `bun install`)
+      that says why `packages/debate-rankings-sync-data` is needed, what fails without it, `--recurse-submodules`,
+      and that a `git0` snapshot can't fetch it. `CONTRIBUTING.md`'s clone block gets the same line.
+      - [x] Acceptance: both setup docs init submodules before `bun install`; the dev-docs page names every
+            `.gitmodules` path, so a new submodule fails the test until it is documented.
+      - [x] Tests: new `packages/debate-help-docs/test/setup-submodules.test.ts` (6; the 3 doc checks fail without
+            the change).
+      - [x] `bun run typecheck` (35/35) and `bun run build` (6/6) pass. `bun run test`: 37 failed tests in 29 files,
+            the same 37 as before the change — the known journal/docs, help-docs journal, videos, rankings
+            `package-exports`, `workspace-imports` failures, and every `apps/debate-browser-ext` file (that app is
+            outside the workspace, so a root `bun install` doesn't install its deps).
+      - [ ] PR review and merge.
+- [ ] Follow-up (pre-existing on master): `debate-rankings/test/package-exports.test.ts` expects
+      `./src/leaderboard/profile/SchoolStrengthRankDialog` exports that `package.json` doesn't list, and
+      `workspace-imports.test.ts` flags `debate-tournaments` imports of `@debate-ai/tabroom/indexcards/…` and
+      `…/types/src/utils.js` files that don't exist on disk. Each needs its package owner.
+
 # Account data & tool integration (scheduled run, 2026-12-07 e)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -75,7 +100,8 @@ is closed as not needed, see that entry.)
             the changed files — the pre-existing journal-content, docs, videos sidebar, routes, readme-media and
             `storage-key-coverage` failures (spot-checked two on the base commit: same failures).
       - [x] Reviewed and merged (PR #2537). Workers Builds and Vitest were red on the PR and on `master` alike.
-- [ ] Follow-up (remaining from the 2026-12-06 i follow-up): multi-collection tools (Prep, the video library,
+- [x] Closed 2026-12-07 (f run), not needed: PR #2542 (merged) removed Settings → Saved to your account and every
+      Manage link, so there is no list left to link to. Was: multi-collection tools (Prep, the video library,
       Coaching) and SQL items across several lists (`/debate` flows + rounds, `/practice/debates`) still get no
       Manage link; needs either a per-tool "primary list" choice (product call) or opening several lists at once.
 
@@ -107,10 +133,10 @@ master was merged into the branch and is restored here.)
       - [x] `bun run typecheck` (33/33) and `bun run build` (5/5) pass. CI's Vitest failures (26 files) are the same
             list as on the base `82389cd`, and Workers Builds is red there too.
       - [x] Reviewed and merged (PR #2536).
-- [ ] Follow-up: `JudgeDecisionPanel`'s deep link (`debate-practice-drills`) and `SpeechSendLogPanel`
+- [x] Follow-up (done by PR #2552, see the 2026-12-07 d entry): `JudgeDecisionPanel`'s deep link (`debate-practice-drills`) and `SpeechSendLogPanel`
       (`debate-webview`) still say "may still be syncing" before the sync settles; each can read
       `useToolRecordPullStatus` / `tool-record-pull-state` the same way.
-- [ ] Follow-up (pre-existing on master): `storage-key-coverage.test.ts` fails on `onlineDebates`, which isn't
+- [x] Follow-up (done by PR #2559, see the 2026-12-07 e entry): `storage-key-coverage.test.ts` fails on `onlineDebates`, which isn't
       classified as synced or device-local; needs an owner's call on where that store belongs.
 
 # Account data & tool integration (scheduled run, 2026-12-07)
@@ -137,7 +163,7 @@ PR #2528 has `CoachMaterialsPanel`, and PR #2529 the deleted-doc follow-up.
 - [x] Follow-up (done by PR #2536, see the 2026-12-07 c entry): `VulnerabilityChartsPanel` (`?outcomeRound=`) and `FlowSummariesPanel` (`/summaries?round=`) still
       show their note before the shared tool-record sync (`debate-search-evidence` `account-sync`) settles — it has
       no completion signal a panel can read. Needs that sync to expose a "first pull finished" event or promise.
-- [ ] Follow-up: `bun run test` needs `git submodule update --init` (`packages/debate-rankings-sync-data`), else
+- [x] Follow-up (done by the 2026-12-07 f run, see that entry): `bun run test` needs `git submodule update --init` (`packages/debate-rankings-sync-data`), else
       ~280 more files fail to resolve `debate-rankings` imports; worth a note in the dev-docs setup page.
 
 # Account data & tool integration (scheduled run, 2026-12-06 o)
@@ -162,7 +188,7 @@ note shows before the account merge settles" for coach materials. (Also synced: 
             `packages/debate-rankings-sync-data` git submodule isn't initialized (every typecheck error is a missing
             `debate-rankings-sync-data/config/*.json` import); no failure is in `debate-speech-writer`.
       - [x] Reviewed and merged (PR #2528).
-- [ ] Follow-up (remaining from #2522's follow-up): the outcome-chart (`VulnerabilityChartsPanel`) and
+- [x] Follow-up (done by PRs #2532 and #2536): the outcome-chart (`VulnerabilityChartsPanel`) and
       practice-rounds deep links in `debate-practice-drills` keep their own `useLinkedItem` copy without
       `settled` / `pending`; each needs its sync hook to expose `settled` and the hook copy to take it, as
       `debate-round`'s does.
@@ -201,9 +227,9 @@ takes a new slice of "surface tools in the UI": a tool's storage row had no path
             and the Workers build failure are the same on `master`.
       - [x] Reviewed and merged (PR #2511). The tracker entry was lost in the branch's master merge (34f48e16) and is
             restored here.
-- [ ] Follow-up: tool pages (e.g. `ToolPageHeader`) could link to their own Manage list with
+- [x] Closed 2026-12-07 (f run), not needed: PR #2542 removed the Manage lists. Was: tool pages (e.g. `ToolPageHeader`) could link to their own Manage list with
       `buildSavedDataManageHref`; needs a design call on where in the header it sits.
-- [ ] Follow-up: multi-collection tools (Prep, the video library, Coaching) and SQL-table tools get no Manage link.
+- [x] Closed 2026-12-07 (f run): PR #2542 removed the Manage links. Was: multi-collection tools (Prep, the video library, Coaching) and SQL-table tools get no Manage link.
       → SQL tools with one list taken by the 2026-12-07 b run; the rest is tracked there.
       Mapping a tool href to its More saved work keys (`SAVED_SQL_TOOLS` hrefs on the server) or opening several Tool
       data lists at once would cover them.
@@ -314,8 +340,8 @@ dev-docs Known gap "account settings are only in Export all":
             `settings-saved-data-settings-export-route.test.ts`, `saved-data-section.test.tsx`.
       - [x] Docs: `features/app-ui.mdx`, dev-docs `setup/app-schema.md` (Known gap narrowed).
       - [x] Reviewed and merged (PR #2489).
-- [ ] Follow-up: a settings-only export could be offered from the Settings page header (next to theme/fonts) as
-      well as from Saved to your account; needs a design call on where account-wide actions live.
+- [ ] Follow-up: a settings-only export could be offered from the Settings page header (next to theme/fonts);
+      PR #2542 removed the Saved to your account copy, so it now has no home in the UI; needs a design call on where account-wide actions live.
 
 # Account data & tool integration (scheduled run, 2026-12-06 c)
 

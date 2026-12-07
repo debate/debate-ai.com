@@ -10,7 +10,21 @@ Local development runs the real Worker runtime: `@cloudflare/vite-plugin` (in
 `wrangler.jsonc`. D1, KV and R2 are simulated on disk under `apps/debate-ai.com/.wrangler/state`
 (gitignored). Nothing reaches your Cloudflare account.
 
-1. **Create the local database schema** (once, and again after schema changes; see
+1. **Fetch the rankings data submodule and install** (once per clone):
+
+   ```bash
+   git submodule update --init   # packages/debate-rankings-sync-data
+   bun install
+   ```
+
+   `packages/debate-rankings-sync-data` is a git submodule (see `.gitmodules`) holding the
+   ranking CSVs and config JSON that `@debate-ai/rankings` imports. A plain `git clone` leaves
+   it empty, and then `bun run typecheck` fails on missing `debate-rankings-sync-data/config/*.json`
+   imports and `bun run test` fails a few hundred files that resolve `@debate-ai/rankings`.
+   Clone with `git clone --recurse-submodules` to skip this step. A `git0` snapshot has no git
+   history, so it can't fetch the submodule; use a real clone to run the tests.
+
+2. **Create the local database schema** (once, and again after schema changes; see
    [Database setup](./database.md)):
 
    ```bash
@@ -20,13 +34,13 @@ Local development runs the real Worker runtime: `@cloudflare/vite-plugin` (in
    bun run db:migrate:d1 -- --local
    ```
 
-2. **Optionally seed data:**
+3. **Optionally seed data:**
 
    ```bash
    bun run db:seed:tournaments   # demo Tabroom tournament (packages/debate-tournaments/seed/demo.sql)
    ```
 
-3. **Add local secrets** in `apps/debate-ai.com/.dev.vars` (gitignored, `KEY="value"` lines).
+4. **Add local secrets** in `apps/debate-ai.com/.dev.vars` (gitignored, `KEY="value"` lines).
    Wrangler also reads `.env` in that folder when `.dev.vars` is absent; `.env*` is gitignored
    too. Nothing is required to boot: `BETTER_AUTH_SECRET` falls back to a development string
    and each missing key turns one feature off. Typical minimum for a useful dev setup:
@@ -37,14 +51,14 @@ Local development runs the real Worker runtime: `@cloudflare/vite-plugin` (in
    OPENROUTER_API_KEY="<your key>"      # or ANTHROPIC_API_KEY, for the AI features
    ```
 
-4. **Start the dev server** from the repo root:
+5. **Start the dev server** from the repo root:
 
    ```bash
    bun run dev:web     # just the web app, http://localhost:3000
    bun run dev         # every package's dev task through turbo
    ```
 
-5. **Run the production Worker locally** before deploying:
+6. **Run the production Worker locally** before deploying:
 
    ```bash
    cd apps/debate-ai.com
