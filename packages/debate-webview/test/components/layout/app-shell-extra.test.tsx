@@ -158,6 +158,20 @@ describe("AppShell", () => {
     expect(present("CategoryDock")).toBe(true)
   })
 
+  it("locks outer Y overflow on /settings above the stacked-sidebar breakpoint", () => {
+    state.pathname = "/settings"
+    mount(
+      <AppShell>
+        <p>settings</p>
+      </AppShell>,
+    )
+    const scroller = document.querySelector("[data-app-scroller]")!
+    // Pane-internal scroll only at desktop/tablet widths; ≤640px the page
+    // grows with a stacked sidebar and needs the outer scroller again.
+    expect(scroller.className).toMatch(/\boverflow-y-hidden\b/)
+    expect(scroller.className).toMatch(/\bmax-\[640px\]:overflow-y-auto\b/)
+  })
+
   it("renders the framed variant without the dock, sidebar and player", () => {
     state.framed = true
     mount(
