@@ -13,7 +13,7 @@ import {
   describeClose,
   describeSource,
   formatPercent,
-  formatPoints,
+  formatStake,
   quoteBet,
   type PredictionMarket,
   type PredictionWallet,
@@ -37,18 +37,31 @@ export interface MarketCardProps {
   onChanged: () => void;
 }
 
+/** Stake field → integer units the API expects (points, or cents for usd). */
+function stakeUnits(raw: string, currency: PredictionMarket["currency"]): number | null {
+  if (currency === "usd") {
+    const dollars = Number(raw);
+    if (!Number.isFinite(dollars) || dollars <= 0) return null;
+    const cents = Math.round(dollars * 100);
+    return cents >= 1 ? cents : null;
+  }
+  const points = Number(raw);
+  return Number.isInteger(points) && points >= 1 ? points : null;
+}
+
 export function MarketCard({ market, wallet, now, onChanged }: MarketCardProps) {
   const open = market.status === "open" && market.closesAt > now;
+  const currency = market.currency ?? "play";
   const [outcomeId, setOutcomeId] = useState(market.outcomes[0]?.id ?? "");
-  const [stake, setStake] = useState("50");
+  const [stake, setStake] = useState(currency === "usd" ? "1.00" : "50");
   const [busy, setBusy] = useState<"bet" | "settle" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [settleOutcome, setSettleOutcome] = useState("");
 
-  const stakeValue = Number(stake);
+  const stakeValue = stakeUnits(stake, currency);
   const quote = useMemo(() => {
     const index = market.outcomes.findIndex((outcome) => outcome.id === outcomeId);
-    if (index === -1 || !Number.isInteger(stakeValue) || stakeValue < 1) return null;
+    if (index === -1 || stakeValue === null) return null;
     return quoteBet(
       market.outcomes.map((outcome) => outcome.shares),
       market.liquidity,
@@ -61,6 +74,7 @@ export function MarketCard({ market, wallet, now, onChanged }: MarketCardProps) 
 
   async function handleBet(event: FormEvent) {
     event.preventDefault();
+    if (stakeValue === null) return;
     setBusy("bet");
     setError(null);
     try {
@@ -93,7 +107,7 @@ export function MarketCard({ market, wallet, now, onChanged }: MarketCardProps) 
           <span className="rounded-full bg-primary/10 px-2 py-0.5 text-primary">{KIND_LABELS[market.kind]}</span>
           <span>{market.status === "open" ? describeClose(market.closesAt, now) : market.status === "void" ? "voided" : "settled"}</span>
           <span aria-hidden="true">·</span>
-          <span>{formatPoints(market.volume)} staked</span>
+          <span>{formatStake(market.volume, currency)} staked</span>
         </div>
         <h3 className="text-sm font-semibold leading-snug">{market.title}</h3>
         {market.description ? <p className="text-xs text-muted-foreground">{market.description}</p> : null}
@@ -122,7 +136,7 @@ export function MarketCard({ market, wallet, now, onChanged }: MarketCardProps) 
                 <span className="flex shrink-0 items-center gap-2 tabular-nums">
                   {held ? (
                     <span className="text-xs text-muted-foreground">
-                      you: {held.shares.toFixed(1)} sh / {formatPoints(held.staked)}
+                      you: {held.shares.toFixed(1)} sh / {formatStake(held.staked, currency)}
                     </span>
                   ) : null}
                   <span className="font-semibold">{formatPercent(outcome.price)}</span>
@@ -137,7 +151,7 @@ export function MarketCard({ market, wallet, now, onChanged }: MarketCardProps) 
         <p className="text-xs text-muted-foreground">
           {market.status === "void" ? "Voided — every stake was refunded." : `Won by ${winner?.label ?? "—"}.`}{" "}
           {market.resolutionNote}
-          {market.payout !== null ? ` You got back ${formatPoints(market.payout)}.` : ""}
+          {market.payout !== null ? ` You got back ${formatStake(market.payout, currency)}.` : ""}
         </p>
       ) : null}
 
@@ -160,21 +174,21 @@ export function MarketCard({ market, wallet, now, onChanged }: MarketCardProps) 
               ))}
             </select>
             <label className="sr-only" htmlFor={`bet-stake-${market.id}`}>
-              Stake in points
+              {currency === "usd" ? "Stake in dollars" : "Stake in points"}
             </label>
             <input
               id={`bet-stake-${market.id}`}
               type="number"
-              min={1}
-              max={wallet.balance}
-              step={1}
+              min={currency === "usd" ? 0.01 : 1}
+              max={currency === "usd" ? wallet.balance / 100 : wallet.balance}
+              step={currency === "usd" ? 0.01 : 1}
               value={stake}
               onChange={(event) => setStake(event.target.value)}
               className={cn(inputClass, "h-8 tabular-nums")}
             />
             <button
               type="submit"
-              disabled={busy !== null || !quote || stakeValue > wallet.balance}
+              disabled={busy !== null || !quote || stakeValue === null || stakeValue > wallet.balance}
               className={cn(pillButton, "bg-primary text-primary-foreground hover:opacity-90")}
             >
               {busy === "bet" ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Coins className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -184,7 +198,7 @@ export function MarketCard({ market, wallet, now, onChanged }: MarketCardProps) 
           {quote ? (
             <p className="text-xs text-muted-foreground tabular-nums">
               Buys {quote.shares.toFixed(1)} shares at {formatPercent(quote.averagePrice)} each; pays{" "}
-              {formatPoints(quote.payoutIfWin)} if it wins (moves the price to {formatPercent(quote.priceAfter)}).
+              {formatStake(quote.payoutIfWin, currency)} if it wins (moves the price to {formatPercent(quote.priceAfter)}).
             </p>
           ) : null}
         </form>

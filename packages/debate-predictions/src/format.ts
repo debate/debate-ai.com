@@ -5,7 +5,7 @@
  * @module debate-predictions/format
  */
 
-import type { MarketKind, MarketSource } from "./types";
+import type { MarketCurrency, MarketKind, MarketSource } from "./types";
 
 /** A price (0–1) as a whole percentage, never showing a live outcome as 0% or 100%. */
 export function formatPercent(price: number): string {
@@ -18,6 +18,18 @@ export function formatPercent(price: number): string {
 /** Points with thousands separators. */
 export function formatPoints(points: number): string {
   return `${Math.floor(points).toLocaleString("en-US")} pts`;
+}
+
+/** Whole US cents as `$12.50`. */
+export function formatCents(cents: number): string {
+  const sign = cents < 0 ? "-" : "";
+  const abs = Math.abs(Math.floor(cents));
+  return `${sign}$${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, "0")}`;
+}
+
+/** Stake / balance / volume in the market's units. */
+export function formatStake(amount: number, currency: MarketCurrency): string {
+  return currency === "usd" ? formatCents(amount) : formatPoints(amount);
 }
 
 /** "closes in 3h", "closes in 2d", "closed". */

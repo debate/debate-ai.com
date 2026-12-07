@@ -16,6 +16,7 @@ vi.mock("../../src/client", () => ({
   createMarket: api.createMarket,
   placeBet: vi.fn(),
   resolveMarket: vi.fn(),
+  startPredictionTopUp: vi.fn(),
 }))
 
 const market = (over: Partial<PredictionMarket> = {}): PredictionMarket => ({
@@ -23,6 +24,7 @@ const market = (over: Partial<PredictionMarket> = {}): PredictionMarket => ({
   title: "Who wins octas?",
   kind: "debate",
   status: "open",
+  currency: "play",
   closesAt: Math.floor(Date.now() / 1000) + 3600,
   description: "",
   createdAt: 0,
@@ -48,7 +50,10 @@ const signedIn: PredictionBoardResponse["viewer"] = { id: "u1", name: "Me", imag
 
 const board = (over: Partial<PredictionBoardResponse> = {}): PredictionBoardResponse => ({
   viewer: signedIn,
-  wallet: { balance: 1000, grantedAt: 0 },
+  currency: "play",
+  wallet: { balance: 1000, grantedAt: 0, currency: "play" },
+  topUps: [],
+  topUpsEnabled: false,
   markets: [],
   leaders: [],
   ...over,
@@ -96,9 +101,32 @@ describe("PredictionMarketsPanel", () => {
     await flush()
     expect(document.querySelector('a[href="/login"]')?.textContent).toBe("Sign in")
     expect(bodyText()).toContain("to get your 1,000 points")
+    expect(bodyText()).toContain("Play money")
+    expect(bodyText()).toContain("Real money")
     expect(() => button("Open a market")).toThrow()
     expect(bodyText()).toContain("No markets opened by members here yet.")
     expect(bodyText()).not.toContain("Open the first one.")
+  })
+
+  it("switches to real money and shows the $10 top-up", async () => {
+    api.fetchBoard.mockImplementation(async (currency = "play") =>
+      currency === "usd"
+        ? board({
+            currency: "usd",
+            wallet: { balance: 1000, grantedAt: 0, currency: "usd" },
+            topUps: [{ id: "usd-10", amountCents: 1000, label: "$10" }],
+            topUpsEnabled: true,
+          })
+        : board(),
+    )
+    mount(<PredictionMarketsPanel />)
+    await flush()
+    click(button("Real money"))
+    await flush()
+    expect(api.fetchBoard).toHaveBeenCalledWith("usd")
+    expect(bodyText()).toContain("Your wallet")
+    expect(bodyText()).toContain("$10.00")
+    expect(button("Add $10")).toBeTruthy()
   })
 
   it("tells a guest they can only watch", async () => {
