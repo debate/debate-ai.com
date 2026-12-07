@@ -20,12 +20,12 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-async function mount() {
+async function mount(manage: string | null = null) {
   const { SavedDataSection } = await import("../../../src/components/settings/sections/SavedDataSection")
   const host = document.createElement("div")
   document.body.appendChild(host)
   const root = createRoot(host)
-  await act(async () => root.render(<SavedDataSection />))
+  await act(async () => root.render(<SavedDataSection manage={manage} />))
   return host
 }
 
@@ -596,5 +596,85 @@ describe("SavedDataSection More saved work manage", () => {
       expect(manageListUrl("pinnedDebates", 25, " r1 ", TOOL_DATA_BASE)).toBe("/api/settings/saved-data/tools/pinnedDebates?offset=25&q=r1")
       expect(removeToolDataHint("Pinned Debates")).toContain("open Pinned Debates")
     })
+  })
+})
+
+describe("SavedDataSection ?manage= deep link", () => {
+  const summary = {
+    total: 5,
+    items: [
+      { key: "docs", label: "Documents", count: 2 },
+      { key: "flows", label: "Flows", count: 0 },
+    ],
+    sqlTools: [{ key: "learnDecks", label: "Flashcard decks", count: 2 }],
+    tools: [{ collection: "flowSummaries", label: "Speech Summaries", count: 1 }],
+  }
+  const listed = (url: string) => ({
+    ok: true,
+    json: async () =>
+      url === "/api/settings/saved-data"
+        ? summary
+        : { items: [{ id: "r1", title: `Row from ${url}`, updatedAt: "2024-01-01T00:00:00.000Z", href: null }], hasMore: false, deletable: false },
+  })
+
+  it("opens the named Tool data collection's list once the counts load", async () => {
+    const fetchMock = vi.fn(async (url: string) => listed(url))
+    vi.stubGlobal("fetch", fetchMock)
+    const host = await mount("tools:flowSummaries")
+    expect(fetchMock).toHaveBeenCalledWith("/api/settings/saved-data/tools/flowSummaries")
+    const toggle = host.querySelector('button[aria-label="Hide saved Speech Summaries data"]')
+    expect(toggle?.getAttribute("aria-expanded")).toBe("true")
+    expect(host.querySelector("[data-saved-data-manage-missing]")).toBeNull()
+  })
+
+  it("opens a More saved work table and a work kind the same way", async () => {
+    let fetchMock = vi.fn(async (url: string) => listed(url))
+    vi.stubGlobal("fetch", fetchMock)
+    await mount("more:learnDecks")
+    expect(fetchMock).toHaveBeenCalledWith("/api/settings/saved-data/more/learnDecks")
+    document.body.innerHTML = ""
+    fetchMock = vi.fn(async (url: string) => listed(url))
+    vi.stubGlobal("fetch", fetchMock)
+    await mount("docs")
+    expect(fetchMock).toHaveBeenCalledWith("/api/settings/saved-data/docs")
+  })
+
+  it("says nothing is saved for an empty, unknown or malformed target, and opens no list", async () => {
+    for (const manage of ["flows", "tools:debateVideoFavorites", "more:nope", "admin:docs"]) {
+      document.body.innerHTML = ""
+      const fetchMock = vi.fn(async (url: string) => listed(url))
+      vi.stubGlobal("fetch", fetchMock)
+      const host = await mount(manage)
+      expect(host.querySelector("[data-saved-data-manage-missing]")?.textContent).toContain("Nothing from that tool")
+      // Only the counts and Recent work are fetched — no Manage list.
+      expect(fetchMock.mock.calls.map(([url]) => url).sort()).toEqual([
+        "/api/settings/saved-data",
+        "/api/settings/saved-data/recent",
+      ])
+    }
+  })
+
+  it("leaves every list closed without a manage value", async () => {
+    const fetchMock = vi.fn(async (url: string) => listed(url))
+    vi.stubGlobal("fetch", fetchMock)
+    const host = await mount()
+    expect(fetchMock).toHaveBeenCalledTimes(2) // the counts and Recent work only
+    expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/tools/"))
+    expect(host.querySelector("[data-saved-data-manage-missing]")).toBeNull()
+  })
+})
+
+describe("hasSavedDataManageList", () => {
+  it("needs a listable row with records", async () => {
+    const { hasSavedDataManageList } = await import("../../../src/components/settings/sections/SavedDataSection")
+    const summary = {
+      total: 3,
+      items: [{ key: "docs", label: "Documents", count: 1 }, { key: "notListable", label: "X", count: 4 }],
+      tools: [{ collection: "flowKeymap", label: "Shortcuts", count: 0 }],
+    }
+    expect(hasSavedDataManageList(summary, { section: "items", key: "docs" })).toBe(true)
+    expect(hasSavedDataManageList(summary, { section: "items", key: "notListable" })).toBe(false)
+    expect(hasSavedDataManageList(summary, { section: "tools", key: "flowKeymap" })).toBe(false)
+    expect(hasSavedDataManageList(summary, { section: "more", key: "learnDecks" })).toBe(false)
   })
 })

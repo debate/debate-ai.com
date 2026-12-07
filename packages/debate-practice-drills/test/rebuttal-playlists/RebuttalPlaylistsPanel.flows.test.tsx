@@ -2,8 +2,9 @@
 /**
  * @fileoverview The rest of the Rebuttal Playlists page: loading and failure
  * states, the rank ladder, level filters, opening a playlist and starting
- * drills (partner found or not, failures), every drill card state (writing,
- * coaching, waiting, judged), Debater Level XP for wins, and the progress chart.
+ * drills (partner found or not, failures), every drill card state (your turn —
+ * redo on the video page — turned in, recorded, waiting, judged), Debater Level
+ * XP for wins, and the progress chart.
  */
 
 import { createElement } from "react";
@@ -13,9 +14,8 @@ import { drillStatusLine, RebuttalPlaylistsPanel, type RebuttalPlaylistsPanelPro
 import { PlaylistProgressChart } from "../../src/rebuttal-playlists/ui/PlaylistProgressChart";
 import { REBUTTAL_PLAYLISTS } from "../../src/rebuttal-playlists/playlists";
 import type { RebuttalBoardResponse, RebuttalDrill } from "../../src/rebuttal-playlists/types";
-import { MAX_REBUTTAL_LENGTH } from "../../src/rebuttal-playlists/types";
 import { button, buttons } from "../helpers/dom";
-import { click, flush, mount, type, type Mounted } from "../helpers/mount";
+import { click, flush, mount, type Mounted } from "../helpers/mount";
 
 const community = vi.hoisted(() => ({ recordDebaterActivity: vi.fn() }));
 vi.mock("@debate-ai/community", () => community);
@@ -64,7 +64,11 @@ async function open(props: RebuttalPlaylistsPanelProps) {
 const text = () => mounted?.container.textContent ?? "";
 const alerts = () => Array.from(mounted?.container.querySelectorAll('[role="alert"]') ?? []).map((el) => el.textContent);
 const card = () => mounted!.container.querySelector('[data-testid="rebuttal-drill"]') as HTMLElement;
-const textarea = () => card().querySelector("textarea") as HTMLTextAreaElement;
+function link(root: HTMLElement, label: string): HTMLAnchorElement {
+  const found = Array.from(root.querySelectorAll("a")).find((el) => el.textContent?.trim() === label);
+  if (!found) throw new Error(`No link "${label}" in: ${root.textContent}`);
+  return found;
+}
 
 beforeEach(() => {
   localStorage.clear();
@@ -80,17 +84,17 @@ afterEach(async () => {
 describe("drillStatusLine", () => {
   it("says where a drill stands from the viewer's side", () => {
     const waiting = drill({ status: "waiting", vsAi: false, neg: seat("neg") });
-    expect(drillStatusLine(waiting)).toBe("Waiting for a partner to take Neg — write yours meanwhile.");
-    expect(drillStatusLine({ ...waiting, aff: seat("aff", { person: viewer, submitted: true }) })).toBe("Your rebuttal is in — waiting for a partner on the other side.");
+    expect(drillStatusLine(waiting)).toBe("Waiting for a partner to take Neg — redo yours meanwhile.");
+    expect(drillStatusLine({ ...waiting, aff: seat("aff", { person: viewer, submitted: true }) })).toBe("Your redo is in — waiting for a partner on the other side.");
     expect(drillStatusLine({ ...waiting, viewerSide: "neg", aff: seat("aff"), neg: seat("neg", { person: viewer }) })).toContain("take Aff");
 
     const writing = drill({ status: "writing", neg: seat("neg", { person: bob }) });
-    expect(drillStatusLine(writing)).toBe("Bob is writing — your turn.");
+    expect(drillStatusLine(writing)).toBe("Bob is redoing theirs — your turn.");
     expect(drillStatusLine({ ...writing, neg: seat("neg", { person: bob, submitted: true }) })).toBe("Bob has turned theirs in — your turn.");
-    expect(drillStatusLine({ ...writing, neg: seat("neg") })).toBe("Your partner is writing — your turn.");
+    expect(drillStatusLine({ ...writing, neg: seat("neg") })).toBe("Your partner is redoing theirs — your turn.");
     const mine = { ...writing, aff: seat("aff", { person: viewer, submitted: true }) };
-    expect(drillStatusLine(mine)).toBe("Waiting on Bob's rebuttal.");
-    expect(drillStatusLine({ ...mine, neg: seat("neg") })).toBe("Waiting on your partner's rebuttal.");
+    expect(drillStatusLine(mine)).toBe("Your redo is in — waiting on Bob's rebuttal.");
+    expect(drillStatusLine({ ...mine, neg: seat("neg") })).toBe("Your redo is in — waiting on your partner's rebuttal.");
 
     expect(drillStatusLine(drill({ status: "judging" }))).toBe("Both rebuttals are in — the AI judge is deciding.");
     expect(drillStatusLine(drill({ status: "complete", winnerSide: "aff" }))).toBe("You won this drill.");
@@ -301,7 +305,7 @@ describe("starting a drill", () => {
     await click(button(row(), "Vs AI"));
     await flush(async () => {});
     expect(startDrill).toHaveBeenCalledWith({ playlistId: PLAYLIST.id, videoId: VIDEO.videoId, side: "aff", partner: "ai" });
-    expect(text()).toContain("Drill started against the AI — write your rebuttal below.");
+    expect(text()).toContain("Drill started against the AI — redo the rebuttal on its round's video page (see Your drills below).");
     expect(mounted!.container.querySelector('[data-testid="rebuttal-drill"]')).toBeTruthy();
   });
 
@@ -336,98 +340,72 @@ describe("starting a drill", () => {
 });
 
 describe("a drill card", () => {
-  it("embeds the round on request and hides it again", async () => {
+  it("links Watch round to the round's video page, opened on the redo while it's the viewer's turn", async () => {
     await open({ loadBoard: async () => board([drill({ vsAi: true })]) });
     expect(text()).toContain(`${PLAYLIST.emoji} ${PLAYLIST.title} · You redo the Aff 2AR · vs AI`);
     expect(card().querySelector("iframe")).toBeNull();
-    await click(button(card(), "Watch round"));
-    const frame = card().querySelector("iframe")!;
-    expect(frame.getAttribute("src")).toBe(`https://www.youtube-nocookie.com/embed/${VIDEO.videoId}`);
-    expect(frame.getAttribute("title")).toBe(VIDEO.title);
-    await click(button(card(), "Hide round"));
-    expect(card().querySelector("iframe")).toBeNull();
+    expect(link(card(), "Watch round").getAttribute("href")).toBe(`/videos/watch/${VIDEO.videoId}?redo=d1`);
+    expect(link(card(), "Redo on the video page").getAttribute("href")).toBe(`/videos/watch/${VIDEO.videoId}?redo=d1`);
   });
 
   it("falls back to the drill's topic for a video that isn't on any playlist", async () => {
     await open({ loadBoard: async () => board([drill({ playlistId: "gone", videoId: "ZZZZZZZZZZZ", topic: "Some old round", vsAi: false })]) });
     expect(card().textContent).toContain("You redo the Aff 2AR");
+    expect(card().querySelector("p.truncate")?.textContent).toBe("Some old round");
     expect(card().textContent).not.toContain("vs AI");
     expect(card().textContent).not.toContain(PLAYLIST.title);
-    await click(button(card(), "Watch round"));
-    expect(card().querySelector("iframe")?.getAttribute("title")).toBe("Some old round");
+    expect(link(card(), "Watch round").getAttribute("href")).toBe("/videos/watch/ZZZZZZZZZZZ?redo=d1");
   });
 
-  it("keeps Turn in and the coach disabled until there is a draft, and the coach when none are left", async () => {
-    await open({ loadBoard: async () => board([drill({ moves: ["submit"] })]) });
-    expect(button(card(), "Turn in rebuttal").disabled).toBe(true);
-    expect(button(card(), "Ask the AI coach (3 left)").disabled).toBe(true);
-    await type(textarea(), "   ");
-    expect(button(card(), "Turn in rebuttal").disabled).toBe(true);
-    await type(textarea(), REBUTTAL);
-    expect(button(card(), "Turn in rebuttal").disabled).toBe(false);
-    expect(button(card(), "Ask the AI coach (3 left)").disabled).toBe(true);
-    expect(textarea().getAttribute("maxlength")).toBe(String(MAX_REBUTTAL_LENGTH));
+  it("URL-encodes the drill and video ids in its links", async () => {
+    await open({ loadBoard: async () => board([drill({ id: "a b/c", videoId: "v?1" })]) });
+    expect(link(card(), "Redo on the video page").getAttribute("href")).toBe("/videos/watch/v%3F1?redo=a%20b%2Fc");
   });
 
-  it("asks the coach for help on the draft and shows the answer", async () => {
-    const updateDrill = vi.fn(async () => ({ drill: drill({ aff: seat("aff", { person: viewer, coachLeft: 2 }) }), coach: { feedback: "1. Collapse to the link turn." } }));
-    const recordActivity = vi.fn();
-    await open({ loadBoard: async () => board([drill()]), updateDrill, recordActivity });
-    await type(textarea(), REBUTTAL);
-    await click(button(card(), "Ask the AI coach (3 left)"));
-    await flush(async () => {});
-    expect(updateDrill).toHaveBeenCalledWith("d1", { action: "coach", text: REBUTTAL });
-    expect(card().querySelector('[role="status"]')?.textContent).toContain("1. Collapse to the link turn.");
-    expect(textarea().value).toBe(REBUTTAL);
-    expect(button(card(), "Ask the AI coach (2 left)")).toBeTruthy();
-    expect(recordActivity).not.toHaveBeenCalled();
-  });
-
-  it("clears the coach note when the answer comes back empty", async () => {
-    const updateDrill = vi
-      .fn()
-      .mockResolvedValueOnce({ drill: drill(), coach: { feedback: "First tip" } })
-      .mockResolvedValueOnce({ drill: drill() });
-    await open({ loadBoard: async () => board([drill()]), updateDrill });
-    await type(textarea(), REBUTTAL);
-    await click(button(card(), "Ask the AI coach (3 left)"));
-    await flush(async () => {});
-    expect(card().textContent).toContain("First tip");
-    await click(button(card(), "Ask the AI coach (3 left)"));
-    await flush(async () => {});
-    expect(card().textContent).not.toContain("First tip");
-  });
-
-  it("turns in the rebuttal, shows it folded away, and records XP", async () => {
-    const turnedIn = drill({ aff: seat("aff", { person: viewer, submitted: true, text: REBUTTAL }), moves: [] });
-    const updateDrill = vi.fn(async () => ({ drill: turnedIn }));
-    const recordActivity = vi.fn();
-    await open({ loadBoard: async () => board([drill()]), updateDrill, recordActivity });
-    await type(textarea(), REBUTTAL);
-    await click(button(card(), "Turn in rebuttal"));
-    await flush(async () => {});
-    expect(updateDrill).toHaveBeenCalledWith("d1", { action: "submit", text: REBUTTAL });
-    expect(recordActivity).toHaveBeenCalledWith("rebuttal_redo", 1);
+  it("has no writing box, coach or Turn in button: the redo happens on the video page", async () => {
+    await open({ loadBoard: async () => board([drill({ moves: ["submit", "coach"] })]) });
     expect(card().querySelector("textarea")).toBeNull();
-    const details = card().querySelector("details")!;
+    expect(Array.from(card().querySelectorAll("button")).map((el) => el.textContent)).toEqual([]);
+    expect(card().querySelector('[data-testid="drill-redo-cta"]')?.textContent).toContain("Your Aff 2AR");
+  });
+
+  it("folds a typed rebuttal that was turned in away, without the redo prompt", async () => {
+    const recordActivity = vi.fn();
+    const turnedIn = drill({ aff: seat("aff", { person: viewer, submitted: true, text: REBUTTAL }), moves: [] });
+    await open({ loadBoard: async () => board([turnedIn]), recordActivity });
+    expect(card().querySelector('[data-testid="drill-redo-cta"]')).toBeNull();
+    const redone = card().querySelector('[data-testid="drill-redone"]')!;
+    expect(redone.textContent).toContain("Your Aff 2AR — turned in");
+    const details = redone.querySelector("details")!;
+    expect(details.querySelector("summary")?.textContent).toBe("Your rebuttal");
     expect(details.textContent).toContain(REBUTTAL);
     expect(details.open).toBe(false);
-    expect(card().textContent).toContain("Waiting on AI partner's rebuttal.");
+    expect(card().textContent).toContain("Your redo is in — waiting on AI partner's rebuttal.");
+    expect(link(card(), "Watch round").getAttribute("href")).toBe(`/videos/watch/${VIDEO.videoId}`);
+    expect(recordActivity).not.toHaveBeenCalledWith("rebuttal_redo", expect.anything());
   });
 
-  it("shows a failed update and keeps the draft", async () => {
-    const updateDrill = vi.fn().mockRejectedValueOnce(new Error("A rebuttal needs at least 80 characters.")).mockRejectedValueOnce("x");
-    const recordActivity = vi.fn();
-    await open({ loadBoard: async () => board([drill()]), updateDrill, recordActivity });
-    await type(textarea(), REBUTTAL);
-    await click(button(card(), "Turn in rebuttal"));
+  it("shows a recorded redo's transcript, folded away", async () => {
+    const recorded = drill({ aff: seat("aff", { person: viewer, submitted: true, recorded: true, text: "Spoken words." }), moves: [] });
+    await open({ loadBoard: async () => board([recorded]), recordActivity: vi.fn() });
+    const redone = card().querySelector('[data-testid="drill-redone"]')!;
+    expect(redone.textContent).toContain("Your Aff 2AR — redone (recorded)");
+    expect(Array.from(redone.querySelectorAll("summary")).map((el) => el.textContent)).toEqual(["Transcript of your recording"]);
+    expect(redone.textContent).toContain("Spoken words.");
+  });
+
+  it("shows a failed update and keeps the card's buttons usable", async () => {
+    const waiting = drill({ status: "waiting", vsAi: false, neg: seat("neg"), moves: ["use_ai", "cancel"] });
+    const updateDrill = vi.fn().mockRejectedValueOnce(new Error("The AI partner is busy.")).mockRejectedValueOnce("x");
+    await open({ loadBoard: async () => board([waiting]), updateDrill });
+    await click(button(card(), "Don't wait — debate the AI"));
     await flush(async () => {});
-    expect(alerts()).toEqual(["A rebuttal needs at least 80 characters."]);
-    expect(textarea().value).toBe(REBUTTAL);
-    expect(recordActivity).not.toHaveBeenCalled();
-    await click(button(card(), "Turn in rebuttal"));
+    expect(alerts()).toEqual(["The AI partner is busy."]);
+    expect(button(card(), "Don't wait — debate the AI").disabled).toBe(false);
+    await click(button(card(), "Cancel"));
     await flush(async () => {});
     expect(alerts()).toEqual(["Something went wrong."]);
+    expect(card().textContent).toContain("Waiting for a partner to take Neg");
   });
 
   it("lets a waiting starter switch to the AI or cancel", async () => {
@@ -514,13 +492,13 @@ describe("a drill card", () => {
 
   it("puts a drill's update at the top of the list", async () => {
     const a = drill({ id: "a" });
-    const b = drill({ id: "b", videoId: PLAYLIST.videos[1]!.videoId, topic: "Second" });
-    const updateDrill = vi.fn(async () => ({ drill: { ...b, status: "judging" as const, moves: [] } }));
+    const b = drill({ id: "b", videoId: PLAYLIST.videos[1]!.videoId, topic: "Second", status: "waiting", vsAi: false, neg: seat("neg"), moves: ["use_ai"] });
+    const updateDrill = vi.fn(async () => ({ drill: { ...b, status: "writing" as const, vsAi: true, neg: seat("neg", { person: AI }), moves: [] } }));
     await open({ loadBoard: async () => board([a, b]), updateDrill, recordActivity: vi.fn() });
     const second = Array.from(mounted!.container.querySelectorAll('[data-testid="rebuttal-drill"]'))[1] as HTMLElement;
-    await type(second.querySelector("textarea") as HTMLTextAreaElement, REBUTTAL);
-    await click(button(second, "Turn in rebuttal"));
+    await click(button(second, "Don't wait — debate the AI"));
     await flush(async () => {});
+    expect(updateDrill).toHaveBeenCalledWith("b", { action: "use_ai" });
     const order = Array.from(mounted!.container.querySelectorAll('[data-testid="rebuttal-drill"] p.truncate')).map((el) => el.textContent);
     expect(order).toEqual(["Second", VIDEO.title]);
   });

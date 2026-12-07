@@ -56,6 +56,28 @@ through `STORAGE_PAGES_OUTSIDE_CATALOG` under a **Rounds** group, first
 "This device only" pill next to a line saying the items were already saved to
 the account; the line now follows the sign-in state.)
 
+### Opening one Manage list from a link
+
+`lib/settings/saved-data-manage-link.ts` builds and parses
+`/settings?manage=<section>:<key>#saved-data`, where `section` is `items` (a
+work kind such as `docs`; a bare `?manage=docs` means the same), `more` (a
+More saved work table) or `tools` (a Tool data collection). Keys must look like
+a saved-data key (`/^[A-Za-z][A-Za-z0-9_-]{0,63}$/`); a malformed one builds the
+plain `/settings#saved-data` link. `EditorSettingsPanel` passes the page's
+`?manage=` value to `SavedDataSection`, which opens that list once the counts
+load (`hasSavedDataManageList`: the row exists, has records and, for a work
+kind, is in `MANAGEABLE_KINDS`), scrolls the section into view, and applies
+each distinct value once so closing the list sticks. A target with nothing
+saved, or an unknown or malformed one, opens nothing and shows "Nothing from
+that tool is saved to your account yet."
+
+"Where each tool saves" uses it: `buildToolStorageOverview` sets a row's
+`manageHref` (`tools:<collection>`) while signed in for a synced tool backed by
+exactly one collection, and `ToolStorageList` shows it as a **Manage** link.
+Known gaps: a tool with several collections (Prep, the video library…) or its
+own SQL table gets no Manage link, since there is no single list to open; and
+tool pages themselves don't link to their Manage list yet.
+
 ## Starred and recently opened tools
 
 Starred tools (`user_settings.favorite_tools`, `useFavoriteTools`) and recently opened

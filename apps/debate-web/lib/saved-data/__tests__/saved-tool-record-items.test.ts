@@ -12,6 +12,7 @@ import {
   exportOwnToolRecordItem,
   findListableToolCollection,
   LINKED_RECORD_COLLECTIONS,
+  PLAYLIST_ID_MAX,
   RECORD_TITLE_BUILDERS,
   SUMMARY_ROUND_ID_MAX,
   listOwnToolRecordItemsPage,
@@ -147,10 +148,30 @@ describe("toolRecordItemHref", () => {
   it("opens a public playlist's page, and My Playlists for a private one", () => {
     expect(href("debateVideoPlaylists", { id: "pl_abc", name: "Neg prep", isPublic: true }, "pl_abc")).toBe("/videos/playlists/pl_abc");
     expect(href("debateVideoPlaylists", { id: "pl a/b", isPublic: true }, "pl a/b")).toBe("/videos/playlists/pl%20a%2Fb");
-    expect(href("debateVideoPlaylists", { id: "pl_abc", isPublic: false }, "pl_abc")).toBe("/tool");
-    expect(href("debateVideoPlaylists", { id: "pl_abc" }, "pl_abc")).toBe("/tool");
-    expect(href("debateVideoPlaylists", { isPublic: "true" }, "pl_abc")).toBe("/tool");
+    expect(href("debateVideoPlaylists", { id: "pl_abc", isPublic: false }, "pl_abc")).toBe("/videos/favorites?playlist=pl_abc");
+    expect(href("debateVideoPlaylists", { id: "pl_abc" }, "pl_abc")).toBe("/videos/favorites?playlist=pl_abc");
+    // Only a real `true` counts as public; anything else is the user's private copy.
+    expect(href("debateVideoPlaylists", { isPublic: "true" }, "pl_abc")).toBe("/videos/favorites?playlist=pl_abc");
     expect(href("debateVideoPlaylists", { isPublic: true }, " ")).toBe("/tool");
+  });
+
+  it("encodes a private playlist id and falls back to the row's client id", () => {
+    expect(href("debateVideoPlaylists", { id: " pl a/b&c " }, "x")).toBe("/videos/favorites?playlist=pl%20a%2Fb%26c");
+    expect(href("debateVideoPlaylists", { id: 42, name: "Neg prep" }, "pl_row")).toBe("/videos/favorites?playlist=pl_row");
+    expect(href("debateVideoPlaylists", { id: "" }, " pl_row ")).toBe("/videos/favorites?playlist=pl_row");
+  });
+
+  it("opens the tool page for a blank, overlong or control-character playlist id", () => {
+    expect(href("debateVideoPlaylists", {}, "")).toBe("/tool");
+    expect(href("debateVideoPlaylists", "garbage", "  ")).toBe("/tool");
+    const long = `pl_${"a".repeat(PLAYLIST_ID_MAX)}`;
+    expect(href("debateVideoPlaylists", { id: long }, long)).toBe("/tool");
+    expect(href("debateVideoPlaylists", { id: "pl\nabc" }, "pl\nabc")).toBe("/tool");
+    expect(href("debateVideoPlaylists", { id: "pl\u0000abc", isPublic: true }, "")).toBe("/tool");
+    // A bad stored id still links through a well-formed client id.
+    expect(href("debateVideoPlaylists", { id: "pl\u007fx" }, "pl_ok")).toBe("/videos/favorites?playlist=pl_ok");
+    const max = "p".repeat(PLAYLIST_ID_MAX);
+    expect(href("debateVideoPlaylists", { id: max }, "")).toBe(`/videos/favorites?playlist=${max}`);
   });
 
   it("opens a docs page flow chart's page, but only on this site", () => {

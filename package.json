@@ -66,8 +66,5 @@
     "@tailwindcss/vite": "4.3.5",
     "@tailwindcss/postcss": "4.3.5",
     "@tailwindcss/node": "4.3.5"
-  },
-  "patchedDependencies": {
-    "lucide-react@1.88.0": "patches/lucide-react@1.88.0.patch"
   }
 }
