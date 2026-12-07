@@ -1,6 +1,6 @@
 /**
  * @fileoverview `?<param>=<id>` deep-link handling for a list in this
- * package that Settings → Saved to your account links straight into (the
+ * package that the account's saved-data API links straight into (the
  * pairing schedule's `?pairing=`, the Scout-to-Strategy
  * history's `?strategy=`). Reads the id from the URL, reports whether
  * an item with that id is on this device, and scrolls the linked item into

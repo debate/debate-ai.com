@@ -19,7 +19,7 @@ state that the leaderboard and news stream compose against.
 
 ## Best-card comment deep links
 
-Settings → More saved work → **Best-card comments** → **Manage** links each
+`GET /api/settings/saved-data/more/<key>` (key `dailyBestCardComments`) links each
 saved comment (`saved_daily_best_card_comments`) to
 `/research/cards/best-card?comment=<id>` — `DAILY_BEST_CARD_PAGE_HREF`,
 `DAILY_BEST_CARD_COMMENT_LINK_PARAM` and `buildDailyBestCardCommentOpenHref`

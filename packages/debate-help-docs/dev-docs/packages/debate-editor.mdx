@@ -25,7 +25,7 @@ debate-editor/
 
 ## Quick card deep links
 
-Settings → More saved work → **Quick cards** → **Manage** links each
+`GET /api/settings/saved-data/more/<key>` links each
 `saved_quick_cards` row to `/reason-editor?quickCard=<id>` (the row's
 `client_id`, which is the card's own `id`). `QUICK_CARDS_PAGE_HREF`,
 `QUICK_CARD_LINK_PARAM`, `buildQuickCardOpenHref`, `readLinkedQuickCardId`
@@ -50,7 +50,7 @@ found".
 
 ## Flashcard deck deep links
 
-Settings → More saved work → **Flashcard decks** → **Manage** links each
+`GET /api/settings/saved-data/more/<key>` links each
 `saved_learn_decks` row to `/reason-editor?flashcardDeck=<id>` (the row's
 `client_id`, which is the deck's `deckId`). `FLASHCARD_DECKS_PAGE_HREF`,
 `FLASHCARD_DECK_LINK_PARAM`, `buildFlashcardDeckOpenHref`,
@@ -76,7 +76,7 @@ link, and a deck that arrives after the merge isn't picked up.
 
 ## Flashcard deep links
 
-Settings → More saved work → **Flashcards** → **Manage** links each
+`GET /api/settings/saved-data/more/<key>` links each
 `saved_learn_cards` row to `/reason-editor?flashcard=<id>` (the row's
 `client_id`, which is the card's own `id`). `FLASHCARDS_PAGE_HREF`,
 `FLASHCARD_LINK_PARAM`, `buildFlashcardOpenHref`, `readLinkedFlashcardId` and

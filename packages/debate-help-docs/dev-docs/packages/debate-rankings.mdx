@@ -47,7 +47,7 @@ through `mergeTournamentResults` (by `id`; a result is logged or removed, never 
 browser's copy wins), adopts the account's extra results with `replaceTournamentResults`, uploads the
 browser's unsynced ones, and pushes each log, import and remove to the account when signed in. It
 takes the `?result=` highlight as a prop (`highlightId`), so the package stays free of
-`next/navigation`; `buildTournamentResultOpenHref` is the link Settings' "More saved work" uses.
+`next/navigation`; `buildTournamentResultOpenHref` is the link `GET /api/settings/saved-data/more/<key>` returns for each result.
 Known gaps: no custom points-table or qualification-cutoff editor on the page (it scores with the
 saved table or the default), and team ids are free text, not linked to ranked teams.
 

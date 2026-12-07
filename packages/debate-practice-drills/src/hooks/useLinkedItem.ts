@@ -1,6 +1,6 @@
 /**
  * @fileoverview Shared `?<param>=<id>` deep-link handling for the panels that
- * Settings → Saved to your account links straight into (word-count rounds,
+ * the account's saved-data API links straight into (word-count rounds,
  * drill sets). Reads the id from the URL, reports whether an item with that id
  * is on this device, and scrolls the linked item into view once — after it
  * first renders, which can be after the account merge adopts it. Until the
