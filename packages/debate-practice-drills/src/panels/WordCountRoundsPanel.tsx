@@ -124,6 +124,7 @@ export function WordCountRoundsPanel() {
   const { presets } = useWordLimitPresets()
   const {
     rounds,
+    settled,
     synced,
     syncNotice,
     dismissSyncNotice,
@@ -144,6 +145,7 @@ export function WordCountRoundsPanel() {
   const linked = useLinkedItem<HTMLDivElement>(
     WORD_COUNT_ROUND_LINK_PARAM,
     rounds === null ? null : rounds.map((round) => round.roundId),
+    settled,
   )
 
   // Which speech's textarea the microphone is currently dictating into, if any.
@@ -359,13 +361,16 @@ export function WordCountRoundsPanel() {
         </div>
       )}
 
-      {linked.missing && (
+      {(linked.pending || linked.missing) && (
         <p
           role="status"
           className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
         >
-          The linked word-count round isn't on this device. It may still be syncing from your account, or it was
-          cleared.
+          {linked.pending
+            ? "Looking for the linked word-count round in your account…"
+            : synced
+              ? "The linked word-count round isn't on this device or in your account. It may have been cleared."
+              : "The linked word-count round isn't on this device, and your account couldn't be checked (signed out or offline)."}
         </p>
       )}
 
