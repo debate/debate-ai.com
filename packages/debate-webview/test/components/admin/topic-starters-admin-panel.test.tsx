@@ -79,7 +79,7 @@ describe("TopicStartersAdminPanel", () => {
     expect(bodyText()).toContain("Sync Topic Starters from openCaselist");
     const treeLoads = () => calls.filter((c) => c.method === "GET" && c.url === "/api/admin/topic-starters").length;
     const before = treeLoads();
-    await clickAsync(button("Sync from openCaselist"));
+    await clickAsync(button("Sync"));
     await flush();
     expect(calls.some((c) => c.method === "POST" && c.url === "/api/admin/topic-starters/sync")).toBe(true);
     expect(treeLoads()).toBeGreaterThan(before);
