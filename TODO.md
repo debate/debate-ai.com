@@ -7,7 +7,7 @@ Since #2542 removed the Manage lists, a deep link needs its own way in from the 
 Tracker sync: #2586 (entry f) merged as `5a59d503`. Open PRs #2591, #2595–#2598 (entries g–j) are left alone; none
 touch `debate-round`.
 
-- [ ] **Open and share one saved pre-round briefing** (branch `claude/gifted-babbage-k3g5a4`, started 2026-12-07):
+- [ ] **Open and share one saved pre-round briefing** (branch `claude/gifted-babbage-k3g5a4`, PR #2599, started 2026-12-07):
       `?briefing=<roundId>` (`PRE_ROUND_BRIEFING_LINK_PARAM`, `buildPreRoundBriefingOpenHref` in the new pure
       `debate-round/src/state/preRoundBriefingLinks.ts`) outlines, marks `aria-current` and scrolls to that card in
       `PreRoundBriefingsPanel`. The "not here" note waits for the shared tool-record pull of `preRoundBriefings`
@@ -28,7 +28,7 @@ touch `debate-round`.
             (#2596), webview `routes` (#2597) / dock menu / readme-media, topic picker, `profile-program-strength`,
             `workspace-imports`, `docs-dev-code-graph`). The five docs test files re-run with this diff stashed fail
             the same 2 tests. No lint script is configured.
-      - [ ] PR review.
+      - [ ] PR review (PR #2599).
 - [ ] Follow-up: a copied briefing link only opens on the owner's own devices; a teammate sees the "not here" note.
       Sharing a briefing with a team (e.g. through `debate-team-collaboration`'s prep room) needs a product call on
       who may read it.
