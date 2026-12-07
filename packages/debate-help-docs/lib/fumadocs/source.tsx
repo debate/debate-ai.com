@@ -16,6 +16,7 @@ import { lucideIconsPlugin } from 'fumadocs-core/source/lucide-icons'
 import { openapiPlugin } from 'fumadocs-openapi/server'
 import { DOCS_BASE_PATH, JOURNAL_BASE_PATH, withBasePath } from './base-path'
 import { stripDebateHighlights } from '../mdx/remark-debate-highlight'
+import { stripSynergySlayerDisplayTitle } from './sidebar-display-title'
 
 /** Content folder the journal's pages are filed under in {@link source}. */
 export const JOURNAL_DIR = 'journal';
@@ -41,7 +42,7 @@ export const source = loader({
   // mounted at `app/journal`.
   baseUrl: DOCS_BASE_PATH,
   url: pageUrl,
-  plugins: [pageTreeCodeTitles(), lucideIconsPlugin(), openapiPlugin()],
+  plugins: [pageTreeSynergySlayerTitles(), pageTreeCodeTitles(), lucideIconsPlugin(), openapiPlugin()],
   // Both collections share one schema, so the journal's files have the docs' shape.
   source: { files: [...docsSource.files, ...(journalSource.files as typeof docsSource.files)] },
 })
@@ -50,6 +51,26 @@ export const blogSource = loader({
   baseUrl: '/blog',
   source: toFumadocsSource(blog, []),
 })
+
+/**
+ * Drop "Synergy Slayer" from journal folder/page names in the page tree only.
+ * MDX frontmatter and citations keep the full title; sidebars and docs-tree JSON
+ * use these cleaned labels.
+ */
+function pageTreeSynergySlayerTitles(): LoaderPlugin {
+  return {
+    transformPageTree: {
+      file(node) {
+        const name = stripSynergySlayerDisplayTitle(node.name)
+        return name === node.name ? node : { ...node, name }
+      },
+      folder(node) {
+        const name = stripSynergySlayerDisplayTitle(node.name)
+        return name === node.name ? node : { ...node, name }
+      },
+    },
+  }
+}
 
 function pageTreeCodeTitles(): LoaderPlugin {
   return {
