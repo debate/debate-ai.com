@@ -104,7 +104,7 @@ describe("TeamStatsCardBody", () => {
     expect(view.container.querySelector("a[data-team-page-link]")).toBeNull();
   });
 
-  it("shows a rating badge for a current ranking at a printed 6 or up (diamond Perfect 10 at the cap, gold Legend at 9, silver Top at 8, plain Elite at 6–7), none for past seasons", async () => {
+  it("shows a rating badge for a current ranking at 6.0 or up (diamond Perfect 10 at the cap, gold Legend from 9.0, silver Top from 7.5, plain Elite from 6.0), none for past seasons", async () => {
     const base = { school: "Northwestern", name: "Lee & Kim", rank: 1, matches: 12 };
     view = await mount(<TeamStatsCardBody query={{ label: "NW LK", ranking: { ...base, adjustedRating: 100 } }} />);
     await settle();
@@ -118,7 +118,7 @@ describe("TeamStatsCardBody", () => {
     await settle();
     expect(view.container.querySelector('[data-rating-tier="bronze"]')?.textContent).toBe("Elite");
     await view.unmount();
-    view = await mount(<TeamStatsCardBody query={{ label: "NW LK", ranking: { ...base, adjustedRating: 54 } }} />);
+    view = await mount(<TeamStatsCardBody query={{ label: "NW LK", ranking: { ...base, adjustedRating: 59 } }} />);
     await settle();
     expect(view.container.querySelector("[data-rating-tier]")).toBeNull();
     await view.unmount();

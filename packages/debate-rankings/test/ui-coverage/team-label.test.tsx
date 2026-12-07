@@ -202,7 +202,7 @@ describe("rank badge helpers", () => {
     expect(teamRankStats({ school: "a", name: "b", rank: 3, season: 2016, rating: 1234.567 })).toEqual([
       ["Season", "2015-16"],
       ["Rank", "#3"],
-      ["Rating", "1235"],
+      ["Rating", "1234.57"],
     ]);
     expect(teamRankStats({ school: "a", name: "b", rank: 3, season: 2016 })).toHaveLength(2);
   });
