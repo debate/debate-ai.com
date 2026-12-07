@@ -7,7 +7,7 @@ owner (`team-label` rounding). This run takes the `debate-round-practice-ai` `to
 policy topic in Practice vs AI didn't turn on the topic's ready-made arguments. (Synced: PRs #2596 and #2601 have merged.)
 
 - [ ] **Practice vs AI: the topic list's spelling of the policy topic gets its preset** (branch
-      `claude/gifted-babbage-t5z5or`, started 2026-12-07): `TOPIC_CATALOG` lists "The United States Federal
+      `claude/gifted-babbage-t5z5or`, PR #2607, started 2026-12-07): `TOPIC_CATALOG` lists "The United States Federal
       Government should establish national health insurance in the United States." (no "Resolved:", capital
       "Federal"), and `findTopicPreset` compared exact lower-cased text, so that pick (and the same wording from the
       live `topicsUrl` list) ran as a custom topic, in the wizard and in server-side case prep. It now compares
@@ -23,7 +23,7 @@ policy topic in Practice vs AI didn't turn on the topic's ready-made arguments. 
             none in the changed package: the known journal/docs and help-docs tests, `workspace-imports`, rankings
             data tests, `team-label` (below) and `apps/debate-browser-ext` (the extension isn't a workspace, so a
             root `bun install` doesn't install its dependencies). No lint script is configured.
-      - [ ] PR review.
+      - [ ] PR review (PR #2607).
 - [ ] Follow-up: presets still match by wording, so a reworded resolution of a preset topic is treated as custom.
       If more presets are added, give each catalog entry an id (or a preset alias list) instead of matching text.
 
