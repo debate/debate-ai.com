@@ -6,7 +6,7 @@ The open follow-ups are either waiting on a product call or already open as PRs 
 That test checks that every tool's `@debate-ai/*` import resolves, so while it's red a really broken import can't show
 up. (Synced: PR #2601 merged 2026-12-07.)
 
-- [ ] **The workspace import check accepts `.js` specifiers for `.ts` files** (branch `claude/gifted-babbage-r9d48i`,
+- [ ] **The workspace import check accepts `.js` specifiers for `.ts` files** (branch `claude/gifted-babbage-r9d48i`, PR #2608,
       started 2026-12-07): `54de6dbb` gave `debate-tournaments`' `@debate-ai/tabroom/...Router.js` deep imports a
       `.js` extension so tsc can resolve them. The files are `.ts`, and tsc and Vite both resolve them, but
       `.github/scripts/workspace-links.mjs` only probed the exact path and paths with an extension added, so it
@@ -22,7 +22,7 @@ up. (Synced: PR #2601 merged 2026-12-07.)
             (PR #2607), `profile-program-strength`, `team-label` (2026-12-07 g follow-up), and 26
             `apps/debate-browser-ext` suites that fail to load in a fresh clone: `apps/debate-browser-ext/.wxt/tsconfig.json`
             is missing, and only the extension's own `wxt prepare` generates it (environment, not code). No lint script is configured.
-      - [ ] PR review.
+      - [ ] PR review (PR #2608).
 
 # Account data & tool integration (scheduled run, 2026-12-07 g)
 
