@@ -178,6 +178,7 @@ function FormatChip({
 }
 
 type HeatmapHrefs = { tournament: (id: number) => string; results: (id: number) => string };
+type HeatmapLink = LinkLike;
 
 /**
  * City marker: hover (and click-to-pin) lists tournaments at that spot. Does not
