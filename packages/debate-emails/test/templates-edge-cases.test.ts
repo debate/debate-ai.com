@@ -41,6 +41,7 @@ describe("template registry", () => {
     ["hasOwnProperty", false],
     ["digest", true],
     ["coach-features", true],
+    ["welcome-digest", true],
   ])("isEmailTemplateId(%j) is %s", (value, expected) => {
     expect(isEmailTemplateId(value)).toBe(expected);
   });
