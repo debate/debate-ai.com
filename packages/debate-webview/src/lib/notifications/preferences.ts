@@ -32,7 +32,7 @@ export const NOTIFICATION_CATEGORIES = [
     label: "Product updates",
     description: "Announcements, new features and tips from the Debate AI team.",
     noticeTypes: ["announcement"],
-    emailKinds: ["welcome", "coach-features", "campaign"],
+    emailKinds: ["welcome", "welcome-digest", "coach-features", "campaign"],
   },
   {
     id: "digest",
