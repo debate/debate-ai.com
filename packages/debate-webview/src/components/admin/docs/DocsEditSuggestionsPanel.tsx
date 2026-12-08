@@ -40,7 +40,7 @@ const STATUS_BADGE: Record<SuggestionStatus, "default" | "secondary" | "outline"
 };
 
 /**
- * Page text readers suggested from the docs toolbar's Suggest edits mode
+ * Page text readers suggested from the docs toolbar's Edit mode
  * (`GET /api/admin/docs-edit-suggestions`): which page, original vs proposed,
  * optional note, who sent it, with approve / dismiss / reopen / delete.
  * Approving marks the text as accepted; applying it to MDX is a manual edit.
@@ -133,7 +133,7 @@ export function DocsEditSuggestionsPanel() {
       <CardHeader>
         <CardTitle>Docs edits</CardTitle>
         <CardDescription>
-          Page text readers suggested from the docs toolbar&apos;s Suggest edits button, newest first. Anyone can
+          Page text readers suggested from the docs toolbar&apos;s Edit button, newest first. Anyone can
           submit, signed in or not. Approving marks a suggestion accepted; updating the MDX source is still a content
           edit made by hand.
         </CardDescription>
