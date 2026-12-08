@@ -1,6 +1,6 @@
 /**
  * @fileoverview The two teams of a round on its watch page: each team's
- * rankings row (rank, rating, matches, side win rates) and its radar chart,
+ * rankings row (rank, rating, side win rates) and its radar chart,
  * with the opponent overlaid as a dashed polygon so the matchup reads at a
  * glance, and the team's school average in that division as a dotted one (on
  * by default, toggled under the radar). Whenever either team is found, in
@@ -86,7 +86,6 @@ import { WatchMatchupPrediction } from "./WatchMatchupPrediction"
 import { TeamCodeLabel } from "@debate-ai/rankings/src/leaderboard/team-label/TeamLabel"
 import type { VideoType } from "../../../types/videos"
 
-const rating = (n: number) => n.toFixed(1)
 const percent = (n: number | null) =>
   n === null ? "—" : `${Number.isInteger(n) ? n : n.toFixed(1)}%`
 
@@ -301,14 +300,12 @@ function TeamCard({
           <TeamCodeLabel label={label} ranking={entry} side={side} href={teamHref(entry)} className="font-semibold" />
         </div>
       </header>
-      <div className={cn("grid gap-1.5", compact ? "grid-cols-4" : "grid-cols-2 sm:grid-cols-4")}>
+      <div className={cn("grid gap-1.5", compact ? "grid-cols-3" : "grid-cols-2 sm:grid-cols-3")}>
         <Stat label={`Rank of ${fieldSize}`} value={`#${entry.rank}`} />
         <Stat
           label="Rating"
           value={formatSiteRating(entry.adjustedRating)}
         />
-        <Stat label="Deviation" value={`±${rating(entry.deviation)}`} />
-        <Stat label="Matches" value={entry.matches} />
         <Stat label="Aff win" value={percent(entry.affWinRate)} />
         <Stat label="Neg win" value={percent(entry.negWinRate)} />
         <Stat label="Elim aff" value={percent(entry.affElimWinRate)} />

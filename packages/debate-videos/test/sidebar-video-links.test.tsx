@@ -43,6 +43,7 @@ vi.mock("next/link", () => ({
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/videos",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 const { VideoSidebarTree } = await import("../src/components/navigation/sidebar-nav/VideoSidebarTree");
