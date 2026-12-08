@@ -16,12 +16,12 @@
  * to embed `/settings/editor-panel` in a same-origin iframe), so the whole
  * panel — the editor's settings UI and its stylesheet — loads with the page.
  *
- * Its first tab is Preferences — the account's plan and upgrade links, then
- * the app's own debate style, font and theme form (`UserSettingsPanel`),
- * merged in from the old `/settings/preferences` page. The research agent's
- * sections follow the editor's tabs, merged in from the old
- * `/settings/research` pages. A `?category=` on `/settings` opens any tab
- * directly (`research-<section>` for a research one).
+ * Its first tab is General — fonts and theme (`UserSettingsPanel` without
+ * debate style), with debate style on Debate Account — merged in from the
+ * old `/settings/preferences` page. The research agent's sections follow the
+ * editor's tabs, merged in from the old `/settings/research` pages. A
+ * `?category=` on `/settings` opens any tab directly (`research-<section>`
+ * for a research one).
  *
  * @module components/settings/debate-editor/DebateEditorSettingsPanel
  */

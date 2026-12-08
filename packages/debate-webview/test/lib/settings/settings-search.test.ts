@@ -29,7 +29,8 @@ describe("settingsCategoryMatchesQuery", () => {
   })
 
   it("matches site-tab item labels, helper text, and option names", () => {
-    expect(settingsCategoryMatchesQuery("preferences", "General", "Your plan…", "debate style")).toBe(true)
+    expect(settingsCategoryMatchesQuery("preferences", "General", "Your plan…", "debate style")).toBe(false)
+    expect(settingsCategoryMatchesQuery("account", "Debate Account", "Debate style…", "debate style")).toBe(true)
     expect(settingsCategoryMatchesQuery("sound-speech", "Sound & speech", "UI sound effects…", "minimal")).toBe(true)
     expect(settingsCategoryMatchesQuery("sound-speech", "Sound & speech", "UI sound effects…", "kokoro")).toBe(true)
     expect(settingsCategoryMatchesQuery("notifications", "Notifications", "Unsubscribe…", "daily best card")).toBe(true)

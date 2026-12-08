@@ -47,11 +47,22 @@ import {
 } from "../../lib/settings/settings-search"
 
 // The General tab (id kept as `preferences` so old links still land on it):
-// the app's own account-linked preferences (debate style, font size, font
-// family, color theme, light/dark) — rendered by `UserSettingsPanel`, which
-// syncs itself via `/api/settings` — plus the viewer's own AI key and the
-// team and school they claim. It used to be its own page, `/settings/preferences` (now a redirect here).
+// display preferences (font size, font family, color theme, light/dark, flow
+// auto-save) — rendered by `UserSettingsPanel` without `debateStyle`, which
+// syncs itself via `/api/settings` — plus where tools save, coaching styles,
+// and the team and school they claim. Debate style lives on Debate Account.
+// It used to be its own page, `/settings/preferences` (now a redirect here).
 const PREFERENCES_TAB = "preferences"
+/** Display rows on General; Debate style is mounted on Debate Account instead. */
+const GENERAL_USER_SETTINGS_FIELDS = [
+  "fontSize",
+  "fontFamily",
+  "flowAutoSave",
+  "colorTheme",
+  "themeMode",
+] as const
+/** Account-only preference row relocated from General. */
+const ACCOUNT_USER_SETTINGS_FIELDS = ["debateStyle"] as const
 // UI sound effects, the read-aloud voice and the on-device speech models.
 const SOUND_SPEECH_TAB = "sound-speech"
 // Tabs folded into General, with the block each one now scrolls to:
@@ -76,11 +87,12 @@ const EDITOR_PREFS_LABEL = "Editor prefs"
 const PRIVACY_TAB = "privacy"
 /** Email unsubscribe and OS/browser push (`NotificationsSettingsSection`). */
 const NOTIFICATIONS_TAB = "notifications"
-// Debate Account: sign-in security — passkeys and two-factor
-// (`AccountSecuritySection`) — and API access: the hosted MCP server's URL,
-// its setup guide and the account's API keys (`McpServerSection`, formerly its
-// own "MCP server & API" tab, still reachable as `?category=mcp`), plus the
-// viewer's own AI provider key (`OwnAiKeySection`, formerly in General).
+// Debate Account: preferred debate style (`UserSettingsPanel` with only
+// `debateStyle`, formerly in General), sign-in security — passkeys and
+// two-factor (`AccountSecuritySection`) — and API access: the hosted MCP
+// server's URL, its setup guide and the account's API keys (`McpServerSection`,
+// formerly its own "MCP server & API" tab, still reachable as `?category=mcp`),
+// plus the viewer's own AI provider key (`OwnAiKeySection`, formerly in General).
 const ACCOUNT_TAB = "account"
 /** A research section's tab id: `research-<section key>` (see `researchTabId`). */
 type ResearchTabId = `research-${string}`
@@ -152,7 +164,7 @@ const CATEGORY_DETAILS: Record<string, { icon: ComponentType<{ size?: number }>;
   preferences: {
     icon: SlidersHorizontal,
     description:
-      "Your plan, debate style, font, theme, where tools save, sidebar animations; your team and school claims.",
+      "Your plan, font, theme, where tools save, sidebar animations; your team and school claims.",
   },
   [SOUND_SPEECH_TAB]: {
     icon: Volume2,
@@ -171,7 +183,7 @@ const CATEGORY_DETAILS: Record<string, { icon: ComponentType<{ size?: number }>;
   [ACCOUNT_TAB]: {
     icon: UserCog,
     description:
-      "Passkeys, two-factor authentication, API keys and the MCP server for AI tools, and your own AI provider key.",
+      "Debate style, passkeys, two-factor authentication, API keys and the MCP server for AI tools, and your own AI provider key.",
   },
   ...Object.fromEntries(
     DEBATE_EDITOR_SETTINGS_TABS.map((tab) => [tab.id, { icon: DEBATE_EDITOR_TAB_ICONS[tab.id] ?? Settings, description: tab.description }]),
@@ -468,6 +480,9 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
               <ResearchSettingsTab section={researchSectionOfTab(active)!} />
             ) : active === ACCOUNT_TAB ? (
               <>
+                <SettingsGroup id="settings-debate-style" title="Debate style">
+                  <UserSettingsPanel embedded fields={ACCOUNT_USER_SETTINGS_FIELDS} />
+                </SettingsGroup>
                 <SettingsGroup id="settings-security" title="Sign-in & security">
                   <div id="settings-passkeys" style={{ marginBottom: 16, scrollMarginTop: 12 }}>
                     <PasskeysSection signedIn={Boolean(user)} />
@@ -519,7 +534,7 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
             ) : active === PREFERENCES_TAB ? (
               <>
                 <SettingsGroup title="Account & display">
-                  <UserSettingsPanel embedded />
+                  <UserSettingsPanel embedded fields={GENERAL_USER_SETTINGS_FIELDS} />
                   <ToolStorageList />
                   <CoachingStylesSection />
                   <SidebarIconAnimationsSection />
