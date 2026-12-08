@@ -2,8 +2,8 @@
 
 /**
  * @fileoverview One official camp publisher's details — where the camp is,
- * what it teaches, its dates, cost and deadline, who to contact, its own site
- * and its OpenCaselist openev page — with a Follow button.
+ * what it teaches, its dates, cost and deadline, who to contact, and its own
+ * site — with a Follow button.
  *
  * Rendered inside the info modal the docs sidebar opens from a file's
  * "Published by" line, and as the page `/research/publishers/camp-<code>`.
@@ -172,11 +172,6 @@ export function CampPublisherDetails({ camp, hideHeading, className }: CampPubli
         <Button asChild size="sm" variant="outline">
           <a href={camp.website} target="_blank" rel="noopener noreferrer">
             <ExternalLink className="h-4 w-4" /> Camp website
-          </a>
-        </Button>
-        <Button asChild size="sm" variant="outline">
-          <a href={camp.openevUrl} target="_blank" rel="noopener noreferrer">
-            <ExternalLink className="h-4 w-4" /> Openev files
           </a>
         </Button>
       </div>

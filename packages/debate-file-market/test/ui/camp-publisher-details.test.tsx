@@ -23,7 +23,7 @@ const endi = findCampPublisher("ENDI")!;
 const cndi = findCampPublisher("CNDI")!;
 
 describe("CampPublisherDetails", () => {
-  it("shows the camp's facts, email and phone links, and its outside pages", async () => {
+  it("shows the camp's facts, email and phone links, and its website", async () => {
     mockFetch([{ match: "/api/follows", respond: { followers: 0, following: false, signedIn: true } }]);
     mount(<CampPublisherDetails camp={endi} />);
     await flush();
@@ -35,7 +35,9 @@ describe("CampPublisherDetails", () => {
     expect(document.querySelector('a[href="tel:6782056281"]')).not.toBeNull();
     const site = document.querySelector<HTMLAnchorElement>(`a[href="${endi.website}"]`)!;
     expect(site.rel).toContain("noopener");
-    expect(document.querySelector(`a[href="${endi.openevUrl}"]`)).not.toBeNull();
+    expect(site.textContent).toContain("Camp website");
+    expect(document.querySelector(`a[href="${endi.openevUrl}"]`)).toBeNull();
+    expect(bodyText()).not.toContain("Openev files");
     expect(document.querySelector("img")!.src).toContain("barkleyforum.emory.edu");
   });
 

@@ -6,8 +6,8 @@
  *
  * {@link detectCampPublisher} reads that code from a file name, so every file
  * belongs to one of these publishers or to "Unsorted". Each publisher has an
- * info card (location, events, dates, cost, deadline, contact, website and
- * openev page) shown in a modal from the docs sidebar and as the page
+ * info card (location, events, dates, cost, deadline, contact, website) shown
+ * in a modal from the docs sidebar and as the page
  * `/research/publishers/camp-<code>`, and can be followed through
  * `/api/follows` with kind `"publisher"`.
  *
