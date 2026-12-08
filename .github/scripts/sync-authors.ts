@@ -3,12 +3,14 @@
  * writes it to `apps/debate-web/lib/authors/authors-snapshot.json`, and loads
  * it into the `authors`, `citations` and `citation_authors` SQL tables.
  *
- * The docs MDX stays the source of truth; the snapshot and the tables are a
- * projection of it. The snapshot carries no timestamps, so running this on
- * unchanged docs rewrites it byte for byte and the committed file only moves
- * when the References pages do. The SQL comes from the app's shared builder,
- * so this script and the admin endpoint (`POST /api/admin/authors/sync`) load
- * identical data.
+ * The docs MDX stays the source of truth; the snapshot, the `/authors` tables,
+ * and Shared Cites (`debate_cards` via `authors-ref:…`) are projections of it.
+ * The snapshot carries no timestamps, so running this on unchanged docs
+ * rewrites it byte for byte and the committed file only moves when the
+ * References pages do. The `/authors` SQL comes from the app's shared builder,
+ * so this script and `POST /api/admin/authors/sync` load identical authors
+ * tables; Shared Cites ingest is `POST /api/admin/authors/shared-cites` (also
+ * run from authors sync and from `/api/search` when empty).
  *
  * Usage (from `apps/debate-web`):
  * ```
