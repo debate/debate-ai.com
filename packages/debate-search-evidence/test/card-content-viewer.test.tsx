@@ -48,12 +48,34 @@ describe("CardContentViewer", () => {
     expect(markup).toContain("card-star-rating")
   })
 
-  it("offers a Copy menu beside Embiggen when a card is selected", () => {
+  it("offers a Copy menu beside Embiggen when a card is selected (mobile card layout)", () => {
     const markup = render(result())
 
     expect(markup).toContain('data-testid="card-copy-menu"')
     expect(markup).toContain('aria-label="Copy card text"')
     expect(markup).toContain("Embiggen")
+  })
+
+  it("renders a fumadocs-style page without header actions when layout is page", () => {
+    const markup = renderToStaticMarkup(
+      <CardContentViewer
+        layout="page"
+        selectedResult={result()}
+        viewMode="read"
+        setViewMode={() => {}}
+        wordCount={80}
+        articleUrl={null}
+        onArticleUrlChange={() => {}}
+      />,
+    )
+
+    expect(markup).toContain('data-testid="card-page"')
+    expect(markup).toContain("<article")
+    expect(markup).toContain("<h1")
+    expect(markup).toContain("Free speech")
+    expect(markup).not.toContain('data-testid="card-copy-menu"')
+    expect(markup).not.toContain("Embiggen")
+    expect(markup).not.toContain("card-star-rating")
   })
 
   it("shows the tag once when the card body opens with its own tag heading", () => {

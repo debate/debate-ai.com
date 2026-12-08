@@ -1,23 +1,24 @@
 /**
- * @fileoverview Desktop three-panel resizable layout for the CARD search interface.
+ * @fileoverview Desktop layout for the CARD search interface.
  *
  * Renders a horizontal {@link ResizablePanelGroup} with:
  * - **Left panel**: Search sidebar with filters and result list
- * - **Center panel**: Card content viewer
- * - **Right panel** (collapsible): AI analysis sidebar
+ * - **Center panel**: fumadocs-style card article (`layout="page"`)
+ * - **Right panel** (collapsible): eight action tools + AI analysis
  *
- * Each panel is separated by a draggable {@link ResizableHandle} for user-controlled sizing.
- * This component is hidden on mobile (`hidden md:block`).
+ * Each panel is separated by a draggable {@link ResizableHandle}.
+ * Hidden on mobile (`hidden md:block`).
  *
  * @module components/debate/DebateCardSearch/layout/DesktopLayout
  */
 
 "use client"
 
+import { useEffect, useState } from "react"
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "../ui/primitives/resizable"
 import { ResearchSearchSidebar, type SearchFilters } from "../components/search/ResearchSearchSidebar"
 import { CardContentViewer } from "../components/card-viewer/CardContentViewer"
-import { AiAnalysisSidebar } from "../components/card-viewer/AiAnalysisSidebar"
+import { CardActionsSidebar } from "../components/card-viewer/CardActionsSidebar"
 import type { SearchResult } from "../types"
 import type { SetSearchTermOptions } from "../hooks/useSearchState"
 
@@ -36,7 +37,6 @@ export const DESKTOP_PANEL_SIZES = {
 interface DesktopLayoutProps {
   /** Current search term. */
   searchTerm: string
-  /** Setter for the search term. */
   /** Sets the term; `{ immediate: true }` searches without waiting out the debounce. */
   setSearchTerm: (term: string, options?: SetSearchTermOptions) => void
   /** Current sort field and direction (e.g. `"_text_match:desc"`). */
@@ -65,7 +65,7 @@ interface DesktopLayoutProps {
   viewMode: "read" | "highlight" | "underline"
   /** Setter for the card view mode. */
   setViewMode: (mode: "read" | "highlight" | "underline") => void
-  /** Whether the AI sidebar is collapsed. */
+  /** Whether the AI / actions sidebar is collapsed. */
   isAiAnalysisSidebarCollapsed: boolean
   /** Callback to collapse the AI sidebar. */
   onCollapseAi: () => void
@@ -81,7 +81,7 @@ interface DesktopLayoutProps {
   generating: boolean
   /** Trigger AI generation. */
   handleGenerate: () => void
-  /** Copy card content to clipboard. */
+  /** @deprecated Legacy plain Copy; formats live in {@link CardCopyMenu} now. */
   handleCopy: () => void
 }
 
@@ -101,13 +101,18 @@ export function DesktopLayout(props: DesktopLayoutProps) {
     selectedResult, viewMode, setViewMode,
     isAiAnalysisSidebarCollapsed, onCollapseAi, onCloseAi,
     customPrompt, setCustomPrompt, aiResult, generating,
-    handleGenerate, handleCopy,
+    handleGenerate,
   } = props
+
+  const [articleUrl, setArticleUrl] = useState<string | null>(null)
+
+  useEffect(() => {
+    setArticleUrl(null)
+  }, [selectedResult?.id])
 
   return (
     <div className="flex-1 min-h-0 hidden md:block overflow-hidden">
       <ResizablePanelGroup orientation="horizontal" className="h-full">
-        {/* Left panel: search sidebar */}
         <ResizablePanel {...DESKTOP_PANEL_SIZES.results}>
           <ResearchSearchSidebar
             searchTerm={searchTerm}
@@ -127,7 +132,6 @@ export function DesktopLayout(props: DesktopLayoutProps) {
 
         <ResizableHandle withHandle />
 
-        {/* Center panel: card content viewer */}
         <ResizablePanel
           minSize={DESKTOP_PANEL_SIZES.card.minSize}
           maxSize={DESKTOP_PANEL_SIZES.card.maxSize}
@@ -138,26 +142,31 @@ export function DesktopLayout(props: DesktopLayoutProps) {
           }
         >
           <CardContentViewer
+            layout="page"
             selectedResult={selectedResult}
             viewMode={viewMode}
             setViewMode={setViewMode}
             wordCount={selectedResult?.word_count || 0}
+            articleUrl={articleUrl}
+            onArticleUrlChange={setArticleUrl}
           />
         </ResizablePanel>
 
-        {/* Right panel: AI analysis (collapsible) */}
         {!isAiAnalysisSidebarCollapsed && (
           <>
             <ResizableHandle withHandle />
             <ResizablePanel {...DESKTOP_PANEL_SIZES.ai}>
-              <AiAnalysisSidebar
+              <CardActionsSidebar
                 selectedResult={selectedResult}
+                viewMode={viewMode}
+                setViewMode={setViewMode}
+                articleUrl={articleUrl}
+                onArticleUrlChange={setArticleUrl}
                 customPrompt={customPrompt}
                 setCustomPrompt={setCustomPrompt}
                 aiResult={aiResult}
                 generating={generating}
                 handleGenerate={handleGenerate}
-                handleCopy={handleCopy}
                 onClose={onCloseAi}
                 onCollapse={onCollapseAi}
               />
@@ -165,6 +174,6 @@ export function DesktopLayout(props: DesktopLayoutProps) {
           </>
         )}
       </ResizablePanelGroup>
-    </div >
+    </div>
   )
 }
