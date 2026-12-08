@@ -15,7 +15,7 @@ describe('stripSynergySlayerDisplayTitle', () => {
   })
 
   it('leaves titles without the phrase alone', () => {
-    expect(stripSynergySlayerDisplayTitle('Debate AI Journal')).toBe('Debate AI Journal')
+    expect(stripSynergySlayerDisplayTitle('Journal of Argument Intelligence')).toBe('Journal of Argument Intelligence')
     expect(stripSynergySlayerDisplayTitle('1. The Concerned Reader Standard')).toBe(
       '1. The Concerned Reader Standard',
     )

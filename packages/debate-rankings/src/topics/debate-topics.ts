@@ -7,9 +7,9 @@
  * Debate style/format category: 1 Policy, 2 PF, 3 LD, 4 College, 5 WSD
  * (World Schools), 6 ACC, 7 Misc (any other round format), 8 Parli
  * (parliamentary: NPDA, NPTE, APDA and high-school parli), 9 Congress
- * (congressional debate).
+ * (congressional debate), 10 Mock Trial (AMTA / competitive courtroom rounds).
  */
-export type VideoDebateStyle = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+export type VideoDebateStyle = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 
 /** One season's topic entries across the formats. */
 export type SeasonalTopic = {

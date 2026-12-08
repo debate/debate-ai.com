@@ -22,6 +22,7 @@ import { createElement, type ReactNode } from "react";
 vi.mock("next/navigation", () => ({
   useParams: () => ({}),
   usePathname: () => "/research",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("next/link", () => ({

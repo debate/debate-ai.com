@@ -233,6 +233,7 @@ const DEVICE_LOCAL = new Set([
   "ebb-idb-migrated",
   // Admin tools: a resume cursor for one admin's browser.
   "admin:card-sources-cursor",
+  "admin:card-duplicate-buckets-cursor",
   // packages/debate-videos-admin Closing speech summaries: a resume cursor for one admin's browser.
   "admin:closing-speech-summaries-cursor",
   // Desktop app local folders (packages/debate-reason-docs): whether this window lists hidden files, and which

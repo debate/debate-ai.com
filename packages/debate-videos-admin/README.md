@@ -75,7 +75,7 @@ Extracts from title/description:
 
 #### Lecture Classifier ([debate-videos/src/data/lecture-classifier.ts](../debate-videos/src/data/lecture-classifier.ts))
 
-Categorizes lectures into topics (plus channel/title-forced shelves such as NSDA Speech, Mock Trial, Open Super Debates and Congressional Debate lectures under Congress; see `ruleLectureCategory`; anything unplaced falls back to Miscellaneous). Mock Trial also pulls curated playlists listed in `MOCK_TRIAL_PLAYLISTS` in `channel-config.ts`:
+Categorizes lectures into topics (plus channel/title-forced shelves such as NSDA Speech, Mock Trial practice lectures, Open Super Debates and Congressional Debate lectures under Congress; see `ruleLectureCategory`; anything unplaced falls back to Miscellaneous). Mock Trial *practice* lectures come from `MOCK_TRIAL_LECTURE_PLAYLISTS`; competitive AMTA courtroom rounds come from `MOCK_TRIAL_ROUND_PLAYLISTS` and are filed as style 10 (see `isMockTrialRound`):
 
 - Topic Lectures
 - Novice & Introductory
