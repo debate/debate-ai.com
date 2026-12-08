@@ -140,7 +140,9 @@ export async function loadSourceBrowsePage(slug: string): Promise<SourceBrowsePa
     .orderBy(desc(debateCards.duplicateCount), desc(debateCards.id))
     .limit(fetchLimit)
 
-  const mapped = rows.map(mapDebateCardToSearchResult)
+  const mapped = (rows as Parameters<typeof mapDebateCardToSearchResult>[0][]).map(
+    mapDebateCardToSearchResult,
+  )
   const cards = mapped.slice(0, SOURCE_BROWSE_CARD_LIMIT).map((result) => toBrowseCard(result, target))
   const journals =
     target.kind === "type" && target.sourceType === "journals" ? journalRollup(rows) : []
