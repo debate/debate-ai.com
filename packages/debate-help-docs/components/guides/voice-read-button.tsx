@@ -26,22 +26,22 @@
  * estimated from the clip's progress, `voice-read-words.ts`). While it reads,
  * clicking any text restarts from the start of that sentence.
  *
- * **Kokoro by default.** Each paragraph is spoken by Kokoro in the Settings
- * Kokoro voice: on this device (its Web Worker) when the browser can run it,
- * else by the site's Kokoro through `/api/tts`. Deepgram Aura through
- * Cloudflare Workers AI is opt-in: only when a part's Settings voice is a
- * Cloudflare one, and the site allows each account 20 Aura calls a day, then
- * speaks Kokoro for the rest with no error (`apps/debate-web/lib/tts`). The
- * paragraph playing and the next few are requested ahead so there are no gaps.
+ * **Kokoro by default.** Each paragraph is spoken by the site's Kokoro through
+ * `/api/tts` in the Settings Kokoro voice. Deepgram Aura through Cloudflare
+ * Workers AI is opt-in: only when a part's Settings voice is a Cloudflare one,
+ * and the site allows each account 20 Aura calls a day, then speaks Kokoro for
+ * the rest with no error (`apps/debate-web/lib/tts`). The paragraph playing and
+ * the next few are requested ahead so there are no gaps.
  *
  * **Options.** One toggle in the menu, kept in this browser (`VOICE_OPTIONS_KEY`):
- * - **Local Kokoro** (on by default): Kokoro runs on this device
- *   (`voice-read-queue.ts`). The first time, the ~90 MB model downloads with a
- *   percentage and fill bar on the button while the site's Kokoro already
- *   reads. Transformers.js keeps the model in the browser's Cache Storage
- *   (localStorage holds only 5 MB), and we ask for persistent storage so it
- *   isn't evicted. Off, the site's Kokoro reads. It also stays off while a
- *   part uses a Cloudflare voice, so that voice isn't raced.
+ * - **Local Kokoro** (off by default): Kokoro runs on this device
+ *   (`voice-read-queue.ts`) instead of the site's Kokoro. The first time, the
+ *   ~90 MB model downloads with a percentage and fill bar on the button while
+ *   the site's Kokoro already reads. Transformers.js keeps the model in the
+ *   browser's Cache Storage (localStorage holds only 5 MB), and we ask for
+ *   persistent storage so it isn't evicted. Off, the site's Kokoro reads. It
+ *   also stays off while a part uses a Cloudflare voice, so that voice isn't
+ *   raced.
  *
  * **Shared Kokoro cache.** Every paragraph is first looked up in the site's
  * R2 cache of Kokoro paragraphs (`/api/tts/cache`, in the Settings Kokoro
@@ -97,7 +97,7 @@ export interface VoiceOptions {
   localKokoro: boolean
 }
 
-export const DEFAULT_VOICE_OPTIONS: VoiceOptions = { localKokoro: true }
+export const DEFAULT_VOICE_OPTIONS: VoiceOptions = { localKokoro: false }
 
 /** The stored toggles, defaults filling anything missing or unreadable. */
 export function readVoiceOptions(): VoiceOptions {

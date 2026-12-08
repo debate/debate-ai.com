@@ -56,6 +56,7 @@ import {
 
 import { EXTENSION_ID } from "../../config/site";
 import { Input } from "../../../ui/primitives/input";
+import { Skeleton } from "../../../ui/primitives/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../../ui/primitives/tooltip";
 import { cn } from "../../../ui/lib/utils";
 import { EmptyState } from "../../../ui/panels/panel-shell";
@@ -584,6 +585,32 @@ export function LatestOutlinesStrip({ files }: { files: readonly LatestOutlineFi
   );
 }
 
+/** How many thumbnail-shaped placeholders the Latest videos marquee shows
+ *  while `/api/homepage/latest-videos` is in flight. */
+export const LATEST_VIDEO_SKELETON_COUNT = 4;
+
+/**
+ * Compact video-tile skeletons matching the loaded thumb size
+ * (`w-[148px] sm:w-[176px]` + `aspect-video` + two title lines).
+ */
+export function LatestVideoSkeletons({ count = LATEST_VIDEO_SKELETON_COUNT }: { count?: number }) {
+  return (
+    <>
+      {Array.from({ length: count }, (_, index) => (
+        <div
+          key={index}
+          data-testid="latest-video-skeleton"
+          className="flex w-[148px] shrink-0 flex-col gap-1 rounded-lg border border-border bg-card p-1.5 sm:w-[176px]"
+        >
+          <Skeleton className="aspect-video w-full rounded-md" />
+          <Skeleton className="h-3 w-[90%]" />
+          <Skeleton className="h-3 w-[60%]" />
+        </div>
+      ))}
+    </>
+  );
+}
+
 /** Relative age for a full-debate tile (same buckets as outline meta). */
 export function fullDebateWhen(timestamp: number, now = Date.now()): string {
   const days = Math.max(0, Math.floor((now - timestamp) / 86_400_000));
@@ -636,6 +663,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
   const [query, setQuery] = useState("");
   const [hueOffset, setHueOffset] = useState(0);
   const [latestVideos, setLatestVideos] = useState<RecentVideo[]>(LATEST_VIDEOS);
+  const [latestVideosLoading, setLatestVideosLoading] = useState(true);
   // No placeholder: the outline and full-debate strips stay hidden until real
   // rows arrive, rather than linking made-up titles.
   const [latestOutlines, setLatestOutlines] = useState<LatestOutlineFile[]>([]);
@@ -648,23 +676,27 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
   useEffect(() => {
     let cancelled = false;
     const fetchHomepage = async () => {
-      const [videosRes, outlinesRes, debatesRes] = await Promise.allSettled([
-        fetch("/api/homepage/latest-videos?limit=10"),
-        fetch("/api/homepage/latest-outlines?limit=12"),
-        fetch("/api/homepage/latest-full-debates?limit=12"),
-      ]);
-      if (cancelled) return;
-      if (videosRes.status === "fulfilled") {
-        const data = await videosRes.value.json();
-        if (Array.isArray(data) && data.length > 0) setLatestVideos(data);
-      }
-      if (outlinesRes.status === "fulfilled") {
-        const data = await outlinesRes.value.json().catch(() => null);
-        if (Array.isArray(data) && data.length > 0) setLatestOutlines(data);
-      }
-      if (debatesRes.status === "fulfilled") {
-        const data = await debatesRes.value.json().catch(() => null);
-        if (Array.isArray(data) && data.length > 0) setLatestFullDebates(data);
+      try {
+        const [videosRes, outlinesRes, debatesRes] = await Promise.allSettled([
+          fetch("/api/homepage/latest-videos?limit=10"),
+          fetch("/api/homepage/latest-outlines?limit=12"),
+          fetch("/api/homepage/latest-full-debates?limit=12"),
+        ]);
+        if (cancelled) return;
+        if (videosRes.status === "fulfilled") {
+          const data = await videosRes.value.json().catch(() => null);
+          if (Array.isArray(data) && data.length > 0) setLatestVideos(data);
+        }
+        if (outlinesRes.status === "fulfilled") {
+          const data = await outlinesRes.value.json().catch(() => null);
+          if (Array.isArray(data) && data.length > 0) setLatestOutlines(data);
+        }
+        if (debatesRes.status === "fulfilled") {
+          const data = await debatesRes.value.json().catch(() => null);
+          if (Array.isArray(data) && data.length > 0) setLatestFullDebates(data);
+        }
+      } finally {
+        if (!cancelled) setLatestVideosLoading(false);
       }
     };
     fetchHomepage();
@@ -837,38 +869,46 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
           <ContinueWork />
 
           <Reveal>
-            <section className="mb-6 w-full" aria-label="Latest videos">
+            <section
+              className="mb-6 w-full"
+              aria-label="Latest videos"
+              aria-busy={latestVideosLoading || undefined}
+            >
               <h2 className="sr-only">
                 Latest videos
               </h2>
               <Marquee durationSeconds={44}>
-                {latestVideos.map((video) => (
-                  <a
-                    key={video.id}
-                    href={video.watchUrl}
-                    title={video.title}
-                    data-testid="latest-video-tile"
-                    className="flex w-[148px] shrink-0 flex-col gap-1 rounded-lg border border-border bg-card p-1.5 text-left hover:bg-accent transition-colors sm:w-[176px]"
-                  >
-                    <div className="relative aspect-video overflow-hidden rounded-md border border-border bg-muted">
-                      <img
-                        src={video.thumbnail}
-                        alt={video.title}
-                        loading="lazy"
-                        decoding="async"
-                        className="size-full object-cover"
-                      />
-                      <span className="absolute inset-x-0 bottom-1 flex justify-end px-1.5">
-                        <span className="rounded bg-black/60 px-1 py-px text-[9px] font-medium text-white sm:text-[10px]">
-                          {video.duration}
+                {latestVideosLoading ? (
+                  <LatestVideoSkeletons />
+                ) : (
+                  latestVideos.map((video) => (
+                    <a
+                      key={video.id}
+                      href={video.watchUrl}
+                      title={video.title}
+                      data-testid="latest-video-tile"
+                      className="flex w-[148px] shrink-0 flex-col gap-1 rounded-lg border border-border bg-card p-1.5 text-left hover:bg-accent transition-colors sm:w-[176px]"
+                    >
+                      <div className="relative aspect-video overflow-hidden rounded-md border border-border bg-muted">
+                        <img
+                          src={video.thumbnail}
+                          alt={video.title}
+                          loading="lazy"
+                          decoding="async"
+                          className="size-full object-cover"
+                        />
+                        <span className="absolute inset-x-0 bottom-1 flex justify-end px-1.5">
+                          <span className="rounded bg-black/60 px-1 py-px text-[9px] font-medium text-white sm:text-[10px]">
+                            {video.duration}
+                          </span>
                         </span>
+                      </div>
+                      <span className="line-clamp-2 text-xs font-semibold leading-snug text-foreground sm:text-sm">
+                        {video.title}
                       </span>
-                    </div>
-                    <span className="line-clamp-2 text-xs font-semibold leading-snug text-foreground sm:text-sm">
-                      {video.title}
-                    </span>
-                  </a>
-                ))}
+                    </a>
+                  ))
+                )}
               </Marquee>
             </section>
           </Reveal>
