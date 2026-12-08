@@ -177,8 +177,8 @@ function usePaletteChord(): string {
  * The site-nav rows at the top of {@link SettingsMenu}: the search palette
  * plus one submenu per sidebar section (Debates, Research, Learning).
  * They sit above Theme, so the gear opens one menu for "where do I go" and
- * "how do I configure this". The Practice debates dock icon used to open these
- * as a menu of its own; it is a plain link to `/practice/debates` again.
+ * "how do I configure this". Practice debates live under Debates in the
+ * sidebar, not as a dock icon.
  */
 function NavMenuItems() {
   const router = useRouter()
@@ -408,12 +408,13 @@ export function SettingsMenu({
  * Resting icon size and magnification for the sidebar-hosted dock, chosen so
  * the whole row fits the narrowest sidebar it is rendered in.
  *
- * The sidebar is `md:w-[300px]` with `p-3`, i.e. 276px of usable width. Five
- * nav destinations plus Settings at {@link EMBEDDED_ICON_SIZE}px, with
- * `gap-1.5` (6px) and `p-2` (8px each side), come to 6*34 + 5*6 + 16 = 250px,
- * and one magnified icon adds {@link EMBEDDED_MAGNIFICATION} - 34 = 12px more.
- * That leaves headroom at every breakpoint, and `fluid` wrapping catches any
- * future item so the dock still cannot grow past the column.
+ * The sidebar defaults to 252px (`SIDEBAR_DEFAULT_WIDTH`) with `p-3`, i.e.
+ * 228px of usable width. Four nav destinations plus Settings at
+ * {@link EMBEDDED_ICON_SIZE}px, with `gap-1.5` (6px) and `p-2` (8px each
+ * side), come to 5*34 + 4*6 + 16 = 210px, and one magnified icon adds
+ * {@link EMBEDDED_MAGNIFICATION} - 34 = 12px more. That leaves headroom at
+ * every breakpoint, and `fluid` wrapping catches any future item so the dock
+ * still cannot grow past the column.
  */
 const EMBEDDED_ICON_SIZE = 34
 const EMBEDDED_MAGNIFICATION = 46
