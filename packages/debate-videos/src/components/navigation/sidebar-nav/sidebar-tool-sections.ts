@@ -28,6 +28,7 @@ import {
   Clapperboard,
   FileText,
   Library,
+  ListTree,
   Medal,
   MessageSquare,
   Presentation,
@@ -195,6 +196,15 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
         ],
       },
       { href: "/research/cards", title: "Shared Cites", icon: Search },
+      // The Topic Starters catalogue and the cards-search Outlines kind — the
+      // same destinations the `/research/cards` docs panels / search toggle
+      // open (collective-mind dock → cards workspace). `/vcx27` is the current
+      // default policy Topic Starters root (`DEFAULT_TOPIC_CODE` in
+      // `@debate-ai/reason-docs`); restated here because this package cannot
+      // import that module. `searchOutlines=1` is the cards search's existing
+      // Outlines flag (ResearchSearchSidebar / `/api/search`).
+      { href: "/vcx27", title: "Topic Starters", icon: BookOpen },
+      { href: "/research/cards?searchOutlines=1", title: "Team Outlines", icon: ListTree },
       // Coach Workspace, AI Coach Mode, Coaching Programs, Team Calendar, Coach
       // Materials, Prediction Markets and the Laptop-less Debating guide, one
       // tab each. The old `/practice/prep-notes` address redirects to the Coach
