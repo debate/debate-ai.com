@@ -24,16 +24,18 @@ describe("/coaching/outcomes", () => {
     expect(mod.default).toBe(OutcomesPage)
   })
 
-  it("mounts the Response-Outcome Charts panel under a titled header", () => {
+  it("mounts the Response-Outcome Charts panel under a controls-only header", () => {
     const html = renderToStaticMarkup(<OutcomesPage />)
     expect(html).toContain('data-testid="vulnerability-charts-panel"')
+    // Title still labels Docs (`title="Read the … documentation"`); the old
+    // visible heading/description filler is gone from ToolPageHeader.
     expect(html).toContain("AI Response-Outcome Charts")
-    expect(html).toContain("most exposed")
+    expect(html).not.toContain("most exposed")
     expect(html).toContain('href="/debate"')
     expect(html).toContain('data-current="/coaching/outcomes"')
   })
 
-  it("stays out of the /tools catalog, so the header carries its own copy", () => {
+  it("stays out of the /tools catalog (header still gets an explicit title prop)", () => {
     expect(ALL_TOOLS.some((tool) => tool.href === "/coaching/outcomes")).toBe(false)
   })
 })

@@ -85,4 +85,12 @@ describe("GET /api/caselist-documents", () => {
   it("requires a school or a team", async () => {
     expect((await get("limit=5")).status).toBe(400);
   });
+
+  it("returns one stored speech doc by id for FIAT full-debate opens", async () => {
+    const { status, body } = await get("id=1");
+    expect(status).toBe(200);
+    expect(body.document).toMatchObject({ id: 1, fileName: "1AC.docx", html: "<p>1AC</p>" });
+    expect((await get("id=999")).status).toBe(404);
+    expect((await get("id=nope")).status).toBe(400);
+  });
 });

@@ -1,7 +1,7 @@
 "use client"
 
 /**
- * @fileoverview Settings → General "Where each tool saves": every tool that
+ * @fileoverview Settings → Interfaces "Where each tool saves": every tool that
  * keeps data of its own, grouped like the sidebar (`TOOL_GROUPS`), with one
  * line on where it is saved and a status pill — **Saved to account** for a
  * tool with its own SQL table (**Sign in to save** while signed out), otherwise the live sync state of its synced
