@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import { ReasonEditorScreen } from "@debate-ai/reason-docs/editor/ReasonEditorScreen"
 
 /**
@@ -11,7 +12,14 @@ import { ReasonEditorScreen } from "@debate-ai/reason-docs/editor/ReasonEditorSc
  * segment renders the editor; one that names no file lands on the editor's
  * normal fallback rather than a 404, which is also what an outdated link to a
  * renamed file should do.
+ *
+ * Same Suspense boundary as `/reason-editor`: `ReasonEditorScreen` reads
+ * `useSearchParams()`, which 500s the production render without one.
  */
 export default function ReasonEditorDocumentPage() {
-  return <ReasonEditorScreen />
+  return (
+    <Suspense fallback={null}>
+      <ReasonEditorScreen />
+    </Suspense>
+  )
 }
