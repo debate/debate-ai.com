@@ -124,7 +124,7 @@ describe("HsAllTimeTeamsRankings", () => {
     expect(view.container.textContent).not.toContain("This school's best in")
   })
 
-  it("lists a team's finishes, college debaters and notes, collapsing single-year spans", async () => {
+  it("lists a team's finishes and college debaters, collapsing single-year spans", async () => {
     const data = lists({
       Policy: [
         team({
@@ -148,7 +148,8 @@ describe("HsAllTimeTeamsRankings", () => {
     expect(row.textContent).toContain("Ann Lee:")
     expect(row.textContent).toContain("(12 NDT pts)")
     expect(row.textContent).toContain("(1 pt)")
-    expect(row.textContent).toContain("2005 Glenbrooks Champion — with Josh McLaurin")
+    expect(row.textContent).not.toContain("2005 Glenbrooks Champion — with Josh McLaurin")
+    expect(row.textContent).not.toContain("with Josh McLaurin")
     expect(row.querySelector('[title="46 nationals + 4 college"]')?.textContent).toBe("50")
     expect(row.querySelector('a[href^="/@"]')?.textContent).toBe("Ann Lee & Bo Kim")
   })
