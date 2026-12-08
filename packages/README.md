@@ -80,7 +80,7 @@ and Buy button, the wallet card and the outline preview) live here too; the Sell
 Research publishers live here too (`publishers.ts`, `ui/PublisherView`): a research group's page at
 `/research/publishers/<slug>` with its students, seasons and published files, and a monthly subscription paid
 from the same wallet. A file's publication details (author, publisher, research group, students, dates) are
-edited from the docs sidebar's "About this file" note in `debate-reason-docs`.
+edited from the docs sidebar's file-details note in `debate-reason-docs`.
 
 ## debate-flow
 

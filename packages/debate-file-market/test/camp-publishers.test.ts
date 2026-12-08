@@ -31,6 +31,14 @@ describe("CAMP_PUBLISHERS", () => {
     expect(findCampPublisherBySlug("westwood-lab")).toBeNull();
     expect(findCampPublisher(null)).toBeNull();
   });
+
+  it("names the college school for watermark logos when one is known", () => {
+    expect(findCampPublisher("DDI")?.school).toBe("Dartmouth");
+    expect(findCampPublisher("HDC")?.school).toBe("Harvard");
+    expect(findCampPublisher("MGC")?.school).toBe("UT Dallas");
+    expect(findCampPublisher("GDI")?.school).toBeUndefined();
+    expect(findCampPublisher("KKB")?.school).toBeUndefined();
+  });
 });
 
 describe("detectCampPublisher", () => {
