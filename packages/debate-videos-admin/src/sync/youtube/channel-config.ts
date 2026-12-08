@@ -104,9 +104,10 @@ export const channels = [
   // `youtube_channels` table at the start of every resync by
   // `PARLI_CHANNELS` below, since the table has no migrations any more.
   "NPDADebate",
-  // Mock Trial Masterclass (the Mock Trial shelf, /lectures/mock_trial). Also
+  // Mock Trial Masterclass (practice lectures on /lectures/mock_trial). Also
   // added to `youtube_channels` at the start of every resync by
   // `MOCK_TRIAL_CHANNELS` below. Channel id: UCK0SDouUHlod9CIk43RfUhQ.
+  // Competitive AMTA courtroom rounds are style 10 on /videos/mock_trial.
   "mocktrialmasterclass",
 ];
 
@@ -126,24 +127,41 @@ export const PARLI_CHANNELS: readonly string[] = ["NPDADebate"];
 export const MOCK_TRIAL_CHANNEL_ID = "UCK0SDouUHlod9CIk43RfUhQ";
 
 /**
- * Mock Trial channels the resync keeps subscribed so the Mock Trial lecture
- * shelf fills on its own. Same insert-if-missing rule as {@link PARLI_CHANNELS}.
+ * Mock Trial channels the resync keeps subscribed so Mock Trial *practice*
+ * lectures fill on their own. Same insert-if-missing rule as
+ * {@link PARLI_CHANNELS}.
  */
 export const MOCK_TRIAL_CHANNELS: readonly string[] = ["mocktrialmasterclass"];
 
 /**
- * Curated YouTube playlists whose videos are imported as Mock Trial lectures
- * on every resync (no `publishedAfter` cutoff — the lists are short and
- * include older tournament footage). The Competitive Mock Trial Resource
- * Videos id includes the underscore after `Cdg-`; a truncated id without it
- * 404s on YouTube ("Not retrieved").
+ * Curated YouTube playlists of mock-trial *practice lectures* (coaching,
+ * step-by-step, rules of evidence). Imported as lectures on every resync with
+ * no `publishedAfter` cutoff. The Competitive Mock Trial Resource Videos id
+ * includes the underscore after `Cdg-`; a truncated id without it 404s on
+ * YouTube ("Not retrieved").
  */
-export const MOCK_TRIAL_PLAYLISTS: readonly { id: string; name: string }[] = [
+export const MOCK_TRIAL_LECTURE_PLAYLISTS: readonly { id: string; name: string }[] = [
   { id: "PLExy1V9S_1DxTGUh6HLpMIouVCC1HjQGS", name: "Mock Trial Step-by-Step" },
   { id: "PLExy1V9S_1Dxo7By5Cdg-_bO12mgIBE4u", name: "Competitive Mock Trial Resource Videos" },
-  { id: "PL5jguead0wPwgMK8iqLCcKlL0uHG8NMYU", name: "One Last Time Tournament 2020 (AMTA)" },
   { id: "PLlQEwg2VfD5EsxWf2W46JBu2i4cdrihbv", name: "Judicial Mock Trial" },
   { id: "PLt_EISQ9ONd8JdjMs1RlgUYXdR6NbfvMh", name: "Rules of Evidence" },
+];
+
+/**
+ * Curated YouTube playlists of competitive mock-trial *rounds* (AMTA tournament
+ * courtroom footage). Videos that look like rounds are filed as style 10;
+ * ceremonies in the same playlist stay lectures.
+ */
+export const MOCK_TRIAL_ROUND_PLAYLISTS: readonly { id: string; name: string }[] = [
+  { id: "PL5jguead0wPwgMK8iqLCcKlL0uHG8NMYU", name: "One Last Time Tournament 2020 (AMTA)" },
+];
+
+/**
+ * Every curated Mock Trial playlist the resync walks (lectures + rounds).
+ */
+export const MOCK_TRIAL_PLAYLISTS: readonly { id: string; name: string }[] = [
+  ...MOCK_TRIAL_LECTURE_PLAYLISTS,
+  ...MOCK_TRIAL_ROUND_PLAYLISTS,
 ];
 
 export const ROUNDS_FILES: Record<number, string> = {

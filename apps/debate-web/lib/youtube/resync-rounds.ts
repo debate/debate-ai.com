@@ -8,6 +8,7 @@ import {
 } from "@debate-ai/videos-admin/src/sync/youtube/youtube-api";
 import {
   MOCK_TRIAL_CHANNELS,
+  MOCK_TRIAL_LECTURE_PLAYLISTS,
   MOCK_TRIAL_PLAYLISTS,
   PARLI_CHANNELS,
   publishedAfter,
@@ -24,7 +25,9 @@ import { isRound } from "@debate-ai/videos-admin/src/sync/youtube/parsers/video-
 import {
   MOCK_TRIAL_LECTURE_CATEGORY,
   classifyLecture,
+  classifyRoundCollection,
   forcedLectureCategory,
+  isMockTrialRound,
 } from "@debate-ai/videos/src/data/lecture-classifier";
 import { getDBFromContext } from "../database/context";
 import { describeError, retryD1Transient } from "../database/errors";
@@ -167,8 +170,8 @@ export async function resyncYouTubeRounds(
     );
 
     const allVideos: any[] = [];
-    /** Video ids pulled from curated Mock Trial playlists — always lectures. */
-    const mockTrialPlaylistIds = new Set<string>();
+    /** Video ids from curated Mock Trial *lecture* playlists (coaching / rules). */
+    const mockTrialLecturePlaylistIds = new Set<string>();
     let channelsSynced = 0;
 
     // Scan every enabled channel, resolving each one's YouTube id from its
@@ -247,15 +250,19 @@ export async function resyncYouTubeRounds(
       await writeChannelUpdates(db, channelUpdates);
     }
 
-    // Curated Mock Trial playlists (no date cutoff). A single playlist that
-    // 404s is logged and skipped so one bad id cannot abort the whole scan —
-    // that is what left "Not retrieved" playlists empty before the corrected
-    // Competitive Mock Trial Resource Videos id landed.
+    // Curated Mock Trial playlists (no date cutoff). Lecture playlists feed
+    // the practice shelf; the AMTA round playlist is still fetched so
+    // courtroom footage enters the queue and isRound/isMockTrialRound files
+    // it as style 10 (ceremonies stay lectures). A single playlist that 404s
+    // is logged and skipped so one bad id cannot abort the whole scan.
+    const lecturePlaylistIds = new Set(MOCK_TRIAL_LECTURE_PLAYLISTS.map((p) => p.id));
     for (const playlist of MOCK_TRIAL_PLAYLISTS) {
       try {
         const videos = await getVideosForPlaylist(playlist.id, playlist.name);
         for (const video of videos) {
-          if (typeof video[0] === "string") mockTrialPlaylistIds.add(video[0]);
+          if (typeof video[0] === "string" && lecturePlaylistIds.has(playlist.id)) {
+            mockTrialLecturePlaylistIds.add(video[0]);
+          }
         }
         allVideos.push(...videos);
         console.log(`Fetched ${videos.length} videos from playlist ${playlist.name}`);
@@ -296,21 +303,23 @@ export async function resyncYouTubeRounds(
       const [id, title, date, channel, views, desc] = video;
       if (alreadyPublished.has(id)) continue;
 
-      // Mock Trial playlist rows and channel/title-forced Mock Trial videos
-      // are always lectures on the Mock Trial shelf, even when the title
-      // looks like a tournament round (e.g. AMTA footage).
+      // Practice lectures (coaching playlists / Masterclass) stay on the Mock
+      // Trial lecture shelf. Competitive AMTA courtroom footage is a round
+      // (style 10), even when it came from a Mock Trial playlist.
       const forcedCategory =
-        (mockTrialPlaylistIds.has(id) ? MOCK_TRIAL_LECTURE_CATEGORY : null) ??
-        forcedLectureCategory(title, channel);
+        (mockTrialLecturePlaylistIds.has(id) && !isMockTrialRound(title, channel)
+          ? MOCK_TRIAL_LECTURE_CATEGORY
+          : null) ?? forcedLectureCategory(title, channel);
       const asMockTrialLecture = forcedCategory === MOCK_TRIAL_LECTURE_CATEGORY;
 
-      if (!asMockTrialLecture && isRound(title, desc)) {
+      if (!asMockTrialLecture && isRound(title, desc, channel)) {
         const style = parseDebateStyle(title, channel);
         const tournament = parseTournament(title);
         const roundLevel = parseRoundLevel(title);
         const { aff, neg } = parseTeams(title);
         const winner = parseWinner(desc);
         const judgeDecision = parseJudgeDecision(desc);
+        const collection = classifyRoundCollection(title, channel);
 
         const values = {
           id,
@@ -320,7 +329,7 @@ export async function resyncYouTubeRounds(
           views,
           description: desc,
           style,
-          category: null,
+          category: collection,
           tournament,
           roundLevel,
           aff,

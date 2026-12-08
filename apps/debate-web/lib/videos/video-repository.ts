@@ -189,7 +189,7 @@ export interface VideoCounts {
   /** Videos with no numeric debate style — the "All Lectures" tab. */
   lecturesOnly: number;
   topPicks: number;
-  /** Count per numeric debate style (1–9). */
+  /** Count per numeric debate style (1–10). */
   byStyle: Record<number, number>;
 }
 

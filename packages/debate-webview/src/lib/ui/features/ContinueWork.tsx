@@ -23,7 +23,6 @@ import {
   loadRecentWork,
   recentKindIcon,
   recentKindLabel,
-  relativeTime,
   type RecentWorkItem,
 } from "./recent-work";
 
@@ -37,7 +36,7 @@ export {
 } from "./recent-work";
 
 /** The tiles themselves; renders nothing for an empty list. */
-export function ContinueWorkStrip({ items, now }: { items: readonly RecentWorkItem[]; now?: number }) {
+export function ContinueWorkStrip({ items }: { items: readonly RecentWorkItem[]; now?: number }) {
   if (items.length === 0) return null;
   return (
     <section className="mb-6 w-full" aria-label="Continue where you left off" data-testid="continue-work">
@@ -50,14 +49,13 @@ export function ContinueWorkStrip({ items, now }: { items: readonly RecentWorkIt
               key={`${item.kind}-${item.id}`}
               href={item.href ?? undefined}
               title={item.title}
-              className="flex w-[190px] shrink-0 flex-col gap-1 rounded-lg border border-border bg-card p-3 text-left transition-colors hover:bg-accent"
+              className="flex w-[170px] shrink-0 flex-col gap-0.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-left transition-colors hover:bg-accent"
             >
               <span className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted-foreground">
-                <Icon className="size-3.5" aria-hidden />
+                <Icon className="size-3" aria-hidden />
                 {label}
               </span>
               <span className="line-clamp-1 text-sm font-semibold text-foreground">{item.title}</span>
-              <span className="text-xs text-muted-foreground">{relativeTime(item.updatedAt, now)}</span>
             </a>
           );
         })}
