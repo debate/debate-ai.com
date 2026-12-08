@@ -16,8 +16,7 @@ detailed notes live in [`.claude/architecture/`](.claude/architecture/) and are
 linked from each section below.
 
 Cross-tool layout: this file is canonical. `CLAUDE.md` and `GEMINI.md` are
-relative-symlink adapters to this file. Project skills live in
-[`.agents/skills/`](.agents/skills/); `.claude/skills` is a symlink for Claude Code.
+relative-symlink adapters to this file.
 
 A **Bun + Turborepo monorepo**. One product for competitive debaters (PF, LD,
 Policy) — evidence research, card editing, live round flowing, practice against
