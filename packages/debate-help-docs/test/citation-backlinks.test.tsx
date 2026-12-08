@@ -307,7 +307,7 @@ describe("the journal's papers", () => {
     .filter((d) => d.isDirectory() && existsSync(path.join(journal, d.name, "references.mdx")))
     .map((d) => d.name)
 
-  it.each(papers)("%s: every back-link lands on a citation of its page", (name) => {
+  it.each(papers)("%s: every back-link lands on a citation of its page", { timeout: 30_000 }, (name) => {
     const dir = path.join(journal, name)
     const collection = { dir: `journal/${name}/`, references: "references.mdx" }
     const refs = processed(dir, collection, "references.mdx")

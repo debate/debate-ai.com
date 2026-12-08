@@ -87,4 +87,10 @@ describe("workspace import checker", () => {
     );
     expect(exportCandidates({ ".": "./src/index.ts" }, "./nope")).toBeNull();
   });
+
+  it("maps TypeScript ESM .js imports onto .ts sources", () => {
+    expect(exportCandidates({ "./*": "./src/*" }, "./routers/restRouter.js")).toEqual(
+      expect.arrayContaining(["./src/routers/restRouter.js", "./src/routers/restRouter.ts"]),
+    );
+  });
 });

@@ -148,6 +148,7 @@ const DEVICE_LOCAL = new Set([
   // Video ids whose ≥20% watch already paid Debater Level XP on this device.
   "debaterLevelPaidVideoWatches",
   "accountNotifications:lastSeenId",
+  "admin:card-duplicate-buckets-cursor",
   "admin:detect-speeches-cursor",
   "admin:speech-analysis-prompt",
   "admin:watch-ai-cursor",

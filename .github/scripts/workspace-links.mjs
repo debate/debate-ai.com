@@ -102,11 +102,19 @@ export const splitSpecifier = (specifier) => {
 const isFile = (path) => existsSync(path) && statSync(path).isFile();
 
 /** A target as written, then with each extension and `/index` extension a bundler probes when the target omits one. */
-const withExtensions = (target) => [
-  target,
-  ...FILE_EXTENSIONS.map((ext) => `${target}${ext}`),
-  ...FILE_EXTENSIONS.map((ext) => `${target}/index${ext}`),
-];
+const withExtensions = (target) => {
+  const candidates = [
+    target,
+    ...FILE_EXTENSIONS.map((ext) => `${target}${ext}`),
+    ...FILE_EXTENSIONS.map((ext) => `${target}/index${ext}`),
+  ];
+  // TypeScript ESM: an import of `foo.js` resolves to `foo.ts` / `foo.tsx` on disk.
+  if (/\.[cm]?jsx?$/.test(target)) {
+    const base = target.replace(/\.[cm]?jsx?$/, "");
+    candidates.push(`${base}.ts`, `${base}.tsx`, `${base}.mts`, `${base}.cts`);
+  }
+  return candidates;
+};
 
 /** Files an `exports` map could serve for `subpath` (all array fallbacks, `*` expanded), or `null` when no key matches. */
 export function exportCandidates(exportsField, subpath, manifest = {}) {
