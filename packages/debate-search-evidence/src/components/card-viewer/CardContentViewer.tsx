@@ -263,7 +263,12 @@ export function CardContentViewer({
         className={`@container size-full overflow-hidden ${showArticle ? "grid grid-rows-2 @3xl:grid-cols-2 @3xl:grid-rows-1" : ""}`}
         data-testid="card-page"
       >
-        <article className="h-full min-h-0 overflow-y-auto p-6 max-w-full overflow-x-hidden">
+        {/* `synergy-slayer-doc` is the content root Marks / Voice / References
+            menus query — same class as MDX docs pages. */}
+        <article
+          className="synergy-slayer-doc h-full min-h-0 overflow-y-auto p-6 max-w-full overflow-x-hidden"
+          data-docs-zoom=""
+        >
           <header className="mb-6 space-y-3 border-b pb-4">
             <h1 className="text-2xl font-semibold leading-snug tracking-tight">{selectedResult.tag}</h1>
             {citeBlock}

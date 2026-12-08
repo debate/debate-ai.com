@@ -3,7 +3,7 @@ description: Package notes for debate-rankings (boundaries, rules, dependents)
 globs: packages/debate-rankings/**
 alwaysApply: false
 ---
-<!-- Cursor mirror of `.claude/packages/debate-rankings/CLAUDE.md`. Prefer editing the .claude source, then refresh this rule. -->
+<!-- Cursor mirror of `.cursor/packages/debate-rankings/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
 # CLAUDE.md — `debate-rankings`
 

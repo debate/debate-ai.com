@@ -3,7 +3,7 @@ description: Package notes for debate-file-market (boundaries, rules, dependents
 globs: packages/debate-file-market/**
 alwaysApply: false
 ---
-<!-- Cursor mirror of `.claude/packages/debate-file-market/CLAUDE.md`. Prefer editing the .claude source, then refresh this rule. -->
+<!-- Cursor mirror of `.cursor/packages/debate-file-market/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
 # CLAUDE.md — `debate-file-market`
 

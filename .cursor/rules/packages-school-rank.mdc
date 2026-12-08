@@ -3,7 +3,7 @@ description: Package notes for school-rank (boundaries, rules, dependents)
 globs: packages/school-rank/**
 alwaysApply: false
 ---
-<!-- Cursor mirror of `.claude/packages/school-rank/CLAUDE.md`. Prefer editing the .claude source, then refresh this rule. -->
+<!-- Cursor mirror of `.cursor/packages/school-rank/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
 # CLAUDE.md — `school-rank`
 

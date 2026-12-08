@@ -3,7 +3,7 @@ description: Package notes for debate-emails (boundaries, rules, dependents)
 globs: packages/debate-emails/**
 alwaysApply: false
 ---
-<!-- Cursor mirror of `.claude/packages/debate-emails/CLAUDE.md`. Prefer editing the .claude source, then refresh this rule. -->
+<!-- Cursor mirror of `.cursor/packages/debate-emails/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
 # CLAUDE.md — `debate-emails`
 

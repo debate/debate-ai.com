@@ -2,7 +2,7 @@
 description: Product/architecture overview: packages, shells, dependency edges between debate-* libraries
 alwaysApply: false
 ---
-<!-- Cursor mirror of `.claude/architecture/overview.md`. Prefer editing the .claude source, then refresh this rule. -->
+<!-- Cursor mirror of `.cursor/architecture/overview.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
 # Architecture Overview
 
@@ -30,7 +30,7 @@ named surfaces:
 
 | Shell | Workspace? | Stack |
 | --- | --- | --- |
-| `apps/debate-ai.com` | **yes** | Next.js + vinext → Cloudflare Workers, D1 via Drizzle. The deployed product. See [web-app.md](.claude/architecture/web-app.md). |
+| `apps/debate-ai.com` | **yes** | Next.js + vinext → Cloudflare Workers, D1 via Drizzle. The deployed product. See [web-app.md](.cursor/architecture/web-app.md). |
 | `apps/debate-web-ext` | **yes** | WXT MV3 browser extension: round timer with prep clocks, the on-page card reuse check, and the app's own UI (`debate-webview`) on its Options page. React 18, deduped against the monorepo's 19. |
 | `apps/debate-native-wrapper` | no | Generic Tauri wrapper packaging the site as a native app |
 
@@ -49,7 +49,7 @@ Every package here is public and publishable to npm under the `@debate-ai/` scop
 | `debate-contributor-progress` | `debate-community` | Leaderboard, news stream, awards, daily best card, progress unlocks, quest streaks, daily quests |
 | `debate-editor` | *(same)* | Debate Editor: the ProseMirror engine, Verbatim `.docx` interop (lossless round-trip, encrypted-file decryption, the native `.cmir` format, the `cardmirror-read` headless CLI/MCP server), and the React editor shell |
 | `debate-flow` | `debate-flow-ebb` | `ebb`, the local-first keyboard-first flow editor. `EbbFlowEmbed` mounts it as one column of a host page. |
-| `debate-help-docs` | *(same)* | The documentation site. See [documentation.md](.claude/architecture/documentation.md). |
+| `debate-help-docs` | *(same)* | The documentation site. See [documentation.md](.cursor/architecture/documentation.md). |
 | `debate-predictions` | *(same)* | Play-money prediction markets: LMSR pricing, payouts, settlement rules (hosted Tabroom ballots and results, `debate-rankings-sync-data` ratings), validation, wire types, browser client and the D1 migration for its tables. No dependencies of its own. |
 | `debate-practice-drills` | `debate-practice-rounds` | Drill generator, AI coach, AI judge decision, practice round simulator, transcript summaries, argument-tree outline, flow annotations, response-outcome charts |
 | `debate-round` | *(same)* | FIAT: ag-Grid flow spreadsheet, column nav and split view, round setup dialogs, speech doc panels, export/history, flow and settings stores, plus the roster panels that render persisted practice records |

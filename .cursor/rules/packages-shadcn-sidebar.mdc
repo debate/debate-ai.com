@@ -3,7 +3,7 @@ description: Package notes for shadcn-sidebar (boundaries, rules, dependents)
 globs: packages/shadcn-sidebar/**
 alwaysApply: false
 ---
-<!-- Cursor mirror of `.claude/packages/shadcn-sidebar/CLAUDE.md`. Prefer editing the .claude source, then refresh this rule. -->
+<!-- Cursor mirror of `.cursor/packages/shadcn-sidebar/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
 # CLAUDE.md — `shadcn-sidebar`
 

@@ -3,7 +3,7 @@ description: Package notes for debate-flow (boundaries, rules, dependents)
 globs: packages/debate-flow/**
 alwaysApply: false
 ---
-<!-- Cursor mirror of `.claude/packages/debate-flow/CLAUDE.md`. Prefer editing the .claude source, then refresh this rule. -->
+<!-- Cursor mirror of `.cursor/packages/debate-flow/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
 # CLAUDE.md — `debate-flow-ebb` (`packages/debate-flow`)
 

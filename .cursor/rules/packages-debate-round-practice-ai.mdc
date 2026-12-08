@@ -3,7 +3,7 @@ description: Package notes for debate-round-practice-ai (boundaries, rules, depe
 globs: packages/debate-round-practice-ai/**
 alwaysApply: false
 ---
-<!-- Cursor mirror of `.claude/packages/debate-round-practice-ai/CLAUDE.md`. Prefer editing the .claude source, then refresh this rule. -->
+<!-- Cursor mirror of `.cursor/packages/debate-round-practice-ai/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
 # CLAUDE.md — `debate-practice-vs-ai` (`packages/debate-round-practice-ai`)
 

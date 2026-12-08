@@ -10,10 +10,10 @@ import {
 
 const repoRoot = join(import.meta.dirname, "../../..");
 
-describe("Cursor rules mirrored from .claude notes", () => {
-  it("rewrites architecture sibling links to .claude paths", () => {
+describe("Cursor rules mirrored from .cursor notes", () => {
+  it("rewrites architecture sibling links to .cursor paths", () => {
     expect(rewriteLinks("See [overview.md](overview.md).", "architecture")).toBe(
-      "See [overview.md](.claude/architecture/overview.md).",
+      "See [overview.md](.cursor/architecture/overview.md).",
     );
   });
 
@@ -33,7 +33,7 @@ describe("Cursor rules mirrored from .claude notes", () => {
     });
   });
 
-  it("keeps a .mdc mirror for every planned .claude note", () => {
+  it("keeps a .mdc mirror for every planned .cursor note", () => {
     const planned = planCursorRulesFromClaude(repoRoot);
     expect(planned.length).toBeGreaterThan(10);
 

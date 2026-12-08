@@ -3,7 +3,7 @@ description: Package notes for debate-qwksearch (boundaries, rules, dependents)
 globs: packages/debate-qwksearch/**
 alwaysApply: false
 ---
-<!-- Cursor mirror of `.claude/packages/debate-qwksearch/CLAUDE.md`. Prefer editing the .claude source, then refresh this rule. -->
+<!-- Cursor mirror of `.cursor/packages/debate-qwksearch/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
 # CLAUDE.md — `debate-qwksearch`
 

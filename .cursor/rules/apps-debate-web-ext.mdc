@@ -3,7 +3,7 @@ description: Workspace notes for apps/debate-web-ext
 globs: apps/debate-web-ext/**
 alwaysApply: false
 ---
-<!-- Cursor mirror of `.claude/apps/debate-web-ext/CLAUDE.md`. Prefer editing the .claude source, then refresh this rule. -->
+<!-- Cursor mirror of `.cursor/apps/debate-web-ext/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
 # CLAUDE.md — `apps/debate-web-ext`
 

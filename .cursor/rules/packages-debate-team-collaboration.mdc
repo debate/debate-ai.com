@@ -3,7 +3,7 @@ description: Package notes for debate-team-collaboration (boundaries, rules, dep
 globs: packages/debate-team-collaboration/**
 alwaysApply: false
 ---
-<!-- Cursor mirror of `.claude/packages/debate-team-collaboration/CLAUDE.md`. Prefer editing the .claude source, then refresh this rule. -->
+<!-- Cursor mirror of `.cursor/packages/debate-team-collaboration/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
 # CLAUDE.md — `debate-team-collaboration`
 

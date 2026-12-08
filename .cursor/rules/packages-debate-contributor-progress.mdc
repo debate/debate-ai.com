@@ -3,7 +3,7 @@ description: Package notes for debate-contributor-progress (boundaries, rules, d
 globs: packages/debate-contributor-progress/**
 alwaysApply: false
 ---
-<!-- Cursor mirror of `.claude/packages/debate-contributor-progress/CLAUDE.md`. Prefer editing the .claude source, then refresh this rule. -->
+<!-- Cursor mirror of `.cursor/packages/debate-contributor-progress/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
 # CLAUDE.md — `debate-community` (`packages/debate-contributor-progress`)
 

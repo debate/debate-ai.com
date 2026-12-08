@@ -3,7 +3,7 @@ description: Package notes for debate-videos-admin (boundaries, rules, dependent
 globs: packages/debate-videos-admin/**
 alwaysApply: false
 ---
-<!-- Cursor mirror of `.claude/packages/debate-videos-admin/CLAUDE.md`. Prefer editing the .claude source, then refresh this rule. -->
+<!-- Cursor mirror of `.cursor/packages/debate-videos-admin/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
 # CLAUDE.md — `debate-videos-admin`
 

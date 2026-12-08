@@ -1,17 +1,23 @@
 #!/usr/bin/env node
 /**
- * Refresh `.cursor/rules/*.mdc` mirrors from `.claude` architecture / app /
- * package notes. Keeps Claude Code notes as the editable source and Cursor
+ * Refresh `.cursor/rules/*.mdc` mirrors from `.cursor` architecture / app /
+ * package notes. Keeps the workspace notes as the editable source and Cursor
  * rules as auto-attached adapters with frontmatter.
+ *
+ * (Historically the notes lived under `.claude/`; that tree was renamed into
+ * `.cursor/` alongside `.cursor/rules`.)
  *
  * Usage: node .github/scripts/sync-cursor-rules-from-claude.mjs
  */
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const defaultRepoRoot = join(scriptDir, "../..");
+
+/** Editable notes root (architecture / apps / packages). */
+const NOTES_ROOT = ".cursor";
 
 const PACKAGE_GLOBS = {
   "dev-docs": "packages/debate-help-docs/dev-docs/**",
@@ -43,8 +49,8 @@ const ARCHITECTURE = {
   "documentation.md": {
     ruleName: "architecture-documentation",
     description:
-      "Documentation layout: features vs internals MDX, /docs mounting, agent notes under .claude",
-    globs: "packages/debate-help-docs/**,**/AGENTS.md,**/.claude/**",
+      "Documentation layout: features vs internals MDX, /docs mounting, agent notes under .cursor",
+    globs: "packages/debate-help-docs/**,**/AGENTS.md,**/.cursor/**",
     alwaysApply: false,
   },
   "web-app.md": {
@@ -60,13 +66,13 @@ export function rewriteLinks(text, kind) {
   if (kind === "architecture") {
     text = text.replace(
       /\]\((overview|monorepo|documentation|web-app|conventions)\.md\)/g,
-      "](.claude/architecture/$1.md)",
+      `](${NOTES_ROOT}/architecture/$1.md)`,
     );
-    text = text.replace(/\]\(\.\.\/packages\//g, "](.claude/packages/");
+    text = text.replace(/\]\(\.\.\/packages\//g, `](${NOTES_ROOT}/packages/`);
     text = text.replace(/\]\(\.\.\/\.\.\/packages\//g, "](packages/");
   } else {
-    text = text.replace(/\]\(\.\.\/\.\.\/architecture\//g, "](.claude/architecture/");
-    text = text.replace(/\]\(\.\.\/architecture\//g, "](.claude/architecture/");
+    text = text.replace(/\]\(\.\.\/\.\.\/architecture\//g, `](${NOTES_ROOT}/architecture/`);
+    text = text.replace(/\]\(\.\.\/architecture\//g, `](${NOTES_ROOT}/architecture/`);
   }
   return text;
 }
@@ -82,7 +88,7 @@ export function frontmatter({ description, globs, alwaysApply }) {
 function writeRule(repoRoot, srcRel, meta, kind) {
   const src = join(repoRoot, srcRel);
   const body = rewriteLinks(readFileSync(src, "utf8"), kind);
-  const pointer = `<!-- Cursor mirror of \`${srcRel}\`. Prefer editing the .claude source, then refresh this rule. -->\n\n`;
+  const pointer = `<!-- Cursor mirror of \`${srcRel}\`. Prefer editing the ${NOTES_ROOT} source, then refresh this rule. -->\n\n`;
   let content = frontmatter(meta) + pointer + body;
   if (!content.endsWith("\n")) content += "\n";
   const destRel = join(".cursor/rules", `${meta.ruleName}.mdc`);
@@ -90,22 +96,25 @@ function writeRule(repoRoot, srcRel, meta, kind) {
   return { srcRel, destRel, ...meta };
 }
 
+/** List immediate child directories of `dir`, or [] when the path is missing. */
+function listDirs(dir) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true }).filter((entry) => entry.isDirectory());
+}
+
 export function planCursorRulesFromClaude(repoRoot = defaultRepoRoot) {
   const planned = [];
 
   for (const [file, meta] of Object.entries(ARCHITECTURE)) {
     planned.push({
-      srcRel: join(".claude/architecture", file),
+      srcRel: join(NOTES_ROOT, "architecture", file),
       kind: "architecture",
       meta,
     });
   }
 
-  for (const app of readdirSync(join(repoRoot, ".claude/apps"), {
-    withFileTypes: true,
-  })) {
-    if (!app.isDirectory()) continue;
-    const srcRel = join(".claude/apps", app.name, "CLAUDE.md");
+  for (const app of listDirs(join(repoRoot, NOTES_ROOT, "apps"))) {
+    const srcRel = join(NOTES_ROOT, "apps", app.name, "CLAUDE.md");
     try {
       readFileSync(join(repoRoot, srcRel));
     } catch {
@@ -123,11 +132,8 @@ export function planCursorRulesFromClaude(repoRoot = defaultRepoRoot) {
     });
   }
 
-  for (const pkg of readdirSync(join(repoRoot, ".claude/packages"), {
-    withFileTypes: true,
-  })) {
-    if (!pkg.isDirectory()) continue;
-    const srcRel = join(".claude/packages", pkg.name, "CLAUDE.md");
+  for (const pkg of listDirs(join(repoRoot, NOTES_ROOT, "packages"))) {
+    const srcRel = join(NOTES_ROOT, "packages", pkg.name, "CLAUDE.md");
     try {
       readFileSync(join(repoRoot, srcRel));
     } catch {

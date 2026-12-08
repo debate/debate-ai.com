@@ -182,7 +182,18 @@ export async function sendCloudflareEmailProbe(to?: string): Promise<CloudflareE
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(to ? { to } : {}),
   });
-  const data = (await response.json().catch(() => ({}))) as Partial<CloudflareEmailProbeSuccess & CloudflareEmailProbeFailure>;
+  // JSON body is untyped; do not intersect Success & Failure (`ok` becomes `never`).
+  const data = (await response.json().catch(() => ({}))) as {
+    ok?: boolean;
+    to?: string;
+    messageId?: string;
+    error?: string;
+    kind?: CloudflareEmailFailureKind;
+    fix?: string;
+    code?: string;
+    docsUrl?: string;
+    steps?: CloudflareEmailSetupStep[];
+  };
   if (!response.ok || data.ok === false) {
     const error = new Error(data.error || `Request failed (${response.status}).`) as Error & {
       kind?: CloudflareEmailFailureKind;
@@ -201,5 +212,10 @@ export async function sendCloudflareEmailProbe(to?: string): Promise<CloudflareE
   if (!data.ok || typeof data.to !== "string") {
     throw new Error("Unexpected response from the server");
   }
-  return data as CloudflareEmailProbeSuccess;
+  return {
+    ok: true,
+    to: data.to,
+    messageId: data.messageId,
+    steps: data.steps ?? [],
+  };
 }

@@ -3,7 +3,7 @@ description: Package notes for debate-predictions (boundaries, rules, dependents
 globs: packages/debate-predictions/**
 alwaysApply: false
 ---
-<!-- Cursor mirror of `.claude/packages/debate-predictions/CLAUDE.md`. Prefer editing the .claude source, then refresh this rule. -->
+<!-- Cursor mirror of `.cursor/packages/debate-predictions/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
 # CLAUDE.md — `debate-predictions`
 

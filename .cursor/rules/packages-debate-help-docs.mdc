@@ -3,7 +3,7 @@ description: Package notes for debate-help-docs (boundaries, rules, dependents)
 globs: packages/debate-help-docs/**
 alwaysApply: false
 ---
-<!-- Cursor mirror of `.claude/packages/debate-help-docs/CLAUDE.md`. Prefer editing the .claude source, then refresh this rule. -->
+<!-- Cursor mirror of `.cursor/packages/debate-help-docs/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
 # CLAUDE.md — `debate-help-docs`
 

@@ -1,5 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
-import { sendInBatches, tally, type BatchResponse, type SendResult } from "../../../src/lib/admin/email-campaign";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  sendCloudflareEmailProbe,
+  sendInBatches,
+  tally,
+  type BatchResponse,
+  type SendResult,
+} from "../../../src/lib/admin/email-campaign";
 
 const result = (email: string, status: SendResult["status"] = "sent"): SendResult => ({ email, status });
 
@@ -59,6 +65,47 @@ describe("tally", () => {
       sent: 2,
       failed: 1,
       skipped: 1,
+    });
+  });
+});
+
+describe("sendCloudflareEmailProbe", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("returns a success payload when the Worker answers ok", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({ ok: true, to: "ops@example.com", messageId: "mid-1", steps: [] }),
+      ),
+    );
+    await expect(sendCloudflareEmailProbe("ops@example.com")).resolves.toEqual({
+      ok: true,
+      to: "ops@example.com",
+      messageId: "mid-1",
+      steps: [],
+    });
+  });
+
+  it("throws with the route error fields when the Worker answers ok:false", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          ok: false,
+          error: "EMAIL binding missing",
+          kind: "binding",
+          fix: "wrangler secret put",
+          steps: [],
+        }),
+      ),
+    );
+    await expect(sendCloudflareEmailProbe()).rejects.toMatchObject({
+      message: "EMAIL binding missing",
+      kind: "binding",
+      fix: "wrangler secret put",
     });
   });
 });
