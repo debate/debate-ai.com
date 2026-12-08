@@ -193,7 +193,7 @@ export function HsClassYearSyncPanel() {
         <CardDescription>
           Scan Extinction.GG HS rankings seasons for every debater, then map the
           span from their first ranked season through the current season onto
-          Freshman / Sophomore / Junior / Senior (shown as F / P / J / S on team
+          Freshman / Sophomore / Junior / Senior (shown under each name on team
           pages). Defaults: PF + LD + Policy, current season plus the prior
           three. No Tabroom login required — reuses saved rankings history when
           present.
