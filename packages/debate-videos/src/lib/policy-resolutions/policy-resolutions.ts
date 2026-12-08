@@ -1,7 +1,7 @@
 /**
  * @fileoverview Public Policy resolutions shown on `/topics`. Rows are
  * extracted from
- * `packages/debate-help-docs/content/docs/topics/policy-topics.mdx`
+ * `packages/debate-help-docs/dev-docs/topics/policy-topics.mdx`
  * (see `scripts/extract-docs-resolutions.mjs`) into
  * `src/data/policy-resolutions.json`.
  *

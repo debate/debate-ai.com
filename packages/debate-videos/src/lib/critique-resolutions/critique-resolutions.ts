@@ -1,7 +1,7 @@
 /**
  * @fileoverview Critique Questions belief resolutions shown on `/topics`.
  * Rows are extracted from
- * `packages/debate-help-docs/content/docs/topics/critique-topics.mdx`
+ * `packages/debate-help-docs/dev-docs/topics/critique-topics.mdx`
  * (see `scripts/extract-docs-resolutions.mjs`) into
  * `src/data/critique-resolutions.json`.
  *

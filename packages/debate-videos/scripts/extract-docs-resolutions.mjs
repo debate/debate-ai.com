@@ -8,8 +8,8 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..")
-const critiquePath = path.join(root, "packages/debate-help-docs/content/docs/topics/critique-topics.mdx")
-const policyPath = path.join(root, "packages/debate-help-docs/content/docs/topics/policy-topics.mdx")
+const critiquePath = path.join(root, "packages/debate-help-docs/dev-docs/topics/critique-topics.mdx")
+const policyPath = path.join(root, "packages/debate-help-docs/dev-docs/topics/policy-topics.mdx")
 const outDir = path.join(root, "packages/debate-videos/src/data")
 
 function parseCritique(md) {

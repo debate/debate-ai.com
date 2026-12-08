@@ -41,7 +41,7 @@ function parsePolicy(md: string) {
 describe("docs resolutions sync", () => {
   it("matches critique-topics.mdx", () => {
     const md = fs.readFileSync(
-      path.join(root, "packages/debate-help-docs/content/docs/topics/critique-topics.mdx"),
+      path.join(root, "packages/debate-help-docs/dev-docs/topics/critique-topics.mdx"),
       "utf8",
     )
     const fromDocs = parseCritique(md)
@@ -53,7 +53,7 @@ describe("docs resolutions sync", () => {
 
   it("matches policy-topics.mdx", () => {
     const md = fs.readFileSync(
-      path.join(root, "packages/debate-help-docs/content/docs/topics/policy-topics.mdx"),
+      path.join(root, "packages/debate-help-docs/dev-docs/topics/policy-topics.mdx"),
       "utf8",
     )
     const fromDocs = parsePolicy(md)
