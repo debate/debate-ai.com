@@ -40,5 +40,10 @@ fails while it is stale. Admin, Auth and MCP-tagged operations are left out.
 This is the one package with a **build step** (`main: ./dist/index.js`) because
 it publishes. Rebuild after editing. Tests live in `test/`.
 
+`@hey-api/openapi-ts` is pinned to an exact `0.0.0-next-*` build: stable
+`0.99.0` crashes under TypeScript 7 (`ts.SyntaxKind.AnyKeyword`). Do not bump
+back to `^0.99.0` until a stable Hey API release drops the compiler-API
+dependency. `test/generate.test.ts` dry-runs codegen to catch a bad pin.
+
 Publishing is manual: the `npm-release.yml` workflow, run by hand with a
 dist-tag input.
