@@ -92,8 +92,11 @@ function hasCitePath(): boolean {
 }
 
 /** Prefills from `/cite/{slug}` or from `/research/cards?…` query params. */
-function hasOpeningPrefill(): boolean {
-  return hasCitePath() || hasPrefillParams();
+function hasOpeningPrefill(params?: URLSearchParams): boolean {
+  const search =
+    params ??
+    new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
+  return hasCitePath() || hasPrefillParams(search);
 }
 
 /**
@@ -163,12 +166,40 @@ export function useSearchState() {
   const didInitialUrlSync = useRef(false);
 
   /**
-   * Starts / updates the search from the URL (`/research/cards?q=…&year=…&event=…`
-   * or `?searchOutlines=1`), so other pages and Research sidebar soft-nav
-   * (Shared Cites ↔ Team Outlines) can open a pre-filled search. Re-applies when
-   * the query string changes; the debounced fetch below picks it up.
+   * Cite slug the page was opened with (or navigated to via popstate). When
+   * set, the next result list is scanned for a matching card and that card is
+   * selected — so `/cite/Brooks23nytimes` lands on Brooks.
+   */
+  const pendingCite = useRef<CiteSlugParts | null>(
+    typeof window !== "undefined" ? readCiteSlugFromPath(window.location.pathname) : null,
+  );
+
+  /** Suppresses URL writes while applying a pending cite deep-link. */
+  const syncingCite = useRef(false);
+
+  /**
+   * Starts / updates the search from the URL: `/cite/{slug}`,
+   * `/research/cards?q=…&year=…&event=…`, or `?searchOutlines=1`. Soft-nav
+   * (Shared Cites ↔ Team Outlines) re-applies when the query string changes;
+   * the debounced fetch below picks it up.
    */
   useEffect(() => {
+    const cite = readCiteSlugFromPath(
+      typeof window !== "undefined" ? window.location.pathname : "",
+    );
+    if (cite) {
+      didInitialUrlSync.current = true;
+      pendingCite.current = cite;
+      latestTerm.current = cite.name;
+      setSearchTermState(cite.name);
+      setFilters({
+        ...DEFAULT_SEARCH_FILTERS,
+        author: cite.name,
+        searchQuotes: true,
+      });
+      return;
+    }
+
     const params = new URLSearchParams(urlSearch);
     if (!hasPrefillParams(params)) {
       if (!didInitialUrlSync.current) {
@@ -392,7 +423,7 @@ export function useSearchState() {
     // sets on mount replaces this first query.
     if (firstFetch.current) {
       firstFetch.current = false;
-      if (!hasPrefillParams(new URLSearchParams(urlSearch))) {
+      if (!hasOpeningPrefill(new URLSearchParams(urlSearch))) {
         void fetchResults();
         return;
       }
