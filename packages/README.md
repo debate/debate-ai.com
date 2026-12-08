@@ -34,8 +34,9 @@ tools.
 
 Package name `debate-community`. Community and contributor-progress panels: contribution
 leaderboard, news stream, contributor awards, daily best card, progress unlocks, quest
-streaks, and daily quests. Split out of `debate-card-search` alongside
-`debate-search-evidence` and `debate-team-collaboration`, and depends on both.
+streaks, daily quests, and Debater Level XP (including extension article-read awards).
+Split out of `debate-card-search` alongside `debate-search-evidence` and
+`debate-team-collaboration`, and depends on both.
 
 ## debate-editor
 
@@ -201,9 +202,10 @@ embeds videos stays in `debate-webview`.
 
 Package name `@debate-ai/reading-mode`. The host-independent half of the browser extension's reading
 mode: marking passages (`highlights`), the Ask / Questions prompts and reply parsing
-(`questions`, each host passes its own model call), and loading a section's rendered pages as one
-document (`sections`). No dependencies; used by the browser extension's article panel and by
-`debate-help-docs`' Synergy Slayer "Questions" and Reading mode.
+(`questions`, each host passes its own model call), loading a section's rendered pages as one
+document (`sections`), and Flesch readability / difficulty (`readability`) shared with docs Doc
+Metrics and extension article-read XP. No dependencies; used by the browser extension's article
+panel and by `debate-help-docs`' Synergy Slayer "Questions" and Reading mode.
 
 ## debate-reason-docs
 

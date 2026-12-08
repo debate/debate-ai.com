@@ -53,7 +53,7 @@ function formatDate(value: string | null) {
   return Number.isNaN(date.getTime()) ? "—" : dateFormatter.format(date);
 }
 
-/** Compact header labels so eleven activity columns still fit. */
+/** Compact header labels so activity columns still fit. */
 const SHORT_LABELS: Record<string, string> = {
   card_cut: "Cards",
   rebuttal_redo: "Rebuttals",
@@ -66,6 +66,7 @@ const SHORT_LABELS: Record<string, string> = {
   challenge_boost: "Streaks",
   video_watched: "Videos",
   wiki_card_synced: "Wiki",
+  article_read: "Articles",
 };
 
 export function DebaterLevelActivityCard() {
