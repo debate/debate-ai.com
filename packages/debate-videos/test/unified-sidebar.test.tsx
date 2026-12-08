@@ -64,6 +64,11 @@ describe("ResizableSidebarLayout", () => {
     expect(html).toContain('data-testid="footer"');
   });
 
+  it("exposes a mount for the persistent video player above the footer", () => {
+    expect(html).toContain('id="persistent-video-player-dock"');
+    expect(html).toContain("data-persistent-video-player-dock");
+  });
+
   it("renders shown on the server, so hydration never disagrees", () => {
     expect(html).not.toContain('aria-label="Show sidebar"');
     expect(html).not.toContain("data-collapsed");

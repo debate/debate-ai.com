@@ -359,6 +359,14 @@ export { WatchRoundPanel, type SpeechFocusRequest } from "./components/videos/wa
 export { WatchSpeechTimeline } from "./components/videos/watch/WatchSpeechTimeline";
 export { WatchRoundPrediction, type WatchRoundPredictionProps } from "./components/videos/watch/WatchRoundPrediction";
 export { PersistentVideoPlayer } from "./components/videos/player/PersistentVideoPlayer";
+export {
+  PERSISTENT_VIDEO_PLAYER_DOCK_ID,
+  PLAYER_DOCKED_KEY,
+  findPlayerSidebarDock,
+  isPlayerSidebarDockAvailable,
+  readPlayerDocked,
+  writePlayerDocked,
+} from "./components/videos/player/player-sidebar-dock";
 export { SlowSpreadButton, SLOW_SPREAD_RATE } from "./components/videos/player/SlowSpreadButton";
 export { ToolNavTree } from "./components/navigation/sidebar-nav/ToolNavTree";
 export { DocsNavTree, DOCS_TREE_URL, type DocsTreeNode } from "./components/navigation/sidebar-nav/DocsNavTree";
