@@ -2,6 +2,11 @@
 # picker, listing and reading files inside the folders the user added, and
 # watching the directories the site's file tree has open.
 #
+# The site's file tree calls `local_folders_list` first; without this permission
+# (and a capability that grants it to the remote origin — see
+# capabilities/remote.json) Tauri rejects the invoke with
+# "Command local_folders_list not allowed by ACL".
+#
 # The commands take a folder id and a path relative to that folder, never an
 # absolute path, and refuse anything that resolves outside it, so this does
 # not hand the site the disk. Nothing here writes, renames or deletes.

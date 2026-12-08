@@ -335,6 +335,11 @@ export function remoteCapability(profile, profileName) {
       "allow-app-source",
       "allow-mini-player",
       "allow-local-folders",
+      // Explicit allow for the list command the sidebar invokes first. Also
+      // covered by allow-local-folders; named here so a missing grant fails
+      // loud at build time instead of as "Command local_folders_list not
+      // allowed by ACL" when the site loads.
+      "allow-local-folders-list",
       "core:event:allow-listen",
       "core:event:allow-unlisten",
     ],
