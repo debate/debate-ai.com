@@ -35,7 +35,9 @@ describe("CampPublisherDetails", () => {
     expect(document.querySelector('a[href^="tel:"]')).toBeNull();
     const site = document.querySelector<HTMLAnchorElement>(`a[href="${endi.website}"]`)!;
     expect(site.rel).toContain("noopener");
-    expect(document.querySelector(`a[href="${endi.openevUrl}"]`)).not.toBeNull();
+    expect(site.textContent).toContain("Camp website");
+    expect(document.querySelector(`a[href="${endi.openevUrl}"]`)).toBeNull();
+    expect(bodyText()).not.toContain("Openev files");
     expect(document.querySelector("img")!.src).toContain("barkleyforum.emory.edu");
   });
 
