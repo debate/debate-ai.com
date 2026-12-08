@@ -2,7 +2,12 @@
  * Determines whether a video is a debate round or a lecture
  */
 
-export function isRound(title: string, description: string): boolean {
+import { isMockTrialRound } from "@debate-ai/videos/src/data/lecture-classifier";
+
+export function isRound(title: string, description: string, channel?: string | null): boolean {
+  // Competitive mock-trial courtroom recordings (AMTA) — no "vs" team pair.
+  if (isMockTrialRound(title, channel)) return true;
+
   // Strong indicators it's NOT a round (check first)
   if (/\b(practice|demo|demonstration)\b/i.test(title)) return false;
   if (/\b(lecture|webinar|tutorial|how to|guide|tip|advice|discusses|discussing|instructional)\b/i.test(title))
