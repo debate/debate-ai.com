@@ -72,6 +72,11 @@ export {
   resetPaidVideoWatchXp,
 } from "./state/videoWatchXp";
 export {
+  VIDEO_WATCH_PROGRESS_EVENT,
+  emitVideoWatchProgress,
+  type VideoWatchProgressEventDetail,
+} from "./state/videoWatchAnalytics";
+export {
   useWatchHistory,
   useWatchHistoryEntry,
   useWatchStatus,

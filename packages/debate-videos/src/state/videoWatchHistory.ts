@@ -34,6 +34,7 @@ import {
   mirrorToolRecordsClear,
 } from "@debate-ai/research-evidence/src/account-sync/tool-record-mirror";
 import { readLocalRecords, writeLocalRecords } from "./localRecordStore";
+import { emitVideoWatchProgress } from "./videoWatchAnalytics";
 import { maybeAwardVideoWatchXp } from "./videoWatchXp";
 
 /** The `localStorage` key and sync collection for the watch history. */
@@ -400,6 +401,13 @@ export function recordWatchProgress(
   invalidate();
   mirrorToolRecordSave(VIDEO_WATCH_HISTORY_KEY, entry);
   maybeAwardVideoWatchXp(videoId, watchPercent(entry));
+  emitVideoWatchProgress({
+    videoId,
+    positionSeconds: entry.positionSeconds,
+    previousPositionSeconds: existing?.positionSeconds ?? 0,
+    durationSeconds: entry.durationSeconds,
+    title: entry.title,
+  });
   return entry;
 }
 

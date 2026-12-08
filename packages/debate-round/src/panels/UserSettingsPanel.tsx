@@ -33,7 +33,7 @@
 
 "use client"
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useTheme } from "next-themes"
 import { Badge } from "../ui/primitives/badge"
 import { Button } from "../ui/primitives/button"
@@ -68,8 +68,6 @@ import {
   isFlowAutoSaveMode,
   readFlowAutoSaveMode,
   setFlowAutoSaveMode,
-  subscribeFlowAutoSaveMode,
-  type FlowAutoSaveMode,
 } from "../state/flowAutoSaveSettings"
 import {
   DEFAULT_FONT_FAMILY,
@@ -156,16 +154,6 @@ export function UserSettingsPanel({ embedded = false }: { embedded?: boolean } =
   // in-progress edit and is left alone.
   const baselineRef = useRef<FormState | null>(null)
 
-  // Applies at once like `fontFamily` and is never part of the Save payload; when
-  // signed in it is pushed to the account on change (see handleFlowAutoSaveChange).
-  // Read from the store itself so a pick in another tab, or the account's choice
-  // arriving, moves the select too.
-  const flowAutoSave: FlowAutoSaveMode = useSyncExternalStore(
-    subscribeFlowAutoSaveMode,
-    readFlowAutoSaveMode,
-    () => DEFAULT_FLOW_AUTO_SAVE_MODE,
-  )
-
   useEffect(() => {
     setFontFamily(readLocalFontFamily())
     // Picking a colour theme resets the font to "Theme Default" from outside
@@ -174,19 +162,6 @@ export function UserSettingsPanel({ embedded = false }: { embedded?: boolean } =
     window.addEventListener("client-config-changed", syncFont)
     return () => window.removeEventListener("client-config-changed", syncFont)
   }, [])
-
-  const handleFlowAutoSaveChange = (value: string) => {
-    if (!isFlowAutoSaveMode(value)) return
-    setFlowAutoSaveMode(value)
-    if (remoteAvailable) {
-      saveUserSettings({ flowAutoSave: value }).catch((err) =>
-        setStatus({
-          kind: "error",
-          message: err instanceof Error ? err.message : "Failed to save auto-save mode to your account.",
-        }),
-      )
-    }
-  }
 
   const handleFontFamilyChange = (value: string) => {
     setFontFamily(value)
@@ -363,7 +338,6 @@ export function UserSettingsPanel({ embedded = false }: { embedded?: boolean } =
   const handleResetToDefaults = () => {
     setForm({ ...DEFAULT_USER_SETTINGS, ...DEFAULT_THEME_SETTINGS })
     handleFontFamilyChange(DEFAULT_FONT_FAMILY)
-    handleFlowAutoSaveChange(DEFAULT_FLOW_AUTO_SAVE_MODE)
     setStatus({ kind: "idle" })
   }
 
@@ -436,24 +410,6 @@ export function UserSettingsPanel({ embedded = false }: { embedded?: boolean } =
           </Select>
           <p className="text-xs text-muted-foreground">
             Applies immediately in this browser — unlike the settings above, this one isn't saved to your account.
-          </p>
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="settings-flow-auto-save-mode">Flow auto-save</Label>
-          <Select value={flowAutoSave} onValueChange={handleFlowAutoSaveChange}>
-            <SelectTrigger id="settings-flow-auto-save-mode">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="saved">Flows already on my account</SelectItem>
-              <SelectItem value="all">All flows</SelectItem>
-              <SelectItem value="off">Off</SelectItem>
-            </SelectContent>
-          </Select>
-          <p className="text-xs text-muted-foreground">
-            Saves edits to your account a few seconds after you stop typing. "All flows" also uploads flows
-            you haven't saved yet; "Off" stops it. Applies immediately; synced to your account when signed in (auto-save itself needs you to be signed in).
           </p>
         </div>
 

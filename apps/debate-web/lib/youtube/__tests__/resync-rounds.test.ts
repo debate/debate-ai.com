@@ -74,7 +74,7 @@ async function freshDb() {
 /** A video tuple matching the shape `getVideosForChannel` returns: [id, title, date, channel, views, desc]. */
 const ROUND_TITLE = "2024 TOC Policy Finals -- Team A vs Team B";
 const ROUND_DESC = "Affirmative win 2-1 for the affirmative team.";
-const LECTURE_TITLE = "Michigan Debate: Introduction to Cross Examination";
+const LECTURE_TITLE = "Michigan Debate: Intro to policy debate";
 
 function videoEntry(
   id: string,
@@ -333,8 +333,8 @@ describe("resyncYouTubeRounds", () => {
 
       const [row] = await db.select().from(youtubeRoundVideos).where(eq(youtubeRoundVideos.id, "lec1"));
       expect(row.style).toBeNull();
-      // LECTURE_TITLE names cross-examination, so Speaking & Delivery wins.
-      expect(row.category).toBe("Speaking & Delivery");
+      // LECTURE_TITLE is a true beginner overview, so Novice wins.
+      expect(row.category).toBe("Novice & Introductory");
       expect(row.tournament).toBeNull();
     });
   });
