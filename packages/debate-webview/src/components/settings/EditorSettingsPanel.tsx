@@ -80,7 +80,9 @@ const NOTIFICATIONS_TAB = "notifications"
 // (`AccountSecuritySection`) — and API access: the hosted MCP server's URL,
 // its setup guide and the account's API keys (`McpServerSection`, formerly its
 // own "MCP server & API" tab, still reachable as `?category=mcp`), plus the
-// viewer's own AI provider key (`OwnAiKeySection`, formerly in General).
+// viewer's own AI provider key (`OwnAiKeySection`, formerly in General) and
+// the coaching style each AI coach picker remembers (`CoachingStylesSection`,
+// formerly in General).
 const ACCOUNT_TAB = "account"
 /** A research section's tab id: `research-<section key>` (see `researchTabId`). */
 type ResearchTabId = `research-${string}`
@@ -171,7 +173,7 @@ const CATEGORY_DETAILS: Record<string, { icon: ComponentType<{ size?: number }>;
   [ACCOUNT_TAB]: {
     icon: UserCog,
     description:
-      "Passkeys, two-factor authentication, API keys and the MCP server for AI tools, and your own AI provider key.",
+      "Passkeys, two-factor authentication, API keys and the MCP server for AI tools, your own AI provider key, and coaching styles.",
   },
   ...Object.fromEntries(
     DEBATE_EDITOR_SETTINGS_TABS.map((tab) => [tab.id, { icon: DEBATE_EDITOR_TAB_ICONS[tab.id] ?? Settings, description: tab.description }]),
@@ -482,10 +484,11 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
                 <SettingsGroup id="settings-api" title="API & MCP server">
                   <McpServerSection signedIn={Boolean(user)} />
                 </SettingsGroup>
-                <SettingsGroup id="settings-ai-key" title="Your AI key">
-                  <OwnAiKeySection />
-                </SettingsGroup>
-                <SettingsGroup id="settings-subscription" title="Subscription">
+              <SettingsGroup id="settings-ai-key" title="Your AI key">
+                <OwnAiKeySection />
+              </SettingsGroup>
+              <CoachingStylesSection />
+              <SettingsGroup id="settings-subscription" title="Subscription">
                   <div id="settings-upgrade" style={{ scrollMarginTop: 12 }}>
                     <Button onClick={() => void openSubscriptionDialog()}>
                       Upgrade subscription
@@ -518,13 +521,12 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
               </>
             ) : active === PREFERENCES_TAB ? (
               <>
-                <SettingsGroup title="Account & display">
-                  <UserSettingsPanel embedded />
-                  <ToolStorageList />
-                  <CoachingStylesSection />
-                  <SidebarIconAnimationsSection />
-                  <SchoolArtSection />
-                </SettingsGroup>
+              <SettingsGroup title="Account & display">
+                <UserSettingsPanel embedded />
+                <ToolStorageList />
+                <SidebarIconAnimationsSection />
+                <SchoolArtSection />
+              </SettingsGroup>
                 <SettingsGroup id="settings-my-team" title="My team">
                   <MyRankedTeamsSettings />
                   <TeamCoachingSection />

@@ -1,9 +1,10 @@
 /** @vitest-environment jsdom */
 /**
- * @fileoverview Settings → General → Coaching styles: lists every picker that
- * remembers a style with its stored choice, links each to its tool, follows
- * an account merge (`storage` event), and **Reset all to Standard** saves
- * Standard for every surface rather than removing the records.
+ * @fileoverview Settings → Debate Account → Coaching styles: lists every
+ * picker that remembers a style with its stored choice, links each to its
+ * tool, follows an account merge (`storage` event), and **Reset all to
+ * Standard** saves Standard for every surface rather than removing the
+ * records.
  */
 import { act } from "react"
 import { createRoot } from "react-dom/client"

@@ -220,7 +220,6 @@ const GENERAL_ITEM_SEARCH = joinSearchParts([
   "Animate sidebar icons",
   "Show school mascots",
   "Show school logos with team names",
-  "Coaching styles",
 ])
 
 const ACCOUNT_ITEM_SEARCH = joinSearchParts([
@@ -235,6 +234,13 @@ const ACCOUNT_ITEM_SEARCH = joinSearchParts([
   "Your AI key",
   "OpenRouter",
   "Anthropic",
+  "Coaching styles",
+  "Each AI coach remembers the style you last picked",
+  "Get AI feedback",
+  "Ask the coach",
+  "Coach debrief",
+  "Judge feedback style",
+  "Reset all to Standard",
   "Subscription",
   "Upgrade subscription",
   "Refer friends",

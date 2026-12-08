@@ -1,8 +1,8 @@
 "use client"
 
 /**
- * @fileoverview Settings → General: the coaching style each AI coach picker
- * remembers.
+ * @fileoverview Settings → Debate Account: the coaching style each AI coach
+ * picker remembers.
  *
  * Four pickers save their own choice (`@debate-ai/speech-writer`'s
  * `state/coachPersonaPreferences.ts`, one record per surface): AI Coach
@@ -80,9 +80,9 @@ function readStyles(): Styles {
 }
 
 /**
- * The coaching-styles block of Settings → General. Reads the stored styles
- * after mount, follows other tabs and the account merge through `storage`
- * events, and writes through the same store the pickers use.
+ * The coaching-styles block of Settings → Debate Account. Reads the stored
+ * styles after mount, follows other tabs and the account merge through
+ * `storage` events, and writes through the same store the pickers use.
  */
 export function CoachingStylesSection() {
   const [styles, setStyles] = useState<Styles>(defaultStyles)

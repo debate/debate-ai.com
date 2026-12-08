@@ -1,10 +1,10 @@
 /** @vitest-environment jsdom */
 /**
  * @fileoverview The /settings sidebar: General first (holding My team and My
- * school), Debate Account (passkeys, 2FA, API keys), Sound & speech and
- * Privacy, then the editor's tabs under an Editor
- * heading (its own General rows as "Editor prefs"), and the old
- * `?category=my-school` and `?category=general` links.
+ * school), Debate Account (passkeys, 2FA, API keys, coaching styles), Sound &
+ * speech and Privacy, then the editor's tabs under an Editor heading (its own
+ * General rows as "Editor prefs"), and the old `?category=my-school` and
+ * `?category=general` links.
  */
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
@@ -32,6 +32,7 @@ for (const name of [
   "SchoolArtSection",
   "PrivacySettingsSection",
   "McpServerSection",
+  "CoachingStylesSection",
 ]) {
   vi.doMock(`../../../src/components/settings/sections/${name}`, () => ({ [name]: () => <div data-testid={name} /> }))
 }
@@ -96,12 +97,18 @@ describe("EditorSettingsPanel", () => {
     expect([...host.querySelectorAll(".dai-settings-group")].map((g) => g.textContent)).toContain("Editor")
   })
 
-  it("opens Debate Account with passkeys, 2FA, API keys and the own AI key for ?category=account", async () => {
+  it("opens Debate Account with passkeys, 2FA, API keys, the own AI key and coaching styles for ?category=account", async () => {
     search = "category=account"
     const host = await mount()
     expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Debate Account")
     const ids = [...host.querySelectorAll("[data-testid]")].map((el) => el.getAttribute("data-testid"))
-    expect(ids).toEqual(["PasskeysSection", "TwoFactorSection", "McpServerSection", "OwnAiKeySection"])
+    expect(ids).toEqual([
+      "PasskeysSection",
+      "TwoFactorSection",
+      "McpServerSection",
+      "OwnAiKeySection",
+      "CoachingStylesSection",
+    ])
   })
 
   it("sends the old ?category=mcp link to the API keys in Debate Account", async () => {
@@ -111,9 +118,10 @@ describe("EditorSettingsPanel", () => {
     expect(host.querySelector('#settings-api [data-testid="McpServerSection"]')).not.toBeNull()
   })
 
-  it("no longer shows the own AI key in General", async () => {
+  it("no longer shows the own AI key or coaching styles in General", async () => {
     const host = await mount()
     expect(host.querySelector('[data-testid="OwnAiKeySection"]')).toBeNull()
+    expect(host.querySelector('[data-testid="CoachingStylesSection"]')).toBeNull()
   })
 
   it("renders the team and school claims inside General, without the editor's General rows", async () => {
