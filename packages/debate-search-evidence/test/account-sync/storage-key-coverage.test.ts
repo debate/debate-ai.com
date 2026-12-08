@@ -147,6 +147,9 @@ const DEVICE_LOCAL = new Set([
   "rebuttalDrillPaidRedos",
   // Video ids whose ≥20% watch already paid Debater Level XP on this device.
   "debaterLevelPaidVideoWatches",
+  // Article URLs whose ≥20% scroll in extension reading mode already paid Debater Level XP on this device.
+  "debaterLevelPaidArticleReads",
+
   "accountNotifications:lastSeenId",
   "admin:card-duplicate-buckets-cursor",
   "admin:detect-speeches-cursor",

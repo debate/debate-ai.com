@@ -141,7 +141,14 @@ describe("SiteFooter", () => {
   });
 
   it("keeps the footer compact: tight padding before the wordmark and the link columns", () => {
-    expect(html).toContain("px-4 py-6 sm:px-6");
+    // Less middle gap, more right inset so Debates / Research / Learning sit farther left.
+    expect(html).toContain("pl-4 pr-8 py-6 sm:pl-6 sm:pr-12");
+    expect(html).toContain("lg:gap-6");
+    expect(html).toContain("gap-x-6");
+    expect(html).toContain("lg:gap-x-8");
+    expect(html).not.toContain("px-4 py-6 sm:px-6");
+    expect(html).not.toContain("lg:gap-12");
+    expect(html).not.toContain("lg:gap-x-12");
     expect(html).not.toContain("py-12");
   });
 
