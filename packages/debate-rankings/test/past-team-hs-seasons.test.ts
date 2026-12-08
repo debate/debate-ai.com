@@ -114,6 +114,7 @@ describe("collectPastTeamHsSeasons", () => {
         rank: 2,
         fieldSize: 2,
         bids: 2,
+        rating: 0,
       },
       {
         year: 2018,
@@ -124,6 +125,7 @@ describe("collectPastTeamHsSeasons", () => {
         rank: 2,
         fieldSize: 2,
         bids: 2,
+        rating: 0,
       },
       {
         year: 2018,
@@ -134,6 +136,7 @@ describe("collectPastTeamHsSeasons", () => {
         rank: 15,
         fieldSize: 2,
         bids: 1,
+        rating: 0,
       },
     ]);
   });

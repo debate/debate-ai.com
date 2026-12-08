@@ -1,8 +1,8 @@
 {
-  "$comment": "Upstream CardMirror (packages/debate-editor-cm, formerly a git submodule) for scripts/sync-upstream.mjs, which assembles src/ from the vendored tree at `commit` + `patch` + `overlayDir`. Refresh packages/debate-editor-cm, then run the script with --rebase to take it.",
+  "$comment": "Upstream CardMirror (packages/debate-editor/vendor/cardmirror, formerly packages/debate-editor-cm) for scripts/sync-upstream.mjs, which assembles src/ from the vendored tree at `commit` + `patch` + `overlayDir`. Refresh vendor/cardmirror, then run the script with --rebase to take it.",
   "repository": "https://github.com/ant981228/cardmirror.git",
   "fork": "https://github.com/debate/debate-editor.git",
-  "submodule": "../debate-editor-cm",
+  "submodule": "./vendor/cardmirror",
   "upstreamSrcDir": "src",
   "srcDir": "src",
   "overlayDir": "overlay",
