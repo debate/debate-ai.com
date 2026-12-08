@@ -107,7 +107,7 @@ describe("greatest high school teams of all time", () => {
     expect(html).toContain("Sheth")
   })
 
-  it("links every listed team name to its team page, footnotes and college partners intact", () => {
+  it("links every listed team name to its team page, without partnership footnotes", () => {
     const lists = hsAllTimeTeams()
     const html = renderToStaticMarkup(
       <HsAllTimeTeamsRankings lists={lists} schoolKey={null} collegeLoaded={false} event="Policy" />,
@@ -120,10 +120,10 @@ describe("greatest high school teams of all time", () => {
       const href = teamHref({ school: team.school, name: team.debaters })
       expect(rows[i]).toContain(`href="${href}"`)
       expect(rows[i]).toMatch(new RegExp(`<a [^>]*href="${href.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*>${team.debaters.replace(/&/g, "&amp;").replace(/'/g, "&#x27;")}</a>`))
+      expect(team.notes).toEqual([])
     })
-    const noted = shown.find((team) => team.notes.length > 0)
-    expect(noted).toBeDefined()
-    expect(html).toContain(noted!.notes.join(" · ").replace(/&/g, "&amp;"))
+    expect(html).not.toMatch(/\d{4} \w+ .+ — with /)
+    expect(html).not.toContain("with Josh McLaurin")
   })
 
   it("links the pinned best-of-school row too", () => {
@@ -296,12 +296,12 @@ describe("greatest high school teams of all time", () => {
     ])
   })
 
-  it("folds a debater's 3rd+ partnership into the top two with footnotes", () => {
+  it("folds a debater's 3rd+ partnership into the top two without partner footnotes", () => {
     const lists = hsAllTimeTeams()
     const weil = lists.Policy.filter((t) => t.schoolKey === "westminster" && /Weil/.test(t.debaters))
     expect(weil.length).toBe(2)
     expect(weil.some((t) => /McLaurin/.test(t.debaters))).toBe(false)
-    expect(weil.every((t) => t.notes.some((n) => /McLaurin/.test(n) && /Glenbrooks Champion/.test(n)))).toBe(true)
+    expect(weil.every((t) => t.notes.length === 0)).toBe(true)
   })
 
   it("finds a school's Barkley Forum results by its circuit name", () => {
