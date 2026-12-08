@@ -37,7 +37,6 @@ import {
   Search,
   Share2,
   Sparkles,
-  Swords,
   Trophy,
   type LucideIcon,
 } from "lucide-react";
@@ -91,7 +90,7 @@ export interface SidebarToolSection {
  * `dock-menu-sections`) and for `sidebar-routes`, which folds it into the set
  * of paths that get the tool sidebar. It is deliberately *not* one of the
  * {@link APP_DOCK_LINKS} below: the app dock carries no Tools icon, because
- * holding the dock to five destinations is what lets its sidebar-hosted
+ * holding the dock to four destinations is what lets its sidebar-hosted
  * instance fit inside this column.
  */
 export const TOOLS_ROOT_HREF = "/tools";
@@ -100,15 +99,15 @@ export const TOOLS_ROOT_HREF = "/tools";
  * Mirrors `CategoryDock`'s `NAV_ITEMS` (the app dock icons shown at the top
  * of this sidebar via `dockSlot`) — restated here for the same reason as
  * `SIDEBAR_TOOL_SECTIONS` above. The tree used to render these as an "Apps"
- * node: the dock's own five icons, spelled out again as text directly beneath
+ * node: the dock's own four icons, spelled out again as text directly beneath
  * the dock. They remain the source for the dock's Settings menu, which is the
  * one menu a phone has on every route, and for `sidebar-routes`.
+ * Practice debates live in the Debates sidebar section, not the dock.
  */
 export const APP_DOCK_LINKS: SidebarToolLink[] = [
   { href: "/videos", title: "Videos", icon: Clapperboard },
   { href: "/research/cards", title: "Shared", icon: Share2 },
   { href: "/debate", title: "Debate", icon: MessageSquare },
-  { href: "/practice/debates", title: "Practice debates", icon: Swords },
   { href: "/research/docs", title: "Research", icon: FileText },
 ];
 

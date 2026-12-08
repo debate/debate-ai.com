@@ -29,8 +29,18 @@ describe("isDockNavPath", () => {
   it("rejects paths the dock does not own", () => {
     expect(isDockNavPath("/reason-editor")).toBe(false)
     expect(isDockNavPath("/settings")).toBe(false)
+    expect(isDockNavPath("/practice/debates")).toBe(false)
     expect(isDockNavPath("/")).toBe(false)
     expect(isDockNavPath("")).toBe(false)
+  })
+
+  it("lists exactly the four dock destinations", () => {
+    expect(DOCK_NAV_HREFS).toEqual([
+      "/videos",
+      "/research/cards",
+      "/debate",
+      "/research/docs",
+    ])
   })
 
   it("does not match a path that merely starts with a destination's name", () => {
