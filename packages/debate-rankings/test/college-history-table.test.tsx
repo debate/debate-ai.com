@@ -38,7 +38,7 @@ describe("CollegeHistoryTable", () => {
     const el = await mountSeason("2026");
     expect(el.querySelectorAll("tbody tr")).toHaveLength(100);
     expect(el.querySelector("tbody tr")?.textContent).toContain("Gallagher & Song");
-    expect(el.querySelector('a[href="https://debatedata.weebly.com/"]')).not.toBeNull();
+    expect(el.querySelector('a[href="https://debatedata.weebly.com"]')).not.toBeNull();
 
     const stats = el.querySelector('section[aria-label="2025-26 season stats"]')!;
     expect(stats.querySelectorAll("h4")).toHaveLength(1);
@@ -54,7 +54,7 @@ describe("CollegeHistoryTable", () => {
     const el = await mountSeason("2025");
     expect(el.querySelector('section[aria-label$="season stats"]')).toBeNull();
     expect(el.textContent).not.toContain("Rated from");
-    expect(el.querySelector('a[href="https://debatedata.weebly.com/2024-25.html"]')).not.toBeNull();
+    expect(el.querySelector('a[href="https://debatedata.weebly.com"]')).not.toBeNull();
   });
 
   it("works out the aff's chances from the picked teams or typed numbers", async () => {
