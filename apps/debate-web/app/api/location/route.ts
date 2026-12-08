@@ -4,13 +4,14 @@ import {
   VISITOR_LOCATION_MAX_AGE_SECONDS,
   readVisitorLocation,
 } from "@debate-ai/webview/lib/location";
+import { getVisitorRequestMeta } from "@/lib/database/context";
 
 /**
  * The visitor's coarse, city-level location.
  *
- * The HTTP shell only: where the answer comes from — Cloudflare's own
- * `request.cf` and `cf-*` headers, never a third-party IP API — is in
- * `@debate-ai/webview/src/lib/location/visitor-location`.
+ * Prefers the Worker-boundary snapshot (pristine `request.cf` + trusted IP)
+ * so App Router reconstruction cannot lose edge geo. Falls back to reading
+ * the inbound request the same way as before when ALS is unset (tests, local).
  *
  * `private` because the body describes one visitor and must not be held in a
  * shared cache; the long `max-age` matches the browser-side cache in
@@ -18,7 +19,8 @@ import {
  * asking again on every page view.
  */
 export async function GET(request: Request) {
-  return NextResponse.json(readVisitorLocation(request), {
+  const location = getVisitorRequestMeta()?.location ?? readVisitorLocation(request);
+  return NextResponse.json(location, {
     headers: {
       "Cache-Control": `private, max-age=${VISITOR_LOCATION_MAX_AGE_SECONDS}`,
     },
