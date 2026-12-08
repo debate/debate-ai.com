@@ -1,13 +1,15 @@
 /**
  * @fileoverview Which tool pages offer a header **Download** of what they saved
  * to the account (`toolDataExportHref`): synced tools get every collection they
- * own in one file, a SQL tool only its mapped "More saved work" table, and a
- * tool that keeps other data in SQL gets nothing.
+ * own in one file, a SQL tool only its mapped "More saved work" table or work
+ * kind, and a tool that keeps other data in SQL gets nothing.
  */
 import { describe, expect, it } from "vitest"
 
 import {
   SAVED_DATA_EXPORT_PATH,
+  TOOL_KIND_EXPORT_KEYS,
+  TOOL_SQL_EXPORT_KEYS,
   TOOLS_WITH_UNEXPORTED_SQL,
   toolDataExportHref,
 } from "../../../src/lib/tools/tool-data-export"
@@ -43,8 +45,22 @@ describe("toolDataExportHref", () => {
     )
   })
 
+  it("exports Word Count's rounds and Speech Documents' sent speeches as their work kind", () => {
+    expect(toolDataExportHref("/word-count", "Word Count")).toBe(`${SAVED_DATA_EXPORT_PATH}?export=kind&kind=wordCountRounds`)
+    expect(toolDataExportHref("/speech-documents?entry=4", "Speech Documents")).toBe(
+      `${SAVED_DATA_EXPORT_PATH}?export=kind&kind=speeches`,
+    )
+  })
+
+  it("maps work kinds and More saved work tables only for SQL tools, never the same tool twice", () => {
+    for (const href of [...Object.keys(TOOL_KIND_EXPORT_KEYS), ...Object.keys(TOOL_SQL_EXPORT_KEYS)]) {
+      expect(resolveToolStorage(href)?.kind, href).toBe("sql")
+    }
+    expect(Object.keys(TOOL_KIND_EXPORT_KEYS).filter((href) => href in TOOL_SQL_EXPORT_KEYS)).toEqual([])
+  })
+
   it("offers nothing for an unmapped SQL tool, a derived page or an unknown route", () => {
-    for (const href of ["/word-count", "/contacts", "/speech-documents", "/rank", "/news", "/not-a-tool"]) {
+    for (const href of ["/contacts", "/notifications", "/practice/debates", "/practice/predictions", "/research/market", "/rank", "/news", "/not-a-tool"]) {
       expect(toolDataExportHref(href, "x"), href).toBeNull()
     }
   })

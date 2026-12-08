@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { getDBFromContext } from "@/lib/database/context"
 import { getSession, getUserId } from "@/lib/auth/session"
 import { loadOwnSavedData } from "@/lib/saved-data/saved-data"
-import { exportAllOwnSavedData, exportOwnSqlTool, exportOwnToolCollections } from "@/lib/saved-data/saved-data-items"
+import { exportAllOwnSavedData, exportOwnSavedKind, exportOwnSqlTool, exportOwnToolCollections, isItemKind } from "@/lib/saved-data/saved-data-items"
 import { MAX_RESTORE_FILE_CHARS, parseRestoreFile, restoreOwnSavedData } from "@/lib/saved-data/saved-data-restore"
 import { exportOwnSettingsFile } from "@/lib/saved-data/saved-data-settings"
 
@@ -17,6 +17,11 @@ import { exportOwnSettingsFile } from "@/lib/saved-data/saved-data-settings"
  *     `collection` for a tool that owns several (one file, one list each);
  *     `&name=<tool>` names the file. 400 when any key is not a synced tool
  *     collection. A tool page's header links here (`ToolDataDownloadLink`).
+ *     ?export=kind&kind=<kind> — downloads every item of one work kind
+ *     (`ITEM_KINDS`: word-count rounds, sent speeches…), only the caller's,
+ *     in Export all's shape with just that list, so Restore reads it back.
+ *     400 for an unknown kind. The Word Count and Speech Documents headers
+ *     link here (`TOOL_KIND_EXPORT_KEYS`).
  *     ?export=sql&key=<key> — downloads one "More saved work" table
  *     (`SAVED_SQL_TOOLS`: briefings, flashcard decks…), only the caller's rows,
  *     in the shape of Export all's `moreSavedWork`. 400 for an unknown key.
@@ -51,6 +56,14 @@ export async function GET(req: NextRequest) {
     const params = req.nextUrl.searchParams
     const file = await exportOwnToolCollections(db, userId, params.getAll("collection"), undefined, undefined, params.get("name") ?? undefined)
     if (!file) return NextResponse.json({ error: "That isn't a tool that saves to your account." }, { status: 400 })
+    return new NextResponse(file.body, {
+      headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="${file.filename}"` },
+    })
+  }
+  if (req.nextUrl.searchParams.get("export") === "kind") {
+    const kind = req.nextUrl.searchParams.get("kind") ?? ""
+    if (!isItemKind(kind)) return NextResponse.json({ error: "That isn't a kind of saved work in your account." }, { status: 400 })
+    const file = await exportOwnSavedKind(db, userId, kind)
     return new NextResponse(file.body, {
       headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="${file.filename}"` },
     })
