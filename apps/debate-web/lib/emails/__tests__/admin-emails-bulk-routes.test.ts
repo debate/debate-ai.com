@@ -105,10 +105,17 @@ describe("saved lists", () => {
 });
 
 describe("saved templates", () => {
-  it("saves, edits, previews and deletes a template, and offers the Welcome starter", async () => {
+  it("saves, edits, previews and deletes a template, and offers Welcome and Welcome + digest starters", async () => {
     const listed = await (await get(templates.GET, "templates")).json();
     expect(listed.templates).toEqual([]);
     expect(listed.starter.subject).toBe("Welcome to Debate AI");
+    expect(listed.starters.map((starter: { name: string; subject: string }) => starter.name)).toEqual([
+      "Welcome",
+      "Welcome + digest",
+    ]);
+    expect(listed.starters[1].subject).toBe("Welcome to Debate AI — here's what's new");
+    expect(listed.starters[1].body).toContain("Here's what's new");
+    expect(listed.starters[1].body).not.toMatch(/^#?\s*Hi\b/i);
 
     const created = await (await send(templates.POST, "templates", { name: "News", subject: "Hi", body: "Body" })).json();
     expect(created.template).toMatchObject({ name: "News", subject: "Hi", body: "Body" });

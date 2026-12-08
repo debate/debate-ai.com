@@ -91,13 +91,14 @@ import {
   CARDS_CAPABILITIES,
   CARDS_DOIS,
   CARDS_OVERVIEW,
-  CARDS_TITLE,
   CARDS_VISION,
 } from "./cards-vision";
 
 /**
- * A glyph per category, so a section is identifiable before its heading is
- * read. Keyed by the same slugs `FEATURE_CATEGORY_LABELS` uses.
+ * A glyph per category for the sidebar / tab strip. Keyed by the same slugs
+ * `FEATURE_CATEGORY_LABELS` uses. Category panels themselves no longer repeat
+ * the icon + title + description header — the selected tab already names the
+ * destination.
  */
 const CATEGORY_ICONS: Record<FeatureCategory, ComponentType<{ className?: string }>> = {
   workspaces: LayoutGrid,
@@ -471,7 +472,7 @@ export function outlineFileMeta(file: LatestOutlineFile, now: number = Date.now(
  *
  * @param props.files - From `/api/homepage/latest-outlines`.
  */
-export function LatestOutlinesStrip({ files, now }: { files: readonly LatestOutlineFile[]; now?: number }) {
+export function LatestOutlinesStrip({ files }: { files: readonly LatestOutlineFile[]; now?: number }) {
   return (
     <section className="mb-6 w-full" aria-label="Latest outline files" data-testid="latest-outlines">
       <h2 className="sr-only">
@@ -483,15 +484,13 @@ export function LatestOutlinesStrip({ files, now }: { files: readonly LatestOutl
             key={file.id}
             href={file.href}
             title={file.topicName ? `${file.title} (${file.topicName})` : file.title}
-            className="flex flex-col gap-1 w-[190px] shrink-0 rounded-lg border border-border bg-card p-3 text-left hover:bg-accent transition-colors"
+            className="flex w-[170px] shrink-0 flex-col gap-0.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-left transition-colors hover:bg-accent"
           >
             <span className="flex items-center gap-1.5">
               <span className="da-chip text-[10px]">{file.formatLabel}</span>
               <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{file.topicCode}</span>
             </span>
             <span className="line-clamp-1 text-sm font-semibold text-foreground">{file.title}</span>
-            <span className="line-clamp-1 text-xs text-muted-foreground">{file.topicName ?? "Topic Starters"}</span>
-            <span className="text-xs font-medium text-muted-foreground">{outlineFileMeta(file, now)}</span>
           </a>
         ))}
       </Marquee>
@@ -514,7 +513,7 @@ export function fullDebateWhen(timestamp: number, now = Date.now()): string {
  *
  * @param props.debates - From `/api/homepage/latest-full-debates`.
  */
-export function LatestFullDebatesStrip({ debates, now }: { debates: readonly RecentFullDebate[]; now?: number }) {
+export function LatestFullDebatesStrip({ debates }: { debates: readonly RecentFullDebate[]; now?: number }) {
   return (
     <section className="mb-6 w-full" aria-label="Latest full debates" data-testid="latest-full-debates">
       <h2 className="sr-only">Latest full debates</h2>
@@ -524,7 +523,7 @@ export function LatestFullDebatesStrip({ debates, now }: { debates: readonly Rec
             key={debate.id}
             href={debate.href}
             title={debate.title}
-            className="flex flex-col gap-1 w-[220px] shrink-0 rounded-lg border border-border bg-card p-3 text-left hover:bg-accent transition-colors"
+            className="flex w-[200px] shrink-0 flex-col gap-0.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-left transition-colors hover:bg-accent"
           >
             <span className="flex items-center gap-1.5">
               <span className="da-chip text-[10px]">{debate.formatLabel}</span>
@@ -532,13 +531,7 @@ export function LatestFullDebatesStrip({ debates, now }: { debates: readonly Rec
                 {debate.round ? `R${debate.round}` : "Round"}
               </span>
             </span>
-            <span className="line-clamp-2 text-sm font-semibold text-foreground leading-snug">{debate.title}</span>
-            <span className="line-clamp-1 text-xs text-muted-foreground">
-              {debate.tournament || debate.caselistLabel}
-            </span>
-            <span className="text-xs font-medium text-muted-foreground">
-              {fullDebateWhen(debate.timestamp, now)}
-            </span>
+            <span className="line-clamp-1 text-sm font-semibold leading-snug text-foreground">{debate.title}</span>
           </a>
         ))}
       </Marquee>
@@ -612,7 +605,6 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
   const activeSection = showCards
     ? undefined
     : (sections.find((section) => section.category === requestedTab) ?? sections[0]);
-  const ActiveIcon = activeSection ? CATEGORY_ICONS[activeSection.category] : LayoutGrid;
   const tabCount = sections.length + (cardsEnabled ? 1 : 0);
 
   const tabItems = [
@@ -769,9 +761,9 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
                     key={video.id}
                     href={video.watchUrl}
                     title={video.title}
-                    className="flex flex-col gap-1.5 w-[200px] shrink-0 rounded-lg border border-border bg-card p-2 hover:bg-accent transition-colors"
+                    className="flex w-[220px] shrink-0 items-center gap-2 rounded-lg border border-border bg-card p-1.5 hover:bg-accent transition-colors"
                   >
-                    <div className="relative aspect-video rounded-md overflow-hidden border border-border bg-muted">
+                    <div className="relative h-12 w-[85px] shrink-0 overflow-hidden rounded-md border border-border bg-muted">
                       <img
                         src={video.thumbnail}
                         alt={video.title}
@@ -779,17 +771,14 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
                         decoding="async"
                         className="size-full object-cover"
                       />
-                      <span className="absolute inset-x-0 bottom-1.5 flex justify-end px-2 py-0.5">
-                        <span className="rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white">
+                      <span className="absolute inset-x-0 bottom-0.5 flex justify-end px-1">
+                        <span className="rounded bg-black/60 px-1 py-px text-[9px] font-medium text-white">
                           {video.duration}
                         </span>
                       </span>
                     </div>
-                    <span className="line-clamp-1 text-sm font-semibold text-foreground">
+                    <span className="line-clamp-2 min-w-0 flex-1 text-sm font-semibold leading-snug text-foreground">
                       {video.title}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {video.channel} &middot; {video.uploaded}
                     </span>
                   </a>
                 ))}
@@ -1009,15 +998,6 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
             data-testid={`features-tabpanel-${CARDS_TAB}`}
             className="scroll-mt-20"
           >
-            <Reveal className="mx-auto mb-8 max-w-2xl text-center">
-              <span className="da-accent-fill mb-4 inline-flex size-10 items-center justify-center rounded-xl">
-                <Sparkles className="size-5" />
-              </span>
-              <h2 className="text-2xl font-semibold tracking-tight text-balance text-foreground">
-                {CARDS_TITLE}
-              </h2>
-            </Reveal>
-
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Reveal>
                 <SpotlightCard className="h-full">
@@ -1074,21 +1054,10 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
             aria-labelledby={
               tabCount > 1 ? `features-tab-${activeSection.category}` : undefined
             }
+            aria-label={tabCount > 1 ? undefined : activeSection.label}
             data-testid={`features-tabpanel-${activeSection.category}`}
             className="scroll-mt-20"
           >
-            <Reveal className="mx-auto mb-8 max-w-2xl text-center">
-              <span className="da-accent-fill mb-4 inline-flex size-10 items-center justify-center rounded-xl">
-                <ActiveIcon className="size-5" />
-              </span>
-              <h2 className="text-2xl font-semibold tracking-tight text-balance text-foreground">
-                {activeSection.label}
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-pretty text-muted-foreground">
-                {activeSection.description}
-              </p>
-            </Reveal>
-
             {activeSection.ungroupedEntries.length > 0
               ? renderCards(activeSection.ungroupedEntries)
               : null}

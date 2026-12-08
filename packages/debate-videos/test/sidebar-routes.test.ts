@@ -392,20 +392,20 @@ describe("a round's short /<topic code>/… address", () => {
 });
 
 describe("former Debates rows under Debates", () => {
-  it("has one Practice vs AI row, with Practice vs AI folded into it", () => {
+  it("has one Practice row, with Practice vs AI folded into it", () => {
     const hrefs = VIDEOS_SECTION_DEBATE_LINKS.map((tool) => tool.href);
     const row = VIDEOS_SECTION_DEBATE_LINKS.find((tool) => tool.href === "/practice/debates");
-    expect(row?.title).toBe("Practice vs AI");
+    expect(row?.title).toBe("Practice");
     expect(row?.aliases).toContain("/practice/versus-ai");
     expect(hrefs).not.toContain("/practice/versus-ai");
     expect(matchesToolSidebarHref("/practice/versus-ai")).toBe(true);
   });
 
-  it("links Topics & Statistics at /topics and keeps its old addresses as aliases", () => {
+  it("links Topics at /topics and keeps its old addresses as aliases", () => {
     // A master merge once put the pre-move `/practice/statistics` href back, so
     // the sidebar, icon rail and dock menu linked a redirect and `/topics`
     // highlighted nothing.
-    const row = VIDEOS_SECTION_DEBATE_LINKS.find((tool) => tool.title === "Topics & Statistics");
+    const row = VIDEOS_SECTION_DEBATE_LINKS.find((tool) => tool.title === "Topics");
     expect(row?.href).toBe("/topics");
     expect(row?.aliases).toEqual(["/practice/statistics", "/research/topics"]);
     expect(matchesToolSidebarHref("/topics")).toBe(true);
@@ -415,8 +415,8 @@ describe("former Debates rows under Debates", () => {
   it("carries the former Inference links without Prediction Markets, and no Inference or Debates section remains", () => {
     expect(VIDEOS_SECTION_DEBATE_LINKS.map((tool) => [tool.title, tool.href])).toEqual(
       expect.arrayContaining([
-        ["Team & School Rank", "/rank"],
-        ["Topics & Statistics", "/topics"],
+        ["Rankings", "/rank"],
+        ["Topics", "/topics"],
       ]),
     );
     expect(VIDEOS_SECTION_DEBATE_LINKS.map((tool) => tool.href)).not.toContain("/practice/predictions");

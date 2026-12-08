@@ -4,18 +4,18 @@
  * inside Debates ({@link VIDEOS_SECTION_DEBATE_LINKS}). Research Agents, the
  * Research Workspace (which also holds the former Prep Workspace's tabs), the
  * Coach Workspace and News & Forums sit under Research. The merged Debates
- * section leads with Round Videos, then Greatest of All-Time, then the Debates
- * tools (Tournaments, Practice vs AI, rankings, statistics). Prediction
- * Markets left the Debates tree for the tournaments toolbar and a Coach
- * Workspace tab; `/practice/predictions` remains an alias of Coach
- * Workspace so the page keeps the tool sidebar. Practice vs AI covers the
- * Practice debates page at `/practice/debates` (Online Challenges, Practice
- * Drills and Practice Partners); `/practice/versus-ai` is an alias of that
- * row. Mirrors the entries of the app's `/tools` catalog
- * (`app/tools/tool-groups.ts`), regrouped into the headings the sidebar
- * shows and trimmed to the label, href and icon the tree needs — the
- * sidebar lives in this package, which cannot import app-local modules, so
- * the links are restated here rather than derived.
+ * section leads with Round Videos, then Hall of Fame, then the Debates tools
+ * (Tournaments, Practice, Rankings, Topics). Prediction Markets left the
+ * Debates tree for the tournaments toolbar and a Coach Workspace tab;
+ * `/practice/predictions` remains an alias of Coach Workspace so the page
+ * keeps the tool sidebar. Practice covers the Practice debates page at
+ * `/practice/debates` (Online Challenges, Practice Drills and Practice
+ * Partners); `/practice/versus-ai` is an alias of that row. Mirrors the
+ * entries of the app's `/tools` catalog (`app/tools/tool-groups.ts`),
+ * regrouped into the headings the sidebar shows and trimmed to the label,
+ * href and icon the tree needs — the sidebar lives in this package, which
+ * cannot import app-local modules, so the links are restated here rather
+ * than derived.
  *
  * @module components/sidebar-nav/sidebar-tool-sections
  */
@@ -129,8 +129,8 @@ export const PRACTICE_DEBATES_SECTION_ID = "coaching";
 
 /**
  * Former Debates tool rows, now listed under the Debates section after Round
- * Videos and Greatest of All-Time. Kept as its own list so the Debates tree,
- * icon rail, dock menu and route map all share one source.
+ * Videos and Hall of Fame. Kept as its own list so the Debates tree, icon
+ * rail, dock menu and route map all share one source.
  */
 export const VIDEOS_SECTION_DEBATE_LINKS: readonly SidebarToolLink[] = [
   // Tournaments is this app's own view (live Tabroom plus the tournaments
@@ -144,19 +144,19 @@ export const VIDEOS_SECTION_DEBATE_LINKS: readonly SidebarToolLink[] = [
   // debates page's header link, and lights this row up.
   {
     href: "/practice/debates",
-    title: "Practice vs AI",
+    title: "Practice",
     icon: Award,
     aliases: ["/practice/challenges", "/practice/drills", "/practice/partners", "/practice/versus-ai"],
   },
   // Team and school standings, then debate-wide data (the former Inference
   // section). Prediction Markets is reached from the tournaments toolbar and
   // the Coach Workspace tab, not as its own Debates row.
-  { href: "/rank", title: "Team & School Rank", icon: Medal },
+  { href: "/rank", title: "Rankings", icon: Medal },
   // `/topics` is the page's address; the older ones redirect to it, so they
   // still light this row up.
   {
     href: "/topics",
-    title: "Topics & Statistics",
+    title: "Topics",
     icon: BarChart3,
     aliases: ["/practice/statistics", "/research/topics"],
   },

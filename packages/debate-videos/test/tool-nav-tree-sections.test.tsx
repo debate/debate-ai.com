@@ -51,16 +51,16 @@ describe("ToolNavTree sectionIds", () => {
     const html = render({ sectionIds: [RESEARCH_SECTION_ID] });
 
     expect(html).toContain("Research");
-    expect(html).not.toContain("Practice vs AI");
+    expect(html).not.toContain('href="/practice/debates"');
     expect(html).not.toContain("Inference");
     expect(html).not.toMatch(/<h1[^>]*>Practice<\/h1>/);
   });
 
-  it("lists Research Agents above the Research Workspace, with no Prep Workspace and no Practice vs AI row", () => {
+  it("lists Research Agents above the Research Workspace, with no Prep Workspace and no Practice row", () => {
     const html = render({ sectionIds: [RESEARCH_SECTION_ID] });
 
     expect(html).not.toContain('href="/practice/versus-ai"');
-    expect(html).not.toContain("Practice vs AI");
+    expect(html).not.toContain('href="/practice/debates"');
     expect(html).not.toContain("Prep Workspace");
     expect(html).not.toContain('href="/practice/prep"');
     expect(html).toContain('href="/research/agents"');
@@ -114,7 +114,7 @@ describe("ToolNavTree sectionIds", () => {
 
     expect(html).toContain("Research");
     expect(html).not.toContain("Inference");
-    expect(html).not.toContain("Practice vs AI");
+    expect(html).not.toContain('href="/practice/debates"');
   });
 
   it("does not render Debates; those links live under VideoSidebarTree", () => {
@@ -134,7 +134,7 @@ describe("ToolNavTree sectionIds", () => {
     const html = render({ sectionIds: [RESEARCH_SECTION_ID, "no-such-section"] });
 
     expect(html).toContain("Research");
-    expect(html).not.toContain("Practice vs AI");
+    expect(html).not.toContain('href="/practice/debates"');
   });
 });
 
@@ -152,14 +152,14 @@ describe("SIDEBAR_TOOL_SECTIONS", () => {
   });
 });
 
-describe("Team & School Rank", () => {
+describe("Rankings", () => {
   it("is a Videos debate link, and nowhere else", async () => {
     const { SIDEBAR_TOOL_SECTIONS, VIDEOS_SECTION_DEBATE_LINKS, LEARNING_LINKS } = await import(
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );
     expect(VIDEOS_SECTION_DEBATE_LINKS.find((tool) => tool.href === "/rank")).toMatchObject({
       href: "/rank",
-      title: "Team & School Rank",
+      title: "Rankings",
     });
     for (const section of SIDEBAR_TOOL_SECTIONS) {
       expect(section.tools.some((tool) => tool.href === "/rank")).toBe(false);
@@ -244,7 +244,7 @@ describe("the Research section", () => {
 });
 
 describe("the former Debates rows under Videos", () => {
-  it("leads with Tournaments then Practice vs AI, and is not a tool section", async () => {
+  it("leads with Tournaments then Practice, and is not a tool section", async () => {
     const { SIDEBAR_TOOL_SECTIONS, VIDEOS_SECTION_DEBATE_LINKS } = await import(
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );
@@ -252,7 +252,7 @@ describe("the former Debates rows under Videos", () => {
     expect(VIDEOS_SECTION_DEBATE_LINKS[0]?.href).toBe("/tournament");
     expect(VIDEOS_SECTION_DEBATE_LINKS[1]).toMatchObject({
       href: "/practice/debates",
-      title: "Practice vs AI",
+      title: "Practice",
       aliases: ["/practice/challenges", "/practice/drills", "/practice/partners", "/practice/versus-ai"],
     });
     const hrefs = [

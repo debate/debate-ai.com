@@ -44,6 +44,7 @@ const FORMAT_STYLES: Record<string, string> = {
   misc: "7",
   parli: "8",
   congress: "9",
+  "mock-trial": "10",
 };
 
 /** The season filter's value — the year a season ends — for a season segment. */

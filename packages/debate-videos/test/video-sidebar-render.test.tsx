@@ -91,7 +91,7 @@ describe("VideoSidebarTree", () => {
   it("renders Lucide section headings as inline SVG, never as an image", () => {
     const html = renderSidebar();
     // The Debates / Research headings carry Lucide icons.
-    expect(html).toContain("Practice vs AI");
+    expect(html).toContain("Practice");
     expect(html).toContain("Research");
     expect(html).not.toContain("Inference");
     expect(html).toContain("lucide");
@@ -118,7 +118,7 @@ describe("VideoSidebarTree", () => {
 
   it("renders the Videos entries at regular weight, active or not", () => {
     for (const html of [renderSidebar(), renderSidebar({ activeId: "rounds" })]) {
-      for (const title of ["Round Videos", "Greatest of All-Time"]) {
+      for (const title of ["Round Videos", "Hall of Fame"]) {
         const match = html.match(new RegExp(`<h2 class="([^"]*)">${title}`));
         expect(match, title).not.toBeNull();
         expect(match![1]).not.toMatch(/font-(bold|semibold|medium)/);
@@ -152,7 +152,7 @@ describe("the sidebar's heading structure", () => {
 
   it("keeps every video link on one level under Debates", () => {
     const html = renderSidebar();
-    for (const title of ["Round Videos", "Greatest of All-Time"]) {
+    for (const title of ["Round Videos", "Hall of Fame"]) {
       expect(html).toMatch(new RegExp(`<h2[^>]*>${title}</h2>`));
       expect(html).not.toMatch(new RegExp(`<span[^>]*>${title}</span>`));
     }
@@ -170,7 +170,7 @@ describe("the sidebar's heading structure", () => {
     expect(html).not.toMatch(/<h1[^>]*>Strategy Lectures<\/h1>/);
     expect(html).toMatch(/<a[^>]*href="\/lectures"/);
     expect(html).toMatch(/<a[^>]*href="\/videos\/rounds"/);
-    expect(html.indexOf(">Round Videos<")).toBeLessThan(html.indexOf(">Greatest of All-Time<"));
+    expect(html.indexOf(">Round Videos<")).toBeLessThan(html.indexOf(">Hall of Fame<"));
     expect(html.indexOf(">Learning<")).toBeLessThan(html.indexOf("Strategy Lectures"));
     for (const gone of ["All Videos", "All Lectures", "College Policy", "HS Policy", "HS Individual", "HS Forum"]) {
       expect(html).not.toContain(gone);
@@ -238,7 +238,7 @@ describe("the sidebar's heading structure", () => {
     // ...alongside the Debates node's own links and Learning's Strategy Lectures.
     expect(html).toContain("Round Videos");
     expect(html).toContain("Strategy Lectures");
-    expect(html).toContain("Greatest of All-Time");
+    expect(html).toContain("Hall of Fame");
   });
 
   it("prints all totals in k format in the tree", () => {
@@ -253,8 +253,8 @@ describe("the sidebar's heading structure", () => {
     const html = renderSidebar();
     const videos = html.indexOf(">Debates<");
     const rounds = html.indexOf(">Round Videos<");
-    const rank = html.indexOf("Team &amp; School Rank");
-    const statistics = html.indexOf("Topics &amp; Statistics");
+    const rank = html.indexOf(">Rankings<");
+    const statistics = html.indexOf(">Topics<");
     const learning = html.indexOf(">Learning<");
     const lectures = html.indexOf("Strategy Lectures");
     const features = html.indexOf("Overview Home");
