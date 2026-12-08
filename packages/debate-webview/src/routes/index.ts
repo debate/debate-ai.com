@@ -44,6 +44,8 @@ export const PAGE_ROUTES: AppRoute[] = [
   { pattern: "/auth/qwksearch-extension-complete", load: () => import("./auth/qwksearch-extension-complete/page") },
   { pattern: "/practice/briefings", load: () => import("./briefings/page") },
   { pattern: "/research/cards", load: () => import("./cards/page"), layout: () => import("./cards/layout") },
+  // Cite permalinks (`/cite/Brooks23nytimes`) open the same CARDS workspace with that card selected.
+  { pattern: "/cite/[slug]", load: () => import("./cite/[slug]/page"), layout: () => import("./cards/layout") },
   { pattern: "/research/cards/argument-library", load: () => import("./cards/argument-library/page"), layout: () => import("./cards/layout") },
   { pattern: "/research/cards/awards", load: () => import("./cards/awards/page"), layout: () => import("./cards/layout") },
   { pattern: "/research/cards/best-card", load: () => import("./cards/best-card/page"), layout: () => import("./cards/layout") },

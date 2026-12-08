@@ -26,6 +26,14 @@ import {
   readDefaultSearchCache,
   writeDefaultSearchCache,
 } from "../lib/default-search-cache";
+import {
+  buildCiteSlugFromCard,
+  findBestCiteMatch,
+  normalizeAuthorToken,
+  readCiteSlugFromPath,
+  syncCitePath,
+  type CiteSlugParts,
+} from "../lib/cite-slug";
 
 /**
  * Seconds before a search request is given up on. The
@@ -66,6 +74,17 @@ function hasPrefillParams(): boolean {
   if (typeof window === "undefined") return false;
   const params = new URLSearchParams(window.location.search);
   return PREFILL_PARAMS.some((k) => params.has(k));
+}
+
+/** True when the address bar is a `/cite/{slug}` permalink. */
+function hasCitePath(): boolean {
+  if (typeof window === "undefined") return false;
+  return readCiteSlugFromPath(window.location.pathname) != null;
+}
+
+/** Prefills from `/cite/{slug}` or from `/research/cards?…` query params. */
+function hasOpeningPrefill(): boolean {
+  return hasCitePath() || hasPrefillParams();
 }
 
 /**
@@ -127,12 +146,35 @@ export function useSearchState() {
   const latestTerm = useRef("");
 
   /**
-   * Starts the search from the URL (`/research/cards?q=…&year=…&event=…`), so other
-   * pages — the topics explorer's links, for one — can open a pre-filled
-   * search. Read once on mount; the debounced fetch below picks it up before
-   * its first request fires.
+   * Cite slug the page was opened with (or navigated to via popstate). When
+   * set, the next result list is scanned for a matching card and that card is
+   * selected — so `/cite/Brooks23nytimes` lands on Brooks.
+   */
+  const pendingCite = useRef<CiteSlugParts | null>(
+    typeof window !== "undefined" ? readCiteSlugFromPath(window.location.pathname) : null,
+  );
+
+  /** Suppresses URL writes while applying a pending cite deep-link. */
+  const syncingCite = useRef(false);
+
+  /**
+   * Starts the search from the URL: either `/cite/{slug}` (author last name)
+   * or `/research/cards?q=…&year=…&event=…`. Read once on mount; the debounced
+   * fetch below picks it up before its first request fires.
    */
   useEffect(() => {
+    const cite = readCiteSlugFromPath(window.location.pathname);
+    if (cite) {
+      pendingCite.current = cite;
+      latestTerm.current = cite.name;
+      setSearchTermState(cite.name);
+      setFilters({
+        ...DEFAULT_SEARCH_FILTERS,
+        author: cite.name,
+        searchQuotes: true,
+      });
+      return;
+    }
     const params = new URLSearchParams(window.location.search);
     if (!hasPrefillParams()) {
       // The default search: show last visit's results while it refreshes.
@@ -155,10 +197,14 @@ export function useSearchState() {
   /**
    * Select a search result by reference and index.
    * Also used by keyboard navigation and click handlers.
+   * Writes `/cite/{slug}` into the address bar so the open card is shareable.
    */
   const selectResult = useCallback((result: SearchResult, index: number) => {
     setSelectedResult(result);
     setSelectedIndex(index);
+    if (syncingCite.current) return;
+    const slug = buildCiteSlugFromCard(result);
+    if (slug) syncCitePath(slug, "push");
   }, []);
 
   /**
@@ -183,6 +229,56 @@ export function useSearchState() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [selectedIndex, searchResults, selectResult]);
+
+  /**
+   * Browser back/forward through cite permalinks: re-apply the slug as a
+   * pending match against the current result list, or clear the selection
+   * when leaving `/cite/…`.
+   */
+  useEffect(() => {
+    const onPopState = () => {
+      const cite = readCiteSlugFromPath(window.location.pathname);
+      pendingCite.current = cite;
+      if (!cite) {
+        setSelectedResult(null);
+        setSelectedIndex(-1);
+        return;
+      }
+      // Prefer matching against what is already on screen; otherwise re-search.
+      setSearchTermState((term) => {
+        if (normalizeAuthorToken(term) === normalizeAuthorToken(cite.name)) return term;
+        latestTerm.current = cite.name;
+        return cite.name;
+      });
+      setFilters((prev) =>
+        normalizeAuthorToken(prev.author) === normalizeAuthorToken(cite.name)
+          ? prev
+          : { ...prev, author: cite.name, searchQuotes: true },
+      );
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  /**
+   * When a `/cite/{slug}` deep-link is pending, pick the best matching card
+   * from the current result list once it arrives.
+   */
+  useEffect(() => {
+    const cite = pendingCite.current;
+    if (!cite || loading || searchResults.length === 0) return;
+    const match = findBestCiteMatch(cite, searchResults);
+    if (!match) return;
+    const index = searchResults.indexOf(match);
+    if (index < 0) return;
+    pendingCite.current = null;
+    syncingCite.current = true;
+    setSelectedResult(match);
+    setSelectedIndex(index);
+    const slug = buildCiteSlugFromCard(match);
+    if (slug) syncCitePath(slug, "replace");
+    syncingCite.current = false;
+  }, [loading, searchResults]);
 
   /**
    * Build query params from current state and fetch results from the search API.
@@ -288,7 +384,7 @@ export function useSearchState() {
     // sets on mount replaces this first query.
     if (firstFetch.current) {
       firstFetch.current = false;
-      if (!hasPrefillParams()) {
+      if (!hasOpeningPrefill()) {
         void fetchResults();
         return;
       }
