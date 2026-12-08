@@ -60,7 +60,7 @@ export interface SetSearchTermOptions {
 }
 
 /** Params that open the page on a pre-filled search instead of the default one. */
-const PREFILL_PARAMS = ["q", "year", "school", "team", "tournament", "event"];
+const PREFILL_PARAMS = ["q", "year", "school", "team", "tournament", "event", "source", "sourceType"];
 
 function hasPrefillParams(): boolean {
   if (typeof window === "undefined") return false;

@@ -252,8 +252,10 @@ Package name `debate-research-evidence`. The evidence card research interface (s
 result list, card content viewer with a source-article reader that pulls a card's full
 article through qwksearch, research and AI-analysis sidebars) plus the shared
 evidence/argument library, LLM card scoring, revision incentives, review queue, and topic
-coverage dashboard. The foundation that `debate-contributor-progress` and
-`debate-team-collaboration` split off from and still build on.
+coverage dashboard. It also classifies cards into source types/outlets for `/source/{slug}`
+browse pages (`nytimes`, `slate`, `books`, `journals`). The foundation that
+`debate-contributor-progress` and `debate-team-collaboration` split off from and still
+build on.
 
 Also holds what used to be `debate-data-sync`'s caselist and account-sync halves:
 the openCaselist bulk-archive sync and CLIs (`src/caselist/`), the tool-record account sync

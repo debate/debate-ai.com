@@ -153,6 +153,44 @@ describe("buildCardSearchWhere", () => {
     await expect(search({ year: "18" })).resolves.toEqual([1]);
   });
 
+  it("filters by outlet source slug against source_url and cite text", async () => {
+    await db.insert(debateCards).values([
+      card({
+        id: 3,
+        cite: "Brooks 23, The New York Times",
+        fullcite: "David Brooks, The New York Times, 2023",
+        sourceUrl: "https://www.nytimes.com/2023/01/01/opinion/example.html",
+      }),
+      card({
+        id: 4,
+        cite: "Smith 21, Slate Magazine",
+        fullcite: "Jane Smith, Slate Magazine, 2021",
+        sourceUrl: "https://slate.com/news-and-politics/2021/01/example.html",
+      }),
+    ]);
+    await expect(search({ source: "nytimes" })).resolves.toEqual([3]);
+    await expect(search({ source: "slate" })).resolves.toEqual([4]);
+  });
+
+  it("filters by source type aggregations for journals and books", async () => {
+    await db.insert(debateCards).values([
+      card({
+        id: 5,
+        cite: "Author 21",
+        fullcite: "Author, 2021, doi:10.1287/isre.2021.0615",
+        sourceUrl: "https://doi.org/10.1287/isre.2021.0615",
+      }),
+      card({
+        id: 6,
+        cite: "Nye 04, Soft Power, Oxford University Press, ISBN 0-19-123456-7",
+        fullcite: "Joseph Nye, Soft Power. Oxford University Press, 2004. ISBN 0-19-123456-7",
+        sourceUrl: "https://www.amazon.com/dp/0191234567",
+      }),
+    ]);
+    await expect(search({ sourceType: "journals" })).resolves.toEqual([5]);
+    await expect(search({ sourceType: "books" })).resolves.toEqual([6]);
+  });
+
   it("filters by school and tournament against the caselist name", async () => {
     await expect(search({ school: "NDT" })).resolves.toEqual([1]);
     await expect(search({ tournament: "HS LD" })).resolves.toEqual([2]);
@@ -241,6 +279,25 @@ describe("mapDebateCardToSearchResult", () => {
     const result = mapDebateCardToSearchResult(card({ cite: dump, fullcite: dump }));
     expect(result.cite_short).toBe("Munevar 14");
     expect(result.cite).toBe(dump);
+  });
+
+  it("flags source type and outlet on the projected search result", () => {
+    const nyt = mapDebateCardToSearchResult(
+      card({
+        sourceUrl: "https://www.nytimes.com/2023/01/01/opinion/example.html",
+        cite: "Brooks 23",
+      }),
+    );
+    expect(nyt.sourceType).toBe("news");
+    expect(nyt.sourceOutlet).toBe("nytimes");
+
+    const journal = mapDebateCardToSearchResult(
+      card({
+        sourceUrl: "https://doi.org/10.1287/isre.2021.0615",
+        cite: "Author 21",
+      }),
+    );
+    expect(journal.sourceType).toBe("journals");
   });
 });
 

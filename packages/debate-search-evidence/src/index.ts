@@ -143,6 +143,28 @@ export {
   type CardsSearchLink,
 } from "./lib/search-query";
 export {
+  BOOK_HOST_FRAGMENTS,
+  JOURNAL_HOST_FRAGMENTS,
+  KNOWN_OUTLETS,
+  SOURCE_BROWSE_PATH,
+  SOURCE_TYPE_AGGREGATE_SLUGS,
+  buildSourceBrowseHref,
+  classifyCardSource,
+  featuredSourceBrowseLinks,
+  findKnownOutlet,
+  hostFromSourceUrl,
+  isSourceTypeAggregateSlug,
+  normalizeSourceSlug,
+  outletMatchTerms,
+  resolveSourceBrowseTarget,
+  sourceTypeMatchFragments,
+  type CardSourceClassification,
+  type CardSourceType,
+  type KnownOutlet,
+  type SourceBrowseTarget,
+  type SourceTypeAggregateSlug,
+} from "./lib/card-source-browse";
+export {
   DEFAULT_DUPLICATE_COSINE_THRESHOLD,
   bucketNearDuplicateCards,
   buildCardTextVector,

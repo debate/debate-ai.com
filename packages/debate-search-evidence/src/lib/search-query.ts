@@ -17,6 +17,8 @@ export const EMPTY_FILTERS: SearchFilters = {
   author: "",
   tournament: "",
   event: "",
+  source: "",
+  sourceType: "",
   searchHighlighted: false,
   searchUnderlined: false,
   searchSummaries: false,
@@ -47,6 +49,8 @@ const TEXT_FILTER_KEYS = [
   "team",
   "author",
   "tournament",
+  "source",
+  "sourceType",
 ] as const satisfies readonly (keyof SearchFilters)[];
 
 /** Filter keys that map to a `key=1` flag when enabled. */
@@ -178,6 +182,10 @@ export interface CardsSearchLink {
   year?: string | number;
   /** Debate format as the search stores it: `CX`, `PF`, `LD`, `NDT` or `NFA`. */
   event?: string;
+  /** Outlet browse slug (`nytimes`) or host fragment. */
+  source?: string;
+  /** Source-type aggregation (`books` / `journals` / `news`). */
+  sourceType?: string;
 }
 
 /**
@@ -188,11 +196,13 @@ export interface CardsSearchLink {
  * @param link - Term and filters to open the search with.
  * @returns A `/research/cards?…` href.
  */
-export function buildCardsSearchHref({ q, year, event }: CardsSearchLink): string {
+export function buildCardsSearchHref({ q, year, event, source, sourceType }: CardsSearchLink): string {
   const params = new URLSearchParams();
   if (q?.trim()) params.set("q", q.trim());
   if (year != null && String(year).trim()) params.set("year", String(year).trim());
   if (event?.trim() && event.trim() !== "all") params.set("event", event.trim());
+  if (source?.trim()) params.set("source", source.trim());
+  if (sourceType?.trim()) params.set("sourceType", sourceType.trim());
   const query = params.toString();
   return query ? `${CARDS_SEARCH_PATH}?${query}` : CARDS_SEARCH_PATH;
 }

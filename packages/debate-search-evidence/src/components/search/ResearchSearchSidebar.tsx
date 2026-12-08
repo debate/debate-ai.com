@@ -31,6 +31,10 @@ export interface SearchFilters {
   author: string
   tournament: string
   event: string
+  /** Outlet browse slug (`nytimes`) or host fragment; set from `/source/…` deep links. */
+  source: string
+  /** Source-type aggregation (`books` / `journals` / `news`). */
+  sourceType: string
   searchHighlighted: boolean
   searchUnderlined: boolean
   searchSummaries: boolean

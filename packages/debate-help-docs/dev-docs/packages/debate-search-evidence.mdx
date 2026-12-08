@@ -18,6 +18,19 @@ them depend on for evidence/contribution data, session identity, and UI primitiv
 
 Cards are parsed by `debate-card-parser`.
 
+## Source browse (`/source/{slug}`)
+
+`src/lib/card-source-browse.ts` classifies each card into a source type
+(`news` / `journals` / `books` / `other`) and optional outlet slug
+(`nytimes`, `slate`, …) from `sourceUrl` + cite text. The web app mounts
+browse pages at `/source` and `/source/[slug]` (D1-backed, like `/authors`)
+and the public search API accepts `source` / `sourceType` filters built from
+the same match terms.
+
+Known gaps: classification is heuristic (host fragments + cite aliases), not
+a stored column on `debate_cards`, so a mistyped cite can miss its outlet
+page until the URL is backfilled.
+
 ## Package layout
 
 Logic lives under `src/`, grouped by role; tests live under `test/`.
