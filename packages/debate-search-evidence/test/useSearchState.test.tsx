@@ -223,7 +223,7 @@ describe("useSearchState", () => {
     expect(busyRetryDelaySeconds("soon")).toBe(5);
   });
 
-  it("soft-nav Shared Cites ↔ Team Outlines applies and clears the Outlines kind", async () => {
+  it("soft-nav Shared Cites ↔ Outlines kind applies and clears searchOutlines", async () => {
     const { result: search, unmount } = await renderSearch();
     await fetches[0].respond({ results: [], total: 0 });
     expect(search.current.filters.searchOutlines).toBe(false);

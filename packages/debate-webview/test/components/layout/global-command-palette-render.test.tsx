@@ -73,11 +73,11 @@ describe("GlobalCommandPalette", () => {
     expect(headings()).not.toContain("Favorites")
     expect(headings()[0]).toMatch(/results?$/)
     const first = rows()[0]
-    // "Research Agents" and "Research Workspace" both fuzzy-match the typo.
+    // "Research Agents" and "Prep Tools" both fuzzy-match the typo.
     expect(first.textContent).toMatch(/Research (Agents|Workspace)/)
     expect(first.querySelector("mark")?.textContent).toBe("Research")
     // The starred tool is listed once, as an ordinary result.
-    expect(rows().filter((r) => r.textContent?.includes("Research Workspace"))).toHaveLength(1)
+    expect(rows().filter((r) => r.textContent?.includes("Prep Tools"))).toHaveLength(1)
     expect(first.getAttribute("data-selected")).toBe("true")
   })
 
@@ -89,7 +89,7 @@ describe("GlobalCommandPalette", () => {
 
   it("navigates to the chosen result", () => {
     type("reserch")
-    const workspace = rows().find((r) => r.textContent?.includes("Research Workspace")) as HTMLElement
+    const workspace = rows().find((r) => r.textContent?.includes("Prep Tools")) as HTMLElement
     act(() => workspace.click())
     expect(push).toHaveBeenCalledWith("/research")
   })

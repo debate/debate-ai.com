@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react"
 import { BookOpen, Check, Copy, Eye, EyeOff, KeyRound, Plug, RefreshCw, Trash2 } from "lucide-react"
 import { Button } from "../../../ui/primitives/button"
 import { Input } from "../../../ui/primitives/input"
+import { HighlightedSettingText } from "../HighlightedSettingText"
 
 /** The setup guide in the help docs (packages/debate-help-docs, features/ui-navigation/index.mdx, the "MCP server" section). */
 export const MCP_SETUP_DOCS_URL = "/docs/features/app-ui#mcp-server"
@@ -160,11 +161,11 @@ export function McpServerSection({ signedIn }: { signedIn: boolean }) {
           <Plug className="h-4 w-4" aria-hidden="true" />
           MCP server
         </h4>
-        <p className="text-muted-foreground">
-          Connect Claude, ChatGPT, Cursor or any other MCP client to Debate AI to search evidence cards, browse round
-          videos and transcripts, and read or update your saved rounds, flows and documents. Add this URL as a remote
-          (Streamable HTTP) MCP server:
-        </p>
+        <HighlightedSettingText
+          text="Connect Claude, ChatGPT, Cursor or any other MCP client to Debate AI to search evidence cards, browse round videos and transcripts, and read or update your saved rounds, flows and documents. Add this URL as a remote (Streamable HTTP) MCP server:"
+          as="p"
+          className="text-muted-foreground"
+        />
         <div className="flex items-center gap-2">
           <code className="flex-1 truncate rounded-md bg-muted px-2 py-1.5">{endpoint}</code>
           <CopyButton value={endpoint} label="Copy MCP server URL" />
