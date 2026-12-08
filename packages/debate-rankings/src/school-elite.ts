@@ -34,6 +34,7 @@ import {
   type SchoolStrengthEventRanks,
   type SchoolStrengthRank,
 } from "./school-seasons";
+import { latestProgramMomentum, type ProgramMomentum } from "./program-momentum";
 import { bundledHsProgramRecords } from "./sync/hs-program-records";
 import { tocSchoolMatcher, type TocSchoolRecord } from "./sync/toc-champions";
 
@@ -66,6 +67,13 @@ export interface SchoolEliteResponse extends EliteSchoolsChart {
   decade?: HsAllTimeSchool[];
   /** First season year of {@link decade}; omitted when `decade` is absent. */
   decadeFrom?: number;
+  /**
+   * The event's top programs over the last three seasons
+   * ({@link buildHsLast3Schools}), same span as each school page's last-3 tile.
+   */
+  last3?: HsAllTimeSchool[];
+  /** First season year of {@link last3}; omitted when `last3` is absent. */
+  last3From?: number;
 }
 
 /** How many programs the all-time Schools list shows per event. */
@@ -82,6 +90,11 @@ export interface HsAllTimeSchool {
   score: number;
   /** TOC titles in the event. */
   titles: number;
+  /**
+   * Program momentum (−9..+9) from the full yearly strength series
+   * ({@link module:program-momentum}); omitted when history is too short.
+   */
+  momentum?: ProgramMomentum;
 }
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
@@ -276,55 +289,78 @@ export interface HsProgramStrength {
  * finishes ({@link bundledHsProgramRecords}), plus each season's best
  * top-100 entries and TOC qualifiers from 2015-16 on, with programs that
  * never had a ranked entry ranked too. All time runs through `lastYear`; the
- * decade is the same points from `decadeFrom` through `lastYear`. The
- * all-time Schools list and each school page's "Program strength by season"
- * ranks both come from here, so a school's page shows its rank, points and
- * field on the list.
+ * decade is the same points from `decadeFrom` through `lastYear`; last-3 is
+ * `last3From` through `lastYear`. The all-time Schools list and each school
+ * page's "Program strength by season" ranks both come from here, so a
+ * school's page shows its rank, points and field on the list.
  */
 export function hsProgramStrength(
   rows: readonly SchoolSeasonPoints[],
   event: SchoolSeasonEvent,
   lastYear: number,
-  { decadeFrom, records = bundledHsProgramRecords() }: { decadeFrom?: number; records?: TocSchoolRecord[] } = {},
+  {
+    decadeFrom,
+    last3From,
+    records = bundledHsProgramRecords(),
+  }: { decadeFrom?: number; last3From?: number; records?: TocSchoolRecord[] } = {},
 ): HsProgramStrength {
   const table = schoolStrengthTable(rows, records, event);
   const allTime = rankAllSchoolStrengths(table, -Infinity, lastYear);
   const decade = decadeFrom === undefined ? null : rankAllSchoolStrengths(table, decadeFrom, lastYear);
+  const last3 = last3From === undefined ? null : rankAllSchoolStrengths(table, last3From, lastYear);
   const ranks = new Map<string, SchoolStrengthEventRanks>();
-  for (const [key, rank] of allTime) ranks.set(key, { allTime: rank, decade: decade?.get(key) ?? null });
+  for (const [key, rank] of allTime) {
+    ranks.set(key, {
+      allTime: rank,
+      decade: decade?.get(key) ?? null,
+      last3: last3?.get(key) ?? null,
+    });
+  }
   return { table, ranks };
 }
 
+type HsSchoolSpan = "allTime" | "decade" | "last3";
+
 /**
  * Top programs in one event over a span, by {@link hsProgramStrength} (the
- * same rank and points as each school page's tiles), #1 first.
+ * same rank and points as each school page's tiles), #1 first. Momentum uses
+ * the full yearly series even when the list is a shorter span.
  */
 function buildHsSpanSchools(
   rows: readonly SchoolSeasonPoints[],
   event: SchoolSeasonEvent,
   lastYear: number,
-  span: "allTime" | "decade",
+  span: HsSchoolSpan,
   {
     count = HS_ALL_TIME_SCHOOLS,
     decadeFrom,
+    last3From,
     records = bundledHsProgramRecords(),
-  }: { count?: number; decadeFrom?: number; records?: TocSchoolRecord[] } = {},
+  }: { count?: number; decadeFrom?: number; last3From?: number; records?: TocSchoolRecord[] } = {},
 ): HsAllTimeSchool[] {
   const { table, ranks } = hsProgramStrength(rows, event, lastYear, {
     decadeFrom: span === "decade" ? decadeFrom : undefined,
+    last3From: span === "last3" ? last3From : undefined,
     records,
   });
+  const momentumByKey = latestProgramMomentum(table);
   const byKey = recordsByKey(table, records);
-  const titleFrom = span === "decade" && decadeFrom !== undefined ? decadeFrom : -Infinity;
+  const titleFrom =
+    span === "decade" && decadeFrom !== undefined
+      ? decadeFrom
+      : span === "last3" && last3From !== undefined
+        ? last3From
+        : -Infinity;
   return [...ranks]
     .flatMap(([key, own]) => {
-      const rank = span === "decade" ? own.decade : own.allTime;
+      const rank = span === "decade" ? own.decade : span === "last3" ? own.last3 : own.allTime;
       return rank ? ([[key, rank]] as const) : [];
     })
     .sort((a, b) => a[1].rank - b[1].rank || a[0].localeCompare(b[0]))
     .slice(0, count)
     .map(([key, rank]) => {
       const record = byKey.get(key) ?? null;
+      const momentum = momentumByKey.get(key);
       return {
         rank: rank.rank,
         school: displayName(key, record),
@@ -337,6 +373,7 @@ function buildHsSpanSchools(
             r.year <= lastYear &&
             (r.place === "Champion" || r.place === "Co-champion"),
         ).length,
+        ...(momentum ? { momentum } : {}),
       };
     });
 }
@@ -368,6 +405,21 @@ export function buildHsDecadeSchools(
   { count = HS_ALL_TIME_SCHOOLS, records = bundledHsProgramRecords() }: { count?: number; records?: TocSchoolRecord[] } = {},
 ): HsAllTimeSchool[] {
   return buildHsSpanSchools(rows, event, lastYear, "decade", { count, decadeFrom, records });
+}
+
+/**
+ * The event's top programs over the last three seasons (`last3From` through
+ * `lastYear`), by {@link hsProgramStrength} — the same rank and points as each
+ * school page's last-3 tile — #1 first.
+ */
+export function buildHsLast3Schools(
+  rows: readonly SchoolSeasonPoints[],
+  event: SchoolSeasonEvent,
+  lastYear: number,
+  last3From: number,
+  { count = HS_ALL_TIME_SCHOOLS, records = bundledHsProgramRecords() }: { count?: number; records?: TocSchoolRecord[] } = {},
+): HsAllTimeSchool[] {
+  return buildHsSpanSchools(rows, event, lastYear, "last3", { count, last3From, records });
 }
 
 const loads = new Map<SchoolSeasonEvent, Promise<SchoolEliteResponse>>();
