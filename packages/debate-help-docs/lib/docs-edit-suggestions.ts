@@ -3,7 +3,7 @@
  * @description Rules shared by the docs toolbar Edit control
  * (`components/guides/suggest-edits.tsx`) and `POST /api/docs-edit-suggestions`:
  * field limits, text cleaning, honeypot handling, and statuses for the admin
- * Content → Docs edits queue.
+ * Debate cards → Docs edits queue.
  *
  * Anyone may suggest (signed in or not). Suggestions are stored as Markdown
  * (original page text + proposed edit) and shown as plain text in admin.
