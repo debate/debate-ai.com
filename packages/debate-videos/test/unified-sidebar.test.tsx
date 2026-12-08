@@ -15,6 +15,7 @@ vi.mock("next/link", () => ({
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/coaching/progress",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 const { LibrarySidebarTree } = await import("../src/components/navigation/sidebar-nav/LibrarySidebarTree");

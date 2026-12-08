@@ -92,7 +92,7 @@ async function load() {
   return import("../src/leaderboard/profile/RankingProfiles");
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -109,7 +109,15 @@ beforeEach(() => {
     if (id === "hsld") return ds(id, [entry(4, "Jane Kim", "Harker", { affWinRate: null })]);
     return ds(id, []);
   });
-  fetchMock = vi.fn(async (_url: string, _init?: RequestInit): Promise<unknown> => ({ ok: true, json: async () => DOCS }));
+  const { clearSchoolSeasonsCache } = await import("../src/school-seasons");
+  clearSchoolSeasonsCache();
+  fetchMock = vi.fn(async (url: string, _init?: RequestInit): Promise<unknown> => {
+    // Finished HS seasons for currently ranked team pages (empty unless a test stubs them).
+    if (String(url).startsWith("/api/rankings/school-seasons")) {
+      return { ok: true, json: async () => ({ seasons: [], ranks: null, pending: 0 }) };
+    }
+    return { ok: true, json: async () => DOCS };
+  });
   eloMock = vi.fn(async (_url: string, _init?: RequestInit): Promise<unknown> => ({ ok: true, json: async () => ({ teams: {} }) }));
   followMock = vi.fn(async (_url: string, _init?: RequestInit): Promise<unknown> => ({
     ok: true,
@@ -194,6 +202,40 @@ describe("TeamProfilePage", () => {
     expect(followMock.mock.calls[0][0]).toContain("kind=team");
     expect(root.textContent).not.toMatch(/followers?\b/);
     expect(root.querySelector('a[href="/login"]')?.textContent).toContain("Sign in to follow");
+  });
+
+  it("lists finished seasons with rank and rating on a currently ranked HS team", async () => {
+    fetchMock.mockImplementation(async (url: string, _init?: RequestInit): Promise<unknown> => {
+      if (String(url).startsWith("/api/rankings/school-seasons")) {
+        return {
+          ok: true,
+          json: async () => ({
+            seasons: [
+              {
+                year: 2025,
+                event: "Public Forum",
+                teams: [{ rank: 7, fieldSize: 1200, name: "Kim & Lee", bids: 4, rating: 91 }],
+              },
+            ],
+            ranks: null,
+            pending: 0,
+          }),
+        };
+      }
+      return { ok: true, json: async () => DOCS };
+    });
+    const { TeamProfilePage } = await load();
+    const { teamHref } = await import("../src/leaderboard/profile/rankingProfileHelpers");
+    const slug = teamHref({ school: "Harker", name: "Kim & Lee" }).split("/").pop()!;
+    view = await mount(<TeamProfilePage slug={slug} />);
+    await flush();
+    await flush();
+    const past = view.container.querySelector('[data-testid="past-high-school-seasons"]');
+    expect(past).not.toBeNull();
+    expect(past!.textContent).toContain("Past seasons");
+    expect(past!.textContent).toContain("#7 / 1200");
+    expect(past!.textContent).toContain("9.1");
+    expect(past!.textContent).toContain("2024–25");
   });
 
   it("shows rating badges: diamond for a 10.0 division, silver for an 8.4 one", async () => {
@@ -383,8 +425,7 @@ describe("SchoolProfilePage", () => {
     );
     const urls = fetchMock.mock.calls.map((call) => String(call[0]));
     expect(urls).toContain("/api/caselist-documents?school=Harker&limit=50");
-    // The Historical legend asks for the school's past seasons.
-    expect(urls).toContain("/api/rankings/school-seasons?school=harker&ranks=goat-2");
+    // Historical legend (program strength + past seasons) leads a high school page.
     expect(root.textContent).toContain("Historical legend");
     expect(root.textContent).toContain("Files from Harker");
   });

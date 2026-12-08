@@ -74,7 +74,7 @@ describe("GoatSparklesHeading rankings links", () => {
     }
     expect(html.match(/<a [^>]*href="\/rank\//g)).toHaveLength(4);
 
-    expect(html).toContain('aria-label="Greatest of All-Time"');
+    expect(html).toContain('aria-label="Hall of Fame"');
     expect(html).toContain('href="/videos/goat"');
   });
 

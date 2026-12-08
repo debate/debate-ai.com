@@ -108,10 +108,10 @@ const withExtensions = (target) => {
     ...FILE_EXTENSIONS.map((ext) => `${target}${ext}`),
     ...FILE_EXTENSIONS.map((ext) => `${target}/index${ext}`),
   ];
-  // TypeScript ESM: an import of `foo.js` resolves to `foo.ts` / `foo.tsx` on disk.
-  if (/\.[cm]?jsx?$/.test(target)) {
-    const base = target.replace(/\.[cm]?jsx?$/, "");
-    candidates.push(`${base}.ts`, `${base}.tsx`, `${base}.mts`, `${base}.cts`);
+  // TypeScript ESM: importers keep a `.js` extension while the source on disk is `.ts` / `.tsx`.
+  if (target.endsWith(".js")) {
+    const stem = target.slice(0, -".js".length);
+    candidates.push(`${stem}.ts`, `${stem}.tsx`, `${stem}.jsx`, `${stem}.mjs`, `${stem}.cjs`);
   }
   return candidates;
 };

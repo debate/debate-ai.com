@@ -39,7 +39,7 @@ export const docs = defineDocs({
   },
 });
 
-// The Debate AI Journal lives under `content/docs/journal/` inside the docs
+// The Journal of Argument Intelligence lives under `content/docs/journal/` inside the docs
 // collection. `lib/fumadocs/source.tsx` routes those pages to /journal when the
 // first slug is `journal` (sidebar, search, llms.txt and sitemap still cover it).
 

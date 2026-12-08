@@ -54,7 +54,7 @@ export interface CollectionSource {
 /** URL prefix of the docs (`lib/fumadocs/base-path.ts`). */
 const DOCS_PATH = '/docs';
 
-/** Content folder of the Debate AI Journal, served at `/journal` instead of under the docs. */
+/** Content folder of the Journal of Argument Intelligence, served at `/journal` instead of under the docs. */
 const JOURNAL_DIR = 'journal';
 
 /**
