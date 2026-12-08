@@ -96,6 +96,27 @@ describe("downloadFullTopicStarterLibrary", () => {
     expect(await getCachedVersion()).toBe("v9");
   });
 
+  it("walks nextAfter pages until the export is exhausted", async () => {
+    const { backend } = memory();
+    configureTopicStarterCache({ primary: backend });
+    const pages = new Map<string, { items: unknown[]; nextAfter: number | null }>([
+      ["/api/topic-starters/all", { items: [{ id: 1, title: "A", content: "a", parentId: null, isFolder: false, tags: "[]" }], nextAfter: 1 }],
+      [
+        "/api/topic-starters/all?after=1",
+        { items: [{ id: 2, title: "B", content: "b", parentId: null, isFolder: false, tags: "[]" }], nextAfter: null },
+      ],
+    ]);
+    const fetchImpl = vi.fn(async (url: string) => {
+      const body = pages.get(url) ?? { items: [], nextAfter: null };
+      return { ok: true, status: 200, json: async () => body } as unknown as Response;
+    });
+    await downloadFullTopicStarterLibrary({ fetchImpl, version: "v-page" });
+    expect(fetchImpl.mock.calls.map(([url]) => url)).toEqual(["/api/topic-starters/all", "/api/topic-starters/all?after=1"]);
+    const cached = await getCachedItems();
+    expect(cached?.map((row) => row.id).sort()).toEqual([1, 2]);
+    expect(await getCachedVersion()).toBe("v-page");
+  });
+
   it("reports the status of a failed export and leaves the cache untouched", async () => {
     const { backend, store } = memory();
     configureTopicStarterCache({ primary: backend });
