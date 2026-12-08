@@ -22,6 +22,10 @@ export const docsConfig: DocsConfig = {
       url: "/docs",
     },
     {
+      text: "Dev docs",
+      url: "/docs/dev",
+    },
+    {
       text: "GitHub",
       url: "https://github.com/debate/debate-ai.com",
       external: true,

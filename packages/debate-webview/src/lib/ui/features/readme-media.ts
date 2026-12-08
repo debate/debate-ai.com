@@ -91,6 +91,11 @@ export const README_BADGE_ROWS: ReadmeBadge[][] = [
       alt: "Documentation",
     },
     {
+      href: "https://debate-ai.com/docs/dev",
+      src: "https://img.shields.io/badge/Dev_docs-1F2937?logo=ReadTheDocs&logoColor=white",
+      alt: "Developer docs",
+    },
+    {
       href: "https://debate-ai.com/api",
       src: "https://img.shields.io/badge/API-blue?logo=fastapi&logoColor=white",
       alt: "API",
@@ -137,7 +142,7 @@ export const README_BADGE_ROWS: ReadmeBadge[][] = [
   [
     {
       href: "https://codecov.io/gh/debate/debate-ai.com",
-      src: "https://img.shields.io/badge/%EB%AA%A8%20lines-100k-yellow",
+      src: "https://img.shields.io/badge/%EB%AA%A8%20lines-200k-yellow",
       alt: "Lines of code",
     },
     {

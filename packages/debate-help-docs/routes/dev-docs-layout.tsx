@@ -4,9 +4,9 @@
  * `app/docs/dev/layout.tsx`. A separate Fumadocs DocsLayout over the
  * developer page tree, so it has its own sidebar and none of the user docs'.
  *
- * The developer docs are unlisted: nothing links here, they are not in the
- * sitemap, and every page is `noindex` (the metadata below, inherited by the
- * pages).
+ * The developer docs stay out of the sitemap and every page is `noindex` (the
+ * metadata below, inherited by the pages). The user docs nav, docs home, and
+ * README link here for contributors.
  */
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
