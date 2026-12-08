@@ -33,6 +33,7 @@ import {
   type RecordingPrivacy,
 } from "../../../lib/privacy/recording-release"
 import { RestoreFromDownload } from "./RestoreFromDownload"
+import { HighlightedSettingText } from "../HighlightedSettingText"
 
 interface DeletionRequest {
   id: number
@@ -108,7 +109,9 @@ function Radio<T extends string>({
       />
       <span>
         {label}
-        {hint && <span style={{ display: "block", fontSize: 12, opacity: 0.6 }}>{hint}</span>}
+        {hint && (
+          <HighlightedSettingText text={hint} as="span" style={{ display: "block", fontSize: 12, opacity: 0.6 }} />
+        )}
       </span>
     </label>
   )
