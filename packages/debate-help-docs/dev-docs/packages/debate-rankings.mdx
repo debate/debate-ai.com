@@ -9,7 +9,8 @@ What the web UI imports for rankings: the official loader (`loadRankingDataset(i
 `extinction.ts`), which reads the live Elo ratings and TOC bids for HS PF, LD, Policy and
 College Policy from 2015-16 on and merges the current season's aff/neg win rates from the typed CSV
 loader over `debate-rankings-sync-data`' output (past seasons merge Aff/Neg/Elim rates for the top 100 from
-`data/season-side-win-rates/` when `bun run sync-side-win-rates` has filled them from Tabroom ballots;
+`data/season-side-win-rates/` when `bun run sync-side-win-rates` has filled them from Tabroom ballots
+(or the admin Imports card `/api/admin/side-win-rates-sync` has previewed the same aggregation into D1;
 rates are never invented); ratings moved onto the site's 0-10 scale (`rating-offset.ts`: linear to 9.0, then half as steep, so the 10.0 cap is twice as hard as the old 9.9, and `rating-balance.ts` holds the aff/neg and partner balance check a team must pass to be rated 10.0, else it stops at 9.9; `rating-tier.ts` holds the shared rating badge tiers (diamond "Perfect 10" at 10.0, gold "Legend" 9.0-9.9, silver "Elite" 7.5-8.9, plain-text bronze "Master" 6.0-7.4 with no fill, border or icon) behind `RatingBadge`), plus the
 site-only team-label lookup (`findTeamRanking("Harker LL")` and friends) that matches a round
 video's team to its rankings row, the tournament-entry lookup (`matchTournamentEntry`,
