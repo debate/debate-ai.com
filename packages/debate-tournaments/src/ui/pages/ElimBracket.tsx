@@ -1,13 +1,19 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
-import { Check, ChevronDown, ChevronsLeftRight, ChevronsRightLeft } from "lucide-react";
+import { useEffect, useState, type CSSProperties } from "react";
+import { Check, ChevronDown, ChevronsLeftRight, ChevronsRightLeft, Dices } from "lucide-react";
 import { ballotScore, buildBracket, isElimRound, type BracketColumn, type BracketMatchup } from "../bracket";
+import {
+  bracketEntriesForLookup,
+  formatChampionPercent,
+  predictBracket,
+  type BracketPrediction,
+} from "../bracket-prediction";
 import type { PublishedRound, RoundSchematic, TournamentSource } from "../client";
 import { EntryLabel, JudgeName } from "../enrichment";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger, HoverCard, HoverCardContent, HoverCardTrigger } from "../hover-card";
 import { Card, cn } from "../primitives";
-import { Loaded, useApi, useTournaments } from "../shared";
+import { Loaded, useApi, useOptionalTournaments, useTournaments } from "../shared";
 
 /** Height of one first-round slot; every later round's slots are a multiple of it. */
 const SLOT_HEIGHT = 84;
@@ -91,6 +97,7 @@ export function BracketCard({
 }) {
   const [open, setOpen] = useState(true);
   const [collapsed, setCollapsed] = useState<ReadonlySet<number>>(() => new Set());
+  const [showPrediction, setShowPrediction] = useState(false);
   const toggle = (roundName: number) =>
     setCollapsed((current) => {
       const next = new Set(current);
@@ -110,18 +117,36 @@ export function BracketCard({
             <ChevronDown aria-hidden className="size-4 shrink-0 transition-transform group-data-[state=closed]:-rotate-90" />
             <span className="truncate">{eventName} — Elimination bracket</span>
           </CollapsibleTrigger>
-          {open && columns.length > 1 ? (
-            <button
-              type="button"
-              onClick={() => setCollapsed(allCollapsed ? new Set() : new Set(columns.map((column) => column.roundName)))}
-              className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              {allCollapsed ? <ChevronsLeftRight aria-hidden className="size-3.5" /> : <ChevronsRightLeft aria-hidden className="size-3.5" />}
-              {allCollapsed ? "Expand rounds" : "Collapse rounds"}
-            </button>
+          {open ? (
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                aria-pressed={showPrediction}
+                aria-controls="bracket-prediction-panel"
+                onClick={() => setShowPrediction((value) => !value)}
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground",
+                  showPrediction && "bg-muted text-foreground",
+                )}
+              >
+                <Dices aria-hidden className="size-3.5" />
+                Prediction
+              </button>
+              {columns.length > 1 ? (
+                <button
+                  type="button"
+                  onClick={() => setCollapsed(allCollapsed ? new Set() : new Set(columns.map((column) => column.roundName)))}
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  {allCollapsed ? <ChevronsLeftRight aria-hidden className="size-3.5" /> : <ChevronsRightLeft aria-hidden className="size-3.5" />}
+                  {allCollapsed ? "Expand rounds" : "Collapse rounds"}
+                </button>
+              ) : null}
+            </div>
           ) : null}
         </div>
         <CollapsibleContent>
+          {showPrediction ? <BracketPredictionPanel columns={columns} ctx={ctx} /> : null}
           <div className="overflow-x-auto p-4">
             <div className="flex min-w-max gap-6">
               {columns.map((column, index) => (
@@ -142,6 +167,114 @@ export function BracketCard({
         </CollapsibleContent>
       </Card>
     </Collapsible>
+  );
+}
+
+/**
+ * Loads rankings ratings for the bracket field (when the host supplies
+ * `lookupTeamRating`), then shows champion percents and a predicted finishing
+ * order. Posted decisions stay locked; undecided debates use the rating gap.
+ */
+export function BracketPredictionPanel({ columns, ctx }: { columns: BracketColumn[]; ctx: BracketContext }) {
+  const lookup = useOptionalTournaments()?.lookupTeamRating;
+  const [prediction, setPrediction] = useState<BracketPrediction | null>(null);
+  const [status, setStatus] = useState<"loading" | "ready">("loading");
+
+  useEffect(() => {
+    let live = true;
+    setStatus("loading");
+    setPrediction(null);
+    const entries = bracketEntriesForLookup(columns);
+    const run = async () => {
+      const ratings = new Map<number, number>();
+      if (lookup) {
+        await Promise.all(
+          entries.map(async (entry) => {
+            try {
+              const team = await lookup({
+                code: entry.code,
+                name: entry.name,
+                school: entry.school,
+                event: { abbr: ctx.eventAbbr, name: ctx.eventName, type: ctx.eventType },
+              });
+              if (team) ratings.set(entry.id, team.rating);
+            } catch {
+              // An unmatched or failed lookup just leaves the entry unrated.
+            }
+          }),
+        );
+      }
+      if (!live) return;
+      setPrediction(predictBracket(columns, ratings));
+      setStatus("ready");
+    };
+    void run();
+    return () => {
+      live = false;
+    };
+  }, [columns, ctx.eventAbbr, ctx.eventName, ctx.eventType, lookup]);
+
+  return (
+    <div
+      id="bracket-prediction-panel"
+      data-bracket-prediction=""
+      className="space-y-3 border-b bg-muted/30 px-4 py-3 text-sm"
+      aria-busy={status === "loading"}
+    >
+      <div className="space-y-0.5">
+        <p className="font-semibold">Tournament prediction</p>
+        <p className="text-xs text-muted-foreground">
+          {status === "ready" && prediction
+            ? prediction.ratedCount > 0
+              ? `Top teams by chance to win, from rankings ratings (${prediction.ratedCount} of ${prediction.fieldCount} matched). Posted results stay locked.`
+              : `Equal-odds estimate across ${prediction.fieldCount} teams (no rankings matches). Posted results stay locked.`
+            : "Loading team ratings…"}
+        </p>
+      </div>
+      {status === "loading" || !prediction ? (
+        <p className="text-xs text-muted-foreground">Simulating remaining debates…</p>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <PredictionList
+            title="Chance to win"
+            rows={prediction.championOdds}
+            value={(row) => formatChampionPercent(row.championChance)}
+          />
+          <PredictionList
+            title="Predicted finishing order"
+            rows={prediction.finishingOrder}
+            value={(row) => formatChampionPercent(row.championChance)}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PredictionList({
+  title,
+  rows,
+  value,
+}: {
+  title: string;
+  rows: BracketPrediction["championOdds"];
+  value: (row: BracketPrediction["championOdds"][number]) => string;
+}) {
+  return (
+    <section aria-label={title} className="space-y-1.5">
+      <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{title}</h3>
+      <ol className="space-y-1">
+        {rows.map((row, index) => (
+          <li key={row.team.id} className="flex items-baseline justify-between gap-3 tabular-nums">
+            <span className="min-w-0 truncate">
+              <span className="mr-1.5 text-muted-foreground">{index + 1}.</span>
+              {row.team.code}
+            </span>
+            <span className="shrink-0 font-medium">{value(row)}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 

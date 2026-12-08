@@ -46,21 +46,25 @@ import {
   settingsCategoryMatchesQuery,
 } from "../../lib/settings/settings-search"
 
-// The General tab (id kept as `preferences` so old links still land on it):
-// the app's own account-linked preferences (debate style, font size, font
-// family, color theme, light/dark) — rendered by `UserSettingsPanel`, which
-// syncs itself via `/api/settings` — plus the viewer's own AI key and the
-// team and school they claim. It used to be its own page, `/settings/preferences` (now a redirect here).
+// Interfaces: the app's account-linked preferences (debate style, font size,
+// font family, color theme, light/dark) — rendered by `UserSettingsPanel`,
+// which syncs itself via `/api/settings` — plus UI sound effects, tool
+// storage, coaching styles, sidebar animations, school art, and the team and
+// school they claim. Replaces the old General tab (`?category=preferences`,
+// still aliased below; `/settings/preferences` redirects here).
+const INTERFACES_TAB = "interfaces"
+/** @deprecated Prefer {@link INTERFACES_TAB}; kept for old `?category=preferences` links. */
 const PREFERENCES_TAB = "preferences"
-// UI sound effects, the read-aloud voice and the on-device speech models.
+// Read-aloud voice and on-device speech models (sound effects live in Interfaces).
 const SOUND_SPEECH_TAB = "sound-speech"
-// Tabs folded into General, with the block each one now scrolls to:
+// Tabs folded into Interfaces, with the block each one now scrolls to:
 // My team (`@debate-ai/rankings/leaderboard`' MyRankedTeamsSettings) and My school
-// (`components/schools/MySchoolSettings`).
+// (`components/schools/MySchoolSettings`). Old General (`preferences`) opens Interfaces.
 // The old MCP server & API tab (`?category=mcp`) now lives in Debate Account.
 const TAB_ALIASES: Record<string, { tab: TabId; anchor: string }> = {
-  "my-team": { tab: PREFERENCES_TAB, anchor: "settings-my-team" },
-  "my-school": { tab: PREFERENCES_TAB, anchor: "settings-my-school" },
+  [PREFERENCES_TAB]: { tab: INTERFACES_TAB, anchor: "" },
+  "my-team": { tab: INTERFACES_TAB, anchor: "settings-my-team" },
+  "my-school": { tab: INTERFACES_TAB, anchor: "settings-my-school" },
   mcp: { tab: "account", anchor: "settings-api" },
   passkeys: { tab: "account", anchor: "settings-passkeys" },
   "two-factor": { tab: "account", anchor: "settings-two-factor" },
@@ -68,7 +72,7 @@ const TAB_ALIASES: Record<string, { tab: TabId; anchor: string }> = {
 // The editor's own General category (workspace, word counts, backup, about
 // this install…), listed first under the Editor heading. Its id stays
 // `general`, so `?category=general` links land on it; only the label
-// changes, to keep it apart from the site's General tab.
+// changes, to keep it apart from the site's Interfaces tab.
 const EDITOR_PREFS_LABEL = "Editor prefs"
 // The recording release (publish or not, audio only, how the viewer is
 // credited), the privacy policy link, data downloads and deletion requests
@@ -80,13 +84,15 @@ const NOTIFICATIONS_TAB = "notifications"
 // (`AccountSecuritySection`) — and API access: the hosted MCP server's URL,
 // its setup guide and the account's API keys (`McpServerSection`, formerly its
 // own "MCP server & API" tab, still reachable as `?category=mcp`), plus the
-// viewer's own AI provider key (`OwnAiKeySection`, formerly in General).
+// viewer's own AI provider key (`OwnAiKeySection`, formerly in General), and
+// the team and school they claim (`MyRankedTeamsSettings`, `MySchoolSettings`,
+// formerly in General; still reachable as `?category=my-team` / `my-school`).
 const ACCOUNT_TAB = "account"
 /** A research section's tab id: `research-<section key>` (see `researchTabId`). */
 type ResearchTabId = `research-${string}`
 type TabId =
   | SettingsCategory
-  | typeof PREFERENCES_TAB
+  | typeof INTERFACES_TAB
   | typeof ACCOUNT_TAB
   | typeof SOUND_SPEECH_TAB
   | typeof PRIVACY_TAB
@@ -106,14 +112,14 @@ const RESEARCH_TABS: readonly Category[] = RESEARCH_PAGES.map((page) => ({
   group: "Research agent",
 }))
 
-// Three blocks: the site-wide tabs (General, Debate Account, Sound & speech, Privacy), the
+// Three blocks: the site-wide tabs (Interfaces, Debate Account, Sound & speech, Privacy), the
 // editor's tabs under an Editor heading, and the research agent's sections.
 // The editor tabs and their order come from `lib/editor-preferences.ts`, so
 // the set of categories shown here and the set mirrored to the account
 // cannot drift; its General category is relabelled "Editor prefs" rather
 // than shown as a second "General".
 const CATEGORIES: readonly Category[] = [
-  { id: PREFERENCES_TAB, label: "General" },
+  { id: INTERFACES_TAB, label: "Interfaces" },
   { id: ACCOUNT_TAB, label: "Debate Account" },
   { id: SOUND_SPEECH_TAB, label: "Sound & speech" },
   { id: NOTIFICATIONS_TAB, label: "Notifications" },
@@ -149,14 +155,14 @@ const RESEARCH_ICONS: Record<string, ComponentType<{ size?: number }>> = {
 // research workspace's settings (components/qwksearch/Settings). The editor
 // categories' descriptions come with Debate Editor's exported tab list.
 const CATEGORY_DETAILS: Record<string, { icon: ComponentType<{ size?: number }>; description: string }> = {
-  preferences: {
+  [INTERFACES_TAB]: {
     icon: SlidersHorizontal,
     description:
-      "Your plan, debate style, font, theme, where tools save, sidebar animations; your team and school claims.",
+      "Your plan, debate style, font, theme, sound effects, where tools save, sidebar animations; your team and school claims.",
   },
   [SOUND_SPEECH_TAB]: {
     icon: Volume2,
-    description: "UI sound effects, the read-aloud voice, and the speech models that run on this device.",
+    description: "The read-aloud voice and the speech models that run on this device.",
   },
   [NOTIFICATIONS_TAB]: {
     icon: Bell,
@@ -171,7 +177,7 @@ const CATEGORY_DETAILS: Record<string, { icon: ComponentType<{ size?: number }>;
   [ACCOUNT_TAB]: {
     icon: UserCog,
     description:
-      "Passkeys, two-factor authentication, API keys and the MCP server for AI tools, and your own AI provider key.",
+      "Passkeys, two-factor authentication, API keys and the MCP server for AI tools, your own AI provider key, and your team and school claims.",
   },
   ...Object.fromEntries(
     DEBATE_EDITOR_SETTINGS_TABS.map((tab) => [tab.id, { icon: DEBATE_EDITOR_TAB_ICONS[tab.id] ?? Settings, description: tab.description }]),
@@ -215,7 +221,7 @@ const SIDEBAR_CSS = `
 `
 
 /**
- * The host's own tabs, slotted in right after General. Read when the
+ * The host's own tabs, slotted in right after Interfaces. Read when the
  * panel renders, since hosts configure themselves before the first render.
  */
 function useCategories() {
@@ -321,13 +327,13 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
   const isTabId = (value: string | null): value is TabId => categories.some((category) => category.id === value)
   const requestedCategory = searchParams.get("category")
   const requested = resolveCategory(requestedCategory)
-  const [active, setActive] = useState<TabId>(isTabId(requested.tab) ? requested.tab : PREFERENCES_TAB)
+  const [active, setActive] = useState<TabId>(isTabId(requested.tab) ? requested.tab : INTERFACES_TAB)
   // Follow `?category=` when it changes under a mounted page — the research
   // agent's "open settings" pushes `/settings?category=research-…`.
   useEffect(() => {
     if (isTabId(requested.tab)) setActive(requested.tab)
   }, [requestedCategory])
-  // A folded-in tab (`?category=my-school`, …) opens General scrolled to its
+  // A folded-in tab (`?category=my-school`, …) opens Interfaces scrolled to its
   // block. Retried briefly, since some blocks render only once data loads.
   useEffect(() => {
     if (!requested.anchor) return
@@ -482,10 +488,11 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
                 <SettingsGroup id="settings-api" title="API & MCP server">
                   <McpServerSection signedIn={Boolean(user)} />
                 </SettingsGroup>
-                <SettingsGroup id="settings-ai-key" title="Your AI key">
-                  <OwnAiKeySection />
-                </SettingsGroup>
-                <SettingsGroup id="settings-subscription" title="Subscription">
+              <SettingsGroup id="settings-ai-key" title="Your AI key">
+                <OwnAiKeySection />
+              </SettingsGroup>
+              <CoachingStylesSection />
+              <SettingsGroup id="settings-subscription" title="Subscription">
                   <div id="settings-upgrade" style={{ scrollMarginTop: 12 }}>
                     <Button onClick={() => void openSubscriptionDialog()}>
                       Upgrade subscription
@@ -505,26 +512,6 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
                     </Button>
                   </div>
                 </SettingsGroup>
-              </>
-            ) : active === NOTIFICATIONS_TAB ? (
-              <NotificationsSettingsSection signedIn={Boolean(user)} />
-            ) : active === PRIVACY_TAB ? (
-              <PrivacySettingsSection accountName={user?.name ?? null} signedIn={Boolean(user)} />
-            ) : active === SOUND_SPEECH_TAB ? (
-              <>
-                <SoundEffectsSection />
-                <ReadAloudVoiceSection />
-                <OnDeviceModelsSection />
-              </>
-            ) : active === PREFERENCES_TAB ? (
-              <>
-                <SettingsGroup title="Account & display">
-                  <UserSettingsPanel embedded />
-                  <ToolStorageList />
-                  <CoachingStylesSection />
-                  <SidebarIconAnimationsSection />
-                  <SchoolArtSection />
-                </SettingsGroup>
                 <SettingsGroup id="settings-my-team" title="My team">
                   <MyRankedTeamsSettings />
                   <TeamCoachingSection />
@@ -533,7 +520,36 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
                   <MySchoolSettings />
                 </SettingsGroup>
               </>
-            ) : (
+            ) : active === NOTIFICATIONS_TAB ? (
+              <NotificationsSettingsSection signedIn={Boolean(user)} />
+            ) : active === PRIVACY_TAB ? (
+              <PrivacySettingsSection accountName={user?.name ?? null} signedIn={Boolean(user)} />
+          ) : active === SOUND_SPEECH_TAB ? (
+            <>
+              <ReadAloudVoiceSection />
+              <OnDeviceModelsSection />
+            </>
+          ) : active === INTERFACES_TAB ? (
+            <>
+              <SettingsGroup title="Account & display">
+                <UserSettingsPanel embedded />
+                <ToolStorageList />
+                <CoachingStylesSection />
+                <SidebarIconAnimationsSection />
+                <SchoolArtSection />
+              </SettingsGroup>
+              <SettingsGroup id="settings-sound-effects" title="Sound effects">
+                <SoundEffectsSection />
+              </SettingsGroup>
+              <SettingsGroup id="settings-my-team" title="My team">
+                <MyRankedTeamsSettings />
+                <TeamCoachingSection />
+              </SettingsGroup>
+              <SettingsGroup id="settings-my-school" title="My school">
+                <MySchoolSettings />
+              </SettingsGroup>
+            </>
+          ) : (
               // One category at a time: the editor ties each row's store
               // subscription to the panel built last, so switching tabs
               // rebuilds from the store rather than revealing a stale render.
