@@ -33,7 +33,6 @@ import { QuickLinksGrid } from "../components/navigation/category-gallery/QuickL
 import { VideoSidebarTree } from "../components/navigation/sidebar-nav/VideoSidebarTree"
 import { DocsNavTree } from "../components/navigation/sidebar-nav/DocsNavTree"
 import { ToolNavTree } from "../components/navigation/sidebar-nav/ToolNavTree"
-import { GoatSparklesHeading } from "../components/navigation/category-gallery/GoatSparklesHeading"
 import { cn } from "../ui/lib/utils";
 import {
   VIDEO_ALL_VIDEOS_FILTER_LINKS,
@@ -535,11 +534,6 @@ export function LecturesVideoGridView({
             />
           </nav>
         )}
-        {/* The Greatest of All-Time collection opens on its own banner. */}
-        {currentCategory === "topPicks" && (
-          <GoatSparklesHeading />
-        )}
-
         {/* The WSD, ACC, Parli, Congress and Speech collections, directly above
             the search box on the All Videos page (ACC and Parli on College Team
             Debate). They
