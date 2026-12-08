@@ -62,7 +62,7 @@ const DEFAULT_PREMADES: PremadeTemplate[] = [
   {
     id: "welcome-digest",
     name: "Welcome + digest",
-    description: "Welcome tools plus tip rounds and top files from the weekly digest.",
+    description: "Welcome tools plus tip rounds and top files from the monthly digest.",
   },
 ];
 

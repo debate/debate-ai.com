@@ -48,10 +48,12 @@ describe("email templates", () => {
     expect(email.text).toContain("Welcome!");
     expect(email.text).toContain("Here's what's new");
     expect(email.text).toContain("Top files");
-    expect(email.text).toContain("Tip rounds");
+    expect(email.text).toContain("Top rounds");
+    expect(email.text).toContain("Policy");
     expect(email.text).toContain("Tax Reform Advantage");
     expect(email.text).toContain("TOC Finals");
     expect(email.html).toContain('href="https://staging.example.com/research"');
+    expect(email.html).toContain('href="https://staging.example.com/rank"');
   });
 
   it("fills a round invite from its props and escapes them", async () => {
@@ -85,27 +87,31 @@ describe("email templates", () => {
     expect(email.html).toContain("/research?section=routing");
   });
 
-  it("renders the digest with only the sections that have items, linked to the sender's origin", async () => {
+  it("renders the digest with only the formats that have items, linked to the sender's origin", async () => {
     const email = await renderEmail("digest", {
       baseUrl: "https://staging.example.com",
-      periodLabel: "Nov 24 – Dec 1",
-      videos: [{ title: "PF case construction", href: "/videos/lectures/pf-case", detail: "Lecture" }],
-      rounds: [{ title: "A <b>round</b>", href: "/videos/2026/toc/finals", detail: "Policy" }],
-      files: [],
-      drills: [],
+      periodLabel: "Nov 1 – Dec 1",
+      formats: [
+        {
+          id: "policy",
+          label: "Policy",
+          rounds: [{ title: "A <b>round</b>", href: "/videos/2026/toc/finals", detail: "Policy" }],
+          files: [],
+        },
+      ],
     });
-    expect(email.subject).toBe("What's new on Debate AI: Nov 24 – Dec 1");
-    expect(email.html).toContain("New videos");
-    expect(email.html).toContain("New rounds");
+    expect(email.subject).toBe("What's new on Debate AI: Nov 1 – Dec 1");
+    expect(email.html).toContain("Policy");
+    expect(email.html).toContain("Top rounds");
+    expect(email.html).toContain("Rankings");
     expect(email.html).not.toContain("Add more emails");
     expect(email.html).not.toContain("Manage digest emails");
     expect(email.html).not.toContain("coach or teammate");
-    expect(email.html).not.toContain("New files");
-    expect(email.html).not.toContain("Practice drills from these videos");
+    expect(email.html).not.toContain("New videos");
     expect(email.html).toContain('href="https://staging.example.com/videos/2026/toc/finals"');
     expect(email.html).not.toContain("<b>round</b>");
-    expect(email.text).toContain("New videos");
-    expect(email.text).toContain("New rounds");
+    expect(email.text).toContain("Top rounds");
+    expect(email.text).toContain("every month");
   });
 
   it("recognizes template ids", () => {
@@ -147,7 +153,7 @@ describe("custom (admin-written) emails", () => {
     expect(email.html).toContain("Welcome to Debate AI!");
     expect(email.html).toMatch(/Here(?:'|&#x27;)s what(?:'|&#x27;)s new/);
     expect(email.html).toContain("Top files");
-    expect(email.html).toContain("Tip rounds");
+    expect(email.html).toContain("Top rounds");
     expect(email.html).toContain("https://d.ebate.app/videos/rounds/toc-finals");
     expect(email.html).toContain("Unsubscribe");
     expect(email.html).toContain("https://d.ebate.app/unsubscribe");

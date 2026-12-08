@@ -5,11 +5,11 @@ Debate AI's transactional emails, written with [React Email](https://react.email
 | Template id | Email | Sent by |
 | --- | --- | --- |
 | `welcome` | Welcome to Debate AI, with the tools most people start with | admin list send |
-| `welcome-digest` | Welcome tools plus tip rounds and top files from the weekly digest | admin list send |
+| `welcome-digest` | Welcome tools plus tip rounds and top files from the monthly digest | admin list send |
 | `file-invite` | Someone invited you to collaborate on a file | `POST /api/card-shares` |
 | `round-invite` | Someone invited you to a debate round | `POST /api/rounds/invite` |
 | `coach-features` | What coaches get: managing a research team, coaching programs and more | nothing yet |
-| `digest` | Every week: new files, lecture videos, round videos and the practice drills from those videos | the weekly cron (`apps/debate-web/lib/digest/`) |
+| `digest` | Every month: tip rounds (top 5) and top files (latest 2) per format, plus rankings and tools | the monthly cron (`apps/debate-web/lib/digest/`) |
 
 ```ts
 import { renderEmail } from "@debate-ai/emails";

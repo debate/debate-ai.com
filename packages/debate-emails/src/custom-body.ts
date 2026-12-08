@@ -74,7 +74,7 @@ export const WELCOME_TEMPLATE_STARTER = {
 } as const;
 
 /**
- * Welcome tools plus tip rounds and top files from the weekly digest, as text.
+ * Welcome tools plus tip rounds and top files from the monthly digest, as text.
  * Opens with the product heading (no recipient name). Admins can start a saved
  * template from this and send it to any list; CustomEmail adds the Debate AI
  * footer and unsubscribe link.
@@ -85,13 +85,11 @@ export const WELCOME_DIGEST_TEMPLATE_STARTER = {
   body: [
     "# Welcome to Debate AI!",
     "Debate AI is one place for competitive debaters in Policy, LD and Public Forum to research evidence, cut cards, flow rounds and practice. Here's where most people start:",
-    "[Research evidence](/research): search millions of cards and cut your own in the card editor.\n[Practice debates](/debate): flow a round with the smart timer, or open a real one.\n[Debate vs AI](/practice/versus-ai): argue a full round against an AI opponent, in any format.\n[Watch videos](/videos): NDT, Public Forum and LD rounds plus coaching lectures.\n[Explore the docs](/docs): guides for every tool, from cutting cards to flowing rounds.",
+    "[Rankings](/rank): team and school standings by format and season.\n[Research evidence](/research): search millions of cards and cut your own in the card editor.\n[Shared cites & files](/research/cards): browse shared cards and open your outlines workspace.\n[Watch videos](/videos): Policy, College, Public Forum and LD rounds plus coaching lectures.\n[Practice debates](/debate): flow a round with the smart timer, or open a real one.\n[Debate vs AI](/practice/versus-ai): argue a full round against an AI opponent, in any format.",
     "# Here's what's new",
     "Tip rounds and top files recently added to Debate AI.",
-    "# Top files",
-    "[Aff — Tax Reform Advantage](/vcx27/aff/tax-reform-advantage): Policy · 42 cards\n[Neg — Spending Disadvantage](/vcx27/neg/spending-da): Policy · 18 pages",
-    "# Tip rounds",
-    "[2026 TOC Finals: Greenhill CL vs Northview CT](/videos/rounds/toc-finals): Policy · Nov 28\n[Harvard Round Robin: Emory GY vs Iowa EW](/videos/rounds/harvard-rr): Policy · Nov 26",
+    "# Policy",
+    "Top rounds\n[2026 TOC Finals: Greenhill CL vs Northview CT](/videos/rounds/toc-finals): Policy · Nov 28\n[Harvard Round Robin: Emory GY vs Iowa EW](/videos/rounds/harvard-rr): Policy · Nov 26\n\nTop files\n[Aff — Tax Reform Advantage](/vcx27/aff/tax-reform-advantage): Policy · 42 cards\n[Neg — Spending Disadvantage](/vcx27/neg/spending-da): Policy · 18 pages",
     "[Open Debate AI](/)",
   ].join("\n\n"),
 } as const;

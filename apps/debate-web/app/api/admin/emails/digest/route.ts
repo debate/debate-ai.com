@@ -10,7 +10,7 @@ import { DIGEST_CRON } from "@/lib/digest/schedule";
 import { setDigestEnabled } from "@/lib/digest/state";
 
 /**
- * The weekly digest's admin controls — admins only.
+ * The monthly digest's admin controls — admins only.
  *
  * GET — the preview of the next digest (`preview`: subject, html, plain text
  *   and how many items each section has, or `null` with `nothingNew` when the
@@ -51,7 +51,7 @@ export async function GET(req: NextRequest) {
         canSend: defaultDigestTransport() !== null,
         nothingNew: content === null,
         since: iso(content?.sinceMs ?? state.lastSentAt),
-        counts: content ? content.totals : { files: 0, videos: 0, rounds: 0, drills: 0 },
+        counts: content ? content.totals : { files: 0, rounds: 0 },
         preview: rendered ? { subject: rendered.subject, html: rendered.html, text: rendered.text } : null,
         recipients,
       },

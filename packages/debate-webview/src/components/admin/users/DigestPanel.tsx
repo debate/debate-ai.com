@@ -24,7 +24,7 @@ interface DigestStatus {
   canSend: boolean;
   nothingNew: boolean;
   since: string | null;
-  counts: { files: number; videos: number; rounds: number; drills: number };
+  counts: { files: number; rounds: number };
   preview: { subject: string; html: string; text: string } | null;
   recipients: DigestRecipient[];
 }
@@ -34,12 +34,11 @@ type View = "html" | "text";
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "Never");
 
 /**
- * The admin Emails section's Digest tab: a preview of the next weekly digest
- * (the newest files, lecture videos, round videos and the practice drills from
- * those videos), when the last one went out and the next is due, checkbox
- * recipient controls plus extra addresses, a send to the selected list, and
- * the switch that turns scheduled sending on. Sending is off until an admin
- * turns it on here.
+ * The admin Emails section's Digest tab: a preview of the next monthly digest
+ * (tip rounds and top files per format — Policy, College Policy, LD, PF), when
+ * the last one went out and the next is due, checkbox recipient controls plus
+ * extra addresses, a send to the selected list, and the switch that turns
+ * scheduled sending on. Sending is off until an admin turns it on here.
  */
 export function DigestPanel() {
   const [status, setStatus] = useState<DigestStatus | null>(null);
@@ -114,7 +113,7 @@ export function DigestPanel() {
       return;
     }
     const noun = selectedRecipients.length === 1 ? "address" : "addresses";
-    if (!window.confirm(`Send the weekly digest to ${selectedRecipients.length} ${noun}?`)) return;
+    if (!window.confirm(`Send the monthly digest to ${selectedRecipients.length} ${noun}?`)) return;
     setBusy("send");
     setMessage(null);
     try {
@@ -207,13 +206,13 @@ export function DigestPanel() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            Weekly digest
+            Monthly digest
             {status && <Badge variant={status.enabled ? "default" : "outline"}>{status.enabled ? "On" : "Off"}</Badge>}
           </CardTitle>
           <CardDescription>
-            Every week, members who opted in (Settings → Notifications → Digest) and have a verified address get the
-            newest files, lecture videos, round videos and the practice drills those videos open up. Nothing is sent
-            while this is off, and a digest with nothing new is skipped. Subjects look like{" "}
+            Every month, members who opted in (Settings → Notifications → Digest) and have a verified address get tip
+            rounds (top 5) and top files (latest 2) for Policy, College Policy, LD and Public Forum, plus rankings and
+            tool links. Nothing is sent while this is off, and a digest with nothing new is skipped. Subjects look like{" "}
             <span className="text-foreground">What&apos;s new on Debate AI: …</span>
           </CardDescription>
         </CardHeader>
@@ -241,7 +240,7 @@ export function DigestPanel() {
                 <dd>
                   {status.nothingNew
                     ? "Nothing new since the last send, so the next run would skip."
-                    : `${counts?.files ?? 0} files, ${counts?.videos ?? 0} videos, ${counts?.rounds ?? 0} rounds, ${counts?.drills ?? 0} drills since ${when(status.since)}`}
+                    : `${counts?.files ?? 0} files, ${counts?.rounds ?? 0} rounds since ${when(status.since)}`}
                 </dd>
               </dl>
               <div className="flex flex-wrap items-center gap-2">
@@ -267,7 +266,7 @@ export function DigestPanel() {
             <CardTitle>Recipients</CardTitle>
             <CardDescription>
               Choose who gets this send. Opted-in members are listed below; add any extra addresses for a one-off send.
-              The weekly schedule still goes to every opted-in member when it runs.
+              The monthly schedule still goes to every opted-in member when it runs.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
