@@ -68,6 +68,8 @@ const PREFILL_PARAMS = [
   "team",
   "tournament",
   "event",
+  "source",
+  "sourceType",
   "searchOutlines",
   "searchRoundSpeeches",
   "searchQuotes",
