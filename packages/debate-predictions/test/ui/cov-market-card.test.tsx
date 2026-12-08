@@ -12,13 +12,14 @@ const api = vi.hoisted(() => ({ placeBet: vi.fn(), resolveMarket: vi.fn() }))
 vi.mock("../../src/client", () => ({ placeBet: api.placeBet, resolveMarket: api.resolveMarket }))
 
 const NOW = 1_800_000_000
-const wallet: PredictionWallet = { balance: 200, grantedAt: 0 }
+const wallet: PredictionWallet = { balance: 200, grantedAt: 0, currency: "play" }
 
 const market = (over: Partial<PredictionMarket> = {}): PredictionMarket => ({
   id: "m1",
   title: "Who wins octas?",
   kind: "debate",
   status: "open",
+  currency: "play",
   closesAt: NOW + 3600,
   description: "Aff or Neg.",
   createdAt: 0,

@@ -56,7 +56,7 @@ pushes it back up on its own merge.
 
 ## Outcome chart deep links
 
-Settings → More saved work → **Outcome charts** → **Manage** links each saved
+`GET /api/settings/saved-data/more/<key>` links each saved
 counsel-panel assessment (`saved_counsel_panel_assessments`) to
 `/coaching/outcomes?outcomeRound=<roundId>` — `OUTCOME_CHARTS_PAGE_HREF`,
 `OUTCOME_ROUND_LINK_PARAM` and `buildOutcomeChartOpenHref` in
@@ -90,7 +90,7 @@ device shows a `role="status"` note, and the "Generate from raw speech text"
 form's Round ID starts as the linked id (once; anything typed is kept).
 `debate-webview`'s `PrepNotesWithIdentity` hands `buildFlowSummaryOpenHref` to
 `PrepNotesPanel`'s `roundNoteHref`, so a round-wide prep note sent from this
-page links back to its round's summary. Settings → Tool data → **Manage**
+page links back to its round's summary. `GET /api/settings/saved-data/tools/<collection>`
 links each `flowSummaries` record and each round-wide `prepNotes` record here
 too (`LINKED_RECORD_COLLECTIONS` in
 `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`).
@@ -106,7 +106,7 @@ scrolls to the card, once. The Round ID the note started the form on is kept.
 
 ## Opponent persona deep links
 
-Settings → More saved work → **Opponent personas** → **Manage** links each
+`GET /api/settings/saved-data/more/<key>` links each
 saved custom persona (`saved_custom_opponent_personas`, whose `client_id` is
 the library entry's `id`) to
 `/practice/versus-ai?personaEntry=<id>#round-simulator` —
@@ -189,7 +189,7 @@ and the `settled` cases in `test/useJudgeDecisions.test.tsx`.
 
 ## Rebuttal Playlists: `?rebuttalDrill=` deep links
 
-Settings → More saved work → **Rebuttal drills** → **Manage** links each drill
+`GET /api/settings/saved-data/more/<key>` (key `rebuttalDrills`) links each drill
 the user started or joined (`rebuttal_drills`, text `id`) to
 `/practice/debates?section=drills&rebuttalDrill=<id>` —
 `REBUTTAL_DRILLS_PAGE_HREF`, `REBUTTAL_DRILL_LINK_PARAM` and
@@ -244,8 +244,8 @@ Known gaps:
   link to an older one shows the "isn't on your board" note.
 - Notifications written before challenge links shipped still carry the bare
   `/practice/challenges` link; they aren't rewritten.
-- Settings → Saved to your account → Online debates → **Manage** rows still
-  open the board, not the one challenge.
+- Online debate rows from `GET /api/settings/saved-data/more/<key>` (key `onlineDebates`)
+  still link the board, not the one challenge.
 
 ## AI Judge Decision: saved-round picker and per-round paradigm
 

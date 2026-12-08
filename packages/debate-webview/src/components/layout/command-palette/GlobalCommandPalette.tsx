@@ -37,17 +37,25 @@
  * same feed as the homepage's "Continue where you left off") — under "Saved
  * work": in the browse view, and filtered by title once something is typed.
  * The feed is fetched each time the palette opens; signed out or on any error
- * the group simply isn't there.
+ * the group simply isn't there. When the reader has more saved work than the
+ * newest few, a typed query (two characters or more) also asks the same route
+ * to search every saved title (`?q=`), a beat after typing stops, and those
+ * matches follow the newest ones in the group.
  *
  * Two views: with an empty query it browses (Favorites, Recent, Saved work,
  * Go to, then the catalog by group); once something is typed it switches to one flat
  * list ranked by fuse.js with the matched characters marked, and starred
  * tools rank like any other rather than being pinned or re-listed.
  *
+ * Every catalog tool row carries a star (`PaletteFavoriteStar`), and Ctrl/Cmd-D
+ * stars or unstars the selected one (`palette-favorites.ts`), so a tool whose
+ * page has no `ToolPageHeader` can still be made a favorite. A polite live
+ * region says what the toggle did.
+ *
  * @module components/layout/command-palette/GlobalCommandPalette
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react"
 import { useRouter, usePathname } from "next/navigation"
 import { BookOpen, Clock, CornerDownLeft, FileText, GraduationCap, LayoutGrid, PlayCircle, Rss, SearchX, Settings as SettingsIcon, Star } from "lucide-react"
 import { playUISoundEffect } from "@debate-ai/timer"
@@ -64,6 +72,14 @@ import { cn } from "../../../ui/lib/utils"
 import { TOOL_GROUPS, ALL_TOOLS, type Tool } from "../../../routes/tools/tool-groups"
 import { useFavoriteTools } from "../../../lib/hooks/useFavoriteTools"
 import { useRecentTools } from "../../../lib/hooks/useRecentTools"
+import { PaletteFavoriteStar } from "./PaletteFavoriteStar"
+import {
+  favoriteToggleMessage,
+  favoriteToggleOutcome,
+  isFavoriteShortcut,
+  starrableToolHrefs,
+  toolHrefFromPaletteValue,
+} from "./palette-favorites"
 import { onQuickLaunchText } from "../../../lib/native/tauri"
 import { useOptionalReasonDocs } from "@debate-ai/reason-docs/docs/ReasonDocsProvider"
 import type { TopicStarterItem } from "@debate-ai/reason-docs/docs/topic-starters/TopicStarterTree"
@@ -81,10 +97,13 @@ import { loadStoredCmir, storedCmirIfLoaded, type StoredCmir } from "@debate-ai/
 import { fetchPaletteVideos, type PaletteVideo } from "../../../lib/videos/video-palette-search"
 import {
   fetchRecentWork,
+  loadRecentWorkFeed,
   matchRecentWork,
+  mergeSavedWorkResults,
   recentKindIcon,
   recentKindLabel,
   recentWorkUrl,
+  savedWorkSearchUrl,
   relativeTime,
   type RecentWorkItem,
 } from "../../../lib/ui/features/recent-work"
@@ -199,15 +218,18 @@ function buildFileEntries(
 /** How many saved items the palette asks for each time it opens. */
 export const PALETTE_RECENT_WORK_LIMIT = 5
 
-/** Heading for the signed-in reader's saved docs, flows, rounds and practice debates. */
+/** Heading for the signed-in reader's saved docs, flows, rounds and practice debates (and, in a search, tool results). */
 export const SAVED_WORK_GROUP = "Saved work"
+
+/** Most rows the Saved work group shows for a typed query. */
+export const PALETTE_SAVED_WORK_SEARCH_LIMIT = 8
 
 /** cmdk value of one saved-work row. */
 function savedWorkValue(item: RecentWorkItem): string {
   return `saved-${item.kind}-${item.id}`
 }
 
-/** How long typing must pause before the palette asks for videos. */
+/** How long typing must pause before the palette asks for videos or searches saved work. */
 const VIDEO_SEARCH_DELAY_MS = 200
 
 /** Heading for {@link QUICK_ACTIONS} — both as a browse-view group and as
@@ -231,6 +253,9 @@ function Highlighted({ text, ranges }: { text: string; ranges: MatchRange[] }) {
     </>
   )
 }
+
+/** Catalog hrefs that can be starred from the palette (plain paths only). */
+const STARRABLE_TOOL_HREFS = starrableToolHrefs(ALL_TOOLS.map((tool) => tool.href))
 
 /** One palette row: icon tile, label + description, an optional trailing
  *  badge, and an Enter hint that appears on the selected row. */
@@ -282,7 +307,8 @@ export function GlobalCommandPalette() {
   const [selected, setSelected] = useState("")
   const router = useRouter()
   const pathname = usePathname()
-  const { favorites } = useFavoriteTools()
+  const { favorites, toggleFavorite } = useFavoriteTools()
+  const [starAnnouncement, setStarAnnouncement] = useState("")
   const { recent, recordVisit } = useRecentTools()
   const docs = useOptionalReasonDocs()
   const [engine, setEngine] = useState<StoredCmir | null>(storedCmirIfLoaded)
@@ -345,6 +371,40 @@ export function GlobalCommandPalette() {
     },
     [router, recordVisit],
   )
+
+  // Stars or unstars a catalog tool without leaving the palette; the live
+  // region reports it, including the one case that does nothing (a full list).
+  const toggleStar = useCallback(
+    (href: string) => {
+      if (!STARRABLE_TOOL_HREFS.has(href)) return
+      const label = ALL_TOOLS.find((t) => t.href === href)?.label ?? href
+      const outcome = favoriteToggleOutcome(favorites, href)
+      if (outcome !== "full") toggleFavorite(href)
+      setStarAnnouncement(favoriteToggleMessage(label, outcome))
+    },
+    [favorites, toggleFavorite],
+  )
+
+  useEffect(() => {
+    if (!open) setStarAnnouncement("")
+  }, [open])
+
+  const onPaletteKeyDown = useCallback(
+    (e: ReactKeyboardEvent<HTMLDivElement>) => {
+      if (!isFavoriteShortcut(e)) return
+      const href = toolHrefFromPaletteValue(selected, STARRABLE_TOOL_HREFS)
+      if (!href) return
+      // Ctrl/Cmd-D is also the browser's "bookmark this page".
+      e.preventDefault()
+      toggleStar(href)
+    },
+    [selected, toggleStar],
+  )
+
+  const starFor = (href: string, label: string) =>
+    STARRABLE_TOOL_HREFS.has(href) ? (
+      <PaletteFavoriteStar label={label} active={favorites.includes(href)} onToggle={() => toggleStar(href)} />
+    ) : undefined
 
   const favoriteTools = useMemo(
     () => favorites.map((href) => ALL_TOOLS.find((t) => t.href === href)).filter((t): t is Tool => t !== undefined),
@@ -445,15 +505,47 @@ export function GlobalCommandPalette() {
   // minute ago in another tab is there. Signed out (401) or any failure
   // resolves to [] and the group is simply left out.
   const [savedWork, setSavedWork] = useState<RecentWorkItem[]>([])
+  const [savedWorkAccount, setSavedWorkAccount] = useState(false)
   useEffect(() => {
     if (!open) return
     const controller = new AbortController()
-    void fetchRecentWork(recentWorkUrl(PALETTE_RECENT_WORK_LIMIT), controller.signal).then((items) => {
-      if (!controller.signal.aborted) setSavedWork(items)
+    void loadRecentWorkFeed(recentWorkUrl(PALETTE_RECENT_WORK_LIMIT), controller.signal).then((feed) => {
+      if (controller.signal.aborted) return
+      setSavedWork(feed.items)
+      setSavedWorkAccount(feed.account)
     })
     return () => controller.abort()
   }, [open])
-  const savedWorkResults = useMemo(() => matchRecentWork(savedWork, query), [savedWork, query])
+  // Any signed-in reader's account is worth searching, even when the newest
+  // list is short or empty: a search also reaches word-count rounds, drill
+  // sets, judge decisions and sent speeches, which that list never holds.
+  // Signed out or a failed opening read, no request is made. Like videos, one
+  // request a beat after the typing stops.
+  const canSearchSavedWork = savedWorkAccount
+  const [savedWorkSearch, setSavedWorkSearch] = useState<{ query: string; items: RecentWorkItem[] }>({ query: "", items: [] })
+  useEffect(() => {
+    if (!open || !canSearchSavedWork || query.length < 2) return
+    const controller = new AbortController()
+    const timer = setTimeout(() => {
+      void fetchRecentWork(savedWorkSearchUrl(query, PALETTE_SAVED_WORK_SEARCH_LIMIT), controller.signal).then((items) => {
+        if (!controller.signal.aborted) setSavedWorkSearch({ query, items })
+      })
+    }, VIDEO_SEARCH_DELAY_MS)
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [open, canSearchSavedWork, query])
+  const savedWorkResults = useMemo(
+    () =>
+      mergeSavedWorkResults(
+        matchRecentWork(savedWork, query),
+        // Results for an older query are dropped rather than shown under a new one.
+        open && canSearchSavedWork && savedWorkSearch.query === query ? savedWorkSearch.items : [],
+        PALETTE_SAVED_WORK_SEARCH_LIMIT,
+      ),
+    [savedWork, query, open, canSearchSavedWork, savedWorkSearch],
+  )
 
   const openFile = useCallback(
     (entry: FileSearchEntry) => {
@@ -517,6 +609,7 @@ export function GlobalCommandPalette() {
       icon={icon}
       label={tool.label}
       description={tool.description}
+      trailing={starFor(tool.href, tool.label)}
       onSelect={() => go(tool.href)}
     />
   )
@@ -529,7 +622,7 @@ export function GlobalCommandPalette() {
       description="Jump to any tool, workspace, settings page, saved work, file, or video"
       showCloseButton={false}
       className="top-[12%] translate-y-0 gap-0 rounded-xl border shadow-2xl sm:max-w-2xl"
-      commandProps={{ shouldFilter: false, loop: true, value: selected, onValueChange: setSelected }}
+      commandProps={{ shouldFilter: false, loop: true, value: selected, onValueChange: setSelected, onKeyDown: onPaletteKeyDown }}
     >
       <div className="relative">
         <CommandInput
@@ -561,9 +654,12 @@ export function GlobalCommandPalette() {
                       label={<Highlighted text={entry.label} ranges={labelRanges} />}
                       description={<Highlighted text={entry.description} ranges={descriptionRanges} />}
                       trailing={
-                        <span className="hidden shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium text-muted-foreground sm:inline">
-                          {entry.group}
-                        </span>
+                        <>
+                          <span className="hidden shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium text-muted-foreground sm:inline">
+                            {entry.group}
+                          </span>
+                          {starFor(entry.href, entry.label)}
+                        </>
                       }
                       onSelect={() => go(entry.href)}
                     />
@@ -654,6 +750,13 @@ export function GlobalCommandPalette() {
         </span>
         <span className="flex items-center gap-1">
           <Kbd>↵</Kbd> open
+        </span>
+        <span className="hidden items-center gap-1 sm:flex">
+          <Kbd>Ctrl</Kbd>
+          <Kbd>D</Kbd> star
+        </span>
+        <span role="status" aria-live="polite" className="sr-only" data-testid="palette-star-status">
+          {starAnnouncement}
         </span>
         <span className="ml-auto hidden items-center gap-1 sm:flex">
           <Kbd>Ctrl</Kbd>

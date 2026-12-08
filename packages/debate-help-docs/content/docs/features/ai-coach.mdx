@@ -42,9 +42,8 @@ your most exposed arguments with an Extend / Answer / Concede "what if"
 picker, and an optional three-member AI counsel panel. Find it at
 **/coaching/outcomes**.
 
-Signed in, each counsel-panel assessment follows your account. ==An outcome
-chart opened from Settings → More saved work → Outcome charts → **Manage** is
-outlined and scrolled into view==. While your account is still syncing, a note
+Signed in, each counsel-panel assessment follows your account. ==A link to one
+round's outcome chart opens it outlined and scrolled into view==. While your account is still syncing, a note
 says it is looking for the chart there. If that round has no chart on this
 device or in your account, the note says so (or that your account couldn't be
 checked, when signed out or offline) — generate it again from the round's flow.
@@ -57,9 +56,8 @@ evaluation. Open it from the **Strategy** tab of the
 [Research Workspace](/docs/features/research#prep-workspace).
 
 Every recommendation is kept as history for its matchup, newest first, and
-signed in it follows your account. ==A strategy opened from Settings →
-More saved work → Strategies → **Manage** is outlined and scrolled into
-view==. While your account is still being checked a note says it's looking
+signed in it follows your account. ==A link to one
+strategy opens it outlined and scrolled into view==. While your account is still being checked a note says it's looking
 for the strategy; if it isn't on this device or in your account, the note
 says it may have been removed.
 
@@ -98,14 +96,14 @@ column is the short version; this is the full one.
   tournaments count double==. Byes are skipped.
 - ==Teams with few rounds are pulled toward average==, so one hot weekend
   can't top the table.
-- Ratings show on a ==0–10 scale== (whole numbers); the printed number is the
-  team's tier, shaded gold at the top down to gray. ==10 is the cap== and is
-  twice as hard to reach as the old 9.9 was, and it also takes a ==balanced==
-  team: a lopsided team tops out at a printed 9 (see [the scale](#rating-sort)).
+- Ratings show on a ==0.0–10.0 scale==; the whole number is the team's tier,
+  shaded gold at the top down to gray. ==10.0 is the cap== and is twice as hard
+  to reach as the old 9.9 was, and it also takes a ==balanced== team: a lopsided
+  team tops out at 9.9 (see [the scale](#rating-sort)).
 - ==Rating badges== mark the top: a ==diamond Perfect 10== badge for a team at
-  10, a ==gold Legend== badge for a printed 9 and a
-  ==silver Top== badge for a printed 8; below those, a small
-  plain-text ==Elite== mark (no background) marks a printed 6 or 7.
+  10.0, a ==gold Legend== badge for a team rated 9.0 through 9.9 and a
+  ==silver Top== badge for a team rated 7.5 through 8.9; below those, a small
+  plain-text ==Elite== mark (no background) marks a team rated 6.0 through 7.4.
 
 ### From Tabroom rounds to ballots [#rating-ballots]
 
@@ -178,8 +176,8 @@ $$
 
 There is ==no minimum-rounds cutoff==. Instead the deviation does the work: a
 team with 3 rounds has a wide $$D$$ and sinks, one with 30 has a narrow one.
-Rounds played are tracked as the **Matches** count in the data (aff plus neg
-rounds with a decided winner); team profile Standing no longer shows that count.
+Rounds played is shown as the **Matches** count (aff plus neg rounds with a
+decided winner).
 
 ### Ranks, ties and the 0–10 scale [#rating-sort]
 
@@ -190,45 +188,44 @@ $$
 S_i = \min\!\Bigl(100,\ \max\!\Bigl(0,\ \begin{cases} \dfrac{A_i - 1000}{8.2/1.2} & A_i \le 1615 \\[6pt] 90 + \dfrac{A_i - 1615}{12.3} & A_i > 1615 \end{cases}\Bigr)\Bigr), \qquad \text{shown as } S_i / 10
 $$
 
-so $$S = 96$$ prints as **10** before the below-cap clamp, then **9**. The
-printed whole number is the tier. Up to $$S = 90$$ (shown 9, $$A = 1615$$)
-every 6.83 Elo points is one rating point, as it always was. Above 9 the climb
-is steeper: 12.3 Elo points per rating point. The old cap of 9.9 sat 61.5 Elo
-above 9.0; the new ==10 sits 123 Elo above it, twice as far==. So a team that
-used to read 9.9 now reads about 10 before clamping to 9 when short of the
-cap, and only a team at least 123 Elo past the 9.0 mark (adjusted rating 1738)
-reads 10.
+so $$S = 96$$ prints as **9.6**. The whole number is the tier. Up to
+$$S = 90$$ (shown 9.0, $$A = 1615$$) every 6.83 Elo points is one rating point,
+as it always was. Above 9.0 the climb is steeper: 12.3 Elo points per rating
+point. The old cap of 9.9 sat 61.5 Elo above 9.0; the new ==10.0 sits 123 Elo
+above it, twice as far==. So a team that used to read 9.9 now reads about 9.5,
+and only a team at least 123 Elo past the 9.0 mark (adjusted rating 1738) reads
+10.0.
 
 | Adjusted rating $$A$$ | Old scale | New scale |
 | --------------------- | --------- | --------- |
-| 1500                  | 7.3       | 7         |
-| 1615                  | 9.0       | 9         |
-| 1650                  | 9.5       | 9         |
-| 1677                  | 9.9       | 10 → 9 if short of cap |
-| 1700                  | 9.9       | 10 → 9 if short of cap |
-| 1738                  | 9.9       | 10 if balanced, else 9 |
-| 1800                  | 9.9       | 10 if balanced, else 9 |
+| 1500                  | 7.3       | 7.3       |
+| 1615                  | 9.0       | 9.0       |
+| 1650                  | 9.5       | 9.3       |
+| 1677                  | 9.9       | 9.5       |
+| 1700                  | 9.9       | 9.7       |
+| 1738                  | 9.9       | 10.0 if balanced, else 9.9 |
+| 1800                  | 9.9       | 10.0 if balanced, else 9.9 |
 
-Only a team that reaches the cap prints **10**, and the Elo alone is not
+Only a team that reaches the cap prints **10.0**, and the Elo alone is not
 enough: the team must also be ==balanced==. A team past the cap that is not
-balanced is held at a printed **9**, so 9 stays reachable by any strong team while 10
+balanced is held at **9.9**, so 9.9 stays reachable by any strong team while 10.0
 is for strong, even ones. A team is balanced when none of these shows a lopsided
 record:
 
 - **Sides:** if both its aff and neg win rates are known (current season), each
   is at least 60% and they are within 15 points of each other.
 - **Partners:** if a debater's rating in their other entries this season is
-  known, each partner rates at least 9 on their own and, when both are known,
-  they are within 1 of each other.
+  known, each partner rates at least 9.0 on their own and, when both are known,
+  they are within 1.0 of each other.
 
 Data a season does not have (past seasons without a Tabroom side-win-rates sync
 carry only the team's Elo, and most partners have no other entry) is not held
-against a team. Only evidence of a lopsided team keeps it below 10. A rating
-just under the cap that would round up to 10 prints **9**, so a 10
+against a team. Only evidence of a lopsided team keeps it below 10.0. A rating
+just under it that would round up to 10.0 (9.96, say) prints **9.9**, so a 10.0
 on screen always means the real top.
 
 The clamp is only for display: when you sort the Rating column, teams tied at
-the 10 cap are ordered by their unclamped value, strongest first. Sorting any
+the 10.0 cap are ordered by their unclamped value, strongest first. Sorting any
 other column leaves ties in rank order.
 
 #### Rating badges [#rating-badges]
@@ -239,14 +236,14 @@ the rating as it prints, so the badge and the digits always agree:
 
 | Rating shown | Badge                                         |
 | ------------ | --------------------------------------------- |
-| 10           | **Perfect 10** on a diamond (gem) background  |
-| 9            | **Legend** on a gold background               |
-| 8            | **Top** on a silver background                |
-| 6 or 7       | **Elite** as small plain text, no background  |
-| below 6      | none                                          |
+| 10.0         | **Perfect 10** on a diamond (gem) background  |
+| 9.0 to 9.9   | **Legend** on a gold background               |
+| 7.5 to 8.9   | **Top** on a silver background                |
+| 6.0 to 7.4   | **Elite** as small plain text, no background  |
+| below 6.0    | none                                          |
 
-The lower bound of each tier counts (a raw 75 prints 8 and earns Top; a
-raw 55 prints 6 and earns Elite; a raw 85 prints 9 and earns
+The lower bound of each tier counts (a raw 74.96 prints 7.5 and earns Top; a
+raw 59.96 prints 6.0 and earns Elite; a raw 89.96 prints 9.0 and earns
 Legend). Schools do not earn the badge; a school's **Best Rating** column shows its best team's badge.
 
 ### Expected score [#rating-expected-score]
@@ -293,9 +290,9 @@ fit gives:
 
 | Team | Rounds | $$R$$ | $$D$$ | $$A = R - 2D$$ | $$S$$ | Shown |
 | --- | --- | --- | --- | --- | --- | --- |
-| Alpha | 3 | 1596.0 | 94.9 | 1406.2 | 59.4 | **6** |
-| Beta | 3 | 1505.9 | 94.9 | 1316.1 | 46.3 | **5** |
-| Gamma | 2 | 1398.1 | 111.4 | 1175.4 | 25.7 | **3** |
+| Alpha | 3 | 1596.0 | 94.9 | 1406.2 | 59.4 | **5.9** |
+| Beta | 3 | 1505.9 | 94.9 | 1316.1 | 46.3 | **4.6** |
+| Gamma | 2 | 1398.1 | 111.4 | 1175.4 | 25.7 | **2.6** |
 
 Gamma's bye is not a round, so it has one fewer ballot and a wider deviation.
 Alpha is first in rank order. Alpha's side-neutral chance against Beta is
@@ -320,13 +317,14 @@ private coach AI questions answered only from them==. Pick a coaching style
 remembered. A reviewer approves which materials can be used. Open it from the
 **Coach Materials** tab of [Coaching](#coaching).
 
-A coach material in **Settings → Saved to your account → More saved work →
-Coach materials → Manage** opens ==straight to that material==: it is
+A link to one coach material opens ==straight to that material==: it is
 outlined and scrolled into view. While your account is still being checked a
 note says it's looking for the material; if it isn't on this device or in your
 account, the note says it may have been removed (or that your account couldn't
 be checked when you're signed out or offline). If a search or tag filter hides
-it, the note says to clear the filters.
+it, the note says to clear the filters. The same link also works on the
+**Coaching** stage of the Coach Workspace, and a link that names no tab opens
+Coach Materials, whichever tab you had open last.
 
 - ==Audio and video uploads aren't transcribed==.
 

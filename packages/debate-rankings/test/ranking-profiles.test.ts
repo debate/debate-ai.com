@@ -18,6 +18,7 @@ import {
   teamHandle,
   teamInitialsHandle,
   teamHref,
+  radarAxisInteger,
   teamRadarData,
   teamSlug,
   teamVideoSearch,
@@ -215,6 +216,19 @@ describe("ranking profile links", () => {
   });
 });
 
+describe("radarAxisInteger", () => {
+  it("pulls the primary integer out of each radar display string", () => {
+    expect(radarAxisInteger("#3 of 11")).toBe("3");
+    expect(radarAxisInteger("80%")).toBe("80");
+    expect(radarAxisInteger("62.5%")).toBe("63");
+    expect(radarAxisInteger("30 of 40 max")).toBe("30");
+    expect(radarAxisInteger("3")).toBe("3");
+    expect(radarAxisInteger("9.2")).toBe("9");
+    expect(radarAxisInteger("no rounds")).toBe("—");
+    expect(radarAxisInteger("—")).toBe("—");
+  });
+});
+
 describe("teamRadarData", () => {
   const item = (over: Partial<RankingEntry>, fieldSize = 11, maxMatches = 40) => ({
     datasetId: "hspf" as const,
@@ -239,6 +253,14 @@ describe("teamRadarData", () => {
     expect(data.find((d) => d.metric === "Elim neg")?.display).toBe("no rounds");
     expect(data.find((d) => d.metric === "Ranking")?.display).toBe("#3 of 11");
     expect(data.find((d) => d.metric === "Matches")?.display).toBe("30 of 40 max");
+    expect(Object.fromEntries(data.map((d) => [d.metric, radarAxisInteger(d.display)]))).toEqual({
+      Ranking: "3",
+      "Elim neg": "—",
+      "Neg win": "63",
+      Matches: "30",
+      "Aff win": "80",
+      "Elim aff": "100",
+    });
   });
 
   it("orders spokes clockwise: Ranking on top, neg on the right, Matches at the bottom, aff on the left", () => {

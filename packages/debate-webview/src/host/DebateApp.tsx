@@ -17,6 +17,7 @@
 
 import { useMemo } from "react"
 
+import { DEFAULT_THEME_SETTINGS } from "@debate-ai/round"
 import { ThemeProvider } from "../components/theme/ThemeProvider"
 import { AppShell } from "../components/layout/AppShell"
 import { FontProvider } from "../components/layout/providers/FontProvider"
@@ -24,13 +25,16 @@ import { APP_ROUTES, type AppRoute } from "../routes"
 import { AppRouter } from "./AppRouter"
 import { loadWebFonts } from "../styles/web-fonts"
 
+/** Guest fallback when localStorage has no valid `color-theme`. */
+const DEFAULT_COLOR_THEME = DEFAULT_THEME_SETTINGS.colorTheme
+
 /**
  * What the root layout's pre-paint scripts do on the web: the stored colour
  * theme's `theme-<name>` class and the stored font on `<html>`, plus the
  * webfont stylesheets.
  */
 export function applyStoredAppearance(root: HTMLElement = document.documentElement): void {
-  let theme = "modern-minimal"
+  let theme = DEFAULT_COLOR_THEME
   let font = ""
   try {
     const stored = localStorage.getItem("color-theme")

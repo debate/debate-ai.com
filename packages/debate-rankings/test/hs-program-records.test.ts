@@ -13,7 +13,7 @@ describe("high school program-strength records", () => {
   });
 
   it("files a November Glenbrooks under the next year's season and scores a finalist as a runner-up", () => {
-    const rows = otherNationalsResults([], [], [
+    const rows = otherNationalsResults([], [], [], [
       { year: 2008, event: "Policy", place: "Finalist", school: "St. Mark's School of Texas (TX)", competitors: "Alex Gulakov & Alex Miles" },
       { year: 2008, event: "Policy", place: "Champion", school: "Imaginary Prep (ZZ)", competitors: "A B & C D" },
     ]);
@@ -29,12 +29,25 @@ describe("high school program-strength records", () => {
     expect(series[0].parts.toc).toBe(0);
   });
 
+  it("files a February Harvard under the same season year", () => {
+    const rows = otherNationalsResults(
+      [],
+      [],
+      [{ year: 2024, event: "Public Forum", place: "Champion", school: "Delbarton School (NJ)", competitors: "Ezekiel Ehrenberg & Alex Calder" }],
+      [],
+    );
+    expect(rows).toEqual([
+      expect.objectContaining({ tournament: "Harvard", year: 2024, place: "Champion", school: "Delbarton School (NJ)" }),
+    ]);
+  });
+
   it("drops quarterfinals and lower speaker places, as the TOC does", () => {
     const rows = otherNationalsResults(
       [
         { year: 2009, place: "Quarterfinalist", school: "Glenbrook North High School (IL)", competitors: "Flynn Makuch & Victor Shao" },
         { year: 2009, place: "Speaker", rank: 3, school: "Glenbrook North High School (IL)", competitors: "Flynn Makuch" },
       ],
+      [],
       [],
       [],
     );

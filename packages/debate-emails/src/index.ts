@@ -11,6 +11,8 @@ export { DEFAULT_BASE_URL, siteUrl } from "./site";
 export { UNSUBSCRIBE_URL_PLACEHOLDER } from "./components/EmailLayout";
 export { WelcomeEmail } from "./templates/WelcomeEmail";
 export type { WelcomeEmailProps } from "./templates/WelcomeEmail";
+export { WelcomeDigestEmail, welcomeDigestSubject } from "./templates/WelcomeDigestEmail";
+export type { WelcomeDigestEmailProps } from "./templates/WelcomeDigestEmail";
 export { FileInviteEmail } from "./templates/FileInviteEmail";
 export type { FileInviteEmailProps } from "./templates/FileInviteEmail";
 export { RoundInviteEmail, roundInviteLabel } from "./templates/RoundInviteEmail";
@@ -23,3 +25,9 @@ export { CustomEmail } from "./templates/CustomEmail";
 export type { CustomEmailProps } from "./templates/CustomEmail";
 export { WELCOME_TEMPLATE_STARTER, isSafeEmailHref, parseEmailBody } from "./custom-body";
 export type { BodyBlock, InlinePart } from "./custom-body";
+/** Premade React Email templates an admin may send to a pasted list. */
+export const LIST_SENDABLE_EMAIL_TEMPLATES = ["welcome", "welcome-digest"] as const;
+export type ListSendableEmailTemplate = (typeof LIST_SENDABLE_EMAIL_TEMPLATES)[number];
+export function isListSendableEmailTemplate(value: unknown): value is ListSendableEmailTemplate {
+  return typeof value === "string" && (LIST_SENDABLE_EMAIL_TEMPLATES as readonly string[]).includes(value);
+}

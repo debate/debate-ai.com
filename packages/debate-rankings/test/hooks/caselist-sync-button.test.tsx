@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * @fileoverview The admin-only "Sync from openCaselist" button: who sees it,
+ * @fileoverview The admin-only "Sync" button: who sees it,
  * the three-phase sync (team pages, opponents, files), pacing, failures and Stop.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -138,7 +138,7 @@ describe("running a sync", () => {
     expect(root.textContent).toContain("Done: 3 seasons saved, 3 opponent rounds matched, 3 files stored.");
     expect(root.querySelector("details")).toBeNull();
     expect(onSynced).toHaveBeenCalledTimes(1);
-    expect(syncButton(root).textContent).toContain("Sync from openCaselist");
+    expect(syncButton(root).textContent).toContain("Sync");
   });
 
   it("maps the Sep/Oct high school LD dataset to hsld and numbers teams on a school page", async () => {

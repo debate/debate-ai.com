@@ -28,6 +28,7 @@ import { Check, Monitor, Moon, Sun, SwatchBook } from 'lucide-react';
 import {
   applyFontFamily,
   DEFAULT_FONT_FAMILY,
+  DEFAULT_THEME_SETTINGS,
   FONT_OPTIONS,
   fetchUserSettings,
   readLocalFontFamily,
@@ -43,8 +44,8 @@ import {
 import { DocsZoomMenuItems } from '../../guides/zoom-button';
 import { cn } from '../../../lib/utils';
 
-/** The colour theme the app falls back to when <html> carries no `theme-*` class. */
-export const DEFAULT_COLOR_THEME = 'modern-minimal';
+/** The colour theme the app falls back to when <html> carries no `theme-*` class (guest default). */
+export const DEFAULT_COLOR_THEME = DEFAULT_THEME_SETTINGS.colorTheme;
 
 /** The modes the menu offers, in order: next-themes' `light`, `dark` and `system`. */
 export const THEME_MODE_OPTIONS = [
@@ -205,11 +206,13 @@ export function ThemesMenu({
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           align="end"
-          sideOffset={6}
-          collisionPadding={8}
+          side="bottom"
+          sideOffset={8}
+          collisionPadding={12}
+          avoidCollisions
           aria-label="Appearance"
           data-themes-menu=""
-          className="z-[100] max-h-[min(34rem,var(--radix-dropdown-menu-content-available-height))] w-56 overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+          className="z-[100] max-h-[min(34rem,var(--radix-dropdown-menu-content-available-height,calc(100dvh-1.5rem)))] w-56 overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
         >
           <DocsZoomMenuItems />
           <DropdownMenu.Separator className="-mx-1 my-1 h-px bg-border" />

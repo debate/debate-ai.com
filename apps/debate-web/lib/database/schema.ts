@@ -211,7 +211,7 @@ export const organizationProfiles = sqliteTable("organization_profiles", {
   description: text("description").notNull().default(""),
   website: text("website"),
   location: text("location"),
-  /** JSON array of `{ label, url }`, validated by `lib/organizations/blog.ts#parseProfileLinks`. */
+  /** JSON array of `{ label, url }`, validated by `@debate-ai/webview/lib/organizations/blog.ts#parseProfileLinks`. */
   links: text("links").notNull().default("[]"),
   isPublic: integer("is_public", { mode: "boolean" }).notNull().default(false),
   /** Whether plain `member`s may write posts (owners and admins always may). */
@@ -3658,15 +3658,17 @@ export const judgeHireRequests = sqliteTable(
 
 export type JudgeHireRequestRow = typeof judgeHireRequests.$inferSelect;
 
-// Prediction markets — play-money betting on debates, tournament winners and
-// team rating moves. The pricing and settlement rules are the
-// `debate-predictions` package; the queries are `lib/predictions/queries.ts`.
-// These tables also ship as `packages/debate-predictions/migrations/`, which
-// the deploy's `migrate-d1.ts` applies, so they reach D1 from a fresh checkout.
+// Prediction markets — play-money *and* real-money betting on debates,
+// tournament winners and team rating moves. The pricing and settlement rules
+// are the `debate-predictions` package; the queries are
+// `lib/predictions/queries.ts`. These tables also ship as
+// `packages/debate-predictions/migrations/`, which the deploy's
+// `migrate-d1.ts` applies, so they reach D1 from a fresh checkout.
 //
-// One wallet per account, created with the starting grant on first visit.
-// Points are never bought or cashed out; `balance` only moves by a bet, a
-// payout or a refund.
+// Play money: one wallet per account, created with the starting grant on first
+// visit; points are never bought or cashed out. Real money (`currency =
+// 'usd'`): stakes debit the shared file-market `wallets` balance (cents),
+// funded with the $10 Stripe Payment Link.
 export const predictionWallets = sqliteTable(
   "prediction_wallets",
   {
@@ -3691,7 +3693,8 @@ export type PredictionWalletRow = typeof predictionWallets.$inferSelect;
 // One market. `outcomes` is the `MarketOutcome[]` list and `shares` the LMSR
 // share vector in the same order, both JSON; `version` is bumped by every bet
 // so two bets priced off the same share vector cannot both land. `source`
-// says where the result comes from (`MarketSource`, JSON).
+// says where the result comes from (`MarketSource`, JSON). `currency` is
+// `play` (points) or `usd` (cents from the file-market wallet).
 export const predictionMarkets = sqliteTable(
   "prediction_markets",
   {
@@ -3704,11 +3707,13 @@ export const predictionMarkets = sqliteTable(
     creatorId: text("creator_id").references(() => user.id, { onDelete: "set null" }),
     /** `open` | `resolved` | `void`. */
     status: text("status").notNull().default("open"),
+    /** `play` | `usd`. */
+    currency: text("currency").notNull().default("play"),
     outcomes: text("outcomes").notNull(),
     shares: text("shares").notNull(),
     liquidity: real("liquidity").notNull(),
     version: integer("version").notNull().default(0),
-    /** Total points staked. */
+    /** Total stake volume (points or cents, matching `currency`). */
     volume: integer("volume").notNull().default(0),
     source: text("source").notNull(),
     closesAt: integer("closes_at", { mode: "timestamp" }).notNull(),
@@ -3722,6 +3727,7 @@ export const predictionMarkets = sqliteTable(
   (table) => ({
     statusIdx: index("idx_prediction_markets_status").on(table.status, table.closesAt),
     creatorIdx: index("idx_prediction_markets_creator").on(table.creatorId, table.status),
+    currencyIdx: index("idx_prediction_markets_currency").on(table.currency, table.status, table.closesAt),
   }),
 );
 
@@ -3939,6 +3945,33 @@ export const schoolMembers = sqliteTable(
 );
 
 export type SchoolMemberRow = typeof schoolMembers.$inferSelect;
+
+// Messages left on a school page for its coaches/owners. Any signed-in user
+// may POST one; owners (approved claims) and staff read them on the school
+// page. DDL also ships as `migrations/0009_school_messages.sql` and
+// `lib/school-claims/ensure-message-tables.ts` for live D1.
+export const schoolMessages = sqliteTable(
+  "school_messages",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    schoolSlug: text("school_slug").notNull(),
+    senderId: text("sender_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    /** When an owner first opened/read this message. */
+    readAt: integer("read_at", { mode: "timestamp" }),
+  },
+  (table) => ({
+    schoolCreatedIdx: index("idx_school_messages_school_created").on(table.schoolSlug, table.createdAt),
+    schoolUnreadIdx: index("idx_school_messages_school_unread").on(table.schoolSlug, table.readAt),
+  }),
+);
+
+export type SchoolMessageRow = typeof schoolMessages.$inferSelect;
 
 // ── File market (packages/debate-file-market) ─────────────────────────────
 // Selling research files for real-money wallet balance. All four tables are

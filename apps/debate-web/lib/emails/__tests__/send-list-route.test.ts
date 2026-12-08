@@ -26,8 +26,9 @@ vi.mock("@/lib/emails/unsubscribe", () => ({
   applyUnsubscribeUrl: (content: string) => content,
   unsubscribeUrlFor: (email: string) => `https://d.ebate.app/unsubscribe?t=${email}`,
 }));
-vi.mock("@/lib/emails/render", () => ({
-  renderEmail: async () => ({ subject: "Welcome to Debate AI", html: "<p>hi</p>", text: "hi" }),
+vi.mock("@/lib/emails/list-sendable", () => ({
+  isListSendableEmailTemplate: (value: unknown) => value === "welcome" || value === "welcome-digest",
+  renderListSendableEmail: async () => ({ subject: "Welcome to Debate AI", html: "<p>hi</p>", text: "hi" }),
 }));
 vi.mock("resend", () => ({
   Resend: class {

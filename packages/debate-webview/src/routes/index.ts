@@ -72,7 +72,7 @@ export const PAGE_ROUTES: AppRoute[] = [
   { pattern: "/coaching/calendar", load: () => import("./team-calendar/page") },
   // AI Response-Outcome Charts: out of every menu, but its synced reports open here.
   { pattern: "/coaching/outcomes", load: () => import("./outcomes/page") },
-  // Tournament results for team standings; Settings → Saved to your account links each synced result here.
+  // Tournament results for team standings; the account's saved-data API links each synced result here.
   { pattern: "/coaching/standings", load: () => import("./standings/page") },
   { pattern: "/contacts", load: () => import("./contacts/page") },
   { pattern: "/debate", load: () => import("./debate/page") },
@@ -161,6 +161,10 @@ export const CLIENT_ROUTES: AppRoute[] = [
   { pattern: "/videos/mini/[id]", load: () => import("./_client/VideoMiniRoute") },
   { pattern: "/videos/live/[id]", load: () => import("./_client/LiveRoundRoute") },
   { pattern: "/videos/playlists/[id]", load: () => import("./_client/SharedPlaylistRoute") },
+  // Organization pages and posts (`/org/<slug>`, linked from News).
+  { pattern: "/org/[slug]", load: () => import("./_client/OrgHomeRoute") },
+  { pattern: "/org/[slug]/posts/[postSlug]", load: () => import("./_client/OrgPostRoute") },
+  { pattern: "/org/[slug]/manage", load: () => import("./_client/OrgManageRoute") },
   // A round's short address is served by `/[username]/[...path]` below, which
   // hands it to the same watch page; this is the web app's own server route.
   { pattern: "/videos/code/[code]/[...segments]", load: () => import("./_client/VideoWatchRoute") },

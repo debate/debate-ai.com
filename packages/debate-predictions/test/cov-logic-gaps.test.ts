@@ -175,6 +175,7 @@ describe("marketsRelatedToTeam ordering", () => {
     title: "T",
     kind: "tournament",
     status: "open",
+    currency: "play",
     closesAt: 100,
     description: "",
     createdAt: 0,

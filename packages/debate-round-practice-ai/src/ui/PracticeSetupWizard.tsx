@@ -38,7 +38,7 @@ import {
   type TopicPreset,
 } from "../backend/round-plan"
 import type { EvidenceMode, RoundArgument, RoundPlan } from "../backend/types"
-import { createDebate, findPrepEvidence, prepareCase } from "../client"
+import { createDebate, fetchPracticeTopics, findPrepEvidence, prepareCase } from "../client"
 import type { StartedDebate } from "./BotSelection"
 import {
   ALL_BOTS,
@@ -48,6 +48,7 @@ import {
   MAX_TOPIC_LENGTH,
   MIN_PHASE_SECONDS,
   PREDEFINED_TOPICS,
+  TOPIC_CATALOG,
 } from "./bots"
 
 export interface PracticeSetupWizardProps {
@@ -57,6 +58,12 @@ export interface PracticeSetupWizardProps {
   apiBaseUrl?: string
   /** The host's card search. Defaults to `/api/search`. */
   searchUrl?: string
+  /**
+   * URL the wizard GETs to fetch the full topic catalog. Must return a JSON
+   * array of resolution strings. When omitted, the wizard uses `TOPIC_CATALOG`
+   * (the ~600-topic static snapshot) as the topic list.
+   */
+  topicsUrl?: string
   /** Called when the user asks to view their past debates. Omit to hide the button. */
   onViewHistory?: () => void
 }
@@ -320,7 +327,7 @@ function ArgumentPicker({
 
 const otherStance = (stance: "for" | "against"): "for" | "against" => (stance === "for" ? "against" : "for")
 
-export function PracticeSetupWizard({ onStart, apiBaseUrl, searchUrl, onViewHistory }: PracticeSetupWizardProps) {
+export function PracticeSetupWizard({ onStart, apiBaseUrl, searchUrl, topicsUrl, onViewHistory }: PracticeSetupWizardProps) {
   const [step, setStep] = useState<Step>(0)
   const [level, setLevel] = useState<string | null>(null)
   const [topic, setTopic] = useState(DEFAULT_PRACTICE_TOPIC)
@@ -337,6 +344,7 @@ export function PracticeSetupWizard({ onStart, apiBaseUrl, searchUrl, onViewHist
   const [customDraft, setCustomDraft] = useState("")
   const [creating, setCreating] = useState(false)
   const [startError, setStartError] = useState<string | null>(null)
+  const [catalogTopics, setCatalogTopics] = useState<string[] | null>(null)
   const prepAbortRef = useRef<AbortController | null>(null)
   const restoredRef = useRef(false)
 
@@ -368,6 +376,26 @@ export function PracticeSetupWizard({ onStart, apiBaseUrl, searchUrl, onViewHist
   }, [level, topic, stance, evidenceChoice, botName])
 
   useEffect(() => () => prepAbortRef.current?.abort(), [])
+
+  // Fetch the host's live topic catalog once on mount, when the host provided a URL.
+  useEffect(() => {
+    if (!topicsUrl) return
+    let cancelled = false
+    void fetchPracticeTopics(topicsUrl).then((topics) => {
+      if (!cancelled && topics) setCatalogTopics(topics)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [topicsUrl])
+
+  /**
+   * The full topic list the picker shows. When the host provided a `topicsUrl`
+   * and the fetch returned a non-empty list, that list is used. Otherwise the
+   * static TOPIC_CATALOG (~600 real competition resolutions) is the fallback,
+   * so the picker is never limited to the five original upstream starters.
+   */
+  const allTopics = catalogTopics && catalogTopics.length > 0 ? catalogTopics : TOPIC_CATALOG
 
   const bot = botName ? (ALL_BOTS.find((b) => b.name === botName) ?? null) : null
   const levelBots = level ? ALL_BOTS.filter((b) => b.level === level) : []
@@ -561,7 +589,7 @@ export function PracticeSetupWizard({ onStart, apiBaseUrl, searchUrl, onViewHist
               ))}
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {PREDEFINED_TOPICS.map((t) => (
+              {allTopics.map((t) => (
                 <ChoiceButton key={t} selected={trimmedTopic === t} onClick={() => setTopic(t)}>
                   <span className="text-sm text-foreground">{t}</span>
                 </ChoiceButton>

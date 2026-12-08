@@ -13,6 +13,11 @@
  * switched on `membersCanPublish`, and then edits and deletes only their own
  * posts.
  *
+ * It lives in `@debate-ai/webview` so the organization pages render the same
+ * way under Next (`apps/debate-web/app/org`) and in hosts without it
+ * (`routes/_client/Org*Route.tsx`); the web app's queries and API routes
+ * import it from here.
+ *
  * @module lib/organizations/blog
  */
 
@@ -147,6 +152,51 @@ export interface ProfileLink {
 }
 
 /** The About section's extra links: up to {@link MAX_PROFILE_LINKS} `{ label, url }` pairs. */
+/* ---------- Shapes the API returns ---------- */
+
+export interface OrganizationPage {
+  id: string
+  name: string
+  slug: string
+  logo: string | null
+  description: string
+  website: string | null
+  location: string | null
+  links: ProfileLink[]
+  isPublic: boolean
+  membersCanPublish: boolean
+  /** Whether an owner has ever saved the About form (a row exists). */
+  hasProfile: boolean
+  memberCount: number
+  /** Epoch seconds the organization was created. */
+  createdAt: number
+  /** Epoch seconds the About section last changed, or the creation time. */
+  updatedAt: number
+}
+
+export interface PostSummary {
+  id: string
+  slug: string
+  title: string
+  excerpt: string
+  coverImage: string | null
+  status: PostStatus
+  /** Epoch seconds; `null` while a draft. */
+  publishedAt: number | null
+  createdAt: number
+  updatedAt: number
+  author: { id: string; name: string; image: string | null }
+}
+
+export interface PostDetail extends PostSummary {
+  body: string
+}
+
+/** A published post with the organization that published it, for the News tab. */
+export interface NetworkPost extends PostSummary {
+  organization: { name: string; slug: string; logo: string | null }
+}
+
 export function parseProfileLinks(value: unknown): Result<ProfileLink[]> {
   if (value === null || value === undefined) return ok([])
   if (!Array.isArray(value)) return fail("Links must be a list.")

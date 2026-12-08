@@ -24,6 +24,12 @@ interface UserRow {
   isAdmin?: boolean;
   createdAt: string;
   lastActiveAt: string | null;
+  /** From `user_settings.color_theme` — null when the account never synced one. */
+  colorTheme: string | null;
+  /** From `user_settings.theme_mode` — light / dark / system, or null. */
+  themeMode: string | null;
+  /** From `user_settings.font_family` — synced with theme changes; null when unset. */
+  fontFamily: string | null;
   sessions: number;
   total: number;
   docs: number;
@@ -95,6 +101,27 @@ function formatRelative(value: string | null) {
   if (days < 30) return `${days}d ago`;
   if (days < 365) return `${Math.floor(days / 30)}mo ago`;
   return `${Math.floor(days / 365)}y ago`;
+}
+
+/** Title-cases a kebab-case theme / font id for the admin directory. */
+function formatThemeLabel(value: string) {
+  return value
+    .split("-")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
+/**
+ * One cell for the account's synced appearance: colour theme on the first
+ * line, light/dark mode and font family underneath when present. An empty
+ * `user_settings` row (or no row at all) shows an em dash.
+ */
+function formatThemeCell(row: Pick<UserRow, "colorTheme" | "themeMode" | "fontFamily">) {
+  const primary = row.colorTheme ? formatThemeLabel(row.colorTheme) : null;
+  const secondary = [row.themeMode ? formatThemeLabel(row.themeMode) : null, row.fontFamily ? formatThemeLabel(row.fontFamily) : null]
+    .filter(Boolean)
+    .join(" · ");
+  return { primary, secondary };
 }
 
 export function UsersTable() {
@@ -196,7 +223,7 @@ export function UsersTable() {
       setDir((current) => (current === "desc" ? "asc" : "desc"));
     } else {
       setSort(key);
-      setDir(key === "name" || key === "email" ? "asc" : "desc");
+      setDir(key === "name" || key === "email" || key === "colorTheme" || key === "themeMode" || key === "fontFamily" ? "asc" : "desc");
     }
     setPage(1);
   };
@@ -283,6 +310,9 @@ export function UsersTable() {
                 <th className="px-2 py-2 font-normal">
                   {headerButton("lastActive", "Last active", "Newest session activity")}
                 </th>
+                <th className="px-2 py-2 font-normal">
+                  {headerButton("colorTheme", "Theme", "Synced color theme, light/dark mode, and font")}
+                </th>
                 <th className="px-2 py-2 text-right font-normal">
                   {headerButton("sessions", "Logins", "Session rows for this account")}
                 </th>
@@ -343,6 +373,9 @@ export function UsersTable() {
                   >
                     {formatRelative(row.lastActiveAt)}
                   </td>
+                  <td className="px-2 py-2 text-xs whitespace-nowrap">
+                    <ThemeCell row={row} />
+                  </td>
                   <td className="px-2 py-2 text-right tabular-nums">
                     <UsageCell value={row.sessions} />
                   </td>
@@ -381,7 +414,7 @@ export function UsersTable() {
               {users.length === 0 && (
                 <tr>
                   <td
-                    colSpan={USAGE_COLUMNS.length + 6}
+                    colSpan={USAGE_COLUMNS.length + 7}
                     className="text-muted-foreground py-6 text-center text-sm"
                   >
                     {isLoading ? "Loading users…" : "No users match this filter."}
@@ -426,5 +459,18 @@ function UsageCell({ value }: { value: number }) {
     <span className="text-muted-foreground/40">0</span>
   ) : (
     <span>{value.toLocaleString()}</span>
+  );
+}
+
+function ThemeCell({ row }: { row: Pick<UserRow, "colorTheme" | "themeMode" | "fontFamily"> }) {
+  const { primary, secondary } = formatThemeCell(row);
+  if (!primary && !secondary) {
+    return <span className="text-muted-foreground/40">—</span>;
+  }
+  return (
+    <span className="flex flex-col">
+      <span className="font-medium">{primary ?? "—"}</span>
+      {secondary ? <span className="text-muted-foreground">{secondary}</span> : null}
+    </span>
   );
 }

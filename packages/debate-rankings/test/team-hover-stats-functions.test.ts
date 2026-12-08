@@ -160,10 +160,10 @@ describe("teamHoverBadges", () => {
     const hs = hsTeam({ school: "Harker", lastNames: "Le & Luo", rank: 3, titles: 1, event: "Policy" })
     expect(teamHoverBadges({ hs })).toEqual([
       { label: "🎖️ GOAT #3 HS", title: "#3 all-time high school Policy team", tone: "gold" },
-      { label: "🏆 1 title", title: "National titles (TOC, NDCA, Barkley, Cal)", tone: "gold" },
+      { label: "🏆 1 title", title: "National titles (TOC, NDCA, Barkley, Cal, Harvard)", tone: "gold" },
     ])
     expect(teamHoverBadges({ hs: { ...hs, rank: 99, titles: 2 } })).toEqual([
-      { label: "🏆 2 titles", title: "National titles (TOC, NDCA, Barkley, Cal)", tone: "gold" },
+      { label: "🏆 2 titles", title: "National titles (TOC, NDCA, Barkley, Cal, Harvard)", tone: "gold" },
     ])
     expect(teamHoverBadges({ hs: { ...hs, rank: 99, titles: 0 } })).toEqual([])
   })
@@ -198,19 +198,19 @@ describe("teamHoverRadarData", () => {
       negElimWinRate: null,
       tocBids: ["a", "b", "c"],
     })
-    expect(data?.map((d) => d.metric)).toEqual(["Rating", "Elim neg", "Neg win", "Bids", "Aff win", "Elim aff"])
+    expect(data?.map((d) => d.metric)).toEqual(["Rating", "Elim neg", "Neg win", "Matches", "Aff win", "Elim aff"])
     expect(Object.fromEntries(data!.map((d) => [d.metric, d.score]))).toEqual({
       Rating: 92,
       "Elim neg": 0,
       "Neg win": 62.5,
-      Bids: (3 / HOVER_RADAR_BIDS_FULL) * 100,
+      Matches: (3 / HOVER_RADAR_BIDS_FULL) * 100,
       "Aff win": 80,
       "Elim aff": 100,
     })
     expect(data!.find((d) => d.metric === "Elim neg")?.display).toBe("no rounds")
-    expect(data!.find((d) => d.metric === "Rating")?.display).toBe("9")
+    expect(data!.find((d) => d.metric === "Rating")?.display).toBe("9.2")
     expect(data!.find((d) => d.metric === "Neg win")?.display).toBe("63%")
-    expect(data!.find((d) => d.metric === "Bids")?.display).toBe("3")
+    expect(data!.find((d) => d.metric === "Matches")?.display).toBe("3")
   })
 
   it("caps bids at a full spoke and shows a dash when rating is missing", () => {
@@ -220,8 +220,8 @@ describe("teamHoverRadarData", () => {
       rank: 4,
       tocBids: ["a", "b", "c", "d", "e", "f"],
     })
-    expect(data!.find((d) => d.metric === "Bids")?.score).toBe(100)
-    expect(data!.find((d) => d.metric === "Bids")?.display).toBe("6")
+    expect(data!.find((d) => d.metric === "Matches")?.score).toBe(100)
+    expect(data!.find((d) => d.metric === "Matches")?.display).toBe("6")
     expect(data!.find((d) => d.metric === "Rating")).toEqual({ metric: "Rating", score: 0, display: "—" })
   })
 })

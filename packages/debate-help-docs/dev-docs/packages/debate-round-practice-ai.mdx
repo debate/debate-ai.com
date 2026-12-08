@@ -27,6 +27,22 @@ import { DebatePracticeVsAi } from "debate-practice-vs-ai"
 <DebatePracticeVsAi userId={session.user.id} userDisplayName={session.user.name} />
 ```
 
+## Topic presets
+
+`TOPIC_PRESETS` (`src/backend/round-plan.ts`) holds the topics with ready-made
+arguments; today that is the 2026-27 policy topic (national health insurance,
+single-payer aff). `findTopicPreset(topic)` decides whether a topic gets them,
+in the wizard (Aff/Neg labels, evidence on by default, the Arguments step) and
+in case prep on the server. It compares `normalizeResolution` forms: lower
+case, spaces collapsed, no leading `Resolved:` / `That` and no trailing period.
+`TOPIC_CATALOG` and the live `topicsUrl` list drop the `Resolved:` prefix and
+capitalize differently, so an exact comparison missed the catalog's spelling of
+the preset topic and a round on it ran without the preset.
+
+Known gaps: matching is still by wording, so a reworded resolution (for
+example the older "guarantee comprehensive national health insurance" topic)
+is treated as a custom topic.
+
 ## What a saved round keeps
 
 A signed-in round is one `practice_vs_ai_debates` row, owned by the user, with
