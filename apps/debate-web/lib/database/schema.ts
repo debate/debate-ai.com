@@ -1914,6 +1914,28 @@ export const docsEditSuggestions = sqliteTable(
 
 export type DocsEditSuggestionRow = typeof docsEditSuggestions.$inferSelect;
 
+// Synergy Slayer journal MDX pages (slug under `journal/`, e.g. `critiques/index`).
+// Loaded at request time with `@fumadocs/mdx-remote`; managed in Admin → Synergy MDX.
+export const synergySlayerMdx = sqliteTable(
+  "synergy_slayer_mdx",
+  {
+    /** Content path under `journal/`, without `.mdx` — e.g. `critiques/index`. */
+    slug: text("slug").primaryKey(),
+    title: text("title").notNull().default(""),
+    description: text("description").notNull().default(""),
+    /** Full MDX source (frontmatter + body). */
+    content: text("content").notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (table) => ({
+    updatedIdx: index("idx_synergy_slayer_mdx_updated").on(table.updatedAt),
+  }),
+);
+
+export type SynergySlayerMdxRow = typeof synergySlayerMdx.$inferSelect;
+
 // Account-linked in-app notifications — backs the Create New Round dialog's
 // "invite a registered user" flow (an invitee with a matching `user` row
 // gets one of these instead of an email, since they can already see it
