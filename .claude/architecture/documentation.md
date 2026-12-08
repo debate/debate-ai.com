@@ -10,8 +10,8 @@
 | Setup, deploy, env vars, database tables | `packages/debate-help-docs/dev-docs/` (site at `/docs/dev`) |
 | What a package is and what it depends on | `packages/README.md` — the index everyone reads first |
 | How to use one package | That package's own `README.md` |
-| How an agent should work in a package | That package's `CLAUDE.md` |
-| Repo-wide agent orientation | root `CLAUDE.md` + `.claude/architecture/` |
+| How an agent should work in a package | `.claude/packages/<dir>/CLAUDE.md` (Cursor: matching `.cursor/rules/packages-*.mdc`) |
+| Repo-wide agent orientation | root `AGENTS.md` (`CLAUDE.md` / `GEMINI.md` symlinks) + `.claude/architecture/` + `.cursor/rules/architecture-*.mdc` |
 
 ## `/docs` is part of the app, not deployed separately
 
