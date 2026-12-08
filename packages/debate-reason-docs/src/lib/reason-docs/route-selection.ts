@@ -178,9 +178,9 @@ export interface ResolveSelectionInput extends SelectionParams {
  * Order: the URL's topic ref, then its document ref (against the reader's own
  * tree and then the public one, since a shared link names a file, not a
  * table), then a server lookup for a ref that matched neither — the file may
- * be public and simply not loaded here — and then, only when nothing is open,
- * the first file, so the reader lands on something readable instead of an
- * empty pane.
+ * be public and simply not loaded here. A bare `/<topic code>` (Topic Starters
+ * entry, topic picker) keeps the pane empty — no auto-pick. Only a bare
+ * `/reason-editor` with nothing open falls back to the reader's first file.
  *
  * This is one function rather than a deep-link rule and a separate fallback
  * because as two React effects they raced: the fallback's closure still saw
@@ -215,13 +215,11 @@ export function resolveSelection(input: ResolveSelectionInput): SelectionOutcome
     // shared link has no documents at all. Ask the server before giving up.
     const unresolved = topic ?? doc
     if (allowLookup && unresolved) return { kind: "lookup", ref: unresolved }
-    // A bare `/<topic code>` — what the topic picker navigates to —
-    // asks for that topic's starters, so it opens the first of them rather
-    // than one of the reader's own files.
-    if (topicCode && !topic && !doc) {
-      const firstTopic = topics.find((item) => !item.isFolder)
-      if (firstTopic) return { kind: "topic", id: firstTopic.id }
-    }
+    // A bare `/<topic code>` — Topic Starters nav and the topic picker — opens
+    // Debate Editor with no file selected. Auto-picking the first starter
+    // then rewriting the address bar raced lean by-path loads into a
+    // multi-file reload loop; the reader picks a file from the tree instead.
+    if (topicCode && !topic && !doc) return null
   }
 
   if (hasSelection) return null

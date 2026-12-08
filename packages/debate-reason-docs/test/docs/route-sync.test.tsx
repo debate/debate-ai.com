@@ -92,6 +92,17 @@ describe("ReasonDocsRouteSync", () => {
     expect(api.openDocument).not.toHaveBeenCalled();
   });
 
+  it("opens a bare /<topic code> with no file selected", async () => {
+    visit("/vcx27");
+    const api = setDocs();
+    mount(<ReasonDocsRouteSync />);
+    await flush();
+    expect(api.selectTopicDocument).not.toHaveBeenCalled();
+    expect(api.openDocument).not.toHaveBeenCalled();
+    expect(api.openPublicByRef).not.toHaveBeenCalled();
+    expect(window.location.pathname).toBe("/vcx27");
+  });
+
   it("asks the server once for a name it cannot place, and does not repeat a miss", async () => {
     visit("/reason-editor", "doc=unknown-file");
     const api = setDocs({ openPublicByRef: vi.fn(async () => false) });
