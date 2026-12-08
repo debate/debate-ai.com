@@ -50,6 +50,7 @@ import { ReferenceSuggestionsPanel } from "./docs/ReferenceSuggestionsPanel";
 import { DocsEditSuggestionsPanel } from "./docs/DocsEditSuggestionsPanel";
 import { EmailsPanel } from "./users/EmailsPanel";
 import { DebateCardParquetUpload } from "./data/DebateCardParquetUpload";
+import { DebaterLevelActivityCard } from "./users/DebaterLevelActivityCard";
 import { GuestWatchesCard } from "./users/GuestWatchesCard";
 import { MonthlyUsersCard } from "./users/MonthlyUsersCard";
 import { ModeratorsPanel } from "./users/ModeratorsPanel";
@@ -147,7 +148,7 @@ const ADMIN_SECTIONS: AdminSection[] = [
       {
         key: "users",
         name: "Users",
-        description: "Accounts, usage, the moderators who can edit content and school claims waiting on review",
+        description: "Accounts, usage, Debater Level activity counts, the moderators who can edit content and school claims waiting on review",
         moderatorDescription: "Coaches and administrators claiming a school's page, waiting on review",
         adminOnly: false,
       },
@@ -516,6 +517,8 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
               <MonthlyUsersCard />
 
               <GuestWatchesCard />
+
+              <DebaterLevelActivityCard />
 
               <UsersTable />
 
