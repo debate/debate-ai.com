@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 /**
- * @fileoverview Settings → General → Coaching styles: lists every picker that
+ * @fileoverview Settings → Interfaces → Coaching styles: lists every picker that
  * remembers a style with its stored choice, links each to its tool, follows
  * an account merge (`storage` event), and **Reset all to Standard** saves
  * Standard for every surface rather than removing the records.

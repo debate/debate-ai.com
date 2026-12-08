@@ -1,7 +1,7 @@
 "use client"
 
 /**
- * @fileoverview Settings → General: the coaching style each AI coach picker
+ * @fileoverview Settings → Interfaces: the coaching style each AI coach picker
  * remembers.
  *
  * Four pickers save their own choice (`@debate-ai/speech-writer`'s
@@ -80,7 +80,7 @@ function readStyles(): Styles {
 }
 
 /**
- * The coaching-styles block of Settings → General. Reads the stored styles
+ * The coaching-styles block of Settings → Interfaces. Reads the stored styles
  * after mount, follows other tabs and the account merge through `storage`
  * events, and writes through the same store the pickers use.
  */
