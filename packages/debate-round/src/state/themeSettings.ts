@@ -15,6 +15,7 @@
 
 /** Registry of all available colour theme names. Mirrors the theme CSS classes in `app/themes.css`. */
 export const THEME_NAMES = [
+  "debate-ai",
   "modern-minimal",
   "elegant-luxury",
   "cyberpunk",
@@ -53,7 +54,7 @@ export type ThemeSettingsPayload = {
 
 /** Mirrors `app/layout.tsx`'s `<ThemeProvider defaultTheme="light">` and `ThemeDropdown.tsx`'s guest/local-storage fallback. */
 export const DEFAULT_THEME_SETTINGS: ThemeSettingsPayload = {
-  colorTheme: "nature",
+  colorTheme: "debate-ai",
   themeMode: "light",
 };
 
