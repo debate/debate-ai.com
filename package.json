@@ -2,7 +2,10 @@
   "name": "debate-ai",
   "private": true,
   "version": "2.2.0",
-  "packageManager": "bun@1.4.3",
+  "packageManager": "bun@1.4.5",
+  "engines": {
+    "bun": ">=1.4.5"
+  },
   "workspaces": [
     "packages/*",
     "!packages/debate-rankings-sync-data",
