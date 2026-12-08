@@ -2,9 +2,11 @@
  * @fileoverview Profile of a past-season high school team: one a school
  * page lists among a season's best ranked entries (2015-16 on) that is not in
  * the current rankings. It shows each season the team was among its school's
- * best entries — event, rank in the field and TOC bids — plus its openCaselist
- * page across seasons (rounds, disclosed docs and each round's opponent docs,
- * once an admin has synced it) and the library's videos of it. See `pastHighSchoolTeam.ts` for the matching.
+ * best entries — event, rank in the field, site-scale rating and TOC bids —
+ * plus its openCaselist page across seasons (rounds, disclosed docs and each
+ * round's opponent docs, once an admin has synced it) and the library's videos
+ * of it. The same past-seasons table is reused on currently ranked HS team
+ * profiles. See `pastHighSchoolTeam.ts` for the matching.
  * @module leaderboard/profile/PastHighSchoolTeamProfile
  */
 
@@ -15,6 +17,7 @@ import { useEffect, useMemo, useState } from "react"
 import {
   SCHOOL_SEASON_FORMATS,
   fetchSchoolSeasons,
+  formatSiteRating,
   schoolSeasonKey,
   teamDisplayParts,
   type RankingDataset,
@@ -34,7 +37,13 @@ import { ProfileVideos } from "./ProfileVideosSlot"
 import { seasonLabel } from "./programStrength"
 import { schoolHref, teamVideoSearch } from "./rankingProfileHelpers"
 import { findNationalsTeamFinishes, type NationalsRow } from "./nationalsHistory"
-import { findPastHighSchoolTeam, pastHighSchoolSchoolKeys, type PastHighSchoolTeam } from "./pastHighSchoolTeam"
+import {
+  enrichPastHighSchoolSeasonRatings,
+  findPastHighSchoolTeam,
+  pastHighSchoolSchoolKeys,
+  type PastHighSchoolTeam,
+  type PastHighSchoolTeamSeason,
+} from "./pastHighSchoolTeam"
 
 /**
  * The past high school team `slug` names once the school-seasons table has
@@ -77,7 +86,10 @@ export function usePastHighSchoolTeam(
         try {
           const { seasons } = await fetchSchoolSeasons(key, 1)
           const team = findPastHighSchoolTeam(seasons, key, slug)
-          if (team) return team
+          if (team) {
+            const withRatings = await enrichPastHighSchoolSeasonRatings(team.seasons)
+            return { ...team, seasons: withRatings }
+          }
         } catch {
           // An unknown school or a failed request: try the next candidate.
         }
@@ -159,48 +171,68 @@ export function PastHighSchoolTeamView({
         </header>
       </div>
       {nationals.length > 0 && <NationalsFinishes rows={nationals} schoolHref={schoolHref(school)} />}
-      {team.seasons.length > 0 && (
-      <section className="mt-6">
-        <h2 className="mb-1 text-lg font-semibold text-foreground">Past seasons</h2>
-        <p className="mb-2 text-sm text-muted-foreground">
-          Seasons the team was one of its school&apos;s best ranked entries in its event, with its rank among every
-          entry rated that season.
-        </p>
-        <div className="overflow-x-auto rounded-lg border bg-card shadow-sm">
-          <Table className="text-sm">
-            <TableHeader className="bg-muted/50">
-              <TableRow>
-                <TableHead>Season</TableHead>
-                <TableHead>Event</TableHead>
-                <TableHead>Debaters</TableHead>
-                <TableHead className="text-right">Rank</TableHead>
-                <TableHead className="text-right">TOC bids</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {team.seasons.map((season) => (
-                <TableRow key={`${season.year}-${season.event}`}>
-                  <TableCell className="tabular-nums">{seasonLabel(season.year)}</TableCell>
-                  <TableCell>{season.event}</TableCell>
-                  <TableCell>{season.name}</TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    #{season.rank}
-                    <span className="text-muted-foreground"> / {season.fieldSize}</span>
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">{season.bids}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      </section>
-      )}
+      {team.seasons.length > 0 && <PastHighSchoolSeasonsTable seasons={team.seasons} />}
       {/* Round videos above caselist: full debates and one-side disclosures follow. */}
       <ProfileVideos search={search} />
       {caselistFormats.map((format) => (
         <ProfileCaselistTeam key={format.datasetId} dataset={format.datasetId} school={school} team={team.name} />
       ))}
     </>
+  )
+}
+
+/**
+ * Past high school seasons table: season, event, rank in the field, site-scale
+ * rating and TOC bids. Used on past-only HS team pages and on currently ranked
+ * HS team profiles (active formats) so prior seasons stay visible.
+ */
+export function PastHighSchoolSeasonsTable({
+  seasons,
+  className = "mt-6",
+}: {
+  seasons: readonly PastHighSchoolTeamSeason[]
+  className?: string
+}) {
+  if (seasons.length === 0) return null
+  return (
+    <section className={className} data-testid="past-high-school-seasons">
+      <h2 className="mb-1 text-lg font-semibold text-foreground">Past seasons</h2>
+      <p className="mb-2 text-sm text-muted-foreground">
+        Seasons the team was one of its school&apos;s best ranked entries in its event, with its rank and rating among
+        every entry rated that season.
+      </p>
+      <div className="overflow-x-auto rounded-lg border bg-card shadow-sm">
+        <Table className="text-sm">
+          <TableHeader className="bg-muted/50">
+            <TableRow>
+              <TableHead>Season</TableHead>
+              <TableHead>Event</TableHead>
+              <TableHead>Debaters</TableHead>
+              <TableHead className="text-right">Rank</TableHead>
+              <TableHead className="text-right">Rating</TableHead>
+              <TableHead className="text-right">TOC bids</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {seasons.map((season) => (
+              <TableRow key={`${season.year}-${season.event}`}>
+                <TableCell className="tabular-nums">{seasonLabel(season.year)}</TableCell>
+                <TableCell>{season.event}</TableCell>
+                <TableCell>{season.name}</TableCell>
+                <TableCell className="text-right tabular-nums">
+                  #{season.rank}
+                  <span className="text-muted-foreground"> / {season.fieldSize}</span>
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {typeof season.rating === "number" ? formatSiteRating(season.rating) : "—"}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">{season.bids}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </section>
   )
 }
 

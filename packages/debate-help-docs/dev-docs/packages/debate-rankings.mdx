@@ -41,6 +41,9 @@ the pure parts (code, badges, high school match) are in `teamHoverStats.ts`. `/t
 gets it through `<TournamentsApp TeamHoverCard>` (`debate-webview`'s `EntryHoverCard`). Known
 gaps: touch screens get no hover, so phones don't see the card; labels without a rankings row
 (e.g. the GOAT ticker, past high school seasons in listings) show only all-time records.
+Currently ranked high school team pages also list finished seasons (rank and site-scale rating)
+from school-seasons / Extinction, the same table past-only HS team pages show — so active PF,
+LD and Policy profiles keep prior seasons visible.
 
 The rankings UI lives here too, under its own entry point `@debate-ai/rankings/leaderboard`
 (the root stays React-free for the Worker): the `/practice/rankings` leaderboard, team and school
@@ -49,11 +52,14 @@ teams". Profile pages get their Round videos section from the host through `Prof
 (the grid itself is `ProfileVideos` in `debate-videos`, which depends on this package).
 Team caselist (`ProfileCaselistTeam`) puts metric tiles and a **Full debates** block
 (paired Aff+Neg where both sides have speech docs — same rule as server
-`isOpenFullDebate`) above the standard one-side disclosure table. Also owns
-what used to be `debate-data-sync`'s rankings half: the ranking/results sync scripts
-(`src/sync/`, including `OpponentTeamProfile`), the qualification and tournament-results
-stores (`src/state/`), the topic formatters (`src/topics/`) and the bundled topics, champions,
-tournaments, NDT history and school-name data (`data/`, exported as `./data/*`).
+`isOpenFullDebate`) above the standard one-side disclosure table. High school school pages
+(`ProfileSchoolStrength`) put championship finishes and best ranked entries in one sidebar
+beside the program-strength chart; each ranked entry shows **rank and team name only** (no
+TOC bid count). Also owns what used to be `debate-data-sync`'s rankings half: the
+ranking/results sync scripts (`src/sync/`, including `OpponentTeamProfile`), the qualification
+and tournament-results stores (`src/state/`), the topic formatters (`src/topics/`) and the
+bundled topics, champions, tournaments, NDT history and school-name data (`data/`, exported as
+`./data/*`).
 
 The tournament-results store has a page: `TournamentResultsPanel`
 (`src/leaderboard/standings/`, exported from `./leaderboard`), mounted by `debate-webview` at

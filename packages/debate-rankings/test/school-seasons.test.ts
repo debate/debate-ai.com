@@ -48,13 +48,14 @@ const data = combineDebateData(
 );
 
 describe("best teams by school", () => {
-  it("keeps each school's best two entries with their rank and bids", () => {
+  it("keeps each school's best two entries with their rank, bids and site-scale rating", () => {
     const best = bestTeamsBySchool(data);
-    expect(best.get("harker")).toEqual([
+    expect(best.get("harker")?.map((t) => ({ rank: t.rank, name: t.name, bids: t.bids, fieldSize: t.fieldSize }))).toEqual([
       { rank: 1, fieldSize: 4, name: "Ant & Bee", bids: 2 },
       { rank: 3, fieldSize: 4, name: "Cat & Dog", bids: 0 },
     ]);
-    expect(best.get("whitney-young")).toEqual([{ rank: 2, fieldSize: 4, name: "Boss & Mohan", bids: 0 }]);
+    expect(best.get("harker")?.[0]?.rating).toBeGreaterThan(0);
+    expect(best.get("whitney-young")).toMatchObject([{ rank: 2, fieldSize: 4, name: "Boss & Mohan", bids: 0 }]);
   });
 
   it("keys schools the way profile handles do", () => {
@@ -78,8 +79,8 @@ describe("best teams by school", () => {
 
   it("takes the current season from the page's rows", () => {
     const rows = [
-      { datasetId: "hsld" as const, fieldSize: 900, entry: { rank: 40, name: "Jane Doe", tocBids: ["a"] } },
-      { datasetId: "hsld" as const, fieldSize: 900, entry: { rank: 4, name: "Sam Roe", tocBids: ["a", "b"] } },
+      { datasetId: "hsld" as const, fieldSize: 900, entry: { rank: 40, name: "Jane Doe", tocBids: ["a"], adjustedRating: 72 } },
+      { datasetId: "hsld" as const, fieldSize: 900, entry: { rank: 4, name: "Sam Roe", tocBids: ["a", "b"], adjustedRating: 88 } },
       { datasetId: "hsld" as const, fieldSize: 900, entry: { rank: 90, name: "Al Poe" } },
     ];
     expect(schoolSeasonsFromEntries(rows, 2027)).toEqual([
@@ -87,8 +88,8 @@ describe("best teams by school", () => {
         year: 2027,
         event: "Lincoln-Douglas",
         teams: [
-          { rank: 4, fieldSize: 900, name: "Sam Roe", bids: 2 },
-          { rank: 40, fieldSize: 900, name: "Jane Doe", bids: 1 },
+          { rank: 4, fieldSize: 900, name: "Sam Roe", bids: 2, rating: 88 },
+          { rank: 40, fieldSize: 900, name: "Jane Doe", bids: 1, rating: 72 },
         ],
       },
     ]);

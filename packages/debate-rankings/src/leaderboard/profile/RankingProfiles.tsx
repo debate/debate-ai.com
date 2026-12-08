@@ -50,7 +50,11 @@ import { ProfileVideos } from "./ProfileVideosSlot"
 import { NICHE_ACADEMICS_STATE_COUNTS, findNicheAcademicsRank } from "../../schools/niche-academics"
 import { USNEWS_COLLEGE_ACADEMICS_SOURCE, findUsNewsCollegeRank } from "../../schools/usnews-college-academics"
 import { PastTeamProfileView, usePastTeamProfile } from "./PastTeamProfile"
-import { PastHighSchoolTeamView, usePastHighSchoolTeam } from "./PastHighSchoolTeamProfile"
+import {
+  PastHighSchoolSeasonsTable,
+  PastHighSchoolTeamView,
+  usePastHighSchoolTeam,
+} from "./PastHighSchoolTeamProfile"
 import { StatTile } from "./StatTile"
 import { SchoolStrengthTiles } from "./ProfileSchoolStrength"
 import { ProfileCaselistDocuments } from "./ProfileCaselistDocuments"
@@ -491,6 +495,12 @@ export function TeamProfilePage({ slug }: { slug: string }) {
   const handles = new Set(entries.map((item) => teamHandle(item.entry)))
   const canonical = handles.size === 1 ? `/@${[...handles][0]}` : null
   useCanonicalPath(canonical)
+  // Currently ranked HS teams still show finished seasons (rank + rating); past-only
+  // HS pages use the same table via PastHighSchoolTeamView. Only enable when this
+  // handle already matched a high school rankings row (empty entries would make
+  // schoolLevels assume high school and spuriously hit school-seasons).
+  const hasHsRank = entries.some((item) => item.datasetId !== "cpd")
+  const pastHs = usePastHighSchoolTeam(slug, !loading && !error && hasHsRank, datasets)
 
   return (
     <ProfileFrame>
@@ -499,6 +509,9 @@ export function TeamProfilePage({ slug }: { slug: string }) {
         <>
           <TeamRecordCard entries={entries} selected={selected} onSelect={setSelectedId} />
           <TeamDivisionRadar key={selected.datasetId} item={selected} datasets={datasets} />
+          {pastHs.team && pastHs.team.seasons.length > 0 && (
+            <PastHighSchoolSeasonsTable seasons={pastHs.team.seasons} />
+          )}
           <ProfileVideos search={teamVideoSearch(entries)} />
           <ProfileCaselistTeam dataset={selected.datasetId} school={first.school} team={first.name} />
         </>
