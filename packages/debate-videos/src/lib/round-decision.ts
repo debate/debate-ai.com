@@ -70,6 +70,26 @@ function judgeWasSquirreled(judge: unknown, name: string): boolean {
   return labelled.startsWith("*") || labelled.endsWith("*") || name.startsWith("*");
 }
 
+/**
+ * When the payload left sides unnamed but starred (or flagged) its squirrels
+ * and the winner is known, fill Aff/Neg from majority / minority so the watch
+ * header and Reveal Decision panel can list judges under each team.
+ */
+function nameJudgeSides(judges: RoundDecisionJudge[], affWin: boolean | null): RoundDecisionJudge[] {
+  if (affWin === null) return judges;
+  if (!judges.some((judge) => judge.side === null)) return judges;
+  // Only infer when the panel marks its minority — otherwise a unanimous
+  // guess would mis-label a split panel whose squirrels were never recorded.
+  if (!judges.some((judge) => judge.squirreled)) return judges;
+  const winner: "aff" | "neg" = affWin ? "aff" : "neg";
+  const loser: "aff" | "neg" = affWin ? "neg" : "aff";
+  return judges.map((judge) =>
+    judge.side !== null
+      ? judge
+      : { ...judge, side: judge.squirreled ? loser : winner },
+  );
+}
+
 /** Narrows an API payload to a {@link RoundDecision}, else the unknown one. */
 export function parseRoundDecision(value: unknown): RoundDecision {
   if (!value || typeof value !== "object") return UNKNOWN_DECISION;
@@ -77,7 +97,7 @@ export function parseRoundDecision(value: unknown): RoundDecision {
   // Keep the judges field as `unknown` so a string panel (or alternate object
   // shapes) is not narrowed away by RoundDecision's typed array.
   const rawJudges: unknown = (value as { judges?: unknown }).judges;
-  const judges = Array.isArray(rawJudges)
+  const parsedJudges = Array.isArray(rawJudges)
     ? rawJudges.flatMap((judge: unknown): RoundDecisionJudge[] => {
         const name = judgeDisplayName(judge);
         if (!name) return [];
@@ -101,6 +121,7 @@ export function parseRoundDecision(value: unknown): RoundDecision {
       : [];
   const affWin = typeof raw.affWin === "boolean" ? raw.affWin : null;
   const decision = typeof raw.decision === "string" && raw.decision.trim() ? raw.decision.trim() : null;
+  const judges = nameJudgeSides(parsedJudges, affWin);
   return {
     status: raw.status === "known" && (affWin !== null || decision !== null) ? "known" : "unknown",
     source: raw.source === "stored" || raw.source === "college-debate-results" || raw.source === "tabroom" ? raw.source : null,

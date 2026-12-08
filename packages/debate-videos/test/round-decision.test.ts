@@ -44,7 +44,7 @@ describe("parseRoundDecision", () => {
     expect(parsed.url).toBeNull();
   });
 
-  it("maps string judges, first/last, and judgeName into display names", () => {
+  it("maps string judges, first/last, and judgeName into display names, naming sides from squirrel marks", () => {
     expect(
       parseRoundDecision({
         status: "known",
@@ -55,22 +55,39 @@ describe("parseRoundDecision", () => {
         url: null,
       }).judges,
     ).toEqual([
-      { name: "Ann Lee", side: null, squirreled: true },
+      { name: "Ann Lee", side: "neg", squirreled: true },
       { name: "Bo Kim", side: "neg", squirreled: false },
-      { name: "Cy Diaz", side: null, squirreled: true },
+      { name: "Cy Diaz", side: "neg", squirreled: true },
     ]);
   });
 
-  it("splits a comma-separated judges string from the API", () => {
+  it("splits a comma-separated judges string and names Aff/Neg from * squirrel markers", () => {
     expect(
       parseRoundDecision({
         status: "known",
         source: "stored",
         affWin: false,
-        decision: "3-0",
+        decision: "2-1",
         judges: "Ann Lee, Bo Kim*, Cy Diaz",
         url: null,
-      }).judges.map((judge) => judge.name),
-    ).toEqual(["Ann Lee", "Bo Kim", "Cy Diaz"]);
+      }).judges,
+    ).toEqual([
+      { name: "Ann Lee", side: "neg", squirreled: false },
+      { name: "Bo Kim", side: "aff", squirreled: true },
+      { name: "Cy Diaz", side: "neg", squirreled: false },
+    ]);
+  });
+
+  it("leaves sides unnamed on a string panel with no squirrel marks", () => {
+    expect(
+      parseRoundDecision({
+        status: "known",
+        source: "stored",
+        affWin: true,
+        decision: "2-1",
+        judges: "Ann Lee, Bo Kim, Cy Diaz",
+        url: null,
+      }).judges.map((judge) => judge.side),
+    ).toEqual([null, null, null]);
   });
 });
