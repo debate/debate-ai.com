@@ -414,7 +414,7 @@ describe("FeaturesPanel hero layout", () => {
     expect(html).toMatch(/class="[^"]*items-center[^"]*lg:items-start[^"]*"[^>]*data-testid="hero-badges"/);
   });
 
-  it("renders the homepage badges on one row in order, with the Docs shield and one DOI", () => {
+  it("renders the homepage badges in four README-style rows, with the Docs shield and one DOI", () => {
     const row = html.slice(html.indexOf('data-testid="readme-badges"'));
 
     expect(row).toContain("badge/Docs-blue");
@@ -423,6 +423,10 @@ describe("FeaturesPanel hero layout", () => {
     expect(row).toContain('href="https://debate-ai.com/api"');
     expect(row.match(/zenodo\.org\/badge/g)).toHaveLength(1);
     expect(row).toContain('href="https://d.ebate.app/journal"');
+    // Stacked rows: container is flex-col so each README-style row sits under the last.
+    expect(html).toMatch(
+      /<div class="[^"]*flex-col[^"]*items-center[^"]*gap-1\.5[^"]*"[^>]*data-testid="readme-badges"/,
+    );
 
     let cursor = 0;
     for (const badge of HOMEPAGE_BADGE_ROWS.flat()) {
@@ -431,7 +435,7 @@ describe("FeaturesPanel hero layout", () => {
       cursor = at + 1;
     }
 
-    expect(HOMEPAGE_BADGE_ROWS).toHaveLength(1);
+    expect(HOMEPAGE_BADGE_ROWS).toHaveLength(4);
     expect(HOMEPAGE_BADGE_ROWS.map((badges) => badges.map((badge) => badge.alt))).toEqual([
       [
         "Website",
@@ -441,17 +445,23 @@ describe("FeaturesPanel hero layout", () => {
         "Documentation",
         "API",
         "YouTube",
+      ],
+      [
         "Production uptime",
         "Ask DeepWiki",
         "CI status",
         "Contributors",
         "Open Pull Requests",
         "Join Discord",
-        "100k lines",
+      ],
+      [
+        "200k lines",
         "Coverage",
         "GitHub last commit",
         "Commit activity",
         "GitHub commits",
+      ],
+      [
         "PRs Welcome",
         "Deploy to Cloudflare Workers",
         "Claude",
