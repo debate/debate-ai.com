@@ -16,7 +16,15 @@ detailed notes live in [`.claude/architecture/`](.claude/architecture/) and are
 linked from each section below.
 
 Cross-tool layout: this file is canonical. `CLAUDE.md` and `GEMINI.md` are
-relative-symlink adapters to this file.
+relative-symlink adapters to this file. Cursor loads this `AGENTS.md` directly
+and also applies project rules under [`.cursor/rules/`](.cursor/rules/) (`.mdc`
+mirrors of the `.claude` architecture / app / package notes, with frontmatter).
+There are currently no project `.claude/skills`, `.claude/commands`, or
+`.claude/agents` to mirror into `.cursor/`; Cursor would also load
+`.claude/skills` if added later. Prefer editing the `.claude` note, then refresh
+the matching `.cursor/rules/*.mdc` via
+`.github/scripts/sync-cursor-rules-from-claude.mjs`. Do not invent User Rules
+from `~/.claude` here. No project `.mcp.json` is present.
 
 A **Bun + Turborepo monorepo**. One product for competitive debaters (PF, LD,
 Policy) — evidence research, card editing, live round flowing, practice against
