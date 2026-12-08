@@ -2,7 +2,7 @@
 description: Repo conventions: TypeScript/ESM style, commits, PRs, tests, CI, publishing, security
 alwaysApply: true
 ---
-<!-- Cursor mirror of `.claude/architecture/conventions.md`. Prefer editing the .claude source, then refresh this rule. -->
+<!-- Cursor mirror of `.cursor/architecture/conventions.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
 # Conventions and General Rules
 
@@ -18,7 +18,7 @@ alwaysApply: true
   `wrangler.jsonc` are the house style — copy that register.
 - Keep package boundaries clean: import a sibling from its public entry point,
   never from its internals or its `src/`. The edges between the `debate-*`
-  packages are documented in [overview.md](.claude/architecture/overview.md) — adding a new one is a
+  packages are documented in [overview.md](.cursor/architecture/overview.md) — adding a new one is a
   decision, not a detail.
 
 ## Commits
@@ -55,10 +55,10 @@ Scope is the package or surface name without its `debate-` prefix.
 - **Package tests go in `packages/<dir>/test/`.** App tests go in
   `apps/debate-ai.com/lib/**/__tests__/`. Anywhere else and nothing runs them.
 - One Vitest config for the whole repo, at `apps/debate-web/vitest.config.ts`
-  — see [monorepo.md](.claude/architecture/monorepo.md). Don't add another.
+  — see [monorepo.md](.cursor/architecture/monorepo.md). Don't add another.
 - `bun run typecheck && bun run coverage` is exactly what CI runs.
 - Tests run under Node. Passing tests do **not** prove the code runs on a
-  Cloudflare Worker; see [web-app.md](.claude/architecture/web-app.md).
+  Cloudflare Worker; see [web-app.md](.cursor/architecture/web-app.md).
 
 ## CI
 

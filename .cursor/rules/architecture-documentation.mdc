@@ -1,9 +1,9 @@
 ---
-description: Documentation layout: features vs internals MDX, /docs mounting, agent notes under .claude
-globs: packages/debate-help-docs/**,**/AGENTS.md,**/.claude/**
+description: Documentation layout: features vs internals MDX, /docs mounting, agent notes under .cursor
+globs: packages/debate-help-docs/**,**/AGENTS.md,**/.cursor/**
 alwaysApply: false
 ---
-<!-- Cursor mirror of `.claude/architecture/documentation.md`. Prefer editing the .claude source, then refresh this rule. -->
+<!-- Cursor mirror of `.cursor/architecture/documentation.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
 # Documentation
 
@@ -49,7 +49,7 @@ build, no static export and no `public/docs` copy.
   `dev-docs/`, with their own Fumadocs collection, loader, sidebar and search,
   mounted at `app/docs/dev`. The user docs nav, docs home, and README link to it;
   it is left out of the sitemap, and every page is `noindex`. See
-  [`.claude/packages/dev-docs/CLAUDE.md`](.claude/packages/dev-docs/CLAUDE.md).
+  [`.claude/packages/dev-docs/CLAUDE.md`](.cursor/packages/dev-docs/CLAUDE.md).
 - It publishes both docs tiers **and the package READMEs**. So a package README
   is user-facing documentation here — write it that way, and keep
   `packages/README.md` current when a package's purpose or dependencies change.

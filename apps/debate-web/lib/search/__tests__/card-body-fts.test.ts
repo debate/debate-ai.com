@@ -38,6 +38,20 @@ vi.mock("@/lib/database/context", () => ({
   getDBFromContext: async () => db,
   getCloudflareContext: () => ({ env: { CARD_TEXT: bucket } }),
 }));
+// `/api/search` auto-seeds authors-ref Shared Cites when none exist; keep this
+// suite's three fixtures alone so body matches are not flooded by the snapshot.
+vi.mock("@/lib/authors/ingest-authors-shared-cites", () => ({
+  ensureAuthorsSharedCitesSeeded: async () => ({
+    imported: 0,
+    skipped: 0,
+    batches: 0,
+    cards: 0,
+    importId: "",
+    durationMs: 0,
+    seeded: false,
+    alreadyPresent: true,
+  }),
+}));
 
 function card(id: number, overrides: Partial<typeof debateCards.$inferInsert> = {}) {
   return {

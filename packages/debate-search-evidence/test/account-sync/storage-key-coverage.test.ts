@@ -164,6 +164,8 @@ const DEVICE_LOCAL = new Set([
   "debate-ai:flow-chart:instructions",
   // packages/debate-videos page flow-chart modal (docs toolbar): the reader's edited prompt, a per-browser draft.
   "debate-ai:page-flow-chart:instructions",
+  // packages/debate-round Speech Fallacy Hints: the viewer's edited analysis prompt, a per-browser draft.
+  "debate-ai:speech-fallacy:prompt",
   "debate-ai:speech-judge-draft",
   "debate-ai:my-files:file-index",
   "debate-ai:topic-starters:file-index",
@@ -180,6 +182,8 @@ const DEVICE_LOCAL = new Set([
   "opponentRoundRecordEditHistory",
   "opponentRoundRecordRedoHistory",
   "persistent-video-player",
+  // packages/debate-videos floating player: whether this browser docks the player in the sidebar.
+  "persistent-video-player-docked",
   "prepNoteNotifications:lastRecipientId",
   "reason-editor-sidebar-files-open",
   "reason-editor-sidebar-sort",
@@ -304,6 +308,7 @@ const NOT_LOCAL_STORAGE = new Set([
   "rebuttal-drill-tables",
   "rebuttal-redo-tables",
   "referral-tables",
+  "synergy-slayer-mdx-table",
   "topic-signup-tables",
   "video-playlist-tables",
   // Settings → Saved to your account → More saved work kinds (`REBUTTAL_DRILLS_KEY`, `TOPIC_NOTES_KEY`): the export

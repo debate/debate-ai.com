@@ -3,13 +3,13 @@ description: Workspace notes for apps/debate-ai.com
 globs: apps/debate-ai.com/**
 alwaysApply: false
 ---
-<!-- Cursor mirror of `.claude/apps/debate-ai.com/CLAUDE.md`. Prefer editing the .claude source, then refresh this rule. -->
+<!-- Cursor mirror of `.cursor/apps/debate-ai.com/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
 # CLAUDE.md — `apps/debate-ai.com`
 
 The deployed product: Next.js (App Router) built with **vinext** and run on
 **Cloudflare Workers**. Full notes in
-[`../../architecture/web-app.md`](.claude/architecture/web-app.md).
+[`../../architecture/web-app.md`](.cursor/architecture/web-app.md).
 
 ## Mount, don't reimplement
 
@@ -35,7 +35,7 @@ there when a page moves.
   any other package. `AppShell` renders it without the dock or sidebar, and it
   loads its own stylesheet, so links between `/docs` and the app must stay
   full page loads. See
-  [`../../architecture/documentation.md`](.claude/architecture/documentation.md).
+  [`../../architecture/documentation.md`](.cursor/architecture/documentation.md).
 - **`keep_vars` in `wrangler.jsonc` is load-bearing.** Without it every
   `wrangler deploy` deletes the plaintext Variables. Don't remove it.
 - **`bun run deploy` migrates production first** (`db:migrate:d1`, then build,

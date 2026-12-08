@@ -3,7 +3,7 @@ description: Package notes for debate-speech-writer (boundaries, rules, dependen
 globs: packages/debate-speech-writer/**
 alwaysApply: false
 ---
-<!-- Cursor mirror of `.claude/packages/debate-speech-writer/CLAUDE.md`. Prefer editing the .claude source, then refresh this rule. -->
+<!-- Cursor mirror of `.cursor/packages/debate-speech-writer/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
 # CLAUDE.md — `debate-speech-writer`
 

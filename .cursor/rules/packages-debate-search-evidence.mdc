@@ -3,7 +3,7 @@ description: Package notes for debate-search-evidence (boundaries, rules, depend
 globs: packages/debate-search-evidence/**
 alwaysApply: false
 ---
-<!-- Cursor mirror of `.claude/packages/debate-search-evidence/CLAUDE.md`. Prefer editing the .claude source, then refresh this rule. -->
+<!-- Cursor mirror of `.cursor/packages/debate-search-evidence/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
 # CLAUDE.md — `debate-research-evidence` (`packages/debate-search-evidence`)
 

@@ -3,7 +3,7 @@ description: Workspace notes for apps/debate-native-wrapper
 globs: apps/debate-native-wrapper/**
 alwaysApply: false
 ---
-<!-- Cursor mirror of `.claude/apps/debate-native-wrapper/CLAUDE.md`. Prefer editing the .claude source, then refresh this rule. -->
+<!-- Cursor mirror of `.cursor/apps/debate-native-wrapper/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
 # CLAUDE.md — `apps/debate-native-wrapper`
 

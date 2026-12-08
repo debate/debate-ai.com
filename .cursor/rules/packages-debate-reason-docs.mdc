@@ -3,7 +3,7 @@ description: Package notes for debate-reason-docs (boundaries, rules, dependents
 globs: packages/debate-reason-docs/**
 alwaysApply: false
 ---
-<!-- Cursor mirror of `.claude/packages/debate-reason-docs/CLAUDE.md`. Prefer editing the .claude source, then refresh this rule. -->
+<!-- Cursor mirror of `.cursor/packages/debate-reason-docs/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
 # CLAUDE.md — `debate-reason-docs`
 

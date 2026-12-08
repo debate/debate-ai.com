@@ -3,7 +3,7 @@ description: Package notes for debate-timer (boundaries, rules, dependents)
 globs: packages/debate-timer/**
 alwaysApply: false
 ---
-<!-- Cursor mirror of `.claude/packages/debate-timer/CLAUDE.md`. Prefer editing the .claude source, then refresh this rule. -->
+<!-- Cursor mirror of `.cursor/packages/debate-timer/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
 # CLAUDE.md — `debate-timer`
 

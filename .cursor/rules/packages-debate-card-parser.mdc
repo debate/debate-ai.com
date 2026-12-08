@@ -3,7 +3,7 @@ description: Package notes for debate-card-parser (boundaries, rules, dependents
 globs: packages/debate-card-parser/**
 alwaysApply: false
 ---
-<!-- Cursor mirror of `.claude/packages/debate-card-parser/CLAUDE.md`. Prefer editing the .claude source, then refresh this rule. -->
+<!-- Cursor mirror of `.cursor/packages/debate-card-parser/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
 # CLAUDE.md — `debate-card-parser`
 

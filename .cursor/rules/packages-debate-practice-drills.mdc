@@ -3,7 +3,7 @@ description: Package notes for debate-practice-drills (boundaries, rules, depend
 globs: packages/debate-practice-drills/**
 alwaysApply: false
 ---
-<!-- Cursor mirror of `.claude/packages/debate-practice-drills/CLAUDE.md`. Prefer editing the .claude source, then refresh this rule. -->
+<!-- Cursor mirror of `.cursor/packages/debate-practice-drills/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
 # CLAUDE.md — `debate-practice-rounds` (`packages/debate-practice-drills`)
 

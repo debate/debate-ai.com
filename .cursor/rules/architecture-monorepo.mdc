@@ -3,7 +3,7 @@ description: Monorepo layout: workspaces, turbo, Vitest config, apps outside wor
 globs: package.json,bun.lock,turbo.json,turbo.jsonc,apps/**/package.json,packages/**/package.json
 alwaysApply: false
 ---
-<!-- Cursor mirror of `.claude/architecture/monorepo.md`. Prefer editing the .claude source, then refresh this rule. -->
+<!-- Cursor mirror of `.cursor/architecture/monorepo.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
 # Monorepo Mechanics
 

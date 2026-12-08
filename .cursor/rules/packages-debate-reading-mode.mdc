@@ -3,7 +3,7 @@ description: Package notes for debate-reading-mode (boundaries, rules, dependent
 globs: packages/debate-reading-mode/**
 alwaysApply: false
 ---
-<!-- Cursor mirror of `.claude/packages/debate-reading-mode/CLAUDE.md`. Prefer editing the .claude source, then refresh this rule. -->
+<!-- Cursor mirror of `.cursor/packages/debate-reading-mode/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
 # debate-reading-mode — `@debate-ai/reading-mode`
 
