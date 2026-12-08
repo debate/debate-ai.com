@@ -5,6 +5,7 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
+import type { Mark } from 'prosemirror-model';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { schema } from '../src/schema/index.js';
 import { settings } from '../src/editor/settings.js';
@@ -21,14 +22,19 @@ afterEach(() => {
   settings.set('readModeKeepEntireCite', false);
 });
 
-function convert(doc = schema.nodes['doc']!.createChecked(null, []), from = 2, to = from) {
+function convert(
+  doc = schema.nodes['doc']!.createChecked(null, []),
+  from = 2,
+  to = from,
+): { handled: boolean; next: EditorState | null } {
   const base = EditorState.create({ doc });
   const state = base.apply(base.tr.setSelection(TextSelection.create(doc, from, to)));
-  let next: EditorState | null = null;
+  // Box so tsc does not narrow `next` to the initial `null` across the dispatch callback.
+  const box: { next: EditorState | null } = { next: null };
   const handled = getRibbonCommand('convertCardsToReadMode')(state, (tr) => {
-    next = state.apply(tr);
+    box.next = state.apply(tr);
   });
-  return { handled, next };
+  return { handled, next: box.next };
 }
 
 describe('Convert Cards to Read Mode command', () => {
@@ -80,7 +86,7 @@ describe('Convert Cards to Read Mode command', () => {
     expect(converted.child(1).textContent).toBe('Smith 24');
     expect(converted.child(2).type.name).toBe('card_body');
     expect(converted.child(2).textContent).toBe('first card text second card text');
-    expect(converted.child(2).lastChild!.marks.map((mark) => mark.type.name)).toEqual([
+    expect(converted.child(2).lastChild!.marks.map((mark: Mark) => mark.type.name)).toEqual([
       'emphasis_mark',
       'highlight',
     ]);
