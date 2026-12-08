@@ -9,10 +9,14 @@ import { renderToStaticMarkup } from "react-dom/server"
 
 vi.mock("@debate-ai/rankings/leaderboard", () => ({
   HeadToHeadVideosProvider: ({ children }: { children: ReactNode }) => <div data-testid="h2h">{children}</div>,
+  GoatLegendsBannerProvider: ({ children }: { children: ReactNode }) => (
+    <div data-testid="goat-legends">{children}</div>
+  ),
   LeaderboardPanel: () => <div data-testid="leaderboard" />,
 }))
 vi.mock("@debate-ai/videos", () => ({
   HeadToHeadVideos: () => null,
+  GoatSparklesHeading: () => null,
 }))
 vi.mock("../../src/components/tools/favorites/RecordToolVisit", () => ({
   RecordToolVisit: () => null,
