@@ -9,14 +9,32 @@ What the web UI imports for rankings: the official loader (`loadRankingDataset(i
 `extinction.ts`), which reads the live Elo ratings and TOC bids for HS PF, LD, Policy and
 College Policy from 2015-16 on and merges the current season's aff/neg win rates from the typed CSV
 loader over `debate-rankings-sync-data`' output (past seasons merge Aff/Neg/Elim rates for the top 100 from
-`data/season-side-win-rates/` when `bun run sync-side-win-rates` has filled them from Tabroom ballots;
+`data/season-side-win-rates/` when `bun run sync-side-win-rates` has filled them from Tabroom ballots
+(or the admin Imports card `/api/admin/side-win-rates-sync` has previewed the same aggregation into D1;
 rates are never invented); ratings moved onto the site's 0-10 scale (`rating-offset.ts`: linear to 9.0, then half as steep, so the 10.0 cap is twice as hard as the old 9.9, and `rating-balance.ts` holds the aff/neg and partner balance check a team must pass to be rated 10.0, else it stops at 9.9; `rating-tier.ts` holds the shared rating badge tiers (diamond "Perfect 10" at 10.0, gold "Legend" 9.0-9.9, silver "Elite" 7.5-8.9, plain-text bronze "Master" 6.0-7.4 with no fill, border or icon) behind `RatingBadge`), plus the
 site-only team-label lookup (`findTeamRanking("Harker LL")` and friends) that matches a round
 video's team to its rankings row, the tournament-entry lookup (`matchTournamentEntry`,
 `rankingDatasetsForEvent`) that `/tournament` pairings and results use to show an entry's
 rating in its own format's rankings, and past-season college policy tables (2009-10 to 2025-26)
-scraped from debatedata.weebly.com (`college-history.ts`). Site additions live here so the
+scraped from debatedata.weebly.com (`college-history.ts`; `collegeHistorySourceUrl`
+opens `/rank/NDT?season=<year>` instead of the old Weebly season pages). Site additions live here so the
 submodule never diverges from upstream.
+
+HS class year (Freshman / Sophomore / Junior / Senior; still stored with F /
+P / J / S abbrevs for D1) is inferred in `hs-class-year.ts` from the span
+between a debater's first Extinction.GG ranked season and the current season
+(or from Tabroom `grad_year` when supplied). `leaderboard/profile/hsClassYearScan.ts`
+reuses `hsPolicyEntryMatchesDebater` / `sameHsDebater` to find prior-season
+appearances; team pages load guesses via `GET /api/rankings/class-years` and
+`DebaterClassYears` renders each full label in muted gray under that debater's
+name (`debaterClassYearParts`). Admins run the bulk scan from Imports
+(`HsClassYearSyncPanel` → `/api/admin/hs-class-year-sync`), which walks
+format×season units into D1 (`hs_class_year_appearances`, `hs_class_years`)
+using saved Extinction season files when present. Known gaps: Tabroom
+`grad_year` is not yet pulled automatically from historical payloads (only
+accepted when a caller supplies it); surname-only Extinction rows at large
+schools stay low-confidence; Extinction starts at 2015-16 so longer careers
+look younger by span.
 
 Team labels (`leaderboard/team-label/TeamLabel.tsx`) carry the shared team stats hover card:
 `TeamCodeLabel` opens it unless `hoverCard={false}` (set inside the GOAT tooltip), and
@@ -26,6 +44,9 @@ the pure parts (code, badges, high school match) are in `teamHoverStats.ts`. `/t
 gets it through `<TournamentsApp TeamHoverCard>` (`debate-webview`'s `EntryHoverCard`). Known
 gaps: touch screens get no hover, so phones don't see the card; labels without a rankings row
 (e.g. the GOAT ticker, past high school seasons in listings) show only all-time records.
+Currently ranked high school team pages also list finished seasons (rank and site-scale rating)
+from school-seasons / Extinction, the same table past-only HS team pages show — so active PF,
+LD and Policy profiles keep prior seasons visible.
 
 The rankings UI lives here too, under its own entry point `@debate-ai/rankings/leaderboard`
 (the root stays React-free for the Worker): the `/practice/rankings` leaderboard, team and school
@@ -33,12 +54,16 @@ profile pages, the matchup simulator, team labels and school logos, follows and 
 teams". Profile pages get their Round videos section from the host through `ProfileVideosProvider`
 (the grid itself is `ProfileVideos` in `debate-videos`, which depends on this package).
 Team caselist (`ProfileCaselistTeam`) puts metric tiles and a **Full debates** block
-(paired Aff+Neg where both sides have speech docs — same rule as server
-`isOpenFullDebate`) above the standard one-side disclosure table. Also owns
-what used to be `debate-data-sync`'s rankings half: the ranking/results sync scripts
-(`src/sync/`, including `OpponentTeamProfile`), the qualification and tournament-results
-stores (`src/state/`), the topic formatters (`src/topics/`) and the bundled topics, champions,
-tournaments, NDT history and school-name data (`data/`, exported as `./data/*`).
+(paired Aff+Neg where both sides have a Read button / stored speech-doc text —
+same bar as server `isStoredFullDebate`, not merely disclosed files or both-side
+outlines) above the standard one-side disclosure table. High school school pages
+(`ProfileSchoolStrength`) put championship finishes and best ranked entries in one sidebar
+beside the program-strength chart; each ranked entry shows **rank and team name only** (no
+TOC bid count). Also owns what used to be `debate-data-sync`'s rankings half: the
+ranking/results sync scripts (`src/sync/`, including `OpponentTeamProfile`), the qualification
+and tournament-results stores (`src/state/`), the topic formatters (`src/topics/`) and the
+bundled topics, champions, tournaments, NDT history and school-name data (`data/`, exported as
+`./data/*`).
 
 The tournament-results store has a page: `TournamentResultsPanel`
 (`src/leaderboard/standings/`, exported from `./leaderboard`), mounted by `debate-webview` at
@@ -78,7 +103,9 @@ Each row of the all-time Teams view (`/rank/<format>?season=all-time`) lists its
 LD and PF from the TOC, NDCA, Barkley, Cal and Glenbrooks top speakers plus the TOC's and NDCA's lower speaker places,
 `ndtTeamSpeakers` for College Policy from the NDT's published speaker awards), as year-and-tournament lists with a top
 speaker count. Debaters on a team are ordered by first-place awards, then speaker points, tournaments and recency;
-a team with no awards shows no line. Parli has no speaker data.
+a team with no awards shows no line. Parli has no speaker data. High school greatest-teams college lines
+(`hsAllTimeTeams`) credit only a debater with their own NDT all-seasons points or a College Debate Results
+participation match — Policy/PF partners without such a record get no invented "1 pt" college attribution.
 
 The leaderboard lives at `/rank/<format>` (`VPF`, `VLD`, `VCX`, `NDT`, `PARLI`), with only `?season=all-time`
 and `?by=schools` in the query. `src/leaderboard/rankingsUrl.ts` builds and parses that address; the panel

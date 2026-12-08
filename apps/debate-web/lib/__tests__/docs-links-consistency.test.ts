@@ -29,8 +29,8 @@ import { describe, expect, it } from "vitest"
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..")
 const REPO_ROOT = resolve(APP_ROOT, "..", "..")
 const DOCS_ROOT = join(REPO_ROOT, "packages", "debate-help-docs", "content", "docs")
-/** The Debate AI Journal's pages, served at `/journal` rather than under `/docs`. */
-const JOURNAL_ROOT = join(REPO_ROOT, "packages", "debate-help-docs", "content", "journal")
+/** The Journal of Argument Intelligence's pages, served at `/journal` rather than under `/docs`. */
+const JOURNAL_ROOT = join(REPO_ROOT, "packages", "debate-help-docs", "content", "docs", "journal")
 
 /** Every `.mdx`/`.md` file under `dir`, found by walking the directory tree. */
 function findDocFiles(dir: string): string[] {
@@ -92,7 +92,8 @@ function pageExists(path: string): boolean {
   return existsSync(path) || existsSync(`${path}.mdx`) || existsSync(`${path}.md`)
 }
 
-const DOC_FILES = [...findDocFiles(DOCS_ROOT), ...findDocFiles(JOURNAL_ROOT)]
+// Journal lives under content/docs/journal, so walking DOCS_ROOT already covers it.
+const DOC_FILES = findDocFiles(DOCS_ROOT)
 
 describe("docs internal link consistency", () => {
   it("finds a sane number of doc pages, as a canary for the walker itself", () => {

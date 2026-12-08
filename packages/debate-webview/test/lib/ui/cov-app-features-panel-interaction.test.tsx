@@ -7,7 +7,18 @@ import { APP_FEATURES, buildFeatureSections } from "../../../src/lib/feature-cat
 import { README_VIDEO } from "../../../src/lib/ui/features/readme-media";
 import { LATEST_VIDEOS } from "../../../src/lib/ui/features/recent-media";
 import { ALL_TOOLS } from "../../../src/routes/tools/tool-groups";
-import { allByText, change, click, cleanup, flush, installDomShims, jsonResponse, mockFetch, mount } from "../../helpers/dom";
+import {
+  allByText,
+  change,
+  click,
+  cleanup,
+  flush,
+  installDomShims,
+  jsonResponse,
+  mockFetch,
+  mount,
+  type FetchCall,
+} from "../../helpers/dom";
 
 const sections = buildFeatureSections(APP_FEATURES);
 const tabs = () => [...document.querySelectorAll<HTMLElement>("[role=tab]")];
@@ -30,6 +41,21 @@ beforeEach(() => {
   mockFetch([
     { match: "latest-videos", respond: [] },
     { match: "latest-outlines", respond: [] },
+    {
+      match: "/api/downloads/click",
+      respond: {
+        ok: true,
+        counts: {
+          "chrome-extension": 0,
+          windows: 0,
+          macos: 0,
+          linux: 0,
+          ios: 0,
+          android: 0,
+        },
+        total: 0,
+      },
+    },
   ]);
 });
 afterEach(() => {
@@ -203,6 +229,31 @@ describe("FeaturesPanel top of page", () => {
 });
 
 describe("FeaturesPanel homepage data", () => {
+  it("shows four Skeleton thumbnails while latest videos are still loading", async () => {
+    let releaseVideos!: (value: Response) => void;
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("latest-videos")) {
+        return new Promise<Response>((resolve) => {
+          releaseVideos = resolve;
+        });
+      }
+      return jsonResponse([]);
+    }) as unknown as typeof fetch;
+    mount(<FeaturesPanel />);
+    await flush();
+    const section = document.querySelector("section[aria-label='Latest videos']")!;
+    expect(section.getAttribute("aria-busy")).toBe("true");
+    expect(
+      document.querySelectorAll('.da-marquee-track > [data-testid="latest-video-skeleton"]'),
+    ).toHaveLength(4);
+    expect(document.querySelector('[data-testid="latest-video-tile"]')).toBeNull();
+    releaseVideos(jsonResponse([]));
+    await flush();
+    expect(section.getAttribute("aria-busy")).toBeNull();
+    expect(document.querySelector('[data-testid="latest-video-skeleton"]')).toBeNull();
+  });
+
   it("replaces the placeholder videos with what the API returns", async () => {
     const video = { ...LATEST_VIDEOS[0], id: "fresh", title: "Brand new upload", watchUrl: "/videos/fresh" };
     mockFetch([
@@ -214,6 +265,11 @@ describe("FeaturesPanel homepage data", () => {
     const links = [...document.querySelectorAll<HTMLAnchorElement>("section[aria-label='Latest videos'] a")];
     expect(links.some((a) => a.getAttribute("href") === "/videos/fresh")).toBe(true);
     expect(links.some((a) => a.title === LATEST_VIDEOS[0].title)).toBe(false);
+    const tile = document.querySelector<HTMLAnchorElement>('[data-testid="latest-video-tile"]')!;
+    expect(tile.className).toContain("w-[148px]");
+    expect(tile.className).toContain("sm:w-[176px]");
+    expect(tile.querySelector(".aspect-video")).toBeTruthy();
+    expect(tile.querySelector(".line-clamp-2")).toBeTruthy();
   });
 
   it("keeps the placeholders when the API returns nothing or fails", async () => {
@@ -225,6 +281,7 @@ describe("FeaturesPanel homepage data", () => {
     await flush();
     const titles = [...document.querySelectorAll<HTMLAnchorElement>("section[aria-label='Latest videos'] a")].map((a) => a.title);
     expect(titles).toContain(LATEST_VIDEOS[0].title);
+    expect(document.querySelector('[data-testid="latest-video-skeleton"]')).toBeNull();
   });
 
   it("shows the outline strip once real files arrive", async () => {
@@ -374,6 +431,78 @@ describe("iOS sideload download", () => {
     click(again);
     await flush();
     expect(open).not.toHaveBeenCalled();
+  });
+});
+
+describe("download counters", () => {
+  it("POSTs each of the six store targets when their badge link is clicked", async () => {
+    const posts: string[] = [];
+    mockFetch([
+      { match: "latest-videos", respond: [] },
+      { match: "latest-outlines", respond: [] },
+      {
+        match: "/api/downloads/click",
+        respond: (call: FetchCall) => {
+          if (call.method === "POST") {
+            const body = (call.body ?? {}) as { target?: string };
+            posts.push(body.target ?? "");
+            return {
+              ok: true,
+              inserted: true,
+              counts: {
+                "chrome-extension": posts.includes("chrome-extension") ? 1 : 0,
+                windows: posts.includes("windows") ? 1 : 0,
+                macos: posts.includes("macos") ? 1 : 0,
+                linux: posts.includes("linux") ? 1 : 0,
+                ios: posts.includes("ios") ? 1 : 0,
+                android: posts.includes("android") ? 1 : 0,
+              },
+              total: posts.length,
+            };
+          }
+          return {
+            ok: true,
+            counts: {
+              "chrome-extension": 0,
+              windows: 0,
+              macos: 0,
+              linux: 0,
+              ios: 0,
+              android: 0,
+            },
+            total: 0,
+          };
+        },
+      },
+    ]);
+
+    mount(<FeaturesPanel />);
+    await flush();
+
+    const targets = [
+      ["extension-download", "chrome-extension"],
+      ["desktop-download-windows", "windows"],
+      ["desktop-download-macos", "macos"],
+      ["desktop-download-linux", "linux"],
+      ["desktop-download-ios", "ios"],
+      ["app-downloads", "android"],
+    ] as const;
+
+    for (const [testId, target] of targets) {
+      const link = document.querySelector<HTMLAnchorElement>(`[data-testid=${testId}] a`)!;
+      link.addEventListener("click", (e) => e.preventDefault(), { once: true });
+      click(link);
+      await flush();
+      expect(posts.at(-1)).toBe(target);
+    }
+    expect(posts).toEqual([
+      "chrome-extension",
+      "windows",
+      "macos",
+      "linux",
+      "ios",
+      "android",
+    ]);
   });
 });
 

@@ -46,7 +46,7 @@ using the account you're signed in with. There's nothing to set up.
 ==A topic's prep space==: search its evidence and draft blocks, see research
 tasks routed to contributors, who's active now, a shared checklist and an
 activity timeline. Open it from the **Sprint** tab of the
-[Research Workspace](/docs/features/research#research-collaboration).
+[Prep Tools](/docs/features/research#research-collaboration).
 Each teammate keeps their own copy.
 
 ## Contribution Leaderboard [#contribution-leaderboard]
@@ -60,7 +60,7 @@ contributions, streak and badges. Filter by time range or category. Find it at
 ==Submit a card, summary, highlight, annotation, argument or refutation==, and
 see every contribution ranked by helpfulness with Like, Save, Endorse and
 comments. Open it from the **Rewards** tab of the
-[Research Workspace](/docs/features/research#research-collaboration).
+[Prep Tools](/docs/features/research#research-collaboration).
 
 ## Top Contributor Awards [#contributor-awards]
 
@@ -80,7 +80,7 @@ at **/research/cards/group-challenges**.
 ==Peer review for submitted cards before they go live==: draft, in review,
 changes requested, approved, published. Blocking comments must be resolved,
 and you can't approve your own card. Open it from the **Review** tab of the
-[Research Workspace](/docs/features/research#research-collaboration).
+[Prep Tools](/docs/features/research#research-collaboration).
 
 ## Task Inbox [#task-inbox]
 
@@ -88,7 +88,7 @@ and you can't approve your own card. Open it from the **Review** tab of the
 and ==a different contributor must verify it== before it counts. Includes
 reassign, priority, **My tasks** and a team capacity view. Open it from the
 **Routing** tab of the
-[Research Workspace](/docs/features/research#research-collaboration).
+[Prep Tools](/docs/features/research#research-collaboration).
 
 ## Team Collaboration Mode [#team-collaboration-mode]
 
@@ -96,7 +96,7 @@ reassign, priority, **My tasks** and a team capacity view. Open it from the
 status and assignees, plus an "active now" roster and an end-of-sprint
 retrospective download. Find it at **/research/cards/collaboration**.
 
-The **Topic Sprint** panel on the Research Workspace's **Sprint** tab also lists
+The **Topic Sprint** panel on the Prep Tools's **Sprint** tab also lists
 **Scheduled sessions**, ==synced to your account== when you're signed in. A
 link to one session ==opens that session==: the Sprint tab switches to its topic, opens **past sessions**
 if it has already happened, and outlines it. A session that isn't on this
@@ -196,7 +196,7 @@ it's written in the lists.
 ==Coaches and school administrators can claim their school's page== and then
 manage its teams, students and logo.
 
-1. Open **Settings → General → My school** and pick your school (or create it).
+1. Open **Settings → Debate Account → My school** and pick your school (or create it).
 2. Choose **Coach** or **School administrator**.
 3. Verify with a code sent to your school email (not Gmail or similar), or
    explain your connection.
@@ -225,6 +225,12 @@ address, such as **/rank/VCX** for Policy or **/rank/PARLI** for Parli, and
 come from Tabroom results and openCaselist; see
 [How Team Ratings Are Computed](/docs/features/ai-coach#bradley-terry-debate-rankings).
 
+- **Class year on team pages:** each HS debater shows an inferred year in school
+  (Freshman, Sophomore, Junior, or Senior) in muted gray under their name, from
+  how many prior rankings seasons they appear in (and Tabroom graduation year
+  when known). Admins can fill every current-season debater from **Admin →
+  Imports → Infer debater class years**.
+
 - **Division tables:** rank, places moved since last month's rankings (or the last available; blank when none is saved or the team was not ranked then), rating (0–10, with a plain-text Elite mark at 6.0 and Top, Legend and Perfect 10 badges at 7.5, 9.0 and 10.0), TOC bids, aff and
   neg win rates. Click any header to sort; the ⓘ explains each number.
 - **Schools tab:** schools ranked by a **Balanced** score that favors a
@@ -240,15 +246,20 @@ come from Tabroom results and openCaselist; see
   calculator.
 - **All time:** the first option in the season picker swaps the season for
   the greatest teams ever, as the whole page, in the event tab showing: the
-  **All seasons** NDT ranking for College Policy, or the high school
-  **Greatest of all time** top 100 for Forum, Individual (LD) and Policy.
-  The Teams/Schools toggle stays: **Schools** shows the all-time NDT schools
-  for College Policy and, for each high school event, the top 100 programs
-  of all time by the same program points as the Top 20 chart and school
-  pages. The high school team lists use the college list's weights, so
-  college counts for more: each debater's own NDT points in full, plus high
-  school finishes at half the college list's high school points (a TOC title
-  is 10 to an NDT title's 30) and 0.6× before 2000.
+  **All seasons** NDT ranking for College Policy, the high school
+  **Greatest of all time** top 100 for Forum, Individual (LD) and Policy, or
+  Parli's greatest NPDL teams and schools. The Teams/Schools toggle stays:
+  **Schools** shows program lists with **All time** and **Last decade** tabs
+  in every division, plus a **program momentum** score (−9 to +9) that
+  compares a 3-year EMA of each program's yearly strength share to its
+  all-time, 30-year and 10-year baselines. High school school pages also
+  show a **last 3 seasons** program-strength tile beside last decade and
+  all time. The high school team lists use the college list's weights, so
+  college counts for more: each debater's own verified college NDT points
+  (or a participation point when College Debate Results lists them), never a
+  partner placeholder, plus high school finishes at half the college list's
+  high school points (a TOC title is 10 to an NDT title's 30) and 0.6× before
+  2000.
   The link keeps it (`?season=all-time`).
 - **Event tabs:** College Policy, then HS Policy, Forum, Individual, then
   Parli.
@@ -256,8 +267,8 @@ come from Tabroom results and openCaselist; see
   National Parliamentary Debate League's national team and school rankings
   for a season, with ranks and ties as the league publishes them. It uses
   the same Teams/Schools toggle and season picker as the other events
-  (every season the league has published, 2017-18 on; there is no "All
-  time"), and the link keeps it (**/rank/PARLI**, `?by=schools` for
+  (every season the league has published, 2017-18 on, including **All
+  time**), and the link keeps it (**/rank/PARLI**, `?by=schools` for
   Schools). If a season can't be loaded, **Try again** asks for it once
   more.
 
@@ -307,10 +318,13 @@ plus last names (`/@strath-haven-yang-smith`), a school its short name
 (`/@michigan`).
 
 - **Team pages** show a record card per division, grouped stats, a radar
-  chart (with an optional school-average overlay), **Round videos**, then the
-  team's **Caselist** with metric tiles (round videos, full debates, one-side
-  entries), **Full debates** (Aff and Neg speech docs on both sides) above
-  standard one-side caselist rows, plus wiki cites.
+  chart (with an optional school-average overlay), **past seasons** for high
+  school teams still ranked this year (each finished season's rank and
+  rating among that field), **Round videos**, then the team's **Caselist**
+  with metric tiles (round videos, full debates, one-side entries), **Full
+  debates** (Aff and Neg each have a Read button — stored speech-doc text, not
+  merely both-side outlines) above standard one-side caselist rows, plus wiki
+  cites.
 - **Rating by month:** on the first rankings update of each month the site
   saves every team's rating and rank as that month's record, for good. Once a
   team has a saved month, its record card shows a small line of its rating
@@ -325,28 +339,32 @@ plus last names (`/@strath-haven-yang-smith`), a school its short name
   debate programs that have one; no tile otherwise), the claimed roster, a scrolling row of
   round videos, and a **Historical legend**: program strength by season,
   championships, and NDT, CEDA, TOC, NDCA, Barkley, Cal Invitational
-  (UC Berkeley) and Glenbrooks records. A high school's Championships card
-  counts its TOC, NDCA, Cal LD and PF, and Glenbrooks Policy, LD and PF
-  titles. Glenbrooks results the sources only imply are marked "probable".
-  Program strength scores NDCA, Cal and Glenbrooks finishes like TOC finishes
-  (a finalist as a runner-up), each in the season it belongs to. Every team
-  in the high school nationals list links to its team page.
+  (UC Berkeley) and Glenbrooks records. The season sidebar lists championship
+  finishes and each season's best ranked entries by **rank** (not TOC bid
+  counts). A high school's Championships card counts its TOC, NDCA, Cal LD and
+  PF, and Glenbrooks Policy, LD and PF titles. Glenbrooks results the sources
+  only imply are marked "probable". Program strength scores NDCA, Cal and
+  Glenbrooks finishes like TOC finishes (a finalist as a runner-up), each in
+  the season it belongs to. Every team in the high school nationals list links
+  to its team page.
 - College pages have an **All seasons** ranking of every NDT team and school
   since 1947; high school pages have a **Greatest of all time** list per
   event.
-- Turn off school logos or mascots in [Settings → Preferences](/settings/preferences).
+- Turn off school logos or mascots in [Settings → Interfaces](/settings?category=interfaces).
 
 #### Past-season team pages [#team-rankings-past-season-team-pages]
 
 ==College teams no longer ranked still get a page== from older sources
 (debatedata, NDT history, CEDA champions), at an address like
 `/@kansas-katz-robinson`. They show each season's rank and NDT and CEDA
-results, but no radar or simulator.
+results, but no radar or simulator. Each debatedata season links to that
+year's College Policy rankings (`/rank/NDT?season=2015`).
 
 High school teams no longer ranked get one too: any team a school page lists
 among a season's best entries (2015-16 on), or in its TOC, NDCA, Barkley, Cal
-or Glenbrooks finishes, even decades old. The page shows those seasons and
-a **National finishes** table.
+or Glenbrooks finishes, even decades old. The page shows those seasons (rank
+and rating) and a **National finishes** table. Teams still ranked in an
+active HS format keep the same past-seasons table on their current profile.
 
 ### Following a team or school [#team-rankings-following-a-team-or-school]
 
@@ -359,7 +377,7 @@ research, tournament results and monthly recaps to the **Following** filter of
 ==Pair any two ranked teams and see who the ratings favor==, on each side and
 in prelims or elims, with **Simulate 1,000 rounds per side**. Each team's
 rating blends the pair's own rating, each debater's other entries and the
-school's average; the recommended mix is one click. **Settings → General → My
+school's average; the recommended mix is one click. **Settings → Debate Account → My
 team** pre-fills your team, and every team profile has **Simulate vs. any
 ranked team**.
 
@@ -375,6 +393,7 @@ that fill in the debaters.
 | **Invited to collaborate on a file** | A contact shares a card or document with you |
 | **Invited to a debate** | Someone adds your email to a round and you don't have an account yet |
 | **Welcome** | An admin sends it to a list of addresses |
+| **Welcome + digest** | An admin sends welcome tools plus tip rounds and top files to a list |
 | **Coach features** | Written, not sent automatically yet |
 
 Registered users invited to a round get an in-app notification instead.

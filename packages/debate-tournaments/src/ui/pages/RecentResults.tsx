@@ -4,6 +4,7 @@ import { CalendarDays, ListOrdered, MapPin, Trophy } from "lucide-react";
 import { RECENT_RESULTS_DAYS, shortRangeDates, type PublishedRound, type ResultSet, type ResultsIndexEvent, type UpcomingTournament } from "../client";
 import { isElimRound } from "../bracket";
 import { ExpandableDetailRow, ExpandableGroupRow } from "../expandable-rows";
+import { FINAL_PLACES_PREVIEW_SHOWN, PlaceEntryLabel, placeOf, topPlacedRows } from "../final-places";
 import { Badge, Card } from "../primitives";
 import { ErrorNote, Loading, useApi, useTournaments } from "../shared";
 import { pickResultSets, topFormatEvents, topFormatLabel, type TopFormatEvent } from "../top-formats";
@@ -11,7 +12,6 @@ import { ElimBracket } from "./ElimBracket";
 import { ResultSetView } from "./ResultSetPage";
 
 /** Final places and speaker awards shown per event; the full lists are one click away on the results page. */
-const FINALS_SHOWN = 8;
 const SPEAKERS_SHOWN = 10;
 
 /** Columns in the table, for the rows that span it. */
@@ -232,14 +232,8 @@ function EventResults({ tournId, event, rounds }: { tournId: number; event: Resu
   );
 }
 
-const placeOf = (row: NonNullable<ResultSet["results"]>[number]) => row.place ?? (row.rank != null ? String(row.rank) : "");
-const placeNumber = (row: NonNullable<ResultSet["results"]>[number]) => {
-  const n = Number.parseInt(placeOf(row), 10);
-  return Number.isNaN(n) ? Number.POSITIVE_INFINITY : n;
-};
-
 function FinalPlaces({ set }: { set: ResultSet }) {
-  const rows = [...(set.results ?? [])].sort((a, b) => placeNumber(a) - placeNumber(b)).slice(0, FINALS_SHOWN);
+  const rows = topPlacedRows(set.results, FINAL_PLACES_PREVIEW_SHOWN);
   return (
     <div>
       <h4 className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -250,11 +244,7 @@ function FinalPlaces({ set }: { set: ResultSet }) {
         {rows.map((row, i) => (
           <li key={row.Entry?.id ?? i} className="flex gap-2">
             <span className="w-6 shrink-0 text-right tabular-nums text-muted-foreground">{placeOf(row)}</span>
-            <span className="min-w-0 truncate">
-              <span className="font-medium">{row.Entry?.code}</span>
-              {row.Entry?.name && row.Entry.name !== row.Entry.code ? <span className="text-muted-foreground"> {row.Entry.name}</span> : null}
-              {row.School?.name ? <span className="text-muted-foreground"> · {row.School.name}</span> : null}
-            </span>
+            <PlaceEntryLabel row={row} />
           </li>
         ))}
       </ol>
@@ -263,7 +253,7 @@ function FinalPlaces({ set }: { set: ResultSet }) {
 }
 
 function SpeakerAwards({ set }: { set: ResultSet }) {
-  const rows = [...(set.results ?? [])].sort((a, b) => placeNumber(a) - placeNumber(b)).slice(0, SPEAKERS_SHOWN);
+  const rows = topPlacedRows(set.results, SPEAKERS_SHOWN);
   return (
     <div>
       <h4 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Speaker awards</h4>

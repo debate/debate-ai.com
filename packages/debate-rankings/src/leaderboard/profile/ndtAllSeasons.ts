@@ -41,6 +41,7 @@
  */
 
 import type { NdtSchoolHistory } from "../../sync/ndt-school-history"
+import { latestProgramMomentum, type ProgramMomentum } from "../../program-momentum"
 import { findNdtSchoolHistory, profileSlug } from "./rankingProfileHelpers"
 import { rankingPoints, speakerPoints, STRENGTH_WEIGHTS } from "./programStrength"
 import { TOC_HISTORY, type TocPlace, type TocResult } from "../../sync/toc-champions"
@@ -158,6 +159,12 @@ export interface NdtPointsRow {
   highSchool?: NdtHighSchoolResult[]
   /** A school row's {@link NdtMomentum}; teams and debaters have none. */
   momentum?: NdtMomentum
+  /**
+   * Program momentum (−9..+9) from share-normalized yearly NDT points
+   * ({@link module:program-momentum}); school rows only, omitted when history
+   * is too short. Distinct from {@link momentum}'s 1·3·10 averages.
+   */
+  programMomentum?: ProgramMomentum
 }
 
 /** The high school national championships a college debater's results come from. */
@@ -315,6 +322,14 @@ export interface NdtAllSeasonsTable {
    */
   debaters: NdtPointsRow[]
   schools: NdtPointsRow[]
+  /**
+   * Schools re-ranked by points over the last decade window
+   * ({@link decadeFrom} through the latest scored season). Same rows as
+   * {@link schools} with totals for that span; order is decade points.
+   */
+  decadeSchools: NdtPointsRow[]
+  /** First season year of {@link decadeSchools}. */
+  decadeFrom: number
 }
 
 /** `"Kieran Lawless & Zidao Wang (Rank: 11 )"` → `"Kieran Lawless & Zidao Wang"`. */
@@ -491,8 +506,15 @@ export function buildNdtAllSeasons(
   const seasons = [...new Set([...schoolSeasons.values()].flatMap((points) => [...points].filter(([, value]) => value > 0).map(([year]) => year)))].sort(
     (a, b) => a - b,
   )
+  const pointsTable = new Map<string, Map<number, number>>()
+  for (const [row, points] of schoolSeasons) pointsTable.set(row.school, points)
+  const programMomentumBySchool = latestProgramMomentum(pointsTable)
+  const latestYear = seasons.at(-1) ?? 0
+  const decadeFrom = latestYear ? latestYear - 9 : 0
   for (const row of schools) {
     row.momentum = ndtMomentum(schoolSeasons.get(row)!, seasons, currentSeasonCounted ? currentSeason!.year : null)
+    const programMomentum = programMomentumBySchool.get(row.school)
+    if (programMomentum) row.programMomentum = programMomentum
   }
 
   const finish = (rows: NdtPointsRow[]) => {
@@ -607,11 +629,26 @@ export function buildNdtAllSeasons(
     return row
   })
 
+  const finishedSchools = finish(schools)
+  const decadeSchools = finish(
+    schools
+      .map((row) => {
+        const points = schoolSeasons.get(row)!
+        let total = 0
+        for (const [year, value] of points) if (year >= decadeFrom && year <= latestYear) total += value
+        if (total <= 0) return null
+        return { ...row, total }
+      })
+      .filter((row): row is NdtPointsRow => row !== null),
+  )
+
   return {
     teams: finish(withSides),
     strictTeams: teamRows,
     debaters: finish(debaterRows.filter((row) => row.total > 0)),
-    schools: finish(schools),
+    schools: finishedSchools,
+    decadeSchools,
+    decadeFrom,
   }
 }
 

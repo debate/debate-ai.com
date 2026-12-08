@@ -6,10 +6,11 @@
  * `localStorage` (~5 MB) cannot hold the library, so this lives in IndexedDB
  * (a gigabyte-scale quota, durable across sessions) instead. Two shapes:
  *
- *  - **index-only** — the capped catalogue (`GET /api/topic-starters`), kept
- *    on every device so the sidebar tree renders without a network round trip.
+ *  - **index-only** — the lean capped catalogue (`GET /api/topic-starters`),
+ *    metadata without file bodies, kept on every device so the sidebar tree
+ *    renders without a network round trip. Bodies load on open via by-path.
  *  - **full** — every published item with its content
- *    (`GET /api/topic-starters/all`), about 60 MB. Pulled once, in the
+ *    (`GET /api/topic-starters/all`, paged), about 60 MB. Pulled once, in the
  *    background, when the browser extension is installed (its unlimited
  *    storage quota backs the copy); after that any file opens instantly,
  *    even offline.
@@ -239,7 +240,9 @@ export function isExtensionInstalled(): Promise<boolean> {
 }
 
 /** Pull the entire published library into the local cache, in the background.
- * Resolves once the last row is stored; failures are reported to the caller.
+ * Walks the paged bulk export (`?after=` / `nextAfter`) so the Worker never
+ * materializes the whole ~60 MB library in one response. Resolves once the
+ * last row is stored; failures are reported to the caller.
  */
 export async function downloadFullTopicStarterLibrary({
   fetchImpl = fetch,
@@ -248,11 +251,25 @@ export async function downloadFullTopicStarterLibrary({
   fetchImpl?: typeof fetch
   version?: string
 } = {}): Promise<void> {
-  const res = await fetchImpl("/api/topic-starters/all")
-  if (!res.ok) throw new Error(`topic starter bulk export failed (${res.status})`)
-  const body = (await res.json()) as { items?: unknown }
-  const items = Array.isArray(body.items) ? body.items : []
-  await replaceCachedItems(items as TopicStarterItem[])
+  const collected: TopicStarterItem[] = []
+  let after = 0
+  for (;;) {
+    const url = after > 0 ? `/api/topic-starters/all?after=${after}` : "/api/topic-starters/all"
+    const res = await fetchImpl(url)
+    if (!res.ok) throw new Error(`topic starter bulk export failed (${res.status})`)
+    const body = (await res.json()) as { items?: unknown; nextAfter?: unknown }
+    const page = Array.isArray(body.items) ? (body.items as TopicStarterItem[]) : []
+    collected.push(...page)
+    const next =
+      typeof body.nextAfter === "number" && Number.isFinite(body.nextAfter)
+        ? Math.floor(body.nextAfter)
+        : null
+    // Stop on a missing/empty page or a non-advancing cursor (defends against
+    // a buggy server looping the same `after`).
+    if (next == null || page.length === 0 || next <= after) break
+    after = next
+  }
+  await replaceCachedItems(collected)
   await setCachedVersion(version)
 }
 

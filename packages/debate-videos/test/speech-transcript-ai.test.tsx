@@ -52,6 +52,15 @@ describe("speech segmentation prompt", () => {
     expect(SPEECH_SEGMENTATION_SYSTEM_PROMPT).toContain("1AX is the cross-ex of the 1AC");
   });
 
+  it("lists NSDA Big Questions speeches and prep, and asks for implied ends", () => {
+    for (const name of ["AC", "NC", "Q1", "ARb", "NRb", "Q2", "ACons", "NCons", "ARat", "NRat"]) {
+      expect(SPEECH_SEGMENTATION_SYSTEM_PROMPT).toContain(name);
+    }
+    expect(SPEECH_SEGMENTATION_SYSTEM_PROMPT).toContain("Big Questions");
+    expect(SPEECH_SEGMENTATION_SYSTEM_PROMPT).toContain("~3 min prep per side");
+    expect(SPEECH_SEGMENTATION_SYSTEM_PROMPT).toContain("end is implied");
+  });
+
   it("sends the whole caption track as timestamped lines", () => {
     const prompt = buildSpeechSegmentationPrompt({
       captions: [

@@ -106,24 +106,80 @@ function country(value: unknown): string | null {
 }
 
 /**
+ * Headers the Worker stamps from the pristine inbound `request.cf` before
+ * vinext rebuilds the Request for App Router. Clients cannot usefully spoof
+ * them: the Worker overwrites or deletes each one on every fetch.
+ *
+ * @see apps/debate-web/worker/index.ts `stampVisitorLocationHeaders`
+ */
+export const TRUSTED_VISITOR_LOCATION_HEADERS = {
+  city: "x-debate-visitor-city",
+  region: "x-debate-visitor-region",
+  country: "x-debate-visitor-country",
+  latitude: "x-debate-visitor-latitude",
+  longitude: "x-debate-visitor-longitude",
+  timezone: "x-debate-visitor-timezone",
+} as const;
+
+/**
+ * Whether `cf` looks like real edge metadata (not an empty `{}` from local
+ * wrangler). Used so we only fall through to spoofable `cf-*` headers when the
+ * request actually came through Cloudflare's edge.
+ */
+function hasEdgeAttestation(cf: RequestCfProperties | undefined): boolean {
+  if (!cf) return false;
+  return (
+    typeof (cf as { colo?: unknown }).colo === "string" ||
+    typeof (cf as { asn?: unknown }).asn === "number" ||
+    typeof (cf as { httpProtocol?: unknown }).httpProtocol === "string" ||
+    typeof cf.city === "string" ||
+    typeof cf.country === "string"
+  );
+}
+
+/**
  * Reads the visitor's coarse location off an inbound request.
  *
- * `request.cf` wins where it exists; the `cf-*` headers fill in field by field
- * (not all-or-nothing), since a deployment can have the managed transform on
- * while some `cf` fields are still absent. Never throws: a request with no
- * Cloudflare metadata at all resolves to {@link EMPTY_VISITOR_LOCATION}.
+ * Order of trust:
+ * 1. Worker-stamped `x-debate-visitor-*` headers (copied from pristine `cf`)
+ * 2. `request.cf` when the object carries edge attestation
+ * 3. Managed-transform `cf-*` headers only when edge attestation is present
+ *    (so a bare client-supplied `cf-ipcity: New York City` is ignored)
+ *
+ * Never throws: a request with no Cloudflare metadata at all resolves to
+ * {@link EMPTY_VISITOR_LOCATION}.
  */
 export function readVisitorLocation(request: Request): VisitorLocation {
   const cf = readCf(request);
   const header = (name: string) => request.headers.get(name);
+  const trusted = TRUSTED_VISITOR_LOCATION_HEADERS;
+  const edge = hasEdgeAttestation(cf);
 
   return {
-    city: text(cf?.city) ?? text(header("cf-ipcity")),
-    region: text(cf?.region) ?? text(header("cf-region")),
-    country: country(cf?.country) ?? country(header("cf-ipcountry")),
-    latitude: coordinate(cf?.latitude, 90) ?? coordinate(header("cf-iplatitude"), 90),
-    longitude: coordinate(cf?.longitude, 180) ?? coordinate(header("cf-iplongitude"), 180),
-    timezone: text(cf?.timezone) ?? text(header("cf-timezone")),
+    city:
+      text(header(trusted.city)) ??
+      text(cf?.city) ??
+      (edge ? text(header("cf-ipcity")) : null),
+    region:
+      text(header(trusted.region)) ??
+      text(cf?.region) ??
+      (edge ? text(header("cf-region")) : null),
+    country:
+      country(header(trusted.country)) ??
+      country(cf?.country) ??
+      (edge ? country(header("cf-ipcountry")) : null),
+    latitude:
+      coordinate(header(trusted.latitude), 90) ??
+      coordinate(cf?.latitude, 90) ??
+      (edge ? coordinate(header("cf-iplatitude"), 90) : null),
+    longitude:
+      coordinate(header(trusted.longitude), 180) ??
+      coordinate(cf?.longitude, 180) ??
+      (edge ? coordinate(header("cf-iplongitude"), 180) : null),
+    timezone:
+      text(header(trusted.timezone)) ??
+      text(cf?.timezone) ??
+      (edge ? text(header("cf-timezone")) : null),
   };
 }
 

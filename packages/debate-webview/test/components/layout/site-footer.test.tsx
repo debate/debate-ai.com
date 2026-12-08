@@ -72,8 +72,8 @@ describe("SiteFooter", () => {
       ["Introduction", "/docs"],
       ["Strategy Lectures", "/lectures"],
       ["Debate AI Journal", "/journal"],
-      ["Debate Resources", "/docs/debate-basics/debate-resource-links"],
-      ["Features", "/docs/features/app-ui"],
+      ["Learning Resources", "/docs/debate-basics/debate-resource-links"],
+      ["Help Guide", "/docs/features/app-ui"],
       ["Topics", "/docs/topics/policy-topics"],
     ]);
     expect(learning).toContain('href="/docs" target="_self"');
@@ -92,6 +92,7 @@ describe("SiteFooter", () => {
     expect(learning).toContain('href="/journal" target="_self"');
     expect(html.match(/Debate AI Journal/g)).toHaveLength(1);
     expect(html).not.toContain("Overview Home");
+    expect(html).not.toContain("Journal of Argument Intelligence");
     const journal = learning.match(/<a [^>]*href="\/journal"[^>]*>/)?.[0] ?? "";
     expect(journal).toContain("text-sm");
     expect(journal).toContain("text-muted-foreground");
@@ -118,7 +119,7 @@ describe("SiteFooter", () => {
 
     expect(legal).toContain('href="/legal/terms"');
     expect(legal).toContain('href="/legal/privacy"');
-    expect(legal).toContain('href="/docs"');
+    expect(legal).toContain('href="/docs/features"');
     expect(legal).toContain(`href="mailto:${APP_EMAIL}"`);
   });
 
@@ -141,7 +142,14 @@ describe("SiteFooter", () => {
   });
 
   it("keeps the footer compact: tight padding before the wordmark and the link columns", () => {
-    expect(html).toContain("px-4 py-6 sm:px-6");
+    // Less middle gap, more right inset so Debates / Research / Learning sit farther left.
+    expect(html).toContain("pl-4 pr-8 py-6 sm:pl-6 sm:pr-12");
+    expect(html).toContain("lg:gap-6");
+    expect(html).toContain("gap-x-6");
+    expect(html).toContain("lg:gap-x-8");
+    expect(html).not.toContain("px-4 py-6 sm:px-6");
+    expect(html).not.toContain("lg:gap-12");
+    expect(html).not.toContain("lg:gap-x-12");
     expect(html).not.toContain("py-12");
   });
 
@@ -175,7 +183,7 @@ describe("SiteFooter", () => {
     const legal = html.match(/<nav aria-label="Legal">[\s\S]*?<\/nav>/)?.[0] ?? "";
     expect(legal).toMatch(/href="\/legal\/terms"[^>]*>[\s\S]*Terms<\/a>/);
     expect(legal).toMatch(/href="\/legal\/privacy"[^>]*>[\s\S]*Privacy<\/a>/);
-    expect(legal).toContain('href="/docs" target="_self"');
+    expect(legal).toContain('href="/docs/features" target="_self"');
     expect(legal).toContain(`href="mailto:${APP_EMAIL}"`);
     expect(legal).not.toContain('target="_blank"');
     expect(html).not.toMatch(/aria-label="(Terms|Privacy)"/);
@@ -201,13 +209,13 @@ describe("SiteFooter", () => {
     const order = [
       at(">Terms</a>"),
       at(">Privacy</a>"),
-      at('href="/docs"'),
+      at('href="/docs/features"'),
       at(`href="mailto:${APP_EMAIL}"`),
     ];
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((p, q) => p - q)).toEqual(order);
     expect(legal).toMatch(/<a [^>]*href="mailto:support@debate-ai.com"[^>]*>[\s\S]*Support<\/a>/);
-    expect(legal).toMatch(/<a [^>]*href="\/docs"[^>]*>[\s\S]*Docs<\/a>/);
+    expect(legal).toMatch(/<a [^>]*href="\/docs\/features"[^>]*>[\s\S]*Docs<\/a>/);
     expect(legal).not.toContain(">Email<");
     expect(html).not.toContain(">Email<");
   });
@@ -249,12 +257,14 @@ describe("SiteFooter", () => {
   it("shows the Site links and YouTube as a single row of labelled icon buttons", () => {
     const site = html.match(/<nav aria-label="Site"[^>]*>[\s\S]*?<\/nav>/)?.[0] ?? "";
     expect(site).toContain("<svg");
-    for (const name of ["Docs", "Github", "Support", "Reddit", "YouTube"]) {
+    // Docs lives in the legal row, not the social icon row.
+    expect(site).not.toContain(`aria-label="Docs"`);
+    for (const name of ["Github", "Support", "Reddit", "YouTube"]) {
       expect(site).toContain(`aria-label="${name}" title="${name}"`);
       // Icons only: the name is not printed as visible text.
       expect(site).not.toContain(`<span>${name}</span>`);
     }
-    expect(site.match(/<li>|<li /g)).toHaveLength(6);
+    expect(site.match(/<li>|<li /g)).toHaveLength(5);
     expect(site).toContain('href="https://www.youtube.com/@agents_dev_vids"');
   });
 

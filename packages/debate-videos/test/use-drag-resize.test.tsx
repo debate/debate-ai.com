@@ -107,6 +107,18 @@ describe("useDragResize initial state", () => {
       playerWidth: null,
     });
   });
+
+  it("clears a free-drag placement so the next float starts from the default corner", async () => {
+    const hook = await renderHook();
+    await act(async () => hook.current.startDrag(150, 80));
+    await mouseMove(250, 180);
+    await mouseUp();
+    expect(hook.current.position).not.toBeNull();
+
+    await act(async () => hook.current.resetPlacement());
+    expect(hook.current.position).toBeNull();
+    expect(hook.current.playerWidth).toBeNull();
+  });
 });
 
 describe("dragging", () => {

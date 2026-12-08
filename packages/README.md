@@ -34,8 +34,9 @@ tools.
 
 Package name `debate-community`. Community and contributor-progress panels: contribution
 leaderboard, news stream, contributor awards, daily best card, progress unlocks, quest
-streaks, and daily quests. Split out of `debate-card-search` alongside
-`debate-search-evidence` and `debate-team-collaboration`, and depends on both.
+streaks, daily quests, and Debater Level XP (including extension article-read awards).
+Split out of `debate-card-search` alongside `debate-search-evidence` and
+`debate-team-collaboration`, and depends on both.
 
 ## debate-editor
 
@@ -44,24 +45,17 @@ ProseMirror engine, Verbatim `.docx` interop (lossless round-trip, encrypted-fil
 decryption, the native `.cmir` format, the `cardmirror-read` headless CLI/MCP server), and
 a React editor shell sized for the site's speech-doc and `/reason-editor` surfaces.
 
-Its engine is assembled from the vendored CardMirror package `debate-editor-cm`
-(`@debate-ai/cardmirror`), `patches/debate-ai.patch`, and `overlay/` into a committed
-`src/` (font binaries git-ignored) so Codecov can map executed lines. `upstream.json`
-pins the upstream commit; `bun run assemble` / `scripts/sync-upstream.mjs` refreshes
-`src/`, `bun run sync-upstream:save` records edits made in `src/`, and
-`bun run sync-upstream` rebases onto a newer vendored commit.
-
-## debate-editor-cm (`@debate-ai/cardmirror`)
-
-`debate-editor-cm` is the vendored [CardMirror](https://github.com/ant981228/cardmirror)
-source (also forked as [debate/debate-editor](https://github.com/debate/debate-editor)),
-committed in-tree as workspace package `@debate-ai/cardmirror`. It used to be a git
-submodule; ingesting it removed the external checkout. `debate-editor` is its adapter:
-the former `debate-editor-cm-adapter` package was merged into it, so Debate Editor's
-schema, `.docx` import/export and native `.cmir` format, plus `importDocx(file)`,
-`exportDocxBlob(doc)`, `outlineOf(doc)` and `cardsOf(doc)`, all come from
-`@debate-ai/editor/engine`. Codecov reports `packages/debate-editor-cm/src/**` under the
-`debate-editor-cm` component.
+Its engine is assembled from vendored CardMirror at
+`packages/debate-editor/vendor/cardmirror` (formerly the standalone
+`debate-editor-cm` / `@debate-ai/cardmirror` workspace package),
+`patches/debate-ai.patch`, and `overlay/` into a committed `src/` (font binaries
+git-ignored) so Codecov maps executed lines to one package folder.
+`upstream.json` pins the upstream commit; `bun run assemble` /
+`scripts/sync-upstream.mjs` refreshes `src/`, `bun run sync-upstream:save`
+records edits made in `src/`, and `bun run sync-upstream` rebases onto a newer
+vendored commit. The former `debate-editor-cm-adapter` helpers
+(`importDocx`, `exportDocxBlob`, `outlineOf`, `cardsOf`) live on
+`@debate-ai/editor/engine`.
 
 ## debate-emails
 
@@ -99,8 +93,8 @@ bridge, palette, and scoped styles here.
 
 Package name `debate-help-docs`. The Debate AI documentation site, built on the Fumadocs
 starter template. Publishes the product's feature pages (`content/docs/features/`) as a searchable
-docs site at `/docs`, and the developer docs (`dev-docs/`) as a second, separate and unlisted docs
-site at `/docs/dev`. The web
+docs site at `/docs`, and the developer docs (`dev-docs/`) as a second, separate docs
+site at [`/docs/dev`](https://debate-ai.com/docs/dev). The web
 app mounts its route modules at `app/docs` and compiles its MDX in the app's own Vite build, so it is
 served at [debate-ai.com/docs](https://debate-ai.com/docs) rather than deployed on its own.
 Depends on `debate-editor` only for its read-aloud voice client (`@debate-ai/editor/read-voice`),
@@ -110,12 +104,13 @@ page **Flow chart** (`@debate-ai/videos/page-flow-chart`, lazy-loaded).
 ## debate-help-docs/dev-docs
 
 Not a package: a folder of `debate-help-docs`, compiled as its own Fumadocs collection and served
-as a separate, unlisted docs site at `/docs/dev` (not linked from the site, not in the sitemap,
-`noindex`). Sections: setup and deployment (local development, D1 schema, Cloudflare deploy,
-every environment variable, scheduled jobs), a column-by-column reference for every database
-table (the app's Drizzle schema and the Tabroom tables), a page per package (its README plus a
-dependency graph and file tree scanned from the source at build time, with code-tree-graph's
-views vendored into `components/code-graph/`), and the feature internals notes.
+as a separate docs site at [`/docs/dev`](https://debate-ai.com/docs/dev) (linked from the user docs
+nav, docs home, and README; left out of the sitemap and `noindex`). Sections: setup and deployment
+(local development, D1 schema, Cloudflare deploy, every environment variable, scheduled jobs), a
+column-by-column reference for every database table (the app's Drizzle schema and the Tabroom
+tables), a page per package (its README plus a dependency graph and file tree scanned from the
+source at build time, with code-tree-graph's views vendored into `components/code-graph/`), and the
+feature internals notes.
 
 ## debate-practice-drills
 
@@ -186,6 +181,11 @@ rating in its own format's rankings, and past-season college policy tables (2009
 scraped from debatedata.weebly.com (`college-history.ts`). Site additions live here so the
 submodule never diverges from upstream.
 
+Team pages show an inferred HS class year (Freshman / Sophomore / Junior /
+Senior) in muted gray under each debater's name from prior Extinction.GG
+seasons (`hs-class-year.ts`); admins bulk-fill guesses from Imports via
+`/api/admin/hs-class-year-sync`.
+
 The rankings UI lives here too, under its own entry point `@debate-ai/rankings/leaderboard`
 (the root stays React-free for the Worker): the `/practice/rankings` leaderboard, team and school
 profile pages, the matchup simulator, team labels and school logos, follows, "my ranked
@@ -204,9 +204,10 @@ embeds videos stays in `debate-webview`.
 
 Package name `@debate-ai/reading-mode`. The host-independent half of the browser extension's reading
 mode: marking passages (`highlights`), the Ask / Questions prompts and reply parsing
-(`questions`, each host passes its own model call), and loading a section's rendered pages as one
-document (`sections`). No dependencies; used by the browser extension's article panel and by
-`debate-help-docs`' Synergy Slayer "Questions" and Reading mode.
+(`questions`, each host passes its own model call), loading a section's rendered pages as one
+document (`sections`), and Flesch readability / difficulty (`readability`) shared with docs Doc
+Metrics and extension article-read XP. No dependencies; used by the browser extension's article
+panel and by `debate-help-docs`' Synergy Slayer "Questions" and Reading mode.
 
 ## debate-reason-docs
 
@@ -248,8 +249,10 @@ Package name `debate-research-evidence`. The evidence card research interface (s
 result list, card content viewer with a source-article reader that pulls a card's full
 article through qwksearch, research and AI-analysis sidebars) plus the shared
 evidence/argument library, LLM card scoring, revision incentives, review queue, and topic
-coverage dashboard. The foundation that `debate-contributor-progress` and
-`debate-team-collaboration` split off from and still build on.
+coverage dashboard. It also classifies cards into source types/outlets for `/source/{slug}`
+browse pages (`nytimes`, `slate`, `books`, `journals`). The foundation that
+`debate-contributor-progress` and `debate-team-collaboration` split off from and still
+build on.
 
 Also holds what used to be `debate-data-sync`'s caselist and account-sync halves:
 the openCaselist bulk-archive sync and CLIs (`src/caselist/`), the tool-record account sync

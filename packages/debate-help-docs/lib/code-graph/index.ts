@@ -36,10 +36,12 @@ const IGNORE_BY_PACKAGE: Record<string, string[]> = {
 
 /** Upstream / optional local clones — not covered by the package code graphs. */
 const SKIP_CODE_GRAPH = new Set([
-  // Vendored CardMirror (`@debate-ai/cardmirror`); graphs live under debate-editor.
-  "debate-editor-cm",
   "debate-rankings-sync-data",
+  // Vendored Tabroom API subset (`@debate-ai/tabroom`); formerly debate-tournaments-tabroom.
+  "debate-tabroom",
   "debate-tournaments-tabroom",
+  // Vendored Kuest prediction-market engine; graphs live under debate-predictions.
+  "kuest-prediction-market",
 ]);
 
 /** A package the dev docs draw a code graph for. */
@@ -53,8 +55,9 @@ export interface CodeGraphPackage {
 /**
  * Every workspace package under `packagesRoot` that the dev docs cover: the
  * ones published as `@debate-ai/*`. Upstream trees
- * (`debate-editor-cm` vendored CardMirror, `debate-rankings-sync-data`, and an
- * optional local `debate-tournaments-tabroom` clone) are not ours and are left out.
+ * (`debate-rankings-sync-data` and an optional local
+ * `debate-tournaments-tabroom` clone) are not ours and are left out. CardMirror
+ * upstream lives under `debate-editor/vendor/cardmirror` (not a workspace).
  */
 export function listCodeGraphPackages(packagesRoot: string): CodeGraphPackage[] {
   const result: CodeGraphPackage[] = [];

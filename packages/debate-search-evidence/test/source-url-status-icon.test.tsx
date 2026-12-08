@@ -34,6 +34,13 @@ function result(overrides: Partial<SearchResult> = {}): SearchResult {
 const card = (r: SearchResult) => renderToStaticMarkup(<SearchResultCard result={r} isSelected={false} onClick={() => {}} />)
 
 describe("source link status", () => {
+  it("does not draw a coloured side border on result rows", () => {
+    const html = card(result({ category: "DA" }))
+    // Category badges may still use rose; the left accent bar is what we dropped.
+    expect(html).not.toContain("w-1 shrink-0")
+    expect(html).not.toMatch(/class="[^"]*w-1 shrink-0[^"]*bg-rose-500/)
+  })
+
   it("shows on a result whether its source link works", () => {
     const html = card(result({ sourceUrl: "https://example.org/a", urlCheck: { status: "valid", statusCode: 200 } }))
     expect(html).toContain('data-status="valid"')

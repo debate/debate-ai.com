@@ -10,7 +10,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../ui/primitives/collapsible"
 import type { EbbFlowToolAction } from "@debate-ai/flow-ebb"
 import { EbbFlowToolsMenu } from "./EbbFlowToolsMenu"
-import { FlowToolsMenu } from "./FlowToolsMenu"
 import { LiveRoundGroup } from "./LiveRoundGroup"
 import { WebcamRoomPanel } from "../webcam/WebcamRoomPanel"
 import { RoundTimerPanel } from "./RoundTimerPanel"
@@ -237,7 +236,6 @@ export function FlowPageSidebar({
             </TooltipContent>
           </Tooltip>
 
-          <FlowToolsMenu currentFlow={currentFlow} />
           <EbbFlowToolsMenu onAction={onEbbToolAction} />
           <SidebarSectionsMenu
             sections={sections}

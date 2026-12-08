@@ -2,11 +2,12 @@
  * The Topic Starters file index: every published row's name and place in the
  * tree, with no file content.
  *
- * The browsable catalogue (`GET /api/topic-starters`) carries each file's
- * content, so it is capped at 100 rows. The index is the opposite trade:
- * names only, for the whole library, small enough (a few hundred KB at most)
- * to keep in `localStorage`. The server rebuilds it once a day (the daily
- * cron) and after every applied catalogue edit, and serves it from
+ * The browsable catalogue (`GET /api/topic-starters`) is also metadata-only
+ * (capped at 100 rows, marked `indexOnly`) — selecting `.cmir` bodies there
+ * OOMed the Worker. The file index is the whole-library trade: names only,
+ * every published row, small enough (a few hundred KB at most) to keep in
+ * `localStorage`. The server rebuilds it once a day (the daily cron) and
+ * after every applied catalogue edit, and serves it from
  * `GET /api/topic-starters/file-index`.
  *
  * On the client the sidebar paints the tree straight from the stored copy —

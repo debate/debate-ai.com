@@ -7,15 +7,17 @@ import {
   scheduleDockIdlePrefetch,
 } from "../../../src/lib/nav/dock-idle-prefetch"
 
-const HREFS = ["/videos", "/research/cards", "/debate", "/practice/debates", "/research/docs"]
+const HREFS = ["/videos", "/research/cards", "/debate", "/research/docs"]
 
 describe("dockIdlePrefetchTargets", () => {
   it("skips the page on screen and the heavy routes", () => {
     expect(dockIdlePrefetchTargets(HREFS, "/debate")).toEqual(["/videos", "/research/cards"])
   })
 
-  it("never warms the practice stack from another page", () => {
-    expect(dockIdlePrefetchTargets(HREFS, "/research/cards")).not.toContain("/practice/debates")
+  it("never warms the practice stack even when listed", () => {
+    expect(
+      dockIdlePrefetchTargets([...HREFS, "/practice/debates"], "/research/cards"),
+    ).not.toContain("/practice/debates")
   })
 
   it("treats a page under a destination as that destination", () => {

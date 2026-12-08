@@ -204,6 +204,10 @@ describe("WatchTeamStats", () => {
     // The actual decision waits for Reveal decision (watch-matchup-reveal.test.tsx).
     expect(both).toContain("Reveal decision");
     expect(both).not.toContain("the favorite won");
+    // Sidebar cards keep rank, rating and win rates — not deviation or match count.
+    expect(both).toContain("Rating");
+    expect(both).not.toContain("Deviation");
+    expect(both).not.toContain(">Matches<");
 
     const one = [...round] as VideoType;
     one[10] = "Nobody ZZ";

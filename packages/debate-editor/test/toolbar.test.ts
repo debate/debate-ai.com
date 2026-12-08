@@ -123,24 +123,24 @@ describe("style section", () => {
     [...section().querySelectorAll(`#${panel} button`)].map((b) => `${b.id}:${b.textContent}`);
 
   it("deals the structural styles column by column into a 3 x 2 grid", () => {
-    // grid-auto-flow: column over 3 columns -> Pocket / Hat / Analytic over Tag / Block / Undertag.
+    // grid-auto-flow: column over 3 columns -> Pk / Ht / An over Tg / Bl / Ut.
     expect(ids("formatting-panel")).toEqual([
-      "style-pocket-btn:Pocket",
-      "style-tag-btn:Tag",
-      "style-hat-btn:Hat",
-      "style-block-btn:Block",
-      "style-analytic-btn:Analytic",
-      "style-undertag-btn:Undertag",
+      "style-pocket-btn:Pk",
+      "style-tag-btn:Tg",
+      "style-hat-btn:Ht",
+      "style-block-btn:Bl",
+      "style-analytic-btn:An",
+      "style-undertag-btn:Ut",
     ]);
   });
 
   it("deals the inline marks column by column into a 2 x 2 grid", () => {
-    // Cite / Emphasis over Underline / Clear.
+    // Ci / Em over Ul / Cl.
     expect(ids("cite-panel")).toEqual([
-      "cite-btn:Cite",
-      "underline-btn:Underline",
-      "emphasis-btn:Emphasis",
-      "normal-btn:Clear",
+      "cite-btn:Ci",
+      "underline-btn:Ul",
+      "emphasis-btn:Em",
+      "normal-btn:Cl",
     ]);
   });
 
@@ -150,11 +150,12 @@ describe("style section", () => {
     }
   });
 
-  it("fills each grid cell with a labelled, row-high button", () => {
+  it("fills each grid cell with a narrow, row-high button", () => {
     for (const b of section().querySelectorAll<HTMLButtonElement>("button")) {
       const classes = b.className.split(/\s+/);
-      expect(classes, `#${b.id}`).toEqual(expect.arrayContaining(["h-full", "w-full"]));
+      expect(classes, `#${b.id}`).toEqual(expect.arrayContaining(["h-full", "w-full", "min-w-0", "px-0.5"]));
       expect(classes, `#${b.id}`).not.toContain("h-7");
+      expect(classes, `#${b.id}`).not.toContain("px-1.5");
     }
   });
 });
@@ -221,6 +222,13 @@ describe("two-row toolbar stylesheet", () => {
     expect(css).toMatch(/\.ribbon-cite-panel\s*\{[^}]*padding-left:\s*0\.25rem/);
     expect(css).toMatch(/\.ribbon-cite-panel\s*\{[^}]*margin-left:\s*0/);
     expect(css).toMatch(/\.ribbon-cite-panel\s*\{[^}]*border-left:\s*1px solid/);
+  });
+
+  it("keeps the format/mark buttons narrow (two-letter codes, tight padding)", () => {
+    expect(css).toMatch(/\.formatting-panel-btn\[[^{]*\{[^}]*min-width:\s*1\.35rem/);
+    expect(css).toMatch(/\.formatting-panel-btn\[[^{]*\{[^}]*padding-inline:\s*0\.15rem/);
+    expect(css).toMatch(/\.formatting-panel-btn\[[^{]*\{[^}]*font-size:\s*0\.6875rem/);
+    expect(css).not.toMatch(/\.formatting-panel-btn\[[^{]*\{[^}]*min-width:\s*3\.75rem/);
   });
 
   it("no longer flattens the style grids into one row of the generic panel rule", () => {

@@ -10,6 +10,7 @@ import {
 import {
   channelsToUpdate,
   channels,
+  MOCK_TRIAL_LECTURE_PLAYLISTS,
   MOCK_TRIAL_PLAYLISTS,
   ROUNDS_FILES,
   publishedAfter,
@@ -26,6 +27,7 @@ import {
   MOCK_TRIAL_LECTURE_CATEGORY,
   classifyLecture,
   forcedLectureCategory,
+  isMockTrialRound,
 } from "@debate-ai/videos/src/data/lecture-classifier";
 import { isRound } from "./parsers/video-classifier";
 
@@ -99,7 +101,8 @@ export async function syncYouTubeVideos() {
   console.log("Starting video sync...");
 
   const allVideos: any[] = [];
-  const mockTrialPlaylistIds = new Set<string>();
+  const mockTrialLecturePlaylistIds = new Set<string>();
+  const lecturePlaylistIds = new Set(MOCK_TRIAL_LECTURE_PLAYLISTS.map((p) => p.id));
 
   for (const channelName of channelsToUpdate.length
     ? channelsToUpdate
@@ -122,7 +125,9 @@ export async function syncYouTubeVideos() {
     try {
       const videos = await getVideosForPlaylist(playlist.id, playlist.name);
       for (const video of videos) {
-        if (typeof video[0] === "string") mockTrialPlaylistIds.add(video[0]);
+        if (typeof video[0] === "string" && lecturePlaylistIds.has(playlist.id)) {
+          mockTrialLecturePlaylistIds.add(video[0]);
+        }
       }
       allVideos.push(...videos);
       console.log(`Fetched ${videos.length} videos from playlist ${playlist.name}`);
@@ -175,11 +180,12 @@ export async function syncYouTubeVideos() {
   for (const video of allVideos) {
     const [id, title, date, channel, views, desc] = video;
     const forcedCategory =
-      (mockTrialPlaylistIds.has(id) ? MOCK_TRIAL_LECTURE_CATEGORY : null) ??
-      forcedLectureCategory(title, channel);
+      (mockTrialLecturePlaylistIds.has(id) && !isMockTrialRound(title, channel)
+        ? MOCK_TRIAL_LECTURE_CATEGORY
+        : null) ?? forcedLectureCategory(title, channel);
     const asMockTrialLecture = forcedCategory === MOCK_TRIAL_LECTURE_CATEGORY;
 
-    if (!asMockTrialLecture && isRound(title, desc)) {
+    if (!asMockTrialLecture && isRound(title, desc, channel)) {
       // Parse round data
       const style = parseDebateStyle(title, channel);
       const tournament = parseTournament(title);

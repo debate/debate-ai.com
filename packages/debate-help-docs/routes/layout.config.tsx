@@ -19,6 +19,9 @@ export const baseOptions: BaseLayoutProps = {
     ),
     url: withBasePath('/'),
   },
+  // No `links` here: fumadocs renders them in `#nd-subnav` with the MDX /
+  // Synergy page-tools toolbar. Keep `/docs/dev` on README and docs hubs only
+  // (customize-docs topLinks, welcome hero/footer, features index).
   // Fumadocs' own light/dark switch is replaced by the Appearance menu
   // (components/fumadocs/layout/themes-menu.tsx), which the search slots add to
   // the header's buttons, wide and narrow.

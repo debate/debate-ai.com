@@ -37,7 +37,7 @@ import { JOURNAL_BASE_PATH } from '../lib/fumadocs/base-path';
 
 /** Repo path of a page's source file, from its path in the docs source. */
 function contentPath(path: string): string {
-  return `packages/debate-help-docs/content/${path.startsWith(`${JOURNAL_DIR}/`) ? '' : 'docs/'}${path}`;
+  return `packages/debate-help-docs/content/docs/${path}`;
 }
 
 /** The GitHub URL of a page's source file, for the Ask AI menu. */
@@ -211,7 +211,7 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
           {hasInlineToc(page.slugs) && <InlinePageToc toc={toc} />}
 
           {/* Appearance → Zoom scales just this, not the header or sidebar.
-              Suggest edits replaces the MDX body with Debate Editor. */}
+              Edit mode replaces the MDX body with Debate Editor. */}
           <div data-docs-zoom="">
             <SuggestEditsSurface>
               {/* Double-clicking a word selects its sentence (the build wraps each one: lib/mdx/rehype-sentences.ts). */}

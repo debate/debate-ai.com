@@ -5,7 +5,7 @@
  * `/coaching/ai-coach`) linked to each other, only back to the round workspace via
  * each page's own "Back" button. Rendered on each of those four pages
  * alongside that Back button, so a debater who followed the round
- * workspace's "Tools for this round" menu (`FlowToolsMenu.tsx`) to one tool
+ * round-tool list (`FLOW_TOOL_LINKS`) to one tool
  * can jump straight to a sibling tool instead of returning to `/debate`
  * first.
  *

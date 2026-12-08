@@ -1,6 +1,6 @@
 "use client"
 
-import { Suspense, useEffect, useMemo, useState } from "react"
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { ComponentType, ReactNode } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
@@ -40,23 +40,38 @@ import { openSubscriptionDialog } from "../../lib/stripe/subscription-dialog"
 import { openReferralDialog } from "../../lib/referrals/referral-dialog"
 import { UsageMeter } from "../pricing/UsageMeter"
 import { FeedbackDialog } from "./FeedbackDialog"
-import { settingsCategoryMatchesQuery } from "../../lib/settings/settings-search"
+import { HighlightedSettingText, SettingsSearchQueryContext } from "./HighlightedSettingText"
+import {
+  applySettingsDescriptionHighlights,
+  settingsCategoryMatchesQuery,
+} from "../../lib/settings/settings-search"
 
-// The General tab (id kept as `preferences` so old links still land on it):
-// the app's own account-linked preferences (debate style, font size, font
-// family, color theme, light/dark) — rendered by `UserSettingsPanel`, which
-// syncs itself via `/api/settings` — plus the viewer's own AI key and the
-// team and school they claim. It used to be its own page, `/settings/preferences` (now a redirect here).
+// Interfaces: display preferences (font size, font family, color theme,
+// light/dark) — rendered by `UserSettingsPanel` without `debateStyle` — plus
+// UI sound effects, tool storage, sidebar animations and school art. Debate
+// style, coaching styles, My team and My school live on Debate Account.
+// Replaces the old General tab (`?category=preferences`, still aliased below;
+// `/settings/preferences` redirects here).
+const INTERFACES_TAB = "interfaces"
+/** @deprecated Prefer {@link INTERFACES_TAB}; kept for old `?category=preferences` links. */
 const PREFERENCES_TAB = "preferences"
-// UI sound effects, the read-aloud voice and the on-device speech models.
+/** Display rows on Interfaces; Debate style is mounted on Debate Account instead. */
+const INTERFACES_USER_SETTINGS_FIELDS = [
+  "fontSize",
+  "fontFamily",
+  "colorTheme",
+  "themeMode",
+] as const
+/** Account-only preference row relocated from Interfaces / General. */
+const ACCOUNT_USER_SETTINGS_FIELDS = ["debateStyle"] as const
+// Read-aloud voice and on-device speech models (sound effects live in Interfaces).
 const SOUND_SPEECH_TAB = "sound-speech"
-// Tabs folded into General, with the block each one now scrolls to:
-// My team (`@debate-ai/rankings/leaderboard`' MyRankedTeamsSettings) and My school
-// (`components/schools/MySchoolSettings`).
-// The old MCP server & API tab (`?category=mcp`) now lives in Debate Account.
+// Old General (`preferences`) opens Interfaces. My team / My school and MCP
+// fold into Debate Account (still reachable via their old `?category=` ids).
 const TAB_ALIASES: Record<string, { tab: TabId; anchor: string }> = {
-  "my-team": { tab: PREFERENCES_TAB, anchor: "settings-my-team" },
-  "my-school": { tab: PREFERENCES_TAB, anchor: "settings-my-school" },
+  [PREFERENCES_TAB]: { tab: INTERFACES_TAB, anchor: "" },
+  "my-team": { tab: "account", anchor: "settings-my-team" },
+  "my-school": { tab: "account", anchor: "settings-my-school" },
   mcp: { tab: "account", anchor: "settings-api" },
   passkeys: { tab: "account", anchor: "settings-passkeys" },
   "two-factor": { tab: "account", anchor: "settings-two-factor" },
@@ -64,7 +79,7 @@ const TAB_ALIASES: Record<string, { tab: TabId; anchor: string }> = {
 // The editor's own General category (workspace, word counts, backup, about
 // this install…), listed first under the Editor heading. Its id stays
 // `general`, so `?category=general` links land on it; only the label
-// changes, to keep it apart from the site's General tab.
+// changes, to keep it apart from the site's Interfaces tab.
 const EDITOR_PREFS_LABEL = "Editor prefs"
 // The recording release (publish or not, audio only, how the viewer is
 // credited), the privacy policy link, data downloads and deletion requests
@@ -76,13 +91,15 @@ const NOTIFICATIONS_TAB = "notifications"
 // (`AccountSecuritySection`) — and API access: the hosted MCP server's URL,
 // its setup guide and the account's API keys (`McpServerSection`, formerly its
 // own "MCP server & API" tab, still reachable as `?category=mcp`), plus the
-// viewer's own AI provider key (`OwnAiKeySection`, formerly in General).
+// viewer's own AI provider key (`OwnAiKeySection`, formerly in General), and
+// the team and school they claim (`MyRankedTeamsSettings`, `MySchoolSettings`,
+// formerly in General; still reachable as `?category=my-team` / `my-school`).
 const ACCOUNT_TAB = "account"
 /** A research section's tab id: `research-<section key>` (see `researchTabId`). */
 type ResearchTabId = `research-${string}`
 type TabId =
   | SettingsCategory
-  | typeof PREFERENCES_TAB
+  | typeof INTERFACES_TAB
   | typeof ACCOUNT_TAB
   | typeof SOUND_SPEECH_TAB
   | typeof PRIVACY_TAB
@@ -102,14 +119,14 @@ const RESEARCH_TABS: readonly Category[] = RESEARCH_PAGES.map((page) => ({
   group: "Research agent",
 }))
 
-// Three blocks: the site-wide tabs (General, Debate Account, Sound & speech, Privacy), the
+// Three blocks: the site-wide tabs (Interfaces, Debate Account, Sound & speech, Privacy), the
 // editor's tabs under an Editor heading, and the research agent's sections.
 // The editor tabs and their order come from `lib/editor-preferences.ts`, so
 // the set of categories shown here and the set mirrored to the account
 // cannot drift; its General category is relabelled "Editor prefs" rather
 // than shown as a second "General".
 const CATEGORIES: readonly Category[] = [
-  { id: PREFERENCES_TAB, label: "General" },
+  { id: INTERFACES_TAB, label: "Interfaces" },
   { id: ACCOUNT_TAB, label: "Debate Account" },
   { id: SOUND_SPEECH_TAB, label: "Sound & speech" },
   { id: NOTIFICATIONS_TAB, label: "Notifications" },
@@ -145,14 +162,14 @@ const RESEARCH_ICONS: Record<string, ComponentType<{ size?: number }>> = {
 // research workspace's settings (components/qwksearch/Settings). The editor
 // categories' descriptions come with Debate Editor's exported tab list.
 const CATEGORY_DETAILS: Record<string, { icon: ComponentType<{ size?: number }>; description: string }> = {
-  preferences: {
+  [INTERFACES_TAB]: {
     icon: SlidersHorizontal,
     description:
-      "Your plan, debate style, font, theme, where tools save, sidebar animations; your team and school claims.",
+      "Your plan, font, theme, sound effects, where tools save, and sidebar animations.",
   },
   [SOUND_SPEECH_TAB]: {
     icon: Volume2,
-    description: "UI sound effects, the read-aloud voice, and the speech models that run on this device.",
+    description: "The read-aloud voice and the speech models that run on this device.",
   },
   [NOTIFICATIONS_TAB]: {
     icon: Bell,
@@ -167,7 +184,7 @@ const CATEGORY_DETAILS: Record<string, { icon: ComponentType<{ size?: number }>;
   [ACCOUNT_TAB]: {
     icon: UserCog,
     description:
-      "Passkeys, two-factor authentication, API keys and the MCP server for AI tools, and your own AI provider key.",
+      "Debate style, passkeys, two-factor authentication, API keys and the MCP server for AI tools, your own AI provider key, coaching styles, and your team and school claims.",
   },
   ...Object.fromEntries(
     DEBATE_EDITOR_SETTINGS_TABS.map((tab) => [tab.id, { icon: DEBATE_EDITOR_TAB_ICONS[tab.id] ?? Settings, description: tab.description }]),
@@ -201,6 +218,7 @@ const SIDEBAR_CSS = `
 .dai-settings-footer-link { border: none; background: none; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 6px;
   color: inherit; font-size: 12px; text-decoration: none; opacity: 0.65; }
 .dai-settings-footer-link:hover { background: rgba(127, 127, 127, 0.12); opacity: 1; }
+.dai-settings-search-mark { background: #ffe566; color: inherit; border-radius: 2px; padding: 0 1px; }
 @media (max-width: 640px) {
   .dai-settings-shell { flex-direction: column; height: auto; }
   .dai-settings-sidebar { width: 100%; height: auto; border-right: none;
@@ -210,7 +228,7 @@ const SIDEBAR_CSS = `
 `
 
 /**
- * The host's own tabs, slotted in right after General. Read when the
+ * The host's own tabs, slotted in right after Interfaces. Read when the
  * panel renders, since hosts configure themselves before the first render.
  */
 function useCategories() {
@@ -316,13 +334,13 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
   const isTabId = (value: string | null): value is TabId => categories.some((category) => category.id === value)
   const requestedCategory = searchParams.get("category")
   const requested = resolveCategory(requestedCategory)
-  const [active, setActive] = useState<TabId>(isTabId(requested.tab) ? requested.tab : PREFERENCES_TAB)
+  const [active, setActive] = useState<TabId>(isTabId(requested.tab) ? requested.tab : INTERFACES_TAB)
   // Follow `?category=` when it changes under a mounted page — the research
   // agent's "open settings" pushes `/settings?category=research-…`.
   useEffect(() => {
     if (isTabId(requested.tab)) setActive(requested.tab)
   }, [requestedCategory])
-  // A folded-in tab (`?category=my-school`, …) opens General scrolled to its
+  // A folded-in tab (`?category=my-school`, …) opens Interfaces scrolled to its
   // block. Retried briefly, since some blocks render only once data loads.
   useEffect(() => {
     if (!requested.anchor) return
@@ -348,6 +366,7 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
   // whose rows render back to it (see the hook for why rendered rows decide).
   const { ready, noteRenderedKeys } = useEditorPreferencesSync()
   const { user } = useSession()
+  const mainRef = useRef<HTMLDivElement>(null)
 
   // Match tab labels/descriptions and every settings item's copy (labels,
   // descriptions/helper text, option names) so e.g. "zoom" finds Accessibility.
@@ -361,157 +380,193 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
   const activeCategory = categories.find((category) => category.id === active)
   const activeHostSection = sections.find((section) => section.id === active)
 
+  const paintDescriptionHighlights = useCallback(() => {
+    if (mainRef.current) applySettingsDescriptionHighlights(mainRef.current, query)
+  }, [query])
+
+  // Editor rows are plain DOM (`.pmd-settings-row-desc`); re-paint when the
+  // query changes or after a category panel finishes building.
+  useEffect(() => {
+    paintDescriptionHighlights()
+  }, [paintDescriptionHighlights, active, ready])
+
+  const onEditorRowsRendered = useCallback(
+    (keys: string[]) => {
+      noteRenderedKeys(keys)
+      // Rows mount async inside DebateEditorSettingsSection; paint after layout.
+      requestAnimationFrame(paintDescriptionHighlights)
+    },
+    [noteRenderedKeys, paintDescriptionHighlights],
+  )
+
   return (
-    <div style={{ fontFamily: "system-ui, sans-serif", height: "100%" }}>
-      <style>{SIDEBAR_CSS}</style>
-      <div className="dai-settings-shell">
-        <div className="dai-settings-sidebar" role="navigation" aria-label="Settings">
-          {sidebarHeader}
-          <div style={{ position: "relative", marginBottom: 10 }}>
-            <span style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", opacity: 0.5, display: "flex" }}>
-              <Search size={15} />
-            </span>
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search settings"
-              aria-label="Search settings"
-              className="dai-settings-search"
-            />
+    <SettingsSearchQueryContext.Provider value={query}>
+      <div style={{ fontFamily: "system-ui, sans-serif", height: "100%" }}>
+        <style>{SIDEBAR_CSS}</style>
+        <div className="dai-settings-shell">
+          <div className="dai-settings-sidebar" role="navigation" aria-label="Settings">
+            {sidebarHeader}
+            <div style={{ position: "relative", marginBottom: 10 }}>
+              <span style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", opacity: 0.5, display: "flex" }}>
+                <Search size={15} />
+              </span>
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search settings"
+                aria-label="Search settings"
+                className="dai-settings-search"
+              />
+            </div>
+            <div
+              role="tablist"
+              aria-label="Settings categories"
+              aria-orientation="vertical"
+              className="dai-settings-sidebar-nav"
+              style={{ display: "flex", flexDirection: "column", gap: 2 }}
+            >
+              {filtered.length === 0 && (
+                <p style={{ fontSize: 13, opacity: 0.6, padding: "6px 10px", margin: 0 }}>
+                  No settings match &ldquo;{query.trim()}&rdquo;.
+                </p>
+              )}
+              {filtered.map(({ id, label }, index) => {
+                const Icon = details[id]?.icon ?? Settings
+                const group = filtered[index].group
+                const startsGroup = group !== undefined && group !== filtered[index - 1]?.group
+                return (
+                  <div key={id} style={{ display: "contents" }}>
+                    {startsGroup && (
+                      <p className="dai-settings-group" role="presentation">
+                        {group}
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={active === id}
+                      onClick={() => selectTab(id)}
+                      className="dai-settings-nav-item"
+                    >
+                      <Icon size={17} />
+                      <span>{label}</span>
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
+            <SettingsSidebarFooter />
           </div>
-          <div
-            role="tablist"
-            aria-label="Settings categories"
-            aria-orientation="vertical"
-            className="dai-settings-sidebar-nav"
-            style={{ display: "flex", flexDirection: "column", gap: 2 }}
-          >
-            {filtered.length === 0 && (
-              <p style={{ fontSize: 13, opacity: 0.6, padding: "6px 10px", margin: 0 }}>
-                No settings match &ldquo;{query.trim()}&rdquo;.
-              </p>
-            )}
-            {filtered.map(({ id, label }, index) => {
-              const Icon = details[id]?.icon ?? Settings
-              const group = filtered[index].group
-              const startsGroup = group !== undefined && group !== filtered[index - 1]?.group
-              return (
-                <div key={id} style={{ display: "contents" }}>
-                  {startsGroup && (
-                    <p className="dai-settings-group" role="presentation">
-                      {group}
-                    </p>
-                  )}
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={active === id}
-                    onClick={() => selectTab(id)}
-                    className="dai-settings-nav-item"
-                  >
-                    <Icon size={17} />
-                    <span>{label}</span>
-                  </button>
-                </div>
-              )
-            })}
-          </div>
-          <SettingsSidebarFooter />
-        </div>
-        <div className="dai-settings-main">
-          <div
-            style={{
-              paddingBottom: 12,
-              marginBottom: 12,
-              borderBottom: "1px solid var(--pmd-border, rgba(127, 127, 127, 0.25))",
-            }}
-          >
-            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>{activeCategory?.label}</h3>
-            <p style={{ margin: "2px 0 0", fontSize: 13, opacity: 0.6 }}>{details[active]?.description}</p>
-          </div>
-          {activeHostSection ? (
-            <activeHostSection.component />
-          ) : researchSectionOfTab(active) !== null ? (
-            <ResearchSettingsTab section={researchSectionOfTab(active)!} />
-          ) : active === ACCOUNT_TAB ? (
-            <>
-              <SettingsGroup id="settings-security" title="Sign-in & security">
-                <div id="settings-passkeys" style={{ marginBottom: 16, scrollMarginTop: 12 }}>
-                  <PasskeysSection signedIn={Boolean(user)} />
-                </div>
-                <div id="settings-two-factor" style={{ scrollMarginTop: 12 }}>
-                  <TwoFactorSection
-                    signedIn={Boolean(user)}
-                    enabled={Boolean((user as { twoFactorEnabled?: boolean | null } | null)?.twoFactorEnabled)}
-                  />
-                </div>
-              </SettingsGroup>
-              <SettingsGroup id="settings-api" title="API & MCP server">
-                <McpServerSection signedIn={Boolean(user)} />
-              </SettingsGroup>
-              <SettingsGroup id="settings-ai-key" title="Your AI key">
-                <OwnAiKeySection />
-              </SettingsGroup>
-              <SettingsGroup id="settings-subscription" title="Subscription">
-                <div id="settings-upgrade" style={{ scrollMarginTop: 12 }}>
-                  <Button onClick={() => void openSubscriptionDialog()}>
-                    Upgrade subscription
-                  </Button>
-                </div>
-                <UsageMeter />
-              </SettingsGroup>
-              <SettingsGroup id="settings-referral" title="Refer friends">
-                <div id="settings-referral-link" style={{ scrollMarginTop: 12 }}>
-                  <p style={{ margin: "0 0 10px", fontSize: 13, opacity: 0.75 }}>
-                    Give $10, get $10 — share your link; after a friend&apos;s first Pro payment (past any trial), you
-                    both get wallet credits (max 5 rewards).
-                  </p>
-                  <Button variant="outline" onClick={() => void openReferralDialog()}>
-                    Open referral program
-                  </Button>
-                </div>
-              </SettingsGroup>
-            </>
-          ) : active === NOTIFICATIONS_TAB ? (
-            <NotificationsSettingsSection signedIn={Boolean(user)} />
-          ) : active === PRIVACY_TAB ? (
-            <PrivacySettingsSection accountName={user?.name ?? null} signedIn={Boolean(user)} />
-          ) : active === SOUND_SPEECH_TAB ? (
-            <>
-              <SoundEffectsSection />
-              <ReadAloudVoiceSection />
-              <OnDeviceModelsSection />
-            </>
-          ) : active === PREFERENCES_TAB ? (
-            <>
-              <SettingsGroup title="Account & display">
-                <UserSettingsPanel embedded />
-                <ToolStorageList />
+          <div className="dai-settings-main" ref={mainRef}>
+            <div
+              style={{
+                paddingBottom: 12,
+                marginBottom: 12,
+                borderBottom: "1px solid var(--pmd-border, rgba(127, 127, 127, 0.25))",
+              }}
+            >
+              <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>{activeCategory?.label}</h3>
+              {details[active]?.description ? (
+                <HighlightedSettingText
+                  text={details[active]!.description}
+                  as="p"
+                  style={{ margin: "2px 0 0", fontSize: 13, opacity: 0.6 }}
+                />
+              ) : null}
+            </div>
+            {activeHostSection ? (
+              <activeHostSection.component />
+            ) : researchSectionOfTab(active) !== null ? (
+              <ResearchSettingsTab section={researchSectionOfTab(active)!} />
+            ) : active === ACCOUNT_TAB ? (
+              <>
+                <SettingsGroup id="settings-debate-style" title="Debate style">
+                  <UserSettingsPanel embedded fields={ACCOUNT_USER_SETTINGS_FIELDS} />
+                </SettingsGroup>
+                <SettingsGroup id="settings-security" title="Sign-in & security">
+                  <div id="settings-passkeys" style={{ marginBottom: 16, scrollMarginTop: 12 }}>
+                    <PasskeysSection signedIn={Boolean(user)} />
+                  </div>
+                  <div id="settings-two-factor" style={{ scrollMarginTop: 12 }}>
+                    <TwoFactorSection
+                      signedIn={Boolean(user)}
+                      enabled={Boolean((user as { twoFactorEnabled?: boolean | null } | null)?.twoFactorEnabled)}
+                    />
+                  </div>
+                </SettingsGroup>
+                <SettingsGroup id="settings-api" title="API & MCP server">
+                  <McpServerSection signedIn={Boolean(user)} />
+                </SettingsGroup>
+                <SettingsGroup id="settings-ai-key" title="Your AI key">
+                  <OwnAiKeySection />
+                </SettingsGroup>
                 <CoachingStylesSection />
-                <SidebarIconAnimationsSection />
-                <SchoolArtSection />
-              </SettingsGroup>
-              <SettingsGroup id="settings-my-team" title="My team">
-                <MyRankedTeamsSettings />
-                <TeamCoachingSection />
-              </SettingsGroup>
-              <SettingsGroup id="settings-my-school" title="My school">
-                <MySchoolSettings />
-              </SettingsGroup>
-            </>
-          ) : (
-            // One category at a time: the editor ties each row's store
-            // subscription to the panel built last, so switching tabs
-            // rebuilds from the store rather than revealing a stale render.
-            ready ? (
-              <DebateEditorSettingsSection category={active as SettingsCategory} onRowsRendered={noteRenderedKeys} />
+                <SettingsGroup id="settings-subscription" title="Subscription">
+                  <div id="settings-upgrade" style={{ scrollMarginTop: 12 }}>
+                    <Button onClick={() => void openSubscriptionDialog()}>
+                      Upgrade subscription
+                    </Button>
+                  </div>
+                  <UsageMeter />
+                </SettingsGroup>
+                <SettingsGroup id="settings-referral" title="Refer friends">
+                  <div id="settings-referral-link" style={{ scrollMarginTop: 12 }}>
+                    <HighlightedSettingText
+                      text="Give $10, get $10 — share your link; after a friend's first Pro payment (past any trial), you both get wallet credits (max 5 rewards)."
+                      as="p"
+                      style={{ margin: "0 0 10px", fontSize: 13, opacity: 0.75 }}
+                    />
+                    <Button variant="outline" onClick={() => void openReferralDialog()}>
+                      Open referral program
+                    </Button>
+                  </div>
+                </SettingsGroup>
+                <SettingsGroup id="settings-my-team" title="My team">
+                  <MyRankedTeamsSettings />
+                  <TeamCoachingSection />
+                </SettingsGroup>
+                <SettingsGroup id="settings-my-school" title="My school">
+                  <MySchoolSettings />
+                </SettingsGroup>
+              </>
+            ) : active === NOTIFICATIONS_TAB ? (
+              <NotificationsSettingsSection signedIn={Boolean(user)} />
+            ) : active === PRIVACY_TAB ? (
+              <PrivacySettingsSection accountName={user?.name ?? null} signedIn={Boolean(user)} />
+            ) : active === SOUND_SPEECH_TAB ? (
+              <>
+                <ReadAloudVoiceSection />
+                <OnDeviceModelsSection />
+              </>
+            ) : active === INTERFACES_TAB ? (
+              <>
+                <SettingsGroup title="Account & display">
+                  <UserSettingsPanel embedded fields={INTERFACES_USER_SETTINGS_FIELDS} />
+                  <ToolStorageList />
+                  <SidebarIconAnimationsSection />
+                  <SchoolArtSection />
+                </SettingsGroup>
+                <SettingsGroup id="settings-sound-effects" title="Sound effects">
+                  <SoundEffectsSection />
+                </SettingsGroup>
+              </>
             ) : (
-              <p style={{ fontSize: 14, opacity: 0.7 }}>Loading…</p>
-            )
-          )}
+              // One category at a time: the editor ties each row's store
+              // subscription to the panel built last, so switching tabs
+              // rebuilds from the store rather than revealing a stale render.
+              ready ? (
+                <DebateEditorSettingsSection
+                  category={active as SettingsCategory}
+                  onRowsRendered={onEditorRowsRendered}
+                />
+              ) : (
+                <p style={{ fontSize: 14, opacity: 0.7 }}>Loading…</p>
+              )
+            )}
+          </div>
         </div>
       </div>
-    </div>
+    </SettingsSearchQueryContext.Provider>
   )
 }

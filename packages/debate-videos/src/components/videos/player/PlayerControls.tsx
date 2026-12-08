@@ -11,7 +11,20 @@
  */
 
 import type { MouseEvent, ReactNode } from "react"
-import { X, Minus, Maximize2, SkipForward, Play, Pause, PictureInPicture2, Captions, RotateCcw, SquareArrowOutUpRight } from "lucide-react"
+import {
+  X,
+  Minus,
+  Maximize2,
+  SkipForward,
+  Play,
+  Pause,
+  PictureInPicture2,
+  Captions,
+  RotateCcw,
+  SquareArrowOutUpRight,
+  PanelBottomOpen,
+  PanelLeft,
+} from "lucide-react"
 import { TooltipProvider } from "../../../ui/primitives/tooltip"
 import { PlayerIconButton, PlayerIconLink } from "./PlayerIconButton"
 import type { QueueItem } from "../../../state/videoPlayerStore"
@@ -25,6 +38,13 @@ interface PlayerControlsProps {
   isSubtitlesOpen: boolean
   /** Whether the current video has a transcript to show. Hides the button when it doesn't. */
   showSubtitles: boolean
+  /**
+   * Whether the player is embedded in the sidebar dock. Drives the
+   * pop-out / dock-back control; omit when the host has no dock.
+   */
+  isDocked?: boolean
+  /** Whether a sidebar dock exists to return to. Hides "Dock in sidebar" when false. */
+  canDock?: boolean
   /** Host-supplied buttons, rendered right after play/pause. */
   extraControls?: ReactNode
   /** The video's watch page. Shows the "back to video page" link when set. */
@@ -39,6 +59,8 @@ interface PlayerControlsProps {
   onToggleMinimize: () => void
   onTogglePip: () => void
   onToggleSubtitles: () => void
+  /** Pop out of the sidebar into free-draggable mode, or dock back. */
+  onToggleDock?: () => void
   onClose: () => void
 }
 
@@ -50,6 +72,8 @@ export function PlayerControls({
   isPipActive,
   isSubtitlesOpen,
   showSubtitles,
+  isDocked = false,
+  canDock = true,
   extraControls,
   watchHref,
   onOpenWatchPage,
@@ -60,6 +84,7 @@ export function PlayerControls({
   onToggleMinimize,
   onTogglePip,
   onToggleSubtitles,
+  onToggleDock,
   onClose,
 }: PlayerControlsProps) {
   return (
@@ -111,6 +136,26 @@ export function PlayerControls({
           />
         )}
 
+        {onToggleDock && (isDocked || canDock) && (
+          <PlayerIconButton
+            icon={isDocked ? PanelBottomOpen : PanelLeft}
+            label={isDocked ? "Pop out of sidebar" : "Dock in sidebar"}
+            tooltip={
+              isDocked ? (
+                <>
+                  Pop out of sidebar
+                  <br />
+                  <span className="text-muted-foreground">Or drag the handle</span>
+                </>
+              ) : (
+                "Dock in sidebar"
+              )
+            }
+            tooltipClassName="max-w-48 text-center"
+            onClick={onToggleDock}
+          />
+        )}
+
         {isPipSupported && (
           <PlayerIconButton
             icon={PictureInPicture2}
@@ -127,7 +172,9 @@ export function PlayerControls({
             <>
               {isMinimized ? "Expand player" : "Minimize player"}
               <br />
-              <span className="text-muted-foreground">Drag to move · Resize from edges</span>
+              <span className="text-muted-foreground">
+                {isDocked ? "Drag handle to pop out" : "Drag to move · Resize from edges"}
+              </span>
             </>
           }
           tooltipClassName="max-w-48 text-center"

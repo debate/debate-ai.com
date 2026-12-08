@@ -105,33 +105,65 @@ export function YouTubeStatsCharts({ stats }: { stats: YouTubeStats }) {
     avgViews: round.avgViewsPerVideo,
   }));
 
+  // Deal the ranking across two columns so the same top-20 list takes roughly
+  // half the vertical space on anything wider than a phone.
+  const channelMid = Math.ceil(topChannelsData.length / 2);
+  const channelColumns = [
+    topChannelsData.slice(0, channelMid),
+    topChannelsData.slice(channelMid),
+  ].filter((column) => column.length > 0);
+
+  const renderChannelTable = (
+    channels: typeof topChannelsData,
+    rankOffset: number,
+  ) => (
+    <div className="rounded-md border">
+      <Table className="text-xs">
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="h-7 w-7 px-1.5">#</TableHead>
+            <TableHead className="h-7 px-1.5">Channel</TableHead>
+            <TableHead className="h-7 px-1.5 text-right">Total Views</TableHead>
+            <TableHead className="h-7 px-1.5 text-right">Videos</TableHead>
+            <TableHead className="h-7 px-1.5 text-right">Avg Views/Video</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {channels.map((channel, index) => (
+            <TableRow key={channel.name}>
+              <TableCell className="px-1.5 py-1 font-medium">{rankOffset + index + 1}</TableCell>
+              <TableCell className="max-w-[9rem] truncate px-1.5 py-1 sm:max-w-[12rem]">
+                {channel.name}
+              </TableCell>
+              <TableCell className="px-1.5 py-1 text-right">
+                <ViewCount views={channel.views} />
+              </TableCell>
+              <TableCell className="px-1.5 py-1 text-right">
+                {formatCount(channel.videos)}
+              </TableCell>
+              <TableCell className="px-1.5 py-1 text-right">
+                <ViewCount views={channel.avgViews} />
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-semibold mb-4">YouTube Channel Statistics</h2>
-        <div className="rounded-md border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[50px]">#</TableHead>
-                <TableHead>Channel</TableHead>
-                <TableHead className="text-right">Total Views</TableHead>
-                <TableHead className="text-right">Videos</TableHead>
-                <TableHead className="text-right">Avg Views/Video</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {topChannelsData.map((channel, index) => (
-                <TableRow key={channel.name}>
-                  <TableCell className="font-medium">{index + 1}</TableCell>
-                  <TableCell>{channel.name}</TableCell>
-                  <TableCell className="text-right"><ViewCount views={channel.views} /></TableCell>
-                  <TableCell className="text-right">{formatCount(channel.videos)}</TableCell>
-                  <TableCell className="text-right"><ViewCount views={channel.avgViews} /></TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+        <h2 className="mb-2 text-base font-semibold">YouTube Channel Statistics</h2>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {channelColumns.map((column, columnIndex) => (
+            <div key={columnIndex}>
+              {renderChannelTable(
+                column,
+                columnIndex === 0 ? 0 : channelMid,
+              )}
+            </div>
+          ))}
         </div>
       </div>
 

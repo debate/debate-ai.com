@@ -33,7 +33,7 @@
 
 "use client"
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useTheme } from "next-themes"
 import { Badge } from "../ui/primitives/badge"
 import { Button } from "../ui/primitives/button"
@@ -68,8 +68,6 @@ import {
   isFlowAutoSaveMode,
   readFlowAutoSaveMode,
   setFlowAutoSaveMode,
-  subscribeFlowAutoSaveMode,
-  type FlowAutoSaveMode,
 } from "../state/flowAutoSaveSettings"
 import {
   DEFAULT_FONT_FAMILY,
@@ -127,6 +125,32 @@ function applyThemeLocally(colorTheme: string, themeMode: ThemeMode, setTheme: (
   setTheme(themeMode)
 }
 
+/** Save-gated and immediate-apply rows this panel can show. */
+export type UserSettingsField =
+  | "debateStyle"
+  | "fontSize"
+  | "fontFamily"
+  | "flowAutoSave"
+  | "colorTheme"
+  | "themeMode"
+
+const ALL_USER_SETTINGS_FIELDS: readonly UserSettingsField[] = [
+  "debateStyle",
+  "fontSize",
+  "fontFamily",
+  "flowAutoSave",
+  "colorTheme",
+  "themeMode",
+]
+
+/** Fields that go through the Save button (not apply-on-change). */
+const SAVE_GATED_FIELDS: readonly UserSettingsField[] = [
+  "debateStyle",
+  "fontSize",
+  "colorTheme",
+  "themeMode",
+]
+
 /**
  * Renders the User Settings panel: a `debateStyle`/`fontSize`/`colorTheme`/
  * `themeMode` form that applies locally on save and, when signed in, syncs
@@ -137,8 +161,21 @@ function applyThemeLocally(colorTheme: string, themeMode: ThemeMode, setTheme: (
  *
  * `embedded` drops the panel's own "Settings" heading and centered page
  * padding, for a host that already frames it — `/settings`' Preferences tab.
+ *
+ * `fields` limits which rows render. Settings → Debate Account mounts only
+ * `debateStyle`; Settings → Interfaces mounts the rest. Save/Reset only touch
+ * the visible save-gated fields so a split mount cannot overwrite the other
+ * tab's unsaved edits.
  */
-export function UserSettingsPanel({ embedded = false }: { embedded?: boolean } = {}) {
+export function UserSettingsPanel({
+  embedded = false,
+  fields = ALL_USER_SETTINGS_FIELDS,
+}: {
+  embedded?: boolean
+  fields?: readonly UserSettingsField[]
+} = {}) {
+  const show = (field: UserSettingsField) => fields.includes(field)
+  const saveGatedVisible = SAVE_GATED_FIELDS.filter((field) => show(field))
   const { setTheme, theme, resolvedTheme } = useTheme()
   const [form, setForm] = useState<FormState | null>(null)
   const [remoteAvailable, setRemoteAvailable] = useState(false)
@@ -156,16 +193,6 @@ export function UserSettingsPanel({ embedded = false }: { embedded?: boolean } =
   // in-progress edit and is left alone.
   const baselineRef = useRef<FormState | null>(null)
 
-  // Applies at once like `fontFamily` and is never part of the Save payload; when
-  // signed in it is pushed to the account on change (see handleFlowAutoSaveChange).
-  // Read from the store itself so a pick in another tab, or the account's choice
-  // arriving, moves the select too.
-  const flowAutoSave: FlowAutoSaveMode = useSyncExternalStore(
-    subscribeFlowAutoSaveMode,
-    readFlowAutoSaveMode,
-    () => DEFAULT_FLOW_AUTO_SAVE_MODE,
-  )
-
   useEffect(() => {
     setFontFamily(readLocalFontFamily())
     // Picking a colour theme resets the font to "Theme Default" from outside
@@ -174,19 +201,6 @@ export function UserSettingsPanel({ embedded = false }: { embedded?: boolean } =
     window.addEventListener("client-config-changed", syncFont)
     return () => window.removeEventListener("client-config-changed", syncFont)
   }, [])
-
-  const handleFlowAutoSaveChange = (value: string) => {
-    if (!isFlowAutoSaveMode(value)) return
-    setFlowAutoSaveMode(value)
-    if (remoteAvailable) {
-      saveUserSettings({ flowAutoSave: value }).catch((err) =>
-        setStatus({
-          kind: "error",
-          message: err instanceof Error ? err.message : "Failed to save auto-save mode to your account.",
-        }),
-      )
-    }
-  }
 
   const handleFontFamilyChange = (value: string) => {
     setFontFamily(value)
@@ -330,8 +344,18 @@ export function UserSettingsPanel({ embedded = false }: { embedded?: boolean } =
 
   const handleSave = async () => {
     setStatus({ kind: "saving" })
-    applyUserSettingsToLocalStore(form)
-    applyThemeLocally(form.colorTheme, form.themeMode, setTheme)
+    const localPatch: Partial<FormState> = {}
+    if (show("debateStyle")) localPatch.debateStyle = form.debateStyle
+    if (show("fontSize")) localPatch.fontSize = form.fontSize
+    if (show("colorTheme")) localPatch.colorTheme = form.colorTheme
+    if (show("themeMode")) localPatch.themeMode = form.themeMode
+    applyUserSettingsToLocalStore({
+      ...(localPatch.debateStyle !== undefined ? { debateStyle: localPatch.debateStyle } : {}),
+      ...(localPatch.fontSize !== undefined ? { fontSize: localPatch.fontSize } : {}),
+    })
+    if (show("colorTheme") || show("themeMode")) {
+      applyThemeLocally(form.colorTheme, form.themeMode, setTheme)
+    }
     // These values are now what's actually persisted locally, so a later
     // cross-tab refresh should treat them as the new baseline rather than
     // as an unsaved edit relative to whatever was loaded before this Save.
@@ -346,7 +370,7 @@ export function UserSettingsPanel({ embedded = false }: { embedded?: boolean } =
     }
 
     try {
-      const saved = await saveUserSettings(form)
+      const saved = await saveUserSettings(localPatch)
       const { debateStyle, fontSize, colorTheme, themeMode } = saved
       const savedForm: FormState = { debateStyle, fontSize, colorTheme, themeMode }
       setForm(savedForm)
@@ -361,9 +385,16 @@ export function UserSettingsPanel({ embedded = false }: { embedded?: boolean } =
   }
 
   const handleResetToDefaults = () => {
-    setForm({ ...DEFAULT_USER_SETTINGS, ...DEFAULT_THEME_SETTINGS })
-    handleFontFamilyChange(DEFAULT_FONT_FAMILY)
-    handleFlowAutoSaveChange(DEFAULT_FLOW_AUTO_SAVE_MODE)
+    setForm((prev) => {
+      if (!prev) return prev
+      return {
+        debateStyle: show("debateStyle") ? DEFAULT_USER_SETTINGS.debateStyle : prev.debateStyle,
+        fontSize: show("fontSize") ? DEFAULT_USER_SETTINGS.fontSize : prev.fontSize,
+        colorTheme: show("colorTheme") ? DEFAULT_THEME_SETTINGS.colorTheme : prev.colorTheme,
+        themeMode: show("themeMode") ? DEFAULT_THEME_SETTINGS.themeMode : prev.themeMode,
+      }
+    })
+    if (show("fontFamily")) handleFontFamilyChange(DEFAULT_FONT_FAMILY)
     setStatus({ kind: "idle" })
   }
 
@@ -379,133 +410,129 @@ export function UserSettingsPanel({ embedded = false }: { embedded?: boolean } =
       </p>
 
       <div className="space-y-5">
-        <div className="space-y-1.5">
-          <Label htmlFor="settings-debate-style">Debate style</Label>
-          <Select
-            value={String(form.debateStyle)}
-            onValueChange={(value) => setForm({ ...form, debateStyle: Number(value) })}
-          >
-            <SelectTrigger id="settings-debate-style">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {DEBATE_STYLE_OPTIONS.map((label, index) => (
-                <SelectItem key={label} value={String(index)}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <p className="text-xs text-muted-foreground">
-            Already-created flows won't be affected by this setting.
-          </p>
-        </div>
+        {show("debateStyle") ? (
+          <div className="space-y-1.5">
+            <Label htmlFor="settings-debate-style">Debate style</Label>
+            <Select
+              value={String(form.debateStyle)}
+              onValueChange={(value) => setForm({ ...form, debateStyle: Number(value) })}
+            >
+              <SelectTrigger id="settings-debate-style">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {DEBATE_STYLE_OPTIONS.map((label, index) => (
+                  <SelectItem key={label} value={String(index)}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              Already-created flows won't be affected by this setting.
+            </p>
+          </div>
+        ) : null}
 
-        <div className="space-y-1.5">
-          <Label htmlFor="settings-font-size">Font size</Label>
-          <Select
-            value={String(form.fontSize)}
-            onValueChange={(value) => setForm({ ...form, fontSize: Number(value) })}
-          >
-            <SelectTrigger id="settings-font-size">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {FONT_SIZE_OPTIONS.map((px) => (
-                <SelectItem key={px} value={String(px)}>
-                  {px}px
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        {show("fontSize") ? (
+          <div className="space-y-1.5">
+            <Label htmlFor="settings-font-size">Font size</Label>
+            <Select
+              value={String(form.fontSize)}
+              onValueChange={(value) => setForm({ ...form, fontSize: Number(value) })}
+            >
+              <SelectTrigger id="settings-font-size">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {FONT_SIZE_OPTIONS.map((px) => (
+                  <SelectItem key={px} value={String(px)}>
+                    {px}px
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        ) : null}
 
-        <div className="space-y-1.5">
-          <Label htmlFor="settings-font-family">Font family</Label>
-          <Select value={fontFamily} onValueChange={handleFontFamilyChange}>
-            <SelectTrigger id="settings-font-family">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="max-h-[min(360px,60vh)]">
-              {FONT_OPTIONS.map((opt) => (
-                <SelectItem key={opt.value} value={opt.value}>
-                  {opt.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <p className="text-xs text-muted-foreground">
-            Applies immediately in this browser — unlike the settings above, this one isn't saved to your account.
-          </p>
-        </div>
+        {show("fontFamily") ? (
+          <div className="space-y-1.5">
+            <Label htmlFor="settings-font-family">Font family</Label>
+            <Select value={fontFamily} onValueChange={handleFontFamilyChange}>
+              <SelectTrigger id="settings-font-family">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="max-h-[min(360px,60vh)]">
+                {FONT_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              Applies immediately in this browser — unlike the settings above, this one isn't saved to your account.
+            </p>
+          </div>
+        ) : null}
 
-        <div className="space-y-1.5">
-          <Label htmlFor="settings-flow-auto-save-mode">Flow auto-save</Label>
-          <Select value={flowAutoSave} onValueChange={handleFlowAutoSaveChange}>
-            <SelectTrigger id="settings-flow-auto-save-mode">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="saved">Flows already on my account</SelectItem>
-              <SelectItem value="all">All flows</SelectItem>
-              <SelectItem value="off">Off</SelectItem>
-            </SelectContent>
-          </Select>
-          <p className="text-xs text-muted-foreground">
-            Saves edits to your account a few seconds after you stop typing. "All flows" also uploads flows
-            you haven't saved yet; "Off" stops it. Applies immediately; synced to your account when signed in (auto-save itself needs you to be signed in).
-          </p>
-        </div>
+        {show("colorTheme") ? (
+          <div className="space-y-1.5">
+            <Label htmlFor="settings-color-theme">Color theme</Label>
+            <Select
+              value={form.colorTheme}
+              onValueChange={(value) => setForm({ ...form, colorTheme: value })}
+            >
+              <SelectTrigger id="settings-color-theme">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="max-h-[min(360px,60vh)]">
+                {THEME_NAMES.map((name) => (
+                  <SelectItem key={name} value={name}>
+                    {formatThemeName(name)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              The same picker as the dock's palette icon — changing it here updates both.
+            </p>
+          </div>
+        ) : null}
 
-        <div className="space-y-1.5">
-          <Label htmlFor="settings-color-theme">Color theme</Label>
-          <Select
-            value={form.colorTheme}
-            onValueChange={(value) => setForm({ ...form, colorTheme: value })}
-          >
-            <SelectTrigger id="settings-color-theme">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="max-h-[min(360px,60vh)]">
-              {THEME_NAMES.map((name) => (
-                <SelectItem key={name} value={name}>
-                  {formatThemeName(name)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <p className="text-xs text-muted-foreground">
-            The same picker as the dock's palette icon — changing it here updates both.
-          </p>
-        </div>
+        {show("themeMode") ? (
+          <div className="space-y-1.5">
+            <Label htmlFor="settings-theme-mode">Light / dark mode</Label>
+            <Select
+              value={form.themeMode}
+              onValueChange={(value) => setForm({ ...form, themeMode: value as ThemeMode })}
+            >
+              <SelectTrigger id="settings-theme-mode">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {THEME_MODES.map((mode) => (
+                  <SelectItem key={mode} value={mode}>
+                    {formatThemeName(mode)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        ) : null}
 
-        <div className="space-y-1.5">
-          <Label htmlFor="settings-theme-mode">Light / dark mode</Label>
-          <Select
-            value={form.themeMode}
-            onValueChange={(value) => setForm({ ...form, themeMode: value as ThemeMode })}
-          >
-            <SelectTrigger id="settings-theme-mode">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {THEME_MODES.map((mode) => (
-                <SelectItem key={mode} value={mode}>
-                  {formatThemeName(mode)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button onClick={handleSave} disabled={status.kind === "saving"}>
-            {status.kind === "saving" ? "Saving…" : "Save"}
-          </Button>
-          <Button type="button" variant="outline" onClick={handleResetToDefaults} disabled={status.kind === "saving"}>
-            Reset to defaults
-          </Button>
-        </div>
+        {saveGatedVisible.length > 0 || show("fontFamily") ? (
+          <div className="flex items-center gap-2">
+            {saveGatedVisible.length > 0 ? (
+              <Button onClick={handleSave} disabled={status.kind === "saving"}>
+                {status.kind === "saving" ? "Saving…" : "Save"}
+              </Button>
+            ) : null}
+            <Button type="button" variant="outline" onClick={handleResetToDefaults} disabled={status.kind === "saving"}>
+              Reset to defaults
+            </Button>
+          </div>
+        ) : null}
 
         {status.kind === "saved-local" && (
           <Badge variant="secondary" className="block w-fit">

@@ -8,12 +8,21 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  YOUTUBE_SPEECH_TIMESTAMPS_SYSTEM_PROMPT,
   buildYouTubeSpeechTimestampsUserPrompt,
   condenseBlocks,
   parseYouTubeSpeechTimestampsResponse,
 } from "../src/prompts/youtube-speech-timestamps";
 
 const keys = ["AC", "CX after AC", "NC"];
+
+describe("YOUTUBE_SPEECH_TIMESTAMPS_SYSTEM_PROMPT", () => {
+  it("treats ends as implied and allows prep between any speeches", () => {
+    expect(YOUTUBE_SPEECH_TIMESTAMPS_SYSTEM_PROMPT).toContain("end is implied");
+    expect(YOUTUBE_SPEECH_TIMESTAMPS_SYSTEM_PROMPT).toContain("may appear between any of the speeches");
+    expect(YOUTUBE_SPEECH_TIMESTAMPS_SYSTEM_PROMPT).toContain("Big Questions");
+  });
+});
 
 describe("buildYouTubeSpeechTimestampsUserPrompt", () => {
   it("lists speeches, blocks and the first guess", () => {

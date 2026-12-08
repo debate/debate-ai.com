@@ -15,7 +15,7 @@ const BLEIKER =
 
 function item(citation: string, qualification: string, authors: string, year: string): ReferenceItem {
   return {
-    href: "/journal/synergy-slayer-critiques/references#ref-x",
+    href: "/journal/critiques/references#ref-x",
     number: "1",
     citation,
     card: `<div class="debate-card"><p>A summary.</p>${qualification ? `<p><em>${qualification}</em></p>` : ""}</div>`,

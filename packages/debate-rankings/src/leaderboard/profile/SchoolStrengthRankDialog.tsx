@@ -15,6 +15,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { X } from "lucide-react"
 import {
   fetchSchoolElite,
+  formatProgramMomentum,
   schoolSeasonKey,
   type HsAllTimeSchool,
   type SchoolSeasonEvent,
@@ -23,7 +24,7 @@ import { Button } from "../ui/primitives/button"
 import { seasonLabel } from "./programStrength"
 import { schoolHref } from "./rankingProfileHelpers"
 
-export type SchoolStrengthSpanId = "decade" | "allTime"
+export type SchoolStrengthSpanId = "last3" | "decade" | "allTime"
 
 export interface SchoolStrengthSpan {
   id: SchoolStrengthSpanId
@@ -55,6 +56,7 @@ export function SchoolStrengthRankDialog({
   spans,
   spanId,
   decadeFrom,
+  last3From,
   onSpan,
   onClose,
 }: {
@@ -64,6 +66,8 @@ export function SchoolStrengthRankDialog({
   spanId: SchoolStrengthSpanId | null
   /** First year of the decade window, when known from the school-seasons ranks. */
   decadeFrom?: number
+  /** First year of the last-3 window. */
+  last3From?: number
   onSpan: (id: SchoolStrengthSpanId) => void
   onClose: () => void
 }) {
@@ -72,9 +76,11 @@ export function SchoolStrengthRankDialog({
   const [shown, setShown] = useState(PAGE)
   const [lists, setLists] = useState<{
     event: SchoolSeasonEvent
+    last3: HsAllTimeSchool[] | null
     decade: HsAllTimeSchool[] | null
     allTime: HsAllTimeSchool[] | null
     decadeFrom?: number
+    last3From?: number
   } | null>(null)
   const open = spanId !== null
   const span = spans.find((candidate) => candidate.id === spanId) ?? null
@@ -99,11 +105,13 @@ export function SchoolStrengthRankDialog({
         live &&
         setLists({
           event,
+          last3: body.last3 ?? null,
           decade: body.decade ?? null,
           allTime: body.allTime ?? null,
           decadeFrom: body.decadeFrom,
+          last3From: body.last3From,
         }),
-      () => live && setLists({ event, decade: null, allTime: null }),
+      () => live && setLists({ event, last3: null, decade: null, allTime: null }),
     )
     return () => {
       live = false
@@ -115,12 +123,19 @@ export function SchoolStrengthRankDialog({
   const loaded = lists?.event === event ? lists : null
   const rows = useMemo(() => {
     if (!span || !loaded) return undefined
-    return span.id === "decade" ? loaded.decade : loaded.allTime
+    if (span.id === "last3") return loaded.last3
+    if (span.id === "decade") return loaded.decade
+    return loaded.allTime
   }, [span, loaded])
   const own = rows ? ownRow(rows, school) : undefined
   const needle = query.trim().toLowerCase()
   const matches = !rows ? [] : needle ? rows.filter((row) => row.school.toLowerCase().includes(needle)) : rows
-  const fromYear = decadeFrom ?? loaded?.decadeFrom
+  const fromYear =
+    span?.id === "last3"
+      ? (last3From ?? loaded?.last3From)
+      : span?.id === "decade"
+        ? (decadeFrom ?? loaded?.decadeFrom)
+        : undefined
 
   return (
     <dialog
@@ -140,11 +155,12 @@ export function SchoolStrengthRankDialog({
                 </h2>
                 <p className="text-sm text-muted-foreground">
                   Every {EVENT_SHORT[event]} program that scored
-                  {span.id === "decade" && fromYear
+                  {span.id !== "allTime" && fromYear
                     ? ` from ${seasonLabel(fromYear)} on`
                     : " of all time"}
                   , by the same program points as each school page&apos;s tiles (TOC, NDCA, Cal and Glenbrooks finishes,
-                  plus top-100 entries and TOC qualifiers from 2015-16 on).
+                  plus top-100 entries and TOC qualifiers from 2015-16 on). Momentum (−9 to +9) uses a 3-year EMA of
+                  yearly strength share vs all-time, 30-year and 10-year baselines.
                 </p>
               </div>
               <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label="Close">
@@ -221,6 +237,15 @@ export function SchoolStrengthRankDialog({
                       {row.titles > 0 && (
                         <span className="shrink-0 text-xs text-muted-foreground">
                           {row.titles} title{row.titles === 1 ? "" : "s"}
+                        </span>
+                      )}
+                      {row.momentum && (
+                        <span
+                          className="shrink-0 text-xs tabular-nums text-muted-foreground"
+                          title={`Momentum ${formatProgramMomentum(row.momentum.total)}`}
+                          data-program-momentum
+                        >
+                          mom {formatProgramMomentum(row.momentum.total)}
                         </span>
                       )}
                       <span className="shrink-0 text-sm tabular-nums text-foreground">{row.score} pts</span>

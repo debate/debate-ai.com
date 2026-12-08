@@ -6,7 +6,7 @@
  * This repo has no `config.json`: these values are constants in source, so
  * they change by editing the named file and redeploying. The only values that
  * can change without a code change are environment variables, and those say
- * so and point at Settings → Environment. Nothing here is editable, and no
+ * so and point at Config → Environment. Nothing here is editable, and no
  * secret value is ever returned — secrets report only whether they are set.
  */
 import { FEEDBACK_COOLDOWN_SECONDS } from "@debate-ai/webview/lib/feedback/feedback";
@@ -26,7 +26,7 @@ export interface SiteConfigItem {
   value: string;
   /** Where the value comes from: a file and symbol, or an environment variable. */
   source: string;
-  /** `code` values change by editing the file and redeploying; `env` ones in Settings → Environment. */
+  /** `code` values change by editing the file and redeploying; `env` ones in Config → Environment. */
   origin: "code" | "env";
   note?: string;
 }

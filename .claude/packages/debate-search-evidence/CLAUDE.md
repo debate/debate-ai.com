@@ -4,10 +4,11 @@
 directory. Public (`@debate-ai/` scope). Entry `src/index.ts`, tests in `test/`. One of the two
 load-bearing packages in the repo.
 
-Owns the evidence card research interface (search bar, result list, card content
-viewer, research and AI-analysis sidebars) plus the shared **evidence/argument
-library**, **LLM card scoring**, revision incentives, the **review queue**, and
-the topic coverage dashboard.
+Owns the evidence card research interface (search bar, result list, fumadocs-style
+selected-card page with an Actions rail mirroring the docs MDX toolbar —
+Navigation, Ask AI, Edit, Marks, Voice, References, Info, Flow chart, collapse)
+plus the shared **evidence/argument library**, **LLM card scoring**, revision
+incentives, the **review queue**, and the topic coverage dashboard.
 
 ## You are the foundation
 

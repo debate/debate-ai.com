@@ -207,8 +207,9 @@ debate-editor/
 
 ## Upstream Debate Editor (CardMirror)
 
-This package is an adapter over upstream CardMirror, the vendored
-[`debate-editor-cm`](../debate-editor-cm) package (`@debate-ai/cardmirror`, from
+This package is an adapter over upstream CardMirror, vendored at
+[`vendor/cardmirror`](./vendor/cardmirror) (formerly the standalone
+`packages/debate-editor-cm` / `@debate-ai/cardmirror` workspace package, from
 [ant981228/cardmirror](https://github.com/ant981228/cardmirror) /
 [debate/debate-editor](https://github.com/debate/debate-editor)). Git tracks
 debate-ai.com's changes to it, plus the assembled `src/` tree used at runtime
@@ -240,9 +241,10 @@ and listed in the site's Settings sidebars.
 `scripts/sync-upstream.mjs` assembles upstream's `src/` at the commit in `upstream.json`,
 the patch and the overlay into `src/`, which the package exports point at. It runs on
 `bun install` and before `build` and `test` against the vendored
-`packages/debate-editor-cm` tree (no submodule checkout). `typecheck` only runs `tsc`:
+`vendor/cardmirror` tree (no submodule checkout). `typecheck` only runs `tsc`:
 turbo orders it after this package's `build`, so the two never rewrite `src/` at the
-same time.
+same time. Codecov measures `packages/debate-editor/src/**` only — not
+`vendor/cardmirror/src/**`.
 
 Edit `src/` as usual, then record the change (CI fails otherwise, via
 `test/upstream-sync.test.ts`, and an assemble refuses to overwrite unrecorded edits):
@@ -253,10 +255,10 @@ bun run assemble              # rebuild src/ (a no-op when current; --force disc
 ```
 
 To take new upstream releases, refresh the vendored CardMirror tree and rebase (a
-temporary git checkout at `packages/debate-editor-cm` helps three-way merge):
+temporary git checkout at `vendor/cardmirror` helps three-way merge):
 
 ```bash
-# refresh packages/debate-editor-cm to the new commit, update its upstream.json
+# refresh vendor/cardmirror to the new commit, update its upstream.json
 bun run sync-upstream -- --rebase --ref <sha>
 ```
 

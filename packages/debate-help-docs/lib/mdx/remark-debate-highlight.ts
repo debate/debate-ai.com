@@ -27,35 +27,45 @@ export const DEBATE_HIGHLIGHT_CLASS = 'debate-hl';
 const MARKER = '==';
 
 /** Content folder whose pages render highlights and show the toggle. */
-export const SYNERGY_SLAYER_DIR = 'journal/synergy-slayer-critiques/';
+export const SYNERGY_SLAYER_DIR = 'journal/critiques/';
 
 /** The companion paper on critical theory fields: same card styling and toggle. */
-export const SYNERGY_SLAYER_CRITICAL_THEORY_DIR = 'journal/synergy-slayer-critical-theory/';
+export const SYNERGY_SLAYER_CRITICAL_THEORY_DIR = 'journal/critical-theory/';
 
 /** The companion paper on non-intrinsic concerns: same card styling and toggle. */
-export const SYNERGY_SLAYER_INTRINSICNESS_DIR = 'journal/synergy-slayer-intrinsicness/';
+export const SYNERGY_SLAYER_INTRINSICNESS_DIR = 'journal/intrinsicness/';
 
 /** The companion paper on diversity activism: same card styling and toggle. */
-export const SYNERGY_SLAYER_DIVERSITY_DIR = 'journal/synergy-slayer-diversity-activism/';
+export const SYNERGY_SLAYER_ACTIVISM_DIR = 'journal/activism/';
 
-/** The Debate AI Collective Consciousness paper (Learn → Resources): same styling. */
-export const COLLECTIVE_CONSCIOUSNESS_DIR = 'journal/debate-ai-collective-consciousness/';
+/** The Debate AI Collective Consciousness paper: same styling. */
+export const SYNERGY_SLAYER_COLLECTIVE_CONSCIOUSNESS_DIR = 'journal/collective-consciousness/';
 
 /**
- * The same two papers under the folder names they now have in `content/journal`
- * (renamed in a044aeb4c). Both spellings are listed until the rename settles.
+ * Former folder spellings kept so path checks still match historical content
+ * paths, redirects, and older snapshots until those settle.
  */
-export const SYNERGY_SLAYER_ACTIVISM_DIR = 'journal/synergy-slayer-activism/';
-export const SYNERGY_SLAYER_COLLECTIVE_CONSCIOUSNESS_DIR = 'journal/synergy-slayer-collective-consciousness/';
+export const SYNERGY_SLAYER_DIVERSITY_DIR = 'journal/synergy-slayer-diversity-activism/';
+export const COLLECTIVE_CONSCIOUSNESS_DIR = 'journal/debate-ai-collective-consciousness/';
+export const SYNERGY_SLAYER_DIR_LEGACY = 'journal/synergy-slayer-critiques/';
+export const SYNERGY_SLAYER_CRITICAL_THEORY_DIR_LEGACY = 'journal/synergy-slayer-critical-theory/';
+export const SYNERGY_SLAYER_INTRINSICNESS_DIR_LEGACY = 'journal/synergy-slayer-intrinsicness/';
+export const SYNERGY_SLAYER_ACTIVISM_DIR_LEGACY = 'journal/synergy-slayer-activism/';
+export const SYNERGY_SLAYER_COLLECTIVE_CONSCIOUSNESS_DIR_LEGACY = 'journal/synergy-slayer-collective-consciousness/';
 
 const SYNERGY_SLAYER_DIRS = [
   SYNERGY_SLAYER_DIR,
   SYNERGY_SLAYER_CRITICAL_THEORY_DIR,
   SYNERGY_SLAYER_INTRINSICNESS_DIR,
-  SYNERGY_SLAYER_DIVERSITY_DIR,
-  COLLECTIVE_CONSCIOUSNESS_DIR,
   SYNERGY_SLAYER_ACTIVISM_DIR,
   SYNERGY_SLAYER_COLLECTIVE_CONSCIOUSNESS_DIR,
+  SYNERGY_SLAYER_DIVERSITY_DIR,
+  COLLECTIVE_CONSCIOUSNESS_DIR,
+  SYNERGY_SLAYER_DIR_LEGACY,
+  SYNERGY_SLAYER_CRITICAL_THEORY_DIR_LEGACY,
+  SYNERGY_SLAYER_INTRINSICNESS_DIR_LEGACY,
+  SYNERGY_SLAYER_ACTIVISM_DIR_LEGACY,
+  SYNERGY_SLAYER_COLLECTIVE_CONSCIOUSNESS_DIR_LEGACY,
 ];
 
 /** Wraps a Synergy Slayer page's body; the toggle's CSS applies only inside. */

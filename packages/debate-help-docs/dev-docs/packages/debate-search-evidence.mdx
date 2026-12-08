@@ -5,7 +5,7 @@ title: "debate-search-evidence"
 # debate-research-evidence
 
 Research & Evidence — the evidence card search interface (search bar, result list, card
-content viewer, research sidebar, AI analysis sidebar) plus the shared evidence/argument
+content viewer as a fumadocs-style page with an Actions sidebar mirroring the docs MDX toolbar — Navigation, Ask AI, Edit, Marks, Voice, References, Info, Flow chart — plus research sidebar) plus the shared evidence/argument
 library, LLM card scoring, revision incentives, review queue and topic coverage dashboard.
 
 ```tsx
@@ -17,6 +17,28 @@ This package split out of `debate-card-search` along with `debate-team-collabora
 them depend on for evidence/contribution data, session identity, and UI primitives.
 
 Cards are parsed by `debate-card-parser`.
+
+## Cite permalinks
+
+Selecting a card on `/research/cards` writes `/cite/{name}{year}{source?}`
+(e.g. `/cite/Brooks23nytimes`). Helpers live in `src/lib/cite-slug.ts` and
+shared outlet tokens in `src/lib/source-slug.ts` (also for `/source/…` browse
+pages). The header year badge prefers the citation year over the caselist
+season year (`structureCardCite` in `src/lib/card-content.ts`).
+
+## Source browse (`/source/{slug}`)
+
+`src/lib/card-source-browse.ts` classifies each card into a source type
+(`news` / `journals` / `books` / `other`) and optional outlet slug
+(`nytimes`, `slate`, …) from `sourceUrl` + cite text, using the same
+canonical tokens as `source-slug.ts`. The web app mounts browse pages at
+`/source` and `/source/[slug]` (D1-backed, like `/authors`) and the public
+search API accepts `source` / `sourceType` filters built from the same match
+terms.
+
+Known gaps: classification is heuristic (host fragments + cite aliases), not
+a stored column on `debate_cards`, so a mistyped cite can miss its outlet
+page until the URL is backfilled.
 
 ## Package layout
 

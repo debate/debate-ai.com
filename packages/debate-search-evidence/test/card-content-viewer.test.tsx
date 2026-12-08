@@ -48,6 +48,36 @@ describe("CardContentViewer", () => {
     expect(markup).toContain("card-star-rating")
   })
 
+  it("offers a Copy menu beside Embiggen when a card is selected (mobile card layout)", () => {
+    const markup = render(result())
+
+    expect(markup).toContain('data-testid="card-copy-menu"')
+    expect(markup).toContain('aria-label="Copy card text"')
+    expect(markup).toContain("Embiggen")
+  })
+
+  it("renders a fumadocs-style page without header actions when layout is page", () => {
+    const markup = renderToStaticMarkup(
+      <CardContentViewer
+        layout="page"
+        selectedResult={result()}
+        viewMode="read"
+        setViewMode={() => {}}
+        wordCount={80}
+        articleUrl={null}
+        onArticleUrlChange={() => {}}
+      />,
+    )
+
+    expect(markup).toContain('data-testid="card-page"')
+    expect(markup).toContain("<article")
+    expect(markup).toContain("<h1")
+    expect(markup).toContain("Free speech")
+    expect(markup).not.toContain('data-testid="card-copy-menu"')
+    expect(markup).not.toContain("Embiggen")
+    expect(markup).not.toContain("card-star-rating")
+  })
+
   it("shows the tag once when the card body opens with its own tag heading", () => {
     const tag = "Nuclear deterrence solves existential threats"
     const markup = render(
@@ -92,6 +122,19 @@ describe("CardContentViewer", () => {
     const markup = render(result({ year: "2018", cite_short: "Chilton 18" }))
 
     expect(markup).toContain(">18<")
+  })
+
+  it("shows the citation year when the indexed year is a later caselist season", () => {
+    const markup = render(
+      result({
+        year: "2026",
+        cite_short: "Hobbs 21",
+        cite: "Hobbs 21 [Alice Hobbs, analyst, 2021, Foreign Affairs]",
+      }),
+    )
+
+    expect(markup).toContain(">21<")
+    expect(markup).not.toContain(">26<")
   })
 
   it("omits the year badge entirely for a card with no parseable year", () => {
@@ -172,6 +215,7 @@ describe("CardContentViewer", () => {
       expect(markup).toContain("editor highlighted")
       expect(markup).toContain("Embiggen on")
       expect(markup).toContain('aria-checked="true"')
+      expect(markup).toContain("Embiggen on: only the highlighting is shown")
     })
 
     it("falls back to underlining when fewer than two words are highlighted", () => {
@@ -187,6 +231,7 @@ describe("CardContentViewer", () => {
       expect(markup).toContain("show-all")
       expect(markup).toContain("Embiggen off")
       expect(markup).toContain('aria-checked="false"')
+      expect(markup).toContain("Embiggen off: the whole card is shown")
     })
   })
 })

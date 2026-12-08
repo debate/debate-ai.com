@@ -45,6 +45,12 @@ describe("getSchoolMascot", () => {
     expect(getSchoolMascot(school)).toBe(SCHOOL_MASCOT_MAP[key]);
   });
 
+  it("overrides Harvard with the Veritas crest Imgur PNG", () => {
+    expect(getSchoolMascot("Harvard")).toBe("https://i.imgur.com/YGxqIOO.png");
+    expect(getSchoolMascot("Harvard University")).toBe("https://i.imgur.com/YGxqIOO.png");
+    expect(SCHOOL_MASCOT_MAP.harvard).toBe("https://i.imgur.com/YGxqIOO.png");
+  });
+
   it("leaves schools without a mascot, and other campuses, without one", () => {
     expect(getSchoolMascot("Harvard-Westlake")).toBeNull();
     expect(getSchoolMascot("Harvard-Westlake School")).toBeNull();

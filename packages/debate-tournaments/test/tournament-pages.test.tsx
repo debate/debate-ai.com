@@ -65,7 +65,7 @@ describe("RoundsPage", () => {
 
 describe("ResultsPage", () => {
   const results = {
-    "2": { id: 2, name: "Varsity LD", abbr: "VLD", type: "debate", ResultSets: [{ id: 21, tag: "final", label: null, createdAt: "2026-03-02T10:00:00Z" }] },
+    "2": { id: 2, name: "Varsity LD", abbr: "VLD", type: "debate", ResultSets: [{ id: 21, tag: "final", label: "Final Places", createdAt: "2026-03-02T10:00:00Z" }] },
     "1": {
       id: 1,
       name: "Varsity Policy",
@@ -79,16 +79,60 @@ describe("ResultsPage", () => {
     "3": { id: 3, name: "Empty Event", abbr: "EE", type: "speech", ResultSets: [] },
   };
 
+  const finalsRows = [
+    { place: "1", Entry: { id: 1, code: "Gold", name: "Gold One" }, School: { id: 1, code: "G", name: "First High" } },
+    { place: "2", Entry: { id: 2, code: "Silver", name: "Silver One" }, School: { id: 2, code: "S", name: "Second High" } },
+    { place: "3", Entry: { id: 3, code: "Bronze", name: "Bronze One" }, School: { id: 3, code: "B", name: "Third High" } },
+    { place: "4", Entry: { id: 4, code: "Copper", name: "Copper One" }, School: { id: 4, code: "C", name: "Fourth High" } },
+    { place: "5", Entry: { id: 5, code: "Tin", name: "Tin One" }, School: { id: 5, code: "T", name: "Fifth High" } },
+  ];
+
+  function resultsHandler(path: string) {
+    if (path.endsWith("/results")) return results;
+    if (path.endsWith("/results/21")) return [{ id: 21, label: "Final Places", tag: "final", results: finalsRows }];
+    return {};
+  }
+
   it("lists result sets by event, skipping events with none", async () => {
-    const el = await render(<ResultsPage tournId={5} />, contextFor(results));
+    const el = await render(<ResultsPage tournId={5} />, contextValue({ client: clientWith(resultsHandler) }));
     const headings = [...el.querySelectorAll("[data-slot=card-title], h2, h3")].map((n) => n.textContent);
     expect(headings.join("|")).toContain("Varsity LD (VLD)|Varsity Policy (VCX)");
     expect(text(el)).not.toContain("Empty Event");
     expect(linkTexts(el)).toEqual([
-      ["finalMar 2, 2026", "/tournament/5/results/21"],
+      ["Final PlacesMar 2, 2026", "/tournament/5/results/21"],
       ["Prelim SeedsMar 1, 2026", "/tournament/5/results/11"],
       ["Bracket", "/tournament/5/results/12"],
     ]);
+  });
+
+  it("shows top elim places from Final Places on each division card", async () => {
+    const el = await render(<ResultsPage tournId={5} />, contextValue({ client: clientWith(resultsHandler) }));
+    const places = el.querySelector("[data-top-elim-places]");
+    expect(places).not.toBeNull();
+    expect(places!.querySelector("[data-final-places]")!.textContent).toBe(
+      "1Gold Gold One · First High2Silver Silver One · Second High3Bronze Bronze One · Third High4Copper Copper One · Fourth High",
+    );
+    expect(text(places)).not.toContain("Tin");
+    expect(text(el.querySelector("[data-slot=card-title], h2, h3")!.closest(".overflow-hidden")!)).toContain("Varsity LD");
+    // Policy has no Final Places sheet — no top-places block there.
+    const cards = [...el.querySelectorAll("[data-slot=card-title], h2, h3")].map((n) => n.closest(".overflow-hidden")!);
+    const policy = cards.find((c) => text(c).includes("Varsity Policy (VCX)"))!;
+    expect(policy.querySelector("[data-top-elim-places]")).toBeNull();
+  });
+
+  it("keeps sheet links when Final Places fails to load", async () => {
+    const el = await render(
+      <ResultsPage tournId={5} />,
+      contextValue({
+        client: clientWith((path) => {
+          if (path.endsWith("/results")) return results;
+          if (path.endsWith("/results/21")) return new Response("{}", { status: 500 });
+          return {};
+        }),
+      }),
+    );
+    expect(el.querySelector("[data-top-elim-places]")).toBeNull();
+    expect(linkTexts(el).some(([label, href]) => label?.includes("Final Places") && href === "/tournament/5/results/21")).toBe(true);
   });
 
   it("says so when nothing has been published", async () => {
@@ -107,7 +151,10 @@ describe("ResultsPage", () => {
   }
 
   it("adds the simulated live rounds above the demo tournament's results", async () => {
-    const el = await render(<ResultsPage tournId={DEMO_TOURN_ID} />, contextValue({ client: clientWith((path) => (path.endsWith("/rounds") ? [round(1, 1, "VCX")] : results)) }));
+    const el = await render(
+      <ResultsPage tournId={DEMO_TOURN_ID} />,
+      contextValue({ client: clientWith((path) => (path.endsWith("/rounds") ? [round(1, 1, "VCX")] : resultsHandler(path))) }),
+    );
     expect(text(el)).toContain("Varsity Policy (VCX)");
   });
 });

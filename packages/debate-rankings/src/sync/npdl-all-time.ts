@@ -17,6 +17,7 @@
  * @module sync/npdl-all-time
  */
 
+import { latestProgramMomentum, type ProgramMomentum } from "../program-momentum";
 import {
   SCHOOL_SEASON_TEAMS_PER_EVENT,
   rankAllSchoolStrengths,
@@ -64,6 +65,8 @@ export interface NpdlAllTimeSchool {
   bestRank: number;
   /** Seasons its best entry finished #1 nationally. */
   firstPlaces: number;
+  /** Program momentum (−9..+9); omitted when history is too short. */
+  momentum?: ProgramMomentum;
 }
 
 /** Body of {@link NPDL_ALL_TIME_PATH}. */
@@ -72,6 +75,13 @@ export interface NpdlAllTimeResponse {
   seasons: string[];
   teams: NpdlAllTimeTeam[];
   schools: NpdlAllTimeSchool[];
+  /**
+   * Top programs over the last decade window (`decadeFrom` through the newest
+   * counted season), same scoring as {@link schools}.
+   */
+  decadeSchools?: NpdlAllTimeSchool[];
+  /** First season year of {@link decadeSchools}. */
+  decadeFrom?: number;
   /** `"database"` when every season came from D1, `"snapshot"` when any came from the bundled file. */
   source: "database" | "snapshot";
 }
@@ -112,7 +122,7 @@ interface SchoolBuilding {
 export function buildNpdlAllTime(
   seasons: Readonly<Record<string, NpdlSeasonRankings | null | undefined>>,
   { lastYear = Infinity, count = NPDL_ALL_TIME_COUNT }: { lastYear?: number; count?: number } = {},
-): Pick<NpdlAllTimeResponse, "seasons" | "teams" | "schools"> {
+): Pick<NpdlAllTimeResponse, "seasons" | "teams" | "schools" | "decadeSchools" | "decadeFrom"> {
   const counted = Object.keys(seasons)
     .filter((season) => (seasons[season]?.teams.length ?? 0) > 0 && Number(npdlSeasonEndYear(season)) <= lastYear)
     .sort((a, b) => Number(npdlSeasonEndYear(b)) - Number(npdlSeasonEndYear(a)));
@@ -176,22 +186,40 @@ export function buildNpdlAllTime(
     if (points.size) table.set(key, points);
   }
 
+  const newestYear = counted.length ? Number(npdlSeasonEndYear(counted[0]!)) : 0;
+  const decadeFrom = newestYear ? newestYear - 9 : 0;
+  const momentumByKey = latestProgramMomentum(table);
+  const schoolRow = (key: string, rank: { rank: number; score: number }, from: number): NpdlAllTimeSchool => {
+    const building = schools.get(key)!;
+    const points = table.get(key)!;
+    const bests = [...building.entries]
+      .filter(([year]) => year >= from && year <= lastYear)
+      .map(([, ranks]) => Math.min(...ranks));
+    const seasonsInSpan = [...points.keys()].filter((year) => year >= from && year <= lastYear && (points.get(year) ?? 0) > 0)
+      .length;
+    const momentum = momentumByKey.get(key);
+    return {
+      rank: rank.rank,
+      school: building.school,
+      score: rank.score,
+      seasons: from === -Infinity ? points.size : seasonsInSpan,
+      bestRank: bests.length ? Math.min(...bests) : Infinity,
+      firstPlaces: bests.filter((best) => best === 1).length,
+      ...(momentum ? { momentum } : {}),
+    };
+  };
+
   const ranked = rankAllSchoolStrengths(table, -Infinity, lastYear);
   const schoolRows: NpdlAllTimeSchool[] = [...ranked]
     .sort((a, b) => a[1].rank - b[1].rank || a[0].localeCompare(b[0]))
     .slice(0, count)
-    .map(([key, rank]) => {
-      const building = schools.get(key)!;
-      const bests = [...building.entries.values()].map((ranks) => Math.min(...ranks));
-      return {
-        rank: rank.rank,
-        school: building.school,
-        score: rank.score,
-        seasons: table.get(key)!.size,
-        bestRank: Math.min(...bests),
-        firstPlaces: bests.filter((best) => best === 1).length,
-      };
-    });
+    .map(([key, rank]) => schoolRow(key, rank, -Infinity));
+
+  const decadeRanked = newestYear ? rankAllSchoolStrengths(table, decadeFrom, lastYear) : new Map();
+  const decadeSchools: NpdlAllTimeSchool[] = [...decadeRanked]
+    .sort((a, b) => a[1].rank - b[1].rank || a[0].localeCompare(b[0]))
+    .slice(0, count)
+    .map(([key, rank]) => schoolRow(key, rank, decadeFrom));
 
   const teamRows = [...teams.values()]
     .map((team) => {
@@ -224,5 +252,10 @@ export function buildNpdlAllTime(
     team.rank = i > 0 && teamRows[i - 1].score === team.score ? teamRows[i - 1].rank : i + 1;
   });
 
-  return { seasons: counted, teams: teamRows, schools: schoolRows };
+  return {
+    seasons: counted,
+    teams: teamRows,
+    schools: schoolRows,
+    ...(newestYear ? { decadeSchools, decadeFrom } : {}),
+  };
 }

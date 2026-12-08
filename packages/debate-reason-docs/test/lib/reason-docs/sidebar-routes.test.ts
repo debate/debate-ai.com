@@ -71,6 +71,11 @@ describe("isCardsWorkspacePath", () => {
     expect(isCardsWorkspacePath("/research/cards/awards")).toBe(true)
   })
 
+  it("matches cite permalinks as the same cards workspace", () => {
+    expect(isCardsWorkspacePath("/cite/Brooks23nytimes")).toBe(true)
+    expect(isCardsWorkspacePath("/cite/davidson4")).toBe(true)
+  })
+
   it("does not match the editor", () => {
     expect(isCardsWorkspacePath("/reason-editor")).toBe(false)
   })

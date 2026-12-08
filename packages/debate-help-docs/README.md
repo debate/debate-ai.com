@@ -1,6 +1,7 @@
 <!-- template-git-repo:badges:start -->
 <p align="center">
     <a href="https://debate-ai.com/docs"><img src="https://img.shields.io/badge/Docs-blue?logo=ReadTheDocs&logoColor=white" alt="Documentation" /></a>
+    <a href="https://debate-ai.com/docs/dev"><img src="https://img.shields.io/badge/Dev_docs-1F2937?logo=ReadTheDocs&logoColor=white" alt="Developer docs" /></a>
     <br />
     <a href="https://github.com/debate/debate-ai.com/stargazers"><img src="https://img.shields.io/github/stars/debate/debate-ai.com" alt="GitHub Stars" /></a>
     <br />
@@ -20,13 +21,14 @@
 The Debate AI documentation: Fumadocs pages, based on the
 [`template-fumadocs`](https://github.com/OpenSourceAGI/dev-tools-starter-agent/tree/master/starter-templates/template-fumadocs)
 starter template and populated with this monorepo's own documentation. It is a
-library, not a site of its own — the web app mounts it at `/docs`.
+library, not a site of its own — the web app mounts the user docs at `/docs` and the
+developer docs (`dev-docs/`) at [`/docs/dev`](https://debate-ai.com/docs/dev).
 
 ## Running it
 
 ```bash
 bun install        # from the repo root
-bun run dev:web    # the web app; open http://localhost:3000/docs
+bun run dev:web    # the web app; open http://localhost:3000/docs or /docs/dev
 ```
 
 `bun run typecheck` (here) regenerates the `.source/` collection and type-checks.
@@ -54,7 +56,8 @@ theme the reader picked in the app.
 | `/docs` | The docs, in a notebook layout with a collapsible sidebar and full-text search |
 | `/docs/features/*` | One page per product feature, including the task guides for the training, practice, and research collaboration tools |
 | `/docs/packages/*` | One page per workspace package |
-| `/journal`, `/journal/*` | The Debate AI Journal (`content/journal/`), served beside the docs in the same layout, sidebar and search. `/docs/journal/*` 308s here |
+| [`/docs/dev`](https://debate-ai.com/docs/dev) | Developer docs: setup/deploy, database tables, package notes, and feature internals (`dev-docs/`). Separate sidebar and search; linked from the user docs nav and README, left out of the sitemap and `noindex` |
+| `/journal`, `/journal/*` | The Journal of Argument Intelligence (`content/docs/journal/`), served beside the docs in the same layout, sidebar and search. `/docs/journal/*` 308s here |
 | `/docs/welcome` | Landing page: hero, the three task guides, and what the site covers |
 | `/docs/api/docs-search` | Orama search index, downloaded once and queried in the browser by the search dialog |
 | `/docs/llms-full.txt` | Every page as plain text, for LLM consumption |
@@ -66,7 +69,7 @@ exhausting the unauthenticated rate limit.
 
 ## Content
 
-All documentation content lives under `content/docs/`, except the Journal's, which lives in `content/journal/` (its own collection, filed under `/journal`):
+All documentation content lives under `content/docs/`, including the Journal under `content/docs/journal/` (filed under `/journal` in the URL tree):
 
 - `content/docs/features/{training-tools,practice-tools,research-collaboration}.mdx` — task-oriented walkthroughs. The app's tool pages link to these: every page under
   `apps/debate-ai.com/app` that uses `ToolPageHeader` names the guide it belongs to, and each workspace hub

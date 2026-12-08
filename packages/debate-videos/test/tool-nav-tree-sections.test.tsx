@@ -22,6 +22,7 @@ const pathname = vi.hoisted(() => ({ current: "/research/cards" }));
 vi.mock("next/navigation", () => ({
   useParams: () => ({}),
   usePathname: () => pathname.current,
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("next/link", () => ({
@@ -50,22 +51,22 @@ describe("ToolNavTree sectionIds", () => {
     const html = render({ sectionIds: [RESEARCH_SECTION_ID] });
 
     expect(html).toContain("Research");
-    expect(html).not.toContain("Practice vs AI");
+    expect(html).not.toContain('href="/practice/debates"');
     expect(html).not.toContain("Inference");
     expect(html).not.toMatch(/<h1[^>]*>Practice<\/h1>/);
   });
 
-  it("lists Research Agents above the Research Workspace, with no Prep Workspace and no Practice vs AI row", () => {
+  it("lists Research Agents above Prep Tools, with no Prep Workspace and no Practice row", () => {
     const html = render({ sectionIds: [RESEARCH_SECTION_ID] });
 
     expect(html).not.toContain('href="/practice/versus-ai"');
-    expect(html).not.toContain("Practice vs AI");
+    expect(html).not.toContain('href="/practice/debates"');
     expect(html).not.toContain("Prep Workspace");
     expect(html).not.toContain('href="/practice/prep"');
     expect(html).toContain('href="/research/agents"');
     expect(html).toContain('href="/research"');
     expect(html.indexOf("Research Agents")).toBeGreaterThan(-1);
-    expect(html.indexOf("Research Agents")).toBeLessThan(html.indexOf("Research Workspace"));
+    expect(html.indexOf("Research Agents")).toBeLessThan(html.indexOf("Prep Tools"));
   });
 
   it("leaves out the glossary/rankings pair, which rides with Inference", () => {
@@ -93,18 +94,20 @@ describe("ToolNavTree sectionIds", () => {
 
     // Team Research merged into the Research Workspace row, which also
     // answers for `/research/team`.
-    expect(html).toContain("Research Workspace");
+    expect(html).toContain("Prep Tools");
     expect(html).toContain("Shared Cites");
   });
 
-  it("no longer lists the two dock destinations under Research", () => {
-    // "Reason Editor" and "Debate Docs" restated `/reason-editor` and the
-    // dock's own Docs button directly beneath the dock, which says both
-    // again as icons. The routes keep their sidebars — see
+  it("lists My Outline at /reason-editor but not a Debate Docs row under Research", () => {
+    // My Outline deep-links into personal files (`/reason-editor`). Debate
+    // Docs used to restate the dock's Docs button under Research and was
+    // removed; that label must stay gone. Routes keep their sidebars — see
     // `sidebar-routes`' `EXTRA_SIDEBAR_HREFS` and `APP_DOCK_LINKS`.
     for (const html of [render({}), render({ sectionIds: [RESEARCH_SECTION_ID] })]) {
-      expect(html).not.toContain("/reason-editor");
+      expect(html).toContain('href="/reason-editor"');
+      expect(html).toContain(">My Outline<");
       expect(html).not.toContain(">Debate Docs<");
+      expect(html).not.toContain(">Reason Editor<");
     }
   });
 
@@ -113,7 +116,7 @@ describe("ToolNavTree sectionIds", () => {
 
     expect(html).toContain("Research");
     expect(html).not.toContain("Inference");
-    expect(html).not.toContain("Practice vs AI");
+    expect(html).not.toContain('href="/practice/debates"');
   });
 
   it("does not render Debates; those links live under VideoSidebarTree", () => {
@@ -133,7 +136,7 @@ describe("ToolNavTree sectionIds", () => {
     const html = render({ sectionIds: [RESEARCH_SECTION_ID, "no-such-section"] });
 
     expect(html).toContain("Research");
-    expect(html).not.toContain("Practice vs AI");
+    expect(html).not.toContain('href="/practice/debates"');
   });
 });
 
@@ -151,14 +154,14 @@ describe("SIDEBAR_TOOL_SECTIONS", () => {
   });
 });
 
-describe("Team & School Rank", () => {
+describe("Rankings", () => {
   it("is a Videos debate link, and nowhere else", async () => {
     const { SIDEBAR_TOOL_SECTIONS, VIDEOS_SECTION_DEBATE_LINKS, LEARNING_LINKS } = await import(
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );
     expect(VIDEOS_SECTION_DEBATE_LINKS.find((tool) => tool.href === "/rank")).toMatchObject({
       href: "/rank",
-      title: "Team & School Rank",
+      title: "Rankings",
     });
     for (const section of SIDEBAR_TOOL_SECTIONS) {
       expect(section.tools.some((tool) => tool.href === "/rank")).toBe(false);
@@ -222,12 +225,17 @@ describe("Learning links", () => {
 });
 
 describe("the Research section", () => {
-  it("ends with Coach Workspace and News & Forums, which no other section lists", async () => {
+  it("lists Topic Starters and My Outline after Shared Cites, then Coach Workspace and News & Forums", async () => {
     const { SIDEBAR_TOOL_SECTIONS, RESEARCH_SECTION_ID } = await import(
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );
     const research = SIDEBAR_TOOL_SECTIONS.find((entry) => entry.id === RESEARCH_SECTION_ID);
-    expect(research?.tools.slice(-2).map((tool) => [tool.href, tool.title])).toEqual([
+    expect(research?.tools.map((tool) => [tool.href, tool.title])).toEqual([
+      ["/research/agents", "Research Agents"],
+      ["/research", "Prep Tools"],
+      ["/research/cards", "Shared Cites"],
+      ["/vcx27", "Topic Starters"],
+      ["/reason-editor", "My Outline"],
       ["/coaching", "Coach Workspace"],
       ["/news", "News & Forums"],
     ]);
@@ -238,7 +246,7 @@ describe("the Research section", () => {
 });
 
 describe("the former Debates rows under Videos", () => {
-  it("leads with Tournaments then Practice vs AI, and is not a tool section", async () => {
+  it("leads with Tournaments then Practice, and is not a tool section", async () => {
     const { SIDEBAR_TOOL_SECTIONS, VIDEOS_SECTION_DEBATE_LINKS } = await import(
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );
@@ -246,7 +254,7 @@ describe("the former Debates rows under Videos", () => {
     expect(VIDEOS_SECTION_DEBATE_LINKS[0]?.href).toBe("/tournament");
     expect(VIDEOS_SECTION_DEBATE_LINKS[1]).toMatchObject({
       href: "/practice/debates",
-      title: "Practice vs AI",
+      title: "Practice",
       aliases: ["/practice/challenges", "/practice/drills", "/practice/partners", "/practice/versus-ai"],
     });
     const hrefs = [

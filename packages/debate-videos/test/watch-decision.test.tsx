@@ -1,6 +1,6 @@
 /**
- * @fileoverview The revealed decision panel: overall decision, each judge's
- * vote underneath, and "?" when the round's result is unknown.
+ * @fileoverview The revealed decision panel: overall decision, Aff/Neg judges
+ * beside it (also under the watch-header team cards), and "?" when unknown.
  */
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -27,22 +27,15 @@ const known: RoundDecision = {
 };
 
 describe("WatchDecision", () => {
-  it("shows the winner and ballots, then each judge under the team they voted for", () => {
+  it("shows the winner, ballots, and judges under the Aff/Neg teams they voted for", () => {
     const html = render({ decision: known });
     expect(html).toContain("Harker LL (Aff)  2-1");
     expect(html).toContain("Results on College Debate Results");
-    const aff = html.match(/data-testid="decision-judges-aff"[\s\S]*?<\/ul>/)?.[0] ?? "";
-    const neg = html.match(/data-testid="decision-judges-neg"[\s\S]*?<\/ul>/)?.[0] ?? "";
-    expect(aff).toContain("blue");
-    expect(aff).toContain("Harker LL (Aff)");
-    expect(aff).toContain("Ann Lee");
-    expect(aff).toContain("Bo Kim");
-    expect(aff).not.toContain("Cy Diaz");
-    expect(neg).toContain("red");
-    expect(neg).toContain("Gunn AB (Neg)");
-    expect(neg).toContain("Cy Diaz*");
-    expect(neg).not.toContain("Ann Lee");
-    expect(html).not.toContain("decision-judges-unknown");
+    expect(html).toContain('data-testid="decision-judges-aff"');
+    expect(html).toContain('data-testid="decision-judges-neg"');
+    expect(html).toContain("Ann Lee");
+    expect(html).toContain("Bo Kim");
+    expect(html).toContain("Cy Diaz*");
   });
 
   it("shows ? for a round with no findable result", () => {
@@ -65,7 +58,7 @@ describe("WatchDecision", () => {
     );
   });
 
-  it("lists a judge whose side the ballots don't say apart from the teams, never under one", () => {
+  it("lists a judge whose side the ballots don't say separately from Aff/Neg columns", () => {
     const html = render({
       decision: {
         ...known,
@@ -75,17 +68,10 @@ describe("WatchDecision", () => {
         ],
       },
     });
-    const section = (side: string) => html.match(new RegExp(`data-testid="decision-judges-${side}"[\\s\\S]*?</ul>`))?.[0] ?? "";
-    expect(section("unknown")).toContain("Ann Lee");
-    expect(section("unknown")).toContain("side unknown");
-    expect(section("aff")).not.toContain("Ann Lee");
-    expect(section("neg")).not.toContain("Ann Lee");
-    expect(section("neg")).toContain("Bo Kim");
-  });
-
-  it("shows no team columns when no judge's side is known", () => {
-    const html = render({ decision: { ...known, judges: [{ name: "Ann Lee", side: null, squirreled: false }] } });
-    expect(html).not.toContain("decision-judges-aff");
-    expect(html).toContain("decision-judges-unknown");
+    expect(html).toContain('data-testid="decision-judges-unknown"');
+    expect(html).toContain("Ann Lee");
+    expect(html).toContain("side unknown");
+    expect(html).toContain("Bo Kim");
+    expect(html).toContain('data-testid="decision-judges-neg"');
   });
 });

@@ -56,12 +56,14 @@ import {
 
 import { EXTENSION_ID } from "../../config/site";
 import { Input } from "../../../ui/primitives/input";
+import { Skeleton } from "../../../ui/primitives/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../../ui/primitives/tooltip";
 import { cn } from "../../../ui/lib/utils";
 import { EmptyState } from "../../../ui/panels/panel-shell";
 import {
   AuroraBackdrop,
   cardHueShift,
+  CountUp,
   Marquee,
   Reveal,
   SpotlightCard,
@@ -79,8 +81,6 @@ import { README_BANNER, README_SHOWCASE, README_VIDEO, type ReadmeBadge } from "
 import {
   IOS_SIDELOAD_GUIDE_URL,
   DESKTOP_DOWNLOADS,
-  DESKTOP_RELEASE_URL,
-  DESKTOP_VERSION,
   EXTENSION_DOWNLOAD_FEATURES,
   type DesktopPlatform,
 } from "./desktop-downloads";
@@ -91,13 +91,20 @@ import {
   CARDS_CAPABILITIES,
   CARDS_DOIS,
   CARDS_OVERVIEW,
-  CARDS_TITLE,
   CARDS_VISION,
 } from "./cards-vision";
+import {
+  emptyDownloadCounts,
+  fetchDownloadCounts,
+  recordDownloadClick,
+  type DownloadTarget,
+} from "../../analytics/amplitude/download-clicks";
 
 /**
- * A glyph per category, so a section is identifiable before its heading is
- * read. Keyed by the same slugs `FEATURE_CATEGORY_LABELS` uses.
+ * A glyph per category for the sidebar / tab strip. Keyed by the same slugs
+ * `FEATURE_CATEGORY_LABELS` uses. Category panels themselves no longer repeat
+ * the icon + title + description header — the selected tab already names the
+ * destination.
  */
 const CATEGORY_ICONS: Record<FeatureCategory, ComponentType<{ className?: string }>> = {
   workspaces: LayoutGrid,
@@ -113,19 +120,12 @@ const CATEGORY_ICONS: Record<FeatureCategory, ComponentType<{ className?: string
 const CARDS_TAB = "cards";
 
 /**
- * Google Drive folder of PDF guides shown under the Documents tab's cards.
- * Drive's `embeddedfolderview` is mounted as soon as the tab opens so the
- * folder's items are listed right away; `loading="lazy"` keeps the viewer's
- * script from being fetched until the section nears the viewport, so the
- * hero above isn't slowed by it.
+ * Shared Google Drive folder of PDF guides under the Documents tab. Linked
+ * out rather than embedded so Drive's viewer script never loads on this page.
  */
 const DOCUMENTS_DRIVE_FOLDER_ID = "1inxyWjAkPiyJ9BdspbhV20_-xRIc8RJn";
 const DOCUMENTS_DRIVE_FOLDER_URL = `https://drive.google.com/drive/folders/${DOCUMENTS_DRIVE_FOLDER_ID}`;
 
-/**
- * The Documents tab's folder embed: Drive's own folder viewer, preloaded in
- * place, with a link out to the folder on Drive.
- */
 /** One row of the README's badges, each linked where the README links it. */
 function ReadmeBadgeRow({ row }: { row: readonly ReadmeBadge[] }) {
   return (
@@ -159,30 +159,28 @@ function ReadmeBadgeRow({ row }: { row: readonly ReadmeBadge[] }) {
   );
 }
 
+/** Documents-tab callout: open/download the shared PDF folder on Drive (no embed). */
 function DocumentsFolder() {
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">
+    <div
+      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3"
+      data-testid="documents-folder-links"
+    >
+      <div className="min-w-0">
         <p className="text-sm font-semibold text-foreground">PDF guides and handouts</p>
-        <a
-          href={DOCUMENTS_DRIVE_FOLDER_URL}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-        >
-          Open in Google Drive
-          <ExternalLink className="size-3.5" />
-        </a>
+        <p className="mt-0.5 text-sm text-muted-foreground">
+          View or download the shared folder in Google Drive.
+        </p>
       </div>
-      <iframe
-        src={`https://drive.google.com/embeddedfolderview?id=${DOCUMENTS_DRIVE_FOLDER_ID}#grid`}
-        title="PDF documents"
-        width="100%"
-        height="800"
-        loading="lazy"
-        style={{ border: 0 }}
-        data-testid="documents-folder-viewer"
-      />
+      <a
+        href={DOCUMENTS_DRIVE_FOLDER_URL}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+      >
+        Open in Google Drive
+        <ExternalLink className="size-3.5" />
+      </a>
     </div>
   );
 }
@@ -283,6 +281,61 @@ function StoreBadgeFrame({ children }: { children: ReactNode }) {
 }
 
 /**
+ * Width of one cell in the downloads row (Chrome, Microsoft, Mac App Store,
+ * Linux, App Store, Google Play). Three to a row, so the six cells split into
+ * two even rows and every cell is the same size.
+ */
+const DOWNLOAD_CELL_CLASS =
+  "flex min-w-0 max-w-44 basis-[calc((100%-1.5rem)/3)] flex-col items-center gap-1";
+
+/** Unique-IP download counter under a store badge; hidden until the first visitor. */
+function UniqueDownloadCount({ count, target }: { count: number; target: DownloadTarget }) {
+  if (count <= 0) return null;
+  const label = `${count.toLocaleString()} unique download${count === 1 ? "" : "s"}`;
+  return (
+    <span
+      className="text-[10px] tabular-nums text-muted-foreground"
+      data-testid={`download-count-${target}`}
+      title={label}
+      aria-label={label}
+    >
+      <CountUp value={count} /> unique
+    </span>
+  );
+}
+
+/**
+ * Loads unique-IP download counters and records clicks for the six store cells.
+ * Amplitude only receives "Download Clicked" when the Worker inserts a new row.
+ */
+function useDownloadCounters() {
+  const [counts, setCounts] = useState(emptyDownloadCounts);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetchDownloadCounts(controller.signal).then(setCounts);
+    return () => controller.abort();
+  }, []);
+
+  const track = (target: DownloadTarget) => {
+    void recordDownloadClick(target).then((result) => {
+      setCounts(result.counts);
+    });
+  };
+
+  return { counts, track };
+}
+
+/** Fires `onDownload` when a click lands on (or inside) an `<a>` without blocking navigation. */
+function onDownloadAnchorClick(
+  event: ReactMouseEvent<HTMLElement>,
+  onDownload: () => void,
+): void {
+  if (!(event.target as HTMLElement).closest("a")) return;
+  onDownload();
+}
+
+/**
  * The Chrome Web Store button, a cell of the same size and badge style as the
  * desktop, iOS and Android cells. Hovering or keyboard-focusing it shows a
  * tooltip listing what only the extension does.
@@ -292,7 +345,13 @@ function StoreBadgeFrame({ children }: { children: ReactNode }) {
  * not the tooltip is open. Touch devices never open Radix tooltips from a tap,
  * so a tap simply follows the link to the Chrome Web Store.
  */
-function ChromeExtensionCell() {
+function ChromeExtensionCell({
+  count,
+  onDownload,
+}: {
+  count: number;
+  onDownload: () => void;
+}) {
   const descriptionId = useId();
   const cellRef = useRef<HTMLDivElement>(null);
 
@@ -315,6 +374,7 @@ function ChromeExtensionCell() {
           className={DOWNLOAD_CELL_CLASS}
           data-testid="extension-download"
           aria-describedby={descriptionId}
+          onClick={(event) => onDownloadAnchorClick(event, onDownload)}
         >
           <StoreBadgeFrame>
             <DownloadAppButton
@@ -326,6 +386,7 @@ function ChromeExtensionCell() {
           <ul id={descriptionId} className="sr-only" data-testid="extension-features">
             {features}
           </ul>
+          <UniqueDownloadCount count={count} target="chrome-extension" />
         </div>
       </TooltipTrigger>
       <TooltipContent side="top" sideOffset={6} className="max-w-xs text-left" data-testid="extension-tooltip">
@@ -336,23 +397,20 @@ function ChromeExtensionCell() {
 }
 
 /** Google Play, as a cell of the same size as the desktop and iOS cells; it has no format captions. */
-function GooglePlayCell() {
+function GooglePlayCell({ count, onDownload }: { count: number; onDownload: () => void }) {
   return (
-    <div className={DOWNLOAD_CELL_CLASS} data-testid="app-downloads">
+    <div
+      className={DOWNLOAD_CELL_CLASS}
+      data-testid="app-downloads"
+      onClick={(event) => onDownloadAnchorClick(event, onDownload)}
+    >
       <StoreBadgeFrame>
         <DownloadAppButton platform="android" appId="com.debate.ai" />
       </StoreBadgeFrame>
+      <UniqueDownloadCount count={count} target="android" />
     </div>
   );
 }
-
-/**
- * Width of one cell in the downloads row (Chrome, Microsoft, Mac App Store,
- * Linux, App Store, Google Play). Three to a row, so the six cells split into
- * two even rows and every cell is the same size.
- */
-const DOWNLOAD_CELL_CLASS =
-  "flex min-w-0 max-w-44 basis-[calc((100%-1.5rem)/3)] flex-col items-center gap-1";
 
 /**
  * One platform's installer badge with its format links underneath.
@@ -364,14 +422,23 @@ const DOWNLOAD_CELL_CLASS =
  * the dialog has a manual "Open sideload guide" link. The default action is
  * left alone so the browser still follows the `href` to fetch the file.
  */
-function DesktopDownloadCell({ platform }: { platform: DesktopPlatform }) {
+function DesktopDownloadCell({
+  platform,
+  count,
+  onDownload,
+}: {
+  platform: DesktopPlatform;
+  count: number;
+  onDownload: () => void;
+}) {
   const [primary] = platform.installers;
   const [guideOpen, setGuideOpen] = useState(false);
   const isIos = platform.id === "ios";
 
-  const onIosClick = (event: ReactMouseEvent<HTMLElement>) => {
+  const onCellClick = (event: ReactMouseEvent<HTMLElement>) => {
     if (!(event.target as HTMLElement).closest("a")) return;
-    setGuideOpen(true);
+    onDownload();
+    if (isIos) setGuideOpen(true);
   };
 
   return (
@@ -379,7 +446,7 @@ function DesktopDownloadCell({ platform }: { platform: DesktopPlatform }) {
       <div
         className={DOWNLOAD_CELL_CLASS}
         data-testid={`desktop-download-${platform.id}`}
-        onClick={isIos ? onIosClick : undefined}
+        onClick={onCellClick}
       >
         <StoreBadgeFrame>
           <DownloadAppButton
@@ -396,6 +463,7 @@ function DesktopDownloadCell({ platform }: { platform: DesktopPlatform }) {
             </a>
           ))}
         </span>
+        <UniqueDownloadCount count={count} target={platform.id} />
       </div>
       {isIos ? (
         <Dialog open={guideOpen} onOpenChange={setGuideOpen}>
@@ -428,6 +496,7 @@ function DesktopDownloadCell({ platform }: { platform: DesktopPlatform }) {
                 href={primary.href}
                 className="inline-flex items-center rounded-md border border-border px-3 py-1.5 text-sm font-medium text-foreground hover:bg-accent"
                 data-testid="ios-download-again-link"
+                onClick={onDownload}
               >
                 Download .ipa again
               </a>
@@ -436,6 +505,25 @@ function DesktopDownloadCell({ platform }: { platform: DesktopPlatform }) {
         </Dialog>
       ) : null}
     </>
+  );
+}
+
+/** The six store badges under the homepage slogan, with unique-IP download counters. */
+function NativeDownloadsRow() {
+  const { counts, track } = useDownloadCounters();
+  return (
+    <div className="flex w-full flex-wrap items-start justify-center gap-3 lg:justify-start" data-testid="desktop-downloads">
+      <ChromeExtensionCell count={counts["chrome-extension"]} onDownload={() => track("chrome-extension")} />
+      {DESKTOP_DOWNLOADS.map((platform) => (
+        <DesktopDownloadCell
+          key={platform.id}
+          platform={platform}
+          count={counts[platform.id]}
+          onDownload={() => track(platform.id)}
+        />
+      ))}
+      <GooglePlayCell count={counts.android} onDownload={() => track("android")} />
+    </div>
   );
 }
 
@@ -471,7 +559,7 @@ export function outlineFileMeta(file: LatestOutlineFile, now: number = Date.now(
  *
  * @param props.files - From `/api/homepage/latest-outlines`.
  */
-export function LatestOutlinesStrip({ files, now }: { files: readonly LatestOutlineFile[]; now?: number }) {
+export function LatestOutlinesStrip({ files }: { files: readonly LatestOutlineFile[]; now?: number }) {
   return (
     <section className="mb-6 w-full" aria-label="Latest outline files" data-testid="latest-outlines">
       <h2 className="sr-only">
@@ -483,19 +571,43 @@ export function LatestOutlinesStrip({ files, now }: { files: readonly LatestOutl
             key={file.id}
             href={file.href}
             title={file.topicName ? `${file.title} (${file.topicName})` : file.title}
-            className="flex flex-col gap-1 w-[190px] shrink-0 rounded-lg border border-border bg-card p-3 text-left hover:bg-accent transition-colors"
+            className="flex w-[170px] shrink-0 flex-col gap-0.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-left transition-colors hover:bg-accent"
           >
             <span className="flex items-center gap-1.5">
               <span className="da-chip text-[10px]">{file.formatLabel}</span>
               <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{file.topicCode}</span>
             </span>
             <span className="line-clamp-1 text-sm font-semibold text-foreground">{file.title}</span>
-            <span className="line-clamp-1 text-xs text-muted-foreground">{file.topicName ?? "Topic Starters"}</span>
-            <span className="text-xs font-medium text-muted-foreground">{outlineFileMeta(file, now)}</span>
           </a>
         ))}
       </Marquee>
     </section>
+  );
+}
+
+/** How many thumbnail-shaped placeholders the Latest videos marquee shows
+ *  while `/api/homepage/latest-videos` is in flight. */
+export const LATEST_VIDEO_SKELETON_COUNT = 4;
+
+/**
+ * Compact video-tile skeletons matching the loaded thumb size
+ * (`w-[148px] sm:w-[176px]` + `aspect-video` + two title lines).
+ */
+export function LatestVideoSkeletons({ count = LATEST_VIDEO_SKELETON_COUNT }: { count?: number }) {
+  return (
+    <>
+      {Array.from({ length: count }, (_, index) => (
+        <div
+          key={index}
+          data-testid="latest-video-skeleton"
+          className="flex w-[148px] shrink-0 flex-col gap-1 rounded-lg border border-border bg-card p-1.5 sm:w-[176px]"
+        >
+          <Skeleton className="aspect-video w-full rounded-md" />
+          <Skeleton className="h-3 w-[90%]" />
+          <Skeleton className="h-3 w-[60%]" />
+        </div>
+      ))}
+    </>
   );
 }
 
@@ -514,7 +626,7 @@ export function fullDebateWhen(timestamp: number, now = Date.now()): string {
  *
  * @param props.debates - From `/api/homepage/latest-full-debates`.
  */
-export function LatestFullDebatesStrip({ debates, now }: { debates: readonly RecentFullDebate[]; now?: number }) {
+export function LatestFullDebatesStrip({ debates }: { debates: readonly RecentFullDebate[]; now?: number }) {
   return (
     <section className="mb-6 w-full" aria-label="Latest full debates" data-testid="latest-full-debates">
       <h2 className="sr-only">Latest full debates</h2>
@@ -524,7 +636,7 @@ export function LatestFullDebatesStrip({ debates, now }: { debates: readonly Rec
             key={debate.id}
             href={debate.href}
             title={debate.title}
-            className="flex flex-col gap-1 w-[220px] shrink-0 rounded-lg border border-border bg-card p-3 text-left hover:bg-accent transition-colors"
+            className="flex w-[200px] shrink-0 flex-col gap-0.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-left transition-colors hover:bg-accent"
           >
             <span className="flex items-center gap-1.5">
               <span className="da-chip text-[10px]">{debate.formatLabel}</span>
@@ -532,13 +644,7 @@ export function LatestFullDebatesStrip({ debates, now }: { debates: readonly Rec
                 {debate.round ? `R${debate.round}` : "Round"}
               </span>
             </span>
-            <span className="line-clamp-2 text-sm font-semibold text-foreground leading-snug">{debate.title}</span>
-            <span className="line-clamp-1 text-xs text-muted-foreground">
-              {debate.tournament || debate.caselistLabel}
-            </span>
-            <span className="text-xs font-medium text-muted-foreground">
-              {fullDebateWhen(debate.timestamp, now)}
-            </span>
+            <span className="line-clamp-1 text-sm font-semibold leading-snug text-foreground">{debate.title}</span>
           </a>
         ))}
       </Marquee>
@@ -557,6 +663,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
   const [query, setQuery] = useState("");
   const [hueOffset, setHueOffset] = useState(0);
   const [latestVideos, setLatestVideos] = useState<RecentVideo[]>(LATEST_VIDEOS);
+  const [latestVideosLoading, setLatestVideosLoading] = useState(true);
   // No placeholder: the outline and full-debate strips stay hidden until real
   // rows arrive, rather than linking made-up titles.
   const [latestOutlines, setLatestOutlines] = useState<LatestOutlineFile[]>([]);
@@ -569,23 +676,27 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
   useEffect(() => {
     let cancelled = false;
     const fetchHomepage = async () => {
-      const [videosRes, outlinesRes, debatesRes] = await Promise.allSettled([
-        fetch("/api/homepage/latest-videos?limit=10"),
-        fetch("/api/homepage/latest-outlines?limit=12"),
-        fetch("/api/homepage/latest-full-debates?limit=12"),
-      ]);
-      if (cancelled) return;
-      if (videosRes.status === "fulfilled") {
-        const data = await videosRes.value.json();
-        if (Array.isArray(data) && data.length > 0) setLatestVideos(data);
-      }
-      if (outlinesRes.status === "fulfilled") {
-        const data = await outlinesRes.value.json().catch(() => null);
-        if (Array.isArray(data) && data.length > 0) setLatestOutlines(data);
-      }
-      if (debatesRes.status === "fulfilled") {
-        const data = await debatesRes.value.json().catch(() => null);
-        if (Array.isArray(data) && data.length > 0) setLatestFullDebates(data);
+      try {
+        const [videosRes, outlinesRes, debatesRes] = await Promise.allSettled([
+          fetch("/api/homepage/latest-videos?limit=10"),
+          fetch("/api/homepage/latest-outlines?limit=12"),
+          fetch("/api/homepage/latest-full-debates?limit=12"),
+        ]);
+        if (cancelled) return;
+        if (videosRes.status === "fulfilled") {
+          const data = await videosRes.value.json().catch(() => null);
+          if (Array.isArray(data) && data.length > 0) setLatestVideos(data);
+        }
+        if (outlinesRes.status === "fulfilled") {
+          const data = await outlinesRes.value.json().catch(() => null);
+          if (Array.isArray(data) && data.length > 0) setLatestOutlines(data);
+        }
+        if (debatesRes.status === "fulfilled") {
+          const data = await debatesRes.value.json().catch(() => null);
+          if (Array.isArray(data) && data.length > 0) setLatestFullDebates(data);
+        }
+      } finally {
+        if (!cancelled) setLatestVideosLoading(false);
       }
     };
     fetchHomepage();
@@ -612,7 +723,6 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
   const activeSection = showCards
     ? undefined
     : (sections.find((section) => section.category === requestedTab) ?? sections[0]);
-  const ActiveIcon = activeSection ? CATEGORY_ICONS[activeSection.category] : LayoutGrid;
   const tabCount = sections.length + (cardsEnabled ? 1 : 0);
 
   const tabItems = [
@@ -759,40 +869,46 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
           <ContinueWork />
 
           <Reveal>
-            <section className="mb-6 w-full" aria-label="Latest videos">
+            <section
+              className="mb-6 w-full"
+              aria-label="Latest videos"
+              aria-busy={latestVideosLoading || undefined}
+            >
               <h2 className="sr-only">
                 Latest videos
               </h2>
               <Marquee durationSeconds={44}>
-                {latestVideos.map((video) => (
-                  <a
-                    key={video.id}
-                    href={video.watchUrl}
-                    title={video.title}
-                    className="flex flex-col gap-1.5 w-[200px] shrink-0 rounded-lg border border-border bg-card p-2 hover:bg-accent transition-colors"
-                  >
-                    <div className="relative aspect-video rounded-md overflow-hidden border border-border bg-muted">
-                      <img
-                        src={video.thumbnail}
-                        alt={video.title}
-                        loading="lazy"
-                        decoding="async"
-                        className="size-full object-cover"
-                      />
-                      <span className="absolute inset-x-0 bottom-1.5 flex justify-end px-2 py-0.5">
-                        <span className="rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white">
-                          {video.duration}
+                {latestVideosLoading ? (
+                  <LatestVideoSkeletons />
+                ) : (
+                  latestVideos.map((video) => (
+                    <a
+                      key={video.id}
+                      href={video.watchUrl}
+                      title={video.title}
+                      data-testid="latest-video-tile"
+                      className="flex w-[148px] shrink-0 flex-col gap-1 rounded-lg border border-border bg-card p-1.5 text-left hover:bg-accent transition-colors sm:w-[176px]"
+                    >
+                      <div className="relative aspect-video overflow-hidden rounded-md border border-border bg-muted">
+                        <img
+                          src={video.thumbnail}
+                          alt={video.title}
+                          loading="lazy"
+                          decoding="async"
+                          className="size-full object-cover"
+                        />
+                        <span className="absolute inset-x-0 bottom-1 flex justify-end px-1.5">
+                          <span className="rounded bg-black/60 px-1 py-px text-[9px] font-medium text-white sm:text-[10px]">
+                            {video.duration}
+                          </span>
                         </span>
+                      </div>
+                      <span className="line-clamp-2 text-xs font-semibold leading-snug text-foreground sm:text-sm">
+                        {video.title}
                       </span>
-                    </div>
-                    <span className="line-clamp-1 text-sm font-semibold text-foreground">
-                      {video.title}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {video.channel} &middot; {video.uploaded}
-                    </span>
-                  </a>
-                ))}
+                    </a>
+                  ))
+                )}
               </Marquee>
             </section>
           </Reveal>
@@ -834,20 +950,17 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
               className="mx-auto mt-6 flex w-full max-w-2xl scroll-mt-20 flex-col items-center gap-4 lg:mx-0"
               data-testid="native-downloads"
             >
-              <div className="flex w-full flex-wrap items-start justify-center gap-3 lg:justify-start" data-testid="desktop-downloads">
-                <ChromeExtensionCell />
-                {DESKTOP_DOWNLOADS.map((platform) => (
-                  <DesktopDownloadCell key={platform.id} platform={platform} />
-                ))}
-                <GooglePlayCell />
-              </div>
+              <NativeDownloadsRow />
             </div>
           </Reveal>
 
           <div className="mt-6 flex flex-col items-center gap-6 lg:items-start" data-testid="hero-badges">
             <Reveal delay={340}>
-              {/* Homepage badges on one flex row (see homepage-badges.ts). */}
-              <div className="flex items-center lg:items-start" data-testid="readme-badges">
+              {/* Homepage badges in README-style rows (see homepage-badges.ts). */}
+              <div
+                className="flex w-full max-w-full flex-col items-center gap-1.5 lg:items-start"
+                data-testid="readme-badges"
+              >
                 {HOMEPAGE_BADGE_ROWS.map((row, rowIndex) => (
                   <ReadmeBadgeRow key={rowIndex} row={row} />
                 ))}
@@ -1009,15 +1122,6 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
             data-testid={`features-tabpanel-${CARDS_TAB}`}
             className="scroll-mt-20"
           >
-            <Reveal className="mx-auto mb-8 max-w-2xl text-center">
-              <span className="da-accent-fill mb-4 inline-flex size-10 items-center justify-center rounded-xl">
-                <Sparkles className="size-5" />
-              </span>
-              <h2 className="text-2xl font-semibold tracking-tight text-balance text-foreground">
-                {CARDS_TITLE}
-              </h2>
-            </Reveal>
-
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Reveal>
                 <SpotlightCard className="h-full">
@@ -1074,21 +1178,10 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
             aria-labelledby={
               tabCount > 1 ? `features-tab-${activeSection.category}` : undefined
             }
+            aria-label={tabCount > 1 ? undefined : activeSection.label}
             data-testid={`features-tabpanel-${activeSection.category}`}
             className="scroll-mt-20"
           >
-            <Reveal className="mx-auto mb-8 max-w-2xl text-center">
-              <span className="da-accent-fill mb-4 inline-flex size-10 items-center justify-center rounded-xl">
-                <ActiveIcon className="size-5" />
-              </span>
-              <h2 className="text-2xl font-semibold tracking-tight text-balance text-foreground">
-                {activeSection.label}
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-pretty text-muted-foreground">
-                {activeSection.description}
-              </p>
-            </Reveal>
-
             {activeSection.ungroupedEntries.length > 0
               ? renderCards(activeSection.ungroupedEntries)
               : null}

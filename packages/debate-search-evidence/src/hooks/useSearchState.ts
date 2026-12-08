@@ -11,6 +11,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useSearchParams } from "next/navigation";
 import type { SearchFilters } from "../components/search/ResearchSearchSidebar";
 import type { SearchResult } from "../types";
 import {
@@ -26,6 +27,14 @@ import {
   readDefaultSearchCache,
   writeDefaultSearchCache,
 } from "../lib/default-search-cache";
+import {
+  buildCiteSlugFromCard,
+  findBestCiteMatch,
+  normalizeAuthorToken,
+  readCiteSlugFromPath,
+  syncCitePath,
+  type CiteSlugParts,
+} from "../lib/cite-slug";
 
 /**
  * Seconds before a search request is given up on. The
@@ -60,12 +69,33 @@ export interface SetSearchTermOptions {
 }
 
 /** Params that open the page on a pre-filled search instead of the default one. */
-const PREFILL_PARAMS = ["q", "year", "school", "team", "tournament", "event"];
+const PREFILL_PARAMS = [
+  "q",
+  "year",
+  "school",
+  "team",
+  "tournament",
+  "event",
+  "source",
+  "sourceType",
+  "searchOutlines",
+  "searchRoundSpeeches",
+  "searchQuotes",
+];
 
-function hasPrefillParams(): boolean {
-  if (typeof window === "undefined") return false;
-  const params = new URLSearchParams(window.location.search);
+function hasPrefillParams(params: URLSearchParams): boolean {
   return PREFILL_PARAMS.some((k) => params.has(k));
+}
+
+/** True when the address bar is a `/cite/{slug}` permalink. */
+function hasCitePath(pathname?: string): boolean {
+  if (typeof window === "undefined" && pathname == null) return false;
+  return readCiteSlugFromPath(pathname ?? window.location.pathname) != null;
+}
+
+/** Prefills from `/cite/{slug}` or from `/research/cards?…` query params. */
+function hasOpeningPrefill(params: URLSearchParams, pathname?: string): boolean {
+  return hasCitePath(pathname) || hasPrefillParams(params);
 }
 
 /**
@@ -79,6 +109,8 @@ function hasPrefillParams(): boolean {
  * @returns All search state values and their setters, plus computed helpers.
  */
 export function useSearchState() {
+  const searchParams = useSearchParams();
+  const urlSearch = searchParams.toString();
   const [searchTerm, setSearchTermState] = useState("");
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [totalResults, setTotalResults] = useState(0);
@@ -127,38 +159,91 @@ export function useSearchState() {
   const latestTerm = useRef("");
 
   /**
-   * Starts the search from the URL (`/research/cards?q=…&year=…&event=…`), so other
-   * pages — the topics explorer's links, for one — can open a pre-filled
-   * search. Read once on mount; the debounced fetch below picks it up before
-   * its first request fires.
+   * Cite slug the page was opened with (or navigated to via popstate). When
+   * set, the next result list is scanned for a matching card and that card is
+   * selected — so `/cite/Brooks23nytimes` lands on Brooks.
+   */
+  const pendingCite = useRef<CiteSlugParts | null>(
+    typeof window !== "undefined" ? readCiteSlugFromPath(window.location.pathname) : null,
+  );
+
+  /** Suppresses URL writes while applying a pending cite deep-link. */
+  const syncingCite = useRef(false);
+
+  /**
+   * True after the first URL sync (cache or deep-link). Soft-nav back to bare
+   * `/research/cards` then clears a prior kind flag instead of re-showing cache.
+   */
+  const didInitialUrlSync = useRef(false);
+
+  /**
+   * Starts / updates the search from the URL: `/cite/{slug}`,
+   * `/research/cards?q=…&year=…&event=…` (or `?searchOutlines=1` /
+   * `?source=` / `?sourceType=`), so other pages and Research sidebar soft-nav
+   * (Shared Cites ↔ Team Outlines) can open a pre-filled search. Re-applies when
+   * the query string changes; the debounced fetch below picks it up.
    */
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (!hasPrefillParams()) {
-      // The default search: show last visit's results while it refreshes.
-      const cached = readDefaultSearchCache();
-      if (cached) {
-        showingCachedDefault.current = true;
-        setSearchResults(cached.results);
-        setTotalResults(cached.total);
-        setLoading(false);
-      }
+    const cite = readCiteSlugFromPath(
+      typeof window !== "undefined" ? window.location.pathname : "",
+    );
+    if (cite) {
+      didInitialUrlSync.current = true;
+      pendingCite.current = cite;
+      latestTerm.current = cite.name;
+      setSearchTermState(cite.name);
+      setFilters({
+        ...DEFAULT_SEARCH_FILTERS,
+        author: cite.name,
+        searchQuotes: true,
+      });
       return;
     }
+
+    const params = new URLSearchParams(urlSearch);
+    if (!hasPrefillParams(params)) {
+      if (!didInitialUrlSync.current) {
+        didInitialUrlSync.current = true;
+        // The default search: show last visit's results while it refreshes.
+        const cached = readDefaultSearchCache();
+        if (cached) {
+          showingCachedDefault.current = true;
+          setSearchResults(cached.results);
+          setTotalResults(cached.total);
+          setLoading(false);
+        }
+        return;
+      }
+      // Soft-nav to bare Shared Cites after a deep-link: drop the prior kind/term.
+      latestTerm.current = "";
+      setSearchTermState("");
+      setFilters(DEFAULT_SEARCH_FILTERS);
+      return;
+    }
+    didInitialUrlSync.current = true;
     const initial = readCardsSearchParams(params);
     latestTerm.current = initial.searchTerm;
     setSearchTermState(initial.searchTerm);
-    // A pre-filled link narrows quotes; it does not switch kinds.
-    setFilters({ ...initial.filters, searchQuotes: true });
-  }, []);
+    // A kind flag in the URL (Outlines / Debates / Quotes) picks that toggle;
+    // otherwise a pre-filled term link stays on Quotes.
+    const kindFromUrl =
+      initial.filters.searchOutlines ||
+      initial.filters.searchRoundSpeeches ||
+      initial.filters.searchQuotes;
+    setFilters(kindFromUrl ? initial.filters : { ...initial.filters, searchQuotes: true });
+  }, [urlSearch]);
 
   /**
    * Select a search result by reference and index.
    * Also used by keyboard navigation and click handlers.
+   * Writes `/cite/{slug}` into the address bar so the open card is shareable.
    */
   const selectResult = useCallback((result: SearchResult, index: number) => {
     setSelectedResult(result);
     setSelectedIndex(index);
+    if (syncingCite.current) return;
+    const slug = buildCiteSlugFromCard(result);
+    if (slug) syncCitePath(slug, "push");
   }, []);
 
   /**
@@ -183,6 +268,56 @@ export function useSearchState() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [selectedIndex, searchResults, selectResult]);
+
+  /**
+   * Browser back/forward through cite permalinks: re-apply the slug as a
+   * pending match against the current result list, or clear the selection
+   * when leaving `/cite/…`.
+   */
+  useEffect(() => {
+    const onPopState = () => {
+      const cite = readCiteSlugFromPath(window.location.pathname);
+      pendingCite.current = cite;
+      if (!cite) {
+        setSelectedResult(null);
+        setSelectedIndex(-1);
+        return;
+      }
+      // Prefer matching against what is already on screen; otherwise re-search.
+      setSearchTermState((term) => {
+        if (normalizeAuthorToken(term) === normalizeAuthorToken(cite.name)) return term;
+        latestTerm.current = cite.name;
+        return cite.name;
+      });
+      setFilters((prev) =>
+        normalizeAuthorToken(prev.author) === normalizeAuthorToken(cite.name)
+          ? prev
+          : { ...prev, author: cite.name, searchQuotes: true },
+      );
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  /**
+   * When a `/cite/{slug}` deep-link is pending, pick the best matching card
+   * from the current result list once it arrives.
+   */
+  useEffect(() => {
+    const cite = pendingCite.current;
+    if (!cite || loading || searchResults.length === 0) return;
+    const match = findBestCiteMatch(cite, searchResults);
+    if (!match) return;
+    const index = searchResults.indexOf(match);
+    if (index < 0) return;
+    pendingCite.current = null;
+    syncingCite.current = true;
+    setSelectedResult(match);
+    setSelectedIndex(index);
+    const slug = buildCiteSlugFromCard(match);
+    if (slug) syncCitePath(slug, "replace");
+    syncingCite.current = false;
+  }, [loading, searchResults]);
 
   /**
    * Build query params from current state and fetch results from the search API.
@@ -288,7 +423,12 @@ export function useSearchState() {
     // sets on mount replaces this first query.
     if (firstFetch.current) {
       firstFetch.current = false;
-      if (!hasPrefillParams()) {
+      if (
+        !hasOpeningPrefill(
+          new URLSearchParams(urlSearch),
+          typeof window !== "undefined" ? window.location.pathname : undefined,
+        )
+      ) {
         void fetchResults();
         return;
       }

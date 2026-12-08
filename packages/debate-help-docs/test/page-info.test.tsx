@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
-import { PageInfoPanel } from "../components/guides/page-info"
+import { formatKilo, PageInfoPanel, pageInfoRows } from "../components/guides/page-info"
 import { pageStats } from "../lib/fumadocs/page-stats"
 
 const SAMPLE =
@@ -55,7 +55,7 @@ describe("PageInfoPanel", () => {
   })
 
   it("shows highlighted read time from the highlighted word count", () => {
-    expect(html).toMatch(/>Highlighted read time<\/dt><dd[^>]*>1 min</)
+    expect(html).toMatch(/>Highlighted read time<\/dt><dd[^>]*>1 min/)
     expect(html.indexOf("Highlighted read time</dt>")).toBeGreaterThan(html.indexOf("Words highlighted</dt>"))
     expect(render(MARKDOWN, { showHighlights: false })).not.toContain("Highlighted read time")
     expect(render("No marks here", { showHighlights: true })).not.toContain("Highlighted read time")
@@ -64,7 +64,7 @@ describe("PageInfoPanel", () => {
   it("shows the sentence count, from the sentence splitter, after the paragraph count", () => {
     const { sentences } = pageStats(MARKDOWN)
     expect(sentences).toBeGreaterThanOrEqual(5)
-    expect(html).toMatch(new RegExp(`Sentences</dt><dd[^>]*>${sentences}</dd>`))
+    expect(html).toMatch(new RegExp(`Sentences</dt><dd[^>]*>${sentences}`))
     expect(html.indexOf("Sentences</dt>")).toBeGreaterThan(html.indexOf("Paragraphs</dt>"))
   })
 
@@ -80,7 +80,7 @@ describe("PageInfoPanel", () => {
   it("shows difficulty (100 minus readability) as one compact row with only the percentage and its label", () => {
     const { score, band, difficulty } = pageStats(MARKDOWN).readability
     expect(difficulty).toBe(100 - score!)
-    expect(html).toMatch(new RegExp(`>Difficulty</dt><dd[^>]*>${difficulty}% ${band}</dd>`))
+    expect(html).toMatch(new RegExp(`>Difficulty</dt><dd[^>]*>${difficulty}% ${band}`))
     expect(html).not.toContain("Readability")
     expect(html).not.toContain('role="progressbar"')
     expect(html).not.toContain("<details")
@@ -93,8 +93,28 @@ describe("PageInfoPanel", () => {
 
   it("shows an em dash for difficulty of an empty document", () => {
     const empty = render("")
-    expect(empty).toMatch(/>Difficulty<\/dt><dd[^>]*>\u2014</)
+    expect(empty).toMatch(/>Difficulty<\/dt><dd[^>]*>\u2014/)
     expect(empty).not.toContain("NaN")
-    expect(empty).toMatch(/>Words<\/dt><dd[^>]*>0</)
+    expect(empty).toMatch(/>Words<\/dt><dd[^>]*>0\.0k/)
+  })
+
+  it("shows Words and Characters as kilo units", () => {
+    const stats = pageStats(MARKDOWN, [{ depth: 2 }, { depth: 2 }])
+    expect(html).toMatch(new RegExp(`>Words</dt><dd[^>]*>${formatKilo(stats.words)}`))
+    expect(html).toMatch(new RegExp(`>Characters</dt><dd[^>]*>${formatKilo(stats.characters)}`))
+    expect(html).not.toMatch(/>Words<\/dt><dd[^>]*>\d{1,3}(?:,\d{3})+</)
+  })
+
+  it("draws a relative bar for each numeric metric, but not for Last updated", () => {
+    const bars = html.match(/data-metric-bar=""/g) ?? []
+    const numericRows = pageInfoRows({
+      stats: pageStats(MARKDOWN, [{ depth: 2 }, { depth: 2 }]),
+      lastUpdated: "2026-11-23T12:00:00.000Z",
+      showHighlights: true,
+    }).filter((row) => row.amount != null)
+    expect(bars.length).toBe(numericRows.length)
+    expect(html).toMatch(/data-tone="(small|large-green|large-orange)"/)
+    const lastUpdated = html.match(/Last updated<\/dt><dd[^>]*>([\s\S]*?)<\/dd>/)?.[1] ?? ""
+    expect(lastUpdated).not.toContain("data-metric-bar")
   })
 })

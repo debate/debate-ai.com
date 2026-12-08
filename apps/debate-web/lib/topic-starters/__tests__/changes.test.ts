@@ -105,7 +105,7 @@ describe("Topic Starters change queue", () => {
     const { id } = (await res.json()) as { id: number };
     expect((await item(2))!.parentId).toBe(1);
     const [note] = await db.select().from(notifications);
-    expect(note).toMatchObject({ userId: "admin-1", type: "topic_starter_change", link: "/admin#content/topic-starters" });
+    expect(note).toMatchObject({ userId: "admin-1", type: "topic_starter_change", link: "/admin#cards/topic-starters" });
     expect(note!.body).toContain("Move Warming 1AC to Impacts");
 
     // Only staff see or review the queue.

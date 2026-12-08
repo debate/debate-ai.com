@@ -2,7 +2,7 @@
  * @file dev-layout.config.tsx
  * @description Layout options for the developer docs at /docs/dev: their own
  * nav title and home link, and links out to the user docs and the repository.
- * The user docs never link back here.
+ * The user docs link back here from the header and docs home hubs.
  */
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
 import { BookOpen, ExternalLink } from 'lucide-react';

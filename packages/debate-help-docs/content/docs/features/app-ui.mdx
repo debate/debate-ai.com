@@ -60,10 +60,11 @@ If the card isn't on this device yet, the editor says so instead.
 
 ==The icon dock and the sidebar on nearly every page==.
 
-- **Dock:** Videos, Shared, Debate, Practice debates and Research (**Alt+1** to
-  **Alt+5**), plus a gear menu with search, every sidebar section, settings,
-  themes and site links. **Hide Dock** folds it into a small tab.
-- **Sidebar:** Videos, Research (Research Agents, Research Workspace, Shared Cites and more), Debates and Learning sections,
+- **Dock:** Videos, Shared, Debate and Research (**Alt+1** to **Alt+4**), plus
+  a gear menu with search, every sidebar section, settings, themes and site
+  links. **Hide Dock** folds it into a small tab. Practice debates stay under
+  Debates in the sidebar.
+- **Sidebar:** Videos, Research (Research Agents, Prep Tools, Shared Cites, Topic Starters, Team Outlines and more), Debates and Learning sections,
   ==one open at a time==, with the page you're on highlighted. Your account
   menu, notifications and **Switch account** (up to five accounts) are at the
   bottom.
@@ -84,18 +85,29 @@ If the card isn't on this device yet, the editor says so instead.
 ==One page listing every feature in the app==, with a description, link and
 docs page for each, in eight category tabs with a search box. It also has the
 download buttons (the Chrome Web Store extension, Windows, macOS, Linux, iOS and
-Android, in one row under the tour video), the latest videos and popular cards.
-Hover or focus the Chrome button to see what the extension adds. Find it at
+Android, in one row under the slogan), the latest videos and popular cards.
+Each button keeps a ==unique-visitor download counter== (one count per IP), so
+repeat clicks from the same network do not inflate the number. Hover or focus
+the Chrome button to see what the extension adds. Find it at
 **/practice/features** (it is also the home page).
 
 Signed in, the page opens with ==Continue where you left off==: your most
 recently edited documents, flows, rounds and practice debates vs AI, newest
-first, each one click from where you left it. Come back to the tab after
-saving something in another tab and the row updates on its own (it checks
-again at most every 30 seconds); if that check can't reach the server, the
-tiles you already had stay. The row is hidden when you are signed out or have
-nothing saved yet. Settings → General → **Where each tool saves** still says
-where each tool keeps its data.
+first, each one click from where you left it. The scrolling tiles stay short —
+kind and title only — and the outlines / full debates rows below them do the
+same (title essentials, no date or uploader). ==Latest videos tiles stay
+compact== (`148px` wide on phones, `176px` from `sm` up) with an
+`aspect-video` thumb and a two-line title so more clips scroll into view
+(still no channel or upload date). ==While those clips load, four Skeleton
+placeholders== the same size fill the marquee so the strip does not jump when
+the rows arrive. ==Latest full debates tiles open Debate FIAT with both Aff
+and Neg speech docs==, splitting block titles into the matching speech
+columns.
+Come back to the tab after saving something in another tab and the row updates
+on its own (it checks again at most every 30 seconds); if that check can't
+reach the server, the tiles you already had stay. The row is hidden when you
+are signed out or have nothing saved yet. Settings → General → **Where each
+tool saves** still says where each tool keeps its data.
 
 The same list is in the **Ctrl/Cmd-K** search palette under **Saved work**:
 your five newest items when the box is empty, and any saved item whose name
@@ -175,12 +187,11 @@ browser extension. **Sign out of QwkSearch** unlinks it.
 ==Settings follow your account across devices when you're signed in==. The
 sidebar has:
 
-- **General**: plan, debate style, font, theme, coaching styles, flow
-  auto-save, **My team** and **My school**.
-- **Debate Account**: passkeys, two-factor authentication, your own AI key,
-  and MCP API keys.
-- **Sound & speech**: sound effects, read-aloud voice and on-device speech
-  models.
+- **Interfaces**: plan, font, theme, sound effects, and where tools save.
+- **Debate Account**: debate style, passkeys, two-factor authentication,
+  your own AI key, MCP API keys, coaching styles, **My team** and **My
+  school**.
+- **Sound & speech**: read-aloud voice and on-device speech models.
 - **Privacy**: recording release, data downloads and deletion requests.
 - **Editor** and **Research agent** sections: the same options as the editor's
   gear menu.
@@ -216,9 +227,8 @@ Passkey sign-ins skip the code.
 ### Flow auto-save [#user-settings-auto-save-for-flows-already-on-your-account]
 
 ==Flows already saved to your account auto-save a few seconds after you stop
-typing==. Change it under **Flow auto-save** in General: **Flows already on my
-account** (default), **All flows** or **Off**. A cloud icon on each flow tab
-shows whether it matches the account copy (amber means edited since).
+typing== when you are signed in. A cloud icon on each flow tab shows whether it
+matches the account copy (amber means edited since).
 
 ==One damaged item never hides the rest==: if a saved flow, round, drill set or
 other account item can't be read, everything else still loads, and opening a
@@ -239,9 +249,11 @@ damaged flow or round says so, so you can remove it.
   says what came back and lists anything it skipped. Restoring the same file
   twice is harmless.
 - **Download one tool's data** (signed in): ==a tool page's header has a
-  **Download** button== next to **Docs** when one file holds everything that
-  tool saves: Argument Tree Outline, Flow Annotations, Speech Transcript
-  Summaries, Leaderboard, Research Progress and Standings. Tools that also keep
+  **Download** button== next to the Docs icon when one file holds everything
+  that tool saves: Argument Tree Outline, Flow Annotations, Speech Transcript
+  Summaries, Leaderboard, Research Progress, Standings, Word Count (your saved
+  rounds) and Speech Documents (your sent speeches). The file restores through
+  **Restore from a download…** like any other download. Tools that also keep
   items elsewhere in your account (the Reason Editor, Prep, Coaching, Practice
   vs AI, AI Judge Decision) don't show it; use **Download everything** for
   those.

@@ -2,7 +2,10 @@
   "name": "debate-ai",
   "private": true,
   "version": "2.2.0",
-  "packageManager": "bun@1.4.3",
+  "packageManager": "bun@1.4.5",
+  "engines": {
+    "bun": ">=1.4.5"
+  },
   "workspaces": [
     "packages/*",
     "!packages/debate-rankings-sync-data",
@@ -50,6 +53,7 @@
     "@ai-sdk/amazon-bedrock": "5.0.155",
     "@ai-sdk/groq": "4.0.91",
     "@ai-sdk/google": "4.0.133",
+    "google-auth-library": "11.3.4",
     "ai": "7.1.1",
     "@amplitude/session-replay-browser": "1.54.1",
     "balanced-match": "^4.0.4",
@@ -60,6 +64,7 @@
     "linkedom": "0.18.15",
     "vimeo-video-element": "1.7.5",
     "extract-cite": "1.0.162",
+    "legal-terms-privacy-policy": "0.1.330",
     "tailwindcss": "4.3.5",
     "@tailwindcss/oxide": "4.3.5",
     "@tailwindcss/vite": "4.3.5",

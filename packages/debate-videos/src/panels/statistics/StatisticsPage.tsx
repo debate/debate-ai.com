@@ -3,12 +3,11 @@
  * stacked sections over the same subject: the debate topics by year (first,
  * from `topics` plus the pre-2000 legacy seasons), one combined resolutions
  * section, and the YouTube channel statistics charts (the totals charts four
- * to a row), replacing the previously-modal-only stats display, and — at the
- * very bottom — the championship side bias per format over the last ten
- * seasons. The combined section is a summary of the philosophical and
- * research-domain counts, one searchable list of the 700 philosophical value
- * resolutions plus the topic-area resolutions grouped under their research
- * domains, and the by-format research-domain panels.
+ * to a row), replacing the previously-modal-only stats display. The combined
+ * section is a summary of the philosophical and research-domain counts, one
+ * searchable list of the 700 philosophical value resolutions plus the
+ * topic-area resolutions grouped under their research domains, and the
+ * by-format research-domain panels.
  * @module panels/statistics/StatisticsPage
  */
 
@@ -23,10 +22,7 @@ import { TopicAreasExplorer } from "../../components/topic-explorer/TopicAreasEx
 import { ValueResolutionsExplorer } from "../../components/topic-explorer/ValueResolutionsExplorer";
 import { ResolutionsSummary } from "../../components/topic-explorer/ResolutionsSummary";
 import { VALUE_RESOLUTIONS } from "../../lib/value-resolutions/value-resolutions";
-import { SideBiasChart } from "../../components/topic-explorer/SideBiasChart";
 import type { DebateTopicYear } from "@debate-ai/rankings/src/topics/debate-topics";
-import { sideBiasSeries, type SideBiasSeries } from "@debate-ai/rankings/src/side-bias";
-import { currentRankingSeasonYear } from "@debate-ai/rankings/src/extinction";
 import { withLegacyTopicYears } from "@debate-ai/rankings/src/topics/legacy-topics";
 
 export interface StatisticsPageProps {
@@ -46,12 +42,9 @@ export interface StatisticsPageProps {
    * carries the app dock into the video library.
    */
   topicAreasSlot?: ReactNode;
-  /** Championship side bias per format, for the closing chart; defaults to the bundled last ten seasons. */
-  sideBias?: SideBiasSeries[];
 }
 
-export function StatisticsPage({ topics, youtubeStats, topicAreasSlot, sideBias }: StatisticsPageProps) {
-  const sideBiasRows = useMemo(() => sideBias ?? sideBiasSeries(currentRankingSeasonYear()), [sideBias]);
+export function StatisticsPage({ topics, youtubeStats, topicAreasSlot }: StatisticsPageProps) {
   // Same one-boundary cast as the charts below: the timeline only reads `byYear`.
   const videoStatsByYear = (youtubeStats as { byYear?: YearVideoStats[] } | null)?.byYear;
   // The pre-2000 policy and LD seasons are listed here too: the Topic Starters
@@ -101,10 +94,6 @@ export function StatisticsPage({ topics, youtubeStats, topicAreasSlot, sideBias 
             <YouTubeStatsCharts stats={youtubeStats as Parameters<typeof YouTubeStatsCharts>[0]["stats"]} />
           </div>
         ) : null}
-
-        <div className="mt-10">
-          <SideBiasChart series={sideBiasRows} />
-        </div>
       </div>
     </div>
   );

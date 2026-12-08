@@ -65,12 +65,14 @@ describe("ProfileSchoolStrength layout", () => {
     expect(history.className).toContain("order-2")
     expect(history.className).toContain("lg:order-1")
 
-    expect(view.container.textContent).toContain("Program strength by season")
+    expect(view.container.textContent).not.toContain("Program strength by season")
     expect(chart.textContent).toContain("Bars are labeled by the year the season ends.")
     expect(chart.textContent).toContain("Public Forum")
     expect(history.querySelector("h3")?.textContent).toBe("Championships & best ranked entries")
     expect(history.textContent).toContain("2024–25")
     expect(history.textContent).toContain("#3")
+    // Sidebar season rows show rank only — not TOC bid counts next to each entry.
+    expect(history.textContent).not.toMatch(/\d+\s+bids?/)
     expect(chart.contains(history)).toBe(false)
   })
 

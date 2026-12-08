@@ -181,4 +181,16 @@ describe("PlayerControls", () => {
       "Pop out picture-in-picture",
     );
   });
+
+  it("offers pop-out when docked in the sidebar, and dock-back when floating", () => {
+    expect(labels(renderPlayerControls({ isDocked: true, onToggleDock: noop }))).toContain(
+      "Pop out of sidebar",
+    );
+    expect(
+      labels(renderPlayerControls({ isDocked: false, canDock: true, onToggleDock: noop })),
+    ).toContain("Dock in sidebar");
+    expect(
+      labels(renderPlayerControls({ isDocked: false, canDock: false, onToggleDock: noop })),
+    ).not.toContain("Dock in sidebar");
+  });
 });

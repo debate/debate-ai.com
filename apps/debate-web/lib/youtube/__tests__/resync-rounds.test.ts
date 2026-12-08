@@ -21,7 +21,9 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 
 import {
   MOCK_TRIAL_CHANNELS,
+  MOCK_TRIAL_LECTURE_PLAYLISTS,
   MOCK_TRIAL_PLAYLISTS,
+  MOCK_TRIAL_ROUND_PLAYLISTS,
   PARLI_CHANNELS,
   publishedAfter,
 } from "@debate-ai/videos-admin/src/sync/youtube/channel-config";
@@ -72,7 +74,7 @@ async function freshDb() {
 /** A video tuple matching the shape `getVideosForChannel` returns: [id, title, date, channel, views, desc]. */
 const ROUND_TITLE = "2024 TOC Policy Finals -- Team A vs Team B";
 const ROUND_DESC = "Affirmative win 2-1 for the affirmative team.";
-const LECTURE_TITLE = "Michigan Debate: Introduction to Cross Examination";
+const LECTURE_TITLE = "Michigan Debate: Intro to policy debate";
 
 function videoEntry(
   id: string,
@@ -331,6 +333,7 @@ describe("resyncYouTubeRounds", () => {
 
       const [row] = await db.select().from(youtubeRoundVideos).where(eq(youtubeRoundVideos.id, "lec1"));
       expect(row.style).toBeNull();
+      // LECTURE_TITLE is a true beginner overview, so Novice wins.
       expect(row.category).toBe("Novice & Introductory");
       expect(row.tournament).toBeNull();
     });
@@ -522,10 +525,17 @@ describe("resyncYouTubeRounds", () => {
       }
     });
 
-    it("imports playlist videos as Mock Trial lectures even when the title looks like a round", async () => {
+    it("imports AMTA courtroom playlist videos as Mock Trial rounds", async () => {
       vi.mocked(getVideosForPlaylist).mockImplementation(async (playlistId: string) => {
-        if (playlistId === MOCK_TRIAL_PLAYLISTS[2]!.id) {
-          return [videoEntry("amta1", "One Last Time Tournament 2020 Finals Team A vs Team B")];
+        if (playlistId === MOCK_TRIAL_ROUND_PLAYLISTS[0]!.id) {
+          return [
+            videoEntry(
+              "amta1",
+              "OLT - R1 - Courtroom A",
+              "2020-04-01",
+              "American Mock Trial Association (AMTA)",
+            ),
+          ];
         }
         return [];
       });
@@ -535,16 +545,31 @@ describe("resyncYouTubeRounds", () => {
       expect(getVideosForPlaylist).toHaveBeenCalledTimes(MOCK_TRIAL_PLAYLISTS.length);
       const rows = await db.select().from(youtubeRoundVideos).where(eq(youtubeRoundVideos.id, "amta1"));
       expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ style: 10, category: "Mock Trial" });
+    });
+
+    it("keeps coaching playlist videos as Mock Trial lectures", async () => {
+      vi.mocked(getVideosForPlaylist).mockImplementation(async (playlistId: string) => {
+        if (playlistId === MOCK_TRIAL_LECTURE_PLAYLISTS[0]!.id) {
+          return [videoEntry("step1", "Mock Trial Step-by-Step: Opening Statements", "2022-01-01", "OJEN", 50, "coaching")];
+        }
+        return [];
+      });
+
+      await resyncYouTubeRounds("cron");
+
+      const rows = await db.select().from(youtubeRoundVideos).where(eq(youtubeRoundVideos.id, "step1"));
+      expect(rows).toHaveLength(1);
       expect(rows[0]).toMatchObject({ style: null, category: "Mock Trial" });
     });
 
     it("keeps scanning when one playlist fails to retrieve", async () => {
       const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
       vi.mocked(getVideosForPlaylist).mockImplementation(async (playlistId: string) => {
-        if (playlistId === MOCK_TRIAL_PLAYLISTS[1]!.id) {
+        if (playlistId === MOCK_TRIAL_LECTURE_PLAYLISTS[1]!.id) {
           throw new Error("playlistNotFound");
         }
-        if (playlistId === MOCK_TRIAL_PLAYLISTS[0]!.id) {
+        if (playlistId === MOCK_TRIAL_LECTURE_PLAYLISTS[0]!.id) {
           return [videoEntry("step1", "Mock Trial Step-by-Step: Opening Statements", "2022-01-01", "OJEN", 50, "coaching")];
         }
         return [];

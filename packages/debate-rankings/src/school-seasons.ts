@@ -19,6 +19,7 @@
  */
 
 import { EXTINCTION_FIRST_SEASON_YEAR, extinctionEntries, type CombinedDebateData, type DebateFormat } from "./extinction";
+import { toSiteRating } from "./rating-offset";
 import { canonicalHsSchoolKey } from "./schools/hs-school-aliases";
 import { bundledHsProgramRecords } from "./sync/hs-program-records";
 import { tocSchoolMatcher, type TocSchoolRecord } from "./sync/toc-champions";
@@ -54,6 +55,11 @@ export interface SchoolSeasonTeam {
   name: string;
   /** TOC bids the entry earned that season. */
   bids: number;
+  /**
+   * Site-scale (0–10) rating that season, when the season was built with one.
+   * Older stored seasons may omit it until the next rebuild.
+   */
+  rating?: number;
 }
 
 /** A school's best entries in one event and season, best first. */
@@ -100,7 +106,13 @@ export function bestTeamsBySchool(
     if (!key) continue;
     const teams = best.get(key) ?? [];
     if (teams.length >= perSchool) continue;
-    teams.push({ rank: entry.rank, fieldSize: entries.length, name: entry.name, bids: entry.tocBids?.length ?? 0 });
+    teams.push({
+      rank: entry.rank,
+      fieldSize: entries.length,
+      name: entry.name,
+      bids: entry.tocBids?.length ?? 0,
+      rating: toSiteRating(entry.adjustedRating),
+    });
     best.set(key, teams);
   }
   return best;
@@ -167,7 +179,11 @@ export function schoolSeasonEvent(format: DebateFormat): SchoolSeasonEvent | nul
  * @param year - The loaded season's year.
  */
 export function schoolSeasonsFromEntries(
-  entries: readonly { datasetId: RankingDatasetId; fieldSize: number; entry: Pick<RankingEntry, "rank" | "name" | "tocBids"> }[],
+  entries: readonly {
+    datasetId: RankingDatasetId
+    fieldSize: number
+    entry: Pick<RankingEntry, "rank" | "name" | "tocBids"> & Partial<Pick<RankingEntry, "adjustedRating">>
+  }[],
   year: number,
 ): SchoolSeason[] {
   const seasons: SchoolSeason[] = [];
@@ -181,6 +197,7 @@ export function schoolSeasonsFromEntries(
         fieldSize: row.fieldSize,
         name: row.entry.name,
         bids: row.entry.tocBids?.length ?? 0,
+        ...(typeof row.entry.adjustedRating === "number" ? { rating: row.entry.adjustedRating } : {}),
       }));
     if (teams.length) seasons.push({ year, event, teams });
   }
@@ -324,10 +341,12 @@ export interface SchoolStrengthRank {
   of: number;
 }
 
-/** A high school's all-time and last-decade rank in one event. */
+/** A high school's all-time, last-decade and last-3-years rank in one event. */
 export interface SchoolStrengthEventRanks {
   allTime: SchoolStrengthRank | null;
   decade: SchoolStrengthRank | null;
+  /** Best-in-last-3-years span (`lastYear − 2` through `lastYear`); null when unscored then. */
+  last3: SchoolStrengthRank | null;
 }
 
 /**
@@ -443,7 +462,7 @@ export const SCHOOL_SEASONS_PATH = "/api/rankings/school-seasons";
  * ranks from another version, and the page asks with it so responses cached
  * before a change are never served. Bump it whenever the ranking changes.
  */
-export const SCHOOL_STRENGTH_RANKS_VERSION = "goat-2";
+export const SCHOOL_STRENGTH_RANKS_VERSION = "goat-3";
 
 /** Body of {@link SCHOOL_SEASONS_PATH}. */
 export interface SchoolSeasonsResponse {
@@ -454,12 +473,18 @@ export interface SchoolSeasonsResponse {
    * program in that event, by the greatest-of-all-time program points
    * (`hsProgramStrength` in `school-elite`): all finished seasons (national
    * finishes back to 1972, rankings from 2015-16), the same rank, points and
-   * field as the event's all-time Schools list, and the same points over the
-   * last decade. There is no combined ranking across events. Precomputed
-   * daily, so while seasons are still pending they cover only the seasons
-   * built so far. An event the school never scored in is left out.
+   * field as the event's all-time Schools list, the same points over the last
+   * decade, and over the last three seasons. There is no combined ranking
+   * across events. Precomputed daily, so while seasons are still pending they
+   * cover only the seasons built so far. An event the school never scored in
+   * is left out.
    */
-  ranks?: { byEvent: Partial<Record<SchoolSeasonEvent, SchoolStrengthEventRanks>>; decadeFrom: number };
+  ranks?: {
+    byEvent: Partial<Record<SchoolSeasonEvent, SchoolStrengthEventRanks>>;
+    decadeFrom: number;
+    /** First season year of the last-3 span, when present. */
+    last3From?: number;
+  };
   /** Finished seasons that failed to build last time, with why. */
   failures?: { format: string; year: number; error: string }[];
   /** Finished seasons the server has not built yet; ask again to get them. */
@@ -475,6 +500,11 @@ export interface SchoolSeasonsResult {
 }
 
 const loads = new Map<string, Promise<SchoolSeasonsResult>>();
+
+/** Drops cached {@link fetchSchoolSeasons} results (for tests). */
+export function clearSchoolSeasonsCache(): void {
+  loads.clear();
+}
 
 /**
  * One school's best entries for every finished season. The server builds

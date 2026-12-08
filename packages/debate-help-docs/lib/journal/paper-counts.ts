@@ -32,7 +32,7 @@ export interface PaperCounts {
   references: number;
 }
 
-/** The count badges for the paper in `content/journal/<slug>/`. */
+/** The count badges for the paper in `content/docs/journal/<slug>/`. */
 export function paperCounts(slug: string, contentDir: string = JOURNAL_CONTENT_DIR): PaperCounts {
   const dir = join(contentDir, slug);
   const words = readdirSync(dir)
@@ -57,18 +57,18 @@ export function referencesLabel(references: number): string {
 
 /** The Volume 1 (2027) papers in the order of the cards on the About Journal page, which is also their page order. */
 export const VOLUME_1_PAPERS = [
-  'synergy-slayer-collective-consciousness',
-  'synergy-slayer-critiques',
-  'synergy-slayer-critical-theory',
-  'synergy-slayer-intrinsicness',
-  'synergy-slayer-activism',
+  'collective-consciousness',
+  'critiques',
+  'critical-theory',
+  'intrinsicness',
+  'activism',
 ] as const;
 
 /** Words per page used to presume a paper's length in pages. */
 export const WORDS_PER_PAGE = 450;
 
 /** The journal, volume, issue and year every Volume 1 (2027) citation carries. */
-export const JOURNAL_CITATION = { journal: 'Debate Argument Intelligence Journal', volume: 1, issue: 1, year: 2027 } as const;
+export const JOURNAL_CITATION = { journal: 'Journal of Argument Intelligence', volume: 1, issue: 1, year: 2027 } as const;
 
 /** The byline used when a paper's own byline names no person. */
 export const JOURNAL_BYLINE = 'Debate AI Institute';
@@ -120,7 +120,7 @@ export interface PaperMeta {
   original?: string;
 }
 
-/** Title, author and DOI of the paper in `content/journal/<slug>/index.mdx`, read from its frontmatter and byline. */
+/** Title, author and DOI of the paper in `content/docs/journal/<slug>/index.mdx`, read from its frontmatter and byline. */
 export function paperMeta(slug: string, contentDir: string = JOURNAL_CONTENT_DIR): PaperMeta {
   const source = readFileSync(join(contentDir, slug, 'index.mdx'), 'utf8');
   const title = source.match(/^title: "?(.+?)"?$/m)?.[1] ?? slug;

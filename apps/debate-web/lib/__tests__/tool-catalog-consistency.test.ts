@@ -61,6 +61,10 @@ const FEATURES_EXCLUDE_FROM_TOOLS = new Set(["/coaching?section=laptopless", "/c
  * the `/tools` grid, and the two library pages taken off the tools grid when
  * card search gained its own "Submit card" popup (their routes stay for deep
  * links such as the browser extension's `?checkUrl=`).
+ *
+ * `/vcx27` is a Research sidebar / FeaturesPanel deep-link into the Topic
+ * Starters catalogue — not a separate tool on `/tools`. (My Outline uses
+ * `/reason-editor`, which is already on `/tools` as Reason Editor.)
  */
 const TOOLS_EXCLUDE_FROM_FEATURES = new Set([
   "/videos",
@@ -68,6 +72,7 @@ const TOOLS_EXCLUDE_FROM_FEATURES = new Set([
   "/debate",
   "/research/cards/library",
   "/research/cards/argument-library",
+  "/vcx27",
 ])
 
 /**
@@ -220,6 +225,9 @@ const ROUTES_WITHOUT_A_CATALOG_ENTRY = new Set([
   "/blog",
   // Authors cited in the help docs' References: a content index, not a tool.
   "/authors",
+  // Shared Cites outlet/type browse (`/source/nytimes`, `/source/journals`):
+  // D1-backed content index like `/authors`, not a tool.
+  "/source",
 ])
 
 describe("tool catalog route coverage", () => {

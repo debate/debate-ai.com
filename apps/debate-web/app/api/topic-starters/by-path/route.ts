@@ -11,10 +11,10 @@ import { findItemByRef } from "@debate-ai/reason-docs/lib/reason-docs/doc-path"
  * `/reason-editor?doc=impacts/warming-1ac` has to open that file for whoever
  * follows the link — a reader with no account, or one whose own tree has
  * nothing by that name. The browsable catalogue (`/api/topic-starters`) is
- * capped at 100 rows for the sidebar's sake, so it cannot be what a link
- * resolves against; this route searches every published row instead and
- * returns the one file the name asks for, content included, so the editor can
- * open it in the same trip.
+ * lean metadata only (no `.cmir` bodies) and capped at 100 rows, so it cannot
+ * be what a link resolves against; this route searches every published row
+ * instead and returns the one file the name asks for, content included, so
+ * the editor can open it in the same trip.
  *
  * Published rows only, in both the match and the ancestry: an unpublished
  * folder's children are not reachable by guessing their names.

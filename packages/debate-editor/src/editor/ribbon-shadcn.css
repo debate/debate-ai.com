@@ -267,16 +267,19 @@
 #ribbon.dec-ribbon .ribbon-format-section .formatting-panel-btn[data-slot="button"][data-slot="button"] {
   justify-content: center;
   width: auto;
-  min-width: 3.75rem;
+  /* Two-letter style codes (Pk / Tg / …) — keep cells tight so the
+     format section does not dominate the strip. Full names live in
+     aria-label + the ribbon tooltip. */
+  min-width: 1.35rem;
   height: 100%;
-  padding-inline: 0.3rem;
+  padding-inline: 0.15rem;
   border: 1px solid var(--border);
   border-radius: calc(var(--radius, 0.5rem) - 2px);
   background: var(--background);
   box-shadow: none;
   color: var(--foreground);
   font-family: var(--pmd-ui-font);
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;

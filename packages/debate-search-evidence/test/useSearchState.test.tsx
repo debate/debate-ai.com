@@ -8,8 +8,39 @@
  * typing debounce.
  */
 
-import { act } from "react";
+import { act, useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const locationSearch = vi.hoisted(() => {
+  let current = "";
+  let notify: (() => void) | null = null;
+  return {
+    get: () => current,
+    set: (value: string) => {
+      current = value;
+      notify?.();
+    },
+    reset: () => {
+      current = "";
+      notify = null;
+    },
+    setNotify: (fn: (() => void) | null) => {
+      notify = fn;
+    },
+  };
+});
+
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => {
+    const [, setTick] = useState(0);
+    useEffect(() => {
+      locationSearch.setNotify(() => setTick((n) => n + 1));
+      return () => locationSearch.setNotify(null);
+    }, []);
+    return new URLSearchParams(locationSearch.get());
+  },
+}));
+
 import { busyRetryDelaySeconds, useSearchState } from "../src/hooks/useSearchState";
 import { writeDefaultSearchCache } from "../src/lib/default-search-cache";
 import { SEARCH_DEBOUNCE_MS } from "../src/lib/search-query";
@@ -44,6 +75,7 @@ async function renderSearch() {
 beforeEach(() => {
   vi.useFakeTimers();
   localStorage.clear();
+  locationSearch.reset();
   fetches = [];
   vi.stubGlobal(
     "fetch",
@@ -189,5 +221,21 @@ describe("useSearchState", () => {
     expect(busyRetryDelaySeconds("600")).toBe(10);
     expect(busyRetryDelaySeconds(null)).toBe(5);
     expect(busyRetryDelaySeconds("soon")).toBe(5);
+  });
+
+  it("soft-nav Shared Cites ↔ Outlines kind applies and clears searchOutlines", async () => {
+    const { result: search, unmount } = await renderSearch();
+    await fetches[0].respond({ results: [], total: 0 });
+    expect(search.current.filters.searchOutlines).toBe(false);
+    expect(search.current.filters.searchQuotes).toBe(true);
+
+    await flush(() => locationSearch.set("searchOutlines=1"));
+    expect(search.current.filters.searchOutlines).toBe(true);
+    expect(search.current.filters.searchQuotes).toBe(false);
+
+    await flush(() => locationSearch.set(""));
+    expect(search.current.filters.searchOutlines).toBe(false);
+    expect(search.current.filters.searchQuotes).toBe(true);
+    await unmount();
   });
 });

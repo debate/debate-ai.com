@@ -13,12 +13,24 @@ import { join, relative } from "node:path";
 
 const DEP_FIELDS = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"];
 const SOURCE_FILE = /\.(?:[cm]?[jt]sx?)$/;
-const SKIPPED_DIRS = new Set(["node_modules", "dist", ".next", ".turbo", ".source", "coverage", ".git", ".wrangler"]);
-// Optional local clones / submodules and the assembled editor src/ are not
-// ours to lint. Vendored CardMirror (`packages/debate-editor-cm`) is a real
-// workspace package (@debate-ai/cardmirror) and is included.
+const SKIPPED_DIRS = new Set([
+  "node_modules",
+  "dist",
+  ".next",
+  ".turbo",
+  ".source",
+  "coverage",
+  ".git",
+  ".wrangler",
+  // Vendored upstream trees (e.g. debate-editor/vendor/cardmirror).
+  "vendor",
+]);
+// Optional local clones / submodules, the assembled editor src/, and vendored
+// CardMirror under packages/debate-editor/vendor are not ours to lint as
+// workspace sources.
 const SKIPPED_PATHS = new Set([
   "packages/debate-editor/src",
+  "packages/debate-editor/vendor",
   "packages/debate-tournaments-tabroom",
   "packages/debate-rankings-sync-data",
 ]);
@@ -101,28 +113,20 @@ export const splitSpecifier = (specifier) => {
 
 const isFile = (path) => existsSync(path) && statSync(path).isFile();
 
-// TypeScript source written for NodeNext / bundler resolution imports `./x.js`
-// for a file that is `./x.ts` on disk; tsc, Vite and Rolldown all try the TS
-// sibling, so the checker does too (`@debate-ai/tabroom/.../restRouter.js`).
-const TS_SIBLINGS = { ".js": [".ts", ".tsx"], ".jsx": [".tsx"], ".mjs": [".mts"], ".cjs": [".cts"] };
-
-/** The `.ts`-family files a `.js`-family target may stand for (empty for any other target). */
-const tsSiblings = (target) => {
-  const ext = Object.keys(TS_SIBLINGS).find((candidate) => target.endsWith(candidate));
-  return ext ? TS_SIBLINGS[ext].map((tsExt) => `${target.slice(0, -ext.length)}${tsExt}`) : [];
+/** A target as written, then with each extension and `/index` extension a bundler probes when the target omits one. */
+const withExtensions = (target) => {
+  const candidates = [
+    target,
+    ...FILE_EXTENSIONS.map((ext) => `${target}${ext}`),
+    ...FILE_EXTENSIONS.map((ext) => `${target}/index${ext}`),
+  ];
+  // TypeScript ESM: importers keep a `.js` extension while the source on disk is `.ts` / `.tsx`.
+  if (target.endsWith(".js")) {
+    const stem = target.slice(0, -".js".length);
+    candidates.push(`${stem}.ts`, `${stem}.tsx`, `${stem}.jsx`, `${stem}.mjs`, `${stem}.cjs`);
+  }
+  return candidates;
 };
-
-/**
- * A target as written, its TypeScript siblings when it names a `.js`-family
- * file, then with each extension and `/index` extension a bundler probes when
- * the target omits one.
- */
-const withExtensions = (target) => [
-  target,
-  ...tsSiblings(target),
-  ...FILE_EXTENSIONS.map((ext) => `${target}${ext}`),
-  ...FILE_EXTENSIONS.map((ext) => `${target}/index${ext}`),
-];
 
 /** Files an `exports` map could serve for `subpath` (all array fallbacks, `*` expanded), or `null` when no key matches. */
 export function exportCandidates(exportsField, subpath, manifest = {}) {

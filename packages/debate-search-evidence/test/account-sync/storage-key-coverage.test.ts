@@ -147,7 +147,11 @@ const DEVICE_LOCAL = new Set([
   "rebuttalDrillPaidRedos",
   // Video ids whose ≥20% watch already paid Debater Level XP on this device.
   "debaterLevelPaidVideoWatches",
+  // Article URLs whose ≥20% scroll in extension reading mode already paid Debater Level XP on this device.
+  "debaterLevelPaidArticleReads",
+
   "accountNotifications:lastSeenId",
+  "admin:card-duplicate-buckets-cursor",
   "admin:detect-speeches-cursor",
   "admin:speech-analysis-prompt",
   "admin:watch-ai-cursor",
@@ -233,6 +237,7 @@ const DEVICE_LOCAL = new Set([
   "ebb-idb-migrated",
   // Admin tools: a resume cursor for one admin's browser.
   "admin:card-sources-cursor",
+  "admin:card-duplicate-buckets-cursor",
   // packages/debate-videos-admin Closing speech summaries: a resume cursor for one admin's browser.
   "admin:closing-speech-summaries-cursor",
   // Desktop app local folders (packages/debate-reason-docs): whether this window lists hidden files, and which
@@ -276,6 +281,12 @@ const NOT_LOCAL_STORAGE = new Set([
   // sessionStorage: per-tab flags that must not outlive the tab.
   "debate-ai:stale-build-reload",
   "toolRecordSyncHydratedAt",
+  // sessionStorage: Amplitude video-watch unique-event dedupe for this tab
+  // (`WATCHED_DEDUPE_KEY` / `FIVE_MIN_DEDUPE_KEY` in packages/debate-webview
+  // video-watch analytics). Reloads in the same tab should not re-fire
+  // `Video Watched` / `Video Watched 5+ Minutes`; never account-synced.
+  "amplitudeVideoWatched",
+  "amplitudeVideoWatchedFiveMin",
   // Demo Debates category slug (`DEMO_CATEGORY_KEY`, the `/videos/demo_debates` URL and the `category` query value), not a store.
   "demo_debates",
   // Open Public view and Open Super Debates category slugs (`OPEN_PUBLIC_CATEGORY_KEY`, `SUPER_DEBATE_CATEGORY_KEY`
@@ -329,11 +340,10 @@ const AWAITING_DECISION = new Set([
 ]);
 
 /**
- * Keys that only exist in the Debate Editor's upstream source: vendored
- * CardMirror in `debate-editor-cm` and the `debate-editor/src` that
- * `sync-upstream.mjs` assembles from it. CI has both; a checkout that somehow
- * lacks the vendored tree does not, so these are not called stale when that
- * source is absent.
+ * Keys that only exist in the Debate Editor's assembled `src/` (built from
+ * vendored CardMirror under `debate-editor/vendor/cardmirror` plus patch and
+ * overlay). A checkout that somehow lacks that tree does not classify these as
+ * stale when the source is absent.
  */
 const EDITOR_ONLY = new Set([
   "cm-save-heal-log",
@@ -345,7 +355,7 @@ const EDITOR_ONLY = new Set([
   "pmd-nav-width",
   "pmd-web-guest-name",
 ]);
-const EDITOR_SOURCE_DIRS = ["debate-editor", "debate-editor-cm"].map((pkg) => join(PACKAGES_DIR, pkg, "src"));
+const EDITOR_SOURCE_DIRS = [join(PACKAGES_DIR, "debate-editor", "src")];
 
 const CLASSIFIED = [SYNCED_ELSEWHERE, DEVICE_LOCAL, MIGRATED_LEGACY, NOT_LOCAL_STORAGE, AWAITING_DECISION];
 

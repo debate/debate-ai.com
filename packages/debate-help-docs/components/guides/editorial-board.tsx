@@ -1,16 +1,14 @@
 /**
  * @file editorial-board.tsx
  * @description Renders the journal's editorial board from
- * `lib/journal/editorial-board.ts`. With no members it shows an empty-state
- * message rather than inventing people. Registered in `mdx-components.tsx`.
+ * `lib/journal/editorial-board.ts`. With no members it renders nothing — the
+ * Call for Papers page omits the section until a board is announced.
+ * Registered in `mdx-components.tsx`.
  */
 import {
   EDITORIAL_BOARD,
   type EditorialBoardMember,
 } from "../../lib/journal/editorial-board"
-
-export const BOARD_EMPTY_MESSAGE =
-  "The editorial board has not been announced yet. Members will be listed here, with their roles and affiliations, once they are confirmed."
 
 export function EditorialBoard({
   members = EDITORIAL_BOARD,
@@ -18,14 +16,7 @@ export function EditorialBoard({
   members?: readonly EditorialBoardMember[]
 }) {
   if (members.length === 0) {
-    return (
-      <p
-        role="status"
-        className="not-prose my-4 rounded-lg border border-dashed bg-fd-card p-4 text-sm text-fd-muted-foreground"
-      >
-        {BOARD_EMPTY_MESSAGE}
-      </p>
-    )
+    return null
   }
 
   return (

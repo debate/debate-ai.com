@@ -15,6 +15,7 @@ vi.mock("next/link", () => ({
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/coaching/progress",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 const { LibrarySidebarTree } = await import("../src/components/navigation/sidebar-nav/LibrarySidebarTree");
@@ -63,6 +64,11 @@ describe("ResizableSidebarLayout", () => {
     expect(html).toContain('data-testid="footer"');
   });
 
+  it("exposes a mount for the persistent video player above the footer", () => {
+    expect(html).toContain('id="persistent-video-player-dock"');
+    expect(html).toContain("data-persistent-video-player-dock");
+  });
+
   it("renders shown on the server, so hydration never disagrees", () => {
     expect(html).not.toContain('aria-label="Show sidebar"');
     expect(html).not.toContain("data-collapsed");
@@ -101,6 +107,7 @@ describe("hidden sidebar peek", () => {
   });
 
   it("opens at the user's own width, clamped, or the default", () => {
+    expect(SIDEBAR_DEFAULT_WIDTH).toBe(252);
     expect(sidebarPeekWidth(null)).toBe(SIDEBAR_DEFAULT_WIDTH);
     expect(sidebarPeekWidth(360)).toBe(360);
     expect(sidebarPeekWidth(10)).toBe(SIDEBAR_MIN_WIDTH);

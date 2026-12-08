@@ -1,5 +1,5 @@
 /**
- * @fileoverview Pins the Debate AI Journal's address: it is served at
+ * @fileoverview Pins the Journal of Argument Intelligence's address: it is served at
  * `/journal` (canonical `https://d.ebate.app/journal`), and every older
  * `/docs/journal…` address is a permanent (308) redirect there, in one hop.
  * Also pins the wiring that makes `/journal` render the journal pages: the
@@ -27,7 +27,7 @@ import nextConfig from "../../next.config.mjs"
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..")
 const HELP_DOCS = join(REPO_ROOT, "packages/debate-help-docs")
-const JOURNAL_CONTENT = join(HELP_DOCS, "content/journal")
+const JOURNAL_CONTENT = join(HELP_DOCS, "content/docs/journal")
 const ORIGIN = "https://d.ebate.app"
 
 type Redirect = Parameters<typeof matchRedirect>[1][number]
@@ -54,17 +54,44 @@ describe("/docs/journal redirects to /journal", () => {
 
   it("308s every journal page, keeping its path", () => {
     for (const page of [
-      "synergy-slayer-critiques",
-      "synergy-slayer-critiques/references",
-      "synergy-slayer-intrinsicness/index",
-      "debate-ai-collective-consciousness/01-introduction",
+      "critiques",
+      "critiques/references",
+      "intrinsicness/index",
+      "collective-consciousness/01-introduction",
     ]) {
       expect(redirectFor(`/docs/journal/${page}`), page).toEqual({ status: 308, destination: `/journal/${page}` })
     }
   })
 
-  it("308s the four former journal pages to their sections on /journal/call-for-papers", () => {
-    for (const section of ["peer-review", "licensing", "fees", "editorial-board"]) {
+  it("308s the renamed journal paper folders to their current names", () => {
+    expect(redirectFor("/docs/journal/debate-ai-collective-consciousness/01-introduction")).toEqual({
+      status: 308,
+      destination: "/journal/collective-consciousness/01-introduction",
+    })
+    expect(redirectFor("/journal/synergy-slayer-diversity-activism/activism-forecloses-persuasion")).toEqual({
+      status: 308,
+      destination: "/journal/activism/activism-forecloses-persuasion",
+    })
+    expect(redirectFor("/journal/synergy-slayer-critiques/references")).toEqual({
+      status: 308,
+      destination: "/journal/critiques/references",
+    })
+    expect(redirectFor("/docs/journal/synergy-slayer-critical-theory/02-rejecting-the-system")).toEqual({
+      status: 308,
+      destination: "/journal/critical-theory/02-rejecting-the-system",
+    })
+    expect(redirectFor("/journal/synergy-slayer-intrinsicness")).toEqual({
+      status: 308,
+      destination: "/journal/intrinsicness",
+    })
+    expect(redirectFor("/journal/synergy-slayer-collective-consciousness/01-introduction")).toEqual({
+      status: 308,
+      destination: "/journal/collective-consciousness/01-introduction",
+    })
+  })
+
+  it("308s the former peer-review, licensing and fees pages to their sections on /journal/call-for-papers", () => {
+    for (const section of ["peer-review", "licensing", "fees"]) {
       for (const base of ["/journal", "/docs/journal", "/docs/papers", "/docs/publications"]) {
         expect(redirectFor(`${base}/${section}`), `${base}/${section}`).toEqual({
           status: 308,
@@ -74,13 +101,23 @@ describe("/docs/journal redirects to /journal", () => {
     }
   })
 
+  it("308s the former editorial-board page to /journal/call-for-papers", () => {
+    for (const base of ["/journal", "/docs/journal", "/docs/papers", "/docs/publications"]) {
+      expect(redirectFor(`${base}/editorial-board`), `${base}/editorial-board`).toEqual({
+        status: 308,
+        destination: "/journal/call-for-papers",
+      })
+    }
+  })
+
   it("308s the pages that moved to the Critical Theory and Diversity Activism papers", () => {
+    // Sources keep the folder names that were live when the pages moved.
     const moved = {
-      "synergy-slayer-critiques/08-rejecting-the-system": "synergy-slayer-critical-theory/02-rejecting-the-system",
-      "synergy-slayer-critiques/11-heidegger-calculative-thinking": "synergy-slayer-critical-theory/05-heidegger-calculative-thinking",
-      "synergy-slayer-critiques/15-settler-colonialism": "synergy-slayer-critical-theory/09-settler-colonialism",
-      "synergy-slayer-intrinsicness/activism-forecloses-persuasion": "synergy-slayer-diversity-activism/activism-forecloses-persuasion",
-      "synergy-slayer-intrinsicness/outline": "synergy-slayer-intrinsicness",
+      "synergy-slayer-critiques/08-rejecting-the-system": "critical-theory/02-rejecting-the-system",
+      "synergy-slayer-critiques/11-heidegger-calculative-thinking": "critical-theory/05-heidegger-calculative-thinking",
+      "synergy-slayer-critiques/15-settler-colonialism": "critical-theory/09-settler-colonialism",
+      "synergy-slayer-intrinsicness/activism-forecloses-persuasion": "activism/activism-forecloses-persuasion",
+      "synergy-slayer-intrinsicness/outline": "intrinsicness",
     }
     for (const [from, to] of Object.entries(moved)) {
       for (const base of ["/journal", "/docs/journal"]) {
@@ -112,6 +149,7 @@ describe("/docs/journal redirects to /journal", () => {
       "/docs/learn/counterplans/synergy-slayer-intrinsicness/activism-forecloses-persuasion",
       "/docs/publications/synergy-slayer-intrinsicness/outline",
       "/journal/synergy-slayer-critiques/10-security-discourse",
+      "/journal/synergy-slayer-activism/conclusion",
     ]
     for (const path of old) {
       const hop = redirectFor(path)
@@ -125,10 +163,10 @@ describe("/docs/journal redirects to /journal", () => {
   it("serves /journal and its pages without a redirect", () => {
     for (const path of [
       "/journal",
-      "/journal/synergy-slayer-critiques/references",
-      "/journal/synergy-slayer-critiques/07-rainbow-coalition",
-      "/journal/synergy-slayer-critical-theory/02-rejecting-the-system",
-      "/journal/synergy-slayer-diversity-activism/activism-forecloses-persuasion",
+      "/journal/critiques/references",
+      "/journal/critiques/07-rainbow-coalition",
+      "/journal/critical-theory/02-rejecting-the-system",
+      "/journal/activism/activism-forecloses-persuasion",
     ]) {
       expect(redirectFor(path), path).toBeNull()
     }
@@ -155,37 +193,37 @@ describe("/journal route", () => {
     expect(exportsMap["./routes/journal-layout"]).toBe("./routes/journal-layout.tsx")
   })
 
-  it("is a collection of its own in content/journal, and the docs collection no longer holds it", () => {
+  it("lives under content/docs/journal inside the docs collection", () => {
     expect(existsSync(join(JOURNAL_CONTENT, "index.mdx"))).toBe(true)
-    expect(existsSync(join(HELP_DOCS, "content/docs/journal"))).toBe(false)
+    expect(existsSync(join(HELP_DOCS, "content/journal"))).toBe(false)
     const config = readFileSync(join(HELP_DOCS, "source.config.ts"), "utf8")
-    expect(config).toMatch(/export const journal = defineDocs\(/)
-    expect(config).toContain("./content/journal")
+    expect(config).toContain("./content/docs")
+    expect(config).not.toMatch(/export const journal = defineDocs\(/)
   })
 
   it("files the journal's pages under /journal in the docs source", () => {
     const source = readFileSync(join(HELP_DOCS, "lib/fumadocs/source.tsx"), "utf8")
-    expect(source).toContain("toFumadocsSource({ baseDir: JOURNAL_DIR })")
+    expect(source).toContain("JOURNAL_DIR")
     expect(source).toContain("JOURNAL_BASE_PATH")
     expect(JOURNAL_BASE_PATH).toBe("/journal")
   })
 
   it("gives content folders the journal's URL, and every other folder /docs", () => {
     expect(contentFolderUrl("journal")).toBe("/journal")
-    expect(contentFolderUrl("journal/synergy-slayer-critiques/")).toBe("/journal/synergy-slayer-critiques")
+    expect(contentFolderUrl("journal/critiques/")).toBe("/journal/critiques")
     expect(contentFolderUrl("features/rounds")).toBe("/docs/features/rounds")
     expect(contentFolderUrl("journalism")).toBe("/docs/journalism")
   })
 
   it("recognises journal paths", () => {
     expect(isJournalPath("/journal")).toBe(true)
-    expect(isJournalPath("/journal/synergy-slayer-critiques")).toBe(true)
+    expect(isJournalPath("/journal/critiques")).toBe(true)
     expect(isJournalPath("/journalism")).toBe(false)
     expect(isJournalPath("/docs/journal")).toBe(false)
   })
 
   it("renders in the docs' app chrome, like /docs", () => {
-    for (const path of ["/journal", "/journal/synergy-slayer-critiques"]) {
+    for (const path of ["/journal", "/journal/critiques"]) {
       expect(isDocsPath(path), path).toBe(true)
       expect(isDocsRoute(path), path).toBe(true)
     }
@@ -195,18 +233,18 @@ describe("/journal route", () => {
 
   it("is public reading: the bot challenge never interrupts it", () => {
     expect(isExemptPath("/journal")).toBe(true)
-    expect(isExemptPath("/journal/synergy-slayer-critiques")).toBe(true)
+    expect(isExemptPath("/journal/critiques")).toBe(true)
   })
 
   it("is canonical at https://d.ebate.app/journal", () => {
     expect(canonicalUrlFor("https://debate-ai.com/journal?utm_source=x")).toBe("https://d.ebate.app/journal")
     expect(canonicalUrlFor("https://d.ebate.app/journal/")).toBe("https://d.ebate.app/journal")
-    expect(canonicalUrlFor("https://d.ebate.app/journal/synergy-slayer-critiques")).toBe("https://d.ebate.app/journal/synergy-slayer-critiques")
+    expect(canonicalUrlFor("https://d.ebate.app/journal/critiques")).toBe("https://d.ebate.app/journal/critiques")
   })
 
   it("is listed in the sitemap at /journal", () => {
-    const paths = docsSitemapEntries(["/docs", "/journal", "/journal/synergy-slayer-critiques"]).map((entry) => new URL(entry.url).pathname)
-    expect(paths).toEqual(["/docs", "/journal", "/journal/synergy-slayer-critiques"])
+    const paths = docsSitemapEntries(["/docs", "/journal", "/journal/critiques"]).map((entry) => new URL(entry.url).pathname)
+    expect(paths).toEqual(["/docs", "/journal", "/journal/critiques"])
   })
 })
 
@@ -244,7 +282,9 @@ describe("nothing links to /docs/journal any more", () => {
     for (const root of roots) {
       for (const file of walk(root)) {
         if (SKIP.has(file) || !/\.(mdx?|tsx?|json|mjs)$/.test(file) || file.endsWith(".d.ts")) continue
-        if (readFileSync(file, "utf8").includes("/docs/journal")) offenders.push(file.slice(REPO_ROOT.length + 1))
+        // Filesystem paths under content/docs/journal are correct; bare /docs/journal URLs are not.
+        const text = readFileSync(file, "utf8").replaceAll("content/docs/journal", "")
+        if (text.includes("/docs/journal")) offenders.push(file.slice(REPO_ROOT.length + 1))
       }
     }
     expect(offenders).toEqual([])

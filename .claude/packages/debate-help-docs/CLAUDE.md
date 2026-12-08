@@ -71,17 +71,16 @@ Registered in `source.config.ts`; each is a plain unified plugin in `lib/mdx/`.
   cites (`Smith 19`, `(Smith, 2019)`) use the Author & year voice and speed,
   quoted text the Highlighted text ones, the rest the Tag ones (Highlighted
   text when reading only `<mark>` words); speeds are the Settings speeds as
-  is. Kokoro reads by default (`voice-read-queue.ts`): in the browser when
-  the model can run, else the site's Kokoro via `/api/tts`; Cloudflare Workers
-  AI Deepgram Aura is opt-in (a part whose Settings voice is a Cloudflare one)
-  and capped at 20 calls a day per account by `/api/tts`
-  (`apps/debate-web/lib/tts/aura-usage.ts`), which speaks Kokoro past that.
-  A chevron menu beside the button holds one toggle kept in localStorage
-  `debate-docs-voice-options`: **Local Kokoro** (on by default) runs Kokoro on
-  this device (fed the whole page in order, up to 6 paragraphs ahead; the
-  site's Kokoro reads while the model downloads, with a percentage and fill
-  bar). The model lives in Cache Storage (`transformers-cache`),
-  with `navigator.storage.persist()` requested.
+  is. The site's Kokoro reads by default via `/api/tts`
+  (`voice-read-queue.ts`); Cloudflare Workers AI Deepgram Aura is opt-in (a
+  part whose Settings voice is a Cloudflare one) and capped at 20 calls a day
+  per account by `/api/tts` (`apps/debate-web/lib/tts/aura-usage.ts`), which
+  speaks Kokoro past that. A chevron menu beside the button holds one toggle
+  kept in localStorage `debate-docs-voice-options`: **Local Kokoro** (off by
+  default) runs Kokoro on this device (fed the whole page in order, up to 6
+  paragraphs ahead; the site's Kokoro reads while the model downloads, with a
+  percentage and fill bar). The model lives in Cache Storage
+  (`transformers-cache`), with `navigator.storage.persist()` requested.
   Text neither engine voiced is spoken by the browser. Collapsed `<details>`
   are read too; figures and `*Figure N:*` captions are skipped; with
   Underlining on it reads only `<mark>` text, off all the text
@@ -110,11 +109,9 @@ Registered in `source.config.ts`; each is a plain unified plugin in `lib/mdx/`.
   Originally published 1888.`). `toAuthorDate` in `lib/citation-styles.ts`
   moves the year back behind the byline before the hover-card matcher and the
   APA/MLA/Harvard switcher parse an entry, so write new entries that way too.
-  Three papers are registered: the Synergy Slayer of Critiques
-  (`learn/critiques/synergy-slayer-critiques/`), the Synergy Slayer of
-  Non-Intrinsic Concerns (`learn/counterplans/synergy-slayer-intrinsicness/`)
-  and Debate AI Collective Consciousness
-  (`learn/resources/debate-ai-collective-consciousness/`). All three share the
-  highlight styling, the toggle buttons and `SYNERGY_SLAYER_DIRS`. Same-year
+  Five Synergy Slayer journal papers live under clean `/journal/<slug>`
+  folders (`critiques`, `critical-theory`, `intrinsicness`, `activism`,
+  `collective-consciousness`). All share the highlight styling, the toggle
+  buttons and `SYNERGY_SLAYER_DIRS`. Same-year
   works by one author use `2026a.` / `2026b.`, and a two-word co-author
   surname can be cited in full (`De Liddo & Buckingham Shum, 2013`).

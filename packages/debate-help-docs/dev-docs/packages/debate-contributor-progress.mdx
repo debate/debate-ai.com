@@ -5,7 +5,9 @@ title: "debate-contributor-progress"
 # debate-community
 
 Community & Contributor Progress — contribution leaderboard, news stream, contributor
-awards, daily best card, progress unlocks, quest streaks and daily quests.
+awards, daily best card, progress unlocks, quest streaks, daily quests, and Debater
+Level XP (auto-tracked from in-product practice — including extension article
+reads scaled by Flesch reading difficulty; no off-app self-log UI).
 
 ```tsx
 import { ContributionLeaderboardPanel, NewsStreamPanel, ContributorAwardsPanel, DailyBestCardPanel, ProgressUnlocksPanel, QuestStreaksPanel, DailyQuestsPanel } from "debate-community"
@@ -41,6 +43,9 @@ Known gaps:
   account shows the note until the merge adopts it.
 - A comment on a day whose announced winner never reached this device can't be
   shown: announcements are kept in `localStorage`, not in the account.
+- Extension `article_read` XP is paid once per URL in device-local
+  `debaterLevelPaidArticleReads`; totals live in the extension origin's
+  `debaterLevel` until Options / DebateApp tool-record sync pushes them.
 
 ## Package layout
 

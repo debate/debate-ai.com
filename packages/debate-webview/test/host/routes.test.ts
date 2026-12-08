@@ -18,9 +18,11 @@ function pagePatterns(dir: string): string[] {
       // the same: its posts are `debate-help-docs` content, rendered the same way.
       // `authors` indexes the authors cited in those docs' References, read
       // from D1 on the server with no client API, so it is web-only too.
-      // `journal` is the Debate AI Journal, `debate-help-docs` content rendered
+      // `source` is the Shared Cites outlet/type browse (`/source/nytimes`,
+      // `/source/journals`): the same D1-backed, full-page pattern as authors.
+      // `journal` is the Journal of Argument Intelligence, `debate-help-docs` content rendered
       // like the docs.
-      if (name === "api" || name === "docs" || name === "journal" || name === "blog" || name === "authors" || name.startsWith("_")) continue
+      if (name === "api" || name === "docs" || name === "journal" || name === "blog" || name === "authors" || name === "source" || name.startsWith("_")) continue
       out.push(...pagePatterns(path))
     } else if (name === "page.tsx") {
       const rel = relative(APP_DIR, dir).split(sep).join("/")
@@ -56,5 +58,12 @@ describe("route table", () => {
   it("wraps /cards pages in the cards layout", () => {
     expect(resolveRoute(APP_ROUTES, "/research/cards/quests")?.route.layout).toBeTypeOf("function")
     expect(resolveRoute(APP_ROUTES, "/videos")?.route.layout).toBeUndefined()
+  })
+
+  it("resolves cite permalinks onto the cards search workspace", () => {
+    const match = resolveRoute(APP_ROUTES, "/cite/Brooks23nytimes")
+    expect(match?.route.pattern).toBe("/cite/[slug]")
+    expect(match?.params).toEqual({ slug: "Brooks23nytimes" })
+    expect(match?.route.layout).toBeTypeOf("function")
   })
 })

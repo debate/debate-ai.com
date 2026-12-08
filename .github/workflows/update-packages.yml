@@ -24,16 +24,18 @@ jobs:
         with:
           fetch-depth: 0
 
-      # The repo is a Bun workspace (packageManager: bun@1.4.3) with no pnpm
+      # The repo is a Bun workspace (packageManager: bun@1.4.5) with no pnpm
       # lockfile, so setup-node's `cache: pnpm` failed with "Unable to locate
       # executable file: pnpm" before any update ran.
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.3
+          bun-version: 1.4.5
 
       - name: Update dependencies
-        run: bun run scripts/update-dependencies.ts
+        # Script lives with the other CI helpers under .github/scripts/
+        # (there is no repo-root scripts/ directory).
+        run: bun run .github/scripts/update-dependencies.ts
 
       - name: Remove generated lockfiles
         run: |

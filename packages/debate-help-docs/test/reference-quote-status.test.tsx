@@ -13,7 +13,7 @@ import {
 } from "../components/guides/reference-quote-status";
 import { TooltipProvider } from "../components/ui/tooltip";
 
-const HREF = "/journal/synergy-slayer-critiques/references#ref-ackerman-2020";
+const HREF = "/journal/critiques/references#ref-ackerman-2020";
 const TITLE = "Ackerman, Elliot, et al. “A Letter on Justice and Open Debate.”";
 const TEXT = "Change comes from power, and power comes from organized people acting together over time.";
 
@@ -95,7 +95,7 @@ describe("ReferenceQuoteStatus icons", () => {
   });
 
   it("keeps the legend out of every References page", () => {
-    const journal = join(__dirname, "..", "content", "journal");
+    const journal = join(__dirname, "..", "content", "docs", "journal");
     const pages = readdirSync(journal)
       .map((dir) => join(journal, dir, "references.mdx"))
       .filter((file) => {
@@ -147,7 +147,7 @@ describe("suggesting the full text", () => {
     expect(url).toBe(REFERENCE_SUGGESTIONS_ENDPOINT);
     expect(init.method).toBe("POST");
     expect(JSON.parse(init.body as string)).toEqual({
-      page: "/journal/synergy-slayer-critiques/references",
+      page: "/journal/critiques/references",
       refId: "ref-ackerman-2020",
       title: TITLE,
       text: TEXT,

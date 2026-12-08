@@ -65,7 +65,7 @@ export interface HostConfig {
    * to the signed-in debate-ai account, or with why it isn't.
    */
   connectQwkSearch?: () => Promise<HostConnectResult>
-  /** Extra Settings tabs the host owns, listed after the app's Preferences and My team. */
+  /** Extra Settings tabs the host owns, listed after the app's General tab. */
   settingsSections?: HostSettingsSection[]
 }
 

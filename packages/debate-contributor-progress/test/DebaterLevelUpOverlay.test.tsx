@@ -230,11 +230,20 @@ describe("DebaterLevelPanel level-up wiring", () => {
   });
 
   // Every test here mounts the whole DebaterLevelPanel — the level card, four
-  // stat tiles, twelve log-practice buttons, seven challenges and the XP log —
-  // which is the heaviest render in this package. Its sibling panel test runs
-  // into the same 5s default on a loaded machine, so these declare their own
-  // budget rather than inheriting one.
+  // stat tiles, challenges and the XP log — which is the heaviest render in
+  // this package. Its sibling panel test runs into the same 5s default on a
+  // loaded machine, so these declare their own budget rather than inheriting
+  // one.
   const TIMEOUT = 30_000;
+
+  it("does not offer clickable self-log practice buttons", async () => {
+    mounted = await mount(createElement(DebaterLevelPanel, {}));
+    const text = mounted.container.textContent ?? "";
+    expect(text).not.toContain("Log practice");
+    expect(text).not.toContain("Practiced off-app?");
+    expect(text).not.toContain("Cut a card (+5)");
+    expect(text).toContain("Daily challenges");
+  }, TIMEOUT);
 
   it("opens the cutscene when an activity crosses a level boundary", async () => {
     mounted = await mount(createElement(DebaterLevelPanel, {}));

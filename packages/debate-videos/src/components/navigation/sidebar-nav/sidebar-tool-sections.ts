@@ -4,18 +4,18 @@
  * inside Debates ({@link VIDEOS_SECTION_DEBATE_LINKS}). Research Agents, the
  * Research Workspace (which also holds the former Prep Workspace's tabs), the
  * Coach Workspace and News & Forums sit under Research. The merged Debates
- * section leads with Round Videos, then Greatest of All-Time, then the Debates
- * tools (Tournaments, Practice vs AI, rankings, statistics). Prediction
- * Markets left the Debates tree for the tournaments toolbar and a Coach
- * Workspace tab; `/practice/predictions` remains an alias of Coach
- * Workspace so the page keeps the tool sidebar. Practice vs AI covers the
- * Practice debates page at `/practice/debates` (Online Challenges, Practice
- * Drills and Practice Partners); `/practice/versus-ai` is an alias of that
- * row. Mirrors the entries of the app's `/tools` catalog
- * (`app/tools/tool-groups.ts`), regrouped into the headings the sidebar
- * shows and trimmed to the label, href and icon the tree needs — the
- * sidebar lives in this package, which cannot import app-local modules, so
- * the links are restated here rather than derived.
+ * section leads with Round Videos, then Hall of Fame, then the Debates tools
+ * (Tournaments, Practice, Rankings, Topics). Prediction Markets left the
+ * Debates tree for the tournaments toolbar and a Coach Workspace tab;
+ * `/practice/predictions` remains an alias of Coach Workspace so the page
+ * keeps the tool sidebar. Practice covers the Practice debates page at
+ * `/practice/debates` (Online Challenges, Practice Drills and Practice
+ * Partners); `/practice/versus-ai` is an alias of that row. Mirrors the
+ * entries of the app's `/tools` catalog (`app/tools/tool-groups.ts`),
+ * regrouped into the headings the sidebar shows and trimmed to the label,
+ * href and icon the tree needs — the sidebar lives in this package, which
+ * cannot import app-local modules, so the links are restated here rather
+ * than derived.
  *
  * @module components/sidebar-nav/sidebar-tool-sections
  */
@@ -27,6 +27,7 @@ import {
   Bot,
   Clapperboard,
   FileText,
+  FolderOpen,
   Library,
   Medal,
   MessageSquare,
@@ -36,7 +37,6 @@ import {
   Search,
   Share2,
   Sparkles,
-  Swords,
   Trophy,
   type LucideIcon,
 } from "lucide-react";
@@ -90,7 +90,7 @@ export interface SidebarToolSection {
  * `dock-menu-sections`) and for `sidebar-routes`, which folds it into the set
  * of paths that get the tool sidebar. It is deliberately *not* one of the
  * {@link APP_DOCK_LINKS} below: the app dock carries no Tools icon, because
- * holding the dock to five destinations is what lets its sidebar-hosted
+ * holding the dock to four destinations is what lets its sidebar-hosted
  * instance fit inside this column.
  */
 export const TOOLS_ROOT_HREF = "/tools";
@@ -99,15 +99,15 @@ export const TOOLS_ROOT_HREF = "/tools";
  * Mirrors `CategoryDock`'s `NAV_ITEMS` (the app dock icons shown at the top
  * of this sidebar via `dockSlot`) — restated here for the same reason as
  * `SIDEBAR_TOOL_SECTIONS` above. The tree used to render these as an "Apps"
- * node: the dock's own five icons, spelled out again as text directly beneath
+ * node: the dock's own four icons, spelled out again as text directly beneath
  * the dock. They remain the source for the dock's Settings menu, which is the
  * one menu a phone has on every route, and for `sidebar-routes`.
+ * Practice debates live in the Debates sidebar section, not the dock.
  */
 export const APP_DOCK_LINKS: SidebarToolLink[] = [
   { href: "/videos", title: "Videos", icon: Clapperboard },
   { href: "/research/cards", title: "Shared", icon: Share2 },
   { href: "/debate", title: "Debate", icon: MessageSquare },
-  { href: "/practice/debates", title: "Practice debates", icon: Swords },
   { href: "/research/docs", title: "Research", icon: FileText },
 ];
 
@@ -128,8 +128,8 @@ export const PRACTICE_DEBATES_SECTION_ID = "coaching";
 
 /**
  * Former Debates tool rows, now listed under the Debates section after Round
- * Videos and Greatest of All-Time. Kept as its own list so the Debates tree,
- * icon rail, dock menu and route map all share one source.
+ * Videos and Hall of Fame. Kept as its own list so the Debates tree, icon
+ * rail, dock menu and route map all share one source.
  */
 export const VIDEOS_SECTION_DEBATE_LINKS: readonly SidebarToolLink[] = [
   // Tournaments is this app's own view (live Tabroom plus the tournaments
@@ -143,19 +143,19 @@ export const VIDEOS_SECTION_DEBATE_LINKS: readonly SidebarToolLink[] = [
   // debates page's header link, and lights this row up.
   {
     href: "/practice/debates",
-    title: "Practice vs AI",
+    title: "Practice",
     icon: Award,
     aliases: ["/practice/challenges", "/practice/drills", "/practice/partners", "/practice/versus-ai"],
   },
   // Team and school standings, then debate-wide data (the former Inference
   // section). Prediction Markets is reached from the tournaments toolbar and
   // the Coach Workspace tab, not as its own Debates row.
-  { href: "/rank", title: "Team & School Rank", icon: Medal },
+  { href: "/rank", title: "Rankings", icon: Medal },
   // `/topics` is the page's address; the older ones redirect to it, so they
   // still light this row up.
   {
     href: "/topics",
-    title: "Topics & Statistics",
+    title: "Topics",
     icon: BarChart3,
     aliases: ["/practice/statistics", "/research/topics"],
   },
@@ -182,7 +182,7 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
       // redirect to them.
       {
         href: "/research",
-        title: "Research Workspace",
+        title: "Prep Tools",
         icon: Search,
         aliases: [
           "/research/team",
@@ -195,6 +195,15 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
         ],
       },
       { href: "/research/cards", title: "Shared Cites", icon: Search },
+      // Topic Starters catalogue and the reader's personal files (My Personal
+      // Documents) — the same destinations the `/research/cards` docs panels
+      // open (collective-mind dock → cards workspace). `/vcx27` is the current
+      // default policy Topic Starters root (`DEFAULT_TOPIC_CODE` in
+      // `@debate-ai/reason-docs`); restated here because this package cannot
+      // import that module. `/reason-editor` is the personal-files workspace
+      // (My Personal Documents in that sidebar).
+      { href: "/vcx27", title: "Topic Starters", icon: BookOpen },
+      { href: "/reason-editor", title: "My Outline", icon: FolderOpen },
       // Coach Workspace, AI Coach Mode, Coaching Programs, Team Calendar, Coach
       // Materials, Prediction Markets and the Laptop-less Debating guide, one
       // tab each. The old `/practice/prep-notes` address redirects to the Coach

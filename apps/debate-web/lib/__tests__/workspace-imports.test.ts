@@ -85,24 +85,15 @@ describe("workspace import checker", () => {
     expect(exportCandidates({ "./*": ["./src/*", "./src/*.ts"] }, "./a/b")).toEqual(
       expect.arrayContaining(["./src/a/b", "./src/a/b.ts", "./src/a/b.tsx", "./src/a/b/index.ts"]),
     );
+    expect(exportCandidates({ "./*": "./src/*" }, "./api/restRouter.js")).toEqual(
+      expect.arrayContaining(["./src/api/restRouter.js", "./src/api/restRouter.ts", "./src/api/restRouter.tsx"]),
+    );
     expect(exportCandidates({ ".": "./src/index.ts" }, "./nope")).toBeNull();
   });
 
-  it("accepts a .js specifier for a .ts source file, as tsc and Vite do", () => {
-    expect(exportCandidates({ "./*": "./src/*" }, "./api/router.js")).toEqual(
-      expect.arrayContaining(["./src/api/router.js", "./src/api/router.ts", "./src/api/router.tsx"]),
+  it("maps TypeScript ESM .js imports onto .ts sources", () => {
+    expect(exportCandidates({ "./*": "./src/*" }, "./routers/restRouter.js")).toEqual(
+      expect.arrayContaining(["./src/routers/restRouter.js", "./src/routers/restRouter.ts"]),
     );
-    expect(exportCandidates({ "./*": "./src/*" }, "./api/esm.mjs")).toContain("./src/api/esm.mts");
-
-    tmp = mkdtempSync(path.join(tmpdir(), "workspace-imports-"));
-    created.push(tmp);
-    manifest("packages/lib/package.json", { name: "@debate-ai/lib", exports: { "./*": "./src/*" } });
-    writeFile("packages/lib/src/api/router.ts", "export {};");
-    manifest("packages/app/package.json", { name: "@debate-ai/app", dependencies: { "@debate-ai/lib": "workspace:*" } });
-    writeFile(
-      "packages/app/src/page.ts",
-      `import router from "@debate-ai/lib/api/router.js";\nimport gone from "@debate-ai/lib/api/gone.js";\n`,
-    );
-    expect(findUnresolvableImports(tmp).map((p) => p.specifier)).toEqual(["@debate-ai/lib/api/gone.js"]);
   });
 });

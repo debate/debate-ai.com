@@ -6,9 +6,9 @@
 
 import { Button } from "../ui/button"
 import { Badge } from "../ui/badge"
-import { BookOpen, Compass, FileText } from "lucide-react"
+import { BookOpen, Code2, Compass, FileText } from "lucide-react"
 import { Github } from "./github-icon"
-import { withBasePath } from "../../lib/fumadocs/base-path"
+import { withBasePath, withDevBasePath } from "../../lib/fumadocs/base-path"
 
 export function HeroSection() {
   return (
@@ -28,8 +28,8 @@ export function HeroSection() {
           </h1>
 
           <p className="text-base md:text-lg text-muted-foreground max-w-2xl mb-6 text-pretty">
-            Guides to the training, practice, and research collaboration tools, plus feature specs and package
-            references for debate-ai.com — CARDS, FIAT, LEARN, STREAM, and REASON.
+            Guides to the training, practice, and research collaboration tools, plus feature specs, package
+            references, and developer docs for debate-ai.com — CARDS, FIAT, LEARN, STREAM, and REASON.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center gap-4 mb-12">
@@ -46,6 +46,11 @@ export function HeroSection() {
             <Button onClick={() => window.location.href = withBasePath("/")} variant="outline" size="lg" className="gap-2 bg-transparent">
               <BookOpen className="h-4 w-4" />
               Documentation
+            </Button>
+
+            <Button onClick={() => window.location.href = withDevBasePath("/")} variant="outline" size="lg" className="gap-2 bg-transparent">
+              <Code2 className="h-4 w-4" />
+              Dev docs
             </Button>
 
             <Button onClick={() => window.location.href = "https://github.com/debate/debate-ai.com"} variant="outline" size="lg" className="gap-2 bg-transparent">
