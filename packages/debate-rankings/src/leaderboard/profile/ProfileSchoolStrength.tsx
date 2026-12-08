@@ -213,12 +213,6 @@ function SeasonHistoryList({
                   {teams.map((team) => (
                     <TeamEntry key={`${team.rank}-${team.name}`} href={teamHref({ school, name: team.name })}>
                       <span className="tabular-nums font-medium">#{team.rank}</span> {team.name}
-                      {team.bids > 0 && (
-                        <span className="text-xs text-muted-foreground">
-                          {" "}
-                          · {team.bids} bid{team.bids === 1 ? "" : "s"}
-                        </span>
-                      )}
                     </TeamEntry>
                   ))}
                 </div>
