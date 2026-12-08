@@ -181,9 +181,6 @@ const ON_DEVICE_MODELS_ITEM_SEARCH = joinSearchParts([
 ])
 
 const GENERAL_ITEM_SEARCH = joinSearchParts([
-  "Debate style",
-  "Already-created flows won't be affected by this setting.",
-  ...debateStyleNames,
   "Font size",
   "12px",
   "13px",
@@ -195,11 +192,6 @@ const GENERAL_ITEM_SEARCH = joinSearchParts([
   "Font family",
   ...FONT_FAMILY_NAMES,
   "Applies immediately in this browser",
-  "Flow auto-save",
-  "Flows already on my account",
-  "All flows",
-  "Off",
-  "Saves edits to your account a few seconds after you stop typing",
   "Color theme",
   ...COLOR_THEME_NAMES,
   "The same picker as the dock's palette icon",
@@ -214,16 +206,16 @@ const GENERAL_ITEM_SEARCH = joinSearchParts([
   "Saved to account",
   "Sign in to save",
   "This device only",
-  "My team",
-  "My school",
   "Account & display",
   "Animate sidebar icons",
   "Show school mascots",
   "Show school logos with team names",
-  "Coaching styles",
 ])
 
 const ACCOUNT_ITEM_SEARCH = joinSearchParts([
+  "Debate style",
+  "Already-created flows won't be affected by this setting.",
+  ...debateStyleNames,
   "Sign-in & security",
   "Passkeys",
   "Sign in with your fingerprint, face, screen lock or a security key",
@@ -235,11 +227,22 @@ const ACCOUNT_ITEM_SEARCH = joinSearchParts([
   "Your AI key",
   "OpenRouter",
   "Anthropic",
+  "Coaching styles",
+  "Each AI coach remembers the style you last picked",
+  "Get AI feedback",
+  "Ask the coach",
+  "Coach debrief",
+  "Judge feedback style",
+  "Reset all to Standard",
   "Subscription",
   "Upgrade subscription",
   "Refer friends",
   "Give $10, get $10",
   "referral",
+  "My team",
+  "My school",
+  "Save my team",
+  "Claim a school",
 ])
 
 const NOTIFICATIONS_ITEM_SEARCH = joinSearchParts([
@@ -279,12 +282,15 @@ const PRIVACY_ITEM_SEARCH = joinSearchParts([
 ])
 
 /** Site-owned tab ids → item copy (labels, helpers, option names). */
+const INTERFACES_ITEM_SEARCH = joinSearchParts([GENERAL_ITEM_SEARCH, SOUND_EFFECT_ITEM_SEARCH])
 const SITE_CATEGORY_ITEM_SEARCH: ReadonlyMap<string, string> = new Map([
-  ["preferences", GENERAL_ITEM_SEARCH],
+  // Interfaces holds former General rows plus sound effects; `preferences` kept for old links.
+  ["interfaces", INTERFACES_ITEM_SEARCH],
+  ["preferences", INTERFACES_ITEM_SEARCH],
   ["account", ACCOUNT_ITEM_SEARCH],
   [
     "sound-speech",
-    joinSearchParts([SOUND_EFFECT_ITEM_SEARCH, READ_ALOUD_ITEM_SEARCH, ON_DEVICE_MODELS_ITEM_SEARCH]),
+    joinSearchParts([READ_ALOUD_ITEM_SEARCH, ON_DEVICE_MODELS_ITEM_SEARCH]),
   ],
   ["notifications", NOTIFICATIONS_ITEM_SEARCH],
   ["privacy", PRIVACY_ITEM_SEARCH],

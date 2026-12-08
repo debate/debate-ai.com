@@ -15,7 +15,11 @@ vi.mock("@debate-ai/editor/styles.css", () => ({}))
 vi.mock("@debate-ai/editor/settings-section", () => ({
   DebateEditorSettingsSection: ({ category }: { category: string }) => <div data-editor-category={category} />,
 }))
-vi.mock("@debate-ai/round", () => ({ UserSettingsPanel: () => <div data-testid="account" /> }))
+vi.mock("@debate-ai/round", () => ({
+  UserSettingsPanel: ({ fields }: { fields?: readonly string[] }) => (
+    <div data-testid="UserSettingsPanel" data-fields={(fields ?? []).join(",")} />
+  ),
+}))
 vi.mock("@debate-ai/rankings/leaderboard", () => ({ MyRankedTeamsSettings: () => <div data-testid="my-team" /> }))
 vi.mock("@debate-ai/rankings/src/schools/ui/MySchoolSettings", () => ({
   MySchoolSettings: () => <div data-testid="my-school" />,
@@ -106,9 +110,11 @@ describe("EditorSettingsPanel interactions", () => {
   it("switches tabs on click and mirrors the tab into the URL", async () => {
     const host = await mount(<a href="/back">Back</a>)
     expect(host.textContent).toContain("Back")
+    expect(host.querySelector('[data-testid="CoachingStylesSection"]')).toBeNull()
     act(() => tab(host, "Debate Account").click())
     expect(selected(host)).toBe("Debate Account")
     expect(new URL(window.location.href).searchParams.get("category")).toBe("account")
+    expect(host.querySelector('[data-testid="CoachingStylesSection"]')).not.toBeNull()
     act(() => tab(host, "Privacy").click())
     expect(selected(host)).toBe("Privacy")
     expect(host.querySelector('[data-testid="PrivacySettingsSection"]')).not.toBeNull()
@@ -119,6 +125,8 @@ describe("EditorSettingsPanel interactions", () => {
     const search = host.querySelector<HTMLInputElement>('input[aria-label="Search settings"]')!
     typeInto(search, "passkeys")
     expect([...host.querySelectorAll('[role="tab"]')].map((el) => el.textContent)).toContain("Debate Account")
+    typeInto(search, "coaching styles")
+    expect([...host.querySelectorAll('[role="tab"]')].map((el) => el.textContent)).toEqual(["Debate Account"])
     typeInto(search, "zoom")
     expect([...host.querySelectorAll('[role="tab"]')].map((el) => el.textContent)).toContain("Accessibility")
     expect(host.textContent).not.toContain("No settings match")
@@ -208,7 +216,7 @@ describe("EditorSettingsPanel interactions", () => {
   it("follows a changed ?category= under a mounted panel", async () => {
     const { EditorSettingsPanel } = await import("../../../src/components/settings/EditorSettingsPanel")
     const host = await mount()
-    expect(selected(host)).toBe("General")
+    expect(selected(host)).toBe("Interfaces")
     state.search = "category=privacy"
     const root = roots[0]
     await act(async () => root.render(<EditorSettingsPanel />))

@@ -119,19 +119,12 @@ const CATEGORY_ICONS: Record<FeatureCategory, ComponentType<{ className?: string
 const CARDS_TAB = "cards";
 
 /**
- * Google Drive folder of PDF guides shown under the Documents tab's cards.
- * Drive's `embeddedfolderview` is mounted as soon as the tab opens so the
- * folder's items are listed right away; `loading="lazy"` keeps the viewer's
- * script from being fetched until the section nears the viewport, so the
- * hero above isn't slowed by it.
+ * Shared Google Drive folder of PDF guides under the Documents tab. Linked
+ * out rather than embedded so Drive's viewer script never loads on this page.
  */
 const DOCUMENTS_DRIVE_FOLDER_ID = "1inxyWjAkPiyJ9BdspbhV20_-xRIc8RJn";
 const DOCUMENTS_DRIVE_FOLDER_URL = `https://drive.google.com/drive/folders/${DOCUMENTS_DRIVE_FOLDER_ID}`;
 
-/**
- * The Documents tab's folder embed: Drive's own folder viewer, preloaded in
- * place, with a link out to the folder on Drive.
- */
 /** One row of the README's badges, each linked where the README links it. */
 function ReadmeBadgeRow({ row }: { row: readonly ReadmeBadge[] }) {
   return (
@@ -165,30 +158,28 @@ function ReadmeBadgeRow({ row }: { row: readonly ReadmeBadge[] }) {
   );
 }
 
+/** Documents-tab callout: open/download the shared PDF folder on Drive (no embed). */
 function DocumentsFolder() {
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">
+    <div
+      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3"
+      data-testid="documents-folder-links"
+    >
+      <div className="min-w-0">
         <p className="text-sm font-semibold text-foreground">PDF guides and handouts</p>
-        <a
-          href={DOCUMENTS_DRIVE_FOLDER_URL}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-        >
-          Open in Google Drive
-          <ExternalLink className="size-3.5" />
-        </a>
+        <p className="mt-0.5 text-sm text-muted-foreground">
+          View or download the shared folder in Google Drive.
+        </p>
       </div>
-      <iframe
-        src={`https://drive.google.com/embeddedfolderview?id=${DOCUMENTS_DRIVE_FOLDER_ID}#grid`}
-        title="PDF documents"
-        width="100%"
-        height="800"
-        loading="lazy"
-        style={{ border: 0 }}
-        data-testid="documents-folder-viewer"
-      />
+      <a
+        href={DOCUMENTS_DRIVE_FOLDER_URL}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+      >
+        Open in Google Drive
+        <ExternalLink className="size-3.5" />
+      </a>
     </div>
   );
 }

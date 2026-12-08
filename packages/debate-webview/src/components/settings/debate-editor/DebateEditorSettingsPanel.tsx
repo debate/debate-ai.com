@@ -16,8 +16,8 @@
  * to embed `/settings/editor-panel` in a same-origin iframe), so the whole
  * panel — the editor's settings UI and its stylesheet — loads with the page.
  *
- * Its first tab is Preferences — the account's plan and upgrade links, then
- * the app's own debate style, font and theme form (`UserSettingsPanel`),
+ * Its first tab is Interfaces — fonts and theme (`UserSettingsPanel` without
+ * debate style; sound effects too), with debate style on Debate Account —
  * merged in from the old `/settings/preferences` page. The research agent's
  * sections follow the editor's tabs, merged in from the old
  * `/settings/research` pages. A `?category=` on `/settings` opens any tab

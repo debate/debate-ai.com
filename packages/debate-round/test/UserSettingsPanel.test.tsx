@@ -34,9 +34,9 @@ import { LEGACY_FLOW_AUTO_SAVE_ENABLED_KEY, readFlowAutoSaveMode } from "../src/
 let container: HTMLDivElement
 let root: Root
 
-async function renderPanel(): Promise<string> {
+async function renderPanel(props?: { fields?: readonly string[] }): Promise<string> {
   await act(async () => {
-    root.render(createElement(UserSettingsPanel))
+    root.render(createElement(UserSettingsPanel, props as never))
   })
   return container.innerHTML
 }
@@ -90,12 +90,13 @@ describe("UserSettingsPanel", () => {
     expect(html).toContain("this one isn't saved to your account")
   })
 
-  it("offers one flow auto-save control: the synced mode, not the retired device-only checkbox", async () => {
+  it("does not expose a Flow auto-save control in the preferences form", async () => {
     stubFetchSignedOut()
     const html = await renderPanel()
 
-    expect(html).toContain("Flow auto-save")
-    expect(container.querySelector("#settings-flow-auto-save-mode")).not.toBeNull()
+    expect(html).not.toContain("Flow auto-save")
+    expect(html).not.toContain("Flows already on my account")
+    expect(container.querySelector("#settings-flow-auto-save-mode")).toBeNull()
     expect(container.querySelector("#settings-flow-auto-save")).toBeNull()
     expect(html).not.toContain("Auto-save flows to my account")
   })
@@ -155,5 +156,32 @@ describe("UserSettingsPanel", () => {
 
     expect(html).toContain("Debate style")
     expect(html).toContain("Signed out — changes apply to this browser only.")
+  })
+
+  it("can render only the debate style row for Settings → Debate Account", async () => {
+    stubFetchSignedOut()
+    const html = await renderPanel({ fields: ["debateStyle"] })
+
+    expect(html).toContain("Debate style")
+    expect(html).toContain("Already-created flows won't be affected by this setting.")
+    expect(html).not.toContain("Font size")
+    expect(html).not.toContain("Font family")
+    expect(html).not.toContain("Color theme")
+    expect(html).not.toContain("Light / dark mode")
+    expect(html).not.toContain("Flow auto-save")
+  })
+
+  it("can omit debate style for Settings → Interfaces display preferences", async () => {
+    stubFetchSignedOut()
+    const html = await renderPanel({
+      fields: ["fontSize", "fontFamily", "flowAutoSave", "colorTheme", "themeMode"],
+    })
+
+    expect(html).not.toContain("Debate style")
+    expect(html).toContain("Font size")
+    expect(html).toContain("Font family")
+    expect(html).toContain("Color theme")
+    expect(html).toContain("Light / dark mode")
+    expect(html).toContain("Flow auto-save")
   })
 })

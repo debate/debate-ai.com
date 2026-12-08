@@ -20,7 +20,6 @@ vi.mock("../src/hooks/useSidebarSections", () => ({
   useSidebarSections: () => ({ sections: sections.value, setSection: vi.fn(), resetSections: vi.fn() }),
 }))
 vi.mock("../src/layout/EbbFlowToolsMenu", () => ({ EbbFlowToolsMenu: probe("ebb-tools") }))
-vi.mock("../src/layout/FlowToolsMenu", () => ({ FlowToolsMenu: probe("flow-tools") }))
 vi.mock("../src/layout/LiveRoundGroup", () => ({ LiveRoundGroup: probe("live-round") }))
 vi.mock("../src/webcam/WebcamRoomPanel", () => ({ WebcamRoomPanel: probe("webcam") }))
 vi.mock("../src/layout/RoundTimerPanel", () => ({ RoundTimerPanel: probe("round-timer") }))
@@ -92,9 +91,10 @@ afterEach(cleanup)
 describe("FlowPageSidebar", () => {
   it("shows every section for the active flow's round and passes it the timers", async () => {
     await mount(createElement(FlowPageSidebar, baseProps()))
-    for (const name of ["live-round", "round-timer", "webcam", "open-tabs", "sections-menu", "flow-tools", "ebb-tools"]) {
+    for (const name of ["live-round", "round-timer", "webcam", "open-tabs", "sections-menu", "ebb-tools"]) {
       expect(present(name), name).toBe(true)
     }
+    expect(present("flow-tools")).toBe(false)
     expect(probes.props["live-round"].round.id).toBe(1)
     expect(probes.props["live-round"].isLive).toBe(false)
     expect(probes.props["live-round"].selectedSpeech).toBe("1AC")
