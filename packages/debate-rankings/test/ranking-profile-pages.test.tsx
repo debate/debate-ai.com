@@ -86,6 +86,7 @@ let eloMock: FetchMock;
 let followMock: FetchMock;
 let caselistTeamMock: FetchMock;
 let adminMock: FetchMock;
+let classYearsMock: FetchMock;
 
 async function load() {
   vi.resetModules();
@@ -133,15 +134,17 @@ beforeEach(async () => {
     ok: true,
     json: async () => ({ configured: false, found: false, rounds: [], cites: [] }),
   }));
+  // Class years: empty guesses by default so DebaterClassYears hides the row.
+  classYearsMock = vi.fn(async (_url: string, _init?: RequestInit): Promise<unknown> => ({
+    ok: true,
+    json: async () => ({ school: "Harker", guesses: [] }),
+  }));
   vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
     const path = String(url);
     if (path.startsWith("/api/caselist-team")) return caselistTeamMock(url, init);
     // Monthly Elo snapshots: none saved yet unless a test says otherwise.
     if (path.startsWith("/api/rankings/elo-history")) return eloMock(url, init);
-    // Class years: empty guesses so DebaterClassYears does not hit fetchMock.
-    if (path.startsWith("/api/rankings/class-years")) {
-      return Promise.resolve({ ok: true, json: async () => ({ school: "Harker", guesses: [] }) });
-    }
+    if (path.startsWith("/api/rankings/class-years")) return classYearsMock(url, init);
     if (path.startsWith("/api/follows")) return followMock(url, init);
     if (path.startsWith("/api/settings")) return Promise.resolve({ ok: false, status: 401, json: async () => ({}) });
     // The admin-only "Sync" button asks who is viewing: a guest here.
@@ -236,6 +239,55 @@ describe("TeamProfilePage", () => {
     expect(past!.textContent).toContain("#7 / 1200");
     expect(past!.textContent).toContain("9.1");
     expect(past!.textContent).toContain("2024–25");
+  });
+
+  it("shows each debater's class year in muted gray under their name", async () => {
+    classYearsMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        school: "Harker",
+        guesses: [
+          {
+            debater: "Alice Kim",
+            school: "Harker",
+            classYear: "Sophomore",
+            abbrev: "P",
+            gradYear: null,
+            seasons: [2026],
+            firstYear: 2026,
+            lastYear: 2026,
+            source: "extinction-seasons",
+            confidence: "medium",
+          },
+          {
+            debater: "Blake Lee",
+            school: "Harker",
+            classYear: "Senior",
+            abbrev: "S",
+            gradYear: null,
+            seasons: [2024, 2025, 2026, 2027],
+            firstYear: 2024,
+            lastYear: 2027,
+            source: "extinction-seasons",
+            confidence: "medium",
+          },
+        ],
+      }),
+    });
+    const { TeamProfilePage } = await load();
+    const { teamHref } = await import("../src/leaderboard/profile/rankingProfileHelpers");
+    const slug = teamHref({ school: "Harker", name: "Kim & Lee" }).split("/").pop()!;
+    view = await mount(<TeamProfilePage slug={slug} />);
+    await flush();
+    await flush();
+    const years = view.container.querySelector('[aria-label="Debater class years"]');
+    expect(years).not.toBeNull();
+    expect(years!.textContent).toContain("Kim");
+    expect(years!.textContent).toContain("Lee");
+    expect(years!.textContent).toContain("Sophomore");
+    expect(years!.textContent).toContain("Senior");
+    expect(years!.textContent).not.toMatch(/\(P\)|\(S\)|P=|S=/);
+    expect(years!.querySelectorAll(".text-muted-foreground").length).toBeGreaterThanOrEqual(2);
   });
 
   it("shows rating badges: diamond for a 10.0 division, silver for an 8.4 one", async () => {
