@@ -13,7 +13,16 @@
  * @module leaderboard/profile/pastHighSchoolTeam
  */
 
-import { entryLastNames, type SchoolSeason, type SchoolSeasonEvent } from "../../index"
+import {
+  entryLastNames,
+  extinctionEntries,
+  extinctionSeasonCode,
+  getDebateDataCached,
+  SCHOOL_SEASON_FORMATS,
+  toSiteRating,
+  type SchoolSeason,
+  type SchoolSeasonEvent,
+} from "../../index"
 import type { NationalsRow } from "./nationalsHistory"
 import { profileSlug, SCHOOL_HANDLE_OVERRIDES, teamHandleSchool } from "./rankingProfileHelpers"
 
@@ -56,6 +65,8 @@ export interface PastHighSchoolTeamSeason {
   bids: number
   /** The team's name as that season spelled it. */
   name: string
+  /** Site-scale (0–10) rating that season, when known. */
+  rating?: number
 }
 
 /** What the school-seasons table holds about one past high school team. */
@@ -115,10 +126,48 @@ export function findPastHighSchoolTeam(
         fieldSize: team.fieldSize,
         bids: team.bids,
         name: team.name,
+        ...(typeof team.rating === "number" ? { rating: team.rating } : {}),
       })
     }
   }
   if (found.length === 0) return null
   found.sort((a, b) => b.year - a.year || a.event.localeCompare(b.event))
   return { schoolKey, name: found[0].name, seasons: found }
+}
+
+/**
+ * Fills missing site-scale ratings on past high school seasons from Extinction.GG
+ * (older school-seasons rows omit `rating` until rebuilt). Seasons that already
+ * have a rating are left alone; a missing Extinction file keeps the row without one.
+ */
+export async function enrichPastHighSchoolSeasonRatings(
+  seasons: readonly PastHighSchoolTeamSeason[],
+): Promise<PastHighSchoolTeamSeason[]> {
+  if (seasons.length === 0) return []
+  const need = seasons.filter((s) => typeof s.rating !== "number")
+  if (need.length === 0) return [...seasons]
+
+  const byKey = new Map<string, number>()
+  await Promise.all(
+    [...new Set(need.map((s) => `${s.event}|${s.year}`))].map(async (key) => {
+      const [event, yearText] = key.split("|") as [SchoolSeasonEvent, string]
+      const year = Number(yearText)
+      const format = SCHOOL_SEASON_FORMATS.find((f) => f.event === event)?.format
+      if (!format) return
+      try {
+        const data = await getDebateDataCached(format, extinctionSeasonCode(year))
+        for (const entry of extinctionEntries(data)) {
+          byKey.set(`${event}|${year}|${entry.name}`, toSiteRating(entry.adjustedRating))
+        }
+      } catch {
+        // A missing past season file leaves those rows without a rating.
+      }
+    }),
+  )
+
+  return seasons.map((season) => {
+    if (typeof season.rating === "number") return season
+    const rating = byKey.get(`${season.event}|${season.year}|${season.name}`)
+    return typeof rating === "number" ? { ...season, rating } : season
+  })
 }

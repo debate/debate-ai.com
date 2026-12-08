@@ -41,6 +41,9 @@ the pure parts (code, badges, high school match) are in `teamHoverStats.ts`. `/t
 gets it through `<TournamentsApp TeamHoverCard>` (`debate-webview`'s `EntryHoverCard`). Known
 gaps: touch screens get no hover, so phones don't see the card; labels without a rankings row
 (e.g. the GOAT ticker, past high school seasons in listings) show only all-time records.
+Currently ranked high school team pages also list finished seasons (rank and site-scale rating)
+from school-seasons / Extinction, the same table past-only HS team pages show — so active PF,
+LD and Policy profiles keep prior seasons visible.
 
 The rankings UI lives here too, under its own entry point `@debate-ai/rankings/leaderboard`
 (the root stays React-free for the Worker): the `/practice/rankings` leaderboard, team and school
