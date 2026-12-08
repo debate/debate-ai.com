@@ -61,6 +61,7 @@
     "linkedom": "0.18.15",
     "vimeo-video-element": "1.7.5",
     "extract-cite": "1.0.162",
+    "legal-terms-privacy-policy": "0.1.330",
     "tailwindcss": "4.3.5",
     "@tailwindcss/oxide": "4.3.5",
     "@tailwindcss/vite": "4.3.5",
