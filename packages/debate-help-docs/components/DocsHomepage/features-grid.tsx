@@ -4,6 +4,7 @@
  */
 import {
   BookOpen,
+  Code2,
   Compass,
   Search,
   Package,
@@ -27,6 +28,11 @@ const features = [
     description: "Every workspace package's README, published as a browsable reference.",
   },
   {
+    icon: Code2,
+    title: "Developer Docs",
+    description: "Setup, deploy, database tables, package notes, and feature internals at /docs/dev.",
+  },
+  {
     icon: Search,
     title: "Full-Text Search",
     description: "Client-side search across all documentation, powered by Orama.",
@@ -44,7 +50,7 @@ export function FeaturesGrid() {
       <div className="absolute inset-0 animated-grid-bg opacity-30" />
 
       <div className="container mx-auto px-4 relative">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {features.map((feature, index) => (
             <div
               key={index}
