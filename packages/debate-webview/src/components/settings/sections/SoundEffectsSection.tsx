@@ -1,7 +1,7 @@
 "use client"
 
 /**
- * @fileoverview Settings → Sound & speech: the UI sound-effect level.
+ * @fileoverview Settings → Interfaces: the UI sound-effect level.
  *
  * The sound effects (`@debate-ai/timer`'s `sound-effects.ts`) play from
  * the timers, the sidebar, the mobile drawer and the command palette.
@@ -71,7 +71,7 @@ function isLevel(value: string): value is SoundEffectLevel {
 }
 
 /**
- * The sound-effects row of Settings → Sound & speech. It applies
+ * The sound-effects row of Settings → Interfaces. It applies
  * immediately through `setSoundEffectLevel`; the background tool-record
  * sync carries it to the account, and an account merge reaches this
  * picker through `subscribeSoundEffectLevel`. Loaded after
