@@ -53,6 +53,8 @@ vi.mock("../src/sync/youtube/channel-config", () => ({
   channelsToUpdate: [],
   channels: ["chanA", "chanB", "chanC"],
   publishedAfter: "2024-01-01",
+  MOCK_TRIAL_LECTURE_PLAYLISTS: [],
+  MOCK_TRIAL_ROUND_PLAYLISTS: [],
   MOCK_TRIAL_PLAYLISTS: [],
   ROUNDS_FILES: { 1: "rounds-policy.json", 2: "rounds-pf.json", 3: "rounds-ld.json", 4: "rounds-college.json" },
 }));
@@ -404,12 +406,18 @@ describe("channel config", () => {
     for (const name of config.PARLI_CHANNELS) expect(config.channels).toContain(name);
     for (const name of config.MOCK_TRIAL_CHANNELS) expect(config.channels).toContain(name);
     expect(config.MOCK_TRIAL_CHANNEL_ID).toBe("UCK0SDouUHlod9CIk43RfUhQ");
-    expect(config.MOCK_TRIAL_PLAYLISTS.map((playlist) => playlist.id)).toEqual([
+    expect(config.MOCK_TRIAL_LECTURE_PLAYLISTS.map((playlist) => playlist.id)).toEqual([
       "PLExy1V9S_1DxTGUh6HLpMIouVCC1HjQGS",
       "PLExy1V9S_1Dxo7By5Cdg-_bO12mgIBE4u",
-      "PL5jguead0wPwgMK8iqLCcKlL0uHG8NMYU",
       "PLlQEwg2VfD5EsxWf2W46JBu2i4cdrihbv",
       "PLt_EISQ9ONd8JdjMs1RlgUYXdR6NbfvMh",
+    ]);
+    expect(config.MOCK_TRIAL_ROUND_PLAYLISTS.map((playlist) => playlist.id)).toEqual([
+      "PL5jguead0wPwgMK8iqLCcKlL0uHG8NMYU",
+    ]);
+    expect(config.MOCK_TRIAL_PLAYLISTS.map((playlist) => playlist.id)).toEqual([
+      ...config.MOCK_TRIAL_LECTURE_PLAYLISTS.map((playlist) => playlist.id),
+      ...config.MOCK_TRIAL_ROUND_PLAYLISTS.map((playlist) => playlist.id),
     ]);
     expect(config.publishedAfter).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(Object.keys(config.ROUNDS_FILES).map(Number)).toEqual([1, 2, 3, 4]);

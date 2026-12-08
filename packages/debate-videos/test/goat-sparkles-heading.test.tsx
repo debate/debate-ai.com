@@ -49,7 +49,7 @@ describe("GoatSparklesHeading", () => {
   it("links the trophy to /videos/goat and stops its effects for reduced motion", () => {
     const html = renderToStaticMarkup(<GoatSparklesHeading />);
     expect(html).toMatch(
-      /<a[^>]*href="\/videos\/goat"[^>]*aria-label="Greatest of All-Time"|<a[^>]*aria-label="Greatest of All-Time"[^>]*href="\/videos\/goat"/,
+      /<a[^>]*href="\/videos\/goat"[^>]*aria-label="Hall of Fame"|<a[^>]*aria-label="Hall of Fame"[^>]*href="\/videos\/goat"/,
     );
     expect(html).toContain("@keyframes goat-fx-spin");
     expect(html).toMatch(/prefers-reduced-motion: reduce\)\s*\{\s*\.goat-trophy-fx, \.goat-trophy-confetti \{ animation: none !important; \}/);

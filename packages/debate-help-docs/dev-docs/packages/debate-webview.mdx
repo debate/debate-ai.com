@@ -170,7 +170,10 @@ Known gaps:
 `ContinueWork` (`src/lib/ui/features/ContinueWork.tsx`), mounted at the top of
 `FeaturesPanel`, reads `GET /api/settings/saved-data/recent?limit=8` and shows
 the signed-in user's newest docs, flows, rounds and practice debates vs AI as
-one row of tiles, each linking into its tool. The route merges
+one compact row of tiles (kind label + title only — no relative age), each
+linking into its tool. The homepage's Latest videos / outlines / full-debates
+marquees use the same short height: title essentials without channel, uploader
+or date lines. The route merges
 `listOwnSavedItems` for the four `RECENT_WORK_KINDS` by `updatedAt`
 (`listRecentSavedWork` in `apps/debate-web/lib/saved-data/saved-recent-work.ts`),
 reading at most `limit` rows per kind; `limit` is 1–25. A 401 (signed out), an

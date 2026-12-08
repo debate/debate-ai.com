@@ -26,11 +26,12 @@ export async function POST() {
   const queued = await db.select().from(youtubeRoundVideos);
   let published = 0;
   for (const round of queued) {
-    const forcedLecture = ruleLectureCategory(round.title, round.description, round.channel);
-    // Mock Trial (and any other forced lecture shelf on a style-bearing row)
-    // publishes as a lecture so AMTA-style titles never land as rounds.
-    const forceLecture = forcedLecture === "Mock Trial";
-    const isLecture = forceLecture || round.style == null;
+    // Style decides lecture vs round. Mock Trial practice lectures are queued
+    // with style null; competitive AMTA courtroom rounds carry style 10.
+    const isLecture = round.style == null;
+    const forcedLecture = isLecture
+      ? ruleLectureCategory(round.title, round.description, round.channel)
+      : null;
     const category = isLecture
       ? (forcedLecture ?? (isLectureCategory(round.category) ? round.category : MISCELLANEOUS_CATEGORY))
       : classifyRoundCollection(round.title, round.channel);

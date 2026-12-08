@@ -144,6 +144,12 @@ describe("Mock Trial shelf", () => {
     expect(classifyLecture("Competitive Mock Trial Resource Videos: Judge Tips", "", "OJEN")).toBe("Mock Trial");
     expect(ruleLectureCategory("Judicial Mock Trial day 1", "")).toBe("Mock Trial");
   });
+
+  it("does not force AMTA courtroom rounds into the lecture shelf", () => {
+    expect(ruleLectureCategory("OLT - R1 - Courtroom A", "", "American Mock Trial Association (AMTA)")).toBeNull();
+    expect(isRound("OLT - R1 - Courtroom A", "", "American Mock Trial Association (AMTA)")).toBe(true);
+    expect(isRound("One Last Time - Opening Ceremonies", "", "American Mock Trial Association (AMTA)")).toBe(false);
+  });
 });
 
 describe("NSDA Speech shelf", () => {
