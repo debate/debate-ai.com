@@ -17,7 +17,10 @@ Pairings and results take optional host lookups (`lookupTeamRating`,
 `lookupJudgeParadigm` and `lookupJudgeProfile` on `<TournamentsApp>`, see
 `src/ui/enrichment.tsx`): the site passes rankings matches, a Tabroom paradigm search and its
 judge paradigm cache, so entries show logo, last names and rating and every judge opens a
-dialog with their paradigm and voting record. The elimination bracket's **Prediction** control
+dialog with their paradigm and voting record. The tournament **results hub**
+(`ResultsPage`) loads each event's Final Places set (via `pickResultSets` /
+`TopElimPlaces` in `src/ui/final-places.tsx`) and shows champion through semis
+above that division's sheet links. The elimination bracket's **Prediction** control
 (`BracketPredictionPanel`, odds in `src/ui/bracket-prediction.ts`) Monte Carlo–simulates
 remaining debates from those ratings — posted winners stay locked; unmatched teams get
 equal-odds treatment — and lists champion percents plus a predicted finishing order.

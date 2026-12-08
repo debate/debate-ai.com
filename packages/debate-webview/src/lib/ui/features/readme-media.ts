@@ -80,15 +80,14 @@ export const README_BADGE_ROWS: ReadmeBadge[][] = [
       height: 20,
     },
     {
-      href: "https://www.tabroom.com/",
-      src: "https://img.shields.io/badge/🏆_Tournaments-informational?style=for-the-badge",
-      alt: "Tournaments",
-      height: 20,
-    },
-    {
       href: "https://debate-ai.com/docs",
       src: "https://img.shields.io/badge/Docs-blue?logo=ReadTheDocs&logoColor=white",
       alt: "Documentation",
+    },
+    {
+      href: "https://debate-ai.com/docs/dev",
+      src: "https://img.shields.io/badge/Dev_docs-1F2937?logo=ReadTheDocs&logoColor=white",
+      alt: "Developer docs",
     },
     {
       href: "https://debate-ai.com/api",
@@ -137,7 +136,7 @@ export const README_BADGE_ROWS: ReadmeBadge[][] = [
   [
     {
       href: "https://codecov.io/gh/debate/debate-ai.com",
-      src: "https://img.shields.io/badge/%EB%AA%A8%20lines-100k-yellow",
+      src: "https://img.shields.io/badge/%EB%AA%A8%20lines-200k-yellow",
       alt: "Lines of code",
     },
     {

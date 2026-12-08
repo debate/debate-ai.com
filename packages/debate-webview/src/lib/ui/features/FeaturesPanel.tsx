@@ -848,7 +848,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
                     href={video.watchUrl}
                     title={video.title}
                     data-testid="latest-video-tile"
-                    className="flex w-[280px] shrink-0 flex-col gap-1.5 rounded-lg border border-border bg-card p-2 text-left hover:bg-accent transition-colors"
+                    className="flex w-[148px] shrink-0 flex-col gap-1 rounded-lg border border-border bg-card p-1.5 text-left hover:bg-accent transition-colors sm:w-[176px]"
                   >
                     <div className="relative aspect-video overflow-hidden rounded-md border border-border bg-muted">
                       <img
@@ -858,13 +858,13 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
                         decoding="async"
                         className="size-full object-cover"
                       />
-                      <span className="absolute inset-x-0 bottom-1.5 flex justify-end px-2">
-                        <span className="rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white">
+                      <span className="absolute inset-x-0 bottom-1 flex justify-end px-1.5">
+                        <span className="rounded bg-black/60 px-1 py-px text-[9px] font-medium text-white sm:text-[10px]">
                           {video.duration}
                         </span>
                       </span>
                     </div>
-                    <span className="text-sm font-semibold leading-snug text-foreground break-words">
+                    <span className="line-clamp-2 text-xs font-semibold leading-snug text-foreground sm:text-sm">
                       {video.title}
                     </span>
                   </a>
@@ -916,8 +916,11 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
 
           <div className="mt-6 flex flex-col items-center gap-6 lg:items-start" data-testid="hero-badges">
             <Reveal delay={340}>
-              {/* Homepage badges on one flex row (see homepage-badges.ts). */}
-              <div className="flex items-center lg:items-start" data-testid="readme-badges">
+              {/* Homepage badges in README-style rows (see homepage-badges.ts). */}
+              <div
+                className="flex w-full max-w-full flex-col items-center gap-1.5 lg:items-start"
+                data-testid="readme-badges"
+              >
                 {HOMEPAGE_BADGE_ROWS.map((row, rowIndex) => (
                   <ReadmeBadgeRow key={rowIndex} row={row} />
                 ))}

@@ -5,10 +5,11 @@ collection (`devDocs` in `source.config.ts`) with its own loader (`lib/fumadocs/
 layout, sidebar, search index and Copy-Markdown route (`routes/dev-*`). The web app mounts them
 at `app/docs/dev`, so the site is served at **`/docs/dev`**.
 
-## It is unlisted, not private
+## Linked for contributors, not for search
 
-- Nothing on the site links to `/docs/dev`: not the user docs, not the app sidebar, not the
-  nav. Keep it that way. Links may go from the dev docs to `/docs`, never the other way.
+- The user docs header, docs home hubs, and the repository README link to `/docs/dev`. Keep those
+  contributor entrypoints; do not add it to the app dock/sidebar Learning column or the public
+  sitemap. Links also go from the dev docs to `/docs`.
 - It is not in `sitemap.xml`, the user docs search, `llms-full.txt` or the app sidebar's Docs
   tree — those read `source`, never `devSource`. Do not merge the two.
 - Every page is `noindex` (metadata in `routes/dev-docs-layout.tsx`). Do not list it in
