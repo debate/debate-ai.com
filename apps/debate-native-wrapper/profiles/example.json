@@ -31,7 +31,8 @@
     "updateFeedTag": "example-app-updates"
   },
   "offline": {
-    "site": "https://example.com"
+    "site": "https://example.com",
+    "fallback": "offline/index.html"
   },
   "window": {
     "title": "Example App",

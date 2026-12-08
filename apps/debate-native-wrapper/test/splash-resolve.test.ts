@@ -3,14 +3,19 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   firstBundledUrl,
   isBundled,
+  offlineFallbackUrl,
   probeBundledExists,
   probeRemoteReachable,
   resolveLaunchUrl,
 } from "../dist/splash-resolve.js";
 
-const sources = [
+const remoteSources = [
   { id: "live", label: "debate-ai.com", url: "https://debate-ai.com" },
   { id: "beta", label: "Beta", url: "https://d.ebate.app" },
+];
+
+const sourcesWithBundled = [
+  ...remoteSources,
   { id: "offline", label: "Offline", url: "offline/index.html" },
 ];
 
@@ -19,12 +24,30 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("isBundled / firstBundledUrl", () => {
-  it("treats scheme-less paths as bundled and finds the offline source", () => {
+describe("isBundled / firstBundledUrl / offlineFallbackUrl", () => {
+  it("treats scheme-less paths as bundled and finds a bundled source when listed", () => {
     expect(isBundled("offline/index.html")).toBe(true);
     expect(isBundled("https://debate-ai.com")).toBe(false);
-    expect(firstBundledUrl(sources)).toBe("offline/index.html");
-    expect(firstBundledUrl([{ id: "live", url: "https://debate-ai.com" }])).toBeNull();
+    expect(firstBundledUrl(sourcesWithBundled)).toBe("offline/index.html");
+    expect(firstBundledUrl(remoteSources)).toBeNull();
+  });
+
+  it("prefers the profile offline.fallback over a bundled source entry", () => {
+    expect(
+      offlineFallbackUrl({
+        offlineFallback: "offline/index.html",
+        sources: remoteSources,
+      }),
+    ).toBe("offline/index.html");
+    expect(
+      offlineFallbackUrl({
+        offlineFallback: "offline/index.html",
+        sources: sourcesWithBundled,
+      }),
+    ).toBe("offline/index.html");
+    expect(offlineFallbackUrl({ sources: sourcesWithBundled })).toBe("offline/index.html");
+    expect(offlineFallbackUrl({ offlineFallback: "https://evil.test", sources: remoteSources })).toBeNull();
+    expect(offlineFallbackUrl({ sources: remoteSources })).toBeNull();
   });
 });
 
@@ -93,11 +116,12 @@ describe("resolveLaunchUrl", () => {
     probeRemote.mockImplementation(async () => true);
   });
 
-  it("keeps a present bundled source as-is", async () => {
+  it("keeps a present bundled chosen URL as-is (legacy profiles)", async () => {
     await expect(
       resolveLaunchUrl({
         chosenUrl: "offline/index.html",
-        sources,
+        sources: sourcesWithBundled,
+        offlineFallback: "offline/index.html",
         fallbackUrl: "https://debate-ai.com",
         online: false,
         probeBundledExists: probeBundled,
@@ -112,7 +136,7 @@ describe("resolveLaunchUrl", () => {
     await expect(
       resolveLaunchUrl({
         chosenUrl: "offline/index.html",
-        sources,
+        sources: sourcesWithBundled,
         fallbackUrl: "https://debate-ai.com",
         online: true,
         probeBundledExists: probeBundled,
@@ -125,7 +149,8 @@ describe("resolveLaunchUrl", () => {
     await expect(
       resolveLaunchUrl({
         chosenUrl: "https://debate-ai.com",
-        sources,
+        sources: remoteSources,
+        offlineFallback: "offline/index.html",
         fallbackUrl: "https://debate-ai.com",
         online: true,
         probeBundledExists: probeBundled,
@@ -135,11 +160,12 @@ describe("resolveLaunchUrl", () => {
     expect(probeRemote).toHaveBeenCalledWith("https://debate-ai.com");
   });
 
-  it("loads the offline dashboard when navigator reports offline", async () => {
+  it("loads the offline dashboard from offline.fallback when navigator reports offline", async () => {
     await expect(
       resolveLaunchUrl({
         chosenUrl: "https://debate-ai.com",
-        sources,
+        sources: remoteSources,
+        offlineFallback: "offline/index.html",
         fallbackUrl: "https://debate-ai.com",
         online: false,
         probeBundledExists: probeBundled,
@@ -154,7 +180,8 @@ describe("resolveLaunchUrl", () => {
     await expect(
       resolveLaunchUrl({
         chosenUrl: "https://d.ebate.app",
-        sources,
+        sources: remoteSources,
+        offlineFallback: "offline/index.html",
         fallbackUrl: "https://debate-ai.com",
         online: true,
         probeBundledExists: probeBundled,
@@ -163,13 +190,14 @@ describe("resolveLaunchUrl", () => {
     ).resolves.toBe("offline/index.html");
   });
 
-  it("keeps the remote URL when offline but no bundled build exists", async () => {
+  it("keeps the remote URL when offline but no offline.fallback exists", async () => {
     probeBundled.mockResolvedValue(false);
     probeRemote.mockResolvedValue(false);
     await expect(
       resolveLaunchUrl({
         chosenUrl: "https://debate-ai.com",
-        sources: [{ id: "live", url: "https://debate-ai.com" }],
+        sources: remoteSources,
+        offlineFallback: null,
         fallbackUrl: "https://debate-ai.com",
         online: false,
         probeBundledExists: probeBundled,

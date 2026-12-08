@@ -30,11 +30,13 @@
       When the video ends — or fails (e.g. offline), or is clicked, or runs
       long — the window navigates to the source chosen in settings.html.
       With no network and a remote source selected, splash-resolve.js falls
-      back to the bundled offline build for this launch only (saved choice
+      back to the bundled offline dashboard for this launch only (saved choice
       unchanged), so the next online start opens the preferred site again.
+      Normal offline use of local and cached cloud files comes from the live
+      site's service worker and webmanifest — Offline Mode is not a setting.
     -->
     <video id="splash" src="https://i.imgur.com/Q0rveEX.mp4" autoplay muted playsinline preload="auto"></video>
-    <!-- Where to load from (live site, beta site, offline build): see settings.html. -->
+    <!-- Where to load from (live site or beta): see settings.html. -->
     <a id="settings" href="settings.html" title="Choose where the app loads from" aria-label="Settings">&#9881;</a>
     <script type="module">
       import {
@@ -75,7 +77,7 @@
       }
 
       // Resolve to a remote URL, or the bundled offline dashboard when the
-      // network is down (and the offline build is present). Does not rewrite
+      // network is down (and offline.fallback is present). Does not rewrite
       // the saved source preference.
       const target = chosenUrl().then(function (choice) {
         const url = typeof choice === "string" ? choice : choice.url;
@@ -83,6 +85,7 @@
         return resolveLaunchUrl({
           chosenUrl: url,
           sources: list,
+          offlineFallback: window.__WRAPPER_OFFLINE_FALLBACK__,
           fallbackUrl: fallbackUrl,
           online: typeof navigator !== "undefined" ? navigator.onLine : undefined,
           probeBundledExists: probeBundledExists,

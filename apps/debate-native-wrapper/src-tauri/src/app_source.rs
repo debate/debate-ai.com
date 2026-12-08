@@ -1,8 +1,11 @@
 // Where the main window loads the app from: one of the profile's `sources`
-// (generated_scheme::SOURCES) — for debate-ai, the live site, the beta site,
-// or the offline build bundled into dist/. The user's pick is saved in the
-// app's config directory so it survives restarts; until they pick, the
-// profile's `defaultSource` is used.
+// (generated_scheme::SOURCES) — for debate-ai, the live site or the beta site.
+// Offline Mode is not a user-facing source; the splash may still open the
+// bundled offline dashboard for one launch when the network is down
+// (profiles/*/offline.fallback), and the live sites keep local/cached cloud
+// files available via their service worker and webmanifest. The user's pick
+// is saved in the app's config directory so it survives restarts; until they
+// pick, the profile's `defaultSource` is used.
 //
 // The launch splash (dist/index.html) asks `get_app_source` where to go, and
 // the settings page (dist/settings.html), the tray's "Load From" menu and the
