@@ -24,7 +24,7 @@
 
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { PanelLeftOpen } from "lucide-react";
 import { cn } from "../../../ui/lib/utils";
 import { isToolActive } from "./ToolNavTree";
@@ -64,6 +64,7 @@ export interface SidebarIconRailProps {
 
 export function SidebarIconRail({ onExpand, footer, className }: SidebarIconRailProps) {
   const pathname = usePathname();
+  const search = useSearchParams().toString();
   const sections = React.useMemo(() => getSidebarRailSections(), []);
   const activeSectionId = railSectionForPath(pathname);
 
@@ -120,6 +121,7 @@ export function SidebarIconRail({ onExpand, footer, className }: SidebarIconRail
           key={section.id}
           section={section}
           pathname={pathname}
+          search={search}
           active={section.id === activeSectionId}
           open={open?.id === section.id}
           onPointerEnter={() => openFlyout(section.id, "pointer")}
@@ -169,6 +171,7 @@ export function SidebarIconRail({ onExpand, footer, className }: SidebarIconRail
 interface RailItemProps {
   section: SidebarRailSection;
   pathname: string | null;
+  search: string;
   active: boolean;
   open: boolean;
   onPointerEnter: () => void;
@@ -182,6 +185,7 @@ interface RailItemProps {
 function RailItem({
   section,
   pathname,
+  search,
   active,
   open,
   onPointerEnter,
@@ -259,7 +263,7 @@ function RailItem({
             <ul className="flex flex-col gap-0.5">
               {section.links.map((link) => (
                 <li key={link.href}>
-                  <FlyoutLink link={link} active={isToolActive(link, pathname)} />
+                  <FlyoutLink link={link} active={isToolActive(link, pathname, search)} />
                 </li>
               ))}
             </ul>

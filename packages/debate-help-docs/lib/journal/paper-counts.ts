@@ -68,7 +68,7 @@ export const VOLUME_1_PAPERS = [
 export const WORDS_PER_PAGE = 450;
 
 /** The journal, volume, issue and year every Volume 1 (2027) citation carries. */
-export const JOURNAL_CITATION = { journal: 'Debate Argument Intelligence Journal', volume: 1, issue: 1, year: 2027 } as const;
+export const JOURNAL_CITATION = { journal: 'Journal of Argument Intelligence', volume: 1, issue: 1, year: 2027 } as const;
 
 /** The byline used when a paper's own byline names no person. */
 export const JOURNAL_BYLINE = 'Debate AI Institute';

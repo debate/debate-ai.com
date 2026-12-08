@@ -2,9 +2,9 @@
  * @fileoverview Collapsible navigation tree shown in the persistent left
  * sidebar on the videos pages. Structure:
  *   Debates (h1, expandable, heading-only)
- *     -> Round Videos / Greatest of All-Time
+ *     -> Round Videos / Hall of Fame
  *        (h2, plain links), then the former Debates rows (Tournaments,
- *        Practice vs AI, rankings, statistics, prediction markets).
+ *        Practice, Rankings, Topics).
  *        My Playlists and Watch History live beside the library search bar
  *        (`LibraryToolbarControls`).
  *   Research (h1, expandable) -> tool links
@@ -37,7 +37,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Clapperboard } from "lucide-react";
 import { TreeItem } from "./TreeItem";
 import { ToolNavTree, isToolActive } from "./ToolNavTree";
@@ -79,6 +79,7 @@ export function VideoSidebarTree({
   activeId,
 }: VideoSidebarTreeProps) {
   const pathname = usePathname();
+  const search = useSearchParams().toString();
   // Debates and the tool sections are one accordion: this component owns
   // which of them is open and hands the same state down to `ToolNavTree`, so
   // opening a tool section closes Debates rather than stacking on top of it.
@@ -143,7 +144,7 @@ export function VideoSidebarTree({
             href={tool.href}
             title={tool.title}
             icon={tool.icon}
-            isActive={isToolActive(tool, pathname)}
+            isActive={isToolActive(tool, pathname, search)}
           />
         ))}
       </TreeItem>

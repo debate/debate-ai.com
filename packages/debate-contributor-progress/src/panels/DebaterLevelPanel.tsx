@@ -8,16 +8,17 @@
  * and a recent-XP log, plus a level-up banner. Every challenge and milestone
  * shows its badge art.
  *
- * Most XP arrives automatically from the tools that dispatch
- * `DEBATER_ACTIVITY_EVENT` (saving a quick card, finishing a practice round
- * vs AI, marking a drill practiced). Practice that happens off-app — like
- * redoing a rebuttal out loud — is logged with the "Log practice" buttons.
+ * XP arrives automatically from the tools that dispatch
+ * `DEBATER_ACTIVITY_EVENT` or call `recordDebaterActivity` (saving a quick
+ * card, finishing a practice round vs AI, marking a drill practiced, watching
+ * a video past 20%, claiming wiki-sync grants, …). There is no manual
+ * off-app self-log UI — practice has to happen in-product to earn XP.
  *
  * The **Mock data** button swaps in sample debater profiles
  * (`lib/debater-mock-profiles.ts`) — a novice, a JV and a varsity debater with
  * some badges earned and others partway there — to preview the page with
  * realistic progress. A mock profile is display-only: it is never saved, and
- * logging practice or resetting is disabled until you exit mock data.
+ * resetting is disabled until you exit mock data.
  *
  * An award that crosses a level boundary opens {@link DebaterLevelUpOverlay}
  * — the animated level-up cutscene — over the panel until it plays out or is
@@ -38,10 +39,7 @@ import {
   StatTile,
 } from "@debate-ai/research-evidence/src/ui/panels/panel-shell"
 import {
-  ACTIVITY_XP,
   computeLevelProgress,
-  DEBATER_ACTIVITY_KINDS,
-  DEBATER_ACTIVITY_LABELS,
   getChallengeProgress,
   utcDayKeyFor,
   type DebaterActivityResult,
@@ -53,7 +51,6 @@ import {
   DEBATER_LEVEL_STORAGE_KEY,
   DEBATER_XP_AWARDED_EVENT,
   loadDebaterLevelState,
-  recordDebaterActivity,
   resetDebaterLevelState,
 } from "../state/debaterLevel"
 import { DebaterLevelUpOverlay } from "./DebaterLevelUpOverlay"
@@ -215,16 +212,6 @@ export function DebaterLevelPanel() {
         <StatTile label="Milestones" value={`${milestonesDone}/${milestones.length}`} />
       </StatGrid>
 
-      <PanelSection title="Log practice" description="Practiced off-app? Log it to earn the XP.">
-        <div className="flex flex-wrap gap-2">
-          {DEBATER_ACTIVITY_KINDS.map((kind) => (
-            <Button key={kind} variant="outline" size="sm" disabled={mock !== null} onClick={() => recordDebaterActivity(kind)}>
-              {DEBATER_ACTIVITY_LABELS[kind]} (+{ACTIVITY_XP[kind]})
-            </Button>
-          ))}
-        </div>
-      </PanelSection>
-
       <PanelSection title="Daily challenges" description="Reset every day (UTC).">
         <ul className="grid gap-2 sm:grid-cols-2">
           {daily.map((entry) => (
@@ -245,7 +232,7 @@ export function DebaterLevelPanel() {
 
       <PanelSection title="Recent XP">
         {shown.recentXp.length === 0 ? (
-          <p className="text-muted-foreground text-sm">No XP yet — cut a card or log some practice to get started.</p>
+          <p className="text-muted-foreground text-sm">No XP yet — cut a card, run a drill, or finish a practice round to get started.</p>
         ) : (
           <ul className="flex flex-col divide-y text-sm">
             {shown.recentXp.map((event, index) => (
