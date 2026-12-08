@@ -180,7 +180,8 @@ rating in its own format's rankings, and past-season college policy tables (2009
 scraped from debatedata.weebly.com (`college-history.ts`). Site additions live here so the
 submodule never diverges from upstream.
 
-Team pages show an inferred HS class year (F / P / J / S) from prior Extinction.GG
+Team pages show an inferred HS class year (Freshman / Sophomore / Junior /
+Senior) in muted gray under each debater's name from prior Extinction.GG
 seasons (`hs-class-year.ts`); admins bulk-fill guesses from Imports via
 `/api/admin/hs-class-year-sync`.
 
@@ -247,8 +248,10 @@ Package name `debate-research-evidence`. The evidence card research interface (s
 result list, card content viewer with a source-article reader that pulls a card's full
 article through qwksearch, research and AI-analysis sidebars) plus the shared
 evidence/argument library, LLM card scoring, revision incentives, review queue, and topic
-coverage dashboard. The foundation that `debate-contributor-progress` and
-`debate-team-collaboration` split off from and still build on.
+coverage dashboard. It also classifies cards into source types/outlets for `/source/{slug}`
+browse pages (`nytimes`, `slate`, `books`, `journals`). The foundation that
+`debate-contributor-progress` and `debate-team-collaboration` split off from and still
+build on.
 
 Also holds what used to be `debate-data-sync`'s caselist and account-sync halves:
 the openCaselist bulk-archive sync and CLIs (`src/caselist/`), the tool-record account sync

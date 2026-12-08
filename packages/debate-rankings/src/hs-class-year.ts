@@ -1,7 +1,7 @@
 /**
  * @fileoverview Infer a high school debater's class year (Freshman / Sophomore /
- * Junior / Senior, abbreviated F / P / J / S) from prior-season rankings
- * appearances and, when known, a Tabroom graduation year.
+ * Junior / Senior; F / P / J / S abbrevs kept for storage) from prior-season
+ * rankings appearances and, when known, a Tabroom graduation year.
  *
  * Season years are the year a season ends in (2026-27 → 2027), matching
  * {@link currentRankingSeasonYear}. A debater whose first ranked season is the
@@ -157,33 +157,37 @@ export function inferHsClassYear(input: InferHsClassYearInput): HsClassYearGuess
   };
 }
 
+/** One debater display token paired with its inferred class year, if any. */
+export interface DebaterClassYearPart {
+  name: string;
+  classYear: HsClassYear | null;
+}
+
 /**
- * Appends `(F)` / `(P)` / `(J)` / `(S)` after each last-name token in a
- * `"Last & Last"` (or single LD) display string when a matching guess has an
- * abbrev. Unmatched names are left alone.
+ * Splits a `"Last & Last"` (or single LD) display string into per-debater
+ * parts and attaches each matching guess's full class year. Unmatched names
+ * keep `classYear: null`. Used by the team profile to render grades under
+ * names (no F/P/J/S letter codes).
  */
-export function formatDebatersWithClassYears(
+export function debaterClassYearParts(
   displayNames: string,
-  guesses: readonly Pick<HsClassYearGuess, "debater" | "abbrev">[],
-): string {
+  guesses: readonly Pick<HsClassYearGuess, "debater" | "classYear">[],
+): DebaterClassYearPart[] {
   const parts = displayNames
     .split(/\s*(?:&|\/| and )\s*/i)
     .map((part) => part.trim())
     .filter(Boolean);
-  if (parts.length === 0) return displayNames;
+  if (parts.length === 0) return [{ name: displayNames, classYear: null }];
 
-  const byLast = new Map<string, HsClassAbbrev>();
+  const byLast = new Map<string, HsClassYear>();
   for (const guess of guesses) {
-    if (!guess.abbrev) continue;
+    if (!guess.classYear) continue;
     const last = (guess.debater.trim().split(/\s+/).at(-1) ?? "").toLowerCase();
-    if (last) byLast.set(last, guess.abbrev);
+    if (last) byLast.set(last, guess.classYear);
   }
 
-  return parts
-    .map((part) => {
-      const last = (part.split(/\s+/).at(-1) ?? "").toLowerCase();
-      const abbrev = byLast.get(last);
-      return abbrev ? `${part} (${abbrev})` : part;
-    })
-    .join(" & ");
+  return parts.map((part) => {
+    const last = (part.split(/\s+/).at(-1) ?? "").toLowerCase();
+    return { name: part, classYear: byLast.get(last) ?? null };
+  });
 }

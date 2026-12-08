@@ -51,6 +51,7 @@ import {
   type NdtPointsRow,
   type NdtRankingMode,
 } from "./ndtAllSeasons"
+import { formatProgramMomentum } from "../../program-momentum"
 import { rankingPoints, seasonLabel, STRENGTH_WEIGHTS } from "./programStrength"
 import { useNdtHistory } from "./ndtHistory"
 import { buildNdtTopSpeakers, ndtTeamSpeakers, type TopSpeaker } from "./topSpeakers"
@@ -171,8 +172,23 @@ function Breakdown({ row }: { row: NdtPointsRow }) {
           <span className="text-muted-foreground/80">({detail[key].short})</span>
         </span>
       ))}
+      {row.programMomentum && <ProgramMomentumStat momentum={row.programMomentum} />}
       {row.momentum && <MomentumStat momentum={row.momentum} />}
     </div>
+  )
+}
+
+/** Program momentum (−9..+9) from EMA vs all-time / 30y / 10y baselines. */
+function ProgramMomentumStat({ momentum }: { momentum: NonNullable<NdtPointsRow["programMomentum"]> }) {
+  const title =
+    `Program momentum ${formatProgramMomentum(momentum.total)} (−9 to +9): 3-year EMA of yearly strength share ` +
+    `vs all-time (${formatProgramMomentum(momentum.vsAll)}), 30-year (${formatProgramMomentum(momentum.vs30)}) and ` +
+    `10-year (${formatProgramMomentum(momentum.vs10)}) baselines through ${seasonLabel(momentum.through)}.`
+  return (
+    <span title={title} data-program-momentum>
+      Trend{" "}
+      <span className="tabular-nums text-foreground">{formatProgramMomentum(momentum.total)}</span>
+    </span>
   )
 }
 
@@ -457,6 +473,7 @@ export function NdtAllSeasonsRankings({
   const [pickedTab, setTab] = useState<"teams" | "schools">("teams")
   const tab = controlledTab ?? pickedTab
   const [mode, setMode] = useState<NdtRankingMode>("teams")
+  const [schoolSpan, setSchoolSpan] = useState<"allTime" | "decade">("allTime")
   const [query, setQuery] = useState("")
   const [onlyOwn, setOnlyOwn] = useState(false)
   const [shown, setShown] = useState(PAGE)
@@ -465,31 +482,33 @@ export function NdtAllSeasonsRankings({
   const table = useMemo(() => allSeasonsTable(history, season), [history, season])
   const speakers = useMemo(() => buildNdtTopSpeakers(history), [history])
   const seasonCounted = !!season && table.schools.some((row) => row.parts.season > 0)
+  const schoolRows = schoolSpan === "decade" ? table.decadeSchools : table.schools
 
-  useEffect(() => setShown(PAGE), [tab, mode, query, onlyOwn])
+  useEffect(() => setShown(PAGE), [tab, mode, query, onlyOwn, schoolSpan])
 
   const scrollRef = useRef<HTMLDivElement>(null)
   const sentinelRef = useRef<HTMLDivElement>(null)
 
   const view = useMemo(() => {
     const people = modeRows(table, mode)
-    const rows = tab === "schools" ? table.schools : people
+    const rows = tab === "schools" ? schoolRows : people
     const ranks = rowRanks(rows)
     const needle = query.trim().toLowerCase()
     const matches = rows
       .map((row, index) => ({ row, rank: ranks[index] }))
       .filter(({ row }) => (!onlyOwn || row.school === school) && (!needle || `${row.team} ${row.school}`.toLowerCase().includes(needle)))
-    const ownSchool = school === null ? -1 : table.schools.findIndex((row) => row.school === school)
+    const ownSchool = school === null ? -1 : schoolRows.findIndex((row) => row.school === school)
     return {
       matches,
-      ownSchoolRank: ownSchool >= 0 ? rowRanks(table.schools)[ownSchool] : null,
+      ownSchoolRank: ownSchool >= 0 ? rowRanks(schoolRows)[ownSchool] : null,
       ownBestTeam: (() => {
         const index = school === null ? -1 : people.findIndex((row) => row.school === school)
         return index >= 0 ? { row: people[index], rank: rowRanks(people)[index] } : null
       })(),
       peopleCount: people.length,
+      schoolCount: schoolRows.length,
     }
-  }, [table, tab, mode, query, onlyOwn, school])
+  }, [table, tab, mode, query, onlyOwn, school, schoolRows])
 
   // Fully scrolling: render more rows whenever the end of the list nears the bottom of the scroll area.
   // With no IntersectionObserver (old browsers, tests) a scroll listener does the same.
@@ -547,7 +566,7 @@ export function NdtAllSeasonsRankings({
             {view.ownSchoolRank ? (
               <>
                 school <span className="font-semibold tabular-nums">#{view.ownSchoolRank}</span> of{" "}
-                {table.schools.length}
+                {view.schoolCount}
               </>
             ) : (
               "no NDT points"
@@ -573,10 +592,31 @@ export function NdtAllSeasonsRankings({
                 onClick={() => setTab(key)}
                 className={`rounded px-3 py-1 text-sm ${tab === key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
               >
-                {key === "teams" ? `${modeInfo.noun} (${view.peopleCount})` : `Schools (${table.schools.length})`}
+                {key === "teams" ? `${modeInfo.noun} (${view.peopleCount})` : `Schools (${view.schoolCount})`}
               </button>
             ))}
           </div>
+          )}
+          {tab === "schools" && (
+            <div role="tablist" aria-label="Span" className="inline-flex rounded-md border p-0.5">
+              {(
+                [
+                  ["allTime", "All time"],
+                  ["decade", "Last decade"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={schoolSpan === id}
+                  onClick={() => setSchoolSpan(id)}
+                  className={`rounded px-3 py-1 text-sm ${schoolSpan === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           )}
           {tab === "teams" && (
             <select

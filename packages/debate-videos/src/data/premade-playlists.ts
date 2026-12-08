@@ -1,7 +1,7 @@
 /**
  * @fileoverview The pre-made playlists: the "Greatest …" playlists, one per
- * division; the "Top 10 … Lectures" playlists, one per most-viewed lecture
- * category; and "Greatest of All Time 300".
+ * division; the "Top 10 … Lectures" playlists, one per lecture category
+ * (except Miscellaneous); and "Greatest of All Time 300".
  *
  * These are read-only: a user cannot rename or delete them, cannot add their
  * own videos to them, and they do not count toward the 50-playlist limit.
@@ -82,21 +82,45 @@ export const TOP_LECTURES_LIMIT = 10;
 export const GREATEST_OF_ALL_TIME_ID = "greatest-of-all-time-300";
 
 /**
- * The five lecture categories with the most total views, most viewed first.
+ * Every classifier lecture shelf that gets a "Top 10 … Lectures" playlist
+ * (all of {@link LECTURE_CATEGORIES} except Miscellaneous).
  *
- * Chosen by summing `view_count` over the available lectures of each category
- * in the production `videos` table (30 Nov 2026): NSDA Speech 4,272,460;
- * Novice & Introductory 821,658; Negative Strategy 621,016; Documentaries &
- * Culture 428,911; Topic Lectures 415,233 (the next, Demo Debates, has
- * 232,045). Fixed here rather than recomputed so a playlist's name and id stay
- * stable; the videos inside each still follow the live view counts.
+ * The first five keep the original order and ids shipped when only those
+ * shelves had playlists. The rest follow production view totals (Dec 2026)
+ * so the menu lists the busiest shelves next. Names and ids stay fixed here
+ * rather than being recomputed; the videos inside each still follow the live
+ * view counts.
  */
 export const TOP_LECTURE_CATEGORIES: readonly { label: string; key: string }[] = [
+  // Original five (stable ids).
   { label: "NSDA Speech", key: "nsda_speech" },
   { label: "Novice & Introductory", key: "novice___introductory" },
   { label: "Negative Strategy", key: "negative_strategy" },
   { label: "Documentaries & Culture", key: "documentaries___culture" },
   { label: "Topic Lectures", key: "topic_lectures" },
+  // Remaining shelves, most-viewed first.
+  { label: "Mock Trial", key: "mock_trial" },
+  { label: "Demo Debates", key: "demo_debates" },
+  { label: "Judge & Tournament Skills", key: "judge___tournament_skills" },
+  { label: "Philosophy & IR Theory", key: "philosophy___ir_theory" },
+  { label: "Affirmative Strategy", key: "affirmative_strategy" },
+  { label: "Speech", key: "speech" },
+  { label: "Speaking & Delivery", key: "speaking___delivery" },
+  { label: "Counterplans & Theory", key: "counterplans___theory" },
+  { label: "Public Forum", key: "public_forum" },
+  { label: "Camp & Coaching Advice", key: "camp___coaching_advice" },
+  { label: "Critique / Critical Theory", key: "critique___critical_theory" },
+  { label: "Research & Flowing", key: "research___flowing" },
+  { label: "Congress", key: "congress" },
+  { label: "Topicality & Framework", key: "topicality___framework" },
+  { label: "WSD", key: "wsd" },
+  { label: "Impact Calculus & Evidence", key: "impact_calculus___evidence" },
+  { label: "Disadvantages", key: "disadvantages" },
+  { label: "LD Lectures", key: "ld_lectures" },
+  { label: "Open Super Debates", key: "open_super_debates" },
+  { label: "Parli", key: "parli" },
+  { label: "Theory", key: "theory" },
+  { label: "ACC", key: "acc" },
 ];
 
 function slug(text: string): string {

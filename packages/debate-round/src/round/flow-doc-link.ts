@@ -1,13 +1,13 @@
 /**
  * @fileoverview The link from a flow to the REASON document it was saved as
- * by **Open flow as doc** (`layout/FlowToolsMenu.tsx`).
+ * by **Open flow as doc** (formerly the FIAT sidebar Tools menu).
  *
  * The link is `Flow.savedDocId`, kept on the flow itself, so it travels
  * wherever the flow does: the on-device bulk store and, with the flow's next
  * save, the account's `saved_flows` blob. That mirrors Practice vs AI's
  * `DebateVsBotRecord.savedDocId`. A link can go stale (the file was deleted,
- * or the flow came from another account), so the menu checks the one file
- * it is about to open with {@link checkFlowDoc} first.
+ * or the flow came from another account), so callers check the one file
+ * they are about to open with {@link checkFlowDoc} first.
  *
  * @module round/flow-doc-link
  */

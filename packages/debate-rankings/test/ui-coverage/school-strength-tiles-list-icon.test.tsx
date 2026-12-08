@@ -44,11 +44,13 @@ function stubSeasons(seasons: unknown[], ranks?: unknown) {
             ranks: ranks ?? {
               byEvent: {
                 Policy: {
+                  last3: { rank: 2, score: 25, of: 40 },
                   decade: { rank: 3, score: 40, of: 50 },
                   allTime: { rank: 7, score: 120, of: 200 },
                 },
               },
               decadeFrom: 2017,
+              last3From: 2023,
             },
             pending: 0,
           }),
@@ -64,6 +66,8 @@ function stubSeasons(seasons: unknown[], ranks?: unknown) {
             lastYear: 2025,
             schools: [],
             decadeFrom: 2017,
+            last3From: 2023,
+            last3: [{ rank: 2, school: "Layout Test School", handle: "layout-test-school", score: 25, titles: 0 }],
             decade: [{ rank: 3, school: "Layout Test School", handle: "layout-test-school", score: 40, titles: 1 }],
             allTime: [{ rank: 7, school: "Layout Test School", handle: "layout-test-school", score: 120, titles: 2 }],
           }),
@@ -81,18 +85,20 @@ async function settle(container: HTMLElement) {
 }
 
 describe("SchoolStrengthTiles full-list icons", () => {
-  it("puts a corner list icon on decade, all-time and Championships tiles", async () => {
+  it("puts a corner list icon on last-3, decade, all-time and Championships tiles", async () => {
     stubSeasons([{ year: 2024, event: "Policy", teams: [{ rank: 3, fieldSize: 200, name: "A & B", bids: 2 }] }])
     view = await mount(<SchoolStrengthTiles school="St. Mark's School of Texas (TX)" entries={[]} />)
     await settle(view.container)
 
     const text = view.container.textContent ?? ""
+    expect(text).toContain("Policy · last 3 seasons")
     expect(text).toContain("Policy · last decade")
     expect(text).toContain("Policy · all time")
     expect(text).toContain("Championships")
 
     const icons = [...view.container.querySelectorAll<HTMLElement>('[data-testid="school-tile-full-list"]')]
-    expect(icons.length).toBeGreaterThanOrEqual(3)
+    expect(icons.length).toBeGreaterThanOrEqual(4)
+    expect(icons.some((btn) => btn.getAttribute("aria-label")?.includes("last 3 seasons"))).toBe(true)
     expect(icons.some((btn) => btn.getAttribute("aria-label")?.includes("last decade"))).toBe(true)
     expect(icons.some((btn) => btn.getAttribute("aria-label")?.includes("all time"))).toBe(true)
     expect(icons.some((btn) => btn.getAttribute("aria-label") === "Full championships list")).toBe(true)
