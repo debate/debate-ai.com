@@ -6,7 +6,7 @@ import * as schema from "../../database/schema";
 import { applySchema } from "../../database/__tests__/schema-sql";
 import { documents, practiceVsAiDebates, savedCustomOpponentPersonas, savedLearnCards, savedQuickCards, savedStrategyRecommendations, savedDrillSets, savedFlows, savedJudgeDecisions, savedRounds, savedSpeechSendLog, savedToolRecords, savedWordCountRounds, user } from "../../database/schema";
 import { SAVED_SQL_TOOLS } from "../saved-data";
-import { exportOwnSqlTool, exportOwnSqlTools, DRILL_SETS_HREF, EXPORT_MAX_ITEMS, exportOwnToolCollection, exportOwnToolCollections, exportOwnToolRecords, TOOL_RECORD_EXPORT_PAGE_SIZE, JUDGE_DECISIONS_HREF, SPEECHES_HREF, WORD_COUNT_HREF, judgeDecisionTitle, speechSendTitle, EXPORT_PAGE_SIZE, MAX_ITEMS, deleteOwnSavedItem, drillSetTitle, exportAllOwnSavedData, exportOwnSavedItem, isDeletableItemKind, isItemKind, listOwnSavedItems, listOwnSavedItemsPage, titleContains, wordCountRoundTitle, WORD_COUNT_TITLE_ROUND_ID_MAX } from "../saved-data-items";
+import { exportOwnSavedKind, exportOwnSqlTool, exportOwnSqlTools, DRILL_SETS_HREF, EXPORT_MAX_ITEMS, exportOwnToolCollection, exportOwnToolCollections, exportOwnToolRecords, TOOL_RECORD_EXPORT_PAGE_SIZE, JUDGE_DECISIONS_HREF, SPEECHES_HREF, WORD_COUNT_HREF, judgeDecisionTitle, speechSendTitle, EXPORT_PAGE_SIZE, MAX_ITEMS, deleteOwnSavedItem, drillSetTitle, exportAllOwnSavedData, exportOwnSavedItem, isDeletableItemKind, isItemKind, listOwnSavedItems, listOwnSavedItemsPage, titleContains, wordCountRoundTitle, WORD_COUNT_TITLE_ROUND_ID_MAX } from "../saved-data-items";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -609,6 +609,51 @@ describe("exportOwnSqlTool", () => {
     const cut = JSON.parse((await exportOwnSqlTool(db, "a", "quickCards", NOW, 2))!.body);
     expect(cut.moreSavedWork.quickCards).toHaveLength(2);
     expect(cut.moreSavedWorkTruncated).toEqual(["quickCards"]);
+  });
+});
+
+describe("exportOwnSavedKind", () => {
+  const NOW = new Date("2026-12-07T12:00:00.000Z");
+  const wc = (roundId: string) => JSON.stringify({ roundId, submittedSpeeches: [{ id: "s1" }] });
+
+  it("holds only that kind's rows for the caller, newest first, in the Export all shape", async () => {
+    const db = await freshDb();
+    await db.insert(savedWordCountRounds).values([
+      { userId: "a", clientId: "old", data: wc("old"), updatedAt: new Date("2026-01-01") },
+      { userId: "b", clientId: "theirs", data: wc("theirs") },
+      { userId: "a", clientId: "new", data: wc("new"), updatedAt: new Date("2026-02-01") },
+    ]);
+    await db.insert(savedDrillSets).values({ userId: "a", clientId: "5", data: "[]" });
+    const file = await exportOwnSavedKind(db, "a", "wordCountRounds", NOW);
+    expect(file.filename).toBe("wordCountRounds-2026-12-07.json");
+    const body = JSON.parse(file.body);
+    expect(Object.keys(body)).toEqual(["exportedAt", "wordCountRounds", "truncated", "limitPerKind"]);
+    expect(body.exportedAt).toBe(NOW.toISOString());
+    expect(body.wordCountRounds.map((d: { roundId: string; title: string }) => [d.roundId, d.title])).toEqual([
+      ["new", "Round new · 1 speech"],
+      ["old", "Round old · 1 speech"],
+    ]);
+    expect(body.truncated).toEqual([]);
+    expect(body.limitPerKind).toBe(EXPORT_MAX_ITEMS);
+    expect(file.body).not.toContain("theirs");
+  });
+
+  it("matches the same kind's list in Export all", async () => {
+    const db = await freshDb();
+    await db.insert(savedSpeechSendLog).values([1, 2].map((n) => ({ userId: "a", clientId: `e${n}`, data: JSON.stringify({ id: `e${n}`, text: "x" }) })));
+    const one = JSON.parse((await exportOwnSavedKind(db, "a", "speeches", NOW)).body);
+    const all = JSON.parse((await exportAllOwnSavedData(db, "a", NOW)).body);
+    expect(one.speeches).toEqual(all.speeches);
+  });
+
+  it("writes an empty list for a kind with no rows, and flags a cut-off export", async () => {
+    const db = await freshDb();
+    expect(JSON.parse((await exportOwnSavedKind(db, "a", "speeches", NOW)).body).speeches).toEqual([]);
+    await db.insert(savedWordCountRounds).values([1, 2, 3].map((n) => ({ userId: "a", clientId: `r${n}`, data: wc(`r${n}`) })));
+    const cut = JSON.parse((await exportOwnSavedKind(db, "a", "wordCountRounds", NOW, 2)).body);
+    expect(cut.wordCountRounds).toHaveLength(2);
+    expect(cut.truncated).toEqual(["wordCountRounds"]);
+    expect(cut.limitPerKind).toBe(2);
   });
 });
 
