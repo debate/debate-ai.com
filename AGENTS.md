@@ -26,9 +26,9 @@ extension and a native wrapper.
 
 ## Ground rules
 
-1. **Bun, never npm or yarn.** `packageManager` pins `bun@1.4.2`. Commit
-   `bun.lock` when it changes. (Several package scripts still say `npm run …`
-   internally — that is stale; use `bun`.)
+1. **Bun, never npm or yarn.** `packageManager` pins `bun@1.4.5`. Commit
+ `bun.lock` when it changes. (Several package scripts still say `npm run …`
+ internally — that is stale; use `bun`.)
 2. **Find the owning package before you edit.** Nearly every feature lives in a
    `packages/debate-*` library and is merely *mounted* by a route in the app.
    See [`architecture/overview.md`](.claude/architecture/overview.md).

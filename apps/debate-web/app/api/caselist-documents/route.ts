@@ -6,6 +6,7 @@ import { eq, and, desc, sql } from "drizzle-orm";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
+  const idParam = searchParams.get("id");
   const school = searchParams.get("school");
   const team = searchParams.get("team");
   const caselistSlug = searchParams.get("caselistSlug");
@@ -14,6 +15,40 @@ export async function GET(request: Request) {
   // `recent=1` with no school or team lists the newest files site-wide (the
   // News tab's "New Files"), capped so it can't page through the archive.
   const recent = searchParams.get("recent") === "1";
+
+  // Single stored speech doc by id — homepage / FIAT full-debate open path.
+  if (idParam != null && idParam !== "") {
+    const id = Number.parseInt(idParam, 10);
+    if (!Number.isInteger(id) || id <= 0) {
+      return NextResponse.json({ error: "Invalid document id" }, { status: 400 });
+    }
+    const db = await getDBFromContext();
+    const [row] = await db
+      .select({
+        id: caselistDocuments.id,
+        pathHash: caselistDocuments.pathHash,
+        caselistSlug: caselistDocuments.caselistSlug,
+        caselistLabel: caselistDocuments.caselistLabel,
+        school: caselistDocuments.school,
+        team: caselistDocuments.team,
+        side: caselistDocuments.side,
+        fileName: caselistDocuments.fileName,
+        archivePath: caselistDocuments.archivePath,
+        html: caselistDocuments.html,
+        cardCount: caselistDocuments.cardCount,
+        ingestedAt: caselistDocuments.ingestedAt,
+        archiveDate: caselistDocuments.archiveDate,
+      })
+      .from(caselistDocuments)
+      .where(eq(caselistDocuments.id, id))
+      .limit(1);
+    if (!row) return NextResponse.json({ error: "Document not found" }, { status: 404 });
+    const [document] = await hydrateCaselistDocHtml([row]);
+    return NextResponse.json(
+      { document },
+      { headers: { "Cache-Control": "public, max-age=300, stale-while-revalidate=600" } },
+    );
+  }
 
   if (!school && !team && !recent) {
     return NextResponse.json(
