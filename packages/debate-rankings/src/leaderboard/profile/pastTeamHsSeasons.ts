@@ -18,6 +18,7 @@ import {
   extinctionEntries,
   extinctionSeasonCode,
   getDebateDataCached,
+  toSiteRating,
   type RankingEntry,
 } from "../../index"
 import { sameHsDebater } from "./hsAllTimeTeams"
@@ -41,6 +42,8 @@ export interface PastTeamHsSeason {
   fieldSize: number
   /** TOC bids the entry earned that season. */
   bids: number
+  /** Site-scale (0–10) rating that season. */
+  rating: number
 }
 
 /** How many seasons before a college debut to scan when TOC/NDCA give no Extinction years. */
@@ -216,6 +219,7 @@ export function collectPastTeamHsSeasons(
           rank: entry.rank,
           fieldSize,
           bids: entry.tocBids?.length ?? 0,
+          rating: toSiteRating(entry.adjustedRating),
         })
       }
     }

@@ -61,6 +61,10 @@ const FEATURES_EXCLUDE_FROM_TOOLS = new Set(["/coaching?section=laptopless", "/c
  * the `/tools` grid, and the two library pages taken off the tools grid when
  * card search gained its own "Submit card" popup (their routes stay for deep
  * links such as the browser extension's `?checkUrl=`).
+ *
+ * `/vcx27` and `/research/cards?searchOutlines=1` are Research sidebar /
+ * FeaturesPanel deep-links into the cards workspace (Topic Starters root and
+ * the Outlines kind toggle) — not separate tools on `/tools`.
  */
 const TOOLS_EXCLUDE_FROM_FEATURES = new Set([
   "/videos",
@@ -68,6 +72,8 @@ const TOOLS_EXCLUDE_FROM_FEATURES = new Set([
   "/debate",
   "/research/cards/library",
   "/research/cards/argument-library",
+  "/vcx27",
+  "/research/cards?searchOutlines=1",
 ])
 
 /**

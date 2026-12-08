@@ -24,12 +24,12 @@ const SEASONS = [
   {
     year: 2019,
     event: "Policy",
-    teams: [{ rank: 4, fieldSize: 900, name: "Smith & Jones", bids: 3 }],
+    teams: [{ rank: 4, fieldSize: 900, name: "Smith & Jones", bids: 3, rating: 85 }],
   },
   {
     year: 2021,
     event: "Policy",
-    teams: [{ rank: 2, fieldSize: 800, name: "Smith & Jones", bids: 5 }],
+    teams: [{ rank: 2, fieldSize: 800, name: "Smith & Jones", bids: 5, rating: 92 }],
   },
 ];
 const SLUG = pastHighSchoolTeamHandle(KEY, "Smith & Jones");
@@ -103,15 +103,15 @@ describe("usePastHighSchoolTeam", () => {
 });
 
 describe("PastHighSchoolTeamView with seasons", () => {
-  it("lists each season's rank in its field and TOC bids", async () => {
+  it("lists each season's rank, rating and TOC bids", async () => {
     const view = await mount(
       <PastHighSchoolTeamView
         team={{
           schoolKey: KEY,
           name: "Smith & Jones",
           seasons: [
-            { year: 2021, event: "Policy", rank: 2, fieldSize: 800, bids: 5, name: "Smith & Jones" },
-            { year: 2019, event: "Policy", rank: 4, fieldSize: 900, bids: 3, name: "Smith & Jones" },
+            { year: 2021, event: "Policy", rank: 2, fieldSize: 800, bids: 5, name: "Smith & Jones", rating: 92 },
+            { year: 2019, event: "Policy", rank: 4, fieldSize: 900, bids: 3, name: "Smith & Jones", rating: 85 },
           ],
         }}
         datasets={[]}
@@ -123,9 +123,12 @@ describe("PastHighSchoolTeamView with seasons", () => {
     expect(text).toContain("Past seasons");
     expect(text).toContain("#2 / 800");
     expect(text).toContain("#4 / 900");
+    expect(text).toContain("9.2");
+    expect(text).toContain("8.5");
     expect(text).toContain("Lincoln HS");
     expect(text).toContain("2020–21");
     expect(text).toContain("not in this season's rankings");
+    expect(view.container.querySelector('[data-testid="past-high-school-seasons"]')).toBeTruthy();
     expect(view.container.querySelectorAll("tbody tr")).toHaveLength(2);
   });
 
