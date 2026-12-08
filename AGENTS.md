@@ -45,17 +45,22 @@ extension and a native wrapper.
 5. **Tests live in each package's `test/` folder**, and there is exactly one
    Vitest config for the whole repo, at `apps/debate-web/vitest.config.ts`.
    The root is kept free of tool configs on purpose — don't add one.
-6. **Respect package boundaries.** Import from a package's public entry point,
+6. **Update unit tests in the same change as the code.** Every behaviour
+   change or bug fix lands with matching test updates so `bun run test`
+   stays green — do not defer broken or missing coverage to a follow-up.
+   Details: [`architecture/conventions.md`](.claude/architecture/conventions.md)
+   (Tests).
+7. **Respect package boundaries.** Import from a package's public entry point,
    never reach into its internals. The dependency edges between the
    `debate-*` packages are real and documented — read them before adding one.
-7. **Every feature has two docs**, both in `packages/debate-help-docs`: a
+8. **Every feature has two docs**, both in `packages/debate-help-docs`: a
    user-facing page under `content/docs/features/` and an engineering note
    under `content/docs/internals/`. Behaviour changes update both, and the
    internals "Known gaps" lists are cited from ~150 places in the code. There
    is no root `docs/` folder — do not recreate one. See
    [`architecture/documentation.md`](.claude/architecture/documentation.md).
-8. **Never commit secrets**, credentials, API keys, or build output.
-9. **Do not restore deleted `drizzle/` or `docs/` folders.** The root `docs/`,
+9. **Never commit secrets**, credentials, API keys, or build output.
+10. **Do not restore deleted `drizzle/` or `docs/` folders.** The root `docs/`,
    `apps/debate-ai.com/docs/` and `apps/debate-ai.com/drizzle/` were removed
    on purpose. Don't recreate them, `git checkout` them from history, or
    regenerate migrations into them — even if an older note, script or config
@@ -111,6 +116,7 @@ bun run coverage               # merged coverage/lcov.info
 ## Before you open a PR
 
 - Run `bun run typecheck` and `bun run test` — that is exactly what CI runs.
+  Fix or update any failing tests in this PR so the suite stays green.
 - Update `packages/README.md` when a package's purpose or dependencies change;
   it is the index everyone reads first, and the docs site publishes it.
 - Update the package's own note under `.claude/` when its boundaries change.
