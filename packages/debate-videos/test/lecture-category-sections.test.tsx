@@ -93,7 +93,7 @@ describe("lecture category sections", () => {
     expect(goat).toBeGreaterThan(-1);
     expect(college).toBeGreaterThan(-1);
     expect(goat).toBeLessThan(college);
-    expect(html).toContain('aria-label="Greatest of All-Time"');
+    expect(html).toContain('aria-label="Hall of Fame"');
     expect(html).toContain('alt="Greatest of All-Time trophy"');
     expect(html).toContain(">253<");
   });
@@ -247,7 +247,7 @@ describe("lecture category sections", () => {
     expect(html.indexOf('href="/videos/goat"')).toBeLessThan(
       html.indexOf('href="/videos/college"'),
     );
-    expect(html).toContain('aria-label="Greatest of All-Time"');
+    expect(html).toContain('aria-label="Hall of Fame"');
   });
 
   it("maps a debate style to its division card", () => {
