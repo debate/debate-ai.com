@@ -181,9 +181,6 @@ const ON_DEVICE_MODELS_ITEM_SEARCH = joinSearchParts([
 ])
 
 const GENERAL_ITEM_SEARCH = joinSearchParts([
-  "Debate style",
-  "Already-created flows won't be affected by this setting.",
-  ...debateStyleNames,
   "Font size",
   "12px",
   "13px",
@@ -216,6 +213,9 @@ const GENERAL_ITEM_SEARCH = joinSearchParts([
 ])
 
 const ACCOUNT_ITEM_SEARCH = joinSearchParts([
+  "Debate style",
+  "Already-created flows won't be affected by this setting.",
+  ...debateStyleNames,
   "Sign-in & security",
   "Passkeys",
   "Sign in with your fingerprint, face, screen lock or a security key",
