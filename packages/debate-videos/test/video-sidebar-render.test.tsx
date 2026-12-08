@@ -43,6 +43,7 @@ vi.mock("next/link", () => ({
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/videos",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 const ImageMock = (await import("next/image")) as unknown as {

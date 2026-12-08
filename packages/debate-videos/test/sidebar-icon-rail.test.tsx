@@ -16,6 +16,7 @@ const nav = vi.hoisted(() => ({ pathname: "/research" }));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => nav.pathname,
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("next/link", () => ({
