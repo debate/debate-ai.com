@@ -6,8 +6,9 @@
  * (Aff + Neg speech docs stored) from `/api/homepage/latest-outlines` and
  * `/api/homepage/latest-full-debates`. They scroll left-to-right through a
  * `Marquee` track. Outline and full-debate tiles stay short (title essentials,
- * no channel/uploader or date). Latest-video tiles are larger so the full
- * title fits under the thumbnail.
+ * no channel/uploader or date). Latest-video tiles keep a compact
+ * `aspect-video` thumb (`w-[148px]` / `sm:w-[176px]`) so more items fit in the
+ * strip while titles clamp to two lines.
  *
  * @module features/recent-media
  */
