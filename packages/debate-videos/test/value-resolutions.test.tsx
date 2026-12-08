@@ -1,6 +1,7 @@
 /**
  * @fileoverview Covers the 700 philosophical resolutions data, its search /
- * grouping helpers and the explorer section on the Topics & Statistics page.
+ * grouping helpers and the explorer section on the Topics page — including
+ * critique and public-policy sets merged from the help-docs MDX pages.
  */
 
 import { describe, it, expect } from "vitest"
@@ -14,6 +15,18 @@ import {
   resolutionPrefix,
   searchValueResolutions,
 } from "../src/lib/value-resolutions/value-resolutions"
+import {
+  CRITIQUE_RESOLUTIONS,
+  CRITIQUE_SECTIONS,
+  groupCritiqueResolutions,
+  searchCritiqueResolutions,
+} from "../src/lib/critique-resolutions/critique-resolutions"
+import {
+  POLICY_AREAS,
+  POLICY_RESOLUTIONS,
+  groupPolicyResolutions,
+  searchPolicyResolutions,
+} from "../src/lib/policy-resolutions/policy-resolutions"
 import {
   TOPIC_RESOLUTIONS,
   groupTopicResolutions,
@@ -83,6 +96,28 @@ describe("searchValueResolutions", () => {
   })
 })
 
+describe("critique and policy resolutions from the docs pages", () => {
+  it("has 20 critique belief resolutions across their sections", () => {
+    expect(CRITIQUE_RESOLUTIONS).toHaveLength(20)
+    expect(CRITIQUE_SECTIONS.length).toBeGreaterThan(0)
+    expect(CRITIQUE_RESOLUTIONS[0]?.id).toBe("Crit.1")
+    expect(CRITIQUE_RESOLUTIONS[0]?.resolution).toContain("Liberation requires transforming power")
+    expect(groupCritiqueResolutions(CRITIQUE_RESOLUTIONS).reduce((n, g) => n + g.resolutions.length, 0)).toBe(20)
+  })
+
+  it("has 32 public policy resolutions across their areas", () => {
+    expect(POLICY_RESOLUTIONS).toHaveLength(32)
+    expect(POLICY_AREAS).toContain("Nuclear Policy")
+    expect(POLICY_RESOLUTIONS[0]?.id).toBe("Pol.1")
+    expect(groupPolicyResolutions(POLICY_RESOLUTIONS).reduce((n, g) => n + g.resolutions.length, 0)).toBe(32)
+  })
+
+  it("searches critique Affirmative / Negative text and policy Pro / Con text", () => {
+    expect(searchCritiqueResolutions("contestable").map((r) => r.id)).toContain("Crit.1")
+    expect(searchPolicyResolutions("Ambiguity about first use").map((r) => r.id)).toContain("Pol.1")
+  })
+})
+
 describe("topic-area resolutions in the combined list", () => {
   it("keeps all 636 topic-area resolutions, grouped under their research domain", () => {
     expect(TOPIC_RESOLUTIONS).toHaveLength(636)
@@ -111,15 +146,28 @@ describe("topic-area resolutions in the combined list", () => {
 })
 
 describe("ValueResolutionsExplorer", () => {
-  it("renders the first page with ids, Pro / Con and sign-up links, and no iDebate name", () => {
+  it("renders the first page with ids and sign-up links, without Pro / Con body text", () => {
     const html = renderToStaticMarkup(createElement(ValueResolutionsExplorer))
     expect(html).toContain("Nuke.1")
     expect(html).toContain("Resolved: Society should go nuclear.")
-    expect(html).toContain("protection against catastrophic harm")
     expect(html).toContain("Debate this topic")
     expect(html).toContain("/practice/debates?section=topics")
-    expect(html).toContain(`Show more (${700 + TOPIC_RESOLUTIONS.length - 2 * PAGE_SIZE} left)`)
-    expect(html).toContain("700 philosophical and 636 topic-area resolutions")
+    expect(html).not.toContain("protection against catastrophic harm")
+    expect(html).not.toMatch(/>Pro</)
+    expect(html).not.toMatch(/>Con</)
+    expect(html).not.toMatch(/>Affirmative</)
+    expect(html).not.toMatch(/>Negative</)
+    const firstPage =
+      Math.min(PAGE_SIZE, 700) +
+      Math.min(PAGE_SIZE, 20) +
+      Math.min(PAGE_SIZE, 32) +
+      Math.min(PAGE_SIZE, TOPIC_RESOLUTIONS.length)
+    expect(html).toContain(`Show more (${700 + 20 + 32 + TOPIC_RESOLUTIONS.length - firstPage} left)`)
+    expect(html).toContain("700 philosophical, 20 critique, 32 policy and 636 topic-area resolutions")
+    expect(html).toContain("Critique questions")
+    expect(html).toContain("Public policy")
+    expect(html).toContain("Crit.1")
+    expect(html).toContain("Pol.1")
     expect(html.toLowerCase()).not.toContain("idebate")
   })
 

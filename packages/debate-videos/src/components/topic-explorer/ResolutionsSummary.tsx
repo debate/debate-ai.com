@@ -1,30 +1,28 @@
 /**
  * @fileoverview The one summary shared by the combined resolutions section of
- * the Topics & Statistics page (`/topics`): the philosophical
- * resolution counts and the research-domain totals side by side, above the
- * single searchable list and the by-format research-domain panels.
- *
- * The numbers are read from the same data as the explorers below it
- * (`VALUE_RESOLUTIONS`, `VALUE_CATEGORIES`, `TOPIC_RESOLUTIONS`, `TOPIC_AREAS`).
- * There is no critique-resolution data in the repo, so no critique count is
- * shown.
+ * the Topics page (`/topics`): philosophical, critique, public-policy and
+ * research-domain counts above the searchable list.
  *
  * @module components/topic-explorer/ResolutionsSummary
  */
 
 import type { ReactNode } from "react"
 
-import { VALUE_CATEGORIES, VALUE_RESOLUTIONS } from "../../lib/value-resolutions/value-resolutions"
+import { CRITIQUE_RESOLUTIONS, CRITIQUE_SECTIONS } from "../../lib/critique-resolutions/critique-resolutions"
+import { POLICY_AREAS, POLICY_RESOLUTIONS } from "../../lib/policy-resolutions/policy-resolutions"
 import { TOPIC_AREAS, TOPIC_FORMAT_FILTERS, TOPIC_RESOLUTIONS } from "../../lib/topic-areas/topic-areas"
+import { VALUE_CATEGORIES, VALUE_RESOLUTIONS } from "../../lib/value-resolutions/value-resolutions"
 
 export function ResolutionsSummary() {
   return (
     <div className="flex flex-col gap-4">
       <p className="max-w-3xl text-sm text-muted-foreground">
         <strong className="text-foreground">Value resolutions</strong> about what we ought to believe, value or regard as
-        legitimate, each with a Pro and a Con starting point, and the policy, Public Forum, NDT and Lincoln–Douglas
-        resolutions since 1927-28, filed under research domains, share one list below. Ids use the category prefix and a
-        number (Nuke.1, Dem.1, Edu.1). Click a resolution to sign up to debate it, find partners and start a research squad.
+        legitimate; <strong className="text-foreground">critique questions</strong> framed as belief resolutions;{" "}
+        <strong className="text-foreground">public policy</strong> resolutions by area; and the policy, Public Forum, NDT
+        and Lincoln–Douglas resolutions since 1927-28 filed under research domains, share one list below. Philosophical
+        ids use the category prefix and a number (Nuke.1, Dem.1, Edu.1). Click a resolution to sign up to debate it, find
+        partners and start a research squad.
       </p>
       <p className="max-w-3xl text-sm text-muted-foreground">
         <strong className="text-foreground">High-volume topic areas have been split into focused research domains.</strong>{" "}
@@ -36,6 +34,14 @@ export function ResolutionsSummary() {
         <StatGroup title="Philosophical resolutions">
           <Stat value={VALUE_RESOLUTIONS.length} label="Resolutions" />
           <Stat value={VALUE_CATEGORIES.length} label="Categories" />
+        </StatGroup>
+        <StatGroup title="Critique resolutions">
+          <Stat value={CRITIQUE_RESOLUTIONS.length} label="Resolutions" />
+          <Stat value={CRITIQUE_SECTIONS.length} label="Sections" />
+        </StatGroup>
+        <StatGroup title="Public policy resolutions">
+          <Stat value={POLICY_RESOLUTIONS.length} label="Resolutions" />
+          <Stat value={POLICY_AREAS.length} label="Policy areas" />
         </StatGroup>
         <StatGroup title="Research domains">
           <Stat value={TOPIC_RESOLUTIONS.length} label="Total resolutions" />
