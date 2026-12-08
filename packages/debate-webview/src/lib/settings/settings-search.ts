@@ -279,12 +279,15 @@ const PRIVACY_ITEM_SEARCH = joinSearchParts([
 ])
 
 /** Site-owned tab ids → item copy (labels, helpers, option names). */
+const INTERFACES_ITEM_SEARCH = joinSearchParts([GENERAL_ITEM_SEARCH, SOUND_EFFECT_ITEM_SEARCH])
 const SITE_CATEGORY_ITEM_SEARCH: ReadonlyMap<string, string> = new Map([
-  ["preferences", GENERAL_ITEM_SEARCH],
+  // Interfaces holds former General rows plus sound effects; `preferences` kept for old links.
+  ["interfaces", INTERFACES_ITEM_SEARCH],
+  ["preferences", INTERFACES_ITEM_SEARCH],
   ["account", ACCOUNT_ITEM_SEARCH],
   [
     "sound-speech",
-    joinSearchParts([SOUND_EFFECT_ITEM_SEARCH, READ_ALOUD_ITEM_SEARCH, ON_DEVICE_MODELS_ITEM_SEARCH]),
+    joinSearchParts([READ_ALOUD_ITEM_SEARCH, ON_DEVICE_MODELS_ITEM_SEARCH]),
   ],
   ["notifications", NOTIFICATIONS_ITEM_SEARCH],
   ["privacy", PRIVACY_ITEM_SEARCH],

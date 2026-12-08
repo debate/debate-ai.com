@@ -39,6 +39,18 @@ const fold = (value: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "")
 
+/** Drop leading vs/v./versus and parentheticals so splits see the school + team. */
+export function normalizeOpponentText(opponent: string): string {
+  return opponent
+    .replace(/^\s*(?:vs\.?|v\.?|versus)\s+/i, "")
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+}
+
+/** School filler words that wiki authors often tuck into the school half. */
+const SCHOOL_FILLER = /\b(?:the|hs|high|school|schools|prep|preparatory|academy)\b/gi
+
 /** The part of a stored page that names a team. */
 export interface TeamPageNames {
   schoolName: string
@@ -57,33 +69,68 @@ export interface OpponentSplit {
 /**
  * Every way to split `Carrollton MG` or `Strake Jesuit Ma Go` into a school
  * and a team, the shortest team part first (`MG` is the team, not `Jesuit MG`).
+ * Also yields school halves with HS/prep filler stripped so "Carrollton HS MG"
+ * still matches Carrollton.
  */
 export function opponentSplits(opponent: string): OpponentSplit[] {
-  const words = opponent
+  const words = normalizeOpponentText(opponent)
     .replace(/[&/,]|\band\b/gi, " ")
     .split(/\s+/)
     .filter(Boolean)
   const splits: OpponentSplit[] = []
-  for (let teamWords = 1; teamWords <= Math.min(3, words.length - 1); teamWords++) {
-    splits.push({
-      schoolText: words.slice(0, words.length - teamWords).join(" "),
-      teamText: words.slice(words.length - teamWords).join(" "),
-    })
+  const seen = new Set<string>()
+  const push = (schoolText: string, teamText: string) => {
+    const school = schoolText.replace(/\s+/g, " ").trim()
+    const team = teamText.replace(/\s+/g, " ").trim()
+    if (!school || !team) return
+    const key = `${fold(school)}|${fold(team)}`
+    if (seen.has(key)) return
+    seen.add(key)
+    splits.push({ schoolText: school, teamText: team })
+  }
+  // Up to four trailing words as the team half (codes, two surnames, "Ma Go").
+  for (let teamWords = 1; teamWords <= Math.min(4, words.length - 1); teamWords++) {
+    const schoolWords = words.slice(0, words.length - teamWords)
+    const teamWordsList = words.slice(words.length - teamWords)
+    push(schoolWords.join(" "), teamWordsList.join(" "))
+    const strippedSchool = schoolWords.join(" ").replace(SCHOOL_FILLER, " ")
+    if (fold(strippedSchool) !== fold(schoolWords.join(" "))) {
+      push(strippedSchool, teamWordsList.join(" "))
+    }
   }
   return splits
 }
 
 function initials(debaters: string[]): string[] {
-  const letters = debaters.map((name) => fold(name).slice(0, 1))
+  const letters = debaters.map((name) => fold(name).slice(0, 1)).filter(Boolean)
+  if (letters.length === 0) return []
   return [letters.join(""), [...letters].reverse().join("")]
+}
+
+/** Team codes openCaselist builds from surnames (`MaGu`, `MG`, and reverses). */
+function teamCodesFromSurnames(surnames: string[]): Set<string> {
+  const codes = new Set<string>()
+  if (surnames.length === 0) return codes
+  codes.add(surnames.map((name) => name.slice(0, 2)).join(""))
+  codes.add([...surnames].reverse().map((name) => name.slice(0, 2)).join(""))
+  if (surnames.length > 1) {
+    for (const order of [surnames, [...surnames].reverse()]) {
+      codes.add(order.map((name) => name.slice(0, 1)).join(""))
+    }
+  }
+  return codes
 }
 
 /** Whether `teamText` (`MG`, `MaGo`, `Mathur Gupta`, `Gupta`) is the team on `page`. */
 export function teamTextMatches(teamText: string, page: Pick<TeamPageNames, "teamName" | "teamDisplayName" | "debaters">): boolean {
   const text = fold(teamText)
   if (!text) return false
-  if (text === fold(page.teamName) || text === fold(page.teamDisplayName)) return true
-  if (text === fold(page.teamName).replace(/\d+$/, "")) return true
+  const teamName = fold(page.teamName)
+  const teamNameBare = teamName.replace(/\d+$/, "")
+  const teamDisplay = fold(page.teamDisplayName)
+  if (text === teamName || text === teamDisplay || text === teamNameBare) return true
+  // "Carrollton MaGu" / school-prefixed display still names this team code.
+  if (teamNameBare && text.endsWith(teamNameBare) && text.length > teamNameBare.length) return true
   if (page.debaters.length > 1 && initials(page.debaters).includes(text)) return true
 
   const surnames = page.debaters.map(fold).filter(Boolean)
@@ -91,21 +138,36 @@ export function teamTextMatches(teamText: string, page: Pick<TeamPageNames, "tea
     .split(/[^A-Za-z\u00C0-\u024F]+/)
     .map(fold)
     .filter((word) => word.length >= 2)
-  if (words.length === 0 || surnames.length === 0) return false
-  const named = (word: string) => surnames.some((name) => name === word || (word.length >= 3 && name.startsWith(word)))
-  if (words.every(named)) return true
-  const codes = new Set([
-    surnames.map((name) => name.slice(0, 2)).join(""),
-    [...surnames].reverse().map((name) => name.slice(0, 2)).join(""),
-  ])
-  return codes.has(text)
+  if (surnames.length > 0 && words.length > 0) {
+    const named = (word: string) =>
+      surnames.some((name) => name === word || (word.length >= 3 && name.startsWith(word)))
+    if (words.every(named)) return true
+    if (surnames.every((name) => words.some((word) => name === word || (word.length >= 3 && name.startsWith(word))))) {
+      return true
+    }
+  }
+  if (surnames.length > 0 && teamCodesFromSurnames(surnames).has(text)) return true
+  if (words.length === 1 && surnames.includes(words[0]!)) return true
+  return false
 }
 
 /** Whether an opponent string names the team on `page`: its school, then its debaters. */
 export function opponentNamesPage(opponent: string | null | undefined, page: TeamPageNames): boolean {
   if (!opponent?.trim()) return false
+  const normalized = normalizeOpponentText(opponent)
+  if (!normalized) return false
+  const folded = fold(normalized)
+  // Whole-string hits: display name or "School Code" as the wiki typed it.
+  if (
+    folded === fold(page.teamDisplayName) ||
+    folded === fold(`${page.schoolDisplayName} ${page.teamName}`) ||
+    folded === fold(`${page.schoolName} ${page.teamName}`) ||
+    folded === fold(`${page.schoolDisplayName} ${page.teamDisplayName}`)
+  ) {
+    return true
+  }
   const school = { name: page.schoolName, display_name: page.schoolDisplayName }
-  return opponentSplits(opponent).some(
+  return opponentSplits(normalized).some(
     (split) => schoolMatchScore(school, split.schoolText) > 0 && teamTextMatches(split.teamText, page),
   )
 }
