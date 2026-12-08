@@ -9,15 +9,14 @@ import {
   type AmplitudeVideoWatchClient,
 } from "../../../../src/lib/analytics/amplitude/video-watch"
 
-function fakeClient(): AmplitudeVideoWatchClient & {
-  track: ReturnType<typeof vi.fn>
-} {
-  return {
-    track: vi.fn(),
-    getUserId: vi.fn(() => undefined),
-    getDeviceId: vi.fn(() => "device-abc"),
-    getSessionId: vi.fn(() => 42),
-  }
+function fakeClient() {
+  const client = {
+    track: vi.fn((_eventInput: string, _eventProperties?: Record<string, unknown>) => undefined),
+    getUserId: vi.fn(() => undefined as string | undefined),
+    getDeviceId: vi.fn(() => "device-abc" as string | undefined),
+    getSessionId: vi.fn(() => 42 as number | undefined),
+  } satisfies AmplitudeVideoWatchClient
+  return client
 }
 
 const baseDetail = {
