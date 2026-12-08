@@ -40,7 +40,7 @@ const TREE = [
   },
   {
     type: "folder",
-    name: "Features",
+    name: "Help Guide",
     url: "/docs/features",
     children: [
       { type: "page", name: "Timers", url: "/docs/features/timers" },
@@ -92,7 +92,7 @@ describe("DocsNavTree", () => {
     const lectures = text.indexOf("Strategy Lectures");
     const features = text.indexOf("Overview Home");
     const overviews = text.indexOf("Argument Overviews");
-    const docsFeatures = text.indexOf("Features");
+    const docsFeatures = text.indexOf("Help Guide");
     expect(text).toContain("Learning");
     expect(text).not.toContain("Introduction");
     expect(lectures).toBeGreaterThanOrEqual(0);
@@ -129,13 +129,13 @@ describe("DocsNavTree", () => {
   it("shows only the top-level labels, with every folder shut", async () => {
     view = await loaded();
     const text = view.container.textContent ?? "";
-    expect(text).toContain("Features");
+    expect(text).toContain("Help Guide");
     expect(text).not.toContain("Timers");
     expect(text).not.toContain("UI navigation");
     const features = view.container.querySelector('a[href="/docs/features"]');
     expect(features?.hasAttribute("data-client-link")).toBe(false);
 
-    const expandFeatures = view.container.querySelector<HTMLElement>('button[aria-label="Expand Features"]');
+    const expandFeatures = view.container.querySelector<HTMLElement>('button[aria-label="Expand Help Guide"]');
     await flush(() => expandFeatures!.click());
     expect(view.container.textContent).toContain("Timers");
     expect(view.container.textContent).not.toContain("App dock");
@@ -147,7 +147,7 @@ describe("DocsNavTree", () => {
     await flush(() => expandNested!.click());
     expect(view.container.querySelector('a[href="/docs/features/app-ui#app-nav-dock"]')).not.toBeNull();
 
-    const collapseFeatures = view.container.querySelector<HTMLElement>('button[aria-label="Collapse Features"]');
+    const collapseFeatures = view.container.querySelector<HTMLElement>('button[aria-label="Collapse Help Guide"]');
     await flush(() => collapseFeatures!.click());
     expect(view.container.textContent).not.toContain("Timers");
   });
