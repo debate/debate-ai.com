@@ -2,7 +2,7 @@
  * @fileoverview National championships section of a high school's profile:
  * one compact list of the school's Tournament of Champions, NDCA national
  * championship, Barkley Forum, Cal Invitational (UC Berkeley), Harvard National
- * and Glenbrooks finishes, newest year first, each row tagged with its
+ * and Glenbrooks finishes, newest season first, each row tagged with its
  * tournament (and its event when the school has more than one). Each team's
  * (or LD debater's) name links to its `@handle` profile, the same way NDT and
  * CEDA history rows do. A short stat line counts TOC titles, runner-ups and
@@ -26,6 +26,7 @@ import { isHarvardTitle } from "../../sync/harvard-champions"
 import { Badge } from "../ui/primitives/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/primitives/card"
 import { schoolNationals, type NationalsRow, type SchoolNationals } from "./nationalsHistory"
+import { seasonLabel } from "./programStrength"
 import { teamHref } from "./rankingProfileHelpers"
 
 /** Short event names for the row tag. */
@@ -95,7 +96,7 @@ export function nationalsStatsLine(nationals: SchoolNationals): string | null {
 
 /**
  * One nationals finish row. When `showYear` is false (grouped under a season
- * heading), the year column is omitted.
+ * heading), the season label is omitted.
  */
 export function NationalsFinishRow({
   row,
@@ -110,7 +111,9 @@ export function NationalsFinishRow({
 }) {
   return (
     <li className="flex flex-wrap items-baseline gap-x-2">
-      {showYear && <span className="w-10 shrink-0 tabular-nums text-foreground">{row.year}</span>}
+      {showYear && (
+        <span className="w-16 shrink-0 tabular-nums text-foreground">{seasonLabel(row.year)}</span>
+      )}
       <span
         className={`rounded px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide ${NATIONALS_TOURNAMENT_TAG[row.tournament]}`}
       >

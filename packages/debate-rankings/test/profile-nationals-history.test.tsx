@@ -10,7 +10,7 @@ describe("ProfileNationalsHistory", () => {
     mounted = null;
   });
 
-  it("lists a school's NDCA titles and elim finishes by year, without speaker places", async () => {
+  it("lists a school's NDCA titles and elim finishes by season, without speaker places", async () => {
     mounted = await mount(<ProfileNationalsHistory school="Glenbrook North High School (IL)" />);
     const text = mounted.container.textContent ?? "";
     expect(text).toContain("TOC, NDCA, Barkley, Cal, Harvard & Glenbrooks nationals");
@@ -36,7 +36,7 @@ describe("ProfileNationalsHistory", () => {
     expect(durham).not.toContain("Pranav Reddy");
   });
 
-  it("merges TOC, NDCA and Barkley finishes into one list, newest year first", async () => {
+  it("merges TOC, NDCA and Barkley finishes into one list, newest season first", async () => {
     mounted = await mount(<ProfileNationalsHistory school="St. Mark's School of Texas (TX)" />);
     const text = mounted.container.textContent ?? "";
     expect(text.match(/TOC, NDCA, Barkley, Cal, Harvard & Glenbrooks nationals/g)).toHaveLength(1);
@@ -44,14 +44,15 @@ describe("ProfileNationalsHistory", () => {
     expect(text).toContain("2 NDCA titles");
     expect(text).not.toContain("0 NDCA top speakers");
     const items = [...mounted.container.querySelectorAll("li")].map((li) => li.textContent ?? "");
-    const years = items.map((t) => Number(t.slice(0, 4)));
-    expect(years).toEqual([...years].sort((a, b) => b - a));
-    expect(items.find((t) => t.includes("Ansh Khullar"))).toMatch(/^2016NDCA/);
+    // Rows lead with a debate-season label (`2015–16`), so the start year still sorts newest first.
+    const seasonStarts = items.map((t) => Number(t.slice(0, 4)));
+    expect(seasonStarts).toEqual([...seasonStarts].sort((a, b) => b - a));
+    expect(items.find((t) => t.includes("Ansh Khullar"))).toMatch(/^2015–16NDCA/);
     // 2017 NDCA semis: team code WW was Wilson & Wang (St. Mark's), not a "WW" school.
-    expect(items.find((t) => t.includes("Harris Wilson") && t.includes("Max Wang"))).toMatch(/^2017NDCA/);
+    expect(items.find((t) => t.includes("Harris Wilson") && t.includes("Max Wang"))).toMatch(/^2016–17NDCA/);
     expect(text).not.toContain("WW (Harris Wilson and partner)");
-    expect(items.find((t) => t.includes("Steven Sklaver"))).toMatch(/^1989TOC/);
-    expect(items.find((t) => t.includes("Alex Gulakov") && t.includes("Barkley"))).toMatch(/^2009Barkley/);
+    expect(items.find((t) => t.includes("Steven Sklaver"))).toMatch(/^1988–89TOC/);
+    expect(items.find((t) => t.includes("Alex Gulakov") && t.includes("Barkley"))).toMatch(/^2008–09Barkley/);
     // Each team's (or LD debater's) name links to its @handle profile.
     const links = [...mounted.container.querySelectorAll("a")];
     expect(links.length).toBeGreaterThan(0);
@@ -63,8 +64,8 @@ describe("ProfileNationalsHistory", () => {
   it("lists Glenbrooks finishes and marks the probable ones", async () => {
     mounted = await mount(<ProfileNationalsHistory school="Glenbrook North High School (IL)" />);
     const items = [...mounted.container.querySelectorAll("li")].map((li) => li.textContent ?? "");
-    expect(items.find((t) => t.includes("Debbie Loevy"))).toMatch(/^1987Glenbrooks.*Champion/);
-    expect(items.find((t) => t.startsWith("2025Glenbrooks"))).toMatch(/Ethan Camp & Joe Rozenblatprobable$/);
+    expect(items.find((t) => t.includes("Debbie Loevy"))).toMatch(/^1986–87Glenbrooks.*Champion/);
+    expect(items.find((t) => t.startsWith("2024–25Glenbrooks"))).toMatch(/Ethan Camp & Joe Rozenblatprobable$/);
     expect(items.find((t) => t.includes("Debbie Loevy"))).not.toContain("probable");
     expect(mounted.container.textContent).toContain("2 Glenbrooks titles");
   });

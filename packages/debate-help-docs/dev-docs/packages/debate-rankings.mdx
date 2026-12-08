@@ -43,7 +43,11 @@ gaps: touch screens get no hover, so phones don't see the card; labels without a
 (e.g. the GOAT ticker, past high school seasons in listings) show only all-time records.
 Currently ranked high school team pages also list finished seasons (rank and site-scale rating)
 from school-seasons / Extinction, the same table past-only HS team pages show — so active PF,
-LD and Policy profiles keep prior seasons visible.
+LD and Policy profiles keep prior seasons visible. National finishes on past HS team pages
+(`PastHighSchoolTeamProfile`) and school nationals lists (`ProfileNationalsHistory`) label
+each finish with a debate season (`seasonLabel`, e.g. `2008–09`) rather than a bare calendar
+year, matching the Past seasons table and school program-strength history. Round videos keep
+full dates.
 
 The rankings UI lives here too, under its own entry point `@debate-ai/rankings/leaderboard`
 (the root stays React-free for the Worker): the `/practice/rankings` leaderboard, team and school
