@@ -24,11 +24,11 @@ import {
 
 describe("APP_DOCK_LINKS", () => {
   it("no longer carries the tools catalog", () => {
-    // The dock is held to five destinations so its sidebar-hosted instance
-    // fits inside the 280px column; tools moved to the nav tree and the
+    // The dock is held to four destinations so its sidebar-hosted instance
+    // fits inside the 252px column; tools moved to the nav tree and the
     // dock's Settings menu.
     expect(APP_DOCK_LINKS.map((link) => link.href)).not.toContain(TOOLS_ROOT_HREF);
-    expect(APP_DOCK_LINKS).toHaveLength(5);
+    expect(APP_DOCK_LINKS).toHaveLength(4);
   });
 
   it("still reaches the tools catalog through the sidebar", () => {
@@ -344,12 +344,12 @@ describe("Research Agents and Prep Tools", () => {
     expect(hrefs).not.toContain("/practice/prep");
   });
 
-  it("lists Topic Starters and My Outline after Shared Cites", () => {
+  it("lists My Outlines after Shared Cites and omits Topic Starters", () => {
     const hrefs = research?.tools.map((tool) => tool.href) ?? [];
-    expect(hrefs.indexOf("/vcx27")).toBe(hrefs.indexOf("/research/cards") + 1);
-    expect(hrefs.indexOf("/reason-editor")).toBe(hrefs.indexOf("/vcx27") + 1);
-    expect(research?.tools.find((tool) => tool.href === "/vcx27")?.title).toBe("Topic Starters");
-    expect(research?.tools.find((tool) => tool.href === "/reason-editor")?.title).toBe("My Outline");
+    expect(hrefs.indexOf("/reason-editor")).toBe(hrefs.indexOf("/research/cards") + 1);
+    expect(hrefs).not.toContain("/vcx27");
+    expect(research?.tools.map((tool) => tool.title)).not.toContain("Topic Starters");
+    expect(research?.tools.find((tool) => tool.href === "/reason-editor")?.title).toBe("My Outlines");
   });
 
   it("keeps the old prep addresses under the Prep Tools row", () => {
@@ -427,8 +427,11 @@ describe("former Debates rows under Debates", () => {
     expect(SIDEBAR_TOOL_SECTIONS.map((section) => section.id)).not.toContain("coaching");
   });
 
-  it("points the phone dock's practice entry at Practice debates", () => {
-    expect(APP_DOCK_LINKS.find((link) => link.href === "/practice/debates")?.title).toBe("Practice debates");
+  it("keeps Practice debates out of the dock and in the Debates sidebar", () => {
+    expect(APP_DOCK_LINKS.map((link) => link.href)).not.toContain("/practice/debates");
     expect(APP_DOCK_LINKS.map((link) => link.href)).not.toContain("/practice/versus-ai");
+    expect(VIDEOS_SECTION_DEBATE_LINKS.find((link) => link.href === "/practice/debates")?.title).toBe(
+      "Practice",
+    );
   });
 });

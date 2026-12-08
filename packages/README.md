@@ -80,7 +80,7 @@ and Buy button, the wallet card and the outline preview) live here too; the Sell
 Research publishers live here too (`publishers.ts`, `ui/PublisherView`): a research group's page at
 `/research/publishers/<slug>` with its students, seasons and published files, and a monthly subscription paid
 from the same wallet. A file's publication details (author, publisher, research group, students, dates) are
-edited from the docs sidebar's "About this file" note in `debate-reason-docs`.
+edited from the docs sidebar's file-details note in `debate-reason-docs`.
 
 ## debate-flow
 
@@ -181,10 +181,10 @@ rating in its own format's rankings, and past-season college policy tables (2009
 scraped from debatedata.weebly.com (`college-history.ts`). Site additions live here so the
 submodule never diverges from upstream.
 
-Team pages show an inferred HS class year (Freshman / Sophomore / Junior /
-Senior) in muted gray under each debater's name from prior Extinction.GG
-seasons (`hs-class-year.ts`); admins bulk-fill guesses from Imports via
-`/api/admin/hs-class-year-sync`.
+Team pages show an inferred class year (Freshman / Sophomore / Junior /
+Senior) in muted gray under each HS or college debater's name from prior
+Extinction.GG seasons (`hs-class-year.ts`, including `collegepolicy`); admins
+bulk-fill guesses from Imports via `/api/admin/hs-class-year-sync`.
 
 The rankings UI lives here too, under its own entry point `@debate-ai/rankings/leaderboard`
 (the root stays React-free for the Worker): the `/practice/rankings` leaderboard, team and school

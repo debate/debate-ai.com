@@ -223,7 +223,7 @@ get created.
 - **Editor documents:** [`documents`](#documents), [`topic_starter_items`](#topic_starter_items)
 - **Flows and rounds:** [`flow_sync_edits`](#flow_sync_edits), [`flow_presence_heartbeats`](#flow_presence_heartbeats), [`saved_flows`](#saved_flows), [`saved_rounds`](#saved_rounds), [`saved_word_count_rounds`](#saved_word_count_rounds), [`saved_tournament_results`](#saved_tournament_results), [`saved_judge_decisions`](#saved_judge_decisions), [`saved_speech_send_log`](#saved_speech_send_log), [`saved_counsel_panel_assessments`](#saved_counsel_panel_assessments), [`saved_round_pairings`](#saved_round_pairings)
 - **User settings and sync:** [`qwksearch_connection`](#qwksearch_connection), [`user_settings`](#user_settings), [`saved_tool_records`](#saved_tool_records)
-- **Learn and cards:** [`saved_quick_cards`](#saved_quick_cards), [`saved_learn_cards`](#saved_learn_cards), [`saved_learn_decks`](#saved_learn_decks), [`saved_learn_review_log`](#saved_learn_review_log), [`saved_daily_best_card_comments`](#saved_daily_best_card_comments), [`docs_question_answers`](#docs_question_answers)
+- **Learn and cards:** [`saved_quick_cards`](#saved_quick_cards), [`saved_learn_cards`](#saved_learn_cards), [`saved_learn_decks`](#saved_learn_decks), [`saved_learn_review_log`](#saved_learn_review_log), [`saved_daily_best_card_comments`](#saved_daily_best_card_comments), [`docs_question_answers`](#docs_question_answers), [`synergy_slayer_mdx`](#synergy_slayer_mdx)
 - **Practice:** [`saved_coach_materials`](#saved_coach_materials), [`saved_coach_material_versions`](#saved_coach_material_versions), [`saved_strategy_recommendations`](#saved_strategy_recommendations), [`saved_drill_sets`](#saved_drill_sets), [`saved_custom_opponent_personas`](#saved_custom_opponent_personas), [`practice_vs_ai_debates`](#practice_vs_ai_debates), [`saved_sprint_sessions`](#saved_sprint_sessions), [`practice_profiles`](#practice_profiles), [`practice_challenges`](#practice_challenges), [`topic_signups`](#topic_signups)
 - **Video library:** [`youtube_round_videos`](#youtube_round_videos), [`youtube_video_exclusions`](#youtube_video_exclusions), [`youtube_sync_runs`](#youtube_sync_runs), [`youtube_channels`](#youtube_channels), [`videos`](#videos), [`video_durations`](#video_durations), [`video_transcripts`](#video_transcripts), [`video_documents`](#video_documents), [`video_relations`](#video_relations), [`video_issues`](#video_issues), [`video_ai_results`](#video_ai_results), [`topic_area_votes`](#topic_area_votes), [`topic_area_rankings`](#topic_area_rankings), [`profile_follows`](#profile_follows)
 - **Evidence search:** [`evidence_reuse_index`](#evidence_reuse_index), [`reuse_check_log`](#reuse_check_log), [`detected_urls`](#detected_urls), [`debate_cards`](#debate_cards), [`caselist_documents`](#caselist_documents), [`debate_card_imports`](#debate_card_imports), [`card_ai_analyses`](#card_ai_analyses)
@@ -444,7 +444,7 @@ _Drizzle export `topicStarterItems`, `schema.ts:183`._
 | --- | --- | --- | --- | --- |
 | `id` | integer | no | _(SQL expr)_ | Primary key. _(PK)_ |
 | `title` | text | no |  | File or folder name. |
-| `content` | text | no | `` | File body: base64 gzipped `.cmir`, or card HTML for older rows. |
+| `content` | text | no | `` | File body: base64 gzipped `.cmir`, or card HTML for older rows. Not selected by `GET /api/topic-starters` (lean catalogue / `indexOnly`); served per file by `by-path` and in small pages by `GET /api/topic-starters/all`. |
 | `format` | text | no | `html` | Encoding of `content`. |
 | `parent_id` | integer | yes |  | Containing folder, null at the root. |
 | `is_folder` | integer | no | `false` | True for a folder row. |
@@ -806,6 +806,20 @@ Answers to the docs' suggested questions ("Ask about this page" on the Synergy S
 | `created_at` | integer | no | _(SQL expr)_ | When it was saved. |
 
 - Primary key: (`page`, `question_key`)
+
+### synergy_slayer_mdx
+
+Synergy Slayer journal MDX pages (under `/journal/{critiques,critical-theory,intrinsicness,activism,collective-consciousness}`). Loaded at request time with `@fumadocs/mdx-remote` and a Fumadocs `loader()` source built from these rows; managed in **Admin → Synergy MDX** (`/api/admin/synergy-slayer-mdx`). Seeded from the bundled snapshot in `apps/debate-web/lib/synergy-slayer-mdx/seed-data.json` when empty. Migration `0011_synergy_slayer_mdx.sql`; also created on first use by `lib/synergy-slayer-mdx/store.ts`.
+
+| Column | Type | Null | Default | Purpose |
+| --- | --- | --- | --- | --- |
+| `slug` | text | no |  | Path under `journal/`, without `.mdx` (e.g. `critiques/index`). _(PK)_ |
+| `title` | text | no | `''` | Page title. |
+| `description` | text | no | `''` | Page description. |
+| `content` | text | no |  | Full MDX source (frontmatter + body). |
+| `updated_at` | integer | no | _(SQL expr)_ | When the row was last changed. |
+
+- Indexes: `idx_synergy_slayer_mdx_updated` on (updated_at)
 
 ### site_feedback
 
@@ -1361,7 +1375,7 @@ _Drizzle export `detectedUrls`, `schema.ts:1225`._
 
 ### debate_cards
 
-The searchable card corpus behind `/cards`, imported from Parquet shards through `/api/admin/debate-cards`. `id` is the dump's own id, so re-importing a shard upserts. Indexed for full text by `debate_cards_fts` (see below).
+The searchable card corpus behind `/cards` (Shared Cites), imported from Parquet shards through `/api/admin/debate-cards`, from caselist docs (`source_file` like `caselist-team:…`), and from the journal authors snapshot (`source_file` like `authors-ref:journal/critiques`, hashed ids in the same high band as caselist). Dump ids stay small sequential integers; re-importing upserts by `id`. Indexed for full text by `debate_cards_fts` (see below). Seed authors-ref rows with `POST /api/admin/authors/shared-cites` (or authors sync); `/api/search` also auto-seeds when none exist yet.
 
 _Drizzle export `debateCards`, `schema.ts:1846`._
 

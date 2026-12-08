@@ -3,8 +3,8 @@
 /**
  * Format / topic dropdowns, side by side above the Topic Starters tree. Picking one
  * goes to that resolution's address, `/<topic code>` (`vcx27`, `lda27`;
- * the scheme is in `lib/reason-docs/topic-doc-paths`), which opens its first
- * starter in Debate Editor and keeps the code in every starter link after it.
+ * the scheme is in `lib/reason-docs/topic-doc-paths`), which opens Debate Editor
+ * with no file selected and keeps the code in every starter link after it.
  *
  * The topic dropdown lists the format's topics from the 2015 season on
  * (`PICKER_MIN_YEAR`), grouped by year. Older resolutions, the pre-2000 legacy

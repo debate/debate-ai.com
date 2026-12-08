@@ -21,6 +21,7 @@
     "allow-app-source",
     "allow-mini-player",
     "allow-local-folders",
+    "allow-local-folders-list",
     "core:event:allow-listen",
     "core:event:allow-unlisten"
   ]

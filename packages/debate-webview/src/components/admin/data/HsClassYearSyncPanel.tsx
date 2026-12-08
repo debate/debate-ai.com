@@ -1,10 +1,11 @@
 "use client";
 
 /**
- * @fileoverview Admin card that infers each current-season HS debater's class
- * year (F / P / J / S) from prior Extinction.GG rankings seasons. Params are
- * selectable; each Start click runs batches against
- * `/api/admin/hs-class-year-sync` until the queue finishes or Stop is pressed.
+ * @fileoverview Admin card that infers each current-season HS or college
+ * debater's class year (Freshman / Sophomore / Junior / Senior) from prior
+ * Extinction.GG rankings seasons. Params are selectable; each Start click
+ * runs batches against `/api/admin/hs-class-year-sync` until the queue
+ * finishes or Stop is pressed.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -20,6 +21,7 @@ const FORMAT_OPTIONS: Array<{ id: string; label: string }> = [
   { id: "hspf", label: "Public Forum" },
   { id: "hsld", label: "Lincoln-Douglas" },
   { id: "hspolicy", label: "HS Policy" },
+  { id: "collegepolicy", label: "College Policy" },
 ];
 
 interface JobParams {
@@ -189,14 +191,14 @@ export function HsClassYearSyncPanel() {
   return (
     <Card className="mb-6">
       <CardHeader>
-        <CardTitle>Infer debater class years (F / P / J / S)</CardTitle>
+        <CardTitle>Infer debater class years</CardTitle>
         <CardDescription>
-          Scan Extinction.GG HS rankings seasons for every debater, then map the
-          span from their first ranked season through the current season onto
-          Freshman / Sophomore / Junior / Senior (shown under each name on team
-          pages). Defaults: PF + LD + Policy, current season plus the prior
-          three. No Tabroom login required — reuses saved rankings history when
-          present.
+          Scan Extinction.GG HS and college rankings seasons for every debater,
+          then map the span from their first ranked season through the current
+          season onto Freshman / Sophomore / Junior / Senior (shown under each
+          name on team pages). Defaults: PF + LD + HS Policy + College Policy,
+          current season plus the prior three. No Tabroom login required —
+          reuses saved rankings history when present.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

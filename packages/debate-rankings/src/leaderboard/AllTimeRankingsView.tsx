@@ -9,6 +9,10 @@
  * event ({@link HsAllTimeTeamsRankings}) and Schools the top 100 programs of
  * all time by the same program points the Top 20 chart and school pages use
  * ({@link HsAllTimeSchoolsList}). No school is highlighted.
+ *
+ * Above the list, the host may supply the All Time Greatest Legends banner
+ * ({@link GoatLegendsBanner}) — trophy links, College/HS Policy/Forum/Individual
+ * all-time links, and the scrolling legends ticker.
  * @module leaderboard/AllTimeRankingsView
  */
 
@@ -29,6 +33,7 @@ import { HsAllTimeTeamsRankings } from "./profile/ProfileHsAllTimeTeams"
 import { hsAllTimeTeams, loadHsAllTimeTeams, type HsAllTimeEvent, type HsAllTimeTeam } from "./profile/hsAllTimeTeams"
 import { useNdtHistory } from "./profile/ndtHistory"
 import { seasonLabel } from "./profile/programStrength"
+import { GoatLegendsBanner } from "./GoatLegendsBannerSlot"
 
 /** The season dropdown value (and `?season=` URL value) for the all-time view. */
 export const ALL_TIME_SEASON = "all-time"
@@ -255,6 +260,7 @@ function HighSchoolAllTimeSchools({ event }: { event: HsAllTimeEvent }) {
 export function AllTimeRankingsView({ division, view = "teams" }: { division: Division; view?: LeaderboardView }) {
   return (
     <div className="space-y-3">
+      <GoatLegendsBanner />
       <section aria-labelledby={TITLE_ID} className="rounded-lg border bg-background">
         {division === "NDT" ? (
           <CollegeAllTime view={view} />

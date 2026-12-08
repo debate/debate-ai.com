@@ -59,7 +59,10 @@ const { LecturesVideoGridView } = await import("../src/panels/LecturesVideoGridV
 const noop = () => {};
 const ref = { current: null };
 
-function render(headerActionsSlot?: React.ReactNode): string {
+function render(
+  headerActionsSlot?: React.ReactNode,
+  overrides: { currentCategory?: string } = {},
+): string {
   const props = {
     searchTerm: "",
     sortOrder: "newest",
@@ -69,7 +72,7 @@ function render(headerActionsSlot?: React.ReactNode): string {
     viewMode: "grid",
     showFavoritesOnly: false,
     stackedPlaylists: false,
-    currentCategory: "lectures",
+    currentCategory: overrides.currentCategory ?? "lectures",
     totalVideos: 0,
     facets: null,
     searchSuggestions: { keywords: [], tournaments: [] },
@@ -117,6 +120,14 @@ describe("LecturesVideoGridView headerActionsSlot", () => {
 
   it("renders without header actions", () => {
     expect(render()).not.toContain("sync-badge");
+  });
+});
+
+describe("LecturesVideoGridView Hall of Fame", () => {
+  it("does not show the All Time Greatest Legends banner (that lives on rankings All time)", () => {
+    const html = render(undefined, { currentCategory: "topPicks" });
+    expect(html).not.toContain("All Time Greatest Legends");
+    expect(html).not.toContain("goat-dots-title");
   });
 });
 

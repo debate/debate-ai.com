@@ -1,23 +1,22 @@
 /**
- * @fileoverview School mascot illustrations, one per college, as small webp
- * thumbnails (640px wide) of the full-size pngs in `mascots/`. Name lookups
- * go through `getSchoolMascot` in `debate-rankings`; a test there fails if a
- * thumbnail is left unexported or unmapped.
+ * @fileoverview School mascot illustrations hosted on Imgur, one per college.
+ * Name lookups go through `getSchoolMascot` in `debate-rankings`; a test there
+ * fails if an export is left unmapped.
  *
  * Harvard has no animal mascot, so its art is the Veritas crest (the
- * university's coat of arms, from Wikimedia Commons).
+ * university's coat of arms).
  */
 
-export { default as IconMascotDartmouth } from "./mascots/thumbs/dartmouth.webp";
-export { default as IconMascotEmory } from "./mascots/thumbs/emory.webp";
-export { default as IconMascotGeorgetown } from "./mascots/thumbs/georgetown.webp";
-export { default as IconMascotHarvard } from "./mascots/thumbs/harvard.webp";
-export { default as IconMascotIowa } from "./mascots/thumbs/iowa.webp";
-export { default as IconMascotKansas } from "./mascots/thumbs/kansas.webp";
-export { default as IconMascotMichigan } from "./mascots/thumbs/michigan.webp";
-export { default as IconMascotMichiganState } from "./mascots/thumbs/michigan-state.webp";
-export { default as IconMascotNorthwestern } from "./mascots/thumbs/northwestern.webp";
-export { default as IconMascotOklahoma } from "./mascots/thumbs/oklahoma.webp";
-export { default as IconMascotTexas } from "./mascots/thumbs/texas.webp";
-export { default as IconMascotUcBerkeley } from "./mascots/thumbs/uc-berkeley.webp";
-export { default as IconMascotWakeForest } from "./mascots/thumbs/wake-forest.webp";
+export const IconMascotDartmouth = "https://i.imgur.com/7el70jD.jpeg";
+export const IconMascotEmory = "https://i.imgur.com/WskrHf4.jpeg";
+export const IconMascotGeorgetown = "https://i.imgur.com/FJlfxZV.jpeg";
+export const IconMascotHarvard = "https://i.imgur.com/AKChnxG.png";
+export const IconMascotIowa = "https://i.imgur.com/HmwBaqb.jpeg";
+export const IconMascotKansas = "https://i.imgur.com/R6qUOfV.jpeg";
+export const IconMascotMichigan = "https://i.imgur.com/EJMLeMC.jpeg";
+export const IconMascotMichiganState = "https://i.imgur.com/lWIPDud.jpeg";
+export const IconMascotNorthwestern = "https://i.imgur.com/yqT5UKO.jpeg";
+export const IconMascotOklahoma = "https://i.imgur.com/ACAMXAk.jpeg";
+export const IconMascotTexas = "https://i.imgur.com/U1wc1xz.jpeg";
+export const IconMascotUcBerkeley = "https://i.imgur.com/4rUaNm6.jpeg";
+export const IconMascotWakeForest = "https://i.imgur.com/qbgnA5J.jpeg";

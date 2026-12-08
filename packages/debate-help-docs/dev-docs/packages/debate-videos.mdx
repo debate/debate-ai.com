@@ -5,7 +5,8 @@ title: "debate-videos"
 # debate-videos
 
 LEARN — the video library: search and filtering, video grids and cards, the persistent
-YouTube player (with picture-in-picture and a queue), and lecture and dictionary pages.
+YouTube player (sidebar-docked by default, free-draggable when popped out, with
+picture-in-picture and a queue), and lecture and dictionary pages.
 The rankings leaderboard and team profiles are in `debate-rankings`
 (`@debate-ai/rankings/leaderboard`); the admin panels and the YouTube sync are in
 `debate-videos-admin`.
@@ -163,6 +164,14 @@ API gives one for a private playlist the viewer doesn't own too) or `error`; `de
 `SharedPlaylistRoute` renders the result. Ids that don't match `pl_<letters/digits>` are never
 fetched (`isSharedPlaylistId`). Tests: `test/shared-playlist.test.tsx`, and `debate-webview`'s
 `test/routes/_client/shared-playlist-route.test.tsx`.
+
+## All Time Greatest Legends banner
+
+`GoatSparklesHeading` (`src/components/navigation/category-gallery/`) is the All Time
+Greatest Legends banner (trophy, College/HS Policy/Forum/Individual All time links, scrolling
+legends ticker). It mounts on the rankings All time listings through
+`GoatLegendsBannerProvider` in `@debate-ai/rankings/leaderboard` — not on the video Hall of
+Fame (`/videos/goat`). Known gaps: Parli All time does not show it.
 
 ## Package layout
 

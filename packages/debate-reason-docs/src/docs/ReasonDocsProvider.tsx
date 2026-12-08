@@ -406,7 +406,18 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
     setTopicItems((prev) => mergeTopicStarterIndex(prev, index))
   }, [])
   const applyCatalogueRows = useCallback((rows: readonly TopicStarterItem[]) => {
-    setTopicItems(mergeTopicStarterIndex(rows, topicIndexRef.current))
+    // The public catalogue is lean (`indexOnly`); keep any already-loaded
+    // bodies (IndexedDB / by-path) so a metadata refresh does not wipe them.
+    setTopicItems((prev) => {
+      const loaded = new Map<number, TopicStarterItem>()
+      for (const item of prev) {
+        if (!isIndexOnly(item)) loaded.set(item.id, item)
+      }
+      for (const item of rows) {
+        if (!isIndexOnly(item)) loaded.set(item.id, item)
+      }
+      return mergeTopicStarterIndex([...loaded.values()], topicIndexRef.current)
+    })
   }, [])
 
   // The live HTML of every document opened this session. A ref rather than
@@ -557,7 +568,11 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
             if (!res.ok) return
             const data = (await res.json()) as { items?: TopicStarterItem[] }
             applyCatalogueRows(data.items ?? [])
-            for (const item of data.items ?? []) void upsertCachedItem(item)
+            // Never write index-only rows into IndexedDB — empty `content`
+            // would overwrite a previously cached body.
+            for (const item of data.items ?? []) {
+              if (!isIndexOnly(item) && item.content) void upsertCachedItem(item)
+            }
           })
           .catch(() => {}),
         refreshTopicStarterIndex().then((index) => {
@@ -913,7 +928,9 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
       if (!res.ok) return
       const data = (await res.json()) as { items?: TopicStarterItem[] }
       applyCatalogueRows(data.items ?? [])
-      for (const item of data.items ?? []) void upsertCachedItem(item)
+      for (const item of data.items ?? []) {
+        if (!isIndexOnly(item) && item.content) void upsertCachedItem(item)
+      }
     } catch {
       // The tree keeps what it had; the next load corrects it.
     }
@@ -1278,11 +1295,18 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
     setActiveTab(tab)
   }, [])
 
+  // Bumps on every select so a slower by-path for an earlier click cannot
+  // reopen that file over the one the reader just picked (lean catalogue
+  // rows are index-only until by-path returns).
+  const topicSelectGenRef = useRef(0)
+
   // A row from the file index has no content yet: load it, then open it.
   const selectTopicDocument = useCallback(
     (item: TopicStarterItem) => {
+      const gen = ++topicSelectGenRef.current
       if (!isIndexOnly(item)) return showTopicDocument(item)
       void loadTopicContent(item).then((loaded) => {
+        if (gen !== topicSelectGenRef.current) return
         if (loaded) showTopicDocument(loaded)
       })
     },

@@ -6,8 +6,9 @@
  * The dataset is built from the docs MDX by `extract-authors.ts`, written to
  * `apps/debate-web/lib/authors/authors-snapshot.json` by
  * `.github/scripts/sync-authors.ts`, loaded into the `authors`, `citations`
- * and `citation_authors` SQL tables, and read by the `/authors` pages. It is a
- * plain JSON value (no dates, no class instances) and is built
+ * and `citation_authors` SQL tables for `/authors`, and into Shared Cites
+ * (`debate_cards` with `authors-ref:…` source files) for `/research/cards`
+ * search. It is a plain JSON value (no dates, no class instances) and is built
  * deterministically, so re-running the sync on unchanged docs leaves the
  * snapshot byte-for-byte identical.
  */

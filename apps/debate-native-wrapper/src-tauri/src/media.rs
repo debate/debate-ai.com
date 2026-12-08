@@ -7,7 +7,7 @@
 //    `enable_media` turns both on for the main window.
 // 2. Every platform: the WebView asks the host app whether a page may use a
 //    camera or microphone. `permission_response` grants it to the app's own
-//    content (the profile's sources and the bundled offline build) and leaves
+//    content (the profile's sources and the bundled offline dashboard) and leaves
 //    anything else to the WebView's default.
 //
 // macOS also needs NSCameraUsageDescription / NSMicrophoneUsageDescription in

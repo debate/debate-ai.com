@@ -53,15 +53,16 @@ describe("pathname helpers", () => {
 })
 
 describe("resolveSelection topic-code address", () => {
-  it("opens the topic's first starter for a bare topic address", () => {
-    expect(resolveSelection({ ...base, topicCode: "vcx27", allowLookup: false })).toEqual({ kind: "topic", id: 9 })
+  it("opens with no file for a bare topic address", () => {
+    expect(resolveSelection({ ...base, topicCode: "vcx27", allowLookup: false })).toBeNull()
   })
 
-  it("falls back to the reader's first file when the topic has no starters loaded", () => {
-    expect(resolveSelection({ ...base, topicCode: "vcx27", topics: [TOPICS[0]] })).toEqual({ kind: "document", id: 34 })
+  it("still opens with no file when the topic has no starters loaded", () => {
+    // Must not fall through to the reader's first personal file on `/vcx27`.
+    expect(resolveSelection({ ...base, topicCode: "vcx27", topics: [TOPICS[0]] })).toBeNull()
   })
 
-  it("does not take the topic shortcut when the URL also names a file", () => {
+  it("does not take the bare-topic empty rule when the URL also names a file", () => {
     expect(resolveSelection({ ...base, topicCode: "vcx27", doc: "missing", allowLookup: false })).toEqual({ kind: "document", id: 34 })
   })
 

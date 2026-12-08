@@ -49,12 +49,27 @@ describe('find bar', () => {
     expect(bar().isOpen()).toBe(true);
   });
 
+  it('opens when Ctrl+F is stopped in the bubble phase', () => {
+    // A page that stopPropagation()s in bubble still leaves capture listeners
+    // (the find bar) able to see the key — only preventDefault() opts out.
+    window.addEventListener('keydown', (event) => event.stopPropagation());
+    press('f', { ctrlKey: true });
+    vi.runAllTimers();
+    expect(bar().isOpen()).toBe(true);
+  });
+
   it('leaves Ctrl+F to a page that handles it itself', () => {
     // Registered after the find bar, as a page's own listener would be.
     window.addEventListener('keydown', (event) => event.preventDefault());
     press('f', { ctrlKey: true });
     vi.runAllTimers();
     expect(bar().isOpen()).toBe(false);
+  });
+
+  it('exposes open() for the native Edit → Find menu accelerator', () => {
+    expect(typeof bar().open).toBe('function');
+    bar().open();
+    expect(bar().isOpen()).toBe(true);
   });
 
   it('counts matches across inline elements, case-insensitively, skipping scripts', () => {

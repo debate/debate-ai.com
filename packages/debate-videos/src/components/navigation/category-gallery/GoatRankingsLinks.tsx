@@ -1,12 +1,13 @@
 /**
  * @fileoverview The links to the all-time (GOAT) rankings of each of the four
  * event tabs: College Policy, HS Policy, Forum and Individual. They sit inside
- * the Greatest of All-Time banner, two on each side of the trophy (College
- * Policy and HS Policy on the left, Forum and Individual on the right), and
- * stack under the trophy on narrow screens. Each goes to the rankings page's
- * "All time" season (`/rank/<format>?season=all-time`) and is labelled as that
- * page's event tab is. Each side is its own `<nav>` with an accessible name
- * listing its two events; the links have touch-sized targets.
+ * the All Time Greatest Legends banner on each of those rankings All time
+ * pages, two on each side of the trophy (College Policy and HS Policy on the
+ * left, Forum and Individual on the right), and stack under the trophy on
+ * narrow screens. Each goes to the rankings page's "All time" season
+ * (`/rank/<format>?season=all-time`) and is labelled as that page's event tab
+ * is. Each side is its own `<nav>` with an accessible name listing its two
+ * events; the links have touch-sized targets.
  *
  * @module components/category-gallery/GoatRankingsLinks
  */

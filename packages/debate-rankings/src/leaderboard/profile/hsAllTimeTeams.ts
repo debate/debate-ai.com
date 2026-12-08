@@ -35,10 +35,9 @@
  * has no recorded finish that year isn't credited, since the partner is
  * unknown. When one debater appears on more than two partnerships, only the
  * top two by score stay as rows; later partnerships' finishes and points are
- * folded into those two with a footnote (e.g. “2005 Glenbrooks Champion —
- * with Josh McLaurin”). Rows the source names only by surname or team code
- * (`partialNames`) can't be told apart from other teams, so they don't count
- * here (they still show on the school's nationals list).
+ * folded into those two (no partner footnote). Rows the source names only by
+ * surname or team code (`partialNames`) can't be told apart from other teams,
+ * so they don't count here (they still show on the school's nationals list).
  * @module leaderboard/profile/hsAllTimeTeams
  */
 
@@ -192,8 +191,8 @@ export interface HsAllTimeTeam {
   /** Debaters with a college record, best first. */
   college: HsAllTimeCollege[]
   /**
-   * Finishes folded in from a later partnership of a shared debater, e.g.
-   * `"2005 Glenbrooks Champion — with Josh McLaurin"`.
+   * Reserved for folded-partnership attribution. Always empty: third and later
+   * partnerships still fold points into the top two rows, without a partner line.
    */
   notes: string[]
 }
@@ -518,8 +517,8 @@ export function buildHsAllTimeTeams(input: HsAllTimeSources = {}): Record<HsAllT
 
 /**
  * Keeps at most {@link HS_ALL_TIME_MAX_PARTNERSHIPS} rows per debater; later
- * partnerships' high school points split across the kept rows with a footnote
- * naming the alt partner. College credit is left alone (already on each row).
+ * partnerships' high school points split across the kept rows. College credit
+ * is left alone (already on each row). No partner footnote is recorded.
  */
 export function foldExtraPartnerships(teams: HsAllTimeTeam[]): HsAllTimeTeam[] {
   if (teams.length <= HS_ALL_TIME_MAX_PARTNERSHIPS) return teams
@@ -532,7 +531,7 @@ export function foldExtraPartnerships(teams: HsAllTimeTeam[]): HsAllTimeTeam[] {
     ...team,
     finishes: [...team.finishes],
     college: [...team.college],
-    notes: [...team.notes],
+    notes: [] as string[],
   }))
   const drop = new Set<number>()
 
@@ -565,29 +564,17 @@ export function foldExtraPartnerships(teams: HsAllTimeTeam[]): HsAllTimeTeam[] {
     const keep = liveIndexes.slice(0, HS_ALL_TIME_MAX_PARTNERSHIPS)
     for (const extraIndex of liveIndexes.slice(HS_ALL_TIME_MAX_PARTNERSHIPS)) {
       const extra = working[extraIndex]
-      const extraNames = namesOf(extra)
-      const shared = extraNames.find((name) =>
-        keep.some((i) => namesOf(working[i]).some((other) => sameHsDebater(other, name))),
-      )
-      const altPartner =
-        extraNames.find((name) => !shared || !sameHsDebater(name, shared)) ?? extraNames[0] ?? "alt partner"
       const foldPoints = round2(extra.nationals / keep.length)
       for (const keepIndex of keep) {
         const row = working[keepIndex]
         row.nationals = round2(row.nationals + foldPoints)
         row.total = round2(row.nationals + row.collegeCredit)
-        for (const finish of extra.finishes) {
-          const note = `${finish.year} ${finish.tournament} ${finish.place} — with ${altPartner}`
-          if (!row.notes.includes(note)) row.notes.push(note)
-        }
       }
       drop.add(extraIndex)
     }
   }
 
-  return working
-    .filter((_, i) => !drop.has(i))
-    .map((team) => ({ ...team, notes: [...team.notes].sort() }))
+  return working.filter((_, i) => !drop.has(i))
 }
 
 let cached: Record<HsAllTimeEvent, HsAllTimeTeam[]> | null = null

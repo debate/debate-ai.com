@@ -219,7 +219,7 @@ describe("the sidebar's heading structure", () => {
 
   it("renders no Apps node restating the app dock", () => {
     // The dock itself is mounted directly above this tree (`dockSlot`), so
-    // the node under it was the same five destinations a second time.
+    // the node under it was the same dock destinations a second time.
     const html = renderSidebar();
     expect(html).not.toContain(">Apps<");
     expect(html).not.toContain("All Tools");

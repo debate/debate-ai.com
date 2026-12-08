@@ -62,9 +62,10 @@ const FEATURES_EXCLUDE_FROM_TOOLS = new Set(["/coaching?section=laptopless", "/c
  * card search gained its own "Submit card" popup (their routes stay for deep
  * links such as the browser extension's `?checkUrl=`).
  *
- * `/vcx27` is a Research sidebar / FeaturesPanel deep-link into the Topic
- * Starters catalogue — not a separate tool on `/tools`. (My Outline uses
- * `/reason-editor`, which is already on `/tools` as Reason Editor.)
+ * `/vcx27` is a FeaturesPanel / cards-workspace deep-link into the Topic
+ * Starters catalogue — not a separate tool on `/tools`, and not a
+ * main-sidebar Research row. (My Outlines uses `/reason-editor`, which is
+ * already on `/tools` as Reason Editor.)
  */
 const TOOLS_EXCLUDE_FROM_FEATURES = new Set([
   "/videos",

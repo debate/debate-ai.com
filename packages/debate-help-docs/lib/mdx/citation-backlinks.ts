@@ -122,6 +122,71 @@ function linkedTree(file: string, body: string, index: CitationIndex, references
 }
 
 /**
+ * Backlinks from an in-memory map of content-relative paths → MDX source
+ * (SQL-backed / `@fumadocs/mdx-remote` compile). Keys look like
+ * `journal/critiques/01-….mdx`.
+ */
+export function buildBacklinksFromPages(
+  collectionDir: string,
+  referencesFile: string,
+  pagesUrl: string,
+  index: CitationIndex,
+  referencesUrl: string,
+  pages: Record<string, string>,
+): BacklinkMap {
+  const prefix = collectionDir.replace(/\/?$/, '/');
+  const skip = `${prefix}${referencesFile}`;
+  const files = Object.keys(pages)
+    .filter((key) => {
+      const normalized = key.replace(/\\/g, '/');
+      return normalized.startsWith(prefix) && normalized !== skip && PAGE_FILE.test(normalized);
+    })
+    .map((key) => key.slice(prefix.length))
+    .sort();
+  const order = (() => {
+    const metaKey = Object.keys(pages).find((key) => key.replace(/\\/g, '/') === `${prefix}meta.json`);
+    if (!metaKey) return [] as string[];
+    try {
+      const meta = JSON.parse(pages[metaKey]!) as { pages?: unknown };
+      return (Array.isArray(meta.pages) ? meta.pages : []).filter(
+        (page): page is string => typeof page === 'string' && !/^(---|\.\.\.)/.test(page),
+      );
+    } catch {
+      return [];
+    }
+  })();
+  const rank = (file: string) => {
+    const at = order.indexOf(slugOf(file));
+    return at < 0 ? order.length : at;
+  };
+  const ordered = files
+    .map((file, i) => ({ file, i }))
+    .sort((a, b) => rank(a.file) - rank(b.file) || a.i - b.i)
+    .map(({ file }) => file);
+
+  const backlinks: BacklinkMap = new Map();
+  for (const file of ordered) {
+    const source = pages[`${prefix}${file}`] ?? pages[`${collectionDir.replace(/\/$/, '')}/${file}`];
+    if (!source) continue;
+    const { title, body } = splitFrontmatter(source);
+    const virtualPath = `${prefix}${file}`;
+    const found = collectCitations(linkedTree(virtualPath, body, index, referencesUrl));
+    if (found.length === 0) continue;
+    const slug = slugOf(file).replace(/(^|\/)index$/, '');
+    const url = `${pagesUrl}${slug ? `/${slug}` : ''}`;
+    const pageTitle = title ?? (path.basename(slugOf(file)) || 'Page');
+    const byEntry = new Map<string, string[]>();
+    for (const { entryId, anchor } of found) byEntry.set(entryId, [...(byEntry.get(entryId) ?? []), anchor]);
+    for (const [entryId, anchors] of byEntry) {
+      const list = backlinks.get(entryId) ?? [];
+      list.push({ url, label: backlinkLabel(pageTitle), title: pageTitle, anchors });
+      backlinks.set(entryId, list);
+    }
+  }
+  return backlinks;
+}
+
+/**
  * The pages of `dir` that cite each entry of `index`.
  *
  * @param dir - Absolute folder holding the papers' pages and its References page.
@@ -129,6 +194,7 @@ function linkedTree(file: string, body: string, index: CitationIndex, references
  * @param pagesUrl - The folder's URL path, e.g. `/journal/critiques`.
  * @param index - The References page's citation index.
  * @param referencesUrl - The References page's URL path (what the citation links point at).
+ * @param pages - Optional content-relative path → source map; when set, disk is not read.
  */
 export function buildBacklinks(
   dir: string,
@@ -136,7 +202,14 @@ export function buildBacklinks(
   pagesUrl: string,
   index: CitationIndex,
   referencesUrl: string,
+  pages?: Record<string, string>,
 ): BacklinkMap {
+  if (pages) {
+    const normalized = dir.replace(/\\/g, '/');
+    const at = normalized.indexOf('/journal/');
+    const collectionDir = at >= 0 ? normalized.slice(at + 1).replace(/\/?$/, '/') : `${normalized.replace(/\/?$/, '/')}`;
+    return buildBacklinksFromPages(collectionDir, referencesFile, pagesUrl, index, referencesUrl, pages);
+  }
   const backlinks: BacklinkMap = new Map();
   for (const file of orderedPageFiles(dir, referencesFile)) {
     const { title, body } = splitFrontmatter(readFileSync(path.join(dir, file), 'utf8'));
@@ -148,9 +221,9 @@ export function buildBacklinks(
     const byEntry = new Map<string, string[]>();
     for (const { entryId, anchor } of found) byEntry.set(entryId, [...(byEntry.get(entryId) ?? []), anchor]);
     for (const [entryId, anchors] of byEntry) {
-      const pages = backlinks.get(entryId) ?? [];
-      pages.push({ url, label: backlinkLabel(pageTitle), title: pageTitle, anchors });
-      backlinks.set(entryId, pages);
+      const list = backlinks.get(entryId) ?? [];
+      list.push({ url, label: backlinkLabel(pageTitle), title: pageTitle, anchors });
+      backlinks.set(entryId, list);
     }
   }
   return backlinks;

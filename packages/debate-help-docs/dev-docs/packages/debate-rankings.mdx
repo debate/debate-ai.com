@@ -16,24 +16,26 @@ site-only team-label lookup (`findTeamRanking("Harker LL")` and friends) that ma
 video's team to its rankings row, the tournament-entry lookup (`matchTournamentEntry`,
 `rankingDatasetsForEvent`) that `/tournament` pairings and results use to show an entry's
 rating in its own format's rankings, and past-season college policy tables (2009-10 to 2025-26)
-scraped from debatedata.weebly.com (`college-history.ts`). Site additions live here so the
+scraped from debatedata.weebly.com (`college-history.ts`; `collegeHistorySourceUrl`
+opens `/rank/NDT?season=<year>` instead of the old Weebly season pages). Site additions live here so the
 submodule never diverges from upstream.
 
-HS class year (Freshman / Sophomore / Junior / Senior; still stored with F /
-P / J / S abbrevs for D1) is inferred in `hs-class-year.ts` from the span
-between a debater's first Extinction.GG ranked season and the current season
-(or from Tabroom `grad_year` when supplied). `leaderboard/profile/hsClassYearScan.ts`
-reuses `hsPolicyEntryMatchesDebater` / `sameHsDebater` to find prior-season
-appearances; team pages load guesses via `GET /api/rankings/class-years` and
-`DebaterClassYears` renders each full label in muted gray under that debater's
-name (`debaterClassYearParts`). Admins run the bulk scan from Imports
-(`HsClassYearSyncPanel` → `/api/admin/hs-class-year-sync`), which walks
-format×season units into D1 (`hs_class_year_appearances`, `hs_class_years`)
-using saved Extinction season files when present. Known gaps: Tabroom
-`grad_year` is not yet pulled automatically from historical payloads (only
-accepted when a caller supplies it); surname-only Extinction rows at large
-schools stay low-confidence; Extinction starts at 2015-16 so longer careers
-look younger by span.
+Class year for HS and college debaters (Freshman / Sophomore / Junior /
+Senior; still stored with F / P / J / S abbrevs for D1) is inferred in
+`hs-class-year.ts` from the span between a debater's first Extinction.GG
+ranked season and the current season (or from Tabroom `grad_year` when
+supplied). Scans cover `hspf` / `hsld` / `hspolicy` / `collegepolicy`.
+`leaderboard/profile/hsClassYearScan.ts` reuses `hsPolicyEntryMatchesDebater` /
+`sameHsDebater` to find prior-season appearances; team pages load guesses via
+`GET /api/rankings/class-years` and `DebaterClassYears` renders each full
+label in muted gray under that debater's name (`debaterClassYearParts`).
+Admins run the bulk scan from Imports (`HsClassYearSyncPanel` →
+`/api/admin/hs-class-year-sync`), which walks format×season units into D1
+(`hs_class_year_appearances`, `hs_class_years`) using saved Extinction season
+files when present. Known gaps: Tabroom `grad_year` is not yet pulled
+automatically from historical payloads (only accepted when a caller supplies
+it); surname-only Extinction rows at large schools stay low-confidence;
+Extinction starts at 2015-16 so longer careers look younger by span.
 
 Team labels (`leaderboard/team-label/TeamLabel.tsx`) carry the shared team stats hover card:
 `TeamCodeLabel` opens it unless `hoverCard={false}` (set inside the GOAT tooltip), and
@@ -56,6 +58,11 @@ The rankings UI lives here too, under its own entry point `@debate-ai/rankings/l
 profile pages, the matchup simulator, team labels and school logos, follows and "my ranked
 teams". Profile pages get their Round videos section from the host through `ProfileVideosProvider`
 (the grid itself is `ProfileVideos` in `debate-videos`, which depends on this package).
+The All time listings (`AllTimeRankingsView` for College Policy / HS Policy / Forum /
+Individual) show the **All Time Greatest Legends** banner when the host wraps the rankings
+page in `GoatLegendsBannerProvider` with `GoatSparklesHeading` from `@debate-ai/videos`
+(`debate-webview`'s `/rank` page does). Known gaps: Parli All time does not mount that
+banner; a rankings mount without the provider simply omits it.
 Team caselist (`ProfileCaselistTeam`) puts metric tiles and a **Full debates** block
 (paired Aff+Neg where both sides have a Read button / stored speech-doc text —
 same bar as server `isStoredFullDebate`, not merely disclosed files or both-side

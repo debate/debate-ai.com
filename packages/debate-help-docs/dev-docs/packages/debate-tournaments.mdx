@@ -28,12 +28,16 @@ equal-odds treatment — and lists champion percents plus a predicted finishing 
 paradigm and judging-record answers, and `fetchTabroomJudge` (in `/server`) reads them from
 Tabroom's API with a signed-in session. A judge's own hosted paradigm lives here as well: its
 types, Markdown rendering and browser calls (`@debate-ai/tournaments/judge-paradigms/*`) and the
-`/practice/paradigm` editor (`@debate-ai/tournaments/paradigm-editor`). The package itself still
+`/practice/paradigm` editor (`@debate-ai/tournaments/paradigm-editor`). The upcoming list's
+sticky toolbar includes a **Judge** dropdown (`TournamentJudgeMenu`) of classic Tabroom
+judging and account pages; History and Offer Hired Judging append `person_id` from
+`GET /api/judge-paradigms/me` when the account has linked a Tabroom judge. The package itself still
 depends on no other `debate-*` package.
 
 Known gaps: Prediction uses a site-scale Elo logistic (not full Glicko-2 deviations or side
 effects from `@debate-ai/rankings`), and finishing places within the same exit round are broken
-by rating rather than a full place market.
+by rating rather than a full place market. The Judge menu only knows `person_id` from the
+linked own-paradigm claim, not from a Tabroom session cookie on this site.
 `scripts/sync-upstream.mjs` re-clones upstream and re-applies this package's patches and
 overlays, so upstream changes keep flowing in.
 

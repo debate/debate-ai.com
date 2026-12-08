@@ -19,8 +19,13 @@ vi.mock("next/navigation", () => ({
 
 const { LeaderboardFilterBar } = await import("../src/leaderboard/LeaderboardFilterBar")
 const { ALL_TIME_SEASON, AllTimeRankingsView, HsAllTimeSchoolsList } = await import("../src/leaderboard/AllTimeRankingsView")
+const { GoatLegendsBannerProvider } = await import("../src/leaderboard/GoatLegendsBannerSlot")
 const { LeaderboardPanel } = await import("../src/leaderboard/RankingsLeaderboardPanel")
 const { ParliAllTimeList } = await import("../src/leaderboard/ParliAllTimeRankings")
+
+function FakeGoatBanner() {
+  return <div data-testid="goat-legends-banner">All Time Greatest Legends</div>
+}
 
 function bar(year: string) {
   return renderToStaticMarkup(
@@ -93,6 +98,25 @@ describe("rankings All time season", () => {
   it("shows college all-seasons NDT points for College Policy", () => {
     const html = renderToStaticMarkup(<AllTimeRankingsView division="NDT" />)
     expect(html).toContain("all-seasons NDT points")
+  })
+
+  it.each(["NDT", "VCX", "VLD", "VPF"] as const)(
+    "shows the All Time Greatest Legends banner on %s All time when the host provides it",
+    (division) => {
+      const html = renderToStaticMarkup(
+        <GoatLegendsBannerProvider component={FakeGoatBanner}>
+          <AllTimeRankingsView division={division} />
+        </GoatLegendsBannerProvider>,
+      )
+      expect(html).toContain('data-testid="goat-legends-banner"')
+      expect(html).toContain("All Time Greatest Legends")
+    },
+  )
+
+  it("omits the legends banner when the host does not provide one", () => {
+    const html = renderToStaticMarkup(<AllTimeRankingsView division="NDT" />)
+    expect(html).not.toContain('data-testid="goat-legends-banner"')
+    expect(html).not.toContain("All Time Greatest Legends")
   })
 
   it("renders as the page from ?season=all-time instead of the season table", async () => {

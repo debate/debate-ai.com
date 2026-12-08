@@ -290,6 +290,65 @@ describe("TeamProfilePage", () => {
     expect(years!.querySelectorAll(".text-muted-foreground").length).toBeGreaterThanOrEqual(2);
   });
 
+  it("shows Fr/So/Jr/Sr class years under college team names the same way", async () => {
+    m.loadRankingDataset.mockImplementation(async (id: string) =>
+      id === "cpd"
+        ? ds(id, [
+            entry(1, "Gallagher & Song", "Emory", {
+              debaters: ["Pat Gallagher", "Riley Song"],
+            }),
+          ])
+        : ds(id, []),
+    );
+    classYearsMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        school: "Emory",
+        guesses: [
+          {
+            debater: "Pat Gallagher",
+            school: "Emory",
+            classYear: "Junior",
+            abbrev: "J",
+            gradYear: null,
+            seasons: [2025, 2026, 2027],
+            firstYear: 2025,
+            lastYear: 2027,
+            source: "extinction-seasons",
+            confidence: "medium",
+          },
+          {
+            debater: "Riley Song",
+            school: "Emory",
+            classYear: "Freshman",
+            abbrev: "F",
+            gradYear: null,
+            seasons: [2027],
+            firstYear: 2027,
+            lastYear: 2027,
+            source: "extinction-seasons",
+            confidence: "medium",
+          },
+        ],
+      }),
+    });
+    const { TeamProfilePage } = await load();
+    const { teamHref } = await import("../src/leaderboard/profile/rankingProfileHelpers");
+    const slug = teamHref({ school: "Emory", name: "Gallagher & Song" }).split("/").pop()!;
+    view = await mount(<TeamProfilePage slug={slug} />);
+    await flush();
+    await flush();
+    const years = view.container.querySelector('[aria-label="Debater class years"]');
+    expect(years).not.toBeNull();
+    expect(years!.textContent).toContain("Gallagher");
+    expect(years!.textContent).toContain("Song");
+    expect(years!.textContent).toContain("Junior");
+    expect(years!.textContent).toContain("Freshman");
+    expect(years!.textContent).not.toMatch(/\(J\)|\(F\)|J=|F=/);
+    const classYearsUrl = classYearsMock.mock.calls.map((call) => String(call[0])).find((url) => url.includes("/api/rankings/class-years"));
+    expect(classYearsUrl).toContain("school=Emory");
+  });
+
   it("shows rating badges: diamond for a 10.0 division, silver for an 8.4 one", async () => {
     m.loadRankingDataset.mockImplementation(async (id: string) => {
       if (id === "hspf") return ds(id, [entry(1, "Kim & Lee", "Harker", { adjustedRating: 100 })]);

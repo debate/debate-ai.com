@@ -7,7 +7,7 @@ import { CredentialsSection } from "./CredentialsSection";
 import { VariablesSection } from "./VariablesSection";
 
 /**
- * Admin → Environment: connect a Cloudflare API token and a GitHub token, edit
+ * Admin → Config → Environment: connect a Cloudflare API token and a GitHub token, edit
  * the Worker's variables and secrets with a reviewed diff, and rebuild so the
  * change ships (`/api/admin/env/*`). Tokens and secret values never come back
  * from the server.

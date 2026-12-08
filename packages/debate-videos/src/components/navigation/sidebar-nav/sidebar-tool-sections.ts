@@ -37,7 +37,6 @@ import {
   Search,
   Share2,
   Sparkles,
-  Swords,
   Trophy,
   type LucideIcon,
 } from "lucide-react";
@@ -91,7 +90,7 @@ export interface SidebarToolSection {
  * `dock-menu-sections`) and for `sidebar-routes`, which folds it into the set
  * of paths that get the tool sidebar. It is deliberately *not* one of the
  * {@link APP_DOCK_LINKS} below: the app dock carries no Tools icon, because
- * holding the dock to five destinations is what lets its sidebar-hosted
+ * holding the dock to four destinations is what lets its sidebar-hosted
  * instance fit inside this column.
  */
 export const TOOLS_ROOT_HREF = "/tools";
@@ -100,15 +99,15 @@ export const TOOLS_ROOT_HREF = "/tools";
  * Mirrors `CategoryDock`'s `NAV_ITEMS` (the app dock icons shown at the top
  * of this sidebar via `dockSlot`) — restated here for the same reason as
  * `SIDEBAR_TOOL_SECTIONS` above. The tree used to render these as an "Apps"
- * node: the dock's own five icons, spelled out again as text directly beneath
+ * node: the dock's own four icons, spelled out again as text directly beneath
  * the dock. They remain the source for the dock's Settings menu, which is the
  * one menu a phone has on every route, and for `sidebar-routes`.
+ * Practice debates live in the Debates sidebar section, not the dock.
  */
 export const APP_DOCK_LINKS: SidebarToolLink[] = [
   { href: "/videos", title: "Videos", icon: Clapperboard },
   { href: "/research/cards", title: "Shared", icon: Share2 },
   { href: "/debate", title: "Debate", icon: MessageSquare },
-  { href: "/practice/debates", title: "Practice debates", icon: Swords },
   { href: "/research/docs", title: "Research", icon: FileText },
 ];
 
@@ -196,15 +195,10 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
         ],
       },
       { href: "/research/cards", title: "Shared Cites", icon: Search },
-      // Topic Starters catalogue and the reader's personal files (My Personal
-      // Documents) — the same destinations the `/research/cards` docs panels
-      // open (collective-mind dock → cards workspace). `/vcx27` is the current
-      // default policy Topic Starters root (`DEFAULT_TOPIC_CODE` in
-      // `@debate-ai/reason-docs`); restated here because this package cannot
-      // import that module. `/reason-editor` is the personal-files workspace
-      // (My Personal Documents in that sidebar).
-      { href: "/vcx27", title: "Topic Starters", icon: BookOpen },
-      { href: "/reason-editor", title: "My Outline", icon: FolderOpen },
+      // Personal files workspace (My Outlines → My Personal Documents expanded
+      // on arrival). Topic Starters stays reachable from the cards workspace
+      // tree and FeaturesPanel (`/vcx27`), not as a main-sidebar Research row.
+      { href: "/reason-editor", title: "My Outlines", icon: FolderOpen },
       // Coach Workspace, AI Coach Mode, Coaching Programs, Team Calendar, Coach
       // Materials, Prediction Markets and the Laptop-less Debating guide, one
       // tab each. The old `/practice/prep-notes` address redirects to the Coach

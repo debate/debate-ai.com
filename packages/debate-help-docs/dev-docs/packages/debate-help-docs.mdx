@@ -11,6 +11,8 @@ docs site at `/docs`, and the developer docs (`dev-docs/`) as a second, separate
 site at [`/docs/dev`](https://debate-ai.com/docs/dev). The web
 app mounts its route modules at `app/docs` and compiles its MDX in the app's own Vite build, so it is
 served at [debate-ai.com/docs](https://debate-ai.com/docs) rather than deployed on its own.
+Synergy Slayer journal papers are also stored in D1 (`synergy_slayer_mdx`) and compiled at request
+time with `@fumadocs/mdx-remote` (`lib/synergy-slayer/`), managed from **Admin → Synergy MDX**.
 Depends on `debate-editor` only for its read-aloud voice client (`@debate-ai/editor/read-voice`),
 which the Synergy Slayer pages' Voice button uses, and the speaker button on each citation hover card
 (`components/guides/card-voice.ts`: says "Smith 19" once, then only the underlined card text).
