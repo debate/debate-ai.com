@@ -71,8 +71,8 @@ function Highlighted({ text, query }: { text: string; query: string }) {
  * Reads top-down in the order a debater triages evidence: the tag (the claim
  * the card makes), then who wrote it and when, then a preview of the summary
  * with the query's terms marked, then where the card has been run, then how
- * heavy it is to read, and whether its source link still opens. The category drives a colour accent so a disadvantage
- * is distinguishable from a counterplan before any text is read.
+ * heavy it is to read, and whether its source link still opens. The category
+ * badge colour distinguishes a disadvantage from a counterplan at a glance.
  *
  * The card is a real listbox option — reachable by Tab, selectable with Enter
  * or Space, labelled for screen readers, and scrolled back into view when
@@ -130,15 +130,12 @@ export function SearchResultCard({
           onClick()
         }
       }}
-      className={`group relative flex cursor-pointer gap-0 overflow-hidden rounded-lg border bg-card text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+      className={`group relative flex cursor-pointer overflow-hidden rounded-lg border bg-card text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
         isSelected
           ? "border-primary bg-primary/5 shadow-sm"
           : "border-border hover:border-primary/50 hover:shadow-md"
       }`}
     >
-      {/* Category accent — the fastest signal in the list. */}
-      <span aria-hidden="true" className={`w-1 shrink-0 ${category.accent}`} />
-
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-3">
         {/* Tag: the claim the card makes, and the reason to open it. */}
         <p className="line-clamp-2 text-sm leading-snug font-semibold">

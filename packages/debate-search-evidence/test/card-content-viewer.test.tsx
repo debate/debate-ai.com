@@ -124,6 +124,19 @@ describe("CardContentViewer", () => {
     expect(markup).toContain(">18<")
   })
 
+  it("shows the citation year when the indexed year is a later caselist season", () => {
+    const markup = render(
+      result({
+        year: "2026",
+        cite_short: "Hobbs 21",
+        cite: "Hobbs 21 [Alice Hobbs, analyst, 2021, Foreign Affairs]",
+      }),
+    )
+
+    expect(markup).toContain(">21<")
+    expect(markup).not.toContain(">26<")
+  })
+
   it("omits the year badge entirely for a card with no parseable year", () => {
     const markup = render(result({ year: "", cite_short: "Birhane and van Dijk", cite: "" }))
 

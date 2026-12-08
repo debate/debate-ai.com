@@ -689,7 +689,7 @@ export function MarksMenu() {
         <div
           role="menu"
           aria-label="Marks"
-          className="absolute top-full left-0 z-50 mt-1 min-w-64 rounded-md border bg-fd-popover p-1 text-sm text-fd-popover-foreground shadow-md"
+          className="absolute top-full right-0 z-50 mt-1 min-w-64 rounded-md border bg-fd-popover p-1 text-sm text-fd-popover-foreground shadow-md"
         >
           <div className={groupLabel}>Show</div>
           <button

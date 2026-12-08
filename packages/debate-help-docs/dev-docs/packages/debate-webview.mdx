@@ -33,10 +33,30 @@ line that holds either way.
 It also holds the app's pure server helpers (Stripe webhook verification, the leaderboard
 resolver, Tabroom proxies, the `/api/tts` backends, QwkSearch connect, `.docx` → `.cmir`
 import, the admin zip/7z/gzip writers and import log, the video title-field reader, the
-Amplitude identity, video-watch events (`Video Watched`, `Video Watched 5+ Minutes`,
-`Video Hours Watched` with `audience_bucket` `guest` / `all`), and replay settings and the
-like) that the app calls; anything touching D1, auth or env, and the Worker's own request
-plumbing (Turnstile, redirects, SEO, the service worker), stays in `apps/debate-web/lib`.
+Amplitude identity, track registry, unique-IP download-click helpers, and replay settings
+and the like) that the app calls; anything touching D1,
+auth or env, and the Worker's own request plumbing (Turnstile, redirects, SEO, the service
+worker), stays in `apps/debate-web/lib`.
+
+## Homepage download counters
+
+The six Features / homepage store cells (`NativeDownloadsRow` in `FeaturesPanel`:
+Chrome extension, Windows, macOS, Linux, iOS, Android) call
+`recordDownloadClick` → `POST /api/downloads/click` with a `download_target`.
+The Worker (`lib/downloads/download-click-store.ts`) salts and hashes
+`CF-Connecting-IP`, then `INSERT OR IGNORE`s one `(ip_hash, download_target)`
+row in `app_download_clicks`, so the same visitor is counted once per button.
+When a row is newly inserted, the client fires Amplitude **"Download Clicked"**
+(`download_target`, `is_unique_ip: true`) through `trackAmplitudeEvent` (the
+SDK is registered from `apps/debate-web/app/amplitude.tsx`). `GET` of the same
+route feeds the per-button unique counters shown under each badge.
+
+Known gaps:
+
+- Counts are per hashed IP, not per signed-in account, so a shared school
+  network shares one count for that button.
+- Secondary format links (`.msi`, `.deb`, …) count as the same platform target
+  as the badge; the sideload guide link does not.
 
 ## Where each tool saves
 
