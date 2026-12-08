@@ -408,18 +408,22 @@ describe("AdminDashboard", () => {
     expect(bodyText()).toContain("Daily users");
     expect(bodyText()).toContain("Guest video watches");
     expect(bodyText()).toContain("Debater Level activity");
-    // Compare card titles only — the Users nav description also mentions
-    // "Debater Level activity", which would poison a full-section indexOf.
-    const cardTitles = [...section.querySelectorAll('[data-slot="card-title"]')].map(
-      (el) => el.textContent,
+    // Card titles only — the Users tab description also mentions Debater Level.
+    const cardTitles = Array.from(
+      section.querySelectorAll('[data-slot="card-title"]'),
+    ).map((el) => el.textContent ?? "");
+    expect(cardTitles.indexOf("Daily users")).toBeLessThan(
+      cardTitles.indexOf("Guest video watches"),
     );
-    expect(cardTitles.indexOf("Daily users")).toBeLessThan(cardTitles.indexOf("Guest video watches"));
     expect(cardTitles.indexOf("Guest video watches")).toBeLessThan(
       cardTitles.indexOf("Debater Level activity"),
     );
-    expect(cardTitles.indexOf("Debater Level activity")).toBeLessThan(
-      cardTitles.indexOf("School claims"),
-    );
+    const debaterTitle = Array.from(
+      section.querySelectorAll('[data-slot="card-title"]'),
+    ).find((el) => el.textContent === "Debater Level activity")!;
+    expect(
+      debaterTitle.compareDocumentPosition(claims) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("shows moderators only the school claims under Users", async () => {

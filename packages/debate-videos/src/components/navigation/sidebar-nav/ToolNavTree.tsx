@@ -81,9 +81,9 @@ function splitToolHref(href: string): { path: string; params: URLSearchParams } 
 }
 
 /**
- * Whether `tool` is the current destination. `search` is the page query
- * so rows like Team Outlines (`/research/cards?searchOutlines=1`) light up,
- * and the bare Shared Cites row does not steal the highlight when that flag
+ * Whether `tool` is the current destination. `search` is the page query so
+ * rows with a query string light up, and a bare path sibling (e.g. Shared
+ * Cites vs `?searchOutlines=1`) does not steal the highlight when that flag
  * is set.
  */
 export function isToolActive(
@@ -100,7 +100,7 @@ export function isToolActive(
     if ([...hrefParams.keys()].length > 0) {
       return [...hrefParams.entries()].every(([key, value]) => currentParams.get(key) === value);
     }
-    // Bare Shared Cites is inactive while Team Outlines owns the Outlines flag.
+    // Bare Shared Cites is inactive while a query sibling owns the Outlines flag.
     if (hrefPath === "/research/cards" && currentParams.get("searchOutlines") === "1") {
       return false;
     }

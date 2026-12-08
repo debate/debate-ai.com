@@ -143,7 +143,7 @@ describe("buildCardsSearchHref", () => {
     expect(filters).toEqual({ ...EMPTY_FILTERS, year: "2023", event: "NDT" });
   });
 
-  it("opens Team Outlines on the Outlines kind flag", () => {
+  it("opens the Outlines kind on the searchOutlines flag", () => {
     expect(buildCardsSearchHref({ searchOutlines: true })).toBe(
       "/research/cards?searchOutlines=1",
     );

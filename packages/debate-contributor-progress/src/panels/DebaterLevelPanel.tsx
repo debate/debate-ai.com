@@ -11,8 +11,9 @@
  * XP arrives automatically from the tools that dispatch
  * `DEBATER_ACTIVITY_EVENT` or call `recordDebaterActivity` (saving a quick
  * card, finishing a practice round vs AI, marking a drill practiced, watching
- * a video past 20%, claiming wiki-sync grants, …). There is no manual
- * off-app self-log UI — practice has to happen in-product to earn XP.
+ * a video past 20%, reading an extension article past 20% scroll, claiming
+ * wiki-sync grants, …). There is no manual off-app self-log UI — practice
+ * has to happen in-product to earn XP.
  *
  * The **Mock data** button swaps in sample debater profiles
  * (`lib/debater-mock-profiles.ts`) — a novice, a JV and a varsity debater with

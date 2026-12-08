@@ -333,7 +333,8 @@ describe("resyncYouTubeRounds", () => {
 
       const [row] = await db.select().from(youtubeRoundVideos).where(eq(youtubeRoundVideos.id, "lec1"));
       expect(row.style).toBeNull();
-      expect(row.category).toBe("Novice & Introductory");
+      // LECTURE_TITLE names cross-examination, so Speaking & Delivery wins.
+      expect(row.category).toBe("Speaking & Delivery");
       expect(row.tournament).toBeNull();
     });
   });
