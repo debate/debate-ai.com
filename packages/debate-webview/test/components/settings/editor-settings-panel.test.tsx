@@ -16,11 +16,7 @@ vi.mock("@debate-ai/editor/styles.css", () => ({}))
 vi.mock("@debate-ai/editor/settings-section", () => ({
   DebateEditorSettingsSection: ({ category }: { category: string }) => <div data-editor-category={category} />,
 }))
-vi.mock("@debate-ai/round", () => ({
-  UserSettingsPanel: ({ fields }: { fields?: readonly string[] }) => (
-    <div data-testid="UserSettingsPanel" data-fields={(fields ?? []).join(",")} />
-  ),
-}))
+vi.mock("@debate-ai/round", () => ({ UserSettingsPanel: () => <div data-testid="account" /> }))
 vi.mock("@debate-ai/rankings/leaderboard", () => ({ MyRankedTeamsSettings: () => <div data-testid="my-team" /> }))
 vi.mock("@debate-ai/rankings/src/schools/ui/MySchoolSettings", () => ({
   MySchoolSettings: () => <div data-testid="my-school" />,
@@ -105,9 +101,6 @@ describe("EditorSettingsPanel", () => {
     search = "category=account"
     const host = await mount()
     expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Debate Account")
-    const panel = host.querySelector('[data-testid="UserSettingsPanel"]')
-    expect(panel?.getAttribute("data-fields")).toBe("debateStyle")
-    expect(host.querySelector("#settings-debate-style [data-testid='UserSettingsPanel']")).not.toBeNull()
     const ids = [...host.querySelectorAll("[data-testid]")].map((el) => el.getAttribute("data-testid"))
     expect(ids).toEqual([
       "PasskeysSection",

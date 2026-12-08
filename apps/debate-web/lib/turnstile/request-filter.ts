@@ -45,6 +45,8 @@ const EXEMPT_PREFIXES = [
   "/docs/",
   // The Journal of Argument Intelligence is the docs' own pages, served at /journal.
   "/journal/",
+  // Public Shared Cites source browse pages (`/source/nytimes`, `/source/journals`).
+  "/source/",
   "/_next/",
   "/_vinext/",
   "/__vinext/",
@@ -62,6 +64,7 @@ const EXEMPT_PREFIXES = [
 const EXEMPT_PATHS = new Set([
   "/docs",
   "/journal",
+  "/source",
   "/favicon.ico",
   "/favicon.svg",
   "/apple-touch-icon.png",

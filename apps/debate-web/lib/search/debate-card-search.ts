@@ -17,6 +17,13 @@
 import { type SQL, and, asc, desc, or, sql } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import { shortCiteFromBlob } from "@debate-ai/card-parser/src/extractors/caselist-cites";
+import {
+  classifyCardSource,
+  isSourceTypeAggregateSlug,
+  outletMatchTerms,
+  sourceTypeMatchFragments,
+  type CardSourceType,
+} from "@debate-ai/research-evidence/src/lib/card-source-browse";
 import { debateCards, type CaselistDocumentRow, type YoutubeRoundVideo } from "@/lib/database/schema";
 import { DUPLICATE_COUNT_INDEX, READ_COUNT_INDEX, RECENT_POPULAR_INDEX } from "./card-search-indexes";
 
@@ -108,6 +115,16 @@ export interface CardSearchInput extends CardSearchScope {
   author?: string;
   /** Debate format, where `"all"` means no constraint. */
   event?: string;
+  /**
+   * Outlet browse slug (`nytimes`, `slate`) or host fragment. Matches
+   * `source_url` and cite text against that outlet's domains and aliases.
+   */
+  source?: string;
+  /**
+   * Source-type aggregation (`books`, `journals`, `news`). Prefer this over
+   * stuffing the type name into {@link CardSearchInput.source}.
+   */
+  sourceType?: string;
 }
 
 /**
@@ -202,8 +219,57 @@ export function buildCardSearchWhere(input: CardSearchInput): SQL | undefined {
     conditions.push(sql`LOWER(${debateCards.event}) = LOWER(${event})`);
   }
 
+  const sourceType = (input.sourceType ?? "").trim().toLowerCase();
+  if (sourceType && isSourceTypeAggregateSlug(sourceType)) {
+    const typeCondition = sourceTypeCondition(sourceType);
+    if (typeCondition) conditions.push(typeCondition);
+  }
+
+  const source = (input.source ?? "").trim();
+  if (source) {
+    const outletCondition = sourceOutletCondition(source);
+    if (outletCondition) conditions.push(outletCondition);
+  }
+
   if (conditions.length === 0) return undefined;
   return and(...conditions) as SQL;
+}
+
+/**
+ * Matches cards whose `source_url` or cite names an outlet slug.
+ *
+ * @param slug - Browse slug such as `nytimes` or a bare host fragment.
+ */
+function sourceOutletCondition(slug: string): SQL | undefined {
+  const { domains, aliases } = outletMatchTerms(slug);
+  const terms = [...new Set([...domains, ...aliases].map((term) => term.trim()).filter(Boolean))];
+  if (terms.length === 0) return undefined;
+  const parts: SQL[] = [];
+  for (const term of terms) {
+    parts.push(contains(debateCards.sourceUrl, term));
+    parts.push(contains(debateCards.cite, term));
+    parts.push(contains(debateCards.fullcite, term));
+  }
+  return or(...parts) as SQL;
+}
+
+/**
+ * Matches cards that classify into a source-type aggregation page.
+ *
+ * @param type - `books` | `journals` | `news`.
+ */
+function sourceTypeCondition(type: CardSourceType): SQL | undefined {
+  const fragments = sourceTypeMatchFragments(type)
+    .map((fragment) => fragment.trim())
+    .filter(Boolean);
+  if (fragments.length === 0) return undefined;
+  const parts: SQL[] = [];
+  for (const fragment of fragments) {
+    parts.push(contains(debateCards.sourceUrl, fragment));
+    parts.push(contains(debateCards.cite, fragment));
+    parts.push(contains(debateCards.fullcite, fragment));
+  }
+  return or(...parts) as SQL;
 }
 
 /** Search-scope flags, read off a request's query string. */
@@ -259,6 +325,11 @@ export function mapDebateCardToSearchResult(card: any): any {
   const tournament = caselist || "Unknown";
 
   const category = pocket ? CATEGORY_MAP[pocket.toUpperCase()] || "DA" : "DA";
+  const sourceClass = classifyCardSource({
+    sourceUrl: card.sourceUrl,
+    cite: card.cite || card.fullcite || "",
+    fullcite: card.fullcite || "",
+  });
 
   return {
     id: card.id,
@@ -288,6 +359,9 @@ export function mapDebateCardToSearchResult(card: any): any {
     // admin URL recheck has reached the card — whether it still opens.
     ...(card.sourceUrl ? { sourceUrl: card.sourceUrl } : {}),
     ...(card.urlCheck ? { urlCheck: card.urlCheck } : {}),
+    // Browse flags for `/source/{slug}` pages and source-type filters.
+    sourceType: sourceClass.sourceType,
+    ...(sourceClass.sourceOutlet ? { sourceOutlet: sourceClass.sourceOutlet } : {}),
   };
 }
 

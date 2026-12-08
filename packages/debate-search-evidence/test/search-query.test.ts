@@ -136,6 +136,19 @@ describe("buildCardsSearchHref", () => {
     );
   });
 
+  it("carries source outlet and source-type filters", () => {
+    expect(buildCardsSearchHref({ source: "nytimes" })).toBe("/research/cards?source=nytimes");
+    expect(buildCardsSearchHref({ sourceType: "journals" })).toBe(
+      "/research/cards?sourceType=journals",
+    );
+    const params = buildSearchParams({
+      ...base,
+      filters: { ...EMPTY_FILTERS, source: "slate", sourceType: "news" },
+    });
+    expect(params.get("source")).toBe("slate");
+    expect(params.get("sourceType")).toBe("news");
+  });
+
   it("round-trips through readCardsSearchParams", () => {
     const href = buildCardsSearchHref({ q: "Water", year: "2023", event: "NDT" });
     const { searchTerm, filters } = readCardsSearchParams(new URL(href, "https://x").searchParams);

@@ -150,6 +150,8 @@ export async function GET(request: NextRequest) {
     tournament: searchParams.get("tournament") || "",
     author: searchParams.get("author") || "",
     event: searchParams.get("event") || "",
+    source: searchParams.get("source") || "",
+    sourceType: searchParams.get("sourceType") || "",
     ...scope,
   };
   const where = buildCardSearchWhere({ query: searchParams.get("q") || "", ...filterInput });
