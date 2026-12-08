@@ -351,7 +351,7 @@ describe("VideoWatchPage reveal decision", () => {
     unmount();
   });
 
-  it("shows a looked-up decision with each judge's vote, and rings the winner", async () => {
+  it("shows a looked-up decision with each judge under the team card they voted for, and rings the winner", async () => {
     stubDecision({
       status: "known",
       source: "tabroom",
@@ -370,7 +370,7 @@ describe("VideoWatchPage reveal decision", () => {
     expect(text).toContain(`${SPOILER_TEAM} (Neg)`);
     expect(text).toContain("2-1");
     const names = (side: string) =>
-      [...container.querySelectorAll(`[data-testid="decision-judges-${side}"] li`)].map((li) => li.textContent);
+      [...container.querySelectorAll(`[data-testid="team-card-judges-${side}"] li`)].map((li) => li.textContent);
     expect(names("neg")).toEqual(["Ann Lee", "Bo Kim"]);
     expect(names("aff")).toEqual(["Cy Diaz*"]);
     expect(container.querySelector('a[href*="tabroom.com"]')?.textContent).toContain("Tabroom");
@@ -379,7 +379,7 @@ describe("VideoWatchPage reveal decision", () => {
     unmount();
   });
 
-  it("uses the stored decision right away and the server only for the judges", async () => {
+  it("uses the stored decision right away and lists judges under the Aff/Neg team cards", async () => {
     stubDecision({
       status: "known",
       source: "stored",
@@ -392,8 +392,59 @@ describe("VideoWatchPage reveal decision", () => {
     expect(container.textContent).not.toContain("3-0");
     await click(scales()!);
     expect(container.querySelector('[data-testid="decision-summary"]')?.textContent).toBe("Harker LL (Aff)  3-0");
-    expect(container.querySelector('[data-testid="decision-judges"]')?.textContent).toContain("Ann Lee");
-    expect(container.querySelector('[data-testid="decision-judges-aff"]')?.textContent).toContain("Ann Lee");
+    expect(container.querySelector('[data-testid="team-card-judges-aff"]')?.textContent).toContain("Ann Lee");
+    unmount();
+  });
+
+  it("splits a 3-2 panel under the Aff and Neg team cards after Reveal decision", async () => {
+    stubDecision({
+      status: "known",
+      source: "college-debate-results",
+      affWin: true,
+      decision: "3-2",
+      judges: [
+        { name: "Judge One", side: "aff", squirreled: false },
+        { name: "Judge Two", side: "aff", squirreled: false },
+        { name: "Judge Three", side: "aff", squirreled: false },
+        { name: "Judge Four", side: "neg", squirreled: true },
+        { name: "Judge Five", side: "neg", squirreled: true },
+      ],
+      url: null,
+    });
+    mount(
+      createElement(VideoWatchPage, {
+        video: [
+          VIDEO_ID,
+          "Round",
+          "2026-03-30",
+          "NDT",
+          1234,
+          "A debate round.",
+          4,
+          "NDT 2026",
+          "Semifinals",
+          "CSU Long Beach OM",
+          "Georgetown AC",
+          true,
+          "3-2",
+        ] as unknown as VideoType,
+      }),
+    );
+    expect(container.querySelector('[data-testid="team-card-judges-aff"]')).toBeNull();
+    await click(scales()!);
+    expect(container.querySelector('[data-testid="decision-summary"]')?.textContent).toContain(
+      "CSU Long Beach OM (Aff)",
+    );
+    expect(container.querySelector('[data-testid="decision-summary"]')?.textContent).toContain("3-2");
+    const names = (side: string) =>
+      [...container.querySelectorAll(`[data-testid="team-card-judges-${side}"] li`)].map((li) => li.textContent);
+    expect(names("aff")).toEqual(["Judge One", "Judge Two", "Judge Three"]);
+    expect(names("neg")).toEqual(["Judge Four*", "Judge Five*"]);
+    const affList = container.querySelector('[data-testid="team-card-judges-aff"]');
+    const negList = container.querySelector('[data-testid="team-card-judges-neg"]');
+    expect(affList?.className).not.toMatch(/text-red/);
+    expect(negList?.querySelector("li")?.className).toMatch(/text-red/);
+    expect(affList?.querySelector("li")?.className).toMatch(/text-blue/);
     unmount();
   });
 

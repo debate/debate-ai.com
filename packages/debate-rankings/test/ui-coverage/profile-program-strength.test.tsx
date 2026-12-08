@@ -140,7 +140,7 @@ describe("ProfileProgramStrength", () => {
     view = await mount(<ProfileProgramStrength school="Georgetown University" />)
     await settle(view.container, "svg[data-bars]")
     const root = view.container
-    expect(root.textContent).toContain("Program strength by season")
+    expect(root.textContent).not.toContain("Program strength by season")
     expect(Number(root.querySelector("svg[data-bars]")?.getAttribute("data-bars"))).toBeGreaterThan(10)
     expect(root.textContent).toContain("Bars are labeled by the year the season ends.")
     expect(root.textContent).toContain("Best ranked teams by season")

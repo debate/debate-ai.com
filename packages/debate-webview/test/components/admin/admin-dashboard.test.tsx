@@ -71,6 +71,7 @@ const SECTION_OF_TAB: Record<string, string> = {
   "Speech AI": "Videos",
   "Reference text": "Content",
   "Docs edits": "Content",
+  Duplicates: "Debate cards",
   "Card sources": "Debate cards",
   "URL Detection": "Debate cards",
   Imports: "Debate cards",
@@ -624,7 +625,7 @@ describe("AdminDashboard", () => {
     ]);
     mount(<AdminDashboard />);
     await flush();
-    await openTab("Debate cards");
+    await openTab("Card sources");
     await clickAsync(button("Extract URLs"));
     await flush();
     expect(calls.filter((c) => c.url.endsWith("/extract-urls")).map((c) => c.body)).toEqual([
@@ -647,7 +648,7 @@ describe("AdminDashboard", () => {
     ]);
     mount(<AdminDashboard />);
     await flush();
-    await openTab("Debate cards");
+    await openTab("Card sources");
     click(button("Validate URLs"));
     await vi.waitFor(() =>
       expect(bodyText()).toContain("Checked 100 cards with URLs: 90 valid, 8 invalid, 2 errors."),
@@ -667,7 +668,7 @@ describe("AdminDashboard", () => {
     ]);
     mount(<AdminDashboard />);
     await flush();
-    await openTab("Debate cards");
+    await openTab("Card sources");
     await clickAsync(button("Purge old entries now"));
     expect(bodyText()).toContain("No expired rows to purge.");
     await clickAsync(button("Purge old entries now"));
@@ -768,9 +769,11 @@ describe("AdminDashboard merged sections", () => {
     ["speech-ai", "#videos/speech-ai", "Speech AI"],
     ["reference-text", "#content/reference-text", "Reference text"],
     ["docs-edits", "#content/docs-edits", "Docs edits"],
-    ["cards", "#cards/sources", "Card sources"],
+    ["cards", "#cards/duplicates", "Duplicates"],
     ["url-detection", "#cards/url-detection", "URL Detection"],
     ["imports", "#cards/imports", "Imports"],
+    ["duplicates", "#cards/duplicates", "Duplicates"],
+    ["sources", "#cards/sources", "Card sources"],
     ["buyers", "#customers/buyers", "Buyers"],
     ["deletion-requests", "#customers/deletion-requests", "Deletion requests"],
     ["feedback", "#customers/feedback", "Feedback"],

@@ -50,15 +50,18 @@ describe("readVisitorLocation", () => {
     });
   });
 
-  it("falls back to the cf-* headers when there is no cf object", () => {
+  it("reads Worker-stamped trusted headers ahead of cf-* (and ignores bare client cf-*)", () => {
     const location = readVisitorLocation(
       requestWithHeaders({
-        "cf-ipcity": "Austin",
-        "cf-region": "Texas",
-        "cf-ipcountry": "us",
-        "cf-iplatitude": "30.26715",
-        "cf-iplongitude": "-97.74306",
-        "cf-timezone": "America/Chicago",
+        "x-debate-visitor-city": "Austin",
+        "x-debate-visitor-region": "Texas",
+        "x-debate-visitor-country": "us",
+        "x-debate-visitor-latitude": "30.26715",
+        "x-debate-visitor-longitude": "-97.74306",
+        "x-debate-visitor-timezone": "America/Chicago",
+        // Spoofed client headers must not win over the Worker stamp.
+        "cf-ipcity": "New York City",
+        "cf-region": "New York",
       }),
     );
 
@@ -72,12 +75,26 @@ describe("readVisitorLocation", () => {
     });
   });
 
-  it("fills in field by field, so a partial cf object is completed from headers", () => {
+  it("ignores spoofable cf-* headers when there is no edge attestation", () => {
+    expect(
+      readVisitorLocation(
+        requestWithHeaders({
+          "cf-ipcity": "New York City",
+          "cf-region": "New York",
+          "cf-ipcountry": "US",
+        }),
+      ),
+    ).toEqual(EMPTY_VISITOR_LOCATION);
+  });
+
+  it("fills in field by field from cf-* only when the cf object looks like the edge", () => {
     const request = requestWithHeaders({
       "cf-iplatitude": "51.50853",
       "cf-iplongitude": "-0.12574",
     });
-    Object.defineProperty(request, "cf", { value: { city: "London", country: "GB" } });
+    Object.defineProperty(request, "cf", {
+      value: { city: "London", country: "GB", colo: "LHR" },
+    });
 
     expect(readVisitorLocation(request)).toMatchObject({
       city: "London",

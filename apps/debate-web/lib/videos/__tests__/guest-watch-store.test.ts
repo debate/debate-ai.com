@@ -15,7 +15,11 @@ const db = drizzle(createClient({ url: ":memory:" }), { schema });
 let signedInAs: string | null = null;
 let isAdmin = false;
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db }));
+vi.mock("@/lib/database/context", () => ({
+  getDBFromContext: async () => db,
+  // Tests stamp geo on the Request; ALS is unset outside the Worker.
+  getVisitorRequestMeta: () => undefined,
+}));
 vi.mock("@/lib/auth/session", () => ({ getUserId: async () => signedInAs }));
 vi.mock("@/lib/auth/admin", () => ({ getAdminAccess: async () => ({ isAdmin, email: null }) }));
 
@@ -37,21 +41,35 @@ const postBeacon = (
   body: unknown,
   ip = "203.0.113.1",
   location: { city?: string; region?: string; country?: string } = {},
-) =>
-  beacon.POST(
-    new Request("https://debate-ai.com/api/videos/watch-beacon", {
-      method: "POST",
-      headers: {
-        "cf-connecting-ip": ip,
-        "user-agent": "vitest",
-        "content-type": "application/json",
-        ...(location.city ? { "cf-ipcity": location.city } : {}),
-        ...(location.region ? { "cf-region": location.region } : {}),
-        ...(location.country ? { "cf-ipcountry": location.country } : {}),
+) => {
+  const request = new Request("https://debate-ai.com/api/videos/watch-beacon", {
+    method: "POST",
+    headers: {
+      "cf-connecting-ip": ip,
+      "user-agent": "vitest",
+      "content-type": "application/json",
+      // Worker-stamped trusted headers (what production stamps from request.cf).
+      ...(location.city ? { "x-debate-visitor-city": location.city } : {}),
+      ...(location.region ? { "x-debate-visitor-region": location.region } : {}),
+      ...(location.country ? { "x-debate-visitor-country": location.country } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+  // Edge attestation so cf-* fallbacks remain available in other paths.
+  if (location.city || location.country) {
+    Object.defineProperty(request, "cf", {
+      value: {
+        colo: "DFW",
+        city: location.city,
+        region: location.region,
+        country: location.country,
       },
-      body: JSON.stringify(body),
-    }),
-  );
+      enumerable: true,
+      configurable: true,
+    });
+  }
+  return beacon.POST(request);
+};
 
 describe("guest video watch analytics", () => {
   beforeEach(async () => {
@@ -116,6 +134,29 @@ describe("guest video watch analytics", () => {
     const signedIn = await postBeacon({ videoId: YT });
     expect(signedIn.status).toBe(200);
     expect(await signedIn.json()).toMatchObject({ skipped: "signed-in" });
+    expect(await loadGuestWatchTotals(db as never)).toEqual({
+      totalWatches: 0,
+      uniqueGuests: 0,
+      uniqueVideos: 0,
+    });
+  });
+
+  it("does not hash a Cloudflare edge hop from X-Forwarded-For as a guest", async () => {
+    const res = await beacon.POST(
+      new Request("https://debate-ai.com/api/videos/watch-beacon", {
+        method: "POST",
+        headers: {
+          // No CF-Connecting-IP — only an edge address in XFF (the NYC bug input).
+          "x-forwarded-for": "104.16.1.1",
+          "content-type": "application/json",
+          "x-debate-visitor-city": "New York City",
+          "x-debate-visitor-region": "New York",
+        },
+        body: JSON.stringify({ videoId: YT }),
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true, skipped: "no-ip" });
     expect(await loadGuestWatchTotals(db as never)).toEqual({
       totalWatches: 0,
       uniqueGuests: 0,
