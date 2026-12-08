@@ -36,6 +36,19 @@ debate-round/
 └── test/             # Vitest suites for the flow and storage helpers
 ```
 
+## Speech fallacy analysis (sidebar)
+
+`layout/SpeechFallacyHintsButton.tsx` sits on every speech row in
+`LiveRoundGroup`. It does **not** auto-run or tooltip "possible fallacies".
+Clicking opens a modal with an editable prompt (default from
+`round/speech-fallacy-ai.ts`); submit calls `requestSpeechFallacyAnalysis` →
+`/api/reason-ai` and renders suggestion + warrant analysis per flaw.
+Offline `detectFallacies` phrasing flags appear only inside the open modal.
+`useSpeechWordStats` exposes `plainText` for that path and no longer runs the
+heuristic on every speech render. Tests:
+`test/SpeechFallacyHintsButton.test.tsx`, `test/speech-fallacy-ai.test.ts`,
+`test/speech-fallacy-client.test.ts`.
+
 ## Flow History: Saved to account
 
 `dialogs/FlowHistoryDialog.tsx`'s **Saved to account** tab lists the signed-in user's

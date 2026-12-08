@@ -1,7 +1,10 @@
 /**
- * @fileoverview Intro banner for the Greatest of All-Time collection
- * (`/videos/topPicks`): the "All Time Greatest Legends" title over a strip of
- * drifting sparkles, with the trophy-goat icon above the title.
+ * @fileoverview Intro banner for the rankings All time listings
+ * (`/rank/<format>?season=all-time`): the "All Time Greatest Legends" title
+ * over a strip of drifting sparkles, with the trophy-goat icon above the
+ * title. Mounted on those pages through {@link GoatLegendsBannerProvider} in
+ * `@debate-ai/rankings/leaderboard` (this package depends on rankings, so the
+ * rankings UI takes the banner via a slot rather than importing it).
  *
  * The title itself is drawn as a halftone of dots: a dot-grid mask over a
  * white-to-sky gradient fill. On mount the dots grow out of nothing while the
@@ -9,18 +12,18 @@
  * who prefer reduced motion get the finished dotted title with no animation.
  *
  * Under the trophy, a ticker scrolls the 20 best teams of all time
- * ({@link GoatTopTeamsTicker}).
+ * ({@link GoatTopTeamsTicker}). Beside the trophy, links open each division's
+ * All time rankings ({@link GoatRankingsLinks}).
  *
- * The trophy links to `/videos/goat` (same as the sidebar Greatest of
- * All-Time entry). Hovering or clicking still plays a randomly chosen effect
- * (spin, bounce, wobble, flip, glow, confetti burst…), never the same one
- * twice in a row, without blocking that navigation. Reduced motion turns
- * these effects off too.
+ * The trophy links to `/videos/goat` (the sidebar Hall of Fame). Hovering or
+ * clicking still plays a randomly chosen effect (spin, bounce, wobble, flip,
+ * glow, confetti burst…), never the same one twice in a row, without blocking
+ * that navigation. Reduced motion turns these effects off too.
  *
  * Adapted from Aceternity's sparkles demo. The banner is shorter than the
  * demo's 40rem and the sparkle strip is capped at the container's width,
- * because it sits above the search bar and the grid rather than filling a
- * landing page, and must not overflow a phone screen.
+ * because it sits above the All time list rather than filling a landing page,
+ * and must not overflow a phone screen.
  *
  * @module components/category-gallery/GoatSparklesHeading
  */

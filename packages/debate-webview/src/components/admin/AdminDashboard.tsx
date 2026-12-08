@@ -50,6 +50,7 @@ import { TournamentRegistrationsPanel } from "./users/TournamentRegistrationsPan
 import { ReferenceSuggestionsPanel } from "./docs/ReferenceSuggestionsPanel";
 import { DocsEditSuggestionsPanel } from "./docs/DocsEditSuggestionsPanel";
 import { SynergySlayerMdxPanel } from "./docs/SynergySlayerMdxPanel";
+import { AuthorsSharedCitesPanel } from "./docs/AuthorsSharedCitesPanel";
 import { EmailsPanel } from "./users/EmailsPanel";
 import { DebateCardParquetUpload } from "./data/DebateCardParquetUpload";
 import { DebaterLevelActivityCard } from "./users/DebaterLevelActivityCard";
@@ -82,7 +83,7 @@ interface Overview { stats: { users: number; sessions: number; files: number; pu
  * Reference text and Docs edits, plus, under Users, school
  * claims — the only part of Users a moderator sees.
  */
-type AdminTabKey = "users" | "library" | "incomplete" | "queue" | "topic-starters" | "speech-ai" | "youtube" | "sources" | "duplicates" | "imports" | "url-detection" | "backups" | "emails" | "buyers" | "deletion-requests" | "feedback" | "tournament-registrations" | "reference-text" | "docs-edits" | "synergy-mdx" | "school-directory" | "service-logins" | "environment" | "site" | "stripe" | "api-limits" | "rate-limits";
+type AdminTabKey = "users" | "library" | "incomplete" | "queue" | "topic-starters" | "speech-ai" | "youtube" | "sources" | "duplicates" | "imports" | "url-detection" | "backups" | "emails" | "buyers" | "deletion-requests" | "feedback" | "tournament-registrations" | "reference-text" | "docs-edits" | "synergy-mdx" | "authors-shared-cites" | "school-directory" | "service-logins" | "environment" | "site" | "stripe" | "api-limits" | "rate-limits";
 type AdminSectionKey = "videos" | "cards" | "customers" | "school-directory" | "backups" | "config" | "users" | "emails";
 
 interface AdminTab {
@@ -144,6 +145,7 @@ const ADMIN_SECTIONS: AdminSection[] = [
       { key: "reference-text", name: "Reference text", description: "Card text readers suggested for journal References entries with a red X or an ellipsis, to approve, dismiss or delete", adminOnly: false },
       { key: "docs-edits", name: "Docs edits", description: "Page text readers suggested from the docs toolbar Edit button, to approve, dismiss or delete", adminOnly: false },
       { key: "synergy-mdx", name: "Synergy MDX", description: "Synergy Slayer journal pages stored in SQL and compiled at request time — seed, edit or delete", adminOnly: false },
+      { key: "authors-shared-cites", name: "Authors Shared Cites", description: "Journal References from the authors snapshot loaded into Shared Cites (debate_cards) for card search", adminOnly: false },
     ],
   },
   {
@@ -563,6 +565,7 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
       {key === "reference-text" && <ReferenceSuggestionsPanel />}
       {key === "docs-edits" && <DocsEditSuggestionsPanel />}
       {key === "synergy-mdx" && <SynergySlayerMdxPanel />}
+      {key === "authors-shared-cites" && <AuthorsSharedCitesPanel />}
 
       {key === "library" && (
         <>

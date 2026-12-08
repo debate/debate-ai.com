@@ -373,7 +373,7 @@ describe("AdminDashboard", () => {
     await clickAsync(button("Videos", nav()));
     expect(tabNames()).toEqual(["Round queue", "Video library", "Incomplete videos", "YouTube sync"]);
     await clickAsync(button("Debate cards", nav()));
-    expect(tabNames()).toEqual(["Topic starters", "Reference text", "Docs edits", "Synergy MDX"]);
+    expect(tabNames()).toEqual(["Topic starters", "Reference text", "Docs edits", "Synergy MDX", "Authors Shared Cites"]);
     await clickAsync(button("Videos", nav()));
     expect(calls.some((c) => c.url.includes("/resync"))).toBe(false);
     expect(bodyText()).toContain("Queued rounds waiting to be published");
@@ -797,11 +797,13 @@ describe("AdminDashboard merged sections", () => {
     ["reference-text", "#cards/reference-text", "Reference text"],
     ["docs-edits", "#cards/docs-edits", "Docs edits"],
     ["synergy-mdx", "#cards/synergy-mdx", "Synergy MDX"],
+    ["authors-shared-cites", "#cards/authors-shared-cites", "Authors Shared Cites"],
     ["content", "#cards/topic-starters", "Topic starters"],
     ["content/topic-starters", "#cards/topic-starters", "Topic starters"],
     ["content/reference-text", "#cards/reference-text", "Reference text"],
     ["content/docs-edits", "#cards/docs-edits", "Docs edits"],
     ["content/synergy-mdx", "#cards/synergy-mdx", "Synergy MDX"],
+    ["content/authors-shared-cites", "#cards/authors-shared-cites", "Authors Shared Cites"],
     ["cards", "#cards/duplicates", "Duplicates"],
     ["url-detection", "#cards/url-detection", "URL Detection"],
     ["imports", "#cards/imports", "Imports"],

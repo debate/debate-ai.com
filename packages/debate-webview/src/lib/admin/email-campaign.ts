@@ -92,3 +92,39 @@ export async function adminEmailApi<T>(url: string, init?: RequestInit): Promise
   if (!response.ok) throw new Error((data as { error?: string }).error || `Request failed (${response.status}).`);
   return data as T;
 }
+
+export type CloudflareEmailBindingPresence = "bound" | "missing";
+export type CloudflareEmailStepStatus = "ok" | "missing" | "manual";
+
+export interface CloudflareEmailSetupStep {
+  id: "onboard-domain" | "wrangler-binding" | "redeploy";
+  label: string;
+  detail: string;
+  status: CloudflareEmailStepStatus;
+}
+
+/** Shape of `GET /api/admin/emails/cloudflare` — never includes secrets. */
+export interface CloudflareEmailStatus {
+  binding: { name: string; status: CloudflareEmailBindingPresence };
+  from: { address: string; display: string };
+  ready: boolean;
+  steps: CloudflareEmailSetupStep[];
+  workerHint: string;
+}
+
+/** Live checklist for the Cloudflare Worker email provider. */
+export async function fetchCloudflareEmailStatus(signal?: AbortSignal): Promise<CloudflareEmailStatus> {
+  const body = await adminEmailApi<CloudflareEmailStatus>("/api/admin/emails/cloudflare", { signal });
+  if (!body?.binding || !body.from || !Array.isArray(body.steps)) {
+    throw new Error("Unexpected response from the server");
+  }
+  return body;
+}
+
+/** Sends a one-off diagnostic message through the Worker's EMAIL binding. */
+export async function sendCloudflareEmailProbe(to?: string): Promise<{ ok: true; to: string; messageId?: string }> {
+  return adminEmailApi("/api/admin/emails/cloudflare", {
+    method: "POST",
+    body: JSON.stringify(to ? { to } : {}),
+  });
+}

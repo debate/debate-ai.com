@@ -19,7 +19,7 @@ const wordStatsResult = {
   stats: { total: 0 },
   spoken: 0,
   signposts: [],
-  fallacies: [],
+  plainText: "",
   link: null as any,
   sourceLabel: "Flow speech doc",
   error: null as string | null,
