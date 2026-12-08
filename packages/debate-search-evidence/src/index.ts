@@ -142,3 +142,16 @@ export {
   readCardsSearchParams,
   type CardsSearchLink,
 } from "./lib/search-query";
+export {
+  DEFAULT_DUPLICATE_COSINE_THRESHOLD,
+  bucketNearDuplicateCards,
+  buildCardTextVector,
+  cardDuplicateBlockKey,
+  cardTextCosineSimilarity,
+  mergeDuplicateBucketPage,
+  normalizeCardBodyText,
+  type CardTextVector,
+  type DuplicateBucketAssignment,
+  type DuplicateBucketCard,
+  type DuplicateBucketResult,
+} from "./lib/card-duplicate-buckets";
