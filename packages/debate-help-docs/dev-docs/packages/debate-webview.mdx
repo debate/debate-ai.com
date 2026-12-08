@@ -33,9 +33,10 @@ line that holds either way.
 It also holds the app's pure server helpers (Stripe webhook verification, the leaderboard
 resolver, Tabroom proxies, the `/api/tts` backends, QwkSearch connect, `.docx` → `.cmir`
 import, the admin zip/7z/gzip writers and import log, the video title-field reader, the
-Amplitude identity and replay settings and the like) that the app calls; anything touching D1,
-auth or env, and the Worker's own request plumbing (Turnstile, redirects, SEO, the service
-worker), stays in `apps/debate-web/lib`.
+Amplitude identity, video-watch events (`Video Watched`, `Video Watched 5+ Minutes`,
+`Video Hours Watched` with `audience_bucket` `guest` / `all`), and replay settings and the
+like) that the app calls; anything touching D1, auth or env, and the Worker's own request
+plumbing (Turnstile, redirects, SEO, the service worker), stays in `apps/debate-web/lib`.
 
 ## Where each tool saves
 
