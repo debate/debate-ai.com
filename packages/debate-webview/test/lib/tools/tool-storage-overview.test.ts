@@ -1,5 +1,5 @@
 /**
- * @fileoverview Covers `buildToolStorageOverview` (Settings → General "Where
+ * @fileoverview Covers `buildToolStorageOverview` (Settings → Interfaces "Where
  * each tool saves"): SQL vs synced rows, derived tools dropped, parent-route
  * collections, sync states, duplicate hrefs, and the real catalog.
  */
