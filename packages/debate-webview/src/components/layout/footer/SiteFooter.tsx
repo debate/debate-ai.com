@@ -97,13 +97,15 @@ const LEGAL_HREFS = new Set(["/legal/terms", "/legal/privacy"]);
 
 /**
  * The brand block's icon row: `FOOTER_LINKS` in their own order (minus the two
- * legal pages, which have their own labelled links), Docs drawn as a document, then YouTube and the Facebook group. YouTube and Facebook are footer-only, so it is added here rather
- * than to `FOOTER_LINKS`, which the sidebar footer and the dock menu share.
+ * legal pages and Docs, which have their own labelled links in the legal row),
+ * then YouTube and the Facebook group. YouTube and Facebook are footer-only, so
+ * they are added here rather than to `FOOTER_LINKS`, which the sidebar footer
+ * and the dock menu share.
  */
 const SITE_ICON_LINKS: FooterSectionLink[] = [
-  ...toLinks(FOOTER_LINKS)
-    .filter((link) => !LEGAL_HREFS.has(link.href))
-    .map((link) => (link.label === "Docs" ? { ...link, icon: FileText } : link)),
+  ...toLinks(FOOTER_LINKS).filter(
+    (link) => !LEGAL_HREFS.has(link.href) && link.label !== "Docs",
+  ),
   { href: YOUTUBE_URL, label: "YouTube", icon: SiYoutube },
   { href: FACEBOOK_URL, label: "Debate Coaches Facebook group", icon: SiFacebook },
 ];

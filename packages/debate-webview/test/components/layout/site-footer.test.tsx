@@ -249,12 +249,14 @@ describe("SiteFooter", () => {
   it("shows the Site links and YouTube as a single row of labelled icon buttons", () => {
     const site = html.match(/<nav aria-label="Site"[^>]*>[\s\S]*?<\/nav>/)?.[0] ?? "";
     expect(site).toContain("<svg");
-    for (const name of ["Docs", "Github", "Support", "Reddit", "YouTube"]) {
+    // Docs lives in the legal row, not the social icon row.
+    expect(site).not.toContain(`aria-label="Docs"`);
+    for (const name of ["Github", "Support", "Reddit", "YouTube"]) {
       expect(site).toContain(`aria-label="${name}" title="${name}"`);
       // Icons only: the name is not printed as visible text.
       expect(site).not.toContain(`<span>${name}</span>`);
     }
-    expect(site.match(/<li>|<li /g)).toHaveLength(6);
+    expect(site.match(/<li>|<li /g)).toHaveLength(5);
     expect(site).toContain('href="https://www.youtube.com/@agents_dev_vids"');
   });
 
