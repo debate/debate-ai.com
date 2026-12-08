@@ -225,7 +225,7 @@ describe("Learning links", () => {
 });
 
 describe("the Research section", () => {
-  it("lists Topic Starters and My Outlines after Shared Cites, then Coach Workspace and News & Forums", async () => {
+  it("lists My Outlines after Shared Cites, then Coach Workspace and News & Forums, without Topic Starters", async () => {
     const { SIDEBAR_TOOL_SECTIONS, RESEARCH_SECTION_ID } = await import(
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );
@@ -234,7 +234,6 @@ describe("the Research section", () => {
       ["/research/agents", "Research Agents"],
       ["/research", "Prep Tools"],
       ["/research/cards", "Shared Cites"],
-      ["/vcx27", "Topic Starters"],
       ["/reason-editor", "My Outlines"],
       ["/coaching", "Coach Workspace"],
       ["/news", "News & Forums"],

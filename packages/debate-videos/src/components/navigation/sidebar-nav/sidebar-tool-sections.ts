@@ -195,14 +195,9 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
         ],
       },
       { href: "/research/cards", title: "Shared Cites", icon: Search },
-      // Topic Starters catalogue and the reader's personal files (My Personal
-      // Documents) — the same destinations the `/research/cards` docs panels
-      // open (collective-mind dock → cards workspace). `/vcx27` is the current
-      // default policy Topic Starters root (`DEFAULT_TOPIC_CODE` in
-      // `@debate-ai/reason-docs`); restated here because this package cannot
-      // import that module. `/reason-editor` is the personal-files workspace
-      // (My Outlines → My Personal Documents expanded on arrival).
-      { href: "/vcx27", title: "Topic Starters", icon: BookOpen },
+      // Personal files workspace (My Outlines → My Personal Documents expanded
+      // on arrival). Topic Starters stays reachable from the cards workspace
+      // tree and FeaturesPanel (`/vcx27`), not as a main-sidebar Research row.
       { href: "/reason-editor", title: "My Outlines", icon: FolderOpen },
       // Coach Workspace, AI Coach Mode, Coaching Programs, Team Calendar, Coach
       // Materials, Prediction Markets and the Laptop-less Debating guide, one
