@@ -95,9 +95,19 @@ materializes the whole ~60 MB library in one isolate. The client walks those
 pages in `downloadFullTopicStarterLibrary` and never upserts index-only rows
 into the content cache.
 
+When already on Debate Editor (`/vcx27/…` or `/reason-editor`), picking a
+file only updates provider state; `ReasonDocsRouteSync` renames the address
+bar with `history.replaceState`. A Next `router.replace` between two Topic
+Starter paths remounts the editor and races the in-flight by-path load for an
+index-only row, which used to ping-pong the URL between files until the main
+thread froze. `selectTopicDocument` also drops a slower by-path for an earlier
+click so a late response cannot reopen the wrong file.
+
 Known gaps: a device without the extension still opens Topic Starters one
 file at a time over the network; there is no R2 snapshot of the full library
-with bodies (only the names-only file index).
+with bodies (only the names-only file index). Hard document loads of
+`/vcx27` and `/reason-editor` still 500 on production (RSC soft navigations
+succeed); that is separate from the client nav loop.
 
 ## Dependency graph
 

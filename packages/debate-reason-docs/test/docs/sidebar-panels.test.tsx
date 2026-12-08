@@ -698,18 +698,33 @@ describe("ReasonDocsSidebarPanels", () => {
     expect(nav.push).toHaveBeenCalledWith("/reason-editor?doc=folder/child");
   });
 
-  it("replaces the URL in place on the editor route and offers sharing", () => {
+  it("opens a file on the editor route without a Next soft navigation", () => {
     nav.pathname = "/reason-editor";
     const docs = makeDocs();
     docsState.value = docs;
     mount(<ReasonDocsSidebarPanels />);
     const childRow = [...document.querySelectorAll("span.flex-1")].find((s) => s.textContent === "Child")!.parentElement!;
     click(childRow);
-    expect(nav.replace).toHaveBeenCalledWith("/reason-editor?doc=folder/child");
+    // Provider opens the file; ReasonDocsRouteSync renames the address bar.
+    // Routing here remounts Debate Editor and races lean Topic Starter loads.
+    expect(docs.openDocument).toHaveBeenCalledWith(3);
+    expect(nav.replace).not.toHaveBeenCalled();
+    expect(nav.push).not.toHaveBeenCalled();
     expect(document.querySelector("button[aria-label='Share with contacts']")).not.toBeNull();
 
     click(document.querySelector("button[title='New document']")!);
     expect(docs.createDocument).toHaveBeenCalledWith(null, false);
+    expect(nav.push).not.toHaveBeenCalled();
+  });
+
+  it("opens a Topic Starter on a topic address without router.replace", () => {
+    nav.pathname = "/vcx27/aff/aff-case/1ac-planless-ddi-2026-dkt";
+    const docs = makeDocs();
+    docsState.value = docs;
+    mount(<ReasonDocsSidebarPanels />);
+    click(button("Solar Aff"));
+    expect(docs.selectTopicDocument).toHaveBeenCalledWith(TOPICS[1]);
+    expect(nav.replace).not.toHaveBeenCalled();
     expect(nav.push).not.toHaveBeenCalled();
   });
 
