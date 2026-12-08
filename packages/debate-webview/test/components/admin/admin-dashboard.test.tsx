@@ -67,10 +67,10 @@ const SECTION_OF_TAB: Record<string, string> = {
   "Video library": "Videos",
   "Incomplete videos": "Videos",
   "YouTube sync": "Videos",
-  "Topic starters": "Content",
+  "Topic starters": "Debate cards",
   "Speech AI": "Videos",
-  "Reference text": "Content",
-  "Docs edits": "Content",
+  "Reference text": "Debate cards",
+  "Docs edits": "Debate cards",
   Duplicates: "Debate cards",
   "Card sources": "Debate cards",
   "URL Detection": "Debate cards",
@@ -152,10 +152,10 @@ describe("AdminDashboard", () => {
     expect(window.location.hash).toBe("#videos/queue");
     expect(button("Videos", nav()).getAttribute("aria-current")).toBe("page");
     expect(tab("Round queue").getAttribute("aria-selected")).toBe("true");
-    expect(sectionNames()).toEqual(["Videos", "Debate cards", "Content", "Users", "Customers", "Emails", "Config", "Backups"]);
+    expect(sectionNames()).toEqual(["Videos", "Debate cards", "Users", "Customers", "Emails", "Config", "Backups"]);
     expect(groups()).toEqual([
       { name: "Video", sections: ["Videos"] },
-      { name: "Debate specifics", sections: ["Debate cards", "Content"] },
+      { name: "Debate specifics", sections: ["Debate cards"] },
       { name: "General site admin", sections: ["Users", "Customers", "Emails", "Config", "Backups"] },
     ]);
 
@@ -366,11 +366,11 @@ describe("AdminDashboard", () => {
     mount(<AdminDashboard isAdmin={false} />);
     await flush();
     expect(document.querySelector("aside h1")).toBeNull();
-    expect(sectionNames()).toEqual(["Videos", "Content", "Users"]);
+    expect(sectionNames()).toEqual(["Videos", "Debate cards", "Users"]);
     expect(groups().map((group) => group.name)).toEqual(["Video", "Debate specifics", "General site admin"]);
     await clickAsync(button("Videos", nav()));
     expect(tabNames()).toEqual(["Round queue", "Video library", "Incomplete videos", "YouTube sync"]);
-    await clickAsync(button("Content", nav()));
+    await clickAsync(button("Debate cards", nav()));
     expect(tabNames()).toEqual(["Topic starters", "Reference text", "Docs edits"]);
     await clickAsync(button("Videos", nav()));
     expect(calls.some((c) => c.url.includes("/resync"))).toBe(false);
@@ -790,10 +790,14 @@ describe("AdminDashboard merged sections", () => {
     ["library", "#videos/library", "Video library"],
     ["incomplete", "#videos/incomplete", "Incomplete videos"],
     ["youtube", "#videos/youtube", "YouTube sync"],
-    ["topic-starters", "#content/topic-starters", "Topic starters"],
+    ["topic-starters", "#cards/topic-starters", "Topic starters"],
     ["speech-ai", "#videos/speech-ai", "Speech AI"],
-    ["reference-text", "#content/reference-text", "Reference text"],
-    ["docs-edits", "#content/docs-edits", "Docs edits"],
+    ["reference-text", "#cards/reference-text", "Reference text"],
+    ["docs-edits", "#cards/docs-edits", "Docs edits"],
+    ["content", "#cards/topic-starters", "Topic starters"],
+    ["content/topic-starters", "#cards/topic-starters", "Topic starters"],
+    ["content/reference-text", "#cards/reference-text", "Reference text"],
+    ["content/docs-edits", "#cards/docs-edits", "Docs edits"],
     ["cards", "#cards/duplicates", "Duplicates"],
     ["url-detection", "#cards/url-detection", "URL Detection"],
     ["imports", "#cards/imports", "Imports"],
@@ -938,7 +942,8 @@ describe("AdminDashboard merged sections", () => {
     expect(sectionNames()).not.toContain("Emails");
     expect(sectionNames()).not.toContain("Customers");
     expect(sectionNames()).not.toContain("Config");
-    expect(sectionNames()).not.toContain("Debate cards");
+    expect(sectionNames()).not.toContain("Content");
+    expect(sectionNames()).toContain("Debate cards");
     expect(bodyText()).not.toContain("SQL backup");
     expect(button("Videos", nav()).getAttribute("aria-current")).toBe("page");
   });
