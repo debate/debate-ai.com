@@ -1,8 +1,9 @@
 /**
  * @fileoverview Bundled Synergy Slayer MDX snapshot used to populate D1 when
- * the table is empty (first deploy / admin "Seed" button). Generated from
- * `packages/debate-help-docs/content/docs/journal/{critiques,critical-theory,
- * intrinsicness,activism,collective-consciousness}/**/*.mdx`.
+ * the table is empty (first deploy / admin "Seed" button). Generated from the
+ * journal MDX under packages/debate-help-docs/content/docs/journal/ (folders
+ * critiques, critical-theory, intrinsicness, activism,
+ * collective-consciousness).
  *
  * The JSON is loaded with a dynamic import so journal page views that only
  * read existing rows do not pull the ~1.5 MB snapshot into the isolate.
