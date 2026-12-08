@@ -321,14 +321,21 @@ const nextConfig = {
       // Board pages became sections of the one /journal page, which then moved them
       // to /journal/call-for-papers. Each old address (under /journal, the former
       // /docs/journal, and the older /docs/papers and /docs/publications) lands
-      // on its section there in a single hop.
-      ...["peer-review", "licensing", "fees", "editorial-board"].flatMap((section) =>
+      // on its section there in a single hop. Editorial Board no longer has a
+      // section (placeholder removed), so its old addresses land on the Call for
+      // Papers page itself.
+      ...["peer-review", "licensing", "fees"].flatMap((section) =>
         ["/journal", "/docs/journal", "/docs/papers", "/docs/publications"].map((base) => ({
           source: `${base}/${section}`,
           destination: `/journal/call-for-papers#${section}`,
           permanent: true,
         })),
       ),
+      ...["/journal", "/docs/journal", "/docs/papers", "/docs/publications"].map((base) => ({
+        source: `${base}/editorial-board`,
+        destination: "/journal/call-for-papers",
+        permanent: true,
+      })),
       ...Object.entries(JOURNAL_PAGES_MOVED).flatMap(([from, to]) => {
         const [paper, page] = from.split("/");
         return JOURNAL_PAPER_HOMES[paper].map((home) => ({
