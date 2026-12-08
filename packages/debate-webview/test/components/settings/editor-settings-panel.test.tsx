@@ -32,6 +32,7 @@ for (const name of [
   "SchoolArtSection",
   "PrivacySettingsSection",
   "McpServerSection",
+  "CoachingStylesSection",
 ]) {
   vi.doMock(`../../../src/components/settings/sections/${name}`, () => ({ [name]: () => <div data-testid={name} /> }))
 }
@@ -96,12 +97,20 @@ describe("EditorSettingsPanel", () => {
     expect([...host.querySelectorAll(".dai-settings-group")].map((g) => g.textContent)).toContain("Editor")
   })
 
-  it("opens Debate Account with passkeys, 2FA, API keys and the own AI key for ?category=account", async () => {
+  it("opens Debate Account with passkeys, 2FA, API keys, own AI key, team and school for ?category=account", async () => {
     search = "category=account"
     const host = await mount()
     expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Debate Account")
     const ids = [...host.querySelectorAll("[data-testid]")].map((el) => el.getAttribute("data-testid"))
-    expect(ids).toEqual(["PasskeysSection", "TwoFactorSection", "McpServerSection", "OwnAiKeySection"])
+    expect(ids).toEqual([
+      "PasskeysSection",
+      "TwoFactorSection",
+      "McpServerSection",
+      "OwnAiKeySection",
+      "my-team",
+      "TeamCoachingSection",
+      "my-school",
+    ])
   })
 
   it("sends the old ?category=mcp link to the API keys in Debate Account", async () => {
@@ -114,6 +123,8 @@ describe("EditorSettingsPanel", () => {
   it("no longer shows the own AI key in Interfaces", async () => {
     const host = await mount()
     expect(host.querySelector('[data-testid="OwnAiKeySection"]')).toBeNull()
+    expect(host.querySelector('[data-testid="my-team"]')).toBeNull()
+    expect(host.querySelector('[data-testid="my-school"]')).toBeNull()
   })
 
   it("renders the team and school claims inside Interfaces, without the editor's General rows", async () => {

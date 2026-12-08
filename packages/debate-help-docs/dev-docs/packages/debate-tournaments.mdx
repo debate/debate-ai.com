@@ -17,12 +17,20 @@ Pairings and results take optional host lookups (`lookupTeamRating`,
 `lookupJudgeParadigm` and `lookupJudgeProfile` on `<TournamentsApp>`, see
 `src/ui/enrichment.tsx`): the site passes rankings matches, a Tabroom paradigm search and its
 judge paradigm cache, so entries show logo, last names and rating and every judge opens a
-dialog with their paradigm and voting record. `@debate-ai/tournaments/paradigms` parses Tabroom's
+dialog with their paradigm and voting record. The elimination bracket's **Prediction** control
+(`BracketPredictionPanel`, odds in `src/ui/bracket-prediction.ts`) Monte Carlo–simulates
+remaining debates from those ratings — posted winners stay locked; unmatched teams get
+equal-odds treatment — and lists champion percents plus a predicted finishing order.
+`@debate-ai/tournaments/paradigms` parses Tabroom's
 paradigm and judging-record answers, and `fetchTabroomJudge` (in `/server`) reads them from
 Tabroom's API with a signed-in session. A judge's own hosted paradigm lives here as well: its
 types, Markdown rendering and browser calls (`@debate-ai/tournaments/judge-paradigms/*`) and the
 `/practice/paradigm` editor (`@debate-ai/tournaments/paradigm-editor`). The package itself still
 depends on no other `debate-*` package.
+
+Known gaps: Prediction uses a site-scale Elo logistic (not full Glicko-2 deviations or side
+effects from `@debate-ai/rankings`), and finishing places within the same exit round are broken
+by rating rather than a full place market.
 `scripts/sync-upstream.mjs` re-clones upstream and re-applies this package's patches and
 overlays, so upstream changes keep flowing in.
 
