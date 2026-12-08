@@ -62,6 +62,10 @@
  *   holding that footer — the app's compact account menu — so the user menu
  *   does not go away with the column. Like the rail it keeps its own width and
  *   everything measured from the left edge is measured from its right edge.
+ * - **The persistent video player docks here.** An empty mount under the
+ *   scrolling area (`#persistent-video-player-dock`) holds the persistent
+ *   video player while it is sidebar-docked, so its width follows the column.
+ *   The mount collapses when empty (`empty:hidden`).
  *
  * While a drag is in progress the library sets `pointer-events: none` on the
  * panels, so a same-origin frame in the content column cannot swallow the
@@ -85,6 +89,7 @@ import {
   prefersReducedMotion,
 } from "./sidebar-peek-animations"
 import type { JSAnimation } from "animejs"
+import { PERSISTENT_VIDEO_PLAYER_DOCK_ID } from "../../components/videos/player/player-sidebar-dock"
 
 /** localStorage key for the sidebar width the user last dragged to, in px. */
 export const SIDEBAR_WIDTH_KEY = "app-sidebar-width"
@@ -469,6 +474,13 @@ export function ResizableSidebarLayout({
           <div className={cn("flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3", sidebarClassName)}>
             {sidebar}
           </div>
+          {/* Persistent video player docks here when not popped out — width
+              tracks the column. Empty while the player is floating or closed. */}
+          <div
+            id={PERSISTENT_VIDEO_PLAYER_DOCK_ID}
+            data-persistent-video-player-dock
+            className="shrink-0 empty:hidden"
+          />
           <div className="flex shrink-0 items-center gap-1 border-t border-border/60 px-2 py-1.5">
             <div className="min-w-0 flex-1">{footer}</div>
             {/* While peeking, the same spot pins the column open instead. */}
