@@ -29,6 +29,7 @@ import {
   SCHOOL_STRENGTH_COMPONENTS,
   currentRankingSeasonYear,
   fetchSchoolSeasons,
+  formatSiteRating,
   schoolSeasonScores,
   schoolSeasonsFromEntries,
   type SchoolSeasonEvent,
@@ -100,7 +101,14 @@ function SeasonTooltip({ season }: { season: SchoolStrengthSeason }) {
       ))}
       {season.seasons.map(({ event, teams }) => (
         <div key={event} className="text-muted-foreground">
-          {EVENT_SHORT[event]}: {teams.map((team) => `#${team.rank} ${team.name}`).join(", ")}
+          {EVENT_SHORT[event]}:{" "}
+          {teams
+            .map((team) =>
+              typeof team.rating === "number"
+                ? `#${team.rank} ${team.name} (${formatSiteRating(team.rating)})`
+                : `#${team.rank} ${team.name}`,
+            )
+            .join(", ")}
         </div>
       ))}
     </div>
@@ -213,6 +221,12 @@ function SeasonHistoryList({
                   {teams.map((team) => (
                     <TeamEntry key={`${team.rank}-${team.name}`} href={teamHref({ school, name: team.name })}>
                       <span className="tabular-nums font-medium">#{team.rank}</span> {team.name}
+                      {typeof team.rating === "number" && (
+                        <span className="text-xs tabular-nums text-muted-foreground">
+                          {" "}
+                          · {formatSiteRating(team.rating)}
+                        </span>
+                      )}
                       {team.bids > 0 && (
                         <span className="text-xs text-muted-foreground">
                           {" "}

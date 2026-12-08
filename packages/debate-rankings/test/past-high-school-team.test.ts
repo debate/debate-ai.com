@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
+  enrichPastHighSchoolSeasonRatings,
   findPastHighSchoolTeam,
   pastHighSchoolSchoolKeys,
   pastHighSchoolTeamHandle,
@@ -11,11 +12,11 @@ const seasons = [
     year: 2019,
     event: "Policy" as const,
     teams: [
-      { rank: 4, fieldSize: 900, name: "Smith & Jones", bids: 3 },
+      { rank: 4, fieldSize: 900, name: "Smith & Jones", bids: 3, rating: 84 },
       { rank: 20, fieldSize: 900, name: "Lee & Park", bids: 1 },
     ],
   },
-  { year: 2021, event: "Policy" as const, teams: [{ rank: 2, fieldSize: 800, name: "Smith & Jones", bids: 5 }] },
+  { year: 2021, event: "Policy" as const, teams: [{ rank: 2, fieldSize: 800, name: "Smith & Jones", bids: 5, rating: 91 }] },
   { year: 2021, event: "Lincoln-Douglas" as const, teams: [{ rank: 9, fieldSize: 1200, name: "Ann Wu", bids: 2 }] },
 ];
 
@@ -46,11 +47,21 @@ describe("past high school teams", () => {
   it("collects every season the team was listed, newest first", () => {
     const team = findPastHighSchoolTeam(seasons, "st-mark-s-school-of-texas", "st-mark-s-school-of-texas-smith-jones");
     expect(team?.name).toBe("Smith & Jones");
-    expect(team?.seasons.map((s) => [s.year, s.rank, s.bids])).toEqual([
-      [2021, 2, 5],
-      [2019, 4, 3],
+    expect(team?.seasons.map((s) => [s.year, s.rank, s.bids, s.rating])).toEqual([
+      [2021, 2, 5, 91],
+      [2019, 4, 3, 84],
     ]);
     expect(findPastHighSchoolTeam(seasons, "st-mark-s-school-of-texas", "st-mark-s-school-of-texas-wu")?.seasons).toHaveLength(1);
     expect(findPastHighSchoolTeam(seasons, "st-mark-s-school-of-texas", "st-mark-s-school-of-texas-nobody")).toBeNull();
+  });
+
+  it("leaves seasons that already have a rating alone when enriching", async () => {
+    const spy = vi.spyOn(await import("../src/index"), "getDebateDataCached");
+    const rows = await enrichPastHighSchoolSeasonRatings([
+      { year: 2021, event: "Policy", rank: 2, fieldSize: 800, bids: 5, name: "Smith & Jones", rating: 91 },
+    ]);
+    expect(rows[0]?.rating).toBe(91);
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
   });
 });
