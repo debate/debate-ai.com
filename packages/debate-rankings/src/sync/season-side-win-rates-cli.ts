@@ -33,9 +33,12 @@ import {
 } from "../leaderboard/network/headToHeadSeasons"
 import type { TournamentCsvs } from "../leaderboard/network/headToHeadNetwork"
 import { currentSeasonYear } from "../leaderboard/leaderboardUtils"
+import npdlRankings from "../../data/npdl-rankings.json"
+import { matchEntryCodes, parliTeamId } from "../leaderboard/network/parliEntryCodes"
 import {
   extinctionMatcher,
   extinctionSeasonRanking,
+  npdlMatcher,
   readTournament,
   seasonTournaments,
   TabroomClient,
@@ -43,10 +46,13 @@ import {
   UPSTREAM_HISTORY,
   upstreamTournamentRead,
   type CachedResponse,
+  type ParliCodeMatching,
   type ResponseCache,
+  type TeamMatcher,
   type TournamentRead,
 } from "./head-to-head-history"
 import { getTabroomCookie } from "./sync-rankings-ndca"
+import type { NpdlSeasonRankings } from "./sync-npdl-rankings"
 import {
   computeSeasonSideWinRates,
   SIDE_WIN_RATE_FORMATS,
@@ -134,24 +140,35 @@ function upstreamSeason(season: number, format: HeadToHeadFormat): TournamentCsv
   return [...folders.values()].filter((f) => f.entries)
 }
 
+const parliCodes: ParliCodeMatching = { matchEntryCodes, parliTeamId }
+
+/** The season's ranking, or `null` when its source has none. */
+async function seasonMatcher(format: HeadToHeadFormat, season: number): Promise<TeamMatcher | null> {
+  if (format === "parli") {
+    const table = (npdlRankings as unknown as Record<string, NpdlSeasonRankings>)[headToHeadSeasonLabel(season)]
+    return table?.teams.length ? npdlMatcher(table.teams, parliCodes) : null
+  }
+  const entries = await extinctionSeasonRanking(client, format, season)
+  return entries.length ? extinctionMatcher(entries) : null
+}
+
 const summary: string[] = []
 
 for (const format of formats) {
   for (const season of seasons) {
     const label = `${HEAD_TO_HEAD_FORMAT_LABELS[format]} ${headToHeadSeasonLabel(season)}`
-    if (season >= current) {
+    if (season >= current && format !== "parli") {
       console.log(`${label}: current/future season — side rates come from the BT CSVs; skipped`)
       summary.push(`${label}: skipped (current season)`)
       continue
     }
     try {
-      const entries = await extinctionSeasonRanking(client, format, season)
-      if (!entries.length) {
-        console.log(`${label}: no Extinction.GG ranking; skipped`)
+      const matcher = await seasonMatcher(format, season)
+      if (!matcher) {
+        console.log(`${label}: no ranking; skipped`)
         summary.push(`${label}: no ranking`)
         continue
       }
-      const matcher = extinctionMatcher(entries)
       const reads: TournamentRead[] = []
       const sources: string[] = []
       const upstream = upstreamSeason(season, format)
