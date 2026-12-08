@@ -1,7 +1,6 @@
 /**
- * @fileoverview The revealed decision panel: overall decision, judges whose
- * side is unknown, and "?" when the round's result is unknown. Aff/Neg votes
- * sit under the watch-header team cards (see video-watch-page tests).
+ * @fileoverview The revealed decision panel: overall decision, Aff/Neg judges
+ * beside it (also under the watch-header team cards), and "?" when unknown.
  */
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -28,15 +27,15 @@ const known: RoundDecision = {
 };
 
 describe("WatchDecision", () => {
-  it("shows the winner and ballots; Aff/Neg judges live under the team cards", () => {
+  it("shows the winner, ballots, and judges under the Aff/Neg teams they voted for", () => {
     const html = render({ decision: known });
     expect(html).toContain("Harker LL (Aff)  2-1");
     expect(html).toContain("Results on College Debate Results");
-    // Named Aff/Neg votes are under the header team cards, not this panel.
-    expect(html).not.toContain("decision-judges-aff");
-    expect(html).not.toContain("decision-judges-neg");
-    expect(html).not.toContain("Ann Lee");
-    expect(html).not.toContain("Cy Diaz");
+    expect(html).toContain('data-testid="decision-judges-aff"');
+    expect(html).toContain('data-testid="decision-judges-neg"');
+    expect(html).toContain("Ann Lee");
+    expect(html).toContain("Bo Kim");
+    expect(html).toContain("Cy Diaz*");
   });
 
   it("shows ? for a round with no findable result", () => {
@@ -59,7 +58,7 @@ describe("WatchDecision", () => {
     );
   });
 
-  it("lists a judge whose side the ballots don't say, never under a team", () => {
+  it("lists a judge whose side the ballots don't say separately from Aff/Neg columns", () => {
     const html = render({
       decision: {
         ...known,
@@ -72,7 +71,7 @@ describe("WatchDecision", () => {
     expect(html).toContain('data-testid="decision-judges-unknown"');
     expect(html).toContain("Ann Lee");
     expect(html).toContain("side unknown");
-    // Named sides are under the team cards, not this panel.
-    expect(html).not.toContain("Bo Kim");
+    expect(html).toContain("Bo Kim");
+    expect(html).toContain('data-testid="decision-judges-neg"');
   });
 });

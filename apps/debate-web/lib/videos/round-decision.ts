@@ -88,17 +88,22 @@ const boolOrNull = (value: boolean | number | null | undefined): boolean | null 
   value === null || value === undefined ? null : Boolean(value);
 
 /**
- * Stored judges as the API returns them; their sides follow the winner, and
- * stay unnamed when the squirrels are unknown (`squirrels === null`).
+ * Stored judges as the API returns them; their sides follow the winner.
+ * Sides stay unnamed only when the squirrels column is unknown
+ * (`squirrels === null`) *and* the panel itself has no `*` markers — then
+ * guessing every vote as the winner's would be wrong. A panel that already
+ * stars its squirrels ("A, B*, C" or "*Lee") can name sides from those marks.
  */
 function storedJudges(
   judges: string | null | undefined,
   squirrels: string | null | undefined,
   affWin: boolean | null,
 ): RoundDecisionJudge[] {
-  return judgeVotes(judges, squirrels, affWin).map((vote) => ({
+  const votes = judgeVotes(judges, squirrels, affWin);
+  const sidesKnown = squirrels !== null || votes.some((vote) => vote.squirreled);
+  return votes.map((vote) => ({
     name: vote.name,
-    side: squirrels === null ? null : vote.side,
+    side: sidesKnown ? vote.side : null,
     squirreled: vote.squirreled,
   }));
 }
