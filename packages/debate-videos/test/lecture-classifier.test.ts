@@ -9,11 +9,15 @@ import { describe, expect, it } from "vitest"
 import {
   LECTURE_CATEGORIES,
   MOCK_TRIAL_LECTURE_CATEGORY,
+  MOCK_TRIAL_STYLE,
   NSDA_LECTURE_CATEGORY,
   classifyLecture,
   classifyRoundCollection,
+  forcedLectureCategory,
+  isAmtaChannel,
   isLectureCategory,
   isMockTrialChannel,
+  isMockTrialRound,
   isNsdaChannel,
   lectureCategoryForChannel,
 } from "../src/data/lecture-classifier"
@@ -74,6 +78,19 @@ describe("Mock Trial channel detection", () => {
     expect(classifyLecture("Hearsay objections", "", "Mock Trial Masterclass")).toBe("Mock Trial")
     expect(classifyLecture("Opening statement tips for mock trial", "", "OJEN")).toBe("Mock Trial")
     expect(classifyLecture("Hearsay objections", "", "Somebody Else")).toBe("Miscellaneous")
+  })
+
+  it("recognises AMTA and competitive courtroom rounds", () => {
+    expect(isAmtaChannel("American Mock Trial Association (AMTA)")).toBe(true)
+    expect(isMockTrialRound("OLT - R1 - Courtroom A", "American Mock Trial Association (AMTA)")).toBe(true)
+    expect(isMockTrialRound("One Last Time - Final Round", "American Mock Trial Association (AMTA)")).toBe(true)
+    expect(isMockTrialRound("One Last Time - Opening Ceremonies", "American Mock Trial Association (AMTA)")).toBe(false)
+    expect(isMockTrialRound("Opening statement tips for mock trial", "OJEN")).toBe(false)
+    expect(forcedLectureCategory("OLT - R3 - Courtroom S", "American Mock Trial Association (AMTA)")).toBeNull()
+    expect(classifyRoundCollection("OLT - R2 - Courtroom B", "American Mock Trial Association (AMTA)")).toBe(
+      MOCK_TRIAL_LECTURE_CATEGORY,
+    )
+    expect(MOCK_TRIAL_STYLE).toBe(10)
   })
 })
 

@@ -11,9 +11,12 @@ import {
 } from "@/lib/videos/video-autofill";
 import {
   isLectureCategory,
+  isMockTrialRound,
   LECTURE_CATEGORIES,
   LECTURE_CATEGORY_GUIDANCE,
   MISCELLANEOUS_CATEGORY,
+  MOCK_TRIAL_LECTURE_CATEGORY,
+  MOCK_TRIAL_STYLE,
   ruleLectureCategory,
 } from "@debate-ai/videos/src/data/lecture-classifier";
 import type { ProviderKey } from "@/lib/ai/provider-key";
@@ -35,10 +38,10 @@ const DETECT_PROMPT = `You catalogue YouTube videos for a competitive debate vid
 Given a video's title, channel and description, say what kind of video it is. Answer with a single JSON object and nothing else — no prose, no code fence — with exactly these keys:
 {"style": "", "category": ""}
 
-style: "policy", "pf" (Public Forum), "ld" (Lincoln-Douglas), "college" (NDT/CEDA/college policy), "wsd" (World Schools), "acc" (the ACC Debate Tournament), "parli" (parliamentary debate: NPDA, NPTE, APDA, high-school parli), "congress" (a recorded congressional debate round, not a lecture about it), "misc" (any other debate round format) when the video is a recorded debate round. "lecture" for anything else — lectures, drills, demo explanations, documentaries, advice.
+style: "policy", "pf" (Public Forum), "ld" (Lincoln-Douglas), "college" (NDT/CEDA/college policy), "wsd" (World Schools), "acc" (the ACC Debate Tournament), "parli" (parliamentary debate: NPDA, NPTE, APDA, high-school parli), "congress" (a recorded congressional debate round, not a lecture about it), "mock trial" (a competitive mock-trial courtroom round, e.g. AMTA), "misc" (any other debate round format) when the video is a recorded debate round. "lecture" for anything else — lectures, drills, demo explanations, documentaries, advice, and mock-trial practice/coaching videos.
 category: for a lecture, the single best category from the allowed list. For a round, "none". ${LECTURE_CATEGORY_GUIDANCE}
 
-Allowed values: style is one of "policy", "pf", "ld", "college", "wsd", "acc", "parli", "congress", "misc", "lecture". category is "none" or one of: ${LECTURE_CATEGORIES.map((c) => `"${c}"`).join(", ")}.
+Allowed values: style is one of "policy", "pf", "ld", "college", "wsd", "acc", "parli", "congress", "mock trial", "misc", "lecture". category is "none" or one of: ${LECTURE_CATEGORIES.map((c) => `"${c}"`).join(", ")}.
 
 Use only what the text says. Leave a field empty rather than guess.`;
 
@@ -63,6 +66,13 @@ const DETECT_TIMEOUT_MS = 20_000;
  * nor the model can place goes to Miscellaneous rather than staying unfiled.
  */
 async function detectOne(db: DB, keys: ProviderKey[], video: QueueVideo): Promise<{ style: number | null; category: string | null }> {
+  if (isMockTrialRound(video.title, video.channel)) {
+    await db
+      .update(youtubeRoundVideos)
+      .set({ style: MOCK_TRIAL_STYLE, category: MOCK_TRIAL_LECTURE_CATEGORY, updatedAt: new Date() })
+      .where(eq(youtubeRoundVideos.id, video.id));
+    return { style: MOCK_TRIAL_STYLE, category: MOCK_TRIAL_LECTURE_CATEGORY };
+  }
   const forced = ruleLectureCategory(video.title, video.description, video.channel);
   if (forced && video.style == null) {
     await db

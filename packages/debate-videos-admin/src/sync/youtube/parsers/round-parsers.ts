@@ -2,10 +2,13 @@
  * Parsers for extracting metadata from debate round titles and descriptions
  */
 
+import { isMockTrialRound, MOCK_TRIAL_STYLE } from "@debate-ai/videos/src/data/lecture-classifier";
 import { stripTournamentYear } from "@debate-ai/videos/src/data/video-rows";
 
 export function parseDebateStyle(title: string, channel?: string): number {
   const t = title.toLowerCase();
+  // Competitive mock trial (AMTA courtroom rounds) before every debate format.
+  if (isMockTrialRound(title, channel)) return MOCK_TRIAL_STYLE;
   // College tournaments whose titles name no format keyword
   if (/\bdartmouth\s+(rr|round\s*robin)\b/i.test(t)) return 4;
   // Congressional debate before the policy keywords, so a Congress round
