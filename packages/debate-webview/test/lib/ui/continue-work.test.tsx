@@ -87,7 +87,7 @@ describe("ContinueWorkStrip", () => {
     expect(renderToStaticMarkup(<ContinueWorkStrip items={[]} />)).toBe("");
   });
 
-  it("renders one linked tile per item with its kind, title and age", () => {
+  it("renders one linked tile per item with its kind and title", () => {
     const html = renderToStaticMarkup(<ContinueWorkStrip items={ITEMS} now={NOW} />);
     // The section is named for screen readers only; there is no visible label or heading.
     expect(html).toContain('aria-label="Continue where you left off"');
@@ -96,8 +96,10 @@ describe("ContinueWorkStrip", () => {
     expect(html).toContain('href="/debate?flowId=7"');
     expect(html).toContain('href="/reason-editor?doc=3"');
     expect(html).toContain(recentKindLabel("flows"));
-    expect(html).toContain("5 min ago");
-    expect(html).toContain("2 days ago");
+    expect(html).toContain("Octas flow");
+    expect(html).toContain("Aff case");
+    expect(html).not.toContain("5 min ago");
+    expect(html).not.toContain("2 days ago");
   });
 
   it("auto-scrolls tiles in a marquee (children drawn twice for the loop)", () => {
