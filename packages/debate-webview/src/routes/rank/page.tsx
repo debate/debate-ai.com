@@ -1,6 +1,10 @@
 import { Suspense } from "react"
-import { HeadToHeadVideosProvider, LeaderboardPanel } from "@debate-ai/rankings/leaderboard"
-import { HeadToHeadVideos } from "@debate-ai/videos"
+import {
+  GoatLegendsBannerProvider,
+  HeadToHeadVideosProvider,
+  LeaderboardPanel,
+} from "@debate-ai/rankings/leaderboard"
+import { GoatSparklesHeading, HeadToHeadVideos } from "@debate-ai/videos"
 import { RecordToolVisit } from "../../components/tools/favorites/RecordToolVisit"
 
 /**
@@ -8,6 +12,8 @@ import { RecordToolVisit } from "../../components/tools/favorites/RecordToolVisi
  * (back link, Docs, "Training tool" eyebrow, page title) so the leaderboard
  * filters and tables are the first thing on the page. The page is locked to
  * the viewport height so the filter bar stays put while the rankings scroll.
+ * The All time listings get the All Time Greatest Legends banner from videos
+ * through {@link GoatLegendsBannerProvider}.
  */
 export default function RankPage() {
   return (
@@ -16,7 +22,9 @@ export default function RankPage() {
         <RecordToolVisit href="/rank" />
         <Suspense>
           <HeadToHeadVideosProvider component={HeadToHeadVideos}>
-            <LeaderboardPanel />
+            <GoatLegendsBannerProvider component={GoatSparklesHeading}>
+              <LeaderboardPanel />
+            </GoatLegendsBannerProvider>
           </HeadToHeadVideosProvider>
         </Suspense>
       </div>

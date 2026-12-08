@@ -165,6 +165,14 @@ API gives one for a private playlist the viewer doesn't own too) or `error`; `de
 fetched (`isSharedPlaylistId`). Tests: `test/shared-playlist.test.tsx`, and `debate-webview`'s
 `test/routes/_client/shared-playlist-route.test.tsx`.
 
+## All Time Greatest Legends banner
+
+`GoatSparklesHeading` (`src/components/navigation/category-gallery/`) is the All Time
+Greatest Legends banner (trophy, College/HS Policy/Forum/Individual All time links, scrolling
+legends ticker). It mounts on the rankings All time listings through
+`GoatLegendsBannerProvider` in `@debate-ai/rankings/leaderboard` — not on the video Hall of
+Fame (`/videos/goat`). Known gaps: Parli All time does not show it.
+
 ## Package layout
 
 Logic lives under `src/`, grouped by role; tests live under `test/`.
