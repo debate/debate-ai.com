@@ -6,11 +6,11 @@ const root = import.meta.dirname.replace(/\/test$/, "")
 const read = (rel: string) => readFileSync(join(root, rel), "utf8")
 
 const COVER_PAGES = [
-  "content/docs/journal/synergy-slayer-critiques/index.mdx",
-  "content/docs/journal/synergy-slayer-critical-theory/index.mdx",
-  "content/docs/journal/synergy-slayer-intrinsicness/index.mdx",
-  "content/docs/journal/synergy-slayer-activism/index.mdx",
-  "content/docs/journal/synergy-slayer-collective-consciousness/index.mdx",
+  "content/docs/journal/critiques/index.mdx",
+  "content/docs/journal/critical-theory/index.mdx",
+  "content/docs/journal/intrinsicness/index.mdx",
+  "content/docs/journal/activism/index.mdx",
+  "content/docs/journal/collective-consciousness/index.mdx",
 ]
 
 describe("journal figure sizes", () => {
