@@ -91,13 +91,14 @@ import {
   CARDS_CAPABILITIES,
   CARDS_DOIS,
   CARDS_OVERVIEW,
-  CARDS_TITLE,
   CARDS_VISION,
 } from "./cards-vision";
 
 /**
- * A glyph per category, so a section is identifiable before its heading is
- * read. Keyed by the same slugs `FEATURE_CATEGORY_LABELS` uses.
+ * A glyph per category for the sidebar / tab strip. Keyed by the same slugs
+ * `FEATURE_CATEGORY_LABELS` uses. Category panels themselves no longer repeat
+ * the icon + title + description header — the selected tab already names the
+ * destination.
  */
 const CATEGORY_ICONS: Record<FeatureCategory, ComponentType<{ className?: string }>> = {
   workspaces: LayoutGrid,
@@ -604,7 +605,6 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
   const activeSection = showCards
     ? undefined
     : (sections.find((section) => section.category === requestedTab) ?? sections[0]);
-  const ActiveIcon = activeSection ? CATEGORY_ICONS[activeSection.category] : LayoutGrid;
   const tabCount = sections.length + (cardsEnabled ? 1 : 0);
 
   const tabItems = [
@@ -998,15 +998,6 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
             data-testid={`features-tabpanel-${CARDS_TAB}`}
             className="scroll-mt-20"
           >
-            <Reveal className="mx-auto mb-8 max-w-2xl text-center">
-              <span className="da-accent-fill mb-4 inline-flex size-10 items-center justify-center rounded-xl">
-                <Sparkles className="size-5" />
-              </span>
-              <h2 className="text-2xl font-semibold tracking-tight text-balance text-foreground">
-                {CARDS_TITLE}
-              </h2>
-            </Reveal>
-
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Reveal>
                 <SpotlightCard className="h-full">
@@ -1063,21 +1054,10 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
             aria-labelledby={
               tabCount > 1 ? `features-tab-${activeSection.category}` : undefined
             }
+            aria-label={tabCount > 1 ? undefined : activeSection.label}
             data-testid={`features-tabpanel-${activeSection.category}`}
             className="scroll-mt-20"
           >
-            <Reveal className="mx-auto mb-8 max-w-2xl text-center">
-              <span className="da-accent-fill mb-4 inline-flex size-10 items-center justify-center rounded-xl">
-                <ActiveIcon className="size-5" />
-              </span>
-              <h2 className="text-2xl font-semibold tracking-tight text-balance text-foreground">
-                {activeSection.label}
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-pretty text-muted-foreground">
-                {activeSection.description}
-              </p>
-            </Reveal>
-
             {activeSection.ungroupedEntries.length > 0
               ? renderCards(activeSection.ungroupedEntries)
               : null}

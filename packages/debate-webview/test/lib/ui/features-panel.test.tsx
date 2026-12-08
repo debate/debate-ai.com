@@ -169,8 +169,10 @@ describe("FeaturesPanel", () => {
     const single = renderToStaticMarkup(<FeaturesPanel entries={[entry]} cards={false} />);
     expect(single).toContain("Contribution Leaderboard");
     expect(single).toContain(entry.description);
-    // Category label stays in the section heading, not on the card.
-    expect(single).toMatch(/<h2[^>]*>Recognition &amp; Progress<\/h2>/);
+    // Sidebar destinations omit the icon + title + description section header;
+    // the category name is only on the tab (or aria-label when there is one panel).
+    expect(single).not.toMatch(/<h2[^>]*>Recognition &amp; Progress<\/h2>/);
+    expect(single).toContain('aria-label="Recognition &amp; Progress"');
     const cardStart = single.indexOf("Contribution Leaderboard");
     const cardRegion = single.slice(Math.max(0, cardStart - 200), cardStart);
     expect(cardRegion).not.toContain("Recognition &amp; Progress");
@@ -178,6 +180,21 @@ describe("FeaturesPanel", () => {
     expect(cardRegion).not.toContain(">score<");
     expect(single).not.toMatch(/da-chip[^>]*>ranking</);
     expect(single).not.toMatch(/da-chip[^>]*>score</);
+  });
+
+  it("hides the icon + title + description header on every homepage sidebar destination", () => {
+    const documents = APP_FEATURES.filter((feature) => feature.category === "documents");
+    const single = renderToStaticMarkup(<FeaturesPanel entries={documents} cards={false} />);
+    expect(single).toContain('data-testid="features-tabpanel-documents"');
+    expect(single).not.toMatch(/<h2[^>]*>Documents<\/h2>/);
+    expect(single).not.toContain(
+      "Research documents, the card editor, speech docs, and the shared Google Drive folder of PDF guides.",
+    );
+    expect(single).not.toContain("da-accent-fill");
+
+    expect(html).toContain('data-testid="features-tabpanel-cards"');
+    expect(html).not.toContain("Crowdsourced Annotated Research for Debating Solutions (CARDS)");
+    expect(html).not.toMatch(/<h2[^>]*>Crowdsourced Annotated Research/);
   });
 
   it("shows the root README's banner, badges and workspace screenshots", () => {
@@ -211,7 +228,6 @@ describe("FeaturesPanel", () => {
     expect(html).toContain('id="cards-vision"');
     expect(html).toContain("Overview");
     expect(html).toContain("Features &amp; Capabilities");
-    expect(html).toContain("Crowdsourced Annotated Research for Debating Solutions (CARDS)");
     expect(html).toContain("war of warrants");
     for (const point of CARDS_VISION) {
       // Static markup escapes "&" as "&amp;".

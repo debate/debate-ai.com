@@ -225,6 +225,12 @@ address, such as **/rank/VCX** for Policy or **/rank/PARLI** for Parli, and
 come from Tabroom results and openCaselist; see
 [How Team Ratings Are Computed](/docs/features/ai-coach#bradley-terry-debate-rankings).
 
+- **Class year on team pages:** each HS debater shows an inferred year in school
+  — **F** Freshman, **P** Sophomore, **J** Junior, **S** Senior — from how many
+  prior rankings seasons they appear in (and Tabroom graduation year when known).
+  Admins can fill every current-season debater from **Admin → Imports → Infer
+  debater class years**.
+
 - **Division tables:** rank, places moved since last month's rankings (or the last available; blank when none is saved or the team was not ranked then), rating (0–10, with a plain-text Elite mark at 6.0 and Top, Legend and Perfect 10 badges at 7.5, 9.0 and 10.0), TOC bids, aff and
   neg win rates. Click any header to sort; the ⓘ explains each number.
 - **Schools tab:** schools ranked by a **Balanced** score that favors a
@@ -246,9 +252,11 @@ come from Tabroom results and openCaselist; see
   for College Policy and, for each high school event, the top 100 programs
   of all time by the same program points as the Top 20 chart and school
   pages. The high school team lists use the college list's weights, so
-  college counts for more: each debater's own NDT points in full, plus high
-  school finishes at half the college list's high school points (a TOC title
-  is 10 to an NDT title's 30) and 0.6× before 2000.
+  college counts for more: each debater's own verified college NDT points
+  (or a participation point when College Debate Results lists them), never a
+  partner placeholder, plus high school finishes at half the college list's
+  high school points (a TOC title is 10 to an NDT title's 30) and 0.6× before
+  2000.
   The link keeps it (`?season=all-time`).
 - **Event tabs:** College Policy, then HS Policy, Forum, Individual, then
   Parli.
@@ -375,6 +383,7 @@ that fill in the debaters.
 | **Invited to collaborate on a file** | A contact shares a card or document with you |
 | **Invited to a debate** | Someone adds your email to a round and you don't have an account yet |
 | **Welcome** | An admin sends it to a list of addresses |
+| **Welcome + digest** | An admin sends welcome tools plus tip rounds and top files to a list |
 | **Coach features** | Written, not sent automatically yet |
 
 Registered users invited to a round get an in-app notification instead.

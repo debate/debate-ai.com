@@ -64,14 +64,14 @@ const DEFAULT_PREMADES: PremadeTemplate[] = [
 
 /**
  * Compose and send: write and save a template (subject and body, starting from
- * the Welcome email if you like, with a preview), or pick a premade Welcome /
- * Welcome + digest template, then pick a saved list and a provider. Sending
- * asks for confirmation with the recipient count, goes out in batches with
- * progress, and ends with each address's result.
+ * Welcome or Welcome + digest if you like, with a preview), or pick a premade
+ * Welcome / Welcome + digest template, then pick a saved list and a provider.
+ * Sending asks for confirmation with the recipient count, goes out in batches
+ * with progress, and ends with each address's result.
  */
 export function EmailComposePanel() {
   const [templates, setTemplates] = useState<SavedTemplate[]>([]);
-  const [starter, setStarter] = useState<Starter | null>(null);
+  const [starters, setStarters] = useState<Starter[]>([]);
   const [premades, setPremades] = useState<PremadeTemplate[]>(DEFAULT_PREMADES);
   const [lists, setLists] = useState<EmailListSummary[]>([]);
   const [providers, setProviders] = useState<ProviderInfo | null>(null);
@@ -108,12 +108,18 @@ export function EmailComposePanel() {
 
   const load = useCallback(async () => {
     const [templateData, listData, campaignData] = await Promise.all([
-      adminEmailApi<{ templates: SavedTemplate[]; starter: Starter }>("/api/admin/emails/templates"),
+      adminEmailApi<{ templates: SavedTemplate[]; starter?: Starter; starters?: Starter[] }>("/api/admin/emails/templates"),
       adminEmailApi<{ lists: EmailListSummary[] }>("/api/admin/emails/lists"),
       adminEmailApi<{ providers: ProviderInfo; premades?: PremadeTemplate[] }>("/api/admin/emails/campaign"),
     ]);
     setTemplates(templateData.templates);
-    setStarter(templateData.starter);
+    setStarters(
+      templateData.starters?.length
+        ? templateData.starters
+        : templateData.starter
+          ? [templateData.starter]
+          : [],
+    );
     if (campaignData.premades?.length) setPremades(campaignData.premades);
     setLists(listData.lists);
     setProviders(campaignData.providers);
@@ -182,10 +188,9 @@ export function EmailComposePanel() {
     }
   };
 
-  const startFromWelcome = () => {
-    if (!starter) return;
+  const startFrom = (starter: Starter) => {
     open(null);
-    setName("Welcome (copy)");
+    setName(`${starter.name} (copy)`);
     setSubject(starter.subject);
     setBody(starter.body);
   };
@@ -308,9 +313,16 @@ export function EmailComposePanel() {
           <Button size="sm" variant="outline" onClick={() => open(null)}>
             New template
           </Button>
-          <Button size="sm" variant="outline" onClick={startFromWelcome} disabled={!starter}>
-            Start from Welcome email
-          </Button>
+          {starters.map((starter) => (
+            <Button
+              key={starter.name}
+              size="sm"
+              variant="outline"
+              onClick={() => startFrom(starter)}
+            >
+              Start from {starter.name} email
+            </Button>
+          ))}
           {templates.length === 0 && <p className="text-muted-foreground text-sm">No saved templates yet.</p>}
           {templates.map((template) => (
             <button
