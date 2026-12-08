@@ -26,6 +26,7 @@ import {
 } from "../../src/ui/primitives/card";
 import { Input } from "../../src/ui/primitives/input";
 import { Label } from "../../src/ui/primitives/label";
+import { Skeleton } from "../../src/ui/primitives/skeleton";
 
 describe("Button", () => {
   it("renders a button carrying its slot hook", () => {
@@ -159,6 +160,17 @@ describe("Card", () => {
     );
     expect(html).toContain("ring-1");
     expect(html).toContain("p-0");
+  });
+});
+
+describe("Skeleton", () => {
+  it("renders a div carrying its slot hook and pulse classes", () => {
+    const html = renderToStaticMarkup(<Skeleton className="h-4 w-12" />);
+    expect(html).toContain("<div");
+    expect(html).toContain('data-slot="skeleton"');
+    expect(html).toContain("motion-safe:animate-pulse");
+    expect(html).toContain("h-4");
+    expect(html).toContain("w-12");
   });
 });
 
