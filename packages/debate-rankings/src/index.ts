@@ -176,6 +176,7 @@ export {
   HS_ALL_TIME_SCHOOLS,
   buildHsAllTimeSchools,
   buildHsDecadeSchools,
+  buildHsLast3Schools,
   buildHsEliteSchools,
   fetchSchoolElite,
   hsEliteAccomplishments,
@@ -185,6 +186,22 @@ export {
   type HsProgramStrength,
   type SchoolEliteResponse,
 } from "./school-elite";
+export {
+  PROGRAM_MOMENTUM_MIN_YEARS,
+  PROGRAM_MOMENTUM_FAST_SPAN,
+  PROGRAM_MOMENTUM_BASELINE_WINDOWS,
+  PROGRAM_MOMENTUM_GAP_STEP,
+  PROGRAM_MOMENTUM_GAP_CAP,
+  emaSeries,
+  expandingMean,
+  rollingMean,
+  momentumGapToPoints,
+  yearlyStrengthShares,
+  programMomentumFromSeries,
+  latestProgramMomentum,
+  formatProgramMomentum,
+  type ProgramMomentum,
+} from "./program-momentum";
 export {
   COLLEGE_HISTORY_FIRST_YEAR,
   COLLEGE_HISTORY_LAST_YEAR,
