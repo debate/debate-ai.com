@@ -212,7 +212,7 @@ describe("EditorSettingsPanel interactions", () => {
   it("follows a changed ?category= under a mounted panel", async () => {
     const { EditorSettingsPanel } = await import("../../../src/components/settings/EditorSettingsPanel")
     const host = await mount()
-    expect(selected(host)).toBe("General")
+    expect(selected(host)).toBe("Interfaces")
     state.search = "category=privacy"
     const root = roots[0]
     await act(async () => root.render(<EditorSettingsPanel />))
