@@ -118,6 +118,8 @@ import { useVideoState } from "../../hooks/useVideoState"
 import { useDecisionReveal } from "../../hooks/useDecisionReveal"
 import { useRoundDecision } from "../../hooks/useRoundDecision"
 import { WatchDecision } from "../../components/videos/watch/WatchDecision"
+import { SIDE_TEXT } from "../../components/videos/watch/JudgeVotes"
+import type { RoundDecisionJudge } from "../../lib/round-decision"
 import { useVideoFeed, useVideoMeta } from "../../hooks/useVideoFeed"
 import {
   sendYouTubeCommand,
@@ -182,26 +184,54 @@ const RELATED_SEARCH_PAGE_SIZE = 40
 function TeamWithArgument({
   argument,
   side,
+  judges,
   children,
 }: {
   argument?: string | null
   side: "aff" | "neg"
+  /** Judges who voted this side; shown under the Aff/Neg team card after Reveal. */
+  judges?: RoundDecisionJudge[]
   children: React.ReactNode
 }) {
   const label = argument?.trim()
-  if (!label) return <>{children}</>
+  const sideJudges = judges ?? []
+  if (!label && sideJudges.length === 0) return <>{children}</>
   return (
     <span className="inline-flex max-w-[16rem] flex-col items-start gap-0.5">
       {children}
-      <span
-        title={`${side === "aff" ? "1AC" : "2NR"}: ${label}`}
-        className={cn(
-          "text-xs font-medium leading-tight",
-          side === "aff" ? "text-blue-700 dark:text-blue-300" : "text-red-700 dark:text-red-300",
-        )}
-      >
-        <ArgumentLabels text={label} />
-      </span>
+      {label ? (
+        <span
+          title={`${side === "aff" ? "1AC" : "2NR"}: ${label}`}
+          className={cn(
+            "text-xs font-medium leading-tight",
+            side === "aff" ? "text-blue-700 dark:text-blue-300" : "text-red-700 dark:text-red-300",
+          )}
+        >
+          <ArgumentLabels text={label} />
+        </span>
+      ) : null}
+      {sideJudges.length > 0 ? (
+        <ul
+          className="flex flex-col gap-0.5 text-xs font-medium leading-tight"
+          aria-label={`Judges who voted ${side === "aff" ? "Aff" : "Neg"}`}
+          data-testid={`team-card-judges-${side}`}
+        >
+          {sideJudges.map((judge, index) => (
+            <li
+              key={`${judge.name}-${index}`}
+              className={SIDE_TEXT[side]}
+              title={
+                judge.squirreled
+                  ? `Voted ${side === "aff" ? "Aff" : "Neg"} (squirreled)`
+                  : `Voted ${side === "aff" ? "Aff" : "Neg"}`
+              }
+            >
+              {judge.name}
+              {judge.squirreled ? "*" : ""}
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </span>
   )
 }
@@ -368,6 +398,14 @@ export function VideoWatchPage({
   const roundDecision = useRoundDecision(videoId, decisionRevealed && isRound)
   // The winner the gold border marks: the video's own, else the looked-up one.
   const winnerAffWin = typeof affWin === "boolean" ? affWin : roundDecision.decision.affWin
+  // After Reveal, list each judge under the Aff/Neg team card they voted for.
+  const judgesBySide = useMemo(() => {
+    const judges = roundDecision.decision.judges
+    return {
+      aff: judges.filter((judge) => judge.side === "aff"),
+      neg: judges.filter((judge) => judge.side === "neg"),
+    }
+  }, [roundDecision.decision.judges])
   const { counts, meta: videoLibraryMeta } = useVideoMeta()
 
   // The search box above the related videos swaps the list under the player
@@ -1264,7 +1302,11 @@ export function VideoWatchPage({
                     Each team's argument (the 1AC for aff, the 2NR for neg)
                     sits in small type right under its name. */}
                 {affTeam && (
-                  <TeamWithArgument argument={arg1AC} side="aff">
+                  <TeamWithArgument
+                    argument={arg1AC}
+                    side="aff"
+                    judges={decisionRevealed ? judgesBySide.aff : undefined}
+                  >
                     <TeamNameLink
                       team={affTeam}
                       ranking={affRanking}
@@ -1283,7 +1325,11 @@ export function VideoWatchPage({
                   </TeamWithArgument>
                 )}
                 {negTeam && (
-                  <TeamWithArgument argument={arg2NR} side="neg">
+                  <TeamWithArgument
+                    argument={arg2NR}
+                    side="neg"
+                    judges={decisionRevealed ? judgesBySide.neg : undefined}
+                  >
                     <TeamNameLink
                       team={negTeam}
                       ranking={negRanking}
