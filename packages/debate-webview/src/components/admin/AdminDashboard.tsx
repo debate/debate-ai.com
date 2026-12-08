@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ComponentType } from "react";
-import { BookOpen, CreditCard, Database, FileSearch, FileSliders, Film, FolderTree, Mail, Users } from "lucide-react";
+import { BookOpen, CreditCard, Database, FileSearch, FileSliders, Film, Mail, Users } from "lucide-react";
 import { cn } from "../../ui/lib/utils";
 import { Button } from "../../ui/primitives/button";
 import { Input } from "../../ui/primitives/input";
@@ -77,12 +77,12 @@ interface Overview { stats: { users: number; sessions: number; files: number; pu
  * The admin page. Admins (ADMIN_EMAIL / ADMIN_EMAILS) see everything;
  * moderators see only the content sections — under Videos the video library,
  * video reports, the round-video queue and the YouTube channel sync (the round
- * resync and the subscribed channels), under Content Topic starters and
- * Reference text, plus, under Users, school
+ * resync and the subscribed channels), under Debate cards Topic starters,
+ * Reference text and Docs edits, plus, under Users, school
  * claims — the only part of Users a moderator sees.
  */
 type AdminTabKey = "users" | "library" | "incomplete" | "queue" | "topic-starters" | "speech-ai" | "youtube" | "sources" | "duplicates" | "imports" | "url-detection" | "backups" | "emails" | "buyers" | "deletion-requests" | "feedback" | "tournament-registrations" | "reference-text" | "docs-edits" | "school-directory" | "service-logins" | "environment" | "site" | "stripe" | "api-limits" | "rate-limits";
-type AdminSectionKey = "videos" | "content" | "cards" | "customers" | "school-directory" | "backups" | "config" | "users" | "emails";
+type AdminSectionKey = "videos" | "cards" | "customers" | "school-directory" | "backups" | "config" | "users" | "emails";
 
 interface AdminTab {
   key: AdminTabKey;
@@ -140,14 +140,6 @@ const ADMIN_SECTIONS: AdminSection[] = [
       { key: "url-detection", name: "URL Detection", description: "View URLs detected by the browser extension from pages users visit", adminOnly: true },
       { key: "imports", name: "Imports", description: "Parquet shards, openCaselist scrape, Tabroom history, Aff/Neg/Elim win-rate sync, HS class-year inference, full-debate reconstruct and card import", adminOnly: true },
       { key: "service-logins", name: "Service logins", description: "The Tabroom and openCaselist accounts the site signs in as: saved encrypted, signed in again only when a session is rejected", adminOnly: true },
-    ],
-  },
-  {
-    key: "content",
-    name: "Content",
-    group: "debate",
-    icon: FolderTree,
-    tabs: [
       { key: "topic-starters", name: "Topic starters", description: "The public topic starter files, readers' edits and submissions waiting on approval, and the openCaselist sync", adminOnly: false },
       { key: "reference-text", name: "Reference text", description: "Card text readers suggested for journal References entries with a red X or an ellipsis, to approve, dismiss or delete", adminOnly: false },
       { key: "docs-edits", name: "Docs edits", description: "Page text readers suggested from the docs toolbar Edit button, to approve, dismiss or delete", adminOnly: false },
@@ -247,6 +239,12 @@ function parseAdminHash(hash: string): AdminTabKey | null {
   if (hash === "settings/service-logins") return "service-logins";
   if (hash === "settings" || hash === "settings/environment") return "environment";
   if (hash === "settings/backups") return "backups";
+  // Content used to be its own sidebar section; keep old /admin#content/… links.
+  if (hash === "content" || hash.startsWith("content/")) {
+    const tabKey = hash.slice("content/".length);
+    if (!tabKey || hash === "content") return "topic-starters";
+    return ALL_ADMIN_TABS.find((candidate) => candidate.key === tabKey)?.key ?? "topic-starters";
+  }
   const [first, second] = hash.split("/");
   if (second) {
     const section = ADMIN_SECTIONS.find((candidate) => candidate.key === first);

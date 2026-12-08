@@ -133,14 +133,12 @@ function SeasonsTable({ team }: { team: PastTeamProfile }) {
             {team.seasons.map(({ season, entry }) => (
               <TableRow key={season}>
                 <TableCell>
-                  <a
+                  <Link
                     href={collegeHistorySourceUrl(season)}
-                    target="_blank"
-                    rel="noreferrer"
                     className="tabular-nums text-primary hover:underline"
                   >
                     {seasonLabel(String(season))}
-                  </a>
+                  </Link>
                 </TableCell>
                 <TableCell>{entry.name}</TableCell>
                 <TableCell className="text-right tabular-nums">#{entry.rank}</TableCell>
