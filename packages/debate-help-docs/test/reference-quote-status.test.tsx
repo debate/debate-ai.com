@@ -95,7 +95,7 @@ describe("ReferenceQuoteStatus icons", () => {
   });
 
   it("keeps the legend out of every References page", () => {
-    const journal = join(__dirname, "..", "content", "journal");
+    const journal = join(__dirname, "..", "content", "docs", "journal");
     const pages = readdirSync(journal)
       .map((dir) => join(journal, dir, "references.mdx"))
       .filter((file) => {

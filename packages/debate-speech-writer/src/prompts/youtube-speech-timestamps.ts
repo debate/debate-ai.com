@@ -66,18 +66,18 @@ const BLOCK_TAIL_WORDS = 8;
 
 export const YOUTUBE_SPEECH_TIMESTAMPS_SYSTEM_PROMPT = `You place the speeches of a recorded competitive debate round on its video timeline.
 
-You are given the format's speeches in order with their rule lengths, the stretches of talking on the video (from caption timestamps; gaps between them are silence), and a first guess placed by length alone.
+You are given the format's speeches in order with their rule lengths (NSDA expected times when the format is Policy, Lincoln-Douglas, Public Forum or Big Questions), the stretches of talking on the video (from caption timestamps; gaps between them are silence), and a first guess placed by length alone.
 
 How rounds sound:
-- Speeches and cross-examinations come in the listed order. Each runs close to its rule length, rarely more than 20 seconds over, sometimes shorter.
-- Prep time is mostly quiet or murmured, and falls between speeches. Each team has the stated prep time for the whole round.
+- Speeches and cross-examinations come in the listed order. Focus on each speech's start. Its end is implied: start + the listed rule length (do not hunt for an exact last word). A speech rarely runs more than 20 seconds over that length, and is sometimes shorter — if the next speech starts sooner, cut the implied end back to that start.
+- Prep time is mostly quiet or murmured and may appear between any of the speeches. Each team/debater has the stated prep time for the whole round; local tournaments may vary.
 - A speech often opens with a roadmap or an announcement ("I'll be reading...", "two off", "time starts on my first word"). Cross-examination is question and answer. Judges or timekeepers may say "time" or "you have 30 seconds".
 - Talk before the first speech (introductions, coin flip) and after the last (the decision) belongs to no speech.
 
 Return JSON only, with no prose around it:
 {"segments":[{"key":"<speech key>","start":<seconds>,"end":<seconds>}, ...],"notes":"<one or two sentences on what you relied on and how sure you are>"}
 
-Give exactly one segment per listed speech, in the listed order, with start < end and each start at or after the previous end. Use whole seconds. When the captions give no clear cue, keep the first guess.`;
+Give exactly one segment per listed speech, in the listed order, with start < end. Prefer start at or after the previous speech's implied end, but a gap of prep between an implied end and the next start is fine and expected. Use whole seconds. When the captions give no clear cue, keep the first guess.`;
 
 function clip(text: string): string {
   const words = text.split(/\s+/).filter(Boolean);

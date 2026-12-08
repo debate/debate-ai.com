@@ -138,12 +138,11 @@ describe("StatisticsPage", () => {
     );
     expect(html).toContain("xl:grid-cols-4");
   });
-  it("closes the page with the championship side bias section, below the youtube charts", () => {
+  it("does not show the championship side bias section at the bottom", () => {
     const html = renderToStaticMarkup(
       createElement(StatisticsPage, { topics: TOPICS, youtubeStats: YOUTUBE_STATS }),
     );
-    expect(html).toContain("Side Bias at the Championships");
-    expect(html.indexOf("Side Bias at the Championships")).toBeGreaterThan(html.indexOf("YouTube Channel Statistics"));
-    expect(html.indexOf("Side Bias at the Championships")).toBeGreaterThan(html.indexOf("700 Philosophical Resolutions &amp;"));
+    expect(html).not.toContain("Side Bias at the Championships");
+    expect(html).not.toContain("side-bias-section");
   });
 });
