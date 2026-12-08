@@ -278,6 +278,12 @@ const NOT_LOCAL_STORAGE = new Set([
   // sessionStorage: per-tab flags that must not outlive the tab.
   "debate-ai:stale-build-reload",
   "toolRecordSyncHydratedAt",
+  // sessionStorage: Amplitude video-watch unique-event dedupe for this tab
+  // (`WATCHED_DEDUPE_KEY` / `FIVE_MIN_DEDUPE_KEY` in packages/debate-webview
+  // video-watch analytics). Reloads in the same tab should not re-fire
+  // `Video Watched` / `Video Watched 5+ Minutes`; never account-synced.
+  "amplitudeVideoWatched",
+  "amplitudeVideoWatchedFiveMin",
   // Demo Debates category slug (`DEMO_CATEGORY_KEY`, the `/videos/demo_debates` URL and the `category` query value), not a store.
   "demo_debates",
   // Open Public view and Open Super Debates category slugs (`OPEN_PUBLIC_CATEGORY_KEY`, `SUPER_DEBATE_CATEGORY_KEY`
