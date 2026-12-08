@@ -6,7 +6,8 @@
  * "Mark start" twelve times is slow. This module asks the model once instead:
  * the whole caption track goes in, one `[m:ss] text` line per sentence, and
  * the reply names the round's format, every speech of it that was given, and
- * when each began and ended.
+ * when each starts. Ends are implied as start + the NSDA expected duration
+ * (prep may sit between any speeches).
  *
  * Auto-generated captions carry no speaker labels and little punctuation, so
  * the strongest boundary signal is silence: prep time and the next speaker
@@ -38,12 +39,14 @@ import { standardRoundSpeeches } from "./round-formats";
 import { formatTimecode } from "./video-documents";
 
 /** A format the model can name, and the numeric `DebateStyle` it stands for. */
-export type SegmentedFormat = "policy" | "ld" | "pf" | "other";
+export type SegmentedFormat = "policy" | "ld" | "pf" | "bq" | "other";
 
 const FORMAT_STYLES: Record<SegmentedFormat, number | null> = {
   policy: 1,
   pf: 2,
   ld: 3,
+  // No dedicated video `DebateStyle` for Big Questions yet.
+  bq: null,
   other: null,
 };
 
@@ -51,6 +54,7 @@ export const FORMAT_LABELS: Record<SegmentedFormat, string> = {
   policy: "Policy",
   ld: "Lincoln-Douglas",
   pf: "Public Forum",
+  bq: "Big Questions",
   other: "Other format",
 };
 
@@ -71,16 +75,26 @@ export const FORMAT_SPEECH_NAMES: Record<Exclude<SegmentedFormat, "other">, stri
     "FF1",
     "FF2",
   ],
+  bq: ["AC", "NC", "Q1", "ARb", "NRb", "Q2", "ACons", "NCons", "ARat", "NRat"],
 };
 
 /**
- * Each speech's usual length in minutes, as the prompt states it — high
- * school times; college policy runs 9-3-6.
+ * Each speech's usual length in minutes, as the prompt states it — NSDA
+ * high-school times; college policy often runs 9-3-6.
  */
 export const FORMAT_SPEECH_MINUTES: Record<Exclude<SegmentedFormat, "other">, number[]> = {
   policy: [8, 3, 8, 3, 8, 3, 8, 3, 5, 5, 5, 5],
   ld: [6, 3, 7, 3, 4, 6, 3],
   pf: [4, 4, 3, 4, 4, 3, 3, 3, 3, 2, 2],
+  bq: [5, 5, 3, 4, 4, 3, 3, 3, 3, 3],
+};
+
+/** Prep time per side/team in minutes, as the prompt states it (NSDA usual). */
+export const FORMAT_PREP_MINUTES: Record<Exclude<SegmentedFormat, "other">, number> = {
+  policy: 8,
+  ld: 4,
+  pf: 3,
+  bq: 3,
 };
 
 function speechList(format: Exclude<SegmentedFormat, "other">): string {
@@ -125,32 +139,34 @@ export const PAUSE_MARK_SECONDS = 6;
 const JOIN_GAP_SECONDS = 1.5;
 const MAX_LINE_CHARS = 220;
 
-export const SPEECH_SEGMENTATION_SYSTEM_PROMPT = `You are an experienced competitive debate judge and tournament tab-room assistant. You are given the timestamped auto-generated captions of a recorded debate round. Your job is to work out the round's format and exactly where each speech begins and ends.
+export const SPEECH_SEGMENTATION_SYSTEM_PROMPT = `You are an experienced competitive debate judge and tournament tab-room assistant. You are given the timestamped auto-generated captions of a recorded debate round. Your job is to work out the round's format and where each speech starts. Speech ends are implied from each start plus that speech's expected duration (do not hunt for an exact end in the captions).
 
-FORMATS AND SPEECH NAMES — use these names exactly. Usual length in minutes is in brackets; college policy runs 9-3-6 instead of 8-3-5.
-- policy (CX / Policy, high school or college): ${speechList("policy")}
-- ld (Lincoln-Douglas): ${speechList("ld")}
-- pf (Public Forum): ${speechList("pf")}
-- other: anything else (parliamentary, worlds, a lecture or drill). Name its speeches plainly.
+NSDA EXPECTED TIMES — use these speech names exactly. Minutes are in brackets. Local tournaments may vary from these lengths. Prep time may appear between any of the speeches (quiet or murmured stretches); never label prep as a speech.
+- policy (CX / Policy, 2v2; 8 min prep per team; four 8-min constructives each followed by 3-min CX, then four 5-min rebuttals): ${speechList("policy")}. Order: 1AC 8 → CX 3 → 1NC 8 → CX 3 → 2AC 8 → CX 3 → 2NC 8 → CX 3 → 1NR 5 → 1AR 5 → 2NR 5 → 2AR 5. College policy often runs 9-3-6 instead of 8-3-5.
+- ld (Lincoln-Douglas, 1v1; 4 min prep per debater; ~32 min speeches+CX): ${speechList("ld")}. Order: 1AC 6 → Neg CX Aff 3 → NC 7 → Aff CX Neg 3 → 1AR 4 → NR 6 → 2AR 3.
+- pf (Public Forum, 2v2; 3 min prep per team; ~35 min speeches+crossfires; constructives 4, rebuttals 4, summaries 3, final focus 2; three 3-min crossfires, the last a 4-person grand): ${speechList("pf")}. Usual order: Constructive, Constructive, Crossfire, Rebuttal, Rebuttal, Crossfire, Summary, Summary, Grand Crossfire, Final Focus, Final Focus.
+- bq (Big Questions; ~3 min prep per side/debater): ${speechList("bq")}. Order: Aff Con 5 → Neg Con 5 → Q 3 → Aff Reb 4 → Neg Reb 4 → Q 3 → Aff Consolidation 3 → Neg Consolidation 3 → Aff Rationale 3 → Neg Rationale 3.
+- other: anything else (parliamentary, worlds, a lecture or drill). Name its speeches plainly and still imply each end as start + that speech's expected length when you know it.
 
-A cross-examination is named for the speech it questions: 1AX is the cross-ex of the 1AC, 1NX of the 1NC, 2AX of the 2AC, 2NX of the 2NC. In Public Forum the Con team may speak first; list speeches in the order they were actually given.
+A cross-examination is named for the speech it questions: 1AX is the cross-ex of the 1AC, 1NX of the 1NC, 2AX of the 2AC, 2NX of the 2NC. In Public Forum the Con team may speak first; list speeches in the order they were actually given. For Big Questions, Q1 and Q2 are the question segments; ACons/NCons are consolidations; ARat/NRat are rationales.
 
 READING THE TRANSCRIPT:
 - Each line is "[m:ss] text" or "[h:mm:ss] text". The captions are automatic: no speaker names, little punctuation, misheard words (e.g. "one a c", "the neg", "D A", "counter plan", "K").
-- A line "[m:ss] (pause 1:20)" means nobody was captioned for that long, starting at that time. Long pauses are usually prep time or the next speaker setting up, so a new speech very often starts on the first line after one. Not every pause is a boundary (a speaker reading a card fast can drop captions), and not every boundary has a pause (cross-ex often follows its speech within seconds).
-- The user message may include a length-only guess placed from the pauses and the usual speech lengths. Treat it as a starting point and move each boundary to where the words show it really is.
+- A line "[m:ss] (pause 1:20)" means nobody was captioned for that long, starting at that time. Long pauses are usually prep time or the next speaker setting up, so a new speech very often starts on the first line after one. Not every pause is a boundary (a speaker reading a card fast can drop captions), and not every boundary has a pause (cross-ex often follows its speech within seconds). Prep can sit between any speeches.
+- The user message may include a length-only guess placed from the pauses and the usual speech lengths. Treat it as a starting point and move each start to where the words show it really is.
 
-HOW TO FIND THE BOUNDARIES:
-- Read the whole transcript before deciding. A new speech usually starts after a pause, a "time starts now" / "I'll start" / "okay, ready?" / "go ahead" exchange, a change of speaker, or a roadmap ("two off-case", "I'll go DA, CP, then case", "order is"). Constructives open with framing, the plan text or the first contention; cross-ex is rapid question-and-answer ("so what's your", "can you explain", "yes", "no"); rebuttals extend, group and weigh ("extend", "they dropped", "on the case debate", "voters"). A speech often ends with "thank you", "time", or the timer going off.
+HOW TO FIND THE STARTS (ENDS ARE IMPLIED):
+- Read the whole transcript before deciding. A new speech usually starts after a pause, a "time starts now" / "I'll start" / "okay, ready?" / "go ahead" exchange, a change of speaker, or a roadmap ("two off-case", "I'll go DA, CP, then case", "order is"). Constructives open with framing, the plan text or the first contention; cross-ex / crossfire / Q is rapid question-and-answer ("so what's your", "can you explain", "yes", "no"); rebuttals extend, group and weigh ("extend", "they dropped", "on the case debate", "voters").
 - The start is the timestamp of the first line the speaker actually delivers the speech — not the prep time, timer chatter or "is everyone ready?" before it.
-- The end is the timestamp of the last line of that speech, before prep time, timer chatter or the next speech.
-- Use the usual lengths as a sanity check: a speech rarely runs much past its time and is rarely under half of it. A 30-second "speech" or a 15-minute constructive means a boundary is wrong.
+- The end is implied: set "end" to start + the expected duration for that speech (the minutes in brackets). Do not search the captions for a precise last word. Prep, timer chatter or the next speaker walking up may sit between that implied end and the next speech's start — that gap is fine and expected.
+- Use the usual lengths as a sanity check on starts: the gap from one start to the next is usually the speech length plus any prep between them. A 30-second "speech" or a 15-minute constructive means a start is wrong.
 - Only include speeches that are actually in the recording. A recording may start mid-round, stop early, or end with the judge's decision (RFD) — skip speeches you cannot find rather than guessing a time, and never label the RFD or pre-round chatter as a speech.
-- Timestamps must be copied from the transcript's own line markers and increase from speech to speech; speeches must not overlap.
+- Starts must be copied from the transcript's own line markers and increase from speech to speech. Implied ends may sit before the next start (with prep in between); if an implied end would run past the next speech's start, cut it back to that start.
 - confidence is 0 to 1: how sure you are of that speech's start (1 = clearly announced, 0.5 = inferred from a pause and the length, below 0.3 = a guess).
 
 Reply with ONLY a JSON object, no prose or code fence, in this shape:
-{"format":"policy"|"ld"|"pf"|"other","speeches":[{"name":"1AC","start":"0:42","end":"8:51","confidence":0.9}]}`;
+{"format":"policy"|"ld"|"pf"|"bq"|"other","speeches":[{"name":"1AC","start":"0:42","end":"8:42","confidence":0.9}]}
+("end" is the implied end: start + expected duration, not an independently spotted last caption.)`;
 
 const SENTENCE_END = /[.?!]["')\]]*$/;
 
@@ -266,7 +282,7 @@ export function buildSpeechSegmentationPrompt(input: SpeechSegmentationInput): s
     `Transcript${truncated ? " (cut off before the end of the recording)" : ""}:`,
     text,
     "",
-    "Identify the format and the start and end timestamp of every speech in the recording.",
+    "Identify the format and the start of every speech in the recording. Mark each end as implied: start + that speech's expected duration (prep may sit between speeches).",
   ]
     .filter((line) => line !== null)
     .join("\n");

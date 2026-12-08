@@ -61,10 +61,16 @@ describe("segmentation transcript", () => {
     expect(text).not.toContain("pause");
   });
 
-  it("explains pauses, rule lengths and confidence to the model", () => {
+  it("explains pauses, NSDA rule lengths, prep, implied ends and confidence to the model", () => {
     expect(SPEECH_SEGMENTATION_SYSTEM_PROMPT).toContain("(pause 1:20)");
     expect(SPEECH_SEGMENTATION_SYSTEM_PROMPT).toContain("1AC (8)");
     expect(SPEECH_SEGMENTATION_SYSTEM_PROMPT).toContain("FF2 (2)");
+    expect(SPEECH_SEGMENTATION_SYSTEM_PROMPT).toContain("ARat (3)");
+    expect(SPEECH_SEGMENTATION_SYSTEM_PROMPT).toContain("8 min prep per team");
+    expect(SPEECH_SEGMENTATION_SYSTEM_PROMPT).toContain("3 min prep per team");
+    expect(SPEECH_SEGMENTATION_SYSTEM_PROMPT).toContain("Prep time may appear between any of the speeches");
+    expect(SPEECH_SEGMENTATION_SYSTEM_PROMPT).toContain("end is implied");
+    expect(SPEECH_SEGMENTATION_SYSTEM_PROMPT).toContain('"bq"');
     expect(SPEECH_SEGMENTATION_SYSTEM_PROMPT).toContain('"confidence"');
   });
 
@@ -75,6 +81,7 @@ describe("segmentation transcript", () => {
     });
     expect(prompt).toContain("Captions run to: 1:02:05");
     expect(prompt).toContain("- 1AC: 0:30–8:30");
+    expect(prompt).toContain("Mark each end as implied");
   });
 });
 
