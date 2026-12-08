@@ -108,6 +108,12 @@ with `<` / `>`. Two things follow from where that link comes from:
 `src/data/` is the read side both `/api/videos` and the in-browser index run
 (row conversion, the shared filter/sort/facet query, stacks, the lecture and
 round-level classifiers) — keep it free of React and of anything Node-only.
+Lecture shelves come from `lecture-classifier.ts` (`LECTURE_CATEGORIES`); the
+URL slug is `normalizeCategoryKey` (`novice___introductory` for Novice &
+Introductory). Novice is only for true beginner overviews — skill-specific
+"intro to X" titles belong on the skill shelf. Bulk remaps ship as
+`apps/debate-web/migrations/0010_reclassify_novice_lectures.sql` and
+`POST /api/admin/videos/reclassify-novice-lectures`.
 
 Video metadata comes from the `videos` table and bundled assets, kept fresh by a
 **weekly cron** in the app (Mondays 08:00 UTC) that both scans subscribed

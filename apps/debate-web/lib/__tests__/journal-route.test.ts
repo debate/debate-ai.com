@@ -74,14 +74,23 @@ describe("/docs/journal redirects to /journal", () => {
     })
   })
 
-  it("308s the four former journal pages to their sections on /journal/call-for-papers", () => {
-    for (const section of ["peer-review", "licensing", "fees", "editorial-board"]) {
+  it("308s the former peer-review, licensing and fees pages to their sections on /journal/call-for-papers", () => {
+    for (const section of ["peer-review", "licensing", "fees"]) {
       for (const base of ["/journal", "/docs/journal", "/docs/papers", "/docs/publications"]) {
         expect(redirectFor(`${base}/${section}`), `${base}/${section}`).toEqual({
           status: 308,
           destination: `/journal/call-for-papers#${section}`,
         })
       }
+    }
+  })
+
+  it("308s the former editorial-board page to /journal/call-for-papers", () => {
+    for (const base of ["/journal", "/docs/journal", "/docs/papers", "/docs/publications"]) {
+      expect(redirectFor(`${base}/editorial-board`), `${base}/editorial-board`).toEqual({
+        status: 308,
+        destination: "/journal/call-for-papers",
+      })
     }
   })
 

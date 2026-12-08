@@ -19,6 +19,7 @@
  */
 
 import { EXTINCTION_FIRST_SEASON_YEAR, extinctionEntries, type CombinedDebateData, type DebateFormat } from "./extinction";
+import { toSiteRating } from "./rating-offset";
 import { canonicalHsSchoolKey } from "./schools/hs-school-aliases";
 import { bundledHsProgramRecords } from "./sync/hs-program-records";
 import { tocSchoolMatcher, type TocSchoolRecord } from "./sync/toc-champions";
@@ -54,6 +55,11 @@ export interface SchoolSeasonTeam {
   name: string;
   /** TOC bids the entry earned that season. */
   bids: number;
+  /**
+   * Site-scale (0–10) rating that season, when the season was built with one.
+   * Older stored seasons may omit it until the next rebuild.
+   */
+  rating?: number;
 }
 
 /** A school's best entries in one event and season, best first. */
@@ -100,7 +106,13 @@ export function bestTeamsBySchool(
     if (!key) continue;
     const teams = best.get(key) ?? [];
     if (teams.length >= perSchool) continue;
-    teams.push({ rank: entry.rank, fieldSize: entries.length, name: entry.name, bids: entry.tocBids?.length ?? 0 });
+    teams.push({
+      rank: entry.rank,
+      fieldSize: entries.length,
+      name: entry.name,
+      bids: entry.tocBids?.length ?? 0,
+      rating: toSiteRating(entry.adjustedRating),
+    });
     best.set(key, teams);
   }
   return best;
@@ -167,7 +179,11 @@ export function schoolSeasonEvent(format: DebateFormat): SchoolSeasonEvent | nul
  * @param year - The loaded season's year.
  */
 export function schoolSeasonsFromEntries(
-  entries: readonly { datasetId: RankingDatasetId; fieldSize: number; entry: Pick<RankingEntry, "rank" | "name" | "tocBids"> }[],
+  entries: readonly {
+    datasetId: RankingDatasetId
+    fieldSize: number
+    entry: Pick<RankingEntry, "rank" | "name" | "tocBids"> & Partial<Pick<RankingEntry, "adjustedRating">>
+  }[],
   year: number,
 ): SchoolSeason[] {
   const seasons: SchoolSeason[] = [];
@@ -181,6 +197,7 @@ export function schoolSeasonsFromEntries(
         fieldSize: row.fieldSize,
         name: row.entry.name,
         bids: row.entry.tocBids?.length ?? 0,
+        ...(typeof row.entry.adjustedRating === "number" ? { rating: row.entry.adjustedRating } : {}),
       }));
     if (teams.length) seasons.push({ year, event, teams });
   }
@@ -475,6 +492,11 @@ export interface SchoolSeasonsResult {
 }
 
 const loads = new Map<string, Promise<SchoolSeasonsResult>>();
+
+/** Drops cached {@link fetchSchoolSeasons} results (for tests). */
+export function clearSchoolSeasonsCache(): void {
+  loads.clear();
+}
 
 /**
  * One school's best entries for every finished season. The server builds
