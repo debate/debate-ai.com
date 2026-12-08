@@ -184,7 +184,7 @@ export const APP_FEATURES: FeatureEntry[] = [
       "Browse the public Topic Starters catalogue for the current policy topic — the same tree the cards workspace opens beside Shared Cites",
     href: "/vcx27",
     category: "evidence",
-    tags: ["topic starters", "outlines", "caselist", "reason docs", "vcx27"],
+    tags: ["topic starters", "outlines", "caselist", "vcx27"],
   },
   {
     id: "team-outlines",
