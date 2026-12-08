@@ -39,6 +39,9 @@ describe("settingsCategoryMatchesQuery", () => {
     expect(settingsCategoryMatchesQuery("privacy", "Privacy", "Whether your recordings…", "restore")).toBe(true)
     expect(settingsCategoryMatchesQuery("privacy", "Privacy", "Whether your recordings…", "import")).toBe(true)
     expect(settingsCategoryMatchesQuery("account", "Debate Account", "Passkeys…", "openrouter")).toBe(true)
+    expect(settingsCategoryMatchesQuery("account", "Debate Account", "Passkeys…", "my team")).toBe(true)
+    expect(settingsCategoryMatchesQuery("account", "Debate Account", "Passkeys…", "claim a school")).toBe(true)
+    expect(settingsCategoryMatchesQuery("preferences", "General", "Your plan…", "my team")).toBe(false)
   })
 
   it("treats an empty query as a match", () => {

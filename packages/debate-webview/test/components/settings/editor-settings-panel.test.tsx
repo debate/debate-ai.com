@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 /**
- * @fileoverview The /settings sidebar: General first (holding My team and My
- * school), Debate Account (passkeys, 2FA, API keys), Sound & speech and
+ * @fileoverview The /settings sidebar: General first, Debate Account
+ * (passkeys, 2FA, API keys, My team and My school), Sound & speech and
  * Privacy, then the editor's tabs under an Editor
  * heading (its own General rows as "Editor prefs"), and the old
  * `?category=my-school` and `?category=general` links.
@@ -96,12 +96,20 @@ describe("EditorSettingsPanel", () => {
     expect([...host.querySelectorAll(".dai-settings-group")].map((g) => g.textContent)).toContain("Editor")
   })
 
-  it("opens Debate Account with passkeys, 2FA, API keys and the own AI key for ?category=account", async () => {
+  it("opens Debate Account with passkeys, 2FA, API keys, own AI key, team and school for ?category=account", async () => {
     search = "category=account"
     const host = await mount()
     expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Debate Account")
     const ids = [...host.querySelectorAll("[data-testid]")].map((el) => el.getAttribute("data-testid"))
-    expect(ids).toEqual(["PasskeysSection", "TwoFactorSection", "McpServerSection", "OwnAiKeySection"])
+    expect(ids).toEqual([
+      "PasskeysSection",
+      "TwoFactorSection",
+      "McpServerSection",
+      "OwnAiKeySection",
+      "my-team",
+      "TeamCoachingSection",
+      "my-school",
+    ])
   })
 
   it("sends the old ?category=mcp link to the API keys in Debate Account", async () => {
@@ -111,18 +119,27 @@ describe("EditorSettingsPanel", () => {
     expect(host.querySelector('#settings-api [data-testid="McpServerSection"]')).not.toBeNull()
   })
 
-  it("no longer shows the own AI key in General", async () => {
+  it("no longer shows the own AI key, team or school claims in General", async () => {
     const host = await mount()
     expect(host.querySelector('[data-testid="OwnAiKeySection"]')).toBeNull()
+    expect(host.querySelector('[data-testid="my-team"]')).toBeNull()
+    expect(host.querySelector('[data-testid="my-school"]')).toBeNull()
   })
 
-  it("renders the team and school claims inside General, without the editor's General rows", async () => {
+  it("renders the team and school claims inside Debate Account, without the editor's General rows", async () => {
     search = "category=my-school"
     const host = await mount()
-    expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("General")
+    expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Debate Account")
     expect(host.querySelector("#settings-my-team [data-testid='my-team']")).not.toBeNull()
     expect(host.querySelector("#settings-my-school [data-testid='my-school']")).not.toBeNull()
     expect(host.querySelector("[data-editor-category='general']")).toBeNull()
+  })
+
+  it("sends the old ?category=my-team link to My team in Debate Account", async () => {
+    search = "category=my-team"
+    const host = await mount()
+    expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Debate Account")
+    expect(host.querySelector("#settings-my-team [data-testid='my-team']")).not.toBeNull()
   })
 
   it("shows the per-tool storage list in General", async () => {

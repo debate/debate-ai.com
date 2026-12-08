@@ -49,18 +49,18 @@ import {
 // The General tab (id kept as `preferences` so old links still land on it):
 // the app's own account-linked preferences (debate style, font size, font
 // family, color theme, light/dark) — rendered by `UserSettingsPanel`, which
-// syncs itself via `/api/settings` — plus the viewer's own AI key and the
-// team and school they claim. It used to be its own page, `/settings/preferences` (now a redirect here).
+// syncs itself via `/api/settings`. It used to be its own page,
+// `/settings/preferences` (now a redirect here).
 const PREFERENCES_TAB = "preferences"
 // UI sound effects, the read-aloud voice and the on-device speech models.
 const SOUND_SPEECH_TAB = "sound-speech"
-// Tabs folded into General, with the block each one now scrolls to:
+// Tabs folded into Debate Account, with the block each one now scrolls to:
 // My team (`@debate-ai/rankings/leaderboard`' MyRankedTeamsSettings) and My school
 // (`components/schools/MySchoolSettings`).
-// The old MCP server & API tab (`?category=mcp`) now lives in Debate Account.
+// The old MCP server & API tab (`?category=mcp`) also lives in Debate Account.
 const TAB_ALIASES: Record<string, { tab: TabId; anchor: string }> = {
-  "my-team": { tab: PREFERENCES_TAB, anchor: "settings-my-team" },
-  "my-school": { tab: PREFERENCES_TAB, anchor: "settings-my-school" },
+  "my-team": { tab: "account", anchor: "settings-my-team" },
+  "my-school": { tab: "account", anchor: "settings-my-school" },
   mcp: { tab: "account", anchor: "settings-api" },
   passkeys: { tab: "account", anchor: "settings-passkeys" },
   "two-factor": { tab: "account", anchor: "settings-two-factor" },
@@ -80,7 +80,9 @@ const NOTIFICATIONS_TAB = "notifications"
 // (`AccountSecuritySection`) — and API access: the hosted MCP server's URL,
 // its setup guide and the account's API keys (`McpServerSection`, formerly its
 // own "MCP server & API" tab, still reachable as `?category=mcp`), plus the
-// viewer's own AI provider key (`OwnAiKeySection`, formerly in General).
+// viewer's own AI provider key (`OwnAiKeySection`, formerly in General), and
+// the team and school they claim (`MyRankedTeamsSettings`, `MySchoolSettings`,
+// formerly in General; still reachable as `?category=my-team` / `my-school`).
 const ACCOUNT_TAB = "account"
 /** A research section's tab id: `research-<section key>` (see `researchTabId`). */
 type ResearchTabId = `research-${string}`
@@ -152,7 +154,7 @@ const CATEGORY_DETAILS: Record<string, { icon: ComponentType<{ size?: number }>;
   preferences: {
     icon: SlidersHorizontal,
     description:
-      "Your plan, debate style, font, theme, where tools save, sidebar animations; your team and school claims.",
+      "Your plan, debate style, font, theme, where tools save, sidebar animations, and coaching styles.",
   },
   [SOUND_SPEECH_TAB]: {
     icon: Volume2,
@@ -171,7 +173,7 @@ const CATEGORY_DETAILS: Record<string, { icon: ComponentType<{ size?: number }>;
   [ACCOUNT_TAB]: {
     icon: UserCog,
     description:
-      "Passkeys, two-factor authentication, API keys and the MCP server for AI tools, and your own AI provider key.",
+      "Passkeys, two-factor authentication, API keys and the MCP server for AI tools, your own AI provider key, and your team and school claims.",
   },
   ...Object.fromEntries(
     DEBATE_EDITOR_SETTINGS_TABS.map((tab) => [tab.id, { icon: DEBATE_EDITOR_TAB_ICONS[tab.id] ?? Settings, description: tab.description }]),
@@ -327,8 +329,8 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
   useEffect(() => {
     if (isTabId(requested.tab)) setActive(requested.tab)
   }, [requestedCategory])
-  // A folded-in tab (`?category=my-school`, …) opens General scrolled to its
-  // block. Retried briefly, since some blocks render only once data loads.
+  // A folded-in tab (`?category=my-school`, …) opens Debate Account scrolled
+  // to its block. Retried briefly, since some blocks render only once data loads.
   useEffect(() => {
     if (!requested.anchor) return
     let tries = 0
@@ -505,6 +507,13 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
                     </Button>
                   </div>
                 </SettingsGroup>
+                <SettingsGroup id="settings-my-team" title="My team">
+                  <MyRankedTeamsSettings />
+                  <TeamCoachingSection />
+                </SettingsGroup>
+                <SettingsGroup id="settings-my-school" title="My school">
+                  <MySchoolSettings />
+                </SettingsGroup>
               </>
             ) : active === NOTIFICATIONS_TAB ? (
               <NotificationsSettingsSection signedIn={Boolean(user)} />
@@ -517,22 +526,13 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
                 <OnDeviceModelsSection />
               </>
             ) : active === PREFERENCES_TAB ? (
-              <>
-                <SettingsGroup title="Account & display">
-                  <UserSettingsPanel embedded />
-                  <ToolStorageList />
-                  <CoachingStylesSection />
-                  <SidebarIconAnimationsSection />
-                  <SchoolArtSection />
-                </SettingsGroup>
-                <SettingsGroup id="settings-my-team" title="My team">
-                  <MyRankedTeamsSettings />
-                  <TeamCoachingSection />
-                </SettingsGroup>
-                <SettingsGroup id="settings-my-school" title="My school">
-                  <MySchoolSettings />
-                </SettingsGroup>
-              </>
+              <SettingsGroup title="Account & display">
+                <UserSettingsPanel embedded />
+                <ToolStorageList />
+                <CoachingStylesSection />
+                <SidebarIconAnimationsSection />
+                <SchoolArtSection />
+              </SettingsGroup>
             ) : (
               // One category at a time: the editor ties each row's store
               // subscription to the panel built last, so switching tabs
