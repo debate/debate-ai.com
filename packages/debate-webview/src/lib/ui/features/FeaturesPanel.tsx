@@ -916,8 +916,11 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
 
           <div className="mt-6 flex flex-col items-center gap-6 lg:items-start" data-testid="hero-badges">
             <Reveal delay={340}>
-              {/* Homepage badges on one flex row (see homepage-badges.ts). */}
-              <div className="flex items-center lg:items-start" data-testid="readme-badges">
+              {/* Homepage badges in README-style rows (see homepage-badges.ts). */}
+              <div
+                className="flex w-full max-w-full flex-col items-center gap-1.5 lg:items-start"
+                data-testid="readme-badges"
+              >
                 {HOMEPAGE_BADGE_ROWS.map((row, rowIndex) => (
                   <ReadmeBadgeRow key={rowIndex} row={row} />
                 ))}
