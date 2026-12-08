@@ -21,7 +21,7 @@ function escapeHtml(text: string): string {
 
 /** Admin review link for the Docs edits queue. */
 export function docsEditAdminUrl(origin: string = APP_ORIGIN): string {
-  return new URL("/admin#content/docs-edits", origin).toString();
+  return new URL("/admin#cards/docs-edits", origin).toString();
 }
 
 /**
@@ -93,7 +93,7 @@ export async function notifyAdminsOfDocsEditSuggestion(
         body: suggestion.note
           ? suggestion.note.slice(0, 300)
           : `A reader suggested edits on ${suggestion.page}.`,
-        link: "/admin#content/docs-edits",
+        link: "/admin#cards/docs-edits",
         createdAt: new Date(),
       })),
     );
