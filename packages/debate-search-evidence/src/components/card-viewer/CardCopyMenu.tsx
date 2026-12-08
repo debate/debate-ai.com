@@ -8,7 +8,7 @@
 
 "use client"
 
-import { useState } from "react"
+import { useState, type ComponentType, type SVGProps } from "react"
 import { Check, ChevronDown, Copy } from "lucide-react"
 
 import { Button } from "../../ui/primitives/button"
@@ -33,6 +33,14 @@ export interface CardCopyMenuProps {
    * sidebar actions row (DEB-579 fumadocs chrome) instead of the card header.
    */
   className?: string
+  /** Visible trigger label (default `Copy`). Use `Edit` in the MDX-style Actions rail. */
+  label?: string
+  /** Tooltip / aria for the trigger. */
+  title?: string
+  /** Lucide icon for the idle trigger (default {@link Copy}). */
+  icon?: ComponentType<SVGProps<SVGSVGElement>>
+  /** Test id on the trigger (default `card-copy-menu`). */
+  testId?: string
 }
 
 /**
@@ -40,7 +48,14 @@ export interface CardCopyMenuProps {
  * every option is chosen from the menu so the target is always explicit.
  * Reusable for the current card header and a future sidebar actions strip.
  */
-export function CardCopyMenu({ card, className }: CardCopyMenuProps) {
+export function CardCopyMenu({
+  card,
+  className,
+  label = "Copy",
+  title = "Copy card text",
+  icon: Icon = Copy,
+  testId = "card-copy-menu",
+}: CardCopyMenuProps) {
   const [copiedFormat, setCopiedFormat] = useState<CardCopyFormat | null>(null)
 
   const copy = async (format: CardCopyFormat) => {
@@ -62,12 +77,12 @@ export function CardCopyMenu({ card, className }: CardCopyMenuProps) {
           variant="outline"
           size="sm"
           className={className ? `shrink-0 ${className}` : "shrink-0"}
-          title="Copy card text"
-          aria-label="Copy card text"
-          data-testid="card-copy-menu"
+          title={title}
+          aria-label={title}
+          data-testid={testId}
         >
-          {copiedFormat ? <Check className="h-4 w-4 mr-2" /> : <Copy className="h-4 w-4 mr-2" />}
-          Copy
+          {copiedFormat ? <Check className="h-4 w-4 mr-2" /> : <Icon className="h-4 w-4 mr-2" />}
+          {label}
           <ChevronDown className="h-3.5 w-3.5 ml-1 opacity-70" />
         </Button>
       </DropdownMenuTrigger>

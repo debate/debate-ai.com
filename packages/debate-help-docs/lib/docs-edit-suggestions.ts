@@ -1,6 +1,6 @@
 /**
  * @file docs-edit-suggestions.ts
- * @description Rules shared by the docs toolbar "Suggest edits" flow
+ * @description Rules shared by the docs toolbar Edit control
  * (`components/guides/suggest-edits.tsx`) and `POST /api/docs-edit-suggestions`:
  * field limits, text cleaning, honeypot handling, and statuses for the admin
  * Content → Docs edits queue.

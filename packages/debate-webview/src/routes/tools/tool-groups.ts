@@ -66,7 +66,7 @@ export const TOOL_GROUPS: { heading: string; tools: Tool[] }[] = [
         highlights: ["Research chat tabs next to your documents", "The main sidebar stays on screen", "The full-screen version is still Debate Docs"],
       },
       {
-        href: "/research", label: "Research Workspace", icon: Library,
+        href: "/research", label: "Prep Tools", icon: Library,
         description: "Work a topic with your squad end to end, and get ready for a round, on one page of labelled tab groups: Research, Round Prep, Team Collaboration and Progress & Rewards.",
         highlights: [
           "Topic coverage dashboard and peer review",

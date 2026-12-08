@@ -253,8 +253,8 @@ function FooterRow({
 export function SiteFooter() {
   return (
     <footer className="border-t border-border bg-background text-muted-foreground">
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-        <div className="flex flex-col gap-8 lg:flex-row lg:justify-between lg:gap-12">
+      <div className="mx-auto max-w-6xl pl-4 pr-8 py-6 sm:pl-6 sm:pr-12">
+        <div className="flex flex-col gap-8 lg:flex-row lg:justify-between lg:gap-6">
           <div className="max-w-sm shrink-0">
             <a href="/" aria-label={`${APP_NAME} home`} className="inline-block">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -293,7 +293,7 @@ export function SiteFooter() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-3 lg:grid-cols-none lg:grid-flow-col lg:gap-x-12">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3 lg:grid-cols-none lg:grid-flow-col lg:gap-x-8">
             {SECTIONS.map((section) => (
               <nav key={section.title} aria-label={section.title}>
                 <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-foreground">

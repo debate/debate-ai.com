@@ -4,7 +4,8 @@
  * Renders a horizontal {@link ResizablePanelGroup} with:
  * - **Left panel**: Search sidebar with filters and result list
  * - **Center panel**: fumadocs-style card article (`layout="page"`)
- * - **Right panel** (collapsible): eight action tools + AI analysis
+ * - **Right panel** (collapsible): MDX-reader Actions (Navigation, Ask AI,
+ *   Edit, Marks, Voice, References, Info, Flow chart) + AI analysis
  *
  * Each panel is separated by a draggable {@link ResizableHandle}.
  * Hidden on mobile (`hidden md:block`).
@@ -169,6 +170,9 @@ export function DesktopLayout(props: DesktopLayoutProps) {
                 handleGenerate={handleGenerate}
                 onClose={onCloseAi}
                 onCollapse={onCollapseAi}
+                searchResults={searchResults}
+                selectedIndex={selectedIndex}
+                selectResult={selectResult}
               />
             </ResizablePanel>
           </>

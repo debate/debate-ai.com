@@ -86,17 +86,14 @@ function hasPrefillParams(params: URLSearchParams): boolean {
 }
 
 /** True when the address bar is a `/cite/{slug}` permalink. */
-function hasCitePath(): boolean {
-  if (typeof window === "undefined") return false;
-  return readCiteSlugFromPath(window.location.pathname) != null;
+function hasCitePath(pathname?: string): boolean {
+  if (typeof window === "undefined" && pathname == null) return false;
+  return readCiteSlugFromPath(pathname ?? window.location.pathname) != null;
 }
 
 /** Prefills from `/cite/{slug}` or from `/research/cards?…` query params. */
-function hasOpeningPrefill(params?: URLSearchParams): boolean {
-  const search =
-    params ??
-    new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
-  return hasCitePath() || hasPrefillParams(search);
+function hasOpeningPrefill(params: URLSearchParams, pathname?: string): boolean {
+  return hasCitePath(pathname) || hasPrefillParams(params);
 }
 
 /**
@@ -178,10 +175,9 @@ export function useSearchState() {
   const syncingCite = useRef(false);
 
   /**
-   * Starts / updates the search from the URL: `/cite/{slug}`,
-   * `/research/cards?q=…&year=…&event=…`, or `?searchOutlines=1`. Soft-nav
-   * (Shared Cites ↔ Team Outlines) re-applies when the query string changes;
-   * the debounced fetch below picks it up.
+   * Starts / updates the search from the URL: `/cite/{slug}`, or
+   * `/research/cards?q=…&year=…&event=…` / `?searchOutlines=1`. Re-applies when
+   * the query string changes; the debounced fetch below picks it up.
    */
   useEffect(() => {
     const cite = readCiteSlugFromPath(
@@ -423,7 +419,12 @@ export function useSearchState() {
     // sets on mount replaces this first query.
     if (firstFetch.current) {
       firstFetch.current = false;
-      if (!hasOpeningPrefill(new URLSearchParams(urlSearch))) {
+      if (
+        !hasOpeningPrefill(
+          new URLSearchParams(urlSearch),
+          typeof window !== "undefined" ? window.location.pathname : undefined,
+        )
+      ) {
         void fetchResults();
         return;
       }
