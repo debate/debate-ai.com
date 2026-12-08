@@ -36,6 +36,20 @@ export const DUPLICATE_BUCKET_STATE_KEY = "admin/duplicate-bucket-state.json";
 /** How many prior representatives to keep in the R2 state (memory bound). */
 const MAX_STATE_CARDS = 4_000;
 
+/**
+ * One `debate_cards` projection for the scan. Explicit because `db` is typed
+ * `any` here — without this, `hydrateCardText` collapses the row to its
+ * `{ id, fulltext, markup }` constraint and drops `spoken` / counts.
+ */
+type DuplicateBucketScanRow = {
+  id: number;
+  fulltext: string;
+  markup: string;
+  spoken: string;
+  duplicateCount: number;
+  bucketId: number;
+};
+
 interface DuplicateBucketState {
   cards: DuplicateBucketCard[];
   processed: number;
@@ -190,7 +204,7 @@ export async function scanDuplicateBucketsPage(
       ? emptyState(threshold)
       : await readState(bucket, threshold);
 
-  const rows = await db
+  const rows = (await db
     .select({
       id: debateCards.id,
       fulltext: debateCards.fulltext,
@@ -202,7 +216,7 @@ export async function scanDuplicateBucketsPage(
     .from(debateCards)
     .where(gt(debateCards.id, afterId))
     .orderBy(asc(debateCards.id))
-    .limit(limit);
+    .limit(limit)) as DuplicateBucketScanRow[];
 
   if (rows.length === 0) {
     await clearState(bucket);
@@ -217,7 +231,7 @@ export async function scanDuplicateBucketsPage(
     };
   }
 
-  const hydrated = await hydrateCardText(rows, bucket);
+  const hydrated = await hydrateCardText<DuplicateBucketScanRow>(rows, bucket);
   const page: DuplicateBucketCard[] = hydrated.map((row) => ({
     id: row.id,
     // Prefer unhighlighted fulltext; fall back to spoken only when the body
