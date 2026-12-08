@@ -27,7 +27,7 @@ import nextConfig from "../../next.config.mjs"
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..")
 const HELP_DOCS = join(REPO_ROOT, "packages/debate-help-docs")
-const JOURNAL_CONTENT = join(HELP_DOCS, "content/journal")
+const JOURNAL_CONTENT = join(HELP_DOCS, "content/docs/journal")
 const ORIGIN = "https://d.ebate.app"
 
 type Redirect = Parameters<typeof matchRedirect>[1][number]
@@ -57,10 +57,21 @@ describe("/docs/journal redirects to /journal", () => {
       "synergy-slayer-critiques",
       "synergy-slayer-critiques/references",
       "synergy-slayer-intrinsicness/index",
-      "debate-ai-collective-consciousness/01-introduction",
+      "synergy-slayer-collective-consciousness/01-introduction",
     ]) {
       expect(redirectFor(`/docs/journal/${page}`), page).toEqual({ status: 308, destination: `/journal/${page}` })
     }
+  })
+
+  it("308s the renamed journal paper folders to their current names", () => {
+    expect(redirectFor("/docs/journal/debate-ai-collective-consciousness/01-introduction")).toEqual({
+      status: 308,
+      destination: "/journal/synergy-slayer-collective-consciousness/01-introduction",
+    })
+    expect(redirectFor("/journal/synergy-slayer-diversity-activism/activism-forecloses-persuasion")).toEqual({
+      status: 308,
+      destination: "/journal/synergy-slayer-activism/activism-forecloses-persuasion",
+    })
   })
 
   it("308s the four former journal pages to their sections on /journal/call-for-papers", () => {
@@ -79,7 +90,7 @@ describe("/docs/journal redirects to /journal", () => {
       "synergy-slayer-critiques/08-rejecting-the-system": "synergy-slayer-critical-theory/02-rejecting-the-system",
       "synergy-slayer-critiques/11-heidegger-calculative-thinking": "synergy-slayer-critical-theory/05-heidegger-calculative-thinking",
       "synergy-slayer-critiques/15-settler-colonialism": "synergy-slayer-critical-theory/09-settler-colonialism",
-      "synergy-slayer-intrinsicness/activism-forecloses-persuasion": "synergy-slayer-diversity-activism/activism-forecloses-persuasion",
+      "synergy-slayer-intrinsicness/activism-forecloses-persuasion": "synergy-slayer-activism/activism-forecloses-persuasion",
       "synergy-slayer-intrinsicness/outline": "synergy-slayer-intrinsicness",
     }
     for (const [from, to] of Object.entries(moved)) {
@@ -128,7 +139,7 @@ describe("/docs/journal redirects to /journal", () => {
       "/journal/synergy-slayer-critiques/references",
       "/journal/synergy-slayer-critiques/07-rainbow-coalition",
       "/journal/synergy-slayer-critical-theory/02-rejecting-the-system",
-      "/journal/synergy-slayer-diversity-activism/activism-forecloses-persuasion",
+      "/journal/synergy-slayer-activism/activism-forecloses-persuasion",
     ]) {
       expect(redirectFor(path), path).toBeNull()
     }
@@ -155,17 +166,17 @@ describe("/journal route", () => {
     expect(exportsMap["./routes/journal-layout"]).toBe("./routes/journal-layout.tsx")
   })
 
-  it("is a collection of its own in content/journal, and the docs collection no longer holds it", () => {
+  it("lives under content/docs/journal inside the docs collection", () => {
     expect(existsSync(join(JOURNAL_CONTENT, "index.mdx"))).toBe(true)
-    expect(existsSync(join(HELP_DOCS, "content/docs/journal"))).toBe(false)
+    expect(existsSync(join(HELP_DOCS, "content/journal"))).toBe(false)
     const config = readFileSync(join(HELP_DOCS, "source.config.ts"), "utf8")
-    expect(config).toMatch(/export const journal = defineDocs\(/)
-    expect(config).toContain("./content/journal")
+    expect(config).toContain("./content/docs")
+    expect(config).not.toMatch(/export const journal = defineDocs\(/)
   })
 
   it("files the journal's pages under /journal in the docs source", () => {
     const source = readFileSync(join(HELP_DOCS, "lib/fumadocs/source.tsx"), "utf8")
-    expect(source).toContain("toFumadocsSource({ baseDir: JOURNAL_DIR })")
+    expect(source).toContain("JOURNAL_DIR")
     expect(source).toContain("JOURNAL_BASE_PATH")
     expect(JOURNAL_BASE_PATH).toBe("/journal")
   })
@@ -244,7 +255,9 @@ describe("nothing links to /docs/journal any more", () => {
     for (const root of roots) {
       for (const file of walk(root)) {
         if (SKIP.has(file) || !/\.(mdx?|tsx?|json|mjs)$/.test(file) || file.endsWith(".d.ts")) continue
-        if (readFileSync(file, "utf8").includes("/docs/journal")) offenders.push(file.slice(REPO_ROOT.length + 1))
+        // Filesystem paths under content/docs/journal are correct; bare /docs/journal URLs are not.
+        const text = readFileSync(file, "utf8").replaceAll("content/docs/journal", "")
+        if (text.includes("/docs/journal")) offenders.push(file.slice(REPO_ROOT.length + 1))
       }
     }
     expect(offenders).toEqual([])

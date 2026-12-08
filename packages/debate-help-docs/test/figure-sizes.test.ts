@@ -6,11 +6,11 @@ const root = import.meta.dirname.replace(/\/test$/, "")
 const read = (rel: string) => readFileSync(join(root, rel), "utf8")
 
 const COVER_PAGES = [
-  "content/journal/synergy-slayer-critiques/index.mdx",
-  "content/journal/synergy-slayer-critical-theory/index.mdx",
-  "content/journal/synergy-slayer-intrinsicness/index.mdx",
-  "content/journal/synergy-slayer-diversity-activism/index.mdx",
-  "content/journal/debate-ai-collective-consciousness/index.mdx",
+  "content/docs/journal/synergy-slayer-critiques/index.mdx",
+  "content/docs/journal/synergy-slayer-critical-theory/index.mdx",
+  "content/docs/journal/synergy-slayer-intrinsicness/index.mdx",
+  "content/docs/journal/synergy-slayer-activism/index.mdx",
+  "content/docs/journal/synergy-slayer-collective-consciousness/index.mdx",
 ]
 
 describe("journal figure sizes", () => {
@@ -25,7 +25,7 @@ describe("journal figure sizes", () => {
   })
 
   it("lets the journal landing images use the full 800px", () => {
-    const mdx = read("content/journal/index.mdx")
+    const mdx = read("content/docs/journal/index.mdx")
     expect(mdx).not.toContain("40rem")
     expect(mdx.match(/maxWidth: '800px'/g)).toHaveLength(2)
   })

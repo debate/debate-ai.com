@@ -1,7 +1,7 @@
 /**
  * @file journal-masthead.tsx
  * @description The masthead at the top of the Debate Argument Intelligence Journal page
- * (`content/journal/index.mdx`), laid out like an academic journal's home
+ * (`content/docs/journal/index.mdx`), laid out like an academic journal's home
  * page: a typeset cover, the journal's title block (publisher, ISSN,
  * format, coverage, indexing) and a row of section links.
  *

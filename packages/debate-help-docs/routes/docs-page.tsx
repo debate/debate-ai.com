@@ -37,7 +37,7 @@ import { JOURNAL_BASE_PATH } from '../lib/fumadocs/base-path';
 
 /** Repo path of a page's source file, from its path in the docs source. */
 function contentPath(path: string): string {
-  return `packages/debate-help-docs/content/${path.startsWith(`${JOURNAL_DIR}/`) ? '' : 'docs/'}${path}`;
+  return `packages/debate-help-docs/content/docs/${path}`;
 }
 
 /** The GitHub URL of a page's source file, for the Ask AI menu. */

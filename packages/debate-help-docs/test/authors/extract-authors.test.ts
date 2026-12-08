@@ -147,10 +147,10 @@ describe('the real References pages', () => {
 
   it('reads every folder with a References page', () => {
     expect(collectCollections().map((collection) => collection.dir).sort()).toEqual([
-      'journal/debate-ai-collective-consciousness',
+      'journal/synergy-slayer-activism',
+      'journal/synergy-slayer-collective-consciousness',
       'journal/synergy-slayer-critical-theory',
       'journal/synergy-slayer-critiques',
-      'journal/synergy-slayer-diversity-activism',
       'journal/synergy-slayer-intrinsicness',
     ]);
     expect(dataset.stats.citations).toBeGreaterThan(300);
