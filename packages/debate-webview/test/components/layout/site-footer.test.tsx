@@ -72,7 +72,7 @@ describe("SiteFooter", () => {
       ["Introduction", "/docs"],
       ["Strategy Lectures", "/lectures"],
       ["Debate AI Journal", "/journal"],
-      ["Resource Links", "/docs/debate-basics/debate-resource-links"],
+      ["Learning Resources", "/docs/debate-basics/debate-resource-links"],
       ["Help Guide", "/docs/features/app-ui"],
       ["Topics", "/docs/topics/policy-topics"],
     ]);
