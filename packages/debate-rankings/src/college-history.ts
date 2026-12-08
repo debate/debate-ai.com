@@ -44,20 +44,15 @@ export interface CollegeHistoryEntry {
 export const COLLEGE_HISTORY_FIRST_YEAR = 2010;
 export const COLLEGE_HISTORY_LAST_YEAR = 2026;
 
-/** Where the history was scraped from. */
+/** Where the history was scraped from (attribution only; season links use {@link collegeHistorySourceUrl}). */
 export const COLLEGE_HISTORY_SOURCE_URL = "https://debatedata.weebly.com";
 
-/** Season pages whose path is not the plain season label. */
-const SOURCE_PAGE_OVERRIDES: Record<number, string> = {
-  2015: "/2014-151.html",
-  2016: "/2015-161.html",
-  2026: "/",
-};
-
-/** The debatedata page season `year`'s table was taken from. */
+/**
+ * In-app College Policy rankings for season `year` (`/rank/NDT?season=2015`).
+ * Replaces the old debatedata.weebly.com season pages on team profiles.
+ */
 export function collegeHistorySourceUrl(year: string | number): string {
-  const y = Number(year);
-  return `${COLLEGE_HISTORY_SOURCE_URL}${SOURCE_PAGE_OVERRIDES[y] ?? `/${seasonKey(y)}.html`}`;
+  return `/rank/NDT?season=${Number(year)}`;
 }
 
 /** One division's season totals, as debatedata's sidebar lists them. */

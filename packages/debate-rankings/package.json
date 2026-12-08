@@ -499,18 +499,18 @@
   "dependencies": {
     "@debate-ai/card-parser": "workspace:*",
     "@debate-ai/icons": "workspace:*",
-    "@radix-ui/react-scroll-area": "1.4.0",
-    "@radix-ui/react-select": "^2.4.1",
-    "@radix-ui/react-slot": "1.5.0",
-    "@radix-ui/react-tabs": "^1.2.1",
-    "@radix-ui/react-tooltip": "^1.4.1",
+    "@radix-ui/react-scroll-area": "1.4.3",
+    "@radix-ui/react-select": "^2.4.4",
+    "@radix-ui/react-slot": "1.5.3",
+    "@radix-ui/react-tabs": "^1.2.4",
+    "@radix-ui/react-tooltip": "^1.4.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "grab-url": "^3.0.10",
+    "grab-url": "^3.0.11",
     "linkedom": "^0.18.15",
-    "lucide-react": "^1.75.0",
-    "recharts": "3.11.0",
-    "tailwind-merge": "^3.7.0"
+    "lucide-react": "^1.89.0",
+    "recharts": "3.11.3",
+    "tailwind-merge": "^3.7.3"
   },
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0",
@@ -518,11 +518,11 @@
     "next": ">=15"
   },
   "devDependencies": {
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "katex": "0.19.1",
-    "next": "16.4.6",
+    "next": "16.5.1",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   }
 }

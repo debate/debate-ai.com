@@ -1,7 +1,8 @@
 name: Auto-merge PRs and create missing PRs
 
+
 on:
-  pull_request_target:
+  pull_request:
     types:
       - opened
       - synchronize
@@ -9,9 +10,11 @@ on:
       - ready_for_review
       - closed
 
+
   schedule:
     # Runs at 00:00 and 12:00 UTC.
     - cron: "0 */12 * * *"
+
 
   workflow_dispatch:
     inputs:
@@ -21,12 +24,14 @@ on:
         default: ""
         type: string
 
+
 permissions:
   actions: write
   contents: write
   pull-requests: write
   checks: read
   statuses: read
+
 
 concurrency:
   group: >-
@@ -35,12 +40,14 @@ concurrency:
       inputs.pr_number ||
       'maintenance'
     }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request_target' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 
 env:
   # Prefer the supplied token; otherwise use the workflow token.
   GH_TOKEN: ${{ secrets.GIT_TOKEN || secrets.GITHUB_TOKEN }}
   GH_REPO: ${{ github.repository }}
+
 
 jobs:
   prepare:
@@ -48,13 +55,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
+
     if: >
       (
         github.event_name == 'workflow_dispatch' &&
         inputs.pr_number != ''
       ) ||
       (
-        github.event_name == 'pull_request_target' &&
+        github.event_name == 'pull_request' &&
         github.event.action != 'closed' &&
         github.event.pull_request.draft == false &&
         github.event.pull_request.head.repo.full_name == github.repository &&
@@ -71,10 +79,12 @@ jobs:
         )
       )
 
+
     outputs:
       pr_number: ${{ steps.pr.outputs.number }}
       head_sha: ${{ steps.resolve.outputs.head_sha }}
       changed: ${{ steps.resolve.outputs.changed }}
+
 
     steps:
       - name: Resolve PR metadata and enforce safety rules
@@ -88,19 +98,23 @@ jobs:
         run: |
           set -euo pipefail
 
+
           if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
             PR_NUMBER="$INPUT_PR_NUMBER"
           else
             PR_NUMBER="$EVENT_PR_NUMBER"
           fi
 
+
           [[ "$PR_NUMBER" =~ ^[0-9]+$ ]] || {
             echo "::error::pr_number must be numeric."
             exit 1
           }
 
+
           pr="$(gh pr view "$PR_NUMBER" --repo "$EVENT_REPOSITORY" --json \
             number,state,isDraft,author,headRefName,headRepository,baseRefName)"
+
 
           state="$(jq -r '.state' <<<"$pr")"
           draft="$(jq -r '.isDraft' <<<"$pr")"
@@ -109,24 +123,29 @@ jobs:
           head_ref="$(jq -r '.headRefName' <<<"$pr")"
           base_ref="$(jq -r '.baseRefName' <<<"$pr")"
 
+
           [[ "$state" == "OPEN" ]] || {
             echo "::error::PR #$PR_NUMBER is not open."
             exit 1
           }
+
 
           [[ "$draft" == "false" ]] || {
             echo "::error::PR #$PR_NUMBER is a draft."
             exit 1
           }
 
+
           [[ "$head_repo" == "$EVENT_REPOSITORY" ]] || {
             echo "::error::Refusing fork PR: $head_repo"
             exit 1
           }
 
+
           # gh reports bots as "app/<name>"; events report "<name>[bot]".
           actor="${author#app/}"
           actor="${actor%\[bot\]}"
+
 
           case "$actor" in
             "claude"|"anthropic-claude"|"vtempest"|"cursoragent")
@@ -143,12 +162,15 @@ jobs:
               ;;
           esac
 
+
           echo "number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
           echo "head_ref=$head_ref" >> "$GITHUB_OUTPUT"
           echo "base_ref=$base_ref" >> "$GITHUB_OUTPUT"
 
+
           printf 'Processing PR #%s\n  head: %s\n  base: %s\n  author: %s\n' \
             "$PR_NUMBER" "$head_ref" "$base_ref" "$author"
+
 
       - name: Configure Git identity
         shell: bash
@@ -156,6 +178,7 @@ jobs:
           git config --global user.name "github-actions[bot]"
           git config --global user.email \
             "41898282+github-actions[bot]@users.noreply.github.com"
+
 
       - name: Fetch only the base and PR branches
         env:
@@ -165,16 +188,20 @@ jobs:
         run: |
           set -euo pipefail
 
+
           git init .
           git remote add origin \
             "https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}.git"
+
 
           # Do not execute code from the PR in this privileged workflow.
           git fetch --no-tags origin \
             "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" \
             "+refs/heads/${HEAD_REF}:refs/remotes/origin/${HEAD_REF}"
 
+
           git checkout --detach "refs/remotes/origin/${HEAD_REF}"
+
 
       - name: Merge base locally; conflicts accept incoming base
         id: resolve
@@ -185,8 +212,10 @@ jobs:
         run: |
           set -Eeuo pipefail
 
+
           before="$(git rev-parse HEAD)"
           base="refs/remotes/origin/${BASE_REF}"
+
 
           # HEAD is the PR branch ("ours").
           # The incoming base branch is "theirs".
@@ -197,10 +226,13 @@ jobs:
               exit 1
             fi
 
+
             echo "Policy: use the base branch for every unresolved path."
+
 
             while IFS= read -r -d '' path; do
               printf 'Resolving: %s\n' "$path"
+
 
               if git ls-files -u -- "$path" |
                 awk '$3 == 3 { found=1 } END { exit(found ? 0 : 1) }'; then
@@ -211,16 +243,20 @@ jobs:
               fi
             done < <(git diff --name-only --diff-filter=U -z)
 
+
             if [[ -n "$(git ls-files -u)" ]]; then
               echo "::error::Unresolved paths remain."
               git diff --name-only --diff-filter=U
               exit 1
             fi
 
+
             git commit --no-edit
           fi
 
+
           after="$(git rev-parse HEAD)"
+
 
           if [[ "$after" != "$before" ]]; then
             echo "Pushing merge/conflict-resolution commit to $HEAD_REF"
@@ -231,7 +267,9 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
 
+
           echo "head_sha=$after" >> "$GITHUB_OUTPUT"
+
 
   approve-and-merge:
     name: Approve and merge
@@ -239,8 +277,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
+
     # Stop after changing the branch so the updated commit can be checked.
     if: needs.prepare.outputs.changed == 'false'
+
 
     steps:
       - name: Wait for checks
@@ -255,26 +295,32 @@ jobs:
         run: |
           set -euo pipefail
 
+
           echo "ready=false" >> "$GITHUB_OUTPUT"
           deadline=$(( $(date +%s) + TIMEOUT_MINUTES * 60 ))
+
 
           while true; do
             pr="$(gh pr view "$PR_NUMBER" \
               --json state,isDraft,headRefOid,statusCheckRollup)"
 
+
             state="$(jq -r '.state' <<<"$pr")"
             draft="$(jq -r '.isDraft' <<<"$pr")"
             current_head="$(jq -r '.headRefOid' <<<"$pr")"
+
 
             if [[ "$state" != "OPEN" || "$draft" != "false" ]]; then
               echo "::notice::PR is no longer open and ready for review."
               exit 0
             fi
 
+
             if [[ "$current_head" != "$EXPECTED_HEAD_SHA" ]]; then
               echo "::notice::PR head changed; skipping this run's merge."
               exit 0
             fi
+
 
             checks="$(jq -c --arg self "$SELF_WORKFLOW" '
               [
@@ -290,6 +336,7 @@ jobs:
                 | select(.workflow != $self)
               ]
             ' <<<"$pr")"
+
 
             failed="$(jq -r '
               [
@@ -311,10 +358,12 @@ jobs:
               | join(", ")
             ' <<<"$checks")"
 
+
             if [[ -n "$failed" ]]; then
               echo "::error::Checks failed: $failed"
               exit 1
             fi
+
 
             pending="$(jq -r '
               [
@@ -332,20 +381,24 @@ jobs:
               | join(", ")
             ' <<<"$checks")"
 
+
             if [[ -z "$pending" ]]; then
               echo "No pending or failed external checks reported."
               echo "ready=true" >> "$GITHUB_OUTPUT"
               break
             fi
 
+
             if (( $(date +%s) >= deadline )); then
               echo "::error::Timed out waiting for: $pending"
               exit 1
             fi
 
+
             echo "Still pending: $pending"
             sleep "$POLL_SECONDS"
           done
+
 
       - name: Auto-approve
         if: steps.checks.outputs.ready == 'true'
@@ -355,9 +408,11 @@ jobs:
         run: |
           set -euo pipefail
 
+
           gh pr review "$PR_NUMBER" --approve \
             --body "Automatically approved eligible agent PR after checks." \
             || echo "Approval was not accepted or was not required."
+
 
       - name: Merge PR
         if: steps.checks.outputs.ready == 'true'
@@ -367,6 +422,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+
 
           gh pr merge "$PR_NUMBER" \
             --squash \
@@ -378,10 +434,12 @@ jobs:
               --delete-branch \
               --match-head-commit "$EXPECTED_HEAD_SHA"
 
+
   maintain-pull-requests:
     name: Merge eligible PRs and create missing PRs
     runs-on: ubuntu-latest
     timeout-minutes: 30
+
 
     if: >
       github.event_name == 'schedule' ||
@@ -390,6 +448,7 @@ jobs:
         inputs.pr_number == ''
       )
 
+
     steps:
       - name: Resolve default branch
         id: repository
@@ -397,15 +456,19 @@ jobs:
         run: |
           set -euo pipefail
 
+
           base_branch="$(gh repo view "$GH_REPO" \
             --json defaultBranchRef --jq '.defaultBranchRef.name')"
+
 
           [[ -n "$base_branch" ]] || {
             echo "::error::Could not resolve the default branch."
             exit 1
           }
 
+
           echo "base_branch=$base_branch" >> "$GITHUB_OUTPUT"
+
 
       - name: Process open Claude and Cursor agent pull requests
         env:
@@ -423,6 +486,7 @@ jobs:
         run: |
           set -euo pipefail
 
+
           # Same allow-list as the per-PR path, including PRs that are
           # BEHIND, DIRTY, UNSTABLE or BLOCKED. Each PR is dispatched to this
           # workflow so it gets the base merged in, checks awaited, approval
@@ -430,7 +494,9 @@ jobs:
           while read -r pr_number; do
             [[ -n "$pr_number" ]] || continue
 
+
             echo "Dispatching PR #${pr_number}"
+
 
             gh workflow run auto-merge-claude.yml \
               --repo "$GH_REPO" \
@@ -446,10 +512,12 @@ jobs:
               jq -r "$AGENT_PR_FILTER"
           )
 
+
       - name: Merge eligible other pull requests
         shell: bash
         run: |
           set -euo pipefail
+
 
           prs="$(gh pr list \
             --repo "$GH_REPO" \
@@ -457,10 +525,13 @@ jobs:
             --limit 1000 \
             --json number,isDraft,isCrossRepository,author,headRefName,headRefOid,mergeStateStatus,reviewDecision,statusCheckRollup)"
 
+
           while IFS=$'\t' read -r pr_number head_sha; do
             [[ -n "$pr_number" ]] || continue
 
+
             echo "Attempting to merge PR #${pr_number}"
+
 
             gh pr merge "$pr_number" \
               --repo "$GH_REPO" \
@@ -510,6 +581,7 @@ jobs:
             ' <<<"$prs"
           )
 
+
       - name: Create pull requests for branches without one
         env:
           BASE_BRANCH: ${{ steps.repository.outputs.base_branch }}
@@ -517,18 +589,23 @@ jobs:
         run: |
           set -euo pipefail
 
+
           git init -q .
           git remote add origin \
             "https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}.git"
 
+
           git fetch --quiet --no-tags origin \
             '+refs/heads/*:refs/remotes/origin/*'
 
+
           base_sha="$(git rev-parse "refs/remotes/origin/${BASE_BRANCH}")"
+
 
           while IFS= read -r branch; do
             [[ "$branch" != "HEAD" && "$branch" != "$BASE_BRANCH" ]] \
               || continue
+
 
             open_pr="$(gh pr list \
               --repo "$GH_REPO" \
@@ -537,6 +614,7 @@ jobs:
               --json number \
               --jq 'length')"
 
+
             merged_pr="$(gh pr list \
               --repo "$GH_REPO" \
               --state merged \
@@ -544,19 +622,24 @@ jobs:
               --json number \
               --jq 'length')"
 
+
             if (( open_pr > 0 || merged_pr > 0 )); then
               echo "Skipping ${branch}: an open or previously merged PR exists."
               continue
             fi
 
+
             branch_sha="$(git rev-parse "refs/remotes/origin/${branch}")"
+
 
             if git merge-base --is-ancestor "$branch_sha" "$base_sha"; then
               echo "Skipping ${branch}: already contained in ${BASE_BRANCH}."
               continue
             fi
 
+
             echo "Creating PR for ${branch} -> ${BASE_BRANCH}"
+
 
             gh pr create \
               --repo "$GH_REPO" \
@@ -570,16 +653,19 @@ jobs:
               refs/remotes/origin
           )
 
+
   delete-branch:
     name: Delete merged branch
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
+
     if: >
-      github.event_name == 'pull_request_target' &&
+      github.event_name == 'pull_request' &&
       github.event.action == 'closed' &&
       github.event.pull_request.merged == true &&
       github.event.pull_request.head.repo.full_name == github.repository
+
 
     steps:
       - name: Delete merged head branch
@@ -590,8 +676,10 @@ jobs:
         run: |
           set -euo pipefail
 
+
           default_branch="$(gh repo view "$GH_REPO" \
             --json defaultBranchRef --jq '.defaultBranchRef.name')"
+
 
           if [[ "$HEAD_REF" == "$BASE_REF" ||
                 "$HEAD_REF" == "$default_branch" ]]; then
@@ -599,12 +687,15 @@ jobs:
             exit 0
           fi
 
+
           encoded_ref="$(jq -rn --arg ref "$HEAD_REF" '$ref | @uri')"
           endpoint="repos/${GH_REPO}/git/refs/heads/${encoded_ref}"
+
 
           if ! gh api "$endpoint" >/dev/null 2>&1; then
             echo "Branch is absent or could not be inspected; skipping deletion."
             exit 0
           fi
+
 
           gh api "$endpoint" -X DELETE

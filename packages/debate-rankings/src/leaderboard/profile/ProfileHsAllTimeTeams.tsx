@@ -95,11 +95,6 @@ function TeamRow({ team, own, event }: { team: HsAllTimeTeam; own: boolean; even
               ))}
             </span>
           )}
-          {team.notes.length > 0 && (
-            <span className="block text-xs italic text-muted-foreground">
-              {team.notes.join(" · ")}
-            </span>
-          )}
         </span>
       </span>
       <span
@@ -160,7 +155,7 @@ export function HsAllTimeTeamsRankings({
             {NDT_ERA_CUTOFF_YEAR}, plus each debater's own college NDT points
             {HS_ALL_TIME_COLLEGE_SHARE >= 1 ? " in full" : ` at ${Math.round(HS_ALL_TIME_COLLEGE_SHARE * 100)}%`}
             {collegeLoaded ? "" : " (loading college records…)"}. A debater's third and later partnerships fold into
-            their top two with a footnote.{schoolKey ? " This school's teams are highlighted." : ""}
+            their top two.{schoolKey ? " This school's teams are highlighted." : ""}
           </p>
         </div>
         {onClose && (

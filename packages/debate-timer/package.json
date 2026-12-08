@@ -35,27 +35,27 @@
   "dependencies": {
     "@breezystack/lamejs": "^1.2.7",
     "@moonshine-ai/moonshine-js": "^0.1.29",
-    "@radix-ui/react-dropdown-menu": "2.2.1",
-    "@radix-ui/react-slider": "1.6.1",
-    "@radix-ui/react-slot": "1.5.0",
-    "@radix-ui/react-tooltip": "^1.4.1",
+    "@radix-ui/react-dropdown-menu": "2.2.4",
+    "@radix-ui/react-slider": "1.6.4",
+    "@radix-ui/react-slot": "1.5.3",
+    "@radix-ui/react-tooltip": "^1.4.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "grab-url": "^3.0.10",
-    "lucide-react": "^1.75.0",
-    "radix-ui": "^1.8.1",
-    "tailwind-merge": "^3.7.0"
+    "grab-url": "^3.0.11",
+    "lucide-react": "^1.89.0",
+    "radix-ui": "^1.8.4",
+    "tailwind-merge": "^3.7.3"
   },
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0",
     "react-dom": "^18.0.0 || ^19.0.0"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@vitest/coverage-v8": "^5.1.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   }
 }

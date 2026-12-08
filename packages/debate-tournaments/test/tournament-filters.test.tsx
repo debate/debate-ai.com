@@ -186,6 +186,8 @@ describe("Tournaments top bar", () => {
     expect(html).toContain(">Majors<");
     expect(html).toContain(">Host<");
     expect(html).toContain(">Markets<");
+    expect(html).toContain('aria-label="Judge"');
+    expect(html).toContain(">Judge<");
     expect(html).not.toContain(">Tournaments</h1>");
     expect(html).not.toContain("Invitations, pairings and results from Tabroom");
   });
