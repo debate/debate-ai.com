@@ -1,3 +1,38 @@
+# Account data & tool integration (scheduled run, 2026-12-07 i, work-kind downloads)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the Word Count / Speech Documents part of the 2026-12-07 h follow-up "SQL-only tools other than Standings
+have no single-table export to link". Both tools keep exactly one SQL work kind (`saved_word_count_rounds`,
+`saved_speech_send_log`) that Export all already writes, so their headers can offer the same list on its own.
+(Tracker sync: #2595, #2596, #2597, #2601, #2602 and #2609 have merged; #2577 and #2608 are still open.)
+
+- [ ] **Word Count and Speech Documents offer a header Download** (branch `claude/gifted-babbage-2tt0ol`, started
+      2026-12-07): new `exportOwnSavedKind` in `apps/debate-web/lib/saved-data/saved-data-items.ts` (Export all's
+      per-kind loop moved into `collectKindDocs`, so both write identical lists) behind
+      `GET /api/settings/saved-data?export=kind&kind=<ItemKind>` (400 for anything not in `ITEM_KINDS`). The file is
+      `{ exportedAt, <kind>: [...], truncated, limitPerKind }`, which Restore already reads. `debate-webview`'s
+      `TOOL_KIND_EXPORT_KEYS` maps `/word-count` → `wordCountRounds` and `/speech-documents` → `speeches`, and
+      `toolDataExportHref` links them; `ToolDataDownloadLink` (already in both headers) shows it signed in.
+      - [x] Acceptance: signed in, the Word Count and Speech Documents headers link their kind's export as a
+            `download`; signed out, no link; the file holds only the caller's rows of that kind, newest first, matches
+            Export all's list, flags a cut-off export, and restores through `POST`; an unknown or missing kind is a
+            400; contacts, notifications, predictions, the file market and `/practice/debates` still get no link.
+      - [x] Tests: new `apps/debate-web/lib/database/__tests__/settings-saved-data-kind-export-route.test.ts` (4),
+            `saved-data-items.test.ts` (`exportOwnSavedKind`, 3), `tool-data-export.test.ts` (2 new, 1 updated),
+            `tool-data-download-link.test.tsx` (1 new, 1 updated); `saved-data-tool-storage.test.ts` now accepts a
+            `?export=kind` link only for a `SAVED_DATA_KINDS` entry of the same tool, fails when a linked tool owns a
+            second SQL list, and checks each `TOOL_KIND_EXPORT_KEYS` entry. 9 of the cases fail without the source change.
+      - [x] Docs: `features/app-ui.mdx` (Privacy: Download one tool's data), dev-docs `packages/debate-webview.mdx`
+            ("Tool page downloads" paragraph; the stale "no link" Known gap replaced by what still has none).
+      - [x] `bun run typecheck` (36/36) and `bun run build` (6/6) pass. No lint script is configured. `bun run test`:
+            29 failed tests in 22 files (down from 31 in 24 on the last run), none in the changed files: the known
+            missing `content/journal` / `ld-ethics.mdx` docs tests (app and help-docs), `workspace-imports` (PR #2608),
+            rankings `profile-program-strength`, videos `team-label` and webview `readme-media`.
+      - [ ] PR review.
+- [ ] Follow-up: contacts, notifications, predictions, the file market and `/practice/debates` (several lists:
+      online challenges, drill sets, practice profiles, judge pool) still have no header download; each needs an
+      exporter (or a multi-list file) first, and contacts / blocks may need a product call on what belongs in a file.
+
 # Account data & tool integration (scheduled run, 2026-12-07 h, per-tool downloads)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -5,8 +40,8 @@ Takes the 2026-12-07 f follow-up "per-tool (`?export=tool`) and per-table (`?exp
 Each tool page now offers its own download in its header, next to **Docs**. (PR #2591, entry "g", is in review on its own branch;
 this run doesn't touch the files it changes.)
 
-- [ ] **Tool pages offer a Download of what they saved** (branch `claude/gifted-babbage-mdycis`, PR #2595, started
-      2026-12-07): `toolDataExportHref` in `packages/debate-webview/src/lib/tools/tool-data-export.ts`;
+- [x] **Tool pages offer a Download of what they saved** (branch `claude/gifted-babbage-mdycis`, PR #2595, started
+      2026-12-07, merged 2026-12-07 as `cd87af97`): `toolDataExportHref` in `packages/debate-webview/src/lib/tools/tool-data-export.ts`;
       `ToolPageHeader` mounts the new `ToolDataDownloadLink`, which shows only while signed in (published sync
       snapshot). A synced tool links `?export=tool` with every collection it owns plus `name`; Standings links
       `?export=sql&key=tournamentResults` (`TOOL_SQL_EXPORT_KEYS`). `GET /api/settings/saved-data?export=tool` now
@@ -30,14 +65,15 @@ this run doesn't touch the files it changes.)
             (app and webview-admin), webview `routes` / dock menu / readme-media, topic picker, rankings
             `profile-program-strength` and `workspace-imports`. Five of the webview/videos files were re-run on the base
             commit: same 8 failures. No lint script is configured.
-      - [ ] PR review (PR #2595).
+      - [x] Reviewed and merged (PR #2595).
 - [ ] Follow-up: tools with SQL rows besides their synced collections (see `TOOLS_WITH_UNEXPORTED_SQL` /
       `TOOL_SQL_ALONGSIDE`) have no header download. One file would need an export that mixes `toolRecords` with
       `moreSavedWork` tables and work kinds (documents, practice debates, judge decisions), which Restore already
       reads from Export all; needs the route to take both in one request.
 - [ ] Follow-up: SQL-only tools other than Standings (Word Count, Speech Documents, contacts, notifications,
       predictions, `/practice/debates`) have no single-table export to link; Word Count and Speech Documents could
-      reuse the work-kind export Export all already builds.
+      reuse the work-kind export Export all already builds. (Word Count and Speech Documents: in progress, see the
+      2026-12-07 i entry; contacts, notifications, predictions and `/practice/debates` remain.)
 
 # Account data & tool integration (scheduled run, 2026-12-07 h)
 
@@ -49,8 +85,8 @@ palette's account-wide title search. The homepage strip is unchanged: the earlie
 "Continue where you left off", and that still holds. Open PRs #2595, #2597, #2602, #2604, #2605, #2607 and #2608
 cover other slices; none touches the recent-work route or the palette's Saved work group.
 
-- [ ] **Find saved tool results from the Ctrl/Cmd-K palette** (branch `claude/gifted-babbage-5km9gv`, PR #2609, started
-      2026-12-07): `recentWorkKindsFor(q)` in `apps/debate-web/lib/saved-data/saved-recent-work.ts` adds
+- [x] **Find saved tool results from the Ctrl/Cmd-K palette** (branch `claude/gifted-babbage-5km9gv`, PR #2609, started
+      2026-12-07, merged 2026-12-07 as `1aa5db19`): `recentWorkKindsFor(q)` in `apps/debate-web/lib/saved-data/saved-recent-work.ts` adds
       `SAVED_WORK_SEARCH_KINDS` (`wordCountRounds`, `drills`, `judgeDecisions`, `speeches`) to the four working-file
       kinds whenever `GET /api/settings/saved-data/recent` gets a non-blank `?q=`. `debate-webview`'s
       `recent-work.ts` accepts the four kinds (labels "Word count", "Drills", "Decision", "Sent speech", own icons)
@@ -71,7 +107,7 @@ cover other slices; none touches the recent-work route or the palette's Saved wo
       - [x] `bun run test`: 31 failed tests in 24 files, the same count as on the base `72cc2285` (31), none in the
             changed files: the known journal/docs, help-docs, `workspace-imports` (PR #2608), `topic-picker` (PR #2607),
             rankings `profile-program-strength`, `team-label`, webview `routes` (`/org`, PR #2597) and `readme-media`.
-      - [ ] PR review (PR #2609).
+      - [x] Reviewed and merged (PR #2609).
 - [ ] Follow-up (product call): should the homepage strip or the palette's empty-box list ever show tool results
       (e.g. a judge decision saved in the last hour)? Today they're search-only.
 - [ ] Follow-up (perf, only if it matters): the derived-title kinds are filtered in memory per search; a title
@@ -85,8 +121,8 @@ already open as PRs (#2595 per-tool export, #2596 admin tests, #2597 `/org` rout
 "videos sidebar" / "dock menu" failures every run since 2026-12-06 has listed as pre-existing: they are one real
 navigation bug, so a tool was linked wrong everywhere the app lists it. (Synced: PR #2586 has merged.)
 
-- [ ] **Topics & Statistics links `/topics` again in the sidebar, icon rail and dock menu** (branch
-      `claude/gifted-babbage-aycybm`, PR #2601, started 2026-12-07): `f0a64651` moved the page to `/topics`, but the
+- [x] **Topics & Statistics links `/topics` again in the sidebar, icon rail and dock menu** (branch
+      `claude/gifted-babbage-aycybm`, PR #2601, started 2026-12-07, merged 2026-12-07 as `19bb52d1`): `f0a64651` moved the page to `/topics`, but the
       #2441 merge (`de4aa08f`) put back the old `{ href: "/practice/statistics" }` row in
       `VIDEOS_SECTION_DEBATE_LINKS` (`debate-videos` `sidebar-tool-sections.ts`). Every surface derived from it (the
       desktop Debates tree, the icon rail, the mobile dock menu) linked a 301 redirect, and on `/topics` the
@@ -104,7 +140,7 @@ navigation bug, so a tool was linked wrong everywhere the app lists it. (Synced:
             `profile-program-strength`, webview `routes` (`/org`, PR #2597) / `readme-media`, `admin-dashboard`
             (PR #2596), `team-label` (below), and `debate-round-practice-ai` `topic-picker` (a well-known resolution
             missing from `TOPIC_CATALOG`, catalog data; not navigation). No lint script is configured.
-      - [ ] PR review (PR #2601).
+      - [x] Reviewed and merged (PR #2601).
 - [ ] Follow-up (pre-existing on master): `debate-videos/test/team-label.test.tsx` "lists the team's stats for the
       tooltip" fails on master (expects `"60% / 55.5%"`, gets `"60% / 56%"`: the win-rate rounding changed or
       the test is stale); unrelated to navigation, needs the owner of the rank badge to say which is intended.
@@ -140,13 +176,13 @@ PR #2577.)
             code and tests are identical there, and this diff doesn't touch them. CI's Workers Builds is red on every open
             PR, including docs-only #2577.
       - [x] Reviewed and merged (PR #2586).
-- [ ] Follow-up (needs a product call): no Restore UI since #2542, although `POST /api/settings/saved-data` still
+- [x] Follow-up (done by PR #2602, merged 2026-12-07: Settings → Privacy → Restore): no Restore UI since #2542, although `POST /api/settings/saved-data` still
       reads an export back (fill-only). It needs a decision on where account-wide actions live, the same open question
       as the 2026-12-06 f follow-up.
-- [ ] Follow-up (pre-existing on master, open as PR #2596): `admin-dashboard.test.tsx` expects the "Accounts, videos, the debate card
+- [x] Follow-up (done by PR #2596, merged 2026-12-07): `admin-dashboard.test.tsx` expects the "Accounts, videos, the debate card
       library and imports" intro, the "Moderation" heading and the "YouTube channel sync" label, but the dashboard no longer
       renders any of them. The tests need updating to the current admin layout, or the copy needs restoring.
-- [ ] Follow-up (per-tool part open as PR #2595): per-tool (`?export=tool`) and per-table (`?export=sql`) exports have no link. A tool page could
+- [x] Follow-up (per-tool part done by PR #2595, merged 2026-12-07; SQL tools tracked in the 2026-12-07 h / i entries): per-tool (`?export=tool`) and per-table (`?export=sql`) exports have no link. A tool page could
       offer its own export from `ToolPageHeader`, which needs a design call on where that sits.
 
 # Account data & tool integration (scheduled run, 2026-12-07 e)

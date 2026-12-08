@@ -90,15 +90,23 @@ in. A synced tool links `?export=tool` with one `collection` param per
 collection it owns plus `name` (the route now takes repeated `collection`
 params, via `exportOwnToolCollections`, and still 400s if any key is unknown);
 Standings links its `?export=sql&key=tournamentResults` table
-(`TOOL_SQL_EXPORT_KEYS`). The app's `saved-data-tool-storage.test.ts` fails
-when a tool owning a `SAVED_DATA_KINDS` or `SAVED_SQL_TOOLS` entry would get a
-download that leaves those rows out.
+(`TOOL_SQL_EXPORT_KEYS`). Word Count and Speech Documents link their work kind,
+`?export=kind&kind=wordCountRounds` / `speeches` (`TOOL_KIND_EXPORT_KEYS`); the
+route's `exportOwnSavedKind` writes Export all's shape with only that list
+(`{ exportedAt, <kind>, truncated, limitPerKind }`), so Restore reads it back,
+and 400s for anything not in `ITEM_KINDS`. The app's
+`saved-data-tool-storage.test.ts` fails when a tool owning a `SAVED_DATA_KINDS`
+or `SAVED_SQL_TOOLS` entry would get a download that leaves those rows out, or
+when that tool owns a second SQL list besides the one it links.
 
 Known gaps:
 
 - Restore doesn't write topic-board notes, rebuttal drills or online debates
   back (shared/live records; the server skips them).
-- Per-tool and per-table exports (`?export=tool`, `?export=sql`) have no link.
+- No header download for tools that keep SQL rows beside their synced
+  collections (`TOOLS_WITH_UNEXPORTED_SQL`, `TOOL_SQL_ALONGSIDE`), nor for SQL
+  tools with several lists or no exporter (`/practice/debates`, contacts,
+  notifications, predictions, the file market).
 
 ## Starred and recently opened tools
 
