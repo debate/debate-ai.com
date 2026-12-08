@@ -155,16 +155,25 @@ export function syncCursorRulesFromClaude(repoRoot = defaultRepoRoot) {
   );
 }
 
+/**
+ * @param {string} text
+ * @returns {{ description?: string, globs?: string, alwaysApply?: string } | null}
+ */
 export function parseMdcFrontmatter(text) {
   if (!text.startsWith("---\n")) return null;
   const end = text.indexOf("\n---\n", 4);
   if (end === -1) return null;
   const block = text.slice(4, end);
+  /** @type {{ description?: string, globs?: string, alwaysApply?: string }} */
   const out = {};
   for (const line of block.split("\n")) {
     const idx = line.indexOf(":");
     if (idx === -1) continue;
-    out[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
+    const key = line.slice(0, idx).trim();
+    const value = line.slice(idx + 1).trim();
+    if (key === "description" || key === "globs" || key === "alwaysApply") {
+      out[key] = value;
+    }
   }
   return out;
 }
