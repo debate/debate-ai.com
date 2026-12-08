@@ -24,7 +24,9 @@ const VALID_REPLY = JSON.stringify({
   ],
 })
 
-const fetchMock = vi.fn(async () => ({
+type FetchReply = { ok: boolean; status: number; json: () => Promise<Record<string, unknown>> }
+
+const fetchMock = vi.fn(async (): Promise<FetchReply> => ({
   ok: true,
   status: 200,
   json: async () => ({ text: VALID_REPLY }),
@@ -32,7 +34,7 @@ const fetchMock = vi.fn(async () => ({
 
 beforeEach(() => {
   localStorage.clear()
-  vi.stubGlobal("fetch", fetchMock)
+  vi.stubGlobal("fetch", fetchMock as unknown as typeof fetch)
 })
 
 afterEach(() => {
@@ -86,9 +88,9 @@ describe("SpeechFallacyHintsButton", () => {
     await flush(8)
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
-    const [endpoint, init] = fetchMock.mock.calls[0]
+    const [endpoint, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
     expect(endpoint).toBe("/api/reason-ai")
-    const body = JSON.parse((init as RequestInit).body as string)
+    const body = JSON.parse(init.body as string)
     expect(body.system).toContain("Focus on dichotomies.")
     expect(body.messages[0].content).toContain("1AC")
     expect(body.messages[0].content).toContain("Either we ban it")
