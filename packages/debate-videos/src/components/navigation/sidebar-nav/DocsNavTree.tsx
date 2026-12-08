@@ -3,7 +3,7 @@
  * Strategy Lectures first, then Overview Home, then every other help docs
  * page, as an ordinary section that scrolls with the rest of the column.
  * It starts expanded to the second level: the section is open and so are its
- * top-level folders (Blog, Features, Learn), while folders nested deeper start
+ * top-level folders (Blog, Help Guide, Learn), while folders nested deeper start
  * collapsed. Any of them can still be collapsed by hand.
  *
  * The page tree belongs to the help docs (`@debate-ai/help-docs`), which this

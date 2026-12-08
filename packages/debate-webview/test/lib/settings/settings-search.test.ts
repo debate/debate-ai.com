@@ -29,9 +29,11 @@ describe("settingsCategoryMatchesQuery", () => {
   })
 
   it("matches site-tab item labels, helper text, and option names", () => {
-    expect(settingsCategoryMatchesQuery("preferences", "General", "Your plan…", "debate style")).toBe(true)
-    expect(settingsCategoryMatchesQuery("sound-speech", "Sound & speech", "UI sound effects…", "minimal")).toBe(true)
-    expect(settingsCategoryMatchesQuery("sound-speech", "Sound & speech", "UI sound effects…", "kokoro")).toBe(true)
+    expect(settingsCategoryMatchesQuery("interfaces", "Interfaces", "Your plan…", "debate style")).toBe(true)
+    expect(settingsCategoryMatchesQuery("interfaces", "Interfaces", "Your plan…", "minimal")).toBe(true)
+    expect(settingsCategoryMatchesQuery("preferences", "Interfaces", "Your plan…", "debate style")).toBe(true)
+    expect(settingsCategoryMatchesQuery("sound-speech", "Sound & speech", "The read-aloud voice…", "kokoro")).toBe(true)
+    expect(settingsCategoryMatchesQuery("sound-speech", "Sound & speech", "The read-aloud voice…", "minimal")).toBe(false)
     expect(settingsCategoryMatchesQuery("notifications", "Notifications", "Unsubscribe…", "daily best card")).toBe(true)
     expect(settingsCategoryMatchesQuery("privacy", "Privacy", "Whether your recordings…", "audio only")).toBe(true)
     expect(settingsCategoryMatchesQuery("privacy", "Privacy", "Whether your recordings…", "download your data")).toBe(true)
@@ -39,6 +41,9 @@ describe("settingsCategoryMatchesQuery", () => {
     expect(settingsCategoryMatchesQuery("privacy", "Privacy", "Whether your recordings…", "restore")).toBe(true)
     expect(settingsCategoryMatchesQuery("privacy", "Privacy", "Whether your recordings…", "import")).toBe(true)
     expect(settingsCategoryMatchesQuery("account", "Debate Account", "Passkeys…", "openrouter")).toBe(true)
+    expect(settingsCategoryMatchesQuery("account", "Debate Account", "Passkeys…", "my team")).toBe(true)
+    expect(settingsCategoryMatchesQuery("account", "Debate Account", "Passkeys…", "claim a school")).toBe(true)
+    expect(settingsCategoryMatchesQuery("preferences", "General", "Your plan…", "my team")).toBe(false)
   })
 
   it("treats an empty query as a match", () => {
