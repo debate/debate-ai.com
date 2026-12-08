@@ -2,12 +2,13 @@
  * @file card-voice.ts
  * @description Speaks one citation hover card for its read-aloud button
  * (`citation-card.tsx`), with the same engines as the page's Voice button
- * (`voice-read-button.tsx`): Kokoro by default (on this device once its model
- * is downloaded, else the site's Kokoro through `/api/tts`), Deepgram Aura via
- * Cloudflare Workers AI only for a part whose Settings voice is a Cloudflare
- * one (the site caps it at 20 calls a day per account, then speaks Kokoro),
- * the browser's own voice for anything neither can voice, the cite in the
- * Author & year voice and speed and the card text in the Highlighted text ones. The speech modules load only on the first
+ * (`voice-read-button.tsx`): the site's Kokoro through `/api/tts` by default
+ * (Local Kokoro is opt-in and runs on this device once its model is
+ * downloaded), Deepgram Aura via Cloudflare Workers AI only for a part whose
+ * Settings voice is a Cloudflare one (the site caps it at 20 calls a day per
+ * account, then speaks Kokoro), the browser's own voice for anything neither
+ * can voice, the cite in the Author & year voice and speed and the card text
+ * in the Highlighted text ones. The speech modules load only on the first
  * press, so nothing here reaches the server bundle.
  *
  * One reading at a time: starting another card, or the References panel's
