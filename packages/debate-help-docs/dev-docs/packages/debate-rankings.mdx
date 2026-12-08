@@ -19,12 +19,14 @@ rating in its own format's rankings, and past-season college policy tables (2009
 scraped from debatedata.weebly.com (`college-history.ts`). Site additions live here so the
 submodule never diverges from upstream.
 
-HS class year (F / P / J / S) is inferred in `hs-class-year.ts` from the span
+HS class year (Freshman / Sophomore / Junior / Senior; still stored with F /
+P / J / S abbrevs for D1) is inferred in `hs-class-year.ts` from the span
 between a debater's first Extinction.GG ranked season and the current season
 (or from Tabroom `grad_year` when supplied). `leaderboard/profile/hsClassYearScan.ts`
 reuses `hsPolicyEntryMatchesDebater` / `sameHsDebater` to find prior-season
 appearances; team pages load guesses via `GET /api/rankings/class-years` and
-render them in `DebaterClassYears`. Admins run the bulk scan from Imports
+`DebaterClassYears` renders each full label in muted gray under that debater's
+name (`debaterClassYearParts`). Admins run the bulk scan from Imports
 (`HsClassYearSyncPanel` → `/api/admin/hs-class-year-sync`), which walks
 format×season units into D1 (`hs_class_year_appearances`, `hs_class_years`)
 using saved Extinction season files when present. Known gaps: Tabroom
