@@ -216,16 +216,16 @@ describe("Call for Papers page", () => {
     expect(cfp).not.toMatch(/see \[Fees\]\(#fees\)/)
   })
 
-  it("describes the editorial process as the most advanced and competitive, tied to the tournament framing", () => {
+  it("describes the editorial process as the world's most competitive, tied to the tournament framing", () => {
     const intro = section(page, "Call for Papers")
     const review = section(page, "Peer review")
-    for (const text of [intro, review]) {
-      expect(text).toMatch(/most advanced and competitive in the known world/)
-      expect(text).toMatch(/best judges and peers/)
-      expect(text).toMatch(/all known literature/)
-    }
+    expect(intro).toMatch(/world's most competitive peer-review process/)
+    expect(intro).toMatch(/best judges and peers/)
+    expect(intro).toMatch(/all known literature/)
     expect(intro).toMatch(/round after round/)
+    expect(review).toMatch(/Judges and peers/)
     expect(review).toMatch(/full body of known literature/)
+    expect(review).toMatch(/round after round/)
   })
 
   it("links its own sections by same-page anchor, never by /journal#anchor", () => {
