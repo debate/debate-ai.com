@@ -3,8 +3,8 @@
 /**
  * @fileoverview The small info modal for an official camp publisher: where
  * the camp is, who to contact, its dates, cost and deadline, its website, and
- * Follow. Opened from a file's "Published by" line in the "About this file"
- * note and from a Topic Starters file's menu.
+ * Follow. Opened from a file's "Published by" line in the file-details note
+ * and from a Topic Starters file's menu.
  *
  * The card itself is `CampPublisherDetails` from `@debate-ai/file-market/ui`,
  * which also renders the camp's page at `/research/publishers/camp-<code>`.

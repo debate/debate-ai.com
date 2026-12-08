@@ -35,6 +35,11 @@ export interface CampPublisher {
   name: string;
   /** The university or organization behind it. */
   host: string;
+  /**
+   * School name for the college/high-school wordmark watermark in the file
+   * details note (`getSchoolLogo`). Omitted when no logo asset exists.
+   */
+  school?: string;
   /** One sentence about it. */
   about: string;
   location: string;
@@ -62,6 +67,7 @@ const ENTRIES: CampEntry[] = [
     code: "CNDI",
     name: "California National Debate Institute (CNDI)",
     host: "UC Berkeley",
+    school: "UC Berkeley",
     about: "West Coast institute for policy and public forum debate, with an intro week for middle schoolers.",
     location: "UC Berkeley campus, Berkeley, CA",
     events: "3-week Policy; 2-week Public Forum; 1-week Intro to Debate / middle school day camp",
@@ -75,6 +81,7 @@ const ENTRIES: CampEntry[] = [
     code: "DDI",
     name: "Dartmouth Debate Institutes (DDI)",
     host: "Dartmouth College",
+    school: "Dartmouth",
     about: "One of the premier advanced policy workshops in the country, plus the Georgetown–Dartmouth joint program.",
     location: "Dartmouth College, Hanover, NH",
     events: "4-week advanced Policy (DDI); 6-week Georgetown–Dartmouth Debate Institute (GDDI)",
@@ -88,6 +95,7 @@ const ENTRIES: CampEntry[] = [
     code: "ENDI",
     name: "Emory National Debate Institute (ENDI)",
     host: "Emory University, Barkley Forum",
+    school: "Emory",
     about: "The Barkley Forum's high school policy institute, running since 1966.",
     location: "Emory University, Atlanta, GA",
     events: "2-week Policy, beginner through experienced",
@@ -115,6 +123,7 @@ const ENTRIES: CampEntry[] = [
     code: "GDS",
     name: "Georgetown Debate Seminar (GDS)",
     host: "Georgetown University",
+    school: "Georgetown",
     about: "Long-standing policy institute with novice, second-year and advanced tracks.",
     location: "Georgetown University, Washington, DC",
     events: "Policy: 3-week (novice, 2nd year, advanced), 2-week, optional 1-week intro",
@@ -128,6 +137,7 @@ const ENTRIES: CampEntry[] = [
     code: "HDC",
     name: "Harvard Debate Council Summer Workshops",
     host: "Harvard Debate Council",
+    school: "Harvard",
     about: "World-class summer workshops in every event, taught by Ivy League champions and circuit coaches.",
     location: "Harvard University, Cambridge, MA (some sessions online)",
     events: "Policy, PF, LD, Congress, World Schools, public speaking, middle school, coaches' workshops",
@@ -141,6 +151,7 @@ const ENTRIES: CampEntry[] = [
     code: "JDI",
     name: "Jayhawk Debate Institute (JDI)",
     host: "University of Kansas",
+    school: "Kansas",
     about: "Kansas policy institute with novice through advanced labs, a K lab and a coaches workshop.",
     location: "University of Kansas, Lawrence, KS",
     events: "2-week Policy (novice, intermediate, advanced); 3-week advanced Policy; 3-week K lab; coaches workshop",
@@ -167,6 +178,7 @@ const ENTRIES: CampEntry[] = [
     code: "MGC",
     name: "Mean Green Comet Debate Institute",
     host: "UT Dallas and the University of North Texas",
+    school: "UT Dallas",
     about: "Policy, LD, PF, Congress and speech programs, with middle school options.",
     location: "UT Dallas, Richardson, TX",
     events: "Policy, LD, PF, Congress, Extemp, competitive speech, public speaking; middle school LD, PF and speaking",
@@ -180,6 +192,7 @@ const ENTRIES: CampEntry[] = [
     code: "MNDI",
     name: "Michigan National Debate Institute (MNDI)",
     host: "University of Michigan",
+    school: "Michigan",
     about: "Michigan's three-week policy workshop for novice through advanced debaters.",
     location: "University of Michigan, Ann Arbor, MI",
     events: "Policy, novice through advanced",
@@ -206,6 +219,7 @@ const ENTRIES: CampEntry[] = [
     code: "NHSI",
     name: "Northwestern NHSI Debate Institute",
     host: "Northwestern University",
+    school: "Northwestern",
     about: "The National High School Institute, the “cherubs” program, one of the oldest debate institutes in the country.",
     location: "Northwestern University, Evanston, IL",
     events: "Policy only",
@@ -219,6 +233,7 @@ const ENTRIES: CampEntry[] = [
     code: "RKS",
     name: "Wake Forest Debate Workshops (RKS)",
     host: "Wake Forest University",
+    school: "Wake Forest",
     about: "Wake Forest's debate and public advocacy institute for high schoolers.",
     location: "Wake Forest University, Winston-Salem, NC",
     events: "Debate and public advocacy (one week, overnight)",
@@ -245,6 +260,7 @@ const ENTRIES: CampEntry[] = [
     code: "UM7",
     name: "Michigan Seven Week",
     host: "University of Michigan",
+    school: "Michigan",
     about: "Michigan's seven-week advanced policy intensive, known for its research standards.",
     location: "University of Michigan, Ann Arbor, MI",
     events: "Advanced Policy",
@@ -258,6 +274,7 @@ const ENTRIES: CampEntry[] = [
     code: "UMC",
     name: "Michigan Classic",
     host: "University of Michigan",
+    school: "Michigan",
     about: "Michigan's shorter-format policy program, residential or online, with a Classic Plus option.",
     location: "University of Michigan, Ann Arbor, MI (or online)",
     events: "Policy",
@@ -271,6 +288,7 @@ const ENTRIES: CampEntry[] = [
     code: "UTNIF",
     name: "UT National Institute in Forensics (UTNIF)",
     host: "University of Texas at Austin",
+    school: "Texas",
     about: "UT Austin's debate and speech institute, with one- and two-week programs.",
     location: "University of Texas at Austin, Austin, TX",
     events: "Policy, LD, PF, Congress, World Schools, intro to forensics",
