@@ -1,6 +1,6 @@
 /**
  * @file journal-masthead.tsx
- * @description The masthead at the top of the Debate Argument Intelligence Journal page
+ * @description The masthead at the top of the Journal of Argument Intelligence page
  * (`content/docs/journal/index.mdx`), laid out like an academic journal's home
  * page: a typeset cover, the journal's title block (publisher, ISSN,
  * format, coverage, indexing) and a row of section links.
@@ -14,9 +14,9 @@ import type { ReactNode } from "react"
 
 /** The journal's own details. Replace a "pending" value once it is real. */
 export const JOURNAL = {
-  name: "Debate Argument Intelligence Journal",
+  name: "Journal of Argument Intelligence",
   tagline: "Research Journal",
-  shortName: "DAIJ",
+  shortName: "JAI",
   publisher: "Debate AI Institute",
   publisherUrl: "https://debate-ai.com",
   issnOnline: "Pending assignment",

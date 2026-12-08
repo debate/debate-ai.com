@@ -62,8 +62,8 @@ function hrefsIn(html: string): string[] {
 }
 
 /** A title as React's own static-markup renderer would escape it into HTML
- *  text — `&` becomes `&amp;` ("Topics & Statistics"), so a raw
- *  `html.toContain(link.title)` check would never find it. */
+ *  text — `&` becomes `&amp;`, so a raw `html.toContain(link.title)` check
+ *  would never find titles that contain ampersands. */
 function htmlEscaped(title: string): string {
   return title.replace(/&/g, "&amp;");
 }
@@ -156,19 +156,26 @@ describe("the surfaces that render them", () => {
       expect(hrefs).toContain(link.href);
       expect(tiles).not.toContain(link.href);
     }
-    expect(html.indexOf(">Round Videos<")).toBeLessThan(html.indexOf(">Greatest of All-Time<"));
-    expect(html.indexOf(">Greatest of All-Time<")).toBeLessThan(html.indexOf(">Tournaments<"));
+    expect(html.indexOf(">Round Videos<")).toBeLessThan(html.indexOf(">Hall of Fame<"));
+    expect(html.indexOf(">Hall of Fame<")).toBeLessThan(html.indexOf(">Tournaments<"));
   });
 });
 
-describe("the WSD, ACC, Parli, Congress and Speech collections", () => {
+describe("the WSD, ACC, Parli, Congress, Speech and Mock Trial collections", () => {
   it("offer ACC and Parli on College Team Debate", () => {
     expect(VIDEO_COLLEGE_FILTER_LINKS.map((link) => link.href)).toEqual(["/videos/acc", "/videos/parli"]);
   });
 
   it("are not sidebar destinations", () => {
     const sidebarHrefs = new Set(SIDEBAR_VIDEO_LINKS.map((link) => link.href));
-    expect(VIDEO_ALL_VIDEOS_FILTER_LINKS.map((link) => link.id)).toEqual(["wsd", "acc", "parli", "congress", "speech"]);
+    expect(VIDEO_ALL_VIDEOS_FILTER_LINKS.map((link) => link.id)).toEqual([
+      "wsd",
+      "acc",
+      "parli",
+      "congress",
+      "speech",
+      "mock_trial",
+    ]);
     for (const link of VIDEO_ALL_VIDEOS_FILTER_LINKS) {
       expect(sidebarHrefs).not.toContain(link.href);
     }

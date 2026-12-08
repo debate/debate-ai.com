@@ -103,6 +103,8 @@ const STYLE_BY_LABEL: Record<string, number | null> = {
   misc: 7,
   parli: 8,
   congress: 9,
+  "mock trial": 10,
+  mock_trial: 10,
   lecture: null,
 };
 
@@ -119,6 +121,8 @@ const STYLE_SYNONYMS: Record<string, string> = {
   "world schools": "wsd",
   "parliamentary": "parli",
   "congressional": "congress",
+  "amta": "mock trial",
+  "mock-trial": "mock trial",
   "other": "misc",
 };
 
@@ -210,7 +214,7 @@ Given a video's title, channel and description, fill in its library metadata. An
 {"style": "", "category": "", "tournament": "", "roundLevel": "", "affTeam": "", "negTeam": "", "winner": "", "judgeDecision": "", "speechDocsUrl": "", "affArguments": "", "negArguments": ""}
 
 Fields:
-- style: "policy" (high-school policy / CX), "pf" (Public Forum), "ld" (Lincoln-Douglas), "college" (NDT/CEDA/college policy), "wsd" (World Schools), "acc" (the ACC Debate Tournament), "parli" (parliamentary debate: NPDA, NPTE, APDA, high-school parli), "congress" (a recorded congressional debate round, not a lecture about it), "misc" (any other debate round format) when the video is a recorded debate round. "lecture" for anything else — lectures, drills, demo explanations, round analyses and redos, documentaries, advice. Clues: a resolution with "ought" is Lincoln-Douglas; speeches named 1AC/1NC/2NR are policy or LD; "Summary" and "Final Focus" are Public Forum; a channel named for a format (e.g. "Peninsula LD Debate", "Marist Public Forum") usually films that format.
+- style: "policy" (high-school policy / CX), "pf" (Public Forum), "ld" (Lincoln-Douglas), "college" (NDT/CEDA/college policy), "wsd" (World Schools), "acc" (the ACC Debate Tournament), "parli" (parliamentary debate: NPDA, NPTE, APDA, high-school parli), "congress" (a recorded congressional debate round, not a lecture about it), "mock trial" (a competitive mock-trial courtroom round, e.g. AMTA One Last Time), "misc" (any other debate round format) when the video is a recorded debate round. "lecture" for anything else — lectures, drills, demo explanations, round analyses and redos, documentaries, advice, and mock-trial practice/coaching videos. Clues: a resolution with "ought" is Lincoln-Douglas; speeches named 1AC/1NC/2NR are policy or LD; "Summary" and "Final Focus" are Public Forum; a channel named for a format (e.g. "Peninsula LD Debate", "Marist Public Forum") usually films that format; "OLT - R1 - Courtroom" is mock trial.
 - category: for a lecture, the single best category from the allowed list, copied exactly. For a round, "none". ${LECTURE_CATEGORY_GUIDANCE}
 - tournament: the tournament's short name without any year, using the library's name when it is one of these: ${KNOWN_TOURNAMENTS.join(", ")}. "Tournament of Champions" is "TOC"; "Cal" or "California Invitational" is "Berkeley"; "Nats" is "NSDA Nationals". For a round robin, the host's name followed by "Round Robin" (e.g. "Harvard-Westlake Round Robin"). Empty if not a round or not stated.
 - roundLevel: exactly one of "R1", "R2", … (prelim rounds: "Round 4" and "Rd 4" are "R4"), "Triples" (triple octafinals), "Doubles" (double octafinals), "Octafinals", "Quarterfinals", "Semifinals", "Finals", "Runoffs", or "Round Robin" for any round of a round robin. Empty if not stated.

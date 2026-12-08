@@ -5,7 +5,8 @@
  * recently uploaded videos — plus Topic Starter outline files and full debates
  * (Aff + Neg speech docs stored) from `/api/homepage/latest-outlines` and
  * `/api/homepage/latest-full-debates`. They scroll left-to-right through a
- * `Marquee` track so they stay a single line tall and never crowd the homepage.
+ * `Marquee` track as short title tiles (no channel/uploader or date lines) so
+ * they never crowd the homepage.
  *
  * @module features/recent-media
  */

@@ -23,7 +23,6 @@
 export interface CampContact {
   name?: string;
   email?: string;
-  phone?: string;
 }
 
 /** One official publisher of debate files. */
@@ -95,7 +94,7 @@ const ENTRIES: CampEntry[] = [
     dates: "2027: June 1–12",
     cost: "$2,200 residential / $1,850 commuter; $200 deposit option",
     deadline: "Registration open; final deadline not listed",
-    contact: { email: "emorydebateinstitute@gmail.com", phone: "678-205-6281" },
+    contact: { email: "emorydebateinstitute@gmail.com" },
     website: "https://barkleyforum.emory.edu/institutes/high-school/index.html",
   },
   {
@@ -108,7 +107,7 @@ const ENTRIES: CampEntry[] = [
     dates: "2027: 5-week CX June 20–July 24; 2-week CX and LD July 11–24",
     cost: "Dorm / commuter with meals / commuter: 5-week $5,500 / $2,750 / $1,375; 3-week $3,450 / $1,900 / $950; 2-week $2,300 / $1,300 / $650",
     deadline: "No final deadline listed; 5% discount for applying before Feb 1",
-    contact: { phone: "(509) 313-6663" },
+    contact: {},
     website:
       "https://www.gonzaga.edu/college-of-arts-sciences/departments/communication-studies/gonzaga-debate/gonzaga-debate-institute",
   },
@@ -135,7 +134,7 @@ const ENTRIES: CampEntry[] = [
     dates: "2027: Session 1 June 27–July 9; Session 2 July 11–23",
     cost: "From $3,249 (PF, LD, World Schools) and $1,649 (Policy, Congress, public speaking)",
     deadline: "Registration opens Dec 1, 2026; final deadline not listed",
-    contact: { phone: "(617) 495-4822" },
+    contact: {},
     website: "https://hdcsw.org/",
   },
   {
@@ -148,7 +147,7 @@ const ENTRIES: CampEntry[] = [
     dates: "2026 ran June 21–July 3 (2-week) and June 21–July 10 (3-week); 2027 dates on the camp site",
     cost: "Tuition on the camp site; no extra fees beyond tuition",
     deadline: "Not listed",
-    contact: { email: "sharris@ku.edu", phone: "785-864-9878" },
+    contact: { email: "sharris@ku.edu" },
     website: "https://debate.ku.edu/jdi-general-information",
   },
   {
@@ -200,7 +199,7 @@ const ENTRIES: CampEntry[] = [
     dates: "2026 ran June 28–July 11 (policy) and July 12–17 (event camps)",
     cost: "2-week $700 commuter or online / $1,500 with dorm; event camps $350 / $700",
     deadline: "2026 registration closed June 5; $50 off by March 31; scholarships by May 1",
-    contact: { name: "Eric Morris, Director", email: "ericmorris@missouristate.edu", phone: "417-836-5218" },
+    contact: { name: "Eric Morris, Director", email: "ericmorris@missouristate.edu" },
     website: "https://debate.missouristate.edu/camp.htm",
   },
   {
@@ -239,7 +238,7 @@ const ENTRIES: CampEntry[] = [
     dates: "2026 ran July 13–17 (beginner) and July 17–Aug 15 (advanced)",
     cost: "Beginner $500; advanced $500 / $1,000 / $1,500 by tier",
     deadline: "Not listed for 2027",
-    contact: { name: "Alyssa Lucas-Bolin", email: "alyssa.lucas-bolin@sonomaacademy.org", phone: "(707) 545-1770" },
+    contact: { name: "Alyssa Lucas-Bolin", email: "alyssa.lucas-bolin@sonomaacademy.org" },
     website: "https://www.sonomaacademy.org/debate-camp-2026",
   },
   {
@@ -278,7 +277,7 @@ const ENTRIES: CampEntry[] = [
     dates: "Latest listed: 1 week June 28–July 4; 2 weeks June 28–July 11",
     cost: "1 week $1,400; 2 weeks $2,800; $250 application fee credited to tuition",
     deadline: "Balance due June 1; dorm space may fill after June 1",
-    contact: { email: "commstudies@austin.utexas.edu", phone: "512-471-5251" },
+    contact: { email: "commstudies@austin.utexas.edu" },
     website: "https://commstudies.utexas.edu/camps/utnif-debate",
   },
   {
@@ -291,7 +290,7 @@ const ENTRIES: CampEntry[] = [
     dates: "Not listed",
     cost: "Not listed",
     deadline: "Not listed",
-    contact: { email: "david.rooney@uwyo.edu", phone: "(307) 766-3122" },
+    contact: { email: "david.rooney@uwyo.edu" },
     website: "https://www.uwyo.edu/cojo/debate",
   },
 ];

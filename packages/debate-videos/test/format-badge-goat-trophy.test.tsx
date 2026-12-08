@@ -37,7 +37,7 @@ const { VIDEO_GOAT_LINK } = await import(
 );
 
 describe("GOAT trophy before College Policy badge", () => {
-  it("links the GOAT card to the sidebar Greatest of All-Time route before College Policy", () => {
+  it("links the GOAT card to the sidebar Hall of Fame route before College Policy", () => {
     const html = renderToStaticMarkup(createElement(FormatBadgeCards, {}));
     const goat = html.indexOf(`href="${VIDEO_GOAT_LINK.href}"`);
     const college = html.indexOf('href="/videos/college"');
