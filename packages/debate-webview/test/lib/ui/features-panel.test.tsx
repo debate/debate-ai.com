@@ -48,16 +48,18 @@ describe("FeaturesPanel", () => {
     expect(html).toMatch(/<h2 class="sr-only">\s*Latest videos\s*<\/h2>/);
   });
 
-  it("makes Latest videos tiles large enough that the full title fits", () => {
+  it("keeps Latest videos tiles compact so more thumbs fit while scrolling", () => {
     const tileMatch = html.match(
       /data-testid="latest-video-tile"[^>]*class="([^"]*)"[\s\S]*?class="([^"]*aspect-video[^"]*)"[\s\S]*?<span class="([^"]*font-semibold[^"]*)">/,
     );
-    expect(tileMatch?.[1]).toContain("w-[280px]");
+    expect(tileMatch?.[1]).toContain("w-[148px]");
+    expect(tileMatch?.[1]).toContain("sm:w-[176px]");
     expect(tileMatch?.[1]).toContain("flex-col");
     expect(tileMatch?.[2]).toContain("aspect-video");
-    // Title is not line-clamped — long round names must show in full.
-    expect(tileMatch?.[3]).toContain("break-words");
-    expect(tileMatch?.[3]).not.toMatch(/line-clamp-/);
+    // Compact width: clamp long round names to two lines; full title stays on `title=`.
+    expect(tileMatch?.[3]).toContain("line-clamp-2");
+    expect(tileMatch?.[3]).toContain("text-xs");
+    expect(tileMatch?.[3]).toContain("sm:text-sm");
   });
 
   it("lands on the CARDS tab: only its panel renders on load, no feature category", () => {

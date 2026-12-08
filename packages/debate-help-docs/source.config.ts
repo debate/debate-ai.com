@@ -44,7 +44,7 @@ export const docs = defineDocs({
 // first slug is `journal` (sidebar, search, llms.txt and sitemap still cover it).
 
 // The developer docs (`dev-docs/`): their own collection, loader and page
-// tree (lib/fumadocs/dev-source.tsx), served unlisted at /docs/dev. Kept out of
+// tree (lib/fumadocs/dev-source.tsx), served at /docs/dev. Kept out of
 // `docs` so none of their pages reach the user docs' sidebar, search, sitemap
 // or llms.txt.
 export const devDocs = defineDocs({
