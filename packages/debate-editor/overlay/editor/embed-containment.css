@@ -78,7 +78,7 @@ body.pmd-multi-doc .dec-cardmirror-embed #app {
   -webkit-overflow-scrolling: touch;
 }
 /* Chip keeps its width when present; do not grow into empty strip space
-   (the button cluster stays packed; the strip scrolls when it overflows). */
+   (leftover width goes to `.ribbon-rows`, which spreads icon groups). */
 .dec-cardmirror-embed #ribbon .ribbon-center {
   flex: 0 1 auto;
 }

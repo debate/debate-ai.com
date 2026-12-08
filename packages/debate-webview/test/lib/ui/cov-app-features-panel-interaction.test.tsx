@@ -229,6 +229,31 @@ describe("FeaturesPanel top of page", () => {
 });
 
 describe("FeaturesPanel homepage data", () => {
+  it("shows four Skeleton thumbnails while latest videos are still loading", async () => {
+    let releaseVideos!: (value: Response) => void;
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("latest-videos")) {
+        return new Promise<Response>((resolve) => {
+          releaseVideos = resolve;
+        });
+      }
+      return jsonResponse([]);
+    }) as unknown as typeof fetch;
+    mount(<FeaturesPanel />);
+    await flush();
+    const section = document.querySelector("section[aria-label='Latest videos']")!;
+    expect(section.getAttribute("aria-busy")).toBe("true");
+    expect(
+      document.querySelectorAll('.da-marquee-track > [data-testid="latest-video-skeleton"]'),
+    ).toHaveLength(4);
+    expect(document.querySelector('[data-testid="latest-video-tile"]')).toBeNull();
+    releaseVideos(jsonResponse([]));
+    await flush();
+    expect(section.getAttribute("aria-busy")).toBeNull();
+    expect(document.querySelector('[data-testid="latest-video-skeleton"]')).toBeNull();
+  });
+
   it("replaces the placeholder videos with what the API returns", async () => {
     const video = { ...LATEST_VIDEOS[0], id: "fresh", title: "Brand new upload", watchUrl: "/videos/fresh" };
     mockFetch([
@@ -240,6 +265,11 @@ describe("FeaturesPanel homepage data", () => {
     const links = [...document.querySelectorAll<HTMLAnchorElement>("section[aria-label='Latest videos'] a")];
     expect(links.some((a) => a.getAttribute("href") === "/videos/fresh")).toBe(true);
     expect(links.some((a) => a.title === LATEST_VIDEOS[0].title)).toBe(false);
+    const tile = document.querySelector<HTMLAnchorElement>('[data-testid="latest-video-tile"]')!;
+    expect(tile.className).toContain("w-[148px]");
+    expect(tile.className).toContain("sm:w-[176px]");
+    expect(tile.querySelector(".aspect-video")).toBeTruthy();
+    expect(tile.querySelector(".line-clamp-2")).toBeTruthy();
   });
 
   it("keeps the placeholders when the API returns nothing or fails", async () => {
@@ -251,6 +281,7 @@ describe("FeaturesPanel homepage data", () => {
     await flush();
     const titles = [...document.querySelectorAll<HTMLAnchorElement>("section[aria-label='Latest videos'] a")].map((a) => a.title);
     expect(titles).toContain(LATEST_VIDEOS[0].title);
+    expect(document.querySelector('[data-testid="latest-video-skeleton"]')).toBeNull();
   });
 
   it("shows the outline strip once real files arrive", async () => {
