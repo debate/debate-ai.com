@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ComponentType } from "react";
-import { BookOpen, CreditCard, FileSearch, FileSliders, Film, FolderTree, Mail, School, SlidersHorizontal, Users } from "lucide-react";
+import { BookOpen, CreditCard, Database, FileSearch, FileSliders, Film, FolderTree, Mail, Users } from "lucide-react";
 import { cn } from "../../ui/lib/utils";
 import { Button } from "../../ui/primitives/button";
 import { Input } from "../../ui/primitives/input";
@@ -82,7 +82,7 @@ interface Overview { stats: { users: number; sessions: number; files: number; pu
  * claims — the only part of Users a moderator sees.
  */
 type AdminTabKey = "users" | "library" | "incomplete" | "queue" | "topic-starters" | "speech-ai" | "youtube" | "sources" | "duplicates" | "imports" | "url-detection" | "backups" | "emails" | "buyers" | "deletion-requests" | "feedback" | "tournament-registrations" | "reference-text" | "docs-edits" | "school-directory" | "service-logins" | "environment" | "site" | "stripe" | "api-limits" | "rate-limits";
-type AdminSectionKey = "videos" | "content" | "cards" | "customers" | "school-directory" | "settings" | "config" | "users" | "emails";
+type AdminSectionKey = "videos" | "content" | "cards" | "customers" | "school-directory" | "backups" | "config" | "users" | "emails";
 
 interface AdminTab {
   key: AdminTabKey;
@@ -97,9 +97,9 @@ interface AdminTab {
 type AdminGroupKey = "debate" | "site" | "video";
 
 const ADMIN_GROUPS: Array<{ key: AdminGroupKey; name: string }> = [
+  { key: "video", name: "Video" },
   { key: "debate", name: "Debate specifics" },
   { key: "site", name: "General site admin" },
-  { key: "video", name: "Video" },
 ];
 
 interface AdminSection {
@@ -116,6 +116,19 @@ interface AdminSection {
 // tabs. The active tab is mirrored into the URL hash (/admin#cards or
 // /admin#videos/incomplete) so it can be linked to and survives a reload.
 const ADMIN_SECTIONS: AdminSection[] = [
+  {
+    key: "videos",
+    name: "Videos",
+    group: "video",
+    icon: Film,
+    tabs: [
+      { key: "queue", name: "Round queue", description: "Queued debate rounds waiting to be published", adminOnly: false },
+      { key: "library", name: "Video library", description: "Edit the published video library and review video reports", adminOnly: false },
+      { key: "incomplete", name: "Incomplete videos", description: "Videos missing details like the tournament, teams, winner or arguments, with auto-fill for one or all of them", adminOnly: false },
+      { key: "youtube", name: "YouTube sync", description: "Channel scans, view counts, video seeding and stacked playlists", adminOnly: false },
+      { key: "speech-ai", name: "Speech AI", description: "Hourly round flows (the newest round's last four speech summaries and flow chart, one round an hour), detect speeches on every round (newest first), detect and summarize each round's last two closing speeches (newest first), pre-generate every round's watch page summaries and alternatives for its last three speeches, and split transcripts into speeches with a summary and an alternative for each", adminOnly: true },
+    ],
+  },
   {
     key: "cards",
     name: "Debate cards",
@@ -182,21 +195,12 @@ const ADMIN_SECTIONS: AdminSection[] = [
     ],
   },
   {
-    key: "settings",
-    name: "Settings",
-    group: "site",
-    icon: SlidersHorizontal,
-    tabs: [
-      { key: "environment", name: "Environment", description: "The Cloudflare Worker's environment variables and secrets: connect API tokens, edit with a reviewed diff, then rebuild from GitHub", adminOnly: true },
-      { key: "backups", name: "Backups & exports", description: "Export tables like videos, teams and tournament records as CSV/JSON, and SQL dumps — download or store in R2", adminOnly: true },
-    ],
-  },
-  {
     key: "config",
     name: "Config",
     group: "site",
     icon: FileSliders,
     tabs: [
+      { key: "environment", name: "Environment", description: "The Cloudflare Worker's environment variables and secrets: connect API tokens, edit with a reviewed diff, then rebuild from GitHub", adminOnly: true },
       { key: "site", name: "Site", description: "Read-only: the site name, domain and support email, with the file or environment variable each comes from", adminOnly: true },
       { key: "stripe", name: "Stripe", description: "Read-only: the Stripe Payment Links for each plan and wallet top-up, and whether the webhook keys are set", adminOnly: true },
       { key: "api-limits", name: "API limits", description: "Read-only: what each plan may use per day, and the other per-account caps", adminOnly: true },
@@ -204,16 +208,12 @@ const ADMIN_SECTIONS: AdminSection[] = [
     ],
   },
   {
-    key: "videos",
-    name: "Videos",
-    group: "video",
-    icon: Film,
+    key: "backups",
+    name: "Backups",
+    group: "site",
+    icon: Database,
     tabs: [
-      { key: "queue", name: "Round queue", description: "Queued debate rounds waiting to be published", adminOnly: false },
-      { key: "library", name: "Video library", description: "Edit the published video library and review video reports", adminOnly: false },
-      { key: "incomplete", name: "Incomplete videos", description: "Videos missing details like the tournament, teams, winner or arguments, with auto-fill for one or all of them", adminOnly: false },
-      { key: "youtube", name: "YouTube sync", description: "Channel scans, view counts, video seeding and stacked playlists", adminOnly: false },
-      { key: "speech-ai", name: "Speech AI", description: "Hourly round flows (the newest round's last four speech summaries and flow chart, one round an hour), detect speeches on every round (newest first), detect and summarize each round's last two closing speeches (newest first), pre-generate every round's watch page summaries and alternatives for its last three speeches, and split transcripts into speeches with a summary and an alternative for each", adminOnly: true },
+      { key: "backups", name: "Backups & exports", description: "Export tables like videos, teams and tournament records as CSV/JSON, and SQL dumps — download or store in R2", adminOnly: true },
     ],
   },
 ];
@@ -242,7 +242,11 @@ function sectionOfTab(key: AdminTabKey): AdminSection {
  * keys open the section's first tab.
  */
 function parseAdminHash(hash: string): AdminTabKey | null {
+  // Old Settings section hashes — Environment moved under Config, Backups
+  // became its own section, Service logins live under Debate cards.
   if (hash === "settings/service-logins") return "service-logins";
+  if (hash === "settings" || hash === "settings/environment") return "environment";
+  if (hash === "settings/backups") return "backups";
   const [first, second] = hash.split("/");
   if (second) {
     const section = ADMIN_SECTIONS.find((candidate) => candidate.key === first);
