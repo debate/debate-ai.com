@@ -48,6 +48,14 @@ describe("CardContentViewer", () => {
     expect(markup).toContain("card-star-rating")
   })
 
+  it("offers a Copy menu beside Embiggen when a card is selected", () => {
+    const markup = render(result())
+
+    expect(markup).toContain('data-testid="card-copy-menu"')
+    expect(markup).toContain('aria-label="Copy card text"')
+    expect(markup).toContain("Embiggen")
+  })
+
   it("shows the tag once when the card body opens with its own tag heading", () => {
     const tag = "Nuclear deterrence solves existential threats"
     const markup = render(

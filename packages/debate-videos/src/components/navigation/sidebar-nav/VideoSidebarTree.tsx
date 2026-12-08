@@ -2,9 +2,9 @@
  * @fileoverview Collapsible navigation tree shown in the persistent left
  * sidebar on the videos pages. Structure:
  *   Debates (h1, expandable, heading-only)
- *     -> Round Videos / Greatest of All-Time
+ *     -> Round Videos / Hall of Fame
  *        (h2, plain links), then the former Debates rows (Tournaments,
- *        Practice vs AI, rankings, statistics, prediction markets).
+ *        Practice, Rankings, Topics).
  *        My Playlists and Watch History live beside the library search bar
  *        (`LibraryToolbarControls`).
  *   Research (h1, expandable) -> tool links

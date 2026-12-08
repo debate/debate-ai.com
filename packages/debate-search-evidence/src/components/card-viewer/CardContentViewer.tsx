@@ -24,6 +24,7 @@ import { findCardSourceUrl } from "../../lib/card-source-url"
 import { describeSourceUrlStatus, type SourceUrlCheck } from "../../lib/source-url-status"
 import { SourceUrlStatusIcon } from "./SourceUrlStatusIcon"
 import { CardStarRating } from "./CardStarRating"
+import { CardCopyMenu } from "./CardCopyMenu"
 
 /**
  * Type definition for search result data
@@ -197,24 +198,35 @@ export function CardContentViewer({
       <div className="h-full min-h-0 overflow-y-auto p-4 max-w-full overflow-x-hidden">
         <Card>
           <CardContent className="p-6 space-y-4">
-            {/* Header with tag and view mode selector */}
+            {/* Header with tag, Copy menu, and Embiggen */}
             <div className="flex items-center justify-between gap-3">
               <h3 className="text-lg font-semibold leading-snug">{selectedResult.tag}</h3>
-              <Button
-                variant={embiggen ? "secondary" : "outline"}
-                size="sm"
-                role="switch"
-                aria-checked={embiggen}
-                aria-label={embiggen ? "Embiggen on" : "Embiggen off"}
-                className="shrink-0"
-                title={embiggen ? "Embiggen on: only the highlighting is shown" : "Embiggen off: the whole card is shown"}
-                onClick={() => {
-                  playUISoundEffect("shutter")
-                  setViewMode(embiggen ? "read" : "highlight")
-                }}
-              >
-                <Eye className="h-4 w-4" />
-              </Button>
+              <div className="flex shrink-0 items-center gap-2">
+                <CardCopyMenu
+                  card={{
+                    tag: selectedResult.tag,
+                    cite: selectedResult.cite,
+                    cite_short: selectedResult.cite_short,
+                    html: selectedResult.html,
+                    summary: selectedResult.summary,
+                  }}
+                />
+                <Button
+                  variant={embiggen ? "secondary" : "outline"}
+                  size="sm"
+                  role="switch"
+                  aria-checked={embiggen}
+                  className="shrink-0"
+                  title={embiggen ? "Embiggen on: only the highlighting is shown" : "Embiggen off: the whole card is shown"}
+                  onClick={() => {
+                    playUISoundEffect("shutter")
+                    setViewMode(embiggen ? "read" : "highlight")
+                  }}
+                >
+                  <Eye className="h-4 w-4 mr-2" />
+                  Embiggen {embiggen ? "on" : "off"}
+                </Button>
+              </div>
             </div>
 
             {/* References-style cite: Authors yy — quals, then full citation + DOI */}

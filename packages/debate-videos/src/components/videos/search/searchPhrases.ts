@@ -20,6 +20,7 @@ const STYLE_PHRASES: Record<DebateStyle, string[]> = {
   6: ["ACC Debate Tournament", "ACC finals", "Wake Forest vs Notre Dame", "ACC elims", "college policy rounds"],
   8: ["NPDA finals", "NPTE elims", "parli round", "parliamentary debate", "APDA final round"],
   9: ["Congress final session", "Congress legislation", "Congress speech", "Congress prelims", "Congress chambers"],
+  10: ["AMTA finals", "mock trial courtroom", "One Last Time round", "opening statement round", "mock trial nationals"],
   7: ["exhibition debate", "showcase round", "town hall debate", "public debate", "debate final"],
 }
 
