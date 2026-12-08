@@ -170,7 +170,7 @@ describe("UserSettingsPanel", () => {
     expect(html).not.toContain("Flow auto-save")
   })
 
-  it("can omit debate style for Settings → General display preferences", async () => {
+  it("can omit debate style for Settings → Interfaces display preferences", async () => {
     stubFetchSignedOut()
     const html = await renderPanel({
       fields: ["fontSize", "fontFamily", "flowAutoSave", "colorTheme", "themeMode"],

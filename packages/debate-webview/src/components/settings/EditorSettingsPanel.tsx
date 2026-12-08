@@ -46,15 +46,26 @@ import {
   settingsCategoryMatchesQuery,
 } from "../../lib/settings/settings-search"
 
-// Interfaces: the app's account-linked preferences (debate style, font size,
-// font family, color theme, light/dark) — rendered by `UserSettingsPanel`,
-// which syncs itself via `/api/settings` — plus UI sound effects, tool
-// storage, coaching styles, sidebar animations, school art, and the team and
-// school they claim. Replaces the old General tab (`?category=preferences`,
-// still aliased below; `/settings/preferences` redirects here).
+// Interfaces: display preferences (font size, font family, color theme,
+// light/dark, flow auto-save) — rendered by `UserSettingsPanel` without
+// `debateStyle`, which syncs itself via `/api/settings` — plus UI sound
+// effects, tool storage, coaching styles, sidebar animations, school art, and
+// the team and school they claim. Debate style lives on Debate Account.
+// Replaces the old General tab (`?category=preferences`, still aliased below;
+// `/settings/preferences` redirects here).
 const INTERFACES_TAB = "interfaces"
 /** @deprecated Prefer {@link INTERFACES_TAB}; kept for old `?category=preferences` links. */
 const PREFERENCES_TAB = "preferences"
+/** Display rows on Interfaces; Debate style is mounted on Debate Account instead. */
+const INTERFACES_USER_SETTINGS_FIELDS = [
+  "fontSize",
+  "fontFamily",
+  "flowAutoSave",
+  "colorTheme",
+  "themeMode",
+] as const
+/** Account-only preference row relocated from Interfaces / General. */
+const ACCOUNT_USER_SETTINGS_FIELDS = ["debateStyle"] as const
 // Read-aloud voice and on-device speech models (sound effects live in Interfaces).
 const SOUND_SPEECH_TAB = "sound-speech"
 // Tabs folded into Interfaces, with the block each one now scrolls to:
@@ -157,7 +168,7 @@ const CATEGORY_DETAILS: Record<string, { icon: ComponentType<{ size?: number }>;
   [INTERFACES_TAB]: {
     icon: SlidersHorizontal,
     description:
-      "Your plan, debate style, font, theme, sound effects, where tools save, sidebar animations; your team and school claims.",
+      "Your plan, font, theme, sound effects, where tools save, sidebar animations; your team and school claims.",
   },
   [SOUND_SPEECH_TAB]: {
     icon: Volume2,
@@ -526,7 +537,7 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
           ) : active === INTERFACES_TAB ? (
             <>
               <SettingsGroup title="Account & display">
-                <UserSettingsPanel embedded />
+                <UserSettingsPanel embedded fields={INTERFACES_USER_SETTINGS_FIELDS} />
                 <ToolStorageList />
                 <CoachingStylesSection />
                 <SidebarIconAnimationsSection />

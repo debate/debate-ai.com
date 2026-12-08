@@ -117,7 +117,7 @@ describe("EditorSettingsPanel", () => {
     ])
   })
 
-  it("keeps display preferences on General without debate style", async () => {
+  it("keeps display preferences on Interfaces without debate style", async () => {
     const host = await mount()
     const panel = host.querySelector('[data-testid="UserSettingsPanel"]')
     expect(panel?.getAttribute("data-fields")).toBe("fontSize,fontFamily,flowAutoSave,colorTheme,themeMode")
