@@ -60,7 +60,17 @@ export interface SetSearchTermOptions {
 }
 
 /** Params that open the page on a pre-filled search instead of the default one. */
-const PREFILL_PARAMS = ["q", "year", "school", "team", "tournament", "event"];
+const PREFILL_PARAMS = [
+  "q",
+  "year",
+  "school",
+  "team",
+  "tournament",
+  "event",
+  "searchOutlines",
+  "searchRoundSpeeches",
+  "searchQuotes",
+];
 
 function hasPrefillParams(): boolean {
   if (typeof window === "undefined") return false;
@@ -148,8 +158,13 @@ export function useSearchState() {
     const initial = readCardsSearchParams(params);
     latestTerm.current = initial.searchTerm;
     setSearchTermState(initial.searchTerm);
-    // A pre-filled link narrows quotes; it does not switch kinds.
-    setFilters({ ...initial.filters, searchQuotes: true });
+    // A kind flag in the URL (Outlines / Debates / Quotes) picks that toggle;
+    // otherwise a pre-filled term link stays on Quotes.
+    const kindFromUrl =
+      initial.filters.searchOutlines ||
+      initial.filters.searchRoundSpeeches ||
+      initial.filters.searchQuotes;
+    setFilters(kindFromUrl ? initial.filters : { ...initial.filters, searchQuotes: true });
   }, []);
 
   /**
