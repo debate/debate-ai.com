@@ -79,7 +79,9 @@ Each row of the all-time Teams view (`/rank/<format>?season=all-time`) lists its
 LD and PF from the TOC, NDCA, Barkley, Cal and Glenbrooks top speakers plus the TOC's and NDCA's lower speaker places,
 `ndtTeamSpeakers` for College Policy from the NDT's published speaker awards), as year-and-tournament lists with a top
 speaker count. Debaters on a team are ordered by first-place awards, then speaker points, tournaments and recency;
-a team with no awards shows no line. Parli has no speaker data.
+a team with no awards shows no line. Parli has no speaker data. High school greatest-teams college lines
+(`hsAllTimeTeams`) credit only a debater with their own NDT all-seasons points or a College Debate Results
+participation match — Policy/PF partners without such a record get no invented "1 pt" college attribution.
 
 The leaderboard lives at `/rank/<format>` (`VPF`, `VLD`, `VCX`, `NDT`, `PARLI`), with only `?season=all-time`
 and `?by=schools` in the query. `src/leaderboard/rankingsUrl.ts` builds and parses that address; the panel
