@@ -178,7 +178,7 @@ export interface CardsSearchLink {
   year?: string | number;
   /** Debate format as the search stores it: `CX`, `PF`, `LD`, `NDT` or `NFA`. */
   event?: string;
-  /** Open on the Outlines kind toggle (Team Outlines / Recent Outlines). */
+  /** Open on the Outlines kind toggle (Recent Outlines). */
   searchOutlines?: boolean;
 }
 
