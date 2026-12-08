@@ -118,7 +118,7 @@ describe("SiteFooter", () => {
 
     expect(legal).toContain('href="/legal/terms"');
     expect(legal).toContain('href="/legal/privacy"');
-    expect(legal).toContain('href="/docs"');
+    expect(legal).toContain('href="/docs/features"');
     expect(legal).toContain(`href="mailto:${APP_EMAIL}"`);
   });
 
@@ -175,7 +175,7 @@ describe("SiteFooter", () => {
     const legal = html.match(/<nav aria-label="Legal">[\s\S]*?<\/nav>/)?.[0] ?? "";
     expect(legal).toMatch(/href="\/legal\/terms"[^>]*>[\s\S]*Terms<\/a>/);
     expect(legal).toMatch(/href="\/legal\/privacy"[^>]*>[\s\S]*Privacy<\/a>/);
-    expect(legal).toContain('href="/docs" target="_self"');
+    expect(legal).toContain('href="/docs/features" target="_self"');
     expect(legal).toContain(`href="mailto:${APP_EMAIL}"`);
     expect(legal).not.toContain('target="_blank"');
     expect(html).not.toMatch(/aria-label="(Terms|Privacy)"/);
@@ -201,13 +201,13 @@ describe("SiteFooter", () => {
     const order = [
       at(">Terms</a>"),
       at(">Privacy</a>"),
-      at('href="/docs"'),
+      at('href="/docs/features"'),
       at(`href="mailto:${APP_EMAIL}"`),
     ];
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((p, q) => p - q)).toEqual(order);
     expect(legal).toMatch(/<a [^>]*href="mailto:support@debate-ai.com"[^>]*>[\s\S]*Support<\/a>/);
-    expect(legal).toMatch(/<a [^>]*href="\/docs"[^>]*>[\s\S]*Docs<\/a>/);
+    expect(legal).toMatch(/<a [^>]*href="\/docs\/features"[^>]*>[\s\S]*Docs<\/a>/);
     expect(legal).not.toContain(">Email<");
     expect(html).not.toContain(">Email<");
   });

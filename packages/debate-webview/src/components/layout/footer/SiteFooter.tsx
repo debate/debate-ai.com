@@ -141,13 +141,13 @@ const LEARNING_FOOTER_LINKS: FooterSectionLink[] = [
 
 /**
  * The labelled links printed after the copyright: Terms of Service and Privacy
- * Policy (same glyphs as `FOOTER_LINKS`), then the docs site and the support
- * inbox. `/docs` needs a real page load (no app shell).
+ * Policy (same glyphs as `FOOTER_LINKS`), then the docs features index and the
+ * support inbox. `/docs/features` needs a real page load (no app shell).
  */
 const LEGAL_LINKS: FooterSectionLink[] = [
   { href: "/legal/terms", label: "Terms", icon: ScrollText },
   { href: "/legal/privacy", label: "Privacy", icon: LockKeyhole },
-  { href: "/docs", label: "Docs", icon: FileText, hardNavigate: true },
+  { href: "/docs/features", label: "Docs", icon: FileText, hardNavigate: true },
   { href: `mailto:${APP_EMAIL}`, label: "Support", icon: Mail },
 ];
 
