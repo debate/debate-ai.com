@@ -27,8 +27,9 @@ export interface RecentVideo {
 }
 
 /**
- * Placeholder shown until `/api/homepage/latest-videos` answers: the ten most
- * recently uploaded videos, newest first. They link to the video library.
+ * Fallback catalog used after `/api/homepage/latest-videos` fails or returns
+ * nothing: the ten most recently uploaded videos, newest first. While the
+ * request is in flight the homepage marquee shows four Skeleton tiles instead.
  */
 export const LATEST_VIDEOS: RecentVideo[] = [
   {
