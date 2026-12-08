@@ -9,7 +9,7 @@ import { describe, it, expect } from 'vitest';
 import { EditorState } from 'prosemirror-state';
 import type { Node as PMNode } from 'prosemirror-model';
 import { schema } from '../src/schema/index.js';
-import { buildDocRepairTr, repairDoc } from '../src/doc-repair.js';
+import { buildDocRepairTr, buildMarkRepairTr, repairDoc } from '../src/doc-repair.js';
 
 const n = schema.nodes;
 const m = schema.marks;
@@ -92,5 +92,135 @@ describe('no-op on valid docs', () => {
     const doc = n['doc']!.createChecked(null, [para('all is well')]);
     expect(buildDocRepairTr(EditorState.create({ doc }))).toBeNull();
     expect(repairDoc(doc)).toBe(doc);
+  });
+});
+
+describe('analytic_unit first-child repair', () => {
+  it('inserts a missing analytic head', () => {
+    const unit = n['analytic_unit']!.create(null, [
+      n['card_body']!.create(null, schema.text('analysis body')),
+    ]);
+    const doc = n['doc']!.create(null, [unit]);
+    expect(() => doc.check()).toThrow();
+    const repaired = repairDoc(doc);
+    expect(() => repaired.check()).not.toThrow();
+    expect(repaired.child(0).firstChild!.type.name).toBe('analytic');
+    expect(repaired.textContent).toContain('analysis body');
+  });
+});
+
+describe('exclusive-mark priority sweep', () => {
+  it('keeps superscript over subscript', () => {
+    const text = schema.text('x2', [m['subscript']!.create(), m['superscript']!.create()]);
+    const doc = n['doc']!.create(null, [n['paragraph']!.create(null, text)]);
+    const marks = repairDoc(doc).child(0).firstChild!.marks.map((x) => x.type.name);
+    expect(marks).toContain('superscript');
+    expect(marks).not.toContain('subscript');
+  });
+
+  it('keeps cite_mark over underline_mark when both co-present', () => {
+    const text = schema.text('Smith 24', [
+      m['underline_mark']!.create(),
+      m['cite_mark']!.create(),
+    ]);
+    const doc = n['doc']!.create(null, [n['paragraph']!.create(null, text)]);
+    const marks = repairDoc(doc).child(0).firstChild!.marks.map((x) => x.type.name);
+    expect(marks).toContain('cite_mark');
+    expect(marks).not.toContain('underline_mark');
+  });
+});
+
+describe('heal-sentinel canonicalization', () => {
+  it('rewrites crdt-heal- tag ids to ch- via buildMarkRepairTr', () => {
+    const tag = n['tag']!.create({ id: 'crdt-heal-abc123' }, schema.text('Tag'));
+    const card = n['card']!.createChecked(null, [
+      tag,
+      n['card_body']!.create(null, schema.text('body')),
+    ]);
+    const doc = n['doc']!.createChecked(null, [card]);
+    const state = EditorState.create({ doc });
+    const tr = buildMarkRepairTr(state);
+    expect(tr).not.toBeNull();
+    const repaired = state.apply(tr!).doc;
+    expect(repaired.child(0).firstChild!.attrs['id']).toBe('ch-abc123');
+    // Self-extinguishing: second pass is a no-op.
+    expect(buildMarkRepairTr(EditorState.create({ doc: repaired }))).toBeNull();
+  });
+
+  it('rewrites crdt-heal- analytic ids the same way', () => {
+    const head = n['analytic']!.create({ id: 'crdt-heal-zzz' }, schema.text('A'));
+    const unit = n['analytic_unit']!.createChecked(null, [head]);
+    const doc = n['doc']!.createChecked(null, [unit]);
+    const tr = buildDocRepairTr(EditorState.create({ doc }));
+    expect(tr).not.toBeNull();
+    expect(tr!.doc.child(0).firstChild!.attrs['id']).toBe('ch-zzz');
+  });
+});
+
+describe('nested table structure normalization', () => {
+  it('hoists a nested row carrying cells into a sibling row', () => {
+    const nested = n['table_row']!.create(null, [cell('nested')]);
+    const outer = n['table_row']!.create(null, [cell('outer'), nested]);
+    const table = n['table']!.create(null, [outer]);
+    const doc = n['doc']!.create(null, [table]);
+    const repaired = repairDoc(doc);
+    expect(() => repaired.check()).not.toThrow();
+    const rows: string[] = [];
+    repaired.descendants((node) => {
+      if (node.type.name === 'table_row') {
+        const texts: string[] = [];
+        node.forEach((c) => {
+          if (c.type.name === 'table_cell' || c.type.name === 'table_header') {
+            texts.push(c.textContent);
+          }
+        });
+        rows.push(texts.join('|'));
+      }
+      return true;
+    });
+    expect(rows.some((r) => r.includes('outer'))).toBe(true);
+    expect(rows.some((r) => r.includes('nested'))).toBe(true);
+    // No row still contains a nested table_row child.
+    let nestedLeft = false;
+    repaired.descendants((node) => {
+      if (node.type.name !== 'table_row') return true;
+      node.forEach((c) => {
+        if (c.type.name === 'table_row') nestedLeft = true;
+      });
+      return true;
+    });
+    expect(nestedLeft).toBe(false);
+  });
+
+  it('drops an empty nested row detonation artifact', () => {
+    const emptyNested = n['table_row']!.create(null, []);
+    const outer = n['table_row']!.create(null, [cell('keep'), emptyNested]);
+    const table = n['table']!.create(null, [outer]);
+    const doc = n['doc']!.create(null, [table]);
+    const repaired = repairDoc(doc);
+    expect(repaired.textContent).toContain('keep');
+    expect(() => repaired.check()).not.toThrow();
+  });
+});
+
+describe('bounded repair ranges', () => {
+  it('repairs only containers intersecting the supplied ranges', () => {
+    const brokenCard = n['card']!.create(null, [
+      n['card_body']!.create(null, schema.text('broken')),
+    ]);
+    const good = para('fine');
+    const doc = n['doc']!.create(null, [good, brokenCard]);
+    const state = EditorState.create({ doc });
+    // Range covering only the good paragraph — broken card should remain.
+    const tr = buildDocRepairTr(state, undefined, [{ from: 0, to: good.nodeSize }]);
+    // Either null (no work in range) or a tr that does not insert a tag on the card.
+    if (tr) {
+      const card = tr.doc.child(1);
+      expect(card.type.name).toBe('card');
+      expect(card.firstChild!.type.name).toBe('card_body');
+    }
+    // Full pass still repairs the card.
+    const full = repairDoc(doc);
+    expect(full.child(1).firstChild!.type.name).toBe('tag');
   });
 });

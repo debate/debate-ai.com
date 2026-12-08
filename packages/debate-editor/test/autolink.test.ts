@@ -13,8 +13,11 @@ import { EditorView } from 'prosemirror-view';
 import { keymap } from 'prosemirror-keymap';
 import { splitBlock } from 'prosemirror-commands';
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { settings } from '../src/editor/settings.js';
+
+const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 afterEach(() => settings.set('autoLinkUrls', false));
 
@@ -190,7 +193,7 @@ describe('autolinkEnterPlugin — placed before the Enter keymaps', () => {
   });
 
   it('is registered before the editor\'s Enter keymap in the plugin stack (source guard)', () => {
-    const src = readFileSync(resolve(process.cwd(), 'src/editor/index.ts'), 'utf8');
+    const src = readFileSync(resolve(packageRoot, 'src/editor/index.ts'), 'utf8');
     const enterHook = src.indexOf('autolinkEnterPlugin(),');
     const enterKeymap = src.indexOf('Enter: (state, dispatch, view) =>');
     const spaceHook = src.indexOf('plugins.push(autolinkPlugin())');
