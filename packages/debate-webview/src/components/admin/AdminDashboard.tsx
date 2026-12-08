@@ -137,7 +137,7 @@ const ADMIN_SECTIONS: AdminSection[] = [
     tabs: [
       { key: "topic-starters", name: "Topic starters", description: "The public topic starter files, readers' edits and submissions waiting on approval, and the openCaselist sync", adminOnly: false },
       { key: "reference-text", name: "Reference text", description: "Card text readers suggested for journal References entries with a red X or an ellipsis, to approve, dismiss or delete", adminOnly: false },
-      { key: "docs-edits", name: "Docs edits", description: "Page text readers suggested from the docs toolbar Suggest edits button, to approve, dismiss or delete", adminOnly: false },
+      { key: "docs-edits", name: "Docs edits", description: "Page text readers suggested from the docs toolbar Edit button, to approve, dismiss or delete", adminOnly: false },
     ],
   },
   {
