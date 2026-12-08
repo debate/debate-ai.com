@@ -83,7 +83,9 @@ describe("loadCaselistFullDebateSpeechDocs", () => {
         json: async () => ({ document: { html } }),
       } as Response
     })
-    const { docs, missing } = await loadCaselistFullDebateSpeechDocs(BASE, { fetchImpl })
+    const { docs, missing } = await loadCaselistFullDebateSpeechDocs(BASE, {
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    })
     expect(missing).toEqual([])
     expect(fetchImpl).toHaveBeenCalledWith("/api/caselist-documents?id=12")
     expect(fetchImpl).toHaveBeenCalledWith("/api/caselist-documents?id=34")
@@ -101,7 +103,9 @@ describe("loadCaselistFullDebateSpeechDocs", () => {
         json: async () => ({ document: { html: "<h1>1AC</h1><p>x</p>" } }),
       } as Response
     })
-    const { docs, missing } = await loadCaselistFullDebateSpeechDocs(BASE, { fetchImpl })
+    const { docs, missing } = await loadCaselistFullDebateSpeechDocs(BASE, {
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    })
     expect(missing).toEqual(["neg"])
     expect(docs["1AC"]).toContain("x")
     expect(fullDebateSpeechDocsMissingMessage(BASE.title, missing)).toMatch(/Neg/)
