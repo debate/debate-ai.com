@@ -21,6 +21,7 @@
     "allow-quick-launch",
     "allow-app-source",
     "allow-mini-player",
-    "allow-local-folders"
+    "allow-local-folders",
+    "allow-local-folders-list"
   ]
 }

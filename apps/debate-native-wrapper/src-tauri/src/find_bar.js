@@ -308,27 +308,34 @@
     CSS.highlights.delete(ACTIVE);
   }
 
-  window.addEventListener('keydown', function (event) {
-    if (event.target === host) return;
-    var opensFind = isMod(event) && !event.shiftKey && keyIs(event, 'f');
-    var stepsFind = isOpen() && (event.key === 'F3' || (isMod(event) && keyIs(event, 'g')));
-    var closesFind = isOpen() && event.key === 'Escape';
-    if (!opensFind && !stepsFind && !closesFind) return;
-    if (event.defaultPrevented) return;
-    if (stepsFind) {
-      event.preventDefault();
-      step(event.shiftKey ? -1 : 1);
-      return;
-    }
-    // Wait until every handler has seen the key: one registered after this
-    // script (an editor's own Ctrl+F) claims it by calling preventDefault().
-    // The same goes for Escape, which a page's open dialog may want first.
-    setTimeout(function () {
+  // Capture phase so we see Ctrl+F even when a later bubble handler stops
+  // propagation — still defer open/close so a page that calls preventDefault()
+  // (an editor's own search) keeps the shortcut.
+  window.addEventListener(
+    'keydown',
+    function (event) {
+      if (event.target === host) return;
+      var opensFind = isMod(event) && !event.shiftKey && keyIs(event, 'f');
+      var stepsFind = isOpen() && (event.key === 'F3' || (isMod(event) && keyIs(event, 'g')));
+      var closesFind = isOpen() && event.key === 'Escape';
+      if (!opensFind && !stepsFind && !closesFind) return;
       if (event.defaultPrevented) return;
-      if (closesFind) close();
-      else open();
-    }, 0);
-  });
+      if (stepsFind) {
+        event.preventDefault();
+        step(event.shiftKey ? -1 : 1);
+        return;
+      }
+      // Wait until every handler has seen the key: one registered after this
+      // script (an editor's own Ctrl+F) claims it by calling preventDefault().
+      // The same goes for Escape, which a page's open dialog may want first.
+      setTimeout(function () {
+        if (event.defaultPrevented) return;
+        if (closesFind) close();
+        else open();
+      }, 0);
+    },
+    true,
+  );
 
   window.__nativeFindBar = { open: open, close: close, isOpen: isOpen };
 })();
