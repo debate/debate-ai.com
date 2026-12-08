@@ -408,13 +408,22 @@ describe("AdminDashboard", () => {
     expect(bodyText()).toContain("Daily users");
     expect(bodyText()).toContain("Guest video watches");
     expect(bodyText()).toContain("Debater Level activity");
-    expect(section.textContent!.indexOf("Daily users")).toBeLessThan(section.textContent!.indexOf("Guest video watches"));
-    expect(section.textContent!.indexOf("Guest video watches")).toBeLessThan(
-      section.textContent!.indexOf("Debater Level activity"),
+    // Card titles only — the Users tab description also mentions Debater Level.
+    const cardTitles = Array.from(
+      section.querySelectorAll('[data-slot="card-title"]'),
+    ).map((el) => el.textContent ?? "");
+    expect(cardTitles.indexOf("Daily users")).toBeLessThan(
+      cardTitles.indexOf("Guest video watches"),
     );
-    expect(section.textContent!.indexOf("Debater Level activity")).toBeLessThan(
-      section.textContent!.indexOf("School claims"),
+    expect(cardTitles.indexOf("Guest video watches")).toBeLessThan(
+      cardTitles.indexOf("Debater Level activity"),
     );
+    const debaterTitle = Array.from(
+      section.querySelectorAll('[data-slot="card-title"]'),
+    ).find((el) => el.textContent === "Debater Level activity")!;
+    expect(
+      debaterTitle.compareDocumentPosition(claims) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("shows moderators only the school claims under Users", async () => {

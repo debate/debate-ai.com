@@ -80,6 +80,14 @@ import {
   saveSettings,
   type Settings,
 } from '@/src/settings/settings';
+import {
+  articleScrollPercent,
+  maybeAwardArticleReadXp,
+} from '@debate-ai/community';
+import {
+  articleReadXpCount,
+  readability,
+} from '@debate-ai/reading-mode/readability';
 
 /**
  * The article for a URL from the server (src/article/remote.ts): a YouTube
@@ -218,6 +226,7 @@ export default function App() {
 
   const isWideWindow = useIsWideWindow();
   const assistantScrollRef = useRef<HTMLDivElement>(null);
+  const articleScrollRef = useRef<HTMLDivElement>(null);
   const backdropPressRef = useRef(false);
 
   // The frame opens full-page; tell the page which layout to actually use,
@@ -362,6 +371,24 @@ export default function App() {
   useEffect(() => {
     void readCurrentPage();
   }, [readCurrentPage]);
+
+  // Debater Level XP once the reader scrolls past 20% of the article, once
+  // per URL, scaled by Flesch reading difficulty (see articleReadXp.ts).
+  useEffect(() => {
+    const url = article?.url;
+    const el = articleScrollRef.current;
+    if (!url || !el || !article) return;
+
+    const plain = articleToPlainText(article, 50_000);
+    const xpCount = articleReadXpCount(readability(plain).difficulty);
+
+    const onScroll = () => {
+      maybeAwardArticleReadXp(url, articleScrollPercent(el), xpCount);
+    };
+    onScroll();
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => el.removeEventListener('scroll', onScroll);
+  }, [article, layout]);
 
   // The background worker says when a tab has moved to another page. Every
   // open panel hears it, so only this panel's own tab counts. The panel offers
@@ -837,7 +864,7 @@ export default function App() {
           <div className="shrink-0 space-y-2 border-b border-border bg-background/95 px-3 py-2.5">
             {toolbar}
           </div>
-          <div className="flex-1 overflow-y-auto overscroll-contain">
+          <div ref={articleScrollRef} className="flex-1 overflow-y-auto overscroll-contain">
             <div className="w-full space-y-4 p-3">
               {status}
               {assistant}
@@ -882,7 +909,10 @@ export default function App() {
           </header>
 
           <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-            <main className="order-2 min-h-0 flex-1 overflow-y-auto overscroll-contain lg:order-1">
+            <main
+              ref={articleScrollRef}
+              className="order-2 min-h-0 flex-1 overflow-y-auto overscroll-contain lg:order-1"
+            >
               <div className="mx-auto w-full space-y-4 px-6 py-8" style={columnStyle}>
                 {status}
                 {articleBody}

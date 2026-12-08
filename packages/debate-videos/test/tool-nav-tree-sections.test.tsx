@@ -56,7 +56,7 @@ describe("ToolNavTree sectionIds", () => {
     expect(html).not.toMatch(/<h1[^>]*>Practice<\/h1>/);
   });
 
-  it("lists Research Agents above the Research Workspace, with no Prep Workspace and no Practice row", () => {
+  it("lists Research Agents above Prep Tools, with no Prep Workspace and no Practice row", () => {
     const html = render({ sectionIds: [RESEARCH_SECTION_ID] });
 
     expect(html).not.toContain('href="/practice/versus-ai"');
@@ -66,7 +66,7 @@ describe("ToolNavTree sectionIds", () => {
     expect(html).toContain('href="/research/agents"');
     expect(html).toContain('href="/research"');
     expect(html.indexOf("Research Agents")).toBeGreaterThan(-1);
-    expect(html.indexOf("Research Agents")).toBeLessThan(html.indexOf("Research Workspace"));
+    expect(html.indexOf("Research Agents")).toBeLessThan(html.indexOf("Prep Tools"));
   });
 
   it("leaves out the glossary/rankings pair, which rides with Inference", () => {
@@ -94,18 +94,20 @@ describe("ToolNavTree sectionIds", () => {
 
     // Team Research merged into the Research Workspace row, which also
     // answers for `/research/team`.
-    expect(html).toContain("Research Workspace");
+    expect(html).toContain("Prep Tools");
     expect(html).toContain("Shared Cites");
   });
 
-  it("no longer lists the two dock destinations under Research", () => {
-    // "Reason Editor" and "Debate Docs" restated `/reason-editor` and the
-    // dock's own Docs button directly beneath the dock, which says both
-    // again as icons. The routes keep their sidebars — see
+  it("lists My Outline at /reason-editor but not a Debate Docs row under Research", () => {
+    // My Outline deep-links into personal files (`/reason-editor`). Debate
+    // Docs used to restate the dock's Docs button under Research and was
+    // removed; that label must stay gone. Routes keep their sidebars — see
     // `sidebar-routes`' `EXTRA_SIDEBAR_HREFS` and `APP_DOCK_LINKS`.
     for (const html of [render({}), render({ sectionIds: [RESEARCH_SECTION_ID] })]) {
-      expect(html).not.toContain("/reason-editor");
+      expect(html).toContain('href="/reason-editor"');
+      expect(html).toContain(">My Outline<");
       expect(html).not.toContain(">Debate Docs<");
+      expect(html).not.toContain(">Reason Editor<");
     }
   });
 
@@ -223,17 +225,17 @@ describe("Learning links", () => {
 });
 
 describe("the Research section", () => {
-  it("lists Topic Starters and Team Outlines after Shared Cites, then Coach Workspace and News & Forums", async () => {
+  it("lists Topic Starters and My Outline after Shared Cites, then Coach Workspace and News & Forums", async () => {
     const { SIDEBAR_TOOL_SECTIONS, RESEARCH_SECTION_ID } = await import(
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );
     const research = SIDEBAR_TOOL_SECTIONS.find((entry) => entry.id === RESEARCH_SECTION_ID);
     expect(research?.tools.map((tool) => [tool.href, tool.title])).toEqual([
       ["/research/agents", "Research Agents"],
-      ["/research", "Research Workspace"],
+      ["/research", "Prep Tools"],
       ["/research/cards", "Shared Cites"],
       ["/vcx27", "Topic Starters"],
-      ["/research/cards?searchOutlines=1", "Team Outlines"],
+      ["/reason-editor", "My Outline"],
       ["/coaching", "Coach Workspace"],
       ["/news", "News & Forums"],
     ]);

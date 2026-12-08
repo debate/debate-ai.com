@@ -5,44 +5,48 @@ import { ToolPageHeader } from "../../../src/components/tools/ToolPageHeader";
 import { ALL_TOOLS } from "../../../src/routes/tools/tool-groups";
 
 describe("ToolPageHeader", () => {
-  it("renders a collapsed 'What this tool does' disclosure from the catalog's highlights", () => {
+  it("keeps the controls row and drops the icon / eyebrow / title / description / mini-guide filler", () => {
     const prep = ALL_TOOLS.find((tool) => tool.href === "/research")!;
     expect(prep.highlights && prep.highlights.length > 0).toBe(true);
 
     const html = renderToStaticMarkup(
-      <ToolPageHeader href="/research" backHref="/debate" backLabel="round workspace" />,
+      <ToolPageHeader
+        href="/research"
+        backHref="/debate"
+        backLabel="round workspace"
+        guide="research-collaboration"
+        description="Squad research hub"
+        highlights={prep.highlights}
+      />,
     );
 
-    expect(html).toContain("What this tool does");
-    expect(html).toContain("<details");
-    // <details> has no `open` attribute by default, so it renders collapsed.
-    expect(html).not.toContain("<details open");
+    expect(html).toContain("Back");
+    expect(html).toContain("to round workspace");
+    expect(html).toContain('aria-label="Docs"');
+    expect(html).not.toContain(">Docs<");
+    expect(html).not.toContain("What this tool does");
+    expect(html).not.toContain("<details");
+    expect(html).not.toContain("<h1");
+    expect(html).not.toContain("Research Collaboration");
+    expect(html).not.toContain("Squad research hub");
     for (const highlight of prep.highlights!) {
-      // Server rendering escapes an apostrophe as an HTML entity.
-      expect(html).toContain(highlight.replace(/'/g, "&#x27;"));
+      expect(html).not.toContain(highlight.replace(/'/g, "&#x27;"));
     }
   });
 
-  it("omits the disclosure for an href absent from the catalog", () => {
-    expect(ALL_TOOLS.some((tool) => tool.href === "/not-a-real-tool")).toBe(false);
-
+  it("renders Docs as an icon-only control with an accessible name", () => {
     const html = renderToStaticMarkup(
-      <ToolPageHeader href="/not-a-real-tool" backHref="/tools" backLabel="tools" />,
+      <ToolPageHeader href="/practice/drills" backHref="/debate" backLabel="round workspace" guide="practice-tools" />,
     );
 
-    expect(html).not.toContain("What this tool does");
+    expect(html).toMatch(/aria-label="Docs"[^>]*class="[^"]*h-9 w-9/);
+    expect(html).not.toMatch(/>\s*Docs\s*</);
   });
 
-  it("headlines an uncataloged page with its explicit title, not its path", () => {
+  it("still resolves an uncataloged page's explicit title for Docs tooling, without rendering it", () => {
     for (const href of ["/research/cards/library", "/research/cards/argument-library"]) {
       expect(ALL_TOOLS.some((tool) => tool.href === href)).toBe(false);
     }
-
-    const fallback = renderToStaticMarkup(
-      <ToolPageHeader href="/research/cards/library" backHref="/research/cards" backLabel="shared cards" />,
-    );
-    // The bug this guards against: no catalog entry and no title → the path is the heading.
-    expect(fallback).toContain(">/research/cards/library</h1>");
 
     const html = renderToStaticMarkup(
       <ToolPageHeader
@@ -51,14 +55,16 @@ describe("ToolPageHeader", () => {
         backLabel="shared cards"
         title="Shared Evidence Library"
         description="Search cut cards."
+        guide="research-collaboration"
       />,
     );
-    expect(html).toContain(">Shared Evidence Library</h1>");
-    expect(html).toContain("Search cut cards.");
+    expect(html).toContain("Read the Shared Evidence Library documentation");
+    expect(html).not.toContain(">Shared Evidence Library</h1>");
+    expect(html).not.toContain("Search cut cards.");
     expect(html).not.toContain(">/research/cards/library</h1>");
   });
 
-  it("lets a caller override the resolved highlights", () => {
+  it("accepts highlights overrides without showing them", () => {
     const html = renderToStaticMarkup(
       <ToolPageHeader
         href="/practice/drills"
@@ -68,15 +74,8 @@ describe("ToolPageHeader", () => {
       />,
     );
 
-    expect(html).toContain("Custom highlight one");
-    expect(html).toContain("Custom highlight two");
-  });
-
-  it("lets a caller suppress the disclosure by passing an empty highlights array", () => {
-    const html = renderToStaticMarkup(
-      <ToolPageHeader href="/practice/drills" backHref="/debate" backLabel="round workspace" highlights={[]} />,
-    );
-
+    expect(html).not.toContain("Custom highlight one");
+    expect(html).not.toContain("Custom highlight two");
     expect(html).not.toContain("What this tool does");
   });
 
@@ -87,5 +86,15 @@ describe("ToolPageHeader", () => {
     expect(html).not.toContain("data-tool-storage-note");
     expect(html).not.toContain("to your account");
     expect(html).not.toContain("Save now");
+  });
+
+  it("still renders optional related-tool children under the controls row", () => {
+    const html = renderToStaticMarkup(
+      <ToolPageHeader href="/contacts" backHref="/tools" backLabel="tools">
+        <a href="/related">Related tool</a>
+      </ToolPageHeader>,
+    );
+    expect(html).toContain("Related tool");
+    expect(html).toContain("Back");
   });
 });

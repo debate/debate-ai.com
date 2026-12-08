@@ -25,6 +25,7 @@ import {
   isNativeWrapper,
   type PushPermission,
 } from "../../../lib/native/tauri"
+import { HighlightedSettingText } from "../HighlightedSettingText"
 
 interface NotificationSettings {
   email: string
@@ -262,7 +263,11 @@ export function NotificationsSettingsSection({ signedIn }: { signedIn: boolean }
                   <tr key={category.id} className="border-t border-border/60 align-top">
                     <th scope="row" className="py-2 pr-3 font-normal">
                       <div className="font-medium">{category.label}</div>
-                      <div className="text-xs text-muted-foreground">{category.description}</div>
+                      <HighlightedSettingText
+                        text={category.description}
+                        as="div"
+                        className="text-xs text-muted-foreground"
+                      />
                     </th>
                     <td className="px-2 py-2 text-center">
                       {"emailOnly" in category && category.emailOnly ? (
