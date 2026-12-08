@@ -288,7 +288,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     key: "soundEffectLevel",
     storageKey: "sound-effect-level",
     idField: "id",
-    // Settings → Sound & speech's UI sound-effect level (`@debate-ai/timer`'s
+    // Settings → Interfaces' UI sound-effect level (`@debate-ai/timer`'s
     // `audio/sound-effect-preferences.ts`): one JSON string, synced as a single
     // `level` record, so the timers and sidebar sound the same on every device.
     label: "Sound Effects",

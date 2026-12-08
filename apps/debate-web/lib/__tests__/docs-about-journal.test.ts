@@ -197,7 +197,10 @@ describe("Call for Papers page", () => {
     expect(cfp).not.toMatch(/Volume 2/)
     expect(cfp).toMatch(/Rolling, no fixed date/)
     expect(cfp).toMatch(/Topics of interest/)
+    expect(cfp).toMatch(/theory-of-debate/)
     expect(cfp).toContain("mailto:support@debate-ai.com")
+    // Theory-of-debate topics sit at the bottom of Open call details, after the details table.
+    expect(cfp.indexOf("| Volume | 1 (2027) |")).toBeLessThan(cfp.indexOf("Topics of interest"))
   })
 
   it("frames every tournament as a call for papers, with record and final rounds automatically qualified", () => {
@@ -209,7 +212,8 @@ describe("Call for Papers page", () => {
     expect(cfp).toMatch(/\*\*Affirmative arguments\*\*/)
     expect(cfp).toMatch(/\*\*Negative arguments\*\*/)
     expect(cfp).toMatch(/^### From a qualified argument to a paper$/m)
-    expect(cfp).toContain("The journal charges no fees at any step")
+    expect(cfp).not.toContain("The journal charges no fees at any step")
+    expect(cfp).not.toMatch(/see \[Fees\]\(#fees\)/)
   })
 
   it("describes the editorial process as the most advanced and competitive, tied to the tournament framing", () => {
