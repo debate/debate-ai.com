@@ -10,7 +10,7 @@ afterEach(cleanup);
 function row(overrides: Record<string, unknown> = {}) {
   return {
     id: "s1",
-    page: "/journal/synergy-slayer-critiques/references",
+    page: "/journal/critiques/references",
     refId: "ref-ackerman-2020",
     title: "Ackerman, Elliot, et al. “A Letter on Justice and Open Debate.”",
     text: "Change comes from power, and power comes from organized people.",
@@ -43,7 +43,7 @@ describe("ReferenceSuggestionsPanel", () => {
     expect(text).toContain("Pending (1)");
     expect(text).toContain("Approved (1)");
     const link = document.querySelector<HTMLAnchorElement>("li a")!;
-    expect(link.getAttribute("href")).toBe("/journal/synergy-slayer-critiques/references#ref-ackerman-2020");
+    expect(link.getAttribute("href")).toBe("/journal/critiques/references#ref-ackerman-2020");
   });
 
   it("approves, dismisses and deletes, reloading after each", async () => {

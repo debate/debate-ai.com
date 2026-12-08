@@ -97,7 +97,7 @@ describe("rehypeCitationCards on a References page", () => {
   const root = mkdtempSync(join(tmpdir(), "reference-status-"))
   afterAll(() => rmSync(root, { recursive: true, force: true }))
 
-  const dir = join(root, "content/docs/journal/synergy-slayer-critiques")
+  const dir = join(root, "content/docs/journal/critiques")
   mkdirSync(dir, { recursive: true })
   const file = join(dir, "references.mdx")
   writeFileSync(
@@ -140,7 +140,7 @@ describe("rehypeCitationCards on a References page", () => {
     const icons = summaries.map((summary) => summary.children![summary.children!.length - 1]!)
     for (const icon of icons) expect(icon.name).toBe(QUOTE_STATUS_COMPONENT)
     expect(icons.map((icon) => attr(icon, "status"))).toEqual(["underlined", "missing"])
-    expect(attr(icons[1]!, "href")).toBe("/journal/synergy-slayer-critiques/references#ref-roe-2021")
+    expect(attr(icons[1]!, "href")).toBe("/journal/critiques/references#ref-roe-2021")
     expect(attr(icons[1]!, "title")).toBe("Roe, Rick. 2021. Lost Book.")
 
     const plain = items[2]!.children![items[2]!.children!.length - 1]!

@@ -1843,7 +1843,7 @@ export const referenceTextSuggestions = sqliteTable(
   "reference_text_suggestions",
   {
     id: text("id").primaryKey(),
-    /** Docs page the entry is on, e.g. `/journal/synergy-slayer-critiques/references`. */
+    /** Docs page the entry is on, e.g. `/journal/critiques/references`. */
     page: text("page").notNull(),
     /** The entry's anchor id on that page, e.g. `ref-ackerman-2020`. */
     refId: text("ref_id").notNull(),
