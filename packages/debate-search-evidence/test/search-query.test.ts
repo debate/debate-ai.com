@@ -156,6 +156,12 @@ describe("buildCardsSearchHref", () => {
     expect(filters).toEqual({ ...EMPTY_FILTERS, year: "2023", event: "NDT" });
   });
 
+  it("round-trips source filters through readCardsSearchParams", () => {
+    const href = buildCardsSearchHref({ source: "nytimes", sourceType: "news" });
+    const { filters } = readCardsSearchParams(new URL(href, "https://x").searchParams);
+    expect(filters).toEqual({ ...EMPTY_FILTERS, source: "nytimes", sourceType: "news" });
+  });
+
   it("opens Team Outlines on the Outlines kind flag", () => {
     expect(buildCardsSearchHref({ searchOutlines: true })).toBe(
       "/research/cards?searchOutlines=1",

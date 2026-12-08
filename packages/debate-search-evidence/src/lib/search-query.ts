@@ -182,6 +182,10 @@ export interface CardsSearchLink {
   year?: string | number;
   /** Debate format as the search stores it: `CX`, `PF`, `LD`, `NDT` or `NFA`. */
   event?: string;
+  /** Outlet browse slug (`nytimes`) or host fragment from `/source/…`. */
+  source?: string;
+  /** Source-type aggregation (`books` / `journals` / `news`). */
+  sourceType?: string;
   /** Open on the Outlines kind toggle (Team Outlines / Recent Outlines). */
   searchOutlines?: boolean;
 }
@@ -194,11 +198,20 @@ export interface CardsSearchLink {
  * @param link - Term and filters to open the search with.
  * @returns A `/research/cards?…` href.
  */
-export function buildCardsSearchHref({ q, year, event, searchOutlines }: CardsSearchLink): string {
+export function buildCardsSearchHref({
+  q,
+  year,
+  event,
+  source,
+  sourceType,
+  searchOutlines,
+}: CardsSearchLink): string {
   const params = new URLSearchParams();
   if (q?.trim()) params.set("q", q.trim());
   if (year != null && String(year).trim()) params.set("year", String(year).trim());
   if (event?.trim() && event.trim() !== "all") params.set("event", event.trim());
+  if (source?.trim()) params.set("source", source.trim());
+  if (sourceType?.trim()) params.set("sourceType", sourceType.trim());
   if (searchOutlines) params.set("searchOutlines", "1");
   const query = params.toString();
   return query ? `${CARDS_SEARCH_PATH}?${query}` : CARDS_SEARCH_PATH;
