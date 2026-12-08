@@ -13,5 +13,5 @@ export { OpponentTeamProfilesPanel } from "./OpponentTeamProfilesPanel";
 export { PreRoundBriefingsPanel } from "./PreRoundBriefingsPanel";
 export { SharedFlowSyncPanel, type SharedFlowSyncPanelProps } from "./SharedFlowSyncPanel";
 export { StrategyPanel } from "./StrategyPanel";
-export { UserSettingsPanel, type UserSettingsField } from "./UserSettingsPanel";
+export { UserSettingsPanel } from "./UserSettingsPanel";
 export { WordLimitPresetsPanel } from "./WordLimitPresetsPanel";
