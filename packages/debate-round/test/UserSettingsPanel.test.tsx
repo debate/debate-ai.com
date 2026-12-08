@@ -34,9 +34,9 @@ import { LEGACY_FLOW_AUTO_SAVE_ENABLED_KEY, readFlowAutoSaveMode } from "../src/
 let container: HTMLDivElement
 let root: Root
 
-async function renderPanel(): Promise<string> {
+async function renderPanel(props?: { fields?: readonly string[] }): Promise<string> {
   await act(async () => {
-    root.render(createElement(UserSettingsPanel))
+    root.render(createElement(UserSettingsPanel, props as never))
   })
   return container.innerHTML
 }
@@ -157,6 +157,7 @@ describe("UserSettingsPanel", () => {
     expect(html).toContain("Debate style")
     expect(html).toContain("Signed out — changes apply to this browser only.")
   })
+
   it("can render only the debate style row for Settings → Debate Account", async () => {
     stubFetchSignedOut()
     const html = await renderPanel({ fields: ["debateStyle"] })
