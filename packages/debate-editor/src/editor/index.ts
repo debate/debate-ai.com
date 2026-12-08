@@ -3289,7 +3289,21 @@ const FORMATTING_PANEL_BUTTONS: Record<FormattingPanelId, string> = {
   applyEmphasis: 'emphasis-btn',
   clearToNormal: 'normal-btn',
 };
+/** Compact chrome labels for the style / mark buttons. Full style
+ *  names stay on aria-label and in toasts via FORMATTING_PANEL_FULL_LABEL. */
 const FORMATTING_PANEL_SHORT_LABEL: Record<FormattingPanelId, string> = {
+  setPocket: 'Pk',
+  setHat: 'Ht',
+  setBlock: 'Bl',
+  setTag: 'Tg',
+  setAnalytic: 'An',
+  setUndertag: 'Ut',
+  applyCite: 'Ci',
+  applyUnderline: 'Ul',
+  applyEmphasis: 'Em',
+  clearToNormal: 'Cl',
+};
+const FORMATTING_PANEL_FULL_LABEL: Record<FormattingPanelId, string> = {
   setPocket: 'Pocket',
   setHat: 'Hat',
   setBlock: 'Block',
@@ -3375,7 +3389,7 @@ for (const [id, btnId] of Object.entries(FORMATTING_PANEL_BUTTONS) as [Formattin
       const ok = selectAllOfStyle(selectAll)(view.state, view.dispatch.bind(view));
       if (!ok) {
         showToast(
-          `No ${FORMATTING_PANEL_SHORT_LABEL[id]} instances ${
+          `No ${FORMATTING_PANEL_FULL_LABEL[id]} instances ${
             scoped ? 'in the selection' : 'in this document'
           }.`,
         );

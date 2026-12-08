@@ -80,6 +80,25 @@ tree, or copied to IndexedDB) still only leaves the tree when this tab next
 saves it or on the next reload; reading it sends no request. The edit the 404
 refused is dropped with the tab rather than offered as a download.
 
+## Topic Starters catalogue memory
+
+`topic_starter_items.content` is stored inline (base64 `.cmir`). Production's
+first 100 published rows were ~34 MB of body text; `GET /api/topic-starters`
+used to `select()` those bodies and OOMed the Cloudflare Worker
+(`exceededMemory` on `d-ebate-app`, referer `/research/cards`). The public
+catalogue is now metadata-only (`content: ""`, `indexOnly: true`), the same
+lean shape as the admin tree and `GET /api/topic-starters/file-index`. Opening
+a file loads its body through `GET /api/topic-starters/by-path`. The extension
+primes IndexedDB via `GET /api/topic-starters/all`, which pages with
+`?after=<id>&limit=<n>` (default 5, max 10) and `nextAfter` so the Worker never
+materializes the whole ~60 MB library in one isolate. The client walks those
+pages in `downloadFullTopicStarterLibrary` and never upserts index-only rows
+into the content cache.
+
+Known gaps: a device without the extension still opens Topic Starters one
+file at a time over the network; there is no R2 snapshot of the full library
+with bodies (only the names-only file index).
+
 ## Dependency graph
 
 Every file in the package, grouped by folder, with an arrow for each local import. Built from the
