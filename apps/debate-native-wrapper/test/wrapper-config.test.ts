@@ -198,7 +198,12 @@ describe('remoteCapability', () => {
   it('grants the local-folders commands and event listening, but no broad fs or dialog access', () => {
     const { permissions } = remoteCapability(MINIMAL, 'mini');
     expect(permissions).toEqual(
-      expect.arrayContaining(['allow-local-folders', 'core:event:allow-listen', 'core:event:allow-unlisten']),
+      expect.arrayContaining([
+        'allow-local-folders',
+        'allow-local-folders-list',
+        'core:event:allow-listen',
+        'core:event:allow-unlisten',
+      ]),
     );
     expect(permissions.filter((p: string) => /^(fs|dialog|shell):/.test(p) || p === 'core:event:default')).toEqual([]);
   });
