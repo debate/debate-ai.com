@@ -226,6 +226,9 @@ const ROUTES_WITHOUT_A_CATALOG_ENTRY = new Set([
   "/blog",
   // Authors cited in the help docs' References: a content index, not a tool.
   "/authors",
+  // Shared Cites outlet/type browse (`/source/nytimes`, `/source/journals`):
+  // D1-backed content index like `/authors`, not a tool.
+  "/source",
 ])
 
 describe("tool catalog route coverage", () => {

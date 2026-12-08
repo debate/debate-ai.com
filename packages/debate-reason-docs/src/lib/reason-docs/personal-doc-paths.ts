@@ -39,10 +39,10 @@ import { isTopicCode } from "./topic-doc-paths"
  */
 export const RESERVED_USERNAMES: ReadonlySet<string> = new Set([
   // apps/debate-web/app
-  "about", "admin", "annotations", "api", "auth", "authors", "blog", "coaching", "contacts",
+  "about", "admin", "annotations", "api", "auth", "authors", "blog", "cite", "coaching", "contacts",
   "debate", "docs", "import", "journal", "lectures", "legal", "login", "news", "notifications",
   "org", "outline", "practice", "rank", "reason-editor", "research", "schools", "settings",
-  "speech-documents", "summaries", "teams", "topics", "tournament", "unsubscribe", "videos",
+  "source", "speech-documents", "summaries", "teams", "topics", "tournament", "unsubscribe", "videos",
   "word-count", "youtube-player",
   // Kept free
   "account", "app", "assets", "dashboard", "doc", "editor", "flow", "help",

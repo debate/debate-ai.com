@@ -408,12 +408,15 @@ describe("AdminDashboard", () => {
     expect(bodyText()).toContain("Daily users");
     expect(bodyText()).toContain("Guest video watches");
     expect(bodyText()).toContain("Debater Level activity");
-    expect(section.textContent!.indexOf("Daily users")).toBeLessThan(section.textContent!.indexOf("Guest video watches"));
-    expect(section.textContent!.indexOf("Guest video watches")).toBeLessThan(
-      section.textContent!.indexOf("Debater Level activity"),
+    // Use lastIndexOf: the Users tab description also mentions
+    // "Debater Level activity", which would win a first-match check.
+    const usersBody = section.textContent!;
+    expect(usersBody.lastIndexOf("Daily users")).toBeLessThan(usersBody.lastIndexOf("Guest video watches"));
+    expect(usersBody.lastIndexOf("Guest video watches")).toBeLessThan(
+      usersBody.lastIndexOf("Debater Level activity"),
     );
-    expect(section.textContent!.indexOf("Debater Level activity")).toBeLessThan(
-      section.textContent!.indexOf("School claims"),
+    expect(usersBody.lastIndexOf("Debater Level activity")).toBeLessThan(
+      usersBody.lastIndexOf("School claims"),
     );
   });
 
