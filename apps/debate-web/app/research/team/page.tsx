@@ -11,7 +11,7 @@ import { researchHref, researchSectionForTeamSection } from "@debate-ai/webview/
  */
 
 export const metadata: Metadata = {
-  title: "Research Workspace",
+  title: "Prep Tools",
   alternates: { canonical: "/research" },
 }
 

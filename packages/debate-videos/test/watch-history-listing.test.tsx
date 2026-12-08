@@ -37,6 +37,7 @@ vi.mock("next/link", () => ({
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/videos/history",
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: () => {}, replace: () => {} }),
 }));
 

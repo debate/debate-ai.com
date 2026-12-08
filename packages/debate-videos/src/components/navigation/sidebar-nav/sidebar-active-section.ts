@@ -43,9 +43,9 @@ interface SectionHref {
  * The app dock's destinations used to be listed here too, for an "Apps" node
  * the tree no longer renders. Dropping them is what lets `/practice/versus-ai`
  * open the Debates section that lists it ("Practice") instead of a
- * section with no links left to show. Two more lost their rows with them:
- * `/doc` ("Debate Docs") and `/reason-editor`, which no section lists now, so
- * both land in the no-section case above like `/debate` does.
+ * section with no links left to show. `/doc` ("Debate Docs") lost its row
+ * the same way and lands in the no-section case like `/debate`. My Outline
+ * re-lists `/reason-editor` under Research, so that path resolves here again.
  */
 const SECTION_HREFS: SectionHref[] = [
   { sectionId: VIDEOS_SECTION_ID, href: "/videos" },
