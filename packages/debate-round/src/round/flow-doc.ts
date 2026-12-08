@@ -1,11 +1,11 @@
 /**
  * @fileoverview Turn one `/debate` flow into a REASON document.
  *
- * The round workspace's **Tools for this round → Open flow as doc** saves
- * the selected flow to the user's own files (`documents`, through
- * `POST /api/doc/documents`; see `round/save-flow-doc.ts`) and opens it in
- * the REASON editor, so a flow can be annotated, cut into blocks, turned
- * into a backfile or shared like any other doc.
+ * Helpers used to save a selected flow to the user's own files (`documents`,
+ * through `POST /api/doc/documents`; see `round/save-flow-doc.ts`) as a REASON
+ * document so a flow can be annotated, cut into blocks, turned into a
+ * backfile or shared like any other doc. (The FIAT sidebar
+ * **Tools for this round** entry point was removed.)
  *
  * The flow is written as Debate Editor HTML, using the classes the editor's
  * schema parses (`debate-editor/src/schema/nodes.ts`): the flow name is a

@@ -22,7 +22,7 @@
  * mount Coach Materials: this page's Materials tab and the Coach Workspace's
  * Coaching stage. Without a `?section=` it opens the Materials tab.
  *
- * AI Coach Mode is also one of the round workspace's "Tools for this round"
+ * AI Coach Mode is also one of the round-tool cross-links ("Tools for this round"
  * (`FLOW_TOOL_LINKS` in `debate-round`), so its tab carries the same
  * **Other round tools** row as Argument Tree Outline and Practice Drills,
  * keyed by {@link coachingHref}`("ai-coach")` so the row leaves AI Coach Mode
