@@ -24,7 +24,7 @@ export const JOURNAL_DIR = 'journal';
 const docsSource = docs.toFumadocsSource();
 
 /**
- * The URL of a page, from its slugs: the Debate AI Journal answers at
+ * The URL of a page, from its slugs: the Journal of Argument Intelligence answers at
  * `/journal/…` and everything else under `/docs`.
  */
 function pageUrl(slugs: string[]): string {
