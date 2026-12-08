@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
  * @fileoverview `AiAnalysisSidebar` (wrapper around `CardActionsSidebar`):
- * prompt editing, CardCopyMenu remount, generate wiring, disabled states,
- * close/collapse, result display, and Open in LLM.
+ * MDX-reader Actions (Navigation, Ask AI, Edit, Marks, Voice, References,
+ * Info, Flow chart), prompt editing, generate wiring, and LLM opens.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -21,6 +21,7 @@ vi.mock("@debate-ai/timer", () => ({
 }));
 
 import { AiAnalysisSidebar } from "../src/components/card-viewer/AiAnalysisSidebar";
+import { CardActionsSidebar } from "../src/components/card-viewer/CardActionsSidebar";
 import { buttonByText, click, mount } from "./helpers/mount";
 import type { Mounted } from "./helpers/mount";
 
@@ -78,12 +79,12 @@ afterEach(async () => {
 });
 
 describe("AiAnalysisSidebar", () => {
-  it("shows the prompt, remounts CardCopyMenu, and wires AI Generate", async () => {
+  it("shows the prompt, remounts Edit (CardCopyMenu), and wires Flow chart", async () => {
     const props = await render();
     expect(view.container.querySelector("textarea")!.value).toBe("Explain this");
-    expect(view.container.querySelector('[data-testid="card-copy-menu"]')).not.toBeNull();
+    expect(view.container.querySelector('[data-testid="card-actions-edit"]')).not.toBeNull();
     expect(view.container.querySelector('[data-testid="card-actions-sidebar"]')).not.toBeNull();
-    await click(buttonByText("AI Generate", view.container)!);
+    await click(buttonByText("Flow chart", view.container)!);
     expect(props.handleGenerate).toHaveBeenCalledTimes(1);
   });
 
@@ -101,13 +102,13 @@ describe("AiAnalysisSidebar", () => {
 
   it("disables actions without a selected card or while generating", async () => {
     await render({ selectedResult: null });
-    for (const label of ["Copy", "Open in LLM", "AI Generate"]) {
+    for (const label of ["Ask AI", "Edit", "Flow chart"]) {
       expect(buttonByText(label, view.container)!.disabled).toBe(true);
     }
     await view.unmount();
     await render({ generating: true });
     expect(buttonByText("Analyzing...", view.container)!.disabled).toBe(true);
-    expect(buttonByText("AI Generate", view.container)).toBeUndefined();
+    expect(buttonByText("Flow chart", view.container)).toBeUndefined();
   });
 
   it("renders the AI result only when there is one", async () => {
@@ -177,15 +178,53 @@ describe("AiAnalysisSidebar", () => {
     expect(writeText).toHaveBeenCalledWith("Explain this\n\nWarming causes extinction\nSmith 2024, Prof\nWarming is bad\n\n");
   });
 
-  it("lists the eight card action tools", async () => {
+  it("lists the eight MDX-reader action tools", async () => {
     await render();
     const tools = view.container.querySelector('[data-testid="card-action-tools"]')!;
-    expect(tools.textContent).toMatch(/Embiggen/);
-    expect(tools.querySelector('[data-testid="card-copy-menu"]')).not.toBeNull();
-    expect(tools.querySelector('[data-testid="card-actions-stars"]')).not.toBeNull();
-    expect(tools.textContent).toMatch(/Open page/);
-    expect(tools.textContent).toMatch(/Full article/);
-    expect(tools.textContent).toMatch(/Open in LLM/);
-    expect(tools.textContent).toMatch(/AI Generate/);
+    expect(tools.querySelector('[data-testid="card-actions-navigation"]')).not.toBeNull();
+    expect(tools.querySelector('[data-testid="card-actions-ask-ai"]')).not.toBeNull();
+    expect(tools.querySelector('[data-testid="card-actions-edit"]')).not.toBeNull();
+    expect(tools.querySelector('[data-testid="card-actions-marks"]')).not.toBeNull();
+    expect(tools.querySelector('[data-testid="card-actions-voice"]')).not.toBeNull();
+    expect(tools.querySelector('[data-testid="card-actions-references"]')).not.toBeNull();
+    expect(tools.querySelector('[data-testid="card-actions-info"]')).not.toBeNull();
+    expect(tools.querySelector('[data-testid="card-actions-flow-chart"]')).not.toBeNull();
+    expect(tools.textContent).toMatch(/Ask AI/);
+    expect(tools.textContent).toMatch(/Edit/);
+    expect(tools.textContent).toMatch(/Marks/);
+    expect(tools.textContent).toMatch(/Voice/);
+    expect(tools.textContent).toMatch(/References/);
+    expect(tools.textContent).toMatch(/Info/);
+    expect(tools.textContent).toMatch(/Flow chart/);
+  });
+});
+
+describe("CardActionsSidebar navigation", () => {
+  it("selects previous and next results", async () => {
+    const selectResult = vi.fn();
+    const a = { ...result, id: 1, tag: "A" };
+    const b = { ...result, id: 2, tag: "B" };
+    const c = { ...result, id: 3, tag: "C" };
+    view = await mount(
+      createElement(CardActionsSidebar, {
+        selectedResult: b,
+        viewMode: "read",
+        setViewMode: vi.fn(),
+        articleUrl: null,
+        onArticleUrlChange: vi.fn(),
+        customPrompt: "",
+        setCustomPrompt: vi.fn(),
+        aiResult: "",
+        generating: false,
+        handleGenerate: vi.fn(),
+        searchResults: [a, b, c],
+        selectedIndex: 1,
+        selectResult,
+      }),
+    );
+    await click(buttonByText("Previous", view.container)!);
+    expect(selectResult).toHaveBeenCalledWith(a, 0);
+    await click(buttonByText("Next", view.container)!);
+    expect(selectResult).toHaveBeenCalledWith(c, 2);
   });
 });
