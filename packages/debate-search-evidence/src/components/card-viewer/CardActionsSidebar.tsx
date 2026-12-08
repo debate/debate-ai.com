@@ -224,12 +224,18 @@ export function CardActionsSidebar({
     const ctrl = new AbortController()
     voiceAbort.current = ctrl
     setReading(true)
-    void speakCardVoice(texts, ctrl.signal).finally(() => {
-      if (voiceAbort.current === ctrl) {
-        voiceAbort.current = null
-        setReading(false)
-      }
-    })
+    void speakCardVoice(texts, ctrl.signal)
+      .catch((err: unknown) => {
+        // Abort when the user stops or switches cards is expected.
+        if (err instanceof DOMException && err.name === "AbortError") return
+        throw err
+      })
+      .finally(() => {
+        if (voiceAbort.current === ctrl) {
+          voiceAbort.current = null
+          setReading(false)
+        }
+      })
   }
 
   const copyable = selectedResult

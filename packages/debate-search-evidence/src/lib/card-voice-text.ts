@@ -25,12 +25,15 @@ export function underlinedCardText(root: Element): string {
   return tidy(top.map((el) => el.textContent ?? "").join(" "))
 }
 
+/** `Node.DOCUMENT_POSITION_FOLLOWING` — numeric so linkedom / workers need no Node globals. */
+const DOCUMENT_POSITION_FOLLOWING = 4
+
 function cardBodyText(root: Element): string {
   const card = root.querySelector(".debate-card") ?? root
   const paragraphs = Array.from(card.querySelectorAll("p")).filter((p) => !p.closest(SKIP_SELECTOR))
   const hr = card.querySelector("hr")
   const body = hr
-    ? paragraphs.filter((p) => hr.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING)
+    ? paragraphs.filter((p) => hr.compareDocumentPosition(p) & DOCUMENT_POSITION_FOLLOWING)
     : paragraphs.filter(
         (p) =>
           !(
