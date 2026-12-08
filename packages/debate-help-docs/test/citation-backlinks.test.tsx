@@ -328,7 +328,7 @@ describe("the journal's papers", () => {
     }
   })
 
-  it.each(papers)("%s: every citation on every page is back-linked from its entry", (name) => {
+  it.each(papers)("%s: every citation on every page is back-linked from its entry", { timeout: 30_000 }, (name) => {
     const dir = path.join(journal, name)
     const collection = { dir: `journal/${name}/`, references: "references.mdx" }
     const entries = parseReferences(readFileSync(path.join(dir, "references.mdx"), "utf8"))

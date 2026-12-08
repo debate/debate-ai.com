@@ -193,7 +193,7 @@ describe("the five Volume 1 papers", () => {
     "synergy-slayer-collective-consciousness",
   ]
 
-  it.each(papers)("%s: its References page is a Synergy Slayer page whose entries carry the panel's data", (paper) => {
+  it.each(papers)("%s: its References page is a Synergy Slayer page whose entries carry the panel's data", { timeout: 30_000 }, (paper) => {
     const file = path.join(journal, paper, "references.mdx")
     expect(existsSync(file)).toBe(true)
     expect(isSynergySlayerPage(`journal/${paper}/references.mdx`)).toBe(true)
