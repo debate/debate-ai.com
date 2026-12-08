@@ -37,6 +37,18 @@ export interface DigestVideoCandidate {
   formatId?: DigestFormatId | null;
 }
 
+/**
+ * @deprecated Kept so `drills.ts` keeps compiling while drills are out of the
+ * monthly digest payload. Remove when that helper is deleted or remapped.
+ */
+export interface DigestDrillCandidate {
+  key: string;
+  title: string;
+  path: string;
+  sortMs: number;
+  detail?: string;
+}
+
 /** How many tip rounds and top files each format section may show. */
 export interface DigestCaps {
   roundsPerFormat: number;
