@@ -26,6 +26,7 @@ import { REUSE_CHECK_LOG_RETENTION_DAYS, SourceArticlePanel } from "@debate-ai/r
 import { isLikelyArticleUrl } from "../../lib/url-detection/article-url";
 import { useAdminUserCount } from "../../lib/admin/use-admin-user-count";
 import { UserCountBadge } from "./UserCountBadge";
+import { CardDuplicateBucketsPanel } from "./data/CardDuplicateBucketsPanel";
 import { CardSourceExtractionPanel } from "./data/CardSourceExtractionPanel";
 import { CardTextR2Panel } from "./data/CardTextR2Panel";
 import { CaselistCmirIndexPanel } from "./data/CaselistCmirIndexPanel";
@@ -36,6 +37,7 @@ import { CaselistOpponentCoveragePanel } from "./data/CaselistOpponentCoveragePa
 import { CaselistTeamSyncPanel } from "./data/CaselistTeamSyncPanel";
 import { DbBackupPanel } from "./data/DbBackupPanel";
 import { ServiceLoginsPanel } from "./data/ServiceLoginsPanel";
+import { SideWinRatesSyncPanel } from "./data/SideWinRatesSyncPanel";
 import { TabroomHistoricalScrapePanel } from "./data/TabroomHistoricalScrapePanel";
 import { SiteConfigPanel } from "./config/SiteConfigPanel";
 import { EnvironmentPanel } from "./env/EnvironmentPanel";
@@ -77,7 +79,7 @@ interface Overview { stats: { users: number; sessions: number; files: number; pu
  * Reference text, plus, under Users, school
  * claims — the only part of Users a moderator sees.
  */
-type AdminTabKey = "users" | "library" | "incomplete" | "queue" | "topic-starters" | "speech-ai" | "youtube" | "sources" | "imports" | "url-detection" | "backups" | "emails" | "buyers" | "deletion-requests" | "feedback" | "tournament-registrations" | "reference-text" | "docs-edits" | "school-directory" | "service-logins" | "environment" | "site" | "stripe" | "api-limits" | "rate-limits";
+type AdminTabKey = "users" | "library" | "incomplete" | "queue" | "topic-starters" | "speech-ai" | "youtube" | "sources" | "duplicates" | "imports" | "url-detection" | "backups" | "emails" | "buyers" | "deletion-requests" | "feedback" | "tournament-registrations" | "reference-text" | "docs-edits" | "school-directory" | "service-logins" | "environment" | "site" | "stripe" | "api-limits" | "rate-limits";
 type AdminSectionKey = "videos" | "content" | "cards" | "customers" | "school-directory" | "settings" | "config" | "users" | "emails";
 
 interface AdminTab {
@@ -118,9 +120,10 @@ const ADMIN_SECTIONS: AdminSection[] = [
     group: "debate",
     icon: FileSearch,
     tabs: [
-      { key: "sources", name: "Card sources", description: "Extract each card's original source text, extract source URLs from card citations, recheck them and the reuse-check log", adminOnly: true },
+      { key: "duplicates", name: "Duplicates", description: "Scan the library for near-duplicate cuts (same body, different highlighting or summary tags) and share a bucket id without changing read counts", adminOnly: true },
+      { key: "sources", name: "Card sources", description: "Original source text, citation URLs and the reuse-check log", adminOnly: true },
       { key: "url-detection", name: "URL Detection", description: "View URLs detected by the browser extension from pages users visit", adminOnly: true },
-      { key: "imports", name: "Imports", description: "Parquet shards, openCaselist scrape, Tabroom history, full-debate reconstruct and card import", adminOnly: true },
+      { key: "imports", name: "Imports", description: "Parquet shards, openCaselist scrape, Tabroom history, Aff/Neg/Elim win-rate sync, full-debate reconstruct and card import", adminOnly: true },
       { key: "service-logins", name: "Service logins", description: "The Tabroom and openCaselist accounts the site signs in as: saved encrypted, signed in again only when a session is rejected", adminOnly: true },
     ],
   },
@@ -567,6 +570,8 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
 
       {key === "youtube" && <YoutubeSyncPanel isAdmin={isAdmin} />}
 
+      {key === "duplicates" && <CardDuplicateBucketsPanel />}
+
       {key === "sources" && (
         <>
           <CardSourceExtractionPanel />
@@ -864,6 +869,8 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
           <CaselistCmirIndexPanel />
 
           <TabroomHistoricalScrapePanel />
+
+          <SideWinRatesSyncPanel />
         </>
       )}
 

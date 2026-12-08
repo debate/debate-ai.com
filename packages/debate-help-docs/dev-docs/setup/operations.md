@@ -24,6 +24,15 @@ admin-driven, not a cron: it walks already-stored `.docx` rows, writes
 `caselist-cmir/<id>.cmir` into `CARD_TEXT`, and indexes cards into CARD search.
 Run it after ranked scrape / team sync has filled `caselist-files/…`.
 
+The Imports card **Sync Aff / Neg / Elim win rates**
+(`/api/admin/side-win-rates-sync`, `lib/rankings/season-side-win-rates-sync.ts`)
+is also admin-driven: it walks selected formats × seasons (defaults: all five
+circuits, last 10 prior seasons, top 100) using Extinction.GG rankings (HS +
+college) or NPDL for Parli, then Tabroom ballots, and stores Aff/Neg/Elim rates
+in D1. Same aggregation as `bun run sync-side-win-rates` in
+`@debate-ai/rankings`. Needs a Tabroom session (Admin → Service logins, else
+`TABROOM_API_KEY`); the panel fails clearly without one.
+
 ## Troubleshooting
 
 - **`no such table` / `no such column` errors.** The schema did not reach the database. Re-run

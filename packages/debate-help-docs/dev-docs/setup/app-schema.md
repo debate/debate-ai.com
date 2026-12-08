@@ -1379,8 +1379,8 @@ _Drizzle export `debateCards`, `schema.ts:1846`._
 | `pocket` | text | no | `` | Outline level 1 (pocket). |
 | `hat` | text | no | `` | Outline level 2 (hat). |
 | `block` | text | no | `` | Outline level 3 (block). |
-| `bucket_id` | integer | no | `0` | Duplicate-group id from the dump. |
-| `duplicate_count` | integer | no | `0` | How many copies of this card the dump holds. |
+| `bucket_id` | integer | no | `0` | Duplicate-group id from the dump, or from Admin → Debate cards → Duplicates (shared `min(id)` for near-duplicate cuts). Singletons stay `0`. |
+| `duplicate_count` | integer | no | `0` | Read count shown in CARD search ("Most read"). The dump's copy count; the Duplicates scan never rewrites this column when assigning `bucket_id`. |
 | `side` | text | no | `` | Aff or Neg. |
 | `caselist_display_name` | text | no | `` | Caselist the card came from. |
 | `year` | integer | no | `0` | Season year. |

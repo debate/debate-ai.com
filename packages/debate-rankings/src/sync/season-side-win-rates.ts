@@ -31,8 +31,11 @@ import { debatersKey, schoolSimilarity } from "./sync-toc-bids-sheet"
 /** How many top-ranked teams get side win rates (matches the h2h top-100 cut). */
 export const SIDE_WIN_RATE_TEAM_LIMIT = 100
 
-/** Formats that have Extinction.GG Elo + Tabroom circuit data for past seasons. */
-export const SIDE_WIN_RATE_FORMATS: readonly HeadToHeadFormat[] = ["pf", "ld", "policy", "college"]
+/**
+ * Formats that have season rankings + Tabroom circuit data for past seasons
+ * (Extinction.GG Elo for PF/LD/Policy/College; NPDL points for Parli).
+ */
+export const SIDE_WIN_RATE_FORMATS: readonly HeadToHeadFormat[] = ["pf", "ld", "policy", "college", "parli"]
 
 /** Dataset id → season-side-win-rates format folder. */
 export const SIDE_WIN_RATE_FORMAT_BY_DATASET: Partial<Record<RankingDatasetId, HeadToHeadFormat>> = {

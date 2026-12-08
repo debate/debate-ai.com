@@ -1,15 +1,19 @@
 /**
- * Cloudflare Workers context utilities for database access
+ * Cloudflare Workers context utilities for database access and per-request
+ * visitor metadata (IP + geo captured at the Worker boundary).
  */
 
 import { AsyncLocalStorage } from "async_hooks";
 import { getDB } from "./index";
+import type { VisitorRequestMeta } from "@/lib/http/visitor-request";
 
 interface CloudflareContext {
   env: {
     debate_db?: D1Database;
     [key: string]: any;
   };
+  /** Set on interactive fetches; absent for cron / scheduled work. */
+  visitor?: VisitorRequestMeta;
 }
 
 // AsyncLocalStorage to maintain request context
@@ -34,6 +38,13 @@ export function getCloudflareContext(): CloudflareContext | undefined {
 }
 
 /**
+ * Visitor IP + geo stamped at the Worker boundary for this request, when any.
+ */
+export function getVisitorRequestMeta(): VisitorRequestMeta | undefined {
+  return contextStorage.getStore()?.visitor;
+}
+
+/**
  * Get database instance with automatic D1 binding detection
  * Checks Cloudflare context first, falls back to local libSQL
  */
@@ -47,6 +58,6 @@ export async function getDBFromContext() {
  * Run a function with Cloudflare context
  * Used by worker entry point to wrap request handlers
  */
-export function runWithContext<T>(env: any, fn: () => T): T {
-  return contextStorage.run({ env }, fn);
+export function runWithContext<T>(env: any, fn: () => T, visitor?: VisitorRequestMeta): T {
+  return contextStorage.run({ env, visitor }, fn);
 }
