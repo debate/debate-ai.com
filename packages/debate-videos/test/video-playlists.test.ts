@@ -336,19 +336,15 @@ describe("pre-made playlists", () => {
     }
   });
 
-  it("lists the division playlists, then five Top 10 lecture playlists, then Greatest of All Time 300 last", () => {
-    expect(names()).toEqual([
-      "Greatest PF",
-      "Greatest LD",
-      "Greatest Policy",
-      "Greatest College",
-      "Top 10 NSDA Speech Lectures",
-      "Top 10 Novice & Introductory Lectures",
-      "Top 10 Negative Strategy Lectures",
-      "Top 10 Documentaries & Culture Lectures",
-      "Top 10 Topic Lectures",
-      "Greatest of All Time 300",
-    ]);
+  it("lists the division playlists, then every Top 10 lecture playlist, then Greatest of All Time 300 last", () => {
+    expect(names().slice(0, 4)).toEqual(["Greatest PF", "Greatest LD", "Greatest Policy", "Greatest College"]);
+    expect(names().slice(4, -1)).toEqual(
+      TOP_LECTURE_CATEGORIES.map(({ label }) => {
+        const title = /lectures$/i.test(label) ? label : `${label} Lectures`;
+        return `Top 10 ${title}`;
+      }),
+    );
+    expect(names().at(-1)).toBe("Greatest of All Time 300");
     expect(PREMADE_PLAYLISTS[PREMADE_PLAYLISTS.length - 1]!.id).toBe(GREATEST_OF_ALL_TIME_ID);
   });
 
@@ -407,15 +403,19 @@ describe("pre-made playlists", () => {
 describe("Top 10 lecture-category playlists", () => {
   const lecturePlaylists = () => PREMADE_PLAYLISTS.filter((playlist) => playlist.kind === "lecture-category");
 
-  it("covers the five most viewed lecture categories", () => {
-    expect(TOP_LECTURE_CATEGORIES.map((category) => category.label)).toEqual([
+  it("covers every classifier shelf except Miscellaneous", async () => {
+    const { LECTURE_CATEGORIES, MISCELLANEOUS_CATEGORY } = await import("../src/data/lecture-classifier");
+    const expected = LECTURE_CATEGORIES.filter((label) => label !== MISCELLANEOUS_CATEGORY);
+    expect(TOP_LECTURE_CATEGORIES.map((category) => category.label).sort()).toEqual([...expected].sort());
+    expect(lecturePlaylists()).toHaveLength(expected.length);
+    // Original five keep their ids at the front of the menu.
+    expect(TOP_LECTURE_CATEGORIES.slice(0, 5).map((category) => category.label)).toEqual([
       "NSDA Speech",
       "Novice & Introductory",
       "Negative Strategy",
       "Documentaries & Culture",
       "Topic Lectures",
     ]);
-    expect(lecturePlaylists()).toHaveLength(5);
   });
 
   it("points at categories the library knows, by the slug the lecture pages use", () => {
@@ -467,8 +467,10 @@ describe("Greatest of All Time 300", () => {
 
   it("caps a curated list at 300", () => {
     const ids = Array.from({ length: 320 }, (_, n) => `v${n}`);
-    const [, , , , , , , , , playlist] = buildPremadePlaylists({ [GREATEST_OF_ALL_TIME_ID]: ids });
-    const feed = resolvePlaylistFeed({ kind: "premade", id: playlist!.id, name: playlist!.name, premade: playlist! }, []);
+    const playlist = buildPremadePlaylists({ [GREATEST_OF_ALL_TIME_ID]: ids }).find(
+      (entry) => entry.id === GREATEST_OF_ALL_TIME_ID,
+    )!;
+    const feed = resolvePlaylistFeed({ kind: "premade", id: playlist.id, name: playlist.name, premade: playlist }, []);
     expect(feed.ids).toHaveLength(300);
     expect(feed.ids?.[0]).toBe("v0");
   });

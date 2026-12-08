@@ -127,7 +127,8 @@ describe("PlaylistManager dropdown", () => {
     expect(labels).not.toContain("Greatest Congress");
     const premadeLabels = labels.slice(2, -1);
     expect(premadeLabels[0]).toBe("Greatest PF");
-    expect(premadeLabels.slice(4, 9).every((label) => /^Top 10 .* Lectures?$/.test(label ?? ""))).toBe(true);
+    expect(premadeLabels.slice(4, -1).every((label) => /^Top 10 .* Lectures?$/.test(label ?? ""))).toBe(true);
+    expect(premadeLabels.slice(4, -1).length).toBeGreaterThan(5);
     expect(premadeLabels[premadeLabels.length - 1]).toBe("Greatest of All Time 300");
     expect(labels[labels.length - 1]).toBe("+ Create new playlist");
 
