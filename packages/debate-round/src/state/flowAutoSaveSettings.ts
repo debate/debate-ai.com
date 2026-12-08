@@ -14,8 +14,8 @@
  * used to gate the saver as well, so turning it off on one device silently
  * overrode the account's mode. It is retired: a browser that still holds its
  * `"off"` and has no mode of its own reads as mode `"off"`, and the next
- * {@link setFlowAutoSaveMode} (a pick in Settings, or the account's choice
- * arriving) removes the legacy key.
+ * {@link setFlowAutoSaveMode} (the account's choice arriving, or a
+ * programmatic write) removes the legacy key.
  *
  * @module state/flowAutoSaveSettings
  */
