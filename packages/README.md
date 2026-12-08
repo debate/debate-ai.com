@@ -186,6 +186,10 @@ rating in its own format's rankings, and past-season college policy tables (2009
 scraped from debatedata.weebly.com (`college-history.ts`). Site additions live here so the
 submodule never diverges from upstream.
 
+Team pages show an inferred HS class year (F / P / J / S) from prior Extinction.GG
+seasons (`hs-class-year.ts`); admins bulk-fill guesses from Imports via
+`/api/admin/hs-class-year-sync`.
+
 The rankings UI lives here too, under its own entry point `@debate-ai/rankings/leaderboard`
 (the root stays React-free for the Worker): the `/practice/rankings` leaderboard, team and school
 profile pages, the matchup simulator, team labels and school logos, follows, "my ranked
