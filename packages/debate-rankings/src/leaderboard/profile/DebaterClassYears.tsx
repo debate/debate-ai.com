@@ -1,8 +1,8 @@
 /**
  * @fileoverview Class-year row on a team profile: loads Freshman / Sophomore /
- * Junior / Senior for each debater from `/api/rankings/class-years` (D1 cache,
- * with a live Extinction scan fallback) and shows each grade in muted gray
- * under that debater's name.
+ * Junior / Senior (Fr / So / Jr / Sr) for each HS or college debater from
+ * `/api/rankings/class-years` (D1 cache, with a live Extinction scan fallback)
+ * and shows each grade in muted gray under that debater's name.
  * @module leaderboard/profile/DebaterClassYears
  */
 

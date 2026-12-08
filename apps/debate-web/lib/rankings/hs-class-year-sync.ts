@@ -1,6 +1,7 @@
 /**
- * @fileoverview Admin bulk job: scan Extinction.GG HS rankings seasons and
- * infer each current-season debater's class year (F / P / J / S) from their
+ * @fileoverview Admin bulk job: scan Extinction.GG HS and college rankings
+ * seasons and infer each current-season debater's class year (Freshman /
+ * Sophomore / Junior / Senior; F / P / J / S kept in D1) from their
  * prior-season appearances. Progress and results live in D1 so the Imports
  * panel can pause/resume. Reuses saved Extinction season files when present
  * (same path as school-seasons).
@@ -39,8 +40,8 @@ type Database = Awaited<ReturnType<typeof getDBFromContext>>;
 
 const SYNC_ID = "hs-class-year";
 
-/** HS formats scanned for class-year appearances. */
-export const HS_CLASS_YEAR_FORMATS: DebateFormat[] = ["hspf", "hsld", "hspolicy"];
+/** Formats scanned for class-year appearances (HS PF/LD/Policy + college policy). */
+export const HS_CLASS_YEAR_FORMATS: DebateFormat[] = ["hspf", "hsld", "hspolicy", "collegepolicy"];
 
 const CREATE_SYNC_SQL = `CREATE TABLE IF NOT EXISTS "hs_class_year_sync" (
   "id" text PRIMARY KEY NOT NULL,
@@ -157,7 +158,7 @@ function parseJsonArray<T>(raw: string, fallback: T[]): T[] {
   }
 }
 
-/** Default: all three HS formats, current season plus the prior three (four years). */
+/** Default: HS PF/LD/Policy + college policy, current season plus the prior three (four years). */
 export function defaultHsClassYearJobParams(now = new Date()): HsClassYearJobParams {
   const current = currentRankingSeasonYear(now);
   const seasons: number[] = [];
@@ -175,7 +176,7 @@ export function parseHsClassYearJobParams(raw: Partial<HsClassYearJobParams> | n
   const seasons = [...new Set((raw?.seasons ?? defaults.seasons).filter((y) => Number.isInteger(y)))].sort(
     (a, b) => b - a,
   );
-  if (formats.length === 0) throw new Error("Select at least one HS format.");
+  if (formats.length === 0) throw new Error("Select at least one rankings format.");
   if (seasons.length === 0) throw new Error("Select at least one season.");
   return { formats, seasons };
 }

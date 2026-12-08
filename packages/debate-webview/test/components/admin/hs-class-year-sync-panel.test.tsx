@@ -30,11 +30,11 @@ function status(overrides: Record<string, unknown> = {}) {
     paused: false,
     status: "ready",
     params: {
-      formats: ["hspf", "hsld", "hspolicy"],
+      formats: ["hspf", "hsld", "hspolicy", "collegepolicy"],
       seasons: [2027, 2026, 2025, 2024],
     },
     unitIndex: 0,
-    unitsTotal: 12,
+    unitsTotal: 16,
     unitsDone: 0,
     current: null,
     lastRunAt: null,
@@ -96,6 +96,7 @@ describe("HsClassYearSyncPanel", () => {
     mount(<HsClassYearSyncPanel />);
     await flush();
     expect(bodyText()).toContain("Infer debater class years");
+    expect(bodyText()).toContain("College Policy");
     await clickAsync(button("Find class years for all"));
     await flush();
     expect(posts.some((p) => (p as { action?: string }).action === "configure")).toBe(true);

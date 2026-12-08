@@ -1,21 +1,22 @@
 /**
- * @fileoverview Infer a high school debater's class year (Freshman / Sophomore /
- * Junior / Senior; F / P / J / S abbrevs kept for storage) from prior-season
- * rankings appearances and, when known, a Tabroom graduation year.
+ * @fileoverview Infer a HS or college debater's class year (Freshman /
+ * Sophomore / Junior / Senior; F / P / J / S abbrevs kept for storage) from
+ * prior-season rankings appearances and, when known, a Tabroom graduation year.
  *
  * Season years are the year a season ends in (2026-27 → 2027), matching
  * {@link currentRankingSeasonYear}. A debater whose first ranked season is the
- * current one is treated as a Freshman; four or more seasons as a Senior.
+ * current one is treated as a Freshman; four or more seasons as a Senior. The
+ * same Fr / So / Jr / Sr mapping applies to college policy careers.
  *
  * Known gaps: see `dev-docs/packages/debate-rankings.mdx` (Tabroom `grad_year`
  * not auto-loaded; surname-only Extinction rows; Extinction starts 2015-16).
  * @module @debate-ai/rankings/hs-class-year
  */
 
-/** Abbreviation shown next to a debater on team pages. Sophomore is `P`. */
+/** Compact storage abbrev. Sophomore is `P` (not `So`). */
 export type HsClassAbbrev = "F" | "P" | "J" | "S";
 
-/** Full class-year label. */
+/** Full class-year label (Fr / So / Jr / Sr in prose). */
 export type HsClassYear = "Freshman" | "Sophomore" | "Junior" | "Senior";
 
 /** Where the guess came from. */
