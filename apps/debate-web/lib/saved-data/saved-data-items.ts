@@ -744,19 +744,40 @@ export async function exportOwnSqlTool(
 }
 
 /** Every row of every kind of the caller's work, with full content, plus their synced tool data, "More saved work" tables and account settings, as one downloadable JSON archive (read a page at a time, up to `maxPerKind` rows per kind and per table). */
+/** Every export document of one kind (a page at a time, up to `maxPerKind`), and whether more rows were left out. */
+async function collectKindDocs(db: AccountDB, userId: string, kind: ItemKind, maxPerKind: number): Promise<{ docs: unknown[]; truncated: boolean }> {
+  const docs: unknown[] = [];
+  for (let offset = 0; offset < maxPerKind; offset += EXPORT_PAGE_SIZE) {
+    const limit = Math.min(EXPORT_PAGE_SIZE, maxPerKind - offset);
+    const page = await selectExportDocs(db, userId, kind, { limit, offset });
+    docs.push(...page.map((p) => p.doc));
+    if (page.length < limit) break;
+  }
+  const truncated = docs.length >= maxPerKind && (await selectExportDocs(db, userId, kind, { limit: 1, offset: maxPerKind })).length > 0;
+  return { docs, truncated };
+}
+
+/**
+ * Every row of one work kind the caller saved (word-count rounds, sent
+ * speeches…), with full content, as one downloadable file in Export all's
+ * shape with only that kind's list: `{ exportedAt, <kind>: [...], truncated,
+ * limitPerKind }`. Restore reads it back like Export all. A kind with no rows
+ * still gets a file, with an empty list. A tool page's header links here
+ * (`?export=kind&kind=<kind>`, `TOOL_KIND_EXPORT_KEYS` in `debate-webview`).
+ */
+export async function exportOwnSavedKind(db: AccountDB, userId: string, kind: ItemKind, now = new Date(), maxPerKind = EXPORT_MAX_ITEMS): Promise<SavedDataArchive> {
+  const { docs, truncated } = await collectKindDocs(db, userId, kind, maxPerKind);
+  const file = { exportedAt: now.toISOString(), [kind]: docs, truncated: truncated ? [kind] : [], limitPerKind: maxPerKind };
+  return { filename: `${kind}-${now.toISOString().slice(0, 10)}.json`, body: JSON.stringify(file, null, 2) };
+}
+
 export async function exportAllOwnSavedData(db: AccountDB, userId: string, now = new Date(), maxPerKind = EXPORT_MAX_ITEMS): Promise<SavedDataArchive> {
   const archive: Record<string, unknown> = { exportedAt: now.toISOString() };
   const truncated: ItemKind[] = [];
   for (const kind of ITEM_KINDS) {
-    const docs: unknown[] = [];
-    for (let offset = 0; offset < maxPerKind; offset += EXPORT_PAGE_SIZE) {
-      const limit = Math.min(EXPORT_PAGE_SIZE, maxPerKind - offset);
-      const page = await selectExportDocs(db, userId, kind, { limit, offset });
-      docs.push(...page.map((p) => p.doc));
-      if (page.length < limit) break;
-    }
-    if (docs.length >= maxPerKind && (await selectExportDocs(db, userId, kind, { limit: 1, offset: maxPerKind })).length > 0) truncated.push(kind);
-    archive[kind] = docs;
+    const collected = await collectKindDocs(db, userId, kind, maxPerKind);
+    if (collected.truncated) truncated.push(kind);
+    archive[kind] = collected.docs;
   }
   // Online debates (`debate_challenges`) ride along as their own work kind, only the caller's seat
   // (`saved-online-debates.ts`); Restore doesn't write them back.
