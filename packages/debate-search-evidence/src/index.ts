@@ -1,6 +1,19 @@
 export { SearchInterface } from "./components/search/SearchInterface";
 export { SearchResultCard } from "./components/search/SearchResultCard";
 export { CardContentViewer } from "./components/card-viewer/CardContentViewer";
+export { CardActionsSidebar } from "./components/card-viewer/CardActionsSidebar";
+export { CardCopyMenu } from "./components/card-viewer/CardCopyMenu";
+export {
+  CARD_COPY_FORMATS,
+  cardCiteText,
+  cardFullMarkdown,
+  cardHighlightedText,
+  cardHtmlToMarkdown,
+  formatCardCopy,
+  isCardCopyFormat,
+  type CardCopyFormat,
+  type CopyableCard,
+} from "./lib/card-copy-format";
 export { CardStarRating } from "./components/card-viewer/CardStarRating";
 export {
   corpusCardRatingKey,

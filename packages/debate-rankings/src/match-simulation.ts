@@ -1,7 +1,7 @@
 /**
- * @fileoverview Head-to-head simulation between two ranked entries — a port of
- * upstream's `src/simulate_round.py`, which asks skelo's `Glicko2Model` for
- * the win probability of one rating tuple against another.
+ * @fileoverview Head-to-head simulation between two ranked entries — TypeScript
+ * port of the Glicko-2 win-probability formula (formerly a local
+ * `simulate_round.py` that called skelo's `Glicko2Model.compute_prob`).
  *
  * The rankings the site shows are shifted and scaled (see `rating-offset.ts`),
  * so every function here undoes that first: Glicko-2's expected score only
@@ -33,8 +33,8 @@ function g(phi: number): number {
  * ratings and deviations.
  *
  * Same formula as skelo's `Glicko2Model.compute_prob`: Glicko-2's expected
- * score `E = 1 / (1 + exp(−g(φ_b) · (μ_a − μ_b)))`. As in `simulate_round.py`,
- * `b`'s chance is `1 − E`, so the two always sum to one.
+ * score `E = 1 / (1 + exp(−g(φ_b) · (μ_a − μ_b)))`. `b`'s chance is `1 − E`,
+ * so the two always sum to one.
  */
 export function winProbability(a: SimulationEntry, b: SimulationEntry): number {
   const muA = (upstreamRating(a.rating) - 1500) / GLICKO2_SCALE;
