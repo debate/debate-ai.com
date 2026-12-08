@@ -12,7 +12,7 @@ import {
   writeWaitSeconds,
   type PostPatch,
 } from "@/lib/organizations/blog-queries"
-import { parseBody, parseSlug, parseStatus, parseTitle, parseWebUrl } from "@/lib/organizations/blog"
+import { parseBody, parseSlug, parseStatus, parseTitle, parseWebUrl } from "@debate-ai/webview/lib/organizations/blog"
 
 /**
  * One organization post.

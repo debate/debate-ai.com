@@ -68,7 +68,7 @@
  * renders a bare `EmptyState` with a "No practice drills yet." message.
  *
  * A `?drillSet=` query param (`buildDrillSetOpenHref`) names one drill set by
- * its `roundId` — the link Settings → Saved to your account puts on each
+ * its `roundId` — the link the account's saved-data API puts on each
  * drill set. That set is outlined, marked `aria-current` and scrolled into
  * view once it renders (possibly after the account merge adopts it); while no
  * set on this device has that id, a short note says so.

@@ -12,7 +12,7 @@
  *   minimal highlight, a low marker stroke), emphasized words (boxed, bolded,
  *   tinted and underlined) and summary tags. The quoted excerpts in the
  *   References cards and the citation hover tooltips keep theirs either way.
- * - **Auto underline / highlight / short highlight / emphasize**: while one is
+ * - **Auto underline / highlight / lowlight / emphasize**: while one is
  *   on, every text selection on the page is toggled at
  *   once (Alt+Shift+U / H / S / E): unmarked text gets marked, and selecting
  *   text that is already marked takes the mark off that part (authored marks
@@ -186,7 +186,7 @@ function applyAttributes(setting: Setting, on: boolean) {
 const KIND_LABEL: Record<MarkKind, { auto: string; icon: LucideIcon; nested?: boolean }> = {
   underline: { auto: "Auto underline", icon: Underline },
   highlight: { auto: "Auto highlight", icon: Highlighter },
-  "short-highlight": { auto: "Auto short highlight", icon: Highlighter, nested: true },
+  "short-highlight": { auto: "Auto lowlight", icon: Highlighter, nested: true },
   emphasis: { auto: "Auto emphasize words", icon: Bold, nested: true },
 }
 /** Long and short auto highlighting are either-or: turning one on turns the other off. */

@@ -17,7 +17,7 @@
  * page now reflects what actually happened in the live editor.
  *
  * A `?entry=` query param (`buildSpeechSendOpenHref`) names one entry by its
- * own `id` — the link Settings → Saved to your account puts on each
+ * own `id` — the link the account's saved-data API puts on each
  * sent-speech row. That entry is outlined and scrolled into view once it
  * renders (possibly after the account merge adopts it). Until
  * `useSpeechSendLogSync`'s one-time account merge has settled, an id that

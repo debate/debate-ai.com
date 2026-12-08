@@ -211,7 +211,7 @@ export const organizationProfiles = sqliteTable("organization_profiles", {
   description: text("description").notNull().default(""),
   website: text("website"),
   location: text("location"),
-  /** JSON array of `{ label, url }`, validated by `lib/organizations/blog.ts#parseProfileLinks`. */
+  /** JSON array of `{ label, url }`, validated by `@debate-ai/webview/lib/organizations/blog.ts#parseProfileLinks`. */
   links: text("links").notNull().default("[]"),
   isPublic: integer("is_public", { mode: "boolean" }).notNull().default(false),
   /** Whether plain `member`s may write posts (owners and admins always may). */

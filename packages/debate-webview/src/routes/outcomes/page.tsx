@@ -3,7 +3,7 @@
  *
  * The tool was taken out of every menu, but its saved vulnerability reports
  * still sync to the account (`vulnerabilityReports` in
- * `TOOL_RECORD_COLLECTIONS`) and Settings → Saved to your account links them
+ * `TOOL_RECORD_COLLECTIONS`) and the account's saved-data API links them
  * here, so the page has to stay routed. It is not in the `/tools` catalog,
  * which is why the header's title, description and icon are passed in rather
  * than looked up.

@@ -20,7 +20,7 @@ round primitives the notifications and prep-notes panels still need).
 
 ## Sprint session deep links
 
-Settings → More saved work → **Topic sprints** → **Manage** links each saved
+`GET /api/settings/saved-data/more/<key>` links each saved
 session (`saved_sprint_sessions`, whose `client_id` is the `SprintSession.id`)
 to `/research?section=sprint&sprintSession=<id>` — `SPRINT_SESSIONS_PAGE_HREF`,
 `SPRINT_SESSION_LINK_PARAM` and `buildSprintSessionOpenHref` in

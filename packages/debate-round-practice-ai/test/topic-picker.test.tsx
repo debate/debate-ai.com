@@ -21,7 +21,9 @@ vi.mock("../src/client", () => client)
 const { PracticeSetupWizard } = await import("../src/ui/PracticeSetupWizard")
 const { TOPIC_CATALOG } = await import("../src/ui/topic-catalog")
 const { PREDEFINED_TOPICS, MAX_TOPIC_LENGTH } = await import("../src/ui/bots")
-const { NATIONAL_HEALTHCARE_TOPIC, TOPIC_PRESETS } = await import("../src/backend/round-plan")
+const { NATIONAL_HEALTHCARE_TOPIC, NATIONAL_HEALTHCARE_PRESET, TOPIC_PRESETS, findTopicPreset } = await import(
+  "../src/backend/round-plan"
+)
 const ALL_BOTS = (await import("../src/ui/bots")).ALL_BOTS
 
 // ─── helpers ────────────────────────────────────────────────────────────────
@@ -67,8 +69,11 @@ describe("TOPIC_CATALOG", () => {
   })
 
   it("includes well-known policy, LD, PF and college resolutions", () => {
-    // HS Policy — current default topic
-    expect(TOPIC_CATALOG).toContain(NATIONAL_HEALTHCARE_TOPIC)
+    // HS Policy — current default topic. The catalog spells it without
+    // "Resolved:" and with its own capitalization; it must still resolve to the
+    // national health insurance preset.
+    const healthcare = TOPIC_CATALOG.filter((t) => findTopicPreset(t) === NATIONAL_HEALTHCARE_PRESET)
+    expect(healthcare.length).toBeGreaterThanOrEqual(1)
     // Classic LD resolution
     const hasLD = TOPIC_CATALOG.some((t) => /juvenile offenders/i.test(t))
     expect(hasLD).toBe(true)
@@ -155,6 +160,28 @@ describe("topic step — static catalog", () => {
       const input = container.querySelector<HTMLInputElement>("#practice-topic")!
       expect(input.value).toBe(target)
     }
+  })
+
+  it("turns on the preset when the catalog's spelling of the policy topic is picked", async () => {
+    mounted = await mount(<PracticeSetupWizard onStart={() => {}} />)
+    await reachTopicStep(mounted.container)
+    const { container } = mounted
+    const input = container.querySelector<HTMLInputElement>("#practice-topic")!
+    // Start from a custom topic so the preset is off.
+    await type(input, "Resolved: Cats are superior to dogs.")
+    expect(container.textContent).not.toContain("Aff (For)")
+
+    const catalogSpelling = TOPIC_CATALOG.find(
+      (t) => t !== NATIONAL_HEALTHCARE_TOPIC && findTopicPreset(t) === NATIONAL_HEALTHCARE_PRESET,
+    )!
+    const btn = [...container.querySelectorAll("button")].find((b) => b.textContent?.trim() === catalogSpelling)!
+    await click(btn)
+    expect(input.value).toBe(catalogSpelling)
+    expect(container.textContent).toContain("Aff (For)")
+    const presetBtn = [...container.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes(NATIONAL_HEALTHCARE_PRESET.label),
+    )!
+    expect(presetBtn.getAttribute("aria-pressed")).toBe("true")
   })
 
   it("accepts a fully custom topic typed in the text box", async () => {

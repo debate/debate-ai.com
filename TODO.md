@@ -1,36 +1,81 @@
-# Account data & tool integration (scheduled run, 2026-12-07 k)
+# Account data & tool integration (scheduled run, 2026-12-07 h, per-tool downloads)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Takes the dev-docs `debate-round` Known gap "the briefing cards themselves (`preRoundBriefings`) have no per-card
-link". Pre-round briefings already synced to the user's `saved_tool_records` rows, but nothing could open one briefing.
-Since #2542 removed the Manage lists, each card also gets **Copy link** as the way in from the UI. (This entry was left
-out when #2599 merged, probably while resolving the `TODO.md` conflict with the other entries; it is put back here.)
+Takes the 2026-12-07 f follow-up "per-tool (`?export=tool`) and per-table (`?export=sql`) exports have no link".
+Each tool page now offers its own download in its header, next to **Docs**. (PR #2591, entry "g", is in review on its own branch;
+this run doesn't touch the files it changes.)
 
-- [x] **Open and share one saved pre-round briefing** (branch `claude/gifted-babbage-k3g5a4`, PR #2599, started
-      2026-12-07, merged 2026-12-07 as `a18ca77ed`): `?briefing=<roundId>` (`PRE_ROUND_BRIEFING_LINK_PARAM`,
-      `buildPreRoundBriefingOpenHref` in the pure `debate-round/src/state/preRoundBriefingLinks.ts`) outlines, marks
-      `aria-current` and scrolls to that card in `PreRoundBriefingsPanel`. The "not here" note waits for the shared
-      tool-record pull of `preRoundBriefings` (`hooks/useToolRecordPullStatus.ts`). Each card has **Copy link** (full
-      URL; shows the URL in an alert when the clipboard is missing or refuses). The app's
-      `LINKED_RECORD_COLLECTIONS.preRoundBriefings` links saved-data rows to the card.
-      - [x] Acceptance: only the linked card is outlined and scrolled to, including one the pull brings in; the note
-            says "looking" while the pull runs, then not in the account (`checked`) or account not checked
-            (`unchecked` / signed out); nothing without the param; `?pairing=` unaffected; Copy link confirms on that
-            card only.
-      - [x] Tests: `debate-round/test/PreRoundBriefingsPanel.briefing-link.test.tsx` (15), app
-            `saved-tool-record-items.test.ts` (briefing href case).
-      - [x] Docs: `features/tournaments-debaters.mdx`, dev-docs `packages/debate-round.mdx` ("Briefing card deep
-            links"), `setup/app-schema.md`.
-      - [x] `bun run typecheck` (36/36) and `bun run build` (6/6) pass. CI Vitest on `4eac0e1`: 30 failed files, all
-            also red on master (`5a59d503`); the new tests pass. One earlier run also failed `docs-voice-reader.test.tsx`
-            once (sentence order); it passed on the next run and 3/3 locally. Workers Builds is red on every open PR,
-            docs-only ones included; its log is only on the Cloudflare dashboard.
-      - [x] Reviewed and merged (PR #2599).
-- [ ] Follow-up: a copied briefing link only opens on the owner's own devices; a teammate sees the "not here" note.
-      Sharing a briefing with a team (e.g. through `debate-team-collaboration`'s prep room) needs a product call on
-      who may read it.
-- [ ] Follow-up: the Workers Builds check (`d-ebate-app`) fails on every PR but passes on master. Someone with
-      Cloudflare dashboard access needs to read a failing PR build's log (e.g. build `5530f904`).
+- [ ] **Tool pages offer a Download of what they saved** (branch `claude/gifted-babbage-mdycis`, PR #2595, started
+      2026-12-07): `toolDataExportHref` in `packages/debate-webview/src/lib/tools/tool-data-export.ts`;
+      `ToolPageHeader` mounts the new `ToolDataDownloadLink`, which shows only while signed in (published sync
+      snapshot). A synced tool links `?export=tool` with every collection it owns plus `name`; Standings links
+      `?export=sql&key=tournamentResults` (`TOOL_SQL_EXPORT_KEYS`). `GET /api/settings/saved-data?export=tool` now
+      takes repeated `collection` params (`exportOwnToolCollections`, one file, a list per key, 400 if any key is
+      unknown). Tools that also keep SQL rows (`TOOL_SQL_ALONGSIDE`, `TOOLS_WITH_UNEXPORTED_SQL`: Reason Editor,
+      Prep, Coaching, outcome charts, Practice vs AI, AI Judge Decision, best-card comments) get no link, so a file
+      never holds only part of a tool's data. Headers showing it: Argument Tree Outline, Flow Annotations, Speech
+      Transcript Summaries, Leaderboard, Research Progress, Standings.
+      - [x] Acceptance: signed in, those headers link the export as a `download`; signed out, no link (appears on
+            sign-in without reload); no link for SQL-backed, derived or unknown tools; the multi-collection file
+            restores through `POST`; an unknown key in the list is a 400.
+      - [x] Tests: new `debate-webview/test/lib/tools/tool-data-export.test.ts` (8) and
+            `test/components/tools/tool-data-download-link.test.tsx` (4); `saved-data-items.test.ts`
+            (`exportOwnToolCollections`, 3); `settings-saved-data-tool-export-route.test.ts` (2); app
+            `saved-data-tool-storage.test.ts` guard: no tool owning a `SAVED_DATA_KINDS` / `SAVED_SQL_TOOLS` entry gets a
+            download that leaves those rows out (it caught `/coaching/outcomes` during this run).
+      - [x] Docs: `features/app-ui.mdx` (Privacy: Download one tool's data), dev-docs `packages/debate-webview.mdx`
+            (new "Tool page downloads" paragraph, Known gap replaced).
+      - [x] `bun run typecheck` (36/36) and `bun run build` (6/6) pass. `bun run test`: 40 failed tests in 30 files,
+            none in changed files: the known journal/docs, help-docs, videos sidebar / team label, admin dashboard
+            (app and webview-admin), webview `routes` / dock menu / readme-media, topic picker, rankings
+            `profile-program-strength` and `workspace-imports`. Five of the webview/videos files were re-run on the base
+            commit: same 8 failures. No lint script is configured.
+      - [ ] PR review (PR #2595).
+- [ ] Follow-up: tools with SQL rows besides their synced collections (see `TOOLS_WITH_UNEXPORTED_SQL` /
+      `TOOL_SQL_ALONGSIDE`) have no header download. One file would need an export that mixes `toolRecords` with
+      `moreSavedWork` tables and work kinds (documents, practice debates, judge decisions), which Restore already
+      reads from Export all; needs the route to take both in one request.
+- [ ] Follow-up: SQL-only tools other than Standings (Word Count, Speech Documents, contacts, notifications,
+      predictions, `/practice/debates`) have no single-table export to link; Word Count and Speech Documents could
+      reuse the work-kind export Export all already builds.
+
+# Account data & tool integration (scheduled run, 2026-12-07 h)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Since #2542 removed Settings → Saved to your account, saved word-count rounds, drill sets, judge decisions and
+sent speeches (all SQL rows linked to the user, all with per-item deep links) showed up nowhere in the UI. The
+`debate-webview` Known gap still said they "stay in Settings". This run makes them findable from the Ctrl/Cmd-K
+palette's account-wide title search. The homepage strip is unchanged: the earlier call kept tool byproducts out of
+"Continue where you left off", and that still holds. Open PRs #2595, #2597, #2602, #2604, #2605, #2607 and #2608
+cover other slices; none touches the recent-work route or the palette's Saved work group.
+
+- [ ] **Find saved tool results from the Ctrl/Cmd-K palette** (branch `claude/gifted-babbage-5km9gv`, PR #2609, started
+      2026-12-07): `recentWorkKindsFor(q)` in `apps/debate-web/lib/saved-data/saved-recent-work.ts` adds
+      `SAVED_WORK_SEARCH_KINDS` (`wordCountRounds`, `drills`, `judgeDecisions`, `speeches`) to the four working-file
+      kinds whenever `GET /api/settings/saved-data/recent` gets a non-blank `?q=`. `debate-webview`'s
+      `recent-work.ts` accepts the four kinds (labels "Word count", "Drills", "Decision", "Sent speech", own icons)
+      and adds `loadRecentWorkFeed` (`account: true` for any 2xx list). `GlobalCommandPalette` searches whenever the
+      opening read answered as an account, not only when the newest five came back full.
+      - [x] Acceptance: a typed query finds a judge decision, word-count round, drill set or sent speech by title and
+            opens its deep link; working files sort first on a tie; the empty-box list and homepage strip stay
+            docs/flows/rounds/vs AI; a signed-in reader with a short or empty newest list still gets the search;
+            signed out or a failed opening read, no search request; other users' rows are never returned.
+      - [x] Tests: `saved-recent-work.test.ts` (5 new: `recentWorkKindsFor`, tie order, newest list leaves tools out,
+            search finds all four with deep links, other user excluded), `recent-work.test.ts` (labels, icons,
+            `parseRecentWork`, `loadRecentWorkFeed`), `global-command-palette-saved-work.test.tsx` (3 cases replace
+            "doesn't search when the newest list holds everything"), `continue-work.test.tsx` (its "unknown kind"
+            example was `drills`, now `toolRecords`). 13 of the new/changed cases fail without the source change.
+      - [x] Docs: `features/app-ui.mdx` (palette search), dev-docs `packages/debate-webview.mdx` (new paragraph;
+            Known gaps reworded, plus a gap about in-memory filtering of derived titles).
+      - [x] `bun run typecheck` (36/36) and `bun run build` (6/6) pass. No lint script is configured.
+      - [x] `bun run test`: 31 failed tests in 24 files, the same count as on the base `72cc2285` (31), none in the
+            changed files: the known journal/docs, help-docs, `workspace-imports` (PR #2608), `topic-picker` (PR #2607),
+            rankings `profile-program-strength`, `team-label`, webview `routes` (`/org`, PR #2597) and `readme-media`.
+      - [ ] PR review (PR #2609).
+- [ ] Follow-up (product call): should the homepage strip or the palette's empty-box list ever show tool results
+      (e.g. a judge decision saved in the last hour)? Today they're search-only.
+- [ ] Follow-up (perf, only if it matters): the derived-title kinds are filtered in memory per search; a title
+      column (or a capped scan) would bound the cost for a user with very many sent speeches.
 
 # Account data & tool integration (scheduled run, 2026-12-07 g)
 
@@ -464,8 +509,9 @@ drills slice (topic-board notes already shipped):
 - [ ] Follow-up: list **rebuttal redos** (`rebuttal_redos`) the same way. Needs a product call on ownership — a redo
       belongs to a judge and a student, and the student is matched by `student_email` before they have an account —
       and on whether the judge's instructions/feedback belong in the student's export.
-- [ ] Follow-up: Restore doesn't write topic-board notes or rebuttal drills back (both are shared/live records,
+- [x] Follow-up: Restore doesn't write topic-board notes or rebuttal drills back (both are shared/live records,
       so a restore needs its own rules). The Manage deep link to one drill is taken by the 2026-12-06 e run below.
+      → Superseded by the 2026-12-07 f follow-up (no Restore UI since #2542; needs a product call).
 
 # Account data & tool integration (scheduled run, 2026-12-06 e)
 
@@ -485,11 +531,12 @@ so it was skipped.)
       the full suite's 51 failures are identical on master.
 - [x] Follow-up: board notifications (`REBUTTAL_DRILLS_LINK` in `apps/debate-web/lib/rebuttal-drills/store.ts`)
       could open the drill they are about with `buildRebuttalDrillOpenHref`. Done by the 2026-12-06 g run (PR #2503).
-- [ ] Follow-up (pre-existing, not caused by this run): 10 tests in
+- [x] Follow-up (pre-existing, not caused by this run): 10 tests in
       `debate-practice-drills/test/rebuttal-playlists/RebuttalPlaylistsPanel.flows.test.tsx` fail on master with
       jsdom 31's `'set value' called on an object that is not a valid instance of HTMLInputElement` from the
       `type()` helper in `test/helpers/mount.tsx`. Taken by the 2026-12-06 h run above: the tests were stale (the
       card's textarea is gone), not a realm bug.
+      → Done by the 2026-12-06 h run.
 
 # Account data & tool integration (scheduled run, 2026-12-06 e)
 
@@ -547,7 +594,8 @@ Audit: the core already ships — `user_settings`, `saved_flows`, `saved_rounds`
 
 - [x] Settings → Saved to your account → Drill sets → **Manage** search ignored the query and listed every drill set; it now filters by the shown title and pages the matches (`apps/debate-web/lib/saved-data/saved-data-items.ts`, regression test in `saved-data-items.test.ts`). Branch `claude/gifted-babbage-al1mns`.
 - [x] Homepage **Continue where you left off** (`ContinueWork` in `debate-webview`) shows the signed-in user's newest docs, flows, rounds and practice debates from `GET /api/settings/saved-data/recent`. PR #2431 (merged). A follow-up removed the duplicate `listOwnRecentItems` helper and its tests that the merge left beside `saved-recent-work.ts`. Branch `claude/gifted-babbage-4b8uhs`.
-- [ ] Follow-up: show account-linked tables outside `SAVED_SQL_TOOLS` in **More saved work** — topic-board notes (`topic_notes`), rebuttal drills (`rebuttal_drills`) and rebuttal redos. They have no `data`/`client_id` columns and are created on first use by their `ensure-tables.ts`, so counting them needs the table guard first and its own title/export shape.
+- [x] Follow-up: show account-linked tables outside `SAVED_SQL_TOOLS` in **More saved work** — topic-board notes (`topic_notes`), rebuttal drills (`rebuttal_drills`) and rebuttal redos. They have no `data`/`client_id` columns and are created on first use by their `ensure-tables.ts`, so counting them needs the table guard first and its own title/export shape.
+      → Closed 2026-12-07 g: PR #2542 removed More saved work; topic notes and rebuttal drills are in the saved-data API's `more` list.
 - [x] Follow-up: audit tool pages for any that still save only to `localStorage` and are missing from `TOOL_RECORD_COLLECTIONS`. Done by the 2026-12-06 h run: `storage-key-coverage.test.ts` is the audit; it passes again, and none of the stores added since needed sync (the two still awaiting a product call stay in its `AWAITING_DECISION`).
 
 # Ideas for New Contributors

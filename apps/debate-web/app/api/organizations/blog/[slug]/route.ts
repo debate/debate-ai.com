@@ -3,7 +3,7 @@ import { getDBFromContext } from "@/lib/database/context"
 import { getUserId } from "@/lib/auth/session"
 import { withRouteErrors } from "@/lib/api/route-errors"
 import { resolveOrganizationAccess, saveOrganizationProfile } from "@/lib/organizations/blog-queries"
-import { parseDescription, parseLocation, parseProfileLinks, parseWebUrl } from "@/lib/organizations/blog"
+import { parseDescription, parseLocation, parseProfileLinks, parseWebUrl } from "@debate-ai/webview/lib/organizations/blog"
 
 /**
  * An organization's homepage data (`/org/<slug>`).
