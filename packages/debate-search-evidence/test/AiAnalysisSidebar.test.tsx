@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 /**
- * @fileoverview `AiAnalysisSidebar`: prompt editing, copy/generate wiring and
- * disabled states, close/collapse callbacks, result display, and the "Open in
- * LLM" menu that copies prompt + plain-text evidence and opens the platform
- * URL. The Radix dropdown is replaced by a flat stand-in.
+ * @fileoverview `AiAnalysisSidebar` (wrapper around `CardActionsSidebar`):
+ * prompt editing, CardCopyMenu remount, generate wiring, disabled states,
+ * close/collapse, result display, and Open in LLM.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,8 +12,12 @@ vi.mock("../src/ui/primitives/dropdown-menu", () => ({
   DropdownMenu: ({ children }: { children?: ReactNode }) => createElement("div", null, children),
   DropdownMenuTrigger: ({ children }: { children?: ReactNode }) => createElement("div", null, children),
   DropdownMenuContent: ({ children }: { children?: ReactNode }) => createElement("div", null, children),
-  DropdownMenuItem: ({ children, onClick }: { children?: ReactNode; onClick?: () => void }) =>
-    createElement("button", { type: "button", onClick }, children),
+  DropdownMenuItem: ({ children, onClick, onSelect }: { children?: ReactNode; onClick?: () => void; onSelect?: () => void }) =>
+    createElement("button", { type: "button", onClick: onClick ?? onSelect }, children),
+}));
+
+vi.mock("@debate-ai/timer", () => ({
+  playUISoundEffect: vi.fn(),
 }));
 
 import { AiAnalysisSidebar } from "../src/components/card-viewer/AiAnalysisSidebar";
@@ -75,12 +78,12 @@ afterEach(async () => {
 });
 
 describe("AiAnalysisSidebar", () => {
-  it("shows the prompt and wires Copy and AI Generate", async () => {
+  it("shows the prompt, remounts CardCopyMenu, and wires AI Generate", async () => {
     const props = await render();
     expect(view.container.querySelector("textarea")!.value).toBe("Explain this");
-    await click(buttonByText("Copy", view.container)!);
+    expect(view.container.querySelector('[data-testid="card-copy-menu"]')).not.toBeNull();
+    expect(view.container.querySelector('[data-testid="card-actions-sidebar"]')).not.toBeNull();
     await click(buttonByText("AI Generate", view.container)!);
-    expect(props.handleCopy).toHaveBeenCalledTimes(1);
     expect(props.handleGenerate).toHaveBeenCalledTimes(1);
   });
 
@@ -151,7 +154,7 @@ describe("AiAnalysisSidebar", () => {
   it("tolerates a header click with no callbacks", async () => {
     await render();
     await click(view.container.querySelector("h3")!.parentElement!.querySelector("button")!);
-    expect(view.container.textContent).toContain("AI Analysis");
+    expect(view.container.textContent).toContain("Actions");
   });
 
   it.each([
@@ -172,5 +175,17 @@ describe("AiAnalysisSidebar", () => {
     await render({ selectedResult: { ...result, html: "" } });
     await click(buttonByText("Claude", view.container)!);
     expect(writeText).toHaveBeenCalledWith("Explain this\n\nWarming causes extinction\nSmith 2024, Prof\nWarming is bad\n\n");
+  });
+
+  it("lists the eight card action tools", async () => {
+    await render();
+    const tools = view.container.querySelector('[data-testid="card-action-tools"]')!;
+    expect(tools.textContent).toMatch(/Embiggen/);
+    expect(tools.querySelector('[data-testid="card-copy-menu"]')).not.toBeNull();
+    expect(tools.querySelector('[data-testid="card-actions-stars"]')).not.toBeNull();
+    expect(tools.textContent).toMatch(/Open page/);
+    expect(tools.textContent).toMatch(/Full article/);
+    expect(tools.textContent).toMatch(/Open in LLM/);
+    expect(tools.textContent).toMatch(/AI Generate/);
   });
 });

@@ -80,12 +80,6 @@ component_management:
           target: 80%
           threshold: 2%
           informational: true
-    # Vendored CardMirror upstream (packages/debate-editor-cm). Assembled runtime
-    # coverage still lands under debate-editor; this component keeps the ingested
-    # upstream src/ visible in Codecov's package tree.
-    - component_id: debate-editor-cm
-      paths:
-        - packages/debate-editor-cm/src/**
     - component_id: debate-file-market
       paths:
         - packages/debate-file-market/src/**
@@ -204,9 +198,10 @@ flag_management:
         - apps/debate-native-wrapper/src-tauri/src/**
       carryforward: true
 
-# debate-editor's assembled `src/`, debate-editor-cm's vendored CardMirror `src/`,
-# and debate-tabroom's vendored Tabroom `src/` are committed and measured
-# directly (see apps/debate-web/vitest.config.ts).
+# debate-editor's assembled `src/` and debate-tabroom's vendored Tabroom `src/`
+# are committed and measured directly (see apps/debate-web/vitest.config.ts).
+# CardMirror upstream lives under packages/debate-editor/vendor/cardmirror and
+# is assemble input only — not a separate Codecov component.
 
 comment:
   layout: "header, diff, components, files, footer"
@@ -226,4 +221,7 @@ ignore:
   # debate-editor/src/editor/** paths (~6k lines at 15%), so ignoring it keeps
   # a stray mapping from ever showing up as an untested component again.
   - "packages/debate-icons/**"
+  # Vendored CardMirror upstream (assemble input); coverage is on assembled
+  # packages/debate-editor/src/** only.
+  - "packages/debate-editor/vendor/**"
   - "**/node_modules/**"

@@ -1,6 +1,7 @@
 export { SearchInterface } from "./components/search/SearchInterface";
 export { SearchResultCard } from "./components/search/SearchResultCard";
 export { CardContentViewer } from "./components/card-viewer/CardContentViewer";
+export { CardActionsSidebar } from "./components/card-viewer/CardActionsSidebar";
 export { CardCopyMenu } from "./components/card-viewer/CardCopyMenu";
 export {
   CARD_COPY_FORMATS,
@@ -154,6 +155,32 @@ export {
   readCardsSearchParams,
   type CardsSearchLink,
 } from "./lib/search-query";
+export {
+  CITE_PATH_PREFIX,
+  authorTokensMatch,
+  buildCiteHref,
+  buildCiteSlug,
+  buildCiteSlugFromCard,
+  citeSlugMatchScore,
+  findBestCiteMatch,
+  firstAuthorLastName,
+  normalizeAuthorToken,
+  parseCiteSlug,
+  readCiteSlugFromPath,
+  syncCitePath,
+  yearTokensMatch,
+  type CiteSlugCard,
+  type CiteSlugParts,
+} from "./lib/cite-slug";
+export {
+  canonicalizeSourceSlug,
+  normalizeSourceSlugToken,
+  resolveSourceSlug,
+  sourceSlugFromHostname,
+  sourceSlugFromLabel,
+  sourceSlugFromUrl,
+  sourceTokensMatch,
+} from "./lib/source-slug";
 export {
   DEFAULT_DUPLICATE_COSINE_THRESHOLD,
   bucketNearDuplicateCards,

@@ -4,9 +4,9 @@
  * Composes the full search experience from four sub-modules:
  * - {@link useSearchState} — search term, filters, sorting, API fetching, and result selection
  * - {@link useAiAnalysis} — AI prompt, generation, and clipboard actions
- * - {@link DesktopLayout} — three-panel resizable layout (search | content | AI)
+ * - {@link DesktopLayout} — three-panel layout (search | card page | actions)
  * - {@link MobileCardView} — below `md`, one card with Quote / AI summary / Full page tabs
- * - {@link FloatingActions} — FAB button to reopen the collapsed AI panel (desktop)
+ * - {@link FloatingActions} — FAB to reopen the collapsed actions rail (desktop)
  *
  * Below `md` the result list is the default screen; tapping a card replaces it
  * with that card, and Back returns to the list.
