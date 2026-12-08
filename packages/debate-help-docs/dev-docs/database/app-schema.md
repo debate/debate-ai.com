@@ -214,7 +214,7 @@ announcements). **Restore from
   single item's or table's export doesn't carry settings; a map merge isn't
   atomic with a concurrent `PUT /api/settings` from another device.
 
-See [Database setup](../setup/database.md) for how these tables
+See [Deploy — Create the schema](../setup/deploy.md#create-the-schema) for how these tables
 get created.
 
 ## Contents
