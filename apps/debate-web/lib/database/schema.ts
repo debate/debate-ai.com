@@ -2336,7 +2336,16 @@ export const debateCards = sqliteTable(
     pocket: text("pocket").notNull().default(""),
     hat: text("hat").notNull().default(""),
     block: text("block").notNull().default(""),
+    /**
+     * Duplicate-group id: from the dump, or from Admin → Debate cards →
+     * Duplicates (`lib/admin/card-duplicate-buckets.ts`), which shares
+     * `min(id)` across near-identical bodies. Singletons stay 0.
+     */
     bucketId: integer("bucket_id").notNull().default(0),
+    /**
+     * Read count for CARD search ("Most read"). The dump's copy count; the
+     * Duplicates scan never rewrites this when assigning `bucket_id`.
+     */
     duplicateCount: integer("duplicate_count").notNull().default(0),
     side: text("side").notNull().default(""),
     caselistDisplayName: text("caselist_display_name").notNull().default(""),
