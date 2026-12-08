@@ -107,6 +107,7 @@ describe("EditorSettingsPanel", () => {
       "TwoFactorSection",
       "McpServerSection",
       "OwnAiKeySection",
+      "CoachingStylesSection",
       "my-team",
       "TeamCoachingSection",
       "my-school",
@@ -120,17 +121,18 @@ describe("EditorSettingsPanel", () => {
     expect(host.querySelector('#settings-api [data-testid="McpServerSection"]')).not.toBeNull()
   })
 
-  it("no longer shows the own AI key in Interfaces", async () => {
+  it("no longer shows the own AI key, team, or school in Interfaces", async () => {
     const host = await mount()
     expect(host.querySelector('[data-testid="OwnAiKeySection"]')).toBeNull()
     expect(host.querySelector('[data-testid="my-team"]')).toBeNull()
     expect(host.querySelector('[data-testid="my-school"]')).toBeNull()
+    expect(host.querySelector('[data-testid="CoachingStylesSection"]')).toBeNull()
   })
 
-  it("renders the team and school claims inside Interfaces, without the editor's General rows", async () => {
+  it("renders the team and school claims inside Debate Account, without the editor's General rows", async () => {
     search = "category=my-school"
     const host = await mount()
-    expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Interfaces")
+    expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Debate Account")
     expect(host.querySelector("#settings-my-team [data-testid='my-team']")).not.toBeNull()
     expect(host.querySelector("#settings-my-school [data-testid='my-school']")).not.toBeNull()
     expect(host.querySelector("[data-editor-category='general']")).toBeNull()

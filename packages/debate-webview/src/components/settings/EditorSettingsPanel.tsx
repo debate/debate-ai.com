@@ -49,22 +49,22 @@ import {
 // Interfaces: the app's account-linked preferences (debate style, font size,
 // font family, color theme, light/dark) — rendered by `UserSettingsPanel`,
 // which syncs itself via `/api/settings` — plus UI sound effects, tool
-// storage, coaching styles, sidebar animations, school art, and the team and
-// school they claim. Replaces the old General tab (`?category=preferences`,
-// still aliased below; `/settings/preferences` redirects here).
+// storage, sidebar animations, and school art. Replaces the old General tab
+// (`?category=preferences`, still aliased below; `/settings/preferences`
+// redirects here). Coaching styles and team/school claims live in Debate Account.
 const INTERFACES_TAB = "interfaces"
 /** @deprecated Prefer {@link INTERFACES_TAB}; kept for old `?category=preferences` links. */
 const PREFERENCES_TAB = "preferences"
 // Read-aloud voice and on-device speech models (sound effects live in Interfaces).
 const SOUND_SPEECH_TAB = "sound-speech"
-// Tabs folded into Interfaces, with the block each one now scrolls to:
+// Tabs folded into Debate Account, with the block each one now scrolls to:
 // My team (`@debate-ai/rankings/leaderboard`' MyRankedTeamsSettings) and My school
 // (`components/schools/MySchoolSettings`). Old General (`preferences`) opens Interfaces.
-// The old MCP server & API tab (`?category=mcp`) now lives in Debate Account.
+// The old MCP server & API tab (`?category=mcp`) also lives in Debate Account.
 const TAB_ALIASES: Record<string, { tab: TabId; anchor: string }> = {
   [PREFERENCES_TAB]: { tab: INTERFACES_TAB, anchor: "" },
-  "my-team": { tab: INTERFACES_TAB, anchor: "settings-my-team" },
-  "my-school": { tab: INTERFACES_TAB, anchor: "settings-my-school" },
+  "my-team": { tab: "account", anchor: "settings-my-team" },
+  "my-school": { tab: "account", anchor: "settings-my-school" },
   mcp: { tab: "account", anchor: "settings-api" },
   passkeys: { tab: "account", anchor: "settings-passkeys" },
   "two-factor": { tab: "account", anchor: "settings-two-factor" },
@@ -158,7 +158,7 @@ const CATEGORY_DETAILS: Record<string, { icon: ComponentType<{ size?: number }>;
   [INTERFACES_TAB]: {
     icon: SlidersHorizontal,
     description:
-      "Your plan, debate style, font, theme, sound effects, where tools save, sidebar animations; your team and school claims.",
+      "Your plan, debate style, font, theme, sound effects, where tools save, sidebar animations, and school art.",
   },
   [SOUND_SPEECH_TAB]: {
     icon: Volume2,
@@ -177,7 +177,7 @@ const CATEGORY_DETAILS: Record<string, { icon: ComponentType<{ size?: number }>;
   [ACCOUNT_TAB]: {
     icon: UserCog,
     description:
-      "Passkeys, two-factor authentication, API keys and the MCP server for AI tools, your own AI provider key, and your team and school claims.",
+      "Passkeys, two-factor authentication, API keys and the MCP server for AI tools, your own AI provider key, coaching styles, and your team and school claims.",
   },
   ...Object.fromEntries(
     DEBATE_EDITOR_SETTINGS_TABS.map((tab) => [tab.id, { icon: DEBATE_EDITOR_TAB_ICONS[tab.id] ?? Settings, description: tab.description }]),
@@ -333,8 +333,8 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
   useEffect(() => {
     if (isTabId(requested.tab)) setActive(requested.tab)
   }, [requestedCategory])
-  // A folded-in tab (`?category=my-school`, …) opens Interfaces scrolled to its
-  // block. Retried briefly, since some blocks render only once data loads.
+  // A folded-in tab (`?category=my-school`, …) opens Debate Account scrolled
+  // to its block. Retried briefly, since some blocks render only once data loads.
   useEffect(() => {
     if (!requested.anchor) return
     let tries = 0
@@ -534,19 +534,11 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
               <SettingsGroup title="Account & display">
                 <UserSettingsPanel embedded />
                 <ToolStorageList />
-                <CoachingStylesSection />
                 <SidebarIconAnimationsSection />
                 <SchoolArtSection />
               </SettingsGroup>
               <SettingsGroup id="settings-sound-effects" title="Sound effects">
                 <SoundEffectsSection />
-              </SettingsGroup>
-              <SettingsGroup id="settings-my-team" title="My team">
-                <MyRankedTeamsSettings />
-                <TeamCoachingSection />
-              </SettingsGroup>
-              <SettingsGroup id="settings-my-school" title="My school">
-                <MySchoolSettings />
               </SettingsGroup>
             </>
           ) : (
