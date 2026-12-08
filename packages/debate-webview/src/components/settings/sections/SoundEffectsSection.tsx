@@ -126,7 +126,9 @@ export function SoundEffectsSection() {
         {selected?.description ? (
           <HighlightedSettingText text={selected.description} as="p" className="text-xs text-muted-foreground" />
         ) : null}
-        <HighlightedSettingText text={SYNC_NOTE} as="p" className="text-xs text-muted-foreground" />
+        {SYNC_NOTE ? (
+          <HighlightedSettingText text={SYNC_NOTE} as="p" className="text-xs text-muted-foreground" />
+        ) : null}
       </div>
     </section>
   )
