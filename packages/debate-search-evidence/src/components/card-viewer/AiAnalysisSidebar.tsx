@@ -1,9 +1,10 @@
 /**
  * @fileoverview Compatibility export for the selected-card actions rail.
  *
- * Prefer {@link CardActionsSidebar}: it hosts the eight fumadocs-style tools
- * (including {@link CardCopyMenu}) plus the AI prompt / result panel. This
- * wrapper keeps the historical `AiAnalysisSidebar` name for public imports.
+ * Prefer {@link CardActionsSidebar}: it hosts the MDX-reader Actions set
+ * (Navigation, Ask AI, Edit, Marks, Voice, References, Info, Flow chart) plus
+ * the AI prompt / result panel. This wrapper keeps the historical
+ * `AiAnalysisSidebar` name for public imports.
  */
 
 "use client"

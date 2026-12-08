@@ -151,7 +151,7 @@ export const APP_FEATURES: FeatureEntry[] = [
   },
   {
     id: "research-workspace",
-    title: "Research Workspace",
+    title: "Prep Tools",
     description:
       "Squad research and round-prep hub in labelled tab groups: coverage, pre-round briefings, scout-to-strategy, opponent and judge profiles, task routing, quests, leaderboards, and peer review",
     href: "/research",
@@ -186,17 +186,12 @@ export const APP_FEATURES: FeatureEntry[] = [
     category: "evidence",
     tags: ["topic starters", "outlines", "caselist", "vcx27"],
   },
-  {
-    id: "team-outlines",
-    title: "Team Outlines",
-    description:
-      "Open Shared Cites on recently uploaded outlines — the Outlines kind toggle in the cards search sidebar",
-    href: "/research/cards?searchOutlines=1",
-    category: "evidence",
-    tags: ["outlines", "cards", "search", "team outlines", "recent outlines"],
-  },
+  // My Outline lives only in the Research sidebar (`/reason-editor`) — the
+  // same personal-files destination as Reason Editor under Documents, so a
+  // second FeaturesPanel row would collide on the unique-route rule.
   {
     id: "shared-evidence-library",
+
     title: "Shared Evidence Library",
     description: "Search cut cards and reusable analytic blocks by keyword, citation, or argument",
     href: "/research/cards/library",

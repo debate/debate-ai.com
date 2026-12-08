@@ -27,6 +27,7 @@ import { useEffect, useState } from "react"
 import { AudioLines } from "lucide-react"
 import { Button } from "../../../ui/primitives/button"
 import { Label } from "../../../ui/primitives/label"
+import { HighlightedSettingText } from "../HighlightedSettingText"
 import {
   Dialog,
   DialogContent,
@@ -105,7 +106,9 @@ function VoicePartControls({ part }: { part: ReadVoicePart }) {
     <section className="space-y-3 rounded-md border p-3" data-read-part={part}>
       <div>
         <h3 className="text-sm font-medium">{info?.label}</h3>
-        <p className="text-xs text-muted-foreground">{info?.description}</p>
+        {info?.description ? (
+          <HighlightedSettingText text={info.description} as="p" className="text-xs text-muted-foreground" />
+        ) : null}
       </div>
       <div className="space-y-1.5 text-sm">
         <Label htmlFor={ids.speed}>Speed: {speed.toFixed(1)}x</Label>
@@ -153,7 +156,9 @@ function VoicePartControls({ part }: { part: ReadVoicePart }) {
           </Select>
         </div>
       </div>
-      <p className="text-xs text-muted-foreground">{engineInfo?.description}</p>
+      {engineInfo?.description ? (
+        <HighlightedSettingText text={engineInfo.description} as="p" className="text-xs text-muted-foreground" />
+      ) : null}
     </section>
   )
 }
