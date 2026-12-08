@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 /**
- * @fileoverview Settings → General "Where each tool saves": renders signed in
+ * @fileoverview Settings → Interfaces "Where each tool saves": renders signed in
  * and out, grouped like the sidebar, follows the published sync snapshot
  * (never the driving hook), shows a failed tool's error, and filters by tool
  * name or group with a "Showing N of M" count.

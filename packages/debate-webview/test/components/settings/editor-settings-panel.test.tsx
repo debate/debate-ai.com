@@ -1,10 +1,10 @@
 /** @vitest-environment jsdom */
 /**
- * @fileoverview The /settings sidebar: General first (holding My team and My
- * school), Debate Account (passkeys, 2FA, API keys), Sound & speech and
- * Privacy, then the editor's tabs under an Editor
+ * @fileoverview The /settings sidebar: Interfaces first (holding former General
+ * rows, Sound effects, My team and My school), Debate Account (passkeys, 2FA,
+ * API keys), Sound & speech and Privacy, then the editor's tabs under an Editor
  * heading (its own General rows as "Editor prefs"), and the old
- * `?category=my-school` and `?category=general` links.
+ * `?category=my-school`, `?category=preferences` and `?category=general` links.
  */
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
@@ -78,21 +78,21 @@ async function mount() {
 const tabLabels = (host: HTMLElement) => [...host.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent)
 
 describe("EditorSettingsPanel", () => {
-  it("lists General, Debate Account, Sound & speech and Privacy ahead of the editor's tabs, with no separate claim tabs", async () => {
+  it("lists Interfaces, Debate Account, Sound & speech and Privacy ahead of the editor's tabs, with no General or claim tabs", async () => {
     const host = await mount()
     const labels = tabLabels(host)
     expect(labels.slice(0, 6)).toEqual([
-      "General",
+      "Interfaces",
       "Debate Account",
       "Sound & speech",
       "Notifications",
       "Privacy",
       "Editor prefs",
     ])
+    expect(labels).not.toContain("General")
     expect(labels).not.toContain("MCP server & API")
     expect(labels).not.toContain("My team")
     expect(labels).not.toContain("My school")
-    expect(labels.filter((label) => label === "General")).toHaveLength(1)
     expect([...host.querySelectorAll(".dai-settings-group")].map((g) => g.textContent)).toContain("Editor")
   })
 
@@ -111,24 +111,43 @@ describe("EditorSettingsPanel", () => {
     expect(host.querySelector('#settings-api [data-testid="McpServerSection"]')).not.toBeNull()
   })
 
-  it("no longer shows the own AI key in General", async () => {
+  it("no longer shows the own AI key in Interfaces", async () => {
     const host = await mount()
     expect(host.querySelector('[data-testid="OwnAiKeySection"]')).toBeNull()
   })
 
-  it("renders the team and school claims inside General, without the editor's General rows", async () => {
+  it("renders the team and school claims inside Interfaces, without the editor's General rows", async () => {
     search = "category=my-school"
     const host = await mount()
-    expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("General")
+    expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Interfaces")
     expect(host.querySelector("#settings-my-team [data-testid='my-team']")).not.toBeNull()
     expect(host.querySelector("#settings-my-school [data-testid='my-school']")).not.toBeNull()
     expect(host.querySelector("[data-editor-category='general']")).toBeNull()
   })
 
-  it("shows the per-tool storage list in General", async () => {
+  it("shows sound effects and the per-tool storage list in Interfaces", async () => {
     const host = await mount()
     const ids = [...host.querySelectorAll("[data-testid]")].map((el) => el.getAttribute("data-testid"))
     expect(ids).toContain("ToolStorageList")
+    expect(ids).toContain("SoundEffectsSection")
+    expect(host.querySelector("#settings-sound-effects [data-testid='SoundEffectsSection']")).not.toBeNull()
+  })
+
+  it("keeps read-aloud and on-device models on Sound & speech without sound effects", async () => {
+    search = "category=sound-speech"
+    const host = await mount()
+    expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Sound & speech")
+    const ids = [...host.querySelectorAll("[data-testid]")].map((el) => el.getAttribute("data-testid"))
+    expect(ids).toContain("ReadAloudVoiceSection")
+    expect(ids).toContain("OnDeviceModelsSection")
+    expect(ids).not.toContain("SoundEffectsSection")
+  })
+
+  it("opens Interfaces for the old ?category=preferences General link", async () => {
+    search = "category=preferences"
+    const host = await mount()
+    expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Interfaces")
+    expect(host.querySelector("[data-testid='ToolStorageList']")).not.toBeNull()
   })
 
   it("opens the editor's General rows on their own Editor prefs tab for ?category=general", async () => {
