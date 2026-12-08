@@ -95,10 +95,9 @@ interface AdminTab {
   moderatorDescription?: string;
 }
 
-type AdminGroupKey = "debate" | "site" | "video";
+type AdminGroupKey = "debate" | "site";
 
 const ADMIN_GROUPS: Array<{ key: AdminGroupKey; name: string }> = [
-  { key: "video", name: "Video" },
   { key: "debate", name: "Debate specifics" },
   { key: "site", name: "General site admin" },
 ];
@@ -120,7 +119,7 @@ const ADMIN_SECTIONS: AdminSection[] = [
   {
     key: "videos",
     name: "Videos",
-    group: "video",
+    group: "debate",
     icon: Film,
     tabs: [
       { key: "queue", name: "Round queue", description: "Queued debate rounds waiting to be published", adminOnly: false },
@@ -148,6 +147,23 @@ const ADMIN_SECTIONS: AdminSection[] = [
     ],
   },
   {
+    key: "customers",
+    name: "Customers",
+    group: "debate",
+    icon: CreditCard,
+    tabs: [
+      { key: "buyers", name: "Buyers", description: "Users who bought a plan, topped up their wallet or bought files, with subscription status and totals", adminOnly: true },
+      { key: "deletion-requests", name: "Deletion requests", description: "Data deletion requests filed from Settings → Privacy: work them, then mark each done or declined", adminOnly: true },
+      { key: "feedback", name: "Feedback", description: "Messages sent from the Feedback button in the Settings footer (one per sender an hour)", adminOnly: true },
+      {
+        key: "tournament-registrations",
+        name: "Tournament registrations",
+        description: "Interest sign-ups from the Register button on tournament pages (Debate AI database)",
+        adminOnly: true,
+      },
+    ],
+  },
+  {
     key: "users",
     name: "Users",
     group: "site",
@@ -159,23 +175,6 @@ const ADMIN_SECTIONS: AdminSection[] = [
         description: "Accounts, usage, Debater Level activity counts, the moderators who can edit content and school claims waiting on review",
         moderatorDescription: "Coaches and administrators claiming a school's page, waiting on review",
         adminOnly: false,
-      },
-    ],
-  },
-  {
-    key: "customers",
-    name: "Customers",
-    group: "site",
-    icon: CreditCard,
-    tabs: [
-      { key: "buyers", name: "Buyers", description: "Users who bought a plan, topped up their wallet or bought files, with subscription status and totals", adminOnly: true },
-      { key: "deletion-requests", name: "Deletion requests", description: "Data deletion requests filed from Settings → Privacy: work them, then mark each done or declined", adminOnly: true },
-      { key: "feedback", name: "Feedback", description: "Messages sent from the Feedback button in the Settings footer (one per sender an hour)", adminOnly: true },
-      {
-        key: "tournament-registrations",
-        name: "Tournament registrations",
-        description: "Interest sign-ups from the Register button on tournament pages (Debate AI database)",
-        adminOnly: true,
       },
     ],
   },

@@ -152,11 +152,10 @@ describe("AdminDashboard", () => {
     expect(window.location.hash).toBe("#videos/queue");
     expect(button("Videos", nav()).getAttribute("aria-current")).toBe("page");
     expect(tab("Round queue").getAttribute("aria-selected")).toBe("true");
-    expect(sectionNames()).toEqual(["Videos", "Debate cards", "Users", "Customers", "Emails", "Config", "Backups"]);
+    expect(sectionNames()).toEqual(["Videos", "Debate cards", "Customers", "Users", "Emails", "Config", "Backups"]);
     expect(groups()).toEqual([
-      { name: "Video", sections: ["Videos"] },
-      { name: "Debate specifics", sections: ["Debate cards"] },
-      { name: "General site admin", sections: ["Users", "Customers", "Emails", "Config", "Backups"] },
+      { name: "Debate specifics", sections: ["Videos", "Debate cards", "Customers"] },
+      { name: "General site admin", sections: ["Users", "Emails", "Config", "Backups"] },
     ]);
 
     await openTab("Backups & exports");
@@ -367,7 +366,10 @@ describe("AdminDashboard", () => {
     await flush();
     expect(document.querySelector("aside h1")).toBeNull();
     expect(sectionNames()).toEqual(["Videos", "Debate cards", "Users"]);
-    expect(groups().map((group) => group.name)).toEqual(["Video", "Debate specifics", "General site admin"]);
+    expect(groups()).toEqual([
+      { name: "Debate specifics", sections: ["Videos", "Debate cards"] },
+      { name: "General site admin", sections: ["Users"] },
+    ]);
     await clickAsync(button("Videos", nav()));
     expect(tabNames()).toEqual(["Round queue", "Video library", "Incomplete videos", "YouTube sync"]);
     await clickAsync(button("Debate cards", nav()));
