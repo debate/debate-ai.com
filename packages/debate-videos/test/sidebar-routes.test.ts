@@ -343,6 +343,16 @@ describe("Research Agents and the Research Workspace", () => {
     expect(hrefs).not.toContain("/practice/prep");
   });
 
+  it("lists Topic Starters and Team Outlines after Shared Cites", () => {
+    const hrefs = research?.tools.map((tool) => tool.href) ?? [];
+    expect(hrefs.indexOf("/vcx27")).toBe(hrefs.indexOf("/research/cards") + 1);
+    expect(hrefs.indexOf("/research/cards?searchOutlines=1")).toBe(hrefs.indexOf("/vcx27") + 1);
+    expect(research?.tools.find((tool) => tool.href === "/vcx27")?.title).toBe("Topic Starters");
+    expect(research?.tools.find((tool) => tool.href === "/research/cards?searchOutlines=1")?.title).toBe(
+      "Team Outlines",
+    );
+  });
+
   it("keeps the old prep addresses under the Research Workspace row", () => {
     const row = research?.tools.find((tool) => tool.href === "/research");
     for (const alias of ["/practice/prep", "/practice/briefings", "/practice/strategy", "/practice/opponents", "/practice/judges"]) {
