@@ -32,16 +32,17 @@ import { cn } from "../ui/lib/utils";
  * each grid is itself two buttons tall. Those style / mark buttons use
  * two-letter codes (Pk, Tg, Ht, Bl, An, Ut / Ci, Ul, Em, Cl) so the section
  * stays narrow; full names live on aria-label and the ribbon tooltip. Row 1
- * is the file / speech / quick-card commands; row 2 is the colour and
- * font-size controls, the Doc / Card menus, numbering, document / view /
- * comment tools and the shortcuts / settings / timer cluster (`.ribbon-right`).
- * Both rows live in the one scrolling strip, so a narrow column scrolls them
- * together (`initRibbonScroller` in `editor/index.ts`, `embed-containment.css`).
- * It is deliberately NOT paged into tabs. The React shell
- * (`DebateEditor.tsx`) stacks `MenuBar.tsx` above this markup when
- * `showToolbar` is set — a text-labeled row of dropdown menus over the
- * same commands this strip exposes as icons (plus the ones it has no
- * button for), Google-Docs-style.
+ * is the file / speech / quick-card commands plus the colour and font-size
+ * controls (kept beside the spanning style grids); row 2 is the Doc / Card
+ * menus, numbering, document / view / comment tools and the shortcuts /
+ * settings / timer cluster (`.ribbon-right`). Splitting colour onto row 1
+ * keeps the two icon rows roughly even. Both rows live in the one scrolling
+ * strip, so a narrow column scrolls them together (`initRibbonScroller` in
+ * `editor/index.ts`, `embed-containment.css`). It is deliberately NOT paged
+ * into tabs. The React shell (`DebateEditor.tsx`) stacks `MenuBar.tsx` above
+ * this markup when `showToolbar` is set — a text-labeled row of dropdown
+ * menus over the same commands this strip exposes as icons (plus the ones it
+ * has no button for), Google-Docs-style.
  *
  * `.ribbon-center` — the opt-in doc-name chip — trails the rows at intrinsic
  * width. Leftover strip width goes to `.ribbon-rows` (not the chip); icon
@@ -101,8 +102,6 @@ const RIBBON_MARKUP = `
       <button id="qc-add-btn" type="button"
               title="Add quick card from selection" aria-label="Add quick card"><span class="pmd-icon pmd-icon-add" aria-hidden="true"></span></button>
     </div>
-  </div>
-  <div class="ribbon-section ribbon-row ribbon-row-2">
     <div id="color-panel" class="ribbon-color-panel" role="group" aria-label="Colors">
       <div class="ribbon-color-control" data-control="highlight">
         <button id="highlight-btn" class="ribbon-color-main" type="button" title="Highlight (F11)">
@@ -142,6 +141,8 @@ const RIBBON_MARKUP = `
               title="Decrease font size" aria-label="Decrease font size"
               ><span>A</span><span class="ribbon-font-size-step-arrow pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>
     </div>
+  </div>
+  <div class="ribbon-section ribbon-row ribbon-row-2">
     <div id="doc-menu-panel" class="ribbon-doc-menu-panel" role="group" aria-label="Document utilities">
       <button id="doc-menu-btn" class="ribbon-doc-menu-btn" type="button"
               title="Document utilities" aria-haspopup="true" aria-expanded="false">Doc <span class="ribbon-doc-menu-arrow pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>

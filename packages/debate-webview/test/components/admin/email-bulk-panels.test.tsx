@@ -116,6 +116,33 @@ describe("EmailComposePanel", () => {
   const template = { id: "t1", name: "News", subject: "Big news", body: "Hello" };
   const list = { id: "l1", name: "Coaches", count: 3 };
 
+  const cloudflareStatus = {
+    binding: { name: "EMAIL", status: "missing" as const },
+    from: { address: "support@debate-ai.com", display: "Debate AI <support@debate-ai.com>" },
+    ready: false,
+    steps: [
+      {
+        id: "onboard-domain" as const,
+        label: "Onboard the sending domain",
+        detail: "In the Cloudflare dashboard open Email Service → Onboard domain.",
+        status: "manual" as const,
+      },
+      {
+        id: "wrangler-binding" as const,
+        label: "Declare the EMAIL send_email binding",
+        detail: 'wrangler.jsonc needs `send_email: [{ "name": "EMAIL" }]`.',
+        status: "missing" as const,
+      },
+      {
+        id: "redeploy" as const,
+        label: "Redeploy this Worker",
+        detail: "Redeploy so the binding is live.",
+        status: "missing" as const,
+      },
+    ],
+    workerHint: "Set the EMAIL binding on the Worker that handles this hostname.",
+  };
+
   function routes(sendBatch: (call: { body: unknown }) => unknown) {
     return mockFetch([
       { match: "/campaign", method: "POST", respond: sendBatch },
@@ -123,6 +150,8 @@ describe("EmailComposePanel", () => {
         match: "/campaign",
         respond: { providers: { resend: { ready: true, batchSize: 100 }, cloudflare: { ready: false, batchSize: 25 } } },
       },
+      { match: "/cloudflare", method: "POST", respond: { ok: true, to: "admin@example.com", messageId: "cf1" } },
+      { match: "/cloudflare", respond: cloudflareStatus },
       { match: "/templates", method: "POST", respond: (call: { body: { action?: string } }) => (call.body.action === "preview" ? { subject: "Big news", html: "<p>hi</p>", text: "hi" } : { template }) },
       { match: "/templates", respond: { templates: [template], starter: { name: "Welcome", subject: "Welcome to Debate AI", body: "# Welcome" } } },
       { match: "/lists", respond: { lists: [list] } },
@@ -221,13 +250,69 @@ describe("EmailComposePanel", () => {
     await clickAsync(button(/News/));
     change(field("List"), "l1");
     change(field("Provider"), "cloudflare");
+    await flush();
     expect(button("Review and send").disabled).toBe(true);
     expect(bodyText()).toContain("EMAIL send_email binding");
+    expect(bodyText()).toContain("Cloudflare email setup");
+    expect(bodyText()).toContain("Onboard the sending domain");
+    expect(button("Send test to me").disabled).toBe(true);
     change(field("Provider"), "resend");
     expect(button("Review and send").disabled).toBe(false);
     change(field("Subject"), "Edited");
     expect(button("Review and send").disabled).toBe(true);
     expect(bodyText()).toContain("Save your changes to the template before sending.");
+  });
+
+  it("retests the Cloudflare binding and can send a diagnostic email when the binding is ready", async () => {
+    let bound = false;
+    const { calls } = mockFetch([
+      {
+        match: "/cloudflare",
+        method: "POST",
+        respond: () => ({ ok: true, to: "admin@example.com", messageId: "cf-probe" }),
+      },
+      {
+        match: "/cloudflare",
+        respond: () =>
+          bound
+            ? {
+                ...cloudflareStatus,
+                binding: { name: "EMAIL", status: "bound" },
+                ready: true,
+                steps: cloudflareStatus.steps.map((step) =>
+                  step.id === "onboard-domain" ? step : { ...step, status: "ok" as const },
+                ),
+              }
+            : cloudflareStatus,
+      },
+      {
+        match: "/campaign",
+        respond: () => ({
+          providers: {
+            resend: { ready: true, batchSize: 100 },
+            cloudflare: { ready: bound, batchSize: 25 },
+          },
+        }),
+      },
+      { match: "/templates", respond: { templates: [template], starter: { name: "Welcome", subject: "Welcome to Debate AI", body: "# Welcome" } } },
+      { match: "/lists", respond: { lists: [list] } },
+    ]);
+    mount(<EmailComposePanel />);
+    await flush();
+    change(field("Provider"), "cloudflare");
+    await flush();
+    expect(bodyText()).toContain("Missing");
+    expect(button("Send test to me").disabled).toBe(true);
+
+    bound = true;
+    await clickAsync(button("Retest binding"));
+    await flush();
+    expect(bodyText()).toContain("Bound");
+    expect(button("Send test to me").disabled).toBe(false);
+    await clickAsync(button("Send test to me"));
+    await flush();
+    expect(calls.some((c) => c.url.includes("/cloudflare") && c.method === "POST")).toBe(true);
+    expect(bodyText()).toContain("Sent a test to admin@example.com");
   });
 
   it("refreshes the customers list and confirms the recipient count before sending to all current customers", async () => {
@@ -237,6 +322,7 @@ describe("EmailComposePanel", () => {
       { match: "/lists/import", method: "POST", respond: () => ((refreshed = true), { list: customers, report: {} }) },
       { match: "/campaign", method: "POST", respond: () => ({ results: [{ email: "a@x.com", status: "sent" }], totals: { sent: 1, failed: 0, skipped: 0 }, total: 7, nextOffset: null }) },
       { match: "/campaign", respond: { providers: { resend: { ready: true, batchSize: 100 }, cloudflare: { ready: false, batchSize: 25 } } } },
+      { match: "/cloudflare", respond: cloudflareStatus },
       { match: "/templates", respond: { templates: [template], starter: { name: "Welcome", subject: "Welcome to Debate AI", body: "# Welcome" } } },
       { match: "/lists", respond: () => ({ lists: refreshed ? [list, customers] : [list] }) },
     ]);

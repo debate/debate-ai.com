@@ -50,6 +50,7 @@ import { TournamentRegistrationsPanel } from "./users/TournamentRegistrationsPan
 import { ReferenceSuggestionsPanel } from "./docs/ReferenceSuggestionsPanel";
 import { DocsEditSuggestionsPanel } from "./docs/DocsEditSuggestionsPanel";
 import { SynergySlayerMdxPanel } from "./docs/SynergySlayerMdxPanel";
+import { AuthorsSharedCitesPanel } from "./docs/AuthorsSharedCitesPanel";
 import { EmailsPanel } from "./users/EmailsPanel";
 import { DebateCardParquetUpload } from "./data/DebateCardParquetUpload";
 import { DebaterLevelActivityCard } from "./users/DebaterLevelActivityCard";
@@ -82,7 +83,7 @@ interface Overview { stats: { users: number; sessions: number; files: number; pu
  * Reference text and Docs edits, plus, under Users, school
  * claims — the only part of Users a moderator sees.
  */
-type AdminTabKey = "users" | "library" | "incomplete" | "queue" | "topic-starters" | "speech-ai" | "youtube" | "sources" | "duplicates" | "imports" | "url-detection" | "backups" | "emails" | "buyers" | "deletion-requests" | "feedback" | "tournament-registrations" | "reference-text" | "docs-edits" | "synergy-mdx" | "school-directory" | "service-logins" | "environment" | "site" | "stripe" | "api-limits" | "rate-limits";
+type AdminTabKey = "users" | "library" | "incomplete" | "queue" | "topic-starters" | "speech-ai" | "youtube" | "sources" | "duplicates" | "imports" | "url-detection" | "backups" | "emails" | "buyers" | "deletion-requests" | "feedback" | "tournament-registrations" | "reference-text" | "docs-edits" | "synergy-mdx" | "authors-shared-cites" | "school-directory" | "service-logins" | "environment" | "site" | "stripe" | "api-limits" | "rate-limits";
 type AdminSectionKey = "videos" | "cards" | "customers" | "school-directory" | "backups" | "config" | "users" | "emails";
 
 interface AdminTab {
@@ -95,10 +96,9 @@ interface AdminTab {
   moderatorDescription?: string;
 }
 
-type AdminGroupKey = "debate" | "site" | "video";
+type AdminGroupKey = "debate" | "site";
 
 const ADMIN_GROUPS: Array<{ key: AdminGroupKey; name: string }> = [
-  { key: "video", name: "Video" },
   { key: "debate", name: "Debate specifics" },
   { key: "site", name: "General site admin" },
 ];
@@ -120,7 +120,7 @@ const ADMIN_SECTIONS: AdminSection[] = [
   {
     key: "videos",
     name: "Videos",
-    group: "video",
+    group: "debate",
     icon: Film,
     tabs: [
       { key: "queue", name: "Round queue", description: "Queued debate rounds waiting to be published", adminOnly: false },
@@ -145,6 +145,24 @@ const ADMIN_SECTIONS: AdminSection[] = [
       { key: "reference-text", name: "Reference text", description: "Card text readers suggested for journal References entries with a red X or an ellipsis, to approve, dismiss or delete", adminOnly: false },
       { key: "docs-edits", name: "Docs edits", description: "Page text readers suggested from the docs toolbar Edit button, to approve, dismiss or delete", adminOnly: false },
       { key: "synergy-mdx", name: "Synergy MDX", description: "Synergy Slayer journal pages stored in SQL and compiled at request time — seed, edit or delete", adminOnly: false },
+      { key: "authors-shared-cites", name: "Authors Shared Cites", description: "Journal References from the authors snapshot loaded into Shared Cites (debate_cards) for card search", adminOnly: false },
+    ],
+  },
+  {
+    key: "customers",
+    name: "Customers",
+    group: "debate",
+    icon: CreditCard,
+    tabs: [
+      { key: "buyers", name: "Buyers", description: "Users who bought a plan, topped up their wallet or bought files, with subscription status and totals", adminOnly: true },
+      { key: "deletion-requests", name: "Deletion requests", description: "Data deletion requests filed from Settings → Privacy: work them, then mark each done or declined", adminOnly: true },
+      { key: "feedback", name: "Feedback", description: "Messages sent from the Feedback button in the Settings footer (one per sender an hour)", adminOnly: true },
+      {
+        key: "tournament-registrations",
+        name: "Tournament registrations",
+        description: "Interest sign-ups from the Register button on tournament pages (Debate AI database)",
+        adminOnly: true,
+      },
     ],
   },
   {
@@ -159,23 +177,6 @@ const ADMIN_SECTIONS: AdminSection[] = [
         description: "Accounts, usage, Debater Level activity counts, the moderators who can edit content and school claims waiting on review",
         moderatorDescription: "Coaches and administrators claiming a school's page, waiting on review",
         adminOnly: false,
-      },
-    ],
-  },
-  {
-    key: "customers",
-    name: "Customers",
-    group: "site",
-    icon: CreditCard,
-    tabs: [
-      { key: "buyers", name: "Buyers", description: "Users who bought a plan, topped up their wallet or bought files, with subscription status and totals", adminOnly: true },
-      { key: "deletion-requests", name: "Deletion requests", description: "Data deletion requests filed from Settings → Privacy: work them, then mark each done or declined", adminOnly: true },
-      { key: "feedback", name: "Feedback", description: "Messages sent from the Feedback button in the Settings footer (one per sender an hour)", adminOnly: true },
-      {
-        key: "tournament-registrations",
-        name: "Tournament registrations",
-        description: "Interest sign-ups from the Register button on tournament pages (Debate AI database)",
-        adminOnly: true,
       },
     ],
   },
@@ -564,6 +565,7 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
       {key === "reference-text" && <ReferenceSuggestionsPanel />}
       {key === "docs-edits" && <DocsEditSuggestionsPanel />}
       {key === "synergy-mdx" && <SynergySlayerMdxPanel />}
+      {key === "authors-shared-cites" && <AuthorsSharedCitesPanel />}
 
       {key === "library" && (
         <>

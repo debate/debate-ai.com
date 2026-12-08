@@ -152,11 +152,10 @@ describe("AdminDashboard", () => {
     expect(window.location.hash).toBe("#videos/queue");
     expect(button("Videos", nav()).getAttribute("aria-current")).toBe("page");
     expect(tab("Round queue").getAttribute("aria-selected")).toBe("true");
-    expect(sectionNames()).toEqual(["Videos", "Debate cards", "Users", "Customers", "Emails", "Config", "Backups"]);
+    expect(sectionNames()).toEqual(["Videos", "Debate cards", "Customers", "Users", "Emails", "Config", "Backups"]);
     expect(groups()).toEqual([
-      { name: "Video", sections: ["Videos"] },
-      { name: "Debate specifics", sections: ["Debate cards"] },
-      { name: "General site admin", sections: ["Users", "Customers", "Emails", "Config", "Backups"] },
+      { name: "Debate specifics", sections: ["Videos", "Debate cards", "Customers"] },
+      { name: "General site admin", sections: ["Users", "Emails", "Config", "Backups"] },
     ]);
 
     await openTab("Backups & exports");
@@ -367,11 +366,14 @@ describe("AdminDashboard", () => {
     await flush();
     expect(document.querySelector("aside h1")).toBeNull();
     expect(sectionNames()).toEqual(["Videos", "Debate cards", "Users"]);
-    expect(groups().map((group) => group.name)).toEqual(["Video", "Debate specifics", "General site admin"]);
+    expect(groups()).toEqual([
+      { name: "Debate specifics", sections: ["Videos", "Debate cards"] },
+      { name: "General site admin", sections: ["Users"] },
+    ]);
     await clickAsync(button("Videos", nav()));
     expect(tabNames()).toEqual(["Round queue", "Video library", "Incomplete videos", "YouTube sync"]);
     await clickAsync(button("Debate cards", nav()));
-    expect(tabNames()).toEqual(["Topic starters", "Reference text", "Docs edits", "Synergy MDX"]);
+    expect(tabNames()).toEqual(["Topic starters", "Reference text", "Docs edits", "Synergy MDX", "Authors Shared Cites"]);
     await clickAsync(button("Videos", nav()));
     expect(calls.some((c) => c.url.includes("/resync"))).toBe(false);
     expect(bodyText()).toContain("Queued rounds waiting to be published");
@@ -795,11 +797,13 @@ describe("AdminDashboard merged sections", () => {
     ["reference-text", "#cards/reference-text", "Reference text"],
     ["docs-edits", "#cards/docs-edits", "Docs edits"],
     ["synergy-mdx", "#cards/synergy-mdx", "Synergy MDX"],
+    ["authors-shared-cites", "#cards/authors-shared-cites", "Authors Shared Cites"],
     ["content", "#cards/topic-starters", "Topic starters"],
     ["content/topic-starters", "#cards/topic-starters", "Topic starters"],
     ["content/reference-text", "#cards/reference-text", "Reference text"],
     ["content/docs-edits", "#cards/docs-edits", "Docs edits"],
     ["content/synergy-mdx", "#cards/synergy-mdx", "Synergy MDX"],
+    ["content/authors-shared-cites", "#cards/authors-shared-cites", "Authors Shared Cites"],
     ["cards", "#cards/duplicates", "Duplicates"],
     ["url-detection", "#cards/url-detection", "URL Detection"],
     ["imports", "#cards/imports", "Imports"],

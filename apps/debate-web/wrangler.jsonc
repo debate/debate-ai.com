@@ -77,12 +77,16 @@
 		"binding": "IMAGES"
 	},
 	// Cloudflare Email Service, the "Cloudflare Worker" provider in Admin →
-	// Emails (lib/emails/campaign.ts reads the `EMAIL` binding). Left off until
-	// the sending domain is onboarded in the Cloudflare dashboard (Email
-	// Service → Onboard domain); uncomment, and repeat it under
-	// env.production, then redeploy. Without it that provider shows as
-	// unavailable and Resend is the only transport.
-	// "send_email": [{ "name": "EMAIL" }],
+	// Emails (lib/emails/campaign.ts reads the `EMAIL` binding). The sending
+	// domain must be onboarded in the Cloudflare dashboard (Email Service →
+	// Onboard domain) or `EMAIL.send` fails at runtime. Not inherited by
+	// named environments, so env.production repeats it. Admin → Emails →
+	// Compose has a live checklist for the binding.
+	"send_email": [
+		{
+			"name": "EMAIL"
+		}
+	],
 	// Workers AI, for the opt-in Cloudflare read-aloud voices (Deepgram Aura)
 	// behind /api/tts: the docs Voice button and the card editor's Read aloud.
 	// Kokoro is the default voice; Aura is capped at 20 calls a day per account
@@ -194,6 +198,11 @@
 			"ai": {
 				"binding": "AI"
 			},
+			"send_email": [
+				{
+					"name": "EMAIL"
+				}
+			],
 			"triggers": {
 				"crons": [
 					"0 6 * * *",
