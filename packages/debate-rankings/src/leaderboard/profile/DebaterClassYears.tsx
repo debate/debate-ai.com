@@ -1,7 +1,8 @@
 /**
- * @fileoverview Class-year row on a team profile: loads F / P / J / S for each
- * debater from `/api/rankings/class-years` (D1 cache, with a live Extinction
- * scan fallback) and shows them next to the names.
+ * @fileoverview Class-year row on a team profile: loads Freshman / Sophomore /
+ * Junior / Senior for each debater from `/api/rankings/class-years` (D1 cache,
+ * with a live Extinction scan fallback) and shows each grade in muted gray
+ * under that debater's name.
  * @module leaderboard/profile/DebaterClassYears
  */
 
@@ -10,27 +11,13 @@
 import { useEffect, useState } from "react"
 import type { RankingEntry } from "../../types"
 import {
-  formatDebatersWithClassYears,
-  type HsClassAbbrev,
+  debaterClassYearParts,
   type HsClassYearGuess,
 } from "../../hs-class-year"
 import { entryDebaterNames } from "./hsClassYearScan"
 import { teamDisplayParts } from "../../team-display"
 
 const API = "/api/rankings/class-years"
-
-function abbrevTitle(abbrev: HsClassAbbrev): string {
-  switch (abbrev) {
-    case "F":
-      return "Freshman"
-    case "P":
-      return "Sophomore"
-    case "J":
-      return "Junior"
-    case "S":
-      return "Senior"
-  }
-}
 
 /**
  * Fetches and renders inferred class years for the entry's debaters.
@@ -66,28 +53,36 @@ export function DebaterClassYears({ entry }: { entry: Pick<RankingEntry, "school
 
   if (names.length === 0) return null
 
+  // Loaded with no usable years: hide the row (do not stick on "Looking up…").
+  if (guesses !== null && !guesses.some((g) => g.classYear)) return null
+
   const display = teamDisplayParts({ school: entry.school, name: entry.name }).debaters ?? entry.name
-  const withYears =
-    guesses && guesses.some((g) => g.abbrev)
-      ? formatDebatersWithClassYears(display, guesses)
-      : null
+  const parts = guesses ? debaterClassYearParts(display, guesses) : null
 
   return (
-    <div className="mt-2 text-sm text-muted-foreground" aria-label="Debater class years">
-      {withYears ? (
-        <p>
-          <span className="font-medium text-foreground">{withYears}</span>
-          <span className="ml-2 text-xs uppercase tracking-wide">
-            {guesses
-              ?.filter((g) => g.abbrev)
-              .map((g) => `${g.abbrev}=${abbrevTitle(g.abbrev!)}`)
-              .join(" · ")}
-          </span>
-        </p>
+    <div className="mt-2 text-sm" aria-label="Debater class years">
+      {parts ? (
+        <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
+          {parts.map((part, index) => (
+            <span key={`${part.name}-${index}`} className="contents">
+              {index > 0 ? (
+                <span className="self-start pt-0.5 text-muted-foreground" aria-hidden="true">
+                  &
+                </span>
+              ) : null}
+              <span className="inline-flex flex-col items-start leading-tight">
+                <span className="font-medium text-foreground">{part.name}</span>
+                {part.classYear ? (
+                  <span className="text-xs text-muted-foreground">{part.classYear}</span>
+                ) : null}
+              </span>
+            </span>
+          ))}
+        </div>
       ) : error ? (
-        <p className="text-xs">Class year unavailable</p>
+        <p className="text-xs text-muted-foreground">Class year unavailable</p>
       ) : (
-        <p className="text-xs">Looking up class years…</p>
+        <p className="text-xs text-muted-foreground">Looking up class years…</p>
       )}
     </div>
   )
