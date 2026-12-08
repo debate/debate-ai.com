@@ -34,6 +34,9 @@ import {
   SuggestEditsToolbarItem,
 } from '../components/guides/suggest-edits';
 import { JOURNAL_BASE_PATH } from '../lib/fumadocs/base-path';
+import { getSynergySlayerMdxAccess } from '../lib/synergy-slayer/access';
+import { compileSynergySlayerMdx, synergySlayerPlainMarkdown } from '../lib/synergy-slayer/compile';
+import { isSynergySlayerSqlSlug } from '../lib/synergy-slayer/sql-source';
 
 /** Repo path of a page's source file, from its path in the docs source. */
 function contentPath(path: string): string {
@@ -115,6 +118,29 @@ export default async function Page(props: {
   return <DocsPageView slug={params.slug} />;
 }
 
+/** Load a Synergy Slayer page body from SQL via `@fumadocs/mdx-remote`, when bound. */
+async function loadSynergySlayerRemote(slug: string[] | undefined) {
+  if (!isSynergySlayerSqlSlug(slug)) return null;
+  const access = getSynergySlayerMdxAccess();
+  if (!access) return null;
+  const paperSlug = slug!.slice(1).join('/');
+  const page = await access.get(paperSlug);
+  if (!page) return null;
+  const paperPrefix = `${slug![1]}/`;
+  const paperPages = (await access.list()).filter(
+    (row) => row.slug === slug![1] || row.slug.startsWith(paperPrefix),
+  );
+  const compiled = await compileSynergySlayerMdx({ page, paperPages });
+  return {
+    title: page.title || (compiled.frontmatter as { title?: string }).title || paperSlug,
+    description:
+      page.description || (compiled.frontmatter as { description?: string }).description || '',
+    body: compiled.body,
+    toc: compiled.toc,
+    markdown: synergySlayerPlainMarkdown(page.content),
+  };
+}
+
 /** The docs page at `slug`, whichever route (/docs or /journal) mounts it. */
 export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
   const params = { slug };
@@ -126,10 +152,14 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
     notFound();
   }
 
-  const data = page.data as any;
-  // The collection is `async` (source.config.ts): the body loads per page.
-  const loaded = await page.data.load();
-  const { body: MDX, toc } = loaded;
+  // Prefer SQL + `@fumadocs/mdx-remote` for Synergy Slayer papers when D1 is bound.
+  const remote = await loadSynergySlayerRemote(params.slug);
+  const data = remote
+    ? { title: remote.title, description: remote.description, full: (page.data as { full?: boolean }).full }
+    : (page.data as { title: string; description?: string; full?: boolean });
+  const loaded = remote ? null : await page.data.load();
+  const MDX = remote ? remote.body : loaded!.body;
+  const toc = remote ? remote.toc : loaded!.toc;
   const markdownUrl = pageMarkdownUrl(page);
   // Card underlining and highlights, and their toggle, are Synergy Slayer only.
   const synergySlayer = isSynergySlayerPage(page.path);
@@ -137,10 +167,13 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
   // Collective Consciousness) read as finished papers: no last-edit date.
   const lastEdited = synergySlayer
     ? undefined
-    : ((loaded as { lastModified?: Date }).lastModified ?? (await lastEditFor(page.path)));
+    : ((loaded as { lastModified?: Date } | null)?.lastModified ?? (await lastEditFor(page.path)));
   // The Info button's counts, from the processed Markdown (no work in the browser).
-  const stats = pageStats(await page.data.getText('processed'), toc);
-  const edited = (loaded as { lastModified?: Date | string }).lastModified ?? lastEdited;
+  const stats = pageStats(
+    remote ? remote.markdown : await page.data.getText('processed'),
+    toc,
+  );
+  const edited = (loaded as { lastModified?: Date | string } | null)?.lastModified ?? lastEdited;
   const lastUpdated = edited ? new Date(edited).toISOString() : undefined;
   const breadcrumbs = getPageBreadcrumbs(source.pageTree, page.url);
 

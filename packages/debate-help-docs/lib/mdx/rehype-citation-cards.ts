@@ -105,7 +105,33 @@ interface LoadedReferences {
 /** Parsed References pages, re-read when the file changes (dev server). */
 const cache = new Map<string, LoadedReferences>();
 
-function loadReferences(file: string): LoadedReferences | undefined {
+function loadReferencesFromSource(key: string, source: string): LoadedReferences {
+  const cached = cache.get(key);
+  // In-memory / SQL sources have no mtime; reuse the parse for the same string.
+  const mtimeMs = source.length;
+  if (cached?.mtimeMs === mtimeMs) return cached;
+  const entries = parseReferences(source);
+  const loaded = { mtimeMs, entries, index: buildCitationIndex(entries) };
+  cache.set(key, loaded);
+  return loaded;
+}
+
+function loadReferences(file: string, pages?: Record<string, string>): LoadedReferences | undefined {
+  if (pages) {
+    const normalized = file.replace(/\\/g, '/');
+    const direct = pages[normalized] ?? pages[normalized.replace(/^\//, '')];
+    if (direct) return loadReferencesFromSource(normalized, direct);
+    // Content-relative key: …/journal/critiques/references.mdx → journal/critiques/references.mdx
+    const at = normalized.indexOf('/journal/');
+    if (at >= 0) {
+      const rel = normalized.slice(at + 1);
+      if (pages[rel]) return loadReferencesFromSource(rel, pages[rel]!);
+    }
+    if (normalized.startsWith('journal/') && pages[normalized]) {
+      return loadReferencesFromSource(normalized, pages[normalized]!);
+    }
+    return undefined;
+  }
   let mtimeMs: number;
   try {
     mtimeMs = statSync(file).mtimeMs;
@@ -228,10 +254,20 @@ function resolveCollection(
 ): { collection: CitationCollection; referencesFile: string } | undefined {
   const normalized = filePath.replace(/\\/g, '/');
   for (const collection of collections) {
-    const at = normalized.indexOf(`/${collection.dir}`);
-    if (at < 0) continue;
-    const root = normalized.slice(0, at + 1 + collection.dir.length);
-    return { collection, referencesFile: path.join(root, collection.references) };
+    const dir = collection.dir.replace(/\/?$/, '/');
+    if (normalized === dir.slice(0, -1) || normalized.startsWith(dir) || normalized.includes(`/${dir}`)) {
+      const at = normalized.indexOf(`/${dir}`);
+      const root =
+        at >= 0
+          ? normalized.slice(0, at + 1 + dir.length)
+          : normalized.startsWith(dir)
+            ? dir
+            : `${dir}`;
+      return {
+        collection,
+        referencesFile: path.posix.join(root.replace(/\/?$/, ''), collection.references),
+      };
+    }
   }
   return undefined;
 }
@@ -239,8 +275,13 @@ function resolveCollection(
 /**
  * Rehype plugin: author-date citations → `<CitationCard>` hover cards on the
  * pages of each collection, and anchor ids on each collection's References page.
+ *
+ * @param options.pages - Optional content-relative path → MDX source map for
+ *   SQL / `@fumadocs/mdx-remote` compiles (no `node:fs`).
  */
-export function rehypeCitationCards(options: { collections?: CitationCollection[] } = {}) {
+export function rehypeCitationCards(
+  options: { collections?: CitationCollection[]; pages?: Record<string, string> } = {},
+) {
   const collections = options.collections ?? [
     SYNERGY_SLAYER_CITATIONS,
     SYNERGY_SLAYER_CRITICAL_THEORY_CITATIONS,
@@ -250,14 +291,18 @@ export function rehypeCitationCards(options: { collections?: CitationCollection[
     SYNERGY_SLAYER_ACTIVISM_CITATIONS,
     SYNERGY_SLAYER_COLLECTIVE_CONSCIOUSNESS_CITATIONS,
   ];
+  const pages = options.pages;
   return (tree: HastNode, file?: { path?: string; history?: string[] }) => {
     const filePath = file?.path ?? file?.history?.[0];
     if (!filePath) return;
     const resolved = resolveCollection(filePath, collections);
     if (!resolved) return;
-    const loaded = loadReferences(resolved.referencesFile);
+    const loaded = loadReferences(resolved.referencesFile, pages);
     if (!loaded) return;
-    if (path.resolve(filePath) === path.resolve(resolved.referencesFile)) {
+    const sameReferences =
+      filePath.replace(/\\/g, '/') === resolved.referencesFile.replace(/\\/g, '/') ||
+      path.resolve(filePath) === path.resolve(resolved.referencesFile);
+    if (sameReferences) {
       const url = referencesUrl(resolved.collection);
       const backlinks = buildBacklinks(
         path.dirname(resolved.referencesFile),
@@ -265,6 +310,7 @@ export function rehypeCitationCards(options: { collections?: CitationCollection[
         contentFolderUrl(resolved.collection.dir),
         loaded.index,
         url,
+        pages,
       );
       addAnchors(tree, loaded.entries, url, backlinks);
       return;
