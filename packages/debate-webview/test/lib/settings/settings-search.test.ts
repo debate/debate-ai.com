@@ -31,6 +31,8 @@ describe("settingsCategoryMatchesQuery", () => {
     expect(settingsCategoryMatchesQuery("privacy", "Privacy", "Whether your recordings…", "audio only")).toBe(true)
     expect(settingsCategoryMatchesQuery("privacy", "Privacy", "Whether your recordings…", "download your data")).toBe(true)
     expect(settingsCategoryMatchesQuery("privacy", "Privacy", "Whether your recordings…", "export")).toBe(true)
+    expect(settingsCategoryMatchesQuery("privacy", "Privacy", "Whether your recordings…", "restore")).toBe(true)
+    expect(settingsCategoryMatchesQuery("privacy", "Privacy", "Whether your recordings…", "import")).toBe(true)
     expect(settingsCategoryMatchesQuery("account", "Debate Account", "Passkeys…", "openrouter")).toBe(true)
   })
 

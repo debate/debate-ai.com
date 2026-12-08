@@ -1,5 +1,5 @@
 import Link from "next/link"
-import type { OrganizationPage, PostSummary } from "@/lib/organizations/blog-queries"
+import type { OrganizationPage, PostSummary } from "../../lib/organizations/blog"
 
 /** `March 4, 2027` — UTC so the server and the browser print the same day. */
 export function formatPostDate(epochSeconds: number): string {

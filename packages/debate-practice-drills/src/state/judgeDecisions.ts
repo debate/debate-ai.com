@@ -81,7 +81,7 @@ export const JUDGE_DECISION_LINK_PARAM = "decision";
 /**
  * Deep link to one decision: `/practice/judge-decision?decision=<id>`. The
  * id is the record's own `id`, which the account stores as `client_id`, so
- * Settings → Saved to your account can link a row straight to it.
+ * the account's saved-data API can link a row straight to it.
  */
 export function buildJudgeDecisionOpenHref(id: string): string {
   return `${JUDGE_DECISION_PAGE_PATH}?${JUDGE_DECISION_LINK_PARAM}=${encodeURIComponent(id)}`;

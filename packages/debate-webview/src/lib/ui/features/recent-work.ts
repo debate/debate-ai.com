@@ -1,17 +1,30 @@
 /**
  * Data helpers for the signed-in user's recent saved work — the newest docs,
  * flows, rounds and practice debates vs AI read from their account's SQL rows
- * by `GET /api/settings/saved-data/recent`. Shared by the homepage's
- * "Continue where you left off" strip (`ContinueWork.tsx`) and the app-wide
+ * by `GET /api/settings/saved-data/recent`. A title search (`?q=`) also
+ * returns word-count rounds, drill sets, judge decisions and sent speeches.
+ * Shared by the homepage's "Continue where you left off" strip (`ContinueWork.tsx`) and the app-wide
  * Ctrl/Cmd-K palette's "Saved work" group (`GlobalCommandPalette.tsx`), so the
  * two always agree on what a well-formed item is and where it opens.
  */
 
 import type { ComponentType } from "react"
-import { Bot, FileText, Network, Swords } from "lucide-react"
+import { Bot, Dumbbell, FileText, Gavel, Hash, Network, Send, Swords } from "lucide-react"
 
-/** Kinds the recent feed returns; mirrors `RECENT_ITEM_KINDS` in the app's `lib/saved-data/saved-data-items.ts`. */
-export type RecentWorkKind = "docs" | "flows" | "rounds" | "practiceRounds"
+/**
+ * Kinds the recent feed returns; mirrors `SAVED_WORK_SEARCH_KINDS` in the app's
+ * `lib/saved-data/saved-recent-work.ts`. The newest-first list only holds the
+ * first four; the last four come back from a title search.
+ */
+export type RecentWorkKind =
+  | "docs"
+  | "flows"
+  | "rounds"
+  | "practiceRounds"
+  | "wordCountRounds"
+  | "drills"
+  | "judgeDecisions"
+  | "speeches"
 
 /** One item of the recent feed, as the route returns it. */
 export interface RecentWorkItem {
@@ -57,11 +70,15 @@ const KIND_META: Record<RecentWorkKind, { label: string; icon: ComponentType<{ c
   flows: { label: "Flow", icon: Network },
   rounds: { label: "Round", icon: Swords },
   practiceRounds: { label: "vs AI", icon: Bot },
+  wordCountRounds: { label: "Word count", icon: Hash },
+  drills: { label: "Drills", icon: Dumbbell },
+  judgeDecisions: { label: "Decision", icon: Gavel },
+  speeches: { label: "Sent speech", icon: Send },
 }
 
 const KINDS = Object.keys(KIND_META) as RecentWorkKind[]
 
-/** Short label for a kind's chip ("Doc", "Flow", "Round", "vs AI"). */
+/** Short label for a kind's chip ("Doc", "Flow", "Round", "vs AI", "Word count", "Drills", "Decision", "Sent speech"). */
 export function recentKindLabel(kind: RecentWorkKind): string {
   return KIND_META[kind].label
 }
@@ -121,6 +138,35 @@ export async function loadRecentWork(url: string, signal?: AbortSignal): Promise
   }
 }
 
+/** The palette's opening read: the items, and whether the account answered at all. */
+export interface RecentWorkFeed {
+  items: RecentWorkItem[]
+  /**
+   * `true` when the route answered with a list (the reader is signed in, even
+   * with nothing saved); `false` when signed out, on a server error, a bad
+   * body, a network failure or an abort.
+   */
+  account: boolean
+}
+
+/**
+ * Fetches and parses the recent feed, also telling whether the account
+ * answered, so the palette knows a title search is worth asking for even when
+ * the newest list is short or empty (a search reaches kinds that list never
+ * holds). Never rejects.
+ */
+export async function loadRecentWorkFeed(url: string, signal?: AbortSignal): Promise<RecentWorkFeed> {
+  try {
+    const res = await fetch(url, { credentials: "same-origin", signal })
+    if (!res.ok) return { items: [], account: false }
+    const body: unknown = await res.json()
+    const listed = Array.isArray((body as { items?: unknown } | null)?.items)
+    return { items: parseRecentWork(body), account: listed }
+  } catch {
+    return { items: [], account: false }
+  }
+}
+
 /**
  * Fetches and parses the recent feed. Resolves to `[]` — never rejects — when
  * the reader is signed out (401), the server errors, the body is malformed or
@@ -154,7 +200,7 @@ export function isRecentWorkRefreshDue(
 }
 
 /**
- * Items whose title — or kind label ("flow", "vs ai") — contains every
+ * Items whose title — or kind label ("flow", "vs ai", "decision") — contains every
  * whitespace-separated word of `query`, case-insensitively, in feed order
  * (newest first). An empty query matches nothing: the palette lists saved
  * work in its browse view instead.

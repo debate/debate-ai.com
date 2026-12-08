@@ -10,6 +10,9 @@ import { listRecentSavedWork, parseRecentWorkLimit, parseRecentWorkQuery, RECENT
  *     ?limit=<1–25> — how many rows (default 8).
  *     ?q=<text>     — only rows whose title contains the text (up to 100
  *                     characters; used by the Ctrl/Cmd-K palette's search).
+ *                     A search also reaches word-count rounds, drill sets,
+ *                     judge decisions and sent speeches
+ *                     (`SAVED_WORK_SEARCH_KINDS`).
  *
  * A static segment, so it wins over the sibling `[kind]` route; `recent` is
  * not an item kind.

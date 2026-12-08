@@ -55,7 +55,7 @@ export const TOURNAMENT_FINISH_LABELS: ReadonlyArray<{ id: OutroundFinish; label
 
 const FINISH_LABEL = Object.fromEntries(TOURNAMENT_FINISH_LABELS.map((f) => [f.id, f.label])) as Record<OutroundFinish, string>
 
-/** The page's own address; Settings → Saved to your account links each result here as `?result=<id>`. */
+/** The page's own address; the account's saved-data API links each result here as `?result=<id>`. */
 export const TOURNAMENT_RESULTS_PATH = "/coaching/standings"
 
 /** Where one synced result opens: this page, with that result highlighted. */

@@ -38,6 +38,7 @@ vi.mock("../../../src/components/coach/DebateInstitutePanel", () => ({
 }))
 vi.mock("../../../src/routes/coaching/laptopless/page", () => ({ default: () => <div data-testid="laptopless" /> }))
 vi.mock("../../../src/components/coach/CoachHub", () => ({
+  COACH_STAGE_PARAM: "stage",
   CoachHub: () => <div data-testid="coach-hub" />,
   isCoachStageId: () => false,
 }))

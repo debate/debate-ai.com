@@ -23,6 +23,9 @@
  * - a single "Docs" link into the Fumadocs site (`lib/docs-links.ts`) — the
  *   tool's feature page, falling back to its task guide's page when the tool
  *   has no feature doc of its own,
+ * - a "Download" link to what the tool saved to the account, signed in, for
+ *   tools one export file fully covers (`ToolDataDownloadLink`,
+ *   `lib/tools/tool-data-export`),
  * - the same favorite-star toggle as the `/tools` grid, and
  * - an optional row of related-tool links (`RoundToolsCrossLinks`).
  *
@@ -31,7 +34,7 @@
  * group.
  *
  * Both components are server-renderable; the only client pieces are
- * `FavoriteToolButton` and `RecordToolVisit`, which mark themselves
+ * `FavoriteToolButton`, `RecordToolVisit` and `ToolDataDownloadLink`, which mark themselves
  * `"use client"`.
  *
  * @module components/tools/ToolPageHeader
@@ -50,6 +53,8 @@ import {
 import { cn } from "../../ui/lib/utils"
 import { FavoriteToolButton } from "./favorites/FavoriteToolButton"
 import { RecordToolVisit } from "./favorites/RecordToolVisit"
+import { ToolDataDownloadLink } from "./ToolDataDownloadLink"
+import { toolDataExportHref } from "../../lib/tools/tool-data-export"
 
 /** Props for {@link ToolPage}. */
 export interface ToolPageProps {
@@ -120,6 +125,7 @@ export function ToolPageHeader({
   const resolvedDescription = description ?? tool?.description
   const resolvedHighlights = highlights ?? tool?.highlights
   const docsUrl = featureDocsUrlForRoute(href) ?? (guide ? guideDocsUrl(guide) : undefined)
+  const exportHref = toolDataExportHref(href, resolvedTitle)
 
   return (
     <header className="flex flex-col gap-4">
@@ -137,6 +143,7 @@ export function ToolPageHeader({
 
         <div className="flex flex-wrap items-center gap-1.5">
           {actions}
+          {exportHref ? <ToolDataDownloadLink href={exportHref} label={resolvedTitle} /> : null}
           {docsUrl ? (
             <HeaderLink href={docsUrl} icon={BookOpen} label="Docs" title={`Read the ${resolvedTitle} documentation`} />
           ) : null}
