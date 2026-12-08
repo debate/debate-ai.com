@@ -3,8 +3,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import {
   FeaturesPanel,
+  LATEST_VIDEO_SKELETON_COUNT,
   LatestFullDebatesStrip,
   LatestOutlinesStrip,
+  LatestVideoSkeletons,
   fullDebateWhen,
   outlineFileMeta,
 } from "../../../src/lib/ui/features/FeaturesPanel";
@@ -48,18 +50,18 @@ describe("FeaturesPanel", () => {
     expect(html).toMatch(/<h2 class="sr-only">\s*Latest videos\s*<\/h2>/);
   });
 
-  it("keeps Latest videos tiles compact so more thumbs fit while scrolling", () => {
-    const tileMatch = html.match(
-      /data-testid="latest-video-tile"[^>]*class="([^"]*)"[\s\S]*?class="([^"]*aspect-video[^"]*)"[\s\S]*?<span class="([^"]*font-semibold[^"]*)">/,
+  it("shows four compact Skeleton placeholders for Latest videos before the fetch settles", () => {
+    expect(html).toContain('aria-busy="true"');
+    expect(html).not.toContain('data-testid="latest-video-tile"');
+    // Marquee duplicates its track, so each skeleton appears twice in the markup.
+    expect(html.match(/data-testid="latest-video-skeleton"/g)?.length).toBe(
+      LATEST_VIDEO_SKELETON_COUNT * 2,
     );
-    expect(tileMatch?.[1]).toContain("w-[148px]");
-    expect(tileMatch?.[1]).toContain("sm:w-[176px]");
-    expect(tileMatch?.[1]).toContain("flex-col");
-    expect(tileMatch?.[2]).toContain("aspect-video");
-    // Compact width: clamp long round names to two lines; full title stays on `title=`.
-    expect(tileMatch?.[3]).toContain("line-clamp-2");
-    expect(tileMatch?.[3]).toContain("text-xs");
-    expect(tileMatch?.[3]).toContain("sm:text-sm");
+    const skeleton = renderToStaticMarkup(<LatestVideoSkeletons count={1} />);
+    expect(skeleton).toContain("w-[148px]");
+    expect(skeleton).toContain("sm:w-[176px]");
+    expect(skeleton).toContain("aspect-video");
+    expect(skeleton).toContain('data-slot="skeleton"');
   });
 
   it("lands on the CARDS tab: only its panel renders on load, no feature category", () => {

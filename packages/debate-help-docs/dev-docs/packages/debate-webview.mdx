@@ -180,7 +180,10 @@ one compact row of tiles (kind label + title only — no relative age), each
 linking into its tool. The homepage's outlines / full-debates marquees stay
 short (title essentials, no channel/uploader or date). Latest videos tiles stay
 compact (`w-[148px] sm:w-[176px]`) with a full `aspect-video` thumb and a
-two-line title so more items fit while scrolling. Latest full debates tiles link to
+two-line title so more items fit while scrolling. Until
+`/api/homepage/latest-videos` settles, the marquee renders four shadcn
+`Skeleton` tiles (`LatestVideoSkeletons`) of that same size; on failure or an
+empty payload it falls back to `LATEST_VIDEOS`. Latest full debates tiles link to
 `/debate?affDoc=&negDoc=&style=…` (`buildFullDebateFiatHref`); FIAT loads both
 caselist HTML docs and maps pocket/block headings onto speech slots
 (`mapHtmlBlocksToSpeechSlots` in `@debate-ai/round`). The route merges
