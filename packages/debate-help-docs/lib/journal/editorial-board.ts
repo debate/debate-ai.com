@@ -1,6 +1,6 @@
 /**
  * @file editorial-board.ts
- * @description The Debate Argument Intelligence Journal's editorial board, as
+ * @description The Journal of Argument Intelligence's editorial board, as
  * data. The Editorial board section of the Call for Papers page
  * (`content/docs/journal/call-for-papers.mdx`, `#editorial-board`) renders `<EditorialBoard />`, which reads {@link EDITORIAL_BOARD}.
  *
