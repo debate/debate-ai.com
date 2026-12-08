@@ -5,10 +5,12 @@ import {
   listLatestStoredFullDebates,
 } from "@/lib/caselist/full-debates"
 import { buildNewsfeedDebate, NEWSFEED_FORMATS } from "@/lib/news/newsfeed"
+import { buildFullDebateFiatHref } from "@debate-ai/round/src/round/caselist-full-debate-round"
 
 /**
  * @fileoverview Homepage "Latest full debates" marquee: Aff+Neg rounds where
- * both speech docs are stored, newest first.
+ * both speech docs are stored, newest first. Each tile links into Debate FIAT
+ * with both document ids so the round opens both docs into speech slots.
  *
  * @module app/api/homepage/latest-full-debates/route
  */
@@ -32,11 +34,30 @@ export async function GET(request: NextRequest) {
       .map((debate) => {
         const item = buildNewsfeedDebate(debate)
         if (!item) return null
+        const affDoc = item.aff.documentId
+        const negDoc = item.neg.documentId
+        const fiatHref =
+          affDoc != null && negDoc != null
+            ? buildFullDebateFiatHref({
+                affDoc,
+                negDoc,
+                format: item.format,
+                title: item.title,
+                tournament: item.tournament,
+                round: item.round,
+                affSchool: item.aff.school,
+                affTeam: item.aff.team,
+                negSchool: item.neg.school,
+                negTeam: item.neg.team,
+                debateKey: item.id,
+              })
+            : null
         return {
           id: item.id,
           title: item.title,
           body: item.body,
-          href: item.href,
+          // Prefer FIAT deep link with both docs; fall back to Aff school profile.
+          href: fiatHref ?? item.href,
           format: item.format,
           formatLabel: FORMAT_LABEL[item.format] ?? item.format,
           tournament: item.tournament,

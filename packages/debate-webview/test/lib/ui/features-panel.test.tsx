@@ -48,6 +48,18 @@ describe("FeaturesPanel", () => {
     expect(html).toMatch(/<h2 class="sr-only">\s*Latest videos\s*<\/h2>/);
   });
 
+  it("makes Latest videos tiles large enough that the full title fits", () => {
+    const tileMatch = html.match(
+      /data-testid="latest-video-tile"[^>]*class="([^"]*)"[\s\S]*?class="([^"]*aspect-video[^"]*)"[\s\S]*?<span class="([^"]*font-semibold[^"]*)">/,
+    );
+    expect(tileMatch?.[1]).toContain("w-[280px]");
+    expect(tileMatch?.[1]).toContain("flex-col");
+    expect(tileMatch?.[2]).toContain("aspect-video");
+    // Title is not line-clamped — long round names must show in full.
+    expect(tileMatch?.[3]).toContain("break-words");
+    expect(tileMatch?.[3]).not.toMatch(/line-clamp-/);
+  });
+
   it("lands on the CARDS tab: only its panel renders on load, no feature category", () => {
     const sections = buildFeatureSections(APP_FEATURES);
     expect(html).toContain('data-testid="features-tabpanel-cards"');
@@ -614,10 +626,14 @@ describe("LatestFullDebatesStrip", () => {
   };
 
   it("renders Aff vs Neg tiles with format chip and title", () => {
-    const html = renderToStaticMarkup(<LatestFullDebatesStrip debates={[debate]} now={now} />);
+    const withFiat = {
+      ...debate,
+      href: "/debate?affDoc=10&negDoc=20&style=policy&title=Walter%20Payton%20BeRo%20vs%20Westwood%20GoLe",
+    };
+    const html = renderToStaticMarkup(<LatestFullDebatesStrip debates={[withFiat]} now={now} />);
     expect(html).toContain('data-testid="latest-full-debates"');
     expect(html).toContain('aria-label="Latest full debates"');
-    expect(html).toContain('href="/@walter-payton"');
+    expect(html).toContain('href="/debate?affDoc=10&amp;negDoc=20&amp;style=policy');
     expect(html).toContain("Walter Payton BeRo vs Westwood GoLe");
     expect(html).toContain("HS Policy");
     expect(html).toContain("R1");

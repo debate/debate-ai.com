@@ -15,7 +15,8 @@
  * toggle and docs links every other tool page has.
  *
  * The reverse is checked too: a `<ToolPageHeader>` whose href is not in
- * `ALL_TOOLS` must pass its own `title`, or its heading is the raw path.
+ * `ALL_TOOLS` must pass its own `title`, or Docs/download tooling falls
+ * back to the raw path as the label (the visible heading filler is gone).
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { dirname, join, relative, resolve } from "node:path"
@@ -32,9 +33,9 @@ import { ALL_TOOLS } from "../../src/routes/tools/tool-groups"
  *   native editor workspaces with their own bespoke chrome (`/research/agents`
  *   is the `/research/docs` workspace without its own sidebar), not a
  *   standalone-tool page in `ToolPageHeader`'s sense.
- * - `/rank` drops the shared tool chrome (back/Docs/eyebrow/title) so the
+ * - `/rank` drops the shared tool chrome (back/Docs/star) so the
  *   leaderboard filters and tables are the first content on the page.
- * - `/news` drops the shared tool chrome (back/Docs/eyebrow/title) so the
+ * - `/news` drops the shared tool chrome (back/Docs/star) so the
  *   News / Forums tabs and feed are the first content on the page.
  */
 const TOOLS_WITHOUT_TOOL_PAGE_HEADER = new Set([
@@ -116,10 +117,10 @@ describe("ToolPageHeader coverage", () => {
     ).toEqual([])
   })
 
-  it("gives every <ToolPageHeader> a title — from the catalog or passed explicitly", () => {
-    // A header resolves its title as `title ?? catalogLabel ?? href`, so a
-    // page whose href left the catalog and passes no `title` shows the raw
-    // path as its heading (this happened to `/research/cards/library` and
+  it("gives every <ToolPageHeader> a title label — from the catalog or passed explicitly", () => {
+    // A header resolves its Docs/download label as `title ?? catalogLabel ?? href`,
+    // so a page whose href left the catalog and passes no `title` would label
+    // Docs with the raw path (this happened to `/research/cards/library` and
     // `/research/cards/argument-library`).
     const cataloged = new Set(ALL_TOOLS.map((t) => t.href))
     const headers = listSourceFiles(join(PACKAGE_ROOT, "src")).flatMap((file) =>
@@ -136,7 +137,7 @@ describe("ToolPageHeader coverage", () => {
       })
       .map(({ file, tag }) => `${file}: ${tag.replace(/\s+/g, " ").slice(0, 120)}`)
 
-    expect(untitled, "pass `title` (and `description` / `icon`) to these headers, or add their href to ALL_TOOLS").toEqual(
+    expect(untitled, "pass `title` to these headers for Docs/download labels, or add their href to ALL_TOOLS").toEqual(
       [],
     )
   })

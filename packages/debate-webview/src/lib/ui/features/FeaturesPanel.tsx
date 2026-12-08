@@ -856,9 +856,10 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
                     key={video.id}
                     href={video.watchUrl}
                     title={video.title}
-                    className="flex w-[220px] shrink-0 items-center gap-2 rounded-lg border border-border bg-card p-1.5 hover:bg-accent transition-colors"
+                    data-testid="latest-video-tile"
+                    className="flex w-[280px] shrink-0 flex-col gap-1.5 rounded-lg border border-border bg-card p-2 text-left hover:bg-accent transition-colors"
                   >
-                    <div className="relative h-12 w-[85px] shrink-0 overflow-hidden rounded-md border border-border bg-muted">
+                    <div className="relative aspect-video overflow-hidden rounded-md border border-border bg-muted">
                       <img
                         src={video.thumbnail}
                         alt={video.title}
@@ -866,13 +867,13 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
                         decoding="async"
                         className="size-full object-cover"
                       />
-                      <span className="absolute inset-x-0 bottom-0.5 flex justify-end px-1">
-                        <span className="rounded bg-black/60 px-1 py-px text-[9px] font-medium text-white">
+                      <span className="absolute inset-x-0 bottom-1.5 flex justify-end px-2">
+                        <span className="rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white">
                           {video.duration}
                         </span>
                       </span>
                     </div>
-                    <span className="line-clamp-2 min-w-0 flex-1 text-sm font-semibold leading-snug text-foreground">
+                    <span className="text-sm font-semibold leading-snug text-foreground break-words">
                       {video.title}
                     </span>
                   </a>

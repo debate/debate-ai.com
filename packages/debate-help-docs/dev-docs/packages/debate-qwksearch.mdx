@@ -17,6 +17,11 @@ never in an iframe. Its chunks are several megabytes and load with `import()`, s
 route shows `WorkspaceLoading`: the orbital sphere loader with a progress bar that advances as each
 chunk resolves, rather than an empty page.
 
+The research-agent homepage news widget calls same-origin `GET /api/news/trending` and
+`GET /api/news/settings` (defaults in `apps/debate-web/lib/news/`). Without those routes the widget
+showed `Couldn't load news: Trending news request failed: 404`. When `THE_NEWS_API_KEY` is unset the
+trending route serves Hacker News (`source=hckrnews`) instead of Wikipedia + The News API.
+
 ## Dependency graph
 
 Every file in the package, grouped by folder, with an arrow for each local import. Built from the
