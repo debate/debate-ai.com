@@ -106,7 +106,7 @@ const JOURNAL_PAGES_MOVED = {
   "synergy-slayer-critiques/13-discursive-sound-bite-sophistry": "synergy-slayer-critical-theory/07-discursive-sound-bite-sophistry",
   "synergy-slayer-critiques/14-nietzsche": "synergy-slayer-critical-theory/08-nietzsche",
   "synergy-slayer-critiques/15-settler-colonialism": "synergy-slayer-critical-theory/09-settler-colonialism",
-  "synergy-slayer-intrinsicness/activism-forecloses-persuasion": "synergy-slayer-diversity-activism/activism-forecloses-persuasion",
+  "synergy-slayer-intrinsicness/activism-forecloses-persuasion": "synergy-slayer-activism/activism-forecloses-persuasion",
   "synergy-slayer-intrinsicness/outline": "synergy-slayer-intrinsicness",
 };
 
@@ -352,10 +352,10 @@ const nextConfig = {
       ...[
         ["learn/critiques/synergy-slayer-critiques", "synergy-slayer-critiques"],
         ["learn/counterplans/synergy-slayer-intrinsicness", "synergy-slayer-intrinsicness"],
-        ["learn/resources/debate-ai-collective-consciousness", "debate-ai-collective-consciousness"],
+        ["learn/resources/debate-ai-collective-consciousness", "synergy-slayer-collective-consciousness"],
         ["publications/synergy-slayer-critiques", "synergy-slayer-critiques"],
         ["publications/synergy-slayer-intrinsicness", "synergy-slayer-intrinsicness"],
-        ["publications/debate-ai-collective-consciousness", "debate-ai-collective-consciousness"],
+        ["publications/debate-ai-collective-consciousness", "synergy-slayer-collective-consciousness"],
       ].map(([from, to]) => ({
         source: `/docs/${from}/:path*`,
         destination: `/journal/${to}/:path*`,
@@ -366,7 +366,7 @@ const nextConfig = {
       ...[
         ["learn/critiques/synergy-slayer-critiques", "synergy-slayer-critiques"],
         ["learn/counterplans/synergy-slayer-intrinsicness", "synergy-slayer-intrinsicness"],
-        ["learn/resources/debate-ai-collective-consciousness", "debate-ai-collective-consciousness"],
+        ["learn/resources/debate-ai-collective-consciousness", "synergy-slayer-collective-consciousness"],
         ["publications", ""],
       ].flatMap(([from, to]) => {
         const dest = to ? `/journal/${to}` : "/journal";
@@ -375,6 +375,17 @@ const nextConfig = {
           { source: `/docs/${from}/:path*`, destination: `${dest}/:path*`, permanent: true },
         ];
       }),
+      // December 2026: two journal papers were renamed; old folder names 308 to the
+      // current ones in one hop (before the catch-all /docs/journal rule).
+      ...[
+        ["synergy-slayer-diversity-activism", "synergy-slayer-activism"],
+        ["debate-ai-collective-consciousness", "synergy-slayer-collective-consciousness"],
+      ].flatMap(([from, to]) => [
+        { source: `/journal/${from}`, destination: `/journal/${to}`, permanent: true },
+        { source: `/journal/${from}/:path*`, destination: `/journal/${to}/:path*`, permanent: true },
+        { source: `/docs/journal/${from}`, destination: `/journal/${to}`, permanent: true },
+        { source: `/docs/journal/${from}/:path*`, destination: `/journal/${to}/:path*`, permanent: true },
+      ]),
       // November 2026: the Journal left /docs. Last among the journal rules, so
       // each of the specific addresses above lands on /journal in one hop.
       { source: "/docs/journal", destination: "/journal", permanent: true },
@@ -486,7 +497,7 @@ const nextConfig = {
       ].flatMap(({ from, to, slugs }) =>
         slugs.map((slug) => ({
           source: `/docs/learn/${from}/${slug}`,
-          destination: `/docs/debate-basics/${to}#${slug}`,
+          destination: `/docs/debate-basics/arguments/${to}#${slug}`,
           permanent: true,
         })),
       ),

@@ -77,8 +77,14 @@ describe('dev docs package pages', () => {
     const dirs = packages.map((p) => p.dir);
     expect(dirs).toContain('debate-round');
     expect(dirs).toContain('debate-webview');
-    // Vendored CardMirror, rankings submodule, optional Tabroom clone — not graphed here.
-    for (const upstream of ['debate-editor-cm', 'debate-tournaments-tabroom', 'debate-rankings-sync-data']) {
+    // Vendored CardMirror, rankings submodule, Tabroom, Kuest — not graphed here.
+    for (const upstream of [
+      'debate-editor-cm',
+      'debate-tabroom',
+      'debate-tournaments-tabroom',
+      'debate-rankings-sync-data',
+      'kuest-prediction-market',
+    ]) {
       expect(dirs).not.toContain(upstream);
     }
   });

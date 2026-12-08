@@ -38,7 +38,7 @@ export interface ReadmeShowcase {
 }
 
 /** The README's full-width banner. */
-export const README_BANNER = "https://i.imgur.com/mVdcP7Y.png";
+export const README_BANNER = "https://i.imgur.com/js2vx7c.png";
 
 /**
  * The project's YouTube video, embedded on the features page.
@@ -63,22 +63,16 @@ export const README_VIDEO = {
 export const README_BADGE_ROWS: ReadmeBadge[][] = [
   [
     {
-      href: "https://doi.org/10.5281/zenodo.20320435",
-      src: "https://zenodo.org/badge/DOI/10.5281/zenodo.20320435.svg",
-      alt: "DOI",
+      href: "https://debate-ai.com",
+      src: "https://img.shields.io/badge/App-blueviolet?style=for-the-badge&logo=googlechrome&logoColor=white",
+      alt: "Website",
+      height: 20,
     },
     {
-      href: "https://doi.org/10.5281/zenodo.20320093",
+      href: "https://d.ebate.app/journal",
       src: "https://zenodo.org/badge/DOI/10.5281/zenodo.20320093.svg",
       alt: "DOI",
     },
-    {
-      href: "https://doi.org/10.5281/zenodo.20517983",
-      src: "https://zenodo.org/badge/DOI/10.5281/zenodo.20517983.svg",
-      alt: "DOI",
-    },
-  ],
-  [
     {
       href: "https://www.reddit.com/r/Debate+PublicForumDebate+lincolndouglas+policydebate/",
       src: "https://img.shields.io/badge/_Reddit-FF4500?style=for-the-badge&logo=reddit&logoColor=white",
@@ -90,17 +84,6 @@ export const README_BADGE_ROWS: ReadmeBadge[][] = [
       src: "https://img.shields.io/badge/🏆_Tournaments-informational?style=for-the-badge",
       alt: "Tournaments",
       height: 20,
-    },
-    {
-      href: "https://debate-ai.com",
-      src: "https://img.shields.io/badge/App-blueviolet?style=for-the-badge&logo=googlechrome&logoColor=white",
-      alt: "Website",
-      height: 20,
-    },
-    {
-      href: "https://deepwiki.com/debate/debate-ai.com",
-      src: "https://img.shields.io/badge/Ask_DeepWiki-000?logo=github",
-      alt: "Ask DeepWiki",
     },
     {
       href: "https://debate-ai.com/docs",
@@ -118,18 +101,18 @@ export const README_BADGE_ROWS: ReadmeBadge[][] = [
       alt: "YouTube",
       height: 20,
     },
+  ],
+  [
     {
       href: "https://status.debate-ai.com",
       src: "https://uptime.betterstack.com/status-badges/v1/monitor/2yp1i.svg",
       alt: "Production uptime",
     },
     {
-      href: "https://codecov.io/gh/debate/debate-ai.com",
-      src: "https://img.shields.io/badge/%EB%AA%A8%20lines-100k-yellow",
-      alt: "Lines of code",
+      href: "https://deepwiki.com/debate/debate-ai.com",
+      src: "https://img.shields.io/badge/Ask_DeepWiki-000?logo=github",
+      alt: "Ask DeepWiki",
     },
-  ],
-  [
     {
       href: "https://github.com/debate/debate-ai.com/actions/workflows/cloudflare-workers-deploy.yml",
       src: "https://github.com/debate/debate-ai.com/actions/workflows/cloudflare-workers-deploy.yml/badge.svg?branch=master",
@@ -141,19 +124,9 @@ export const README_BADGE_ROWS: ReadmeBadge[][] = [
       alt: "Contributors",
     },
     {
-      href: "https://github.com/debate/debate-ai.com/branches",
-      src: "https://img.shields.io/github/branches/debate/debate-ai.com.svg",
-      alt: "Branches",
-    },
-    {
       href: "https://github.com/debate/debate-ai.com/pulls",
       src: "https://img.shields.io/github/issues-pr/debate/debate-ai.com?logo=github&label=PRs",
       alt: "Open Pull Requests",
-    },
-    {
-      href: "https://github.com/debate/debate-ai.com/pulls?q=is%3Apr+is%3Aclosed",
-      src: "https://img.shields.io/github/issues-pr-closed/debate/debate-ai.com?logo=github&label=PRs%20merged&color=8957e5",
-      alt: "Merged Pull Requests",
     },
     {
       href: "https://discord.gg/FmeEKc7uNP",
@@ -162,6 +135,11 @@ export const README_BADGE_ROWS: ReadmeBadge[][] = [
     },
   ],
   [
+    {
+      href: "https://codecov.io/gh/debate/debate-ai.com",
+      src: "https://img.shields.io/badge/%EB%AA%A8%20lines-100k-yellow",
+      alt: "Lines of code",
+    },
     {
       href: "https://codecov.io/gh/debate/debate-ai.com",
       src: "https://codecov.io/gh/debate/debate-ai.com/graph/badge.svg",
@@ -181,11 +159,6 @@ export const README_BADGE_ROWS: ReadmeBadge[][] = [
       href: "https://github.com/debate/debate-ai.com/commits/master/",
       src: "https://img.shields.io/github/commit-activity/t/debate/debate-ai.com/master?label=commits",
       alt: "GitHub commits",
-    },
-    {
-      href: "https://github.com/debate/debate-ai.com/discussions",
-      src: "https://img.shields.io/github/discussions/debate/debate-ai.com",
-      alt: "GitHub Discussions",
     },
   ],
   [

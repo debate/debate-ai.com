@@ -12,7 +12,7 @@
  */
 
 import { useEffect, useState } from "react"
-import { BellPlus, BellRing, CalendarDays, Clock, DollarSign, ExternalLink, Loader2, Mail, MapPin, Phone, Presentation, User } from "lucide-react"
+import { BellPlus, BellRing, CalendarDays, Clock, DollarSign, ExternalLink, Loader2, Mail, MapPin, Presentation, User } from "lucide-react"
 import { toast } from "sonner"
 import type { CampPublisher } from "../camp-publishers"
 import { fetchPublisherFollow, setPublisherFollow, type PublisherFollowState } from "../client"
@@ -155,13 +155,6 @@ export function CampPublisherDetails({ camp, hideHeading, className }: CampPubli
           <Row icon={Mail} label="Email">
             <a href={`mailto:${contact.email}`} className="text-primary underline-offset-2 hover:underline">
               {contact.email}
-            </a>
-          </Row>
-        )}
-        {contact.phone && (
-          <Row icon={Phone} label="Phone">
-            <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`} className="text-primary underline-offset-2 hover:underline">
-              {contact.phone}
             </a>
           </Row>
         )}

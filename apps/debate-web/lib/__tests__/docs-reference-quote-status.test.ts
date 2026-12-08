@@ -70,7 +70,7 @@ describe("referenceQuoteStatus", () => {
   })
 
   it("classifies every entry of the shipped References pages", () => {
-    const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../packages/debate-help-docs/content/journal")
+    const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../packages/debate-help-docs/content/docs/journal")
     const tally: Record<string, number> = {}
     for (const dir of readdirSync(root)) {
       let source: string
@@ -97,7 +97,7 @@ describe("rehypeCitationCards on a References page", () => {
   const root = mkdtempSync(join(tmpdir(), "reference-status-"))
   afterAll(() => rmSync(root, { recursive: true, force: true }))
 
-  const dir = join(root, "content/journal/synergy-slayer-critiques")
+  const dir = join(root, "content/docs/journal/synergy-slayer-critiques")
   mkdirSync(dir, { recursive: true })
   const file = join(dir, "references.mdx")
   writeFileSync(

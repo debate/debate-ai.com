@@ -2,7 +2,7 @@
  * @file editorial-board.ts
  * @description The Debate Argument Intelligence Journal's editorial board, as
  * data. The Editorial board section of the Call for Papers page
- * (`content/journal/call-for-papers.mdx`, `#editorial-board`) renders `<EditorialBoard />`, which reads {@link EDITORIAL_BOARD}.
+ * (`content/docs/journal/call-for-papers.mdx`, `#editorial-board`) renders `<EditorialBoard />`, which reads {@link EDITORIAL_BOARD}.
  *
  * To add someone, append an entry below; nothing else needs to change. No
  * board has been announced, so the list is empty and the section shows its
