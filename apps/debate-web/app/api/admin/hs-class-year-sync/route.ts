@@ -1,5 +1,6 @@
 /**
- * @fileoverview Admin endpoint behind "Infer debater class years (F/P/J/S)".
+ * @fileoverview Admin endpoint behind "Infer debater class years" (HS and
+ * college; Freshman / Sophomore / Junior / Senior).
  *
  * `GET` — job params and format×season unit progress.
  *

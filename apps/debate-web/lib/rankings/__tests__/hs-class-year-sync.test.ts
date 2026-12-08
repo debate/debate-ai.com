@@ -96,4 +96,45 @@ describe("hs-class-year-sync", () => {
     // Direct finalize with no appearances → 0.
     expect(await finalizeHsClassYearGuesses(db, 2027)).toBe(0);
   });
+
+  it("scans college policy seasons and finalizes Fr/So/Jr/Sr guesses", async () => {
+    const client = createClient({ url: ":memory:" });
+    const db = drizzle(client);
+
+    extinctionFetch.mockImplementation(async (url: string) => {
+      const href = String(url);
+      if (href.includes("/bids/")) return new Response("", { status: 404 });
+      if (href.includes("CollegePolicy2526")) {
+        return new Response(
+          ratingsBody([{ code: "Emory GS: Gallagher & Song", n1: "Pat Gallagher", n2: "Riley Song" }]),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      if (href.includes("CollegePolicy2627")) {
+        return new Response(
+          ratingsBody([{ code: "Emory GS: Gallagher & Song", n1: "Pat Gallagher", n2: "Riley Song" }]),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response("", { status: 404 });
+    });
+
+    await configureHsClassYearSync(db, {
+      formats: ["collegepolicy"],
+      seasons: [2027, 2026],
+    });
+    expect((await getHsClassYearSyncStatus(db)).unitsTotal).toBe(2);
+
+    expect((await runHsClassYearSyncBatch(db)).action).toBe("scanned");
+    expect((await runHsClassYearSyncBatch(db)).action).toBe("scanned");
+    const finished = await runHsClassYearSyncBatch(db);
+    expect(finished.action).toBe("finished");
+    expect(finished.guessesWritten).toBeGreaterThan(0);
+
+    const guesses = await listHsClassYearsForSchool(db, "Emory");
+    const pat = guesses.find((g) => g.debater.includes("Gallagher"));
+    expect(pat?.classYear).toBe("Sophomore"); // first 2026, current 2027
+    expect(pat?.abbrev).toBe("P");
+    expect(pat?.seasons).toEqual(expect.arrayContaining([2026, 2027]));
+  });
 });
