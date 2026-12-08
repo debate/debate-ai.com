@@ -62,10 +62,10 @@ describe("college policy history", () => {
     expect(await loadCollegeHistory(2027)).toEqual([]);
   });
 
-  it("links each season to the page it came from", () => {
-    expect(collegeHistorySourceUrl(2025)).toBe("https://debatedata.weebly.com/2024-25.html");
-    expect(collegeHistorySourceUrl("2015")).toBe("https://debatedata.weebly.com/2014-151.html");
-    expect(collegeHistorySourceUrl(2026)).toBe("https://debatedata.weebly.com/");
+  it("links each season to College Policy rankings for that year", () => {
+    expect(collegeHistorySourceUrl(2025)).toBe("/rank/NDT?season=2025");
+    expect(collegeHistorySourceUrl("2015")).toBe("/rank/NDT?season=2015");
+    expect(collegeHistorySourceUrl(2026)).toBe("/rank/NDT?season=2026");
   });
 
   it("keeps the 2025-26 tournaments and season stats", () => {
