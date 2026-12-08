@@ -332,28 +332,27 @@ describe("the REASON docs workspace", () => {
   });
 });
 
-describe("Research Agents and the Research Workspace", () => {
+describe("Research Agents and Prep Tools", () => {
   const research = SIDEBAR_TOOL_SECTIONS.find((section) => section.id === "research");
 
-  it("lists Research Agents directly above Research Workspace, and no Prep Workspace", () => {
+  it("lists Research Agents directly above Prep Tools, and no Prep Workspace", () => {
     const hrefs = research?.tools.map((tool) => tool.href) ?? [];
     expect(hrefs.indexOf("/research/agents")).toBeGreaterThanOrEqual(0);
     expect(hrefs.indexOf("/research")).toBe(hrefs.indexOf("/research/agents") + 1);
+    expect(research?.tools.find((tool) => tool.href === "/research")?.title).toBe("Prep Tools");
     expect(research?.tools.map((tool) => tool.title)).not.toContain("Prep Workspace");
     expect(hrefs).not.toContain("/practice/prep");
   });
 
-  it("lists Topic Starters and Team Outlines after Shared Cites", () => {
+  it("lists Topic Starters and My Outline after Shared Cites", () => {
     const hrefs = research?.tools.map((tool) => tool.href) ?? [];
     expect(hrefs.indexOf("/vcx27")).toBe(hrefs.indexOf("/research/cards") + 1);
-    expect(hrefs.indexOf("/research/cards?searchOutlines=1")).toBe(hrefs.indexOf("/vcx27") + 1);
+    expect(hrefs.indexOf("/reason-editor")).toBe(hrefs.indexOf("/vcx27") + 1);
     expect(research?.tools.find((tool) => tool.href === "/vcx27")?.title).toBe("Topic Starters");
-    expect(research?.tools.find((tool) => tool.href === "/research/cards?searchOutlines=1")?.title).toBe(
-      "Team Outlines",
-    );
+    expect(research?.tools.find((tool) => tool.href === "/reason-editor")?.title).toBe("My Outline");
   });
 
-  it("keeps the old prep addresses under the Research Workspace row", () => {
+  it("keeps the old prep addresses under the Prep Tools row", () => {
     const row = research?.tools.find((tool) => tool.href === "/research");
     for (const alias of ["/practice/prep", "/practice/briefings", "/practice/strategy", "/practice/opponents", "/practice/judges"]) {
       expect(row?.aliases, alias).toContain(alias);

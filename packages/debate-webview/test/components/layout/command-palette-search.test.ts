@@ -18,7 +18,7 @@ const entry = (href: string, label: string, description: string, group = "Tools"
 })
 
 const ENTRIES = [
-  entry("/research", "Research Workspace", "Topic coverage, the evidence library, and peer review."),
+  entry("/research", "Prep Tools", "Topic coverage, the evidence library, and peer review."),
   entry("/judge", "AI Judge", "Get a decision on a practice round."),
   entry("/timer", "Speech Timer", "Prep and speech timers for every format.", "Rounds", ["Works offline"]),
   entry("/settings", "Settings", "Editor settings including research defaults.", "Go to"),

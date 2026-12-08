@@ -408,16 +408,22 @@ describe("AdminDashboard", () => {
     expect(bodyText()).toContain("Daily users");
     expect(bodyText()).toContain("Guest video watches");
     expect(bodyText()).toContain("Debater Level activity");
-    // Use lastIndexOf: the Users tab description also mentions
-    // "Debater Level activity", which would win a first-match check.
-    const usersBody = section.textContent!;
-    expect(usersBody.lastIndexOf("Daily users")).toBeLessThan(usersBody.lastIndexOf("Guest video watches"));
-    expect(usersBody.lastIndexOf("Guest video watches")).toBeLessThan(
-      usersBody.lastIndexOf("Debater Level activity"),
+    // Card titles only — the Users tab description also mentions Debater Level.
+    const cardTitles = Array.from(
+      section.querySelectorAll('[data-slot="card-title"]'),
+    ).map((el) => el.textContent ?? "");
+    expect(cardTitles.indexOf("Daily users")).toBeLessThan(
+      cardTitles.indexOf("Guest video watches"),
     );
-    expect(usersBody.lastIndexOf("Debater Level activity")).toBeLessThan(
-      usersBody.lastIndexOf("School claims"),
+    expect(cardTitles.indexOf("Guest video watches")).toBeLessThan(
+      cardTitles.indexOf("Debater Level activity"),
     );
+    const debaterTitle = Array.from(
+      section.querySelectorAll('[data-slot="card-title"]'),
+    ).find((el) => el.textContent === "Debater Level activity")!;
+    expect(
+      debaterTitle.compareDocumentPosition(claims) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("shows moderators only the school claims under Users", async () => {

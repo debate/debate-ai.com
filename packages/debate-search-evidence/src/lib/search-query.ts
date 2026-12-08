@@ -182,11 +182,7 @@ export interface CardsSearchLink {
   year?: string | number;
   /** Debate format as the search stores it: `CX`, `PF`, `LD`, `NDT` or `NFA`. */
   event?: string;
-  /** Outlet browse slug (`nytimes`) or host fragment from `/source/…`. */
-  source?: string;
-  /** Source-type aggregation (`books` / `journals` / `news`). */
-  sourceType?: string;
-  /** Open on the Outlines kind toggle (Team Outlines / Recent Outlines). */
+  /** Open on the Outlines kind toggle (Recent Outlines). */
   searchOutlines?: boolean;
 }
 

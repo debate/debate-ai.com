@@ -53,11 +53,12 @@ describe("classifyLecture", () => {
     expect(classifyLecture("2024 Topic Analysis", "")).toBe("Topic Lectures");
   });
 
-  it("routes true beginner overviews to Novice & Introductory", () => {
-    // "Intro to Public Forum" is an event shelf, not Novice — intro-to-[skill]
-    // titles must not flood Novice & Introductory.
+  it("routes format intros to the format shelf, and true beginner overviews to Novice", () => {
+    // "Intro to Public Forum" names the event — Public Forum wins over Novice.
     expect(classifyLecture("Intro to Public Forum", "")).toBe("Public Forum");
-    expect(classifyLecture("What is debate?", "")).toBe("Novice & Introductory");
+    expect(classifyLecture("Intro to Policy Debate", "")).toBe(
+      "Novice & Introductory",
+    );
   });
 
   it("classifies aff and neg strategy lectures", () => {

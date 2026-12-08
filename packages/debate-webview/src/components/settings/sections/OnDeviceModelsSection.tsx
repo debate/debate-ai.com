@@ -33,6 +33,7 @@ import {
   moonshineModelStatus,
   removeMoonshineModel,
 } from "@debate-ai/timer"
+import { HighlightedSettingText } from "../HighlightedSettingText"
 
 interface ModelStatus {
   downloaded: boolean
@@ -141,7 +142,7 @@ function ModelRow({ model }: { model: OnDeviceModel }) {
     <li className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0 space-y-0.5">
         <p className="font-medium text-foreground">{model.name}</p>
-        <p className="text-xs text-muted-foreground">{model.use}</p>
+        <HighlightedSettingText text={model.use} as="p" className="text-xs text-muted-foreground" />
         <p className="text-xs text-muted-foreground" aria-live="polite" data-testid={`model-status-${model.id}`}>
           {statusText}
         </p>
@@ -186,10 +187,11 @@ export function OnDeviceModelsSection() {
         <Cpu className="h-4 w-4" aria-hidden="true" />
         On-device speech models
       </h4>
-      <p className="mb-3 text-xs text-muted-foreground">
-        Each one downloads by itself the first time you use it and stays in this browser after that. Download
-        ahead of a round so it's ready, or remove one to free the space.
-      </p>
+      <HighlightedSettingText
+        text="Each one downloads by itself the first time you use it and stays in this browser after that. Download ahead of a round so it's ready, or remove one to free the space."
+        as="p"
+        className="mb-3 text-xs text-muted-foreground"
+      />
       <ul className="divide-y divide-border text-sm">
         {MODELS.map((model) => (
           <ModelRow key={model.id} model={model} />

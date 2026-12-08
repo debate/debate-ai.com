@@ -92,7 +92,7 @@ describe("GlobalCommandPalette stars", () => {
     act(() => star.click())
     expect(storedFavorites()).toEqual([])
     expect(rows().some((r) => r.getAttribute("data-value") === "fav-/research")).toBe(false)
-    expect(status()).toBe("Removed Research Workspace from favorites")
+    expect(status()).toBe("Removed Prep Tools from favorites")
   })
 
   it("toggles the selected tool with Ctrl-D and keeps the browser's bookmark chord from firing", () => {

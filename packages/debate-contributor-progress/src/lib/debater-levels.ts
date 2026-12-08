@@ -8,7 +8,8 @@
  * Two XP sources stack:
  *
  * - **Activity XP** — every logged activity earns a small, flat amount
- *   (`ACTIVITY_XP`), so any practice moves the bar.
+ *   (`ACTIVITY_XP`; `article_read` scales via `count` from reading difficulty),
+ *   so any practice moves the bar.
  * - **Challenge XP** — `DEBATER_CHALLENGES` are goals like "Cut 5 cards" or
  *   "Redo a rebuttal". Reaching a challenge's target pays its bonus once per
  *   UTC day (daily challenges) or once ever (milestones).
@@ -34,7 +35,8 @@ export type DebaterActivityKind =
   | "challenge_won"
   | "challenge_boost"
   | "video_watched"
-  | "wiki_card_synced";
+  | "wiki_card_synced"
+  | "article_read";
 
 /** Every activity kind, in display order. */
 export const DEBATER_ACTIVITY_KINDS: DebaterActivityKind[] = [
@@ -49,6 +51,7 @@ export const DEBATER_ACTIVITY_KINDS: DebaterActivityKind[] = [
   "challenge_boost",
   "video_watched",
   "wiki_card_synced",
+  "article_read",
 ];
 
 /** Human-readable labels, singular, for logs and buttons. */
@@ -64,6 +67,7 @@ export const DEBATER_ACTIVITY_LABELS: Record<DebaterActivityKind, string> = {
   challenge_boost: "Win-streak boost",
   video_watched: "Watched a video",
   wiki_card_synced: "Wiki cards synced for your team",
+  article_read: "Read an article",
 };
 
 /** Flat XP each single activity earns, before any challenge bonus. */
@@ -84,6 +88,9 @@ export const ACTIVITY_XP: Record<DebaterActivityKind, number> = {
   video_watched: 1,
   // Wiki / openCaselist cards synced for a debate team — one XP per partner grant.
   wiki_card_synced: 1,
+  // Extension reading mode: scroll past 20% of an article, once per URL.
+  // `count` scales with Flesch reading difficulty (1–5) via articleReadXpCount.
+  article_read: 1,
 };
 
 /** Whether a challenge resets every UTC day or pays out once ever. */

@@ -90,8 +90,8 @@ describe("railSectionForPath", () => {
     expect(railSectionForPath("/practice/glossary")).toBe(LEARNING_SECTION_ID);
   });
 
-  it("is in no section on the editor, including a topic starter's /docs address", () => {
-    expect(railSectionForPath("/reason-editor")).toBeNull();
+  it("puts My Outline under Research and leaves topic-starter /docs unclaimed", () => {
+    expect(railSectionForPath("/reason-editor")).toBe("research");
     expect(railSectionForPath("/docs/vcx27/neg/cp")).toBeNull();
     expect(railSectionForPath(null)).toBeNull();
   });
