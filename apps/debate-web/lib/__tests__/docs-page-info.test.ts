@@ -72,24 +72,29 @@ describe("pageStats", () => {
 
 describe("pageInfoRows", () => {
   const stats = pageStats(SAMPLE, [{ depth: 2 }])
+  const byLabel = (rows: ReturnType<typeof pageInfoRows>) =>
+    Object.fromEntries(rows.map((row) => [row.label, row]))
 
   it("always shows words and reading time, skips zero counts, and shows highlighted words only when asked", () => {
-    const rows = Object.fromEntries(pageInfoRows({ stats }))
-    expect(rows.Words).toBe("35")
-    expect(rows["Reading time"]).toBe("1 min")
-    expect(rows.Headings).toBe("1")
+    const rows = byLabel(pageInfoRows({ stats }))
+    expect(rows.Words?.value).toBe("0.0k")
+    expect(rows.Words?.amount).toBe(35)
+    expect(rows.Characters?.value).toMatch(/^\d+\.\dk$/)
+    expect(rows["Reading time"]?.value).toBe("1 min")
+    expect(rows.Headings?.value).toBe("1")
     expect(rows["Words highlighted"]).toBeUndefined()
     expect(rows["Highlighted read time"]).toBeUndefined()
     expect(rows).not.toHaveProperty("Highlights")
-    const withHighlights = Object.fromEntries(pageInfoRows({ stats, showHighlights: true }))
-    expect(withHighlights["Words highlighted"]).toBe("4")
-    expect(withHighlights["Highlighted read time"]).toBe("1 min")
-    expect(Object.fromEntries(pageInfoRows({ stats: pageStats("One word") }))).not.toHaveProperty("Links")
+    const withHighlights = byLabel(pageInfoRows({ stats, showHighlights: true }))
+    expect(withHighlights["Words highlighted"]?.value).toBe("4")
+    expect(withHighlights["Highlighted read time"]?.value).toBe("1 min")
+    expect(byLabel(pageInfoRows({ stats: pageStats("One word") }))).not.toHaveProperty("Links")
   })
 
-  it("adds the last-updated date when known", () => {
-    const rows = Object.fromEntries(pageInfoRows({ stats, lastUpdated: "2026-11-23T12:00:00.000Z" }))
-    expect(rows["Last updated"]).toBe("Nov 23, 2026")
+  it("adds the last-updated date when known, without a comparison bar", () => {
+    const rows = byLabel(pageInfoRows({ stats, lastUpdated: "2026-11-23T12:00:00.000Z" }))
+    expect(rows["Last updated"]?.value).toBe("Nov 23, 2026")
+    expect(rows["Last updated"]?.amount).toBeUndefined()
   })
 })
 
