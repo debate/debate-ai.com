@@ -183,7 +183,7 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
       // redirect to them.
       {
         href: "/research",
-        title: "Research Workspace",
+        title: "Prep Tools",
         icon: Search,
         aliases: [
           "/research/team",
