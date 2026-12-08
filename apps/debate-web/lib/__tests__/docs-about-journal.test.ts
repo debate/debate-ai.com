@@ -203,11 +203,16 @@ describe("Call for Papers page", () => {
     expect(cfp.indexOf("| Volume | 1 (2027) |")).toBeLessThan(cfp.indexOf("Topics of interest"))
   })
 
-  it("frames every tournament as a call for papers, with record and final rounds automatically qualified", () => {
+  it("frames every tournament as a call for papers, with GOAT and Liked videos automatically qualified", () => {
     const cfp = section(page, "Call for Papers")
     expect(frontmatter(page, "description")).toMatch(/every debate tournament is a call for papers/i)
+    expect(frontmatter(page, "description")).toMatch(/GOAT or Like status/)
     expect(cfp).toContain("==Every debate tournament is a call for papers.==")
-    expect(cfp).toMatch(/^### Your record and final rounds are automatically qualified$/m)
+    expect(cfp).toMatch(/^### GOAT and Liked videos are automatically qualified$/m)
+    expect(cfp).toMatch(/What you did \| What is automatically qualified/)
+    expect(cfp).toMatch(/A round video earns GOAT status/)
+    expect(cfp).toMatch(/A round video earns Like status/)
+    expect(cfp).toMatch(/fold into the same GOAT or Like standard/)
     expect(cfp).toMatch(/affirmative or the negative/)
     expect(cfp).toMatch(/\*\*Affirmative arguments\*\*/)
     expect(cfp).toMatch(/\*\*Negative arguments\*\*/)
@@ -216,16 +221,17 @@ describe("Call for Papers page", () => {
     expect(cfp).not.toMatch(/see \[Fees\]\(#fees\)/)
   })
 
-  it("describes the editorial process as the most advanced and competitive, tied to the tournament framing", () => {
+  it("describes the editorial process as the world's most competitive, tied to the tournament framing", () => {
     const intro = section(page, "Call for Papers")
     const review = section(page, "Peer review")
     for (const text of [intro, review]) {
-      expect(text).toMatch(/most advanced and competitive in the known world/)
+      expect(text).toMatch(/world's most competitive peer-review process/)
       expect(text).toMatch(/best judges and peers/)
       expect(text).toMatch(/all known literature/)
     }
     expect(intro).toMatch(/round after round/)
     expect(review).toMatch(/full body of known literature/)
+    expect(review).toMatch(/GOAT or Liked round video/)
   })
 
   it("links its own sections by same-page anchor, never by /journal#anchor", () => {
