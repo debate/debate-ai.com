@@ -32,6 +32,7 @@ for (const name of [
   "SchoolArtSection",
   "PrivacySettingsSection",
   "McpServerSection",
+  "CoachingStylesSection",
 ]) {
   vi.doMock(`../../../src/components/settings/sections/${name}`, () => ({ [name]: () => <div data-testid={name} /> }))
 }

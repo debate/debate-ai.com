@@ -488,10 +488,11 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
                 <SettingsGroup id="settings-api" title="API & MCP server">
                   <McpServerSection signedIn={Boolean(user)} />
                 </SettingsGroup>
-                <SettingsGroup id="settings-ai-key" title="Your AI key">
-                  <OwnAiKeySection />
-                </SettingsGroup>
-                <SettingsGroup id="settings-subscription" title="Subscription">
+              <SettingsGroup id="settings-ai-key" title="Your AI key">
+                <OwnAiKeySection />
+              </SettingsGroup>
+              <CoachingStylesSection />
+              <SettingsGroup id="settings-subscription" title="Subscription">
                   <div id="settings-upgrade" style={{ scrollMarginTop: 12 }}>
                     <Button onClick={() => void openSubscriptionDialog()}>
                       Upgrade subscription
