@@ -230,6 +230,7 @@ describe("Call for Papers page", () => {
       expect(text).toMatch(/all known literature/)
     }
     expect(intro).toMatch(/round after round/)
+    expect(review).toMatch(/Judges and peers/)
     expect(review).toMatch(/full body of known literature/)
     expect(review).toMatch(/GOAT or Liked round video/)
   })

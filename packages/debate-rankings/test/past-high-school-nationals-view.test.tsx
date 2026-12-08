@@ -21,7 +21,11 @@ describe("PastHighSchoolTeamView", () => {
     );
     const text = mounted.container.textContent ?? "";
     expect(text).toContain("National finishes");
-    expect(text).toContain("1989");
+    expect(text).toContain("Season");
+    expect(text).toContain("1988–89");
     expect(text).not.toContain("Past seasons");
+    // Season labels replace bare calendar years in the National finishes table.
+    const yearCells = [...mounted.container.querySelectorAll("td")].map((td) => td.textContent ?? "");
+    expect(yearCells.some((cell) => cell === "1989")).toBe(false);
   });
 });

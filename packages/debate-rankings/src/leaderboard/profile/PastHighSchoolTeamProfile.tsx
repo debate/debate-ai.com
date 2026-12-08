@@ -252,7 +252,7 @@ function NationalsFinishes({ rows, schoolHref: href }: { rows: readonly National
         <Table className="text-sm">
           <TableHeader className="bg-muted/50">
             <TableRow>
-              <TableHead>Year</TableHead>
+              <TableHead>Season</TableHead>
               <TableHead>Tournament</TableHead>
               <TableHead>Event</TableHead>
               <TableHead>Finish</TableHead>
@@ -262,7 +262,7 @@ function NationalsFinishes({ rows, schoolHref: href }: { rows: readonly National
           <TableBody>
             {rows.map((row, i) => (
               <TableRow key={`${row.tournament}-${row.year}-${row.event}-${row.label}-${i}`}>
-                <TableCell className="tabular-nums">{row.year}</TableCell>
+                <TableCell className="tabular-nums">{seasonLabel(row.year)}</TableCell>
                 <TableCell>{row.tournament}</TableCell>
                 <TableCell>{row.event}</TableCell>
                 <TableCell>

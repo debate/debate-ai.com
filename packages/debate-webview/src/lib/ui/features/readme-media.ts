@@ -86,7 +86,7 @@ export const README_BADGE_ROWS: ReadmeBadge[][] = [
     },
     {
       href: "https://debate-ai.com/docs/dev",
-      src: "https://img.shields.io/badge/Dev_docs-1F2937?logo=ReadTheDocs&logoColor=white",
+      src: "https://img.shields.io/badge/Dev_Docs-1F2937?logo=ReadTheDocs&logoColor=red",
       alt: "Developer docs",
     },
     {

@@ -31,6 +31,8 @@ const REPO_ROOT = resolve(APP_ROOT, "..", "..")
 const DOCS_ROOT = join(REPO_ROOT, "packages", "debate-help-docs", "content", "docs")
 /** The Journal of Argument Intelligence's pages, served at `/journal` rather than under `/docs`. */
 const JOURNAL_ROOT = join(REPO_ROOT, "packages", "debate-help-docs", "content", "docs", "journal")
+/** Unlisted developer docs, served at `/docs/dev` from `packages/debate-help-docs/dev-docs`. */
+const DEV_DOCS_ROOT = join(REPO_ROOT, "packages", "debate-help-docs", "dev-docs")
 
 /** Every `.mdx`/`.md` file under `dir`, found by walking the directory tree. */
 function findDocFiles(dir: string): string[] {
@@ -80,6 +82,11 @@ function resolveDocLink(fromFile: string, target: string): string {
   const withoutAnchor = target.split("#")[0]
   if (withoutAnchor.startsWith("/journal/")) {
     return join(JOURNAL_ROOT, withoutAnchor.slice("/journal/".length))
+  }
+  // `/docs/dev` is a separate Fumadocs tree under `dev-docs/`, not `content/docs/dev`.
+  if (withoutAnchor === "/docs/dev" || withoutAnchor.startsWith("/docs/dev/")) {
+    const rest = withoutAnchor === "/docs/dev" ? "" : withoutAnchor.slice("/docs/dev/".length)
+    return rest ? join(DEV_DOCS_ROOT, rest) : join(DEV_DOCS_ROOT, "index")
   }
   if (withoutAnchor.startsWith("/docs/")) {
     return join(DOCS_ROOT, withoutAnchor.slice("/docs/".length))
