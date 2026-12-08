@@ -46,9 +46,9 @@ doesn't have: the React shell, menu bar, sync clients). See the README's
   new element in upstream's `index.html` must be copied into
   `react/ribbon-template.ts`; `test/engine-boot.test.ts` catches it and also
   checks every toolbar button is wired.
-- The toolbar is upstream's single left↔right scrolling strip. Don't page it
-  into tabs or split it into sections; commands without a button belong in
-  the dropdown `MenuBar` above it.
+- The toolbar is upstream's left↔right scrolling strip laid out as two
+  compact rows (style/mark grids spanning both). Don't page it into tabs;
+  commands without a button belong in the dropdown `MenuBar` above it.
 
 ## What must not regress
 
