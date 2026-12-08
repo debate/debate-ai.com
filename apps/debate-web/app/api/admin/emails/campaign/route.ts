@@ -130,7 +130,10 @@ export async function POST(req: NextRequest) {
     const binding = getCloudflareEmailBinding();
     if (!binding) {
       return NextResponse.json(
-        { error: "This Worker has no EMAIL send_email binding. Declare it in wrangler.jsonc to send through Cloudflare." },
+        {
+          error:
+            "The Cloudflare provider needs the Worker's EMAIL send_email binding (see wrangler.jsonc). Open Admin → Emails → Cloudflare Worker for the live checklist, then redeploy debate-ai-com and d-ebate-app.",
+        },
         { status: 503 },
       );
     }

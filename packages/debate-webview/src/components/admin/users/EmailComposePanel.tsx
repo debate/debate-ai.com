@@ -75,12 +75,14 @@ type CloudflareDebugState =
 function StepBadge({ status }: { status: CloudflareEmailStatus["steps"][number]["status"] }) {
   if (status === "ok") return <Badge variant="secondary">Done</Badge>;
   if (status === "missing") return <Badge variant="destructive">Missing</Badge>;
+  if (status === "failed") return <Badge variant="destructive">Failed</Badge>;
+  if (status === "unknown") return <Badge variant="outline">Not tested</Badge>;
   return <Badge variant="outline">Manual</Badge>;
 }
 
 /**
  * Live checklist for the Cloudflare Worker email provider: binding presence,
- * From address, setup steps, and a one-off test send through EMAIL.send.
+ * From address, domain readiness, and a one-off test send through EMAIL.send.
  */
 function CloudflareEmailDebug({
   onBindingChange,
@@ -92,6 +94,8 @@ function CloudflareEmailDebug({
   const [attempt, setAttempt] = useState(0);
   const [probing, setProbing] = useState(false);
   const [probeMessage, setProbeMessage] = useState<string | null>(null);
+  const [probeFix, setProbeFix] = useState<string | null>(null);
+  const [probeDocsUrl, setProbeDocsUrl] = useState<string | null>(null);
   const latest = useRef(0);
 
   useEffect(() => {
@@ -99,6 +103,8 @@ function CloudflareEmailDebug({
     const controller = new AbortController();
     setState({ status: "loading" });
     setProbeMessage(null);
+    setProbeFix(null);
+    setProbeDocsUrl(null);
     fetchCloudflareEmailStatus(controller.signal).then(
       (connection) => {
         if (request === latest.current) setState({ status: "ready", connection });
@@ -122,6 +128,8 @@ function CloudflareEmailDebug({
   const sendProbe = async () => {
     setProbing(true);
     setProbeMessage(null);
+    setProbeFix(null);
+    setProbeDocsUrl(null);
     try {
       const result = await sendCloudflareEmailProbe();
       setProbeMessage(
@@ -129,9 +137,27 @@ function CloudflareEmailDebug({
           ? `Sent a test to ${result.to} (messageId ${result.messageId}).`
           : `Sent a test to ${result.to}.`,
       );
+      if (result.steps?.length) {
+        setState((current) =>
+          current.status === "ready" ? { status: "ready", connection: { ...current.connection, steps: result.steps, ready: true } } : current,
+        );
+      }
       onBindingChange?.();
     } catch (error) {
-      setProbeMessage(error instanceof Error ? error.message : "The Cloudflare test send failed.");
+      const failed = error as Error & {
+        fix?: string;
+        docsUrl?: string;
+        steps?: CloudflareEmailStatus["steps"];
+        code?: string;
+      };
+      setProbeMessage(failed instanceof Error ? failed.message : "The Cloudflare test send failed.");
+      setProbeFix(typeof failed.fix === "string" ? failed.fix : null);
+      setProbeDocsUrl(typeof failed.docsUrl === "string" ? failed.docsUrl : null);
+      if (failed.steps?.length) {
+        setState((current) =>
+          current.status === "ready" ? { status: "ready", connection: { ...current.connection, steps: failed.steps! } } : current,
+        );
+      }
     } finally {
       setProbing(false);
     }
@@ -165,11 +191,18 @@ function CloudflareEmailDebug({
       )}
       {state.status === "ready" && (
         <>
+          {!state.connection.ready && (
+            <p className="text-destructive" role="alert">
+              The Cloudflare provider needs the Worker&apos;s EMAIL send_email binding (see wrangler.jsonc).
+            </p>
+          )}
           <ul className="flex flex-col gap-2">
             <li className="flex flex-wrap items-center gap-2">
               <code>{state.connection.binding.name}</code> send_email binding
               {state.connection.binding.status === "bound" ? (
                 <Badge variant="secondary">Bound</Badge>
+              ) : state.connection.binding.status === "invalid" ? (
+                <Badge variant="destructive">Invalid</Badge>
               ) : (
                 <Badge variant="destructive">Missing</Badge>
               )}
@@ -177,6 +210,7 @@ function CloudflareEmailDebug({
             <li className="flex flex-wrap items-center gap-2">
               <span>From</span>
               <Badge variant="outline">{state.connection.from.display}</Badge>
+              <span className="text-muted-foreground text-xs">domain {state.connection.from.domain}</span>
             </li>
             {state.connection.steps.map((step) => (
               <li key={step.id} className="flex flex-col gap-1">
@@ -185,13 +219,41 @@ function CloudflareEmailDebug({
                   <StepBadge status={step.status} />
                 </div>
                 <p className="text-muted-foreground text-xs">{step.detail}</p>
+                {step.status !== "ok" && step.fix && <p className="text-xs">{step.fix}</p>}
+                {step.status !== "ok" && step.docsUrl && (
+                  <a className="text-xs underline" href={step.docsUrl} target="_blank" rel="noreferrer">
+                    Open setup docs
+                  </a>
+                )}
               </li>
             ))}
           </ul>
           <p className="text-muted-foreground text-xs">{state.connection.workerHint}</p>
+          <p className="text-muted-foreground text-xs">
+            Dashboard:{" "}
+            <a className="underline" href={state.connection.dashboard.emailSending} target="_blank" rel="noreferrer">
+              Email Sending
+            </a>
+            {" · "}
+            <a className="underline" href={state.connection.dashboard.destinationAddresses} target="_blank" rel="noreferrer">
+              Destination addresses
+            </a>
+          </p>
         </>
       )}
-      {probeMessage && <p className="text-muted-foreground text-sm">{probeMessage}</p>}
+      {probeMessage && (
+        <div className="flex flex-col gap-1">
+          <p className={probeFix ? "text-destructive text-sm" : "text-muted-foreground text-sm"} role={probeFix ? "alert" : undefined}>
+            {probeMessage}
+          </p>
+          {probeFix && <p className="text-sm">{probeFix}</p>}
+          {probeDocsUrl && (
+            <a className="text-xs underline" href={probeDocsUrl} target="_blank" rel="noreferrer">
+              Open fix docs
+            </a>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -117,30 +117,65 @@ describe("EmailComposePanel", () => {
   const list = { id: "l1", name: "Coaches", count: 3 };
 
   const cloudflareStatus = {
-    binding: { name: "EMAIL", status: "missing" as const },
-    from: { address: "support@debate-ai.com", display: "Debate AI <support@debate-ai.com>" },
+    binding: {
+      name: "EMAIL",
+      status: "missing" as const,
+      hasSend: false,
+      contextPresent: true,
+    },
+    from: {
+      address: "support@debate-ai.com",
+      display: "Debate AI <support@debate-ai.com>",
+      domain: "debate-ai.com",
+    },
     ready: false,
     steps: [
+      {
+        id: "worker-context" as const,
+        label: "Worker request context",
+        detail: "This request is running inside the Worker with an env object.",
+        status: "ok" as const,
+      },
+      {
+        id: "binding-present" as const,
+        label: "EMAIL binding present on this Worker",
+        detail: "The Cloudflare provider needs the Worker's EMAIL send_email binding (see wrangler.jsonc).",
+        status: "missing" as const,
+        fix: "Redeploy with send_email in wrangler.jsonc.",
+      },
+      {
+        id: "binding-send" as const,
+        label: "EMAIL.send() is callable",
+        detail: "Skipped until the EMAIL binding is present.",
+        status: "missing" as const,
+      },
+      {
+        id: "from-address" as const,
+        label: "Campaign From address",
+        detail: "Campaigns use Debate AI <support@debate-ai.com>.",
+        status: "ok" as const,
+      },
       {
         id: "onboard-domain" as const,
         label: "Onboard the sending domain",
         detail: "In the Cloudflare dashboard open Email Service → Onboard domain.",
         status: "manual" as const,
+        docsUrl: "https://dash.cloudflare.com/?to=/:account/email-service/sending",
       },
       {
-        id: "wrangler-binding" as const,
-        label: "Declare the EMAIL send_email binding",
-        detail: 'wrangler.jsonc needs `send_email: [{ "name": "EMAIL" }]`.',
-        status: "missing" as const,
-      },
-      {
-        id: "redeploy" as const,
-        label: "Redeploy this Worker",
-        detail: "Redeploy so the binding is live.",
+        id: "test-send" as const,
+        label: "Send a test email through EMAIL",
+        detail: "Use Send test to me after the binding is live.",
         status: "missing" as const,
       },
     ],
     workerHint: "Set the EMAIL binding on the Worker that handles this hostname.",
+    dashboard: {
+      emailSending: "https://dash.cloudflare.com/?to=/:account/email-service/sending",
+      destinationAddresses: "https://dash.cloudflare.com/?to=/:account/email/routing/addresses",
+      docsSendBindings: "https://developers.cloudflare.com/email-service/configuration/send-bindings/",
+      docsWorkersApi: "https://developers.cloudflare.com/email-service/api/send-emails/workers-api/",
+    },
   };
 
   function routes(sendBatch: (call: { body: unknown }) => unknown) {
@@ -255,6 +290,8 @@ describe("EmailComposePanel", () => {
     expect(bodyText()).toContain("EMAIL send_email binding");
     expect(bodyText()).toContain("Cloudflare email setup");
     expect(bodyText()).toContain("Onboard the sending domain");
+    expect(bodyText()).toContain("EMAIL.send() is callable");
+    expect(bodyText()).toContain("Email Sending");
     expect(button("Send test to me").disabled).toBe(true);
     change(field("Provider"), "resend");
     expect(button("Review and send").disabled).toBe(false);
@@ -277,10 +314,14 @@ describe("EmailComposePanel", () => {
           bound
             ? {
                 ...cloudflareStatus,
-                binding: { name: "EMAIL", status: "bound" },
+                binding: { name: "EMAIL", status: "bound" as const, hasSend: true, contextPresent: true },
                 ready: true,
                 steps: cloudflareStatus.steps.map((step) =>
-                  step.id === "onboard-domain" ? step : { ...step, status: "ok" as const },
+                  step.id === "onboard-domain"
+                    ? step
+                    : step.id === "test-send"
+                      ? { ...step, status: "unknown" as const }
+                      : { ...step, status: "ok" as const },
                 ),
               }
             : cloudflareStatus,

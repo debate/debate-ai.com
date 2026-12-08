@@ -64,6 +64,7 @@ through the Cloudflare API and rebuilds from GitHub, so a change needs no dashbo
 | `AUTH_LINKEDIN_ID` / `AUTH_LINKEDIN_SECRET` | "Sign in with LinkedIn". | same | Optional |
 | `RESEND_API_KEY` | Sends magic-link and verification email, round invitations and moderator invites through Resend. Admin → Emails sends to saved lists with this secret. | `lib/auth/index.ts`, `app/api/rounds/invite/route.ts`, `app/api/admin/moderators/route.ts`, `lib/emails/settings.ts` | Required for email sign-in and invites. |
 | `AUTH_RESEND_KEY` | Alias read when `RESEND_API_KEY` is unset. | same | Optional |
+| `EMAIL` (Worker binding, not a secret) | Cloudflare Email Service `send_email` binding used by Admin → Emails → **Cloudflare Worker**. Declared in `apps/debate-web/wrangler.jsonc` as `send_email: [{ "name": "EMAIL" }]`. | `lib/emails/campaign.ts` | Must be live on both `debate-ai-com` and `d-ebate-app`. Onboard `debate-ai.com` under **Email Service → Email Sending** (SPF/DKIM/DMARC) before arbitrary recipients work; until then, verify destination addresses under Email Routing. Admin → Emails walks binding → domain → test send. |
 
 ## AI providers
 

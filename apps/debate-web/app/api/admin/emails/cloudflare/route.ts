@@ -5,12 +5,14 @@ import { getCloudflareEmailStatus, probeCloudflareEmail } from "@/lib/emails/cam
 /**
  * Admin debug for the Cloudflare Worker email provider — admins only.
  *
- * GET — `{ binding, from, ready, steps, workerHint }`: whether this Worker has
- *   the `EMAIL` send_email binding and a short setup checklist. Never returns
- *   secrets; does not call Email Service.
+ * GET — `{ binding, from, ready, steps, workerHint, dashboard }`: whether this
+ *   Worker has the `EMAIL` send_email binding and a step-by-step setup
+ *   checklist (context → binding → send() → From → domain → test send). Never
+ *   returns secrets; does not call Email Service.
  * POST — sends a one-line diagnostic message through the binding to the
  *   signed-in admin (or `{ to }` when provided) so an admin can verify the
- *   domain is onboarded. Returns `{ ok, to, messageId? }` or `{ error }`.
+ *   domain is onboarded. Returns `{ ok, to, messageId?, steps }` or
+ *   `{ error, kind, fix, code?, docsUrl?, steps }`.
  */
 const noStore = { "Cache-Control": "private, no-store" };
 
@@ -33,7 +35,23 @@ export async function POST(req: NextRequest) {
 
   const result = await probeCloudflareEmail(to);
   if (!result.ok) {
-    return NextResponse.json({ error: result.error }, { status: result.error.includes("no EMAIL") ? 503 : 502 });
+    const status =
+      result.kind === "binding-missing" || result.kind === "binding-invalid"
+        ? 503
+        : result.kind === "rate-limited"
+          ? 429
+          : 502;
+    return NextResponse.json(
+      {
+        error: result.error,
+        kind: result.kind,
+        code: result.code,
+        fix: result.fix,
+        docsUrl: result.docsUrl,
+        steps: result.steps,
+      },
+      { status, headers: noStore },
+    );
   }
   return NextResponse.json(result, { headers: noStore });
 }
