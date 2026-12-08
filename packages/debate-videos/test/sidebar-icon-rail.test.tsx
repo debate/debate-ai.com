@@ -240,7 +240,7 @@ describe("SidebarIconRail active section", () => {
     expect(LEARNING_SECTION_ID).toBe("learning");
   });
 
-  it("highlights Research on My Outline (/reason-editor)", async () => {
+  it("highlights Research on My Outlines (/reason-editor)", async () => {
     nav.pathname = "/reason-editor";
     const container = await render();
     expect(button(container, "Research").getAttribute("aria-current")).toBe("true");

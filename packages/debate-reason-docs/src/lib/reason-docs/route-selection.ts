@@ -53,13 +53,21 @@ export function paramForKind(kind: ReasonDocsSelection["kind"]): "doc" | "topic"
   return kind === "document" ? "doc" : "topic"
 }
 
+/** True on `/reason-editor` and named files under it — the Research sidebar's
+ *  My Outlines destination — not topic-starter or `/<username>/…` addresses. */
+export function isReasonEditorPathname(pathname: string | null | undefined): boolean {
+  if (!pathname) return false
+  const path = (pathname.split("?")[0]?.split("#")[0] ?? "").replace(/\/+$/, "")
+  return path === REASON_EDITOR_ROUTE || path.startsWith(`${REASON_EDITOR_ROUTE}/`)
+}
+
 /** True on `/reason-editor`, on the named-document paths below it, and on a
  *  topic starter's `/<topic code>/...` address (`./topic-doc-paths`),
  *  which `next.config.mjs` rewrites onto the same page. */
 export function isEditorPathname(pathname: string | null | undefined): boolean {
   if (!pathname) return false
   const path = (pathname.split("?")[0]?.split("#")[0] ?? "").replace(/\/+$/, "")
-  if (path === REASON_EDITOR_ROUTE || path.startsWith(`${REASON_EDITOR_ROUTE}/`)) return true
+  if (isReasonEditorPathname(path)) return true
   if (parseTopicDocsPath(path) != null) return true
   return isPersonalDocPath(path)
 }

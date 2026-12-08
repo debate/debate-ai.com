@@ -109,17 +109,18 @@ describe("APP_FEATURES", () => {
     expect(APP_FEATURES.find((feature) => feature.id === id)?.doc).toBe(doc);
   });
 
-  it("lists Topic Starters under Evidence & Research and omits Team Outlines / My Outline", () => {
+  it("lists Topic Starters under Evidence & Research and omits Team Outlines / My Outlines", () => {
     const topicStarters = APP_FEATURES.find((feature) => feature.id === "topic-starters");
     expect(topicStarters).toMatchObject({
       title: "Topic Starters",
       href: "/vcx27",
       category: "evidence",
     });
-    // My Outline is Research-sidebar only (`/reason-editor`); Reason Editor
+    // My Outlines is Research-sidebar only (`/reason-editor`); Reason Editor
     // already owns that route under Documents.
     expect(APP_FEATURES.find((feature) => feature.id === "team-outlines")).toBeUndefined();
     expect(APP_FEATURES.find((feature) => feature.id === "my-outline")).toBeUndefined();
+    expect(APP_FEATURES.find((feature) => feature.id === "my-outlines")).toBeUndefined();
     const evidence = buildFeatureSections(APP_FEATURES).find((section) => section.category === "evidence")!;
     expect(evidence.entries[0]?.id).toBe("topic-starters");
   });

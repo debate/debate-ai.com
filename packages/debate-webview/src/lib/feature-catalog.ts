@@ -186,7 +186,7 @@ export const APP_FEATURES: FeatureEntry[] = [
     category: "evidence",
     tags: ["topic starters", "outlines", "caselist", "vcx27"],
   },
-  // My Outline lives only in the Research sidebar (`/reason-editor`) — the
+  // My Outlines lives only in the Research sidebar (`/reason-editor`) — the
   // same personal-files destination as Reason Editor under Documents, so a
   // second FeaturesPanel row would collide on the unique-route rule.
   {

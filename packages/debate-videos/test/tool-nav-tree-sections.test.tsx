@@ -98,14 +98,14 @@ describe("ToolNavTree sectionIds", () => {
     expect(html).toContain("Shared Cites");
   });
 
-  it("lists My Outline at /reason-editor but not a Debate Docs row under Research", () => {
-    // My Outline deep-links into personal files (`/reason-editor`). Debate
+  it("lists My Outlines at /reason-editor but not a Debate Docs row under Research", () => {
+    // My Outlines deep-links into personal files (`/reason-editor`). Debate
     // Docs used to restate the dock's Docs button under Research and was
     // removed; that label must stay gone. Routes keep their sidebars — see
     // `sidebar-routes`' `EXTRA_SIDEBAR_HREFS` and `APP_DOCK_LINKS`.
     for (const html of [render({}), render({ sectionIds: [RESEARCH_SECTION_ID] })]) {
       expect(html).toContain('href="/reason-editor"');
-      expect(html).toContain(">My Outline<");
+      expect(html).toContain(">My Outlines<");
       expect(html).not.toContain(">Debate Docs<");
       expect(html).not.toContain(">Reason Editor<");
     }
@@ -225,7 +225,7 @@ describe("Learning links", () => {
 });
 
 describe("the Research section", () => {
-  it("lists Topic Starters and My Outline after Shared Cites, then Coach Workspace and News & Forums", async () => {
+  it("lists Topic Starters and My Outlines after Shared Cites, then Coach Workspace and News & Forums", async () => {
     const { SIDEBAR_TOOL_SECTIONS, RESEARCH_SECTION_ID } = await import(
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );
@@ -235,7 +235,7 @@ describe("the Research section", () => {
       ["/research", "Prep Tools"],
       ["/research/cards", "Shared Cites"],
       ["/vcx27", "Topic Starters"],
-      ["/reason-editor", "My Outline"],
+      ["/reason-editor", "My Outlines"],
       ["/coaching", "Coach Workspace"],
       ["/news", "News & Forums"],
     ]);

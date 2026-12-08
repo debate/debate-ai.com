@@ -63,7 +63,7 @@ const FEATURES_EXCLUDE_FROM_TOOLS = new Set(["/coaching?section=laptopless", "/c
  * links such as the browser extension's `?checkUrl=`).
  *
  * `/vcx27` is a Research sidebar / FeaturesPanel deep-link into the Topic
- * Starters catalogue — not a separate tool on `/tools`. (My Outline uses
+ * Starters catalogue — not a separate tool on `/tools`. (My Outlines uses
  * `/reason-editor`, which is already on `/tools` as Reason Editor.)
  */
 const TOOLS_EXCLUDE_FROM_FEATURES = new Set([

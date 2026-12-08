@@ -344,12 +344,12 @@ describe("Research Agents and Prep Tools", () => {
     expect(hrefs).not.toContain("/practice/prep");
   });
 
-  it("lists Topic Starters and My Outline after Shared Cites", () => {
+  it("lists Topic Starters and My Outlines after Shared Cites", () => {
     const hrefs = research?.tools.map((tool) => tool.href) ?? [];
     expect(hrefs.indexOf("/vcx27")).toBe(hrefs.indexOf("/research/cards") + 1);
     expect(hrefs.indexOf("/reason-editor")).toBe(hrefs.indexOf("/vcx27") + 1);
     expect(research?.tools.find((tool) => tool.href === "/vcx27")?.title).toBe("Topic Starters");
-    expect(research?.tools.find((tool) => tool.href === "/reason-editor")?.title).toBe("My Outline");
+    expect(research?.tools.find((tool) => tool.href === "/reason-editor")?.title).toBe("My Outlines");
   });
 
   it("keeps the old prep addresses under the Prep Tools row", () => {
