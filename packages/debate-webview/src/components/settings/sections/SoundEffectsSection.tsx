@@ -34,6 +34,7 @@ import {
   type SoundEffectLevel,
 } from "@debate-ai/timer"
 import { describeToolStorage } from "../../../lib/tools/tool-storage"
+import { HighlightedSettingText } from "../HighlightedSettingText"
 
 /** The same "where it's saved" line the tool storage list prints for a synced tool. */
 const SYNC_NOTE = describeToolStorage({ kind: "synced", collections: ["soundEffectLevel"] })
@@ -122,8 +123,10 @@ export function SoundEffectsSection() {
             </SelectContent>
           </Select>
         </div>
-        <p className="text-xs text-muted-foreground">{selected?.description}</p>
-        <p className="text-xs text-muted-foreground">{SYNC_NOTE}</p>
+        {selected?.description ? (
+          <HighlightedSettingText text={selected.description} as="p" className="text-xs text-muted-foreground" />
+        ) : null}
+        <HighlightedSettingText text={SYNC_NOTE} as="p" className="text-xs text-muted-foreground" />
       </div>
     </section>
   )
