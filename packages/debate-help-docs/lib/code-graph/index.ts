@@ -39,7 +39,11 @@ const SKIP_CODE_GRAPH = new Set([
   // Vendored CardMirror (`@debate-ai/cardmirror`); graphs live under debate-editor.
   "debate-editor-cm",
   "debate-rankings-sync-data",
+  // Vendored Tabroom API subset (`@debate-ai/tabroom`); formerly debate-tournaments-tabroom.
+  "debate-tabroom",
   "debate-tournaments-tabroom",
+  // Vendored Kuest prediction-market engine; graphs live under debate-predictions.
+  "kuest-prediction-market",
 ]);
 
 /** A package the dev docs draw a code graph for. */

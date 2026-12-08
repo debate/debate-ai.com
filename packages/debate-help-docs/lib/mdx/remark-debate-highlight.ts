@@ -42,7 +42,7 @@ export const SYNERGY_SLAYER_DIVERSITY_DIR = 'journal/synergy-slayer-diversity-ac
 export const COLLECTIVE_CONSCIOUSNESS_DIR = 'journal/debate-ai-collective-consciousness/';
 
 /**
- * The same two papers under the folder names they now have in `content/journal`
+ * The same two papers under the folder names they now have in `content/docs/journal`
  * (renamed in a044aeb4c). Both spellings are listed until the rename settles.
  */
 export const SYNERGY_SLAYER_ACTIVISM_DIR = 'journal/synergy-slayer-activism/';

@@ -240,7 +240,7 @@ describe("Call for Papers page", () => {
 
 describe("Volume 1 paper card badges", () => {
   const page = read("index.mdx")
-  const cards = [...page.matchAll(/<Card\n([\s\S]*?)\n  <\/Card>/g)].map((m) => m[1]!)
+  const cards = [...page.matchAll(/<JournalPaperCard\n([\s\S]*?)\n  <\/JournalPaperCard>/g)].map((m) => m[1]!)
 
   const badge = (card: string, kind: "volume" | "published" | "pages" | "words" | "references") =>
     card.match(new RegExp(`<span className="journal-badge" data-badge="${kind}">([^<]+)</span>`))?.[1]

@@ -29,7 +29,7 @@ export function withBasePath(path: string): string {
 }
 
 /**
- * URL prefix of the Debate AI Journal (`content/journal/`), served by the web
+ * URL prefix of the Debate AI Journal (`content/docs/journal/`), served by the web
  * app at `app/journal`. It lives in the docs page tree but not under `/docs`.
  */
 export const JOURNAL_BASE_PATH = '/journal';

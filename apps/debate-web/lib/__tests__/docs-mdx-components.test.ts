@@ -56,7 +56,7 @@ const provided = new Set(Object.keys(getMDXComponents()))
 
 describe("help-docs MDX components", () => {
   it("finds the About Journal page", () => {
-    expect(mdxFiles.map((file) => relative(CONTENT, file))).toContain("journal/index.mdx")
+    expect(mdxFiles.map((file) => relative(CONTENT, file))).toContain("docs/journal/index.mdx")
   })
 
   it.each(mdxFiles.map((file) => [relative(CONTENT, file), file]))(

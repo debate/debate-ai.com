@@ -39,7 +39,7 @@ import {
 } from "./reference-elisions.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const JOURNAL = "packages/debate-help-docs/content/journal";
+const JOURNAL = "packages/debate-help-docs/content/docs/journal";
 export const DEFAULT_FILES = [
   `${JOURNAL}/synergy-slayer-critiques/references.mdx`,
   `${JOURNAL}/synergy-slayer-critical-theory/references.mdx`,
