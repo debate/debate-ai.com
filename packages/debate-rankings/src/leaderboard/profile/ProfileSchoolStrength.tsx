@@ -19,7 +19,7 @@
 
 import Link from "next/link"
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { ListOrdered, TrendingUp, Trophy, X } from "lucide-react"
+import { ListOrdered, Trophy, X } from "lucide-react"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 import {
   HS_STRENGTH_WEIGHTS,
@@ -38,7 +38,7 @@ import {
 } from "../../index"
 import { findHsProgramRecord } from "../../sync/hs-program-records"
 import { Button } from "../ui/primitives/button"
-import { Card, CardContent, CardHeader, CardTitle } from "../ui/primitives/card"
+import { Card, CardContent, CardHeader } from "../ui/primitives/card"
 import { ChartContainer, ChartTooltip, type ChartConfig } from "../ui/charts/chart"
 import { StatTile } from "./StatTile"
 import { CaselistSyncButton, type CaselistSyncTarget } from "./CaselistSyncButton"
@@ -573,21 +573,17 @@ export function ProfileSchoolStrength({ school, entries }: { school: string; ent
 
   return (
     <Card className="mt-3">
-      <CardHeader className="p-4 pb-0">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <TrendingUp className="h-4 w-4" aria-hidden />
-          Program strength by season
-        </CardTitle>
-        {!!past?.pending && (
-          <p className="mt-1 text-xs text-muted-foreground">
+      {!!past?.pending && (
+        <CardHeader className="p-4 pb-0">
+          <p className="text-xs text-muted-foreground">
             Ranks count only the seasons loaded so far; {past.pending} older season{past.pending === 1 ? "" : "s"} fill in
             with the daily refresh.
           </p>
-        )}
-      </CardHeader>
-      <CardContent className="p-4 pt-2">
+        </CardHeader>
+      )}
+      <CardContent className={past?.pending ? "p-4 pt-2" : "p-4"}>
         <div
-          className={`mt-4 grid gap-x-6 gap-y-4 ${years.length ? "lg:grid-cols-2 lg:items-start" : ""}`}
+          className={`grid gap-x-6 gap-y-4 ${years.length ? "lg:grid-cols-2 lg:items-start" : ""}`}
           data-testid="school-strength-layout"
         >
           <div className="order-1 min-w-0 lg:order-2 lg:sticky lg:top-4" data-testid="school-strength-chart">
