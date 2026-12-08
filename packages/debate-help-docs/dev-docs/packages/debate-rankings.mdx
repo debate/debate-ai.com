@@ -53,6 +53,11 @@ The rankings UI lives here too, under its own entry point `@debate-ai/rankings/l
 profile pages, the matchup simulator, team labels and school logos, follows and "my ranked
 teams". Profile pages get their Round videos section from the host through `ProfileVideosProvider`
 (the grid itself is `ProfileVideos` in `debate-videos`, which depends on this package).
+The All time listings (`AllTimeRankingsView` for College Policy / HS Policy / Forum /
+Individual) show the **All Time Greatest Legends** banner when the host wraps the rankings
+page in `GoatLegendsBannerProvider` with `GoatSparklesHeading` from `@debate-ai/videos`
+(`debate-webview`'s `/rank` page does). Known gaps: Parli All time does not mount that
+banner; a rankings mount without the provider simply omits it.
 Team caselist (`ProfileCaselistTeam`) puts metric tiles and a **Full debates** block
 (paired Aff+Neg where both sides have a Read button / stored speech-doc text —
 same bar as server `isStoredFullDebate`, not merely disclosed files or both-side
