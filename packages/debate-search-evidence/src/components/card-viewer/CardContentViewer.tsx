@@ -205,6 +205,7 @@ export function CardContentViewer({
                 size="sm"
                 role="switch"
                 aria-checked={embiggen}
+                aria-label={embiggen ? "Embiggen on" : "Embiggen off"}
                 className="shrink-0"
                 title={embiggen ? "Embiggen on: only the highlighting is shown" : "Embiggen off: the whole card is shown"}
                 onClick={() => {
@@ -212,8 +213,7 @@ export function CardContentViewer({
                   setViewMode(embiggen ? "read" : "highlight")
                 }}
               >
-                <Eye className="h-4 w-4 mr-2" />
-                Embiggen {embiggen ? "on" : "off"}
+                <Eye className="h-4 w-4" />
               </Button>
             </div>
 
