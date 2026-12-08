@@ -388,6 +388,11 @@ describe("AdminDashboard", () => {
         match: "/api/admin/videos/guest-watches",
         respond: { totals: { totalWatches: 0, uniqueGuests: 0, uniqueVideos: 0 }, topGuests: [] },
       },
+      {
+        method: "GET",
+        match: "/api/admin/debater-level/activity",
+        respond: { activityKinds: [], debaters: [] },
+      },
       { method: "GET", match: "/api/admin/amplitude/monthly-users", respond: { points: [] } },
     ]);
     window.history.replaceState(null, "", "/admin#schools");
@@ -402,8 +407,14 @@ describe("AdminDashboard", () => {
     expect(section.lastElementChild).toBe(claims);
     expect(bodyText()).toContain("Daily users");
     expect(bodyText()).toContain("Guest video watches");
+    expect(bodyText()).toContain("Debater Level activity");
     expect(section.textContent!.indexOf("Daily users")).toBeLessThan(section.textContent!.indexOf("Guest video watches"));
-    expect(section.textContent!.indexOf("Guest video watches")).toBeLessThan(section.textContent!.indexOf("School claims"));
+    expect(section.textContent!.indexOf("Guest video watches")).toBeLessThan(
+      section.textContent!.indexOf("Debater Level activity"),
+    );
+    expect(section.textContent!.indexOf("Debater Level activity")).toBeLessThan(
+      section.textContent!.indexOf("School claims"),
+    );
   });
 
   it("shows moderators only the school claims under Users", async () => {
@@ -417,8 +428,10 @@ describe("AdminDashboard", () => {
     expect(calls.some((c) => c.url.includes("/api/admin/moderators"))).toBe(false);
     expect(bodyText()).not.toContain("Daily users");
     expect(bodyText()).not.toContain("Guest video watches");
+    expect(bodyText()).not.toContain("Debater Level activity");
     expect(calls.some((c) => c.url.includes("/api/admin/amplitude"))).toBe(false);
     expect(calls.some((c) => c.url.includes("/api/admin/videos/guest-watches"))).toBe(false);
+    expect(calls.some((c) => c.url.includes("/api/admin/debater-level/activity"))).toBe(false);
   });
 
   it("gives moderators the YouTube channel sync but not the other YouTube jobs", async () => {
