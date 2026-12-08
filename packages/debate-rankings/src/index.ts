@@ -116,6 +116,22 @@ export {
 } from "./sync/season-side-win-rates";
 export { loadSeasonSideWinRatesFile, loadSeasonSideWinRatesForDataset } from "./season-side-win-rates-data";
 export {
+  HS_CLASS_ABBREV,
+  HS_CLASS_YEAR_FROM_ABBREV,
+  careerYearsFromFirst,
+  classYearFromCareerYears,
+  classYearFromGradYear,
+  formatDebatersWithClassYears,
+  inferHsClassYear,
+  uniqueSortedSeasons,
+  type HsClassAbbrev,
+  type HsClassYear,
+  type HsClassYearConfidence,
+  type HsClassYearGuess,
+  type HsClassYearSource,
+  type InferHsClassYearInput,
+} from "./hs-class-year";
+export {
   HS_STRENGTH_WEIGHTS,
   SCHOOL_SEASON_FIRST_YEAR,
   SCHOOL_SEASON_FORMATS,

@@ -38,6 +38,7 @@ import { CaselistTeamSyncPanel } from "./data/CaselistTeamSyncPanel";
 import { DbBackupPanel } from "./data/DbBackupPanel";
 import { ServiceLoginsPanel } from "./data/ServiceLoginsPanel";
 import { SideWinRatesSyncPanel } from "./data/SideWinRatesSyncPanel";
+import { HsClassYearSyncPanel } from "./data/HsClassYearSyncPanel";
 import { TabroomHistoricalScrapePanel } from "./data/TabroomHistoricalScrapePanel";
 import { SiteConfigPanel } from "./config/SiteConfigPanel";
 import { EnvironmentPanel } from "./env/EnvironmentPanel";
@@ -123,7 +124,7 @@ const ADMIN_SECTIONS: AdminSection[] = [
       { key: "duplicates", name: "Duplicates", description: "Scan the library for near-duplicate cuts (same body, different highlighting or summary tags) and share a bucket id without changing read counts", adminOnly: true },
       { key: "sources", name: "Card sources", description: "Original source text, citation URLs and the reuse-check log", adminOnly: true },
       { key: "url-detection", name: "URL Detection", description: "View URLs detected by the browser extension from pages users visit", adminOnly: true },
-      { key: "imports", name: "Imports", description: "Parquet shards, openCaselist scrape, Tabroom history, Aff/Neg/Elim win-rate sync, full-debate reconstruct and card import", adminOnly: true },
+      { key: "imports", name: "Imports", description: "Parquet shards, openCaselist scrape, Tabroom history, Aff/Neg/Elim win-rate sync, HS class-year inference, full-debate reconstruct and card import", adminOnly: true },
       { key: "service-logins", name: "Service logins", description: "The Tabroom and openCaselist accounts the site signs in as: saved encrypted, signed in again only when a session is rejected", adminOnly: true },
     ],
   },
@@ -871,6 +872,8 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
           <TabroomHistoricalScrapePanel />
 
           <SideWinRatesSyncPanel />
+
+          <HsClassYearSyncPanel />
         </>
       )}
 
