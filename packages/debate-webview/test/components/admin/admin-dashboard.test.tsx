@@ -202,7 +202,8 @@ describe("AdminDashboard", () => {
     window.history.replaceState(null, "", "/admin#cards");
     mount(<AdminDashboard />);
     await flush();
-    expect(bodyText()).toContain("Extract debate card source URLs");
+    // #cards defaults to the first Debate-cards tab (Duplicates after #2620).
+    expect(bodyText()).toContain("Near-duplicate buckets");
 
     window.history.replaceState(null, "", "/admin#imports");
     act(() => {

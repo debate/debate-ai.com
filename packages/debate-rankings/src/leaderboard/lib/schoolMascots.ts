@@ -11,7 +11,6 @@ import {
   IconMascotDartmouth,
   IconMascotEmory,
   IconMascotGeorgetown,
-  IconMascotHarvard,
   IconMascotIowa,
   IconMascotMichigan,
   IconMascotMichiganState,
@@ -32,7 +31,8 @@ export const SCHOOL_MASCOT_MAP: Record<string, string> = {
   "dartmouth": mascotSrc(IconMascotDartmouth),
   "emory": mascotSrc(IconMascotEmory),
   "georgetown": mascotSrc(IconMascotGeorgetown),
-  "harvard": mascotSrc(IconMascotHarvard),
+  // Veritas crest PNG override (same art as RankingProfiles SCHOOL_MASCOTS).
+  "harvard": "https://i.imgur.com/YGxqIOO.png",
   "iowa": mascotSrc(IconMascotIowa),
   "kansas": "https://i.imgur.com/E05wgoA.png",
   "michigan": mascotSrc(IconMascotMichigan),
