@@ -94,8 +94,14 @@ export async function loadDebaterLevelActivity(db: AdminDB): Promise<DebaterLeve
     )
     .orderBy(desc(savedToolRecords.updatedAt));
 
-  return rows
-    .map((row) => {
+  const out: DebaterLevelActivityRow[] = rows.map(
+    (row: {
+      userId: string;
+      name: string;
+      email: string;
+      data: string;
+      updatedAt: Date | null;
+    }) => {
       let parsed: unknown = null;
       try {
         parsed = JSON.parse(row.data);
@@ -109,7 +115,8 @@ export async function loadDebaterLevelActivity(db: AdminDB): Promise<DebaterLeve
         totalXp: parseTotalXp(parsed),
         counts: parseLifetimeCounts(parsed),
         updatedAt: row.updatedAt ? row.updatedAt.toISOString() : null,
-      } satisfies DebaterLevelActivityRow;
-    })
-    .sort((a, b) => b.totalXp - a.totalXp);
+      };
+    },
+  );
+  return out.sort((a: DebaterLevelActivityRow, b: DebaterLevelActivityRow) => b.totalXp - a.totalXp);
 }
