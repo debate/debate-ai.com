@@ -100,6 +100,8 @@ pub fn run() {
         .setup(|app| {
             if let Some(window) = app.get_webview_window("main") {
                 media::enable_media(&window);
+                #[cfg(desktop)]
+                install_find_menu(&window);
                 // Created hidden (tauri.conf.json); with no tray to start in,
                 // mobile shows it straight away.
                 #[cfg(mobile)]
@@ -279,6 +281,35 @@ fn open_source_settings<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
         let _ = window.navigate(url);
     }
     background::show_main(app);
+}
+
+/// Installs Edit → Find with a CmdOrCtrl+F accelerator that opens the injected
+/// find bar. WebView2 (Windows) can keep Ctrl+F for its own accelerator before
+/// the page script sees it; the menu item still fires and runs [`find_bar::OPEN_JS`].
+#[cfg(desktop)]
+fn install_find_menu<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) {
+    use tauri::menu::{MenuBuilder, MenuItemBuilder, SubmenuBuilder};
+    use tauri::Manager;
+
+    let app = window.app_handle();
+    let Ok(find_item) = MenuItemBuilder::with_id("find-in-page", "Find…")
+        .accelerator("CmdOrCtrl+F")
+        .build(app)
+    else {
+        return;
+    };
+    let Ok(edit) = SubmenuBuilder::new(app, "Edit").item(&find_item).build() else {
+        return;
+    };
+    let Ok(menu) = MenuBuilder::new(app).item(&edit).build() else {
+        return;
+    };
+    let _ = window.set_menu(menu);
+    window.on_menu_event(|window, event| {
+        if event.id().as_ref() == "find-in-page" {
+            let _ = window.eval(find_bar::OPEN_JS);
+        }
+    });
 }
 
 /// Global shortcuts:

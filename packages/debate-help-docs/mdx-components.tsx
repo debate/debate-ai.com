@@ -1,5 +1,6 @@
 
 import * as TabsComponents from 'fumadocs-ui/components/tabs';
+import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
 import { File, Folder, Files } from 'fumadocs-ui/components/files';
 import defaultComponents from 'fumadocs-ui/mdx';
 import { APIPage } from './components/fumadocs/api/api-page';
@@ -25,6 +26,10 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     ...defaultComponents,
     // @ts-ignore
     APIPage,
+    // Synergy Slayer MDX imports Accordion; `@fumadocs/mdx-remote` has no
+    // bundler, so the components are supplied here after imports are stripped.
+    Accordion,
+    Accordions,
     File,
     Folder,
     Files,
