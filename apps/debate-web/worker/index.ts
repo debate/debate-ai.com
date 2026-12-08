@@ -117,7 +117,8 @@ interface Env extends TurnstileEnv {
    */
   NEXT_PUBLIC_AMPLITUDE_API_KEY?: string;
   // Cloudflare Email Service binding for Admin → Emails' "Cloudflare Worker"
-  // provider (lib/emails/campaign.ts). Optional; see wrangler.jsonc.
+  // provider (lib/emails/campaign.ts). Declared as send_email EMAIL in
+  // wrangler.jsonc; Admin → Emails → Compose has a live checklist + test send.
   EMAIL?: { send(message: Record<string, unknown>): Promise<unknown> };
   NEXT_PUBLIC_BASE_URL?: string;
   // Canonical origin for SEO metadata — /sitemap.xml's `<loc>`, the
