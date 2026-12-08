@@ -56,7 +56,7 @@ describe("ToolNavTree sectionIds", () => {
     expect(html).not.toMatch(/<h1[^>]*>Practice<\/h1>/);
   });
 
-  it("lists Research Agents above the Research Workspace, with no Prep Workspace and no Practice row", () => {
+  it("lists Research Agents above Prep Tools, with no Prep Workspace and no Practice row", () => {
     const html = render({ sectionIds: [RESEARCH_SECTION_ID] });
 
     expect(html).not.toContain('href="/practice/versus-ai"');
@@ -66,7 +66,7 @@ describe("ToolNavTree sectionIds", () => {
     expect(html).toContain('href="/research/agents"');
     expect(html).toContain('href="/research"');
     expect(html.indexOf("Research Agents")).toBeGreaterThan(-1);
-    expect(html.indexOf("Research Agents")).toBeLessThan(html.indexOf("Research Workspace"));
+    expect(html.indexOf("Research Agents")).toBeLessThan(html.indexOf("Prep Tools"));
   });
 
   it("leaves out the glossary/rankings pair, which rides with Inference", () => {
@@ -94,7 +94,7 @@ describe("ToolNavTree sectionIds", () => {
 
     // Team Research merged into the Research Workspace row, which also
     // answers for `/research/team`.
-    expect(html).toContain("Research Workspace");
+    expect(html).toContain("Prep Tools");
     expect(html).toContain("Shared Cites");
   });
 
@@ -230,7 +230,7 @@ describe("the Research section", () => {
     const research = SIDEBAR_TOOL_SECTIONS.find((entry) => entry.id === RESEARCH_SECTION_ID);
     expect(research?.tools.map((tool) => [tool.href, tool.title])).toEqual([
       ["/research/agents", "Research Agents"],
-      ["/research", "Research Workspace"],
+      ["/research", "Prep Tools"],
       ["/research/cards", "Shared Cites"],
       ["/vcx27", "Topic Starters"],
       ["/research/cards?searchOutlines=1", "Team Outlines"],
