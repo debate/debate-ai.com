@@ -264,11 +264,11 @@ describe("Volume 1 paper card badges", () => {
 
   it("has a card for each of the five papers, in the papers index order", () => {
     expect(cards.map(slugOf)).toEqual([
-      "synergy-slayer-collective-consciousness",
-      "synergy-slayer-critiques",
-      "synergy-slayer-critical-theory",
-      "synergy-slayer-intrinsicness",
-      "synergy-slayer-activism",
+      "collective-consciousness",
+      "critiques",
+      "critical-theory",
+      "intrinsicness",
+      "activism",
     ])
     expect(cards.map(slugOf)).toEqual([...VOLUME_1_PAPERS])
   })
@@ -303,11 +303,11 @@ describe("Volume 1 paper card badges", () => {
 
   it("shows each paper as published in 2027, with its original month and year kept beside it", () => {
     const original: Record<string, string> = {
-      "synergy-slayer-critiques": "May 2026",
-      "synergy-slayer-critical-theory": "May 2026",
-      "synergy-slayer-intrinsicness": "June 2026",
-      "synergy-slayer-activism": "June 2026",
-      "synergy-slayer-collective-consciousness": "May 2026",
+      "critiques": "May 2026",
+      "critical-theory": "May 2026",
+      "intrinsicness": "June 2026",
+      "activism": "June 2026",
+      "collective-consciousness": "May 2026",
     }
     for (const card of cards) {
       const slug = slugOf(card)
@@ -353,14 +353,14 @@ describe("Volume 1 paper card badges", () => {
     for (const slug of VOLUME_1_PAPERS) {
       expect(paperMeta(slug).author, slug).toBe("Debate AI Institute")
     }
-    const paper = join(JOURNAL_DIR, "synergy-slayer-collective-consciousness")
+    const paper = join(JOURNAL_DIR, "collective-consciousness")
     expect(readFileSync(join(paper, "index.mdx"), "utf8")).toMatch(/^\*\*Debate AI Institute, /m)
     expect(readFileSync(join(paper, "conclusion.mdx"), "utf8")).not.toContain("Gulakov")
   })
 
   it("puts the Collective Consciousness paper first, starting at page 1 of Volume 1", () => {
-    expect(VOLUME_1_PAPERS[0]).toBe("synergy-slayer-collective-consciousness")
-    expect(presumedPageRanges()["synergy-slayer-collective-consciousness"]!.first).toBe(1)
+    expect(VOLUME_1_PAPERS[0]).toBe("collective-consciousness")
+    expect(presumedPageRanges()["collective-consciousness"]!.first).toBe(1)
     expect(cards[0]).toContain("On the Debate Singularity and Collective Consciousness")
     expect(cards[0]).not.toContain("(presumed)")
   })

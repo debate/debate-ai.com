@@ -41,10 +41,10 @@ import {
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const JOURNAL = "packages/debate-help-docs/content/docs/journal";
 export const DEFAULT_FILES = [
-  `${JOURNAL}/synergy-slayer-critiques/references.mdx`,
-  `${JOURNAL}/synergy-slayer-critical-theory/references.mdx`,
-  `${JOURNAL}/synergy-slayer-intrinsicness/references.mdx`,
-  `${JOURNAL}/synergy-slayer-diversity-activism/references.mdx`,
+  `${JOURNAL}/critiques/references.mdx`,
+  `${JOURNAL}/critical-theory/references.mdx`,
+  `${JOURNAL}/intrinsicness/references.mdx`,
+  `${JOURNAL}/activism/references.mdx`,
 ];
 const USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 
