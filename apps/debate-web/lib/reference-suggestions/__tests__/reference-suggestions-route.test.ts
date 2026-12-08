@@ -26,7 +26,7 @@ const route = await import("@/app/api/reference-quote-suggestions/route");
 const admin = await import("@/app/api/admin/reference-suggestions/route");
 const { ensureSuggestionsTable, suggestionWaitSeconds } = await import("@/lib/reference-suggestions/store");
 
-const PAGE = "/journal/synergy-slayer-critiques/references";
+const PAGE = "/journal/critiques/references";
 const textFor = (n: number) =>
   `Change comes from power, and power comes from organized people acting together, as in case number ${n}.`;
 

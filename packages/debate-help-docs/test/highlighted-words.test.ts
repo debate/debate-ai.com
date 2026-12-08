@@ -45,7 +45,7 @@ describe("highlighted words", () => {
 
   it("never exceeds the words of a real references page", () => {
     const stats = pageStats(
-      readFileSync(new URL("../content/docs/journal/synergy-slayer-critiques/references.mdx", import.meta.url), "utf8"),
+      readFileSync(new URL("../content/docs/journal/critiques/references.mdx", import.meta.url), "utf8"),
     )
     expect(stats.highlightedWords).toBeGreaterThan(1000)
     expect(stats.highlightedWords).toBeLessThan(stats.words)

@@ -28,7 +28,7 @@ export const SUGGESTION_RATE_LIMIT = { perHour: 5, perDay: 20 } as const;
 /** Pending suggestions kept per reference; past this, new ones wait until an admin clears some. */
 export const MAX_PENDING_PER_REFERENCE = 25;
 
-/** A docs or journal page path, `/journal/synergy-slayer-critiques/references`. */
+/** A docs or journal page path, `/journal/critiques/references`. */
 const PAGE_PATTERN = /^\/(?:docs|journal)\/[A-Za-z0-9][A-Za-z0-9\-_/]{0,180}$/;
 
 /** The journal's pages moved from `/docs/journal/…` to `/journal/…`; an old link or open tab still sends the former. */
