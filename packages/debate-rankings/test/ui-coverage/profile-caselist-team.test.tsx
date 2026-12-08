@@ -247,12 +247,12 @@ describe("ProfileCaselistTeam opponents and seasons", () => {
     expect(text()).toContain("No speech doc disclosed")
   })
 
-  it("opens the opponent's stored speech doc in the Full debates section when both sides disclosed files", async () => {
+  it("opens the opponent's stored speech doc in the Full debates section when both sides have Read", async () => {
     await open(
       base({
         rounds: [
           round(1, {
-            file: { path: "a", name: "own.docx", url: "/f/own.docx" },
+            file: { path: "a", name: "own.docx", url: "/f/own.docx", textUrl: "/api/text/own" },
             opponentRound: {
               roundId: 9,
               school: "Carrollton",

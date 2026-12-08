@@ -1,12 +1,13 @@
 /**
- * @fileoverview Pins team-page detection of full debates (both speech docs)
- * and caselist round-video hrefs — mirrors server `isOpenFullDebate`.
+ * @fileoverview Pins team-page detection of full debates (Read on both sides)
+ * and caselist round-video hrefs — mirrors server `isStoredFullDebate`.
  */
 
 import { describe, expect, it } from "vitest"
 import {
   caselistVideoHref,
   hasCaselistRoundVideo,
+  hasReadableSpeechDoc,
   hasSpeechDoc,
   isFullSpeechDocDebate,
   type CaselistTeamRound,
@@ -27,47 +28,72 @@ const round = (over: Partial<CaselistTeamRound> = {}): CaselistTeamRound => ({
   ...over,
 })
 
-describe("hasSpeechDoc / isFullSpeechDocDebate", () => {
-  it("treats a caselist file as a speech doc", () => {
+const file = (over: { path?: string; textUrl?: string } = {}) => ({
+  path: over.path ?? "a",
+  name: "a.docx",
+  url: "/a",
+  ...(over.textUrl ? { textUrl: over.textUrl, stored: true as const } : {}),
+})
+
+const opponentRound = (fileOver?: { path?: string; textUrl?: string } | null) => ({
+  roundId: 2,
+  school: "Carrollton",
+  team: "CD",
+  debaters: [] as string[],
+  side: "N",
+  sideLabel: "Neg",
+  report: null,
+  pageUrl: "/@cd",
+  file: fileOver === null ? null : file(fileOver ?? { path: "b" }),
+})
+
+describe("hasSpeechDoc / hasReadableSpeechDoc / isFullSpeechDocDebate", () => {
+  it("treats a caselist file as a disclosed speech doc", () => {
     expect(hasSpeechDoc(null)).toBe(false)
-    expect(hasSpeechDoc({ path: "a", name: "a.docx", url: "/a" })).toBe(true)
+    expect(hasSpeechDoc(file())).toBe(true)
+    expect(hasSpeechDoc(file({ textUrl: "/text" }))).toBe(true)
   })
 
-  it("requires a paired opponent and speech docs on both sides", () => {
+  it("requires textUrl for a Read button", () => {
+    expect(hasReadableSpeechDoc(null)).toBe(false)
+    expect(hasReadableSpeechDoc(file())).toBe(false)
+    expect(hasReadableSpeechDoc(file({ textUrl: "  " }))).toBe(false)
+    expect(hasReadableSpeechDoc(file({ textUrl: "/text" }))).toBe(true)
+  })
+
+  it("requires a paired opponent and Read on both sides, not merely disclosed files", () => {
     expect(isFullSpeechDocDebate(round())).toBe(false)
     expect(
       isFullSpeechDocDebate(
         round({
-          file: { path: "a", name: "own.docx", url: "/own" },
-          opponentRound: {
-            roundId: 2,
-            school: "Carrollton",
-            team: "CD",
-            debaters: [],
-            side: "N",
-            sideLabel: "Neg",
-            report: null,
-            pageUrl: "/@cd",
-            file: null,
-          },
+          file: file({ path: "own" }),
+          opponentRound: opponentRound(null),
+        }),
+      ),
+    ).toBe(false)
+    // Both sides disclosed files (outline / download only) — no Read buttons.
+    expect(
+      isFullSpeechDocDebate(
+        round({
+          file: file({ path: "own" }),
+          opponentRound: opponentRound({ path: "opp" }),
+        }),
+      ),
+    ).toBe(false)
+    // Only the opponent is readable.
+    expect(
+      isFullSpeechDocDebate(
+        round({
+          file: file({ path: "own" }),
+          opponentRound: opponentRound({ path: "opp", textUrl: "/text/opp" }),
         }),
       ),
     ).toBe(false)
     expect(
       isFullSpeechDocDebate(
         round({
-          file: { path: "a", name: "own.docx", url: "/own" },
-          opponentRound: {
-            roundId: 2,
-            school: "Carrollton",
-            team: "CD",
-            debaters: [],
-            side: "N",
-            sideLabel: "Neg",
-            report: null,
-            pageUrl: "/@cd",
-            file: { path: "b", name: "opp.docx", url: "/opp" },
-          },
+          file: file({ path: "own", textUrl: "/text/own" }),
+          opponentRound: opponentRound({ path: "opp", textUrl: "/text/opp" }),
         }),
       ),
     ).toBe(true)
