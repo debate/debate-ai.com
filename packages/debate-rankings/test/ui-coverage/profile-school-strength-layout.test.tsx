@@ -65,7 +65,7 @@ describe("ProfileSchoolStrength layout", () => {
     expect(history.className).toContain("order-2")
     expect(history.className).toContain("lg:order-1")
 
-    expect(view.container.textContent).toContain("Program strength by season")
+    expect(view.container.textContent).not.toContain("Program strength by season")
     expect(chart.textContent).toContain("Bars are labeled by the year the season ends.")
     expect(chart.textContent).toContain("Public Forum")
     expect(history.querySelector("h3")?.textContent).toBe("Championships & best ranked entries")

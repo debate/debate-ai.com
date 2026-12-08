@@ -14,7 +14,7 @@
 
 import Link from "next/link"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { ListOrdered, TrendingUp, X } from "lucide-react"
+import { ListOrdered, X } from "lucide-react"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 import { cedaTitlesBySchool } from "../../sync/ceda-champions"
 import { shirleyResultsBySchool } from "../../sync/shirley-results"
@@ -24,7 +24,7 @@ import {
   loadCollegeHistory,
 } from "../../college-history"
 import { Button } from "../ui/primitives/button"
-import { Card, CardContent, CardHeader, CardTitle } from "../ui/primitives/card"
+import { Card, CardContent } from "../ui/primitives/card"
 import { ChartContainer, ChartTooltip, type ChartConfig } from "../ui/charts/chart"
 import { loadNdtHistory } from "./ndtHistory"
 import { pastTeamHref } from "./pastTeamHelpers"
