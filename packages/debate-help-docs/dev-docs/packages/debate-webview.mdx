@@ -83,6 +83,17 @@ fallback for new ones) and adds notes on where restored work appears
 (`restoreFollowUpNotes`). When tool records come back it calls
 `getToolSyncSnapshot().resync()` so this device adopts them without a reload.
 
+Tool page downloads: `ToolPageHeader` mounts `ToolDataDownloadLink` when
+`toolDataExportHref(href, title)` (`lib/tools/tool-data-export.ts`) returns a
+link, and the link renders only while the published sync snapshot says signed
+in. A synced tool links `?export=tool` with one `collection` param per
+collection it owns plus `name` (the route now takes repeated `collection`
+params, via `exportOwnToolCollections`, and still 400s if any key is unknown);
+Standings links its `?export=sql&key=tournamentResults` table
+(`TOOL_SQL_EXPORT_KEYS`). The app's `saved-data-tool-storage.test.ts` fails
+when a tool owning a `SAVED_DATA_KINDS` or `SAVED_SQL_TOOLS` entry would get a
+download that leaves those rows out.
+
 Known gaps:
 
 - Restore doesn't write topic-board notes, rebuttal drills or online debates
