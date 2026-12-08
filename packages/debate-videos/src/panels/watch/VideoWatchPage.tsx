@@ -1301,7 +1301,8 @@ export function VideoWatchPage({
                     the winner ringed in gold once the decision is revealed.
                     Each team's argument (the 1AC for aff, the 2NR for neg)
                     sits in small type right under its name; after Reveal,
-                    so do the judges who voted that side (blue Aff / red Neg). */}
+                    so do the judges who voted that side (blue Aff / red Neg).
+                    The same groups also list beside the Reveal Decision panel. */}
                 {affTeam && (
                   <TeamWithArgument
                     argument={arg1AC}

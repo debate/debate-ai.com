@@ -160,6 +160,23 @@ describe("resolveRoundDecision", () => {
     expect(decision.judges.map((judge) => judge.side)).toEqual([null, null]);
   });
 
+  it("names Aff/Neg from * markers in results_judges even when results_squirrels is null", async () => {
+    const { decision } = await resolveRoundDecision(
+      row({
+        affWin: true,
+        judgeDecision: "2-1",
+        resultsJudges: "Ann Lee, Bo Kim*, Cy Diaz",
+        resultsSquirrels: null,
+      }),
+      neverCalled,
+    );
+    expect(decision.judges).toEqual([
+      { name: "Ann Lee", side: "aff", squirreled: false },
+      { name: "Bo Kim", side: "neg", squirreled: true },
+      { name: "Cy Diaz", side: "aff", squirreled: false },
+    ]);
+  });
+
   it("looks a college round with no decision up on College Debate Results", async () => {
     const { decision, settled } = await resolveRoundDecision(college(), live());
     expect(settled).toBe(true);
