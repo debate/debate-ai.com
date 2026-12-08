@@ -43,7 +43,9 @@ Scope is the package or surface name without its `debate-` prefix.
 
 ## Tests
 
-- Add or update tests for every behaviour change and bug fix.
+- **Ship unit-test updates with the code change.** Add or update tests for
+  every behaviour change and bug fix in the same commit/PR so `bun run test`
+  stays green — do not leave broken or missing coverage for a follow-up.
 - **Package tests go in `packages/<dir>/test/`.** App tests go in
   `apps/debate-ai.com/lib/**/__tests__/`. Anywhere else and nothing runs them.
 - One Vitest config for the whole repo, at `apps/debate-web/vitest.config.ts`
