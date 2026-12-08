@@ -69,6 +69,7 @@
     "@tailwindcss/oxide": "4.3.5",
     "@tailwindcss/vite": "4.3.5",
     "@tailwindcss/postcss": "4.3.5",
-    "@tailwindcss/node": "4.3.5"
+    "@tailwindcss/node": "4.3.5",
+    "fumadocs-mdx": "15.6.6"
   }
 }
