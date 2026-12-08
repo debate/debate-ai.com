@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CITATION_COPIED_MS, CopyCitationButton } from "../components/guides/copy-citation-button";
 
-const CITATION = "Debate AI Institute. “A Paper.” Debate Argument Intelligence Journal 1, no. 1 (2027): 1–37.";
+const CITATION = "Debate AI Institute. “A Paper.” Journal of Argument Intelligence 1, no. 1 (2027): 1–37.";
 
 let root: Root | null = null;
 let container: HTMLElement | null = null;

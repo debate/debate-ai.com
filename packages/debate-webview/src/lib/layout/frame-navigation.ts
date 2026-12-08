@@ -33,7 +33,7 @@ export function opensElsewhere(event: {
 }
 
 /**
- * Whether `pathname` is the help docs site at /docs, or the Debate AI Journal
+ * Whether `pathname` is the help docs site at /docs, or the Journal of Argument Intelligence
  * at /journal (the same Fumadocs site, mounted at its own URL), which
  * `AppShell` renders with only the site sidebar around it.
  *

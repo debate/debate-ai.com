@@ -31,6 +31,11 @@ describe("parseDebateStyle", () => {
     expect(parseDebateStyle("Congress Semis: Greenhill vs Bronx")).toBe(9);
   });
 
+  it("files competitive mock-trial courtroom rounds as Mock Trial", () => {
+    expect(parseDebateStyle("OLT - R1 - Courtroom A", "American Mock Trial Association (AMTA)")).toBe(10);
+    expect(parseDebateStyle("One Last Time - Final Round", "American Mock Trial Association (AMTA)")).toBe(10);
+  });
+
   it("falls back to PF for the DebateDrills channel", () => {
     expect(parseDebateStyle("Smith vs Jones", "DebateDrills")).toBe(2);
   });

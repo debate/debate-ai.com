@@ -42,7 +42,7 @@ interface SectionHref {
  *
  * The app dock's destinations used to be listed here too, for an "Apps" node
  * the tree no longer renders. Dropping them is what lets `/practice/versus-ai`
- * open the Debates section that lists it ("Practice vs AI") instead of a
+ * open the Debates section that lists it ("Practice") instead of a
  * section with no links left to show. Two more lost their rows with them:
  * `/doc` ("Debate Docs") and `/reason-editor`, which no section lists now, so
  * both land in the no-section case above like `/debate` does.
