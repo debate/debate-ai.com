@@ -1,6 +1,12 @@
 export { TournamentsApp, type TournamentsAppProps } from "./TournamentsApp";
 export { TournamentNav, type TournamentTab } from "./TournamentNav";
 export { UpcomingTournamentsPage, HostedTournamentButton } from "./pages/UpcomingTournamentsPage";
+export {
+  TournamentJudgeMenu,
+  tabroomJudgeMenuGroups,
+  type JudgeMenuGroup,
+  type JudgeMenuLink,
+} from "./TournamentJudgeMenu";
 export { RecentResultsSection } from "./pages/RecentResults";
 export { topFormatOf, topFormatEvents, TOP_FORMATS, type TopFormat } from "./top-formats";
 export { HostTournamentPage } from "./pages/HostTournamentPage";
