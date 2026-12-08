@@ -13,12 +13,24 @@ import { join, relative } from "node:path";
 
 const DEP_FIELDS = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"];
 const SOURCE_FILE = /\.(?:[cm]?[jt]sx?)$/;
-const SKIPPED_DIRS = new Set(["node_modules", "dist", ".next", ".turbo", ".source", "coverage", ".git", ".wrangler"]);
-// Optional local clones / submodules and the assembled editor src/ are not
-// ours to lint. Vendored CardMirror (`packages/debate-editor-cm`) is a real
-// workspace package (@debate-ai/cardmirror) and is included.
+const SKIPPED_DIRS = new Set([
+  "node_modules",
+  "dist",
+  ".next",
+  ".turbo",
+  ".source",
+  "coverage",
+  ".git",
+  ".wrangler",
+  // Vendored upstream trees (e.g. debate-editor/vendor/cardmirror).
+  "vendor",
+]);
+// Optional local clones / submodules, the assembled editor src/, and vendored
+// CardMirror under packages/debate-editor/vendor are not ours to lint as
+// workspace sources.
 const SKIPPED_PATHS = new Set([
   "packages/debate-editor/src",
+  "packages/debate-editor/vendor",
   "packages/debate-tournaments-tabroom",
   "packages/debate-rankings-sync-data",
 ]);
