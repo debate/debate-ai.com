@@ -1295,11 +1295,18 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
     setActiveTab(tab)
   }, [])
 
+  // Bumps on every select so a slower by-path for an earlier click cannot
+  // reopen that file over the one the reader just picked (lean catalogue
+  // rows are index-only until by-path returns).
+  const topicSelectGenRef = useRef(0)
+
   // A row from the file index has no content yet: load it, then open it.
   const selectTopicDocument = useCallback(
     (item: TopicStarterItem) => {
+      const gen = ++topicSelectGenRef.current
       if (!isIndexOnly(item)) return showTopicDocument(item)
       void loadTopicContent(item).then((loaded) => {
+        if (gen !== topicSelectGenRef.current) return
         if (loaded) showTopicDocument(loaded)
       })
     },

@@ -551,6 +551,64 @@ describe("ReasonDocsProvider", () => {
     }
   });
 
+  it("ignores a slower by-path for an earlier Topic Starter click", async () => {
+    const index = {
+      version: 3,
+      generatedAt: "2026-11-03T06:00:00.000Z",
+      count: 3,
+      items: [
+        { id: 700, title: "Aff", parentId: null, isFolder: true, tags: "[]", year: null },
+        { id: 701, title: "First", parentId: 700, isFolder: false, tags: "[]", year: 2026, format: "cmir" },
+        { id: 702, title: "Second", parentId: 700, isFolder: false, tags: "[]", year: 2026, format: "cmir" },
+      ],
+    };
+    localStorage.setItem("debate-ai:topic-starters:file-index", JSON.stringify(index));
+    let releaseFirst: (body: unknown) => void = () => {};
+    const firstBody = new Promise<unknown>((resolve) => {
+      releaseFirst = resolve;
+    });
+    try {
+      routes([
+        { method: "GET", match: "/api/topic-starters/file-index", respond: index },
+        {
+          method: "GET",
+          match: "/api/topic-starters/by-path?path=701",
+          respond: () => firstBody,
+        },
+        {
+          method: "GET",
+          match: "/api/topic-starters/by-path?path=702",
+          respond: {
+            item: { id: 702, title: "Second", parentId: 700, isFolder: false, content: "second", format: "cmir", tags: "[]" },
+          },
+        },
+      ]);
+      mount(
+        <ReasonDocsProvider>
+          <Probe />
+        </ReasonDocsProvider>,
+      );
+      act(() => ctx.ensureLoaded());
+      await flush();
+
+      act(() => ctx.selectTopicDocument(ctx.topicItems.find((t) => t.id === 701)!));
+      act(() => ctx.selectTopicDocument(ctx.topicItems.find((t) => t.id === 702)!));
+      await flush();
+      expect(ctx.topicDocument).toMatchObject({ id: 702, content: "second" });
+
+      await act(async () => {
+        releaseFirst({
+          item: { id: 701, title: "First", parentId: 700, isFolder: false, content: "first", format: "cmir", tags: "[]" },
+        });
+        await flush();
+      });
+      // The later click wins — the late first response must not reopen First.
+      expect(ctx.topicDocument).toMatchObject({ id: 702, content: "second" });
+    } finally {
+      localStorage.removeItem("debate-ai:topic-starters:file-index");
+    }
+  });
+
   it("shows My Files without waiting for the Topic Starters catalogue", async () => {
     const index = {
       version: 2,

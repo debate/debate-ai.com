@@ -614,6 +614,14 @@ export function ReasonDocsSidebarPanels({ className, fill = false, sections }: R
    */
   const goToEditor = useCallback(
     (selection: ReasonDocsSelection, extraItems: readonly ReasonDocument[] = []) => {
+      // Already on the editor: the provider has the file open, and
+      // `ReasonDocsRouteSync` renames the address bar with `replaceState`.
+      // `router.replace` between `/vcx27/<a>` and `/vcx27/<b>` is a Next soft
+      // navigation that remounts Debate Editor — and, with lean index-only
+      // Topic Starters (bodies still loading via by-path), races RouteSync's
+      // own URL rewrite into a replaceState/navigation ping-pong that walks
+      // files until the main thread freezes.
+      if (onEditorRoute) return
       // `extraItems` covers a file whose row hasn't reached state yet — a
       // just-uploaded one — so its link is its name rather than its id.
       const href = editorHrefForSelection(
@@ -622,8 +630,7 @@ export function ReasonDocsSidebarPanels({ className, fill = false, sections }: R
         topicCode,
         username,
       )
-      if (onEditorRoute) router.replace(href)
-      else router.push(href)
+      router.push(href)
     },
     [onEditorRoute, router, documents, topicItems, topicCode, username],
   )
