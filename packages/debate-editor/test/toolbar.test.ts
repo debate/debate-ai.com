@@ -97,13 +97,23 @@ describe("two-row toolbar", () => {
 
   it("keeps logical groups whole: each panel's buttons share one row", () => {
     const [one, two] = rows();
-    for (const id of ["undo-redo-stack", "file-stack", "speech-stack", "quickcards-stack"]) {
+    for (const id of ["undo-redo-stack", "file-stack", "speech-stack", "quickcards-stack", "color-panel"]) {
       expect(one!.querySelector(`#${id}`), `#${id} belongs in row 1`).not.toBeNull();
     }
-    for (const id of ["color-panel", "doc-menu-panel", "numbering-panel", "doc-ops-panel", "view-ops-panel", "comments-ops-panel", "custom-ribbon-panel"]) {
+    for (const id of ["doc-menu-panel", "numbering-panel", "doc-ops-panel", "view-ops-panel", "comments-ops-panel", "custom-ribbon-panel"]) {
       expect(two!.querySelector(`#${id}`), `#${id} belongs in row 2`).not.toBeNull();
     }
     expect(two!.querySelector(".ribbon-right #timer-toggle-btn")).not.toBeNull();
+  });
+
+  it("keeps the two icon rows roughly even", () => {
+    const [one, two] = rows();
+    const a = controlCount(one!);
+    const b = controlCount(two!);
+    // Colour / font-size on row 1 (beside the spanning style grids) brings
+    // the visible-control counts within a few of each other.
+    expect(Math.abs(a - b)).toBeLessThanOrEqual(4);
+    expect(Math.min(a, b)).toBeGreaterThanOrEqual(14);
   });
 
   it("puts the style grids in a section beside the rows, not inside either", () => {
