@@ -77,11 +77,15 @@
 		"binding": "IMAGES"
 	},
 	// Cloudflare Email Service, the "Cloudflare Worker" provider in Admin →
-	// Emails (lib/emails/campaign.ts reads the `EMAIL` binding). The sending
-	// domain must be onboarded in the Cloudflare dashboard (Email Service →
-	// Onboard domain) or `EMAIL.send` fails at runtime. Not inherited by
-	// named environments, so env.production repeats it. Admin → Emails →
-	// Compose has a live checklist for the binding.
+	// Emails (lib/emails/campaign.ts reads the `EMAIL` binding). Declared on
+	// both Workers this config deploys: `d-ebate-app` (wrangler name / Builds)
+	// and `debate-ai-com` (`deploy.json` → `wrangler deploy --name`). The
+	// sending domain (support@debate-ai.com → debate-ai.com) must be onboarded
+	// in the Cloudflare dashboard (Email Service → Email Sending → Onboard
+	// domain) or `EMAIL.send` fails at runtime with E_SENDER_DOMAIN_*. Not
+	// inherited by named environments, so env.production repeats it. Admin →
+	// Emails → Compose walks binding presence, domain readiness, and a test
+	// send one step at a time.
 	"send_email": [
 		{
 			"name": "EMAIL"
