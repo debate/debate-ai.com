@@ -1,6 +1,6 @@
 /**
  * @file journal-page.tsx
- * @description A Debate AI Journal page, mounted by the web app at
+ * @description A Journal of Argument Intelligence page, mounted by the web app at
  * `app/journal/[[...slug]]/page.tsx` (the address is `/journal`, not
  * `/docs/journal`, which 308s here).
  *

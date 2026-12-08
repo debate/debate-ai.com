@@ -38,8 +38,8 @@ Admin-written emails (the saved templates in the Emails section's **Compose and
 send** tab) are plain-text subject and body rendered by `renderCustomEmail`
 inside the same layout, so they always carry the unsubscribe footer. The body
 format (`# heading`, `[label](url)` links and buttons, blank-line paragraphs) is
-documented in `src/custom-body.ts`; `WELCOME_TEMPLATE_STARTER` is the Welcome
-email as that text.
+documented in `src/custom-body.ts`; `EMAIL_TEMPLATE_STARTERS` are the Welcome
+and Welcome + digest emails as that text (no recipient name).
 
 Rendering uses `@react-email/render`, whose `workerd` export condition picks
 its edge build on Cloudflare Workers. It needs `react-dom/server`, so it

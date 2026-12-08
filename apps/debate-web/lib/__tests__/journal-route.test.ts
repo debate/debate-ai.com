@@ -1,5 +1,5 @@
 /**
- * @fileoverview Pins the Debate AI Journal's address: it is served at
+ * @fileoverview Pins the Journal of Argument Intelligence's address: it is served at
  * `/journal` (canonical `https://d.ebate.app/journal`), and every older
  * `/docs/journal…` address is a permanent (308) redirect there, in one hop.
  * Also pins the wiring that makes `/journal` render the journal pages: the
