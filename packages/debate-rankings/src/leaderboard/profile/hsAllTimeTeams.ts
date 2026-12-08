@@ -19,9 +19,9 @@
  * a debater with an NDT record, or one College Debate Results lists
  * (`sync/college-participants`) under a matching name who first debated after
  * their last high school nationals, counts once, at the same share, with or
- * without NDT points. On a Policy or Public Forum pair, if either partner
- * debated in college the other also gets that one participation point (LD has
- * no partner to share it with).
+ * without NDT points. A Policy or Public Forum partner who has no such college
+ * record of their own is left without a college line — never credited from the
+ * other partner's school as a placeholder "1 pt".
  *
  * A "team" is a pair in Policy and Public Forum and one debater in
  * Lincoln-Douglas, at one school, across every year it debated. Sources
@@ -145,10 +145,10 @@ export interface HsAllTimeCollege {
   /** The participation point ({@link HS_ALL_TIME_PARTICIPATION_POINTS}); every college-linked debater has it. */
   participationPoints: number
   /**
-   * Where the participation comes from: an NDT record, College Debate Results
-   * alone, or a Policy/PF partner who debated in college (`partner`).
+   * Where the participation comes from: an NDT record, or College Debate
+   * Results alone. Only debaters verified in those sources get a college line.
    */
-  participation: "ndt" | "results" | "partner"
+  participation: "ndt" | "results"
   /** What it adds to the team: ({@link collegePoints} + {@link participationPoints}) times {@link HS_ALL_TIME_COLLEGE_SHARE}. */
   credit: number
 }
@@ -464,9 +464,10 @@ export function buildHsAllTimeTeams(input: HsAllTimeSources = {}): Record<HsAllT
     const nationals = round2(finishes.reduce((sum, f) => sum + f.points, 0))
     const collegeRecords: HsAllTimeCollege[] =
       college || participation
-        ? (() => {
-            // Personal college records first (NDT points and/or College Debate Results).
-            const personal = team.names.map((debater, i) => {
+        ? team.names
+            .map((debater, i): HsAllTimeCollege | null => {
+              // Only a personal college record (NDT points and/or College Debate Results).
+              // Do not invent a 1 pt line for a Policy/PF partner who never debated in college.
               const spellings = [debater, ...team.spellings[i]]
               const ndt = college ? (spellings.map(college).find(Boolean) ?? null) : null
               const listed = ndt || !participation ? null : (spellings.map((name) => participation(name, years)).find(Boolean) ?? null)
@@ -481,25 +482,8 @@ export function buildHsAllTimeTeams(input: HsAllTimeSources = {}): Record<HsAllT
                 credit: round2((collegePoints + HS_ALL_TIME_PARTICIPATION_POINTS) * HS_ALL_TIME_COLLEGE_SHARE),
               }
             })
-            // Policy/PF: a partner who debated in college earns the other the participation point too.
-            const partnerSchool = personal.find((row) => row)?.school ?? ""
-            const records = team.names.map((debater, i): HsAllTimeCollege | null => {
-              const own = personal[i]
-              if (own) return own
-              if (team.names.length < 2 || !personal.some(Boolean)) return null
-              return {
-                debater,
-                school: partnerSchool,
-                collegePoints: 0,
-                participationPoints: HS_ALL_TIME_PARTICIPATION_POINTS,
-                participation: "partner",
-                credit: round2(HS_ALL_TIME_PARTICIPATION_POINTS * HS_ALL_TIME_COLLEGE_SHARE),
-              }
-            })
-            return records
-              .filter((record): record is HsAllTimeCollege => record !== null)
-              .sort((a, b) => b.credit - a.credit)
-          })()
+            .filter((record): record is HsAllTimeCollege => record !== null)
+            .sort((a, b) => b.credit - a.credit)
         : []
     const collegeCredit = round2(collegeRecords.reduce((sum, r) => sum + r.credit, 0))
     out[team.event].push({
