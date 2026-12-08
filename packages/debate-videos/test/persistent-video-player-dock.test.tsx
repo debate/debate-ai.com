@@ -63,7 +63,7 @@ beforeEach(() => {
   useVideoPlayerStore.setState({
     activeVideoId: "vid1",
     activeVideoTitle: "Dock Round",
-    activeVideoMeta: { style: "LD", year: 2025 },
+    activeVideoMeta: { style: 3, year: 2025 },
     isMinimized: false,
     isPlaying: true,
     autoplay: true,
