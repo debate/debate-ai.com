@@ -97,21 +97,23 @@ export const PARLI_TITLE = /\b(?:parli|parliamentary|NPDA|NPTE|APDA|NPDL|NPDI|WU
  * beside the ACC lectures, so a title naming "ACC Debate Tournament" files
  * the round there while it keeps its style. Parliamentary rounds (see
  * {@link PARLI_TITLE}) file under the Parli shelf, `/videos/parli`, the same
- * way, and congressional-debate rounds file under the Congress shelf,
- * `/videos/congress`.
+ * way; congressional-debate rounds file under the Congress shelf,
+ * `/videos/congress`; and competitive mock-trial rounds file under Mock Trial
+ * (`/videos/mock_trial`).
  *
  * Open Super Debates ({@link isSuperDebateVideo}) win over every other
  * collection, rounds included.
  *
  * @param title - The video's title.
  * @param channel - The video's YouTube channel, when known.
- * @returns `"Open Super Debates"`, `"ACC"`, `"Congress"`, `"Parli"`, or `null` when the round belongs to no collection.
+ * @returns `"Open Super Debates"`, `"ACC"`, `"Congress"`, `"Parli"`, `"Mock Trial"`, or `null` when the round belongs to no collection.
  */
 export function classifyRoundCollection(title: string, channel?: string | null): LectureCategory | null {
   if (isSuperDebateVideo(title, channel)) return OPEN_SUPER_DEBATES_CATEGORY;
   if (/\bACC\s+Debate\s+Tournament\b/i.test(title)) return "ACC";
   if (/\bcongress\b/i.test(title)) return "Congress";
   if (PARLI_TITLE.test(title)) return "Parli";
+  if (isMockTrialRound(title, channel)) return MOCK_TRIAL_LECTURE_CATEGORY;
   return null;
 }
 
@@ -132,12 +134,15 @@ export function isNsdaChannel(channel: string | null | undefined): boolean {
 }
 
 /**
- * The lecture category for mock-trial coaching and competition videos, the
- * "Mock Trial" shelf at `/lectures/mock_trial`. Channel uploads from Mock
- * Trial Masterclass, curated mock-trial playlists, and titles that name
- * mock trial are filed here as lectures (not rounds).
+ * The lecture category for mock-trial *practice* lectures (coaching, rules,
+ * step-by-step), the "Mock Trial" shelf at `/lectures/mock_trial`. Competitive
+ * courtroom rounds use style 10 instead and share the `/videos/mock_trial`
+ * dual shelf (lectures by category, rounds by style).
  */
 export const MOCK_TRIAL_LECTURE_CATEGORY = "Mock Trial" satisfies LectureCategory;
+
+/** Numeric debate style for competitive mock-trial rounds (AMTA courtroom footage). */
+export const MOCK_TRIAL_STYLE = 10;
 
 /**
  * Whether a YouTube channel is Mock Trial Masterclass: its display name or
@@ -153,9 +158,52 @@ export function isMockTrialChannel(channel: string | null | undefined): boolean 
   );
 }
 
+/**
+ * Whether a YouTube channel is the American Mock Trial Association (AMTA),
+ * which publishes tournament courtroom recordings rather than coaching lectures.
+ */
+export function isAmtaChannel(channel: string | null | undefined): boolean {
+  if (!channel) return false;
+  return /american\s+mock\s+trial\s+association|\bAMTA\b/i.test(channel.trim());
+}
+
 /** Whether a title names mock trial as a whole-word phrase. */
 export function isMockTrialTitle(title: string | null | undefined): boolean {
   return !!title && /\bmock\s+trial\b/i.test(title);
+}
+
+/**
+ * Whether a video is a competitive mock-trial *round* (courtroom recording),
+ * not a practice lecture. Matches AMTA One Last Time courtroom titles
+ * (`OLT - R1 - Courtroom A`), "Final Round" from that series, and similar
+ * tournament courtroom patterns. Ceremonies and coaching tips stay out.
+ */
+export function isMockTrialRound(
+  title: string | null | undefined,
+  channel?: string | null,
+): boolean {
+  if (!title) return false;
+  if (/\bceremon/i.test(title)) return false;
+  // AMTA One Last Time courtroom rounds: "OLT - R1 - Courtroom A"
+  if (/\bOLT\s*-\s*R\d+\b/i.test(title) && /\bcourtroom\b/i.test(title)) return true;
+  // "One Last Time - Final Round"
+  if (/\bone\s+last\s+time\b/i.test(title) && /\bfinal\s+rounds?\b/i.test(title)) return true;
+  // Generic mock-trial courtroom round recordings
+  if (
+    isMockTrialTitle(title) &&
+    /\bcourtroom\b/i.test(title) &&
+    /\b(?:R(?:ound\s*)?\d+|finals?|semifinals?|quarters?)\b/i.test(title)
+  ) {
+    return true;
+  }
+  // AMTA channel: elimination / prelim round titles that are not ceremonies
+  if (
+    isAmtaChannel(channel) &&
+    /\b(?:finals?|semifinals?|quarterfinals?|quarters?|round\s*\d+|R\d+)\b/i.test(title)
+  ) {
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -213,10 +261,12 @@ export function lectureCategoryForChannel(channel: string | null | undefined): L
  * when the keyword classifier decides. Super Debate videos (see
  * {@link isSuperDebateVideo}), NSDA channel lectures, Mock Trial Masterclass
  * lectures, and titles that name mock trial are filed on their own shelves
- * whatever else the title or description says.
+ * whatever else the title or description says. Competitive mock-trial rounds
+ * ({@link isMockTrialRound}) are never forced into lectures.
  */
 export function forcedLectureCategory(title: string | null | undefined, channel?: string | null): LectureCategory | null {
   if (isSuperDebateTitle(title)) return OPEN_SUPER_DEBATES_CATEGORY;
+  if (isMockTrialRound(title, channel)) return null;
   const fromChannel = lectureCategoryForChannel(channel);
   if (fromChannel) return fromChannel;
   return isMockTrialTitle(title) ? MOCK_TRIAL_LECTURE_CATEGORY : null;

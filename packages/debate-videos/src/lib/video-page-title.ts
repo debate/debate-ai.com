@@ -43,6 +43,7 @@ const STYLE_LEVELS: Record<DebateStyle, string> = {
   7: "",
   8: "Parliamentary",
   9: "Congress",
+  10: "Mock Trial",
 };
 
 /** A year the text names, e.g. `"2006"` in `"2006 NDT"`. */

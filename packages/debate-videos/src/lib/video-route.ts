@@ -47,6 +47,7 @@ const STYLE_SLUGS: Record<DebateStyle, string> = {
   7: "misc",
   8: "parli",
   9: "congress",
+  10: "mock-trial",
 };
 
 /**
@@ -64,6 +65,7 @@ export const FORMAT_SEGMENTS: Record<DebateStyle, string> = {
   7: "misc",
   8: "parli",
   9: "congress",
+  10: "mock-trial",
 };
 
 /** The debate style a format segment names, or `null` when it names none. */
