@@ -59,6 +59,10 @@ export interface SearchResult {
   sourceUrl?: string
   /** Last admin recheck of `sourceUrl`; absent until the recheck reaches the card */
   urlCheck?: SourceUrlCheck
+  /** Publication medium from {@link classifyCardSource} (`news` / `journals` / `books` / `other`) */
+  sourceType?: "news" | "journals" | "books" | "other"
+  /** Outlet browse slug when known (`nytimes`, `slate`), for `/source/{slug}` */
+  sourceOutlet?: string
 }
 
 /**

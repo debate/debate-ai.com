@@ -33,7 +33,7 @@ describe("settingsCategoryMatchesQuery", () => {
     expect(settingsCategoryMatchesQuery("interfaces", "Interfaces", "Your plan…", "flow auto-save")).toBe(false)
     expect(settingsCategoryMatchesQuery("interfaces", "Interfaces", "Your plan…", "flows already on my account")).toBe(false)
     expect(settingsCategoryMatchesQuery("interfaces", "Interfaces", "Your plan…", "minimal")).toBe(true)
-    expect(settingsCategoryMatchesQuery("preferences", "Interfaces", "Your plan…", "debate style")).toBe(false)
+    expect(settingsCategoryMatchesQuery("preferences", "Interfaces", "Your plan…", "debate style")).toBe(true)
     expect(settingsCategoryMatchesQuery("sound-speech", "Sound & speech", "The read-aloud voice…", "kokoro")).toBe(true)
     expect(settingsCategoryMatchesQuery("sound-speech", "Sound & speech", "The read-aloud voice…", "minimal")).toBe(false)
     expect(settingsCategoryMatchesQuery("notifications", "Notifications", "Unsubscribe…", "daily best card")).toBe(true)

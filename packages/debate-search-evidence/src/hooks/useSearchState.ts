@@ -76,6 +76,8 @@ const PREFILL_PARAMS = [
   "team",
   "tournament",
   "event",
+  "source",
+  "sourceType",
   "searchOutlines",
   "searchRoundSpeeches",
   "searchQuotes",
@@ -157,12 +159,6 @@ export function useSearchState() {
   const latestTerm = useRef("");
 
   /**
-   * True after the first URL sync (cache or deep-link). Soft-nav back to bare
-   * `/research/cards` then clears a prior kind flag instead of re-showing cache.
-   */
-  const didInitialUrlSync = useRef(false);
-
-  /**
    * Cite slug the page was opened with (or navigated to via popstate). When
    * set, the next result list is scanned for a matching card and that card is
    * selected — so `/cite/Brooks23nytimes` lands on Brooks.
@@ -175,8 +171,16 @@ export function useSearchState() {
   const syncingCite = useRef(false);
 
   /**
-   * Starts / updates the search from the URL: `/cite/{slug}`, or
-   * `/research/cards?q=…&year=…&event=…` / `?searchOutlines=1`. Re-applies when
+   * True after the first URL sync (cache or deep-link). Soft-nav back to bare
+   * `/research/cards` then clears a prior kind flag instead of re-showing cache.
+   */
+  const didInitialUrlSync = useRef(false);
+
+  /**
+   * Starts / updates the search from the URL: `/cite/{slug}`,
+   * `/research/cards?q=…&year=…&event=…` (or `?searchOutlines=1` /
+   * `?source=` / `?sourceType=`), so other pages and Research sidebar soft-nav
+   * (Shared Cites ↔ Team Outlines) can open a pre-filled search. Re-applies when
    * the query string changes; the debounced fetch below picks it up.
    */
   useEffect(() => {
