@@ -79,6 +79,7 @@ import {
   REASON_EDITOR_ROUTE,
   editorHrefForSelection,
   isEditorPathname,
+  isReasonEditorPathname,
   topicCodeFromPathname,
   type ReasonDocsSelection,
 } from "../lib/reason-docs/route-selection"
@@ -451,6 +452,9 @@ export function ReasonDocsSidebarPanels({ className, fill = false, sections }: R
   const [filesOpen, setFilesOpen] = useState(true)
   /** Whether the stored collapse choices have been read yet. */
   const [hydrated, setHydrated] = useState(false)
+  /** Last render's My Outlines (`/reason-editor`) membership — entering that
+   *  view expands My Personal Documents even if the reader had collapsed it. */
+  const wasReasonEditorRef = useRef(false)
   /** What the last upload couldn't take, shown under the tree until the next
    *  one. Silence would leave a reader watching a file that never appears. */
   const [importErrors, setImportErrors] = useState<string[]>([])
@@ -506,6 +510,20 @@ export function ReasonDocsSidebarPanels({ className, fill = false, sections }: R
     setTopicSplit(loadTopicSplit())
     setHydrated(true)
   }, [])
+
+  // My Outlines (`/reason-editor`) opens personal files expanded: force the
+  // section open on arrival, including a soft nav from Shared Cites where
+  // these panels stay mounted. Collapses while already there stay collapsed
+  // until the reader leaves and comes back.
+  useEffect(() => {
+    if (!hydrated) return
+    const onReasonEditor = isReasonEditorPathname(pathname)
+    if (onReasonEditor && !wasReasonEditorRef.current) {
+      setFilesOpen(true)
+      saveSectionOpen(FILES_OPEN_STORAGE_KEY, true)
+    }
+    wasReasonEditorRef.current = onReasonEditor
+  }, [hydrated, pathname])
 
   const onEditorRoute = isEditorPathname(pathname)
   // The topic the reader is browsing (`vcx27` on `/vcx27/...`), which

@@ -17,6 +17,7 @@ import {
   editorHrefForSelection,
   editorSlugFromPathname,
   isEditorPathname,
+  isReasonEditorPathname,
   parseSelectionParams,
   resolveSelection,
   selectionParamsKey,
@@ -116,6 +117,18 @@ describe("editorSlugFromPathname", () => {
     for (const path of ["/reason-editor", "/reason-editor/", "/research/cards", "/doc/x", "", null]) {
       expect(editorSlugFromPathname(path)).toBeNull()
     }
+  })
+})
+
+describe("isReasonEditorPathname", () => {
+  it("covers /reason-editor and named files under it only", () => {
+    expect(isReasonEditorPathname("/reason-editor")).toBe(true)
+    expect(isReasonEditorPathname("/reason-editor/impact-turns")).toBe(true)
+    expect(isReasonEditorPathname("/reason-editor/?doc=1")).toBe(true)
+    expect(isReasonEditorPathname("/reason-editor-other")).toBe(false)
+    expect(isReasonEditorPathname("/vcx27")).toBe(false)
+    expect(isReasonEditorPathname("/alexgul/aff")).toBe(false)
+    expect(isReasonEditorPathname("/research/cards")).toBe(false)
   })
 })
 
