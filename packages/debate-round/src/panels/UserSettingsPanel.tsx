@@ -413,27 +413,29 @@ export function UserSettingsPanel({ embedded = false }: { embedded?: boolean } =
           </p>
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="settings-color-theme">Color theme</Label>
-          <Select
-            value={form.colorTheme}
-            onValueChange={(value) => setForm({ ...form, colorTheme: value })}
-          >
-            <SelectTrigger id="settings-color-theme">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="max-h-[min(360px,60vh)]">
-              {THEME_NAMES.map((name) => (
-                <SelectItem key={name} value={name}>
-                  {formatThemeName(name)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <p className="text-xs text-muted-foreground">
-            The same picker as the dock's palette icon — changing it here updates both.
-          </p>
-        </div>
+        {show("colorTheme") ? (
+          <div className="space-y-1.5">
+            <Label htmlFor="settings-color-theme">Color theme</Label>
+            <Select
+              value={form.colorTheme}
+              onValueChange={(value) => setForm({ ...form, colorTheme: value })}
+            >
+              <SelectTrigger id="settings-color-theme">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="max-h-[min(360px,60vh)]">
+                {THEME_NAMES.map((name) => (
+                  <SelectItem key={name} value={name}>
+                    {formatThemeName(name)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              The same picker as the dock's palette icon — changing it here updates both.
+            </p>
+          </div>
+        ) : null}
 
         <div className="space-y-1.5">
           <Label htmlFor="settings-theme-mode">Light / dark mode</Label>

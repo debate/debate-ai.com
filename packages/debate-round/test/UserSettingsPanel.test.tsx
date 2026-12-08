@@ -157,4 +157,29 @@ describe("UserSettingsPanel", () => {
     expect(html).toContain("Debate style")
     expect(html).toContain("Signed out — changes apply to this browser only.")
   })
+  it("can render only the debate style row for Settings → Debate Account", async () => {
+    stubFetchSignedOut()
+    const html = await renderPanel({ fields: ["debateStyle"] })
+
+    expect(html).toContain("Debate style")
+    expect(html).toContain("Already-created flows won't be affected by this setting.")
+    expect(html).not.toContain("Font size")
+    expect(html).not.toContain("Font family")
+    expect(html).not.toContain("Color theme")
+    expect(html).not.toContain("Light / dark mode")
+    expect(html).not.toContain("Flow auto-save")
+  })
+
+  it("can omit debate style for Settings → Interfaces display preferences", async () => {
+    stubFetchSignedOut()
+    const html = await renderPanel({
+      fields: ["fontSize", "fontFamily", "colorTheme", "themeMode"],
+    })
+
+    expect(html).not.toContain("Debate style")
+    expect(html).toContain("Font size")
+    expect(html).toContain("Font family")
+    expect(html).toContain("Color theme")
+    expect(html).toContain("Light / dark mode")
+  })
 })
