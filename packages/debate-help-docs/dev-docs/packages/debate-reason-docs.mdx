@@ -103,6 +103,11 @@ index-only row, which used to ping-pong the URL between files until the main
 thread froze. `selectTopicDocument` also drops a slower by-path for an earlier
 click so a late response cannot reopen the wrong file.
 
+A bare `/<topic code>` (feature nav `href: /vcx27`, topic picker) resolves to
+no file — `resolveSelection` returns null instead of auto-picking the first
+starter. That default open used to rewrite the address onto a file path and
+still churn through starters while by-path responses landed.
+
 Known gaps: a device without the extension still opens Topic Starters one
 file at a time over the network; there is no R2 snapshot of the full library
 with bodies (only the names-only file index). Hard document loads of
