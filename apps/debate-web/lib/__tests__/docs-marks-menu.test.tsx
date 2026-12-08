@@ -83,6 +83,13 @@ async function selectAndRelease(node: Node, start: number, end: number) {
 }
 
 describe("Marks menu", () => {
+  it("anchors the open panel to the right so it opens left into the viewport", () => {
+    click(trigger())
+    const menu = toolbar.querySelector('[role="menu"]')!
+    expect(menu.className).toContain("right-0")
+    expect(menu.className).not.toContain("left-0")
+  })
+
   it("lists Show annotations first, then the auto modes, Summary tag and Minimize unread", () => {
     click(trigger())
     const labels = Array.from(toolbar.querySelectorAll('[role="menuitemcheckbox"] span:first-of-type')).map((el) => el.textContent)
