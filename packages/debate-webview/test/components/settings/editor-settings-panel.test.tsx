@@ -16,7 +16,11 @@ vi.mock("@debate-ai/editor/styles.css", () => ({}))
 vi.mock("@debate-ai/editor/settings-section", () => ({
   DebateEditorSettingsSection: ({ category }: { category: string }) => <div data-editor-category={category} />,
 }))
-vi.mock("@debate-ai/round", () => ({ UserSettingsPanel: () => <div data-testid="account" /> }))
+vi.mock("@debate-ai/round", () => ({
+  UserSettingsPanel: ({ fields }: { fields?: readonly string[] }) => (
+    <div data-testid="UserSettingsPanel" data-fields={(fields ?? []).join(",")} />
+  ),
+}))
 vi.mock("@debate-ai/rankings/leaderboard", () => ({ MyRankedTeamsSettings: () => <div data-testid="my-team" /> }))
 vi.mock("@debate-ai/rankings/src/schools/ui/MySchoolSettings", () => ({
   MySchoolSettings: () => <div data-testid="my-school" />,
@@ -97,20 +101,32 @@ describe("EditorSettingsPanel", () => {
     expect([...host.querySelectorAll(".dai-settings-group")].map((g) => g.textContent)).toContain("Editor")
   })
 
-  it("opens Debate Account with passkeys, 2FA, API keys, own AI key, team and school for ?category=account", async () => {
+  it("opens Debate Account with debate style, passkeys, 2FA, API keys, own AI key, team and school for ?category=account", async () => {
     search = "category=account"
     const host = await mount()
     expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Debate Account")
+    const panel = host.querySelector('[data-testid="UserSettingsPanel"]')
+    expect(panel?.getAttribute("data-fields")).toBe("debateStyle")
+    expect(host.querySelector("#settings-debate-style [data-testid='UserSettingsPanel']")).not.toBeNull()
     const ids = [...host.querySelectorAll("[data-testid]")].map((el) => el.getAttribute("data-testid"))
     expect(ids).toEqual([
+      "UserSettingsPanel",
       "PasskeysSection",
       "TwoFactorSection",
       "McpServerSection",
       "OwnAiKeySection",
+      "CoachingStylesSection",
       "my-team",
       "TeamCoachingSection",
       "my-school",
     ])
+  })
+
+  it("keeps display preferences on Interfaces without debate style", async () => {
+    const host = await mount()
+    const panel = host.querySelector('[data-testid="UserSettingsPanel"]')
+    expect(panel?.getAttribute("data-fields")).toBe("fontSize,fontFamily,colorTheme,themeMode")
+    expect(panel?.getAttribute("data-fields")).not.toContain("debateStyle")
   })
 
   it("sends the old ?category=mcp link to the API keys in Debate Account", async () => {
@@ -120,17 +136,18 @@ describe("EditorSettingsPanel", () => {
     expect(host.querySelector('#settings-api [data-testid="McpServerSection"]')).not.toBeNull()
   })
 
-  it("no longer shows the own AI key in Interfaces", async () => {
+  it("no longer shows the own AI key, team, or school in Interfaces", async () => {
     const host = await mount()
     expect(host.querySelector('[data-testid="OwnAiKeySection"]')).toBeNull()
     expect(host.querySelector('[data-testid="my-team"]')).toBeNull()
     expect(host.querySelector('[data-testid="my-school"]')).toBeNull()
+    expect(host.querySelector('[data-testid="CoachingStylesSection"]')).toBeNull()
   })
 
-  it("renders the team and school claims inside Interfaces, without the editor's General rows", async () => {
+  it("sends the old ?category=my-school link to Debate Account team/school blocks", async () => {
     search = "category=my-school"
     const host = await mount()
-    expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Interfaces")
+    expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Debate Account")
     expect(host.querySelector("#settings-my-team [data-testid='my-team']")).not.toBeNull()
     expect(host.querySelector("#settings-my-school [data-testid='my-school']")).not.toBeNull()
     expect(host.querySelector("[data-editor-category='general']")).toBeNull()
