@@ -17,11 +17,12 @@
  * from the ones that hop client-side.
  *
  * A name this client can't place is asked of the server once
- * (`openPublicByRef` → `/api/topic-starters/by-path`) before the URL is allowed
- * to fall through to the first file: the public library is bigger than the
- * catalogue the sidebar loads, and a reader following a shared link may have no
- * documents of their own at all. That lookup is what makes a filename URL work
- * for anyone whenever the file it names is public.
+ * (`openPublicByRef` → `/api/topic-starters/by-path`) before the URL falls
+ * through: the public library is bigger than the catalogue the sidebar loads,
+ * and a reader following a shared link may have no documents of their own at
+ * all. That lookup is what makes a filename URL work for anyone whenever the
+ * file it names is public. A bare `/<topic code>` opens with no file; only a
+ * bare `/reason-editor` falls back to the reader's first personal file.
  *
  * Renders nothing; mount once, inside a `<Suspense>` (it reads
  * `useSearchParams`).
