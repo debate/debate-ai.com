@@ -17,6 +17,7 @@ icon: Search
 - [Topic Coverage Dashboard](#topic-coverage-dashboard)
 - [Outline Filters and Argument Tree View](#argument-tree-outline)
 - [Card Library Import](#card-library-import)
+- [Near-duplicate card buckets](#card-duplicate-buckets)
 - [How Debate Editor keeps your files safe](#cardmirror-embed-persistence)
 - [CARDS: Crowdsourced Annotated Research](#cards)
 - [Shared Evidence Library](#evidence-library)
@@ -91,6 +92,14 @@ There's nothing for debaters to do; new cards are searchable straight away.
 Admins can also **Cache caselist as CardMirror + index cites**: that walk
 stores each synced openCaselist `.docx` as Debate Editor `.cmir` in R2 and
 indexes card cites into CARD search with the card parser.
+
+## Near-duplicate card buckets [#card-duplicate-buckets]
+
+==Admins can scan the card library for near-duplicates== — the same cut with
+different highlighting or a different summary tag — and group them under one
+`bucket_id`. The scan compares unhighlighted body text with term-frequency
+cosine similarity. ==Each card keeps its own read count== (`duplicate_count`);
+bucketing never rewrites it. Open **Admin → Debate cards → Duplicates**.
 
 ## How Debate Editor keeps your files safe [#cardmirror-embed-persistence]
 
