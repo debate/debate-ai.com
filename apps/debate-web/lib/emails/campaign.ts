@@ -31,6 +31,9 @@ export const SKIPPED_UNSUBSCRIBED = "Unsubscribed from Debate AI emails";
 /** The `send_email` binding's name in wrangler.jsonc. */
 export const CLOUDFLARE_EMAIL_BINDING = "EMAIL";
 
+export const CLOUDFLARE_EMAIL_WORKER_HINT =
+  "Production serves two Workers: debate-ai.com and ss.ebate.app use debate-ai-com; d.ebate.app and ebate.app use d-ebate-app. The EMAIL send_email binding must be declared on the Worker that handles this hostname (see wrangler.jsonc), then redeployed.";
+
 /** The part of Cloudflare's Email Service binding this sender uses. */
 export interface CloudflareEmailBinding {
   send(message: {
@@ -43,6 +46,30 @@ export interface CloudflareEmailBinding {
   }): Promise<{ messageId?: string } | void>;
 }
 
+export type CloudflareEmailBindingPresence = "bound" | "missing";
+export type CloudflareEmailStepStatus = "ok" | "missing" | "manual";
+
+export interface CloudflareEmailSetupStep {
+  id: "onboard-domain" | "wrangler-binding" | "redeploy";
+  label: string;
+  detail: string;
+  status: CloudflareEmailStepStatus;
+}
+
+/**
+ * Admin debug for the Cloudflare Worker email provider: whether this Worker
+ * has the `EMAIL` send_email binding, the From address campaigns would use,
+ * and a short setup checklist. Never probes Email Service until an admin
+ * asks for a test send.
+ */
+export interface CloudflareEmailStatus {
+  binding: { name: string; status: CloudflareEmailBindingPresence };
+  from: { address: string; display: string };
+  ready: boolean;
+  steps: CloudflareEmailSetupStep[];
+  workerHint: string;
+}
+
 /** The Worker's `EMAIL` binding, or `null` when wrangler.jsonc does not declare it. */
 export function getCloudflareEmailBinding(): CloudflareEmailBinding | null {
   const binding = getCloudflareContext()?.env?.[CLOUDFLARE_EMAIL_BINDING];
@@ -51,6 +78,69 @@ export function getCloudflareEmailBinding(): CloudflareEmailBinding | null {
 
 export function defaultFrom(): string {
   return `${APP_NAME} <${APP_EMAIL}>`;
+}
+
+/** Live checklist for Admin → Emails when diagnosing the Cloudflare provider. */
+export function getCloudflareEmailStatus(): CloudflareEmailStatus {
+  const bound = getCloudflareEmailBinding() !== null;
+  const bindingStatus: CloudflareEmailBindingPresence = bound ? "bound" : "missing";
+  return {
+    binding: { name: CLOUDFLARE_EMAIL_BINDING, status: bindingStatus },
+    from: { address: APP_EMAIL, display: defaultFrom() },
+    ready: bound,
+    steps: [
+      {
+        id: "onboard-domain",
+        label: "Onboard the sending domain",
+        detail: `In the Cloudflare dashboard open Email Service → Onboard domain for the domain that owns ${APP_EMAIL}, and finish SPF/DKIM.`,
+        status: "manual",
+      },
+      {
+        id: "wrangler-binding",
+        label: "Declare the EMAIL send_email binding",
+        detail: 'wrangler.jsonc needs `send_email: [{ "name": "EMAIL" }]` (repeated under env.production).',
+        status: bound ? "ok" : "missing",
+      },
+      {
+        id: "redeploy",
+        label: "Redeploy this Worker",
+        detail: "After editing wrangler.jsonc, redeploy so the binding is live on the Worker serving this hostname.",
+        status: bound ? "ok" : "missing",
+      },
+    ],
+    workerHint: CLOUDFLARE_EMAIL_WORKER_HINT,
+  };
+}
+
+/**
+ * Sends a one-off diagnostic message through the Worker's `EMAIL` binding to
+ * `to`. Returns `{ ok, messageId? }` on success, or `{ ok: false, error }` when
+ * the binding is missing or Email Service rejects the send (for example the
+ * domain is not onboarded yet).
+ */
+export async function probeCloudflareEmail(to: string): Promise<
+  { ok: true; to: string; messageId?: string } | { ok: false; error: string }
+> {
+  const binding = getCloudflareEmailBinding();
+  if (!binding) {
+    return {
+      ok: false,
+      error: "This Worker has no EMAIL send_email binding. Declare it in wrangler.jsonc and redeploy.",
+    };
+  }
+  const from = defaultFrom();
+  try {
+    const sent = await binding.send({
+      from,
+      to,
+      subject: "[Debate AI] Cloudflare email binding test",
+      html: `<p>The Worker's <code>${CLOUDFLARE_EMAIL_BINDING}</code> send_email binding can deliver mail from <strong>${from}</strong>.</p>`,
+      text: `The Worker's ${CLOUDFLARE_EMAIL_BINDING} send_email binding can deliver mail from ${from}.`,
+    });
+    return { ok: true, to, messageId: sent?.messageId };
+  } catch (caught) {
+    return { ok: false, error: (caught as Error)?.message ?? String(caught) };
+  }
 }
 
 /** Resend's batch endpoint, with permissive validation so one bad address doesn't fail the rest. */
