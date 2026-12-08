@@ -7,6 +7,11 @@ import { syncAmplitudeIdentity } from "@debate-ai/webview/lib/analytics/amplitud
 import { SESSION_REPLAY_OPTIONS } from "@debate-ai/webview/lib/analytics/amplitude/replay-config"
 import { resolveAmplitudeKey } from "@debate-ai/webview/lib/analytics/amplitude/key"
 import { setAmplitudeTrackClient } from "@debate-ai/webview/lib/analytics/amplitude/track"
+import {
+  reportVideoWatchProgress,
+  type VideoWatchProgressDetail,
+} from "@debate-ai/webview/lib/analytics/amplitude/video-watch"
+import { VIDEO_WATCH_PROGRESS_EVENT } from "@debate-ai/videos"
 
 /**
  * Amplitude starts once, in the browser, before anything else can emit an
