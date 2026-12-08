@@ -5,28 +5,28 @@ import { DAY_MS } from "../build";
 import { DIGEST_CRON, isDigestDue, nextCronTick, nextScheduledSend } from "../schedule";
 import { DIGEST_STATE_DDL } from "../tables";
 
-const TUESDAY = Date.UTC(2026, 11, 1, 15);
+const FIRST = Date.UTC(2026, 11, 1, 15);
 
-describe("weekly schedule", () => {
-  it("is due when never sent and after a week, not before", () => {
-    expect(isDigestDue(null, TUESDAY)).toBe(true);
-    expect(isDigestDue(TUESDAY - 3 * DAY_MS, TUESDAY)).toBe(false);
-    expect(isDigestDue(TUESDAY - 7 * DAY_MS, TUESDAY)).toBe(true);
-    expect(isDigestDue(TUESDAY - 7 * DAY_MS + 60_000, TUESDAY)).toBe(true);
+describe("monthly schedule", () => {
+  it("is due when never sent and after a month, not before", () => {
+    expect(isDigestDue(null, FIRST)).toBe(true);
+    expect(isDigestDue(FIRST - 10 * DAY_MS, FIRST)).toBe(false);
+    expect(isDigestDue(FIRST - 30 * DAY_MS, FIRST)).toBe(true);
+    expect(isDigestDue(FIRST - 30 * DAY_MS + 60_000, FIRST)).toBe(true);
   });
 
-  it("finds the next Tuesday 15:00 UTC tick", () => {
-    expect(new Date(TUESDAY).getUTCDay()).toBe(2);
-    expect(nextCronTick(TUESDAY)).toBe(TUESDAY);
-    expect(nextCronTick(TUESDAY + 1)).toBe(TUESDAY + 7 * DAY_MS);
-    expect(nextCronTick(TUESDAY - 3 * DAY_MS)).toBe(TUESDAY);
+  it("finds the next 1st-of-month 15:00 UTC tick", () => {
+    expect(new Date(FIRST).getUTCDate()).toBe(1);
+    expect(nextCronTick(FIRST)).toBe(FIRST);
+    expect(nextCronTick(FIRST + 1)).toBe(Date.UTC(2027, 0, 1, 15));
+    expect(nextCronTick(FIRST - 3 * DAY_MS)).toBe(FIRST);
   });
 
-  it("schedules the next send a week after the last, and never in the past", () => {
-    expect(nextScheduledSend(TUESDAY, TUESDAY + 60_000)).toBe(TUESDAY + 7 * DAY_MS);
-    expect(nextScheduledSend(TUESDAY, TUESDAY + 3 * DAY_MS)).toBe(TUESDAY + 7 * DAY_MS);
-    expect(nextScheduledSend(null, TUESDAY - DAY_MS)).toBe(TUESDAY);
-    expect(nextScheduledSend(TUESDAY - 60 * DAY_MS, TUESDAY + DAY_MS)).toBe(TUESDAY + 7 * DAY_MS);
+  it("schedules the next send a month after the last, and never in the past", () => {
+    expect(nextScheduledSend(FIRST, FIRST + 60_000)).toBe(Date.UTC(2027, 0, 1, 15));
+    expect(nextScheduledSend(FIRST, FIRST + 10 * DAY_MS)).toBe(Date.UTC(2027, 0, 1, 15));
+    expect(nextScheduledSend(null, FIRST - DAY_MS)).toBe(FIRST);
+    expect(nextScheduledSend(FIRST - 60 * DAY_MS, FIRST + DAY_MS)).toBe(Date.UTC(2027, 0, 1, 15));
   });
 });
 

@@ -30,7 +30,7 @@ export const NOTIFICATION_CATEGORIES = [
   {
     id: "digest",
     label: "Digest",
-    description: "A weekly email summarizing the newest files, videos and practice drills.",
+    description: "A monthly email with tip rounds and top files per format, plus rankings and tools.",
     noticeTypes: [],
     emailKinds: ["digest"],
     emailOnly: true,

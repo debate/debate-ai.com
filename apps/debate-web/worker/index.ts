@@ -325,9 +325,9 @@ const worker = {
   // card's "Scrape caselists by rank" for the next unsaved ranked teams,
   // opponents' speech docs included — see lib/caselist/hourly-ranked-scrape.ts.
   //
-  // A weekly cron (DIGEST_CRON, Tuesdays) drives the weekly digest email: it
-  // sends only if an admin turned sending on and a week has passed since the
-  // last send — see lib/digest/run.ts.
+  // A monthly cron (DIGEST_CRON, 1st of the month) drives the monthly digest
+  // email: it sends only if an admin turned sending on and a month has passed
+  // since the last send — see lib/digest/run.ts.
   async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
     // The jobs below never render a page, so nothing here needs the canonical
     // origin today — but a cron that logs a URL, or one that grows into sending

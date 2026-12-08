@@ -124,7 +124,9 @@ describe("WELCOME_DIGEST_TEMPLATE_STARTER", () => {
     expect(WELCOME_DIGEST_TEMPLATE_STARTER.body).not.toMatch(/^#?\s*Hi\b/i);
     expect(WELCOME_DIGEST_TEMPLATE_STARTER.body).toContain("Here's what's new");
     expect(WELCOME_DIGEST_TEMPLATE_STARTER.body).toContain("Top files");
-    expect(WELCOME_DIGEST_TEMPLATE_STARTER.body).toContain("Tip rounds");
+    expect(WELCOME_DIGEST_TEMPLATE_STARTER.body).toContain("Top rounds");
+    expect(WELCOME_DIGEST_TEMPLATE_STARTER.body).toContain("Policy");
+    expect(WELCOME_DIGEST_TEMPLATE_STARTER.body).toContain("[Rankings](/rank)");
     expect(blocks.at(-1)).toEqual({ type: "button", label: "Open Debate AI", href: "/" });
     for (const block of blocks) {
       if (block.type === "paragraph") {

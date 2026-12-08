@@ -32,11 +32,15 @@ export async function renderListSendableEmail(
     try {
       const stubRender: DigestDeps["render"] = async () => ({ subject: "", html: "", text: "" });
       const content = await loadDigestContent({ db, origin, render: stubRender }, null);
-      if (content && (content.files.length > 0 || content.rounds.length > 0)) {
+      if (content && content.formats.length > 0) {
         props = {
           baseUrl: origin,
-          files: content.files,
-          rounds: content.rounds,
+          formats: content.formats.map((format) => ({
+            id: format.id,
+            label: format.label,
+            rounds: format.rounds,
+            files: format.files,
+          })),
           periodLabel: content.periodLabel,
         };
       }

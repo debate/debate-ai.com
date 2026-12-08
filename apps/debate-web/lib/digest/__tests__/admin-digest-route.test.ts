@@ -31,16 +31,16 @@ vi.mock("@/lib/emails/render", () => ({
     props: {
       baseUrl?: string;
       periodLabel?: string;
-      videos?: Array<{ title: string; href: string }>;
-      rounds?: Array<{ title: string; href: string }>;
+      formats?: Array<{ rounds?: Array<{ title: string; href: string }>; files?: Array<{ title: string; href: string }> }>;
     },
-  ) => ({
-    subject: `Subject of ${id} (${props.periodLabel})`,
-    html: `<p>${[...(props.videos ?? []), ...(props.rounds ?? [])]
-      .map((video) => `${video.title} -> ${props.baseUrl}${video.href}`)
-      .join("; ")}</p><a href="${UNSUBSCRIBE_URL_PLACEHOLDER}">Unsubscribe</a>`,
-    text: `${id} text`,
-  }),
+  ) => {
+    const items = (props.formats ?? []).flatMap((format) => [...(format.rounds ?? []), ...(format.files ?? [])]);
+    return {
+      subject: `Subject of ${id} (${props.periodLabel})`,
+      html: `<p>${items.map((item) => `${item.title} -> ${props.baseUrl}${item.href}`).join("; ")}</p><a href="${UNSUBSCRIBE_URL_PLACEHOLDER}">Unsubscribe</a>`,
+      text: `${id} text`,
+    };
+  },
 }));
 vi.mock("resend", () => ({
   Resend: class {
@@ -116,10 +116,10 @@ describe("GET", () => {
       nothingNew: true,
       preview: null,
       canSend: false,
-      schedule: { cron: "0 15 * * TUE", intervalDays: 7 },
+      schedule: { cron: "0 15 1 * *", intervalDays: 30 },
       recipients: [],
     });
-    expect(new Date(body.nextSendAt).getUTCDay()).toBe(2);
+    expect(new Date(body.nextSendAt).getUTCDate()).toBe(1);
   });
 
   it("previews the rendered digest, linked to the request's origin, and lists opted-in recipients", async () => {
@@ -130,7 +130,7 @@ describe("GET", () => {
     env.RESEND_API_KEY = "re_test";
     const body = await (await get()).json();
     expect(body.nothingNew).toBe(false);
-    expect(body.counts).toMatchObject({ videos: 0, rounds: 1 });
+    expect(body.counts).toMatchObject({ files: 0, rounds: 1 });
     expect(body.canSend).toBe(true);
     expect(body.preview.html).toContain("Round new1 -> https://debate-ai.com/videos");
     expect(body.preview.html).not.toContain("old1");

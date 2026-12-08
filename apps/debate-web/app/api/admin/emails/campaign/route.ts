@@ -51,7 +51,7 @@ export async function GET() {
         description:
           id === "welcome"
             ? "Greets a new account and links the tools most people start with."
-            : "Welcome tools plus tip rounds and top files from the weekly digest.",
+            : "Welcome tools plus tip rounds and top files from the monthly digest.",
       })),
     },
     { headers: noStore },
