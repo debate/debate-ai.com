@@ -16,6 +16,7 @@ import {
   isMockTrialChannel,
   isNsdaChannel,
   lectureCategoryForChannel,
+  looksLikeTournamentRoundTitle,
 } from "../src/data/lecture-classifier"
 
 describe("isLectureCategory", () => {
@@ -87,21 +88,26 @@ describe("classifyLecture", () => {
     ["2024 topic analysis", "", "Topic Lectures"],
     ["Topic prep for the new resolution", "", "Topic Lectures"],
     ["Intro to policy debate", "", "Novice & Introductory"],
+    ["What is Policy Debate?", "", "Novice & Introductory"],
+    ["Link- ABC's of Debate", "", "Novice & Introductory"],
     ["Writing a 2AC block", "", "Affirmative Strategy"],
     ["Case writing for PF", "", "Affirmative Strategy"],
     ["The 2NR on the politics disad", "", "Negative Strategy"],
     ["Cap K walkthrough", "", "Critique / Critical Theory"],
     ["Counterplan competition", "", "Counterplans & Theory"],
     ["Theory Group #2 pt 4", "", "Theory"],
+    ["Introduction to Theory and Topicality - Debate 101", "", "Theory"],
     ["Disclosure norms lecture", "", "Theory"],
     ["Topicality against the plan", "", "Topicality & Framework"],
     ["Elections DA explained", "", "Disadvantages"],
+    ["GDS 2020 - Intro to DAs - O'Gorman", "", "Disadvantages"],
     ["Weighing magnitude and timeframe", "", "Impact Calculus & Evidence"],
     ["Vocal delivery drills", "", "Speaking & Delivery"],
     ["Cross Examination pt 2", "", "Speaking & Delivery"],
     ["How to take a flow", "", "Research & Flowing"],
     ["Final focus mistakes", "", "Public Forum"],
     ["LD value criterion drills", "", "LD Lectures"],
+    ["Intro to Phil in LD Lecture | Zayn Charania", "", "LD Lectures"],
     ["A sample debate", "", "Demo Debates"],
     ["Judge adaptation", "", "Judge & Tournament Skills"],
     ["Kant for debaters", "", "Philosophy & IR Theory"],
@@ -111,8 +117,17 @@ describe("classifyLecture", () => {
     ["Spanos, Said and Orientalism, Part One", "", "Critique / Critical Theory"],
     ["DebateDrills Academy session one", "", "Affirmative Strategy"],
     ["Debate technique roundup", "", "Affirmative Strategy"],
+    ["Original Oratory Crash Course - Intro to OO", "", "Speech"],
+    ["Intro to Extemporaneous Speaking w/ Waleed Haider", "", "Speech"],
+    ["Panama WUDC 2025 Open Semifinals (Oxford, Sydney, UChicago)", "", "Parli"],
     ["Random upload", "", "Miscellaneous"],
   ]
+
+  it("recognises tournament round titles that belong in Rounds", () => {
+    expect(looksLikeTournamentRoundTitle("2024 Ivy Street RR - Blake OR v Durham HH")).toBe(true)
+    expect(looksLikeTournamentRoundTitle("Greenhill 2017 Semis - Immaculate Heart DD v Klein Oak AG")).toBe(true)
+    expect(looksLikeTournamentRoundTitle("Intro to policy debate")).toBe(false)
+  })
 
   it.each(cases)("files %j on %s", (title, description, shelf) => {
     expect(classifyLecture(title, description)).toBe(shelf)
