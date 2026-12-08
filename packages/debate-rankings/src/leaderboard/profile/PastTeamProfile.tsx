@@ -20,6 +20,7 @@ import {
   COLLEGE_HISTORY_LAST_YEAR,
   collegeHistorySourceUrl,
   formatCollegeHistoryRating,
+  formatSiteRating,
   loadCollegeHistory,
   teamDisplayParts,
   type CollegeHistoryEntry,
@@ -212,6 +213,7 @@ function HighSchoolSeasons({ team }: { team: PastTeamProfile }) {
                 <TableHead>Partners</TableHead>
                 <TableHead>School</TableHead>
                 <TableHead className="text-right">Rank</TableHead>
+                <TableHead className="text-right">Rating</TableHead>
                 <TableHead className="text-right">TOC bids</TableHead>
               </TableRow>
             </TableHeader>
@@ -226,6 +228,7 @@ function HighSchoolSeasons({ team }: { team: PastTeamProfile }) {
                     #{row.rank}
                     <span className="text-muted-foreground"> / {row.fieldSize}</span>
                   </TableCell>
+                  <TableCell className="text-right tabular-nums">{formatSiteRating(row.rating)}</TableCell>
                   <TableCell className="text-right tabular-nums">{row.bids}</TableCell>
                 </TableRow>
               ))}

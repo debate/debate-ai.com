@@ -54,7 +54,7 @@ theme the reader picked in the app.
 | `/docs` | The docs, in a notebook layout with a collapsible sidebar and full-text search |
 | `/docs/features/*` | One page per product feature, including the task guides for the training, practice, and research collaboration tools |
 | `/docs/packages/*` | One page per workspace package |
-| `/journal`, `/journal/*` | The Debate AI Journal (`content/docs/journal/`), served beside the docs in the same layout, sidebar and search. `/docs/journal/*` 308s here |
+| `/journal`, `/journal/*` | The Journal of Argument Intelligence (`content/docs/journal/`), served beside the docs in the same layout, sidebar and search. `/docs/journal/*` 308s here |
 | `/docs/welcome` | Landing page: hero, the three task guides, and what the site covers |
 | `/docs/api/docs-search` | Orama search index, downloaded once and queried in the browser by the search dialog |
 | `/docs/llms-full.txt` | Every page as plain text, for LLM consumption |

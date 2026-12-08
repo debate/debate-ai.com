@@ -182,10 +182,8 @@ export interface CardsSearchLink {
   year?: string | number;
   /** Debate format as the search stores it: `CX`, `PF`, `LD`, `NDT` or `NFA`. */
   event?: string;
-  /** Outlet browse slug (`nytimes`) or host fragment. */
-  source?: string;
-  /** Source-type aggregation (`books` / `journals` / `news`). */
-  sourceType?: string;
+  /** Open on the Outlines kind toggle (Team Outlines / Recent Outlines). */
+  searchOutlines?: boolean;
 }
 
 /**
@@ -196,13 +194,12 @@ export interface CardsSearchLink {
  * @param link - Term and filters to open the search with.
  * @returns A `/research/cards?…` href.
  */
-export function buildCardsSearchHref({ q, year, event, source, sourceType }: CardsSearchLink): string {
+export function buildCardsSearchHref({ q, year, event, searchOutlines }: CardsSearchLink): string {
   const params = new URLSearchParams();
   if (q?.trim()) params.set("q", q.trim());
   if (year != null && String(year).trim()) params.set("year", String(year).trim());
   if (event?.trim() && event.trim() !== "all") params.set("event", event.trim());
-  if (source?.trim()) params.set("source", source.trim());
-  if (sourceType?.trim()) params.set("sourceType", sourceType.trim());
+  if (searchOutlines) params.set("searchOutlines", "1");
   const query = params.toString();
   return query ? `${CARDS_SEARCH_PATH}?${query}` : CARDS_SEARCH_PATH;
 }
@@ -210,6 +207,10 @@ export function buildCardsSearchHref({ q, year, event, source, sourceType }: Car
 /**
  * Reads the search term and text filters a `/research/cards` URL was opened with — the
  * inverse of {@link buildCardsSearchHref}.
+ *
+ * Kind flags (`searchOutlines`, `searchQuotes`, `searchRoundSpeeches`) are
+ * read the same way `/api/search` serializes them (`=1`), so a Research nav
+ * link can open the Outlines toggle the cards sidebar already uses.
  *
  * @param params - The page's query string.
  * @returns The term and filters to start the search with; filters the URL
@@ -222,5 +223,8 @@ export function readCardsSearchParams(params: URLSearchParams): {
   const filters: SearchFilters = { ...EMPTY_FILTERS };
   for (const key of TEXT_FILTER_KEYS) filters[key] = params.get(key)?.trim() ?? "";
   filters.event = params.get("event")?.trim() ?? "";
+  for (const key of FLAG_FILTER_KEYS) {
+    if (params.get(key) === "1") filters[key] = true;
+  }
   return { searchTerm: params.get("q")?.trim() ?? "", filters };
 }

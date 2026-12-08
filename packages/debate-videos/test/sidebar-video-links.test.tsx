@@ -43,6 +43,7 @@ vi.mock("next/link", () => ({
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/videos",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 const { VideoSidebarTree } = await import("../src/components/navigation/sidebar-nav/VideoSidebarTree");
@@ -62,8 +63,8 @@ function hrefsIn(html: string): string[] {
 }
 
 /** A title as React's own static-markup renderer would escape it into HTML
- *  text — `&` becomes `&amp;` ("Topics & Statistics"), so a raw
- *  `html.toContain(link.title)` check would never find it. */
+ *  text — `&` becomes `&amp;`, so a raw `html.toContain(link.title)` check
+ *  would never find titles that contain ampersands. */
 function htmlEscaped(title: string): string {
   return title.replace(/&/g, "&amp;");
 }
@@ -156,8 +157,8 @@ describe("the surfaces that render them", () => {
       expect(hrefs).toContain(link.href);
       expect(tiles).not.toContain(link.href);
     }
-    expect(html.indexOf(">Round Videos<")).toBeLessThan(html.indexOf(">Greatest of All-Time<"));
-    expect(html.indexOf(">Greatest of All-Time<")).toBeLessThan(html.indexOf(">Tournaments<"));
+    expect(html.indexOf(">Round Videos<")).toBeLessThan(html.indexOf(">Hall of Fame<"));
+    expect(html.indexOf(">Hall of Fame<")).toBeLessThan(html.indexOf(">Tournaments<"));
   });
 });
 

@@ -75,7 +75,7 @@ export const LEGACY_LECTURE_CATEGORIES = [
  * How the model should file a lecture, shared by the queue's auto-detect and
  * the library autofill prompts so the two never drift apart.
  */
-export const LECTURE_CATEGORY_GUIDANCE = `Category notes: "Congress" is for lectures about Congressional Debate (student congress): legislation and bill writing, presiding officer, precedence and recency, chamber speeches — not for a lecture about the US Congress as a policy topic. "Open Super Debates" is for anything from the Super Debate channel or titled "Super Debate". "LD Lectures" is for Lincoln-Douglas event structure, values and criteria, and LD-specific strategy (not a shared topic analysis — those are Topic Lectures). "Theory" is for procedural theory (disclosure, conditionality, specs, international fiat) when the lecture is not mainly about a counterplan. "Counterplans & Theory" is for counterplans, permutations and CP competition. "Miscellaneous" is the fallback: use it when no other category clearly fits, rather than guessing.`;
+export const LECTURE_CATEGORY_GUIDANCE = `Category notes: "Congress" is for lectures about Congressional Debate (student congress): legislation and bill writing, presiding officer, precedence and recency, chamber speeches — not for a lecture about the US Congress as a policy topic. "Speech" is for individual events (original oratory, extemp, interp, OA/expos) — not debate rounds. "Open Super Debates" is for anything from the Super Debate channel or titled "Super Debate". "LD Lectures" is for Lincoln-Douglas event structure, values and criteria, and LD-specific strategy (not a shared topic analysis — those are Topic Lectures). "Theory" is for procedural theory (disclosure, conditionality, specs, international fiat) when the lecture is not mainly about a counterplan. "Counterplans & Theory" is for counterplans, permutations and CP competition. "Novice & Introductory" is only for true beginner debate overviews (what is debate, ABCs of debate, structure of a round) — not "intro to [disads/theory/K]". "Miscellaneous" is the fallback: use it when no other category clearly fits, rather than guessing.`;
 
 /** Whether a label is one of the classifier's own categories. */
 export function isLectureCategory(value: unknown): value is LectureCategory {
@@ -88,7 +88,7 @@ export function isLectureCategory(value: unknown): value is LectureCategory {
  * whole words so "parlay" or "parliament" (a British Parliament debate) stay
  * out.
  */
-export const PARLI_TITLE = /\b(?:parli|parliamentary|NPDA|NPTE|APDA|NPDL|NPDI)\b/i;
+export const PARLI_TITLE = /\b(?:parli|parliamentary|NPDA|NPTE|APDA|NPDL|NPDI|WUDC)\b/i;
 
 /**
  * The collection a debate *round* is filed under on top of its style, or
@@ -361,7 +361,41 @@ export function ruleLectureCategory(
  * long description does not steal a strategy lecture.
  */
 const TOPIC_LITERATURE_TITLE =
-  /\b(?:space(?:\s+and)?\s+(?:militarization|politics|energy)|moon\s+and\s+mars|international\s+law(?:\s+and\s+space)?|federalism(?:\s+and\s+transportation)?|transportation\s+infrastructure|global\s+warming(?:\s+and\s+transportation)?|hegemony|economic\s+engagement|arms\s+sales|water\s+resources|immigration|inequality|nato\s+topic|healthcare\s+topic|de[\s-]?extinction|cuba\s+lecture|venezuela|mexico\s+lecture|aliens\s+pt|topic\s+criticisms|topic\s+meeting|fracking|oil\s+mini|marijuana\s+debate|wiretapping|college\s+education\s+debate)\b/i;
+  /\b(?:space(?:\s+and)?\s+(?:militarization|politics|energy)|moon\s+and\s+mars|international\s+law(?:\s+and\s+space)?|federalism(?:\s+and\s+transportation)?|transportation\s+infrastructure|global\s+warming(?:\s+and\s+transportation)?|hegemony|economic\s+engagement|arms\s+sales|water\s+resources|immigration|inequality|nato\s+topic|healthcare\s+topic|single\s+payer|de[\s-]?extinction|cuba\s+lecture|venezuela|mexico\s+lecture|aliens\s+pt|topic\s+criticisms|topic\s+meeting|fracking|oil\s+mini|marijuana\s+debate|wiretapping|college\s+education\s+debate|settler\s+colonial)\b/i;
+
+/**
+ * Individual-event / speech titles (oratory, extemp, interp, OA), filed on the
+ * Speech shelf rather than Novice when a title says "intro to OO".
+ */
+const SPEECH_EVENT_TITLE =
+  /\b(?:original\s+oratory|\boratory\b|extemp(?:oraneous)?|humorous\s+interp|dramatic\s+interp|duo\s+interp|program\s+oral|informative\s+speaking|impromptu|declamation|poetry\s+interp|prose\s+interp|individual\s+events?|original\s+advocacy|\bexpos\b|\bwhat is oo\b|\bwhat is oa\b|\bwhat is expos\b)\b/i;
+
+/**
+ * True beginner debate overviews only. Deliberately narrower than a bare
+ * "intro" / "what is" match so "Intro to DAs" or "Introduction to Theory"
+ * land on Disadvantages / Theory instead of flooding Novice & Introductory.
+ */
+const NOVICE_INTRO_TITLE =
+  /\b(?:intro(?:duction)? to (?:policy |ld |lincoln[\s-]?douglas |public forum |pf )?debate|beginner(?:s)?(?:'s)?(?: guide)?|novice(?:s)?(?:\s+(?:lab|debate|policy|ld|pf|info))?|basics of debate|abc.?s of(?:\s+debate)?|getting started(?: with debate)?|what is (?:a |policy |ld |pf )?debate|how to debate(?!\s+process)|debating in college|structure of a (?:policy )?debate|debate\s*101|why debate\??)\b/i;
+
+/**
+ * Tournament round recordings that were filed as lectures: two teams with a
+ * round/elim stage, Ivy Street / Round Robin series, CEDA/NDT elims, and
+ * similar. Used by the novice reclassify path to promote them into Rounds
+ * (set `style`) rather than another lecture shelf.
+ */
+export function looksLikeTournamentRoundTitle(title: string): boolean {
+  const t = title.trim();
+  if (!t) return false;
+  if (/\b(ivy street|street rr|round robin)\b/i.test(t)) return true;
+  if (/\b(vs\.?| v )\b/i.test(t) && /\b(round|rr|finals?|semis?|octos?|quarters?|doubles?|triples?|prelims?|r\d+|octafinals?|quarterfinals?|semifinals?)\b/i.test(t)) {
+    return true;
+  }
+  if (/\b(ceda|ndt|wudc)\b/i.test(t) && /\b(finals?|semis?|octos?|quarters?|doubles?|octafinals?|quarterfinals?|semifinals?)\b/i.test(t)) {
+    return true;
+  }
+  return false;
+}
 
 /**
  * Critical / continental authors and lit that camp K lectures name without
@@ -391,6 +425,7 @@ export function classifyLecture(title: string, description: string, channel?: st
   if (isCongressDebateLecture(title, description, channel)) return "Congress";
   if (PARLI_TITLE.test(title)) return "Parli";
   if (isMockTrialTitle(title)) return MOCK_TRIAL_LECTURE_CATEGORY;
+  if (SPEECH_EVENT_TITLE.test(title) || SPEECH_EVENT_TITLE.test(both)) return "Speech";
 
   // Topic Lectures — explicit topic analysis, plus camp topic-literature series.
   if (
@@ -404,17 +439,9 @@ export function classifyLecture(title: string, description: string, channel?: st
   if (/\bresolved:\b/i.test(title) || TOPIC_LITERATURE_TITLE.test(title))
     return "Topic Lectures";
 
-  // Novice & Introductory
-  if (
-    /\b(intro to|introduction|beginner|novice|basics|abc.?s of|getting started|what is|how to debate|debating in college)\b/i.test(
-      title,
-    )
-  )
-    return "Novice & Introductory";
-
   // Affirmative Strategy
   if (
-    /\b(1ac|2ac|1ar|aff strategy|aff case|affirmative|case writing|contention|constructing a contention|conceptualizing aff|being 2a|1nr offense)\b/i.test(
+    /\b(1ac|2ac|1ar|aff strategy|aff case|affirmative|case writing|writing\s+(?:debate\s+)?cases?|contention|constructing a contention|conceptualizing aff|being 2a|1nr offense)\b/i.test(
       both,
     )
   )
@@ -422,7 +449,7 @@ export function classifyLecture(title: string, description: string, channel?: st
 
   // Negative Strategy
   if (
-    /\b(neg strategy|negative|2nr|1nr|2nc|1nc|neg prep|block writing|case neg|on offensive args|offense q\s*&\s*a)\b/i.test(
+    /\b(neg strategy|negative|2nr|1nr|2nc|1nc|neg prep|block writing|case neg|on offensive args|offense q\s*&\s*a|offense[/-]?defense)\b/i.test(
       both,
     )
   )
@@ -437,7 +464,7 @@ export function classifyLecture(title: string, description: string, channel?: st
 
   // Theory (procedurals) — ahead of Counterplans so bare "theory" is not a CP.
   if (
-    /\b(theory group|disclosure|conditionality|condo\b|specs?\b|international fiat|procedural(?:s)?|theory lecture|theory debate)\b/i.test(
+    /\b(theory group|disclosure|conditionality|condo\b|specs?\b|international fiat|procedural(?:s)?|theory lecture|theory debate|intro(?:duction)? to theory)\b/i.test(
       both,
     )
   )
@@ -445,7 +472,7 @@ export function classifyLecture(title: string, description: string, channel?: st
 
   // Counterplans & Theory — CP-focused (and perms / competition around CPs).
   if (
-    /\b(counterplan|cp\b|competition|solvency advocate|perm(?:utation)?s?|process cp|advantage counterplan|pic\b|funding mechanisms)\b/i.test(
+    /\b(counterplan|cp\b|competition|solvency advocate|perm(?:utation)?s?|process cp|advantage counterplan|pic\b|funding mechanisms|intro(?:duction)? to (?:plans? and )?cps?)\b/i.test(
       both,
     )
   )
@@ -453,7 +480,7 @@ export function classifyLecture(title: string, description: string, channel?: st
 
   // Topicality & Framework
   if (
-    /\b(topicality|framework|ethics framework|t vs|fairness|fiat|plan text|reasonability)\b/i.test(
+    /\b(topicality|framework|ethics framework|t vs|fairness|fiat|plan text|reasonability|answering\s+fw)\b/i.test(
       both,
     )
   )
@@ -461,7 +488,7 @@ export function classifyLecture(title: string, description: string, channel?: st
 
   // Disadvantages
   if (
-    /\b(disadvantage|disad|politics da|da\b|risk analysis|elections da|economy da|link comparison)\b/i.test(
+    /\b(disadvantage|disad|politics da|\bda\b|\bdas\b|risk analysis|elections da|economy da|link comparison|intro(?:duction)? to das?|extending a da)\b/i.test(
       both,
     )
   )
@@ -477,7 +504,7 @@ export function classifyLecture(title: string, description: string, channel?: st
 
   // Speaking & Delivery (includes CX / rebuttal technique)
   if (
-    /\b(speaking|delivery|speaker|vocal|roadmap|cx technique|persuasi|presentation|crossfire|cross[-\s]?exam(?:ination)?s?|refutation|proposition (?:opening|closing)|opposition (?:opening|closing|rebuttal)|superior debate skills)\b/i.test(
+    /\b(speaking|delivery|speaker|vocal|roadmap|cx technique|persuasi|presentation|crossfire|cross[-\s]?exam(?:ination)?s?|refutation|proposition (?:opening|closing)|opposition (?:opening|closing|rebuttal)|superior debate skills|signposting|partner communication)\b/i.test(
       both,
     )
   )
@@ -485,7 +512,7 @@ export function classifyLecture(title: string, description: string, channel?: st
 
   // Research & Flowing
   if (
-    /\b(research|flowing|flow|card cutting|verbatim|paperless|evidence|flash drive)\b/i.test(
+    /\b(research|flowing|flow|card cutting|verbatim|paperless|evidence|flash drive|opencaselist|debate wiki)\b/i.test(
       both,
     )
   )
@@ -501,16 +528,16 @@ export function classifyLecture(title: string, description: string, channel?: st
 
   // LD Lectures — event-specific, after topic analysis and PF so shared
   // "LD topic analysis" stays under Topic Lectures / Public Forum rules above.
-  if (/\b(lincoln[-\s]?douglas|\bld\b|values?\s+as\s+support|value premise|criterion)\b/i.test(both))
+  if (/\b(lincoln[-\s]?douglas|\bld\b|values?\s+as\s+support|value premise|criterion|metaethics|phil(?:osophy)? in ld)\b/i.test(both))
     return "LD Lectures";
 
   // Demo Debates
-  if (/\b(demo|demonstration|sample|example|model)\b/i.test(title))
+  if (/\b(demo|demonstration|sample|example|model|public debate|this house)\b/i.test(title))
     return "Demo Debates";
 
   // Judge & Tournament Skills
   if (
-    /\b(judge|tournament|prefs|post.?round|mental|preparing for tournament|adapting to your judge|registration|awards ceremony)\b/i.test(
+    /\b(judge|tournament|prefs|post.?round|mental|preparing for tournament|adapting to your judge|registration|awards ceremony|coaches?\s+conference)\b/i.test(
       both,
     )
   )
@@ -518,7 +545,7 @@ export function classifyLecture(title: string, description: string, channel?: st
 
   // Philosophy & IR Theory
   if (
-    /\b(philosophy|kant|ir theory|political economy|critical ir|environmental theory|meta-?ethics|ontology|hegel|rawls|deontology|consequentialism|values?\s+as\s+support)\b/i.test(
+    /\b(philosophy|kant|ir theory|political economy|critical ir|environmental theory|meta-?ethics|ontology|hegel|rawls|deontology|consequentialism|values?\s+as\s+support|mindfulness)\b/i.test(
       both,
     )
   )
@@ -526,7 +553,7 @@ export function classifyLecture(title: string, description: string, channel?: st
 
   // Camp & Coaching Advice
   if (
-    /\b(camp|institute|lab|workshop|seminar|coaching|team leadership|mgw\d*|mean green|elective|debate-?a-?palooza|afterlab|sdi\s+\d{4}|ddi\s+\d{4}|opening packet)\b/i.test(
+    /\b(camp|institute|lab|workshop|seminar|coaching|team leadership|mgw\d*|mean green|elective|debate-?a-?palooza|afterlab|sdi\s+\d{4}|ddi\s+\d{4}|gddi|gds\s+\d{4}|ndf\s+|opening packet|insights in instruction)\b/i.test(
       both,
     )
   )
@@ -534,11 +561,16 @@ export function classifyLecture(title: string, description: string, channel?: st
 
   // Documentaries & Culture
   if (
-    /\b(documentary|anti.?blackness|panel|community|humor|culture|interview|podcast|commentary|recap|reaction|highlight video|montage|promo|comedy lecture|champion v\.?\s*chumpion|devotional|trailer)\b/i.test(
+    /\b(documentary|anti.?blackness|panel|community|humor|culture|interview|podcast|commentary|recap|reaction|highlight video|montage|promo|comedy lecture|champion v\.?\s*chumpion|devotional|trailer|watchmen|spotlight on)\b/i.test(
       both,
     )
   )
     return "Documentaries & Culture";
+
+  // Novice & Introductory — after skill shelves so "Intro to DAs" / "Intro to
+  // Theory" file on Disadvantages / Theory instead of this catch-all.
+  if (NOVICE_INTRO_TITLE.test(title) || /\babc.?s of\b/i.test(title))
+    return "Novice & Introductory";
 
   // Fallback: check for "DebateDrills Academy" pattern
   if (/DebateDrills Academy/i.test(title)) return "Affirmative Strategy";

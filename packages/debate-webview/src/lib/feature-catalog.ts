@@ -178,6 +178,24 @@ export const APP_FEATURES: FeatureEntry[] = [
   },
   // ── Evidence & research ────────────────────────────────────────────────
   {
+    id: "topic-starters",
+    title: "Topic Starters",
+    description:
+      "Browse the public Topic Starters catalogue for the current policy topic — the same tree the cards workspace opens beside Shared Cites",
+    href: "/vcx27",
+    category: "evidence",
+    tags: ["topic starters", "outlines", "caselist", "vcx27"],
+  },
+  {
+    id: "team-outlines",
+    title: "Team Outlines",
+    description:
+      "Open Shared Cites on recently uploaded outlines — the Outlines kind toggle in the cards search sidebar",
+    href: "/research/cards?searchOutlines=1",
+    category: "evidence",
+    tags: ["outlines", "cards", "search", "team outlines", "recent outlines"],
+  },
+  {
     id: "shared-evidence-library",
     title: "Shared Evidence Library",
     description: "Search cut cards and reusable analytic blocks by keyword, citation, or argument",

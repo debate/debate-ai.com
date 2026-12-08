@@ -43,7 +43,7 @@ const EXEMPT_PREFIXES = [
   // The help docs are public reading. They were once static assets the gate
   // never saw; they are app routes now, and stay ungated.
   "/docs/",
-  // The Debate AI Journal is the docs' own pages, served at /journal.
+  // The Journal of Argument Intelligence is the docs' own pages, served at /journal.
   "/journal/",
   // Public Shared Cites source browse pages (`/source/nytimes`, `/source/journals`).
   "/source/",
