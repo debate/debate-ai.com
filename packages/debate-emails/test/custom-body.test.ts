@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { WELCOME_TEMPLATE_STARTER, isSafeEmailHref, parseEmailBody } from "../src/custom-body";
+import {
+  EMAIL_TEMPLATE_STARTERS,
+  WELCOME_DIGEST_TEMPLATE_STARTER,
+  WELCOME_TEMPLATE_STARTER,
+  isSafeEmailHref,
+  parseEmailBody,
+} from "../src/custom-body";
 
 describe("isSafeEmailHref", () => {
   it.each(["https://a.co", "HTTP://a.co", "mailto:a@b.co", "/", "/research?x=1", "MAILTO:a@b.co"])("allows %s", (href) => {
@@ -108,5 +114,27 @@ describe("WELCOME_TEMPLATE_STARTER", () => {
         for (const part of block.lines.flat()) if (part.type === "link") expect(isSafeEmailHref(part.href)).toBe(true);
       }
     }
+  });
+});
+
+describe("WELCOME_DIGEST_TEMPLATE_STARTER", () => {
+  it("merges welcome tools with digest highlights, without a personal greeting", () => {
+    const blocks = parseEmailBody(WELCOME_DIGEST_TEMPLATE_STARTER.body);
+    expect(blocks[0]).toEqual({ type: "heading", text: "Welcome to Debate AI!" });
+    expect(WELCOME_DIGEST_TEMPLATE_STARTER.body).not.toMatch(/^#?\s*Hi\b/i);
+    expect(WELCOME_DIGEST_TEMPLATE_STARTER.body).toContain("Here's what's new");
+    expect(WELCOME_DIGEST_TEMPLATE_STARTER.body).toContain("Top files");
+    expect(WELCOME_DIGEST_TEMPLATE_STARTER.body).toContain("Tip rounds");
+    expect(blocks.at(-1)).toEqual({ type: "button", label: "Open Debate AI", href: "/" });
+    for (const block of blocks) {
+      if (block.type === "paragraph") {
+        for (const part of block.lines.flat()) if (part.type === "link") expect(isSafeEmailHref(part.href)).toBe(true);
+      }
+      if (block.type === "button") expect(isSafeEmailHref(block.href)).toBe(true);
+    }
+  });
+
+  it("is listed with Welcome in EMAIL_TEMPLATE_STARTERS", () => {
+    expect(EMAIL_TEMPLATE_STARTERS.map((starter) => starter.name)).toEqual(["Welcome", "Welcome + digest"]);
   });
 });
