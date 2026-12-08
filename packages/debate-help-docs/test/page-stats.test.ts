@@ -81,7 +81,7 @@ describe("sentenceCount", () => {
 
 describe("the References page of the Synergy Slayer critiques (tens of thousands of words)", () => {
   const stats = pageStats(
-    readFileSync(new URL("../content/docs/journal/synergy-slayer-critiques/references.mdx", import.meta.url), "utf8"),
+    readFileSync(new URL("../content/docs/journal/critiques/references.mdx", import.meta.url), "utf8"),
   )
 
   it("has a paragraph for each entry's text, not just one", () => {

@@ -46,21 +46,28 @@ import {
   settingsCategoryMatchesQuery,
 } from "../../lib/settings/settings-search"
 
-// Interfaces: the app's account-linked preferences (debate style, font size,
-// font family, color theme, light/dark) — rendered by `UserSettingsPanel`,
-// which syncs itself via `/api/settings` — plus UI sound effects, tool
-// storage, sidebar animations, and school art. Replaces the old General tab
-// (`?category=preferences`, still aliased below; `/settings/preferences`
-// redirects here). Coaching styles and team/school claims live in Debate Account.
+// Interfaces: display preferences (font size, font family, color theme,
+// light/dark) — rendered by `UserSettingsPanel` without `debateStyle` — plus
+// UI sound effects, tool storage, sidebar animations and school art. Debate
+// style, coaching styles, My team and My school live on Debate Account.
+// Replaces the old General tab (`?category=preferences`, still aliased below;
+// `/settings/preferences` redirects here).
 const INTERFACES_TAB = "interfaces"
 /** @deprecated Prefer {@link INTERFACES_TAB}; kept for old `?category=preferences` links. */
 const PREFERENCES_TAB = "preferences"
+/** Display rows on Interfaces; Debate style is mounted on Debate Account instead. */
+const INTERFACES_USER_SETTINGS_FIELDS = [
+  "fontSize",
+  "fontFamily",
+  "colorTheme",
+  "themeMode",
+] as const
+/** Account-only preference row relocated from Interfaces / General. */
+const ACCOUNT_USER_SETTINGS_FIELDS = ["debateStyle"] as const
 // Read-aloud voice and on-device speech models (sound effects live in Interfaces).
 const SOUND_SPEECH_TAB = "sound-speech"
-// Tabs folded into Debate Account, with the block each one now scrolls to:
-// My team (`@debate-ai/rankings/leaderboard`' MyRankedTeamsSettings) and My school
-// (`components/schools/MySchoolSettings`). Old General (`preferences`) opens Interfaces.
-// The old MCP server & API tab (`?category=mcp`) also lives in Debate Account.
+// Old General (`preferences`) opens Interfaces. My team / My school and MCP
+// fold into Debate Account (still reachable via their old `?category=` ids).
 const TAB_ALIASES: Record<string, { tab: TabId; anchor: string }> = {
   [PREFERENCES_TAB]: { tab: INTERFACES_TAB, anchor: "" },
   "my-team": { tab: "account", anchor: "settings-my-team" },
@@ -158,7 +165,7 @@ const CATEGORY_DETAILS: Record<string, { icon: ComponentType<{ size?: number }>;
   [INTERFACES_TAB]: {
     icon: SlidersHorizontal,
     description:
-      "Your plan, debate style, font, theme, sound effects, where tools save, sidebar animations, and school art.",
+      "Your plan, font, theme, sound effects, where tools save, and sidebar animations.",
   },
   [SOUND_SPEECH_TAB]: {
     icon: Volume2,
@@ -177,7 +184,7 @@ const CATEGORY_DETAILS: Record<string, { icon: ComponentType<{ size?: number }>;
   [ACCOUNT_TAB]: {
     icon: UserCog,
     description:
-      "Passkeys, two-factor authentication, API keys and the MCP server for AI tools, your own AI provider key, coaching styles, and your team and school claims.",
+      "Debate style, passkeys, two-factor authentication, API keys and the MCP server for AI tools, your own AI provider key, coaching styles, and your team and school claims.",
   },
   ...Object.fromEntries(
     DEBATE_EDITOR_SETTINGS_TABS.map((tab) => [tab.id, { icon: DEBATE_EDITOR_TAB_ICONS[tab.id] ?? Settings, description: tab.description }]),
@@ -333,8 +340,8 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
   useEffect(() => {
     if (isTabId(requested.tab)) setActive(requested.tab)
   }, [requestedCategory])
-  // A folded-in tab (`?category=my-school`, …) opens Debate Account scrolled
-  // to its block. Retried briefly, since some blocks render only once data loads.
+  // A folded-in tab (`?category=my-school`, …) opens Interfaces scrolled to its
+  // block. Retried briefly, since some blocks render only once data loads.
   useEffect(() => {
     if (!requested.anchor) return
     let tries = 0
@@ -474,6 +481,9 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
               <ResearchSettingsTab section={researchSectionOfTab(active)!} />
             ) : active === ACCOUNT_TAB ? (
               <>
+                <SettingsGroup id="settings-debate-style" title="Debate style">
+                  <UserSettingsPanel embedded fields={ACCOUNT_USER_SETTINGS_FIELDS} />
+                </SettingsGroup>
                 <SettingsGroup id="settings-security" title="Sign-in & security">
                   <div id="settings-passkeys" style={{ marginBottom: 16, scrollMarginTop: 12 }}>
                     <PasskeysSection signedIn={Boolean(user)} />
@@ -488,11 +498,11 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
                 <SettingsGroup id="settings-api" title="API & MCP server">
                   <McpServerSection signedIn={Boolean(user)} />
                 </SettingsGroup>
-              <SettingsGroup id="settings-ai-key" title="Your AI key">
-                <OwnAiKeySection />
-              </SettingsGroup>
-              <CoachingStylesSection />
-              <SettingsGroup id="settings-subscription" title="Subscription">
+                <SettingsGroup id="settings-ai-key" title="Your AI key">
+                  <OwnAiKeySection />
+                </SettingsGroup>
+                <CoachingStylesSection />
+                <SettingsGroup id="settings-subscription" title="Subscription">
                   <div id="settings-upgrade" style={{ scrollMarginTop: 12 }}>
                     <Button onClick={() => void openSubscriptionDialog()}>
                       Upgrade subscription
@@ -524,24 +534,24 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
               <NotificationsSettingsSection signedIn={Boolean(user)} />
             ) : active === PRIVACY_TAB ? (
               <PrivacySettingsSection accountName={user?.name ?? null} signedIn={Boolean(user)} />
-          ) : active === SOUND_SPEECH_TAB ? (
-            <>
-              <ReadAloudVoiceSection />
-              <OnDeviceModelsSection />
-            </>
-          ) : active === INTERFACES_TAB ? (
-            <>
-              <SettingsGroup title="Account & display">
-                <UserSettingsPanel embedded />
-                <ToolStorageList />
-                <SidebarIconAnimationsSection />
-                <SchoolArtSection />
-              </SettingsGroup>
-              <SettingsGroup id="settings-sound-effects" title="Sound effects">
-                <SoundEffectsSection />
-              </SettingsGroup>
-            </>
-          ) : (
+            ) : active === SOUND_SPEECH_TAB ? (
+              <>
+                <ReadAloudVoiceSection />
+                <OnDeviceModelsSection />
+              </>
+            ) : active === INTERFACES_TAB ? (
+              <>
+                <SettingsGroup title="Account & display">
+                  <UserSettingsPanel embedded fields={INTERFACES_USER_SETTINGS_FIELDS} />
+                  <ToolStorageList />
+                  <SidebarIconAnimationsSection />
+                  <SchoolArtSection />
+                </SettingsGroup>
+                <SettingsGroup id="settings-sound-effects" title="Sound effects">
+                  <SoundEffectsSection />
+                </SettingsGroup>
+              </>
+            ) : (
               // One category at a time: the editor ties each row's store
               // subscription to the panel built last, so switching tabs
               // rebuilds from the store rather than revealing a stale render.

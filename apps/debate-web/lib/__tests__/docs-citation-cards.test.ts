@@ -22,24 +22,24 @@ import {
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..")
 const SLAYER_DIR = join(
   REPO_ROOT,
-  "packages/debate-help-docs/content/docs/journal/synergy-slayer-critiques",
+  "packages/debate-help-docs/content/docs/journal/critiques",
 )
 const CRITICAL_THEORY_DIR = join(
   REPO_ROOT,
-  "packages/debate-help-docs/content/docs/journal/synergy-slayer-critical-theory",
+  "packages/debate-help-docs/content/docs/journal/critical-theory",
 )
 const INTRINSICNESS_DIR = join(
   REPO_ROOT,
-  "packages/debate-help-docs/content/docs/journal/synergy-slayer-intrinsicness",
+  "packages/debate-help-docs/content/docs/journal/intrinsicness",
 )
 const DIVERSITY_DIR = join(
   REPO_ROOT,
-  "packages/debate-help-docs/content/docs/journal/synergy-slayer-activism",
+  "packages/debate-help-docs/content/docs/journal/activism",
 )
 
 const COLLECTIVE_DIR = join(
   REPO_ROOT,
-  "packages/debate-help-docs/content/docs/journal/synergy-slayer-collective-consciousness",
+  "packages/debate-help-docs/content/docs/journal/collective-consciousness",
 )
 
 const SAMPLE = `---
@@ -369,9 +369,9 @@ describe("On the Debate Singularity and Collective Consciousness", () => {
 
 describe("Tetlock, Expert Political Judgment (2nd ed., 2017) card", () => {
   const papers = [
-    ["synergy-slayer-critiques", SLAYER_DIR],
-    ["synergy-slayer-intrinsicness", INTRINSICNESS_DIR],
-    ["synergy-slayer-activism", DIVERSITY_DIR],
+    ["critiques", SLAYER_DIR],
+    ["intrinsicness", INTRINSICNESS_DIR],
+    ["activism", DIVERSITY_DIR],
   ] as const
 
   it.each(papers)("quotes the scenario-exercise passages with the 2017 citation in %s", (_name, dir) => {

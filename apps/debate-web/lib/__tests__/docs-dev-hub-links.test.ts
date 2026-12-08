@@ -11,10 +11,12 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "
 const HELP_DOCS = join(REPO_ROOT, "packages/debate-help-docs")
 
 describe("docs/dev hub links", () => {
-  it("lists Dev docs in the user docs header nav", () => {
+  it("does not put Dev docs in the MDX Synergy controls toolbar", () => {
+    // fumadocs `links` in layout.config render in `#nd-subnav` with the page tools.
     const layout = readFileSync(join(HELP_DOCS, "routes/layout.config.tsx"), "utf8")
-    expect(layout).toContain("withDevBasePath('/')")
-    expect(layout).toContain("Dev docs")
+    expect(layout).not.toContain("withDevBasePath")
+    expect(layout).not.toContain("Dev docs")
+    expect(layout).not.toMatch(/\blinks\s*:/)
   })
 
   it("lists Dev docs in customize-docs topLinks", () => {
