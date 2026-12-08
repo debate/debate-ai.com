@@ -58,8 +58,18 @@ describe("ToolPageHeader Download link", () => {
 
   it("is absent for tools no single export covers, even signed in", async () => {
     signIn()
-    for (const href of ["/reason-editor", "/research", "/word-count", "/rank"]) {
+    for (const href of ["/reason-editor", "/research", "/contacts", "/rank"]) {
       expect(download(await mount(href)), href).toBeNull()
     }
+  })
+
+  it("links Word Count's and Speech Documents' own saved work kind", async () => {
+    signIn()
+    expect(download(await mount("/word-count", "Word Count"))!.getAttribute("href")).toBe(
+      "/api/settings/saved-data?export=kind&kind=wordCountRounds",
+    )
+    expect(download(await mount("/speech-documents", "Speech Documents"))!.getAttribute("href")).toBe(
+      "/api/settings/saved-data?export=kind&kind=speeches",
+    )
   })
 })

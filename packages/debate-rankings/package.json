@@ -415,6 +415,8 @@
     "./src/sync/school-aliases-cli.ts": "./src/sync/school-aliases-cli.ts",
     "./src/sync/season-side-win-rates-cli": "./src/sync/season-side-win-rates-cli.ts",
     "./src/sync/season-side-win-rates-cli.ts": "./src/sync/season-side-win-rates-cli.ts",
+    "./src/sync/season-side-win-rates-job": "./src/sync/season-side-win-rates-job.ts",
+    "./src/sync/season-side-win-rates-job.ts": "./src/sync/season-side-win-rates-job.ts",
     "./src/sync/season-side-win-rates": "./src/sync/season-side-win-rates.ts",
     "./src/sync/season-side-win-rates.ts": "./src/sync/season-side-win-rates.ts",
     "./src/sync/shirley-results": "./src/sync/shirley-results.ts",
