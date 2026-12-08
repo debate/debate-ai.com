@@ -3,7 +3,7 @@
  * Card / Edit / Format / …) stacked above Debate Editor's own toolbar.
  *
  * The toolbar itself is one scrolling strip (`#ribbon-strip`, see
- * `ribbon-template.ts`) holding every panel as two balanced rows of buttons.
+ * `ribbon-template.ts`) holding every panel as one compact row of buttons.
  * It is not paged into tabs. This file is the one bucketing of
  * Debate Editor's ~30 `RIBBON_GROUPS` into browsable menus, so every ribbon
  * command — including the many the strip has no button for — is reachable

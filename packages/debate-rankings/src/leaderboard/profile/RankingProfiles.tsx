@@ -66,6 +66,7 @@ import { ProfileProgramStrengthHeadline } from "./ProfileProgramStrength"
 import { SchoolLogo } from "../SchoolLogo"
 import { useSchoolLogo, useShowSchoolMascots } from "../lib/school-art-settings"
 import { TeamLabel } from "../team-label/TeamLabel"
+import { DebaterClassYears } from "./DebaterClassYears"
 import { TeamRadarChart } from "./TeamRadarChart"
 import { ProfileTeamActions } from "./ProfileTeamActions"
 import { FollowButton } from "./FollowButton"
@@ -340,6 +341,7 @@ function TeamRecordCard({
           />
         </h1>
         <RatingBadge rating={entry.adjustedRating} className="mt-2" />
+        <DebaterClassYears entry={first} />
         {/* With a logo, the logo in the label above already links to the school. */}
         {!firstLogo && (
           <Link href={schoolHref(first.school)} className="text-base text-muted-foreground underline-offset-4 hover:underline flex items-center gap-2 mt-1">

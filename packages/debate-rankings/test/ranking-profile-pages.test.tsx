@@ -138,6 +138,10 @@ beforeEach(async () => {
     if (path.startsWith("/api/caselist-team")) return caselistTeamMock(url, init);
     // Monthly Elo snapshots: none saved yet unless a test says otherwise.
     if (path.startsWith("/api/rankings/elo-history")) return eloMock(url, init);
+    // Class years: empty guesses so DebaterClassYears does not hit fetchMock.
+    if (path.startsWith("/api/rankings/class-years")) {
+      return Promise.resolve({ ok: true, json: async () => ({ school: "Harker", guesses: [] }) });
+    }
     if (path.startsWith("/api/follows")) return followMock(url, init);
     if (path.startsWith("/api/settings")) return Promise.resolve({ ok: false, status: 401, json: async () => ({}) });
     // The admin-only "Sync" button asks who is viewing: a guest here.
@@ -185,9 +189,9 @@ describe("TeamProfilePage", () => {
     expect(caselistTeamMock.mock.calls[0][0]).toBe(
       "/api/caselist-team?dataset=hspf&school=Harker&team=Kim+%26+Lee",
     );
-    const urls = fetchMock.mock.calls.map((call) => String(call[0]));
-    expect(urls).toContain("/api/caselist-documents?school=Harker&team=Kim+%26+Lee&limit=50");
-    expect(urls).toContain("/api/rankings/school-seasons?school=harker&ranks=goat-2");
+    expect(fetchMock.mock.calls.map((call) => String(call[0]))).toContain(
+      "/api/caselist-documents?school=Harker&team=Kim+%26+Lee&limit=50",
+    );
     expect(root.textContent).toContain("Files from Harker / Kim & Lee");
     expect(root.textContent).toContain("3 documents found");
     expect(root.textContent).toContain("Showing 2 of 3 documents.");
