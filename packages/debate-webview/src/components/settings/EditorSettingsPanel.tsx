@@ -84,7 +84,9 @@ const NOTIFICATIONS_TAB = "notifications"
 // (`AccountSecuritySection`) — and API access: the hosted MCP server's URL,
 // its setup guide and the account's API keys (`McpServerSection`, formerly its
 // own "MCP server & API" tab, still reachable as `?category=mcp`), plus the
-// viewer's own AI provider key (`OwnAiKeySection`, formerly in General).
+// viewer's own AI provider key (`OwnAiKeySection`, formerly in General), and
+// the team and school they claim (`MyRankedTeamsSettings`, `MySchoolSettings`,
+// formerly in General; still reachable as `?category=my-team` / `my-school`).
 const ACCOUNT_TAB = "account"
 /** A research section's tab id: `research-<section key>` (see `researchTabId`). */
 type ResearchTabId = `research-${string}`
@@ -175,7 +177,7 @@ const CATEGORY_DETAILS: Record<string, { icon: ComponentType<{ size?: number }>;
   [ACCOUNT_TAB]: {
     icon: UserCog,
     description:
-      "Passkeys, two-factor authentication, API keys and the MCP server for AI tools, and your own AI provider key.",
+      "Passkeys, two-factor authentication, API keys and the MCP server for AI tools, your own AI provider key, and your team and school claims.",
   },
   ...Object.fromEntries(
     DEBATE_EDITOR_SETTINGS_TABS.map((tab) => [tab.id, { icon: DEBATE_EDITOR_TAB_ICONS[tab.id] ?? Settings, description: tab.description }]),
@@ -508,6 +510,13 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
                       Open referral program
                     </Button>
                   </div>
+                </SettingsGroup>
+                <SettingsGroup id="settings-my-team" title="My team">
+                  <MyRankedTeamsSettings />
+                  <TeamCoachingSection />
+                </SettingsGroup>
+                <SettingsGroup id="settings-my-school" title="My school">
+                  <MySchoolSettings />
                 </SettingsGroup>
               </>
             ) : active === NOTIFICATIONS_TAB ? (

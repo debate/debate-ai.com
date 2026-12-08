@@ -214,8 +214,6 @@ const GENERAL_ITEM_SEARCH = joinSearchParts([
   "Saved to account",
   "Sign in to save",
   "This device only",
-  "My team",
-  "My school",
   "Account & display",
   "Animate sidebar icons",
   "Show school mascots",
@@ -240,6 +238,10 @@ const ACCOUNT_ITEM_SEARCH = joinSearchParts([
   "Refer friends",
   "Give $10, get $10",
   "referral",
+  "My team",
+  "My school",
+  "Save my team",
+  "Claim a school",
 ])
 
 const NOTIFICATIONS_ITEM_SEARCH = joinSearchParts([
