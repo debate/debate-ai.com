@@ -140,6 +140,7 @@ export {
   SCHOOL_STRENGTH_COMPONENTS,
   SCHOOL_STRENGTH_RANKS_VERSION,
   bestTeamsBySchool,
+  clearSchoolSeasonsCache,
   fetchSchoolSeasons,
   mergeSchoolSeasonRows,
   rankAllSchoolStrengths,

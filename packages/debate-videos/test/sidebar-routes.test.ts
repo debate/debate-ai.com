@@ -343,6 +343,16 @@ describe("Research Agents and the Research Workspace", () => {
     expect(hrefs).not.toContain("/practice/prep");
   });
 
+  it("lists Topic Starters and Team Outlines after Shared Cites", () => {
+    const hrefs = research?.tools.map((tool) => tool.href) ?? [];
+    expect(hrefs.indexOf("/vcx27")).toBe(hrefs.indexOf("/research/cards") + 1);
+    expect(hrefs.indexOf("/research/cards?searchOutlines=1")).toBe(hrefs.indexOf("/vcx27") + 1);
+    expect(research?.tools.find((tool) => tool.href === "/vcx27")?.title).toBe("Topic Starters");
+    expect(research?.tools.find((tool) => tool.href === "/research/cards?searchOutlines=1")?.title).toBe(
+      "Team Outlines",
+    );
+  });
+
   it("keeps the old prep addresses under the Research Workspace row", () => {
     const row = research?.tools.find((tool) => tool.href === "/research");
     for (const alias of ["/practice/prep", "/practice/briefings", "/practice/strategy", "/practice/opponents", "/practice/judges"]) {
@@ -382,20 +392,20 @@ describe("a round's short /<topic code>/… address", () => {
 });
 
 describe("former Debates rows under Debates", () => {
-  it("has one Practice vs AI row, with Practice vs AI folded into it", () => {
+  it("has one Practice row, with Practice vs AI folded into it", () => {
     const hrefs = VIDEOS_SECTION_DEBATE_LINKS.map((tool) => tool.href);
     const row = VIDEOS_SECTION_DEBATE_LINKS.find((tool) => tool.href === "/practice/debates");
-    expect(row?.title).toBe("Practice vs AI");
+    expect(row?.title).toBe("Practice");
     expect(row?.aliases).toContain("/practice/versus-ai");
     expect(hrefs).not.toContain("/practice/versus-ai");
     expect(matchesToolSidebarHref("/practice/versus-ai")).toBe(true);
   });
 
-  it("links Topics & Statistics at /topics and keeps its old addresses as aliases", () => {
+  it("links Topics at /topics and keeps its old addresses as aliases", () => {
     // A master merge once put the pre-move `/practice/statistics` href back, so
     // the sidebar, icon rail and dock menu linked a redirect and `/topics`
     // highlighted nothing.
-    const row = VIDEOS_SECTION_DEBATE_LINKS.find((tool) => tool.title === "Topics & Statistics");
+    const row = VIDEOS_SECTION_DEBATE_LINKS.find((tool) => tool.title === "Topics");
     expect(row?.href).toBe("/topics");
     expect(row?.aliases).toEqual(["/practice/statistics", "/research/topics"]);
     expect(matchesToolSidebarHref("/topics")).toBe(true);
@@ -405,8 +415,8 @@ describe("former Debates rows under Debates", () => {
   it("carries the former Inference links without Prediction Markets, and no Inference or Debates section remains", () => {
     expect(VIDEOS_SECTION_DEBATE_LINKS.map((tool) => [tool.title, tool.href])).toEqual(
       expect.arrayContaining([
-        ["Team & School Rank", "/rank"],
-        ["Topics & Statistics", "/topics"],
+        ["Rankings", "/rank"],
+        ["Topics", "/topics"],
       ]),
     );
     expect(VIDEOS_SECTION_DEBATE_LINKS.map((tool) => tool.href)).not.toContain("/practice/predictions");

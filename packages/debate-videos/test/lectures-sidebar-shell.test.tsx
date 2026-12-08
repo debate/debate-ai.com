@@ -35,6 +35,7 @@ vi.mock("next/link", () => ({
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/practice/rankings",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 const { LecturesSidebarShell } = await import("../src/panels/LecturesSidebarShell");

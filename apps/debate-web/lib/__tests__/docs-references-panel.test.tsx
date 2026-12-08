@@ -141,7 +141,8 @@ describe("ReferencesPanelButton", () => {
     expect(entries[0]!.textContent).toContain("Jones 1")
     expect(entries[1]!.textContent).toContain("Smith card")
     // Summary first, then authors yy — qualifications without the name, then the citation.
-    expect(entries[1]!.textContent).toContain("Smith says X.Smith 19 — Professor of History, Harvard. Smith, Jane.")
+    // Adjacent spans join without a space in textContent.
+    expect(entries[1]!.textContent).toContain("Smith says X.Smith 19 — Professor of History, Harvard.Smith, Jane.")
     expect(entries[1]!.textContent).not.toContain("Jane Smith is a")
     expect(entries[1]!.querySelector('[data-flag="professor"]')).not.toBeNull()
     expect(entries[1]!.querySelector('[data-flag="source-book"]')).not.toBeNull()

@@ -23,7 +23,13 @@ export { DigestEmail, digestSubject } from "./templates/DigestEmail";
 export type { DigestEmailItem, DigestEmailProps } from "./templates/DigestEmail";
 export { CustomEmail } from "./templates/CustomEmail";
 export type { CustomEmailProps } from "./templates/CustomEmail";
-export { WELCOME_TEMPLATE_STARTER, isSafeEmailHref, parseEmailBody } from "./custom-body";
+export {
+  EMAIL_TEMPLATE_STARTERS,
+  WELCOME_DIGEST_TEMPLATE_STARTER,
+  WELCOME_TEMPLATE_STARTER,
+  isSafeEmailHref,
+  parseEmailBody,
+} from "./custom-body";
 export type { BodyBlock, InlinePart } from "./custom-body";
 /** Premade React Email templates an admin may send to a pasted list. */
 export const LIST_SENDABLE_EMAIL_TEMPLATES = ["welcome", "welcome-digest"] as const;
