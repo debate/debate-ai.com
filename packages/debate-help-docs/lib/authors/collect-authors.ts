@@ -21,10 +21,9 @@ export interface ContentRoot {
   prefix: string;
 }
 
-/** The docs, and the journal, whose folders are named `journal/…` as they were when it lived in the docs. */
+/** The docs root — journal papers live under `content/docs/journal/…`. */
 const CONTENT_ROOTS: ContentRoot[] = [
   { root: join(CONTENT_ROOT, 'docs'), prefix: '' },
-  { root: join(CONTENT_ROOT, 'journal'), prefix: 'journal' },
 ];
 const REFERENCES_FILE = 'references.mdx';
 
@@ -70,7 +69,7 @@ function pagePath(dir: string, name: string): string {
   return name === 'index' ? collectionPath(dir) : `${collectionPath(dir)}/${name}`;
 }
 
-/** Every folder with a References page, read from `content/docs` and `content/journal`. */
+/** Every folder with a References page, read from `content/docs` (including `journal/`). */
 export function collectCollections(roots: ContentRoot[] = CONTENT_ROOTS): CollectionSource[] {
   return roots.flatMap(({ root, prefix }) => collectionsIn(root, prefix));
 }

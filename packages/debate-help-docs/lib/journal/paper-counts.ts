@@ -32,7 +32,7 @@ export interface PaperCounts {
   references: number;
 }
 
-/** The count badges for the paper in `content/journal/<slug>/`. */
+/** The count badges for the paper in `content/docs/journal/<slug>/`. */
 export function paperCounts(slug: string, contentDir: string = JOURNAL_CONTENT_DIR): PaperCounts {
   const dir = join(contentDir, slug);
   const words = readdirSync(dir)
@@ -120,7 +120,7 @@ export interface PaperMeta {
   original?: string;
 }
 
-/** Title, author and DOI of the paper in `content/journal/<slug>/index.mdx`, read from its frontmatter and byline. */
+/** Title, author and DOI of the paper in `content/docs/journal/<slug>/index.mdx`, read from its frontmatter and byline. */
 export function paperMeta(slug: string, contentDir: string = JOURNAL_CONTENT_DIR): PaperMeta {
   const source = readFileSync(join(contentDir, slug, 'index.mdx'), 'utf8');
   const title = source.match(/^title: "?(.+?)"?$/m)?.[1] ?? slug;
