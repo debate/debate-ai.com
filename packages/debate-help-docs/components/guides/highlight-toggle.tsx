@@ -184,10 +184,10 @@ function applyAttributes(setting: Setting, on: boolean) {
 
 /** How each kind reads in the auto section of the menu, in its order: underlining, long and short highlighting, emphasis. */
 const KIND_LABEL: Record<MarkKind, { auto: string; icon: LucideIcon; nested?: boolean }> = {
-  underline: { auto: "Auto underline", icon: Underline },
-  highlight: { auto: "Auto highlight", icon: Highlighter },
-  "short-highlight": { auto: "Auto lowlight", icon: Highlighter, nested: true },
-  emphasis: { auto: "Auto emphasize words", icon: Bold, nested: true },
+  underline: { auto: "Underline", icon: Underline },
+  highlight: { auto: "Highlight", icon: Highlighter },
+  "short-highlight": { auto: "Lowlight", icon: Highlighter, nested: true },
+  emphasis: { auto: "Emphasize words", icon: Bold, nested: true },
 }
 /** Long and short auto highlighting are either-or: turning one on turns the other off. */
 const EXCLUSIVE: Partial<Record<MarkKind, MarkKind>> = { highlight: "short-highlight", "short-highlight": "highlight" }

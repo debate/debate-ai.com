@@ -126,7 +126,7 @@ function linkedTree(file: string, body: string, index: CitationIndex, references
  *
  * @param dir - Absolute folder holding the papers' pages and its References page.
  * @param referencesFile - The References page's file name inside `dir`.
- * @param pagesUrl - The folder's URL path, e.g. `/journal/synergy-slayer-critiques`.
+ * @param pagesUrl - The folder's URL path, e.g. `/journal/critiques`.
  * @param index - The References page's citation index.
  * @param referencesUrl - The References page's URL path (what the citation links point at).
  */

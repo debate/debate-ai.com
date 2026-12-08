@@ -102,7 +102,7 @@ describe("Topic Starter addresses", () => {
   it("does not claim top-level pages, files, personal files or near-miss codes", () => {
     for (const path of [
       "/", "/rank", "/rank/vcx", "/tools", "/api", "/api/docs-tree", "/admin", "/login", "/settings/preferences",
-      "/reason-editor", "/journal", "/journal/synergy-slayer-critiques", "/research/docs/x", "/@harker-ll", "/favicon.ico", "/sitemap.xml", "/robots.txt",
+      "/reason-editor", "/journal", "/journal/critiques", "/research/docs/x", "/@harker-ll", "/favicon.ico", "/sitemap.xml", "/robots.txt",
       "/service-worker.js", "/logo.png", "/alexgul/aff/k-aff-answers", "/vcx2027/aff", "/vcx27x",
     ]) {
       expect(beforeFilesRewrite(path), path).toBeNull()

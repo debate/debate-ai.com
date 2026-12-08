@@ -15,8 +15,8 @@ feature page for the same reason.
 
 ## The format is the critiques paper's
 
-`src/mdx.ts` mirrors `packages/debate-help-docs/content/docs/learn/critiques/
-synergy-slayer-critiques/`: `"N. Title"` frontmatter, figure + `*Figure N: …*`
+`src/mdx.ts` mirrors `packages/debate-help-docs/content/docs/journal/
+critiques/`: `"N. Title"` frontmatter, figure + `*Figure N: …*`
 caption, the Fumadocs `Accordions` "Summaries" with `**label:** text`
 points, numbered paragraphs on one line each, `==text==` underlining, and a
 `meta.json` with `---Part---` separators. If that folder's layout changes,

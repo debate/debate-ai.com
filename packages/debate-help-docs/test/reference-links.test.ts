@@ -6,7 +6,7 @@ import { parseReferences } from "../lib/mdx/citation-cards"
 const URL = "https://www.comm.uga.edu/news/stories/2009/theory-intrinsicness"
 
 describe("Mosley-Jensen, “Theory of Intrinsicness”", () => {
-  it.each(["synergy-slayer-intrinsicness", "synergy-slayer-activism"])("%s links to the UGA page", (paper) => {
+  it.each(["intrinsicness", "activism"])("%s links to the UGA page", (paper) => {
     const source = readFileSync(path.join(import.meta.dirname, "../content/docs/journal", paper, "references.mdx"), "utf8")
     const entry = parseReferences(source).find((e) => e.id === "ref-mosley-jensen-2009")
     expect(entry).toBeDefined()

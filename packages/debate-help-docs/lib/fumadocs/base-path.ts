@@ -35,7 +35,7 @@ export function withBasePath(path: string): string {
 export const JOURNAL_BASE_PATH = '/journal';
 
 /**
- * The URL path of a content-relative folder (`journal/synergy-slayer-critiques`):
+ * The URL path of a content-relative folder (`journal/critiques`):
  * the journal's folders are served under `/journal`, the rest under `/docs`.
  */
 export function contentFolderUrl(dir: string): string {
