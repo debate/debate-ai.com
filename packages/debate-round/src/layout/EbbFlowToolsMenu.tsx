@@ -3,7 +3,7 @@
  * Join with a code / Settings, plus a list of recent flows, for ebb's pinned
  * "ebb Flow" tab. These used to be ebb's own full-screen start screen, shown
  * only once that tab was selected with no flow open. Rendered here instead,
- * in `layout/FlowPageSidebar.tsx`'s quick-action row alongside `FlowToolsMenu`,
+ * in `layout/FlowPageSidebar.tsx`'s quick-action row,
  * so they're reachable in one click regardless of which tab is active —
  * choosing one switches to the ebb tab (mounting `EbbFlowEmbed` if it isn't
  * already) and queues the action for it to run once mounted.

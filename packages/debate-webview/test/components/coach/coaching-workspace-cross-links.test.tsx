@@ -69,7 +69,7 @@ afterEach(() => {
 })
 
 describe("CoachingWorkspace — Other round tools", () => {
-  it("keys the AI Coach Mode row by the same href the Tools for this round menu links to", () => {
+  it("keys the AI Coach Mode row by the same href the round-tool list links to", () => {
     expect(FLOW_TOOL_LINKS.map((link) => link.href)).toContain(coachingHref("ai-coach"))
   })
 

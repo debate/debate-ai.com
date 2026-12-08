@@ -205,56 +205,42 @@ from `useStrategyRecommendations`).
 Known gaps: a link names one recommendation, not a matchup, so there is no
 "open this matchup's history" link.
 
-## Open flow as doc
+## Open flow as doc (helpers)
 
-**Tools for this round** (`layout/FlowToolsMenu.tsx`) starts with an action,
-**Open flow as doc**, ahead of the tool links. `round/flow-doc.ts` writes the
-selected flow as Debate Editor HTML (`flowDocHtml`, `flowDocTitle`,
-`findFlowRound`): the flow name is a pocket (`h1.pmd-pocket`), a heading row a
-hat (`h2.pmd-hat`), an argument row a block (`h3.pmd-block`), and every
-response under it a `<p>` labelled with its column, walked depth-first.
-Blank cells are skipped but their children are kept; crossed cells are wrapped
-in `<s>`; all user text is escaped. The round's title (or tournament and
-level), teams, judges and decision come from `useFlowStore().rounds` via
-`flow.roundId`.
+The FIAT sidebar **Tools for this round** dropdown (and its **Open flow as
+doc** action) was removed. The conversion helpers remain for other callers:
+
+`round/flow-doc.ts` writes a flow as Debate Editor HTML (`flowDocHtml`,
+`flowDocTitle`, `findFlowRound`): the flow name is a pocket (`h1.pmd-pocket`),
+a heading row a hat (`h2.pmd-hat`), an argument row a block (`h3.pmd-block`),
+and every response under it a `<p>` labelled with its column, walked
+depth-first. Blank cells are skipped but their children are kept; crossed
+cells are wrapped in `<s>`; all user text is escaped. The round's title (or
+tournament and level), teams, judges and decision come from
+`useFlowStore().rounds` via `flow.roundId`.
 
 `round/save-flow-doc.ts` (`saveFlowAsDoc`) posts it to the app's
-`POST /api/doc/documents` with `format: "html"` and `requireAccount: true`,
-and the menu navigates to `/reason-editor?doc=<id>`. With that flag the route
-answers 401 and writes nothing when signed out, so a flow never lands in the
-shared signed-out file pool. The item keeps the menu open while saving
-(`onSelect` → `preventDefault`) and shows any error under itself
-(`role="alert"`); a ref guards against a double save. Tests:
-`test/flow-doc.test.ts`, `test/save-flow-doc.test.ts`,
-`test/FlowToolsMenu.open-doc.test.tsx`, and the app's
+`POST /api/doc/documents` with `format: "html"` and `requireAccount: true`.
+With that flag the route answers 401 and writes nothing when signed out.
+Tests: `test/flow-doc.test.ts`, `test/save-flow-doc.test.ts`, and the app's
 `lib/api/__tests__/document-require-account-route.test.ts`.
 
-A save links the flow to its file: `round/flow-doc-link.ts`
+A save can link the flow to its file: `round/flow-doc-link.ts`
 (`storeFlowSavedDoc`) sets `Flow.savedDocId` in the store and in the
 on-device bulk copy, and waits on `settleBulkWrites()` (from
-`@debate-ai/research-evidence`'s `account-sync/bulk-storage`) before the menu
-navigates, so the full-page load can't drop it. The id rides in the flow
-itself, so the account's `saved_flows` blob gets it with the flow's next save
-(auto-save, Flow History); no schema change. `readFlowSavedDocId` ignores a
-value that isn't a positive safe integer. A linked flow shows **Open saved
-doc** and **Save new copy** in place of **Open flow as doc**. **Open saved
-doc** first asks `GET /api/doc/documents/<id>` (`checkFlowDoc`): 404 unlinks
-the flow and says the doc was deleted; 401/403 shows an error and keeps the
-link (the flow may have come from another account, whose owner still has the
-file); a network or server error opens the doc anyway and leaves the editor to
-report. **Save new copy** saves and re-links; a failed save keeps the old
-link. Tests: `test/flow-doc-link.test.ts`, the linked-flow cases in
-`test/FlowToolsMenu.open-doc.test.tsx`, and `settleBulkWrites` in
+`@debate-ai/research-evidence`'s `account-sync/bulk-storage`).
+`readFlowSavedDocId` ignores a value that isn't a positive safe integer.
+`checkFlowDoc` asks `GET /api/doc/documents/<id>` before opening a linked
+doc. Tests: `test/flow-doc-link.test.ts`, and `settleBulkWrites` in
 `debate-search-evidence/test/account-sync/bulk-storage.test.ts`.
 
-Known gaps: the doc is a one-way copy; edits don't flow back to the flow, and
-**Open saved doc** doesn't refresh the file with later flow edits (that's
-**Save new copy**). The link reaches the account only with the flow's next
-save, so with Flow auto-save off it stays on the device until the flow is
-saved from Flow History. A flow restored from history (`loadFromHistory`) or
-duplicated keeps its source's link.
-Box tags (`argumentType`, `evidenceStatus`) are not written. Responses are
-paragraphs, not an editor table.
+Known gaps: the doc is a one-way copy; edits don't flow back to the flow.
+The link reaches the account only with the flow's next save, so with Flow
+auto-save off it stays on the device until the flow is saved from Flow
+History. A flow restored from history (`loadFromHistory`) or duplicated
+keeps its source's link. Box tags (`argumentType`, `evidenceStatus`) are not
+written. Responses are paragraphs, not an editor table. There is currently
+no FIAT sidebar UI to trigger a save.
 
 ## Tests
 
