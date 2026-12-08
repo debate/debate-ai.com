@@ -116,13 +116,18 @@ describe("FeaturesPanel", () => {
     expect(tabs[0]).toContain('tabindex="0"');
   });
 
-  it("embeds the Drive folder of PDF guides in the Documents tab only", () => {
-    expect(html).not.toContain('data-testid="documents-folder-viewer"');
+  it("links the Drive folder of PDF guides in the Documents tab only, without embedding", () => {
+    expect(html).not.toContain('data-testid="documents-folder-links"');
     const documents = APP_FEATURES.filter((feature) => feature.category === "documents");
     const single = renderToStaticMarkup(<FeaturesPanel entries={documents} cards={false} />);
     expect(single).toContain('data-testid="features-tabpanel-documents"');
-    expect(single).toContain('data-testid="documents-folder-viewer"');
-    expect(single).toContain("drive.google.com/embeddedfolderview");
+    expect(single).toContain('data-testid="documents-folder-links"');
+    expect(single).toContain("PDF guides and handouts");
+    expect(single).toContain("drive.google.com/drive/folders/");
+    expect(single).toContain("Open in Google Drive");
+    expect(single).not.toContain("drive.google.com/embeddedfolderview");
+    expect(single).not.toContain('data-testid="documents-folder-viewer"');
+    expect(single).not.toMatch(/<iframe[\s\S]*drive\.google/);
     for (const feature of documents) {
       expect(single).toContain(`href="${feature.href}"`);
     }
@@ -212,8 +217,7 @@ describe("FeaturesPanel", () => {
     // The whole point of the poster is that nothing is requested from YouTube
     // until a reader asks for it, so the server-rendered page carries the
     // banner — the video's poster frame and the button that starts it — and no
-    // YouTube iframe. (The Documents tab's Drive folder viewer is mounted as
-    // soon as that tab opens, so it is the one iframe allowed.)
+    // YouTube iframe. PDF guides are link-only (no Drive embed) for the same reason.
     expect(html).toContain(`src="${README_BANNER}"`);
     expect(html).toContain(`aria-label="Play video: ${README_VIDEO.title}"`);
     expect(html).not.toMatch(/<iframe[^>]*youtube/);
