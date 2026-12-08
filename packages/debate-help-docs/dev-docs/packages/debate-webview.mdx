@@ -178,9 +178,9 @@ Known gaps:
 the signed-in user's newest docs, flows, rounds and practice debates vs AI as
 one compact row of tiles (kind label + title only — no relative age), each
 linking into its tool. The homepage's outlines / full-debates marquees stay
-short (title essentials, no channel/uploader or date). Latest videos tiles are
-wider (`w-[280px]`) with a full `aspect-video` thumb and an unclamped title so
-the whole name fits. Latest full debates tiles link to
+short (title essentials, no channel/uploader or date). Latest videos tiles stay
+compact (`w-[148px] sm:w-[176px]`) with a full `aspect-video` thumb and a
+two-line title so more items fit while scrolling. Latest full debates tiles link to
 `/debate?affDoc=&negDoc=&style=…` (`buildFullDebateFiatHref`); FIAT loads both
 caselist HTML docs and maps pocket/block headings onto speech slots
 (`mapHtmlBlocksToSpeechSlots` in `@debate-ai/round`). The route merges
