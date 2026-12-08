@@ -108,6 +108,26 @@ describe("APP_FEATURES", () => {
   ])("wires %s to its doc file", (id, doc) => {
     expect(APP_FEATURES.find((feature) => feature.id === id)?.doc).toBe(doc);
   });
+
+  it("lists Topic Starters and Team Outlines under Evidence & Research at the cards-workspace destinations", () => {
+    const topicStarters = APP_FEATURES.find((feature) => feature.id === "topic-starters");
+    const teamOutlines = APP_FEATURES.find((feature) => feature.id === "team-outlines");
+    expect(topicStarters).toMatchObject({
+      title: "Topic Starters",
+      href: "/vcx27",
+      category: "evidence",
+    });
+    expect(teamOutlines).toMatchObject({
+      title: "Team Outlines",
+      href: "/research/cards?searchOutlines=1",
+      category: "evidence",
+    });
+    const evidence = buildFeatureSections(APP_FEATURES).find((section) => section.category === "evidence")!;
+    expect(evidence.entries.map((feature) => feature.id).slice(0, 2)).toEqual([
+      "topic-starters",
+      "team-outlines",
+    ]);
+  });
 });
 
 describe("buildFeatureSections", () => {

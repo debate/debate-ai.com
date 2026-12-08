@@ -115,7 +115,7 @@ describe("rank badge", () => {
       ["Rank", "#7"],
       ["Rating", "8.1"],
       ["Rounds", "42"],
-      ["Win % aff / neg", "60% / 55.5%"],
+      ["Win % aff / neg", "60% / 56%"],
     ]);
   });
 });
