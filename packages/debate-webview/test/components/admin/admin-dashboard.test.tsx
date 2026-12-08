@@ -408,12 +408,17 @@ describe("AdminDashboard", () => {
     expect(bodyText()).toContain("Daily users");
     expect(bodyText()).toContain("Guest video watches");
     expect(bodyText()).toContain("Debater Level activity");
-    expect(section.textContent!.indexOf("Daily users")).toBeLessThan(section.textContent!.indexOf("Guest video watches"));
-    expect(section.textContent!.indexOf("Guest video watches")).toBeLessThan(
-      section.textContent!.indexOf("Debater Level activity"),
+    // Compare card titles only — the Users nav description also mentions
+    // "Debater Level activity", which would poison a full-section indexOf.
+    const cardTitles = [...section.querySelectorAll('[data-slot="card-title"]')].map(
+      (el) => el.textContent,
     );
-    expect(section.textContent!.indexOf("Debater Level activity")).toBeLessThan(
-      section.textContent!.indexOf("School claims"),
+    expect(cardTitles.indexOf("Daily users")).toBeLessThan(cardTitles.indexOf("Guest video watches"));
+    expect(cardTitles.indexOf("Guest video watches")).toBeLessThan(
+      cardTitles.indexOf("Debater Level activity"),
+    );
+    expect(cardTitles.indexOf("Debater Level activity")).toBeLessThan(
+      cardTitles.indexOf("School claims"),
     );
   });
 
