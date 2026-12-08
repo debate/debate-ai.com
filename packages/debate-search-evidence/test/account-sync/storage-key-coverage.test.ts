@@ -148,6 +148,7 @@ const DEVICE_LOCAL = new Set([
   // Video ids whose ≥20% watch already paid Debater Level XP on this device.
   "debaterLevelPaidVideoWatches",
   "accountNotifications:lastSeenId",
+  "admin:card-duplicate-buckets-cursor",
   "admin:detect-speeches-cursor",
   "admin:speech-analysis-prompt",
   "admin:watch-ai-cursor",
@@ -330,11 +331,10 @@ const AWAITING_DECISION = new Set([
 ]);
 
 /**
- * Keys that only exist in the Debate Editor's upstream source: vendored
- * CardMirror in `debate-editor-cm` and the `debate-editor/src` that
- * `sync-upstream.mjs` assembles from it. CI has both; a checkout that somehow
- * lacks the vendored tree does not, so these are not called stale when that
- * source is absent.
+ * Keys that only exist in the Debate Editor's assembled `src/` (built from
+ * vendored CardMirror under `debate-editor/vendor/cardmirror` plus patch and
+ * overlay). A checkout that somehow lacks that tree does not classify these as
+ * stale when the source is absent.
  */
 const EDITOR_ONLY = new Set([
   "cm-save-heal-log",
@@ -346,7 +346,7 @@ const EDITOR_ONLY = new Set([
   "pmd-nav-width",
   "pmd-web-guest-name",
 ]);
-const EDITOR_SOURCE_DIRS = ["debate-editor", "debate-editor-cm"].map((pkg) => join(PACKAGES_DIR, pkg, "src"));
+const EDITOR_SOURCE_DIRS = [join(PACKAGES_DIR, "debate-editor", "src")];
 
 const CLASSIFIED = [SYNCED_ELSEWHERE, DEVICE_LOCAL, MIGRATED_LEGACY, NOT_LOCAL_STORAGE, AWAITING_DECISION];
 

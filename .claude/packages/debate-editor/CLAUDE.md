@@ -23,7 +23,7 @@ Never reach past these into `src/`.
 ## It is an adapter — `src/` is generated
 
 `src/` is assembled by `scripts/sync-upstream.mjs` from vendored CardMirror
-(`packages/debate-editor-cm` / `@debate-ai/cardmirror`, at the commit in
+(`vendor/cardmirror`, formerly `packages/debate-editor-cm`, at the commit in
 `upstream.json`) + `patches/debate-ai.patch` + `overlay/` (files upstream
 doesn't have: the React shell, menu bar, sync clients). See the README's
 "Upstream Debate Editor" section.
@@ -34,9 +34,9 @@ doesn't have: the React shell, menu bar, sync clients). See the README's
   Never hand-edit the patch. Files of our own can also be edited in `overlay/`
   directly (then `bun run assemble`).
 - Never put a file upstream also has in `overlay/`; the assemble refuses it.
-- **Taking upstream changes:** refresh the vendored CardMirror tree,
+- **Taking upstream changes:** refresh `vendor/cardmirror`,
   `bun run sync-upstream -- --rebase --ref <sha>` (or use a temporary git
-  checkout at `debate-editor-cm`), resolve `<<<<<<< src` conflicts,
+  checkout at `vendor/cardmirror`), resolve `<<<<<<< src` conflicts,
   `sync-upstream:save`, then run the tests. Commit the vendored-tree bump,
   `upstream.json`, `patches/` and `overlay/` together.
 - Prefer putting new debate-ai.com logic in a file of our own over growing

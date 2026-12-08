@@ -1,6 +1,7 @@
 export { SearchInterface } from "./components/search/SearchInterface";
 export { SearchResultCard } from "./components/search/SearchResultCard";
 export { CardContentViewer } from "./components/card-viewer/CardContentViewer";
+export { CardActionsSidebar } from "./components/card-viewer/CardActionsSidebar";
 export { CardCopyMenu } from "./components/card-viewer/CardCopyMenu";
 export {
   CARD_COPY_FORMATS,
