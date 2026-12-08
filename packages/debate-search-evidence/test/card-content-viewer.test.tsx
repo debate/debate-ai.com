@@ -178,8 +178,9 @@ describe("CardContentViewer", () => {
       const markup = renderMode("highlight", marked)
 
       expect(markup).toContain("editor highlighted")
-      expect(markup).toContain("Embiggen on")
+      expect(markup).toContain('aria-label="Embiggen on"')
       expect(markup).toContain('aria-checked="true"')
+      expect(markup).not.toContain(">Embiggen on<")
     })
 
     it("falls back to underlining when fewer than two words are highlighted", () => {
@@ -193,8 +194,9 @@ describe("CardContentViewer", () => {
       const markup = renderMode("read", marked)
 
       expect(markup).toContain("show-all")
-      expect(markup).toContain("Embiggen off")
+      expect(markup).toContain('aria-label="Embiggen off"')
       expect(markup).toContain('aria-checked="false"')
+      expect(markup).not.toContain(">Embiggen off<")
     })
   })
 })
