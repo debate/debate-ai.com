@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import { ReasonEditorScreen } from "@debate-ai/reason-docs/editor/ReasonEditorScreen"
 
 /**
@@ -12,7 +13,16 @@ import { ReasonEditorScreen } from "@debate-ai/reason-docs/editor/ReasonEditorSc
  *
  * The screen itself lives in `ReasonEditorScreen` (`components/reason-editor`)
  * so it stays a single implementation.
+ *
+ * `ReasonEditorScreen` (and its route-sync / share children) read the address
+ * bar with `useSearchParams()`, which fails the production render with a 500
+ * unless a Suspense boundary sits above them — the same CSR-bailout pattern
+ * as `/login`, `/settings`, and `/import/docx`.
  */
 export default function ReasonEditorPage() {
-  return <ReasonEditorScreen />
+  return (
+    <Suspense fallback={null}>
+      <ReasonEditorScreen />
+    </Suspense>
+  )
 }
