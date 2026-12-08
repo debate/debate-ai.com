@@ -35,6 +35,7 @@ export const themeNames: readonly string[] = THEME_NAMES
  * used in the dropdown preview dots.
  */
 export const themeColors: Record<string, { primary: string; secondary: string }> = {
+  "debate-ai": { primary: "#0e7490", secondary: "#f3e6d0" },
   "modern-minimal": { primary: "#3b82f6", secondary: "#f3f4f6" },
   "elegant-luxury": { primary: "#9b2c2c", secondary: "#fdf2d6" },
   cyberpunk: { primary: "#ff00c8", secondary: "#f0f0ff" },
@@ -63,6 +64,7 @@ export const themeColors: Record<string, { primary: string; secondary: string }>
 }
 
 export function formatThemeName(name: string) {
+  if (name === "debate-ai") return "Debate AI"
   return name
     .split("-")
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))

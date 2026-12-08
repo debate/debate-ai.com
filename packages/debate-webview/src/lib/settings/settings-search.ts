@@ -55,6 +55,7 @@ const FONT_FAMILY_NAMES = [
 
 /** Color theme ids from `THEME_NAMES` (search matches the slug text users type). */
 const COLOR_THEME_NAMES = [
+  "debate-ai",
   "modern-minimal",
   "elegant-luxury",
   "cyberpunk",

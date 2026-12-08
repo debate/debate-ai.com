@@ -1,3 +1,83 @@
+/* Site brand default — mirrors the New York tokens in app.css :root/.dark
+   (teal primary + warm amber accent from --accent-hue / --accent-secondary-hue). */
+.theme-debate-ai.light {
+  --background: #f4f8fa;
+  --foreground: #15252e;
+  --card: #f8fbfc;
+  --card-foreground: #15252e;
+  --popover: #f8fbfc;
+  --popover-foreground: #15252e;
+  --primary: #0e7490;
+  --primary-foreground: #f5fbfc;
+  --secondary: #e4eef2;
+  --secondary-foreground: #1a3a45;
+  --muted: #e8f0f3;
+  --muted-foreground: #5a707a;
+  --accent: #f3e6d0;
+  --accent-foreground: #6b4a1e;
+  --destructive: #c43c2e;
+  --destructive-foreground: #fff8f6;
+  --border: #d3e0e6;
+  --input: #d3e0e6;
+  --ring: #0e7490;
+  --chart-1: #0e7490;
+  --chart-2: #d97706;
+  --chart-3: #0f766e;
+  --chart-4: #ea580c;
+  --chart-5: #0369a1;
+  --radius: 0.5rem;
+  --sidebar: #eaf2f5;
+  --sidebar-foreground: #15252e;
+  --sidebar-primary: #0e7490;
+  --sidebar-primary-foreground: #f5fbfc;
+  --sidebar-accent: #f3e6d0;
+  --sidebar-accent-foreground: #6b4a1e;
+  --sidebar-border: #d3e0e6;
+  --sidebar-ring: #0e7490;
+  --font-sans: Plus Jakarta Sans, sans-serif;
+  --font-serif: Source Serif 4, serif;
+  --font-mono: JetBrains Mono, monospace;
+}
+
+.theme-debate-ai.dark {
+  --background: #0f171c;
+  --foreground: #e8f1f4;
+  --card: #162027;
+  --card-foreground: #e8f1f4;
+  --popover: #162027;
+  --popover-foreground: #e8f1f4;
+  --primary: #2dd4bf;
+  --primary-foreground: #0c1a1f;
+  --secondary: #243038;
+  --secondary-foreground: #e8f1f4;
+  --muted: #243038;
+  --muted-foreground: #9bb0ba;
+  --accent: #4a3720;
+  --accent-foreground: #f5e6c8;
+  --destructive: #e35d4c;
+  --destructive-foreground: #fff5f3;
+  --border: #2c3a42;
+  --input: #2c3a42;
+  --ring: #2dd4bf;
+  --chart-1: #2dd4bf;
+  --chart-2: #f59e0b;
+  --chart-3: #14b8a6;
+  --chart-4: #fb923c;
+  --chart-5: #38bdf8;
+  --radius: 0.5rem;
+  --sidebar: #121b21;
+  --sidebar-foreground: #e8f1f4;
+  --sidebar-primary: #2dd4bf;
+  --sidebar-primary-foreground: #0c1a1f;
+  --sidebar-accent: #4a3720;
+  --sidebar-accent-foreground: #f5e6c8;
+  --sidebar-border: #2c3a42;
+  --sidebar-ring: #2dd4bf;
+  --font-sans: Plus Jakarta Sans, sans-serif;
+  --font-serif: Source Serif 4, serif;
+  --font-mono: JetBrains Mono, monospace;
+}
+
 .theme-modern-minimal.light {
   --background: #ffffff;
   --foreground: #333333;
@@ -3130,6 +3210,11 @@
   --font-sans: Poppins, sans-serif;
   --font-serif: Playfair Display, serif;
   --font-mono: Space Mono, monospace;
+}
+.theme-debate-ai {
+  --font-sans: Plus Jakarta Sans, sans-serif;
+  --font-serif: Source Serif 4, serif;
+  --font-mono: JetBrains Mono, monospace;
 }
 .theme-nature {
   --font-sans: Montserrat, sans-serif;

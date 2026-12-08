@@ -113,7 +113,7 @@
   --padding: 8px;
   --padding-small: calc(var(--padding) / 2);
   --font-size: 0.9rem;
-  --font-weight: 300;
+  --font-weight: 400;
   --font-weight-bold: 700;
   --gap: 8px;
   --button-size: 20px;
@@ -143,39 +143,46 @@
   --color-accent-secondary: hsl(var(--accent-secondary-hue), 80%, 70%);
   --color-accent-secondary-fade: hsl(var(--accent-secondary-hue), 90%, 85%);
 
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  /* Debate AI New York baseline — cool teal primary + warm amber accent,
+     matching `--accent-hue` 192 / `--accent-secondary-hue` 26 on /features
+     (and the logo's cyan–red cue). Not stock neutral gray, not purple-on-white. */
+  --background: oklch(0.985 0.006 210);
+  --foreground: oklch(0.24 0.03 230);
+  --card: oklch(0.992 0.004 210);
+  --card-foreground: oklch(0.24 0.03 230);
+  --popover: oklch(0.992 0.004 210);
+  --popover-foreground: oklch(0.24 0.03 230);
+  --primary: oklch(0.52 0.1 210);
+  --primary-foreground: oklch(0.98 0.01 210);
+  --secondary: oklch(0.95 0.02 210);
+  --secondary-foreground: oklch(0.32 0.05 220);
+  --muted: oklch(0.955 0.012 210);
+  --muted-foreground: oklch(0.5 0.03 230);
+  --accent: oklch(0.94 0.04 55);
+  --accent-foreground: oklch(0.38 0.08 50);
+  --destructive: oklch(0.55 0.2 27);
+  --destructive-foreground: oklch(0.98 0.01 210);
+  --border: oklch(0.9 0.015 210);
+  --input: oklch(0.9 0.015 210);
+  --ring: oklch(0.55 0.09 210);
+  --chart-1: oklch(0.55 0.1 210);
+  --chart-2: oklch(0.68 0.14 55);
+  --chart-3: oklch(0.52 0.08 170);
+  --chart-4: oklch(0.6 0.14 35);
+  --chart-5: oklch(0.48 0.08 250);
+  --radius: 0.5rem;
+  --sidebar: oklch(0.97 0.01 210);
+  --sidebar-foreground: oklch(0.24 0.03 230);
+  --sidebar-primary: oklch(0.52 0.1 210);
+  --sidebar-primary-foreground: oklch(0.98 0.01 210);
+  --sidebar-accent: oklch(0.94 0.04 55);
+  --sidebar-accent-foreground: oklch(0.38 0.08 50);
+  --sidebar-border: oklch(0.9 0.015 210);
+  --sidebar-ring: oklch(0.55 0.09 210);
+  /* Fallback faces before a `theme-*` class lands; themes override these. */
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Source Serif 4", ui-serif, Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
 .dark {
@@ -214,38 +221,39 @@
   --color-accent-secondary: hsl(var(--accent-secondary-hue), 40%, 42%);
   --color-accent-secondary-fade: hsl(var(--accent-secondary-hue), 25%, 32%);
 
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.145 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.145 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.396 0.141 25.723);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
-  --border: oklch(0.269 0 0);
-  --input: oklch(0.269 0 0);
-  --ring: oklch(0.439 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.269 0 0);
-  --sidebar-ring: oklch(0.439 0 0);
+  /* Dark twin of the Debate AI New York baseline (teal + amber, no purple ring). */
+  --background: oklch(0.17 0.02 230);
+  --foreground: oklch(0.94 0.015 210);
+  --card: oklch(0.2 0.02 230);
+  --card-foreground: oklch(0.94 0.015 210);
+  --popover: oklch(0.2 0.02 230);
+  --popover-foreground: oklch(0.94 0.015 210);
+  --primary: oklch(0.76 0.1 195);
+  --primary-foreground: oklch(0.18 0.03 230);
+  --secondary: oklch(0.26 0.02 230);
+  --secondary-foreground: oklch(0.92 0.015 210);
+  --muted: oklch(0.26 0.02 230);
+  --muted-foreground: oklch(0.7 0.02 210);
+  --accent: oklch(0.32 0.05 50);
+  --accent-foreground: oklch(0.92 0.04 70);
+  --destructive: oklch(0.58 0.18 25);
+  --destructive-foreground: oklch(0.94 0.02 210);
+  --border: oklch(0.3 0.02 230);
+  --input: oklch(0.3 0.02 230);
+  --ring: oklch(0.7 0.09 195);
+  --chart-1: oklch(0.76 0.1 195);
+  --chart-2: oklch(0.72 0.12 55);
+  --chart-3: oklch(0.68 0.08 170);
+  --chart-4: oklch(0.7 0.12 35);
+  --chart-5: oklch(0.62 0.08 250);
+  --sidebar: oklch(0.19 0.02 230);
+  --sidebar-foreground: oklch(0.94 0.015 210);
+  --sidebar-primary: oklch(0.76 0.1 195);
+  --sidebar-primary-foreground: oklch(0.18 0.03 230);
+  --sidebar-accent: oklch(0.32 0.05 50);
+  --sidebar-accent-foreground: oklch(0.92 0.04 70);
+  --sidebar-border: oklch(0.3 0.02 230);
+  --sidebar-ring: oklch(0.7 0.09 195);
 }
 
 @theme inline {
