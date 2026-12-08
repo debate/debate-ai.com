@@ -36,6 +36,7 @@ import { CaselistOpponentCoveragePanel } from "./data/CaselistOpponentCoveragePa
 import { CaselistTeamSyncPanel } from "./data/CaselistTeamSyncPanel";
 import { DbBackupPanel } from "./data/DbBackupPanel";
 import { ServiceLoginsPanel } from "./data/ServiceLoginsPanel";
+import { SideWinRatesSyncPanel } from "./data/SideWinRatesSyncPanel";
 import { TabroomHistoricalScrapePanel } from "./data/TabroomHistoricalScrapePanel";
 import { SiteConfigPanel } from "./config/SiteConfigPanel";
 import { EnvironmentPanel } from "./env/EnvironmentPanel";
@@ -120,7 +121,7 @@ const ADMIN_SECTIONS: AdminSection[] = [
     tabs: [
       { key: "sources", name: "Card sources", description: "Extract each card's original source text, extract source URLs from card citations, recheck them and the reuse-check log", adminOnly: true },
       { key: "url-detection", name: "URL Detection", description: "View URLs detected by the browser extension from pages users visit", adminOnly: true },
-      { key: "imports", name: "Imports", description: "Parquet shards, openCaselist scrape, Tabroom history, full-debate reconstruct and card import", adminOnly: true },
+      { key: "imports", name: "Imports", description: "Parquet shards, openCaselist scrape, Tabroom history, Aff/Neg/Elim win-rate sync, full-debate reconstruct and card import", adminOnly: true },
       { key: "service-logins", name: "Service logins", description: "The Tabroom and openCaselist accounts the site signs in as: saved encrypted, signed in again only when a session is rejected", adminOnly: true },
     ],
   },
@@ -864,6 +865,8 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
           <CaselistCmirIndexPanel />
 
           <TabroomHistoricalScrapePanel />
+
+          <SideWinRatesSyncPanel />
         </>
       )}
 
