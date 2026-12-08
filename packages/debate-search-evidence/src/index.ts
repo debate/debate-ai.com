@@ -2,6 +2,16 @@ export { SearchInterface } from "./components/search/SearchInterface";
 export { SearchResultCard } from "./components/search/SearchResultCard";
 export { CardContentViewer } from "./components/card-viewer/CardContentViewer";
 export { CardActionsSidebar } from "./components/card-viewer/CardActionsSidebar";
+export {
+  clearSharedCitesPageTools,
+  getSharedCitesPageTools,
+  registerSharedCitesPageTools,
+  type SharedCitesActionsBreadcrumb,
+  type SharedCitesActionsCard,
+  type SharedCitesActionsContext,
+  type SharedCitesActionsNeighbour,
+  type SharedCitesPageToolsModule,
+} from "./components/card-viewer/shared-cites-page-tools";
 export { CardCopyMenu } from "./components/card-viewer/CardCopyMenu";
 export {
   CARD_COPY_FORMATS,

@@ -4,8 +4,7 @@
  * Renders a horizontal {@link ResizablePanelGroup} with:
  * - **Left panel**: Search sidebar with filters and result list
  * - **Center panel**: fumadocs-style card article (`layout="page"`)
- * - **Right panel** (collapsible): MDX-reader Actions (Navigation, Ask AI,
- *   Edit, Marks, Voice, References, Info, Flow chart) + AI analysis
+ * - **Right panel** (collapsible): MDX docs page-tool Actions rail
  *
  * Each panel is separated by a draggable {@link ResizableHandle}.
  * Hidden on mobile (`hidden md:block`).
@@ -15,11 +14,16 @@
 
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "../ui/primitives/resizable"
 import { ResearchSearchSidebar, type SearchFilters } from "../components/search/ResearchSearchSidebar"
 import { CardContentViewer } from "../components/card-viewer/CardContentViewer"
 import { CardActionsSidebar } from "../components/card-viewer/CardActionsSidebar"
+import { getSharedCitesPageTools } from "../components/card-viewer/shared-cites-page-tools"
+import {
+  buildSharedCitesActionsContext,
+  sharedCitesCardMarkdown,
+} from "../lib/shared-cites-actions-context"
 import type { SearchResult } from "../types"
 import type { SetSearchTermOptions } from "../hooks/useSearchState"
 
@@ -82,7 +86,7 @@ interface DesktopLayoutProps {
   generating: boolean
   /** Trigger AI generation. */
   handleGenerate: () => void
-  /** @deprecated Legacy plain Copy; formats live in {@link CardCopyMenu} now. */
+  /** @deprecated Legacy plain Copy; formats live in the MDX Edit menu now. */
   handleCopy: () => void
 }
 
@@ -101,17 +105,55 @@ export function DesktopLayout(props: DesktopLayoutProps) {
     selectedIndex, selectResult, isLoading, searchError,
     selectedResult, viewMode, setViewMode,
     isAiAnalysisSidebarCollapsed, onCollapseAi, onCloseAi,
-    customPrompt, setCustomPrompt, aiResult, generating,
-    handleGenerate,
   } = props
 
   const [articleUrl, setArticleUrl] = useState<string | null>(null)
+  const [markdownUrl, setMarkdownUrl] = useState<string | null>(null)
+  const tools = getSharedCitesPageTools()
 
   useEffect(() => {
     setArticleUrl(null)
   }, [selectedResult?.id])
 
-  return (
+  const markdown = useMemo(
+    () => (selectedResult ? sharedCitesCardMarkdown(selectedResult) : ""),
+    [selectedResult],
+  )
+
+  useEffect(() => {
+    if (!markdown) {
+      setMarkdownUrl(null)
+      return
+    }
+    const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown;charset=utf-8" }))
+    setMarkdownUrl(url)
+    return () => URL.revokeObjectURL(url)
+  }, [markdown])
+
+  const toolsContext = useMemo(
+    () =>
+      buildSharedCitesActionsContext({
+        selectedResult,
+        searchResults,
+        selectedIndex,
+        markdownUrl,
+      }),
+    [selectedResult, searchResults, selectedIndex, markdownUrl],
+  )
+
+  const cardPane = (
+    <CardContentViewer
+      layout="page"
+      selectedResult={selectedResult}
+      viewMode={viewMode}
+      setViewMode={setViewMode}
+      wordCount={selectedResult?.word_count || 0}
+      articleUrl={articleUrl}
+      onArticleUrlChange={setArticleUrl}
+    />
+  )
+
+  const panels = (
     <div className="flex-1 min-h-0 hidden md:block overflow-hidden">
       <ResizablePanelGroup orientation="horizontal" className="h-full">
         <ResizablePanel {...DESKTOP_PANEL_SIZES.results}>
@@ -142,15 +184,7 @@ export function DesktopLayout(props: DesktopLayoutProps) {
               : DESKTOP_PANEL_SIZES.card.defaultSize
           }
         >
-          <CardContentViewer
-            layout="page"
-            selectedResult={selectedResult}
-            viewMode={viewMode}
-            setViewMode={setViewMode}
-            wordCount={selectedResult?.word_count || 0}
-            articleUrl={articleUrl}
-            onArticleUrlChange={setArticleUrl}
-          />
+          {tools ? <tools.Surface>{cardPane}</tools.Surface> : cardPane}
         </ResizablePanel>
 
         {!isAiAnalysisSidebarCollapsed && (
@@ -158,21 +192,9 @@ export function DesktopLayout(props: DesktopLayoutProps) {
             <ResizableHandle withHandle />
             <ResizablePanel {...DESKTOP_PANEL_SIZES.ai}>
               <CardActionsSidebar
-                selectedResult={selectedResult}
-                viewMode={viewMode}
-                setViewMode={setViewMode}
-                articleUrl={articleUrl}
-                onArticleUrlChange={setArticleUrl}
-                customPrompt={customPrompt}
-                setCustomPrompt={setCustomPrompt}
-                aiResult={aiResult}
-                generating={generating}
-                handleGenerate={handleGenerate}
+                toolsContext={toolsContext}
                 onClose={onCloseAi}
                 onCollapse={onCollapseAi}
-                searchResults={searchResults}
-                selectedIndex={selectedIndex}
-                selectResult={selectResult}
               />
             </ResizablePanel>
           </>
@@ -180,4 +202,9 @@ export function DesktopLayout(props: DesktopLayoutProps) {
       </ResizablePanelGroup>
     </div>
   )
+
+  if (tools) {
+    return <tools.Root context={toolsContext}>{panels}</tools.Root>
+  }
+  return panels
 }

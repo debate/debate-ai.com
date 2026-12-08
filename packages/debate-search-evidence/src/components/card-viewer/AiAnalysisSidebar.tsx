@@ -1,16 +1,19 @@
 /**
  * @fileoverview Compatibility export for the selected-card actions rail.
  *
- * Prefer {@link CardActionsSidebar}: it hosts the MDX-reader Actions set
- * (Navigation, Ask AI, Edit, Marks, Voice, References, Info, Flow chart) plus
- * the AI prompt / result panel. This wrapper keeps the historical
+ * Prefer {@link CardActionsSidebar}: it hosts the MDX-reader Actions menus
+ * registered from help-docs. This wrapper keeps the historical
  * `AiAnalysisSidebar` name for public imports.
  */
 
 "use client"
 
-import { useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import type { SourceUrlCheck } from "../../lib/source-url-status"
+import {
+  buildSharedCitesActionsContext,
+  sharedCitesCardMarkdown,
+} from "../../lib/shared-cites-actions-context"
 import { CardActionsSidebar } from "./CardActionsSidebar"
 
 type SearchResult = {
@@ -40,12 +43,14 @@ interface AiAnalysisSidebarProps {
   aiResult: string
   generating: boolean
   handleGenerate: () => void
-  /** @deprecated Formats live in {@link CardCopyMenu} inside the actions rail. */
+  /** @deprecated Formats live in the registered MDX Edit menu. */
   handleCopy?: () => void
   onClose?: () => void
   onCollapse?: () => void
   viewMode?: "read" | "highlight" | "underline"
   setViewMode?: (mode: "read" | "highlight" | "underline") => void
+  searchResults?: ReadonlyArray<SearchResult>
+  selectedIndex?: number
 }
 
 /**
@@ -53,30 +58,42 @@ interface AiAnalysisSidebarProps {
  */
 export function AiAnalysisSidebar({
   selectedResult,
-  customPrompt,
-  setCustomPrompt,
-  aiResult,
-  generating,
-  handleGenerate,
   onClose,
   onCollapse,
-  viewMode = "read",
-  setViewMode = () => {},
+  searchResults = [],
+  selectedIndex = -1,
 }: AiAnalysisSidebarProps) {
-  const [articleUrl, setArticleUrl] = useState<string | null>(null)
+  const [markdownUrl, setMarkdownUrl] = useState<string | null>(null)
+
+  const markdown = useMemo(
+    () => (selectedResult ? sharedCitesCardMarkdown(selectedResult) : ""),
+    [selectedResult],
+  )
+
+  useEffect(() => {
+    if (!markdown) {
+      setMarkdownUrl(null)
+      return
+    }
+    const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown;charset=utf-8" }))
+    setMarkdownUrl(url)
+    return () => URL.revokeObjectURL(url)
+  }, [markdown])
+
+  const toolsContext = useMemo(
+    () =>
+      buildSharedCitesActionsContext({
+        selectedResult,
+        searchResults,
+        selectedIndex,
+        markdownUrl,
+      }),
+    [selectedResult, searchResults, selectedIndex, markdownUrl],
+  )
 
   return (
     <CardActionsSidebar
-      selectedResult={selectedResult}
-      viewMode={viewMode}
-      setViewMode={setViewMode}
-      articleUrl={articleUrl}
-      onArticleUrlChange={setArticleUrl}
-      customPrompt={customPrompt}
-      setCustomPrompt={setCustomPrompt}
-      aiResult={aiResult}
-      generating={generating}
-      handleGenerate={handleGenerate}
+      toolsContext={toolsContext}
       onClose={onClose}
       onCollapse={onCollapse}
     />
