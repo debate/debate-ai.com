@@ -223,4 +223,65 @@ describe('bounded repair ranges', () => {
     const full = repairDoc(doc);
     expect(full.child(1).firstChild!.type.name).toBe('tag');
   });
+
+  it('dedupes overlapping ranges that visit the same card twice', () => {
+    const broken = n['card']!.create(null, [
+      n['card_body']!.create(null, schema.text('x')),
+    ]);
+    const doc = n['doc']!.create(null, [broken]);
+    const state = EditorState.create({ doc });
+    const size = doc.content.size;
+    const tr = buildDocRepairTr(state, undefined, [
+      { from: 0, to: size },
+      { from: 0, to: size },
+    ]);
+    expect(tr).not.toBeNull();
+    const card = tr!.doc.firstChild!;
+    expect(card.firstChild!.type.name).toBe('tag');
+    // One head only — overlapping walks must not double-insert.
+    expect(card.childCount).toBe(2);
+  });
+});
+
+describe('empty / illegal table cleanup', () => {
+  it('removes a table left with no rows after dropping illegal children', () => {
+    // A table whose only child is a non-row paragraph — normalize drops it
+    // and then deletes the empty table.
+    const table = n['table']!.create(null, [para('not a row')]);
+    const doc = n['doc']!.create(null, [table, para('after')]);
+    const repaired = repairDoc(doc);
+    expect(() => repaired.check()).not.toThrow();
+    expect(repaired.textContent).toContain('after');
+    let sawTable = false;
+    repaired.descendants((node) => {
+      if (node.type.name === 'table') sawTable = true;
+      return true;
+    });
+    expect(sawTable).toBe(false);
+  });
+});
+
+describe('buildMarkRepairTr + oldState path', () => {
+  it('returns null when marks/tables/sentinels are already clean', () => {
+    const doc = n['doc']!.createChecked(null, [para('clean')]);
+    expect(buildMarkRepairTr(EditorState.create({ doc }))).toBeNull();
+  });
+
+  it('with oldState, still pads a ragged table that differs from the prior doc', () => {
+    const before = n['doc']!.create(null, [
+      n['table']!.create(null, [row(cell('a'), cell('b'))]),
+    ]);
+    const after = n['doc']!.create(null, [
+      n['table']!.create(null, [
+        row(cell('a'), cell('b')),
+        row(cell('c')),
+      ]),
+    ]);
+    const oldState = EditorState.create({ doc: before });
+    const state = EditorState.create({ doc: after });
+    // Must not throw even when fixTables uses its changed-region fast path.
+    const tr = buildDocRepairTr(state, oldState);
+    expect(tr).not.toBeNull();
+    expect(rowWidths(tr!.doc)[0]).toEqual([2, 2]);
+  });
 });
