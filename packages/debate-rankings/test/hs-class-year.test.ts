@@ -6,7 +6,7 @@ import {
   careerYearsFromFirst,
   classYearFromCareerYears,
   classYearFromGradYear,
-  formatDebatersWithClassYears,
+  debaterClassYearParts,
   inferHsClassYear,
 } from "../src/hs-class-year";
 
@@ -76,13 +76,25 @@ describe("inferHsClassYear", () => {
   });
 });
 
-describe("formatDebatersWithClassYears", () => {
-  it("appends abbrevs after matching last names", () => {
+describe("debaterClassYearParts", () => {
+  it("pairs display names with full class years by last name", () => {
     expect(
-      formatDebatersWithClassYears("Yang & Smith", [
-        { debater: "Amy Yang", abbrev: "J" },
-        { debater: "Blake Smith", abbrev: "S" },
+      debaterClassYearParts("Yang & Smith", [
+        { debater: "Amy Yang", classYear: "Junior" },
+        { debater: "Blake Smith", classYear: "Senior" },
       ]),
-    ).toBe("Yang (J) & Smith (S)");
+    ).toEqual([
+      { name: "Yang", classYear: "Junior" },
+      { name: "Smith", classYear: "Senior" },
+    ]);
+  });
+
+  it("leaves unmatched names without a class year", () => {
+    expect(
+      debaterClassYearParts("Yang & Smith", [{ debater: "Amy Yang", classYear: "Sophomore" }]),
+    ).toEqual([
+      { name: "Yang", classYear: "Sophomore" },
+      { name: "Smith", classYear: null },
+    ]);
   });
 });
