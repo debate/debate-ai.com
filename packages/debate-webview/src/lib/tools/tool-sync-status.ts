@@ -65,7 +65,7 @@ export type ToolSyncBadgeState =
  * What the sync status for the tool at `href` should say. A tool can own
  * several collections (e.g. `/research`); it counts as failed if any of
  * them failed. Pass `collectionKeys` when the tool's collections are filed
- * under a parent route (see {@link resolveToolSyncKeys}); Settings → General's
+ * under a parent route (see {@link resolveToolSyncKeys}); Settings → Interfaces's
  * "Where each tool saves" list does, from `resolveToolStorage`.
  */
 export function toolSyncBadgeState(

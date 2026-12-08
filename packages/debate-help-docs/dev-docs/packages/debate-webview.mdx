@@ -85,7 +85,7 @@ the account; the line now follows the sign-in state.)
 Settings no longer mounts **Saved to your account** (counts, Recent work, More
 saved work, Tool data exports) or **Account sync**. Manage / export / restore
 UI that lived there is gone; tools still save and sync in the background, and
-**Where each tool saves** remains on General.
+**Where each tool saves** remains on Interfaces.
 
 The two account-wide exports are reachable again from **Privacy → Download
 your data** (`DataDownloadBox` in `PrivacySettingsSection`): plain `download`
@@ -103,6 +103,12 @@ well-formed parts of the answer (`normalizeRestoreReport`), words it
 fallback for new ones) and adds notes on where restored work appears
 (`restoreFollowUpNotes`). When tool records come back it calls
 `getToolSyncSnapshot().resync()` so this device adopts them without a reload.
+
+Tool page chrome: `ToolPageHeader` is a controls row only (Back, optional
+Download, icon-only Docs, favorite star) — it no longer renders the old icon /
+guide eyebrow / title / description / “What this tool does” filler above the
+tool panel. Catalog `title` / `description` / `icon` / `highlights` props are
+still accepted for Docs/download labeling and call-site compatibility.
 
 Tool page downloads: `ToolPageHeader` mounts `ToolDataDownloadLink` when
 `toolDataExportHref(href, title)` (`lib/tools/tool-data-export.ts`) returns a
