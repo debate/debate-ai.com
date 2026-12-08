@@ -10,6 +10,12 @@ const T1 = { id: "t1", name: "News", subject: "Big news", body: "Hello" };
 const T2 = { id: "t2", name: "Promo", subject: "Sale", body: "Buy" };
 const LIST = { id: "l1", name: "Coaches", count: 3 };
 const STARTER = { name: "Welcome", subject: "Welcome to Debate AI", body: "# Welcome" };
+const DIGEST_STARTER = {
+  name: "Welcome + digest",
+  subject: "Welcome to Debate AI — here's what's new",
+  body: "# Welcome to Debate AI!\n\n# Here's what's new\n\n[Open Debate AI](/)",
+};
+const STARTERS = [STARTER, DIGEST_STARTER];
 const READY = { resend: { ready: true, batchSize: 100 }, cloudflare: { ready: false, batchSize: 25 } };
 
 const field = (label: string) =>
@@ -21,7 +27,11 @@ function baseRoutes(opts: { templates?: unknown[]; providers?: unknown; lists?: 
   return mockFetch([
     ...(opts.extra ?? []),
     { match: "/campaign", method: "GET", respond: { providers: opts.providers ?? READY } },
-    { match: "/templates", method: "GET", respond: { templates: opts.templates ?? [T1], starter: STARTER } },
+    {
+      match: "/templates",
+      method: "GET",
+      respond: { templates: opts.templates ?? [T1], starter: STARTER, starters: STARTERS },
+    },
     { match: "/lists", method: "GET", respond: { lists: opts.lists ?? [LIST] } },
   ]);
 }
@@ -82,12 +92,13 @@ describe("EmailComposePanel loading", () => {
     expect(bodyText()).toContain("No saved templates yet.");
   });
 
-  it("disables the Welcome starter until it loads", async () => {
+  it("shows Welcome and Welcome + digest starters after they load", async () => {
     baseRoutes();
     mount(<EmailComposePanel />);
-    expect(button("Start from Welcome email").disabled).toBe(true);
+    expect(document.body.textContent).not.toContain("Start from Welcome email");
     await flush();
     expect(button("Start from Welcome email").disabled).toBe(false);
+    expect(button("Start from Welcome + digest email").disabled).toBe(false);
   });
 });
 
@@ -221,6 +232,19 @@ describe("EmailComposePanel template editing", () => {
     await flush();
     await clickAsync(button("Start from Welcome email"));
     expect(field("Template name").value).toBe("Welcome (copy)");
+    expect(button("Save template").disabled).toBe(false);
+    expect(button("Review and send").disabled).toBe(true);
+  });
+
+  it("starting from Welcome + digest fills subject and body without a personal greeting", async () => {
+    baseRoutes();
+    mount(<EmailComposePanel />);
+    await flush();
+    await clickAsync(button("Start from Welcome + digest email"));
+    expect(field("Template name").value).toBe("Welcome + digest (copy)");
+    expect(field("Subject").value).toBe(DIGEST_STARTER.subject);
+    expect(field("Email body").value).toBe(DIGEST_STARTER.body);
+    expect(field("Email body").value).not.toMatch(/^#?\s*Hi\b/i);
     expect(button("Save template").disabled).toBe(false);
     expect(button("Review and send").disabled).toBe(true);
   });

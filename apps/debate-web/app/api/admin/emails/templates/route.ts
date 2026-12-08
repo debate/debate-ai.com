@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { WELCOME_TEMPLATE_STARTER } from "@debate-ai/emails";
+import { EMAIL_TEMPLATE_STARTERS, WELCOME_TEMPLATE_STARTER } from "@debate-ai/emails";
 import { getAdminAccess } from "@/lib/auth/admin";
 import { getDBFromContext } from "@/lib/database/context";
 import { renderCustomEmail } from "@/lib/emails/render";
@@ -15,7 +15,8 @@ import {
  * Saved email templates (subject and plain-text body) for the admin Emails
  * section — admins only.
  *
- * GET                                      — `{ templates, starter }`; `starter` is the Welcome email as text.
+ * GET                                      — `{ templates, starter, starters }`; `starter` is Welcome
+ *                                            as text (compat); `starters` is Welcome and Welcome + digest.
  * POST { id?, name, subject, body }        — creates a template, or replaces `id`.
  * POST { action: "preview", subject, body } — `{ subject, html, text }` rendered like a real send.
  * DELETE ?id=<id>                          — deletes a template.
@@ -30,7 +31,10 @@ async function adminEmail() {
 export async function GET() {
   if (!(await adminEmail())) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const templates = await listSavedTemplates(await getDBFromContext());
-  return NextResponse.json({ templates, starter: WELCOME_TEMPLATE_STARTER }, { headers: noStore });
+  return NextResponse.json(
+    { templates, starter: WELCOME_TEMPLATE_STARTER, starters: EMAIL_TEMPLATE_STARTERS },
+    { headers: noStore },
+  );
 }
 
 export async function POST(req: NextRequest) {
