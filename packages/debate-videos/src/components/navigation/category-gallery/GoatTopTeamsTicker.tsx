@@ -1,17 +1,17 @@
 /**
  * @fileoverview A scrolling ticker of the best teams of all time, under the
- * trophy on the Greatest of All-Time banner. One continuous loop runs the
- * top 20 College Policy partnerships, then the top 20 High School Policy
- * teams, then the top 20 Forum (Public Forum) teams, then the top 20
- * Individual (Lincoln-Douglas) debaters, and repeats ({@link goatMarqueeTeams}).
- * College teams come from the "All seasons: NDT points" table in its default
- * mode ("teams, with partners' points"); the high school lists are the
- * all-time high school teams per event the rankings page's "All time" season
- * shows. Each item shows the team as the site names it (school logo, else
- * school name, then the debaters' last names), a "#1 ALL TIME" badge, its
- * last year as a short corner badge (`’05`), and links to the team's page,
- * which lists its videos. Cards are white so dark wordmark logos stay
- * readable on the black banner.
+ * trophy on the All Time Greatest Legends banner (on rankings All time
+ * listings). One continuous loop runs the top 20 College Policy partnerships,
+ * then the top 20 High School Policy teams, then the top 20 Forum (Public
+ * Forum) teams, then the top 20 Individual (Lincoln-Douglas) debaters, and
+ * repeats ({@link goatMarqueeTeams}). College teams come from the "All
+ * seasons: NDT points" table in its default mode ("teams, with partners'
+ * points"); the high school lists are the all-time high school teams per
+ * event the rankings page's "All time" season shows. Each item shows the team
+ * as the site names it (school logo, else school name, then the debaters'
+ * last names), a "#1 ALL TIME" badge, its last year as a short corner badge
+ * (`’05`), and links to the team's page, which lists its videos. Cards are
+ * white so dark wordmark logos stay readable on the black banner.
  *
  * The NDT history loads after mount, so the banner renders without it and
  * the ticker fades in once ready. The list is drawn twice and slid left by

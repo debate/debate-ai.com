@@ -40,6 +40,19 @@ Known gaps: classification is heuristic (host fragments + cite aliases), not
 a stored column on `debate_cards`, so a mistyped cite can miss its outlet
 page until the URL is backfilled.
 
+## Authors snapshot → Shared Cites
+
+Journal References from `authors-snapshot.json` are mapped into `debate_cards`
+(`lib/authors/authors-to-debate-cards.ts`, ingest via
+`lib/authors/ingest-authors-shared-cites.ts`) with stable hashed ids and
+`source_file` values like `authors-ref:journal/critiques`. Admin:
+**Debate cards → Authors Shared Cites**, or `POST /api/admin/authors/shared-cites`.
+`/api/search` ensures the seed when no authors-ref rows exist yet. They use the
+same FTS path as Parquet and caselist cards — not a separate authors search table.
+
+Known gaps: citations with neither a summary/title nor quote text are skipped;
+author filter matching depends on the generated short cite (`Family yy`).
+
 ## Package layout
 
 Logic lives under `src/`, grouped by role; tests live under `test/`.

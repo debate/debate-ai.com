@@ -1375,7 +1375,7 @@ _Drizzle export `detectedUrls`, `schema.ts:1225`._
 
 ### debate_cards
 
-The searchable card corpus behind `/cards`, imported from Parquet shards through `/api/admin/debate-cards`. `id` is the dump's own id, so re-importing a shard upserts. Indexed for full text by `debate_cards_fts` (see below).
+The searchable card corpus behind `/cards` (Shared Cites), imported from Parquet shards through `/api/admin/debate-cards`, from caselist docs (`source_file` like `caselist-team:…`), and from the journal authors snapshot (`source_file` like `authors-ref:journal/critiques`, hashed ids in the same high band as caselist). Dump ids stay small sequential integers; re-importing upserts by `id`. Indexed for full text by `debate_cards_fts` (see below). Seed authors-ref rows with `POST /api/admin/authors/shared-cites` (or authors sync); `/api/search` also auto-seeds when none exist yet.
 
 _Drizzle export `debateCards`, `schema.ts:1846`._
 

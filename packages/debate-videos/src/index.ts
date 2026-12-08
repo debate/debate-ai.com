@@ -377,6 +377,10 @@ export {
 } from "./components/navigation/sidebar-nav/sidebar-active-section";
 export { QuickLinksGrid } from "./components/navigation/category-gallery/QuickLinksGrid";
 export {
+  GoatSparklesHeading,
+  GOAT_HEADING_TITLE,
+} from "./components/navigation/category-gallery/GoatSparklesHeading";
+export {
   SIDEBAR_TOOL_SECTIONS,
   VIDEOS_SECTION_DEBATE_LINKS,
   LEARNING_LINKS,
