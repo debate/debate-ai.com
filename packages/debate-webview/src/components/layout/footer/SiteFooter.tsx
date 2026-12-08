@@ -115,7 +115,7 @@ const SITE_ICON_LINKS: FooterSectionLink[] = [
  * sidebar's pinned Learning rows (Strategy Lectures first; Overview Home is
  * printed here as "Debate AI Journal" at `/journal`). The sidebar's Learning
  * section does not list Introduction; that row stays here. After those come
- * the docs tree's top-level folders, Resource Links, Help Guide and Topics. A
+ * the docs tree's top-level folders, Learning Resources, Help Guide and Topics. A
  * docs folder has no page of its own, so each of those three links to the
  * page the folder opens with. `/docs` and `/journal` need a real page load,
  * because that site renders without the app shell.
@@ -134,7 +134,7 @@ const LEARNING_FOOTER_LINKS: FooterSectionLink[] = [
       hardNavigate: href === "/docs" || href === JOURNAL_HREF,
     };
   }),
-  { href: "/docs/debate-basics/debate-resource-links", label: "Resource Links", icon: Library },
+  { href: "/docs/debate-basics/debate-resource-links", label: "Learning Resources", icon: Library },
   { href: "/docs/features/app-ui", label: "Help Guide", icon: LayoutGrid },
   { href: "/docs/topics/policy-topics", label: "Topics", icon: Layers },
 ];

@@ -88,7 +88,7 @@ describe("SIDEBAR_MENU_SECTIONS", () => {
   })
 
   it("carries no Apps section restating the dock and the feature catalog", () => {
-    // The dock's own five icons sit right beside this menu, and the catalog
+    // The dock's own four icons sit right beside this menu, and the catalog
     // they belonged to is reached from the command palette now — not a
     // submenu of per-category submenus inside the Settings menu.
     expect(SIDEBAR_MENU_SECTIONS.some((section) => section.id === "apps")).toBe(false)

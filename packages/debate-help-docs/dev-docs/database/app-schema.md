@@ -444,7 +444,7 @@ _Drizzle export `topicStarterItems`, `schema.ts:183`._
 | --- | --- | --- | --- | --- |
 | `id` | integer | no | _(SQL expr)_ | Primary key. _(PK)_ |
 | `title` | text | no |  | File or folder name. |
-| `content` | text | no | `` | File body: base64 gzipped `.cmir`, or card HTML for older rows. |
+| `content` | text | no | `` | File body: base64 gzipped `.cmir`, or card HTML for older rows. Not selected by `GET /api/topic-starters` (lean catalogue / `indexOnly`); served per file by `by-path` and in small pages by `GET /api/topic-starters/all`. |
 | `format` | text | no | `html` | Encoding of `content`. |
 | `parent_id` | integer | yes |  | Containing folder, null at the root. |
 | `is_folder` | integer | no | `false` | True for a folder row. |
