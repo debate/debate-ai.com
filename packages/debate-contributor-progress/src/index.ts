@@ -84,6 +84,16 @@ export {
   settleDebaterChallenges,
 } from "./state/debaterLevel";
 export {
+  ARTICLE_READ_ACTIVITY_KIND,
+  ARTICLE_READ_XP_PERCENT,
+  PAID_ARTICLE_READ_XP_KEY,
+  articleReadXpKey,
+  articleScrollPercent,
+  hasPaidArticleReadXp,
+  maybeAwardArticleReadXp,
+  resetPaidArticleReadXp,
+} from "./state/articleReadXp";
+export {
   claimPendingDebaterXpGrants,
   installDebaterXpNotifications,
   installDebaterXpToastListener,
