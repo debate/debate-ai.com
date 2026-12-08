@@ -22,36 +22,26 @@ import { cn } from "../ui/lib/utils";
  * "Debate Editor on GitHub") are dropped: they're optional and don't belong in
  * an embedded product surface.
  *
- * This is Debate Editor's OWN ribbon/toolbar with every panel in one strip,
- * `#ribbon-strip`, laid out as TWO stacked rows (`.ribbon-row-1` /
- * `.ribbon-row-2` inside `.ribbon-rows`) instead of one long row. Panels stay
- * whole — a logical group is never split across rows. The style buttons are
- * the exception to "one row per panel": `.ribbon-format-section` (the
- * structural-style grid, `#formatting-panel`, and the inline-mark grid,
- * `#cite-panel`) is a sibling of the two rows that spans both of them, since
- * each grid is itself two buttons tall. Row 1 is the file / speech /
- * quick-card commands; row 2 is the colour and
- * font-size controls, the Doc / Card menus, numbering, document / view /
- * comment tools and the shortcuts / settings / timer cluster (`.ribbon-right`).
- * Both rows live in the one scrolling strip, so a narrow column scrolls them
- * together (`initRibbonScroller` in `editor/index.ts`, `embed-containment.css`).
- * It is deliberately NOT paged into tabs. The React shell
- * (`DebateEditor.tsx`) stacks `MenuBar.tsx` above this markup when
- * `showToolbar` is set — a text-labeled row of dropdown menus over the
- * same commands this strip exposes as icons (plus the ones it has no
- * button for), Google-Docs-style.
+ * This is Debate Editor's OWN ribbon/toolbar with every panel in one compact
+ * strip, `#ribbon-strip` / `.ribbon-left`, scrolling left↔right when it
+ * outgrows its column. Style buttons, file ops, colour / Doc / Card menus,
+ * numbering, and view tools share that single row so leftover strip width is
+ * used by controls instead of an empty second-row gap. It is deliberately
+ * NOT paged into tabs. The React shell (`DebateEditor.tsx`) stacks
+ * `MenuBar.tsx` above this markup when `showToolbar` is set — a text-labeled
+ * row of dropdown menus over the same commands this strip exposes as icons
+ * (plus the ones it has no button for), Google-Docs-style.
  *
- * `.ribbon-center` — the opt-in doc-name chip — trails the rows at intrinsic
- * width. Leftover strip width goes to `.ribbon-rows` (not the chip), and
- * visible icon groups in each row spread with `space-between` so slack is
- * shared across the bar instead of pooling as empty space on the right.
+ * `.ribbon-center` — the opt-in doc-name chip — trails the button cluster at
+ * intrinsic width so it does not soak leftover strip space. When the strip is
+ * narrower than the packed controls, `initRibbonScroller` (editor/index.ts)
+ * and `embed-containment.css` keep the whole strip horizontally scrollable.
  */
 const RIBBON_MARKUP = `
 <header id="ribbon" class="dec-ribbon">
   <div id="ribbon-strip" class="ribbon-strip">
   <section id="timer-panel" class="ribbon-section pmd-timer-panel" hidden></section>
-  <div class="ribbon-rows">
-  <div class="ribbon-section ribbon-format-section">
+  <div class="ribbon-section ribbon-left">
     <div id="formatting-panel" class="ribbon-formatting-panel" role="group" aria-label="Formatting panel">
       <button id="style-pocket-btn" class="formatting-panel-btn formatting-panel-pocket" type="button">Pocket</button>
       <button id="style-tag-btn" class="formatting-panel-btn formatting-panel-tag" type="button">Tag</button>
@@ -66,8 +56,6 @@ const RIBBON_MARKUP = `
       <button id="emphasis-btn" class="formatting-panel-btn formatting-panel-emphasis" type="button">Emphasis</button>
       <button id="normal-btn" class="formatting-panel-btn formatting-panel-normal" type="button">Clear</button>
     </div>
-  </div>
-  <div class="ribbon-section ribbon-row ribbon-row-1">
     <div id="undo-redo-stack" class="ribbon-button-stack">
       <button id="undo-btn" type="button" title="Undo" aria-label="Undo"><span class="pmd-icon pmd-icon-undo" aria-hidden="true"></span></button>
       <button id="redo-btn" type="button" title="Redo" aria-label="Redo"><span class="pmd-icon pmd-icon-redo" aria-hidden="true"></span></button>
@@ -100,8 +88,6 @@ const RIBBON_MARKUP = `
       <button id="qc-add-btn" type="button"
               title="Add quick card from selection" aria-label="Add quick card"><span class="pmd-icon pmd-icon-add" aria-hidden="true"></span></button>
     </div>
-  </div>
-  <div class="ribbon-section ribbon-row ribbon-row-2">
     <div id="color-panel" class="ribbon-color-panel" role="group" aria-label="Colors">
       <div class="ribbon-color-control" data-control="highlight">
         <button id="highlight-btn" class="ribbon-color-main" type="button" title="Highlight (F11)">
@@ -193,7 +179,6 @@ const RIBBON_MARKUP = `
     </div>
     </div>
   </div>
-  </div>
   <div class="ribbon-section ribbon-center">
     <div id="doc-name-chip" class="pmd-doc-name-chip" title="" hidden>
       <span class="pmd-doc-name-chip-text" id="doc-name-chip-text"></span>
@@ -255,8 +240,7 @@ const PRESSED =
 const JOINED = "h-full rounded-none border-0 shadow-none";
 
 /** Every toolbar control is one compact row-height tall (`h-7`, down from the
- *  shadcn `icon-sm` / `sm` 2rem) and icon buttons are square at that size, so
- *  two rows of them fit in the strip without growing it much past one row. */
+ *  shadcn `icon-sm` / `sm` 2rem) and icon buttons are square at that size. */
 const ROW_H = "h-7";
 
 /** The shadcn `Button` look for a ribbon button, by what the button is. Built
@@ -267,7 +251,7 @@ function buttonClasses(classes: string): string {
   const outline = (size: "icon-sm" | "sm", extra: string) =>
     cn(buttonVariants({ variant: "outline", size }), PRESSED, ROW_H, extra);
 
-  if (has("formatting-panel-btn")) return outline("sm", "h-full w-full min-w-0 px-1.5 text-xs");
+  if (has("formatting-panel-btn")) return outline("sm", "w-auto min-w-0 px-1.5 text-xs");
   if (has("ribbon-numbering-btn")) return outline("sm", "w-auto min-w-7 px-1.5 text-xs tabular-nums");
   if (has("ribbon-doc-menu-btn")) return outline("sm", "gap-1 px-2 text-xs");
   if (has("ribbon-color-main"))

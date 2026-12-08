@@ -41,7 +41,7 @@ export type DocsTreeNode =
   | { type: "separator"; name: string }
   | { type: "folder"; name: string; url?: string; children: DocsTreeNode[] };
 
-/** The Debate AI Journal's address: part of the docs site, outside `/docs`. */
+/** The Journal of Argument Intelligence's address: part of the docs site, outside `/docs`. */
 export const JOURNAL_HOME_URL = "/journal";
 
 /** Whether `pathname` is `/docs` or `/journal`, or a page under either. */

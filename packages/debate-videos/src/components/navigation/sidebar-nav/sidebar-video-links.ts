@@ -30,6 +30,7 @@ import {
   Landmark,
   Mic,
   Presentation,
+  Scale,
   Star,
   Users,
   Vote,
@@ -99,9 +100,9 @@ export const VIDEO_LIBRARY_LINKS: SidebarVideoLink[] = [
   { id: "history", href: "/videos/history", title: "Watch History", glyph: History },
 ];
 
-/** The World Schools, Congressional and Speech collections. They are not
- *  sidebar destinations: they show only as the row of cards above the search
- *  box on the All Videos page, so they stay out of
+/** The World Schools, Congressional, Speech and Mock Trial collections. They
+ *  are not sidebar destinations: they show only as the row of cards above the
+ *  search box on the All Videos page, so they stay out of
  *  {@link SIDEBAR_VIDEO_LINKS} (and with it the mobile tiles and the dock's
  *  menu, which both derive from that list). */
 export const VIDEO_ALL_VIDEOS_FILTER_LINKS: SidebarVideoLink[] = [
@@ -110,6 +111,7 @@ export const VIDEO_ALL_VIDEOS_FILTER_LINKS: SidebarVideoLink[] = [
   { id: "parli", href: "/videos/parli", title: "Parliamentary", glyph: Landmark },
   { id: "congress", href: "/videos/congress", title: "Congress", glyph: Vote },
   { id: "speech", href: "/videos/speech", title: "Speech", glyph: Mic },
+  { id: "mock_trial", href: "/videos/mock_trial", title: "Mock Trial", glyph: Scale },
 ];
 
 /** The collections shown as cards above the search box on College Team

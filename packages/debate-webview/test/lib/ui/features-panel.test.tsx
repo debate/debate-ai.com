@@ -169,8 +169,10 @@ describe("FeaturesPanel", () => {
     const single = renderToStaticMarkup(<FeaturesPanel entries={[entry]} cards={false} />);
     expect(single).toContain("Contribution Leaderboard");
     expect(single).toContain(entry.description);
-    // Category label stays in the section heading, not on the card.
-    expect(single).toMatch(/<h2[^>]*>Recognition &amp; Progress<\/h2>/);
+    // Sidebar destinations omit the icon + title + description section header;
+    // the category name is only on the tab (or aria-label when there is one panel).
+    expect(single).not.toMatch(/<h2[^>]*>Recognition &amp; Progress<\/h2>/);
+    expect(single).toContain('aria-label="Recognition &amp; Progress"');
     const cardStart = single.indexOf("Contribution Leaderboard");
     const cardRegion = single.slice(Math.max(0, cardStart - 200), cardStart);
     expect(cardRegion).not.toContain("Recognition &amp; Progress");
@@ -178,6 +180,21 @@ describe("FeaturesPanel", () => {
     expect(cardRegion).not.toContain(">score<");
     expect(single).not.toMatch(/da-chip[^>]*>ranking</);
     expect(single).not.toMatch(/da-chip[^>]*>score</);
+  });
+
+  it("hides the icon + title + description header on every homepage sidebar destination", () => {
+    const documents = APP_FEATURES.filter((feature) => feature.category === "documents");
+    const single = renderToStaticMarkup(<FeaturesPanel entries={documents} cards={false} />);
+    expect(single).toContain('data-testid="features-tabpanel-documents"');
+    expect(single).not.toMatch(/<h2[^>]*>Documents<\/h2>/);
+    expect(single).not.toContain(
+      "Research documents, the card editor, speech docs, and the shared Google Drive folder of PDF guides.",
+    );
+    expect(single).not.toContain("da-accent-fill");
+
+    expect(html).toContain('data-testid="features-tabpanel-cards"');
+    expect(html).not.toContain("Crowdsourced Annotated Research for Debating Solutions (CARDS)");
+    expect(html).not.toMatch(/<h2[^>]*>Crowdsourced Annotated Research/);
   });
 
   it("shows the root README's banner, badges and workspace screenshots", () => {
@@ -211,7 +228,6 @@ describe("FeaturesPanel", () => {
     expect(html).toContain('id="cards-vision"');
     expect(html).toContain("Overview");
     expect(html).toContain("Features &amp; Capabilities");
-    expect(html).toContain("Crowdsourced Annotated Research for Debating Solutions (CARDS)");
     expect(html).toContain("war of warrants");
     for (const point of CARDS_VISION) {
       // Static markup escapes "&" as "&amp;".
@@ -554,7 +570,7 @@ describe("LatestOutlinesStrip", () => {
     pageCount: 4,
   };
 
-  it("renders a linked tile per file with its format, topic and stats", () => {
+  it("renders a linked tile per file with its format chip and title", () => {
     const html = renderToStaticMarkup(
       <LatestOutlinesStrip files={[base, { ...base, id: 2, topicName: null, formatLabel: "LD", topicCode: "lda27", href: "/lda27/x" }]} now={now} />,
     );
@@ -563,9 +579,12 @@ describe("LatestOutlinesStrip", () => {
     expect(html).toMatch(/<h2 class="sr-only">\s*Latest outline files\s*<\/h2>/);
     expect(html).toContain('href="/vcx27/aff/warming-1ac"');
     expect(html).toContain('title="Warming 1AC (Health)"');
-    expect(html).toContain("12 cards · 3 days ago");
+    expect(html).toContain("Warming 1AC");
+    expect(html).toContain("Policy");
+    expect(html).toContain("vcx27");
+    expect(html).not.toContain("12 cards · 3 days ago");
+    expect(html).not.toContain("Topic Starters");
     expect(html).toContain('href="/lda27/x"');
-    expect(html).toContain("Topic Starters");
   });
 
   it("describes a file by cards, else pages, and by age", () => {
@@ -594,15 +613,16 @@ describe("LatestFullDebatesStrip", () => {
     neg: { school: "Westwood", team: "GoLe", cardCount: 7 },
   };
 
-  it("renders Aff vs Neg tiles with format chip and age", () => {
+  it("renders Aff vs Neg tiles with format chip and title", () => {
     const html = renderToStaticMarkup(<LatestFullDebatesStrip debates={[debate]} now={now} />);
     expect(html).toContain('data-testid="latest-full-debates"');
     expect(html).toContain('aria-label="Latest full debates"');
     expect(html).toContain('href="/@walter-payton"');
     expect(html).toContain("Walter Payton BeRo vs Westwood GoLe");
     expect(html).toContain("HS Policy");
-    expect(html).toContain("Glenbrooks");
-    expect(html).toContain("3 days ago");
+    expect(html).toContain("R1");
+    expect(html).not.toContain("Glenbrooks");
+    expect(html).not.toContain("3 days ago");
   });
 
   it("formats relative ages for full-debate tiles", () => {

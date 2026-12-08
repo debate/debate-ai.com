@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   EMAIL_TEMPLATES,
+  WELCOME_DIGEST_TEMPLATE_STARTER,
   WELCOME_TEMPLATE_STARTER,
   isEmailTemplateId,
   isSafeEmailHref,
@@ -138,6 +139,19 @@ describe("custom (admin-written) emails", () => {
     const email = await renderCustomEmail({ ...WELCOME_TEMPLATE_STARTER });
     expect(email.html).toContain("Research evidence");
     expect(email.html).toContain("https://d.ebate.app/research");
+  });
+
+  it("renders the Welcome + digest starter with footer and unsubscribe", async () => {
+    const email = await renderCustomEmail({ ...WELCOME_DIGEST_TEMPLATE_STARTER });
+    expect(email.subject).toBe(WELCOME_DIGEST_TEMPLATE_STARTER.subject);
+    expect(email.html).toContain("Welcome to Debate AI!");
+    expect(email.html).toMatch(/Here(?:'|&#x27;)s what(?:'|&#x27;)s new/);
+    expect(email.html).toContain("Top files");
+    expect(email.html).toContain("Tip rounds");
+    expect(email.html).toContain("https://d.ebate.app/videos/rounds/toc-finals");
+    expect(email.html).toContain("Unsubscribe");
+    expect(email.html).toContain("https://d.ebate.app/unsubscribe");
+    expect(email.html).not.toMatch(/>Hi\b/);
   });
 });
 
