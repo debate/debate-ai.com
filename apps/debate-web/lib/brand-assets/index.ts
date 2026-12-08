@@ -4,7 +4,7 @@
  *
  * The build (`brandAssetsToR2` in vite.config.ts) turns every image import
  * from `packages/debate-icons` and `packages/school-rank` (school wordmarks,
- * tournament logos, mascots, app and editor icons, the Debate AI wordmark),
+ * tournament logos, app and editor icons, the Debate AI wordmark),
  * plus the store badges `react-app-store-buttons` inlines as `data:` URIs,
  * into a `/brand-assets/<key>` URL and stages the file under
  * `dist/brand-assets/` instead of emitting it. `.github/scripts/
