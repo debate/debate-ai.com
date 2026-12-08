@@ -77,9 +77,9 @@ describe('dev docs package pages', () => {
     const dirs = packages.map((p) => p.dir);
     expect(dirs).toContain('debate-round');
     expect(dirs).toContain('debate-webview');
-    // Vendored CardMirror, rankings submodule, Tabroom, Kuest — not graphed here.
+    // Rankings submodule, Tabroom, Kuest — not graphed here. CardMirror lives
+    // under debate-editor/vendor (not a packages/* workspace).
     for (const upstream of [
-      'debate-editor-cm',
       'debate-tabroom',
       'debate-tournaments-tabroom',
       'debate-rankings-sync-data',
@@ -87,6 +87,8 @@ describe('dev docs package pages', () => {
     ]) {
       expect(dirs).not.toContain(upstream);
     }
+    expect(dirs).toContain('debate-editor');
+    expect(dirs).not.toContain('debate-editor-cm');
   });
 
   it('has one page per package, showing its dependency graph and file tree', () => {

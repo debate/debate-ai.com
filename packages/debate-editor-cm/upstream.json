@@ -1,7 +1,0 @@
-{
-  "$comment": "Vendored CardMirror tree for Debate AI. Formerly the packages/debate-editor-cm git submodule. Bump commit and refresh this directory to take upstream changes; then run packages/debate-editor sync-upstream --rebase.",
-  "repository": "https://github.com/ant981228/cardmirror.git",
-  "fork": "https://github.com/debate/debate-editor.git",
-  "commit": "caf5a5b08e75f3775959a9c7d7c102f4083ac267",
-  "ingestedAt": "2026-12-07"
-}
