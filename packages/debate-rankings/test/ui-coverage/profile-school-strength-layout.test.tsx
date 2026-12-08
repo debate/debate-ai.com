@@ -71,6 +71,8 @@ describe("ProfileSchoolStrength layout", () => {
     expect(history.querySelector("h3")?.textContent).toBe("Championships & best ranked entries")
     expect(history.textContent).toContain("2024–25")
     expect(history.textContent).toContain("#3")
+    // Sidebar season rows show rank (and rating when known), not TOC bids.
+    expect(history.textContent).not.toMatch(/\bbids?\b/i)
     expect(chart.contains(history)).toBe(false)
   })
 

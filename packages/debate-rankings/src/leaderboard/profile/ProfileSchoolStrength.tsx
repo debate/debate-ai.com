@@ -227,12 +227,6 @@ function SeasonHistoryList({
                           · {formatSiteRating(team.rating)}
                         </span>
                       )}
-                      {team.bids > 0 && (
-                        <span className="text-xs text-muted-foreground">
-                          {" "}
-                          · {team.bids} bid{team.bids === 1 ? "" : "s"}
-                        </span>
-                      )}
                     </TeamEntry>
                   ))}
                 </div>
