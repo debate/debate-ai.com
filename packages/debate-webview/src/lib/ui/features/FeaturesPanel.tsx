@@ -62,6 +62,7 @@ import { EmptyState } from "../../../ui/panels/panel-shell";
 import {
   AuroraBackdrop,
   cardHueShift,
+  CountUp,
   Marquee,
   Reveal,
   SpotlightCard,
@@ -79,8 +80,6 @@ import { README_BANNER, README_SHOWCASE, README_VIDEO, type ReadmeBadge } from "
 import {
   IOS_SIDELOAD_GUIDE_URL,
   DESKTOP_DOWNLOADS,
-  DESKTOP_RELEASE_URL,
-  DESKTOP_VERSION,
   EXTENSION_DOWNLOAD_FEATURES,
   type DesktopPlatform,
 } from "./desktop-downloads";
@@ -93,6 +92,12 @@ import {
   CARDS_OVERVIEW,
   CARDS_VISION,
 } from "./cards-vision";
+import {
+  emptyDownloadCounts,
+  fetchDownloadCounts,
+  recordDownloadClick,
+  type DownloadTarget,
+} from "../../analytics/amplitude/download-clicks";
 
 /**
  * A glyph per category for the sidebar / tab strip. Keyed by the same slugs
@@ -284,6 +289,61 @@ function StoreBadgeFrame({ children }: { children: ReactNode }) {
 }
 
 /**
+ * Width of one cell in the downloads row (Chrome, Microsoft, Mac App Store,
+ * Linux, App Store, Google Play). Three to a row, so the six cells split into
+ * two even rows and every cell is the same size.
+ */
+const DOWNLOAD_CELL_CLASS =
+  "flex min-w-0 max-w-44 basis-[calc((100%-1.5rem)/3)] flex-col items-center gap-1";
+
+/** Unique-IP download counter under a store badge; hidden until the first visitor. */
+function UniqueDownloadCount({ count, target }: { count: number; target: DownloadTarget }) {
+  if (count <= 0) return null;
+  const label = `${count.toLocaleString()} unique download${count === 1 ? "" : "s"}`;
+  return (
+    <span
+      className="text-[10px] tabular-nums text-muted-foreground"
+      data-testid={`download-count-${target}`}
+      title={label}
+      aria-label={label}
+    >
+      <CountUp value={count} /> unique
+    </span>
+  );
+}
+
+/**
+ * Loads unique-IP download counters and records clicks for the six store cells.
+ * Amplitude only receives "Download Clicked" when the Worker inserts a new row.
+ */
+function useDownloadCounters() {
+  const [counts, setCounts] = useState(emptyDownloadCounts);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetchDownloadCounts(controller.signal).then(setCounts);
+    return () => controller.abort();
+  }, []);
+
+  const track = (target: DownloadTarget) => {
+    void recordDownloadClick(target).then((result) => {
+      setCounts(result.counts);
+    });
+  };
+
+  return { counts, track };
+}
+
+/** Fires `onDownload` when a click lands on (or inside) an `<a>` without blocking navigation. */
+function onDownloadAnchorClick(
+  event: ReactMouseEvent<HTMLElement>,
+  onDownload: () => void,
+): void {
+  if (!(event.target as HTMLElement).closest("a")) return;
+  onDownload();
+}
+
+/**
  * The Chrome Web Store button, a cell of the same size and badge style as the
  * desktop, iOS and Android cells. Hovering or keyboard-focusing it shows a
  * tooltip listing what only the extension does.
@@ -293,7 +353,13 @@ function StoreBadgeFrame({ children }: { children: ReactNode }) {
  * not the tooltip is open. Touch devices never open Radix tooltips from a tap,
  * so a tap simply follows the link to the Chrome Web Store.
  */
-function ChromeExtensionCell() {
+function ChromeExtensionCell({
+  count,
+  onDownload,
+}: {
+  count: number;
+  onDownload: () => void;
+}) {
   const descriptionId = useId();
   const cellRef = useRef<HTMLDivElement>(null);
 
@@ -316,6 +382,7 @@ function ChromeExtensionCell() {
           className={DOWNLOAD_CELL_CLASS}
           data-testid="extension-download"
           aria-describedby={descriptionId}
+          onClick={(event) => onDownloadAnchorClick(event, onDownload)}
         >
           <StoreBadgeFrame>
             <DownloadAppButton
@@ -327,6 +394,7 @@ function ChromeExtensionCell() {
           <ul id={descriptionId} className="sr-only" data-testid="extension-features">
             {features}
           </ul>
+          <UniqueDownloadCount count={count} target="chrome-extension" />
         </div>
       </TooltipTrigger>
       <TooltipContent side="top" sideOffset={6} className="max-w-xs text-left" data-testid="extension-tooltip">
@@ -337,23 +405,20 @@ function ChromeExtensionCell() {
 }
 
 /** Google Play, as a cell of the same size as the desktop and iOS cells; it has no format captions. */
-function GooglePlayCell() {
+function GooglePlayCell({ count, onDownload }: { count: number; onDownload: () => void }) {
   return (
-    <div className={DOWNLOAD_CELL_CLASS} data-testid="app-downloads">
+    <div
+      className={DOWNLOAD_CELL_CLASS}
+      data-testid="app-downloads"
+      onClick={(event) => onDownloadAnchorClick(event, onDownload)}
+    >
       <StoreBadgeFrame>
         <DownloadAppButton platform="android" appId="com.debate.ai" />
       </StoreBadgeFrame>
+      <UniqueDownloadCount count={count} target="android" />
     </div>
   );
 }
-
-/**
- * Width of one cell in the downloads row (Chrome, Microsoft, Mac App Store,
- * Linux, App Store, Google Play). Three to a row, so the six cells split into
- * two even rows and every cell is the same size.
- */
-const DOWNLOAD_CELL_CLASS =
-  "flex min-w-0 max-w-44 basis-[calc((100%-1.5rem)/3)] flex-col items-center gap-1";
 
 /**
  * One platform's installer badge with its format links underneath.
@@ -365,14 +430,23 @@ const DOWNLOAD_CELL_CLASS =
  * the dialog has a manual "Open sideload guide" link. The default action is
  * left alone so the browser still follows the `href` to fetch the file.
  */
-function DesktopDownloadCell({ platform }: { platform: DesktopPlatform }) {
+function DesktopDownloadCell({
+  platform,
+  count,
+  onDownload,
+}: {
+  platform: DesktopPlatform;
+  count: number;
+  onDownload: () => void;
+}) {
   const [primary] = platform.installers;
   const [guideOpen, setGuideOpen] = useState(false);
   const isIos = platform.id === "ios";
 
-  const onIosClick = (event: ReactMouseEvent<HTMLElement>) => {
+  const onCellClick = (event: ReactMouseEvent<HTMLElement>) => {
     if (!(event.target as HTMLElement).closest("a")) return;
-    setGuideOpen(true);
+    onDownload();
+    if (isIos) setGuideOpen(true);
   };
 
   return (
@@ -380,7 +454,7 @@ function DesktopDownloadCell({ platform }: { platform: DesktopPlatform }) {
       <div
         className={DOWNLOAD_CELL_CLASS}
         data-testid={`desktop-download-${platform.id}`}
-        onClick={isIos ? onIosClick : undefined}
+        onClick={onCellClick}
       >
         <StoreBadgeFrame>
           <DownloadAppButton
@@ -397,6 +471,7 @@ function DesktopDownloadCell({ platform }: { platform: DesktopPlatform }) {
             </a>
           ))}
         </span>
+        <UniqueDownloadCount count={count} target={platform.id} />
       </div>
       {isIos ? (
         <Dialog open={guideOpen} onOpenChange={setGuideOpen}>
@@ -429,6 +504,7 @@ function DesktopDownloadCell({ platform }: { platform: DesktopPlatform }) {
                 href={primary.href}
                 className="inline-flex items-center rounded-md border border-border px-3 py-1.5 text-sm font-medium text-foreground hover:bg-accent"
                 data-testid="ios-download-again-link"
+                onClick={onDownload}
               >
                 Download .ipa again
               </a>
@@ -437,6 +513,25 @@ function DesktopDownloadCell({ platform }: { platform: DesktopPlatform }) {
         </Dialog>
       ) : null}
     </>
+  );
+}
+
+/** The six store badges under the homepage slogan, with unique-IP download counters. */
+function NativeDownloadsRow() {
+  const { counts, track } = useDownloadCounters();
+  return (
+    <div className="flex w-full flex-wrap items-start justify-center gap-3 lg:justify-start" data-testid="desktop-downloads">
+      <ChromeExtensionCell count={counts["chrome-extension"]} onDownload={() => track("chrome-extension")} />
+      {DESKTOP_DOWNLOADS.map((platform) => (
+        <DesktopDownloadCell
+          key={platform.id}
+          platform={platform}
+          count={counts[platform.id]}
+          onDownload={() => track(platform.id)}
+        />
+      ))}
+      <GooglePlayCell count={counts.android} onDownload={() => track("android")} />
+    </div>
   );
 }
 
@@ -823,13 +918,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
               className="mx-auto mt-6 flex w-full max-w-2xl scroll-mt-20 flex-col items-center gap-4 lg:mx-0"
               data-testid="native-downloads"
             >
-              <div className="flex w-full flex-wrap items-start justify-center gap-3 lg:justify-start" data-testid="desktop-downloads">
-                <ChromeExtensionCell />
-                {DESKTOP_DOWNLOADS.map((platform) => (
-                  <DesktopDownloadCell key={platform.id} platform={platform} />
-                ))}
-                <GooglePlayCell />
-              </div>
+              <NativeDownloadsRow />
             </div>
           </Reveal>
 

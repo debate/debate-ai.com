@@ -9,10 +9,18 @@
  * - per-card flags (`sourceType`, `sourceOutlet`) the search UI and browse
  *   pages can filter and display
  *
- * Pure and React-free so slug rules stay unit-tested without the page.
+ * Slug tokens share {@link ./source-slug} with `/cite/…` so `nytimes` means
+ * the same thing on both routes. Pure and React-free so slug rules stay
+ * unit-tested without the page.
  *
  * @module lib/card-source-browse
  */
+
+import {
+  canonicalizeSourceSlug,
+  normalizeSourceSlugToken,
+  sourceSlugFromHostname,
+} from "./source-slug"
 
 /** Medium a card's publication belongs to for `/source/{type}` aggregations. */
 export type CardSourceType = "news" | "journals" | "books" | "other"
@@ -259,42 +267,37 @@ export function findKnownOutlet(slug: string): KnownOutlet | undefined {
  *
  * Strips path noise, lowercases, drops a leading `www.`, and collapses
  * punctuation so `New-York-Times`, `nytimes.com`, and `nytimes` agree.
+ * Known-outlet domains win; everything else goes through the shared
+ * {@link canonicalizeSourceSlug} alias table used by `/cite/…`.
  */
 export function normalizeSourceSlug(value: string | null | undefined): string {
-  const raw = String(value ?? "")
-    .trim()
-    .toLowerCase()
+  const raw = String(value ?? "").trim()
   if (!raw) return ""
 
   // A pasted host or URL should reduce to the outlet key, not the TLD.
-  let candidate = raw
+  let hostOrToken = raw
   try {
     if (/^https?:\/\//i.test(raw) || raw.includes("/")) {
       const url = new URL(raw.includes("://") ? raw : `https://${raw}`)
-      candidate = url.hostname
+      hostOrToken = url.hostname
     }
   } catch {
-    candidate = raw.split("/")[0] ?? raw
+    hostOrToken = raw.split("/")[0] ?? raw
   }
 
-  candidate = candidate.replace(/^www\./, "")
+  const host = hostOrToken.replace(/^www\./i, "").toLowerCase()
   const known = KNOWN_OUTLETS.find(
     (outlet) =>
-      outlet.slug === candidate ||
-      outlet.domains.some((domain) => candidate === domain || candidate.endsWith(`.${domain}`)),
+      outlet.slug === host ||
+      outlet.domains.some((domain) => host === domain || host.endsWith(`.${domain}`)),
   )
   if (known) return known.slug
 
-  // `nytimes.com` → `nytimes`; keep multi-part brands like `wsj`.
-  const hostParts = candidate.split(".").filter(Boolean)
-  if (hostParts.length >= 2) {
-    const secondLevel = hostParts[hostParts.length - 2]
-    if (secondLevel && secondLevel.length > 1) candidate = secondLevel
+  if (host.includes(".")) {
+    return sourceSlugFromHostname(host)
   }
 
-  return candidate
-    .replace(/[^a-z0-9]+/g, "")
-    .replace(/^(the|a|an)(?=[a-z])/, "")
+  return canonicalizeSourceSlug(normalizeSourceSlugToken(host))
 }
 
 /** Hostname without `www.` from a source URL, or `null`. */
