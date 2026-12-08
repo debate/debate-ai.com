@@ -57,11 +57,11 @@ export function referencesLabel(references: number): string {
 
 /** The Volume 1 (2027) papers in the order of the cards on the About Journal page, which is also their page order. */
 export const VOLUME_1_PAPERS = [
-  'synergy-slayer-collective-consciousness',
-  'synergy-slayer-critiques',
-  'synergy-slayer-critical-theory',
-  'synergy-slayer-intrinsicness',
-  'synergy-slayer-activism',
+  'collective-consciousness',
+  'critiques',
+  'critical-theory',
+  'intrinsicness',
+  'activism',
 ] as const;
 
 /** Words per page used to presume a paper's length in pages. */

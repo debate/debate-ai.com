@@ -344,7 +344,7 @@ describe("failed page loads", () => {
   it("retries a dropped RSC / soft document fetch once (journal-sized payloads)", async () => {
     const { dispatch } = await loadWorker(0);
     const rsc = {
-      url: `${ORIGIN}/journal/synergy-slayer-activism`,
+      url: `${ORIGIN}/journal/activism`,
       method: "GET",
       mode: "cors",
       destination: "",
@@ -365,10 +365,10 @@ describe("failed page loads", () => {
 
   it("serves a cached journal HTML page when a soft document fetch fails twice", async () => {
     const { dispatch } = await withCachedPages({
-      "/journal/synergy-slayer-activism": html("journal page"),
+      "/journal/activism": html("journal page"),
     });
     const soft = {
-      url: `${ORIGIN}/journal/synergy-slayer-activism`,
+      url: `${ORIGIN}/journal/activism`,
       method: "GET",
       mode: "cors",
       destination: "",

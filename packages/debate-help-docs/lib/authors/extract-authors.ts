@@ -42,7 +42,7 @@ import type {
 
 /** One docs folder with a References page: its source text and the pages that cite it. */
 export interface CollectionSource {
-  /** Content-relative folder without slashes at the ends: `journal/synergy-slayer-critiques`. */
+  /** Content-relative folder without slashes at the ends: `journal/critiques`. */
   dir: string;
   title: string;
   /** Raw MDX of the folder's `references.mdx`. */
