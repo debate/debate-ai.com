@@ -682,7 +682,7 @@ _Drizzle export `userSettings`, `schema.ts:311`._
 | `practice_vs_ai_last_played_day_key` | text | yes |  | The UTC calendar day ("YYYY-MM-DD") of the most recent scored round and the day-over-day streak as of that round, the dated activity log the comment above used to say this table didn't have. |
 | `practice_vs_ai_current_streak` | integer | yes |  | Current day-over-day Practice vs AI streak. |
 | `my_team_profile` | text | yes |  | JSON-serialized `MyTeamProfile` (`{ school, email1, email2 }`) — the Create Round dialog's "My Team" quick-fill profile (see packages/debate-round/src/state/myTeamProfile.ts and dialogs/CreateRoundDialog/TeamSection.tsx), previously localStorage-only per that file's own header comment. |
-| `my_ranked_teams` | text | yes |  | JSON-serialized `MyRankedTeams` (`{ role, partner, teams: { <division>: teamSlug } }`) — Settings → My team, the ranked team the viewer debates on, coaches or assists per division, which the matchup simulator pre-fills (packages/debate-videos/src/lib/my-ranked-teams). Whole-value replace, like `myTeamProfile` above. |
+| `my_ranked_teams` | text | yes |  | JSON-serialized `MyRankedTeams` (`{ role, partner, teams: { <division>: teamSlug } }`) — Settings → Debate Account → My team, the ranked team the viewer debates on, coaches or assists per division, which the matchup simulator pre-fills (packages/debate-videos/src/lib/my-ranked-teams). Whole-value replace, like `myTeamProfile` above. |
 | `created_at` | integer | no | _(SQL expr)_ | When the row was created. |
 | `updated_at` | integer | no | _(SQL expr)_ | When the row was last changed. |
 
