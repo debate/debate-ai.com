@@ -106,12 +106,15 @@ describe("downloadFullTopicStarterLibrary", () => {
         { items: [{ id: 2, title: "B", content: "b", parentId: null, isFolder: false, tags: "[]" }], nextAfter: null },
       ],
     ]);
-    const fetchImpl = vi.fn(async (url: string) => {
+    const requested: string[] = [];
+    const fetchImpl = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      requested.push(url);
       const body = pages.get(url) ?? { items: [], nextAfter: null };
       return { ok: true, status: 200, json: async () => body } as unknown as Response;
-    });
+    }) as typeof fetch;
     await downloadFullTopicStarterLibrary({ fetchImpl, version: "v-page" });
-    expect(fetchImpl.mock.calls.map(([url]) => url)).toEqual(["/api/topic-starters/all", "/api/topic-starters/all?after=1"]);
+    expect(requested).toEqual(["/api/topic-starters/all", "/api/topic-starters/all?after=1"]);
     const cached = await getCachedItems();
     expect(cached?.map((row) => row.id).sort()).toEqual([1, 2]);
     expect(await getCachedVersion()).toBe("v-page");
