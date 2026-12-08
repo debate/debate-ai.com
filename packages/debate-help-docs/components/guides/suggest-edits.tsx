@@ -1,7 +1,7 @@
 "use client"
 /**
  * @file suggest-edits.tsx
- * @description Docs toolbar "Suggest edits": toggles a mode that replaces the
+ * @description Docs toolbar **Edit** control: toggles a mode that replaces the
  * page body with Debate Editor (`EditorWithToolbar`) seeded from the page's
  * processed Markdown (`markdownUrl`). Submits to
  * `POST /api/docs-edit-suggestions` (admin Docs edits queue + admin email),
@@ -140,7 +140,7 @@ export function SuggestEditsRoot({ page, title, markdownUrl, children }: Suggest
 export function SuggestEditsToolbarItem() {
   const { editing, enterEdit, exitEdit } = useSuggestEdits()
   return (
-    <ToolbarItem label="Suggest edits" tip={editing ? "Leave suggest-edits mode" : "Suggest edits to this page"}>
+    <ToolbarItem label="Edit" tip={editing ? "Leave edit mode" : "Edit this page"}>
       <button
         type="button"
         aria-pressed={editing}
@@ -154,7 +154,7 @@ export function SuggestEditsToolbarItem() {
         onClick={() => (editing ? exitEdit() : enterEdit())}
       >
         <FilePenLine aria-hidden />
-        <span>Suggest edits</span>
+        <span>Edit</span>
       </button>
     </ToolbarItem>
   )

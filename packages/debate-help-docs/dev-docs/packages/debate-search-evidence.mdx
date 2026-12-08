@@ -18,6 +18,14 @@ them depend on for evidence/contribution data, session identity, and UI primitiv
 
 Cards are parsed by `debate-card-parser`.
 
+## Cite permalinks
+
+Selecting a card on `/research/cards` writes `/cite/{name}{year}{source?}`
+(e.g. `/cite/Brooks23nytimes`). Helpers live in `src/lib/cite-slug.ts` and
+shared outlet tokens in `src/lib/source-slug.ts` (also for `/source/…` browse
+pages). The header year badge prefers the citation year over the caselist
+season year (`structureCardCite` in `src/lib/card-content.ts`).
+
 ## Package layout
 
 Logic lives under `src/`, grouped by role; tests live under `test/`.

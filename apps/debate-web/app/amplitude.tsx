@@ -6,6 +6,7 @@ import { useSession } from "@debate-ai/webview/lib/hooks/useSession"
 import { syncAmplitudeIdentity } from "@debate-ai/webview/lib/analytics/amplitude/identity"
 import { SESSION_REPLAY_OPTIONS } from "@debate-ai/webview/lib/analytics/amplitude/replay-config"
 import { resolveAmplitudeKey } from "@debate-ai/webview/lib/analytics/amplitude/key"
+import { setAmplitudeTrackClient } from "@debate-ai/webview/lib/analytics/amplitude/track"
 
 /**
  * Amplitude starts once, in the browser, before anything else can emit an
@@ -68,13 +69,18 @@ export function Amplitude() {
           // The card editor is blocked from replay; see @debate-ai/webview/lib/analytics/amplitude/replay-config.ts.
           sessionReplay: SESSION_REPLAY_OPTIONS,
         })
-        if (!cancelled) setReady(true)
+        if (cancelled) return
+        // Product surfaces in `@debate-ai/webview` call trackAmplitudeEvent; they
+        // do not import the SDK, so register it here once init succeeds.
+        setAmplitudeTrackClient(amplitude)
+        setReady(true)
       } catch (error) {
         console.error("[amplitude] init failed", error)
       }
     })()
     return () => {
       cancelled = true
+      setAmplitudeTrackClient(null)
     }
   }, [])
 

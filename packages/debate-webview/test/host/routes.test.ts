@@ -57,4 +57,11 @@ describe("route table", () => {
     expect(resolveRoute(APP_ROUTES, "/research/cards/quests")?.route.layout).toBeTypeOf("function")
     expect(resolveRoute(APP_ROUTES, "/videos")?.route.layout).toBeUndefined()
   })
+
+  it("resolves cite permalinks onto the cards search workspace", () => {
+    const match = resolveRoute(APP_ROUTES, "/cite/Brooks23nytimes")
+    expect(match?.route.pattern).toBe("/cite/[slug]")
+    expect(match?.params).toEqual({ slug: "Brooks23nytimes" })
+    expect(match?.route.layout).toBeTypeOf("function")
+  })
 })

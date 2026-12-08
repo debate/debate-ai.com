@@ -155,8 +155,11 @@ export function citeLinkLabel(url: string): string {
 }
 
 function structuredFromParsed(cite: ParsedCite, yearHint?: string): StructuredCardCite {
+  // Citation year wins over the indexed caselist/competition year. Preferring
+  // `yearHint` first made Hobbs-style cards show the season (`26`) instead of
+  // the publication year (`21`) in the header badge.
   const yearTick =
-    extractYear(yearHint, cite.shortYear, cite.year) ||
+    extractYear(cite.shortYear, cite.year, yearHint) ||
     (cite.shortYear.length === 4 ? cite.shortYear.slice(2) : cite.shortYear)
   const who = [cite.authors, yearTick].filter(Boolean).join(" ")
   const qualification = (cite.qualifications ?? "").replace(/\.$/, "").trim()
@@ -203,7 +206,8 @@ export function structureCardCite(
   if (parsed) return structuredFromParsed(parsed, year == null ? undefined : String(year))
 
   const authors = extractAuthor(short || full)
-  const yearTick = extractYear(year, short, full)
+  // Same preference as {@link structuredFromParsed}: cite text before season year.
+  const yearTick = extractYear(short, full, year)
   const who = [authors, yearTick].filter(Boolean).join(" ")
   const detail = citationDetail(full || short, who)
   return {
