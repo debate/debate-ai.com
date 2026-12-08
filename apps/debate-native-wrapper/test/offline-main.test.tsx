@@ -42,11 +42,13 @@ describe('offline host page', () => {
     expect(webview.applyStoredAppearance).toHaveBeenCalledTimes(1);
   });
 
-  it('renders the app and a link back to the wrapper settings', async () => {
+  it('renders the app and a Settings link without advertising Offline Mode', async () => {
     await boot();
     expect(document.getElementById('debate-app')).not.toBeNull();
     const link = document.querySelector('a[href="../settings.html"]');
-    expect(link?.textContent).toBe('Offline · Change');
+    expect(link?.textContent).toBe('Settings');
+    expect(link?.getAttribute('title') ?? '').not.toMatch(/offline/i);
+    expect(document.body.textContent ?? '').not.toMatch(/Offline · Change|Offline Mode/i);
   });
 
   it('opens on the videos page when no route is in the fragment', async () => {

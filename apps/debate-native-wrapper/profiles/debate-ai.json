@@ -14,11 +14,6 @@
       "id": "beta",
       "label": "Beta (d.ebate.app)",
       "url": "https://d.ebate.app"
-    },
-    {
-      "id": "offline",
-      "label": "Offline (built in)",
-      "url": "offline/index.html"
     }
   ],
   "defaultSource": "live",
@@ -69,7 +64,8 @@
     "minimumSystemVersion": "14.0"
   },
   "offline": {
-    "site": "https://debate-ai.com"
+    "site": "https://debate-ai.com",
+    "fallback": "offline/index.html"
   },
   "flatpak": {
     "summary": "Debate research, flowing and practice",

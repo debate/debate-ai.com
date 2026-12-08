@@ -2,8 +2,11 @@
  * Launch-target resolution for the Tauri splash (dist/index.html).
  *
  * When the saved source is a remote site and there is no network, fall back to
- * the profile's bundled offline build (offline/index.html) without changing the
- * saved preference — so the next online launch opens the preferred source again.
+ * the profile's bundled offline dashboard (offline/index.html) without changing
+ * the saved preference — so the next online launch opens the preferred source
+ * again. That dashboard is not a user-facing "Offline Mode" source; normal
+ * offline use of local and cached cloud files comes from the live site's
+ * service worker and webmanifest.
  */
 
 /** A source URL without a scheme is a page shipped inside dist/. */
@@ -19,6 +22,17 @@ export function firstBundledUrl(sources) {
     if (typeof url === "string" && isBundled(url)) return url;
   }
   return null;
+}
+
+/**
+ * Bundled path used when a remote source is unreachable. Prefers the profile's
+ * dedicated offline.fallback over any bundled entry still listed in sources.
+ */
+export function offlineFallbackUrl({ offlineFallback, sources } = {}) {
+  if (typeof offlineFallback === "string" && isBundled(offlineFallback)) {
+    return offlineFallback;
+  }
+  return firstBundledUrl(sources);
 }
 
 /**
@@ -64,6 +78,7 @@ export async function probeRemoteReachable(
  * @param {object} opts
  * @param {string} opts.chosenUrl URL for the saved / default source
  * @param {Array<{ id?: string, label?: string, url: string }>} opts.sources
+ * @param {string | null | undefined} [opts.offlineFallback] Profile offline.fallback path
  * @param {string} opts.fallbackUrl Used when a chosen bundled page is missing
  * @param {boolean | undefined} opts.online `navigator.onLine` when available
  * @param {(url: string) => Promise<boolean>} [opts.probeBundledExists]
@@ -73,6 +88,7 @@ export async function probeRemoteReachable(
 export async function resolveLaunchUrl({
   chosenUrl,
   sources,
+  offlineFallback,
   fallbackUrl,
   online,
   probeBundledExists: probeBundled = probeBundledExists,
@@ -88,7 +104,7 @@ export async function resolveLaunchUrl({
     online === false ? false : await probeRemote(chosenUrl);
 
   if (!reachable) {
-    const bundled = firstBundledUrl(sources);
+    const bundled = offlineFallbackUrl({ offlineFallback, sources });
     if (bundled && (await probeBundled(bundled))) {
       return bundled;
     }
