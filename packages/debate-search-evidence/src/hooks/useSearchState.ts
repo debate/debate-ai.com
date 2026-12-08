@@ -177,20 +177,10 @@ export function useSearchState() {
   const didInitialUrlSync = useRef(false);
 
   /**
-   * Cite slug the page was opened with (or navigated to via popstate). When
-   * set, the next result list is scanned for a matching card and that card is
-   * selected — so `/cite/Brooks23nytimes` lands on Brooks.
-   */
-  const pendingCite = useRef<CiteSlugParts | null>(
-    typeof window !== "undefined" ? readCiteSlugFromPath(window.location.pathname) : null,
-  );
-
-  /** Suppresses URL writes while applying a pending cite deep-link. */
-  const syncingCite = useRef(false);
-
-  /**
-   * Starts / updates the search from the URL: `/cite/{slug}`, or
-   * `/research/cards?q=…&year=…&event=…` / `?searchOutlines=1`. Re-applies when
+   * Starts / updates the search from the URL: `/cite/{slug}`,
+   * `/research/cards?q=…&year=…&event=…` (or `?searchOutlines=1` /
+   * `?source=` / `?sourceType=`), so other pages and Research sidebar soft-nav
+   * (Shared Cites ↔ Team Outlines) can open a pre-filled search. Re-applies when
    * the query string changes; the debounced fetch below picks it up.
    */
   useEffect(() => {
