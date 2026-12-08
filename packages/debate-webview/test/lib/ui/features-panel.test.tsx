@@ -554,7 +554,7 @@ describe("LatestOutlinesStrip", () => {
     pageCount: 4,
   };
 
-  it("renders a linked tile per file with its format, topic and stats", () => {
+  it("renders a linked tile per file with its format chip and title", () => {
     const html = renderToStaticMarkup(
       <LatestOutlinesStrip files={[base, { ...base, id: 2, topicName: null, formatLabel: "LD", topicCode: "lda27", href: "/lda27/x" }]} now={now} />,
     );
@@ -563,9 +563,12 @@ describe("LatestOutlinesStrip", () => {
     expect(html).toMatch(/<h2 class="sr-only">\s*Latest outline files\s*<\/h2>/);
     expect(html).toContain('href="/vcx27/aff/warming-1ac"');
     expect(html).toContain('title="Warming 1AC (Health)"');
-    expect(html).toContain("12 cards · 3 days ago");
+    expect(html).toContain("Warming 1AC");
+    expect(html).toContain("Policy");
+    expect(html).toContain("vcx27");
+    expect(html).not.toContain("12 cards · 3 days ago");
+    expect(html).not.toContain("Topic Starters");
     expect(html).toContain('href="/lda27/x"');
-    expect(html).toContain("Topic Starters");
   });
 
   it("describes a file by cards, else pages, and by age", () => {
@@ -594,15 +597,16 @@ describe("LatestFullDebatesStrip", () => {
     neg: { school: "Westwood", team: "GoLe", cardCount: 7 },
   };
 
-  it("renders Aff vs Neg tiles with format chip and age", () => {
+  it("renders Aff vs Neg tiles with format chip and title", () => {
     const html = renderToStaticMarkup(<LatestFullDebatesStrip debates={[debate]} now={now} />);
     expect(html).toContain('data-testid="latest-full-debates"');
     expect(html).toContain('aria-label="Latest full debates"');
     expect(html).toContain('href="/@walter-payton"');
     expect(html).toContain("Walter Payton BeRo vs Westwood GoLe");
     expect(html).toContain("HS Policy");
-    expect(html).toContain("Glenbrooks");
-    expect(html).toContain("3 days ago");
+    expect(html).toContain("R1");
+    expect(html).not.toContain("Glenbrooks");
+    expect(html).not.toContain("3 days ago");
   });
 
   it("formats relative ages for full-debate tiles", () => {
