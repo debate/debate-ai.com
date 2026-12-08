@@ -5,8 +5,9 @@
  * recently uploaded videos — plus Topic Starter outline files and full debates
  * (Aff + Neg speech docs stored) from `/api/homepage/latest-outlines` and
  * `/api/homepage/latest-full-debates`. They scroll left-to-right through a
- * `Marquee` track as short title tiles (no channel/uploader or date lines) so
- * they never crowd the homepage.
+ * `Marquee` track. Outline and full-debate tiles stay short (title essentials,
+ * no channel/uploader or date). Latest-video tiles are larger so the full
+ * title fits under the thumbnail.
  *
  * @module features/recent-media
  */
@@ -126,6 +127,10 @@ export interface RecentFullDebate {
   id: string;
   title: string;
   body: string;
+  /**
+   * Deep link into Debate FIAT with both Aff and Neg caselist document ids
+   * (`/debate?affDoc=&negDoc=&style=…`), or the Aff school profile as fallback.
+   */
   href: string;
   format: string;
   formatLabel: string;
@@ -133,6 +138,6 @@ export interface RecentFullDebate {
   round: string;
   timestamp: number;
   caselistLabel: string;
-  aff: { school: string; team: string; cardCount: number };
-  neg: { school: string; team: string; cardCount: number };
+  aff: { school: string; team: string; cardCount: number; documentId?: number | null };
+  neg: { school: string; team: string; cardCount: number; documentId?: number | null };
 }
