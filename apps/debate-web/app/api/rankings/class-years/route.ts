@@ -1,9 +1,11 @@
 /**
- * @fileoverview Public lookup for inferred HS class years (F / P / J / S).
+ * @fileoverview Public lookup for inferred HS and college class years
+ * (Freshman / Sophomore / Junior / Senior).
  *
  * `GET ?school=<name>&names=<a|b>` — guesses for the named debaters at that
  * school. Reads the admin-filled D1 cache first; when a name is missing and
- * `live=1` (default), scans recent Extinction seasons for that school only.
+ * `live=1` (default), scans recent Extinction seasons for that school only
+ * (HS PF/LD/Policy and college policy).
  *
  * `GET ?school=<name>` — every stored guess for the school (no live fill).
  *

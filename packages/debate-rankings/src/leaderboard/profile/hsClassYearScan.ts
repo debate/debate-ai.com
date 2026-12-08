@@ -1,8 +1,8 @@
 /**
- * @fileoverview Collect Extinction.GG season appearances for high school
+ * @fileoverview Collect Extinction.GG season appearances for HS and college
  * debaters and turn them into {@link inferHsClassYear} guesses. Reuses the
- * college→HS entry matcher ({@link hsPolicyEntryMatchesDebater}) so full-name
- * and `"Last & Last"` spellings behave the same as past-team HS seasons.
+ * entry matcher ({@link hsPolicyEntryMatchesDebater}) so full-name and
+ * `"Last & Last"` spellings behave the same as past-team seasons.
  * @module leaderboard/profile/hsClassYearScan
  */
 
@@ -24,7 +24,7 @@ export interface HsClassYearAppearance {
   school: string;
   /** Best spelling available that season (full name when present). */
   debater: string;
-  /** Extinction format id (`hspf` / `hsld` / `hspolicy`). */
+  /** Extinction format id (`hspf` / `hsld` / `hspolicy` / `collegepolicy`). */
   format: string;
   /** True when the match used a full roster name, not surname-only. */
   fullNameMatch: boolean;
