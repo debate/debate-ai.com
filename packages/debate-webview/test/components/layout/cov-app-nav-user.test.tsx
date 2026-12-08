@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   refresh: vi.fn(),
   deviceAccountsEnabled: vi.fn(),
   switcher: { current: null as null | Record<string, any> },
+  openReferralDialog: vi.fn(),
   feed: {
     notifications: [] as Array<{ id: number; title: string; body?: string; link?: string; readAt?: string | null }>,
     unreadCount: 0,
@@ -66,6 +67,9 @@ vi.mock("../../../src/components/theme/ThemeDropdown", () => ({
   themeColors: { "modern-minimal": { primary: "#111", secondary: "#eee" }, ocean: { primary: "#036", secondary: "#9cf" } },
   formatThemeName: (name: string) => name.toUpperCase(),
   useThemeState: () => mocks.theme,
+}));
+vi.mock("../../../src/lib/referrals/referral-dialog", () => ({
+  openReferralDialog: () => mocks.openReferralDialog(),
 }));
 vi.mock("@debate-ai/team-collaboration", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@debate-ai/team-collaboration")>()),
@@ -194,6 +198,15 @@ describe("NavUser — signed-in menu", () => {
     expect(bodyText()).toContain("ada@example.com");
     const settings = [...document.querySelectorAll("a")].find((a) => a.textContent === "Settings")!;
     expect(settings.getAttribute("href")).toBe("/settings?category=research-account");
+  });
+
+  it("labels the referral entry Earn $10 and opens the referral dialog", async () => {
+    mount(<NavUser />);
+    await openMenu();
+    expect(item("Earn $10")).toBeTruthy();
+    expect(item(/Refer friends/)).toBeUndefined();
+    selectItem("Earn $10");
+    expect(mocks.openReferralDialog).toHaveBeenCalledTimes(1);
   });
 
   it("omits the email line when the account has none", async () => {
