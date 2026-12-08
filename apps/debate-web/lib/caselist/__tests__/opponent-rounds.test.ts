@@ -9,7 +9,13 @@ import type {
   CaselistSchool,
   CaselistTeam,
 } from "@debate-ai/research-evidence/src/caselist/caselist-api"
-import { opponentNamesPage, opponentSplits, sameTournament, teamTextMatches } from "../opponent-match"
+import {
+  normalizeOpponentText,
+  opponentNamesPage,
+  opponentSplits,
+  sameTournament,
+  teamTextMatches,
+} from "../opponent-match"
 import { matchOpponentSchool, planOpponentSync, resolveOpponentPage, syncOpponentRounds } from "../opponent-sync"
 import { readStoredTeamCaselist, resetCaselistTeamTables, syncTeamPages } from "../team-caselist-sync"
 
@@ -70,6 +76,12 @@ const freshDb = () => drizzle(createClient({ url: ":memory:" })) as any
 beforeEach(() => resetCaselistTeamTables())
 
 describe("reading an opponent string", () => {
+  it("strips vs/v. noise and parentheticals", () => {
+    expect(normalizeOpponentText("vs. Carrollton MG")).toBe("Carrollton MG")
+    expect(normalizeOpponentText("v Carrollton MG (Mathur/Gupta)")).toBe("Carrollton MG")
+    expect(normalizeOpponentText("versus  Carrollton   MG")).toBe("Carrollton MG")
+  })
+
   it("splits school from team, shortest team part first", () => {
     expect(opponentSplits("Carrollton MG")).toEqual([{ schoolText: "Carrollton", teamText: "MG" }])
     expect(opponentSplits("Strake Jesuit Ma Go").map((split) => split.schoolText)).toEqual([
@@ -80,9 +92,15 @@ describe("reading an opponent string", () => {
     expect(opponentSplits("Kansas")).toEqual([])
   })
 
+  it("also strips HS/prep filler from the school half", () => {
+    const splits = opponentSplits("Carrollton HS MG")
+    expect(splits.some((split) => split.schoolText === "Carrollton" && split.teamText === "MG")).toBe(true)
+    expect(opponentSplits("vs Carrollton High School MaGu").some((split) => split.teamText === "MaGu")).toBe(true)
+  })
+
   it("matches a team by code, initials or surnames", () => {
     const team = { teamName: "MaGu", teamDisplayName: "Carrollton MaGu", debaters: ["Mathur", "Gupta"] }
-    for (const text of ["MaGu", "MG", "GM", "Mathur Gupta", "Gupta & Mathur", "Math Gup"]) {
+    for (const text of ["MaGu", "MG", "GM", "Mathur Gupta", "Gupta & Mathur", "Math Gup", "Carrollton MaGu"]) {
       expect(teamTextMatches(text, team)).toBe(true)
     }
     expect(teamTextMatches("XY", team)).toBe(false)
@@ -92,6 +110,8 @@ describe("reading an opponent string", () => {
   it("needs the school and the team to agree", () => {
     const page = { schoolName: "Carrollton", schoolDisplayName: "Carrollton", teamName: "MaGu", teamDisplayName: "MaGu", debaters: ["Mathur", "Gupta"] }
     expect(opponentNamesPage("Carrollton MG", page)).toBe(true)
+    expect(opponentNamesPage("vs. Carrollton HS MaGu", page)).toBe(true)
+    expect(opponentNamesPage("Carrollton MaGu", page)).toBe(true)
     expect(opponentNamesPage("Emory MG", page)).toBe(false)
     expect(opponentNamesPage("Carrollton XY", page)).toBe(false)
     expect(opponentNamesPage(null, page)).toBe(false)
@@ -115,6 +135,7 @@ describe("reading an opponent string", () => {
     const [caselist] = await client.caselists()
     const found = await resolveOpponentPage(client, caselist, "Carrollton MG")
     expect(found?.team.name).toBe("MaGu")
+    expect((await resolveOpponentPage(client, caselist, "vs Carrollton HS Mathur & Gupta"))?.team.name).toBe("MaGu")
     expect(await resolveOpponentPage(client, caselist, "Carrollton ZZ")).toBeNull()
     expect(await resolveOpponentPage(client, caselist, "Nowhere HS AB")).toBeNull()
   })

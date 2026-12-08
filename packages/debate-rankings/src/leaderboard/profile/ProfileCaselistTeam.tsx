@@ -4,9 +4,11 @@
  * team page.
  *
  * Layout under the Videos section: metric tiles, then **Full debates**
- * (paired Aff+Neg rounds where both sides disclosed speech docs — the same
- * rule as `isOpenFullDebate` on the server), then the standard one-side
- * caselist table. Wiki cites stay on their own tab.
+ * (paired Aff+Neg rounds where both sides have a Read button — stored
+ * speech-doc text, the same bar as server `isStoredFullDebate`), then the
+ * standard one-side caselist table. Wiki cites stay on their own tab.
+ * Paired rounds that only disclose files (or both-side outlines) without
+ * readable text stay in the one-side list.
  *
  * Data comes from `/api/caselist-team` (the host resolves the ranked team to
  * its caselist page). When the server has no openCaselist session, or no
@@ -301,17 +303,31 @@ export function statusOf(round: CaselistTeamRound): CaselistOpponentStatus | nul
 /**
  * Client mirror of server `sideHasSpeechDoc`: the caselist payload only sets
  * `file` when openCaselist disclosed an opensource path (and maybe we stored it).
+ * Prefer {@link hasReadableSpeechDoc} when the product needs a Read button.
  */
 export function hasSpeechDoc(file: CaselistTeamFile | null | undefined): boolean {
   return Boolean(file)
 }
 
 /**
- * Full debate = paired Aff+Neg where both sides have speech docs — same product
- * rule as server `isOpenFullDebate`.
+ * True when the file has a Read button: `textUrl` is set once an admin sync
+ * stored the opensource doc so its text can be read inline.
+ */
+export function hasReadableSpeechDoc(file: CaselistTeamFile | null | undefined): boolean {
+  return Boolean(file?.textUrl?.trim())
+}
+
+/**
+ * Full debate = paired Aff+Neg where both sides have a Read button (stored
+ * speech-doc text) — not merely disclosed files or both-side outlines.
+ * Same bar as server `isStoredFullDebate` for public surfaces / FIAT open.
  */
 export function isFullSpeechDocDebate(round: CaselistTeamRound): boolean {
-  return statusOf(round) === "paired" && hasSpeechDoc(round.file) && hasSpeechDoc(round.opponentRound?.file)
+  return (
+    statusOf(round) === "paired" &&
+    hasReadableSpeechDoc(round.file) &&
+    hasReadableSpeechDoc(round.opponentRound?.file)
+  )
 }
 
 /** openCaselist recorded a round video URL/id on this disclosure. */
@@ -502,7 +518,7 @@ function FullDebateCell({ round, open, onToggle }: { round: CaselistTeamRound; o
         className={`text-xs ${bothDocs ? "border-green-600/50 text-green-700 dark:text-green-400" : paired ? "border-amber-600/50 text-amber-700 dark:text-amber-400" : "text-muted-foreground"}`}
         data-testid="opponent-status"
       >
-        {bothDocs ? "Both speech docs" : paired ? "Both sides found" : "Opponent not in caselist yet"}
+        {bothDocs ? "Both Reads" : paired ? "Both sides found" : "Opponent not in caselist yet"}
       </Badge>
       <button
         type="button"
@@ -519,8 +535,8 @@ function FullDebateCell({ round, open, onToggle }: { round: CaselistTeamRound; o
 }
 
 /**
- * Full debates with both Aff and Neg speech docs, listed above one-side
- * caselist rows. Each card opens the side-by-side view.
+ * Full debates with Read on Aff and Neg, listed above one-side caselist rows.
+ * Each card opens the side-by-side view.
  */
 function FullDebatesSection({
   rounds,
@@ -551,7 +567,7 @@ function FullDebatesSection({
       <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <h3 className="text-base font-semibold text-foreground">Full debates</h3>
         <span className="text-sm text-muted-foreground">
-          {rounds.length} round{rounds.length === 1 ? "" : "s"} where both sides disclosed speech docs
+          {rounds.length} round{rounds.length === 1 ? "" : "s"} where both sides have a Read button
         </span>
       </div>
       <ul className="space-y-3">
@@ -574,7 +590,7 @@ function FullDebatesSection({
                 {round.opponent && <span className="text-sm text-muted-foreground">vs {round.opponent}</span>}
                 {opponent && (
                   <Badge variant="outline" className="text-xs border-green-600/50 text-green-700 dark:text-green-400">
-                    Both speech docs
+                    Both Reads
                   </Badge>
                 )}
                 <RoundVideoLink video={round.video} />
@@ -983,14 +999,14 @@ export function ProfileCaselistTeam({ dataset, school, team }: ProfileCaselistTe
         <StatTile
           label="Full debates"
           value={fullDebateCount}
-          note="both sides' speech docs"
-          title="Paired Aff and Neg rounds where both sides disclosed speech docs."
+          note="both sides' Read buttons"
+          title="Paired Aff and Neg rounds where both sides have stored speech docs (Read)."
         />
         <StatTile
           label="One-side entries"
           value={oneSideCount}
           note="standard caselist rows"
-          title="Disclosed rounds that are not full debates with both speech docs."
+          title="Disclosed rounds that are not full debates with Read on both sides."
         />
         <StatTile
           label="Open-source files"
@@ -1020,7 +1036,7 @@ export function ProfileCaselistTeam({ dataset, school, team }: ProfileCaselistTe
                 <h3 className="text-base font-semibold text-foreground">One-side caselist entries</h3>
                 <span className="text-sm text-muted-foreground">
                   {oneSideRounds.length} disclosure{oneSideRounds.length === 1 ? "" : "s"} with only this team&apos;s side
-                  (or without both speech docs)
+                  (or without Read on both sides)
                 </span>
               </div>
             )}
@@ -1038,7 +1054,7 @@ export function ProfileCaselistTeam({ dataset, school, team }: ProfileCaselistTe
           <p className="mt-2 text-xs text-muted-foreground">
             {fileCount} open-source document{fileCount === 1 ? "" : "s"} disclosed.
             {fullDebateCount > 0
-              ? ` ${fullDebateCount} full debate${fullDebateCount === 1 ? "" : "s"} with both speech docs.`
+              ? ` ${fullDebateCount} full debate${fullDebateCount === 1 ? "" : "s"} with Read on both sides.`
               : bothSidesPaired > 0
                 ? ` ${bothSidesPaired} round${bothSidesPaired === 1 ? "" : "s"} with both sides found.`
                 : ""}
