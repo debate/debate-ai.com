@@ -57,6 +57,8 @@
         if (window.__WRAPPER_APP_NAME__) document.getElementById("app-name").textContent = window.__WRAPPER_APP_NAME__;
 
         function describe(option) {
+          // Bundled sources are rare; debate-ai hosts use remote sites plus the
+          // site's own service worker / webmanifest for offline files.
           if (option.bundled) return "Built into the app. Works without internet; signing in and online features still need it.";
           return option.url.replace(/^https?:\/\//, "");
         }

@@ -11,7 +11,7 @@
 // 5. Fullscreen toggle shortcut (F11 / CmdOrCtrl+Shift+F)
 // 6. Native machine diagnostics (`system_info`)
 // 7. A choice of where the app loads from (`app_source`): for debate-ai, the
-//    live site, the beta site, or the offline build bundled in dist/
+//    live site or the beta site (no user-facing Offline Mode; see offline.fallback)
 // 8. Camera and microphone access for the app's own pages (`media`)
 // 9. A mini player window that can stay on top of other apps (`mini_player`)
 // 10. Desktop auto-update from the profile's signed update feed (`updater`)
