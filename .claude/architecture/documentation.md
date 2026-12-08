@@ -7,7 +7,7 @@
 | A guide a debater or contributor would read | `packages/debate-help-docs` |
 | A feature, for someone using it | `packages/debate-help-docs/content/docs/features/` |
 | A feature, for someone changing its code | `packages/debate-help-docs/dev-docs/internals/` |
-| Setup, deploy, env vars, database tables | `packages/debate-help-docs/dev-docs/` (unlisted site at `/docs/dev`) |
+| Setup, deploy, env vars, database tables | `packages/debate-help-docs/dev-docs/` (site at `/docs/dev`) |
 | What a package is and what it depends on | `packages/README.md` — the index everyone reads first |
 | How to use one package | That package's own `README.md` |
 | How an agent should work in a package | That package's `CLAUDE.md` |
@@ -40,8 +40,8 @@ build, no static export and no `public/docs` copy.
   `lib/turnstile/request-filter.ts`, as it was when it was static assets.
 - **`/docs/dev` is a second, separate docs site**: the developer docs in
   `dev-docs/`, with their own Fumadocs collection, loader, sidebar and search,
-  mounted at `app/docs/dev`. It is unlisted — nothing links to it, it is not in
-  the sitemap, and every page is `noindex`. See
+  mounted at `app/docs/dev`. The user docs nav, docs home, and README link to it;
+  it is left out of the sitemap, and every page is `noindex`. See
   [`.claude/packages/dev-docs/CLAUDE.md`](../packages/dev-docs/CLAUDE.md).
 - It publishes both docs tiers **and the package READMEs**. So a package README
   is user-facing documentation here — write it that way, and keep

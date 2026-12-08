@@ -95,7 +95,7 @@ extension and a native wrapper.
 | UI primitives (`button`, `card`, `dialog`, `cn`, loaders) | the package's own `src/ui/` — there is no shared UI package; copy what you need |
 | Routes, `/api`, auth, D1 schema, the Worker | `apps/debate-ai.com` |
 | User-facing documentation | `packages/debate-help-docs` |
-| Developer docs: setup, table reference, package READMEs, feature internals (unlisted site at `/docs/dev`) | `packages/debate-help-docs/dev-docs` |
+| Developer docs: setup, table reference, package READMEs, feature internals (site at `/docs/dev`) | `packages/debate-help-docs/dev-docs` |
 | Paper to Web AI: PDF / paper / link → Synergy Slayer-style MDX, AI outlines (standalone CLI + widget) | `packages/paper-to-web` |
 | The generic, publishable app sidebar (no debate code) | `packages/shadcn-sidebar` |
 

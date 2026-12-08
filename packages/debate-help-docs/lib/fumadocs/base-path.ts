@@ -51,8 +51,9 @@ export function isJournalPath(pathname: string | null | undefined): boolean {
 }
 
 /**
- * URL prefix of the developer docs (`dev-docs/`), a separate, unlisted docs
- * instance inside the same route folder (`app/docs/dev`).
+ * URL prefix of the developer docs (`dev-docs/`), a separate docs instance
+ * inside the same route folder (`app/docs/dev`). Linked from the user docs
+ * hubs; left out of the sitemap and `noindex`.
  */
 export const DEV_DOCS_BASE_PATH = `${DOCS_BASE_PATH}/dev`;
 
