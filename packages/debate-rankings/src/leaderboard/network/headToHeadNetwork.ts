@@ -8,7 +8,7 @@
  * submodule (`tournaments/<format>/<slug>/*.csv` plus each folder's
  * `entries.csv`), the same ballots the Bradley-Terry ratings are fitted to.
  * Entries are matched to ranking rows by institution and sorted names, the
- * way upstream's `player_utils.py` builds its ids.
+ * way the former upstream player-id helpers built theirs.
  * @module @debate-ai/rankings/leaderboard/network/headToHeadNetwork
  */
 
