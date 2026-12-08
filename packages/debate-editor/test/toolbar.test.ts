@@ -1,7 +1,7 @@
 /**
  * The editor's command chrome: upstream Debate Editor's toolbar as ONE
- * scrolling strip (not paged into tabs) laid out as one compact row of
- * controls, with the dropdown menu bar's categories above it covering
+ * scrolling strip (not paged into tabs) laid out as two balanced rows of
+ * compact buttons, with the dropdown menu bar's categories above it covering
  * every command group.
  *
  * The `RIBBON_GROUPS` exhaustiveness guard is asserted at module load by
@@ -60,99 +60,102 @@ describe("toolbar strip", () => {
   });
 });
 
-describe("one-row toolbar", () => {
-  const left = () => ribbon().querySelector<HTMLElement>("#ribbon-strip > .ribbon-left")!;
+/** A visible control as the eye counts it: a split button (colour / font-size
+ *  main + arrow) is one control, and so is the font-size field with its arrow. */
+function controlCount(row: Element): number {
+  const buttons = [...row.querySelectorAll<HTMLElement>("button:not([hidden])")];
+  const arrows = buttons.filter((b) => b.classList.contains("ribbon-color-arrow")).length;
+  return buttons.length - arrows + row.querySelectorAll("input").length;
+}
 
-  it("packs every panel into one .ribbon-left row beside the doc-name chip", () => {
+describe("two-row toolbar", () => {
+  const rows = () => [...ribbon().querySelectorAll<HTMLElement>("#ribbon-strip > .ribbon-rows > .ribbon-row")];
+
+  it("stacks exactly two rows inside the one scrolling strip", () => {
     const host = ribbon();
     const strip = host.querySelector("#ribbon-strip")!;
-    expect(strip.querySelectorAll(":scope > .ribbon-rows")).toHaveLength(0);
-    expect(strip.querySelectorAll(":scope > .ribbon-row")).toHaveLength(0);
-    expect(strip.querySelector(":scope > .ribbon-left")).not.toBeNull();
+    const stacked = strip.querySelectorAll(":scope > .ribbon-rows");
+    expect(stacked).toHaveLength(1);
+    expect(rows().map((r) => r.classList.contains("ribbon-row-1") || r.classList.contains("ribbon-row-2"))).toEqual([true, true]);
+    expect(rows()).toHaveLength(2);
+    // The timer panel and doc-name chip stay siblings of the rows, so the rows scroll as a unit.
     expect(strip.querySelector(":scope > #timer-panel")).not.toBeNull();
     expect(strip.querySelector(":scope > .ribbon-center #doc-name-chip")).not.toBeNull();
   });
 
-  it("keeps every toolbar control inside the one row", () => {
+  it("keeps every toolbar control, each in exactly one row", () => {
     const host = ribbon();
     const all = [...host.querySelectorAll("#ribbon button, #ribbon input")].filter((el) => el.id);
-    const inLeft = [...left().querySelectorAll("button, input")].filter((el) => el.id);
-    const outside = all.filter((el) => !el.closest(".ribbon-left") && el.closest("#timer-panel") === null);
+    const inRows = rows().flatMap((r) => [...r.querySelectorAll("button, input")].filter((el) => el.id));
+    const inFormat = [...host.querySelectorAll("#ribbon-strip > .ribbon-rows > .ribbon-format-section button")].filter((el) => el.id);
+    const placed = [...inRows, ...inFormat];
+    const outside = all.filter((el) => !el.closest(".ribbon-row, .ribbon-format-section") && el.closest("#timer-panel") === null);
     expect(outside.map((el) => el.id)).toEqual([]);
-    expect(new Set(inLeft.map((el) => el.id)).size).toBe(inLeft.length);
-    expect(inLeft.length).toBe(all.length);
+    expect(new Set(placed.map((el) => el.id)).size).toBe(placed.length);
+    expect(placed.length).toBe(all.length);
   });
 
-  it("keeps logical groups whole on the one row in left-to-right order", () => {
-    const ids = [...left().children].map((el) => el.id || el.className);
-    expect(ids).toEqual([
-      "formatting-panel",
-      "cite-panel",
-      "undo-redo-stack",
-      "file-stack",
-      "speech-stack",
-      "quickcards-stack",
-      "color-panel",
-      "doc-menu-panel",
-      "numbering-panel",
-      "doc-ops-panel",
-      "view-ops-panel",
-      "comments-ops-panel",
-      "custom-ribbon-panel",
-      expect.stringContaining("ribbon-right"),
-    ]);
-    expect(left().querySelector(".ribbon-right #timer-toggle-btn")).not.toBeNull();
+  it("keeps logical groups whole: each panel's buttons share one row", () => {
+    const [one, two] = rows();
+    for (const id of ["undo-redo-stack", "file-stack", "speech-stack", "quickcards-stack"]) {
+      expect(one!.querySelector(`#${id}`), `#${id} belongs in row 1`).not.toBeNull();
+    }
+    for (const id of ["color-panel", "doc-menu-panel", "numbering-panel", "doc-ops-panel", "view-ops-panel", "comments-ops-panel", "custom-ribbon-panel"]) {
+      expect(two!.querySelector(`#${id}`), `#${id} belongs in row 2`).not.toBeNull();
+    }
+    expect(two!.querySelector(".ribbon-right #timer-toggle-btn")).not.toBeNull();
   });
 
-  it("puts download/file controls on the same row as Doc/Card and colour tools", () => {
-    const row = left();
-    expect(row.querySelector("#export-btn")).not.toBeNull();
-    expect(row.querySelector("#doc-menu-btn")).not.toBeNull();
-    expect(row.querySelector("#card-menu-btn")).not.toBeNull();
-    expect(row.querySelector("#fontcolor-btn")).not.toBeNull();
-    expect(row.querySelector("#num-role-btn")).not.toBeNull();
-    expect(row.querySelector("#read-mode-btn")).not.toBeNull();
-    expect(row.querySelector("#comments-toggle-btn")).not.toBeNull();
+  it("puts the style grids in a section beside the rows, not inside either", () => {
+    const host = ribbon();
+    const section = host.querySelector("#ribbon-strip > .ribbon-rows > .ribbon-format-section")!;
+    expect(section).not.toBeNull();
+    expect([...section.children].map((el) => el.id)).toEqual(["formatting-panel", "cite-panel"]);
+    for (const row of rows()) {
+      expect(row.querySelector("#formatting-panel, #cite-panel")).toBeNull();
+    }
   });
 });
 
 describe("style section", () => {
-  const left = () => ribbon().querySelector(".ribbon-left")!;
+  const section = () => ribbon().querySelector(".ribbon-format-section")!;
   const ids = (panel: string) =>
-    [...left().querySelectorAll(`#${panel} button`)].map((b) => `${b.id}:${b.textContent}`);
+    [...section().querySelectorAll(`#${panel} button`)].map((b) => `${b.id}:${b.textContent}`);
 
-  it("lists the structural styles in DOM order on the one row", () => {
+  it("deals the structural styles column by column into a 3 x 2 grid", () => {
+    // grid-auto-flow: column over 3 columns -> Pk / Ht / An over Tg / Bl / Ut.
     expect(ids("formatting-panel")).toEqual([
-      "style-pocket-btn:Pocket",
-      "style-tag-btn:Tag",
-      "style-hat-btn:Hat",
-      "style-block-btn:Block",
-      "style-analytic-btn:Analytic",
-      "style-undertag-btn:Undertag",
+      "style-pocket-btn:Pk",
+      "style-tag-btn:Tg",
+      "style-hat-btn:Ht",
+      "style-block-btn:Bl",
+      "style-analytic-btn:An",
+      "style-undertag-btn:Ut",
     ]);
   });
 
-  it("lists the inline marks in DOM order on the one row", () => {
+  it("deals the inline marks column by column into a 2 x 2 grid", () => {
+    // Ci / Em over Ul / Cl.
     expect(ids("cite-panel")).toEqual([
-      "cite-btn:Cite",
-      "underline-btn:Underline",
-      "emphasis-btn:Emphasis",
-      "normal-btn:Clear",
+      "cite-btn:Ci",
+      "underline-btn:Ul",
+      "emphasis-btn:Em",
+      "normal-btn:Cl",
     ]);
   });
 
   it("keeps the engine's per-style classes the previews hang off", () => {
     for (const style of ["pocket", "tag", "hat", "block", "analytic", "undertag", "cite", "underline", "emphasis", "normal"]) {
-      expect(left().querySelector(`.formatting-panel-btn.formatting-panel-${style}`), style).not.toBeNull();
+      expect(section().querySelector(`.formatting-panel-btn.formatting-panel-${style}`), style).not.toBeNull();
     }
   });
 
-  it("sizes each style label as a compact row-high button", () => {
-    for (const b of left().querySelectorAll<HTMLButtonElement>(".formatting-panel-btn")) {
+  it("fills each grid cell with a narrow, row-high button", () => {
+    for (const b of section().querySelectorAll<HTMLButtonElement>("button")) {
       const classes = b.className.split(/\s+/);
-      expect(classes, `#${b.id}`).toEqual(expect.arrayContaining(["h-7"]));
-      expect(classes, `#${b.id}`).not.toContain("h-full");
-      expect(classes, `#${b.id}`).not.toContain("w-full");
+      expect(classes, `#${b.id}`).toEqual(expect.arrayContaining(["h-full", "w-full", "min-w-0", "px-0.5"]));
+      expect(classes, `#${b.id}`).not.toContain("h-7");
+      expect(classes, `#${b.id}`).not.toContain("px-1.5");
     }
   });
 });
@@ -180,38 +183,59 @@ describe("compact buttons", () => {
   });
 });
 
-describe("one-row toolbar stylesheet", () => {
+describe("two-row toolbar stylesheet", () => {
   const css = readFileSync(resolve(import.meta.dirname, "../overlay/editor/ribbon-shadcn.css"), "utf8");
   const containment = readFileSync(resolve(import.meta.dirname, "../overlay/editor/embed-containment.css"), "utf8");
 
-  it("sizes the ribbon for one 1.75rem row plus padding and the overflow scrollbar", () => {
-    expect(css).toMatch(/--ribbon-height:\s*2\.75rem/);
-    expect(css).not.toMatch(/--ribbon-height:\s*4\.5rem/);
+  it("sizes the ribbon for two 1.75rem rows plus the overflow scrollbar", () => {
+    expect(css).toMatch(/--ribbon-height:\s*4\.5rem/);
+    expect(css).toMatch(/\.ribbon-rows\s*\{[^}]*grid-auto-rows:\s*1\.75rem/);
+    expect(css).toMatch(/\.ribbon-rows\s*\{[^}]*grid-template-columns:\s*max-content minmax\(0,\s*1fr\)/);
   });
 
-  it("packs .ribbon-left and keeps the doc-name chip from soaking leftover width", () => {
-    expect(css).toMatch(/\.ribbon-left\s*\{[^}]*flex:\s*0 1 auto/);
-    expect(css).toMatch(/\.ribbon-left\s*\{[^}]*width:\s*max-content/);
-    expect(css).toMatch(/\.ribbon-left\s*\{[^}]*justify-content:\s*flex-start/);
+  it("grows the rows into leftover strip width while keeping icon groups compact", () => {
+    expect(css).toMatch(/\.ribbon-rows\s*\{[^}]*flex:\s*1 1 auto/);
+    expect(css).toMatch(/\.ribbon-rows\s*\{[^}]*width:\s*100%/);
+    expect(css).toMatch(/\.ribbon-rows\s*\{[^}]*min-width:\s*0/);
+    expect(css).toMatch(/\.ribbon-rows\s*\{[^}]*grid-template-columns:\s*max-content minmax\(0,\s*1fr\)/);
+    expect(css).toMatch(/\.ribbon-row\s*\{[^}]*justify-content:\s*flex-start/);
+    expect(css).toMatch(/\.ribbon-row\s*\{[^}]*width:\s*100%/);
+    expect(css).not.toMatch(/\.ribbon-row\s*\{[^}]*justify-content:\s*space-between/);
+    expect(css).toMatch(/\.ribbon-format-section\s*\{[^}]*justify-content:\s*flex-start/);
     expect(css).toMatch(/\.ribbon-center\s*\{[^}]*flex:\s*0 1 auto/);
     expect(css).toMatch(/\.ribbon-strip\s*\{[^}]*padding-inline:\s*1rem/);
     expect(containment).toMatch(/\.ribbon-center\s*\{[^}]*flex:\s*0 1 auto/);
   });
 
-  it("lays style and cite panels out as single-row icon grids", () => {
-    const generic = /:is\(([^)]*)\)\s*\{[^}]*grid-auto-columns:\s*max-content/.exec(css);
-    expect(generic?.[1]).toBeDefined();
-    expect(generic![1]).toContain("ribbon-formatting-panel");
-    expect(generic![1]).toContain("ribbon-cite-panel");
-    expect(css).not.toMatch(/grid-template-rows:\s*repeat\(2,/);
-    expect(css).not.toMatch(/\.ribbon-format-section/);
-    expect(css).not.toMatch(/\.ribbon-rows\b/);
-    expect(css).not.toMatch(/\.ribbon-row\b/);
+  it("lays the style section out as two grids spanning both rows", () => {
+    expect(css).toMatch(/\.ribbon-rows\s*\{[^}]*grid-template-columns:\s*max-content minmax\(0,\s*1fr\)/);
+    expect(css).toMatch(/\.ribbon-format-section\s*\{[^}]*grid-row:\s*1 \/ span 2/);
+    expect(css).toMatch(/\.ribbon-format-section\s*\{[^}]*grid-column:\s*1/);
+    expect(css).toMatch(/\.ribbon-row\s*\{[^}]*grid-column:\s*2/);
+    expect(css).toMatch(/\.ribbon-formatting-panel\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*max-content\)/);
+    expect(css).toMatch(/\.ribbon-cite-panel\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*max-content\)/);
+    expect(css).toMatch(/grid-template-rows:\s*repeat\(2, minmax\(0, 1fr\)\)/);
   });
 
-  it("keeps a thin divider before Cite without stacked gutters", () => {
+  it("keeps a thin divider between Analytic/Undertag and Cite without stacked gutters", () => {
+    expect(css).toMatch(/\.ribbon-format-section\s*\{[^}]*width:\s*max-content/);
     expect(css).toMatch(/\.ribbon-cite-panel\s*\{[^}]*padding-left:\s*0\.25rem/);
     expect(css).toMatch(/\.ribbon-cite-panel\s*\{[^}]*margin-left:\s*0/);
+    expect(css).toMatch(/\.ribbon-cite-panel\s*\{[^}]*border-left:\s*1px solid/);
+  });
+
+  it("keeps the format/mark buttons narrow (two-letter codes, tight padding)", () => {
+    expect(css).toMatch(/\.formatting-panel-btn\[[^{]*\{[^}]*min-width:\s*1\.35rem/);
+    expect(css).toMatch(/\.formatting-panel-btn\[[^{]*\{[^}]*padding-inline:\s*0\.15rem/);
+    expect(css).toMatch(/\.formatting-panel-btn\[[^{]*\{[^}]*font-size:\s*0\.6875rem/);
+    expect(css).not.toMatch(/\.formatting-panel-btn\[[^{]*\{[^}]*min-width:\s*3\.75rem/);
+  });
+
+  it("no longer flattens the style grids into one row of the generic panel rule", () => {
+    const generic = /:is\(([^)]*)\)\s*\{[^}]*grid-auto-columns:\s*max-content/.exec(css);
+    expect(generic?.[1]).toBeDefined();
+    expect(generic![1]).not.toContain("ribbon-formatting-panel");
+    expect(generic![1]).not.toContain("ribbon-cite-panel");
   });
 
   it("draws every label in the style it applies, gated on the preview setting", () => {
@@ -235,16 +259,16 @@ describe("one-row toolbar stylesheet", () => {
     expect(css).toMatch(/\.formatting-panel-btn\[aria-pressed="true"\][^{]*\{[^}]*background:/);
   });
 
-  it("has no stacked-row ribbon layout rules", () => {
+  it("has no breakpoint that folds the rows back into one", () => {
     for (const sheet of [css, containment]) {
-      expect(sheet).not.toMatch(/\.ribbon-rows\b/);
-      expect(sheet).not.toMatch(/\.ribbon-row-1\b/);
-      expect(sheet).not.toMatch(/\.ribbon-row-2\b/);
+      expect(sheet).not.toMatch(/@media[^{]*\{[^@]*\.ribbon-rows?\b/);
+      expect(sheet).not.toMatch(/\.ribbon-rows\b[^{]*\{[^}]*(display:\s*(contents|flex|block)|grid-auto-flow:\s*column)/);
     }
   });
 
-  it("keeps narrow embeds scrolling the whole strip", () => {
+  it("keeps narrow embeds scrolling the whole strip, rows together", () => {
     expect(containment).toMatch(/\.dec-cardmirror-embed \.ribbon-strip\s*\{[^}]*overflow-x:\s*auto/);
+    expect(css).not.toMatch(/\.ribbon-row\s*\{[^}]*overflow/);
   });
 });
 

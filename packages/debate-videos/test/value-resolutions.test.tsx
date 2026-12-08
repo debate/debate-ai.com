@@ -111,13 +111,15 @@ describe("topic-area resolutions in the combined list", () => {
 })
 
 describe("ValueResolutionsExplorer", () => {
-  it("renders the first page with ids, Pro / Con and sign-up links, and no iDebate name", () => {
+  it("renders the first page with ids and sign-up links, without Pro / Con body text", () => {
     const html = renderToStaticMarkup(createElement(ValueResolutionsExplorer))
     expect(html).toContain("Nuke.1")
     expect(html).toContain("Resolved: Society should go nuclear.")
-    expect(html).toContain("protection against catastrophic harm")
     expect(html).toContain("Debate this topic")
     expect(html).toContain("/practice/debates?section=topics")
+    expect(html).not.toContain("protection against catastrophic harm")
+    expect(html).not.toMatch(/>Pro</)
+    expect(html).not.toMatch(/>Con</)
     expect(html).toContain(`Show more (${700 + TOPIC_RESOLUTIONS.length - 2 * PAGE_SIZE} left)`)
     expect(html).toContain("700 philosophical and 636 topic-area resolutions")
     expect(html.toLowerCase()).not.toContain("idebate")

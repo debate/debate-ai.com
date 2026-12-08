@@ -22,9 +22,9 @@ export function ResolutionsSummary() {
     <div className="flex flex-col gap-4">
       <p className="max-w-3xl text-sm text-muted-foreground">
         <strong className="text-foreground">Value resolutions</strong> about what we ought to believe, value or regard as
-        legitimate, each with a Pro and a Con starting point, and the policy, Public Forum, NDT and Lincoln–Douglas
-        resolutions since 1927-28, filed under research domains, share one list below. Ids use the category prefix and a
-        number (Nuke.1, Dem.1, Edu.1). Click a resolution to sign up to debate it, find partners and start a research squad.
+        legitimate, and the policy, Public Forum, NDT and Lincoln–Douglas resolutions since 1927-28, filed under research
+        domains, share one list below. Ids use the category prefix and a number (Nuke.1, Dem.1, Edu.1). Click a resolution
+        to sign up to debate it, find partners and start a research squad.
       </p>
       <p className="max-w-3xl text-sm text-muted-foreground">
         <strong className="text-foreground">High-volume topic areas have been split into focused research domains.</strong>{" "}

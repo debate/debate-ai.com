@@ -2,17 +2,17 @@
 
 /**
  * @fileoverview The one resolutions list of the Topics & Statistics page
- * (`/topics`): 700 value resolutions in 28 categories, each with
- * its `Prefix.Number` id, a Pro and a Con starting point, and a link to sign
- * up to debate it in Practice Debates — followed by the topic-area
- * (policy, PF, LD and NDT) resolutions, grouped under the research domain
- * each is filed under.
+ * (`/topics`): 700 value resolutions in 28 categories, each with its
+ * `Prefix.Number` id and a link to sign up to debate it in Practice Debates —
+ * followed by the topic-area (policy, PF, LD and NDT) resolutions, grouped
+ * under the research domain each is filed under.
  *
- * A search box and two rows of chips (the philosophical categories and the
- * research domains) filter both kinds at once. The results show either as
- * cards grouped by category / research domain or as a compact list. Results
- * are paged ({@link PAGE_SIZE} of each kind at a time) so the full set never
- * renders at once.
+ * Listings show id/title, resolved text and a Debate this topic link — not
+ * Pro/Con body text. A search box and two rows of chips (the philosophical
+ * categories and the research domains) filter both kinds at once. The results
+ * show either as cards grouped by category / research domain or as a compact
+ * list. Results are paged ({@link PAGE_SIZE} of each kind at a time) so the
+ * full set never renders at once.
  *
  * @module components/topic-explorer/ValueResolutionsExplorer
  */
@@ -101,7 +101,7 @@ export function ValueResolutionsExplorer() {
               setQuery(e.target.value)
               resetPaging()
             }}
-            placeholder="Search resolutions, ids and arguments…"
+            placeholder="Search resolutions and ids…"
             className="h-10 w-full rounded-md border border-border bg-background pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           />
         </label>
@@ -240,8 +240,7 @@ export function ValueResolutionsExplorer() {
       ) : null}
 
       <p className="text-xs text-muted-foreground">
-        Pro and Con positions are debate starting points, not endorsements or verified empirical findings. Topic
-        assignments are heuristic research categories, not official NSDA or NDT classifications.
+        Topic assignments are heuristic research categories, not official NSDA or NDT classifications.
       </p>
     </div>
   )
@@ -261,7 +260,6 @@ function ResolutionCard({ resolution }: { resolution: ValueResolution }) {
       >
         Resolved: {resolution.resolution}
       </Link>
-      <ProCon resolution={resolution} />
       <SignupLink resolution={resolution} />
     </article>
   )
@@ -282,7 +280,6 @@ function ResolutionRow({ resolution }: { resolution: ValueResolution }) {
         >
           Resolved: {resolution.resolution}
         </Link>
-        <ProCon resolution={resolution} />
         <SignupLink resolution={resolution} />
       </div>
     </li>
@@ -352,21 +349,6 @@ function TopicResolutionRow({ resolution }: { resolution: TopicResolution }) {
         {resolution.topic}
       </Link>
     </li>
-  )
-}
-
-function ProCon({ resolution }: { resolution: ValueResolution }) {
-  return (
-    <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
-      <li className="flex gap-1.5">
-        <span className="shrink-0 font-semibold text-emerald-600 dark:text-emerald-400">Pro</span>
-        <span>{resolution.pro}</span>
-      </li>
-      <li className="flex gap-1.5">
-        <span className="shrink-0 font-semibold text-rose-600 dark:text-rose-400">Con</span>
-        <span>{resolution.con}</span>
-      </li>
-    </ul>
   )
 }
 
