@@ -17,6 +17,7 @@ import { Button } from "../../../ui/primitives/button"
 import { Input } from "../../../ui/primitives/input"
 import { authClient } from "../../../lib/auth/client"
 import { getHostConfig } from "../../../host/config"
+import { HighlightedSettingText } from "../HighlightedSettingText"
 
 /** One row of `passkey.listUserPasskeys`. */
 interface PasskeyRow {
@@ -133,10 +134,11 @@ export function PasskeysSection({ signedIn }: { signedIn: boolean }) {
         <KeyRound className="h-4 w-4" aria-hidden="true" />
         Passkeys
       </h4>
-      <p className="text-muted-foreground">
-        Sign in with your fingerprint, face, screen lock or a security key instead of an email link. The private key
-        stays on your device or password manager; Debate AI only stores its public half.
-      </p>
+      <HighlightedSettingText
+        text="Sign in with your fingerprint, face, screen lock or a security key instead of an email link. The private key stays on your device or password manager; Debate AI only stores its public half."
+        as="p"
+        className="text-muted-foreground"
+      />
 
       {!signedIn ? (
         <p className="text-foreground">
@@ -387,11 +389,11 @@ export function TwoFactorSection({ signedIn, enabled: enabledFromSession }: { si
           </span>
         )}
       </h4>
-      <p className="text-muted-foreground">
-        After you sign in with Google, Discord, LinkedIn or an email link, also ask for a 6-digit code from an
-        authenticator app (Google Authenticator, 1Password, Authy, Microsoft Authenticator…). Passkey sign-in already
-        counts as two factors, so it skips the code.
-      </p>
+      <HighlightedSettingText
+        text="After you sign in with Google, Discord, LinkedIn or an email link, also ask for a 6-digit code from an authenticator app (Google Authenticator, 1Password, Authy, Microsoft Authenticator…). Passkey sign-in already counts as two factors, so it skips the code."
+        as="p"
+        className="text-muted-foreground"
+      />
 
       {!signedIn ? (
         <p className="text-foreground">

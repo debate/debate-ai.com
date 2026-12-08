@@ -28,7 +28,7 @@ const guides = [
     icon: Users2,
     title: "Research collaboration",
     description:
-      "Run a squad's research sprint: topic coverage, the prep room, task routing, brainstorming, peer review, quests, and the leaderboard — the Research Workspace end to end.",
+      "Run a squad's research sprint: topic coverage, the prep room, task routing, brainstorming, peer review, quests, and the leaderboard — the Prep Tools end to end.",
     routes: ["/research"],
   },
 ]
