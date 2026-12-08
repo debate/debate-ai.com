@@ -34,7 +34,7 @@ export function FloatingActions({ isAiCollapsed, onOpenAi }: FloatingActionsProp
       <button
         onClick={onOpenAi}
         className="w-14 h-14 rounded-full bg-primary text-primary-foreground shadow-lg hover:shadow-xl transition-all flex items-center justify-center"
-        aria-label="Open AI Analysis"
+        aria-label="Open card actions"
       >
         <Bot className="h-6 w-6" />
       </button>

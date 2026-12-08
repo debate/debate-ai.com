@@ -33,7 +33,7 @@ function sepOctTournaments(): string[] {
   return end === -1 ? hsldConfig.tournaments : hsldConfig.tournaments.slice(0, end + 1);
 }
 
-/** Every dataset `src/main.py` writes to `output/`, in display order. */
+/** Every dataset the submodule's ranking pipeline writes to `output/`, in display order. */
 export const RANKING_DATASETS: readonly RankingDatasetInfo[] = [
   { id: "hspf", label: "HS Public Forum", tournaments: hspfConfig.tournaments, majors: hspfConfig.majors },
   { id: "hsld", label: "HS Individual", tournaments: hsldConfig.tournaments, majors: hsldConfig.majors },
