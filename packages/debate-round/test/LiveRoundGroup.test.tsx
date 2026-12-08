@@ -33,7 +33,7 @@ vi.mock("../src/dialogs/SpeechGradeDialog", () => ({
   },
 }))
 vi.mock("../src/hooks/useSpeechWordStats", () => ({
-  useSpeechWordStats: () => ({ stats: { total: 0 }, spoken: 0, signposts: [], fallacies: [] }),
+  useSpeechWordStats: () => ({ stats: { total: 0 }, spoken: 0, signposts: [], plainText: "" }),
 }))
 vi.mock("@debate-ai/timer/src/timers/SpeechWordStats", () => ({
   SpeechWordStats: ({ speechName }: any) => createElement("span", { "data-testid": "stats" }, `stats ${speechName}`),
