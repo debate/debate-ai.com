@@ -44,7 +44,7 @@ interface SectionHref {
  * the tree no longer renders. Dropping them is what lets `/practice/versus-ai`
  * open the Debates section that lists it ("Practice") instead of a
  * section with no links left to show. `/doc` ("Debate Docs") lost its row
- * the same way and lands in the no-section case like `/debate`. My Outline
+ * the same way and lands in the no-section case like `/debate`. My Outlines
  * re-lists `/reason-editor` under Research, so that path resolves here again.
  */
 const SECTION_HREFS: SectionHref[] = [

@@ -30,7 +30,7 @@ describe("sidebarSectionForPath", () => {
     // These used to open an "Apps" node that restated the dock as text. The
     // tree no longer renders one, so nothing claims them. `/research/cards` is no
     // longer one of them — see the next case. `/doc` lost its Research row to
-    // the dock's Docs icon; `/reason-editor` is claimed again as My Outline.
+    // the dock's Docs icon; `/reason-editor` is claimed again as My Outlines.
     for (const href of ["/debate", "/tools", "/doc"]) {
       expect(sidebarSectionForPath(href)).toBeNull();
     }
@@ -41,7 +41,7 @@ describe("sidebarSectionForPath", () => {
     expect(sidebarSectionForPath("/research/docs/cp-answer-to-states")).toBe("research");
   });
 
-  it("opens Research for My Outline at /reason-editor", () => {
+  it("opens Research for My Outlines at /reason-editor", () => {
     expect(sidebarSectionForPath("/reason-editor")).toBe("research");
     expect(sidebarSectionForPath("/reason-editor/warming-1ac")).toBe("research");
   });

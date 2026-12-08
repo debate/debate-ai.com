@@ -13,7 +13,7 @@ const outlinesDeepLink = {
   title: "Outlines",
 } as SidebarToolLink;
 const topicStarters = { href: "/vcx27", title: "Topic Starters" } as SidebarToolLink;
-const myOutline = { href: "/reason-editor", title: "My Outline" } as SidebarToolLink;
+const myOutline = { href: "/reason-editor", title: "My Outlines" } as SidebarToolLink;
 
 describe("isToolActive", () => {
   it("lights a query deep-link when searchOutlines=1, not Shared Cites", () => {

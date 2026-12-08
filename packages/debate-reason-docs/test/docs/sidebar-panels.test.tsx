@@ -787,6 +787,40 @@ describe("ReasonDocsSidebarPanels", () => {
     expect(button("My Personal Documents").getAttribute("aria-expanded")).toBe("false");
   });
 
+  it("expands My Personal Documents when My Outlines (/reason-editor) opens", () => {
+    localStorage.setItem("reason-editor-sidebar-files-open", "false");
+    docsState.value = makeDocs();
+    nav.pathname = "/research/cards";
+    const view = mount(<ReasonDocsSidebarPanels />);
+    expect(button("My Personal Documents").getAttribute("aria-expanded")).toBe("false");
+
+    nav.pathname = "/reason-editor";
+    view.rerender(<ReasonDocsSidebarPanels />);
+    expect(button("My Personal Documents").getAttribute("aria-expanded")).toBe("true");
+    expect(localStorage.getItem("reason-editor-sidebar-files-open")).toBe("true");
+  });
+
+  it("opens My Personal Documents on a cold My Outlines load even when last collapsed", () => {
+    localStorage.setItem("reason-editor-sidebar-files-open", "false");
+    docsState.value = makeDocs();
+    nav.pathname = "/reason-editor";
+    mount(<ReasonDocsSidebarPanels />);
+    expect(button("My Personal Documents").getAttribute("aria-expanded")).toBe("true");
+    expect(localStorage.getItem("reason-editor-sidebar-files-open")).toBe("true");
+  });
+
+  it("keeps a collapse while already on My Outlines", () => {
+    docsState.value = makeDocs();
+    nav.pathname = "/reason-editor";
+    const view = mount(<ReasonDocsSidebarPanels />);
+    click(button("My Personal Documents"));
+    expect(button("My Personal Documents").getAttribute("aria-expanded")).toBe("false");
+
+    nav.pathname = "/reason-editor/case";
+    view.rerender(<ReasonDocsSidebarPanels />);
+    expect(button("My Personal Documents").getAttribute("aria-expanded")).toBe("false");
+  });
+
   it("fetches nothing while the only shown section is collapsed", () => {
     localStorage.setItem("reason-editor-sidebar-files-open", "false");
     const docs = makeDocs();

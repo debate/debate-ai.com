@@ -201,9 +201,9 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
       // default policy Topic Starters root (`DEFAULT_TOPIC_CODE` in
       // `@debate-ai/reason-docs`); restated here because this package cannot
       // import that module. `/reason-editor` is the personal-files workspace
-      // (My Personal Documents in that sidebar).
+      // (My Outlines → My Personal Documents expanded on arrival).
       { href: "/vcx27", title: "Topic Starters", icon: BookOpen },
-      { href: "/reason-editor", title: "My Outline", icon: FolderOpen },
+      { href: "/reason-editor", title: "My Outlines", icon: FolderOpen },
       // Coach Workspace, AI Coach Mode, Coaching Programs, Team Calendar, Coach
       // Materials, Prediction Markets and the Laptop-less Debating guide, one
       // tab each. The old `/practice/prep-notes` address redirects to the Coach
