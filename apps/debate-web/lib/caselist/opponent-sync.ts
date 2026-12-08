@@ -25,6 +25,8 @@ import {
   type CaselistInfo,
   type CaselistSchool,
   matchCaselistSchool,
+  matchCaselistTeam,
+  rankedTeamLastNames,
   schoolMatchScore,
   teamDebaters,
 } from "@debate-ai/research-evidence/src/caselist/caselist-api"
@@ -36,7 +38,7 @@ import {
   type CaselistTeamPageRow,
   type CaselistTeamRoundRow,
 } from "@/lib/database/schema"
-import { findPairedRounds, opponentSplits, teamTextMatches } from "./opponent-match"
+import { findPairedRounds, normalizeOpponentText, opponentSplits, teamTextMatches } from "./opponent-match"
 import { ensureCaselistTeamTables, type FoundTeamPage, pendingFiles, savePage } from "./team-caselist-sync"
 
 type Database = Awaited<ReturnType<typeof getDBFromContext>>
@@ -101,7 +103,8 @@ export async function resolveOpponentPage(
   options: { rankedSchools?: readonly string[]; schools?: (slug: string) => Promise<CaselistSchool[]> } = {},
 ): Promise<FoundTeamPage | null> {
   const schools = await (options.schools ?? ((slug) => client.schools(slug).catch(() => [])))(caselist.name)
-  for (const split of opponentSplits(opponent)) {
+  const normalized = normalizeOpponentText(opponent)
+  for (const split of opponentSplits(normalized || opponent)) {
     const school = matchOpponentSchool(schools, split.schoolText, options.rankedSchools)
     if (!school) continue
     const teams = await client.teams(caselist.name, school.name).catch(() => [])
@@ -109,6 +112,10 @@ export async function resolveOpponentPage(
       teamTextMatches(split.teamText, { teamName: entry.name, teamDisplayName: entry.display_name, debaters: teamDebaters(entry) }),
     )
     if (team) return { caselist, school, team }
+    // Look through the school's teams by surname set / openCaselist code when
+    // the free-text team half did not match a display name or initials.
+    const bySurnames = matchCaselistTeam(teams, rankedTeamLastNames(split.teamText))
+    if (bySurnames) return { caselist, school, team: bySurnames }
   }
   return null
 }

@@ -4,7 +4,7 @@
  * the settings tab, the school page and the admin review panel make.
  *
  * A signed-in user claims to be a school's coach or administrator (Settings →
- * My school), picking the school from the list or creating a new one. They
+ * Debate Account → My school), picking the school from the list or creating a new one. They
  * back the claim with a school email address — confirmed with an emailed
  * code — or a written explanation, and a moderator approves or rejects it in
  * `/admin`. An approved claim makes the user an owner of the school's page,

@@ -1,8 +1,8 @@
 /**
  * @fileoverview Mount hook that auto-saves account flows after they change
- * (see `createFlowAutoSaver`). Does nothing while the Settings → General
- * **Flow auto-save** mode is `"off"` (`flowAutoSaveSettings`); the saver reads
- * `"saved"` vs `"all"` itself at each run.
+ * (see `createFlowAutoSaver`). Does nothing while the flow auto-save mode is
+ * `"off"` (`flowAutoSaveSettings`); the saver reads `"saved"` vs `"all"` itself
+ * at each run.
  */
 
 "use client"
