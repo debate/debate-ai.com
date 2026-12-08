@@ -90,12 +90,13 @@ describe("UserSettingsPanel", () => {
     expect(html).toContain("this one isn't saved to your account")
   })
 
-  it("offers one flow auto-save control: the synced mode, not the retired device-only checkbox", async () => {
+  it("does not expose a Flow auto-save control in the preferences form", async () => {
     stubFetchSignedOut()
     const html = await renderPanel()
 
-    expect(html).toContain("Flow auto-save")
-    expect(container.querySelector("#settings-flow-auto-save-mode")).not.toBeNull()
+    expect(html).not.toContain("Flow auto-save")
+    expect(html).not.toContain("Flows already on my account")
+    expect(container.querySelector("#settings-flow-auto-save-mode")).toBeNull()
     expect(container.querySelector("#settings-flow-auto-save")).toBeNull()
     expect(html).not.toContain("Auto-save flows to my account")
   })

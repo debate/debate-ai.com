@@ -123,6 +123,38 @@ describe("BracketCard", () => {
     expect(byText(el, "button", "Collapse rounds")).toBeNull();
   });
 
+  it("toggles a prediction panel with win chances and finishing order", async () => {
+    const lookupTeamRating = async () => ({
+      names: "Narayanan",
+      rating: 92,
+      rank: 1,
+      school: "Valley Christian",
+      rankingLabel: "HS Lincoln-Douglas",
+    });
+    const el = await render(card(), contextValue({ lookupTeamRating }));
+    expect(el.querySelector("[data-bracket-prediction]")).toBeNull();
+    await click(byText(el, "button", "Prediction"));
+    expect(byText(el, "button", "Prediction")?.getAttribute("aria-pressed")).toBe("true");
+    await settle();
+    const panel = el.querySelector("[data-bracket-prediction]") as HTMLElement;
+    expect(panel).not.toBeNull();
+    expect(text(panel)).toContain("Tournament prediction");
+    expect(text(panel)).toContain("Chance to win");
+    expect(text(panel)).toContain("Predicted finishing order");
+    expect(text(panel)).toMatch(/\d+%/);
+    await click(byText(el, "button", "Prediction"));
+    expect(el.querySelector("[data-bracket-prediction]")).toBeNull();
+  });
+
+  it("still predicts without a ratings lookup, noting equal odds", async () => {
+    const el = await render(card());
+    await click(byText(el, "button", "Prediction"));
+    await settle();
+    const panel = el.querySelector("[data-bracket-prediction]") as HTMLElement;
+    expect(text(panel)).toMatch(/Equal-odds|no rankings matches/i);
+    expect(text(panel)).toContain("Chance to win");
+  });
+
   it("uses plain codes instead of entry labels for a speech event", async () => {
     const el = await render(card({ eventType: "speech" }));
     const first = matchups(el)[0];
