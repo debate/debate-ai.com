@@ -44,24 +44,17 @@ ProseMirror engine, Verbatim `.docx` interop (lossless round-trip, encrypted-fil
 decryption, the native `.cmir` format, the `cardmirror-read` headless CLI/MCP server), and
 a React editor shell sized for the site's speech-doc and `/reason-editor` surfaces.
 
-Its engine is assembled from the vendored CardMirror package `debate-editor-cm`
-(`@debate-ai/cardmirror`), `patches/debate-ai.patch`, and `overlay/` into a committed
-`src/` (font binaries git-ignored) so Codecov can map executed lines. `upstream.json`
-pins the upstream commit; `bun run assemble` / `scripts/sync-upstream.mjs` refreshes
-`src/`, `bun run sync-upstream:save` records edits made in `src/`, and
-`bun run sync-upstream` rebases onto a newer vendored commit.
-
-## debate-editor-cm (`@debate-ai/cardmirror`)
-
-`debate-editor-cm` is the vendored [CardMirror](https://github.com/ant981228/cardmirror)
-source (also forked as [debate/debate-editor](https://github.com/debate/debate-editor)),
-committed in-tree as workspace package `@debate-ai/cardmirror`. It used to be a git
-submodule; ingesting it removed the external checkout. `debate-editor` is its adapter:
-the former `debate-editor-cm-adapter` package was merged into it, so Debate Editor's
-schema, `.docx` import/export and native `.cmir` format, plus `importDocx(file)`,
-`exportDocxBlob(doc)`, `outlineOf(doc)` and `cardsOf(doc)`, all come from
-`@debate-ai/editor/engine`. Codecov reports `packages/debate-editor-cm/src/**` under the
-`debate-editor-cm` component.
+Its engine is assembled from vendored CardMirror at
+`packages/debate-editor/vendor/cardmirror` (formerly the standalone
+`debate-editor-cm` / `@debate-ai/cardmirror` workspace package),
+`patches/debate-ai.patch`, and `overlay/` into a committed `src/` (font binaries
+git-ignored) so Codecov maps executed lines to one package folder.
+`upstream.json` pins the upstream commit; `bun run assemble` /
+`scripts/sync-upstream.mjs` refreshes `src/`, `bun run sync-upstream:save`
+records edits made in `src/`, and `bun run sync-upstream` rebases onto a newer
+vendored commit. The former `debate-editor-cm-adapter` helpers
+(`importDocx`, `exportDocxBlob`, `outlineOf`, `cardsOf`) live on
+`@debate-ai/editor/engine`.
 
 ## debate-emails
 

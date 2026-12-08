@@ -26,8 +26,15 @@ import { isTopicDocsPath } from "./topic-doc-paths"
 /** The dock's "Shared" destination — the cards subtree. */
 export const CARDS_ROUTE = "/research/cards"
 
+/** Cite permalinks (`/cite/Brooks23nytimes`) — same workspace as Shared Cites. */
+export const CITE_ROUTE = "/cite"
+
 /** The route subtrees whose sidebar shows the docs panels, in sidebar order. */
-export const REASON_DOCS_SIDEBAR_ROOTS: readonly string[] = [CARDS_ROUTE, REASON_EDITOR_ROUTE]
+export const REASON_DOCS_SIDEBAR_ROOTS: readonly string[] = [
+  CARDS_ROUTE,
+  CITE_ROUTE,
+  REASON_EDITOR_ROUTE,
+]
 
 /**
  * Normalizes a pathname for prefix matching: a query string, a hash and a
@@ -59,7 +66,8 @@ export function showsReasonDocsPanels(pathname: string | null | undefined): bool
 }
 
 /**
- * True in the `/research/cards` subtree (Shared Cites / Research Workspace).
+ * True in the `/research/cards` subtree (Shared Cites / Research Workspace)
+ * or on a `/cite/{slug}` permalink for the same workspace.
  * The sidebar opens on arrival even if the reader had hidden it
  * (`AppSidebarShell`), and the docs panels stack above the library tree so
  * Shared Cites does not unmount the original sidebar. `/reason-editor` still
@@ -67,5 +75,6 @@ export function showsReasonDocsPanels(pathname: string | null | undefined): bool
  */
 export function isCardsWorkspacePath(pathname: string | null | undefined): boolean {
   if (!pathname) return false
-  return isUnder(normalize(pathname), CARDS_ROUTE)
+  const normalized = normalize(pathname)
+  return isUnder(normalized, CARDS_ROUTE) || isUnder(normalized, CITE_ROUTE)
 }

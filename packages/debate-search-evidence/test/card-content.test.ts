@@ -190,6 +190,21 @@ describe("structureCardCite", () => {
     expect(structured.who).toBe("Birhane and van Dijk")
     expect(structured.citation).toBe("")
   })
+
+  it("prefers the citation year over the caselist season year (Hobbs 21 not 26)", () => {
+    const structured = structureCardCite(
+      "Hobbs 21 [Alice Hobbs, analyst, 2021, Foreign Affairs]",
+      "Hobbs 21",
+      "2026",
+    )
+    expect(structured.yearTick).toBe("21")
+    expect(structured.who).toBe("Hobbs 21")
+  })
+
+  it("prefers cite_short year over the indexed season when the cite does not parse", () => {
+    const structured = structureCardCite("Hobbs 21", "Hobbs 21", "2026")
+    expect(structured.yearTick).toBe("21")
+  })
 })
 
 describe("citeLinkLabel", () => {
