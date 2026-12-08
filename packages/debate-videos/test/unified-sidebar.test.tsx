@@ -107,6 +107,7 @@ describe("hidden sidebar peek", () => {
   });
 
   it("opens at the user's own width, clamped, or the default", () => {
+    expect(SIDEBAR_DEFAULT_WIDTH).toBe(252);
     expect(sidebarPeekWidth(null)).toBe(SIDEBAR_DEFAULT_WIDTH);
     expect(sidebarPeekWidth(360)).toBe(360);
     expect(sidebarPeekWidth(10)).toBe(SIDEBAR_MIN_WIDTH);

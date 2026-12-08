@@ -42,7 +42,7 @@ const ORIGIN_LABELS: Record<SiteConfigItem["origin"], string> = {
  * One read-only slice of the site configuration. Nothing on it can be edited:
  * every value names the file or environment variable it is read from, because
  * this repo keeps these settings in source (there is no config.json), so
- * changing one means editing that file, or Settings → Environment for the
+ * changing one means editing that file, or Config → Environment for the
  * variables.
  */
 export function SiteConfigPanel({ part }: { part: SiteConfigPartKey }) {
@@ -77,7 +77,7 @@ export function SiteConfigPanel({ part }: { part: SiteConfigPartKey }) {
         <CardTitle>{PART_TITLES[part]}</CardTitle>
         <CardDescription>
           {data?.description ?? "Read-only."} Read-only: values come from the files named under each one, so a change is
-          a code edit and a deploy, or Settings → Environment for environment variables.
+          a code edit and a deploy, or Config → Environment for environment variables.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6 text-sm">

@@ -15,7 +15,6 @@ export const DOCK_NAV_LABELS: Record<string, string> = {
   "/videos": "Videos",
   "/research/cards": "Shared",
   "/debate": "Debate",
-  "/practice/debates": "Practice debates",
   "/research/docs": "Research",
 }
 
