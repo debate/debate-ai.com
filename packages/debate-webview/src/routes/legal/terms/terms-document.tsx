@@ -7,7 +7,7 @@ import { TermsFullText, TermsSummary } from "./terms-text"
 
 /**
  * The Terms of Service: the terms half of the shared document, with Debate
- * AI's own school names, logos and trademarks section slotted in as section 7.
+ * AI's Acceptable Use Policy in section 3 and school trademarks in section 7.
  */
 export function TermsDocument({
     appName,
