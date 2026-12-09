@@ -162,7 +162,7 @@ describe("EditorSettingsPanel interactions", () => {
     expect(host.querySelector('[data-testid="host-icon"]')).not.toBeNull()
   })
 
-  it("opens the subscription dialog from the upgrade button and keeps subscription first", async () => {
+  it("opens the subscription dialog from the upgrade button with subscription mid-page", async () => {
     state.search = "category=account"
     const host = await mount()
     const subscription = host.querySelector("#settings-subscription")!
@@ -172,8 +172,11 @@ describe("EditorSettingsPanel interactions", () => {
     expect(subscription.textContent).toContain("Pro VIP")
     expect(subscription.textContent).toContain("Research Team")
     expect(subscription.textContent).toContain("200 AI requests / day")
-    const firstGroup = host.querySelector(".dai-settings-main section")
-    expect(firstGroup?.getAttribute("id")).toBe("settings-subscription")
+    const groupIds = [...host.querySelectorAll(".dai-settings-main section")].map((el) => el.getAttribute("id"))
+    expect(groupIds[0]).not.toBe("settings-subscription")
+    expect(groupIds.at(-1)).not.toBe("settings-subscription")
+    expect(groupIds.indexOf("settings-subscription")).toBeGreaterThan(groupIds.indexOf("settings-api"))
+    expect(groupIds.indexOf("settings-subscription")).toBeLessThan(groupIds.indexOf("settings-ai-key"))
     const upgrade = [...host.querySelectorAll("button")].find((b) => b.textContent === "Upgrade subscription")!
     act(() => upgrade.click())
     expect(state.openSubscription).toHaveBeenCalledTimes(1)
