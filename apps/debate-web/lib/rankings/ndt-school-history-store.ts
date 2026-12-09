@@ -1,10 +1,11 @@
 /**
  * NDT school-history records in D1.
  *
- * Runtime readers use these tables only — there is no JSON fallback. Seed
- * once from `packages/debate-rankings/data/ndt-school-history.json` with
- * `bun run db:seed:rankings` / `db:seed:rankings:d1` (or refresh that file
- * with `bun run build-ndt-history` then re-seed). Schema:
+ * Runtime readers use these tables only — there is no JSON response fallback.
+ * Seed with `bun run db:seed:rankings` / `db:seed:rankings:d1`, or let
+ * `GET /api/rankings/ndt-history` one-shot seed an empty D1 from the ASSETS
+ * snapshot (`ndt-school-history-seed.ts`). Refresh the JSON with
+ * `bun run build-ndt-history` then re-seed. Schema:
  * `packages/debate-rankings/migrations/0001_rankings_json.sql` (also created
  * on first use here).
  */
