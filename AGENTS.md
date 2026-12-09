@@ -115,7 +115,9 @@ Full map: [`architecture/overview.md`](.claude/architecture/overview.md).
 bun install
 bun run dev                    # turbo dev
 bun run dev:web                # just the web app
-bun run build
+bun run build                  # @debate-ai/web (Workers Builds from root)
+bun run build:all              # full monorepo turbo build
+bun run start / deploy / preview  # forward to apps/debate-web
 bun run typecheck
 bun run test                   # one Vitest run across every package
 bun run coverage               # merged coverage/lcov.info
