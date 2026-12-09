@@ -57,6 +57,7 @@ git clone https://github.com/YOUR-USERNAME/debate-ai.com.git
 cd debate-ai.com
 git checkout -b feat/short-description
 
+git submodule update --init   # rankings data (packages/debate-rankings-sync-data)
 bun install          # installs every workspace package
 bun run dev          # starts the full dev pipeline via turbo
 bun run test         # runs the Vitest suite
