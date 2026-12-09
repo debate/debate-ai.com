@@ -3,14 +3,13 @@ import { LegalPageLogo } from "../legal-page-logo"
 import { TermsDocument } from "./terms-document"
 
 /**
- * The Terms of Service. The clauses come from the shared
+ * The Terms of Service. Most clauses come from the shared
  * `legal-terms-privacy-policy` package (split from its combined document, see
- * `./terms-text`), so only what is specific to Debate AI is set here. The
- * Privacy Policy is its own page, at `/legal/privacy`.
+ * `./terms-text`); Debate AI owns the Acceptable Use Policy (section 3) and the
+ * school trademarks clause (section 7). The Privacy Policy is its own page, at
+ * `/legal/privacy`.
  *
  * Opens on the full legal text, with a switch to the plain-language summary.
- * Debate AI's school names, logos and trademarks section is slotted into the
- * shared text as section 7.
  */
 export default function TermsPage() {
     return (
