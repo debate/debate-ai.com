@@ -3,10 +3,10 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * The root `dev:web` / `build:web` shortcuts filter turbo to this app by its
- * package name. When the app was renamed, the filter kept the old name and
+ * Root shortcuts must keep pointing at this app's real package name so
+ * Cloudflare Workers Builds (and local `bun run build` / `deploy` from the
+ * repo root) can boot without `cd apps/debate-web`. When the app was renamed,
  * `bun run build:web` failed with "No package found" before building anything.
- * These checks keep the shortcuts pointed at the app's real package name.
  */
 const repoRoot = path.resolve(import.meta.dirname, "../../../..");
 
@@ -16,23 +16,25 @@ function readPackageJson(relativePath: string): PackageJson {
   return JSON.parse(readFileSync(path.join(repoRoot, relativePath), "utf8")) as PackageJson;
 }
 
-/** The `--filter=` values of a turbo command, without surrounding quotes. */
-function turboFilters(command: string): string[] {
+/** The `--filter=` values of a turbo or bun command, without surrounding quotes. */
+function scriptFilters(command: string): string[] {
   return [...command.matchAll(/--filter[= ](['"]?)([^\s'"]+)\1/g)].map((match) => match[2]);
 }
 
 const rootScripts = readPackageJson("package.json").scripts ?? {};
 const webPackageName = readPackageJson("apps/debate-web/package.json").name;
+const webScripts = readPackageJson("apps/debate-web/package.json").scripts ?? {};
 
-describe("turboFilters", () => {
+describe("scriptFilters", () => {
   it("reads plain, quoted and space-separated filters", () => {
-    expect(turboFilters("turbo build --filter=@a/b")).toEqual(["@a/b"]);
-    expect(turboFilters("turbo build --filter='!@a/b' --filter=\"c\"")).toEqual(["!@a/b", "c"]);
-    expect(turboFilters("turbo dev --filter x")).toEqual(["x"]);
+    expect(scriptFilters("turbo build --filter=@a/b")).toEqual(["@a/b"]);
+    expect(scriptFilters("turbo build --filter='!@a/b' --filter=\"c\"")).toEqual(["!@a/b", "c"]);
+    expect(scriptFilters("turbo dev --filter x")).toEqual(["x"]);
+    expect(scriptFilters("bun run --filter=@a/b start")).toEqual(["@a/b"]);
   });
 
   it("returns nothing for a command without filters", () => {
-    expect(turboFilters("turbo typecheck")).toEqual([]);
+    expect(scriptFilters("turbo typecheck")).toEqual([]);
   });
 });
 
@@ -41,9 +43,27 @@ describe("root web shortcuts", () => {
     expect(webPackageName).toBe("@debate-ai/web");
   });
 
-  it.each(["dev:web", "build:web"])("%s filters to the web app package", (script) => {
+  it.each(["dev:web", "build:web", "build"])("%s filters turbo to the web app package", (script) => {
     const command = rootScripts[script];
     expect(command, `root package.json has no "${script}" script`).toBeDefined();
-    expect(turboFilters(command)).toEqual([webPackageName]);
+    expect(command).toMatch(/^turbo /);
+    expect(scriptFilters(command)).toEqual([webPackageName]);
+  });
+
+  it.each(["start", "deploy", "preview", "deploy:staging"] as const)(
+    "%s forwards to the web app via bun --filter",
+    (script) => {
+      expect(webScripts[script], `apps/debate-web has no "${script}" script to mirror`).toBeDefined();
+      const command = rootScripts[script];
+      expect(command, `root package.json has no "${script}" script`).toBeDefined();
+      expect(command).toBe(`bun run --filter=${webPackageName} ${script}`);
+    },
+  );
+
+  it("keeps the monorepo turbo build as build:all", () => {
+    const command = rootScripts["build:all"];
+    expect(command, `root package.json has no "build:all" script`).toBeDefined();
+    expect(command).toMatch(/^turbo build /);
+    expect(scriptFilters(command)).toEqual(["!@debate-ai/help-docs", "!@debate-ai/flow-ebb"]);
   });
 });

@@ -91,7 +91,8 @@ bun run dev:editor   # just the reason-editor package
 bun run typecheck    # turbo typecheck across the workspace
 bun run test         # Vitest
 bun run coverage     # Vitest with coverage (reported to Codecov in CI)
-bun run build        # turbo build
+bun run build        # @debate-ai/web (same as build:web; Workers Builds from root)
+bun run build:all    # full monorepo turbo build
 ```
 
 If you cannot run a check, state that clearly in the pull request and explain why.
