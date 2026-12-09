@@ -21,11 +21,30 @@ that wait for the account merge". Settings' Coaching styles and Sound effects se
 
 It also holds the app's pure server helpers (Stripe webhook verification, the leaderboard
 resolver, Tabroom proxies, the `/api/tts` backends, QwkSearch connect, `.docx` → `.cmir`
-import, the admin zip/7z/gzip writers and import log, the video title-field reader, the
+import, the video title-field reader, round-title fill orchestration
+(`lib/videos/round-title-fill.ts`, school-format inference in
+`lib/videos/school-format.ts`), the
 Amplitude identity, track registry, unique-IP download-click helpers, and replay settings
 and the like) that the app calls; anything touching D1,
 auth or env, and the Worker's own request plumbing (Turnstile, redirects, SEO, the service
 worker), stays in `apps/debate-web/lib`.
+
+## Round title fill
+
+`fillRoundTitle` (`lib/videos/round-title-fill.ts`) turns a partial round title
+or pairing into filled fields. Order: parse (`readTitleFields`) → school →
+format (`inferStyleFromSchools`) → injectable site video search → Tabroom →
+College Debate Results. The app mounts it at `/api/videos/round-fill` and
+supplies `getVideoPage` plus `tabroomFetch`. Tests:
+`test/lib/videos/round-title-fill.test.ts`, `test/lib/videos/school-format.test.ts`,
+and the app's `lib/videos/__tests__/round-fill-route.test.ts`.
+
+Known gaps:
+
+- When style is unknown, Tabroom is tried before college; a college round
+  whose schools are not on the NDT list may miss until style is set.
+- Site search scores candidates heuristically; a weak title-only hit is
+  refused (score &lt; 5).
 
 ## Homepage download counters
 
