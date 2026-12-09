@@ -4,11 +4,11 @@
  * Every surface that prints a view count ("17k", "0.4k") renders it through
  * {@link ViewCount}, so a count reads at a glance. Totals fall into ten
  * tiers, each with its own color, size and weight: small totals are gray and
- * a touch smaller than the text around them, then the count climbs through
- * cool colors (sky, teal, green), into warm ones (lime, yellow, amber) and
- * reaches full gold at 30,000. Past gold it keeps going — orange, rose, then
- * violet for the most-watched rounds — and from gold up each tier also
- * carries its own lucide icon (star, flame, trophy, crown).
+ * just under the surrounding text size, then the count climbs through cool
+ * colors (sky, teal, green), into warm ones (lime, yellow, amber) and reaches
+ * full gold at 30,000. Past gold it keeps going — orange, rose, then violet
+ * for the most-watched rounds — and from gold up each tier also carries its
+ * own lucide icon (star, flame, trophy, crown).
  *
  * The tier edges roughly double each step because view counts span four
  * orders of magnitude; a linear scale would leave almost every video looking
@@ -41,17 +41,17 @@ export const VIEW_COUNT_GOLD = 30_000;
 
 /** Every tier, lowest first. */
 export const VIEW_COUNT_TIERS: readonly ViewCountTier[] = [
-  { name: "gray", min: 0, color: "#8a8f98", sizeEm: 0.82, fontWeight: 500 },
-  { name: "sky", min: 500, color: "#38bdf8", sizeEm: 0.87, fontWeight: 500 },
-  { name: "teal", min: 1_000, color: "#14b8a6", sizeEm: 0.92, fontWeight: 500 },
-  { name: "green", min: 2_500, color: "#22c55e", sizeEm: 0.96, fontWeight: 600 },
-  { name: "lime", min: 5_000, color: "#84cc16", sizeEm: 1.0, fontWeight: 600 },
-  { name: "yellow", min: 10_000, color: "#eab308", sizeEm: 1.05, fontWeight: 600 },
-  { name: "amber", min: 20_000, color: "#f59e0b", sizeEm: 1.1, fontWeight: 700 },
-  { name: "gold", min: VIEW_COUNT_GOLD, color: "#d4a017", sizeEm: 1.15, fontWeight: 700, icon: Star },
-  { name: "orange", min: 60_000, color: "#f97316", sizeEm: 1.2, fontWeight: 700, icon: Flame },
-  { name: "rose", min: 100_000, color: "#f43f5e", sizeEm: 1.25, fontWeight: 800, icon: Trophy },
-  { name: "violet", min: 250_000, color: "#a855f7", sizeEm: 1.3, fontWeight: 800, icon: Crown },
+  { name: "gray", min: 0, color: "#8a8f98", sizeEm: 0.95, fontWeight: 500 },
+  { name: "sky", min: 500, color: "#38bdf8", sizeEm: 1.0, fontWeight: 500 },
+  { name: "teal", min: 1_000, color: "#14b8a6", sizeEm: 1.05, fontWeight: 500 },
+  { name: "green", min: 2_500, color: "#22c55e", sizeEm: 1.1, fontWeight: 600 },
+  { name: "lime", min: 5_000, color: "#84cc16", sizeEm: 1.15, fontWeight: 600 },
+  { name: "yellow", min: 10_000, color: "#eab308", sizeEm: 1.2, fontWeight: 600 },
+  { name: "amber", min: 20_000, color: "#f59e0b", sizeEm: 1.25, fontWeight: 700 },
+  { name: "gold", min: VIEW_COUNT_GOLD, color: "#d4a017", sizeEm: 1.3, fontWeight: 700, icon: Star },
+  { name: "orange", min: 60_000, color: "#f97316", sizeEm: 1.35, fontWeight: 700, icon: Flame },
+  { name: "rose", min: 100_000, color: "#f43f5e", sizeEm: 1.4, fontWeight: 800, icon: Trophy },
+  { name: "violet", min: 250_000, color: "#a855f7", sizeEm: 1.45, fontWeight: 800, icon: Crown },
 ];
 
 /** The tier a total falls in. Invalid or negative totals are gray. */
