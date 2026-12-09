@@ -1,7 +1,7 @@
 /**
  * @fileoverview Guest video watch store + beacon/admin routes against an
- * in-memory SQLite database: distinct (ip, video) rows, salted IP hashes, and
- * an admin-only leaderboard.
+ * in-memory SQLite database: distinct (ip, video) rows, salted IP hashes,
+ * watch-time accumulation, and an admin-only leaderboard.
  */
 
 import { createClient } from "@libsql/client";
@@ -14,11 +14,23 @@ import * as schema from "@/lib/database/schema";
 const db = drizzle(createClient({ url: ":memory:" }), { schema });
 let signedInAs: string | null = null;
 let isAdmin = false;
+let visitorMeta:
+  | {
+      ip: string | null;
+      location: {
+        city: string | null;
+        region: string | null;
+        country: string | null;
+        latitude: number | null;
+        longitude: number | null;
+        timezone: string | null;
+      };
+    }
+  | undefined;
 
 vi.mock("@/lib/database/context", () => ({
   getDBFromContext: async () => db,
-  // Tests stamp geo on the Request; ALS is unset outside the Worker.
-  getVisitorRequestMeta: () => undefined,
+  getVisitorRequestMeta: () => visitorMeta,
 }));
 vi.mock("@/lib/auth/session", () => ({ getUserId: async () => signedInAs }));
 vi.mock("@/lib/auth/admin", () => ({ getAdminAccess: async () => ({ isAdmin, email: null }) }));
@@ -42,20 +54,29 @@ const postBeacon = (
   ip = "203.0.113.1",
   location: { city?: string; region?: string; country?: string } = {},
 ) => {
+  visitorMeta = {
+    ip,
+    location: {
+      city: location.city ?? null,
+      region: location.region ?? null,
+      country: location.country ?? null,
+      latitude: null,
+      longitude: null,
+      timezone: null,
+    },
+  };
   const request = new Request("https://debate-ai.com/api/videos/watch-beacon", {
     method: "POST",
     headers: {
       "cf-connecting-ip": ip,
       "user-agent": "vitest",
       "content-type": "application/json",
-      // Worker-stamped trusted headers (what production stamps from request.cf).
       ...(location.city ? { "x-debate-visitor-city": location.city } : {}),
       ...(location.region ? { "x-debate-visitor-region": location.region } : {}),
       ...(location.country ? { "x-debate-visitor-country": location.country } : {}),
     },
     body: JSON.stringify(body),
   });
-  // Edge attestation so cf-* fallbacks remain available in other paths.
   if (location.city || location.country) {
     Object.defineProperty(request, "cf", {
       value: {
@@ -75,6 +96,7 @@ describe("guest video watch analytics", () => {
   beforeEach(async () => {
     signedInAs = null;
     isAdmin = false;
+    visitorMeta = undefined;
     resetEnsuredGuestWatchTable();
     await ensureGuestWatchTable(db as never);
     await db.run(sql`DELETE FROM guest_video_watches`);
@@ -90,46 +112,121 @@ describe("guest video watch analytics", () => {
     expect(await res.json()).toMatchObject({ ok: true, inserted: true });
 
     const rows = (await db.all(
-      sql`SELECT ip_hash, video_id, city, region, country FROM guest_video_watches`,
+      sql`SELECT ip_hash, video_id, city, region, country, watched_seconds FROM guest_video_watches`,
     )) as {
       ip_hash: string;
       video_id: string;
       city: string | null;
       region: string | null;
       country: string | null;
+      watched_seconds: number;
     }[];
     expect(rows).toHaveLength(1);
     expect(rows[0]!.video_id).toBe(YT);
     expect(rows[0]!.ip_hash).toMatch(/^[0-9a-f]{64}$/);
     expect(rows[0]!.ip_hash).not.toContain("203.0.113.1");
     expect(rows[0]!.ip_hash).toBe(await hashGuestWatchAddress("203.0.113.1"));
-    expect(rows[0]).toMatchObject({ city: "Austin", region: "Texas", country: "US" });
+    expect(rows[0]).toMatchObject({
+      city: "Austin",
+      region: "Texas",
+      country: "US",
+      watched_seconds: 0,
+    });
   });
 
-  it("counts a video once per guest IP and ranks top guests with cities", async () => {
+  it("counts a video once per guest IP, accumulates hours, and ranks with latest cities", async () => {
     expect(
       (await postBeacon({ videoId: YT }, "198.51.100.1", { city: "Denver", country: "US" })).status,
     ).toBe(200);
-    expect((await postBeacon({ videoId: YT }, "198.51.100.1")).status).toBe(200); // duplicate
+    expect((await postBeacon({ videoId: YT }, "198.51.100.1")).status).toBe(200); // duplicate open
+    expect(
+      (
+        await postBeacon(
+          { videoId: YT, watchedSeconds: 30 },
+          "198.51.100.1",
+          { city: "Denver", country: "US" },
+        )
+      ).status,
+    ).toBe(200);
     expect((await postBeacon({ videoId: YT2 }, "198.51.100.1")).status).toBe(200);
     expect(
       (await postBeacon({ videoId: YT }, "198.51.100.2", { city: "London", country: "GB" })).status,
     ).toBe(200);
     expect((await postBeacon({ videoId: YT2 }, "198.51.100.2")).status).toBe(200);
-    expect((await postBeacon({ videoId: YT3 }, "198.51.100.2")).status).toBe(200);
+    expect(
+      (
+        await postBeacon(
+          { videoId: YT3, watchedSeconds: 45 },
+          "198.51.100.2",
+          { city: "London", country: "GB" },
+        )
+      ).status,
+    ).toBe(200);
 
     const totals = await loadGuestWatchTotals(db as never);
-    expect(totals).toEqual({ totalWatches: 5, uniqueGuests: 2, uniqueVideos: 3 });
+    expect(totals).toEqual({
+      totalWatches: 5,
+      uniqueGuests: 2,
+      uniqueVideos: 3,
+      totalWatchSeconds: 75,
+    });
 
     const top = await loadTopGuestsByIp(db as never, 10);
     expect(top).toHaveLength(2);
-    expect(top[0]).toMatchObject({ watches: 3, city: "London", country: "GB" });
-    expect(top[1]).toMatchObject({ watches: 2, city: "Denver", country: "US" });
+    expect(top[0]).toMatchObject({
+      watches: 3,
+      watchedSeconds: 45,
+      city: "London",
+      country: "GB",
+    });
+    expect(top[1]).toMatchObject({
+      watches: 2,
+      watchedSeconds: 30,
+      city: "Denver",
+      country: "US",
+    });
+  });
+
+  it("prefers the latest city over lexicographic MAX (NYC colo bug)", async () => {
+    await postBeacon({ videoId: YT }, "198.51.100.9", {
+      city: "New York City",
+      region: "New York",
+      country: "US",
+    });
+    await postBeacon(
+      { videoId: YT2, watchedSeconds: 12 },
+      "198.51.100.9",
+      { city: "Austin", region: "Texas", country: "US" },
+    );
+
+    const top = await loadTopGuestsByIp(db as never, 5);
+    expect(top[0]).toMatchObject({ city: "Austin", region: "Texas", watches: 2 });
   });
 
   it("rejects an invalid video id and skips signed-in callers", async () => {
     expect((await postBeacon({ videoId: "short" })).status).toBe(400);
-    expect((await postBeacon({ videoId: YT }, "")).status).toBe(200); // no IP → skip
+    visitorMeta = {
+      ip: null,
+      location: {
+        city: null,
+        region: null,
+        country: null,
+        latitude: null,
+        longitude: null,
+        timezone: null,
+      },
+    };
+    expect(
+      (
+        await beacon.POST(
+          new Request("https://debate-ai.com/api/videos/watch-beacon", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ videoId: YT }),
+          }),
+        )
+      ).status,
+    ).toBe(200); // no IP → skip
     signedInAs = "user-1";
     const signedIn = await postBeacon({ videoId: YT });
     expect(signedIn.status).toBe(200);
@@ -138,16 +235,18 @@ describe("guest video watch analytics", () => {
       totalWatches: 0,
       uniqueGuests: 0,
       uniqueVideos: 0,
+      totalWatchSeconds: 0,
     });
   });
 
-  it("does not hash a Cloudflare edge hop from X-Forwarded-For as a guest", async () => {
+  it("does not hash a Cloudflare edge hop without a Worker visitor snapshot", async () => {
+    visitorMeta = undefined;
     const res = await beacon.POST(
       new Request("https://debate-ai.com/api/videos/watch-beacon", {
         method: "POST",
         headers: {
-          // No CF-Connecting-IP — only an edge address in XFF (the NYC bug input).
-          "x-forwarded-for": "104.16.1.1",
+          // No ALS — only an edge address as CF-Connecting-IP (the NYC bug input).
+          "cf-connecting-ip": "104.16.1.1",
           "content-type": "application/json",
           "x-debate-visitor-city": "New York City",
           "x-debate-visitor-region": "New York",
@@ -161,7 +260,40 @@ describe("guest video watch analytics", () => {
       totalWatches: 0,
       uniqueGuests: 0,
       uniqueVideos: 0,
+      totalWatchSeconds: 0,
     });
+  });
+
+  it("keeps a WARP/CF IP hash from ALS but omits misleading colo city", async () => {
+    visitorMeta = {
+      ip: "104.16.1.1",
+      location: {
+        city: "New York City",
+        region: "New York",
+        country: "US",
+        latitude: null,
+        longitude: null,
+        timezone: null,
+      },
+    };
+    const res = await beacon.POST(
+      new Request("https://debate-ai.com/api/videos/watch-beacon", {
+        method: "POST",
+        headers: {
+          "cf-connecting-ip": "104.16.1.1",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ videoId: YT }),
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true, inserted: true });
+    const rows = (await db.all(
+      sql`SELECT city, region, country, ip_hash FROM guest_video_watches`,
+    )) as { city: string | null; region: string | null; country: string | null; ip_hash: string }[];
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.ip_hash).toBe(await hashGuestWatchAddress("104.16.1.1"));
+    expect(rows[0]).toMatchObject({ city: null, region: null, country: null });
   });
 
   it("serves totals and the leaderboard only to admins", async () => {
@@ -172,7 +304,7 @@ describe("guest video watch analytics", () => {
 
     isAdmin = true;
     await postBeacon(
-      { videoId: YT2 },
+      { videoId: YT2, watchedSeconds: 20 },
       "203.0.113.50",
       { city: "Seattle", region: "Washington", country: "US" },
     );
@@ -180,8 +312,10 @@ describe("guest video watch analytics", () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.totals.totalWatches).toBe(2);
+    expect(body.totals.totalWatchSeconds).toBe(20);
     expect(body.topGuests).toHaveLength(1);
     expect(body.topGuests[0].watches).toBe(2);
+    expect(body.topGuests[0].watchedSeconds).toBe(20);
     expect(body.topGuests[0].ipHash).toMatch(/^[0-9a-f]{64}$/);
     expect(body.topGuests[0]).toMatchObject({
       city: "Seattle",

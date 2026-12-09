@@ -405,7 +405,10 @@ describe("AdminDashboard", () => {
       {
         method: "GET",
         match: "/api/admin/videos/guest-watches",
-        respond: { totals: { totalWatches: 0, uniqueGuests: 0, uniqueVideos: 0 }, topGuests: [] },
+        respond: {
+          totals: { totalWatches: 0, uniqueGuests: 0, uniqueVideos: 0, totalWatchSeconds: 0 },
+          topGuests: [],
+        },
       },
       {
         method: "GET",

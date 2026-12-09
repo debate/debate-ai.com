@@ -11,6 +11,7 @@ import {
   reportVideoWatchProgress,
   type VideoWatchProgressDetail,
 } from "@debate-ai/webview/lib/analytics/amplitude/video-watch"
+import { reportGuestVideoWatch } from "@debate-ai/webview/lib/videos/guest-watch-beacon"
 import { VIDEO_WATCH_PROGRESS_EVENT } from "@debate-ai/videos"
 
 /**
@@ -108,6 +109,8 @@ export function Amplitude() {
 
   // Guests and signed-in users: watch-history writes emit this event from
   // `@debate-ai/videos`; we turn them into Amplitude milestones + hour buckets.
+  // Guests also beacon watch-time deltas to `/api/videos/watch-beacon` so Admin
+  // → Users can show hours watched (opens alone are not enough).
   useEffect(() => {
     if (!ready || isLoading) return
     const isGuest = !userId || isAnonymous
@@ -115,10 +118,13 @@ export function Amplitude() {
       const detail = (event as CustomEvent<VideoWatchProgressDetail>).detail
       if (!detail?.videoId) return
       try {
-        reportVideoWatchProgress(amplitude, detail, {
+        const result = reportVideoWatchProgress(amplitude, detail, {
           isGuest,
           viewerKey: userId && !isAnonymous ? `user:${userId}` : undefined,
         })
+        if (isGuest && result.watchedSeconds > 0) {
+          reportGuestVideoWatch(detail.videoId, result.watchedSeconds)
+        }
       } catch (error) {
         console.error("[amplitude] video watch progress failed", error)
       }
