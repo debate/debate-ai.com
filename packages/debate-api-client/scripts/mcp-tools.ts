@@ -1,7 +1,7 @@
 /**
  * Builds the MCP tool manifest (`mcp-tools.json`) from `debate-openapi.yml`.
  *
- * api2ai (https://www.npmjs.com/package/api2ai) does the OpenAPI → MCP tool
+ * api2ai (https://www.npmx.dev/package/api2ai) does the OpenAPI → MCP tool
  * extraction: one tool per operation, named after its `operationId`, with the
  * same `executionParameters` / `requestBody` calling convention its generated
  * mcp-use servers use. Its generated server is a standalone Node process, which
