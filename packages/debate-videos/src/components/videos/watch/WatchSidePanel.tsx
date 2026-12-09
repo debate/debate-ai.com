@@ -13,16 +13,19 @@
  *      each. It opens first when present.
  *      When it is there, its speech tabs are the top bar: the strip above it
  *      shows only when the video also has documents, analysis or host tabs.
- *   1. **LLM summary** — for a video with no speeches (a lecture), an AI
+ *   1. **Live flow** — for every round: the same red/blue mind map as the
+ *      Flow chart modal (last-four-speeches prompt), with bubbles appearing
+ *      as the video reaches each speech's time (see {@link WatchLiveFlowPanel}).
+ *   2. **LLM summary** — for a video with no speeches (a lecture), an AI
  *      outline of the whole caption track, the default tab. The first viewer
  *      to open it writes it and it is shared for everyone after
  *      (see {@link WatchLectureSummary}).
- *   2. **Captions** — the synced cues, unchanged, right after the LLM
+ *   3. **Captions** — the synced cues, unchanged, right after the LLM
  *      summary. A round shows them as its "Live captions" view instead, so
  *      they get no tab of their own there.
- *   3. **Speeches / Summary** — the long-form documents: the round typed up
+ *   4. **Speeches / Summary** — the long-form documents: the round typed up
  *      speech by speech, and the AI summary of it.
- *   4. **Analysis** — the videos an editor has tied to this one.
+ *   5. **Analysis** — the videos an editor has tied to this one.
  *
  * A host can add its own tabs ahead of these ({@link WatchSideTab}) — the app
  * mounts a featured round's speech docs this way, since this package can't
@@ -47,6 +50,7 @@ import { WatchDocumentPanel } from "./WatchDocumentPanel"
 import { WatchAnalysisPanel, type LinkedVideo } from "./WatchAnalysisPanel"
 import { readSpeechRoute } from "../../../lib/speech-url"
 import { WatchRoundPanel, type SpeechDetectionControl, type SpeechFocusRequest } from "./WatchRoundPanel"
+import { WatchLiveFlowPanel } from "./WatchLiveFlowPanel"
 import { buildRoundSpeeches, type RoundSpeech } from "../../../lib/round-speeches"
 import type { RoundContext } from "../../../lib/speech-outcomes"
 import {
@@ -143,6 +147,8 @@ export function WatchSidePanel({
     const list: PanelTab[] = extraTabs.map(({ id, label, hint }) => ({ id: `extra:${id}`, label, hint }))
     if (speeches.length > 0) {
       list.push({ id: "round", label: "By speech", hint: `${speeches.filter((speech) => speech.isSpeech).length} speeches` })
+      // Same video id the Flow chart button uses — Live flow reuses that chart path.
+      if (videoId ?? documents[0]?.videoId) list.push({ id: "live-flow", label: "Live flow" })
     }
     // A lecture (no speeches) leads with its LLM summary of the captions.
     if (hasCaptions && speeches.length === 0 && lectureVideoId) {
@@ -166,7 +172,7 @@ export function WatchSidePanel({
       list.push({ id: "analysis", label: "Analysis", hint: `${links.length} video${links.length === 1 ? "" : "s"}` })
     }
     return list
-  }, [extraTabs, speeches.length, hasCaptions, lectureVideoId, sentences.length, ordered, links.length])
+  }, [extraTabs, speeches, hasCaptions, lectureVideoId, videoId, documents, sentences.length, ordered, links.length])
 
   const [activeId, setActiveId] = useState<string | null>(null)
   // Starts on, then picks up the stored choice after mount so the server
@@ -259,6 +265,16 @@ export function WatchSidePanel({
           detection={speechDetection}
           routeHref={routeHref}
           captions={hasCaptions ? { sentences, loading: captionsLoading } : undefined}
+        />
+      )}
+
+      {active === "live-flow" && (videoId ?? documents[0]?.videoId) && (
+        <WatchLiveFlowPanel
+          videoId={(videoId ?? documents[0]?.videoId) as string}
+          videoTitle={videoTitle}
+          speeches={speeches}
+          currentTime={currentTime}
+          round={round}
         />
       )}
 

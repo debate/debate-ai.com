@@ -205,8 +205,132 @@ export interface FlowChartSpeechColumn {
 }
 
 /** A speech label reduced for matching: `1nc`, `2ar`. */
-function speechMatchKey(label: string): string {
+export function speechMatchKey(label: string): string {
   return label.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+/** Fallback length for the last timed speech when nothing marks its end. */
+const LIVE_FLOW_FALLBACK_SPEECH_SECONDS = 360;
+
+/**
+ * When a speech's arguments stop appearing on the live flow: its own end, else
+ * the next timed speech's start, else a few minutes after its start so the
+ * last speech of the round still spreads its bubbles across time.
+ */
+export function speechFlowWindowEnd(
+  speeches: ReadonlyArray<Pick<RoundSpeech, "startSeconds" | "endSeconds">>,
+  index: number,
+): number | null {
+  const speech = speeches[index];
+  const start = speech?.startSeconds;
+  if (start === null || start === undefined) return null;
+  const own = speech.endSeconds;
+  if (own != null && own > start) return own;
+  for (let i = index + 1; i < speeches.length; i++) {
+    const next = speeches[i].startSeconds;
+    if (next !== null && next > start) return next;
+  }
+  return start + LIVE_FLOW_FALLBACK_SPEECH_SECONDS;
+}
+
+/**
+ * The second each bubble first appears on the live flow, synced to the round's
+ * speech starts. Top-level arguments of a speech are spread evenly across that
+ * speech's window (so a 2AC addon around minute two lands near then); sub-bubbles
+ * follow their parent a beat later. Bubbles with no matching timed speech stay
+ * at 0 so an untimed round still shows the whole chart.
+ */
+export function flowNodeRevealSeconds(
+  chart: DebateFlowChart,
+  speeches: ReadonlyArray<Pick<RoundSpeech, "label" | "startSeconds" | "endSeconds">>,
+): Map<string, number> {
+  const windows = new Map<string, { start: number; end: number }>();
+  speeches.forEach((speech, index) => {
+    const start = speech.startSeconds;
+    if (start === null) return;
+    const key = speechMatchKey(speech.label);
+    if (!key || windows.has(key)) return;
+    const end = speechFlowWindowEnd(speeches, index);
+    if (end === null || end <= start) return;
+    windows.set(key, { start, end });
+  });
+
+  const bySpeech = new Map<string, FlowChartNode[]>();
+  const untimed: FlowChartNode[] = [];
+  for (const node of chart.nodes) {
+    if (node.parent) continue;
+    const key = node.speech ? speechMatchKey(node.speech) : "";
+    if (key && windows.has(key)) {
+      bySpeech.set(key, [...(bySpeech.get(key) ?? []), node]);
+    } else {
+      untimed.push(node);
+    }
+  }
+
+  const reveal = new Map<string, number>();
+  for (const node of untimed) reveal.set(node.id, 0);
+
+  for (const [key, mains] of bySpeech) {
+    const window = windows.get(key);
+    if (!window) continue;
+    const span = window.end - window.start;
+    const count = Math.max(mains.length, 1);
+    mains.forEach((node, index) => {
+      // Midpoint of each equal slice: argument 0 of a 3-arg speech at 1/6, 3/6, 5/6.
+      const at = window.start + ((index + 0.5) / count) * span;
+      reveal.set(node.id, at);
+    });
+  }
+
+  const children = new Map<string, FlowChartNode[]>();
+  for (const node of chart.nodes) {
+    if (!node.parent) continue;
+    children.set(node.parent, [...(children.get(node.parent) ?? []), node]);
+  }
+  const placeChildren = (parentId: string, parentAt: number) => {
+    const kids = children.get(parentId) ?? [];
+    kids.forEach((child, index) => {
+      // A warrant trails its argument by a small beat so the addon itself lands first.
+      const at = parentAt + 2 + index * 1.5;
+      if (!reveal.has(child.id) || (reveal.get(child.id) as number) > at) reveal.set(child.id, at);
+      placeChildren(child.id, at);
+    });
+  };
+  for (const node of chart.nodes) {
+    if (node.parent) continue;
+    placeChildren(node.id, reveal.get(node.id) ?? 0);
+  }
+  return reveal;
+}
+
+/**
+ * The chart as it looks at `currentTime` on the live flow: only bubbles whose
+ * reveal time has arrived, plus links between two visible bubbles. When no
+ * speech is timed, the full chart is returned so the tab is still useful.
+ */
+export function sliceFlowChartAtTime(
+  chart: DebateFlowChart,
+  speeches: ReadonlyArray<Pick<RoundSpeech, "label" | "startSeconds" | "endSeconds">>,
+  currentTime: number,
+): DebateFlowChart {
+  const timed = speeches.some((speech) => speech.startSeconds !== null);
+  if (!timed) return chart;
+  const reveal = flowNodeRevealSeconds(chart, speeches);
+  const byId = new Map(chart.nodes.map((node) => [node.id, node]));
+  const visibleNow = (node: FlowChartNode, hops = 0): boolean => {
+    if (hops > MAX_FLOW_CHART_NODES) return false;
+    const at = reveal.get(node.id);
+    if (at === undefined || at > currentTime) return false;
+    if (!node.parent) return true;
+    const parent = byId.get(node.parent);
+    return parent ? visibleNow(parent, hops + 1) : false;
+  };
+  const nodes = chart.nodes.filter((node) => visibleNow(node));
+  const ids = new Set(nodes.map((node) => node.id));
+  const links = chart.links.filter((link) => ids.has(link.source) && ids.has(link.target));
+  const lastReveal = reveal.size > 0 ? Math.max(...reveal.values()) : 0;
+  const summary = currentTime >= lastReveal ? chart.summary : undefined;
+  return { ...(summary ? { summary } : {}), nodes, links };
 }
 
 /**
