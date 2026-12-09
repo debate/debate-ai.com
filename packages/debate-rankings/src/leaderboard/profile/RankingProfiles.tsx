@@ -2,7 +2,7 @@
  * @fileoverview Team and school profile pages opened from the Team Rankings
  * table. A team profile shows its ranking stats in every division it is
  * ranked in; a school profile aggregates all of that school's ranked entries.
- * Both list the library videos matching the team or school below the stats,
+ * Both list the library round videos matching the team or school below the stats,
  * carry a Follow button in the header, and (for teams) header buttons that
  * open the matchup simulator and, when the host supplies
  * {@link ProfileTeamMarketsProvider}, related prediction markets in modals.
@@ -29,6 +29,7 @@ import {
   findSchoolDivisionEntries,
   findSchoolEntries,
   findTeamEntries,
+  formatNationalTopPercent,
   canonicalSchoolHandle,
   profileHandleKind,
   schoolDivisionRadarData,
@@ -64,6 +65,7 @@ import { TeamLabel } from "../team-label/TeamLabel"
 import { TeamRadarChart } from "./TeamRadarChart"
 import { ProfileTeamActions } from "./ProfileTeamActions"
 import { FollowButton } from "./FollowButton"
+import { SchoolMessageButton } from "./SchoolMessageButton"
 import { EloSparkline, eloLookupKey, useEloHistory, type EloHistoryRequest } from "./EloSparkline"
 import { eloTeamKey } from "../eloHistory"
 import { fetchSchoolDirectoryEntry, type SchoolDirectoryEntry } from "../../schools/school-directory"
@@ -104,6 +106,7 @@ function SchoolMascot({ school, className = "h-[230px] w-auto" }: { school: stri
 }
 
 const rating = formatSiteRating
+/** Win rates and other whole percents (aff/neg, elim). */
 const percent = (n: number | null) => (n === null ? "—" : `${Math.round(n)}%`)
 
 /** One labelled number tile. */
@@ -386,7 +389,10 @@ function TeamRecordCard({
           }
         />
         <RecordStat label={`Rank of ${fieldSize}`} value={`#${entry.rank}`} />
-        <RecordStat label="Rank Nationally" value={topPercent === null ? "—" : `Top ${percent(Math.max(topPercent, 0.1))}`} />
+        <RecordStat
+          label="Rank Nationally"
+          value={topPercent === null ? "—" : `Top ${formatNationalTopPercent(topPercent)}`}
+        />
       </StatBand>
       {/* The monthly snapshots' line; hidden until the team has a saved month. */}
       {monthly && (
@@ -621,14 +627,17 @@ export function SchoolProfilePage({
           <SchoolMascot school={pastName} className={MASCOT_CLASS} />
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-semibold text-foreground">{pastName}</h1>
-            <SchoolInfoSection school={pastName} saved={savedLocation} college={knownLevels.college && !knownLevels.highSchool} className="mt-1" />
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5" data-school-header-row>
+              <SchoolInfoSection school={pastName} saved={savedLocation} college={knownLevels.college && !knownLevels.highSchool} />
+              <FollowButton kind="school" slug={slug} name={pastName} inline />
+              <SchoolMessageButton slug={slug} name={pastName} />
+            </div>
             <p className="text-sm text-muted-foreground">
               {seasons ? `${seasons} · not in this season's rankings` : "No ranked entries yet"}
             </p>
             {aliases.length > 0 && (
               <p className="text-xs text-muted-foreground">Also listed as {aliases.join(", ")}</p>
             )}
-            <FollowButton kind="school" slug={slug} name={pastName} />
             {knownLevels.college && <ProfileProgramStrengthHeadline school={pastName} className="mt-4" />}
             {knownLevels.college && <ProfileNdtHeadline school={pastName} className="mt-4" />}
           </div>
@@ -671,40 +680,39 @@ export function SchoolProfilePage({
               <h1 className={schoolLogo ? "sr-only" : "text-2xl font-semibold text-foreground"}>
                 {summary.school}
               </h1>
-              {/* The info pill sits in line with the division (format) list under the logo. */}
+              {/* Meta row: divisions, location/type/site, then Follow and Message. */}
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5" data-school-header-row>
                 <p className="text-sm text-muted-foreground">
                   {summary.divisions.map((d) => d.datasetLabel).join(" · ")}
                 </p>
                 <SchoolInfoSection school={summary.school} saved={savedLocation} college={levels.college && !levels.highSchool} />
+                <FollowButton kind="school" slug={schoolHandle(summary.school)} name={summary.school} inline />
+                <SchoolMessageButton slug={schoolHandle(summary.school)} name={summary.school} />
               </div>
-              <FollowButton kind="school" slug={schoolHandle(summary.school)} name={summary.school} />
 
-              <div className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-5" data-testid="school-stat-tiles">
-                <Stat label="Ranked entries" value={summary.teams} />
-                {summary.divisions.map((d) => (
-                  <Stat
-                    key={d.datasetId}
-                    label={`Best rank · ${d.datasetLabel}`}
-                    value={
-                      <>
-                        {d.bestRank}
-                        <span className="text-sm font-normal text-muted-foreground"> / {d.fieldSize}</span>
-                      </>
-                    }
-                  />
-                ))}
-                <Stat
-                  label="Avg. adj. rating"
-                  value={summary.averageAdjustedRating === null ? "—" : rating(summary.averageAdjustedRating)}
-                />
-                <Stat label="Total matches" value={summary.totalMatches} />
-                {levels.highSchool && <AcademicsRankStat school={summary.school} state={schoolInfo(summary.school, savedLocation).state} />}
-                {levels.college && !levels.highSchool && <CollegeAcademicsRankStat school={summary.school} />}
-                {levels.highSchool && <SchoolStrengthTiles school={summary.school} entries={entries} />}
+              {/* Header stats match the mascot height; overflow scrolls instead of stretching the row. */}
+              <div className="mt-2 max-h-[200px] space-y-1.5 overflow-y-auto sm:max-h-[250px]" data-testid="school-header-stats">
+                <div className="grid grid-cols-2 content-start gap-1 sm:grid-cols-3 lg:grid-cols-4" data-testid="school-stat-tiles">
+                  <Stat label="Ranked entries" value={summary.teams} />
+                  {summary.divisions.map((d) => (
+                    <Stat
+                      key={d.datasetId}
+                      label={`Best · ${d.datasetLabel}`}
+                      value={
+                        <>
+                          {d.bestRank}
+                          <span className="text-xs font-normal text-muted-foreground"> / {d.fieldSize}</span>
+                        </>
+                      }
+                    />
+                  ))}
+                  {levels.highSchool && <AcademicsRankStat school={summary.school} state={schoolInfo(summary.school, savedLocation).state} />}
+                  {levels.college && !levels.highSchool && <CollegeAcademicsRankStat school={summary.school} />}
+                  {levels.highSchool && <SchoolStrengthTiles school={summary.school} entries={entries} />}
+                </div>
+                {levels.college && <ProfileProgramStrengthHeadline school={summary.school} />}
+                {levels.college && <ProfileNdtHeadline school={summary.school} />}
               </div>
-              {levels.college && <ProfileProgramStrengthHeadline school={summary.school} className="mt-4" />}
-              {levels.college && <ProfileNdtHeadline school={summary.school} className="mt-4" />}
             </div>
           </header>
           {ownerPanel}
@@ -811,19 +819,12 @@ function CollegeAcademicsRankStat({ school }: { school: string }) {
   const ranked = findUsNewsCollegeRank(schoolHandle(school))
   if (!ranked) return null
   return (
-    <span title={`${ranked.name}\n#${ranked.rank} in the ${USNEWS_COLLEGE_ACADEMICS_SOURCE.label}`}>
-      <Stat
-        label="Academics rank"
-        value={
-          <>
-            #{ranked.rank}
-            <span className="block text-xs font-normal text-muted-foreground" data-academics-source>
-              U.S. News 2027
-            </span>
-          </>
-        }
-      />
-    </span>
+    <StatTile
+      label="Academics"
+      title={`${ranked.name}\n#${ranked.rank} in the ${USNEWS_COLLEGE_ACADEMICS_SOURCE.label}`}
+      note="U.S. News 2027"
+      value={<span data-academics-source>#{ranked.rank}</span>}
+    />
   )
 }
 
@@ -844,23 +845,23 @@ function AcademicsRankStat({ school, state }: { school: string; state?: string |
       ].join("\n")
     : "Not in the top 200 of the 2027 Best High Schools in America"
   return (
-    <span title={title}>
-      <Stat
-        label="Academics rank"
-        value={
-          top ? (
-            <>
-              #{top.position}
-              <span className="text-sm font-normal text-muted-foreground"> / 200</span>
-              <span className="block text-xs font-normal text-muted-foreground" data-academics-state>
-                #{top.stateRank} in {top.state}
-              </span>
-            </>
-          ) : (
-            "—"
-          )
-        }
-      />
-    </span>
+    <StatTile
+      label="Academics"
+      title={title}
+      note={top ? `#${top.stateRank} in ${top.state}` : undefined}
+      value={
+        top ? (
+          <>
+            #{top.position}
+            <span className="text-xs font-normal text-muted-foreground"> / 200</span>
+            <span className="sr-only" data-academics-state>
+              #{top.stateRank} in {top.state}
+            </span>
+          </>
+        ) : (
+          "—"
+        )
+      }
+    />
   )
 }

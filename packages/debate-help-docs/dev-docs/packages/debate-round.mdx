@@ -131,9 +131,8 @@ if the flow is saved again.
 `PreRoundBriefingsPanel`'s pairing schedule (`hooks/useRoundPairings.ts`,
 synced to `saved_round_pairings` with the pairing's `roundId` as `client_id`)
 reads a `?pairing=<roundId>` param (`ROUND_PAIRING_LINK_PARAM`,
-`buildRoundPairingOpenHref` in `state/savedRoundPairings.ts`). Settings → More
-saved work → Briefings → **Manage** links each row there
-(`sqlToolItemHref` in the app's `lib/saved-data/saved-sql-tool-items.ts`
+`buildRoundPairingOpenHref` in `state/savedRoundPairings.ts`). `GET /api/settings/saved-data/more/<key>`
+links each row there (`sqlToolItemHref` in the app's `lib/saved-data/saved-sql-tool-items.ts`
 builds the same URL). `hooks/useLinkedItem.ts` — a copy of the practice
 package's hook — trims the id, outlines the matching row (`aria-current`,
 `data-linked`) and scrolls it into view once, also when the row only arrives
@@ -154,8 +153,39 @@ offline, it says the account couldn't be checked. `settled` defaults to
 `true`, for a list with no account merge. Tests: the "while the account merge
 runs" cases in both deep-link test files and `test/useStrategyRecommendations.hook.test.ts`.
 
-Known gaps: the briefing cards themselves (`preRoundBriefings`, synced as a
-tool-record collection) have no per-card link.
+## Briefing card deep links
+
+The saved briefing cards (`preRoundBriefings`, a tool-record collection keyed
+by `roundId`) read a `?briefing=<roundId>` param
+(`PRE_ROUND_BRIEFING_LINK_PARAM`, `buildPreRoundBriefingOpenHref` in
+`state/preRoundBriefingLinks.ts`, re-exported by `state/preRoundBriefings.ts`).
+The links module has no browser access, so the app's server-side saved-data
+list imports it: `LINKED_RECORD_COLLECTIONS.preRoundBriefings` in
+`lib/saved-data/saved-tool-record-items.ts` links each row to its card, with
+the same round-id checks as a flow summary. The card is outlined, marked
+`aria-current` / `data-linked` and scrolled into view through
+`useLinkedItem`.
+
+Briefings have no account merge of their own, so `settled` comes from the
+shared tool-record pull: `hooks/useToolRecordPullStatus.ts` (a copy of the
+practice package's hook) reads `preRoundBriefings`' status from
+`account-sync/tool-record-pull-state`. While it is `pending` the note says
+`Looking for round <id>'s briefing in your account…`; afterwards it says the
+briefing isn't on this device or in the account (`checked`) or that the
+account couldn't be checked (`unchecked`: signed out, offline, or no sync
+mounted). A briefing the pull brings in shows up through the in-tab
+`storage` event `writeLocalToolRecords` fires, which the panel already
+listens for.
+
+Each card has **Copy link**: it writes `location.origin` plus the deep link
+with `navigator.clipboard.writeText` and confirms under that card
+(`role="status"`). With no Clipboard API, or when it refuses, the card shows
+the URL in a `role="alert"` line instead. Tests:
+`test/PreRoundBriefingsPanel.briefing-link.test.tsx`.
+
+Known gaps: the link opens the card on the user's own devices only; a
+teammate opening it sees the "not here" note, since briefings aren't shared
+between accounts.
 
 ## Strategy history deep links
 
@@ -163,8 +193,8 @@ tool-record collection) have no per-card link.
 synced to `saved_strategy_recommendations` with the recommendation's `id` as
 `client_id`) reads a `?strategy=<id>` param the same way
 (`STRATEGY_RECOMMENDATION_LINK_PARAM`, `buildStrategyRecommendationOpenHref` in
-`state/savedStrategyRecommendations.ts`, `hooks/useLinkedItem.ts`). Settings →
-More saved work → Strategies → **Manage** links each row there. The linked
+`state/savedStrategyRecommendations.ts`, `hooks/useLinkedItem.ts`). `GET /api/settings/saved-data/more/<key>`
+links each row there. The linked
 card is outlined (`aria-current`, `data-linked`) and scrolled into view once;
 an id with no card shows a `role="status"` note. Tests:
 `test/StrategyPanel.deep-link.test.tsx`.
@@ -199,8 +229,30 @@ shared signed-out file pool. The item keeps the menu open while saving
 `test/FlowToolsMenu.open-doc.test.tsx`, and the app's
 `lib/api/__tests__/document-require-account-route.test.ts`.
 
-Known gaps: every click makes a new file (the flow doesn't remember the doc it
-was saved as). The doc is a one-way copy; edits don't flow back to the flow.
+A save links the flow to its file: `round/flow-doc-link.ts`
+(`storeFlowSavedDoc`) sets `Flow.savedDocId` in the store and in the
+on-device bulk copy, and waits on `settleBulkWrites()` (from
+`@debate-ai/research-evidence`'s `account-sync/bulk-storage`) before the menu
+navigates, so the full-page load can't drop it. The id rides in the flow
+itself, so the account's `saved_flows` blob gets it with the flow's next save
+(auto-save, Flow History); no schema change. `readFlowSavedDocId` ignores a
+value that isn't a positive safe integer. A linked flow shows **Open saved
+doc** and **Save new copy** in place of **Open flow as doc**. **Open saved
+doc** first asks `GET /api/doc/documents/<id>` (`checkFlowDoc`): 404 unlinks
+the flow and says the doc was deleted; 401/403 shows an error and keeps the
+link (the flow may have come from another account, whose owner still has the
+file); a network or server error opens the doc anyway and leaves the editor to
+report. **Save new copy** saves and re-links; a failed save keeps the old
+link. Tests: `test/flow-doc-link.test.ts`, the linked-flow cases in
+`test/FlowToolsMenu.open-doc.test.tsx`, and `settleBulkWrites` in
+`debate-search-evidence/test/account-sync/bulk-storage.test.ts`.
+
+Known gaps: the doc is a one-way copy; edits don't flow back to the flow, and
+**Open saved doc** doesn't refresh the file with later flow edits (that's
+**Save new copy**). The link reaches the account only with the flow's next
+save, so with Flow auto-save off it stays on the device until the flow is
+saved from Flow History. A flow restored from history (`loadFromHistory`) or
+duplicated keeps its source's link.
 Box tags (`argumentType`, `evidenceStatus`) are not written. Responses are
 paragraphs, not an editor table.
 

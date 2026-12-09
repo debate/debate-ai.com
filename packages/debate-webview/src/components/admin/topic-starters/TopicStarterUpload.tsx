@@ -268,7 +268,7 @@ export function TopicStarterUpload({ onImported }: { onImported?: () => void } =
           )}
           <Button onClick={() => void start()} disabled={starting || !caselistSlug || (job !== null && (job.status === "queued" || job.status === "processing"))}>
             {starting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FolderSync className="mr-2 h-4 w-4" />}
-            {starting ? "Uploading…" : job && (job.status === "queued" || job.status === "processing") ? "Syncing…" : "Sync from openCaselist"}
+            {starting ? "Uploading…" : job && (job.status === "queued" || job.status === "processing") ? "Syncing…" : "Sync"}
           </Button>
         </div>
       </div>

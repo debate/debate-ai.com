@@ -247,11 +247,12 @@ describe("ProfileCaselistTeam opponents and seasons", () => {
     expect(text()).toContain("No speech doc disclosed")
   })
 
-  it("opens the opponent's stored speech doc beneath the round", async () => {
+  it("opens the opponent's stored speech doc in the Full debates section when both sides disclosed files", async () => {
     await open(
       base({
         rounds: [
           round(1, {
+            file: { path: "a", name: "own.docx", url: "/f/own.docx" },
             opponentRound: {
               roundId: 9,
               school: "Carrollton",
@@ -267,11 +268,11 @@ describe("ProfileCaselistTeam opponents and seasons", () => {
         ],
       }),
     )
+    expect(view!.container.querySelector('[data-testid="full-debates-section"]')).not.toBeNull()
     fetchMock.mockImplementation(async () => ({ ok: true, json: async () => ({ html: "<p id='opp'>Opp doc</p>" }) }))
     await click(buttonByText("Read"))
     await flush()
     expect(view!.container.querySelector("#opp")?.textContent).toBe("Opp doc")
-    expect(view!.container.querySelectorAll("tbody tr")).toHaveLength(2)
   })
 
   it("switches between synced seasons from the picker", async () => {

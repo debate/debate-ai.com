@@ -10,7 +10,7 @@ What the web UI imports for rankings: the official loader (`loadRankingDataset(i
 College Policy from 2015-16 on and merges the current season's aff/neg win rates from the typed CSV
 loader over `debate-rankings-sync-data`' output (past seasons merge Aff/Neg/Elim rates for the top 100 from
 `data/season-side-win-rates/` when `bun run sync-side-win-rates` has filled them from Tabroom ballots;
-rates are never invented); ratings moved onto the site's 0-10 whole-number scale (`rating-offset.ts`: linear to 9.0, then half as steep, so the 10 cap is twice as hard as the old 9.9, and `rating-balance.ts` holds the aff/neg and partner balance check a team must pass to be rated 10, else it stops at a printed 9; `rating-tier.ts` holds the shared rating badge tiers (diamond "Perfect 10" at 10, gold "Legend" at 9, silver "Top" at 8, plain-text bronze "Elite" at 6–7 with no fill, border or icon) behind `RatingBadge`), plus the
+rates are never invented); ratings moved onto the site's 0-10 scale (`rating-offset.ts`: linear to 9.0, then half as steep, so the 10.0 cap is twice as hard as the old 9.9, and `rating-balance.ts` holds the aff/neg and partner balance check a team must pass to be rated 10.0, else it stops at 9.9; `rating-tier.ts` holds the shared rating badge tiers (diamond "Perfect 10" at 10.0, gold "Legend" 9.0-9.9, silver "Elite" 7.5-8.9, plain-text bronze "Master" 6.0-7.4 with no fill, border or icon) behind `RatingBadge`), plus the
 site-only team-label lookup (`findTeamRanking("Harker LL")` and friends) that matches a round
 video's team to its rankings row, the tournament-entry lookup (`matchTournamentEntry`,
 `rankingDatasetsForEvent`) that `/tournament` pairings and results use to show an entry's
@@ -30,8 +30,11 @@ gaps: touch screens get no hover, so phones don't see the card; labels without a
 The rankings UI lives here too, under its own entry point `@debate-ai/rankings/leaderboard`
 (the root stays React-free for the Worker): the `/practice/rankings` leaderboard, team and school
 profile pages, the matchup simulator, team labels and school logos, follows and "my ranked
-teams". Profile pages get their Videos section from the host through `ProfileVideosProvider`
-(the grid itself is `ProfileVideos` in `debate-videos`, which depends on this package). Also owns
+teams". Profile pages get their Round videos section from the host through `ProfileVideosProvider`
+(the grid itself is `ProfileVideos` in `debate-videos`, which depends on this package).
+Team caselist (`ProfileCaselistTeam`) puts metric tiles and a **Full debates** block
+(paired Aff+Neg where both sides have speech docs — same rule as server
+`isOpenFullDebate`) above the standard one-side disclosure table. Also owns
 what used to be `debate-data-sync`'s rankings half: the ranking/results sync scripts
 (`src/sync/`, including `OpponentTeamProfile`), the qualification and tournament-results
 stores (`src/state/`), the topic formatters (`src/topics/`) and the bundled topics, champions,
@@ -44,7 +47,7 @@ through `mergeTournamentResults` (by `id`; a result is logged or removed, never 
 browser's copy wins), adopts the account's extra results with `replaceTournamentResults`, uploads the
 browser's unsynced ones, and pushes each log, import and remove to the account when signed in. It
 takes the `?result=` highlight as a prop (`highlightId`), so the package stays free of
-`next/navigation`; `buildTournamentResultOpenHref` is the link Settings' "More saved work" uses.
+`next/navigation`; `buildTournamentResultOpenHref` is the link `GET /api/settings/saved-data/more/<key>` returns for each result.
 Known gaps: no custom points-table or qualification-cutoff editor on the page (it scores with the
 saved table or the default), and team ids are free text, not linked to ranked teams.
 

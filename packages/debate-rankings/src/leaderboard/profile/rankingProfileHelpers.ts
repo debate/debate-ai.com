@@ -495,8 +495,36 @@ export interface TeamRadarPoint {
   display: string;
 }
 
+/**
+ * Integer (or em dash) to print under a radar axis label, taken from
+ * {@link TeamRadarPoint.display}: rank `#3 of 11` → `3`, `80%` → `80`,
+ * `30 of 40 max` → `30`, a plain number such as a rating or match count →
+ * rounded, and `no rounds` / `—` → `—`.
+ */
+export function radarAxisInteger(display: string): string {
+  if (display === "no rounds" || display === "—") return "—";
+  const rank = /^#(\d+)\b/.exec(display);
+  if (rank) return rank[1]!;
+  const percent = /^(-?[\d.]+)%$/.exec(display);
+  if (percent) return String(Math.round(Number(percent[1])));
+  const ofMax = /^(\d+)\s+of\s/.exec(display);
+  if (ofMax) return ofMax[1]!;
+  const plain = Number(display);
+  if (Number.isFinite(plain)) return String(Math.round(plain));
+  return "—";
+}
+
 const radarPercent = (n: number | null) =>
   n === null ? "no rounds" : `${Math.round(n)}%`;
+
+/**
+ * Rank Nationally "Top X%" label: one decimal when ≤ 1% (floored at 0.1% so
+ * elite ranks never print `Top 0%`), whole number when above 1%.
+ */
+export function formatNationalTopPercent(n: number): string {
+  const shown = Math.max(n, 0.1);
+  return shown <= 1 ? `${shown.toFixed(1)}%` : `${Math.round(shown)}%`;
+}
 
 /**
  * The six spokes of a team's radar chart, each scaled to 0–100 so they share

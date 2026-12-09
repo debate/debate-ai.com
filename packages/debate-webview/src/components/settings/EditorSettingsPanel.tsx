@@ -67,7 +67,7 @@ const TAB_ALIASES: Record<string, { tab: TabId; anchor: string }> = {
 // changes, to keep it apart from the site's General tab.
 const EDITOR_PREFS_LABEL = "Editor prefs"
 // The recording release (publish or not, audio only, how the viewer is
-// credited), the privacy policy link and data deletion requests
+// credited), the privacy policy link, data downloads and deletion requests
 // (`PrivacySettingsSection`).
 const PRIVACY_TAB = "privacy"
 /** Email unsubscribe and OS/browser push (`NotificationsSettingsSection`). */
@@ -476,7 +476,7 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
           ) : active === NOTIFICATIONS_TAB ? (
             <NotificationsSettingsSection signedIn={Boolean(user)} />
           ) : active === PRIVACY_TAB ? (
-            <PrivacySettingsSection accountName={user?.name ?? null} />
+            <PrivacySettingsSection accountName={user?.name ?? null} signedIn={Boolean(user)} />
           ) : active === SOUND_SPEECH_TAB ? (
             <>
               <SoundEffectsSection />

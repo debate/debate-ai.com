@@ -2,8 +2,9 @@
 /**
  * @fileoverview `/videos/favorites?playlist=<id>` — the link that opens one
  * playlist on My Playlists, private ones included. Pins how a query value
- * resolves to a playlist and that the page applies it once, only on My
- * Playlists, and waits for a playlist that has not synced to this device yet.
+ * resolves to a playlist and that the page applies it on My Playlists, waits
+ * for a playlist that has not synced to this device yet, and writes later
+ * dropdown picks back into the URL so a reload restores them.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -77,17 +78,32 @@ describe("usePlaylistFromQuery", () => {
   }
 
   function options(overrides: Partial<PlaylistFromQueryOptions> = {}): PlaylistFromQueryOptions {
-    return { raw: "pl_private", enabled: true, userPlaylists: MINE, select: vi.fn(), onApplied: vi.fn(), ...overrides };
+    return {
+      raw: "pl_private",
+      enabled: true,
+      selectedId: FAVORITES_PLAYLIST_ID,
+      userPlaylists: MINE,
+      select: vi.fn(),
+      writeUrl: vi.fn(),
+      ...overrides,
+    };
   }
 
-  it("selects the linked playlist and asks for the parameter to be dropped", async () => {
+  it("selects the linked playlist and leaves the URL alone when it already matches after select", async () => {
     const opts = options();
     mounted = await mount(<Probe {...opts} />);
     expect(opts.select).toHaveBeenCalledExactlyOnceWith("pl_private");
-    expect(opts.onApplied).toHaveBeenCalledOnce();
+    expect(opts.writeUrl).not.toHaveBeenCalled();
   });
 
-  it("applies a link once, so later re-renders leave the user's pick alone", async () => {
+  it("does not rewrite the URL when the linked playlist is already selected", async () => {
+    const opts = options({ selectedId: "pl_private" });
+    mounted = await mount(<Probe {...opts} />);
+    expect(opts.select).not.toHaveBeenCalled();
+    expect(opts.writeUrl).not.toHaveBeenCalled();
+  });
+
+  it("applies a link once, so later re-renders leave the user's pick alone until it changes", async () => {
     const opts = options();
     mounted = await mount(<Probe {...opts} />);
     await mounted.rerender(<Probe {...opts} userPlaylists={[...MINE]} />);
@@ -106,24 +122,34 @@ describe("usePlaylistFromQuery", () => {
     const opts = options({ raw: "pl_new", userPlaylists: MINE });
     mounted = await mount(<Probe {...opts} />);
     expect(opts.select).not.toHaveBeenCalled();
-    expect(opts.onApplied).not.toHaveBeenCalled();
+    expect(opts.writeUrl).not.toHaveBeenCalled();
 
     await mounted.rerender(<Probe {...opts} userPlaylists={[...MINE, playlist("pl_new")]} />);
     expect(opts.select).toHaveBeenCalledExactlyOnceWith("pl_new");
-    expect(opts.onApplied).toHaveBeenCalledOnce();
+    expect(opts.writeUrl).not.toHaveBeenCalled();
   });
 
-  it("ignores a URL without the parameter", async () => {
-    const opts = options({ raw: null });
+  it("writes the current selection when the URL has no playlist parameter", async () => {
+    const opts = options({ raw: null, selectedId: "pl_private" });
     mounted = await mount(<Probe {...opts} />);
     expect(opts.select).not.toHaveBeenCalled();
-    expect(opts.onApplied).not.toHaveBeenCalled();
+    expect(opts.writeUrl).toHaveBeenCalledExactlyOnceWith("pl_private");
+  });
+
+  it("writes a later dropdown pick into the URL after the link has been applied", async () => {
+    const opts = options({ selectedId: "pl_private" });
+    mounted = await mount(<Probe {...opts} />);
+    expect(opts.writeUrl).not.toHaveBeenCalled();
+
+    await mounted.rerender(<Probe {...opts} selectedId={PREMADE_ID} />);
+    expect(opts.select).not.toHaveBeenCalled();
+    expect(opts.writeUrl).toHaveBeenCalledExactlyOnceWith(PREMADE_ID);
   });
 
   it("applies a second, different link", async () => {
-    const opts = options();
+    const opts = options({ selectedId: "pl_private" });
     mounted = await mount(<Probe {...opts} />);
     await mounted.rerender(<Probe {...opts} raw={PREMADE_ID} />);
-    expect(opts.select).toHaveBeenNthCalledWith(2, PREMADE_ID);
+    expect(opts.select).toHaveBeenCalledExactlyOnceWith(PREMADE_ID);
   });
 });

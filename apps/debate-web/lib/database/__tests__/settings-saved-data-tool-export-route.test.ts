@@ -2,7 +2,9 @@
  * @fileoverview `GET /api/settings/saved-data?export=tool&collection=<key>`
  * (export one tool's synced data) against a real SQLite database: sign-in
  * required, unknown keys rejected, only the caller's records of that one
- * collection in the file, and the file restores through `POST`.
+ * collection in the file, and the file restores through `POST`. Repeated
+ * `collection` params (a tool page's header download for a tool that owns
+ * several) give one file with a list per key, named by `name`.
  */
 
 import { drizzle } from "drizzle-orm/libsql";
@@ -70,5 +72,23 @@ describe("GET /api/settings/saved-data?export=tool", () => {
     expect(res.status).toBe(200);
     expect((await res.json()).restoredToolRecords).toBe(1);
     expect(await db.select().from(schema.savedToolRecords)).toMatchObject([{ userId: "user-1", collection: "pinnedDebates", clientId: "r1" }]);
+  });
+
+  it("puts several collections in one file, named after the tool, and restores them all", async () => {
+    const res = await GET(
+      new NextRequest("http://localhost/api/settings/saved-data?export=tool&collection=pinnedDebates&collection=flowKeymap&name=Round%20tools"),
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Disposition")).toMatch(/^attachment; filename="toolRecords-round-tools-\d{4}-\d{2}-\d{2}\.json"$/);
+    const body = await res.text();
+    expect(JSON.parse(body).toolRecords).toEqual({ pinnedDebates: [pin("r1")], flowKeymap: [{ id: "next", keys: ["Tab"] }] });
+    await db.delete(schema.savedToolRecords);
+    const restored = await POST(new NextRequest("http://localhost/api/settings/saved-data", { method: "POST", body }));
+    expect((await restored.json()).restoredToolRecords).toBe(2);
+  });
+
+  it("rejects the whole list when any collection is unknown", async () => {
+    const res = await GET(new NextRequest("http://localhost/api/settings/saved-data?export=tool&collection=pinnedDebates&collection=retiredTool"));
+    expect(res.status).toBe(400);
   });
 });

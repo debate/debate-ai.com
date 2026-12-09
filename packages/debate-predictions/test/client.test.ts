@@ -19,7 +19,7 @@ describe("predictions client", () => {
 
   it("fetches the prediction board at the default base path", async () => {
     fetchMock.mockResolvedValueOnce(
-      new Response(JSON.stringify({ wallet: null, markets: [], leaders: [] }), {
+      new Response(JSON.stringify({ wallet: null, markets: [], leaders: [], currency: "play" }), {
         status: 200,
         headers: { "Content-Type": "application/json" },
       }),
@@ -27,6 +27,17 @@ describe("predictions client", () => {
     const board = await fetchPredictionBoard()
     expect(board.markets).toEqual([])
     expect(fetchMock).toHaveBeenCalledWith("/api/predictions", expect.any(Object))
+  })
+
+  it("fetches the real-money board with ?currency=usd", async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ wallet: null, markets: [], leaders: [], currency: "usd" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    )
+    await fetchPredictionBoard("usd")
+    expect(fetchMock).toHaveBeenCalledWith("/api/predictions?currency=usd", expect.any(Object))
   })
 
   it("fetches prediction sources without an event id", async () => {

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /**
  * @fileoverview The team caselist table's "Full round" block (the opponent's
- * side and speech doc under the team's own) and the compact stat tiles.
+ * side and speech doc under the team's own), the Full debates section (both
+ * speech docs, above one-side rows), and the compact stat tiles.
  */
 
 import { act } from "react";
@@ -65,20 +66,23 @@ async function open(data: CaselistTeamPayload) {
 }
 
 describe("opponent rounds in the team caselist", () => {
-  it("shows the opponent's side and speech doc under the team's own file", async () => {
+  it("lists a both-speech-doc round in Full debates with both sides' files", async () => {
     await open(payload(true));
-    const block = view!.container.querySelector('[data-testid="opponent-round"]');
-    expect(block).not.toBeNull();
-    expect(block!.textContent).toContain("Full round");
-    expect(block!.textContent).toContain("Carrollton CD");
-    expect(block!.textContent).toContain("Neg");
-    expect(block!.querySelector('a[href="/@carrollton-cd"]')).not.toBeNull();
-    expect(block!.querySelector('a[aria-label="Download opp.docx"]')).not.toBeNull();
+    const section = view!.container.querySelector('[data-testid="full-debates-section"]');
+    expect(section).not.toBeNull();
+    expect(section!.textContent).toContain("Both speech docs");
+    expect(section!.textContent).toContain("Carrollton CD");
+    expect(section!.textContent).toContain("Neg");
+    expect(section!.querySelector('a[href="/@carrollton-cd"]')).not.toBeNull();
+    expect(section!.querySelector('a[aria-label="Download opp.docx"]')).not.toBeNull();
+    expect(view!.container.querySelector('[data-testid="one-side-caselist-section"] tbody')).toBeNull();
   });
 
-  it("leaves the round alone when the opponent is not synced", async () => {
+  it("leaves the round in the one-side table when the opponent is not synced", async () => {
     await open(payload(false));
+    expect(view!.container.querySelector('[data-testid="full-debates-section"]')).toBeNull();
     expect(view!.container.querySelector('[data-testid="opponent-round"]')).toBeNull();
+    expect(view!.container.querySelector('[data-testid="one-side-caselist-section"] tbody tr')).not.toBeNull();
   });
 });
 
@@ -92,8 +96,11 @@ async function click(element: Element | null | undefined) {
 const fullDebateButton = () =>
   Array.from(view!.container.querySelectorAll("button")).find((button) => button.textContent?.includes("Full debate"));
 
+const fullDebateCardToggle = () =>
+  view!.container.querySelector('[data-testid="full-debate-card"] button[aria-expanded]') as HTMLButtonElement | null;
+
 describe("full debate view", () => {
-  it("flags a round whose both sides are found and opens aff and neg side by side, aff first even when neg is ours", async () => {
+  it("surfaces both-speech-doc rounds above one-side rows and opens aff and neg side by side, aff first even when neg is ours", async () => {
     const data = payload(true);
     data.rounds[0].side = "N";
     data.rounds[0].sideLabel = "Neg";
@@ -107,12 +114,10 @@ describe("full debate view", () => {
       file: { path: "n/opp.docx", name: "opp.docx", url: "/api/caselist-team/file?path=n%2Fopp.docx", stored: true, textUrl: "/text?path=n" },
     });
     await open(data);
-    expect(view!.container.querySelector('[data-testid="opponent-status"]')!.textContent).toBe("Both sides found");
-    expect(view!.container.textContent).toContain("1 round with both sides found.");
-    expect(view!.container.querySelector('[data-testid="full-debate"]')).toBeNull();
-
-    await click(fullDebateButton());
+    expect(view!.container.querySelector('[data-testid="caselist-round-metrics"]')!.textContent).toContain("Full debates");
+    expect(view!.container.textContent).toContain("1 full debate with both speech docs.");
     const debate = view!.container.querySelector('[data-testid="full-debate"]')!;
+    expect(debate).not.toBeNull();
     expect(debate.textContent).toContain("Judge Judge Jo");
     expect(debate.textContent).toContain("their entry names this team");
     const sides = Array.from(debate.querySelectorAll('[data-testid^="debate-side-"]'));
@@ -125,14 +130,16 @@ describe("full debate view", () => {
 
     await click(sides[0].querySelectorAll("button")[0]);
     expect(sides[0].textContent).toContain("No text could be read from this file.");
-    await click(fullDebateButton());
+    await click(fullDebateCardToggle());
     expect(view!.container.querySelector('[data-testid="full-debate"]')).toBeNull();
   });
 
-  it("keeps our side first when it is aff, and shows no-doc and no-report states", async () => {
+  it("keeps a paired round without the opponent's speech doc in the one-side table", async () => {
     const data = payload(true);
     data.rounds[0].opponentRound!.file = null;
     await open(data);
+    expect(view!.container.querySelector('[data-testid="full-debates-section"]')).toBeNull();
+    expect(view!.container.querySelector('[data-testid="opponent-status"]')!.textContent).toBe("Both sides found");
     await click(fullDebateButton());
     const sides = Array.from(view!.container.querySelectorAll('[data-testid^="debate-side-"]')).map((side) => side.getAttribute("data-testid"));
     expect(sides).toEqual(["debate-side-A", "debate-side-N"]);
@@ -166,6 +173,7 @@ describe("full debate view", () => {
     data.rounds[0].opponentStatus = "none";
     await open(data);
     expect(fullDebateButton()).toBeUndefined();
+    expect(view!.container.querySelector('[data-testid="full-debates-section"]')).toBeNull();
     await view!.unmount();
     await open(payload(false));
     expect(fullDebateButton()).toBeUndefined();
@@ -173,12 +181,12 @@ describe("full debate view", () => {
 });
 
 describe("StatTile", () => {
-  it("renders label, value and note in one box", async () => {
+  it("renders label and value, with note folded into the hover title", async () => {
     view = await mount(<StatTile label="Policy · all time" value="#7 of 278" note="285.5 pts" title="since 2011" />);
     const text = view.container.textContent ?? "";
     expect(text).toContain("Policy · all time");
     expect(text).toContain("#7 of 278");
-    expect(text).toContain("285.5 pts");
-    expect(view.container.querySelector("[title='since 2011']")).not.toBeNull();
+    expect(text).not.toContain("285.5 pts");
+    expect(view.container.querySelector("div[title]")?.getAttribute("title")).toBe("since 2011\n285.5 pts");
   });
 });

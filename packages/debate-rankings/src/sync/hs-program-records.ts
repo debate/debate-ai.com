@@ -1,23 +1,25 @@
 /**
  * @fileoverview The national championship results a high school's program
  * strength scores: the Tournament of Champions plus the NDCA, the Cal
- * Invitational (UC Berkeley) and the Glenbrooks, in Policy, Lincoln-Douglas
- * and Public Forum. Each school's TOC record ({@link tocRecordsBySchool})
- * gains its NDCA, Cal and Glenbrooks finishes, so everything that scores
- * program strength from TOC records (school pages' season chart, the
- * all-time and decade ranks, the Elite 8 charts) counts all four alike.
+ * Invitational (UC Berkeley), the Harvard National and the Glenbrooks, in
+ * Policy, Lincoln-Douglas and Public Forum. Each school's TOC record
+ * ({@link tocRecordsBySchool}) gains its NDCA, Cal, Harvard and Glenbrooks
+ * finishes, so everything that scores program strength from TOC records
+ * (school pages' season chart, the all-time and decade ranks, the Elite 8
+ * charts) counts them alike.
  *
  * Results are filed by season, named by the year it ends in, like the TOC
- * (held in April): the NDCA (spring) and the Cal (February) keep their year,
- * and a November Glenbrooks belongs to the next year's season. An NDCA, Cal or
- * Glenbrooks finalist scores as a TOC runner-up; finishes below the
- * semifinals and speaker places past first score nothing, as at the TOC. The
- * Barkley Forum isn't counted here.
+ * (held in April): the NDCA (spring), Cal (February) and Harvard (February)
+ * keep their year, and a November Glenbrooks belongs to the next year's
+ * season. An NDCA, Cal, Harvard or Glenbrooks finalist scores as a TOC
+ * runner-up; finishes below the semifinals and speaker places past first
+ * score nothing, as at the TOC. The Barkley Forum isn't counted here.
  * @module sync/hs-program-records
  */
 
 import { CAL_RESULTS, type CalResult } from "./berkeley-champions"
 import { GLENBROOKS_RESULTS, type GlenbrooksResult } from "./glenbrooks-champions"
+import { HARVARD_RESULTS, type HarvardResult } from "./harvard-champions"
 import { NDCA_HISTORY, ndcaEvent, type NdcaResult } from "./ndca-champions"
 import {
   matchTocSchool,
@@ -32,7 +34,7 @@ import {
 } from "./toc-champions"
 
 /** The championships program strength counts. */
-export type HsProgramTournament = "TOC" | "NDCA" | "Cal" | "Glenbrooks"
+export type HsProgramTournament = "TOC" | "NDCA" | "Cal" | "Harvard" | "Glenbrooks"
 
 /** One scored result, in the TOC's shape, tagged with its tournament. `year` is the season's ending year. */
 export type HsProgramResult = TocResult & { tournament: HsProgramTournament }
@@ -51,10 +53,11 @@ function tocPlace(place: string): TocPlace | null {
   return null
 }
 
-/** NDCA, Cal and Glenbrooks results as scored rows, with the school as the source spells it. */
+/** NDCA, Cal, Harvard and Glenbrooks results as scored rows, with the school as the source spells it. */
 export function otherNationalsResults(
   ndca: readonly NdcaResult[] = NDCA_HISTORY,
   cal: readonly CalResult[] = CAL_RESULTS,
+  harvard: readonly HarvardResult[] = HARVARD_RESULTS,
   glenbrooks: readonly GlenbrooksResult[] = GLENBROOKS_RESULTS,
 ): HsProgramResult[] {
   const rows: HsProgramResult[] = []
@@ -65,6 +68,7 @@ export function otherNationalsResults(
   }
   for (const r of ndca) push("NDCA", r.year, ndcaEvent(r), r.place, r.school, r.competitors)
   for (const r of cal) push("Cal", r.year, r.event, r.place, r.school, r.competitors)
+  for (const r of harvard) push("Harvard", r.year, r.event, r.place, r.school, r.competitors)
   // Held in November: the next year's season.
   for (const r of glenbrooks) push("Glenbrooks", r.year + 1, r.event, r.place, r.school, r.competitors)
   return rows
@@ -87,10 +91,10 @@ function record(school: string, results: HsProgramResult[], base?: TocSchoolReco
 
 /**
  * Every school's program-strength record: each TOC record (its counts stay
- * TOC-only) with its NDCA, Cal and Glenbrooks results added, plus a record for
- * each school with national results but no TOC finish. A row whose school
- * shares a TOC school's name but can't be told apart from it (no state tag
- * among same-named schools) is left out rather than credited to one of them.
+ * TOC-only) with its NDCA, Cal, Harvard and Glenbrooks results added, plus a
+ * record for each school with national results but no TOC finish. A row whose
+ * school shares a TOC school's name but can't be told apart from it (no state
+ * tag among same-named schools) is left out rather than credited to one of them.
  */
 export function hsProgramRecords(
   toc: readonly TocResult[] = TOC_HISTORY,

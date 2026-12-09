@@ -132,7 +132,7 @@ beforeEach(() => {
     if (path.startsWith("/api/rankings/elo-history")) return eloMock(url, init);
     if (path.startsWith("/api/follows")) return followMock(url, init);
     if (path.startsWith("/api/settings")) return Promise.resolve({ ok: false, status: 401, json: async () => ({}) });
-    // The admin-only "Sync from openCaselist" button asks who is viewing: a guest here.
+    // The admin-only "Sync" button asks who is viewing: a guest here.
     if (path.startsWith("/api/admin/")) return adminMock(url, init);
     return fetchMock(url, init);
   });
@@ -190,7 +190,7 @@ describe("TeamProfilePage", () => {
     expect(root.querySelector('a[href="/login"]')?.textContent).toContain("Sign in to follow");
   });
 
-  it("shows rating badges: diamond for a 10 division, silver for an 8 one", async () => {
+  it("shows rating badges: diamond for a 10.0 division, silver for an 8.4 one", async () => {
     m.loadRankingDataset.mockImplementation(async (id: string) => {
       if (id === "hspf") return ds(id, [entry(1, "Kim & Lee", "Harker", { adjustedRating: 100 })]);
       if (id === "hsld") return ds(id, [entry(4, "Kim & Lee", "Harker", { adjustedRating: 84 })]);
@@ -355,11 +355,14 @@ describe("SchoolProfilePage", () => {
     expect(website.querySelector("svg")).not.toBeNull();
     expect(website.textContent).toBe("harker.org");
     expect(root.querySelector("header p")?.textContent).toBe("Label hsld · Label hspf");
-    // The info block shares one row with the division (format) list, which comes first.
+    // Divisions, school info, then Follow (inline span) and Message (sign-in link when guest).
     const row = root.querySelector("header [data-school-header-row]")!;
-    expect([...row.children].map((el) => el.tagName)).toEqual(["P", "DIV"]);
+    expect([...row.children].map((el) => el.tagName)).toEqual(["P", "DIV", "SPAN", "A"]);
     expect(row.children[0].textContent).toBe("Label hsld · Label hspf");
     expect(row.children[1].hasAttribute("data-school-info")).toBe(true);
+    expect(row.children[2].hasAttribute("data-follow-inline")).toBe(true);
+    expect(row.children[3].getAttribute("href")).toBe("/login");
+    expect(row.children[3].textContent).toContain("Sign in to message");
     expect(root.querySelectorAll("[data-school-info]")).toHaveLength(1);
     expect(root.textContent).toContain("Ranked entries");
     expect(root.textContent).toContain("Label hspf · 2 teams");
@@ -424,7 +427,7 @@ describe("SchoolProfilePage", () => {
       id === "hspf"
         ? ds(id, [
             entry(1, "Kim & Lee", "Harker", { adjustedRating: 95 }),
-            entry(2, "Ng & Oh", "Harker", { adjustedRating: 80 }),
+            entry(2, "Ng & Oh", "Harker", { adjustedRating: 85 }),
             entry(3, "Ro & Su", "Harker", { adjustedRating: 40 }),
           ])
         : ds(id, []),
@@ -545,7 +548,7 @@ describe("TeamProfilePage caselist section", () => {
     expect(root.textContent).toContain("Stored card");
   });
 
-  it("offers admins a Sync from openCaselist button", async () => {
+  it("offers admins a Sync button", async () => {
     adminMock.mockImplementation(async (url: string) =>
       String(url).startsWith("/api/admin/me")
         ? { ok: true, json: async () => ({ isAdmin: true }) }

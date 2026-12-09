@@ -11,6 +11,7 @@
 
 import type {
   BetResult,
+  MarketCurrency,
   NewBet,
   NewMarket,
   PredictionBoardResponse,
@@ -52,8 +53,32 @@ function requester(options: PredictionsClientOptions | undefined) {
 }
 
 /** The board: the viewer's wallet, every listed market, and the leaders. */
-export function fetchPredictionBoard(options: PredictionsClientOptions = {}): Promise<PredictionBoardResponse> {
-  return requester(options)<PredictionBoardResponse>("", undefined, "Could not load the markets.");
+export function fetchPredictionBoard(
+  currencyOrOptions: MarketCurrency | PredictionsClientOptions = "play",
+  maybeOptions: PredictionsClientOptions = {},
+): Promise<PredictionBoardResponse> {
+  const currency: MarketCurrency =
+    currencyOrOptions === "play" || currencyOrOptions === "usd" ? currencyOrOptions : "play";
+  const options: PredictionsClientOptions =
+    typeof currencyOrOptions === "object" && currencyOrOptions !== null ? currencyOrOptions : maybeOptions;
+  const query = currency === "play" ? "" : `?currency=${encodeURIComponent(currency)}`;
+  return requester(options)<PredictionBoardResponse>(query, undefined, "Could not load the markets.");
+}
+
+/** Starts the shared $10 Stripe wallet top-up; send the reader to the returned URL. */
+export async function startPredictionTopUp(
+  topUp: "usd-10",
+  returnTo?: string,
+  options: PredictionsClientOptions = {},
+): Promise<{ url: string }> {
+  const doFetch = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
+  const response = await doFetch("/api/market/top-up", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ topUp, returnTo }),
+  });
+  if (!response.ok) throw await errorFrom(response, "Could not start the payment.");
+  return (await response.json()) as { url: string };
 }
 
 /** Hosted Tabroom events, and, given one, its entries and open rounds. */

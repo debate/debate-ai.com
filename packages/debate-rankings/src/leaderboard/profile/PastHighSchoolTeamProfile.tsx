@@ -195,10 +195,11 @@ export function PastHighSchoolTeamView({
         </div>
       </section>
       )}
+      {/* Round videos above caselist: full debates and one-side disclosures follow. */}
+      <ProfileVideos search={search} />
       {caselistFormats.map((format) => (
         <ProfileCaselistTeam key={format.datasetId} dataset={format.datasetId} school={school} team={team.name} />
       ))}
-      <ProfileVideos search={search} />
     </>
   )
 }
@@ -209,7 +210,7 @@ function NationalsFinishes({ rows, schoolHref: href }: { rows: readonly National
     <section className="mt-6">
       <h2 className="mb-1 text-lg font-semibold text-foreground">National finishes</h2>
       <p className="mb-2 text-sm text-muted-foreground">
-        The team&apos;s Tournament of Champions, NDCA, Barkley, Cal and Glenbrooks finishes, as its{" "}
+        The team&apos;s Tournament of Champions, NDCA, Barkley, Cal, Harvard and Glenbrooks finishes, as its{" "}
         <Link href={href} className="underline underline-offset-4">
           school page
         </Link>{" "}

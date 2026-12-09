@@ -4,8 +4,19 @@ import { drizzle } from "drizzle-orm/libsql";
 import { describe, expect, it } from "vitest";
 import * as schema from "../../database/schema";
 import { applySchema } from "../../database/__tests__/schema-sql";
-import { documents, practiceVsAiDebates, savedFlows, savedRounds, user } from "../../database/schema";
-import { listRecentSavedWork, mergeRecentWork, parseRecentWorkLimit, RECENT_WORK_DEFAULT_LIMIT, RECENT_WORK_MAX_LIMIT } from "../saved-recent-work";
+import { documents, practiceVsAiDebates, savedDrillSets, savedFlows, savedJudgeDecisions, savedRounds, savedSpeechSendLog, savedWordCountRounds, user } from "../../database/schema";
+import {
+  listRecentSavedWork,
+  mergeRecentWork,
+  parseRecentWorkLimit,
+  parseRecentWorkQuery,
+  RECENT_WORK_DEFAULT_LIMIT,
+  RECENT_WORK_KINDS,
+  RECENT_WORK_MAX_LIMIT,
+  RECENT_WORK_QUERY_MAX,
+  recentWorkKindsFor,
+  SAVED_WORK_SEARCH_KINDS,
+} from "../saved-recent-work";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -30,6 +41,33 @@ describe("parseRecentWorkLimit", () => {
     for (const bad of ["0", String(RECENT_WORK_MAX_LIMIT + 1), "-3", "2.5", "1e1", "ten"]) {
       expect(parseRecentWorkLimit(bad)).toBeNull();
     }
+  });
+});
+
+describe("parseRecentWorkQuery", () => {
+  it("treats absent or blank as no filter and trims the rest", () => {
+    expect(parseRecentWorkQuery(null)).toBe("");
+    expect(parseRecentWorkQuery("   ")).toBe("");
+    expect(parseRecentWorkQuery("  aff case ")).toBe("aff case");
+    expect(parseRecentWorkQuery("x".repeat(RECENT_WORK_QUERY_MAX))).toBe("x".repeat(RECENT_WORK_QUERY_MAX));
+  });
+
+  it("rejects over-long text and control characters", () => {
+    expect(parseRecentWorkQuery("x".repeat(RECENT_WORK_QUERY_MAX + 1))).toBeNull();
+    for (const bad of ["a\u0000b", "tab\there", "del\u007f"]) expect(parseRecentWorkQuery(bad)).toBeNull();
+  });
+});
+
+describe("recentWorkKindsFor", () => {
+  it("lists only the working-file kinds without a query", () => {
+    expect(recentWorkKindsFor("")).toEqual(RECENT_WORK_KINDS);
+    expect(recentWorkKindsFor("   ")).toEqual(RECENT_WORK_KINDS);
+  });
+
+  it("adds the tool byproducts for a search, after the working-file kinds", () => {
+    expect(recentWorkKindsFor("aff")).toEqual(SAVED_WORK_SEARCH_KINDS);
+    expect(SAVED_WORK_SEARCH_KINDS.slice(0, RECENT_WORK_KINDS.length)).toEqual([...RECENT_WORK_KINDS]);
+    expect(SAVED_WORK_SEARCH_KINDS.slice(RECENT_WORK_KINDS.length)).toEqual(["wordCountRounds", "drills", "judgeDecisions", "speeches"]);
   });
 });
 
@@ -60,6 +98,19 @@ describe("mergeRecentWork", () => {
       10,
     );
     expect(merged.map((m) => m.title)).toEqual(["Doc A", "Doc B", "Round"]);
+  });
+
+  it("puts a working file ahead of a tool result saved the same instant", () => {
+    const at = "2024-01-01T00:00:00.000Z";
+    const merged = mergeRecentWork(
+      [
+        ["speeches", [item(1, "1AC", at)]],
+        ["judgeDecisions", [item(2, "Aff wins", at)]],
+        ["practiceRounds", [item(3, "Tariffs", at)]],
+      ],
+      10,
+    );
+    expect(merged.map((m) => m.kind)).toEqual(["practiceRounds", "judgeDecisions", "speeches"]);
   });
 
   it("returns nothing for an empty input or a zero limit", () => {
@@ -97,5 +148,77 @@ describe("listRecentSavedWork", () => {
     await db.insert(savedFlows).values([1, 2, 3].map((n) => ({ userId: "a", clientId: n, label: `F${n}`, data: "{}", updatedAt: new Date(2024, 0, n) })));
     await db.insert(documents).values([1, 2, 3].map((n) => ({ title: `D${n}`, userId: "a", updatedAt: new Date(2024, 1, n) })));
     expect((await listRecentSavedWork(db, "a", 4)).map((r) => r.title)).toEqual(["D3", "D2", "D1", "F3"]);
+  });
+
+  it("searches every saved item by title, not just the newest", async () => {
+    const db = await freshDb();
+    await db.insert(documents).values([
+      { title: "Old aff case", userId: "a", updatedAt: new Date("2023-01-01") },
+      ...[1, 2, 3, 4, 5].map((n) => ({ title: `Newer doc ${n}`, userId: "a", updatedAt: new Date(2024, 0, n) })),
+      { title: "Their aff", userId: "b", updatedAt: new Date("2024-08-01") },
+    ]);
+    await db.insert(savedFlows).values({ userId: "a", clientId: 5, label: "AFF flow", data: "{}", updatedAt: new Date("2022-05-01") });
+    await db.insert(savedRounds).values({ userId: "a", clientId: 9, label: "Finals", data: "{}", updatedAt: new Date("2024-04-01") });
+    await db.insert(practiceVsAiDebates).values([
+      { userId: "a", topic: "Tariffs", botName: "Affable Bot", data: "{}", updatedAt: new Date("2024-07-15") },
+      { userId: "a", topic: "NATO", botName: "Bot", data: "{}", updatedAt: new Date("2024-07-16") },
+    ]);
+
+    // The five newer docs would fill a plain list of 5; the search still reaches the old ones.
+    expect((await listRecentSavedWork(db, "a", 5, "aff")).map((r) => [r.kind, r.title])).toEqual([
+      ["practiceRounds", "Tariffs"],
+      ["docs", "Old aff case"],
+      ["flows", "AFF flow"],
+    ]);
+    expect(await listRecentSavedWork(db, "a", 5, "zzz")).toEqual([]);
+    // LIKE wildcards in the search are literal.
+    expect(await listRecentSavedWork(db, "a", 5, "%")).toEqual([]);
+    expect((await listRecentSavedWork(db, "a", 2, "")).map((r) => r.title)).toEqual(["NATO", "Tariffs"]);
+  });
+
+  describe("tool results", () => {
+    async function seedTools() {
+      const db = await freshDb();
+      await db.insert(documents).values({ title: "Lexington aff", userId: "a", updatedAt: new Date("2024-06-01") });
+      await db.insert(savedWordCountRounds).values({ userId: "a", clientId: "lex-12", data: JSON.stringify({ roundId: "Lex 12", submittedSpeeches: [{}, {}] }), updatedAt: new Date("2024-05-01") });
+      await db.insert(savedDrillSets).values({ userId: "a", clientId: "lex-4", data: JSON.stringify({ drills: [{}] }), updatedAt: new Date("2024-04-01") });
+      await db.insert(savedJudgeDecisions).values({
+        userId: "a",
+        clientId: "jd-1",
+        roundId: "r1",
+        data: JSON.stringify({ paradigmName: "Tabula Rasa", sideNames: { primary: "Lexington" }, result: { winner: "primary" } }),
+        updatedAt: new Date("2024-03-01"),
+      });
+      await db.insert(savedSpeechSendLog).values({ userId: "a", clientId: "s-1", data: JSON.stringify({ preview: "1AC vs Lexington" }), updatedAt: new Date("2024-02-01") });
+      // Someone else's matching decision is never returned.
+      await db.insert(savedJudgeDecisions).values({
+        userId: "b",
+        clientId: "jd-2",
+        roundId: "r2",
+        data: JSON.stringify({ sideNames: { primary: "Lexington" }, result: { winner: "primary" } }),
+        updatedAt: new Date("2024-07-01"),
+      });
+      return db;
+    }
+
+    it("leaves word-count rounds, drill sets, judge decisions and sent speeches out of the newest list", async () => {
+      const db = await seedTools();
+      expect((await listRecentSavedWork(db, "a")).map((r) => r.kind)).toEqual(["docs"]);
+    });
+
+    it("finds them by title in a search, with their deep links, newest first", async () => {
+      const db = await seedTools();
+      const found = await listRecentSavedWork(db, "a", 10, "lex");
+      expect(found.map((r) => [r.kind, r.title, r.href])).toEqual([
+        ["docs", "Lexington aff", expect.stringMatching(/^\/reason-editor\?doc=\d+$/)],
+        ["wordCountRounds", "Round Lex 12 · 2 speeches", "/word-count?round=lex-12"],
+        ["drills", "Round lex-4 · 1 drill", "/practice/debates?section=drills&drillSet=lex-4"],
+        ["judgeDecisions", "Lexington wins · Tabula Rasa", "/practice/judge-decision?decision=jd-1"],
+        ["speeches", "1AC vs Lexington", "/speech-documents?entry=s-1"],
+      ]);
+      expect((await listRecentSavedWork(db, "a", 2, "lex")).map((r) => r.kind)).toEqual(["docs", "wordCountRounds"]);
+      expect((await listRecentSavedWork(db, "a", 10, "tabula")).map((r) => r.kind)).toEqual(["judgeDecisions"]);
+      expect(await listRecentSavedWork(db, "b", 10, "tabula")).toEqual([]);
+    });
   });
 });

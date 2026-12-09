@@ -4,6 +4,7 @@ import {
   FEATURED_ROUNDS,
   buildFeaturedRound,
   featuredRoundBySlug,
+  featuredSpeechDocsMissingMessage,
   findLocalFeaturedRound,
   loadFeaturedSpeechDocs,
 } from "../src/round/featured-rounds"
@@ -72,13 +73,37 @@ describe("loadFeaturedSpeechDocs", () => {
     expect(docs["1AC"]).toBe("x")
   })
 
-  it("throws when no doc loads at all", async () => {
+  it("returns an empty docs map when no doc loads at all", async () => {
     const fetchImpl = vi.fn(async () => {
       throw new Error("offline")
     })
-    await expect(
-      loadFeaturedSpeechDocs(ndt2015, { fetchImpl: fetchImpl as unknown as typeof fetch }),
-    ).rejects.toThrow(/NDT 2015 Finals/)
+    const { docs, missing } = await loadFeaturedSpeechDocs(ndt2015, {
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    })
+    expect(docs).toEqual({})
+    expect(missing).toEqual(ndt2015.speechDocs.map((doc) => doc.speech))
+  })
+})
+
+describe("featuredSpeechDocsMissingMessage", () => {
+  it("is silent when every doc loaded", () => {
+    expect(featuredSpeechDocsMissingMessage(ndt2015, [])).toBeNull()
+  })
+
+  it("names the missing speeches when only some failed", () => {
+    expect(featuredSpeechDocsMissingMessage(ndt2015, ["1NC"])).toBe(
+      "Opened NDT 2015 Finals, but the 1NC doc could not be loaded.",
+    )
+    expect(featuredSpeechDocsMissingMessage(ndt2015, ["1NC", "2AC"])).toBe(
+      "Opened NDT 2015 Finals, but the 1NC, 2AC docs could not be loaded.",
+    )
+  })
+
+  it("prefers a soft notice when every cataloged doc failed", () => {
+    const all = ndt2015.speechDocs.map((doc) => doc.speech)
+    expect(featuredSpeechDocsMissingMessage(ndt2015, all)).toBe(
+      "Opened NDT 2015 Finals without speech docs — none of them could be loaded.",
+    )
   })
 })
 

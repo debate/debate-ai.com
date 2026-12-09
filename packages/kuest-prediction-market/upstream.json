@@ -1,0 +1,13 @@
+{
+  "$comment": "Vendored Kuest prediction-market engine for Debate AI. Refresh src/ from the pinned commit, keep LICENSE and this file, then re-apply relative-import adaptations.",
+  "repository": "https://github.com/kuest/prediction-market.git",
+  "commit": "3eb2b278cb738a64f48c4d500116b2c06cae2107",
+  "ingestedAt": "2026-12-07",
+  "modules": [
+    "src/lib/constants.ts (ORDER_SIDE, ORDER_TYPE, OUTCOME_INDEX, MICRO_UNIT)",
+    "src/lib/formatters.ts (toMicro, fromMicro, toCents, related money helpers)",
+    "src/lib/orders/index.ts (calculateOrderAmounts)",
+    "src/lib/market-pricing.ts (unit-price clamp / cents helpers, without order-book)",
+    "src/lib/binary-outcome-resolution.ts"
+  ]
+}

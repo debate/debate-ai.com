@@ -16,7 +16,8 @@ import {
   describeToolStorage,
   resolveToolStorage,
 } from "@debate-ai/webview/lib/tools/tool-storage";
-import { SAVED_DATA_KINDS } from "../saved-data";
+import { TOOL_SQL_EXPORT_KEYS, toolDataExportHref } from "@debate-ai/webview/lib/tools/tool-data-export";
+import { SAVED_DATA_KINDS, SAVED_SQL_TOOLS } from "../saved-data";
 
 const catalogHrefs = new Set([
   ...ALL_TOOLS.map((tool) => tool.href),
@@ -42,3 +43,32 @@ describe("SAVED_DATA_KINDS vs the tool storage map", () => {
     },
   );
 });
+
+/**
+ * A tool page's header **Download** (`toolDataExportHref`) must hold all of
+ * the tool's data. A tool that owns an SQL work kind or a "More saved work"
+ * table gets a link only when that link is the table's own export.
+ */
+describe("tool header downloads vs SQL-backed tools", () => {
+  const path = (href: string) => href.split("?")[0];
+  const sqlOwners = [
+    ...SAVED_DATA_KINDS.map((kind) => ({ key: kind.key as string, href: kind.href })),
+    ...SAVED_SQL_TOOLS.map((tool) => ({ key: tool.key, href: tool.href })),
+  ];
+
+  it.each(sqlOwners.map((owner) => [owner.key, owner.href] as const))(
+    "%s (%s) gets no download that leaves its SQL rows out",
+    (key, href) => {
+      const link = toolDataExportHref(href, "Tool");
+      if (link === null) return;
+      expect(link, `add ${path(href)} to TOOLS_WITH_UNEXPORTED_SQL`).toBe(`/api/settings/saved-data?export=sql&key=${key}`);
+    },
+  );
+
+  it.each(Object.entries(TOOL_SQL_EXPORT_KEYS))("%s exports %s, a More saved work table of that tool", (href, key) => {
+    const tool = SAVED_SQL_TOOLS.find((entry) => entry.key === key);
+    expect(tool, `${key} is not in SAVED_SQL_TOOLS`).toBeDefined();
+    expect(path(tool!.href)).toBe(href);
+  });
+});
+

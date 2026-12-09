@@ -142,7 +142,7 @@ the playlist once per link and only on My Playlists. It then removes the paramet
 parameter, and the hook tries again when the playlists change. That is how a playlist made on
 another device opens once the sign-in merge brings it here. The public page
 `/videos/playlists/<id>` shows its owner an **Open in My Playlists** link built this way, and
-Settings → Saved to your account → Tool data → **Manage** links each private playlist record to it
+`GET /api/settings/saved-data/tools/<collection>` links each private playlist record to it
 (`toolRecordItemHref` in the app's `lib/saved-data/saved-tool-record-items.ts`). Tests:
 `test/playlist-from-query.test.tsx` and the app's `saved-tool-record-items.test.ts`.
 

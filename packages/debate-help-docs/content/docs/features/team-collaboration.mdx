@@ -98,8 +98,7 @@ retrospective download. Find it at **/research/cards/collaboration**.
 
 The **Topic Sprint** panel on the Research Workspace's **Sprint** tab also lists
 **Scheduled sessions**, ==synced to your account== when you're signed in. A
-session in Settings → More saved work → **Topic sprints** → **Manage** ==opens
-that session==: the Sprint tab switches to its topic, opens **past sessions**
+link to one session ==opens that session==: the Sprint tab switches to its topic, opens **past sessions**
 if it has already happened, and outlines it. A session that isn't on this
 device (cancelled, or not synced yet) shows a note instead.
 
@@ -128,6 +127,12 @@ it at **/contacts** (tabs: Contacts and Shared cards).
 one makes the Contacts list show its members and lets you share with them.
 Owners and admins add members from their own contacts. There's currently no
 button to create or switch organizations.
+
+Each organization also has a page at `/org/<name>` with its About
+section, an RSS feed and its posts, which appear in News. Owners and admins
+write posts and edit the page from **Manage page & posts**. The page and its
+posts open in the browser extension too, and a members-only page shows there
+once you're signed in.
 
 ## News & Forums [#news-stream]
 
@@ -220,7 +225,7 @@ address, such as **/rank/VCX** for Policy or **/rank/PARLI** for Parli, and
 come from Tabroom results and openCaselist; see
 [How Team Ratings Are Computed](/docs/features/ai-coach#bradley-terry-debate-rankings).
 
-- **Division tables:** rank, places moved since last month's rankings (or the last available; blank when none is saved or the team was not ranked then), rating (0–10 whole numbers, with a plain-text Elite mark at 6–7 and Top, Legend and Perfect 10 badges at 8, 9 and 10), TOC bids, aff and
+- **Division tables:** rank, places moved since last month's rankings (or the last available; blank when none is saved or the team was not ranked then), rating (0–10, with a plain-text Elite mark at 6.0 and Top, Legend and Perfect 10 badges at 7.5, 9.0 and 10.0), TOC bids, aff and
   neg win rates. Click any header to sort; the ⓘ explains each number.
 - **Schools tab:** schools ranked by a **Balanced** score that favors a
   strong top three plus depth. College Policy keeps a **Top 10** of the last
@@ -276,8 +281,8 @@ qualification points==.
 ==Signed in, results are saved to your account== and follow you to every
 device: opening the page brings in results saved from another device and saves
 this browser's. Signed out, they stay in this browser and the page says so.
-Settings → Saved to your account counts them, exports them and restores them,
-and each one links back to this page with that result highlighted.
+A link to one result (`?result=<id>`) opens this page with that result
+highlighted.
 
 #### Team labels [#team-rankings-team-labels]
 
@@ -302,8 +307,10 @@ plus last names (`/@strath-haven-yang-smith`), a school its short name
 (`/@michigan`).
 
 - **Team pages** show a record card per division, grouped stats, a radar
-  chart (with an optional school-average overlay), round videos and the
-  team's **Caselist** section with disclosed rounds, files and cites.
+  chart (with an optional school-average overlay), **Round videos**, then the
+  team's **Caselist** with metric tiles (round videos, full debates, one-side
+  entries), **Full debates** (Aff and Neg speech docs on both sides) above
+  standard one-side caselist rows, plus wiki cites.
 - **Rating by month:** on the first rankings update of each month the site
   saves every team's rating and rank as that month's record, for good. Once a
   team has a saved month, its record card shows a small line of its rating

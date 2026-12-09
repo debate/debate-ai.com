@@ -6,6 +6,7 @@ import { bodyText, button, change, cleanup, clickAsync, flush, installDomShims, 
 
 const TEMPLATES = [
   { id: "welcome", name: "Welcome", description: "Greets a new account.", sentFrom: null },
+  { id: "welcome-digest", name: "Welcome + digest", description: "Welcome plus tip rounds and top files.", sentFrom: null },
   { id: "file-invite", name: "File collaboration invite", description: "A share.", sentFrom: "POST /api/card-shares" },
 ];
 
@@ -82,10 +83,12 @@ describe("EmailsPanel send to a list", () => {
     expect(calls.some((call) => call.method === "POST")).toBe(false);
   });
 
-  it("only offers the list box for the welcome email", async () => {
+  it("offers the list box for welcome and welcome-digest only", async () => {
     routes(() => ({}));
     mount(<EmailsPanel />);
     await flush();
+    expect(textarea()).not.toBeNull();
+    await clickAsync(button(/Welcome \+ digest/));
     expect(textarea()).not.toBeNull();
     await clickAsync(button(/File collaboration invite/));
     expect(textarea()).toBeNull();

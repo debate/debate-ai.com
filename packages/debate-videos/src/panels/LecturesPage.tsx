@@ -252,20 +252,20 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
   )
   const favoriteIds = playlistFeed?.ids ?? null
 
-  // `/videos/favorites?playlist=<id>` (e.g. a shared playlist's owner link)
-  // opens that playlist once, then drops the parameter so the dropdown
-  // stays the user's choice across reloads.
+  // `/videos/favorites?playlist=<id>` opens that playlist (shared-playlist
+  // owner links included). Selecting one from the dropdown writes the same
+  // parameter so a reload restores it.
   usePlaylistFromQuery({
     raw: searchParams.get(PLAYLIST_QUERY_PARAM),
     enabled: state.showFavoritesOnly,
+    selectedId: playlists.selected.id,
     userPlaylists: playlists.userPlaylists,
     followedChannels: playlists.followedChannels,
     select: playlists.select,
-    onApplied: () => {
+    writeUrl: (id) => {
       const params = new URLSearchParams(searchParams.toString())
-      params.delete(PLAYLIST_QUERY_PARAM)
-      const query = params.toString()
-      router.replace(query ? `?${query}` : pathname, { scroll: false })
+      params.set(PLAYLIST_QUERY_PARAM, id)
+      router.replace(`?${params.toString()}`, { scroll: false })
     },
   })
 

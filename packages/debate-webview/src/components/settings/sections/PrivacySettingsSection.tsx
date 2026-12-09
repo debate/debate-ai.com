@@ -3,13 +3,17 @@
 /**
  * @fileoverview Settings → Privacy: the recording release, how published
  * recordings show the user (audio and video or audio only; anonymous, a
- * username or the real name), a link to the privacy policy, and a form to
- * ask for all or part of their data to be deleted.
+ * username or the real name), a link to the privacy policy, links to
+ * download a copy of their account data, and a form to ask for all or part
+ * of their data to be deleted.
  *
  * The release is stored per account through `/api/settings/privacy` and
  * validated by `lib/privacy/recording-release.ts`, which publishers ask
  * before sharing a recording. Deletion requests go to
  * `/api/settings/privacy/deletion-requests`, where an admin works them.
+ * Downloads are plain links to `GET /api/settings/saved-data?export=…`
+ * (`DATA_EXPORT_LINKS`), which answers 401 when signed out; under them,
+ * `RestoreFromDownload` posts a downloaded file back to Restore.
  *
  * @module components/settings/sections/PrivacySettingsSection
  */
@@ -28,6 +32,7 @@ import {
   type DeletionScope,
   type RecordingPrivacy,
 } from "../../../lib/privacy/recording-release"
+import { RestoreFromDownload } from "./RestoreFromDownload"
 
 interface DeletionRequest {
   id: number
@@ -452,11 +457,84 @@ function DeletionRequestBox() {
   )
 }
 
+/** One download in the "Download your data" box. */
+export interface DataExportLink {
+  /** Which export it is; also the link's `data-export` attribute. */
+  id: "all" | "settings"
+  label: string
+  hint: string
+  href: string
+}
+
+/**
+ * The account exports the Privacy tab offers. Both are JSON files that
+ * `POST /api/settings/saved-data` (Restore) reads back.
+ */
+export const DATA_EXPORT_LINKS: readonly DataExportLink[] = [
+  {
+    id: "all",
+    label: "Download everything",
+    hint: "Your documents, flows, rounds, practice debates, synced tool data and account settings, as one JSON file.",
+    href: "/api/settings/saved-data?export=all",
+  },
+  {
+    id: "settings",
+    label: "Download settings only",
+    hint: "Just your account settings: debate style, theme and fonts, editor and flow settings, presets, favorite tools and team profile.",
+    href: "/api/settings/saved-data?export=settings",
+  },
+]
+
+/**
+ * Links to download a copy of the data saved to the account, and a control
+ * to restore one of those files. Signed out it only says to sign in: the
+ * exports and Restore need a session.
+ */
+function DataDownloadBox({ signedIn }: { signedIn: boolean }) {
+  return (
+    <section style={boxStyle} aria-labelledby="privacy-download-heading">
+      <h4 id="privacy-download-heading" style={headingStyle}>
+        Download your data
+      </h4>
+      {signedIn ? (
+        <>
+          <p style={hintStyle}>Get a copy of what is saved to your Debate AI account. Nothing on this device only is included.</p>
+          <ul style={{ margin: 0, padding: 0, listStyle: "none", fontSize: 13 }}>
+            {DATA_EXPORT_LINKS.map((link) => (
+              <li key={link.id} style={{ padding: "4px 0" }}>
+                <a href={link.href} download data-export={link.id} style={{ textDecoration: "underline", fontWeight: 600 }}>
+                  {link.label}
+                </a>
+                <span style={{ display: "block", fontSize: 12, opacity: 0.6 }}>{link.hint}</span>
+              </li>
+            ))}
+          </ul>
+          <RestoreFromDownload />
+        </>
+      ) : (
+        <p style={{ margin: 0, fontSize: 13 }}>
+          <Link href="/login" style={{ textDecoration: "underline" }}>
+            Sign in
+          </Link>{" "}
+          to download a copy of the data saved to your account, or restore one.
+        </p>
+      )}
+    </section>
+  )
+}
+
 /**
  * The whole Privacy tab. `accountName` is the signed-in user's name, used
- * only to preview how a real-name credit reads.
+ * only to preview how a real-name credit reads; `signedIn` shows the data
+ * download links instead of a sign-in prompt.
  */
-export function PrivacySettingsSection({ accountName = null }: { accountName?: string | null }) {
+export function PrivacySettingsSection({
+  accountName = null,
+  signedIn = false,
+}: {
+  accountName?: string | null
+  signedIn?: boolean
+}) {
   return (
     <div style={{ maxWidth: 720 }}>
       <RecordingReleaseBox accountName={accountName} />
@@ -472,6 +550,7 @@ export function PrivacySettingsSection({ accountName = null }: { accountName?: s
           .
         </p>
       </section>
+      <DataDownloadBox signedIn={signedIn} />
       <DeletionRequestBox />
     </div>
   )
