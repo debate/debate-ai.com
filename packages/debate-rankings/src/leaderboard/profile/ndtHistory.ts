@@ -27,8 +27,9 @@ let historyPromise: Promise<NdtSchoolHistory[]> | null = null
 
 /**
  * Loads the NDT school history once per page from D1 via
- * {@link NDT_HISTORY_PATH} (seed with `bun run db:seed:rankings`). There is
- * no bundled JSON fallback — package tests stub `fetch`.
+ * {@link NDT_HISTORY_PATH}. The API auto-seeds an empty D1 from the committed
+ * snapshot on first hit; there is no client-side JSON fallback — package
+ * tests stub `fetch`.
  */
 export function loadNdtHistory(): Promise<NdtSchoolHistory[]> {
   historyPromise ??= (async () => {

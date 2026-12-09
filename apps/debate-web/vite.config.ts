@@ -379,6 +379,12 @@ const ROOT_ASSETS: Record<string, string> = {
     appDir,
     "lib/synergy-slayer-mdx/seed-data.json",
   ),
+  // NDT school history (~360 KB). Empty D1 auto-seeds via ASSETS on first
+  // `/api/rankings/ndt-history` (lib/rankings/ndt-school-history-seed.ts).
+  "_data/ndt-school-history.json": path.resolve(
+    appDir,
+    "../../packages/debate-rankings/data/ndt-school-history.json",
+  ),
 };
 
 function appStaticFiles(): Plugin {
