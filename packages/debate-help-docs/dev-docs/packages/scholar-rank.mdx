@@ -1,12 +1,13 @@
 ---
 title: "scholar-rank"
-description: "OpenAlex scholar rankings by field and subfield, stored as a compact CSV (name, h-index, field, subfield, rating, ranking)"
+description: "OpenAlex scholar rankings by field and subfield, stored as a compact CSV of ids plus scholar-labels.json"
 ---
 
 `@debate-ai/scholar-rank` · [source on GitHub](https://github.com/debate/debate-ai.com/tree/master/packages/scholar-rank)
 
 OpenAlex scholar rankings by field and subfield, kept as one compact CSV
-(`out/scholars.csv`: name, h-index, field, subfield, rating, ranking). The scrape CLI is
+(`out/scholars.csv`: name, h-index, field id, subfield id, rating, ranking) plus
+`out/scholar-labels.json` (`fields` / `subfields` id→label maps). The scrape CLI is
 `scholar-rank.ts`; intermediates (`authors.ndjson`, legacy JSON dumps) stay local and
 gitignored. No runtime dependency on other `debate-*` packages.
 
