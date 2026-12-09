@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /**
  * @fileoverview Shared Cites Actions compose the same MDX docs page tools.
+ * Edit and Flow chart nest under Marks; the top-level rail keeps six tools.
  */
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { createElement } from "react"
@@ -13,7 +14,19 @@ vi.mock("@debate-ai/videos/page-flow-chart", () => ({
 }))
 
 vi.mock("../components/guides/highlight-toggle", () => ({
-  MarksMenu: () => createElement("button", { type: "button" }, "Marks"),
+  MarksMenu: ({ pageTools }: { pageTools?: unknown }) =>
+    createElement(
+      "div",
+      { "data-testid": "marks-menu" },
+      createElement("button", { type: "button" }, "Marks"),
+      pageTools as never,
+    ),
+}))
+
+vi.mock("../components/guides/suggest-edits", () => ({
+  SuggestEditsRoot: ({ children }: { children: unknown }) => createElement("div", { "data-testid": "edit-root" }, children as never),
+  SuggestEditsSurface: ({ children }: { children: unknown }) => createElement("div", { "data-testid": "edit-surface" }, children as never),
+  SuggestEditsControl: () => createElement("button", { type: "button" }, "Edit"),
 }))
 
 vi.mock("../components/guides/voice-read-button", () => ({
@@ -30,12 +43,6 @@ vi.mock("../components/guides/page-ask-ai", () => ({
 
 vi.mock("../components/guides/page-info", () => ({
   PageInfoButton: () => createElement("button", { type: "button" }, "Info"),
-}))
-
-vi.mock("../components/guides/suggest-edits", () => ({
-  SuggestEditsRoot: ({ children }: { children: unknown }) => createElement("div", { "data-testid": "edit-root" }, children as never),
-  SuggestEditsSurface: ({ children }: { children: unknown }) => createElement("div", { "data-testid": "edit-surface" }, children as never),
-  SuggestEditsToolbarItem: () => createElement("button", { type: "button" }, "Edit"),
 }))
 
 vi.mock("../components/fumadocs/layout/page-navigation-menu", () => ({
@@ -89,7 +96,7 @@ afterEach(() => {
 })
 
 describe("sharedCitesPageTools", () => {
-  it("renders the eight MDX page-tool labels from the real menu composition", () => {
+  it("renders six top-level tools and nests Edit + Flow chart under Marks", () => {
     host = document.createElement("div")
     document.body.appendChild(host)
     root = createRoot(host)
@@ -121,9 +128,15 @@ describe("sharedCitesPageTools", () => {
       )
     })
     const text = host.textContent ?? ""
-    for (const label of ["Navigation", "Ask AI", "Edit", "Marks", "Voice", "References", "Info", "Flow chart"]) {
+    for (const label of ["Navigation", "Ask AI", "Marks", "Voice", "References", "Info"]) {
       expect(text).toContain(label)
     }
+    // Edit + Flow chart are composed into Marks, not top-level toolbar chips.
+    expect(host.querySelector('[data-testid="marks-menu"]')?.textContent).toContain("Edit")
+    expect(host.querySelector('[data-testid="marks-menu"] [data-testid="flow-chart"]')).not.toBeNull()
+    expect(host.querySelector('[data-toolbar-item="Edit"]')).toBeNull()
+    expect(host.querySelector('[data-toolbar-item="Flow chart"]')).toBeNull()
     expect(host.querySelector('[data-testid="card-action-tools"]')).not.toBeNull()
+    expect(host.querySelector("[data-docs-tools-sidebar]")).not.toBeNull()
   })
 })

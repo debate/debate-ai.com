@@ -1,21 +1,19 @@
 "use client"
 /**
  * @file page-ask-ai.tsx
- * @description The docs toolbar's Ask AI dropdown, in two columns: the
- * message box and the chat/search buttons (`AskAIPanel` from `ask-ai-button`)
- * on the left, the page's suggested questions (`QuestionsPanel`) on the
- * right. The columns stack on a narrow screen. On Synergy Slayer pages the
- * panel's bottom action row also gets PDF / Word / Markdown / Google Doc
- * export icons after "Copy page".
+ * @description The docs toolbar's Ask AI tools sidebar under the topbar
+ * button grid: the message box and chat/search buttons (`AskAIPanel` from
+ * `ask-ai-button`), plus the page's suggested questions (`QuestionsPanel`)
+ * when offered. On Synergy Slayer pages the panel's bottom action row also
+ * gets PDF / Word / Markdown / Google Doc export icons after "Copy page".
  *
- * A switch in the right column, "Auto-Suggest", decides whether the questions
- * load as soon as the dropdown opens. It is kept in this browser
- * (`useSuggestQuestionsSetting`). With it off the right column offers a
- * button to show them for this opening, so no AI request is made unasked.
+ * A switch, "Auto-Suggest", decides whether the questions load as soon as
+ * the panel opens. It is kept in this browser (`useSuggestQuestionsSetting`).
+ * With it off a button shows them for this opening, so no AI request is made
+ * unasked.
  *
  * Questions are only offered where the page has text to read them from
- * (`getText`), which today is the Synergy Slayer pages. Elsewhere the
- * dropdown is just the left column.
+ * (`getText`), which today is the Synergy Slayer pages.
  *
  * Opened once, the panel stays mounted (hidden) while closed, so closing and
  * reopening doesn't ask the AI for new questions.
@@ -25,6 +23,10 @@ import { createPortal } from "react-dom"
 import { AskAIPanel, useAskAIStyles, type AskAIPanelProps } from "ask-ai-button"
 import { ChevronDown, MessageCircleQuestion, Sparkles } from "lucide-react"
 import { cn } from "../../lib/utils"
+import {
+  DocsToolsSidebarPanel,
+  useExclusiveDocsToolsPanel,
+} from "../fumadocs/layout/docs-tools-sidebar"
 import { ToolbarItem } from "../fumadocs/layout/header-toolbar"
 import { readableText } from "./docs-ai"
 import { PageExportActions } from "./export-menu"
@@ -68,10 +70,11 @@ function AskAIActionsSlot({ root, children }: { root: HTMLElement | null; childr
   return host ? createPortal(children, host) : null
 }
 
-/** The Ask AI toolbar button and its two-column dropdown (see the module doc). */
+/** The Ask AI toolbar button and its two-column tools sidebar (see the module doc). */
 export function PageAskAI({ questions = false, exports = false, ...panelProps }: PageAskAIProps) {
   useAskAIStyles()
   const [open, setOpen] = useState(false)
+  useExclusiveDocsToolsPanel("ask-ai", open, setOpen)
   // Mounted on first open and kept, so the questions survive closing.
   const [opened, setOpened] = useState(false)
   const [auto, setAuto] = useSuggestQuestionsSetting()
@@ -89,7 +92,10 @@ export function PageAskAI({ questions = false, exports = false, ...panelProps }:
   useEffect(() => {
     if (!open) return
     const onPointerDown = (event: MouseEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpenState(false)
+      const target = event.target as Node
+      if (root.current?.contains(target)) return
+      if ((target as Element).closest?.("[data-docs-tools-sidebar-panel='Ask AI']")) return
+      setOpenState(false)
     }
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return
@@ -134,13 +140,13 @@ export function PageAskAI({ questions = false, exports = false, ...panelProps }:
           <ChevronDown className="aai-chevron" aria-hidden />
         </button>
         {opened && (
-          <div
-            role="dialog"
-            aria-label="Ask AI"
-            hidden={!open}
+          <DocsToolsSidebarPanel
+            open={open}
+            label="Ask AI"
+            keepMounted
+            className={cn("page-ask-ai-panel", questions && "page-ask-ai-panel--questions")}
             data-page-ask-ai=""
-            data-questions={questions ? "" : undefined}
-            className="page-ask-ai-panel"
+            {...(questions ? { "data-questions": "" } : {})}
           >
             <div className="page-ask-ai-main">
               <AskAIPanel {...panelProps} heading={null} inline autoFocus injectStyles={false} />
@@ -178,7 +184,7 @@ export function PageAskAI({ questions = false, exports = false, ...panelProps }:
                 )}
               </div>
             )}
-          </div>
+          </DocsToolsSidebarPanel>
         )}
       </div>
     </ToolbarItem>
