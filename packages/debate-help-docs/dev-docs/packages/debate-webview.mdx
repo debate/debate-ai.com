@@ -47,6 +47,25 @@ Known gaps:
 - Secondary format links (`.msi`, `.deb`, …) count as the same platform target
   as the badge; the sideload guide link does not.
 
+## Guest video watches (admin)
+
+Signed-out video opens and playback time land in `guest_video_watches` via
+`POST /api/videos/watch-beacon` (`reportGuestVideoWatch` from the guest limit
+gate for distinct opens; Amplitude watch-progress in `apps/debate-web/app/amplitude.tsx`
+for `watchedSeconds` deltas). The Worker answers that path in-process from the
+pristine request snapshot so App Router reconstruction cannot hash a Cloudflare
+edge hop and label every guest **New York City**. CF-range connecting IPs from
+ALS still get a salted hash (WARP) but city/region/country are omitted. Admin →
+Users → `GuestWatchesCard` reads `GET /api/admin/videos/guest-watches` for
+distinct opens, unique guests, unique videos, hours watched, and a leaderboard.
+
+Known gaps:
+
+- Rows written before the geo fix may still show New York until a later beacon
+  refreshes the place from a residential IP.
+- Hours watched only accrue while the browser emits watch-progress events
+  (player must be on this origin).
+
 ## Tool storage map
 
 `lib/tools/tool-storage.ts` answers, for every `/tools` entry, where it keeps
