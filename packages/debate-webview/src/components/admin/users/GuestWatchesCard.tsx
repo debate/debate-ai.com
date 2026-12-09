@@ -2,9 +2,9 @@
 
 /**
  * @fileoverview Admin → Users card for guest (signed-out) video watching:
- * how many videos guests have opened, and a leaderboard of guest visitors by
- * watch activity with coarse city from Cloudflare edge metadata. Data from
- * `GET /api/admin/videos/guest-watches`.
+ * how many videos guests have opened, hours watched, and a leaderboard of
+ * guest visitors by watch activity with coarse city from Cloudflare edge
+ * metadata. Data from `GET /api/admin/videos/guest-watches`.
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -21,11 +21,13 @@ interface GuestWatchTotals {
   totalWatches: number;
   uniqueGuests: number;
   uniqueVideos: number;
+  totalWatchSeconds: number;
 }
 
 interface TopGuestByIp {
   ipHash: string;
   watches: number;
+  watchedSeconds: number;
   lastWatchedAt: number;
   city: string | null;
   region: string | null;
@@ -61,7 +63,7 @@ function guestHashLabel(ipHash: string): string {
 /**
  * Human place label for a guest row. Prefers city, then region, then country;
  * falls back to the salted hash when Cloudflare had nothing to report (local
- * dev, or rows written before location columns existed).
+ * dev, CF anycast / WARP exits, or rows written before location columns existed).
  */
 function guestPlaceLabel(guest: TopGuestByIp): string {
   const parts = [guest.city, guest.region, guest.country].filter(
@@ -75,10 +77,28 @@ function guestPlaceLabel(guest: TopGuestByIp): string {
   return parts[0]!;
 }
 
-const SUMMARY_TILES: Array<{ key: keyof GuestWatchTotals; label: string; hint: string }> = [
-  { key: "totalWatches", label: "Guest watches", hint: "Distinct guest video opens" },
-  { key: "uniqueGuests", label: "Guest IPs", hint: "Distinct salted guest addresses" },
-  { key: "uniqueVideos", label: "Videos", hint: "Distinct videos opened by guests" },
+/** Hours with one decimal when under 10, otherwise whole hours. */
+function formatWatchHours(seconds: number): string {
+  const hours = Math.max(0, seconds) / 3600;
+  if (hours <= 0) return "0";
+  if (hours < 10) return hours.toFixed(1);
+  return Math.round(hours).toLocaleString();
+}
+
+type SummaryTile =
+  | { key: "totalWatches" | "uniqueGuests" | "uniqueVideos"; label: string; hint: string; kind: "count" }
+  | { key: "totalWatchSeconds"; label: string; hint: string; kind: "hours" };
+
+const SUMMARY_TILES: SummaryTile[] = [
+  { key: "totalWatches", label: "Guest watches", hint: "Distinct guest video opens", kind: "count" },
+  { key: "uniqueGuests", label: "Guest IPs", hint: "Distinct salted guest addresses", kind: "count" },
+  { key: "uniqueVideos", label: "Videos", hint: "Distinct videos opened by guests", kind: "count" },
+  {
+    key: "totalWatchSeconds",
+    label: "Hours watched",
+    hint: "Accumulated guest playback time",
+    kind: "hours",
+  },
 ];
 
 export function GuestWatchesCard() {
@@ -107,7 +127,8 @@ export function GuestWatchesCard() {
           <CardTitle>Guest video watches</CardTitle>
           <CardDescription>
             Videos opened by signed-out visitors, ranked by salted guest IP. Re-opening the same
-            video does not count twice. Signed-in watches stay on the Users table below.
+            video does not count twice. Hours watched accumulate from playback progress. Signed-in
+            watches stay on the Users table below.
           </CardDescription>
         </div>
         <Button size="sm" variant="outline" onClick={load} disabled={state.status === "loading"}>
@@ -125,12 +146,14 @@ export function GuestWatchesCard() {
 
         {state.status === "ready" && (
           <>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {SUMMARY_TILES.map((tile) => (
                 <div key={tile.key} className="rounded-lg border px-3 py-2" title={tile.hint}>
                   <div className="text-muted-foreground text-xs">{tile.label}</div>
                   <div className="text-lg font-semibold tabular-nums">
-                    {state.data.totals[tile.key].toLocaleString()}
+                    {tile.kind === "hours"
+                      ? formatWatchHours(state.data.totals.totalWatchSeconds)
+                      : state.data.totals[tile.key].toLocaleString()}
                   </div>
                 </div>
               ))}
@@ -146,6 +169,7 @@ export function GuestWatchesCard() {
                       <th className="px-3 py-2 font-medium">#</th>
                       <th className="px-3 py-2 font-medium">City</th>
                       <th className="px-3 py-2 font-medium text-right">Videos</th>
+                      <th className="px-3 py-2 font-medium text-right">Hours</th>
                       <th className="px-3 py-2 font-medium">Last watch</th>
                     </tr>
                   </thead>
@@ -163,6 +187,9 @@ export function GuestWatchesCard() {
                         </td>
                         <td className="px-3 py-2 text-right tabular-nums font-medium">
                           {guest.watches.toLocaleString()}
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums font-medium">
+                          {formatWatchHours(guest.watchedSeconds ?? 0)}
                         </td>
                         <td className="px-3 py-2 text-muted-foreground">
                           {formatWatchedAt(guest.lastWatchedAt)}

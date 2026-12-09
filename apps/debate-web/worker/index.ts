@@ -14,6 +14,8 @@ import handler from "vinext/server/app-router-entry";
 import * as Sentry from "@sentry/cloudflare";
 import { getDBFromContext, runWithContext } from "../lib/database/context";
 import { captureVisitorRequestMeta, stampVisitorLocationHeaders } from "../lib/http/visitor-request";
+import { getUserId } from "../lib/auth/session";
+import { handleGuestWatchBeaconPost } from "../lib/videos/guest-watch-beacon-handler";
 import { describeError } from "../lib/database/errors";
 import { applyD1Bookmark, runWithD1Session, runWithPrimaryD1Session } from "../lib/database/d1-session";
 import { YOUTUBE_SCAN_CRON, runDailyYouTubeScan, runWeeklyYouTubeSync } from "../lib/youtube/weekly-sync";
@@ -286,6 +288,20 @@ const worker = {
             verifyAuthorization: verifySessionAuthorization,
           });
           return applyD1Bookmark(mcpResponse, { debug: Boolean(env.D1_SESSION_DEBUG) });
+        }
+
+        // Guest watch beacon: answer from the pristine Worker snapshot so
+        // vinext App Router reconstruction cannot lose CF-Connecting-IP /
+        // request.cf and fall through to a colo hop that geolocates to NYC.
+        if (url.pathname === "/api/videos/watch-beacon" && stampedRequest.method === "POST") {
+          const userId = await getUserId().catch(() => null);
+          const db = await getDBFromContext();
+          const beaconResponse = await handleGuestWatchBeaconPost(stampedRequest, {
+            userId,
+            db,
+            visitor,
+          });
+          return applyD1Bookmark(beaconResponse, { debug: Boolean(env.D1_SESSION_DEBUG) });
         }
 
         const rendered = await handler.fetch(stampedRequest, env, ctx);
