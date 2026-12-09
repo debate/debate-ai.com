@@ -24,6 +24,7 @@ import { FlowMainContent } from "../layout/FlowMainContent"
 import { SpeechDocPanel } from "../layout/SpeechDocPanel"
 import { SpeechControlsTopBar, SpeechViewControls } from "../layout/SpeechControlsTopBar"
 import { DebateStartPanel } from "./DebateStartPanel"
+import { DebatePageLoadingFallback } from "./DebatePageLoadingFallback"
 
 // Dialogs
 import { FlowHistoryDialog } from "../dialogs/FlowHistoryDialog"
@@ -86,6 +87,12 @@ export interface DebateFlowPageProps {
   /** The host's "My Personal Documents" tree, shown last in the round sidebar
    *  (toggled in its "Sidebar sections" menu). */
   personalFilesPanel?: ReactNode
+  /**
+   * Full-viewport UI shown until stored flows/rounds have hydrated (and while
+   * a full-debate deep link is still opening). The web app passes its random
+   * loading animation; when omitted, a simple spinner is used.
+   */
+  loadingFallback?: ReactNode
 }
 
 /**
@@ -102,6 +109,7 @@ export function DebateFlowPage({
   viewerEmail,
   viewerName,
   personalFilesPanel,
+  loadingFallback,
 }: DebateFlowPageProps = {}) {
   // ============================================================================
   // Global State (Zustand)
@@ -284,7 +292,7 @@ const handleEbbToolAction = (action: EbbFlowToolAction) => {
   useSyncUrlWithRound()
   useJumpToPrepNoteBox()
   useOpenRoundFromLink()
-  useOpenFullDebateFromLink(storedFlowsLoaded)
+  const { loadingFullDebate } = useOpenFullDebateFromLink(storedFlowsLoaded)
 
   // A shared `/debate/<featured slug>` link builds the round for a reader who
   // has never opened it; `useRoundFromSlug` handles every later visit. Waits
@@ -793,6 +801,13 @@ const handleEbbToolAction = (action: EbbFlowToolAction) => {
   // ============================================================================
   // Render
   // ============================================================================
+  // Hold the start screen / flow grid until IndexedDB hydration finishes (and
+  // while a `?affDoc=&negDoc=` full-debate open is still in flight) so the
+  // page never flashes empty featured/history lists before real data lands.
+  if (!storedFlowsLoaded || loadingFullDebate) {
+    return loadingFallback ?? <DebatePageLoadingFallback />
+  }
+
   return (
     <ClarityRequestProvider value={requestClarity}>
     <div className="h-screen w-full flex flex-col overflow-hidden">

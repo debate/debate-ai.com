@@ -15,6 +15,14 @@ import { DebateFlowPage, useFlowStore } from "debate-round"
 Composes `debate-timer` for speech timing and recording and `debate-editor` for speech
 docs; the flow types themselves live in `src/types/flow.ts`.
 
+## Page load gate
+
+`DebateFlowPage` keeps the start screen / flow grid behind `useInitialLoad` (and
+behind `useOpenFullDebateFromLink`'s in-flight open). Until those finish it renders
+`loadingFallback` (or `DebatePageLoadingFallback`, a centered spinner). The web
+host (`ViewerDebateFlowPage`) passes a random `LoadingAnimation` so `/debate` never
+flashes empty featured/history lists before IndexedDB hydration completes.
+
 ## Package layout
 
 Logic lives under `src/`, grouped by role; tests live under `test/`.
