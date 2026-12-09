@@ -1,15 +1,18 @@
+/**
+ * @fileoverview Compatibility suite for the Response AI client re-export.
+ */
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { requestSpeechFallacyAnalysis } from "../src/round/speech-fallacy-client"
 import { DEFAULT_SPEECH_FALLACY_PROMPT } from "../src/round/speech-fallacy-ai"
 
 const VALID_REPLY_TEXT = JSON.stringify({
-  summary: "Check the dichotomy.",
-  flaws: [
+  summary: "Lead Politics.",
+  arguments: [
     {
-      kind: "False dichotomy",
-      excerpt: "either this or that",
-      suggestion: "Name another option.",
-      warrantAnalysis: "No warrant that these are exhaustive.",
+      argument: "Space",
+      excerpt: "mining",
+      responses: [{ title: "No solvency", rationale: "Soft.", source: "coach" }],
+      offcases: [{ title: "Politics DA", rationale: "Common.", source: "caselist" }],
     },
   ],
 })
@@ -18,8 +21,8 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe("requestSpeechFallacyAnalysis", () => {
-  it("posts the edited prompt and speech to /api/reason-ai", async () => {
+describe("requestSpeechFallacyAnalysis (compat)", () => {
+  it("posts to /api/reason-ai and returns Response AI JSON", async () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
       status: 200,
@@ -29,57 +32,11 @@ describe("requestSpeechFallacyAnalysis", () => {
 
     const result = await requestSpeechFallacyAnalysis({
       speechName: "1AC",
-      speechText: "Either this or that.",
-      prompt: `${DEFAULT_SPEECH_FALLACY_PROMPT}\nBe strict.`,
+      speechText: "Asteroid mining.",
+      prompt: DEFAULT_SPEECH_FALLACY_PROMPT,
     })
 
-    expect(result.flaws[0].kind).toBe("False dichotomy")
-    const [endpoint, init] = (fetchMock as ReturnType<typeof vi.fn>).mock.calls[0]
-    expect(endpoint).toBe("/api/reason-ai")
-    const body = JSON.parse((init as RequestInit).body as string)
-    expect(body.system).toContain("Be strict.")
-    expect(body.messages[0].content).toContain("1AC")
-    expect(body.messages[0].content).toContain("Either this or that.")
-    expect(body.maxTokens).toBe(2048)
-  })
-
-  it("throws when the prompt is blank", async () => {
-    await expect(
-      requestSpeechFallacyAnalysis({ speechName: "AC", speechText: "x", prompt: "  " }),
-    ).rejects.toThrow("Enter a prompt before analyzing.")
-  })
-
-  it("throws the server's error message when the request fails", async () => {
-    const fetchMock = vi.fn(async () => ({
-      ok: false,
-      status: 401,
-      json: async () => ({ error: "Sign in to use AI features." }),
-    })) as unknown as typeof fetch
-    vi.stubGlobal("fetch", fetchMock)
-
-    await expect(
-      requestSpeechFallacyAnalysis({
-        speechName: "AC",
-        speechText: "x",
-        prompt: DEFAULT_SPEECH_FALLACY_PROMPT,
-      }),
-    ).rejects.toThrow("Sign in to use AI features.")
-  })
-
-  it("throws when the reply cannot be parsed", async () => {
-    const fetchMock = vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      json: async () => ({ text: "not json" }),
-    })) as unknown as typeof fetch
-    vi.stubGlobal("fetch", fetchMock)
-
-    await expect(
-      requestSpeechFallacyAnalysis({
-        speechName: "AC",
-        speechText: "x",
-        prompt: DEFAULT_SPEECH_FALLACY_PROMPT,
-      }),
-    ).rejects.toThrow("couldn't be parsed")
+    expect(result.arguments[0].offcases[0].title).toBe("Politics DA")
+    expect((fetchMock as ReturnType<typeof vi.fn>).mock.calls[0][0]).toBe("/api/reason-ai")
   })
 })
