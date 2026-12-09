@@ -103,10 +103,11 @@ describe("SIDEBAR_MENU_SECTIONS", () => {
   })
 
   it("reaches the help docs", () => {
-    // `/docs` is the help site, rendered without the app shell — the menu
-    // reaches it with a full page load, like an external link.
-    expect(SITE_LINKS.map((link) => link.url)).toContain("/docs")
-    expect(DOCK_MENU_HREFS.has("/docs")).toBe(true)
+    // `/docs/features` is the help site's features index, rendered without the
+    // app shell — the menu reaches it with a full page load, like an external
+    // link.
+    expect(SITE_LINKS.map((link) => link.url)).toContain("/docs/features")
+    expect(DOCK_MENU_HREFS.has("/docs/features")).toBe(true)
   })
 
   it("drops the rows the menu deliberately no longer carries", () => {
