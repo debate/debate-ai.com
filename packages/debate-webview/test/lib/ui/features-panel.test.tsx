@@ -442,7 +442,9 @@ describe("FeaturesPanel hero layout", () => {
     expect(row).toContain('href="https://debate-ai.com/docs"');
     expect(row).toContain("badge/API-blue");
     expect(row).toContain('href="https://debate-ai.com/api"');
-    expect(row.match(/zenodo\.org\/badge/g)).toHaveLength(1);
+    // Journal DOI is an Imgur badge (not Zenodo) after the homepage/welcome outcomes work.
+    expect(row).toContain("https://i.imgur.com/XlRIZzi.png");
+    expect(row.match(/zenodo\.org\/badge/g)).toBeNull();
     expect(row).toContain('href="https://d.ebate.app/journal"');
     // Stacked rows: container is flex-col so each README-style row sits under the last.
     expect(html).toMatch(

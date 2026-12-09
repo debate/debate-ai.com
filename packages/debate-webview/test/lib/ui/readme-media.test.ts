@@ -8,6 +8,7 @@ import {
   OUTCOMES_PROMO_CAPTION,
   OUTCOMES_PROMO_IMAGE,
   README_BADGE_ROWS,
+  README_BANNER,
 } from "../../../src/lib/ui/features/readme-media";
 
 const README = readFileSync(
@@ -32,9 +33,11 @@ describe("readme-media", () => {
   });
 
   it("mirrors every badge in the root README's badge block, in order", () => {
+    // The badge block starts with the full-width banner; keep Imgur DOI / other
+    // badge artwork, and only drop that banner from the mirror check.
     const readmeBadges = [...badgeBlock.matchAll(/<img[^>]*?\ssrc="([^"]+)"/g)]
       .map((match) => attr(match[1]))
-      .filter((src) => !src.startsWith("https://i.imgur.com/"));
+      .filter((src) => src !== README_BANNER);
     expect(README_BADGE_ROWS.flat().map((badge) => badge.src)).toEqual(readmeBadges);
   });
 
