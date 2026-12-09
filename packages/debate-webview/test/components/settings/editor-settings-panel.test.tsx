@@ -37,6 +37,7 @@ for (const name of [
   "PrivacySettingsSection",
   "McpServerSection",
   "CoachingStylesSection",
+  "SubscriptionSection",
 ]) {
   vi.doMock(`../../../src/components/settings/sections/${name}`, () => ({ [name]: () => <div data-testid={name} /> }))
 }
@@ -98,7 +99,7 @@ describe("EditorSettingsPanel", () => {
     expect([...host.querySelectorAll(".dai-settings-group")].map((g) => g.textContent)).toContain("Editor")
   })
 
-  it("opens Debate Account with debate style, passkeys, 2FA, API keys, own AI key, team and school for ?category=account", async () => {
+  it("opens Debate Account with subscription first, then debate style, passkeys, 2FA, API keys, own AI key, team and school for ?category=account", async () => {
     search = "category=account"
     const host = await mount()
     expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Debate Account")
@@ -107,6 +108,7 @@ describe("EditorSettingsPanel", () => {
     expect(host.querySelector("#settings-debate-style [data-testid='UserSettingsPanel']")).not.toBeNull()
     const ids = [...host.querySelectorAll("[data-testid]")].map((el) => el.getAttribute("data-testid"))
     expect(ids).toEqual([
+      "SubscriptionSection",
       "UserSettingsPanel",
       "PasskeysSection",
       "TwoFactorSection",
@@ -117,6 +119,10 @@ describe("EditorSettingsPanel", () => {
       "TeamCoachingSection",
       "my-school",
     ])
+    expect(host.querySelector("#settings-subscription [data-testid='SubscriptionSection']")).not.toBeNull()
+    const subscriptionIndex = ids.indexOf("SubscriptionSection")
+    const debateStyleIndex = ids.indexOf("UserSettingsPanel")
+    expect(subscriptionIndex).toBeLessThan(debateStyleIndex)
   })
 
   it("keeps display preferences on Interfaces without debate style", async () => {
