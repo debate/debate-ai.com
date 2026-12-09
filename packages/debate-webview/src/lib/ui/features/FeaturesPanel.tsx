@@ -990,26 +990,6 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
                 <FeatureVideo />
               </Reveal>
             </div>
-            <Reveal delay={100}>
-              <a
-                href="/videos"
-                className="group mx-auto flex w-full max-w-[11rem] flex-col gap-2 text-left transition-opacity hover:opacity-90 sm:max-w-[12.5rem] lg:mx-0 lg:ml-auto"
-                data-testid="outcomes-promo"
-              >
-                <img
-                  src={OUTCOMES_PROMO_IMAGE}
-                  alt={OUTCOMES_PROMO_ALT}
-                  loading="lazy"
-                  decoding="async"
-                  width={200}
-                  height={180}
-                  className="aspect-[10/9] w-full rounded-lg border border-border bg-card object-cover shadow-sm transition-transform group-hover:scale-[1.02]"
-                />
-                <span className="text-[11px] leading-snug text-pretty text-muted-foreground">
-                  {OUTCOMES_PROMO_CAPTION}
-                </span>
-              </a>
-            </Reveal>
           </div>
           </div>
 
@@ -1066,6 +1046,34 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
             </Reveal>
           ))}
         </div>
+      </section>
+
+      {/* Below hero + workspace showcase: larger Alternatives / rebuttal-redos promo. */}
+      <section
+        className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 lg:px-8"
+        aria-label="Alternative video outcomes"
+        data-testid="outcomes-promo-section"
+      >
+        <Reveal>
+          <a
+            href="/videos"
+            className="group mx-auto flex w-full max-w-[22rem] flex-col gap-3 text-left transition-opacity hover:opacity-90 sm:max-w-[25rem]"
+            data-testid="outcomes-promo"
+          >
+            <img
+              src={OUTCOMES_PROMO_IMAGE}
+              alt={OUTCOMES_PROMO_ALT}
+              loading="lazy"
+              decoding="async"
+              width={400}
+              height={360}
+              className="aspect-[10/9] w-full rounded-lg border border-border bg-card object-cover shadow-sm transition-transform group-hover:scale-[1.02]"
+            />
+            <span className="text-sm leading-snug text-pretty text-muted-foreground">
+              {OUTCOMES_PROMO_CAPTION}
+            </span>
+          </a>
+        </Reveal>
       </section>
 
       <section id="catalog" className="mx-auto max-w-6xl px-4 pb-20 sm:px-6 lg:px-8">
