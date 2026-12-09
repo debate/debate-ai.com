@@ -1,7 +1,7 @@
 {
   "name": "@debate-ai/scholar-rank",
   "version": "0.1.0",
-  "description": "OpenAlex scholar rankings by field and subfield, stored as a compact CSV (name, h-index, field, subfield, rating, ranking)",
+  "description": "OpenAlex scholar rankings by field and subfield, stored as a compact CSV of ids plus scholar-labels.json",
   "type": "module",
   "license": "rights.institute/prosper",
   "homepage": "https://github.com/debate/debate-ai.com/tree/master/packages/scholar-rank#readme",
@@ -22,6 +22,7 @@
   "files": [
     "src",
     "out/scholars.csv",
+    "out/scholar-labels.json",
     "scholar-rank.ts",
     "README.md"
   ],

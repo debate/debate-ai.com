@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // Scrape the top OpenAlex scholars by h-index through the REST API (cursor paging),
 // then derive each scholar's disciplines from the `topics` returned with them and
-// write a compact ranked CSV (name, h-index, field, subfield, rating, ranking).
+// write a compact ranked CSV (ids for field/subfield) plus scholar-labels.json.
 //
 //   export OPENALEX_API_KEY=your_free_key     # free key: https://openalex.org
 //   bun scholar-rank.ts                       # scrape + classify + write, resumable
@@ -17,29 +17,27 @@
 //   --fresh          delete scraped data + cursor and start over
 //
 // Output (out/):
-//   authors.ndjson   local scrape resume (gitignored) — every scraped scholar
-//   cursor.json      resume point (gitignored)
-//   scholars.csv     committed compact rankings (the only durable artifact)
+//   authors.ndjson        local scrape resume (gitignored) — every scraped scholar
+//   cursor.json           resume point (gitignored)
+//   scholars.csv          committed compact rankings (field/subfield = ids)
+//   scholar-labels.json   committed id → label maps for field and subfield
 //   progress.json, run.log, errors.log (gitignored)
 import fs from 'node:fs/promises';
 import { appendFileSync, mkdirSync, existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { buildScholarCsvRows, formatScholarsCsv, type DisciplineInput } from './src/csv';
+import {
+  OPENALEX_FIELD_IDS,
+  buildScholarCsvArtifacts,
+  formatScholarLabels,
+  formatScholarsCsv,
+  type DisciplineInput,
+} from './src/csv';
 
 const API = 'https://api.openalex.org/authors';
 const HEARTBEAT_MS = 30_000;
 const PER_PAGE = 100;
 
-const FIELDS: Record<number, string> = {
-  11: 'Agricultural and Biological Sciences', 12: 'Arts and Humanities',
-  13: 'Biochemistry, Genetics and Molecular Biology', 14: 'Business, Management and Accounting',
-  15: 'Chemical Engineering', 16: 'Chemistry', 17: 'Computer Science', 18: 'Decision Sciences',
-  19: 'Earth and Planetary Sciences', 20: 'Economics, Econometrics and Finance', 21: 'Energy',
-  22: 'Engineering', 23: 'Environmental Science', 24: 'Immunology and Microbiology',
-  25: 'Materials Science', 26: 'Mathematics', 27: 'Medicine', 28: 'Neuroscience', 29: 'Nursing',
-  30: 'Pharmacology, Toxicology and Pharmaceutics', 31: 'Physics and Astronomy', 32: 'Psychology',
-  33: 'Social Sciences', 34: 'Veterinary', 35: 'Dentistry', 36: 'Health Professions',
-};
+const FIELDS = OPENALEX_FIELD_IDS;
 const FIELD_BY_NAME = new Map(Object.entries(FIELDS).map(([id, n]) => [n.toLowerCase(), Number(id)]));
 
 interface Topic { count: number; fieldId: number | null; fieldName: string | null; subId: number | null; subName: string | null }
@@ -209,12 +207,15 @@ async function buildOutputs(authors: Map<string, Slim>, scrapeDone: boolean): Pr
     return { f: rank(f), s: rank(s) };
   };
 
-  const info = new Map<string, { primaryField: string | null; primarySubfield: string | null; fields: string[] }>();
+  const info = new Map<string, { primaryFieldId: string | null }>();
   let noTopics = 0;
   for (const a of authors.values()) {
     const d = disciplinesOf(a);
     if (!d.f.length) noTopics++;
-    info.set(a.id, { primaryField: d.f[0]?.[1].name ?? null, primarySubfield: d.s[0]?.[1].name ?? null, fields: d.f.map(([, v]) => v.name) });
+    const primary = d.f[0]?.[1];
+    info.set(a.id, {
+      primaryFieldId: primary?.id != null ? String(primary.id) : null,
+    });
     const put = (list: typeof d.f, kind: 'field' | 'subfield') => {
       for (const [key, v] of ANY_FIELD ? list : list.slice(0, 1)) {
         let g = groups.get(key);
@@ -226,6 +227,14 @@ async function buildOutputs(authors: Map<string, Slim>, scrapeDone: boolean): Pr
     put(d.s, 'subfield');
   }
 
+  // Subfields without an OpenAlex id get dense fallback ids after known ones.
+  let nextSubFallback = 1;
+  const subFallbackIds = new Map<string, string>();
+  for (const g of groups.values()) {
+    if (g.kind !== 'subfield' || g.id == null) continue;
+    nextSubFallback = Math.max(nextSubFallback, g.id + 1);
+  }
+
   const disciplines: DisciplineInput[] = [];
   const summary: Record<string, number> = {};
   for (const [key, g] of groups) {
@@ -233,6 +242,15 @@ async function buildOutputs(authors: Map<string, Slim>, scrapeDone: boolean): Pr
     const top = g.rows.slice(0, LIMIT);
     const scored = top.map((a) => ({ a, rank: 0, score: 0 }));
     scoreTiers(scored);
+    let discId: string;
+    if (g.id != null) {
+      discId = String(g.id);
+    } else if (g.kind === 'subfield') {
+      discId = subFallbackIds.get(g.name) ?? String(nextSubFallback++);
+      subFallbackIds.set(g.name, discId);
+    } else {
+      discId = g.name;
+    }
     const scholars = scored.map(({ a, rank, score }) => {
       const i = info.get(a.id)!;
       return {
@@ -241,25 +259,36 @@ async function buildOutputs(authors: Map<string, Slim>, scrapeDone: boolean): Pr
         h_index: a.h,
         rank,
         score,
-        primary_field: i.primaryField,
+        primary_field_id: i.primaryFieldId,
       };
     });
-    disciplines.push({ kind: g.kind, name: g.name, scholars });
+    disciplines.push({ kind: g.kind, id: discId, name: g.name, scholars });
     summary[key] = scholars.length;
   }
 
-  const rows = buildScholarCsvRows(disciplines);
+  const { rows, labels } = buildScholarCsvArtifacts(disciplines);
+  // Ensure every primary field id used in rows has a label, even if that field
+  // group was empty after the per-discipline limit.
+  for (const row of rows) {
+    if (!row.field || labels.fields[row.field]) continue;
+    const name = FIELDS[Number(row.field)];
+    if (name) labels.fields[row.field] = name;
+  }
   const csvPath = path.join(OUT, 'scholars.csv');
+  const labelsPath = path.join(OUT, 'scholar-labels.json');
   await writeText(csvPath, formatScholarsCsv(rows));
+  await writeText(labelsPath, formatScholarLabels(labels));
   await writeJson(path.join(OUT, 'progress.json'), {
     updatedAt: ts(),
     scrapeComplete: scrapeDone,
     scholars: authors.size,
     csvRows: rows.length,
+    fieldLabels: Object.keys(labels.fields).length,
+    subfieldLabels: Object.keys(labels.subfields).length,
     disciplines: Object.keys(summary).length,
   });
   const empties = Object.entries(summary).filter(([, n]) => n === 0).map(([k]) => k);
-  log(`wrote ${rows.length} CSV rows from ${authors.size} scholars across ${groups.size} disciplines (${noTopics} had no topics); empty: ${empties.length ? empties.join(', ') : 'none'}`);
+  log(`wrote ${rows.length} CSV rows + ${Object.keys(labels.fields).length} field / ${Object.keys(labels.subfields).length} subfield labels from ${authors.size} scholars across ${groups.size} disciplines (${noTopics} had no topics); empty: ${empties.length ? empties.join(', ') : 'none'}`);
 }
 
 async function removeLegacyJsonDumps(): Promise<void> {
@@ -277,7 +306,7 @@ async function main(): Promise<void> {
 
   if (opt['fresh']) {
     log('--fresh: deleting scraped data and cursor');
-    for (const f of ['authors.ndjson', 'cursor.json', 'scholars.csv', 'results.json', 'progress.json']) {
+    for (const f of ['authors.ndjson', 'cursor.json', 'scholars.csv', 'scholar-labels.json', 'results.json', 'progress.json']) {
       await fs.rm(path.join(OUT, f), { force: true });
     }
     await removeLegacyJsonDumps();
@@ -359,7 +388,7 @@ async function main(): Promise<void> {
     await rebuild(true);
     stage = 'complete';
     await progress();
-    log(`finished: ${authors.size} scholars -> ${path.join(OUT, 'scholars.csv')}`);
+    log(`finished: ${authors.size} scholars -> ${path.join(OUT, 'scholars.csv')} + scholar-labels.json`);
   } finally {
     clearInterval(hb);
   }
