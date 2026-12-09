@@ -345,10 +345,11 @@
   }
 }
 
-/* Figures and images in docs pages: 800px wide at most. The Figure 1 cover
-   image of each journal paper is sized to 200px inline, which wins over this. */
+/* Figures and images in docs pages: 800px wide (shrink on narrow viewports).
+   Cover images set the same width inline via data-figure-width / style. */
 .prose img {
-  max-width: min(100%, 800px);
+  width: min(100%, 800px);
+  max-width: 100%;
   height: auto;
 }
 
