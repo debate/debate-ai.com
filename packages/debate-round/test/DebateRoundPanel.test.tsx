@@ -69,7 +69,10 @@ import { useFlowStore } from "../src/state/store"
 import { settings } from "../src/state/settings"
 import { FEATURED_ROUNDS } from "../src/round/featured-rounds"
 import type { Flow, Round } from "../src/types/flow"
-import { resetBulkStorageForTests } from "@debate-ai/research-evidence/src/account-sync/bulk-storage"
+import {
+  configureBulkStorage,
+  resetBulkStorageForTests,
+} from "@debate-ai/research-evidence/src/account-sync/bulk-storage"
 import { cleanup, mount, run, flush } from "./dom-helpers"
 
 const NOW = 1_760_000_000_000
@@ -140,6 +143,48 @@ afterEach(() => {
 })
 
 describe("DebateFlowPage — start screen", () => {
+  it("shows a centered loading fallback until the bulk store hydrates, then the start screen", async () => {
+    let release!: (value: Record<string, string | null>) => void
+    configureBulkStorage({
+      primary: {
+        getMany: () =>
+          new Promise<Record<string, string | null>>((resolve) => {
+            release = resolve
+          }),
+        set: async () => {},
+        remove: async () => {},
+      },
+    })
+    localStorage.setItem("rounds", JSON.stringify([makeRound(3)]))
+    await mount(<DebateFlowPage loadingFallback={<div data-testid="custom-loading" />} />)
+    expect(document.querySelector('[data-testid="custom-loading"]')).not.toBeNull()
+    expect(P().DebateStartPanel).toBeUndefined()
+    await run(() => release({ rounds: JSON.stringify([makeRound(3)]) }))
+    await flush()
+    expect(document.querySelector('[data-testid="custom-loading"]')).toBeNull()
+    expect(P().DebateStartPanel).toBeDefined()
+  })
+
+  it("shows the default loading spinner before hydration when no fallback is passed", async () => {
+    let release!: (value: Record<string, string | null>) => void
+    configureBulkStorage({
+      primary: {
+        getMany: () =>
+          new Promise<Record<string, string | null>>((resolve) => {
+            release = resolve
+          }),
+        set: async () => {},
+        remove: async () => {},
+      },
+    })
+    await mount(<DebateFlowPage />)
+    expect(document.querySelector('[data-testid="debate-page-loading"]')).not.toBeNull()
+    await run(() => release({}))
+    await flush()
+    expect(document.querySelector('[data-testid="debate-page-loading"]')).toBeNull()
+    expect(P().DebateStartPanel).toBeDefined()
+  })
+
   it("shows the start screen with stored rounds, history and the featured catalog when no flow is open", async () => {
     localStorage.setItem("rounds", JSON.stringify([makeRound(3)]))
     await renderPage({ startScreenActions: "badge" })

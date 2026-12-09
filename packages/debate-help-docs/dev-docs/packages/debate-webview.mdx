@@ -209,7 +209,10 @@ two-line title so more items fit while scrolling. Until
 empty payload it falls back to `LATEST_VIDEOS`. Latest full debates tiles link to
 `/debate?affDoc=&negDoc=&style=…` (`buildFullDebateFiatHref`); FIAT loads both
 caselist HTML docs and maps pocket/block headings onto speech slots
-(`mapHtmlBlocksToSpeechSlots` in `@debate-ai/round`). The route merges
+(`mapHtmlBlocksToSpeechSlots` in `@debate-ai/round`). `/debate` itself Suspense-
+falls back to `DebatePageLoading` (a centered random `LoadingAnimation`) and
+`ViewerDebateFlowPage` passes the same as `DebateFlowPage`'s `loadingFallback`
+until the bulk store hydrates. The route merges
 `listOwnSavedItems` for the four `RECENT_WORK_KINDS` by `updatedAt`
 (`listRecentSavedWork` in `apps/debate-web/lib/saved-data/saved-recent-work.ts`),
 reading at most `limit` rows per kind; `limit` is 1–25. A 401 (signed out), an
