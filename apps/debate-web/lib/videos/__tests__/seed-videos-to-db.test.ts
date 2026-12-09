@@ -40,6 +40,9 @@ const fixtureRows: VideoRow[] = [row("a"), row("b"), row("c")];
 
 vi.mock("@debate-ai/webview/lib/videos/video-json-source", () => ({
   getVideoRowsFromJson: vi.fn(async () => fixtureRows),
+  // Production seed refuses the compact smoke fixture; tests supply a
+  // stand-in "full assets" source, so treat it as non-fixture.
+  isVideoJsonFixtureFallback: vi.fn(() => false),
 }));
 
 // Imported after the mock above so `seedVideosIntoDb` picks it up.
@@ -140,6 +143,22 @@ describe("seedVideosIntoDb", () => {
       await expect(seedVideosIntoDb(db)).rejects.toThrow(/refusing to prune/);
     } finally {
       source.mockResolvedValue(fixtureRows);
+    }
+
+    expect(await db.select().from(videos)).toHaveLength(fixtureRows.length);
+  });
+
+  it("refuses to seed from the smoke/dev JSON fixture fallback", async () => {
+    const db = await freshDb();
+    await seedVideosIntoDb(db);
+
+    const mod = await import("@debate-ai/webview/lib/videos/video-json-source");
+    const isFixture = vi.mocked(mod.isVideoJsonFixtureFallback);
+    isFixture.mockReturnValue(true);
+    try {
+      await expect(seedVideosIntoDb(db)).rejects.toThrow(/fixture set/);
+    } finally {
+      isFixture.mockReturnValue(false);
     }
 
     expect(await db.select().from(videos)).toHaveLength(fixtureRows.length);

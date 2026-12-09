@@ -3,24 +3,36 @@
  *
  * `/api/videos` serves from the `videos` SQL table (D1 in production, local
  * SQLite in development). Until that table has been seeded — a fresh clone, a
- * fresh preview database — this module used to rebuild the same rows
- * from the former `debate-data-sync` package JSON assets. Those assets were removed, so it
- * now returns no rows.
+ * fresh preview database, or local `wrangler dev --local` smoke without remote
+ * D1 — this module rebuilds enough rows for the API and the deploy smoke gate
+ * to exercise the data path. The full `@debate-ai/data-sync/data/videos/*.json`
+ * assets were removed from the repo; this is a compact stand-in, not the
+ * production library.
  * @module lib/videos/video-json-source
  */
 
 import type { VideoRow } from "@debate-ai/videos/src/data/video-rows";
+import {
+  getVideoJsonFixtureRows,
+  VIDEO_JSON_IS_FIXTURE_FALLBACK,
+} from "./video-json-fixture";
+
+export { VIDEO_JSON_IS_FIXTURE_FALLBACK };
 
 /**
- * Loads every video row from the JSON assets.
+ * True when the JSON source is the compact smoke/dev fixture set rather than
+ * the full library assets. Seed paths must refuse this source so a prune
+ * cannot wipe production D1 down to a handful of fixture ids.
+ */
+export function isVideoJsonFixtureFallback(): boolean {
+  return VIDEO_JSON_IS_FIXTURE_FALLBACK;
+}
+
+/**
+ * Loads every video row available without SQL.
  *
- * The `@debate-ai/data-sync/data/videos/*.json` assets were removed from the repo,
- * so the `videos` table is now the only source and this fallback has nothing
- * to serve: an unseeded table shows an empty library rather than failing the
- * build on the missing files.
- *
- * @returns No rows.
+ * @returns The compact fixture library when full JSON assets are absent.
  */
 export async function getVideoRowsFromJson(): Promise<VideoRow[]> {
-  return [];
+  return getVideoJsonFixtureRows();
 }

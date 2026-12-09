@@ -12,7 +12,10 @@
 
 import { sql } from "drizzle-orm";
 import { buildVideoSeedStatements } from "@debate-ai/videos-admin/src/sync/videos/video-seed-sql";
-import { getVideoRowsFromJson } from "@debate-ai/webview/lib/videos/video-json-source";
+import {
+  getVideoRowsFromJson,
+  isVideoJsonFixtureFallback,
+} from "@debate-ai/webview/lib/videos/video-json-source";
 import { ensureTableColumns } from "@/lib/database/ensure-columns";
 import { videos } from "@/lib/database/schema";
 
@@ -45,6 +48,13 @@ const SEED_BATCH = { maxRows: 100, maxBytes: 50_000 };
  */
 export async function seedVideosIntoDb(db: any): Promise<VideoSeedResult> {
   const startedAt = Date.now();
+  // The compact smoke/dev fixture set is for `/api/videos` JSON fallback only.
+  // Seeding from it would upsert a handful of ids and prune everything else.
+  if (isVideoJsonFixtureFallback()) {
+    throw new Error(
+      "videos: JSON source is the smoke/dev fixture set, not full library assets; refusing to prune the videos table",
+    );
+  }
   const rows = await getVideoRowsFromJson();
   // The statements end in a prune of every row this run did not upsert, so
   // seeding from no rows would empty the table. That is what happens once the

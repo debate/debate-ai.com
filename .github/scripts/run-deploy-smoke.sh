@@ -512,7 +512,8 @@ wait_for_ready() {
 # Prefer remote bindings (production D1) when Cloudflare auth is already in
 # the environment (Configure Cloudflare auth step). Fall back to local if
 # remote does not come up — the videos API still returns library data via its
-# JSON fallback, which is enough for the data-path check.
+# compact JSON fixture fallback (`video-json-source.ts`), which is enough for
+# the data-path check without live D1.
 # --config is appended inside start_wrangler after prepare (absolute path).
 # Local paths must pass --local: with the Vite-emitted no_bundle Worker config,
 # bare `wrangler dev` tries a remote proxy session and fails without a token.

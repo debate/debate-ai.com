@@ -169,6 +169,16 @@ async function testKeyApis(browser) {
       fail(name, `/api/videos body missing videos[]: ${JSON.stringify(videos.body)?.slice(0, 200)}`);
       return;
     }
+    // Local smoke uses the JSON fixture fallback (no remote D1). That path
+    // must still return rows — an empty `videos[]` with HTTP 200 used to let
+    // this check pass while critical test 3 failed on total=0.
+    if (videos.body.videos.length < 1) {
+      fail(
+        name,
+        `/api/videos returned 0 rows (backend=${videos.body.backend}, total=${videos.body.total ?? "?"})`,
+      );
+      return;
+    }
 
     const meta = await fetchJson(page, "/api/videos/meta");
     if (meta.status !== 200) {
@@ -178,6 +188,10 @@ async function testKeyApis(browser) {
     const counts = meta.body?.counts;
     if (!counts || typeof counts.total !== "number") {
       fail(name, `/api/videos/meta missing counts.total: ${JSON.stringify(meta.body)?.slice(0, 200)}`);
+      return;
+    }
+    if (counts.total < 1) {
+      fail(name, `/api/videos/meta counts.total=${counts.total} (backend=${meta.body?.backend})`);
       return;
     }
 
