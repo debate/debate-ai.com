@@ -136,26 +136,51 @@ export function SuggestEditsRoot({ page, title, markdownUrl, children }: Suggest
   return <SuggestEditsContext.Provider value={value}>{children}</SuggestEditsContext.Provider>
 }
 
-/** Toolbar control that enters or leaves suggest-edit mode. */
-export function SuggestEditsToolbarItem() {
+/** Button that enters or leaves suggest-edit mode (Marks sidebar row or toolbar). */
+export function SuggestEditsControl({
+  className,
+  role,
+}: {
+  className?: string
+  /** `menuitem` when nested under the Marks tools sidebar. */
+  role?: "menuitem"
+}) {
   const { editing, enterEdit, exitEdit } = useSuggestEdits()
+  const menuItem = role === "menuitem"
   return (
-    <ToolbarItem label="Edit" tip={editing ? "Leave edit mode" : "Edit this page"}>
-      <button
-        type="button"
-        aria-pressed={editing}
-        className={buttonVariants({
+    <button
+      type="button"
+      role={role}
+      aria-pressed={editing}
+      title={editing ? "Leave edit mode" : "Edit this page"}
+      className={
+        className ??
+        buttonVariants({
           size: "sm",
           className: cn(
             "gap-2 [&_svg]:size-3.5 [&_svg]:text-fd-muted-foreground",
             editing && "bg-fd-accent text-fd-accent-foreground",
           ),
-        })}
-        onClick={() => (editing ? exitEdit() : enterEdit())}
-      >
-        <FilePenLine aria-hidden />
-        <span>Edit</span>
-      </button>
+        })
+      }
+      onClick={() => (editing ? exitEdit() : enterEdit())}
+    >
+      <FilePenLine
+        aria-hidden
+        className={menuItem ? "size-4 text-fd-muted-foreground" : undefined}
+      />
+      <span className={menuItem ? "flex-1 text-left" : undefined}>Edit</span>
+      {menuItem && editing ? <span className="text-xs text-fd-muted-foreground">On</span> : null}
+    </button>
+  )
+}
+
+/** @deprecated Prefer nesting {@link SuggestEditsControl} under Marks; kept for callers that still want a top-level toolbar chip. */
+export function SuggestEditsToolbarItem() {
+  const { editing } = useSuggestEdits()
+  return (
+    <ToolbarItem label="Edit" tip={editing ? "Leave edit mode" : "Edit this page"}>
+      <SuggestEditsControl />
     </ToolbarItem>
   )
 }

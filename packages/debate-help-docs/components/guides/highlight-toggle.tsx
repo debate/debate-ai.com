@@ -1,8 +1,9 @@
 "use client"
 /**
  * @file highlight-toggle.tsx
- * @description The Marks dropdown (`MarksMenu`) on the Synergy Slayer pages'
- * toolbar. Every marking tool
+ * @description The Marks tools sidebar (`MarksMenu`) on the Synergy Slayer
+ * pages' toolbar. Opens under the topbar button grid (not a floating
+ * dropdown). Synergy also nests Edit and Flow chart here. Every marking tool
  * lives in it, in three groups:
  *
  * - **Show annotations**: one On/Off switch for every kind of annotation at
@@ -69,7 +70,7 @@
  * `CHANGE_EVENT`. The reader's
  * own marks are not saved: they last until the page changes.
  */
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Bold, Check, ChevronDown, Eye, Highlighter, Eraser, Loader2, Minimize2, Redo2, RotateCcw, Sparkles, Tag, Underline, Undo2, type LucideIcon } from "lucide-react"
 import {
   AUTO_CUT_SYSTEM_PROMPT,
@@ -85,6 +86,10 @@ import {
 } from "@debate-ai/reading-mode/marks"
 import { summaryTargets, summaryTargetsAt } from "@debate-ai/reading-mode/summary-tags"
 import { cn } from "../../lib/utils"
+import {
+  DocsToolsSidebarPanel,
+  useExclusiveDocsToolsPanel,
+} from "../fumadocs/layout/docs-tools-sidebar"
 import { playAutoHighlightSwoosh } from "./auto-highlight-swoosh"
 import { buttonVariants } from "../ui/button"
 import { generateWithSite, readableText } from "./docs-ai"
@@ -507,14 +512,24 @@ async function aiCut(root: HTMLElement, signal: AbortSignal, progress: (done: nu
   return marked
 }
 
+export interface MarksMenuProps {
+  /**
+   * Nest page tools (Edit, Flow chart) under Marks. Pass ready-made controls
+   * so this module stays free of `@debate-ai/editor` / videos imports.
+   */
+  pageTools?: ReactNode
+}
+
 /**
- * The Marks dropdown: show or hide all annotations, turn the auto modes on,
- * have the AI cut the text, reset to the page's default highlighting, or remove every mark.
+ * The Marks tools sidebar: Edit / Flow, show or hide annotations, auto modes,
+ * AI cut, reset, or remove every mark. Opens under the topbar button grid
+ * instead of a floating dropdown.
  */
-export function MarksMenu() {
+export function MarksMenu({ pageTools }: MarksMenuProps = {}) {
   useAutoMarkListener()
   const getRoot = () => document.querySelector<HTMLElement>(CONTENT_SELECTOR)
   const [open, setOpen] = useState(false)
+  useExclusiveDocsToolsPanel("marks", open, setOpen)
   const settings = useSettings()
   const history = useMarkHistoryState()
   const [status, setStatus] = useState<string | null>(null)
@@ -527,7 +542,10 @@ export function MarksMenu() {
   useEffect(() => {
     if (!open) return
     const onPointer = (event: PointerEvent) => {
-      if (!wrapperRef.current?.contains(event.target as Node)) setOpen(false)
+      const target = event.target as Node
+      if (wrapperRef.current?.contains(target)) return
+      if ((target as Element).closest?.("[data-docs-tools-sidebar-panel='Marks']")) return
+      setOpen(false)
     }
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -677,7 +695,7 @@ export function MarksMenu() {
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
-        title={`Marks: show or hide annotations, auto-mark what you select, or have the AI mark the text (${readingHotkeyLabel("marks-menu")})`}
+        title={`Marks: edit, flow chart, show or hide annotations, auto-mark what you select, or have the AI mark the text (${readingHotkeyLabel("marks-menu")})`}
         className={toolButton(activeAuto.length > 0 || summaryMode)}
         onClick={() => setOpen((value) => !value)}
       >
@@ -685,129 +703,130 @@ export function MarksMenu() {
         <span>{buttonLabel}</span>
         <ChevronDown />
       </button>
-      {open && (
-        <div
-          role="menu"
-          aria-label="Marks"
-          className="absolute top-full right-0 z-50 mt-1 min-w-64 rounded-md border bg-fd-popover p-1 text-sm text-fd-popover-foreground shadow-md"
+      <DocsToolsSidebarPanel open={open} label="Marks" role="menu">
+        {pageTools && (
+          <>
+            <div className={groupLabel}>Page</div>
+            {pageTools}
+            <div role="separator" className="my-1 border-t" />
+          </>
+        )}
+        <div className={groupLabel}>Show</div>
+        <button
+          type="button"
+          role="menuitemcheckbox"
+          aria-checked={annotations}
+          title="The summary tags on highlighted text: a tag icon in the paragraph's left gutter, the summary on hover over the text, click the text to edit"
+          className={itemClass}
+          onClick={() => writeSetting(ANNOTATIONS_SETTING, !annotations)}
         >
-          <div className={groupLabel}>Show</div>
-          <button
-            type="button"
-            role="menuitemcheckbox"
-            aria-checked={annotations}
-            title="The summary tags on highlighted text: a tag icon in the paragraph's left gutter, the summary on hover over the text, click the text to edit"
-            className={itemClass}
-            onClick={() => writeSetting(ANNOTATIONS_SETTING, !annotations)}
-          >
-            <Eye className="size-4 text-fd-muted-foreground" />
-            <span className="flex-1">Show annotations</span>
-            <kbd className="text-xs text-fd-muted-foreground">{readingHotkeyLabel("show-annotations")}</kbd>
-            <span className="text-xs text-fd-muted-foreground">{annotations ? "On" : "Off"}</span>
-            {annotations && <Check className="size-4" />}
-          </button>
-          <div role="separator" className="my-1 border-t" />
-          <div className={groupLabel}>Select text to mark it, select marked text to unmark it</div>
-          {MARK_KINDS.map((kind) => {
-            const { auto, icon: Icon, nested } = KIND_LABEL[kind]
-            const on = settings[AUTO_SETTING(kind)]
-            return (
-              <button
-                key={kind}
-                type="button"
-                role="menuitemcheckbox"
-                aria-checked={on}
-                title={
-                  kind === "highlight"
-                    ? "Long highlighting, the default, in the same colour and style as the page's highlighting."
-                    : kind === "short-highlight"
-                      ? "A secondary, minimal highlight: the few words you'd read in a short version."
-                      : kind === "emphasis"
-                        ? "Emphasize words: boxes the phrase, bolds it, tints it and underlines it."
-                        : undefined
-                }
-                className={cn(itemClass, nested && "pl-7")}
-                onClick={() => setAutoMode(kind, !on)}
-              >
-                <Icon className={cn("text-fd-muted-foreground", nested ? "size-3.5" : "size-4")} />
-                <span className="flex-1">{auto}</span>
-                {kind === "highlight" && <span className="text-xs text-fd-muted-foreground">Long</span>}
-                <kbd className="text-xs text-fd-muted-foreground">{readingHotkeyLabel(autoHotkeyId(kind))}</kbd>
-                {on && <Check className="size-4" />}
-              </button>
-            )
-          })}
-          <button
-            type="button"
-            role="menuitemcheckbox"
-            aria-checked={summaryMode}
-            title="Select highlighted text (long or short) to have the AI suggest a summary tag for it, then edit and save it. Click a tagged highlight to edit or delete its tag."
-            className={itemClass}
-            onClick={() => setSummaryMode(!summaryMode)}
-          >
-            <Tag className="size-4 text-fd-muted-foreground" />
-            <span className="flex-1">Summary tag</span>
-            <span className="text-xs text-fd-muted-foreground">AI</span>
-            {summaryMode && <Check className="size-4" />}
-          </button>
-          <div role="separator" className="my-1 border-t" />
-          <button
-            type="button"
-            role="menuitem"
-            disabled={!history.canUndo}
-            title="Take back the latest mark you added or removed (the last 50 changes are kept)"
-            className={itemClass}
-            onClick={undo}
-          >
-            <Undo2 className="size-4 text-fd-muted-foreground" />
-            <span className="flex-1">Undo mark</span>
-            <kbd className="text-xs text-fd-muted-foreground">Ctrl/⌘ Z</kbd>
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            disabled={!history.canRedo}
-            title="Put back the mark change you just undid"
-            className={itemClass}
-            onClick={redo}
-          >
-            <Redo2 className="size-4 text-fd-muted-foreground" />
-            <span className="flex-1">Redo mark</span>
-            <kbd className="text-xs text-fd-muted-foreground">Ctrl/⌘ Shift Z</kbd>
-          </button>
-          <div role="separator" className="my-1 border-t" />
-          <button
-            type="button"
-            role="menuitemcheckbox"
-            aria-checked={settings[MINIMIZE_SETTING]}
-            title="Shrink the text that is not underlined, highlighted or emphasized to 8pt, so only what was marked reads at full size"
-            className={itemClass}
-            onClick={() => writeSetting(MINIMIZE_SETTING, !settings[MINIMIZE_SETTING])}
-          >
-            <Minimize2 className="size-4 text-fd-muted-foreground" />
-            <span className="flex-1">Minimize unread</span>
-            <kbd className="text-xs text-fd-muted-foreground">{readingHotkeyLabel("minimize-unread")}</kbd>
-            <span className="text-xs text-fd-muted-foreground">{settings[MINIMIZE_SETTING] ? "On" : "Off"}</span>
-            {settings[MINIMIZE_SETTING] && <Check className="size-4" />}
-          </button>
-          <div role="separator" className="my-1 border-t" />
-          <button type="button" role="menuitem" disabled={busy} className={itemClass} onClick={runAi}>
-            <Sparkles className="size-4 text-fd-muted-foreground" />
-            <span className="flex-1">AI highlight &amp; underline</span>
-            <kbd className="text-xs text-fd-muted-foreground">{readingHotkeyLabel("ai-marks")}</kbd>
-          </button>
-          <button type="button" role="menuitem" className={itemClass} onClick={reset}>
-            <RotateCcw className="size-4 text-fd-muted-foreground" />
-            <span className="flex-1">Reset to default highlighting</span>
-            <kbd className="text-xs text-fd-muted-foreground">{readingHotkeyLabel("reset-marks")}</kbd>
-          </button>
-          <button type="button" role="menuitem" className={itemClass} onClick={removeAll}>
-            <Eraser className="size-4 text-fd-muted-foreground" />
-            <span className="flex-1">Remove all marks</span>
-            <kbd className="text-xs text-fd-muted-foreground">{readingHotkeyLabel("remove-all-marks")}</kbd>
-          </button>
-        </div>
-      )}
+          <Eye className="size-4 text-fd-muted-foreground" />
+          <span className="flex-1">Show annotations</span>
+          <kbd className="text-xs text-fd-muted-foreground">{readingHotkeyLabel("show-annotations")}</kbd>
+          <span className="text-xs text-fd-muted-foreground">{annotations ? "On" : "Off"}</span>
+          {annotations && <Check className="size-4" />}
+        </button>
+        <div role="separator" className="my-1 border-t" />
+        <div className={groupLabel}>Select text to mark it, select marked text to unmark it</div>
+        {MARK_KINDS.map((kind) => {
+          const { auto, icon: Icon, nested } = KIND_LABEL[kind]
+          const on = settings[AUTO_SETTING(kind)]
+          return (
+            <button
+              key={kind}
+              type="button"
+              role="menuitemcheckbox"
+              aria-checked={on}
+              title={
+                kind === "highlight"
+                  ? "Long highlighting, the default, in the same colour and style as the page's highlighting."
+                  : kind === "short-highlight"
+                    ? "A secondary, minimal highlight: the few words you'd read in a short version."
+                    : kind === "emphasis"
+                      ? "Emphasize words: boxes the phrase, bolds it, tints it and underlines it."
+                      : undefined
+              }
+              className={cn(itemClass, nested && "pl-7")}
+              onClick={() => setAutoMode(kind, !on)}
+            >
+              <Icon className={cn("text-fd-muted-foreground", nested ? "size-3.5" : "size-4")} />
+              <span className="flex-1">{auto}</span>
+              {kind === "highlight" && <span className="text-xs text-fd-muted-foreground">Long</span>}
+              <kbd className="text-xs text-fd-muted-foreground">{readingHotkeyLabel(autoHotkeyId(kind))}</kbd>
+              {on && <Check className="size-4" />}
+            </button>
+          )
+        })}
+        <button
+          type="button"
+          role="menuitemcheckbox"
+          aria-checked={summaryMode}
+          title="Select highlighted text (long or short) to have the AI suggest a summary tag for it, then edit and save it. Click a tagged highlight to edit or delete its tag."
+          className={itemClass}
+          onClick={() => setSummaryMode(!summaryMode)}
+        >
+          <Tag className="size-4 text-fd-muted-foreground" />
+          <span className="flex-1">Summary tag</span>
+          <span className="text-xs text-fd-muted-foreground">AI</span>
+          {summaryMode && <Check className="size-4" />}
+        </button>
+        <div role="separator" className="my-1 border-t" />
+        <button
+          type="button"
+          role="menuitem"
+          disabled={!history.canUndo}
+          title="Take back the latest mark you added or removed (the last 50 changes are kept)"
+          className={itemClass}
+          onClick={undo}
+        >
+          <Undo2 className="size-4 text-fd-muted-foreground" />
+          <span className="flex-1">Undo mark</span>
+          <kbd className="text-xs text-fd-muted-foreground">Ctrl/⌘ Z</kbd>
+        </button>
+        <button
+          type="button"
+          role="menuitem"
+          disabled={!history.canRedo}
+          title="Put back the mark change you just undid"
+          className={itemClass}
+          onClick={redo}
+        >
+          <Redo2 className="size-4 text-fd-muted-foreground" />
+          <span className="flex-1">Redo mark</span>
+          <kbd className="text-xs text-fd-muted-foreground">Ctrl/⌘ Shift Z</kbd>
+        </button>
+        <div role="separator" className="my-1 border-t" />
+        <button
+          type="button"
+          role="menuitemcheckbox"
+          aria-checked={settings[MINIMIZE_SETTING]}
+          title="Shrink the text that is not underlined, highlighted or emphasized to 8pt, so only what was marked reads at full size"
+          className={itemClass}
+          onClick={() => writeSetting(MINIMIZE_SETTING, !settings[MINIMIZE_SETTING])}
+        >
+          <Minimize2 className="size-4 text-fd-muted-foreground" />
+          <span className="flex-1">Minimize unread</span>
+          <kbd className="text-xs text-fd-muted-foreground">{readingHotkeyLabel("minimize-unread")}</kbd>
+          <span className="text-xs text-fd-muted-foreground">{settings[MINIMIZE_SETTING] ? "On" : "Off"}</span>
+          {settings[MINIMIZE_SETTING] && <Check className="size-4" />}
+        </button>
+        <div role="separator" className="my-1 border-t" />
+        <button type="button" role="menuitem" disabled={busy} className={itemClass} onClick={runAi}>
+          <Sparkles className="size-4 text-fd-muted-foreground" />
+          <span className="flex-1">AI highlight &amp; underline</span>
+          <kbd className="text-xs text-fd-muted-foreground">{readingHotkeyLabel("ai-marks")}</kbd>
+        </button>
+        <button type="button" role="menuitem" className={itemClass} onClick={reset}>
+          <RotateCcw className="size-4 text-fd-muted-foreground" />
+          <span className="flex-1">Reset to default highlighting</span>
+          <kbd className="text-xs text-fd-muted-foreground">{readingHotkeyLabel("reset-marks")}</kbd>
+        </button>
+        <button type="button" role="menuitem" className={itemClass} onClick={removeAll}>
+          <Eraser className="size-4 text-fd-muted-foreground" />
+          <span className="flex-1">Remove all marks</span>
+          <kbd className="text-xs text-fd-muted-foreground">{readingHotkeyLabel("remove-all-marks")}</kbd>
+        </button>
+      </DocsToolsSidebarPanel>
       <SummaryTagCard
         getRoot={getRoot}
         onChanged={() => {
