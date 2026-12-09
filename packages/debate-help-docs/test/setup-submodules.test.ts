@@ -14,7 +14,8 @@ function submodulePaths(gitmodules: string): string[] {
 }
 
 const SETUP_DOCS = {
-  "dev-docs Run it locally": join(pkgRoot, "dev-docs/setup/local-development.md"),
+  // Folded into deploy.md when local-development.md was removed (d4cc02acf).
+  "dev-docs Run it locally": join(pkgRoot, "dev-docs/setup/deploy.md"),
   "CONTRIBUTING.md": join(repoRoot, "CONTRIBUTING.md"),
 }
 
