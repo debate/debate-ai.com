@@ -51,7 +51,8 @@ const PLAN_CARDS: readonly PlanCard[] = [
 /**
  * Subscription / upgrade block for Settings → Debate Account: plan overview,
  * AI request limits, today's usage, and the upgrade CTA that opens
- * `SubscriptionDialog`. Mounted first in that tab.
+ * `SubscriptionDialog`. Mounted mid-page in that tab (after API & MCP, before
+ * Your AI key) so the "key below" copy stays accurate.
  */
 export function SubscriptionSection() {
   return (
