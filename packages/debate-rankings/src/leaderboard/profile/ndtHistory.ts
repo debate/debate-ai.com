@@ -20,14 +20,45 @@ const ELIM_DEPTH: Record<string, number> = Object.fromEntries(
 /** Deepest possible elim depth (Champion). */
 export const MAX_ELIM_DEPTH = ROUND_DEPTH.length
 
+/** Same-origin route that serves NDT history from D1. */
+export const NDT_HISTORY_PATH = "/api/rankings/ndt-history"
+
 let historyPromise: Promise<NdtSchoolHistory[]> | null = null
 
-/** Loads the 360KB history once, on the first page that needs it. */
+/**
+ * Loads the NDT school history once per page.
+ *
+ * Prefers D1 via {@link NDT_HISTORY_PATH} (seeded with `bun run db:seed:rankings`).
+ * Falls back to the bundled `data/ndt-school-history.json` for local/dev and
+ * package tests that have no API.
+ */
 export function loadNdtHistory(): Promise<NdtSchoolHistory[]> {
-  historyPromise ??= import("../../../data/ndt-school-history.json").then(
-    (module) => module.default as NdtSchoolHistory[],
-  )
+  historyPromise ??= (async () => {
+    try {
+      if (typeof fetch === "function") {
+        const response = await fetch(NDT_HISTORY_PATH)
+        if (response.ok) {
+          const body = (await response.json()) as { schools?: NdtSchoolHistory[] | null }
+          if (Array.isArray(body.schools) && body.schools.length > 0) return body.schools
+        }
+      }
+    } catch {
+      // Fall through to the bundled snapshot.
+    }
+    try {
+      const module = await import("../../../data/ndt-school-history.json")
+      return module.default as NdtSchoolHistory[]
+    } catch (error) {
+      historyPromise = null
+      throw error
+    }
+  })()
   return historyPromise
+}
+
+/** Forgets a prior load so tests can swap the fetch/import. */
+export function resetNdtHistoryForTests(): void {
+  historyPromise = null
 }
 
 /**

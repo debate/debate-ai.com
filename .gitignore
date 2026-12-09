@@ -77,6 +77,9 @@ migrations/
 # Tracked so `db:migrate:d1` / deploy create the 108 hosted-tournament tables.
 !packages/debate-tournaments/migrations/
 !packages/debate-tournaments/migrations/**
+# Rankings JSON → D1 tables (NPDL + NDT school history).
+!packages/debate-rankings/migrations/
+!packages/debate-rankings/migrations/**
 
 # debate-api-client: types generated from debate-openapi.yml (regenerate with `bun run generate`)
 packages/debate-api-client/src/generated/

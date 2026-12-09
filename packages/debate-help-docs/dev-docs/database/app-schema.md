@@ -1849,6 +1849,29 @@ matches after the main index's. The `debate_cards_body_fts_ad` trigger drops del
 One-row table (`id = 1`) with `complete` (whether the index covers the whole corpus) and
 `updated_at`.
 
+### Rankings JSON (`debate-rankings` migration)
+
+Applied by `packages/debate-rankings/migrations/0001_rankings_json.sql` through
+`bun run db:migrate:d1`, and created on first use by the NPDL / NDT stores. Seed from the
+bundled JSON with `bun run db:seed:rankings` (local) or `bun run db:seed:rankings:d1` (remote).
+
+#### npdl_rankings_seasons / npdl_rankings
+
+High-school parliamentary (NPDL) seasons and published team/school rows. Primary for
+`GET /api/rankings/npdl`; the daily cron re-scrapes the newest seasons. JSON fallback:
+`packages/debate-rankings/data/npdl-rankings.json`.
+
+#### ndt_schools / ndt_school_years / ndt_team_results / ndt_speaker_awards / ndt_coaching_awards
+
+Structured form of `packages/debate-rankings/data/ndt-school-history.json`. Served by
+`GET /api/rankings/ndt-history`; the client `loadNdtHistory` prefers that route and falls
+back to the bundled JSON in local/dev.
+
+#### rankings_json_seeds
+
+One row per seeded asset (`npdl-rankings`, `ndt-school-history`) with content hash and
+row count so a re-seed can skip an unchanged snapshot.
+
 ### _d1_applied_migrations
 
 Written by `.github/scripts/migrate-d1.ts`: one row per applied migration file.
