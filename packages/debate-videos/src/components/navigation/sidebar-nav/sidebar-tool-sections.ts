@@ -5,7 +5,7 @@
  * Research Workspace (which also holds the former Prep Workspace's tabs), the
  * Coach Workspace and News & Forums sit under Research. The merged Debates
  * section leads with Round Videos, then Hall of Fame, then the Debates tools
- * (Tournaments, Practice, Rankings, Topics). Prediction Markets left the
+ * (Debate Round, Tournaments, Practice, Rankings, Topics). Prediction Markets left the
  * Debates tree for the tournaments toolbar and a Coach Workspace tab;
  * `/practice/predictions` remains an alias of Coach Workspace so the page
  * keeps the tool sidebar. Practice covers the Practice debates page at
@@ -137,6 +137,9 @@ export const PRACTICE_DEBATES_SECTION_ID = "coaching";
  * rail, dock menu and route map all share one source.
  */
 export const VIDEOS_SECTION_DEBATE_LINKS: readonly SidebarToolLink[] = [
+  // Live flow workspace (FIAT). Same destination as the dock's Debate icon;
+  // listed here so the Debates tree reaches it without opening the dock.
+  { href: "/debate", title: "Debate Round", icon: MessageSquare },
   // Tournaments is this app's own view (live Tabroom plus the tournaments
   // hosted here). The framed beta.tabroom.com page (`/practice/tabroom`) is
   // still routed but deliberately has no sidebar row.

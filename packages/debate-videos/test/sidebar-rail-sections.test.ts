@@ -76,6 +76,7 @@ describe("railSectionForPath", () => {
     expect(railSectionForPath("/videos/rounds")).toBe("videos");
     expect(railSectionForPath("/lectures/wsd")).toBe("videos");
     // Former Debates tools now open the merged Debates section.
+    expect(railSectionForPath("/debate")).toBe("videos");
     expect(railSectionForPath("/tournament")).toBe("videos");
     expect(railSectionForPath("/practice/debates")).toBe("videos");
     expect(railSectionForPath("/rank")).toBe("videos");
