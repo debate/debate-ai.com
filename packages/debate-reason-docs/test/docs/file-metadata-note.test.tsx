@@ -15,7 +15,7 @@ import {
   formatPublishedOn,
   hasFileDetails,
 } from "../../src/docs/metadata/FileMetadataNote";
-import { bodyText, cleanup, flush, installDomShims, mount } from "../helpers/dom";
+import { bodyText, cleanup, click, flush, installDomShims, mount } from "../helpers/dom";
 
 beforeAll(installDomShims);
 afterEach(() => {
@@ -90,7 +90,9 @@ describe("camp publisher", () => {
     await flush()
     const link = document.querySelector<HTMLButtonElement>('[data-testid="camp-publisher-link"]')
     expect(link?.textContent).toContain("Dartmouth Debate Institutes (DDI)")
-    link!.click()
+    // Use the act-wrapped click helper so opening CampPublisherDialog does not
+    // warn about a FileMetadataNote state update outside act(...).
+    click(link!)
     await flush()
     const text = bodyText()
     expect(text).toContain("contact@ddidebate.org")
