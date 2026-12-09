@@ -32,6 +32,8 @@ const IGNORE_BY_PACKAGE: Record<string, string[]> = {
   // `src/` is assembled on install from vendored CardMirror plus
   // `overlay/`; the package's own files are the rest.
   "debate-editor": ["src"],
+  // Ranked OpenAlex CSV dump, not source.
+  "scholar-rank": ["out"],
 };
 
 /** Upstream / optional local clones — not covered by the package code graphs. */
