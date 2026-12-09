@@ -3,10 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const kokoro = vi.hoisted(() => ({
   fromPretrained: vi.fn(),
   generate: vi.fn(),
+  env: {
+    wasmPaths: "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/" as unknown,
+  },
 }));
 
 vi.mock("kokoro-js", () => ({
   KokoroTTS: { from_pretrained: kokoro.fromPretrained },
+  env: kokoro.env,
 }));
 
 type Handler = (event: { data: unknown }) => void;
@@ -20,6 +24,7 @@ describe("kokoro worker", () => {
     posted.length = 0;
     kokoro.fromPretrained.mockReset();
     kokoro.generate.mockReset();
+    kokoro.env.wasmPaths = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/";
     original = window.postMessage;
     (window as unknown as { postMessage: (m: unknown) => void }).postMessage = (m) => posted.push(m);
   });
@@ -55,6 +60,8 @@ describe("kokoro worker", () => {
 
     await send({ id: 1, type: "load" });
     expect(kokoro.fromPretrained).toHaveBeenCalledTimes(1);
+    // CDN wasmPaths cleared before from_pretrained so ORT uses its embedded glue.
+    expect(kokoro.env.wasmPaths).toBeUndefined();
     expect(posted.filter((m) => "progress" in (m as object)).map((m) => (m as { progress: number }).progress)).toEqual([0.25, 0.1, 0.4, 1]);
     expect(posted.at(-1)).toEqual({ id: 1, ok: true });
 

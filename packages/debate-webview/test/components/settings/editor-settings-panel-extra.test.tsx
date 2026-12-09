@@ -53,9 +53,6 @@ vi.doMock("../../../src/components/settings/sections/AccountSecuritySection", ()
     <div data-testid="TwoFactorSection" data-signed-in={String(signedIn)} data-enabled={String(enabled)} />
   ),
 }))
-vi.doMock("../../../src/components/tools/sync/ToolStorageList", () => ({
-  ToolStorageList: () => <div data-testid="ToolStorageList" />,
-}))
 vi.mock("../../../src/lib/hooks/useSession", () => ({ useSession: () => ({ user: state.user }) }))
 vi.mock("../../../src/lib/hooks/useEditorPreferencesSync", () => ({
   useEditorPreferencesSync: () => ({ ready: state.ready, noteRenderedKeys: () => {} }),

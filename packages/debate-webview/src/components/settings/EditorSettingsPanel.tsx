@@ -18,7 +18,6 @@ import { MySchoolSettings } from "@debate-ai/rankings/src/schools/ui/MySchoolSet
 import { OwnAiKeySection } from "./sections/OwnAiKeySection"
 import { SoundEffectsSection } from "./sections/SoundEffectsSection"
 import { CoachingStylesSection } from "./sections/CoachingStylesSection"
-import { ToolStorageList } from "../tools/sync/ToolStorageList"
 import { OnDeviceModelsSection } from "./sections/OnDeviceModelsSection"
 import { ReadAloudVoiceSection } from "./sections/ReadAloudVoiceSection"
 import { SidebarIconAnimationsSection } from "./sections/SidebarIconAnimationsSection"
@@ -545,7 +544,6 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
               <>
                 <SettingsGroup title="Account & display">
                   <UserSettingsPanel embedded fields={INTERFACES_USER_SETTINGS_FIELDS} />
-                  <ToolStorageList />
                   <SidebarIconAnimationsSection />
                   <SchoolArtSection />
                 </SettingsGroup>
