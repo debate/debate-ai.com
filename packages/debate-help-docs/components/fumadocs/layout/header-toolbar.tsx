@@ -41,6 +41,7 @@ import { cn } from '../../../lib/utils';
 import { toolbarIconAnimationRef } from '../../../lib/toolbar-icon-animation';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip';
 import { ThemesMenu } from './themes-menu';
+import { DocsToolsSidebarHost } from './docs-tools-sidebar';
 
 /** The element in the docs header the page toolbar is portaled into. */
 export const HEADER_TOOLBAR_ID = 'docs-header-toolbar';
@@ -51,37 +52,42 @@ export const HEADER_TOOLBAR_QUERY = '(min-width: 1024px)';
  * The layout's `searchTrigger.full` slot: a Search button styled like the
  * toolbar's buttons (icon over a label, named again with its hotkey in a
  * tooltip), then the toolbar's spot, then the Appearance menu, so Appearance
- * sits in the same button group. On xl with a TOC, `docs.css` flattens this
- * root (via `display: contents` on the portal host) into a 5×2 grid in the
- * right sidebar. Like fumadocs' own search box it shows from `md` up; below
- * that the header keeps its icons (`SearchWithThemesIcon`).
+ * sits in the same button group. Open tool panels (Marks, Ask AI, …) fill
+ * `#docs-tools-sidebar` under that button grid. On xl with a TOC, `docs.css`
+ * flattens the toolbar root (via `display: contents` on the portal host) into
+ * a 5×2 grid in the right sidebar. Like fumadocs' own search box it shows
+ * from `md` up; below that the header keeps its icons (`SearchWithThemesIcon`).
  */
 export function SearchWithToolbarSlot({ hideIfDisabled }: ComponentProps<typeof FullSearchTrigger>) {
   const { enabled, hotKey, setOpenSearch } = useSearchContext();
   const shortcut = hotKey.map((key) => (typeof key.display === 'string' ? key.display : '')).join('');
   const showSearch = !(hideIfDisabled && !enabled);
   return (
-    <div
-      ref={toolbarIconAnimationRef}
-      role="toolbar"
-      aria-label="Page tools"
-      className="docs-header-toolbar my-auto flex min-w-0 flex-1 flex-wrap items-center gap-1.5 max-md:hidden"
-    >
-      {showSearch && (
-        <ToolbarItem label="Search" tip={shortcut ? `Search the docs (${shortcut})` : 'Search the docs'}>
-          <button
-            type="button"
-            data-search-full=""
-            className={buttonVariants({ size: 'sm', className: 'gap-2 [&_svg]:size-3.5 [&_svg]:text-fd-muted-foreground' })}
-            onClick={() => setOpenSearch(true)}
-          >
-            <Search aria-hidden />
-            <span>Search</span>
-          </button>
-        </ToolbarItem>
-      )}
-      <div id={HEADER_TOOLBAR_ID} className="flex min-w-0 flex-wrap items-center gap-1.5 max-lg:hidden" />
-      <ThemesToolbarButton />
+    <div className="docs-page-tools-stack my-auto flex min-w-0 flex-1 flex-col max-md:hidden">
+      <div
+        ref={toolbarIconAnimationRef}
+        role="toolbar"
+        aria-label="Page tools"
+        className="docs-header-toolbar flex min-w-0 flex-wrap items-center gap-1.5"
+      >
+        {showSearch && (
+          <ToolbarItem label="Search" tip={shortcut ? `Search the docs (${shortcut})` : 'Search the docs'}>
+            <button
+              type="button"
+              data-search-full=""
+              className={buttonVariants({ size: 'sm', className: 'gap-2 [&_svg]:size-3.5 [&_svg]:text-fd-muted-foreground' })}
+              onClick={() => setOpenSearch(true)}
+            >
+              <Search aria-hidden />
+              <span>Search</span>
+            </button>
+          </ToolbarItem>
+        )}
+        <div id={HEADER_TOOLBAR_ID} className="flex min-w-0 flex-wrap items-center gap-1.5 max-lg:hidden" />
+        <ThemesToolbarButton />
+      </div>
+      {/* lg+: page tools portal here; below lg the inline HeaderToolbar owns the host. */}
+      <DocsToolsSidebarHost className="max-lg:hidden" />
     </div>
   );
 }
@@ -150,13 +156,22 @@ export function HeaderToolbar({ children }: { children: ReactNode }) {
   }
   if (host === 'inline') {
     return (
-      <div ref={toolbarIconAnimationRef} role="toolbar" aria-label="Page tools" className="docs-header-toolbar flex flex-row flex-wrap items-center gap-1.5 border-b py-1">
-        {children}
+      <div className="docs-page-tools-stack border-b py-1">
+        <div
+          ref={toolbarIconAnimationRef}
+          role="toolbar"
+          aria-label="Page tools"
+          className="docs-header-toolbar flex flex-row flex-wrap items-center gap-1.5"
+        >
+          {children}
+        </div>
+        <DocsToolsSidebarHost className="lg:hidden" />
       </div>
     );
   }
   // No role here: the layout slot already exposes one toolbar; `docs.css` may
   // also flatten this node with `display: contents` into the 5×2 sidebar grid.
+  // The tools sidebar host lives on SearchWithToolbarSlot under the button grid.
   return createPortal(
     <div ref={toolbarIconAnimationRef} className="docs-header-toolbar flex flex-row flex-wrap items-center gap-1.5">
       {children}

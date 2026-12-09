@@ -29,6 +29,7 @@ import { pageStats } from '../lib/fumadocs/page-stats';
 import { PageFlowChartButton } from '@debate-ai/videos/page-flow-chart';
 import { buttonVariants } from '../components/ui/button';
 import {
+  SuggestEditsControl,
   SuggestEditsRoot,
   SuggestEditsSurface,
   SuggestEditsToolbarItem,
@@ -212,11 +213,26 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
               questions={synergySlayer}
               exports={synergySlayer}
             />
-            <SuggestEditsToolbarItem />
-            {synergySlayer && (
+            {synergySlayer ? (
               <>
+                {/* Synergy topbar stays at eight controls: Edit + Flow nest under Marks. */}
                 <ToolbarItem label="Marks">
-                  <MarksMenu />
+                  <MarksMenu
+                    pageTools={
+                      <>
+                        <SuggestEditsControl
+                          role="menuitem"
+                          className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-fd-accent hover:text-fd-accent-foreground disabled:opacity-50"
+                        />
+                        <PageFlowChartButton
+                          pageKey={page.url}
+                          title={data.title}
+                          markdownUrl={markdownUrl}
+                          className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-fd-accent hover:text-fd-accent-foreground disabled:opacity-50"
+                        />
+                      </>
+                    }
+                  />
                 </ToolbarItem>
                 <ToolbarItem label="Voice">
                   <VoiceReadButton />
@@ -225,18 +241,24 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
                   <ReferencesPanelButton />
                 </ToolbarItem>
               </>
+            ) : (
+              <>
+                <SuggestEditsToolbarItem />
+                <ToolbarItem label="Flow chart">
+                  <PageFlowChartButton
+                    pageKey={page.url}
+                    title={data.title}
+                    markdownUrl={markdownUrl}
+                    className={buttonVariants({
+                      size: 'sm',
+                      className: 'gap-2 [&_svg]:size-3.5 [&_svg]:text-fd-muted-foreground',
+                    })}
+                  />
+                </ToolbarItem>
+              </>
             )}
             <ToolbarItem label="Info">
               <PageInfoButton stats={stats} lastUpdated={lastUpdated} showHighlights={synergySlayer} />
-            </ToolbarItem>
-            {/* Last: the watch page's AI flow chart, drawn from just this page. */}
-            <ToolbarItem label="Flow chart">
-              <PageFlowChartButton
-                pageKey={page.url}
-                title={data.title}
-                markdownUrl={markdownUrl}
-                className={buttonVariants({ size: 'sm', className: 'gap-2 [&_svg]:size-3.5 [&_svg]:text-fd-muted-foreground' })}
-              />
             </ToolbarItem>
           </HeaderToolbar>
 

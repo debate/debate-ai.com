@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // Scrape the top OpenAlex scholars by h-index through the REST API (cursor paging),
 // then derive each scholar's disciplines from the `topics` returned with them and
-// write a ranked, scored top-N list for every field (26) and subfield (~252).
+// write a compact ranked CSV (name, h-index, field, subfield, rating, ranking).
 //
 //   export OPENALEX_API_KEY=your_free_key     # free key: https://openalex.org
 //   bun scholar-rank.ts                       # scrape + classify + write, resumable
@@ -13,17 +13,18 @@
 //   --any-field      list an author under every discipline they publish in
 //   --out DIR        output dir (default ./out)
 //   --api-key KEY    API key (or env OPENALEX_API_KEY)
-//   --classify-only  skip scraping, rebuild JSON from out/authors.ndjson
+//   --classify-only  skip scraping, rebuild CSV from out/authors.ndjson
 //   --fresh          delete scraped data + cursor and start over
 //
 // Output (out/):
-//   authors.ndjson   every scraped scholar, appended page by page (the raw scrape)
-//   cursor.json      resume point
-//   fields/<id>_<name>.json, subfields/<id>_<name>.json, results.json   (rebuilt every 30s)
-//   progress.json, run.log, errors.log
+//   authors.ndjson   local scrape resume (gitignored) — every scraped scholar
+//   cursor.json      resume point (gitignored)
+//   scholars.csv     committed compact rankings (the only durable artifact)
+//   progress.json, run.log, errors.log (gitignored)
 import fs from 'node:fs/promises';
 import { appendFileSync, mkdirSync, existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { buildScholarCsvRows, formatScholarsCsv, type DisciplineInput } from './src/csv';
 
 const API = 'https://api.openalex.org/authors';
 const HEARTBEAT_MS = 30_000;
@@ -69,8 +70,6 @@ const CLASSIFY_ONLY = !!opt['classify-only'];
 const API_KEY = String(opt['api-key'] ?? process.env.OPENALEX_API_KEY ?? '');
 const OUT = path.resolve(String(opt['out'] ?? './out'));
 mkdirSync(OUT, { recursive: true });
-mkdirSync(path.join(OUT, 'fields'), { recursive: true });
-mkdirSync(path.join(OUT, 'subfields'), { recursive: true });
 
 // ---------------------------------------------------------------- logging
 const ts = () => new Date().toISOString();
@@ -82,12 +81,15 @@ const logErr = (m: string, e?: unknown) => {
   console.error(l); append('run.log', l); append('errors.log', l);
 };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const slug = (s: string) => s.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+
+async function writeText(file: string, data: string): Promise<void> {
+  const tmp = `${file}.tmp`;
+  await fs.writeFile(tmp, data);
+  await fs.rename(tmp, file);
+}
 
 async function writeJson(file: string, data: unknown, pretty = true): Promise<void> {
-  const tmp = `${file}.tmp`;
-  await fs.writeFile(tmp, JSON.stringify(data, null, pretty ? 2 : undefined));
-  await fs.rename(tmp, file);
+  await writeText(file, JSON.stringify(data, null, pretty ? 2 : undefined));
 }
 
 // ---------------------------------------------------------------- scraping
@@ -224,7 +226,7 @@ async function buildOutputs(authors: Map<string, Slim>, scrapeDone: boolean): Pr
     put(d.s, 'subfield');
   }
 
-  const aggregate: Record<string, unknown> = {};
+  const disciplines: DisciplineInput[] = [];
   const summary: Record<string, number> = {};
   for (const [key, g] of groups) {
     g.rows.sort((a, b) => b.h - a.h || b.i10 - a.i10 || b.cited - a.cited);
@@ -234,20 +236,39 @@ async function buildOutputs(authors: Map<string, Slim>, scrapeDone: boolean): Pr
     const scholars = scored.map(({ a, rank, score }) => {
       const i = info.get(a.id)!;
       return {
-        rank, score, label: `${g.name} -- ${score.toFixed(1)}`, id: a.id, display_name: a.name, orcid: a.orcid,
-        h_index: a.h, i10_index: a.i10, works_count: a.works, cited_by_count: a.cited,
-        discipline: g.name, primary_field: i.primaryField, primary_subfield: i.primarySubfield, fields: i.fields,
+        id: a.id,
+        display_name: a.name,
+        h_index: a.h,
+        rank,
+        score,
+        primary_field: i.primaryField,
       };
     });
-    const result = { kind: g.kind, id: g.id, name: g.name, total_in_scrape: g.rows.length, count: scholars.length, scholars };
-    const dir = g.kind === 'field' ? 'fields' : 'subfields';
-    await writeJson(path.join(OUT, dir, `${g.id ?? 'x'}_${slug(g.name)}.json`), result);
-    aggregate[key] = result;
+    disciplines.push({ kind: g.kind, name: g.name, scholars });
     summary[key] = scholars.length;
   }
-  await writeJson(path.join(OUT, 'results.json'), { updatedAt: ts(), scrapeComplete: scrapeDone, scholars: authors.size, disciplines: aggregate }, false);
+
+  const rows = buildScholarCsvRows(disciplines);
+  const csvPath = path.join(OUT, 'scholars.csv');
+  await writeText(csvPath, formatScholarsCsv(rows));
+  await writeJson(path.join(OUT, 'progress.json'), {
+    updatedAt: ts(),
+    scrapeComplete: scrapeDone,
+    scholars: authors.size,
+    csvRows: rows.length,
+    disciplines: Object.keys(summary).length,
+  });
   const empties = Object.entries(summary).filter(([, n]) => n === 0).map(([k]) => k);
-  log(`wrote ${groups.size} discipline files from ${authors.size} scholars (${noTopics} had no topics); empty: ${empties.length ? empties.join(', ') : 'none'}`);
+  log(`wrote ${rows.length} CSV rows from ${authors.size} scholars across ${groups.size} disciplines (${noTopics} had no topics); empty: ${empties.length ? empties.join(', ') : 'none'}`);
+}
+
+async function removeLegacyJsonDumps(): Promise<void> {
+  for (const name of ['results.json']) {
+    await fs.rm(path.join(OUT, name), { force: true });
+  }
+  for (const dir of ['fields', 'subfields']) {
+    await fs.rm(path.join(OUT, dir), { recursive: true, force: true });
+  }
 }
 
 // ---------------------------------------------------------------- main
@@ -256,7 +277,10 @@ async function main(): Promise<void> {
 
   if (opt['fresh']) {
     log('--fresh: deleting scraped data and cursor');
-    for (const f of ['authors.ndjson', 'cursor.json', 'results.json', 'progress.json']) await fs.rm(path.join(OUT, f), { force: true });
+    for (const f of ['authors.ndjson', 'cursor.json', 'scholars.csv', 'results.json', 'progress.json']) {
+      await fs.rm(path.join(OUT, f), { force: true });
+    }
+    await removeLegacyJsonDumps();
   }
 
   const authors = loadAuthors();
@@ -271,8 +295,11 @@ async function main(): Promise<void> {
   const rebuild = async (final = false) => {
     if (building || (!final && authors.size === lastBuilt)) return;
     building = true;
-    try { lastBuilt = authors.size; await buildOutputs(authors, state.done); }
-    catch (e) { logErr('buildOutputs failed', e); }
+    try {
+      lastBuilt = authors.size;
+      await buildOutputs(authors, state.done);
+      await removeLegacyJsonDumps();
+    } catch (e) { logErr('buildOutputs failed', e); }
     finally { building = false; }
   };
   const progress = () => writeJson(path.join(OUT, 'progress.json'), { updatedAt: ts(), stage, scholars: authors.size, target: TOP, pages, cursor: state.cursor, done: state.done });
@@ -332,7 +359,7 @@ async function main(): Promise<void> {
     await rebuild(true);
     stage = 'complete';
     await progress();
-    log(`finished: ${authors.size} scholars -> ${OUT}`);
+    log(`finished: ${authors.size} scholars -> ${path.join(OUT, 'scholars.csv')}`);
   } finally {
     clearInterval(hb);
   }

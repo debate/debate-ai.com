@@ -83,11 +83,12 @@ async function selectAndRelease(node: Node, start: number, end: number) {
 }
 
 describe("Marks menu", () => {
-  it("anchors the open panel to the right so it opens left into the viewport", () => {
+  it("opens as a tools sidebar panel under the topbar (not a floating dropdown)", () => {
     click(trigger())
     const menu = toolbar.querySelector('[role="menu"]')!
-    expect(menu.className).toContain("right-0")
-    expect(menu.className).not.toContain("left-0")
+    expect(menu.getAttribute("data-docs-tools-sidebar-panel")).toBe("Marks")
+    expect(menu.className).toContain("docs-tools-sidebar-panel")
+    expect(menu.className).not.toContain("absolute")
   })
 
   it("lists Show annotations first, then the auto modes, Summary tag and Minimize unread", () => {
@@ -103,6 +104,33 @@ describe("Marks menu", () => {
       "Minimize unread",
     ])
     expect(Array.from(toolbar.querySelectorAll("button")).some((b) => /^(Underlining|Highlighting|Short highlighting|Emphasizing words|Summary tags)/.test(b.textContent ?? ""))).toBe(false)
+  })
+
+  it("nests Edit and Flow chart under Marks when those page tools are passed in", () => {
+    act(() =>
+      root.render(
+        <MarksMenu
+          pageTools={
+            <>
+              <button type="button">
+                <span>Edit</span>
+              </button>
+              <button type="button">
+                <span>Flow chart</span>
+              </button>
+            </>
+          }
+        />,
+      ),
+    )
+    click(trigger())
+    const menu = toolbar.querySelector('[role="menu"]')!
+    const labels = Array.from(menu.querySelectorAll("button")).map(
+      (el) => el.querySelector("span")?.textContent ?? el.textContent,
+    )
+    expect(labels).toContain("Edit")
+    expect(labels).toContain("Flow chart")
+    expect(menu.textContent).toMatch(/Page/)
   })
 
   it("switches every kind of annotation on and off together and remembers it", () => {
