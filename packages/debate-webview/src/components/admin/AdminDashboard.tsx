@@ -43,6 +43,7 @@ import { TabroomHistoricalScrapePanel } from "./data/TabroomHistoricalScrapePane
 import { SiteConfigPanel } from "./config/SiteConfigPanel";
 import { EnvironmentPanel } from "./env/EnvironmentPanel";
 import { TableExportPanel } from "./data/TableExportPanel";
+import { VideoIndexSheetsPanel } from "./data/VideoIndexSheetsPanel";
 import { BuyersPanel } from "./users/BuyersPanel";
 import { DeletionRequestsPanel } from "./users/DeletionRequestsPanel";
 import { FeedbackPanel } from "./users/FeedbackPanel";
@@ -83,7 +84,7 @@ interface Overview { stats: { users: number; sessions: number; files: number; pu
  * Reference text and Docs edits, plus, under Users, school
  * claims — the only part of Users a moderator sees.
  */
-type AdminTabKey = "users" | "library" | "incomplete" | "queue" | "topic-starters" | "speech-ai" | "youtube" | "sources" | "duplicates" | "imports" | "url-detection" | "backups" | "emails" | "buyers" | "deletion-requests" | "feedback" | "tournament-registrations" | "reference-text" | "docs-edits" | "synergy-mdx" | "authors-shared-cites" | "school-directory" | "service-logins" | "environment" | "site" | "stripe" | "api-limits" | "rate-limits";
+type AdminTabKey = "users" | "library" | "incomplete" | "queue" | "topic-starters" | "speech-ai" | "youtube" | "sources" | "duplicates" | "imports" | "url-detection" | "backups" | "video-sheets" | "emails" | "buyers" | "deletion-requests" | "feedback" | "tournament-registrations" | "reference-text" | "docs-edits" | "synergy-mdx" | "authors-shared-cites" | "school-directory" | "service-logins" | "environment" | "site" | "stripe" | "api-limits" | "rate-limits";
 type AdminSectionKey = "videos" | "cards" | "customers" | "school-directory" | "backups" | "config" | "users" | "emails";
 
 interface AdminTab {
@@ -209,6 +210,12 @@ const ADMIN_SECTIONS: AdminSection[] = [
     icon: Database,
     tabs: [
       { key: "backups", name: "Backups & exports", description: "Export tables like videos, teams and tournament records as CSV/JSON, and SQL dumps — download or store in R2", adminOnly: true },
+      {
+        key: "video-sheets",
+        name: "Video Sheets",
+        description: "Push the video library index into a Google Sheets workbook — worksheets per debate format and lecture feature shelf",
+        adminOnly: true,
+      },
     ],
   },
 ];
@@ -898,6 +905,8 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
           <DbBackupPanel />
         </>
       )}
+
+      {key === "video-sheets" && <VideoIndexSheetsPanel />}
     </>
   );
 

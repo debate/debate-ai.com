@@ -96,6 +96,11 @@ interface Env extends TurnstileEnv {
   BETTER_AUTH_SECRET?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  // Admin → Backups → Video Sheets (lib/admin/video-index-sheets.ts). Service
+  // account for google-spreadsheet JWT auth; optional spreadsheet id to update.
+  GOOGLE_SERVICE_ACCOUNT_EMAIL?: string;
+  GOOGLE_PRIVATE_KEY?: string;
+  GOOGLE_VIDEO_INDEX_SPREADSHEET_ID?: string;
   AUTH_DISCORD_ID?: string;
   AUTH_DISCORD_SECRET?: string;
   AUTH_LINKEDIN_ID?: string;
