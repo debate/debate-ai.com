@@ -203,16 +203,20 @@ describe("Call for Papers page", () => {
     expect(cfp.indexOf("| Volume | 1 (2027) |")).toBeLessThan(cfp.indexOf("Topics of interest"))
   })
 
-  it("frames every tournament as a call for papers, with GOAT and Liked videos automatically qualified", () => {
+  it("frames every tournament as a call for papers, with only GOAT videos automatically qualified", () => {
     const cfp = section(page, "Call for Papers")
     expect(frontmatter(page, "description")).toMatch(/every debate tournament is a call for papers/i)
-    expect(frontmatter(page, "description")).toMatch(/GOAT or Like status/)
+    expect(frontmatter(page, "description")).toMatch(/GOAT \(Hall of Fame\) status/)
+    expect(frontmatter(page, "description")).not.toMatch(/Like status/)
     expect(cfp).toContain("==Every debate tournament is a call for papers.==")
-    expect(cfp).toMatch(/^### GOAT and Liked videos are automatically qualified$/m)
+    expect(cfp).toMatch(/^### GOAT videos are automatically qualified$/m)
     expect(cfp).toMatch(/What you did \| What is automatically qualified/)
     expect(cfp).toMatch(/A round video earns GOAT status/)
-    expect(cfp).toMatch(/A round video earns Like status/)
-    expect(cfp).toMatch(/fold into the same GOAT or Like standard/)
+    expect(cfp).not.toMatch(/A round video earns Like status/)
+    expect(cfp).toMatch(/Like status on a round video does not qualify/)
+    expect(cfp).toMatch(/fold into the same GOAT standard/)
+    expect(cfp).not.toMatch(/GOAT or Like/)
+    expect(cfp).not.toMatch(/GOAT or Liked/)
     expect(cfp).toMatch(/affirmative or the negative/)
     expect(cfp).toMatch(/\*\*Affirmative arguments\*\*/)
     expect(cfp).toMatch(/\*\*Negative arguments\*\*/)
@@ -232,7 +236,8 @@ describe("Call for Papers page", () => {
     expect(intro).toMatch(/round after round/)
     expect(review).toMatch(/Judges and peers/)
     expect(review).toMatch(/full body of known literature/)
-    expect(review).toMatch(/GOAT or Liked round video/)
+    expect(review).toMatch(/GOAT \(Hall of Fame\) round video/)
+    expect(review).not.toMatch(/Liked round video/)
   })
 
   it("links its own sections by same-page anchor, never by /journal#anchor", () => {
