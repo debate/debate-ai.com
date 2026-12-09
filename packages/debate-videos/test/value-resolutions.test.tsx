@@ -1,7 +1,7 @@
 /**
  * @fileoverview Covers the 700 philosophical resolutions data, its search /
  * grouping helpers and the explorer section on the Topics page — including
- * critique and public-policy sets merged from the help-docs MDX pages.
+ * critique and public-policy sets filed under research domains.
  */
 
 import { describe, it, expect } from "vitest"
@@ -32,6 +32,11 @@ import {
   groupTopicResolutions,
   searchTopicResolutions,
 } from "../src/lib/topic-areas/topic-areas"
+import {
+  countResolutionsByResearchDomain,
+  researchDomainForValue,
+  researchDomainsWithResolutions,
+} from "../src/lib/topic-areas/research-domain-map"
 import {
   PAGE_SIZE,
   ValueResolutionsExplorer,
@@ -138,18 +143,29 @@ describe("topic-area resolutions in the combined list", () => {
     expect(searchTopicResolutions("zzzzzz")).toHaveLength(0)
   })
 
-  it("shows a research domain's resolutions under its heading once its chip is chosen", () => {
+  it("shows a research domain's resolutions under its heading once listed", () => {
     const html = renderToStaticMarkup(createElement(ValueResolutionsExplorer))
-    const first = groupTopicResolutions(TOPIC_RESOLUTIONS)[0]
-    expect(html).toContain(first.resolutions[0].topic.replace(/&/g, "&amp;").replace(/'/g, "&#x27;").replace(/"/g, "&quot;"))
+    const first = researchDomainsWithResolutions()[0]
+    expect(html).toContain(first.name.replace(/&/g, "&amp;"))
+    expect(html).toContain(`${first.emoji} ${first.name}`.replace(/&/g, "&amp;"))
   })
 })
 
 describe("ValueResolutionsExplorer", () => {
-  it("renders the first page with ids and sign-up links, without Pro / Con body text", () => {
+  it("renders research-domain chips only, with ids and sign-up links, without Pro / Con body text", () => {
     const html = renderToStaticMarkup(createElement(ValueResolutionsExplorer))
-    expect(html).toContain("Nuke.1")
-    expect(html).toContain("Resolved: Society should go nuclear.")
+    const total = 700 + 20 + 32 + TOPIC_RESOLUTIONS.length
+    const domains = researchDomainsWithResolutions()
+    const firstDomains = domains.slice(0, PAGE_SIZE)
+    const shownCount = firstDomains.reduce((n, d) => n + (countResolutionsByResearchDomain()[d.name] ?? 0), 0)
+    const remaining = total - shownCount
+    const remainingDomains = domains.length - PAGE_SIZE
+
+    expect(html).toContain("Research domains")
+    expect(html).not.toContain("Philosophical categories")
+    expect(html).not.toContain("Critique questions")
+    expect(html).not.toContain(">Public policy<")
+    expect(html).toContain("Edu.1")
     expect(html).toContain("Debate this topic")
     expect(html).toContain("/practice/debates?section=topics")
     expect(html).not.toContain("protection against catastrophic harm")
@@ -157,18 +173,10 @@ describe("ValueResolutionsExplorer", () => {
     expect(html).not.toMatch(/>Con</)
     expect(html).not.toMatch(/>Affirmative</)
     expect(html).not.toMatch(/>Negative</)
-    const firstPage =
-      Math.min(PAGE_SIZE, 700) +
-      Math.min(PAGE_SIZE, 20) +
-      Math.min(PAGE_SIZE, 32) +
-      Math.min(PAGE_SIZE, TOPIC_RESOLUTIONS.length)
-    expect(html).toContain(`Show more (${700 + 20 + 32 + TOPIC_RESOLUTIONS.length - firstPage} left)`)
-    expect(html).toContain("700 philosophical, 20 critique, 32 policy and 636 topic-area resolutions")
-    expect(html).toContain("Critique questions")
-    expect(html).toContain("Public policy")
-    expect(html).toContain("Crit.1")
-    expect(html).toContain("Pol.1")
+    expect(html).toContain(`Show more (${remaining} left across ${remainingDomains} domains)`)
+    expect(html).toContain(`${total} resolutions across ${domains.length} research domains`)
     expect(html.toLowerCase()).not.toContain("idebate")
+    expect(researchDomainForValue(VALUE_RESOLUTIONS[0]!)).toBe("Nuclear Policy")
   })
 
   it("links a resolution to its Practice Debates sign-up", () => {
