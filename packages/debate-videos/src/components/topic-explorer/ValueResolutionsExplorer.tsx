@@ -3,8 +3,8 @@
 /**
  * @fileoverview The combined resolutions list on the Topics page (`/topics`):
  * 700 philosophical value resolutions, critique belief resolutions, public
- * policy resolutions, and topic-area (policy, PF, LD and NDT) resolutions
- * under research domains.
+ * policy resolutions, and topic-area (policy, PF, LD and NDT) resolutions —
+ * all filtered and grouped under research domains only.
  *
  * Listings show id/title, resolved text and a Debate this topic link — not
  * Pro/Con or Affirmative/Negative body text.
@@ -20,48 +20,39 @@ import { cn } from "../../ui/lib/utils"
 import { topicSignupHref } from "@debate-ai/rankings/src/topics/topic-signup-link"
 import {
   CRITIQUE_RESOLUTIONS,
-  CRITIQUE_SECTIONS,
-  countCritiqueResolutions,
-  groupCritiqueResolutions,
   searchCritiqueResolutions,
   type CritiqueResolution,
 } from "../../lib/critique-resolutions/critique-resolutions"
 import {
-  POLICY_AREAS,
   POLICY_RESOLUTIONS,
-  countPolicyResolutions,
-  groupPolicyResolutions,
   searchPolicyResolutions,
   type PolicyResolution,
 } from "../../lib/policy-resolutions/policy-resolutions"
 import {
-  TOPIC_AREAS,
   TOPIC_FORMAT_LABELS,
   TOPIC_RESOLUTIONS,
-  countByArea,
   groupTopicResolutions,
   searchTopicResolutions,
+  type TopicArea,
   type TopicResolution,
 } from "../../lib/topic-areas/topic-areas"
 import {
-  VALUE_CATEGORIES,
+  countResolutionsByResearchDomain,
+  researchDomainForCritique,
+  researchDomainForPolicy,
+  researchDomainForValue,
+  researchDomainsWithResolutions,
+} from "../../lib/topic-areas/research-domain-map"
+import {
   VALUE_RESOLUTIONS,
-  countValueResolutions,
-  groupValueResolutions,
-  resolutionPrefix,
   searchValueResolutions,
   type ValueResolution,
 } from "../../lib/value-resolutions/value-resolutions"
 
-/** How many resolutions of each kind render before "Show more". */
-export const PAGE_SIZE = 60
+/** How many research-domain sections render before "Show more". */
+export const PAGE_SIZE = 4
 
 type View = "cards" | "list"
-
-/** Prefix of each philosophical category ("Nuke" for Nuclear Ethics…). */
-const CATEGORY_PREFIX: Record<string, string> = Object.fromEntries(
-  VALUE_RESOLUTIONS.map((r) => [r.category, resolutionPrefix(r)]),
-)
 
 /** The Practice Debates sign-up link for one philosophical resolution. */
 export function valueResolutionSignupHref(resolution: ValueResolution): string {
@@ -90,79 +81,72 @@ export function policyResolutionSignupHref(resolution: PolicyResolution): string
 
 export function ValueResolutionsExplorer() {
   const [query, setQuery] = useState("")
-  const [category, setCategory] = useState("all")
-  const [critiqueSection, setCritiqueSection] = useState("all")
-  const [policyArea, setPolicyArea] = useState("all")
   const [area, setArea] = useState("all")
   const [view, setView] = useState<View>("cards")
   const [limit, setLimit] = useState(PAGE_SIZE)
 
-  const counts = useMemo(() => countValueResolutions(), [])
-  const critiqueCounts = useMemo(() => countCritiqueResolutions(), [])
-  const policyCounts = useMemo(() => countPolicyResolutions(), [])
-  const areaCounts = useMemo(
-    () => Object.fromEntries(countByArea(TOPIC_RESOLUTIONS).map((a) => [a.name, a.count])),
-    [],
-  )
+  const domainCounts = useMemo(() => countResolutionsByResearchDomain(), [])
+  const domains = useMemo(() => researchDomainsWithResolutions(), [])
 
-  const results = useMemo(
-    () =>
-      critiqueSection === "all" && policyArea === "all" && area === "all"
-        ? searchValueResolutions(query, category)
-        : [],
-    [query, category, critiqueSection, policyArea, area],
-  )
-  const critiqueResults = useMemo(
-    () =>
-      category === "all" && policyArea === "all" && area === "all"
-        ? searchCritiqueResolutions(query, critiqueSection)
-        : [],
-    [query, category, critiqueSection, policyArea, area],
-  )
-  const policyResults = useMemo(
-    () =>
-      category === "all" && critiqueSection === "all" && area === "all"
-        ? searchPolicyResolutions(query, policyArea)
-        : [],
-    [query, category, critiqueSection, policyArea, area],
-  )
-  const topicResults = useMemo(
-    () =>
-      category === "all" && critiqueSection === "all" && policyArea === "all"
-        ? searchTopicResolutions(query, area)
-        : [],
-    [query, category, critiqueSection, policyArea, area],
-  )
+  const results = useMemo(() => {
+    const hits = searchValueResolutions(query)
+    return area === "all" ? hits : hits.filter((r) => researchDomainForValue(r) === area)
+  }, [query, area])
+  const critiqueResults = useMemo(() => {
+    const hits = searchCritiqueResolutions(query)
+    return area === "all" ? hits : hits.filter((r) => researchDomainForCritique(r) === area)
+  }, [query, area])
+  const policyResults = useMemo(() => {
+    const hits = searchPolicyResolutions(query)
+    return area === "all" ? hits : hits.filter((r) => researchDomainForPolicy(r) === area)
+  }, [query, area])
+  const topicResults = useMemo(() => searchTopicResolutions(query, area), [query, area])
 
-  const shown = results.slice(0, limit)
-  const groups = useMemo(() => groupValueResolutions(shown), [shown])
-  const shownCritique = critiqueResults.slice(0, limit)
-  const critiqueGroups = useMemo(() => groupCritiqueResolutions(shownCritique), [shownCritique])
-  const shownPolicy = policyResults.slice(0, limit)
-  const policyGroups = useMemo(() => groupPolicyResolutions(shownPolicy), [shownPolicy])
-  const orderedTopicResults = useMemo(
-    () => groupTopicResolutions(topicResults).flatMap((g) => g.resolutions),
-    [topicResults],
-  )
-  const shownTopics = orderedTopicResults.slice(0, limit)
-  const topicGroups = useMemo(() => groupTopicResolutions(shownTopics), [shownTopics])
+  const ordered = useMemo(() => {
+    const byDomain = new Map<string, {
+      area: TopicArea
+      values: ValueResolution[]
+      critiques: CritiqueResolution[]
+      policies: PolicyResolution[]
+      topics: TopicResolution[]
+    }>()
+    for (const domain of domains) {
+      byDomain.set(domain.name, { area: domain, values: [], critiques: [], policies: [], topics: [] })
+    }
+    for (const r of results) {
+      const name = researchDomainForValue(r)
+      byDomain.get(name)?.values.push(r)
+    }
+    for (const r of critiqueResults) {
+      const name = researchDomainForCritique(r)
+      byDomain.get(name)?.critiques.push(r)
+    }
+    for (const r of policyResults) {
+      const name = researchDomainForPolicy(r)
+      byDomain.get(name)?.policies.push(r)
+    }
+    for (const g of groupTopicResolutions(topicResults)) {
+      const bucket = byDomain.get(g.area.name)
+      if (bucket) bucket.topics = g.resolutions
+    }
+    return [...byDomain.values()].filter(
+      (g) => g.values.length + g.critiques.length + g.policies.length + g.topics.length > 0,
+    )
+  }, [domains, results, critiqueResults, policyResults, topicResults])
 
+  const shownByDomain = ordered.slice(0, limit)
   const matched = results.length + critiqueResults.length + policyResults.length + topicResults.length
   const total =
     VALUE_RESOLUTIONS.length +
     CRITIQUE_RESOLUTIONS.length +
     POLICY_RESOLUTIONS.length +
     TOPIC_RESOLUTIONS.length
-  const remaining =
-    matched - shown.length - shownCritique.length - shownPolicy.length - shownTopics.length
+  const remainingDomains = ordered.length - shownByDomain.length
+  const remaining = ordered
+    .slice(limit)
+    .reduce((n, g) => n + g.values.length + g.critiques.length + g.policies.length + g.topics.length, 0)
 
   const resetPaging = () => setLimit(PAGE_SIZE)
-  const clearOtherFilters = () => {
-    setCategory("all")
-    setCritiqueSection("all")
-    setPolicyArea("all")
-    setArea("all")
-  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -195,89 +179,24 @@ export function ValueResolutionsExplorer() {
         <ThemeChip
           label="All"
           count={total}
-          active={category === "all" && critiqueSection === "all" && policyArea === "all" && area === "all"}
+          active={area === "all"}
           onClick={() => {
-            clearOtherFilters()
+            setArea("all")
             resetPaging()
           }}
         />
       </div>
 
       <div className="flex flex-col gap-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Philosophical categories
-        </h3>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Category">
-          {VALUE_CATEGORIES.map((c) => (
-            <ThemeChip
-              key={c}
-              label={CATEGORY_PREFIX[c]}
-              title={c}
-              count={counts[c] ?? 0}
-              active={category === c}
-              onClick={() => {
-                clearOtherFilters()
-                setCategory(c)
-                resetPaging()
-              }}
-            />
-          ))}
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Critique questions
-        </h3>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Critique section">
-          {CRITIQUE_SECTIONS.map((section) => (
-            <ThemeChip
-              key={section}
-              label={section}
-              count={critiqueCounts[section] ?? 0}
-              active={critiqueSection === section}
-              onClick={() => {
-                clearOtherFilters()
-                setCritiqueSection(section)
-                resetPaging()
-              }}
-            />
-          ))}
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Public policy
-        </h3>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Policy area">
-          {POLICY_AREAS.map((a) => (
-            <ThemeChip
-              key={a}
-              label={a}
-              count={policyCounts[a] ?? 0}
-              active={policyArea === a}
-              onClick={() => {
-                clearOtherFilters()
-                setPolicyArea(a)
-                resetPaging()
-              }}
-            />
-          ))}
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-2">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Research domains</h3>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Research domain">
-          {TOPIC_AREAS.filter((a) => areaCounts[a.name]).map((a) => (
+          {domains.map((a) => (
             <ThemeChip
               key={a.name}
               label={`${a.emoji} ${a.name}`}
-              count={areaCounts[a.name]}
+              count={domainCounts[a.name] ?? 0}
               active={area === a.name}
               onClick={() => {
-                clearOtherFilters()
                 setArea(a.name)
                 resetPaging()
               }}
@@ -287,73 +206,36 @@ export function ValueResolutionsExplorer() {
       </div>
 
       <p className="text-sm text-muted-foreground" aria-live="polite">
-        {category !== "all" ? <span className="font-medium text-foreground">{category} · </span> : null}
-        {critiqueSection !== "all" ? (
-          <span className="font-medium text-foreground">{critiqueSection} · </span>
-        ) : null}
-        {policyArea !== "all" ? <span className="font-medium text-foreground">{policyArea} · </span> : null}
         {area !== "all" ? <span className="font-medium text-foreground">{area} · </span> : null}
         {matched === total
-          ? `${VALUE_RESOLUTIONS.length} philosophical, ${CRITIQUE_RESOLUTIONS.length} critique, ${POLICY_RESOLUTIONS.length} policy and ${TOPIC_RESOLUTIONS.length} topic-area resolutions`
+          ? `${total} resolutions across ${domains.length} research domains`
           : `${matched} of ${total} resolutions match`}
       </p>
 
       {matched === 0 ? (
         <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-          No resolutions match. Try fewer words or another category.
+          No resolutions match. Try fewer words or another domain.
         </p>
       ) : view === "cards" ? (
         <div className="flex flex-col gap-6">
-          {groups.map((g) => (
-            <section key={g.category} className="flex flex-col gap-3">
-              <h3 className="text-base font-semibold text-foreground">
-                {g.category}{" "}
-                <span className="text-sm font-normal text-muted-foreground">
-                  ({CATEGORY_PREFIX[g.category]} · {counts[g.category] ?? 0})
-                </span>
-              </h3>
+          {shownByDomain.map((g) => (
+            <section key={g.area.name} className="flex flex-col gap-3">
+              <TopicAreaHeading
+                name={g.area.name}
+                emoji={g.area.emoji}
+                count={domainCounts[g.area.name] ?? 0}
+              />
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {g.resolutions.map((r) => (
+                {g.values.map((r) => (
                   <ResolutionCard key={r.id} resolution={r} />
                 ))}
-              </div>
-            </section>
-          ))}
-          {critiqueGroups.map((g) => (
-            <section key={g.section} className="flex flex-col gap-3">
-              <h3 className="text-base font-semibold text-foreground">
-                {g.section}{" "}
-                <span className="text-sm font-normal text-muted-foreground">
-                  (critique · {critiqueCounts[g.section] ?? 0})
-                </span>
-              </h3>
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {g.resolutions.map((r) => (
+                {g.critiques.map((r) => (
                   <CritiqueCard key={r.id} resolution={r} />
                 ))}
-              </div>
-            </section>
-          ))}
-          {policyGroups.map((g) => (
-            <section key={g.area} className="flex flex-col gap-3">
-              <h3 className="text-base font-semibold text-foreground">
-                {g.area}{" "}
-                <span className="text-sm font-normal text-muted-foreground">
-                  (policy · {policyCounts[g.area] ?? 0})
-                </span>
-              </h3>
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {g.resolutions.map((r) => (
+                {g.policies.map((r) => (
                   <PolicyCard key={r.id} resolution={r} />
                 ))}
-              </div>
-            </section>
-          ))}
-          {topicGroups.map((g) => (
-            <section key={g.area.name} className="flex flex-col gap-3">
-              <TopicAreaHeading name={g.area.name} emoji={g.area.emoji} count={areaCounts[g.area.name] ?? 0} />
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {g.resolutions.map((r) => (
+                {g.topics.map((r) => (
                   <TopicResolutionCard key={topicResolutionKey(r)} resolution={r} />
                 ))}
               </div>
@@ -362,48 +244,24 @@ export function ValueResolutionsExplorer() {
         </div>
       ) : (
         <div className="flex flex-col gap-6">
-          {shown.length > 0 ? (
-            <ul className="divide-y divide-border rounded-xl border border-border">
-              {shown.map((r) => (
-                <ResolutionRow key={r.id} resolution={r} />
-              ))}
-            </ul>
-          ) : null}
-          {critiqueGroups.map((g) => (
-            <section key={g.section} className="flex flex-col gap-3">
-              <h3 className="text-base font-semibold text-foreground">
-                {g.section}{" "}
-                <span className="text-sm font-normal text-muted-foreground">
-                  (critique · {critiqueCounts[g.section] ?? 0})
-                </span>
-              </h3>
+          {shownByDomain.map((g) => (
+            <section key={g.area.name} className="flex flex-col gap-3">
+              <TopicAreaHeading
+                name={g.area.name}
+                emoji={g.area.emoji}
+                count={domainCounts[g.area.name] ?? 0}
+              />
               <ul className="divide-y divide-border rounded-xl border border-border">
-                {g.resolutions.map((r) => (
+                {g.values.map((r) => (
+                  <ResolutionRow key={r.id} resolution={r} />
+                ))}
+                {g.critiques.map((r) => (
                   <CritiqueRow key={r.id} resolution={r} />
                 ))}
-              </ul>
-            </section>
-          ))}
-          {policyGroups.map((g) => (
-            <section key={g.area} className="flex flex-col gap-3">
-              <h3 className="text-base font-semibold text-foreground">
-                {g.area}{" "}
-                <span className="text-sm font-normal text-muted-foreground">
-                  (policy · {policyCounts[g.area] ?? 0})
-                </span>
-              </h3>
-              <ul className="divide-y divide-border rounded-xl border border-border">
-                {g.resolutions.map((r) => (
+                {g.policies.map((r) => (
                   <PolicyRow key={r.id} resolution={r} />
                 ))}
-              </ul>
-            </section>
-          ))}
-          {topicGroups.map((g) => (
-            <section key={g.area.name} className="flex flex-col gap-3">
-              <TopicAreaHeading name={g.area.name} emoji={g.area.emoji} count={areaCounts[g.area.name] ?? 0} />
-              <ul className="divide-y divide-border rounded-xl border border-border">
-                {g.resolutions.map((r) => (
+                {g.topics.map((r) => (
                   <TopicResolutionRow key={topicResolutionKey(r)} resolution={r} />
                 ))}
               </ul>
@@ -412,19 +270,19 @@ export function ValueResolutionsExplorer() {
         </div>
       )}
 
-      {remaining > 0 ? (
+      {remainingDomains > 0 ? (
         <button
           type="button"
           onClick={() => setLimit((l) => l + PAGE_SIZE)}
           className="self-center rounded-md border border-border bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-accent"
         >
-          Show more ({remaining} left)
+          Show more ({remaining} left across {remainingDomains} domains)
         </button>
       ) : null}
 
       <p className="text-xs text-muted-foreground">
-        Topic assignments are heuristic research categories, not official NSDA or NDT classifications. Critique and
-        public-policy sets follow the help-docs topic pages.
+        Topic assignments are heuristic research categories, not official NSDA or NDT classifications. Philosophical,
+        critique and public-policy resolutions are filed under the same research domains as historical topics.
       </p>
     </div>
   )

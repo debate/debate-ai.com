@@ -1,9 +1,10 @@
 /**
  * @fileoverview The resolutions behind the Topic Areas explorer, the middle
  * section of the Topics & Statistics page (`/topics`): every
- * NDT, Policy, LD and PF resolution since 1927-28, each filed under one of 40
- * research-domain "topic areas", plus the counting the explorer's bar chart
- * and year-by-year trend line need.
+ * NDT, Policy, LD and PF resolution since 1927-28, each filed under a
+ * research-domain "topic area", plus the counting the explorer's bar chart
+ * and year-by-year trend line need. Philosophical, critique and public-policy
+ * resolutions map onto the same domains via `research-domain-map.ts`.
  *
  * The area assignments are heuristic research categories, not official NSDA
  * or NDT classifications — the page says so in its footer. Each resolution's

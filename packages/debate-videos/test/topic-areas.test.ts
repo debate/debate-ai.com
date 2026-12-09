@@ -20,7 +20,8 @@ describe("topic-areas data", () => {
   it("files every resolution under a known area, within the charted years", () => {
     const names = new Set(TOPIC_AREAS.map((a) => a.name))
     expect(TOPIC_RESOLUTIONS).toHaveLength(636)
-    expect(TOPIC_AREAS).toHaveLength(40)
+    // 40 historical domains plus Animal, Religion and Culture from the taxonomy merge.
+    expect(TOPIC_AREAS).toHaveLength(43)
     for (const r of TOPIC_RESOLUTIONS) {
       expect(names.has(r.area), r.area).toBe(true)
       expect(r.year).toBeGreaterThanOrEqual(TOPIC_FIRST_YEAR)
@@ -28,12 +29,13 @@ describe("topic-areas data", () => {
     }
   })
 
-  it("gives every area its own emoji and keeps the areas balanced", () => {
+  it("gives every area its own emoji and keeps historical topic areas balanced", () => {
     const emojis = TOPIC_AREAS.map((a) => a.emoji)
     expect(emojis.every(Boolean)).toBe(true)
     expect(new Set(emojis).size).toBe(TOPIC_AREAS.length)
     const counts = countByArea(TOPIC_RESOLUTIONS).map((a) => a.count)
-    expect(counts).toHaveLength(TOPIC_AREAS.length)
+    // Domains added only for philosophical/critique/policy merges may have no historical topics.
+    expect(counts).toHaveLength(40)
     expect(Math.max(...counts)).toBeLessThanOrEqual(25)
     expect(Math.min(...counts)).toBeGreaterThanOrEqual(5)
   })
