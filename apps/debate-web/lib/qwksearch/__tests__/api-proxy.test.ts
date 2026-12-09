@@ -77,7 +77,7 @@ describe("proxyQwkSearchApi", () => {
     )
 
     expect(fetchImpl).toHaveBeenCalledOnce()
-    const [url, init] = fetchImpl.mock.calls[0] as [string | URL, RequestInit]
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string | URL, RequestInit]
     expect(String(url)).toBe(`${UPSTREAM}/api/agent/chats`)
     expect(init.method).toBe("POST")
     expect(new Headers(init.headers).get("x-api-key")).toBe("qwk_test")
