@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { NdtSchoolHistory } from "../src/sync/ndt-school-history";
 import { buildNdtAllSeasons, rowRanks } from "../src/leaderboard/profile/ndtAllSeasons";
 import {
@@ -8,10 +8,14 @@ import {
   ndtAllTimeTopTeams,
 } from "../src/leaderboard/profile/ndtAllTimeRanks";
 import history from "../data/ndt-school-history.json";
+import { stubNdtHistoryApi, unstubNdtHistoryApi } from "./helpers/stub-ndt-history";
 
 const ndt = history as NdtSchoolHistory[];
 const lookup = ndtAllTimeRankLookup(ndt);
 const table = buildNdtAllSeasons(ndt);
+
+beforeEach(() => stubNdtHistoryApi(ndt));
+afterEach(() => unstubNdtHistoryApi());
 
 describe("ndtAllTimeRankLookup", () => {
   it("ranks Northwestern MV's pair and each debater on the all-seasons table", () => {
@@ -66,7 +70,7 @@ describe("ndtAllTimeRankLookup", () => {
     expect(lookup(null)).toBeNull();
   });
 
-  it("loads the bundled history once", async () => {
+  it("loads NDT history from the API once", async () => {
     const first = await loadNdtAllTimeRanks();
     expect(first("Georgetown AM", 2013)?.team?.rank).toBe(1);
     expect(await loadNdtAllTimeRanks()).toBe(first);
@@ -94,7 +98,7 @@ describe("ndtAllTimeTopTeams", () => {
     });
   });
 
-  it("loads from the bundled history", async () => {
+  it("loads top teams from the API history", async () => {
     const loaded = await loadNdtAllTimeTopTeams(5);
     expect(loaded.map((t) => t.team)).toEqual(top.slice(0, 5).map((t) => t.team));
   });

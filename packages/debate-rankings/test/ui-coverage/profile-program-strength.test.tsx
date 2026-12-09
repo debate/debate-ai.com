@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
@@ -43,13 +43,24 @@ vi.mock("recharts", async () => {
   }
 })
 
-import { ProfileProgramStrength, ProfileProgramStrengthHeadline } from "../../src/leaderboard/profile/ProfileProgramStrength"
+import {
+  ProfileProgramStrength,
+  ProfileProgramStrengthHeadline,
+  resetStrengthTableForTests,
+} from "../../src/leaderboard/profile/ProfileProgramStrength"
 import { click, flush, mount, type, type Mounted } from "../helpers/mount"
+import { stubNdtHistoryApi, unstubNdtHistoryApi } from "../helpers/stub-ndt-history"
 
 let view: Mounted | null = null
+beforeEach(() => {
+  resetStrengthTableForTests()
+  stubNdtHistoryApi()
+})
 afterEach(async () => {
   await view?.unmount()
   view = null
+  resetStrengthTableForTests()
+  unstubNdtHistoryApi()
 })
 
 async function settle(container: HTMLElement, selector = "section") {
