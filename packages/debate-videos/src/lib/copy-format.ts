@@ -9,7 +9,7 @@
  * - `url-title` — the round's title on one line, the address on the next.
  * - `citation` — a Chicago notes-and-bibliography entry for the video,
  *   credited to the Debate AI Institute:
- *   `Debate AI Institute. "Title." February 15, 2026. Video, 1:42:07. https://….`
+ *   `Debate AI Institute. "Title." Video, 1:42:07. February 15, 2026. https://….`
  * @module lib/copy-format
  */
 
@@ -81,7 +81,7 @@ export function citationRunningTime(seconds: CopyableVideo["durationSeconds"]): 
 /**
  * The Chicago notes-and-bibliography entry for a debate video:
  *
- * `Author. "Title." Posting date. Video, running time. URL.`
+ * `Author. "Title." Video, running time. Posting date. URL.`
  *
  * The full posting date is used when known ("n.d." when not), and the
  * running time follows "Video," only when the length is known. A title's own
@@ -94,7 +94,7 @@ export function chicagoVideoCitation({ url, title, publishedAt, durationSeconds 
   const date = citationDate(publishedAt) ?? "n.d" // the period below closes "n.d."
   const runningTime = citationRunningTime(durationSeconds)
   const medium = runningTime ? `Video, ${runningTime}.` : "Video."
-  return `${CITATION_AUTHOR}. ${quoted} ${date}. ${medium} ${url}.`
+  return `${CITATION_AUTHOR}. ${quoted} ${medium} ${date}. ${url}.`
 }
 
 /** The clipboard text for a video in the chosen format. */
