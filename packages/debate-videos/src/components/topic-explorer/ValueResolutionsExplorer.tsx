@@ -1,18 +1,13 @@
 "use client"
 
 /**
- * @fileoverview The one resolutions list of the Topics & Statistics page
- * (`/topics`): 700 value resolutions in 28 categories, each with its
- * `Prefix.Number` id and a link to sign up to debate it in Practice Debates —
- * followed by the topic-area (policy, PF, LD and NDT) resolutions, grouped
- * under the research domain each is filed under.
+ * @fileoverview The combined resolutions list on the Topics page (`/topics`):
+ * 700 philosophical value resolutions, critique belief resolutions, public
+ * policy resolutions, and topic-area (policy, PF, LD and NDT) resolutions
+ * under research domains.
  *
  * Listings show id/title, resolved text and a Debate this topic link — not
- * Pro/Con body text. A search box and two rows of chips (the philosophical
- * categories and the research domains) filter both kinds at once. The results
- * show either as cards grouped by category / research domain or as a compact
- * list. Results are paged ({@link PAGE_SIZE} of each kind at a time) so the
- * full set never renders at once.
+ * Pro/Con or Affirmative/Negative body text.
  *
  * @module components/topic-explorer/ValueResolutionsExplorer
  */
@@ -23,6 +18,22 @@ import { LayoutGrid, List, Search, Users } from "lucide-react"
 
 import { cn } from "../../ui/lib/utils"
 import { topicSignupHref } from "@debate-ai/rankings/src/topics/topic-signup-link"
+import {
+  CRITIQUE_RESOLUTIONS,
+  CRITIQUE_SECTIONS,
+  countCritiqueResolutions,
+  groupCritiqueResolutions,
+  searchCritiqueResolutions,
+  type CritiqueResolution,
+} from "../../lib/critique-resolutions/critique-resolutions"
+import {
+  POLICY_AREAS,
+  POLICY_RESOLUTIONS,
+  countPolicyResolutions,
+  groupPolicyResolutions,
+  searchPolicyResolutions,
+  type PolicyResolution,
+} from "../../lib/policy-resolutions/policy-resolutions"
 import {
   TOPIC_AREAS,
   TOPIC_FORMAT_LABELS,
@@ -42,51 +53,116 @@ import {
   type ValueResolution,
 } from "../../lib/value-resolutions/value-resolutions"
 
-/** How many resolutions render before "Show more". */
+/** How many resolutions of each kind render before "Show more". */
 export const PAGE_SIZE = 60
 
 type View = "cards" | "list"
 
-/** Prefix of each category ("Nuke" for "Nuclear Ethics, Energy, and Security"). */
+/** Prefix of each philosophical category ("Nuke" for Nuclear Ethics…). */
 const CATEGORY_PREFIX: Record<string, string> = Object.fromEntries(
   VALUE_RESOLUTIONS.map((r) => [r.category, resolutionPrefix(r)]),
 )
 
-/** The Practice Debates sign-up link for one resolution. */
+/** The Practice Debates sign-up link for one philosophical resolution. */
 export function valueResolutionSignupHref(resolution: ValueResolution): string {
-  return topicSignupHref({ text: resolution.resolution, format: "Value", source: `Value resolution ${resolution.id}` })
+  return topicSignupHref({
+    text: resolution.resolution,
+    format: "Value",
+    source: `Value resolution ${resolution.id}`,
+  })
+}
+
+export function critiqueResolutionSignupHref(resolution: CritiqueResolution): string {
+  return topicSignupHref({
+    text: resolution.resolution,
+    format: "Value",
+    source: `Critique resolution ${resolution.id}`,
+  })
+}
+
+export function policyResolutionSignupHref(resolution: PolicyResolution): string {
+  return topicSignupHref({
+    text: resolution.resolution,
+    format: "Policy",
+    source: `Policy resolution ${resolution.id}`,
+  })
 }
 
 export function ValueResolutionsExplorer() {
   const [query, setQuery] = useState("")
   const [category, setCategory] = useState("all")
+  const [critiqueSection, setCritiqueSection] = useState("all")
+  const [policyArea, setPolicyArea] = useState("all")
   const [area, setArea] = useState("all")
   const [view, setView] = useState<View>("cards")
   const [limit, setLimit] = useState(PAGE_SIZE)
 
   const counts = useMemo(() => countValueResolutions(), [])
-  const areaCounts = useMemo(() => Object.fromEntries(countByArea(TOPIC_RESOLUTIONS).map((a) => [a.name, a.count])), [])
+  const critiqueCounts = useMemo(() => countCritiqueResolutions(), [])
+  const policyCounts = useMemo(() => countPolicyResolutions(), [])
+  const areaCounts = useMemo(
+    () => Object.fromEntries(countByArea(TOPIC_RESOLUTIONS).map((a) => [a.name, a.count])),
+    [],
+  )
+
   const results = useMemo(
-    () => (area === "all" ? searchValueResolutions(query, category) : []),
-    [query, category, area],
+    () =>
+      critiqueSection === "all" && policyArea === "all" && area === "all"
+        ? searchValueResolutions(query, category)
+        : [],
+    [query, category, critiqueSection, policyArea, area],
+  )
+  const critiqueResults = useMemo(
+    () =>
+      category === "all" && policyArea === "all" && area === "all"
+        ? searchCritiqueResolutions(query, critiqueSection)
+        : [],
+    [query, category, critiqueSection, policyArea, area],
+  )
+  const policyResults = useMemo(
+    () =>
+      category === "all" && critiqueSection === "all" && area === "all"
+        ? searchPolicyResolutions(query, policyArea)
+        : [],
+    [query, category, critiqueSection, policyArea, area],
   )
   const topicResults = useMemo(
-    () => (category === "all" ? searchTopicResolutions(query, area) : []),
-    [query, category, area],
+    () =>
+      category === "all" && critiqueSection === "all" && policyArea === "all"
+        ? searchTopicResolutions(query, area)
+        : [],
+    [query, category, critiqueSection, policyArea, area],
   )
+
   const shown = results.slice(0, limit)
   const groups = useMemo(() => groupValueResolutions(shown), [shown])
+  const shownCritique = critiqueResults.slice(0, limit)
+  const critiqueGroups = useMemo(() => groupCritiqueResolutions(shownCritique), [shownCritique])
+  const shownPolicy = policyResults.slice(0, limit)
+  const policyGroups = useMemo(() => groupPolicyResolutions(shownPolicy), [shownPolicy])
   const orderedTopicResults = useMemo(
     () => groupTopicResolutions(topicResults).flatMap((g) => g.resolutions),
     [topicResults],
   )
   const shownTopics = orderedTopicResults.slice(0, limit)
   const topicGroups = useMemo(() => groupTopicResolutions(shownTopics), [shownTopics])
-  const matched = results.length + topicResults.length
-  const total = VALUE_RESOLUTIONS.length + TOPIC_RESOLUTIONS.length
-  const remaining = matched - shown.length - shownTopics.length
+
+  const matched = results.length + critiqueResults.length + policyResults.length + topicResults.length
+  const total =
+    VALUE_RESOLUTIONS.length +
+    CRITIQUE_RESOLUTIONS.length +
+    POLICY_RESOLUTIONS.length +
+    TOPIC_RESOLUTIONS.length
+  const remaining =
+    matched - shown.length - shownCritique.length - shownPolicy.length - shownTopics.length
 
   const resetPaging = () => setLimit(PAGE_SIZE)
+  const clearOtherFilters = () => {
+    setCategory("all")
+    setCritiqueSection("all")
+    setPolicyArea("all")
+    setArea("all")
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -101,7 +177,7 @@ export function ValueResolutionsExplorer() {
               setQuery(e.target.value)
               resetPaging()
             }}
-            placeholder="Search resolutions and ids…"
+            placeholder="Search resolutions, ids and arguments…"
             className="h-10 w-full rounded-md border border-border bg-background pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           />
         </label>
@@ -119,17 +195,18 @@ export function ValueResolutionsExplorer() {
         <ThemeChip
           label="All"
           count={total}
-          active={category === "all" && area === "all"}
+          active={category === "all" && critiqueSection === "all" && policyArea === "all" && area === "all"}
           onClick={() => {
-            setCategory("all")
-            setArea("all")
+            clearOtherFilters()
             resetPaging()
           }}
         />
       </div>
 
       <div className="flex flex-col gap-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Philosophical categories</h3>
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          Philosophical categories
+        </h3>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Category">
           {VALUE_CATEGORIES.map((c) => (
             <ThemeChip
@@ -139,8 +216,50 @@ export function ValueResolutionsExplorer() {
               count={counts[c] ?? 0}
               active={category === c}
               onClick={() => {
+                clearOtherFilters()
                 setCategory(c)
-                setArea("all")
+                resetPaging()
+              }}
+            />
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          Critique questions
+        </h3>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Critique section">
+          {CRITIQUE_SECTIONS.map((section) => (
+            <ThemeChip
+              key={section}
+              label={section}
+              count={critiqueCounts[section] ?? 0}
+              active={critiqueSection === section}
+              onClick={() => {
+                clearOtherFilters()
+                setCritiqueSection(section)
+                resetPaging()
+              }}
+            />
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          Public policy
+        </h3>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Policy area">
+          {POLICY_AREAS.map((a) => (
+            <ThemeChip
+              key={a}
+              label={a}
+              count={policyCounts[a] ?? 0}
+              active={policyArea === a}
+              onClick={() => {
+                clearOtherFilters()
+                setPolicyArea(a)
                 resetPaging()
               }}
             />
@@ -158,8 +277,8 @@ export function ValueResolutionsExplorer() {
               count={areaCounts[a.name]}
               active={area === a.name}
               onClick={() => {
+                clearOtherFilters()
                 setArea(a.name)
-                setCategory("all")
                 resetPaging()
               }}
             />
@@ -169,9 +288,13 @@ export function ValueResolutionsExplorer() {
 
       <p className="text-sm text-muted-foreground" aria-live="polite">
         {category !== "all" ? <span className="font-medium text-foreground">{category} · </span> : null}
+        {critiqueSection !== "all" ? (
+          <span className="font-medium text-foreground">{critiqueSection} · </span>
+        ) : null}
+        {policyArea !== "all" ? <span className="font-medium text-foreground">{policyArea} · </span> : null}
         {area !== "all" ? <span className="font-medium text-foreground">{area} · </span> : null}
         {matched === total
-          ? `${VALUE_RESOLUTIONS.length} philosophical and ${TOPIC_RESOLUTIONS.length} topic-area resolutions`
+          ? `${VALUE_RESOLUTIONS.length} philosophical, ${CRITIQUE_RESOLUTIONS.length} critique, ${POLICY_RESOLUTIONS.length} policy and ${TOPIC_RESOLUTIONS.length} topic-area resolutions`
           : `${matched} of ${total} resolutions match`}
       </p>
 
@@ -196,6 +319,36 @@ export function ValueResolutionsExplorer() {
               </div>
             </section>
           ))}
+          {critiqueGroups.map((g) => (
+            <section key={g.section} className="flex flex-col gap-3">
+              <h3 className="text-base font-semibold text-foreground">
+                {g.section}{" "}
+                <span className="text-sm font-normal text-muted-foreground">
+                  (critique · {critiqueCounts[g.section] ?? 0})
+                </span>
+              </h3>
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {g.resolutions.map((r) => (
+                  <CritiqueCard key={r.id} resolution={r} />
+                ))}
+              </div>
+            </section>
+          ))}
+          {policyGroups.map((g) => (
+            <section key={g.area} className="flex flex-col gap-3">
+              <h3 className="text-base font-semibold text-foreground">
+                {g.area}{" "}
+                <span className="text-sm font-normal text-muted-foreground">
+                  (policy · {policyCounts[g.area] ?? 0})
+                </span>
+              </h3>
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {g.resolutions.map((r) => (
+                  <PolicyCard key={r.id} resolution={r} />
+                ))}
+              </div>
+            </section>
+          ))}
           {topicGroups.map((g) => (
             <section key={g.area.name} className="flex flex-col gap-3">
               <TopicAreaHeading name={g.area.name} emoji={g.area.emoji} count={areaCounts[g.area.name] ?? 0} />
@@ -216,6 +369,36 @@ export function ValueResolutionsExplorer() {
               ))}
             </ul>
           ) : null}
+          {critiqueGroups.map((g) => (
+            <section key={g.section} className="flex flex-col gap-3">
+              <h3 className="text-base font-semibold text-foreground">
+                {g.section}{" "}
+                <span className="text-sm font-normal text-muted-foreground">
+                  (critique · {critiqueCounts[g.section] ?? 0})
+                </span>
+              </h3>
+              <ul className="divide-y divide-border rounded-xl border border-border">
+                {g.resolutions.map((r) => (
+                  <CritiqueRow key={r.id} resolution={r} />
+                ))}
+              </ul>
+            </section>
+          ))}
+          {policyGroups.map((g) => (
+            <section key={g.area} className="flex flex-col gap-3">
+              <h3 className="text-base font-semibold text-foreground">
+                {g.area}{" "}
+                <span className="text-sm font-normal text-muted-foreground">
+                  (policy · {policyCounts[g.area] ?? 0})
+                </span>
+              </h3>
+              <ul className="divide-y divide-border rounded-xl border border-border">
+                {g.resolutions.map((r) => (
+                  <PolicyRow key={r.id} resolution={r} />
+                ))}
+              </ul>
+            </section>
+          ))}
           {topicGroups.map((g) => (
             <section key={g.area.name} className="flex flex-col gap-3">
               <TopicAreaHeading name={g.area.name} emoji={g.area.emoji} count={areaCounts[g.area.name] ?? 0} />
@@ -240,7 +423,8 @@ export function ValueResolutionsExplorer() {
       ) : null}
 
       <p className="text-xs text-muted-foreground">
-        Topic assignments are heuristic research categories, not official NSDA or NDT classifications.
+        Topic assignments are heuristic research categories, not official NSDA or NDT classifications. Critique and
+        public-policy sets follow the help-docs topic pages.
       </p>
     </div>
   )
@@ -260,7 +444,7 @@ function ResolutionCard({ resolution }: { resolution: ValueResolution }) {
       >
         Resolved: {resolution.resolution}
       </Link>
-      <SignupLink resolution={resolution} />
+      <SignupLink href={valueResolutionSignupHref(resolution)} />
     </article>
   )
 }
@@ -280,7 +464,87 @@ function ResolutionRow({ resolution }: { resolution: ValueResolution }) {
         >
           Resolved: {resolution.resolution}
         </Link>
-        <SignupLink resolution={resolution} />
+        <SignupLink href={valueResolutionSignupHref(resolution)} />
+      </div>
+    </li>
+  )
+}
+
+function CritiqueCard({ resolution }: { resolution: CritiqueResolution }) {
+  return (
+    <article className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
+      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span className="rounded-full bg-muted px-2 py-0.5 font-semibold tabular-nums">{resolution.id}</span>
+        <span className="truncate">{resolution.title}</span>
+      </div>
+      <Link
+        href={critiqueResolutionSignupHref(resolution)}
+        title="Sign up to debate this resolution"
+        className="text-sm font-semibold leading-snug text-foreground hover:underline"
+      >
+        Resolved: {resolution.resolution}
+      </Link>
+      <SignupLink href={critiqueResolutionSignupHref(resolution)} />
+    </article>
+  )
+}
+
+function CritiqueRow({ resolution }: { resolution: CritiqueResolution }) {
+  return (
+    <li className="flex flex-col gap-1 p-3 sm:flex-row sm:gap-4">
+      <div className="flex shrink-0 items-start gap-2 text-xs text-muted-foreground sm:w-40">
+        <span className="w-16 font-semibold tabular-nums">{resolution.id}</span>
+        <span className="font-medium">{resolution.title}</span>
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <Link
+          href={critiqueResolutionSignupHref(resolution)}
+          title="Sign up to debate this resolution"
+          className="text-sm font-medium text-foreground hover:underline"
+        >
+          Resolved: {resolution.resolution}
+        </Link>
+        <SignupLink href={critiqueResolutionSignupHref(resolution)} />
+      </div>
+    </li>
+  )
+}
+
+function PolicyCard({ resolution }: { resolution: PolicyResolution }) {
+  return (
+    <article className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
+      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span className="rounded-full bg-muted px-2 py-0.5 font-semibold tabular-nums">{resolution.id}</span>
+        <span className="truncate">{resolution.title}</span>
+      </div>
+      <Link
+        href={policyResolutionSignupHref(resolution)}
+        title="Sign up to debate this resolution"
+        className="text-sm font-semibold leading-snug text-foreground hover:underline"
+      >
+        Resolved: {resolution.resolution}
+      </Link>
+      <SignupLink href={policyResolutionSignupHref(resolution)} />
+    </article>
+  )
+}
+
+function PolicyRow({ resolution }: { resolution: PolicyResolution }) {
+  return (
+    <li className="flex flex-col gap-1 p-3 sm:flex-row sm:gap-4">
+      <div className="flex shrink-0 items-start gap-2 text-xs text-muted-foreground sm:w-40">
+        <span className="w-16 font-semibold tabular-nums">{resolution.id}</span>
+        <span className="font-medium">{resolution.title}</span>
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <Link
+          href={policyResolutionSignupHref(resolution)}
+          title="Sign up to debate this resolution"
+          className="text-sm font-medium text-foreground hover:underline"
+        >
+          Resolved: {resolution.resolution}
+        </Link>
+        <SignupLink href={policyResolutionSignupHref(resolution)} />
       </div>
     </li>
   )
@@ -301,7 +565,9 @@ function topicResolutionSignupHref(r: TopicResolution): string {
 function TopicAreaHeading({ name, emoji, count }: { name: string; emoji: string; count: number }) {
   return (
     <h3 className="text-base font-semibold text-foreground">
-      <span aria-hidden="true" className="mr-1.5">{emoji}</span>
+      <span aria-hidden="true" className="mr-1.5">
+        {emoji}
+      </span>
       {name}{" "}
       <span className="text-sm font-normal text-muted-foreground">(research domain · {count})</span>
     </h3>
@@ -324,12 +590,7 @@ function TopicResolutionCard({ resolution }: { resolution: TopicResolution }) {
       >
         {resolution.topic}
       </Link>
-      <Link
-        href={topicResolutionSignupHref(resolution)}
-        className="mt-auto inline-flex items-center gap-1 self-start text-xs font-medium text-primary hover:underline"
-      >
-        <Users className="h-3 w-3" /> Debate this topic
-      </Link>
+      <SignupLink href={topicResolutionSignupHref(resolution)} />
     </article>
   )
 }
@@ -352,10 +613,10 @@ function TopicResolutionRow({ resolution }: { resolution: TopicResolution }) {
   )
 }
 
-function SignupLink({ resolution }: { resolution: ValueResolution }) {
+function SignupLink({ href }: { href: string }) {
   return (
     <Link
-      href={valueResolutionSignupHref(resolution)}
+      href={href}
       className="mt-auto inline-flex items-center gap-1 self-start text-xs font-medium text-primary hover:underline"
     >
       <Users className="h-3 w-3" /> Debate this topic

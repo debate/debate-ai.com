@@ -4,10 +4,9 @@
  * from `topics` plus the pre-2000 legacy seasons), one combined resolutions
  * section, and the YouTube channel statistics charts (the totals charts four
  * to a row), replacing the previously-modal-only stats display. The combined
- * section is a summary of the philosophical and research-domain counts, one
- * searchable list of the 700 philosophical value resolutions plus the
- * topic-area resolutions grouped under their research domains, and the
- * by-format research-domain panels.
+ * section is a summary of the philosophical, critique, public-policy and
+ * research-domain counts, one searchable list of those resolution sets, and
+ * the by-format research-domain panels.
  * @module panels/statistics/StatisticsPage
  */
 
@@ -21,6 +20,8 @@ import { DebateTopicsExplorer, type YearVideoStats } from "../../components/topi
 import { TopicAreasExplorer } from "../../components/topic-explorer/TopicAreasExplorer";
 import { ValueResolutionsExplorer } from "../../components/topic-explorer/ValueResolutionsExplorer";
 import { ResolutionsSummary } from "../../components/topic-explorer/ResolutionsSummary";
+import { CRITIQUE_RESOLUTIONS } from "../../lib/critique-resolutions/critique-resolutions";
+import { POLICY_RESOLUTIONS } from "../../lib/policy-resolutions/policy-resolutions";
 import { VALUE_RESOLUTIONS } from "../../lib/value-resolutions/value-resolutions";
 import type { DebateTopicYear } from "@debate-ai/rankings/src/topics/debate-topics";
 import { withLegacyTopicYears } from "@debate-ai/rankings/src/topics/legacy-topics";
@@ -77,7 +78,7 @@ export function StatisticsPage({ topics, youtubeStats, topicAreasSlot }: Statist
 
         <section id="value-resolutions">
           <h2 className="mb-4 text-lg font-semibold">
-            {`${VALUE_RESOLUTIONS.length} Philosophical Resolutions & Topic Areas by Research Domain`}
+            {`${VALUE_RESOLUTIONS.length} Philosophical, ${CRITIQUE_RESOLUTIONS.length} Critique & ${POLICY_RESOLUTIONS.length} Policy Resolutions & Topic Areas by Research Domain`}
           </h2>
           <div className="flex flex-col gap-6">
             <ResolutionsSummary />

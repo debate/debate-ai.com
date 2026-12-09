@@ -1,0 +1,182 @@
+[
+  {
+    "id": "Crit.1",
+    "source": 1,
+    "section": "Power, Freedom, and Emancipation",
+    "title": "Power and Resistance",
+    "resolution": "Liberation requires transforming power relations rather than escaping them.",
+    "affirmative": "Freedom consists in making power contestable, reversible, and less dominating.",
+    "negative": "Transforming power cannot establish liberation without an independent standard for distinguishing freedom from domination."
+  },
+  {
+    "id": "Crit.2",
+    "source": 2,
+    "section": "Power, Freedom, and Emancipation",
+    "title": "The Foundations of Critique",
+    "resolution": "Critiques of oppression must defend an account of justice.",
+    "affirmative": "Condemning oppression presupposes a defensible distinction between legitimate and illegitimate power.",
+    "negative": "Contradictions, exclusions, and suffering can justify resistance without a comprehensive theory of justice."
+  },
+  {
+    "id": "Crit.3",
+    "source": 3,
+    "section": "Power, Freedom, and Emancipation",
+    "title": "Consent and Socially Produced Desires",
+    "resolution": "Consent cannot legitimate institutions that systematically manufacture the preferences through which people accept them.",
+    "affirmative": "Institutions cannot independently justify themselves through desires they have produced.",
+    "negative": "Socially shaped preferences can still express agency when people can reflect, dissent, and revise their commitments."
+  },
+  {
+    "id": "Crit.4",
+    "source": 4,
+    "section": "Power, Freedom, and Emancipation",
+    "title": "Emancipation and New Domination",
+    "resolution": "Emancipatory movements should prioritize preventing domination over realizing a shared vision of liberation.",
+    "affirmative": "Protecting dissent and limiting arbitrary authority prevent liberation from becoming another compulsory ideal.",
+    "negative": "Without a substantive vision of liberation, opposition to domination cannot adequately guide collective transformation."
+  },
+  {
+    "id": "Crit.5",
+    "source": 5,
+    "section": "The State, Sovereignty, and Political Authority",
+    "title": "Sovereignty and Liberation",
+    "resolution": "Sovereign authority is incompatible with emancipation.",
+    "affirmative": "The ultimate authority to impose decisions preserves subjection, even when exercised in liberation’s name.",
+    "negative": "Collective authority can restrain private domination and establish the conditions for meaningful self-government."
+  },
+  {
+    "id": "Crit.6",
+    "source": 6,
+    "section": "The State, Sovereignty, and Political Authority",
+    "title": "Authority and the Right of Refusal",
+    "resolution": "Political authority is legitimate only when those subject to it possess a meaningful right of refusal.",
+    "affirmative": "Participation cannot substitute for consent when people cannot reject the authority governing them.",
+    "negative": "Equal participation, accountability, and protection against domination can legitimate binding authority without individual opt-out rights."
+  },
+  {
+    "id": "Crit.7",
+    "source": 7,
+    "section": "The State, Sovereignty, and Political Authority",
+    "title": "Political Membership and Exclusion",
+    "resolution": "Political community does not require the exclusion of an outsider.",
+    "affirmative": "Shared political life can rest on open, overlapping, and revisable forms of membership.",
+    "negative": "Every political community must distinguish those entitled to make binding decisions from those who are not."
+  },
+  {
+    "id": "Crit.8",
+    "source": 8,
+    "section": "The State, Sovereignty, and Political Authority",
+    "title": "The Authority to Declare an Emergency",
+    "resolution": "No political authority may legitimately determine the exceptions to its own constraints.",
+    "affirmative": "The authority to suspend limits makes those limits conditional on the will of the constrained institution.",
+    "negative": "Legitimate government requires some discretion to recognize emergencies that ordinary rules cannot adequately address."
+  },
+  {
+    "id": "Crit.9",
+    "source": 9,
+    "section": "Capitalism, Ideology, and Transformation",
+    "title": "Reform and Structural Transformation",
+    "resolution": "Reforms within capitalism can constitute emancipation from capitalist domination.",
+    "affirmative": "Changes to ownership, dependence, and collective power can transform the relations that sustain capitalist domination.",
+    "negative": "Reforms preserve capitalism’s organizing relations while making those relations more durable and legitimate."
+  },
+  {
+    "id": "Crit.10",
+    "source": 10,
+    "section": "Capitalism, Ideology, and Transformation",
+    "title": "Judging Revolutionary Change",
+    "resolution": "Revolutionary transformation need not be justified by the standards of the existing social order.",
+    "affirmative": "Existing standards may encode the very domination that revolutionary change seeks to overcome.",
+    "negative": "Rejecting inherited standards does not remove the obligation to justify coercion, foreseeable harms, and claims to political authority."
+  },
+  {
+    "id": "Crit.11",
+    "source": 11,
+    "section": "Capitalism, Ideology, and Transformation",
+    "title": "Participation and Complicity",
+    "resolution": "Unavoidable participation in an unjust system does not eliminate responsibility for its reproduction.",
+    "affirmative": "Inability to withdraw does not erase obligations to resist, mitigate, or redirect one’s contribution.",
+    "negative": "Responsibility requires meaningful control; unavoidable participation alone cannot establish culpability or a duty to resist."
+  },
+  {
+    "id": "Crit.12",
+    "source": 12,
+    "section": "Capitalism, Ideology, and Transformation",
+    "title": "Resistance and Systemic Reproduction",
+    "resolution": "Resistance within a system’s authorized political channels can overcome its underlying relations of domination.",
+    "affirmative": "Institutional opposition can accumulate collective power and create possibilities that exceed the system’s original limits.",
+    "negative": "Authorized opposition channels conflict into forms that reproduce the order they appear to challenge."
+  },
+  {
+    "id": "Crit.13",
+    "source": 13,
+    "section": "Security, Desecuritization, and Survival",
+    "title": "Material Danger and Threat Construction",
+    "resolution": "Security threats exist independently of the political practices through which they are identified.",
+    "affirmative": "Material dangers can exist regardless of how political actors describe them.",
+    "negative": "A danger becomes a security threat only through judgments about whose survival matters, what must be protected, and which responses are permissible."
+  },
+  {
+    "id": "Crit.14",
+    "source": 14,
+    "section": "Security, Desecuritization, and Survival",
+    "title": "Security and Emancipation",
+    "resolution": "Security should be judged by the freedom it enables rather than the order it preserves.",
+    "affirmative": "Stability cannot justify security practices that reproduce oppression.",
+    "negative": "Security must preserve the conditions of political life rather than enforce a contested conception of emancipation."
+  },
+  {
+    "id": "Crit.15",
+    "source": 15,
+    "section": "Security, Desecuritization, and Survival",
+    "title": "Desecuritization and Political Freedom",
+    "resolution": "Desecuritization should be the default aim of emancipatory politics.",
+    "affirmative": "Moving issues out of emergency frameworks makes disagreement possible without treating opponents as existential threats.",
+    "negative": "Some forms of violence and domination require urgent security claims; ordinary politics may normalize rather than remedy them."
+  },
+  {
+    "id": "Crit.16",
+    "source": 16,
+    "section": "Security, Desecuritization, and Survival",
+    "title": "Catastrophe and Uncertainty",
+    "resolution": "The possibility of catastrophe is insufficient to justify coercion when its probability cannot be reliably assessed.",
+    "affirmative": "Speculative catastrophe gives authorities an expansive justification for imposing concrete harms.",
+    "negative": "An inability to calculate probability does not remove the obligation to prevent potentially irreversible destruction."
+  },
+  {
+    "id": "Crit.17",
+    "source": 17,
+    "section": "Knowledge, Identity, and the Obligations of Critique",
+    "title": "Objectivity and Power",
+    "resolution": "The social production of knowledge does not undermine the possibility of objectivity.",
+    "affirmative": "Situated knowledge can support reliable judgments through evidence, criticism, and revision.",
+    "negative": "Standards of evidence and reliability can reproduce the exclusions that claims of objectivity conceal."
+  },
+  {
+    "id": "Crit.18",
+    "source": 18,
+    "section": "Knowledge, Identity, and the Obligations of Critique",
+    "title": "Identity Politics and Collective Liberation",
+    "resolution": "Emancipatory politics should organize primarily around shared structures of domination rather than shared identities.",
+    "affirmative": "Structural organizing can build solidarity without treating identity groups as internally uniform or politically fixed.",
+    "negative": "Identity-based organizing makes distinctive forms of oppression visible and enables collective agency that broader frameworks may suppress."
+  },
+  {
+    "id": "Crit.19",
+    "source": 19,
+    "section": "Knowledge, Identity, and the Obligations of Critique",
+    "title": "Racism and Universalism",
+    "resolution": "Overcoming racism requires a race-conscious conception of justice.",
+    "affirmative": "Racial domination cannot be dismantled through principles that abstract away from its histories, institutions, and unequal effects.",
+    "negative": "Making race constitutive of justice risks reproducing racial categories and compromising equal moral standing."
+  },
+  {
+    "id": "Crit.20",
+    "source": 20,
+    "section": "Knowledge, Identity, and the Obligations of Critique",
+    "title": "Critique and Practical Responsibility",
+    "resolution": "Emancipatory critique must identify a meaningful possibility for action.",
+    "affirmative": "Critique owes those experiencing oppression more than an explanation of why their circumstances are unjust.",
+    "negative": "Requiring an actionable alternative makes criticism answerable to the limits of the order it seeks to challenge."
+  }
+]
