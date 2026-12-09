@@ -270,7 +270,7 @@ export function PageInfoButton(props: PageInfoButtonProps) {
         <span>Info</span>
       </button>
       <DocsToolsSidebarPanel open={open} label="Doc Metrics" className="p-3">
-        <PageInfoView {...props} />
+        <PageInfoPanel {...props} />
       </DocsToolsSidebarPanel>
     </div>
   )

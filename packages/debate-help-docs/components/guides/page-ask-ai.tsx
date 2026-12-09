@@ -145,8 +145,10 @@ export function PageAskAI({ questions = false, exports = false, ...panelProps }:
             label="Ask AI"
             keepMounted
             className={cn("page-ask-ai-panel", questions && "page-ask-ai-panel--questions")}
-            data-page-ask-ai=""
-            {...(questions ? { "data-questions": "" } : {})}
+            dataAttrs={{
+              "data-page-ask-ai": "",
+              ...(questions ? { "data-questions": "" } : {}),
+            }}
           >
             <div className="page-ask-ai-main">
               <AskAIPanel {...panelProps} heading={null} inline autoFocus injectStyles={false} />

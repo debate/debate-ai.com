@@ -73,7 +73,7 @@ export function DocsToolsSidebarPanel({
   className,
   keepMounted = false,
   children,
-  ...dataAttrs
+  dataAttrs,
 }: {
   open: boolean
   label: string
@@ -81,7 +81,9 @@ export function DocsToolsSidebarPanel({
   className?: string
   keepMounted?: boolean
   children: ReactNode
-} & Record<string, string | undefined>) {
+  /** Extra `data-*` attributes on the panel root (e.g. Ask AI markers). */
+  dataAttrs?: Record<string, string | undefined>
+}) {
   const [host, setHost] = useState<HTMLElement | null>(null)
 
   useEffect(() => {
