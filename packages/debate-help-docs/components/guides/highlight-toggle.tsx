@@ -184,10 +184,10 @@ function applyAttributes(setting: Setting, on: boolean) {
 
 /** How each kind reads in the auto section of the menu, in its order: underlining, long and short highlighting, emphasis. */
 const KIND_LABEL: Record<MarkKind, { auto: string; icon: LucideIcon; nested?: boolean }> = {
-  underline: { auto: "Auto underline", icon: Underline },
-  highlight: { auto: "Auto highlight", icon: Highlighter },
-  "short-highlight": { auto: "Auto lowlight", icon: Highlighter, nested: true },
-  emphasis: { auto: "Auto emphasize words", icon: Bold, nested: true },
+  underline: { auto: "Underline", icon: Underline },
+  highlight: { auto: "Highlight", icon: Highlighter },
+  "short-highlight": { auto: "Lowlight", icon: Highlighter, nested: true },
+  emphasis: { auto: "Emphasize words", icon: Bold, nested: true },
 }
 /** Long and short auto highlighting are either-or: turning one on turns the other off. */
 const EXCLUSIVE: Partial<Record<MarkKind, MarkKind>> = { highlight: "short-highlight", "short-highlight": "highlight" }
@@ -689,7 +689,7 @@ export function MarksMenu() {
         <div
           role="menu"
           aria-label="Marks"
-          className="absolute top-full left-0 z-50 mt-1 min-w-64 rounded-md border bg-fd-popover p-1 text-sm text-fd-popover-foreground shadow-md"
+          className="absolute top-full right-0 z-50 mt-1 min-w-64 rounded-md border bg-fd-popover p-1 text-sm text-fd-popover-foreground shadow-md"
         >
           <div className={groupLabel}>Show</div>
           <button

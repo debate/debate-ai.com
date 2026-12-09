@@ -29,16 +29,27 @@ describe("sidebarSectionForPath", () => {
   it("opens nothing for a dock destination no tool section lists", () => {
     // These used to open an "Apps" node that restated the dock as text. The
     // tree no longer renders one, so nothing claims them. `/research/cards` is no
-    // longer one of them — see the next case. `/doc` and `/reason-editor` lost
-    // their Research rows to the dock's own icons, so they land here now too.
-    for (const href of ["/debate", "/tools", "/doc", "/reason-editor"]) {
+    // longer one of them — see the next case. `/doc` lost its Research row to
+    // the dock's Docs icon; `/reason-editor` is claimed again as My Outlines;
+    // `/debate` is claimed again as Debate Round under Debates.
+    for (const href of ["/tools", "/doc"]) {
       expect(sidebarSectionForPath(href)).toBeNull();
     }
+  });
+
+  it("opens Debates for Debate Round at /debate", () => {
+    expect(sidebarSectionForPath("/debate")).toBe(VIDEOS_SECTION_ID);
+    expect(sidebarSectionForPath("/debate/glenbrooks")).toBe(VIDEOS_SECTION_ID);
   });
 
   it("opens Research for the dock's research tab, which sits under /research", () => {
     expect(sidebarSectionForPath("/research/docs")).toBe("research");
     expect(sidebarSectionForPath("/research/docs/cp-answer-to-states")).toBe("research");
+  });
+
+  it("opens Research for My Outlines at /reason-editor", () => {
+    expect(sidebarSectionForPath("/reason-editor")).toBe("research");
+    expect(sidebarSectionForPath("/reason-editor/warming-1ac")).toBe("research");
   });
 
   it("resolves a dock destination to the section that lists it", () => {

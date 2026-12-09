@@ -144,6 +144,8 @@ describe("PastTeamProfileView", () => {
     expect(text).toContain("NDT Championship");
     expect(text).toContain("6-2 · seed 4");
     expect(text).toContain("Past-season college policy team");
+    const seasonLink = [...root.querySelectorAll("a")].find((a) => a.getAttribute("href") === "/rank/NDT?season=2013");
+    expect(seasonLink?.textContent).toMatch(/2012-13/);
     const ndtLinks = [...root.querySelectorAll("a")].filter((a) => a.href.includes("nationaldebatetournament.org"));
     expect(ndtLinks.map((a) => a.textContent)).toEqual(["2012", "2010"]);
     expect(ndtLinks[0].href).toBe("https://nationaldebatetournament.org/tournament-results/2012-ndt-results/");

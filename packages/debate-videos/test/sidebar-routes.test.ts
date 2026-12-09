@@ -24,11 +24,11 @@ import {
 
 describe("APP_DOCK_LINKS", () => {
   it("no longer carries the tools catalog", () => {
-    // The dock is held to five destinations so its sidebar-hosted instance
-    // fits inside the 280px column; tools moved to the nav tree and the
+    // The dock is held to four destinations so its sidebar-hosted instance
+    // fits inside the 252px column; tools moved to the nav tree and the
     // dock's Settings menu.
     expect(APP_DOCK_LINKS.map((link) => link.href)).not.toContain(TOOLS_ROOT_HREF);
-    expect(APP_DOCK_LINKS).toHaveLength(5);
+    expect(APP_DOCK_LINKS).toHaveLength(4);
   });
 
   it("still reaches the tools catalog through the sidebar", () => {
@@ -135,12 +135,13 @@ describe("the features catalog", () => {
     expect(hasEmbeddedDock("/practice/features")).toBe(true);
   });
 
-  it("keeps Formats & Rules and the Glossary sidebar routes", () => {
-    expect(TOOL_SIDEBAR_HREFS.has("/practice/rules")).toBe(true);
+  it("keeps the Glossary as a tool-sidebar route; Formats & Rules is docs chrome", () => {
     expect(TOOL_SIDEBAR_HREFS.has("/practice/glossary")).toBe(true);
-    expect(isGenericToolSidebarRoute("/practice/rules")).toBe(true);
     expect(isGenericToolSidebarRoute("/practice/glossary")).toBe(true);
-    expect(hasEmbeddedDock("/practice/rules")).toBe(true);
+    expect(hasEmbeddedDock("/practice/glossary")).toBe(true);
+    expect(TOOL_SIDEBAR_HREFS.has("/practice/rules")).toBe(false);
+    expect(TOOL_SIDEBAR_HREFS.has("/docs/debate-basics/formats-rules")).toBe(false);
+    expect(isGenericToolSidebarRoute("/docs/debate-basics/formats-rules")).toBe(false);
   });
 
   it("is the homepage too, so the site's front door is not its one bare page", () => {
@@ -227,10 +228,15 @@ describe("Tournaments and Tabroom", () => {
     expect(hrefs).not.toContain("/practice/tabroom");
   });
 
-  it("list Tournaments first among the Videos debate rows, and only there", () => {
-    expect(VIDEOS_SECTION_DEBATE_LINKS[0]?.href).toBe("/tournament");
+  it("list Debate Round above Tournaments among the Videos debate rows, and only there", () => {
+    expect(VIDEOS_SECTION_DEBATE_LINKS[0]).toMatchObject({
+      href: "/debate",
+      title: "Debate Round",
+    });
+    expect(VIDEOS_SECTION_DEBATE_LINKS[1]?.href).toBe("/tournament");
     for (const section of SIDEBAR_TOOL_SECTIONS) {
       expect(section.tools.some((tool) => tool.href === "/tournament")).toBe(false);
+      expect(section.tools.some((tool) => tool.href === "/debate")).toBe(false);
     }
   });
 });
@@ -332,18 +338,27 @@ describe("the REASON docs workspace", () => {
   });
 });
 
-describe("Research Agents and the Research Workspace", () => {
+describe("Research Agents and Prep Tools", () => {
   const research = SIDEBAR_TOOL_SECTIONS.find((section) => section.id === "research");
 
-  it("lists Research Agents directly above Research Workspace, and no Prep Workspace", () => {
+  it("lists Research Agents directly above Prep Tools, and no Prep Workspace", () => {
     const hrefs = research?.tools.map((tool) => tool.href) ?? [];
     expect(hrefs.indexOf("/research/agents")).toBeGreaterThanOrEqual(0);
     expect(hrefs.indexOf("/research")).toBe(hrefs.indexOf("/research/agents") + 1);
+    expect(research?.tools.find((tool) => tool.href === "/research")?.title).toBe("Prep Tools");
     expect(research?.tools.map((tool) => tool.title)).not.toContain("Prep Workspace");
     expect(hrefs).not.toContain("/practice/prep");
   });
 
-  it("keeps the old prep addresses under the Research Workspace row", () => {
+  it("lists My Outlines after Shared Cites and omits Topic Starters", () => {
+    const hrefs = research?.tools.map((tool) => tool.href) ?? [];
+    expect(hrefs.indexOf("/reason-editor")).toBe(hrefs.indexOf("/research/cards") + 1);
+    expect(hrefs).not.toContain("/vcx27");
+    expect(research?.tools.map((tool) => tool.title)).not.toContain("Topic Starters");
+    expect(research?.tools.find((tool) => tool.href === "/reason-editor")?.title).toBe("My Outlines");
+  });
+
+  it("keeps the old prep addresses under the Prep Tools row", () => {
     const row = research?.tools.find((tool) => tool.href === "/research");
     for (const alias of ["/practice/prep", "/practice/briefings", "/practice/strategy", "/practice/opponents", "/practice/judges"]) {
       expect(row?.aliases, alias).toContain(alias);
@@ -382,20 +397,20 @@ describe("a round's short /<topic code>/… address", () => {
 });
 
 describe("former Debates rows under Debates", () => {
-  it("has one Practice vs AI row, with Practice vs AI folded into it", () => {
+  it("has one Practice row, with Practice vs AI folded into it", () => {
     const hrefs = VIDEOS_SECTION_DEBATE_LINKS.map((tool) => tool.href);
     const row = VIDEOS_SECTION_DEBATE_LINKS.find((tool) => tool.href === "/practice/debates");
-    expect(row?.title).toBe("Practice vs AI");
+    expect(row?.title).toBe("Practice");
     expect(row?.aliases).toContain("/practice/versus-ai");
     expect(hrefs).not.toContain("/practice/versus-ai");
     expect(matchesToolSidebarHref("/practice/versus-ai")).toBe(true);
   });
 
-  it("links Topics & Statistics at /topics and keeps its old addresses as aliases", () => {
+  it("links Topics at /topics and keeps its old addresses as aliases", () => {
     // A master merge once put the pre-move `/practice/statistics` href back, so
     // the sidebar, icon rail and dock menu linked a redirect and `/topics`
     // highlighted nothing.
-    const row = VIDEOS_SECTION_DEBATE_LINKS.find((tool) => tool.title === "Topics & Statistics");
+    const row = VIDEOS_SECTION_DEBATE_LINKS.find((tool) => tool.title === "Topics");
     expect(row?.href).toBe("/topics");
     expect(row?.aliases).toEqual(["/practice/statistics", "/research/topics"]);
     expect(matchesToolSidebarHref("/topics")).toBe(true);
@@ -405,8 +420,8 @@ describe("former Debates rows under Debates", () => {
   it("carries the former Inference links without Prediction Markets, and no Inference or Debates section remains", () => {
     expect(VIDEOS_SECTION_DEBATE_LINKS.map((tool) => [tool.title, tool.href])).toEqual(
       expect.arrayContaining([
-        ["Team & School Rank", "/rank"],
-        ["Topics & Statistics", "/topics"],
+        ["Rankings", "/rank"],
+        ["Topics", "/topics"],
       ]),
     );
     expect(VIDEOS_SECTION_DEBATE_LINKS.map((tool) => tool.href)).not.toContain("/practice/predictions");
@@ -418,8 +433,11 @@ describe("former Debates rows under Debates", () => {
     expect(SIDEBAR_TOOL_SECTIONS.map((section) => section.id)).not.toContain("coaching");
   });
 
-  it("points the phone dock's practice entry at Practice debates", () => {
-    expect(APP_DOCK_LINKS.find((link) => link.href === "/practice/debates")?.title).toBe("Practice debates");
+  it("keeps Practice debates out of the dock and in the Debates sidebar", () => {
+    expect(APP_DOCK_LINKS.map((link) => link.href)).not.toContain("/practice/debates");
     expect(APP_DOCK_LINKS.map((link) => link.href)).not.toContain("/practice/versus-ai");
+    expect(VIDEOS_SECTION_DEBATE_LINKS.find((link) => link.href === "/practice/debates")?.title).toBe(
+      "Practice",
+    );
   });
 });

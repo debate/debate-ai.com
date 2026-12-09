@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 /**
- * @fileoverview Settings → Sound & speech → Sound effects: says where the
+ * @fileoverview Settings → Interfaces → Sound effects: says where the
  * level is saved, starts on the stored level, and follows an account merge
  * (the tool-record sync writes the key and fires a `storage` event).
  */

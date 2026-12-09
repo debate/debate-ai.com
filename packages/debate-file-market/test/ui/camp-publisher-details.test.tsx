@@ -23,7 +23,7 @@ const endi = findCampPublisher("ENDI")!;
 const cndi = findCampPublisher("CNDI")!;
 
 describe("CampPublisherDetails", () => {
-  it("shows the camp's facts, email and phone links, and its outside pages", async () => {
+  it("shows the camp's facts, email link, and its outside pages", async () => {
     mockFetch([{ match: "/api/follows", respond: { followers: 0, following: false, signedIn: true } }]);
     mount(<CampPublisherDetails camp={endi} />);
     await flush();
@@ -32,10 +32,12 @@ describe("CampPublisherDetails", () => {
     expect(text).toContain(endi.location);
     expect(text).toContain(endi.deadline);
     expect(document.querySelector(`a[href="mailto:${endi.contact.email}"]`)).not.toBeNull();
-    expect(document.querySelector('a[href="tel:6782056281"]')).not.toBeNull();
+    expect(document.querySelector('a[href^="tel:"]')).toBeNull();
     const site = document.querySelector<HTMLAnchorElement>(`a[href="${endi.website}"]`)!;
     expect(site.rel).toContain("noopener");
-    expect(document.querySelector(`a[href="${endi.openevUrl}"]`)).not.toBeNull();
+    expect(site.textContent).toContain("Camp website");
+    expect(document.querySelector(`a[href="${endi.openevUrl}"]`)).toBeNull();
+    expect(bodyText()).not.toContain("Openev files");
     expect(document.querySelector("img")!.src).toContain("barkleyforum.emory.edu");
   });
 
@@ -49,14 +51,14 @@ describe("CampPublisherDetails", () => {
     expect(bodyText()).toContain(cndi.about);
   });
 
-  it("strips punctuation from a phone number's tel: link", async () => {
+  it("shows a contact name when the camp lists one", async () => {
     mockFetch([{ match: "/api/follows", respond: { followers: 0, following: false, signedIn: true } }]);
-    const withPhone = findCampPublisher("CNDI")!;
-    const camp = { ...withPhone, contact: { phone: "(509) 313-6663", name: "Coach" } };
+    const camp = { ...cndi, contact: { name: "Coach", email: "coach@example.com" } };
     mount(<CampPublisherDetails camp={camp} />);
     await flush();
-    expect(document.querySelector('a[href="tel:5093136663"]')).not.toBeNull();
     expect(bodyText()).toContain("Coach");
+    expect(document.querySelector('a[href="mailto:coach@example.com"]')).not.toBeNull();
+    expect(document.querySelector('a[href^="tel:"]')).toBeNull();
   });
 
   it("falls back to the raw text when the website is not a URL", async () => {

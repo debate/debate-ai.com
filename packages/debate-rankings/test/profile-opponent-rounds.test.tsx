@@ -40,7 +40,13 @@ function payload(withOpponent: boolean): CaselistTeamPayload {
         judge: null,
         report: null,
         video: null,
-        file: { path: "a/own.docx", name: "own.docx", url: "https://files/own.docx" },
+        file: {
+          path: "a/own.docx",
+          name: "own.docx",
+          url: "https://files/own.docx",
+          stored: true,
+          textUrl: "/api/caselist-team/text?path=a%2Fown.docx",
+        },
         opponentRound: withOpponent
           ? {
               roundId: 9,
@@ -51,7 +57,13 @@ function payload(withOpponent: boolean): CaselistTeamPayload {
               sideLabel: "Neg",
               report: null,
               pageUrl: "/@carrollton-cd",
-              file: { path: "n/opp.docx", name: "opp.docx", url: "https://files/opp.docx" },
+              file: {
+                path: "n/opp.docx",
+                name: "opp.docx",
+                url: "https://files/opp.docx",
+                stored: true,
+                textUrl: "/api/caselist-team/text?path=n%2Fopp.docx",
+              },
             }
           : null,
       },
@@ -66,16 +78,26 @@ async function open(data: CaselistTeamPayload) {
 }
 
 describe("opponent rounds in the team caselist", () => {
-  it("lists a both-speech-doc round in Full debates with both sides' files", async () => {
+  it("lists a both-Read round in Full debates with both sides' files", async () => {
     await open(payload(true));
     const section = view!.container.querySelector('[data-testid="full-debates-section"]');
     expect(section).not.toBeNull();
-    expect(section!.textContent).toContain("Both speech docs");
+    expect(section!.textContent).toContain("Both Reads");
     expect(section!.textContent).toContain("Carrollton CD");
     expect(section!.textContent).toContain("Neg");
     expect(section!.querySelector('a[href="/@carrollton-cd"]')).not.toBeNull();
     expect(section!.querySelector('a[aria-label="Download opp.docx"]')).not.toBeNull();
     expect(view!.container.querySelector('[data-testid="one-side-caselist-section"] tbody')).toBeNull();
+  });
+
+  it("keeps a paired round with disclosed files but no Read buttons in the one-side table", async () => {
+    const data = payload(true);
+    data.rounds[0].file = { path: "a/own.docx", name: "own.docx", url: "https://files/own.docx" };
+    data.rounds[0].opponentRound!.file = { path: "n/opp.docx", name: "opp.docx", url: "https://files/opp.docx" };
+    await open(data);
+    expect(view!.container.querySelector('[data-testid="full-debates-section"]')).toBeNull();
+    expect(view!.container.querySelector('[data-testid="opponent-status"]')!.textContent).toBe("Both sides found");
+    expect(view!.container.querySelector('[data-testid="one-side-caselist-section"] tbody tr')).not.toBeNull();
   });
 
   it("leaves the round in the one-side table when the opponent is not synced", async () => {
@@ -100,7 +122,7 @@ const fullDebateCardToggle = () =>
   view!.container.querySelector('[data-testid="full-debate-card"] button[aria-expanded]') as HTMLButtonElement | null;
 
 describe("full debate view", () => {
-  it("surfaces both-speech-doc rounds above one-side rows and opens aff and neg side by side, aff first even when neg is ours", async () => {
+  it("surfaces both-Read rounds above one-side rows and opens aff and neg side by side, aff first even when neg is ours", async () => {
     const data = payload(true);
     data.rounds[0].side = "N";
     data.rounds[0].sideLabel = "Neg";
@@ -111,11 +133,17 @@ describe("full debate view", () => {
       sideLabel: "Aff",
       report: "Aff: Space",
       matchedBy: "theirs",
-      file: { path: "n/opp.docx", name: "opp.docx", url: "/api/caselist-team/file?path=n%2Fopp.docx", stored: true, textUrl: "/text?path=n" },
+      file: {
+        path: "n/opp.docx",
+        name: "opp.docx",
+        url: "/api/caselist-team/file?path=n%2Fopp.docx",
+        stored: true,
+        textUrl: "/text?path=n",
+      },
     });
     await open(data);
     expect(view!.container.querySelector('[data-testid="caselist-round-metrics"]')!.textContent).toContain("Full debates");
-    expect(view!.container.textContent).toContain("1 full debate with both speech docs.");
+    expect(view!.container.textContent).toContain("1 full debate with Read on both sides.");
     const debate = view!.container.querySelector('[data-testid="full-debate"]')!;
     expect(debate).not.toBeNull();
     expect(debate.textContent).toContain("Judge Judge Jo");

@@ -17,6 +17,7 @@ import {
   editorHrefForSelection,
   editorSlugFromPathname,
   isEditorPathname,
+  isReasonEditorPathname,
   parseSelectionParams,
   resolveSelection,
   selectionParamsKey,
@@ -119,6 +120,18 @@ describe("editorSlugFromPathname", () => {
   })
 })
 
+describe("isReasonEditorPathname", () => {
+  it("covers /reason-editor and named files under it only", () => {
+    expect(isReasonEditorPathname("/reason-editor")).toBe(true)
+    expect(isReasonEditorPathname("/reason-editor/impact-turns")).toBe(true)
+    expect(isReasonEditorPathname("/reason-editor/?doc=1")).toBe(true)
+    expect(isReasonEditorPathname("/reason-editor-other")).toBe(false)
+    expect(isReasonEditorPathname("/vcx27")).toBe(false)
+    expect(isReasonEditorPathname("/alexgul/aff")).toBe(false)
+    expect(isReasonEditorPathname("/research/cards")).toBe(false)
+  })
+})
+
 describe("isEditorPathname", () => {
   it("covers the route and the named files under it, and nothing else", () => {
     expect(isEditorPathname("/reason-editor")).toBe(true)
@@ -175,8 +188,10 @@ describe("resolveSelection", () => {
     expect(resolveSelection(input({ doc: "impacts/warming-1ac" }))).toEqual({ kind: "document", id: 34 })
   })
 
-  it("opens a topic's first starter on a bare /docs/<topic code>", () => {
-    expect(resolveSelection(input({ topicCode: "lda27" }))).toEqual({ kind: "topic", id: 7 })
+  it("opens with no file on a bare /<topic code> (Topic Starters entry)", () => {
+    // Auto-picking the first starter raced lean by-path loads into a reload loop.
+    expect(resolveSelection(input({ topicCode: "lda27" }))).toBeNull()
+    expect(resolveSelection(input({ topicCode: "vcx27" }))).toBeNull()
   })
 
   it("opens the topic starter the URL names", () => {

@@ -29,22 +29,24 @@ import { cn } from "../ui/lib/utils";
  * the exception to "one row per panel": `.ribbon-format-section` (the
  * structural-style grid, `#formatting-panel`, and the inline-mark grid,
  * `#cite-panel`) is a sibling of the two rows that spans both of them, since
- * each grid is itself two buttons tall. Row 1 is the file / speech /
- * quick-card commands; row 2 is the colour and
- * font-size controls, the Doc / Card menus, numbering, document / view /
- * comment tools and the shortcuts / settings / timer cluster (`.ribbon-right`).
- * Both rows live in the one scrolling strip, so a narrow column scrolls them
- * together (`initRibbonScroller` in `editor/index.ts`, `embed-containment.css`).
- * It is deliberately NOT paged into tabs. The React shell
- * (`DebateEditor.tsx`) stacks `MenuBar.tsx` above this markup when
- * `showToolbar` is set — a text-labeled row of dropdown menus over the
- * same commands this strip exposes as icons (plus the ones it has no
- * button for), Google-Docs-style.
+ * each grid is itself two buttons tall. Those style / mark buttons use
+ * two-letter codes (Pk, Tg, Ht, Bl, An, Ut / Ci, Ul, Em, Cl) so the section
+ * stays narrow; full names live on aria-label and the ribbon tooltip. Row 1
+ * is the file / speech / quick-card commands plus the colour and font-size
+ * controls (kept beside the spanning style grids); row 2 is the Doc / Card
+ * menus, numbering, document / view / comment tools and the shortcuts /
+ * settings / timer cluster (`.ribbon-right`). Splitting colour onto row 1
+ * keeps the two icon rows roughly even. Both rows live in the one scrolling
+ * strip, so a narrow column scrolls them together (`initRibbonScroller` in
+ * `editor/index.ts`, `embed-containment.css`). It is deliberately NOT paged
+ * into tabs. The React shell (`DebateEditor.tsx`) stacks `MenuBar.tsx` above
+ * this markup when `showToolbar` is set — a text-labeled row of dropdown
+ * menus over the same commands this strip exposes as icons (plus the ones it
+ * has no button for), Google-Docs-style.
  *
  * `.ribbon-center` — the opt-in doc-name chip — trails the rows at intrinsic
- * width. Leftover strip width goes to `.ribbon-rows` (not the chip), and
- * visible icon groups in each row spread with `space-between` so slack is
- * shared across the bar instead of pooling as empty space on the right.
+ * width. Leftover strip width goes to `.ribbon-rows` (not the chip); icon
+ * groups stay packed `flex-start` so hidden panels do not open blank gaps.
  */
 const RIBBON_MARKUP = `
 <header id="ribbon" class="dec-ribbon">
@@ -53,18 +55,18 @@ const RIBBON_MARKUP = `
   <div class="ribbon-rows">
   <div class="ribbon-section ribbon-format-section">
     <div id="formatting-panel" class="ribbon-formatting-panel" role="group" aria-label="Formatting panel">
-      <button id="style-pocket-btn" class="formatting-panel-btn formatting-panel-pocket" type="button">Pocket</button>
-      <button id="style-tag-btn" class="formatting-panel-btn formatting-panel-tag" type="button">Tag</button>
-      <button id="style-hat-btn" class="formatting-panel-btn formatting-panel-hat" type="button">Hat</button>
-      <button id="style-block-btn" class="formatting-panel-btn formatting-panel-block" type="button">Block</button>
-      <button id="style-analytic-btn" class="formatting-panel-btn formatting-panel-analytic" type="button">Analytic</button>
-      <button id="style-undertag-btn" class="formatting-panel-btn formatting-panel-undertag" type="button">Undertag</button>
+      <button id="style-pocket-btn" class="formatting-panel-btn formatting-panel-pocket" type="button">Pk</button>
+      <button id="style-tag-btn" class="formatting-panel-btn formatting-panel-tag" type="button">Tg</button>
+      <button id="style-hat-btn" class="formatting-panel-btn formatting-panel-hat" type="button">Ht</button>
+      <button id="style-block-btn" class="formatting-panel-btn formatting-panel-block" type="button">Bl</button>
+      <button id="style-analytic-btn" class="formatting-panel-btn formatting-panel-analytic" type="button">An</button>
+      <button id="style-undertag-btn" class="formatting-panel-btn formatting-panel-undertag" type="button">Ut</button>
     </div>
     <div id="cite-panel" class="ribbon-cite-panel" role="group" aria-label="Inline marks">
-      <button id="cite-btn" class="formatting-panel-btn formatting-panel-cite" type="button">Cite</button>
-      <button id="underline-btn" class="formatting-panel-btn formatting-panel-underline" type="button">Underline</button>
-      <button id="emphasis-btn" class="formatting-panel-btn formatting-panel-emphasis" type="button">Emphasis</button>
-      <button id="normal-btn" class="formatting-panel-btn formatting-panel-normal" type="button">Clear</button>
+      <button id="cite-btn" class="formatting-panel-btn formatting-panel-cite" type="button">Ci</button>
+      <button id="underline-btn" class="formatting-panel-btn formatting-panel-underline" type="button">Ul</button>
+      <button id="emphasis-btn" class="formatting-panel-btn formatting-panel-emphasis" type="button">Em</button>
+      <button id="normal-btn" class="formatting-panel-btn formatting-panel-normal" type="button">Cl</button>
     </div>
   </div>
   <div class="ribbon-section ribbon-row ribbon-row-1">
@@ -100,8 +102,6 @@ const RIBBON_MARKUP = `
       <button id="qc-add-btn" type="button"
               title="Add quick card from selection" aria-label="Add quick card"><span class="pmd-icon pmd-icon-add" aria-hidden="true"></span></button>
     </div>
-  </div>
-  <div class="ribbon-section ribbon-row ribbon-row-2">
     <div id="color-panel" class="ribbon-color-panel" role="group" aria-label="Colors">
       <div class="ribbon-color-control" data-control="highlight">
         <button id="highlight-btn" class="ribbon-color-main" type="button" title="Highlight (F11)">
@@ -141,6 +141,8 @@ const RIBBON_MARKUP = `
               title="Decrease font size" aria-label="Decrease font size"
               ><span>A</span><span class="ribbon-font-size-step-arrow pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>
     </div>
+  </div>
+  <div class="ribbon-section ribbon-row ribbon-row-2">
     <div id="doc-menu-panel" class="ribbon-doc-menu-panel" role="group" aria-label="Document utilities">
       <button id="doc-menu-btn" class="ribbon-doc-menu-btn" type="button"
               title="Document utilities" aria-haspopup="true" aria-expanded="false">Doc <span class="ribbon-doc-menu-arrow pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>
@@ -267,15 +269,15 @@ function buttonClasses(classes: string): string {
   const outline = (size: "icon-sm" | "sm", extra: string) =>
     cn(buttonVariants({ variant: "outline", size }), PRESSED, ROW_H, extra);
 
-  if (has("formatting-panel-btn")) return outline("sm", "h-full w-full min-w-0 px-1.5 text-xs");
-  if (has("ribbon-numbering-btn")) return outline("sm", "w-auto min-w-7 px-1.5 text-xs tabular-nums");
-  if (has("ribbon-doc-menu-btn")) return outline("sm", "gap-1 px-2 text-xs");
+  if (has("formatting-panel-btn")) return outline("sm", "h-full w-full min-w-0 px-0.5 text-[0.6875rem]");
+  if (has("ribbon-numbering-btn")) return outline("sm", "w-auto min-w-6 px-1 text-xs tabular-nums");
+  if (has("ribbon-doc-menu-btn")) return outline("sm", "gap-0.5 px-1 text-xs");
   if (has("ribbon-color-main"))
-    return cn(buttonVariants({ variant: "ghost", size: "sm" }), PRESSED, JOINED, "w-7 flex-col gap-0.5 rounded-l-md px-0 text-base");
+    return cn(buttonVariants({ variant: "ghost", size: "sm" }), PRESSED, JOINED, "w-6 flex-col gap-0.5 rounded-l-md px-0 text-sm");
   if (has("ribbon-color-arrow"))
-    return cn(buttonVariants({ variant: "ghost", size: "sm" }), JOINED, "w-4 rounded-r-md border-l px-0 text-xs text-muted-foreground");
+    return cn(buttonVariants({ variant: "ghost", size: "sm" }), JOINED, "w-3.5 rounded-r-md border-l px-0 text-xs text-muted-foreground");
   if (has("ribbon-font-size-step"))
-    return outline("sm", "w-auto gap-0 px-1 text-xs");
+    return outline("sm", "w-auto gap-0 px-0.5 text-xs");
   return outline("icon-sm", "size-7 text-[0.95rem]");
 }
 

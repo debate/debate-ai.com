@@ -6,6 +6,12 @@ import { useSession } from "@debate-ai/webview/lib/hooks/useSession"
 import { syncAmplitudeIdentity } from "@debate-ai/webview/lib/analytics/amplitude/identity"
 import { SESSION_REPLAY_OPTIONS } from "@debate-ai/webview/lib/analytics/amplitude/replay-config"
 import { resolveAmplitudeKey } from "@debate-ai/webview/lib/analytics/amplitude/key"
+import { setAmplitudeTrackClient } from "@debate-ai/webview/lib/analytics/amplitude/track"
+import {
+  reportVideoWatchProgress,
+  type VideoWatchProgressDetail,
+} from "@debate-ai/webview/lib/analytics/amplitude/video-watch"
+import { VIDEO_WATCH_PROGRESS_EVENT } from "@debate-ai/videos"
 
 /**
  * Amplitude starts once, in the browser, before anything else can emit an
@@ -20,7 +26,9 @@ import { resolveAmplitudeKey } from "@debate-ai/webview/lib/analytics/amplitude/
  *
  * Once initialised, the signed-in user's database id is set as Amplitude's
  * user id (see @debate-ai/webview/lib/analytics/amplitude/identity.ts) so their
- * events and Session Replay recordings are attributed to them.
+ * events and Session Replay recordings are attributed to them. Library video
+ * progress (guests and signed-in) is reported via
+ * `@debate-ai/webview/lib/analytics/amplitude/video-watch`.
  */
 async function loadAmplitudeApiKey(): Promise<{ key: string | null; source: "build" | "runtime" | "missing"; rawBuild?: string }> {
   const buildKey = process.env.NEXT_PUBLIC_AMPLITUDE_API_KEY
@@ -68,13 +76,18 @@ export function Amplitude() {
           // The card editor is blocked from replay; see @debate-ai/webview/lib/analytics/amplitude/replay-config.ts.
           sessionReplay: SESSION_REPLAY_OPTIONS,
         })
-        if (!cancelled) setReady(true)
+        if (cancelled) return
+        // Product surfaces in `@debate-ai/webview` call trackAmplitudeEvent; they
+        // do not import the SDK, so register it here once init succeeds.
+        setAmplitudeTrackClient(amplitude)
+        setReady(true)
       } catch (error) {
         console.error("[amplitude] init failed", error)
       }
     })()
     return () => {
       cancelled = true
+      setAmplitudeTrackClient(null)
     }
   }, [])
 
@@ -91,6 +104,27 @@ export function Amplitude() {
     } catch (error) {
       console.error("[amplitude] could not set user identity", error)
     }
+  }, [ready, isLoading, userId, isAnonymous])
+
+  // Guests and signed-in users: watch-history writes emit this event from
+  // `@debate-ai/videos`; we turn them into Amplitude milestones + hour buckets.
+  useEffect(() => {
+    if (!ready || isLoading) return
+    const isGuest = !userId || isAnonymous
+    const onProgress = (event: Event) => {
+      const detail = (event as CustomEvent<VideoWatchProgressDetail>).detail
+      if (!detail?.videoId) return
+      try {
+        reportVideoWatchProgress(amplitude, detail, {
+          isGuest,
+          viewerKey: userId && !isAnonymous ? `user:${userId}` : undefined,
+        })
+      } catch (error) {
+        console.error("[amplitude] video watch progress failed", error)
+      }
+    }
+    window.addEventListener(VIDEO_WATCH_PROGRESS_EVENT, onProgress)
+    return () => window.removeEventListener(VIDEO_WATCH_PROGRESS_EVENT, onProgress)
   }, [ready, isLoading, userId, isAnonymous])
 
   return null

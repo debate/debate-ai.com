@@ -27,6 +27,7 @@ import {
   schoolNamesBySeasonKey,
   buildHsAllTimeSchools,
   buildHsDecadeSchools,
+  buildHsLast3Schools,
   buildHsEliteSchools,
   combineDebateData,
   hsEliteKeys,
@@ -313,33 +314,33 @@ export async function buildMissingSchoolSeasons(
   return { pending, builds, failures };
 }
 
-/** The two spans a school is ranked over. */
-function rankSpans(now?: Date): { last: number; decadeFrom: number } {
+/** The spans a school is ranked over. */
+function rankSpans(now?: Date): { last: number; decadeFrom: number; last3From: number } {
   const last = currentRankingSeasonYear(now) - 1;
   // The same ten seasons the page's "Last decade" tile names (current season minus 9 on).
-  return { last, decadeFrom: last - 8 };
+  return { last, decadeFrom: last - 8, last3From: last - 2 };
 }
 
 /** Stored ranks JSON carries this; rows without it were scored another way and are recomputed. */
 const RANKS_VERSION_MARK = `"version":"${SCHOOL_STRENGTH_RANKS_VERSION}"`;
 
 /**
- * Recomputes every high school's all-time and last-decade rank in each event
- * (Policy, LD, PF; programs are never ranked across events combined) from the
- * seasons built so far and stores one row per school. Ranks are the
- * greatest-of-all-time list's ({@link hsProgramStrength}), so a school's page
- * shows its place on that list; TOC-only programs count in every rank and
- * field size but get no row, since no school page reads one.
+ * Recomputes every high school's all-time, last-decade and last-3-years rank
+ * in each event (Policy, LD, PF; programs are never ranked across events
+ * combined) from the seasons built so far and stores one row per school.
+ * Ranks are the greatest-of-all-time list's ({@link hsProgramStrength}), so a
+ * school's page shows its place on that list; TOC-only programs count in
+ * every rank and field size but get no row, since no school page reads one.
  *
  * @returns How many schools were ranked.
  */
 export async function refreshSchoolStrengthRanks(db: Database, builds: number, now?: Date): Promise<number> {
   await ensureExtraTables(db);
   const points = await loadStrengthPoints(db);
-  const { last, decadeFrom } = rankSpans(now);
+  const { last, decadeFrom, last3From } = rankSpans(now);
   const byEvent = new Map<string, Partial<Record<SchoolSeasonEvent, SchoolStrengthEventRanks>>>();
   for (const { event } of SCHOOL_SEASON_FORMATS) {
-    for (const [school, ranks] of hsProgramStrength(points, event, last, { decadeFrom }).ranks) {
+    for (const [school, ranks] of hsProgramStrength(points, event, last, { decadeFrom, last3From }).ranks) {
       if (school.startsWith("toc:")) continue;
       const own = byEvent.get(school) ?? {};
       own[event] = ranks;
@@ -348,7 +349,7 @@ export async function refreshSchoolStrengthRanks(db: Database, builds: number, n
   }
   const rows = [...byEvent].map(([school, ranks]) => ({
     s: school,
-    r: JSON.stringify({ byEvent: ranks, decadeFrom, version: SCHOOL_STRENGTH_RANKS_VERSION }),
+    r: JSON.stringify({ byEvent: ranks, decadeFrom, last3From, version: SCHOOL_STRENGTH_RANKS_VERSION }),
   }));
   await db.run(sql`DELETE FROM school_strength_ranks`);
   for (let i = 0; i < rows.length; i += INSERT_CHUNK) {
@@ -434,11 +435,20 @@ export async function getSchoolSeasons(
     await refreshSchoolStrengthRanks(db, builds, options.now);
   }
   const own = (await db.all(sql`SELECT ranks FROM school_strength_ranks WHERE school = ${programKey}`)) as { ranks: string }[];
-  let ranks: SchoolSeasonsResponse["ranks"] = { byEvent: {}, decadeFrom: rankSpans(options.now).decadeFrom };
+  const spans = rankSpans(options.now);
+  let ranks: SchoolSeasonsResponse["ranks"] = {
+    byEvent: {},
+    decadeFrom: spans.decadeFrom,
+    last3From: spans.last3From,
+  };
   if (own.length) {
     try {
-      const { byEvent, decadeFrom } = JSON.parse(own[0]!.ranks) as NonNullable<SchoolSeasonsResponse["ranks"]>;
-      ranks = { byEvent, decadeFrom };
+      const parsed = JSON.parse(own[0]!.ranks) as NonNullable<SchoolSeasonsResponse["ranks"]>;
+      ranks = {
+        byEvent: parsed.byEvent,
+        decadeFrom: parsed.decadeFrom,
+        last3From: parsed.last3From ?? spans.last3From,
+      };
     } catch {
       // Recomputed on the next build.
     }
@@ -500,7 +510,7 @@ export async function getSchoolElite(
 ): Promise<SchoolEliteResponse> {
   const { pending } = await buildMissingSchoolSeasons(db, options.budget ?? SCHOOL_SEASON_BUILD_BUDGET, options);
   const points = await loadStrengthPoints(db);
-  const { last, decadeFrom } = rankSpans(options.now);
+  const { last, decadeFrom, last3From } = rankSpans(options.now);
   const format = SCHOOL_SEASON_FORMATS.find((f) => f.event === event)!.format;
   const keys = hsEliteKeys(points, event, last).filter((key) => !key.startsWith("toc:"));
   const teams = new Map<string, SchoolSeason[]>();
@@ -523,5 +533,7 @@ export async function getSchoolElite(
     allTime: buildHsAllTimeSchools(points, event, last),
     decade: buildHsDecadeSchools(points, event, last, decadeFrom),
     decadeFrom,
+    last3: buildHsLast3Schools(points, event, last, last3From),
+    last3From,
   };
 }

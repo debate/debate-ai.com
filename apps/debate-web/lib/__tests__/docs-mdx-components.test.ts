@@ -7,7 +7,8 @@
  * render then throws "Expected component `Name` to be defined" and the route
  * shows its error screen ("Minified React error #441" in production). The
  * Call for Papers page (/journal/call-for-papers) once rendered `<EditorialBoard />` after the
- * component and its registration had been removed.
+ * component and its registration had been removed. The page omits that section while the
+ * board is empty; the component stays registered for when members are announced.
  *
  * Lives here because debate-help-docs is not a Vitest project of its own.
  */
@@ -18,10 +19,7 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 import { getMDXComponents } from "../../../../packages/debate-help-docs/mdx-components"
-import {
-  BOARD_EMPTY_MESSAGE,
-  EditorialBoard,
-} from "../../../../packages/debate-help-docs/components/guides/editorial-board"
+import { EditorialBoard } from "../../../../packages/debate-help-docs/components/guides/editorial-board"
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..")
 const CONTENT = join(REPO_ROOT, "packages/debate-help-docs/content")
@@ -56,7 +54,7 @@ const provided = new Set(Object.keys(getMDXComponents()))
 
 describe("help-docs MDX components", () => {
   it("finds the About Journal page", () => {
-    expect(mdxFiles.map((file) => relative(CONTENT, file))).toContain("journal/index.mdx")
+    expect(mdxFiles.map((file) => relative(CONTENT, file))).toContain("docs/journal/index.mdx")
   })
 
   it.each(mdxFiles.map((file) => [relative(CONTENT, file), file]))(
@@ -69,16 +67,14 @@ describe("help-docs MDX components", () => {
     },
   )
 
-  it("registers EditorialBoard, which the Call for Papers page renders", () => {
+  it("registers EditorialBoard for when a board is announced", () => {
     expect(getMDXComponents().EditorialBoard).toBe(EditorialBoard)
   })
 })
 
 describe("EditorialBoard", () => {
-  it("shows the empty-state message while no board is announced", () => {
-    const html = renderToStaticMarkup(createElement(EditorialBoard))
-    expect(html).toContain('role="status"')
-    expect(html).toContain(BOARD_EMPTY_MESSAGE)
+  it("renders nothing while no board is announced", () => {
+    expect(renderToStaticMarkup(createElement(EditorialBoard))).toBe("")
   })
 
   it("lists members with their role, affiliation and link", () => {
@@ -95,6 +91,5 @@ describe("EditorialBoard", () => {
     expect(html).toContain("Ada Editor")
     expect(html).toContain("Associate Editor")
     expect(html).toContain("Example College")
-    expect(html).not.toContain(BOARD_EMPTY_MESSAGE)
   })
 })

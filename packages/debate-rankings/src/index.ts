@@ -116,6 +116,23 @@ export {
 } from "./sync/season-side-win-rates";
 export { loadSeasonSideWinRatesFile, loadSeasonSideWinRatesForDataset } from "./season-side-win-rates-data";
 export {
+  HS_CLASS_ABBREV,
+  HS_CLASS_YEAR_FROM_ABBREV,
+  careerYearsFromFirst,
+  classYearFromCareerYears,
+  classYearFromGradYear,
+  debaterClassYearParts,
+  inferHsClassYear,
+  uniqueSortedSeasons,
+  type DebaterClassYearPart,
+  type HsClassAbbrev,
+  type HsClassYear,
+  type HsClassYearConfidence,
+  type HsClassYearGuess,
+  type HsClassYearSource,
+  type InferHsClassYearInput,
+} from "./hs-class-year";
+export {
   HS_STRENGTH_WEIGHTS,
   SCHOOL_SEASON_FIRST_YEAR,
   SCHOOL_SEASON_FORMATS,
@@ -124,6 +141,7 @@ export {
   SCHOOL_STRENGTH_COMPONENTS,
   SCHOOL_STRENGTH_RANKS_VERSION,
   bestTeamsBySchool,
+  clearSchoolSeasonsCache,
   fetchSchoolSeasons,
   mergeSchoolSeasonRows,
   rankAllSchoolStrengths,
@@ -159,6 +177,7 @@ export {
   HS_ALL_TIME_SCHOOLS,
   buildHsAllTimeSchools,
   buildHsDecadeSchools,
+  buildHsLast3Schools,
   buildHsEliteSchools,
   fetchSchoolElite,
   hsEliteAccomplishments,
@@ -168,6 +187,22 @@ export {
   type HsProgramStrength,
   type SchoolEliteResponse,
 } from "./school-elite";
+export {
+  PROGRAM_MOMENTUM_MIN_YEARS,
+  PROGRAM_MOMENTUM_FAST_SPAN,
+  PROGRAM_MOMENTUM_BASELINE_WINDOWS,
+  PROGRAM_MOMENTUM_GAP_STEP,
+  PROGRAM_MOMENTUM_GAP_CAP,
+  emaSeries,
+  expandingMean,
+  rollingMean,
+  momentumGapToPoints,
+  yearlyStrengthShares,
+  programMomentumFromSeries,
+  latestProgramMomentum,
+  formatProgramMomentum,
+  type ProgramMomentum,
+} from "./program-momentum";
 export {
   COLLEGE_HISTORY_FIRST_YEAR,
   COLLEGE_HISTORY_LAST_YEAR,

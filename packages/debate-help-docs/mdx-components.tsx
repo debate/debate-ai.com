@@ -1,9 +1,16 @@
 
 import * as TabsComponents from 'fumadocs-ui/components/tabs';
+import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
 import { File, Folder, Files } from 'fumadocs-ui/components/files';
 import defaultComponents from 'fumadocs-ui/mdx';
 import { APIPage } from './components/fumadocs/api/api-page';
-import { FormatCard, FormatRules, RuleCard, RuleGrid } from './components/guides/debate-rules';
+import {
+  FormatCard,
+  FormatRules,
+  NsdaRulebookCard,
+  RuleCard,
+  RuleGrid,
+} from './components/guides/debate-rules';
 import { ExpandAllDetails } from './components/guides/expand-all-details';
 import { MovedAnchors } from './components/guides/moved-anchors';
 import { CitationCard } from './components/guides/citation-card';
@@ -25,11 +32,16 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     ...defaultComponents,
     // @ts-ignore
     APIPage,
+    // Synergy Slayer MDX imports Accordion; `@fumadocs/mdx-remote` has no
+    // bundler, so the components are supplied here after imports are stripped.
+    Accordion,
+    Accordions,
     File,
     Folder,
     Files,
     FormatCard,
     FormatRules,
+    NsdaRulebookCard,
     RuleCard,
     RuleGrid,
     ExpandAllDetails,

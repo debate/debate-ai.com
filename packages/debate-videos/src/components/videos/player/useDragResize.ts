@@ -113,5 +113,11 @@ export function useDragResize(containerRef: React.RefObject<HTMLDivElement | nul
     }
   }, [clampPosition])
 
-  return { position, isDragging, isResizing, playerWidth, startDrag, startResize }
+  /** Clear a free-drag placement so the next float starts from the default corner. */
+  const resetPlacement = useCallback(() => {
+    setPosition(null)
+    setPlayerWidth(null)
+  }, [])
+
+  return { position, isDragging, isResizing, playerWidth, startDrag, startResize, resetPlacement }
 }

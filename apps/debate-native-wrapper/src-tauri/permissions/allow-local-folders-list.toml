@@ -1,0 +1,9 @@
+# Explicit grant for the first command the site's local-folders sidebar
+# invokes. Also covered by allow-local-folders.toml; kept separate so
+# capabilities can name this one command and a missing grant fails as a clear
+# ACL error ("Command local_folders_list not allowed by ACL") instead of a
+# silent empty tree.
+[[permission]]
+identifier = "allow-local-folders-list"
+description = "List the folders the user has added to My Personal Documents (ids, display names, paths, and whether each is reachable)."
+commands.allow = ["local_folders_list"]

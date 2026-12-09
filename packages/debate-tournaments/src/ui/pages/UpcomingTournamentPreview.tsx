@@ -14,10 +14,10 @@ import {
   csvText,
   tournamentTime,
   type PublishedRound,
-  type ResultSet,
   type ResultsIndexEvent,
   type UpcomingTournament,
 } from "../client";
+import { FINAL_PLACES_PREVIEW_SHOWN, PlaceEntryLabel, placeOf, topPlacedRows } from "../final-places";
 import { Badge, cn } from "../primitives";
 import { ErrorNote, Loading, useApi, useTournaments, type LinkLike } from "../shared";
 import { pickResultSets } from "../top-formats";
@@ -271,13 +271,6 @@ function UpcomingPreviewPanel({
   return <ElimPreview tournId={tournId} event={choice.event} rounds={rounds} hasElimRounds={choice.hasElimRounds} />;
 }
 
-const FINALS_SHOWN = 8;
-const placeOf = (row: NonNullable<ResultSet["results"]>[number]) => row.place ?? (row.rank != null ? String(row.rank) : "");
-const placeNumber = (row: NonNullable<ResultSet["results"]>[number]) => {
-  const n = Number.parseInt(placeOf(row), 10);
-  return Number.isNaN(n) ? Number.POSITIVE_INFINITY : n;
-};
-
 /** Elimination bracket and/or final places for the chosen event. */
 function ElimPreview({
   tournId,
@@ -321,21 +314,12 @@ function ElimPreview({
             Final places
           </h4>
           <ol className="space-y-0.5 text-xs" data-final-places="">
-            {[...(finals!.results ?? [])]
-              .sort((a, b) => placeNumber(a) - placeNumber(b))
-              .slice(0, FINALS_SHOWN)
-              .map((row, i) => (
-                <li key={row.Entry?.id ?? i} className="flex gap-2">
-                  <span className="w-6 shrink-0 text-right tabular-nums text-muted-foreground">{placeOf(row)}</span>
-                  <span className="min-w-0 truncate">
-                    <span className="font-medium">{row.Entry?.code}</span>
-                    {row.Entry?.name && row.Entry.name !== row.Entry.code ? (
-                      <span className="text-muted-foreground"> {row.Entry.name}</span>
-                    ) : null}
-                    {row.School?.name ? <span className="text-muted-foreground"> · {row.School.name}</span> : null}
-                  </span>
-                </li>
-              ))}
+            {topPlacedRows(finals!.results, FINAL_PLACES_PREVIEW_SHOWN).map((row, i) => (
+              <li key={row.Entry?.id ?? i} className="flex gap-2">
+                <span className="w-6 shrink-0 text-right tabular-nums text-muted-foreground">{placeOf(row)}</span>
+                <PlaceEntryLabel row={row} />
+              </li>
+            ))}
           </ol>
         </div>
       ) : null}

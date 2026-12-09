@@ -13,6 +13,7 @@ import type { ImageConfig } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
 import * as Sentry from "@sentry/cloudflare";
 import { getDBFromContext, runWithContext } from "../lib/database/context";
+import { captureVisitorRequestMeta, stampVisitorLocationHeaders } from "../lib/http/visitor-request";
 import { describeError } from "../lib/database/errors";
 import { applyD1Bookmark, runWithD1Session, runWithPrimaryD1Session } from "../lib/database/d1-session";
 import { YOUTUBE_SCAN_CRON, runDailyYouTubeScan, runWeeklyYouTubeSync } from "../lib/youtube/weekly-sync";
@@ -116,7 +117,8 @@ interface Env extends TurnstileEnv {
    */
   NEXT_PUBLIC_AMPLITUDE_API_KEY?: string;
   // Cloudflare Email Service binding for Admin → Emails' "Cloudflare Worker"
-  // provider (lib/emails/campaign.ts). Optional; see wrangler.jsonc.
+  // provider (lib/emails/campaign.ts). Declared as send_email EMAIL in
+  // wrangler.jsonc; Admin → Emails → Compose has a live checklist + test send.
   EMAIL?: { send(message: Record<string, unknown>): Promise<unknown> };
   NEXT_PUBLIC_BASE_URL?: string;
   // Canonical origin for SEO metadata — /sitemap.xml's `<loc>`, the
@@ -221,19 +223,26 @@ const worker = {
     const gated = await handleTurnstileGate(request, env);
     if (gated) return gated;
 
+    // Stamp visitor IP/geo from the pristine inbound Request before vinext
+    // rebuilds it for App Router (`new Request()` drops `request.cf`). ALS
+    // keeps the same snapshot for route handlers that must not hash an edge
+    // hop from X-Forwarded-For. See lib/http/visitor-request.ts.
+    const stampedRequest = stampVisitorLocationHeaders(request);
+    const visitor = captureVisitorRequestMeta(stampedRequest);
+
     // Two nested scopes for the request: `runWithContext` publishes the
     // bindings, and `runWithD1Session` pins every D1 query the request makes
     // to one read-replication session (lib/database/d1-session.ts). The
     // session's closing bookmark rides back on the response so the client's
     // next request never reads an older version of the database than this one.
-    return runWithD1Session(request, env.D1_SESSION_MODE, () =>
+    return runWithD1Session(stampedRequest, env.D1_SESSION_MODE, () =>
       runWithContext(env, async () => {
-        const url = new URL(request.url);
+        const url = new URL(stampedRequest.url);
 
         // Webcam rooms: `/api/rooms/:roomId/ws` upgrades go to the room's
         // Durable Object. Allow signed-in users and anonymous guests.
         const roomSocket = await handleRoomSocket(
-          request,
+          stampedRequest,
           env.DEBATE_ROOMS,
           async (req) => {
             const auth = await getAuth();
@@ -251,10 +260,10 @@ const worker = {
         // Image optimization via Cloudflare Images binding.
         if (url.pathname === "/_vinext/image") {
           const allowedWidths = [...DEFAULT_DEVICE_SIZES, ...DEFAULT_IMAGE_SIZES];
-          return handleImageOptimization(request, {
+          return handleImageOptimization(stampedRequest, {
             fetchAsset: async (path) =>
               (await fetchBrandAsset(path, env.BUILD_ARCHIVE as BrandAssetBucket | undefined)) ??
-              env.ASSETS.fetch(new Request(new URL(path, request.url))),
+              env.ASSETS.fetch(new Request(new URL(path, stampedRequest.url))),
             transformImage: async (body, { width, format, quality }) => {
               const result = await env.IMAGES.input(body).transform(width > 0 ? { width } : {}).output({ format, quality });
               return result.response();
@@ -267,24 +276,24 @@ const worker = {
         // `/api` route — is dispatched in-process through the app handler
         // instead of as a subrequest back to this Worker's own hostname.
         if (url.pathname === "/api/mcp") {
-          const mcpResponse = await handleMcpRequest(request, {
+          const mcpResponse = await handleMcpRequest(stampedRequest, {
             dispatch: (sub) => handler.fetch(sub, env, ctx),
             verifyAuthorization: verifySessionAuthorization,
           });
           return applyD1Bookmark(mcpResponse, { debug: Boolean(env.D1_SESSION_DEBUG) });
         }
 
-        const rendered = await handler.fetch(request, env, ctx);
+        const rendered = await handler.fetch(stampedRequest, env, ctx);
         // A page that does not exist sends the viewer one segment up — a bad
         // `/tournament/…` address lands back on `/tournament` — rather than
         // on a bare 404. See lib/redirects/not-found.ts.
-        const response = redirectNotFound(request, rendered) ?? rendered;
+        const response = redirectNotFound(stampedRequest, rendered) ?? rendered;
         // A self-referencing canonical in <head> for every public page that
         // does not name its own, so the same page on debate-ai.com, over
         // http, or with a query string is not reported as a duplicate. See
         // lib/seo/canonical-link.ts.
-        return applyD1Bookmark(withCanonicalLink(request, response), { debug: Boolean(env.D1_SESSION_DEBUG) });
-      }),
+        return applyD1Bookmark(withCanonicalLink(stampedRequest, response), { debug: Boolean(env.D1_SESSION_DEBUG) });
+      }, visitor),
     );
   },
 
@@ -316,9 +325,9 @@ const worker = {
   // card's "Scrape caselists by rank" for the next unsaved ranked teams,
   // opponents' speech docs included — see lib/caselist/hourly-ranked-scrape.ts.
   //
-  // A weekly cron (DIGEST_CRON, Tuesdays) drives the weekly digest email: it
-  // sends only if an admin turned sending on and a week has passed since the
-  // last send — see lib/digest/run.ts.
+  // A monthly cron (DIGEST_CRON, 1st of the month) drives the monthly digest
+  // email: it sends only if an admin turned sending on and a month has passed
+  // since the last send — see lib/digest/run.ts.
   async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
     // The jobs below never render a page, so nothing here needs the canonical
     // origin today — but a cron that logs a URL, or one that grows into sending

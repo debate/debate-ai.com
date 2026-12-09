@@ -10,7 +10,8 @@
  *
  * Skipped on a data-saver or 2G connection, and never for the heavy routes:
  * `/research/docs`' workspace is several megabytes (see the docs page
- * `internals/performance`), and `/practice/debates` (and the `/practice/versus-ai` page it links to) pulls in the whole
+ * `internals/performance`), and `/practice/debates` / `/practice/versus-ai`
+ * (reached from the Debates sidebar, not the dock) pull in the whole
  * practice stack (the AI opponent, round and matchup simulators, coach mode,
  * the drill generator, the judge), which showed up as a dozen unused chunks
  * on every other page. Only someone heading there should pay for either.

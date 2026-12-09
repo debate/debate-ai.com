@@ -1,5 +1,9 @@
 /**
- * @fileoverview Persistent video player with drag, resize, and playback state management
+ * @fileoverview Persistent video player with drag, resize, and playback state management.
+ *
+ * Opens docked in the app sidebar by default (lower left of the column, width
+ * following the sidebar). A pop-out control — and dragging the title-bar
+ * handle — lifts it into free-draggable mode over the page.
  */
 
 "use client"
@@ -7,7 +11,7 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback, type ReactNode } from "react" // useState kept for PersistentVideoPlayer mounted state
 import { createPortal } from "react-dom"
 import { useRouter } from "next/navigation"
-import { AlertCircle, PictureInPicture2, X } from "lucide-react"
+import { AlertCircle, GripVertical, PictureInPicture2, X } from "lucide-react"
 import { useVideoPlayerStore, videoPlayerIframeRef, sendYouTubeCommand, watchPageHref } from "../../../state/videoPlayerStore"
 import { savePlayerState, loadPlayerState, clearSavedPlayerState } from "../../../state/videoPlayerPersistence"
 import { recordWatchProgress } from "../../../state/videoWatchHistory"
@@ -19,6 +23,12 @@ import { PlayerControls } from "./PlayerControls"
 import { PlayerQueue } from "./PlayerQueue"
 import { PlayerResizeHandles } from "./PlayerResizeHandles"
 import { PlayerSubtitles } from "./PlayerSubtitles"
+import {
+  findPlayerSidebarDock,
+  isPlayerSidebarDockAvailable,
+  readPlayerDocked,
+  writePlayerDocked,
+} from "./player-sidebar-dock"
 import { useTranscript } from "../transcript/useTranscript"
 import { groupIntoSentences } from "../transcript/transcriptUtils"
 import { buildEmbedUrl, describePlayerError, startListening, watchUrl, embedOrigin, isPlayerMessage, pipEmbedUrl } from "./youtubeEmbed"
@@ -86,7 +96,63 @@ function VideoPlayerUI({ extraControls }: VideoPlayerProps) {
   // into the percentage the grid shows.
   const durationRef = useRef<number>(0)
 
-  const { position, isDragging, isResizing, playerWidth, startDrag, startResize } = useDragResize(containerRef)
+  const { position, isDragging, isResizing, playerWidth, startDrag, startResize, resetPlacement } =
+    useDragResize(containerRef)
+
+  // Sidebar dock: preferred by default; the live mount is watched so a
+  // collapsed / mobile-hidden column falls back to floating without losing
+  // the reader's preference.
+  const [preferDocked, setPreferDocked] = useState(true)
+  const [dockHost, setDockHost] = useState<HTMLElement | null>(null)
+  useEffect(() => {
+    setPreferDocked(readPlayerDocked())
+  }, [])
+  useEffect(() => {
+    const sync = () => {
+      const dock = findPlayerSidebarDock()
+      setDockHost(isPlayerSidebarDockAvailable(dock) ? dock : null)
+    }
+    sync()
+    const observer = new MutationObserver(sync)
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-collapsed", "class", "style", "hidden"],
+    })
+    window.addEventListener("resize", sync)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener("resize", sync)
+    }
+  }, [])
+  const isEmbedded = preferDocked && dockHost !== null
+  const canDock = dockHost !== null
+
+  const undock = useCallback(() => {
+    setPreferDocked(false)
+    writePlayerDocked(false)
+  }, [])
+
+  const dock = useCallback(() => {
+    setPreferDocked(true)
+    writePlayerDocked(true)
+    resetPlacement()
+  }, [resetPlacement])
+
+  const handleToggleDock = useCallback(() => {
+    if (isEmbedded) undock()
+    else dock()
+  }, [isEmbedded, undock, dock])
+
+  /** Dragging the title bar while docked pops out into free-draggable mode. */
+  const handleTitleDragStart = useCallback(
+    (clientX: number, clientY: number) => {
+      if (isEmbedded) undock()
+      startDrag(clientX, clientY)
+    },
+    [isEmbedded, undock, startDrag],
+  )
 
   // Every video that plays is checked for a transcript, whether or not the
   // subtitles panel is open: that check is what decides whether the captions
@@ -423,8 +489,9 @@ function VideoPlayerUI({ extraControls }: VideoPlayerProps) {
 
   // While a watch page plays, a lined-up video shows as a small card in the
   // popout's corner, so the reader can see what will pick up — and cancel it.
+  // Always on `document.body` — never in the sidebar dock.
   if (theaterVideoId && popoutNext) {
-    return (
+    return createPortal(
       <div
         className="fixed bottom-20 right-4 md:bottom-6 z-[9999] w-72 shadow-2xl rounded-xl overflow-hidden border border-border bg-background"
         style={{ maxWidth: "calc(100vw - 2rem)" }}
@@ -447,7 +514,8 @@ function VideoPlayerUI({ extraControls }: VideoPlayerProps) {
             <X className="h-4 w-4" />
           </button>
         </div>
-      </div>
+      </div>,
+      document.body,
     )
   }
 
@@ -468,54 +536,64 @@ function VideoPlayerUI({ extraControls }: VideoPlayerProps) {
     ? pipEmbedUrl(activeVideoId, { autoplay, startSeconds, origin: pipOrigin ?? undefined })
     : buildEmbedUrl(activeVideoId, { autoplay, controls: true, startSeconds })
 
-  const positionStyle: React.CSSProperties = position
-    ? { left: position.x, top: position.y, bottom: "auto", right: "auto" }
-    : {}
+  const positionStyle: React.CSSProperties =
+    !isEmbedded && position ? { left: position.x, top: position.y, bottom: "auto", right: "auto" } : {}
 
-  const widthStyle: React.CSSProperties = playerWidth && !isMinimized
-    ? { width: playerWidth }
-    : {}
+  const widthStyle: React.CSSProperties =
+    !isEmbedded && playerWidth && !isMinimized ? { width: playerWidth } : {}
 
-  return (
+  const shellClass = isEmbedded
+    ? `w-full overflow-hidden border-t border-border bg-background transition-[height] duration-300 ${isMinimized ? "h-10" : ""}`
+    : `fixed bottom-20 right-4 md:bottom-6 z-[9999] shadow-2xl rounded-xl overflow-hidden border border-border bg-background transition-[width,height] duration-300 ${isMinimized ? "w-64 h-10" : playerWidth ? "" : "w-[360px] sm:w-[400px]"}`
+
+  const player = (
     <div
       ref={containerRef}
-      className={`fixed bottom-20 right-4 md:bottom-6 z-[9999] shadow-2xl rounded-xl overflow-hidden border border-border bg-background transition-[width,height] duration-300 ${isMinimized ? "w-64 h-10" : playerWidth ? "" : "w-[360px] sm:w-[400px]"}`}
-      style={{ maxWidth: "calc(100vw - 2rem)", ...positionStyle, ...widthStyle }}
+      className={shellClass}
+      style={isEmbedded ? undefined : { maxWidth: "calc(100vw - 2rem)", ...positionStyle, ...widthStyle }}
+      data-player-docked={isEmbedded || undefined}
     >
-      {/* Title bar — drag handle */}
+      {/* Title bar — drag handle (dragging while docked also pops out). */}
       <div
         className={`flex items-center justify-between px-3 py-2 bg-muted/80 backdrop-blur-sm gap-2 select-none touch-none ${isDragging ? "cursor-grabbing" : "cursor-grab"}`}
         onMouseDown={(e) => {
-          if ((e.target as HTMLElement).closest("button")) return
+          if ((e.target as HTMLElement).closest("button,a")) return
           e.preventDefault()
-          startDrag(e.clientX, e.clientY)
+          handleTitleDragStart(e.clientX, e.clientY)
         }}
         onTouchStart={(e) => {
-          if ((e.target as HTMLElement).closest("button")) return
-          startDrag(e.touches[0].clientX, e.touches[0].clientY)
+          if ((e.target as HTMLElement).closest("button,a")) return
+          handleTitleDragStart(e.touches[0].clientX, e.touches[0].clientY)
         }}
       >
+        <GripVertical
+          className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70"
+          aria-hidden="true"
+        />
         <PlayerTitleBar activeVideoMeta={activeVideoMeta} activeVideoTitle={activeVideoTitle} />
-<PlayerControls
-           isPlaying={isPlaying}
-           isMinimized={isMinimized}
-           queue={queue}
-           isPipSupported={isPipSupported}
-           isPipActive={isPipActive}
-           isSubtitlesOpen={showSubtitles}
-           showSubtitles={sentences.length > 0}
-           extraControls={extraControls}
-           watchHref={watchPageHref(activeVideoId, watchPage)}
-           onOpenWatchPage={handleOpenWatchPage}
-           autoplay={autoplay}
-           onPlayPause={handlePlayPause}
-           onToggleAutoplay={handleToggleAutoplay}
-           onPlayNext={playNextInQueue}
-           onToggleMinimize={() => setMinimized(!isMinimized)}
-           onTogglePip={handleTogglePip}
-           onToggleSubtitles={handleToggleSubtitles}
-           onClose={handleClose}
-         />
+        <PlayerControls
+          isPlaying={isPlaying}
+          isMinimized={isMinimized}
+          queue={queue}
+          isPipSupported={isPipSupported}
+          isPipActive={isPipActive}
+          isSubtitlesOpen={showSubtitles}
+          showSubtitles={sentences.length > 0}
+          isDocked={isEmbedded}
+          canDock={canDock}
+          extraControls={extraControls}
+          watchHref={watchPageHref(activeVideoId, watchPage)}
+          onOpenWatchPage={handleOpenWatchPage}
+          autoplay={autoplay}
+          onPlayPause={handlePlayPause}
+          onToggleAutoplay={handleToggleAutoplay}
+          onPlayNext={playNextInQueue}
+          onToggleMinimize={() => setMinimized(!isMinimized)}
+          onTogglePip={handleTogglePip}
+          onToggleSubtitles={handleToggleSubtitles}
+          onToggleDock={handleToggleDock}
+          onClose={handleClose}
+        />
       </div>
 
       {/* Subtitles panel — shown above the video, enlarging the widget, synced to playback. */}
@@ -571,15 +649,18 @@ function VideoPlayerUI({ extraControls }: VideoPlayerProps) {
       </div>
 
       {!isMinimized && !isPipActive && <PlayerQueue queue={queue} />}
-      {!isMinimized && <PlayerResizeHandles isResizing={isResizing} startResize={startResize} />}
+      {!isMinimized && !isEmbedded && <PlayerResizeHandles isResizing={isResizing} startResize={startResize} />}
     </div>
   )
+
+  // Docked: portal into the sidebar mount so width tracks the column.
+  // Floating: portal to body so stacking/overflow of the page never clips it.
+  return createPortal(player, isEmbedded && dockHost ? dockHost : document.body)
 }
 
 /**
- * Portal wrapper — renders the player directly into document.body so it
- * is completely independent of the Next.js component tree and immune to
- * any stacking context, overflow, or re-mounting issues on any page.
+ * Client-only mount for the persistent player. Portals into the sidebar dock
+ * or `document.body` from inside {@link VideoPlayerUI}.
  */
 export function PersistentVideoPlayer({ extraControls }: VideoPlayerProps = {}) {
   const [mounted, setMounted] = useState(false)
@@ -590,5 +671,5 @@ export function PersistentVideoPlayer({ extraControls }: VideoPlayerProps = {}) 
 
   if (!mounted) return null
 
-  return createPortal(<VideoPlayerUI extraControls={extraControls} />, document.body)
+  return <VideoPlayerUI extraControls={extraControls} />
 }

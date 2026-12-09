@@ -8,6 +8,7 @@ import { DebateMajorsCalendar } from "../majors";
 import { Badge, Card, Input, buttonVariants } from "../primitives";
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "../select";
 import { Empty, Loaded, useApi, useTournaments, type LinkLike } from "../shared";
+import { TournamentJudgeMenu } from "../TournamentJudgeMenu";
 import { RECENT_RESULTS_DAYS, csvParts, csvText, type ActiveCircuit, type OwnedTournament, type UpcomingTournament } from "../client";
 import type { TournamentHrefs } from "../../routes";
 import { RecentResultsSection } from "./RecentResults";
@@ -24,8 +25,9 @@ import { UNKNOWN_STATE, normalizeUsState, stateCounts, stateKeyOf } from "../us-
  * framed from here.
  *
  * Controls live in a sticky floating top bar — one compact row for actions
- * (Prediction Markets, Host, …), circuit, Results, and search — with the
- * States picker (sticky multi-select + Clear + heatmap) directly under it.
+ * (Prediction Markets, Host, Judge Tabroom links, …), circuit, Results, and
+ * search — with the States picker (sticky multi-select + Clear + heatmap)
+ * directly under it.
  * No page title or description. Above the list, in upcoming mode, sits
  * "Recent results": tournaments whose results finished in the last
  * {@link RECENT_RESULTS_DAYS} days (see `RecentResults`). The bar's Results
@@ -152,6 +154,7 @@ export function UpcomingTournamentsPage() {
             <Coins aria-hidden />
             Markets
           </Link>
+          <TournamentJudgeMenu />
           <Select value={circuit || ALL} onValueChange={(v) => setCircuit(v === ALL ? "" : v)}>
             <SelectTrigger aria-label="Filter by circuit" title="Filter by circuit" className="h-9 w-[7.5rem] shrink-0 sm:w-[9rem]">
               <SelectValue>{circuitLabel(circuit, circuitOptions)}</SelectValue>

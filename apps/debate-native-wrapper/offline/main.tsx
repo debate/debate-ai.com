@@ -1,8 +1,10 @@
 /**
- * The wrapper's offline source: the whole debate-ai.com app (`debate-webview`)
+ * The wrapper's offline dashboard: the whole debate-ai.com app (`debate-webview`)
  * bundled into the app as dist/offline/, so the window has something to show
- * with no network. The user picks it in the wrapper's settings
- * (dist/settings.html); see src-tauri/src/app_source.rs.
+ * when a remote source is unreachable at launch. This is an automatic
+ * fallback from splash-resolve.js — not a user-facing "Offline Mode" source
+ * in settings or the tray's Load From menu. See src-tauri/src/app_source.rs
+ * and the profile's offline.fallback field.
  *
  * This is the same package the website mounts from Next and the browser
  * extension mounts on its Options page; like the extension, this host routes
@@ -10,6 +12,10 @@
  * no server behind the app's own origin (`tauri://localhost`). Tools that run
  * in the page (timer, flow, editor) work offline; anything that reads from
  * the server needs the network, and signing in happens on the live site.
+ *
+ * Normal offline use of local files and cloud files already cached on device
+ * comes from the live site's service worker and webmanifest when the remote
+ * hosts (debate-ai.com / d.ebate.app) load successfully.
  */
 
 // First, so `/api` is repointed before any module the app imports (the auth
@@ -63,13 +69,13 @@ if (!window.location.hash) window.history.replaceState(null, "", "#/videos")
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <DebateApp />
-    {/* The wrapper's own settings page, to switch back to the live or beta site. */}
+    {/* Wrapper settings: pick debate-ai.com or the beta once the network is back. */}
     <a
       href="../settings.html"
       style={SETTINGS_LINK_STYLE}
-      title="Choose where the app loads from: offline, debate-ai.com or the beta"
+      title="Choose where the app loads from: debate-ai.com or the beta"
     >
-      Offline · Change
+      Settings
     </a>
   </React.StrictMode>,
 )

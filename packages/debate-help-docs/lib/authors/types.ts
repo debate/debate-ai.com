@@ -6,8 +6,9 @@
  * The dataset is built from the docs MDX by `extract-authors.ts`, written to
  * `apps/debate-web/lib/authors/authors-snapshot.json` by
  * `.github/scripts/sync-authors.ts`, loaded into the `authors`, `citations`
- * and `citation_authors` SQL tables, and read by the `/authors` pages. It is a
- * plain JSON value (no dates, no class instances) and is built
+ * and `citation_authors` SQL tables for `/authors`, and into Shared Cites
+ * (`debate_cards` with `authors-ref:…` source files) for `/research/cards`
+ * search. It is a plain JSON value (no dates, no class instances) and is built
  * deterministically, so re-running the sync on unchanged docs leaves the
  * snapshot byte-for-byte identical.
  */
@@ -57,7 +58,7 @@ export interface CitationAuthorLink {
 
 /** A docs page that cites a card, for the "cited in" links. */
 export interface CitedInPage {
-  /** Absolute path, e.g. `/journal/synergy-slayer-critiques/02-original-sin`. */
+  /** Absolute path, e.g. `/journal/critiques/02-original-sin`. */
   path: string;
   title: string;
 }
@@ -66,11 +67,11 @@ export interface CitedInPage {
 export interface CitationRecord {
   /** Stable primary key, `<collection>#<anchor>`. */
   id: string;
-  /** Content folder the References page sits in, without slashes at the ends: `journal/synergy-slayer-critiques`. */
+  /** Content folder the References page sits in, without slashes at the ends: `journal/critiques`. */
   collection: string;
   /** The collection's title, for the back link: `The Synergy Slayer of Critiques in Debate`. */
   collectionTitle: string;
-  /** The References page: `/journal/synergy-slayer-critiques/references`. */
+  /** The References page: `/journal/critiques/references`. */
   pagePath: string;
   /** Anchor of the card on that page, `ref-ackerman-2020`. The card is at `pagePath#anchor`. */
   anchor: string;

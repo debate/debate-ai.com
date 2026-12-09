@@ -53,8 +53,10 @@ describe("classifyLecture", () => {
     expect(classifyLecture("2024 Topic Analysis", "")).toBe("Topic Lectures");
   });
 
-  it("routes beginner content to Novice & Introductory", () => {
-    expect(classifyLecture("Intro to Public Forum", "")).toBe(
+  it("routes format intros to the format shelf, and true beginner overviews to Novice", () => {
+    // "Intro to Public Forum" names the event — Public Forum wins over Novice.
+    expect(classifyLecture("Intro to Public Forum", "")).toBe("Public Forum");
+    expect(classifyLecture("Intro to Policy Debate", "")).toBe(
       "Novice & Introductory",
     );
   });
@@ -143,6 +145,12 @@ describe("Mock Trial shelf", () => {
   it("files titles that name mock trial under Mock Trial", () => {
     expect(classifyLecture("Competitive Mock Trial Resource Videos: Judge Tips", "", "OJEN")).toBe("Mock Trial");
     expect(ruleLectureCategory("Judicial Mock Trial day 1", "")).toBe("Mock Trial");
+  });
+
+  it("does not force AMTA courtroom rounds into the lecture shelf", () => {
+    expect(ruleLectureCategory("OLT - R1 - Courtroom A", "", "American Mock Trial Association (AMTA)")).toBeNull();
+    expect(isRound("OLT - R1 - Courtroom A", "", "American Mock Trial Association (AMTA)")).toBe(true);
+    expect(isRound("One Last Time - Opening Ceremonies", "", "American Mock Trial Association (AMTA)")).toBe(false);
   });
 });
 

@@ -3,8 +3,9 @@
  * opens the best high school teams ever in Policy, Lincoln-Douglas and Public
  * Forum as a modal, one tab per event, top 100 each, the high school
  * counterpart of the college Greatest of All Time list. Teams score their
- * TOC, NDCA, Barkley Forum, Cal Invitational and Glenbrooks finishes plus a share of each debater's college
- * NDT points and one college point for competing in college ({@link buildHsAllTimeTeams}). The lists open from the bundled
+ * TOC, NDCA, Barkley Forum, Cal Invitational and Glenbrooks finishes plus a share of each debater's own college
+ * NDT points and one college point for competing in college ({@link buildHsAllTimeTeams}), only when that
+ * debater appears in the NDT or College Debate Results data — never a partner placeholder. The lists open from the bundled
  * high school results at once and add the college records when the NDT
  * history has loaded. This school's teams are highlighted, its best team in
  * the open event is pinned under the list when it ranks below 100, and the
@@ -94,11 +95,6 @@ function TeamRow({ team, own, event }: { team: HsAllTimeTeam; own: boolean; even
               ))}
             </span>
           )}
-          {team.notes.length > 0 && (
-            <span className="block text-xs italic text-muted-foreground">
-              {team.notes.join(" · ")}
-            </span>
-          )}
         </span>
       </span>
       <span
@@ -159,7 +155,7 @@ export function HsAllTimeTeamsRankings({
             {NDT_ERA_CUTOFF_YEAR}, plus each debater's own college NDT points
             {HS_ALL_TIME_COLLEGE_SHARE >= 1 ? " in full" : ` at ${Math.round(HS_ALL_TIME_COLLEGE_SHARE * 100)}%`}
             {collegeLoaded ? "" : " (loading college records…)"}. A debater's third and later partnerships fold into
-            their top two with a footnote.{schoolKey ? " This school's teams are highlighted." : ""}
+            their top two.{schoolKey ? " This school's teams are highlighted." : ""}
           </p>
         </div>
         {onClose && (

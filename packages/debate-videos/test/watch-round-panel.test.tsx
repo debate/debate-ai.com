@@ -89,7 +89,12 @@ describe("WatchSidePanel by speech", () => {
   it("opens on a tab per speech ahead of the document tabs", () => {
     render([summary, transcript]);
     const outer = Array.from(container.querySelectorAll('[aria-label="Beside this video"] [role="tab"]'));
-    expect(outer.map((tab) => tab.textContent)).toEqual(["By speech3 speeches", "Speeches", "Summary"]);
+    expect(outer.map((tab) => tab.textContent)).toEqual([
+      "By speech3 speeches",
+      "Live flow",
+      "Speeches",
+      "Summary",
+    ]);
     // The 1AC starts at 0:00, so it is already the speech playing.
     expect(speechTabs().map((tab) => tab.textContent)).toEqual(["1AC(playing)", "1AX", "1NC"]);
     // The LLM summary is the first view, and the one a speech opens on.
@@ -419,9 +424,12 @@ describe("WatchSidePanel speech bar and live captions", () => {
       | HTMLButtonElement
       | undefined;
 
-  it("puts the speech names on top, cross-ex included, with no By speech / Captions toggle", () => {
+  it("puts the speech names on top under By speech, with Live flow as a sibling rewatch tab", () => {
     renderRound();
-    expect(container.querySelector('[aria-label="Beside this video"]')).toBeNull();
+    const outer = Array.from(container.querySelectorAll('[aria-label="Beside this video"] [role="tab"]')).map(
+      (tab) => tab.textContent,
+    );
+    expect(outer).toEqual(["By speech12 speeches", "Live flow"]);
     const strip = container.querySelector('[aria-label="Speeches"]') as HTMLElement;
     const labels = Array.from(strip.querySelectorAll('[role="tab"]')).map((tab) => tab.textContent?.replace("(playing)", ""));
     expect(labels).toContain("2NX");

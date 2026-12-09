@@ -50,6 +50,9 @@ From the repository root:
 ```bash
 bun install                    # never npm or yarn
 bun run dev:web                # http://localhost:3000 — just this app
+bun run build                  # this app (Workers Builds from repo root)
+bun run deploy / preview / start  # same scripts, forwarded from root
+bun run build:all              # full monorepo turbo build
 bun run dev                    # everything
 ```
 
@@ -200,6 +203,13 @@ Three things to know before a deploy surprises you:
   dashboard.
 - **Use `bun run build`, not `vinext build` alone.** Skipping `build:sw`
   ships no service worker, so offline mode silently stops working.
+- **Cloudflare Email (`EMAIL` binding) needs a dashboard step code cannot do.**
+  `wrangler.jsonc` declares `send_email: [{ "name": "EMAIL" }]` for both Workers.
+  After deploy, open **Compute → Email Service → Email Sending → Onboard domain**
+  for `debate-ai.com` (the domain of `support@debate-ai.com`) and finish
+  SPF/DKIM/DMARC. Until that lands, test sends may only reach verified
+  **Email Routing → Destination addresses**. Admin → Emails → Cloudflare Worker
+  walks binding presence, domain readiness, and a sample test send.
 
 A daily cron (`0 6 * * *` — 06:00 UTC) runs the YouTube channel scan for new
 videos, and a weekly cron (`0 8 * * MON` — Mondays 08:00 UTC) runs the

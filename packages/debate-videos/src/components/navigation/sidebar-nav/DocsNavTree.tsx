@@ -3,7 +3,7 @@
  * Strategy Lectures first, then Overview Home, then every other help docs
  * page, as an ordinary section that scrolls with the rest of the column.
  * It starts expanded to the second level: the section is open and so are its
- * top-level folders (Blog, Features, Learn), while folders nested deeper start
+ * top-level folders (Blog, Help Guide, Learn), while folders nested deeper start
  * collapsed. Any of them can still be collapsed by hand.
  *
  * The page tree belongs to the help docs (`@debate-ai/help-docs`), which this
@@ -41,7 +41,7 @@ export type DocsTreeNode =
   | { type: "separator"; name: string }
   | { type: "folder"; name: string; url?: string; children: DocsTreeNode[] };
 
-/** The Debate AI Journal's address: part of the docs site, outside `/docs`. */
+/** The Journal of Argument Intelligence's address: part of the docs site, outside `/docs`. */
 export const JOURNAL_HOME_URL = "/journal";
 
 /** Whether `pathname` is `/docs` or `/journal`, or a page under either. */
@@ -138,7 +138,7 @@ export function DocsNavTree({
             icon={link.icon}
             count={isLectures ? lectureCount : undefined}
             isActive={isActive}
-            reloadDocument={isDocsRoute(link.href)}
+            reloadDocument={link.reloadDocument || isDocsRoute(link.href)}
           />
         );
       })}

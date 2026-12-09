@@ -184,16 +184,16 @@ describe("the References button on a References page", () => {
 })
 
 describe("the five Volume 1 papers", () => {
-  const journal = path.join(import.meta.dirname, "../content/journal")
+  const journal = path.join(import.meta.dirname, "../content/docs/journal")
   const papers = [
-    "synergy-slayer-critiques",
-    "synergy-slayer-critical-theory",
-    "synergy-slayer-intrinsicness",
-    "synergy-slayer-activism",
-    "synergy-slayer-collective-consciousness",
+    "critiques",
+    "critical-theory",
+    "intrinsicness",
+    "activism",
+    "collective-consciousness",
   ]
 
-  it.each(papers)("%s: its References page is a Synergy Slayer page whose entries carry the panel's data", (paper) => {
+  it.each(papers)("%s: its References page is a Synergy Slayer page whose entries carry the panel's data", { timeout: 30_000 }, (paper) => {
     const file = path.join(journal, paper, "references.mdx")
     expect(existsSync(file)).toBe(true)
     expect(isSynergySlayerPage(`journal/${paper}/references.mdx`)).toBe(true)

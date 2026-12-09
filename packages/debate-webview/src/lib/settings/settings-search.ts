@@ -55,6 +55,7 @@ const FONT_FAMILY_NAMES = [
 
 /** Color theme ids from `THEME_NAMES` (search matches the slug text users type). */
 const COLOR_THEME_NAMES = [
+  "debate-ai",
   "modern-minimal",
   "elegant-luxury",
   "cyberpunk",
@@ -181,9 +182,6 @@ const ON_DEVICE_MODELS_ITEM_SEARCH = joinSearchParts([
 ])
 
 const GENERAL_ITEM_SEARCH = joinSearchParts([
-  "Debate style",
-  "Already-created flows won't be affected by this setting.",
-  ...debateStyleNames,
   "Font size",
   "12px",
   "13px",
@@ -195,11 +193,6 @@ const GENERAL_ITEM_SEARCH = joinSearchParts([
   "Font family",
   ...FONT_FAMILY_NAMES,
   "Applies immediately in this browser",
-  "Flow auto-save",
-  "Flows already on my account",
-  "All flows",
-  "Off",
-  "Saves edits to your account a few seconds after you stop typing",
   "Color theme",
   ...COLOR_THEME_NAMES,
   "The same picker as the dock's palette icon",
@@ -208,22 +201,16 @@ const GENERAL_ITEM_SEARCH = joinSearchParts([
   "dark",
   "system",
   "Reset to defaults",
-  "Where each tool saves",
-  "Your tools save to your account automatically.",
-  "Filter tools",
-  "Saved to account",
-  "Sign in to save",
-  "This device only",
-  "My team",
-  "My school",
   "Account & display",
   "Animate sidebar icons",
   "Show school mascots",
   "Show school logos with team names",
-  "Coaching styles",
 ])
 
 const ACCOUNT_ITEM_SEARCH = joinSearchParts([
+  "Debate style",
+  "Already-created flows won't be affected by this setting.",
+  ...debateStyleNames,
   "Sign-in & security",
   "Passkeys",
   "Sign in with your fingerprint, face, screen lock or a security key",
@@ -235,11 +222,31 @@ const ACCOUNT_ITEM_SEARCH = joinSearchParts([
   "Your AI key",
   "OpenRouter",
   "Anthropic",
+  "Coaching styles",
+  "Each AI coach remembers the style you last picked",
+  "Get AI feedback",
+  "Ask the coach",
+  "Coach debrief",
+  "Judge feedback style",
+  "Reset all to Standard",
   "Subscription",
   "Upgrade subscription",
+  "Plans & AI request limits",
+  "Today's AI requests",
+  "AI requests",
+  "Pro VIP",
+  "Research Team",
+  "pricing",
+  "Free",
+  "card AI analyses",
+  "card searches",
   "Refer friends",
   "Give $10, get $10",
   "referral",
+  "My team",
+  "My school",
+  "Save my team",
+  "Claim a school",
 ])
 
 const NOTIFICATIONS_ITEM_SEARCH = joinSearchParts([
@@ -279,12 +286,15 @@ const PRIVACY_ITEM_SEARCH = joinSearchParts([
 ])
 
 /** Site-owned tab ids → item copy (labels, helpers, option names). */
+const INTERFACES_ITEM_SEARCH = joinSearchParts([GENERAL_ITEM_SEARCH, SOUND_EFFECT_ITEM_SEARCH])
 const SITE_CATEGORY_ITEM_SEARCH: ReadonlyMap<string, string> = new Map([
-  ["preferences", GENERAL_ITEM_SEARCH],
+  // Interfaces holds former General rows plus sound effects; `preferences` kept for old links.
+  ["interfaces", INTERFACES_ITEM_SEARCH],
+  ["preferences", INTERFACES_ITEM_SEARCH],
   ["account", ACCOUNT_ITEM_SEARCH],
   [
     "sound-speech",
-    joinSearchParts([SOUND_EFFECT_ITEM_SEARCH, READ_ALOUD_ITEM_SEARCH, ON_DEVICE_MODELS_ITEM_SEARCH]),
+    joinSearchParts([READ_ALOUD_ITEM_SEARCH, ON_DEVICE_MODELS_ITEM_SEARCH]),
   ],
   ["notifications", NOTIFICATIONS_ITEM_SEARCH],
   ["privacy", PRIVACY_ITEM_SEARCH],
@@ -310,4 +320,71 @@ export function settingsCategoryMatchesQuery(
   if (label.toLowerCase().includes(q)) return true
   if (description?.toLowerCase().includes(q)) return true
   return settingsCategoryItemSearchText(categoryId).includes(q)
+}
+
+/** One slice of a setting description after splitting on the search query. */
+export type SettingsSearchMatchSegment = { text: string; matched: boolean }
+
+/**
+ * Split `text` on case-insensitive substring matches of `query` so callers
+ * can wrap the matched slices in a yellow `<mark>`. Empty / whitespace-only
+ * queries return the whole string unmatched.
+ */
+export function splitSettingsSearchMatch(text: string, query: string): SettingsSearchMatchSegment[] {
+  const trimmed = query.trim()
+  if (!trimmed) return [{ text, matched: false }]
+
+  const pattern = new RegExp(trimmed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "ig")
+  const segments: SettingsSearchMatchSegment[] = []
+  let lastIndex = 0
+  let match: RegExpExecArray | null
+
+  while ((match = pattern.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      segments.push({ text: text.slice(lastIndex, match.index), matched: false })
+    }
+    segments.push({ text: match[0], matched: true })
+    lastIndex = match.index + match[0].length
+  }
+  if (lastIndex < text.length) {
+    segments.push({ text: text.slice(lastIndex), matched: false })
+  }
+
+  return segments.length > 0 ? segments : [{ text, matched: false }]
+}
+
+/** Class on yellow `<mark>`s painted into setting item descriptions. */
+export const SETTINGS_SEARCH_MARK_CLASS = "dai-settings-search-mark"
+
+/** Editor setting rows only — React descriptions use {@link HighlightedSettingText}. */
+const SETTINGS_DESC_SELECTOR = ".pmd-settings-row-desc"
+
+/**
+ * Paint (or clear) yellow search highlights inside Debate Editor setting-item
+ * description nodes under `root`. Remembers each node's plain text on first
+ * touch so re-running with a new query does not stack marks.
+ */
+export function applySettingsDescriptionHighlights(root: ParentNode, query: string): void {
+  const q = query.trim()
+  for (const el of root.querySelectorAll<HTMLElement>(SETTINGS_DESC_SELECTOR)) {
+    if (el.dataset["searchPlain"] === undefined) {
+      el.dataset["searchPlain"] = el.textContent ?? ""
+    }
+    const plain = el.dataset["searchPlain"] ?? ""
+    el.replaceChildren()
+    if (!q) {
+      el.appendChild(document.createTextNode(plain))
+      continue
+    }
+    for (const segment of splitSettingsSearchMatch(plain, q)) {
+      if (segment.matched) {
+        const mark = document.createElement("mark")
+        mark.className = SETTINGS_SEARCH_MARK_CLASS
+        mark.textContent = segment.text
+        el.appendChild(mark)
+      } else if (segment.text) {
+        el.appendChild(document.createTextNode(segment.text))
+      }
+    }
+  }
 }

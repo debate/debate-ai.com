@@ -5,11 +5,11 @@ Debate AI's transactional emails, written with [React Email](https://react.email
 | Template id | Email | Sent by |
 | --- | --- | --- |
 | `welcome` | Welcome to Debate AI, with the tools most people start with | admin list send |
-| `welcome-digest` | Welcome tools plus tip rounds and top files from the weekly digest | admin list send |
+| `welcome-digest` | Welcome tools plus tip rounds and top files from the monthly digest | admin list send |
 | `file-invite` | Someone invited you to collaborate on a file | `POST /api/card-shares` |
 | `round-invite` | Someone invited you to a debate round | `POST /api/rounds/invite` |
 | `coach-features` | What coaches get: managing a research team, coaching programs and more | nothing yet |
-| `digest` | Every week: new files, lecture videos, round videos and the practice drills from those videos | the weekly cron (`apps/debate-web/lib/digest/`) |
+| `digest` | Every month: tip rounds (top 5) and top files (latest 2) per format, plus rankings and tools | the monthly cron (`apps/debate-web/lib/digest/`) |
 
 ```ts
 import { renderEmail } from "@debate-ai/emails";
@@ -38,8 +38,8 @@ Admin-written emails (the saved templates in the Emails section's **Compose and
 send** tab) are plain-text subject and body rendered by `renderCustomEmail`
 inside the same layout, so they always carry the unsubscribe footer. The body
 format (`# heading`, `[label](url)` links and buttons, blank-line paragraphs) is
-documented in `src/custom-body.ts`; `WELCOME_TEMPLATE_STARTER` is the Welcome
-email as that text.
+documented in `src/custom-body.ts`; `EMAIL_TEMPLATE_STARTERS` are the Welcome
+and Welcome + digest emails as that text (no recipient name).
 
 Rendering uses `@react-email/render`, whose `workerd` export condition picks
 its edge build on Cloudflare Workers. It needs `react-dom/server`, so it

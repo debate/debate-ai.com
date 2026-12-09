@@ -1,7 +1,7 @@
 "use client"
 
 /**
- * @fileoverview Settings → Sound & speech: the UI sound-effect level.
+ * @fileoverview Settings → Interfaces: the UI sound-effect level.
  *
  * The sound effects (`@debate-ai/timer`'s `sound-effects.ts`) play from
  * the timers, the sidebar, the mobile drawer and the command palette.
@@ -34,6 +34,7 @@ import {
   type SoundEffectLevel,
 } from "@debate-ai/timer"
 import { describeToolStorage } from "../../../lib/tools/tool-storage"
+import { HighlightedSettingText } from "../HighlightedSettingText"
 
 /** The same "where it's saved" line the tool storage list prints for a synced tool. */
 const SYNC_NOTE = describeToolStorage({ kind: "synced", collections: ["soundEffectLevel"] })
@@ -70,7 +71,7 @@ function isLevel(value: string): value is SoundEffectLevel {
 }
 
 /**
- * The sound-effects row of Settings → Sound & speech. It applies
+ * The sound-effects row of Settings → Interfaces. It applies
  * immediately through `setSoundEffectLevel`; the background tool-record
  * sync carries it to the account, and an account merge reaches this
  * picker through `subscribeSoundEffectLevel`. Loaded after
@@ -122,8 +123,12 @@ export function SoundEffectsSection() {
             </SelectContent>
           </Select>
         </div>
-        <p className="text-xs text-muted-foreground">{selected?.description}</p>
-        <p className="text-xs text-muted-foreground">{SYNC_NOTE}</p>
+        {selected?.description ? (
+          <HighlightedSettingText text={selected.description} as="p" className="text-xs text-muted-foreground" />
+        ) : null}
+        {SYNC_NOTE ? (
+          <HighlightedSettingText text={SYNC_NOTE} as="p" className="text-xs text-muted-foreground" />
+        ) : null}
       </div>
     </section>
   )

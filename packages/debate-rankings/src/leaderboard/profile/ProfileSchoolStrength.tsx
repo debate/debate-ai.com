@@ -19,7 +19,7 @@
 
 import Link from "next/link"
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { ListOrdered, TrendingUp, Trophy, X } from "lucide-react"
+import { ListOrdered, Trophy, X } from "lucide-react"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 import {
   HS_STRENGTH_WEIGHTS,
@@ -29,6 +29,7 @@ import {
   SCHOOL_STRENGTH_COMPONENTS,
   currentRankingSeasonYear,
   fetchSchoolSeasons,
+  formatSiteRating,
   schoolSeasonScores,
   schoolSeasonsFromEntries,
   type SchoolSeasonEvent,
@@ -38,7 +39,7 @@ import {
 } from "../../index"
 import { findHsProgramRecord } from "../../sync/hs-program-records"
 import { Button } from "../ui/primitives/button"
-import { Card, CardContent, CardHeader, CardTitle } from "../ui/primitives/card"
+import { Card, CardContent, CardHeader } from "../ui/primitives/card"
 import { ChartContainer, ChartTooltip, type ChartConfig } from "../ui/charts/chart"
 import { StatTile } from "./StatTile"
 import { CaselistSyncButton, type CaselistSyncTarget } from "./CaselistSyncButton"
@@ -100,7 +101,14 @@ function SeasonTooltip({ season }: { season: SchoolStrengthSeason }) {
       ))}
       {season.seasons.map(({ event, teams }) => (
         <div key={event} className="text-muted-foreground">
-          {EVENT_SHORT[event]}: {teams.map((team) => `#${team.rank} ${team.name}`).join(", ")}
+          {EVENT_SHORT[event]}:{" "}
+          {teams
+            .map((team) =>
+              typeof team.rating === "number"
+                ? `#${team.rank} ${team.name} (${formatSiteRating(team.rating)})`
+                : `#${team.rank} ${team.name}`,
+            )
+            .join(", ")}
         </div>
       ))}
     </div>
@@ -213,12 +221,6 @@ function SeasonHistoryList({
                   {teams.map((team) => (
                     <TeamEntry key={`${team.rank}-${team.name}`} href={teamHref({ school, name: team.name })}>
                       <span className="tabular-nums font-medium">#{team.rank}</span> {team.name}
-                      {team.bids > 0 && (
-                        <span className="text-xs text-muted-foreground">
-                          {" "}
-                          · {team.bids} bid{team.bids === 1 ? "" : "s"}
-                        </span>
-                      )}
                     </TeamEntry>
                   ))}
                 </div>
@@ -488,12 +490,13 @@ function SchoolChampionshipsDialog({
 
 /**
  * The school's program-strength numbers as stat boxes, for the grid of tiles
- * under its name: its rank in each event over the last decade and all time
- * (among every program in that event, by the greatest-of-all-time program
- * points), then its championships, finalists and top speakers. Decade, all-time
- * and Championships tiles carry a corner list icon that opens the full list.
- * Programs are ranked per event (the #1 Policy school, the #1 PF school), never
- * across events combined. Renders nothing until the seasons load.
+ * under its name: its rank in each event over the last 3 seasons, last decade
+ * and all time (among every program in that event, by the
+ * greatest-of-all-time program points), then its championships, finalists and
+ * top speakers. Last-3, decade, all-time and Championships tiles carry a
+ * corner list icon that opens the full list. Programs are ranked per event
+ * (the #1 Policy school, the #1 PF school), never across events combined.
+ * Renders nothing until the seasons load.
  *
  * @param props.school - School name as the rankings spell it.
  * @param props.entries - The school's rows in the current rankings, for the current season.
@@ -505,7 +508,10 @@ export function SchoolStrengthTiles({ school, entries }: { school: string; entri
   if (!view) return null
   const ranks = past?.ranks?.byEvent ?? null
   const pending = !past?.ranks
-  const decadeFrom = past?.ranks?.decadeFrom ?? view.current - 9
+  const lastFinished = view.current - 1
+  const decadeFrom = past?.ranks?.decadeFrom ?? lastFinished - 8
+  const last3From = past?.ranks?.last3From ?? lastFinished - 2
+  const last3Label = `Last 3 seasons, ${seasonLabel(last3From)} to ${seasonLabel(lastFinished)}`
   const decadeLabel = `Last decade, ${seasonLabel(decadeFrom)} on`
   const allTimeLabel = `All time, since ${seasonLabel(view.first)}`
   const rows = SCHOOL_SEASON_FORMATS.map(({ event }) => {
@@ -517,12 +523,16 @@ export function SchoolStrengthTiles({ school, entries }: { school: string; entri
   }).filter(({ best, ranks: own }) => best || own?.allTime)
   const openEvent = rankOpen?.event ?? rows[0]?.event ?? "Policy"
   const spans: SchoolStrengthSpan[] = [
+    { id: "last3", label: `${EVENT_SHORT[openEvent]} · last 3 seasons`, short: "Last 3 seasons", title: last3Label },
     { id: "decade", label: `${EVENT_SHORT[openEvent]} · last decade`, short: "Last decade", title: decadeLabel },
     { id: "allTime", label: `${EVENT_SHORT[openEvent]} · all time`, short: "All time", title: allTimeLabel },
   ]
   return (
     <>
       {rows.flatMap(({ event, ranks: own }) => [
+        rankTile(`${EVENT_SHORT[event]} · last 3 seasons`, last3Label, own?.last3 ?? null, pending, () =>
+          setRankOpen({ event, span: "last3" }),
+        ),
         rankTile(`${EVENT_SHORT[event]} · last decade`, decadeLabel, own?.decade ?? null, pending, () =>
           setRankOpen({ event, span: "decade" }),
         ),
@@ -545,6 +555,7 @@ export function SchoolStrengthTiles({ school, entries }: { school: string; entri
         spans={spans}
         spanId={rankOpen?.span ?? null}
         decadeFrom={decadeFrom}
+        last3From={last3From}
         onSpan={(span) => setRankOpen((current) => (current ? { ...current, span } : { event: openEvent, span }))}
         onClose={() => setRankOpen(null)}
       />
@@ -573,21 +584,17 @@ export function ProfileSchoolStrength({ school, entries }: { school: string; ent
 
   return (
     <Card className="mt-3">
-      <CardHeader className="p-4 pb-0">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <TrendingUp className="h-4 w-4" aria-hidden />
-          Program strength by season
-        </CardTitle>
-        {!!past?.pending && (
-          <p className="mt-1 text-xs text-muted-foreground">
+      {!!past?.pending && (
+        <CardHeader className="p-4 pb-0">
+          <p className="text-xs text-muted-foreground">
             Ranks count only the seasons loaded so far; {past.pending} older season{past.pending === 1 ? "" : "s"} fill in
             with the daily refresh.
           </p>
-        )}
-      </CardHeader>
-      <CardContent className="p-4 pt-2">
+        </CardHeader>
+      )}
+      <CardContent className={past?.pending ? "p-4 pt-2" : "p-4"}>
         <div
-          className={`mt-4 grid gap-x-6 gap-y-4 ${years.length ? "lg:grid-cols-2 lg:items-start" : ""}`}
+          className={`grid gap-x-6 gap-y-4 ${years.length ? "lg:grid-cols-2 lg:items-start" : ""}`}
           data-testid="school-strength-layout"
         >
           <div className="order-1 min-w-0 lg:order-2 lg:sticky lg:top-4" data-testid="school-strength-chart">

@@ -45,12 +45,13 @@ describe("SIDEBAR_MENU_SECTIONS", () => {
     expect(learning.links.map((link) => [link.title, link.href])).toEqual([
       ["Strategy Lectures", "/lectures"],
       ["Overview Home", "/practice/features"],
-      ["Formats & Rules", "/practice/rules"],
+      ["Formats & Rules", "/docs/debate-basics/formats-rules"],
       ["Glossary", "/practice/glossary"],
     ])
+    expect(learning.links.find((link) => link.href === "/docs/debate-basics/formats-rules")?.hardNavigate).toBe(true)
     expect(learning.links.some((link) => link.title === "Introduction" || link.href === "/docs")).toBe(false)
     const videos = SIDEBAR_MENU_SECTIONS.find((section) => section.id === "videos")!
-    expect(videos.links.map((link) => link.href)).not.toContain("/practice/rules")
+    expect(videos.links.map((link) => link.href)).not.toContain("/docs/debate-basics/formats-rules")
     expect(videos.links.map((link) => link.href)).not.toContain("/practice/features")
     expect(videos.links.map((link) => link.href)).not.toContain("/lectures")
   })
@@ -88,7 +89,7 @@ describe("SIDEBAR_MENU_SECTIONS", () => {
   })
 
   it("carries no Apps section restating the dock and the feature catalog", () => {
-    // The dock's own five icons sit right beside this menu, and the catalog
+    // The dock's own four icons sit right beside this menu, and the catalog
     // they belonged to is reached from the command palette now — not a
     // submenu of per-category submenus inside the Settings menu.
     expect(SIDEBAR_MENU_SECTIONS.some((section) => section.id === "apps")).toBe(false)

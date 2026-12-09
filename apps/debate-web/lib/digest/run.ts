@@ -1,5 +1,5 @@
 /**
- * @fileoverview The weekly digest end to end: build it, preview it, send a
+ * @fileoverview The monthly digest end to end: build it, preview it, send a
  * test to chosen addresses, and the scheduled run the Worker's cron calls.
  *
  * Everything that touches the outside world is a dependency (`DigestDeps`), so
@@ -7,7 +7,7 @@
  * fake transport and never send mail.
  *
  * The scheduled run sends only when all of these hold: sending was turned on
- * by an admin (off by default), a week has passed since the last send,
+ * by an admin (off by default), a month has passed since the last send,
  * something new was published, a mail provider is configured and at least one
  * account is eligible (`recipients.ts`). A run that does not send leaves the
  * last-sent time alone, so the items it skipped roll into the next digest.
@@ -20,19 +20,18 @@ import { resolveResendKey } from "@/lib/emails/settings";
 import type { Database } from "@/lib/emails/tables";
 import { siteOrigin } from "@/lib/seo/site-url";
 import { buildDigest, digestSince } from "./build";
-import { collectNewDrills, collectNewFiles, collectNewVideos } from "./collect";
+import { collectNewFiles, collectNewVideos } from "./collect";
 import { listDigestRecipients } from "./recipients";
 import { isDigestDue, nextScheduledSend } from "./schedule";
 import { claimDigestSend, getDigestState, recordDigestRun, releaseDigestClaim, type DigestState } from "./state";
-import type { DigestContent, DigestDrillCandidate, DigestFileCandidate, DigestVideoCandidate } from "./types";
+import type { DigestContent, DigestFileCandidate, DigestVideoCandidate } from "./types";
 
 export interface DigestCollectors {
   files: (db: Database, sinceMs: number) => Promise<DigestFileCandidate[]>;
   videos: (db: Database, sinceMs: number) => Promise<DigestVideoCandidate[]>;
-  drills: (videos: readonly DigestVideoCandidate[]) => DigestDrillCandidate[];
 }
 
-const defaultCollectors: DigestCollectors = { files: collectNewFiles, videos: collectNewVideos, drills: collectNewDrills };
+const defaultCollectors: DigestCollectors = { files: collectNewFiles, videos: collectNewVideos };
 
 export interface DigestTransport {
   provider: EmailProvider;
@@ -64,17 +63,19 @@ export async function loadDigestContent(deps: DigestDeps, lastSentAtMs: number |
   const collectors = deps.collectors ?? defaultCollectors;
   const sinceMs = digestSince(lastSentAtMs, nowMs);
   const [files, videos] = await Promise.all([collectors.files(deps.db, sinceMs), collectors.videos(deps.db, sinceMs)]);
-  return buildDigest({ files, videos, drills: collectors.drills(videos), lastSentAtMs, nowMs });
+  return buildDigest({ files, videos, lastSentAtMs, nowMs });
 }
 
 export async function renderDigest(deps: DigestDeps, content: DigestContent): Promise<RenderedEmail> {
   return deps.render({
     baseUrl: deps.origin ?? siteOrigin(),
     periodLabel: content.periodLabel,
-    files: content.files,
-    videos: content.videos,
-    rounds: content.rounds,
-    drills: content.drills,
+    formats: content.formats.map((format) => ({
+      id: format.id,
+      label: format.label,
+      rounds: format.rounds,
+      files: format.files,
+    })),
   });
 }
 
@@ -146,7 +147,7 @@ export type DigestRunOutcome =
   | { status: "failed"; error: string };
 
 /** The scheduled run (`DIGEST_CRON`). Safe to call on every tick. */
-export async function runWeeklyDigest(deps: DigestDeps): Promise<DigestRunOutcome> {
+export async function runMonthlyDigest(deps: DigestDeps): Promise<DigestRunOutcome> {
   const nowMs = (deps.now ?? Date.now)();
   const state = await getDigestState(deps.db);
   if (!state.enabled) return { status: "off" };
@@ -192,5 +193,7 @@ export async function runWeeklyDigest(deps: DigestDeps): Promise<DigestRunOutcom
   }
 }
 
-/** @deprecated Use `runWeeklyDigest`. Kept so older imports keep compiling during the rename. */
-export const runBiweeklyDigest = runWeeklyDigest;
+/** @deprecated Use `runMonthlyDigest`. Kept so older imports keep compiling during the rename. */
+export const runWeeklyDigest = runMonthlyDigest;
+/** @deprecated Use `runMonthlyDigest`. */
+export const runBiweeklyDigest = runMonthlyDigest;

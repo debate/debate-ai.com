@@ -1,7 +1,7 @@
 /**
  * @file journal-masthead.tsx
- * @description The masthead at the top of the Debate Argument Intelligence Journal page
- * (`content/journal/index.mdx`), laid out like an academic journal's home
+ * @description The masthead at the top of the Journal of Argument Intelligence page
+ * (`content/docs/journal/index.mdx`), laid out like an academic journal's home
  * page: a typeset cover, the journal's title block (publisher, ISSN,
  * format, coverage, indexing) and a row of section links.
  *
@@ -14,9 +14,9 @@ import type { ReactNode } from "react"
 
 /** The journal's own details. Replace a "pending" value once it is real. */
 export const JOURNAL = {
-  name: "Debate Argument Intelligence Journal",
+  name: "Journal of Argument Intelligence",
   tagline: "Research Journal",
-  shortName: "DAIJ",
+  shortName: "JAI",
   publisher: "Debate AI Institute",
   publisherUrl: "https://debate-ai.com",
   issnOnline: "Pending assignment",
@@ -31,7 +31,7 @@ export const JOURNAL = {
 /**
  * The section links under the title block: anchors are headings on this page;
  * Call for Papers and its sections (format, submission, peer review, licensing,
- * fees, editorial board) are on their own page.
+ * fees) are on their own page.
  */
 export const NAV: { label: string; href: string }[] = [
   { label: "About Journal", href: "/journal" },
@@ -43,7 +43,6 @@ export const NAV: { label: string; href: string }[] = [
   { label: "Peer Review", href: "/journal/call-for-papers#peer-review" },
   { label: "Licensing", href: "/journal/call-for-papers#licensing" },
   { label: "Fees", href: "/journal/call-for-papers#fees" },
-  { label: "Editorial Board", href: "/journal/call-for-papers#editorial-board" },
 ]
 
 function Detail({ label, children }: { label: string; children: ReactNode }) {

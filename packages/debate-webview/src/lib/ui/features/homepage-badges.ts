@@ -1,17 +1,21 @@
 /**
  * @fileoverview The badge strip the homepage shows under its hero.
  *
- * These are curated for the site and no longer track the root `README.md`
- * (see `readme-media.ts` for the README mirror), so a README edit does not
- * change the homepage. Kept as a single row so shields sit on one line
- * without forced `<br />`-style breaks (they may still wrap naturally).
+ * Curated for the site from the README-style centered badge block (hero image
+ * plus four `<br />`-separated rows). Kept separate from `readme-media.ts` so
+ * a README edit does not change the homepage unless these rows are updated
+ * too. Rows wrap naturally on narrow screens.
  *
  * @module features/homepage-badges
  */
 
 import type { ReadmeBadge } from "./readme-media";
 
-/** The homepage's badges as one flex row (no forced line breaks between them). */
+/**
+ * Homepage badges as four rows matching the README-style block:
+ * App/DOI/community links, uptime/CI/community, LOC/coverage/commits,
+ * then PRs welcome / Deploy / stack badges.
+ */
 export const HOMEPAGE_BADGE_ROWS: ReadmeBadge[][] = [
   [
     {
@@ -53,6 +57,8 @@ export const HOMEPAGE_BADGE_ROWS: ReadmeBadge[][] = [
       alt: "YouTube",
       height: 20,
     },
+  ],
+  [
     {
       href: "https://status.debate-ai.com",
       src: "https://uptime.betterstack.com/status-badges/v1/monitor/2yp1i.svg",
@@ -83,10 +89,12 @@ export const HOMEPAGE_BADGE_ROWS: ReadmeBadge[][] = [
       src: "https://img.shields.io/discord/1110227955554209923.svg?label=Chat&logo=Discord&colorB=7289da&style=flat",
       alt: "Join Discord",
     },
+  ],
+  [
     {
       href: "https://codecov.io/gh/debate/debate-ai.com",
-      src: "https://img.shields.io/badge/%EB%AA%A8%20lines-100k-yellow",
-      alt: "100k lines",
+      src: "https://img.shields.io/badge/%EB%AA%A8%20lines-200k-yellow",
+      alt: "200k lines",
     },
     {
       href: "https://codecov.io/gh/debate/debate-ai.com",
@@ -108,6 +116,8 @@ export const HOMEPAGE_BADGE_ROWS: ReadmeBadge[][] = [
       src: "https://img.shields.io/github/commit-activity/t/debate/debate-ai.com/master?label=commits",
       alt: "GitHub commits",
     },
+  ],
+  [
     {
       href: "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request",
       src: "https://img.shields.io/badge/PRs-welcome-brightgreen.svg",

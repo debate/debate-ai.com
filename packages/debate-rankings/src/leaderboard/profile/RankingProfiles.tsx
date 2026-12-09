@@ -50,7 +50,11 @@ import { ProfileVideos } from "./ProfileVideosSlot"
 import { NICHE_ACADEMICS_STATE_COUNTS, findNicheAcademicsRank } from "../../schools/niche-academics"
 import { USNEWS_COLLEGE_ACADEMICS_SOURCE, findUsNewsCollegeRank } from "../../schools/usnews-college-academics"
 import { PastTeamProfileView, usePastTeamProfile } from "./PastTeamProfile"
-import { PastHighSchoolTeamView, usePastHighSchoolTeam } from "./PastHighSchoolTeamProfile"
+import {
+  PastHighSchoolSeasonsTable,
+  PastHighSchoolTeamView,
+  usePastHighSchoolTeam,
+} from "./PastHighSchoolTeamProfile"
 import { StatTile } from "./StatTile"
 import { SchoolStrengthTiles } from "./ProfileSchoolStrength"
 import { ProfileCaselistDocuments } from "./ProfileCaselistDocuments"
@@ -61,7 +65,9 @@ import { ProfileNdtHeadline } from "./ProfileNdtHistory"
 import { ProfileProgramStrengthHeadline } from "./ProfileProgramStrength"
 import { SchoolLogo } from "../SchoolLogo"
 import { useSchoolLogo, useShowSchoolMascots } from "../lib/school-art-settings"
+import { getSchoolMascot } from "../lib/schoolMascots"
 import { TeamLabel } from "../team-label/TeamLabel"
+import { DebaterClassYears } from "./DebaterClassYears"
 import { TeamRadarChart } from "./TeamRadarChart"
 import { ProfileTeamActions } from "./ProfileTeamActions"
 import { FollowButton } from "./FollowButton"
@@ -75,24 +81,6 @@ import { schoolInfo } from "../../schools/school-info"
 import { SchoolTypeBadge } from "../SchoolTypeMark"
 import { SchoolWebsiteLink } from "../SchoolWebsiteLink"
 
-const SCHOOL_MASCOTS: Array<{ match: (name: string) => boolean; src: string }> = [
-  { match: (n) => n.includes("emory"), src: "https://i.imgur.com/FNGtPF7.png" },
-  { match: (n) => n.includes("georgetown"), src: "https://i.imgur.com/oE3FT1H.png" },
-  { match: (n) => n.includes("oklahoma"), src: "https://i.imgur.com/VQ5S4T5.png" },
-  { match: (n) => n.includes("michigan state"), src: "https://i.imgur.com/NGciz4V.png" },
-  { match: (n) => n.includes("michigan") && !n.includes("michigan state"), src: "https://i.imgur.com/zN87K6g.png" },
-  { match: (n) => n.includes("northwestern"), src: "https://i.imgur.com/wikmA5p.png" },
-  { match: (n) => n.includes("north texas"), src: "" },
-  { match: (n) => n.includes("st mark") || n.includes("st. mark") || n.includes("saint mark"), src: "https://i.imgur.com/9g79tLn.png" },
-  { match: (n) => n.includes("texas") && !n.includes("north texas") && !n.includes("texas dallas"), src: "https://i.imgur.com/Ok41OIf.png" },
-  { match: (n) => n.includes("kansas") && !n.includes("kansas state"), src: "https://i.imgur.com/CdwUMzp.png" },
-  { match: (n) => n.includes("dartmouth"), src: "https://i.imgur.com/vJCwQqQ.png" },
-  { match: (n) => n.includes("harvard") && !n.includes("harvard-westlake"), src: "https://i.imgur.com/YGxqIOO.png" },
-  { match: (n) => n.includes("iowa"), src: "https://i.imgur.com/0uyNfd8.png" },
-  { match: (n) => n.includes("wake forest"), src: "https://i.imgur.com/Y569FI5.png" },
-  { match: (n) => n.includes("uc berkeley") || n.includes("cal berkeley") || /\bberkeley\b/.test(n), src: "https://i.imgur.com/gOvW4HW.png" },
-]
-
 /** School-page mascot: pinned to the top-left of the header. */
 const MASCOT_CLASS = "h-[200px] w-auto shrink-0 self-start sm:h-[250px]"
 
@@ -100,8 +88,7 @@ function SchoolMascot({ school, className = "h-[230px] w-auto" }: { school: stri
   // Hidden while Settings → Preferences has school mascots switched off.
   const show = useShowSchoolMascots()
   if (!show) return null
-  const name = school.toLowerCase()
-  const src = SCHOOL_MASCOTS.find((m) => m.match(name))?.src
+  const src = getSchoolMascot(school)
   return src ? <img src={src} alt="" className={className} /> : null
 }
 
@@ -336,6 +323,7 @@ function TeamRecordCard({
           />
         </h1>
         <RatingBadge rating={entry.adjustedRating} className="mt-2" />
+        <DebaterClassYears entry={first} />
         {/* With a logo, the logo in the label above already links to the school. */}
         {!firstLogo && (
           <Link href={schoolHref(first.school)} className="text-base text-muted-foreground underline-offset-4 hover:underline flex items-center gap-2 mt-1">
@@ -489,6 +477,12 @@ export function TeamProfilePage({ slug }: { slug: string }) {
   const handles = new Set(entries.map((item) => teamHandle(item.entry)))
   const canonical = handles.size === 1 ? `/@${[...handles][0]}` : null
   useCanonicalPath(canonical)
+  // Currently ranked HS teams still show finished seasons (rank + rating); past-only
+  // HS pages use the same table via PastHighSchoolTeamView. Only enable when this
+  // handle already matched a high school rankings row (empty entries would make
+  // schoolLevels assume high school and spuriously hit school-seasons).
+  const hasHsRank = entries.some((item) => item.datasetId !== "cpd")
+  const pastHs = usePastHighSchoolTeam(slug, !loading && !error && hasHsRank, datasets)
 
   return (
     <ProfileFrame>
@@ -497,6 +491,9 @@ export function TeamProfilePage({ slug }: { slug: string }) {
         <>
           <TeamRecordCard entries={entries} selected={selected} onSelect={setSelectedId} />
           <TeamDivisionRadar key={selected.datasetId} item={selected} datasets={datasets} />
+          {pastHs.team && pastHs.team.seasons.length > 0 && (
+            <PastHighSchoolSeasonsTable seasons={pastHs.team.seasons} />
+          )}
           <ProfileVideos search={teamVideoSearch(entries)} />
           <ProfileCaselistTeam dataset={selected.datasetId} school={first.school} team={first.name} />
         </>

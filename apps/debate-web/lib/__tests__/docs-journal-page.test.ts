@@ -1,10 +1,10 @@
 /**
- * @fileoverview Pins the Debate Argument Intelligence Journal landing page
- * (`packages/debate-help-docs/content/journal/index.mdx`): the journal's
- * name and "Research Journal" subtitle, the short "Debate AI Journal" sidebar
- * label, the retired names staying out of the landing page and masthead, and
- * the Site format section with its citation rules (on the Call for Papers
- * page, `content/journal/call-for-papers.mdx`).
+ * @fileoverview Pins the Journal of Argument Intelligence landing page
+ * (`packages/debate-help-docs/content/docs/journal/index.mdx`): the journal's
+ * masthead name and "Research Journal" subtitle, the Learning sidebar/nav
+ * folder title (`Debate AI Journal`), retired names staying out of the landing
+ * page and masthead, and the Site format section with its citation rules (on
+ * the Call for Papers page, `content/docs/journal/call-for-papers.mdx`).
  *
  * Lives here because debate-help-docs is not a Vitest project of its own.
  */
@@ -15,28 +15,33 @@ import { describe, expect, it } from "vitest"
 import { JOURNAL } from "../../../../packages/debate-help-docs/components/guides/journal-masthead"
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..")
-const JOURNAL_DIR = join(REPO_ROOT, "packages/debate-help-docs/content/journal")
+const JOURNAL_DIR = join(REPO_ROOT, "packages/debate-help-docs/content/docs/journal")
 const read = (name: string) => readFileSync(join(JOURNAL_DIR, name), "utf8")
 
-const NAME = "Debate Argument Intelligence Journal"
+const MASTHEAD_NAME = "Journal of Argument Intelligence"
+const NAV_LABEL = "Debate AI Journal"
 
 describe("journal name", () => {
-  it("is the Debate Argument Intelligence Journal, with Research Journal as its tagline", () => {
-    expect(JOURNAL.name).toBe(NAME)
+  it("is the Journal of Argument Intelligence, with Research Journal as its tagline", () => {
+    expect(JOURNAL.name).toBe(MASTHEAD_NAME)
     expect(JOURNAL.tagline).toBe("Research Journal")
+    expect(JOURNAL.shortName).toBe("JAI")
   })
 
-  it("labels the sidebar folder with the short name", () => {
-    expect(JSON.parse(read("meta.json")).title).toBe("Debate AI Journal")
+  it("labels the Learning sidebar folder Debate AI Journal (nav only)", () => {
+    expect(JSON.parse(read("meta.json")).title).toBe(NAV_LABEL)
   })
 
-  it("no longer uses the old names on the landing page or masthead", () => {
+  it("no longer uses the nav/old short names on the landing page or masthead", () => {
     const mastheadSource = readFileSync(
       join(REPO_ROOT, "packages/debate-help-docs/components/guides/journal-masthead.tsx"),
       "utf8",
     )
     for (const text of [read("index.mdx"), mastheadSource]) {
-      expect(text).not.toMatch(/Debate AI (Research )?Journal/)
+      expect(text).not.toContain(NAV_LABEL)
+      expect(text).not.toContain("Debate AI Research Journal")
+      expect(text).not.toContain("Debate Argument Intelligence Journal")
+      expect(text).not.toContain("DAIJ")
     }
   })
 })

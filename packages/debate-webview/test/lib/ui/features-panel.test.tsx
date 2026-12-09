@@ -3,8 +3,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import {
   FeaturesPanel,
+  LATEST_VIDEO_SKELETON_COUNT,
   LatestFullDebatesStrip,
   LatestOutlinesStrip,
+  LatestVideoSkeletons,
   fullDebateWhen,
   outlineFileMeta,
 } from "../../../src/lib/ui/features/FeaturesPanel";
@@ -46,6 +48,20 @@ describe("FeaturesPanel", () => {
   it("hides the videos label visually but keeps it for screen readers", () => {
     expect(html).toContain('aria-label="Latest videos"');
     expect(html).toMatch(/<h2 class="sr-only">\s*Latest videos\s*<\/h2>/);
+  });
+
+  it("shows four compact Skeleton placeholders for Latest videos before the fetch settles", () => {
+    expect(html).toContain('aria-busy="true"');
+    expect(html).not.toContain('data-testid="latest-video-tile"');
+    // Marquee duplicates its track, so each skeleton appears twice in the markup.
+    expect(html.match(/data-testid="latest-video-skeleton"/g)?.length).toBe(
+      LATEST_VIDEO_SKELETON_COUNT * 2,
+    );
+    const skeleton = renderToStaticMarkup(<LatestVideoSkeletons count={1} />);
+    expect(skeleton).toContain("w-[148px]");
+    expect(skeleton).toContain("sm:w-[176px]");
+    expect(skeleton).toContain("aspect-video");
+    expect(skeleton).toContain('data-slot="skeleton"');
   });
 
   it("lands on the CARDS tab: only its panel renders on load, no feature category", () => {
@@ -116,13 +132,18 @@ describe("FeaturesPanel", () => {
     expect(tabs[0]).toContain('tabindex="0"');
   });
 
-  it("embeds the Drive folder of PDF guides in the Documents tab only", () => {
-    expect(html).not.toContain('data-testid="documents-folder-viewer"');
+  it("links the Drive folder of PDF guides in the Documents tab only, without embedding", () => {
+    expect(html).not.toContain('data-testid="documents-folder-links"');
     const documents = APP_FEATURES.filter((feature) => feature.category === "documents");
     const single = renderToStaticMarkup(<FeaturesPanel entries={documents} cards={false} />);
     expect(single).toContain('data-testid="features-tabpanel-documents"');
-    expect(single).toContain('data-testid="documents-folder-viewer"');
-    expect(single).toContain("drive.google.com/embeddedfolderview");
+    expect(single).toContain('data-testid="documents-folder-links"');
+    expect(single).toContain("PDF guides and handouts");
+    expect(single).toContain("drive.google.com/drive/folders/");
+    expect(single).toContain("Open in Google Drive");
+    expect(single).not.toContain("drive.google.com/embeddedfolderview");
+    expect(single).not.toContain('data-testid="documents-folder-viewer"');
+    expect(single).not.toMatch(/<iframe[\s\S]*drive\.google/);
     for (const feature of documents) {
       expect(single).toContain(`href="${feature.href}"`);
     }
@@ -169,8 +190,10 @@ describe("FeaturesPanel", () => {
     const single = renderToStaticMarkup(<FeaturesPanel entries={[entry]} cards={false} />);
     expect(single).toContain("Contribution Leaderboard");
     expect(single).toContain(entry.description);
-    // Category label stays in the section heading, not on the card.
-    expect(single).toMatch(/<h2[^>]*>Recognition &amp; Progress<\/h2>/);
+    // Sidebar destinations omit the icon + title + description section header;
+    // the category name is only on the tab (or aria-label when there is one panel).
+    expect(single).not.toMatch(/<h2[^>]*>Recognition &amp; Progress<\/h2>/);
+    expect(single).toContain('aria-label="Recognition &amp; Progress"');
     const cardStart = single.indexOf("Contribution Leaderboard");
     const cardRegion = single.slice(Math.max(0, cardStart - 200), cardStart);
     expect(cardRegion).not.toContain("Recognition &amp; Progress");
@@ -178,6 +201,21 @@ describe("FeaturesPanel", () => {
     expect(cardRegion).not.toContain(">score<");
     expect(single).not.toMatch(/da-chip[^>]*>ranking</);
     expect(single).not.toMatch(/da-chip[^>]*>score</);
+  });
+
+  it("hides the icon + title + description header on every homepage sidebar destination", () => {
+    const documents = APP_FEATURES.filter((feature) => feature.category === "documents");
+    const single = renderToStaticMarkup(<FeaturesPanel entries={documents} cards={false} />);
+    expect(single).toContain('data-testid="features-tabpanel-documents"');
+    expect(single).not.toMatch(/<h2[^>]*>Documents<\/h2>/);
+    expect(single).not.toContain(
+      "Research documents, the card editor, speech docs, and the shared Google Drive folder of PDF guides.",
+    );
+    expect(single).not.toContain("da-accent-fill");
+
+    expect(html).toContain('data-testid="features-tabpanel-cards"');
+    expect(html).not.toContain("Crowdsourced Annotated Research for Debating Solutions (CARDS)");
+    expect(html).not.toMatch(/<h2[^>]*>Crowdsourced Annotated Research/);
   });
 
   it("shows the root README's banner, badges and workspace screenshots", () => {
@@ -195,8 +233,7 @@ describe("FeaturesPanel", () => {
     // The whole point of the poster is that nothing is requested from YouTube
     // until a reader asks for it, so the server-rendered page carries the
     // banner — the video's poster frame and the button that starts it — and no
-    // YouTube iframe. (The Documents tab's Drive folder viewer is mounted as
-    // soon as that tab opens, so it is the one iframe allowed.)
+    // YouTube iframe. PDF guides are link-only (no Drive embed) for the same reason.
     expect(html).toContain(`src="${README_BANNER}"`);
     expect(html).toContain(`aria-label="Play video: ${README_VIDEO.title}"`);
     expect(html).not.toMatch(/<iframe[^>]*youtube/);
@@ -211,7 +248,6 @@ describe("FeaturesPanel", () => {
     expect(html).toContain('id="cards-vision"');
     expect(html).toContain("Overview");
     expect(html).toContain("Features &amp; Capabilities");
-    expect(html).toContain("Crowdsourced Annotated Research for Debating Solutions (CARDS)");
     expect(html).toContain("war of warrants");
     for (const point of CARDS_VISION) {
       // Static markup escapes "&" as "&amp;".
@@ -372,6 +408,23 @@ describe("FeaturesPanel hero layout", () => {
     expect(frame).not.toMatch(/<img[^>]*alt="Debate AI"[^>]*object-cover/);
   });
 
+  it("puts a small outcomes / rebuttal-redos thumbnail under the video in the media column", () => {
+    const media = html.indexOf('data-testid="hero-media"');
+    const video = html.indexOf('data-testid="hero-video"');
+    const promo = html.indexOf('data-testid="outcomes-promo"');
+    expect(media).toBeGreaterThan(-1);
+    expect(promo).toBeGreaterThan(video);
+    // The opening <a> puts href/class before data-testid; include a little headroom.
+    const block = html.slice(Math.max(0, promo - 220), promo + 700);
+    expect(block).toContain('href="/videos"');
+    expect(block).toContain('src="https://i.imgur.com/mT2umOx.jpeg"');
+    expect(block).toContain(
+      'alt="Alternatives tab: Aff win chance for the speech as given versus three rebuttal redos"',
+    );
+    expect(block).toContain("Alternative video outcomes and rebuttal redos");
+    expect(block).toMatch(/class="[^"]*max-w-\[11rem\][^"]*"/);
+  });
+
   it("places the README badges under the slogan in the copy column", () => {
     const copy = html.indexOf('data-testid="hero-copy"');
     const media = html.indexOf('data-testid="hero-media"');
@@ -382,7 +435,7 @@ describe("FeaturesPanel hero layout", () => {
     expect(html).toMatch(/class="[^"]*items-center[^"]*lg:items-start[^"]*"[^>]*data-testid="hero-badges"/);
   });
 
-  it("renders the homepage badges on one row in order, with the Docs shield and one DOI", () => {
+  it("renders the homepage badges in four README-style rows, with the Docs shield and one DOI", () => {
     const row = html.slice(html.indexOf('data-testid="readme-badges"'));
 
     expect(row).toContain("badge/Docs-blue");
@@ -391,6 +444,10 @@ describe("FeaturesPanel hero layout", () => {
     expect(row).toContain('href="https://debate-ai.com/api"');
     expect(row.match(/zenodo\.org\/badge/g)).toHaveLength(1);
     expect(row).toContain('href="https://d.ebate.app/journal"');
+    // Stacked rows: container is flex-col so each README-style row sits under the last.
+    expect(html).toMatch(
+      /<div class="[^"]*flex-col[^"]*items-center[^"]*gap-1\.5[^"]*"[^>]*data-testid="readme-badges"/,
+    );
 
     let cursor = 0;
     for (const badge of HOMEPAGE_BADGE_ROWS.flat()) {
@@ -399,7 +456,7 @@ describe("FeaturesPanel hero layout", () => {
       cursor = at + 1;
     }
 
-    expect(HOMEPAGE_BADGE_ROWS).toHaveLength(1);
+    expect(HOMEPAGE_BADGE_ROWS).toHaveLength(4);
     expect(HOMEPAGE_BADGE_ROWS.map((badges) => badges.map((badge) => badge.alt))).toEqual([
       [
         "Website",
@@ -409,17 +466,23 @@ describe("FeaturesPanel hero layout", () => {
         "Documentation",
         "API",
         "YouTube",
+      ],
+      [
         "Production uptime",
         "Ask DeepWiki",
         "CI status",
         "Contributors",
         "Open Pull Requests",
         "Join Discord",
-        "100k lines",
+      ],
+      [
+        "200k lines",
         "Coverage",
         "GitHub last commit",
         "Commit activity",
         "GitHub commits",
+      ],
+      [
         "PRs Welcome",
         "Deploy to Cloudflare Workers",
         "Claude",
@@ -519,6 +582,13 @@ describe("FeaturesPanel downloads", () => {
     expect(html).toContain("play.google.com/store/apps/details?id=com.debate.ai");
   });
 
+  it("leaves store badges un-highlighted on SSR where the OS is unknown", () => {
+    // autoHighlight is on every DownloadAppButton; with no matching OS the golden
+    // glow classes stay off so the static homepage markup stays quiet.
+    const downloads = html.slice(html.indexOf('data-testid="desktop-downloads"'), html.indexOf('data-testid="hero-badges"'));
+    expect(downloads).not.toContain("ring-yellow-400");
+  });
+
   it("links every desktop installer from the v1.0.0 release", () => {
     for (const platform of ["windows", "macos", "linux", "ios"]) {
       expect(html).toContain(`data-testid="desktop-download-${platform}"`);
@@ -554,7 +624,7 @@ describe("LatestOutlinesStrip", () => {
     pageCount: 4,
   };
 
-  it("renders a linked tile per file with its format, topic and stats", () => {
+  it("renders a linked tile per file with its format chip and title", () => {
     const html = renderToStaticMarkup(
       <LatestOutlinesStrip files={[base, { ...base, id: 2, topicName: null, formatLabel: "LD", topicCode: "lda27", href: "/lda27/x" }]} now={now} />,
     );
@@ -563,9 +633,12 @@ describe("LatestOutlinesStrip", () => {
     expect(html).toMatch(/<h2 class="sr-only">\s*Latest outline files\s*<\/h2>/);
     expect(html).toContain('href="/vcx27/aff/warming-1ac"');
     expect(html).toContain('title="Warming 1AC (Health)"');
-    expect(html).toContain("12 cards · 3 days ago");
+    expect(html).toContain("Warming 1AC");
+    expect(html).toContain("Policy");
+    expect(html).toContain("vcx27");
+    expect(html).not.toContain("12 cards · 3 days ago");
+    expect(html).not.toContain("Topic Starters");
     expect(html).toContain('href="/lda27/x"');
-    expect(html).toContain("Topic Starters");
   });
 
   it("describes a file by cards, else pages, and by age", () => {
@@ -594,15 +667,20 @@ describe("LatestFullDebatesStrip", () => {
     neg: { school: "Westwood", team: "GoLe", cardCount: 7 },
   };
 
-  it("renders Aff vs Neg tiles with format chip and age", () => {
-    const html = renderToStaticMarkup(<LatestFullDebatesStrip debates={[debate]} now={now} />);
+  it("renders Aff vs Neg tiles with format chip and title", () => {
+    const withFiat = {
+      ...debate,
+      href: "/debate?affDoc=10&negDoc=20&style=policy&title=Walter%20Payton%20BeRo%20vs%20Westwood%20GoLe",
+    };
+    const html = renderToStaticMarkup(<LatestFullDebatesStrip debates={[withFiat]} now={now} />);
     expect(html).toContain('data-testid="latest-full-debates"');
     expect(html).toContain('aria-label="Latest full debates"');
-    expect(html).toContain('href="/@walter-payton"');
+    expect(html).toContain('href="/debate?affDoc=10&amp;negDoc=20&amp;style=policy');
     expect(html).toContain("Walter Payton BeRo vs Westwood GoLe");
     expect(html).toContain("HS Policy");
-    expect(html).toContain("Glenbrooks");
-    expect(html).toContain("3 days ago");
+    expect(html).toContain("R1");
+    expect(html).not.toContain("Glenbrooks");
+    expect(html).not.toContain("3 days ago");
   });
 
   it("formats relative ages for full-debate tiles", () => {

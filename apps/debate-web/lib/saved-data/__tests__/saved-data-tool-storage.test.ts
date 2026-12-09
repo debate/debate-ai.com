@@ -1,12 +1,12 @@
 /**
- * @fileoverview Keeps Settings → General "Where each tool saves" honest about
+ * @fileoverview Keeps `resolveToolStorage` / `describeToolStorage` honest about
  * account-backed SQL tables. Every saved-data kind whose tool is in the
  * `/tools` catalog must be described as saved to the account: either a `sql`
  * override or a synced tool that names the table in `TOOL_SQL_ALONGSIDE`.
  * Before this, Practice vs AI, the Reason Editor and AI Judge Decision read
  * "kept on this device otherwise" although their main items are SQL rows
  * linked to the user. Flows and rounds (`/debate`) have no catalog entry but
- * are listed through `STORAGE_PAGES_OUTSIDE_CATALOG`, so they are checked the
+ * are covered through `STORAGE_PAGES_OUTSIDE_CATALOG`, so they are checked the
  * same way.
  */
 import { describe, expect, it } from "vitest";
@@ -16,8 +16,9 @@ import {
   describeToolStorage,
   resolveToolStorage,
 } from "@debate-ai/webview/lib/tools/tool-storage";
-import { TOOL_SQL_EXPORT_KEYS, toolDataExportHref } from "@debate-ai/webview/lib/tools/tool-data-export";
+import { TOOL_KIND_EXPORT_KEYS, TOOL_SQL_EXPORT_KEYS, toolDataExportHref } from "@debate-ai/webview/lib/tools/tool-data-export";
 import { SAVED_DATA_KINDS, SAVED_SQL_TOOLS } from "../saved-data";
+import { isItemKind } from "../saved-data-items";
 
 const catalogHrefs = new Set([
   ...ALL_TOOLS.map((tool) => tool.href),
@@ -52,18 +53,28 @@ describe("SAVED_DATA_KINDS vs the tool storage map", () => {
 describe("tool header downloads vs SQL-backed tools", () => {
   const path = (href: string) => href.split("?")[0];
   const sqlOwners = [
-    ...SAVED_DATA_KINDS.map((kind) => ({ key: kind.key as string, href: kind.href })),
-    ...SAVED_SQL_TOOLS.map((tool) => ({ key: tool.key, href: tool.href })),
+    ...SAVED_DATA_KINDS.map((kind) => ({ key: kind.key as string, href: kind.href, link: `/api/settings/saved-data?export=kind&kind=${kind.key}` })),
+    ...SAVED_SQL_TOOLS.map((tool) => ({ key: tool.key, href: tool.href, link: `/api/settings/saved-data?export=sql&key=${tool.key}` })),
   ];
 
-  it.each(sqlOwners.map((owner) => [owner.key, owner.href] as const))(
+  it.each(sqlOwners.map((owner) => [owner.key, owner.href, owner.link] as const))(
     "%s (%s) gets no download that leaves its SQL rows out",
-    (key, href) => {
+    (key, href, ownExport) => {
       const link = toolDataExportHref(href, "Tool");
       if (link === null) return;
-      expect(link, `add ${path(href)} to TOOLS_WITH_UNEXPORTED_SQL`).toBe(`/api/settings/saved-data?export=sql&key=${key}`);
+      expect(link, `add ${path(href)} to TOOLS_WITH_UNEXPORTED_SQL`).toBe(ownExport);
+      // The tool's link is its only SQL list: no other kind or table belongs to the same page.
+      const others = sqlOwners.filter((owner) => owner.key !== key && path(owner.href) === path(href));
+      expect(others.map((owner) => owner.key), `${path(href)} keeps more than ${key}`).toEqual([]);
     },
   );
+
+  it.each(Object.entries(TOOL_KIND_EXPORT_KEYS))("%s exports %s, a saved work kind of that tool", (href, key) => {
+    const kind = SAVED_DATA_KINDS.find((entry) => entry.key === key);
+    expect(kind, `${key} is not in SAVED_DATA_KINDS`).toBeDefined();
+    expect(path(kind!.href)).toBe(href);
+    expect(isItemKind(key), `${key} has no ?export=kind file`).toBe(true);
+  });
 
   it.each(Object.entries(TOOL_SQL_EXPORT_KEYS))("%s exports %s, a More saved work table of that tool", (href, key) => {
     const tool = SAVED_SQL_TOOLS.find((entry) => entry.key === key);

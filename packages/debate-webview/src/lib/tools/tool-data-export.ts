@@ -13,7 +13,10 @@
  * - a synced tool → `?export=tool&collection=<key>` once per collection it
  *   owns, plus `&name=<tool>` for the file name;
  * - a SQL tool whose items are a single "More saved work" table, listed in
- *   {@link TOOL_SQL_EXPORT_KEYS} → `?export=sql&key=<key>`.
+ *   {@link TOOL_SQL_EXPORT_KEYS} → `?export=sql&key=<key>`;
+ * - a SQL tool whose items are a single work kind (Word Count's rounds,
+ *   Speech Documents' sent speeches), listed in {@link TOOL_KIND_EXPORT_KEYS}
+ *   → `?export=kind&kind=<kind>`.
  *
  * Tools that also keep data in an SQL table the link can't add get none: the
  * main items of a `TOOL_SQL_ALONGSIDE` tool (Reason Editor documents, practice
@@ -38,6 +41,17 @@ export const SAVED_DATA_EXPORT_PATH = "/api/settings/saved-data"
  */
 export const TOOL_SQL_EXPORT_KEYS: Readonly<Record<string, string>> = {
   "/coaching/standings": "tournamentResults",
+}
+
+/**
+ * SQL tools whose saved items are exactly one work kind (`ITEM_KINDS` in the
+ * app's `saved-data-items.ts`), keyed by exact path; the value is that kind.
+ * The app's `saved-data-tool-storage.test.ts` checks each kind is a
+ * `SAVED_DATA_KINDS` entry for the same tool.
+ */
+export const TOOL_KIND_EXPORT_KEYS: Readonly<Record<string, string>> = {
+  "/word-count": "wordCountRounds",
+  "/speech-documents": "speeches",
 }
 
 /**
@@ -81,7 +95,9 @@ export function toolDataExportHref(href: string, name?: string): string | null {
   if (!storage) return null
   if (storage.kind === "sql") {
     const key = TOOL_SQL_EXPORT_KEYS[target]
-    return key ? `${SAVED_DATA_EXPORT_PATH}?export=sql&key=${encodeURIComponent(key)}` : null
+    if (key) return `${SAVED_DATA_EXPORT_PATH}?export=sql&key=${encodeURIComponent(key)}`
+    const kind = TOOL_KIND_EXPORT_KEYS[target]
+    return kind ? `${SAVED_DATA_EXPORT_PATH}?export=kind&kind=${encodeURIComponent(kind)}` : null
   }
   if (storage.kind !== "synced" || storage.sql || storage.collections.length === 0) return null
   if (TOOLS_WITH_UNEXPORTED_SQL.includes(target) || excludedCollection().has(storage.collections[0])) return null

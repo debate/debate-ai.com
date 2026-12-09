@@ -83,15 +83,22 @@ async function selectAndRelease(node: Node, start: number, end: number) {
 }
 
 describe("Marks menu", () => {
+  it("anchors the open panel to the right so it opens left into the viewport", () => {
+    click(trigger())
+    const menu = toolbar.querySelector('[role="menu"]')!
+    expect(menu.className).toContain("right-0")
+    expect(menu.className).not.toContain("left-0")
+  })
+
   it("lists Show annotations first, then the auto modes, Summary tag and Minimize unread", () => {
     click(trigger())
     const labels = Array.from(toolbar.querySelectorAll('[role="menuitemcheckbox"] span:first-of-type')).map((el) => el.textContent)
     expect(labels).toEqual([
       "Show annotations",
-      "Auto underline",
-      "Auto highlight",
-      "Auto lowlight",
-      "Auto emphasize words",
+      "Underline",
+      "Highlight",
+      "Lowlight",
+      "Emphasize words",
       "Summary tag",
       "Minimize unread",
     ])
@@ -283,7 +290,7 @@ describe("Minimize unread", () => {
 
   it("stays on while marks are added, and is switched off by Reset and Remove all marks", async () => {
     click(item("Minimize unread"))
-    click(item("Auto highlight"))
+    click(item("Highlight"))
     await selectAndRelease(page.querySelector("#p")!.firstChild!, 4, 8)
     expect(page.querySelector("mark.reader-highlight")?.textContent).toBe("plan")
     expect(html.getAttribute("data-debate-minimize-unread")).toBe("on")
@@ -322,10 +329,10 @@ describe("Minimize unread", () => {
     const restores = (el: Element) => el.matches(inner(restore))
     expect(restores(page.querySelector("mark.debate-hl")!)).toBe(true)
     for (const [label, selector] of [
-      ["Auto underline", "u.reader-underline"],
-      ["Auto highlight", "mark.reader-highlight"],
-      ["Auto lowlight", "mark.reader-highlight-short"],
-      ["Auto emphasize words", "strong.reader-emphasis"],
+      ["Underline", "u.reader-underline"],
+      ["Highlight", "mark.reader-highlight"],
+      ["Lowlight", "mark.reader-highlight-short"],
+      ["Emphasize words", "strong.reader-emphasis"],
     ] as const) {
       click(item(label))
       await selectAndRelease(page.querySelector("#p")!.firstChild!, 4, 8)
@@ -352,10 +359,10 @@ describe("Auto modes in the Marks menu", () => {
   })
 
   it("highlights a selection at once, and unhighlights it when selected again", async () => {
-    click(item("Auto highlight"))
-    expect(item("Auto highlight").getAttribute("aria-checked")).toBe("true")
+    click(item("Highlight"))
+    expect(item("Highlight").getAttribute("aria-checked")).toBe("true")
     expect(html.getAttribute("data-debate-auto-highlight")).toBe("on")
-    expect(trigger().textContent).toContain("Auto highlight")
+    expect(trigger().textContent).toContain("Highlight")
 
     await selectAndRelease(page.querySelector("#p")!.firstChild!, 4, 8)
     expect(page.querySelector("mark.reader-highlight")?.textContent).toBe("plan")
@@ -367,7 +374,7 @@ describe("Auto modes in the Marks menu", () => {
   })
 
   it("takes the underline off an authored mark but keeps its highlight", async () => {
-    click(item("Auto underline"))
+    click(item("Underline"))
     await selectAndRelease(page.querySelector("mark.debate-hl")!.firstChild!, 0, 6)
     const off = page.querySelector("mark.debate-hl--no-underline")
     expect(off?.textContent).toBe("solves")
@@ -377,24 +384,24 @@ describe("Auto modes in the Marks menu", () => {
   it("turning a mode on shows annotations again", () => {
     click(item("Show annotations"))
     expect(html.getAttribute("data-debate-highlights")).toBe("off")
-    click(item("Auto highlight"))
+    click(item("Highlight"))
     expect(html.getAttribute("data-debate-annotations")).toBe("on")
     expect(html.getAttribute("data-debate-highlights")).toBe("on")
     expect(item("Show annotations").getAttribute("aria-checked")).toBe("true")
   })
 
   it("long and short auto highlighting are either-or, long by default", () => {
-    click(item("Auto highlight"))
-    click(item("Auto lowlight"))
+    click(item("Highlight"))
+    click(item("Lowlight"))
     expect(html.getAttribute("data-debate-auto-short-highlight")).toBe("on")
     expect(html.getAttribute("data-debate-auto-highlight")).toBe("off")
-    click(item("Auto underline"))
+    click(item("Underline"))
     expect(html.getAttribute("data-debate-auto-underline")).toBe("on")
     expect(html.getAttribute("data-debate-auto-short-highlight")).toBe("on")
   })
 
   it("emphasizes a selection with a bold box, and Reset drops it", async () => {
-    click(item("Auto emphasize words"))
+    click(item("Emphasize words"))
     expect(html.getAttribute("data-debate-auto-emphasis")).toBe("on")
     await selectAndRelease(page.querySelector("#p")!.firstChild!, 4, 8)
     expect(page.querySelector("strong.reader-emphasis")?.textContent).toBe("plan")
@@ -404,7 +411,7 @@ describe("Auto modes in the Marks menu", () => {
   })
 
   it("short-highlights a selection over the page's highlight, and Reset drops it", async () => {
-    click(item("Auto lowlight"))
+    click(item("Lowlight"))
     await selectAndRelease(page.querySelector("mark.debate-hl")!.firstChild!, 0, 6)
     expect(page.querySelector("mark.debate-hl mark.reader-highlight-short")?.textContent).toBe("solves")
     click(item("Reset to default highlighting"))
@@ -424,7 +431,7 @@ describe("Undo mark", () => {
     click(trigger())
     expect(item("Undo mark").hasAttribute("disabled")).toBe(true)
     expect(item("Redo mark").hasAttribute("disabled")).toBe(true)
-    click(item("Auto emphasize words"))
+    click(item("Emphasize words"))
     await selectAndRelease(page.querySelector("#p")!.firstChild!, 4, 8)
     expect(page.querySelector("strong.reader-emphasis")?.textContent).toBe("plan")
 
@@ -462,7 +469,7 @@ describe("Undo mark", () => {
   })
 
   it("keeps at least the last 30 changes", async () => {
-    click(item("Auto highlight"))
+    click(item("Highlight"))
     const text = () => page.querySelector("#p")!
     for (let i = 0; i < 35; i++) {
       const walker = document.createTreeWalker(text(), NodeFilter.SHOW_TEXT)
@@ -504,7 +511,7 @@ describe("Summary tag", () => {
     expect(item("Summary tag").getAttribute("aria-checked")).toBe("true")
     expect(html.getAttribute("data-debate-auto-summary-tag")).toBe("on")
     expect(trigger().textContent).toContain("Summary tag")
-    click(item("Auto highlight"))
+    click(item("Highlight"))
     expect(html.getAttribute("data-debate-auto-summary-tag")).toBe("off")
     click(item("Summary tag"))
     expect(html.getAttribute("data-debate-auto-highlight")).toBe("off")
@@ -673,27 +680,27 @@ describe("Summary tag", () => {
 
 describe("Auto highlight swoosh", () => {
   it("plays when the pen cursor first appears", () => {
-    click(item("Auto highlight"))
+    click(item("Highlight"))
     expect(swoosh).toHaveBeenCalledTimes(1)
   })
 
   it("stays quiet when the pen is already there, when turning a mode off, and for the pencil", () => {
-    click(item("Auto highlight"))
+    click(item("Highlight"))
     swoosh.mockClear()
-    click(item("Auto lowlight"))
-    click(item("Auto lowlight"))
+    click(item("Lowlight"))
+    click(item("Lowlight"))
     expect(swoosh).not.toHaveBeenCalled()
-    click(item("Auto emphasize words"))
+    click(item("Emphasize words"))
     expect(swoosh).not.toHaveBeenCalled()
-    click(item("Auto emphasize words"))
-    click(item("Auto underline"))
+    click(item("Emphasize words"))
+    click(item("Underline"))
     expect(swoosh).not.toHaveBeenCalled()
   })
 
   it("plays again after the pen was put away", () => {
-    click(item("Auto highlight"))
-    click(item("Auto highlight"))
-    click(item("Auto highlight"))
+    click(item("Highlight"))
+    click(item("Highlight"))
+    click(item("Highlight"))
     expect(swoosh).toHaveBeenCalledTimes(2)
   })
 
@@ -749,15 +756,15 @@ describe("Auto mode cursors", () => {
   it("is a pen for auto highlight and lowlight, animated at the .ani's rate", () => {
     vi.useFakeTimers()
     expect(cursor()).toBeNull()
-    click(item("Auto highlight"))
+    click(item("Highlight"))
     expect([cursor(), frame()]).toEqual(["pen", "0"])
     act(() => vi.advanceTimersByTime(67))
     expect(frame()).toBe("1")
     act(() => vi.advanceTimersByTime(67 * 3))
     expect(frame()).toBe("0")
-    click(item("Auto lowlight"))
+    click(item("Lowlight"))
     expect(cursor()).toBe("pen")
-    click(item("Auto lowlight"))
+    click(item("Lowlight"))
     expect([cursor(), frame()]).toEqual([null, null])
     act(() => vi.advanceTimersByTime(500))
     expect(frame()).toBeNull()
@@ -765,7 +772,7 @@ describe("Auto mode cursors", () => {
 
   it("is a pencil for auto underline, which wins over the pen and keeps the file's frame lengths", () => {
     vi.useFakeTimers()
-    click(item("Auto underline"))
+    click(item("Underline"))
     expect([cursor(), frame()]).toEqual(["pencil", "0"])
     act(() => vi.advanceTimersByTime(50))
     expect(frame()).toBe("1")
@@ -775,18 +782,18 @@ describe("Auto mode cursors", () => {
     expect(frame()).toBe("9")
     act(() => vi.advanceTimersByTime(1))
     expect(frame()).toBe("10")
-    click(item("Auto highlight"))
+    click(item("Highlight"))
     expect(cursor()).toBe("pencil")
-    click(item("Auto underline"))
+    click(item("Underline"))
     expect(cursor()).toBe("pen")
-    click(item("Auto highlight"))
+    click(item("Highlight"))
     expect(cursor()).toBeNull()
   })
 
   it("auto emphasize alone keeps the normal cursor, and unmounting clears it", () => {
-    click(item("Auto emphasize words"))
+    click(item("Emphasize words"))
     expect(cursor()).toBeNull()
-    click(item("Auto underline"))
+    click(item("Underline"))
     expect(cursor()).toBe("pencil")
     act(() => root.unmount())
     expect(cursor()).toBeNull()
@@ -816,10 +823,10 @@ describe("Marks reading hotkeys", () => {
 
   it("lists the shortcut next to each auto mode, Minimize, AI, Reset and Remove", () => {
     click(trigger())
-    expect(item("Auto underline").querySelector("kbd")?.textContent).toBe("Alt Shift U")
-    expect(item("Auto highlight").querySelector("kbd")?.textContent).toBe("Alt Shift H")
-    expect(item("Auto lowlight").querySelector("kbd")?.textContent).toBe("Alt Shift S")
-    expect(item("Auto emphasize words").querySelector("kbd")?.textContent).toBe("Alt Shift E")
+    expect(item("Underline").querySelector("kbd")?.textContent).toBe("Alt Shift U")
+    expect(item("Highlight").querySelector("kbd")?.textContent).toBe("Alt Shift H")
+    expect(item("Lowlight").querySelector("kbd")?.textContent).toBe("Alt Shift S")
+    expect(item("Emphasize words").querySelector("kbd")?.textContent).toBe("Alt Shift E")
     expect(item("Minimize unread").querySelector("kbd")?.textContent).toBe("Ctrl/⌘ 8")
     expect(item("AI highlight & underline").querySelector("kbd")?.textContent).toBe("Alt Shift G")
     expect(item("Reset to default highlighting").querySelector("kbd")?.textContent).toBe("Alt Shift D")
@@ -827,11 +834,11 @@ describe("Marks reading hotkeys", () => {
     expect(trigger().getAttribute("title")).toContain("Alt Shift M")
   })
 
-  it("toggles Auto underline with Alt+Shift+U and opens the menu with Alt+Shift+M", () => {
+  it("toggles Underline with Alt+Shift+U and opens the menu with Alt+Shift+M", () => {
     expect(html.getAttribute("data-debate-auto-underline")).not.toBe("on")
     key({ key: "u", altKey: true, shiftKey: true })
     expect(html.getAttribute("data-debate-auto-underline")).toBe("on")
-    expect(trigger().textContent).toContain("Auto underline")
+    expect(trigger().textContent).toContain("Underline")
     key({ key: "u", altKey: true, shiftKey: true })
     expect(html.getAttribute("data-debate-auto-underline")).not.toBe("on")
 

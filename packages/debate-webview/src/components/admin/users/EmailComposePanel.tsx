@@ -4,14 +4,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   EMAIL_PROVIDER_LABELS,
   adminEmailApi,
+  fetchCloudflareEmailStatus,
+  sendCloudflareEmailProbe,
   sendInBatches,
   tally,
   type BatchResponse,
+  type CloudflareEmailStatus,
   type EmailProvider,
   type SendResult,
 } from "../../../lib/admin/email-campaign";
 import { CURRENT_CUSTOMERS_LIST_ID } from "../../../lib/admin/email-customers";
 import { cn } from "../../../ui/lib/utils";
+import { Badge } from "../../../ui/primitives/badge";
 import { Button } from "../../../ui/primitives/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../../ui/primitives/card";
 import { Input } from "../../../ui/primitives/input";
@@ -58,20 +62,212 @@ const DEFAULT_PREMADES: PremadeTemplate[] = [
   {
     id: "welcome-digest",
     name: "Welcome + digest",
-    description: "Welcome tools plus tip rounds and top files from the weekly digest.",
+    description: "Welcome tools plus tip rounds and top files from the monthly digest.",
   },
 ];
 
+type CloudflareDebugState =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "ready"; connection: CloudflareEmailStatus }
+  | { status: "error"; message: string };
+
+function StepBadge({ status }: { status: CloudflareEmailStatus["steps"][number]["status"] }) {
+  if (status === "ok") return <Badge variant="secondary">Done</Badge>;
+  if (status === "missing") return <Badge variant="destructive">Missing</Badge>;
+  if (status === "failed") return <Badge variant="destructive">Failed</Badge>;
+  if (status === "unknown") return <Badge variant="outline">Not tested</Badge>;
+  return <Badge variant="outline">Manual</Badge>;
+}
+
+/**
+ * Live checklist for the Cloudflare Worker email provider: binding presence,
+ * From address, domain readiness, and a one-off test send through EMAIL.send.
+ */
+function CloudflareEmailDebug({
+  onBindingChange,
+}: {
+  /** Called after a retest so the provider dropdown can refresh `ready`. */
+  onBindingChange?: () => void;
+}) {
+  const [state, setState] = useState<CloudflareDebugState>({ status: "idle" });
+  const [attempt, setAttempt] = useState(0);
+  const [probing, setProbing] = useState(false);
+  const [probeMessage, setProbeMessage] = useState<string | null>(null);
+  const [probeFix, setProbeFix] = useState<string | null>(null);
+  const [probeDocsUrl, setProbeDocsUrl] = useState<string | null>(null);
+  const latest = useRef(0);
+
+  useEffect(() => {
+    const request = ++latest.current;
+    const controller = new AbortController();
+    setState({ status: "loading" });
+    setProbeMessage(null);
+    setProbeFix(null);
+    setProbeDocsUrl(null);
+    fetchCloudflareEmailStatus(controller.signal).then(
+      (connection) => {
+        if (request === latest.current) setState({ status: "ready", connection });
+      },
+      (error: unknown) => {
+        if (request !== latest.current) return;
+        setState({
+          status: "error",
+          message: error instanceof Error ? error.message : "Failed to check the Cloudflare email binding",
+        });
+      },
+    );
+    return () => controller.abort();
+  }, [attempt]);
+
+  const retest = () => {
+    setAttempt((count) => count + 1);
+    onBindingChange?.();
+  };
+
+  const sendProbe = async () => {
+    setProbing(true);
+    setProbeMessage(null);
+    setProbeFix(null);
+    setProbeDocsUrl(null);
+    try {
+      const result = await sendCloudflareEmailProbe();
+      setProbeMessage(
+        result.messageId
+          ? `Sent a test to ${result.to} (messageId ${result.messageId}).`
+          : `Sent a test to ${result.to}.`,
+      );
+      if (result.steps?.length) {
+        setState((current) =>
+          current.status === "ready" ? { status: "ready", connection: { ...current.connection, steps: result.steps, ready: true } } : current,
+        );
+      }
+      onBindingChange?.();
+    } catch (error) {
+      const failed = error as Error & {
+        fix?: string;
+        docsUrl?: string;
+        steps?: CloudflareEmailStatus["steps"];
+        code?: string;
+      };
+      setProbeMessage(failed instanceof Error ? failed.message : "The Cloudflare test send failed.");
+      setProbeFix(typeof failed.fix === "string" ? failed.fix : null);
+      setProbeDocsUrl(typeof failed.docsUrl === "string" ? failed.docsUrl : null);
+      if (failed.steps?.length) {
+        setState((current) =>
+          current.status === "ready" ? { status: "ready", connection: { ...current.connection, steps: failed.steps! } } : current,
+        );
+      }
+    } finally {
+      setProbing(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-3 rounded-md border border-dashed p-4 text-sm" aria-live="polite">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-foreground font-medium">Cloudflare email setup</p>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" type="button" onClick={retest} disabled={state.status === "loading"}>
+            {state.status === "loading" ? "Checking…" : "Retest binding"}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            type="button"
+            onClick={sendProbe}
+            disabled={probing || state.status !== "ready" || !state.connection.ready}
+          >
+            {probing ? "Sending…" : "Send test to me"}
+          </Button>
+        </div>
+      </div>
+
+      {state.status === "loading" && <p className="text-muted-foreground">Checking the Worker&apos;s EMAIL send_email binding…</p>}
+      {state.status === "error" && (
+        <p className="text-destructive" role="alert">
+          {state.message}
+        </p>
+      )}
+      {state.status === "ready" && (
+        <>
+          {!state.connection.ready && (
+            <p className="text-destructive" role="alert">
+              The Cloudflare provider needs the Worker&apos;s EMAIL send_email binding (see wrangler.jsonc).
+            </p>
+          )}
+          <ul className="flex flex-col gap-2">
+            <li className="flex flex-wrap items-center gap-2">
+              <code>{state.connection.binding.name}</code> send_email binding
+              {state.connection.binding.status === "bound" ? (
+                <Badge variant="secondary">Bound</Badge>
+              ) : state.connection.binding.status === "invalid" ? (
+                <Badge variant="destructive">Invalid</Badge>
+              ) : (
+                <Badge variant="destructive">Missing</Badge>
+              )}
+            </li>
+            <li className="flex flex-wrap items-center gap-2">
+              <span>From</span>
+              <Badge variant="outline">{state.connection.from.display}</Badge>
+              <span className="text-muted-foreground text-xs">domain {state.connection.from.domain}</span>
+            </li>
+            {state.connection.steps.map((step) => (
+              <li key={step.id} className="flex flex-col gap-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span>{step.label}</span>
+                  <StepBadge status={step.status} />
+                </div>
+                <p className="text-muted-foreground text-xs">{step.detail}</p>
+                {step.status !== "ok" && step.fix && <p className="text-xs">{step.fix}</p>}
+                {step.status !== "ok" && step.docsUrl && (
+                  <a className="text-xs underline" href={step.docsUrl} target="_blank" rel="noreferrer">
+                    Open setup docs
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className="text-muted-foreground text-xs">{state.connection.workerHint}</p>
+          <p className="text-muted-foreground text-xs">
+            Dashboard:{" "}
+            <a className="underline" href={state.connection.dashboard.emailSending} target="_blank" rel="noreferrer">
+              Email Sending
+            </a>
+            {" · "}
+            <a className="underline" href={state.connection.dashboard.destinationAddresses} target="_blank" rel="noreferrer">
+              Destination addresses
+            </a>
+          </p>
+        </>
+      )}
+      {probeMessage && (
+        <div className="flex flex-col gap-1">
+          <p className={probeFix ? "text-destructive text-sm" : "text-muted-foreground text-sm"} role={probeFix ? "alert" : undefined}>
+            {probeMessage}
+          </p>
+          {probeFix && <p className="text-sm">{probeFix}</p>}
+          {probeDocsUrl && (
+            <a className="text-xs underline" href={probeDocsUrl} target="_blank" rel="noreferrer">
+              Open fix docs
+            </a>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /**
  * Compose and send: write and save a template (subject and body, starting from
- * the Welcome email if you like, with a preview), or pick a premade Welcome /
- * Welcome + digest template, then pick a saved list and a provider. Sending
- * asks for confirmation with the recipient count, goes out in batches with
- * progress, and ends with each address's result.
+ * Welcome or Welcome + digest if you like, with a preview), or pick a premade
+ * Welcome / Welcome + digest template, then pick a saved list and a provider.
+ * Sending asks for confirmation with the recipient count, goes out in batches
+ * with progress, and ends with each address's result.
  */
 export function EmailComposePanel() {
   const [templates, setTemplates] = useState<SavedTemplate[]>([]);
-  const [starter, setStarter] = useState<Starter | null>(null);
+  const [starters, setStarters] = useState<Starter[]>([]);
   const [premades, setPremades] = useState<PremadeTemplate[]>(DEFAULT_PREMADES);
   const [lists, setLists] = useState<EmailListSummary[]>([]);
   const [providers, setProviders] = useState<ProviderInfo | null>(null);
@@ -108,18 +304,30 @@ export function EmailComposePanel() {
 
   const load = useCallback(async () => {
     const [templateData, listData, campaignData] = await Promise.all([
-      adminEmailApi<{ templates: SavedTemplate[]; starter: Starter }>("/api/admin/emails/templates"),
+      adminEmailApi<{ templates: SavedTemplate[]; starter?: Starter; starters?: Starter[] }>("/api/admin/emails/templates"),
       adminEmailApi<{ lists: EmailListSummary[] }>("/api/admin/emails/lists"),
       adminEmailApi<{ providers: ProviderInfo; premades?: PremadeTemplate[] }>("/api/admin/emails/campaign"),
     ]);
     setTemplates(templateData.templates);
-    setStarter(templateData.starter);
+    setStarters(
+      templateData.starters?.length
+        ? templateData.starters
+        : templateData.starter
+          ? [templateData.starter]
+          : [],
+    );
     if (campaignData.premades?.length) setPremades(campaignData.premades);
     setLists(listData.lists);
     setProviders(campaignData.providers);
     setProvider((current) =>
       campaignData.providers[current].ready ? current : campaignData.providers.resend.ready ? "resend" : campaignData.providers.cloudflare.ready ? "cloudflare" : current,
     );
+  }, []);
+
+  /** Refresh provider readiness without switching the selected provider (used by the Cloudflare debug checklist). */
+  const refreshProviders = useCallback(async () => {
+    const campaignData = await adminEmailApi<{ providers: ProviderInfo }>("/api/admin/emails/campaign");
+    setProviders(campaignData.providers);
   }, []);
 
   useEffect(() => {
@@ -182,10 +390,9 @@ export function EmailComposePanel() {
     }
   };
 
-  const startFromWelcome = () => {
-    if (!starter) return;
+  const startFrom = (starter: Starter) => {
     open(null);
-    setName("Welcome (copy)");
+    setName(`${starter.name} (copy)`);
     setSubject(starter.subject);
     setBody(starter.body);
   };
@@ -308,9 +515,16 @@ export function EmailComposePanel() {
           <Button size="sm" variant="outline" onClick={() => open(null)}>
             New template
           </Button>
-          <Button size="sm" variant="outline" onClick={startFromWelcome} disabled={!starter}>
-            Start from Welcome email
-          </Button>
+          {starters.map((starter) => (
+            <Button
+              key={starter.name}
+              size="sm"
+              variant="outline"
+              onClick={() => startFrom(starter)}
+            >
+              Start from {starter.name} email
+            </Button>
+          ))}
           {templates.length === 0 && <p className="text-muted-foreground text-sm">No saved templates yet.</p>}
           {templates.map((template) => (
             <button
@@ -458,12 +672,11 @@ export function EmailComposePanel() {
           {selectedPremade && (
             <p className="text-muted-foreground text-sm">{selectedPremade.description}</p>
           )}
-          {providers && !providerReady && (
-            <p className="text-muted-foreground text-sm">
-              {provider === "resend"
-                ? "Resend needs the RESEND_API_KEY secret."
-                : "The Cloudflare provider needs the Worker's EMAIL send_email binding (see wrangler.jsonc)."}
-            </p>
+          {providers && !providerReady && provider === "resend" && (
+            <p className="text-muted-foreground text-sm">Resend needs the RESEND_API_KEY secret.</p>
+          )}
+          {provider === "cloudflare" && (
+            <CloudflareEmailDebug onBindingChange={() => void refreshProviders().catch(() => undefined)} />
           )}
           {selected && dirty && <p className="text-muted-foreground text-sm">Save your changes to the template before sending.</p>}
 

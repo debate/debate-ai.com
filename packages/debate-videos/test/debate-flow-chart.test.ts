@@ -12,17 +12,37 @@ import {
   flowChartOutline,
   flowChartOutlines,
   flowChartSpeechColumns,
+  flowNodeRevealSeconds,
   parseFlowChartResponse,
   speechColumnOf,
+  speechFlowWindowEnd,
   speechShade,
+  sliceFlowChartAtTime,
   speechesToSummarize,
+  type DebateFlowChart,
 } from "../src/lib/debate-flow-chart";
 import type { RoundSpeech, SpeechSide } from "../src/lib/round-speeches";
 import { columnPositions, wrapLabel } from "../src/components/videos/watch/flow-chart/DebateFlowChartGraph";
 import { requestSpeechSummary, withAiRetries, SpeechAiError } from "../src/lib/speech-ai-client";
 
-function speech(key: string, side: SpeechSide, transcript = "words", isSpeech = true): RoundSpeech {
-  return { key, label: key, heading: key, side, isSpeech, startSeconds: null, parts: transcript ? { transcript } : {} };
+function speech(
+  key: string,
+  side: SpeechSide,
+  transcript = "words",
+  isSpeech = true,
+  startSeconds: number | null = null,
+  endSeconds: number | null = null,
+): RoundSpeech {
+  return {
+    key,
+    label: key,
+    heading: key,
+    side,
+    isSpeech,
+    startSeconds,
+    ...(endSeconds != null ? { endSeconds } : {}),
+    parts: transcript ? { transcript } : {},
+  };
 }
 
 const round = [
@@ -260,5 +280,58 @@ describe("AI retries", () => {
     vi.stubGlobal("fetch", limited);
     await expect(requestSpeechSummary({ heading: "1NR", side: "neg", transcript: "w" })).rejects.toThrow("Daily limit");
     expect(limited).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("live flow reveal timing", () => {
+  const timedRound: RoundSpeech[] = [
+    speech("1AC", "aff", "words", true, 0, 60),
+    speech("2AC", "aff", "words", true, 120, 240),
+  ];
+
+  const chart: DebateFlowChart = {
+    summary: "Came down to the addon.",
+    nodes: [
+      { id: "a1", side: "aff", label: "Adv 1", explanation: "Jobs.", speech: "1AC" },
+      { id: "a1w", side: "aff", label: "Smith 24", explanation: "1M jobs.", parent: "a1", speech: "1AC" },
+      { id: "a2", side: "aff", label: "2AC addon", explanation: "Solvency push.", speech: "2AC" },
+      { id: "a2w", side: "aff", label: "Uniqueness", explanation: "Status quo fails.", parent: "a2", speech: "2AC" },
+    ],
+    links: [{ source: "a2", target: "a1", kind: "extends", label: "extends adv" }],
+  };
+
+  it("ends a speech's window at its own end or the next start", () => {
+    expect(speechFlowWindowEnd(timedRound, 0)).toBe(60);
+    expect(speechFlowWindowEnd(timedRound, 1)).toBe(240);
+    expect(speechFlowWindowEnd([speech("1AC", "aff", "w", true, 10)], 0)).toBe(370);
+  });
+
+  it("spreads a speech's arguments across its timed window", () => {
+    const reveal = flowNodeRevealSeconds(chart, timedRound);
+    // Midpoint of the only 1AC main bubble.
+    expect(reveal.get("a1")).toBe(30);
+    // Child trails the parent.
+    expect(reveal.get("a1w")).toBeGreaterThan(reveal.get("a1") as number);
+    // 2AC addon lands in the middle of 2:00–4:00.
+    expect(reveal.get("a2")).toBe(180);
+  });
+
+  it("reveals the 2AC addon only once the video reaches its speech time", () => {
+    expect(sliceFlowChartAtTime(chart, timedRound, 40).nodes.map((n) => n.id)).toEqual(["a1", "a1w"]);
+    expect(sliceFlowChartAtTime(chart, timedRound, 40).summary).toBeUndefined();
+    expect(sliceFlowChartAtTime(chart, timedRound, 40).links).toEqual([]);
+
+    const at2ac = sliceFlowChartAtTime(chart, timedRound, 185);
+    expect(at2ac.nodes.map((n) => n.id)).toContain("a2");
+    expect(at2ac.links).toEqual([{ source: "a2", target: "a1", kind: "extends", label: "extends adv" }]);
+
+    const done = sliceFlowChartAtTime(chart, timedRound, 400);
+    expect(done.nodes).toHaveLength(4);
+    expect(done.summary).toBe("Came down to the addon.");
+  });
+
+  it("shows the full chart when no speech is timed", () => {
+    const untimed = [speech("1AC", "aff"), speech("2AC", "aff")];
+    expect(sliceFlowChartAtTime(chart, untimed, 0).nodes).toHaveLength(4);
   });
 });

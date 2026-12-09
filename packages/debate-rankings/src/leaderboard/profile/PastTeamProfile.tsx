@@ -20,6 +20,7 @@ import {
   COLLEGE_HISTORY_LAST_YEAR,
   collegeHistorySourceUrl,
   formatCollegeHistoryRating,
+  formatSiteRating,
   loadCollegeHistory,
   teamDisplayParts,
   type CollegeHistoryEntry,
@@ -132,14 +133,12 @@ function SeasonsTable({ team }: { team: PastTeamProfile }) {
             {team.seasons.map(({ season, entry }) => (
               <TableRow key={season}>
                 <TableCell>
-                  <a
+                  <Link
                     href={collegeHistorySourceUrl(season)}
-                    target="_blank"
-                    rel="noreferrer"
                     className="tabular-nums text-primary hover:underline"
                   >
                     {seasonLabel(String(season))}
-                  </a>
+                  </Link>
                 </TableCell>
                 <TableCell>{entry.name}</TableCell>
                 <TableCell className="text-right tabular-nums">#{entry.rank}</TableCell>
@@ -212,6 +211,7 @@ function HighSchoolSeasons({ team }: { team: PastTeamProfile }) {
                 <TableHead>Partners</TableHead>
                 <TableHead>School</TableHead>
                 <TableHead className="text-right">Rank</TableHead>
+                <TableHead className="text-right">Rating</TableHead>
                 <TableHead className="text-right">TOC bids</TableHead>
               </TableRow>
             </TableHeader>
@@ -226,6 +226,7 @@ function HighSchoolSeasons({ team }: { team: PastTeamProfile }) {
                     #{row.rank}
                     <span className="text-muted-foreground"> / {row.fieldSize}</span>
                   </TableCell>
+                  <TableCell className="text-right tabular-nums">{formatSiteRating(row.rating)}</TableCell>
                   <TableCell className="text-right tabular-nums">{row.bids}</TableCell>
                 </TableRow>
               ))}

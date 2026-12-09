@@ -120,6 +120,26 @@ describe('resolveProfile', () => {
     expect(resolveProfile({ ...MINIMAL, sources }, 'mini').defaultSource).toBe('a');
   });
 
+  it('exposes offline.fallback for the splash without listing Offline Mode as a source', () => {
+    const debate = resolveProfile(profileJson('debate-ai'), 'debate-ai', { readWorkflow });
+    expect(debate.sources.map((s: { id: string }) => s.id)).toEqual(['live', 'beta']);
+    expect(debate.sources.some((s: { id: string }) => s.id === 'offline')).toBe(false);
+    expect(debate.offlineFallback).toBe('offline/index.html');
+
+    const splash = generateWrapperFiles(profileJson('debate-ai'), 'debate-ai', { readWorkflow, warn: () => {} })[
+      'dist/splash-config.js'
+    ];
+    expect(splash).toContain('window.__WRAPPER_OFFLINE_FALLBACK__ = "offline/index.html";');
+    expect(splash).not.toContain('"id":"offline"');
+    expect(splash).not.toContain('Offline (built in)');
+  });
+
+  it('rejects an offline.fallback that is not a bundled path', () => {
+    expect(() =>
+      resolveProfile({ ...MINIMAL, offline: { fallback: 'https://evil.test' } }, 'mini'),
+    ).toThrow('"offline.fallback" must be a bundled path');
+  });
+
   it('leaves the desktop bridge off unless the profile sets a port', () => {
     expect(generateWrapperFiles(MINIMAL, 'mini')['src-tauri/src/generated_scheme.rs']).toContain(
       'pub const DESKTOP_BRIDGE_PORT: u16 = 0;',
@@ -198,7 +218,12 @@ describe('remoteCapability', () => {
   it('grants the local-folders commands and event listening, but no broad fs or dialog access', () => {
     const { permissions } = remoteCapability(MINIMAL, 'mini');
     expect(permissions).toEqual(
-      expect.arrayContaining(['allow-local-folders', 'core:event:allow-listen', 'core:event:allow-unlisten']),
+      expect.arrayContaining([
+        'allow-local-folders',
+        'allow-local-folders-list',
+        'core:event:allow-listen',
+        'core:event:allow-unlisten',
+      ]),
     );
     expect(permissions.filter((p: string) => /^(fs|dialog|shell):/.test(p) || p === 'core:event:default')).toEqual([]);
   });

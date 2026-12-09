@@ -12,13 +12,13 @@ const status = (over: Record<string, unknown> = {}) => ({
   lastStatus: null,
   lastRecipientCount: null,
   nextSendAt: "2026-12-08T15:00:00.000Z",
-  schedule: { cron: "0 15 * * TUE", intervalDays: 7 },
+  schedule: { cron: "0 15 1 * *", intervalDays: 30 },
   canSend: true,
   nothingNew: false,
-  since: "2026-11-24T15:00:00.000Z",
-  counts: { files: 2, videos: 3, rounds: 4, drills: 1 },
+  since: "2026-11-01T15:00:00.000Z",
+  counts: { files: 2, rounds: 4 },
   preview: {
-    subject: "What's new on Debate AI: Nov 24 – Dec 1",
+    subject: "What's new on Debate AI: Nov 1 – Dec 1",
     html: "<p>digest html</p>",
     text: "digest plain text",
   },
@@ -36,17 +36,17 @@ afterEach(() => {
 });
 
 describe("DigestPanel", () => {
-  it("shows the weekly schedule as off, the counts, recipients, and the rendered preview", async () => {
+  it("shows the monthly schedule as off, the counts, recipients, and the rendered preview", async () => {
     mockFetch([{ match: "/api/admin/emails/digest", method: "GET", respond: status() }]);
     mount(<DigestPanel />);
     await flush();
     const text = bodyText();
-    expect(text).toContain("Weekly digest");
+    expect(text).toContain("Monthly digest");
     expect(text).toContain("Off");
     expect(text).toContain("Never");
     expect(text).toContain("Paused");
-    expect(text).toContain("2 files, 3 videos, 4 rounds, 1 drills");
-    expect(text).toContain("What's new on Debate AI: Nov 24 – Dec 1");
+    expect(text).toContain("2 files, 4 rounds");
+    expect(text).toContain("What's new on Debate AI: Nov 1 – Dec 1");
     expect(text).toContain("Alex");
     expect(text).toContain("alex@example.com");
     expect(text).toContain("2 selected");

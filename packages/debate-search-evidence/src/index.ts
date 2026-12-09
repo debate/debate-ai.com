@@ -1,6 +1,29 @@
 export { SearchInterface } from "./components/search/SearchInterface";
 export { SearchResultCard } from "./components/search/SearchResultCard";
 export { CardContentViewer } from "./components/card-viewer/CardContentViewer";
+export { CardActionsSidebar } from "./components/card-viewer/CardActionsSidebar";
+export {
+  clearSharedCitesPageTools,
+  getSharedCitesPageTools,
+  registerSharedCitesPageTools,
+  type SharedCitesActionsBreadcrumb,
+  type SharedCitesActionsCard,
+  type SharedCitesActionsContext,
+  type SharedCitesActionsNeighbour,
+  type SharedCitesPageToolsModule,
+} from "./components/card-viewer/shared-cites-page-tools";
+export { CardCopyMenu } from "./components/card-viewer/CardCopyMenu";
+export {
+  CARD_COPY_FORMATS,
+  cardCiteText,
+  cardFullMarkdown,
+  cardHighlightedText,
+  cardHtmlToMarkdown,
+  formatCardCopy,
+  isCardCopyFormat,
+  type CardCopyFormat,
+  type CopyableCard,
+} from "./lib/card-copy-format";
 export { CardStarRating } from "./components/card-viewer/CardStarRating";
 export {
   corpusCardRatingKey,
@@ -142,3 +165,64 @@ export {
   readCardsSearchParams,
   type CardsSearchLink,
 } from "./lib/search-query";
+export {
+  BOOK_HOST_FRAGMENTS,
+  JOURNAL_HOST_FRAGMENTS,
+  KNOWN_OUTLETS,
+  SOURCE_BROWSE_PATH,
+  SOURCE_TYPE_AGGREGATE_SLUGS,
+  buildSourceBrowseHref,
+  classifyCardSource,
+  featuredSourceBrowseLinks,
+  findKnownOutlet,
+  hostFromSourceUrl,
+  isSourceTypeAggregateSlug,
+  normalizeSourceSlug,
+  outletMatchTerms,
+  resolveSourceBrowseTarget,
+  sourceTypeMatchFragments,
+  type CardSourceClassification,
+  type CardSourceType,
+  type KnownOutlet,
+  type SourceBrowseTarget,
+  type SourceTypeAggregateSlug,
+} from "./lib/card-source-browse";
+export {
+  CITE_PATH_PREFIX,
+  authorTokensMatch,
+  buildCiteHref,
+  buildCiteSlug,
+  buildCiteSlugFromCard,
+  citeSlugMatchScore,
+  findBestCiteMatch,
+  firstAuthorLastName,
+  normalizeAuthorToken,
+  parseCiteSlug,
+  readCiteSlugFromPath,
+  syncCitePath,
+  yearTokensMatch,
+  type CiteSlugCard,
+  type CiteSlugParts,
+} from "./lib/cite-slug";
+export {
+  canonicalizeSourceSlug,
+  normalizeSourceSlugToken,
+  resolveSourceSlug,
+  sourceSlugFromHostname,
+  sourceSlugFromLabel,
+  sourceSlugFromUrl,
+  sourceTokensMatch,
+} from "./lib/source-slug";
+export {
+  DEFAULT_DUPLICATE_COSINE_THRESHOLD,
+  bucketNearDuplicateCards,
+  buildCardTextVector,
+  cardDuplicateBlockKey,
+  cardTextCosineSimilarity,
+  mergeDuplicateBucketPage,
+  normalizeCardBodyText,
+  type CardTextVector,
+  type DuplicateBucketAssignment,
+  type DuplicateBucketCard,
+  type DuplicateBucketResult,
+} from "./lib/card-duplicate-buckets";

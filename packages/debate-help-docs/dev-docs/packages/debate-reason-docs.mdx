@@ -80,6 +80,40 @@ tree, or copied to IndexedDB) still only leaves the tree when this tab next
 saves it or on the next reload; reading it sends no request. The edit the 404
 refused is dropped with the tab rather than offered as a download.
 
+## Topic Starters catalogue memory
+
+`topic_starter_items.content` is stored inline (base64 `.cmir`). Production's
+first 100 published rows were ~34 MB of body text; `GET /api/topic-starters`
+used to `select()` those bodies and OOMed the Cloudflare Worker
+(`exceededMemory` on `d-ebate-app`, referer `/research/cards`). The public
+catalogue is now metadata-only (`content: ""`, `indexOnly: true`), the same
+lean shape as the admin tree and `GET /api/topic-starters/file-index`. Opening
+a file loads its body through `GET /api/topic-starters/by-path`. The extension
+primes IndexedDB via `GET /api/topic-starters/all`, which pages with
+`?after=<id>&limit=<n>` (default 5, max 10) and `nextAfter` so the Worker never
+materializes the whole ~60 MB library in one isolate. The client walks those
+pages in `downloadFullTopicStarterLibrary` and never upserts index-only rows
+into the content cache.
+
+When already on Debate Editor (`/vcx27/…` or `/reason-editor`), picking a
+file only updates provider state; `ReasonDocsRouteSync` renames the address
+bar with `history.replaceState`. A Next `router.replace` between two Topic
+Starter paths remounts the editor and races the in-flight by-path load for an
+index-only row, which used to ping-pong the URL between files until the main
+thread froze. `selectTopicDocument` also drops a slower by-path for an earlier
+click so a late response cannot reopen the wrong file.
+
+A bare `/<topic code>` (feature nav `href: /vcx27`, topic picker) resolves to
+no file — `resolveSelection` returns null instead of auto-picking the first
+starter. That default open used to rewrite the address onto a file path and
+still churn through starters while by-path responses landed.
+
+Known gaps: a device without the extension still opens Topic Starters one
+file at a time over the network; there is no R2 snapshot of the full library
+with bodies (only the names-only file index). Hard document loads of
+`/vcx27` and `/reason-editor` still 500 on production (RSC soft navigations
+succeed); that is separate from the client nav loop.
+
 ## Dependency graph
 
 Every file in the package, grouped by folder, with an arrow for each local import. Built from the

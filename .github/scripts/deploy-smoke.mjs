@@ -12,7 +12,7 @@
  *  1. Homepage loads / renders
  *  2. Key APIs return data (/api/videos, /api/videos/meta)
  *  3. Database / data path (videos list; sql when remote D1 is up)
- *  4. Videos page loads and is scrollable
+ *  4. Videos page loads and is scrollable (AppShell / nested panes)
  *  5. Developer docs load
  *
  * Puppeteer is installed into $SMOKE_DIR by run-deploy-smoke.sh. ESM ignores
@@ -229,18 +229,64 @@ async function testVideosPage(browser) {
       return;
     }
     await page.waitForSelector("body", { timeout: TIMEOUT_MS });
-    // Give the client grid a moment to paint before measuring scroll.
-    await new Promise((r) => setTimeout(r, 1500));
+    // AppShell mounts `[data-app-scroller]` (`h-screen` + `overflow-y: auto`).
+    // The document itself stays viewport-tall by design — sticky chrome and
+    // dock clearance scroll inside that pane, not on `document.scrollingElement`.
+    await page.waitForSelector("[data-app-scroller]", { timeout: TIMEOUT_MS }).catch(() => undefined);
+
+    // When remote D1 is up, wait for the client feed to leave "Loading…" and
+    // for the app scroller to grow past the viewport (video rows). Local JSON
+    // fallback can be empty; there we only require shell chrome to be scrollable.
+    if (REQUIRE_SQL) {
+      await page
+        .waitForFunction(
+          () => {
+            const app = document.querySelector("[data-app-scroller]");
+            if (!app) return false;
+            const text = (document.body?.innerText || "").trim();
+            if (/Loading videos/i.test(text)) return false;
+            return app.scrollHeight > app.clientHeight + 8;
+          },
+          { timeout: TIMEOUT_MS },
+        )
+        .catch(() => undefined);
+    } else {
+      await new Promise((r) => setTimeout(r, 2000));
+    }
 
     const metrics = await page.evaluate(() => {
       const scrollingElement = document.scrollingElement || document.documentElement;
       const body = document.body;
       const text = (body?.innerText || "").trim();
+      const app = document.querySelector("[data-app-scroller]");
+
+      // Nested panes (AppShell scroller, ResizableSidebarLayout columns) own
+      // vertical scroll. Document.scrollingElement is usually locked to the
+      // viewport (`h-screen`), so measuring only that false-fails a healthy
+      // /videos page (master CI: scrollHeight=600, clientHeight=600).
+      const nestedScrollers = [];
+      for (const el of document.querySelectorAll("*")) {
+        const cs = getComputedStyle(el);
+        if (cs.overflowY !== "auto" && cs.overflowY !== "scroll") continue;
+        if (el.scrollHeight <= el.clientHeight + 8) continue;
+        nestedScrollers.push({
+          scrollHeight: el.scrollHeight,
+          clientHeight: el.clientHeight,
+          isAppScroller: el === app,
+        });
+        if (nestedScrollers.length >= 8) break;
+      }
+
       return {
         textLength: text.length,
+        hasAppScroller: Boolean(app),
         scrollHeight: scrollingElement?.scrollHeight ?? 0,
         clientHeight: scrollingElement?.clientHeight ?? 0,
-        overflowY: body ? getComputedStyle(body).overflowY : "",
+        appScrollHeight: app?.scrollHeight ?? 0,
+        appClientHeight: app?.clientHeight ?? 0,
+        nestedScrollers,
+        videoNavLinks: document.querySelectorAll('a[href*="/videos"]').length,
+        stillLoading: /Loading videos/i.test(text),
       };
     });
 
@@ -249,23 +295,39 @@ async function testVideosPage(browser) {
       return;
     }
 
-    const scrollable =
-      metrics.scrollHeight > metrics.clientHeight + 8 ||
-      metrics.overflowY === "auto" ||
-      metrics.overflowY === "scroll" ||
-      metrics.scrollHeight > 600;
+    if (!metrics.hasAppScroller) {
+      fail(name, "videos page missing AppShell [data-app-scroller]");
+      return;
+    }
 
-    if (!scrollable) {
+    // Require an actual taller-than-viewport pane. Do not treat `overflow: auto`
+    // alone as success — AppShell always sets that on `[data-app-scroller]`.
+    const documentScrollable = metrics.scrollHeight > metrics.clientHeight + 8;
+    const appScrollable = metrics.appScrollHeight > metrics.appClientHeight + 8;
+    const nestedScrollable = metrics.nestedScrollers.length > 0;
+
+    // With D1/sql, guests must get a tall video grid (app scroller grows).
+    // Sidebar-only scroll is not enough when the library has thousands of rows.
+    if (REQUIRE_SQL && !documentScrollable && !appScrollable) {
       fail(
         name,
-        `page does not look scrollable (scrollHeight=${metrics.scrollHeight}, clientHeight=${metrics.clientHeight})`,
+        `videos grid did not grow app scroller with sql data (doc=${metrics.scrollHeight}/${metrics.clientHeight}, app=${metrics.appScrollHeight}/${metrics.appClientHeight}, loading=${metrics.stillLoading}, text~${metrics.textLength})`,
       );
       return;
     }
 
+    if (!documentScrollable && !appScrollable && !nestedScrollable) {
+      fail(
+        name,
+        `page does not look scrollable (doc=${metrics.scrollHeight}/${metrics.clientHeight}, app=${metrics.appScrollHeight}/${metrics.appClientHeight}, nested=0, videoNavLinks=${metrics.videoNavLinks})`,
+      );
+      return;
+    }
+
+    const via = documentScrollable ? "document" : appScrollable ? "app-scroller" : "nested";
     ok(
       name,
-      `HTTP ${status}, scrollHeight=${metrics.scrollHeight}, clientHeight=${metrics.clientHeight}`,
+      `HTTP ${status}, via=${via}, text~${metrics.textLength}, app=${metrics.appScrollHeight}/${metrics.appClientHeight}, nested=${metrics.nestedScrollers.length}`,
     );
   });
 }

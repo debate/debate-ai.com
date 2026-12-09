@@ -39,7 +39,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { TreeItem } from "./TreeItem";
 import {
   SIDEBAR_TOOL_SECTIONS,
@@ -68,10 +68,44 @@ import {
 const TEAM_RANKINGS_HREF = "/rank";
 const TEAM_RANKINGS_PROFILE_PREFIXES = ["/@", "/teams", "/schools"];
 
-export function isToolActive(tool: SidebarToolLink, pathname: string | null): boolean {
+/** Strip a leading `?` so callers can pass `useSearchParams().toString()` or `location.search`. */
+function normalizeSearch(search: string | null | undefined): string {
+  if (!search) return "";
+  return search.startsWith("?") ? search.slice(1) : search;
+}
+
+function splitToolHref(href: string): { path: string; params: URLSearchParams } {
+  const i = href.indexOf("?");
+  if (i === -1) return { path: href, params: new URLSearchParams() };
+  return { path: href.slice(0, i), params: new URLSearchParams(href.slice(i + 1)) };
+}
+
+/**
+ * Whether `tool` is the current destination. `search` is the page query so
+ * rows with a query string light up, and a bare path sibling (e.g. Shared
+ * Cites vs `?searchOutlines=1`) does not steal the highlight when that flag
+ * is set.
+ */
+export function isToolActive(
+  tool: SidebarToolLink,
+  pathname: string | null,
+  search: string | null = null,
+): boolean {
   if (pathname == null) return false;
   const { href } = tool;
-  if (pathname === href) return true;
+  const { path: hrefPath, params: hrefParams } = splitToolHref(href);
+  const currentParams = new URLSearchParams(normalizeSearch(search));
+
+  if (pathname === hrefPath) {
+    if ([...hrefParams.keys()].length > 0) {
+      return [...hrefParams.entries()].every(([key, value]) => currentParams.get(key) === value);
+    }
+    // Bare Shared Cites is inactive while a query sibling owns the Outlines flag.
+    if (hrefPath === "/research/cards" && currentParams.get("searchOutlines") === "1") {
+      return false;
+    }
+    return true;
+  }
   // A row's aliases (see `SidebarToolLink.aliases`) count with every page
   // below them, e.g. a forum thread under News & Forums.
   if (
@@ -121,6 +155,7 @@ export function ToolNavTree({
   sectionIds,
 }: ToolNavTreeProps = {}) {
   const pathname = usePathname();
+  const search = useSearchParams().toString();
   const isControlled = onToggleSection != null;
 
   const sections = React.useMemo(
@@ -188,7 +223,7 @@ export function ToolNavTree({
               href={tool.href}
               title={tool.title}
               icon={tool.icon}
-              isActive={isToolActive(tool, pathname)}
+              isActive={isToolActive(tool, pathname, search)}
             />
           ))}
         </TreeItem>

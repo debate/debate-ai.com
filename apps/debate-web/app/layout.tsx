@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next"
 import "@debate-ai/webview/styles/app.css"
 import { ThemeProvider } from "@debate-ai/webview/components/theme/ThemeProvider"
 import { AppShell } from "@debate-ai/webview/components/layout/AppShell"
+import { SharedCitesPageToolsBind } from "@/components/shared-cites-page-tools-bind"
 import { Amplitude } from "@/app/amplitude"
 import { LoadingProvider } from "@debate-ai/webview/components/layout/providers/LoadingProvider"
 import { FontProvider } from "@debate-ai/webview/components/layout/providers/FontProvider"
@@ -40,7 +41,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: "#0e7490",
   width: "device-width",
   initialScale: 1,
 }
@@ -115,6 +116,7 @@ export default function RootLayout({
               colour theme's own font — so a theme switch changes the font
               everywhere. */}
           <FontProvider>
+            <SharedCitesPageToolsBind />
             <AppShell>{children}</AppShell>
           </FontProvider>
         </ThemeProvider>

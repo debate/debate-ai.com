@@ -61,6 +61,11 @@ const FEATURES_EXCLUDE_FROM_TOOLS = new Set(["/coaching?section=laptopless", "/c
  * the `/tools` grid, and the two library pages taken off the tools grid when
  * card search gained its own "Submit card" popup (their routes stay for deep
  * links such as the browser extension's `?checkUrl=`).
+ *
+ * `/vcx27` is a FeaturesPanel / cards-workspace deep-link into the Topic
+ * Starters catalogue — not a separate tool on `/tools`, and not a
+ * main-sidebar Research row. (My Outlines uses `/reason-editor`, which is
+ * already on `/tools` as Reason Editor.)
  */
 const TOOLS_EXCLUDE_FROM_FEATURES = new Set([
   "/videos",
@@ -68,6 +73,7 @@ const TOOLS_EXCLUDE_FROM_FEATURES = new Set([
   "/debate",
   "/research/cards/library",
   "/research/cards/argument-library",
+  "/vcx27",
 ])
 
 /**
@@ -122,9 +128,9 @@ const STATIC_APP_ROUTES = findAppPageRoutes(APP_DIR, "").filter((route) => !rout
  * News & Forums, so it lands on the Forums tab of `/news`. Single threads
  * still live under it.
  *
- * `/practice/rules` and `/practice/glossary` are here for that reason: they
- * are reference pages in the sidebar tree (Formats & Rules and the Glossary,
- * both under Argument Overviews) — reading material, not tools.
+ * `/practice/glossary` is here for that reason: it is a reference page in the
+ * sidebar tree (the Glossary under Learning Resources) — reading material,
+ * not a tool. Formats & Rules moved to `/docs/debate-basics/formats-rules`.
  *
  * `/research/topics` is the one route that no longer renders a page of its
  * own: the Topics Explorer's research-area explorer is now the first section
@@ -178,7 +184,6 @@ const ROUTES_WITHOUT_A_CATALOG_ENTRY = new Set([
   "/legal/terms",
   "/login",
   "/login/two-factor",
-  "/practice/rules",
   "/settings",
   "/settings/editor-panel",
   "/settings/preferences",
@@ -220,6 +225,9 @@ const ROUTES_WITHOUT_A_CATALOG_ENTRY = new Set([
   "/blog",
   // Authors cited in the help docs' References: a content index, not a tool.
   "/authors",
+  // Shared Cites outlet/type browse (`/source/nytimes`, `/source/journals`):
+  // D1-backed content index like `/authors`, not a tool.
+  "/source",
 ])
 
 describe("tool catalog route coverage", () => {

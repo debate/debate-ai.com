@@ -1,0 +1,129 @@
+// @vitest-environment jsdom
+/**
+ * @fileoverview Shared Cites Actions compose the same MDX docs page tools.
+ */
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { createElement } from "react"
+import { createRoot, type Root } from "react-dom/client"
+import { act } from "react"
+
+vi.mock("@debate-ai/videos/page-flow-chart", () => ({
+  PageFlowChartButton: () =>
+    createElement("button", { type: "button", "data-testid": "flow-chart" }, "Flow chart"),
+}))
+
+vi.mock("../components/guides/highlight-toggle", () => ({
+  MarksMenu: () => createElement("button", { type: "button" }, "Marks"),
+}))
+
+vi.mock("../components/guides/voice-read-button", () => ({
+  VoiceReadButton: () => createElement("button", { type: "button" }, "Voice"),
+}))
+
+vi.mock("../components/guides/references-panel", () => ({
+  ReferencesPanelButton: () => createElement("button", { type: "button" }, "References"),
+}))
+
+vi.mock("../components/guides/page-ask-ai", () => ({
+  PageAskAI: () => createElement("button", { type: "button" }, "Ask AI"),
+}))
+
+vi.mock("../components/guides/page-info", () => ({
+  PageInfoButton: () => createElement("button", { type: "button" }, "Info"),
+}))
+
+vi.mock("../components/guides/suggest-edits", () => ({
+  SuggestEditsRoot: ({ children }: { children: unknown }) => createElement("div", { "data-testid": "edit-root" }, children as never),
+  SuggestEditsSurface: ({ children }: { children: unknown }) => createElement("div", { "data-testid": "edit-surface" }, children as never),
+  SuggestEditsToolbarItem: () => createElement("button", { type: "button" }, "Edit"),
+}))
+
+vi.mock("../components/fumadocs/layout/page-navigation-menu", () => ({
+  PageNavigationMenu: () => createElement("button", { type: "button" }, "Navigation"),
+}))
+
+vi.mock("../components/fumadocs/layout/header-toolbar", () => ({
+  ToolbarItem: ({ label, children }: { label: string; children?: unknown }) =>
+    createElement("div", { "data-toolbar-item": label }, children as never),
+}))
+
+vi.mock("../lib/fumadocs/page-stats", () => ({
+  pageStats: () => ({
+    words: 1,
+    characters: 1,
+    readingMinutes: 1,
+    paragraphs: 1,
+    sentences: 1,
+    sections: 0,
+    headings: 0,
+    links: 0,
+    images: 0,
+    tables: 0,
+    codeBlocks: 0,
+    citations: 0,
+    highlightedWords: 0,
+    readability: { score: 50, band: "plain", difficulty: 50 },
+  }),
+}))
+
+vi.mock("../lib/fumadocs/ask-ai-providers", () => ({
+  DOCS_AI_PROVIDERS: ["claude"],
+}))
+
+vi.mock("../components/ui/button", () => ({
+  buttonVariants: () => "btn",
+}))
+
+import { sharedCitesPageTools } from "../components/guides/shared-cites-page-tools"
+
+let root: Root | null = null
+let host: HTMLDivElement | null = null
+
+afterEach(() => {
+  act(() => {
+    root?.unmount()
+  })
+  host?.remove()
+  root = null
+  host = null
+})
+
+describe("sharedCitesPageTools", () => {
+  it("renders the eight MDX page-tool labels from the real menu composition", () => {
+    host = document.createElement("div")
+    document.body.appendChild(host)
+    root = createRoot(host)
+    act(() => {
+      root!.render(
+        createElement(sharedCitesPageTools.Toolbar, {
+          context: {
+            card: {
+              id: 1,
+              tag: "Warming",
+              cite: "Smith 2024",
+              cite_short: "Smith 24",
+              html: "<p><mark>claim</mark></p>",
+              summary: "summary",
+              word_count: 12,
+              textLength: 40,
+              highlightLength: 5,
+              category: "DA",
+              researchField: "Energy",
+              argBlock: "Warming",
+              year: "2024",
+            },
+            pageKey: "/cite/Smith24",
+            markdownUrl: "blob:test",
+            neighbours: {},
+            breadcrumbs: [],
+          },
+        }),
+      )
+    })
+    const text = host.textContent ?? ""
+    for (const label of ["Navigation", "Ask AI", "Edit", "Marks", "Voice", "References", "Info", "Flow chart"]) {
+      expect(text).toContain(label)
+    }
+    expect(host.querySelector('[data-testid="card-action-tools"]')).not.toBeNull()
+  })
+})

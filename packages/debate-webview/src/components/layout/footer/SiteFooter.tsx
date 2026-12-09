@@ -97,13 +97,15 @@ const LEGAL_HREFS = new Set(["/legal/terms", "/legal/privacy"]);
 
 /**
  * The brand block's icon row: `FOOTER_LINKS` in their own order (minus the two
- * legal pages, which have their own labelled links), Docs drawn as a document, then YouTube and the Facebook group. YouTube and Facebook are footer-only, so it is added here rather
- * than to `FOOTER_LINKS`, which the sidebar footer and the dock menu share.
+ * legal pages and Docs, which have their own labelled links in the legal row),
+ * then YouTube and the Facebook group. YouTube and Facebook are footer-only, so
+ * they are added here rather than to `FOOTER_LINKS`, which the sidebar footer
+ * and the dock menu share.
  */
 const SITE_ICON_LINKS: FooterSectionLink[] = [
-  ...toLinks(FOOTER_LINKS)
-    .filter((link) => !LEGAL_HREFS.has(link.href))
-    .map((link) => (link.label === "Docs" ? { ...link, icon: FileText } : link)),
+  ...toLinks(FOOTER_LINKS).filter(
+    (link) => !LEGAL_HREFS.has(link.href) && link.label !== "Docs",
+  ),
   { href: YOUTUBE_URL, label: "YouTube", icon: SiYoutube },
   { href: FACEBOOK_URL, label: "Debate Coaches Facebook group", icon: SiFacebook },
 ];
@@ -113,7 +115,7 @@ const SITE_ICON_LINKS: FooterSectionLink[] = [
  * sidebar's pinned Learning rows (Strategy Lectures first; Overview Home is
  * printed here as "Debate AI Journal" at `/journal`). The sidebar's Learning
  * section does not list Introduction; that row stays here. After those come
- * the docs tree's top-level folders, Debate Resources, Features and Topics. A
+ * the docs tree's top-level folders, Learning Resources, Help Guide and Topics. A
  * docs folder has no page of its own, so each of those three links to the
  * page the folder opens with. `/docs` and `/journal` need a real page load,
  * because that site renders without the app shell.
@@ -132,20 +134,20 @@ const LEARNING_FOOTER_LINKS: FooterSectionLink[] = [
       hardNavigate: href === "/docs" || href === JOURNAL_HREF,
     };
   }),
-  { href: "/docs/debate-basics/debate-resource-links", label: "Debate Resources", icon: Library },
-  { href: "/docs/features/app-ui", label: "Features", icon: LayoutGrid },
+  { href: "/docs/debate-basics/debate-resource-links", label: "Learning Resources", icon: Library },
+  { href: "/docs/features/app-ui", label: "Help Guide", icon: LayoutGrid },
   { href: "/docs/topics/policy-topics", label: "Topics", icon: Layers },
 ];
 
 /**
  * The labelled links printed after the copyright: Terms of Service and Privacy
- * Policy (same glyphs as `FOOTER_LINKS`), then the docs site and the support
- * inbox. `/docs` needs a real page load (no app shell).
+ * Policy (same glyphs as `FOOTER_LINKS`), then the docs features index and the
+ * support inbox. `/docs/features` needs a real page load (no app shell).
  */
 const LEGAL_LINKS: FooterSectionLink[] = [
   { href: "/legal/terms", label: "Terms", icon: ScrollText },
   { href: "/legal/privacy", label: "Privacy", icon: LockKeyhole },
-  { href: "/docs", label: "Docs", icon: FileText, hardNavigate: true },
+  { href: "/docs/features", label: "Docs", icon: FileText, hardNavigate: true },
   { href: `mailto:${APP_EMAIL}`, label: "Support", icon: Mail },
 ];
 
@@ -251,8 +253,8 @@ function FooterRow({
 export function SiteFooter() {
   return (
     <footer className="border-t border-border bg-background text-muted-foreground">
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-        <div className="flex flex-col gap-8 lg:flex-row lg:justify-between lg:gap-12">
+      <div className="mx-auto max-w-6xl pl-4 pr-8 py-6 sm:pl-6 sm:pr-12">
+        <div className="flex flex-col gap-8 lg:flex-row lg:justify-between lg:gap-6">
           <div className="max-w-sm shrink-0">
             <a href="/" aria-label={`${APP_NAME} home`} className="inline-block">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -291,7 +293,7 @@ export function SiteFooter() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-3 lg:grid-cols-none lg:grid-flow-col lg:gap-x-12">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3 lg:grid-cols-none lg:grid-flow-col lg:gap-x-8">
             {SECTIONS.map((section) => (
               <nav key={section.title} aria-label={section.title}>
                 <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-foreground">

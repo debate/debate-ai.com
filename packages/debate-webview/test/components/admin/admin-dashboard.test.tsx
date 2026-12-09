@@ -67,10 +67,11 @@ const SECTION_OF_TAB: Record<string, string> = {
   "Video library": "Videos",
   "Incomplete videos": "Videos",
   "YouTube sync": "Videos",
-  "Topic starters": "Content",
+  "Topic starters": "Debate cards",
   "Speech AI": "Videos",
-  "Reference text": "Content",
-  "Docs edits": "Content",
+  "Reference text": "Debate cards",
+  "Docs edits": "Debate cards",
+  Duplicates: "Debate cards",
   "Card sources": "Debate cards",
   "URL Detection": "Debate cards",
   Imports: "Debate cards",
@@ -78,12 +79,12 @@ const SECTION_OF_TAB: Record<string, string> = {
   "Deletion requests": "Customers",
   Feedback: "Customers",
   "Service logins": "Debate cards",
-  Environment: "Settings",
-  "Backups & exports": "Settings",
+  Environment: "Config",
   Site: "Config",
   Stripe: "Config",
   "API limits": "Config",
   "Rate limits": "Config",
+  "Backups & exports": "Backups",
 };
 const sectionNames = () => [...nav().querySelectorAll("button")].map((b) => b.textContent);
 const groups = () =>
@@ -106,6 +107,8 @@ const openTab = async (name: string) => {
   const section = SECTION_OF_TAB[name];
   if (!section) return clickAsync(button(name, nav()));
   if (button(section, nav()).getAttribute("aria-current") !== "page") await clickAsync(button(section, nav()));
+  // Single-tab sections render the panel with no internal tab bar.
+  if (!tabList()) return;
   await selectTab(name);
 };
 
@@ -149,17 +152,16 @@ describe("AdminDashboard", () => {
     expect(window.location.hash).toBe("#videos/queue");
     expect(button("Videos", nav()).getAttribute("aria-current")).toBe("page");
     expect(tab("Round queue").getAttribute("aria-selected")).toBe("true");
-    expect(sectionNames()).toEqual(["Debate cards", "Content", "Users", "Customers", "Emails", "Settings", "Config", "Videos"]);
+    expect(sectionNames()).toEqual(["Videos", "Debate cards", "Customers", "Users", "Emails", "Config", "Backups"]);
     expect(groups()).toEqual([
-      { name: "Debate specifics", sections: ["Debate cards", "Content"] },
-      { name: "General site admin", sections: ["Users", "Customers", "Emails", "Settings", "Config"] },
-      { name: "Video", sections: ["Videos"] },
+      { name: "Debate specifics", sections: ["Videos", "Debate cards", "Customers"] },
+      { name: "General site admin", sections: ["Users", "Emails", "Config", "Backups"] },
     ]);
 
     await openTab("Backups & exports");
-    expect(button("Settings", nav()).getAttribute("aria-current")).toBe("page");
-    expect(tabNames()).toEqual(["Environment", "Backups & exports"]);
-    expect(window.location.hash).toBe("#settings/backups");
+    expect(button("Backups", nav()).getAttribute("aria-current")).toBe("page");
+    expect(tabList()).toBeNull();
+    expect(window.location.hash).toBe("#backups");
     expect(bodyText()).toContain("SQL backup");
     expect(bodyText()).toContain("Export tables");
     expect(bodyText()).toContain("videos");
@@ -201,7 +203,8 @@ describe("AdminDashboard", () => {
     window.history.replaceState(null, "", "/admin#cards");
     mount(<AdminDashboard />);
     await flush();
-    expect(bodyText()).toContain("Extract debate card source URLs");
+    // #cards defaults to the first Debate-cards tab (Duplicates after #2620).
+    expect(bodyText()).toContain("Near-duplicate buckets");
 
     window.history.replaceState(null, "", "/admin#imports");
     act(() => {
@@ -362,12 +365,15 @@ describe("AdminDashboard", () => {
     mount(<AdminDashboard isAdmin={false} />);
     await flush();
     expect(document.querySelector("aside h1")).toBeNull();
-    expect(sectionNames()).toEqual(["Content", "Users", "Videos"]);
-    expect(groups().map((group) => group.name)).toEqual(["Debate specifics", "General site admin", "Video"]);
+    expect(sectionNames()).toEqual(["Videos", "Debate cards", "Users"]);
+    expect(groups()).toEqual([
+      { name: "Debate specifics", sections: ["Videos", "Debate cards"] },
+      { name: "General site admin", sections: ["Users"] },
+    ]);
     await clickAsync(button("Videos", nav()));
     expect(tabNames()).toEqual(["Round queue", "Video library", "Incomplete videos", "YouTube sync"]);
-    await clickAsync(button("Content", nav()));
-    expect(tabNames()).toEqual(["Topic starters", "Reference text", "Docs edits"]);
+    await clickAsync(button("Debate cards", nav()));
+    expect(tabNames()).toEqual(["Topic starters", "Reference text", "Docs edits", "Synergy MDX", "Authors Shared Cites"]);
     await clickAsync(button("Videos", nav()));
     expect(calls.some((c) => c.url.includes("/resync"))).toBe(false);
     expect(bodyText()).toContain("Queued rounds waiting to be published");
@@ -386,6 +392,11 @@ describe("AdminDashboard", () => {
         match: "/api/admin/videos/guest-watches",
         respond: { totals: { totalWatches: 0, uniqueGuests: 0, uniqueVideos: 0 }, topGuests: [] },
       },
+      {
+        method: "GET",
+        match: "/api/admin/debater-level/activity",
+        respond: { activityKinds: [], debaters: [] },
+      },
       { method: "GET", match: "/api/admin/amplitude/monthly-users", respond: { points: [] } },
     ]);
     window.history.replaceState(null, "", "/admin#schools");
@@ -400,8 +411,23 @@ describe("AdminDashboard", () => {
     expect(section.lastElementChild).toBe(claims);
     expect(bodyText()).toContain("Daily users");
     expect(bodyText()).toContain("Guest video watches");
-    expect(section.textContent!.indexOf("Daily users")).toBeLessThan(section.textContent!.indexOf("Guest video watches"));
-    expect(section.textContent!.indexOf("Guest video watches")).toBeLessThan(section.textContent!.indexOf("School claims"));
+    expect(bodyText()).toContain("Debater Level activity");
+    // Card titles only — the Users tab description also mentions Debater Level.
+    const cardTitles = Array.from(
+      section.querySelectorAll('[data-slot="card-title"]'),
+    ).map((el) => el.textContent ?? "");
+    expect(cardTitles.indexOf("Daily users")).toBeLessThan(
+      cardTitles.indexOf("Guest video watches"),
+    );
+    expect(cardTitles.indexOf("Guest video watches")).toBeLessThan(
+      cardTitles.indexOf("Debater Level activity"),
+    );
+    const debaterTitle = Array.from(
+      section.querySelectorAll('[data-slot="card-title"]'),
+    ).find((el) => el.textContent === "Debater Level activity")!;
+    expect(
+      debaterTitle.compareDocumentPosition(claims) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("shows moderators only the school claims under Users", async () => {
@@ -415,8 +441,10 @@ describe("AdminDashboard", () => {
     expect(calls.some((c) => c.url.includes("/api/admin/moderators"))).toBe(false);
     expect(bodyText()).not.toContain("Daily users");
     expect(bodyText()).not.toContain("Guest video watches");
+    expect(bodyText()).not.toContain("Debater Level activity");
     expect(calls.some((c) => c.url.includes("/api/admin/amplitude"))).toBe(false);
     expect(calls.some((c) => c.url.includes("/api/admin/videos/guest-watches"))).toBe(false);
+    expect(calls.some((c) => c.url.includes("/api/admin/debater-level/activity"))).toBe(false);
   });
 
   it("gives moderators the YouTube channel sync but not the other YouTube jobs", async () => {
@@ -624,7 +652,7 @@ describe("AdminDashboard", () => {
     ]);
     mount(<AdminDashboard />);
     await flush();
-    await openTab("Debate cards");
+    await openTab("Card sources");
     await clickAsync(button("Extract URLs"));
     await flush();
     expect(calls.filter((c) => c.url.endsWith("/extract-urls")).map((c) => c.body)).toEqual([
@@ -647,7 +675,7 @@ describe("AdminDashboard", () => {
     ]);
     mount(<AdminDashboard />);
     await flush();
-    await openTab("Debate cards");
+    await openTab("Card sources");
     click(button("Validate URLs"));
     await vi.waitFor(() =>
       expect(bodyText()).toContain("Checked 100 cards with URLs: 90 valid, 8 invalid, 2 errors."),
@@ -667,7 +695,7 @@ describe("AdminDashboard", () => {
     ]);
     mount(<AdminDashboard />);
     await flush();
-    await openTab("Debate cards");
+    await openTab("Card sources");
     await clickAsync(button("Purge old entries now"));
     expect(bodyText()).toContain("No expired rows to purge.");
     await clickAsync(button("Purge old entries now"));
@@ -764,20 +792,31 @@ describe("AdminDashboard merged sections", () => {
     ["library", "#videos/library", "Video library"],
     ["incomplete", "#videos/incomplete", "Incomplete videos"],
     ["youtube", "#videos/youtube", "YouTube sync"],
-    ["topic-starters", "#content/topic-starters", "Topic starters"],
+    ["topic-starters", "#cards/topic-starters", "Topic starters"],
     ["speech-ai", "#videos/speech-ai", "Speech AI"],
-    ["reference-text", "#content/reference-text", "Reference text"],
-    ["docs-edits", "#content/docs-edits", "Docs edits"],
-    ["cards", "#cards/sources", "Card sources"],
+    ["reference-text", "#cards/reference-text", "Reference text"],
+    ["docs-edits", "#cards/docs-edits", "Docs edits"],
+    ["synergy-mdx", "#cards/synergy-mdx", "Synergy MDX"],
+    ["authors-shared-cites", "#cards/authors-shared-cites", "Authors Shared Cites"],
+    ["content", "#cards/topic-starters", "Topic starters"],
+    ["content/topic-starters", "#cards/topic-starters", "Topic starters"],
+    ["content/reference-text", "#cards/reference-text", "Reference text"],
+    ["content/docs-edits", "#cards/docs-edits", "Docs edits"],
+    ["content/synergy-mdx", "#cards/synergy-mdx", "Synergy MDX"],
+    ["content/authors-shared-cites", "#cards/authors-shared-cites", "Authors Shared Cites"],
+    ["cards", "#cards/duplicates", "Duplicates"],
     ["url-detection", "#cards/url-detection", "URL Detection"],
     ["imports", "#cards/imports", "Imports"],
+    ["duplicates", "#cards/duplicates", "Duplicates"],
+    ["sources", "#cards/sources", "Card sources"],
     ["buyers", "#customers/buyers", "Buyers"],
     ["deletion-requests", "#customers/deletion-requests", "Deletion requests"],
     ["feedback", "#customers/feedback", "Feedback"],
     ["service-logins", "#cards/service-logins", "Service logins"],
     ["settings/service-logins", "#cards/service-logins", "Service logins"],
-    ["environment", "#settings/environment", "Environment"],
-    ["backups", "#settings/backups", "Backups & exports"],
+    ["environment", "#config/environment", "Environment"],
+    ["settings/environment", "#config/environment", "Environment"],
+    ["settings", "#config/environment", "Environment"],
     ["stripe", "#config/stripe", "Stripe"],
     ["api-limits", "#config/api-limits", "API limits"],
     ["rate-limits", "#config/rate-limits", "Rate limits"],
@@ -792,6 +831,16 @@ describe("AdminDashboard merged sections", () => {
     expect(tab(tabName).getAttribute("aria-selected")).toBe("true");
   });
 
+  it.each(["backups", "settings/backups"])("redirects the old #%s link to the Backups section", async (legacy) => {
+    adminRoutes();
+    window.history.replaceState(null, "", `/admin#${legacy}`);
+    mount(<AdminDashboard />);
+    await flush();
+    expect(window.location.hash).toBe("#backups");
+    expect(button("Backups", nav()).getAttribute("aria-current")).toBe("page");
+    expect(tabList()).toBeNull();
+  });
+
   it("keeps the single-tab sections on a bare hash and opens a section on its first tab", async () => {
     adminRoutes();
     window.history.replaceState(null, "", "/admin#users");
@@ -801,10 +850,10 @@ describe("AdminDashboard merged sections", () => {
     expect(tabList()).toBeNull();
     cleanup();
 
-    window.history.replaceState(null, "", "/admin#settings");
+    window.history.replaceState(null, "", "/admin#config");
     mount(<AdminDashboard />);
     await flush();
-    expect(window.location.hash).toBe("#settings/environment");
+    expect(window.location.hash).toBe("#config/environment");
     expect(tab("Environment").getAttribute("aria-selected")).toBe("true");
     cleanup();
 
@@ -875,15 +924,19 @@ describe("AdminDashboard merged sections", () => {
     expect(document.activeElement).toBe(tab("Speech AI"));
   });
 
-  it("shows the Settings tabs and only the open tab's panel", async () => {
+  it("shows Backups as its own section and Environment under Config", async () => {
     adminRoutes();
     mount(<AdminDashboard />);
     await flush();
     await openTab("Backups & exports");
+    expect(button("Backups", nav()).getAttribute("aria-current")).toBe("page");
     expect(bodyText()).toContain("SQL backup");
     expect(bodyText()).not.toContain("Cloudflare Worker's environment variables");
-    await selectTab("Environment");
+    await openTab("Environment");
+    expect(button("Config", nav()).getAttribute("aria-current")).toBe("page");
+    expect(tabNames()).toEqual(["Environment", "Site", "Stripe", "API limits", "Rate limits"]);
     expect(bodyText()).not.toContain("SQL backup");
+    expect(bodyText()).toContain("Cloudflare Worker's environment variables");
   });
 
   it("hides admin-only tabs and sections from moderators, including by hash", async () => {
@@ -891,11 +944,12 @@ describe("AdminDashboard merged sections", () => {
     window.history.replaceState(null, "", "/admin#settings/backups");
     mount(<AdminDashboard isAdmin={false} />);
     await flush();
-    expect(sectionNames()).not.toContain("Settings");
+    expect(sectionNames()).not.toContain("Backups");
     expect(sectionNames()).not.toContain("Emails");
     expect(sectionNames()).not.toContain("Customers");
     expect(sectionNames()).not.toContain("Config");
-    expect(sectionNames()).not.toContain("Debate cards");
+    expect(sectionNames()).not.toContain("Content");
+    expect(sectionNames()).toContain("Debate cards");
     expect(bodyText()).not.toContain("SQL backup");
     expect(button("Videos", nav()).getAttribute("aria-current")).toBe("page");
   });
@@ -947,14 +1001,14 @@ describe("AdminDashboard config section", () => {
   };
   const configRoute = (extra: Partial<Route> = {}): Route => ({ method: "GET", match: "/api/admin/site-config", respond: siteConfig, ...extra });
 
-  it("sits under General site admin with Site, Stripe, API limits and Rate limits tabs", async () => {
+  it("sits under General site admin with Environment first, then Site, Stripe, API limits and Rate limits", async () => {
     adminRoutes([configRoute()]);
     window.history.replaceState(null, "", "/admin#config");
     mount(<AdminDashboard />);
     await flush();
     expect(groups().find((group) => group.name === "General site admin")!.sections).toContain("Config");
-    expect(window.location.hash).toBe("#config/site");
-    expect(tabNames()).toEqual(["Site", "Stripe", "API limits", "Rate limits"]);
+    expect(window.location.hash).toBe("#config/environment");
+    expect(tabNames()).toEqual(["Environment", "Site", "Stripe", "API limits", "Rate limits"]);
   });
 
   it("shows each value with where it comes from, and offers nothing to edit", async () => {

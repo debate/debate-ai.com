@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ComponentType } from "react";
-import { BookOpen, CreditCard, FileSearch, FileSliders, Film, FolderTree, Mail, School, SlidersHorizontal, Users } from "lucide-react";
+import { BookOpen, CreditCard, Database, FileSearch, FileSliders, Film, Mail, Users } from "lucide-react";
 import { cn } from "../../ui/lib/utils";
 import { Button } from "../../ui/primitives/button";
 import { Input } from "../../ui/primitives/input";
@@ -26,6 +26,7 @@ import { REUSE_CHECK_LOG_RETENTION_DAYS, SourceArticlePanel } from "@debate-ai/r
 import { isLikelyArticleUrl } from "../../lib/url-detection/article-url";
 import { useAdminUserCount } from "../../lib/admin/use-admin-user-count";
 import { UserCountBadge } from "./UserCountBadge";
+import { CardDuplicateBucketsPanel } from "./data/CardDuplicateBucketsPanel";
 import { CardSourceExtractionPanel } from "./data/CardSourceExtractionPanel";
 import { CardTextR2Panel } from "./data/CardTextR2Panel";
 import { CaselistCmirIndexPanel } from "./data/CaselistCmirIndexPanel";
@@ -36,6 +37,8 @@ import { CaselistOpponentCoveragePanel } from "./data/CaselistOpponentCoveragePa
 import { CaselistTeamSyncPanel } from "./data/CaselistTeamSyncPanel";
 import { DbBackupPanel } from "./data/DbBackupPanel";
 import { ServiceLoginsPanel } from "./data/ServiceLoginsPanel";
+import { SideWinRatesSyncPanel } from "./data/SideWinRatesSyncPanel";
+import { HsClassYearSyncPanel } from "./data/HsClassYearSyncPanel";
 import { TabroomHistoricalScrapePanel } from "./data/TabroomHistoricalScrapePanel";
 import { SiteConfigPanel } from "./config/SiteConfigPanel";
 import { EnvironmentPanel } from "./env/EnvironmentPanel";
@@ -46,8 +49,11 @@ import { FeedbackPanel } from "./users/FeedbackPanel";
 import { TournamentRegistrationsPanel } from "./users/TournamentRegistrationsPanel";
 import { ReferenceSuggestionsPanel } from "./docs/ReferenceSuggestionsPanel";
 import { DocsEditSuggestionsPanel } from "./docs/DocsEditSuggestionsPanel";
+import { SynergySlayerMdxPanel } from "./docs/SynergySlayerMdxPanel";
+import { AuthorsSharedCitesPanel } from "./docs/AuthorsSharedCitesPanel";
 import { EmailsPanel } from "./users/EmailsPanel";
 import { DebateCardParquetUpload } from "./data/DebateCardParquetUpload";
+import { DebaterLevelActivityCard } from "./users/DebaterLevelActivityCard";
 import { GuestWatchesCard } from "./users/GuestWatchesCard";
 import { MonthlyUsersCard } from "./users/MonthlyUsersCard";
 import { ModeratorsPanel } from "./users/ModeratorsPanel";
@@ -73,12 +79,12 @@ interface Overview { stats: { users: number; sessions: number; files: number; pu
  * The admin page. Admins (ADMIN_EMAIL / ADMIN_EMAILS) see everything;
  * moderators see only the content sections — under Videos the video library,
  * video reports, the round-video queue and the YouTube channel sync (the round
- * resync and the subscribed channels), under Content Topic starters and
- * Reference text, plus, under Users, school
+ * resync and the subscribed channels), under Debate cards Topic starters,
+ * Reference text and Docs edits, plus, under Users, school
  * claims — the only part of Users a moderator sees.
  */
-type AdminTabKey = "users" | "library" | "incomplete" | "queue" | "topic-starters" | "speech-ai" | "youtube" | "sources" | "imports" | "url-detection" | "backups" | "emails" | "buyers" | "deletion-requests" | "feedback" | "tournament-registrations" | "reference-text" | "docs-edits" | "school-directory" | "service-logins" | "environment" | "site" | "stripe" | "api-limits" | "rate-limits";
-type AdminSectionKey = "videos" | "content" | "cards" | "customers" | "school-directory" | "settings" | "config" | "users" | "emails";
+type AdminTabKey = "users" | "library" | "incomplete" | "queue" | "topic-starters" | "speech-ai" | "youtube" | "sources" | "duplicates" | "imports" | "url-detection" | "backups" | "emails" | "buyers" | "deletion-requests" | "feedback" | "tournament-registrations" | "reference-text" | "docs-edits" | "synergy-mdx" | "authors-shared-cites" | "school-directory" | "service-logins" | "environment" | "site" | "stripe" | "api-limits" | "rate-limits";
+type AdminSectionKey = "videos" | "cards" | "customers" | "school-directory" | "backups" | "config" | "users" | "emails";
 
 interface AdminTab {
   key: AdminTabKey;
@@ -90,12 +96,11 @@ interface AdminTab {
   moderatorDescription?: string;
 }
 
-type AdminGroupKey = "debate" | "site" | "video";
+type AdminGroupKey = "debate" | "site";
 
 const ADMIN_GROUPS: Array<{ key: AdminGroupKey; name: string }> = [
   { key: "debate", name: "Debate specifics" },
   { key: "site", name: "General site admin" },
-  { key: "video", name: "Video" },
 ];
 
 interface AdminSection {
@@ -113,47 +118,40 @@ interface AdminSection {
 // /admin#videos/incomplete) so it can be linked to and survives a reload.
 const ADMIN_SECTIONS: AdminSection[] = [
   {
+    key: "videos",
+    name: "Videos",
+    group: "debate",
+    icon: Film,
+    tabs: [
+      { key: "queue", name: "Round queue", description: "Queued debate rounds waiting to be published", adminOnly: false },
+      { key: "library", name: "Video library", description: "Edit the published video library and review video reports", adminOnly: false },
+      { key: "incomplete", name: "Incomplete videos", description: "Videos missing details like the tournament, teams, winner or arguments, with auto-fill for one or all of them", adminOnly: false },
+      { key: "youtube", name: "YouTube sync", description: "Channel scans, view counts, video seeding and stacked playlists", adminOnly: false },
+      { key: "speech-ai", name: "Speech AI", description: "Hourly round flows (the newest round's last four speech summaries and flow chart, one round an hour), detect speeches on every round (newest first), detect and summarize each round's last two closing speeches (newest first), pre-generate every round's watch page summaries and alternatives for its last three speeches, and split transcripts into speeches with a summary and an alternative for each", adminOnly: true },
+    ],
+  },
+  {
     key: "cards",
     name: "Debate cards",
     group: "debate",
     icon: FileSearch,
     tabs: [
-      { key: "sources", name: "Card sources", description: "Extract each card's original source text, extract source URLs from card citations, recheck them and the reuse-check log", adminOnly: true },
+      { key: "duplicates", name: "Duplicates", description: "Scan the library for near-duplicate cuts (same body, different highlighting or summary tags) and share a bucket id without changing read counts", adminOnly: true },
+      { key: "sources", name: "Card sources", description: "Original source text, citation URLs and the reuse-check log", adminOnly: true },
       { key: "url-detection", name: "URL Detection", description: "View URLs detected by the browser extension from pages users visit", adminOnly: true },
-      { key: "imports", name: "Imports", description: "Parquet shards, openCaselist scrape, Tabroom history, full-debate reconstruct and card import", adminOnly: true },
+      { key: "imports", name: "Imports", description: "Parquet shards, openCaselist scrape, Tabroom history, Aff/Neg/Elim win-rate sync, HS class-year inference, full-debate reconstruct and card import", adminOnly: true },
       { key: "service-logins", name: "Service logins", description: "The Tabroom and openCaselist accounts the site signs in as: saved encrypted, signed in again only when a session is rejected", adminOnly: true },
-    ],
-  },
-  {
-    key: "content",
-    name: "Content",
-    group: "debate",
-    icon: FolderTree,
-    tabs: [
       { key: "topic-starters", name: "Topic starters", description: "The public topic starter files, readers' edits and submissions waiting on approval, and the openCaselist sync", adminOnly: false },
       { key: "reference-text", name: "Reference text", description: "Card text readers suggested for journal References entries with a red X or an ellipsis, to approve, dismiss or delete", adminOnly: false },
-      { key: "docs-edits", name: "Docs edits", description: "Page text readers suggested from the docs toolbar Suggest edits button, to approve, dismiss or delete", adminOnly: false },
-    ],
-  },
-  {
-    key: "users",
-    name: "Users",
-    group: "site",
-    icon: Users,
-    tabs: [
-      {
-        key: "users",
-        name: "Users",
-        description: "Accounts, usage, the moderators who can edit content and school claims waiting on review",
-        moderatorDescription: "Coaches and administrators claiming a school's page, waiting on review",
-        adminOnly: false,
-      },
+      { key: "docs-edits", name: "Docs edits", description: "Page text readers suggested from the docs toolbar Edit button, to approve, dismiss or delete", adminOnly: false },
+      { key: "synergy-mdx", name: "Synergy MDX", description: "Synergy Slayer journal pages stored in SQL and compiled at request time — seed, edit or delete", adminOnly: false },
+      { key: "authors-shared-cites", name: "Authors Shared Cites", description: "Journal References from the authors snapshot loaded into Shared Cites (debate_cards) for card search", adminOnly: false },
     ],
   },
   {
     key: "customers",
     name: "Customers",
-    group: "site",
+    group: "debate",
     icon: CreditCard,
     tabs: [
       { key: "buyers", name: "Buyers", description: "Users who bought a plan, topped up their wallet or bought files, with subscription status and totals", adminOnly: true },
@@ -168,22 +166,27 @@ const ADMIN_SECTIONS: AdminSection[] = [
     ],
   },
   {
+    key: "users",
+    name: "Users",
+    group: "site",
+    icon: Users,
+    tabs: [
+      {
+        key: "users",
+        name: "Users",
+        description: "Accounts, usage, Debater Level activity counts, the moderators who can edit content and school claims waiting on review",
+        moderatorDescription: "Coaches and administrators claiming a school's page, waiting on review",
+        adminOnly: false,
+      },
+    ],
+  },
+  {
     key: "emails",
     name: "Emails",
     group: "site",
     icon: Mail,
     tabs: [
-      { key: "emails", name: "Emails", description: "Previews of the welcome, invite, coach and digest emails, the weekly digest schedule, saved recipient lists, and composing and sending to a list", adminOnly: true },
-    ],
-  },
-  {
-    key: "settings",
-    name: "Settings",
-    group: "site",
-    icon: SlidersHorizontal,
-    tabs: [
-      { key: "environment", name: "Environment", description: "The Cloudflare Worker's environment variables and secrets: connect API tokens, edit with a reviewed diff, then rebuild from GitHub", adminOnly: true },
-      { key: "backups", name: "Backups & exports", description: "Export tables like videos, teams and tournament records as CSV/JSON, and SQL dumps — download or store in R2", adminOnly: true },
+      { key: "emails", name: "Emails", description: "Previews of the welcome, invite, coach and digest emails, the monthly digest schedule, saved recipient lists, and composing and sending to a list", adminOnly: true },
     ],
   },
   {
@@ -192,6 +195,7 @@ const ADMIN_SECTIONS: AdminSection[] = [
     group: "site",
     icon: FileSliders,
     tabs: [
+      { key: "environment", name: "Environment", description: "The Cloudflare Worker's environment variables and secrets: connect API tokens, edit with a reviewed diff, then rebuild from GitHub", adminOnly: true },
       { key: "site", name: "Site", description: "Read-only: the site name, domain and support email, with the file or environment variable each comes from", adminOnly: true },
       { key: "stripe", name: "Stripe", description: "Read-only: the Stripe Payment Links for each plan and wallet top-up, and whether the webhook keys are set", adminOnly: true },
       { key: "api-limits", name: "API limits", description: "Read-only: what each plan may use per day, and the other per-account caps", adminOnly: true },
@@ -199,16 +203,12 @@ const ADMIN_SECTIONS: AdminSection[] = [
     ],
   },
   {
-    key: "videos",
-    name: "Videos",
-    group: "video",
-    icon: Film,
+    key: "backups",
+    name: "Backups",
+    group: "site",
+    icon: Database,
     tabs: [
-      { key: "queue", name: "Round queue", description: "Queued debate rounds waiting to be published", adminOnly: false },
-      { key: "library", name: "Video library", description: "Edit the published video library and review video reports", adminOnly: false },
-      { key: "incomplete", name: "Incomplete videos", description: "Videos missing details like the tournament, teams, winner or arguments, with auto-fill for one or all of them", adminOnly: false },
-      { key: "youtube", name: "YouTube sync", description: "Channel scans, view counts, video seeding and stacked playlists", adminOnly: false },
-      { key: "speech-ai", name: "Speech AI", description: "Hourly round flows (the newest round's last four speech summaries and flow chart, one round an hour), detect speeches on every round (newest first), detect and summarize each round's last two closing speeches (newest first), pre-generate every round's watch page summaries and alternatives for its last three speeches, and split transcripts into speeches with a summary and an alternative for each", adminOnly: true },
+      { key: "backups", name: "Backups & exports", description: "Export tables like videos, teams and tournament records as CSV/JSON, and SQL dumps — download or store in R2", adminOnly: true },
     ],
   },
 ];
@@ -237,7 +237,17 @@ function sectionOfTab(key: AdminTabKey): AdminSection {
  * keys open the section's first tab.
  */
 function parseAdminHash(hash: string): AdminTabKey | null {
+  // Old Settings section hashes — Environment moved under Config, Backups
+  // became its own section, Service logins live under Debate cards.
   if (hash === "settings/service-logins") return "service-logins";
+  if (hash === "settings" || hash === "settings/environment") return "environment";
+  if (hash === "settings/backups") return "backups";
+  // Content used to be its own sidebar section; keep old /admin#content/… links.
+  if (hash === "content" || hash.startsWith("content/")) {
+    const tabKey = hash.slice("content/".length);
+    if (!tabKey || hash === "content") return "topic-starters";
+    return ALL_ADMIN_TABS.find((candidate) => candidate.key === tabKey)?.key ?? "topic-starters";
+  }
   const [first, second] = hash.split("/");
   if (second) {
     const section = ADMIN_SECTIONS.find((candidate) => candidate.key === first);
@@ -514,6 +524,8 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
 
               <GuestWatchesCard />
 
+              <DebaterLevelActivityCard />
+
               <UsersTable />
 
               <ModeratorsPanel />
@@ -552,6 +564,8 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
 
       {key === "reference-text" && <ReferenceSuggestionsPanel />}
       {key === "docs-edits" && <DocsEditSuggestionsPanel />}
+      {key === "synergy-mdx" && <SynergySlayerMdxPanel />}
+      {key === "authors-shared-cites" && <AuthorsSharedCitesPanel />}
 
       {key === "library" && (
         <>
@@ -566,6 +580,8 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
       {key === "queue" && <RoundQueuePanel />}
 
       {key === "youtube" && <YoutubeSyncPanel isAdmin={isAdmin} />}
+
+      {key === "duplicates" && <CardDuplicateBucketsPanel />}
 
       {key === "sources" && (
         <>
@@ -864,6 +880,10 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
           <CaselistCmirIndexPanel />
 
           <TabroomHistoricalScrapePanel />
+
+          <SideWinRatesSyncPanel />
+
+          <HsClassYearSyncPanel />
         </>
       )}
 

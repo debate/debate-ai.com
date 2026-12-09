@@ -92,3 +92,130 @@ export async function adminEmailApi<T>(url: string, init?: RequestInit): Promise
   if (!response.ok) throw new Error((data as { error?: string }).error || `Request failed (${response.status}).`);
   return data as T;
 }
+
+export type CloudflareEmailBindingPresence = "bound" | "missing" | "invalid";
+export type CloudflareEmailStepStatus = "ok" | "missing" | "manual" | "failed" | "unknown";
+
+export type CloudflareEmailCheckId =
+  | "worker-context"
+  | "binding-present"
+  | "binding-send"
+  | "from-address"
+  | "onboard-domain"
+  | "test-send";
+
+export interface CloudflareEmailSetupStep {
+  id: CloudflareEmailCheckId;
+  label: string;
+  detail: string;
+  status: CloudflareEmailStepStatus;
+  fix?: string;
+  docsUrl?: string;
+}
+
+export type CloudflareEmailFailureKind =
+  | "binding-missing"
+  | "binding-invalid"
+  | "domain-not-onboarded"
+  | "domain-not-ready"
+  | "sender-not-allowed"
+  | "recipient-not-allowed"
+  | "plan-restricted"
+  | "rate-limited"
+  | "validation"
+  | "other";
+
+/** Shape of `GET /api/admin/emails/cloudflare` — never includes secrets. */
+export interface CloudflareEmailStatus {
+  binding: {
+    name: string;
+    status: CloudflareEmailBindingPresence;
+    hasSend: boolean;
+    contextPresent: boolean;
+  };
+  from: { address: string; display: string; domain: string };
+  ready: boolean;
+  steps: CloudflareEmailSetupStep[];
+  workerHint: string;
+  dashboard: {
+    emailSending: string;
+    destinationAddresses: string;
+    docsSendBindings: string;
+    docsWorkersApi: string;
+  };
+}
+
+export interface CloudflareEmailProbeSuccess {
+  ok: true;
+  to: string;
+  messageId?: string;
+  steps: CloudflareEmailSetupStep[];
+}
+
+export interface CloudflareEmailProbeFailure {
+  ok: false;
+  error: string;
+  kind: CloudflareEmailFailureKind;
+  fix: string;
+  code?: string;
+  docsUrl?: string;
+  steps: CloudflareEmailSetupStep[];
+}
+
+/** Live checklist for the Cloudflare Worker email provider. */
+export async function fetchCloudflareEmailStatus(signal?: AbortSignal): Promise<CloudflareEmailStatus> {
+  const body = await adminEmailApi<CloudflareEmailStatus>("/api/admin/emails/cloudflare", { signal });
+  if (!body?.binding || !body.from || !Array.isArray(body.steps)) {
+    throw new Error("Unexpected response from the server");
+  }
+  return body;
+}
+
+/**
+ * Sends a one-off diagnostic message through the Worker's EMAIL binding.
+ * On failure throws an Error whose `message` is the route `error`, with
+ * optional `fix` / `kind` / `steps` copied onto the error for the panel.
+ */
+export async function sendCloudflareEmailProbe(to?: string): Promise<CloudflareEmailProbeSuccess> {
+  const response = await fetch("/api/admin/emails/cloudflare", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(to ? { to } : {}),
+  });
+  // JSON body is untyped; do not intersect Success & Failure (`ok` becomes `never`).
+  const data = (await response.json().catch(() => ({}))) as {
+    ok?: boolean;
+    to?: string;
+    messageId?: string;
+    error?: string;
+    kind?: CloudflareEmailFailureKind;
+    fix?: string;
+    code?: string;
+    docsUrl?: string;
+    steps?: CloudflareEmailSetupStep[];
+  };
+  if (!response.ok || data.ok === false) {
+    const error = new Error(data.error || `Request failed (${response.status}).`) as Error & {
+      kind?: CloudflareEmailFailureKind;
+      fix?: string;
+      code?: string;
+      docsUrl?: string;
+      steps?: CloudflareEmailSetupStep[];
+    };
+    error.kind = data.kind;
+    error.fix = data.fix;
+    error.code = data.code;
+    error.docsUrl = data.docsUrl;
+    error.steps = data.steps;
+    throw error;
+  }
+  if (!data.ok || typeof data.to !== "string") {
+    throw new Error("Unexpected response from the server");
+  }
+  return {
+    ok: true,
+    to: data.to,
+    messageId: data.messageId,
+    steps: data.steps ?? [],
+  };
+}

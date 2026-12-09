@@ -76,6 +76,7 @@ describe("railSectionForPath", () => {
     expect(railSectionForPath("/videos/rounds")).toBe("videos");
     expect(railSectionForPath("/lectures/wsd")).toBe("videos");
     // Former Debates tools now open the merged Debates section.
+    expect(railSectionForPath("/debate")).toBe("videos");
     expect(railSectionForPath("/tournament")).toBe("videos");
     expect(railSectionForPath("/practice/debates")).toBe("videos");
     expect(railSectionForPath("/rank")).toBe("videos");
@@ -86,12 +87,13 @@ describe("railSectionForPath", () => {
     expect(railSectionForPath("/docs/features/timers")).toBe(LEARNING_SECTION_ID);
     expect(railSectionForPath("/lectures")).toBe(LEARNING_SECTION_ID);
     expect(railSectionForPath("/lectures/topic_lectures")).toBe(LEARNING_SECTION_ID);
+    expect(railSectionForPath("/docs/debate-basics/formats-rules")).toBe(LEARNING_SECTION_ID);
     expect(railSectionForPath("/practice/rules")).toBe(LEARNING_SECTION_ID);
     expect(railSectionForPath("/practice/glossary")).toBe(LEARNING_SECTION_ID);
   });
 
-  it("is in no section on the editor, including a topic starter's /docs address", () => {
-    expect(railSectionForPath("/reason-editor")).toBeNull();
+  it("puts My Outlines under Research and leaves topic-starter /docs unclaimed", () => {
+    expect(railSectionForPath("/reason-editor")).toBe("research");
     expect(railSectionForPath("/docs/vcx27/neg/cp")).toBeNull();
     expect(railSectionForPath(null)).toBeNull();
   });

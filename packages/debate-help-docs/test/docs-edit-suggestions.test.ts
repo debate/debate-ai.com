@@ -36,11 +36,11 @@ describe("parseDocsEditSuggestion", () => {
   it("rewrites legacy /docs/journal paths", () => {
     const parsed = parseDocsEditSuggestion({
       ...base,
-      page: "/docs/journal/synergy-slayer/intro",
+      page: "/docs/journal/critiques/intro",
       proposed: "Changed text that is long enough.",
       original: "Original text that is long enough.",
     });
-    expect(parsed.ok && parsed.value.page).toBe("/journal/synergy-slayer/intro");
+    expect(parsed.ok && parsed.value.page).toBe("/journal/critiques/intro");
   });
 
   it("rejects unchanged text, bad pages, and empty proposed", () => {

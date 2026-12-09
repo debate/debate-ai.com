@@ -214,6 +214,8 @@ describe("NotificationsSettingsSection", () => {
         expect(switchFor(`${category.label}: emails`).getAttribute("aria-checked")).toBe("true");
       }
       expect(bodyText()).not.toContain("Moderator and admin alerts");
+      expect(bodyText()).not.toContain("Product updates");
+      expect(bodyText()).not.toContain("Announcements, new features and tips from the Debate AI team.");
     });
 
     it("lists the Digest category with an Emails switch only, since it has no in-app notices", async () => {

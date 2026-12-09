@@ -129,7 +129,7 @@ describe("/api/docs-edit-suggestions", () => {
     });
     // No Resend key in tests → email path logs; in-app notification still fires.
     const notes = await db.all(sql`SELECT type, link FROM notifications`);
-    expect(notes).toEqual([{ type: "docs_edit_suggestion", link: "/admin#content/docs-edits" }]);
+    expect(notes).toEqual([{ type: "docs_edit_suggestion", link: "/admin#cards/docs-edits" }]);
   });
 
   it("records the account of a signed-in sender", async () => {

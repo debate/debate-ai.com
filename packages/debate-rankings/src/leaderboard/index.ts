@@ -10,7 +10,9 @@
  * {@link ProfileTeamMarketsProvider} with a markets component from
  * `@debate-ai/predictions`. The who-debated-whom chart lists matching videos
  * when the host wraps the rankings page in {@link HeadToHeadVideosProvider}
- * with `HeadToHeadVideos`.
+ * with `HeadToHeadVideos`. The All time listings show the All Time Greatest
+ * Legends banner when the host wraps them in {@link GoatLegendsBannerProvider}
+ * with `GoatSparklesHeading` from `@debate-ai/videos`.
  * @module debate-rankings/leaderboard
  */
 
@@ -84,6 +86,11 @@ export {
   HeadToHeadVideosProvider,
   type HeadToHeadVideosProps,
 } from "./network/HeadToHeadVideosSlot";
+export {
+  GoatLegendsBanner,
+  GoatLegendsBannerProvider,
+  type GoatLegendsBannerProps,
+} from "./GoatLegendsBannerSlot";
 export { formatCount } from "../format-count";
 export { ViewCount } from "../view-count";
 export {

@@ -1,13 +1,140 @@
 ---
 title: Deploy
-description: Deploy the Worker and its resources to your own Cloudflare account
+description: Run locally, create the D1 schema, deploy the Worker, crons, and troubleshooting
 ---
 
-# Deploy to your Cloudflare account
+# Deploy
 
-## 1. Point the config at your account
+Local Miniflare development, creating and migrating D1, deploying to your Cloudflare account,
+scheduled jobs, and common failures. Environment variables are listed in
+[Environment variables](./environment-variables.md). Column-by-column table docs are under
+[Database](../database/).
 
-Edit `apps/debate-ai.com/wrangler.jsonc`:
+## Run it locally
+
+Local development runs the real Worker runtime: `@cloudflare/vite-plugin` (in
+`apps/debate-web/vite.config.ts`) starts workerd/Miniflare and reads the bindings from
+`wrangler.jsonc`. D1, KV and R2 are simulated on disk under `apps/debate-web/.wrangler/state`
+(gitignored). Nothing reaches your Cloudflare account.
+
+1. **Create the local database schema** (once, and again after schema changes; see
+   [Create the schema](#create-the-schema)):
+
+   ```bash
+   cd apps/debate-web
+   bunx drizzle-kit export --config drizzle.config.ts > /tmp/debate-schema.sql
+   bunx wrangler d1 execute debate-ai-db --local --file /tmp/debate-schema.sql
+   bun run db:migrate:d1 -- --local
+   ```
+
+2. **Optionally seed data:**
+
+   ```bash
+   bun run db:seed:tournaments   # demo Tabroom tournament (packages/debate-tournaments/seed/demo.sql)
+   ```
+
+3. **Add local secrets** in `apps/debate-web/.dev.vars` (gitignored, `KEY="value"` lines).
+   Wrangler also reads `.env` in that folder when `.dev.vars` is absent; `.env*` is gitignored
+   too. Nothing is required to boot: `BETTER_AUTH_SECRET` falls back to a development string
+   and each missing key turns one feature off. Typical minimum for a useful dev setup:
+
+   ```bash
+   BETTER_AUTH_SECRET="<openssl rand -base64 32>"
+   ADMIN_EMAILS="you@example.com"
+   OPENROUTER_API_KEY="<your key>"      # or ANTHROPIC_API_KEY, for the AI features
+   ```
+
+4. **Start the dev server** from the repo root:
+
+   ```bash
+   bun run dev:web     # just the web app, http://localhost:3000
+   bun run dev         # every package's dev task through turbo
+   ```
+
+5. **Run the production Worker locally** before deploying (from the repo root;
+   root `preview` / `build` / `deploy` forward to `@debate-ai/web`):
+
+   ```bash
+   bun run preview     # vinext build + service worker + wrangler dev
+   ```
+
+`lib/database/libsql.ts` and `drizzle.config.ts` also describe a plain SQLite/libSQL database
+(`DATABASE_URL`, default `file:./data/db.sqlite`). The app itself does not use it: the Vite
+build sets `__USE_LIBSQL__` to `false`, so `getDB()` always uses the D1 binding. That file is
+for drizzle-kit (`db:push`, `db:studio`, `db:generate`) and for the Node scripts in
+`.github/scripts` (`seed-videos.ts`, `watch-counts.ts`).
+
+## Create the schema
+
+The database is one D1 database. Its tables come from three places:
+
+| Source | Tables | How they reach a database |
+| --- | --- | --- |
+| `apps/debate-web/lib/database/schema.ts` (Drizzle) | The app tables | `drizzle-kit export` or `db:push:d1` (below). The app's own `drizzle/` migrations folder is deliberately **not** in git. |
+| `packages/*/migrations/*.sql` | Tabroom (tracked under `debate-tournaments/migrations`), prediction markets, YouTube channels, topic polls, profile follows, plus data migrations for the video queue | `bun run db:migrate:d1` (`.github/scripts/migrate-d1.ts`). Tabroom SQL is committed so a fresh CI checkout applies it. |
+| Runtime `CREATE … IF NOT EXISTS` | `organization`/`member`/`invitation`, `qwksearch_connection`, `video_durations`, the card search FTS tables | Created by the app on first use |
+
+### A fresh database
+
+Create the app tables first, then apply the package migrations:
+
+```bash
+cd apps/debate-web
+bunx drizzle-kit export --config drizzle.config.ts > /tmp/debate-schema.sql   # CREATE statements for schema.ts
+bunx wrangler d1 execute debate-ai-db --remote --file /tmp/debate-schema.sql   # --local for the dev database
+bun run db:migrate:d1                                                         # add -- --local for the dev database
+```
+
+`drizzle-kit export` only prints SQL; it needs no database or credentials.
+
+**Alternative:** `bun run db:push:d1` pushes `schema.ts` straight to the remote D1 over HTTP
+(`drizzle.config.ts` with `DRIZZLE_TARGET=d1`, which the script sets). It needs `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_DATABASE_ID` and
+`CLOUDFLARE_D1_TOKEN` (an API token with D1 edit rights). Use it only on an empty database:
+push compares the whole database against `schema.ts` and will offer to drop every table that
+is not in it, which includes all Tabroom and FTS tables.
+
+### How `db:migrate:d1` works
+
+`.github/scripts/migrate-d1.ts` applies each migration file once and records it in
+`_d1_applied_migrations`. It rewrites `CREATE` statements to `IF NOT EXISTS` and isolates
+`ALTER TABLE … ADD COLUMN` so a partly migrated database still converges, and it exits non-zero
+on any other error so a deploy stops before shipping code whose schema did not land.
+
+| Flag / variable | Effect |
+| --- | --- |
+| `--local` | Target the Miniflare database instead of the remote one. |
+| `--dry-run` | Print what would run. |
+| `D1_DATABASE_NAME` | Database name to target (default `debate-ai-db`). |
+
+It also reads `apps/debate-web/drizzle/*.sql` when that folder exists locally. The folder is
+gitignored and must not be committed (see the repo's `AGENTS.md`).
+
+### Schema changes after the first deploy
+
+- **New nullable columns** on `user_settings` and `session` are added automatically at runtime
+  by `ensureTableColumns()` (`lib/database/ensure-columns.ts`).
+- **Anything else** (new tables, other columns, indexes) has to be applied by hand. Run
+  `drizzle-kit export` again and apply only the new statements with
+  `bunx wrangler d1 execute debate-ai-db --remote --command "…"`. Package tables are covered by
+  adding a new numbered file to that package's `migrations/` folder.
+
+### Seeding and maintenance scripts
+
+Run from `apps/debate-web`:
+
+| Script | What it does |
+| --- | --- |
+| `bun run db:seed:videos` | Loads `data/videos/*.json` into the local libSQL `videos` table. |
+| `bun run db:seed:videos:d1` | Writes the same as SQL and executes it on the remote D1. |
+| `bun run db:seed:tournaments` / `:d1` | Applies migrations and loads the demo Tabroom tournament, locally or remotely. |
+| `bun run db:watch-counts` / `:d1` | Prints row counts while an import runs. |
+| `bun run db:studio` | Drizzle Studio on the libSQL file. |
+
+## Deploy to your Cloudflare account
+
+### 1. Point the config at your account
+
+Edit `apps/debate-web/wrangler.jsonc`:
 
 | Setting | Change it to |
 | --- | --- |
@@ -20,10 +147,10 @@ Edit `apps/debate-ai.com/wrangler.jsonc`:
 Keep `keep_vars: true`: without it every `wrangler deploy` deletes plaintext variables you set
 in the dashboard. Secrets survive either way.
 
-## 2. Create the resources
+### 2. Create the resources
 
 ```bash
-cd apps/debate-ai.com
+cd apps/debate-web
 bunx wrangler login
 bunx wrangler d1 create debate-ai-db              # copy the database_id into wrangler.jsonc
 bunx wrangler r2 bucket create debate-ai-db-backups   # optional: weekly backups
@@ -33,11 +160,11 @@ The KV namespace and the Durable Object need no manual step: wrangler provisions
 namespace on the first deploy, and the `migrations` block (`v1-debate-rooms`) registers
 `DebateRoomSignal`.
 
-## 3. Create the schema
+### 3. Create the schema
 
-Follow [A fresh database](./database.md#a-fresh-database) with `--remote`.
+Follow [A fresh database](#a-fresh-database) with `--remote`.
 
-## 4. Set secrets
+### 4. Set secrets
 
 Secrets go in with `bunx wrangler secret put <NAME>` (add `--env production` if you deploy that
 environment). Non-secret settings can be plaintext variables in the dashboard. At minimum set
@@ -47,24 +174,29 @@ beyond `vars.ADMIN_EMAIL`. See [Environment variables](./environment-variables.m
 `NEXT_PUBLIC_*` variables are read by client code (`process.env.NEXT_PUBLIC_…`), so they must be
 present in the environment of the **build**, not only on the Worker.
 
-## 5. Build and deploy
+### 5. Build and deploy
+
+From the **repo root** (Cloudflare Workers Builds imports the monorepo without
+`cd apps/debate-web`; root `build` / `deploy` / `preview` / `start` filter to
+`@debate-ai/web`):
 
 ```bash
-cd apps/debate-ai.com
 bun run build        # vinext build, then the offline service worker (build:sw). Both are needed.
-bunx wrangler deploy
+bunx wrangler deploy --config apps/debate-web/wrangler.jsonc
+# or the one-step path:
+bun run deploy       # db:migrate:d1, build, vinext deploy --skip-build
 ```
 
 `bun run deploy` does `db:migrate:d1`, `build` and `vinext deploy --skip-build` in one step.
 Use `bun run build`, never `vinext build` alone: skipping `build:sw` ships no service worker and
-offline mode silently stops working.
+offline mode silently stops working. The full monorepo turbo build is `bun run build:all`.
 
 **Production environment.** `wrangler.jsonc` defines `env.production`, which repeats every
 binding and is the only place the cron `triggers` are declared. A plain `wrangler deploy` uses the
 top-level config and therefore deploys **without** scheduled jobs; deploy with
 `--env production`, or copy the `triggers` block to the top level, if you want them.
 
-## 6. Continuous deployment (optional)
+### 6. Continuous deployment (optional)
 
 `.github/workflows/cloudflare-workers-deploy.yml` builds and deploys every app under `apps/`
 that has a wrangler config, on pushes to `master` that touch `apps/**` or `packages/**`. It runs
@@ -107,3 +239,35 @@ any failing test stop the deploy (nothing is migrated or uploaded), set the repo
 Delete the variable, or set it to anything other than `true`, to turn the gate off again. A
 manual run (**Actions → Build → Run workflow**) also has a **require_tests** checkbox that turns
 the gate on for that one run.
+
+## Scheduled jobs
+
+Defined in `wrangler.jsonc` under `env.production.triggers.crons` and handled by `scheduled()`
+in `worker/index.ts`:
+
+| Cron (UTC) | Jobs |
+| --- | --- |
+| `0 6 * * *` | Daily YouTube channel scan for new videos (needs `YOUTUBE_API_KEY`). |
+| `0 8 * * MON` | YouTube view-count refresh (needs `YOUTUBE_API_KEY`); purge of old `reuse_check_log` rows; finishing the card search FTS and sort indexes; opening automatic prediction markets. |
+| `0 7 * * SUN` | Weekly backup of content tables (videos, cards, history; no user data) to R2 and KV. |
+| `30 * * * *` | Moves card full text/markup and caselist doc HTML still in D1 into the `CARD_TEXT` R2 bucket, resuming from `cron/move-text-cursor.json` in that bucket; idles once done and rescans daily. Same work as the admin "Move card text to R2" button, but throttled because it shares D1 with live traffic: 100-card pages, a 3 s pause after each page, a 4-minute budget, and it stops for the hour as soon as D1 says it is overloaded. |
+| `45 * * * *` | Hourly "Scrape caselists by rank" (`lib/caselist/hourly-ranked-scrape.ts`): the admin Imports card's scrape for the next unsaved ranked teams, current season first, highest rank first, capped at 100 teams per run. Needs an openCaselist login (Admin → Service logins, else `OPENCASELIST_API_KEY` or `CASELIST_USERNAME` + `CASELIST_PASSWORD`) and the `CARD_TEXT` R2 bucket; with either missing it logs and skips. |
+
+The Imports card **Cache caselist as CardMirror + index cites**
+(`/api/admin/caselist-cmir-index`) and **Sync Aff / Neg / Elim win rates**
+(`/api/admin/side-win-rates-sync`) are admin-driven, not crons.
+
+## Troubleshooting
+
+- **`no such table` / `no such column` errors.** The schema did not reach the database. Re-run
+  [A fresh database](#a-fresh-database) on an empty database, or apply the missing statements.
+- **Sign-in redirects to the wrong domain or fails the origin check.** Set `BETTER_AUTH_URL` to
+  your origin and add any other hosts to `BETTER_AUTH_ALLOWED_HOSTS`.
+- **Nobody can open `/admin`.** Set `ADMIN_EMAIL` in `wrangler.jsonc` or `ADMIN_EMAILS` on the Worker.
+- **Variables vanish after a deploy.** `keep_vars` was removed from `wrangler.jsonc`, or they
+  were set on a different environment than the one you deploy.
+- **Content-table backups fail with `exceededCpu`.** Keep `limits.cpu_ms` at 120000; that requires
+  the Workers Standard usage model.
+- **A user's saved item is missing from a list, or opening it says it is damaged.** Its row's
+  `data` column can't be parsed. List routes skip such a row; fix or delete the row in D1.
+- **Offline mode does not work.** The build skipped `build:sw`; use `bun run build`.

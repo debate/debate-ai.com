@@ -12,7 +12,7 @@
 import { useEffect, useState } from "react"
 import {
   COLLEGE_HISTORY_LAST_YEAR,
-  collegeHistorySourceUrl,
+  COLLEGE_HISTORY_SOURCE_URL,
   collegeSeasonDetails,
   formatCollegeHistoryRating,
   teamDisplayParts,
@@ -108,7 +108,7 @@ export function CollegeHistoryTable({ year, query }: CollegeHistoryTableProps) {
       <p className="mb-3 text-sm text-muted-foreground">
         Top {entries.length} college policy teams of {seasonLabel(year)}, from{" "}
         <a
-          href={collegeHistorySourceUrl(year)}
+          href={COLLEGE_HISTORY_SOURCE_URL}
           target="_blank"
           rel="noreferrer"
           className="underline underline-offset-4"

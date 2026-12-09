@@ -28,16 +28,9 @@ export interface NotificationCategory {
 
 export const NOTIFICATION_CATEGORIES = [
   {
-    id: "product-updates",
-    label: "Product updates",
-    description: "Announcements, new features and tips from the Debate AI team.",
-    noticeTypes: ["announcement"],
-    emailKinds: ["welcome", "welcome-digest", "coach-features", "campaign"],
-  },
-  {
     id: "digest",
     label: "Digest",
-    description: "A weekly email summarizing the newest files, videos and practice drills.",
+    description: "A monthly email with tip rounds and top files per format, plus rankings and tools.",
     noticeTypes: [],
     emailKinds: ["digest"],
     emailOnly: true,

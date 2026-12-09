@@ -17,6 +17,8 @@ describe("canonicalCategoryPathname", () => {
     ["/doc/cp-answer-to-states", "/research/docs/cp-answer-to-states"],
     ["/practice-round", "/practice"],
     ["/practice-partners", "/practice/partners"],
+    ["/rules", "/docs/debate-basics/formats-rules"],
+    ["/practice/rules", "/docs/debate-basics/formats-rules"],
     ["/versus-ai", "/practice/versus-ai"],
     ["/forums/t1", "/practice/forums/t1"],
     ["/practice/tournaments", "/tournament"],

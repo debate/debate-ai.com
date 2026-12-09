@@ -53,9 +53,6 @@ vi.doMock("../../../src/components/settings/sections/AccountSecuritySection", ()
     <div data-testid="TwoFactorSection" data-signed-in={String(signedIn)} data-enabled={String(enabled)} />
   ),
 }))
-vi.doMock("../../../src/components/tools/sync/ToolStorageList", () => ({
-  ToolStorageList: () => <div data-testid="ToolStorageList" />,
-}))
 vi.mock("../../../src/lib/hooks/useSession", () => ({ useSession: () => ({ user: state.user }) }))
 vi.mock("../../../src/lib/hooks/useEditorPreferencesSync", () => ({
   useEditorPreferencesSync: () => ({ ready: state.ready, noteRenderedKeys: () => {} }),
@@ -106,9 +103,11 @@ describe("EditorSettingsPanel interactions", () => {
   it("switches tabs on click and mirrors the tab into the URL", async () => {
     const host = await mount(<a href="/back">Back</a>)
     expect(host.textContent).toContain("Back")
+    expect(host.querySelector('[data-testid="CoachingStylesSection"]')).toBeNull()
     act(() => tab(host, "Debate Account").click())
     expect(selected(host)).toBe("Debate Account")
     expect(new URL(window.location.href).searchParams.get("category")).toBe("account")
+    expect(host.querySelector('[data-testid="CoachingStylesSection"]')).not.toBeNull()
     act(() => tab(host, "Privacy").click())
     expect(selected(host)).toBe("Privacy")
     expect(host.querySelector('[data-testid="PrivacySettingsSection"]')).not.toBeNull()
@@ -119,6 +118,8 @@ describe("EditorSettingsPanel interactions", () => {
     const search = host.querySelector<HTMLInputElement>('input[aria-label="Search settings"]')!
     typeInto(search, "passkeys")
     expect([...host.querySelectorAll('[role="tab"]')].map((el) => el.textContent)).toContain("Debate Account")
+    typeInto(search, "coaching styles")
+    expect([...host.querySelectorAll('[role="tab"]')].map((el) => el.textContent)).toEqual(["Debate Account"])
     typeInto(search, "zoom")
     expect([...host.querySelectorAll('[role="tab"]')].map((el) => el.textContent)).toContain("Accessibility")
     expect(host.textContent).not.toContain("No settings match")
@@ -161,9 +162,18 @@ describe("EditorSettingsPanel interactions", () => {
     expect(host.querySelector('[data-testid="host-icon"]')).not.toBeNull()
   })
 
-  it("opens the subscription dialog from the upgrade button", async () => {
+  it("opens the subscription dialog from the upgrade button and keeps subscription first", async () => {
     state.search = "category=account"
     const host = await mount()
+    const subscription = host.querySelector("#settings-subscription")!
+    expect(subscription).not.toBeNull()
+    expect(subscription.textContent).toContain("Plans & AI request limits")
+    expect(subscription.textContent).toContain("Today's AI requests")
+    expect(subscription.textContent).toContain("Pro VIP")
+    expect(subscription.textContent).toContain("Research Team")
+    expect(subscription.textContent).toContain("200 AI requests / day")
+    const firstGroup = host.querySelector(".dai-settings-main section")
+    expect(firstGroup?.getAttribute("id")).toBe("settings-subscription")
     const upgrade = [...host.querySelectorAll("button")].find((b) => b.textContent === "Upgrade subscription")!
     act(() => upgrade.click())
     expect(state.openSubscription).toHaveBeenCalledTimes(1)
@@ -208,7 +218,7 @@ describe("EditorSettingsPanel interactions", () => {
   it("follows a changed ?category= under a mounted panel", async () => {
     const { EditorSettingsPanel } = await import("../../../src/components/settings/EditorSettingsPanel")
     const host = await mount()
-    expect(selected(host)).toBe("General")
+    expect(selected(host)).toBe("Interfaces")
     state.search = "category=privacy"
     const root = roots[0]
     await act(async () => root.render(<EditorSettingsPanel />))

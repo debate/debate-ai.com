@@ -6,7 +6,7 @@
  *
  * A checkout that skips submodules (Cloudflare Workers Builds, or a plain
  * `git clone`) leaves `packages/debate-rankings-sync-data` empty. CardMirror
- * (`packages/debate-editor-cm`) is vendored in-tree — no submodule checkout.
+ * (`packages/debate-editor/vendor/cardmirror`) is vendored in-tree — no submodule checkout.
  * Without rankings data some pages degrade; without an assembled editor
  * `src/` the build fails to resolve `debate-editor/engine`. This fetches the
  * rankings submodule when it is missing and is a no-op when it is present.
@@ -28,7 +28,7 @@ import { findMissingWorkspaceLinks } from "./workspace-links.mjs";
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 // Each submodule with a file that exists only once it is checked out.
 // debate-rankings-sync-data ships no package.json — it is a Python pipeline and its CSVs.
-// CardMirror was ingested into packages/debate-editor-cm (no longer a submodule).
+// CardMirror was ingested into packages/debate-editor/vendor/cardmirror (no longer a submodule).
 const SUBMODULES = {
   "packages/debate-rankings-sync-data": "config/hspf-config.json",
 };

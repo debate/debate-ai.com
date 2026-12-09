@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildHsAllTimeSchools,
   buildHsDecadeSchools,
+  buildHsLast3Schools,
   buildHsEliteSchools,
   hsEliteAccomplishments,
   hsEliteKeys,
@@ -91,17 +92,33 @@ describe("hsProgramStrength", () => {
   ];
 
   it("ranks every program all time and over the decade, TOC-only programs counted in the field", () => {
-    const { ranks } = hsProgramStrength(rows, "Policy", 2022, { decadeFrom: 2014, records });
+    const { ranks } = hsProgramStrength(rows, "Policy", 2022, { decadeFrom: 2014, last3From: 2020, records });
     expect(Object.fromEntries(ranks)).toEqual({
-      gamma: { allTime: { rank: 1, score: 40, of: 3 }, decade: { rank: 1, score: 40, of: 3 } },
-      alpha: { allTime: { rank: 2, score: 35, of: 3 }, decade: { rank: 3, score: 5, of: 3 } },
-      "toc:Beta Prep (CA)": { allTime: { rank: 3, score: 18, of: 3 }, decade: { rank: 2, score: 18, of: 3 } },
+      gamma: {
+        allTime: { rank: 1, score: 40, of: 3 },
+        decade: { rank: 1, score: 40, of: 3 },
+        last3: { rank: 1, score: 40, of: 3 },
+      },
+      alpha: {
+        allTime: { rank: 2, score: 35, of: 3 },
+        decade: { rank: 3, score: 5, of: 3 },
+        last3: { rank: 3, score: 5, of: 3 },
+      },
+      "toc:Beta Prep (CA)": {
+        allTime: { rank: 3, score: 18, of: 3 },
+        decade: { rank: 2, score: 18, of: 3 },
+        last3: { rank: 2, score: 18, of: 3 },
+      },
     });
   });
 
-  it("leaves the decade out without a start", () => {
+  it("leaves the decade and last-3 out without starts", () => {
     const { ranks } = hsProgramStrength(rows, "Policy", 2022, { records });
-    expect(ranks.get("alpha")).toEqual({ allTime: { rank: 2, score: 35, of: 3 }, decade: null });
+    expect(ranks.get("alpha")).toEqual({
+      allTime: { rank: 2, score: 35, of: 3 },
+      decade: null,
+      last3: null,
+    });
   });
 
   it("matches the all-time Schools list's rank and points", () => {
@@ -179,5 +196,34 @@ describe("buildHsDecadeSchools", () => {
     }
     // Alpha's 1990 TOC is outside the decade window, so decade titles stay 0.
     expect(list.find((row) => row.handle === "alpha")?.titles).toBe(0);
+  });
+});
+
+describe("buildHsLast3Schools", () => {
+  it("ranks programs over the last three seasons like school-page last-3 tiles", () => {
+    const records = tocRecordsBySchool([
+      toc(1990, "Alpha High School (TX)", "Champion"),
+      toc(2021, "Beta Prep (CA)", "Runner-up"),
+      toc(2022, "Gamma Academy (IL)", "Champion"),
+    ]);
+    const rows: SchoolSeasonPoints[] = [
+      { school: "alpha", year: 2020, points: 5, event: "Policy" },
+      { school: "gamma", year: 2022, points: 40, event: "Policy" },
+    ];
+    const { ranks } = hsProgramStrength(rows, "Policy", 2022, { last3From: 2020, records });
+    const list = buildHsLast3Schools(rows, "Policy", 2022, 2020, { records });
+    expect(list.length).toBeGreaterThan(0);
+    for (const row of list) {
+      expect(ranks.get(row.handle ?? `toc:${row.school}`)?.last3, row.school).toMatchObject({
+        rank: row.rank,
+        score: row.score,
+      });
+    }
+    expect(list.find((row) => row.handle === "alpha")?.titles).toBe(0);
+  });
+
+  it("attaches program momentum when a school has long enough history", () => {
+    const list = buildHsAllTimeSchools([], "Policy", 2026);
+    expect(list.some((row) => row.momentum && row.momentum.total >= -9 && row.momentum.total <= 9)).toBe(true);
   });
 });

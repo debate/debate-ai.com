@@ -96,27 +96,32 @@ const CRITIQUES_SECTION_MOVED = {
 // December 2026: the journal's two Synergy Slayer papers became four. The
 // critical theory sections of the Critiques paper (8–15) are their own paper
 // now, and so is the Non-Intrinsic paper's part on activism; journal pages
-// that moved map to their new paper and page.
+// that moved map to their new paper and page. Keys keep the pre-split
+// `synergy-slayer-*` folder names (the published addresses at the time);
+// values use the current clean journal slugs.
 const JOURNAL_PAGES_MOVED = {
-  "synergy-slayer-critiques/08-rejecting-the-system": "synergy-slayer-critical-theory/02-rejecting-the-system",
-  "synergy-slayer-critiques/09-capitalism-is-not-a-totality": "synergy-slayer-critical-theory/03-capitalism-is-not-a-totality",
-  "synergy-slayer-critiques/10-security-discourse": "synergy-slayer-critical-theory/04-security-discourse",
-  "synergy-slayer-critiques/11-heidegger-calculative-thinking": "synergy-slayer-critical-theory/05-heidegger-calculative-thinking",
-  "synergy-slayer-critiques/12-biopolitics": "synergy-slayer-critical-theory/06-biopolitics",
-  "synergy-slayer-critiques/13-discursive-sound-bite-sophistry": "synergy-slayer-critical-theory/07-discursive-sound-bite-sophistry",
-  "synergy-slayer-critiques/14-nietzsche": "synergy-slayer-critical-theory/08-nietzsche",
-  "synergy-slayer-critiques/15-settler-colonialism": "synergy-slayer-critical-theory/09-settler-colonialism",
-  "synergy-slayer-intrinsicness/activism-forecloses-persuasion": "synergy-slayer-diversity-activism/activism-forecloses-persuasion",
-  "synergy-slayer-intrinsicness/outline": "synergy-slayer-intrinsicness",
+  "synergy-slayer-critiques/08-rejecting-the-system": "critical-theory/02-rejecting-the-system",
+  "synergy-slayer-critiques/09-capitalism-is-not-a-totality": "critical-theory/03-capitalism-is-not-a-totality",
+  "synergy-slayer-critiques/10-security-discourse": "critical-theory/04-security-discourse",
+  "synergy-slayer-critiques/11-heidegger-calculative-thinking": "critical-theory/05-heidegger-calculative-thinking",
+  "synergy-slayer-critiques/12-biopolitics": "critical-theory/06-biopolitics",
+  "synergy-slayer-critiques/13-discursive-sound-bite-sophistry": "critical-theory/07-discursive-sound-bite-sophistry",
+  "synergy-slayer-critiques/14-nietzsche": "critical-theory/08-nietzsche",
+  "synergy-slayer-critiques/15-settler-colonialism": "critical-theory/09-settler-colonialism",
+  "synergy-slayer-intrinsicness/activism-forecloses-persuasion": "activism/activism-forecloses-persuasion",
+  "synergy-slayer-intrinsicness/outline": "intrinsicness",
 };
 
 /** The /journal address of a Synergy Slayer of Critiques section slug, wherever that section lives now. */
 function critiquesSectionUrl(section) {
-  const page = `synergy-slayer-critiques/${CRITIQUES_SECTION_MOVED[section] ?? section}`;
-  return `/journal/${JOURNAL_PAGES_MOVED[page] ?? page}`;
+  const mapped = CRITIQUES_SECTION_MOVED[section] ?? section;
+  const legacyPage = `synergy-slayer-critiques/${mapped}`;
+  if (JOURNAL_PAGES_MOVED[legacyPage]) return `/journal/${JOURNAL_PAGES_MOVED[legacyPage]}`;
+  return `/journal/critiques/${mapped}`;
 }
 
 // Every older home of a paper whose pages moved, so each old address lands in one hop.
+// Homes are keyed by the folder name that was in the URL when the page moved.
 const JOURNAL_PAPER_HOMES = {
   "synergy-slayer-critiques": [
     "/journal",
@@ -131,6 +136,17 @@ const JOURNAL_PAPER_HOMES = {
     "/docs/publications",
   ],
 };
+
+/** Former `synergy-slayer-*` (and earlier) journal folder names → current clean slugs. */
+const JOURNAL_PAPER_RENAMES = [
+  ["synergy-slayer-critiques", "critiques"],
+  ["synergy-slayer-critical-theory", "critical-theory"],
+  ["synergy-slayer-intrinsicness", "intrinsicness"],
+  ["synergy-slayer-activism", "activism"],
+  ["synergy-slayer-collective-consciousness", "collective-consciousness"],
+  ["synergy-slayer-diversity-activism", "activism"],
+  ["debate-ai-collective-consciousness", "collective-consciousness"],
+];
 
 const nextConfig = {
   htmlLimitedBots: new RegExp(HTML_LIMITED_BOTS, "i"),
@@ -247,6 +263,13 @@ const nextConfig = {
         destination: "/practice/glossary",
         permanent: true,
       },
+      // Formats & Rules moved from the React tool page into the debate-basics
+      // MDX docs (`content/docs/debate-basics/formats-rules.mdx`).
+      {
+        source: "/practice/rules",
+        destination: "/docs/debate-basics/formats-rules",
+        permanent: true,
+      },
       {
         source: "/teams/:handle",
         destination: "/@:handle",
@@ -321,14 +344,21 @@ const nextConfig = {
       // Board pages became sections of the one /journal page, which then moved them
       // to /journal/call-for-papers. Each old address (under /journal, the former
       // /docs/journal, and the older /docs/papers and /docs/publications) lands
-      // on its section there in a single hop.
-      ...["peer-review", "licensing", "fees", "editorial-board"].flatMap((section) =>
+      // on its section there in a single hop. Editorial Board no longer has a
+      // section (placeholder removed), so its old addresses land on the Call for
+      // Papers page itself.
+      ...["peer-review", "licensing", "fees"].flatMap((section) =>
         ["/journal", "/docs/journal", "/docs/papers", "/docs/publications"].map((base) => ({
           source: `${base}/${section}`,
           destination: `/journal/call-for-papers#${section}`,
           permanent: true,
         })),
       ),
+      ...["/journal", "/docs/journal", "/docs/papers", "/docs/publications"].map((base) => ({
+        source: `${base}/editorial-board`,
+        destination: "/journal/call-for-papers",
+        permanent: true,
+      })),
       ...Object.entries(JOURNAL_PAGES_MOVED).flatMap(([from, to]) => {
         const [paper, page] = from.split("/");
         return JOURNAL_PAPER_HOMES[paper].map((home) => ({
@@ -349,13 +379,15 @@ const nextConfig = {
       { source: "/docs/call-for-papers", destination: "/journal/call-for-papers", permanent: true },
       // November 2026: the three papers moved out of /docs/learn (and the
       // short-lived /docs/publications) into the journal (now /journal).
+      // Source paths keep the folder names that were live then; destinations
+      // use today's clean journal slugs.
       ...[
-        ["learn/critiques/synergy-slayer-critiques", "synergy-slayer-critiques"],
-        ["learn/counterplans/synergy-slayer-intrinsicness", "synergy-slayer-intrinsicness"],
-        ["learn/resources/debate-ai-collective-consciousness", "debate-ai-collective-consciousness"],
-        ["publications/synergy-slayer-critiques", "synergy-slayer-critiques"],
-        ["publications/synergy-slayer-intrinsicness", "synergy-slayer-intrinsicness"],
-        ["publications/debate-ai-collective-consciousness", "debate-ai-collective-consciousness"],
+        ["learn/critiques/synergy-slayer-critiques", "critiques"],
+        ["learn/counterplans/synergy-slayer-intrinsicness", "intrinsicness"],
+        ["learn/resources/debate-ai-collective-consciousness", "collective-consciousness"],
+        ["publications/synergy-slayer-critiques", "critiques"],
+        ["publications/synergy-slayer-intrinsicness", "intrinsicness"],
+        ["publications/debate-ai-collective-consciousness", "collective-consciousness"],
       ].map(([from, to]) => ({
         source: `/docs/${from}/:path*`,
         destination: `/journal/${to}/:path*`,
@@ -364,9 +396,9 @@ const nextConfig = {
       // November 2026: the three papers moved out of Learn into the journal
       // (briefly /docs/publications).
       ...[
-        ["learn/critiques/synergy-slayer-critiques", "synergy-slayer-critiques"],
-        ["learn/counterplans/synergy-slayer-intrinsicness", "synergy-slayer-intrinsicness"],
-        ["learn/resources/debate-ai-collective-consciousness", "debate-ai-collective-consciousness"],
+        ["learn/critiques/synergy-slayer-critiques", "critiques"],
+        ["learn/counterplans/synergy-slayer-intrinsicness", "intrinsicness"],
+        ["learn/resources/debate-ai-collective-consciousness", "collective-consciousness"],
         ["publications", ""],
       ].flatMap(([from, to]) => {
         const dest = to ? `/journal/${to}` : "/journal";
@@ -375,6 +407,15 @@ const nextConfig = {
           { source: `/docs/${from}/:path*`, destination: `${dest}/:path*`, permanent: true },
         ];
       }),
+      // December 2026: journal paper folders dropped the `synergy-slayer-`
+      // prefix (and earlier renames). Old folder names 308 to the current
+      // ones in one hop (before the catch-all /docs/journal rule).
+      ...JOURNAL_PAPER_RENAMES.flatMap(([from, to]) => [
+        { source: `/journal/${from}`, destination: `/journal/${to}`, permanent: true },
+        { source: `/journal/${from}/:path*`, destination: `/journal/${to}/:path*`, permanent: true },
+        { source: `/docs/journal/${from}`, destination: `/journal/${to}`, permanent: true },
+        { source: `/docs/journal/${from}/:path*`, destination: `/journal/${to}/:path*`, permanent: true },
+      ]),
       // November 2026: the Journal left /docs. Last among the journal rules, so
       // each of the specific addresses above lands on /journal in one hop.
       { source: "/docs/journal", destination: "/journal", permanent: true },
@@ -486,7 +527,7 @@ const nextConfig = {
       ].flatMap(({ from, to, slugs }) =>
         slugs.map((slug) => ({
           source: `/docs/learn/${from}/${slug}`,
-          destination: `/docs/debate-basics/${to}#${slug}`,
+          destination: `/docs/debate-basics/arguments/${to}#${slug}`,
           permanent: true,
         })),
       ),

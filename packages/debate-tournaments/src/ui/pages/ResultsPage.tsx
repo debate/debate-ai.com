@@ -1,13 +1,15 @@
 "use client";
 
-import type { PublishedRound } from "../client";
+import type { PublishedRound, ResultsIndexEvent } from "../client";
+import { TopElimPlaces } from "../final-places";
 import { isLiveDemo, liveRoundState } from "../live/demo-live";
 import { LiveRoundBadge, useNow } from "../live/LiveRoom";
+import { pickResultSets } from "../top-formats";
 import { Empty, Loaded, Section, formatDate, useApi, useTournaments } from "../shared";
 
-/** Published result sets, grouped by event. */
+/** Published result sets by event, with each division's top elim places above its sheet links. */
 export function ResultsPage({ tournId }: { tournId: number }) {
-  const { client, hrefs, Link } = useTournaments();
+  const { client } = useTournaments();
   const state = useApi(`results:${tournId}`, (signal) => client.results(tournId, signal));
   return (
     <div className="space-y-4">
@@ -21,27 +23,56 @@ export function ResultsPage({ tournId }: { tournId: number }) {
               {events
                 .sort((a, b) => a.name.localeCompare(b.name))
                 .map((event) => (
-                  <Section key={event.id} title={`${event.name} (${event.abbr})`}>
-                    <ul className="divide-y text-sm">
-                      {event.ResultSets.map((rs) => (
-                        <li key={rs.id}>
-                          <Link
-                            href={hrefs.resultSet(tournId, rs.id)}
-                            className="flex justify-between gap-2 px-4 py-2 transition-colors hover:bg-accent hover:text-accent-foreground"
-                          >
-                            <span>{rs.label || rs.tag}</span>
-                            <span className="text-xs text-muted-foreground">{formatDate(rs.createdAt)}</span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </Section>
+                  <EventResultsSection key={event.id} tournId={tournId} event={event} />
                 ))}
             </div>
           );
         }}
       </Loaded>
     </div>
+  );
+}
+
+/**
+ * One division on the results hub: top elim places from Final Places (when
+ * posted), then links to every published sheet for that event.
+ */
+function EventResultsSection({ tournId, event }: { tournId: number; event: ResultsIndexEvent }) {
+  const { client, hrefs, Link } = useTournaments();
+  const finals = pickResultSets(event.ResultSets).finals;
+  const placesState = useApi(`results-hub-finals:${tournId}:${finals?.id ?? "none"}`, (signal) =>
+    finals
+      ? client
+          .resultSet(tournId, finals.id, signal)
+          .then((found) => found[0] ?? null)
+          .catch(() => null)
+      : Promise.resolve(null),
+  );
+  return (
+    <Section title={`${event.name} (${event.abbr})`}>
+      {finals ? (
+        placesState.status === "loading" ? (
+          <p className="border-b px-4 py-2 text-xs text-muted-foreground" role="status">
+            Loading top places…
+          </p>
+        ) : placesState.status === "ready" && placesState.data?.results?.length ? (
+          <TopElimPlaces results={placesState.data.results} />
+        ) : null
+      ) : null}
+      <ul className="divide-y text-sm">
+        {event.ResultSets.map((rs) => (
+          <li key={rs.id}>
+            <Link
+              href={hrefs.resultSet(tournId, rs.id)}
+              className="flex justify-between gap-2 px-4 py-2 transition-colors hover:bg-accent hover:text-accent-foreground"
+            >
+              <span>{rs.label || rs.tag}</span>
+              <span className="text-xs text-muted-foreground">{formatDate(rs.createdAt)}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 }
 

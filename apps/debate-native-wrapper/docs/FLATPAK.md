@@ -56,7 +56,7 @@ flatpak run --command=flatpak-builder-lint org.flatpak.Builder manifest flatpak/
 
 Test more than the launch: sign in (the system browser hands back to the app through
 `debateai://`), the camera and microphone in a live round, the tray icon, the mini player,
-opening links, and the offline source. The sandbox can break things the `.deb` does not.
+opening links, and the offline dashboard fallback. The sandbox can break things the `.deb` does not.
 Two known differences: **Run on Startup** cannot register itself from inside the sandbox, and
 the always-on-top mini player depends on the compositor (Wayland ignores always-on-top).
 

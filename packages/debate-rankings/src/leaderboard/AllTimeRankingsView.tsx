@@ -9,6 +9,10 @@
  * event ({@link HsAllTimeTeamsRankings}) and Schools the top 100 programs of
  * all time by the same program points the Top 20 chart and school pages use
  * ({@link HsAllTimeSchoolsList}). No school is highlighted.
+ *
+ * Above the list, the host may supply the All Time Greatest Legends banner
+ * ({@link GoatLegendsBanner}) — trophy links, College/HS Policy/Forum/Individual
+ * all-time links, and the scrolling legends ticker.
  * @module leaderboard/AllTimeRankingsView
  */
 
@@ -19,6 +23,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Crown } from "lucide-react"
 import type { Division, LeaderboardView } from "./leaderboardTypes"
 import { fetchSchoolElite, type HsAllTimeSchool } from "../school-elite"
+import { formatProgramMomentum } from "../program-momentum"
 import { SchoolLogo } from "./SchoolLogo"
 import { SchoolStateCode, splitSchoolState } from "./SchoolStateCode"
 import { useSchoolLogo } from "./lib/school-art-settings"
@@ -27,6 +32,8 @@ import { NdtAllSeasonsRankings } from "./profile/NdtAllSeasonsDialog"
 import { HsAllTimeTeamsRankings } from "./profile/ProfileHsAllTimeTeams"
 import { hsAllTimeTeams, loadHsAllTimeTeams, type HsAllTimeEvent, type HsAllTimeTeam } from "./profile/hsAllTimeTeams"
 import { useNdtHistory } from "./profile/ndtHistory"
+import { seasonLabel } from "./profile/programStrength"
+import { GoatLegendsBanner } from "./GoatLegendsBannerSlot"
 
 /** The season dropdown value (and `?season=` URL value) for the all-time view. */
 export const ALL_TIME_SEASON = "all-time"
@@ -100,41 +107,79 @@ function HighSchoolAllTime({ event }: { event: HsAllTimeEvent }) {
   )
 }
 
+type HsGreatestSpan = "allTime" | "decade"
+
 /**
- * One high school event's top programs of all time, as the server ranks them
- * (`allTime` on the Top 20 chart's response).
+ * One high school event's top programs (all-time or last decade), as the
+ * server ranks them on the Top 20 chart response.
  * @param props.schools - The ranked programs; `undefined` while loading, `null` when unavailable.
  */
 export function HsAllTimeSchoolsList({
   event,
   schools,
+  span = "allTime",
+  decadeFrom,
+  onSpan,
   className = "",
 }: {
   event: HsAllTimeEvent
   schools: HsAllTimeSchool[] | null | undefined
+  span?: HsGreatestSpan
+  decadeFrom?: number
+  onSpan?: (span: HsGreatestSpan) => void
   className?: string
 }) {
+  const spanLabel = span === "decade" ? "last decade" : "all time"
+  const titleSpan = span === "decade" ? "of the last decade" : "of all time"
   return (
     <div className={`flex flex-col ${className}`}>
       <div className="border-b px-4 py-3">
         <h2 id={TITLE_ID} className="flex items-center gap-2 text-base font-semibold">
           <Crown className="h-4 w-4 text-amber-500" aria-hidden />
-          Greatest of all time · high school {event} schools
+          Greatest {titleSpan} · high school {event} schools
         </h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          The top {event} programs of all time by program points, the same rank and score as each school page&apos;s
-          all-time program strength and the Top 20 chart: Tournament of Champions finishes back to 1972 (champion 30,
-          runner-up 18, semifinalist 12, top speaker 10) and NDCA, Cal, Harvard and Glenbrooks finishes scored alike, plus each
-          season&apos;s two best top-100 entries and TOC qualifiers from 2015-16 on.
+          The top {event} programs of {spanLabel} by program points, the same rank and score as each school page&apos;s
+          program strength
+          {span === "decade" && decadeFrom ? ` from ${seasonLabel(decadeFrom)} on` : ""} and the Top 20 chart:
+          Tournament of Champions finishes back to 1972 (champion 30, runner-up 18, semifinalist 12, top speaker 10)
+          and NDCA, Cal, Harvard and Glenbrooks finishes scored alike, plus each season&apos;s two best top-100 entries
+          and TOC qualifiers from 2015-16 on. Momentum (−9 to +9) compares a 3-year EMA of yearly strength share to
+          all-time, 30-year and 10-year baselines.
         </p>
+        {onSpan && (
+          <div role="tablist" aria-label="Span" className="mt-3 inline-flex rounded-md border p-0.5">
+            {(
+              [
+                ["allTime", "All time"],
+                ["decade", "Last decade"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={span === id}
+                onClick={() => onSpan(id)}
+                className={`rounded px-3 py-1 text-sm ${span === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
         {schools === undefined ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">Loading all-time schools...</p>
+          <p className="py-6 text-center text-sm text-muted-foreground">
+            Loading {span === "decade" ? "last-decade" : "all-time"} schools...
+          </p>
         ) : !schools?.length ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">All-time school rankings are unavailable right now.</p>
+          <p className="py-6 text-center text-sm text-muted-foreground">
+            {span === "decade" ? "Last-decade" : "All-time"} school rankings are unavailable right now.
+          </p>
         ) : (
-          <ol aria-label={`Greatest ${event} schools of all time`} className="divide-y text-sm">
+          <ol aria-label={`Greatest ${event} schools of ${spanLabel}`} className="divide-y text-sm">
             {schools.map((row) => (
               <li key={row.handle ?? row.school} className="flex items-center gap-3 px-1.5 py-1.5">
                 <span className="w-9 shrink-0 text-right font-semibold tabular-nums text-muted-foreground">{row.rank}</span>
@@ -149,6 +194,15 @@ export function HsAllTimeSchoolsList({
                     {row.titles} title{row.titles === 1 ? "" : "s"}
                   </span>
                 )}
+                {row.momentum && (
+                  <span
+                    className="shrink-0 text-xs tabular-nums text-muted-foreground"
+                    title={`Momentum ${formatProgramMomentum(row.momentum.total)} (vs all-time ${formatProgramMomentum(row.momentum.vsAll)}, 30y ${formatProgramMomentum(row.momentum.vs30)}, 10y ${formatProgramMomentum(row.momentum.vs10)})`}
+                    data-program-momentum
+                  >
+                    mom {formatProgramMomentum(row.momentum.total)}
+                  </span>
+                )}
                 <span className="shrink-0 font-semibold tabular-nums text-foreground">{row.score} pts</span>
               </li>
             ))}
@@ -160,18 +214,42 @@ export function HsAllTimeSchoolsList({
 }
 
 function HighSchoolAllTimeSchools({ event }: { event: HsAllTimeEvent }) {
-  const [state, setState] = useState<{ event: HsAllTimeEvent; schools: HsAllTimeSchool[] | null }>()
+  const [span, setSpan] = useState<HsGreatestSpan>("allTime")
+  const [state, setState] = useState<{
+    event: HsAllTimeEvent
+    allTime: HsAllTimeSchool[] | null
+    decade: HsAllTimeSchool[] | null
+    decadeFrom?: number
+  }>()
   useEffect(() => {
     let live = true
     fetchSchoolElite(event).then(
-      (body) => live && setState({ event, schools: body.allTime ?? null }),
-      () => live && setState({ event, schools: null }),
+      (body) =>
+        live &&
+        setState({
+          event,
+          allTime: body.allTime ?? null,
+          decade: body.decade ?? null,
+          decadeFrom: body.decadeFrom,
+        }),
+      () => live && setState({ event, allTime: null, decade: null }),
     )
     return () => {
       live = false
     }
   }, [event])
-  return <HsAllTimeSchoolsList event={event} schools={state?.event === event ? state.schools : undefined} className={FULL_HEIGHT} />
+  const ready = state?.event === event ? state : undefined
+  const schools = ready ? (span === "decade" ? ready.decade : ready.allTime) : undefined
+  return (
+    <HsAllTimeSchoolsList
+      event={event}
+      schools={schools}
+      span={span}
+      decadeFrom={ready?.decadeFrom}
+      onSpan={setSpan}
+      className={FULL_HEIGHT}
+    />
+  )
 }
 
 /**
@@ -182,6 +260,7 @@ function HighSchoolAllTimeSchools({ event }: { event: HsAllTimeEvent }) {
 export function AllTimeRankingsView({ division, view = "teams" }: { division: Division; view?: LeaderboardView }) {
   return (
     <div className="space-y-3">
+      <GoatLegendsBanner />
       <section aria-labelledby={TITLE_ID} className="rounded-lg border bg-background">
         {division === "NDT" ? (
           <CollegeAllTime view={view} />

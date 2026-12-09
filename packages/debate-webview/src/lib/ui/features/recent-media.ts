@@ -5,7 +5,10 @@
  * recently uploaded videos — plus Topic Starter outline files and full debates
  * (Aff + Neg speech docs stored) from `/api/homepage/latest-outlines` and
  * `/api/homepage/latest-full-debates`. They scroll left-to-right through a
- * `Marquee` track so they stay a single line tall and never crowd the homepage.
+ * `Marquee` track. Outline and full-debate tiles stay short (title essentials,
+ * no channel/uploader or date). Latest-video tiles keep a compact
+ * `aspect-video` thumb (`w-[148px]` / `sm:w-[176px]`) so more items fit in the
+ * strip while titles clamp to two lines.
  *
  * @module features/recent-media
  */
@@ -24,8 +27,9 @@ export interface RecentVideo {
 }
 
 /**
- * Placeholder shown until `/api/homepage/latest-videos` answers: the ten most
- * recently uploaded videos, newest first. They link to the video library.
+ * Fallback catalog used after `/api/homepage/latest-videos` fails or returns
+ * nothing: the ten most recently uploaded videos, newest first. While the
+ * request is in flight the homepage marquee shows four Skeleton tiles instead.
  */
 export const LATEST_VIDEOS: RecentVideo[] = [
   {
@@ -125,6 +129,10 @@ export interface RecentFullDebate {
   id: string;
   title: string;
   body: string;
+  /**
+   * Deep link into Debate FIAT with both Aff and Neg caselist document ids
+   * (`/debate?affDoc=&negDoc=&style=…`), or the Aff school profile as fallback.
+   */
   href: string;
   format: string;
   formatLabel: string;
@@ -132,6 +140,6 @@ export interface RecentFullDebate {
   round: string;
   timestamp: number;
   caselistLabel: string;
-  aff: { school: string; team: string; cardCount: number };
-  neg: { school: string; team: string; cardCount: number };
+  aff: { school: string; team: string; cardCount: number; documentId?: number | null };
+  neg: { school: string; team: string; cardCount: number; documentId?: number | null };
 }

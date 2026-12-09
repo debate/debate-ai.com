@@ -1,28 +1,25 @@
 // @vitest-environment jsdom
 /**
- * @fileoverview `AiAnalysisSidebar`: prompt editing, copy/generate wiring and
- * disabled states, close/collapse callbacks, result display, and the "Open in
- * LLM" menu that copies prompt + plain-text evidence and opens the platform
- * URL. The Radix dropdown is replaced by a flat stand-in.
+ * @fileoverview `CardActionsSidebar` / `AiAnalysisSidebar`: host the registered
+ * MDX docs page-tool menus (not a parallel copy of those menus).
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createElement, type ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { createElement, type ReactNode } from "react"
 
-vi.mock("../src/ui/primitives/dropdown-menu", () => ({
-  DropdownMenu: ({ children }: { children?: ReactNode }) => createElement("div", null, children),
-  DropdownMenuTrigger: ({ children }: { children?: ReactNode }) => createElement("div", null, children),
-  DropdownMenuContent: ({ children }: { children?: ReactNode }) => createElement("div", null, children),
-  DropdownMenuItem: ({ children, onClick }: { children?: ReactNode; onClick?: () => void }) =>
-    createElement("button", { type: "button", onClick }, children),
-}));
+import { AiAnalysisSidebar } from "../src/components/card-viewer/AiAnalysisSidebar"
+import { CardActionsSidebar } from "../src/components/card-viewer/CardActionsSidebar"
+import {
+  clearSharedCitesPageTools,
+  registerSharedCitesPageTools,
+  type SharedCitesActionsContext,
+  type SharedCitesPageToolsModule,
+} from "../src/components/card-viewer/shared-cites-page-tools"
+import { click, mount } from "./helpers/mount"
+import type { Mounted } from "./helpers/mount"
 
-import { AiAnalysisSidebar } from "../src/components/card-viewer/AiAnalysisSidebar";
-import { buttonByText, click, mount } from "./helpers/mount";
-import type { Mounted } from "./helpers/mount";
-
-type Props = Parameters<typeof AiAnalysisSidebar>[0];
-type Result = NonNullable<Props["selectedResult"]>;
+type Props = Parameters<typeof AiAnalysisSidebar>[0]
+type Result = NonNullable<Props["selectedResult"]>
 
 const result: Result = {
   id: 1,
@@ -40,11 +37,36 @@ const result: Result = {
   tag: "Warming causes extinction",
   year: "2024",
   page: "3",
-};
+}
 
-let view: Mounted;
-let writeText: ReturnType<typeof vi.fn>;
-let open: ReturnType<typeof vi.fn>;
+const stubTools: SharedCitesPageToolsModule = {
+  Root: ({ children }: { context: SharedCitesActionsContext; children: ReactNode }) =>
+    createElement("div", { "data-testid": "tools-root" }, children),
+  Surface: ({ children }: { children: ReactNode }) =>
+    createElement("div", { "data-testid": "tools-surface" }, children),
+  Toolbar: ({ context }: { context: SharedCitesActionsContext }) =>
+    createElement(
+      "div",
+      {
+        "data-testid": "card-action-tools",
+        role: "toolbar",
+        "aria-label": "Page tools",
+        "data-page-key": context.pageKey,
+        "data-has-card": context.card ? "1" : "0",
+        "data-markdown": context.markdownUrl ? "1" : "0",
+      },
+      createElement("span", null, "Navigation"),
+      createElement("span", null, "Ask AI"),
+      createElement("span", null, "Edit"),
+      createElement("span", null, "Marks"),
+      createElement("span", null, "Voice"),
+      createElement("span", null, "References"),
+      createElement("span", null, "Info"),
+      createElement("span", null, "Flow chart"),
+    ),
+}
+
+let view: Mounted
 
 function render(patch: Partial<Props> = {}) {
   const props: Props = {
@@ -56,121 +78,90 @@ function render(patch: Partial<Props> = {}) {
     handleGenerate: vi.fn(),
     handleCopy: vi.fn(),
     ...patch,
-  };
+  }
   return mount(createElement(AiAnalysisSidebar, props)).then((v) => {
-    view = v;
-    return props;
-  });
+    view = v
+    return props
+  })
 }
 
 beforeEach(() => {
-  writeText = vi.fn();
-  open = vi.fn();
-  vi.stubGlobal("navigator", { clipboard: { writeText } });
-  vi.stubGlobal("open", open);
-});
+  registerSharedCitesPageTools(stubTools)
+})
 afterEach(async () => {
-  await view?.unmount();
-  vi.unstubAllGlobals();
-});
+  await view?.unmount()
+  clearSharedCitesPageTools()
+})
 
 describe("AiAnalysisSidebar", () => {
-  it("shows the prompt and wires Copy and AI Generate", async () => {
-    const props = await render();
-    expect(view.container.querySelector("textarea")!.value).toBe("Explain this");
-    await click(buttonByText("Copy", view.container)!);
-    await click(buttonByText("AI Generate", view.container)!);
-    expect(props.handleCopy).toHaveBeenCalledTimes(1);
-    expect(props.handleGenerate).toHaveBeenCalledTimes(1);
-  });
-
-  it("reports prompt edits", async () => {
-    const props = await render();
-    const area = view.container.querySelector("textarea")!;
-    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
-    const { flush } = await import("./helpers/mount");
-    await flush(() => {
-      setter.call(area, "New prompt");
-      area.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    expect(props.setCustomPrompt).toHaveBeenCalledWith("New prompt");
-  });
-
-  it("disables actions without a selected card or while generating", async () => {
-    await render({ selectedResult: null });
-    for (const label of ["Copy", "Open in LLM", "AI Generate"]) {
-      expect(buttonByText(label, view.container)!.disabled).toBe(true);
-    }
-    await view.unmount();
-    await render({ generating: true });
-    expect(buttonByText("Analyzing...", view.container)!.disabled).toBe(true);
-    expect(buttonByText("AI Generate", view.container)).toBeUndefined();
-  });
-
-  it("renders the AI result only when there is one", async () => {
-    await render();
-    expect(view.container.querySelector(".prose")).toBeNull();
-    await view.unmount();
-    await render({ aiResult: "The analysis" });
-    expect(view.container.querySelector(".prose")!.textContent).toContain("The analysis");
-  });
-
-  it("renders card analysis Markdown as HTML headings and lists", async () => {
-    const analysis = [
-      "## Claim",
-      "Western hegemony is ending.",
-      "",
-      "## Support score",
-      "7 / 10",
-      "",
-      "## Flaws",
-      "- Overclaims the tag",
-      "- Missing internal link",
-      "",
-      "## Extensions",
-      "- Draw out multipolarity impacts",
-    ].join("\n");
-    await render({ aiResult: analysis });
-    const prose = view.container.querySelector(".prose")!;
-    expect(prose.querySelector("h2")?.textContent).toBe("Claim");
-    expect(prose.querySelectorAll("ul li").length).toBeGreaterThanOrEqual(3);
-    expect(prose.textContent).toContain("7 / 10");
-    expect(prose.querySelector("pre")).toBeNull();
-  });
+  it("renders the registered MDX page-tool toolbar", async () => {
+    await render()
+    expect(view.container.querySelector('[data-testid="card-actions-sidebar"]')).not.toBeNull()
+    const tools = view.container.querySelector('[data-testid="card-action-tools"]')!
+    expect(tools.getAttribute("data-has-card")).toBe("1")
+    expect(tools.textContent).toMatch(/Ask AI/)
+    expect(tools.textContent).toMatch(/Edit/)
+    expect(tools.textContent).toMatch(/Marks/)
+    expect(tools.textContent).toMatch(/Voice/)
+    expect(tools.textContent).toMatch(/References/)
+    expect(tools.textContent).toMatch(/Info/)
+    expect(tools.textContent).toMatch(/Flow chart/)
+  })
 
   it("calls both close and collapse from the header button", async () => {
-    const onClose = vi.fn();
-    const onCollapse = vi.fn();
-    await render({ onClose, onCollapse });
-    const header = view.container.querySelector("h3")!.parentElement!.querySelector("button")!;
-    await click(header);
-    expect(onClose).toHaveBeenCalledTimes(1);
-    expect(onCollapse).toHaveBeenCalledTimes(1);
-  });
+    const onClose = vi.fn()
+    const onCollapse = vi.fn()
+    await render({ onClose, onCollapse })
+    const header = view.container.querySelector("h3")!.parentElement!.querySelector("button")!
+    await click(header)
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(onCollapse).toHaveBeenCalledTimes(1)
+  })
 
   it("tolerates a header click with no callbacks", async () => {
-    await render();
-    await click(view.container.querySelector("h3")!.parentElement!.querySelector("button")!);
-    expect(view.container.textContent).toContain("AI Analysis");
-  });
+    await render()
+    await click(view.container.querySelector("h3")!.parentElement!.querySelector("button")!)
+    expect(view.container.textContent).toContain("Actions")
+  })
 
-  it.each([
-    ["Perplexity", "https://www.perplexity.ai/?q="],
-    ["ChatGPT", "https://chat.openai.com/?q="],
-    ["Claude", "https://claude.ai/new?q="],
-    ["Gemini", "https://gemini.google.com/?q="],
-    ["qwksearch.com", "https://qwksearch.com/?q="],
-  ])("opens %s with the prompt and plain-text evidence, and copies it", async (label, base) => {
-    await render();
-    await click(buttonByText(label, view.container)!);
-    const full = "Explain this\n\nWarming causes extinction\nSmith 2024, Prof\nWarming is bad\n\nCut text here";
-    expect(writeText).toHaveBeenCalledWith(full);
-    expect(open).toHaveBeenCalledWith(`${base}${encodeURIComponent(full)}`, "_blank");
-  });
+  it("shows an unavailable message when menus are not registered", async () => {
+    clearSharedCitesPageTools()
+    await render()
+    expect(view.container.textContent).toMatch(/Page tools are unavailable/)
+  })
+})
 
-  it("handles a card with empty html", async () => {
-    await render({ selectedResult: { ...result, html: "" } });
-    await click(buttonByText("Claude", view.container)!);
-    expect(writeText).toHaveBeenCalledWith("Explain this\n\nWarming causes extinction\nSmith 2024, Prof\nWarming is bad\n\n");
-  });
-});
+describe("CardActionsSidebar", () => {
+  it("passes toolsContext into the registered Toolbar", async () => {
+    const toolsContext: SharedCitesActionsContext = {
+      card: {
+        id: 9,
+        tag: "Tag",
+        cite: "Cite",
+        cite_short: "C 9",
+        html: "<p>x</p>",
+        summary: "s",
+        word_count: 1,
+        textLength: 1,
+        highlightLength: 0,
+        category: "DA",
+        researchField: "F",
+        argBlock: "B",
+        year: "2024",
+      },
+      pageKey: "/cite/Test24",
+      markdownUrl: "blob:abc",
+      neighbours: {},
+      breadcrumbs: [],
+    }
+    view = await mount(
+      createElement(CardActionsSidebar, {
+        toolsContext,
+      }),
+    )
+    const tools = view.container.querySelector('[data-testid="card-action-tools"]')!
+    expect(tools.getAttribute("data-page-key")).toBe("/cite/Test24")
+    expect(tools.getAttribute("data-markdown")).toBe("1")
+    expect(tools.textContent).toMatch(/Ask AI/)
+  })
+})

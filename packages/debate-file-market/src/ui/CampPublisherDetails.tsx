@@ -2,8 +2,8 @@
 
 /**
  * @fileoverview One official camp publisher's details — where the camp is,
- * what it teaches, its dates, cost and deadline, who to contact, its own site
- * and its OpenCaselist openev page — with a Follow button.
+ * what it teaches, its dates, cost and deadline, who to contact, and its own
+ * site — with a Follow button.
  *
  * Rendered inside the info modal the docs sidebar opens from a file's
  * "Published by" line, and as the page `/research/publishers/camp-<code>`.
@@ -12,7 +12,7 @@
  */
 
 import { useEffect, useState } from "react"
-import { BellPlus, BellRing, CalendarDays, Clock, DollarSign, ExternalLink, Loader2, Mail, MapPin, Phone, Presentation, User } from "lucide-react"
+import { BellPlus, BellRing, CalendarDays, Clock, DollarSign, ExternalLink, Loader2, Mail, MapPin, Presentation, User } from "lucide-react"
 import { toast } from "sonner"
 import type { CampPublisher } from "../camp-publishers"
 import { fetchPublisherFollow, setPublisherFollow, type PublisherFollowState } from "../client"
@@ -158,13 +158,6 @@ export function CampPublisherDetails({ camp, hideHeading, className }: CampPubli
             </a>
           </Row>
         )}
-        {contact.phone && (
-          <Row icon={Phone} label="Phone">
-            <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`} className="text-primary underline-offset-2 hover:underline">
-              {contact.phone}
-            </a>
-          </Row>
-        )}
       </dl>
 
       <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -172,11 +165,6 @@ export function CampPublisherDetails({ camp, hideHeading, className }: CampPubli
         <Button asChild size="sm" variant="outline">
           <a href={camp.website} target="_blank" rel="noopener noreferrer">
             <ExternalLink className="h-4 w-4" /> Camp website
-          </a>
-        </Button>
-        <Button asChild size="sm" variant="outline">
-          <a href={camp.openevUrl} target="_blank" rel="noopener noreferrer">
-            <ExternalLink className="h-4 w-4" /> Openev files
           </a>
         </Button>
       </div>

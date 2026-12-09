@@ -49,7 +49,7 @@ const welcome: EmailTemplate<"welcome"> = {
 const welcomeDigest: EmailTemplate<"welcome-digest"> = {
   id: "welcome-digest",
   name: "Welcome + digest",
-  description: "Welcome tools plus tip rounds and top files from the weekly digest — for admin list sends.",
+  description: "Welcome tools plus tip rounds and top files from the monthly digest — for admin list sends.",
   sentFrom: null,
   subject: welcomeDigestSubject,
   element: (props) => <WelcomeDigestEmail {...props} />,
@@ -88,9 +88,9 @@ const coachFeatures: EmailTemplate<"coach-features"> = {
 
 const digest: EmailTemplate<"digest"> = {
   id: "digest",
-  name: "Weekly digest",
-  description: "Every week: the newest files, lecture videos, round videos and the practice drills those videos open up.",
-  sentFrom: "Weekly cron (apps/debate-web/lib/digest/run.ts)",
+  name: "Monthly digest",
+  description: "Every month: tip rounds (top 5) and top files (latest 2) per format, plus rankings and tools.",
+  sentFrom: "Monthly cron (apps/debate-web/lib/digest/run.ts)",
   subject: digestSubject,
   element: (props) => <DigestEmail {...props} />,
   sampleProps: DigestEmail.PreviewProps,

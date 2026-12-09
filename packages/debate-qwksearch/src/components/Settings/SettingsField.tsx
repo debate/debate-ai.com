@@ -44,7 +44,7 @@ const emitClientConfigChanged = () => {
 // ---------------------------------------------------------------------------
 
 const themeNames = [
-  "modern-minimal", "elegant-luxury", "cyberpunk", "twitter",
+  "debate-ai", "modern-minimal", "elegant-luxury", "cyberpunk", "twitter",
   "mocha-mousse", "amethyst-haze", "notebook", "doom-64",
   "catppuccin", "graphite", "perpetuity", "kodama-grove",
   "cosmic-night", "tangerine", "nature", "bold-tech",
@@ -54,6 +54,7 @@ const themeNames = [
 ];
 
 const themeColors: Record<string, { primary: string; secondary: string }> = {
+  "debate-ai": { primary: "#0e7490", secondary: "#f3e6d0" },
   "modern-minimal": { primary: "#3b82f6", secondary: "#f3f4f6" },
   "elegant-luxury": { primary: "#9b2c2c", secondary: "#fdf2d6" },
   "cyberpunk": { primary: "#ff00c8", secondary: "#f0f0ff" },
@@ -82,7 +83,9 @@ const themeColors: Record<string, { primary: string; secondary: string }> = {
 };
 
 const formatThemeName = (name: string) =>
-  name.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+  name === "debate-ai"
+    ? "Debate AI"
+    : name.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 
 const SettingsThemeSelect = ({
   field,
@@ -90,7 +93,7 @@ const SettingsThemeSelect = ({
   titleAddon,
 }: SettingsFieldRenderProps) => {
   const { theme, setTheme } = useTheme();
-  const [colorTheme, setColorTheme] = useState("nature");
+  const [colorTheme, setColorTheme] = useState("debate-ai");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {

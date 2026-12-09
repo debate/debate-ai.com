@@ -6,8 +6,8 @@
  *
  * {@link detectCampPublisher} reads that code from a file name, so every file
  * belongs to one of these publishers or to "Unsorted". Each publisher has an
- * info card (location, events, dates, cost, deadline, contact, website and
- * openev page) shown in a modal from the docs sidebar and as the page
+ * info card (location, events, dates, cost, deadline, contact, website) shown
+ * in a modal from the docs sidebar and as the page
  * `/research/publishers/camp-<code>`, and can be followed through
  * `/api/follows` with kind `"publisher"`.
  *
@@ -23,7 +23,6 @@
 export interface CampContact {
   name?: string;
   email?: string;
-  phone?: string;
 }
 
 /** One official publisher of debate files. */
@@ -36,6 +35,11 @@ export interface CampPublisher {
   name: string;
   /** The university or organization behind it. */
   host: string;
+  /**
+   * School name for the college/high-school wordmark watermark in the file
+   * details note (`getSchoolLogo`). Omitted when no logo asset exists.
+   */
+  school?: string;
   /** One sentence about it. */
   about: string;
   location: string;
@@ -63,6 +67,7 @@ const ENTRIES: CampEntry[] = [
     code: "CNDI",
     name: "California National Debate Institute (CNDI)",
     host: "UC Berkeley",
+    school: "UC Berkeley",
     about: "West Coast institute for policy and public forum debate, with an intro week for middle schoolers.",
     location: "UC Berkeley campus, Berkeley, CA",
     events: "3-week Policy; 2-week Public Forum; 1-week Intro to Debate / middle school day camp",
@@ -76,6 +81,7 @@ const ENTRIES: CampEntry[] = [
     code: "DDI",
     name: "Dartmouth Debate Institutes (DDI)",
     host: "Dartmouth College",
+    school: "Dartmouth",
     about: "One of the premier advanced policy workshops in the country, plus the Georgetown–Dartmouth joint program.",
     location: "Dartmouth College, Hanover, NH",
     events: "4-week advanced Policy (DDI); 6-week Georgetown–Dartmouth Debate Institute (GDDI)",
@@ -89,13 +95,14 @@ const ENTRIES: CampEntry[] = [
     code: "ENDI",
     name: "Emory National Debate Institute (ENDI)",
     host: "Emory University, Barkley Forum",
+    school: "Emory",
     about: "The Barkley Forum's high school policy institute, running since 1966.",
     location: "Emory University, Atlanta, GA",
     events: "2-week Policy, beginner through experienced",
     dates: "2027: June 1–12",
     cost: "$2,200 residential / $1,850 commuter; $200 deposit option",
     deadline: "Registration open; final deadline not listed",
-    contact: { email: "emorydebateinstitute@gmail.com", phone: "678-205-6281" },
+    contact: { email: "emorydebateinstitute@gmail.com" },
     website: "https://barkleyforum.emory.edu/institutes/high-school/index.html",
   },
   {
@@ -108,7 +115,7 @@ const ENTRIES: CampEntry[] = [
     dates: "2027: 5-week CX June 20–July 24; 2-week CX and LD July 11–24",
     cost: "Dorm / commuter with meals / commuter: 5-week $5,500 / $2,750 / $1,375; 3-week $3,450 / $1,900 / $950; 2-week $2,300 / $1,300 / $650",
     deadline: "No final deadline listed; 5% discount for applying before Feb 1",
-    contact: { phone: "(509) 313-6663" },
+    contact: {},
     website:
       "https://www.gonzaga.edu/college-of-arts-sciences/departments/communication-studies/gonzaga-debate/gonzaga-debate-institute",
   },
@@ -116,6 +123,7 @@ const ENTRIES: CampEntry[] = [
     code: "GDS",
     name: "Georgetown Debate Seminar (GDS)",
     host: "Georgetown University",
+    school: "Georgetown",
     about: "Long-standing policy institute with novice, second-year and advanced tracks.",
     location: "Georgetown University, Washington, DC",
     events: "Policy: 3-week (novice, 2nd year, advanced), 2-week, optional 1-week intro",
@@ -129,26 +137,28 @@ const ENTRIES: CampEntry[] = [
     code: "HDC",
     name: "Harvard Debate Council Summer Workshops",
     host: "Harvard Debate Council",
+    school: "Harvard",
     about: "World-class summer workshops in every event, taught by Ivy League champions and circuit coaches.",
     location: "Harvard University, Cambridge, MA (some sessions online)",
     events: "Policy, PF, LD, Congress, World Schools, public speaking, middle school, coaches' workshops",
     dates: "2027: Session 1 June 27–July 9; Session 2 July 11–23",
     cost: "From $3,249 (PF, LD, World Schools) and $1,649 (Policy, Congress, public speaking)",
     deadline: "Registration opens Dec 1, 2026; final deadline not listed",
-    contact: { phone: "(617) 495-4822" },
+    contact: {},
     website: "https://hdcsw.org/",
   },
   {
     code: "JDI",
     name: "Jayhawk Debate Institute (JDI)",
     host: "University of Kansas",
+    school: "Kansas",
     about: "Kansas policy institute with novice through advanced labs, a K lab and a coaches workshop.",
     location: "University of Kansas, Lawrence, KS",
     events: "2-week Policy (novice, intermediate, advanced); 3-week advanced Policy; 3-week K lab; coaches workshop",
     dates: "2026 ran June 21–July 3 (2-week) and June 21–July 10 (3-week); 2027 dates on the camp site",
     cost: "Tuition on the camp site; no extra fees beyond tuition",
     deadline: "Not listed",
-    contact: { email: "sharris@ku.edu", phone: "785-864-9878" },
+    contact: { email: "sharris@ku.edu" },
     website: "https://debate.ku.edu/jdi-general-information",
   },
   {
@@ -168,6 +178,7 @@ const ENTRIES: CampEntry[] = [
     code: "MGC",
     name: "Mean Green Comet Debate Institute",
     host: "UT Dallas and the University of North Texas",
+    school: "UT Dallas",
     about: "Policy, LD, PF, Congress and speech programs, with middle school options.",
     location: "UT Dallas, Richardson, TX",
     events: "Policy, LD, PF, Congress, Extemp, competitive speech, public speaking; middle school LD, PF and speaking",
@@ -181,6 +192,7 @@ const ENTRIES: CampEntry[] = [
     code: "MNDI",
     name: "Michigan National Debate Institute (MNDI)",
     host: "University of Michigan",
+    school: "Michigan",
     about: "Michigan's three-week policy workshop for novice through advanced debaters.",
     location: "University of Michigan, Ann Arbor, MI",
     events: "Policy, novice through advanced",
@@ -200,13 +212,14 @@ const ENTRIES: CampEntry[] = [
     dates: "2026 ran June 28–July 11 (policy) and July 12–17 (event camps)",
     cost: "2-week $700 commuter or online / $1,500 with dorm; event camps $350 / $700",
     deadline: "2026 registration closed June 5; $50 off by March 31; scholarships by May 1",
-    contact: { name: "Eric Morris, Director", email: "ericmorris@missouristate.edu", phone: "417-836-5218" },
+    contact: { name: "Eric Morris, Director", email: "ericmorris@missouristate.edu" },
     website: "https://debate.missouristate.edu/camp.htm",
   },
   {
     code: "NHSI",
     name: "Northwestern NHSI Debate Institute",
     host: "Northwestern University",
+    school: "Northwestern",
     about: "The National High School Institute, the “cherubs” program, one of the oldest debate institutes in the country.",
     location: "Northwestern University, Evanston, IL",
     events: "Policy only",
@@ -220,6 +233,7 @@ const ENTRIES: CampEntry[] = [
     code: "RKS",
     name: "Wake Forest Debate Workshops (RKS)",
     host: "Wake Forest University",
+    school: "Wake Forest",
     about: "Wake Forest's debate and public advocacy institute for high schoolers.",
     location: "Wake Forest University, Winston-Salem, NC",
     events: "Debate and public advocacy (one week, overnight)",
@@ -239,13 +253,14 @@ const ENTRIES: CampEntry[] = [
     dates: "2026 ran July 13–17 (beginner) and July 17–Aug 15 (advanced)",
     cost: "Beginner $500; advanced $500 / $1,000 / $1,500 by tier",
     deadline: "Not listed for 2027",
-    contact: { name: "Alyssa Lucas-Bolin", email: "alyssa.lucas-bolin@sonomaacademy.org", phone: "(707) 545-1770" },
+    contact: { name: "Alyssa Lucas-Bolin", email: "alyssa.lucas-bolin@sonomaacademy.org" },
     website: "https://www.sonomaacademy.org/debate-camp-2026",
   },
   {
     code: "UM7",
     name: "Michigan Seven Week",
     host: "University of Michigan",
+    school: "Michigan",
     about: "Michigan's seven-week advanced policy intensive, known for its research standards.",
     location: "University of Michigan, Ann Arbor, MI",
     events: "Advanced Policy",
@@ -259,6 +274,7 @@ const ENTRIES: CampEntry[] = [
     code: "UMC",
     name: "Michigan Classic",
     host: "University of Michigan",
+    school: "Michigan",
     about: "Michigan's shorter-format policy program, residential or online, with a Classic Plus option.",
     location: "University of Michigan, Ann Arbor, MI (or online)",
     events: "Policy",
@@ -272,13 +288,14 @@ const ENTRIES: CampEntry[] = [
     code: "UTNIF",
     name: "UT National Institute in Forensics (UTNIF)",
     host: "University of Texas at Austin",
+    school: "Texas",
     about: "UT Austin's debate and speech institute, with one- and two-week programs.",
     location: "University of Texas at Austin, Austin, TX",
     events: "Policy, LD, PF, Congress, World Schools, intro to forensics",
     dates: "Latest listed: 1 week June 28–July 4; 2 weeks June 28–July 11",
     cost: "1 week $1,400; 2 weeks $2,800; $250 application fee credited to tuition",
     deadline: "Balance due June 1; dorm space may fill after June 1",
-    contact: { email: "commstudies@austin.utexas.edu", phone: "512-471-5251" },
+    contact: { email: "commstudies@austin.utexas.edu" },
     website: "https://commstudies.utexas.edu/camps/utnif-debate",
   },
   {
@@ -291,7 +308,7 @@ const ENTRIES: CampEntry[] = [
     dates: "Not listed",
     cost: "Not listed",
     deadline: "Not listed",
-    contact: { email: "david.rooney@uwyo.edu", phone: "(307) 766-3122" },
+    contact: { email: "david.rooney@uwyo.edu" },
     website: "https://www.uwyo.edu/cojo/debate",
   },
 ];

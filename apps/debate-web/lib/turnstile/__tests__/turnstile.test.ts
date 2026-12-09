@@ -160,6 +160,13 @@ describe("decideChallenge", () => {
     expect(decide(pageRequest("/docsearch")).challenge).toBe(true);
   });
 
+  it("never challenges Shared Cites source browse pages", () => {
+    for (const path of ["/source", "/source/nytimes", "/source/journals", "/source/books"]) {
+      expect(decide(pageRequest(path)).reason, path).toBe("exempt-path");
+    }
+    expect(decide(pageRequest("/sources")).challenge).toBe(true);
+  });
+
   it("never challenges a public Topic Starter, at its new address or the old /docs one", () => {
     for (const path of ["/vcx27", "/vcx27/aff/aff-k/case", "/lda27/neg", "/docs/vcx27/aff/aff-k"]) {
       expect(decide(pageRequest(path)).reason, path).toBe("exempt-path");

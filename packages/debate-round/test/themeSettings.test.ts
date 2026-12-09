@@ -92,8 +92,8 @@ describe("DEFAULT_THEME_SETTINGS", () => {
     expect(isValidThemeMode(DEFAULT_THEME_SETTINGS.themeMode)).toBe(true);
   });
 
-  it("defaults guests to the nature colour theme", () => {
-    expect(DEFAULT_THEME_SETTINGS.colorTheme).toBe("nature");
+  it("defaults guests to the Debate AI colour theme", () => {
+    expect(DEFAULT_THEME_SETTINGS.colorTheme).toBe("debate-ai");
     expect(DEFAULT_THEME_SETTINGS.themeMode).toBe("light");
   });
 });

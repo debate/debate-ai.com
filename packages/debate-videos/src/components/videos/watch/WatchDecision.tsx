@@ -3,8 +3,9 @@
 /**
  * @fileoverview What the watch page shows once "Reveal decision" is clicked:
  * the overall decision (winner and ballot count) and, underneath, the judges
- * listed under the team they voted for (blue Aff, red Neg). A round whose result can't be found shows a
- * "?" — unknown, not an error.
+ * listed under the team they voted for (blue Aff, red Neg). The same Aff/Neg
+ * groups also sit under those team cards in the watch header. A round whose
+ * result can't be found shows a "?" — unknown, not an error.
  *
  * Rendered only after the click; nothing in it exists in the initial markup.
  * @module components/videos/watch/WatchDecision

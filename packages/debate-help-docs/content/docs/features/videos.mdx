@@ -70,13 +70,13 @@ format such as **/videos/pf**. Videos load as you scroll.
   group has one **Greatest** playlist per division (Greatest PF, Greatest
   Policy and so on). They are read-only, don't count toward the 50, and list
   that division's Greatest of All-Time top picks.
-- **Worlds, Atlantic, Parliamentary, Congress and Speech** collections are
-  cards above the search box on All Videos. **Worlds** is World Schools
-  debate (`/videos/wsd`). **Atlantic** (the ACC Debate Tournament,
+- **Worlds, Atlantic, Parliamentary, Congress, Speech and Mock Trial**
+  collections are cards above the search box on All Videos. **Worlds** is World
+  Schools debate (`/videos/wsd`). **Atlantic** (the ACC Debate Tournament,
   `/videos/acc`) and **Parliamentary** (NPDA, NPTE, APDA, `/videos/parli`) also
-  show on College Team Debate. Parliamentary and **Congress** (congressional
-  debate, `/videos/congress`) are styles in the dropdowns next to Worlds
-  and Atlantic.
+  show on College Team Debate. Parliamentary, **Congress** (congressional
+  debate, `/videos/congress`) and **Mock Trial** (competitive courtroom rounds,
+  `/videos/mock_trial`) are styles in the dropdowns next to Worlds and Atlantic.
 - Signed out, you can open ten videos before being asked to sign in.
 
 ### Lecture categories [#video-library-lecture-categories]
@@ -89,8 +89,8 @@ The cards are grouped under four headings: **General** (novice,
 coaching, judging, research, speaking and Miscellaneous), **Strategy** (aff, neg,
 counterplans, disads, T, critiques, impact calculus, round analysis),
 **Topics & ideas** (topic lectures, philosophy, documentaries, NSDA Speech) and
-**Formats** (Worlds, demo debates, Open Public, Congress). On All Videos the Atlantic, Parliamentary, Congress and
-Speech collections sit in Formats too; Atlantic and Speech are hidden while
+**Formats** (Worlds, demo debates, Open Public, Congress, Speech, Mock Trial). On All Videos the Atlantic, Parliamentary, Congress, Speech and
+Mock Trial collections sit in Formats too; Atlantic and Speech are hidden while
 they have no videos, Congress and Parli always show. Each heading's cards wrap at
 most four across, so wide screens never stretch a section into one long row.
 
@@ -127,6 +127,12 @@ are grouped under **Congress** (`/videos/congress`), next to the Congress
 rounds. A lecture that only mentions the US Congress as a topic (for example
 "Should Congress ban TikTok?") stays in its topic category. In the admin
 queue, **Auto-detect all** and **Publish all** apply the rule.
+
+==Mock Trial practice lectures== (objections, examination, evidence rules,
+coaching from Mock Trial Masterclass and OJEN) sit under **Mock Trial**
+(`/lectures/mock_trial`). ==Competitive mock-trial courtroom rounds== (AMTA One
+Last Time tournament footage and similar) are filed as Mock Trial rounds
+(style 10) on `/videos/mock_trial`, the same dual-shelf pattern as Congress.
 
 ==Lectures that fit no other category== go under **Miscellaneous**
 (`/lectures/miscellaneous`): the fallback when auto-detect can't place a
@@ -197,9 +203,9 @@ stats== on one page, at **/topics**.
   a trend line per area. The areas are unofficial categories.
 - **Research Areas** resolutions also link to their sign-up.
 - **700 Philosophical Resolutions:** ==value resolutions in 28 categories, with
-  ids like Nuke.1 and Edu.69==, each with a Pro and a Con starting point.
-  Search by any word or id, filter by category, and click one to sign up. The
-  full list is also on [Value Topics](/docs/features/topics/value-topics).
+  ids like Nuke.1 and Edu.69==. Search by any word or id, filter by category,
+  and click one to sign up. The full list is also searchable on
+  [Topics & Statistics](/topics).
 - **YouTube Channel Statistics:** top channels and view charts.
 
 ## Video Watch Page [#video-watch-page]
@@ -216,7 +222,9 @@ returns to the video library.
 ### No spoilers [#video-watch-page-no-spoilers]
 
 ==The result stays hidden until you click Reveal decision==, which rings the
-winner in gold and shows the ballots and judges. The YouTube description stays
+winner in gold, shows the ballots, and lists each judge under the Aff (blue) or
+Neg (red) team they voted for — both under the team names in the header and
+beside the Reveal Decision result. The YouTube description stays
 hidden too, since it often gives the result away.
 
 ### By speech [#video-watch-page-by-speech]
@@ -225,16 +233,25 @@ hidden too, since it often gives the result away.
 cross-ex). ==Click one to play the video from that speech and start writing
 its LLM summary==; the playing speech is outlined in red. Each tab opens on
 **LLM summary**, then **Summary**, **Analysis**, **Live captions** and
-**Transcript**, and a small live caption box sits above the tabs.
+**Transcript**, and a small live caption box sits above the tabs. Beside **By
+speech**, the column also switches among **Live flow**, **Speeches** and
+**Summary** (and **Analysis** when linked videos exist) so you can rewatch the
+round fully in those modes.
 
 - A round whose speeches are timed (written up, marked or detected)
   ==starts at its first speech== instead of 0:00 when you open it from the
   beginning. A shared link with a time, or where you left off, still wins.
 - **Skip breaks** (on by default) skips prep time between speeches.
 - **Mark start** sets where a speech begins, or **Detect speeches** ==lets AI
-  find every speech from the captions==.
+  find every speech start from the captions== using NSDA expected times (Policy,
+  LD, PF, Big Questions), with ends implied from start + duration and prep
+  allowed between speeches.
 - **LLM summary** outlines a speech the way you'd flow it. It is written
   once per speech and kept, so clicking back to a speech doesn't ask again.
+- **Live flow** ==draws the same red/blue mind map as the Flow chart==, using
+  that feature's last-four-speeches prompt, and ==reveals each argument as the
+  video reaches that speech's time== (for example a 2AC addon around minute two
+  appears then). Generate again if you want a fresh chart.
 - **Flow chart** (the graph icon next to Edit) ==draws the whole round as a
   mind map==. Each bubble shows its speech, with every Aff speech in its own
   shade of blue and every Neg speech in its own shade of red. **Speech
@@ -274,13 +291,15 @@ When the teams are ranked, ==each gets a card with its rank, rating, win
 rates, radar chart and season history==, plus a **Simulated matchup**
 predicting the winner. Who actually won, and whether it was an upset, stays
 hidden until you click **Reveal decision**. College cards show the school mascot (turn it off in
-[Settings → Preferences](/settings/preferences)).
+[Settings → Interfaces](/settings?category=interfaces)).
 
 ### Controls [#video-watch-page-controls]
 
 The toolbar has play, slow-the-spread (75% speed), captions,
 picture-in-picture, fullscreen, add to playlist (Favorites included) and copy (URL, URL and title, or a
-Chicago citation). **Minimize** hands the video to the floating player;
+Chicago citation). **Minimize** hands the video to the ==sidebar player== (lower
+left of the sidebar, width following the column); **Pop out of sidebar** — or
+dragging the grip handle — lifts it into a free-draggable window over the page.
 **Close** stops it. Only one video plays at a time across tabs.
 
 **Pop out mini player** opens a small window with speech buttons. ==In the
@@ -294,5 +313,5 @@ same tournament first, then the same format.
 
 #### Up next in the popout player [#video-watch-page-up-next-in-the-popout-player]
 
-A related video's popout icon ==lines it up in the floating player==, which
-starts it when you leave the page. Click again to cancel.
+A related video's popout icon ==lines it up in the sidebar / floating player==,
+which starts it when you leave the page. Click again to cancel.

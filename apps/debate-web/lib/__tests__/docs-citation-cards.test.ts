@@ -22,24 +22,24 @@ import {
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..")
 const SLAYER_DIR = join(
   REPO_ROOT,
-  "packages/debate-help-docs/content/journal/synergy-slayer-critiques",
+  "packages/debate-help-docs/content/docs/journal/critiques",
 )
 const CRITICAL_THEORY_DIR = join(
   REPO_ROOT,
-  "packages/debate-help-docs/content/journal/synergy-slayer-critical-theory",
+  "packages/debate-help-docs/content/docs/journal/critical-theory",
 )
 const INTRINSICNESS_DIR = join(
   REPO_ROOT,
-  "packages/debate-help-docs/content/journal/synergy-slayer-intrinsicness",
+  "packages/debate-help-docs/content/docs/journal/intrinsicness",
 )
 const DIVERSITY_DIR = join(
   REPO_ROOT,
-  "packages/debate-help-docs/content/journal/synergy-slayer-activism",
+  "packages/debate-help-docs/content/docs/journal/activism",
 )
 
 const COLLECTIVE_DIR = join(
   REPO_ROOT,
-  "packages/debate-help-docs/content/journal/synergy-slayer-collective-consciousness",
+  "packages/debate-help-docs/content/docs/journal/collective-consciousness",
 )
 
 const SAMPLE = `---
@@ -214,6 +214,8 @@ function expectEveryCitationLinked(
       if (line.includes("doi.org") || line.startsWith("*Figure")) continue
       const ends = findCitations(line, index).map((m) => m.end)
       for (const paren of line.matchAll(parenthetical)) {
+        // Byline metadata like "(Original: May 2026)" is not an author-date cite.
+        if (/^(?:Original|Published|Updated)\b/i.test(paren[1]!.trim())) continue
         if (skip(paren[1]!)) continue
         const close = paren.index! + paren[0].length
         const linked = ends.some((end) => end > paren.index! && end <= close)
@@ -353,7 +355,9 @@ describe("On the Debate Singularity and Collective Consciousness", () => {
         for (const paren of line.matchAll(parenthetical)) {
           const close = paren.index! + paren[0].length
           // Ranges such as "(1–3)" or "(2015–present)" are not citations.
+          // Byline metadata like "(Original: May 2026)" is not an author-date cite.
           if (!/[A-Za-z]{2,}.*(?:\d{4}|n\.d\.)/.test(paren[1]!) || /present|–\d|\d–/.test(paren[1]!)) continue
+          if (/^(?:Original|Published|Updated)\b/i.test(paren[1]!.trim())) continue
           const hit = ends.some((end) => end > paren.index! && end <= close)
           expect(hit, `${page}: ${line.slice(Math.max(0, paren.index! - 40), close)}`).toBe(true)
         }
@@ -365,9 +369,9 @@ describe("On the Debate Singularity and Collective Consciousness", () => {
 
 describe("Tetlock, Expert Political Judgment (2nd ed., 2017) card", () => {
   const papers = [
-    ["synergy-slayer-critiques", SLAYER_DIR],
-    ["synergy-slayer-intrinsicness", INTRINSICNESS_DIR],
-    ["synergy-slayer-activism", DIVERSITY_DIR],
+    ["critiques", SLAYER_DIR],
+    ["intrinsicness", INTRINSICNESS_DIR],
+    ["activism", DIVERSITY_DIR],
   ] as const
 
   it.each(papers)("quotes the scenario-exercise passages with the 2017 citation in %s", (_name, dir) => {

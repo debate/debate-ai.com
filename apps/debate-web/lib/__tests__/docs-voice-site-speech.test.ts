@@ -30,8 +30,8 @@ function voiceModule(stored: Record<string, string>): Voice {
 afterEach(() => vi.unstubAllGlobals())
 
 describe("docs read-aloud voice", () => {
-  it("uses local Kokoro by default", () => {
-    expect(DEFAULT_VOICE_OPTIONS.localKokoro).toBe(true)
+  it("uses the site's Kokoro by default (Local Kokoro off)", () => {
+    expect(DEFAULT_VOICE_OPTIONS.localKokoro).toBe(false)
   })
 
   it("treats only an aura voice as Cloudflare", () => {

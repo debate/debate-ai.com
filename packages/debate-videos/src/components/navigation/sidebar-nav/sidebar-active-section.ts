@@ -42,10 +42,11 @@ interface SectionHref {
  *
  * The app dock's destinations used to be listed here too, for an "Apps" node
  * the tree no longer renders. Dropping them is what lets `/practice/versus-ai`
- * open the Debates section that lists it ("Practice vs AI") instead of a
- * section with no links left to show. Two more lost their rows with them:
- * `/doc` ("Debate Docs") and `/reason-editor`, which no section lists now, so
- * both land in the no-section case above like `/debate` does.
+ * open the Debates section that lists it ("Practice") instead of a
+ * section with no links left to show. `/doc` ("Debate Docs") lost its row
+ * the same way and lands in the no-section case. `/debate` is claimed again
+ * as Debate Round under Debates. My Outlines re-lists `/reason-editor` under
+ * Research, so that path resolves here again.
  */
 const SECTION_HREFS: SectionHref[] = [
   { sectionId: VIDEOS_SECTION_ID, href: "/videos" },
@@ -68,8 +69,8 @@ const SECTION_HREFS: SectionHref[] = [
 
 /**
  * Returns the id of the sidebar section a route belongs to, or `null` when it
- * belongs to none — a dock destination in no tool section (`/research/cards`,
- * `/debate`) lands there, and the tree simply opens nothing.
+ * belongs to none — a dock destination in no tool section (e.g. `/tools`,
+ * `/doc`) lands there, and the tree simply opens nothing.
  *
  * The longest matching link wins, so a tool nested under another entry
  * (`/practice/setup` under `/practice`) opens the section that

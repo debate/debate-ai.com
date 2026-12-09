@@ -40,7 +40,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { hydrateCardText, hydrateCaselistDocHtml } from "@/lib/search/card-text-store";
 import { attachCardUrlChecks } from "@/lib/search/card-url-checks";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCloudflareContext, getDBFromContext } from "@/lib/database/context";
 import {
   caselistDocuments,
   debateCards,
@@ -80,6 +80,8 @@ import { searchCardBodies } from "@/lib/search/card-body-fts";
 import { TIMED_OUT, withinDeadline } from "@debate-ai/webview/lib/search/deadline";
 import { describeError, isD1Overloaded } from "@/lib/database/errors";
 import { BUSY_RETRY_AFTER_SECONDS } from "@/lib/api/route-errors";
+import { ensureAuthorsSharedCitesSeeded } from "@/lib/authors/ingest-authors-shared-cites";
+import type { CardTextBucket } from "@/lib/search/card-text-store";
 
 /**
  * The search `/research/cards` opens with (no term, no filter) is the same
@@ -136,6 +138,26 @@ function markBusy(now = Date.now()) {
   busyUntil = now + BUSY_RETRY_AFTER_SECONDS * 1000;
 }
 
+/**
+ * Seeds journal References into Shared Cites once per isolate when missing.
+ * Failures are logged and ignored so an empty authors seed never blanks search.
+ */
+let authorsSharedCitesEnsure: Promise<void> | undefined;
+
+async function ensureAuthorsRefsInSharedCites(db: Awaited<ReturnType<typeof getDBFromContext>>): Promise<void> {
+  authorsSharedCitesEnsure ??= (async () => {
+    try {
+      const textBucket =
+        (getCloudflareContext()?.env?.CARD_TEXT as CardTextBucket | undefined) ?? null;
+      await ensureAuthorsSharedCitesSeeded(db, { actor: "search-ensure", textBucket });
+    } catch (error) {
+      console.error("authors: Shared Cites ensure failed", error);
+      authorsSharedCitesEnsure = undefined;
+    }
+  })();
+  await authorsSharedCitesEnsure;
+}
+
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const sortBy = searchParams.get("sort") || "_text_match:desc";
@@ -150,6 +172,8 @@ export async function GET(request: NextRequest) {
     tournament: searchParams.get("tournament") || "",
     author: searchParams.get("author") || "",
     event: searchParams.get("event") || "",
+    source: searchParams.get("source") || "",
+    sourceType: searchParams.get("sourceType") || "",
     ...scope,
   };
   const where = buildCardSearchWhere({ query: searchParams.get("q") || "", ...filterInput });
@@ -208,6 +232,9 @@ export async function GET(request: NextRequest) {
         .limit(limits.cardSearchResults);
       return NextResponse.json({ results: rows.map(mapRoundVideoToSearchResult), total: rows.length });
     }
+
+    // Journal References from authors-snapshot live in debate_cards once seeded.
+    await ensureAuthorsRefsInSharedCites(db);
 
     // Only order by indexes that exist: without them the sort runs over the
     // whole corpus and keeps D1 busy long after this request gave up on it.

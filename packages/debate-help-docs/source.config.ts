@@ -39,26 +39,12 @@ export const docs = defineDocs({
   },
 });
 
-// The Debate AI Journal (`content/journal/`): its own collection, served at
-// /journal rather than under /docs. `lib/fumadocs/source.tsx` merges it into
-// the docs loader (prefixing its paths with `journal/`) so the sidebar, search,
-// llms.txt and the sitemap still cover it, while each page's URL is /journal/….
-export const journal = defineDocs({
-  dir: fileURLToPath(new URL('./content/journal', import.meta.url)),
-  docs: {
-    schema: frontmatterSchema,
-    async: true,
-    postprocess: {
-      includeProcessedMarkdown: true,
-    },
-  },
-  meta: {
-    schema: metaSchema,
-  },
-});
+// The Journal of Argument Intelligence lives under `content/docs/journal/` inside the docs
+// collection. `lib/fumadocs/source.tsx` routes those pages to /journal when the
+// first slug is `journal` (sidebar, search, llms.txt and sitemap still cover it).
 
 // The developer docs (`dev-docs/`): their own collection, loader and page
-// tree (lib/fumadocs/dev-source.tsx), served unlisted at /docs/dev. Kept out of
+// tree (lib/fumadocs/dev-source.tsx), served at /docs/dev. Kept out of
 // `docs` so none of their pages reach the user docs' sidebar, search, sitemap
 // or llms.txt.
 export const devDocs = defineDocs({
@@ -92,7 +78,7 @@ export default defineConfig({
   plugins: [
     lastModified({
       versionControl: gitLastModified(fileURLToPath(new URL('.', import.meta.url)), { deepen: true }),
-      filter: (collection) => collection === 'docs' || collection === 'journal' || collection === 'devDocs' || collection === 'blog',
+      filter: (collection) => collection === 'docs' || collection === 'devDocs' || collection === 'blog',
     }),
   ],
   mdxOptions: {

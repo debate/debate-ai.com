@@ -154,8 +154,9 @@ describe("NdtAllSeasonsRankings season and filters", () => {
     view = await mount(<NdtAllSeasonsRankings history={SAMPLE} titleId="t" onClose={onClose} tab="schools" />)
     await click(view.container.querySelector('button[aria-label="Close"]')!)
     expect(onClose).toHaveBeenCalledOnce()
+    // Schools keep an All time / Last decade span tablist; the parent unmounts on close.
+    expect(view.container.querySelector('[aria-label="Span"]')).not.toBeNull()
     expect(view.container.querySelector('[aria-label="Rank by"]')).toBeNull()
-    expect(view.container.querySelector('[role="tablist"]')).toBeNull()
   })
 })
 

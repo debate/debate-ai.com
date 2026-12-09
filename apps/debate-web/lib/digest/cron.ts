@@ -1,17 +1,17 @@
 /**
  * @fileoverview The Worker's entry for the digest cron: wires the real
- * database and renderer into `runWeeklyDigest`. Sending stays off until an
+ * database and renderer into `runMonthlyDigest`. Sending stays off until an
  * admin turns it on, so a deploy with this cron changes nothing by itself.
  */
 
 import { getDBFromContext } from "@/lib/database/context";
 import { renderEmail } from "@/lib/emails/render";
-import { runWeeklyDigest, type DigestRunOutcome } from "./run";
+import { runMonthlyDigest, type DigestRunOutcome } from "./run";
 
 export { DIGEST_CRON } from "./schedule";
 
 export async function runScheduledDigest(): Promise<DigestRunOutcome> {
-  const outcome = await runWeeklyDigest({
+  const outcome = await runMonthlyDigest({
     db: await getDBFromContext(),
     render: (props) => renderEmail("digest", props),
   });

@@ -655,7 +655,7 @@ export const userSettings = sqliteTable("user_settings", {
   // truth for a signed-out browser.
   myTeamProfile: text("my_team_profile"),
   // JSON-serialized `MyRankedTeams` (`{ role, partner, teams: { <division>:
-  // teamSlug } }`) — Settings → General → My team, the ranked team the viewer debates
+  // teamSlug } }`) — Settings → Debate Account → My team, the ranked team the viewer debates
   // on, coaches or assists per division, which the matchup simulator
   // pre-fills (packages/debate-rankings/src/leaderboard/my-ranked-teams). Whole-value
   // replace, like `myTeamProfile` above.
@@ -1843,7 +1843,7 @@ export const referenceTextSuggestions = sqliteTable(
   "reference_text_suggestions",
   {
     id: text("id").primaryKey(),
-    /** Docs page the entry is on, e.g. `/journal/synergy-slayer-critiques/references`. */
+    /** Docs page the entry is on, e.g. `/journal/critiques/references`. */
     page: text("page").notNull(),
     /** The entry's anchor id on that page, e.g. `ref-ackerman-2020`. */
     refId: text("ref_id").notNull(),
@@ -1913,6 +1913,28 @@ export const docsEditSuggestions = sqliteTable(
 );
 
 export type DocsEditSuggestionRow = typeof docsEditSuggestions.$inferSelect;
+
+// Synergy Slayer journal MDX pages (slug under `journal/`, e.g. `critiques/index`).
+// Loaded at request time with `@fumadocs/mdx-remote`; managed in Admin → Synergy MDX.
+export const synergySlayerMdx = sqliteTable(
+  "synergy_slayer_mdx",
+  {
+    /** Content path under `journal/`, without `.mdx` — e.g. `critiques/index`. */
+    slug: text("slug").primaryKey(),
+    title: text("title").notNull().default(""),
+    description: text("description").notNull().default(""),
+    /** Full MDX source (frontmatter + body). */
+    content: text("content").notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (table) => ({
+    updatedIdx: index("idx_synergy_slayer_mdx_updated").on(table.updatedAt),
+  }),
+);
+
+export type SynergySlayerMdxRow = typeof synergySlayerMdx.$inferSelect;
 
 // Account-linked in-app notifications — backs the Create New Round dialog's
 // "invite a registered user" flow (an invitee with a matching `user` row
@@ -2336,7 +2358,16 @@ export const debateCards = sqliteTable(
     pocket: text("pocket").notNull().default(""),
     hat: text("hat").notNull().default(""),
     block: text("block").notNull().default(""),
+    /**
+     * Duplicate-group id: from the dump, or from Admin → Debate cards →
+     * Duplicates (`lib/admin/card-duplicate-buckets.ts`), which shares
+     * `min(id)` across near-identical bodies. Singletons stay 0.
+     */
     bucketId: integer("bucket_id").notNull().default(0),
+    /**
+     * Read count for CARD search ("Most read"). The dump's copy count; the
+     * Duplicates scan never rewrites this when assigning `bucket_id`.
+     */
     duplicateCount: integer("duplicate_count").notNull().default(0),
     side: text("side").notNull().default(""),
     caselistDisplayName: text("caselist_display_name").notNull().default(""),
@@ -3852,7 +3883,7 @@ export const profileFollows = sqliteTable(
 export type ProfileFollowRow = typeof profileFollows.$inferSelect;
 
 // ── School ownership (claims, profiles, rosters) ─────────────────────────
-// A user claims to coach or run a school's program from Settings → General → My school;
+// A user claims to coach or run a school's program from Settings → Debate Account → My school;
 // a moderator approves or rejects the claim in /admin, and an approved claim
 // makes that user an owner of the school's page. All three tables are created
 // by packages/debate-videos/migrations/0004_school_claims.sql; the request

@@ -124,37 +124,39 @@ describe("rendering edge cases", () => {
   });
 
   it("digest uses a name-free opener", async () => {
-    const email = await renderEmail("digest", { videos: [{ title: "v", href: "/v" }] });
+    const email = await renderEmail("digest", {
+      formats: [{ id: "policy", label: "Policy", rounds: [{ title: "v", href: "/v" }] }],
+    });
     expect(email.text).toContain("Here's what's new");
     expect(email.html).not.toMatch(/,\s*here(?:&#x27;|')s what(?:&#x27;|')s new/);
   });
 
-  it("digest with no content still renders the browse CTA", async () => {
+  it("digest with no content still renders tools and the browse CTA", async () => {
     const email = await renderEmail("digest", {});
     expect(email.html).toContain("Browse the library");
+    expect(email.html).toContain("Rankings");
     expect(email.html).not.toContain("Add more emails");
     expect(email.html).not.toContain("Manage digest emails");
-    expect(email.html).not.toContain("New files");
-    expect(email.html).not.toContain("New videos");
+    expect(email.html).not.toContain("Top rounds");
     expect(email.html).toContain("recently");
   });
 
   it("digest keeps absolute item URLs and omits empty details", async () => {
     const email = await renderEmail("digest", {
-      files: [{ title: "External", href: "https://other.example.org/page?x=1" }],
+      formats: [{ id: "policy", label: "Policy", files: [{ title: "External", href: "https://other.example.org/page?x=1" }] }],
     });
     expect(email.html).toContain('href="https://other.example.org/page?x=1"');
   });
 
-  it("digest renders every section in a fixed order", async () => {
-    const item = (t: string) => [{ title: t, href: "/x" }];
+  it("digest renders format sections before the tools footer", async () => {
     const email = await renderEmail("digest", {
-      drills: item("d"),
-      rounds: item("r"),
-      videos: item("v"),
-      files: item("f"),
+      formats: [
+        { id: "policy", label: "Policy", files: [{ title: "f", href: "/f" }] },
+        { id: "pf", label: "Public Forum", rounds: [{ title: "r", href: "/r" }] },
+      ],
     });
-    const order = ["New files", "New videos", "New rounds", "Practice drills from these videos"].map((h) => email.html.indexOf(h));
+    // Plain text avoids JSX comment splits like `Tools on <!-- -->Debate AI` in the HTML.
+    const order = ["Top files", "Top rounds", "Tools on Debate AI", "Rankings"].map((h) => email.text.indexOf(h));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });

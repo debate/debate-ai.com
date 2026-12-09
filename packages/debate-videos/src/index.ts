@@ -72,6 +72,11 @@ export {
   resetPaidVideoWatchXp,
 } from "./state/videoWatchXp";
 export {
+  VIDEO_WATCH_PROGRESS_EVENT,
+  emitVideoWatchProgress,
+  type VideoWatchProgressEventDetail,
+} from "./state/videoWatchAnalytics";
+export {
   useWatchHistory,
   useWatchHistoryEntry,
   useWatchStatus,
@@ -354,6 +359,14 @@ export { WatchRoundPanel, type SpeechFocusRequest } from "./components/videos/wa
 export { WatchSpeechTimeline } from "./components/videos/watch/WatchSpeechTimeline";
 export { WatchRoundPrediction, type WatchRoundPredictionProps } from "./components/videos/watch/WatchRoundPrediction";
 export { PersistentVideoPlayer } from "./components/videos/player/PersistentVideoPlayer";
+export {
+  PERSISTENT_VIDEO_PLAYER_DOCK_ID,
+  PLAYER_DOCKED_KEY,
+  findPlayerSidebarDock,
+  isPlayerSidebarDockAvailable,
+  readPlayerDocked,
+  writePlayerDocked,
+} from "./components/videos/player/player-sidebar-dock";
 export { SlowSpreadButton, SLOW_SPREAD_RATE } from "./components/videos/player/SlowSpreadButton";
 export { ToolNavTree } from "./components/navigation/sidebar-nav/ToolNavTree";
 export { DocsNavTree, DOCS_TREE_URL, type DocsTreeNode } from "./components/navigation/sidebar-nav/DocsNavTree";
@@ -363,6 +376,10 @@ export {
   VIDEOS_SECTION_TITLE,
 } from "./components/navigation/sidebar-nav/sidebar-active-section";
 export { QuickLinksGrid } from "./components/navigation/category-gallery/QuickLinksGrid";
+export {
+  GoatSparklesHeading,
+  GOAT_HEADING_TITLE,
+} from "./components/navigation/category-gallery/GoatSparklesHeading";
 export {
   SIDEBAR_TOOL_SECTIONS,
   VIDEOS_SECTION_DEBATE_LINKS,

@@ -138,12 +138,38 @@ describe("StatisticsPage", () => {
     );
     expect(html).toContain("xl:grid-cols-4");
   });
-  it("closes the page with the championship side bias section, below the youtube charts", () => {
+
+  it("lays the channel ranking table out in two compact columns", () => {
+    const manyChannels = {
+      ...YOUTUBE_STATS,
+      byChannel: Array.from({ length: 6 }, (_, i) => ({
+        channel: `Channel ${i + 1}`,
+        totalViews: 100 - i,
+        videoCount: 10 - i,
+        avgViewsPerVideo: 10 - i,
+      })),
+    };
+    const html = renderToStaticMarkup(
+      createElement(StatisticsPage, { topics: TOPICS, youtubeStats: manyChannels }),
+    );
+    const channelSection = html.slice(
+      html.indexOf("YouTube Channel Statistics"),
+      html.indexOf("Views Over Time"),
+    );
+    expect(channelSection).toContain("sm:grid-cols-2");
+    expect(channelSection).toContain("text-xs");
+    expect(channelSection).toContain("Channel 1");
+    expect(channelSection).toContain("Channel 6");
+    // Same ranked data, split across two tables (ranks continue in the second).
+    expect(channelSection).toContain(">4</td>");
+    expect(channelSection).toContain(">6</td>");
+  });
+
+  it("does not show the championship side bias section at the bottom", () => {
     const html = renderToStaticMarkup(
       createElement(StatisticsPage, { topics: TOPICS, youtubeStats: YOUTUBE_STATS }),
     );
-    expect(html).toContain("Side Bias at the Championships");
-    expect(html.indexOf("Side Bias at the Championships")).toBeGreaterThan(html.indexOf("YouTube Channel Statistics"));
-    expect(html.indexOf("Side Bias at the Championships")).toBeGreaterThan(html.indexOf("700 Philosophical Resolutions &amp;"));
+    expect(html).not.toContain("Side Bias at the Championships");
+    expect(html).not.toContain("side-bias-section");
   });
 });

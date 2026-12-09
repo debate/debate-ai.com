@@ -46,7 +46,7 @@ describe("DISALLOWED_PATHS", () => {
       "/research/cards",
       "/practice/versus-ai",
       "/practice/forums",
-      "/practice/rules",
+      "/docs/debate-basics/formats-rules",
       "/topics",
       "/coaching",
       "/news",

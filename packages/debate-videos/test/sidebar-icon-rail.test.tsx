@@ -16,6 +16,7 @@ const nav = vi.hoisted(() => ({ pathname: "/research" }));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => nav.pathname,
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("next/link", () => ({
@@ -239,10 +240,10 @@ describe("SidebarIconRail active section", () => {
     expect(LEARNING_SECTION_ID).toBe("learning");
   });
 
-  it("highlights nothing on the editor", async () => {
+  it("highlights Research on My Outlines (/reason-editor)", async () => {
     nav.pathname = "/reason-editor";
     const container = await render();
-    expect(container.querySelector("button[aria-current]")).toBeNull();
+    expect(button(container, "Research").getAttribute("aria-current")).toBe("true");
   });
 
   it("marks the current link in an open flyout", async () => {
