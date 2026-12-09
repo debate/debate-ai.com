@@ -85,14 +85,15 @@ const EDITOR_PREFS_LABEL = "Editor prefs"
 const PRIVACY_TAB = "privacy"
 /** Email unsubscribe and OS/browser push (`NotificationsSettingsSection`). */
 const NOTIFICATIONS_TAB = "notifications"
-// Debate Account: subscription / AI usage first (`SubscriptionSection`), then
-// debate style, sign-in security — passkeys and two-factor
-// (`AccountSecuritySection`) — and API access: the hosted MCP server's URL,
+// Debate Account: debate style, then sign-in security — passkeys and two-factor
+// (`AccountSecuritySection`) — then API access: the hosted MCP server's URL,
 // its setup guide and the account's API keys (`McpServerSection`, formerly its
-// own "MCP server & API" tab, still reachable as `?category=mcp`), plus the
-// viewer's own AI provider key (`OwnAiKeySection`, formerly in General), and
-// the team and school they claim (`MyRankedTeamsSettings`, `MySchoolSettings`,
-// formerly in General; still reachable as `?category=my-team` / `my-school`).
+// own "MCP server & API" tab, still reachable as `?category=mcp`), then
+// subscription / AI usage mid-page (`SubscriptionSection`, so Own AI key can
+// stay "below" that copy), the viewer's own AI provider key
+// (`OwnAiKeySection`, formerly in General), and the team and school they claim
+// (`MyRankedTeamsSettings`, `MySchoolSettings`, formerly in General; still
+// reachable as `?category=my-team` / `my-school`).
 const ACCOUNT_TAB = "account"
 /** A research section's tab id: `research-<section key>` (see `researchTabId`). */
 type ResearchTabId = `research-${string}`
@@ -183,7 +184,7 @@ const CATEGORY_DETAILS: Record<string, { icon: ComponentType<{ size?: number }>;
   [ACCOUNT_TAB]: {
     icon: UserCog,
     description:
-      "Subscription and AI request limits, debate style, passkeys, two-factor authentication, API keys and the MCP server for AI tools, your own AI provider key, coaching styles, and your team and school claims.",
+      "Debate style, passkeys, two-factor authentication, API keys and the MCP server for AI tools, subscription and AI request limits, your own AI provider key, coaching styles, and your team and school claims.",
   },
   ...Object.fromEntries(
     DEBATE_EDITOR_SETTINGS_TABS.map((tab) => [tab.id, { icon: DEBATE_EDITOR_TAB_ICONS[tab.id] ?? Settings, description: tab.description }]),
@@ -482,9 +483,6 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
               <ResearchSettingsTab section={researchSectionOfTab(active)!} />
             ) : active === ACCOUNT_TAB ? (
               <>
-                <SettingsGroup id="settings-subscription" title="Subscription">
-                  <SubscriptionSection />
-                </SettingsGroup>
                 <SettingsGroup id="settings-debate-style" title="Debate style">
                   <UserSettingsPanel embedded fields={ACCOUNT_USER_SETTINGS_FIELDS} />
                 </SettingsGroup>
@@ -501,6 +499,9 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
                 </SettingsGroup>
                 <SettingsGroup id="settings-api" title="API & MCP server">
                   <McpServerSection signedIn={Boolean(user)} />
+                </SettingsGroup>
+                <SettingsGroup id="settings-subscription" title="Subscription">
+                  <SubscriptionSection />
                 </SettingsGroup>
                 <SettingsGroup id="settings-ai-key" title="Your AI key">
                   <OwnAiKeySection />

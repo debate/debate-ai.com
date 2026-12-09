@@ -99,7 +99,7 @@ describe("EditorSettingsPanel", () => {
     expect([...host.querySelectorAll(".dai-settings-group")].map((g) => g.textContent)).toContain("Editor")
   })
 
-  it("opens Debate Account with subscription first, then debate style, passkeys, 2FA, API keys, own AI key, team and school for ?category=account", async () => {
+  it("opens Debate Account with debate style, passkeys, 2FA, API keys, then subscription mid-page before own AI key, team and school for ?category=account", async () => {
     search = "category=account"
     const host = await mount()
     expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Debate Account")
@@ -108,11 +108,11 @@ describe("EditorSettingsPanel", () => {
     expect(host.querySelector("#settings-debate-style [data-testid='UserSettingsPanel']")).not.toBeNull()
     const ids = [...host.querySelectorAll("[data-testid]")].map((el) => el.getAttribute("data-testid"))
     expect(ids).toEqual([
-      "SubscriptionSection",
       "UserSettingsPanel",
       "PasskeysSection",
       "TwoFactorSection",
       "McpServerSection",
+      "SubscriptionSection",
       "OwnAiKeySection",
       "CoachingStylesSection",
       "my-team",
@@ -121,8 +121,10 @@ describe("EditorSettingsPanel", () => {
     ])
     expect(host.querySelector("#settings-subscription [data-testid='SubscriptionSection']")).not.toBeNull()
     const subscriptionIndex = ids.indexOf("SubscriptionSection")
-    const debateStyleIndex = ids.indexOf("UserSettingsPanel")
-    expect(subscriptionIndex).toBeLessThan(debateStyleIndex)
+    const apiIndex = ids.indexOf("McpServerSection")
+    const ownKeyIndex = ids.indexOf("OwnAiKeySection")
+    expect(subscriptionIndex).toBeGreaterThan(apiIndex)
+    expect(subscriptionIndex).toBeLessThan(ownKeyIndex)
   })
 
   it("keeps display preferences on Interfaces without debate style", async () => {

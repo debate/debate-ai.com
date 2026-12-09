@@ -408,21 +408,37 @@ describe("FeaturesPanel hero layout", () => {
     expect(frame).not.toMatch(/<img[^>]*alt="Debate AI"[^>]*object-cover/);
   });
 
-  it("puts a small outcomes / rebuttal-redos thumbnail under the video in the media column", () => {
-    const media = html.indexOf('data-testid="hero-media"');
-    const video = html.indexOf('data-testid="hero-video"');
+  it("keeps the hero media column to the tour video only (no outcomes promo)", () => {
+    const mediaStart = html.indexOf('data-testid="hero-media"');
+    const mediaEnd = html.indexOf("</section>", mediaStart);
+    const media = html.slice(mediaStart, mediaEnd);
+    expect(media).toContain('data-testid="hero-video"');
+    expect(media).not.toContain('data-testid="outcomes-promo"');
+  });
+
+  it("places a larger outcomes / rebuttal-redos promo below the workspace showcase with a caption", () => {
+    const showcase = html.indexOf('id="showcase"');
+    const catalog = html.indexOf('id="catalog"');
+    const section = html.indexOf('data-testid="outcomes-promo-section"');
     const promo = html.indexOf('data-testid="outcomes-promo"');
-    expect(media).toBeGreaterThan(-1);
-    expect(promo).toBeGreaterThan(video);
+    expect(showcase).toBeGreaterThan(-1);
+    expect(catalog).toBeGreaterThan(-1);
+    expect(section).toBeGreaterThan(showcase);
+    expect(section).toBeLessThan(catalog);
+    expect(promo).toBeGreaterThan(section);
+    expect(promo).toBeLessThan(catalog);
     // The opening <a> puts href/class before data-testid; include a little headroom.
-    const block = html.slice(Math.max(0, promo - 220), promo + 700);
+    const block = html.slice(Math.max(0, promo - 220), promo + 900);
     expect(block).toContain('href="/videos"');
     expect(block).toContain('src="https://i.imgur.com/mT2umOx.jpeg"');
     expect(block).toContain(
       'alt="Alternatives tab: Aff win chance for the speech as given versus three rebuttal redos"',
     );
     expect(block).toContain("Alternative video outcomes and rebuttal redos");
-    expect(block).toMatch(/class="[^"]*max-w-\[11rem\][^"]*"/);
+    expect(block).toMatch(/class="[^"]*max-w-\[22rem\][^"]*"/);
+    expect(block).toMatch(/width="400"/);
+    expect(block).toMatch(/height="360"/);
+    expect(block).toMatch(/<span class="[^"]*text-sm[^"]*"[^>]*>\s*Alternative video outcomes/);
   });
 
   it("places the README badges under the slogan in the copy column", () => {
