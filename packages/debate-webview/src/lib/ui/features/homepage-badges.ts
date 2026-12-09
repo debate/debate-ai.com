@@ -26,7 +26,7 @@ export const HOMEPAGE_BADGE_ROWS: ReadmeBadge[][] = [
     },
     {
       href: "https://d.ebate.app/journal",
-      src: "https://zenodo.org/badge/DOI/10.5281/zenodo.20320093.svg",
+      src: "https://i.imgur.com/XlRIZzi.png",
       alt: "DOI",
     },
     {
