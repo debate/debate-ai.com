@@ -1,7 +1,6 @@
 /**
- * @fileoverview `GET /api/rankings/npdl/top-20` over a D1 database and the
- * bundled snapshot: saved seasons win, unsaved ones come from the snapshot,
- * and unfinished seasons never count.
+ * @fileoverview `GET /api/rankings/npdl/top-20` over D1 only: unfinished
+ * seasons never count, and missing seasons are not filled from JSON.
  */
 import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,11 +11,9 @@ import { libsqlD1Binding } from "./libsql-d1-binding";
 
 const state = vi.hoisted(() => ({
   db: null as unknown,
-  snapshot: {} as Record<string, unknown>,
 }));
 
 vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => state.db }));
-vi.mock("@debate-ai/rankings/data/npdl-rankings.json", () => ({ default: state.snapshot }));
 vi.spyOn(console, "error").mockImplementation(() => {});
 
 const { GET } = await import("@/app/api/rankings/npdl/top-20/route");
@@ -43,7 +40,6 @@ const finished = NPDL_SEASONS.filter((s) => Number(s.slice(0, 4)) + 1 < currentS
 beforeEach(() => {
   resetNpdlTablesForTests();
   state.db = drizzle(libsqlD1Binding() as unknown as Parameters<typeof drizzle>[0], { schema });
-  for (const key of Object.keys(state.snapshot)) delete state.snapshot[key];
 });
 
 describe("GET /api/rankings/npdl/top-20", () => {
@@ -58,15 +54,15 @@ describe("GET /api/rankings/npdl/top-20", () => {
     expect(cache).toContain("s-maxage=86400");
   });
 
-  it("falls back to the snapshot for a season D1 does not have, and leaves unfinished seasons out", async () => {
-    const [newest, older] = finished;
+  it("ignores seasons not in D1 and leaves unfinished seasons out", async () => {
+    const [newest] = finished;
     await saveNpdlSeason(state.db as never, season(newest, "Nueva", ["Patel", "Rao"]));
-    state.snapshot[older] = season(older, "Dalton", ["Gordon", "Langdon"]);
-    state.snapshot[NPDL_SEASONS[0]] = season(NPDL_SEASONS[0], "Unfinished", ["Too", "Soon"]);
     const { body, cache } = await get();
-    expect(body.source).toBe("snapshot");
-    expect(cache).toContain("max-age=300");
-    expect(body.schools.map((s: { school: string }) => s.school).sort()).toEqual(["Dalton", "Nueva"]);
+    expect(body.source).toBe("database");
+    expect(cache).toContain("s-maxage=86400");
+    expect(body.schools).toHaveLength(1);
+    expect(body.schools[0]).toMatchObject({ school: "Nueva" });
+    expect(body.seasons).toEqual([newest]);
   });
 
   it("answers 502 without caching when no season has rows", async () => {

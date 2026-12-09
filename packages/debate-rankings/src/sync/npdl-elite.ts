@@ -44,8 +44,8 @@ export const NPDL_ELITE_PATH = "/api/rankings/npdl/top-20";
 export interface NpdlEliteResponse extends EliteSchoolsChart {
   /** Seasons the chart covers, newest first (`"2025-26"`). */
   seasons: string[];
-  /** `"database"` when every season came from D1, `"snapshot"` when any came from the bundled file. */
-  source: "database" | "snapshot";
+  /** Always `"database"` — seasons are loaded from D1 only. */
+  source: "database";
 }
 
 const round1 = (value: number) => Math.round(value * 10) / 10;

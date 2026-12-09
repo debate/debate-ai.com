@@ -13,7 +13,7 @@ import type { NpdlSeasonRankings } from "../src/sync/sync-npdl-rankings"
 import { flush, mount, type Mounted } from "./helpers/mount"
 
 const built = buildNpdlEliteSchools(bundled as Record<string, NpdlSeasonRankings>, { lastYear: 2026 })
-const body: NpdlEliteResponse = { ...built, source: "snapshot" }
+const body: NpdlEliteResponse = { ...built, source: "database" }
 
 async function settle(root: HTMLElement, selector: string) {
   for (let i = 0; i < 50 && !root.querySelector(selector); i++) {

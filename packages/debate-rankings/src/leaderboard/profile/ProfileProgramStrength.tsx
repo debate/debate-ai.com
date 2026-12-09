@@ -54,6 +54,11 @@ interface StrengthTable {
 
 let tablePromise: Promise<StrengthTable> | null = null
 
+/** Forgets a prior strength table so tests can stub `loadNdtHistory` / fetch. */
+export function resetStrengthTableForTests(): void {
+  tablePromise = null
+}
+
 /** Builds every program's scores once, on the first school page that needs them. */
 function loadStrengthTable(): Promise<StrengthTable> {
   tablePromise ??= (async () => {

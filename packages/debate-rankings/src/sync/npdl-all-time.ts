@@ -82,8 +82,8 @@ export interface NpdlAllTimeResponse {
   decadeSchools?: NpdlAllTimeSchool[];
   /** First season year of {@link decadeSchools}. */
   decadeFrom?: number;
-  /** `"database"` when every season came from D1, `"snapshot"` when any came from the bundled file. */
-  source: "database" | "snapshot";
+  /** Always `"database"` — seasons are loaded from D1 only. */
+  source: "database";
 }
 
 const round1 = (value: number) => Math.round(value * 10) / 10;

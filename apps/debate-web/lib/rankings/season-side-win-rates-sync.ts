@@ -12,7 +12,6 @@
  */
 
 import { sql } from "drizzle-orm";
-import npdlRankings from "@debate-ai/rankings/data/npdl-rankings.json";
 import {
   HEAD_TO_HEAD_FORMAT_LABELS,
   headToHeadSeasonLabel,
@@ -45,7 +44,6 @@ import {
   withSeasonMeta,
   type SeasonSideWinRatesFile,
 } from "@debate-ai/rankings/src/sync/season-side-win-rates";
-import type { NpdlSeasonRankings } from "@debate-ai/rankings/src/sync/sync-npdl-rankings";
 import { tabroomCookie } from "@debate-ai/tournaments/server";
 import { siteTabroomCredentials } from "@/lib/judge-paradigms/tabroom";
 import { readSavedNpdlSeason } from "@/lib/rankings/npdl-rankings-store";
@@ -339,9 +337,7 @@ async function loadMatcher(
 ): Promise<TeamMatcher | null> {
   if (format === "parli") {
     const label = headToHeadSeasonLabel(season);
-    const fromDb = await readSavedNpdlSeason(db, label);
-    const table =
-      fromDb ?? ((npdlRankings as unknown as Record<string, NpdlSeasonRankings | undefined>)[label] ?? null);
+    const table = await readSavedNpdlSeason(db, label);
     if (!table?.teams?.length) return null;
     return npdlMatcher(table.teams, { matchEntryCodes, parliTeamId });
   }
@@ -631,7 +627,7 @@ export async function runSideWinRateSyncBatch(
       if (!matcher) {
         return failUnit(
           format === "parli"
-            ? "No NPDL ranking for this season (D1 or bundled npdl-rankings.json)."
+            ? "No NPDL ranking for this season in D1 (seed with bun run db:seed:rankings or wait for the NPDL cron)."
             : "No Extinction.GG ranking for this season.",
         );
       }

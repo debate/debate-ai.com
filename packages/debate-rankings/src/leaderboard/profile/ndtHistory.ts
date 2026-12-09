@@ -26,28 +26,23 @@ export const NDT_HISTORY_PATH = "/api/rankings/ndt-history"
 let historyPromise: Promise<NdtSchoolHistory[]> | null = null
 
 /**
- * Loads the NDT school history once per page.
- *
- * Prefers D1 via {@link NDT_HISTORY_PATH} (seeded with `bun run db:seed:rankings`).
- * Falls back to the bundled `data/ndt-school-history.json` for local/dev and
- * package tests that have no API.
+ * Loads the NDT school history once per page from D1 via
+ * {@link NDT_HISTORY_PATH} (seed with `bun run db:seed:rankings`). There is
+ * no bundled JSON fallback — package tests stub `fetch`.
  */
 export function loadNdtHistory(): Promise<NdtSchoolHistory[]> {
   historyPromise ??= (async () => {
     try {
-      if (typeof fetch === "function") {
-        const response = await fetch(NDT_HISTORY_PATH)
-        if (response.ok) {
-          const body = (await response.json()) as { schools?: NdtSchoolHistory[] | null }
-          if (Array.isArray(body.schools) && body.schools.length > 0) return body.schools
-        }
+      if (typeof fetch !== "function") {
+        throw new Error("NDT history requires fetch to /api/rankings/ndt-history")
       }
-    } catch {
-      // Fall through to the bundled snapshot.
-    }
-    try {
-      const module = await import("../../../data/ndt-school-history.json")
-      return module.default as NdtSchoolHistory[]
+      const response = await fetch(NDT_HISTORY_PATH)
+      if (!response.ok) {
+        throw new Error(`NDT history unavailable (${response.status}); seed D1 with bun run db:seed:rankings`)
+      }
+      const body = (await response.json()) as { schools?: NdtSchoolHistory[] | null }
+      if (Array.isArray(body.schools) && body.schools.length > 0) return body.schools
+      throw new Error("NDT history empty; seed D1 with bun run db:seed:rankings")
     } catch (error) {
       historyPromise = null
       throw error

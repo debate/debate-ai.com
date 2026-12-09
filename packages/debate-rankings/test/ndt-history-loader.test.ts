@@ -1,8 +1,7 @@
 /**
- * loadNdtHistory prefers the D1 API, then the bundled JSON.
+ * loadNdtHistory reads D1 via the API only — no bundled JSON fallback.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import bundled from "../data/ndt-school-history.json";
 import { loadNdtHistory, resetNdtHistoryForTests } from "../src/leaderboard/profile/ndtHistory";
 
 afterEach(() => {
@@ -26,10 +25,13 @@ describe("loadNdtHistory", () => {
     expect(fetch).toHaveBeenCalledWith("/api/rankings/ndt-history");
   });
 
-  it("falls back to the bundled JSON when the API fails", async () => {
+  it("throws when the API fails (no JSON fallback)", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("nope", { status: 503 })));
-    const loaded = await loadNdtHistory();
-    expect(loaded).toEqual(bundled);
-    expect(loaded.length).toBeGreaterThan(100);
+    await expect(loadNdtHistory()).rejects.toThrow(/NDT history unavailable \(503\)/);
+  });
+
+  it("throws when fetch is missing", async () => {
+    vi.stubGlobal("fetch", undefined);
+    await expect(loadNdtHistory()).rejects.toThrow(/requires fetch/);
   });
 });

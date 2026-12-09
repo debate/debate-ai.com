@@ -1849,23 +1849,25 @@ matches after the main index's. The `debate_cards_body_fts_ad` trigger drops del
 One-row table (`id = 1`) with `complete` (whether the index covers the whole corpus) and
 `updated_at`.
 
-### Rankings JSON (`debate-rankings` migration)
+### Rankings (`debate-rankings` migration)
 
 Applied by `packages/debate-rankings/migrations/0001_rankings_json.sql` through
-`bun run db:migrate:d1`, and created on first use by the NPDL / NDT stores. Seed from the
-bundled JSON with `bun run db:seed:rankings` (local) or `bun run db:seed:rankings:d1` (remote).
+`bun run db:migrate:d1`, and created on first use by the NPDL / NDT stores. Runtime is
+D1-only. One-shot seed from the JSON under `packages/debate-rankings/data` with
+`bun run db:seed:rankings` (local) or `bun run db:seed:rankings:d1` (remote). Refresh that
+JSON with `bun run sync-npdl` / `bun run build-ndt-history` in `packages/debate-rankings`,
+then re-seed — those files are not a production read path.
 
 #### npdl_rankings_seasons / npdl_rankings
 
-High-school parliamentary (NPDL) seasons and published team/school rows. Primary for
-`GET /api/rankings/npdl`; the daily cron re-scrapes the newest seasons. JSON fallback:
-`packages/debate-rankings/data/npdl-rankings.json`.
+High-school parliamentary (NPDL) seasons and published team/school rows. Sole source for
+`GET /api/rankings/npdl` (and all-time / top-20). The daily cron re-scrapes the newest
+seasons into these tables; never-saved seasons scrape on demand.
 
 #### ndt_schools / ndt_school_years / ndt_team_results / ndt_speaker_awards / ndt_coaching_awards
 
-Structured form of `packages/debate-rankings/data/ndt-school-history.json`. Served by
-`GET /api/rankings/ndt-history`; the client `loadNdtHistory` prefers that route and falls
-back to the bundled JSON in local/dev.
+NDT school history. Served by `GET /api/rankings/ndt-history`; the client
+`loadNdtHistory` reads that route only (no JSON fallback).
 
 #### rankings_json_seeds
 

@@ -146,8 +146,8 @@ export function ndtAllTimeRankLookup(
 let tableLoading: Promise<{ history: NdtSchoolHistory[]; table: NdtAllSeasonsTable }> | null = null
 
 /**
- * The NDT history (D1 via {@link loadNdtHistory}, else the bundled JSON) and
- * its all-seasons table, built once per page.
+ * The NDT history (D1 via {@link loadNdtHistory}) and its all-seasons table,
+ * built once per page.
  */
 function loadNdtAllSeasons(): Promise<{ history: NdtSchoolHistory[]; table: NdtAllSeasonsTable }> {
   tableLoading ??= loadNdtHistory()

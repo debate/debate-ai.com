@@ -18,9 +18,9 @@
  * and the rank column is never renumbered from row order.
  *
  * Runtime-agnostic (global `fetch` only), so the same code runs in the
- * Cloudflare Worker behind `/api/npdl-rankings` and in the
- * `bun run sync-npdl` CLI that refreshes the bundled
- * `data/npdl-rankings.json` snapshot.
+ * Cloudflare Worker behind `/api/rankings/npdl` (scrape → D1) and in the
+ * `bun run sync-npdl` CLI that refreshes the seed-input
+ * `data/npdl-rankings.json` for `db:seed:rankings`.
  *
  * @module sync/sync-npdl-rankings
  */

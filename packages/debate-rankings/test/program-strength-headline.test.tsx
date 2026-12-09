@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
-import { ProfileProgramStrengthHeadline } from "../src/leaderboard/profile/ProfileProgramStrength";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  ProfileProgramStrengthHeadline,
+  resetStrengthTableForTests,
+} from "../src/leaderboard/profile/ProfileProgramStrength";
 import { click, flush, mount, type Mounted } from "./helpers/mount";
+import { stubNdtHistoryApi, unstubNdtHistoryApi } from "./helpers/stub-ndt-history";
 
-/** Waits for the strength table (bundled NDT, CEDA and top-100 data) to load and render. */
+/** Waits for the strength table (D1 NDT via stubbed API, CEDA and top-100 data) to load and render. */
 async function settle(container: HTMLElement) {
   for (let i = 0; i < 100 && !container.querySelector("section"); i++) {
     await flush(() => new Promise((resolve) => setTimeout(resolve, 20)));
@@ -12,9 +16,15 @@ async function settle(container: HTMLElement) {
 
 describe("ProfileProgramStrengthHeadline", () => {
   let mounted: Mounted | null = null;
+  beforeEach(() => {
+    resetStrengthTableForTests();
+    stubNdtHistoryApi();
+  });
   afterEach(async () => {
     await mounted?.unmount();
     mounted = null;
+    resetStrengthTableForTests();
+    unstubNdtHistoryApi();
   });
 
   it("shows three rank cards whose list buttons open every program's ranking for that span", async () => {
