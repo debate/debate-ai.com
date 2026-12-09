@@ -57,7 +57,9 @@ describe("StatisticsPage", () => {
     const html = renderToStaticMarkup(
       createElement(StatisticsPage, { topics: TOPICS, youtubeStats: null }),
     );
-    expect(html).toContain("700 Philosophical Resolutions &amp; Topic Areas by Research Domain");
+    expect(html).toContain(
+      "700 Philosophical, 20 Critique &amp; 32 Policy Resolutions &amp; Topic Areas by Research Domain",
+    );
   });
 
   it("merges the philosophical and topic-area sections into one", () => {
@@ -80,6 +82,10 @@ describe("StatisticsPage", () => {
     expect(summary).toContain("High-volume topic areas have been split into focused research domains");
     expect(summary).toMatch(/>700<\/div><div class="text-sm text-muted-foreground">Resolutions</);
     expect(summary).toMatch(/>28<\/div><div class="text-sm text-muted-foreground">Categories</);
+    expect(summary).toMatch(/>20<\/div><div class="text-sm text-muted-foreground">Resolutions</);
+    expect(summary).toMatch(/>32<\/div><div class="text-sm text-muted-foreground">Resolutions</);
+    expect(summary).toContain("Critique resolutions");
+    expect(summary).toContain("Public policy resolutions");
     expect(summary).toMatch(
       new RegExp(`>${TOPIC_RESOLUTIONS.length}</div><div class="text-sm text-muted-foreground">Total resolutions<`),
     );
@@ -102,11 +108,14 @@ describe("StatisticsPage", () => {
     expect(html).toContain("Philosophical categories");
   });
 
-  it("shows no critique count, since there is no critique-resolution data", () => {
+  it("shows critique and public-policy resolution counts from the docs pages", () => {
     const html = renderToStaticMarkup(
       createElement(StatisticsPage, { topics: TOPICS, youtubeStats: null }),
     );
-    expect(html.toLowerCase()).not.toContain("critique resolution");
+    expect(html).toContain("Critique resolutions");
+    expect(html).toContain("Public policy resolutions");
+    expect(html).toContain("Crit.1");
+    expect(html).toContain("Pol.1");
   });
 
   it("renders the host's topic areas section, below the year timeline", () => {
