@@ -1,12 +1,12 @@
 /**
- * @fileoverview Keeps Settings → General "Where each tool saves" honest about
+ * @fileoverview Keeps `resolveToolStorage` / `describeToolStorage` honest about
  * account-backed SQL tables. Every saved-data kind whose tool is in the
  * `/tools` catalog must be described as saved to the account: either a `sql`
  * override or a synced tool that names the table in `TOOL_SQL_ALONGSIDE`.
  * Before this, Practice vs AI, the Reason Editor and AI Judge Decision read
  * "kept on this device otherwise" although their main items are SQL rows
  * linked to the user. Flows and rounds (`/debate`) have no catalog entry but
- * are listed through `STORAGE_PAGES_OUTSIDE_CATALOG`, so they are checked the
+ * are covered through `STORAGE_PAGES_OUTSIDE_CATALOG`, so they are checked the
  * same way.
  */
 import { describe, expect, it } from "vitest";
