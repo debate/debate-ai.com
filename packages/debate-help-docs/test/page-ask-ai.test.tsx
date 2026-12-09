@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 /**
- * The toolbar's Ask AI dropdown (`components/guides/page-ask-ai.tsx`): no
- * heading or page-title line, the message box and chat buttons on the left, the
- * page's suggested questions and Auto-Suggest switch on the right, and that
- * switch decides whether the questions load as soon as the dropdown opens.
+ * The toolbar's Ask AI tools sidebar (`components/guides/page-ask-ai.tsx`): no
+ * heading or page-title line, the message box and chat buttons, the page's
+ * suggested questions and Auto-Suggest switch, and that switch decides whether
+ * the questions load as soon as the panel opens.
  */
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"

@@ -15,6 +15,10 @@
  */
 import { useEffect, useRef, useState } from "react"
 import {
+  DocsToolsSidebarPanel,
+  useExclusiveDocsToolsPanel,
+} from "../fumadocs/layout/docs-tools-sidebar"
+import {
   AlignLeft,
   BookOpen,
   CaseSensitive,
@@ -220,12 +224,16 @@ export function PageInfoPanel(props: PageInfoButtonProps) {
 /** The toolbar's Info button and its stats panel. */
 export function PageInfoButton(props: PageInfoButtonProps) {
   const [open, setOpen] = useState(false)
+  useExclusiveDocsToolsPanel("info", open, setOpen)
   const wrapperRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!open) return
     const onDown = (event: MouseEvent) => {
-      if (!wrapperRef.current?.contains(event.target as Node)) setOpen(false)
+      const target = event.target as Node
+      if (wrapperRef.current?.contains(target)) return
+      if ((target as Element).closest?.("[data-docs-tools-sidebar-panel='Doc Metrics']")) return
+      setOpen(false)
     }
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false)
@@ -261,15 +269,9 @@ export function PageInfoButton(props: PageInfoButtonProps) {
         <Info aria-hidden="true" />
         <span>Info</span>
       </button>
-      {open && (
-        <div
-          role="dialog"
-          aria-label="Doc Metrics"
-          className="absolute right-0 top-full z-50 mt-1 w-80 rounded-lg border bg-fd-popover p-3 text-sm text-fd-popover-foreground shadow-lg"
-        >
-          <PageInfoPanel {...props} />
-        </div>
-      )}
+      <DocsToolsSidebarPanel open={open} label="Doc Metrics" className="p-3">
+        <PageInfoPanel {...props} />
+      </DocsToolsSidebarPanel>
     </div>
   )
 }

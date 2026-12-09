@@ -27,8 +27,15 @@ describe("docs.css app chrome", () => {
   it("lays MDX controls in exactly two rows in the right sidebar", () => {
     expect(css).toMatch(/grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/)
     expect(css).toMatch(/grid-template-rows:\s*repeat\(2,\s*auto\)/)
+    expect(css).toMatch(/\.docs-page-tools-stack\s*>\s*\.docs-header-toolbar/)
     expect(css).toMatch(/#docs-header-toolbar[\s\S]*?display:\s*contents/)
     expect(css).toMatch(/#docs-header-toolbar\s*>\s*\.docs-header-toolbar[\s\S]*?display:\s*contents/)
+  })
+
+  it("opens page-tool panels as a full sidebar under the topbar button grid", () => {
+    expect(css).toMatch(/\.docs-tools-sidebar-panel/)
+    expect(css).toMatch(/data-docs-tools-sidebar-panel/)
+    expect(css).toMatch(/grid-row:\s*1\s*\/\s*-1/)
   })
 
   it("keeps MDX topbar menus from clipping inside the parked header", () => {

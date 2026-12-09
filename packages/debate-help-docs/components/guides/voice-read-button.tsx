@@ -63,6 +63,10 @@
 import { useEffect, useRef, useState } from "react"
 import { Check, ChevronDown, Loader2, Pause, Play, Square, Volume2 } from "lucide-react"
 import { cn } from "../../lib/utils"
+import {
+  DocsToolsSidebarPanel,
+  useExclusiveDocsToolsPanel,
+} from "../fumadocs/layout/docs-tools-sidebar"
 import { buttonVariants } from "../ui/button"
 import { matchReadingHotkey, readingHotkeyLabel } from "./reading-tool-hotkeys"
 import { createVoiceBall } from "./voice-read-ball"
@@ -408,6 +412,7 @@ export function VoiceReadButton({
   const [options, setOptions] = useState<VoiceOptions>(DEFAULT_VOICE_OPTIONS)
   const optionsRef = useRef<VoiceOptions>(DEFAULT_VOICE_OPTIONS)
   const [menuOpen, setMenuOpen] = useState(false)
+  useExclusiveDocsToolsPanel("voice", menuOpen, setMenuOpen)
   const menuRef = useRef<HTMLDivElement | null>(null)
   /** Re-applies the speed to the reading in progress. */
   const applySpeed = useRef<(() => void) | null>(null)
@@ -460,7 +465,10 @@ export function VoiceReadButton({
   useEffect(() => {
     if (!menuOpen) return
     const onPointer = (event: PointerEvent) => {
-      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false)
+      const target = event.target as Node
+      if (menuRef.current?.contains(target)) return
+      if ((target as Element).closest?.("[data-docs-tools-sidebar-panel='Voice']")) return
+      setMenuOpen(false)
     }
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setMenuOpen(false)
@@ -827,13 +835,8 @@ export function VoiceReadButton({
         <span className="relative tabular-nums">{label}</span>
         <ChevronDown className="relative -mr-1" />
       </button>
-      {menuOpen && (
-        <div
-          role="dialog"
-          aria-label="Voice"
-          data-voice-menu=""
-          className="absolute left-0 top-full z-50 mt-1 max-h-[75vh] w-80 overflow-y-auto rounded-lg border bg-fd-popover p-2 text-sm text-fd-popover-foreground shadow-lg"
-        >
+      <DocsToolsSidebarPanel open={menuOpen} label="Voice" className="data-voice-menu-host">
+          <div data-voice-menu="" className="flex flex-col gap-1.5 p-1">
           <div className="flex gap-1.5">
             <button
               type="button"
@@ -882,8 +885,8 @@ export function VoiceReadButton({
             ))}
           </div>
           <VoiceSettings />
-        </div>
-      )}
+          </div>
+      </DocsToolsSidebarPanel>
     </div>
   )
 }
