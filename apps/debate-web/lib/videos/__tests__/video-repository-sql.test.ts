@@ -85,6 +85,7 @@ const fixtureRows: VideoRow[] = (() => {
 
 vi.mock("@debate-ai/webview/lib/videos/video-json-source", () => ({
   getVideoRowsFromJson: async () => fixtureRows,
+  isVideoJsonFixtureFallback: () => false,
 }));
 
 let db: ReturnType<typeof drizzle<typeof schema>>;
