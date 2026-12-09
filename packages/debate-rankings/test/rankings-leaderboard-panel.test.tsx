@@ -264,7 +264,7 @@ describe("LeaderboardPanel", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
       new Response(
         JSON.stringify({
-          source: "snapshot",
+          source: "database",
           seasons: ["2024-25"],
           rankings: {
             season: "2024-25",

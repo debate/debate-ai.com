@@ -222,9 +222,11 @@ export function SideWinRatesSyncPanel() {
         <CardTitle>Sync Aff / Neg / Elim win rates</CardTitle>
         <CardDescription>
           For the top-N ranked teams in each selected format and season, read Tabroom ballots and
-          Extinction.GG (or NPDL for Parli) rankings, then store Aff / Neg / Aff Elim / Neg Elim rates
-          in D1. Defaults: all five formats, last 10 prior seasons, top 100. Needs a Tabroom session
-          under Service logins (or <code className="text-xs">TABROOM_API_KEY</code>).
+          Extinction.GG (or NPDL seasons already in D1 for Parli) rankings, then store Aff / Neg /
+          Aff Elim / Neg Elim rates in D1. Parli needs NPDL rows seeded or cron-scraped first
+          (<code className="text-xs">bun run db:seed:rankings</code>). Defaults: all five formats,
+          last 10 prior seasons, top 100. Needs a Tabroom session under Service logins (or{" "}
+          <code className="text-xs">TABROOM_API_KEY</code>).
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

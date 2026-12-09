@@ -7,14 +7,14 @@ import { loadNpdlSeasons } from "@/lib/rankings/npdl-finished-seasons";
  * `GET /api/rankings/npdl/all-time`: the greatest Parli (NPDL) teams and
  * schools of all time, over every finished season since 2017-18
  * (`buildNpdlAllTime`: the high school program-strength formula applied to the
- * league's published team ranks). Seasons come from D1 with the bundled
- * snapshot as the fallback (`loadNpdlSeasons`).
+ * league's published team ranks). Seasons come from D1 only
+ * (`loadNpdlSeasons`).
  */
 export async function GET() {
   const { seasons, fromDatabase } = await loadNpdlSeasons("npdl-all-time");
 
   const built = buildNpdlAllTime(seasons, { lastYear: currentSeasonYear() - 1 });
-  const body: NpdlAllTimeResponse = { ...built, source: fromDatabase ? "database" : "snapshot" };
+  const body: NpdlAllTimeResponse = { ...built, source: "database" };
   if (!body.teams.length && !body.schools.length) {
     return NextResponse.json(body, { status: 502, headers: { "Cache-Control": "no-store" } });
   }
@@ -22,7 +22,7 @@ export async function GET() {
     headers: {
       "Cache-Control": fromDatabase
         ? "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400"
-        : "public, max-age=300, s-maxage=300",
+        : "no-store",
     },
   });
 }

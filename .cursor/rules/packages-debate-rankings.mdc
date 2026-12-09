@@ -77,31 +77,32 @@ submodule. Two entry points with different rules:
 - `src/sync/sync-npdl-rankings.ts` scrapes NPDL parliamentary rankings
   (parliamentarydebate.org pages hold inline HTML tables through 2022-23, a
   gviz script for 2023-24, and embedded published Google Sheets from
-  2024-25; 2017-18 is the first ranked season). The rows are
-  cached in D1 (`npdl_rankings` + `npdl_rankings_seasons`, see
-  `apps/debate-web/lib/rankings/npdl-rankings-store.ts`): `/api/rankings/npdl`
-  reads D1 and only scrapes a never-saved season; the daily 06:00 cron
-  re-scrapes the newest three seasons and rewrites one only when its hash
-  changed. The save is one `db.batch()` of drizzle query builders: D1's
-  driver can't batch a raw `db.run(sql…)` that binds values (libsql can, so
-  the store tests run on both drivers). `data/npdl-rankings.json` is the
-  fallback when D1 can't be read or has no rows for the season;
-  `bun run sync-npdl -- --all-seasons` refreshes that file, and
+  2024-25; 2017-18 is the first ranked season). Runtime is **D1-only**:
+  `/api/rankings/npdl` reads `npdl_rankings` + `npdl_rankings_seasons`
+  (`apps/debate-web/lib/rankings/npdl-rankings-store.ts`) and scrapes a
+  never-saved season straight into D1; the daily 06:00 cron re-scrapes the
+  newest three seasons and rewrites one only when its hash changed. The save
+  is one `db.batch()` of drizzle query builders: D1's driver can't batch a
+  raw `db.run(sql…)` that binds values (libsql can, so the store tests run on
+  both drivers). There is **no JSON production fallback**.
+  `data/npdl-rankings.json` / `data/ndt-school-history.json` are one-shot seed
+  inputs: refresh with `bun run sync-npdl -- --all-seasons` /
+  `bun run build-ndt-history`, then
   `bun run db:seed:rankings` / `db:seed:rankings:d1` (from `apps/debate-web`)
-  projects it (and `ndt-school-history.json`) into D1 via
-  `migrations/0001_rankings_json.sql` + `.github/scripts/seed-rankings.ts`.
+  via `migrations/0001_rankings_json.sql` + `.github/scripts/seed-rankings.ts`.
   NDT history is served from D1 at `/api/rankings/ndt-history`
-  (`ndt-school-history-store.ts`); `loadNdtHistory` prefers that route and
-  falls back to the bundled JSON. Keep ranks as published (ties), and keep
-  the User-Agent generic (no personal contact). Tests use `test/fixtures/npdl/`.
+  (`ndt-school-history-store.ts`); `loadNdtHistory` reads that route only.
+  Keep ranks as published (ties), and keep the User-Agent generic (no personal
+  contact). Tests use `test/fixtures/npdl/`.
 - `src/state/` holds the qualification points table/cutoff and tournament-results
   stores the app's `/api/settings` and `/api/tournament-results` read.
 - `src/topics/debate-topics.ts` formats `data/debate-topics.json`.
-- `data/` is bundled assets (topics, champions, tournaments, NDT school history,
-  school names), exported as `@debate-ai/rankings/data/*`. Excluded from
-  coverage; it ships to the client, so don't add non-public fields.
+- `data/` holds seed/bundled assets (topics, champions, tournaments, NPDL/NDT
+  seed JSON, school names), exported as `@debate-ai/rankings/data/*`. Excluded
+  from coverage; NPDL/NDT JSON must not be imported by runtime API/UI loaders.
 - Sync scripts hit external services. Know what a run costs and overwrites before
-  running one (`bun run build-ndt-history` rewrites `data/ndt-school-history.json`).
+  running one (`bun run build-ndt-history` rewrites seed-input
+  `data/ndt-school-history.json` — re-seed D1 after).
 - Past-season Aff/Neg/Elim win rates for the top 100: `bun run sync-side-win-rates`
   (Tabroom API + submodule ballot exports) writes
   `data/season-side-win-rates/<format>/<season>.json`; `loadRankingDataset`

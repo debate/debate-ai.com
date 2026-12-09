@@ -1,9 +1,12 @@
 /**
- * @fileoverview CLI: refresh the bundled NPDL parliamentary rankings snapshot,
- * `data/npdl-rankings.json`, from parliamentarydebate.org.
+ * @fileoverview CLI: refresh the one-shot seed input
+ * `data/npdl-rankings.json` from parliamentarydebate.org. Day-to-day NPDL
+ * updates go scrape → D1 via `/api/rankings/npdl` and the daily cron; this
+ * file is only for `bun run db:seed:rankings` / `db:seed:rankings:d1`.
  *
  *   bun run sync-npdl -- --season 2024-25
  *   bun run sync-npdl -- --all-seasons
+ *   # then from apps/debate-web: bun run db:seed:rankings[:d1]
  *
  * Seasons already in the file and not re-scraped are kept. A season that fails
  * keeps its old copy. Sanity check: 2024-25 gives 877 team rows and 25 school

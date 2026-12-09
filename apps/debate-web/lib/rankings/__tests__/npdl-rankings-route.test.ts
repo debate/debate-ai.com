@@ -1,6 +1,6 @@
 /**
- * @fileoverview `GET /api/rankings/npdl` when D1 can't be read: every season
- * the select offers is served from the bundled snapshot.
+ * @fileoverview `GET /api/rankings/npdl` when D1 can't be read: no JSON
+ * snapshot fallback — the route answers 503 with null rankings.
  */
 import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
@@ -17,23 +17,18 @@ const { GET } = await import("@/app/api/rankings/npdl/route");
 
 async function get(query = "") {
   const res = await GET(new NextRequest(`https://d.ebate.app/api/rankings/npdl${query}`));
-  return { status: res.status, body: (await res.json()) as Record<string, any> };
+  return { status: res.status, cache: res.headers.get("Cache-Control"), body: (await res.json()) as Record<string, any> };
 }
 
 describe("GET /api/rankings/npdl without D1", () => {
-  it.each(NPDL_SEASONS)("serves %s from the snapshot", async (season) => {
-    const { status, body } = await get(`?season=${season}`);
-    expect(status).toBe(200);
-    expect(body.source).toBe("snapshot");
+  it("answers 503 with null rankings (no JSON fallback)", async () => {
+    const { status, cache, body } = await get("?season=2024-25");
+    expect(status).toBe(503);
+    expect(cache).toBe("no-store");
+    expect(body.source).toBe("database");
     expect(body.seasons).toEqual(NPDL_SEASONS);
-    expect(body.rankings.season).toBe(season);
-    expect(body.rankings.teams.length).toBeGreaterThan(0);
-    expect(body.rankings.schools.length).toBeGreaterThan(0);
-  });
-
-  it("serves the newest season when none is asked", async () => {
-    const { body } = await get();
-    expect(body.rankings.season).toBe(NPDL_SEASONS[0]);
+    expect(body.rankings).toBeNull();
+    expect(body.error).toMatch(/database unavailable/);
   });
 
   it("rejects a season the league never ranked", async () => {

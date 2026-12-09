@@ -1,8 +1,8 @@
 /**
  * @fileoverview `GET /api/rankings/npdl` over a D1 database (drizzle's D1
- * driver on the libsql-backed binding), with the scraper and the bundled
- * snapshot stubbed: a scraped season is saved and then read back, and an
- * empty answer is never cached.
+ * driver on the libsql-backed binding), with the scraper stubbed: a scraped
+ * season is saved and then read back, and an empty answer is never cached.
+ * There is no bundled JSON snapshot path.
  */
 import { drizzle } from "drizzle-orm/d1";
 import { NextRequest } from "next/server";
@@ -14,12 +14,10 @@ import { libsqlD1Binding } from "./libsql-d1-binding";
 
 const state = vi.hoisted(() => ({
   db: null as unknown,
-  snapshot: {} as Record<string, unknown>,
   fetchNpdlSeason: null as unknown as Mock<(season: string) => Promise<NpdlSeasonRankings>>,
 }));
 
 vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => state.db }));
-vi.mock("@debate-ai/rankings/data/npdl-rankings.json", () => ({ default: state.snapshot }));
 vi.mock("@debate-ai/rankings/src/sync/sync-npdl-rankings", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   fetchNpdlSeason: (season: string) => state.fetchNpdlSeason(season),
@@ -56,7 +54,6 @@ async function get(query = "") {
 beforeEach(() => {
   resetNpdlTablesForTests();
   state.db = drizzle(libsqlD1Binding() as unknown as Parameters<typeof drizzle>[0], { schema });
-  for (const key of Object.keys(state.snapshot)) delete state.snapshot[key];
   state.fetchNpdlSeason = vi.fn(async (name: string) => season(name));
 });
 
@@ -76,15 +73,13 @@ describe("GET /api/rankings/npdl over D1", () => {
     }
   });
 
-  it("falls back to the snapshot when the scrape fails", async () => {
-    state.snapshot["2020-21"] = season("2020-21", 5);
+  it("returns null when the scrape fails and D1 has no rows", async () => {
     state.fetchNpdlSeason = vi.fn(async () => {
       throw new Error("HTTP 503");
     });
     const { body, cache } = await get("?season=2020-21");
-    expect(body).toMatchObject({ source: "snapshot", rankings: { season: "2020-21" } });
-    expect(body.rankings.teams).toHaveLength(5);
-    expect(cache).toContain("max-age=300");
+    expect(body).toMatchObject({ source: "live", rankings: null });
+    expect(cache).toBe("no-store");
   });
 
   it("never caches an answer with no rankings", async () => {
@@ -94,11 +89,11 @@ describe("GET /api/rankings/npdl over D1", () => {
     expect(cache).toBe("no-store");
   });
 
-  it("with no season asked, prefers a newer snapshot season over an older saved one", async () => {
-    state.snapshot[NPDL_SEASONS[0]] = season(NPDL_SEASONS[0]);
-    await get("?season=2018-19");
+  it("with no season asked, prefers a newer saved season over an older one", async () => {
+    await get(`?season=${NPDL_SEASONS[1]}`);
+    await get(`?season=${NPDL_SEASONS[0]}`);
     state.fetchNpdlSeason = vi.fn(async (name: string) => empty(name));
     const { body } = await get();
-    expect(body).toMatchObject({ source: "snapshot", rankings: { season: NPDL_SEASONS[0] } });
+    expect(body).toMatchObject({ source: "database", rankings: { season: NPDL_SEASONS[0] } });
   });
 });

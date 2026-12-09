@@ -1,14 +1,12 @@
 /**
- * NDT school-history records, projected from
- * `packages/debate-rankings/data/ndt-school-history.json` into D1.
+ * NDT school-history records in D1.
  *
- * The profile UI and the Schools snapshot used to import the 360 KB JSON into
- * every isolate that touched them. The rows now live in five tables created
- * by `packages/debate-rankings/migrations/0001_rankings_json.sql` (and on
- * first use here). `GET /api/rankings/ndt-history` reads from here; the seed
- * script (`bun run db:seed:rankings`) loads the JSON. Tables are also created
- * on first use so a preview that has not run migrations yet still works once
- * seeded through the Worker.
+ * Runtime readers use these tables only — there is no JSON fallback. Seed
+ * once from `packages/debate-rankings/data/ndt-school-history.json` with
+ * `bun run db:seed:rankings` / `db:seed:rankings:d1` (or refresh that file
+ * with `bun run build-ndt-history` then re-seed). Schema:
+ * `packages/debate-rankings/migrations/0001_rankings_json.sql` (also created
+ * on first use here).
  */
 
 import { sql } from "drizzle-orm";

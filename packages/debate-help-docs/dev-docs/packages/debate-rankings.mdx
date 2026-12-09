@@ -92,24 +92,24 @@ the page (2017-18 to 2022-23), a script that loads the sheet by name through gvi
 Google Sheets embedded under its `team-rankings` and `school-rankings` headings (2024-25 on). Sheets
 are downloaded as CSV (the sheet's HTML view when CSV is blocked), and ranks are kept exactly as
 published, ties included. 2017-18 is the league's first ranked season. `/api/rankings/npdl?season=2024-25`
-reads D1, scrapes a never-saved season (serving the scrape even if saving it fails), and falls back
-to the bundled `data/npdl-rankings.json` (every season; an empty answer is sent `no-store`), which
-`bun run sync-npdl -- --season 2024-25` (or `--all-seasons`) refreshes from a
-machine that can reach the site. Seed every season into D1 from that JSON with
-`bun run db:seed:rankings` (local) or `bun run db:seed:rankings:d1` (remote); the same seed loads
-`data/ndt-school-history.json` into the `ndt_*` tables for `GET /api/rankings/ndt-history`.
-The schema is `packages/debate-rankings/migrations/0001_rankings_json.sql`, applied by
-`bun run db:migrate:d1`. 2024-25 should give 877 team rows and 25 school rows. `ParliRankingsSection` renders it in
+reads D1 only and scrapes a never-saved season straight into D1 (serving the scrape even if saving it
+fails); an empty answer is sent `no-store`. There is no runtime JSON fallback. Day-to-day refreshes are
+the daily cron (newest three seasons + backfill) and that scrape-on-miss path. One-shot bootstrap:
+`bun run sync-npdl -- --all-seasons` refreshes seed-input `data/npdl-rankings.json`, then
+`bun run db:seed:rankings` (local) or `bun run db:seed:rankings:d1` (remote) from `apps/debate-web`
+loads it (and `data/ndt-school-history.json` into `ndt_*` for `GET /api/rankings/ndt-history`).
+`loadNdtHistory` reads that API only. Schema:
+`packages/debate-rankings/migrations/0001_rankings_json.sql`, applied by `bun run db:migrate:d1`.
+2024-25 should give 877 team rows and 25 school rows. `ParliRankingsSection` renders it in
 the leaderboard's Parli tab (`/rank/PARLI`, after College Policy); it has no pickers of its own, and
 the panel's shared Teams/Schools toggle and season select drive it (`NPDL_SEASON_YEARS`). "All time"
 (`/rank/PARLI?season=all-time`) shows `ParliAllTimeRankings`: `src/sync/npdl-all-time.ts`
 (`buildNpdlAllTime`) applies the high school program-strength formula (`schoolRankingPoints`: `(101 - rank) / 20` for a
 top-100 entry, a school's two best entries a season, summed over every finished season and ranked with
 `rankAllSchoolStrengths`) to the published team ranks, for schools and for teams (a pair at a school across
-seasons, joined on surnames), served by `/api/rankings/npdl/all-time` from D1 with the bundled snapshot as
-fallback. The league has no TOC/NDCA-style national finishes in the app, so Parli scores have no finish or
-college-credit components. The daily cron refreshes the newest three seasons and backfills any older season not yet in
-D1. Known gaps: season slugs are a hand-kept list (add next season's page to
+seasons, joined on surnames), served by `/api/rankings/npdl/all-time` from D1. The league has no
+TOC/NDCA-style national finishes in the app, so Parli scores have no finish or college-credit
+components. Known gaps: season slugs are a hand-kept list (add next season's page to
 `NPDL_SEASON_SLUGS`), and a page with two team sheets keeps only the first.
 
 Each row of the all-time Teams view (`/rank/<format>?season=all-time`) lists its debaters' speaker awards inline

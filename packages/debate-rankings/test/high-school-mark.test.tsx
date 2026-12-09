@@ -108,7 +108,7 @@ describe("the Top 20 sections", () => {
   it("Parli: the bump chart over the published NPDL seasons", async () => {
     const built = buildNpdlEliteSchools(bundled as Record<string, NpdlSeasonRankings>, { lastYear: 2026 })
     vi.spyOn(globalThis, "fetch").mockImplementation(
-      async () => new Response(JSON.stringify({ ...built, source: "snapshot" })),
+      async () => new Response(JSON.stringify({ ...built, source: "database" })),
     )
     view = await mount(<ParliEliteSchoolsSection className="mine" />)
     await settle(view.container, "h2")

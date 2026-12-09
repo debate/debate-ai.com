@@ -95,7 +95,7 @@ describe("rankings season select", () => {
   it("offers All time on the Parli tab and keeps it when switching to Parli", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
       String(input) === "/api/rankings/npdl/all-time"
-        ? new Response(JSON.stringify({ source: "snapshot", seasons: [], teams: [], schools: [] }))
+        ? new Response(JSON.stringify({ source: "database", seasons: [], teams: [], schools: [] }))
         : new Response("{}", { status: 404 }),
     );
     try {

@@ -8,14 +8,13 @@ import { loadNpdlSeasons } from "@/lib/rankings/npdl-finished-seasons";
  * tab, the twenty high schools with the most program points over the last ten
  * finished NPDL seasons (2017-18 is the first the league published, so as of
  * 2026 that is nine) and where each ranked season by season
- * (`buildNpdlEliteSchools`). Seasons come from D1 with the bundled snapshot as
- * the fallback (`loadNpdlSeasons`).
+ * (`buildNpdlEliteSchools`). Seasons come from D1 only (`loadNpdlSeasons`).
  */
 export async function GET() {
   const { seasons, fromDatabase } = await loadNpdlSeasons("npdl-top-20");
 
   const built = buildNpdlEliteSchools(seasons, { lastYear: currentSeasonYear() - 1 });
-  const body: NpdlEliteResponse = { ...built, source: fromDatabase ? "database" : "snapshot" };
+  const body: NpdlEliteResponse = { ...built, source: "database" };
   if (!body.schools.length) {
     return NextResponse.json(body, { status: 502, headers: { "Cache-Control": "no-store" } });
   }
@@ -23,7 +22,7 @@ export async function GET() {
     headers: {
       "Cache-Control": fromDatabase
         ? "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400"
-        : "public, max-age=300, s-maxage=300",
+        : "no-store",
     },
   });
 }

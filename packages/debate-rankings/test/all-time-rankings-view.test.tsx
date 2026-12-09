@@ -133,7 +133,7 @@ describe("rankings All time season", () => {
 
   describe("Parli", () => {
     const allTime = {
-      source: "snapshot",
+      source: "database",
       seasons: ["2024-25", "2023-24"],
       teams: [
         { rank: 1, school: "Nueva", debaters: "Patel & Rao", score: 9.9, seasons: 2, firstYear: 2024, lastYear: 2025, bestRank: 1, firstPlaces: 1 },

@@ -1,18 +1,15 @@
 import { NPDL_SEASONS, type NpdlSeasonRankings } from "@debate-ai/rankings/src/sync/sync-npdl-rankings";
-import npdlSnapshot from "@debate-ai/rankings/data/npdl-rankings.json";
 import { getDBFromContext } from "@/lib/database/context";
 import { readSavedNpdlSeason } from "@/lib/rankings/npdl-rankings-store";
 
-const snapshot = npdlSnapshot as Record<string, NpdlSeasonRankings>;
-
 /**
- * Every NPDL season's rankings: each season is read from D1
- * (`lib/rankings/npdl-rankings-store.ts`), falling back to the bundled
- * snapshot (`bun run sync-npdl`) when D1 cannot be read or does not have it.
- * Callers drop unfinished seasons themselves.
+ * Every NPDL season's rankings from D1 only
+ * (`lib/rankings/npdl-rankings-store.ts`). Missing seasons are `null` —
+ * there is no bundled JSON fallback. Callers drop unfinished seasons
+ * themselves. Seed with `bun run db:seed:rankings` or the daily NPDL cron.
  *
  * @param tag - Route name for log lines.
- * @returns The seasons and whether every one came from D1.
+ * @returns The seasons and whether D1 answered (false when the binding failed).
  */
 export async function loadNpdlSeasons(tag: string): Promise<{
   seasons: Record<string, NpdlSeasonRankings | null>;
@@ -25,24 +22,21 @@ export async function loadNpdlSeasons(tag: string): Promise<{
     console.error(`[${tag}] D1 unavailable:`, error instanceof Error ? error.message : String(error));
   }
 
-  let fromDatabase = Boolean(db);
   const seasons: Record<string, NpdlSeasonRankings | null> = {};
+  if (!db) {
+    for (const season of NPDL_SEASONS) seasons[season] = null;
+    return { seasons, fromDatabase: false };
+  }
+
   await Promise.all(
     NPDL_SEASONS.map(async (season) => {
-      let saved: NpdlSeasonRankings | null = null;
-      if (db) {
-        try {
-          saved = await readSavedNpdlSeason(db, season);
-        } catch (error) {
-          console.error(`[${tag}] ${season} D1 read failed:`, error instanceof Error ? error.message : String(error));
-        }
+      try {
+        seasons[season] = await readSavedNpdlSeason(db, season);
+      } catch (error) {
+        console.error(`[${tag}] ${season} D1 read failed:`, error instanceof Error ? error.message : String(error));
+        seasons[season] = null;
       }
-      if (!saved?.teams.length) {
-        if (snapshot[season]?.teams.length) fromDatabase = false;
-        saved = snapshot[season] ?? null;
-      }
-      seasons[season] = saved;
     }),
   );
-  return { seasons, fromDatabase };
+  return { seasons, fromDatabase: true };
 }

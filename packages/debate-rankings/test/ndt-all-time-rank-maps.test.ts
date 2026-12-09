@@ -55,23 +55,26 @@ describe("ndtAllTimeTopTeams limit", () => {
 
 describe("loaders", () => {
   afterEach(() => {
-    vi.doUnmock("../data/ndt-school-history.json");
     vi.unstubAllGlobals();
     vi.resetModules();
   });
 
-  it("shares one load, and retries after a failed import", async () => {
+  it("shares one API load, and retries after a failed fetch", async () => {
     vi.resetModules();
-    // No API in this unit test — force the bundled-JSON path.
-    vi.stubGlobal("fetch", undefined);
     let attempts = 0;
-    vi.doMock("../data/ndt-school-history.json", () => {
-      attempts++;
-      if (attempts === 1) throw new Error("chunk failed");
-      return { default: ndt.slice(0, 40) };
-    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        attempts++;
+        if (attempts === 1) return new Response("nope", { status: 503 });
+        return new Response(JSON.stringify({ source: "database", schools: ndt.slice(0, 40) }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }),
+    );
     const mod = await import("../src/leaderboard/profile/ndtAllTimeRanks");
-    await expect(mod.loadNdtAllTimeRanks()).rejects.toThrow();
+    await expect(mod.loadNdtAllTimeRanks()).rejects.toThrow(/NDT history unavailable/);
 
     expect(attempts).toBe(1);
     const maps = await mod.loadNdtAllTimeRankMaps();
