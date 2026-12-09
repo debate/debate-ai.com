@@ -12,23 +12,12 @@ anywhere React runs. It reaches the server only through `debate-api-client`, and
 one scoped stylesheet rather than depending on the host's design system.
 `apps/debate-web-ext`'s Options page is its first host.
 
-Settings → General's "Where each tool saves" list (`lib/tools/tool-storage-overview.ts`,
-rendered by `ToolStorageList`) gives a tool with its own SQL table the **Saved to account**
-pill only while signed in. Signed out it reads **Sign in to save** (status `signIn`), since
-those items exist only in the account; `sync.enabled` is the signed-in flag
-`useToolRecordSync` publishes. Synced tools still read **This device only** when signed out.
-`useToolRecordSync` also reports each collection's pull to `debate-search-evidence`'s
+`useToolRecordSync` reports each collection's pull to `debate-search-evidence`'s
 `account-sync/tool-record-pull-state.ts` (pending while the session loads and the first merge
 runs, checked/unchecked per collection after, reset on sign-out), so a deep-linked panel can
 wait before saying its record isn't here — see the `debate-practice-drills` page's "Deep links
-that wait for the account merge".
-Each row's line follows the same flag: `buildToolStorageOverview` calls
-`describeToolStorage(storage, { signedIn: sync.enabled })`, so signed out a SQL tool reads
-"Saved to your account once you sign in: …" and a synced tool "Kept on this device until you
-sign in, then saved to your account."; signed in they read "Saved to your account: …" and
-"Saved to your account.". Callers that don't know the sign-in state (the static notes in
-Settings' Coaching styles and Sound effects sections) leave `signedIn` out and keep the
-line that holds either way.
+that wait for the account merge". Settings' Coaching styles and Sound effects sections call
+`describeToolStorage` without `signedIn` for a line that holds either way.
 
 It also holds the app's pure server helpers (Stripe webhook verification, the leaderboard
 resolver, Tabroom proxies, the `/api/tts` backends, QwkSearch connect, `.docx` → `.cmir`
@@ -58,36 +47,32 @@ Known gaps:
 - Secondary format links (`.msi`, `.deb`, …) count as the same platform target
   as the badge; the sideload guide link does not.
 
-## Where each tool saves
+## Tool storage map
 
 `lib/tools/tool-storage.ts` answers, for every `/tools` entry, where it keeps
 what a person does: account-synced tool-record collections (`synced`), its own
 account SQL table (`sql`, declared in `TOOL_STORAGE_OVERRIDES`), or nothing of
-its own (`derived`). Settings → General's "Where each tool saves"
-(`ToolStorageList`, built by `buildToolStorageOverview`) renders that answer.
+its own (`derived`). Settings no longer lists that map in the UI; the map still
+drives `describeToolStorage` notes, tool-page downloads, and consistency tests.
 
 Some tools use both: settings in synced collections and their main items in an
 account table. `TOOL_SQL_ALONGSIDE` names those items (`/reason-editor` →
 documents, `/practice/versus-ai` → practice debates vs AI,
-`/practice/judge-decision` → judge decisions), so the row reads "Saved to your
-account: … " before the synced-settings line, while its status pill still
-follows the collections' sync state. `apps/debate-web`'s
-`saved-data-tool-storage.test.ts` fails when a Settings → saved-data kind
+`/practice/judge-decision` → judge decisions), so `describeToolStorage` reads
+"Saved to your account: …" for the SQL items. `apps/debate-web`'s
+`saved-data-tool-storage.test.ts` fails when a saved-data kind
 (`SAVED_DATA_KINDS`) points at a catalog tool that is described as neither a
 `sql` tool nor a synced one with `sql`.
 
-`/debate` (flows and rounds) is not a `/tools` catalog entry, so it is listed
-through `STORAGE_PAGES_OUTSIDE_CATALOG` under a **Rounds** group, first
-(`withStoragePagesOutsideCatalog`). (A signed-out visitor used to see the
-"This device only" pill next to a line saying the items were already saved to
-the account; the line now follows the sign-in state.)
+`/debate` (flows and rounds) is not a `/tools` catalog entry, so it is covered
+through `STORAGE_PAGES_OUTSIDE_CATALOG` under a **Rounds** group for those
+checks.
 
-Settings no longer mounts **Saved to your account** (counts, Recent work, More
-saved work, Tool data exports) or **Account sync**. Manage / export / restore
-UI that lived there is gone; tools still save and sync in the background, and
-**Where each tool saves** remains on Interfaces.
+Settings no longer mounts **Saved to your account**, **Account sync**, or
+**Where each tool saves**. Manage / export / restore UI that lived under
+General is gone; tools still save and sync in the background.
 
-The two account-wide exports are reachable again from **Privacy → Download
+The two account-wide exports are reachable from **Privacy → Download
 your data** (`DataDownloadBox` in `PrivacySettingsSection`): plain `download`
 links to `GET /api/settings/saved-data?export=all` and `?export=settings`
 (`DATA_EXPORT_LINKS`). `EditorSettingsPanel` passes `signedIn`; signed out the

@@ -44,9 +44,6 @@ vi.doMock("../../../src/components/settings/sections/AccountSecuritySection", ()
   PasskeysSection: () => <div data-testid="PasskeysSection" />,
   TwoFactorSection: () => <div data-testid="TwoFactorSection" />,
 }))
-vi.doMock("../../../src/components/tools/sync/ToolStorageList", () => ({
-  ToolStorageList: () => <div data-testid="ToolStorageList" />,
-}))
 vi.mock("../../../src/lib/hooks/useSession", () => ({ useSession: () => ({ user: null }) }))
 vi.mock("../../../src/lib/hooks/useEditorPreferencesSync", () => ({
   useEditorPreferencesSync: () => ({ ready: true, noteRenderedKeys: () => {} }),
@@ -153,12 +150,13 @@ describe("EditorSettingsPanel", () => {
     expect(host.querySelector("[data-editor-category='general']")).toBeNull()
   })
 
-  it("shows sound effects and the per-tool storage list in Interfaces", async () => {
+  it("shows sound effects in Interfaces without the removed per-tool storage list", async () => {
     const host = await mount()
     const ids = [...host.querySelectorAll("[data-testid]")].map((el) => el.getAttribute("data-testid"))
-    expect(ids).toContain("ToolStorageList")
+    expect(ids).not.toContain("ToolStorageList")
     expect(ids).toContain("SoundEffectsSection")
     expect(host.querySelector("#settings-sound-effects [data-testid='SoundEffectsSection']")).not.toBeNull()
+    expect(host.textContent).not.toContain("Where each tool saves")
   })
 
   it("keeps read-aloud and on-device models on Sound & speech without sound effects", async () => {
@@ -175,7 +173,8 @@ describe("EditorSettingsPanel", () => {
     search = "category=preferences"
     const host = await mount()
     expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Interfaces")
-    expect(host.querySelector("[data-testid='ToolStorageList']")).not.toBeNull()
+    expect(host.querySelector("[data-testid='UserSettingsPanel']")).not.toBeNull()
+    expect(host.textContent).not.toContain("Where each tool saves")
   })
 
   it("opens the editor's General rows on their own Editor prefs tab for ?category=general", async () => {

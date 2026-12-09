@@ -14,11 +14,11 @@
  *
  * Some tools use both: settings and side records in synced collections, and
  * their main saved items (documents, practice debates, judge decisions) in an
- * account SQL table. {@link TOOL_SQL_ALONGSIDE} names those tables, so the
- * "Where each tool saves" list in Settings says the items are saved to the
- * account rather than "kept on this device otherwise". The app's
- * `saved-data-tool-storage.test.ts` fails when a Settings → Saved data kind
- * points at a tool that is described as neither.
+ * account SQL table. {@link TOOL_SQL_ALONGSIDE} names those tables so
+ * {@link describeToolStorage} and tool-data export guards treat the items as
+ * account-backed rather than "kept on this device otherwise". The app's
+ * `saved-data-tool-storage.test.ts` fails when a saved-data kind points at a
+ * tool that is described as neither.
  *
  * @module lib/tools/tool-storage
  */
@@ -66,10 +66,9 @@ export const TOOL_SQL_ALONGSIDE: Readonly<Record<string, string>> = {
 
 /**
  * Pages that save a person's work to the account but have no `/tools` catalog
- * entry, in the catalog's group shape so "Where each tool saves" can list them
- * beside the catalog. `/debate` (the round workspace) keeps flows and rounds in
- * `saved_flows` / `saved_rounds`, which Settings → Saved data already counts;
- * before this, the storage list had no row for them at all.
+ * entry. Kept in the catalog's group shape so export/consistency checks can
+ * treat them like catalog tools. `/debate` (the round workspace) keeps flows
+ * and rounds in `saved_flows` / `saved_rounds`.
  */
 export const STORAGE_PAGES_OUTSIDE_CATALOG: readonly {
   heading: string
@@ -110,8 +109,8 @@ export interface DescribeToolStorageOptions {
   /**
    * Whether someone is signed in. Leave it out where that isn't known (a
    * static note in a Settings section) to get the line that holds either way.
-   * Set it where it is known, as the "Where each tool saves" list does, so a
-   * signed-out visitor isn't told their items are already in an account.
+   * Set it when the caller knows, so a signed-out visitor isn't told their
+   * items are already in an account.
    */
   signedIn?: boolean
 }
