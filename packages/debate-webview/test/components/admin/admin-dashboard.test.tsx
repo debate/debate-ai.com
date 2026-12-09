@@ -85,6 +85,7 @@ const SECTION_OF_TAB: Record<string, string> = {
   "API limits": "Config",
   "Rate limits": "Config",
   "Backups & exports": "Backups",
+  "Video Sheets": "Backups",
 };
 const sectionNames = () => [...nav().querySelectorAll("button")].map((b) => b.textContent);
 const groups = () =>
@@ -125,6 +126,17 @@ function adminRoutes(extra: Route[] = []) {
       match: "/api/admin/table-export",
       respond: { formats: ["csv", "json"], groups: [{ key: "videos", label: "Videos", tables: [{ name: "videos", rows: 1234 }] }] },
     },
+    {
+      method: "GET",
+      match: "/api/admin/video-index-sheets",
+      respond: {
+        configured: false,
+        emailSet: false,
+        privateKeySet: false,
+        spreadsheetId: null,
+        spreadsheetUrl: null,
+      },
+    },
     { method: "GET", match: "/api/admin/youtube/resync", respond: { runs: [{ id: 1, status: "success", triggeredBy: "cron", channelsSynced: 4, videosUpserted: 20, error: null }] } },
     { method: "GET", match: "/api/admin/videos/view-counts", respond: { publishedVideos: 100, queuedVideos: 23 } },
     {
@@ -160,12 +172,15 @@ describe("AdminDashboard", () => {
 
     await openTab("Backups & exports");
     expect(button("Backups", nav()).getAttribute("aria-current")).toBe("page");
-    expect(tabList()).toBeNull();
-    expect(window.location.hash).toBe("#backups");
+    expect(tabNames()).toEqual(["Backups & exports", "Video Sheets"]);
+    expect(window.location.hash).toBe("#backups/backups");
     expect(bodyText()).toContain("SQL backup");
     expect(bodyText()).toContain("Export tables");
     expect(bodyText()).toContain("videos");
     expect(bodyText()).toContain("1,234 rows");
+    await selectTab("Video Sheets");
+    expect(window.location.hash).toBe("#backups/video-sheets");
+    expect(bodyText()).toContain("Video index → Google Sheets");
   });
 
   it("shows the total user count beside Users in the nav, for admins only", async () => {
@@ -836,9 +851,9 @@ describe("AdminDashboard merged sections", () => {
     window.history.replaceState(null, "", `/admin#${legacy}`);
     mount(<AdminDashboard />);
     await flush();
-    expect(window.location.hash).toBe("#backups");
+    expect(window.location.hash).toBe("#backups/backups");
     expect(button("Backups", nav()).getAttribute("aria-current")).toBe("page");
-    expect(tabList()).toBeNull();
+    expect(tab("Backups & exports").getAttribute("aria-selected")).toBe("true");
   });
 
   it("keeps the single-tab sections on a bare hash and opens a section on its first tab", async () => {

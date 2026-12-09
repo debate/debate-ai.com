@@ -84,6 +84,8 @@ through the Cloudflare API and rebuilds from GitHub, so a change needs no dashbo
 | `YOUTUBE_PROXY_URL` | Fetch-through proxy template for transcripts, e.g. `https://proxy.example.com/fetch?url={url}`. YouTube rate-limits Cloudflare IPs. | `lib/youtube/transcript.ts` | Optional |
 | `YOUTUBE_AUDIO_SERVICE_URL` | Base URL of an external media API used to download audio for videos without captions (Workers cannot download YouTube media). | `lib/youtube/audio-extract.ts` | Optional |
 | `YOUTUBE_AUDIO_SERVICE_KEY` | API key that media service expects. | `lib/youtube/audio-extract.ts` | With the URL above |
+| `GOOGLE_SERVICE_ACCOUNT_EMAIL` / `GOOGLE_PRIVATE_KEY` | Google Cloud service account used by **Admin → Backups → Video Sheets** to create/update a Sheets workbook of the video library index (`google-spreadsheet` JWT auth). Share the target spreadsheet with the service account email (Editor). Escape newlines in the PEM as `\n` when storing the secret. | `apps/debate-web/lib/admin/video-index-sheets.ts`, `app/api/admin/video-index-sheets/route.ts` | Optional; the panel shows a setup hint until both are set. |
+| `GOOGLE_VIDEO_INDEX_SPREADSHEET_ID` | Spreadsheet id to update on each export. When unset, the first export creates a new workbook (needs Drive scope) and returns its id/url — save that id here afterwards. | same | Optional |)
 
 ## Search, cards and integrations
 
