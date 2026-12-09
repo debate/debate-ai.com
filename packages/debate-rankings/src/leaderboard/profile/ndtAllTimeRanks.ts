@@ -17,6 +17,7 @@ import type { NdtSchoolHistory } from "../../sync/ndt-school-history"
 import { entryInitials, parseTeamLabel } from "../../team-lookup"
 import { findNdtSchoolHistory, profileSlug, withoutUniversity } from "./rankingProfileHelpers"
 import { pastTeamHref } from "./pastTeamHelpers"
+import { loadNdtHistory } from "./ndtHistory"
 import {
   buildNdtAllSeasons,
   cleanTeamName,
@@ -145,16 +146,12 @@ export function ndtAllTimeRankLookup(
 let tableLoading: Promise<{ history: NdtSchoolHistory[]; table: NdtAllSeasonsTable }> | null = null
 
 /**
- * The bundled NDT history and its all-seasons table, built once per page.
- * The history JSON is imported on first call, so pages that never need it
- * don't load it.
+ * The NDT history (D1 via {@link loadNdtHistory}, else the bundled JSON) and
+ * its all-seasons table, built once per page.
  */
 function loadNdtAllSeasons(): Promise<{ history: NdtSchoolHistory[]; table: NdtAllSeasonsTable }> {
-  tableLoading ??= import("../../../data/ndt-school-history.json")
-    .then((module) => {
-      const history = module.default as NdtSchoolHistory[]
-      return { history, table: buildNdtAllSeasons(history) }
-    })
+  tableLoading ??= loadNdtHistory()
+    .then((history) => ({ history, table: buildNdtAllSeasons(history) }))
     .catch((error) => {
       tableLoading = null
       throw error

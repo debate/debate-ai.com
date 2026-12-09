@@ -28,6 +28,7 @@ import {
 import type { getDBFromContext } from "@/lib/database/context";
 import { splitBody } from "./extinction-store";
 import { createMissingSchemaObjects, ensureSchemaOnce } from "@/lib/database/schema-guard";
+import { readNdtSchoolHistory } from "./ndt-school-history-store";
 
 type Database = Awaited<ReturnType<typeof getDBFromContext>>;
 
@@ -97,10 +98,14 @@ async function markChecked(db: Database, seasonYear: number): Promise<void> {
 /** Builds a snapshot from the live sources, never from this isolate's earlier fetches. */
 export type SchoolRankingsBuilder = (seasonYear: number) => Promise<SchoolRankingsSnapshot>;
 
-const buildFresh: SchoolRankingsBuilder = (seasonYear) => {
-  clearExtinctionCache();
-  return computeSchoolRankingsSnapshot(seasonYear);
-};
+/** Default builder: Elo datasets live, NDT history from D1 when seeded. */
+function buildFresh(db: Database): SchoolRankingsBuilder {
+  return async (seasonYear) => {
+    clearExtinctionCache();
+    const ndtSchools = await readNdtSchoolHistory(db).catch(() => null);
+    return computeSchoolRankingsSnapshot(seasonYear, { ndtSchools });
+  };
+}
 
 /**
  * Rebuilds `seasonYear` and saves it only when its hash differs from the
@@ -109,7 +114,7 @@ const buildFresh: SchoolRankingsBuilder = (seasonYear) => {
 export async function refreshSchoolRankings(
   db: Database,
   seasonYear: number,
-  build: SchoolRankingsBuilder = buildFresh,
+  build: SchoolRankingsBuilder = buildFresh(db),
 ): Promise<{ snapshot: SchoolRankingsSnapshot; changed: boolean }> {
   const [saved, fresh] = await Promise.all([readSavedSchoolRankings(db, seasonYear), build(seasonYear)]);
   if (saved && saved.hash === fresh.hash) {
@@ -124,7 +129,7 @@ export async function refreshSchoolRankings(
 export async function getSchoolRankings(
   db: Database,
   seasonYear: number,
-  build: SchoolRankingsBuilder = buildFresh,
+  build: SchoolRankingsBuilder = buildFresh(db),
 ): Promise<SchoolRankingsSnapshot> {
   const saved = await readSavedSchoolRankings(db, seasonYear);
   if (saved) return saved;

@@ -95,7 +95,11 @@ published, ties included. 2017-18 is the league's first ranked season. `/api/ran
 reads D1, scrapes a never-saved season (serving the scrape even if saving it fails), and falls back
 to the bundled `data/npdl-rankings.json` (every season; an empty answer is sent `no-store`), which
 `bun run sync-npdl -- --season 2024-25` (or `--all-seasons`) refreshes from a
-machine that can reach the site. 2024-25 should give 877 team rows and 25 school rows. `ParliRankingsSection` renders it in
+machine that can reach the site. Seed every season into D1 from that JSON with
+`bun run db:seed:rankings` (local) or `bun run db:seed:rankings:d1` (remote); the same seed loads
+`data/ndt-school-history.json` into the `ndt_*` tables for `GET /api/rankings/ndt-history`.
+The schema is `packages/debate-rankings/migrations/0001_rankings_json.sql`, applied by
+`bun run db:migrate:d1`. 2024-25 should give 877 team rows and 25 school rows. `ParliRankingsSection` renders it in
 the leaderboard's Parli tab (`/rank/PARLI`, after College Policy); it has no pickers of its own, and
 the panel's shared Teams/Schools toggle and season select drive it (`NPDL_SEASON_YEARS`). "All time"
 (`/rank/PARLI?season=all-time`) shows `ParliAllTimeRankings`: `src/sync/npdl-all-time.ts`

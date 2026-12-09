@@ -126,6 +126,8 @@ Run from `apps/debate-web`:
 | --- | --- |
 | `bun run db:seed:videos` | Loads `data/videos/*.json` into the local libSQL `videos` table. |
 | `bun run db:seed:videos:d1` | Writes the same as SQL and executes it on the remote D1. |
+| `bun run db:seed:rankings` | Loads `packages/debate-rankings/data` NPDL + NDT JSON into local libSQL (`npdl_*`, `ndt_*`). |
+| `bun run db:seed:rankings:d1` | Writes `drizzle/seed/rankings-seed.sql` and applies it to remote D1. |
 | `bun run db:seed:tournaments` / `:d1` | Applies migrations and loads the demo Tabroom tournament, locally or remotely. |
 | `bun run db:watch-counts` / `:d1` | Prints row counts while an import runs. |
 | `bun run db:studio` | Drizzle Studio on the libSQL file. |
