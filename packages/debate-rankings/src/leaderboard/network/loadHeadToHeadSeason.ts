@@ -1,36 +1,74 @@
-/// <reference path="../../raw.d.ts" />
 /**
  * @fileoverview Lazily loads one past season of the "Who debated whom" graph
- * from `data/head-to-head/<format>/<season>.json` (written by
- * `bun run sync-h2h-history`). Every file is its own chunk, fetched only when
- * that season is picked.
+ * from D1 via `/api/rankings/head-to-head`. The season index is fetched once;
+ * each season file is fetched only when that season is picked.
  * @module @debate-ai/rankings/leaderboard/network/loadHeadToHeadSeason
  */
 
-import seasonIndex from "../../../data/head-to-head/index.json"
 import type { HeadToHeadFormat, HeadToHeadSeasonFile, HeadToHeadSeasonIndex } from "./headToHeadSeasons"
 
-type Loaders = Record<string, () => Promise<unknown>>
+/** Same-origin route that serves head-to-head seasons from D1. */
+export const HEAD_TO_HEAD_PATH = "/api/rankings/head-to-head"
 
-const FILES = import.meta.glob("../../../data/head-to-head/*/*.json", { import: "default" }) as Loaders
+let indexPromise: Promise<HeadToHeadSeasonIndex> | null = null
+let keysPromise: Promise<Set<string>> | null = null
 
-/** `../../../data/head-to-head/pf/2026.json` → `["pf", 2026]`. */
-function fileKey(path: string): [string, number] | null {
-  const m = path.match(/head-to-head\/([a-z]+)\/(\d{4})\.json$/)
-  return m ? [m[1], Number(m[2])] : null
+async function fetchIndex(): Promise<{ index: HeadToHeadSeasonIndex; keys: Set<string> }> {
+  if (typeof fetch !== "function") {
+    throw new Error("Head-to-head seasons require fetch to /api/rankings/head-to-head")
+  }
+  const response = await fetch(HEAD_TO_HEAD_PATH)
+  if (!response.ok) {
+    throw new Error(`Head-to-head index unavailable (${response.status})`)
+  }
+  const body = (await response.json()) as { index?: HeadToHeadSeasonIndex; keys?: string[] }
+  return {
+    index: body.index ?? {},
+    keys: new Set(body.keys ?? []),
+  }
 }
 
-const BY_KEY = new Map<string, () => Promise<unknown>>()
-for (const [path, load] of Object.entries(FILES)) {
-  const key = fileKey(path)
-  if (key) BY_KEY.set(`${key[0]}/${key[1]}`, load)
+function loadIndex(): Promise<HeadToHeadSeasonIndex> {
+  indexPromise ??= fetchIndex()
+    .then(({ index, keys }) => {
+      keysPromise = Promise.resolve(keys)
+      return index
+    })
+    .catch((error) => {
+      indexPromise = null
+      keysPromise = null
+      throw error
+    })
+  return indexPromise
 }
 
-/** Season years whose synced file has at least one pairing, from the small eager `index.json`. */
-export function headToHeadSeasonsWithData(format: HeadToHeadFormat, index: HeadToHeadSeasonIndex = seasonIndex as HeadToHeadSeasonIndex): Set<number> {
+function loadKeys(): Promise<Set<string>> {
+  keysPromise ??= loadIndex().then(() => keysPromise ?? Promise.resolve(new Set()))
+  return keysPromise
+}
+
+/** Season years whose synced file has at least one pairing. */
+export async function headToHeadSeasonsWithData(format: HeadToHeadFormat): Promise<Set<number>> {
+  const [index, keys] = await Promise.all([loadIndex(), loadKeys()])
   const out = new Set<number>()
   for (const [year, summary] of Object.entries(index[format] ?? {})) {
-    if (summary.pairings > 0 && BY_KEY.has(`${format}/${year}`)) out.add(Number(year))
+    if (summary.pairings > 0 && keys.has(`${format}/${year}`)) out.add(Number(year))
+  }
+  return out
+}
+
+/**
+ * Sync helper for callers that already have an index (tests). Prefer
+ * {@link headToHeadSeasonsWithData} at runtime.
+ */
+export function headToHeadSeasonsWithDataFromIndex(
+  format: HeadToHeadFormat,
+  index: HeadToHeadSeasonIndex,
+  keys?: ReadonlySet<string>,
+): Set<number> {
+  const out = new Set<number>()
+  for (const [year, summary] of Object.entries(index[format] ?? {})) {
+    if (summary.pairings > 0 && (!keys || keys.has(`${format}/${year}`))) out.add(Number(year))
   }
   return out
 }
@@ -42,13 +80,25 @@ export function loadHeadToHeadSeason(format: HeadToHeadFormat, season: number): 
   const key = `${format}/${season}`
   let hit = cache.get(key)
   if (!hit) {
-    const load = BY_KEY.get(key)
-    hit = load ? load().then((mod) => ((mod as { default?: HeadToHeadSeasonFile }).default ?? mod) as HeadToHeadSeasonFile) : Promise.resolve(null)
+    hit = (async () => {
+      if (typeof fetch !== "function") return null
+      const response = await fetch(`${HEAD_TO_HEAD_PATH}?format=${encodeURIComponent(format)}&season=${season}`)
+      if (!response.ok) return null
+      const body = (await response.json()) as { file?: HeadToHeadSeasonFile | null }
+      return body.file ?? null
+    })()
     hit.catch(() => cache.delete(key))
     cache.set(key, hit)
   }
   return hit
 }
 
-/** Loads a season: the bundled files by default, a stub in tests. */
+/** Loads a season: the API by default, a stub in tests. */
 export type LoadHeadToHeadSeason = typeof loadHeadToHeadSeason
+
+/** Drops cached seasons / index (for tests). */
+export function resetHeadToHeadSeasonCacheForTests(): void {
+  cache.clear()
+  indexPromise = null
+  keysPromise = null
+}

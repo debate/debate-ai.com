@@ -79,7 +79,20 @@ export function ParliWhoDebatedWhom({
   const narrow = useNarrowScreen()
   const current = currentSeason ?? currentSeasonYear()
   const seasons = useMemo(() => headToHeadSeasonYears(current), [current])
-  const withData = useMemo(() => headToHeadSeasonsWithData("parli"), [])
+  const [withData, setWithData] = useState<Set<number>>(() => new Set())
+  useEffect(() => {
+    let live = true
+    headToHeadSeasonsWithData("parli")
+      .then((next) => {
+        if (live) setWithData(next)
+      })
+      .catch(() => {
+        if (live) setWithData(new Set())
+      })
+    return () => {
+      live = false
+    }
+  }, [])
   const shownYear = season ? headToHeadSeasonYear(season) : null
   /** The season picked in the graph's select; `null` follows the page's season. */
   const [picked, setPicked] = useState<number | null>(null)
