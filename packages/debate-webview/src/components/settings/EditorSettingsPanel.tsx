@@ -18,6 +18,7 @@ import { MySchoolSettings } from "@debate-ai/rankings/src/schools/ui/MySchoolSet
 import { OwnAiKeySection } from "./sections/OwnAiKeySection"
 import { SoundEffectsSection } from "./sections/SoundEffectsSection"
 import { CoachingStylesSection } from "./sections/CoachingStylesSection"
+import { SubscriptionSection } from "./sections/SubscriptionSection"
 import { OnDeviceModelsSection } from "./sections/OnDeviceModelsSection"
 import { ReadAloudVoiceSection } from "./sections/ReadAloudVoiceSection"
 import { SidebarIconAnimationsSection } from "./sections/SidebarIconAnimationsSection"
@@ -35,9 +36,7 @@ import { researchSectionOfTab, researchSettingsPages } from "@debate-ai/qwksearc
 import { SITE_LINKS } from "../../lib/nav/dock-menu-sections"
 import { getHostConfig } from "../../host/config"
 import { Button } from "../../ui/primitives/button"
-import { openSubscriptionDialog } from "../../lib/stripe/subscription-dialog"
 import { openReferralDialog } from "../../lib/referrals/referral-dialog"
-import { UsageMeter } from "../pricing/UsageMeter"
 import { FeedbackDialog } from "./FeedbackDialog"
 import { HighlightedSettingText, SettingsSearchQueryContext } from "./HighlightedSettingText"
 import {
@@ -86,7 +85,8 @@ const EDITOR_PREFS_LABEL = "Editor prefs"
 const PRIVACY_TAB = "privacy"
 /** Email unsubscribe and OS/browser push (`NotificationsSettingsSection`). */
 const NOTIFICATIONS_TAB = "notifications"
-// Debate Account: sign-in security — passkeys and two-factor
+// Debate Account: subscription / AI usage first (`SubscriptionSection`), then
+// debate style, sign-in security — passkeys and two-factor
 // (`AccountSecuritySection`) — and API access: the hosted MCP server's URL,
 // its setup guide and the account's API keys (`McpServerSection`, formerly its
 // own "MCP server & API" tab, still reachable as `?category=mcp`), plus the
@@ -183,7 +183,7 @@ const CATEGORY_DETAILS: Record<string, { icon: ComponentType<{ size?: number }>;
   [ACCOUNT_TAB]: {
     icon: UserCog,
     description:
-      "Debate style, passkeys, two-factor authentication, API keys and the MCP server for AI tools, your own AI provider key, coaching styles, and your team and school claims.",
+      "Subscription and AI request limits, debate style, passkeys, two-factor authentication, API keys and the MCP server for AI tools, your own AI provider key, coaching styles, and your team and school claims.",
   },
   ...Object.fromEntries(
     DEBATE_EDITOR_SETTINGS_TABS.map((tab) => [tab.id, { icon: DEBATE_EDITOR_TAB_ICONS[tab.id] ?? Settings, description: tab.description }]),
@@ -482,6 +482,9 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
               <ResearchSettingsTab section={researchSectionOfTab(active)!} />
             ) : active === ACCOUNT_TAB ? (
               <>
+                <SettingsGroup id="settings-subscription" title="Subscription">
+                  <SubscriptionSection />
+                </SettingsGroup>
                 <SettingsGroup id="settings-debate-style" title="Debate style">
                   <UserSettingsPanel embedded fields={ACCOUNT_USER_SETTINGS_FIELDS} />
                 </SettingsGroup>
@@ -503,14 +506,6 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
                   <OwnAiKeySection />
                 </SettingsGroup>
                 <CoachingStylesSection />
-                <SettingsGroup id="settings-subscription" title="Subscription">
-                  <div id="settings-upgrade" style={{ scrollMarginTop: 12 }}>
-                    <Button onClick={() => void openSubscriptionDialog()}>
-                      Upgrade subscription
-                    </Button>
-                  </div>
-                  <UsageMeter />
-                </SettingsGroup>
                 <SettingsGroup id="settings-referral" title="Refer friends">
                   <div id="settings-referral-link" style={{ scrollMarginTop: 12 }}>
                     <HighlightedSettingText
