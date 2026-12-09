@@ -1,9 +1,9 @@
 /** @vitest-environment jsdom */
 /**
- * @fileoverview The /settings sidebar: Interfaces first (holding former General
- * rows, Sound effects, My team and My school), Debate Account (passkeys, 2FA,
- * API keys), Sound & speech and Privacy, then the editor's tabs under an Editor
- * heading (its own General rows as "Editor prefs"), and the old
+ * @fileoverview The /settings sidebar: Debate Account first (passkeys, 2FA,
+ * API keys), then Interfaces (holding former General rows, Sound effects,
+ * display prefs), Sound & speech and Privacy, then the editor's tabs under an
+ * Editor heading (its own General rows as "Editor prefs"), and the old
  * `?category=my-school`, `?category=preferences` and `?category=general` links.
  */
 import { act } from "react"
@@ -80,12 +80,12 @@ async function mount() {
 const tabLabels = (host: HTMLElement) => [...host.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent)
 
 describe("EditorSettingsPanel", () => {
-  it("lists Interfaces, Debate Account, Sound & speech and Privacy ahead of the editor's tabs, with no General or claim tabs", async () => {
+  it("lists Debate Account, Interfaces, Sound & speech and Privacy ahead of the editor's tabs, with no General or claim tabs", async () => {
     const host = await mount()
     const labels = tabLabels(host)
     expect(labels.slice(0, 6)).toEqual([
-      "Interfaces",
       "Debate Account",
+      "Interfaces",
       "Sound & speech",
       "Notifications",
       "Privacy",
