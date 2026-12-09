@@ -41,8 +41,8 @@ export interface ReadmeShowcase {
 export const README_BANNER = "https://i.imgur.com/js2vx7c.png";
 
 /**
- * Homepage / welcome-email promo for video Alternatives: Aff win chance for
- * the speech as given versus AI rebuttal redos.
+ * Homepage (below workspace showcase) / welcome-email promo for video
+ * Alternatives: Aff win chance for the speech as given versus AI rebuttal redos.
  */
 export const OUTCOMES_PROMO_IMAGE = "https://i.imgur.com/mT2umOx.jpeg";
 
@@ -50,7 +50,7 @@ export const OUTCOMES_PROMO_IMAGE = "https://i.imgur.com/mT2umOx.jpeg";
 export const OUTCOMES_PROMO_ALT =
   "Alternatives tab: Aff win chance for the speech as given versus three rebuttal redos";
 
-/** Short caption under the outcomes promo thumbnail. */
+/** Caption under the homepage outcomes promo image (also used in the welcome email). */
 export const OUTCOMES_PROMO_CAPTION =
   "Alternative video outcomes and rebuttal redos — see how different responses swing the ballot.";
 
