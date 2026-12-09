@@ -31,7 +31,7 @@ describe("formatVideoCopy", () => {
 
   it("cites the video Chicago-style, credited to the Debate AI Institute", () => {
     expect(formatVideoCopy("citation", video)).toBe(
-      `Debate AI Institute. “2026 Harvard Quarters: Iowa vs Emory.” February 15, 2026. Video. ${video.url}.`,
+      `Debate AI Institute. “2026 Harvard Quarters: Iowa vs Emory.” Video. February 15, 2026. ${video.url}.`,
     );
   });
 });
@@ -42,16 +42,16 @@ describe("Chicago notes-and-bibliography video entry", () => {
     title: "2026 Michigan HS Policy Semis: Walter Payton #1 Bendre & Rout vs Whitney Young #3 Boss & Mohan",
   };
 
-  it("matches the year-only form: Author. “Title.” Year. Video. URL.", () => {
+  it("matches the year-only form: Author. “Title.” Video. Year. URL.", () => {
     expect(chicagoVideoCitation({ ...michigan, publishedAt: "2026" })).toBe(
-      `Debate AI Institute. “${michigan.title}.” 2026. Video. ${michigan.url}.`,
+      `Debate AI Institute. “${michigan.title}.” Video. 2026. ${michigan.url}.`,
     );
   });
 
-  it("uses the full posting date and the running time when known", () => {
+  it("puts the running time before the posting date when both are known", () => {
     expect(
       chicagoVideoCitation({ ...michigan, publishedAt: "2026-03-07", durationSeconds: 6127 }),
-    ).toBe(`Debate AI Institute. “${michigan.title}.” March 7, 2026. Video, 1:42:07. ${michigan.url}.`);
+    ).toBe(`Debate AI Institute. “${michigan.title}.” Video, 1:42:07. March 7, 2026. ${michigan.url}.`);
   });
 });
 
@@ -86,11 +86,11 @@ describe("citationRunningTime", () => {
 
 describe("chicagoVideoCitation", () => {
   it("keeps a title's own closing punctuation", () => {
-    expect(chicagoVideoCitation({ ...video, title: "Who wins?" })).toContain("“Who wins?” February");
+    expect(chicagoVideoCitation({ ...video, title: "Who wins?" })).toContain("“Who wins?” Video. February");
   });
 
   it("writes n.d. when the date is missing or unreadable", () => {
-    expect(chicagoVideoCitation({ ...video, publishedAt: null })).toContain("” n.d. Video.");
-    expect(chicagoVideoCitation({ ...video, publishedAt: "not a date" })).toContain("” n.d. Video.");
+    expect(chicagoVideoCitation({ ...video, publishedAt: null })).toContain("” Video. n.d.");
+    expect(chicagoVideoCitation({ ...video, publishedAt: "not a date" })).toContain("” Video. n.d.");
   });
 });

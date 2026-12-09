@@ -44,18 +44,22 @@ debate-round/
 └── test/             # Vitest suites for the flow and storage helpers
 ```
 
-## Speech fallacy analysis (sidebar)
+## Response AI (sidebar)
 
 `layout/SpeechFallacyHintsButton.tsx` sits on every speech row in
-`LiveRoundGroup`. It does **not** auto-run or tooltip "possible fallacies".
-Clicking opens a modal with an editable prompt (default from
-`round/speech-fallacy-ai.ts`); submit calls `requestSpeechFallacyAnalysis` →
-`/api/reason-ai` and renders suggestion + warrant analysis per flaw.
-Offline `detectFallacies` phrasing flags appear only inside the open modal.
+`LiveRoundGroup` (button label **Response AI**). It does **not** auto-run.
+Clicking opens a modal with settings (caselist lookup, offcases, cards, this
+season, top-N) beside an editable LLM prompt (default from
+`round/response-ai.ts`). Submit calls `fetchResponseAiCaselistEvidence` →
+`GET /api/response-ai/caselist` (similar-aff cites, paired Neg offcases, Neg
+cards), then `requestResponseAiAnalysis` → `/api/reason-ai`, and renders top
+responses and offcases **argument by argument**. Offline `detectFallacies`
+phrasing flags appear only inside the open modal.
 `useSpeechWordStats` exposes `plainText` for that path and no longer runs the
 heuristic on every speech render. Tests:
-`test/SpeechFallacyHintsButton.test.tsx`, `test/speech-fallacy-ai.test.ts`,
-`test/speech-fallacy-client.test.ts`.
+`test/SpeechFallacyHintsButton.test.tsx`, `test/response-ai.test.ts`,
+`test/response-ai-client.test.ts`, plus web
+`lib/caselist/__tests__/similar-aff-responses.test.ts`.
 
 ## Flow History: Saved to account
 
