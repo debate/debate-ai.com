@@ -228,10 +228,10 @@ describe("Tournaments and Tabroom", () => {
     expect(hrefs).not.toContain("/practice/tabroom");
   });
 
-  it("list Debate Round above Tournaments among the Videos debate rows, and only there", () => {
+  it("list Live Debate above Tournaments among the Videos debate rows, and only there", () => {
     expect(VIDEOS_SECTION_DEBATE_LINKS[0]).toMatchObject({
       href: "/debate",
-      title: "Debate Round",
+      title: "Live Debate",
     });
     expect(VIDEOS_SECTION_DEBATE_LINKS[1]?.href).toBe("/tournament");
     for (const section of SIDEBAR_TOOL_SECTIONS) {

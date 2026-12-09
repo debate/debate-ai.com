@@ -31,13 +31,13 @@ describe("sidebarSectionForPath", () => {
     // tree no longer renders one, so nothing claims them. `/research/cards` is no
     // longer one of them — see the next case. `/doc` lost its Research row to
     // the dock's Docs icon; `/reason-editor` is claimed again as My Outlines;
-    // `/debate` is claimed again as Debate Round under Debates.
+    // `/debate` is claimed again as Live Debate under Debates.
     for (const href of ["/tools", "/doc"]) {
       expect(sidebarSectionForPath(href)).toBeNull();
     }
   });
 
-  it("opens Debates for Debate Round at /debate", () => {
+  it("opens Debates for Live Debate at /debate", () => {
     expect(sidebarSectionForPath("/debate")).toBe(VIDEOS_SECTION_ID);
     expect(sidebarSectionForPath("/debate/glenbrooks")).toBe(VIDEOS_SECTION_ID);
   });
