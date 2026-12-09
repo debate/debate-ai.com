@@ -1,5 +1,6 @@
 /**
- * @fileoverview The guest watch beacon posts once and never throws on failure.
+ * @fileoverview The guest watch beacon posts opens and watch-time deltas and
+ * never throws on failure.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -25,6 +26,17 @@ describe("reportGuestVideoWatch", () => {
       expect.objectContaining({
         method: "POST",
         body: JSON.stringify({ videoId: "dQw4w9WgXcQ" }),
+      }),
+    )
+  })
+
+  it("POSTs capped watchedSeconds with the video id", () => {
+    reportGuestVideoWatch("dQw4w9WgXcQ", 120)
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/videos/watch-beacon",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ videoId: "dQw4w9WgXcQ", watchedSeconds: 45 }),
       }),
     )
   })

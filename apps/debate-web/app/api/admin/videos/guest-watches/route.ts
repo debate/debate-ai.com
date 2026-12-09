@@ -11,9 +11,10 @@ import {
 /**
  * Admin analytics for signed-out video watching.
  *
- * GET — site-wide guest watch totals plus a leaderboard of guest IPs ranked
- * by distinct videos watched. Addresses are salted hashes only; city /
- * region / country come from Cloudflare edge metadata captured at beacon time.
+ * GET — site-wide guest watch totals (opens, guests, videos, hours) plus a
+ * leaderboard of guest IPs ranked by distinct videos watched. Addresses are
+ * salted hashes only; city / region / country come from Cloudflare edge
+ * metadata captured at beacon time (latest non-null place per guest).
  */
 export async function GET(request: Request) {
   const { isAdmin } = await getAdminAccess();
