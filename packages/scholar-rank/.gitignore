@@ -1,4 +1,4 @@
-# Scrape resume + verbose rebuilds stay local; only out/scholars.csv is committed.
+# Scrape resume + verbose rebuilds stay local; only scholars.csv + scholar-labels.json are committed.
 out/authors.ndjson
 out/results.json
 out/fields/

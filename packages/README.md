@@ -359,9 +359,10 @@ page in `debate-webview` mounts its panels.
 ## scholar-rank
 
 Package name `@debate-ai/scholar-rank`. OpenAlex scholar rankings by field and subfield,
-kept as one compact CSV (`out/scholars.csv`: name, h-index, field, subfield, rating, ranking).
-The scrape CLI is `scholar-rank.ts`; intermediates (`authors.ndjson`, legacy JSON dumps) stay
-local and gitignored. No runtime dependency on other `debate-*` packages.
+kept as one compact CSV (`out/scholars.csv`: name, h-index, field id, subfield id, rating,
+ranking) plus `out/scholar-labels.json` (`fields` / `subfields` id→label maps). The scrape
+CLI is `scholar-rank.ts`; intermediates (`authors.ndjson`, legacy JSON dumps) stay local and
+gitignored. No runtime dependency on other `debate-*` packages.
 
 ## school-rank
 

@@ -1,6 +1,7 @@
 /**
- * Compact scholar ranking CSV: one row per ranked placement with only the
- * fields we keep on disk (name, h-index, field, subfield, rating, ranking).
+ * Compact scholar ranking CSV: one row per ranked placement. Field and
+ * subfield columns store compact string ids; labels live in a sibling JSON
+ * map (`scholar-labels.json`) so long discipline names are not repeated.
  */
 
 export const SCHOLAR_CSV_COLUMNS = [
@@ -14,10 +15,18 @@ export const SCHOLAR_CSV_COLUMNS = [
 
 export type ScholarCsvColumn = (typeof SCHOLAR_CSV_COLUMNS)[number];
 
+/** Id → display-name tables written next to the CSV. */
+export interface ScholarLabelMaps {
+  fields: Record<string, string>;
+  subfields: Record<string, string>;
+}
+
 export interface ScholarCsvRow {
   name: string;
   h_index: number;
+  /** Compact field id (see `ScholarLabelMaps.fields`). */
   field: string;
+  /** Compact subfield id, or empty for field-only rows. */
   subfield: string;
   /** Tier score within the subfield (or field when no subfield), e.g. 9.9. */
   subfield_rating: number;
@@ -47,6 +56,43 @@ export function formatScholarsCsv(rows: readonly ScholarCsvRow[]): string {
   const header = SCHOLAR_CSV_COLUMNS.join(",");
   if (rows.length === 0) return `${header}\n`;
   return `${header}\n${rows.map(scholarRowToCsvLine).join("\n")}\n`;
+}
+
+export function formatScholarLabels(labels: ScholarLabelMaps): string {
+  return `${JSON.stringify(labels, null, 2)}\n`;
+}
+
+export function parseScholarLabels(text: string): ScholarLabelMaps {
+  const parsed = JSON.parse(text) as Partial<ScholarLabelMaps>;
+  if (
+    !parsed ||
+    typeof parsed !== "object" ||
+    !parsed.fields ||
+    typeof parsed.fields !== "object" ||
+    !parsed.subfields ||
+    typeof parsed.subfields !== "object"
+  ) {
+    throw new Error("scholar-labels.json must have fields and subfields objects");
+  }
+  return {
+    fields: Object.fromEntries(
+      Object.entries(parsed.fields).map(([id, label]) => [String(id), String(label)]),
+    ),
+    subfields: Object.fromEntries(
+      Object.entries(parsed.subfields).map(([id, label]) => [String(id), String(label)]),
+    ),
+  };
+}
+
+/** Resolve CSV ids to display labels; unknown ids pass through unchanged. */
+export function resolveScholarLabels(
+  row: ScholarCsvRow,
+  labels: ScholarLabelMaps,
+): { field: string; subfield: string } {
+  return {
+    field: row.field ? (labels.fields[row.field] ?? row.field) : "",
+    subfield: row.subfield ? (labels.subfields[row.subfield] ?? row.subfield) : "",
+  };
 }
 
 /** Minimal CSV line split that understands quoted commas and `""` escapes. */
@@ -116,33 +162,50 @@ export interface RankedScholarInput {
   h_index: number;
   rank: number;
   score: number;
-  primary_field?: string | null;
+  /** Compact primary-field id written to the CSV `field` column. */
+  primary_field_id?: string | null;
 }
 
 export interface DisciplineInput {
   kind: "field" | "subfield";
+  /** Compact id written to CSV (OpenAlex id when known). */
+  id: string;
   name: string;
   scholars: RankedScholarInput[];
 }
 
 /**
- * Flatten ranked field/subfield groups into slim CSV rows. Prefers subfield
- * placements; scholars who only appear under a field get one row with an empty
- * subfield and that field's rank/score.
+ * Flatten ranked field/subfield groups into slim CSV rows (ids only) plus the
+ * label tables. Prefers subfield placements; scholars who only appear under a
+ * field get one row with an empty subfield and that field's rank/score.
  */
-export function buildScholarCsvRows(disciplines: Iterable<DisciplineInput>): ScholarCsvRow[] {
+export function buildScholarCsvArtifacts(disciplines: Iterable<DisciplineInput>): {
+  rows: ScholarCsvRow[];
+  labels: ScholarLabelMaps;
+} {
+  const fields: Record<string, string> = {};
+  const subfields: Record<string, string> = {};
   const subfieldIds = new Set<string>();
   const rows: ScholarCsvRow[] = [];
 
   for (const disc of disciplines) {
+    if (disc.kind === "field") {
+      fields[disc.id] = disc.name;
+    } else {
+      subfields[disc.id] = disc.name;
+    }
+  }
+
+  for (const disc of disciplines) {
     if (disc.kind !== "subfield") continue;
     for (const s of disc.scholars) {
+      const fieldId = s.primary_field_id ?? "";
       subfieldIds.add(s.id);
       rows.push({
         name: s.display_name,
         h_index: s.h_index,
-        field: s.primary_field ?? "",
-        subfield: disc.name,
+        field: fieldId,
+        subfield: disc.id,
         subfield_rating: s.score,
         subfield_ranking: s.rank,
       });
@@ -158,7 +221,7 @@ export function buildScholarCsvRows(disciplines: Iterable<DisciplineInput>): Sch
       rows.push({
         name: s.display_name,
         h_index: s.h_index,
-        field: disc.name,
+        field: disc.id,
         subfield: "",
         subfield_rating: s.score,
         subfield_ranking: s.rank,
@@ -169,9 +232,147 @@ export function buildScholarCsvRows(disciplines: Iterable<DisciplineInput>): Sch
   rows.sort(
     (a, b) =>
       Number(a.subfield === "") - Number(b.subfield === "") ||
-      a.subfield.localeCompare(b.subfield) ||
+      a.subfield.localeCompare(b.subfield, undefined, { numeric: true }) ||
       a.subfield_ranking - b.subfield_ranking ||
       a.name.localeCompare(b.name),
   );
-  return rows;
+
+  return {
+    rows,
+    labels: {
+      fields: sortRecordByNumericKey(fields),
+      subfields: sortRecordByNumericKey(subfields),
+    },
+  };
+}
+
+/** @deprecated Prefer `buildScholarCsvArtifacts`; kept for callers that only need rows. */
+export function buildScholarCsvRows(disciplines: Iterable<DisciplineInput>): ScholarCsvRow[] {
+  return buildScholarCsvArtifacts(disciplines).rows;
+}
+
+/**
+ * OpenAlex top-level field ids (same table as the scrape CLI). Used when
+ * compressing a legacy CSV that still stores full field names.
+ */
+export const OPENALEX_FIELD_IDS: Record<number, string> = {
+  11: "Agricultural and Biological Sciences",
+  12: "Arts and Humanities",
+  13: "Biochemistry, Genetics and Molecular Biology",
+  14: "Business, Management and Accounting",
+  15: "Chemical Engineering",
+  16: "Chemistry",
+  17: "Computer Science",
+  18: "Decision Sciences",
+  19: "Earth and Planetary Sciences",
+  20: "Economics, Econometrics and Finance",
+  21: "Energy",
+  22: "Engineering",
+  23: "Environmental Science",
+  24: "Immunology and Microbiology",
+  25: "Materials Science",
+  26: "Mathematics",
+  27: "Medicine",
+  28: "Neuroscience",
+  29: "Nursing",
+  30: "Pharmacology, Toxicology and Pharmaceutics",
+  31: "Physics and Astronomy",
+  32: "Psychology",
+  33: "Social Sciences",
+  34: "Veterinary",
+  35: "Dentistry",
+  36: "Health Professions",
+};
+
+const FIELD_ID_BY_NAME = new Map(
+  Object.entries(OPENALEX_FIELD_IDS).map(([id, name]) => [name.toLowerCase(), id]),
+);
+
+export interface LabeledScholarRow {
+  name: string;
+  h_index: number;
+  field: string;
+  subfield: string;
+  subfield_rating: number;
+  subfield_ranking: number;
+}
+
+/**
+ * Turn rows that still carry full field/subfield labels into id-based CSV rows
+ * plus label maps. Fields use OpenAlex ids when the name matches; subfields get
+ * dense 1-based ids in alphabetical order (stable across regenerations of the
+ * same label set). Optional `knownSubfieldIds` lets the scrape path keep
+ * OpenAlex subfield ids.
+ */
+export function compressLabeledScholarRows(
+  labeledRows: readonly LabeledScholarRow[],
+  knownSubfieldIds?: ReadonlyMap<string, string>,
+): { rows: ScholarCsvRow[]; labels: ScholarLabelMaps } {
+  const fieldLabels = new Map<string, string>();
+  const subfieldLabels = new Map<string, string>();
+
+  for (const row of labeledRows) {
+    if (row.field) {
+      const id = FIELD_ID_BY_NAME.get(row.field.toLowerCase());
+      if (!id) {
+        throw new Error(`unknown OpenAlex field label: ${row.field}`);
+      }
+      fieldLabels.set(id, OPENALEX_FIELD_IDS[Number(id)]);
+    }
+  }
+
+  const uniqueSubs = [...new Set(labeledRows.map((r) => r.subfield).filter(Boolean))].sort((a, b) =>
+    a.localeCompare(b),
+  );
+  let nextSeq = 1;
+  for (const name of uniqueSubs) {
+    const known = knownSubfieldIds?.get(name);
+    const id = known ?? String(nextSeq++);
+    // Keep sequential counter moving past any numeric known ids so later
+    // fallbacks stay unique when a mix of known/unknown appears.
+    if (known && /^\d+$/.test(known)) {
+      nextSeq = Math.max(nextSeq, Number(known) + 1);
+    }
+    subfieldLabels.set(id, name);
+  }
+
+  const subIdByName = new Map([...subfieldLabels.entries()].map(([id, name]) => [name, id]));
+
+  const rows: ScholarCsvRow[] = labeledRows.map((row) => ({
+    name: row.name,
+    h_index: row.h_index,
+    field: row.field ? (FIELD_ID_BY_NAME.get(row.field.toLowerCase()) ?? "") : "",
+    subfield: row.subfield ? (subIdByName.get(row.subfield) ?? "") : "",
+    subfield_rating: row.subfield_rating,
+    subfield_ranking: row.subfield_ranking,
+  }));
+
+  rows.sort(
+    (a, b) =>
+      Number(a.subfield === "") - Number(b.subfield === "") ||
+      a.subfield.localeCompare(b.subfield, undefined, { numeric: true }) ||
+      a.subfield_ranking - b.subfield_ranking ||
+      a.name.localeCompare(b.name),
+  );
+
+  return {
+    rows,
+    labels: {
+      fields: sortRecordByNumericKey(Object.fromEntries(fieldLabels)),
+      subfields: sortRecordByNumericKey(Object.fromEntries(subfieldLabels)),
+    },
+  };
+}
+
+function sortRecordByNumericKey(record: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(record).sort(([a], [b]) => {
+      const na = Number(a);
+      const nb = Number(b);
+      if (Number.isFinite(na) && Number.isFinite(nb) && String(na) === a && String(nb) === b) {
+        return na - nb;
+      }
+      return a.localeCompare(b);
+    }),
+  );
 }
