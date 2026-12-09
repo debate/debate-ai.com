@@ -45,7 +45,7 @@ interface SectionHref {
  * open the Debates section that lists it ("Practice") instead of a
  * section with no links left to show. `/doc` ("Debate Docs") lost its row
  * the same way and lands in the no-section case. `/debate` is claimed again
- * as Debate Round under Debates. My Outlines re-lists `/reason-editor` under
+ * as Live Debate under Debates. My Outlines re-lists `/reason-editor` under
  * Research, so that path resolves here again.
  */
 const SECTION_HREFS: SectionHref[] = [

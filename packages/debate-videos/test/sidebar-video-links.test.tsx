@@ -158,8 +158,8 @@ describe("the surfaces that render them", () => {
       expect(tiles).not.toContain(link.href);
     }
     expect(html.indexOf(">Round Videos<")).toBeLessThan(html.indexOf(">Hall of Fame<"));
-    expect(html.indexOf(">Hall of Fame<")).toBeLessThan(html.indexOf(">Debate Round<"));
-    expect(html.indexOf(">Debate Round<")).toBeLessThan(html.indexOf(">Tournaments<"));
+    expect(html.indexOf(">Hall of Fame<")).toBeLessThan(html.indexOf(">Live Debate<"));
+    expect(html.indexOf(">Live Debate<")).toBeLessThan(html.indexOf(">Tournaments<"));
   });
 });
 
