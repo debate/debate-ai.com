@@ -427,6 +427,7 @@ describe("Call for Papers policy sections", () => {
     )
     expect(licensing).not.toMatch(/has not yet announced which license/)
     expect(licensing).not.toMatch(/Which Creative Commons license \(or other license\) applies/)
+    expect(licensing).not.toMatch(/NoDerivatives|\bND\b|not adapted/)
   })
 
   it("describes the five review steps in order", () => {
@@ -436,7 +437,7 @@ describe("Call for Papers policy sections", () => {
 
   it("lists the six moved sections' key text verbatim", () => {
     expect(page).toContain("Questions about peer review, licensing or fees go to [support@debate-ai.com](mailto:support@debate-ai.com).")
-    expect(page).toContain("| NoDerivatives (ND) | The work may be shared, but not adapted. |")
+    expect(page).toContain("| NonCommercial (NC) | Reuse is limited to non-commercial purposes. |")
     expect(page).toContain("The [Peer review](#peer-review) section describes the steps.")
   })
 
