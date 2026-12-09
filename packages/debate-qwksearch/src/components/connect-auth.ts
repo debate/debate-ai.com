@@ -12,10 +12,11 @@
  * packages/debate-qwksearch/src/lib/connect.ts).
  *
  * This client reads that link back from `/api/qwksearch/session` and attaches
- * the key as `X-API-Key` to every request the embed makes to qwksearch.com's
- * API — so chats, history and the user's QwkSearch plan work as they do on
- * qwksearch.com. Upgrading happens on QwkSearch, through the plan's Stripe
- * link the session carries (`upgradeUrl`).
+ * the key as `X-API-Key` to every request the embed makes to QwkSearch's API
+ * (via the same-origin `/api/qwksearch/api/…` proxy, or directly to
+ * qwksearch.com when that URL is used) — so chats, history and the user's
+ * QwkSearch plan work as they do on qwksearch.com. Upgrading happens on
+ * QwkSearch, through the plan's Stripe link the session carries (`upgradeUrl`).
  *
  * Mirrors `createQwkSearchConnectAuthClient` from research-agent-ui (added in
  * the release after 0.1.293); swap this for that export once the dependency
@@ -29,7 +30,7 @@ import { useEffect, useSyncExternalStore } from "react"
 import { toast } from "sonner"
 import type { ResearchAgentAuthClient } from "research-agent-ui"
 import { getHostConnectQwkSearch, type HostConnectResult } from "./host-connect"
-import { QWKSEARCH_ORIGIN } from "./base-url"
+import { QWKSEARCH_API_PROXY_PREFIX, QWKSEARCH_ORIGIN } from "./base-url"
 
 export const QWKSEARCH_SESSION_URL = "/api/qwksearch/session"
 export const QWKSEARCH_CONNECT_URL = "/api/qwksearch/connect"
@@ -51,22 +52,30 @@ export interface QwkSearchSession {
 let activeKey: string | null = null
 let fetchHooked = false
 
-/** True when `input` targets qwksearch.com's `/api/`. */
+/** True when `input` targets QwkSearch's API (direct or same-origin proxy). */
 export function isQwkSearchApiRequest(input: RequestInfo | URL, origin: string = QWKSEARCH_ORIGIN): boolean {
   const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url
   try {
-    const url = new URL(raw, typeof window !== "undefined" ? window.location.href : origin)
-    return url.origin === origin && url.pathname.startsWith("/api/")
+    const base = typeof window !== "undefined" ? window.location.href : origin
+    const url = new URL(raw, base)
+    if (url.origin === origin && url.pathname.startsWith("/api/")) return true
+    // Same-origin proxy: `/api/qwksearch/api/…` → qwksearch.com/api/…
+    if (url.pathname.startsWith(`${QWKSEARCH_API_PROXY_PREFIX}/api/`)) {
+      if (typeof window === "undefined") return true
+      return url.origin === window.location.origin
+    }
+    return false
   } catch {
     return false
   }
 }
 
 /**
- * Wraps `fetch` once so requests to qwksearch.com's API carry the linked key.
+ * Wraps `fetch` once so requests to QwkSearch's API carry the linked key.
  * Covers the bundled qwksearch-api-client, grab-url and plain fetch alike;
- * requests to any other URL — debate-ai's own `/api` included — and every
- * request while no account is linked pass through untouched.
+ * requests to any other URL — debate-ai's own `/api/qwksearch/session` and
+ * `/api/settings` included — and every request while no account is linked
+ * pass through untouched.
  */
 function hookFetch(): void {
   if (fetchHooked || typeof window === "undefined" || typeof window.fetch !== "function") return
