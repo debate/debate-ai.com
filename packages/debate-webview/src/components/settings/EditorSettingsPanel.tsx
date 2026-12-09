@@ -119,15 +119,15 @@ const RESEARCH_TABS: readonly Category[] = RESEARCH_PAGES.map((page) => ({
   group: "Research agent",
 }))
 
-// Three blocks: the site-wide tabs (Interfaces, Debate Account, Sound & speech, Privacy), the
+// Three blocks: the site-wide tabs (Debate Account, Interfaces, Sound & speech, Privacy), the
 // editor's tabs under an Editor heading, and the research agent's sections.
 // The editor tabs and their order come from `lib/editor-preferences.ts`, so
 // the set of categories shown here and the set mirrored to the account
 // cannot drift; its General category is relabelled "Editor prefs" rather
 // than shown as a second "General".
 const CATEGORIES: readonly Category[] = [
-  { id: INTERFACES_TAB, label: "Interfaces" },
   { id: ACCOUNT_TAB, label: "Debate Account" },
+  { id: INTERFACES_TAB, label: "Interfaces" },
   { id: SOUND_SPEECH_TAB, label: "Sound & speech" },
   { id: NOTIFICATIONS_TAB, label: "Notifications" },
   { id: PRIVACY_TAB, label: "Privacy" },
@@ -235,7 +235,9 @@ function useCategories() {
   return useMemo(() => {
     const sections = getHostConfig().settingsSections ?? []
     const categories: Category[] = [...CATEGORIES]
-    categories.splice(1, 0, ...sections.map(({ id, label }) => ({ id: id as TabId, label })))
+    const interfacesIndex = categories.findIndex((category) => category.id === INTERFACES_TAB)
+    const insertAt = interfacesIndex >= 0 ? interfacesIndex + 1 : 1
+    categories.splice(insertAt, 0, ...sections.map(({ id, label }) => ({ id: id as TabId, label })))
     const details = { ...CATEGORY_DETAILS }
     for (const section of sections) {
       details[section.id] = { icon: section.icon ?? Settings, description: section.description }
