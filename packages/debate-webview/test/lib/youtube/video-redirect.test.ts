@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { youtubeWatchRedirect } from "../video-redirect";
+import { youtubeWatchRedirect } from "../../../src/lib/youtube/video-redirect";
 
 describe("youtubeWatchRedirect", () => {
   it("routes a path-based video link directly to YouTube", () => {

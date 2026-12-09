@@ -12,7 +12,7 @@
  * reported `'text/html' is not a valid JavaScript MIME type` for the module
  * script, and an HTML 404 could be cached by a proxy under a script URL. This
  * answers with a short `text/plain` 404 that is never cached, and the page's
- * chunk-reload script (lib/chunk-reload/script.ts) recovers by reloading.
+ * chunk-reload script (@debate-ai/webview/lib/chunk-reload/script.ts) recovers by reloading.
  *
  *     const missing = missingBuildFileResponse(request);
  *     if (missing) return missing;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { BADGE_STYLES, createBadgeSvg, escapeXml, handleBadgeRequest } from "../badge"
+import { BADGE_STYLES, createBadgeSvg, escapeXml, handleBadgeRequest } from "../../../src/lib/badge/badge"
 
 const get = (query: string) => handleBadgeRequest(new Request(`https://debate-ai.com/api/badge${query}`))
 

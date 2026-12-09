@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseSavedRowData, parseSavedRows } from "../saved-rows";
+import { parseSavedRowData, parseSavedRows } from "../../../src/lib/api/saved-rows";
 
 describe("parseSavedRowData", () => {
   it("parses a row's JSON data", () => {

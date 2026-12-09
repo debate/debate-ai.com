@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findChampion, loadChampionResults } from "../champions";
+import { findChampion, loadChampionResults } from "../../../src/lib/predictions/champions";
 
 describe("champions", () => {
   const results = loadChampionResults();
