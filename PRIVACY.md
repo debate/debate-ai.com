@@ -1,6 +1,6 @@
 # Debate AI Privacy Policy
 
-**Revised Date: 2026-11-05**
+**Revised Date: 2026-12-09**
 
 ## 1. Introduction
 

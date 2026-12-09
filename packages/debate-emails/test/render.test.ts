@@ -42,6 +42,17 @@ describe("email templates", () => {
     expect(email.text).toContain("is one place for competitive debaters");
   });
 
+  it("shows the alternatives / rebuttal-redos promo image with alt copy", async () => {
+    const email = await renderEmail("welcome", { baseUrl: "https://staging.example.com" });
+    expect(email.html).toContain('src="https://i.imgur.com/mT2umOx.jpeg"');
+    expect(email.html).toContain(
+      'alt="Alternatives tab: Aff win chance for the speech as given versus three rebuttal redos"',
+    );
+    expect(email.html).toContain("Alternative video outcomes and rebuttal redos");
+    expect(email.html).toContain('href="https://staging.example.com/videos"');
+    expect(email.text).toContain("Alternative video outcomes and rebuttal redos");
+  });
+
   it("combines welcome tools with tip rounds and top files", async () => {
     const email = await renderEmailPreview("welcome-digest", "https://staging.example.com");
     expect(email.subject).toBe("Welcome to Debate AI — here's what's new");

@@ -41,6 +41,20 @@ export interface ReadmeShowcase {
 export const README_BANNER = "https://i.imgur.com/js2vx7c.png";
 
 /**
+ * Homepage / welcome-email promo for video Alternatives: Aff win chance for
+ * the speech as given versus AI rebuttal redos.
+ */
+export const OUTCOMES_PROMO_IMAGE = "https://i.imgur.com/mT2umOx.jpeg";
+
+/** Accessible label for {@link OUTCOMES_PROMO_IMAGE}. */
+export const OUTCOMES_PROMO_ALT =
+  "Alternatives tab: Aff win chance for the speech as given versus three rebuttal redos";
+
+/** Short caption under the outcomes promo thumbnail. */
+export const OUTCOMES_PROMO_CAPTION =
+  "Alternative video outcomes and rebuttal redos — see how different responses swing the ballot.";
+
+/**
  * The project's YouTube video, embedded on the features page.
  *
  * The same video the README's YouTube badge links to, promoted to an embed so a
