@@ -506,6 +506,52 @@ describe("download counters", () => {
   });
 });
 
+describe("download button autoHighlight", () => {
+  const GLOW = "ring-yellow-400";
+
+  afterEach(() => {
+    Object.defineProperty(navigator, "userAgent", {
+      configurable: true,
+      value: "Mozilla/5.0 (linux) AppleWebKit/537.36 (KHTML, like Gecko) jsdom/26.0",
+    });
+  });
+
+  it("glows the store badges that match the visitor OS (Windows + Chrome extension)", async () => {
+    Object.defineProperty(navigator, "userAgent", {
+      configurable: true,
+      value: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    });
+    mount(<FeaturesPanel />);
+    await flush();
+
+    const highlighted = (testId: string) =>
+      document.querySelector<HTMLAnchorElement>(`[data-testid=${testId}] a`)!.className.includes(GLOW);
+
+    expect(highlighted("extension-download")).toBe(true);
+    expect(highlighted("desktop-download-windows")).toBe(true);
+    expect(highlighted("desktop-download-macos")).toBe(false);
+    expect(highlighted("desktop-download-linux")).toBe(false);
+    expect(highlighted("desktop-download-ios")).toBe(false);
+    expect(highlighted("app-downloads")).toBe(false);
+  });
+
+  it("glows Android when the visitor is on Android", async () => {
+    Object.defineProperty(navigator, "userAgent", {
+      configurable: true,
+      value: "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+    });
+    mount(<FeaturesPanel />);
+    await flush();
+
+    expect(
+      document.querySelector<HTMLAnchorElement>("[data-testid=app-downloads] a")!.className,
+    ).toContain(GLOW);
+    expect(
+      document.querySelector<HTMLAnchorElement>("[data-testid=desktop-download-windows] a")!.className,
+    ).not.toContain(GLOW);
+  });
+});
+
 describe("Chrome extension download button tooltip", () => {
   const link = () => document.querySelector<HTMLAnchorElement>("[data-testid=extension-download] a")!;
 
