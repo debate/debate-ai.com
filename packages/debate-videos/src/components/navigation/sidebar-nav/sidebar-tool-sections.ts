@@ -67,6 +67,11 @@ export interface SidebarToolLink {
    * so those pages do not light it up.
    */
   exact?: boolean;
+  /**
+   * Force a full page load (for `/docs` and `/journal` destinations that
+   * render outside the app shell).
+   */
+  reloadDocument?: boolean;
 }
 
 export interface SidebarToolSection {
@@ -242,14 +247,21 @@ export const LEARNING_LINKS: readonly SidebarToolLink[] = [
 
 /**
  * Formats & Rules and the Glossary: two separate reading pages that sit inside
- * the docs tree's "Argument Overviews" folder (its `meta.json` links to them),
+ * the docs tree's "Learning Resources" folder (its `meta.json` lists them),
  * rather than being pinned above the tree. The tree is fetched at runtime, so
  * the surfaces that cannot render it (the icon rail's flyout, the dock's
- * Learning menu on a phone) list these two directly, and `sidebar-routes`
- * keeps both pages inside the tool sidebar.
+ * Learning menu on a phone) list these two directly. Formats & Rules is MDX
+ * under `/docs`; Glossary stays an app page. `sidebar-routes` keeps only the
+ * Glossary inside the tool sidebar.
  */
 export const REFERENCE_DOC_LINKS: readonly SidebarToolLink[] = [
-  { href: "/practice/rules", title: "Formats & Rules", icon: Scale },
+  {
+    href: "/docs/debate-basics/formats-rules",
+    title: "Formats & Rules",
+    icon: Scale,
+    aliases: ["/practice/rules"],
+    reloadDocument: true,
+  },
   { href: "/practice/glossary", title: "Glossary", icon: BookOpen },
 ];
 

@@ -408,6 +408,23 @@ describe("FeaturesPanel hero layout", () => {
     expect(frame).not.toMatch(/<img[^>]*alt="Debate AI"[^>]*object-cover/);
   });
 
+  it("puts a small outcomes / rebuttal-redos thumbnail under the video in the media column", () => {
+    const media = html.indexOf('data-testid="hero-media"');
+    const video = html.indexOf('data-testid="hero-video"');
+    const promo = html.indexOf('data-testid="outcomes-promo"');
+    expect(media).toBeGreaterThan(-1);
+    expect(promo).toBeGreaterThan(video);
+    // The opening <a> puts href/class before data-testid; include a little headroom.
+    const block = html.slice(Math.max(0, promo - 220), promo + 700);
+    expect(block).toContain('href="/videos"');
+    expect(block).toContain('src="https://i.imgur.com/mT2umOx.jpeg"');
+    expect(block).toContain(
+      'alt="Alternatives tab: Aff win chance for the speech as given versus three rebuttal redos"',
+    );
+    expect(block).toContain("Alternative video outcomes and rebuttal redos");
+    expect(block).toMatch(/class="[^"]*max-w-\[11rem\][^"]*"/);
+  });
+
   it("places the README badges under the slogan in the copy column", () => {
     const copy = html.indexOf('data-testid="hero-copy"');
     const media = html.indexOf('data-testid="hero-media"');

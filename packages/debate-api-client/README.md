@@ -128,12 +128,13 @@ bun run generate   # re-run @hey-api/openapi-ts against debate-openapi.yml
 bun run build      # compile to dist/ (run generate first)
 ```
 
-From the repo root, `bun run build` / `bun run typecheck` go through turbo,
-which runs `generate` once as its own task before this package's `build` and
-`typecheck`. They used to each run `generate` themselves, and because
-openapi-ts deletes `src/generated/` before writing, the two concurrent runs
-under `turbo typecheck` raced: one wiped `types.gen.ts` while the other's
-`tsc` was reading it (`TS2307: Cannot find module './generated/types.gen.js'`).
+From the repo root, `bun run build:all` / `bun run typecheck` go through turbo
+(root `bun run build` targets `@debate-ai/web` for Workers Builds). Turbo runs
+`generate` once as its own task before this package's `build` and `typecheck`.
+They used to each run `generate` themselves, and because openapi-ts deletes
+`src/generated/` before writing, the two concurrent runs under `turbo typecheck`
+raced: one wiped `types.gen.ts` while the other's `tsc` was reading it
+(`TS2307: Cannot find module './generated/types.gen.js'`).
 
 This package pins `@hey-api/openapi-ts` to a `0.0.0-next-*` build (not
 `^0.99.0`). TypeScript 7 no longer exposes the JavaScript compiler API

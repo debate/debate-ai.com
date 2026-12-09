@@ -51,10 +51,10 @@ Local development runs the real Worker runtime: `@cloudflare/vite-plugin` (in
    bun run dev         # every package's dev task through turbo
    ```
 
-5. **Run the production Worker locally** before deploying:
+5. **Run the production Worker locally** before deploying (from the repo root;
+   root `preview` / `build` / `deploy` forward to `@debate-ai/web`):
 
    ```bash
-   cd apps/debate-web
    bun run preview     # vinext build + service worker + wrangler dev
    ```
 
@@ -176,15 +176,20 @@ present in the environment of the **build**, not only on the Worker.
 
 ### 5. Build and deploy
 
+From the **repo root** (Cloudflare Workers Builds imports the monorepo without
+`cd apps/debate-web`; root `build` / `deploy` / `preview` / `start` filter to
+`@debate-ai/web`):
+
 ```bash
-cd apps/debate-web
 bun run build        # vinext build, then the offline service worker (build:sw). Both are needed.
-bunx wrangler deploy
+bunx wrangler deploy --config apps/debate-web/wrangler.jsonc
+# or the one-step path:
+bun run deploy       # db:migrate:d1, build, vinext deploy --skip-build
 ```
 
 `bun run deploy` does `db:migrate:d1`, `build` and `vinext deploy --skip-build` in one step.
 Use `bun run build`, never `vinext build` alone: skipping `build:sw` ships no service worker and
-offline mode silently stops working.
+offline mode silently stops working. The full monorepo turbo build is `bun run build:all`.
 
 **Production environment.** `wrangler.jsonc` defines `env.production`, which repeats every
 binding and is the only place the cron `triggers` are declared. A plain `wrangler deploy` uses the

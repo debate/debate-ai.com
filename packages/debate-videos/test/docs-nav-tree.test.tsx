@@ -34,7 +34,7 @@ const TREE = [
     url: "/docs/debate-basics",
     children: [
       { type: "page", name: "Disadvantages", url: "/docs/debate-basics/da" },
-      { type: "page", name: "Formats & Rules", url: "/practice/rules" },
+      { type: "page", name: "Formats & Rules", url: "/docs/debate-basics/formats-rules" },
       { type: "page", name: "Glossary", url: "/practice/glossary" },
     ],
   },
@@ -107,10 +107,10 @@ describe("DocsNavTree", () => {
 
   it("lists Formats & Rules and the Glossary inside the Argument Overviews folder", async () => {
     view = await loaded();
-    expect(view.container.querySelector('a[href="/practice/rules"]')).toBeNull();
+    expect(view.container.querySelector('a[href="/docs/debate-basics/formats-rules"]')).toBeNull();
     const expand = view.container.querySelector<HTMLElement>('button[aria-label="Expand Argument Overviews"]');
     await flush(() => expand!.click());
-    const rules = view.container.querySelector('a[href="/practice/rules"]');
+    const rules = view.container.querySelector('a[href="/docs/debate-basics/formats-rules"]');
     const glossary = view.container.querySelector('a[href="/practice/glossary"]');
     expect(rules?.textContent).toContain("Formats & Rules");
     expect(glossary?.textContent).toContain("Glossary");

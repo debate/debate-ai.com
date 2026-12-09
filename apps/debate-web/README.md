@@ -50,6 +50,9 @@ From the repository root:
 ```bash
 bun install                    # never npm or yarn
 bun run dev:web                # http://localhost:3000 — just this app
+bun run build                  # this app (Workers Builds from repo root)
+bun run deploy / preview / start  # same scripts, forwarded from root
+bun run build:all              # full monorepo turbo build
 bun run dev                    # everything
 ```
 

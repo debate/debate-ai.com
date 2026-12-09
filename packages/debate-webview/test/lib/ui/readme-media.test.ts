@@ -4,6 +4,9 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import {
+  OUTCOMES_PROMO_ALT,
+  OUTCOMES_PROMO_CAPTION,
+  OUTCOMES_PROMO_IMAGE,
   README_BADGE_ROWS,
 } from "../../../src/lib/ui/features/readme-media";
 
@@ -22,6 +25,12 @@ const badgeBlock = README.slice(
 );
 
 describe("readme-media", () => {
+  it("exports the outcomes promo image used on the homepage and welcome email", () => {
+    expect(OUTCOMES_PROMO_IMAGE).toBe("https://i.imgur.com/mT2umOx.jpeg");
+    expect(OUTCOMES_PROMO_ALT).toMatch(/rebuttal redos/i);
+    expect(OUTCOMES_PROMO_CAPTION).toMatch(/Alternative video outcomes/i);
+  });
+
   it("mirrors every badge in the root README's badge block, in order", () => {
     const readmeBadges = [...badgeBlock.matchAll(/<img[^>]*?\ssrc="([^"]+)"/g)]
       .map((match) => attr(match[1]))

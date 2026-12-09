@@ -90,9 +90,14 @@ Turbo filters take the **package name**, and five directories don't match:
 | `coverage` | `dependsOn: ["^build"]`; outputs `coverage/` |
 | `dev` | `cache: false`, `persistent: true` |
 
-Root shortcuts: `dev:web` / `build:web` filter to `@debate-ai/web` (the
-`apps/debate-web` package); `root-scripts.test.ts` in
-`apps/debate-web/lib/__tests__/` fails if that name drifts again.
+Root Cloudflare / web boot scripts (`build`, `start`, `deploy`, `preview`,
+`deploy:staging`) and the `dev:web` / `build:web` shortcuts all target
+`@debate-ai/web` (the `apps/debate-web` package) so Workers Builds can run
+from the repo root without `cd`. `build` / `build:web` go through turbo;
+`start` / `deploy` / `preview` / `deploy:staging` use
+`bun run --filter=@debate-ai/web …`. The full monorepo turbo build lives at
+`build:all`. `root-scripts.test.ts` in `apps/debate-web/lib/__tests__/` fails
+if those names drift.
 
 `dev:editor` and `build:editor` filter to **`reason-editor`, which is not a
 package in this repo** — the editor package is `debate-editor`. Those two

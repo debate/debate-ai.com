@@ -77,7 +77,15 @@ import {
 } from "../../feature-catalog";
 import { BetaDevelopmentBadge } from "./BetaDevelopmentBadge";
 import { HOMEPAGE_BADGE_ROWS } from "./homepage-badges";
-import { README_BANNER, README_SHOWCASE, README_VIDEO, type ReadmeBadge } from "./readme-media";
+import {
+  OUTCOMES_PROMO_ALT,
+  OUTCOMES_PROMO_CAPTION,
+  OUTCOMES_PROMO_IMAGE,
+  README_BANNER,
+  README_SHOWCASE,
+  README_VIDEO,
+  type ReadmeBadge,
+} from "./readme-media";
 import {
   IOS_SIDELOAD_GUIDE_URL,
   DESKTOP_DOWNLOADS,
@@ -982,6 +990,26 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
                 <FeatureVideo />
               </Reveal>
             </div>
+            <Reveal delay={100}>
+              <a
+                href="/videos"
+                className="group mx-auto flex w-full max-w-[11rem] flex-col gap-2 text-left transition-opacity hover:opacity-90 sm:max-w-[12.5rem] lg:mx-0 lg:ml-auto"
+                data-testid="outcomes-promo"
+              >
+                <img
+                  src={OUTCOMES_PROMO_IMAGE}
+                  alt={OUTCOMES_PROMO_ALT}
+                  loading="lazy"
+                  decoding="async"
+                  width={200}
+                  height={180}
+                  className="aspect-[10/9] w-full rounded-lg border border-border bg-card object-cover shadow-sm transition-transform group-hover:scale-[1.02]"
+                />
+                <span className="text-[11px] leading-snug text-pretty text-muted-foreground">
+                  {OUTCOMES_PROMO_CAPTION}
+                </span>
+              </a>
+            </Reveal>
           </div>
           </div>
 

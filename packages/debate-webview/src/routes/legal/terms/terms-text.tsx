@@ -15,6 +15,10 @@ interface TermsTextProps {
  * The Terms of Service half of the shared document. The wording is the shared `legal-terms-privacy-policy` document's,
  * split out of its single combined page; only the section numbers (and the
  * cross-references that quote them) follow the split.
+ *
+ * Section 3 is Debate AI's Acceptable Use Policy: adapted for competitive
+ * debate products (evidence files, caselist, videos, rankings, AI coaching)
+ * rather than the shared package's shorter AI ethics clause.
  */
 export function TermsFullText({ appName, contactEmail, schoolTrademarks }: TermsTextProps): ReactNode {
     return (
@@ -25,41 +29,44 @@ export function TermsFullText({ appName, contactEmail, schoolTrademarks }: Terms
             <h2>2. Changes to These Terms</h2>
             <p>We may revise and update these Terms at our discretion. We may modify this document from time to time, in which case we will update the &quot;Last Updated&quot; date at the top of this document. If we make material changes to the way in which we use or disclose information we collect, we will use reasonable efforts to notify you (such as by emailing you at the last email address you provided us, by posting notice of such changes on the Services, or by other means consistent with applicable law) and will take additional steps as required by applicable law. If you continue to access the Services after we post the updated Terms, you agree to the updated Terms. If you do not agree to any updates to this document, please do not continue using or accessing the Services.</p>
 
-            <h2>3. Artificial Intelligence Ethical Use Policy</h2>
+            <h2>3. Acceptable Use Policy</h2>
+            <p>{appName}&apos;s Acceptable Use Policy (&quot;AUP&quot;) applies to anyone using our Services, including students, coaches, schools, developers, and businesses. We aim to maximize your control over how you use our Services—for research, prep, flowing, practice, rankings, video learning, and AI coaching—while ensuring that you do so in a way that is compliant with the law, responsible, and safe. Our policies will evolve over time as our Services and user base change, as well as based on what we learn over time.</p>
+            <p>By using our Services, you agree to comply with our policies. Violating our policies could result in action against your account, up to suspension or termination. Capitalized terms used and not defined herein are defined in these Terms.</p>
+            <p>You are free to use our Services so long as you use them to be a good human, act safely and responsibly, comply with the law, not harm people, and respect our guardrails:</p>
 
             <h3>3.1 Trust, But Verify Outputs</h3>
             <p>Artificial intelligence and large language models (LLMs) are frontier technologies that are still improving in accuracy, reliability and safety. When you use our Services, you acknowledge and agree:</p>
             <ol>
-                <li>Outputs may not always be accurate and may contain material inaccuracies even if they appear accurate because of their level of detail or specificity.</li>
-                <li>You should not rely on any Outputs without independently confirming their accuracy.</li>
+                <li>Outputs may not always be accurate and may contain material inaccuracies even if they appear accurate because of their level of detail or specificity—including AI coaching feedback, card suggestions, rankings commentary, and speech drafts.</li>
+                <li>You should not rely on any Outputs without independently confirming their accuracy, especially before reading evidence in round or publishing a caselist entry, debate file, or ranking claim.</li>
                 <li>The Services and any Outputs may not reflect correct, current, or complete information.</li>
             </ol>
 
-            <h3>3.2 Privacy Protection</h3>
-            <p>Don&apos;t compromise the privacy of others, including:</p>
-            <ol>
-                <li>Collecting, processing, disclosing, inferring or generating personal data without complying with applicable legal requirements</li>
-                <li>Using biometric systems for identification or assessment, including facial recognition</li>
-                <li>Facilitating spyware, communications surveillance, or unauthorized monitoring of individuals</li>
-            </ol>
+            <h3>3.2 Comply with the Law</h3>
+            <p>For example, don&apos;t use our Services or Outputs to promote or engage in illegal, harmful, or abusive activities, including:</p>
+            <p><strong>Detrimentally impacting the Services.</strong> Do not modify, copy, lease, sell, or distill the Services; operate unauthorized bots; reverse engineer protected systems; jailbreak, use adversarial prompting, or prompt-inject models; distribute viruses, malware, or spam; mount denial-of-service attacks; strip watermarks or provenance marks; use Outputs to develop competing machine-learning models; scrape, harvest, or resell Inputs, Outputs, debate files, caselist data, video metadata, or rankings at scale; or disrupt safety systems and rate limits.</p>
+            <p><strong>Causing harm or abusive activity.</strong> Do not use the Services for critical harm to life or terrorism; animal cruelty; intellectual-property violations (including uploading or distributing debate files, cards, or videos you do not have rights to); privacy or publicity violations (including undressing or nudifying imagery, deceptive impersonation of coaches, judges, or competitors, pornographic likenesses, or defamation); sexualizing children; espionage, hacking, fraud, or scams; stalking, doxing, or phishing; forging documents (including fake ballots, tournament credentials, or school affiliation); or operating paid sites that offer violative Outputs.</p>
+            <p><strong>Not complying with laws and regulations.</strong> Do not take unauthorized actions for others; provide regulated financial, securities, legal, medical, or similar advice without required compliance—{appName} is not a broker-dealer, investment adviser, law firm, or medical provider; offer the Services where they are not available; generate content that is illegal in the applicable jurisdiction; violate export laws; make high-stakes automated decisions about people; mislead others about AI use (including phishing or fake attribution of AI-written speeches or cards to human authors); or run unauthorized bots against the Services.</p>
 
-            <h3>3.3 Safety and Rights Protection</h3>
-            <p>Don&apos;t perform or facilitate activities that may significantly impair the safety, wellbeing, or rights of others, including:</p>
-            <ol>
-                <li>Providing tailored legal, medical/health, or financial advice without review by a qualified professional and disclosure of the use of AI assistance and its potential limitations</li>
-                <li>Making high-stakes automated decisions in domains that affect an individual&apos;s safety, rights or well-being</li>
-                <li>Facilitating real money gambling or payday lending</li>
-                <li>Engaging in political campaigning or lobbying, including generating campaign materials personalized to or targeted at specific demographics</li>
-                <li>Deterring people from participation in democratic processes</li>
-            </ol>
+            <h3>3.3 Do Not Harm People or Property</h3>
+            <p>Do not use the Services to cause critical harm to people; take unauthorized actions that injure others; develop or assist with bioweapons, chemical weapons, or other weapons of mass destruction; or destroy property.</p>
 
-            <h3>3.4 Truthfulness and Transparency</h3>
-            <p>Don&apos;t misuse our platform to cause harm by intentionally deceiving or misleading others, including:</p>
+            <h3>3.4 Respect Guardrails and Don&apos;t Mislead</h3>
+            <p>Do not circumvent safeguards, safety filters, or usage limits unless you are an official red-team participant acting with our prior written consent. Do not misuse the platform to deceive others, including:</p>
             <ol>
                 <li>Generating or promoting disinformation, misinformation, or false online engagement</li>
                 <li>Impersonating another individual or organization without consent or legal right</li>
-                <li>Engaging in or promoting academic dishonesty</li>
+                <li>Engaging in or promoting academic dishonesty—including presenting AI-generated cases, cards, or speeches as solely your own work when a tournament, coach, or school requires disclosure or prohibits that use</li>
                 <li>Failing to ensure that automated systems disclose to people that they are interacting with AI, unless it&apos;s obvious from the context</li>
+                <li>Collecting, processing, disclosing, inferring, or generating personal data without complying with applicable legal requirements; using biometric systems for identification or assessment, including facial recognition; or facilitating spyware, communications surveillance, or unauthorized monitoring of individuals</li>
+            </ol>
+
+            <h3>3.5 Debate Community Integrity</h3>
+            <p>When you use {appName} for competitive debate, also:</p>
+            <ol>
+                <li>Respect others&apos; debate files, cards, flows, and recordings; do not exfiltrate private team prep or share materials beyond the permissions granted</li>
+                <li>Do not manipulate caselist entries, rankings, leaderboards, view counts, or video metadata to misrepresent competitive records</li>
+                <li>Use AI coaching, practice rounds, and speech tools to learn and prepare—not to harass opponents, fabricate evidence citations, or evade tournament rules</li>
             </ol>
 
             <h2>4. Account Creation and Access</h2>
@@ -112,21 +119,26 @@ export function TermsSummary({ appName, contactEmail, schoolTrademarks }: TermsT
                 <li>The Services are built for users in the United States.</li>
             </ul>
 
-            <h2>Using AI responsibly</h2>
+            <h2>Acceptable use</h2>
             <ul>
+                <li>The AUP covers students, coaches, schools, developers, and businesses. Use
+                    {appName} lawfully, safely, and without harming people; violations can mean
+                    suspension or termination.</li>
                 <li>AI output can be wrong while sounding confident and specific. Verify anything
-                    you intend to rely on.</li>
-                <li>Don&apos;t use {appName} to erode other people&apos;s privacy: no processing
-                    personal data in breach of the law, no facial recognition or other biometric
-                    identification, no spyware or surveillance.</li>
-                <li>Don&apos;t use it where a wrong answer harms someone: tailored legal, medical or
-                    financial advice without a qualified professional reviewing it and disclosing the
-                    AI&apos;s involvement, high-stakes automated decisions about people, real-money
-                    gambling, payday lending, political campaigning and lobbying, or anything that
-                    discourages people from taking part in democracy.</li>
-                <li>Don&apos;t use it to deceive: no disinformation or fake engagement, no
-                    impersonating people or organizations, no academic dishonesty, and tell people
-                    when they are talking to an AI unless that is already obvious.</li>
+                    you intend to rely on—especially evidence, caselist claims, rankings, and
+                    coaching feedback.</li>
+                <li>Don&apos;t attack or abuse the Services (bots, scrapers, jailbreaks, malware,
+                    rate-limit evasion), and don&apos;t scrape or resell debate files, caselist
+                    data, videos, or rankings.</li>
+                <li>Don&apos;t use {appName} for critical harm, weapons, fraud, stalking, doxing,
+                    child sexual exploitation, IP theft, deceptive impersonation, or forged
+                    tournament or school documents. {appName} is not a broker-dealer, investment
+                    adviser, law firm, or medical provider.</li>
+                <li>Don&apos;t bypass safeguards without written red-team permission. Don&apos;t
+                    deceive others about AI use, promote academic dishonesty, or invade privacy
+                    (including biometrics and surveillance).</li>
+                <li>Respect team prep and files; don&apos;t fake rankings or caselist records; use
+                    AI coaching to learn, not to harass or fabricate citations.</li>
             </ul>
 
             <h2>Your account and what you submit</h2>

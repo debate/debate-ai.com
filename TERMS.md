@@ -1,6 +1,6 @@
 # Debate AI Terms of Service & AI Ethical Use Policy
 
-**Revised Date: 2026-11-05**
+**Revised Date: 2026-12-09**
 
 ## 1. Introduction
 
@@ -10,42 +10,53 @@ These Terms of Service ("Terms") govern your use of Debate AI's products and ser
 
 We may revise and update these Terms at our discretion. We may modify this document from time to time, in which case we will update the "Last Updated" date at the top of this document. If we make material changes to the way in which we use or disclose information we collect, we will use reasonable efforts to notify you (such as by emailing you at the last email address you provided us, by posting notice of such changes on the Services, or by other means consistent with applicable law) and will take additional steps as required by applicable law. If you continue to access the Services after we post the updated Terms, you agree to the updated Terms. If you do not agree to any updates to this document, please do not continue using or accessing the Services.
 
-## 3. Artificial Intelligence Ethical Use Policy
+## 3. Acceptable Use Policy
+
+Debate AI's Acceptable Use Policy ("AUP") applies to anyone using our Services, including students, coaches, schools, developers, and businesses. We aim to maximize your control over how you use our Services—for research, prep, flowing, practice, rankings, video learning, and AI coaching—while ensuring that you do so in a way that is compliant with the law, responsible, and safe. Our policies will evolve over time as our Services and user base change, as well as based on what we learn over time.
+
+By using our Services, you agree to comply with our policies. Violating our policies could result in action against your account, up to suspension or termination. Capitalized terms used and not defined herein are defined in these Terms.
+
+You are free to use our Services so long as you use them to be a good human, act safely and responsibly, comply with the law, not harm people, and respect our guardrails:
 
 ### 3.1 Trust, But Verify Outputs
 
 Artificial intelligence and large language models (LLMs) are frontier technologies that are still improving in accuracy, reliability and safety. When you use our Services, you acknowledge and agree:
 
-1. Outputs may not always be accurate and may contain material inaccuracies even if they appear accurate because of their level of detail or specificity.
-2. You should not rely on any Outputs without independently confirming their accuracy.
+1. Outputs may not always be accurate and may contain material inaccuracies even if they appear accurate because of their level of detail or specificity—including AI coaching feedback, card suggestions, rankings commentary, and speech drafts.
+2. You should not rely on any Outputs without independently confirming their accuracy, especially before reading evidence in round or publishing a caselist entry, debate file, or ranking claim.
 3. The Services and any Outputs may not reflect correct, current, or complete information.
 
-### 3.2 Privacy Protection
+### 3.2 Comply with the Law
 
-Don't compromise the privacy of others, including:
+For example, don't use our Services or Outputs to promote or engage in illegal, harmful, or abusive activities, including:
 
-1. Collecting, processing, disclosing, inferring or generating personal data without complying with applicable legal requirements
-2. Using biometric systems for identification or assessment, including facial recognition
-3. Facilitating spyware, communications surveillance, or unauthorized monitoring of individuals
+**Detrimentally impacting the Services.** Do not modify, copy, lease, sell, or distill the Services; operate unauthorized bots; reverse engineer protected systems; jailbreak, use adversarial prompting, or prompt-inject models; distribute viruses, malware, or spam; mount denial-of-service attacks; strip watermarks or provenance marks; use Outputs to develop competing machine-learning models; scrape, harvest, or resell Inputs, Outputs, debate files, caselist data, video metadata, or rankings at scale; or disrupt safety systems and rate limits.
 
-### 3.3 Safety and Rights Protection
+**Causing harm or abusive activity.** Do not use the Services for critical harm to life or terrorism; animal cruelty; intellectual-property violations (including uploading or distributing debate files, cards, or videos you do not have rights to); privacy or publicity violations (including undressing or nudifying imagery, deceptive impersonation of coaches, judges, or competitors, pornographic likenesses, or defamation); sexualizing children; espionage, hacking, fraud, or scams; stalking, doxing, or phishing; forging documents (including fake ballots, tournament credentials, or school affiliation); or operating paid sites that offer violative Outputs.
 
-Don't perform or facilitate activities that may significantly impair the safety, wellbeing, or rights of others, including:
+**Not complying with laws and regulations.** Do not take unauthorized actions for others; provide regulated financial, securities, legal, medical, or similar advice without required compliance—Debate AI is not a broker-dealer, investment adviser, law firm, or medical provider; offer the Services where they are not available; generate content that is illegal in the applicable jurisdiction; violate export laws; make high-stakes automated decisions about people; mislead others about AI use (including phishing or fake attribution of AI-written speeches or cards to human authors); or run unauthorized bots against the Services.
 
-1. Providing tailored legal, medical/health, or financial advice without review by a qualified professional and disclosure of the use of AI assistance and its potential limitations
-2. Making high-stakes automated decisions in domains that affect an individual's safety, rights or well-being
-3. Facilitating real money gambling or payday lending
-4. Engaging in political campaigning or lobbying, including generating campaign materials personalized to or targeted at specific demographics
-5. Deterring people from participation in democratic processes
+### 3.3 Do Not Harm People or Property
 
-### 3.4 Truthfulness and Transparency
+Do not use the Services to cause critical harm to people; take unauthorized actions that injure others; develop or assist with bioweapons, chemical weapons, or other weapons of mass destruction; or destroy property.
 
-Don't misuse our platform to cause harm by intentionally deceiving or misleading others, including:
+### 3.4 Respect Guardrails and Don't Mislead
+
+Do not circumvent safeguards, safety filters, or usage limits unless you are an official red-team participant acting with our prior written consent. Do not misuse the platform to deceive others, including:
 
 1. Generating or promoting disinformation, misinformation, or false online engagement
 2. Impersonating another individual or organization without consent or legal right
-3. Engaging in or promoting academic dishonesty
+3. Engaging in or promoting academic dishonesty—including presenting AI-generated cases, cards, or speeches as solely your own work when a tournament, coach, or school requires disclosure or prohibits that use
 4. Failing to ensure that automated systems disclose to people that they are interacting with AI, unless it's obvious from the context
+5. Collecting, processing, disclosing, inferring, or generating personal data without complying with applicable legal requirements; using biometric systems for identification or assessment, including facial recognition; or facilitating spyware, communications surveillance, or unauthorized monitoring of individuals
+
+### 3.5 Debate Community Integrity
+
+When you use Debate AI for competitive debate, also:
+
+1. Respect others' debate files, cards, flows, and recordings; do not exfiltrate private team prep or share materials beyond the permissions granted
+2. Do not manipulate caselist entries, rankings, leaderboards, view counts, or video metadata to misrepresent competitive records
+3. Use AI coaching, practice rounds, and speech tools to learn and prepare—not to harass opponents, fabricate evidence citations, or evade tournament rules
 
 ## 4. Account Creation and Access
 
@@ -95,12 +106,14 @@ A plain-language summary of the full text, written for readability. Where the tw
 - We can change the terms. Material changes to how we use or share your information come with reasonable notice, such as an email or a notice on the site. Continuing to use Debate AI after a change means you accept it.
 - The Services are built for users in the United States.
 
-## Using AI responsibly
+## Acceptable use
 
-- AI output can be wrong while sounding confident and specific. Verify anything you intend to rely on.
-- Don't use Debate AI to erode other people's privacy: no processing personal data in breach of the law, no facial recognition or other biometric identification, no spyware or surveillance.
-- Don't use it where a wrong answer harms someone: tailored legal, medical or financial advice without a qualified professional reviewing it and disclosing the AI's involvement, high-stakes automated decisions about people, real-money gambling, payday lending, political campaigning and lobbying, or anything that discourages people from taking part in democracy.
-- Don't use it to deceive: no disinformation or fake engagement, no impersonating people or organizations, no academic dishonesty, and tell people when they are talking to an AI unless that is already obvious.
+- The AUP covers students, coaches, schools, developers, and businesses. Use Debate AI lawfully, safely, and without harming people; violations can mean suspension or termination.
+- AI output can be wrong while sounding confident and specific. Verify anything you intend to rely on—especially evidence, caselist claims, rankings, and coaching feedback.
+- Don't attack or abuse the Services (bots, scrapers, jailbreaks, malware, rate-limit evasion), and don't scrape or resell debate files, caselist data, videos, or rankings.
+- Don't use Debate AI for critical harm, weapons, fraud, stalking, doxing, child sexual exploitation, IP theft, deceptive impersonation, or forged tournament or school documents. Debate AI is not a broker-dealer, investment adviser, law firm, or medical provider.
+- Don't bypass safeguards without written red-team permission. Don't deceive others about AI use, promote academic dishonesty, or invade privacy (including biometrics and surveillance).
+- Respect team prep and files; don't fake rankings or caselist records; use AI coaching to learn, not to harass or fabricate citations.
 
 ## Your account and what you submit
 
