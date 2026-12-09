@@ -1,15 +1,16 @@
 /**
  * @fileoverview D1 store for guest (signed-out) video watches used by admin
- * analytics. Clients POST `/api/videos/watch-beacon` once per distinct video
- * opened while signed out; admins read totals and a top-guests-by-IP ranking
- * from `/api/admin/videos/guest-watches`.
+ * analytics. Clients POST `/api/videos/watch-beacon` when a distinct video is
+ * opened and again with watch-time deltas while playing; admins read totals and
+ * a top-guests-by-IP ranking from `/api/admin/videos/guest-watches`.
  *
  * Addresses are kept only as a salted SHA-256 hash (same privacy pattern as
  * feedback / docs-edit suggestions). Coarse city/region/country from
  * Cloudflare's request metadata (`readVisitorLocation`) is stored alongside
  * so the admin card can show a place name without ever keeping a raw IP.
  * One row per `(ip_hash, video_id)` so re-opening the same video does not
- * inflate counts — matching the guest limit gate's distinct-video semantics.
+ * inflate video counts — matching the guest limit gate's distinct-video
+ * semantics — while `watched_seconds` accumulates playback time across visits.
  *
  * @module lib/videos/guest-watch-store
  */
@@ -22,6 +23,12 @@ type Database = Awaited<ReturnType<typeof getDBFromContext>>;
 
 /** How many guest IPs the admin leaderboard returns. */
 export const MAX_TOP_GUEST_IPS = 25;
+
+/**
+ * Max watch-time seconds accepted on one beacon (matches Amplitude's seek
+ * filter so a scrub cannot dump a whole round into hours watched).
+ */
+export const MAX_GUEST_WATCH_DELTA_SECONDS = 45;
 
 /** Coarse place captured at watch time from Cloudflare edge metadata. */
 export interface GuestWatchLocation {
@@ -44,6 +51,7 @@ const DDL: readonly string[] = [
   "city" text,
   "region" text,
   "country" text,
+  "watched_seconds" integer DEFAULT 0 NOT NULL,
   "watched_at" integer DEFAULT (unixepoch()) NOT NULL,
   UNIQUE("ip_hash", "video_id")
 )`,
@@ -56,6 +64,7 @@ const COLUMN_MIGRATIONS: readonly string[] = [
   `ALTER TABLE "guest_video_watches" ADD COLUMN "city" text`,
   `ALTER TABLE "guest_video_watches" ADD COLUMN "region" text`,
   `ALTER TABLE "guest_video_watches" ADD COLUMN "country" text`,
+  `ALTER TABLE "guest_video_watches" ADD COLUMN "watched_seconds" integer DEFAULT 0 NOT NULL`,
 ];
 
 let ensured: Promise<void> | null = null;
@@ -88,8 +97,9 @@ export async function hashGuestWatchAddress(ip: string | null): Promise<string |
 
 /**
  * Records one distinct guest watch. Re-inserts of the same `(ip, video)` are
- * ignored so the admin count stays one-per-video like signed-in
- * `debateVideoWatchHistory` rows. Location is written on first insert only.
+ * ignored so the admin video count stays one-per-video like signed-in
+ * `debateVideoWatchHistory` rows. Location is written on first insert only
+ * here; progress beacons may refresh it via {@link addGuestWatchSeconds}.
  */
 export async function recordGuestVideoWatch(
   db: Database,
@@ -99,10 +109,46 @@ export async function recordGuestVideoWatch(
   now: number = Math.floor(Date.now() / 1000),
 ): Promise<{ inserted: boolean }> {
   const result = await db.run(
-    sql`INSERT OR IGNORE INTO guest_video_watches (ip_hash, video_id, city, region, country, watched_at)
-        VALUES (${ipHash}, ${videoId}, ${location.city}, ${location.region}, ${location.country}, ${now})`,
+    sql`INSERT OR IGNORE INTO guest_video_watches
+          (ip_hash, video_id, city, region, country, watched_seconds, watched_at)
+        VALUES (${ipHash}, ${videoId}, ${location.city}, ${location.region}, ${location.country}, 0, ${now})`,
   );
   return { inserted: (result.rowsAffected ?? 0) > 0 };
+}
+
+/**
+ * Adds forward watch time for a guest `(ip, video)` row. Creates the row when
+ * missing (so progress before the open beacon still counts). Non-null location
+ * fields refresh stale colo labels from earlier beacons.
+ */
+export async function addGuestWatchSeconds(
+  db: Database,
+  ipHash: string,
+  videoId: string,
+  watchedSeconds: number,
+  location: GuestWatchLocation = EMPTY_LOCATION,
+  now: number = Math.floor(Date.now() / 1000),
+): Promise<{ inserted: boolean; addedSeconds: number }> {
+  const delta = Math.max(0, Math.min(Math.floor(watchedSeconds), MAX_GUEST_WATCH_DELTA_SECONDS));
+  if (delta <= 0) {
+    const { inserted } = await recordGuestVideoWatch(db, ipHash, videoId, location, now);
+    return { inserted, addedSeconds: 0 };
+  }
+
+  // New non-null place wins so a later residential beacon can overwrite an
+  // earlier NYC colo label; COALESCE keeps prior values when this beacon has none.
+  const result = await db.run(
+    sql`INSERT INTO guest_video_watches
+          (ip_hash, video_id, city, region, country, watched_seconds, watched_at)
+        VALUES (${ipHash}, ${videoId}, ${location.city}, ${location.region}, ${location.country}, ${delta}, ${now})
+        ON CONFLICT(ip_hash, video_id) DO UPDATE SET
+          watched_seconds = watched_seconds + ${delta},
+          watched_at = ${now},
+          city = COALESCE(${location.city}, city),
+          region = COALESCE(${location.region}, region),
+          country = COALESCE(${location.country}, country)`,
+  );
+  return { inserted: (result.rowsAffected ?? 0) > 0, addedSeconds: delta };
 }
 
 export interface GuestWatchTotals {
@@ -112,6 +158,8 @@ export interface GuestWatchTotals {
   uniqueGuests: number;
   /** Distinct videos opened by any guest. */
   uniqueVideos: number;
+  /** Sum of accumulated playback seconds across all guest rows. */
+  totalWatchSeconds: number;
 }
 
 export interface TopGuestByIp {
@@ -119,7 +167,9 @@ export interface TopGuestByIp {
   ipHash: string;
   /** Distinct videos this guest IP has opened. */
   watches: number;
-  /** Unix seconds of the most recent watch. */
+  /** Accumulated playback seconds across those videos. */
+  watchedSeconds: number;
+  /** Unix seconds of the most recent watch / progress beacon. */
   lastWatchedAt: number;
   /** City from Cloudflare edge metadata when known. */
   city: string | null;
@@ -135,13 +185,20 @@ export async function loadGuestWatchTotals(db: Database): Promise<GuestWatchTota
     sql`SELECT
           COUNT(*) AS totalWatches,
           COUNT(DISTINCT ip_hash) AS uniqueGuests,
-          COUNT(DISTINCT video_id) AS uniqueVideos
+          COUNT(DISTINCT video_id) AS uniqueVideos,
+          COALESCE(SUM(watched_seconds), 0) AS totalWatchSeconds
         FROM guest_video_watches`,
-  )) as { totalWatches: number; uniqueGuests: number; uniqueVideos: number }[];
+  )) as {
+    totalWatches: number;
+    uniqueGuests: number;
+    uniqueVideos: number;
+    totalWatchSeconds: number;
+  }[];
   return {
     totalWatches: Number(row?.totalWatches ?? 0),
     uniqueGuests: Number(row?.uniqueGuests ?? 0),
     uniqueVideos: Number(row?.uniqueVideos ?? 0),
+    totalWatchSeconds: Number(row?.totalWatchSeconds ?? 0),
   };
 }
 
@@ -151,23 +208,37 @@ export async function loadTopGuestsByIp(
   limit: number = MAX_TOP_GUEST_IPS,
 ): Promise<TopGuestByIp[]> {
   const capped = Math.min(Math.max(Math.floor(limit) || MAX_TOP_GUEST_IPS, 1), 100);
-  // MAX ignores NULLs in SQLite, so a later watch that captured a city wins
-  // over an earlier row that landed before location columns existed.
+  // Latest non-null place per guest (not MAX(city), which preferred "New York
+  // City" lexicographically over many real cities after the colo bug).
   const rows = (await db.all(
     sql`SELECT
-          ip_hash AS ipHash,
+          g.ip_hash AS ipHash,
           COUNT(*) AS watches,
-          MAX(watched_at) AS lastWatchedAt,
-          MAX(city) AS city,
-          MAX(region) AS region,
-          MAX(country) AS country
-        FROM guest_video_watches
-        GROUP BY ip_hash
-        ORDER BY watches DESC, lastWatchedAt DESC
+          COALESCE(SUM(g.watched_seconds), 0) AS watchedSeconds,
+          MAX(g.watched_at) AS lastWatchedAt,
+          (
+            SELECT g2.city FROM guest_video_watches g2
+            WHERE g2.ip_hash = g.ip_hash AND g2.city IS NOT NULL AND TRIM(g2.city) != ''
+            ORDER BY g2.watched_at DESC LIMIT 1
+          ) AS city,
+          (
+            SELECT g2.region FROM guest_video_watches g2
+            WHERE g2.ip_hash = g.ip_hash AND g2.region IS NOT NULL AND TRIM(g2.region) != ''
+            ORDER BY g2.watched_at DESC LIMIT 1
+          ) AS region,
+          (
+            SELECT g2.country FROM guest_video_watches g2
+            WHERE g2.ip_hash = g.ip_hash AND g2.country IS NOT NULL AND TRIM(g2.country) != ''
+            ORDER BY g2.watched_at DESC LIMIT 1
+          ) AS country
+        FROM guest_video_watches g
+        GROUP BY g.ip_hash
+        ORDER BY watches DESC, watchedSeconds DESC, lastWatchedAt DESC
         LIMIT ${capped}`,
   )) as {
     ipHash: string;
     watches: number;
+    watchedSeconds: number;
     lastWatchedAt: number;
     city: string | null;
     region: string | null;
@@ -176,6 +247,7 @@ export async function loadTopGuestsByIp(
   return rows.map((row) => ({
     ipHash: row.ipHash,
     watches: Number(row.watches),
+    watchedSeconds: Number(row.watchedSeconds),
     lastWatchedAt: Number(row.lastWatchedAt),
     city: row.city || null,
     region: row.region || null,

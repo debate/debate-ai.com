@@ -20,11 +20,17 @@ describe("GuestWatchesCard", () => {
         method: "GET",
         match: "/api/admin/videos/guest-watches",
         respond: {
-          totals: { totalWatches: 12, uniqueGuests: 3, uniqueVideos: 8 },
+          totals: {
+            totalWatches: 12,
+            uniqueGuests: 3,
+            uniqueVideos: 8,
+            totalWatchSeconds: 7200,
+          },
           topGuests: [
             {
               ipHash: "abcdef0123456789ffff",
               watches: 5,
+              watchedSeconds: 5400,
               lastWatchedAt: 1_700_000_000,
               city: "Austin",
               region: "Texas",
@@ -33,6 +39,7 @@ describe("GuestWatchesCard", () => {
             {
               ipHash: "fedcba9876543210aaaa",
               watches: 2,
+              watchedSeconds: 0,
               lastWatchedAt: 1_700_000_100,
               city: null,
               region: null,
@@ -48,10 +55,13 @@ describe("GuestWatchesCard", () => {
     expect(bodyText()).toContain("12");
     expect(bodyText()).toContain("3");
     expect(bodyText()).toContain("8");
+    expect(bodyText()).toContain("Hours watched");
+    expect(bodyText()).toContain("2.0");
     expect(bodyText()).toContain("Austin, Texas");
     expect(bodyText()).toContain("abcdef012345");
     expect(bodyText()).toContain("fedcba987654");
     expect(bodyText()).toContain("5");
+    expect(bodyText()).toContain("1.5");
   });
 
   it("surfaces a load error", async () => {

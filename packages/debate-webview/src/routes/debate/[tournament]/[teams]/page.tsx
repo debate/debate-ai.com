@@ -1,6 +1,7 @@
 "use client"
 
 import { Suspense } from "react"
+import { DebatePageLoading } from "../../../../components/round/DebatePageLoading"
 import { ViewerDebateFlowPage } from "../../../../components/round/ViewerDebateFlowPage"
 import { notFound, useParams } from "next/navigation"
 
@@ -13,7 +14,7 @@ export default function DebateRoundPage() {
   }
 
   return (
-    <Suspense>
+    <Suspense fallback={<DebatePageLoading />}>
       <ViewerDebateFlowPage />
     </Suspense>
   )
