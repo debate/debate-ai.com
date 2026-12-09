@@ -14,14 +14,15 @@ const COVER_PAGES = [
 ]
 
 describe("journal figure sizes", () => {
-  it("caps docs images at 800px wide", () => {
-    expect(read("styles/docs.css")).toMatch(/\.prose img\s*{[^}]*max-width:\s*min\(100%,\s*800px\)/)
+  it("renders docs images at 800px wide", () => {
+    expect(read("styles/docs.css")).toMatch(/\.prose img\s*{[^}]*width:\s*min\(100%,\s*800px\)/)
   })
 
-  it.each(COVER_PAGES)("shows the Figure 1 cover image of %s at 200px", (page) => {
+  it.each(COVER_PAGES)("shows the Figure 1 cover image of %s at 800px", (page) => {
     const mdx = read(page)
-    expect(mdx).toMatch(/data-figure-width="200"/)
-    expect(mdx).toMatch(/style=\{\{ width: '200px'/)
+    expect(mdx).toMatch(/width=\{800\}/)
+    expect(mdx).toMatch(/data-figure-width="800"/)
+    expect(mdx).toMatch(/style=\{\{ width: '800px'/)
   })
 
   it("lets the journal landing images use the full 800px", () => {
