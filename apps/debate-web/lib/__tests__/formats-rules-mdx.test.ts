@@ -70,12 +70,13 @@ describe("formats-rules MDX", () => {
 describe("/practice/rules redirect", () => {
   it("308s to the debate-basics MDX page, after the glossary query redirect", async () => {
     const redirects = await nextConfig.redirects!()
-    const glossary = redirects.find(
-      (r) =>
-        r.source === "/practice/rules" &&
-        Array.isArray(r.has) &&
-        r.has.some((h) => "key" in h && h.key === "section" && h.value === "glossary"),
-    )
+    const glossary = redirects.find((r) => {
+      if (r.source !== "/practice/rules" || !Array.isArray(r.has)) return false
+      return r.has.some(
+        (h: { type?: string; key?: string; value?: string }) =>
+          h.key === "section" && h.value === "glossary",
+      )
+    })
     const rules = redirects.find(
       (r) => r.source === "/practice/rules" && r.destination === "/docs/debate-basics/formats-rules",
     )
