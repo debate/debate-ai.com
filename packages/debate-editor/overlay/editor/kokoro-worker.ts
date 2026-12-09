@@ -16,7 +16,8 @@
  * @module editor/kokoro-worker
  */
 
-import { KokoroTTS } from 'kokoro-js';
+import { KokoroTTS, env as kokoroEnv } from 'kokoro-js';
+import { preferEmbeddedOrtWasm } from './kokoro-ort-wasm.js';
 
 export type KokoroWorkerRequest =
   | { id: number; type: 'load' }
@@ -55,6 +56,9 @@ function onProgress(event: { status?: string; file?: string; loaded?: number; to
 }
 
 function load(): Promise<KokoroTTS> {
+  // Before the first InferenceSession: drop the CDN wasmPaths Transformers.js
+  // set on import (see kokoro-ort-wasm.ts).
+  preferEmbeddedOrtWasm(kokoroEnv);
   model ??= KokoroTTS.from_pretrained(KOKORO_MODEL_ID, {
     dtype: 'q8',
     device: 'wasm',

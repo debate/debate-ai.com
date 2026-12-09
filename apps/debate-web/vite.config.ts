@@ -7,6 +7,7 @@ import path from "path";
 import { createRequire } from "module";
 import { devDocsCodeGraph, helpDocsMdx } from "@debate-ai/help-docs/vite";
 import { BRAND_ASSET_NPM_PREFIX, BRAND_ASSET_PATH_PREFIX, brandAssetKey } from "./lib/brand-assets";
+import { keepOnnxruntimeDynamicImport } from "./lib/vite/onnxruntime-dynamic-import";
 
 const appDir = path.resolve(import.meta.dirname);
 const require = createRequire(import.meta.url);
@@ -111,6 +112,27 @@ function moonshineOrtWasmBase(): Plugin {
       const base = ortBase.exec(code)?.[1];
       if (!base) return null;
       const next = code.replace(fallback, (_, file) => `new URL(${file},${JSON.stringify(base)})`);
+      return next === code ? null : { code: next, map: null };
+    },
+  };
+}
+
+/**
+ * onnxruntime-web (Transformers.js / Kokoro; also the copy Moonshine vendors)
+ * loads its WASM glue with a webpackIgnore-tagged dynamic `import(url)`.
+ * Rolldown ignores webpackIgnore and stubs that as "Cannot find module as
+ * expression is too dynamic", so no ORT backend comes up. Re-tag those
+ * imports with `@vite-ignore` so the runtime URL stays a real dynamic
+ * import. Pair with `@debate-ai/editor`'s `preferEmbeddedOrtWasm` for
+ * Kokoro's happy path.
+ */
+function onnxruntimeKeepDynamicImport(): Plugin {
+  return {
+    name: "debate:onnxruntime-keep-dynamic-import",
+    enforce: "pre",
+    transform(code, id) {
+      if (!id.includes("onnxruntime-web") || !code.includes("webpackIgnore")) return null;
+      const next = keepOnnxruntimeDynamicImport(code);
       return next === code ? null : { code: next, map: null };
     },
   };
@@ -629,6 +651,7 @@ export default defineConfig({
     reasonEditorCommonGrammars(),
     stubApi2clientNodeBuiltins(),
     moonshineOrtWasmBase(),
+    onnxruntimeKeepDynamicImport(),
     serverDropsOrtWasm(),
     serverStubsBrowserOnlyPackages(),
     brandAssetsToR2(),

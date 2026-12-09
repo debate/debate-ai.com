@@ -1,9 +1,9 @@
 /** @vitest-environment jsdom */
 /**
- * @fileoverview The /settings sidebar: Interfaces first (holding former General
- * rows, Sound effects, My team and My school), Debate Account (passkeys, 2FA,
- * API keys), Sound & speech and Privacy, then the editor's tabs under an Editor
- * heading (its own General rows as "Editor prefs"), and the old
+ * @fileoverview The /settings sidebar: Debate Account first (passkeys, 2FA,
+ * API keys), then Interfaces (holding former General rows, Sound effects,
+ * display prefs), Sound & speech and Privacy, then the editor's tabs under an
+ * Editor heading (its own General rows as "Editor prefs"), and the old
  * `?category=my-school`, `?category=preferences` and `?category=general` links.
  */
 import { act } from "react"
@@ -44,9 +44,6 @@ vi.doMock("../../../src/components/settings/sections/AccountSecuritySection", ()
   PasskeysSection: () => <div data-testid="PasskeysSection" />,
   TwoFactorSection: () => <div data-testid="TwoFactorSection" />,
 }))
-vi.doMock("../../../src/components/tools/sync/ToolStorageList", () => ({
-  ToolStorageList: () => <div data-testid="ToolStorageList" />,
-}))
 vi.mock("../../../src/lib/hooks/useSession", () => ({ useSession: () => ({ user: null }) }))
 vi.mock("../../../src/lib/hooks/useEditorPreferencesSync", () => ({
   useEditorPreferencesSync: () => ({ ready: true, noteRenderedKeys: () => {} }),
@@ -83,12 +80,12 @@ async function mount() {
 const tabLabels = (host: HTMLElement) => [...host.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent)
 
 describe("EditorSettingsPanel", () => {
-  it("lists Interfaces, Debate Account, Sound & speech and Privacy ahead of the editor's tabs, with no General or claim tabs", async () => {
+  it("lists Debate Account, Interfaces, Sound & speech and Privacy ahead of the editor's tabs, with no General or claim tabs", async () => {
     const host = await mount()
     const labels = tabLabels(host)
     expect(labels.slice(0, 6)).toEqual([
-      "Interfaces",
       "Debate Account",
+      "Interfaces",
       "Sound & speech",
       "Notifications",
       "Privacy",
@@ -153,12 +150,13 @@ describe("EditorSettingsPanel", () => {
     expect(host.querySelector("[data-editor-category='general']")).toBeNull()
   })
 
-  it("shows sound effects and the per-tool storage list in Interfaces", async () => {
+  it("shows sound effects in Interfaces without the removed per-tool storage list", async () => {
     const host = await mount()
     const ids = [...host.querySelectorAll("[data-testid]")].map((el) => el.getAttribute("data-testid"))
-    expect(ids).toContain("ToolStorageList")
+    expect(ids).not.toContain("ToolStorageList")
     expect(ids).toContain("SoundEffectsSection")
     expect(host.querySelector("#settings-sound-effects [data-testid='SoundEffectsSection']")).not.toBeNull()
+    expect(host.textContent).not.toContain("Where each tool saves")
   })
 
   it("keeps read-aloud and on-device models on Sound & speech without sound effects", async () => {
@@ -175,7 +173,8 @@ describe("EditorSettingsPanel", () => {
     search = "category=preferences"
     const host = await mount()
     expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Interfaces")
-    expect(host.querySelector("[data-testid='ToolStorageList']")).not.toBeNull()
+    expect(host.querySelector("[data-testid='UserSettingsPanel']")).not.toBeNull()
+    expect(host.textContent).not.toContain("Where each tool saves")
   })
 
   it("opens the editor's General rows on their own Editor prefs tab for ?category=general", async () => {
