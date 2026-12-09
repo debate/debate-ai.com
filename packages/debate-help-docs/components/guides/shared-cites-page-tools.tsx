@@ -1,10 +1,10 @@
 "use client"
 /**
  * @file shared-cites-page-tools.tsx
- * @description The exact MDX docs page-tool menus (Navigation, Ask AI, Edit,
- * Marks, Voice, References, Info, Flow chart) composed for Shared Cites.
- * Registered into `@debate-ai/research-evidence` by the web app so the card
- * Actions rail reuses these components rather than a parallel copy.
+ * @description The exact MDX docs page-tool menus (Navigation, Ask AI, Marks
+ * [with Edit + Flow chart nested], Voice, References, Info) composed for
+ * Shared Cites. Registered into `@debate-ai/research-evidence` by the web app
+ * so the card Actions rail reuses these components rather than a parallel copy.
  *
  * Types mirror `SharedCitesPageToolsModule` in research-evidence (structural)
  * so this package does not depend on research-evidence (cycle / heavy graph).
@@ -13,17 +13,17 @@ import { useMemo, type ComponentType, type ReactNode } from "react"
 import { PageFlowChartButton } from "@debate-ai/videos/page-flow-chart"
 import { DOCS_AI_PROVIDERS } from "../../lib/fumadocs/ask-ai-providers"
 import { pageStats } from "../../lib/fumadocs/page-stats"
+import { DocsToolsSidebarHost } from "../fumadocs/layout/docs-tools-sidebar"
 import { ToolbarItem } from "../fumadocs/layout/header-toolbar"
 import { PageNavigationMenu } from "../fumadocs/layout/page-navigation-menu"
-import { buttonVariants } from "../ui/button"
 import { MarksMenu } from "./highlight-toggle"
 import { PageAskAI } from "./page-ask-ai"
 import { PageInfoButton } from "./page-info"
 import { ReferencesPanelButton } from "./references-panel"
 import {
+  SuggestEditsControl,
   SuggestEditsRoot,
   SuggestEditsSurface,
-  SuggestEditsToolbarItem,
 } from "./suggest-edits"
 import { VoiceReadButton } from "./voice-read-button"
 
@@ -112,48 +112,52 @@ function SharedCitesActionsToolbar({ context }: { context: SharedCitesActionsCon
 
   return (
     <div
-      className="docs-header-toolbar flex flex-col gap-1.5"
+      className="docs-page-tools-stack flex flex-col gap-1.5"
       data-testid="card-action-tools"
-      role="toolbar"
-      aria-label="Page tools"
     >
-      <PageNavigationMenu
-        breadcrumbs={context.breadcrumbs}
-        outline={[]}
-        neighbours={context.neighbours}
-      />
-      <PageAskAI
-        key={context.pageKey}
-        markdownUrl={markdownUrl}
-        title={title}
-        providers={DOCS_AI_PROVIDERS}
-        questions
-        exports
-      />
-      <SuggestEditsToolbarItem />
-      <ToolbarItem label="Marks">
-        <MarksMenu />
-      </ToolbarItem>
-      <ToolbarItem label="Voice">
-        <VoiceReadButton />
-      </ToolbarItem>
-      <ToolbarItem label="References">
-        <ReferencesPanelButton />
-      </ToolbarItem>
-      <ToolbarItem label="Info">
-        <PageInfoButton stats={stats} showHighlights />
-      </ToolbarItem>
-      <ToolbarItem label="Flow chart">
-        <PageFlowChartButton
-          pageKey={context.pageKey}
-          title={title}
-          markdownUrl={markdownUrl}
-          className={buttonVariants({
-            size: "sm",
-            className: "gap-2 [&_svg]:size-3.5 [&_svg]:text-fd-muted-foreground",
-          })}
+      <div className="docs-header-toolbar flex flex-col gap-1.5" role="toolbar" aria-label="Page tools">
+        <PageNavigationMenu
+          breadcrumbs={context.breadcrumbs}
+          outline={[]}
+          neighbours={context.neighbours}
         />
-      </ToolbarItem>
+        <PageAskAI
+          key={context.pageKey}
+          markdownUrl={markdownUrl}
+          title={title}
+          providers={DOCS_AI_PROVIDERS}
+          questions
+          exports
+        />
+        <ToolbarItem label="Marks">
+          <MarksMenu
+            pageTools={
+              <>
+                <SuggestEditsControl
+                  role="menuitem"
+                  className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-fd-accent hover:text-fd-accent-foreground disabled:opacity-50"
+                />
+                <PageFlowChartButton
+                  pageKey={context.pageKey}
+                  title={title}
+                  markdownUrl={markdownUrl}
+                  className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-fd-accent hover:text-fd-accent-foreground disabled:opacity-50"
+                />
+              </>
+            }
+          />
+        </ToolbarItem>
+        <ToolbarItem label="Voice">
+          <VoiceReadButton />
+        </ToolbarItem>
+        <ToolbarItem label="References">
+          <ReferencesPanelButton />
+        </ToolbarItem>
+        <ToolbarItem label="Info">
+          <PageInfoButton stats={stats} showHighlights />
+        </ToolbarItem>
+      </div>
+      <DocsToolsSidebarHost />
     </div>
   )
 }

@@ -196,17 +196,32 @@
   }
 
   /*
+   * Stack: button grid on top, open tool panel (Marks / Ask AI / …) filling
+   * the rest of the TOC column under those eight controls.
+   */
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-header-body] > .docs-page-tools-stack,
+  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav [data-header-body] > .docs-page-tools-stack {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  /*
    * Flatten Search + portaled page tools + Appearance into one 5×2 grid so
    * every control sits in the right sidebar in exactly two rows, without
    * spilling over the article.
    */
-  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-header-body] > .docs-header-toolbar,
-  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav [data-header-body] > .docs-header-toolbar {
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-header-body] > .docs-page-tools-stack > .docs-header-toolbar,
+  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav [data-header-body] > .docs-page-tools-stack > .docs-header-toolbar {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     grid-template-rows: repeat(2, auto);
     grid-auto-flow: row;
-    flex: 1 1 auto;
+    flex: 0 0 auto;
     width: 100%;
     max-width: 100%;
     min-width: 0;
@@ -221,6 +236,30 @@
   #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav #docs-header-toolbar,
   #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav #docs-header-toolbar > .docs-header-toolbar {
     display: contents;
+  }
+
+  /* When a tools panel is open, the parked header fills the TOC column. */
+  #nd-notebook-layout:has([data-docs-tools-sidebar-panel]:not([hidden])) > #nd-subnav {
+    grid-row: 1 / -1;
+    align-self: stretch;
+    height: auto;
+    max-height: calc(100dvh - var(--fd-banner-height, 0px));
+    overflow: hidden;
+  }
+
+  #nd-notebook-layout:has([data-docs-tools-sidebar-panel]:not([hidden])) > #nd-subnav [data-header-body] {
+    height: 100%;
+    min-height: 0;
+  }
+
+  #nd-notebook-layout:has([data-docs-tools-sidebar-panel]:not([hidden])) > #nd-subnav [data-header-body] > .docs-page-tools-stack {
+    height: 100%;
+  }
+
+  #nd-notebook-layout:has([data-docs-tools-sidebar-panel]:not([hidden])) > #nd-toc,
+  #nd-notebook-layout:has([data-docs-tools-sidebar-panel]:not([hidden])) > #nd-toc-placeholder {
+    visibility: hidden;
+    pointer-events: none;
   }
 
   /* Parked cells: fit five across the 268px TOC column. */
@@ -280,15 +319,18 @@
     padding-inline-end: 0.25rem;
   }
 
-  /* Ask AI / Info / Voice panels: grow into the article, not past the viewport edge. */
-  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav .page-ask-ai-panel,
-  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-toolbar-item="Info"] [role="dialog"],
-  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-voice-menu],
-  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav .page-ask-ai-panel,
-  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav [data-toolbar-item="Info"] [role="dialog"],
-  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav [data-voice-menu] {
-    left: auto;
-    right: 0;
+  /* Open tool panels fill the column under the button grid (not floating menus). */
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav .docs-tools-sidebar,
+  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav .docs-tools-sidebar {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav .docs-tools-sidebar:not(:has([data-docs-tools-sidebar-panel]:not([hidden]))),
+  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav .docs-tools-sidebar:not(:has([data-docs-tools-sidebar-panel]:not([hidden]))) {
+    display: none;
   }
 
   #nd-notebook-layout:has(> #nd-toc) > #nd-toc {
@@ -894,45 +936,53 @@ html[data-references-resizing] * {
 }
 
 /*
- * The toolbar's Ask AI dropdown (components/guides/page-ask-ai.tsx): the
- * message box and chat buttons on the left, the page's suggested questions on
- * the right (stacked below `sm`). The library's own panel is used inline
- * inside it, so its border and padding are dropped here.
+ * MDX page-tool panels under the topbar button grid (Marks, Ask AI, Voice,
+ * Info). They fill the right sidebar column instead of floating as dropdowns.
  */
-.page-ask-ai-panel {
-  position: absolute;
-  z-index: 70;
-  top: calc(100% + 0.5rem);
-  left: 0;
-  display: grid;
-  gap: 1rem;
-  width: min(24rem, calc(100vw - 2rem));
-  max-height: min(80vh, 40rem);
+.docs-tools-sidebar-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-height: min(70vh, 40rem);
+  overflow-x: hidden;
   overflow-y: auto;
-  padding: 0.75rem;
-  border: 1px solid var(--color-fd-border);
-  border-radius: 0.75rem;
+  padding: 0.5rem;
+  border-top: 1px solid var(--color-fd-border);
   background: var(--color-fd-popover);
   color: var(--color-fd-popover-foreground);
-  box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.3);
   font-size: 0.875rem;
   font-weight: 400;
   line-height: 1.25rem;
   text-align: left;
   white-space: normal;
 }
+.docs-tools-sidebar-panel[hidden] {
+  display: none;
+}
+
+/*
+ * The toolbar's Ask AI panel (components/guides/page-ask-ai.tsx): the
+ * message box and chat buttons, plus suggested questions when offered.
+ * The library's own panel is used inline, so its border and padding are dropped.
+ */
+.page-ask-ai-panel {
+  display: grid;
+  gap: 1rem;
+  padding: 0.75rem;
+}
 .page-ask-ai-panel[hidden] {
   display: none;
 }
-@media (min-width: 640px) {
-  .page-ask-ai-panel[data-questions] {
-    grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
-    width: min(46rem, calc(100vw - 2rem));
-  }
-  .page-ask-ai-panel[data-questions] .page-ask-ai-questions {
-    padding-inline-start: 1rem;
-    border-inline-start: 1px solid var(--color-fd-border);
-  }
+.page-ask-ai-panel[data-questions],
+.page-ask-ai-panel:has([data-questions]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.page-ask-ai-panel .page-ask-ai-questions {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-fd-border);
 }
 .page-ask-ai-panel .aai-panel {
   padding: 0;
