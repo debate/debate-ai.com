@@ -56,11 +56,14 @@ describe("ndtAllTimeTopTeams limit", () => {
 describe("loaders", () => {
   afterEach(() => {
     vi.doUnmock("../data/ndt-school-history.json");
+    vi.unstubAllGlobals();
     vi.resetModules();
   });
 
   it("shares one load, and retries after a failed import", async () => {
     vi.resetModules();
+    // No API in this unit test — force the bundled-JSON path.
+    vi.stubGlobal("fetch", undefined);
     let attempts = 0;
     vi.doMock("../data/ndt-school-history.json", () => {
       attempts++;

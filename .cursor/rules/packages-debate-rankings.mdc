@@ -86,9 +86,14 @@ submodule. Two entry points with different rules:
   driver can't batch a raw `db.run(sql…)` that binds values (libsql can, so
   the store tests run on both drivers). `data/npdl-rankings.json` is the
   fallback when D1 can't be read or has no rows for the season;
-  `bun run sync-npdl -- --all-seasons` refreshes that file. Keep ranks as
-  published (ties), and keep the User-Agent generic (no personal contact).
-  Tests use `test/fixtures/npdl/`.
+  `bun run sync-npdl -- --all-seasons` refreshes that file, and
+  `bun run db:seed:rankings` / `db:seed:rankings:d1` (from `apps/debate-web`)
+  projects it (and `ndt-school-history.json`) into D1 via
+  `migrations/0001_rankings_json.sql` + `.github/scripts/seed-rankings.ts`.
+  NDT history is served from D1 at `/api/rankings/ndt-history`
+  (`ndt-school-history-store.ts`); `loadNdtHistory` prefers that route and
+  falls back to the bundled JSON. Keep ranks as published (ties), and keep
+  the User-Agent generic (no personal contact). Tests use `test/fixtures/npdl/`.
 - `src/state/` holds the qualification points table/cutoff and tournament-results
   stores the app's `/api/settings` and `/api/tournament-results` read.
 - `src/topics/debate-topics.ts` formats `data/debate-topics.json`.

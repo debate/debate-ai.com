@@ -162,8 +162,8 @@ export async function loadSchoolRankingDatasets(
   return datasets;
 }
 
-/** The NDT history JSON, or `null` if it can't be loaded. */
-async function loadNdtSchools(): Promise<NdtSchoolHistory[] | null> {
+/** The bundled NDT history JSON, or `null` if it can't be loaded. */
+async function loadBundledNdtSchools(): Promise<NdtSchoolHistory[] | null> {
   try {
     const module = await import("../../data/ndt-school-history.json");
     return module.default as NdtSchoolHistory[];
@@ -172,14 +172,26 @@ async function loadNdtSchools(): Promise<NdtSchoolHistory[] | null> {
   }
 }
 
+export interface ComputeSchoolRankingsOptions {
+  /**
+   * NDT history to fold into the snapshot. Pass D1 rows from the Worker
+   * (`readNdtSchoolHistory`); omit to use the bundled JSON (local/dev).
+   */
+  ndtSchools?: NdtSchoolHistory[] | null;
+}
+
 /**
  * Loads the sources and builds `seasonYear`'s snapshot. The Worker runs this
  * for the D1 copy; the browser runs it only when `/api/school-rankings` can't answer.
  */
 export async function computeSchoolRankingsSnapshot(
   seasonYear: number = currentRankingSeasonYear(),
+  options: ComputeSchoolRankingsOptions = {},
 ): Promise<SchoolRankingsSnapshot> {
-  const [datasets, ndtSchools] = await Promise.all([loadSchoolRankingDatasets(seasonYear), loadNdtSchools()]);
+  const [datasets, ndtSchools] = await Promise.all([
+    loadSchoolRankingDatasets(seasonYear),
+    options.ndtSchools !== undefined ? Promise.resolve(options.ndtSchools) : loadBundledNdtSchools(),
+  ]);
   return buildSchoolRankingsSnapshot(datasets, seasonYear, ndtSchools);
 }
 
