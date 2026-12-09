@@ -201,7 +201,18 @@ function serverDropsOrtWasm(): Plugin {
  * again, and calling or constructing it throws. The browser build is untouched
  * and keeps loading each one lazily from the static assets.
  */
-const BROWSER_ONLY_PACKAGES = ["@moonshine-ai/moonshine-js", "kokoro-js", "loro-crdt", "tinyld"];
+// mermaid (and its elkjs / cytoscape diagram engines) only run in the browser
+// on /docs/dev code graphs. The SSR build still emitted those chunks into
+// dist/server, and with no_bundle every `.js` counts against the Worker cap.
+const BROWSER_ONLY_PACKAGES = [
+  "@moonshine-ai/moonshine-js",
+  "kokoro-js",
+  "loro-crdt",
+  "tinyld",
+  "mermaid",
+  "elkjs",
+  "cytoscape",
+];
 
 function exportNamesOf(file: string, seen = new Set<string>()): Set<string> {
   const names = new Set<string>();
@@ -361,6 +372,13 @@ const ROOT_ASSETS: Record<string, string> = {
   // Read by the Worker through the ASSETS binding (lib/authors/author-repository.ts)
   // instead of being compiled into a 2.2 MiB Worker module.
   "_data/authors-snapshot.json": path.resolve(appDir, "lib/authors/authors-snapshot.json"),
+  // Same pattern for the Synergy Slayer journal seed (~1.5 MiB). A dynamic
+  // `import()` still emitted a Worker module under no_bundle and pushed the
+  // upload over Cloudflare's 63.9 MiB cap (lib/synergy-slayer-mdx/seed.ts).
+  "_data/synergy-slayer-mdx-seed.json": path.resolve(
+    appDir,
+    "lib/synergy-slayer-mdx/seed-data.json",
+  ),
 };
 
 function appStaticFiles(): Plugin {
