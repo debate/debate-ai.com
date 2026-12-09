@@ -565,6 +565,13 @@ describe("FeaturesPanel downloads", () => {
     expect(html).toContain("play.google.com/store/apps/details?id=com.debate.ai");
   });
 
+  it("leaves store badges un-highlighted on SSR where the OS is unknown", () => {
+    // autoHighlight is on every DownloadAppButton; with no matching OS the golden
+    // glow classes stay off so the static homepage markup stays quiet.
+    const downloads = html.slice(html.indexOf('data-testid="desktop-downloads"'), html.indexOf('data-testid="hero-badges"'));
+    expect(downloads).not.toContain("ring-yellow-400");
+  });
+
   it("links every desktop installer from the v1.0.0 release", () => {
     for (const platform of ["windows", "macos", "linux", "ios"]) {
       expect(html).toContain(`data-testid="desktop-download-${platform}"`);

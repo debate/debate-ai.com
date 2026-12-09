@@ -381,6 +381,7 @@ function ChromeExtensionCell({
               platform="chrome-extension-white"
               appId={EXTENSION_ID}
               alt="Add Debate AI to Chrome from the Chrome Web Store"
+              autoHighlight
             />
           </StoreBadgeFrame>
           <ul id={descriptionId} className="sr-only" data-testid="extension-features">
@@ -405,7 +406,7 @@ function GooglePlayCell({ count, onDownload }: { count: number; onDownload: () =
       onClick={(event) => onDownloadAnchorClick(event, onDownload)}
     >
       <StoreBadgeFrame>
-        <DownloadAppButton platform="android" appId="com.debate.ai" />
+        <DownloadAppButton platform="android" appId="com.debate.ai" autoHighlight />
       </StoreBadgeFrame>
       <UniqueDownloadCount count={count} target="android" />
     </div>
@@ -454,6 +455,7 @@ function DesktopDownloadCell({
             href={primary.href}
             newTab={false}
             alt={`Download for ${platform.name} (${primary.label})`}
+            autoHighlight
           />
         </StoreBadgeFrame>
         <span className="flex flex-wrap justify-center gap-x-2 text-xs text-muted-foreground">
