@@ -14,7 +14,7 @@
  * choice is worth {@link MAX_RANKED_CHOICES} points, a second one fewer, down
  * to 1 for a fifth — and the tally ranks areas by points.
  *
- * The choices are the 40 research areas plus poll-only ones from
+ * The choices are the research areas in `areas.json` plus poll-only ones from
  * `poll-choices.json` (international actors such as the UN, NATO, China and
  * Israel, AI, and values topics with no institutional actor), grouped into
  * sections: AI first, then international, domestic, and critiques & values.

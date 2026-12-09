@@ -1,51 +1,49 @@
 /**
  * @fileoverview The one summary shared by the combined resolutions section of
- * the Topics page (`/topics`): philosophical, critique, public-policy and
- * research-domain counts above the searchable list.
+ * the Topics page (`/topics`): research-domain totals above the searchable
+ * list (philosophical, critique, public-policy and historical topic
+ * resolutions all file under the same domains).
  *
  * @module components/topic-explorer/ResolutionsSummary
  */
 
 import type { ReactNode } from "react"
 
-import { CRITIQUE_RESOLUTIONS, CRITIQUE_SECTIONS } from "../../lib/critique-resolutions/critique-resolutions"
-import { POLICY_AREAS, POLICY_RESOLUTIONS } from "../../lib/policy-resolutions/policy-resolutions"
-import { TOPIC_AREAS, TOPIC_FORMAT_FILTERS, TOPIC_RESOLUTIONS } from "../../lib/topic-areas/topic-areas"
-import { VALUE_CATEGORIES, VALUE_RESOLUTIONS } from "../../lib/value-resolutions/value-resolutions"
+import { CRITIQUE_RESOLUTIONS } from "../../lib/critique-resolutions/critique-resolutions"
+import { POLICY_RESOLUTIONS } from "../../lib/policy-resolutions/policy-resolutions"
+import { TOPIC_FORMAT_FILTERS, TOPIC_RESOLUTIONS } from "../../lib/topic-areas/topic-areas"
+import { researchDomainsWithResolutions } from "../../lib/topic-areas/research-domain-map"
+import { VALUE_RESOLUTIONS } from "../../lib/value-resolutions/value-resolutions"
 
 export function ResolutionsSummary() {
+  const domains = researchDomainsWithResolutions()
+  const total =
+    VALUE_RESOLUTIONS.length +
+    CRITIQUE_RESOLUTIONS.length +
+    POLICY_RESOLUTIONS.length +
+    TOPIC_RESOLUTIONS.length
+
   return (
     <div className="flex flex-col gap-4">
       <p className="max-w-3xl text-sm text-muted-foreground">
-        <strong className="text-foreground">Value resolutions</strong> about what we ought to believe, value or regard as
-        legitimate; <strong className="text-foreground">critique questions</strong> framed as belief resolutions;{" "}
-        <strong className="text-foreground">public policy</strong> resolutions by area; and the policy, Public Forum, NDT
-        and Lincoln–Douglas resolutions since 1927-28 filed under research domains, share one list below. Philosophical
-        ids use the category prefix and a number (Nuke.1, Dem.1, Edu.1). Click a resolution to sign up to debate it, find
-        partners and start a research squad.
+        <strong className="text-foreground">Resolutions</strong> about what we ought to believe, value or regard as
+        legitimate; critique questions framed as belief resolutions; public policy motions; and the policy, Public Forum,
+        NDT and Lincoln–Douglas resolutions since 1927-28 all file under the same{" "}
+        <strong className="text-foreground">research domains</strong> below. Philosophical ids keep their category prefix
+        and number (Nuke.1, Dem.1, Edu.1). Click a resolution to sign up to debate it, find partners and start a research
+        squad.
       </p>
       <p className="max-w-3xl text-sm text-muted-foreground">
-        <strong className="text-foreground">High-volume topic areas have been split into focused research domains.</strong>{" "}
-        Areas are ranked by resolution count, from most to least, within every debate format. Select an area to see its
-        resolutions newest first and its annual trend.
+        <strong className="text-foreground">Overlapping philosophical, critique and public-policy lists are merged into
+        research domains.</strong>{" "}
+        Domains use the same emoji + title style as the historical topic areas. Select a domain to see every matching
+        resolution newest first where applicable.
       </p>
 
       <div className="flex flex-wrap gap-6">
-        <StatGroup title="Philosophical resolutions">
-          <Stat value={VALUE_RESOLUTIONS.length} label="Resolutions" />
-          <Stat value={VALUE_CATEGORIES.length} label="Categories" />
-        </StatGroup>
-        <StatGroup title="Critique resolutions">
-          <Stat value={CRITIQUE_RESOLUTIONS.length} label="Resolutions" />
-          <Stat value={CRITIQUE_SECTIONS.length} label="Sections" />
-        </StatGroup>
-        <StatGroup title="Public policy resolutions">
-          <Stat value={POLICY_RESOLUTIONS.length} label="Resolutions" />
-          <Stat value={POLICY_AREAS.length} label="Policy areas" />
-        </StatGroup>
         <StatGroup title="Research domains">
-          <Stat value={TOPIC_RESOLUTIONS.length} label="Total resolutions" />
-          <Stat value={TOPIC_AREAS.length} label="Detailed topic areas" />
+          <Stat value={total} label="Total resolutions" />
+          <Stat value={domains.length} label="Research domains" />
           <Stat value={TOPIC_FORMAT_FILTERS.length - 1} label="Debate formats" />
         </StatGroup>
       </div>

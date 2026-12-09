@@ -11,7 +11,7 @@ import { describe, it, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { StatisticsPage } from "../src/panels/statistics/StatisticsPage";
-import { TOPIC_AREAS, TOPIC_RESOLUTIONS, groupTopicResolutions } from "../src/lib/topic-areas/topic-areas";
+import { TOPIC_RESOLUTIONS } from "../src/lib/topic-areas/topic-areas";
 import type { DebateTopicYear } from "@debate-ai/rankings/src/topics/debate-topics";
 
 const TOPICS: DebateTopicYear[] = [
@@ -57,65 +57,56 @@ describe("StatisticsPage", () => {
     const html = renderToStaticMarkup(
       createElement(StatisticsPage, { topics: TOPICS, youtubeStats: null }),
     );
-    expect(html).toContain(
-      "700 Philosophical, 20 Critique &amp; 32 Policy Resolutions &amp; Topic Areas by Research Domain",
-    );
+    const total = 700 + 20 + 32 + TOPIC_RESOLUTIONS.length;
+    expect(html).toContain(`Resolutions by Research Domain (${total})`);
   });
 
   it("merges the philosophical and topic-area sections into one", () => {
     const html = renderToStaticMarkup(
       createElement(StatisticsPage, { topics: TOPICS, youtubeStats: null }),
     );
-    // One heading for both, and no separate topic-areas section above it.
-    expect(html.split("Topic Areas by Research Domain")).toHaveLength(2);
+    expect(html.split("Resolutions by Research Domain")).toHaveLength(2);
     expect(html.split('id="value-resolutions"')).toHaveLength(2);
   });
 
-  it("keeps the research-domain totals and the philosophical counts in one summary", () => {
+  it("keeps a single research-domain summary for the merged taxonomies", () => {
     const html = renderToStaticMarkup(
       createElement(StatisticsPage, { topics: TOPICS, youtubeStats: null }),
     );
     const summary = html.slice(
-      html.indexOf("Value resolutions</strong>"),
+      html.indexOf("Resolutions</strong>"),
       html.indexOf('aria-label="All resolutions"'),
     );
-    expect(summary).toContain("High-volume topic areas have been split into focused research domains");
-    expect(summary).toMatch(/>700<\/div><div class="text-sm text-muted-foreground">Resolutions</);
-    expect(summary).toMatch(/>28<\/div><div class="text-sm text-muted-foreground">Categories</);
-    expect(summary).toMatch(/>20<\/div><div class="text-sm text-muted-foreground">Resolutions</);
-    expect(summary).toMatch(/>32<\/div><div class="text-sm text-muted-foreground">Resolutions</);
-    expect(summary).toContain("Critique resolutions");
-    expect(summary).toContain("Public policy resolutions");
+    const total = 700 + 20 + 32 + TOPIC_RESOLUTIONS.length;
+    expect(summary).toContain("Overlapping philosophical, critique and public-policy lists are merged into");
+    expect(summary).toContain("research domains");
+    expect(summary).not.toContain("Philosophical resolutions");
+    expect(summary).not.toContain("Critique resolutions");
+    expect(summary).not.toContain("Public policy resolutions");
     expect(summary).toMatch(
-      new RegExp(`>${TOPIC_RESOLUTIONS.length}</div><div class="text-sm text-muted-foreground">Total resolutions<`),
-    );
-    expect(summary).toMatch(
-      new RegExp(`>${TOPIC_AREAS.length}</div><div class="text-sm text-muted-foreground">Detailed topic areas<`),
+      new RegExp(`>${total}</div><div class="text-sm text-muted-foreground">Total resolutions<`),
     );
     expect(summary).toMatch(/>4<\/div><div class="text-sm text-muted-foreground">Debate formats</);
   });
 
-  it("lists the topic-area resolutions in the same list, grouped under their research domain", () => {
+  it("lists resolutions under research domains only", () => {
     const html = renderToStaticMarkup(
       createElement(StatisticsPage, { topics: TOPICS, youtubeStats: null }),
     );
-    const first = groupTopicResolutions(TOPIC_RESOLUTIONS)[0];
-    expect(html).toContain("Nuke.1");
-    expect(html).toContain(`(research domain · ${first.resolutions.length})`);
-    expect(html).toContain(first.area.name.replace(/&/g, "&amp;"));
-    expect(html.indexOf(`(research domain · ${first.resolutions.length})`)).toBeGreaterThan(html.indexOf("Nuke.1"));
     expect(html).toContain("Research domains");
-    expect(html).toContain("Philosophical categories");
+    expect(html).not.toContain("Philosophical categories");
+    expect(html).not.toContain("Critique questions");
+    expect(html).toContain("Edu.1");
+    expect(html).toContain("School Funding &amp; Education Policy");
   });
 
-  it("shows critique and public-policy resolution counts from the docs pages", () => {
+  it("still carries critique and public-policy resolutions in the merged list data", () => {
     const html = renderToStaticMarkup(
       createElement(StatisticsPage, { topics: TOPICS, youtubeStats: null }),
     );
-    expect(html).toContain("Critique resolutions");
-    expect(html).toContain("Public policy resolutions");
-    expect(html).toContain("Crit.1");
-    expect(html).toContain("Pol.1");
+    // First page is domain sections; chips and totals cover the full merge.
+    expect(html).toContain("Nuclear Policy");
+    expect(html).toContain(`${700 + 20 + 32 + TOPIC_RESOLUTIONS.length} resolutions across`);
   });
 
   it("renders the host's topic areas section, below the year timeline", () => {
