@@ -227,10 +227,15 @@ describe("Tournaments and Tabroom", () => {
     expect(hrefs).not.toContain("/practice/tabroom");
   });
 
-  it("list Tournaments first among the Videos debate rows, and only there", () => {
-    expect(VIDEOS_SECTION_DEBATE_LINKS[0]?.href).toBe("/tournament");
+  it("list Debate Round above Tournaments among the Videos debate rows, and only there", () => {
+    expect(VIDEOS_SECTION_DEBATE_LINKS[0]).toMatchObject({
+      href: "/debate",
+      title: "Debate Round",
+    });
+    expect(VIDEOS_SECTION_DEBATE_LINKS[1]?.href).toBe("/tournament");
     for (const section of SIDEBAR_TOOL_SECTIONS) {
       expect(section.tools.some((tool) => tool.href === "/tournament")).toBe(false);
+      expect(section.tools.some((tool) => tool.href === "/debate")).toBe(false);
     }
   });
 });
