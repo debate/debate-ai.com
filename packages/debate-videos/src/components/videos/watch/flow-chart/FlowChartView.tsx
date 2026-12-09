@@ -36,6 +36,8 @@ export interface FlowChartViewProps {
   columnName: string
   /** What an aff / neg badge says on a bubble's details. */
   sideNames?: { aff: string; neg: string }
+  /** Height classes for the graph pane; the modal keeps the default, Live flow uses a shorter one. */
+  graphClassName?: string
 }
 
 export function FlowChartView({
@@ -45,6 +47,7 @@ export function FlowChartView({
   columnsName,
   columnName,
   sideNames = { aff: "AFF", neg: "NEG" },
+  graphClassName = "relative h-[60vh] min-h-[360px] rounded-lg border bg-muted/20 overflow-hidden",
 }: FlowChartViewProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
@@ -163,7 +166,7 @@ export function FlowChartView({
           ))}
         </div>
       </div>
-      <div className="relative h-[60vh] min-h-[360px] rounded-lg border bg-muted/20 overflow-hidden">
+      <div className={graphClassName}>
         <DebateFlowChartGraph
           chart={chart}
           columns={columns}

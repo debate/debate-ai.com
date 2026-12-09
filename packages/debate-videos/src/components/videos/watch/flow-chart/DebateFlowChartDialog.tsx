@@ -33,14 +33,16 @@ import type { RoundContext } from "../../../../lib/speech-outcomes"
 import {
   DEFAULT_FLOW_CHART_INSTRUCTIONS,
   MIN_SUMMARIZED_SPEECHES,
-  flowChartOutlines,
   flowChartSpeechColumns,
   isFlowChartSpeech,
   speechesToSummarize,
   type DebateFlowChart,
 } from "../../../../lib/debate-flow-chart"
-import { requestFlowChart, requestSpeechSummary } from "../../../../lib/speech-ai-client"
-import { readSpeechSummaries, writeSpeechSummary } from "../../../../state/speechAiCache"
+import {
+  generateRoundFlowChart,
+  type RoundFlowProgress,
+} from "../../../../lib/generate-round-flow-chart"
+import { readSpeechSummaries } from "../../../../state/speechAiCache"
 import { shareVideoAiResult, useSharedVideoAi } from "../../../../state/sharedVideoAi"
 import {
   FLOW_CHART_STORE_KEY,
@@ -69,10 +71,7 @@ function writeStorage(key: string, value: string | null): void {
   }
 }
 
-type Progress =
-  | { step: "idle" }
-  | { step: "summarizing"; done: number; total: number; label: string }
-  | { step: "charting" }
+type Progress = RoundFlowProgress
 
 export interface DebateFlowChartDialogProps {
   open: boolean
@@ -157,66 +156,25 @@ export default function DebateFlowChartDialog({
     setWarning(null)
     writeStorage(INSTRUCTIONS_KEY, instructions === DEFAULT_FLOW_CHART_INSTRUCTIONS ? null : instructions)
 
-    const current: Record<string, string> = { ...shared.summaries, ...readSpeechSummaries(forVideo) }
-    const missing = speechesToSummarize(speeches, current, { all: summarizeAll })
-    const failed: Array<{ key: string; label: string; reason: string }> = []
     try {
-      for (const [index, speech] of missing.entries()) {
-        setProgress({ step: "summarizing", done: index, total: missing.length, label: speech.label })
-        try {
-          const outline = await requestSpeechSummary(
-            {
-              heading: speech.heading,
-              side: speech.side,
-              transcript: speech.parts.transcript ?? "",
-              videoTitle,
-              format: round?.format,
-            },
-            { signal: controller.signal },
-          )
-          current[speech.key] = outline
-          writeSpeechSummary(forVideo, speech.key, outline)
-          void shareVideoAiResult(forVideo, { kind: "summary", key: speech.key, data: outline })
-        } catch (summaryError) {
-          if (controller.signal.aborted) return
-          const reason = summaryError instanceof Error ? summaryError.message : String(summaryError)
-          failed.push({ key: speech.key, label: speech.label, reason })
-          // Signed out or over the plan's limit: the rest will fail the same way.
-          if (/sign in|limit/i.test(reason)) throw summaryError
-        }
-      }
-
-      // A speech whose summary still failed goes in as the start of its captions instead.
-      const outlined = flowChartOutlines(speeches, current, new Set(failed.map((f) => f.key)))
-      if (outlined.length === 0) {
-        throw new Error(
-          "No speech has a transcript or LLM summary yet. Turn on captions or run Detect speeches, then try again.",
-        )
-      }
-      setProgress({ step: "charting" })
-      const result = await requestFlowChart(
-        {
-          instructions,
-          speeches: outlined,
-          videoTitle,
-          format: round?.format,
-          aff: round?.aff,
-          neg: round?.neg,
-        },
-        { signal: controller.signal },
-      )
+      const result = await generateRoundFlowChart({
+        videoId: forVideo,
+        speeches,
+        outlines: shared.summaries,
+        videoTitle,
+        round,
+        instructions,
+        summarizeAll,
+        signal: controller.signal,
+        onProgress: setProgress,
+      })
       if (controller.signal.aborted) return
-      setChart(result)
-      saveFlowChart(forVideo, result)
+      setChart(result.chart)
+      saveFlowChart(forVideo, result.chart)
       if (instructions.trim() === DEFAULT_FLOW_CHART_INSTRUCTIONS) {
-        void shareVideoAiResult(forVideo, { kind: "flowchart", key: "", data: result })
+        void shareVideoAiResult(forVideo, { kind: "flowchart", key: "", data: result.chart })
       }
-      if (failed.length > 0) {
-        const reasons = [...new Set(failed.map((f) => f.reason))].join(" ")
-        setWarning(
-          `Couldn't summarize ${failed.map((f) => f.label).join(", ")} after 3 tries (${reasons}), so the chart read their captions instead.`,
-        )
-      }
+      if (result.warning) setWarning(result.warning)
     } catch (runError) {
       if (controller.signal.aborted) return
       setError(runError instanceof Error ? runError.message : "The flow chart failed.")
