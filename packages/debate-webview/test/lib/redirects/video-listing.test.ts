@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { handleVideoListingRedirect, videoListingPath } from "../video-listing";
+import { handleVideoListingRedirect, videoListingPath } from "../../../src/lib/redirects/video-listing";
 
 describe("videoListingPath", () => {
   it("opens a season as the library filtered to that year", () => {

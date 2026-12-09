@@ -7,14 +7,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { COLLEGE_RESULTS_API } from "@debate-ai/videos-admin/src/lib/college-results";
 import { TABROOM_API } from "@debate-ai/videos-admin/src/lib/hs-results";
-import shirley from "../../../../../packages/debate-videos-admin/test/fixtures/college-results-shirley-2026.json";
+import shirley from "../../../../debate-videos-admin/test/fixtures/college-results-shirley-2026.json";
 import {
   liveDecisionLookup,
   resolveRoundDecision,
   resultsSourceFor,
   type DecisionLookup,
   type RoundDecisionRow,
-} from "../round-decision";
+} from "../../../src/lib/videos/round-decision";
 
 const ballots = (votes: Record<string, string>) =>
   Object.fromEntries(Object.entries(votes).map(([judge, winloss]) => [judge, { winloss }]));

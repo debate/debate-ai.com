@@ -4,8 +4,8 @@
  * sent.
  */
 import { describe, expect, it } from "vitest";
-import { DAY_MS, buildDigest, digestPeriodLabel, digestSince } from "../build";
-import type { DigestFileCandidate, DigestVideoCandidate } from "../types";
+import { DAY_MS, buildDigest, digestPeriodLabel, digestSince } from "../../../src/lib/digest/build";
+import type { DigestFileCandidate, DigestVideoCandidate } from "../../../src/lib/digest/types";
 
 const NOW = Date.UTC(2026, 11, 1, 15);
 const SINCE = NOW - 30 * DAY_MS;

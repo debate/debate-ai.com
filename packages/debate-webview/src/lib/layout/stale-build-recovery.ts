@@ -77,7 +77,7 @@ export function shouldReloadForStaleBuild(
  * script failed", Firefox's "error loading dynamically imported module", the
  * MIME rejection a 404 HTML page used to cause, and webpack's
  * `ChunkLoadError` / "Loading chunk N failed". Kept in step with
- * `CHUNK_FAILURE_PATTERN` in apps/debate-web/lib/chunk-reload/script.ts,
+ * `CHUNK_FAILURE_PATTERN` in packages/debate-webview/src/lib/chunk-reload/script.ts,
  * which catches the same failures before React mounts.
  */
 export const CHUNK_LOAD_ERROR_PATTERN =

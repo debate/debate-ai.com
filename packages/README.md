@@ -10,9 +10,11 @@ one scoped stylesheet rather than depending on the host's design system.
 It also holds the app's pure server helpers (Stripe webhook verification, the leaderboard
 resolver, Tabroom proxies, the `/api/tts` backends, QwkSearch connect, `.docx` → `.cmir`
 import, the admin zip/7z/gzip writers and import log, the video title-field reader, the
-Amplitude identity and replay settings and the like) that the app calls; anything touching D1,
-auth or env, and the Worker's own request plumbing (Turnstile, redirects, SEO, the service
-worker), stays in `apps/debate-web/lib`.
+Amplitude identity and replay settings, SVG badge rendering, chunk-reload recovery, digest
+content building, round-decision lookup, referral constants, card-rating keys, and the like)
+that the app calls; anything touching D1, auth or env wiring, and the Worker's own request
+plumbing (Turnstile, host redirects, SEO, the service worker), stays in `apps/debate-web/lib`
+(often as a thin re-export of the shared helper).
 
 ## debate-api-client
 

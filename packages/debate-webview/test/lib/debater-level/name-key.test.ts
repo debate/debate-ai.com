@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { claimNameKeysForDisplayName, foldDebaterNameKey, foldSchoolKey } from "../name-key";
+import { claimNameKeysForDisplayName, foldDebaterNameKey, foldSchoolKey } from "../../../src/lib/debater-level/name-key";
 
 describe("foldDebaterNameKey", () => {
   it("folds case, accents, and punctuation", () => {

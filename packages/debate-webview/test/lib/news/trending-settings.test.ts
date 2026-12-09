@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { DEFAULT_NEWS_WIDGET_SETTINGS, newsWidgetSettingsPayload } from "../trending-settings"
+import { DEFAULT_NEWS_WIDGET_SETTINGS, newsWidgetSettingsPayload } from "../../../src/lib/news/trending-settings"
 
 describe("newsWidgetSettingsPayload", () => {
   it("exposes the public widget defaults the research-agent homepage reads", () => {

@@ -6,7 +6,7 @@ import {
   isCardRatingKey,
   isCardRatingStars,
   parseCorpusCardRatingKey,
-} from "../keys";
+} from "../../../src/lib/card-ratings/keys";
 
 describe("corpusCardRatingKey", () => {
   it("round-trips a positive id", () => {

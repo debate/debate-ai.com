@@ -5,7 +5,7 @@ import {
   chunkReloadScript,
   isChunkLoadFailure,
   mayReload,
-} from "../script";
+} from "../../../src/lib/chunk-reload/script";
 
 describe("isChunkLoadFailure", () => {
   it("recognises each browser's failed-import message", () => {
