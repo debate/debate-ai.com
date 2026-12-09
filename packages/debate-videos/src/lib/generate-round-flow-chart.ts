@@ -57,7 +57,8 @@ export async function generateRoundFlowChart(
   input: GenerateRoundFlowChartInput,
 ): Promise<GenerateRoundFlowChartResult> {
   const instructions = input.instructions?.trim() || DEFAULT_FLOW_CHART_INSTRUCTIONS;
-  const current: Record<string, string> = {
+  // Outlines from the shared store may be sparse; summaries from this browser are always strings.
+  const current: Record<string, string | undefined> = {
     ...input.outlines,
     ...readSpeechSummaries(input.videoId),
   };
