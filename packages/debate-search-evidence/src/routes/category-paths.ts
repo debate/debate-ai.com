@@ -44,7 +44,8 @@ export const LEGACY_PATH_PREFIXES: ReadonlyArray<readonly [from: string, to: str
   // Practice
   ["/practice-round", "/practice"],
   ["/practice-partners", "/practice/partners"],
-  ["/rules", "/practice/rules"],
+  ["/rules", "/docs/debate-basics/formats-rules"],
+  ["/practice/rules", "/docs/debate-basics/formats-rules"],
   ["/versus-ai", "/practice/versus-ai"],
   ["/drills", "/practice/drills"],
   ["/briefings", "/practice/briefings"],

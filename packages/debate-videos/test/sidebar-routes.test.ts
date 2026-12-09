@@ -135,12 +135,13 @@ describe("the features catalog", () => {
     expect(hasEmbeddedDock("/practice/features")).toBe(true);
   });
 
-  it("keeps Formats & Rules and the Glossary sidebar routes", () => {
-    expect(TOOL_SIDEBAR_HREFS.has("/practice/rules")).toBe(true);
+  it("keeps the Glossary as a tool-sidebar route; Formats & Rules is docs chrome", () => {
     expect(TOOL_SIDEBAR_HREFS.has("/practice/glossary")).toBe(true);
-    expect(isGenericToolSidebarRoute("/practice/rules")).toBe(true);
     expect(isGenericToolSidebarRoute("/practice/glossary")).toBe(true);
-    expect(hasEmbeddedDock("/practice/rules")).toBe(true);
+    expect(hasEmbeddedDock("/practice/glossary")).toBe(true);
+    expect(TOOL_SIDEBAR_HREFS.has("/practice/rules")).toBe(false);
+    expect(TOOL_SIDEBAR_HREFS.has("/docs/debate-basics/formats-rules")).toBe(false);
+    expect(isGenericToolSidebarRoute("/docs/debate-basics/formats-rules")).toBe(false);
   });
 
   it("is the homepage too, so the site's front door is not its one bare page", () => {

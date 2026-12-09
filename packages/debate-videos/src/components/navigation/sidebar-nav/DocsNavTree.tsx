@@ -138,7 +138,7 @@ export function DocsNavTree({
             icon={link.icon}
             count={isLectures ? lectureCount : undefined}
             isActive={isActive}
-            reloadDocument={isDocsRoute(link.href)}
+            reloadDocument={link.reloadDocument || isDocsRoute(link.href)}
           />
         );
       })}

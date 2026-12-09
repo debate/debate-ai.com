@@ -45,12 +45,13 @@ describe("SIDEBAR_MENU_SECTIONS", () => {
     expect(learning.links.map((link) => [link.title, link.href])).toEqual([
       ["Strategy Lectures", "/lectures"],
       ["Overview Home", "/practice/features"],
-      ["Formats & Rules", "/practice/rules"],
+      ["Formats & Rules", "/docs/debate-basics/formats-rules"],
       ["Glossary", "/practice/glossary"],
     ])
+    expect(learning.links.find((link) => link.href === "/docs/debate-basics/formats-rules")?.hardNavigate).toBe(true)
     expect(learning.links.some((link) => link.title === "Introduction" || link.href === "/docs")).toBe(false)
     const videos = SIDEBAR_MENU_SECTIONS.find((section) => section.id === "videos")!
-    expect(videos.links.map((link) => link.href)).not.toContain("/practice/rules")
+    expect(videos.links.map((link) => link.href)).not.toContain("/docs/debate-basics/formats-rules")
     expect(videos.links.map((link) => link.href)).not.toContain("/practice/features")
     expect(videos.links.map((link) => link.href)).not.toContain("/lectures")
   })
