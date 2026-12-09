@@ -124,7 +124,6 @@ export const PAGE_ROUTES: AppRoute[] = [
   { pattern: "/[username]/[...path]", load: () => import("./personal-docs/[username]/[...path]/page") },
   { pattern: "/research", load: () => import("./research/page") },
   { pattern: "/research/team", load: () => import("./research/team/page") },
-  { pattern: "/practice/rules", load: () => import("./rules/page") },
   { pattern: "/schools/[school]", load: () => import("./schools/[school]/page") },
   { pattern: "/settings", load: () => import("./settings/page") },
   { pattern: "/settings/editor-panel", load: () => import("./settings/editor-panel/page") },

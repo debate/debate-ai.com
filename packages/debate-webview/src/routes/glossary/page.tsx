@@ -6,12 +6,12 @@ import { ToolPage, ToolPageHeader } from "../../components/tools/ToolPageHeader"
 /**
  * `/practice/glossary` — Glossary: definitions of 200+ debate terms, with a
  * search that matches both the term and its definition. It shares a sidebar
- * folder (Argument Overviews) with Formats & Rules at `/practice/rules`, but
- * is a page of its own; the old `/practice/rules?section=glossary` address
- * redirects here.
+ * folder (Learning Resources) with Formats & Rules at
+ * `/docs/debate-basics/formats-rules`, but is a page of its own; the old
+ * `/practice/rules?section=glossary` address redirects here.
  *
  * Reading material rather than a tool, so the header's title, description and
- * icon are passed explicitly (as on `/practice/rules`).
+ * icon are passed explicitly.
  */
 export default function GlossaryPage() {
   return (

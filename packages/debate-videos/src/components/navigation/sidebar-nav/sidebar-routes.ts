@@ -95,8 +95,16 @@ export const TOOL_SIDEBAR_HREFS: ReadonlySet<string> = new Set<string>([
     section.href,
     ...section.tools.flatMap((tool) => [tool.href, ...(tool.aliases ?? [])]),
   ]),
-  // `/docs` is the help site, which has its own layout, and is not a Learning row.
-  ...ALL_LEARNING_LINKS.filter((link) => !link.exact).flatMap((link) => [link.href, ...(link.aliases ?? [])]),
+  // `/docs` (and `/journal`) use the docs layout, not the tool sidebar — keep
+  // only in-app Learning rows (Glossary, Strategy Lectures, Overview Home).
+  ...ALL_LEARNING_LINKS.filter(
+    (link) =>
+      !link.exact &&
+      !link.reloadDocument &&
+      !link.href.startsWith("/docs") &&
+      link.href !== "/journal" &&
+      !link.href.startsWith("/journal/"),
+  ).flatMap((link) => [link.href, ...(link.aliases ?? [])]),
 ]);
 
 /**

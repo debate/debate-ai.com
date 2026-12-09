@@ -263,6 +263,13 @@ const nextConfig = {
         destination: "/practice/glossary",
         permanent: true,
       },
+      // Formats & Rules moved from the React tool page into the debate-basics
+      // MDX docs (`content/docs/debate-basics/formats-rules.mdx`).
+      {
+        source: "/practice/rules",
+        destination: "/docs/debate-basics/formats-rules",
+        permanent: true,
+      },
       {
         source: "/teams/:handle",
         destination: "/@:handle",

@@ -48,6 +48,8 @@ export interface DockMenuLink {
   title: string
   /** The row's sidebar icon. Every link carries one, Debates included. */
   icon: LucideIcon
+  /** Full page load for docs destinations that sit outside the app shell. */
+  hardNavigate?: boolean
 }
 
 export interface DockMenuSection {
@@ -95,7 +97,12 @@ export const SIDEBAR_MENU_SECTIONS: DockMenuSection[] = [
     id: "learning",
     title: "Learning",
     icon: BookOpen,
-    links: ALL_LEARNING_LINKS.map(({ href, title, icon }) => ({ href, title, icon })),
+    links: ALL_LEARNING_LINKS.map(({ href, title, icon, reloadDocument }) => ({
+      href,
+      title,
+      icon,
+      hardNavigate: reloadDocument,
+    })),
   },
 ]
 
