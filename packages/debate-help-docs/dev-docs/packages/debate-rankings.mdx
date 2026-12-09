@@ -98,6 +98,9 @@ the daily cron (newest three seasons + backfill) and that scrape-on-miss path. O
 `bun run sync-npdl -- --all-seasons` refreshes seed-input `data/npdl-rankings.json`, then
 `bun run db:seed:rankings` (local) or `bun run db:seed:rankings:d1` (remote) from `apps/debate-web`
 loads it (and `data/ndt-school-history.json` into `ndt_*` for `GET /api/rankings/ndt-history`).
+If remote D1 still has empty `ndt_*` tables, that route one-shot seeds from the
+`/_data/ndt-school-history.json` ASSETS snapshot on first request (and answers
+`200` with `schools: []` if seed cannot run — never `503` for empty).
 `loadNdtHistory` reads that API only. Schema:
 `packages/debate-rankings/migrations/0001_rankings_json.sql`, applied by `bun run db:migrate:d1`.
 2024-25 should give 877 team rows and 25 school rows. `ParliRankingsSection` renders it in

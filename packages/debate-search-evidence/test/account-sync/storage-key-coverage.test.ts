@@ -164,7 +164,10 @@ const DEVICE_LOCAL = new Set([
   "debate-ai:flow-chart:instructions",
   // packages/debate-videos page flow-chart modal (docs toolbar): the reader's edited prompt, a per-browser draft.
   "debate-ai:page-flow-chart:instructions",
-  // packages/debate-round Speech Fallacy Hints: the viewer's edited analysis prompt, a per-browser draft.
+  // packages/debate-round Response AI (formerly speech fallacy): edited prompt + settings, per-browser drafts.
+  "debate-ai:response-ai:prompt",
+  "debate-ai:response-ai:settings",
+  // Legacy Response AI prompt key; migrated into debate-ai:response-ai:prompt when the modal opens.
   "debate-ai:speech-fallacy:prompt",
   "debate-ai:speech-judge-draft",
   "debate-ai:my-files:file-index",

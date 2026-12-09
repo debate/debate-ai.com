@@ -1,15 +1,17 @@
 /**
- * @fileoverview Fallacy-analysis button on a speech row in the round sidebar.
- * Opens a modal with an editable prompt; submitting asks `/api/reason-ai` for
- * suggestions and warrant analysis on each possible logic flaw. Offline
- * phrasing flags from `detectFallacies` appear only inside the open modal as
- * optional starting points — never as automatic tooltips or inline verdicts.
+ * @fileoverview Response AI button on a speech row in the round sidebar.
+ * Opens a modal with settings controls beside an editable LLM prompt;
+ * submitting looks up caselist cards/offcases similar teams ran against
+ * similar affs this season, then asks `/api/reason-ai` for top-N response
+ * and offcase options argument by argument. Offline phrasing flags from
+ * `detectFallacies` appear only inside the open modal as optional starting
+ * points — never as automatic tooltips or inline verdicts.
  */
 
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { AlertTriangle, Loader2, Sparkles } from "lucide-react"
+import { Loader2, Sparkles, Wand2 } from "lucide-react"
 import {
   detectFallacies,
   type FallacyFinding,
@@ -23,13 +25,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../ui/primitives/dialog"
+import { Label } from "../ui/primitives/label"
+import { Switch } from "../ui/primitives/switch"
 import { Textarea } from "../ui/primitives/textarea"
 import { cn } from "../ui/lib/utils"
 import {
-  DEFAULT_SPEECH_FALLACY_PROMPT,
-  type SpeechFallacyAnalysisResult,
-} from "../round/speech-fallacy-ai"
-import { requestSpeechFallacyAnalysis } from "../round/speech-fallacy-client"
+  DEFAULT_RESPONSE_AI_PROMPT,
+  DEFAULT_RESPONSE_AI_SETTINGS,
+  type ResponseAiCaselistEvidence,
+  type ResponseAiResult,
+  type ResponseAiSettings,
+} from "../round/response-ai"
+import {
+  fetchResponseAiCaselistEvidence,
+  requestResponseAiAnalysis,
+} from "../round/response-ai-client"
 
 const KIND_LABELS: Record<FallacyKind, string> = {
   "ad-hominem": "Ad hominem",
@@ -37,11 +47,21 @@ const KIND_LABELS: Record<FallacyKind, string> = {
   "false-dichotomy": "False dichotomy",
 }
 
-const PROMPT_STORAGE_KEY = "debate-ai:speech-fallacy:prompt"
+const PROMPT_STORAGE_KEY = "debate-ai:response-ai:prompt"
+const SETTINGS_STORAGE_KEY = "debate-ai:response-ai:settings"
+/** Migrate the older fallacy-prompt key once. */
+const LEGACY_PROMPT_STORAGE_KEY = "debate-ai:speech-fallacy:prompt"
 
 function readStoredPrompt(): string | null {
   try {
-    return window.localStorage.getItem(PROMPT_STORAGE_KEY)
+    const current = window.localStorage.getItem(PROMPT_STORAGE_KEY)
+    if (current?.trim()) return current
+    const legacy = window.localStorage.getItem(LEGACY_PROMPT_STORAGE_KEY)
+    if (legacy?.trim()) {
+      window.localStorage.setItem(PROMPT_STORAGE_KEY, legacy)
+      return legacy
+    }
+    return null
   } catch {
     return null
   }
@@ -55,6 +75,54 @@ function writeStoredPrompt(value: string): void {
   }
 }
 
+function readStoredSettings(): Partial<ResponseAiSettings> | null {
+  try {
+    const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Partial<ResponseAiSettings>
+    return parsed && typeof parsed === "object" ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+function writeStoredSettings(value: ResponseAiSettings): void {
+  try {
+    window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(value))
+  } catch {
+    // Private mode or full storage: keep the session edit only.
+  }
+}
+
+function SettingRow({
+  id,
+  label,
+  checked,
+  onCheckedChange,
+  disabled,
+}: {
+  id: string
+  label: string
+  checked: boolean
+  onCheckedChange: (next: boolean) => void
+  disabled?: boolean
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <Label htmlFor={id} className="text-xs font-normal text-foreground">
+        {label}
+      </Label>
+      <Switch
+        id={id}
+        checked={checked}
+        onCheckedChange={onCheckedChange}
+        disabled={disabled}
+        data-testid={id}
+      />
+    </div>
+  )
+}
+
 export function SpeechFallacyHintsButton({
   speechName,
   speechText,
@@ -64,15 +132,19 @@ export function SpeechFallacyHintsButton({
   speechText: string
 }) {
   const [open, setOpen] = useState(false)
-  const [prompt, setPrompt] = useState(DEFAULT_SPEECH_FALLACY_PROMPT)
+  const [prompt, setPrompt] = useState(DEFAULT_RESPONSE_AI_PROMPT)
+  const [settings, setSettings] = useState<ResponseAiSettings>(DEFAULT_RESPONSE_AI_SETTINGS)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [result, setResult] = useState<SpeechFallacyAnalysisResult | null>(null)
+  const [result, setResult] = useState<ResponseAiResult | null>(null)
+  const [evidence, setEvidence] = useState<ResponseAiCaselistEvidence | null>(null)
 
   useEffect(() => {
     if (!open) return
     const saved = readStoredPrompt()
     if (saved?.trim()) setPrompt(saved)
+    const savedSettings = readStoredSettings()
+    if (savedSettings) setSettings({ ...DEFAULT_RESPONSE_AI_SETTINGS, ...savedSettings })
   }, [open])
 
   const suggestions = useMemo((): readonly FallacyFinding[] => {
@@ -80,12 +152,29 @@ export function SpeechFallacyHintsButton({
     return detectFallacies(speechText)
   }, [open, speechText])
 
+  const patchSettings = (patch: Partial<ResponseAiSettings>) => {
+    setSettings((prev) => {
+      const next = { ...prev, ...patch }
+      writeStoredSettings(next)
+      return next
+    })
+  }
+
   const analyze = async () => {
     setLoading(true)
     setError(null)
     writeStoredPrompt(prompt)
+    writeStoredSettings(settings)
     try {
-      const next = await requestSpeechFallacyAnalysis({ speechName, speechText, prompt })
+      const nextEvidence = await fetchResponseAiCaselistEvidence({ speechText, settings })
+      setEvidence(nextEvidence)
+      const next = await requestResponseAiAnalysis({
+        speechName,
+        speechText,
+        prompt,
+        settings,
+        evidence: nextEvidence,
+      })
       setResult(next)
     } catch (e) {
       setResult(null)
@@ -99,12 +188,13 @@ export function SpeechFallacyHintsButton({
     <>
       <button
         type="button"
-        aria-label={`${speechName} fallacy analysis`}
+        aria-label={`${speechName} Response AI`}
         data-testid="speech-fallacy-button"
-        className="flex shrink-0 items-center rounded-[var(--border-radius)] px-1 py-0.5 text-muted-foreground hover:bg-[var(--background-indent)] hover:text-amber-600 dark:hover:text-amber-400"
+        title="Response AI"
+        className="flex shrink-0 items-center rounded-[var(--border-radius)] px-1 py-0.5 text-muted-foreground hover:bg-[var(--background-indent)] hover:text-sky-600 dark:hover:text-sky-400"
         onClick={() => setOpen(true)}
       >
-        <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+        <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
 
       <Dialog
@@ -118,17 +208,18 @@ export function SpeechFallacyHintsButton({
         }}
       >
         <DialogContent
-          className="sm:max-w-2xl max-h-[90vh] overflow-y-auto"
+          className="sm:max-w-3xl max-h-[90vh] overflow-y-auto"
           data-testid="speech-fallacy-dialog"
         >
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-              Fallacy analysis · {speechName}
+              <Wand2 className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+              Response AI · {speechName}
             </DialogTitle>
             <DialogDescription>
-              Edit the prompt, then submit for suggestions and warrant analysis on each possible
-              logic flaw. Offline phrasing flags below are starting points only — not verdicts.
+              Suggest top response and offcase options argument by argument, grounded in cards and
+              offcases similar teams ran against similar affs this season. Edit settings and the
+              prompt together, then submit.
             </DialogDescription>
           </DialogHeader>
 
@@ -153,22 +244,79 @@ export function SpeechFallacyHintsButton({
               </section>
             ) : (
               <p className="text-xs text-muted-foreground" data-testid="speech-fallacy-no-suggestions">
-                No offline phrasing flags in this speech. Submit the prompt for a deeper warrant
-                read.
+                No offline phrasing flags in this speech. Submit for caselist-grounded Response AI
+                suggestions.
               </p>
             )}
 
-            <label className="flex flex-col gap-1 text-xs">
-              <span className="text-muted-foreground">Analysis prompt</span>
-              <Textarea
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                rows={10}
-                className="min-h-40 font-mono text-xs"
-                aria-label={`${speechName} fallacy analysis prompt`}
-                data-testid="speech-fallacy-prompt"
-              />
-            </label>
+            <div
+              className="grid gap-3 sm:grid-cols-[minmax(12rem,16rem)_1fr]"
+              data-testid="response-ai-settings-panel"
+            >
+              <section
+                className="space-y-2 rounded-md border p-3"
+                aria-label="Response AI settings"
+              >
+                <p className="text-xs font-medium">Settings</p>
+                <SettingRow
+                  id="response-ai-use-caselist"
+                  label="Query caselist / cards"
+                  checked={settings.useCaselist}
+                  onCheckedChange={(checked) => patchSettings({ useCaselist: checked })}
+                  disabled={loading}
+                />
+                <SettingRow
+                  id="response-ai-include-offcases"
+                  label="Include offcase titles"
+                  checked={settings.includeOffcases}
+                  onCheckedChange={(checked) => patchSettings({ includeOffcases: checked })}
+                  disabled={loading || !settings.useCaselist}
+                />
+                <SettingRow
+                  id="response-ai-include-cards"
+                  label="Include Neg cards"
+                  checked={settings.includeCards}
+                  onCheckedChange={(checked) => patchSettings({ includeCards: checked })}
+                  disabled={loading || !settings.useCaselist}
+                />
+                <SettingRow
+                  id="response-ai-this-season"
+                  label="This season only"
+                  checked={settings.thisSeasonOnly}
+                  onCheckedChange={(checked) => patchSettings({ thisSeasonOnly: checked })}
+                  disabled={loading || !settings.useCaselist}
+                />
+                <label className="flex items-center justify-between gap-3 text-xs">
+                  <span>Top options per argument</span>
+                  <select
+                    className="h-8 rounded-md border bg-background px-2 text-xs"
+                    value={settings.topN}
+                    disabled={loading}
+                    data-testid="response-ai-top-n"
+                    aria-label="Top options per argument"
+                    onChange={(e) => patchSettings({ topN: Number.parseInt(e.target.value, 10) || 5 })}
+                  >
+                    {[3, 5, 7, 10].map((n) => (
+                      <option key={n} value={n}>
+                        {n}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </section>
+
+              <label className="flex min-w-0 flex-col gap-1 text-xs">
+                <span className="text-muted-foreground">LLM prompt</span>
+                <Textarea
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  rows={12}
+                  className="min-h-48 font-mono text-xs"
+                  aria-label={`${speechName} Response AI prompt`}
+                  data-testid="speech-fallacy-prompt"
+                />
+              </label>
+            </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <Button
@@ -183,16 +331,19 @@ export function SpeechFallacyHintsButton({
                 ) : (
                   <Sparkles className="h-4 w-4" aria-hidden="true" />
                 )}
-                {result ? "Re-analyze" : "Analyze speech"}
+                {result ? "Re-run Response AI" : "Run Response AI"}
               </Button>
               <Button
                 type="button"
                 size="sm"
                 variant="outline"
-                onClick={() => setPrompt(DEFAULT_SPEECH_FALLACY_PROMPT)}
+                onClick={() => {
+                  setPrompt(DEFAULT_RESPONSE_AI_PROMPT)
+                  patchSettings(DEFAULT_RESPONSE_AI_SETTINGS)
+                }}
                 disabled={loading}
               >
-                Reset prompt
+                Reset prompt & settings
               </Button>
             </div>
 
@@ -205,34 +356,107 @@ export function SpeechFallacyHintsButton({
             {loading && !result && (
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                Reading the speech for possible logic flaws…
+                Looking up similar affs and ranking response options…
               </p>
             )}
 
+            {evidence &&
+              (evidence.similarAffs.length > 0 ||
+                evidence.offcases.length > 0 ||
+                evidence.cards.length > 0) && (
+                <section
+                  className="space-y-1 rounded-md border bg-muted/30 p-2 text-xs"
+                  data-testid="response-ai-caselist-evidence"
+                  aria-label="Caselist evidence"
+                >
+                  <p className="font-medium">
+                    Caselist grounding · season {evidence.seasonYear}
+                  </p>
+                  {evidence.similarAffs.length > 0 && (
+                    <p className="text-muted-foreground">
+                      Similar affs:{" "}
+                      {evidence.similarAffs.map((hit) => hit.title).join("; ")}
+                    </p>
+                  )}
+                  {evidence.offcases.length > 0 && (
+                    <p className="text-muted-foreground">
+                      Offcases: {evidence.offcases.map((hit) => hit.title).join("; ")}
+                    </p>
+                  )}
+                  {evidence.cards.length > 0 && (
+                    <p className="text-muted-foreground">
+                      Cards: {evidence.cards.map((hit) => hit.title).join("; ")}
+                    </p>
+                  )}
+                </section>
+              )}
+
             {result && (
               <section
-                className={cn("space-y-2 rounded-md border p-3", loading && "opacity-60")}
+                className={cn("space-y-3 rounded-md border p-3", loading && "opacity-60")}
                 data-testid="speech-fallacy-result"
                 aria-live="polite"
               >
                 <p className="text-sm">{result.summary}</p>
-                {result.flaws.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">No logic flaws flagged.</p>
+                {result.arguments.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">No argument-level suggestions.</p>
                 ) : (
-                  <ul className="space-y-3">
-                    {result.flaws.map((flaw, i) => (
-                      <li key={`${flaw.kind}-${i}`} className="space-y-1 border-t pt-2 first:border-t-0 first:pt-0">
+                  <ul className="space-y-4">
+                    {result.arguments.map((arg, i) => (
+                      <li
+                        key={`${arg.argument}-${i}`}
+                        className="space-y-2 border-t pt-3 first:border-t-0 first:pt-0"
+                        data-testid="response-ai-argument"
+                      >
                         <p className="text-sm font-medium">
-                          {flaw.kind}
-                          <span className="font-normal text-muted-foreground"> — “{flaw.excerpt}”</span>
+                          {arg.argument}
+                          {arg.excerpt ? (
+                            <span className="font-normal text-muted-foreground">
+                              {" "}
+                              — “{arg.excerpt}”
+                            </span>
+                          ) : null}
                         </p>
-                        <p className="text-xs">
-                          <span className="font-medium">Suggestion:</span> {flaw.suggestion}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          <span className="font-medium text-foreground">Warrant analysis:</span>{" "}
-                          {flaw.warrantAnalysis}
-                        </p>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <div>
+                            <p className="text-xs font-medium">Top responses</p>
+                            <ol className="mt-1 list-decimal space-y-1 pl-4 text-xs">
+                              {arg.responses.length === 0 ? (
+                                <li className="text-muted-foreground">None suggested.</li>
+                              ) : (
+                                arg.responses.map((opt, j) => (
+                                  <li key={`${opt.title}-${j}`}>
+                                    <span className="font-medium">{opt.title}</span>
+                                    <span className="text-muted-foreground">
+                                      {" "}
+                                      — {opt.rationale}
+                                      {opt.source ? ` (${opt.source})` : ""}
+                                    </span>
+                                  </li>
+                                ))
+                              )}
+                            </ol>
+                          </div>
+                          <div>
+                            <p className="text-xs font-medium">Top offcases</p>
+                            <ol className="mt-1 list-decimal space-y-1 pl-4 text-xs">
+                              {arg.offcases.length === 0 ? (
+                                <li className="text-muted-foreground">None suggested.</li>
+                              ) : (
+                                arg.offcases.map((opt, j) => (
+                                  <li key={`${opt.title}-${j}`}>
+                                    <span className="font-medium">{opt.title}</span>
+                                    <span className="text-muted-foreground">
+                                      {" "}
+                                      — {opt.rationale}
+                                      {opt.source ? ` (${opt.source})` : ""}
+                                    </span>
+                                  </li>
+                                ))
+                              )}
+                            </ol>
+                          </div>
+                        </div>
                       </li>
                     ))}
                   </ul>

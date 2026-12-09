@@ -1866,8 +1866,11 @@ seasons into these tables; never-saved seasons scrape on demand.
 
 #### ndt_schools / ndt_school_years / ndt_team_results / ndt_speaker_awards / ndt_coaching_awards
 
-NDT school history. Served by `GET /api/rankings/ndt-history`; the client
-`loadNdtHistory` reads that route only (no JSON fallback).
+NDT school history. Served by `GET /api/rankings/ndt-history`. An empty D1 is
+one-shot seeded from the `/_data/ndt-school-history.json` ASSETS snapshot on
+first request; the client `loadNdtHistory` reads that route only (no
+client-side JSON fallback). Empty after a failed seed is `200` with
+`schools: []`, not `503`.
 
 #### rankings_json_seeds
 

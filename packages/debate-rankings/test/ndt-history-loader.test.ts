@@ -30,6 +30,19 @@ describe("loadNdtHistory", () => {
     await expect(loadNdtHistory()).rejects.toThrow(/NDT history unavailable \(503\)/);
   });
 
+  it("throws when the API returns an empty schools list", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(JSON.stringify({ source: "database", schools: [] }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      ),
+    );
+    await expect(loadNdtHistory()).rejects.toThrow(/NDT history empty/);
+  });
+
   it("throws when fetch is missing", async () => {
     vi.stubGlobal("fetch", undefined);
     await expect(loadNdtHistory()).rejects.toThrow(/requires fetch/);

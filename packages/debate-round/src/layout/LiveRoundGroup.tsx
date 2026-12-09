@@ -16,7 +16,7 @@
  * document) sit above the speech list.
  *
  * Every speech also carries a signpost button whose tooltip outlines that
- * speech's H1 and H2 headings (its signposting), and a fallacy-analysis
+ * speech's H1 and H2 headings (its signposting), and a Response AI
  * button that opens a modal with an editable prompt (no automatic tooltips).
  *
  * Any other speech in the list can be clicked to make it the active one.

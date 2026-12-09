@@ -84,7 +84,9 @@ submodule. Two entry points with different rules:
   `bun run db:seed:rankings` / `db:seed:rankings:d1` (from `apps/debate-web`)
   via `migrations/0001_rankings_json.sql` + `.github/scripts/seed-rankings.ts`.
   NDT history is served from D1 at `/api/rankings/ndt-history`
-  (`ndt-school-history-store.ts`); `loadNdtHistory` reads that route only.
+  (`ndt-school-history-store.ts`); empty D1 is one-shot seeded from the
+  `/_data/ndt-school-history.json` ASSETS snapshot
+  (`ndt-school-history-seed.ts`). `loadNdtHistory` reads that route only.
   Keep ranks as published (ties), and keep the User-Agent generic (no personal
   contact). Tests use `test/fixtures/npdl/`.
 - `src/state/` holds the qualification points table/cutoff and tournament-results
