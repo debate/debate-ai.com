@@ -14,15 +14,25 @@ const COVER_PAGES = [
 ]
 
 describe("journal figure sizes", () => {
-  it("renders docs images at 800px wide", () => {
-    expect(read("styles/docs.css")).toMatch(/\.prose img\s*{[^}]*width:\s*min\(100%,\s*800px\)/)
+  it("caps docs images without forcing every img to 800px", () => {
+    const css = read("styles/docs.css")
+    const proseImg = css.match(/\.prose img\s*{[^}]*}/)?.[0]
+    expect(proseImg).toMatch(/max-width:\s*min\(100%,\s*800px\)/)
+    expect(proseImg).not.toMatch(/(?<![\w-])width:\s*min\(100%,\s*800px\)/)
   })
 
-  it.each(COVER_PAGES)("shows the Figure 1 cover image of %s at 800px", (page) => {
+  it("sizes Synergy Slayer figure banners to 800px, excluding cover emblems", () => {
+    const banner = read("styles/docs.css").match(
+      /\.synergy-slayer-doc img:not\(\[data-figure-width\]\)\s*{[^}]*}/,
+    )?.[0]
+    expect(banner).toMatch(/(?<![\w-])width:\s*min\(100%,\s*800px\)/)
+  })
+
+  it.each(COVER_PAGES)("shows the Figure 1 cover image of %s at 200px", (page) => {
     const mdx = read(page)
-    expect(mdx).toMatch(/width=\{800\}/)
-    expect(mdx).toMatch(/data-figure-width="800"/)
-    expect(mdx).toMatch(/style=\{\{ width: '800px'/)
+    expect(mdx).toMatch(/data-figure-width="200"/)
+    expect(mdx).toMatch(/style=\{\{ width: '200px'/)
+    expect(mdx).not.toMatch(/data-figure-width="800"/)
   })
 
   it("lets the journal landing images use the full 800px", () => {
