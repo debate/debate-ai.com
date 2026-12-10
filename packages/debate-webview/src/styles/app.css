@@ -143,7 +143,7 @@
   --color-accent-secondary: hsl(var(--accent-secondary-hue), 80%, 70%);
   --color-accent-secondary-fade: hsl(var(--accent-secondary-hue), 90%, 85%);
 
-  /* Debate AI New York baseline — cool teal primary + warm amber accent,
+  /* New York baseline — cool teal primary + warm amber accent,
      matching `--accent-hue` 192 / `--accent-secondary-hue` 26 on /features
      (and the logo's cyan–red cue). Not stock neutral gray, not purple-on-white. */
   --background: oklch(0.985 0.006 210);
@@ -221,7 +221,7 @@
   --color-accent-secondary: hsl(var(--accent-secondary-hue), 40%, 42%);
   --color-accent-secondary-fade: hsl(var(--accent-secondary-hue), 25%, 32%);
 
-  /* Dark twin of the Debate AI New York baseline (teal + amber, no purple ring). */
+  /* Dark twin of the New York baseline (teal + amber, no purple ring). */
   --background: oklch(0.17 0.02 230);
   --foreground: oklch(0.94 0.015 210);
   --card: oklch(0.2 0.02 230);
