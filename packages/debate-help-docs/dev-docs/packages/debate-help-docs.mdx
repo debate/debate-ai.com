@@ -13,9 +13,15 @@ app mounts its route modules at `app/docs` and compiles its MDX in the app's own
 served at [debate-ai.com/docs](https://debate-ai.com/docs) rather than deployed on its own.
 Synergy Slayer journal papers are also stored in D1 (`synergy_slayer_mdx`) and compiled at request
 time with `@fumadocs/mdx-remote` (`lib/synergy-slayer/`), managed from **Admin → Synergy MDX**.
+Extracted References authors (`lib/authors/`) feed `/authors` and the **Admin → Authors URL audit**
+tab (`lib/authors/short-url-audit.ts`: short links such as TinyURL / Bitly / shorturl.ly / linx.ly,
+books vs has-URL vs no-URL, plus find-query links); the web app validates and resolves missing URLs
+at `/api/admin/authors/short-url-audit`.
 Depends on `debate-editor` only for its read-aloud voice client (`@debate-ai/editor/read-voice`),
 which the Synergy Slayer pages' Voice button uses, and the speaker button on each citation hover card
 (`components/guides/card-voice.ts`: says "Smith 19" once, then only the underlined card text).
+Docs **Edit** mode mounts qwksearch's `react-reason-editor` (`NovelEditor` + toolbar) instead of
+Debate Editor, with an outline modal that reuses `react-reason-editor-sidebar`'s DnD `FileTree`.
 
 Every docs page's toolbar (Copy, Ask AI, the Synergy Slayer tools, **Info**, then **Flow chart**)
 sits in the header right after the **Search** button: `routes/docs-layout.tsx` swaps the search
