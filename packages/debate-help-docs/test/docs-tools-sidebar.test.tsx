@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import {
   DocsToolsSidebarHost,
   DocsToolsSidebarPanel,
+  useDocsToolsPanelEscape,
   useExclusiveDocsToolsPanel,
 } from "../components/fumadocs/layout/docs-tools-sidebar"
 import { useState } from "react"
@@ -18,6 +19,7 @@ import { useState } from "react"
 function Probe({ id, startOpen = false }: { id: string; startOpen?: boolean }) {
   const [open, setOpen] = useState(startOpen)
   useExclusiveDocsToolsPanel(id, open, setOpen)
+  useDocsToolsPanelEscape(open, () => setOpen(false))
   return (
     <div>
       <button type="button" onClick={() => setOpen((value) => !value)}>
@@ -76,5 +78,28 @@ describe("docs tools sidebar", () => {
     })
     expect(container.querySelector('[data-docs-tools-sidebar-panel="marks"]')).toBeNull()
     expect(container.querySelector('[data-docs-tools-sidebar-panel="voice"]')?.textContent).toContain("voice body")
+  })
+
+  it("stays open when the document body is clicked, and closes on Escape", () => {
+    act(() => {
+      root.render(
+        <>
+          <DocsToolsSidebarHost />
+          <Probe id="marks" startOpen />
+        </>,
+      )
+    })
+    expect(container.querySelector('[data-docs-tools-sidebar-panel="marks"]')).not.toBeNull()
+
+    act(() => {
+      document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))
+      document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))
+    })
+    expect(container.querySelector('[data-docs-tools-sidebar-panel="marks"]')).not.toBeNull()
+
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }))
+    })
+    expect(container.querySelector('[data-docs-tools-sidebar-panel="marks"]')).toBeNull()
   })
 })
