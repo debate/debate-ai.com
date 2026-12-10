@@ -15,7 +15,7 @@
 
 /** Registry of all available colour theme names. Mirrors the theme CSS classes in `app/themes.css`. */
 export const THEME_NAMES = [
-  "debate-ai",
+  "new-york",
   "modern-minimal",
   "elegant-luxury",
   "cyberpunk",
@@ -43,6 +43,14 @@ export const THEME_NAMES = [
   "pastel-dreams",
 ] as const;
 
+/**
+ * Brief-lived alias from when the New York theme was labelled "Debate AI"
+ * (`31655397f`). Stored prefs still carrying that id resolve to `new-york`.
+ */
+const COLOR_THEME_ALIASES: Record<string, (typeof THEME_NAMES)[number]> = {
+  "debate-ai": "new-york",
+};
+
 /** Valid `next-themes` mode values — matches what `ThemeProvider`'s `attribute="class"` setup accepts. */
 export const THEME_MODES = ["light", "dark", "system"] as const;
 export type ThemeMode = (typeof THEME_MODES)[number];
@@ -54,12 +62,19 @@ export type ThemeSettingsPayload = {
 
 /** Mirrors `app/layout.tsx`'s `<ThemeProvider defaultTheme="light">` and `ThemeDropdown.tsx`'s guest/local-storage fallback. */
 export const DEFAULT_THEME_SETTINGS: ThemeSettingsPayload = {
-  colorTheme: "debate-ai",
+  colorTheme: "new-york",
   themeMode: "light",
 };
 
+/** Maps a stored or wire theme id onto a current `THEME_NAMES` entry when one exists. */
+export function canonicalizeColorTheme(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  if ((THEME_NAMES as readonly string[]).includes(value)) return value;
+  return COLOR_THEME_ALIASES[value] ?? null;
+}
+
 export function isValidColorTheme(value: unknown): value is string {
-  return typeof value === "string" && (THEME_NAMES as readonly string[]).includes(value);
+  return canonicalizeColorTheme(value) !== null;
 }
 
 export function isValidThemeMode(value: unknown): value is ThemeMode {
@@ -89,8 +104,9 @@ export function normalizeThemeSettingsPatch(input: unknown): ThemeSettingsPatchR
   const errors: string[] = [];
 
   if ("colorTheme" in record) {
-    if (isValidColorTheme(record.colorTheme)) {
-      valid.colorTheme = record.colorTheme;
+    const colorTheme = canonicalizeColorTheme(record.colorTheme);
+    if (colorTheme) {
+      valid.colorTheme = colorTheme;
     } else {
       errors.push(`"colorTheme" must be one of: ${THEME_NAMES.join(", ")}.`);
     }

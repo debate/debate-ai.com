@@ -69,7 +69,7 @@ export default function RootLayout({
             being turned into a class. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('color-theme');if(!t||!/^[a-z0-9-]+$/.test(t))t='${DEFAULT_COLOR_THEME}';document.documentElement.classList.add('theme-'+t);}catch(e){document.documentElement.classList.add('theme-${DEFAULT_COLOR_THEME}');}})();`,
+            __html: `(function(){try{var t=localStorage.getItem('color-theme');if(t==='debate-ai')t='new-york';if(!t||!/^[a-z0-9-]+$/.test(t))t='${DEFAULT_COLOR_THEME}';document.documentElement.classList.add('theme-'+t);}catch(e){document.documentElement.classList.add('theme-${DEFAULT_COLOR_THEME}');}})();`,
           }}
         />
         {/* Applies the persisted font-family override (the `--app-font`
