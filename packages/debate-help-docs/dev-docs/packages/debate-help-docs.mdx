@@ -20,6 +20,8 @@ at `/api/admin/authors/short-url-audit`.
 Depends on `debate-editor` only for its read-aloud voice client (`@debate-ai/editor/read-voice`),
 which the Synergy Slayer pages' Voice button uses, and the speaker button on each citation hover card
 (`components/guides/card-voice.ts`: says "Smith 19" once, then only the underlined card text).
+Docs **Edit** mode mounts qwksearch's `react-reason-editor` (`NovelEditor` + toolbar) instead of
+Debate Editor, with an outline modal that reuses `react-reason-editor-sidebar`'s DnD `FileTree`.
 
 Every docs page's toolbar (Copy, Ask AI, the Synergy Slayer tools, **Info**, then **Flow chart**)
 sits in the header right after the **Search** button: `routes/docs-layout.tsx` swaps the search

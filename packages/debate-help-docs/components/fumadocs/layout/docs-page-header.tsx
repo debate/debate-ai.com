@@ -1,3 +1,4 @@
+"use client"
 /**
  * @file docs-page-header.tsx
  * @description The top of every docs page: the page's title in a modest
@@ -8,7 +9,9 @@
  * When the trail is shown, hovering (or tabbing to) a crumb opens a dropdown of everything at that
  * level of the tree, so a reader can jump to a sibling section or page
  * without the sidebar. Pure CSS (`group-hover` / `group-focus-within`), so
- * it renders on the server with no client JavaScript.
+ * it needs no client logic for the crumbs themselves. The component is a
+ * client module so suggest-edit mode can hide the title while
+ * `react-reason-editor` owns the page body.
  *
  * The page's own leading `#` heading is dropped when it repeats this title
  * (`lib/mdx/remark-drop-title-heading.ts`), so the title shows once.
@@ -17,6 +20,7 @@ import Link from 'next/link';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { PageBreadcrumb } from '../../../lib/fumadocs/page-breadcrumbs';
+import { useSuggestEditsOptional } from '../../guides/suggest-edits-context';
 
 /** Whether the breadcrumb trail shows above the title. Off: the Navigation button carries it. */
 export const SHOW_BREADCRUMBS = false;
@@ -28,6 +32,11 @@ export function DocsPageHeader({
   title: ReactNode;
   breadcrumbs: PageBreadcrumb[];
 }) {
+  // Suggest-edit mode owns the page body; hide the title so it isn't duplicated
+  // above the reason-editor surface.
+  const suggest = useSuggestEditsOptional();
+  if (suggest?.editing) return null;
+
   return (
     <header className="docs-page-header not-prose flex flex-col gap-2 pt-2">
       {SHOW_BREADCRUMBS && breadcrumbs.length > 0 && (
