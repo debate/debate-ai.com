@@ -592,14 +592,24 @@ let loading: Promise<Record<HsAllTimeEvent, HsAllTimeTeam[]>> | null = null
  * and College Debate Results participation), once the bundled NDT history has
  * loaded (shared with the college all-seasons table).
  */
+/** Same-origin route that serves College Debate Results participants from D1. */
+export const COLLEGE_PARTICIPANTS_PATH = "/api/rankings/college-participants"
+
 export function loadHsAllTimeTeams(): Promise<Record<HsAllTimeEvent, HsAllTimeTeam[]>> {
   loading ??= import("./ndtAllTimeRanks")
     .then(({ loadNdtAllSeasonsTable }) => loadNdtAllSeasonsTable())
     .then(async ({ table }) => {
-      const results = await import("../../../data/college-results-participants.json")
+      let participants: CollegeParticipant[] = []
+      if (typeof fetch === "function") {
+        const response = await fetch(COLLEGE_PARTICIPANTS_PATH)
+        if (response.ok) {
+          const body = (await response.json()) as { participants?: CollegeParticipant[] }
+          participants = body.participants ?? []
+        }
+      }
       return buildHsAllTimeTeams({
         college: collegeLookupFromNdt(table),
-        participation: participationLookupFromResults(results.default as CollegeParticipant[]),
+        participation: participationLookupFromResults(participants),
       })
     })
     .catch((error) => {

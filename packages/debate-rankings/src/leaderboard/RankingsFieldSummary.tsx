@@ -4,13 +4,22 @@
  * @module leaderboard/RankingsFieldSummary
  */
 
-import { currentRankingSeasonYear, type RankingDataset } from "../index";
+"use client";
+
+import { useEffect, useState } from "react";
+import type { RankingDataset } from "../types";
 import {
   SIDE_BIAS_AFF_LABELS,
   SIDE_BIAS_CHAMPIONSHIP_NAMES,
   SIDE_BIAS_FORMAT_BY_DATASET,
   championshipSideBias,
+  loadSideBiasDataset,
+  type SideBiasDataset,
 } from "../side-bias";
+/** Season year (year the season ends in); kept local so this module stays free of `../index`. */
+function currentSeasonYear(now = new Date()): number {
+  return now.getMonth() >= 6 ? now.getFullYear() + 1 : now.getFullYear();
+}
 
 /** Turns a tournament folder slug (`greenhill-rr`) into a label (`Greenhill RR`). */
 function tournamentLabel(slug: string): string {
@@ -92,9 +101,17 @@ function SideBiasCard({
  * from the synced ballots: the lean over every round and over elims, with the
  * round counts in the tooltip. Absent when no ballots were synced for the season.
  */
-function ChampionshipSideBiasCard({ dataset, seasonYear }: { dataset: RankingDataset; seasonYear: number }) {
+function ChampionshipSideBiasCard({
+  dataset,
+  seasonYear,
+  sideBias,
+}: {
+  dataset: RankingDataset;
+  seasonYear: number;
+  sideBias: SideBiasDataset | null;
+}) {
   const format = SIDE_BIAS_FORMAT_BY_DATASET[dataset.id];
-  const bias = format ? championshipSideBias(format, seasonYear) : null;
+  const bias = format && sideBias ? championshipSideBias(format, seasonYear, sideBias) : null;
   if (!format || !bias) return null;
   const affName = SIDE_BIAS_AFF_LABELS[format] === "pro" ? "Pro" : "Aff";
   const negName = affName === "Pro" ? "Con" : "Neg";
@@ -121,9 +138,36 @@ function ChampionshipSideBiasCard({ dataset, seasonYear }: { dataset: RankingDat
  * @param props.dataset - The loaded rankings dataset.
  * @param props.seasonYear - The season shown (defaults to the dataset's); looks up that year's championship side bias.
  */
-export function RankingsFieldSummary({ dataset, seasonYear }: { dataset: RankingDataset; seasonYear?: number }) {
+export function RankingsFieldSummary({
+  dataset,
+  seasonYear,
+  sideBias: sideBiasProp,
+}: {
+  dataset: RankingDataset;
+  seasonYear?: number;
+  /** Injected dataset (tests); otherwise loaded from D1 via `/api/rankings/side-bias`. */
+  sideBias?: SideBiasDataset | null;
+}) {
   const majors = new Set(dataset.majors);
   const field = dataset.field;
+  const [sideBias, setSideBias] = useState<SideBiasDataset | null>(sideBiasProp ?? null);
+  useEffect(() => {
+    if (sideBiasProp !== undefined) {
+      setSideBias(sideBiasProp);
+      return;
+    }
+    let live = true;
+    loadSideBiasDataset()
+      .then((next) => {
+        if (live) setSideBias(next);
+      })
+      .catch(() => {
+        if (live) setSideBias(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [sideBiasProp]);
   return (
     <div className="mb-4 space-y-3">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -133,7 +177,11 @@ export function RankingsFieldSummary({ dataset, seasonYear }: { dataset: Ranking
           affElim={field?.affElimWinRate ?? null}
           negElim={field?.negElimWinRate ?? null}
         />
-        <ChampionshipSideBiasCard dataset={dataset} seasonYear={seasonYear ?? dataset.seasonYear ?? currentRankingSeasonYear()} />
+        <ChampionshipSideBiasCard
+          dataset={dataset}
+          seasonYear={seasonYear ?? dataset.seasonYear ?? currentSeasonYear()}
+          sideBias={sideBias}
+        />
         <div className="col-span-2 rounded-lg border bg-card px-3 py-2 sm:col-span-1">
           <div className="text-xs text-muted-foreground">Ranked entries</div>
           <div className="text-lg font-semibold tabular-nums">

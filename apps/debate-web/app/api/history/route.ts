@@ -1,15 +1,18 @@
 import { NextResponse } from "next/server"
-import debateTopics from "@debate-ai/rankings/data/debate-topics.json"
-import debateChampions from "@debate-ai/rankings/data/debate-champions.json"
 import type { DebateHistory } from "@debate-ai/rankings/leaderboard"
+import { getDBFromContext } from "@/lib/database/context"
+import { readDebateChampions, readDebateTopicYears } from "@/lib/rankings/rankings-catalog-store"
 
-function getDebateHistory(): DebateHistory {
+function buildDebateHistory(
+  topics: readonly Record<string, unknown>[],
+  champions: readonly Record<string, unknown>[],
+): DebateHistory {
   const history: DebateHistory = {}
-  for (const entry of debateTopics.data) {
+  for (const entry of topics) {
     const { year, ...rest } = entry
     history[String(year)] = { ...history[String(year)], ...rest }
   }
-  for (const entry of debateChampions.data) {
+  for (const entry of champions) {
     const { year, ...rest } = entry
     history[String(year)] = { ...history[String(year)], ...rest }
   }
@@ -17,5 +20,15 @@ function getDebateHistory(): DebateHistory {
 }
 
 export async function GET() {
-  return NextResponse.json(getDebateHistory())
+  try {
+    const db = await getDBFromContext()
+    const [topics, champions] = await Promise.all([
+      readDebateTopicYears(db, "modern"),
+      readDebateChampions(db),
+    ])
+    return NextResponse.json(buildDebateHistory(topics ?? [], champions ?? []))
+  } catch (error) {
+    console.error("[history]", error instanceof Error ? error.message : String(error))
+    return NextResponse.json({ error: "database unavailable" }, { status: 503 })
+  }
 }
