@@ -113,7 +113,9 @@ describe("PageInfoPanel", () => {
       showHighlights: true,
     }).filter((row) => row.amount != null)
     expect(bars.length).toBe(numericRows.length)
-    expect(html).toMatch(/data-tone="(small|large-green|large-orange)"/)
+    expect(html).toMatch(/data-tone="neutral"/)
+    expect(html).not.toMatch(/bg-emerald-500|bg-orange-500/)
+    expect(html).toContain("bg-fd-muted-foreground/35")
     const lastUpdated = html.match(/Last updated<\/dt><dd[^>]*>([\s\S]*?)<\/dd>/)?.[1] ?? ""
     expect(lastUpdated).not.toContain("data-metric-bar")
   })
